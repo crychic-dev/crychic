@@ -32,9 +32,6 @@ func (s *Service) CreateRoom(ctx context.Context, options CreateRoomOptions) (id
 	if strings.TrimSpace(options.Name) == "" {
 		return "", ErrRoomNameRequired
 	}
-	if s == nil || s.client == nil || s.client.API == nil || s.client.Client == nil {
-		return "", ErrClientUnavailable
-	}
 	request := &mautrix.ReqCreateRoom{
 		Name:       strings.TrimSpace(options.Name),
 		Topic:      strings.TrimSpace(options.Topic),
@@ -51,6 +48,13 @@ func (s *Service) CreateRoom(ctx context.Context, options CreateRoomOptions) (id
 			StateKey: &stateKey,
 			Content:  event.Content{Parsed: &event.EncryptionEventContent{Algorithm: id.AlgorithmMegolmV1}},
 		}}
+	}
+	return s.createRoom(ctx, request)
+}
+
+func (s *Service) createRoom(ctx context.Context, request *mautrix.ReqCreateRoom) (id.RoomID, error) {
+	if s == nil || s.client == nil || s.client.API == nil || s.client.Client == nil {
+		return "", ErrClientUnavailable
 	}
 	response, err := s.client.API.CreateRoom(ctx, request)
 	if err != nil {

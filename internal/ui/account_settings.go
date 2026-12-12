@@ -124,6 +124,7 @@ type settingsSection struct {
 var settingsSections = []settingsSection{
 	{key: "profile", label: locales.SettingsTabProfile, icon: lucide.User, page: func(s *settingsState, cx *core.Scope) core.Node { return s.profilePage(cx) }},
 	{key: "appearance", label: locales.SettingsTabAppearance, icon: lucide.Palette, page: func(s *settingsState, cx *core.Scope) core.Node { return s.appearancePage(cx) }},
+	{key: "stickers", label: locales.SettingsTabStickers, icon: lucide.Sticker},
 	{key: "notifications", label: locales.SettingsTabNotifications, icon: lucide.Bell, page: func(s *settingsState, cx *core.Scope) core.Node { return s.notificationsPage(cx) }},
 	{key: "privacy", label: locales.SettingsTabPrivacy, icon: lucide.Shield, page: func(s *settingsState, cx *core.Scope) core.Node { return s.privacyPage(cx) }},
 	{key: "storage", label: locales.SettingsTabStorage, icon: lucide.HardDrive, page: func(s *settingsState, cx *core.Scope) core.Node { return s.storagePage(cx) }},
@@ -162,6 +163,8 @@ type settingsState struct {
 	confirmLogout        *core.Signal[bool]
 	compactShowPage      *core.Signal[bool]
 	matrixEncryptionOpen *core.Signal[bool]
+	stickersTab          *core.Signal[string]
+	previewPack          *core.Signal[*matrix.ImagePackSubscription]
 }
 
 func newSettingsState(cx *core.Scope, a *App) *settingsState {
@@ -184,6 +187,8 @@ func newSettingsState(cx *core.Scope, a *App) *settingsState {
 		confirmLogout:        core.NewSignal(cx, false),
 		compactShowPage:      core.NewSignal(cx, false),
 		matrixEncryptionOpen: core.NewSignal(cx, false),
+		stickersTab:          core.NewSignal(cx, "subscribed"),
+		previewPack:          core.NewSignal[*matrix.ImagePackSubscription](cx, nil),
 	}
 	return s
 }
@@ -520,6 +525,7 @@ func (s *settingsState) installEffects() {
 			s.confirmLogout.Set(false)
 			s.compactShowPage.Set(false)
 			s.matrixEncryptionOpen.Set(false)
+			s.previewPack.Set(nil)
 			s.syncProfileInputs()
 			s.refreshOwnTimeZone()
 			s.refreshStats()
@@ -838,10 +844,12 @@ func (s *settingsState) buildContentPane(cx *core.Scope, compact bool) core.Node
 						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6, FlexGrow: 1, MinWidth: core.Pt(0)},
 						Children: []core.Node{
 							core.Show{
-								When: func() bool { return compact || s.showMatrixEncryption() },
+								When: func() bool { return compact || s.showSettingsSubpage() },
 								Then: func(cx *core.Scope) core.Node {
 									return s.app.adwIconButtonFunc(cx, lucide.ChevronLeft, func() string { return locales.CommonBack(cx) }, nil, func() {
-										if s.showMatrixEncryption() {
+										if s.showPackPreview() {
+											s.previewPack.Set(nil)
+										} else if s.showMatrixEncryption() {
 											s.matrixEncryptionOpen.Set(false)
 										} else {
 											s.compactShowPage.Set(false)
@@ -851,6 +859,9 @@ func (s *settingsState) buildContentPane(cx *core.Scope, compact bool) core.Node
 							},
 							core.Text{
 								ContentFunc: func() string {
+									if p := s.previewPack.Get(); s.showPackPreview() && p != nil {
+										return p.Name
+									}
 									if s.showMatrixEncryption() {
 										return locales.SettingsSecurityMatrixEncryption(cx)
 									}
@@ -878,7 +889,7 @@ func (s *settingsState) buildContentPane(cx *core.Scope, compact bool) core.Node
 			core.Scroll{
 				StyleFunc: func() core.Style {
 					style := core.Style{FlexGrow: 1, MinHeight: core.Pt(0)}
-					if s.showMatrixEncryption() {
+					if s.showSettingsSubpage() || s.activeSection() == "stickers" {
 						style.Display = core.DisplayNone
 					}
 					return style
@@ -888,6 +899,9 @@ func (s *settingsState) buildContentPane(cx *core.Scope, compact bool) core.Node
 						sec := s.activeSection()
 						for _, secDef := range settingsSections {
 							if secDef.key == sec {
+								if secDef.page == nil {
+									return nil
+								}
 								return secDef.page(s, cx)
 							}
 						}
@@ -896,8 +910,14 @@ func (s *settingsState) buildContentPane(cx *core.Scope, compact bool) core.Node
 				},
 			},
 			core.Show{When: s.showMatrixEncryption, Then: s.matrixEncryptionPage},
+			core.Show{When: s.showStickersRoot, Then: s.stickersPage},
+			core.Show{When: s.showPackPreview, Then: s.packPreviewPage},
 		},
 	}
+}
+
+func (s *settingsState) showSettingsSubpage() bool {
+	return s.showMatrixEncryption() || s.showPackPreview()
 }
 
 func (s *settingsState) sectionTitle(cx *core.Scope, sec string) string {
@@ -920,6 +940,7 @@ func (s *settingsState) closePopup() {
 
 func (s *settingsState) selectSection(key string) {
 	s.matrixEncryptionOpen.Set(false)
+	s.previewPack.Set(nil)
 	s.app.settingsTab.Set(key)
 	s.compactShowPage.Set(true)
 	if key == "devices" && s.app.ownDevices.list.GetUntracked() == nil {

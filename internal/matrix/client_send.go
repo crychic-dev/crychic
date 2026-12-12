@@ -5,7 +5,7 @@ package matrix
 
 import (
 	"context"
-	"crychic/internal/state"
+	"encoding/json"
 	"errors"
 	"strings"
 	"time"
@@ -14,6 +14,8 @@ import (
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
+
+	"crychic/internal/state"
 )
 
 // SendText sends a text message into a room (with Markdown formatting,
@@ -56,37 +58,10 @@ func (s *Service) SendSticker(ctx context.Context, roomID id.RoomID, sticker sta
 	if s == nil || s.client == nil {
 		return errors.New("not connected")
 	}
-	if roomID == "" || !strings.HasPrefix(string(sticker.URL), "mxc://") {
+	if roomID == "" || !validPackMXC(sticker.URL) {
 		return errors.New("invalid sticker")
 	}
-	body := strings.TrimSpace(sticker.Body)
-	if body == "" {
-		body = strings.TrimSpace(sticker.Shortcode)
-	}
-	if body == "" {
-		body = "Sticker"
-	}
-	mimeType := strings.TrimSpace(sticker.MIME)
-	if mimeType == "" {
-		mimeType = "image/png"
-	}
-	w, h := sticker.Width, sticker.Height
-	if w <= 0 || h <= 0 {
-		w, h = 256, 256
-	}
-	info := map[string]any{
-		"mimetype": mimeType,
-		"w":        w,
-		"h":        h,
-	}
-	if sticker.Size > 0 {
-		info["size"] = sticker.Size
-	}
-	payload := map[string]any{
-		"body": body,
-		"url":  string(sticker.URL),
-		"info": info,
-	}
+	payload := imagePackStickerContent(sticker)
 	if relatesTo, mentions := s.relatesTo(roomID, rel); relatesTo != nil {
 		payload["m.relates_to"] = relatesTo
 		if mentions != nil && s.client.Account != nil && rel.ReplyTo.Sender != s.client.Account.UserID {
@@ -107,6 +82,38 @@ func (s *Service) SendSticker(ctx context.Context, roomID id.RoomID, sticker sta
 		s.notify()
 	}
 	return nil
+}
+
+func imagePackStickerContent(sticker state.CustomEmoji) map[string]any {
+	body := sticker.Body
+	if body == "" {
+		body = sticker.Shortcode
+	}
+	if body == "" {
+		body = "Sticker"
+	}
+	info := make(map[string]json.RawMessage)
+	if sticker.ImageInfo != "" {
+		_ = json.Unmarshal([]byte(sticker.ImageInfo), &info)
+	} else {
+		// Older recent items retain only the metadata needed for their preview.
+		if sticker.MIME != "" {
+			info["mimetype"], _ = json.Marshal(sticker.MIME)
+		}
+		if sticker.Width > 0 {
+			info["w"], _ = json.Marshal(sticker.Width)
+		}
+		if sticker.Height > 0 {
+			info["h"], _ = json.Marshal(sticker.Height)
+		}
+		if sticker.Size > 0 {
+			info["size"], _ = json.Marshal(sticker.Size)
+		}
+	}
+	if info == nil {
+		info = make(map[string]json.RawMessage)
+	}
+	return map[string]any{"body": body, "url": string(sticker.URL), "info": info}
 }
 
 // IsRoomEncrypted reports whether the room has encryption enabled according to

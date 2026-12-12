@@ -1,0 +1,849 @@
+// Copyright (C) 2026 Crychic Contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package ui
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/nsgo-dev/nsgo/base"
+	"github.com/nsgo-dev/nsgo/core"
+	"github.com/nsgo-dev/nsgo/icons/lucide"
+	nsui "github.com/nsgo-dev/nsgo/ui"
+	"maunium.net/go/mautrix/id"
+
+	"crychic/internal/locales"
+	"crychic/internal/matrix"
+	"crychic/internal/state"
+)
+
+const imagePackActionTimeout = 30 * time.Second
+
+type imagePackPreviewTarget struct {
+	roomID   id.RoomID
+	stateKey string
+	name     string
+}
+
+func (s *settingsState) showStickersRoot() bool {
+	return s.activeSection() == "stickers" && s.previewPack.Get() == nil
+}
+
+func (s *settingsState) showPackPreview() bool {
+	return s.activeSection() == "stickers" && s.previewPack.Get() != nil
+}
+
+func (s *settingsState) personalStickers() []state.CustomEmoji {
+	_ = s.app.rev.Get()
+	return s.app.matrix.PersonalImages(context.Background())
+}
+
+func (s *settingsState) subscribedPacks() []matrix.ImagePackSubscription {
+	_ = s.app.rev.Get()
+	return s.app.matrix.ImagePackSubscriptions(context.Background())
+}
+
+func (s *settingsState) stickersPage(cx *core.Scope) core.Node {
+	subs := core.NewMemoFunc(cx, s.subscribedPacks, slices.Equal)
+	tab := s.stickersTab
+	return core.View{
+		Style: core.Style{
+			FlexGrow:  1,
+			MinHeight: core.Pt(0),
+			MaxWidth:  core.Pt(560),
+			Width:     core.Pct(100),
+			AlignSelf: core.AlignCenter,
+			Padding:   core.Edges{Left: 20, Top: 4, Right: 20, Bottom: 16},
+			Gap:       12,
+		},
+		Children: []core.Node{
+			s.app.adwToggleGroup(cx,
+				adwToggleOption{
+					LabelFunc: func() string { return locales.ImagePackTabSubscribed(cx) },
+					Active:    func() bool { return tab.Get() != "personal" },
+					OnPress:   func() { tab.Set("subscribed") },
+				},
+				adwToggleOption{
+					LabelFunc: func() string { return locales.ImagePackTabPersonal(cx) },
+					Active:    func() bool { return tab.Get() == "personal" },
+					OnPress:   func() { tab.Set("personal") },
+				},
+			),
+			core.Show{
+				When: func() bool { return tab.Get() != "personal" },
+				Then: func(cx *core.Scope) core.Node {
+					return core.Scroll{
+						Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0)},
+						Children: []core.Node{
+							core.Dynamic(func(cx *core.Scope) core.Node {
+								packs := subs.Get()
+								if len(packs) == 0 {
+									return s.app.adwStatusPageFunc(cx, lucide.Sticker, func() string { return locales.StickerSubscriptionsEmpty(cx) }, nil)
+								}
+								rows := make([]core.Node, 0, len(packs))
+								for _, pk := range packs {
+									pack := pk
+									rows = append(rows, s.app.subscribedPackRow(cx, pack, func() {
+										cp := pack
+										s.previewPack.Set(&cp)
+									}))
+								}
+								return s.app.adwBoxedList(cx, rows...)
+							}),
+						},
+					}
+				},
+				Else: func(cx *core.Scope) core.Node {
+					return s.app.imagePackItemsView(
+						cx,
+						"personal-sticker-list",
+						func() string { return locales.ImagePackPersonalEmpty(cx) },
+						s.personalStickers,
+						func(item state.CustomEmoji, done func(error)) {
+							service := s.app.matrix
+							if service == nil {
+								done(matrix.ErrClientUnavailable)
+								return
+							}
+							go func() {
+								ctx, cancel := context.WithTimeout(context.Background(), imagePackActionTimeout)
+								defer cancel()
+								err := service.RemovePersonalImage(ctx, item.Shortcode)
+								cx.Post(func() { done(err) })
+							}()
+						},
+					)
+				},
+			},
+		},
+	}
+}
+
+func (a *App) subscribedPackRow(cx *core.Scope, pack matrix.ImagePackSubscription, onOpen func()) core.Node {
+	busy := core.NewSignal(cx, false)
+	hidden := func() bool {
+		_ = a.rev.Get()
+		return isStickerPackHidden(a.prefsStore.Get().HiddenStickerPacks, pack.RoomID, pack.StateKey)
+	}
+	preview := a.trackMedia(cx, func() matrix.MediaRef {
+		return matrix.MediaRef{MXC: pack.AvatarMXC, Use: matrix.MediaInline, Size: stickerThumbMaxEdge}
+	}, nil)
+	thumb := core.View{
+		StyleFunc: func() core.Style {
+			bg := core.Transparent
+			if preview.Current() == nil {
+				bg = a.palette().HoverBG
+			}
+			return core.Style{
+				Width:          core.Pt(36),
+				Height:         core.Pt(36),
+				CornerRadius:   8,
+				Background:     bg,
+				FlexShrink:     core.NoShrink,
+				AlignItems:     core.AlignCenter,
+				JustifyContent: core.JustifyCenter,
+			}
+		},
+		Children: []core.Node{
+			preview.View(mediaViewSpec{
+				Fit:   core.Contain,
+				Style: core.Style{Width: core.Pt(36), Height: core.Pt(36)},
+				Placeholder: func(*core.Scope) core.Node {
+					return core.Icon{
+						SVG:       lucide.Sticker(),
+						StyleFunc: func() core.Style { return core.Style{FontSize: 18, Color: a.palette().Subtext0} },
+					}
+				},
+			}),
+		},
+	}
+	unsubscribe := func() {
+		service := a.matrix
+		if service == nil || busy.Get() {
+			return
+		}
+		busy.Set(true)
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), imagePackActionTimeout)
+			defer cancel()
+			err := service.SetRoomPackWatched(ctx, pack.RoomID, pack.StateKey, false)
+			a.postToRoot(func(cx *core.Scope) {
+				if a.matrix != service {
+					return
+				}
+				busy.Set(false)
+				if err != nil {
+					a.showToast(formatMatrixError(locales.For(cx), err))
+					return
+				}
+				a.setStickerPackHidden(pack.RoomID, pack.StateKey, false)
+				a.showToast(locales.DetailsPackUnloadedToast(cx, pack.Name))
+			})
+		}()
+	}
+	visLabel := func() string {
+		if hidden() {
+			return locales.ImagePackShow(cx)
+		}
+		return locales.ImagePackHide(cx)
+	}
+	visButton := core.View{
+		LabelFunc: visLabel,
+		Tooltip:   a.tooltipFunc(visLabel),
+		Role:      core.RoleButton,
+		Disabled:  busy.Get,
+		OnPress:   func(core.PressEvent) { a.setStickerPackHidden(pack.RoomID, pack.StateKey, !hidden()) },
+		StyleFunc: func() core.Style {
+			p := a.palette()
+			return core.Style{
+				Width:          core.Pt(32),
+				Height:         core.Pt(32),
+				CornerRadius:   7,
+				AlignItems:     core.AlignCenter,
+				JustifyContent: core.JustifyCenter,
+				FlexShrink:     core.NoShrink,
+				Hover:          &core.Style{Background: p.HoverBG},
+				Active:         &core.Style{Background: p.ActiveBG},
+				Disabled:       &core.Style{Opacity: core.Alpha(0.5)},
+			}
+		},
+		Children: []core.Node{
+			core.Icon{
+				SVGFunc: func() *core.SVG {
+					if hidden() {
+						return lucide.EyeOff()
+					}
+					return lucide.Eye()
+				},
+				StyleFunc: func() core.Style {
+					c := a.palette().Subtext1
+					if hidden() {
+						c = a.palette().Overlay0
+					}
+					return core.Style{FontSize: 16, Color: c}
+				},
+			},
+		},
+	}
+	unsubBtn := a.adwCompactButtonDisabled(
+		cx,
+		func() string {
+			if busy.Get() {
+				return locales.DetailsPackUnloading(cx)
+			}
+			return locales.DetailsPackUnload(cx)
+		},
+		adwButtonDestructive,
+		busy.Get,
+		unsubscribe,
+	)
+	subtitle := func() string {
+		if !pack.Available {
+			return locales.StickerSubscriptionUnavailable(cx, pack.RoomName)
+		}
+		if pack.Count > 0 {
+			return pack.RoomName + " · " + locales.DetailsPackItems(cx, pack.Count)
+		}
+		return pack.RoomName
+	}
+	var onPress func()
+	if pack.Available && onOpen != nil {
+		onPress = func() {
+			if !busy.Get() {
+				onOpen()
+			}
+		}
+	}
+	return a.adwActionRowWithPrefixFunc(
+		cx,
+		thumb,
+		func() string { return pack.Name },
+		subtitle,
+		core.View{
+			Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6, FlexShrink: core.NoShrink},
+			Children: []core.Node{visButton, unsubBtn},
+		},
+		onPress,
+	)
+}
+
+func (s *settingsState) packPreviewPage(cx *core.Scope) core.Node {
+	a := s.app
+	busy := core.NewSignal(cx, false)
+	current := func() *matrix.ImagePackSubscription { return s.previewPack.Get() }
+	hidden := func() bool {
+		_ = a.rev.Get()
+		p := current()
+		if p == nil {
+			return false
+		}
+		return isStickerPackHidden(a.prefsStore.Get().HiddenStickerPacks, p.RoomID, p.StateKey)
+	}
+	readItems := func() []state.CustomEmoji {
+		_ = a.rev.Get()
+		p := current()
+		if p == nil || a.matrix == nil {
+			return nil
+		}
+		return a.matrix.GetRoomImagePackItems(context.Background(), p.RoomID, p.StateKey)
+	}
+	unsubscribe := func() {
+		p, service := current(), a.matrix
+		if p == nil || service == nil || busy.Get() {
+			return
+		}
+		busy.Set(true)
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), imagePackActionTimeout)
+			defer cancel()
+			err := service.SetRoomPackWatched(ctx, p.RoomID, p.StateKey, false)
+			a.postToRoot(func(cx *core.Scope) {
+				if a.matrix != service {
+					return
+				}
+				busy.Set(false)
+				if err != nil {
+					a.showToast(formatMatrixError(locales.For(cx), err))
+					return
+				}
+				a.setStickerPackHidden(p.RoomID, p.StateKey, false)
+				a.showToast(locales.DetailsPackUnloadedToast(cx, p.Name))
+				s.previewPack.Set(nil)
+			})
+		}()
+	}
+	return core.View{
+		Style: core.Style{
+			FlexGrow:  1,
+			MinHeight: core.Pt(0),
+			MaxWidth:  core.Pt(560),
+			Width:     core.Pct(100),
+			AlignSelf: core.AlignCenter,
+			Padding:   core.Edges{Left: 20, Top: 4, Right: 20, Bottom: 16},
+			Gap:       12,
+		},
+		Children: []core.Node{
+			a.adwBoxedList(cx,
+				a.adwActionRowFunc(
+					cx,
+					func() string { return locales.ImagePackSourceRoom(cx) },
+					func() string {
+						if p := current(); p != nil {
+							return p.RoomName
+						}
+						return ""
+					},
+					a.adwExternalLinkIcon(),
+					func() {
+						if p := current(); p != nil && p.RoomID != "" {
+							a.openDetails(cx, p.RoomID)
+						}
+					},
+				),
+				core.View{
+					Style: core.Style{
+						Direction:      core.Row,
+						AlignItems:     core.AlignCenter,
+						JustifyContent: core.JustifySpaceBetween,
+						Padding:        edgesXY(14, 10),
+						Gap:            8,
+					},
+					Children: []core.Node{
+						core.View{
+							Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6},
+							Children: []core.Node{
+								a.adwCompactButton(cx, func() string {
+									if hidden() {
+										return locales.ImagePackShow(cx)
+									}
+									return locales.ImagePackHide(cx)
+								}, adwButtonRegular, func() {
+									if p := current(); p != nil {
+										a.setStickerPackHidden(p.RoomID, p.StateKey, !hidden())
+									}
+								}),
+								a.adwCompactButton(cx, func() string { return locales.ImagePackExportAction(cx) }, adwButtonRegular, func() {
+									if p := current(); p != nil {
+										a.exportRoomImagePack(p.RoomID, matrix.RoomEmotePackStatus{StateKey: p.StateKey, Name: p.Name})
+									}
+								}),
+							},
+						},
+						a.adwCompactButtonDisabled(cx, func() string {
+							if busy.Get() {
+								return locales.DetailsPackUnloading(cx)
+							}
+							return locales.DetailsPackUnload(cx)
+						}, adwButtonDestructive, busy.Get, unsubscribe),
+					},
+				},
+			),
+			a.imagePackItemsView(
+				cx,
+				"pack-preview-list",
+				func() string { return locales.ImagePackEmpty(cx) },
+				readItems,
+				nil,
+			),
+		},
+	}
+}
+
+func (a *App) imagePackPreviewDialog(cx *core.Scope) core.Node {
+	target := a.imagePackPreview
+	readItems := func() []state.CustomEmoji {
+		_ = a.rev.Get()
+		t := target.Get()
+		if t == nil || a.matrix == nil {
+			return nil
+		}
+		return a.matrix.GetRoomImagePackItems(context.Background(), t.roomID, t.stateKey)
+	}
+	return a.adwPopup(cx, adwPopupSpec{
+		Open: func() bool { return target.Get() != nil },
+		OnOpenChange: func(open bool, _ base.Reason) {
+			if !open {
+				target.Set(nil)
+			}
+		},
+		TitleFunc: func() string {
+			if t := target.Get(); t != nil && t.name != "" {
+				return t.name
+			}
+			return locales.PickerPackFallback(cx)
+		},
+		Width:  460,
+		Height: 540,
+		Body: []core.Node{
+			core.View{
+				Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Padding: core.Edges{Left: 16, Top: 4, Right: 16, Bottom: 16}},
+				Children: []core.Node{
+					a.imagePackItemsView(
+						cx,
+						"room-pack-preview-list",
+						func() string { return locales.ImagePackEmpty(cx) },
+						readItems,
+						nil,
+					),
+				},
+			},
+		},
+	})
+}
+
+type packGridRow struct {
+	key   string
+	start int
+	items []state.CustomEmoji
+}
+
+func packGridFor(width core.Points) pickerGrid {
+	const (
+		pad  core.Points = 10
+		gap  core.Points = 8
+		base core.Points = 96
+	)
+	inner := width - 2*pad
+	if inner <= 0 {
+		return pickerGrid{cols: 4, tile: 92}
+	}
+	cols := max(3, min(int((inner+gap)/(base+gap)), 6))
+	tile := (inner - gap*core.Points(cols-1)) / core.Points(cols)
+	return pickerGrid{cols: cols, tile: tile}
+}
+
+func (a *App) imagePackItemsView(
+	cx *core.Scope,
+	testID string,
+	emptyText func() string,
+	read func() []state.CustomEmoji,
+	remove func(state.CustomEmoji, func(error)),
+) core.Node {
+	query := core.NewSignal(cx, "")
+	gridWidth := core.NewSignal(cx, core.Points(0))
+	grid := core.NewMemoFunc(cx, func() pickerGrid {
+		return packGridFor(gridWidth.Get())
+	}, func(a, b pickerGrid) bool { return a == b })
+	all := core.NewMemoFunc(cx, read, slices.Equal)
+	filtered := core.NewMemoFunc(cx, func() []state.CustomEmoji {
+		text := strings.TrimSpace(query.Get())
+		items := all.Get()
+		if text == "" {
+			return items
+		}
+		code := strings.ToLower(strings.Trim(text, ":"))
+		body := strings.ToLower(text)
+		var result []state.CustomEmoji
+		for _, item := range items {
+			if (code != "" && strings.Contains(strings.ToLower(item.Shortcode), code)) || strings.Contains(strings.ToLower(item.Body), body) {
+				result = append(result, item)
+			}
+		}
+		return result
+	}, slices.Equal)
+	rowsMemo := core.NewMemoFunc(cx, func() []packGridRow {
+		items := filtered.Get()
+		cols := grid.Get().cols
+		if len(items) == 0 || cols <= 0 {
+			return nil
+		}
+		rows := make([]packGridRow, 0, (len(items)+cols-1)/cols)
+		for i := 0; i < len(items); i += cols {
+			end := min(i+cols, len(items))
+			rows = append(rows, packGridRow{
+				key:   fmt.Sprintf("%d:%s", cols, items[i].Shortcode),
+				start: i,
+				items: items[i:end],
+			})
+		}
+		return rows
+	}, func(a, b []packGridRow) bool {
+		return slices.EqualFunc(a, b, func(x, y packGridRow) bool {
+			return x.key == y.key && x.start == y.start && slices.Equal(x.items, y.items)
+		})
+	})
+	openGalleryAt := func(index int) {
+		items := filtered.GetUntracked()
+		if index < 0 || index >= len(items) || a.lightbox == nil {
+			return
+		}
+		gallery := make([]*lightboxTarget, 0, len(items))
+		selectedIdx := -1
+		for i, em := range items {
+			if em.URL == "" {
+				continue
+			}
+			caption := em.Body
+			if caption == "" {
+				caption = ":" + em.Shortcode + ":"
+			}
+			if i == index {
+				selectedIdx = len(gallery)
+			}
+			gallery = append(gallery, &lightboxTarget{
+				MXC:          em.URL,
+				Caption:      caption,
+				MIME:         em.MIME,
+				IsSticker:    true,
+				ReadOnly:     true,
+				GalleryIndex: len(gallery),
+				Thumb:        matrix.MediaRef{MXC: em.URL, Use: matrix.MediaInline, Size: stickerThumbMaxEdge},
+			})
+		}
+		if selectedIdx < 0 {
+			return
+		}
+		for _, g := range gallery {
+			g.Gallery = gallery
+		}
+		a.lightbox.Set(gallery[selectedIdx])
+	}
+	tileEdge := func() core.Points { return grid.Get().tile }
+	var list core.Ref
+	return core.View{
+		Style: core.Style{
+			FlexGrow:  1,
+			MinHeight: core.Pt(0),
+			Gap:       10,
+		},
+		Children: []core.Node{
+			a.adwSearchField(cx, query, func() string { return locales.PickerSearchStickers(cx) }, func() string { return locales.PickerSearchStickers(cx) }, false, nil, func(value string) {
+				query.Set(value)
+				list.ScrollTo(core.Point{}, false)
+			}, core.Edges{}),
+			core.View{
+				OnLayout: func(b core.Bounds) {
+					if b.Size.Width > 0 && b.Size.Width != gridWidth.GetUntracked() {
+						gridWidth.Set(b.Size.Width)
+					}
+				},
+				StyleFunc: func() core.Style {
+					p := a.palette()
+					if len(filtered.Get()) == 0 {
+						return core.Style{FlexGrow: 1, MinHeight: core.Pt(0)}
+					}
+					return core.Style{
+						FlexGrow:     1,
+						MinHeight:    core.Pt(0),
+						Background:   p.CardBG,
+						CornerRadius: 12,
+						BorderWidth:  1,
+						BorderColor:  p.CardBorder,
+						Overflow:     core.Hidden,
+					}
+				},
+				Children: []core.Node{
+					core.List{
+						Ref: &list, TestID: testID, EstimatedSize: 118, MaxCells: 14,
+						Count: func() int { return len(rowsMemo.Get()) },
+						Key:   func(index int) any { return rowsMemo.GetUntracked()[index].key },
+						RowType: func(int) any {
+							return grid.GetUntracked().cols
+						},
+						Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0)},
+						Empty: a.adwStatusPageFunc(cx, lucide.Sticker, func() string {
+							if len(all.Get()) == 0 {
+								return emptyText()
+							}
+							return locales.PickerNoMatchingStickers(cx)
+						}, nil),
+						Row: func(cx *core.Scope, row core.ListRow) core.Node {
+							cols := grid.GetUntracked().cols
+							tiles := make([]core.Node, cols)
+							for c := range cols {
+								col := c
+								itemAt := func() (state.CustomEmoji, int, bool) {
+									rows, rIdx := rowsMemo.Get(), row.Index()
+									if rIdx < 0 || rIdx >= len(rows) || col >= len(rows[rIdx].items) {
+										return state.CustomEmoji{}, -1, false
+									}
+									return rows[rIdx].items[col], rows[rIdx].start + col, true
+								}
+								tiles[col] = a.imagePackGridTile(cx, tileEdge, itemAt, openGalleryAt, remove)
+							}
+							return core.View{
+								StyleFunc: func() core.Style {
+									topPad := core.Points(4)
+									if row.Index() == 0 {
+										topPad = 10
+									}
+									bottomPad := core.Points(4)
+									if row.Index()+1 == len(rowsMemo.Get()) {
+										bottomPad = 10
+									}
+									return core.Style{
+										Direction: core.Row,
+										Gap:       8,
+										Padding:   core.Edges{Left: 10, Right: 10, Top: topPad, Bottom: bottomPad},
+									}
+								},
+								Children: tiles,
+							}
+						},
+					},
+				},
+			},
+		},
+	}
+}
+
+func (a *App) imagePackGridTile(
+	cx *core.Scope,
+	tileEdge func() core.Points,
+	itemAt func() (state.CustomEmoji, int, bool),
+	openGalleryAt func(int),
+	remove func(state.CustomEmoji, func(error)),
+) core.Node {
+	hovered := core.NewSignal(cx, false)
+	busy := core.NewSignal(cx, false)
+	picture := a.trackMedia(cx, func() matrix.MediaRef {
+		em, _, ok := itemAt()
+		if !ok {
+			return matrix.MediaRef{}
+		}
+		return matrix.MediaRef{MXC: em.URL, MIME: em.MIME, Use: matrix.MediaInline, Size: stickerThumbMaxEdge}
+	}, nil)
+	doRemove := func() {
+		selected, _, ok := itemAt()
+		if !ok || remove == nil || busy.Get() || selected.Shortcode == "" {
+			return
+		}
+		busy.Set(true)
+		remove(selected, func(err error) {
+			busy.Set(false)
+			if err != nil {
+				a.showToast(formatMatrixError(locales.For(cx), err))
+			}
+		})
+	}
+	tipText := func() string {
+		em, _, ok := itemAt()
+		if !ok {
+			return ""
+		}
+		if em.Body != "" && em.Body != em.Shortcode {
+			return em.Body + " (:" + em.Shortcode + ":)"
+		}
+		return ":" + em.Shortcode + ":"
+	}
+	tileBody := core.View{
+		LabelFunc: tipText,
+		Tooltip:   a.tooltipFunc(tipText),
+		Role:      core.RoleButton,
+		OnPress: func(core.PressEvent) {
+			if _, idx, ok := itemAt(); ok {
+				openGalleryAt(idx)
+			}
+		},
+		StyleFunc: func() core.Style {
+			_, _, ok := itemAt()
+			edge := tileEdge()
+			if !ok {
+				return core.Style{Width: core.Pt(edge), Height: core.Pt(edge + 20), FlexShrink: core.NoShrink}
+			}
+			p := a.palette()
+			return core.Style{
+				Width:          core.Pt(edge),
+				Height:         core.Pt(edge + 20),
+				CornerRadius:   10,
+				Padding:        core.Edges{Left: 6, Right: 6, Top: 8, Bottom: 6},
+				Gap:            4,
+				AlignItems:     core.AlignCenter,
+				JustifyContent: core.JustifyCenter,
+				FlexShrink:     core.NoShrink,
+				Cursor:         core.CursorPointer,
+				Hover:          &core.Style{Background: p.HoverBG},
+				Active:         &core.Style{Background: p.ActiveBG},
+			}
+		},
+		Children: []core.Node{
+			core.View{
+				StyleFunc: func() core.Style {
+					st := core.Style{FlexGrow: 1, Width: core.Pct(100), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Gap: 4}
+					if _, _, ok := itemAt(); !ok {
+						st.Display = core.DisplayNone
+					}
+					return st
+				},
+				Children: []core.Node{
+					core.View{
+						StyleFunc: func() core.Style {
+							imgSize := max(core.Points(48), tileEdge()-24)
+							return core.Style{
+								Width:          core.Pt(imgSize),
+								Height:         core.Pt(imgSize),
+								AlignItems:     core.AlignCenter,
+								JustifyContent: core.JustifyCenter,
+							}
+						},
+						Children: []core.Node{
+							picture.View(mediaViewSpec{
+								Fit:   core.Contain,
+								Style: core.Style{Width: core.Pct(100), Height: core.Pct(100)},
+								Placeholder: func(*core.Scope) core.Node {
+									return core.Icon{
+										SVG:       lucide.Sticker(),
+										StyleFunc: func() core.Style { return core.Style{FontSize: 22, Color: a.palette().Subtext0} },
+									}
+								},
+							}),
+						},
+					},
+					core.Text{
+						ContentFunc: func() string {
+							em, _, ok := itemAt()
+							if !ok || em.Shortcode == "" {
+								return ""
+							}
+							return ":" + em.Shortcode + ":"
+						},
+						MaxLines: 1,
+						StyleFunc: func() core.Style {
+							return core.Style{
+								FontSize:  11,
+								Color:     a.palette().Subtext0,
+								TextAlign: core.TextAlignCenter,
+								MaxWidth:  core.Pct(100),
+							}
+						},
+					},
+				},
+			},
+		},
+	}
+
+	if remove == nil {
+		return tileBody
+	}
+
+	tileWithOverlay := core.View{
+		OnMouseEnter: func(core.MouseEvent) { hovered.Set(true) },
+		OnMouseLeave: func(core.MouseEvent) { hovered.Set(false) },
+		StyleFunc: func() core.Style {
+			edge := tileEdge()
+			return core.Style{
+				Position:   core.Relative,
+				Width:      core.Pt(edge),
+				Height:     core.Pt(edge + 20),
+				FlexShrink: core.NoShrink,
+			}
+		},
+		Children: []core.Node{
+			tileBody,
+			core.Show{
+				When: func() bool {
+					_, _, ok := itemAt()
+					return ok && (hovered.Get() || busy.Get())
+				},
+				Then: func(cx *core.Scope) core.Node {
+					removeLabel := func() string {
+						em, _, ok := itemAt()
+						if !ok {
+							return ""
+						}
+						return locales.PersonalImageRemove(cx, em.Shortcode)
+					}
+					return core.View{
+						LabelFunc: removeLabel,
+						Tooltip:   a.tooltipFunc(removeLabel),
+						Role:      core.RoleButton,
+						Disabled:  busy.Get,
+						OnPress:   func(core.PressEvent) { doRemove() },
+						StyleFunc: func() core.Style {
+							p := a.palette()
+							return core.Style{
+								Position:       core.Absolute,
+								Top:            core.Pt(4),
+								Right:          core.Pt(4),
+								Width:          core.Pt(24),
+								Height:         core.Pt(24),
+								CornerRadius:   12,
+								Background:     p.Surface0,
+								AlignItems:     core.AlignCenter,
+								JustifyContent: core.JustifyCenter,
+								Cursor:         core.CursorPointer,
+								Hover:          &core.Style{Background: p.Surface1},
+								Active:         &core.Style{Background: p.ActiveBG},
+							}
+						},
+						Children: []core.Node{
+							core.Show{
+								When: busy.Get,
+								Then: func(*core.Scope) core.Node {
+									return nsui.Spinner{Size: 12, LineWidth: 1.8, Tint: func() core.Color { return a.palette().Blue }}
+								},
+								Else: func(*core.Scope) core.Node {
+									return core.Icon{
+										SVG:       lucide.Trash(),
+										StyleFunc: func() core.Style { return core.Style{FontSize: 13, Color: a.palette().Subtext1} },
+									}
+								},
+							},
+						},
+					}
+				},
+			},
+		},
+	}
+
+	return a.adwContextMenu(
+		core.Style{FlexShrink: core.NoShrink},
+		nil,
+		tileWithOverlay,
+		a.adwContextMenuDestructiveItemFunc(
+			lucide.Trash,
+			func() string {
+				em, _, ok := itemAt()
+				if !ok {
+					return ""
+				}
+				return locales.PersonalImageRemove(cx, em.Shortcode)
+			},
+			doRemove,
+		),
+	)
+}

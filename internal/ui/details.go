@@ -28,15 +28,12 @@ func (a *App) openDetails(cx *core.Scope, roomID id.RoomID) {
 	if roomID == "" || a.detailsRoom == nil {
 		return
 	}
-	a.detailsRoom.Set(roomID)
-	if a.matrix == nil {
-		a.detailsData.Set(nil)
-		return
+	var details *matrix.RoomDetails
+	if a.matrix != nil {
+		details = a.matrix.GetRoomDetails(context.Background(), roomID)
 	}
-	// Load synchronously from local matrix.db (microseconds) so the popup opens
-	// immediately with full details and zero layout shift.
-	d := a.matrix.GetRoomDetails(context.Background(), roomID)
-	a.detailsData.Set(d)
+	a.detailsData.Set(details)
+	a.detailsRoom.Set(roomID)
 }
 
 func roomDetailsFromSpaceChild(ch state.SpaceChildRoom) *matrix.RoomDetails {
@@ -949,11 +946,34 @@ func (a *App) detailsDialog(cx *core.Scope) core.Node {
 							sections = append(sections, a.adwPreferencesGroupFunc(cx, func() string { return locales.DetailsAccessPrivacy(cx) }, nil, accessRows...))
 						}
 
-						// 7. Custom emoji & sticker packs published in this room
-						if a.matrix != nil && !d.IsSpace && !d.Unjoined {
-							if packs := a.matrix.GetRoomEmotePacks(context.Background(), d.ID); len(packs) > 0 {
+						if a.matrix != nil && !d.Unjoined {
+							service := a.matrix
+							packList := core.NewMemoFunc(cx, func() []matrix.RoomEmotePackStatus {
+								_ = a.rev.Get()
+								return service.GetRoomEmotePacks(context.Background(), d.ID)
+							}, slices.Equal)
+							canWrite := core.NewMemo(cx, func() bool {
+								_ = a.rev.Get()
+								return service.CanImportImagePack(context.Background(), d.ID)
+							})
+							sections = append(sections, core.Dynamic(func(cx *core.Scope) core.Node {
+								packs, canImport := packList.Get(), canWrite.Get()
+								if len(packs) == 0 && !canImport {
+									return nil
+								}
 								roomID := d.ID
-								packRows := make([]core.Node, 0, len(packs))
+								packRows := make([]core.Node, 0, len(packs)+1)
+								if canImport {
+									importLabel := func() string { return locales.ImagePackImport(cx) }
+									request := imagePackImportRequest{target: matrix.ImagePackImportTarget{RoomID: roomID}, roomName: d.Name}
+									indicator := a.imagePackUploadIndicator(cx, request.target, func(*core.Scope) core.Node {
+										return adwRowTrailingIcon(core.Icon{
+											SVG:       lucide.Upload(),
+											StyleFunc: func() core.Style { return core.Style{FontSize: 16, Color: a.palette().Subtext1} },
+										})
+									})
+									packRows = append(packRows, a.adwActionRowFunc(cx, importLabel, nil, indicator, func() { a.pickImagePackImport(cx, request) }))
+								}
 								for _, pk := range packs {
 									pack := pk
 									watched := core.NewSignal(cx, pack.Watched)
@@ -1034,30 +1054,55 @@ func (a *App) detailsDialog(cx *core.Scope) core.Node {
 											}
 											return sub
 										},
-										core.Show{
-											When: watched.Get,
-											Then: func(c *core.Scope) core.Node {
-												return a.adwCompactButton(c, func() string {
-													if toggling.Get() {
-														return locales.DetailsPackUnloading(c)
-													}
-													return locales.DetailsPackUnload(c)
-												}, adwButtonDestructive, togglePack)
-											},
-											Else: func(c *core.Scope) core.Node {
-												return a.adwCompactButton(c, func() string {
-													if toggling.Get() {
-														return locales.ModalLoading(c)
-													}
-													return locales.DetailsPackLoad(c)
-												}, adwButtonRegular, togglePack)
-											},
+										core.View{Style: core.Style{Direction: core.Row, Gap: 4, AlignItems: core.AlignCenter, FlexShrink: core.NoShrink}, Children: func() []core.Node {
+											controls := []core.Node{
+												a.adwIconButtonFunc(cx, lucide.Download, func() string { return locales.ImagePackExportAction(cx) }, nil, func() {
+													a.exportRoomImagePack(roomID, pack)
+												}),
+											}
+											if canImport {
+												replaceKey := pack.StateKey
+												controls = append(controls, a.imagePackUploadIndicator(cx, matrix.ImagePackImportTarget{RoomID: roomID, ReplaceKey: &replaceKey}, func(cx *core.Scope) core.Node {
+													return a.adwDropdownMenu(
+														core.Style{FlexShrink: core.NoShrink},
+														core.AlignEnd,
+														func() string { return pack.Name },
+														"",
+														a.sidebarMenuTrigger(lucide.Ellipsis, nil),
+														a.adwContextMenuItemFunc(lucide.Upload, func() string { return locales.ImagePackReplaceNamed(cx, pack.Name) }, func() {
+															a.pickImagePackImport(cx, imagePackImportRequest{
+																target:   matrix.ImagePackImportTarget{RoomID: roomID, ReplaceKey: &replaceKey},
+																roomName: d.Name,
+																packName: pack.Name,
+															})
+														}),
+														a.adwContextMenuSeparator(),
+														a.adwContextMenuDestructiveItemFunc(lucide.Trash, func() string { return locales.ImagePackDeleteNamed(cx, pack.Name) }, func() {
+															a.imagePackAction.Set(&imagePackAction{room: roomID, pack: pack})
+														}),
+													)
+												}))
+											}
+											controls = append(controls, a.adwCompactButtonKindFunc(cx, func() string {
+												if watched.Get() {
+													return locales.DetailsPackUnload(cx)
+												}
+												return locales.DetailsPackLoad(cx)
+											}, func() adwButtonKind {
+												if watched.Get() {
+													return adwButtonDestructive
+												}
+												return adwButtonRegular
+											}, toggling.Get, togglePack))
+											return controls
+										}()},
+										func() {
+											a.imagePackPreview.Set(&imagePackPreviewTarget{roomID: roomID, stateKey: pack.StateKey, name: pack.Name})
 										},
-										nil,
 									))
 								}
-								sections = append(sections, a.adwPreferencesGroupFunc(cx, func() string { return locales.DetailsCustomEmojiPacks(cx) }, nil, packRows...))
-							}
+								return a.adwPreferencesGroupFunc(cx, func() string { return locales.DetailsCustomEmojiPacks(cx) }, nil, packRows...)
+							}))
 						}
 
 						// 8. Technical & Membership Details (with inline Room Version upgrade when permitted)

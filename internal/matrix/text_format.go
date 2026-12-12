@@ -80,13 +80,8 @@ type rawImagePack struct {
 		URL   id.ContentURIString `json:"url"`
 		Body  string              `json:"body"`
 		Usage []string            `json:"usage"`
-		Info  struct {
-			MimeType string `json:"mimetype"`
-			Width    int    `json:"w"`
-			Height   int    `json:"h"`
-			Size     int64  `json:"size"`
-		} `json:"info"`
-		Order *int `json:"fi.mau.msc4389.order"`
+		Info  json.RawMessage     `json:"info"`
+		Order *int                `json:"fi.mau.msc4389.order"`
 	} `json:"images"`
 }
 
@@ -97,6 +92,10 @@ type rawImagePackRooms struct {
 // ParseImagePackForUsage parses an MSC2545 image pack JSON payload filtered to
 // entries matching usage ("emoticon" or "sticker").
 func ParseImagePackForUsage(raw json.RawMessage, packID, fallbackName, usage string) *state.CustomEmojiPack {
+	return parseImagePackForUsage(raw, packID, fallbackName, "", usage)
+}
+
+func parseImagePackForUsage(raw json.RawMessage, packID, fallbackName string, fallbackAvatar id.ContentURIString, usage string) *state.CustomEmojiPack {
 	if len(raw) == 0 {
 		return nil
 	}
@@ -109,10 +108,9 @@ func ParseImagePackForUsage(raw json.RawMessage, packID, fallbackName, usage str
 	}
 
 	defaultMatches := usage == "" || len(parsed.Pack.Usage) == 0 || slices.Contains(parsed.Pack.Usage, usage)
-	seenURL := make(map[id.ContentURIString]struct{}, len(parsed.Images))
 	emojis := make([]state.CustomEmoji, 0, len(parsed.Images))
 
-	// Sort shortcodes first so duplicate URLs pick a deterministic canonical shortcode.
+	// Start in shortcode order so ties sort deterministically.
 	shortcodes := make([]string, 0, len(parsed.Images))
 	for sc := range parsed.Images {
 		shortcodes = append(shortcodes, sc)
@@ -121,7 +119,7 @@ func ParseImagePackForUsage(raw json.RawMessage, packID, fallbackName, usage str
 
 	for _, sc := range shortcodes {
 		img := parsed.Images[sc]
-		if !strings.HasPrefix(string(img.URL), "mxc://") {
+		if !validPackMXC(img.URL) {
 			continue
 		}
 		matches := defaultMatches
@@ -131,22 +129,26 @@ func ParseImagePackForUsage(raw json.RawMessage, packID, fallbackName, usage str
 		if !matches {
 			continue
 		}
-		if _, dup := seenURL[img.URL]; dup {
-			continue
-		}
-		seenURL[img.URL] = struct{}{}
-		body := strings.TrimSpace(img.Body)
+		body := img.Body
 		if body == "" {
 			body = sc
 		}
+		var info struct {
+			MIME   string `json:"mimetype"`
+			Width  int    `json:"w"`
+			Height int    `json:"h"`
+			Size   int64  `json:"size"`
+		}
+		_ = json.Unmarshal(img.Info, &info)
 		ce := state.CustomEmoji{
 			Shortcode: sc,
 			Body:      body,
 			URL:       img.URL,
-			MIME:      img.Info.MimeType,
-			Width:     img.Info.Width,
-			Height:    img.Info.Height,
-			Size:      img.Info.Size,
+			MIME:      info.MIME,
+			Width:     info.Width,
+			Height:    info.Height,
+			Size:      info.Size,
+			ImageInfo: string(img.Info),
 		}
 		if img.Order != nil {
 			ce.Order = *img.Order
@@ -183,7 +185,10 @@ func ParseImagePackForUsage(raw json.RawMessage, packID, fallbackName, usage str
 		}
 	}
 	avatar := parsed.Pack.AvatarURL
-	if !strings.HasPrefix(string(avatar), "mxc://") {
+	if !validPackMXC(avatar) {
+		avatar = fallbackAvatar
+	}
+	if !validPackMXC(avatar) {
 		avatar = emojis[0].URL
 	}
 	return &state.CustomEmojiPack{
@@ -192,6 +197,11 @@ func ParseImagePackForUsage(raw json.RawMessage, packID, fallbackName, usage str
 		AvatarMXC: avatar,
 		Emojis:    emojis,
 	}
+}
+
+func validPackMXC(uri id.ContentURIString) bool {
+	parsed, err := uri.Parse()
+	return err == nil && id.ValidateServerName(parsed.Homeserver) && id.IsValidMediaID(parsed.FileID)
 }
 
 // ParseImagePackRooms extracts watched room/state_key pairs from a Matrix
@@ -226,12 +236,12 @@ func CustomEmojiMap(packs []state.CustomEmojiPack) map[string]state.CustomEmoji 
 		return nil
 	}
 	out := make(map[string]state.CustomEmoji)
-	for _, p := range packs {
-		for _, em := range p.Emojis {
-			if em.Shortcode == "" || !strings.HasPrefix(string(em.URL), "mxc://") {
+	for _, pack := range packs {
+		for _, em := range pack.Emojis {
+			if em.Shortcode == "" || !validPackMXC(em.URL) {
 				continue
 			}
-			if q := QualifiedEmojiShortcode(p, em.Shortcode); q != "" {
+			if q := QualifiedEmojiShortcode(pack, em.Shortcode); q != "" {
 				if _, exists := out[q]; !exists {
 					out[q] = em
 				}
@@ -250,17 +260,20 @@ type emotePlaceholder struct {
 }
 
 func formatCustomEmoteImgTag(sc string, em state.CustomEmoji) string {
-	title := em.Body
-	if title == "" {
-		title = sc
+	if em.Shortcode != "" {
+		sc = em.Shortcode
+	}
+	description := em.Body
+	if description == "" {
+		description = sc
 	}
 	var b strings.Builder
 	b.WriteString(`<img data-mx-emoticon height="32" src="`)
 	b.WriteString(html.EscapeString(string(em.URL)))
-	b.WriteString(`" alt=":`)
+	b.WriteString(`" alt="`)
+	b.WriteString(html.EscapeString(description))
+	b.WriteString(`" title="`)
 	b.WriteString(html.EscapeString(sc))
-	b.WriteString(`:" title="`)
-	b.WriteString(html.EscapeString(title))
 	b.WriteString(`"/>`)
 	return b.String()
 }
@@ -307,10 +320,7 @@ func protectCustomEmotesForMarkdown(text string, emotes map[string]state.CustomE
 					for strings.Contains(text, tok) {
 						tok += "Z"
 					}
-					reps = append(reps, emotePlaceholder{
-						token:   tok,
-						imgHTML: formatCustomEmoteImgTag(sc, em),
-					})
+					reps = append(reps, emotePlaceholder{token: tok, imgHTML: formatCustomEmoteImgTag(sc, em)})
 					b.WriteString(tok)
 					i = j + 1
 					continue
@@ -395,9 +405,7 @@ func sanitizePackShortcodePrefix(raw string) string {
 	return strings.Trim(b.String(), "_")
 }
 
-// QualifiedEmojiShortcode prefixes shortcode with the sanitized pack name
-// (e.g. pack "suzume" + "11" -> "suzume_11") so identical shortcodes across
-// different packs never collide when inserted into messages.
+// QualifiedEmojiShortcode adds a readable pack prefix for search and legacy drafts.
 func QualifiedEmojiShortcode(pack state.CustomEmojiPack, shortcode string) string {
 	sc := SanitizeEmojiShortcode(shortcode)
 	if sc == "" {

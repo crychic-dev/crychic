@@ -850,6 +850,14 @@ func formatMatrixError(msgs locales.Messages, err error) string {
 		return msgs.CreateRoomNameRequired()
 	case errors.Is(err, matrix.ErrRoomCreationUncertain):
 		return msgs.CreateRoomUncertain()
+	case errors.Is(err, matrix.ErrImagePackMissing):
+		return msgs.ImagePackMissing()
+	case errors.Is(err, matrix.ErrImagePackShortcodeTaken):
+		return msgs.ImagePackShortcodeTaken()
+	case errors.Is(err, matrix.ErrImagePackInvalid):
+		return msgs.ImagePackInvalid()
+	case errors.Is(err, matrix.ErrImagePackTooLarge):
+		return msgs.ImagePackTooLarge()
 	case errors.Is(err, matrix.ErrClientUnavailable):
 		return msgs.ErrClientUnavailable()
 	case errors.Is(err, matrix.ErrDirectoryTimeout):

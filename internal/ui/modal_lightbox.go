@@ -119,9 +119,27 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 		},
 	)
 
+	dataRes := core.NewResource(
+		cx,
+		func() (*lightboxTarget, bool) {
+			t := a.lightbox.Get()
+			if t == nil || len(t.Data) == 0 {
+				return nil, false
+			}
+			return t, true
+		},
+		func(_ context.Context, target *lightboxTarget, _ core.ResourceInfo) (lightboxPixels, error) {
+			mi, err := matrix.DecodeMediaBytes(target.Data, 0)
+			if err != nil {
+				return lightboxPixels{}, err
+			}
+			return a.lightboxPicture(target.DataKey, mi), nil
+		},
+	)
+
 	lightboxRef := func(use matrix.MediaUse, size int) (matrix.MediaRef, bool) {
 		t := a.lightbox.Get()
-		if t == nil || t.IsVideo || t.LocalPath != "" || t.MXC == "" || a.matrix == nil {
+		if t == nil || t.IsVideo || t.LocalPath != "" || len(t.Data) > 0 || t.MXC == "" || a.matrix == nil {
 			return matrix.MediaRef{}, false
 		}
 		return matrix.MediaRef{MXC: t.MXC, File: t.EncFile, MIME: t.MIME, Use: use, Size: size}, true
@@ -146,6 +164,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 	// pixels are kept nowhere else: drop them once the lightbox closes.
 	cx.Effect(func() {
 		if a.lightbox.Get() == nil {
+			dataRes.Mutate(lightboxPixels{})
 			previewRes.Mutate(lightboxPixels{})
 			origRes.Mutate(lightboxPixels{})
 		}
@@ -164,6 +183,12 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 				if u, ok := a.getUploadSnapshot(t.UploadID); ok && u.Thumb != nil && u.Thumb.RGBA != nil {
 					return u.Thumb.RGBA, 1
 				}
+			}
+			return nil, 0
+		}
+		if len(t.Data) > 0 {
+			if p, ok := dataRes.Get(); ok && p.key == t.DataKey && p.img != nil {
+				return p.img, 4
 			}
 			return nil, 0
 		}
@@ -199,6 +224,12 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 			}
 			return nil
 		}
+		if len(t.Data) > 0 {
+			if p, ok := dataRes.Get(); ok && p.key == t.DataKey {
+				return p.vector
+			}
+			return nil
+		}
 		if p, ok := previewRes.Get(); ok && p.key == string(t.MXC) && p.vector != nil {
 			return p.vector
 		}
@@ -223,6 +254,11 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 				return nil
 			}
 			return localRes.Err()
+		case len(t.Data) > 0:
+			if dataRes.Loading() {
+				return nil
+			}
+			return dataRes.Err()
 		case showOriginal.Get() && !origRes.Loading() && origRes.Err() != nil:
 			return origRes.Err()
 		case previewRes.Loading():
@@ -524,10 +560,22 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 		zoomAround(zoomScale.Get(), panX.Get(), panY.Get(), next, anchor, animated)
 	}
 
-	// Collect the pictures and videos in the current item's room for Left/Right navigation.
-	roomMediaNav := func() (prev, next *state.Message) {
+	// Resolve previous/next items from either a custom gallery or the room timeline.
+	lightboxNav := func() (prev, next *lightboxTarget) {
 		t := a.lightbox.Get()
-		if t == nil || t.LocalPath != "" || t.RoomID == "" || editing.Get() {
+		if t == nil || editing.Get() {
+			return nil, nil
+		}
+		if len(t.Gallery) > 0 {
+			if t.GalleryIndex > 0 {
+				prev = t.Gallery[t.GalleryIndex-1]
+			}
+			if t.GalleryIndex+1 < len(t.Gallery) {
+				next = t.Gallery[t.GalleryIndex+1]
+			}
+			return prev, next
+		}
+		if t.LocalPath != "" || len(t.Data) > 0 || t.RoomID == "" {
 			return nil, nil
 		}
 		_ = a.rev.Get()
@@ -558,22 +606,22 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 			return nil, nil
 		}
 		if idx > 0 {
-			prev = imgs[idx-1]
+			prev = lightboxTargetFromMessage(imgs[idx-1])
 		}
 		if idx+1 < len(imgs) {
-			next = imgs[idx+1]
+			next = lightboxTargetFromMessage(imgs[idx+1])
 		}
 		return prev, next
 	}
 
-	jumpToMedia := func(m *state.Message) {
-		if m == nil {
+	jumpToTarget := func(target *lightboxTarget) {
+		if target == nil {
 			return
 		}
 		resetEditor()
 		showOriginal.Set(false)
 		applyTransform(1.0, 0, 0, false)
-		a.lightbox.Set(lightboxTargetFromMessage(m))
+		a.lightbox.Set(target)
 	}
 
 	closeLightbox := func() {
@@ -627,7 +675,8 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 			// Edit button (enters crop / draw / rotate editor)
 			core.Show{
 				When: func() bool {
-					if editing.Get() {
+					t := a.lightbox.Get()
+					if editing.Get() || t == nil || t.ReadOnly {
 						return false
 					}
 					px, _ := basePixels()
@@ -691,7 +740,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 			core.Show{
 				When: func() bool {
 					t := a.lightbox.Get()
-					return !editing.Get() && t != nil && !t.IsVideo && t.LocalPath == "" && t.MXC != "" && currentVector() == nil
+					return !editing.Get() && t != nil && !t.IsVideo && t.LocalPath == "" && len(t.Data) == 0 && t.MXC != "" && currentVector() == nil
 				},
 				Then: func(cx *core.Scope) core.Node {
 					return core.View{
@@ -1412,7 +1461,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 						// Left middle edge navigation button (Previous item)
 						core.Show{
 							When: func() bool {
-								prev, _ := roomMediaNav()
+								prev, _ := lightboxNav()
 								return prev != nil
 							},
 							Then: func(cx *core.Scope) core.Node {
@@ -1420,8 +1469,8 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 									LabelFunc: func() string { return locales.ModalPrevMedia(cx) },
 									Tooltip:   a.tooltipFunc(func() string { return locales.ModalPrevMedia(cx) }),
 									OnPress: func(core.PressEvent) {
-										if prev, _ := roomMediaNav(); prev != nil {
-											jumpToMedia(prev)
+										if prev, _ := lightboxNav(); prev != nil {
+											jumpToTarget(prev)
 										}
 									},
 									StyleFunc: func() core.Style {
@@ -1461,7 +1510,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 						// Right middle edge navigation button (Next item)
 						core.Show{
 							When: func() bool {
-								_, next := roomMediaNav()
+								_, next := lightboxNav()
 								return next != nil
 							},
 							Then: func(cx *core.Scope) core.Node {
@@ -1469,8 +1518,8 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 									LabelFunc: func() string { return locales.ModalNextMedia(cx) },
 									Tooltip:   a.tooltipFunc(func() string { return locales.ModalNextMedia(cx) }),
 									OnPress: func(core.PressEvent) {
-										if _, next := roomMediaNav(); next != nil {
-											jumpToMedia(next)
+										if _, next := lightboxNav(); next != nil {
+											jumpToTarget(next)
 										}
 									},
 									StyleFunc: func() core.Style {
@@ -1535,7 +1584,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 			core.Show{
 				When: func() bool {
 					t := a.lightbox.Get()
-					return t != nil && t.LocalPath == "" && (t.SenderName != "" || strings.TrimSpace(t.Caption) != "")
+					return t != nil && !t.ReadOnly && t.LocalPath == "" && len(t.Data) == 0 && (t.SenderName != "" || strings.TrimSpace(t.Caption) != "")
 				},
 				Then: func(cx *core.Scope) core.Node {
 					return core.View{

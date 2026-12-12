@@ -30,6 +30,7 @@ const (
 
 type downloadItem struct {
 	MXC           id.ContentURIString
+	ExportKey     string
 	Filename      string
 	MIME          string
 	Path          string
@@ -42,6 +43,13 @@ type downloadItem struct {
 	Total         int64
 	Status        downloadStatus
 	Error         string
+}
+
+func (d downloadItem) key() string {
+	if d.ExportKey != "" {
+		return d.ExportKey
+	}
+	return string(d.MXC)
 }
 
 func (d downloadItem) progressPct() float32 {
@@ -93,7 +101,7 @@ func (a *App) activeDownloadSummary() (active int, pct float32, indeterminate bo
 		if it.Status == downloadActive {
 			active++
 			sumDown += it.Downloaded
-			if it.Total > 0 {
+			if it.Total > 0 && it.ExportKey == "" {
 				sumTotal += it.Total
 			} else {
 				allKnown = false
@@ -128,7 +136,7 @@ func (a *App) upsertDownload(it downloadItem) {
 	a.dlMu.Lock()
 	found := false
 	for i := range a.downloads {
-		if a.downloads[i].MXC == it.MXC {
+		if a.downloads[i].key() == it.key() {
 			a.downloads[i] = it
 			found = true
 			break
@@ -142,10 +150,10 @@ func (a *App) upsertDownload(it downloadItem) {
 	a.bumpDownloads()
 }
 
-func (a *App) removeDownload(mxc id.ContentURIString) {
+func (a *App) removeDownload(key string) {
 	a.dlMu.Lock()
 	for i := range a.downloads {
-		if a.downloads[i].MXC == mxc {
+		if a.downloads[i].key() == key {
 			a.downloads = append(a.downloads[:i], a.downloads[i+1:]...)
 			break
 		}
@@ -191,7 +199,7 @@ func (a *App) startOrOpenAttachment(cx *core.Scope, m *state.Message) {
 				a.openSavedFile(cx, dl.Path, dl.MIME)
 				return
 			}
-			a.removeDownload(mxc)
+			a.removeDownload(string(mxc))
 		}
 	}
 
@@ -200,11 +208,21 @@ func (a *App) startOrOpenAttachment(cx *core.Scope, m *state.Message) {
 	mime := m.MediaMime
 	expected := m.MediaSize
 
+	item := a.makeDownloadItem(m.RoomID, name, mime)
+	item.MXC = mxc
+	item.Total = expected
+	media := a.matrix.Media()
+	a.runDownload(item, func(progress func(int64, int64)) (string, error) {
+		return media.DownloadAttachment(context.Background(), mxc, encFile, name, "", expected, progress)
+	})
+}
+
+func (a *App) makeDownloadItem(roomID id.RoomID, name, mime string) downloadItem {
 	var roomName, roomAbbr string
 	var roomAvatar id.ContentURIString
 	var roomColor int
 	a.store.WithRLock(func(st *state.Store) {
-		if r, ok := st.Rooms[m.RoomID]; ok {
+		if r, ok := st.Rooms[roomID]; ok {
 			roomName = r.Name
 			roomAbbr = r.Abbr
 			roomAvatar = r.AvatarMXC
@@ -212,69 +230,59 @@ func (a *App) startOrOpenAttachment(cx *core.Scope, m *state.Message) {
 		}
 	})
 	if roomName == "" {
-		roomName = string(m.RoomID)
+		roomName = string(roomID)
 		roomAbbr = state.AbbrFor(roomName)
 		roomColor = state.ColorIndexFor(roomName)
 	}
 
-	baseItem := downloadItem{
-		MXC:           mxc,
+	return downloadItem{
 		Filename:      name,
 		MIME:          mime,
-		RoomID:        m.RoomID,
+		RoomID:        roomID,
 		RoomName:      roomName,
 		RoomAbbr:      roomAbbr,
 		RoomAvatarMXC: roomAvatar,
 		RoomColorIdx:  roomColor,
-		Total:         expected,
 		Status:        downloadActive,
 	}
-	a.upsertDownload(baseItem)
+}
 
+func (a *App) runDownload(item downloadItem, save func(func(int64, int64)) (string, error)) {
+	for _, current := range a.listDownloads() {
+		if current.key() == item.key() && current.Status == downloadActive {
+			return
+		}
+	}
+	a.upsertDownload(item)
 	go func() {
-		saved, err := a.matrix.Media().DownloadAttachment(
-			context.Background(),
-			mxc,
-			encFile,
-			name,
-			"",
-			expected,
-			func(downloaded, total int64) {
-				cx.Post(func() {
-					cur := baseItem
-					cur.Downloaded = downloaded
-					cur.Total = total
-					cur.Status = downloadActive
-					a.upsertDownload(cur)
-				})
-			},
-		)
-		cx.Post(func() {
+		saved, err := save(func(done, total int64) {
+			a.postToRoot(func(*core.Scope) {
+				cur := item
+				cur.Downloaded, cur.Total = done, total
+				a.upsertDownload(cur)
+			})
+		})
+		a.postToRoot(func(cx *core.Scope) {
+			cur := item
 			if err != nil {
-				cur := baseItem
 				cur.Status = downloadFailed
 				cur.Error = err.Error()
 				a.upsertDownload(cur)
 				a.showToast(locales.DlFailedDetail(cx, formatMatrixError(locales.For(cx), err)))
 				return
 			}
-			finalSize := expected
-			if info, statErr := os.Stat(saved); statErr == nil {
-				finalSize = info.Size()
-			}
-			cur := baseItem
-			cur.Filename = filepath.Base(saved)
-			cur.Path = saved
-			cur.Downloaded = finalSize
-			cur.Total = finalSize
 			cur.Status = downloadDone
+			cur.Path = saved
+			cur.Filename = filepath.Base(saved)
+			if info, err := os.Stat(saved); err == nil {
+				cur.Downloaded, cur.Total = info.Size(), info.Size()
+			}
 			a.upsertDownload(cur)
-			a.showToast(locales.DlSavedToast(cx, filepath.Base(saved)))
+			a.showToast(locales.DlSavedToast(cx, cur.Filename))
 		})
 	}()
 }
 
-// downloadsDialog presents active and completed file downloads in a popup panel.
 func (a *App) downloadsDialog(cx *core.Scope) core.Node {
 	hasFinished := func() bool {
 		for _, it := range a.listDownloads() {
@@ -314,7 +322,7 @@ func (a *App) downloadsDialog(cx *core.Scope) core.Node {
 							core.View{
 								Style: core.Style{Padding: core.All(12), Gap: 8},
 								Children: []core.Node{
-									core.Each(a.listDownloads, func(it downloadItem) id.ContentURIString { return it.MXC }, func(cx *core.Scope, item func() downloadItem, _ func() int) core.Node {
+									core.Each(a.listDownloads, func(it downloadItem) string { return it.key() }, func(cx *core.Scope, item func() downloadItem, _ func() int) core.Node {
 										return a.downloadRow(cx, item)
 									}),
 								},
@@ -340,6 +348,9 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 		it := item()
 		switch it.Status {
 		case downloadActive:
+			if it.ExportKey != "" && it.Total > 0 {
+				return locales.StickerExportProgress(cx, fmt.Sprintf("%.0f", it.progressPct()))
+			}
 			if it.Total > 0 {
 				return locales.DlProgress(cx, formatByteSize(it.Downloaded), formatByteSize(it.Total), fmt.Sprintf("%.0f", it.progressPct()))
 			}
@@ -546,7 +557,7 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 			When: func() bool { return item().Status != downloadActive },
 			Then: func(cx *core.Scope) core.Node {
 				return a.adwContextMenuItemFunc(lucide.X, func() string { return locales.DlRemoveFromList(cx) }, func() {
-					a.removeDownload(item().MXC)
+					a.removeDownload(item().key())
 				})
 			},
 		},

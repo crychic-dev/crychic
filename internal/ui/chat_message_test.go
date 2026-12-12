@@ -1300,8 +1300,8 @@ func TestReactionPillRightClickMenuAndUserProfile(t *testing.T) {
 	if len(app.Query("label:Alice")) != 1 || len(app.Query("label:Bob")) != 1 {
 		t.Fatalf("expected Alice and Bob in reaction context menu")
 	}
-	if len(app.Query("label:Save to Personal Pack")) != 1 || len(app.Query("label:Add Pack")) != 1 || len(app.Query("label:Open Pack Room")) != 1 {
-		t.Fatalf("expected Save to Personal Pack, Add Pack, and Open Pack Room actions")
+	if len(app.Query("label:Save to Personal Pack")) != 1 || len(app.Query("label:Subscribe to Pack")) != 1 || len(app.Query("label:Open Pack Room")) != 1 {
+		t.Fatalf("expected Save to Personal Pack, Subscribe to Pack, and Open Pack Room actions")
 	}
 
 	// Clicking a user in the Reacted by list opens User Details for that user.

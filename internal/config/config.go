@@ -154,6 +154,13 @@ type RecentCustomItem struct {
 	PackRoom  string `json:"pack_room,omitempty"`
 	PackKey   string `json:"pack_key,omitempty"`
 	PackName  string `json:"pack_name,omitempty"`
+	ImageInfo string `json:"image_info,omitempty"`
+}
+
+// HiddenStickerPack identifies a subscribed room image pack hidden from the picker.
+type HiddenStickerPack struct {
+	RoomID   string `json:"room_id"`
+	StateKey string `json:"state_key,omitempty"`
 }
 
 // Preferences holds user-configurable UI and client settings.
@@ -194,10 +201,11 @@ type Preferences struct {
 	LastStickerPack    string   `json:"last_sticker_pack,omitempty"`
 	LastInlinePack     string   `json:"last_inline_pack,omitempty"`
 	// LastPickerTab is the emoji picker tab last chosen: "emoji", "sticker" or "inline".
-	LastPickerTab     string             `json:"last_picker_tab,omitempty"`
-	RecentStickers    []RecentCustomItem `json:"recent_stickers,omitempty"`
-	RecentInlineEmoji []RecentCustomItem `json:"recent_inline_emoji,omitempty"`
-	RecentReactions   []string           `json:"recent_reactions,omitempty"`
+	LastPickerTab      string              `json:"last_picker_tab,omitempty"`
+	HiddenStickerPacks []HiddenStickerPack `json:"hidden_sticker_packs,omitempty"`
+	RecentStickers     []RecentCustomItem  `json:"recent_stickers,omitempty"`
+	RecentInlineEmoji  []RecentCustomItem  `json:"recent_inline_emoji,omitempty"`
+	RecentReactions    []string            `json:"recent_reactions,omitempty"`
 	// DirectoryServers lists the other servers saved for room directory
 	// search, in the order they were added.
 	DirectoryServers []string `json:"directory_servers,omitempty"`
@@ -221,6 +229,7 @@ type Preferences struct {
 // Clone returns a deep copy of p safe to pass to background goroutines.
 func (p Preferences) Clone() Preferences {
 	p.CollapsedSubSpaces = slices.Clone(p.CollapsedSubSpaces)
+	p.HiddenStickerPacks = slices.Clone(p.HiddenStickerPacks)
 	if p.RecentStickers != nil {
 		p.RecentStickers = append([]RecentCustomItem(nil), p.RecentStickers...)
 	}

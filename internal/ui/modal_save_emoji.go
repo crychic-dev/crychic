@@ -7,6 +7,7 @@ import (
 	"context"
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"time"
 
 	"github.com/nsgo-dev/nsgo/base"
 	"github.com/nsgo-dev/nsgo/core"
@@ -17,7 +18,6 @@ func (a *App) saveCustomEmojiDialog(cx *core.Scope) core.Node {
 	shortcode := core.NewSignal(cx, "")
 	busy := core.NewSignal(cx, false)
 	errText := core.NewSignal(cx, "")
-
 	cx.Effect(func() {
 		t := a.saveEmojiTarget.Get()
 		cx.Untrack(func() {
@@ -69,6 +69,9 @@ func (a *App) saveCustomEmojiDialog(cx *core.Scope) core.Node {
 		var info map[string]any
 		if isSticker {
 			info = make(map[string]any)
+			if t.Animated != nil {
+				info["is_animated"] = *t.Animated
+			}
 			if t.MIME != "" {
 				info["mimetype"] = t.MIME
 			}
@@ -82,14 +85,16 @@ func (a *App) saveCustomEmojiDialog(cx *core.Scope) core.Node {
 				info["size"] = t.Size
 			}
 		}
+		service := a.matrix
 		go func() {
-			var err error
-			if isSticker {
-				err = a.matrix.SaveStickerToPersonalPack(context.Background(), sc, mxc, info)
-			} else {
-				err = a.matrix.SaveEmojiToPersonalPack(context.Background(), sc, mxc)
-			}
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+			err := service.SavePersonalImage(ctx, sc, mxc, isSticker, info, t.Body)
+
 			cx.Post(func() {
+				if a.saveEmojiTarget.Get() != t {
+					return
+				}
 				busy.Set(false)
 				if err != nil {
 					errText.Set(formatMatrixError(locales.For(cx), err))
@@ -167,7 +172,7 @@ func (a *App) saveCustomEmojiDialog(cx *core.Scope) core.Node {
 						},
 					},
 					a.adwBoxedList(cx,
-						a.adwEntryRowFunc(cx, func() string { return locales.ModalShortcodeLabel(cx) }, func() string { return "blobcat" }, shortcode, false, submit),
+						a.adwEntryRowFunc(cx, func() string { return locales.ModalShortcodeLabel(cx) }, nil, shortcode, false, submit),
 					),
 					core.View{
 						Style: core.Style{MinHeight: core.Pt(18)},

@@ -1053,6 +1053,8 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 							a.saveEmojiTarget.Set(&saveEmojiTarget{
 								MXC:                m.MediaMXC,
 								SuggestedShortcode: suggested,
+								Body:               m.Body,
+								Animated:           m.MediaAnimated,
 								IsSticker:          true,
 								MIME:               m.MediaMime,
 								Width:              m.MediaWidth,

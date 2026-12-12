@@ -366,6 +366,8 @@ type saveEmojiTarget struct {
 	MXC                id.ContentURIString
 	SuggestedShortcode string
 	IsSticker          bool
+	Body               string
+	Animated           *bool
 	MIME               string
 	Width              int
 	Height             int

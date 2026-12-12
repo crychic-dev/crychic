@@ -18,27 +18,34 @@ import (
 )
 
 func (a *App) emojiPickerPanel(cx *core.Scope, opts emojiPickerOptions) core.Node {
-	var rid id.RoomID
-	if opts.RoomID != nil {
-		rid = opts.RoomID()
+	roomID := func() id.RoomID {
+		if opts.RoomID != nil {
+			return opts.RoomID()
+		}
+		return ""
 	}
-	var inlinePacks []state.CustomEmojiPack
-	if opts.AllowCustomPacks {
-		inlinePacks = a.customEmojiPacks(rid)
-	}
-	var stickerPacks []state.CustomEmojiPack
-	if opts.AllowStickers {
-		stickerPacks = a.stickerPacks(rid)
-	}
-
+	inlinePacks := core.NewMemoFunc(cx, func() []state.CustomEmojiPack {
+		_ = a.rev.Get()
+		if !opts.AllowCustomPacks {
+			return nil
+		}
+		return a.visiblePickerPacks(a.customEmojiPacks(roomID()))
+	}, equalPickerPacks)
+	stickerPacks := core.NewMemoFunc(cx, func() []state.CustomEmojiPack {
+		_ = a.rev.Get()
+		if !opts.AllowStickers {
+			return nil
+		}
+		return a.visiblePickerPacks(a.stickerPacks(roomID()))
+	}, equalPickerPacks)
 	showStickerTab := opts.AllowStickers
-	showInlineTab := opts.AllowCustomPacks && (len(inlinePacks) > 0 || len(a.prefsStore.Get().RecentInlineEmoji) > 0)
-	showTabs := showStickerTab || showInlineTab
+	showInlineTab := func() bool { return opts.AllowCustomPacks && len(inlinePacks.Get()) > 0 }
+	showTabs := showStickerTab || showInlineTab()
 
 	recentEmoji := a.syncedRecentEmoji()
 	initialTab := "emoji"
 	switch last := a.prefsStore.Get().LastPickerTab; {
-	case last == "sticker" && showStickerTab, last == "inline" && showInlineTab:
+	case last == "sticker" && showStickerTab, last == "inline" && showInlineTab():
 		initialTab = last
 	}
 	activeTab := core.NewSignal(cx, initialTab) // "emoji", "sticker", or "inline"
@@ -115,9 +122,9 @@ func (a *App) emojiPickerPanel(cx *core.Scope, opts emojiPickerOptions) core.Nod
 		if showStickerTab {
 			tabNodes = append(tabNodes, tabButton("sticker", func() string { return locales.PickerTabSticker(cx) }))
 		}
-		if showInlineTab {
-			tabNodes = append(tabNodes, tabButton("inline", func() string { return locales.PickerTabInline(cx) }))
-		}
+		tabNodes = append(tabNodes, core.Show{When: showInlineTab, Then: func(cx *core.Scope) core.Node {
+			return tabButton("inline", func() string { return locales.PickerTabInline(cx) })
+		}})
 		children = append(children, core.View{
 			StyleFunc: func() core.Style {
 				p := a.palette()
@@ -312,145 +319,20 @@ func (a *App) emojiPickerPanel(cx *core.Scope, opts emojiPickerOptions) core.Nod
 		}
 	}
 
-	pickerFilterBar := func(
-		barCx *core.Scope,
-		query *core.Signal[string],
-		placeholder, label func() string,
-		onSubmit func(),
-	) core.Node {
-		inputRef := new(core.Ref)
-		return core.View{
-			Style: core.Style{
-				Padding:    core.Edges{Top: 8, Right: 8, Bottom: 4, Left: 8},
-				FlexShrink: core.NoShrink,
-			},
-			Children: []core.Node{
-				core.View{
-					OnPress: func(core.PressEvent) { inputRef.Focus() },
-					StyleFunc: func() core.Style {
-						p := a.palette()
-						return core.Style{
-							Direction:    core.Row,
-							AlignItems:   core.AlignCenter,
-							Gap:          6,
-							Height:       core.Pt(34),
-							Padding:      edgesXY(8, 0),
-							CornerRadius: 8,
-							Background:   p.CardBG,
-							BorderWidth:  1,
-							BorderColor:  p.CardBorder,
-							FocusWithin:  &core.Style{BorderColor: p.Blue},
-						}
-					},
-					Children: []core.Node{
-						core.Icon{
-							SVG: lucide.Search(),
-							StyleFunc: func() core.Style {
-								return core.Style{FontSize: 14, Color: a.palette().Subtext0, FlexShrink: core.NoShrink}
-							},
-						},
-						core.Input{
-							Ref:             inputRef,
-							AutoFocus:       autoFocus(),
-							Value:           query.Get,
-							PlaceholderFunc: placeholder,
-							LabelFunc:       label,
-							SubmitBehavior:  core.SubmitBehaviorSubmit,
-							OnChange:        func(s string) { query.Set(s) },
-							OnSubmit: func(string) {
-								if onSubmit != nil {
-									onSubmit()
-								}
-							},
-							StyleFunc: func() core.Style {
-								p := a.palette()
-								return core.Style{
-									FlexGrow:         1,
-									FlexShrink:       core.Shrink(1),
-									MinWidth:         core.Pt(0),
-									Height:           core.Pt(32),
-									Padding:          core.All(0),
-									BorderWidth:      0,
-									Background:       core.Transparent,
-									FontSize:         13,
-									Color:            p.Text,
-									PlaceholderColor: p.Subtext0,
-									CaretColor:       p.Blue,
-									SelectionColor:   p.SelectionBG,
-								}
-							},
-						},
-						core.Show{
-							When: func() bool { return query.Get() != "" },
-							Then: func(*core.Scope) core.Node {
-								return core.View{
-									LabelFunc: func() string { return locales.PickerClearFilter(barCx) },
-									Role:      core.RoleButton,
-									OnPress: func(core.PressEvent) {
-										query.Set("")
-										inputRef.Focus()
-									},
-									StyleFunc: func() core.Style {
-										p := a.palette()
-										return core.Style{
-											Width:          core.Pt(20),
-											Height:         core.Pt(20),
-											CornerRadius:   5,
-											AlignItems:     core.AlignCenter,
-											JustifyContent: core.JustifyCenter,
-											FlexShrink:     core.NoShrink,
-											Cursor:         core.CursorPointer,
-											Hover:          &core.Style{Background: p.HoverBG},
-										}
-									},
-									Children: []core.Node{
-										core.Icon{
-											SVG: lucide.X(),
-											StyleFunc: func() core.Style {
-												return core.Style{FontSize: 13, Color: a.palette().Subtext0}
-											},
-										},
-									},
-								}
-							},
-						},
-					},
-				},
-			},
-		}
+	pickerFilterBar := func(barCx *core.Scope, query *core.Signal[string], placeholder, label func() string, onSubmit func()) core.Node {
+		return a.adwSearchField(barCx, query, label, placeholder, autoFocus(), onSubmit, func(value string) { query.Set(value) }, core.Edges{Top: 8, Right: 8, Bottom: 4, Left: 8})
 	}
 
 	pickerPackTabBar := func(
 		barCx *core.Scope,
 		prefix string,
-		hasRecent bool,
-		packs []state.CustomEmojiPack,
+		hasRecent func() bool,
+		packs func() []state.CustomEmojiPack,
 		activePack *core.Signal[string],
 		query *core.Signal[string],
 		onSelect func(packKey string),
 	) core.Node {
-		if !hasRecent && len(packs) == 0 {
-			return core.View{Style: core.Style{Height: core.Pt(0), FlexShrink: core.NoShrink}}
-		}
-		packTabIcon := func(iconCx *core.Scope, mxc id.ContentURIString) core.Node {
-			icon := a.trackMedia(iconCx, func() matrix.MediaRef {
-				return matrix.MediaRef{MXC: mxc, Use: matrix.MediaInline, Size: customEmojiThumbMaxEdge}
-			}, nil)
-			return icon.View(mediaViewSpec{
-				Fit:   core.Contain,
-				Style: core.Style{Width: core.Pt(26), Height: core.Pt(26)},
-				Placeholder: func(*core.Scope) core.Node {
-					return core.Icon{
-						SVG: lucide.Image(),
-						StyleFunc: func() core.Style {
-							return core.Style{FontSize: 18, Color: a.palette().Subtext0}
-						},
-					}
-				},
-			})
-		}
-
-		makeTab := func(key string, name func() string, testID string, child core.Node) core.Node {
+		makeTab := func(key func() string, name func() string, testID string, child core.Node) core.Node {
 			return core.View{
 				LabelFunc: name,
 				Tooltip:   a.tooltipFunc(name),
@@ -458,12 +340,12 @@ func (a *App) emojiPickerPanel(cx *core.Scope, opts emojiPickerOptions) core.Nod
 				Role:      core.RoleTab,
 				NoFocus:   true,
 				OnPress: func(core.PressEvent) {
-					onSelect(key)
+					onSelect(key())
 				},
 				StyleFunc: func() core.Style {
 					p := a.palette()
 					bg := core.Transparent
-					if strings.TrimSpace(query.Get()) == "" && activePack.Get() == key {
+					if strings.TrimSpace(query.Get()) == "" && activePack.Get() == key() {
 						bg = p.ActiveBG
 					}
 					return core.Style{
@@ -482,46 +364,23 @@ func (a *App) emojiPickerPanel(cx *core.Scope, opts emojiPickerOptions) core.Nod
 			}
 		}
 
-		tabs := make([]core.Node, 0, len(packs)+1)
-		if hasRecent {
-			tabs = append(tabs, makeTab(
-				pickerRecentPackKey,
-				func() string { return locales.PickerRecent(barCx) },
-				prefix+"-pack-tab-recent",
-				core.Icon{
-					SVG: lucide.Clock(),
-					StyleFunc: func() core.Style {
-						p := a.palette()
-						c := p.Subtext0
-						if strings.TrimSpace(query.Get()) == "" && activePack.Get() == pickerRecentPackKey {
-							c = p.Text
-						}
-						return core.Style{FontSize: 18, Color: c}
-					},
-				},
-			))
+		manage := core.View{
+			Style: core.Style{Padding: core.Edges{Right: 6}, FlexShrink: core.NoShrink},
+			Children: []core.Node{
+				a.adwIconButtonFunc(barCx, lucide.Settings, func() string { return locales.ImagePackManage(barCx) }, nil, func() {
+					if opts.OnCancel != nil {
+						opts.OnCancel()
+					}
+					a.openSettingsTab("stickers")
+				}),
+			},
 		}
-		for _, pack := range packs {
-			pk := pickerPackKey(pack)
-			packName := pack.Name
-			nameFn := func() string {
-				if packName != "" {
-					return packName
-				}
-				return locales.PickerPackFallback(barCx)
-			}
-			tabs = append(tabs, makeTab(
-				pk,
-				nameFn,
-				prefix+"-pack-tab-"+pk,
-				packTabIcon(barCx, pickerPackIconURL(pack)),
-			))
-		}
-
 		return core.View{
 			StyleFunc: func() core.Style {
 				p := a.palette()
 				return core.Style{
+					Direction:    core.Row,
+					AlignItems:   core.AlignCenter,
 					Borders:      core.Edges{Bottom: 1},
 					BorderColors: core.EdgeColors{Bottom: p.CardBorder},
 					FlexShrink:   core.NoShrink,
@@ -534,7 +393,9 @@ func (a *App) emojiPickerPanel(cx *core.Scope, opts emojiPickerOptions) core.Nod
 					NoShrink:      true,
 					TestID:        prefix + "-pack-tabs",
 					Style: core.Style{
-						Width:      core.Pct(100),
+						FlexGrow:   1,
+						FlexBasis:  core.Pt(0),
+						MinWidth:   core.Pt(0),
 						Height:     core.Pt(44),
 						FlexShrink: core.NoShrink,
 					},
@@ -547,10 +408,61 @@ func (a *App) emojiPickerPanel(cx *core.Scope, opts emojiPickerOptions) core.Nod
 								Padding:    edgesXY(8, 4),
 								FlexShrink: core.NoShrink,
 							},
-							Children: tabs,
+							Children: []core.Node{
+								core.Show{
+									When: hasRecent,
+									Then: func(cx *core.Scope) core.Node {
+										return makeTab(
+											func() string { return pickerRecentPackKey },
+											func() string { return locales.PickerRecent(cx) },
+											prefix+"-pack-tab-recent",
+											core.Icon{
+												SVG: lucide.Clock(),
+												StyleFunc: func() core.Style {
+													p := a.palette()
+													c := p.Subtext0
+													if strings.TrimSpace(query.Get()) == "" && activePack.Get() == pickerRecentPackKey {
+														c = p.Text
+													}
+													return core.Style{FontSize: 18, Color: c}
+												},
+											},
+										)
+									},
+								},
+								core.Each(packs, func(p state.CustomEmojiPack) string { return pickerPackKey(p) }, func(cx *core.Scope, pack func() state.CustomEmojiPack, _ func() int) core.Node {
+									pk := pickerPackKey(pack())
+									icon := a.trackMedia(cx, func() matrix.MediaRef {
+										return matrix.MediaRef{MXC: pickerPackIconURL(pack()), Use: matrix.MediaInline, Size: customEmojiThumbMaxEdge}
+									}, nil)
+									return makeTab(
+										func() string { return pickerPackKey(pack()) },
+										func() string {
+											if name := pack().Name; name != "" {
+												return name
+											}
+											return locales.PickerPackFallback(cx)
+										},
+										prefix+"-pack-tab-"+pk,
+										icon.View(mediaViewSpec{
+											Fit:   core.Contain,
+											Style: core.Style{Width: core.Pt(26), Height: core.Pt(26)},
+											Placeholder: func(*core.Scope) core.Node {
+												return core.Icon{
+													SVG: lucide.Image(),
+													StyleFunc: func() core.Style {
+														return core.Style{FontSize: 18, Color: a.palette().Subtext0}
+													},
+												}
+											},
+										}),
+									)
+								}),
+							},
 						},
 					},
 				},
+				manage,
 			},
 		}
 	}
@@ -586,9 +498,11 @@ func (a *App) emojiPickerPanel(cx *core.Scope, opts emojiPickerOptions) core.Nod
 
 	customTab := func(tabCx *core.Scope) core.Node {
 		curPrefs := a.prefsStore.Get()
-		recentInline := curPrefs.RecentInlineEmoji
-		hasRecent := len(recentInline) > 0
-		initialPack := resolveInitialPack(curPrefs.LastInlinePack, hasRecent, inlinePacks)
+		recentInline := func() []config.RecentCustomItem {
+			return availableRecentImages(inlinePacks.Get(), a.prefsStore.Get().RecentInlineEmoji)
+		}
+		hasRecent := func() bool { return len(recentInline()) > 0 }
+		initialPack := resolveInitialPack(curPrefs.LastInlinePack, hasRecent(), inlinePacks.Get())
 		activePack := core.NewSignal(tabCx, initialPack)
 		listRef := new(core.Ref)
 		appliedInitial := false
@@ -600,18 +514,8 @@ func (a *App) emojiPickerPanel(cx *core.Scope, opts emojiPickerOptions) core.Nod
 		inlineEdge := func() core.Points { return grid.Get().tile }
 
 		rowsMemo := core.NewMemoFunc(tabCx, func() []pickerGridRow {
-			return buildPickerGridRows(inlinePacks, recentInline, customQuery.Get(), grid.Get().cols, true)
-		}, func(a, b []pickerGridRow) bool {
-			if len(a) != len(b) {
-				return false
-			}
-			for i := range a {
-				if a[i].key != b[i].key || len(a[i].items) != len(b[i].items) {
-					return false
-				}
-			}
-			return true
-		})
+			return buildPickerGridRows(inlinePacks.Get(), recentInline(), customQuery.Get(), grid.Get().cols, true)
+		}, equalPickerRows)
 
 		saveInlinePack := func(pk string) {
 			if pk != "" && a.prefsStore.Get().LastInlinePack != pk {
@@ -666,7 +570,7 @@ func (a *App) emojiPickerPanel(cx *core.Scope, opts emojiPickerOptions) core.Nod
 			}),
 			Children: []core.Node{
 				pickerFilterBar(tabCx, customQuery, func() string { return locales.PickerFilterCustomEmojis(tabCx) }, func() string { return locales.PickerSearchCustomEmojis(tabCx) }, submitFirstInline),
-				pickerPackTabBar(tabCx, "inline", hasRecent, inlinePacks, activePack, customQuery, selectInlinePack),
+				pickerPackTabBar(tabCx, "inline", hasRecent, inlinePacks.Get, activePack, customQuery, selectInlinePack),
 				// Virtualized pack grid (only visible rows mount and fetch thumbnails)
 				core.Show{
 					When: func() bool { return len(rowsMemo.Get()) == 0 },
@@ -890,9 +794,11 @@ func (a *App) emojiPickerPanel(cx *core.Scope, opts emojiPickerOptions) core.Nod
 
 	stickerTab := func(tabCx *core.Scope) core.Node {
 		curPrefs := a.prefsStore.Get()
-		recentStickers := curPrefs.RecentStickers
-		hasRecent := len(recentStickers) > 0
-		initialPack := resolveInitialPack(curPrefs.LastStickerPack, hasRecent, stickerPacks)
+		recentStickers := func() []config.RecentCustomItem {
+			return availableRecentImages(stickerPacks.Get(), a.prefsStore.Get().RecentStickers)
+		}
+		hasRecent := func() bool { return len(recentStickers()) > 0 }
+		initialPack := resolveInitialPack(curPrefs.LastStickerPack, hasRecent(), stickerPacks.Get())
 		activePack := core.NewSignal(tabCx, initialPack)
 		listRef := new(core.Ref)
 		appliedInitial := false
@@ -904,18 +810,8 @@ func (a *App) emojiPickerPanel(cx *core.Scope, opts emojiPickerOptions) core.Nod
 		stickerEdge := func() core.Points { return grid.Get().tile }
 
 		rowsMemo := core.NewMemoFunc(tabCx, func() []pickerGridRow {
-			return buildPickerGridRows(stickerPacks, recentStickers, stickerQuery.Get(), grid.Get().cols, true)
-		}, func(a, b []pickerGridRow) bool {
-			if len(a) != len(b) {
-				return false
-			}
-			for i := range a {
-				if a[i].key != b[i].key || len(a[i].items) != len(b[i].items) {
-					return false
-				}
-			}
-			return true
-		})
+			return buildPickerGridRows(stickerPacks.Get(), recentStickers(), stickerQuery.Get(), grid.Get().cols, true)
+		}, equalPickerRows)
 
 		saveStickerPack := func(pk string) {
 			if pk != "" && a.prefsStore.Get().LastStickerPack != pk {
@@ -968,11 +864,11 @@ func (a *App) emojiPickerPanel(cx *core.Scope, opts emojiPickerOptions) core.Nod
 			}),
 			Children: []core.Node{
 				pickerFilterBar(tabCx, stickerQuery, func() string { return locales.PickerFilterStickers(tabCx) }, func() string { return locales.PickerSearchStickers(tabCx) }, submitFirstSticker),
-				pickerPackTabBar(tabCx, "sticker", hasRecent, stickerPacks, activePack, stickerQuery, selectStickerPack),
+				pickerPackTabBar(tabCx, "sticker", hasRecent, stickerPacks.Get, activePack, stickerQuery, selectStickerPack),
 				core.Show{
 					When: func() bool { return len(rowsMemo.Get()) == 0 },
 					Then: func(*core.Scope) core.Node {
-						hasPacks := len(stickerPacks) > 0 || hasRecent
+						hasPacks := len(stickerPacks.Get()) > 0 || hasRecent()
 						return core.View{
 							Style: core.Style{
 								FlexGrow:       1,
@@ -1126,7 +1022,7 @@ func (a *App) emojiPickerPanel(cx *core.Scope, opts emojiPickerOptions) core.Nod
 
 	if showTabs {
 		children = append(children, core.Show{
-			When: func() bool { return activeTab.Get() == "inline" && showInlineTab },
+			When: func() bool { return activeTab.Get() == "inline" && showInlineTab() },
 			Then: customTab,
 			Else: func(*core.Scope) core.Node {
 				return core.Show{

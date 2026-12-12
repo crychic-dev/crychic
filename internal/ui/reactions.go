@@ -238,6 +238,7 @@ func recentItemToCustomEmoji(r config.RecentCustomItem) state.CustomEmoji {
 		Width:     r.Width,
 		Height:    r.Height,
 		Size:      r.Size,
+		ImageInfo: r.ImageInfo,
 	}
 }
 
@@ -259,8 +260,8 @@ func upsertRecentCustomItem(list []config.RecentCustomItem, item config.RecentCu
 		if len(out) >= limit {
 			break
 		}
-		same := (item.URL != "" && existing.URL == item.URL) ||
-			(item.URL == "" && existing.Shortcode == item.Shortcode)
+		same := existing.PackRoom == item.PackRoom && existing.PackKey == item.PackKey && ((item.URL != "" && existing.URL == item.URL) ||
+			(item.URL == "" && existing.Shortcode == item.Shortcode))
 		if same {
 			continue
 		}
@@ -281,6 +282,7 @@ func (a *App) recordRecentSticker(pack state.CustomEmojiPack, em state.CustomEmo
 		PackRoom:  string(pack.RoomID),
 		PackKey:   pack.StateKey,
 		PackName:  pack.Name,
+		ImageInfo: em.ImageInfo,
 	}
 	a.prefsStore.Save(func(p *config.Preferences) {
 		p.RecentStickers = upsertRecentCustomItem(p.RecentStickers, item, maxRecentStickers)
@@ -418,6 +420,7 @@ func (a *App) recordRecentInlineEmoji(pack state.CustomEmojiPack, em state.Custo
 		PackRoom:  string(pack.RoomID),
 		PackKey:   pack.StateKey,
 		PackName:  pack.Name,
+		ImageInfo: em.ImageInfo,
 	}
 	a.prefsStore.Save(func(p *config.Preferences) {
 		p.RecentInlineEmoji = upsertRecentCustomItem(p.RecentInlineEmoji, item, maxRecentInlineEmoji)

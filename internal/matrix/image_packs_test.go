@@ -1,0 +1,165 @@
+// Copyright (C) 2026 Crychic Contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package matrix
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"slices"
+	"strings"
+	"testing"
+
+	"go.mau.fi/gomuks/pkg/hicli/database"
+	"go.mau.fi/util/jsontime"
+	"maunium.net/go/mautrix/event"
+	"maunium.net/go/mautrix/id"
+
+	"crychic/internal/state"
+)
+
+func TestImagePackSources(t *testing.T) {
+	svc := newHicliTestService(t, http.NotFoundHandler())
+	ctx := t.Context()
+	current, parent, root, unseen, enabled := id.RoomID("!chat:example.org"), id.RoomID("!parent:example.org"), id.RoomID("!root:example.org"), id.RoomID("!notjoined:example.org"), id.RoomID("!enabled:example.org")
+	for _, rid := range []id.RoomID{current, parent, root, unseen, enabled} {
+		if err := svc.client.DB.Room.Exec(ctx, "INSERT INTO room (room_id) VALUES ($1)", rid); err != nil {
+			t.Fatal(err)
+		}
+		if rid != unseen {
+			svc.store.WithLock(func(st *state.Store) {
+				st.Rooms[rid] = &state.Room{ID: rid, IsSpace: rid == parent || rid == root, AvatarMXC: "mxc://example.org/avatar"}
+			})
+		}
+	}
+	var next int
+	setState := func(rid id.RoomID, typ event.Type, key, content string) database.EventRowID {
+		t.Helper()
+		next++
+		row, err := svc.client.DB.Event.Upsert(ctx, &database.Event{RoomID: rid, ID: id.EventID(fmt.Sprintf("$event%d", next)), Sender: inviteSelf, Type: typ.Type, StateKey: &key, Timestamp: jsontime.UnixMilliNow(), Content: json.RawMessage(content), Unsigned: json.RawMessage("{}")})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := svc.client.DB.CurrentState.Set(ctx, rid, typ, key, row, ""); err != nil {
+			t.Fatal(err)
+		}
+		return row
+	}
+	parentLink := func(child, space id.RoomID) {
+		t.Helper()
+		setState(child, event.StateSpaceParent, string(space), `{"canonical":true,"via":["example.org"]}`)
+		row := setState(space, event.StateSpaceChild, string(child), `{"via":["example.org"]}`)
+		if err := svc.client.DB.SpaceEdge.SetChildren(ctx, space, []database.SpaceChildEntry{{ChildID: child, EventRowID: row}}, nil, false); err != nil {
+			t.Fatal(err)
+		}
+	}
+	parentLink(current, unseen)
+	parentLink(current, parent)
+	parentLink(parent, root)
+	parentLink(root, parent)
+	pack := func(media string) string {
+		return fmt.Sprintf(`{"images":{"wave":{"url":"mxc://example.org/%s"}}}`, media)
+	}
+	setState(current, stateRoomEmotes, "both", pack("shadowed"))
+	setState(current, stateImagePack, "both", `{"images":{},"pack":{"display_name":"Empty stable pack"}}`)
+	setState(current, stateRoomEmotes, "local", pack("local"))
+	setState(parent, stateImagePack, "parent", pack("parent"))
+	setState(root, stateImagePack, "root", pack("root"))
+	setState(unseen, stateImagePack, "unseen", pack("unseen"))
+	setState(enabled, stateImagePack, "watched", pack("watched"))
+	if _, err := svc.client.DB.AccountData.Put(ctx, inviteSelf, accountDataImagePackRooms, json.RawMessage(`{"rooms":{"!enabled:example.org":{"watched":{}},"!parent:example.org":{"parent":{}},"!missing:example.org":{"gone":{}}}}`)); err != nil {
+		t.Fatal(err)
+	}
+	packs := svc.GetStickerPacks(ctx, current)
+	var urls []id.ContentURIString
+	for _, p := range packs {
+		urls = append(urls, p.Emojis[0].URL)
+	}
+	if want := []id.ContentURIString{"mxc://example.org/watched", "mxc://example.org/parent", "mxc://example.org/local"}; !slices.Equal(urls, want) {
+		t.Fatalf("URLs: %v, want %v", urls, want)
+	}
+	if packs[0].AvatarMXC != "mxc://example.org/avatar" {
+		t.Fatalf("room avatar fallback: %q", packs[0].AvatarMXC)
+	}
+	subscriptions := svc.ImagePackSubscriptions(ctx)
+	if len(subscriptions) != 3 || subscriptions[1].Available || subscriptions[1].StateKey != "gone" || subscriptions[0].Count != 1 {
+		t.Fatalf("subscriptions: %+v", subscriptions)
+	}
+	if items := svc.GetRoomImagePackItems(ctx, enabled, "watched"); len(items) != 1 || items[0].URL != "mxc://example.org/watched" {
+		t.Fatalf("room pack items: %+v", items)
+	}
+	status := svc.GetRoomEmotePacks(ctx, current)
+	if len(status) != 1 || status[0].StateKey != "local" || status[0].Count != 1 {
+		t.Fatalf("manager pack list: %+v", status)
+	}
+}
+
+func TestImagePackWatchMigratesServerReferences(t *testing.T) {
+	var written []byte
+	svc := newHicliTestService(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/"+accountDataImagePackRooms.Type):
+			if written != nil {
+				w.Write(written)
+				return
+			}
+			w.WriteHeader(http.StatusNotFound)
+			io.WriteString(w, `{"errcode":"M_NOT_FOUND"}`)
+		case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/"+accountDataEmoteRooms.Type):
+			io.WriteString(w, `{"rooms":{"!existing:example.org":{"old":{"keep":1}},"!room:example.org":{"gone":{}}},"extension":42}`)
+		case r.Method == http.MethodPut && strings.HasSuffix(r.URL.Path, "/"+accountDataImagePackRooms.Type):
+			var err error
+			written, err = io.ReadAll(r.Body)
+			if err != nil {
+				t.Error(err)
+			}
+			io.WriteString(w, `{}`)
+		default:
+			t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	}))
+	if err := svc.SetRoomPackWatched(t.Context(), "!room:example.org", "gone", false); err != nil {
+		t.Fatal(err)
+	}
+	svc.store.WithLock(func(st *state.Store) { st.Rooms["!room:example.org"] = &state.Room{ID: "!room:example.org"} })
+	if err := svc.SetRoomPackWatched(t.Context(), "!room:example.org", "new", true); err != nil {
+		t.Fatal(err)
+	}
+	var result struct {
+		Rooms     map[id.RoomID]map[string]json.RawMessage
+		Extension int
+	}
+	if err := json.Unmarshal(written, &result); err != nil {
+		t.Fatal(err)
+	}
+	if result.Extension != 42 || string(result.Rooms["!existing:example.org"]["old"]) != `{"keep":1}` || string(result.Rooms["!room:example.org"]["new"]) != "{}" || result.Rooms["!room:example.org"]["gone"] != nil {
+		t.Fatalf("account data: %s", written)
+	}
+}
+
+func TestImagePackSendMetadataAndShortcodeDisambiguation(t *testing.T) {
+	pack := ParseImagePackForUsage(json.RawMessage(`{"images":{"wave":{"url":"mxc://example.org/cat","body":"Waving cat","info":{"w":24,"mimetype":"image/gif","is_animated":true,"nested":{"value":1}}},"alias":{"url":"mxc://example.org/cat"}}}`), "cats", "Cats", "sticker")
+	if pack == nil || len(pack.Emojis) != 2 {
+		t.Fatalf("aliases lost: %+v", pack)
+	}
+	check := func(em state.CustomEmoji, want string) {
+		t.Helper()
+		got, err := json.Marshal(imagePackStickerContent(em))
+		if err != nil || string(got) != want {
+			t.Fatalf("payload=%s (%v), want %s", got, err, want)
+		}
+	}
+	check(pack.Emojis[1], `{"body":"Waving cat","info":{"is_animated":true,"mimetype":"image/gif","nested":{"value":1},"w":24},"url":"mxc://example.org/cat"}`)
+	check(pack.Emojis[0], `{"body":"alias","info":{},"url":"mxc://example.org/cat"}`)
+	pack.RoomID = "!first:example.org"
+	other := state.CustomEmojiPack{RoomID: "!second:example.org", Name: "Dogs", Emojis: []state.CustomEmoji{{Shortcode: "wave", URL: "mxc://example.org/dog"}}}
+	packs := []state.CustomEmojiPack{*pack, other}
+	body := BuildTextContentFull(":wave: :Dogs_wave:", true, packs, nil)
+	if !strings.Contains(body.FormattedBody, `src="mxc://example.org/cat"`) || !strings.Contains(body.FormattedBody, `src="mxc://example.org/dog"`) {
+		t.Fatalf("shortcode resolution failed: %s", body.FormattedBody)
+	}
+}

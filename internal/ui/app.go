@@ -298,6 +298,9 @@ func (a *App) SetStartupReady() {
 
 // BindMatrix attaches the Matrix service once initialized.
 func (a *App) BindMatrix(svc *matrix.Service) {
+	if a.matrix != svc && a.imagePackUploads != nil {
+		a.imagePackUploads.Set(nil)
+	}
 	a.matrix = svc
 	if svc != nil {
 		svc.SetNotificationHandler(a)
@@ -614,6 +617,10 @@ func (a *App) Root(cx *core.Scope) core.Node {
 	a.exportJob = core.NewSignal[*messageExportJob](cx, nil)
 	a.fileDragOver = core.NewSignal(cx, false)
 	a.detailsRoom = core.NewSignal[id.RoomID](cx, "")
+	a.imagePackImport = core.NewSignal[*imagePackImportRequest](cx, nil)
+	a.imagePackUploads = core.NewSignalFunc[map[imagePackUploadKey]*imagePackUpload](cx, nil, nil)
+	a.imagePackAction = core.NewSignal[*imagePackAction](cx, nil)
+	a.imagePackPreview = core.NewSignal[*imagePackPreviewTarget](cx, nil)
 	a.detailsData = core.NewSignal[*matrix.RoomDetails](cx, nil)
 	a.userDetailsID = core.NewSignal[id.UserID](cx, "")
 	a.userDetailsData = core.NewSignal[*matrix.UserDetails](cx, nil)
@@ -752,6 +759,9 @@ func (a *App) Root(cx *core.Scope) core.Node {
 					a.attachmentsDialog(cx),
 					a.threadsDialog(cx),
 					a.detailsDialog(cx),
+					a.imagePackImportDialog(cx),
+					a.imagePackActionDialog(cx),
+					a.imagePackPreviewDialog(cx),
 					a.roomSourceDialog(cx),
 					a.pinnedMessagesDialog(cx),
 					a.leaveRoomDialog(cx),

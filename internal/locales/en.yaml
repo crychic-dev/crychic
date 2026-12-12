@@ -336,6 +336,7 @@ verifyDialogTitle: Device Verification
 # Account & Settings
 settingsTabProfile: Profile
 settingsTabAppearance: Appearance
+settingsTabStickers: Stickers & Emoji
 settingsTabNotifications: Notifications
 settingsTabPrivacy: Privacy & Security
 settingsTabStorage: Storage
@@ -920,10 +921,10 @@ receiptsReadBy: "Read by · {count}"
 reactionRemove: Remove Reaction
 reactionAdd: Add Reaction
 reactionSavePersonalPack: Save to Personal Pack
-reactionAddPack: Add Pack
-reactionAddingPack: Adding emoji pack...
-reactionAddPackFailed: "Could not add pack: {err}"
-reactionAddedPack: Added emoji pack
+reactionAddPack: Subscribe to Pack
+reactionAddingPack: Subscribing…
+reactionAddPackFailed: "Could not subscribe: {err}"
+reactionAddedPack: Subscribed to sticker pack
 reactionOpenPackRoom: Open Pack Room
 reactionCopyImageURL: Copy Image URL
 reactionCopyEmoji: Copy Emoji
@@ -1059,14 +1060,14 @@ detailsFederationDisabled: Disabled (local server only)
 detailsAccessPrivacy: Access & Privacy
 detailsPackItems:
   message: "{count, plural, one {# item} other {# items}}"
-detailsPackItemsLoaded: "{items} · Loaded"
-detailsPackLoad: Load
-detailsPackUnload: Unload
-detailsPackUnloading: Unloading...
+detailsPackItemsLoaded: "{items} · Subscribed"
+detailsPackLoad: Subscribe
+detailsPackUnload: Unsubscribe
+detailsPackUnloading: Unsubscribing…
 detailsPackUpdateFailed: "Could not update pack: {err}"
-detailsPackLoadedToast: "Loaded {name}"
-detailsPackUnloadedToast: "Unloaded {name}"
-detailsCustomEmojiPacks: Custom Emoji Packs
+detailsPackLoadedToast: "Subscribed to {name}"
+detailsPackUnloadedToast: "Unsubscribed from {name}"
+detailsCustomEmojiPacks: Sticker Packs
 detailsYourRole: Your Role
 detailsMembersJoined: "{joined} joined"
 detailsMembersJoinedInvited: "{joined} joined, {invited} invited"
@@ -1282,8 +1283,8 @@ threadsLoadFailed: Threads could not be loaded
 threadsRetry: Retry
 msgViewStickerLabel: View sticker
 msgViewSticker: View Sticker
-msgAddingStickerPack: Adding sticker pack...
-msgAddedStickerPack: Added sticker pack
+msgAddingStickerPack: Subscribing…
+msgAddedStickerPack: Subscribed to sticker pack
 
 # Modals & image editor
 modalJoinedTarget: "Joined {target}"
@@ -1472,3 +1473,50 @@ createRoomUncertain: The creation result is unknown. Check your room list before
 createRoomWaiting: Room created. Waiting for it to sync…
 createRoomCreated: Room created.
 createRoomOpen: Open Room
+
+# Image packs
+imagePackManage: Manage Stickers & Emoji
+imagePackExport: "Export {name}"
+imagePackExportAction: Export
+imagePackExportFailed: "Could not export pack: {error}"
+imagePackMissing: This pack is no longer available.
+imagePackInvalid: The archive is not a valid image pack.
+imagePackTooLarge: This pack is too large.
+
+imagePackImport: Import Pack
+imagePackReplace: Replace Pack
+imagePackReplaceNamed: "Replace {name} from File"
+imagePackImportFailed: "Could not import pack: {error}"
+imagePackImported: Pack published.
+imagePackReplaces: "Replaces {name}"
+imagePackAdded: Added
+imagePackReplaced: Replaced
+imagePackRemoved: Removed
+imagePackImportPrivacy: Pack images are stored unencrypted on the homeserver, even in encrypted rooms.
+
+imagePackTabSubscribed: Subscribed
+imagePackTabPersonal: Personal
+imagePackSourceRoom: Source Room
+imagePackOpenRoom: Open room details
+imagePackEmpty: This pack has no images.
+imagePackPersonalTitle: Personal Collection
+imagePackPersonalEmpty: No saved items yet.
+imagePackHide: Hide from picker
+imagePackShow: Show in picker
+
+imagePackDelete: Delete Pack
+imagePackDeleted: Pack deleted.
+imagePackDeleteNamed: "Delete {name}"
+imagePackDeleteConfirm: "Delete {name}? Subscribers will no longer see it in their picker."
+imagePackShortcodeTaken: This shortcode is already used in your collection.
+
+stickerSubscriptionsTitle: Subscribed Packs
+stickerSubscriptionsEmpty: No subscribed packs yet.
+stickerSubscriptionUnavailable: "{room} · Unavailable"
+stickerUnsubscribe: "Unsubscribe from {name}"
+personalImageRemove: "Remove {name}"
+stickerExportProgress: "Exporting… {percent}%"
+stickerUploadProgress: "Uploading… {percent}%"
+stickerPublishing: Publishing…
+stickerOriginalPreview: "Original: {name}"
+stickerIncomingPreview: "Incoming: {name}"

@@ -1,0 +1,237 @@
+// Copyright (C) 2026 Crychic Contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package matrix
+
+import (
+	"archive/zip"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"go.mau.fi/gomuks/pkg/hicli/database"
+	"go.mau.fi/util/jsontime"
+	"maunium.net/go/mautrix"
+	"maunium.net/go/mautrix/event"
+	"maunium.net/go/mautrix/id"
+
+	"crychic/internal/state"
+)
+
+const packImportRoom id.RoomID = "!room:example.org"
+const importManifest = `{"$schema":"schema/image-pack-v1.schema.json","pack":{"display_name":"New Cats","avatar_url":"media/a.gif"},"images":{"new":{"url":"media/a.gif"},"wave":{"url":"media/b.gif","info":{"thumbnail_url":"media/a.gif","is_animated":true},"x-meta":{"precise":9007199254740993}}}}`
+const previousPack = `{"pack":{"display_name":"Old Cats"},"images":{"wave":{"url":"mxc://example.org/old"},"gone":{"url":"mxc://example.org/removed"}}}`
+
+func writePackTestZIP(t *testing.T, manifest string, files map[string]string) string {
+	t.Helper()
+	filename := filepath.Join(t.TempDir(), "pack.zip")
+	file, err := os.Create(filename)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	writer := zip.NewWriter(file)
+	add := func(name, data string) {
+		t.Helper()
+		entry, err := writer.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = io.WriteString(entry, data); err != nil {
+			t.Fatal(err)
+		}
+	}
+	add(imagePackManifestPath, manifest)
+	for name, data := range files {
+		add(name, data)
+	}
+	if err = writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return filename
+}
+
+func allowImagePackImport(t *testing.T, svc *Service) {
+	t.Helper()
+	svc.store.WithLock(func(st *state.Store) {
+		st.Account.UserID = inviteSelf
+		st.Rooms[packImportRoom] = &state.Room{ID: packImportRoom, IsSpace: true}
+	})
+	svc.mu.Lock()
+	defer svc.mu.Unlock()
+	svc.powerLevels[packImportRoom] = &event.PowerLevelsEventContent{Users: map[id.UserID]int{inviteSelf: 60}, Events: map[string]int{stateImagePack.Type: 60}}
+}
+
+func TestImagePackImportPublishesAfterUpload(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		replace bool
+		mode    string
+	}{
+		{"new", false, "ok"}, {"replace empty state key", true, "ok"}, {"upload failure", true, "failure"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			path := writePackTestZIP(t, importManifest, map[string]string{"media/a.gif": "GIF89aA", "media/b.gif": "GIF89aB"})
+			var uploads, puts int
+			var written []byte
+			var writtenPath string
+			svc := newHicliTestService(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				switch {
+				case r.Method == http.MethodGet && strings.Contains(r.URL.Path, "/state/"):
+					if test.replace && strings.Contains(r.URL.Path, "/state/m.room.image_pack") {
+						io.WriteString(w, previousPack)
+						return
+					}
+					w.WriteHeader(http.StatusNotFound)
+					io.WriteString(w, `{"errcode":"M_NOT_FOUND"}`)
+				case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/upload"):
+					uploads++
+					data, err := io.ReadAll(r.Body)
+					if err != nil || r.Header.Get("Content-Type") != "image/gif" || string(data) != []string{"", "GIF89aA", "GIF89aB"}[uploads] {
+						t.Errorf("upload %d: %q %v", uploads, data, err)
+					}
+					if test.mode == "failure" && uploads == 2 {
+						w.WriteHeader(http.StatusForbidden)
+						io.WriteString(w, `{"errcode":"M_FORBIDDEN"}`)
+						return
+					}
+					fmt.Fprintf(w, `{"content_uri":"mxc://example.org/import%d"}`, uploads)
+				case r.Method == http.MethodPut && strings.Contains(r.URL.Path, "/state/m.room.image_pack"):
+					puts++
+					writtenPath = r.URL.Path
+					var err error
+					written, err = io.ReadAll(r.Body)
+					if err != nil || uploads != 2 {
+						t.Errorf("state published before media: %d, %v", uploads, err)
+					}
+
+					io.WriteString(w, `{"event_id":"$published"}`)
+				default:
+					t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
+					w.WriteHeader(http.StatusBadRequest)
+				}
+			}))
+			allowImagePackImport(t, svc)
+			target := ImagePackImportTarget{RoomID: packImportRoom}
+			if test.replace {
+				empty := ""
+				target.ReplaceKey = &empty
+			}
+			plan, err := svc.PrepareImagePackImport(t.Context(), path, target)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if uploads != 0 || puts != 0 {
+				t.Fatal("preview made a write")
+			}
+			preview := plan.Preview()
+			if preview.Name != "New Cats" || preview.Replace != test.replace {
+				t.Fatalf("preview %+v", preview)
+			}
+			if test.replace && (preview.PreviousName != "Old Cats" || !slices.Equal(preview.Replaced, []string{"wave"}) || !slices.Equal(preview.Added, []string{"new"}) || !slices.Equal(preview.Removed, []string{"gone"})) {
+				t.Fatalf("diff %+v", preview)
+			}
+			var progress []ImagePackUploadProgress
+			result, err := svc.ImportImagePackWithProgress(t.Context(), plan, func(next ImagePackUploadProgress) { progress = append(progress, next) })
+			if test.mode == "failure" {
+				if !errors.Is(err, mautrix.MForbidden) || puts != 0 {
+					t.Fatalf("failed upload: %v (%d puts)", err, puts)
+				}
+				return
+			}
+			if err != nil || puts != 1 || result.EventID != "$published" || (result.StateKey == "") != test.replace {
+				t.Fatalf("write result %+v %v (%d puts)", result, err, puts)
+			}
+			if len(progress) < 3 || !progress[len(progress)-1].Publishing || !slices.Contains(progress, ImagePackUploadProgress{Sent: 14, Total: 14}) {
+				t.Fatalf("upload progress: %+v", progress)
+			}
+			if strings.TrimSuffix(writtenPath, "/") != strings.TrimSuffix("/_matrix/client/v3/rooms/!room:example.org/state/m.room.image_pack/"+result.StateKey, "/") {
+				t.Fatal(writtenPath)
+			}
+			doc, err := decodeImagePackDocument(written)
+			if err != nil {
+				t.Fatal(err)
+			}
+			images := doc["images"].(map[string]any)
+			wave := images["wave"].(map[string]any)
+			info := wave["info"].(map[string]any)
+			if len(images) != 2 || doc["$schema"] != nil || wave["url"] != "mxc://example.org/import2" || info["thumbnail_url"] != "mxc://example.org/import1" || wave["x-meta"].(map[string]any)["precise"] != json.Number("9007199254740993") {
+				t.Fatalf("written state: %s", written)
+			}
+			if err := svc.client.DB.Room.Exec(t.Context(), "INSERT INTO room (room_id) VALUES ($1)", packImportRoom); err != nil {
+				t.Fatal(err)
+			}
+			row, err := svc.client.DB.Event.Upsert(t.Context(), &database.Event{RoomID: packImportRoom, ID: result.EventID, Type: stateImagePack.Type, StateKey: &result.StateKey, Sender: inviteSelf, Timestamp: jsontime.UnixMilliNow(), Content: written, Unsigned: json.RawMessage("{}")})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := svc.client.DB.CurrentState.Set(t.Context(), packImportRoom, stateImagePack, result.StateKey, row, ""); err != nil {
+				t.Fatal(err)
+			}
+			if packs := svc.GetRoomEmotePacks(t.Context(), packImportRoom); len(packs) != 1 || packs[0].StateKey != result.StateKey || packs[0].Name != "New Cats" {
+				t.Fatalf("synced packs: %+v", packs)
+			}
+		})
+	}
+}
+
+func TestImagePackExportCanBeImported(t *testing.T) {
+	original := json.RawMessage(`{"images":{"wave":{"url":"mxc://example.org/wave","info":{"is_animated":true}}}}`)
+	data, err := exportImagePackZIP(t.Context(), original, func(context.Context, id.ContentURIString, *event.EncryptedFileInfo) ([]byte, string, error) {
+		return []byte("GIF89a"), "image/gif", nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(t.TempDir(), "export.zip")
+	if err := os.WriteFile(file, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	staged, _, err := readImagePackZIP(t.Context(), file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	published, err := staged.publishContent(map[string]string{"media/0001.gif": "mxc://example.org/uploaded"})
+	if err != nil || string(published) != `{"images":{"wave":{"info":{"is_animated":true},"url":"mxc://example.org/uploaded"}}}` {
+		t.Fatalf("round trip %s: %v", published, err)
+	}
+}
+
+func TestImagePackImportChecksStateEventPermission(t *testing.T) {
+	svc := newHicliTestService(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { t.Errorf("unexpected %s %s", r.Method, r.URL.Path) }))
+	allowImagePackImport(t, svc)
+	svc.powerLevels[packImportRoom].SetUserLevel(inviteSelf, 59)
+	if _, err := svc.PrepareImagePackImport(t.Context(), "unused.zip", ImagePackImportTarget{RoomID: packImportRoom}); !errors.Is(err, mautrix.MForbidden) {
+		t.Fatalf("expected state permission denial, got %v", err)
+	}
+}
+
+func TestImagePackImportRejectsInvalidZIP(t *testing.T) {
+	cases := []struct {
+		name, manifest string
+		files          map[string]string
+		err            error
+	}{
+		{"missing image", importManifest, map[string]string{"media/a.gif": "GIF89aA"}, ErrImagePackInvalid},
+		{"traversal", importManifest, map[string]string{"../outside": "file"}, ErrImagePackInvalid},
+		{"not an image", importManifest, map[string]string{"media/a.gif": "text", "media/b.gif": "GIF89aB"}, ErrImagePackInvalid},
+		{"too large", importManifest, map[string]string{"media/a.gif": strings.Repeat("x", maxImageDownloadBytes+1)}, ErrImagePackTooLarge},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			staged, _, err := readImagePackZIP(t.Context(), writePackTestZIP(t, tc.manifest, tc.files))
+			if staged != nil || !errors.Is(err, tc.err) {
+				t.Fatalf("expected %v, got %v", tc.err, err)
+			}
+		})
+	}
+}

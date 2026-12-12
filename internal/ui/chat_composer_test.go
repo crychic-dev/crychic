@@ -57,6 +57,10 @@ func TestComposerStickerTabRendersPacks(t *testing.T) {
 	if len(app.Query("label:Sticker Waving Cat")) != 1 {
 		t.Fatalf("expected 'Sticker Waving Cat' tile in Sticker tab")
 	}
+	app.Press("label:Manage Stickers & Emoji")
+	app.Settle()
+	app.Find("text:Subscribed")
+	app.Find("text:No subscribed packs yet.")
 }
 
 func TestStickerTimelineRightClickPackActions(t *testing.T) {
@@ -104,7 +108,7 @@ func TestStickerTimelineRightClickPackActions(t *testing.T) {
 
 	app.RightClick("label:View sticker")
 	app.Advance(0)
-	if len(app.Query("label:Save to Personal Pack")) != 1 || len(app.Query("label:Add Pack")) != 1 || len(app.Query("label:Open Pack Room")) != 1 || len(app.Query("label:View Sticker")) != 1 {
+	if len(app.Query("label:Save to Personal Pack")) != 1 || len(app.Query("label:Subscribe to Pack")) != 1 || len(app.Query("label:Open Pack Room")) != 1 || len(app.Query("label:View Sticker")) != 1 {
 		t.Fatalf("expected sticker pack actions in sticker context menu")
 	}
 

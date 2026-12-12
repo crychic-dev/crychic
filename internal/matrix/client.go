@@ -54,8 +54,10 @@ type Service struct {
 	invitePermMu sync.Mutex
 	ignoreMu     sync.Mutex
 	// ignoredUsers is read by convertEvent, which also runs under the store lock.
-	ignoredUsers   atomic.Pointer[map[id.UserID]struct{}]
-	mediaPreviewMu sync.Mutex
+	ignoredUsers        atomic.Pointer[map[id.UserID]struct{}]
+	mediaPreviewMu      sync.Mutex
+	imagePackWatchMu    sync.Mutex
+	personalImagePackMu sync.Mutex
 	// keyBackupPrefMu serializes key backup choice writes; keyBackupPrefs is
 	// guarded by the store lock.
 	keyBackupPrefMu sync.Mutex

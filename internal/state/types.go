@@ -219,6 +219,7 @@ type CustomEmoji struct {
 	Size      int64
 	Order     int
 	HasOrder  bool
+	ImageInfo string // original image info, including unrecognized metadata
 }
 
 // CustomEmojiPack represents a Matrix MSC2545 custom emoji pack.

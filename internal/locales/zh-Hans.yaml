@@ -270,6 +270,7 @@ verifyDialogTitle: 设备验证
 
 settingsTabProfile: 个人资料
 settingsTabAppearance: 外观
+settingsTabStickers: 贴纸与表情
 settingsTabNotifications: 通知
 settingsTabPrivacy: 隐私与安全
 settingsTabStorage: 存储
@@ -840,11 +841,11 @@ receiptsReadBy: "已读 · {count}"
 reactionRemove: 移除回应
 reactionAdd: 添加回应
 reactionSavePersonalPack: 保存到个人表情包
-reactionAddPack: 添加表情包
-reactionAddingPack: 正在添加表情包…
-reactionAddPackFailed: "无法添加表情包：{err}"
-reactionAddedPack: 已添加表情包
-reactionOpenPackRoom: 打开表情包房间
+reactionAddPack: 订阅贴纸包
+reactionAddingPack: 正在订阅…
+reactionAddPackFailed: "订阅失败：{err}"
+reactionAddedPack: 已订阅贴纸包
+reactionOpenPackRoom: 打开贴纸包房间
 reactionCopyImageURL: 复制图片链接
 reactionCopyEmoji: 复制表情
 reactionCopiedImageURL: 已复制图片链接
@@ -979,14 +980,14 @@ detailsFederationDisabled: 已禁用（仅本地服务器）
 detailsAccessPrivacy: 访问与隐私
 detailsPackItems:
   message: "{count, plural, other {# 项}}"
-detailsPackItemsLoaded: "{items} · 已加载"
-detailsPackLoad: 加载
-detailsPackUnload: 卸载
-detailsPackUnloading: 正在卸载…
-detailsPackUpdateFailed: "无法更新表情包：{err}"
-detailsPackLoadedToast: "已加载 {name}"
-detailsPackUnloadedToast: "已卸载 {name}"
-detailsCustomEmojiPacks: 自定义表情包
+detailsPackItemsLoaded: "{items} · 已订阅"
+detailsPackLoad: 订阅
+detailsPackUnload: 退订
+detailsPackUnloading: 正在退订…
+detailsPackUpdateFailed: "无法更新贴纸包：{err}"
+detailsPackLoadedToast: "已订阅 {name}"
+detailsPackUnloadedToast: "已退订 {name}"
+detailsCustomEmojiPacks: 贴纸包
 detailsYourRole: 你的角色
 detailsMembersJoined: "{joined} 人已加入"
 detailsMembersJoinedInvited: "{joined} 人已加入，{invited} 人已受邀"
@@ -1200,8 +1201,8 @@ threadsLoadFailed: 无法加载话题
 threadsRetry: 重试
 msgViewStickerLabel: 查看贴纸
 msgViewSticker: 查看贴纸
-msgAddingStickerPack: 正在添加贴纸包…
-msgAddedStickerPack: 已添加贴纸包
+msgAddingStickerPack: 正在订阅…
+msgAddedStickerPack: 已订阅贴纸包
 
 # Modals & image editor
 modalJoinedTarget: "已加入 {target}"
@@ -1309,7 +1310,7 @@ modalCopiedSource: 已复制事件源码
 sourceCopied: 已复制源码
 modalShortcodeEmpty: 请输入短代码。
 modalNotConnected: 未连接。
-modalSavedStickerPack: 已将贴纸保存到个人表情包
+modalSavedStickerPack: 已将贴纸保存到个人收藏
 modalSavedEmojiPack: "已将 :{shortcode}: 保存到个人表情包"
 modalSaveEmojiDesc: 选择一个短代码，以便在任意房间使用此自定义表情。
 modalShortcodeLabel: 短代码
@@ -1386,3 +1387,50 @@ createRoomUncertain: 创建结果尚未确认。请先检查房间列表，再�
 createRoomWaiting: 房间已创建，正在等待同步…
 createRoomCreated: 房间已创建。
 createRoomOpen: 打开房间
+
+# Image packs
+imagePackManage: 管理贴纸与表情
+imagePackExport: "导出 {name}"
+imagePackExportAction: 导出
+imagePackExportFailed: "导出失败：{error}"
+imagePackMissing: 该贴纸包已不可用。
+imagePackInvalid: 该文件不是有效的贴纸包。
+imagePackTooLarge: 该贴纸包过大。
+
+imagePackImport: 导入贴纸包
+imagePackReplace: 替换贴纸包
+imagePackReplaceNamed: "从文件替换 {name}"
+imagePackImportFailed: "导入失败：{error}"
+imagePackImported: 贴纸包已发布。
+imagePackReplaces: "将替换 {name}"
+imagePackAdded: 新增
+imagePackReplaced: 替换
+imagePackRemoved: 移除
+imagePackImportPrivacy: 即使在加密房间中，贴纸包图片也会以未加密方式保存在服务器上。
+
+imagePackTabSubscribed: 已订阅
+imagePackTabPersonal: 个人收藏
+imagePackSourceRoom: 所属房间
+imagePackOpenRoom: 打开房间详情
+imagePackEmpty: 此贴纸包暂无图片。
+imagePackPersonalTitle: 个人收藏
+imagePackPersonalEmpty: 还没有个人收藏。
+imagePackHide: 在选择器中隐藏
+imagePackShow: 在选择器中显示
+
+imagePackDelete: 删除贴纸包
+imagePackDeleted: 贴纸包已删除。
+imagePackDeleteNamed: "删除 {name}"
+imagePackDeleteConfirm: "要删除 {name} 吗？订阅者的选择器中也将不再显示它。"
+imagePackShortcodeTaken: 该短代码已被使用。
+
+stickerSubscriptionsTitle: 已订阅的贴纸包
+stickerSubscriptionsEmpty: 还没有订阅的贴纸包。
+stickerSubscriptionUnavailable: "{room} · 暂不可用"
+stickerUnsubscribe: "退订 {name}"
+personalImageRemove: "移除 {name}"
+stickerExportProgress: "正在导出… {percent}%"
+stickerUploadProgress: "正在上传… {percent}%"
+stickerPublishing: 正在发布…
+stickerOriginalPreview: "原图：{name}"
+stickerIncomingPreview: "新图：{name}"

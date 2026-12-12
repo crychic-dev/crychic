@@ -117,7 +117,7 @@ func TestBuildTextContentWithEmotes(t *testing.T) {
 	if c.Body != "hello :blobcat:!" {
 		t.Fatalf("expected plain body preserved, got %q", c.Body)
 	}
-	if !strings.Contains(c.FormattedBody, `<img data-mx-emoticon height="32" src="mxc://example.org/blobcat" alt=":blobcat:" title="Blob Cat"/>`) {
+	if !strings.Contains(c.FormattedBody, `<img data-mx-emoticon height="32" src="mxc://example.org/blobcat" alt="Blob Cat" title="blobcat"/>`) {
 		t.Fatalf("unexpected formatted body: %q", c.FormattedBody)
 	}
 

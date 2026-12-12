@@ -39,6 +39,13 @@ type UploadedMedia struct {
 // DecodeLocalMedia decodes a local picture for previews: an SVG stays a
 // document, anything else decodes to a still bitmap within maxEdge (0 keeps
 // the full size).
+// DecodeMediaBytes decodes raw image bytes for previews: an SVG stays a
+// document, anything else decodes to a still bitmap within maxEdge (0 keeps
+// the full size).
+func DecodeMediaBytes(raw []byte, maxEdge int) (*MediaImage, error) {
+	return decodeMedia(raw, maxEdge, false, true)
+}
+
 func DecodeLocalMedia(path string, maxEdge int) (*MediaImage, error) {
 	st, err := os.Stat(path)
 	if err != nil {
@@ -240,6 +247,10 @@ func (m *MediaManager) uploadThumbnail(ctx context.Context, info *event.FileInfo
 // uploadBytes uploads data, encrypted when encrypt is true, and returns its
 // URI, plus the decryption info when encrypted.
 func (m *MediaManager) uploadBytes(ctx context.Context, data []byte, mime string, encrypt bool) (id.ContentURIString, *event.EncryptedFileInfo, error) {
+	return m.uploadBytesWithProgress(ctx, data, mime, encrypt, nil)
+}
+
+func (m *MediaManager) uploadBytesWithProgress(ctx context.Context, data []byte, mime string, encrypt bool, onProgress func(int64, int64)) (id.ContentURIString, *event.EncryptedFileInfo, error) {
 	contentType := mime
 	var enc *attachment.EncryptedFile
 	if encrypt {
@@ -248,10 +259,13 @@ func (m *MediaManager) uploadBytes(ctx context.Context, data []byte, mime string
 		enc.EncryptInPlace(data)
 		contentType = "application/octet-stream"
 	}
-	resp, err := m.client.UploadMedia(ctx, &mautrix.ReqUploadMedia{
-		ContentBytes: data,
-		ContentType:  contentType,
-	})
+	request := &mautrix.ReqUploadMedia{ContentBytes: data, ContentType: contentType}
+	if onProgress != nil {
+		request.ContentBytes = nil
+		request.ContentLength = int64(len(data))
+		request.Content = &progressReadSeekCloser{r: bytesReadSeekCloser{bytes.NewReader(data)}, total: int64(len(data)), cb: onProgress}
+	}
+	resp, err := m.client.UploadMedia(ctx, request)
 	if err != nil {
 		return "", nil, err
 	}
@@ -261,6 +275,10 @@ func (m *MediaManager) uploadBytes(ctx context.Context, data []byte, mime string
 	}
 	return mxc, &event.EncryptedFileInfo{EncryptedFile: *enc, URL: mxc}, nil
 }
+
+type bytesReadSeekCloser struct{ *bytes.Reader }
+
+func (bytesReadSeekCloser) Close() error { return nil }
 
 // UploadMedia uploads a local file to the Matrix homeserver (encrypting it
 // when encrypt is true), reporting byte progress via onProgress, and returns

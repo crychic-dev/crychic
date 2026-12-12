@@ -448,8 +448,17 @@ func (a *App) adwPillButton(cx *core.Scope, label func() string, kind adwButtonK
 
 // adwCompactButton renders a standard inline Libadwaita button for action rows & dialog footers.
 func (a *App) adwCompactButton(cx *core.Scope, label func() string, kind adwButtonKind, onPress func()) core.Node {
+	return a.adwCompactButtonDisabled(cx, label, kind, nil, onPress)
+}
+
+func (a *App) adwCompactButtonDisabled(cx *core.Scope, label func() string, kind adwButtonKind, disabled func() bool, onPress func()) core.Node {
+	return a.adwCompactButtonKindFunc(cx, label, func() adwButtonKind { return kind }, disabled, onPress)
+}
+
+func (a *App) adwCompactButtonKindFunc(cx *core.Scope, label func() string, kind func() adwButtonKind, disabled func() bool, onPress func()) core.Node {
 	return core.View{
-		OnPress: func(core.PressEvent) { onPress() },
+		Disabled: disabled,
+		OnPress:  func(core.PressEvent) { onPress() },
 		StyleFunc: func() core.Style {
 			p := a.palette()
 			st := core.Style{
@@ -459,7 +468,10 @@ func (a *App) adwCompactButton(cx *core.Scope, label func() string, kind adwButt
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
 			}
-			switch kind {
+			if disabled != nil {
+				st.Disabled = &core.Style{Opacity: core.Alpha(0.5)}
+			}
+			switch kind() {
 			case adwButtonSuggested:
 				st.Background = p.Blue
 				st.Hover = &core.Style{Opacity: core.Alpha(0.9)}
@@ -481,7 +493,7 @@ func (a *App) adwCompactButton(cx *core.Scope, label func() string, kind adwButt
 				StyleFunc: func() core.Style {
 					p := a.palette()
 					c := p.Text
-					switch kind {
+					switch kind() {
 					case adwButtonSuggested:
 						c = p.AccentFG
 					case adwButtonDestructive:
@@ -1294,6 +1306,109 @@ func (a *App) adwEntrySaveSuffix(testID string, hasChanges, saving func() bool, 
 							return withTestID(a.adwIconButtonFunc(cx, lucide.Check, func() string { return locales.DetailsSaveChanges(cx) }, nil, onSave), testID)
 						},
 					}
+				},
+			},
+		},
+	}
+}
+
+func (a *App) adwSearchField(barCx *core.Scope, query *core.Signal[string], label, placeholder func() string, autofocus bool, onSubmit func(), setQuery func(string), padding core.Edges) core.Node {
+	inputRef := new(core.Ref)
+	return core.View{
+		Style: core.Style{
+			Padding:    padding,
+			FlexShrink: core.NoShrink,
+		},
+		Children: []core.Node{
+			core.View{
+				OnPress: func(core.PressEvent) { inputRef.Focus() },
+				StyleFunc: func() core.Style {
+					p := a.palette()
+					return core.Style{
+						Direction:    core.Row,
+						AlignItems:   core.AlignCenter,
+						Gap:          6,
+						Height:       core.Pt(34),
+						Padding:      edgesXY(8, 0),
+						CornerRadius: 8,
+						Background:   p.CardBG,
+						BorderWidth:  1,
+						BorderColor:  p.CardBorder,
+						FocusWithin:  &core.Style{BorderColor: p.Blue},
+					}
+				},
+				Children: []core.Node{
+					core.Icon{
+						SVG: lucide.Search(),
+						StyleFunc: func() core.Style {
+							return core.Style{FontSize: 14, Color: a.palette().Subtext0, FlexShrink: core.NoShrink}
+						},
+					},
+					core.Input{
+						Ref:             inputRef,
+						AutoFocus:       autofocus,
+						Value:           query.Get,
+						PlaceholderFunc: placeholder,
+						LabelFunc:       label,
+						SubmitBehavior:  core.SubmitBehaviorSubmit,
+						OnChange:        setQuery,
+						OnSubmit: func(string) {
+							if onSubmit != nil {
+								onSubmit()
+							}
+						},
+						StyleFunc: func() core.Style {
+							p := a.palette()
+							return core.Style{
+								FlexGrow:         1,
+								FlexShrink:       core.Shrink(1),
+								MinWidth:         core.Pt(0),
+								Height:           core.Pt(32),
+								Padding:          core.All(0),
+								BorderWidth:      0,
+								Background:       core.Transparent,
+								FontSize:         13,
+								Color:            p.Text,
+								PlaceholderColor: p.Subtext0,
+								CaretColor:       p.Blue,
+								SelectionColor:   p.SelectionBG,
+							}
+						},
+					},
+					core.Show{
+						When: func() bool { return query.Get() != "" },
+						Then: func(*core.Scope) core.Node {
+							return core.View{
+								LabelFunc: func() string { return locales.PickerClearFilter(barCx) },
+								Role:      core.RoleButton,
+								OnPress: func(core.PressEvent) {
+									setQuery("")
+									inputRef.Focus()
+								},
+								StyleFunc: func() core.Style {
+									p := a.palette()
+									return core.Style{
+										Width:          core.Pt(20),
+										Height:         core.Pt(20),
+										CornerRadius:   5,
+										AlignItems:     core.AlignCenter,
+										JustifyContent: core.JustifyCenter,
+										FlexShrink:     core.NoShrink,
+										Cursor:         core.CursorPointer,
+										Hover:          &core.Style{Background: p.HoverBG},
+									}
+								},
+								Children: []core.Node{
+									core.Icon{
+										SVG: lucide.X(),
+										StyleFunc: func() core.Style {
+											return core.Style{FontSize: 13, Color: a.palette().Subtext0}
+										},
+									},
+								},
+							}
+						},
+					},
 				},
 			},
 		},

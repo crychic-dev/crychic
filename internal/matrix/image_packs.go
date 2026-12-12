@@ -1,0 +1,221 @@
+// Copyright (C) 2026 Crychic Contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package matrix
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"maps"
+	"slices"
+
+	"go.mau.fi/gomuks/pkg/hicli/database"
+	"maunium.net/go/mautrix/event"
+	"maunium.net/go/mautrix/id"
+
+	"crychic/internal/state"
+)
+
+const watchedImagePackBatchSize = 100
+
+type roomImagePackKey struct {
+	roomID   id.RoomID
+	stateKey string
+}
+
+// roomImagePackEvents picks the current event before any filtering by usage.
+// A stable empty or redacted event still supersedes its legacy counterpart.
+func roomImagePackEvents(events []*database.Event) map[roomImagePackKey]*database.Event {
+	packs := make(map[roomImagePackKey]*database.Event)
+	for _, evt := range events {
+		if evt == nil || evt.StateKey == nil || (evt.Type != stateImagePack.Type && evt.Type != stateRoomEmotes.Type) {
+			continue
+		}
+		key := roomImagePackKey{evt.RoomID, *evt.StateKey}
+		if packs[key] == nil || evt.Type == stateImagePack.Type {
+			packs[key] = evt
+		}
+	}
+	return packs
+}
+
+func (s *Service) cachedImagePackAccountData(ctx context.Context, stable, legacy event.Type) json.RawMessage {
+	if s.client.Account == nil {
+		return nil
+	}
+	for _, typ := range []event.Type{stable, legacy} {
+		if data, err := s.client.DB.AccountData.GetGlobal(ctx, s.client.Account.UserID, typ); err == nil && data != nil && len(data.Content) > 0 {
+			return data.Content
+		}
+	}
+	return nil
+}
+
+// GetCustomEmojiPacks returns the image packs available for inline emoticons.
+func (s *Service) GetCustomEmojiPacks(ctx context.Context, roomID id.RoomID) []state.CustomEmojiPack {
+	return s.getImagePacksForUsage(ctx, roomID, "emoticon")
+}
+
+// GetStickerPacks returns the image packs available for standalone stickers.
+func (s *Service) GetStickerPacks(ctx context.Context, roomID id.RoomID) []state.CustomEmojiPack {
+	return s.getImagePacksForUsage(ctx, roomID, "sticker")
+}
+
+func (s *Service) getImagePacksForUsage(ctx context.Context, roomID id.RoomID, usage string) []state.CustomEmojiPack {
+	if s == nil || s.client == nil || s.client.DB == nil || s.client.Account == nil {
+		return nil
+	}
+	var packs []state.CustomEmojiPack
+	seen := make(map[roomImagePackKey]struct{})
+	appendPack := func(key roomImagePackKey, evt *database.Event) {
+		if evt == nil || evt.RedactedBy != "" {
+			return
+		}
+		if _, exists := seen[key]; exists {
+			return
+		}
+		seen[key] = struct{}{}
+		name, avatar := s.imagePackRoomDisplay(key.roomID)
+		pack := parseImagePackForUsage(evt.Content, "room:"+string(key.roomID)+"\x00"+key.stateKey, name, avatar, usage)
+		if pack != nil {
+			pack.RoomID, pack.StateKey = key.roomID, key.stateKey
+			packs = append(packs, *pack)
+		}
+	}
+
+	// Globally enabled packs are first, independent of the room in which they are used.
+	for _, item := range s.subscribedImagePackEvents(ctx) {
+		appendPack(item.key, item.event)
+	}
+	if raw := s.cachedImagePackAccountData(ctx, accountDataImagePack, accountDataUserEmotes); len(raw) != 0 {
+		if personal := ParseImagePackForUsage(raw, "user", "Personal", usage); personal != nil {
+			packs = append(packs, *personal)
+		}
+	}
+	if roomID != "" {
+		events, err := s.client.DB.CurrentState.GetAllExceptMembers(ctx, roomID)
+		if err == nil {
+			byKey := roomImagePackEvents(events)
+			for _, key := range sortedRoomImagePackKeys(byKey) {
+				appendPack(key, byKey[key])
+			}
+		}
+	}
+
+	return packs
+}
+
+func sortedRoomImagePackKeys(packs map[roomImagePackKey]*database.Event) []roomImagePackKey {
+	keys := slices.Collect(maps.Keys(packs))
+	slices.SortFunc(keys, func(left, right roomImagePackKey) int {
+		if order := cmp.Compare(left.roomID, right.roomID); order != 0 {
+			return order
+		}
+		return cmp.Compare(left.stateKey, right.stateKey)
+	})
+	return keys
+}
+
+func (s *Service) imagePackRoomDisplay(roomID id.RoomID) (string, id.ContentURIString) {
+	var name string
+	var avatar id.ContentURIString
+	s.store.WithRLock(func(store *state.Store) {
+		if room := store.Rooms[roomID]; room != nil {
+			name, avatar = room.Name, room.AvatarMXC
+		}
+	})
+	if name == "" {
+		name = string(roomID)
+	}
+	return name, avatar
+}
+
+type subscribedImagePackEvent struct {
+	key   roomImagePackKey
+	event *database.Event
+}
+
+func (s *Service) subscribedImagePackEvents(ctx context.Context) []subscribedImagePackEvent {
+	watched := ParseImagePackRooms(s.cachedImagePackAccountData(ctx, accountDataImagePackRooms, accountDataEmoteRooms))
+	var result []subscribedImagePackEvent
+	var ordered []roomImagePackKey
+	for _, rid := range slices.Sorted(maps.Keys(watched)) {
+		for _, key := range watched[rid] {
+			ordered = append(ordered, roomImagePackKey{rid, key})
+		}
+	}
+	for keys := range slices.Chunk(ordered, watchedImagePackBatchSize) {
+		queries := make([]database.RoomStateGUID, 0, len(keys)*2)
+		for _, key := range keys {
+			queries = append(queries, database.RoomStateGUID{RoomID: key.roomID, Type: stateImagePack, StateKey: key.stateKey}, database.RoomStateGUID{RoomID: key.roomID, Type: stateRoomEmotes, StateKey: key.stateKey})
+		}
+		events, err := s.client.DB.CurrentState.GetMany(ctx, queries)
+		var byKey map[roomImagePackKey]*database.Event
+		if err == nil {
+			byKey = roomImagePackEvents(events)
+		}
+		for _, key := range keys {
+			result = append(result, subscribedImagePackEvent{key, byKey[key]})
+		}
+	}
+	return result
+}
+
+type ImagePackSubscription struct {
+	RoomID                   id.RoomID
+	StateKey, Name, RoomName string
+	AvatarMXC                id.ContentURIString
+	Count                    int
+	Available                bool
+}
+
+// ImagePackSubscriptions retains references even when their room state is unavailable.
+func (s *Service) ImagePackSubscriptions(ctx context.Context) []ImagePackSubscription {
+	if s == nil || s.client == nil || s.client.DB == nil || s.client.Account == nil {
+		return nil
+	}
+	var list []ImagePackSubscription
+	for _, item := range s.subscribedImagePackEvents(ctx) {
+		key := item.key
+		name, avatar := s.imagePackRoomDisplay(key.roomID)
+		sub := ImagePackSubscription{RoomID: key.roomID, StateKey: key.stateKey, RoomName: name, AvatarMXC: avatar}
+		if evt := item.event; evt != nil && evt.RedactedBy == "" {
+			if parsed := parseImagePackForUsage(evt.Content, "", name, avatar, ""); parsed != nil {
+				sub.Available = true
+				sub.Name = parsed.Name
+				sub.AvatarMXC = parsed.AvatarMXC
+				sub.Count = len(parsed.Emojis)
+			}
+		}
+		if sub.Name == "" {
+			sub.Name = name
+		}
+		list = append(list, sub)
+	}
+	return list
+}
+
+// GetRoomImagePackItems returns all images (stickers and emoticons) in a cached room pack.
+func (s *Service) GetRoomImagePackItems(ctx context.Context, roomID id.RoomID, stateKey string) []state.CustomEmoji {
+	if s == nil || s.client == nil || s.client.DB == nil || roomID == "" {
+		return nil
+	}
+	events, err := s.client.DB.CurrentState.GetMany(ctx, []database.RoomStateGUID{
+		{RoomID: roomID, Type: stateImagePack, StateKey: stateKey},
+		{RoomID: roomID, Type: stateRoomEmotes, StateKey: stateKey},
+	})
+	if err != nil {
+		return nil
+	}
+	evt := roomImagePackEvents(events)[roomImagePackKey{roomID, stateKey}]
+	if evt == nil || evt.RedactedBy != "" {
+		return nil
+	}
+	name, avatar := s.imagePackRoomDisplay(roomID)
+	parsed := parseImagePackForUsage(evt.Content, "", name, avatar, "")
+	if parsed == nil {
+		return nil
+	}
+	return parsed.Emojis
+}
