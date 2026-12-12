@@ -368,9 +368,6 @@ settingsTabDevelopment: Development
 settingsTabAbout: About
 settingsConfirmLogOut: Confirm Log Out
 settingsCancelLogOut: Cancel log out
-settingsSyncConnected: Connected
-settingsSyncConnecting: Connecting...
-settingsSyncIssue: Connection issue
 settingsChangeAvatar: Change avatar
 settingsRemoveAvatar: Remove avatar
 settingsDisplayName: Display name

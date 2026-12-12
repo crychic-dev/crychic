@@ -302,9 +302,6 @@ settingsTabDevelopment: 开发
 settingsTabAbout: 关于
 settingsConfirmLogOut: 确认退出登录
 settingsCancelLogOut: 取消退出登录
-settingsSyncConnected: 已连接
-settingsSyncConnecting: 连接中…
-settingsSyncIssue: 连接异常
 settingsChangeAvatar: 更换头像
 settingsRemoveAvatar: 移除头像
 settingsDisplayName: 显示名称

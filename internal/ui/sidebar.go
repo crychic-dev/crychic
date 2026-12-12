@@ -1032,21 +1032,6 @@ func (a *App) userBar(cx *core.Scope) core.Node {
 		a.store.WithRLock(func(st *state.Store) { s = string(st.Account.UserID) })
 		return s
 	}
-	syncColor := func() core.Color {
-		_ = a.rev.Get()
-		p := a.palette()
-		var status string
-		a.store.WithRLock(func(st *state.Store) { status = st.Account.SyncStatus })
-		switch status {
-		case "erroring", "permanently-failed":
-			return p.Red
-		case "waiting":
-			return p.Yellow
-		default:
-			return p.Green
-		}
-	}
-
 	profileChip := core.View{
 		Tooltip: a.tooltipFunc(func() string { return locales.SidebarEditProfileTooltip(cx) }),
 		OnPress: func(core.PressEvent) { a.openSettingsTab("profile") },
@@ -1077,19 +1062,25 @@ func (a *App) userBar(cx *core.Scope) core.Node {
 						func() int { return state.ColorIndexFor(userID()) },
 						34, 999, 13.5,
 					),
-					core.View{
-						StyleFunc: func() core.Style {
-							p := a.palette()
-							return core.Style{
-								Position:     core.Absolute,
-								Right:        core.Pt(-1),
-								Bottom:       core.Pt(-1),
-								Width:        core.Pt(10),
-								Height:       core.Pt(10),
-								CornerRadius: 999,
-								Background:   syncColor(),
-								BorderWidth:  2,
-								BorderColor:  p.RailBG,
+					// The presence others see; none while it is unknown.
+					core.Show{
+						When: func() bool { return a.userPresence(id.UserID(userID())) != state.PresenceUnknown },
+						Then: func(cx *core.Scope) core.Node {
+							return core.View{
+								StyleFunc: func() core.Style {
+									p := a.palette()
+									return core.Style{
+										Position:     core.Absolute,
+										Right:        core.Pt(-1),
+										Bottom:       core.Pt(-1),
+										Width:        core.Pt(10),
+										Height:       core.Pt(10),
+										CornerRadius: 999,
+										Background:   presenceColor(p, a.userPresence(id.UserID(userID()))),
+										BorderWidth:  2,
+										BorderColor:  p.RailBG,
+									}
+								},
 							}
 						},
 					},

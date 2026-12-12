@@ -22,24 +22,6 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 	uidStr := string(acc.UserID)
 	devStr := string(acc.DeviceID)
 
-	syncLabel := func() string {
-		switch acc.SyncStatus {
-		case "waiting":
-			return locales.SettingsSyncConnecting(cx)
-		case "erroring", "permanently-failed":
-			return locales.SettingsSyncIssue(cx)
-		default:
-			return locales.SettingsSyncConnected(cx)
-		}
-	}
-	syncColor := func(p Palette) core.Color { return p.Green }
-	switch acc.SyncStatus {
-	case "waiting":
-		syncColor = func(p Palette) core.Color { return p.Yellow }
-	case "erroring", "permanently-failed":
-		syncColor = func(p Palette) core.Color { return p.Red }
-	}
-
 	return core.View{
 		Style: core.Style{Padding: core.Edges{Left: 20, Top: 4, Right: 20, Bottom: 20}, Gap: 18},
 		Children: []core.Node{
@@ -235,7 +217,7 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 						},
 					},
 					s.app.adwMatrixIDHandle(cx, uidStr, func() string { return locales.SidebarCopyMatrixID(cx) }, func() string { return locales.SidebarCopiedMatrixID(cx) }),
-					s.app.adwProfileStatusLine(syncLabel, syncColor, s.ownStatus),
+					s.app.adwProfileStatusLine(s.app.userPresenceLabel(cx, acc.UserID), s.app.userPresenceDot(acc.UserID), s.ownStatus),
 				},
 				0, nil,
 			),
