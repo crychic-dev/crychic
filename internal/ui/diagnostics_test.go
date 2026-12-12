@@ -206,9 +206,8 @@ func TestAboutOpenLogsFolder(t *testing.T) {
 // linuxDesktop runs a test as a desktop app, where restarting is available.
 var linuxDesktop = nsgotest.Environment(core.Environment{OS: core.OSLinux, Locale: "en-US"})
 
-func TestDiagnosticModeRestartRequestsDiagnosticLaunch(t *testing.T) {
-	dataDir := t.TempDir()
-	a := NewApp(config.Dirs{Config: t.TempDir(), Data: dataDir}, config.NewPrefsStore("", developerPrefs()), loggedInStoreForI18nTest())
+func TestDiagnosticModeRestarts(t *testing.T) {
+	a := NewApp(config.Dirs{Config: t.TempDir(), Data: t.TempDir()}, config.NewPrefsStore("", developerPrefs()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680), linuxDesktop)
 
 	a.openSettingsTab("development")
@@ -217,9 +216,6 @@ func TestDiagnosticModeRestartRequestsDiagnosticLaunch(t *testing.T) {
 	app.Advance(0)
 	if app.Restarts != 1 {
 		t.Fatalf("restarts = %d, want 1", app.Restarts)
-	}
-	if got, err := config.TakeDiagnosticLaunch(dataDir); !got || err != nil {
-		t.Fatalf("diagnostic launch requested = %v, %v", got, err)
 	}
 }
 
@@ -289,5 +285,26 @@ func TestAboutOpenLogsFolderUnavailable(t *testing.T) {
 
 	if len(app.OpenedFiles) != 0 {
 		t.Fatalf("OpenedFiles = %v, want empty", app.OpenedFiles)
+	}
+}
+
+// Diagnostic mode's flags go ahead of a "--" ending the flags, replace any the
+// launch had, and leaving the mode removes them, keeping every other argument.
+func TestWithDiagnosticFlags(t *testing.T) {
+	for _, tc := range []struct {
+		args []string
+		on   bool
+		want []string
+	}{
+		{nil, true, []string{"--nsgo-fps", "--diagnostic"}},
+		{[]string{"--log-level", "debug"}, true, []string{"--log-level", "debug", "--nsgo-fps", "--diagnostic"}},
+		{[]string{"--nsgo-fps", "-diagnostic", "--nsgo-lang=de"}, true, []string{"--nsgo-lang=de", "--nsgo-fps", "--diagnostic"}},
+		{[]string{"--nsgo-fps=true", "--diagnostic", "--log-level=debug"}, false, []string{"--log-level=debug"}},
+		{[]string{"--log-level=debug", "--", "--diagnostic"}, true, []string{"--log-level=debug", "--nsgo-fps", "--diagnostic", "--", "--diagnostic"}},
+		{[]string{"/tmp/file"}, false, []string{"/tmp/file"}},
+	} {
+		if got := withDiagnosticFlags(slices.Clone(tc.args), tc.on); !slices.Equal(got, tc.want) {
+			t.Errorf("withDiagnosticFlags(%q, %v) = %q, want %q", tc.args, tc.on, got, tc.want)
+		}
 	}
 }

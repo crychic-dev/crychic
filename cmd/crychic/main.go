@@ -38,15 +38,15 @@ import (
 
 func main() {
 	logLevelFlag := flag.String("log-level", "", "log level: trace, debug, info, warn or error (or set CRYCHIC_LOG_LEVEL)")
+	diagnosticFlag := flag.Bool(ui.DiagnosticFlag, false, "start in diagnostic mode: detailed logs and performance recording")
 	flag.Parse()
+	diagnostic := *diagnosticFlag
 
 	dirs, err := config.ResolveDirs(core.App().ID)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "crychic: failed to resolve directories: %v\n", err)
 		os.Exit(1)
 	}
-
-	diagnostic, diagErr := config.TakeDiagnosticLaunch(dirs.Data)
 
 	level, levelErr := zerolog.ParseLevel(strings.ToLower(strings.TrimSpace(cmp.Or(*logLevelFlag, os.Getenv("CRYCHIC_LOG_LEVEL"), "info"))))
 	if levelErr != nil {
@@ -68,9 +68,6 @@ func main() {
 	applog.RouteStdlib(log)
 	if levelErr != nil {
 		log.Warn().Err(levelErr).Msg("Ignoring invalid log level")
-	}
-	if diagErr != nil {
-		log.Warn().Err(diagErr).Msg("Failed to read the diagnostic launch request")
 	}
 
 	// On Linux and Windows with an app ID, nsgo claims the single-instance lock
@@ -105,9 +102,6 @@ func main() {
 	}
 	if prefs.WindowMaximized {
 		windowOpts = append(windowOpts, nsgo.WindowMaximized())
-	}
-	if diagnostic {
-		windowOpts = append(windowOpts, nsgo.PerformanceMonitor())
 	}
 
 	var (

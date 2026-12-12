@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -17,7 +19,6 @@ import (
 
 	"crychic"
 	"crychic/internal/applog"
-	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/profiling"
 	"crychic/internal/uiprof"
@@ -206,18 +207,39 @@ func (a *App) StopProfileRecording() error {
 	return rec.Stop()
 }
 
-// restartInDiagnosticMode asks the next launch to start in diagnostic mode
-// and restarts.
+// DiagnosticFlag is the command-line flag, --diagnostic, that starts a
+// launch in diagnostic mode, with nsgo's --nsgo-fps for its performance
+// monitor. Restarting adds or removes both, so the mode lasts one launch.
+const DiagnosticFlag = "diagnostic"
+
+// withDiagnosticFlags returns args, the arguments the app started with,
+// with diagnostic mode's flags added when on and removed when not, ahead of
+// any "--" that ends the flags.
+func withDiagnosticFlags(args []string, on bool) []string {
+	end := len(args)
+	if i := slices.Index(args, "--"); i >= 0 {
+		end = i
+	}
+	out := make([]string, 0, len(args)+2)
+	for _, arg := range args[:end] {
+		name, _, _ := strings.Cut(strings.TrimLeft(arg, "-"), "=")
+		if !strings.HasPrefix(arg, "-") || (name != DiagnosticFlag && name != "nsgo-fps") {
+			out = append(out, arg)
+		}
+	}
+	if on {
+		out = append(out, "--nsgo-fps", "--"+DiagnosticFlag)
+	}
+	return append(out, args[end:]...)
+}
+
+// restartInDiagnosticMode restarts with diagnostic mode's flags.
 func (a *App) restartInDiagnosticMode(cx *core.Scope) {
-	if a.dirs.Data == "" {
+	if !desktop.IsAvailable(cx) {
 		a.showToast(locales.SettingsDevDiagnosticUnavailable(cx))
 		return
 	}
-	if err := config.RequestDiagnosticLaunch(a.dirs.Data); err != nil {
-		a.showToast(locales.SettingsDevDiagnosticFailed(cx, err.Error()))
-		return
-	}
-	desktop.RequestRestart(cx)
+	desktop.RequestRestartWith(cx, func(args []string) []string { return withDiagnosticFlags(args, true) })
 }
 
 // restartInNormalMode stops the recording off the engine goroutine, because
@@ -239,7 +261,7 @@ func (a *App) restartInNormalMode(cx *core.Scope) {
 					a.diagnosticState.Set(diagnosticOn)
 					return
 				}
-				desktop.RequestRestart(cx)
+				desktop.RequestRestartWith(cx, func(args []string) []string { return withDiagnosticFlags(args, false) })
 			})
 		})
 	}()
