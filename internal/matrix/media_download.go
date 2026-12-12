@@ -153,8 +153,9 @@ func (m *MediaManager) DownloadAttachment(
 	return target, nil
 }
 
-// attachmentTarget returns an unused path for filename in destDir, by
-// default the user's Downloads folder, creating the folder.
+// attachmentTarget returns an unused path for filename in destDir, the
+// user's Downloads folder the app found, or without one ~/Downloads,
+// creating the folder.
 func attachmentTarget(destDir, filename string) (string, error) {
 	if destDir == "" {
 		if home, err := os.UserHomeDir(); err == nil && home != "" {

@@ -12,6 +12,7 @@ import (
 
 	"github.com/nsgo-dev/nsgo/base"
 	"github.com/nsgo-dev/nsgo/core"
+	"github.com/nsgo-dev/nsgo/desktop"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	nsui "github.com/nsgo-dev/nsgo/ui"
 	"maunium.net/go/mautrix/id"
@@ -212,8 +213,8 @@ func (a *App) startOrOpenAttachment(cx *core.Scope, m *state.Message) {
 	item.MXC = mxc
 	item.Total = expected
 	media := a.matrix.Media()
-	a.runDownload(item, func(progress func(int64, int64)) (string, error) {
-		return media.DownloadAttachment(context.Background(), mxc, encFile, name, "", expected, progress)
+	a.runDownload(item, func(dir string, progress func(int64, int64)) (string, error) {
+		return media.DownloadAttachment(context.Background(), mxc, encFile, name, dir, expected, progress)
 	})
 }
 
@@ -247,15 +248,20 @@ func (a *App) makeDownloadItem(roomID id.RoomID, name, mime string) downloadItem
 	}
 }
 
-func (a *App) runDownload(item downloadItem, save func(func(int64, int64)) (string, error)) {
+// runDownload shows item in Downloads and runs save off the engine goroutine,
+// with the folder it saves into: the user's Downloads folder as the system
+// names it, XDG_DOWNLOAD_DIR on Linux, or "" for the media manager's
+// ~/Downloads where it names none.
+func (a *App) runDownload(item downloadItem, save func(dir string, progress func(int64, int64)) (string, error)) {
 	for _, current := range a.listDownloads() {
 		if current.key() == item.key() && current.Status == downloadActive {
 			return
 		}
 	}
 	a.upsertDownload(item)
+	dir := a.downloadsDir()
 	go func() {
-		saved, err := save(func(done, total int64) {
+		saved, err := save(dir, func(done, total int64) {
 			a.postToRoot(func(*core.Scope) {
 				cur := item
 				cur.Downloaded, cur.Total = done, total
@@ -573,4 +579,20 @@ type transferState struct {
 	uploads   []*pendingUpload
 	ulNextID  int
 	ulRev     *core.Signal[uint64]
+}
+
+// downloadsDir is the user's Downloads folder as the system names it, or ""
+// where it names none.
+func (a *App) downloadsDir() string {
+	a.scopeMu.RLock()
+	cx := a.rootCx
+	a.scopeMu.RUnlock()
+	if cx == nil {
+		return ""
+	}
+	dir, err := desktop.UserDir(cx, desktop.DownloadsDir)
+	if err != nil {
+		return ""
+	}
+	return dir
 }

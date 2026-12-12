@@ -22,9 +22,9 @@ func (a *App) exportRoomImagePack(roomID id.RoomID, pack matrix.RoomEmotePackSta
 	name := sanitizeExportFilename(pack.Name, "sticker-pack") + ".zip"
 	item := a.makeDownloadItem(roomID, name, "application/zip")
 	item.ExportKey = "sticker-pack:" + string(roomID) + ":" + pack.StateKey
-	a.runDownload(item, func(progress func(int64, int64)) (string, error) {
+	a.runDownload(item, func(dir string, progress func(int64, int64)) (string, error) {
 		ctx, cancel := context.WithTimeout(context.Background(), imagePackExportTimeout)
 		defer cancel()
-		return service.DownloadRoomImagePack(ctx, roomID, pack.StateKey, name, "", progress)
+		return service.DownloadRoomImagePack(ctx, roomID, pack.StateKey, name, dir, progress)
 	})
 }

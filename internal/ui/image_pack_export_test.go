@@ -16,9 +16,11 @@ func TestImagePackDownloadRunsAfterDialogCloses(t *testing.T) {
 	release := make(chan struct{})
 	item := a.makeDownloadItem("!cats:example.org", "cats.zip", "application/zip")
 	item.ExportKey = "cats"
+	var savedTo string
 	driver.Post(func() {
 		a.downloadsOpen.Set(true)
-		a.runDownload(item, func(progress func(int64, int64)) (string, error) {
+		a.runDownload(item, func(dir string, progress func(int64, int64)) (string, error) {
+			savedTo = dir
 			progress(1, 2)
 			<-release
 			return destination, os.WriteFile(destination, []byte("archive"), 0600)
@@ -31,6 +33,10 @@ func TestImagePackDownloadRunsAfterDialogCloses(t *testing.T) {
 	waitUntil(t, driver, "archive completed", func() bool { list := a.listDownloads(); return len(list) == 1 && list[0].Status == downloadDone })
 	if got := a.listDownloads()[0].Path; got != destination {
 		t.Fatalf("saved path %q", got)
+	}
+	// The export saves into the Downloads folder the system names, the test's own.
+	if filepath.Base(savedTo) != "Downloads" || !filepath.IsAbs(savedTo) {
+		t.Fatalf("saved into %q, want the system's Downloads folder", savedTo)
 	}
 }
 
