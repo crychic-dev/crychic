@@ -23,7 +23,7 @@ func AcceptsNotification(override RoomNotifyOverride, highlight bool) bool {
 // PrefsStore owns live Preferences with thread-safe reads, sequenced atomic
 // persistence, and change subscriptions.
 type PrefsStore struct {
-	configDir string
+	dir string
 
 	mu      sync.RWMutex
 	prefs   Preferences
@@ -36,12 +36,12 @@ type PrefsStore struct {
 	written uint64
 }
 
-// NewPrefsStore initializes a preference store backed by configDir.
-func NewPrefsStore(configDir string, initial Preferences) *PrefsStore {
+// NewPrefsStore initializes a preference store backed by preferences.json in dir.
+func NewPrefsStore(dir string, initial Preferences) *PrefsStore {
 	return &PrefsStore{
-		configDir: configDir,
-		prefs:     initial.Clone(),
-		subs:      make(map[uint64]func(Preferences)),
+		dir:   dir,
+		prefs: initial.Clone(),
+		subs:  make(map[uint64]func(Preferences)),
 	}
 }
 
@@ -178,7 +178,7 @@ func (s *PrefsStore) write(seq uint64, snap Preferences) {
 		return
 	}
 	s.written = seq
-	if err := SavePreferences(s.configDir, snap); err != nil {
+	if err := SavePreferences(s.dir, snap); err != nil {
 		s.mu.RLock()
 		onErr := s.onErr
 		s.mu.RUnlock()

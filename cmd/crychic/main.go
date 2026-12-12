@@ -21,6 +21,7 @@ import (
 
 	"github.com/nsgo-dev/nsgo"
 	"github.com/nsgo-dev/nsgo/core"
+	"github.com/nsgo-dev/nsgo/desktop"
 	"github.com/rs/zerolog"
 	"maunium.net/go/mautrix/id"
 
@@ -28,7 +29,6 @@ import (
 	"crychic/internal/applog"
 	"crychic/internal/cache"
 	"crychic/internal/config"
-	"crychic/internal/instance"
 	"crychic/internal/matrix"
 	"crychic/internal/profiling"
 	"crychic/internal/state"
@@ -42,9 +42,11 @@ func main() {
 	flag.Parse()
 	diagnostic := *diagnosticFlag
 
-	dirs, err := config.ResolveDirs(core.App().ID)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "crychic: failed to resolve directories: %v\n", err)
+	// nsgo names the app's directories and its one-copy lock by its ID,
+	// which only the nsgo tool and the Nix build set. Without one every
+	// copy would run unlocked over a directory other apps share.
+	if core.App().ID == "" {
+		fmt.Fprintln(os.Stderr, "crychic: built without an app ID; build with nsgo or Nix")
 		os.Exit(1)
 	}
 
@@ -70,41 +72,8 @@ func main() {
 		log.Warn().Err(levelErr).Msg("Ignoring invalid log level")
 	}
 
-	// On Linux and Windows with an app ID, nsgo claims the single-instance lock
-	// and hands duplicate launches to the running window inside nsgo.Run.
-	// Without an app ID (plain go run/go build) or on macOS direct launches,
-	// acquire the data-directory lock before starting the GUI runtime.
-	nsgoHandoff := core.App().ID != "" && (runtime.GOOS == "linux" || runtime.GOOS == "windows")
-
-	var dataLock *instance.Lock
-	if !nsgoHandoff {
-		dataLock, err = instance.Acquire(dirs.Data)
-		if errors.Is(err, instance.ErrAlreadyRunning) {
-			log.Info().Str("data_dir", dirs.Data).Msg("Another Crychic instance is already running")
-			return
-		}
-		if err != nil {
-			log.Error().Err(err).Msg("Failed to acquire instance lock")
-			os.Exit(1)
-		}
-	}
-
-	prefs := config.LoadPreferences(dirs.Config)
-	windowOpts := []nsgo.Option{
-		nsgo.InstanceKey(instance.CanonicalDir(dirs.Data)),
-		nsgo.WindowFrame(core.WindowFrame{
-			X:      core.Points(prefs.WindowX),
-			Y:      core.Points(prefs.WindowY),
-			Move:   prefs.WindowPlaced,
-			Width:  core.Points(prefs.WindowWidth),
-			Height: core.Points(prefs.WindowHeight),
-		}),
-	}
-	if prefs.WindowMaximized {
-		windowOpts = append(windowOpts, nsgo.WindowMaximized())
-	}
-
 	var (
+		dirs        config.Dirs
 		prof        *uiprof.Recorder
 		profileRec  *profiling.Recorder
 		prefsStore  *config.PrefsStore
@@ -118,23 +87,15 @@ func main() {
 		stopStartup context.CancelFunc
 	)
 
-	// Stateful initialization lives inside the nsgo.Run callback so a duplicate
-	// launch that hands off to the running instance never opens cache.db,
-	// matrix.db, or flushes preferences over the active instance.
+	// nsgo.Run claims the app first (nsgo.yaml's single_instance: strict), so
+	// a launch that hands off to the running copy, or quits beside it, never
+	// reaches what follows, which opens the app's files.
 	nsgo.Run(func(cx *core.Scope) {
-		if dataLock == nil {
-			var lockErr error
-			dataLock, lockErr = instance.Acquire(dirs.Data)
-			if errors.Is(lockErr, instance.ErrAlreadyRunning) {
-				log.Info().Str("data_dir", dirs.Data).Msg("Another Crychic instance is already running")
-				cx.Quit()
-				return
-			}
-			if lockErr != nil {
-				initErr = fmt.Errorf("acquire instance lock: %w", lockErr)
-				cx.Quit()
-				return
-			}
+		dirs = config.Dirs{Config: cx.ConfigDir(), Data: cx.DataDir(), Cache: cx.CacheDir(), Logs: cx.LogsDir()}
+		if err := config.EnsureDirs(dirs); err != nil {
+			initErr = fmt.Errorf("create the app's directories: %w", err)
+			cx.Quit()
+			return
 		}
 
 		stopSignals = quitOnSignal(cx, log)
@@ -155,6 +116,35 @@ func main() {
 				Str("platform", runtime.GOOS+"/"+runtime.GOARCH).
 				Msg("Logging to file")
 		}
+
+		// Builds before nsgo's directories kept their files under crychic.
+		migrated := false
+		if err := config.MigrateLegacy(config.DefaultLegacyDirs(), dirs, func(from, to string) {
+			migrated = true
+			log.Info().Str("from", from).Str("to", to).Msg("Moved old data")
+		}, func(err error) {
+			log.Warn().Err(err).Msg("Failed to move part of the old data")
+		}); err != nil {
+			if errors.Is(err, config.ErrLegacyRunning) {
+				err = fmt.Errorf("%w; quit it, then start Crychic again", err)
+			}
+			initErr = fmt.Errorf("move the old data: %w", err)
+			cx.Quit()
+			return
+		}
+		if !migrated {
+			log.Debug().Msg("No old data to move")
+		}
+
+		prefs := config.LoadPreferences(dirs.Config)
+		desktop.SetMainWindowFrame(cx, core.WindowFrame{
+			X:      core.Points(prefs.WindowX),
+			Y:      core.Points(prefs.WindowY),
+			Move:   prefs.WindowPlaced,
+			Width:  core.Points(prefs.WindowWidth),
+			Height: core.Points(prefs.WindowHeight),
+		})
+		desktop.SetMainWindowMaximized(cx, prefs.WindowMaximized)
 
 		if diagnostic {
 			log.Info().Msg("Starting in diagnostic mode")
@@ -254,7 +244,7 @@ func main() {
 		nsgo.SetMainView(cx, app.Root)
 		app.InstallTray(cx)
 		cx.Post(initialize)
-	}, windowOpts...)
+	})
 
 	if stopStartup != nil {
 		stopStartup()
@@ -296,9 +286,6 @@ func main() {
 			Interface("anomalies", anomalies).
 			Msg("UI trace saved")
 	}
-	if dataLock != nil {
-		_ = dataLock.Close()
-	}
 	if initErr != nil {
 		log.Error().Err(initErr).Msg("Failed to start Crychic")
 	}
@@ -333,8 +320,7 @@ func quitOnSignal(cx *core.Scope, log zerolog.Logger) func() {
 // lastExitReport gathers what the last launch left when it crashed or was
 // killed: its unfinished log, and the crash traces nsgo kept, which it
 // acknowledges so the next launch does not offer them again. Development
-// builds keep no traces, and the logs directory nsgo reads for them may be
-// another app's.
+// builds keep no traces.
 func lastExitReport(cx *core.Scope, log zerolog.Logger, logs []string) applog.ExitReport {
 	report := applog.ExitReport{Logs: logs}
 	if len(logs) > 0 {

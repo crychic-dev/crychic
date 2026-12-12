@@ -266,11 +266,10 @@ func newHicliTestService(t *testing.T, hs http.Handler) *Service {
 	t.Helper()
 	tmp := t.TempDir()
 	dirs := config.Dirs{
-		Config: filepath.Join(tmp, "config"),
-		Data:   filepath.Join(tmp, "data"),
-		Cache:  filepath.Join(tmp, "cache"),
+		Data:  filepath.Join(tmp, "data"),
+		Cache: filepath.Join(tmp, "cache"),
 	}
-	for _, d := range []string{dirs.Config, dirs.Data, dirs.Cache} {
+	for _, d := range []string{dirs.Data, dirs.Cache} {
 		if err := os.MkdirAll(d, 0o700); err != nil {
 			t.Fatalf("mkdir %s: %v", d, err)
 		}

@@ -1,5 +1,7 @@
 name: Crychic
 id: crychic.moe
+# matrix.db and the cache must never be open in two processes, dev builds included.
+single_instance: strict
 i18n:
   dir: ../../internal/locales
   source: en

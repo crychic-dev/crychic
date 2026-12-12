@@ -55,6 +55,7 @@
       "-X github.com/nsgo-dev/nsgo/core.appVersion=${finalAttrs.version}"
       "-X github.com/nsgo-dev/nsgo/core.appBuild=${finalAttrs.version}"
       "-X github.com/nsgo-dev/nsgo/core.appRelease=1"
+      "-X github.com/nsgo-dev/nsgo/internal/backend.singleInstance=strict"
     ]
     ++ lib.optionals (commit != "") [ "-X crychic.buildCommit=${commit}" ]
     ++ lib.optionals stdenvNoCC.hostPlatform.isWindows [ "-H=windowsgui" ];

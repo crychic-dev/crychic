@@ -9,7 +9,6 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -113,13 +112,19 @@ type RoomFilter struct {
 // AutoAwayChoices are the offered AutoAwayMinutes values; 0 never turns away.
 var AutoAwayChoices = []int{0, 3, 5, 10, 30}
 
-// Dirs holds XDG-compliant application directories.
+// Dirs are the directories nsgo gives the app for its ID (core.Scope.ConfigDir,
+// DataDir, CacheDir and LogsDir): Config keeps its preferences, and Data its
+// database and secrets. Config is Data where the system keeps settings with
+// data, as on macOS and Windows.
 type Dirs struct {
 	Config string
 	Data   string
 	Cache  string
 	Logs   string
 }
+
+// prefsFile holds the preferences in the config directory.
+const prefsFile = "preferences.json"
 
 // NotificationPrefs are how this device announces messages. Which messages
 // notify is the account's push rules, shared by every device. Enabled is
@@ -265,74 +270,12 @@ func DefaultPreferences() Preferences {
 	}
 }
 
-// ResolveDirs determines and creates the application directories. appID
-// names the logs directory; it is "" in builds the nsgo tool did not make.
-func ResolveDirs(appID string) (Dirs, error) {
-	if root := os.Getenv("CRYCHIC_ROOT"); root != "" {
-		d := Dirs{
-			Config: filepath.Join(root, "config"),
-			Data:   filepath.Join(root, "data"),
-			Cache:  filepath.Join(root, "cache"),
-			Logs:   filepath.Join(root, "logs"),
-		}
-		return d, ensureDirs(d)
-	}
-
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return Dirs{}, err
-	}
-
-	cfgDir, err := os.UserConfigDir()
-	if err != nil {
-		cfgDir = filepath.Join(home, ".config")
-	}
-	cacheDir, err := os.UserCacheDir()
-	if err != nil {
-		cacheDir = filepath.Join(home, ".cache")
-	}
-
-	dataDir := os.Getenv("XDG_DATA_HOME")
-	if dataDir == "" {
-		switch runtime.GOOS {
-		case "darwin", "windows":
-			dataDir = cfgDir
-		default:
-			dataDir = filepath.Join(home, ".local", "share")
-		}
-	}
-
-	d := Dirs{
-		Config: filepath.Join(cfgDir, "crychic"),
-		Data:   filepath.Join(dataDir, "crychic"),
-		Cache:  filepath.Join(cacheDir, "crychic"),
-		Logs:   logsDir(home, cacheDir, appID),
-	}
-	return d, ensureDirs(d)
-}
-
-// logsDir mirrors nsgo's core.Scope.LogsDir, which keeps crash reports, so
-// the log files sit beside them.
-func logsDir(home, cacheDir, appID string) string {
-	if appID == "" {
-		appID = "crychic"
-	}
-	switch runtime.GOOS {
-	case "darwin":
-		return filepath.Join(home, "Library", "Logs", appID)
-	case "windows":
-		return filepath.Join(cacheDir, appID, "Logs")
-	default:
-		state := os.Getenv("XDG_STATE_HOME")
-		if state == "" {
-			state = filepath.Join(home, ".local", "state")
-		}
-		return filepath.Join(state, appID)
-	}
-}
-
-func ensureDirs(d Dirs) error {
+// EnsureDirs creates d's directories.
+func EnsureDirs(d Dirs) error {
 	for _, p := range []string{d.Config, d.Data, d.Cache, d.Logs} {
+		if p == "" {
+			return errors.New("the system gives the app no directory for its files")
+		}
 		if err := os.MkdirAll(p, 0o700); err != nil {
 			return err
 		}
@@ -341,9 +284,9 @@ func ensureDirs(d Dirs) error {
 }
 
 // LoadPreferences reads preferences from disk, falling back to defaults.
-func LoadPreferences(configDir string) Preferences {
+func LoadPreferences(dir string) Preferences {
 	prefs := DefaultPreferences()
-	raw, err := os.ReadFile(filepath.Join(configDir, "preferences.json"))
+	raw, err := os.ReadFile(filepath.Join(dir, prefsFile))
 	if err != nil {
 		return prefs
 	}
@@ -412,8 +355,8 @@ func LoadPreferences(configDir string) Preferences {
 }
 
 // SavePreferences writes preferences atomically to disk.
-func SavePreferences(configDir string, prefs Preferences) error {
-	if configDir == "" {
+func SavePreferences(dir string, prefs Preferences) error {
+	if dir == "" {
 		return nil
 	}
 	savePrefsMu.Lock()
@@ -423,7 +366,7 @@ func SavePreferences(configDir string, prefs Preferences) error {
 	if err != nil {
 		return err
 	}
-	target := filepath.Join(configDir, "preferences.json")
+	target := filepath.Join(dir, prefsFile)
 	tmp := target + ".tmp"
 	if err := os.WriteFile(tmp, raw, 0o600); err != nil {
 		return err
