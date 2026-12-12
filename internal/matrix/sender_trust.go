@@ -29,6 +29,25 @@ func sendKeysMinTrustFor(neverUnverified bool) id.TrustState {
 	return sendKeysMinTrust
 }
 
+// shareKeysMinTrustFor maps the NeverSendToUnverifiedDevices preference to the
+// mautrix ShareKeysMinTrust threshold for forwarding own session keys on
+// request from another own device. Off lets any own device request keys,
+// matching the off-state send threshold; the recipient-list check for other
+// users' devices in mautrix's default handler is unchanged.
+func shareKeysMinTrustFor(neverUnverified bool) id.TrustState {
+	if !neverUnverified {
+		return id.TrustStateUnset
+	}
+	return id.TrustStateCrossSignedTOFU
+}
+
+// applySendKeysTrust sets both mautrix key-sharing thresholds from the
+// preference in one place so the subscribe path cannot drift from startup.
+func applySendKeysTrust(c *crypto.OlmMachine, neverUnverified bool) {
+	c.SendKeysMinTrust = sendKeysMinTrustFor(neverUnverified)
+	c.ShareKeysMinTrust = shareKeysMinTrustFor(neverUnverified)
+}
+
 // senderDeviceInsecure reports whether an encrypted event was sent from a
 // device its owner has not cross-signed (MSC4153).
 func (s *Service) senderDeviceInsecure(ev *database.Event) bool {

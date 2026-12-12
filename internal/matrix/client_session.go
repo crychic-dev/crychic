@@ -252,7 +252,7 @@ func (s *Service) SetPrefsStore(ps *config.PrefsStore) {
 			s.clearActiveTyping()
 		}
 		if s.client != nil && s.client.Crypto != nil {
-			s.client.Crypto.SendKeysMinTrust = sendKeysMinTrustFor(p.NeverSendToUnverifiedDevices)
+			applySendKeysTrust(s.client.Crypto, p.NeverSendToUnverifiedDevices)
 		}
 	})
 }
