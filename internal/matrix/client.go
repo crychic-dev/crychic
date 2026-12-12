@@ -201,7 +201,7 @@ func NewLocalService(store *state.Store) *Service {
 func (s *Service) openClient(ctx context.Context, secrets SecretStore) error {
 	s.localCredentialProtection.Store(uint32(LocalCredentialProtectionUnknown))
 	s.homeserverTLS.Store(nil)
-	pickleKey, err := loadOrCreatePickleKey(filepath.Join(s.dirs.Data, "pickle.key"), secrets)
+	pickleKey, secure, err := loadOrCreatePickleKey(filepath.Join(s.dirs.Data, "pickle.key"), secrets, s.log)
 	if err != nil {
 		return fmt.Errorf("pickle key: %w", err)
 	}
@@ -285,7 +285,7 @@ func (s *Service) openClient(ctx context.Context, secrets SecretStore) error {
 		return fmt.Errorf("upgrade client db: %w", err)
 	}
 	protection := LocalCredentialProtectionDisabled
-	if secrets != nil {
+	if secure {
 		if err := s.client.DB.Account.EncryptTokens(ctx, pickleKey); err != nil {
 			_ = sqlDB.Close()
 			s.sqlDB = nil

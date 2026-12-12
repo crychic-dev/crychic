@@ -17,6 +17,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nsgo-dev/nsgo/core"
+	"github.com/rs/zerolog"
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/id"
 )
@@ -38,77 +40,92 @@ func readPickleKey(path string) ([]byte, error) {
 
 const pickleKeySecret = "matrix-pickle-key"
 
-func loadOrCreatePickleKey(path string, secrets SecretStore) ([]byte, error) {
+// loadOrCreatePickleKey returns the local data key and whether secure storage
+// holds it. Without secure storage, or when the system has none, the key stays
+// in the file at path. A key file that secure storage refuses stays in use and
+// moves on a later launch.
+func loadOrCreatePickleKey(path string, secrets SecretStore, log zerolog.Logger) ([]byte, bool, error) {
 	if secrets != nil {
 		var err error
 		secrets, err = secretsForProfile(filepath.Dir(path), secrets)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
-		if value, ok, err := secrets.Get(pickleKeySecret); err != nil {
-			return nil, fmt.Errorf("read pickle key from secure storage: %w", err)
-		} else if ok {
+		value, ok, err := secrets.Get(pickleKeySecret)
+		switch {
+		case errors.Is(err, core.ErrSecretsUnavailable):
+			log.Warn().Err(err).Msg("Secure storage is unavailable; keeping the local data key in a file")
+			secrets = nil
+		case err != nil:
+			return nil, false, fmt.Errorf("read pickle key from secure storage: %w", err)
+		case ok:
 			key, err := hex.DecodeString(strings.TrimSpace(value))
 			if err != nil || len(key) != 32 {
-				return nil, errors.New("invalid secure pickle key: expected 64 hexadecimal digits")
+				return nil, false, errors.New("invalid secure pickle key: expected 64 hexadecimal digits")
 			}
 			if legacy, err := readPickleKey(path); err == nil {
 				if !slices.Equal(legacy, key) {
-					return nil, errors.New("legacy and secure pickle keys differ")
+					return nil, false, errors.New("legacy and secure pickle keys differ")
 				}
 				if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
-					return nil, err
+					return nil, false, err
 				}
 			} else if !errors.Is(err, os.ErrNotExist) {
-				return nil, err
+				return nil, false, err
 			}
-			return key, nil
+			return key, true, nil
 		}
 	}
 
 	key, err := readPickleKey(path)
 	if err == nil {
-		if secrets != nil {
-			if err := secrets.Set(pickleKeySecret, hex.EncodeToString(key)); err != nil {
-				return nil, fmt.Errorf("migrate pickle key to secure storage: %w", err)
-			}
-			if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
-				return nil, fmt.Errorf("remove migrated pickle key: %w", err)
-			}
+		if secrets == nil {
+			return key, false, nil
 		}
-		return key, nil
+		if err := secrets.Set(pickleKeySecret, hex.EncodeToString(key)); err != nil {
+			log.Warn().Err(err).Msg("Could not move the local data key to secure storage; keeping it in a file")
+			return key, false, nil
+		}
+		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return nil, false, fmt.Errorf("remove migrated pickle key: %w", err)
+		}
+		return key, true, nil
 	}
 	if !errors.Is(err, os.ErrNotExist) {
-		return nil, err
+		return nil, false, err
 	}
 
-	if secrets != nil {
-		info, err := os.Stat(filepath.Join(filepath.Dir(path), "matrix.db"))
-		if err != nil && !errors.Is(err, os.ErrNotExist) {
-			return nil, err
-		}
-		if err == nil && info.Size() > 0 {
-			return nil, errors.New("secure pickle key is missing for existing local data")
-		}
+	// A new key cannot open existing data: a key that secure storage lost or
+	// cannot reach must not be replaced.
+	info, err := os.Stat(filepath.Join(filepath.Dir(path), "matrix.db"))
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, false, err
+	}
+	if err == nil && info.Size() > 0 {
+		return nil, false, errors.New("pickle key is missing for existing local data")
 	}
 	key = make([]byte, 32)
 	if _, err := rand.Read(key); err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	if secrets != nil {
-		if err := secrets.Set(pickleKeySecret, hex.EncodeToString(key)); err != nil {
-			return nil, fmt.Errorf("create pickle key in secure storage: %w", err)
+		err := secrets.Set(pickleKeySecret, hex.EncodeToString(key))
+		if err == nil {
+			return key, true, nil
 		}
-		return key, nil
+		if !errors.Is(err, core.ErrSecretsUnavailable) {
+			return nil, false, fmt.Errorf("create pickle key in secure storage: %w", err)
+		}
+		log.Warn().Err(err).Msg("Secure storage is unavailable; keeping the local data key in a file")
 	}
 	created, err := publishNewFile(path, []byte(hex.EncodeToString(key)))
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	if !created {
-		return readPickleKey(path)
+		key, err = readPickleKey(path)
 	}
-	return key, nil
+	return key, false, err
 }
 
 // Media returns the async MXC media & avatar manager.
