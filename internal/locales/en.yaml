@@ -1159,6 +1159,9 @@ chatRoomDetails: Room details
 chatServerNoticesRoom: Official notices from your homeserver
 chatSearchMessages: Search this room
 chatJumpToDate: Jump to date
+chatMoreActions: More actions
+chatHeaderMoveToStart: Move to start
+chatHeaderMoveToEnd: Move to end
 chatJumpingToDate: Loading messages…
 chatNoMessagesTitle: No Messages
 chatNoMessagesDesc: Messages in this room will appear here.

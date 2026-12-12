@@ -182,6 +182,8 @@ type Preferences struct {
 	HomeHideSpaceRooms bool       `json:"home_hide_space_rooms,omitempty"`
 	RoomSort           RoomSort   `json:"room_sort,omitempty"`
 	RoomFilter         RoomFilter `json:"room_filter,omitzero"`
+	// RoomHeaderActions orders the room header's toolbar buttons.
+	RoomHeaderActions []string `json:"room_header_actions,omitempty"`
 	// RoomsCollapsed, LowPriorityCollapsed and NotJoinedExpanded keep room sidebar sections folded or unfolded.
 	RoomsCollapsed       bool `json:"rooms_collapsed,omitempty"`
 	LowPriorityCollapsed bool `json:"low_priority_collapsed,omitempty"`

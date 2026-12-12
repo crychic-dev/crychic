@@ -84,7 +84,9 @@ type App struct {
 	lowPrioCollapsed           *core.Signal[bool]
 	inviteCollapsed            *core.Signal[bool]
 	// collapsedSubSpaces mirrors prefs.CollapsedSubSpaces.
-	collapsedSubSpaces  *core.Signal[[]string]
+	collapsedSubSpaces *core.Signal[[]string]
+	// headerActions mirrors prefs.RoomHeaderActions.
+	headerActions       *core.Signal[[]headerAction]
 	memberQuery         *core.Signal[string]
 	composer            *composerState
 	threadComposer      *composerState
@@ -564,6 +566,7 @@ func (a *App) Root(cx *core.Scope) core.Node {
 	a.lowPrioCollapsed = core.NewSignal(cx, prefs.LowPriorityCollapsed)
 	a.inviteCollapsed = core.NewSignal(cx, false)
 	a.collapsedSubSpaces = core.NewSignalFunc(cx, slices.Clone(prefs.CollapsedSubSpaces), slices.Equal[[]string])
+	a.headerActions = core.NewSignalFunc(cx, normalizeHeaderActions(prefs.RoomHeaderActions), slices.Equal[[]headerAction])
 	a.memberQuery = core.NewSignal(cx, "")
 	a.composer = newComposerState(cx)
 	a.threadRoot = core.NewSignal[id.EventID](cx, "")

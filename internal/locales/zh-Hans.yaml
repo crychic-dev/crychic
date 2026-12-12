@@ -1079,6 +1079,9 @@ chatRoomDetails: 房间详情
 chatServerNoticesRoom: 来自你的主服务器的官方通知
 chatSearchMessages: 搜索此房间
 chatJumpToDate: 跳转到日期
+chatMoreActions: 更多操作
+chatHeaderMoveToStart: 移到最前
+chatHeaderMoveToEnd: 移到最后
 chatJumpingToDate: 正在加载消息…
 chatNoMessagesTitle: 暂无消息
 chatNoMessagesDesc: 此房间中的消息会显示在这里。

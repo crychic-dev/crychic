@@ -1,0 +1,595 @@
+// Copyright (C) 2026 Crychic Contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package ui
+
+import (
+	"slices"
+
+	"github.com/nsgo-dev/nsgo/base"
+	"github.com/nsgo-dev/nsgo/base/dragdrop"
+	"github.com/nsgo-dev/nsgo/core"
+	"github.com/nsgo-dev/nsgo/icons/lucide"
+	"maunium.net/go/mautrix/id"
+
+	"crychic/internal/config"
+	"crychic/internal/locales"
+	"crychic/internal/state"
+)
+
+// headerAction is a room header toolbar button. Except for headerJumpDate,
+// it toggles the right pane of the same name.
+type headerAction string
+
+const (
+	headerJumpDate    headerAction = "jump_date"
+	headerSearch      headerAction = "search"
+	headerThreads     headerAction = "threads"
+	headerMembers     headerAction = "members"
+	headerAttachments headerAction = "attachments"
+)
+
+var defaultHeaderActions = []headerAction{headerJumpDate, headerSearch, headerThreads, headerMembers, headerAttachments}
+
+// Room header geometry shared by its styles and the fold computation.
+const (
+	headerPadStart    core.Points = 16
+	headerPadEnd      core.Points = 12
+	headerGap         core.Points = 12
+	headerTitlePadX   core.Points = 6
+	headerAvatarSize  core.Points = 32
+	headerTitleGap    core.Points = 10
+	headerButtonSize  core.Points = 32
+	headerActionGap   core.Points = 4
+	headerTitleSize   core.Points = 14.5
+	headerSubSize     core.Points = 12
+	headerBadgeSize   core.Points = 12.5
+	headerBadgeGap    core.Points = 6
+	headerTitleMinW   core.Points = 200
+	headerTitleShare              = 0.48
+	headerActionPitch             = headerButtonSize + headerActionGap
+)
+
+// normalizeHeaderActions keeps the known actions of saved in their order and
+// appends the ones it lacks.
+func normalizeHeaderActions(saved []string) []headerAction {
+	out := make([]headerAction, 0, len(defaultHeaderActions))
+	for _, s := range saved {
+		if act := headerAction(s); slices.Contains(defaultHeaderActions, act) && !slices.Contains(out, act) {
+			out = append(out, act)
+		}
+	}
+	for _, act := range defaultHeaderActions {
+		if !slices.Contains(out, act) {
+			out = append(out, act)
+		}
+	}
+	return out
+}
+
+// moveHeaderAction returns order with act moved to the place of to.
+func moveHeaderAction(order []headerAction, act, to headerAction) []headerAction {
+	from, at := slices.Index(order, act), slices.Index(order, to)
+	if from < 0 || at < 0 || from == at {
+		return order
+	}
+	out := slices.Delete(slices.Clone(order), from, from+1)
+	return slices.Insert(out, at, act)
+}
+
+// moveHeaderActionBefore returns order with act moved in front of to.
+func moveHeaderActionBefore(order []headerAction, act, to headerAction) []headerAction {
+	if act == to || !slices.Contains(order, act) || !slices.Contains(order, to) {
+		return order
+	}
+	out := slices.DeleteFunc(slices.Clone(order), func(a headerAction) bool { return a == act })
+	return slices.Insert(out, slices.Index(out, to), act)
+}
+
+// headerShownActions returns how many of n actions stay in a header barW
+// wide whose fixed chrome takes chromeW. Like a browser address bar, the
+// title has a fixed budget, a share of the bar however long its text; the
+// actions take the rest and fold from the end into an overflow menu, which
+// takes a slot of its own.
+func headerShownActions(n int, barW, chromeW core.Points) int {
+	room := barW - chromeW - max(headerTitleMinW, barW*headerTitleShare) + headerActionGap
+	if core.Points(n)*headerActionPitch <= room {
+		return n
+	}
+	return max(0, int(room/headerActionPitch)-1)
+}
+
+// setHeaderActions shows and saves order.
+func (a *App) setHeaderActions(order []headerAction) {
+	a.headerActions.Set(order)
+	saved := make([]string, len(order))
+	for i, act := range order {
+		saved[i] = string(act)
+	}
+	a.prefsStore.Save(func(p *config.Preferences) { p.RoomHeaderActions = saved })
+}
+
+// headerActionKey keys the toolbar's rows by their action.
+func headerActionKey(act headerAction) headerAction { return act }
+
+func (act headerAction) icon() *core.SVG {
+	switch act {
+	case headerJumpDate:
+		return lucide.Calendar()
+	case headerSearch:
+		return lucide.Search()
+	case headerThreads:
+		return lucide.MessagesSquare()
+	case headerMembers:
+		return lucide.Users()
+	default:
+		return lucide.Paperclip()
+	}
+}
+
+func (act headerAction) label(cx *core.Scope) string {
+	switch act {
+	case headerJumpDate:
+		return locales.ChatJumpToDate(cx)
+	case headerSearch:
+		return locales.ChatSearchMessages(cx)
+	case headerThreads:
+		return locales.ThreadsTitle(cx)
+	case headerMembers:
+		return locales.MembersTitle(cx)
+	default:
+		return locales.AttachTitle(cx)
+	}
+}
+
+// chatHeaderBar shows the room's identity, which opens Room Details, and
+// its toolbar.
+func (a *App) chatHeaderBar(cx *core.Scope, currentRoom func() state.Room) core.Node {
+	width := core.NewSignal[core.Points](cx, 0)
+	name := func() string {
+		if r := currentRoom(); r.Name != "" {
+			return r.Name
+		}
+		return string(a.selectedRoom.Get())
+	}
+	return core.View{
+		OnLayout: func(b core.Bounds) { width.Set(b.Size.Width) },
+		StyleFunc: func() core.Style {
+			return core.Style{
+				Height:      core.Pt(48),
+				FlexShrink:  core.NoShrink,
+				Direction:   core.Row,
+				AlignItems:  core.AlignCenter,
+				Padding:     core.Edges{Left: headerPadStart, Right: headerPadEnd},
+				Gap:         headerGap,
+				Borders:     core.Edges{Bottom: 1},
+				BorderColor: a.palette().Hairline,
+			}
+		},
+		Children: []core.Node{
+			core.View{
+				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Direction: core.Row, AlignItems: core.AlignCenter, Gap: headerTitleGap},
+				Children: []core.Node{
+					core.Show{
+						When: a.isCompact,
+						Then: func(cx *core.Scope) core.Node {
+							return a.adwIconButtonFunc(cx, lucide.ArrowLeft, func() string { return locales.ChatBackToRooms(cx) }, nil, func() { a.escapeChat() })
+						},
+					},
+					a.chatHeaderTitle(cx, currentRoom, name),
+				},
+			},
+			a.chatHeaderActions(cx, width.Get),
+		},
+	}
+}
+
+// chatHeaderTitle is the room's avatar, name, badges and topic.
+func (a *App) chatHeaderTitle(cx *core.Scope, currentRoom func() state.Room, name func() string) core.Node {
+	badge := func(svg func() *core.SVG, color func(p Palette) core.Color) core.Node {
+		return core.Icon{
+			SVG:       svg(),
+			StyleFunc: func() core.Style { return core.Style{FontSize: headerBadgeSize, Color: color(a.palette())} },
+		}
+	}
+	return core.View{
+		LabelFunc: func() string { return locales.ChatRoomDetails(cx) },
+		OnPress: func(core.PressEvent) {
+			if rid := a.selectedRoom.Get(); rid != "" {
+				a.openDetails(cx, rid)
+			}
+		},
+		StyleFunc: func() core.Style {
+			return core.Style{
+				FlexGrow:     1,
+				MinWidth:     core.Pt(0),
+				Direction:    core.Row,
+				AlignItems:   core.AlignCenter,
+				Gap:          headerTitleGap,
+				Padding:      edgesXY(headerTitlePadX, 4),
+				CornerRadius: 8,
+				Cursor:       core.CursorPointer,
+				Hover:        &core.Style{Background: a.palette().HoverBG},
+			}
+		},
+		Children: []core.Node{
+			a.adwAvatarWithPresence(
+				cx,
+				func() id.UserID { return currentRoom().DMUserID },
+				func() id.ContentURIString { return currentRoom().AvatarMXC },
+				func() string {
+					if r := currentRoom(); r.Abbr != "" {
+						return r.Abbr
+					}
+					return "#"
+				},
+				func() int { return currentRoom().ColorIndex },
+				headerAvatarSize, 13,
+				func() core.Color { return a.palette().ViewBG },
+			),
+			core.View{
+				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0)},
+				Children: []core.Node{
+					core.View{
+						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: headerBadgeGap},
+						Children: []core.Node{
+							core.Text{
+								ContentFunc: name,
+								MaxLines:    1,
+								StyleFunc: func() core.Style {
+									return core.Style{FlexShrink: core.Shrink(1), FontSize: headerTitleSize, FontWeight: core.FontWeightBold, Color: a.palette().Text}
+								},
+							},
+							core.Show{
+								When: func() bool { return currentRoom().IsServerNotice },
+								Then: func(cx *core.Scope) core.Node {
+									return core.View{
+										Tooltip:  a.tooltipFunc(func() string { return locales.ChatServerNoticesRoom(cx) }),
+										Children: []core.Node{badge(lucide.Megaphone, func(p Palette) core.Color { return p.Subtext1 })},
+									}
+								},
+							},
+							core.Show{
+								When: func() bool { return currentRoom().IsEncrypted },
+								Then: func(cx *core.Scope) core.Node {
+									return badge(lucide.Lock, func(p Palette) core.Color { return p.Green })
+								},
+							},
+						},
+					},
+					core.Show{
+						When: func() bool { return formatRoomSubtitle(currentRoom().Topic) != "" },
+						Then: func(cx *core.Scope) core.Node {
+							return core.Text{
+								ContentFunc: func() string { return formatRoomSubtitle(currentRoom().Topic) },
+								MaxLines:    1,
+								StyleFunc: func() core.Style {
+									return core.Style{FontSize: headerSubSize, Color: a.palette().Subtext0}
+								},
+							}
+						},
+					},
+				},
+			},
+		},
+	}
+}
+
+// headerToolbar is the room header toolbar. Its buttons fold from the end
+// into an overflow menu as the bar narrows, and can be dragged to reorder
+// them, within the bar or the menu or from one into the other.
+type headerToolbar struct {
+	a         *App
+	jump      *jumpDatePicker
+	available *core.Memo[[]headerAction]
+	shown     *core.Memo[int]
+	menuOpen  *core.Signal[bool]
+	// dragging is the action being dragged, and dropBefore the one a drag
+	// across the overflow edge would land in front of.
+	dragging   *core.Signal[headerAction]
+	dropBefore *core.Signal[headerAction]
+	// springOpened says the drag opened the menu, which it then closes.
+	springOpened bool
+}
+
+// chatHeaderActions is the room header toolbar in a header barWidth wide.
+func (a *App) chatHeaderActions(cx *core.Scope, barWidth func() core.Points) core.Node {
+	t := &headerToolbar{
+		a:          a,
+		jump:       a.newJumpDatePicker(cx, nil),
+		menuOpen:   core.NewSignal(cx, false),
+		dragging:   core.NewSignal[headerAction](cx, ""),
+		dropBefore: core.NewSignal[headerAction](cx, ""),
+	}
+	t.available = core.NewMemoFunc(cx, func() []headerAction {
+		threads := a.threadsSupported()
+		return slices.DeleteFunc(slices.Clone(a.headerActions.Get()), func(act headerAction) bool {
+			return act == headerThreads && !threads
+		})
+	}, slices.Equal[[]headerAction])
+	t.shown = core.NewMemo(cx, func() int {
+		chrome := headerPadStart + headerPadEnd + headerGap + 2*headerTitlePadX + headerAvatarSize + headerTitleGap
+		if a.isCompact() {
+			chrome += headerButtonSize + headerTitleGap
+		}
+		return headerShownActions(len(t.available.Get()), barWidth(), chrome)
+	})
+	return dragdrop.Area{Children: []core.Node{
+		core.View{
+			Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: headerActionGap, FlexShrink: core.NoShrink},
+			Children: []core.Node{
+				core.Each(t.visible, headerActionKey, func(cx *core.Scope, item func() headerAction, _ func() int) core.Node {
+					return t.slot(cx, core.Untracked(cx, item), false)
+				}),
+				core.Show{
+					When: func() bool { return len(t.folded()) > 0 },
+					Then: t.overflow,
+				},
+			},
+		},
+	}}
+}
+
+func (t *headerToolbar) visible() []headerAction { return t.available.Get()[:t.shown.Get()] }
+func (t *headerToolbar) folded() []headerAction  { return t.available.Get()[t.shown.Get():] }
+
+func (t *headerToolbar) inMenu(act headerAction) bool {
+	return slices.Index(t.available.Get(), act) >= t.shown.Get()
+}
+
+func (t *headerToolbar) move(act, to headerAction) {
+	t.a.headerActions.Set(moveHeaderAction(t.a.headerActions.Get(), act, to))
+}
+
+// dropAcross lands act, dropped across the overflow edge, in front of to,
+// where the line showed. From the bar, the first folded action rises to
+// fill its place, so dropped on that one it goes just after it, first in
+// the menu.
+func (t *headerToolbar) dropAcross(act, to headerAction) {
+	order := t.a.headerActions.Get()
+	if !t.inMenu(act) && to == t.folded()[0] {
+		t.a.headerActions.Set(moveHeaderAction(order, act, to))
+		return
+	}
+	t.a.headerActions.Set(moveHeaderActionBefore(order, act, to))
+}
+
+// moveToEdge moves act to the start of the bar or the end of the menu.
+func (t *headerToolbar) moveToEdge(act headerAction, end bool) {
+	order := t.a.headerActions.Get()
+	to := order[0]
+	if end {
+		to = order[len(order)-1]
+	}
+	t.a.setHeaderActions(moveHeaderAction(order, act, to))
+}
+
+// endDrag saves the order a drag left, and closes the menu when the drag
+// opened it or moved an action across the overflow edge. A drop that moves
+// its source disposes it before its OnEnd, so the drop ends the drag too.
+func (t *headerToolbar) endDrag(crossed bool) {
+	if t.dragging.Get() == "" {
+		return
+	}
+	t.dragging.Set("")
+	t.dropBefore.Set("")
+	if crossed || t.springOpened {
+		t.springOpened = false
+		t.menuOpen.Set(false)
+	}
+	t.a.setHeaderActions(t.a.headerActions.Get())
+}
+
+// target makes view take dragged actions for to. Within the bar or the
+// menu the dragged action takes to's place at once; across the overflow
+// edge it moves on the drop, as it remounts there, with a line marking
+// where it lands.
+func (t *headerToolbar) target(to headerAction, view core.View) core.Node {
+	return dragdrop.Target{
+		View:   view,
+		Accept: func(data any) bool { _, ok := data.(headerAction); return ok },
+		OnEnter: func(e dragdrop.Event) {
+			act := e.Data.(headerAction)
+			switch {
+			case act == to:
+			case t.inMenu(act) == t.inMenu(to):
+				t.move(act, to)
+			default:
+				t.dropBefore.Set(to)
+			}
+		},
+		OnLeave: func(dragdrop.Event) {
+			if t.dropBefore.Get() == to {
+				t.dropBefore.Set("")
+			}
+		},
+		OnDrop: func(e dragdrop.Event) {
+			crossed := t.dropBefore.Get() == to
+			if crossed {
+				t.dropAcross(e.Data.(headerAction), to)
+			}
+			t.endDrag(crossed)
+		},
+	}
+}
+
+// slot is act's button in the bar, or its item in the overflow menu.
+func (t *headerToolbar) slot(cx *core.Scope, act headerAction, inMenu bool) core.Node {
+	a := t.a
+	var content core.Node
+	switch {
+	case inMenu:
+		content = t.menuItem(cx, act)
+	case act == headerJumpDate:
+		content = a.jumpDateButton(cx, t.jump)
+	default:
+		pane := string(act)
+		content = a.adwIconButtonFunc(cx, func() *core.SVG { return act.icon() }, func() string { return act.label(cx) },
+			func() bool { return a.isRightPaneActive(pane) },
+			func() { a.toggleRightPane(pane) })
+	}
+	content = a.adwContextMenu(core.Style{}, nil, content,
+		a.adwContextMenuItemFunc(lucide.ArrowLeftToLine, func() string { return locales.ChatHeaderMoveToStart(cx) }, func() { t.moveToEdge(act, false) }),
+		a.adwContextMenuItemFunc(lucide.ArrowRightToLine, func() string { return locales.ChatHeaderMoveToEnd(cx) }, func() { t.moveToEdge(act, true) }),
+	)
+	return t.target(act, core.View{Children: []core.Node{
+		dragdrop.Source{
+			View: core.View{
+				StyleFunc: func() core.Style {
+					if t.dragging.Get() == act {
+						return core.Style{Opacity: core.Alpha(0.35)}
+					}
+					return core.Style{}
+				},
+				// While a drag runs, the buttons it passes over show no hover.
+				Children: []core.Node{core.View{
+					StyleFunc: func() core.Style {
+						if t.dragging.Get() != "" {
+							return core.Style{PointerEvents: core.PointerEventsNone}
+						}
+						return core.Style{}
+					},
+					Children: []core.Node{content},
+				}},
+			},
+			Data:    func() any { return act },
+			Preview: func(any) core.Node { return a.headerActionPreview(act) },
+			OnStart: func(any) { t.dragging.Set(act) },
+			OnEnd:   func(dragdrop.Result) { t.endDrag(false) },
+		},
+		t.dropLine(act, inMenu),
+	}})
+}
+
+// dropLine marks the leading edge of act's slot while a drag across the
+// overflow edge would land there.
+func (t *headerToolbar) dropLine(act headerAction, inMenu bool) core.Node {
+	return core.Show{
+		When: func() bool { return t.dropBefore.Get() == act },
+		Then: func(*core.Scope) core.Node {
+			return core.View{StyleFunc: func() core.Style {
+				s := core.Style{Position: core.Absolute, CornerRadius: 1, Background: t.a.palette().Blue, PointerEvents: core.PointerEventsNone}
+				if inMenu {
+					s.Left, s.Right, s.Top, s.Height = core.Pt(6), core.Pt(6), core.Pt(-2), core.Pt(2)
+				} else {
+					s.Top, s.Bottom, s.Left, s.Width = core.Pt(4), core.Pt(4), core.Pt(-3), core.Pt(2)
+				}
+				return s
+			}}
+		},
+	}
+}
+
+// headerActionPreview is the button that follows the pointer in a drag.
+func (a *App) headerActionPreview(act headerAction) core.Node {
+	return core.View{
+		TestID: "chat-header-drag-preview",
+		StyleFunc: func() core.Style {
+			return core.Style{
+				Width:          core.Pt(headerButtonSize),
+				Height:         core.Pt(headerButtonSize),
+				CornerRadius:   7,
+				Background:     a.palette().Surface0,
+				AlignItems:     core.AlignCenter,
+				JustifyContent: core.JustifyCenter,
+			}
+		},
+		Children: []core.Node{core.Icon{
+			SVG:       act.icon(),
+			StyleFunc: func() core.Style { return core.Style{FontSize: 16, Color: a.palette().Text} },
+		}},
+	}
+}
+
+func (t *headerToolbar) menuItem(cx *core.Scope, act headerAction) core.Node {
+	a := t.a
+	icon := func() *core.SVG { return act.icon() }
+	text := func() string { return act.label(cx) }
+	if act == headerJumpDate {
+		return a.adwContextMenuItemFunc(icon, text, func() { t.jump.SetOpen(true, base.DateValue{}) })
+	}
+	pane := string(act)
+	return a.adwContextMenuCheckedItemFunc(core.RoleMenuItemCheckbox, icon, text,
+		func() bool { return a.isRightPaneActive(pane) },
+		func() { a.toggleRightPane(pane) })
+}
+
+// overflow is the menu of folded actions. It stays highlighted while a
+// pane it opens is shown, anchors the jump-to-date picker when that action
+// is folded, and opens when a bar action is dragged onto it.
+func (t *headerToolbar) overflow(cx *core.Scope) core.Node {
+	a := t.a
+	label := func() string { return locales.ChatMoreActions(cx) }
+	active := func() bool {
+		return t.menuOpen.Get() || t.jump.open.Get() || slices.ContainsFunc(t.folded(), func(act headerAction) bool {
+			return act != headerJumpDate && a.isRightPaneActive(string(act))
+		})
+	}
+	trigger := core.View{
+		Tooltip: a.tooltipFunc(label),
+		StyleFunc: func() core.Style {
+			p := a.palette()
+			bg := core.Transparent
+			if active() {
+				bg = p.ActiveBG
+			}
+			return core.Style{
+				Width:          core.Pt(headerButtonSize),
+				Height:         core.Pt(headerButtonSize),
+				CornerRadius:   7,
+				Background:     bg,
+				AlignItems:     core.AlignCenter,
+				JustifyContent: core.JustifyCenter,
+				Hover:          t.hover(p),
+			}
+		},
+		Children: []core.Node{core.Icon{
+			SVG: lucide.EllipsisVertical(),
+			StyleFunc: func() core.Style {
+				p := a.palette()
+				c := p.Subtext1
+				if active() {
+					c = p.Text
+				}
+				return core.Style{FontSize: 16, Color: c}
+			},
+		}},
+	}
+	menu := a.adwDropdownMenu(core.Style{}, core.AlignEnd, label, "chat-header-more", trigger,
+		core.Each(t.folded, headerActionKey, func(cx *core.Scope, item func() headerAction, _ func() int) core.Node {
+			return t.slot(cx, core.Untracked(cx, item), true)
+		}))
+	menu.Open = t.menuOpen.Get
+	menu.OnOpenChange = func(open bool, _ base.Reason) { t.menuOpen.Set(open) }
+	return dragdrop.Target{
+		View: core.View{Children: []core.Node{
+			menu,
+			core.Show{
+				When: func() bool { return slices.Contains(t.folded(), headerJumpDate) },
+				Then: func(cx *core.Scope) core.Node { return a.jumpDateAnchor(cx, t.jump) },
+			},
+		}},
+		Accept: func(data any) bool { act, ok := data.(headerAction); return ok && !t.inMenu(act) },
+		OnEnter: func(dragdrop.Event) {
+			if !t.menuOpen.Get() {
+				t.springOpened = true
+				t.menuOpen.Set(true)
+			}
+		},
+		// Dropped on the button, an action goes first in the menu.
+		OnDrop: func(e dragdrop.Event) {
+			if folded := t.folded(); len(folded) > 0 {
+				t.dropAcross(e.Data.(headerAction), folded[0])
+			}
+			t.endDrag(true)
+		},
+	}
+}
+
+// hover is the overflow button's hover style, none while a drag passes over.
+func (t *headerToolbar) hover(p Palette) *core.Style {
+	if t.dragging.Get() != "" {
+		return nil
+	}
+	return &core.Style{Background: p.HoverBG}
+}

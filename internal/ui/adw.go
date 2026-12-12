@@ -767,7 +767,7 @@ func (a *App) adwMenuPopupStyle() core.Style {
 }
 
 // adwDropdownMenu renders a Libadwaita-styled press-triggered popover menu.
-func (a *App) adwDropdownMenu(style core.Style, align core.Align, labelFunc func() string, testID string, trigger core.Node, items ...core.Node) core.Node {
+func (a *App) adwDropdownMenu(style core.Style, align core.Align, labelFunc func() string, testID string, trigger core.Node, items ...core.Node) base.Menu {
 	return base.Menu{
 		Style:          style,
 		Align:          align,

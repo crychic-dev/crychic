@@ -164,9 +164,52 @@ var (
 	jumpDateEndingStyle   = core.Style{Opacity: core.Alpha(0), Transform: core.Transform{Scale: 0.97}}
 )
 
-// jumpDateButton is the header's calendar popover.
-func (a *App) jumpDateButton(cx *core.Scope) core.Node {
-	j := a.newJumpDatePicker(cx, nil)
+// jumpDateButton is the room header's jump-to-date button.
+func (a *App) jumpDateButton(cx *core.Scope, j *jumpDatePicker) core.Node {
+	p := a.jumpDatePopover(cx, j)
+	p.Tooltip = a.tooltipFunc(p.LabelFunc)
+	p.StyleFunc = func() core.Style {
+		pal := a.palette()
+		bg := core.Transparent
+		if j.open.Get() {
+			bg = pal.ActiveBG
+		}
+		return core.Style{
+			Width:          core.Pt(32),
+			Height:         core.Pt(32),
+			CornerRadius:   7,
+			Background:     bg,
+			AlignItems:     core.AlignCenter,
+			JustifyContent: core.JustifyCenter,
+			Hover:          &core.Style{Background: pal.HoverBG},
+		}
+	}
+	p.Trigger = core.Icon{
+		SVG: lucide.Calendar(),
+		StyleFunc: func() core.Style {
+			pal := a.palette()
+			c := pal.Subtext1
+			if j.open.Get() {
+				c = pal.Text
+			}
+			return core.Style{FontSize: 16, Color: c}
+		},
+	}
+	return p
+}
+
+// jumpDateAnchor overlays its parent with a press-through anchor that shows
+// j's popover when j opens elsewhere, such as from a menu.
+func (a *App) jumpDateAnchor(cx *core.Scope, j *jumpDatePicker) core.Node {
+	p := a.jumpDatePopover(cx, j)
+	p.Disabled = func() bool { return true }
+	p.Trigger = core.Group{}
+	p.Style = core.Style{Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(0), Right: core.Pt(0), Bottom: core.Pt(0), PointerEvents: core.PointerEventsNone}
+	return p
+}
+
+// jumpDatePopover is j's popover, its trigger left to the caller.
+func (a *App) jumpDatePopover(cx *core.Scope, j *jumpDatePicker) base.Popover {
 	return base.Popover{
 		Open:           j.open.Get,
 		OnOpenChange:   func(v bool, _ base.Reason) { j.SetOpen(v, base.DateValue{}) },
@@ -176,38 +219,10 @@ func (a *App) jumpDateButton(cx *core.Scope) core.Node {
 		Margin:         8,
 		LabelFunc:      func() string { return locales.ChatJumpToDate(cx) },
 		TestID:         "chat-jump-date",
-		Tooltip:        a.tooltipFunc(func() string { return locales.ChatJumpToDate(cx) }),
 		StartingStyle:  jumpDateStartingStyle,
 		EndingStyle:    jumpDateEndingStyle,
 		PopupStyleFunc: j.popupStyle,
-		StyleFunc: func() core.Style {
-			p := a.palette()
-			bg := core.Transparent
-			if j.open.Get() {
-				bg = p.ActiveBG
-			}
-			return core.Style{
-				Width:          core.Pt(32),
-				Height:         core.Pt(32),
-				CornerRadius:   7,
-				Background:     bg,
-				AlignItems:     core.AlignCenter,
-				JustifyContent: core.JustifyCenter,
-				Hover:          &core.Style{Background: p.HoverBG},
-			}
-		},
-		Trigger: core.Icon{
-			SVG: lucide.Calendar(),
-			StyleFunc: func() core.Style {
-				p := a.palette()
-				c := p.Subtext1
-				if j.open.Get() {
-					c = p.Text
-				}
-				return core.Style{FontSize: 16, Color: c}
-			},
-		},
-		Children: []core.Node{j.content("chat-jump-date")},
+		Children:       []core.Node{j.content("chat-jump-date")},
 	}
 }
 
