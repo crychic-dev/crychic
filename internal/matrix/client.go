@@ -221,7 +221,7 @@ func (s *Service) openClient(ctx context.Context, secrets SecretStore) error {
 		s.handleEvent,
 	)
 	s.client.InitialDeviceDisplayName = "Crychic Desktop"
-	s.client.Crypto.SendKeysMinTrust = sendKeysMinTrust
+	s.client.Crypto.SendKeysMinTrust = sendKeysMinTrustFor(s.prefs.Get().NeverSendToUnverifiedDevices)
 	s.client.LogoutFunc = s.Logout
 	s.client.Client.UserAgent = userAgent()
 	s.observeHomeserverTLS(s.client.Client)

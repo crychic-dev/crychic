@@ -20,6 +20,15 @@ import (
 // still cross-signed and keep receiving keys.
 const sendKeysMinTrust = id.TrustStateCrossSignedUntrusted
 
+// sendKeysMinTrustFor maps the NeverSendToUnverifiedDevices preference to the
+// mautrix SendKeysMinTrust threshold. Off restores mautrix's default full send.
+func sendKeysMinTrustFor(neverUnverified bool) id.TrustState {
+	if !neverUnverified {
+		return id.TrustStateUnset
+	}
+	return sendKeysMinTrust
+}
+
 // senderDeviceInsecure reports whether an encrypted event was sent from a
 // device its owner has not cross-signed (MSC4153).
 func (s *Service) senderDeviceInsecure(ev *database.Event) bool {

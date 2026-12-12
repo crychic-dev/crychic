@@ -229,6 +229,9 @@ type Preferences struct {
 	// URLPreviewsInEncrypted also asks for links from encrypted rooms.
 	DisableURLPreviews     bool `json:"disable_url_previews,omitempty"`
 	URLPreviewsInEncrypted bool `json:"url_previews_in_encrypted,omitempty"`
+	// NeverSendToUnverifiedDevices withholds room keys from devices their
+	// owner has not cross-signed (MSC4153).
+	NeverSendToUnverifiedDevices bool `json:"never_send_to_unverified_devices,omitempty"`
 }
 
 // Clone returns a deep copy of p safe to pass to background goroutines.

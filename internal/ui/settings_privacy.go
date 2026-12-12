@@ -37,6 +37,16 @@ func (s *settingsState) privacyPage(pageCx *core.Scope) core.Node {
 			s.app.adwPreferencesGroupFunc(pageCx, func() string { return locales.SettingsPrivacyGroupMedia(pageCx) }, nil,
 				s.app.mediaPreviewSettingRows(pageCx, s.accountSnapshot)...,
 			),
+			s.app.adwPreferencesGroupFunc(pageCx, func() string { return locales.SettingsPrivacyGroupEncryption(pageCx) }, nil,
+				s.app.adwSwitchRowFunc(
+					pageCx,
+					func() string { return locales.SettingsPrivacyNeverSendUnverified(pageCx) },
+					func() string { return locales.SettingsPrivacyNeverSendUnverifiedDesc(pageCx) },
+					s.app.neverSendUnverified.Get,
+					nil,
+					s.app.setNeverSendToUnverified,
+				),
+			),
 			s.app.adwPreferencesGroupFunc(pageCx, func() string { return locales.SettingsPrivacyGroupLinks(pageCx) }, nil,
 				s.app.adwSwitchRowFunc(
 					pageCx,

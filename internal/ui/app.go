@@ -65,6 +65,7 @@ type App struct {
 	disableTypingNotifications *core.Signal[bool]
 	disableURLPreviews         *core.Signal[bool]
 	urlPreviewsInEncrypted     *core.Signal[bool]
+	neverSendUnverified        *core.Signal[bool]
 	previewURLEnabled          *core.Signal[bool]
 	activity                   inputActivity
 	rev                        *core.Signal[uint64]
@@ -547,6 +548,7 @@ func (a *App) Root(cx *core.Scope) core.Node {
 	a.disableTypingNotifications = core.NewSignal(cx, prefs.DisableTypingNotifications)
 	a.disableURLPreviews = core.NewSignal(cx, prefs.DisableURLPreviews)
 	a.urlPreviewsInEncrypted = core.NewSignal(cx, prefs.URLPreviewsInEncrypted)
+	a.neverSendUnverified = core.NewSignal(cx, prefs.NeverSendToUnverifiedDevices)
 	a.previewURLEnabled = core.NewSignal(cx, a.serverCapabilities().PreviewURLEnabled)
 	a.rev = core.NewSignal(cx, uint64(1))
 	a.rawWidth = core.NewSignal(cx, float32(prefs.WindowWidth))

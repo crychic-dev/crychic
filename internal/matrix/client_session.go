@@ -252,6 +252,9 @@ func (s *Service) SetPrefsStore(ps *config.PrefsStore) {
 		if p.DisableTypingNotifications {
 			s.clearActiveTyping()
 		}
+		if s.client != nil && s.client.Crypto != nil {
+			s.client.Crypto.SendKeysMinTrust = sendKeysMinTrustFor(p.NeverSendToUnverifiedDevices)
+		}
 	})
 }
 

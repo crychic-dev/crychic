@@ -70,6 +70,16 @@ func (a *App) setSendTypingNotifications(on bool) {
 	})
 }
 
+func (a *App) setNeverSendToUnverified(on bool) {
+	if a.neverSendUnverified == nil {
+		return
+	}
+	a.neverSendUnverified.Set(on)
+	a.prefsStore.Save(func(p *config.Preferences) {
+		p.NeverSendToUnverifiedDevices = on
+	})
+}
+
 func (a *App) setURLPreviews(on bool) {
 	if a.disableURLPreviews == nil {
 		return
