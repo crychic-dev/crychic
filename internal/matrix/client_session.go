@@ -241,6 +241,7 @@ func (s *Service) Start(ctx context.Context) error {
 // device-level notification policy, presence, and privacy settings. Call it before Start.
 func (s *Service) SetPrefsStore(ps *config.PrefsStore) {
 	s.prefs = ps
+	s.lastNeverSendUnverified.Store(ps.Get().NeverSendToUnverifiedDevices)
 	s.seedInitialPresence()
 	if s.store != nil {
 		s.store.SetHomeHidesSpaceRooms(ps.Get().HomeHideSpaceRooms)
@@ -251,8 +252,16 @@ func (s *Service) SetPrefsStore(ps *config.PrefsStore) {
 		if p.DisableTypingNotifications {
 			s.clearActiveTyping()
 		}
+		prev := s.lastNeverSendUnverified.Swap(p.NeverSendToUnverifiedDevices)
 		if s.client != nil && s.client.Crypto != nil {
 			applySendKeysTrust(s.client.Crypto, p.NeverSendToUnverifiedDevices)
+		}
+		if prev != p.NeverSendToUnverifiedDevices {
+			go func() {
+				ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+				defer cancel()
+				s.rotateOutboundSessionsForTrustChange(ctx)
+			}()
 		}
 	})
 }

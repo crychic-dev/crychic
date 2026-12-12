@@ -68,6 +68,10 @@ type Service struct {
 	keyBackupPrefMu sync.Mutex
 	keyBackupPrefs  keyBackupPrefs
 
+	// lastNeverSendUnverified tracks the applied key-sharing preference so
+	// outbound session rotation runs only on change, not on every Save.
+	lastNeverSendUnverified atomic.Bool
+
 	readSaveMu        sync.Mutex
 	pendingReadPos    map[id.RoomID]state.ReadPosition
 	readSaveDebouncer *debouncer
