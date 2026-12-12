@@ -186,6 +186,28 @@ sidebarKindGroup: Group rooms only
 sidebarDownloads: Downloads
 sidebarAccountSettings: Account & Settings
 sidebarEditProfileTooltip: Edit profile & account
+connInitializing: Starting up
+connConnecting: Connecting
+connCatchingUp: Catching up
+connOnline: Synced
+connOffline: Offline
+connServerError: Server problem
+connAccountError: Signed out
+connProblemNoNetwork: Server unreachable
+connProblemTimeout: Server not responding
+connProblemCertificate: Server's certificate untrusted
+connProblemRateLimited: Too many requests
+connProblemAccountLocked: Account locked
+connProblemAccountSuspended: Account suspended
+connProblemCaptivePortal: Sign in to this network
+connRetryIn: "{seconds, plural, other {#s}}"
+connCatchingUpRooms: "{count, plural, one {# room} other {# rooms}}"
+connRetryNow: Retry
+connOpenAccount: Account
+connLatency: Latency
+connTraffic: Traffic
+connMeasuring: Measuring
+connTotals: "{received} received · {sent} sent"
 sidebarEditProfile: Edit Profile
 sidebarDevicesSecurity: Devices & Security
 sidebarPreferences: Preferences

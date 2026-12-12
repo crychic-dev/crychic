@@ -125,6 +125,28 @@ sidebarKindGroup: 仅群聊
 sidebarDownloads: 下载
 sidebarAccountSettings: 账号与设置
 sidebarEditProfileTooltip: 编辑资料与账号
+connInitializing: 正在启动
+connConnecting: 正在连接
+connCatchingUp: 正在同步
+connOnline: 已同步
+connOffline: 离线
+connServerError: 服务器异常
+connAccountError: 已登出
+connProblemNoNetwork: 无法访问服务器
+connProblemTimeout: 服务器无响应
+connProblemCertificate: 服务器证书不可信
+connProblemRateLimited: 请求过于频繁
+connProblemAccountLocked: 账号已锁定
+connProblemAccountSuspended: 账号已停用
+connProblemCaptivePortal: 需要登录此网络
+connRetryIn: "{seconds, plural, other {# 秒}}"
+connCatchingUpRooms: "{count, plural, other {# 个房间}}"
+connRetryNow: 重试
+connOpenAccount: 账号
+connLatency: 延迟
+connTraffic: 流量
+connMeasuring: 正在测量
+connTotals: "已接收 {received} · 已发送 {sent}"
 sidebarEditProfile: 编辑资料
 sidebarDevicesSecurity: 设备与安全
 sidebarPreferences: 偏好设置

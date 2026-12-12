@@ -7,6 +7,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"net/http"
 	"path/filepath"
 	"sync"
 	"sync/atomic"
@@ -39,6 +40,10 @@ type Service struct {
 
 	localCredentialProtection atomic.Uint32
 	homeserverTLS             atomic.Pointer[homeserverTLSObserver]
+	// net meters the client's traffic and sync attempts for the status pane;
+	// netWatchers counts the open panes that want live figures.
+	net         *netMeter
+	netWatchers atomic.Int32
 
 	media    *MediaManager
 	verifier *verifier
@@ -225,11 +230,12 @@ func (s *Service) openClient(ctx context.Context, secrets SecretStore) error {
 	s.client.LogoutFunc = s.Logout
 	s.client.Client.UserAgent = userAgent()
 	s.observeHomeserverTLS(s.client.Client)
+	s.startNetMeter()
 	s.seedInitialPresence()
 	s.client.SetKeyBackupUploadEnabled(false)
 	s.client.Client.Syncer = &presenceSyncer{
 		inner: &keyBackupUploadSyncer{
-			Syncer: s.client.Client.Syncer,
+			Syncer: &netSyncer{Syncer: s.client.Client.Syncer, meter: s.net, notify: s.notify, alive: s.client.IsSyncing},
 			client: s.client,
 		},
 		client:     s.client.Client,
@@ -249,6 +255,9 @@ func (s *Service) openClient(ctx context.Context, secrets SecretStore) error {
 		return err
 	}
 	s.media = NewMediaManager(&hicliSession{svc: s}, s.cache)
+	for _, c := range []*http.Client{s.media.httpClient, s.media.imageClient, s.media.fileClient, s.media.publicClient} {
+		s.net.meterClient(c)
+	}
 	if err := s.ensureReadPositionTable(ctx); err != nil {
 		_ = sqlDB.Close()
 		s.sqlDB = nil

@@ -1178,6 +1178,8 @@ func (a *App) userBar(cx *core.Scope) core.Node {
 			core.View{
 				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 2, FlexShrink: core.NoShrink},
 				Children: []core.Node{
+					// Connection status, left of Downloads.
+					a.connStatusButton(cx),
 					// Downloads manager button (shows live ProgressRing while downloading)
 					core.View{
 						LabelFunc: func() string { return locales.SidebarDownloads(cx) },

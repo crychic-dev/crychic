@@ -213,7 +213,7 @@ func (s *Service) prewarmVisibleAvatars(ctx context.Context) {
 func (s *Service) Start(ctx context.Context) error {
 	s.seedInitialPresence()
 	s.preloadStoredCrossSigningSecrets(ctx)
-	if err := s.client.Start(ctx); err != nil {
+	if err := s.startClient(ctx); err != nil {
 		if errors.Is(err, mautrix.MUnknownToken) || errors.Is(err, mautrix.ErrOAuthInvalidGrant) {
 			s.log.Warn().Err(err).Msg("Stored session token is no longer valid, logging out")
 			return s.Logout(ctx)
@@ -223,7 +223,6 @@ func (s *Service) Start(ctx context.Context) error {
 			go s.recoverMissingSecrets(context.WithoutCancel(ctx))
 			return nil
 		}
-		s.log.Warn().Err(err).Msg("client start returned error (will retry when online)")
 	}
 	s.mu.Lock()
 	loaded := s.initialLoaded
@@ -365,6 +364,9 @@ func (s *Service) Stop() {
 	if s.client != nil {
 		s.publishOffline(context.Background())
 		s.client.Stop()
+	}
+	if s.net != nil {
+		s.net.stop()
 	}
 	if s.sqlDB != nil {
 		_ = s.sqlDB.Close()
