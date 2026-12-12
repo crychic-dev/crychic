@@ -30,6 +30,9 @@ const devModeTapGap = 2 * time.Second
 // aboutLogoSize is the display size of the Crychic emblem at the top of About.
 const aboutLogoSize = core.Points(96)
 
+// aboutDiscussionsAlias is the community space linked from About.
+const aboutDiscussionsAlias = "#the_band:qaq.li"
+
 // aboutMinRetryDelay bounds the UI retry timer when an external avatar fails
 // to load.
 const aboutMinRetryDelay = 15 * time.Second
@@ -407,6 +410,17 @@ func (s *settingsState) aboutPage(pageCx *core.Scope) core.Node {
 		func() { s.app.licenseOpen.Set(true) },
 	)
 
+	discussionsRow := s.app.adwActionRowFunc(
+		pageCx,
+		func() string { return locales.SettingsAboutDiscussions(pageCx) },
+		nil,
+		s.app.adwRoomPill(pageCx, adwRoomPillOptions{
+			Target: func() string { return aboutDiscussionsAlias },
+			TestID: "about-discussions-pill",
+		}),
+		nil,
+	)
+
 	return core.View{
 		TestID: "about-page",
 		Style: core.Style{
@@ -426,6 +440,7 @@ func (s *settingsState) aboutPage(pageCx *core.Scope) core.Node {
 				),
 				commitRow,
 				licenseRow,
+				discussionsRow,
 			),
 			acknowledgments,
 		},
