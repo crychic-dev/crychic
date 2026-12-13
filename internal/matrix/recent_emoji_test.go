@@ -22,7 +22,7 @@ import (
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/event"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 func TestParseRecentEmojiPrunesInvalidAndKeepsUnknown(t *testing.T) {

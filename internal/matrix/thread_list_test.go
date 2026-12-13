@@ -13,7 +13,7 @@ import (
 
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 // threadHomeserver serves one thread, $troot with replies $tr1 and $tr2 and

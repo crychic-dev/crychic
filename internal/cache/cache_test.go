@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"crychic/internal/cache"
+	"pingwink/internal/cache"
 )
 
 func TestMediaCacheRoundTrip(t *testing.T) {

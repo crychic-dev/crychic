@@ -17,7 +17,7 @@ import (
 	"go.mau.fi/gomuks/pkg/hicli/database"
 	"go.mau.fi/gomuks/pkg/hicli/jsoncmd"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 // applyInvitesLocked mirrors hicli's invited_room table. hicli announces new
@@ -78,6 +78,7 @@ func (s *Service) RejectInvite(ctx context.Context, roomID id.RoomID) error {
 		return err
 	}
 	s.store.WithLock(func(st *state.Store) {
+		st.RevokeDiscoveryLocked([]id.RoomID{roomID})
 		delete(st.Invites, roomID)
 		st.RebuildSpacesLocked()
 	})

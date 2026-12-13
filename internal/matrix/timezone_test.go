@@ -18,7 +18,7 @@ import (
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 func TestParseTimeZone(t *testing.T) {
@@ -175,7 +175,7 @@ func tzTestService(t *testing.T, handler http.HandlerFunc, versions *mautrix.Res
 	svc := &Service{
 		client:       &hicli.HiClient{Client: cli},
 		store:        st,
-		userProfiles: newTTLCache[id.UserID, string](userProfileCacheMax, userProfileCacheTTL),
+		userProfiles: newTTLCache[id.UserID, UserProfile](userProfileCacheMax, userProfileCacheTTL),
 	}
 	return svc, st
 }

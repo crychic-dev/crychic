@@ -18,7 +18,7 @@ import (
 	"maunium.net/go/mautrix/id"
 	"maunium.net/go/mautrix/pushrules"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 func TestRoomNotifyLevel(t *testing.T) {

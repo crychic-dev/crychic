@@ -1,5 +1,5 @@
 appName:
-  message: Crychic
+  message: Pingwink
   description: The application name.
 languageName:
   message: English
@@ -10,65 +10,60 @@ language:
 languageSystem:
   message: Follow system
   description: Option that follows the operating system language.
+appearanceFollowDesktop: Follow desktop
 appearanceMode:
-  message: Style
+  message: Light and dark
   description: Title of the light/dark/system style toggle group in Appearance settings.
 appearanceSystem:
   message: System
-  description: Option to follow the operating system light or dark appearance.
+  description: Use the desktop’s color preferences.
 appearanceLight:
   message: Light
   description: Option for light appearance.
 appearanceDark:
   message: Dark
   description: Option for dark appearance.
-appearanceColorScheme:
-  message: Color Scheme
-  description: Title of the theme selection group in Appearance settings.
-appearanceAccent:
-  message: Accent Color
-  description: Title of the accent color selection group in Appearance settings.
-appearanceAccentDefault:
-  message: Default
-  description: Option to use the active color scheme's default accent color.
-appearanceVariant:
-  message: Variant
-  description: Title of the row that picks a variant (flavor or contrast level) of the selected color scheme in Appearance settings.
-appearanceContrastHard:
-  message: Hard
-  description: Color scheme variant with the highest background contrast (as in Gruvbox and Everforest "hard").
-appearanceContrastMedium:
-  message: Medium
-  description: Color scheme variant with medium background contrast (as in Gruvbox and Everforest "medium").
-appearanceContrastSoft:
-  message: Soft
-  description: Color scheme variant with the lowest background contrast (as in Gruvbox and Everforest "soft").
-appearancePalette:
-  message: Palette
-  description: Title of the palette editor that previews and changes the active color scheme's colors for this session.
-appearancePaletteCopy:
-  message: Copy colors
-  description: Tooltip of the palette editor's button that copies every color of the active palette as text.
-appearancePaletteNoWindow:
-  message: The palette editor needs a desktop window
-  description: Toast shown when the palette editor cannot open because the platform gives the app no windows of its own.
-appearancePaletteCopied:
-  message: Palette colors copied
-  description: Toast shown after the palette editor copies the active palette.
-appearancePaletteReset:
-  message: Reset
-  description: Tooltip of the palette editor's button that puts every color back to the scheme's own.
-accentBlue: Blue
-accentLavender: Lavender
-accentMauve: Mauve
-accentPink: Pink
-accentRed: Red
-accentPeach: Peach
-accentYellow: Yellow
-accentGreen: Green
-accentTeal: Teal
+appearanceColorScheme: Colors
+colorAutomatic: "Automatic"
+colorManual: "Custom"
+colorRed: "Red"
+colorBlue: "Blue"
+colorGreen: "Green"
+effectBlur: "Background blur"
+effectBlurHint: "Soften what’s behind messages and popups"
+effectMotion: "Animations"
+effectMotionHint: "Follow reduced motion preferences"
+preferencesNotSaved: "Settings couldn’t be saved."
+navigationAll: All rooms
+navigationNoRooms: No rooms here
+navigationNoMatches: No matching rooms
+navigationDiscoveryFailed: Could not load other rooms
+navigationDiscoveryDenied: You cannot view other rooms in this space
+navigationLoading: Loading rooms
+navigationFavorite: Favorite
+navigationMuted: Muted
+navigationDraft: "Draft: {text}"
+navigationUnread: "{count, plural, one {# unread message} other {# unread messages}}"
+navigationMentions: "{count, plural, one {# mention} other {# mentions}}"
+navigationRoomOptions: "Options for {name}"
+profileConflict: This field changed on another device. Use the latest value or save your version.
+profileSaveVersion: Save my version
+profileUseLatest: Use latest value
+profileCardReadFailed: Could not load the latest profile.
+appearanceChatPattern: Chat background
+chatPatternImage: Custom image
+chatImageOpacity: Opacity
+chatImageBlur: Blur
+chatImageFit: Image fit
+chatImageCover: Fill
+chatImageContain: Fit entire image
+chatPatternNight: Starry Night
+chatBackgroundImageError: Could not use this background image
+chatPatternNone: None
+chatPatternGarden: Little Garden
 
 # Common actions and labels
+showPassword: Show password
 commonBack: Back
 commonCancel: Cancel
 commonClose: Close
@@ -86,7 +81,7 @@ commonLoggedOut: Logged out
 
 # Tray & notifications
 trayShowApp:
-  message: Show Crychic
+  message: Show Pingwink
   description: System tray menu item to focus the main window.
 trayQuit:
   message: Quit
@@ -133,15 +128,9 @@ dateYearMonthDay: "{t, date, ::yMMMd}"
 dateMonthDayTime: "{t, date, ::MMMd} {t, time, short}"
 
 # Theme & window chrome
-appearanceToastLight: "Appearance: Light"
-appearanceToastDark: "Appearance: Dark"
-themeSwitchAction: Switch appearance
-themeSwitchMenu: Switch Appearance
 appResizeRoomSidebar: Resize room sidebar
-appResizeRightSidebar: Resize right sidebar
 
-# Spaces, rail & sidebar
-spaceHome: Outer Space
+# Spaces and room list
 spaceDMs: Direct Messages
 spaceJoinTooltip: Join room or space
 spaceDetails: Space Details
@@ -161,16 +150,13 @@ sidebarChipSortName: By name
 sidebarChipUnread: Unread
 sidebarChipMentions: Mentions
 sidebarChipHideMuted: No muted
-sidebarChipNoSpaceRooms: No space rooms
 sidebarClearChip:
   message: "Clear {name}"
   description: Accessible label of a chip under the room sidebar header that turns off the sort or filter it names.
 sidebarSortActivity: Sort by activity
 sidebarSortUnreadFirst: Unread first
 sidebarSortName: Sort by name
-sidebarShowSpaceRooms: Show rooms from spaces
-sidebarJoinRoom: Join room
-sidebarSearchMessages: Search messages
+sidebarSearch: Search
 sidebarRooms: Rooms
 sidebarNotJoined: Not Joined
 sidebarNotJoinedEmpty: No other rooms
@@ -387,7 +373,24 @@ settingsClearTimeZone: Clear time zone
 settingsTimeZoneUpdated: Time zone updated
 settingsTimeZoneCleared: Time zone cleared
 settingsTimeZonePreview: "{time} · {offset}"
-settingsStatusMessage: Status
+settingsStatusMessage: Presence message
+profilePublicFields: Public profile
+profileVisibility: People who can view your Matrix profile can see these details.
+profileBanner: Banner
+profilePronouns: Pronouns
+profileBio: About me
+profileStatus: Custom status
+profileAddPronouns: Add pronouns
+profileRemovePronouns: Remove pronouns
+profileRemovePronounSet: "Remove {summary}"
+profileDiscard: Discard changes
+profileKeepEditing: Keep editing
+profileDiscardQuestion: Discard your unsaved changes?
+profileReadFailed: Could not load your profile.
+profileSaveFailed: Could not save changes. Try again.
+profileUnsupported: Your homeserver does not allow editing this field.
+profileInvalidField: Check the value and try again.
+profileRetry: Try again
 settingsStatusPlaceholder: What are you up to?
 settingsSetStatus: Set status
 settingsClearStatus: Clear status
@@ -446,6 +449,13 @@ settingsPrivacyBlockInvitesFailed: "Could not update invite setting: {err}"
 settingsPrivacyGroupIgnored: Ignored Users
 settingsPrivacyNoIgnored: No ignored users
 settingsPrivacyGroupMedia: Media
+settingsPrivacyGroupLinks: Links
+chatRemoveLinkPreview: Remove link preview
+settingsPrivacyURLPreviews: Link Previews
+settingsPrivacyURLPreviewsDesc: Your server fetches a summary of links in messages
+settingsPrivacyURLPreviewsUnavailable: Your server does not provide link previews
+settingsPrivacyURLPreviewsEncrypted: Previews in Encrypted Rooms
+settingsPrivacyURLPreviewsEncryptedDesc: Your server will see links from encrypted messages
 settingsMediaPreviews: Show Media Previews
 settingsMediaPreviewOn: Always
 settingsMediaPreviewPrivate: Private Rooms
@@ -554,6 +564,9 @@ settingsDevModeOn: You are in developer mode again!
 settingsDevDiagnosticEnter: Restart in Diagnostic Mode
 settingsDevDiagnosticLeave: Restart in Normal Mode
 settingsDevDiagnosticDesc: Restart with detailed logs, performance recording, and a frame rate overlay
+settingsDevGroupMediaMemory: Media Cache in Memory
+settingsDevMediaMemorySize: Size Limit
+settingsDevMediaMemoryItems: Item Limit
 settingsDevDiagnosticActive: "Since {time}. Diagnostics are exported before restarting"
 settingsDevDiagnosticExporting: Preparing diagnostics…
 settingsDevDiagnosticFailed: "Could not switch diagnostic mode: {err}"
@@ -801,6 +814,7 @@ errCmdUnknown: "Unknown command /{cmd} (use // to send a literal slash)"
 errCmdRawMsgJSON: "/rawmsg expects a JSON object"
 errCmdRawMsgJSONDetail: "/rawmsg expects a JSON object: {err}"
 errClientUnavailable: Client unavailable
+errDirectoryTimeout: The server's room directory did not respond
 errNoRoomSelected: No room selected
 errCryptoStoreUnavailable: Encryption store unavailable
 errAuthUnreachable: "Could not reach {server}: {err}"
@@ -1150,13 +1164,15 @@ chatHidePinned: Hide pinned message
 chatBackToRooms: Back to rooms
 chatRoomDetails: Room details
 chatServerNoticesRoom: Official notices from your homeserver
-chatSearchMessages: Search messages
+chatSearchMessages: Search this room
 chatJumpToDate: Jump to date
 chatJumpingToDate: Loading messages…
 chatNoMessagesTitle: No Messages
 chatNoMessagesDesc: Messages in this room will appear here.
 chatLoadingEarlier: Loading earlier messages…
 chatLoadingNewer: Loading newer messages…
+chatRetryEarlier: Retry loading earlier messages
+chatRetryNewer: Retry loading newer messages
 chatNoEarlier: No earlier messages
 chatJumpToNew: Jump to new messages
 chatJumpToLatest: Jump to latest messages
@@ -1248,6 +1264,9 @@ msgFailedToSend: Failed to send
 msgRetry: Retry
 msgPin: Pin
 msgUnpin: Unpin
+msgNotice: Notice
+msgShowSpoiler: Show spoiler
+msgHideSpoiler: Hide spoiler
 msgEdited: Edited
 msgEditedAt: "Edited at {time}"
 msgSenderDeviceInsecure: Sent from a device its owner has not verified
@@ -1277,11 +1296,9 @@ msgAddedStickerPack: Added sticker pack
 
 # Modals & image editor
 modalJoinedTarget: "Joined {target}"
-modalJoinDesc: Enter a room address or ID.
-modalJoinAddressLabel: Address
 modalJoining: Joining...
 modalJoinButton: Join
-modalSearchTitle: Search Messages
+modalSearchTitle: Search This Room
 modalMentionsLoadFailed: "Could not load mentions: {err}"
 modalSearchFailed: "Search failed: {err}"
 modalSearchTabLocal: Local
@@ -1342,6 +1359,25 @@ modalDeleteTitle: Delete Message
 modalDeleteDesc: This message will be permanently deleted for everyone in the room.
 modalDeleteReasonPlaceholder: Why is this message being deleted?
 modalForwardTitle: Forward Message
+globalSearchTitle: Search
+globalSearchPlaceholder: Search rooms or enter an address
+globalSearchJoined: Joined
+globalSearchJoinAddress: Join by address
+globalSearchOtherServer: Other server
+globalSearchRemoveServer: "Remove {server}"
+globalSearchNetwork: Network
+globalSearchNetworkMatrix: Matrix
+globalSearchNetworkAll: All networks
+globalSearchScopeRooms: Rooms
+globalSearchScopePeople: People
+globalSearchScopeMessages: Messages
+globalSearchPeoplePlaceholder: Search people or enter a user ID
+globalSearchNoPeople: No people found
+globalSearchPeopleFailed: "Couldn't search people: {err}"
+globalSearchPublic: Public rooms
+globalSearchNoPublic: No public rooms found
+globalSearchPublicFailed: "Couldn't load public rooms: {err}"
+globalSearchJoinFailed: "Couldn't join {room}: {err}"
 modalForwardTitleCount:
   message: "{count, plural, one {Forward # Message} other {Forward # Messages}}"
 modalForwardSearchPlaceholder: Search rooms
@@ -1379,14 +1415,14 @@ modalUnpinMessage: Unpin message
 # Browser login callback page
 authCallbackSignedInTitle: Signed In
 authCallbackFailedTitle: Sign In Failed
-authCallbackSuccess: You are signed in to Crychic. You can close this tab.
+authCallbackSuccess: You are signed in to Pingwink. You can close this tab.
 authCallbackCancelled: "Authentication cancelled: {reason}"
 authCallbackStateMismatch: State mismatch. Please try again.
 authCallbackMissingCode: Missing authorization code.
 authCallbackMissingToken: Missing login token.
 
 # Unexpected exit
-lastExitToast: Crychic closed unexpectedly last time
+lastExitToast: Pingwink closed unexpectedly last time
 lastExitSave: Save Report…
 lastExitSaveFailed: "Could not save report: {err}"
 settingsSecurityGroupRoomKeys: Room Keys

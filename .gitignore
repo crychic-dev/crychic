@@ -1,10 +1,14 @@
 # worktree
 /.worktree
 /refs
+/.pi/goals/
+/.pi/.goals-pool-snapshot.json
 
 # project
 .nsgo/
+# Keep local builds from before the fork out of the index.
 /crychic
+/pingwink
 *.db
 *.db-wal
 *.db-shm

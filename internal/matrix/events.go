@@ -18,24 +18,31 @@ import (
 	"go.mau.fi/gomuks/pkg/hicli/database"
 	"go.mau.fi/gomuks/pkg/hicli/jsoncmd"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 func (s *Service) handleEvent(raw any) {
 	switch evt := raw.(type) {
 	case *jsoncmd.ClientState:
-		s.store.WithLock(func(st *state.Store) {
+		chain := s.ownTrustChain(context.Background(), s.client, evt.UserID)
+		verified := evt.IsVerified
+		if !verified && !evt.VerificationState.StateChecked && evt.IsLoggedIn && s.client.Account != nil &&
+			(s.client.Account.NextBatch != "" || s.hasLocalVerificationSecrets(context.Background())) {
+			// Already-synced or locally-verified session: keep workspace mounted while startup verification check runs.
+			verified = true
+		}
+		s.publishAccount(func(st *state.Store) {
+			if !evt.IsLoggedIn || st.Account.UserID != evt.UserID || st.Account.DeviceID != evt.DeviceID {
+				st.ClearDiscoveryLocked()
+				s.keyBackupPrefs = keyBackupPrefs{}
+				st.Account.KeyBackup = state.KeyBackupUnset
+			}
 			st.Account.Initialized = evt.Initialized
 			st.Account.LoggedIn = evt.IsLoggedIn
-			verified := evt.IsVerified
-			if !verified && !evt.VerificationState.StateChecked && evt.IsLoggedIn && s.client.Account != nil &&
-				(s.client.Account.NextBatch != "" || s.hasLocalVerificationSecrets(context.Background())) {
-				// Already-synced or locally-verified session: keep workspace mounted while startup verification check runs.
-				verified = true
-			}
 			st.Account.Verified = verified
 			st.Account.VerificationChecked = evt.VerificationState.StateChecked
 			st.Account.HasCrossSigning = evt.VerificationState.HasCrossSigning
+			st.Account.TrustChain = chain
 			st.Account.HasSSSS = evt.VerificationState.HasSSSS
 			st.Account.UserID = evt.UserID
 			st.Account.DeviceID = evt.DeviceID
@@ -119,9 +126,12 @@ func (s *Service) applySyncComplete(syncEvt *jsoncmd.SyncComplete) (addedInvites
 			st.Account.BlockInvites = false
 			s.setRecentEmojiSyncedLocked(st, nil)
 			st.Account.MediaPreview = state.MediaPreviewConfig{}
+			s.keyBackupPrefs = keyBackupPrefs{}
+			st.Account.KeyBackup = state.KeyBackupUnset
 		})
 		s.loadReadPositions(context.Background())
 		s.loadRevealedMedia(context.Background())
+		s.loadURLPreviews(context.Background())
 	}
 
 	pendingReplies := make(map[id.RoomID][]id.EventID)
@@ -147,19 +157,11 @@ func (s *Service) applySyncComplete(syncEvt *jsoncmd.SyncComplete) (addedInvites
 
 	activeRoom := s.ActiveRoom()
 	s.store.WithLock(func(st *state.Store) {
-		// 1. Update space edges
-		for spaceID, edges := range syncEvt.SpaceEdges {
-			children := make([]id.RoomID, 0, len(edges))
-			for _, edge := range edges {
-				if edge != nil && edge.ChildID != "" {
-					children = append(children, edge.ChildID)
-				}
-			}
-			st.SpaceEdges[spaceID] = children
-		}
+		applySpaceLinksLocked(st, syncEvt)
 
 		// 2. Remove left rooms from state and in-memory caches
 		if len(syncEvt.LeftRooms) > 0 {
+			st.RevokeDiscoveryLocked(syncEvt.LeftRooms)
 			s.mu.Lock()
 			for _, rid := range syncEvt.LeftRooms {
 				delete(s.loadedRooms, rid)
@@ -167,6 +169,7 @@ func (s *Service) applySyncComplete(syncEvt *jsoncmd.SyncComplete) (addedInvites
 				delete(s.memberNames, rid)
 				delete(s.powerLevels, rid)
 				delete(s.createEvents, rid)
+				delete(s.botCommands, rid)
 				delete(s.joinRules, rid)
 				delete(s.roomJoinRules, rid)
 				delete(s.roomMediaPreview, rid)
@@ -176,11 +179,7 @@ func (s *Service) applySyncComplete(syncEvt *jsoncmd.SyncComplete) (addedInvites
 			for _, rid := range syncEvt.LeftRooms {
 				delete(st.Rooms, rid)
 				delete(st.SpaceEdges, rid)
-				delete(st.SpaceHierarchy, rid)
-				delete(st.Timelines, rid)
-				delete(st.TimelineRev, rid)
-				delete(st.FocusedTimelines, rid)
-				delete(st.ThreadTimelines, rid)
+				st.DropTimelinesLocked(rid)
 				delete(st.Members, rid)
 				delete(st.MembersRev, rid)
 				delete(st.Typing, rid)
@@ -207,9 +206,19 @@ func (s *Service) applySyncComplete(syncEvt *jsoncmd.SyncComplete) (addedInvites
 				}
 				localEvents[ev.RowID] = ev
 				s.eventCache.Put(ev.RowID, ev)
-				s.cacheStateEventLocked(roomID, ev)
-				addTarget(threadRoots, roomID, threadRootOf(ev))
+				currentState := false
 				if ev.StateKey != nil {
+					rowID, ok := sr.State[ev.GetType()][*ev.StateKey]
+					currentState = ok && rowID == ev.RowID
+				}
+				if currentState {
+					s.cacheStateEventLocked(roomID, ev)
+				}
+				if ev.Type == event.StateMSC4391BotCommand.Type && ev.RedactedBy != "" {
+					s.botCommands.redact(roomID, ev.ID)
+				}
+				addTarget(threadRoots, roomID, threadRootOf(ev))
+				if currentState {
 					switch ev.Type {
 					case event.StateMember.Type, event.StatePowerLevels.Type, event.StateCreate.Type:
 						memberStateChanged = true
@@ -380,17 +389,13 @@ func (s *Service) applySyncComplete(syncEvt *jsoncmd.SyncComplete) (addedInvites
 						if targetID == "" {
 							continue
 						}
-						body, fmtBody, msgType, ok := extractEditNewContent(editEv)
+						ec, ok := extractEditNewContent(editEv)
 						if !ok {
 							continue
 						}
 						for _, msg := range msgs {
 							if msg != nil && msg.EventID == targetID && msg.AcceptsEdits() {
-								msg.Body = body
-								msg.FormattedBody = fmtBody
-								if msgType != "" {
-									msg.MsgType = msgType
-								}
+								ec.applyTo(msg)
 								msg.IsEdited = true
 								if !editEv.Timestamp.Time.IsZero() {
 									msg.EditedAt = editEv.Timestamp.Time
@@ -444,6 +449,7 @@ func (s *Service) applySyncComplete(syncEvt *jsoncmd.SyncComplete) (addedInvites
 		s.applyRecentEmojiLocked(st, syncEvt.AccountData)
 		unignored = applyIgnoredUserListLocked(s, st, syncEvt.AccountData)
 		applyMediaPreviewConfigLocked(st, syncEvt.AccountData)
+		s.applyKeyBackupPrefLocked(st, syncEvt.AccountData)
 		addedInvites, removedInvites = applyInvitesLocked(st, syncEvt)
 		st.RebuildSpacesLocked()
 	})
@@ -697,7 +703,6 @@ func (s *Service) ingestPagination(roomID id.RoomID, resp *jsoncmd.PaginationRes
 	for _, ev := range resp.Events {
 		if ev != nil {
 			s.eventCache.Put(ev.RowID, ev)
-			s.cacheStateEventLocked(roomID, ev)
 		}
 	}
 	s.mu.Unlock()
@@ -900,8 +905,6 @@ func (s *Service) ingestDecryptedEvent(roomID id.RoomID, ev *database.Event) {
 		})
 		return
 	}
-	var savePos state.ReadPosition
-	var saveRead bool
 	s.store.WithLock(func(st *state.Store) {
 		if ft := st.FocusedTimelines[roomID]; ft != nil {
 			if idx := state.MessageIndexInSlice(ft.Messages, msg.EventID); idx >= 0 {
@@ -924,30 +927,17 @@ func (s *Service) ingestDecryptedEvent(roomID id.RoomID, ev *database.Event) {
 		}
 		st.UpsertMessageLocked(roomID, msg)
 		updateRoomPreviewFromTimelineLocked(st, roomID)
-		if !msg.IsPending && msg.ThreadRoot == "" && st.Account.UserID != "" && msg.Sender == st.Account.UserID {
-			if st.AdvanceReadPositionLocked(roomID, msg) {
-				st.SetScrollAnchorLocked(roomID, "", 0)
-				savePos = st.ReadPositions[roomID]
-				saveRead = true
-			}
-		}
 	})
-	if saveRead {
-		go func() {
-			_ = s.SaveReadPosition(context.Background(), roomID, savePos)
-		}()
-	}
-}
-
-func (s *Service) ingestSingleEvent(roomID id.RoomID, ev *database.Event) {
-	if savePos, saveRead := s.upsertSingleEvent(roomID, ev); saveRead {
-		s.SaveReadPositionAsync(roomID, savePos)
-	}
 }
 
 func (s *Service) applyReceiptsLocked(st *state.Store, roomID id.RoomID, receipts map[id.EventID][]*database.Receipt) {
+	st.ApplyReceiptsLocked(roomID, s.receiptFacts(roomID, receipts))
+}
+
+// Resolve profile data before a history commit takes the service lock.
+func (s *Service) receiptFacts(roomID id.RoomID, receipts map[id.EventID][]*database.Receipt) []state.Receipt {
 	if len(receipts) == 0 {
-		return
+		return nil
 	}
 	incoming := make([]state.Receipt, 0, len(receipts))
 	for evtID, list := range receipts {
@@ -980,7 +970,7 @@ func (s *Service) applyReceiptsLocked(st *state.Store, roomID id.RoomID, receipt
 			})
 		}
 	}
-	st.ApplyReceiptsLocked(roomID, incoming)
+	return incoming
 }
 
 // resolveTimelineRepliesLocked resolves any unresolved ReplyRef entries against
@@ -996,6 +986,14 @@ func (s *Service) resolveTimelineRepliesLocked(st *state.Store, roomID id.RoomID
 }
 
 func (s *Service) resolveSliceRepliesLocked(timeline []*state.Message, changedOut *bool) []id.EventID {
+	return resolveSliceReplies(timeline, changedOut, func(target id.EventID) *state.ReplyRef {
+		return s.buildReplyRefFromEvent(s.events().cached(target))
+	})
+}
+
+// Detached context already contains hicli's related events. Its commit
+// may link in-window references but must not consult the database.
+func resolveSliceReplies(timeline []*state.Message, changedOut *bool, cached func(id.EventID) *state.ReplyRef) []id.EventID {
 	if len(timeline) == 0 {
 		return nil
 	}
@@ -1020,13 +1018,12 @@ func (s *Service) resolveSliceRepliesLocked(timeline []*state.Message, changedOu
 			changed = true
 			continue
 		}
-		s.mu.Lock()
-		ev := s.eventCache.GetByID(targetID)
-		s.mu.Unlock()
-		if ev != nil {
-			m.ReplyTo = s.buildReplyRefFromEvent(ev)
-			changed = true
-			continue
+		if cached != nil {
+			if ref := cached(targetID); ref != nil {
+				m.ReplyTo = ref
+				changed = true
+				continue
+			}
 		}
 		if _, dup := seenMissing[targetID]; !dup {
 			seenMissing[targetID] = struct{}{}
@@ -1078,6 +1075,20 @@ func (s *Service) refreshRepliesToBatchLocked(st *state.Store, roomID id.RoomID,
 	})
 }
 
+func applyReplyRefs(msgs []*state.Message, resolved map[id.EventID]*state.ReplyRef) bool {
+	changed := false
+	for _, m := range msgs {
+		if m != nil && m.ReplyTo != nil && !m.ReplyTo.Resolved {
+			if ref, ok := resolved[m.ReplyTo.EventID]; ok {
+				cp := *ref
+				m.ReplyTo = &cp
+				changed = true
+			}
+		}
+	}
+	return changed
+}
+
 // resolvePendingRepliesAsync fetches missing replied-to events via hicli.GetEvent
 // (which checks local matrix.db first, then falls back to the homeserver).
 func (s *Service) resolvePendingRepliesAsync(roomID id.RoomID, eventIDs []id.EventID) {
@@ -1126,17 +1137,7 @@ func (s *Service) resolvePendingRepliesAsync(roomID id.RoomID, eventIDs []id.Eve
 		updated := false
 		s.store.WithLock(func(st *state.Store) {
 			updated = st.ForEachRoomTimelineLocked(roomID, func(msgs []*state.Message) bool {
-				changed := false
-				for _, m := range msgs {
-					if m != nil && m.ReplyTo != nil && !m.ReplyTo.Resolved {
-						if ref, ok := resolved[m.ReplyTo.EventID]; ok {
-							cp := *ref
-							m.ReplyTo = &cp
-							changed = true
-						}
-					}
-				}
-				return changed
+				return applyReplyRefs(msgs, resolved)
 			})
 		})
 		if updated {

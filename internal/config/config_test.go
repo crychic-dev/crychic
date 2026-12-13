@@ -4,6 +4,7 @@
 package config
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -15,7 +16,7 @@ func TestResolveDirsLogsBesideCrashReports(t *testing.T) {
 		t.Skip("XDG layout")
 	}
 	root := t.TempDir()
-	t.Setenv("CRYCHIC_ROOT", "")
+	t.Setenv("PINGWINK_ROOT", "")
 	t.Setenv("HOME", root)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(root, "config"))
 	t.Setenv("XDG_DATA_HOME", filepath.Join(root, "data"))
@@ -23,8 +24,8 @@ func TestResolveDirsLogsBesideCrashReports(t *testing.T) {
 	t.Setenv("XDG_STATE_HOME", filepath.Join(root, "state"))
 
 	for _, tc := range []struct{ id, want string }{
-		{"crychic.moe", filepath.Join(root, "state", "crychic.moe")},
-		{"", filepath.Join(root, "state", "crychic")},
+		{"moe.ity.pingwink", filepath.Join(root, "state", "moe.ity.pingwink")},
+		{"", filepath.Join(root, "state", "pingwink")},
 	} {
 		dirs, err := ResolveDirs(tc.id)
 		if err != nil {
@@ -36,6 +37,30 @@ func TestResolveDirsLogsBesideCrashReports(t *testing.T) {
 		if _, err := os.Stat(dirs.Logs); err != nil {
 			t.Fatalf("logs dir not created: %v", err)
 		}
+	}
+}
+
+func TestForkStorageIsIndependent(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("XDG layout")
+	}
+	root := t.TempDir()
+	t.Setenv("PINGWINK_ROOT", "")
+	t.Setenv("CRYCHIC_ROOT", filepath.Join(root, "other"))
+	for _, key := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME"} {
+		t.Setenv(key, filepath.Join(root, key))
+	}
+	dirs, err := ResolveDirs("moe.ity.pingwink")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for key, got := range map[string]string{"XDG_CONFIG_HOME": dirs.Config, "XDG_DATA_HOME": dirs.Data, "XDG_CACHE_HOME": dirs.Cache} {
+		if got != filepath.Join(os.Getenv(key), "pingwink") {
+			t.Errorf("%s: %s", key, got)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(root, "other")); !os.IsNotExist(err) {
+		t.Fatal("another application's root was touched")
 	}
 }
 
@@ -62,6 +87,35 @@ func TestPresencePreferencesLoad(t *testing.T) {
 	}
 }
 
+func TestRetiredPresentationKeysAreNotSaved(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "preferences.json")
+	input := []byte(`{"navigation":"split","theme_source":"preset","color_scheme":"old","show_members":true,"right_sidebar_width":400,"left_sidebar_width":300,"private_read_receipts":true}`)
+	if err := os.WriteFile(path, input, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	p := LoadPreferences(dir)
+	if p.ManualColor || p.LeftSidebarWidth != 300 || !p.PrivateReadReceipts {
+		t.Fatal("retired settings affected current preferences")
+	}
+	if err := SavePreferences(dir, p); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var saved map[string]json.RawMessage
+	if err := json.Unmarshal(data, &saved); err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"navigation", "theme_source", "color_scheme", "accent", "show_members", "right_sidebar_width", "home_hide_space_rooms", "last_space", "room_sort", "room_filter", "collapsed_sub_spaces"} {
+		if _, ok := saved[key]; ok {
+			t.Errorf("saved retired key %q", key)
+		}
+	}
+}
+
 func TestLanguagePreferenceRoundTrip(t *testing.T) {
 	dir := t.TempDir()
 	prefs := DefaultPreferences()
@@ -79,7 +133,7 @@ func TestLanguagePreferenceRoundTrip(t *testing.T) {
 	}
 
 	// Whitespace around a manually edited tag is trimmed on load.
-	raw := []byte(`{"theme":"mocha","language":"  en  "}`)
+	raw := []byte(`{"language":"  en  "}`)
 	if err := os.WriteFile(filepath.Join(dir, "preferences.json"), raw, 0o600); err != nil {
 		t.Fatalf("write raw prefs: %v", err)
 	}
@@ -97,7 +151,7 @@ func TestPrivacyPreferencesDefaultsAndRoundTrip(t *testing.T) {
 
 	dir := t.TempDir()
 	// Legacy preferences.json without privacy fields keeps backward-compatible defaults.
-	if err := os.WriteFile(filepath.Join(dir, "preferences.json"), []byte(`{"theme":"mocha"}`), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "preferences.json"), []byte(`{"language":"en"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	loaded := LoadPreferences(dir)

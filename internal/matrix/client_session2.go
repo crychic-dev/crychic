@@ -5,10 +5,10 @@ package matrix
 
 import (
 	"context"
-	"crychic/internal/state"
 	"errors"
 	"os"
 	"path/filepath"
+	"pingwink/internal/state"
 	"strings"
 	"time"
 
@@ -38,7 +38,7 @@ func (s *Service) Login(ctx context.Context, homeserver, username, password stri
 	if err := s.client.LoginPassword(ctx, hs, strings.TrimSpace(username), password); err != nil {
 		return err
 	}
-	go s.loadInitialFromDB(context.Background())
+	go s.reloadSession(context.Background())
 	return nil
 }
 
@@ -54,7 +54,7 @@ func (s *Service) Verify(ctx context.Context, recoveryKey string) error {
 		s.syncToDevicePollState()
 		return err
 	}
-	go s.loadInitialFromDB(context.Background())
+	go s.reloadSession(context.Background())
 	return nil
 }
 
@@ -65,7 +65,10 @@ func (s *Service) Logout(ctx context.Context) error {
 		return nil
 	}
 	defer s.loggingOut.Store(false)
-	s.discardPendingReadPositions()
+	s.endSignIn(false)
+	s.stopRevealSaves()
+	s.clearDiscovery()
+	s.stopReadPositions(true)
 	s.flushRecentEmojiOnExit()
 	s.discardPendingRecentEmoji()
 	s.stopToDevicePoll()
@@ -99,8 +102,6 @@ func (s *Service) Logout(ctx context.Context) error {
 
 	s.mu.Lock()
 	s.initialLoaded = false
-	s.preferredSpace = ""
-	s.activeSpace = ""
 	s.activeRoom = ""
 	s.mu.Unlock()
 	s.resetServerCapabilities()
@@ -109,7 +110,7 @@ func (s *Service) Logout(ctx context.Context) error {
 		s.log.Warn().Err(err).Msg("Failed to clear media cache on logout")
 	}
 
-	if err := s.openClient(ctx); err != nil {
+	if err := s.openClient(ctx, s.secrets); err != nil {
 		s.log.Error().Err(err).Msg("Failed to reinitialize matrix client after logout")
 	} else {
 		if err := s.client.CryptoStore.DB.Upgrade(ctx); err != nil {
@@ -122,6 +123,7 @@ func (s *Service) Logout(ctx context.Context) error {
 
 	s.store.Clear()
 	s.store.WithLock(func(st *state.Store) {
+		s.keyBackupPrefs = keyBackupPrefs{}
 		st.Account = state.AccountState{Initialized: true}
 		st.Verification = state.Verification{}
 	})

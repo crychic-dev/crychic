@@ -12,7 +12,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 // unreadByThreadQuery counts the unread events of a room per thread, "main"

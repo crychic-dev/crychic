@@ -17,7 +17,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 // maxMutualRoomsPages caps pagination so a misbehaving homeserver cannot loop
@@ -50,7 +50,7 @@ type MutualRoomsResult struct {
 // GetMutualRooms fetches the rooms shared with userID via MSC2666 / Matrix v1.19
 // mutual_rooms pagination, falling back to locally known shared rooms when the
 // homeserver does not implement the endpoint. Spaces are excluded so the list
-// and count match Crychic's room list conventions.
+// and count match Pingwink's room list conventions.
 func (s *Service) GetMutualRooms(ctx context.Context, userID id.UserID) (*MutualRoomsResult, error) {
 	if userID == "" || s.isSelfUserID(userID) {
 		return &MutualRoomsResult{}, nil

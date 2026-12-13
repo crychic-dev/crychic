@@ -21,7 +21,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 func newMutualRoomsTestService(t *testing.T, handler http.HandlerFunc, spec *mautrix.RespVersions, seed func(*state.Store)) *Service {

@@ -15,7 +15,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 var (
@@ -47,13 +47,16 @@ func (s *Service) getImagePacksForUsage(ctx context.Context, roomID id.RoomID, u
 		return nil
 	}
 
-	userID := s.client.Account.UserID
+	return imagePacksForUsage(ctx, s.store, s.client.DB, s.client.Account.UserID, roomID, usage)
+}
+
+func imagePacksForUsage(ctx context.Context, store *state.Store, db *database.Database, userID id.UserID, roomID id.RoomID, usage string) []state.CustomEmojiPack {
 	var packs []state.CustomEmojiPack
 	seenPack := make(map[string]struct{})
 
 	roomNameOf := func(rid id.RoomID) string {
 		var name string
-		s.store.WithRLock(func(st *state.Store) {
+		store.WithRLock(func(st *state.Store) {
 			if r, ok := st.Rooms[rid]; ok && r != nil {
 				name = r.Name
 			}
@@ -85,9 +88,9 @@ func (s *Service) getImagePacksForUsage(ctx context.Context, roomID id.RoomID, u
 
 	// 1. Personal account pack (m.image_pack, fallback im.ponies.user_emotes).
 	if userID != "" {
-		ad, _ := s.client.DB.AccountData.GetGlobal(ctx, userID, accountDataImagePack)
+		ad, _ := db.AccountData.GetGlobal(ctx, userID, accountDataImagePack)
 		if ad == nil || len(ad.Content) == 0 {
-			ad, _ = s.client.DB.AccountData.GetGlobal(ctx, userID, accountDataUserEmotes)
+			ad, _ = db.AccountData.GetGlobal(ctx, userID, accountDataUserEmotes)
 		}
 		if ad != nil && len(ad.Content) > 0 {
 			if pack := ParseImagePackForUsage(ad.Content, "user", "Personal", usage); pack != nil {
@@ -98,7 +101,7 @@ func (s *Service) getImagePacksForUsage(ctx context.Context, roomID id.RoomID, u
 
 	// 2. Current room packs (m.room.image_pack takes priority over im.ponies.room_emotes).
 	if roomID != "" {
-		if evts, err := s.client.DB.CurrentState.GetAllExceptMembers(ctx, roomID); err == nil {
+		if evts, err := db.CurrentState.GetAllExceptMembers(ctx, roomID); err == nil {
 			var legacy []*database.Event
 			for _, ev := range evts {
 				if ev == nil || ev.RedactedBy != "" || ev.StateKey == nil {
@@ -119,9 +122,9 @@ func (s *Service) getImagePacksForUsage(ctx context.Context, roomID id.RoomID, u
 
 	// 3. Globally watched room packs (m.image_pack.rooms, fallback im.ponies.emote_rooms).
 	if userID != "" {
-		ad, _ := s.client.DB.AccountData.GetGlobal(ctx, userID, accountDataImagePackRooms)
+		ad, _ := db.AccountData.GetGlobal(ctx, userID, accountDataImagePackRooms)
 		if ad == nil || len(ad.Content) == 0 {
-			ad, _ = s.client.DB.AccountData.GetGlobal(ctx, userID, accountDataEmoteRooms)
+			ad, _ = db.AccountData.GetGlobal(ctx, userID, accountDataEmoteRooms)
 		}
 		if ad != nil && len(ad.Content) > 0 {
 			watched := ParseImagePackRooms(ad.Content)
@@ -139,7 +142,7 @@ func (s *Service) getImagePacksForUsage(ctx context.Context, roomID id.RoomID, u
 					}
 				}
 				if len(keys) > 0 {
-					if evts, err := s.client.DB.CurrentState.GetMany(ctx, keys); err == nil {
+					if evts, err := db.CurrentState.GetMany(ctx, keys); err == nil {
 						var legacy []*database.Event
 						for _, ev := range evts {
 							if ev == nil || ev.RedactedBy != "" || ev.StateKey == nil {

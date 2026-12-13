@@ -14,7 +14,7 @@ import (
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 // OwnDeviceInfo summarizes one of the current account's Matrix devices.
@@ -51,30 +51,41 @@ type UserEncryptionInfo struct {
 
 // SetOwnDisplayName updates the current account's global Matrix display name.
 func (s *Service) SetOwnDisplayName(ctx context.Context, name string) error {
-	if s.client == nil || s.client.Client == nil {
-		return ErrClientUnavailable
-	}
-	trimmed := strings.TrimSpace(name)
-	if err := s.client.Client.SetDisplayName(ctx, trimmed); err != nil {
+	account, err := s.accountForWrite(ctx)
+	if err != nil {
 		return err
 	}
-	s.store.WithLock(func(st *state.Store) {
-		if trimmed != "" {
-			st.Account.DisplayName = trimmed
-		} else {
-			st.Account.DisplayName = string(st.Account.UserID)
-		}
-	})
-	s.notify()
+	return account.setDisplayName(ctx, name)
+}
+
+func (account accountSession) setDisplayName(ctx context.Context, name string) error {
+	trimmed := strings.TrimSpace(name)
+	if err := account.check(ctx); err != nil {
+		return err
+	}
+	if err := account.client.SetDisplayName(profileWireLog.WithContext(ctx), trimmed); err != nil {
+		return err
+	}
+	if trimmed == "" {
+		trimmed = string(account.owner)
+	}
+	if err := account.commit(ctx, func(st *state.Store) { st.Account.DisplayName = trimmed }); err != nil {
+		return err
+	}
+	account.service.notify()
 	return nil
 }
 
-// SetOwnAvatar uploads an image file and sets it as the current account's Matrix avatar.
+// SetOwnAvatar uploads an image before applying it to the same account.
 func (s *Service) SetOwnAvatar(ctx context.Context, filePath, filename, mimeHint string) error {
-	if s.client == nil || s.client.Client == nil || s.media == nil {
+	account, err := s.accountForWrite(ctx)
+	if err != nil {
+		return err
+	}
+	if account.media == nil {
 		return ErrClientUnavailable
 	}
-	uploaded, err := s.media.UploadMedia(ctx, filePath, filename, mimeHint, false, nil)
+	uploaded, err := account.media.UploadMedia(ctx, filePath, filename, mimeHint, false, nil)
 	if err != nil {
 		return fmt.Errorf("upload avatar: %w", err)
 	}
@@ -82,28 +93,28 @@ func (s *Service) SetOwnAvatar(ctx context.Context, filePath, filename, mimeHint
 	if err != nil {
 		return fmt.Errorf("parse uploaded avatar URI: %w", err)
 	}
-	if err := s.client.Client.SetAvatarURL(ctx, parsed); err != nil {
-		return err
-	}
-	s.store.WithLock(func(st *state.Store) {
-		st.Account.AvatarMXC = uploaded.MXC
-	})
-	s.notify()
-	return nil
+	return account.setAvatar(ctx, parsed)
 }
 
-// ClearOwnAvatar removes the current account's Matrix avatar.
 func (s *Service) ClearOwnAvatar(ctx context.Context) error {
-	if s.client == nil || s.client.Client == nil {
-		return ErrClientUnavailable
-	}
-	if err := s.client.Client.SetAvatarURL(ctx, id.ContentURI{}); err != nil {
+	account, err := s.accountForWrite(ctx)
+	if err != nil {
 		return err
 	}
-	s.store.WithLock(func(st *state.Store) {
-		st.Account.AvatarMXC = ""
-	})
-	s.notify()
+	return account.setAvatar(ctx, id.ContentURI{})
+}
+
+func (a accountSession) setAvatar(ctx context.Context, uri id.ContentURI) error {
+	if err := a.check(ctx); err != nil {
+		return err
+	}
+	if err := a.client.SetAvatarURL(profileWireLog.WithContext(ctx), uri); err != nil {
+		return err
+	}
+	if err := a.commit(ctx, func(st *state.Store) { st.Account.AvatarMXC = uri.CUString() }); err != nil {
+		return err
+	}
+	a.service.notify()
 	return nil
 }
 
@@ -117,39 +128,47 @@ func (s *Service) GetOwnTimeZone(ctx context.Context) (string, error) {
 	if uid == "" {
 		return "", ErrNotLoggedIn
 	}
-	return s.fetchUserTimeZone(ctx, uid)
+	p, err := s.RefreshUserProfile(ctx, uid)
+	return p.TimeZone, err
 }
 
 // SetOwnTimeZone sets or clears the current account's m.tz profile field
 // (MSC4175 / Matrix v1.16). Passing an empty or whitespace-only string removes
 // the field via DELETE /profile/{userId}/m.tz.
 func (s *Service) SetOwnTimeZone(ctx context.Context, tz string) error {
-	if s == nil || s.client == nil || s.client.Client == nil {
-		return ErrClientUnavailable
+	account, err := s.accountForWrite(ctx)
+	if err != nil {
+		return err
 	}
-	if s.client.Client.UserID == "" {
-		return ErrNotLoggedIn
-	}
+	return account.setTimeZone(ctx, tz)
+}
+
+func (account accountSession) setTimeZone(ctx context.Context, tz string) error {
+	s := account.service
 	trimmed := strings.TrimSpace(tz)
-	if trimmed == "" {
-		if err := s.client.Client.DeleteProfileField(ctx, profileFieldTimeZone); err != nil {
-			return classifyTimeZoneError(err)
-		}
-	} else {
+	if trimmed != "" {
 		if _, ok := ParseTimeZone(trimmed); !ok {
 			return ErrInvalidTimeZone
 		}
-		if err := s.client.Client.SetProfileField(ctx, profileFieldTimeZone, trimmed); err != nil {
-			return classifyTimeZoneError(err)
-		}
 	}
-	if uid := s.ownUserID(); uid != "" {
-		s.storeCachedUserTimeZone(uid, trimmed)
+	if err := account.check(ctx); err != nil {
+		return err
 	}
-	if s.store != nil {
-		s.store.WithLock(func(st *state.Store) {
-			st.Account.TimeZone = trimmed
-		})
+	private := profileWireLog.WithContext(ctx)
+	var err error
+	if trimmed == "" {
+		err = account.client.DeleteProfileField(private, profileFieldTimeZone)
+	} else {
+		err = account.client.SetProfileField(private, profileFieldTimeZone, trimmed)
+	}
+	if err != nil {
+		return classifyTimeZoneError(err)
+	}
+	if err := account.commit(ctx, func(st *state.Store) {
+		s.storeCachedUserTimeZoneLocked(account.owner, trimmed)
+		st.Account.TimeZone = trimmed
+	}); err != nil {
+		return err
 	}
 	s.notify()
 	return nil
@@ -179,9 +198,12 @@ func (s *Service) GetOwnDevices(ctx context.Context) ([]OwnDeviceInfo, error) {
 			}
 		}
 	}
-	if resp.CurrentDevice != nil {
-		encByID[resp.CurrentDevice.DeviceID] = resp.CurrentDevice
-	}
+	currentTrust := id.TrustStateUnknownDevice
+	s.store.WithRLock(func(st *state.Store) {
+		if st.Account.DeviceID == currentID {
+			currentTrust = st.Account.TrustChain.DeviceTrust()
+		}
+	})
 
 	out := make([]OwnDeviceInfo, 0, len(resp.Devices))
 	for _, d := range resp.Devices {
@@ -198,7 +220,13 @@ func (s *Service) GetOwnDevices(ctx context.Context) ([]OwnDeviceInfo, error) {
 		if info.DisplayName == "" {
 			info.DisplayName = string(d.DeviceID)
 		}
-		if enc, ok := encByID[d.DeviceID]; ok && enc != nil {
+		if info.IsCurrent {
+			info.TrustState = currentTrust
+			info.Verified = isTrustedState(currentTrust)
+			if resp.CurrentDevice != nil {
+				info.Fingerprint = resp.CurrentDevice.Fingerprint
+			}
+		} else if enc := encByID[d.DeviceID]; enc != nil {
 			info.Fingerprint = enc.Fingerprint
 			info.TrustState = enc.Trust
 			info.Verified = isTrustedState(enc.Trust)

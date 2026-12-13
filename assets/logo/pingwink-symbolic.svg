@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Pingwink</title>
+  <g transform="rotate(-5 64 64)">
+    <path fill-rule="evenodd" d="M10 77
+      C10 50 23 32 46 23
+      Q42 21 35 19
+      C31 18 32 15.9 36 14.8
+      Q46 12 54 15
+      Q52 11 49 8
+      C47 6 48.5 4.5 52 5
+      C60.4 6.2 66 10 71 18
+      C98 21 117 42 117 75
+      C117 99 98 116 64 116
+      C32 116 10 100 10 77Z M23 79
+      C23 60 36 45 52 45
+      C62 45 66 53 72 53
+      C77 53 81 44 91 44
+      C105 44 111 61 111 75
+      C111 97 94 109 68 109
+      C41 109 23 98 23 79Z"/>
+    <g>
+      <circle cx="51" cy="72" r="6.25"/>
+      <circle cx="95" cy="68" r="5.9"/>
+    </g>
+    <path transform="translate(76 75) rotate(-5) scale(0.94)"
+      d="M-10 0C-10 -5 10 -5 10 0C10 3 3.7 8 0 8S-10 3 -10 0Z"/>
+  </g>
+</svg>

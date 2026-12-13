@@ -13,7 +13,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 const (
@@ -258,23 +258,34 @@ func (s *Service) RevealMedia(roomID id.RoomID, eventID id.EventID) {
 		return
 	}
 	s.mu.Lock()
+	if s.revealsClosed || s.loggingOut.Load() {
+		s.mu.Unlock()
+		return
+	}
 	if s.revealedMedia == nil {
 		s.revealedMedia = make(map[id.EventID]struct{})
 	}
 	s.revealedMedia[eventID] = struct{}{}
-	db := s.sqlDB
+	if db := s.sqlDB; db != nil {
+		s.revealSaves.Go(func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			if err := saveRevealedMediaDB(ctx, db, roomID, eventID); err != nil {
+				s.log.Warn().Err(err).Msg("Failed to save revealed media")
+			}
+		})
+	}
 	s.mu.Unlock()
 	s.notify()
-	if db == nil {
-		return
-	}
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		if err := saveRevealedMediaDB(ctx, db, roomID, eventID); err != nil {
-			s.log.Warn().Err(err).Msg("Failed to save revealed media")
-		}
-	}()
+}
+
+// Stop admitting work under the same lock as RevealMedia, then drain it
+// before hicli.Stop closes the shared database.
+func (s *Service) stopRevealSaves() {
+	s.mu.Lock()
+	s.revealsClosed = true
+	s.mu.Unlock()
+	s.revealSaves.Wait()
 }
 
 // SetMediaPreviews writes media_previews to the global config.
@@ -340,7 +351,7 @@ func ensureRevealedMediaSchema(ctx context.Context, db *sql.DB) error {
 		return nil
 	}
 	_, err := db.ExecContext(ctx, `
-		CREATE TABLE IF NOT EXISTS crychic_revealed_media (
+		CREATE TABLE IF NOT EXISTS pingwink_revealed_media (
 			event_id    TEXT PRIMARY KEY,
 			room_id     TEXT NOT NULL,
 			revealed_at INTEGER NOT NULL
@@ -351,7 +362,7 @@ func ensureRevealedMediaSchema(ctx context.Context, db *sql.DB) error {
 
 func saveRevealedMediaDB(ctx context.Context, db *sql.DB, roomID id.RoomID, eventID id.EventID) error {
 	_, err := db.ExecContext(ctx,
-		`INSERT INTO crychic_revealed_media (event_id, room_id, revealed_at) VALUES (?, ?, ?)
+		`INSERT INTO pingwink_revealed_media (event_id, room_id, revealed_at) VALUES (?, ?, ?)
 		 ON CONFLICT(event_id) DO NOTHING`,
 		string(eventID), string(roomID), time.Now().UnixMilli(),
 	)
@@ -363,7 +374,7 @@ func loadRevealedMediaDB(ctx context.Context, db *sql.DB) (map[id.EventID]struct
 	if db == nil {
 		return out, nil
 	}
-	rows, err := db.QueryContext(ctx, `SELECT event_id FROM crychic_revealed_media`)
+	rows, err := db.QueryContext(ctx, `SELECT event_id FROM pingwink_revealed_media`)
 	if err != nil {
 		return nil, err
 	}

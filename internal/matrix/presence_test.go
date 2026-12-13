@@ -14,8 +14,8 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/config"
-	"crychic/internal/state"
+	"pingwink/internal/config"
+	"pingwink/internal/state"
 )
 
 func TestPresenceStatusRequestAlwaysSendsStatusMsg(t *testing.T) {

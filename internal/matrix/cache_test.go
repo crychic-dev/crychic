@@ -6,7 +6,6 @@ package matrix
 import (
 	"bytes"
 	"context"
-	"fmt"
 	"image"
 	"image/color"
 	"image/png"
@@ -21,13 +20,13 @@ import (
 
 	"go.mau.fi/gomuks/pkg/hicli/database"
 
-	"crychic/internal/cache"
-	"crychic/internal/state"
+	"pingwink/internal/cache"
+	"pingwink/internal/state"
 )
 
 func TestMediaManagerLRUAndByteBound(t *testing.T) {
 	mm := NewMediaManager(nil, nil)
-	mm.smallMem = newMemPool(3, 1024)
+	mm.mem = newMemPool(3, 1024)
 
 	img1 := image.NewRGBA(image.Rect(0, 0, 10, 10)) // 400 bytes
 	img2 := image.NewRGBA(image.Rect(0, 0, 10, 10)) // 400 bytes
@@ -62,23 +61,6 @@ func TestMediaManagerLRUAndByteBound(t *testing.T) {
 	}
 }
 
-func TestTimelinePicturesDoNotEvictAvatars(t *testing.T) {
-	mm := NewMediaManager(nil, nil)
-	avatar := id.ContentURIString("mxc://example.org/avatar")
-	mm.storeMem(avatarCacheKey(avatar, 96), &MediaImage{RGBA: image.NewRGBA(image.Rect(0, 0, 96, 96))})
-	// Far more 720px pictures than the large pool's byte cap holds.
-	for i := range 40 {
-		uri := id.ContentURIString(fmt.Sprintf("mxc://example.org/pic%d", i))
-		mm.storeMem(imageMemKey(uri, 720), &MediaImage{RGBA: image.NewRGBA(image.Rect(0, 0, 720, 720))})
-	}
-	if mm.Peek(MediaRef{MXC: avatar, Use: MediaAvatar, Size: 96}) == nil {
-		t.Fatal("timeline pictures evicted an avatar")
-	}
-	if mm.largeMem.cache.bytes > maxMemoryLargeBytes {
-		t.Fatalf("large pool holds %d bytes, over its %d cap", mm.largeMem.cache.bytes, maxMemoryLargeBytes)
-	}
-}
-
 func TestFetchAvatarKeepsRequestedSize(t *testing.T) {
 	store, err := cache.Open(filepath.Join(t.TempDir(), "cache.db"), 0)
 	if err != nil {
@@ -100,8 +82,9 @@ func TestFetchAvatarKeepsRequestedSize(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if b := mi.RGBA.Bounds(); b.Dx() != 96 || b.Dy() != 48 {
-		t.Fatalf("avatar size = %dx%d, want 96x48", b.Dx(), b.Dy())
+	// The UI decodes an avatar's bytes at the size it shows it.
+	if !bytes.Equal(mi.Still, buf.Bytes()) || mi.RGBA != nil {
+		t.Fatalf("avatar = %d still bytes, RGBA %v; want the cached bytes", len(mi.Still), mi.RGBA != nil)
 	}
 }
 
@@ -131,7 +114,7 @@ func TestLightboxImagesStayOutOfMemoryCache(t *testing.T) {
 	if mi, err := mm.Fetch(ctx, MediaRef{MXC: uri, Use: MediaOriginal}); err != nil || mi.RGBA.Bounds().Dx() != maxOriginalEdge {
 		t.Fatalf("original = %v, %v; want it bounded to %dpx", mi, err, maxOriginalEdge)
 	}
-	if b := mm.smallMem.cache.bytes + mm.largeMem.cache.bytes; b != 0 {
+	if b := mm.mem.cache.bytes; b != 0 {
 		t.Fatalf("L1 holds %d bytes after lightbox loads, want 0", b)
 	}
 

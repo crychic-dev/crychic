@@ -11,8 +11,30 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
+
+func TestReplyContentGates(t *testing.T) {
+	s := &Service{eventCache: newEventLRU(8)}
+	ev := &database.Event{ID: "$a", RoomID: "!room:test", Sender: "@bob:test", Type: event.EventMessage.Type,
+		Content: []byte(`{"msgtype":"m.location","body":"private","geo_uri":"geo:12,34","m.location":{"description":"the park"}}`)}
+	if ref := s.buildReplyRefFromEvent(ev); ref.Snippet != "the park" {
+		t.Fatal("lost location", ref)
+	}
+	ev.DecryptionError = "private error"
+	if ref := s.buildReplyRefFromEvent(ev); !ref.Undecryptable || ref.Snippet != "" || ref.MsgType != "" {
+		t.Fatal("revealed unavailable content", ref)
+	}
+	ev.DecryptionError = ""
+	ev.RedactedBy = "$delete"
+	if ref := s.buildReplyRefFromEvent(ev); !ref.IsRedacted || ref.Snippet != "" || ref.MsgType != "" {
+		t.Fatal("revealed deleted content", ref)
+	}
+	m := s.convertEvent(&database.Event{ID: "$b", RoomID: ev.RoomID, Sender: ev.Sender, Type: event.EventMessage.Type, Content: []byte(`{"msgtype":"m.text","body":"> <@fake:test> old\n\n","m.relates_to":{"m.in_reply_to":{"event_id":"$a"}}}`)})
+	if m == nil || m.ReplyTo == nil || m.Body != "" {
+		t.Fatal("fallback became body", m)
+	}
+}
 
 func TestReplyToEditedTargetShowsNewContent(t *testing.T) {
 	rid := id.RoomID("!reply:example.org")

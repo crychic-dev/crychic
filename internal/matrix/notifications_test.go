@@ -14,8 +14,8 @@ import (
 	"maunium.net/go/mautrix/id"
 	"maunium.net/go/mautrix/pushrules"
 
-	"crychic/internal/config"
-	"crychic/internal/state"
+	"pingwink/internal/config"
+	"pingwink/internal/state"
 )
 
 type recordedNotifications struct {

@@ -57,7 +57,7 @@ func TestFileWritesJSONLinesAfterOpen(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Open: %v", err)
 	}
-	if want := filepath.Join(dir, "crychic-20261209T100000.000Z-000000.log"); path != want {
+	if want := filepath.Join(dir, "pingwink-20261209T100000.000Z-000000.log"); path != want {
 		t.Fatalf("path = %q, want %q", path, want)
 	}
 	l.Info().Str("room_id", "!a:example.org").Msg("after open")
@@ -99,7 +99,7 @@ func TestWriteRotatesAtSegmentSize(t *testing.T) {
 	f.Close()
 
 	names := segmentNames(t, dir)
-	want := []string{"crychic-20261209T100000.000Z-000000.log", "crychic-20261209T100000.000Z-000001.log"}
+	want := []string{"pingwink-20261209T100000.000Z-000000.log", "pingwink-20261209T100000.000Z-000001.log"}
 	if !slices.Equal(names, want) {
 		t.Fatalf("segments = %v, want %v", names, want)
 	}
@@ -121,7 +121,7 @@ func TestWriteRotatesAtSegmentSize(t *testing.T) {
 
 func TestRotateRemovesOldSegmentsPastBudget(t *testing.T) {
 	dir := t.TempDir()
-	old := filepath.Join(dir, "crychic-20261201T100000.000Z-000000.log")
+	old := filepath.Join(dir, "pingwink-20261201T100000.000Z-000000.log")
 	sized(t, old, budgetBytes-segmentBytes)
 	var f File
 	if _, err := f.Open(dir, launch); err != nil {
@@ -143,10 +143,10 @@ func TestRotateRemovesOldSegmentsPastBudget(t *testing.T) {
 func TestPruneKeepsNewestWithinBudget(t *testing.T) {
 	dir := t.TempDir()
 	for _, n := range []string{
-		"crychic-20261201T100000.000Z-000000.log",
-		"crychic-20261201T100000.000Z-000001.log",
-		"crychic-20261205T100000.000Z-000000.log",
-		"crychic-20261209T100000.000Z-000000.log",
+		"pingwink-20261201T100000.000Z-000000.log",
+		"pingwink-20261201T100000.000Z-000001.log",
+		"pingwink-20261205T100000.000Z-000000.log",
+		"pingwink-20261209T100000.000Z-000000.log",
 	} {
 		sized(t, filepath.Join(dir, n), 10)
 	}
@@ -154,13 +154,13 @@ func TestPruneKeepsNewestWithinBudget(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := prune(dir, 25, "crychic-20261209T100000.000Z-000000.log"); err != nil {
+	if err := prune(dir, 25, "pingwink-20261209T100000.000Z-000000.log"); err != nil {
 		t.Fatalf("prune: %v", err)
 	}
 	want := []string{
-		"crychic-20261201T100000.000Z-000001.log",
-		"crychic-20261205T100000.000Z-000000.log",
-		"crychic-20261209T100000.000Z-000000.log",
+		"pingwink-20261201T100000.000Z-000001.log",
+		"pingwink-20261205T100000.000Z-000000.log",
+		"pingwink-20261209T100000.000Z-000000.log",
 	}
 	if got := segmentNames(t, dir); !slices.Equal(got, want) {
 		t.Fatalf("segments = %v, want %v", got, want)
@@ -201,8 +201,8 @@ func TestUnfinishedFindsLaunchWithoutClose(t *testing.T) {
 		t.Fatalf("Unfinished: %v", err)
 	}
 	want := []string{
-		filepath.Join(dir, "crychic-20261209T100000.000Z-000000.log"),
-		filepath.Join(dir, "crychic-20261209T100000.000Z-000001.log"),
+		filepath.Join(dir, "pingwink-20261209T100000.000Z-000000.log"),
+		filepath.Join(dir, "pingwink-20261209T100000.000Z-000001.log"),
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("Unfinished = %v, want %v", got, want)
@@ -221,13 +221,13 @@ func TestUnfinishedRejectsForeignMarker(t *testing.T) {
 
 func TestExitReportWriteZip(t *testing.T) {
 	dir := t.TempDir()
-	seg := filepath.Join(dir, "crychic-20261209T100000.000Z-000000.log")
+	seg := filepath.Join(dir, "pingwink-20261209T100000.000Z-000000.log")
 	if err := os.WriteFile(seg, []byte("{\"message\":\"last words\"}\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	report := ExitReport{
 		Crashes: []Crash{{Time: launch, Text: []byte("panic: boom")}},
-		Logs:    []string{seg, filepath.Join(dir, "crychic-pruned-000000.log")},
+		Logs:    []string{seg, filepath.Join(dir, "pingwink-pruned-000000.log")},
 	}
 	var buf bytes.Buffer
 	if err := report.WriteZip(&buf); err != nil {
@@ -249,8 +249,8 @@ func TestExitReportWriteZip(t *testing.T) {
 		got[f.Name] = string(b)
 	}
 	want := map[string]string{
-		"crash-20261209T100000Z-0.txt":                 "panic: boom",
-		"logs/crychic-20261209T100000.000Z-000000.log": "{\"message\":\"last words\"}\n",
+		"crash-20261209T100000Z-0.txt":                  "panic: boom",
+		"logs/pingwink-20261209T100000.000Z-000000.log": "{\"message\":\"last words\"}\n",
 	}
 	if len(got) != len(want) {
 		t.Fatalf("entries = %v, want %v", got, want)
@@ -272,9 +272,9 @@ func TestSegmentsListsOldestFirst(t *testing.T) {
 
 	dir := t.TempDir()
 	for _, name := range []string{
-		"crychic-20261209T100000.000Z-000001.log",
-		"crychic-20261201T100000.000Z-000000.log",
-		"crychic-20261209T100000.000Z-000000.log",
+		"pingwink-20261209T100000.000Z-000001.log",
+		"pingwink-20261201T100000.000Z-000000.log",
+		"pingwink-20261209T100000.000Z-000000.log",
 		"other.log",
 		runningName,
 	} {
@@ -282,7 +282,7 @@ func TestSegmentsListsOldestFirst(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := os.Mkdir(filepath.Join(dir, "crychic-dir.log"), 0o700); err != nil {
+	if err := os.Mkdir(filepath.Join(dir, "pingwink-dir.log"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 
@@ -291,9 +291,9 @@ func TestSegmentsListsOldestFirst(t *testing.T) {
 		t.Fatalf("Segments: %v", err)
 	}
 	want := []string{
-		filepath.Join(dir, "crychic-20261201T100000.000Z-000000.log"),
-		filepath.Join(dir, "crychic-20261209T100000.000Z-000000.log"),
-		filepath.Join(dir, "crychic-20261209T100000.000Z-000001.log"),
+		filepath.Join(dir, "pingwink-20261201T100000.000Z-000000.log"),
+		filepath.Join(dir, "pingwink-20261209T100000.000Z-000000.log"),
+		filepath.Join(dir, "pingwink-20261209T100000.000Z-000001.log"),
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("Segments = %v, want %v", got, want)
@@ -302,7 +302,7 @@ func TestSegmentsListsOldestFirst(t *testing.T) {
 
 func TestDiagnosticsWriteZip(t *testing.T) {
 	dir := t.TempDir()
-	seg := filepath.Join(dir, "crychic-20261209T100000.000Z-000000.log")
+	seg := filepath.Join(dir, "pingwink-20261209T100000.000Z-000000.log")
 	if err := os.WriteFile(seg, []byte("{\"message\":\"hello\"}\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -323,7 +323,7 @@ func TestDiagnosticsWriteZip(t *testing.T) {
 			ExportedAt: "2026-12-09T10:00:00Z",
 		},
 		Crashes:  []Crash{{Time: launch, Text: []byte("panic: boom")}},
-		Logs:     []string{seg, filepath.Join(dir, "crychic-pruned-000000.log")},
+		Logs:     []string{seg, filepath.Join(dir, "pingwink-pruned-000000.log")},
 		Profiles: []string{profile},
 		Traces:   []string{trace, filepath.Join(dir, "trace-pruned.jsonl")},
 	}
@@ -359,8 +359,8 @@ func TestDiagnosticsWriteZip(t *testing.T) {
 	if got["crash-20261209T100000Z-0.txt"] != "panic: boom" {
 		t.Fatalf("crash = %q", got["crash-20261209T100000Z-0.txt"])
 	}
-	if got["logs/crychic-20261209T100000.000Z-000000.log"] != "{\"message\":\"hello\"}\n" {
-		t.Fatalf("log = %q", got["logs/crychic-20261209T100000.000Z-000000.log"])
+	if got["logs/pingwink-20261209T100000.000Z-000000.log"] != "{\"message\":\"hello\"}\n" {
+		t.Fatalf("log = %q", got["logs/pingwink-20261209T100000.000Z-000000.log"])
 	}
 }
 

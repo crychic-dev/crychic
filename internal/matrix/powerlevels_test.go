@@ -13,7 +13,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 func TestRoomV12CreatorHasFullSettingsAndModerationCaps(t *testing.T) {
@@ -94,6 +94,7 @@ func TestSyncMemberJoinUpdatesMemberListCache(t *testing.T) {
 	svc.applySyncComplete(&jsoncmd.SyncComplete{
 		Rooms: map[id.RoomID]*jsoncmd.SyncRoom{
 			rid: {
+				State: map[event.Type]map[string]database.EventRowID{event.StateMember: {"@bob:example.org": 42}},
 				Events: []*database.Event{
 					{
 						ID:       "$join-bob",

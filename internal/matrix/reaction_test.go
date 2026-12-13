@@ -9,7 +9,7 @@ import (
 	"go.mau.fi/gomuks/pkg/hicli/database"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 func TestApplyLocalReactionDeltaLocked(t *testing.T) {

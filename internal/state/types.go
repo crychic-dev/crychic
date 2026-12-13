@@ -42,6 +42,7 @@ type Space struct {
 	Abbr       string
 	AvatarMXC  id.ContentURIString
 	HasUnread  bool
+	HasMention bool
 	ColorIndex int
 }
 
@@ -292,6 +293,7 @@ type ReplyRef struct {
 	MsgType         string
 	IsSticker       bool
 	IsRedacted      bool
+	Undecryptable   bool
 	ColorIndex      int
 	Resolved        bool
 }
@@ -390,6 +392,10 @@ type Message struct {
 	// MediaAnimated is info.is_animated; nil when the sender left it unset.
 	MediaAnimated *bool
 	Location      *Location
+	LinkPreview   *LinkPreview
+	// PreviewURL is the link the homeserver may preview when the sender
+	// bundled no LinkPreview.
+	PreviewURL string
 	// MediaThumbMXC, MediaThumbFile and MediaThumbMime name the thumbnail
 	// a video carries, when it has one.
 	MediaThumbMXC  id.ContentURIString
@@ -465,6 +471,8 @@ func (m *Message) MarkRedacted(sender id.UserID, senderName, reason string) {
 	m.MediaFile = nil
 	m.MediaThumbMXC = ""
 	m.MediaThumbFile = nil
+	m.LinkPreview = nil
+	m.PreviewURL = ""
 	m.Forward = nil
 	m.Reactions = nil
 }
@@ -481,6 +489,20 @@ type ServerNotice struct {
 	Type         string
 	AdminContact string
 	LimitType    string
+}
+
+// LinkPreview is a page summary for a URL, bundled by the sender (MSC4095)
+// or from the homeserver's preview_url endpoint.
+type LinkPreview struct {
+	URL         string
+	Title       string
+	Description string
+	SiteName    string
+	ImageMXC    id.ContentURIString
+	ImageFile   *event.EncryptedFileInfo
+	ImageMime   string
+	ImageWidth  int
+	ImageHeight int
 }
 
 // Location is a WGS-84 point from an m.location message.
@@ -578,13 +600,53 @@ type Member struct {
 	ColorIndex  int
 }
 
+type SignatureStatus uint8
+
+const (
+	SignatureUnknown SignatureStatus = iota
+	SignatureMissing
+	SignatureValid
+)
+
+// MatrixTrustChain contains public keys and locally checked signature relationships.
+type MatrixTrustChain struct {
+	Loaded                   bool
+	MasterKey                id.Ed25519
+	FirstMasterKey           id.Ed25519
+	SelfSigningKey           id.Ed25519
+	DeviceKey                id.Ed25519
+	SelfSigningSignature     SignatureStatus
+	DeviceSignature          SignatureStatus
+	MasterKeyDeviceSignature SignatureStatus
+}
+
+func (c MatrixTrustChain) MasterKeyChanged() bool {
+	return c.MasterKey != "" && c.FirstMasterKey != "" && c.MasterKey != c.FirstMasterKey
+}
+
+func (c MatrixTrustChain) DeviceTrust() id.TrustState {
+	switch {
+	case !c.Loaded || c.DeviceKey == "":
+		return id.TrustStateUnknownDevice
+	case c.SelfSigningSignature != SignatureValid || c.DeviceSignature != SignatureValid:
+		return id.TrustStateUnset
+	case c.MasterKeyDeviceSignature == SignatureValid:
+		return id.TrustStateCrossSignedVerified
+	case c.MasterKeyChanged():
+		return id.TrustStateCrossSignedUntrusted
+	default:
+		return id.TrustStateCrossSignedTOFU
+	}
+}
+
 // AccountState summarizes the authenticated Matrix session.
 type AccountState struct {
 	Initialized         bool
 	LoggedIn            bool
-	Verified            bool
+	Verified            bool // Workspace is available, including while restoring a previous session.
 	VerificationChecked bool
 	HasCrossSigning     bool
+	TrustChain          MatrixTrustChain
 	HasSSSS             bool
 	BlockInvites        bool
 	IgnoredUsers        []id.UserID
@@ -600,7 +662,21 @@ type AccountState struct {
 	RecentEmoji []string
 	SyncStatus  string
 	SyncError   string
+	// KeyBackup is the account's room key backup choice shared between
+	// clients. It records what the user chose, not what this device does.
+	KeyBackup KeyBackupPreference
 }
+
+// KeyBackupPreference is a room key backup choice shared between clients
+// (MSC4287).
+type KeyBackupPreference uint8
+
+const (
+	// KeyBackupUnset: no client has recorded a valid choice.
+	KeyBackupUnset KeyBackupPreference = iota
+	KeyBackupOn
+	KeyBackupOff
+)
 
 // MediaPreviewValue is one property of a media preview config. The empty
 // value means the event leaves the property unset.

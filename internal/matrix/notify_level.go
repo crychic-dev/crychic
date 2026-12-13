@@ -12,7 +12,7 @@ import (
 	"maunium.net/go/mautrix/id"
 	"maunium.net/go/mautrix/pushrules"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 // Room notification levels use Element's push rule encoding so that every

@@ -13,7 +13,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync"
 	"time"
 
 	"maunium.net/go/mautrix/event"
@@ -474,60 +473,7 @@ func (m *MediaManager) Clear() {
 		return
 	}
 	m.mu.Lock()
-	m.smallMem.reset()
-	m.largeMem.reset()
+	m.mem.reset()
 	clear(m.failed)
 	m.mu.Unlock()
-}
-
-// PrewarmFromDisk synchronously decodes up to maxPrewarm already-cached avatars
-// from the local disk cache into L1 RAM (zero network I/O) so frame 0 renders
-// cached room and space avatars immediately without flashing initials.
-func (m *MediaManager) PrewarmFromDisk(ctx context.Context, mxcs []id.ContentURIString, size int) {
-	if m == nil || m.cache == nil || len(mxcs) == 0 {
-		return
-	}
-	if size <= 0 {
-		size = 96
-	}
-	const maxPrewarm = 48
-	seen := make(map[id.ContentURIString]struct{}, min(len(mxcs), maxPrewarm))
-	unique := make([]id.ContentURIString, 0, min(len(mxcs), maxPrewarm))
-	for _, u := range mxcs {
-		if u == "" {
-			continue
-		}
-		if _, dup := seen[u]; dup {
-			continue
-		}
-		if m.Peek(MediaRef{MXC: u, Use: MediaAvatar, Size: size}) != nil {
-			continue
-		}
-		seen[u] = struct{}{}
-		unique = append(unique, u)
-		if len(unique) >= maxPrewarm {
-			break
-		}
-	}
-	if len(unique) == 0 {
-		return
-	}
-	var wg sync.WaitGroup
-	sem := make(chan struct{}, 4)
-	for _, u := range unique {
-		uri := u
-		key := avatarRequest(uri, size).diskKey
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			sem <- struct{}{}
-			defer func() { <-sem }()
-			if data, _, ok, err := m.cache.GetMedia(ctx, key); err == nil && ok && len(data) > 0 {
-				if mi, err := decodeMedia(data, size, false); err == nil {
-					m.storeMem(key, mi)
-				}
-			}
-		}()
-	}
-	wg.Wait()
 }

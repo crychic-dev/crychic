@@ -21,6 +21,8 @@ import (
 	"maunium.net/go/mautrix/oauth"
 
 	"go.mau.fi/gomuks/pkg/hicli/jsoncmd"
+
+	"pingwink"
 )
 
 // LoginInfo describes the resolved homeserver and its supported authentication methods.
@@ -53,17 +55,17 @@ func supportsDeviceCode(meta *oauth.ServerMetadata) bool {
 		slices.Contains(meta.GrantTypesSupported, oauth.GrantTypeDeviceCode)
 }
 
-// crychicClientMetadata describes Crychic as a public native client; each
+// pingwinkClientMetadata describes Pingwink as a public native client; each
 // login flow adds the grant types and redirects it uses. The server shows
 // ClientURI on its consent page as the app's home page. The spec requires
 // LogoURI to share ClientURI's host, so it uses GitHub's /raw/ path, which
 // redirects to raw.githubusercontent.com.
-func crychicClientMetadata() oauth.ClientMetadata {
+func pingwinkClientMetadata() oauth.ClientMetadata {
 	return oauth.ClientMetadata{
 		ApplicationType:         oauth.ApplicationTypeNative,
-		ClientName:              "Crychic",
-		ClientURI:               "https://github.com/crychic-dev/crychic",
-		LogoURI:                 "https://github.com/crychic-dev/crychic/raw/main/assets/logo/crychic.svg",
+		ClientName:              pingwink.Name,
+		ClientURI:               pingwink.Repository,
+		LogoURI:                 pingwink.Repository + "/raw/main/assets/logo/pingwink.svg",
 		TokenEndpointAuthMethod: oauth.AuthMethodNone,
 	}
 }
@@ -177,7 +179,7 @@ func defaultAuthCallbackCopy() AuthCallbackCopy {
 		Lang:          "en",
 		SignedInTitle: "Signed in",
 		FailedTitle:   "Sign-in failed",
-		Success:       "You can close this tab and return to Crychic.",
+		Success:       "You can close this tab and return to Pingwink.",
 		Cancelled: func(reason string) string {
 			return fmt.Sprintf("Sign-in cancelled: %s", reason)
 		},
@@ -247,7 +249,7 @@ func (s *Service) loginOAuthBrowser(ctx context.Context, info *LoginInfo, copyFn
 	// server accepts any port at authorization time. Some servers reject a registered port.
 	registeredRedirectURI := "http://127.0.0.1/callback"
 
-	clientMetadata := crychicClientMetadata()
+	clientMetadata := pingwinkClientMetadata()
 	clientMetadata.RedirectURIs = []string{registeredRedirectURI}
 	clientMetadata.GrantTypes = []oauth.GrantType{oauth.GrantTypeAuthorizationCode, oauth.GrantTypeRefreshToken}
 	clientMetadata.ResponseTypes = []oauth.ResponseType{oauth.ResponseTypeCode}
@@ -471,7 +473,7 @@ func writeCallbackHTML(w http.ResponseWriter, cb AuthCallbackCopy, ok bool, mess
 
 	_, _ = fmt.Fprintf(w, `<!DOCTYPE html>
 <html lang="%s"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>%s - Crychic</title>
+<title>%s - Pingwink</title>
 <style>
 :root{
   --view-bg:#1e1e2e;

@@ -25,12 +25,14 @@ func AcceptsNotification(override RoomNotifyOverride, highlight bool) bool {
 type PrefsStore struct {
 	configDir string
 
-	mu      sync.RWMutex
-	prefs   Preferences
-	seq     uint64
-	nextSub uint64
-	subs    map[uint64]func(Preferences)
-	onErr   func(error)
+	mu        sync.RWMutex
+	prefs     Preferences
+	seq       uint64
+	nextSub   uint64
+	subs      map[uint64]func(Preferences)
+	onErr     func(error)
+	failedAt  uint64
+	observers map[uint64]func()
 
 	writeMu sync.Mutex
 	written uint64
@@ -171,20 +173,89 @@ func (s *PrefsStore) SetNotificationsEnabled(enabled bool) bool {
 	return true
 }
 
+// SaveState describes an unresolved write failure, not a preference value.
+type SaveState uint8
+
+const (
+	SaveOK SaveState = iota
+	SaveFailed
+	SaveRetrying
+)
+
+func (s *PrefsStore) SaveState() SaveState {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if s.failedAt == 0 {
+		return SaveOK
+	}
+	if s.failedAt < s.seq {
+		return SaveRetrying
+	}
+	return SaveFailed
+}
+
+// WatchSaves reports failure and recovery. Callers read SaveState on their
+// own queue since a newer write can finish before a notification arrives.
+func (s *PrefsStore) WatchSaves(changed func()) func() {
+	if changed == nil {
+		return func() {}
+	}
+	s.mu.Lock()
+	if s.observers == nil {
+		s.observers = make(map[uint64]func())
+	}
+	s.nextSub++
+	id := s.nextSub
+	s.observers[id] = changed
+	s.mu.Unlock()
+	return func() {
+		s.mu.Lock()
+		delete(s.observers, id)
+		s.mu.Unlock()
+	}
+}
+
+// RetrySave persists the current snapshot, without replaying a mutation.
+func (s *PrefsStore) RetrySave() {
+	s.mu.Lock()
+	if s.failedAt == 0 || s.failedAt != s.seq {
+		s.mu.Unlock()
+		return
+	}
+	s.seq++
+	seq, snap := s.seq, s.prefs.Clone()
+	s.mu.Unlock()
+	go s.write(seq, snap)
+}
+
 func (s *PrefsStore) write(seq uint64, snap Preferences) {
 	s.writeMu.Lock()
-	defer s.writeMu.Unlock()
 	if seq <= s.written {
+		s.writeMu.Unlock()
 		return
 	}
 	s.written = seq
-	if err := SavePreferences(s.configDir, snap); err != nil {
-		s.mu.RLock()
-		onErr := s.onErr
-		s.mu.RUnlock()
-		if onErr != nil {
-			onErr(err)
+	err := SavePreferences(s.configDir, snap)
+	s.writeMu.Unlock()
+
+	var observers []func()
+	s.mu.Lock()
+	onErr := s.onErr
+	if seq == s.seq && (err != nil || s.failedAt != 0) {
+		s.failedAt = 0
+		if err != nil {
+			s.failedAt = seq
 		}
+		for _, changed := range s.observers {
+			observers = append(observers, changed)
+		}
+	}
+	s.mu.Unlock()
+	for _, changed := range observers {
+		changed()
+	}
+	if err != nil && onErr != nil {
+		onErr(err)
 	}
 }
 

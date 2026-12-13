@@ -13,7 +13,7 @@ import (
 	"maunium.net/go/mautrix/format"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 // SlashCommand describes a supported composer slash command for autocomplete
@@ -44,27 +44,6 @@ var SlashCommands = []SlashCommand{
 	{Name: "nick", TakesArgs: true},
 	{Name: "myroomnick", TakesArgs: true},
 	{Name: "discardsession", TakesArgs: false},
-}
-
-// FilterSlashCommands returns slash commands matching query (prefix matches on
-// Name first, then substring matches on Name).
-func FilterSlashCommands(query string) []SlashCommand {
-	q := strings.ToLower(strings.TrimSpace(query))
-	if q == "" {
-		out := make([]SlashCommand, len(SlashCommands))
-		copy(out, SlashCommands)
-		return out
-	}
-	var prefix, other []SlashCommand
-	for _, cmd := range SlashCommands {
-		name := strings.ToLower(cmd.Name)
-		if strings.HasPrefix(name, q) {
-			prefix = append(prefix, cmd)
-		} else if strings.Contains(name, q) {
-			other = append(other, cmd)
-		}
-	}
-	return append(prefix, other...)
 }
 
 // ParseSlashCommand splits a leading-slash message into (name, args, isCommand).
@@ -172,12 +151,15 @@ func (s *Service) ExecuteSlashCommand(ctx context.Context, roomID id.RoomID, tex
 			return CommandResult{Handled: true}, err
 		}
 		if evt != nil {
-			if pos, ok := s.upsertSingleEvent(roomID, evt); ok {
-				s.SaveReadPositionAsync(roomID, pos)
-			}
+			s.ingestSingleEvent(roomID, evt)
 			s.notify()
 		}
 		return CommandResult{Handled: true}, nil
+	}
+	if content, err := resolveBotCommand(s.BotCommands(roomID), text, true); err != nil {
+		return CommandResult{Handled: true}, err
+	} else if content != nil {
+		return sendContent(content)
 	}
 	sendCustomMsg := func(msgType event.MessageType, body string, formatted bool) (CommandResult, error) {
 		body = strings.TrimSpace(body)
@@ -219,9 +201,7 @@ func (s *Service) ExecuteSlashCommand(ctx context.Context, roomID id.RoomID, tex
 			return CommandResult{Handled: true}, err
 		}
 		if evt != nil {
-			if pos, ok := s.upsertSingleEvent(roomID, evt); ok {
-				s.SaveReadPositionAsync(roomID, pos)
-			}
+			s.ingestSingleEvent(roomID, evt)
 			s.notify()
 		}
 		return CommandResult{Handled: true}, nil
@@ -346,6 +326,16 @@ func (s *Service) ExecuteSlashCommand(ctx context.Context, roomID id.RoomID, tex
 		}
 		return CommandResult{Handled: true, FeedbackKind: CmdFeedbackOutboundSessionReset}, nil
 	default:
-		return CommandResult{Handled: true}, &CommandError{Kind: CmdErrUnknown, Cmd: name}
+		// Built-in commands come first: a bot command with a built-in name
+		// only runs when the user names the bot.
+		content, err := matchBotCommand(s.BotCommands(roomID), text)
+		if err != nil {
+			return CommandResult{Handled: true}, err
+		}
+		if content == nil {
+			return CommandResult{Handled: true}, &CommandError{Kind: CmdErrUnknown, Cmd: name}
+		}
+		// The content mentions the bot; sending adds any reply mention.
+		return sendContent(content)
 	}
 }

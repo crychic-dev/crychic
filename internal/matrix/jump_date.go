@@ -10,6 +10,8 @@ import (
 
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/id"
+
+	"pingwink/internal/state"
 )
 
 // JumpToDate opens a focused timeline at the first rendered message on or
@@ -18,32 +20,47 @@ import (
 // instead, so a day newer than the room's history still reaches its newest
 // message. Returns the event ID the timeline is focused on.
 func (s *Service) JumpToDate(ctx context.Context, roomID id.RoomID, day time.Time) (id.EventID, error) {
-	if s == nil || s.client == nil || s.client.Client == nil {
-		return "", ErrClientUnavailable
-	}
-	if !s.client.IsLoggedIn() {
-		return "", ErrNotLoggedIn
-	}
-	if roomID == "" {
-		return "", ErrNoRoomSelected
-	}
-	start := time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, day.Location())
-	target, err := s.timestampToEvent(ctx, roomID, start, mautrix.DirectionForward)
-	if errors.Is(err, ErrJumpDateNoMessages) {
-		target, err = s.timestampToEvent(ctx, roomID, start.AddDate(0, 0, 1).Add(-time.Millisecond), mautrix.DirectionBackward)
-	}
+	origin, err := s.focusOrigin(roomID)
 	if err != nil {
 		return "", err
 	}
-	resolved, err := s.focusEvent(ctx, roomID, target, true)
-	if errors.Is(err, errFocusTargetNotRendered) {
-		return "", ErrJumpDateNoMessages
+	p, err := origin.account.PrepareDate(ctx, origin.view, origin.stream, day)
+	if err != nil {
+		return "", err
 	}
-	return resolved, err
+	event, _ := p.Install()
+	if event == "" {
+		return "", context.Canceled
+	}
+	p.Publish(origin.account.ctx)
+	return event, nil
 }
 
-func (s *Service) timestampToEvent(ctx context.Context, roomID id.RoomID, ts time.Time, dir mautrix.Direction) (id.EventID, error) {
-	resp, err := s.client.Client.TimestampToEvent(ctx, roomID, ts, dir)
+// PrepareDate uses calendar boundaries in the selected location. The next
+// local midnight need not be 24 hours from the first.
+func (a *SignIn) PrepareDate(ctx context.Context, view *state.TimelineView, stream state.TimelineStream, day time.Time) (*PreparedFocus, error) {
+	origin := historyOrigin{a, view, stream}
+	p, err := origin.prepare(ctx, "", focusDay, day)
+	if errors.Is(err, errFocusTargetNotRendered) {
+		return nil, ErrJumpDateNoMessages
+	}
+	return p, err
+}
+
+func (o historyOrigin) atDay(ctx context.Context, day time.Time) (id.EventID, error) {
+	start := time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, day.Location())
+	target, err := o.account.timestampToEvent(ctx, o.stream.Room, start, mautrix.DirectionForward)
+	if errors.Is(err, ErrJumpDateNoMessages) {
+		if ctx.Err() != nil || !o.current() {
+			return "", context.Canceled
+		}
+		return o.account.timestampToEvent(ctx, o.stream.Room, start.AddDate(0, 0, 1).Add(-time.Millisecond), mautrix.DirectionBackward)
+	}
+	return target, err
+}
+
+func (a *SignIn) timestampToEvent(ctx context.Context, roomID id.RoomID, ts time.Time, dir mautrix.Direction) (id.EventID, error) {
+	resp, err := a.client.TimestampToEvent(ctx, roomID, ts, dir)
 	if err != nil {
 		return "", classifyJumpDateError(err)
 	}

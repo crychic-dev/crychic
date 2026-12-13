@@ -18,8 +18,8 @@ func testRule(typ pushrules.PushRuleType, id string, enabled bool, actions pushr
 // keyword, as a fresh account has them.
 func defaultRuleset() *pushrules.PushRuleset {
 	o, c, u := pushrules.OverrideRule, pushrules.ContentRule, pushrules.UnderrideRule
-	keyword := testRule(c, "crychic", true, notifyActions(true, true, true))
-	keyword.Pattern = "crychic"
+	keyword := testRule(c, "pingwink", true, notifyActions(true, true, true))
+	keyword.Pattern = "pingwink"
 	return &pushrules.PushRuleset{
 		Override: pushrules.PushRuleArray{
 			testRule(o, ruleMaster, false, pushrules.PushActionArray{}),
@@ -46,7 +46,7 @@ func TestAccountNotifySettingsReadsDefaults(t *testing.T) {
 	got := accountNotifySettings(defaultRuleset())
 	want := AccountNotifySettings{
 		GroupsAll: true, DMsAll: true, UserMentions: true, RoomMentions: true, Invites: true,
-		SoundDMs: true, SoundMentions: true, KeywordsOn: true, Keywords: []string{"crychic"},
+		SoundDMs: true, SoundMentions: true, KeywordsOn: true, Keywords: []string{"pingwink"},
 	}
 	if got.Muted != want.Muted || got.GroupsAll != want.GroupsAll || got.DMsAll != want.DMsAll ||
 		got.UserMentions != want.UserMentions || got.RoomMentions != want.RoomMentions || got.Invites != want.Invites ||
@@ -85,9 +85,9 @@ func TestAccountNotifyChanges(t *testing.T) {
 		{"dms to mentions", func(s *AccountNotifySettings) { s.DMsAll = false }, []string{ruleEncryptedDM, ruleDM}},
 		{"dm sound off", func(s *AccountNotifySettings) { s.SoundDMs = false }, []string{ruleInvite, ruleEncryptedDM, ruleDM}},
 		{"mention sound off", func(s *AccountNotifySettings) { s.SoundMentions = false },
-			[]string{"crychic", ruleContainsName, ruleContainsUserName, ruleIsUserMention}},
+			[]string{"pingwink", ruleContainsName, ruleContainsUserName, ruleIsUserMention}},
 		{"room mentions off", func(s *AccountNotifySettings) { s.RoomMentions = false }, []string{ruleIsRoomMention, ruleRoomNotif}},
-		{"keywords off", func(s *AccountNotifySettings) { s.KeywordsOn = false }, []string{"crychic"}},
+		{"keywords off", func(s *AccountNotifySettings) { s.KeywordsOn = false }, []string{"pingwink"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -122,7 +122,7 @@ func TestAccountNotifyChangesRoundTrip(t *testing.T) {
 }
 
 func TestValidNotifyKeyword(t *testing.T) {
-	for kw, want := range map[string]bool{"crychic": true, "": false, "a/b": false, "a\\b": false} {
+	for kw, want := range map[string]bool{"pingwink": true, "": false, "a/b": false, "a\\b": false} {
 		if got := ValidNotifyKeyword(kw); got != want {
 			t.Errorf("ValidNotifyKeyword(%q) = %v, want %v", kw, got, want)
 		}

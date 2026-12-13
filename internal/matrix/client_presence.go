@@ -5,8 +5,8 @@ package matrix
 
 import (
 	"context"
-	"crychic/internal/state"
 	"errors"
+	"pingwink/internal/state"
 	"slices"
 	"sync"
 	"time"

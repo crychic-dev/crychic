@@ -25,9 +25,9 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/cache"
-	"crychic/internal/config"
-	"crychic/internal/state"
+	"pingwink/internal/cache"
+	"pingwink/internal/config"
+	"pingwink/internal/state"
 )
 
 const inviteSelf = id.UserID("@me:example.org")

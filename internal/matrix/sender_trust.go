@@ -5,13 +5,14 @@ package matrix
 
 import (
 	"context"
+	"slices"
 
 	"go.mau.fi/gomuks/pkg/hicli/database"
 	"maunium.net/go/mautrix/crypto"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 // sendKeysMinTrust withholds room keys (m.unverified) from devices their owner
@@ -21,11 +22,16 @@ const sendKeysMinTrust = id.TrustStateCrossSignedUntrusted
 
 // senderDeviceInsecure reports whether an encrypted event was sent from a
 // device its owner has not cross-signed (MSC4153).
-func (s *Service) senderDeviceInsecure(ev *database.Event) bool {
+func (src eventSource) senderDeviceInsecure(ctx context.Context, ev *database.Event) bool {
 	if ev.Type != event.EventEncrypted.Type || ev.MegolmSessionID == "" || len(ev.Decrypted) == 0 ||
-		s.client == nil || s.client.Crypto == nil {
+		src.client == nil || src.client.Crypto == nil {
 		return false
 	}
+	if src.batch != nil {
+		trust, ok := resolveSessionTrust(ctx, src.client.Crypto, ev.RoomID, ev.MegolmSessionID, ev.Sender)
+		return ok && insecureSenderTrust(trust)
+	}
+	s := src.service
 	s.mu.Lock()
 	insecure, ok := s.senderInsecure.get(ev.Sender, ev.MegolmSessionID)
 	s.mu.Unlock()
@@ -35,7 +41,7 @@ func (s *Service) senderDeviceInsecure(ev *database.Event) bool {
 	// FIXME: gomuks hicli drops Mautrix.TrustState in decryptEvent, so the
 	// sender device trust is resolved again here from the inbound session. The
 	// proper fix is upstream storing the trust state with the decrypted event.
-	trust, ok := resolveSessionTrust(context.Background(), s.client.Crypto, ev.RoomID, ev.MegolmSessionID, ev.Sender)
+	trust, ok := resolveSessionTrust(ctx, src.client.Crypto, ev.RoomID, ev.MegolmSessionID, ev.Sender)
 	if !ok {
 		return false
 	}
@@ -75,11 +81,15 @@ func (c senderTrustCache) invalidate(users []id.UserID) {
 // their keys later, so the keys are fetched first; otherwise the stale trust
 // would be cached again.
 func (s *Service) refreshSenderTrust(ctx context.Context, users []id.UserID) {
-	if s.client == nil || s.client.DB == nil {
+	client := s.client
+	if client == nil || client.DB == nil {
 		return
 	}
-	if err := s.client.FetchKeysForOutdatedUsers(ctx); err != nil {
+	if err := client.FetchKeysForOutdatedUsers(ctx); err != nil {
 		s.log.Warn().Err(err).Msg("Failed to fetch changed device lists")
+	}
+	if ownUser := s.selfUserID(); ownUser != "" && slices.Contains(users, ownUser) {
+		s.refreshOwnTrustChain(ctx, client, ownUser)
 	}
 	s.mu.Lock()
 	s.senderInsecure.invalidate(users)
@@ -119,7 +129,7 @@ func (s *Service) refreshSenderTrust(ctx context.Context, users []id.UserID) {
 	}
 	next := make(map[database.EventRowID]bool, len(evts))
 	for _, ev := range evts {
-		next[ev.RowID] = s.senderDeviceInsecure(ev)
+		next[ev.RowID] = s.events().senderDeviceInsecure(ctx, ev)
 	}
 	changed := false
 	s.store.WithLock(func(st *state.Store) {

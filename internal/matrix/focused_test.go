@@ -16,7 +16,7 @@ import (
 	"go.mau.fi/util/jsontime"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 type focusedContextHomeserver struct {
@@ -106,8 +106,8 @@ func newFocusedTestService(t *testing.T, hs http.Handler) *Service {
 		t.Fatalf("create room: %v", err)
 	}
 	base := time.UnixMilli(1700000000000)
-	svc.store.WithLock(func(st *state.Store) {
-		st.Account.UserID = inviteSelf
+	svc.publishAccount(func(st *state.Store) {
+		st.Account = state.AccountState{LoggedIn: true, Verified: true, UserID: inviteSelf}
 		st.Rooms[paginateRoom] = &state.Room{ID: paginateRoom}
 		st.Timelines[paginateRoom] = []*state.Message{
 			{EventID: "$m9", RoomID: paginateRoom, Sender: "@bob:example.org", Timestamp: base.Add(9 * time.Second), Body: "msg 9 live"},

@@ -20,9 +20,11 @@ const serverCapabilitiesTimeout = 30 * time.Second
 // from /capabilities and the media /config endpoint.
 type ServerCapabilities struct {
 	Loaded            bool
+	ThreadedReceipts  bool
 	CanSetDisplayName bool
 	CanSetAvatar      bool
 	CanSetTimeZone    bool
+	ProfileFields     ProfileFieldPolicy
 	// DefaultRoomVersion is empty when the server does not advertise
 	// m.room_versions. The spec fallback ("1" as the only stable version)
 	// would turn every upgrade offer into a downgrade, so none is offered.
@@ -30,10 +32,13 @@ type ServerCapabilities struct {
 	StableRoomVersions []id.RoomVersion
 	// UploadSizeLimit is the server's m.upload.size in bytes, or 0 when unknown.
 	UploadSizeLimit int64
+	// PreviewURLEnabled is MSC4452's m.preview_url; servers that do not
+	// advertise it are assumed to serve previews.
+	PreviewURLEnabled bool
 }
 
 func defaultServerCapabilities() ServerCapabilities {
-	return ServerCapabilities{CanSetDisplayName: true, CanSetAvatar: true}
+	return ServerCapabilities{CanSetDisplayName: true, CanSetAvatar: true, PreviewURLEnabled: true}
 }
 
 // RoomUpgradeTarget returns the room version to offer when upgrading a room
@@ -55,13 +60,19 @@ func (c ServerCapabilities) RoomUpgradeTarget(current string) (id.RoomVersion, b
 	return def, curErr == nil && nextErr == nil && next > cur
 }
 
-type capProfileFields struct {
+// ProfileFieldPolicy is the homeserver's m.profile_fields permission for the current account.
+type ProfileFieldPolicy struct {
 	Enabled    bool     `json:"enabled"`
 	Allowed    []string `json:"allowed"`
 	Disallowed []string `json:"disallowed"`
 }
 
-func (p *capProfileFields) canSet(field string) bool {
+// CanSetProfileField reports whether a loaded capability permits editing this global property.
+func (c ServerCapabilities) CanSetProfileField(field ProfileField) bool {
+	return c.Loaded && c.ProfileFields.canSet(string(field))
+}
+
+func (p *ProfileFieldPolicy) canSet(field string) bool {
 	if !p.Enabled {
 		return false
 	}
@@ -74,6 +85,7 @@ func (p *capProfileFields) canSet(field string) bool {
 func parseServerCapabilities(caps *mautrix.RespCapabilities, media *mautrix.RespMediaConfig, versions *mautrix.RespVersions) ServerCapabilities {
 	out := defaultServerCapabilities()
 	out.Loaded = true
+	out.ThreadedReceipts = versions != nil && versions.ContainsGreaterOrEqual(mautrix.SpecV14)
 	if media != nil && media.UploadSize > 0 {
 		out.UploadSizeLimit = media.UploadSize
 	}
@@ -87,6 +99,7 @@ func parseServerCapabilities(caps *mautrix.RespCapabilities, media *mautrix.Resp
 		rawPF = c.Custom["uk.tcpip.msc4133.profile_fields"]
 	}
 	if pf, ok := parseProfileFields(rawPF); ok {
+		out.ProfileFields = pf
 		out.CanSetDisplayName = pf.canSet("displayname")
 		out.CanSetAvatar = pf.canSet("avatar_url")
 		out.CanSetTimeZone = pf.canSet(profileFieldTimeZone)
@@ -97,6 +110,16 @@ func parseServerCapabilities(caps *mautrix.RespCapabilities, media *mautrix.Resp
 		// supported if /versions advertises v1.16+ or MSC4133.
 		out.CanSetTimeZone = versions.Supports(mautrix.FeatureArbitraryProfileFields) ||
 			versions.Supports(mautrix.FeatureUnstableProfileFields)
+		out.ProfileFields.Enabled = out.CanSetTimeZone
+	}
+	rawPreview := c.Custom["m.preview_url"]
+	if rawPreview == nil {
+		rawPreview = c.Custom["io.element.msc4452.preview_url"]
+	}
+	if preview, ok := rawPreview.(map[string]any); ok {
+		if enabled, ok := preview["enabled"].(bool); ok {
+			out.PreviewURLEnabled = enabled
+		}
 	}
 	if rv := c.RoomVersions; rv != nil && rv.Default != "" {
 		out.DefaultRoomVersion = id.RoomVersion(rv.Default)
@@ -110,8 +133,8 @@ func parseServerCapabilities(caps *mautrix.RespCapabilities, media *mautrix.Resp
 	return out
 }
 
-func parseProfileFields(raw any) (capProfileFields, bool) {
-	var pf capProfileFields
+func parseProfileFields(raw any) (ProfileFieldPolicy, bool) {
+	var pf ProfileFieldPolicy
 	if raw == nil {
 		return pf, false
 	}
@@ -127,34 +150,45 @@ func parseProfileFields(raw any) (capProfileFields, bool) {
 func (s *Service) ServerCapabilities() ServerCapabilities {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.serverCaps
+	c := s.serverCaps
+	c.ProfileFields.Allowed = slices.Clone(c.ProfileFields.Allowed)
+	c.ProfileFields.Disallowed = slices.Clone(c.ProfileFields.Disallowed)
+	c.StableRoomVersions = slices.Clone(c.StableRoomVersions)
+	return c
 }
 
 func (s *Service) fetchServerCapabilities(ctx context.Context) {
-	if !s.client.IsLoggedIn() || s.ServerCapabilities().Loaded {
+	a := s.CurrentSignIn()
+	if a == nil || !a.hi.IsLoggedIn() || s.ServerCapabilities().Loaded {
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), serverCapabilitiesTimeout)
 	defer cancel()
-	caps, err := s.client.Client.Capabilities(ctx)
+	stop := context.AfterFunc(a.ctx, cancel)
+	defer stop()
+	caps, err := a.client.Capabilities(ctx)
 	if err != nil {
 		s.log.Warn().Err(err).Msg("Failed to fetch server capabilities")
 		return
 	}
-	if s.client.Client.SpecVersions == nil {
-		if err := s.client.CheckServerVersions(ctx); err != nil {
+	if a.client.SpecVersions == nil {
+		if err := a.hi.CheckServerVersions(ctx); err != nil {
 			s.log.Warn().Err(err).Msg("Failed to fetch server versions")
 		}
 	}
-	media, err := s.client.Client.GetMediaConfig(ctx)
+	media, err := a.client.GetMediaConfig(ctx)
 	if err != nil {
 		s.log.Warn().Err(err).Msg("Failed to fetch media config, upload limit unknown")
 	}
-	sc := parseServerCapabilities(caps, media, s.client.Client.SpecVersions)
+	sc := parseServerCapabilities(caps, media, a.client.SpecVersions)
 	s.mu.Lock()
+	if s.signIn != a || ctx.Err() != nil {
+		s.mu.Unlock()
+		return
+	}
 	s.serverCaps = sc
 	s.mu.Unlock()
-	s.media.setUploadSizeLimit(sc.UploadSizeLimit)
+	a.media.setUploadSizeLimit(sc.UploadSizeLimit)
 	s.notify()
 }
 

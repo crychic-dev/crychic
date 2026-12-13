@@ -8,7 +8,7 @@ import (
 
 	"go.mau.fi/gomuks/pkg/hicli/database"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 const (

@@ -1,0 +1,9 @@
+name: Pingwink
+id: moe.ity.pingwink
+i18n:
+  dir: ../../internal/locales
+  source: en
+build:
+  tags:
+    - goolm
+    - sqlite_fts5

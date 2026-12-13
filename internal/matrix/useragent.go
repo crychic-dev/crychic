@@ -9,7 +9,7 @@ import (
 
 	"maunium.net/go/mautrix"
 
-	"crychic"
+	"pingwink"
 )
 
 // fallbackDeviceModel names the device when the hardware model is unknown or a
@@ -44,7 +44,7 @@ func formatUserAgent(p platformInfo) string {
 	}
 	osName := uaSegment(strings.Join([]string{p.os, p.osVersion}, " "))
 	library := strings.ReplaceAll(mautrix.DefaultUserAgent, " ", "; ")
-	return fmt.Sprintf("Crychic/%s (%s; %s; %s)", crychic.Version, model, osName, library)
+	return fmt.Sprintf("Pingwink/%s (%s; %s; %s)", pingwink.Version, model, osName, library)
 }
 
 // uaSegment strips the separators of the parenthesised user agent comment so a

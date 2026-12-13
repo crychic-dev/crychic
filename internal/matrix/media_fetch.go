@@ -27,12 +27,12 @@ func (m *MediaManager) Peek(ref MediaRef) *MediaImage {
 // Fetch resolves the picture ref names from memory, the disk cache or the
 // homeserver. Concurrent callers for the same picture share one fetch.
 func (m *MediaManager) Fetch(ctx context.Context, ref MediaRef) (*MediaImage, error) {
-	return m.fetch(ctx, ref.request())
+	return m.fetch(ctx, ref.request(), nil)
 }
 
 // fetch resolves req, sharing one in-flight fetch among concurrent callers
 // and refusing keys in negative-cache backoff.
-func (m *MediaManager) fetch(ctx context.Context, req mediaRequest) (*MediaImage, error) {
+func (m *MediaManager) fetch(ctx context.Context, req mediaRequest, owner *SignIn) (*MediaImage, error) {
 	if m == nil || req.mxc == "" {
 		return nil, errNoMedia
 	}
@@ -50,7 +50,13 @@ func (m *MediaManager) fetch(ctx context.Context, req mediaRequest) (*MediaImage
 	}
 	m.mu.Unlock()
 
-	ch := m.group.DoChan(req.memKey, func() (any, error) {
+	// One observer can leave without canceling another. Revoking the
+	// authenticated owner, however, must also stop the shared transfer.
+	lifetime, flights := context.Background(), &m.group
+	if owner != nil {
+		lifetime, flights = owner.ctx, &owner.portraits
+	}
+	ch := flights.DoChan(req.memKey, func() (any, error) {
 		// Another fetch may have landed between the checks above and this
 		// call becoming the leader; re-check under the lock.
 		m.mu.Lock()
@@ -66,9 +72,15 @@ func (m *MediaManager) fetch(ctx context.Context, req mediaRequest) (*MediaImage
 			delete(m.failed, req.memKey)
 		}
 		m.mu.Unlock()
-		ctx, cancel := context.WithTimeout(context.Background(), req.timeout)
+		ctx, cancel := context.WithTimeout(lifetime, req.timeout)
 		defer cancel()
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		mi, err := m.load(ctx, req)
+		if owner != nil && !owner.Current() {
+			return nil, ErrNotLoggedIn
+		}
 		if err == nil && req.keep {
 			m.storeMem(req.memKey, mi)
 		}
@@ -112,6 +124,9 @@ func (m *MediaManager) load(ctx context.Context, req mediaRequest) (*MediaImage,
 	}
 
 	res := m.download(ctx, baseURL, token, parsed, req)
+	if ctx.Err() == context.Canceled {
+		return nil, ctx.Err()
+	}
 	if len(res.data) == 0 {
 		m.markFailed(req.memKey, res.backoff)
 		return nil, fmt.Errorf("empty media response (HTTP %d)", res.status)
@@ -137,8 +152,13 @@ func (m *MediaManager) load(ctx context.Context, req mediaRequest) (*MediaImage,
 
 // decodeBounded decodes in one of decodeSem's slots, so opening large
 // sticker or emoji packs never saturates every CPU core, and a large
-// picture also waits for largeDecodeSem's.
+// picture also waits for largeDecodeSem's. A still picture whose pixels
+// the request does not need stays bytes, for the UI to decode at the size
+// it shows it.
 func (m *MediaManager) decodeBounded(ctx context.Context, data []byte, req mediaRequest) (*MediaImage, error) {
+	if !req.pixels {
+		return decodeMedia(data, req.maxEdge, req.animated, false)
+	}
 	if cfg, _, err := image.DecodeConfig(bytes.NewReader(data)); err == nil && int64(cfg.Width)*int64(cfg.Height) >= largeDecodePixels {
 		select {
 		case m.largeDecodeSem <- struct{}{}:
@@ -153,14 +173,14 @@ func (m *MediaManager) decodeBounded(ctx context.Context, data []byte, req media
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
-	return decodeMedia(data, req.maxEdge, req.animated)
+	return decodeMedia(data, req.maxEdge, req.animated, true)
 }
 
 // decodeMedia turns fetched bytes into a MediaImage. An SVG stays a
 // document. With animated set, an animated image stays as bytes for native
-// playback; anything else decodes to a bitmap within maxEdge (0 keeps the
-// full size).
-func decodeMedia(data []byte, maxEdge int, animated bool) (*MediaImage, error) {
+// playback. A still picture stays bytes too, unless pixels is set: then it
+// decodes to a bitmap within maxEdge (0 keeps the full size).
+func decodeMedia(data []byte, maxEdge int, animated, pixels bool) (*MediaImage, error) {
 	if isSVG(data) {
 		doc, err := svgSource(data)
 		if err != nil {
@@ -170,6 +190,9 @@ func decodeMedia(data []byte, maxEdge int, animated bool) (*MediaImage, error) {
 	}
 	if animated && len(data) <= maxAnimatedImageBytes && isAnimatedImage(data) {
 		return &MediaImage{Animated: data}, nil
+	}
+	if !pixels {
+		return &MediaImage{Still: data}, nil
 	}
 	rgba, err := decodeAndScaleToRGBA(data, maxEdge)
 	if err != nil {
@@ -210,7 +233,7 @@ func (m *MediaManager) download(ctx context.Context, baseURL, token string, pars
 	if len(res.data) > 0 {
 		return res
 	}
-	if !downloadAfterThumbnail(res.status) {
+	if ctx.Err() != nil || !downloadAfterThumbnail(res.status) {
 		return res
 	}
 	return m.fetchMediaURL(ctx, client, dlURL, token, req.maxBytes, 0, nil)

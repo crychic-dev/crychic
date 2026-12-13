@@ -27,7 +27,7 @@ let
   };
 in
 writeShellApplication {
-  name = "crychic-headless";
+  name = "pingwink-headless";
   runtimeInputs = [
     coreutils
     sway-unwrapped
@@ -36,12 +36,12 @@ writeShellApplication {
   ];
   text = ''
     if [ "$#" -eq 0 ]; then
-      echo "usage: crychic-headless COMMAND [ARG...]" >&2
-      echo "env: CRYCHIC_HEADLESS_SIZE (default 1280x800), CRYCHIC_VNC_PORT (default 5900)" >&2
+      echo "usage: pingwink-headless COMMAND [ARG...]" >&2
+      echo "env: PINGWINK_HEADLESS_SIZE (default 1280x800), PINGWINK_VNC_PORT (default 5900)" >&2
       exit 2
     fi
-    size=''${CRYCHIC_HEADLESS_SIZE:-1280x800}
-    vnc_port=''${CRYCHIC_VNC_PORT:-5900}
+    size=''${PINGWINK_HEADLESS_SIZE:-1280x800}
+    vnc_port=''${PINGWINK_VNC_PORT:-5900}
 
     if [ -z "''${XDG_RUNTIME_DIR:-}" ]; then
       XDG_RUNTIME_DIR=$(mktemp -d)
@@ -89,18 +89,18 @@ writeShellApplication {
     for _ in $(seq 100); do
       [ -e "$session/env" ] && break
       if ! kill -0 "$sway_pid" 2>/dev/null; then
-        echo "crychic-headless: sway exited before the session was ready" >&2
+        echo "pingwink-headless: sway exited before the session was ready" >&2
         exit 1
       fi
       sleep 0.1
     done
     if [ ! -e "$session/env" ]; then
-      echo "crychic-headless: the session was not ready after 10 seconds" >&2
+      echo "pingwink-headless: the session was not ready after 10 seconds" >&2
       exit 1
     fi
     # shellcheck source=/dev/null
     . "$session/env"
-    echo "crychic-headless: $size on $WAYLAND_DISPLAY, VNC on 127.0.0.1:$vnc_port" >&2
+    echo "pingwink-headless: $size on $WAYLAND_DISPLAY, VNC on 127.0.0.1:$vnc_port" >&2
 
     status=0
     "$@" || status=$?

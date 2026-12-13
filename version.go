@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package crychic
+package pingwink
 
 import (
 	_ "embed"
@@ -10,12 +10,22 @@ import (
 )
 
 const (
-	repoURL        = "https://github.com/crychic-dev/crychic"
+	Name           = "Pingwink"
+	AppID          = "moe.ity.pingwink"
 	shortCommitLen = 7
 )
 
+//go:embed REPOSITORY
+var rawRepository string
+
+// Repository is the project's home, independent of the desktop identity.
+var Repository = strings.TrimSpace(rawRepository)
+
 //go:embed VERSION
 var rawVersion string
+
+//go:embed LICENSE
+var rawLicense string
 
 //go:embed go.mod
 var GoMod string
@@ -23,7 +33,13 @@ var GoMod string
 // Version is the application version loaded from VERSION.
 var Version = strings.TrimSpace(rawVersion)
 
-// buildCommit may be injected at link time via -ldflags -X crychic.buildCommit=...
+// License is the full AGPL-3.0-or-later license text loaded from LICENSE.
+var License = strings.TrimSpace(rawLicense)
+
+// LicenseSPDX is the SPDX identifier for Pingwink's license.
+const LicenseSPDX = "AGPL-3.0-or-later"
+
+// buildCommit may be injected at link time via -ldflags -X pingwink.buildCommit=...
 // when .git is absent from the build source (such as Nix sandbox builds).
 var buildCommit string
 
@@ -38,7 +54,7 @@ func CommitURL(commit string) string {
 	if commit == "" || strings.HasSuffix(commit, "-dirty") || !isHexRevision(commit) {
 		return ""
 	}
-	return repoURL + "/commit/" + commit
+	return Repository + "/commit/" + commit
 }
 
 func resolveCommit(injected string, readBuildInfo func() (*debug.BuildInfo, bool)) string {

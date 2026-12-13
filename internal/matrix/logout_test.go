@@ -13,9 +13,9 @@ import (
 	"go.mau.fi/gomuks/pkg/hicli/database"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/cache"
-	"crychic/internal/config"
-	"crychic/internal/state"
+	"pingwink/internal/cache"
+	"pingwink/internal/config"
+	"pingwink/internal/state"
 )
 
 func TestLogoutWipesStoredAccountAcrossRestart(t *testing.T) {

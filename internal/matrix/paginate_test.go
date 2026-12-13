@@ -16,7 +16,7 @@ import (
 	"go.mau.fi/util/jsontime"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 const (

@@ -13,7 +13,7 @@ import (
 	"maunium.net/go/mautrix/id"
 	"maunium.net/go/mautrix/pushrules"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 // notificationDecryptWait is how long a notification for a message that is

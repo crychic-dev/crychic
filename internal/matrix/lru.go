@@ -190,11 +190,9 @@ func (c *lruCache[K, V]) touch(key, pinned K) []K {
 	return evicted
 }
 
-// len reports the number of stored entries, including expired ones not
-// yet dropped.
-func (c *lruCache[K, V]) len() int {
-	if c == nil {
-		return 0
-	}
-	return c.order.Len()
+// setLimits changes the cache's bounds, dropping least-recently-used
+// entries until it is within them.
+func (c *lruCache[K, V]) setLimits(maxItems int, maxBytes int64) {
+	c.maxItems, c.maxBytes = maxItems, maxBytes
+	c.evictTail(nil)
 }

@@ -1,11 +1,11 @@
 {
   lib,
   pkgsBuildBuild,
-  crychic-unwrapped,
+  pingwink-unwrapped,
 }:
 
 pkgsBuildBuild.stdenvNoCC.mkDerivation (finalAttrs: {
-  pname = "crychic-app";
+  pname = "pingwink-app";
   inherit (finalAttrs.passthru.unwrapped) version;
 
   __structuredAttrs = true;
@@ -21,13 +21,12 @@ pkgsBuildBuild.stdenvNoCC.mkDerivation (finalAttrs: {
   };
 
   buildCommand = ''
-    app=$out/Applications/Crychic.app
-    install -Dm755 ${lib.getExe finalAttrs.passthru.unwrapped} $app/Contents/MacOS/crychic
+    app=$out/Applications/Pingwink.app
+    install -Dm755 ${lib.getExe finalAttrs.passthru.unwrapped} $app/Contents/MacOS/pingwink
     install -Dm644 "$infoPlist" $app/Contents/Info.plist
 
-    # The darwin icon carries its own squircle.
     for size in 16 32 48 128 256 512 1024; do
-      rsvg-convert -w $size -h $size ${../assets/logo/darwin/crychic.svg} -o icon-$size.png
+      rsvg-convert -w $size -h $size ${../assets/logo/pingwink.svg} -o icon-$size.png
     done
     mkdir -p $app/Contents/Resources
     png2icns $app/Contents/Resources/AppIcon.icns icon-*.png
@@ -36,5 +35,5 @@ pkgsBuildBuild.stdenvNoCC.mkDerivation (finalAttrs: {
     rcodesign sign $app
   '';
 
-  passthru.unwrapped = crychic-unwrapped;
+  passthru.unwrapped = pingwink-unwrapped;
 })

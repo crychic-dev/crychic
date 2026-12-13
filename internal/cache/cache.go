@@ -32,7 +32,7 @@ const (
 )
 
 // Store is a bounded local SQLite cache for immutable MXC media/avatars with
-// strict LRU + TTL eviction (Crychic's native equivalent of a browser media cache).
+// strict LRU + TTL eviction (Pingwink's native equivalent of a browser media cache).
 // Media too large for a blob, such as videos a player opens by path, live as
 // files in a directory beside the database, under the same budget.
 type Store struct {

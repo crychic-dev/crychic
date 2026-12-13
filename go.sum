@@ -20,10 +20,10 @@ github.com/clipperhouse/displaywidth v0.11.0 h1:lBc6kY44VFw+TDx4I8opi/EtL9m20WSE
 github.com/clipperhouse/displaywidth v0.11.0/go.mod h1:bkrFNkf81G8HyVqmKGxsPufD3JhNl3dSqnGhOoSD/o0=
 github.com/clipperhouse/uax29/v2 v2.7.0 h1:+gs4oBZ2gPfVrKPthwbMzWZDaAFPGYK72F0NJv2v7Vk=
 github.com/clipperhouse/uax29/v2 v2.7.0/go.mod h1:EFJ2TJMRUaplDxHKj1qAEhCtQPW2tJSwu5BF98AuoVM=
-github.com/crychic-dev/gomuks v0.0.0-20261210155304-956a269a2e6a h1:n4XyzmtcObVSPk29ZLG53FEjRUX/of4zi0yHe3kxBII=
-github.com/crychic-dev/gomuks v0.0.0-20261210155304-956a269a2e6a/go.mod h1:+gP2RMNilclcxMpqlksxpores/fcWbpN2ljVNPW2pD0=
-github.com/crychic-dev/nsgo v0.0.0-20261211142002-463c0b3d1e39 h1:joqrV9Q07jqWgHdaMxlBYUTnZn7SYqxG1W3CRowy1r8=
-github.com/crychic-dev/nsgo v0.0.0-20261211142002-463c0b3d1e39/go.mod h1:nRL6nY1efAdxqXrF4zgMnGsyPgLIdwUhAAy7DjlOByo=
+github.com/crychic-dev/gomuks v0.0.0-20261212050533-c79c9587d30f h1:iTXYO7CUyk8PfyZ8yeKpiB/NdIpX65f2TzMDMGW9R1c=
+github.com/crychic-dev/gomuks v0.0.0-20261212050533-c79c9587d30f/go.mod h1:+gP2RMNilclcxMpqlksxpores/fcWbpN2ljVNPW2pD0=
+github.com/crychic-dev/nsgo v0.0.0-20261212102329-d97e5fccfdc1 h1:lQSJFGBlpWnqJFGLJhreS7yKrVWgDRNierfnLkRk4Jo=
+github.com/crychic-dev/nsgo v0.0.0-20261212102329-d97e5fccfdc1/go.mod h1:nRL6nY1efAdxqXrF4zgMnGsyPgLIdwUhAAy7DjlOByo=
 github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=

@@ -8,7 +8,7 @@
   perSystem =
     { config, pkgs, ... }:
     let
-      inherit (config.packages) crychic;
+      inherit (config.packages) pingwink;
     in
     {
       treefmt = {
@@ -26,11 +26,11 @@
         ];
       };
 
-      checks.go = config.packages.crychic-unwrapped.overrideAttrs (finalAttrs: {
-        pname = "crychic-go-check";
-        # Reuse crychic-unwrapped's FOD so Nix does not re-vendor under a new name.
-        inherit (config.packages.crychic-unwrapped) goModules;
-        # Run vet and tests directly instead of compiling cmd/crychic first.
+      checks.go = config.packages.pingwink-unwrapped.overrideAttrs (finalAttrs: {
+        pname = "pingwink-go-check";
+        # Reuse pingwink-unwrapped's FOD so Nix does not re-vendor under a new name.
+        inherit (config.packages.pingwink-unwrapped) goModules;
+        # Run vet and tests directly instead of compiling cmd/pingwink first.
         dontBuild = true;
         doCheck = true;
         checkPhase = ''
@@ -66,7 +66,7 @@
             git
             config.treefmt.build.wrapper
           ]
-          ++ crychic.runtimeLibs
+          ++ pingwink.runtimeLibs
           ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [ (pkgs.callPackage ./debug.nix { }) ]
           ++ config.pre-commit.settings.enabledPackages;
 
@@ -77,11 +77,11 @@
           ${config.pre-commit.installationScript}
         ''
         + pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
-          export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath crychic.runtimeLibs}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath pingwink.runtimeLibs}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           export GST_PLUGIN_SYSTEM_PATH_1_0="${
-            pkgs.lib.makeSearchPathOutput "lib" "lib/gstreamer-1.0" crychic.gstPlugins
+            pkgs.lib.makeSearchPathOutput "lib" "lib/gstreamer-1.0" pingwink.gstPlugins
           }''${GST_PLUGIN_SYSTEM_PATH_1_0:+:$GST_PLUGIN_SYSTEM_PATH_1_0}"
-          export XDG_DATA_DIRS="${crychic.gsettingsPath}''${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
+          export XDG_DATA_DIRS="${pingwink.glycinDataPath}:${pingwink.gsettingsPath}''${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
         '';
       };
     };

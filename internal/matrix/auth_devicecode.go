@@ -44,7 +44,7 @@ func (s *Service) LoginDeviceCode(ctx context.Context, info *LoginInfo, onCode f
 	if info == nil || !info.SupportsDeviceCode {
 		return ErrAuthDeviceUnsupported
 	}
-	clientMetadata := crychicClientMetadata()
+	clientMetadata := pingwinkClientMetadata()
 	clientMetadata.GrantTypes = []oauth.GrantType{oauth.GrantTypeDeviceCode, oauth.GrantTypeRefreshToken}
 	clientMeta, err := s.client.API.OAuthRegisterClient(ctx, &jsoncmd.OAuthRegisterClientParams{
 		HomeserverURL:  info.HomeserverURL,

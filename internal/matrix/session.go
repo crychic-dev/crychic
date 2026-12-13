@@ -7,6 +7,7 @@ import (
 	"context"
 	"strings"
 
+	"go.mau.fi/gomuks/pkg/hicli"
 	"maunium.net/go/mautrix"
 )
 
@@ -19,19 +20,16 @@ type mediaSession interface {
 	UploadMedia(ctx context.Context, req *mautrix.ReqUploadMedia) (*mautrix.RespMediaUpload, error)
 }
 
-// hicliSession adapts Service to mediaSession. A separate type (rather than
-// methods on Service) keeps the session UploadMedia signature from colliding
-// with Service.UploadMedia, which uploads a local file for a room.
+// An old media manager must never follow a service into another sign-in.
 type hicliSession struct {
-	svc *Service
+	client *hicli.HiClient
 }
 
 func (h *hicliSession) Session() (baseURL, token string, ok bool) {
-	s := h.svc
-	if s == nil || s.client == nil || s.client.Client == nil || !s.client.IsLoggedIn() {
+	if h.client == nil || h.client.Client == nil || !h.client.IsLoggedIn() {
 		return "", "", false
 	}
-	cli := s.client.Client
+	cli := h.client.Client
 	if cli.HomeserverURL == nil || cli.AccessToken == "" {
 		return "", "", false
 	}
@@ -39,9 +37,8 @@ func (h *hicliSession) Session() (baseURL, token string, ok bool) {
 }
 
 func (h *hicliSession) UploadMedia(ctx context.Context, req *mautrix.ReqUploadMedia) (*mautrix.RespMediaUpload, error) {
-	s := h.svc
-	if s == nil || s.client == nil || s.client.Client == nil || !s.client.IsLoggedIn() {
+	if h.client == nil || h.client.Client == nil || !h.client.IsLoggedIn() {
 		return nil, ErrNotLoggedIn
 	}
-	return s.client.Client.UploadMedia(ctx, *req)
+	return h.client.Client.UploadMedia(ctx, *req)
 }

@@ -2,11 +2,11 @@
   lib,
   stdenvNoCC,
   pkgsBuildBuild,
-  crychic-unwrapped,
+  pingwink-unwrapped,
 }:
 
 pkgsBuildBuild.stdenvNoCC.mkDerivation (finalAttrs: {
-  pname = "crychic-deb";
+  pname = "pingwink-deb";
   inherit (finalAttrs.passthru.unwrapped) version;
 
   __structuredAttrs = true;
@@ -14,13 +14,13 @@ pkgsBuildBuild.stdenvNoCC.mkDerivation (finalAttrs: {
   nativeBuildInputs = [ pkgsBuildBuild.dpkg ];
 
   buildCommand = ''
-    root=crychic
-    install -Dm755 ${lib.getExe finalAttrs.passthru.unwrapped} $root/usr/bin/crychic
+    root=pingwink
+    install -Dm755 ${lib.getExe finalAttrs.passthru.unwrapped} $root/usr/bin/pingwink
     install -Dm644 -t $root/usr/share/applications \
       ${finalAttrs.passthru.unwrapped.desktopItem}/share/applications/*.desktop
-    install -Dm644 ${../assets/logo/linux/hicolor/scalable/apps/crychic.svg} \
+    install -Dm644 ${../assets/logo/pingwink.svg} \
       $root/usr/share/icons/hicolor/scalable/apps/${finalAttrs.passthru.unwrapped.appID}.svg
-    install -Dm644 ${../assets/logo/linux/hicolor/symbolic/apps/crychic-symbolic.svg} \
+    install -Dm644 ${../assets/logo/pingwink-symbolic.svg} \
       $root/usr/share/icons/hicolor/symbolic/apps/${finalAttrs.passthru.unwrapped.appID}-symbolic.svg
 
     mkdir $root/DEBIAN
@@ -33,8 +33,8 @@ pkgsBuildBuild.stdenvNoCC.mkDerivation (finalAttrs: {
       --subst-var-by description "${finalAttrs.passthru.unwrapped.meta.description}"
 
     mkdir $out
-    dpkg-deb --root-owner-group --build $root $out/crychic.deb
+    dpkg-deb --root-owner-group --build $root $out/pingwink.deb
   '';
 
-  passthru.unwrapped = crychic-unwrapped;
+  passthru.unwrapped = pingwink-unwrapped;
 })

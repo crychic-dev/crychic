@@ -19,7 +19,7 @@ import (
 	"maunium.net/go/mautrix/crypto/attachment"
 	"maunium.net/go/mautrix/event"
 
-	"crychic/internal/cache"
+	"pingwink/internal/cache"
 )
 
 // newCachedMediaManager returns a served MediaManager with a media cache of

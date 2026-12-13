@@ -13,14 +13,13 @@ import (
 
 const lockFileName = "instance.lock"
 
-// ErrAlreadyRunning reports that another Crychic process holds the exclusive
+// ErrAlreadyRunning reports that another Pingwink process holds the exclusive
 // lock for the same data directory.
-var ErrAlreadyRunning = errors.New("another Crychic instance is already running for this data directory")
+var ErrAlreadyRunning = errors.New("another Pingwink instance is already running for this data directory")
 
-// Lock represents an exclusive OS-level file lock on a Crychic data directory.
+// Lock represents an exclusive OS-level file lock on a Pingwink data directory.
 type Lock struct {
 	file *os.File
-	path string
 }
 
 // CanonicalDir normalizes a data directory path so equivalent relative paths,
@@ -60,15 +59,7 @@ func Acquire(dir string) (*Lock, error) {
 		_ = f.Close()
 		return nil, err
 	}
-	return &Lock{file: f, path: path}, nil
-}
-
-// Path returns the lock file path.
-func (l *Lock) Path() string {
-	if l == nil {
-		return ""
-	}
-	return l.path
+	return &Lock{file: f}, nil
 }
 
 // Close releases the lock and closes its underlying file descriptor.

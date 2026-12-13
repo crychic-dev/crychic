@@ -109,7 +109,7 @@ func TestSearchIndex(t *testing.T) {
 	// Messages stored before the index exists are filled in when it is built.
 	beijing := storeMessage(t, db, "!a:example.org", 1, "我们明天去北京大学吃饭")
 	english := storeMessage(t, db, "!a:example.org", 2, "plain english release notes")
-	if _, err := sqlDB.Exec(`DROP TABLE crychic_search_version`); err == nil {
+	if _, err := sqlDB.Exec(`DROP TABLE pingwink_search_version`); err == nil {
 		t.Fatal("the index exists before ensureSearchIndex")
 	}
 	if err := ensureSearchIndex(ctx, sqlDB); err != nil {
@@ -158,7 +158,7 @@ func TestSearchIndex(t *testing.T) {
 	}
 
 	// A lost trigger, as when gomuks rebuilds the event table, rebuilds the index.
-	if _, err := sqlDB.Exec(`DROP TRIGGER crychic_search_insert`); err != nil {
+	if _, err := sqlDB.Exec(`DROP TRIGGER pingwink_search_insert`); err != nil {
 		t.Fatal(err)
 	}
 	if err := ensureSearchIndex(ctx, sqlDB); err != nil {
@@ -170,7 +170,7 @@ func TestSearchIndex(t *testing.T) {
 }
 
 func TestSearchFTSTokenizerMatchesGomuks(t *testing.T) {
-	// crychic_search tokenizes words as gomuks' event_search does, so a word
+	// pingwink_search tokenizes words as gomuks' event_search does, so a word
 	// query means the same in both.
 	sqlDB, _ := openSearchDB(t)
 	var gomuks, ours string
@@ -181,11 +181,11 @@ func TestSearchFTSTokenizerMatchesGomuks(t *testing.T) {
 	if err := ensureSearchIndex(context.Background(), sqlDB); err != nil {
 		t.Fatal(err)
 	}
-	if err := sqlDB.QueryRow(q, "crychic_search").Scan(&ours); err != nil {
+	if err := sqlDB.QueryRow(q, "pingwink_search").Scan(&ours); err != nil {
 		t.Fatal(err)
 	}
 	const tokenize = "tokenize='porter unicode61 remove_diacritics 2'"
-	for name, s := range map[string]string{"event_search": gomuks, "crychic_search": ours} {
+	for name, s := range map[string]string{"event_search": gomuks, "pingwink_search": ours} {
 		if !strings.Contains(s, tokenize) {
 			t.Errorf("%s is %s, want %s", name, s, tokenize)
 		}

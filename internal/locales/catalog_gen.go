@@ -50,6 +50,10 @@ func For(cx *core.Scope) Messages {
 // its method, for code that calls the messages by name, such as a
 // binding that declares them to another language.
 var Parameters = map[string][]string{
+	"NavigationDraft":                   {"text"},
+	"NavigationUnread":                  {"count"},
+	"NavigationMentions":                {"count"},
+	"NavigationRoomOptions":             {"name"},
 	"NotifSenderMessage":                {"sender", "body"},
 	"NotifInviteSpaceFrom":              {"sender"},
 	"NotifInviteRoomFrom":               {"sender"},
@@ -99,6 +103,7 @@ var Parameters = map[string][]string{
 	"SettingsRemoveAvatarFailed":        {"err"},
 	"SettingsUseSystemTimeZoneNamed":    {"tz"},
 	"SettingsTimeZonePreview":           {"time_", "offset"},
+	"ProfileRemovePronounSet":           {"summary"},
 	"SettingsUpdateStatusFailed":        {"err"},
 	"SettingsAutoAwayMinutes":           {"count"},
 	"SettingsNotifSyncFailed":           {"err"},
@@ -310,6 +315,10 @@ var Parameters = map[string][]string{
 	"ModalOriginalWithDim":              {"w", "h"},
 	"ModalColorLabel":                   {"name"},
 	"ModalDeleteFailed":                 {"err"},
+	"GlobalSearchRemoveServer":          {"server"},
+	"GlobalSearchPeopleFailed":          {"err"},
+	"GlobalSearchPublicFailed":          {"err"},
+	"GlobalSearchJoinFailed":            {"room", "err"},
 	"ModalForwardTitleCount":            {"count"},
 	"ModalForwardedTo":                  {"room"},
 	"ModalSenderLabel":                  {"name"},
@@ -329,6 +338,10 @@ var Parameters = map[string][]string{
 // catalog.
 type Translation struct {
 	Texts                             map[string]string
+	NavigationDraft                   func(text string) string
+	NavigationUnread                  func(count int) string
+	NavigationMentions                func(count int) string
+	NavigationRoomOptions             func(name string) string
 	NotifSenderMessage                func(sender string, body string) string
 	NotifInviteSpaceFrom              func(sender string) string
 	NotifInviteRoomFrom               func(sender string) string
@@ -378,6 +391,7 @@ type Translation struct {
 	SettingsRemoveAvatarFailed        func(err string) string
 	SettingsUseSystemTimeZoneNamed    func(tz string) string
 	SettingsTimeZonePreview           func(time_ string, offset string) string
+	ProfileRemovePronounSet           func(summary string) string
 	SettingsUpdateStatusFailed        func(err string) string
 	SettingsAutoAwayMinutes           func(count int) string
 	SettingsNotifSyncFailed           func(err string) string
@@ -589,6 +603,10 @@ type Translation struct {
 	ModalOriginalWithDim              func(w string, h string) string
 	ModalColorLabel                   func(name string) string
 	ModalDeleteFailed                 func(err string) string
+	GlobalSearchRemoveServer          func(server string) string
+	GlobalSearchPeopleFailed          func(err string) string
+	GlobalSearchPublicFailed          func(err string) string
+	GlobalSearchJoinFailed            func(room string, err string) string
 	ModalForwardTitleCount            func(count int) string
 	ModalForwardedTo                  func(room string) string
 	ModalSenderLabel                  func(name string) string
@@ -612,31 +630,46 @@ const (
 	textLanguageName
 	textLanguage
 	textLanguageSystem
+	textAppearanceFollowDesktop
 	textAppearanceMode
 	textAppearanceSystem
 	textAppearanceLight
 	textAppearanceDark
 	textAppearanceColorScheme
-	textAppearanceAccent
-	textAppearanceAccentDefault
-	textAppearanceVariant
-	textAppearanceContrastHard
-	textAppearanceContrastMedium
-	textAppearanceContrastSoft
-	textAppearancePalette
-	textAppearancePaletteCopy
-	textAppearancePaletteNoWindow
-	textAppearancePaletteCopied
-	textAppearancePaletteReset
-	textAccentBlue
-	textAccentLavender
-	textAccentMauve
-	textAccentPink
-	textAccentRed
-	textAccentPeach
-	textAccentYellow
-	textAccentGreen
-	textAccentTeal
+	textColorAutomatic
+	textColorManual
+	textColorRed
+	textColorBlue
+	textColorGreen
+	textEffectBlur
+	textEffectBlurHint
+	textEffectMotion
+	textEffectMotionHint
+	textPreferencesNotSaved
+	textNavigationAll
+	textNavigationNoRooms
+	textNavigationNoMatches
+	textNavigationDiscoveryFailed
+	textNavigationDiscoveryDenied
+	textNavigationLoading
+	textNavigationFavorite
+	textNavigationMuted
+	textProfileConflict
+	textProfileSaveVersion
+	textProfileUseLatest
+	textProfileCardReadFailed
+	textAppearanceChatPattern
+	textChatPatternImage
+	textChatImageOpacity
+	textChatImageBlur
+	textChatImageFit
+	textChatImageCover
+	textChatImageContain
+	textChatPatternNight
+	textChatBackgroundImageError
+	textChatPatternNone
+	textChatPatternGarden
+	textShowPassword
 	textCommonBack
 	textCommonCancel
 	textCommonClose
@@ -662,13 +695,7 @@ const (
 	textNotifInviteRoom
 	textDateToday
 	textDateYesterday
-	textAppearanceToastLight
-	textAppearanceToastDark
-	textThemeSwitchAction
-	textThemeSwitchMenu
 	textAppResizeRoomSidebar
-	textAppResizeRightSidebar
-	textSpaceHome
 	textSpaceDMs
 	textSpaceJoinTooltip
 	textSpaceDetails
@@ -684,13 +711,10 @@ const (
 	textSidebarChipUnread
 	textSidebarChipMentions
 	textSidebarChipHideMuted
-	textSidebarChipNoSpaceRooms
 	textSidebarSortActivity
 	textSidebarSortUnreadFirst
 	textSidebarSortName
-	textSidebarShowSpaceRooms
-	textSidebarJoinRoom
-	textSidebarSearchMessages
+	textSidebarSearch
 	textSidebarRooms
 	textSidebarNotJoined
 	textSidebarNotJoinedEmpty
@@ -862,6 +886,22 @@ const (
 	textSettingsTimeZoneUpdated
 	textSettingsTimeZoneCleared
 	textSettingsStatusMessage
+	textProfilePublicFields
+	textProfileVisibility
+	textProfileBanner
+	textProfilePronouns
+	textProfileBio
+	textProfileStatus
+	textProfileAddPronouns
+	textProfileRemovePronouns
+	textProfileDiscard
+	textProfileKeepEditing
+	textProfileDiscardQuestion
+	textProfileReadFailed
+	textProfileSaveFailed
+	textProfileUnsupported
+	textProfileInvalidField
+	textProfileRetry
 	textSettingsStatusPlaceholder
 	textSettingsSetStatus
 	textSettingsClearStatus
@@ -911,6 +951,13 @@ const (
 	textSettingsPrivacyGroupIgnored
 	textSettingsPrivacyNoIgnored
 	textSettingsPrivacyGroupMedia
+	textSettingsPrivacyGroupLinks
+	textChatRemoveLinkPreview
+	textSettingsPrivacyURLPreviews
+	textSettingsPrivacyURLPreviewsDesc
+	textSettingsPrivacyURLPreviewsUnavailable
+	textSettingsPrivacyURLPreviewsEncrypted
+	textSettingsPrivacyURLPreviewsEncryptedDesc
 	textSettingsMediaPreviews
 	textSettingsMediaPreviewOn
 	textSettingsMediaPreviewPrivate
@@ -995,6 +1042,9 @@ const (
 	textSettingsDevDiagnosticEnter
 	textSettingsDevDiagnosticLeave
 	textSettingsDevDiagnosticDesc
+	textSettingsDevGroupMediaMemory
+	textSettingsDevMediaMemorySize
+	textSettingsDevMediaMemoryItems
 	textSettingsDevDiagnosticExporting
 	textSettingsDevDiagnosticUnavailable
 	textDiagnosticBanner
@@ -1144,6 +1194,7 @@ const (
 	textCmdFeedbackOutboundSessionReset
 	textErrCmdRawMsgJSON
 	textErrClientUnavailable
+	textErrDirectoryTimeout
 	textErrNoRoomSelected
 	textErrCryptoStoreUnavailable
 	textErrAuthBrowserUnsupported
@@ -1391,6 +1442,8 @@ const (
 	textChatNoMessagesDesc
 	textChatLoadingEarlier
 	textChatLoadingNewer
+	textChatRetryEarlier
+	textChatRetryNewer
 	textChatNoEarlier
 	textChatJumpToNew
 	textChatJumpToLatest
@@ -1458,6 +1511,9 @@ const (
 	textMsgRetry
 	textMsgPin
 	textMsgUnpin
+	textMsgNotice
+	textMsgShowSpoiler
+	textMsgHideSpoiler
 	textMsgEdited
 	textMsgSenderDeviceInsecure
 	textThreadTitle
@@ -1477,8 +1533,6 @@ const (
 	textMsgViewSticker
 	textMsgAddingStickerPack
 	textMsgAddedStickerPack
-	textModalJoinDesc
-	textModalJoinAddressLabel
 	textModalJoining
 	textModalJoinButton
 	textModalSearchTitle
@@ -1536,6 +1590,21 @@ const (
 	textModalDeleteDesc
 	textModalDeleteReasonPlaceholder
 	textModalForwardTitle
+	textGlobalSearchTitle
+	textGlobalSearchPlaceholder
+	textGlobalSearchJoined
+	textGlobalSearchJoinAddress
+	textGlobalSearchOtherServer
+	textGlobalSearchNetwork
+	textGlobalSearchNetworkMatrix
+	textGlobalSearchNetworkAll
+	textGlobalSearchScopeRooms
+	textGlobalSearchScopePeople
+	textGlobalSearchScopeMessages
+	textGlobalSearchPeoplePlaceholder
+	textGlobalSearchNoPeople
+	textGlobalSearchPublic
+	textGlobalSearchNoPublic
 	textModalForwardSearchPlaceholder
 	textModalForwardNoRooms
 	textModalForwardButton
@@ -1593,31 +1662,46 @@ var keyOfText = [numTexts]string{
 	"languageName",
 	"language",
 	"languageSystem",
+	"appearanceFollowDesktop",
 	"appearanceMode",
 	"appearanceSystem",
 	"appearanceLight",
 	"appearanceDark",
 	"appearanceColorScheme",
-	"appearanceAccent",
-	"appearanceAccentDefault",
-	"appearanceVariant",
-	"appearanceContrastHard",
-	"appearanceContrastMedium",
-	"appearanceContrastSoft",
-	"appearancePalette",
-	"appearancePaletteCopy",
-	"appearancePaletteNoWindow",
-	"appearancePaletteCopied",
-	"appearancePaletteReset",
-	"accentBlue",
-	"accentLavender",
-	"accentMauve",
-	"accentPink",
-	"accentRed",
-	"accentPeach",
-	"accentYellow",
-	"accentGreen",
-	"accentTeal",
+	"colorAutomatic",
+	"colorManual",
+	"colorRed",
+	"colorBlue",
+	"colorGreen",
+	"effectBlur",
+	"effectBlurHint",
+	"effectMotion",
+	"effectMotionHint",
+	"preferencesNotSaved",
+	"navigationAll",
+	"navigationNoRooms",
+	"navigationNoMatches",
+	"navigationDiscoveryFailed",
+	"navigationDiscoveryDenied",
+	"navigationLoading",
+	"navigationFavorite",
+	"navigationMuted",
+	"profileConflict",
+	"profileSaveVersion",
+	"profileUseLatest",
+	"profileCardReadFailed",
+	"appearanceChatPattern",
+	"chatPatternImage",
+	"chatImageOpacity",
+	"chatImageBlur",
+	"chatImageFit",
+	"chatImageCover",
+	"chatImageContain",
+	"chatPatternNight",
+	"chatBackgroundImageError",
+	"chatPatternNone",
+	"chatPatternGarden",
+	"showPassword",
 	"commonBack",
 	"commonCancel",
 	"commonClose",
@@ -1643,13 +1727,7 @@ var keyOfText = [numTexts]string{
 	"notifInviteRoom",
 	"dateToday",
 	"dateYesterday",
-	"appearanceToastLight",
-	"appearanceToastDark",
-	"themeSwitchAction",
-	"themeSwitchMenu",
 	"appResizeRoomSidebar",
-	"appResizeRightSidebar",
-	"spaceHome",
 	"spaceDMs",
 	"spaceJoinTooltip",
 	"spaceDetails",
@@ -1665,13 +1743,10 @@ var keyOfText = [numTexts]string{
 	"sidebarChipUnread",
 	"sidebarChipMentions",
 	"sidebarChipHideMuted",
-	"sidebarChipNoSpaceRooms",
 	"sidebarSortActivity",
 	"sidebarSortUnreadFirst",
 	"sidebarSortName",
-	"sidebarShowSpaceRooms",
-	"sidebarJoinRoom",
-	"sidebarSearchMessages",
+	"sidebarSearch",
 	"sidebarRooms",
 	"sidebarNotJoined",
 	"sidebarNotJoinedEmpty",
@@ -1843,6 +1918,22 @@ var keyOfText = [numTexts]string{
 	"settingsTimeZoneUpdated",
 	"settingsTimeZoneCleared",
 	"settingsStatusMessage",
+	"profilePublicFields",
+	"profileVisibility",
+	"profileBanner",
+	"profilePronouns",
+	"profileBio",
+	"profileStatus",
+	"profileAddPronouns",
+	"profileRemovePronouns",
+	"profileDiscard",
+	"profileKeepEditing",
+	"profileDiscardQuestion",
+	"profileReadFailed",
+	"profileSaveFailed",
+	"profileUnsupported",
+	"profileInvalidField",
+	"profileRetry",
 	"settingsStatusPlaceholder",
 	"settingsSetStatus",
 	"settingsClearStatus",
@@ -1892,6 +1983,13 @@ var keyOfText = [numTexts]string{
 	"settingsPrivacyGroupIgnored",
 	"settingsPrivacyNoIgnored",
 	"settingsPrivacyGroupMedia",
+	"settingsPrivacyGroupLinks",
+	"chatRemoveLinkPreview",
+	"settingsPrivacyURLPreviews",
+	"settingsPrivacyURLPreviewsDesc",
+	"settingsPrivacyURLPreviewsUnavailable",
+	"settingsPrivacyURLPreviewsEncrypted",
+	"settingsPrivacyURLPreviewsEncryptedDesc",
 	"settingsMediaPreviews",
 	"settingsMediaPreviewOn",
 	"settingsMediaPreviewPrivate",
@@ -1976,6 +2074,9 @@ var keyOfText = [numTexts]string{
 	"settingsDevDiagnosticEnter",
 	"settingsDevDiagnosticLeave",
 	"settingsDevDiagnosticDesc",
+	"settingsDevGroupMediaMemory",
+	"settingsDevMediaMemorySize",
+	"settingsDevMediaMemoryItems",
 	"settingsDevDiagnosticExporting",
 	"settingsDevDiagnosticUnavailable",
 	"diagnosticBanner",
@@ -2125,6 +2226,7 @@ var keyOfText = [numTexts]string{
 	"cmdFeedbackOutboundSessionReset",
 	"errCmdRawMsgJSON",
 	"errClientUnavailable",
+	"errDirectoryTimeout",
 	"errNoRoomSelected",
 	"errCryptoStoreUnavailable",
 	"errAuthBrowserUnsupported",
@@ -2372,6 +2474,8 @@ var keyOfText = [numTexts]string{
 	"chatNoMessagesDesc",
 	"chatLoadingEarlier",
 	"chatLoadingNewer",
+	"chatRetryEarlier",
+	"chatRetryNewer",
 	"chatNoEarlier",
 	"chatJumpToNew",
 	"chatJumpToLatest",
@@ -2439,6 +2543,9 @@ var keyOfText = [numTexts]string{
 	"msgRetry",
 	"msgPin",
 	"msgUnpin",
+	"msgNotice",
+	"msgShowSpoiler",
+	"msgHideSpoiler",
 	"msgEdited",
 	"msgSenderDeviceInsecure",
 	"threadTitle",
@@ -2458,8 +2565,6 @@ var keyOfText = [numTexts]string{
 	"msgViewSticker",
 	"msgAddingStickerPack",
 	"msgAddedStickerPack",
-	"modalJoinDesc",
-	"modalJoinAddressLabel",
 	"modalJoining",
 	"modalJoinButton",
 	"modalSearchTitle",
@@ -2517,6 +2622,21 @@ var keyOfText = [numTexts]string{
 	"modalDeleteDesc",
 	"modalDeleteReasonPlaceholder",
 	"modalForwardTitle",
+	"globalSearchTitle",
+	"globalSearchPlaceholder",
+	"globalSearchJoined",
+	"globalSearchJoinAddress",
+	"globalSearchOtherServer",
+	"globalSearchNetwork",
+	"globalSearchNetworkMatrix",
+	"globalSearchNetworkAll",
+	"globalSearchScopeRooms",
+	"globalSearchScopePeople",
+	"globalSearchScopeMessages",
+	"globalSearchPeoplePlaceholder",
+	"globalSearchNoPeople",
+	"globalSearchPublic",
+	"globalSearchNoPublic",
 	"modalForwardSearchPlaceholder",
 	"modalForwardNoRooms",
 	"modalForwardButton",
@@ -2567,33 +2687,35 @@ var keyOfText = [numTexts]string{
 }
 
 // textsEn are the messages without arguments in en.
-var textsEn = i18n.NewTexts("CrychicEnglishLanguageFollow systemStyleSystemLightDarkColor SchemeAccent ColorDefaultVariantHardMediumSoftPaletteCopy colorsThe palette editor needs a desktop windowPalette colors copiedResetBlueLavenderMauvePinkRedPeachYellowGreenTealBackCancelCloseContinueYesNoClearSelectorUserUnavailableCalculating...Log OutLogged outShow CrychicQuitNew messageEncrypted messageMark as ReadNew invitationInvited you to chatSpace invitationRoom invitationTodayYesterdayAppearance: LightAppearance: DarkSwitch appearanceSwitch AppearanceResize room sidebarResize right sidebarOuter SpaceDirect MessagesJoin room or spaceSpace DetailsSpace detailsOpen SpaceCopy Space IDCopied space IDView optionsSortShowConversationsBy nameUnreadMentionsNo mutedNo space roomsSort by activityUnread firstSort by nameShow rooms from spacesJoin roomSearch messagesRoomsNot JoinedNo other roomsLow PriorityInvitesInvited you to chatRoom inviteBack to roomsAcceptJoining...DeclineDeclining...Decline and IgnoreInvited byDecline and Ignore?Ignoring...No messages yetUnread rooms onlyMentions onlyHide muted roomsAll chatsDirect chats onlyGroup rooms onlyDownloadsAccount & SettingsEdit profile & accountEdit ProfileDevices & SecurityPreferencesCopy Matrix IDCopied Matrix IDAdded to favoritesRemoved from favoritesSet FavoriteUnset FavoriteMoved to low priorityRemoved from low priorityLow PriorityRemove from Low PriorityDefaultAll MessagesAllMentions & KeywordsMentionsMuteFollowOffAll DevicesThis DeviceMarked as unreadMarked as readMark as ReadMark as UnreadOpen RoomRoom DetailsJoin RoomLeave RoomCopy AddressCopied addressCopy Room IDCopied room IDUser DetailsDirect ChatMentionCopy User IDCopied user IDKick from RoomBan from RoomReport MessageReport RoomReport SpaceReport UserIgnoreUnignoreIgnore User?Ignoring...ReportReporting...Report sentThe main public Matrix homeserverHomeserver run by MozillaPrivacy-respecting public homeserverNon-profit privacy homeserverEnter a homeserver address.Signed inThe code expired. Try again.The login was declined.Enter your username and password.Enter your recovery key.Device verifiedCustom homeserverChoose a HomeserverContinue in BrowserWaiting for BrowserLog In with Another DeviceRequesting CodeUsernamePasswordLogging in...Log InScan the code, or open the link and enter the code.Login codeCopy codeCopied codeOpen in browserWaiting for approvalOpen on This DeviceThe code could not be shown.the other deviceVerification RequestAcceptDeclineWaiting for Other DeviceAccept the request on one of your other signed-in devices.Compare Emoji InsteadScan the CodeVerification codeConfirm ScanCompare EmojiThey MatchThey Don't MatchGetting KeysCopying encryption keys from your other devices.Verification CancelledEncryption Not Set UpSet up encryption in another Matrix app, then sign in here again.Enter Recovery KeyEnter your recovery key or passphrase to decrypt message history.Recovery KeyVerifying...VerifyUse Another DeviceScan a code or compare emoji with a signed-in deviceUse Recovery KeyEnter the key you saved when you set up encryptionVerify This DeviceConfirm it's you to read your encrypted messages.Device VerificationProfileAppearanceNotificationsPrivacySecurityStorageDevicesServerDevelopmentAboutConfirm Log OutCancel log outConnectedConnecting...Connection issueChange avatarRemove avatarDisplay nameSave display nameEdit display nameDisplay name updatedChoose profile avatarProfile avatar updatedProfile avatar removedAccountAvatarShown in rooms and member listsTime ZoneSave time zoneClear time zoneTime zone updatedTime zone clearedStatusWhat are you up to?Set statusClear statusStatus updatedStatus clearedPresenceShow me asAutomaticAwayAway when inactive forNeverMatrix IDHomeserverCopy homeserverCopied homeserverCurrent DeviceCopy device IDCopied device IDCould not open system settingsThis DeviceShow NotificationsBlocked in system settingsNot available on this systemOpen SettingsShow Message ContentPlay SoundAccount NotificationsGroup ChatsDirect MessagesMentionsRoom MentionsInvitationsSound for Direct MessagesSound for MentionsKeywordsAdd KeywordRemove keywordKeywords cannot contain slashesActivityPrivate Read ReceiptsClear unread counts without showing others you read their messagesSend Typing NotificationsLet others see when you are typing a messageInvitesBlock all room invitesAutomatically reject incoming room invites from all users, synced across devicesIgnored UsersNo ignored usersMediaShow Media PreviewsAlwaysPrivate RoomsNeverShow invite avatarsShow pictures of rooms and people that invite youDefaultShowHideShow mediaMedia CacheCache LimitCached MediaCache clearedRefresh devicesNo devices found.This DeviceOther DevicesInactive DevicesSession IDCopy session IDCopied session IDVerificationLast ActivityIP AddressNameVerify DeviceSign OutSign Out of Other DevicesSign Out Devices?PasswordConfirm in BrowserReturn here when doneContinueAuthentication failedSigning out...Refresh server detailsOverviewServer NameCopy server nameCopied server nameSoftwareIdentity ServerUnknownNoneProtocolSpec VersionsUnstable FeaturesCapabilitiesDefault Room VersionStable Room VersionsExperimental Room VersionsUpload Size LimitChange PasswordChange Display NameChange AvatarChange Email and PhoneAllowedNot allowedSign-inSign-in MethodsOAuth 2.0Single Sign-OnPasswordManage AccountSupportEndpointsFederation AddressServerServersRoom StateHosts an aliasContactsAdministratorSecurity ContactSupport PageVersionCommitDeveloper ToolsYou have been evicted from developer mode!You are in developer mode again!Restart in Diagnostic ModeRestart in Normal ModeRestart with detailed logs, performance recording, and a frame rate overlayPreparing diagnostics…Diagnostic mode is unavailableDiagnostic modeDiagnosticsExport Diagnostics…Save recent logs and crash reportsOpen Logs FolderView log files and crash reportsLogs folder is unavailableCopy Environment InfoCopy build, library, and system details for bug reportsEnvironment info copiedMessage deletedUnable to decryptYouStickerPhotoImageVideoAudioFileLocationMessageLoading pinned message...ReplyOriginal messageAdminsModeratorsMembersPublic (anyone can join)Invite onlyKnock to request accessSpace members or inviteSpace members, knock, or invitePrivateAnyone (world readable)All members (shared)Members since invitedMembers since joiningAllowedNot allowedEnd-to-end encryptedThe verification timed out.The devices did not match. Nothing was verified.The verification was cancelled.The other device does not support emoji verification.Could not get the encryption keys from your other devices. Try again, or use your recovery key.The verification could not be completed.DogCatLionHorseUnicornPigElephantRabbitPandaRoosterPenguinTurtleFishOctopusButterflyFlowerTreeCactusMushroomGlobeMoonCloudFireBananaAppleStrawberryCornPizzaCakeHeartSmileyRobotHatGlassesSpannerSantaThumbs UpUmbrellaHourglassClockGiftLight BulbBookPencilPaperclipScissorsLockKeyHammerTelephoneFlagTrainBicycleAeroplaneRocketTrophyBallGuitarTrumpetBellAnchorHeadphonesFolderPin<action><message><html><json>[message]<room><@user:server><@user:server> [reason]<text><name>Send an action messageSend a notice messageSend an unformatted plain-text messageSend a message written in HTMLSend a message from raw JSON contentSend a message ending with ¯\\_(ツ)_/¯Send a message ending with (╯°□°)╯︵ ┻━┻Send a message ending with ┬─┬ノ( º _ ºノ)Join a room by #alias:server or !room_idLeave the current roomInvite a user to this roomKick a user from this roomBan a user from this roomUnban a user from this roomSet this room's topicSet this room's nameChange your global display nameChange your display name in this roomReset outbound encryption session for this roomLeft roomRoom topic updatedRoom name updatedDisplay name updatedRoom display name updatedOutbound encryption session reset/rawmsg expects a JSON objectClient unavailableNo room selectedEncryption store unavailableHomeserver does not support browser loginThis homeserver does not support logging in with another deviceNot logged inLarger than the media cache limitToo many pixels to showA verification is already in progressNo verification request to acceptNothing to confirmEmoji comparison is not availableYour homeserver does not support this kind of reportThis user has blocked room invitesNotification settings have not loaded yetInvalid time zoneYour homeserver does not support profile time zonesYou cannot ignore yourselfThere are no room keys to exportThis is not a valid key fileWrong passphrase, or the key file is damagedYour homeserver does not allow leaving the server notices roomNo messages around this dateYour homeserver does not support jumping to a dateThis message cannot be forwardedThis message is too large to forwardAttachmentsMediaFilesNo MediaPictures and videos shared in this room will appear here.No FilesFiles shared in this room will appear here.View imageView ImagePlay videoPlay VideoOpen in Another AppOpen in another appDownloadDownload attachmentDownloading attachmentDownloading...SavedCopy ImageCopied imageCopy File NameCopied file nameDownloadsNo DownloadsFiles you download from rooms will appear here.Download failedNo application available to open this fileFromShow in folderShow in FolderRemove from ListUpload filesUploadCould not open file pickerCould not attach dropped itemPreview & edit imageUploading...Upload failedReadyRetry uploadRemoveEmojiStickerInlineSend custom reactionFilter custom emojis...Search custom emojisClear filterRecentPackNo matching custom emojisFilter stickers...Search stickersNo sticker packs availableNo matching stickersMore reactionsRemove ReactionAdd ReactionSave to Personal PackAdd PackAdding emoji pack...Added emoji packOpen Pack RoomCopy Image URLCopy EmojiCopied image URLCopied reactionInvite to RoomEnter the Matrix ID of the person you want to invite to this room.Enter a user ID to invite.InviteInviting...Ban MemberKick MemberReason (optional)Optional reasonBanBanning...KickKicking...Banned UsersNo banned users in this room.UnbanUnbanning...SettingsSettings savedChoose room avatarChoose space avatarSelectAvatar updatedAvatar removedShown in the list and headerNameRoom nameSpace nameTopicWhat is this room about?What is this space about?Who Can JoinInvite onlyKnockPublicRestrictedPublic DirectoryChecking directory status...Listed in your homeserver's public directoryNot listed in the public directoryUpdating...UnpublishPublishPublished to public directoryRemoved from public directoryAdding...AddUpgrading...VerifiedTrusted (TOFU)Key changedBlockedUnverifiedMembersSearch membersInvite userDetailsNo details available.SpaceRoomEncryptedView membersThis room has been upgraded.Open New RoomAboutPrimarySet as primary addressCopy addressRemove addressShow fewer addressesRoom IDSpace IDCopy IDCopied IDSpacesAddressesEncryptionNot encryptedHistory VisibilityGuest AccessFederationEnabledDisabled (local server only)Access & PrivacyLoadUnloadUnloading...Custom Emoji PacksYour RoleCreatorCreatedRoom VersionUnknownLeaving...Confirm LeaveLeave SpaceSaving...Save ChangesStarting direct chat...No user details available.OnlineIdleOfflineUser IDCopy user IDRole in RoomMutual RoomsLoading mutual rooms...No mutual roomsCould not load mutual roomsShow fewerLocal TimeMemberModeratorAdminRoleRemove this member from the roomRemove and prevent from rejoiningModerationEncryption & SecurityVerification StatusChecking devices...Identity key changedIdentity StatusMaster KeyCopy master keyCopied master keyIdentity Key ChangedReset trust if you verified this user's new keyResetting...Trust New KeyTrusted updated identity keyStarting...Direct MessageStart Direct ChatSeveral people are typing...Remove or retry failed uploads firstWait for upload to finishMessage unpinnedMessage pinnedJump to pinned messageJump to noticePinned messageAll pinned messagesHide pinned messageBack to roomsRoom detailsOfficial notices from your homeserverSearch messagesJump to dateLoading messages…No MessagesMessages in this room will appear here.Loading earlier messages…Loading newer messages…No earlier messagesJump to new messagesJump to latest messagesGo to bottomUnread messagesCouldn't load the first unread messageDrop files to uploadRelease to attach to this messageReplying toJump to replied messageJump to messageCancel replyJump to edited messageCancel editCancel edit (Esc)Attach file or imageWrite a messageEmojis & stickersSave editSend messageSend message (Ctrl+Enter without format)Original message not loadedOriginal message not found in historyAttachmentAudio fileVideo fileFile attachmentLocationOpen in MapThis server has reached its monthly active user limitThis server has reached a usage limitContact Server AdministratorCopy CoordinatesCopied coordinatesSenderForwarded messageCopy LinkCopied linkJump to MessageReplyEditCopy TextCopiedCopied messageCopy Message LinkCopied message linkPropertiesSelectCopyCopy ConversationGenerateGenerate ImageCancel SelectionCouldn't export imageDeleteView user detailsExpand room updatesCollapse room updatesHideRetry SendCancel SendSendingSending...Failed to sendRetryPinUnpinEditedSent from a device its owner has not verifiedThreadBack to chatOpen threadReply in threadReply in ThreadForwardThreadsAllMy ThreadsNo threads yetYou have not taken part in any threadThreads could not be loadedRetryView stickerView StickerAdding sticker pack...Added sticker packEnter a room address or ID.AddressJoining...JoinSearch MessagesLocalServerMentionsSearch messages...SearchRecent MentionsLoading...RefreshNo recent mentions found.No matching messages.Updated imageCould not encode imageAdded edited image to composerImage PreviewImageVideo PlayerCan't play this videoCan't show this pictureEdit imageZoom outReset zoomReset ZoomZoom inOriginal resolutionLoad full original resolutionOriginalSaving imageSave videoSaving videoSave imageSaved · Open in another appRedYellowGreenBlueWhiteBlackSmall brushMedium brushLarge brushDrawCropRotate leftRotate rightUndoApply CropDonePreviousNextJump to message in chatDelete MessageThis message will be permanently deleted for everyone in the room.Why is this message being deleted?Forward MessageSearch roomsNo rooms to forward toForwardForwarding...Message PropertiesEvent IDCopied event IDSenderTimestampTypeEvent SourceDecryptedCopy SourceCopied event sourceCopied sourceEnter a shortcode.Not connected.Saved sticker to Personal PackChoose a shortcode to use this custom emoji in any room.ShortcodeSaveLeave Room?Pinned MessagesNo pinned messages in this room.Unpin messageSigned InSign In FailedYou are signed in to Crychic. You can close this tab.State mismatch. Please try again.Missing authorization code.Missing login token.Crychic closed unexpectedly last timeSave Report…Room KeysA key file lets another device read your encrypted message historyExport Room KeysImport Room KeysChoose Key FileAnyone with this file and its passphrase can read your encrypted messages.PassphraseConfirm PassphraseEnter a passphrasePassphrases do not matchExportExporting…ImportImporting…",
+var textsEn = i18n.NewTexts("PingwinkEnglishLanguageFollow systemFollow desktopLight and darkSystemLightDarkColorsAutomaticCustomRedBlueGreenBackground blurSoften what’s behind messages and popupsAnimationsFollow reduced motion preferencesSettings couldn’t be saved.All roomsNo rooms hereNo matching roomsCould not load other roomsYou cannot view other rooms in this spaceLoading roomsFavoriteMutedThis field changed on another device. Use the latest value or save your version.Save my versionUse latest valueCould not load the latest profile.Chat backgroundCustom imageOpacityBlurImage fitFillFit entire imageStarry NightCould not use this background imageNoneLittle GardenShow passwordBackCancelCloseContinueYesNoClearSelectorUserUnavailableCalculating...Log OutLogged outShow PingwinkQuitNew messageEncrypted messageMark as ReadNew invitationInvited you to chatSpace invitationRoom invitationTodayYesterdayResize room sidebarDirect MessagesJoin room or spaceSpace DetailsSpace detailsOpen SpaceCopy Space IDCopied space IDView optionsSortShowConversationsBy nameUnreadMentionsNo mutedSort by activityUnread firstSort by nameSearchRoomsNot JoinedNo other roomsLow PriorityInvitesInvited you to chatRoom inviteBack to roomsAcceptJoining...DeclineDeclining...Decline and IgnoreInvited byDecline and Ignore?Ignoring...No messages yetUnread rooms onlyMentions onlyHide muted roomsAll chatsDirect chats onlyGroup rooms onlyDownloadsAccount & SettingsEdit profile & accountEdit ProfileDevices & SecurityPreferencesCopy Matrix IDCopied Matrix IDAdded to favoritesRemoved from favoritesSet FavoriteUnset FavoriteMoved to low priorityRemoved from low priorityLow PriorityRemove from Low PriorityDefaultAll MessagesAllMentions & KeywordsMentionsMuteFollowOffAll DevicesThis DeviceMarked as unreadMarked as readMark as ReadMark as UnreadOpen RoomRoom DetailsJoin RoomLeave RoomCopy AddressCopied addressCopy Room IDCopied room IDUser DetailsDirect ChatMentionCopy User IDCopied user IDKick from RoomBan from RoomReport MessageReport RoomReport SpaceReport UserIgnoreUnignoreIgnore User?Ignoring...ReportReporting...Report sentThe main public Matrix homeserverHomeserver run by MozillaPrivacy-respecting public homeserverNon-profit privacy homeserverEnter a homeserver address.Signed inThe code expired. Try again.The login was declined.Enter your username and password.Enter your recovery key.Device verifiedCustom homeserverChoose a HomeserverContinue in BrowserWaiting for BrowserLog In with Another DeviceRequesting CodeUsernamePasswordLogging in...Log InScan the code, or open the link and enter the code.Login codeCopy codeCopied codeOpen in browserWaiting for approvalOpen on This DeviceThe code could not be shown.the other deviceVerification RequestAcceptDeclineWaiting for Other DeviceAccept the request on one of your other signed-in devices.Compare Emoji InsteadScan the CodeVerification codeConfirm ScanCompare EmojiThey MatchThey Don't MatchGetting KeysCopying encryption keys from your other devices.Verification CancelledEncryption Not Set UpSet up encryption in another Matrix app, then sign in here again.Enter Recovery KeyEnter your recovery key or passphrase to decrypt message history.Recovery KeyVerifying...VerifyUse Another DeviceScan a code or compare emoji with a signed-in deviceUse Recovery KeyEnter the key you saved when you set up encryptionVerify This DeviceConfirm it's you to read your encrypted messages.Device VerificationProfileAppearanceNotificationsPrivacySecurityStorageDevicesServerDevelopmentAboutConfirm Log OutCancel log outConnectedConnecting...Connection issueChange avatarRemove avatarDisplay nameSave display nameEdit display nameDisplay name updatedChoose profile avatarProfile avatar updatedProfile avatar removedAccountAvatarShown in rooms and member listsTime ZoneSave time zoneClear time zoneTime zone updatedTime zone clearedPresence messagePublic profilePeople who can view your Matrix profile can see these details.BannerPronounsAbout meCustom statusAdd pronounsRemove pronounsDiscard changesKeep editingDiscard your unsaved changes?Could not load your profile.Could not save changes. Try again.Your homeserver does not allow editing this field.Check the value and try again.Try againWhat are you up to?Set statusClear statusStatus updatedStatus clearedPresenceShow me asAutomaticAwayAway when inactive forNeverMatrix IDHomeserverCopy homeserverCopied homeserverCurrent DeviceCopy device IDCopied device IDCould not open system settingsThis DeviceShow NotificationsBlocked in system settingsNot available on this systemOpen SettingsShow Message ContentPlay SoundAccount NotificationsGroup ChatsDirect MessagesMentionsRoom MentionsInvitationsSound for Direct MessagesSound for MentionsKeywordsAdd KeywordRemove keywordKeywords cannot contain slashesActivityPrivate Read ReceiptsClear unread counts without showing others you read their messagesSend Typing NotificationsLet others see when you are typing a messageInvitesBlock all room invitesAutomatically reject incoming room invites from all users, synced across devicesIgnored UsersNo ignored usersMediaLinksRemove link previewLink PreviewsYour server fetches a summary of links in messagesYour server does not provide link previewsPreviews in Encrypted RoomsYour server will see links from encrypted messagesShow Media PreviewsAlwaysPrivate RoomsNeverShow invite avatarsShow pictures of rooms and people that invite youDefaultShowHideShow mediaMedia CacheCache LimitCached MediaCache clearedRefresh devicesNo devices found.This DeviceOther DevicesInactive DevicesSession IDCopy session IDCopied session IDVerificationLast ActivityIP AddressNameVerify DeviceSign OutSign Out of Other DevicesSign Out Devices?PasswordConfirm in BrowserReturn here when doneContinueAuthentication failedSigning out...Refresh server detailsOverviewServer NameCopy server nameCopied server nameSoftwareIdentity ServerUnknownNoneProtocolSpec VersionsUnstable FeaturesCapabilitiesDefault Room VersionStable Room VersionsExperimental Room VersionsUpload Size LimitChange PasswordChange Display NameChange AvatarChange Email and PhoneAllowedNot allowedSign-inSign-in MethodsOAuth 2.0Single Sign-OnPasswordManage AccountSupportEndpointsFederation AddressServerServersRoom StateHosts an aliasContactsAdministratorSecurity ContactSupport PageVersionCommitDeveloper ToolsYou have been evicted from developer mode!You are in developer mode again!Restart in Diagnostic ModeRestart in Normal ModeRestart with detailed logs, performance recording, and a frame rate overlayMedia Cache in MemorySize LimitItem LimitPreparing diagnostics…Diagnostic mode is unavailableDiagnostic modeDiagnosticsExport Diagnostics…Save recent logs and crash reportsOpen Logs FolderView log files and crash reportsLogs folder is unavailableCopy Environment InfoCopy build, library, and system details for bug reportsEnvironment info copiedMessage deletedUnable to decryptYouStickerPhotoImageVideoAudioFileLocationMessageLoading pinned message...ReplyOriginal messageAdminsModeratorsMembersPublic (anyone can join)Invite onlyKnock to request accessSpace members or inviteSpace members, knock, or invitePrivateAnyone (world readable)All members (shared)Members since invitedMembers since joiningAllowedNot allowedEnd-to-end encryptedThe verification timed out.The devices did not match. Nothing was verified.The verification was cancelled.The other device does not support emoji verification.Could not get the encryption keys from your other devices. Try again, or use your recovery key.The verification could not be completed.DogCatLionHorseUnicornPigElephantRabbitPandaRoosterPenguinTurtleFishOctopusButterflyFlowerTreeCactusMushroomGlobeMoonCloudFireBananaAppleStrawberryCornPizzaCakeHeartSmileyRobotHatGlassesSpannerSantaThumbs UpUmbrellaHourglassClockGiftLight BulbBookPencilPaperclipScissorsLockKeyHammerTelephoneFlagTrainBicycleAeroplaneRocketTrophyBallGuitarTrumpetBellAnchorHeadphonesFolderPin<action><message><html><json>[message]<room><@user:server><@user:server> [reason]<text><name>Send an action messageSend a notice messageSend an unformatted plain-text messageSend a message written in HTMLSend a message from raw JSON contentSend a message ending with ¯\\_(ツ)_/¯Send a message ending with (╯°□°)╯︵ ┻━┻Send a message ending with ┬─┬ノ( º _ ºノ)Join a room by #alias:server or !room_idLeave the current roomInvite a user to this roomKick a user from this roomBan a user from this roomUnban a user from this roomSet this room's topicSet this room's nameChange your global display nameChange your display name in this roomReset outbound encryption session for this roomLeft roomRoom topic updatedRoom name updatedDisplay name updatedRoom display name updatedOutbound encryption session reset/rawmsg expects a JSON objectClient unavailableThe server's room directory did not respondNo room selectedEncryption store unavailableHomeserver does not support browser loginThis homeserver does not support logging in with another deviceNot logged inLarger than the media cache limitToo many pixels to showA verification is already in progressNo verification request to acceptNothing to confirmEmoji comparison is not availableYour homeserver does not support this kind of reportThis user has blocked room invitesNotification settings have not loaded yetInvalid time zoneYour homeserver does not support profile time zonesYou cannot ignore yourselfThere are no room keys to exportThis is not a valid key fileWrong passphrase, or the key file is damagedYour homeserver does not allow leaving the server notices roomNo messages around this dateYour homeserver does not support jumping to a dateThis message cannot be forwardedThis message is too large to forwardAttachmentsMediaFilesNo MediaPictures and videos shared in this room will appear here.No FilesFiles shared in this room will appear here.View imageView ImagePlay videoPlay VideoOpen in Another AppOpen in another appDownloadDownload attachmentDownloading attachmentDownloading...SavedCopy ImageCopied imageCopy File NameCopied file nameDownloadsNo DownloadsFiles you download from rooms will appear here.Download failedNo application available to open this fileFromShow in folderShow in FolderRemove from ListUpload filesUploadCould not open file pickerCould not attach dropped itemPreview & edit imageUploading...Upload failedReadyRetry uploadRemoveEmojiStickerInlineSend custom reactionFilter custom emojis...Search custom emojisClear filterRecentPackNo matching custom emojisFilter stickers...Search stickersNo sticker packs availableNo matching stickersMore reactionsRemove ReactionAdd ReactionSave to Personal PackAdd PackAdding emoji pack...Added emoji packOpen Pack RoomCopy Image URLCopy EmojiCopied image URLCopied reactionInvite to RoomEnter the Matrix ID of the person you want to invite to this room.Enter a user ID to invite.InviteInviting...Ban MemberKick MemberReason (optional)Optional reasonBanBanning...KickKicking...Banned UsersNo banned users in this room.UnbanUnbanning...SettingsSettings savedChoose room avatarChoose space avatarSelectAvatar updatedAvatar removedShown in the list and headerNameRoom nameSpace nameTopicWhat is this room about?What is this space about?Who Can JoinInvite onlyKnockPublicRestrictedPublic DirectoryChecking directory status...Listed in your homeserver's public directoryNot listed in the public directoryUpdating...UnpublishPublishPublished to public directoryRemoved from public directoryAdding...AddUpgrading...VerifiedTrusted (TOFU)Key changedBlockedUnverifiedMembersSearch membersInvite userDetailsNo details available.SpaceRoomEncryptedView membersThis room has been upgraded.Open New RoomAboutPrimarySet as primary addressCopy addressRemove addressShow fewer addressesRoom IDSpace IDCopy IDCopied IDSpacesAddressesEncryptionNot encryptedHistory VisibilityGuest AccessFederationEnabledDisabled (local server only)Access & PrivacyLoadUnloadUnloading...Custom Emoji PacksYour RoleCreatorCreatedRoom VersionUnknownLeaving...Confirm LeaveLeave SpaceSaving...Save ChangesStarting direct chat...No user details available.OnlineIdleOfflineUser IDCopy user IDRole in RoomMutual RoomsLoading mutual rooms...No mutual roomsCould not load mutual roomsShow fewerLocal TimeMemberModeratorAdminRoleRemove this member from the roomRemove and prevent from rejoiningModerationEncryption & SecurityVerification StatusChecking devices...Identity key changedIdentity StatusMaster KeyCopy master keyCopied master keyIdentity Key ChangedReset trust if you verified this user's new keyResetting...Trust New KeyTrusted updated identity keyStarting...Direct MessageStart Direct ChatSeveral people are typing...Remove or retry failed uploads firstWait for upload to finishMessage unpinnedMessage pinnedJump to pinned messageJump to noticePinned messageAll pinned messagesHide pinned messageBack to roomsRoom detailsOfficial notices from your homeserverSearch this roomJump to dateLoading messages…No MessagesMessages in this room will appear here.Loading earlier messages…Loading newer messages…Retry loading earlier messagesRetry loading newer messagesNo earlier messagesJump to new messagesJump to latest messagesGo to bottomUnread messagesCouldn't load the first unread messageDrop files to uploadRelease to attach to this messageReplying toJump to replied messageJump to messageCancel replyJump to edited messageCancel editCancel edit (Esc)Attach file or imageWrite a messageEmojis & stickersSave editSend messageSend message (Ctrl+Enter without format)Original message not loadedOriginal message not found in historyAttachmentAudio fileVideo fileFile attachmentLocationOpen in MapThis server has reached its monthly active user limitThis server has reached a usage limitContact Server AdministratorCopy CoordinatesCopied coordinatesSenderForwarded messageCopy LinkCopied linkJump to MessageReplyEditCopy TextCopiedCopied messageCopy Message LinkCopied message linkPropertiesSelectCopyCopy ConversationGenerateGenerate ImageCancel SelectionCouldn't export imageDeleteView user detailsExpand room updatesCollapse room updatesHideRetry SendCancel SendSendingSending...Failed to sendRetryPinUnpinNoticeShow spoilerHide spoilerEditedSent from a device its owner has not verifiedThreadBack to chatOpen threadReply in threadReply in ThreadForwardThreadsAllMy ThreadsNo threads yetYou have not taken part in any threadThreads could not be loadedRetryView stickerView StickerAdding sticker pack...Added sticker packJoining...JoinSearch This RoomLocalServerMentionsSearch messages...SearchRecent MentionsLoading...RefreshNo recent mentions found.No matching messages.Updated imageCould not encode imageAdded edited image to composerImage PreviewImageVideo PlayerCan't play this videoCan't show this pictureEdit imageZoom outReset zoomReset ZoomZoom inOriginal resolutionLoad full original resolutionOriginalSaving imageSave videoSaving videoSave imageSaved · Open in another appRedYellowGreenBlueWhiteBlackSmall brushMedium brushLarge brushDrawCropRotate leftRotate rightUndoApply CropDonePreviousNextJump to message in chatDelete MessageThis message will be permanently deleted for everyone in the room.Why is this message being deleted?Forward MessageSearchSearch rooms or enter an addressJoinedJoin by addressOther serverNetworkMatrixAll networksRoomsPeopleMessagesSearch people or enter a user IDNo people foundPublic roomsNo public rooms foundSearch roomsNo rooms to forward toForwardForwarding...Message PropertiesEvent IDCopied event IDSenderTimestampTypeEvent SourceDecryptedCopy SourceCopied event sourceCopied sourceEnter a shortcode.Not connected.Saved sticker to Personal PackChoose a shortcode to use this custom emoji in any room.ShortcodeSaveLeave Room?Pinned MessagesNo pinned messages in this room.Unpin messageSigned InSign In FailedYou are signed in to Pingwink. You can close this tab.State mismatch. Please try again.Missing authorization code.Missing login token.Pingwink closed unexpectedly last timeSave Report…Room KeysA key file lets another device read your encrypted message historyExport Room KeysImport Room KeysChoose Key FileAnyone with this file and its passphrase can read your encrypted messages.PassphraseConfirm PassphraseEnter a passphrasePassphrases do not matchExportExporting…ImportImporting…",
 	[]uint16{
-		7, 7, 8, 13, 5, 6, 5, 4, 12, 12, 7, 7, 4, 6, 4, 7,
-		11, 41, 21, 5, 4, 8, 5, 4, 3, 5, 6, 5, 4, 4, 6, 5,
-		8, 3, 2, 5, 6, 2, 4, 11, 14, 7, 10, 12, 4, 11, 17, 12,
-		14, 19, 16, 15, 5, 9, 17, 16, 17, 17, 19, 20, 11, 15, 18, 13,
-		13, 10, 13, 15, 12, 4, 4, 13, 7, 6, 8, 8, 14, 16, 12, 12,
-		22, 9, 15, 5, 10, 14, 12, 7, 19, 11, 13, 6, 10, 7, 12, 18,
-		10, 19, 11, 15, 17, 13, 16, 9, 17, 16, 9, 18, 22, 12, 18, 11,
-		14, 16, 18, 22, 12, 14, 21, 25, 12, 24, 7, 12, 3, 19, 8, 4,
-		6, 3, 11, 11, 16, 14, 12, 14, 9, 12, 9, 10, 12, 14, 12, 14,
-		12, 11, 7, 12, 14, 14, 13, 14, 11, 12, 11, 6, 8, 12, 11, 6,
-		12, 11, 33, 25, 36, 29, 27, 9, 28, 23, 33, 24, 15, 17, 19, 19,
-		19, 26, 15, 8, 8, 13, 6, 51, 10, 9, 11, 15, 20, 19, 28, 16,
-		20, 6, 7, 24, 58, 21, 13, 17, 12, 13, 10, 16, 12, 48, 22, 21,
-		65, 18, 65, 12, 12, 6, 18, 52, 16, 50, 18, 49, 19, 7, 10, 13,
-		7, 8, 7, 7, 6, 11, 5, 15, 14, 9, 13, 16, 13, 13, 12, 17,
-		17, 20, 21, 22, 22, 7, 6, 31, 9, 14, 15, 17, 17, 6, 19, 10,
-		12, 14, 14, 8, 10, 9, 4, 22, 5, 9, 10, 15, 17, 14, 14, 16,
-		30, 11, 18, 26, 28, 13, 20, 10, 21, 11, 15, 8, 13, 11, 25, 18,
-		8, 11, 14, 31, 8, 21, 66, 25, 44, 7, 22, 80, 13, 16, 5, 19,
-		6, 13, 5, 19, 49, 7, 4, 4, 10, 11, 11, 12, 13, 15, 17, 11,
-		13, 16, 10, 15, 17, 12, 13, 10, 4, 13, 8, 25, 17, 8, 18, 21,
-		8, 21, 14, 22, 8, 11, 16, 18, 8, 15, 7, 4, 8, 13, 17, 12,
-		20, 20, 26, 17, 15, 19, 13, 22, 7, 11, 7, 15, 9, 14, 8, 14,
-		7, 9, 18, 6, 7, 10, 14, 8, 13, 16, 12, 7, 6, 15, 42, 32,
-		26, 22, 75, 24, 30, 15, 11, 21, 34, 16, 32, 26, 21, 55, 23, 15,
+		8, 7, 8, 13, 14, 14, 6, 5, 4, 6, 9, 6, 3, 4, 5, 15,
+		42, 10, 33, 29, 9, 13, 17, 26, 41, 13, 8, 5, 80, 15, 16, 34,
+		15, 12, 7, 4, 9, 4, 16, 12, 35, 4, 13, 13, 4, 6, 5, 8,
+		3, 2, 5, 6, 2, 4, 11, 14, 7, 10, 13, 4, 11, 17, 12, 14,
+		19, 16, 15, 5, 9, 19, 15, 18, 13, 13, 10, 13, 15, 12, 4, 4,
+		13, 7, 6, 8, 8, 16, 12, 12, 6, 5, 10, 14, 12, 7, 19, 11,
+		13, 6, 10, 7, 12, 18, 10, 19, 11, 15, 17, 13, 16, 9, 17, 16,
+		9, 18, 22, 12, 18, 11, 14, 16, 18, 22, 12, 14, 21, 25, 12, 24,
+		7, 12, 3, 19, 8, 4, 6, 3, 11, 11, 16, 14, 12, 14, 9, 12,
+		9, 10, 12, 14, 12, 14, 12, 11, 7, 12, 14, 14, 13, 14, 11, 12,
+		11, 6, 8, 12, 11, 6, 12, 11, 33, 25, 36, 29, 27, 9, 28, 23,
+		33, 24, 15, 17, 19, 19, 19, 26, 15, 8, 8, 13, 6, 51, 10, 9,
+		11, 15, 20, 19, 28, 16, 20, 6, 7, 24, 58, 21, 13, 17, 12, 13,
+		10, 16, 12, 48, 22, 21, 65, 18, 65, 12, 12, 6, 18, 52, 16, 50,
+		18, 49, 19, 7, 10, 13, 7, 8, 7, 7, 6, 11, 5, 15, 14, 9,
+		13, 16, 13, 13, 12, 17, 17, 20, 21, 22, 22, 7, 6, 31, 9, 14,
+		15, 17, 17, 16, 14, 62, 6, 8, 8, 13, 12, 15, 15, 12, 29, 28,
+		34, 50, 30, 9, 19, 10, 12, 14, 14, 8, 10, 9, 4, 22, 5, 9,
+		10, 15, 17, 14, 14, 16, 30, 11, 18, 26, 28, 13, 20, 10, 21, 11,
+		15, 8, 13, 11, 25, 18, 8, 11, 14, 31, 8, 21, 66, 25, 44, 7,
+		22, 80, 13, 16, 5, 5, 19, 13, 50, 42, 27, 50, 19, 6, 13, 5,
+		19, 49, 7, 4, 4, 10, 11, 11, 12, 13, 15, 17, 11, 13, 16, 10,
+		15, 17, 12, 13, 10, 4, 13, 8, 25, 17, 8, 18, 21, 8, 21, 14,
+		22, 8, 11, 16, 18, 8, 15, 7, 4, 8, 13, 17, 12, 20, 20, 26,
+		17, 15, 19, 13, 22, 7, 11, 7, 15, 9, 14, 8, 14, 7, 9, 18,
+		6, 7, 10, 14, 8, 13, 16, 12, 7, 6, 15, 42, 32, 26, 22, 75,
+		21, 10, 10, 24, 30, 15, 11, 21, 34, 16, 32, 26, 21, 55, 23, 15,
 		17, 3, 7, 5, 5, 5, 5, 4, 8, 7, 25, 5, 16, 6, 10, 7,
 		24, 11, 23, 23, 31, 7, 23, 20, 21, 21, 7, 11, 20, 27, 48, 31,
 		53, 95, 40, 3, 3, 4, 5, 7, 3, 8, 6, 5, 7, 7, 6, 4,
@@ -2602,64 +2724,68 @@ var textsEn = i18n.NewTexts("CrychicEnglishLanguageFollow systemStyleSystemLight
 		8, 4, 3, 6, 9, 4, 5, 7, 9, 6, 6, 4, 6, 7, 4, 6,
 		10, 6, 3, 8, 9, 6, 6, 9, 6, 14, 23, 6, 6, 22, 21, 38,
 		30, 36, 40, 55, 52, 40, 22, 26, 26, 25, 27, 21, 20, 31, 37, 47,
-		9, 18, 17, 20, 25, 33, 29, 18, 16, 28, 41, 63, 13, 33, 23, 37,
-		33, 18, 33, 52, 34, 41, 17, 51, 26, 32, 28, 44, 62, 28, 50, 32,
-		36, 11, 5, 5, 8, 57, 8, 43, 10, 10, 10, 10, 19, 19, 8, 19,
-		22, 14, 5, 10, 12, 14, 16, 9, 12, 47, 15, 42, 4, 14, 14, 16,
-		12, 6, 26, 29, 20, 12, 13, 5, 12, 6, 5, 7, 6, 20, 23, 20,
-		12, 6, 4, 25, 18, 15, 26, 20, 14, 15, 12, 21, 8, 20, 16, 14,
-		14, 10, 16, 15, 14, 66, 26, 6, 11, 10, 11, 17, 15, 3, 10, 4,
-		10, 12, 29, 5, 12, 8, 14, 18, 19, 6, 14, 14, 28, 4, 9, 10,
-		5, 24, 25, 12, 11, 5, 6, 10, 16, 28, 44, 34, 11, 9, 7, 29,
-		29, 9, 3, 12, 8, 14, 11, 7, 10, 7, 14, 11, 7, 21, 5, 4,
-		9, 12, 28, 13, 5, 7, 22, 12, 14, 20, 7, 8, 7, 9, 6, 9,
-		10, 13, 18, 12, 10, 7, 28, 16, 4, 6, 12, 18, 9, 7, 7, 12,
-		7, 10, 13, 11, 9, 12, 23, 26, 6, 4, 7, 7, 12, 12, 12, 23,
-		15, 27, 10, 10, 6, 9, 5, 4, 32, 33, 10, 21, 19, 19, 20, 15,
-		10, 15, 17, 20, 47, 12, 13, 28, 11, 14, 17, 28, 36, 25, 16, 14,
-		22, 14, 14, 19, 19, 13, 12, 37, 15, 12, 19, 11, 39, 27, 25, 19,
-		20, 23, 12, 15, 38, 20, 33, 11, 23, 15, 12, 22, 11, 17, 20, 15,
-		17, 9, 12, 40, 27, 37, 10, 10, 10, 15, 8, 11, 53, 37, 28, 16,
-		18, 6, 17, 9, 11, 15, 5, 4, 9, 6, 14, 17, 19, 10, 6, 4,
-		17, 8, 14, 16, 21, 6, 17, 19, 21, 4, 10, 11, 7, 10, 14, 5,
-		3, 5, 6, 45, 6, 12, 11, 15, 15, 7, 7, 3, 10, 14, 37, 27,
-		5, 12, 12, 22, 18, 27, 7, 10, 4, 15, 5, 6, 8, 18, 6, 15,
-		10, 7, 25, 21, 13, 22, 30, 13, 5, 12, 21, 23, 10, 8, 10, 10,
-		7, 19, 29, 8, 12, 10, 12, 10, 28, 3, 6, 5, 4, 5, 5, 11,
-		12, 11, 4, 4, 11, 12, 4, 10, 4, 8, 4, 23, 14, 66, 34, 15,
-		12, 22, 7, 13, 18, 8, 15, 6, 9, 4, 12, 9, 11, 19, 13, 18,
-		14, 30, 56, 9, 4, 11, 15, 32, 13, 9, 14, 53, 33, 27, 20, 37,
-		14, 9, 66, 16, 16, 15, 74, 10, 18, 18, 24, 6, 12, 6, 12,
+		9, 18, 17, 20, 25, 33, 29, 18, 43, 16, 28, 41, 63, 13, 33, 23,
+		37, 33, 18, 33, 52, 34, 41, 17, 51, 26, 32, 28, 44, 62, 28, 50,
+		32, 36, 11, 5, 5, 8, 57, 8, 43, 10, 10, 10, 10, 19, 19, 8,
+		19, 22, 14, 5, 10, 12, 14, 16, 9, 12, 47, 15, 42, 4, 14, 14,
+		16, 12, 6, 26, 29, 20, 12, 13, 5, 12, 6, 5, 7, 6, 20, 23,
+		20, 12, 6, 4, 25, 18, 15, 26, 20, 14, 15, 12, 21, 8, 20, 16,
+		14, 14, 10, 16, 15, 14, 66, 26, 6, 11, 10, 11, 17, 15, 3, 10,
+		4, 10, 12, 29, 5, 12, 8, 14, 18, 19, 6, 14, 14, 28, 4, 9,
+		10, 5, 24, 25, 12, 11, 5, 6, 10, 16, 28, 44, 34, 11, 9, 7,
+		29, 29, 9, 3, 12, 8, 14, 11, 7, 10, 7, 14, 11, 7, 21, 5,
+		4, 9, 12, 28, 13, 5, 7, 22, 12, 14, 20, 7, 8, 7, 9, 6,
+		9, 10, 13, 18, 12, 10, 7, 28, 16, 4, 6, 12, 18, 9, 7, 7,
+		12, 7, 10, 13, 11, 9, 12, 23, 26, 6, 4, 7, 7, 12, 12, 12,
+		23, 15, 27, 10, 10, 6, 9, 5, 4, 32, 33, 10, 21, 19, 19, 20,
+		15, 10, 15, 17, 20, 47, 12, 13, 28, 11, 14, 17, 28, 36, 25, 16,
+		14, 22, 14, 14, 19, 19, 13, 12, 37, 16, 12, 19, 11, 39, 27, 25,
+		30, 28, 19, 20, 23, 12, 15, 38, 20, 33, 11, 23, 15, 12, 22, 11,
+		17, 20, 15, 17, 9, 12, 40, 27, 37, 10, 10, 10, 15, 8, 11, 53,
+		37, 28, 16, 18, 6, 17, 9, 11, 15, 5, 4, 9, 6, 14, 17, 19,
+		10, 6, 4, 17, 8, 14, 16, 21, 6, 17, 19, 21, 4, 10, 11, 7,
+		10, 14, 5, 3, 5, 6, 12, 12, 6, 45, 6, 12, 11, 15, 15, 7,
+		7, 3, 10, 14, 37, 27, 5, 12, 12, 22, 18, 10, 4, 16, 5, 6,
+		8, 18, 6, 15, 10, 7, 25, 21, 13, 22, 30, 13, 5, 12, 21, 23,
+		10, 8, 10, 10, 7, 19, 29, 8, 12, 10, 12, 10, 28, 3, 6, 5,
+		4, 5, 5, 11, 12, 11, 4, 4, 11, 12, 4, 10, 4, 8, 4, 23,
+		14, 66, 34, 15, 6, 32, 6, 15, 12, 7, 6, 12, 5, 6, 8, 32,
+		15, 12, 21, 12, 22, 7, 13, 18, 8, 15, 6, 9, 4, 12, 9, 11,
+		19, 13, 18, 14, 30, 56, 9, 4, 11, 15, 32, 13, 9, 14, 54, 33,
+		27, 20, 38, 14, 9, 66, 16, 16, 15, 74, 10, 18, 18, 24, 6, 12,
+		6, 12,
 	})
 
 // textsZhHans are the messages without arguments in zh-Hans.
-var textsZhHans = i18n.NewTexts("Crychic简体中文语言跟随系统明暗模式系统浅色深色配色方案强调色默认变体硬适中柔和调色盘复制颜色调色盘需要独立窗口已复制调色盘颜色重置蓝色薰衣草紫红粉色红色桃色黄色绿色青色返回取消关闭继续是否清除选择或用户不可用计算中…退出登录已退出登录显示 Crychic退出新消息加密消息标为已读新邀请邀请你私聊空间邀请房间邀请今天昨天外观：浅色外观：深色切换浅色/深色外观切换浅色/深色外观调整房间侧栏宽度调整右侧栏宽度主页私聊加入房间或空间空间详情空间详情打开空间复制空间 ID已复制空间 ID视图选项排序显示会话按名称未读提及我隐藏静音不含空间房间按最近活跃排序未读优先按名称排序显示空间内的房间加入房间搜索消息房间未加入没有其他房间低优先级邀请邀请你私聊房间邀请返回房间列表接受正在加入…拒绝正在拒绝…拒绝并屏蔽邀请人拒绝并屏蔽？正在屏蔽…暂无消息仅显示未读房间仅提及我隐藏静音房间全部会话仅私聊仅群聊下载账号与设置编辑资料与账号编辑资料设备与安全偏好设置复制 Matrix ID已复制 Matrix ID已添加到收藏已取消收藏设为收藏取消收藏已移至低优先级已移出低优先级设为低优先级取消低优先级默认所有消息全部提及与关键词仅提及静音跟随关闭所有设备当前设备已标记为未读已标记为已读标为已读标为未读打开房间房间详情加入房间离开房间复制地址已复制地址复制房间 ID已复制房间 ID用户详情私聊提及复制用户 ID已复制用户 ID移出房间封禁成员举报消息举报房间举报空间举报用户屏蔽取消屏蔽屏蔽用户？正在屏蔽…举报正在举报…已发送举报主要公共 Matrix 主服务器由 Mozilla 运营的主服务器注重隐私的公共主服务器非营利隐私主服务器请输入主服务器地址。已登录验证码已过期，请重试。登录请求已被拒绝。请输入用户名和密码。请输入恢复密钥。设备已验证自定义主服务器选择主服务器在浏览器中继续等待浏览器响应使用其他设备登录正在请求验证码用户名密码登录中…登录扫描二维码，或打开链接并输入验证码。登录二维码复制验证码已复制验证码在浏览器中打开等待确认在当前设备打开无法显示二维码。另一台设备验证请求接受拒绝等待另一台设备请在你的其他已登录设备上接受此请求。改用表情符号核对扫描二维码验证二维码确认扫码核对表情符号一致不一致正在获取密钥正在从你的其他设备复制加密密钥。验证已取消尚未设置加密请先在其他 Matrix 应用中设置加密，然后在此重新登录。输入恢复密钥输入恢复密钥或密码短语以解密历史消息。恢复密钥验证中…验证使用其他设备与已登录设备扫码或核对表情符号使用恢复密钥输入设置加密时保存的密钥验证此设备确认本人身份以读取加密消息。设备验证个人资料外观通知隐私安全存储设备服务器开发关于确认退出登录取消退出登录已连接连接中…连接异常更换头像移除头像显示名称保存显示名称编辑显示名称显示名称已更新选择头像头像已更新头像已移除账号头像显示在房间与成员列表中时区保存时区清除时区时区已更新时区已清除状态你在做什么？设置状态清除状态状态已更新状态已清除在线状态显示为自动离开无操作多久后显示为离开从不Matrix ID主服务器复制主服务器地址已复制主服务器地址当前设备复制设备 ID已复制设备 ID无法打开系统设置当前设备显示通知已在系统设置中禁用当前系统不可用打开设置显示消息内容播放提示音账号通知群聊私聊提及我@room 提及邀请私聊提示音提及提示音关键词添加关键词移除关键词关键词不能包含斜杠活动私密已读回执清除未读计数，但不向他人显示已读状态发送输入状态向他人显示你正在输入消息邀请屏蔽所有房间邀请自动拒绝来自所有用户的房间邀请，跨设备同步已屏蔽的用户没有已屏蔽的用户媒体显示媒体预览总是私有房间从不显示邀请头像显示邀请你的房间和用户的图片默认显示隐藏显示媒体媒体缓存缓存上限已缓存媒体缓存已清除刷新设备列表未找到设备。当前设备其他设备不活跃设备会话 ID复制会话 ID已复制会话 ID验证状态最近活动IP 地址名称验证设备登出登出其他所有设备登出设备？密码在浏览器中确认完成后返回此处继续身份验证失败正在登出…刷新服务器信息概览服务器名复制服务器名已复制服务器名软件身份服务器未知无协议规范版本实验性功能能力默认房间版本稳定房间版本实验性房间版本上传大小上限修改密码修改显示名称修改头像修改邮箱和手机号允许不允许登录登录方式OAuth 2.0单点登录密码管理账户支持端点联邦地址服务器服务器房间状态托管别名联系方式管理员安全联系人支持页面版本提交开发者工具你已被逐出开发者模式！你重新进入开发者模式了！重启到诊断模式重启到正常模式重启并记录详细日志和性能数据，显示帧率正在准备诊断信息…无法使用诊断模式诊断模式诊断导出诊断信息…保存近期日志和崩溃报告打开日志文件夹查看日志文件和崩溃报告日志文件夹不可用复制环境信息复制构建、库和系统详情以便反馈问题环境信息已复制消息已删除无法解密你贴纸图片图片视频音频文件位置消息正在加载置顶消息…回复原消息管理员版主成员公开（任何人可加入）仅限受邀需申请加入空间成员或受邀空间成员、申请或受邀私密任何人（公开可读）所有成员（共享）受邀后的成员加入后的成员允许不允许端到端加密验证已超时。设备信息不一致，未完成验证。验证已取消。另一台设备不支持表情符号验证。无法从其他设备获取加密密钥。请重试，或使用恢复密钥。无法完成验证。狗猫狮子马独角兽猪大象兔子熊猫公鸡企鹅乌龟鱼章鱼蝴蝶花树仙人掌蘑菇地球月亮云火香蕉苹果草莓玉米披萨蛋糕爱心笑脸机器人帽子眼镜扳手圣诞老人点赞雨伞沙漏时钟礼物灯泡书铅笔回形针剪刀锁钥匙锤子电话旗帜火车自行车飞机火箭奖杯球吉他小号铃铛船锚耳机文件夹图钉<动作><消息><html><json>[消息]<房间><@用户:服务器><@用户:服务器> [原因]<文本><名称>发送动作消息发送通知消息发送无格式纯文本消息发送 HTML 格式消息通过原始 JSON 内容发送消息发送以 ¯\\_(ツ)_/¯ 结尾的消息发送以 (╯°□°)╯︵ ┻━┻ 结尾的消息发送以 ┬─┬ノ( º _ ºノ) 结尾的消息通过 #地址:服务器 或 !房间ID 加入房间离开当前房间邀请用户加入此房间将用户移出此房间在此房间封禁用户在此房间解除封禁设置此房间的主题设置此房间的名称更改全局显示名称更改在此房间中的显示名称重置此房间的发送加密会话已离开房间房间主题已更新房间名称已更新显示名称已更新房间显示名称已更新已重置发送加密会话/rawmsg 需要一个 JSON 对象客户端不可用未选择房间加密存储不可用主服务器不支持浏览器登录此主服务器不支持通过其他设备登录尚未登录超过媒体缓存上限像素过多，无法显示已有验证正在进行中没有可接受的验证请求没有可确认的内容当前无法使用表情符号核对你的主服务器不支持此类举报该用户已屏蔽房间邀请通知设置尚未加载无效的时区你的主服务器不支持个人资料时区你不能屏蔽自己没有可导出的房间密钥这不是有效的密钥文件口令错误，或密钥文件已损坏你的主服务器不允许退出服务器通知房间此日期前后没有消息你的主服务器不支持跳转到日期无法转发这条消息这条消息太大，无法转发附件媒体文件暂无媒体此房间中分享的图片和视频会显示在这里。暂无文件此房间中分享的文件会显示在这里。查看图片查看图片播放视频播放视频用其他应用打开用其他应用打开下载下载附件正在下载附件正在下载…已保存复制图片已复制图片复制文件名已复制文件名下载暂无下载你从房间下载的文件会显示在这里。下载失败没有可打开此文件的应用来自在文件夹中显示在文件夹中显示从列表中移除上传文件上传无法打开文件选择器无法附加拖放的项目预览并编辑图片正在上传…上传失败就绪重试上传移除表情贴纸自定义发送自定义回应筛选自定义表情…搜索自定义表情清除筛选最近使用表情包没有匹配的自定义表情筛选贴纸…搜索贴纸没有可用的贴纸包没有匹配的贴纸更多回应移除回应添加回应保存到个人表情包添加表情包正在添加表情包…已添加表情包打开表情包房间复制图片链接复制表情已复制图片链接已复制回应邀请加入房间输入要邀请加入此房间的成员 Matrix ID。请输入要邀请的用户 ID。邀请正在邀请…封禁成员移出成员原因（可选）可选原因封禁正在封禁…移出正在移出…已封禁用户此房间暂无已封禁用户。解除封禁正在解除封禁…设置设置已保存选择房间头像选择空间头像选择头像已更新头像已移除显示在列表和标题栏中名称房间名称空间名称主题这个房间是关于什么的？这个空间是关于什么的？加入权限仅限受邀需申请公开受限公开目录正在检查目录状态…已列在主服务器的公开目录中未列在公开目录中正在更新…取消发布发布已发布到公开目录已从公开目录移除正在添加…添加正在升级…已验证已信任（TOFU）密钥已更改已屏蔽未验证成员搜索成员邀请用户详情暂无详情。空间房间已加密查看成员此房间已升级。打开新房间简介主地址设为主地址复制地址移除地址收起地址房间 ID空间 ID复制 ID已复制 ID所属空间地址加密未加密历史消息可见性访客访问联邦已启用已禁用（仅本地服务器）访问与隐私加载卸载正在卸载…自定义表情包你的角色创建者创建时间房间版本未知正在退出…确认退出退出空间正在保存…保存更改正在发起私聊…暂无用户详情。在线离开离线用户 ID复制用户 ID房间内角色共同房间正在加载共同房间…暂无共同房间无法加载共同房间收起当地时间成员版主管理员角色将此成员移出房间移出并禁止其重新加入管理加密与安全验证状态正在检查设备…身份密钥已更改身份状态主密钥复制主密钥已复制主密钥身份密钥已更改若已验证该用户的新密钥，请重置信任状态正在重置…信任新密钥已信任更新后的身份密钥正在发起…私聊发起私聊多人正在输入…请先移除或重试失败的上传请等待上传完成已取消置顶消息已置顶消息跳转到置顶消息跳转到通知置顶消息所有置顶消息隐藏置顶消息返回房间列表房间详情来自你的主服务器的官方通知搜索消息跳转到日期正在加载消息…暂无消息此房间中的消息会显示在这里。正在加载更早的消息…正在加载更新的消息…没有更早的消息了跳转到新消息跳转到最新消息回到底部以下为未读消息无法加载第一条未读消息拖放文件以上传松开以附加到此消息正在回复跳转到被回复的消息跳转到消息取消回复跳转到正在编辑的消息取消编辑取消编辑（Esc）附加文件或图片输入消息表情与贴纸保存编辑发送消息发送消息（Ctrl+Enter 纯文本发送）原始消息尚未加载在历史记录中未找到原始消息附件音频文件视频文件文件附件位置在地图中打开此服务器已达到每月活跃用户上限此服务器已达到使用上限联系服务器管理员复制坐标已复制坐标发送者转发的消息复制链接已复制链接跳转到消息回复编辑复制文本已复制已复制消息复制消息链接已复制消息链接属性选择复制复制对话生成生成图片取消选择无法生成图片删除查看用户详情展开房间动态收起房间动态收起重试发送取消发送正在发送正在发送…发送失败重试置顶取消置顶已编辑由所有者未验证的设备发送话题返回聊天打开话题在话题中回复在话题中回复转发话题全部我参与的还没有话题你还没有参与任何话题无法加载话题重试查看贴纸查看贴纸正在添加贴纸包…已添加贴纸包输入房间地址或 ID。地址正在加入…加入搜索消息本地服务器提及搜索消息…搜索最近提及正在加载…刷新未找到最近提及。没有匹配的消息。图片已更新无法编码图片已将编辑后的图片添加到输入框图片预览图片视频播放器无法播放此视频无法显示此图片编辑图片缩小重置缩放重置缩放放大原始分辨率加载完整原始分辨率原图正在保存图片保存视频正在保存视频保存图片已保存 · 用其他应用打开红色黄色绿色蓝色白色黑色细画笔中等画笔粗画笔涂鸦裁剪向左旋转向右旋转撤销应用裁剪完成上一个下一个跳转到聊天中的消息删除消息此消息将为房间中的所有人永久删除。为什么删除这条消息？转发消息搜索房间没有可以转发到的房间转发正在转发…消息属性事件 ID已复制事件 ID发送者时间戳类型事件源码已解密复制源码已复制事件源码已复制源码请输入短代码。未连接。已将贴纸保存到个人表情包选择一个短代码，以便在任意房间使用此自定义表情。短代码保存退出房间？置顶消息此房间暂无置顶消息。取消置顶消息已登录登录失败你已登录 Crychic，可以关闭此标签页。状态校验不匹配，请重试。缺少授权码。缺少登录令牌。Crychic 上次意外退出保存报告…房间密钥密钥文件可让其他设备读取你的加密消息历史导出房间密钥导入房间密钥选择密钥文件任何人拿到此文件和口令，都能读取你的加密消息。口令确认口令请输入口令两次输入的口令不一致导出正在导出…导入正在导入…",
+var textsZhHans = i18n.NewTexts("Pingwink简体中文语言跟随系统跟随桌面明暗模式系统浅色深色配色自动手动红蓝绿模糊效果模糊气泡和弹窗背后的内容动画效果尊重系统的减弱动态效果偏好设置未能保存。全部房间这里还没有房间没有符合条件的房间无法加载其他房间你无权查看此空间中的其他房间正在加载房间已收藏已静音其他设备已修改这项资料。你可以使用最新内容，也可以保存自己的版本。保存我的版本使用最新内容未能加载最新资料。聊天背景自定义图片不透明度模糊显示方式裁切铺满完整显示星夜无法使用这张背景图片无小庭院显示密码返回取消关闭继续是否清除选择或用户不可用计算中…退出登录已退出登录显示 Pingwink退出新消息加密消息标为已读新邀请邀请你私聊空间邀请房间邀请今天昨天调整房间侧栏宽度私聊加入房间或空间空间详情空间详情打开空间复制空间 ID已复制空间 ID视图选项排序显示会话按名称未读提及我隐藏静音按最近活跃排序未读优先按名称排序搜索房间未加入没有其他房间低优先级邀请邀请你私聊房间邀请返回房间列表接受正在加入…拒绝正在拒绝…拒绝并屏蔽邀请人拒绝并屏蔽？正在屏蔽…暂无消息仅显示未读房间仅提及我隐藏静音房间全部会话仅私聊仅群聊下载账号与设置编辑资料与账号编辑资料设备与安全偏好设置复制 Matrix ID已复制 Matrix ID已添加到收藏已取消收藏设为收藏取消收藏已移至低优先级已移出低优先级设为低优先级取消低优先级默认所有消息全部提及与关键词仅提及静音跟随关闭所有设备当前设备已标记为未读已标记为已读标为已读标为未读打开房间房间详情加入房间离开房间复制地址已复制地址复制房间 ID已复制房间 ID用户详情私聊提及复制用户 ID已复制用户 ID移出房间封禁成员举报消息举报房间举报空间举报用户屏蔽取消屏蔽屏蔽用户？正在屏蔽…举报正在举报…已发送举报主要公共 Matrix 主服务器由 Mozilla 运营的主服务器注重隐私的公共主服务器非营利隐私主服务器请输入主服务器地址。已登录验证码已过期，请重试。登录请求已被拒绝。请输入用户名和密码。请输入恢复密钥。设备已验证自定义主服务器选择主服务器在浏览器中继续等待浏览器响应使用其他设备登录正在请求验证码用户名密码登录中…登录扫描二维码，或打开链接并输入验证码。登录二维码复制验证码已复制验证码在浏览器中打开等待确认在当前设备打开无法显示二维码。另一台设备验证请求接受拒绝等待另一台设备请在你的其他已登录设备上接受此请求。改用表情符号核对扫描二维码验证二维码确认扫码核对表情符号一致不一致正在获取密钥正在从你的其他设备复制加密密钥。验证已取消尚未设置加密请先在其他 Matrix 应用中设置加密，然后在此重新登录。输入恢复密钥输入恢复密钥或密码短语以解密历史消息。恢复密钥验证中…验证使用其他设备与已登录设备扫码或核对表情符号使用恢复密钥输入设置加密时保存的密钥验证此设备确认本人身份以读取加密消息。设备验证个人资料外观通知隐私安全存储设备服务器开发关于确认退出登录取消退出登录已连接连接中…连接异常更换头像移除头像显示名称保存显示名称编辑显示名称显示名称已更新选择头像头像已更新头像已移除账号头像显示在房间与成员列表中时区保存时区清除时区时区已更新时区已清除在线状态附言公开资料能查看你 Matrix 个人资料的人也能看到这些内容。横幅代称个人简介自定义状态添加代称移除代称放弃更改继续编辑放弃尚未保存的更改吗？未能加载个人资料。未能保存更改，请重试。你的主服务器不允许修改这项资料。请检查输入的内容后再试。重试你在做什么？设置状态清除状态状态已更新状态已清除在线状态显示为自动离开无操作多久后显示为离开从不Matrix ID主服务器复制主服务器地址已复制主服务器地址当前设备复制设备 ID已复制设备 ID无法打开系统设置当前设备显示通知已在系统设置中禁用当前系统不可用打开设置显示消息内容播放提示音账号通知群聊私聊提及我@room 提及邀请私聊提示音提及提示音关键词添加关键词移除关键词关键词不能包含斜杠活动私密已读回执清除未读计数，但不向他人显示已读状态发送输入状态向他人显示你正在输入消息邀请屏蔽所有房间邀请自动拒绝来自所有用户的房间邀请，跨设备同步已屏蔽的用户没有已屏蔽的用户媒体链接移除链接预览链接预览由服务器获取消息中链接的摘要你的服务器不提供链接预览加密房间中的预览服务器将能看到加密消息中的链接显示媒体预览总是私有房间从不显示邀请头像显示邀请你的房间和用户的图片默认显示隐藏显示媒体媒体缓存缓存上限已缓存媒体缓存已清除刷新设备列表未找到设备。当前设备其他设备不活跃设备会话 ID复制会话 ID已复制会话 ID验证状态最近活动IP 地址名称验证设备登出登出其他所有设备登出设备？密码在浏览器中确认完成后返回此处继续身份验证失败正在登出…刷新服务器信息概览服务器名复制服务器名已复制服务器名软件身份服务器未知无协议规范版本实验性功能能力默认房间版本稳定房间版本实验性房间版本上传大小上限修改密码修改显示名称修改头像修改邮箱和手机号允许不允许登录登录方式OAuth 2.0单点登录密码管理账户支持端点联邦地址服务器服务器房间状态托管别名联系方式管理员安全联系人支持页面版本提交开发者工具你已被逐出开发者模式！你重新进入开发者模式了！重启到诊断模式重启到正常模式重启并记录详细日志和性能数据，显示帧率内存中的媒体缓存大小上限数量上限正在准备诊断信息…无法使用诊断模式诊断模式诊断导出诊断信息…保存近期日志和崩溃报告打开日志文件夹查看日志文件和崩溃报告日志文件夹不可用复制环境信息复制构建、库和系统详情以便反馈问题环境信息已复制消息已删除无法解密你贴纸图片图片视频音频文件位置消息正在加载置顶消息…回复原消息管理员版主成员公开（任何人可加入）仅限受邀需申请加入空间成员或受邀空间成员、申请或受邀私密任何人（公开可读）所有成员（共享）受邀后的成员加入后的成员允许不允许端到端加密验证已超时。设备信息不一致，未完成验证。验证已取消。另一台设备不支持表情符号验证。无法从其他设备获取加密密钥。请重试，或使用恢复密钥。无法完成验证。狗猫狮子马独角兽猪大象兔子熊猫公鸡企鹅乌龟鱼章鱼蝴蝶花树仙人掌蘑菇地球月亮云火香蕉苹果草莓玉米披萨蛋糕爱心笑脸机器人帽子眼镜扳手圣诞老人点赞雨伞沙漏时钟礼物灯泡书铅笔回形针剪刀锁钥匙锤子电话旗帜火车自行车飞机火箭奖杯球吉他小号铃铛船锚耳机文件夹图钉<动作><消息><html><json>[消息]<房间><@用户:服务器><@用户:服务器> [原因]<文本><名称>发送动作消息发送通知消息发送无格式纯文本消息发送 HTML 格式消息通过原始 JSON 内容发送消息发送以 ¯\\_(ツ)_/¯ 结尾的消息发送以 (╯°□°)╯︵ ┻━┻ 结尾的消息发送以 ┬─┬ノ( º _ ºノ) 结尾的消息通过 #地址:服务器 或 !房间ID 加入房间离开当前房间邀请用户加入此房间将用户移出此房间在此房间封禁用户在此房间解除封禁设置此房间的主题设置此房间的名称更改全局显示名称更改在此房间中的显示名称重置此房间的发送加密会话已离开房间房间主题已更新房间名称已更新显示名称已更新房间显示名称已更新已重置发送加密会话/rawmsg 需要一个 JSON 对象客户端不可用该服务器的房间目录没有响应未选择房间加密存储不可用主服务器不支持浏览器登录此主服务器不支持通过其他设备登录尚未登录超过媒体缓存上限像素过多，无法显示已有验证正在进行中没有可接受的验证请求没有可确认的内容当前无法使用表情符号核对你的主服务器不支持此类举报该用户已屏蔽房间邀请通知设置尚未加载无效的时区你的主服务器不支持个人资料时区你不能屏蔽自己没有可导出的房间密钥这不是有效的密钥文件口令错误，或密钥文件已损坏你的主服务器不允许退出服务器通知房间此日期前后没有消息你的主服务器不支持跳转到日期无法转发这条消息这条消息太大，无法转发附件媒体文件暂无媒体此房间中分享的图片和视频会显示在这里。暂无文件此房间中分享的文件会显示在这里。查看图片查看图片播放视频播放视频用其他应用打开用其他应用打开下载下载附件正在下载附件正在下载…已保存复制图片已复制图片复制文件名已复制文件名下载暂无下载你从房间下载的文件会显示在这里。下载失败没有可打开此文件的应用来自在文件夹中显示在文件夹中显示从列表中移除上传文件上传无法打开文件选择器无法附加拖放的项目预览并编辑图片正在上传…上传失败就绪重试上传移除表情贴纸自定义发送自定义回应筛选自定义表情…搜索自定义表情清除筛选最近使用表情包没有匹配的自定义表情筛选贴纸…搜索贴纸没有可用的贴纸包没有匹配的贴纸更多回应移除回应添加回应保存到个人表情包添加表情包正在添加表情包…已添加表情包打开表情包房间复制图片链接复制表情已复制图片链接已复制回应邀请加入房间输入要邀请加入此房间的成员 Matrix ID。请输入要邀请的用户 ID。邀请正在邀请…封禁成员移出成员原因（可选）可选原因封禁正在封禁…移出正在移出…已封禁用户此房间暂无已封禁用户。解除封禁正在解除封禁…设置设置已保存选择房间头像选择空间头像选择头像已更新头像已移除显示在列表和标题栏中名称房间名称空间名称主题这个房间是关于什么的？这个空间是关于什么的？加入权限仅限受邀需申请公开受限公开目录正在检查目录状态…已列在主服务器的公开目录中未列在公开目录中正在更新…取消发布发布已发布到公开目录已从公开目录移除正在添加…添加正在升级…已验证已信任（TOFU）密钥已更改已屏蔽未验证成员搜索成员邀请用户详情暂无详情。空间房间已加密查看成员此房间已升级。打开新房间简介主地址设为主地址复制地址移除地址收起地址房间 ID空间 ID复制 ID已复制 ID所属空间地址加密未加密历史消息可见性访客访问联邦已启用已禁用（仅本地服务器）访问与隐私加载卸载正在卸载…自定义表情包你的角色创建者创建时间房间版本未知正在退出…确认退出退出空间正在保存…保存更改正在发起私聊…暂无用户详情。在线离开离线用户 ID复制用户 ID房间内角色共同房间正在加载共同房间…暂无共同房间无法加载共同房间收起当地时间成员版主管理员角色将此成员移出房间移出并禁止其重新加入管理加密与安全验证状态正在检查设备…身份密钥已更改身份状态主密钥复制主密钥已复制主密钥身份密钥已更改若已验证该用户的新密钥，请重置信任状态正在重置…信任新密钥已信任更新后的身份密钥正在发起…私聊发起私聊多人正在输入…请先移除或重试失败的上传请等待上传完成已取消置顶消息已置顶消息跳转到置顶消息跳转到通知置顶消息所有置顶消息隐藏置顶消息返回房间列表房间详情来自你的主服务器的官方通知搜索此房间跳转到日期正在加载消息…暂无消息此房间中的消息会显示在这里。正在加载更早的消息…正在加载更新的消息…重新加载更早的消息重新加载更新的消息没有更早的消息了跳转到新消息跳转到最新消息回到底部以下为未读消息无法加载第一条未读消息拖放文件以上传松开以附加到此消息正在回复跳转到被回复的消息跳转到消息取消回复跳转到正在编辑的消息取消编辑取消编辑（Esc）附加文件或图片输入消息表情与贴纸保存编辑发送消息发送消息（Ctrl+Enter 纯文本发送）原始消息尚未加载在历史记录中未找到原始消息附件音频文件视频文件文件附件位置在地图中打开此服务器已达到每月活跃用户上限此服务器已达到使用上限联系服务器管理员复制坐标已复制坐标发送者转发的消息复制链接已复制链接跳转到消息回复编辑复制文本已复制已复制消息复制消息链接已复制消息链接属性选择复制复制对话生成生成图片取消选择无法生成图片删除查看用户详情展开房间动态收起房间动态收起重试发送取消发送正在发送正在发送…发送失败重试置顶取消置顶通知消息展开剧透收起剧透已编辑由所有者未验证的设备发送话题返回聊天打开话题在话题中回复在话题中回复转发话题全部我参与的还没有话题你还没有参与任何话题无法加载话题重试查看贴纸查看贴纸正在添加贴纸包…已添加贴纸包正在加入…加入搜索此房间本地服务器提及搜索消息…搜索最近提及正在加载…刷新未找到最近提及。没有匹配的消息。图片已更新无法编码图片已将编辑后的图片添加到输入框图片预览图片视频播放器无法播放此视频无法显示此图片编辑图片缩小重置缩放重置缩放放大原始分辨率加载完整原始分辨率原图正在保存图片保存视频正在保存视频保存图片已保存 · 用其他应用打开红色黄色绿色蓝色白色黑色细画笔中等画笔粗画笔涂鸦裁剪向左旋转向右旋转撤销应用裁剪完成上一个下一个跳转到聊天中的消息删除消息此消息将为房间中的所有人永久删除。为什么删除这条消息？转发消息搜索搜索房间或输入地址已加入按地址加入其他服务器网络Matrix全部网络房间用户消息搜索用户或输入用户 ID没有找到用户公开房间没有找到公开房间搜索房间没有可以转发到的房间转发正在转发…消息属性事件 ID已复制事件 ID发送者时间戳类型事件源码已解密复制源码已复制事件源码已复制源码请输入短代码。未连接。已将贴纸保存到个人表情包选择一个短代码，以便在任意房间使用此自定义表情。短代码保存退出房间？置顶消息此房间暂无置顶消息。取消置顶消息已登录登录失败你已登录 Pingwink，可以关闭此标签页。状态校验不匹配，请重试。缺少授权码。缺少登录令牌。Pingwink 上次意外退出保存报告…房间密钥密钥文件可让其他设备读取你的加密消息历史导出房间密钥导入房间密钥选择密钥文件任何人拿到此文件和口令，都能读取你的加密消息。口令确认口令请输入口令两次输入的口令不一致导出正在导出…导入正在导入…",
 	[]uint16{
-		7, 12, 6, 12, 12, 6, 6, 6, 12, 9, 6, 6, 3, 6, 6, 9,
-		12, 27, 24, 6, 6, 9, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
-		6, 3, 3, 6, 6, 3, 6, 9, 12, 12, 15, 14, 6, 9, 12, 12,
-		9, 15, 12, 12, 6, 6, 15, 15, 25, 25, 24, 21, 6, 6, 21, 12,
-		12, 12, 15, 18, 12, 6, 6, 6, 9, 6, 9, 12, 18, 21, 12, 15,
-		24, 12, 12, 6, 9, 18, 12, 6, 15, 12, 18, 6, 15, 6, 15, 15,
-		9, 18, 15, 12, 21, 12, 18, 12, 9, 9, 6, 15, 21, 12, 15, 12,
-		16, 19, 18, 15, 12, 12, 21, 21, 18, 18, 6, 12, 6, 18, 9, 6,
-		6, 6, 12, 12, 18, 18, 12, 12, 12, 12, 12, 12, 12, 15, 15, 18,
-		12, 6, 6, 15, 18, 12, 12, 12, 12, 12, 12, 6, 12, 15, 15, 6,
-		15, 15, 32, 33, 33, 27, 30, 9, 33, 27, 30, 24, 15, 21, 18, 21,
-		21, 24, 21, 9, 6, 12, 6, 54, 15, 15, 18, 21, 12, 21, 24, 15,
-		12, 6, 6, 21, 54, 24, 15, 15, 12, 18, 6, 9, 18, 48, 15, 18,
-		74, 18, 57, 12, 12, 6, 18, 45, 18, 36, 15, 42, 12, 12, 6, 6,
-		6, 6, 6, 6, 9, 6, 6, 18, 18, 9, 12, 12, 12, 12, 12, 18,
-		18, 21, 12, 15, 15, 6, 6, 33, 6, 12, 12, 15, 15, 6, 18, 12,
-		12, 15, 15, 12, 9, 6, 6, 33, 6, 9, 12, 24, 27, 12, 15, 18,
-		24, 12, 12, 27, 21, 12, 18, 15, 12, 6, 6, 9, 12, 6, 15, 15,
-		9, 15, 15, 27, 6, 18, 54, 18, 36, 6, 24, 63, 18, 24, 6, 18,
-		6, 12, 6, 18, 42, 6, 6, 6, 12, 12, 12, 15, 15, 18, 18, 12,
-		12, 15, 9, 15, 18, 12, 12, 9, 6, 12, 6, 24, 15, 6, 21, 21,
-		6, 18, 15, 21, 6, 12, 18, 21, 6, 15, 6, 3, 6, 12, 15, 6,
-		18, 18, 21, 18, 12, 18, 12, 24, 6, 9, 6, 12, 9, 12, 6, 12,
-		6, 6, 12, 9, 9, 12, 12, 12, 9, 15, 12, 6, 6, 15, 33, 36,
-		21, 21, 57, 27, 24, 12, 6, 21, 33, 21, 33, 24, 18, 51, 21, 15,
+		8, 12, 6, 12, 12, 12, 6, 6, 6, 6, 6, 6, 3, 3, 3, 12,
+		36, 12, 39, 21, 12, 21, 27, 24, 42, 18, 9, 9, 99, 18, 18, 27,
+		12, 15, 12, 6, 12, 12, 12, 6, 30, 3, 9, 12, 6, 6, 6, 6,
+		3, 3, 6, 6, 3, 6, 9, 12, 12, 15, 15, 6, 9, 12, 12, 9,
+		15, 12, 12, 6, 6, 24, 6, 21, 12, 12, 12, 15, 18, 12, 6, 6,
+		6, 9, 6, 9, 12, 21, 12, 15, 6, 6, 9, 18, 12, 6, 15, 12,
+		18, 6, 15, 6, 15, 15, 9, 18, 15, 12, 21, 12, 18, 12, 9, 9,
+		6, 15, 21, 12, 15, 12, 16, 19, 18, 15, 12, 12, 21, 21, 18, 18,
+		6, 12, 6, 18, 9, 6, 6, 6, 12, 12, 18, 18, 12, 12, 12, 12,
+		12, 12, 12, 15, 15, 18, 12, 6, 6, 15, 18, 12, 12, 12, 12, 12,
+		12, 6, 12, 15, 15, 6, 15, 15, 32, 33, 33, 27, 30, 9, 33, 27,
+		30, 24, 15, 21, 18, 21, 21, 24, 21, 9, 6, 12, 6, 54, 15, 15,
+		18, 21, 12, 21, 24, 15, 12, 6, 6, 21, 54, 24, 15, 15, 12, 18,
+		6, 9, 18, 48, 15, 18, 74, 18, 57, 12, 12, 6, 18, 45, 18, 36,
+		15, 42, 12, 12, 6, 6, 6, 6, 6, 6, 9, 6, 6, 18, 18, 9,
+		12, 12, 12, 12, 12, 18, 18, 21, 12, 15, 15, 6, 6, 33, 6, 12,
+		12, 15, 15, 18, 12, 65, 6, 6, 12, 15, 12, 12, 12, 12, 33, 27,
+		33, 48, 36, 6, 18, 12, 12, 15, 15, 12, 9, 6, 6, 33, 6, 9,
+		12, 24, 27, 12, 15, 18, 24, 12, 12, 27, 21, 12, 18, 15, 12, 6,
+		6, 9, 12, 6, 15, 15, 9, 15, 15, 27, 6, 18, 54, 18, 36, 6,
+		24, 63, 18, 24, 6, 6, 18, 12, 42, 36, 24, 45, 18, 6, 12, 6,
+		18, 42, 6, 6, 6, 12, 12, 12, 15, 15, 18, 18, 12, 12, 15, 9,
+		15, 18, 12, 12, 9, 6, 12, 6, 24, 15, 6, 21, 21, 6, 18, 15,
+		21, 6, 12, 18, 21, 6, 15, 6, 3, 6, 12, 15, 6, 18, 18, 21,
+		18, 12, 18, 12, 24, 6, 9, 6, 12, 9, 12, 6, 12, 6, 6, 12,
+		9, 9, 12, 12, 12, 9, 15, 12, 6, 6, 15, 33, 36, 21, 21, 57,
+		24, 12, 12, 27, 24, 12, 6, 21, 33, 21, 33, 24, 18, 51, 21, 15,
 		12, 3, 6, 6, 6, 6, 6, 6, 6, 6, 27, 6, 9, 9, 6, 6,
 		30, 12, 15, 21, 30, 6, 27, 24, 18, 18, 6, 9, 15, 18, 42, 18,
 		45, 78, 21, 3, 3, 6, 3, 9, 3, 6, 6, 6, 6, 6, 6, 3,
@@ -2668,34 +2794,36 @@ var textsZhHans = i18n.NewTexts("Crychic简体中文语言跟随系统明暗模�
 		6, 3, 6, 6, 6, 6, 6, 9, 6, 6, 6, 3, 6, 6, 6, 6,
 		6, 9, 6, 8, 8, 6, 6, 8, 8, 19, 28, 8, 8, 18, 18, 30,
 		24, 36, 39, 54, 51, 51, 18, 27, 24, 24, 24, 24, 24, 24, 36, 36,
-		15, 21, 21, 21, 27, 27, 32, 18, 15, 21, 36, 48, 12, 24, 27, 27,
-		30, 24, 36, 39, 30, 24, 15, 45, 21, 30, 30, 39, 54, 27, 42, 24,
-		33, 6, 6, 6, 12, 57, 12, 48, 12, 12, 12, 12, 21, 21, 6, 12,
-		18, 15, 9, 12, 15, 15, 18, 6, 12, 48, 12, 33, 6, 21, 21, 18,
-		12, 6, 27, 27, 21, 15, 12, 6, 12, 6, 6, 6, 9, 21, 24, 21,
-		12, 12, 9, 30, 15, 12, 24, 21, 12, 12, 12, 24, 15, 24, 18, 21,
-		18, 12, 21, 15, 18, 52, 33, 6, 15, 12, 12, 18, 12, 6, 15, 6,
-		15, 15, 33, 12, 21, 6, 15, 18, 18, 6, 15, 15, 30, 6, 12, 12,
-		6, 33, 33, 12, 12, 9, 6, 6, 12, 27, 39, 24, 15, 12, 6, 24,
-		24, 15, 6, 15, 9, 19, 15, 9, 9, 6, 12, 12, 6, 15, 6, 6,
-		9, 12, 21, 15, 6, 9, 15, 12, 12, 12, 9, 9, 9, 12, 12, 6,
-		6, 9, 21, 12, 6, 9, 33, 15, 6, 6, 15, 18, 12, 9, 12, 12,
-		6, 15, 12, 12, 15, 12, 21, 21, 6, 6, 6, 9, 15, 15, 12, 27,
-		18, 24, 6, 12, 6, 6, 9, 6, 24, 30, 6, 15, 12, 21, 21, 12,
-		9, 15, 18, 21, 57, 15, 15, 33, 15, 6, 12, 21, 36, 21, 21, 15,
-		21, 15, 12, 18, 18, 18, 12, 39, 12, 15, 21, 12, 42, 30, 30, 24,
-		18, 21, 12, 21, 33, 21, 27, 12, 27, 15, 12, 30, 12, 21, 21, 12,
-		15, 12, 12, 44, 24, 39, 6, 12, 12, 12, 6, 18, 45, 33, 24, 12,
-		15, 9, 15, 12, 15, 15, 6, 6, 12, 9, 15, 18, 21, 6, 6, 6,
-		12, 6, 12, 12, 18, 6, 18, 18, 18, 6, 12, 12, 12, 15, 12, 6,
-		6, 12, 9, 36, 6, 12, 12, 18, 18, 6, 6, 6, 12, 15, 30, 18,
-		6, 12, 12, 24, 18, 27, 6, 15, 6, 12, 6, 9, 6, 15, 6, 12,
-		15, 6, 24, 24, 15, 18, 42, 12, 6, 15, 21, 21, 12, 6, 12, 12,
-		6, 15, 27, 6, 18, 12, 18, 12, 34, 6, 6, 6, 6, 6, 6, 9,
-		12, 9, 6, 6, 12, 12, 6, 12, 6, 9, 9, 27, 12, 51, 30, 12,
-		12, 30, 6, 15, 12, 9, 18, 9, 9, 6, 12, 9, 12, 21, 15, 21,
-		12, 36, 72, 9, 6, 15, 12, 30, 18, 9, 12, 50, 36, 18, 21, 26,
-		15, 12, 60, 18, 18, 18, 69, 6, 12, 15, 30, 6, 15, 6, 15,
+		15, 21, 21, 21, 27, 27, 32, 18, 39, 15, 21, 36, 48, 12, 24, 27,
+		27, 30, 24, 36, 39, 30, 24, 15, 45, 21, 30, 30, 39, 54, 27, 42,
+		24, 33, 6, 6, 6, 12, 57, 12, 48, 12, 12, 12, 12, 21, 21, 6,
+		12, 18, 15, 9, 12, 15, 15, 18, 6, 12, 48, 12, 33, 6, 21, 21,
+		18, 12, 6, 27, 27, 21, 15, 12, 6, 12, 6, 6, 6, 9, 21, 24,
+		21, 12, 12, 9, 30, 15, 12, 24, 21, 12, 12, 12, 24, 15, 24, 18,
+		21, 18, 12, 21, 15, 18, 52, 33, 6, 15, 12, 12, 18, 12, 6, 15,
+		6, 15, 15, 33, 12, 21, 6, 15, 18, 18, 6, 15, 15, 30, 6, 12,
+		12, 6, 33, 33, 12, 12, 9, 6, 6, 12, 27, 39, 24, 15, 12, 6,
+		24, 24, 15, 6, 15, 9, 19, 15, 9, 9, 6, 12, 12, 6, 15, 6,
+		6, 9, 12, 21, 15, 6, 9, 15, 12, 12, 12, 9, 9, 9, 12, 12,
+		6, 6, 9, 21, 12, 6, 9, 33, 15, 6, 6, 15, 18, 12, 9, 12,
+		12, 6, 15, 12, 12, 15, 12, 21, 21, 6, 6, 6, 9, 15, 15, 12,
+		27, 18, 24, 6, 12, 6, 6, 9, 6, 24, 30, 6, 15, 12, 21, 21,
+		12, 9, 15, 18, 21, 57, 15, 15, 33, 15, 6, 12, 21, 36, 21, 21,
+		15, 21, 15, 12, 18, 18, 18, 12, 39, 15, 15, 21, 12, 42, 30, 30,
+		27, 27, 24, 18, 21, 12, 21, 33, 21, 27, 12, 27, 15, 12, 30, 12,
+		21, 21, 12, 15, 12, 12, 44, 24, 39, 6, 12, 12, 12, 6, 18, 45,
+		33, 24, 12, 15, 9, 15, 12, 15, 15, 6, 6, 12, 9, 15, 18, 21,
+		6, 6, 6, 12, 6, 12, 12, 18, 6, 18, 18, 18, 6, 12, 12, 12,
+		15, 12, 6, 6, 12, 12, 12, 12, 9, 36, 6, 12, 12, 18, 18, 6,
+		6, 6, 12, 15, 30, 18, 6, 12, 12, 24, 18, 15, 6, 15, 6, 9,
+		6, 15, 6, 12, 15, 6, 24, 24, 15, 18, 42, 12, 6, 15, 21, 21,
+		12, 6, 12, 12, 6, 15, 27, 6, 18, 12, 18, 12, 34, 6, 6, 6,
+		6, 6, 6, 9, 12, 9, 6, 6, 12, 12, 6, 12, 6, 9, 9, 27,
+		12, 51, 30, 12, 6, 27, 9, 15, 15, 6, 6, 12, 6, 6, 6, 30,
+		18, 12, 24, 12, 30, 6, 15, 12, 9, 18, 9, 9, 6, 12, 9, 12,
+		21, 15, 21, 12, 36, 72, 9, 6, 15, 12, 30, 18, 9, 12, 51, 36,
+		18, 21, 27, 15, 12, 60, 18, 18, 18, 69, 6, 12, 15, 30, 6, 15,
+		6, 15,
 	})
 
 // texts returns the messages without arguments in lang, nil for a
@@ -2778,6 +2906,18 @@ func Supply(lang string, t Translation) {
 		maps.Copy(next, *old)
 	}
 	s := next[lang]
+	if t.NavigationDraft != nil {
+		s.NavigationDraft = t.NavigationDraft
+	}
+	if t.NavigationUnread != nil {
+		s.NavigationUnread = t.NavigationUnread
+	}
+	if t.NavigationMentions != nil {
+		s.NavigationMentions = t.NavigationMentions
+	}
+	if t.NavigationRoomOptions != nil {
+		s.NavigationRoomOptions = t.NavigationRoomOptions
+	}
 	if t.NotifSenderMessage != nil {
 		s.NotifSenderMessage = t.NotifSenderMessage
 	}
@@ -2924,6 +3064,9 @@ func Supply(lang string, t Translation) {
 	}
 	if t.SettingsTimeZonePreview != nil {
 		s.SettingsTimeZonePreview = t.SettingsTimeZonePreview
+	}
+	if t.ProfileRemovePronounSet != nil {
+		s.ProfileRemovePronounSet = t.ProfileRemovePronounSet
 	}
 	if t.SettingsUpdateStatusFailed != nil {
 		s.SettingsUpdateStatusFailed = t.SettingsUpdateStatusFailed
@@ -3558,6 +3701,18 @@ func Supply(lang string, t Translation) {
 	if t.ModalDeleteFailed != nil {
 		s.ModalDeleteFailed = t.ModalDeleteFailed
 	}
+	if t.GlobalSearchRemoveServer != nil {
+		s.GlobalSearchRemoveServer = t.GlobalSearchRemoveServer
+	}
+	if t.GlobalSearchPeopleFailed != nil {
+		s.GlobalSearchPeopleFailed = t.GlobalSearchPeopleFailed
+	}
+	if t.GlobalSearchPublicFailed != nil {
+		s.GlobalSearchPublicFailed = t.GlobalSearchPublicFailed
+	}
+	if t.GlobalSearchJoinFailed != nil {
+		s.GlobalSearchJoinFailed = t.GlobalSearchJoinFailed
+	}
 	if t.ModalForwardTitleCount != nil {
 		s.ModalForwardTitleCount = t.ModalForwardTitleCount
 	}
@@ -3605,7 +3760,7 @@ func (msgs Messages) arg(s string) string {
 	return s
 }
 
-// AppName says "Crychic"
+// AppName says "Pingwink"
 // in the language the app shows under cx.
 //
 // The application name.
@@ -3641,7 +3796,14 @@ func LanguageSystem(cx *core.Scope) string { return textFor(cx, textLanguageSyst
 // LanguageSystem is the package's LanguageSystem in the language of msgs.
 func (msgs Messages) LanguageSystem() string { return msgs.text(textLanguageSystem) }
 
-// AppearanceMode says "Style"
+// AppearanceFollowDesktop says "Follow desktop"
+// in the language the app shows under cx.
+func AppearanceFollowDesktop(cx *core.Scope) string { return textFor(cx, textAppearanceFollowDesktop) }
+
+// AppearanceFollowDesktop is the package's AppearanceFollowDesktop in the language of msgs.
+func (msgs Messages) AppearanceFollowDesktop() string { return msgs.text(textAppearanceFollowDesktop) }
+
+// AppearanceMode says "Light and dark"
 // in the language the app shows under cx.
 //
 // Title of the light/dark/system style toggle group in Appearance settings.
@@ -3653,7 +3815,7 @@ func (msgs Messages) AppearanceMode() string { return msgs.text(textAppearanceMo
 // AppearanceSystem says "System"
 // in the language the app shows under cx.
 //
-// Option to follow the operating system light or dark appearance.
+// Use the desktop’s color preferences.
 func AppearanceSystem(cx *core.Scope) string { return textFor(cx, textAppearanceSystem) }
 
 // AppearanceSystem is the package's AppearanceSystem in the language of msgs.
@@ -3677,184 +3839,394 @@ func AppearanceDark(cx *core.Scope) string { return textFor(cx, textAppearanceDa
 // AppearanceDark is the package's AppearanceDark in the language of msgs.
 func (msgs Messages) AppearanceDark() string { return msgs.text(textAppearanceDark) }
 
-// AppearanceColorScheme says "Color Scheme"
+// AppearanceColorScheme says "Colors"
 // in the language the app shows under cx.
-//
-// Title of the theme selection group in Appearance settings.
 func AppearanceColorScheme(cx *core.Scope) string { return textFor(cx, textAppearanceColorScheme) }
 
 // AppearanceColorScheme is the package's AppearanceColorScheme in the language of msgs.
 func (msgs Messages) AppearanceColorScheme() string { return msgs.text(textAppearanceColorScheme) }
 
-// AppearanceAccent says "Accent Color"
+// ColorAutomatic says "Automatic"
 // in the language the app shows under cx.
-//
-// Title of the accent color selection group in Appearance settings.
-func AppearanceAccent(cx *core.Scope) string { return textFor(cx, textAppearanceAccent) }
+func ColorAutomatic(cx *core.Scope) string { return textFor(cx, textColorAutomatic) }
 
-// AppearanceAccent is the package's AppearanceAccent in the language of msgs.
-func (msgs Messages) AppearanceAccent() string { return msgs.text(textAppearanceAccent) }
+// ColorAutomatic is the package's ColorAutomatic in the language of msgs.
+func (msgs Messages) ColorAutomatic() string { return msgs.text(textColorAutomatic) }
 
-// AppearanceAccentDefault says "Default"
+// ColorManual says "Custom"
 // in the language the app shows under cx.
-//
-// Option to use the active color scheme's default accent color.
-func AppearanceAccentDefault(cx *core.Scope) string { return textFor(cx, textAppearanceAccentDefault) }
+func ColorManual(cx *core.Scope) string { return textFor(cx, textColorManual) }
 
-// AppearanceAccentDefault is the package's AppearanceAccentDefault in the language of msgs.
-func (msgs Messages) AppearanceAccentDefault() string { return msgs.text(textAppearanceAccentDefault) }
+// ColorManual is the package's ColorManual in the language of msgs.
+func (msgs Messages) ColorManual() string { return msgs.text(textColorManual) }
 
-// AppearanceVariant says "Variant"
+// ColorRed says "Red"
 // in the language the app shows under cx.
-//
-// Title of the row that picks a variant (flavor or contrast level) of the selected color scheme in Appearance settings.
-func AppearanceVariant(cx *core.Scope) string { return textFor(cx, textAppearanceVariant) }
+func ColorRed(cx *core.Scope) string { return textFor(cx, textColorRed) }
 
-// AppearanceVariant is the package's AppearanceVariant in the language of msgs.
-func (msgs Messages) AppearanceVariant() string { return msgs.text(textAppearanceVariant) }
+// ColorRed is the package's ColorRed in the language of msgs.
+func (msgs Messages) ColorRed() string { return msgs.text(textColorRed) }
 
-// AppearanceContrastHard says "Hard"
+// ColorBlue says "Blue"
 // in the language the app shows under cx.
-//
-// Color scheme variant with the highest background contrast (as in Gruvbox and Everforest "hard").
-func AppearanceContrastHard(cx *core.Scope) string { return textFor(cx, textAppearanceContrastHard) }
+func ColorBlue(cx *core.Scope) string { return textFor(cx, textColorBlue) }
 
-// AppearanceContrastHard is the package's AppearanceContrastHard in the language of msgs.
-func (msgs Messages) AppearanceContrastHard() string { return msgs.text(textAppearanceContrastHard) }
+// ColorBlue is the package's ColorBlue in the language of msgs.
+func (msgs Messages) ColorBlue() string { return msgs.text(textColorBlue) }
 
-// AppearanceContrastMedium says "Medium"
+// ColorGreen says "Green"
 // in the language the app shows under cx.
-//
-// Color scheme variant with medium background contrast (as in Gruvbox and Everforest "medium").
-func AppearanceContrastMedium(cx *core.Scope) string {
-	return textFor(cx, textAppearanceContrastMedium)
+func ColorGreen(cx *core.Scope) string { return textFor(cx, textColorGreen) }
+
+// ColorGreen is the package's ColorGreen in the language of msgs.
+func (msgs Messages) ColorGreen() string { return msgs.text(textColorGreen) }
+
+// EffectBlur says "Background blur"
+// in the language the app shows under cx.
+func EffectBlur(cx *core.Scope) string { return textFor(cx, textEffectBlur) }
+
+// EffectBlur is the package's EffectBlur in the language of msgs.
+func (msgs Messages) EffectBlur() string { return msgs.text(textEffectBlur) }
+
+// EffectBlurHint says "Soften what’s behind messages and popups"
+// in the language the app shows under cx.
+func EffectBlurHint(cx *core.Scope) string { return textFor(cx, textEffectBlurHint) }
+
+// EffectBlurHint is the package's EffectBlurHint in the language of msgs.
+func (msgs Messages) EffectBlurHint() string { return msgs.text(textEffectBlurHint) }
+
+// EffectMotion says "Animations"
+// in the language the app shows under cx.
+func EffectMotion(cx *core.Scope) string { return textFor(cx, textEffectMotion) }
+
+// EffectMotion is the package's EffectMotion in the language of msgs.
+func (msgs Messages) EffectMotion() string { return msgs.text(textEffectMotion) }
+
+// EffectMotionHint says "Follow reduced motion preferences"
+// in the language the app shows under cx.
+func EffectMotionHint(cx *core.Scope) string { return textFor(cx, textEffectMotionHint) }
+
+// EffectMotionHint is the package's EffectMotionHint in the language of msgs.
+func (msgs Messages) EffectMotionHint() string { return msgs.text(textEffectMotionHint) }
+
+// PreferencesNotSaved says "Settings couldn’t be saved."
+// in the language the app shows under cx.
+func PreferencesNotSaved(cx *core.Scope) string { return textFor(cx, textPreferencesNotSaved) }
+
+// PreferencesNotSaved is the package's PreferencesNotSaved in the language of msgs.
+func (msgs Messages) PreferencesNotSaved() string { return msgs.text(textPreferencesNotSaved) }
+
+// NavigationAll says "All rooms"
+// in the language the app shows under cx.
+func NavigationAll(cx *core.Scope) string { return textFor(cx, textNavigationAll) }
+
+// NavigationAll is the package's NavigationAll in the language of msgs.
+func (msgs Messages) NavigationAll() string { return msgs.text(textNavigationAll) }
+
+// NavigationNoRooms says "No rooms here"
+// in the language the app shows under cx.
+func NavigationNoRooms(cx *core.Scope) string { return textFor(cx, textNavigationNoRooms) }
+
+// NavigationNoRooms is the package's NavigationNoRooms in the language of msgs.
+func (msgs Messages) NavigationNoRooms() string { return msgs.text(textNavigationNoRooms) }
+
+// NavigationNoMatches says "No matching rooms"
+// in the language the app shows under cx.
+func NavigationNoMatches(cx *core.Scope) string { return textFor(cx, textNavigationNoMatches) }
+
+// NavigationNoMatches is the package's NavigationNoMatches in the language of msgs.
+func (msgs Messages) NavigationNoMatches() string { return msgs.text(textNavigationNoMatches) }
+
+// NavigationDiscoveryFailed says "Could not load other rooms"
+// in the language the app shows under cx.
+func NavigationDiscoveryFailed(cx *core.Scope) string {
+	return textFor(cx, textNavigationDiscoveryFailed)
 }
 
-// AppearanceContrastMedium is the package's AppearanceContrastMedium in the language of msgs.
-func (msgs Messages) AppearanceContrastMedium() string {
-	return msgs.text(textAppearanceContrastMedium)
+// NavigationDiscoveryFailed is the package's NavigationDiscoveryFailed in the language of msgs.
+func (msgs Messages) NavigationDiscoveryFailed() string {
+	return msgs.text(textNavigationDiscoveryFailed)
 }
 
-// AppearanceContrastSoft says "Soft"
+// NavigationDiscoveryDenied says "You cannot view other rooms in this space"
 // in the language the app shows under cx.
-//
-// Color scheme variant with the lowest background contrast (as in Gruvbox and Everforest "soft").
-func AppearanceContrastSoft(cx *core.Scope) string { return textFor(cx, textAppearanceContrastSoft) }
-
-// AppearanceContrastSoft is the package's AppearanceContrastSoft in the language of msgs.
-func (msgs Messages) AppearanceContrastSoft() string { return msgs.text(textAppearanceContrastSoft) }
-
-// AppearancePalette says "Palette"
-// in the language the app shows under cx.
-//
-// Title of the palette editor that previews and changes the active color scheme's colors for this session.
-func AppearancePalette(cx *core.Scope) string { return textFor(cx, textAppearancePalette) }
-
-// AppearancePalette is the package's AppearancePalette in the language of msgs.
-func (msgs Messages) AppearancePalette() string { return msgs.text(textAppearancePalette) }
-
-// AppearancePaletteCopy says "Copy colors"
-// in the language the app shows under cx.
-//
-// Tooltip of the palette editor's button that copies every color of the active palette as text.
-func AppearancePaletteCopy(cx *core.Scope) string { return textFor(cx, textAppearancePaletteCopy) }
-
-// AppearancePaletteCopy is the package's AppearancePaletteCopy in the language of msgs.
-func (msgs Messages) AppearancePaletteCopy() string { return msgs.text(textAppearancePaletteCopy) }
-
-// AppearancePaletteNoWindow says "The palette editor needs a desktop window"
-// in the language the app shows under cx.
-//
-// Toast shown when the palette editor cannot open because the platform gives the app no windows of its own.
-func AppearancePaletteNoWindow(cx *core.Scope) string {
-	return textFor(cx, textAppearancePaletteNoWindow)
+func NavigationDiscoveryDenied(cx *core.Scope) string {
+	return textFor(cx, textNavigationDiscoveryDenied)
 }
 
-// AppearancePaletteNoWindow is the package's AppearancePaletteNoWindow in the language of msgs.
-func (msgs Messages) AppearancePaletteNoWindow() string {
-	return msgs.text(textAppearancePaletteNoWindow)
+// NavigationDiscoveryDenied is the package's NavigationDiscoveryDenied in the language of msgs.
+func (msgs Messages) NavigationDiscoveryDenied() string {
+	return msgs.text(textNavigationDiscoveryDenied)
 }
 
-// AppearancePaletteCopied says "Palette colors copied"
+// NavigationLoading says "Loading rooms"
 // in the language the app shows under cx.
-//
-// Toast shown after the palette editor copies the active palette.
-func AppearancePaletteCopied(cx *core.Scope) string { return textFor(cx, textAppearancePaletteCopied) }
+func NavigationLoading(cx *core.Scope) string { return textFor(cx, textNavigationLoading) }
 
-// AppearancePaletteCopied is the package's AppearancePaletteCopied in the language of msgs.
-func (msgs Messages) AppearancePaletteCopied() string { return msgs.text(textAppearancePaletteCopied) }
+// NavigationLoading is the package's NavigationLoading in the language of msgs.
+func (msgs Messages) NavigationLoading() string { return msgs.text(textNavigationLoading) }
 
-// AppearancePaletteReset says "Reset"
+// NavigationFavorite says "Favorite"
 // in the language the app shows under cx.
-//
-// Tooltip of the palette editor's button that puts every color back to the scheme's own.
-func AppearancePaletteReset(cx *core.Scope) string { return textFor(cx, textAppearancePaletteReset) }
+func NavigationFavorite(cx *core.Scope) string { return textFor(cx, textNavigationFavorite) }
 
-// AppearancePaletteReset is the package's AppearancePaletteReset in the language of msgs.
-func (msgs Messages) AppearancePaletteReset() string { return msgs.text(textAppearancePaletteReset) }
+// NavigationFavorite is the package's NavigationFavorite in the language of msgs.
+func (msgs Messages) NavigationFavorite() string { return msgs.text(textNavigationFavorite) }
 
-// AccentBlue says "Blue"
+// NavigationMuted says "Muted"
 // in the language the app shows under cx.
-func AccentBlue(cx *core.Scope) string { return textFor(cx, textAccentBlue) }
+func NavigationMuted(cx *core.Scope) string { return textFor(cx, textNavigationMuted) }
 
-// AccentBlue is the package's AccentBlue in the language of msgs.
-func (msgs Messages) AccentBlue() string { return msgs.text(textAccentBlue) }
+// NavigationMuted is the package's NavigationMuted in the language of msgs.
+func (msgs Messages) NavigationMuted() string { return msgs.text(textNavigationMuted) }
 
-// AccentLavender says "Lavender"
+// NavigationDraft says "Draft: {text}"
 // in the language the app shows under cx.
-func AccentLavender(cx *core.Scope) string { return textFor(cx, textAccentLavender) }
+func NavigationDraft(cx *core.Scope, text string) string { return For(cx).NavigationDraft(text) }
 
-// AccentLavender is the package's AccentLavender in the language of msgs.
-func (msgs Messages) AccentLavender() string { return msgs.text(textAccentLavender) }
+// NavigationDraft is the package's NavigationDraft in the language of msgs.
+func (msgs Messages) NavigationDraft(text string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.NavigationDraft(text))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if s != nil {
+			if f := (*s)[lang].NavigationDraft; f != nil {
+				return f(text)
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "Draft: " + msgs.arg(text)
+		case "zh-Hans":
+			return "草稿：" + text
+		}
+	}
+}
 
-// AccentMauve says "Mauve"
+// NavigationUnread says "{count, plural, one {# unread message} other {# unread messages}}"
 // in the language the app shows under cx.
-func AccentMauve(cx *core.Scope) string { return textFor(cx, textAccentMauve) }
+func NavigationUnread(cx *core.Scope, count int) string { return For(cx).NavigationUnread(count) }
 
-// AccentMauve is the package's AccentMauve in the language of msgs.
-func (msgs Messages) AccentMauve() string { return msgs.text(textAccentMauve) }
+// NavigationUnread is the package's NavigationUnread in the language of msgs.
+func (msgs Messages) NavigationUnread(count int) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.NavigationUnread(count))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if s != nil {
+			if f := (*s)[lang].NavigationUnread; f != nil {
+				return f(count)
+			}
+		}
+		switch lang {
+		case "", "en":
+			var b strings.Builder
+			switch i18n.Cardinal("en", float64(count)) {
+			case i18n.One:
+				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(count))))
+				b.WriteString(" unread message")
+			default:
+				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(count))))
+				b.WriteString(" unread messages")
+			}
+			return b.String()
+		case "zh-Hans":
+			var b strings.Builder
+			switch i18n.Cardinal("zh-Hans", float64(count)) {
+			default:
+				b.WriteString(i18n.FormatNumber("zh-Hans", float64(count)))
+				b.WriteString(" 条未读消息")
+			}
+			return b.String()
+		}
+	}
+}
 
-// AccentPink says "Pink"
+// NavigationMentions says "{count, plural, one {# mention} other {# mentions}}"
 // in the language the app shows under cx.
-func AccentPink(cx *core.Scope) string { return textFor(cx, textAccentPink) }
+func NavigationMentions(cx *core.Scope, count int) string { return For(cx).NavigationMentions(count) }
 
-// AccentPink is the package's AccentPink in the language of msgs.
-func (msgs Messages) AccentPink() string { return msgs.text(textAccentPink) }
+// NavigationMentions is the package's NavigationMentions in the language of msgs.
+func (msgs Messages) NavigationMentions(count int) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.NavigationMentions(count))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if s != nil {
+			if f := (*s)[lang].NavigationMentions; f != nil {
+				return f(count)
+			}
+		}
+		switch lang {
+		case "", "en":
+			var b strings.Builder
+			switch i18n.Cardinal("en", float64(count)) {
+			case i18n.One:
+				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(count))))
+				b.WriteString(" mention")
+			default:
+				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(count))))
+				b.WriteString(" mentions")
+			}
+			return b.String()
+		case "zh-Hans":
+			var b strings.Builder
+			switch i18n.Cardinal("zh-Hans", float64(count)) {
+			default:
+				b.WriteString(i18n.FormatNumber("zh-Hans", float64(count)))
+				b.WriteString(" 次提及")
+			}
+			return b.String()
+		}
+	}
+}
 
-// AccentRed says "Red"
+// NavigationRoomOptions says "Options for {name}"
 // in the language the app shows under cx.
-func AccentRed(cx *core.Scope) string { return textFor(cx, textAccentRed) }
+func NavigationRoomOptions(cx *core.Scope, name string) string {
+	return For(cx).NavigationRoomOptions(name)
+}
 
-// AccentRed is the package's AccentRed in the language of msgs.
-func (msgs Messages) AccentRed() string { return msgs.text(textAccentRed) }
+// NavigationRoomOptions is the package's NavigationRoomOptions in the language of msgs.
+func (msgs Messages) NavigationRoomOptions(name string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.NavigationRoomOptions(name))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if s != nil {
+			if f := (*s)[lang].NavigationRoomOptions; f != nil {
+				return f(name)
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "Options for " + msgs.arg(name)
+		case "zh-Hans":
+			return name + " 的选项"
+		}
+	}
+}
 
-// AccentPeach says "Peach"
+// ProfileConflict says "This field changed on another device. Use the latest value or save your version."
 // in the language the app shows under cx.
-func AccentPeach(cx *core.Scope) string { return textFor(cx, textAccentPeach) }
+func ProfileConflict(cx *core.Scope) string { return textFor(cx, textProfileConflict) }
 
-// AccentPeach is the package's AccentPeach in the language of msgs.
-func (msgs Messages) AccentPeach() string { return msgs.text(textAccentPeach) }
+// ProfileConflict is the package's ProfileConflict in the language of msgs.
+func (msgs Messages) ProfileConflict() string { return msgs.text(textProfileConflict) }
 
-// AccentYellow says "Yellow"
+// ProfileSaveVersion says "Save my version"
 // in the language the app shows under cx.
-func AccentYellow(cx *core.Scope) string { return textFor(cx, textAccentYellow) }
+func ProfileSaveVersion(cx *core.Scope) string { return textFor(cx, textProfileSaveVersion) }
 
-// AccentYellow is the package's AccentYellow in the language of msgs.
-func (msgs Messages) AccentYellow() string { return msgs.text(textAccentYellow) }
+// ProfileSaveVersion is the package's ProfileSaveVersion in the language of msgs.
+func (msgs Messages) ProfileSaveVersion() string { return msgs.text(textProfileSaveVersion) }
 
-// AccentGreen says "Green"
+// ProfileUseLatest says "Use latest value"
 // in the language the app shows under cx.
-func AccentGreen(cx *core.Scope) string { return textFor(cx, textAccentGreen) }
+func ProfileUseLatest(cx *core.Scope) string { return textFor(cx, textProfileUseLatest) }
 
-// AccentGreen is the package's AccentGreen in the language of msgs.
-func (msgs Messages) AccentGreen() string { return msgs.text(textAccentGreen) }
+// ProfileUseLatest is the package's ProfileUseLatest in the language of msgs.
+func (msgs Messages) ProfileUseLatest() string { return msgs.text(textProfileUseLatest) }
 
-// AccentTeal says "Teal"
+// ProfileCardReadFailed says "Could not load the latest profile."
 // in the language the app shows under cx.
-func AccentTeal(cx *core.Scope) string { return textFor(cx, textAccentTeal) }
+func ProfileCardReadFailed(cx *core.Scope) string { return textFor(cx, textProfileCardReadFailed) }
 
-// AccentTeal is the package's AccentTeal in the language of msgs.
-func (msgs Messages) AccentTeal() string { return msgs.text(textAccentTeal) }
+// ProfileCardReadFailed is the package's ProfileCardReadFailed in the language of msgs.
+func (msgs Messages) ProfileCardReadFailed() string { return msgs.text(textProfileCardReadFailed) }
+
+// AppearanceChatPattern says "Chat background"
+// in the language the app shows under cx.
+func AppearanceChatPattern(cx *core.Scope) string { return textFor(cx, textAppearanceChatPattern) }
+
+// AppearanceChatPattern is the package's AppearanceChatPattern in the language of msgs.
+func (msgs Messages) AppearanceChatPattern() string { return msgs.text(textAppearanceChatPattern) }
+
+// ChatPatternImage says "Custom image"
+// in the language the app shows under cx.
+func ChatPatternImage(cx *core.Scope) string { return textFor(cx, textChatPatternImage) }
+
+// ChatPatternImage is the package's ChatPatternImage in the language of msgs.
+func (msgs Messages) ChatPatternImage() string { return msgs.text(textChatPatternImage) }
+
+// ChatImageOpacity says "Opacity"
+// in the language the app shows under cx.
+func ChatImageOpacity(cx *core.Scope) string { return textFor(cx, textChatImageOpacity) }
+
+// ChatImageOpacity is the package's ChatImageOpacity in the language of msgs.
+func (msgs Messages) ChatImageOpacity() string { return msgs.text(textChatImageOpacity) }
+
+// ChatImageBlur says "Blur"
+// in the language the app shows under cx.
+func ChatImageBlur(cx *core.Scope) string { return textFor(cx, textChatImageBlur) }
+
+// ChatImageBlur is the package's ChatImageBlur in the language of msgs.
+func (msgs Messages) ChatImageBlur() string { return msgs.text(textChatImageBlur) }
+
+// ChatImageFit says "Image fit"
+// in the language the app shows under cx.
+func ChatImageFit(cx *core.Scope) string { return textFor(cx, textChatImageFit) }
+
+// ChatImageFit is the package's ChatImageFit in the language of msgs.
+func (msgs Messages) ChatImageFit() string { return msgs.text(textChatImageFit) }
+
+// ChatImageCover says "Fill"
+// in the language the app shows under cx.
+func ChatImageCover(cx *core.Scope) string { return textFor(cx, textChatImageCover) }
+
+// ChatImageCover is the package's ChatImageCover in the language of msgs.
+func (msgs Messages) ChatImageCover() string { return msgs.text(textChatImageCover) }
+
+// ChatImageContain says "Fit entire image"
+// in the language the app shows under cx.
+func ChatImageContain(cx *core.Scope) string { return textFor(cx, textChatImageContain) }
+
+// ChatImageContain is the package's ChatImageContain in the language of msgs.
+func (msgs Messages) ChatImageContain() string { return msgs.text(textChatImageContain) }
+
+// ChatPatternNight says "Starry Night"
+// in the language the app shows under cx.
+func ChatPatternNight(cx *core.Scope) string { return textFor(cx, textChatPatternNight) }
+
+// ChatPatternNight is the package's ChatPatternNight in the language of msgs.
+func (msgs Messages) ChatPatternNight() string { return msgs.text(textChatPatternNight) }
+
+// ChatBackgroundImageError says "Could not use this background image"
+// in the language the app shows under cx.
+func ChatBackgroundImageError(cx *core.Scope) string {
+	return textFor(cx, textChatBackgroundImageError)
+}
+
+// ChatBackgroundImageError is the package's ChatBackgroundImageError in the language of msgs.
+func (msgs Messages) ChatBackgroundImageError() string {
+	return msgs.text(textChatBackgroundImageError)
+}
+
+// ChatPatternNone says "None"
+// in the language the app shows under cx.
+func ChatPatternNone(cx *core.Scope) string { return textFor(cx, textChatPatternNone) }
+
+// ChatPatternNone is the package's ChatPatternNone in the language of msgs.
+func (msgs Messages) ChatPatternNone() string { return msgs.text(textChatPatternNone) }
+
+// ChatPatternGarden says "Little Garden"
+// in the language the app shows under cx.
+func ChatPatternGarden(cx *core.Scope) string { return textFor(cx, textChatPatternGarden) }
+
+// ChatPatternGarden is the package's ChatPatternGarden in the language of msgs.
+func (msgs Messages) ChatPatternGarden() string { return msgs.text(textChatPatternGarden) }
+
+// ShowPassword says "Show password"
+// in the language the app shows under cx.
+func ShowPassword(cx *core.Scope) string { return textFor(cx, textShowPassword) }
+
+// ShowPassword is the package's ShowPassword in the language of msgs.
+func (msgs Messages) ShowPassword() string { return msgs.text(textShowPassword) }
 
 // CommonBack says "Back"
 // in the language the app shows under cx.
@@ -3954,7 +4326,7 @@ func CommonLoggedOut(cx *core.Scope) string { return textFor(cx, textCommonLogge
 // CommonLoggedOut is the package's CommonLoggedOut in the language of msgs.
 func (msgs Messages) CommonLoggedOut() string { return msgs.text(textCommonLoggedOut) }
 
-// TrayShowApp says "Show Crychic"
+// TrayShowApp says "Show Pingwink"
 // in the language the app shows under cx.
 //
 // System tray menu item to focus the main window.
@@ -4261,54 +4633,12 @@ func (msgs Messages) DateMonthDayTime(t_ time.Time) string {
 	}
 }
 
-// AppearanceToastLight says "Appearance: Light"
-// in the language the app shows under cx.
-func AppearanceToastLight(cx *core.Scope) string { return textFor(cx, textAppearanceToastLight) }
-
-// AppearanceToastLight is the package's AppearanceToastLight in the language of msgs.
-func (msgs Messages) AppearanceToastLight() string { return msgs.text(textAppearanceToastLight) }
-
-// AppearanceToastDark says "Appearance: Dark"
-// in the language the app shows under cx.
-func AppearanceToastDark(cx *core.Scope) string { return textFor(cx, textAppearanceToastDark) }
-
-// AppearanceToastDark is the package's AppearanceToastDark in the language of msgs.
-func (msgs Messages) AppearanceToastDark() string { return msgs.text(textAppearanceToastDark) }
-
-// ThemeSwitchAction says "Switch appearance"
-// in the language the app shows under cx.
-func ThemeSwitchAction(cx *core.Scope) string { return textFor(cx, textThemeSwitchAction) }
-
-// ThemeSwitchAction is the package's ThemeSwitchAction in the language of msgs.
-func (msgs Messages) ThemeSwitchAction() string { return msgs.text(textThemeSwitchAction) }
-
-// ThemeSwitchMenu says "Switch Appearance"
-// in the language the app shows under cx.
-func ThemeSwitchMenu(cx *core.Scope) string { return textFor(cx, textThemeSwitchMenu) }
-
-// ThemeSwitchMenu is the package's ThemeSwitchMenu in the language of msgs.
-func (msgs Messages) ThemeSwitchMenu() string { return msgs.text(textThemeSwitchMenu) }
-
 // AppResizeRoomSidebar says "Resize room sidebar"
 // in the language the app shows under cx.
 func AppResizeRoomSidebar(cx *core.Scope) string { return textFor(cx, textAppResizeRoomSidebar) }
 
 // AppResizeRoomSidebar is the package's AppResizeRoomSidebar in the language of msgs.
 func (msgs Messages) AppResizeRoomSidebar() string { return msgs.text(textAppResizeRoomSidebar) }
-
-// AppResizeRightSidebar says "Resize right sidebar"
-// in the language the app shows under cx.
-func AppResizeRightSidebar(cx *core.Scope) string { return textFor(cx, textAppResizeRightSidebar) }
-
-// AppResizeRightSidebar is the package's AppResizeRightSidebar in the language of msgs.
-func (msgs Messages) AppResizeRightSidebar() string { return msgs.text(textAppResizeRightSidebar) }
-
-// SpaceHome says "Outer Space"
-// in the language the app shows under cx.
-func SpaceHome(cx *core.Scope) string { return textFor(cx, textSpaceHome) }
-
-// SpaceHome is the package's SpaceHome in the language of msgs.
-func (msgs Messages) SpaceHome() string { return msgs.text(textSpaceHome) }
 
 // SpaceDMs says "Direct Messages"
 // in the language the app shows under cx.
@@ -4515,13 +4845,6 @@ func SidebarChipHideMuted(cx *core.Scope) string { return textFor(cx, textSideba
 // SidebarChipHideMuted is the package's SidebarChipHideMuted in the language of msgs.
 func (msgs Messages) SidebarChipHideMuted() string { return msgs.text(textSidebarChipHideMuted) }
 
-// SidebarChipNoSpaceRooms says "No space rooms"
-// in the language the app shows under cx.
-func SidebarChipNoSpaceRooms(cx *core.Scope) string { return textFor(cx, textSidebarChipNoSpaceRooms) }
-
-// SidebarChipNoSpaceRooms is the package's SidebarChipNoSpaceRooms in the language of msgs.
-func (msgs Messages) SidebarChipNoSpaceRooms() string { return msgs.text(textSidebarChipNoSpaceRooms) }
-
 // SidebarClearChip says "Clear {name}"
 // in the language the app shows under cx.
 //
@@ -4570,26 +4893,12 @@ func SidebarSortName(cx *core.Scope) string { return textFor(cx, textSidebarSort
 // SidebarSortName is the package's SidebarSortName in the language of msgs.
 func (msgs Messages) SidebarSortName() string { return msgs.text(textSidebarSortName) }
 
-// SidebarShowSpaceRooms says "Show rooms from spaces"
+// SidebarSearch says "Search"
 // in the language the app shows under cx.
-func SidebarShowSpaceRooms(cx *core.Scope) string { return textFor(cx, textSidebarShowSpaceRooms) }
+func SidebarSearch(cx *core.Scope) string { return textFor(cx, textSidebarSearch) }
 
-// SidebarShowSpaceRooms is the package's SidebarShowSpaceRooms in the language of msgs.
-func (msgs Messages) SidebarShowSpaceRooms() string { return msgs.text(textSidebarShowSpaceRooms) }
-
-// SidebarJoinRoom says "Join room"
-// in the language the app shows under cx.
-func SidebarJoinRoom(cx *core.Scope) string { return textFor(cx, textSidebarJoinRoom) }
-
-// SidebarJoinRoom is the package's SidebarJoinRoom in the language of msgs.
-func (msgs Messages) SidebarJoinRoom() string { return msgs.text(textSidebarJoinRoom) }
-
-// SidebarSearchMessages says "Search messages"
-// in the language the app shows under cx.
-func SidebarSearchMessages(cx *core.Scope) string { return textFor(cx, textSidebarSearchMessages) }
-
-// SidebarSearchMessages is the package's SidebarSearchMessages in the language of msgs.
-func (msgs Messages) SidebarSearchMessages() string { return msgs.text(textSidebarSearchMessages) }
+// SidebarSearch is the package's SidebarSearch in the language of msgs.
+func (msgs Messages) SidebarSearch() string { return msgs.text(textSidebarSearch) }
 
 // SidebarRooms says "Rooms"
 // in the language the app shows under cx.
@@ -6767,12 +7076,151 @@ func (msgs Messages) SettingsTimeZonePreview(time_ string, offset string) string
 	}
 }
 
-// SettingsStatusMessage says "Status"
+// SettingsStatusMessage says "Presence message"
 // in the language the app shows under cx.
 func SettingsStatusMessage(cx *core.Scope) string { return textFor(cx, textSettingsStatusMessage) }
 
 // SettingsStatusMessage is the package's SettingsStatusMessage in the language of msgs.
 func (msgs Messages) SettingsStatusMessage() string { return msgs.text(textSettingsStatusMessage) }
+
+// ProfilePublicFields says "Public profile"
+// in the language the app shows under cx.
+func ProfilePublicFields(cx *core.Scope) string { return textFor(cx, textProfilePublicFields) }
+
+// ProfilePublicFields is the package's ProfilePublicFields in the language of msgs.
+func (msgs Messages) ProfilePublicFields() string { return msgs.text(textProfilePublicFields) }
+
+// ProfileVisibility says "People who can view your Matrix profile can see these details."
+// in the language the app shows under cx.
+func ProfileVisibility(cx *core.Scope) string { return textFor(cx, textProfileVisibility) }
+
+// ProfileVisibility is the package's ProfileVisibility in the language of msgs.
+func (msgs Messages) ProfileVisibility() string { return msgs.text(textProfileVisibility) }
+
+// ProfileBanner says "Banner"
+// in the language the app shows under cx.
+func ProfileBanner(cx *core.Scope) string { return textFor(cx, textProfileBanner) }
+
+// ProfileBanner is the package's ProfileBanner in the language of msgs.
+func (msgs Messages) ProfileBanner() string { return msgs.text(textProfileBanner) }
+
+// ProfilePronouns says "Pronouns"
+// in the language the app shows under cx.
+func ProfilePronouns(cx *core.Scope) string { return textFor(cx, textProfilePronouns) }
+
+// ProfilePronouns is the package's ProfilePronouns in the language of msgs.
+func (msgs Messages) ProfilePronouns() string { return msgs.text(textProfilePronouns) }
+
+// ProfileBio says "About me"
+// in the language the app shows under cx.
+func ProfileBio(cx *core.Scope) string { return textFor(cx, textProfileBio) }
+
+// ProfileBio is the package's ProfileBio in the language of msgs.
+func (msgs Messages) ProfileBio() string { return msgs.text(textProfileBio) }
+
+// ProfileStatus says "Custom status"
+// in the language the app shows under cx.
+func ProfileStatus(cx *core.Scope) string { return textFor(cx, textProfileStatus) }
+
+// ProfileStatus is the package's ProfileStatus in the language of msgs.
+func (msgs Messages) ProfileStatus() string { return msgs.text(textProfileStatus) }
+
+// ProfileAddPronouns says "Add pronouns"
+// in the language the app shows under cx.
+func ProfileAddPronouns(cx *core.Scope) string { return textFor(cx, textProfileAddPronouns) }
+
+// ProfileAddPronouns is the package's ProfileAddPronouns in the language of msgs.
+func (msgs Messages) ProfileAddPronouns() string { return msgs.text(textProfileAddPronouns) }
+
+// ProfileRemovePronouns says "Remove pronouns"
+// in the language the app shows under cx.
+func ProfileRemovePronouns(cx *core.Scope) string { return textFor(cx, textProfileRemovePronouns) }
+
+// ProfileRemovePronouns is the package's ProfileRemovePronouns in the language of msgs.
+func (msgs Messages) ProfileRemovePronouns() string { return msgs.text(textProfileRemovePronouns) }
+
+// ProfileRemovePronounSet says "Remove {summary}"
+// in the language the app shows under cx.
+func ProfileRemovePronounSet(cx *core.Scope, summary string) string {
+	return For(cx).ProfileRemovePronounSet(summary)
+}
+
+// ProfileRemovePronounSet is the package's ProfileRemovePronounSet in the language of msgs.
+func (msgs Messages) ProfileRemovePronounSet(summary string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.ProfileRemovePronounSet(summary))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if s != nil {
+			if f := (*s)[lang].ProfileRemovePronounSet; f != nil {
+				return f(summary)
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "Remove " + msgs.arg(summary)
+		case "zh-Hans":
+			return "移除“" + summary + "”"
+		}
+	}
+}
+
+// ProfileDiscard says "Discard changes"
+// in the language the app shows under cx.
+func ProfileDiscard(cx *core.Scope) string { return textFor(cx, textProfileDiscard) }
+
+// ProfileDiscard is the package's ProfileDiscard in the language of msgs.
+func (msgs Messages) ProfileDiscard() string { return msgs.text(textProfileDiscard) }
+
+// ProfileKeepEditing says "Keep editing"
+// in the language the app shows under cx.
+func ProfileKeepEditing(cx *core.Scope) string { return textFor(cx, textProfileKeepEditing) }
+
+// ProfileKeepEditing is the package's ProfileKeepEditing in the language of msgs.
+func (msgs Messages) ProfileKeepEditing() string { return msgs.text(textProfileKeepEditing) }
+
+// ProfileDiscardQuestion says "Discard your unsaved changes?"
+// in the language the app shows under cx.
+func ProfileDiscardQuestion(cx *core.Scope) string { return textFor(cx, textProfileDiscardQuestion) }
+
+// ProfileDiscardQuestion is the package's ProfileDiscardQuestion in the language of msgs.
+func (msgs Messages) ProfileDiscardQuestion() string { return msgs.text(textProfileDiscardQuestion) }
+
+// ProfileReadFailed says "Could not load your profile."
+// in the language the app shows under cx.
+func ProfileReadFailed(cx *core.Scope) string { return textFor(cx, textProfileReadFailed) }
+
+// ProfileReadFailed is the package's ProfileReadFailed in the language of msgs.
+func (msgs Messages) ProfileReadFailed() string { return msgs.text(textProfileReadFailed) }
+
+// ProfileSaveFailed says "Could not save changes. Try again."
+// in the language the app shows under cx.
+func ProfileSaveFailed(cx *core.Scope) string { return textFor(cx, textProfileSaveFailed) }
+
+// ProfileSaveFailed is the package's ProfileSaveFailed in the language of msgs.
+func (msgs Messages) ProfileSaveFailed() string { return msgs.text(textProfileSaveFailed) }
+
+// ProfileUnsupported says "Your homeserver does not allow editing this field."
+// in the language the app shows under cx.
+func ProfileUnsupported(cx *core.Scope) string { return textFor(cx, textProfileUnsupported) }
+
+// ProfileUnsupported is the package's ProfileUnsupported in the language of msgs.
+func (msgs Messages) ProfileUnsupported() string { return msgs.text(textProfileUnsupported) }
+
+// ProfileInvalidField says "Check the value and try again."
+// in the language the app shows under cx.
+func ProfileInvalidField(cx *core.Scope) string { return textFor(cx, textProfileInvalidField) }
+
+// ProfileInvalidField is the package's ProfileInvalidField in the language of msgs.
+func (msgs Messages) ProfileInvalidField() string { return msgs.text(textProfileInvalidField) }
+
+// ProfileRetry says "Try again"
+// in the language the app shows under cx.
+func ProfileRetry(cx *core.Scope) string { return textFor(cx, textProfileRetry) }
+
+// ProfileRetry is the package's ProfileRetry in the language of msgs.
+func (msgs Messages) ProfileRetry() string { return msgs.text(textProfileRetry) }
 
 // SettingsStatusPlaceholder says "What are you up to?"
 // in the language the app shows under cx.
@@ -7419,6 +7867,79 @@ func SettingsPrivacyGroupMedia(cx *core.Scope) string {
 // SettingsPrivacyGroupMedia is the package's SettingsPrivacyGroupMedia in the language of msgs.
 func (msgs Messages) SettingsPrivacyGroupMedia() string {
 	return msgs.text(textSettingsPrivacyGroupMedia)
+}
+
+// SettingsPrivacyGroupLinks says "Links"
+// in the language the app shows under cx.
+func SettingsPrivacyGroupLinks(cx *core.Scope) string {
+	return textFor(cx, textSettingsPrivacyGroupLinks)
+}
+
+// SettingsPrivacyGroupLinks is the package's SettingsPrivacyGroupLinks in the language of msgs.
+func (msgs Messages) SettingsPrivacyGroupLinks() string {
+	return msgs.text(textSettingsPrivacyGroupLinks)
+}
+
+// ChatRemoveLinkPreview says "Remove link preview"
+// in the language the app shows under cx.
+func ChatRemoveLinkPreview(cx *core.Scope) string { return textFor(cx, textChatRemoveLinkPreview) }
+
+// ChatRemoveLinkPreview is the package's ChatRemoveLinkPreview in the language of msgs.
+func (msgs Messages) ChatRemoveLinkPreview() string { return msgs.text(textChatRemoveLinkPreview) }
+
+// SettingsPrivacyURLPreviews says "Link Previews"
+// in the language the app shows under cx.
+func SettingsPrivacyURLPreviews(cx *core.Scope) string {
+	return textFor(cx, textSettingsPrivacyURLPreviews)
+}
+
+// SettingsPrivacyURLPreviews is the package's SettingsPrivacyURLPreviews in the language of msgs.
+func (msgs Messages) SettingsPrivacyURLPreviews() string {
+	return msgs.text(textSettingsPrivacyURLPreviews)
+}
+
+// SettingsPrivacyURLPreviewsDesc says "Your server fetches a summary of links in messages"
+// in the language the app shows under cx.
+func SettingsPrivacyURLPreviewsDesc(cx *core.Scope) string {
+	return textFor(cx, textSettingsPrivacyURLPreviewsDesc)
+}
+
+// SettingsPrivacyURLPreviewsDesc is the package's SettingsPrivacyURLPreviewsDesc in the language of msgs.
+func (msgs Messages) SettingsPrivacyURLPreviewsDesc() string {
+	return msgs.text(textSettingsPrivacyURLPreviewsDesc)
+}
+
+// SettingsPrivacyURLPreviewsUnavailable says "Your server does not provide link previews"
+// in the language the app shows under cx.
+func SettingsPrivacyURLPreviewsUnavailable(cx *core.Scope) string {
+	return textFor(cx, textSettingsPrivacyURLPreviewsUnavailable)
+}
+
+// SettingsPrivacyURLPreviewsUnavailable is the package's SettingsPrivacyURLPreviewsUnavailable in the language of msgs.
+func (msgs Messages) SettingsPrivacyURLPreviewsUnavailable() string {
+	return msgs.text(textSettingsPrivacyURLPreviewsUnavailable)
+}
+
+// SettingsPrivacyURLPreviewsEncrypted says "Previews in Encrypted Rooms"
+// in the language the app shows under cx.
+func SettingsPrivacyURLPreviewsEncrypted(cx *core.Scope) string {
+	return textFor(cx, textSettingsPrivacyURLPreviewsEncrypted)
+}
+
+// SettingsPrivacyURLPreviewsEncrypted is the package's SettingsPrivacyURLPreviewsEncrypted in the language of msgs.
+func (msgs Messages) SettingsPrivacyURLPreviewsEncrypted() string {
+	return msgs.text(textSettingsPrivacyURLPreviewsEncrypted)
+}
+
+// SettingsPrivacyURLPreviewsEncryptedDesc says "Your server will see links from encrypted messages"
+// in the language the app shows under cx.
+func SettingsPrivacyURLPreviewsEncryptedDesc(cx *core.Scope) string {
+	return textFor(cx, textSettingsPrivacyURLPreviewsEncryptedDesc)
+}
+
+// SettingsPrivacyURLPreviewsEncryptedDesc is the package's SettingsPrivacyURLPreviewsEncryptedDesc in the language of msgs.
+func (msgs Messages) SettingsPrivacyURLPreviewsEncryptedDesc() string {
+	return msgs.text(textSettingsPrivacyURLPreviewsEncryptedDesc)
 }
 
 // SettingsMediaPreviews says "Show Media Previews"
@@ -8614,6 +9135,39 @@ func SettingsDevDiagnosticDesc(cx *core.Scope) string {
 // SettingsDevDiagnosticDesc is the package's SettingsDevDiagnosticDesc in the language of msgs.
 func (msgs Messages) SettingsDevDiagnosticDesc() string {
 	return msgs.text(textSettingsDevDiagnosticDesc)
+}
+
+// SettingsDevGroupMediaMemory says "Media Cache in Memory"
+// in the language the app shows under cx.
+func SettingsDevGroupMediaMemory(cx *core.Scope) string {
+	return textFor(cx, textSettingsDevGroupMediaMemory)
+}
+
+// SettingsDevGroupMediaMemory is the package's SettingsDevGroupMediaMemory in the language of msgs.
+func (msgs Messages) SettingsDevGroupMediaMemory() string {
+	return msgs.text(textSettingsDevGroupMediaMemory)
+}
+
+// SettingsDevMediaMemorySize says "Size Limit"
+// in the language the app shows under cx.
+func SettingsDevMediaMemorySize(cx *core.Scope) string {
+	return textFor(cx, textSettingsDevMediaMemorySize)
+}
+
+// SettingsDevMediaMemorySize is the package's SettingsDevMediaMemorySize in the language of msgs.
+func (msgs Messages) SettingsDevMediaMemorySize() string {
+	return msgs.text(textSettingsDevMediaMemorySize)
+}
+
+// SettingsDevMediaMemoryItems says "Item Limit"
+// in the language the app shows under cx.
+func SettingsDevMediaMemoryItems(cx *core.Scope) string {
+	return textFor(cx, textSettingsDevMediaMemoryItems)
+}
+
+// SettingsDevMediaMemoryItems is the package's SettingsDevMediaMemoryItems in the language of msgs.
+func (msgs Messages) SettingsDevMediaMemoryItems() string {
+	return msgs.text(textSettingsDevMediaMemoryItems)
 }
 
 // SettingsDevDiagnosticActive says "Since {time}. Diagnostics are exported before restarting"
@@ -11906,6 +12460,13 @@ func ErrClientUnavailable(cx *core.Scope) string { return textFor(cx, textErrCli
 
 // ErrClientUnavailable is the package's ErrClientUnavailable in the language of msgs.
 func (msgs Messages) ErrClientUnavailable() string { return msgs.text(textErrClientUnavailable) }
+
+// ErrDirectoryTimeout says "The server's room directory did not respond"
+// in the language the app shows under cx.
+func ErrDirectoryTimeout(cx *core.Scope) string { return textFor(cx, textErrDirectoryTimeout) }
+
+// ErrDirectoryTimeout is the package's ErrDirectoryTimeout in the language of msgs.
+func (msgs Messages) ErrDirectoryTimeout() string { return msgs.text(textErrDirectoryTimeout) }
 
 // ErrNoRoomSelected says "No room selected"
 // in the language the app shows under cx.
@@ -15935,7 +16496,7 @@ func ChatServerNoticesRoom(cx *core.Scope) string { return textFor(cx, textChatS
 // ChatServerNoticesRoom is the package's ChatServerNoticesRoom in the language of msgs.
 func (msgs Messages) ChatServerNoticesRoom() string { return msgs.text(textChatServerNoticesRoom) }
 
-// ChatSearchMessages says "Search messages"
+// ChatSearchMessages says "Search this room"
 // in the language the app shows under cx.
 func ChatSearchMessages(cx *core.Scope) string { return textFor(cx, textChatSearchMessages) }
 
@@ -15983,6 +16544,20 @@ func ChatLoadingNewer(cx *core.Scope) string { return textFor(cx, textChatLoadin
 
 // ChatLoadingNewer is the package's ChatLoadingNewer in the language of msgs.
 func (msgs Messages) ChatLoadingNewer() string { return msgs.text(textChatLoadingNewer) }
+
+// ChatRetryEarlier says "Retry loading earlier messages"
+// in the language the app shows under cx.
+func ChatRetryEarlier(cx *core.Scope) string { return textFor(cx, textChatRetryEarlier) }
+
+// ChatRetryEarlier is the package's ChatRetryEarlier in the language of msgs.
+func (msgs Messages) ChatRetryEarlier() string { return msgs.text(textChatRetryEarlier) }
+
+// ChatRetryNewer says "Retry loading newer messages"
+// in the language the app shows under cx.
+func ChatRetryNewer(cx *core.Scope) string { return textFor(cx, textChatRetryNewer) }
+
+// ChatRetryNewer is the package's ChatRetryNewer in the language of msgs.
+func (msgs Messages) ChatRetryNewer() string { return msgs.text(textChatRetryNewer) }
 
 // ChatNoEarlier says "No earlier messages"
 // in the language the app shows under cx.
@@ -17005,6 +17580,27 @@ func MsgUnpin(cx *core.Scope) string { return textFor(cx, textMsgUnpin) }
 // MsgUnpin is the package's MsgUnpin in the language of msgs.
 func (msgs Messages) MsgUnpin() string { return msgs.text(textMsgUnpin) }
 
+// MsgNotice says "Notice"
+// in the language the app shows under cx.
+func MsgNotice(cx *core.Scope) string { return textFor(cx, textMsgNotice) }
+
+// MsgNotice is the package's MsgNotice in the language of msgs.
+func (msgs Messages) MsgNotice() string { return msgs.text(textMsgNotice) }
+
+// MsgShowSpoiler says "Show spoiler"
+// in the language the app shows under cx.
+func MsgShowSpoiler(cx *core.Scope) string { return textFor(cx, textMsgShowSpoiler) }
+
+// MsgShowSpoiler is the package's MsgShowSpoiler in the language of msgs.
+func (msgs Messages) MsgShowSpoiler() string { return msgs.text(textMsgShowSpoiler) }
+
+// MsgHideSpoiler says "Hide spoiler"
+// in the language the app shows under cx.
+func MsgHideSpoiler(cx *core.Scope) string { return textFor(cx, textMsgHideSpoiler) }
+
+// MsgHideSpoiler is the package's MsgHideSpoiler in the language of msgs.
+func (msgs Messages) MsgHideSpoiler() string { return msgs.text(textMsgHideSpoiler) }
+
 // MsgEdited says "Edited"
 // in the language the app shows under cx.
 func MsgEdited(cx *core.Scope) string { return textFor(cx, textMsgEdited) }
@@ -17313,20 +17909,6 @@ func (msgs Messages) ModalJoinedTarget(target string) string {
 	}
 }
 
-// ModalJoinDesc says "Enter a room address or ID."
-// in the language the app shows under cx.
-func ModalJoinDesc(cx *core.Scope) string { return textFor(cx, textModalJoinDesc) }
-
-// ModalJoinDesc is the package's ModalJoinDesc in the language of msgs.
-func (msgs Messages) ModalJoinDesc() string { return msgs.text(textModalJoinDesc) }
-
-// ModalJoinAddressLabel says "Address"
-// in the language the app shows under cx.
-func ModalJoinAddressLabel(cx *core.Scope) string { return textFor(cx, textModalJoinAddressLabel) }
-
-// ModalJoinAddressLabel is the package's ModalJoinAddressLabel in the language of msgs.
-func (msgs Messages) ModalJoinAddressLabel() string { return msgs.text(textModalJoinAddressLabel) }
-
 // ModalJoining says "Joining..."
 // in the language the app shows under cx.
 func ModalJoining(cx *core.Scope) string { return textFor(cx, textModalJoining) }
@@ -17341,7 +17923,7 @@ func ModalJoinButton(cx *core.Scope) string { return textFor(cx, textModalJoinBu
 // ModalJoinButton is the package's ModalJoinButton in the language of msgs.
 func (msgs Messages) ModalJoinButton() string { return msgs.text(textModalJoinButton) }
 
-// ModalSearchTitle says "Search Messages"
+// ModalSearchTitle says "Search This Room"
 // in the language the app shows under cx.
 func ModalSearchTitle(cx *core.Scope) string { return textFor(cx, textModalSearchTitle) }
 
@@ -17884,6 +18466,231 @@ func ModalForwardTitle(cx *core.Scope) string { return textFor(cx, textModalForw
 // ModalForwardTitle is the package's ModalForwardTitle in the language of msgs.
 func (msgs Messages) ModalForwardTitle() string { return msgs.text(textModalForwardTitle) }
 
+// GlobalSearchTitle says "Search"
+// in the language the app shows under cx.
+func GlobalSearchTitle(cx *core.Scope) string { return textFor(cx, textGlobalSearchTitle) }
+
+// GlobalSearchTitle is the package's GlobalSearchTitle in the language of msgs.
+func (msgs Messages) GlobalSearchTitle() string { return msgs.text(textGlobalSearchTitle) }
+
+// GlobalSearchPlaceholder says "Search rooms or enter an address"
+// in the language the app shows under cx.
+func GlobalSearchPlaceholder(cx *core.Scope) string { return textFor(cx, textGlobalSearchPlaceholder) }
+
+// GlobalSearchPlaceholder is the package's GlobalSearchPlaceholder in the language of msgs.
+func (msgs Messages) GlobalSearchPlaceholder() string { return msgs.text(textGlobalSearchPlaceholder) }
+
+// GlobalSearchJoined says "Joined"
+// in the language the app shows under cx.
+func GlobalSearchJoined(cx *core.Scope) string { return textFor(cx, textGlobalSearchJoined) }
+
+// GlobalSearchJoined is the package's GlobalSearchJoined in the language of msgs.
+func (msgs Messages) GlobalSearchJoined() string { return msgs.text(textGlobalSearchJoined) }
+
+// GlobalSearchJoinAddress says "Join by address"
+// in the language the app shows under cx.
+func GlobalSearchJoinAddress(cx *core.Scope) string { return textFor(cx, textGlobalSearchJoinAddress) }
+
+// GlobalSearchJoinAddress is the package's GlobalSearchJoinAddress in the language of msgs.
+func (msgs Messages) GlobalSearchJoinAddress() string { return msgs.text(textGlobalSearchJoinAddress) }
+
+// GlobalSearchOtherServer says "Other server"
+// in the language the app shows under cx.
+func GlobalSearchOtherServer(cx *core.Scope) string { return textFor(cx, textGlobalSearchOtherServer) }
+
+// GlobalSearchOtherServer is the package's GlobalSearchOtherServer in the language of msgs.
+func (msgs Messages) GlobalSearchOtherServer() string { return msgs.text(textGlobalSearchOtherServer) }
+
+// GlobalSearchRemoveServer says "Remove {server}"
+// in the language the app shows under cx.
+func GlobalSearchRemoveServer(cx *core.Scope, server string) string {
+	return For(cx).GlobalSearchRemoveServer(server)
+}
+
+// GlobalSearchRemoveServer is the package's GlobalSearchRemoveServer in the language of msgs.
+func (msgs Messages) GlobalSearchRemoveServer(server string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.GlobalSearchRemoveServer(server))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if s != nil {
+			if f := (*s)[lang].GlobalSearchRemoveServer; f != nil {
+				return f(server)
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "Remove " + msgs.arg(server)
+		case "zh-Hans":
+			return "移除 " + server
+		}
+	}
+}
+
+// GlobalSearchNetwork says "Network"
+// in the language the app shows under cx.
+func GlobalSearchNetwork(cx *core.Scope) string { return textFor(cx, textGlobalSearchNetwork) }
+
+// GlobalSearchNetwork is the package's GlobalSearchNetwork in the language of msgs.
+func (msgs Messages) GlobalSearchNetwork() string { return msgs.text(textGlobalSearchNetwork) }
+
+// GlobalSearchNetworkMatrix says "Matrix"
+// in the language the app shows under cx.
+func GlobalSearchNetworkMatrix(cx *core.Scope) string {
+	return textFor(cx, textGlobalSearchNetworkMatrix)
+}
+
+// GlobalSearchNetworkMatrix is the package's GlobalSearchNetworkMatrix in the language of msgs.
+func (msgs Messages) GlobalSearchNetworkMatrix() string {
+	return msgs.text(textGlobalSearchNetworkMatrix)
+}
+
+// GlobalSearchNetworkAll says "All networks"
+// in the language the app shows under cx.
+func GlobalSearchNetworkAll(cx *core.Scope) string { return textFor(cx, textGlobalSearchNetworkAll) }
+
+// GlobalSearchNetworkAll is the package's GlobalSearchNetworkAll in the language of msgs.
+func (msgs Messages) GlobalSearchNetworkAll() string { return msgs.text(textGlobalSearchNetworkAll) }
+
+// GlobalSearchScopeRooms says "Rooms"
+// in the language the app shows under cx.
+func GlobalSearchScopeRooms(cx *core.Scope) string { return textFor(cx, textGlobalSearchScopeRooms) }
+
+// GlobalSearchScopeRooms is the package's GlobalSearchScopeRooms in the language of msgs.
+func (msgs Messages) GlobalSearchScopeRooms() string { return msgs.text(textGlobalSearchScopeRooms) }
+
+// GlobalSearchScopePeople says "People"
+// in the language the app shows under cx.
+func GlobalSearchScopePeople(cx *core.Scope) string { return textFor(cx, textGlobalSearchScopePeople) }
+
+// GlobalSearchScopePeople is the package's GlobalSearchScopePeople in the language of msgs.
+func (msgs Messages) GlobalSearchScopePeople() string { return msgs.text(textGlobalSearchScopePeople) }
+
+// GlobalSearchScopeMessages says "Messages"
+// in the language the app shows under cx.
+func GlobalSearchScopeMessages(cx *core.Scope) string {
+	return textFor(cx, textGlobalSearchScopeMessages)
+}
+
+// GlobalSearchScopeMessages is the package's GlobalSearchScopeMessages in the language of msgs.
+func (msgs Messages) GlobalSearchScopeMessages() string {
+	return msgs.text(textGlobalSearchScopeMessages)
+}
+
+// GlobalSearchPeoplePlaceholder says "Search people or enter a user ID"
+// in the language the app shows under cx.
+func GlobalSearchPeoplePlaceholder(cx *core.Scope) string {
+	return textFor(cx, textGlobalSearchPeoplePlaceholder)
+}
+
+// GlobalSearchPeoplePlaceholder is the package's GlobalSearchPeoplePlaceholder in the language of msgs.
+func (msgs Messages) GlobalSearchPeoplePlaceholder() string {
+	return msgs.text(textGlobalSearchPeoplePlaceholder)
+}
+
+// GlobalSearchNoPeople says "No people found"
+// in the language the app shows under cx.
+func GlobalSearchNoPeople(cx *core.Scope) string { return textFor(cx, textGlobalSearchNoPeople) }
+
+// GlobalSearchNoPeople is the package's GlobalSearchNoPeople in the language of msgs.
+func (msgs Messages) GlobalSearchNoPeople() string { return msgs.text(textGlobalSearchNoPeople) }
+
+// GlobalSearchPeopleFailed says "Couldn't search people: {err}"
+// in the language the app shows under cx.
+func GlobalSearchPeopleFailed(cx *core.Scope, err string) string {
+	return For(cx).GlobalSearchPeopleFailed(err)
+}
+
+// GlobalSearchPeopleFailed is the package's GlobalSearchPeopleFailed in the language of msgs.
+func (msgs Messages) GlobalSearchPeopleFailed(err string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.GlobalSearchPeopleFailed(err))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if s != nil {
+			if f := (*s)[lang].GlobalSearchPeopleFailed; f != nil {
+				return f(err)
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "Couldn't search people: " + msgs.arg(err)
+		case "zh-Hans":
+			return "无法搜索用户：" + err
+		}
+	}
+}
+
+// GlobalSearchPublic says "Public rooms"
+// in the language the app shows under cx.
+func GlobalSearchPublic(cx *core.Scope) string { return textFor(cx, textGlobalSearchPublic) }
+
+// GlobalSearchPublic is the package's GlobalSearchPublic in the language of msgs.
+func (msgs Messages) GlobalSearchPublic() string { return msgs.text(textGlobalSearchPublic) }
+
+// GlobalSearchNoPublic says "No public rooms found"
+// in the language the app shows under cx.
+func GlobalSearchNoPublic(cx *core.Scope) string { return textFor(cx, textGlobalSearchNoPublic) }
+
+// GlobalSearchNoPublic is the package's GlobalSearchNoPublic in the language of msgs.
+func (msgs Messages) GlobalSearchNoPublic() string { return msgs.text(textGlobalSearchNoPublic) }
+
+// GlobalSearchPublicFailed says "Couldn't load public rooms: {err}"
+// in the language the app shows under cx.
+func GlobalSearchPublicFailed(cx *core.Scope, err string) string {
+	return For(cx).GlobalSearchPublicFailed(err)
+}
+
+// GlobalSearchPublicFailed is the package's GlobalSearchPublicFailed in the language of msgs.
+func (msgs Messages) GlobalSearchPublicFailed(err string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.GlobalSearchPublicFailed(err))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if s != nil {
+			if f := (*s)[lang].GlobalSearchPublicFailed; f != nil {
+				return f(err)
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "Couldn't load public rooms: " + msgs.arg(err)
+		case "zh-Hans":
+			return "无法加载公开房间：" + err
+		}
+	}
+}
+
+// GlobalSearchJoinFailed says "Couldn't join {room}: {err}"
+// in the language the app shows under cx.
+func GlobalSearchJoinFailed(cx *core.Scope, room string, err string) string {
+	return For(cx).GlobalSearchJoinFailed(room, err)
+}
+
+// GlobalSearchJoinFailed is the package's GlobalSearchJoinFailed in the language of msgs.
+func (msgs Messages) GlobalSearchJoinFailed(room string, err string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.GlobalSearchJoinFailed(room, err))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if s != nil {
+			if f := (*s)[lang].GlobalSearchJoinFailed; f != nil {
+				return f(room, err)
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "Couldn't join " + msgs.arg(room) + ": " + msgs.arg(err)
+		case "zh-Hans":
+			return "无法加入 " + room + "：" + err
+		}
+	}
+}
+
 // ModalForwardTitleCount says "{count, plural, one {Forward # Message} other {Forward # Messages}}"
 // in the language the app shows under cx.
 func ModalForwardTitleCount(cx *core.Scope, count int) string {
@@ -18282,7 +19089,7 @@ func AuthCallbackFailedTitle(cx *core.Scope) string { return textFor(cx, textAut
 // AuthCallbackFailedTitle is the package's AuthCallbackFailedTitle in the language of msgs.
 func (msgs Messages) AuthCallbackFailedTitle() string { return msgs.text(textAuthCallbackFailedTitle) }
 
-// AuthCallbackSuccess says "You are signed in to Crychic. You can close this tab."
+// AuthCallbackSuccess says "You are signed in to Pingwink. You can close this tab."
 // in the language the app shows under cx.
 func AuthCallbackSuccess(cx *core.Scope) string { return textFor(cx, textAuthCallbackSuccess) }
 
@@ -18345,7 +19152,7 @@ func (msgs Messages) AuthCallbackMissingToken() string {
 	return msgs.text(textAuthCallbackMissingToken)
 }
 
-// LastExitToast says "Crychic closed unexpectedly last time"
+// LastExitToast says "Pingwink closed unexpectedly last time"
 // in the language the app shows under cx.
 func LastExitToast(cx *core.Scope) string { return textFor(cx, textLastExitToast) }
 

@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Package applog keeps Crychic's log as JSON lines in size-capped segment
+// Package applog keeps Pingwink's log as JSON lines in size-capped segment
 // files, so the newest entries survive however long the app runs.
 package applog
 
@@ -23,7 +23,7 @@ import (
 )
 
 const (
-	filePrefix   = "crychic-"
+	filePrefix   = "pingwink-"
 	fileSuffix   = ".log"
 	launchLayout = "20060102T150405.000Z"
 	// runningName is the marker holding the launch whose log is open; Close
@@ -35,7 +35,7 @@ const (
 	budgetBytes = 64 << 20
 )
 
-// File is the log of this launch: segments named crychic-<launch>-<seq>.log,
+// File is the log of this launch: segments named pingwink-<launch>-<seq>.log,
 // so name order is age order and one launch's segments share a prefix. It
 // drops writes until Open, so the logger can exist before the instance lock
 // decides whether this process keeps a log, and after Close.

@@ -1,33 +1,52 @@
-appName: Crychic
+appName: Pingwink
 languageName: 简体中文
 language: 语言
 languageSystem: 跟随系统
+appearanceFollowDesktop: 跟随桌面
 appearanceMode: 明暗模式
 appearanceSystem: 系统
 appearanceLight: 浅色
 appearanceDark: 深色
-appearanceColorScheme: 配色方案
-appearanceAccent: 强调色
-appearanceAccentDefault: 默认
-appearanceVariant: 变体
-appearanceContrastHard: 硬
-appearanceContrastMedium: 适中
-appearanceContrastSoft: 柔和
-appearancePalette: 调色盘
-appearancePaletteCopy: 复制颜色
-appearancePaletteNoWindow: 调色盘需要独立窗口
-appearancePaletteCopied: 已复制调色盘颜色
-appearancePaletteReset: 重置
-accentBlue: 蓝色
-accentLavender: 薰衣草
-accentMauve: 紫红
-accentPink: 粉色
-accentRed: 红色
-accentPeach: 桃色
-accentYellow: 黄色
-accentGreen: 绿色
-accentTeal: 青色
+appearanceColorScheme: 配色
+colorAutomatic: "自动"
+colorManual: "手动"
+colorRed: "红"
+colorBlue: "蓝"
+colorGreen: "绿"
+effectBlur: "模糊效果"
+effectBlurHint: "模糊气泡和弹窗背后的内容"
+effectMotion: "动画效果"
+effectMotionHint: "尊重系统的减弱动态效果偏好"
+preferencesNotSaved: "设置未能保存。"
+navigationAll: 全部房间
+navigationNoRooms: 这里还没有房间
+navigationNoMatches: 没有符合条件的房间
+navigationDiscoveryFailed: 无法加载其他房间
+navigationDiscoveryDenied: 你无权查看此空间中的其他房间
+navigationLoading: 正在加载房间
+navigationFavorite: 已收藏
+navigationMuted: 已静音
+navigationDraft: "草稿：{text}"
+navigationUnread: "{count, plural, other {# 条未读消息}}"
+navigationMentions: "{count, plural, other {# 次提及}}"
+navigationRoomOptions: "{name} 的选项"
+profileConflict: 其他设备已修改这项资料。你可以使用最新内容，也可以保存自己的版本。
+profileSaveVersion: 保存我的版本
+profileUseLatest: 使用最新内容
+profileCardReadFailed: 未能加载最新资料。
+appearanceChatPattern: 聊天背景
+chatPatternImage: 自定义图片
+chatImageOpacity: 不透明度
+chatImageBlur: 模糊
+chatImageFit: 显示方式
+chatImageCover: 裁切铺满
+chatImageContain: 完整显示
+chatPatternNight: 星夜
+chatBackgroundImageError: 无法使用这张背景图片
+chatPatternNone: 无
+chatPatternGarden: 小庭院
 
+showPassword: 显示密码
 commonBack: 返回
 commonCancel: 取消
 commonClose: 关闭
@@ -43,7 +62,7 @@ commonCalculating: 计算中…
 commonLogOut: 退出登录
 commonLoggedOut: 已退出登录
 
-trayShowApp: 显示 Crychic
+trayShowApp: 显示 Pingwink
 trayQuit: 退出
 notifNewMessage: 新消息
 notifEncryptedMessage: 加密消息
@@ -65,14 +84,8 @@ dateMonthDay: "{t, date, ::MMMd}"
 dateYearMonthDay: "{t, date, ::yMMMd}"
 dateMonthDayTime: "{t, date, ::MMMd} {t, time, short}"
 
-appearanceToastLight: "外观：浅色"
-appearanceToastDark: "外观：深色"
-themeSwitchAction: 切换浅色/深色外观
-themeSwitchMenu: 切换浅色/深色外观
 appResizeRoomSidebar: 调整房间侧栏宽度
-appResizeRightSidebar: 调整右侧栏宽度
 
-spaceHome: 主页
 spaceDMs: 私聊
 spaceJoinTooltip: 加入房间或空间
 spaceDetails: 空间详情
@@ -92,14 +105,11 @@ sidebarChipSortName: 按名称
 sidebarChipUnread: 未读
 sidebarChipMentions: 提及我
 sidebarChipHideMuted: 隐藏静音
-sidebarChipNoSpaceRooms: 不含空间房间
 sidebarClearChip: 清除{name}
 sidebarSortActivity: 按最近活跃排序
 sidebarSortUnreadFirst: 未读优先
 sidebarSortName: 按名称排序
-sidebarShowSpaceRooms: 显示空间内的房间
-sidebarJoinRoom: 加入房间
-sidebarSearchMessages: 搜索消息
+sidebarSearch: 搜索
 sidebarRooms: 房间
 sidebarNotJoined: 未加入
 sidebarNotJoinedEmpty: 没有其他房间
@@ -311,7 +321,24 @@ settingsClearTimeZone: 清除时区
 settingsTimeZoneUpdated: 时区已更新
 settingsTimeZoneCleared: 时区已清除
 settingsTimeZonePreview: "{time} · {offset}"
-settingsStatusMessage: 状态
+settingsStatusMessage: 在线状态附言
+profilePublicFields: 公开资料
+profileVisibility: 能查看你 Matrix 个人资料的人也能看到这些内容。
+profileBanner: 横幅
+profilePronouns: 代称
+profileBio: 个人简介
+profileStatus: 自定义状态
+profileAddPronouns: 添加代称
+profileRemovePronouns: 移除代称
+profileRemovePronounSet: "移除“{summary}”"
+profileDiscard: 放弃更改
+profileKeepEditing: 继续编辑
+profileDiscardQuestion: 放弃尚未保存的更改吗？
+profileReadFailed: 未能加载个人资料。
+profileSaveFailed: 未能保存更改，请重试。
+profileUnsupported: 你的主服务器不允许修改这项资料。
+profileInvalidField: 请检查输入的内容后再试。
+profileRetry: 重试
 settingsStatusPlaceholder: 你在做什么？
 settingsSetStatus: 设置状态
 settingsClearStatus: 清除状态
@@ -368,6 +395,13 @@ settingsPrivacyBlockInvitesFailed: "无法更新邀请设置：{err}"
 settingsPrivacyGroupIgnored: 已屏蔽的用户
 settingsPrivacyNoIgnored: 没有已屏蔽的用户
 settingsPrivacyGroupMedia: 媒体
+settingsPrivacyGroupLinks: 链接
+chatRemoveLinkPreview: 移除链接预览
+settingsPrivacyURLPreviews: 链接预览
+settingsPrivacyURLPreviewsDesc: 由服务器获取消息中链接的摘要
+settingsPrivacyURLPreviewsUnavailable: 你的服务器不提供链接预览
+settingsPrivacyURLPreviewsEncrypted: 加密房间中的预览
+settingsPrivacyURLPreviewsEncryptedDesc: 服务器将能看到加密消息中的链接
 settingsMediaPreviews: 显示媒体预览
 settingsMediaPreviewOn: 总是
 settingsMediaPreviewPrivate: 私有房间
@@ -464,6 +498,9 @@ settingsDevModeOn: 你重新进入开发者模式了！
 settingsDevDiagnosticEnter: 重启到诊断模式
 settingsDevDiagnosticLeave: 重启到正常模式
 settingsDevDiagnosticDesc: 重启并记录详细日志和性能数据，显示帧率
+settingsDevGroupMediaMemory: 内存中的媒体缓存
+settingsDevMediaMemorySize: 大小上限
+settingsDevMediaMemoryItems: 数量上限
 settingsDevDiagnosticActive: "自 {time} 起。重启前会导出诊断信息"
 settingsDevDiagnosticExporting: 正在准备诊断信息…
 settingsDevDiagnosticFailed: "无法切换诊断模式：{err}"
@@ -711,6 +748,7 @@ errCmdUnknown: "未知命令 /{cmd}（使用 // 发送普通斜杠）"
 errCmdRawMsgJSON: "/rawmsg 需要一个 JSON 对象"
 errCmdRawMsgJSONDetail: "/rawmsg 需要一个 JSON 对象：{err}"
 errClientUnavailable: 客户端不可用
+errDirectoryTimeout: 该服务器的房间目录没有响应
 errNoRoomSelected: 未选择房间
 errCryptoStoreUnavailable: 加密存储不可用
 errAuthUnreachable: "无法连接到 {server}：{err}"
@@ -1060,13 +1098,15 @@ chatHidePinned: 隐藏置顶消息
 chatBackToRooms: 返回房间列表
 chatRoomDetails: 房间详情
 chatServerNoticesRoom: 来自你的主服务器的官方通知
-chatSearchMessages: 搜索消息
+chatSearchMessages: 搜索此房间
 chatJumpToDate: 跳转到日期
 chatJumpingToDate: 正在加载消息…
 chatNoMessagesTitle: 暂无消息
 chatNoMessagesDesc: 此房间中的消息会显示在这里。
 chatLoadingEarlier: 正在加载更早的消息…
 chatLoadingNewer: 正在加载更新的消息…
+chatRetryEarlier: 重新加载更早的消息
+chatRetryNewer: 重新加载更新的消息
 chatNoEarlier: 没有更早的消息了
 chatJumpToNew: 跳转到新消息
 chatJumpToLatest: 跳转到最新消息
@@ -1158,6 +1198,9 @@ msgFailedToSend: 发送失败
 msgRetry: 重试
 msgPin: 置顶
 msgUnpin: 取消置顶
+msgNotice: 通知消息
+msgShowSpoiler: 展开剧透
+msgHideSpoiler: 收起剧透
 msgEdited: 已编辑
 msgEditedAt: "编辑于 {time}"
 msgSenderDeviceInsecure: 由所有者未验证的设备发送
@@ -1185,11 +1228,9 @@ msgAddedStickerPack: 已添加贴纸包
 
 # Modals & image editor
 modalJoinedTarget: "已加入 {target}"
-modalJoinDesc: 输入房间地址或 ID。
-modalJoinAddressLabel: 地址
 modalJoining: 正在加入…
 modalJoinButton: 加入
-modalSearchTitle: 搜索消息
+modalSearchTitle: 搜索此房间
 modalMentionsLoadFailed: "无法加载提及：{err}"
 modalSearchFailed: "搜索失败：{err}"
 modalSearchTabLocal: 本地
@@ -1250,6 +1291,25 @@ modalDeleteTitle: 删除消息
 modalDeleteDesc: 此消息将为房间中的所有人永久删除。
 modalDeleteReasonPlaceholder: 为什么删除这条消息？
 modalForwardTitle: 转发消息
+globalSearchTitle: 搜索
+globalSearchPlaceholder: 搜索房间或输入地址
+globalSearchJoined: 已加入
+globalSearchJoinAddress: 按地址加入
+globalSearchOtherServer: 其他服务器
+globalSearchRemoveServer: "移除 {server}"
+globalSearchNetwork: 网络
+globalSearchNetworkMatrix: Matrix
+globalSearchNetworkAll: 全部网络
+globalSearchScopeRooms: 房间
+globalSearchScopePeople: 用户
+globalSearchScopeMessages: 消息
+globalSearchPeoplePlaceholder: 搜索用户或输入用户 ID
+globalSearchNoPeople: 没有找到用户
+globalSearchPeopleFailed: "无法搜索用户：{err}"
+globalSearchPublic: 公开房间
+globalSearchNoPublic: 没有找到公开房间
+globalSearchPublicFailed: "无法加载公开房间：{err}"
+globalSearchJoinFailed: "无法加入 {room}：{err}"
 modalForwardTitleCount:
   message: "{count, plural, other {转发 # 条消息}}"
 modalForwardSearchPlaceholder: 搜索房间
@@ -1287,14 +1347,14 @@ modalUnpinMessage: 取消置顶消息
 # Browser login callback page
 authCallbackSignedInTitle: 已登录
 authCallbackFailedTitle: 登录失败
-authCallbackSuccess: 你已登录 Crychic，可以关闭此标签页。
+authCallbackSuccess: 你已登录 Pingwink，可以关闭此标签页。
 authCallbackCancelled: "已取消认证：{reason}"
 authCallbackStateMismatch: 状态校验不匹配，请重试。
 authCallbackMissingCode: 缺少授权码。
 authCallbackMissingToken: 缺少登录令牌。
 
 # Unexpected exit
-lastExitToast: Crychic 上次意外退出
+lastExitToast: Pingwink 上次意外退出
 lastExitSave: 保存报告…
 lastExitSaveFailed: "无法保存报告：{err}"
 settingsSecurityGroupRoomKeys: 房间密钥

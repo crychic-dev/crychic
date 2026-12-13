@@ -14,7 +14,7 @@ import (
 )
 
 func TestParseDirectRequires(t *testing.T) {
-	sample := `module crychic
+	sample := `module pingwink
 
 go 1.27.4
 
@@ -56,7 +56,7 @@ require example.com/single-indirect v0.1.0 // indirect
 }
 
 func TestResolveBuildDetailsFiltersDirectAndReplace(t *testing.T) {
-	goMod := `module crychic
+	goMod := `module pingwink
 
 require (
 	github.com/nsgo-dev/nsgo v0.5.1
@@ -129,8 +129,8 @@ func TestCollectEnvironmentAndFormatText(t *testing.T) {
 	gpu := true
 	dark := true
 	report := CollectEnvironment(EnvironmentInput{
-		AppName:       "Crychic",
-		AppID:         "crychic.moe",
+		AppName:       "Pingwink",
+		AppID:         "moe.ity.pingwink",
 		AppBuild:      "1",
 		Development:   true,
 		OS:            "linux",
@@ -147,8 +147,8 @@ func TestCollectEnvironmentAndFormatText(t *testing.T) {
 			{Width: 2560, Height: 1440, Scale: 1.5, RefreshRate: 144, Main: true, HDR: true},
 		},
 		Appearance:  "dark",
-		ColorScheme: "catppuccin",
-		Accent:      "blue",
+		ColorScheme: "neutral-2025",
+		Accent:      "#135bc9",
 		Dark:        &dark,
 		Language:    "zh-Hans",
 		Locale:      "zh-Hans",
@@ -175,14 +175,14 @@ func TestCollectEnvironmentAndFormatText(t *testing.T) {
 
 	txt := report.FormatText()
 	for _, want := range []string{
-		"App: Crychic",
+		"App: Pingwink",
 		"Runtime:",
 		"SQLite:",
 		"System:",
 		"display=wayland",
 		"gpu=true, pixel_ratio=1.5, window=1200x800",
 		"Display 1: 2560x1440@1.5x 144Hz [main] [hdr]",
-		"UI: appearance=dark, scheme=catppuccin, accent=blue, dark=true, language=zh-Hans, locale=zh-Hans",
+		"UI: appearance=dark, scheme=neutral-2025, accent=#135bc9, dark=true, language=zh-Hans, locale=zh-Hans",
 	} {
 		if !strings.Contains(txt, want) {
 			t.Errorf("FormatText() missing %q:\n%s", want, txt)
@@ -191,7 +191,7 @@ func TestCollectEnvironmentAndFormatText(t *testing.T) {
 }
 
 func TestDiagnosticsWriteZipWithEnvironment(t *testing.T) {
-	report := CollectEnvironment(EnvironmentInput{AppName: "Crychic", Language: "en", Locale: "en"})
+	report := CollectEnvironment(EnvironmentInput{AppName: "Pingwink", Language: "en", Locale: "en"})
 	diag := Diagnostics{
 		Info: DiagnosticsInfo{
 			Version:     report.App.Version,

@@ -17,8 +17,8 @@ import (
 )
 
 const (
-	SpaceIDHome id.RoomID = "__crychic_home__"
-	SpaceIDDMs  id.RoomID = "__crychic_dms__"
+	SpaceIDHome id.RoomID = "__pingwink_home__"
+	SpaceIDDMs  id.RoomID = "__pingwink_dms__"
 )
 
 // Store holds all client UI state guarded by an RWMutex for thread-safe
@@ -32,10 +32,12 @@ type Store struct {
 	Spaces           []Space
 	SpaceEdges       map[id.RoomID][]id.RoomID
 	SpaceHierarchy   map[id.RoomID][]SpaceChildRoom
+	discovery        map[id.RoomID]*Discovery
 	Rooms            map[id.RoomID]*Room
 	Invites          map[id.RoomID]Invite
 	Timelines        map[id.RoomID][]*Message
 	TimelineRev      map[id.RoomID]uint64
+	timelineTokens   map[id.RoomID]*timelineToken
 	FocusedTimelines map[id.RoomID]*FocusedTimeline
 	focusedSeq       uint64
 	ThreadTimelines  map[id.RoomID]*ThreadTimeline
@@ -136,6 +138,7 @@ func (s *Store) Clear() {
 	s.Invites = make(map[id.RoomID]Invite)
 	s.Timelines = make(map[id.RoomID][]*Message)
 	s.TimelineRev = make(map[id.RoomID]uint64)
+	clear(s.timelineTokens)
 	s.FocusedTimelines = make(map[id.RoomID]*FocusedTimeline)
 	s.ThreadTimelines = make(map[id.RoomID]*ThreadTimeline)
 	s.Members = make(map[id.RoomID][]Member)
@@ -144,7 +147,7 @@ func (s *Store) Clear() {
 	s.Presence = make(map[id.UserID]PresenceState)
 	s.StatusMessages = make(map[id.UserID]string)
 	s.SpaceEdges = make(map[id.RoomID][]id.RoomID)
-	s.SpaceHierarchy = make(map[id.RoomID][]SpaceChildRoom)
+	s.ClearDiscoveryLocked()
 	s.ReadPositions = make(map[id.RoomID]ReadPosition)
 	s.ReadReceipts = make(map[id.RoomID]map[id.UserID]Receipt)
 	s.PinnedMessages = make(map[id.RoomID][]PinnedMessage)
@@ -173,19 +176,20 @@ func (s *Store) SetHomeHidesSpaceRooms(hide bool) {
 func (s *Store) RebuildSpacesLocked() {
 	var spaces []Space
 
-	homeUnread := false
-	dmUnread := false
+	var homeUnread, dmUnread, homeMention, dmMention bool
 	inAnySpace := s.roomsInAnySpaceLocked()
 
 	for _, r := range s.Rooms {
-		if r.IsSpace || !r.IsUnread() {
+		if r == nil || r.IsSpace || !r.IsUnread() && r.UnreadHighlights == 0 {
 			continue
 		}
 		if s.inHomeLocked(r, inAnySpace) {
-			homeUnread = true
+			homeUnread = homeUnread || r.IsUnread()
+			homeMention = homeMention || r.UnreadHighlights > 0
 		}
 		if isDMsRoom(r) {
-			dmUnread = true
+			dmUnread = dmUnread || r.IsUnread()
+			dmMention = dmMention || r.UnreadHighlights > 0
 		}
 	}
 
@@ -200,16 +204,19 @@ func (s *Store) RebuildSpacesLocked() {
 	}
 
 	spaces = append(spaces,
-		Space{ID: SpaceIDHome, Kind: SpaceHome, HasUnread: homeUnread},
-		Space{ID: SpaceIDDMs, Kind: SpaceDMs, HasUnread: dmUnread},
+		Space{ID: SpaceIDHome, Kind: SpaceHome, HasUnread: homeUnread, HasMention: homeMention},
+		Space{ID: SpaceIDDMs, Kind: SpaceDMs, HasUnread: dmUnread, HasMention: dmMention},
 	)
 
 	for _, sp := range s.topLevelSpacesLocked() {
-		unread := false
+		var unread, mention bool
 		for cid := range s.spaceRoomsLocked(sp.ID) {
-			if cr, ok := s.Rooms[cid]; ok && cr.IsUnread() {
-				unread = true
-				break
+			if r := s.Rooms[cid]; r != nil {
+				unread = unread || r.IsUnread()
+				mention = mention || r.UnreadHighlights > 0
+				if unread && mention {
+					break
+				}
 			}
 		}
 		spaces = append(spaces, Space{
@@ -219,6 +226,7 @@ func (s *Store) RebuildSpacesLocked() {
 			Abbr:       sp.Abbr,
 			AvatarMXC:  sp.AvatarMXC,
 			HasUnread:  unread,
+			HasMention: mention,
 			ColorIndex: sp.ColorIndex,
 		})
 	}
@@ -471,9 +479,13 @@ func (s *Store) FindSpaceChildRoom(target string) (SpaceChildRoom, bool) {
 	}
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	for _, list := range s.SpaceHierarchy {
+	for parent, list := range s.SpaceHierarchy {
+		if !s.joinedSpaceLocked(parent) {
+			continue
+		}
 		for _, ch := range list {
 			if string(ch.ID) == target || (ch.CanonicalAlias != "" && string(ch.CanonicalAlias) == target) {
+				ch.Via = slices.Clone(ch.Via)
 				return ch, true
 			}
 		}
@@ -511,8 +523,7 @@ func (k RoomKind) matches(direct bool) bool {
 	return true
 }
 
-// RoomFilter narrows the rooms listed in the room sidebar. Kind applies in
-// Home only.
+// RoomFilter narrows room lists; only Home and All use Kind.
 type RoomFilter struct {
 	UnreadOnly   bool
 	MentionsOnly bool
@@ -526,7 +537,7 @@ func (f RoomFilter) narrowsToActivity() bool {
 	return f.UnreadOnly || f.MentionsOnly
 }
 
-func (f RoomFilter) keeps(r *Room, spaceID id.RoomID) bool {
+func (f RoomFilter) keeps(r *Room, filterKind bool) bool {
 	switch {
 	case f.UnreadOnly && !r.IsUnread():
 		return false
@@ -534,7 +545,7 @@ func (f RoomFilter) keeps(r *Room, spaceID id.RoomID) bool {
 		return false
 	case f.HideMuted && r.NotifyLevel == RoomNotifyMute:
 		return false
-	case spaceID == SpaceIDHome && !f.Kind.matches(isDMsRoom(r)):
+	case filterKind && !f.Kind.matches(isDMsRoom(r)):
 		return false
 	}
 	return true
@@ -552,7 +563,7 @@ func (s *Store) roomsForSpaceLocked(spaceID id.RoomID, filter RoomFilter, order 
 		if r.IsSpace {
 			continue
 		}
-		if !filter.keeps(r, spaceID) {
+		if !filter.keeps(r, spaceID == SpaceIDHome) {
 			continue
 		}
 		switch spaceID {
@@ -601,7 +612,10 @@ func (o RoomOrder) compare(a, b *Room) int {
 			return c
 		}
 	case RoomOrderName:
-		return cmp.Or(compareRoomNames(a, b), compareRoomsByActivity(a, b))
+		if c := compareRoomNames(a, b); c != 0 {
+			return c
+		}
+		return cmp.Or(b.SortingTimestamp.Compare(a.SortingTimestamp), cmp.Compare(a.ID, b.ID))
 	}
 	return compareRoomsByActivity(a, b)
 }
@@ -621,7 +635,10 @@ func compareRoomNames(a, b *Room) int {
 }
 
 func compareRoomsByActivity(a, b *Room) int {
-	return cmp.Or(b.SortingTimestamp.Compare(a.SortingTimestamp), compareRoomNames(a, b), cmp.Compare(a.ID, b.ID))
+	if c := b.SortingTimestamp.Compare(a.SortingTimestamp); c != 0 {
+		return c
+	}
+	return cmp.Or(compareRoomNames(a, b), cmp.Compare(a.ID, b.ID))
 }
 
 // InvitesForSpace returns the pending room invites listed under spaceID,
@@ -702,7 +719,7 @@ func (s *Store) UpsertMessageLocked(roomID id.RoomID, msg *Message) {
 func upsertSorted(list []*Message, msg *Message, cmpFn func(a, b *Message) int) []*Message {
 	for i, existing := range list {
 		if (msg.EventID != "" && existing.EventID == msg.EventID) ||
-			(msg.TransactionID != "" && existing.TransactionID == msg.TransactionID) {
+			(msg.TransactionID != "" && existing.TransactionID == msg.TransactionID && existing.Sender == msg.Sender) {
 			// Preserve already-resolved sender profile if incoming event doesn't have one yet.
 			if (msg.SenderName == "" || msg.SenderName == string(msg.Sender)) &&
 				existing.SenderName != "" && existing.SenderName != string(existing.Sender) {
@@ -788,6 +805,92 @@ func (s *Store) UpsertThreadMessageLocked(roomID id.RoomID, msg *Message) {
 	}
 	tt.Messages = upsertSorted(tt.Messages, detachedCopy(msg), compareThreadMessages)
 	tt.Rev++
+}
+
+// OrderHistoryPage orders only the bounded, detached records outside the store lock.
+func OrderHistoryPage(page []*Message, thread bool) {
+	if thread {
+		slices.SortFunc(page, compareThreadMessages)
+	} else {
+		slices.SortFunc(page, compareTimelineMessages)
+	}
+}
+
+// MergeHistoryLocked merges a sorted, detached page into live or thread history.
+// A simultaneous sync wins on identical IDs. Only a confirmed transaction
+// from the same sender can displace a pending message.
+func (s *Store) MergeHistoryLocked(target TimelineTarget, page []*Message) {
+	if len(page) == 0 {
+		return
+	}
+	room := target.Room
+	list := s.Timelines[room]
+	compare := compareTimelineMessages
+	var thread *ThreadTimeline
+	if target.Thread != "" {
+		thread = s.ThreadTimelines[room]
+		if thread == nil || thread.RootID != target.Thread {
+			return
+		}
+		list, compare = thread.Messages, compareThreadMessages
+	}
+	type txn struct {
+		sender id.UserID
+		id     string
+	}
+	seen := make(map[id.EventID]bool, len(list)+len(page))
+	confirmed := make(map[txn]bool)
+	for _, m := range list {
+		if m == nil {
+			continue
+		}
+		seen[m.EventID] = true
+		if m.TransactionID != "" && !m.IsPending {
+			confirmed[txn{m.Sender, m.TransactionID}] = true
+		}
+	}
+	fresh := page[:0]
+	for _, m := range page {
+		if m == nil || m.RoomID != room || m.ThreadRoot != target.Thread || m.EventID == "" || m.IsPending || seen[m.EventID] {
+			continue
+		}
+		if m.TransactionID != "" {
+			key := txn{m.Sender, m.TransactionID}
+			if confirmed[key] {
+				continue
+			}
+			confirmed[key] = true
+		}
+		fresh = append(fresh, m)
+		seen[m.EventID] = true
+	}
+	if len(fresh) == 0 {
+		return
+	}
+	out := make([]*Message, 0, len(list)+len(fresh))
+	for _, m := range list {
+		if m == nil || m.IsPending && m.TransactionID != "" && confirmed[txn{m.Sender, m.TransactionID}] {
+			continue
+		}
+		// The root precedes its replies even if their server clocks disagree.
+		if thread != nil && m.EventID == thread.RootID {
+			out = append(out, m)
+			continue
+		}
+		for len(fresh) > 0 && compare(fresh[0], m) < 0 {
+			out = append(out, fresh[0])
+			fresh = fresh[1:]
+		}
+		out = append(out, m)
+	}
+	out = append(out, fresh...)
+	if thread != nil {
+		thread.Messages = out
+		thread.Rev++
+	} else {
+		s.Timelines[room] = out
+		s.TimelineRev[room]++
+	}
 }
 
 // CloseThreadLocked drops roomID's open thread, returning true if one was open.
@@ -891,6 +994,10 @@ func (s *Store) ClearFocusedTimelineLocked(roomID id.RoomID) bool {
 	}
 	if _, ok := s.FocusedTimelines[roomID]; !ok {
 		return false
+	}
+	// A consumer may see live history both before and after a short-lived context.
+	if token := s.timelineTokens[roomID]; token != nil {
+		token.liveSession = s.FocusedTimelines[roomID].Session
 	}
 	delete(s.FocusedTimelines, roomID)
 	return true

@@ -111,7 +111,7 @@ func TestAcquireCrossProcess(t *testing.T) {
 	dir := t.TempDir()
 
 	cmd := exec.Command(os.Args[0], "-test.run=^TestHelperHoldLock$")
-	cmd.Env = append(os.Environ(), "CRYCHIC_TEST_LOCK_DIR="+dir)
+	cmd.Env = append(os.Environ(), "PINGWINK_TEST_LOCK_DIR="+dir)
 
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
@@ -162,7 +162,7 @@ func TestAcquireCrossProcess(t *testing.T) {
 }
 
 func TestHelperHoldLock(t *testing.T) {
-	dir := os.Getenv("CRYCHIC_TEST_LOCK_DIR")
+	dir := os.Getenv("PINGWINK_TEST_LOCK_DIR")
 	if dir == "" {
 		return
 	}

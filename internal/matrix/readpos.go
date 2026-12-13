@@ -11,7 +11,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 func ensureReadPositionSchema(ctx context.Context, db *sql.DB) error {
@@ -19,7 +19,7 @@ func ensureReadPositionSchema(ctx context.Context, db *sql.DB) error {
 		return nil
 	}
 	const schema = `
-		CREATE TABLE IF NOT EXISTS crychic_read_positions (
+		CREATE TABLE IF NOT EXISTS pingwink_read_positions (
 			room_id              TEXT PRIMARY KEY,
 			last_read_event      TEXT NOT NULL,
 			last_read_ts         INTEGER NOT NULL,
@@ -35,8 +35,12 @@ func ensureReadPositionSchema(ctx context.Context, db *sql.DB) error {
 }
 
 func saveReadPositionDB(ctx context.Context, db *sql.DB, roomID id.RoomID, pos state.ReadPosition) error {
-	if db == nil || roomID == "" || (pos.EventID == "" && pos.ScrollAnchorID == "") {
+	if db == nil || roomID == "" {
 		return nil
+	}
+	if pos.EventID == "" && pos.ScrollAnchorID == "" {
+		_, err := db.ExecContext(ctx, "DELETE FROM pingwink_read_positions WHERE room_id = ?", string(roomID))
+		return err
 	}
 	var tsMs int64
 	if !pos.Timestamp.IsZero() {
@@ -45,7 +49,7 @@ func saveReadPositionDB(ctx context.Context, db *sql.DB, roomID id.RoomID, pos s
 	now := time.Now().UnixMilli()
 	_, err := db.ExecContext(
 		ctx,
-		`INSERT INTO crychic_read_positions (room_id, last_read_event, last_read_ts, scroll_anchor_event, scroll_anchor_offset, updated_at)
+		`INSERT INTO pingwink_read_positions (room_id, last_read_event, last_read_ts, scroll_anchor_event, scroll_anchor_offset, updated_at)
 		 VALUES (?, ?, ?, ?, ?, ?)
 		 ON CONFLICT(room_id) DO UPDATE SET
 		   last_read_event = excluded.last_read_event,
@@ -62,7 +66,7 @@ func loadReadPositionsDB(ctx context.Context, db *sql.DB) (map[id.RoomID]state.R
 	if db == nil {
 		return nil, nil
 	}
-	rows, err := db.QueryContext(ctx, `SELECT room_id, last_read_event, last_read_ts, scroll_anchor_event, scroll_anchor_offset FROM crychic_read_positions`)
+	rows, err := db.QueryContext(ctx, `SELECT room_id, last_read_event, last_read_ts, scroll_anchor_event, scroll_anchor_offset FROM pingwink_read_positions`)
 	if err != nil {
 		return nil, err
 	}
@@ -100,7 +104,7 @@ func clearReadPositionsDB(ctx context.Context, db *sql.DB) error {
 	if db == nil {
 		return nil
 	}
-	_, err := db.ExecContext(ctx, `DELETE FROM crychic_read_positions`)
+	_, err := db.ExecContext(ctx, `DELETE FROM pingwink_read_positions`)
 	return err
 }
 
@@ -130,62 +134,95 @@ const defaultReadPosSaveDebounce = 400 * time.Millisecond
 // position and viewport anchor. When immediate is true, all queued positions
 // are flushed asynchronously right away.
 func (s *Service) QueueReadPosition(roomID id.RoomID, pos state.ReadPosition, immediate bool) {
-	if s == nil || s.sqlDB == nil || roomID == "" || (pos.EventID == "" && pos.ScrollAnchorID == "") {
+	if s == nil || roomID == "" {
 		return
 	}
 	s.readSaveMu.Lock()
-	if s.readSaveDebouncer == nil {
-		s.readSaveDebouncer = newDebouncer(&s.readSaveMu)
+	defer s.readSaveMu.Unlock()
+	if s.readSavesClosed || s.sqlDB == nil {
+		return
 	}
 	if s.pendingReadPos == nil {
 		s.pendingReadPos = make(map[id.RoomID]state.ReadPosition)
 	}
 	s.pendingReadPos[roomID] = pos
 	if immediate {
-		batch := s.drainReadPositionsLocked()
-		s.readSaveMu.Unlock()
-		s.flushReadPositionsAsync(batch)
+		s.flushReadLocked()
 		return
 	}
-	s.readSaveDebouncer.schedule(s.readPosDelayLocked(), func() any {
-		return s.drainReadPositionsLocked()
-	}, func(batch any) {
-		s.flushReadPositionsAsync(batch.(map[id.RoomID]state.ReadPosition))
-	})
-	s.readSaveMu.Unlock()
+	if s.readSaveDebouncer == nil {
+		s.readSaveDebouncer = newDebouncer(&s.readSaveMu)
+	}
+	s.readSaveDebouncer.schedule(s.readPosDelayLocked(), func() any { return nil }, func(any) { s.FlushReadPositionsAsync() })
 }
 
-// FlushReadPositionsAsync persists all queued read positions asynchronously.
+// FlushReadPositionsAsync makes the pending batch ready without waiting for I/O.
 func (s *Service) FlushReadPositionsAsync() {
 	if s == nil {
 		return
 	}
 	s.readSaveMu.Lock()
-	batch := s.drainReadPositionsLocked()
+	s.flushReadLocked()
 	s.readSaveMu.Unlock()
-	s.flushReadPositionsAsync(batch)
 }
 
-// FlushReadPositions synchronously persists all queued read positions to SQLite.
+// FlushReadPositions joins both the current write and any newly flushed batch.
 func (s *Service) FlushReadPositions() {
 	if s == nil {
 		return
 	}
 	s.readSaveMu.Lock()
-	batch := s.drainReadPositionsLocked()
+	done := s.flushReadLocked()
 	s.readSaveMu.Unlock()
-	s.readSaveWG.Wait()
-	s.writeReadPositionBatch(batch)
+	if done != nil {
+		<-done
+	}
 }
 
-func (s *Service) discardPendingReadPositions() {
-	if s == nil {
-		return
-	}
+// Stop flushes queued data; logout discards it. Neither may replace or close
+// the database until the writer registered under readSaveMu has exited.
+func (s *Service) stopReadPositions(discard bool) {
 	s.readSaveMu.Lock()
-	_ = s.drainReadPositionsLocked()
+	s.readSavesClosed = true
+	if discard {
+		s.pendingReadPos = nil
+	}
+	done := s.flushReadLocked()
 	s.readSaveMu.Unlock()
-	s.readSaveWG.Wait()
+	if done != nil {
+		<-done
+	}
+}
+
+// Ownership is reserved before draining. A second flush during I/O only
+// makes the coalesced next batch ready; it cannot overtake the first.
+func (s *Service) flushReadLocked() <-chan struct{} {
+	if s.readSaveDebouncer != nil {
+		s.readSaveDebouncer.cancel()
+	}
+	s.readSaveReady = len(s.pendingReadPos) > 0
+	if s.readSaveReady && s.readSaveDone == nil {
+		s.readSaveDone = make(chan struct{})
+		go s.writeReadPositions()
+	}
+	return s.readSaveDone
+}
+
+func (s *Service) writeReadPositions() {
+	s.readSaveMu.Lock()
+	for s.readSaveReady {
+		batch := s.pendingReadPos
+		s.pendingReadPos = nil
+		s.readSaveReady = false
+		s.readSaveMu.Unlock()
+		for room, pos := range batch {
+			_ = s.SaveReadPosition(context.Background(), room, pos)
+		}
+		s.readSaveMu.Lock()
+	}
+	close(s.readSaveDone)
+	s.readSaveDone = nil
+	s.readSaveMu.Unlock()
 }
 
 // readPosDelayLocked resolves the debounce delay. readSaveMu must be held.
@@ -194,34 +231,6 @@ func (s *Service) readPosDelayLocked() time.Duration {
 		return defaultReadPosSaveDebounce
 	}
 	return s.readSaveDebounce
-}
-
-func (s *Service) drainReadPositionsLocked() map[id.RoomID]state.ReadPosition {
-	s.readSaveDebouncer.cancel()
-	batch := s.pendingReadPos
-	s.pendingReadPos = nil
-	return batch
-}
-
-func (s *Service) flushReadPositionsAsync(batch map[id.RoomID]state.ReadPosition) {
-	if len(batch) == 0 {
-		return
-	}
-	s.readSaveWG.Add(1)
-	go func() {
-		defer s.readSaveWG.Done()
-		s.writeReadPositionBatch(batch)
-	}()
-}
-
-func (s *Service) writeReadPositionBatch(batch map[id.RoomID]state.ReadPosition) {
-	if len(batch) == 0 {
-		return
-	}
-	ctx := context.Background()
-	for rid, pos := range batch {
-		_ = s.SaveReadPosition(ctx, rid, pos)
-	}
 }
 
 // adoptReadMarkers moves read positions forward to the m.fully_read markers
@@ -261,17 +270,13 @@ func (s *Service) adoptReadMarkers(markers map[id.RoomID]id.EventID) {
 		}
 		cancel()
 	}
-	adopted := make(map[id.RoomID]state.ReadPosition)
 	s.store.WithLock(func(st *state.Store) {
 		for _, m := range todo {
 			if st.AdoptReadMarkerLocked(m.roomID, m.eventID, m.ts) {
-				adopted[m.roomID] = st.ReadPositions[m.roomID]
+				s.QueueReadPosition(m.roomID, st.ReadPositions[m.roomID], false)
 			}
 		}
 	})
-	for rid, pos := range adopted {
-		s.QueueReadPosition(rid, pos, false)
-	}
 }
 
 // SetScrollAnchor updates roomID's viewport scroll anchor in state and queues
@@ -280,18 +285,14 @@ func (s *Service) SetScrollAnchor(roomID id.RoomID, anchorID id.EventID, offset 
 	if s == nil || s.store == nil || roomID == "" {
 		return false
 	}
-	var pos state.ReadPosition
 	var changed bool
 	s.store.WithLock(func(st *state.Store) {
-		if st.SetScrollAnchorLocked(roomID, anchorID, offset) {
-			pos, changed = st.ReadPositions[roomID], true
+		changed = st.SetScrollAnchorLocked(roomID, anchorID, offset)
+		if changed {
+			s.QueueReadPosition(roomID, st.ReadPositions[roomID], immediate)
 		}
 	})
-	if !changed {
-		return false
-	}
-	s.QueueReadPosition(roomID, pos, immediate)
-	return true
+	return changed
 }
 
 // AdvanceReadPosition advances roomID's read position up to msg, clears room
@@ -302,7 +303,6 @@ func (s *Service) AdvanceReadPosition(ctx context.Context, roomID id.RoomID, msg
 		return false
 	}
 	var advanced, anchorCleared, clearedUnread bool
-	var pos state.ReadPosition
 	s.store.WithLock(func(st *state.Store) {
 		advanced = st.AdvanceReadPositionLocked(roomID, msg)
 		if atBottom {
@@ -313,11 +313,10 @@ func (s *Service) AdvanceReadPosition(ctx context.Context, roomID id.RoomID, msg
 				st.RebuildSpacesLocked()
 			}
 		}
-		pos = st.ReadPositions[roomID]
+		if advanced || anchorCleared {
+			s.QueueReadPosition(roomID, st.ReadPositions[roomID], atBottom)
+		}
 	})
-	if advanced || anchorCleared {
-		s.QueueReadPosition(roomID, pos, atBottom)
-	}
 	if atBottom && (advanced || clearedUnread) {
 		s.MarkRead(ctx, roomID, msg.EventID)
 	}
@@ -378,19 +377,9 @@ func (s *Service) MarkRead(ctx context.Context, roomID id.RoomID, eventID id.Eve
 	s.sendReceipt(ctx, roomID, eventID, threadID)
 }
 
-// SaveReadPositionAsync persists pos in the background.
-func (s *Service) SaveReadPositionAsync(roomID id.RoomID, pos state.ReadPosition) {
-	if s == nil || roomID == "" {
-		return
-	}
-	go func() {
-		_ = s.SaveReadPosition(context.Background(), roomID, pos)
-	}()
-}
-
 // SaveReadPosition persists a room's last read event and viewport anchor to SQLite.
 func (s *Service) SaveReadPosition(ctx context.Context, roomID id.RoomID, pos state.ReadPosition) error {
-	if s == nil || s.sqlDB == nil || roomID == "" || (pos.EventID == "" && pos.ScrollAnchorID == "") {
+	if s == nil || s.sqlDB == nil || roomID == "" {
 		return nil
 	}
 	if err := saveReadPositionDB(ctx, s.sqlDB, roomID, pos); err != nil {

@@ -15,7 +15,7 @@
   go = pkgsBuildBuild.go_latest;
 })
   (finalAttrs: {
-    pname = "crychic-unwrapped";
+    pname = "pingwink-unwrapped";
     version = lib.trim (builtins.readFile ../VERSION);
 
     __structuredAttrs = true;
@@ -23,6 +23,7 @@
     src = lib.fileset.toSource {
       root = ../.;
       fileset = lib.fileset.unions [
+        ../LICENSE
         ../VERSION
         ../version.go
         ../cmd
@@ -30,31 +31,32 @@
         ../go.mod
         ../go.sum
         ../assets/assets.go
-        ../assets/icons
+        ../REPOSITORY
+        ../assets/logo/pingwink.png
         ../assets/logo/tray
       ];
     };
 
-    vendorHash = "sha256-zfx+SnmiX/o2pPwkznzzSJa6EAUqn41pompsWGpBBMM=";
+    vendorHash = "sha256-uj0KIs6ugevyn3xYSTeTOC4hJPh3YLOKWHiLomPrRdc=";
 
-    subPackages = [ "cmd/crychic" ];
+    subPackages = [ "cmd/pingwink" ];
     # Tests cover internal/... and run once in checks.go instead of per target.
     doCheck = false;
     tags = [
       "goolm"
       "sqlite_fts5"
     ];
-    # What `nsgo build` links in from cmd/crychic/nsgo.yaml.
+    # What `nsgo build` links in from cmd/pingwink/nsgo.yaml.
     ldflags = [
       "-s"
       "-w"
-      "-X github.com/nsgo-dev/nsgo/core.appName=Crychic"
+      "-X github.com/nsgo-dev/nsgo/core.appName=Pingwink"
       "-X github.com/nsgo-dev/nsgo/core.appID=${finalAttrs.passthru.appID}"
       "-X github.com/nsgo-dev/nsgo/core.appVersion=${finalAttrs.version}"
       "-X github.com/nsgo-dev/nsgo/core.appBuild=${finalAttrs.version}"
       "-X github.com/nsgo-dev/nsgo/core.appRelease=1"
     ]
-    ++ lib.optionals (commit != "") [ "-X crychic.buildCommit=${commit}" ]
+    ++ lib.optionals (commit != "") [ "-X pingwink.buildCommit=${commit}" ]
     ++ lib.optionals stdenvNoCC.hostPlatform.isWindows [ "-H=windowsgui" ];
     env = {
       CGO_ENABLED = "0";
@@ -71,7 +73,7 @@
 
     # Not preBuild, which the go-modules derivation also runs.
     postConfigure = lib.optionalString stdenvNoCC.hostPlatform.isWindows ''
-      cp ${finalAttrs.passthru.windowsResources} cmd/crychic/crychic_windows.syso
+      cp ${finalAttrs.passthru.windowsResources} cmd/pingwink/pingwink_windows.syso
     '';
 
     # Build platform tools; the host's would need darwin's cctools.
@@ -99,13 +101,13 @@
     allowedReferences = if forDistribution then [ ] else null;
 
     passthru = {
-      appID = "crychic.moe";
+      appID = "moe.ity.pingwink";
 
       desktopItem = pkgsBuildBuild.makeDesktopItem {
         name = finalAttrs.passthru.appID;
-        desktopName = "Crychic";
+        desktopName = "Pingwink";
         comment = finalAttrs.meta.description;
-        exec = "crychic";
+        exec = "pingwink";
         icon = finalAttrs.passthru.appID;
         startupWMClass = finalAttrs.passthru.appID;
         categories = [
@@ -117,14 +119,14 @@
 
       # Icon and version resources for go build to link in.
       windowsResources =
-        pkgsBuildBuild.runCommand "crychic-windows-resources"
+        pkgsBuildBuild.runCommand "pingwink-windows-resources"
           {
             nativeBuildInputs = with pkgsBuildBuild; [
               librsvg
               icoutils
               llvm
             ];
-            rc = pkgsBuildBuild.replaceVars ../assets/contrib/windows/crychic.rc.in {
+            rc = pkgsBuildBuild.replaceVars ../assets/contrib/windows/pingwink.rc.in {
               inherit (finalAttrs) version;
               versionParts = lib.concatStringsSep "," (
                 lib.take 4 (lib.splitVersion finalAttrs.version ++ lib.replicate 4 "0")
@@ -134,19 +136,19 @@
           ''
             # nsgo's icon sizes; Windows takes PNG only at 256.
             for size in 16 20 24 32 40 48 64 256; do
-              rsvg-convert -w $size -h $size ${../assets/logo/windows/crychic.svg} -o icon-$size.png
+              rsvg-convert -w $size -h $size ${../assets/logo/pingwink.svg} -o icon-$size.png
             done
-            icotool -c -o crychic.ico icon-{16,20,24,32,40,48,64}.png -r icon-256.png
+            icotool -c -o pingwink.ico icon-{16,20,24,32,40,48,64}.png -r icon-256.png
             llvm-windres --no-preprocess --target=${stdenvNoCC.hostPlatform.config} \
               -O coff "$rc" $out
           '';
 
-      app = callPackage ./macos-app.nix { crychic-unwrapped = finalAttrs.finalPackage; };
-      dmg = callPackage ./macos-dmg.nix { crychic-app = finalAttrs.passthru.app; };
-      deb = callPackage ./debian-package.nix { crychic-unwrapped = finalAttrs.finalPackage; };
-      tarball = callPackage ./linux-tarball.nix { crychic-unwrapped = finalAttrs.finalPackage; };
+      app = callPackage ./macos-app.nix { pingwink-unwrapped = finalAttrs.finalPackage; };
+      dmg = callPackage ./macos-dmg.nix { pingwink-app = finalAttrs.passthru.app; };
+      deb = callPackage ./debian-package.nix { pingwink-unwrapped = finalAttrs.finalPackage; };
+      tarball = callPackage ./linux-tarball.nix { pingwink-unwrapped = finalAttrs.finalPackage; };
 
-      releasePrefix = "crychic-${finalAttrs.version}-${stdenvNoCC.hostPlatform.parsed.kernel.name}-${stdenvNoCC.hostPlatform.parsed.cpu.name}";
+      releasePrefix = "pingwink-${finalAttrs.version}-${stdenvNoCC.hostPlatform.parsed.kernel.name}-${stdenvNoCC.hostPlatform.parsed.cpu.name}";
 
       # This platform's release files, as linkFarm entries.
       releases =
@@ -154,23 +156,23 @@
           linux = [
             {
               name = "${finalAttrs.passthru.releasePrefix}.deb";
-              path = "${finalAttrs.passthru.deb}/crychic.deb";
+              path = "${finalAttrs.passthru.deb}/pingwink.deb";
             }
             {
               name = "${finalAttrs.passthru.releasePrefix}.tar.gz";
-              path = "${finalAttrs.passthru.tarball}/crychic.tar.gz";
+              path = "${finalAttrs.passthru.tarball}/pingwink.tar.gz";
             }
           ];
           windows = [
             {
               name = "${finalAttrs.passthru.releasePrefix}.exe";
-              path = "${finalAttrs.finalPackage}/bin/crychic.exe";
+              path = "${finalAttrs.finalPackage}/bin/pingwink.exe";
             }
           ];
           darwin = [
             {
               name = "${finalAttrs.passthru.releasePrefix}.dmg";
-              path = "${finalAttrs.passthru.dmg}/Crychic.dmg";
+              path = "${finalAttrs.passthru.dmg}/Pingwink.dmg";
             }
           ];
         }
@@ -178,9 +180,10 @@
     };
 
     meta = {
-      description = "Crychic Matrix client";
+      description = "Pingwink Matrix client";
+      homepage = lib.removeSuffix "\n" (builtins.readFile ../REPOSITORY);
       license = lib.licenses.agpl3Plus;
-      mainProgram = "crychic";
+      mainProgram = "pingwink";
       platforms = lib.platforms.linux ++ lib.platforms.darwin ++ lib.platforms.windows;
     };
   })

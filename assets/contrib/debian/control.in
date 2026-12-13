@@ -1,7 +1,7 @@
-Package: crychic
+Package: pingwink
 Version: @version@
 Architecture: @architecture@
-Maintainer: Aleksana <me@aleksana.moe>
+Maintainer: Cuskiy <cuskiy@users.noreply.github.com>
 Installed-Size: @installedSize@
 Depends: libgtk-4-1 (>= 4.14)
 Section: net

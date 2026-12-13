@@ -16,7 +16,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 // RoomDetails holds rich Matrix room or space metadata sourced from hicli's
@@ -92,7 +92,7 @@ func (s *Service) GetRoomDetails(ctx context.Context, roomID id.RoomID) *RoomDet
 	}
 
 	var ownUser id.UserID
-	var spaceEdgeChildren []id.RoomID
+	var parentClaims []parentClaim
 	hasStoreRoom := false
 	s.store.WithRLock(func(st *state.Store) {
 		ownUser = st.Account.UserID
@@ -112,26 +112,10 @@ func (s *Service) GetRoomDetails(ctx context.Context, roomID id.RoomID) *RoomDet
 		if d.JoinedMembers == 0 {
 			d.JoinedMembers = len(st.Members[roomID])
 		}
-		if children, ok := st.SpaceEdges[roomID]; ok {
-			spaceEdgeChildren = append(spaceEdgeChildren, children...)
-		}
-		// Find parent spaces that reference this room.
-		for spID, children := range st.SpaceEdges {
-			for _, cid := range children {
-				if cid == roomID {
-					if sp, ok := st.Rooms[spID]; ok {
-						d.ParentSpaceIDs = append(d.ParentSpaceIDs, spID)
-						if sp.Name != "" {
-							d.ParentSpaces = append(d.ParentSpaces, sp.Name)
-						}
-					}
-					break
-				}
-			}
-		}
 	})
 
 	if s.client == nil || s.client.DB == nil {
+		s.addSpaceRelations(ctx, d, nil)
 		s.applyPendingRoomDetails(roomID, d)
 		return d
 	}
@@ -187,11 +171,6 @@ func (s *Service) GetRoomDetails(ctx context.Context, roomID id.RoomID) *RoomDet
 	}
 
 	// 2. Read all non-member current state events from matrix.db.
-	childIDs := make(map[id.RoomID]struct{}, len(spaceEdgeChildren))
-	for _, cid := range spaceEdgeChildren {
-		childIDs[cid] = struct{}{}
-	}
-
 	if evts, err := s.client.DB.CurrentState.GetAllExceptMembers(ctx, roomID); err == nil {
 		for _, evt := range evts {
 			if evt == nil || len(evt.Content) == 0 {
@@ -266,12 +245,9 @@ func (s *Service) GetRoomDetails(ctx context.Context, roomID id.RoomID) *RoomDet
 				}
 			case event.StatePowerLevels.Type:
 				// Computed below via roomPowerLevels so room v12+ creator power is respected.
-			case event.StateSpaceChild.Type:
-				if evt.StateKey != nil && *evt.StateKey != "" {
-					var c event.SpaceChildEventContent
-					if json.Unmarshal(evt.Content, &c) == nil && len(c.Via) > 0 {
-						childIDs[id.RoomID(*evt.StateKey)] = struct{}{}
-					}
+			case event.StateSpaceParent.Type:
+				if evt.StateKey != nil && evt.Sender != "" && len(linkServers(evt.Content)) != 0 {
+					parentClaims = append(parentClaims, parentClaim{id.RoomID(*evt.StateKey), evt.Sender})
 				}
 			}
 		}
@@ -286,17 +262,7 @@ func (s *Service) GetRoomDetails(ctx context.Context, roomID id.RoomID) *RoomDet
 		}
 	}
 
-	if d.IsSpace && len(childIDs) > 0 {
-		s.store.WithRLock(func(st *state.Store) {
-			for cid := range childIDs {
-				if r, ok := st.Rooms[cid]; ok && r.IsSpace {
-					d.ChildSpaces++
-				} else {
-					d.ChildRooms++
-				}
-			}
-		})
-	}
+	s.addSpaceRelations(ctx, d, parentClaims)
 
 	if d.Creator != "" {
 		if ud := s.GetUserDetails(ctx, d.Creator, roomID); ud != nil {
@@ -409,6 +375,7 @@ type UserDetails struct {
 	ExistingDM  id.RoomID
 	IsSelf      bool
 	TimeZone    string
+	Profile     UserProfile
 }
 
 // GetUserDetails gathers known details for userID (optionally in roomID) from
@@ -476,22 +443,6 @@ func (s *Service) GetUserDetails(ctx context.Context, userID id.UserID, roomID i
 				d.ExistingDM = r.ID
 			}
 		}
-		for rid, members := range st.Members {
-			if r, ok := st.Rooms[rid]; ok && r.IsSpace {
-				continue
-			}
-			for _, m := range members {
-				if m.UserID == userID {
-					if d.DisplayName == "" && m.DisplayName != "" {
-						d.DisplayName = m.DisplayName
-					}
-					if d.AvatarMXC == "" && m.AvatarMXC != "" {
-						d.AvatarMXC = m.AvatarMXC
-					}
-					break
-				}
-			}
-		}
 	})
 
 	// Fallback to service member cache if needed.
@@ -524,8 +475,15 @@ func (s *Service) GetUserDetails(ctx context.Context, userID id.UserID, roomID i
 		}
 	}
 
-	if tz, ok := s.cachedUserTimeZone(userID); ok {
-		d.TimeZone = tz
+	if profile, ok := s.cachedUserProfile(userID); ok {
+		d.Profile = profile
+		d.TimeZone = profile.TimeZone
+		if d.DisplayName == "" {
+			d.DisplayName = profile.DisplayName
+		}
+		if d.AvatarMXC == "" {
+			d.AvatarMXC = profile.Avatar
+		}
 	}
 	if d.DisplayName == "" {
 		d.DisplayName = string(userID)

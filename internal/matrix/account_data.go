@@ -19,7 +19,10 @@ type accountDataBuilder func(existing json.RawMessage) (content any, write bool,
 // updateAccountData reads global account data from the server rather than
 // the sync cache, so keys written by other clients are preserved.
 func (s *Service) updateAccountData(ctx context.Context, typ string, build accountDataBuilder) error {
-	cli := s.client.Client
+	return updateGlobalAccountData(ctx, s.client.Client, typ, build)
+}
+
+func updateGlobalAccountData(ctx context.Context, cli *mautrix.Client, typ string, build accountDataBuilder) error {
 	var existing json.RawMessage
 	if err := cli.GetAccountData(ctx, typ, &existing); err != nil && !errors.Is(err, mautrix.MNotFound) {
 		return err

@@ -16,7 +16,7 @@ import (
 
 	"github.com/liustack/sqlite"
 
-	"crychic"
+	"pingwink"
 )
 
 // AppBuildInfo holds application and Go toolchain build metadata.
@@ -145,12 +145,12 @@ var placeholderDeviceModels = []string{
 // CollectEnvironment gathers build, dependency, runtime library, and system
 // details without user-identifying paths, IDs, or credentials.
 func CollectEnvironment(in EnvironmentInput) EnvironmentReport {
-	goVer, tags, cgo, deps := resolveBuildDetails(crychic.GoMod, debug.ReadBuildInfo)
+	goVer, tags, cgo, deps := resolveBuildDetails(pingwink.GoMod, debug.ReadBuildInfo)
 	plat := collectPlatformSnapshot()
 
 	appName := strings.TrimSpace(in.AppName)
 	if appName == "" {
-		appName = "Crychic"
+		appName = "Pingwink"
 	}
 
 	sysOS := strings.TrimSpace(in.OS)
@@ -180,9 +180,9 @@ func CollectEnvironment(in EnvironmentInput) EnvironmentReport {
 		App: AppBuildInfo{
 			Name:        appName,
 			ID:          strings.TrimSpace(in.AppID),
-			Version:     crychic.Version,
+			Version:     pingwink.Version,
 			Build:       strings.TrimSpace(in.AppBuild),
-			Commit:      crychic.Commit,
+			Commit:      pingwink.Commit,
 			Development: in.Development,
 			GoVersion:   goVer,
 			Platform:    runtime.GOOS + "/" + runtime.GOARCH,
@@ -235,7 +235,7 @@ func (r EnvironmentReport) FormatText() string {
 
 	appName := r.App.Name
 	if appName == "" {
-		appName = "Crychic"
+		appName = "Pingwink"
 	}
 	var appMeta []string
 	if r.App.Commit != "" {

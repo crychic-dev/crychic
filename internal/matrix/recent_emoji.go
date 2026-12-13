@@ -13,7 +13,7 @@ import (
 	"go.mau.fi/gomuks/pkg/hicli/database"
 	"maunium.net/go/mautrix/event"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 const (

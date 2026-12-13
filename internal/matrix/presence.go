@@ -12,8 +12,8 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/config"
-	"crychic/internal/state"
+	"pingwink/internal/config"
+	"pingwink/internal/state"
 )
 
 // offlinePublishTimeout bounds the best-effort offline update on exit and
@@ -81,7 +81,7 @@ func (s *Service) refreshPresence() {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
-		if err := s.publishPresence(ctx, "", nil); err != nil {
+		if err := s.publishPresence(ctx, nil); err != nil {
 			s.log.Debug().Err(err).Str("presence", string(next)).Msg("Failed to publish presence")
 		}
 	}()
@@ -95,7 +95,10 @@ func (s *Service) publishOffline(ctx context.Context) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, offlinePublishTimeout)
 	defer cancel()
-	if err := s.publishPresence(ctx, event.PresenceOffline, nil); err != nil {
+	s.presenceWriteMu.Lock()
+	defer s.presenceWriteMu.Unlock()
+	account := accountSession{client: s.client.Client}
+	if _, err := account.sendPresence(ctx, event.PresenceOffline, nil); err != nil {
 		s.log.Debug().Err(err).Msg("Failed to publish offline presence")
 	}
 }
@@ -104,43 +107,56 @@ func (s *Service) publishOffline(ctx context.Context) {
 // blank message clears it.
 func (s *Service) SetOwnStatusMessage(ctx context.Context, msg string) error {
 	msg = strings.TrimSpace(msg)
-	return s.publishPresence(ctx, "", &msg)
+	return s.publishPresence(ctx, &msg)
 }
 
-// publishPresence sends presence, or the desired presence when it is empty,
-// together with statusMsg, or with the status message the homeserver holds
-// when statusMsg is nil, so presence changes never drop a status set from
-// another client.
-func (s *Service) publishPresence(ctx context.Context, presence event.Presence, statusMsg *string) error {
-	if s.client == nil || s.client.Client == nil || !s.client.IsLoggedIn() {
-		return ErrClientUnavailable
-	}
-	cli := s.client.Client
-	s.presenceWriteMu.Lock()
-	defer s.presenceWriteMu.Unlock()
-	if statusMsg == nil {
-		cur, err := cli.GetOwnPresence(ctx)
-		if err != nil {
-			return err
-		}
-		statusMsg = &cur.StatusMsg
-	}
-	if presence == "" {
-		presence = s.desiredPresence()
-	}
-	req := presenceStatusRequest{Presence: presence, StatusMsg: *statusMsg}
-	u := cli.BuildClientURL("v3", "presence", cli.UserID, "status")
-	if _, err := cli.MakeRequest(ctx, http.MethodPut, u, req, nil); err != nil {
+// publishPresence serializes account changes with automatic updates.
+func (s *Service) publishPresence(ctx context.Context, statusMsg *string) error {
+	account, err := s.accountForWrite(ctx)
+	if err != nil {
 		return err
 	}
+	return account.publishPresence(ctx, statusMsg)
+}
+
+func (account accountSession) publishPresence(ctx context.Context, statusMsg *string) error {
+	s := account.service
+	s.presenceWriteMu.Lock()
+	req, err := account.sendPresence(ctx, "", statusMsg)
 	changed := false
-	s.store.WithLock(func(st *state.Store) {
-		changed = applyPresenceLocked(st, cli.UserID, req.Presence, req.StatusMsg)
-	})
+	if err == nil {
+		err = account.commit(ctx, func(st *state.Store) {
+			changed = applyPresenceLocked(st, account.owner, req.Presence, req.StatusMsg)
+		})
+	}
+	s.presenceWriteMu.Unlock()
 	if changed {
 		s.notify()
 	}
-	return nil
+	return err
+}
+
+// sendPresence preserves the homeserver's current message when only the presence changes.
+func (a accountSession) sendPresence(ctx context.Context, presence event.Presence, statusMsg *string) (presenceStatusRequest, error) {
+	cli := a.client
+	if statusMsg == nil {
+		cur, err := cli.GetOwnPresence(ctx)
+		if err != nil {
+			return presenceStatusRequest{}, err
+		}
+		statusMsg = &cur.StatusMsg
+	}
+	// The explicit shutdown write is pinned to the closing client and has no local commit.
+	if a.service != nil {
+		if err := a.check(ctx); err != nil {
+			return presenceStatusRequest{}, err
+		}
+		presence = a.service.desiredPresence()
+	}
+	req := presenceStatusRequest{Presence: presence, StatusMsg: *statusMsg}
+	u := cli.BuildClientURL("v3", "presence", cli.UserID, "status")
+	_, err := cli.MakeRequest(profileWireLog.WithContext(ctx), http.MethodPut, u, req, nil)
+	return req, err
 }
 
 // applyPresenceLocked records a user's presence and status message, ignoring

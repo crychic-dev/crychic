@@ -34,8 +34,8 @@ func TestFormatUserAgentParsesAsMASNativeClient(t *testing.T) {
 			if m == nil {
 				t.Fatalf("user agent %q does not match the MAS native client pattern", ua)
 			}
-			if name := m[masUserAgentRegex.SubexpIndex("name")]; name != "Crychic" {
-				t.Errorf("name = %q, want Crychic", name)
+			if name := m[masUserAgentRegex.SubexpIndex("name")]; name != "Pingwink" {
+				t.Errorf("name = %q, want Pingwink", name)
 			}
 			segments := strings.Split(m[masUserAgentRegex.SubexpIndex("segments")], ";")
 			if model := strings.TrimSpace(segments[0]); model != tt.wantModel {

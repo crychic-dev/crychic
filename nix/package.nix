@@ -1,7 +1,7 @@
 {
   lib,
   stdenvNoCC,
-  crychic-unwrapped,
+  pingwink-unwrapped,
   makeWrapper,
   copyDesktopItems,
   gtk4,
@@ -26,17 +26,22 @@
   alsa-lib,
   icu,
   gst_all_1,
+  libglycin,
+  glycin-loaders,
 }:
 
 stdenvNoCC.mkDerivation (finalAttrs: {
-  pname = "crychic";
+  pname = "pingwink";
   inherit (finalAttrs.passthru.unwrapped) version;
 
   __structuredAttrs = true;
 
   src = lib.fileset.toSource {
     root = ../.;
-    fileset = ../assets/logo/linux;
+    fileset = lib.fileset.unions [
+      ../assets/logo/pingwink.svg
+      ../assets/logo/pingwink-symbolic.svg
+    ];
   };
 
   nativeBuildInputs = lib.optionals stdenvNoCC.hostPlatform.isLinux [
@@ -56,33 +61,34 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     runHook preInstall
   ''
   + lib.optionalString stdenvNoCC.hostPlatform.isLinux ''
-    install -Dm644 assets/logo/linux/hicolor/scalable/apps/crychic.svg \
+    install -Dm644 assets/logo/pingwink.svg \
       $out/share/icons/hicolor/scalable/apps/${finalAttrs.passthru.unwrapped.appID}.svg
-    install -Dm644 assets/logo/linux/hicolor/symbolic/apps/crychic-symbolic.svg \
+    install -Dm644 assets/logo/pingwink-symbolic.svg \
       $out/share/icons/hicolor/symbolic/apps/${finalAttrs.passthru.unwrapped.appID}-symbolic.svg
-    makeWrapper ${lib.getExe finalAttrs.passthru.unwrapped} $out/bin/crychic \
+    makeWrapper ${lib.getExe finalAttrs.passthru.unwrapped} $out/bin/pingwink \
       --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath finalAttrs.passthru.runtimeLibs}" \
       --prefix XDG_DATA_DIRS : "${finalAttrs.passthru.gsettingsPath}" \
+      --prefix XDG_DATA_DIRS : "${finalAttrs.passthru.glycinDataPath}" \
       --prefix GST_PLUGIN_SYSTEM_PATH_1_0 : "${
         lib.makeSearchPathOutput "lib" "lib/gstreamer-1.0" finalAttrs.passthru.gstPlugins
       }"
   ''
   + lib.optionalString stdenvNoCC.hostPlatform.isDarwin ''
     mkdir -p $out/Applications $out/bin
-    cp -a ${finalAttrs.passthru.unwrapped.app}/Applications/Crychic.app $out/Applications/Crychic.app
+    cp -a ${finalAttrs.passthru.unwrapped.app}/Applications/Pingwink.app $out/Applications/Pingwink.app
 
-    cat > $out/bin/crychic << EOF
+    cat > $out/bin/pingwink << EOF
     #!${stdenvNoCC.shell}
-    exec open -a "$out/Applications/Crychic.app" --args "\$@"
+    exec open -a "$out/Applications/Pingwink.app" --args "\$@"
     EOF
-    chmod +x $out/bin/crychic
+    chmod +x $out/bin/pingwink
   ''
   + ''
     runHook postInstall
   '';
 
   passthru = {
-    unwrapped = crychic-unwrapped;
+    unwrapped = pingwink-unwrapped;
     # Loaded with dlopen at runtime because the build has CGO disabled.
     runtimeLibs = lib.optionals stdenvNoCC.hostPlatform.isLinux [
       gtk4
@@ -111,9 +117,13 @@ stdenvNoCC.mkDerivation (finalAttrs: {
       gst_all_1.gstreamer
       gst_all_1.gst-plugins-base
       gst_all_1.gst-plugins-bad
+      # Image decoding outside Go's heap, in sandboxed loaders.
+      libglycin
     ];
     # GTK's own file chooser, used without a portal, aborts without its schema.
     gsettingsPath = lib.optionalString stdenvNoCC.hostPlatform.isLinux (glib.getSchemaDataDirPath gtk4);
+    # Glycin finds its loaders through XDG_DATA_DIRS.
+    glycinDataPath = lib.optionalString stdenvNoCC.hostPlatform.isLinux "${glycin-loaders}/share";
     # GStreamer plug-ins that demux and decode video; gst-libav decodes
     # H.264 and AAC. Setting the plug-in path replaces GStreamer's default,
     # so it lists GStreamer's own core elements (filesrc, typefind) too.
@@ -128,7 +138,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
   meta = {
     inherit (finalAttrs.passthru.unwrapped.meta) description license;
-    mainProgram = "crychic";
+    mainProgram = "pingwink";
     platforms = lib.platforms.linux ++ lib.platforms.darwin;
   };
 })

@@ -5,7 +5,7 @@ package matrix
 
 import (
 	"context"
-	"crychic/internal/state"
+	"pingwink/internal/state"
 	"sync"
 
 	"go.mau.fi/gomuks/pkg/hicli/database"
@@ -22,6 +22,7 @@ func (s *Service) evictInactiveRooms(roomIDs []id.RoomID) {
 		delete(s.memberNames, rid)
 		delete(s.powerLevels, rid)
 		delete(s.createEvents, rid)
+		delete(s.botCommands, rid)
 	}
 	s.mu.Unlock()
 

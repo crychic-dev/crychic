@@ -15,8 +15,6 @@ import (
 
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/id"
-
-	"crychic/internal/state"
 )
 
 const (
@@ -178,28 +176,27 @@ func classifyTimeZoneError(err error) error {
 	return err
 }
 
-func (s *Service) cachedUserTimeZone(userID id.UserID) (string, bool) {
+func (s *Service) cachedUserProfile(userID id.UserID) (UserProfile, bool) {
 	if s == nil || userID == "" {
-		return "", false
+		return UserProfile{}, false
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.userProfiles == nil {
-		return "", false
+	if s.loggingOut.Load() || s.userProfiles == nil {
+		return UserProfile{}, false
 	}
-	return s.userProfiles.get(userID)
+	p, ok := s.userProfiles.get(userID)
+	return p.clone(), ok
 }
 
-func (s *Service) storeCachedUserTimeZone(userID id.UserID, tz string) {
-	if s == nil || userID == "" {
-		return
-	}
-	s.mu.Lock()
+func (s *Service) storeCachedUserTimeZoneLocked(userID id.UserID, tz string) {
 	if s.userProfiles == nil {
-		s.userProfiles = newTTLCache[id.UserID, string](userProfileCacheMax, userProfileCacheTTL)
+		s.userProfiles = newTTLCache[id.UserID, UserProfile](userProfileCacheMax, userProfileCacheTTL)
 	}
-	s.userProfiles.put(userID, tz, 0)
-	s.mu.Unlock()
+	delete(s.profileReads, userID)
+	p, _ := s.userProfiles.get(userID)
+	p.TimeZone = tz
+	s.userProfiles.put(userID, p, 0)
 }
 
 // GetUserTimeZone returns userID's validated IANA time zone (m.tz), serving
@@ -209,35 +206,11 @@ func (s *Service) GetUserTimeZone(ctx context.Context, userID id.UserID) (string
 	if s == nil || userID == "" {
 		return "", ErrClientUnavailable
 	}
-	if tz, ok := s.cachedUserTimeZone(userID); ok {
-		return tz, nil
+	if p, ok := s.cachedUserProfile(userID); ok {
+		return p.TimeZone, nil
 	}
-	return s.fetchUserTimeZone(ctx, userID)
-}
-
-func (s *Service) fetchUserTimeZone(ctx context.Context, userID id.UserID) (string, error) {
-	if s == nil || s.client == nil || s.client.Client == nil || userID == "" {
-		return "", ErrClientUnavailable
-	}
-	resp, err := s.client.Client.GetProfile(ctx, userID)
-	if err != nil {
-		return "", err
-	}
-	tz := extractTimeZoneFromProfile(resp)
-	s.storeCachedUserTimeZone(userID, tz)
-	if s.store != nil && userID == s.ownUserID() {
-		changed := false
-		s.store.WithLock(func(st *state.Store) {
-			if st.Account.TimeZone != tz {
-				st.Account.TimeZone = tz
-				changed = true
-			}
-		})
-		if changed {
-			s.notify()
-		}
-	}
-	return tz, nil
+	p, err := s.RefreshUserProfile(ctx, userID)
+	return p.TimeZone, err
 }
 
 func (s *Service) ownUserID() id.UserID {

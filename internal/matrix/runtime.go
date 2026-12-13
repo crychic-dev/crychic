@@ -10,7 +10,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 type memberMeta struct {
@@ -21,7 +21,7 @@ type memberMeta struct {
 
 // storeLocalAccount shows the stored account as logged in.
 func (s *Service) storeLocalAccount(acc *database.Account) {
-	s.store.WithLock(func(st *state.Store) {
+	s.publishAccount(func(st *state.Store) {
 		st.Account.Initialized = true
 		st.Account.LoggedIn = true
 		st.Account.UserID = acc.UserID
@@ -37,7 +37,7 @@ func (s *Service) storeLocalAccount(acc *database.Account) {
 }
 
 // SetActiveRoom records the room currently shown by the UI so background
-// sync, avatar prewarming, presence fetches, and LRU eviction pin it without
+// sync, presence fetches and LRU eviction pin it without
 // reading UI navigation state back from state.Store.
 func (s *Service) SetActiveRoom(roomID id.RoomID) {
 	if s == nil {
@@ -59,37 +59,6 @@ func (s *Service) ActiveRoom() id.RoomID {
 	return rid
 }
 
-// SetActiveSpace records the rail space currently shown by the UI.
-func (s *Service) SetActiveSpace(spaceID id.RoomID) {
-	if s == nil {
-		return
-	}
-	s.mu.Lock()
-	s.activeSpace = spaceID
-	s.mu.Unlock()
-}
-
-// ActiveSpace returns the rail space currently selected, defaulting to Home.
-func (s *Service) ActiveSpace() id.RoomID {
-	if s == nil {
-		return state.SpaceIDHome
-	}
-	s.mu.Lock()
-	sid := s.activeSpace
-	s.mu.Unlock()
-	if sid == "" {
-		return state.SpaceIDHome
-	}
-	return sid
-}
-
-// SetPreferredSpace sets the space to restore when loading local state.
-func (s *Service) SetPreferredSpace(spaceID id.RoomID) {
-	s.mu.Lock()
-	s.preferredSpace = spaceID
-	s.mu.Unlock()
-}
-
 func (s *Service) clearMemoryCaches() {
 	s.mu.Lock()
 	clear(s.loadedRooms)
@@ -98,6 +67,7 @@ func (s *Service) clearMemoryCaches() {
 	clear(s.memberNames)
 	clear(s.powerLevels)
 	clear(s.createEvents)
+	clear(s.botCommands)
 	clear(s.joinRules)
 	clear(s.roomJoinRules)
 	clear(s.roomMediaPreview)
@@ -111,8 +81,13 @@ func (s *Service) clearMemoryCaches() {
 	clear(s.presenceInflight)
 	s.presenceUnsupported = false
 	clear(s.senderInsecure)
+	s.profileSessionID++
+	clear(s.profileReads)
 	if s.userProfiles != nil {
 		s.userProfiles.clear()
+	}
+	if s.linkPreviews != nil {
+		s.linkPreviews.clear()
 	}
 	s.mu.Unlock()
 }
@@ -180,6 +155,8 @@ func (s *Service) cacheStateEventLocked(roomID id.RoomID, ev *database.Event) {
 				pl.CreateEvent = createEvt
 			}
 		}
+	case event.StateMSC4391BotCommand.Type:
+		s.botCommands.apply(roomID, ev)
 	case event.StatePowerLevels.Type:
 		var pl event.PowerLevelsEventContent
 		if err := json.Unmarshal(ev.Content, &pl); err == nil {

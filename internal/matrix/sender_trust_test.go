@@ -13,7 +13,7 @@ import (
 	"maunium.net/go/mautrix/crypto"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 func TestSendKeysMinTrustExcludesNonCrossSignedDevices(t *testing.T) {

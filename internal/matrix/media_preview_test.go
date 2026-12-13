@@ -11,13 +11,16 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 
+	"github.com/rs/zerolog"
 	"go.mau.fi/gomuks/pkg/hicli/database"
 	"go.mau.fi/gomuks/pkg/hicli/jsoncmd"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/state"
+	"pingwink/internal/config"
+	"pingwink/internal/state"
 )
 
 func TestParseMediaPreviewConfig(t *testing.T) {
@@ -230,6 +233,84 @@ func TestMediaPreviewSyncAndLocalDB(t *testing.T) {
 	}
 }
 
+func TestRevealMediaDuringShutdown(t *testing.T) {
+	for _, action := range []string{"stop", "logout"} {
+		t.Run(action, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				dirs := config.Dirs{Data: t.TempDir()}
+				svc, err := NewService(dirs, zerolog.Nop(), state.NewStore(), nil, nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+				// Hold the only connection until the save and shutdown are both waiting.
+				db := svc.sqlDB
+				db.SetMaxOpenConns(1)
+				conn, err := db.Conn(t.Context())
+				if err != nil {
+					svc.Stop()
+					t.Fatal(err)
+				}
+				const room = "!r:example.org"
+				const eventID = "$revealed"
+				before := db.Stats().WaitCount
+				svc.RevealMedia(room, eventID)
+				synctest.Wait()
+				if db.Stats().WaitCount == before {
+					t.Error("reveal did not reach the database")
+				}
+
+				done := make(chan error, 1)
+				go func() {
+					if action == "logout" {
+						done <- svc.Logout(t.Context())
+					} else {
+						svc.Stop()
+						done <- nil
+					}
+				}()
+				synctest.Wait()
+				if len(done) != 0 {
+					t.Error("shutdown returned with a reveal save still waiting for a connection")
+				}
+				svc.RevealMedia(room, "$late")
+				synctest.Wait()
+				if db.Stats().WaitCount != before+1 {
+					t.Error("shutdown admitted another reveal save")
+				}
+				if err := conn.Close(); err != nil {
+					t.Error(err)
+				}
+				if err := <-done; err != nil {
+					t.Fatal(err)
+				}
+				if action == "stop" {
+					svc, err = NewService(dirs, zerolog.Nop(), state.NewStore(), nil, nil)
+					if err != nil {
+						t.Fatal(err)
+					}
+				}
+				defer svc.Stop()
+				saved, err := loadRevealedMediaDB(t.Context(), svc.sqlDB)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, ok := saved["$late"]; ok {
+					t.Error("late reveal reached the database")
+				}
+				if _, ok := saved[eventID]; ok != (action == "stop") {
+					t.Fatalf("reveal persisted after %s: %v", action, ok)
+				}
+				svc.RevealMedia(room, "$new")
+				svc.revealSaves.Wait()
+				saved, err = loadRevealedMediaDB(t.Context(), svc.sqlDB)
+				if _, ok := saved["$new"]; err != nil || !ok {
+					t.Fatalf("new session could not save a reveal: %v", err)
+				}
+			})
+		})
+	}
+}
+
 func TestRevealMediaPersists(t *testing.T) {
 	const room = id.RoomID("!r:example.org")
 	const evID = id.EventID("$img")
@@ -247,15 +328,18 @@ func TestRevealMediaPersists(t *testing.T) {
 	if svc.ShouldShowMedia(room, "$other") {
 		t.Fatal("reveal must only apply to one event")
 	}
+	// Reload the production write, not a second insert from the test.
+	svc.revealSaves.Wait()
 	ctx := context.Background()
-	if err := saveRevealedMediaDB(ctx, svc.sqlDB, room, evID); err != nil {
-		t.Fatal(err)
-	}
 	svc.mu.Lock()
 	svc.revealedMedia = nil
 	svc.mu.Unlock()
 	svc.loadRevealedMedia(ctx)
 	if !svc.ShouldShowMedia(room, evID) {
 		t.Fatal("reveal should survive a reload from the database")
+	}
+	// A duplicate save remains idempotent.
+	if err := saveRevealedMediaDB(ctx, svc.sqlDB, room, evID); err != nil {
+		t.Fatal(err)
 	}
 }

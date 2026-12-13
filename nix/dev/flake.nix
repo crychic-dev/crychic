@@ -1,5 +1,5 @@
 {
-  description = "Development inputs for Crychic, loaded into the dev partition of the root flake";
+  description = "Development inputs for Pingwink, loaded into the dev partition of the root flake";
 
   inputs = {
     # Both flake modules take nixpkgs from the perSystem `pkgs` of the root flake.

@@ -11,7 +11,7 @@ import (
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/pushrules"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 // AccountNotifySettings are the account's notification settings that every

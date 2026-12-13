@@ -10,7 +10,7 @@ import (
 	"github.com/tidwall/gjson"
 	"maunium.net/go/mautrix"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 const msgTypeServerNotice = "m.server_notice"

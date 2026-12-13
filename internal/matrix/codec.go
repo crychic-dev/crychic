@@ -12,12 +12,13 @@ import (
 	"time"
 
 	"github.com/tidwall/gjson"
+	"go.mau.fi/gomuks/pkg/hicli"
 	"go.mau.fi/gomuks/pkg/hicli/database"
 	"go.mau.fi/util/ptr"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 type redactionInfo struct {
@@ -25,9 +26,18 @@ type redactionInfo struct {
 	reason string
 }
 
-func extractEditNewContent(ev *database.Event) (body, formattedBody, msgType string, ok bool) {
+// editContent is the part of an edit's m.new_content that replaces the
+// target message's content.
+type editContent struct {
+	Body          string
+	FormattedBody string
+	MsgType       string
+	LinkPreview   *state.LinkPreview
+}
+
+func extractEditNewContent(ev *database.Event) (editContent, bool) {
 	if ev == nil {
-		return "", "", "", false
+		return editContent{}, false
 	}
 	raw := ev.Content
 	if len(ev.Decrypted) > 0 {
@@ -35,14 +45,32 @@ func extractEditNewContent(ev *database.Event) (body, formattedBody, msgType str
 	}
 	nc := gjson.GetBytes(raw, "m\\.new_content")
 	if !nc.Exists() || !nc.IsObject() {
-		return "", "", "", false
+		return editContent{}, false
 	}
-	body = nc.Get("body").Str
+	ec := editContent{
+		Body:        nc.Get("body").Str,
+		MsgType:     nc.Get("msgtype").Str,
+		LinkPreview: parseBundledLinkPreview([]byte(nc.Raw)),
+	}
 	if nc.Get("format").Str == string(event.FormatHTML) {
-		formattedBody = nc.Get("formatted_body").Str
+		ec.FormattedBody = nc.Get("formatted_body").Str
 	}
-	msgType = nc.Get("msgtype").Str
-	return body, formattedBody, msgType, true
+	return ec, true
+}
+
+// applyTo replaces msg's content with the edit's, including its link
+// preview: an edit can add, change or drop the link.
+func (ec editContent) applyTo(msg *state.Message) {
+	msg.Body = ec.Body
+	msg.FormattedBody = ec.FormattedBody
+	if ec.MsgType != "" {
+		msg.MsgType = ec.MsgType
+	}
+	msg.LinkPreview = ec.LinkPreview
+	msg.PreviewURL = ""
+	if msg.LinkPreview == nil {
+		msg.PreviewURL = previewCandidateURL(msg.MsgType, msg.Body)
+	}
 }
 
 func convertEventReactions(ev *database.Event) []state.Reaction {
@@ -549,7 +577,34 @@ func callEventStatusKind(evtType string, raw []byte) state.StatusKind {
 	}
 }
 
+// A detached window resolves relations against its own batch, never by
+// inserting unaccepted events into the service's shared LRU.
+type eventSource struct {
+	service *Service
+	client  *hicli.HiClient
+	batch   *eventLRU
+}
+
+func (s *Service) events() eventSource {
+	return eventSource{service: s, client: s.client}
+}
+
+func (src eventSource) cached(id id.EventID) *database.Event {
+	if src.batch != nil {
+		return src.batch.GetByID(id)
+	}
+	s := src.service
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.eventCache.GetByID(id)
+}
+
 func (s *Service) convertEvent(ev *database.Event) *state.Message {
+	return s.events().message(context.Background(), ev)
+}
+
+func (src eventSource) message(ctx context.Context, ev *database.Event) *state.Message {
+	s := src.service
 	if ev == nil {
 		return nil
 	}
@@ -608,11 +663,9 @@ func (s *Service) convertEvent(ev *database.Event) *state.Message {
 		redactor := id.UserID(gjson.GetBytes(ev.Unsigned, "redacted_because.sender").Str)
 		reason := gjson.GetBytes(ev.Unsigned, "redacted_because.content.reason").Str
 		if redactor == "" && ev.RedactedBy != "" {
-			s.mu.Lock()
-			redEv := s.eventCache.GetByID(ev.RedactedBy)
-			s.mu.Unlock()
-			if redEv == nil && s.client != nil && s.client.DB != nil {
-				redEv, _ = s.client.DB.Event.GetByID(context.Background(), ev.RoomID, ev.RedactedBy)
+			redEv := src.cached(ev.RedactedBy)
+			if redEv == nil && src.client != nil && src.client.DB != nil {
+				redEv, _ = src.client.DB.Event.GetByID(ctx, ev.RoomID, ev.RedactedBy)
 			}
 			if redEv != nil {
 				redactor = redEv.Sender
@@ -633,7 +686,7 @@ func (s *Service) convertEvent(ev *database.Event) *state.Message {
 	if ev.DecryptionError != "" && len(ev.Decrypted) == 0 {
 		return msg
 	}
-	msg.SenderDeviceInsecure = s.senderDeviceInsecure(ev)
+	msg.SenderDeviceInsecure = src.senderDeviceInsecure(ctx, ev)
 
 	if isCall {
 		msg.IsStatus = true
@@ -645,65 +698,61 @@ func (s *Service) convertEvent(ev *database.Event) *state.Message {
 	}
 
 	// A forward renders the original message's content, so content fields
-	// come from src. Relations stay those of the event itself.
-	fw, src, forwarded := messageContent(evtType, raw)
+	// come from content. Relations stay those of the event itself.
+	fw, content, forwarded := messageContent(evtType, raw)
 	if fw != nil {
 		fw.SenderName = s.forwardSenderName(ev.RoomID, fw)
 		msg.Forward = fw
 	}
-	msg.MsgType = gjson.GetBytes(src, "msgtype").Str
+	msg.MsgType = gjson.GetBytes(content, "msgtype").Str
 	// A forward keeps the original event's type.
 	msg.IsSticker = evtType == event.EventSticker.Type
 	rawBody := gjson.GetBytes(raw, "body").Str
-	body := gjson.GetBytes(src, "body").Str
+	body := gjson.GetBytes(content, "body").Str
 	msg.Body = body
-	if gjson.GetBytes(src, "format").Str == string(event.FormatHTML) {
-		msg.FormattedBody = gjson.GetBytes(src, "formatted_body").Str
+	if gjson.GetBytes(content, "format").Str == string(event.FormatHTML) {
+		msg.FormattedBody = gjson.GetBytes(content, "formatted_body").Str
 	}
-	msg.MediaFilename = gjson.GetBytes(src, "filename").Str
-	if urlStr := gjson.GetBytes(src, "url").Str; urlStr != "" {
+	msg.MediaFilename = gjson.GetBytes(content, "filename").Str
+	if urlStr := gjson.GetBytes(content, "url").Str; urlStr != "" {
 		msg.MediaMXC = id.ContentURIString(urlStr)
 	}
-	if encFile := parseEncryptedFile(gjson.GetBytes(src, "file")); encFile != nil {
+	if encFile := parseEncryptedFile(gjson.GetBytes(content, "file")); encFile != nil {
 		msg.MediaFile = encFile
 		if msg.MediaMXC == "" {
 			msg.MediaMXC = encFile.URL
 		}
 	}
-	msg.MediaMime = gjson.GetBytes(src, "info.mimetype").Str
-	msg.MediaWidth = int(gjson.GetBytes(src, "info.w").Int())
-	msg.MediaHeight = int(gjson.GetBytes(src, "info.h").Int())
-	msg.MediaSize = gjson.GetBytes(src, "info.size").Int()
-	if res := gjson.GetBytes(src, "info.is_animated"); res.IsBool() {
+	msg.MediaMime = gjson.GetBytes(content, "info.mimetype").Str
+	msg.MediaWidth = int(gjson.GetBytes(content, "info.w").Int())
+	msg.MediaHeight = int(gjson.GetBytes(content, "info.h").Int())
+	msg.MediaSize = gjson.GetBytes(content, "info.size").Int()
+	if res := gjson.GetBytes(content, "info.is_animated"); res.IsBool() {
 		animated := res.Bool()
 		msg.MediaAnimated = &animated
 	}
-	msg.Location = parseLocation(src, msg.MsgType, body)
-	msg.MediaDuration = time.Duration(gjson.GetBytes(src, "info.duration").Int()) * time.Millisecond
-	msg.MediaThumbMXC = id.ContentURIString(gjson.GetBytes(src, "info.thumbnail_url").Str)
-	if thumb := parseEncryptedFile(gjson.GetBytes(src, "info.thumbnail_file")); thumb != nil {
+	msg.Location = parseLocation(content, msg.MsgType, body)
+	msg.LinkPreview = parseBundledLinkPreview(content)
+	msg.MediaDuration = time.Duration(gjson.GetBytes(content, "info.duration").Int()) * time.Millisecond
+	msg.MediaThumbMXC = id.ContentURIString(gjson.GetBytes(content, "info.thumbnail_url").Str)
+	if thumb := parseEncryptedFile(gjson.GetBytes(content, "info.thumbnail_file")); thumb != nil {
 		msg.MediaThumbFile = thumb
 		msg.MediaThumbMXC = thumb.URL
 	}
-	msg.MediaThumbMime = gjson.GetBytes(src, "info.thumbnail_info.mimetype").Str
-	msg.ServerNotice = parseServerNotice(src, msg.MsgType)
+	msg.MediaThumbMime = gjson.GetBytes(content, "info.thumbnail_info.mimetype").Str
+	msg.ServerNotice = parseServerNotice(content, msg.MsgType)
 
 	// Reply reference + legacy reply fallback stripping. Senders strip the
 	// fallback from forwarded content, so only the event's own body has one.
 	if inReplyTo := ev.GetReplyTo(); inReplyTo != "" && !forwarded {
-		if trimmed := event.TrimReplyFallbackText(rawBody); trimmed != "" {
-			msg.Body = trimmed
-		}
+		msg.Body = event.TrimReplyFallbackText(rawBody)
 		if msg.FormattedBody != "" {
 			msg.FormattedBody = strings.TrimSpace(event.TrimReplyFallbackHTML(msg.FormattedBody))
 		}
 	}
-	if replyID := replyTargetOf(ev); replyID != "" {
-		s.mu.Lock()
-		targetEvt := s.eventCache.GetByID(replyID)
-		s.mu.Unlock()
-		if targetEvt != nil {
-			msg.ReplyTo = s.buildReplyRefFromEvent(targetEvt)
+	if replyID := replyTargetOf(ev); realEvent(replyID) && replyID != ev.ID {
+		if targetEvt := src.cached(replyID); targetEvt != nil && targetEvt.RoomID == ev.RoomID {
+			msg.ReplyTo = src.reply(ctx, targetEvt)
 		} else {
 			fbSender, fbSnippet := parseReplyFallback(rawBody)
 			ref := &state.ReplyRef{
@@ -725,18 +774,18 @@ func (s *Service) convertEvent(ev *database.Event) *state.Message {
 		}
 	}
 
+	if msg.LinkPreview == nil {
+		msg.PreviewURL = previewCandidateURL(msg.MsgType, msg.Body)
+	}
+
 	// Pre-aggregated reaction counts
 	msg.Reactions = convertEventReactions(ev)
 
 	if ev.LastEditRowID != 0 && msg.AcceptsEdits() {
 		msg.IsEdited = true
-		editEv := s.lastEditOf(ev)
-		if body, fmtBody, msgType, ok := extractEditNewContent(editEv); ok {
-			msg.Body = body
-			msg.FormattedBody = fmtBody
-			if msgType != "" {
-				msg.MsgType = msgType
-			}
+		editEv := src.lastEdit(ctx, ev)
+		if ec, ok := extractEditNewContent(editEv); ok {
+			ec.applyTo(msg)
 		}
 		if editEv != nil && !editEv.Timestamp.Time.IsZero() {
 			msg.EditedAt = editEv.Timestamp.Time
@@ -766,19 +815,34 @@ func parseEncryptedFile(res gjson.Result) *event.EncryptedFileInfo {
 // lastEditOf returns the newest edit of ev, or nil when it has none or the
 // edit cannot be loaded.
 func (s *Service) lastEditOf(ev *database.Event) *database.Event {
+	return s.events().lastEdit(context.Background(), ev)
+}
+
+func (src eventSource) lastEdit(ctx context.Context, ev *database.Event) *database.Event {
 	if ev.LastEditRowID == 0 {
 		return nil
 	}
-	s.mu.Lock()
-	editEv := s.eventCache.Get(ev.LastEditRowID)
-	s.mu.Unlock()
-	if editEv == nil && s.client != nil && s.client.DB != nil {
-		editEv, _ = s.client.DB.Event.GetByRowID(context.Background(), ev.LastEditRowID)
+	var editEv *database.Event
+	if src.batch != nil {
+		editEv = src.batch.Get(ev.LastEditRowID)
+	} else {
+		s := src.service
+		s.mu.Lock()
+		editEv = s.eventCache.Get(ev.LastEditRowID)
+		s.mu.Unlock()
+	}
+	if editEv == nil && src.client != nil && src.client.DB != nil {
+		editEv, _ = src.client.DB.Event.GetByRowID(ctx, ev.LastEditRowID)
 	}
 	return editEv
 }
 
 func (s *Service) buildReplyRefFromEvent(ev *database.Event) *state.ReplyRef {
+	return s.events().reply(context.Background(), ev)
+}
+
+func (src eventSource) reply(ctx context.Context, ev *database.Event) *state.ReplyRef {
+	s := src.service
 	if ev == nil {
 		return nil
 	}
@@ -794,31 +858,19 @@ func (s *Service) buildReplyRefFromEvent(ev *database.Event) *state.ReplyRef {
 	body := gjson.GetBytes(raw, "body").Str
 	loc := parseLocation(raw, msgType, body)
 	// Edits never apply to forwards, as in convertEvent.
-	if newBody, _, newType, ok := extractEditNewContent(s.lastEditOf(ev)); ok && fw == nil {
-		body = newBody
-		if newType != "" {
-			msgType = newType
+	if ec, ok := extractEditNewContent(src.lastEdit(ctx, ev)); ok && fw == nil {
+		body = ec.Body
+		if ec.MsgType != "" {
+			msgType = ec.MsgType
 		}
 	}
-	isSticker := evtType == event.EventSticker.Type
-	isRedacted := ev.RedactedBy != ""
-	snippet := state.ReplySnippet(body, isRedacted)
-	if loc != nil {
-		snippet = loc.Description
-	}
-	return &state.ReplyRef{
-		EventID:         ev.ID,
-		Sender:          ev.Sender,
-		SenderName:      senderName,
-		SenderAbbr:      state.AbbrFor(senderName),
-		SenderAvatarMXC: s.resolveMemberAvatar(ev.RoomID, ev.Sender),
-		Snippet:         snippet,
-		MsgType:         msgType,
-		IsSticker:       isSticker,
-		IsRedacted:      isRedacted,
-		ColorIndex:      state.ColorIndexFor(string(ev.Sender)),
-		Resolved:        true,
-	}
+	return state.ReplyRefFromMessage(&state.Message{
+		EventID: ev.ID, Sender: ev.Sender, SenderName: senderName,
+		SenderAbbr: state.AbbrFor(senderName), SenderAvatarMXC: s.resolveMemberAvatar(ev.RoomID, ev.Sender),
+		SenderColorIdx: state.ColorIndexFor(string(ev.Sender)),
+		Body:           body, Location: loc, MsgType: msgType, IsSticker: evtType == event.EventSticker.Type,
+		IsRedacted: ev.RedactedBy != "", DecryptionError: ev.DecryptionError,
+	})
 }
 
 // parseReplyFallback extracts sender and snippet hints from a legacy Matrix
@@ -858,28 +910,14 @@ func parseReplyFallback(rawBody string) (id.UserID, string) {
 	return sender, state.ReplySnippet(strings.Join(parts, " "), false)
 }
 
-// upsertSingleEvent converts ev and writes it into the domain store,
-// returning any updated own-message read position for the caller to persist.
-func (s *Service) upsertSingleEvent(roomID id.RoomID, ev *database.Event) (state.ReadPosition, bool) {
-	if ev == nil {
-		return state.ReadPosition{}, false
-	}
+// Ingestion changes content only. A confirmation is not a viewport observation.
+func (s *Service) ingestSingleEvent(roomID id.RoomID, ev *database.Event) {
 	msg := s.convertEvent(ev)
 	if msg == nil {
-		return state.ReadPosition{}, false
+		return
 	}
-	var savePos state.ReadPosition
-	var saveRead bool
 	s.store.WithLock(func(st *state.Store) {
 		st.UpsertMessageLocked(roomID, msg)
 		updateRoomPreviewFromTimelineLocked(st, roomID)
-		if !msg.IsPending && msg.ThreadRoot == "" && st.Account.UserID != "" && msg.Sender == st.Account.UserID {
-			if st.AdvanceReadPositionLocked(roomID, msg) {
-				st.SetScrollAnchorLocked(roomID, "", 0)
-				savePos = st.ReadPositions[roomID]
-				saveRead = true
-			}
-		}
 	})
-	return savePos, saveRead
 }

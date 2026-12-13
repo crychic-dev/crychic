@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"crychic/internal/state"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
+	"pingwink/internal/state"
 )
 
 func TestParseSlashCommand(t *testing.T) {
@@ -35,14 +35,14 @@ func TestRelatesTo(t *testing.T) {
 	if rel, m := s.relatesTo(rid, Relation{}); rel != nil || m != nil {
 		t.Fatalf("expected no relation without a target, got %+v %+v", rel, m)
 	}
-	rel, m := s.relatesTo(rid, ReplyRelation(bob))
+	rel, m := s.relatesTo(rid, Relation{ReplyTo: bob})
 	if rel == nil || rel.Type != "" || rel.InReplyTo == nil || rel.InReplyTo.EventID != "$orig" {
 		t.Fatalf("expected m.in_reply_to $orig, got %+v", rel)
 	}
 	if m == nil || len(m.UserIDs) != 1 || m.UserIDs[0] != "@bob:example.org" || m.Room {
 		t.Fatalf("expected mention of replied-to sender only, got %+v", m)
 	}
-	if _, m := s.relatesTo(rid, ReplyRelation(&state.ReplyRef{EventID: "$orig"})); m != nil {
+	if _, m := s.relatesTo(rid, Relation{ReplyTo: &state.ReplyRef{EventID: "$orig"}}); m != nil {
 		t.Fatalf("expected no mentions without a known sender, got %+v", m)
 	}
 
@@ -98,20 +98,5 @@ func TestParseRawMessageContent(t *testing.T) {
 		if _, err := ParseRawMessageContent(bad); err == nil {
 			t.Fatalf("expected error for %q", bad)
 		}
-	}
-}
-
-func TestFilterSlashCommands(t *testing.T) {
-	all := FilterSlashCommands("")
-	if len(all) != len(SlashCommands) {
-		t.Fatalf("empty query returned %d, want %d", len(all), len(SlashCommands))
-	}
-	res := FilterSlashCommands("ki")
-	if len(res) == 0 || res[0].Name != "kick" {
-		t.Fatalf("expected kick first for query 'ki', got %+v", res)
-	}
-	res2 := FilterSlashCommands("ban")
-	if len(res2) < 2 || res2[0].Name != "ban" {
-		t.Fatalf("expected prefix 'ban' before substring 'unban', got %+v", res2)
 	}
 }

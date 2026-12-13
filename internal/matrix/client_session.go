@@ -5,34 +5,106 @@ package matrix
 
 import (
 	"context"
-	"crychic/internal/config"
-	"crychic/internal/state"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
+	"pingwink/internal/config"
+	"pingwink/internal/state"
 	"slices"
 	"strings"
-	"time"
 
 	"maunium.net/go/mautrix"
-	"maunium.net/go/mautrix/id"
 )
 
-func loadOrCreatePickleKey(path string) ([]byte, error) {
-	if raw, err := os.ReadFile(path); err == nil && len(raw) >= 32 {
-		if decoded, err := hex.DecodeString(strings.TrimSpace(string(raw))); err == nil && len(decoded) >= 32 {
-			return decoded, nil
-		}
-		return raw[:32], nil
+func readPickleKey(path string) ([]byte, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
 	}
-	key := make([]byte, 32)
+	if len(raw) == 32 {
+		return raw, nil
+	}
+	decoded, err := hex.DecodeString(strings.TrimSpace(string(raw)))
+	if err != nil || len(decoded) != 32 {
+		return nil, errors.New("invalid pickle key: expected 32 raw bytes or 64 hexadecimal digits")
+	}
+	return decoded, nil
+}
+
+const pickleKeySecret = "matrix-pickle-key"
+
+func loadOrCreatePickleKey(path string, secrets SecretStore) ([]byte, error) {
+	if secrets != nil {
+		var err error
+		secrets, err = secretsForProfile(filepath.Dir(path), secrets)
+		if err != nil {
+			return nil, err
+		}
+		if value, ok, err := secrets.Get(pickleKeySecret); err != nil {
+			return nil, fmt.Errorf("read pickle key from secure storage: %w", err)
+		} else if ok {
+			key, err := hex.DecodeString(strings.TrimSpace(value))
+			if err != nil || len(key) != 32 {
+				return nil, errors.New("invalid secure pickle key: expected 64 hexadecimal digits")
+			}
+			if legacy, err := readPickleKey(path); err == nil {
+				if !slices.Equal(legacy, key) {
+					return nil, errors.New("legacy and secure pickle keys differ")
+				}
+				if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+					return nil, err
+				}
+			} else if !errors.Is(err, os.ErrNotExist) {
+				return nil, err
+			}
+			return key, nil
+		}
+	}
+
+	key, err := readPickleKey(path)
+	if err == nil {
+		if secrets != nil {
+			if err := secrets.Set(pickleKeySecret, hex.EncodeToString(key)); err != nil {
+				return nil, fmt.Errorf("migrate pickle key to secure storage: %w", err)
+			}
+			if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+				return nil, fmt.Errorf("remove migrated pickle key: %w", err)
+			}
+		}
+		return key, nil
+	}
+	if !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+
+	if secrets != nil {
+		info, err := os.Stat(filepath.Join(filepath.Dir(path), "matrix.db"))
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return nil, err
+		}
+		if err == nil && info.Size() > 0 {
+			return nil, errors.New("secure pickle key is missing for existing local data")
+		}
+	}
+	key = make([]byte, 32)
 	if _, err := rand.Read(key); err != nil {
 		return nil, err
 	}
-	if err := os.WriteFile(path, []byte(hex.EncodeToString(key)), 0o600); err != nil {
+	if secrets != nil {
+		if err := secrets.Set(pickleKeySecret, hex.EncodeToString(key)); err != nil {
+			return nil, fmt.Errorf("create pickle key in secure storage: %w", err)
+		}
+		return key, nil
+	}
+	created, err := publishNewFile(path, []byte(hex.EncodeToString(key)))
+	if err != nil {
 		return nil, err
+	}
+	if !created {
+		return readPickleKey(path)
 	}
 	return key, nil
 }
@@ -42,9 +114,7 @@ func (s *Service) Media() *MediaManager {
 	return s.media
 }
 
-// LoadLocal performs fast, offline-only local database initialization before the
-// first UI frame is drawn, so returning users open straight into their rooms
-// without ever flashing the login screen.
+// LoadLocal restores the local session before the startup page opens the workspace.
 func (s *Service) LoadLocal(ctx context.Context) error {
 	if err := s.client.DB.Upgrade(ctx); err != nil {
 		return fmt.Errorf("upgrade client db: %w", err)
@@ -58,7 +128,7 @@ func (s *Service) LoadLocal(ctx context.Context) error {
 		return fmt.Errorf("query stored account: %w", err)
 	}
 	if userID == "" {
-		s.store.WithLock(func(st *state.Store) {
+		s.publishAccount(func(st *state.Store) {
 			st.Account.Initialized = true
 			st.Account.LoggedIn = false
 		})
@@ -82,57 +152,21 @@ func (s *Service) LoadLocal(ctx context.Context) error {
 	// Populate account state immediately from local DB so frame 1 renders the workspace.
 	if acc := s.client.Account; acc != nil {
 		s.storeLocalAccount(acc)
+		chain := s.ownTrustChain(ctx, s.client, acc.UserID)
+		verified := s.client.VerificationState.IsVerified || acc.NextBatch != "" || s.hasLocalVerificationSecrets(ctx)
 		s.store.WithLock(func(st *state.Store) {
+			st.Account.TrustChain = chain
 			// If we already have a sync token or local verification secrets, open straight into the workspace.
-			st.Account.Verified = s.client.VerificationState.IsVerified || acc.NextBatch != "" || s.hasLocalVerificationSecrets(ctx)
+			st.Account.Verified = verified
 		})
 		s.loadInitialFromDB(ctx)
-		s.prewarmVisibleAvatars(ctx)
+		if room := s.ActiveRoom(); room != "" {
+			if evts, err := s.client.GetRoomState(ctx, room, true, false, false); err == nil && len(evts) > 0 {
+				s.ingestRoomState(room, evts)
+			}
+		}
 	}
 	return nil
-}
-
-// prewarmVisibleAvatars decodes already-cached account, space, visible room,
-// and active room sender avatars from local cache.db into L1 RAM before frame 0 (zero network I/O).
-func (s *Service) prewarmVisibleAvatars(ctx context.Context) {
-	var mxcs []id.ContentURIString
-	firstRoom := s.ActiveRoom()
-	s.store.WithRLock(func(st *state.Store) {
-		if st.Account.AvatarMXC != "" {
-			mxcs = append(mxcs, st.Account.AvatarMXC)
-		}
-		for _, sp := range st.Spaces {
-			if sp.AvatarMXC != "" {
-				mxcs = append(mxcs, sp.AvatarMXC)
-			}
-		}
-	})
-	if firstRoom != "" {
-		if evts, err := s.client.GetRoomState(ctx, firstRoom, true, false, false); err == nil && len(evts) > 0 {
-			s.ingestRoomState(firstRoom, evts)
-		}
-		s.store.WithRLock(func(st *state.Store) {
-			for _, m := range st.Timelines[firstRoom] {
-				if m.SenderAvatarMXC != "" {
-					mxcs = append(mxcs, m.SenderAvatarMXC)
-				}
-			}
-		})
-	}
-	favs, rooms := s.store.RoomsForSpace(s.ActiveSpace())
-	for _, r := range favs {
-		if r.AvatarMXC != "" {
-			mxcs = append(mxcs, r.AvatarMXC)
-		}
-	}
-	for _, r := range rooms {
-		if r.AvatarMXC != "" {
-			mxcs = append(mxcs, r.AvatarMXC)
-		}
-	}
-	prewarmCtx, cancel := context.WithTimeout(ctx, 250*time.Millisecond)
-	defer cancel()
-	s.media.PrewarmFromDisk(prewarmCtx, mxcs, 96)
 }
 
 // Start begins network operations (server version check, verification check, live sync).
@@ -169,28 +203,12 @@ func (s *Service) Start(ctx context.Context) error {
 func (s *Service) SetPrefsStore(ps *config.PrefsStore) {
 	s.prefs = ps
 	s.seedInitialPresence()
-	if s.store != nil {
-		s.store.SetHomeHidesSpaceRooms(ps.Get().HomeHideSpaceRooms)
-	}
 	ps.Subscribe(func(p config.Preferences) {
-		s.applyHomeHidesSpaceRooms(p.HomeHideSpaceRooms)
 		s.refreshPresence()
 		if p.DisableTypingNotifications {
 			s.clearActiveTyping()
 		}
 	})
-}
-
-func (s *Service) applyHomeHidesSpaceRooms(hide bool) {
-	if s.store == nil {
-		return
-	}
-	var changed bool
-	s.store.WithRLock(func(st *state.Store) { changed = st.HomeHidesSpaceRooms != hide })
-	if changed {
-		s.store.SetHomeHidesSpaceRooms(hide)
-		s.notify()
-	}
 }
 
 // MediaCacheStats summarizes disk media cache usage.
@@ -209,6 +227,15 @@ func (s *Service) MediaCacheStats(ctx context.Context) (MediaCacheStats, error) 
 		return MediaCacheStats{}, err
 	}
 	return MediaCacheStats{MediaCount: st.MediaCount, MediaBytes: st.MediaBytes}, nil
+}
+
+// SetMediaMemoryLimits bounds the in-memory media cache to maxItems
+// entries and maxBytes bytes.
+func (s *Service) SetMediaMemoryLimits(maxItems int, maxBytes int64) {
+	if s == nil {
+		return
+	}
+	s.Media().SetMemoryLimits(maxItems, maxBytes)
 }
 
 // SetMediaCacheMaxBytes updates the disk media cache byte budget.
@@ -233,45 +260,39 @@ func (s *Service) ClearMediaCache(ctx context.Context) error {
 	return s.cache.ClearMedia(ctx)
 }
 
+// Login and verification reload an already started session. On cold
+// restore only Start may discover capabilities: doing so from LoadLocal
+// would race the client's version check and populate its cache too soon.
+func (s *Service) reloadSession(ctx context.Context) {
+	s.loadInitialFromDB(ctx)
+	s.fetchServerCapabilities(ctx)
+}
+
 func (s *Service) loadInitialFromDB(ctx context.Context) {
 	s.loadIgnoredUserList(ctx)
 	// Local positions load first so synced read markers merge into them.
 	s.loadReadPositions(ctx)
+	s.loadURLPreviews(ctx)
 	for batch := range s.client.GetInitialSync(ctx, 64, 0) {
 		s.applySyncComplete(batch)
 	}
 	s.loadInvitePermissionConfig(ctx)
 	s.loadRecentEmoji(ctx)
 	s.loadMediaPreviewConfig(ctx)
+	s.loadKeyBackupPref(ctx)
 	s.loadRevealedMedia(ctx)
-	go s.fetchServerCapabilities(ctx)
 	s.mu.Lock()
 	s.initialLoaded = true
-	prefSpace := s.preferredSpace
-	curSpace := s.activeSpace
-	s.mu.Unlock()
-
-	// Restore the last selected space if it still exists. No room is opened.
-	firstSpace := curSpace
-	s.store.WithRLock(func(st *state.Store) {
-		if slices.ContainsFunc(st.Spaces, func(sp state.Space) bool { return sp.ID == prefSpace }) {
-			firstSpace = prefSpace
-		}
-	})
-	if firstSpace == "" {
-		firstSpace = state.SpaceIDHome
-	}
-	s.mu.Lock()
-	if s.activeSpace == "" {
-		s.activeSpace = firstSpace
-	}
 	s.mu.Unlock()
 	s.notify()
 }
 
-// Stop gracefully flushes pending read positions, stops sync loops, and closes the database.
+// Stop flushes pending local writes, stops sync loops, and closes the database.
 func (s *Service) Stop() {
-	s.FlushReadPositions()
+	s.endSignIn(true)
+	s.stopRevealSaves()
+	s.clearDiscovery()
+	s.stopReadPositions(false)
 	s.flushRecentEmojiOnExit()
 	s.stopToDevicePoll()
 	if s.client != nil {

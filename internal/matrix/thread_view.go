@@ -12,7 +12,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 const threadPageLimit = 50
@@ -22,11 +22,6 @@ type Relation struct {
 	ReplyTo *state.ReplyRef
 	// Thread is the root of the thread the message goes into.
 	Thread id.EventID
-}
-
-// ReplyRelation is a reply to ref in the main timeline.
-func ReplyRelation(ref *state.ReplyRef) Relation {
-	return Relation{ReplyTo: ref}
 }
 
 // relatesTo builds the m.relates_to and m.mentions content of rel. The

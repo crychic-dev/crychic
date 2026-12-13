@@ -11,7 +11,7 @@ import (
 	"go.mau.fi/gomuks/pkg/hicli/database"
 	"maunium.net/go/mautrix/event"
 
-	"crychic/internal/config"
+	"pingwink/internal/config"
 )
 
 func TestParseLocalNotificationSettings(t *testing.T) {

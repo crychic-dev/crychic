@@ -37,21 +37,19 @@ func ReplySnippet(body string, isRedacted bool) string {
 
 // ReplyRefFromMessage summarizes target as the message a reply points to.
 func ReplyRefFromMessage(target *Message) *ReplyRef {
-	snippet := ReplySnippet(target.Body, target.IsRedacted)
-	if target.Location != nil {
-		snippet = target.Location.Description
+	ref := &ReplyRef{
+		EventID: target.EventID, Sender: target.Sender, SenderName: target.SenderName,
+		SenderAbbr: target.SenderAbbr, SenderAvatarMXC: target.SenderAvatarMXC,
+		ColorIndex: target.SenderColorIdx, Resolved: true,
+		IsRedacted: target.IsRedacted, Undecryptable: target.DecryptionError != "",
 	}
-	return &ReplyRef{
-		EventID:         target.EventID,
-		Sender:          target.Sender,
-		SenderName:      target.SenderName,
-		SenderAbbr:      target.SenderAbbr,
-		SenderAvatarMXC: target.SenderAvatarMXC,
-		Snippet:         snippet,
-		MsgType:         target.MsgType,
-		IsSticker:       target.IsSticker,
-		IsRedacted:      target.IsRedacted,
-		ColorIndex:      target.SenderColorIdx,
-		Resolved:        true,
+	if !ref.IsRedacted && !ref.Undecryptable {
+		body := target.Body
+		if target.Location != nil {
+			body = target.Location.Description
+		}
+		ref.Snippet = ReplySnippet(body, false)
+		ref.MsgType, ref.IsSticker = target.MsgType, target.IsSticker
 	}
+	return ref
 }

@@ -8,7 +8,7 @@ import (
 
 	"github.com/tidwall/gjson"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 func TestParseGeoURI(t *testing.T) {

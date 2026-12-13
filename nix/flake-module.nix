@@ -32,41 +32,41 @@
           );
 
       packages = {
-        crychic-unwrapped = pkgs.callPackage ./unwrapped.nix {
+        pingwink-unwrapped = pkgs.callPackage ./unwrapped.nix {
           commit = self.shortRev or self.dirtyShortRev or "";
         };
-        crychic = pkgs.callPackage ./package.nix { inherit (config.packages) crychic-unwrapped; };
-        crychic-pkgbuild = pkgs.callPackage ./arch-pkgbuild.nix {
-          inherit (config.packages) crychic-unwrapped;
+        pingwink = pkgs.callPackage ./package.nix { inherit (config.packages) pingwink-unwrapped; };
+        pingwink-pkgbuild = pkgs.callPackage ./arch-pkgbuild.nix {
+          inherit (config.packages) pingwink-unwrapped;
           tarballX86_64 = distribution.x86_64-linux.tarball;
           tarballAarch64 = distribution.aarch64-linux.tarball;
         };
-        default = config.packages.crychic;
-        dist = pkgs.linkFarm "crychic-${config.packages.crychic-unwrapped.version}-dist" (
+        default = config.packages.pingwink;
+        dist = pkgs.linkFarm "pingwink-${config.packages.pingwink-unwrapped.version}-dist" (
           lib.concatMap (unwrapped: unwrapped.releases) (lib.attrValues distribution)
           ++ [
             {
               name = "PKGBUILD";
-              path = "${config.packages.crychic-pkgbuild}/PKGBUILD";
+              path = "${config.packages.pingwink-pkgbuild}/PKGBUILD";
             }
           ]
         );
       }
-      // lib.mapAttrs' (crossSystem: lib.nameValuePair "crychic-unwrapped-${crossSystem}") distribution
+      // lib.mapAttrs' (crossSystem: lib.nameValuePair "pingwink-unwrapped-${crossSystem}") distribution
       // lib.concatMapAttrs (
         crossSystem: unwrapped:
         lib.optionalAttrs unwrapped.stdenv.hostPlatform.isDarwin {
-          "crychic-app-${crossSystem}" = unwrapped.app;
-          "crychic-dmg-${crossSystem}" = unwrapped.dmg;
+          "pingwink-app-${crossSystem}" = unwrapped.app;
+          "pingwink-dmg-${crossSystem}" = unwrapped.dmg;
         }
         // lib.optionalAttrs unwrapped.stdenv.hostPlatform.isLinux {
-          "crychic-deb-${crossSystem}" = unwrapped.deb;
-          "crychic-tarball-${crossSystem}" = unwrapped.tarball;
+          "pingwink-deb-${crossSystem}" = unwrapped.deb;
+          "pingwink-tarball-${crossSystem}" = unwrapped.tarball;
         }
       ) distribution;
 
       overlayAttrs = {
-        inherit (config.packages) crychic;
+        inherit (config.packages) pingwink;
       };
     };
 }

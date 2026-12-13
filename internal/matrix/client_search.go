@@ -5,7 +5,7 @@ package matrix
 
 import (
 	"context"
-	"crychic/internal/state"
+	"pingwink/internal/state"
 	"slices"
 	"strings"
 

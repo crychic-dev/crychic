@@ -9,10 +9,9 @@ import (
 
 	"go.mau.fi/gomuks/pkg/hicli/database"
 	"maunium.net/go/mautrix"
-	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 type focusedPaginateKey struct {
@@ -52,7 +51,6 @@ func (s *Service) cacheEvents(roomID id.RoomID, groups ...[]*database.Event) {
 				continue
 			}
 			s.eventCache.Put(ev.RowID, ev)
-			s.cacheStateEventLocked(roomID, ev)
 		}
 	}
 }
@@ -113,150 +111,47 @@ func spliceLiveOverlapLocked(focusedMsgs, live []*state.Message, minIdx int) ([]
 	return out, true
 }
 
-// FocusMessage loads an event and its surrounding context via /context and
-// installs a detached FocusedTimeline for roomID when the event is not already
-// in the room's live timeline. Returns the resolved target event ID and true on
-// success.
-func (s *Service) FocusMessage(ctx context.Context, roomID id.RoomID, targetEventID id.EventID) (id.EventID, bool) {
-	if s == nil || s.client == nil || !s.client.IsLoggedIn() || roomID == "" || targetEventID == "" {
-		return "", false
-	}
-	if root := s.threadRootOfEventID(ctx, roomID, targetEventID); root != "" {
-		targetEventID = root
-	}
-	resolved, err := s.focusEvent(ctx, roomID, targetEventID, false)
-	return resolved, err == nil
+// The synchronous service entry points use the same preparation and checks
+// as readers that decide on their owner queue whether to accept the result.
+func (s *Service) FocusMessage(ctx context.Context, room id.RoomID, event id.EventID) (id.EventID, bool) {
+	return s.focusEvent(ctx, room, event, false)
 }
 
-// FocusReadMarker is FocusMessage for a read marker, which may point at an
-// event Crychic does not render; that resolves to the nearest rendered message.
-func (s *Service) FocusReadMarker(ctx context.Context, roomID id.RoomID, markerID id.EventID) (id.EventID, bool) {
-	if s == nil || s.client == nil || !s.client.IsLoggedIn() || roomID == "" || markerID == "" {
-		return "", false
-	}
-	resolved, err := s.focusEvent(ctx, roomID, markerID, true)
-	return resolved, err == nil
+func (s *Service) FocusReadMarker(ctx context.Context, room id.RoomID, event id.EventID) (id.EventID, bool) {
+	return s.focusEvent(ctx, room, event, true)
 }
 
-// errFocusTargetNotRendered reports a /context target that produces no
-// rendered message when the caller did not ask for the nearest one.
 var errFocusTargetNotRendered = errors.New("focus target is not rendered")
 
-// focusEvent is FocusMessage's implementation. With nearest set, a target
-// Crychic does not render (state, redacted, hidden) resolves to the first
-// rendered message after it, else the last one before it.
-func (s *Service) focusEvent(ctx context.Context, roomID id.RoomID, targetEventID id.EventID, nearest bool) (id.EventID, error) {
-
-	inLive := false
-	s.store.WithLock(func(st *state.Store) {
-		if st.MessageIndexLocked(roomID, targetEventID) >= 0 {
-			inLive = true
-			st.ClearFocusedTimelineLocked(roomID)
-		}
-	})
-	if inLive {
-		s.notify()
-		return targetEventID, nil
+func (s *Service) focusOrigin(room id.RoomID) (historyOrigin, error) {
+	if s == nil || s.store == nil {
+		return historyOrigin{}, ErrClientUnavailable
 	}
+	a := s.CurrentSignIn()
+	if a == nil {
+		return historyOrigin{}, ErrNotLoggedIn
+	}
+	view := s.store.BindTimeline(state.TimelineTarget{Room: room})
+	if view != nil {
+		if snapshot := view.Snapshot(nil); snapshot != nil {
+			return historyOrigin{a, view, snapshot.Stream}, nil
+		}
+	}
+	return historyOrigin{}, ErrNoRoomSelected
+}
 
-	resp, err := s.client.GetEventContext(ctx, roomID, targetEventID, focusedContextLimit)
+func (s *Service) focusEvent(ctx context.Context, room id.RoomID, event id.EventID, marker bool) (id.EventID, bool) {
+	origin, err := s.focusOrigin(room)
 	if err != nil {
-		s.log.Debug().Err(err).Stringer("room_id", roomID).Stringer("event_id", targetEventID).Msg("GetEventContext failed")
-		return "", err
+		return "", false
 	}
-	if resp == nil || resp.Event == nil {
-		return "", errFocusTargetNotRendered
+	p, err := origin.account.PrepareFocus(ctx, origin.view, origin.stream, event, marker)
+	if err != nil {
+		return "", false
 	}
-
-	s.cacheEvents(roomID, resp.RelatedEvents, resp.Before, []*database.Event{resp.Event}, resp.After)
-	s.refreshThreadSummariesFor(ctx, roomID, resp.Before, []*database.Event{resp.Event}, resp.After)
-
-	resolvedTarget := targetEventID
-	if resp.Event.RelationType == event.RelReplace && resp.Event.RelatesTo != "" {
-		resolvedTarget = resp.Event.RelatesTo
-	}
-
-	seen := make(map[id.EventID]struct{}, 1+len(resp.Before)+len(resp.After))
-	msgs := make([]*state.Message, 0, 1+len(resp.Before)+len(resp.After))
-	appendConverted := func(ev *database.Event) {
-		if ev == nil {
-			return
-		}
-		msg := s.convertEvent(ev)
-		if msg == nil || msg.ThreadRoot != "" {
-			return
-		}
-		if msg.EventID != "" {
-			if _, dup := seen[msg.EventID]; dup {
-				return
-			}
-			seen[msg.EventID] = struct{}{}
-		}
-		msgs = append(msgs, msg)
-	}
-	// /context returns events_before in reverse chronological order and events_after in chronological order.
-	for i := len(resp.Before) - 1; i >= 0; i-- {
-		appendConverted(resp.Before[i])
-	}
-	targetPos := len(msgs)
-	appendConverted(resp.Event)
-	for _, ev := range resp.After {
-		appendConverted(ev)
-	}
-
-	if err := ctx.Err(); err != nil {
-		return "", err
-	}
-	targetIdx := state.MessageIndexInSlice(msgs, resolvedTarget)
-	if targetIdx < 0 {
-		if !nearest || len(msgs) == 0 {
-			return "", errFocusTargetNotRendered
-		}
-		targetIdx = min(targetPos, len(msgs)-1)
-		resolvedTarget = msgs[targetIdx].EventID
-	}
-
-	var missingReplies []id.EventID
-	var installed bool
-	s.store.WithLock(func(st *state.Store) {
-		if ctx.Err() != nil {
-			return
-		}
-		installed = true
-		if st.MessageIndexLocked(roomID, resolvedTarget) >= 0 {
-			st.ClearFocusedTimelineLocked(roomID)
-			return
-		}
-		bridged, hitLive := spliceLiveOverlapLocked(msgs, st.Timelines[roomID], targetIdx+1)
-		startToken := resp.Start
-		endToken := resp.End
-		historyStart := state.HistoryMore
-		if startToken == "" {
-			historyStart = state.HistoryReached
-		}
-		historyEnd := state.HistoryMore
-		if hitLive || endToken == "" {
-			endToken = ""
-			historyEnd = state.HistoryReached
-		}
-		ft := &state.FocusedTimeline{
-			TargetEventID: resolvedTarget,
-			Messages:      bridged,
-			StartToken:    startToken,
-			EndToken:      endToken,
-			HistoryStart:  historyStart,
-			HistoryEnd:    historyEnd,
-		}
-		st.SetFocusedTimelineLocked(roomID, ft)
-		missingReplies = s.resolveSliceRepliesLocked(ft.Messages, nil)
-	})
-	if !installed {
-		return "", ctx.Err()
-	}
-
-	s.notify()
-	s.resolvePendingRepliesAsync(roomID, missingReplies)
-	return resolvedTarget, nil
+	resolved, _ := p.Install()
+	p.Publish(origin.account.ctx)
+	return resolved, resolved != ""
 }
 
 func (s *Service) claimFocusedPagination(roomID id.RoomID, forward bool) bool {

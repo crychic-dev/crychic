@@ -7,6 +7,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -15,7 +16,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 // threadRootOf returns the thread root ev belongs to, or "" when ev is not a
@@ -116,14 +117,15 @@ func queryThreadAggregates(
 }
 
 // loadThreadSummaries builds the summaries of roots from the local database.
-func (s *Service) loadThreadSummaries(ctx context.Context, roomID id.RoomID, roots []id.EventID) (map[id.EventID]state.ThreadSummary, error) {
+func (src eventSource) loadThreadSummaries(ctx context.Context, db *sql.DB, roomID id.RoomID, roots []id.EventID) (map[id.EventID]state.ThreadSummary, error) {
+	s := src.service
 	var self id.UserID
 	var ignored []id.UserID
 	s.store.WithRLock(func(st *state.Store) {
 		self = st.Account.UserID
-		ignored = st.Account.IgnoredUsers
+		ignored = slices.Clone(st.Account.IgnoredUsers)
 	})
-	aggs, err := queryThreadAggregates(ctx, s.sqlDB, roomID, roots, self, ignored)
+	aggs, err := queryThreadAggregates(ctx, db, roomID, roots, self, ignored)
 	if err != nil || len(aggs) == 0 {
 		return nil, err
 	}
@@ -132,8 +134,8 @@ func (s *Service) loadThreadSummaries(ctx context.Context, roomID id.RoomID, roo
 		rowIDs = append(rowIDs, agg.latestRowID)
 	}
 	latest := make(map[database.EventRowID]*database.Event, len(rowIDs))
-	if s.client != nil && s.client.DB != nil {
-		evts, err := s.client.DB.Event.GetByRowIDs(ctx, rowIDs...)
+	if src.client != nil && src.client.DB != nil {
+		evts, err := src.client.DB.Event.GetByRowIDs(ctx, rowIDs...)
 		if err != nil {
 			return nil, err
 		}
@@ -150,7 +152,7 @@ func (s *Service) loadThreadSummaries(ctx context.Context, roomID id.RoomID, roo
 			Participated: agg.participated,
 			LatestAt:     agg.latestAt,
 		}
-		if ref := s.buildReplyRefFromEvent(latest[agg.latestRowID]); ref != nil {
+		if ref := src.reply(ctx, latest[agg.latestRowID]); ref != nil {
 			sum.Latest = *ref
 		}
 		out[root] = sum
@@ -164,7 +166,7 @@ func (s *Service) refreshThreadSummaries(ctx context.Context, roomID id.RoomID, 
 	if roomID == "" || len(roots) == 0 {
 		return false
 	}
-	sums, err := s.loadThreadSummaries(ctx, roomID, roots)
+	sums, err := s.events().loadThreadSummaries(ctx, s.sqlDB, roomID, roots)
 	if err != nil {
 		s.log.Warn().Err(err).Stringer("room_id", roomID).Msg("Failed to load thread summaries")
 		return false

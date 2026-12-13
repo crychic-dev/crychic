@@ -16,7 +16,7 @@ import (
 
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/state"
+	"pingwink/internal/state"
 )
 
 // jumpDateHomeserver answers timestamp_to_event from a per-direction table

@@ -13,20 +13,18 @@ import (
 	_ "golang.org/x/image/webp"
 	"golang.org/x/sync/singleflight"
 
-	"crychic/internal/cache"
+	"pingwink/internal/cache"
 )
 
 const (
-	maxAvatarDownloadBytes     = 4 * 1024 * 1024  // 4 MiB safety cap per avatar download
-	maxImageDownloadBytes      = 16 * 1024 * 1024 // 16 MiB safety cap per inline image download
-	maxAnimatedImageBytes      = 4 * 1024 * 1024  // 4 MiB cap for in-memory animated GIF/WebP playback
-	maxAttachmentDownloadBytes = 64 * 1024 * 1024 // 64 MiB safety cap per file attachment download
-	maxAttachmentCacheBytes    = 16 * 1024 * 1024 // Only cache attachments <= 16 MiB in cache.db
-	maxMemorySmallItems        = 512              // L1 avatar, emoji and sticker entry cap
-	maxMemorySmallBytes        = 20 * 1024 * 1024 // L1 small-pool pixel cap (20 MiB)
-	maxMemoryLargeItems        = 512              // L1 timeline picture entry cap
-	maxMemoryLargeBytes        = 32 * 1024 * 1024 // L1 large-pool pixel cap (32 MiB)
-	maxFailedEntries           = 1024             // Bounded negative cache cap
+	maxAvatarDownloadBytes     = 4 * 1024 * 1024   // 4 MiB safety cap per avatar download
+	maxImageDownloadBytes      = 16 * 1024 * 1024  // 16 MiB safety cap per inline image download
+	maxAnimatedImageBytes      = 4 * 1024 * 1024   // 4 MiB cap for in-memory animated GIF/WebP playback
+	maxAttachmentDownloadBytes = 64 * 1024 * 1024  // 64 MiB safety cap per file attachment download
+	maxAttachmentCacheBytes    = 16 * 1024 * 1024  // Only cache attachments <= 16 MiB in cache.db
+	maxMemoryItems             = 2048              // L1 media entry cap, until preferences set it
+	maxMemoryBytes             = 128 * 1024 * 1024 // L1 media byte cap (128 MiB), until preferences set it
+	maxFailedEntries           = 1024              // Bounded negative cache cap
 	maxConcurrentFetches       = 8
 	// maxDecodePixels bounds a picture's area before it decodes, as
 	// Telegram's kReadMaxArea does: decoding one this large to RGBA takes
@@ -40,12 +38,14 @@ const (
 	permanentBackoff = 15 * time.Minute
 )
 
-// MediaImage is decoded media ready to show: the bytes of an animated GIF,
-// WebP or APNG for native playback, the source of an SVG document for the
-// UI to draw as vectors, or a static RGBA bitmap.
+// MediaImage is media ready to show: the bytes of an animated GIF, WebP or
+// APNG for native playback, the source of an SVG document for the UI to
+// draw as vectors, the bytes of a still picture, which the UI decodes at
+// the size it shows it, or, for a use that needs them, its RGBA pixels.
 type MediaImage struct {
 	Animated []byte
 	SVG      []byte
+	Still    []byte
 	RGBA     *image.RGBA
 }
 
@@ -58,6 +58,8 @@ func (mi *MediaImage) memBytes() int64 {
 		return int64(len(mi.RGBA.Pix))
 	case mi.SVG != nil:
 		return int64(len(mi.SVG))
+	case mi.Still != nil:
+		return int64(len(mi.Still))
 	default:
 		return int64(len(mi.Animated))
 	}
@@ -67,11 +69,13 @@ type failedFetch struct {
 	retryAfter time.Time
 }
 
-// MediaManager fetches and caches MXC avatars and inline images as premultiplied
-// *image.RGBA pixels in a strictly bounded O(1) LRU (L1 memory), backed by
-// compressed bytes in the local disk cache (L2) and Matrix homeserver media (L3),
-// with single-flight deduplication, E2EE decryption, HTTP Cache-Control awareness,
-// and bounded negative caching.
+// MediaManager fetches and caches MXC avatars and inline images in a strictly
+// bounded O(1) LRU (L1 memory): still and animated pictures as their encoded
+// bytes, which the UI decodes, SVG as documents, and pixels only for the uses
+// that need them. It is backed by compressed bytes in the local disk cache
+// (L2) and Matrix homeserver media (L3), with single-flight deduplication,
+// E2EE decryption, HTTP Cache-Control awareness, and bounded negative
+// caching.
 type MediaManager struct {
 	client      mediaSession
 	cache       *cache.Store
@@ -80,15 +84,17 @@ type MediaManager struct {
 	// fileClient downloads files of any length, bounded by the caller's
 	// context rather than a total timeout.
 	fileClient *http.Client
-	sem        chan struct{}
-	decodeSem  chan struct{}
+	// publicClient fetches public non-Matrix assets (such as About page
+	// avatars) using public-IP checks and the configured proxy.
+	publicClient *http.Client
+	sem          chan struct{}
+	decodeSem    chan struct{}
 	// largeDecodeSem admits one decode of largeDecodePixels or more.
 	largeDecodeSem chan struct{}
 
 	mu sync.Mutex
-	// smallMem and largeMem split L1 by entry size (smallMemEntryBytes).
-	smallMem memPool
-	largeMem memPool
+	// mem is L1: media in memory, least recently used first out.
+	mem memPool
 	// group deduplicates concurrent fetches of the same key.
 	group singleflight.Group
 
@@ -97,10 +103,13 @@ type MediaManager struct {
 	// range requests (servesRanges).
 	rangeSupport sync.Map
 	failed       map[string]failedFetch
+	extAttempts  map[string]int
 }
 
 // NewMediaManager creates a MediaManager with bounded L1/L2 caches.
 func NewMediaManager(client mediaSession, cacheStore *cache.Store) *MediaManager {
+	pub := newPublicHTTPClient(http.ProxyFromEnvironment)
+	pub.Timeout = 10 * time.Second
 	return &MediaManager{
 		client: client,
 		cache:  cacheStore,
@@ -111,11 +120,12 @@ func NewMediaManager(client mediaSession, cacheStore *cache.Store) *MediaManager
 			Timeout: 20 * time.Second,
 		},
 		fileClient:     newFileClient(),
+		publicClient:   pub,
 		sem:            make(chan struct{}, maxConcurrentFetches),
 		decodeSem:      make(chan struct{}, 4),
 		largeDecodeSem: make(chan struct{}, 1),
-		smallMem:       newMemPool(maxMemorySmallItems, maxMemorySmallBytes),
-		largeMem:       newMemPool(maxMemoryLargeItems, maxMemoryLargeBytes),
+		mem:            newMemPool(maxMemoryItems, maxMemoryBytes),
 		failed:         make(map[string]failedFetch),
+		extAttempts:    make(map[string]int),
 	}
 }
