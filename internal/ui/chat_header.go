@@ -319,8 +319,9 @@ func (a *App) chatHeaderActions(cx *core.Scope, barWidth func() core.Points) cor
 	t.available = core.NewMemoFunc(cx, func() []headerAction {
 		threads := a.threadsSupported() && !a.isSelectedRoomLeft()
 		left := a.isSelectedRoomLeft()
+		calls := a.callsSupported()
 		return slices.DeleteFunc(slices.Clone(a.headerActions.Get()), func(act headerAction) bool {
-			return act == headerThreads && !threads || act == headerCall && left
+			return act == headerThreads && !threads || act == headerCall && (left || !calls)
 		})
 	}, slices.Equal[[]headerAction])
 	t.shown = core.NewMemo(cx, func() int {
