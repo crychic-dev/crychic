@@ -13,12 +13,20 @@ import (
 	"strings"
 
 	"github.com/nsgo-dev/nsgo/base"
+	"github.com/yuin/goldmark"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/format"
+	"maunium.net/go/mautrix/format/mdext"
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/msc"
 	"crychic/internal/state"
+)
+
+var markdownWithMath = goldmark.New(
+	format.Extensions,
+	format.HTMLOptions,
+	goldmark.WithExtensions(mdext.Math, mdext.EscapeHTML),
 )
 
 // BuildTextContentFull constructs a Matrix m.text message payload, rendering
@@ -53,7 +61,7 @@ func BuildTextContentFull(text string, formatted bool, packs []state.CustomEmoji
 		mdInput, roomReps = protectRoomMentionsForMarkdown(mdInput)
 		replacements = append(replacements, roomReps...)
 	}
-	rendered := format.RenderMarkdown(mdInput, true, false)
+	rendered := format.RenderMarkdownCustom(mdInput, markdownWithMath)
 	if rendered.MsgType == "" {
 		rendered.MsgType = event.MsgText
 	}

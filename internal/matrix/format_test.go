@@ -46,4 +46,17 @@ func TestBuildTextContent(t *testing.T) {
 	if strings.Contains(htmlIn.FormattedBody, "<script>") {
 		t.Fatalf("raw HTML should not pass through unescaped: %q", htmlIn.FormattedBody)
 	}
+
+	math := BuildTextContentFull(`inline $\LaTeX$ and $e = mc^2$`, true, nil, nil)
+	if math.Format != event.FormatHTML {
+		t.Fatalf("math Format = %q, want HTML", math.Format)
+	}
+	for _, want := range []string{
+		`<span data-mx-maths="\LaTeX"><code>\LaTeX</code></span>`,
+		`<span data-mx-maths="e = mc^2"><code>e = mc^2</code></span>`,
+	} {
+		if !strings.Contains(math.FormattedBody, want) {
+			t.Errorf("FormattedBody = %q, want %q", math.FormattedBody, want)
+		}
+	}
 }

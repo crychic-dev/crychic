@@ -1868,7 +1868,8 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 													var cachedDocBG, cachedDocText core.Color
 													var cachedDoc textview.Document
 													return textview.TextView{
-														TestID: "message-body",
+														TestID:  "message-body",
+														Plugins: []textview.Plugin{messageMathPlugin()},
 														DocumentFunc: func() textview.Document {
 															m := msgAt()
 															if m == nil {
@@ -1895,7 +1896,9 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 																return cachedDoc
 															}
 															if formatted {
-																cachedDoc = readableDocumentColors(rewriteDocumentLinks(textview.ParseHTML(src)), p.View, p.Text)
+																doc := textview.ParseHTML(src)
+																parseMath(&doc)
+																cachedDoc = readableDocumentColors(rewriteDocumentLinks(doc), p.View, p.Text)
 															} else {
 																cachedDoc = rewriteDocumentLinks(plainTextLinksDocument(src))
 															}

@@ -1,6 +1,6 @@
 module crychic
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/AvrovaDonz2026/bergamot-go v0.0.1-DonzBuild
@@ -14,6 +14,7 @@ require (
 	github.com/livekit/server-sdk-go/v2 v2.20.1
 	github.com/makiuchi-d/gozxing v0.1.1
 	github.com/nsgo-dev/nsgo v0.6.0
+	github.com/nsgo-dev/nsgo-rich v0.0.0-20261214071954-8e6009649172
 	github.com/pion/interceptor v0.1.51
 	github.com/pion/rtp v1.10.6
 	github.com/pion/webrtc/v4 v4.2.26
@@ -45,6 +46,7 @@ require (
 	github.com/benbjohnson/clock v1.3.5 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/bep/debounce v1.2.1 // indirect
+	github.com/caelyreth/untie v0.5.1 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/clipperhouse/displaywidth v0.11.0 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
@@ -58,6 +60,8 @@ require (
 	github.com/gdamore/tcell/v3 v3.6.0 // indirect
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
+	github.com/go-text/typesetting v0.3.5 // indirect
+	github.com/go-typeset/bidi v0.3.1 // indirect
 	github.com/golang-jwt/jwt/v5 v5.3.1 // indirect
 	github.com/google/cel-go v0.29.0 // indirect
 	github.com/google/jsonschema-go v0.4.3 // indirect
@@ -136,3 +140,5 @@ tool (
 	github.com/nsgo-dev/nsgo/cmd/nsgo
 	go.uber.org/nilaway/cmd/nilaway
 )
+
+replace github.com/nsgo-dev/nsgo-rich => github.com/Lhcfl/nsgo-rich v0.0.0-20261216165302-2c2f686cdc10

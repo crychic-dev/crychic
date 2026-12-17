@@ -64,6 +64,7 @@ func messageLinks(m *state.Message) []string {
 			return nil
 		}
 		doc = textview.ParseHTML(m.FormattedBody)
+		parseMath(&doc)
 	} else {
 		if !strings.Contains(m.Body, "http") {
 			return nil
