@@ -171,7 +171,7 @@ sidebarHideMuted: 隱藏靜音房間
 sidebarKindAll: 全部會話
 sidebarKindDirect: 僅私聊
 sidebarKindGroup: 僅群聊
-sidebarDownloads: 下載
+sidebarTransfers: 傳輸
 sidebarPolicyRoom: 策略房間
 sidebarBridgedFrom: "橋接自 {network}"
 sidebarAccountSettings: 賬號與設定
@@ -439,6 +439,7 @@ settingsFontNoMatches: 沒有匹配的字型
 settingsFontPreviewInterface: 天地玄黃，宇宙洪荒。The quick brown fox 0123456789
 settingsFontPreviewChat: 嗨！今天 14:30 的評審還方便嗎？
 settingsChat: 聊天
+settingsInterfaceScale: 介面縮放
 settingsChatTextScale: 文字縮放
 settingsChatImageScale: 圖片縮放
 settingsChatResetScale: 重置為 100%
@@ -1417,9 +1418,9 @@ attachCopyImageFailed: "無法複製圖片：{err}"
 attachCopyFileName: 複製檔名
 attachCopiedFileName: 已複製檔名
 
-dlTitle: 下載
-dlNoDownloadsTitle: 暫無下載
-dlNoDownloadsDesc: 你從房間下載的檔案會顯示在這裡。
+dlTitle: 傳輸
+dlNoTransfersTitle: 暫無傳輸
+dlNoTransfersDesc: 你從房間下載或上傳到房間的檔案會顯示在這裡。
 dlProgress: "{downloaded} / {total}（{pct}%）"
 dlFailed: 下載失敗
 dlFailedDetail: "下載失敗：{err}"
@@ -1428,9 +1429,19 @@ dlSavedToast: "已儲存 {file}"
 dlOpenFailed: "無法開啟檔案：{err}"
 dlNoAppAvailable: 沒有可開啟此檔案的應用
 dlFrom: 來自
+dlTo: 發往
+dlUploadedWithSize: "{size} · 已上傳"
+dlUploaded: 已上傳
 dlShowInFolderLower: 在資料夾中顯示
 dlShowInFolder: 在資料夾中顯示
 dlRemoveFromList: 從列表中移除
+dlShare: 分享
+dlSaveFailed: "無法儲存檔案：{err}"
+dlShareFailed: "無法分享檔案：{err}"
+dlShareUnavailable: 沒有可分享此檔案的應用
+
+imagePickTooLarge: 圖片過大
+imagePickReadFailed: 無法讀取所選圖片
 
 # Uploads
 uploadPickerTitle: 上傳檔案
@@ -1842,6 +1853,7 @@ chatEditingCaption: "正在編輯說明：{body}"
 chatCancelEdit: 取消編輯
 chatCancelEditTooltip: 取消編輯（Esc）
 chatAttachTooltip: 新增
+NSCameraUsageDescription: Crychic 使用攝像頭進行視訊通話。
 NSMicrophoneUsageDescription: Crychic 使用麥克風進行語音通話和錄製語音訊息。
 chatVoiceRecord: 錄製語音訊息
 chatVoiceDiscard: 丟棄錄音
@@ -2218,13 +2230,26 @@ authCallbackMissingCode: 缺少授權碼。
 authCallbackMissingToken: 缺少登入令牌。
 
 # 啟動
+startupLockedTitle: 本機資料已鎖定
+startupUnlockRetryAll: 重新解鎖
+startupUnlockPermissionToast: 無法解鎖，請檢查系統安全儲存權限後重試。
+accountSwitcherUnlock: 解鎖
+lockedAccountRemove: 移除本機資料
+lockedAccountRemoveTitle: 移除此帳號的本機資料？
+lockedAccountRemoveDesc: 要從此裝置移除 {account} 的本機資料嗎？伺服器上的帳號不會受影響，之後可以重新登入。
+lockedAccountRemoveConfirm: 移除本機資料
+lockedAccountRemoveFailed: 無法移除本機資料。
 startupUnlocking: 正在解鎖本地資料…
 startupUnlockFailed: 無法解鎖本地資料
 startupUnlockFailedDesc: 請允許訪問系統安全儲存，然後重試。
+startupUnlockPassphraseDesc: 請輸入自訂密碼以解鎖此裝置上的帳號。
+startupUnlockPassphraseAction: 解鎖
+startupUnlockPassphraseFailed: 無法解鎖本機資料，請重試。
 startupDowngradeTitle: 偵測到更新版本的資料
 startupDowngradeVersionDesc: "本機資料上次由更新的 Crychic {required} 開啟，目前版本為 {current}。不支援降級使用，請更新 Crychic 後再繼續。"
 startupDowngradeDataDesc: "本機資料由比目前版本（{current}）更新的 Crychic 建立或更新。不支援降級使用，請更新 Crychic 後再繼續。"
 startupDowngradeGenericDesc: 本機資料由更新版本的 Crychic 建立或更新。不支援降級使用，請更新 Crychic 後再繼續。
+startupDowngradeContinue: 仍要繼續
 commonRetry: 重試
 commonQuit: 結束
 
@@ -2233,9 +2258,98 @@ lastExitToast: Crychic 上次意外退出
 lastExitSave: 儲存報告…
 lastExitSaveFailed: "無法儲存報告：{err}"
 settingsSecurityGroupStatus: 安全狀態
-settingsSecurityLocalCredentials: 本機登入資訊
-settingsSecurityLocalCredentialsProtected: 已啟用安全儲存
-settingsSecurityLocalCredentialsDisabled: 未啟用安全儲存
+settingsSecurityGroupDevice: 裝置儲存安全
+settingsSecurityLocalEncryption: 資料加密
+settingsSecurityLocalEncryptionOff: 加密儲存聊天記錄與快取
+settingsSecurityLocalEncryptionOffPassphrase: 使用自訂密碼加密儲存聊天記錄與快取
+settingsSecurityLocalEncryptionOn: 聊天記錄與快取已加密
+settingsSecurityLocalEncryptionUnavailable: 系統安全儲存不可用
+settingsSecurityLocalEncryptionLocked: 請先解鎖或移除已鎖定的帳號
+settingsSecurityLocalEncryptionEnableTitle: 開啟資料加密？
+settingsSecurityLocalEncryptionDisableTitle: 關閉資料加密？
+settingsSecurityLocalEncryptionEnableDesc: Crychic 將使用系統安全儲存加密聊天記錄與快取。加密期間連線會短暫中斷。
+settingsSecurityLocalEncryptionEnableDescPassphrase: Crychic 將使用自訂密碼加密聊天記錄與快取。加密期間連線會短暫中斷。
+settingsSecurityLocalEncryptionDisableDesc: 聊天記錄與快取將改為明文儲存。解密期間連線會短暫中斷。
+settingsSecurityLocalEncryptionEnableAction: 開啟加密
+settingsSecurityLocalEncryptionDisableAction: 關閉加密
+settingsSecurityLocalEncryptionEnabling: 正在加密資料…
+settingsSecurityLocalEncryptionDisabling: 正在解密資料…
+settingsSecurityLocalEncryptionInCall: 請先結束目前通話，再變更資料加密設定。
+settingsSecurityLocalEncryptionEnabledToast: 已開啟資料加密
+settingsSecurityLocalEncryptionDisabledToast: 已關閉資料加密
+settingsSecurityLocalEncryptionErrSpace: 可用磁碟空間不足，無法完成轉換。
+settingsSecurityLocalEncryptionErrStorage: 無法存取系統安全儲存，請檢查權限後重試。
+settingsSecurityLocalEncryptionErrGeneric: 無法變更資料加密設定。
+settingsSecurityLocalCredentials: 登入憑證
+settingsSecurityLocalCredentialsProtected: 已由系統安全儲存保護
+settingsSecurityLocalCredentialsProtectedBy: "由 {backend} 保護"
+settingsSecurityLocalCredentialsPassphrase: 已由自訂密碼保護
+settingsSecurityLocalCredentialsDisabled: 未使用系統安全儲存
+settingsSecurityGroupPassphrase: 自訂密碼
+settingsSecurityPassphraseDesc: 使用自訂密碼而非系統安全儲存來保護本機金鑰。每次開啟應用程式時都需要輸入該密碼。
+settingsSecurityPassphraseSetup: 設定自訂密碼
+settingsSecurityPassphraseSetupTitle: 設定自訂密碼
+settingsSecurityPassphraseSetupDesc: 使用自訂密碼而非系統安全儲存保護本機金鑰。如忘記密碼，將無法復原本機資料。設定期間連線會短暫中斷。
+settingsSecurityPassphraseSetupAction: 設定密碼
+settingsSecurityPassphraseSettingUp: 正在設定自訂密碼…
+settingsSecurityPassphraseEnabledToast: 已開啟自訂密碼保護
+settingsSecurityPassphraseChange: 變更密碼
+settingsSecurityPassphraseChangeTitle: 變更密碼
+settingsSecurityPassphraseChangeDesc: 請輸入目前密碼並設定新密碼。
+settingsSecurityPassphraseChangeAction: 變更密碼
+settingsSecurityPassphraseChanging: 正在更新密碼…
+settingsSecurityPassphraseChangedToast: 密碼已更新
+settingsSecurityPassphraseDisable: 切回系統安全儲存
+settingsSecurityPassphraseDisableTitle: 切回系統安全儲存？
+settingsSecurityPassphraseDisableDesc: 請輸入目前密碼，將本機金鑰移回系統安全儲存。切換期間連線會短暫中斷。
+settingsSecurityPassphraseDisableAction: 切回系統儲存
+settingsSecurityPassphraseDisabling: 正在切回系統安全儲存…
+settingsSecurityPassphraseDisabledToast: 已切回系統安全儲存
+settingsSecurityPassphraseField: 密碼
+settingsSecurityPassphraseCurrent: 目前密碼
+settingsSecurityPassphraseNew: 新密碼
+settingsSecurityPassphraseConfirm: 確認密碼
+settingsSecurityPassphraseEmpty: 請輸入密碼。
+settingsSecurityPassphraseMismatch: 兩次輸入的密碼不一致。
+settingsSecurityPassphraseWrong: 密碼不正確。
+settingsSecurityPassphraseInCall: 請先結束目前通話，再變更密碼保護設定。
+settingsSecurityPassphraseErrGeneric: 無法變更密碼保護設定。
+settingsSecurityRefresh: 重新整理
+settingsSecurityGroupBackend: 安全儲存後端
+settingsSecurityBackendProvider: 後端
+settingsSecurityBackendStore: 儲存位置
+settingsSecurityBackendService: 服務識別碼
+settingsSecurityBackendStatus: 狀態
+settingsSecurityBackendAvailable: 可用
+settingsSecurityBackendUnavailable: 不可用
+settingsSecurityGroupAccounts: 帳號保護狀態
+settingsSecurityAccountProtected: 由系統安全儲存保護
+settingsSecurityAccountPassphrase: 由自訂密碼保護
+settingsSecurityAccountLegacyFile: 使用磁碟金鑰檔案（pickle.key）
+settingsSecurityAccountLocked: 已鎖定
+settingsSecurityGroupCipher: 加密參數
+settingsSecurityCipherEngine: 加密引擎
+settingsSecurityCipherAlgorithm: 加密演算法
+settingsSecurityCipherPageSize: 頁大小
+settingsSecurityCipherHMAC: HMAC 演算法
+settingsSecurityCipherKDF: KDF 演算法
+settingsSecurityCipherKeyDerivation: 金鑰衍生
+settingsSecurityCipherInactive: 目前未開啟資料加密
+settingsSecurityGroupKeyCustody: 金鑰託管
+settingsSecurityKeyBackend: 託管後端
+settingsSecurityKeyStorePassphrase: 自訂密碼
+settingsSecurityKeyPassphrase: 由自訂密碼保護
+settingsSecurityKeyProfile: 金鑰檔案
+settingsSecurityKeyProfileValue: "安全儲存檔案 {id}"
+settingsSecurityKeyLegacyFile: 儲存在磁碟金鑰檔案（pickle.key）
+settingsSecurityKeyNone: 尚未初始化
+settingsSecurityGroupDatabases: 帳號資料庫
+settingsSecurityDbMatrix: 聊天記錄與金鑰（matrix.db）
+settingsSecurityDbCache: 媒體與翻譯快取（cache.db）
+settingsSecurityDbEncrypted: 已加密
+settingsSecurityDbPlaintext: 未加密
+settingsSecurityDbMissing: 尚未建立
+settingsSecurityDbStatusSize: "{status} · {size}"
 settingsSecurityPending: 待確認
 settingsSecurityMatrixEncryption: Matrix 加密
 settingsSecurityCrossSigningSetUp: 已設定交叉簽名
@@ -2624,10 +2738,14 @@ callUnpin: 取消固定
 callScreenShareBadge: 螢幕共享
 callYou: 你
 callNotices: 通話提示
+callCameraFailed: 無法使用攝像頭
+callScreenFailed: 無法共享螢幕
 callCameraOn: 開啟攝像頭
 callCameraOff: 關閉攝像頭
 callScreenShareStart: 共享螢幕
 callScreenShareStop: 停止共享
+callScreenAudioOn: 包含系統音訊
+callScreenAudioOff: 不包含系統音訊
 callParticipantsTitle: 通話成員
 callSwitchAndAnswer: 切換並接聽
 callMuteRingtone: 靜音此次來電
@@ -2697,7 +2815,15 @@ callStatsStateConnecting: 連線中
 callStatsStateReconnecting: 重連中
 callStatsStateDisconnected: 已斷開
 callStatsStateFailed: 連線失敗
-settingsTabVoice: 語音
+settingsTabVoice: 語音與視訊
+settingsCamera: 攝影機
+settingsCameraDevice: 攝影機裝置
+settingsCameraPreview: 預覽
+settingsCameraPreviewStop: 停止預覽
+settingsScreenSharing: 螢幕分享
+settingsScreenAudio: 分享系統音訊
+settingsResolution: 解析度
+settingsFrameRate: 影格率
 settingsVoiceDevices: 裝置
 settingsVoiceMicTest: 測試麥克風
 settingsVoiceMicTestStop: 停止測試

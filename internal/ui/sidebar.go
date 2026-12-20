@@ -114,17 +114,17 @@ func (a *App) roomSidebar(cx *core.Scope) core.Node {
 			core.View{
 				StyleFunc: func() core.Style {
 					p := a.roles()
-					padLeft := core.Points(14)
+					padLeft := uiPt(core.Points(14))
 					if showRailToggle() {
-						padLeft = 8
+						padLeft = uiPt(8)
 					}
 					return core.Style{
-						Height:         core.Pt(48),
+						Height:         core.Pt(uiPt(48)),
 						Direction:      core.Row,
 						AlignItems:     core.AlignCenter,
 						JustifyContent: core.JustifySpaceBetween,
-						Padding:        core.Edges{Left: padLeft, Right: 8},
-						Gap:            6,
+						Padding:        core.Edges{Left: padLeft, Right: uiPt(8)},
+						Gap:            uiPt(6),
 						Borders:        core.Edges{Bottom: 1},
 						BorderColor:    p.Hairline,
 						Position:       core.Relative,
@@ -159,7 +159,7 @@ func (a *App) roomSidebar(cx *core.Scope) core.Node {
 								MaxLines:    1,
 								StyleFunc: func() core.Style {
 									return core.Style{
-										FontSize:   14.5,
+										FontSize:   uiPt(14.5),
 										FontWeight: core.FontWeightBold,
 										Color:      a.roles().Text,
 									}
@@ -179,7 +179,7 @@ func (a *App) roomSidebar(cx *core.Scope) core.Node {
 										},
 										MaxLines: 1,
 										StyleFunc: func() core.Style {
-											return core.Style{FontSize: 11.5, Color: a.roles().TextSecondary}
+											return core.Style{FontSize: uiPt(11.5), Color: a.roles().TextSecondary}
 										},
 									}
 								},
@@ -187,7 +187,7 @@ func (a *App) roomSidebar(cx *core.Scope) core.Node {
 						},
 					},
 					core.View{
-						Style: core.Style{Direction: core.Row, Gap: 2},
+						Style: core.Style{Direction: core.Row, Gap: uiPt(2)},
 						Children: []core.Node{
 							a.sidebarAddButton(cx),
 							withTestID(
@@ -214,19 +214,17 @@ func (a *App) roomSidebar(cx *core.Scope) core.Node {
 
 			a.sidebarFilterPillRow(cx),
 
-			// Scrollable room sections. A press on the blank space
-			// below them leaves the open room.
+			// Scrollable room sections.
 			core.View{
-				TestID:  "room-sidebar-list",
-				Style:   core.Style{FlexGrow: 1, MinHeight: core.Pt(0)},
-				OnPress: func(core.PressEvent) { a.deselectRoom() },
+				TestID: "room-sidebar-list",
+				Style:  core.Style{FlexGrow: 1, MinHeight: core.Pt(0)},
 				Children: []core.Node{
 
 					core.Scroll{
 						Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0)},
 						Children: []core.Node{
 							core.View{
-								Style: core.Style{Padding: core.Edges{Left: 10, Top: 6, Right: 10, Bottom: 12}, Gap: 2},
+								Style: core.Style{Padding: core.Edges{Left: uiPt(10), Top: uiPt(6), Right: uiPt(10), Bottom: uiPt(12)}, Gap: uiPt(2)},
 								Children: []core.Node{
 									a.inviteSidebarSection(cx),
 
@@ -243,7 +241,7 @@ func (a *App) roomSidebar(cx *core.Scope) core.Node {
 										tag := item().tag
 										collapsed := func() bool { return slices.Contains(a.collapsedTags.Get(), string(tag)) }
 										return core.View{
-											Style: core.Style{Gap: 2},
+											Style: core.Style{Gap: uiPt(2)},
 											Children: []core.Node{
 												a.sectionHeader(cx, tag.Name, collapsed, func(c bool) { a.setTagCollapsed(tag, c) }),
 												core.Show{
@@ -265,7 +263,7 @@ func (a *App) roomSidebar(cx *core.Scope) core.Node {
 										Then: func(cx *core.Scope) core.Node {
 											isHome := func() bool { return a.selectedSpace.Get() == state.SpaceIDHome }
 											return core.View{
-												Style: core.Style{Gap: 2},
+												Style: core.Style{Gap: uiPt(2)},
 												Children: []core.Node{
 													core.Show{
 														When: func() bool { return !isHome() },
@@ -289,7 +287,7 @@ func (a *App) roomSidebar(cx *core.Scope) core.Node {
 																	return core.Style{
 																		Height:     core.Pt(1),
 																		Background: a.roles().Hairline,
-																		Margin:     edgesXY(6, 6),
+																		Margin:     edgesXY(uiPt(6), uiPt(6)),
 																	}
 																},
 															}
@@ -312,7 +310,7 @@ func (a *App) roomSidebar(cx *core.Scope) core.Node {
 									core.Each(subSpacesFn, func(g sidebarSubSpace) id.RoomID { return g.space.ID }, func(cx *core.Scope, item func() sidebarSubSpace, _ func() int) core.Node {
 										collapsed := func() bool { return slices.Contains(a.collapsedSubSpaces.Get(), string(item().space.ID)) }
 										return core.View{
-											Style: core.Style{Gap: 2},
+											Style: core.Style{Gap: uiPt(2)},
 											Children: []core.Node{
 												a.subSpaceHeader(cx, func() state.Room { return item().space }, collapsed),
 												core.Show{
@@ -332,7 +330,7 @@ func (a *App) roomSidebar(cx *core.Scope) core.Node {
 										When: func() bool { f := a.roomFilter.Get(); return isMatrixSpace() && !f.UnreadOnly && !f.MentionsOnly },
 										Then: func(cx *core.Scope) core.Node {
 											return core.View{
-												Style: core.Style{Gap: 2},
+												Style: core.Style{Gap: uiPt(2)},
 												Children: []core.Node{
 													a.sectionHeader(cx, func() string { return locales.SidebarNotJoined(cx) }, a.unjoinedCollapsed.Get, a.setNotJoinedCollapsed),
 													core.Show{
@@ -353,15 +351,15 @@ func (a *App) roomSidebar(cx *core.Scope) core.Node {
 																				Style: core.Style{
 																					Direction:  core.Row,
 																					AlignItems: core.AlignCenter,
-																					Gap:        8,
-																					Padding:    edgesXY(10, 6),
+																					Gap:        uiPt(8),
+																					Padding:    edgesXY(uiPt(10), uiPt(6)),
 																				},
 																				Children: []core.Node{
-																					nsui.Spinner{Size: 13, LineWidth: 1.8, Tint: func() core.Color { return a.roles().TextMuted }},
+																					nsui.Spinner{Size: uiPt(13), LineWidth: uiPt(1.8), Tint: func() core.Color { return a.roles().TextMuted }},
 																					core.Text{
 																						ContentFunc: func() string { return locales.ModalLoading(cx) },
 																						StyleFunc: func() core.Style {
-																							return core.Style{FontSize: 12.5, Color: a.roles().TextSubtle}
+																							return core.Style{FontSize: uiPt(12.5), Color: a.roles().TextSubtle}
 																						},
 																					},
 																				},
@@ -372,8 +370,8 @@ func (a *App) roomSidebar(cx *core.Scope) core.Node {
 																				ContentFunc: func() string { return locales.SidebarNotJoinedEmpty(cx) },
 																				StyleFunc: func() core.Style {
 																					return core.Style{
-																						Padding:  edgesXY(10, 6),
-																						FontSize: 12.5,
+																						Padding:  edgesXY(uiPt(10), uiPt(6)),
+																						FontSize: uiPt(12.5),
 																						Color:    a.roles().TextSubtle,
 																					}
 																				},
@@ -394,7 +392,7 @@ func (a *App) roomSidebar(cx *core.Scope) core.Node {
 										When: func() bool { return len(lowPrioFn()) > 0 },
 										Then: func(cx *core.Scope) core.Node {
 											return core.View{
-												Style: core.Style{Gap: 2},
+												Style: core.Style{Gap: uiPt(2)},
 												Children: []core.Node{
 													a.sectionHeader(cx, func() string { return locales.SidebarLowPriority(cx) }, a.lowPrioCollapsed.Get, a.setLowPriorityCollapsed),
 													core.Show{
@@ -416,7 +414,7 @@ func (a *App) roomSidebar(cx *core.Scope) core.Node {
 										Then: func(cx *core.Scope) core.Node {
 											return core.View{
 												TestID: "sidebar-left-rooms",
-												Style:  core.Style{Gap: 2},
+												Style:  core.Style{Gap: uiPt(2)},
 												Children: []core.Node{
 													a.sectionHeader(cx, func() string { return locales.SidebarLeftRooms(cx) }, a.leftRoomsCollapsed.Get, a.setLeftRoomsCollapsed),
 													core.Show{
@@ -444,7 +442,7 @@ func (a *App) roomSidebar(cx *core.Scope) core.Node {
 // sidebarViewMenu holds the room sort order options.
 func (a *App) sidebarViewMenu(cx *core.Scope) core.Node {
 	label := func() string { return locales.SidebarSort(cx) }
-	return a.adwDropdownMenu(core.Style{}, core.AlignEnd, label, "sidebar-view", a.sidebarMenuTrigger(lucide.ArrowUpDown, label),
+	return a.adwDropdownMenu(core.Style{}, core.AlignEnd, label, "sidebar-view", a.sidebarMenuTrigger(lucide.ListFilter, label),
 		a.adwContextMenuHeading(func() string { return locales.SidebarSort(cx) }),
 		a.roomSortItem(cx, config.RoomSortActivity, func() string { return locales.SidebarSortActivity(cx) }),
 		a.roomSortItem(cx, config.RoomSortUnreadFirst, func() string { return locales.SidebarSortUnreadFirst(cx) }),
@@ -663,8 +661,8 @@ func (a *App) sidebarFilterPillRow(cx *core.Scope) core.Node {
 					Direction:    core.Row,
 					AlignItems:   core.AlignCenter,
 					FlexShrink:   core.NoShrink,
-					Padding:      edgesXY(10, 5),
-					CornerRadius: 8,
+					Padding:      edgesXY(uiPt(10), uiPt(5)),
+					CornerRadius: uiPt(8),
 					Background:   bg,
 				}
 				if interactive {
@@ -684,7 +682,7 @@ func (a *App) sidebarFilterPillRow(cx *core.Scope) core.Node {
 							c = p.Text
 						}
 						return core.Style{
-							FontSize:   12.5,
+							FontSize:   uiPt(12.5),
 							FontWeight: core.FontWeightMedium,
 							Color:      c,
 						}
@@ -705,7 +703,7 @@ func (a *App) sidebarFilterPillRow(cx *core.Scope) core.Node {
 		Style: core.Style{
 			Position:   core.Relative,
 			FlexShrink: core.NoShrink,
-			Margin:     core.Edges{Left: 10, Top: 6, Right: 10, Bottom: 4},
+			Margin:     core.Edges{Left: uiPt(10), Top: uiPt(6), Right: uiPt(10), Bottom: uiPt(4)},
 			Overflow:   core.Hidden,
 		},
 		Children: []core.Node{
@@ -734,7 +732,7 @@ func (a *App) sidebarFilterPillRow(cx *core.Scope) core.Node {
 						Style: core.Style{
 							Direction:  core.Row,
 							AlignItems: core.AlignCenter,
-							Gap:        6,
+							Gap:        uiPt(6),
 						},
 						Children: []core.Node{
 							core.Each(pills, func(p sidebarFilterPill) string { return p.key }, func(cx *core.Scope, item func() sidebarFilterPill, _ func() int) core.Node {
@@ -791,7 +789,7 @@ func (a *App) sidebarFilterPillRow(cx *core.Scope) core.Node {
 								Left:          core.Pt(0),
 								Top:           core.Pt(0),
 								Bottom:        core.Pt(0),
-								Width:         core.Pt(20),
+								Width:         core.Pt(uiPt(20)),
 								PointerEvents: core.PointerEventsNone,
 								Gradients:     []core.Gradient{core.LinearGradient(90, bg, core.Transparent)},
 							}
@@ -814,7 +812,7 @@ func (a *App) sidebarFilterPillRow(cx *core.Scope) core.Node {
 								Right:         core.Pt(0),
 								Top:           core.Pt(0),
 								Bottom:        core.Pt(0),
-								Width:         core.Pt(24),
+								Width:         core.Pt(uiPt(24)),
 								PointerEvents: core.PointerEventsNone,
 								Gradients:     []core.Gradient{core.LinearGradient(90, core.Transparent, bg)},
 							}
@@ -833,9 +831,9 @@ func (a *App) sidebarMenuTrigger(svg func() *core.SVG, label func() string) core
 		StyleFunc: func() core.Style {
 			p := a.roles()
 			return core.Style{
-				Width:          core.Pt(32),
-				Height:         core.Pt(32),
-				CornerRadius:   7,
+				Width:          core.Pt(uiPt(32)),
+				Height:         core.Pt(uiPt(32)),
+				CornerRadius:   uiPt(7),
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
 				Hover:          &core.Style{Background: p.Hover},
@@ -845,7 +843,7 @@ func (a *App) sidebarMenuTrigger(svg func() *core.SVG, label func() string) core
 			core.Icon{
 				SVG: svg(),
 				StyleFunc: func() core.Style {
-					return core.Style{FontSize: 16, Color: a.roles().TextSecondary}
+					return core.Style{FontSize: uiPt(16), Color: a.roles().TextSecondary}
 				},
 			},
 		},
@@ -946,9 +944,9 @@ func (a *App) unjoinedRoomRow(cx *core.Scope, item func() state.SpaceChildRoom) 
 	}
 	// Rows are keyed by room ID, so the room stays a space or not.
 	isSpace := core.Untracked(cx, func() bool { return item().IsSpace })
-	avatarRadius := core.Points(999)
+	avatarRadius := uiPt(core.Points(999))
 	if isSpace {
-		avatarRadius = 6
+		avatarRadius = uiPt(6)
 	}
 
 	row := core.View{
@@ -973,9 +971,9 @@ func (a *App) unjoinedRoomRow(cx *core.Scope, item func() state.SpaceChildRoom) 
 				Background:   bg,
 				Direction:    core.Row,
 				AlignItems:   core.AlignCenter,
-				Gap:          9,
-				Padding:      edgesXY(10, 5),
-				CornerRadius: 8,
+				Gap:          uiPt(9),
+				Padding:      edgesXY(uiPt(10), uiPt(5)),
+				CornerRadius: uiPt(8),
 				Hover:        &core.Style{Background: a.roles().Hover},
 			}
 		},
@@ -985,7 +983,7 @@ func (a *App) unjoinedRoomRow(cx *core.Scope, item func() state.SpaceChildRoom) 
 				func() id.ContentURIString { return item().AvatarMXC },
 				func() string { return item().Abbr },
 				func() int { return item().ColorIndex },
-				22, avatarRadius, 10,
+				uiPt(22), avatarRadius, uiPt(10),
 			),
 			core.Text{
 				ContentFunc: func() string { return item().Name },
@@ -995,7 +993,7 @@ func (a *App) unjoinedRoomRow(cx *core.Scope, item func() state.SpaceChildRoom) 
 						FlexGrow:   1,
 						FlexShrink: core.Shrink(1),
 						MinWidth:   core.Pt(0),
-						FontSize:   13,
+						FontSize:   uiPt(13),
 						FontWeight: core.FontWeightMedium,
 						Color:      a.roles().TextSecondary,
 					}
@@ -1048,7 +1046,7 @@ func (a *App) unjoinedRoomRow(cx *core.Scope, item func() state.SpaceChildRoom) 
 func (a *App) policyRoomBadge(visible func() bool) core.Node {
 	return core.Show{When: visible, Then: func(cx *core.Scope) core.Node {
 		label := func() string { return locales.SidebarPolicyRoom(cx) }
-		return core.View{LabelFunc: label, Tooltip: a.tooltipFunc(label), Children: []core.Node{core.Icon{SVG: lucide.Shield(), StyleFunc: func() core.Style { return core.Style{FontSize: 14, Color: a.roles().TextSecondary} }}}}
+		return core.View{LabelFunc: label, Tooltip: a.tooltipFunc(label), Children: []core.Node{core.Icon{SVG: lucide.Shield(), StyleFunc: func() core.Style { return core.Style{FontSize: uiPt(14), Color: a.roles().TextSecondary} }}}}
 	}}
 }
 
@@ -1078,9 +1076,9 @@ func (a *App) roomRow(cx *core.Scope, item func() state.Room) core.Node {
 			return core.Style{
 				Direction:    core.Row,
 				AlignItems:   core.AlignCenter,
-				Gap:          11,
-				Padding:      edgesXY(10, 8),
-				CornerRadius: 9,
+				Gap:          uiPt(11),
+				Padding:      edgesXY(uiPt(10), uiPt(8)),
+				CornerRadius: uiPt(9),
 				Background:   bg,
 				Hover:        &core.Style{Background: p.Hover},
 			}
@@ -1089,8 +1087,8 @@ func (a *App) roomRow(cx *core.Scope, item func() state.Room) core.Node {
 			// Larger circular AdwAvatar (40pt, async MXC fetch + initials fallback)
 			core.View{
 				Style: core.Style{
-					Width:      core.Pt(40),
-					Height:     core.Pt(40),
+					Width:      core.Pt(uiPt(40)),
+					Height:     core.Pt(uiPt(40)),
 					FlexShrink: core.NoShrink,
 					Position:   core.Relative,
 				},
@@ -1107,7 +1105,7 @@ func (a *App) roomRow(cx *core.Scope, item func() state.Room) core.Node {
 						func() id.ContentURIString { return item().AvatarMXC },
 						func() string { return item().Abbr },
 						func() int { return item().ColorIndex },
-						40, 15,
+						uiPt(40), uiPt(15),
 						func() core.Color { return a.roles().Sidebar },
 					),
 					core.Show{
@@ -1119,7 +1117,7 @@ func (a *App) roomRow(cx *core.Scope, item func() state.Room) core.Node {
 								func() id.ContentURIString { return item().Bridge.AvatarMXC },
 								func() string { return state.AbbrFor(network()) },
 								func() int { return item().ColorIndex },
-								16,
+								uiPt(16),
 								func() core.Color { return a.roles().Sidebar },
 								func() string { return locales.SidebarBridgedFrom(cx, network()) },
 							)
@@ -1133,7 +1131,7 @@ func (a *App) roomRow(cx *core.Scope, item func() state.Room) core.Node {
 					FlexGrow:   1,
 					FlexShrink: core.Shrink(1),
 					MinWidth:   core.Pt(0),
-					Gap:        2,
+					Gap:        uiPt(2),
 				},
 				Children: []core.Node{
 					// Top row: Room title + timestamp
@@ -1141,7 +1139,7 @@ func (a *App) roomRow(cx *core.Scope, item func() state.Room) core.Node {
 						Style: core.Style{
 							Direction:  core.Row,
 							AlignItems: core.AlignCenter,
-							Gap:        6,
+							Gap:        uiPt(6),
 						},
 						Children: []core.Node{
 							a.policyRoomBadge(func() bool { return item().IsPolicy }),
@@ -1149,7 +1147,7 @@ func (a *App) roomRow(cx *core.Scope, item func() state.Room) core.Node {
 								ContentFunc: func() string { return item().Name },
 								MaxLines:    1,
 								StyleFunc: func() core.Style {
-									s := textStyle(14.5, 22)
+									s := textStyle(uiPt(14.5), uiPt(22))
 									s.Color = a.roles().Text
 									s.FontWeight = core.FontWeightSemibold
 									if r := item(); isSelected() || r.IsUnread() {
@@ -1168,7 +1166,7 @@ func (a *App) roomRow(cx *core.Scope, item func() state.Room) core.Node {
 										StyleFunc: func() core.Style {
 											return core.Style{
 												FlexShrink: core.NoShrink,
-												FontSize:   11,
+												FontSize:   uiPt(11),
 												Color:      a.roles().TextSubtle,
 											}
 										},
@@ -1182,8 +1180,8 @@ func (a *App) roomRow(cx *core.Scope, item func() state.Room) core.Node {
 						Style: core.Style{
 							Direction:  core.Row,
 							AlignItems: core.AlignCenter,
-							Gap:        6,
-							MinHeight:  core.Pt(18),
+							Gap:        uiPt(6),
+							MinHeight:  core.Pt(uiPt(18)),
 						},
 						Children: []core.Node{
 							core.Text{
@@ -1224,12 +1222,12 @@ func (a *App) roomRow(cx *core.Scope, item func() state.Room) core.Node {
 										Style:   core.Style{Color: bodyColor},
 									}}
 								},
-								StyleFunc: func() core.Style { return textStyle(12.5, 19) },
+								StyleFunc: func() core.Style { return textStyle(uiPt(12.5), uiPt(19)) },
 							},
 							core.Show{
 								When: func() bool { return a.roomUpdating(item().ID) },
 								Then: func(*core.Scope) core.Node {
-									return nsui.Spinner{Size: 14, LineWidth: 2, Tint: func() core.Color { return a.roles().TextMuted }}
+									return nsui.Spinner{Size: uiPt(14), LineWidth: uiPt(2), Tint: func() core.Color { return a.roles().TextMuted }}
 								},
 								Else: func(*core.Scope) core.Node {
 									return core.Show{
@@ -1242,7 +1240,7 @@ func (a *App) roomRow(cx *core.Scope, item func() state.Room) core.Node {
 												Style: core.Style{
 													Direction:  core.Row,
 													AlignItems: core.AlignCenter,
-													Gap:        6,
+													Gap:        uiPt(6),
 													FlexShrink: core.NoShrink,
 												},
 												Children: []core.Node{
@@ -1254,7 +1252,7 @@ func (a *App) roomRow(cx *core.Scope, item func() state.Room) core.Node {
 																SVG:    lucide.AtSign(),
 																StyleFunc: func() core.Style {
 																	return core.Style{
-																		FontSize:   15,
+																		FontSize:   uiPt(15),
 																		Color:      a.roles().Accent,
 																		FlexShrink: core.NoShrink,
 																	}
@@ -1273,10 +1271,10 @@ func (a *App) roomRow(cx *core.Scope, item func() state.Room) core.Node {
 																bg = p.Accent
 															}
 															return core.Style{
-																MinWidth:       core.Pt(19),
-																Height:         core.Pt(18),
-																Padding:        edgesXY(6, 0),
-																CornerRadius:   999,
+																MinWidth:       core.Pt(uiPt(19)),
+																Height:         core.Pt(uiPt(18)),
+																Padding:        edgesXY(uiPt(6), 0),
+																CornerRadius:   uiPt(999),
 																Background:     bg,
 																AlignItems:     core.AlignCenter,
 																JustifyContent: core.JustifyCenter,
@@ -1304,7 +1302,7 @@ func (a *App) roomRow(cx *core.Scope, item func() state.Room) core.Node {
 																	}
 																	return core.Style{
 																		Color:      fg,
-																		FontSize:   11,
+																		FontSize:   uiPt(11),
 																		FontWeight: core.FontWeightBold,
 																	}
 																},
@@ -1321,9 +1319,9 @@ func (a *App) roomRow(cx *core.Scope, item func() state.Room) core.Node {
 													return core.View{
 														StyleFunc: func() core.Style {
 															return core.Style{
-																Width:        core.Pt(8),
-																Height:       core.Pt(8),
-																CornerRadius: 999,
+																Width:        core.Pt(uiPt(8)),
+																Height:       core.Pt(uiPt(8)),
+																CornerRadius: uiPt(999),
 																Background:   a.roles().Accent,
 																FlexShrink:   core.NoShrink,
 															}
@@ -1338,7 +1336,7 @@ func (a *App) roomRow(cx *core.Scope, item func() state.Room) core.Node {
 																SVG: lucide.BellOff(),
 																StyleFunc: func() core.Style {
 																	return core.Style{
-																		FontSize:   12.5,
+																		FontSize:   uiPt(12.5),
 																		Color:      a.roles().TextSubtle,
 																		Opacity:    core.Alpha(0.6),
 																		FlexShrink: core.NoShrink,
@@ -1426,12 +1424,12 @@ func (a *App) userBar(cx *core.Scope) core.Node {
 		StyleFunc: func() core.Style {
 			p := a.roles()
 			return core.Style{
-				Height:         core.Pt(60),
+				Height:         core.Pt(uiPt(60)),
 				Direction:      core.Row,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifySpaceBetween,
-				Gap:            4,
-				Padding:        edgesXY(10, 0),
+				Gap:            uiPt(4),
+				Padding:        edgesXY(uiPt(10), 0),
 				Background:     p.Rail,
 				Borders:        core.Edges{Top: 1},
 				BorderColor:    p.Hairline,
@@ -1467,16 +1465,16 @@ func (a *App) userBar(cx *core.Scope) core.Node {
 					a.logoutOpen.Set(true)
 				}),
 			),
-			// Action buttons: Downloads manager, Settings
+			// Action buttons: Transfers manager, Settings
 			core.View{
-				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 2, FlexShrink: core.NoShrink},
+				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(2), FlexShrink: core.NoShrink},
 				Children: []core.Node{
-					// Connection status, left of Downloads.
+					// Connection status, left of Transfers.
 					a.connStatusButton(cx),
-					// Downloads manager button (shows live ProgressRing while downloading)
+					// Transfers manager button (shows live ProgressRing while downloading or uploading)
 					core.View{
-						TestID:    "sidebar-downloads",
-						LabelFunc: func() string { return locales.SidebarDownloads(cx) },
+						TestID:    "sidebar-transfers",
+						LabelFunc: func() string { return locales.SidebarTransfers(cx) },
 						Tooltip: a.tooltipFunc(func() string {
 							switch a.updatePhase(cx) {
 							case updater.PhaseReady:
@@ -1486,7 +1484,7 @@ func (a *App) userBar(cx *core.Scope) core.Node {
 									return locales.UpdateDetailsTitle(cx)
 								}
 							}
-							return locales.SidebarDownloads(cx)
+							return locales.SidebarTransfers(cx)
 						}),
 						OnPress: func(core.PressEvent) {
 							a.downloadsOpen.Set(!a.downloadsOpen.Get())
@@ -1498,9 +1496,9 @@ func (a *App) userBar(cx *core.Scope) core.Node {
 								bg = p.Active
 							}
 							return core.Style{
-								Width:          core.Pt(32),
-								Height:         core.Pt(32),
-								CornerRadius:   7,
+								Width:          core.Pt(uiPt(32)),
+								Height:         core.Pt(uiPt(32)),
+								CornerRadius:   uiPt(7),
 								Background:     bg,
 								AlignItems:     core.AlignCenter,
 								JustifyContent: core.JustifyCenter,
@@ -1528,21 +1526,21 @@ func (a *App) userBar(cx *core.Scope) core.Node {
 											}
 											return updater.Status(cx).Total <= 0
 										},
-										Size:      17,
-										LineWidth: 2.2,
+										Size:      uiPt(17),
+										LineWidth: uiPt(2.2),
 										Tint:      func() core.Color { return a.roles().Accent },
 									}
 								},
 								Else: func(cx *core.Scope) core.Node {
 									return core.Icon{
-										SVG: lucide.Download(),
+										SVG: lucide.ArrowDownUp(),
 										StyleFunc: func() core.Style {
 											p := a.roles()
 											c := p.TextSecondary
 											if a.downloadsOpen.Get() {
 												c = p.Text
 											}
-											return core.Style{FontSize: 16, Color: c}
+											return core.Style{FontSize: uiPt(16), Color: c}
 										},
 									}
 								},
@@ -1558,13 +1556,13 @@ func (a *App) userBar(cx *core.Scope) core.Node {
 											p := a.roles()
 											return core.Style{
 												Position:      core.Absolute,
-												Top:           core.Pt(4),
-												Right:         core.Pt(4),
-												Width:         core.Pt(8),
-												Height:        core.Pt(8),
-												CornerRadius:  4,
+												Top:           core.Pt(uiPt(4)),
+												Right:         core.Pt(uiPt(4)),
+												Width:         core.Pt(uiPt(8)),
+												Height:        core.Pt(uiPt(8)),
+												CornerRadius:  uiPt(4),
 												Background:    p.Accent,
-												BorderWidth:   1.5,
+												BorderWidth:   uiPt(1.5),
 												BorderColor:   p.Rail,
 												PointerEvents: core.PointerEventsNone,
 											}

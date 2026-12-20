@@ -23,6 +23,7 @@ const (
 	LocalCredentialProtectionUnknown LocalCredentialProtection = iota
 	LocalCredentialProtectionDisabled
 	LocalCredentialProtectionSystemStorage
+	LocalCredentialProtectionPassphrase
 )
 
 func (s *Service) LocalCredentialProtection() LocalCredentialProtection {
@@ -41,6 +42,9 @@ func (s profileSecrets) Set(account, value string) error {
 	return s.Store.Set(s.prefix+account, value)
 }
 func (s profileSecrets) Delete(account string) error { return s.Store.Delete(s.prefix + account) }
+func (s profileSecrets) DescribeBackend() secretstore.BackendInfo {
+	return secretstore.Describe(s.Store)
+}
 
 func deletePickleKey(dataDir string, secrets secretstore.Store) error {
 	if secrets == nil || dataDir == "" {
@@ -84,29 +88,4 @@ func secretsForProfile(dataDir string, store secretstore.Store) (secretstore.Sto
 		return nil, errors.New("invalid secure storage ID")
 	}
 	return profileSecrets{Store: store, prefix: value + "/"}, nil
-}
-
-// publishNewFile makes complete contents visible without replacing an existing file.
-func publishNewFile(path string, raw []byte) (bool, error) {
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".crychic-*")
-	if err != nil {
-		return false, err
-	}
-	defer os.Remove(tmp.Name())
-	defer tmp.Close()
-	if _, err := tmp.Write(raw); err != nil {
-		return false, err
-	}
-	if err := tmp.Sync(); err != nil {
-		return false, err
-	}
-	if err := tmp.Close(); err != nil {
-		return false, err
-	}
-	if err := os.Link(tmp.Name(), path); errors.Is(err, os.ErrExist) {
-		return false, nil
-	} else if err != nil {
-		return false, err
-	}
-	return true, nil
 }

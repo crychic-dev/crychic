@@ -5,7 +5,6 @@ package ui
 
 import (
 	"bytes"
-	"path/filepath"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -49,7 +48,7 @@ func (a *App) saveExitReport(cx *core.Scope) {
 					a.showToast(locales.LastExitSaveFailed(cx, err.Error()))
 				case saved:
 					a.exitReport.Set(nil)
-					a.showToast(locales.DlSavedToast(cx, filepath.Base(path)))
+					a.showToast(locales.DlSavedToast(cx, savedToastName(path, name)))
 				}
 			})
 		})
@@ -64,7 +63,7 @@ func (a *App) exitReportToast(root *core.Scope) []core.Node {
 			ContentFunc: func() string { return locales.LastExitToast(root) },
 			StyleFunc: func() core.Style {
 				p := a.roles()
-				return core.Style{Color: p.Text, FontSize: 13, FontWeight: core.FontWeightMedium}
+				return core.Style{Color: p.Text, FontSize: uiPt(13), FontWeight: core.FontWeightMedium}
 			},
 		},
 		a.adwCompactButton(root, func() string { return locales.LastExitSave(root) }, adwButtonRegular, func() {

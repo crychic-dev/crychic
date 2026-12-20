@@ -55,19 +55,134 @@ func (a *App) bumpUploadRev(cx *core.Scope) {
 	if a.ulRev == nil {
 		return
 	}
+	bump := func() {
+		a.ulRev.Update(func(n uint64) uint64 { return n + 1 })
+		a.listUploadTransfers()
+	}
 	if cx != nil {
-		cx.Post(func() {
-			a.ulRev.Update(func(n uint64) uint64 { return n + 1 })
-		})
+		cx.Post(bump)
 		return
 	}
 	a.scopeMu.RLock()
 	root := a.rootCx
 	a.scopeMu.RUnlock()
 	if root != nil {
-		root.Post(func() {
-			a.ulRev.Update(func(n uint64) uint64 { return n + 1 })
-		})
+		root.Post(bump)
+	}
+}
+
+// uploadListing is the part of an upload the transfers list shows.
+type uploadListing struct {
+	status   uploadStatus
+	sent     int64
+	total    int64
+	filename string
+	err      string
+}
+
+func listingOf(u *pendingUpload) uploadListing {
+	l := uploadListing{status: u.Status, sent: u.Sent, total: u.Total, filename: u.Filename}
+	if u.Err != nil {
+		l.err = u.Err.Error()
+	}
+	return l
+}
+
+// listUploadTransfers mirrors composer uploads into the transfers list. It
+// writes only uploads that changed since they were last listed, so one the
+// user removed from the list stays out until it changes again, and a sent
+// upload keeps its row after it leaves the composer.
+func (a *App) listUploadTransfers() {
+	var changed []pendingUpload
+	a.ulMu.Lock()
+	for _, u := range a.uploads {
+		l := listingOf(u)
+		if prev, ok := a.ulListed[u.ID]; ok && prev == l {
+			continue
+		}
+		if a.ulListed == nil {
+			a.ulListed = make(map[int]uploadListing)
+		}
+		a.ulListed[u.ID] = l
+		cp := *u
+		cp.cancel, cp.Thumb = nil, nil
+		changed = append(changed, cp)
+	}
+	a.ulMu.Unlock()
+	for _, u := range changed {
+		a.upsertDownload(a.uploadTransfer(u))
+	}
+}
+
+// uploadTransfer is the transfers-list row for u, keeping the room it
+// already shows so a progress tick does not look the room up again.
+func (a *App) uploadTransfer(u pendingUpload) downloadItem {
+	it, ok := a.transferByKey(uploadTransferKey(u.ID))
+	if !ok {
+		it = a.makeDownloadItem(u.RoomID, u.Filename, u.MIME)
+		it.UploadID = u.ID
+	}
+	it.Filename, it.MIME = u.Filename, u.MIME
+	it.Downloaded, it.Total = u.Sent, u.Total
+	it.UploadErr = nil
+	switch u.Status {
+	case uploadActive:
+		it.Status = downloadActive
+	case uploadFailed:
+		it.Status = downloadFailed
+		it.UploadErr = u.Err
+	default:
+		it.Status = downloadDone
+		if it.Total <= 0 {
+			it.Total = u.Size
+		}
+		it.Downloaded = it.Total
+	}
+	return it
+}
+
+func (a *App) transferByKey(key string) (downloadItem, bool) {
+	a.dlMu.RLock()
+	defer a.dlMu.RUnlock()
+	for _, it := range a.downloads {
+		if it.key() == key {
+			return it, true
+		}
+	}
+	return downloadItem{}, false
+}
+
+// unlistUpload drops a discarded upload from the transfers list.
+func (a *App) unlistUpload(uploadID int) {
+	a.ulMu.Lock()
+	delete(a.ulListed, uploadID)
+	a.ulMu.Unlock()
+	a.removeDownload(uploadTransferKey(uploadID))
+}
+
+func uploadFailureText(cx *core.Scope, err error) string {
+	var tooLarge *matrix.UploadTooLargeError
+	if errors.As(err, &tooLarge) {
+		return locales.UploadTooLarge(cx, formatByteSize(tooLarge.Limit))
+	}
+	return locales.UploadFailed(cx)
+}
+
+// uploadTransferSubtitle is the status line of an upload in the transfers list.
+func uploadTransferSubtitle(cx *core.Scope, it downloadItem) string {
+	switch it.Status {
+	case downloadActive:
+		if it.Total > 0 && it.Downloaded > 0 {
+			return locales.DlProgress(cx, formatByteSize(it.Downloaded), formatByteSize(it.Total), fmt.Sprintf("%.0f", it.progressPct()))
+		}
+		return locales.UploadUploading(cx)
+	case downloadFailed:
+		return uploadFailureText(cx, it.UploadErr)
+	default:
+		if it.Total > 0 {
+			return locales.DlUploadedWithSize(cx, formatByteSize(it.Total))
+		}
+		return locales.DlUploaded(cx)
 	}
 }
 
@@ -434,6 +549,7 @@ func (a *App) removeUpload(cx *core.Scope, uploadID int) {
 	if tempPath != "" {
 		_ = os.Remove(tempPath)
 	}
+	a.unlistUpload(uploadID)
 	if a.galleryModes[target] == gallerySelected && len(a.roomUploadIDs(target)) < 2 {
 		delete(a.galleryModes, target)
 	}
@@ -608,6 +724,7 @@ func (a *App) consumeUploads(target composerTarget, uploads []*matrix.UploadedMe
 		if upload.Temporary && upload.Path != "" {
 			tempPaths = append(tempPaths, upload.Path)
 		}
+		delete(a.ulListed, upload.ID)
 		return true
 	})
 	a.ulMu.Unlock()
@@ -630,21 +747,21 @@ func (a *App) composerUploadsTray(cx *core.Scope, cs *composerState) core.Node {
 			return core.View{
 				Style: core.Style{
 					FlexShrink: core.NoShrink,
-					Padding:    core.Edges{Left: 10, Top: 8, Right: 10},
-					Gap:        8,
+					Padding:    core.Edges{Left: uiPt(10), Top: uiPt(8), Right: uiPt(10)},
+					Gap:        uiPt(8),
 				},
 				Children: []core.Node{
 					core.Scroll{
 						Style: core.Style{
 							FlexShrink: core.NoShrink,
-							MaxHeight:  core.Pt(148),
+							MaxHeight:  core.Pt(uiPt(148)),
 						},
 						Children: []core.Node{
 							core.View{
 								Style: core.Style{
 									Direction: core.Row,
 									Wrap:      core.Wrap,
-									Gap:       8,
+									Gap:       uiPt(8),
 								},
 								Children: []core.Node{
 									core.Each(idsMemo.Get, func(uid int) int { return uid }, func(cx *core.Scope, item func() int, _ func() int) core.Node {
@@ -702,11 +819,11 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 			return core.Style{
 				Direction:    core.Row,
 				AlignItems:   core.AlignCenter,
-				Gap:          8,
-				MinWidth:     core.Pt(172),
-				MaxWidth:     core.Pt(250),
-				Padding:      core.Edges{Left: 6, Top: 5, Right: 6, Bottom: 5},
-				CornerRadius: 9,
+				Gap:          uiPt(8),
+				MinWidth:     core.Pt(uiPt(172)),
+				MaxWidth:     core.Pt(uiPt(250)),
+				Padding:      core.Edges{Left: uiPt(6), Top: uiPt(5), Right: uiPt(6), Bottom: uiPt(5)},
+				CornerRadius: uiPt(9),
 				Background:   p.Sidebar,
 				BorderWidth:  1,
 				BorderColor:  bc,
@@ -737,7 +854,7 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 					st := core.Style{
 						Direction:  core.Row,
 						AlignItems: core.AlignCenter,
-						Gap:        8,
+						Gap:        uiPt(8),
 						FlexGrow:   1,
 						FlexShrink: core.Shrink(1),
 						MinWidth:   core.Pt(0),
@@ -752,10 +869,10 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 					core.View{
 						StyleFunc: func() core.Style {
 							return core.Style{
-								Width:          core.Pt(36),
-								Height:         core.Pt(36),
+								Width:          core.Pt(uiPt(36)),
+								Height:         core.Pt(uiPt(36)),
 								FlexShrink:     core.NoShrink,
-								CornerRadius:   7,
+								CornerRadius:   uiPt(7),
 								Overflow:       core.Hidden,
 								Background:     a.roles().Hover,
 								AlignItems:     core.AlignCenter,
@@ -811,8 +928,8 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 													u := snap()
 													return u.Total <= 0 || u.Sent <= 0
 												},
-												Size:      20,
-												LineWidth: 2.3,
+												Size:      uiPt(20),
+												LineWidth: uiPt(2.3),
 												Tint: func() core.Color {
 													if snap().Thumb != nil {
 														return core.RGB(0xffffff)
@@ -851,7 +968,7 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 													if snap().Status == uploadFailed {
 														c = p.Danger
 													}
-													return core.Style{FontSize: 16, Color: c}
+													return core.Style{FontSize: uiPt(16), Color: c}
 												},
 											}
 										},
@@ -874,7 +991,7 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 								MaxLines:    1,
 								StyleFunc: func() core.Style {
 									return core.Style{
-										FontSize:   12.5,
+										FontSize:   uiPt(12.5),
 										FontWeight: core.FontWeightSemibold,
 										Color:      a.roles().Text,
 									}
@@ -894,11 +1011,7 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 										}
 										return locales.UploadUploading(cx)
 									case uploadFailed:
-										var tooLarge *matrix.UploadTooLargeError
-										if errors.As(u.Err, &tooLarge) {
-											return locales.UploadTooLarge(cx, formatByteSize(tooLarge.Limit))
-										}
-										return locales.UploadFailed(cx)
+										return uploadFailureText(cx, u.Err)
 									default:
 										if u.Size > 0 {
 											return locales.UploadReadyWithSize(cx, formatByteSize(u.Size))
@@ -917,7 +1030,7 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 										c = p.Danger
 									}
 									return core.Style{
-										FontSize: 11,
+										FontSize: uiPt(11),
 										Color:    c,
 									}
 								},
@@ -940,10 +1053,10 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 						OnPress:   func(core.PressEvent) { a.startUpload(cx, idAt()) },
 						StyleFunc: func() core.Style {
 							return core.Style{
-								Width:          core.Pt(24),
-								Height:         core.Pt(24),
+								Width:          core.Pt(uiPt(24)),
+								Height:         core.Pt(uiPt(24)),
 								FlexShrink:     core.NoShrink,
-								CornerRadius:   6,
+								CornerRadius:   uiPt(6),
 								AlignItems:     core.AlignCenter,
 								JustifyContent: core.JustifyCenter,
 								Hover:          &core.Style{Background: a.roles().Hover},
@@ -953,7 +1066,7 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 							core.Icon{
 								SVG: lucide.RotateCw(),
 								StyleFunc: func() core.Style {
-									return core.Style{FontSize: 13, Color: a.roles().Accent}
+									return core.Style{FontSize: uiPt(13), Color: a.roles().Accent}
 								},
 							},
 						},
@@ -967,10 +1080,10 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 				OnPress:   func(core.PressEvent) { a.removeUpload(cx, idAt()) },
 				StyleFunc: func() core.Style {
 					return core.Style{
-						Width:          core.Pt(24),
-						Height:         core.Pt(24),
+						Width:          core.Pt(uiPt(24)),
+						Height:         core.Pt(uiPt(24)),
 						FlexShrink:     core.NoShrink,
-						CornerRadius:   6,
+						CornerRadius:   uiPt(6),
 						AlignItems:     core.AlignCenter,
 						JustifyContent: core.JustifyCenter,
 						Hover:          &core.Style{Background: a.roles().Hover},
@@ -980,7 +1093,7 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 					core.Icon{
 						SVG: lucide.X(),
 						StyleFunc: func() core.Style {
-							return core.Style{FontSize: 13, Color: a.roles().TextMuted}
+							return core.Style{FontSize: uiPt(13), Color: a.roles().TextMuted}
 						},
 					},
 				},

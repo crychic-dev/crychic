@@ -276,7 +276,7 @@ sidebarHideMuted: Hide muted rooms
 sidebarKindAll: All chats
 sidebarKindDirect: Direct chats only
 sidebarKindGroup: Group rooms only
-sidebarDownloads: Downloads
+sidebarTransfers: Transfers
 sidebarPolicyRoom: Policy room
 sidebarBridgedFrom:
   message: "Bridged from {network}"
@@ -563,6 +563,7 @@ settingsFontNoMatches: No matching fonts
 settingsFontPreviewInterface: The quick brown fox jumps over the lazy dog 0123456789
 settingsFontPreviewChat: "Hey! Does 14:30 still work for today's review?"
 settingsChat: Chat
+settingsInterfaceScale: Interface Scale
 settingsChatTextScale: Text Scale
 settingsChatImageScale: Image Scale
 settingsChatResetScale: Reset to 100%
@@ -1580,9 +1581,9 @@ attachCopyImageFailed: "Could not copy image: {err}"
 attachCopyFileName: Copy File Name
 attachCopiedFileName: Copied file name
 
-dlTitle: Downloads
-dlNoDownloadsTitle: No Downloads
-dlNoDownloadsDesc: Files you download from rooms will appear here.
+dlTitle: Transfers
+dlNoTransfersTitle: No Transfers
+dlNoTransfersDesc: Files you download from or upload to rooms will appear here.
 dlProgress: "{downloaded} / {total} ({pct}%)"
 dlFailed: Download failed
 dlFailedDetail: "Download failed: {err}"
@@ -1591,9 +1592,19 @@ dlSavedToast: "Saved {file}"
 dlOpenFailed: "Could not open file: {err}"
 dlNoAppAvailable: No application available to open this file
 dlFrom: From
+dlTo: To
+dlUploadedWithSize: "{size} · Uploaded"
+dlUploaded: Uploaded
 dlShowInFolderLower: Show in folder
 dlShowInFolder: Show in Folder
 dlRemoveFromList: Remove from List
+dlShare: Share
+dlSaveFailed: "Could not save file: {err}"
+dlShareFailed: "Could not share file: {err}"
+dlShareUnavailable: No application available to share this file
+
+imagePickTooLarge: Image is too large
+imagePickReadFailed: Could not read the selected image
 
 # Uploads
 uploadPickerTitle: Upload files
@@ -2011,6 +2022,7 @@ chatEditingCaption: "Editing caption: {body}"
 chatCancelEdit: Cancel edit
 chatCancelEditTooltip: Cancel edit (Esc)
 chatAttachTooltip: Add
+NSCameraUsageDescription: Crychic uses the camera for video calls.
 NSMicrophoneUsageDescription:
   message: Crychic uses the microphone for voice calls and voice messages.
   description: Why the app asks for the microphone, shown in the system's permission prompt on macOS and iOS.
@@ -2425,13 +2437,26 @@ authCallbackMissingCode: Missing authorization code.
 authCallbackMissingToken: Missing login token.
 
 # Startup
+startupLockedTitle: Local data locked
+startupUnlockRetryAll: Unlock Again
+startupUnlockPermissionToast: Could not unlock. Check system secure storage permissions and try again.
+accountSwitcherUnlock: Unlock
+lockedAccountRemove: Remove local data
+lockedAccountRemoveTitle: Remove Local Data?
+lockedAccountRemoveDesc: Remove local data for {account} from this device? Your account on the server stays intact, and you can sign in again later.
+lockedAccountRemoveConfirm: Remove Local Data
+lockedAccountRemoveFailed: Could not remove local data.
 startupUnlocking: Unlocking local data…
 startupUnlockFailed: Could not unlock local data
 startupUnlockFailedDesc: Allow access to your system’s secure storage, then try again.
+startupUnlockPassphraseDesc: Enter your passphrase to unlock your accounts on this device.
+startupUnlockPassphraseAction: Unlock
+startupUnlockPassphraseFailed: Could not unlock local data. Try again.
 startupDowngradeTitle: Newer data found
 startupDowngradeVersionDesc: "This data was last opened with Crychic {required}, which is newer than this version ({current}). Downgrading is not supported. Update Crychic to continue."
 startupDowngradeDataDesc: "This data was created or updated by a newer version of Crychic than {current}. Downgrading is not supported. Update Crychic to continue."
 startupDowngradeGenericDesc: This data was created or updated by a newer version of Crychic. Downgrading is not supported. Update Crychic to continue.
+startupDowngradeContinue: Continue anyway
 commonRetry: Retry
 commonQuit: Quit
 
@@ -2440,9 +2465,98 @@ lastExitToast: Crychic closed unexpectedly last time
 lastExitSave: Save Report…
 lastExitSaveFailed: "Could not save report: {err}"
 settingsSecurityGroupStatus: Security Status
-settingsSecurityLocalCredentials: Saved Sign-In
-settingsSecurityLocalCredentialsProtected: Protected by secure storage
-settingsSecurityLocalCredentialsDisabled: Secure storage off
+settingsSecurityGroupDevice: Device Storage
+settingsSecurityLocalEncryption: Data Encryption
+settingsSecurityLocalEncryptionOff: Encrypt stored messages and cache with system secure storage
+settingsSecurityLocalEncryptionOffPassphrase: Encrypt stored messages and cache with your passphrase
+settingsSecurityLocalEncryptionOn: Stored messages and cache are encrypted
+settingsSecurityLocalEncryptionUnavailable: System secure storage is unavailable
+settingsSecurityLocalEncryptionLocked: Unlock or remove locked accounts before changing this setting
+settingsSecurityLocalEncryptionEnableTitle: Encrypt Stored Data?
+settingsSecurityLocalEncryptionDisableTitle: Turn Off Data Encryption?
+settingsSecurityLocalEncryptionEnableDesc: Crychic will encrypt stored messages and cache on this device using system secure storage. Connections will pause briefly during encryption.
+settingsSecurityLocalEncryptionEnableDescPassphrase: Crychic will encrypt stored messages and cache on this device using your passphrase. Connections will pause briefly during encryption.
+settingsSecurityLocalEncryptionDisableDesc: Stored messages and cache on this device will be saved unencrypted. Connections will pause briefly during decryption.
+settingsSecurityLocalEncryptionEnableAction: Encrypt
+settingsSecurityLocalEncryptionDisableAction: Turn Off
+settingsSecurityLocalEncryptionEnabling: Encrypting stored data…
+settingsSecurityLocalEncryptionDisabling: Decrypting stored data…
+settingsSecurityLocalEncryptionInCall: End the current call before changing data encryption.
+settingsSecurityLocalEncryptionEnabledToast: Data encryption turned on
+settingsSecurityLocalEncryptionDisabledToast: Data encryption turned off
+settingsSecurityLocalEncryptionErrSpace: Not enough free disk space to finish.
+settingsSecurityLocalEncryptionErrStorage: Cannot access system secure storage. Check permissions and try again.
+settingsSecurityLocalEncryptionErrGeneric: Could not update data encryption.
+settingsSecurityLocalCredentials: Sign-In Credentials
+settingsSecurityLocalCredentialsProtected: Protected by system secure storage
+settingsSecurityLocalCredentialsProtectedBy: "Protected by {backend}"
+settingsSecurityLocalCredentialsPassphrase: Protected by passphrase
+settingsSecurityLocalCredentialsDisabled: Not protected by secure storage
+settingsSecurityGroupPassphrase: Passphrase
+settingsSecurityPassphraseDesc: Protect local keys with your own passphrase instead of system secure storage. Crychic will ask for it when you open the app.
+settingsSecurityPassphraseSetup: Set Up Passphrase
+settingsSecurityPassphraseSetupTitle: Set Up Passphrase
+settingsSecurityPassphraseSetupDesc: Protect local keys with your own passphrase instead of system secure storage. If you forget it, local data cannot be recovered. Connections will pause briefly.
+settingsSecurityPassphraseSetupAction: Set Passphrase
+settingsSecurityPassphraseSettingUp: Setting up passphrase…
+settingsSecurityPassphraseEnabledToast: Passphrase protection turned on
+settingsSecurityPassphraseChange: Change Passphrase
+settingsSecurityPassphraseChangeTitle: Change Passphrase
+settingsSecurityPassphraseChangeDesc: Enter your current passphrase and choose a new one.
+settingsSecurityPassphraseChangeAction: Change Passphrase
+settingsSecurityPassphraseChanging: Updating passphrase…
+settingsSecurityPassphraseChangedToast: Passphrase updated
+settingsSecurityPassphraseDisable: Switch to System Storage
+settingsSecurityPassphraseDisableTitle: Switch to System Storage?
+settingsSecurityPassphraseDisableDesc: Enter your passphrase to move local keys back to system secure storage. Connections will pause briefly.
+settingsSecurityPassphraseDisableAction: Switch Back
+settingsSecurityPassphraseDisabling: Switching to system storage…
+settingsSecurityPassphraseDisabledToast: Switched back to system secure storage
+settingsSecurityPassphraseField: Passphrase
+settingsSecurityPassphraseCurrent: Current Passphrase
+settingsSecurityPassphraseNew: New Passphrase
+settingsSecurityPassphraseConfirm: Confirm Passphrase
+settingsSecurityPassphraseEmpty: Enter a passphrase.
+settingsSecurityPassphraseMismatch: Passphrases do not match.
+settingsSecurityPassphraseWrong: Incorrect passphrase.
+settingsSecurityPassphraseInCall: End the current call before changing passphrase protection.
+settingsSecurityPassphraseErrGeneric: Could not update passphrase protection.
+settingsSecurityRefresh: Refresh
+settingsSecurityGroupBackend: Secure Storage Backend
+settingsSecurityBackendProvider: Backend
+settingsSecurityBackendStore: Storage Scope
+settingsSecurityBackendService: Service Name
+settingsSecurityBackendStatus: Status
+settingsSecurityBackendAvailable: Available
+settingsSecurityBackendUnavailable: Unavailable
+settingsSecurityGroupAccounts: Accounts
+settingsSecurityAccountProtected: Protected by secure storage
+settingsSecurityAccountPassphrase: Protected by passphrase
+settingsSecurityAccountLegacyFile: Using disk key file (pickle.key)
+settingsSecurityAccountLocked: Locked
+settingsSecurityGroupCipher: Encryption Parameters
+settingsSecurityCipherEngine: Engine
+settingsSecurityCipherAlgorithm: Cipher
+settingsSecurityCipherPageSize: Page Size
+settingsSecurityCipherHMAC: HMAC Algorithm
+settingsSecurityCipherKDF: KDF Algorithm
+settingsSecurityCipherKeyDerivation: Key Derivation
+settingsSecurityCipherInactive: Data encryption is turned off
+settingsSecurityGroupKeyCustody: Key Custody
+settingsSecurityKeyBackend: Key Store
+settingsSecurityKeyStorePassphrase: Passphrase
+settingsSecurityKeyPassphrase: Protected by passphrase
+settingsSecurityKeyProfile: Key Profile
+settingsSecurityKeyProfileValue: "Secure storage profile {id}"
+settingsSecurityKeyLegacyFile: Stored on disk (pickle.key)
+settingsSecurityKeyNone: Not initialized
+settingsSecurityGroupDatabases: Account Databases
+settingsSecurityDbMatrix: Messages & Keys (matrix.db)
+settingsSecurityDbCache: Media & Translation Cache (cache.db)
+settingsSecurityDbEncrypted: Encrypted
+settingsSecurityDbPlaintext: Unencrypted
+settingsSecurityDbMissing: Not created
+settingsSecurityDbStatusSize: "{status} · {size}"
 settingsSecurityPending: Pending
 settingsSecurityMatrixEncryption: Matrix Encryption
 settingsSecurityCrossSigningSetUp: Cross-signing set up
@@ -2853,10 +2967,14 @@ callUnpin: Unpin
 callScreenShareBadge: Screen
 callYou: You
 callNotices: Call notices
+callCameraFailed: Could not use the camera
+callScreenFailed: Could not share the screen
 callCameraOn: Turn on camera
 callCameraOff: Turn off camera
 callScreenShareStart: Share screen
 callScreenShareStop: Stop sharing
+callScreenAudioOn: Include system audio
+callScreenAudioOff: Exclude system audio
 callParticipantsTitle: In call
 callSwitchAndAnswer: Switch and answer
 callMuteRingtone: Silence ringtone
@@ -2926,7 +3044,15 @@ callStatsStateConnecting: Connecting
 callStatsStateReconnecting: Reconnecting
 callStatsStateDisconnected: Disconnected
 callStatsStateFailed: Failed
-settingsTabVoice: Voice
+settingsTabVoice: Voice & Video
+settingsCamera: Camera
+settingsCameraDevice: Camera device
+settingsCameraPreview: Preview
+settingsCameraPreviewStop: Stop preview
+settingsScreenSharing: Screen sharing
+settingsScreenAudio: Share system audio
+settingsResolution: Resolution
+settingsFrameRate: Frame rate
 settingsVoiceDevices: Devices
 settingsVoiceMicTest: Test microphone
 settingsVoiceMicTestStop: Stop test

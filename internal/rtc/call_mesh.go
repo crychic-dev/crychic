@@ -45,24 +45,35 @@ func (k *call) wantMesh(m matrix.CallMember) bool {
 // meshTrack plays a member's microphone that arrived over full mesh. DTLS
 // encrypts it end to end, so it has no frame encryption to remove.
 func (k *call) meshTrack(identity string, track *webrtc.TrackRemote) {
-	eng := k.engine()
-	if eng == nil {
-		return
-	}
 	s, err := newRemoteStream(identity, nil)
 	if err != nil {
 		k.log().Warn().Err(err).Str("identity", identity).Msg("Failed to create remote call audio stream")
 		return
 	}
 	s.peer.Store(k.peerOf(identity))
-	eng.removeStream(identity)
-	eng.addStream(s)
-	go readTrack(track, s.push)
+	s.track = track
+	k.installAudio(s)
+	go func() { defer k.trackUnsubscribed(track); readTrack(track, s.push) }()
+}
+
+func (k *call) meshScreenAudio(identity string, track *webrtc.TrackRemote) {
+	s, err := newScreenAudioStream(identity, nil)
+	if err != nil {
+		k.log().Warn().Err(err).Str("identity", identity).Msg("Failed to create remote screen audio stream")
+		return
+	}
+	s.peer.Store(k.peerOf(identity))
+	s.track = track
+	k.installAudio(s)
+	go func() { defer k.trackUnsubscribed(track); readTrack(track, s.push) }()
 }
 
 func (k *call) meshGone(identity string) {
-	if eng := k.engine(); eng != nil {
-		eng.removeStream(identity)
+	k.audioMu.Lock()
+	defer k.audioMu.Unlock()
+	if k.eng != nil {
+		screenID := screenIdentity(identity)
+		k.eng.removeStream(func(s *remoteStream) bool { return s.identity == identity || s.identity == screenID })
 	}
 }
 

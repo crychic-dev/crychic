@@ -186,6 +186,8 @@ type HiddenStickerPack struct {
 
 // Preferences holds user-configurable UI and client settings.
 type Preferences struct {
+	// InterfaceScale sizes the whole interface, in percent.
+	InterfaceScale      int `json:"interface_scale,omitzero"`
 	ChatTextScale       int `json:"chat_text_scale,omitzero"`
 	ChatImageScale      int `json:"chat_image_scale,omitzero"`
 	ChatMessageGroupGap int `json:"chat_message_group_gap"`
@@ -242,7 +244,7 @@ type Preferences struct {
 	HomeHideSpaceRooms bool       `json:"home_hide_space_rooms,omitzero"`
 	RoomSort           RoomSort   `json:"room_sort,omitempty"`
 	RoomFilter         RoomFilter `json:"room_filter,omitzero"`
-	// Calls holds the call audio settings.
+	// Calls holds the call settings.
 	Calls CallPrefs `json:"calls,omitzero"`
 	// CallPeers holds the call volume of users adjusted on this device, by user ID.
 	CallPeers map[string]PeerAudio `json:"call_peers,omitempty"`
@@ -331,6 +333,10 @@ func (p Preferences) Clone() Preferences {
 }
 
 const (
+	DefaultInterfaceScale      = 100
+	MinInterfaceScale          = 80
+	MaxInterfaceScale          = 150
+	InterfaceScaleStep         = 10
 	DefaultChatTextScale       = 100
 	MinChatTextScale           = 75
 	MaxChatTextScale           = 150
@@ -351,6 +357,10 @@ func normalizeChatScale(v, fallback, lo, hi, step int) int {
 	}
 	v = min(hi, max(lo, v))
 	return lo + (v-lo+step/2)/step*step
+}
+
+func NormalizeInterfaceScale(v int) int {
+	return normalizeChatScale(v, DefaultInterfaceScale, MinInterfaceScale, MaxInterfaceScale, InterfaceScaleStep)
 }
 
 func NormalizeChatTextScale(v int) int {
@@ -414,9 +424,16 @@ func FormatMonoFontStack(mono string) string {
 	return quoteFontFamily(mono) + ", monospace"
 }
 
-// DefaultPreferences returns sensible defaults matching Catppuccin + system appearance.
-// CallPrefs are the call audio settings; the zero value is the default.
+// CallPrefs are the call settings.
 type CallPrefs struct {
+	CameraDevice string `json:"camera_device,omitempty"`
+	CameraHeight int    `json:"camera_height,omitempty"`
+	CameraFPS    int    `json:"camera_fps,omitempty"`
+	ScreenHeight int    `json:"screen_height,omitempty"`
+	ScreenFPS    int    `json:"screen_fps,omitempty"`
+	// ScreenAudio includes system audio when starting a screen share.
+	ScreenAudio bool `json:"screen_audio,omitzero"`
+
 	// InputDevice and OutputDevice are device IDs, "" for the system's.
 	InputDevice  string `json:"input_device,omitempty"`
 	OutputDevice string `json:"output_device,omitempty"`
@@ -455,6 +472,8 @@ func (p PeerAudio) Gain() float32 {
 
 func DefaultPreferences() Preferences {
 	return Preferences{
+		Calls:                CallPrefs{CameraHeight: 720, CameraFPS: 30, ScreenHeight: 1440, ScreenFPS: 30},
+		InterfaceScale:       DefaultInterfaceScale,
 		ChatTextScale:        DefaultChatTextScale,
 		ChatImageScale:       DefaultChatImageScale,
 		ChatMessageGroupGap:  DefaultChatMessageGroupGap,
@@ -549,6 +568,7 @@ func normalizePreferences(prefs *Preferences) {
 			prefs.Accent = AccentDefault
 		}
 	}
+	prefs.InterfaceScale = NormalizeInterfaceScale(prefs.InterfaceScale)
 	prefs.ChatTextScale = NormalizeChatTextScale(prefs.ChatTextScale)
 	prefs.ChatImageScale = NormalizeChatImageScale(prefs.ChatImageScale)
 	prefs.ChatMessageGroupGap = NormalizeChatMessageGroupGap(prefs.ChatMessageGroupGap)

@@ -5,7 +5,6 @@ package ui
 
 import (
 	"context"
-	"path/filepath"
 	"strings"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -188,7 +187,7 @@ func (a *App) recoverySetupPanel(cx *core.Scope, spec recoverySetupSpec) core.No
 			case err != nil:
 				showErr(err)
 			case saved:
-				a.showToast(locales.DlSavedToast(cx, filepath.Base(path)))
+				a.showToast(locales.DlSavedToast(cx, savedToastName(path, recoveryKeyFileName)))
 			}
 		})
 	}
@@ -273,7 +272,7 @@ func recoveryKeyLines(key string) string {
 // buttons to copy it or save it to a file.
 func (a *App) recoveryKeyView(cx *core.Scope, key string, copyKey, saveKey func()) core.Node {
 	return core.View{
-		Style: core.Style{Gap: 10},
+		Style: core.Style{Gap: uiPt(10)},
 		Children: []core.Node{
 			core.View{
 				TestID: "recovery-key",
@@ -281,10 +280,10 @@ func (a *App) recoveryKeyView(cx *core.Scope, key string, copyKey, saveKey func(
 					p := a.roles()
 					return core.Style{
 						Background:   p.Card,
-						CornerRadius: 12,
+						CornerRadius: uiPt(12),
 						BorderWidth:  1,
 						BorderColor:  p.Border,
-						Padding:      core.All(14),
+						Padding:      core.All(uiPt(14)),
 						AlignItems:   core.AlignCenter,
 					}
 				},
@@ -293,13 +292,13 @@ func (a *App) recoveryKeyView(cx *core.Scope, key string, copyKey, saveKey func(
 						Content:    recoveryKeyLines(key),
 						Selectable: core.SelectableOn,
 						StyleFunc: func() core.Style {
-							return core.Style{FontFamily: a.effectiveMonoFontFamily(), FontSize: 15, LineHeight: 22, Color: a.roles().Text, TextAlign: core.TextAlignCenter}
+							return core.Style{FontFamily: a.effectiveMonoFontFamily(), FontSize: uiPt(15), LineHeight: uiPt(22), Color: a.roles().Text, TextAlign: core.TextAlignCenter}
 						},
 					},
 				},
 			},
 			core.View{
-				Style: core.Style{Direction: core.Row, JustifyContent: core.JustifyCenter, Gap: 8},
+				Style: core.Style{Direction: core.Row, JustifyContent: core.JustifyCenter, Gap: uiPt(8)},
 				Children: []core.Node{
 					a.adwCompactButton(cx, func() string { return locales.RecoveryKeyCopy(cx) }, adwButtonRegular, copyKey),
 					a.adwCompactButton(cx, func() string { return locales.RecoveryKeySave(cx) }, adwButtonRegular, saveKey),

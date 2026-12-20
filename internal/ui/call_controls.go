@@ -10,6 +10,7 @@ import (
 
 	"github.com/nsgo-dev/nsgo/audio"
 	"github.com/nsgo-dev/nsgo/base"
+	"github.com/nsgo-dev/nsgo/camera"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/microphone"
@@ -75,7 +76,7 @@ func (a *App) callNoticesButton(cx *core.Scope, testID string) core.Node {
 	open := core.NewSignal(cx, false)
 	noticeRow := func(icon func() *core.SVG, text func() string, warn bool) core.Node {
 		return core.View{
-			Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8},
+			Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(8)},
 			Children: []core.Node{
 				core.Icon{
 					SVG: icon(),
@@ -85,13 +86,13 @@ func (a *App) callNoticesButton(cx *core.Scope, testID string) core.Node {
 						if warn {
 							c = p.Warning
 						}
-						return core.Style{FontSize: 14, Color: c, FlexShrink: core.NoShrink}
+						return core.Style{FontSize: uiPt(14), Color: c, FlexShrink: core.NoShrink}
 					},
 				},
 				core.Text{
 					ContentFunc: text,
 					StyleFunc: func() core.Style {
-						return core.Style{FontSize: 12.5, Color: a.roles().Text, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}
+						return core.Style{FontSize: uiPt(12.5), Color: a.roles().Text, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}
 					},
 				},
 			},
@@ -110,9 +111,9 @@ func (a *App) callNoticesButton(cx *core.Scope, testID string) core.Node {
 				bg = p.Active
 			}
 			return core.Style{
-				Width:          core.Pt(28),
-				Height:         core.Pt(28),
-				CornerRadius:   7,
+				Width:          core.Pt(uiPt(28)),
+				Height:         core.Pt(uiPt(28)),
+				CornerRadius:   uiPt(7),
 				Background:     bg,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
@@ -147,7 +148,7 @@ func (a *App) callNoticesButton(cx *core.Scope, testID string) core.Node {
 					if st.UnknownStreams > 0 || st.SendHealth != state.CallSendOK || st.DirectCall == state.DirectCallDirect {
 						c = p.Warning
 					}
-					return core.Style{FontSize: 14, Color: c}
+					return core.Style{FontSize: uiPt(14), Color: c}
 				},
 			},
 		},
@@ -161,25 +162,25 @@ func (a *App) callNoticesButton(cx *core.Scope, testID string) core.Node {
 				OnOpenChange:  func(v bool, _ base.Reason) { open.Set(v) },
 				Placement:     core.PlaceTop,
 				Align:         core.AlignEnd,
-				Offset:        6,
-				Margin:        8,
+				Offset:        uiPt(6),
+				Margin:        uiPt(8),
 				LabelFunc:     label,
-				StartingStyle: core.Style{Opacity: core.Alpha(0), Transform: core.Transform{Scale: 0.96, TranslateY: 4}},
+				StartingStyle: core.Style{Opacity: core.Alpha(0), Transform: core.Transform{Scale: 0.96, TranslateY: uiPt(4)}},
 				EndingStyle:   core.Style{Opacity: core.Alpha(0), Transform: core.Transform{Scale: 0.98}},
 				PopupStyleFunc: func() core.Style {
 					p := a.roles()
 					return core.Style{
-						Width:        core.Pt(272),
+						Width:        core.Pt(uiPt(272)),
 						MaxWidth:     core.Pct(90),
-						Padding:      core.All(12),
-						Gap:          10,
-						CornerRadius: 12,
+						Padding:      core.All(uiPt(12)),
+						Gap:          uiPt(10),
+						CornerRadius: uiPt(12),
 						Background:   p.Popover,
 						BorderWidth:  1,
 						BorderColor:  p.Border,
 						Color:        p.Text,
 						FontFamily:   a.effectiveUIFontFamilyOverride(),
-						Shadows:      []core.BoxShadow{{Offset: core.Point{Y: 6}, Blur: 18, Color: p.Shadow}},
+						Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(6)}, Blur: uiPt(18), Color: p.Shadow}},
 						Transition: core.Transition{
 							Duration:   140 * time.Millisecond,
 							Easing:     snappyCurve,
@@ -229,7 +230,7 @@ func (a *App) callNoticesButton(cx *core.Scope, testID string) core.Node {
 						},
 					},
 					core.View{
-						Style: core.Style{Direction: core.Row, JustifyContent: core.JustifyEnd, Padding: core.Edges{Top: 2}},
+						Style: core.Style{Direction: core.Row, JustifyContent: core.JustifyEnd, Padding: core.Edges{Top: uiPt(2)}},
 						Children: []core.Node{
 							a.adwCompactButton(cx, func() string { return locales.CallSettings(cx) }, adwButtonRegular, func() {
 								open.Set(false)
@@ -319,7 +320,10 @@ func (a *App) callLeaveIconButton(cx *core.Scope, testID string) core.Node {
 			hovered.Set(false)
 			pressed.Set(false)
 		},
-		OnMouseDown: func(core.MouseButtonEvent) {
+		OnMouseDown: func(e core.MouseButtonEvent) {
+			if a.backMouseButton(cx, e) {
+				return
+			}
 			pressed.Set(true)
 		},
 		OnMouseUp: func(core.MouseButtonEvent) {
@@ -339,9 +343,9 @@ func (a *App) callLeaveIconButton(cx *core.Scope, testID string) core.Node {
 				bg = p.Danger
 			}
 			return core.Style{
-				Width:          core.Pt(32),
-				Height:         core.Pt(32),
-				CornerRadius:   8,
+				Width:          core.Pt(uiPt(32)),
+				Height:         core.Pt(uiPt(32)),
+				CornerRadius:   uiPt(8),
 				Background:     bg,
 				FlexShrink:     core.NoShrink,
 				AlignItems:     core.AlignCenter,
@@ -363,7 +367,7 @@ func (a *App) callLeaveIconButton(cx *core.Scope, testID string) core.Node {
 					if hovered.Get() || pressed.Get() {
 						fg = p.OnAccent
 					}
-					return core.Style{FontSize: 15, Color: fg}
+					return core.Style{FontSize: uiPt(15), Color: fg}
 				},
 			},
 		},
@@ -380,19 +384,27 @@ func (a *App) callCapabilityControls(cx *core.Scope) core.Node {
 				camOn := func() bool { return a.activeCall.Get().CameraOn }
 				btn := a.adwIconButtonFunc(cx,
 					func() *core.SVG {
+						if a.activeCall.Get().CameraPending {
+							return lucide.X()
+						}
 						if camOn() {
 							return lucide.Video()
 						}
 						return lucide.VideoOff()
 					},
 					func() string {
+						if a.activeCall.Get().CameraPending {
+							return locales.CommonCancel(cx)
+						}
 						if camOn() {
 							return locales.CallCameraOff(cx)
 						}
 						return locales.CallCameraOn(cx)
 					},
-					camOn,
-					nil,
+					camOn, func() {
+						msg := locales.CallCameraFailed(cx)
+						a.calls.ToggleVideo(state.CallStreamCamera, a.cameraVideoOptions(), func() { a.showToast(msg) })
+					},
 				)
 				btn.TestID = "call-camera-toggle"
 				return btn
@@ -404,24 +416,73 @@ func (a *App) callCapabilityControls(cx *core.Scope) core.Node {
 				sharing := func() bool { return a.activeCall.Get().ScreenSharing }
 				btn := a.adwIconButtonFunc(cx,
 					func() *core.SVG {
+						if a.activeCall.Get().ScreenPending {
+							return lucide.X()
+						}
 						if sharing() {
 							return lucide.ScreenShareOff()
 						}
 						return lucide.ScreenShare()
 					},
 					func() string {
+						if a.activeCall.Get().ScreenPending {
+							return locales.CommonCancel(cx)
+						}
 						if sharing() {
 							return locales.CallScreenShareStop(cx)
 						}
 						return locales.CallScreenShareStart(cx)
 					},
-					sharing,
-					nil,
+					sharing, func() {
+						msg := locales.CallScreenFailed(cx)
+						opts := a.screenVideoOptions()
+						// FIXME: re-enable once system audio capture is fixed.
+						// opts.Audio = opts.Audio && a.activeCall.Get().Capabilities.ScreenAudio
+						a.calls.ToggleVideo(state.CallStreamScreen, opts, func() { a.showToast(msg) })
+					},
 				)
 				btn.TestID = "call-screenshare-toggle"
 				return btn
 			},
 		},
+		// FIXME: re-enable once system audio capture is fixed.
+		// core.Show{
+		// 	When: func() bool {
+		// 		st := a.activeCall.Get()
+		// 		return st.Capabilities.ScreenShare && st.Capabilities.ScreenAudio
+		// 	},
+		// 	Then: func(cx *core.Scope) core.Node {
+		// 		audioOn := func() bool { return a.callPrefs.Get().ScreenAudio }
+		// 		locked := func() bool {
+		// 			st := a.activeCall.Get()
+		// 			return st.ScreenSharing || st.ScreenPending
+		// 		}
+		// 		btn := a.adwIconButtonFunc(cx,
+		// 			func() *core.SVG {
+		// 				if audioOn() {
+		// 					return lucide.Volume2()
+		// 				}
+		// 				return lucide.VolumeX()
+		// 			},
+		// 			func() string {
+		// 				if audioOn() {
+		// 					return locales.CallScreenAudioOff(cx)
+		// 				}
+		// 				return locales.CallScreenAudioOn(cx)
+		// 			},
+		// 			audioOn,
+		// 			func() {
+		// 				if locked() {
+		// 					return
+		// 				}
+		// 				a.setCallPrefs(func(p *config.CallPrefs) { p.ScreenAudio = !p.ScreenAudio })
+		// 			},
+		// 		)
+		// 		btn.Disabled = locked
+		// 		btn.TestID = "call-screenaudio-toggle"
+		// 		return btn
+		// 	},
+		// },
 	}
 }
 
@@ -435,13 +496,13 @@ func (a *App) callStageControlBar(cx *core.Scope) core.Node {
 			Direction:      core.Row,
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifyCenter,
-			Gap:            4,
+			Gap:            uiPt(4),
 		},
 		Children: []core.Node{
 			a.callMicButton(cx),
 			a.callCapabilityControls(cx),
 			a.callDevicesDropdown(cx, core.AlignCenter, "call-stage-devices", devLabel, devTrigger, true, true),
-			core.View{Style: core.Style{Width: core.Pt(8)}},
+			core.View{Style: core.Style{Width: core.Pt(uiPt(8))}},
 			a.callLeaveIconButton(cx, "call-stage-leave"),
 		},
 	}
@@ -452,7 +513,7 @@ func (a *App) callDockControls(cx *core.Scope) core.Node {
 	devLabel := func() string { return locales.CallDevices(cx) }
 	devTrigger := a.adwIconButtonFunc(cx, lucide.Settings2, devLabel, nil, nil)
 	return core.View{
-		Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 4},
+		Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(4)},
 		Children: []core.Node{
 			a.callMicButton(cx),
 			a.callCapabilityControls(cx),
@@ -466,6 +527,14 @@ func (a *App) callDockControls(cx *core.Scope) core.Node {
 func (a *App) callDevicesDropdown(cx *core.Scope, align core.Align, testID string, label func() string, trigger core.Node, includeInput, includeOutput bool) base.Menu {
 	open := core.NewSignal(cx, false)
 	inputs := core.NewSignalFunc(cx, microphone.Devices(), slices.Equal[[]microphone.Device])
+	cameras := core.NewSignalFunc(cx, []camera.Device(nil), slices.Equal[[]camera.Device])
+	refreshCameras := func() {
+		camera.Devices(cx, func(devices []camera.Device, err error) {
+			if err == nil {
+				cameras.Set(devices)
+			}
+		})
+	}
 
 	var children []core.Node
 	if includeInput {
@@ -506,6 +575,27 @@ func (a *App) callDevicesDropdown(cx *core.Scope, align core.Align, testID strin
 				}),
 		)
 	}
+	children = append(children, core.Show{
+		When: func() bool { return a.activeCall.Get().Capabilities.Video },
+		Then: func(cx *core.Scope) core.Node {
+			return core.Group{
+				a.adwContextMenuSeparator(),
+				a.adwContextMenuHeading(func() string { return locales.SettingsCamera(cx) }),
+				a.adwContextMenuRadioItemFunc(nil, func() string { return locales.CallSystemDefault(cx) },
+					func() bool { return a.callPrefs.Get().CameraDevice == "" },
+					func() { a.setCallPrefs(func(p *config.CallPrefs) { p.CameraDevice = "" }) }),
+				core.Each(cameras.Get, func(d camera.Device) string { return string(d.ID) },
+					func(cx *core.Scope, item func() camera.Device, _ func() int) core.Node {
+						return a.adwContextMenuRadioItemFunc(nil, func() string { return item().Name },
+							func() bool { return a.callPrefs.Get().CameraDevice == string(item().ID) },
+							func() {
+								devID := string(item().ID)
+								a.setCallPrefs(func(p *config.CallPrefs) { p.CameraDevice = devID })
+							})
+					}),
+			}
+		},
+	})
 	children = append(children,
 		a.adwContextMenuSeparator(),
 		a.adwContextMenuItemFunc(lucide.Settings, func() string { return locales.CallSettings(cx) }, func() { a.openSettingsTab("voice") }),
@@ -516,6 +606,9 @@ func (a *App) callDevicesDropdown(cx *core.Scope, align core.Align, testID strin
 	menu.OnOpenChange = func(v bool, _ base.Reason) {
 		if v && includeInput {
 			inputs.Set(microphone.Devices())
+		}
+		if v {
+			refreshCameras()
 		}
 		open.Set(v)
 	}

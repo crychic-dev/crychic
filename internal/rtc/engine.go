@@ -114,15 +114,15 @@ func (e *engine) playCue(c Cue) { e.cue.Store(newCuePlayer(c)) }
 func (e *engine) addStream(s *remoteStream) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	next := append(append([]*remoteStream(nil), *e.streams.Load()...), s)
+	next := slices.DeleteFunc(slices.Clone(*e.streams.Load()), func(old *remoteStream) bool { return old.identity == s.identity })
+	next = append(next, s)
 	e.streams.Store(&next)
 }
 
-// removeStream stops playing the stream with identity.
-func (e *engine) removeStream(identity string) {
+func (e *engine) removeStream(match func(*remoteStream) bool) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	next := slices.DeleteFunc(slices.Clone(*e.streams.Load()), func(s *remoteStream) bool { return s.identity == identity })
+	next := slices.DeleteFunc(slices.Clone(*e.streams.Load()), match)
 	e.streams.Store(&next)
 }
 
@@ -140,6 +140,9 @@ func (e *engine) streamSnapshots() []remoteStreamStats {
 func (e *engine) levels() map[string]float32 {
 	out := map[string]float32{}
 	for _, s := range *e.streams.Load() {
+		if s.screenAudio {
+			continue
+		}
 		out[s.identity] = s.Level()
 	}
 	return out

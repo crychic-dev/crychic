@@ -7,6 +7,7 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -30,8 +31,10 @@ const sfuConnectTimeout = 15 * time.Second
 
 // sfuEvents is what a connection reports back to its call.
 type sfuEvents struct {
-	trackSubscribed   func(conn *sfuConn, identity string, encrypted bool, muted func() bool, track *webrtc.TrackRemote)
-	trackUnsubscribed func(identity string)
+	video             func(*sfuConn, *webrtc.TrackRemote, *lksdk.RemoteTrackPublication, *lksdk.RemoteParticipant)
+	muteVideo         func(*webrtc.TrackRemote, bool)
+	trackSubscribed   func(conn *sfuConn, identity string, encrypted, screenAudio bool, muted func() bool, track *webrtc.TrackRemote)
+	trackUnsubscribed func(track *webrtc.TrackRemote)
 	participantsSeen  func()
 	quality           func(livekit.ConnectionQuality)
 	disconnected      func(conn *sfuConn)
@@ -46,7 +49,7 @@ type sfuConn struct {
 	room *lksdk.Room
 }
 
-func connectSFU(ctx context.Context, url, endpoint, token string, ev sfuEvents) (*sfuConn, error) {
+func connectSFU(ctx context.Context, url, endpoint, token string, ev sfuEvents, options ...lksdk.ConnectOption) (*sfuConn, error) {
 	c := &sfuConn{url: url, host: sfuHostFromURL(endpoint)}
 	factory, err := c.statsFactory()
 	if err != nil {
@@ -54,15 +57,32 @@ func connectSFU(ctx context.Context, url, endpoint, token string, ev sfuEvents) 
 	}
 	cb := lksdk.NewRoomCallback()
 	cb.OnTrackSubscribed = func(track *webrtc.TrackRemote, pub *lksdk.RemoteTrackPublication, rp *lksdk.RemoteParticipant) {
-		if track.Kind() != webrtc.RTPCodecTypeAudio {
+		if track.Kind() == webrtc.RTPCodecTypeVideo {
+			ev.video(c, track, pub, rp)
+			return
+		}
+		if track.Kind() != webrtc.RTPCodecTypeAudio || !strings.EqualFold(track.Codec().MimeType, webrtc.MimeTypeOpus) {
+			return
+		}
+		src := pub.Source()
+		if src != livekit.TrackSource_MICROPHONE && src != livekit.TrackSource_UNKNOWN && src != livekit.TrackSource_SCREEN_SHARE_AUDIO {
 			return
 		}
 		encrypted := pub.TrackInfo() != nil && pub.TrackInfo().Encryption != livekit.Encryption_NONE
-		ev.trackSubscribed(c, rp.Identity(), encrypted, pub.IsMuted, track)
+		ev.trackSubscribed(c, rp.Identity(), encrypted, src == livekit.TrackSource_SCREEN_SHARE_AUDIO, pub.IsMuted, track)
 	}
-	cb.OnTrackUnsubscribed = func(_ *webrtc.TrackRemote, _ *lksdk.RemoteTrackPublication, rp *lksdk.RemoteParticipant) {
-		ev.trackUnsubscribed(rp.Identity())
+	cb.OnTrackUnsubscribed = func(track *webrtc.TrackRemote, _ *lksdk.RemoteTrackPublication, _ *lksdk.RemoteParticipant) {
+		ev.trackUnsubscribed(track)
 	}
+	videoMute := func(pub lksdk.TrackPublication, _ lksdk.Participant) {
+		if p, ok := pub.(*lksdk.RemoteTrackPublication); ok && p.Kind() == lksdk.TrackKindVideo {
+			if t := p.TrackRemote(); t != nil {
+				ev.muteVideo(t, p.IsMuted())
+			}
+		}
+	}
+	cb.OnTrackMuted = videoMute
+	cb.OnTrackUnmuted = videoMute
 	cb.OnParticipantConnected = func(*lksdk.RemoteParticipant) { ev.participantsSeen() }
 	cb.OnParticipantDisconnected = func(*lksdk.RemoteParticipant) { ev.participantsSeen() }
 	cb.OnConnectionQualityChanged = func(update *livekit.ConnectionQualityInfo, p lksdk.Participant) {
@@ -78,6 +98,7 @@ func connectSFU(ctx context.Context, url, endpoint, token string, ev sfuEvents) 
 	ctx, cancel := context.WithTimeout(ctx, sfuConnectTimeout)
 	defer cancel()
 	opts := append(sfuConnectOptions(netproxy.Default()), lksdk.WithInterceptors([]interceptor.Factory{factory}), lksdk.WithIncludeDefaultInterceptors(true))
+	opts = append(opts, options...)
 	if err := c.room.JoinWithContextAndToken(ctx, endpoint, token, opts...); err != nil {
 		return nil, err
 	}

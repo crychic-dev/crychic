@@ -4,11 +4,15 @@
 package ui
 
 import (
+	"maps"
 	"slices"
 
 	"github.com/nsgo-dev/nsgo/audio"
+	"github.com/nsgo-dev/nsgo/camera"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/microphone"
+	// FIXME: re-enable once system audio capture is fixed.
+	// "github.com/nsgo-dev/nsgo/screencapture"
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
@@ -67,12 +71,23 @@ func (s *settingsState) voicePage(cx *core.Scope) core.Node {
 			return a.adwComboRowFunc(cx, title, func() string { return deviceName(current(), names) }, nil, testID, items...)
 		})
 	}
+	cameras := core.NewSignalFunc(cx, map[string]string{}, maps.Equal[map[string]string, map[string]string])
+	camera.Devices(cx, func(devices []camera.Device, err error) {
+		if err != nil {
+			return
+		}
+		names := make(map[string]string, len(devices))
+		for _, d := range devices {
+			names[string(d.ID)] = d.Name
+		}
+		cameras.Set(names)
+	})
 	inputModes := []adwToggleOption{
 		{LabelFunc: func() string { return locales.SettingsVoiceActivity(cx) }, Active: func() bool { return !prefs().PushToTalk }, OnPress: func() { s.setPushToTalk(false) }},
 		{LabelFunc: func() string { return locales.SettingsVoicePushToTalk(cx) }, Active: func() bool { return prefs().PushToTalk }, OnPress: func() { s.setPushToTalk(true) }},
 	}
 	return core.View{
-		Style: core.Style{Padding: core.Edges{Left: 20, Top: 4, Right: 20, Bottom: 20}, Gap: 18},
+		Style: core.Style{Padding: core.Edges{Left: uiPt(20), Top: uiPt(4), Right: uiPt(20), Bottom: uiPt(20)}, Gap: uiPt(18)},
 		Children: []core.Node{
 			a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsVoiceDevices(cx) }, nil,
 				deviceRow(func() string { return locales.CallMicrophone(cx) }, "voice-input", inputs,
@@ -109,6 +124,28 @@ func (s *settingsState) voicePage(cx *core.Scope) core.Node {
 							func() string { return a.pushToTalkKey() }, s.pushToTalkKeyRow(cx))
 					},
 				},
+			),
+			a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsCamera(cx) }, nil,
+				deviceRow(func() string { return locales.SettingsCameraDevice(cx) }, "camera-device",
+					func(*core.Scope) map[string]string { return cameras.Get() },
+					func() string { return prefs().CameraDevice }, func(id string) {
+						update(func(p *config.CallPrefs) { p.CameraDevice = id })
+					}),
+				s.videoSetting(cx, "calls.camera_height", locales.SettingsResolution, "p", func(p *config.CallPrefs) *int { return &p.CameraHeight }),
+				s.videoSetting(cx, "calls.camera_fps", locales.SettingsFrameRate, " FPS", func(p *config.CallPrefs) *int { return &p.CameraFPS }),
+				s.cameraPreview(cx)),
+			a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsScreenSharing(cx) }, nil,
+				s.videoSetting(cx, "calls.screen_height", locales.SettingsResolution, "p", func(p *config.CallPrefs) *int { return &p.ScreenHeight }),
+				s.videoSetting(cx, "calls.screen_fps", locales.SettingsFrameRate, " FPS", func(p *config.CallPrefs) *int { return &p.ScreenFPS }),
+				// FIXME: re-enable once system audio capture is fixed.
+				// core.Show{
+				// 	When: func() bool { return screencapture.AudioSupported(cx) },
+				// 	Then: func(cx *core.Scope) core.Node {
+				// 		return a.lockableSwitch(cx, "calls.screen_audio", a.adwSwitchRowFunc(cx, func() string { return locales.SettingsScreenAudio(cx) }, nil,
+				// 			func() bool { return prefs().ScreenAudio }, nil,
+				// 			func(on bool) { update(func(p *config.CallPrefs) { p.ScreenAudio = on }) }), func() string { return locales.SettingsScreenAudio(cx) })
+				// 	},
+				// },
 			),
 			a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsTabNotifications(cx) }, nil,
 				a.lockableSwitch(cx, "calls.ringtone", a.adwSwitchRowFunc(cx, func() string { return locales.SettingsVoiceRingtone(cx) }, nil,

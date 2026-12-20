@@ -2,9 +2,15 @@ name: Crychic
 id: crychic.moe
 # matrix.db and the cache must never be open in two processes, dev builds included.
 single_instance: strict
+icon:
+  android:
+    foreground: ../../assets/logo/android/crychic_foreground.png
+    background: "#fdf8ee"
+    monochrome: ../../assets/logo/android/crychic_monochrome.png
 apple:
   info:
     # Localized by the catalogs' message of the same key.
+    NSCameraUsageDescription: Crychic uses the camera for video calls.
     NSMicrophoneUsageDescription: Crychic uses the microphone for voice calls and voice messages.
 windows:
   publisher: Crychic Contributors

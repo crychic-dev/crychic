@@ -4,10 +4,12 @@
 package ui
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"sync"
 
 	"github.com/nsgo-dev/nsgo/base"
@@ -30,10 +32,13 @@ const (
 	downloadFailed
 )
 
+// downloadItem is one row of the transfers list: a download, an image pack
+// export, or a composer upload when UploadID is set.
 type downloadItem struct {
 	AccountID     string
 	MXC           id.ContentURIString
 	ExportKey     string
+	UploadID      int
 	Filename      string
 	MIME          string
 	Path          string
@@ -42,15 +47,21 @@ type downloadItem struct {
 	RoomAbbr      string
 	RoomAvatarMXC id.ContentURIString
 	RoomColorIdx  int
-	Downloaded    int64
-	Total         int64
-	Status        downloadStatus
-	Error         string
+	// Downloaded is the bytes moved so far, sent for an upload.
+	Downloaded int64
+	Total      int64
+	Status     downloadStatus
+	Error      string
+	// UploadErr is why an upload failed.
+	UploadErr error
 	// Openable is safeToOpen of the saved file.
 	Openable bool
 }
 
 func (d downloadItem) key() string {
+	if d.UploadID != 0 {
+		return uploadTransferKey(d.UploadID)
+	}
 	if d.ExportKey != "" {
 		return d.ExportKey
 	}
@@ -77,6 +88,10 @@ func (a *App) bumpDownloads() {
 	}
 }
 
+func uploadTransferKey(uploadID int) string {
+	return "upload:" + strconv.Itoa(uploadID)
+}
+
 func (a *App) downloadForMXC(mxc id.ContentURIString) (downloadItem, bool) {
 	if mxc == "" {
 		return downloadItem{}, false
@@ -87,7 +102,7 @@ func (a *App) downloadForMXC(mxc id.ContentURIString) (downloadItem, bool) {
 	a.dlMu.RLock()
 	defer a.dlMu.RUnlock()
 	for _, it := range a.downloads {
-		if it.MXC == mxc {
+		if it.UploadID == 0 && it.MXC == mxc {
 			return it, true
 		}
 	}
@@ -190,7 +205,11 @@ func (a *App) openDownload(cx *core.Scope, it downloadItem) {
 		openable := safeToOpen(it.Path)
 		cx.Post(func() {
 			if !openable {
-				a.revealSavedFile(cx, it.Path)
+				if isMobilePlatform(cx) {
+					a.shareDownload(cx, it)
+				} else {
+					a.revealSavedFile(cx, it.Path)
+				}
 				return
 			}
 			cx.OpenFile(core.SharedFile{Path: it.Path}, func(opened bool, err error) {
@@ -205,11 +224,83 @@ func (a *App) openDownload(cx *core.Scope, it downloadItem) {
 }
 
 func (a *App) revealSavedFile(cx *core.Scope, path string) {
+	if isMobilePlatform(cx) {
+		a.shareFile(cx, path, filepath.Base(path), "")
+		return
+	}
 	desktop.RevealFile(cx, path, func(err error) {
 		if err != nil {
 			a.showErrorToast(err, locales.DlOpenFailed(cx, formatMatrixError(locales.For(cx), err)))
 		}
 	})
+}
+
+func (a *App) shareFile(cx *core.Scope, path, name, mimeType string) {
+	if path == "" {
+		return
+	}
+	name = cmp.Or(name, filepath.Base(path))
+	mimeType = cmp.Or(mimeType, inferFileMIME(name, path, "", nil))
+	cx.Share(core.ShareOptions{Files: []core.SharedFile{{
+		Path: path,
+		Name: name,
+		MIME: mimeType,
+	}}}, func(shown bool, err error) {
+		switch {
+		case err != nil:
+			a.showErrorToast(err, locales.DlShareFailed(cx, formatMatrixError(locales.For(cx), err)))
+		case !shown:
+			a.showToast(locales.DlShareUnavailable(cx))
+		}
+	})
+}
+
+func (a *App) shareDownload(cx *core.Scope, it downloadItem) {
+	a.shareFile(cx, it.Path, it.Filename, it.MIME)
+}
+
+// activateSavedDownload opens or shares a finished download on mobile, and
+// reveals it in the file manager on desktop.
+func (a *App) activateSavedDownload(cx *core.Scope, it downloadItem) {
+	if isMobilePlatform(cx) {
+		if it.Openable {
+			a.openDownload(cx, it)
+		} else {
+			a.shareDownload(cx, it)
+		}
+		return
+	}
+	a.revealSavedFile(cx, it.Path)
+}
+
+func (a *App) savedDownloadIcon(cx *core.Scope, it downloadItem) *core.SVG {
+	if isMobilePlatform(cx) {
+		if it.Openable {
+			return lucide.ExternalLink()
+		}
+		return lucide.Share2()
+	}
+	return lucide.FolderOpen()
+}
+
+func (a *App) savedDownloadLabel(cx *core.Scope, it downloadItem) string {
+	if isMobilePlatform(cx) {
+		if it.Openable {
+			return locales.AttachOpenInAppLower(cx)
+		}
+		return locales.DlShare(cx)
+	}
+	return locales.DlShowInFolderLower(cx)
+}
+
+func (a *App) savedDownloadMenuLabel(cx *core.Scope, it downloadItem) string {
+	if isMobilePlatform(cx) {
+		if it.Openable {
+			return locales.AttachOpenInApp(cx)
+		}
+		return locales.DlShare(cx)
+	}
+	return locales.DlShowInFolder(cx)
 }
 
 // savedAttachment is the finished download of m.
@@ -232,39 +323,13 @@ func (a *App) openAttachment(cx *core.Scope, m *state.Message) {
 // downloadOrRevealAttachment saves m into Downloads, or shows the saved copy
 // in the file manager.
 func (a *App) downloadOrRevealAttachment(cx *core.Scope, m *state.Message) {
-	if m == nil || m.MediaMXC == "" || a.matrix == nil {
-		return
-	}
-	mxc := m.MediaMXC
-	if dl, ok := a.downloadForMXC(mxc); ok {
-		if dl.Status == downloadActive {
-			return
-		}
-		if dl.Status == downloadDone && dl.Path != "" {
-			if _, err := os.Stat(dl.Path); err == nil {
-				a.revealSavedFile(cx, dl.Path)
-				return
-			}
-			a.removeDownload(string(mxc))
-		}
-	}
-
-	name := attachmentTitle(locales.For(cx), m)
-	encFile := m.MediaFile
-	mime := m.MediaMime
-	expected := m.MediaSize
-
-	item := a.makeDownloadItem(m.RoomID, name, mime)
-	item.MXC = mxc
-	item.Total = expected
-	media := a.matrix.Media()
-	a.runDownload(item, func(dir string, progress func(int64, int64)) (string, error) {
-		return media.DownloadAttachment(context.Background(), mxc, encFile, name, dir, expected, progress)
-	})
+	a.downloadAttachment(cx, m, a.activateSavedDownload, nil)
 }
 
 // saveAttachmentAs asks where to save m, then downloads it there with its
-// progress in Downloads.
+// progress in Transfers. Mobile platforms cannot name a destination before
+// downloading, so the file downloads into the app's storage and the system
+// save dialog copies it to where the user chooses.
 func (a *App) saveAttachmentAs(cx *core.Scope, m *state.Message) {
 	if m == nil || m.MediaMXC == "" || a.matrix == nil {
 		return
@@ -273,6 +338,12 @@ func (a *App) saveAttachmentAs(cx *core.Scope, m *state.Message) {
 		return
 	}
 	name := matrix.SanitizeFilename(attachmentTitle(locales.For(cx), m))
+	if isMobilePlatform(cx) {
+		a.downloadAttachmentForSave(cx, m, func(cx *core.Scope, dl downloadItem) {
+			a.saveDownload(cx, dl, name, false)
+		})
+		return
+	}
 	cx.ChooseSaveDestination(core.SaveOptions{Name: name, Start: a.downloadsDir()}, func(path string, err error) {
 		if err != nil {
 			a.showErrorToast(err, locales.DlFailedDetail(cx, formatMatrixError(locales.For(cx), err)))
@@ -292,20 +363,97 @@ func (a *App) saveAttachmentAs(cx *core.Scope, m *state.Message) {
 	})
 }
 
-func (a *App) attachmentMenuActions(msgAt func() *state.Message) (download, saveAs, open messageMenuAction) {
+// downloadAttachmentForSave downloads m into the app's storage when needed,
+// then calls export on the engine goroutine with the finished download.
+func (a *App) downloadAttachmentForSave(cx *core.Scope, m *state.Message, export func(*core.Scope, downloadItem)) {
+	a.downloadAttachment(cx, m, export, export)
+}
+
+func (a *App) downloadAttachment(cx *core.Scope, m *state.Message, onExisting, onDownloaded func(*core.Scope, downloadItem)) {
+	if m == nil || m.MediaMXC == "" || a.matrix == nil {
+		return
+	}
+	mxc := m.MediaMXC
+	if dl, ok := a.downloadForMXC(mxc); ok {
+		if dl.Status == downloadActive {
+			return
+		}
+		if dl.Status == downloadDone && dl.Path != "" {
+			if _, err := os.Stat(dl.Path); err == nil {
+				if onExisting != nil {
+					onExisting(cx, dl)
+				}
+				return
+			}
+			a.removeDownload(string(mxc))
+		}
+	}
+	name := attachmentTitle(locales.For(cx), m)
+	encFile := m.MediaFile
+	expected := m.MediaSize
+	item := a.makeDownloadItem(m.RoomID, name, m.MediaMime)
+	item.MXC = mxc
+	item.Total = expected
+	media := a.matrix.Media()
+	a.runDownloadThen(item, func(dir string, progress func(int64, int64)) (string, error) {
+		return media.DownloadAttachment(context.Background(), mxc, encFile, name, dir, expected, progress)
+	}, onDownloaded)
+}
+
+// exportDownload saves a finished download to the system photo library for
+// images and through the system save dialog for other files.
+func (a *App) exportDownload(cx *core.Scope, dl downloadItem, name string) {
+	a.saveDownload(cx, dl, name, true)
+}
+
+func (a *App) saveDownload(cx *core.Scope, it downloadItem, name string, preferPhoto bool) {
+	if it.Path == "" {
+		return
+	}
+	name = cmp.Or(name, it.Filename, filepath.Base(it.Path))
+	mimeType := cmp.Or(it.MIME, inferFileMIME(name, it.Path, "", nil))
+	onResult := func(saved bool, path string, err error) {
+		a.showSaveResult(cx, saved, path, name, err)
+	}
+	if preferPhoto {
+		if photoMIME, ok := photoSaveMIME(mimeType, name); ok {
+			cx.SavePhoto(core.PhotoSaveOptions{Name: name, MIME: photoMIME, Path: it.Path}, onResult)
+			return
+		}
+	}
+	cx.SaveFile(core.SaveOptions{Path: it.Path, Name: name, MIME: mimeType}, onResult)
+}
+
+func (a *App) saveDownloadAs(cx *core.Scope, it downloadItem) {
+	a.saveDownload(cx, it, it.Filename, false)
+}
+
+func (a *App) shareAttachment(cx *core.Scope, m *state.Message) {
+	a.downloadAttachmentForSave(cx, m, a.shareDownload)
+}
+
+func (a *App) attachmentMenuActions(msgAt func() *state.Message) (download, saveAs, open, share messageMenuAction) {
 	available := func() bool { m := msgAt(); return m != nil && !m.IsRedacted && m.MediaMXC != "" }
-	saved := func() bool { _, ok := a.savedAttachment(msgAt()); return ok }
+	downloading := func() bool {
+		m := msgAt()
+		if m == nil {
+			return false
+		}
+		dl, ok := a.downloadForMXC(m.MediaMXC)
+		return ok && dl.Status == downloadActive
+	}
+	saved := func() (downloadItem, bool) { return a.savedAttachment(msgAt()) }
 	download = messageMenuAction{
 		ID: "download", When: available,
 		Icon: func() *core.SVG {
-			if saved() {
-				return lucide.FolderOpen()
+			if dl, ok := saved(); ok {
+				return a.savedDownloadIcon(a.chatRootScope(), dl)
 			}
 			return lucide.Download()
 		},
 		Label: func(cx *core.Scope) string {
-			if saved() {
-				return locales.DlShowInFolder(cx)
+			if dl, ok := saved(); ok {
+				return a.savedDownloadMenuLabel(cx, dl)
 			}
 			return locales.AttachDownload(cx)
 		},
@@ -315,25 +463,49 @@ func (a *App) attachmentMenuActions(msgAt func() *state.Message) (download, save
 		ID: "save-as", Icon: lucide.Save, Label: locales.AttachSaveAs, When: available,
 		OnSelect: func(cx *core.Scope) { a.saveAttachmentAs(cx, msgAt()) },
 	}
+	// On mobile, the primary saved-download action already opens openable files
+	// and shares non-openable ones, so hide the secondary action that would
+	// duplicate it.
 	open = messageMenuAction{
 		ID: "open-in-app", Icon: lucide.ExternalLink, Label: locales.AttachOpenInApp,
-		When:     func() bool { dl, ok := a.savedAttachment(msgAt()); return ok && dl.Openable },
+		When:     func() bool { dl, ok := saved(); return ok && dl.Openable && !a.mobilePlatform() },
 		OnSelect: func(cx *core.Scope) { a.openAttachment(cx, msgAt()) },
 	}
-	return download, saveAs, open
+	share = messageMenuAction{
+		ID: "share", Icon: lucide.Share2, Label: locales.DlShare,
+		When: func() bool {
+			if dl, ok := saved(); ok && !dl.Openable {
+				return false
+			}
+			return available() && !downloading() && a.mobilePlatform()
+		},
+		OnSelect: func(cx *core.Scope) { a.shareAttachment(cx, msgAt()) },
+	}
+	return download, saveAs, open, share
 }
 
 func (a *App) attachmentMenuItems(cx *core.Scope, msgAt func() *state.Message) core.Node {
-	download, saveAs, open := a.attachmentMenuActions(msgAt)
+	download, saveAs, open, share := a.attachmentMenuActions(msgAt)
 	item := func(cx *core.Scope, action messageMenuAction) core.Node {
 		return a.adwContextMenuItemFunc(action.Icon, func() string { return action.Label(cx) }, func() { action.OnSelect(cx) })
 	}
 	return core.Show{
 		When: func() bool { _, ok := a.savedAttachment(msgAt()); return ok },
 		Then: func(cx *core.Scope) core.Node {
-			return core.Group{item(cx, download), core.Show{When: open.When, Then: func(cx *core.Scope) core.Node { return item(cx, open) }}, item(cx, saveAs)}
+			return core.Group{
+				item(cx, download),
+				core.Show{When: open.When, Then: func(cx *core.Scope) core.Node { return item(cx, open) }},
+				core.Show{When: share.When, Then: func(cx *core.Scope) core.Node { return item(cx, share) }},
+				item(cx, saveAs),
+			}
 		},
-		Else: func(cx *core.Scope) core.Node { return core.Group{item(cx, download), item(cx, saveAs)} },
+		Else: func(cx *core.Scope) core.Node {
+			return core.Group{
+				item(cx, download),
+				core.Show{When: share.When, Then: func(cx *core.Scope) core.Node { return item(cx, share) }},
+				item(cx, saveAs),
+			}
+		},
 	}
 }
 
@@ -368,11 +540,18 @@ func (a *App) makeDownloadItem(roomID id.RoomID, name, mime string) downloadItem
 	}
 }
 
-// runDownload shows item in Downloads and runs save off the engine goroutine,
+// runDownload shows item in Transfers and runs save off the engine goroutine,
 // with the folder it saves into: the user's Downloads folder as the system
 // names it, XDG_DOWNLOAD_DIR on Linux, or "" for the media manager's
 // ~/Downloads where it names none.
 func (a *App) runDownload(item downloadItem, save func(dir string, progress func(int64, int64)) (string, error)) {
+	a.runDownloadThen(item, save, nil)
+}
+
+// runDownloadThen is runDownload with an optional callback on the engine
+// goroutine after the file is downloaded. With onDone set, the caller
+// decides how to report the finished download.
+func (a *App) runDownloadThen(item downloadItem, save func(dir string, progress func(int64, int64)) (string, error), onDone func(*core.Scope, downloadItem)) {
 	for _, current := range a.listDownloads() {
 		if current.key() == item.key() && current.Status == downloadActive {
 			return
@@ -406,6 +585,10 @@ func (a *App) runDownload(item downloadItem, save func(dir string, progress func
 				cur.Downloaded, cur.Total = info.Size(), info.Size()
 			}
 			a.upsertDownload(cur)
+			if onDone != nil {
+				onDone(cx, cur)
+				return
+			}
 			a.showToast(locales.DlSavedToast(cx, cur.Filename))
 		})
 	}()
@@ -427,8 +610,8 @@ func (a *App) downloadsDialog(cx *core.Scope) core.Node {
 			a.downloadsOpen.Set(open)
 		},
 		TitleFunc: func() string { return locales.DlTitle(cx) },
-		Width:     420,
-		Height:    460,
+		Width:     uiPt(420),
+		Height:    uiPt(460),
 		HeaderExtra: []core.Node{
 			core.Show{
 				When: hasFinished,
@@ -448,7 +631,7 @@ func (a *App) downloadsDialog(cx *core.Scope) core.Node {
 						Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0)},
 						Children: []core.Node{
 							core.View{
-								Style: core.Style{Padding: core.All(12), Gap: 8},
+								Style: core.Style{Padding: core.All(uiPt(12)), Gap: uiPt(8)},
 								Children: []core.Node{
 									core.Show{When: func() bool { return a.updateListed(cx) }, Then: a.updateRow},
 									core.Each(a.listDownloads, func(it downloadItem) string { return it.key() }, func(cx *core.Scope, item func() downloadItem, _ func() int) core.Node {
@@ -463,7 +646,7 @@ func (a *App) downloadsDialog(cx *core.Scope) core.Node {
 					return core.View{
 						Style: core.Style{FlexGrow: 1, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 						Children: []core.Node{
-							a.adwStatusPageFunc(cx, lucide.Download, func() string { return locales.DlNoDownloadsTitle(cx) }, func() string { return locales.DlNoDownloadsDesc(cx) }),
+							a.adwStatusPageFunc(cx, lucide.ArrowDownUp, func() string { return locales.DlNoTransfersTitle(cx) }, func() string { return locales.DlNoTransfersDesc(cx) }),
 						},
 					}
 				},
@@ -475,6 +658,9 @@ func (a *App) downloadsDialog(cx *core.Scope) core.Node {
 func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 	statusSubtitle := func() string {
 		it := item()
+		if it.UploadID != 0 {
+			return uploadTransferSubtitle(cx, it)
+		}
 		switch it.Status {
 		case downloadActive:
 			if it.ExportKey != "" && it.Total > 0 {
@@ -506,9 +692,9 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 			return core.Style{
 				Direction:    core.Row,
 				AlignItems:   core.AlignCenter,
-				Gap:          10,
-				Padding:      edgesXY(12, 10),
-				CornerRadius: 10,
+				Gap:          uiPt(10),
+				Padding:      edgesXY(uiPt(12), uiPt(10)),
+				CornerRadius: uiPt(10),
 				Background:   p.Card,
 				BorderWidth:  1,
 				BorderColor:  p.Border,
@@ -519,9 +705,9 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 			core.View{
 				StyleFunc: func() core.Style {
 					return core.Style{
-						Width:          core.Pt(34),
-						Height:         core.Pt(34),
-						CornerRadius:   8,
+						Width:          core.Pt(uiPt(34)),
+						Height:         core.Pt(uiPt(34)),
+						CornerRadius:   uiPt(8),
 						Background:     a.roles().Hover,
 						AlignItems:     core.AlignCenter,
 						JustifyContent: core.JustifyCenter,
@@ -531,21 +717,21 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 					core.Icon{
 						SVG: lucide.FileText(),
 						StyleFunc: func() core.Style {
-							return core.Style{FontSize: 16, Color: a.roles().TextSecondary}
+							return core.Style{FontSize: uiPt(16), Color: a.roles().TextSecondary}
 						},
 					},
 				},
 			},
-			// Filename + "From <room icon> <room name>" + live progress / status
+			// Filename + "From/To <room icon> <room name>" + live progress / status
 			core.View{
-				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: 3},
+				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: uiPt(3)},
 				Children: []core.Node{
 					core.Text{
 						ContentFunc: func() string { return item().Filename },
 						MaxLines:    1,
 						StyleFunc: func() core.Style {
 							return core.Style{
-								FontSize:   13.5,
+								FontSize:   uiPt(13.5),
 								FontWeight: core.FontWeightSemibold,
 								Color:      a.roles().Text,
 							}
@@ -570,13 +756,18 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 								Style: core.Style{
 									Direction:  core.Row,
 									AlignItems: core.AlignCenter,
-									Gap:        5,
+									Gap:        uiPt(5),
 								},
 								Children: []core.Node{
 									core.Text{
-										ContentFunc: func() string { return locales.DlFrom(cx) },
+										ContentFunc: func() string {
+											if item().UploadID != 0 {
+												return locales.DlTo(cx)
+											}
+											return locales.DlFrom(cx)
+										},
 										StyleFunc: func() core.Style {
-											return core.Style{FontSize: 11.5, Color: a.roles().TextSubtle}
+											return core.Style{FontSize: uiPt(11.5), Color: a.roles().TextSubtle}
 										},
 									},
 									a.adwAvatar(
@@ -584,7 +775,7 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 										func() id.ContentURIString { return item().RoomAvatarMXC },
 										func() string { return item().RoomAbbr },
 										func() int { return item().RoomColorIdx },
-										15, 999, 8.5,
+										uiPt(15), uiPt(999), uiPt(8.5),
 									),
 									core.Text{
 										ContentFunc: func() string { return item().RoomName },
@@ -593,7 +784,7 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 											return core.Style{
 												FlexGrow:   1,
 												MinWidth:   core.Pt(0),
-												FontSize:   11.5,
+												FontSize:   uiPt(11.5),
 												FontWeight: core.FontWeightMedium,
 												Color:      a.roles().TextSecondary,
 											}
@@ -612,7 +803,7 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 							if item().Status == downloadFailed {
 								c = p.Danger
 							}
-							return core.Style{FontSize: 11.5, Color: c}
+							return core.Style{FontSize: uiPt(11.5), Color: c}
 						},
 					},
 				},
@@ -622,13 +813,13 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 				When: func() bool { return item().Status == downloadActive },
 				Then: func(cx *core.Scope) core.Node {
 					return core.View{
-						Style: core.Style{Width: core.Pt(28), Height: core.Pt(28), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
+						Style: core.Style{Width: core.Pt(uiPt(28)), Height: core.Pt(uiPt(28)), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 						Children: []core.Node{
 							nsui.ProgressRing{
 								Value:         func() float32 { return item().progressPct() },
 								Indeterminate: func() bool { return item().Total <= 0 },
-								Size:          20,
-								LineWidth:     2.2,
+								Size:          uiPt(20),
+								LineWidth:     uiPt(2.2),
 								Tint:          func() core.Color { return a.roles().Accent },
 							},
 						},
@@ -639,7 +830,7 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 						When: func() bool { return item().Status == downloadDone && item().Path != "" },
 						Then: func(cx *core.Scope) core.Node {
 							return core.View{
-								Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 2},
+								Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(2)},
 								Children: []core.Node{
 									core.Show{
 										When: func() bool { return item().Openable },
@@ -649,10 +840,19 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 											})
 										},
 									},
-									a.adwIconButtonFunc(cx, lucide.FolderOpen, func() string { return locales.DlShowInFolderLower(cx) }, nil, func() {
-										it := item()
-										a.revealSavedFile(cx, it.Path)
-									}),
+									core.Show{
+										When: func() bool { return isMobilePlatform(cx) },
+										Then: func(cx *core.Scope) core.Node {
+											return a.adwIconButtonFunc(cx, lucide.Share2, func() string { return locales.DlShare(cx) }, nil, func() {
+												a.shareDownload(cx, item())
+											})
+										},
+										Else: func(cx *core.Scope) core.Node {
+											return a.adwIconButtonFunc(cx, lucide.FolderOpen, func() string { return locales.DlShowInFolderLower(cx) }, nil, func() {
+												a.revealSavedFile(cx, item().Path)
+											})
+										},
+									},
 								},
 							}
 						},
@@ -678,10 +878,24 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 							})
 						},
 					},
-					a.adwContextMenuItemFunc(lucide.FolderOpen, func() string { return locales.DlShowInFolder(cx) }, func() {
-						it := item()
-						a.revealSavedFile(cx, it.Path)
-					}),
+					core.Show{
+						When: func() bool { return isMobilePlatform(cx) },
+						Then: func(cx *core.Scope) core.Node {
+							return core.Group{
+								a.adwContextMenuItemFunc(lucide.Share2, func() string { return locales.DlShare(cx) }, func() {
+									a.shareDownload(cx, item())
+								}),
+								a.adwContextMenuItemFunc(lucide.Save, func() string { return locales.AttachSaveAs(cx) }, func() {
+									a.saveDownloadAs(cx, item())
+								}),
+							}
+						},
+						Else: func(cx *core.Scope) core.Node {
+							return a.adwContextMenuItemFunc(lucide.FolderOpen, func() string { return locales.DlShowInFolder(cx) }, func() {
+								a.revealSavedFile(cx, item().Path)
+							})
+						},
+					},
 					a.adwContextMenuSeparator(),
 				}
 			},
@@ -703,7 +917,8 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 	)
 }
 
-// transferState holds the download and upload queues.
+// transferState holds the download and upload queues. downloads is the
+// transfers list; composer uploads are mirrored into it.
 type transferState struct {
 	dlMu      sync.RWMutex
 	downloads []downloadItem
@@ -712,15 +927,23 @@ type transferState struct {
 	uploads   []*pendingUpload
 	ulNextID  int
 	ulRev     *core.Signal[uint64]
+	// ulListed is the state of each upload last written to the transfers list.
+	ulListed map[int]uploadListing
 }
 
 // downloadsDir is the user's Downloads folder as the system names it, or ""
-// where it names none.
+// where it names none. Mobile platforms have no user Downloads folder the
+// app can write to, so downloads stay in the app's cache until saved or
+// shared.
 func (a *App) downloadsDir() string {
-	a.scopeMu.RLock()
-	cx := a.rootCx
-	a.scopeMu.RUnlock()
+	cx := a.chatRootScope()
 	if cx == nil {
+		return ""
+	}
+	if isMobilePlatform(cx) {
+		if base := cmp.Or(a.dirs.Cache, cx.CacheDir(), os.TempDir()); base != "" {
+			return filepath.Join(base, "downloads")
+		}
 		return ""
 	}
 	dir, err := desktop.UserDir(cx, desktop.DownloadsDir)

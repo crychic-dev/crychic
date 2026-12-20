@@ -4,6 +4,8 @@
 package ui
 
 import (
+	"context"
+	"errors"
 	"strconv"
 	"time"
 
@@ -13,6 +15,7 @@ import (
 	nsui "github.com/nsgo-dev/nsgo/ui"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/keywrap"
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/state"
@@ -50,10 +53,10 @@ func (a *App) accountUnreadPill(testID string, counts func() (total int, highlig
 				bg = p.Danger
 			}
 			return core.Style{
-				MinWidth:       core.Pt(18),
-				Height:         core.Pt(18),
-				Padding:        edgesXY(5, 0),
-				CornerRadius:   9,
+				MinWidth:       core.Pt(uiPt(18)),
+				Height:         core.Pt(uiPt(18)),
+				Padding:        edgesXY(uiPt(5), 0),
+				CornerRadius:   uiPt(9),
 				Background:     bg,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
@@ -71,7 +74,7 @@ func (a *App) accountUnreadPill(testID string, counts func() (total int, highlig
 				},
 				StyleFunc: func() core.Style {
 					return core.Style{
-						FontSize:   11,
+						FontSize:   uiPt(11),
 						FontWeight: core.FontWeightBold,
 						Color:      a.roles().OnAccent,
 					}
@@ -122,16 +125,16 @@ func (a *App) userAccountChip(cx *core.Scope) core.Node {
 		Style: core.Style{
 			Direction:  core.Row,
 			AlignItems: core.AlignCenter,
-			Padding:    core.Edges{Left: 4, Top: 4, Right: 6, Bottom: 4},
-			Gap:        10,
+			Padding:    core.Edges{Left: uiPt(4), Top: uiPt(4), Right: uiPt(6), Bottom: uiPt(4)},
+			Gap:        uiPt(10),
 			FlexGrow:   1,
 			MinWidth:   core.Pt(0),
 		},
 		Children: []core.Node{
 			core.View{
 				Style: core.Style{
-					Width:      core.Pt(34),
-					Height:     core.Pt(34),
+					Width:      core.Pt(uiPt(34)),
+					Height:     core.Pt(uiPt(34)),
 					Position:   core.Relative,
 					FlexShrink: core.NoShrink,
 				},
@@ -141,7 +144,7 @@ func (a *App) userAccountChip(cx *core.Scope) core.Node {
 						avatarMXC,
 						func() string { return state.AbbrFor(displayName()) },
 						func() int { return state.ColorIndexFor(userID()) },
-						34, 999, 13.5,
+						uiPt(34), uiPt(999), uiPt(13.5),
 					),
 					core.Show{
 						When: a.loggingOut.Get,
@@ -150,12 +153,12 @@ func (a *App) userAccountChip(cx *core.Scope) core.Node {
 								TestID: "sidebar-logging-out",
 								StyleFunc: func() core.Style {
 									return core.Style{
-										Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(0), Width: core.Pt(34), Height: core.Pt(34),
-										CornerRadius: 999, Background: a.roles().Rail.Faded(0.7),
+										Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(0), Width: core.Pt(uiPt(34)), Height: core.Pt(uiPt(34)),
+										CornerRadius: uiPt(999), Background: a.roles().Rail.Faded(0.7),
 										AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
 									}
 								},
-								Children: []core.Node{nsui.Spinner{Size: 18, LineWidth: 2, Tint: func() core.Color { return a.roles().Text }}},
+								Children: []core.Node{nsui.Spinner{Size: uiPt(18), LineWidth: uiPt(2), Tint: func() core.Color { return a.roles().Text }}},
 							}
 						},
 					},
@@ -170,11 +173,11 @@ func (a *App) userAccountChip(cx *core.Scope) core.Node {
 										Position:     core.Absolute,
 										Right:        core.Pt(-1),
 										Bottom:       core.Pt(-1),
-										Width:        core.Pt(10),
-										Height:       core.Pt(10),
-										CornerRadius: 999,
+										Width:        core.Pt(uiPt(10)),
+										Height:       core.Pt(uiPt(10)),
+										CornerRadius: uiPt(999),
 										Background:   presenceColor(p, a.userPresence(id.UserID(userID()))),
-										BorderWidth:  2,
+										BorderWidth:  uiPt(2),
 										BorderColor:  p.Rail,
 									}
 								},
@@ -187,7 +190,7 @@ func (a *App) userAccountChip(cx *core.Scope) core.Node {
 				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0)},
 				Children: []core.Node{
 					core.View{
-						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6, MinWidth: core.Pt(0)},
+						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(6), MinWidth: core.Pt(0)},
 						Children: []core.Node{
 							core.Text{
 								ContentFunc:   displayName,
@@ -197,7 +200,7 @@ func (a *App) userAccountChip(cx *core.Scope) core.Node {
 									return core.Style{
 										MinWidth:   core.Pt(0),
 										FlexShrink: core.Shrink(1),
-										FontSize:   13.5,
+										FontSize:   uiPt(13.5),
 										FontWeight: core.FontWeightBold,
 										Color:      a.roles().Text,
 									}
@@ -214,7 +217,7 @@ func (a *App) userAccountChip(cx *core.Scope) core.Node {
 						MaxLines:    1,
 						StyleFunc: func() core.Style {
 							return core.Style{
-								FontSize: 11.5,
+								FontSize: uiPt(11.5),
 								Color:    a.roles().TextSubtle,
 							}
 						},
@@ -225,7 +228,7 @@ func (a *App) userAccountChip(cx *core.Scope) core.Node {
 				Style: core.Style{
 					Direction:  core.Row,
 					AlignItems: core.AlignCenter,
-					Gap:        6,
+					Gap:        uiPt(6),
 					FlexShrink: core.NoShrink,
 				},
 				Children: []core.Node{
@@ -245,7 +248,7 @@ func (a *App) userAccountChip(cx *core.Scope) core.Node {
 						SVG: lucide.ChevronsUpDown(),
 						StyleFunc: func() core.Style {
 							return core.Style{
-								FontSize:   14,
+								FontSize:   uiPt(14),
 								Color:      a.roles().TextSubtle,
 								FlexShrink: core.NoShrink,
 							}
@@ -263,12 +266,12 @@ func (a *App) userAccountChip(cx *core.Scope) core.Node {
 		},
 		Placement:     core.PlaceTop,
 		Align:         core.AlignStart,
-		Offset:        8,
-		Margin:        8,
+		Offset:        uiPt(8),
+		Margin:        uiPt(8),
 		LabelFunc:     func() string { return locales.AccountSwitch(cx) },
 		TestID:        "account-switcher-trigger",
 		Tooltip:       a.tooltipFunc(func() string { return locales.AccountSwitch(cx) }),
-		StartingStyle: core.Style{Opacity: core.Alpha(0), Transform: core.Transform{Scale: 0.96, TranslateY: 6}},
+		StartingStyle: core.Style{Opacity: core.Alpha(0), Transform: core.Transform{Scale: 0.96, TranslateY: uiPt(6)}},
 		EndingStyle:   core.Style{Opacity: core.Alpha(0), Transform: core.Transform{Scale: 0.97}},
 		StyleFunc: func() core.Style {
 			p := a.roles()
@@ -279,7 +282,7 @@ func (a *App) userAccountChip(cx *core.Scope) core.Node {
 			return core.Style{
 				Direction:    core.Row,
 				AlignItems:   core.AlignCenter,
-				CornerRadius: 8,
+				CornerRadius: uiPt(8),
 				FlexGrow:     1,
 				MinWidth:     core.Pt(0),
 				Background:   bg,
@@ -289,14 +292,14 @@ func (a *App) userAccountChip(cx *core.Scope) core.Node {
 		PopupStyleFunc: func() core.Style {
 			p := a.roles()
 			return core.Style{
-				Width:        core.Pt(292),
+				Width:        core.Pt(uiPt(292)),
 				MaxWidth:     core.Pct(92),
-				Padding:      core.All(6),
-				CornerRadius: 12,
+				Padding:      core.All(uiPt(6)),
+				CornerRadius: uiPt(12),
 				Background:   p.Popover,
 				BorderWidth:  1,
 				BorderColor:  p.Border,
-				Shadows:      []core.BoxShadow{{Offset: core.Point{Y: 6}, Blur: 18, Color: p.Shadow}},
+				Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(6)}, Blur: uiPt(18), Color: p.Shadow}},
 				Transition: core.Transition{
 					Duration:   140 * time.Millisecond,
 					Easing:     snappyCurve,
@@ -350,7 +353,7 @@ func (a *App) accountSwitcherContent(cx *core.Scope, closePopover func()) core.N
 				return core.Style{
 					Height:     core.Pt(1),
 					Background: a.roles().Hairline,
-					Margin:     edgesXY(6, 4),
+					Margin:     edgesXY(uiPt(6), uiPt(4)),
 				}
 			},
 		}
@@ -366,10 +369,10 @@ func (a *App) accountSwitcherContent(cx *core.Scope, closePopover func()) core.N
 				return core.Style{
 					Direction:    core.Row,
 					AlignItems:   core.AlignCenter,
-					Gap:          10,
-					Height:       core.Pt(34),
-					Padding:      edgesXY(10, 0),
-					CornerRadius: 8,
+					Gap:          uiPt(10),
+					Height:       core.Pt(uiPt(34)),
+					Padding:      edgesXY(uiPt(10), 0),
+					CornerRadius: uiPt(8),
 					Hover:        &core.Style{Background: p.Hover},
 				}
 			},
@@ -382,7 +385,7 @@ func (a *App) accountSwitcherContent(cx *core.Scope, closePopover func()) core.N
 						if destructive {
 							c = p.Danger
 						}
-						return core.Style{FontSize: 15, Color: c, FlexShrink: core.NoShrink}
+						return core.Style{FontSize: uiPt(15), Color: c, FlexShrink: core.NoShrink}
 					},
 				},
 				core.Text{
@@ -394,7 +397,7 @@ func (a *App) accountSwitcherContent(cx *core.Scope, closePopover func()) core.N
 						if destructive {
 							c = p.Danger
 						}
-						return core.Style{FontSize: 13.5, FontWeight: core.FontWeightMedium, Color: c}
+						return core.Style{FontSize: uiPt(13.5), FontWeight: core.FontWeightMedium, Color: c}
 					},
 				},
 			},
@@ -457,12 +460,12 @@ func (a *App) accountSwitcherContent(cx *core.Scope, closePopover func()) core.N
 
 	children := []core.Node{
 		core.Scroll{
-			Style: core.Style{MaxHeight: core.Pt(300)},
+			Style: core.Style{MaxHeight: core.Pt(uiPt(300))},
 			Children: []core.Node{
 				core.View{
-					Style: core.Style{Direction: core.Column, Gap: 2},
+					Style: core.Style{Direction: core.Column, Gap: uiPt(2)},
 					Children: []core.Node{
-						core.Each(itemsFn, func(s matrix.AccountSummary) string { return s.ID }, func(rowCx *core.Scope, item func() matrix.AccountSummary, _ func() int) core.Node {
+						core.Each(itemsFn, accountRowKey, func(rowCx *core.Scope, item func() matrix.AccountSummary, _ func() int) core.Node {
 							return a.accountSwitcherRow(rowCx, item, closePopover)
 						}),
 					},
@@ -475,18 +478,25 @@ func (a *App) accountSwitcherContent(cx *core.Scope, closePopover func()) core.N
 
 	return core.View{
 		TestID:   "account-switcher-popover",
-		Style:    core.Style{Direction: core.Column, Gap: 2},
+		Style:    core.Style{Direction: core.Column, Gap: uiPt(2)},
 		Children: children,
 	}
 }
 
 func (a *App) accountSwitcherRow(cx *core.Scope, item func() matrix.AccountSummary, closePopover func()) core.Node {
+	if core.Untracked(cx, func() bool { return item().Locked }) {
+		return a.lockedAccountRow(cx, item, closePopover)
+	}
 	idKey := core.Untracked(cx, func() string { return item().ID })
-	var svc *matrix.Service
-	if a.accounts != nil {
-		if sess := a.accounts.Session(idKey); sess != nil {
-			svc = sess.Service
+	mgr := a.accounts
+	svc := func() *matrix.Service {
+		if mgr == nil {
+			return a.matrix
 		}
+		if sess := mgr.Session(idKey); sess != nil {
+			return sess.Service
+		}
+		return nil
 	}
 
 	displayName := func() string {
@@ -519,9 +529,9 @@ func (a *App) accountSwitcherRow(cx *core.Scope, item func() matrix.AccountSumma
 			return core.Style{
 				Direction:    core.Row,
 				AlignItems:   core.AlignCenter,
-				Gap:          10,
-				Padding:      edgesXY(8, 7),
-				CornerRadius: 8,
+				Gap:          uiPt(10),
+				Padding:      edgesXY(uiPt(8), uiPt(7)),
+				CornerRadius: uiPt(8),
 				Background:   bg,
 				Hover:        &core.Style{Background: p.Hover},
 			}
@@ -529,8 +539,8 @@ func (a *App) accountSwitcherRow(cx *core.Scope, item func() matrix.AccountSumma
 		Children: []core.Node{
 			core.View{
 				Style: core.Style{
-					Width:      core.Pt(32),
-					Height:     core.Pt(32),
+					Width:      core.Pt(uiPt(32)),
+					Height:     core.Pt(uiPt(32)),
 					Position:   core.Relative,
 					FlexShrink: core.NoShrink,
 				},
@@ -541,7 +551,7 @@ func (a *App) accountSwitcherRow(cx *core.Scope, item func() matrix.AccountSumma
 						func() id.ContentURIString { return item().AvatarMXC },
 						func() string { return state.AbbrFor(displayName()) },
 						func() int { return state.ColorIndexFor(string(item().UserID)) },
-						32, 999, 12.5,
+						uiPt(32), uiPt(999), uiPt(12.5),
 					),
 					core.Show{
 						When: func() bool { return item().Presence != state.PresenceUnknown },
@@ -553,11 +563,11 @@ func (a *App) accountSwitcherRow(cx *core.Scope, item func() matrix.AccountSumma
 										Position:     core.Absolute,
 										Right:        core.Pt(-1),
 										Bottom:       core.Pt(-1),
-										Width:        core.Pt(9),
-										Height:       core.Pt(9),
-										CornerRadius: 999,
+										Width:        core.Pt(uiPt(9)),
+										Height:       core.Pt(uiPt(9)),
+										CornerRadius: uiPt(999),
 										Background:   presenceColor(p, item().Presence),
-										BorderWidth:  2,
+										BorderWidth:  uiPt(2),
 										BorderColor:  p.Popover,
 									}
 								},
@@ -570,7 +580,7 @@ func (a *App) accountSwitcherRow(cx *core.Scope, item func() matrix.AccountSumma
 				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: 1},
 				Children: []core.Node{
 					core.View{
-						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6, MinWidth: core.Pt(0)},
+						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(6), MinWidth: core.Pt(0)},
 						Children: []core.Node{
 							core.Text{
 								ContentFunc:   displayName,
@@ -580,7 +590,7 @@ func (a *App) accountSwitcherRow(cx *core.Scope, item func() matrix.AccountSumma
 									return core.Style{
 										MinWidth:   core.Pt(0),
 										FlexShrink: core.Shrink(1),
-										FontSize:   13.5,
+										FontSize:   uiPt(13.5),
 										FontWeight: core.FontWeightSemibold,
 										Color:      a.roles().Text,
 									}
@@ -597,7 +607,7 @@ func (a *App) accountSwitcherRow(cx *core.Scope, item func() matrix.AccountSumma
 						MaxLines:    1,
 						StyleFunc: func() core.Style {
 							return core.Style{
-								FontSize: 11.5,
+								FontSize: uiPt(11.5),
 								Color:    a.roles().TextMuted,
 							}
 						},
@@ -611,7 +621,7 @@ func (a *App) accountSwitcherRow(cx *core.Scope, item func() matrix.AccountSumma
 					return core.Icon{
 						SVG: lucide.Check(),
 						StyleFunc: func() core.Style {
-							return core.Style{FontSize: 15, Color: a.roles().Text, FlexShrink: core.NoShrink}
+							return core.Style{FontSize: uiPt(15), Color: a.roles().Text, FlexShrink: core.NoShrink}
 						},
 					}
 				},
@@ -636,9 +646,9 @@ func (a *App) accountSwitcherRow(cx *core.Scope, item func() matrix.AccountSumma
 									return core.View{
 										StyleFunc: func() core.Style {
 											return core.Style{
-												Width:        core.Pt(7),
-												Height:       core.Pt(7),
-												CornerRadius: 999,
+												Width:        core.Pt(uiPt(7)),
+												Height:       core.Pt(uiPt(7)),
+												CornerRadius: uiPt(999),
 												Background:   a.roles().TextSubtle,
 												FlexShrink:   core.NoShrink,
 											}
@@ -652,4 +662,322 @@ func (a *App) accountSwitcherRow(cx *core.Scope, item func() matrix.AccountSumma
 			},
 		},
 	}
+}
+
+// Rebuild the row on unlock so it binds to the newly opened avatar service.
+func accountRowKey(s matrix.AccountSummary) string {
+	if s.Locked {
+		return "locked:" + s.ID
+	}
+	return s.ID
+}
+
+func (a *App) lockedAccountRow(cx *core.Scope, item func() matrix.AccountSummary, closePopover func()) core.Node {
+	accountID := core.Untracked(cx, func() string { return item().ID })
+	primary := func() string {
+		s := item()
+		if s.DisplayName != "" {
+			return s.DisplayName
+		}
+		if s.UserID != "" {
+			return string(s.UserID)
+		}
+		return locales.CommonUser(cx)
+	}
+	label := func() string {
+		s := item()
+		if s.UserID != "" {
+			return string(s.UserID)
+		}
+		return primary()
+	}
+	unlocking := func() bool { return item().Unlocking }
+	secondary := func() string {
+		if unlocking() {
+			return locales.StartupUnlocking(cx)
+		}
+		s := item()
+		if s.DisplayName != "" && s.UserID != "" {
+			return string(s.UserID)
+		}
+		return ""
+	}
+	remove := a.adwIconButtonFunc(cx, lucide.Trash, func() string { return locales.LockedAccountRemove(cx) + ", " + label() }, nil, func() {
+		target := &removeLockedTarget{ID: accountID, Label: label()}
+		if closePopover != nil {
+			closePopover()
+		}
+		a.removeLockedTarget.Set(target)
+	})
+	remove.TestID = "account-remove-locked-" + accountID
+	remove.Disabled = unlocking
+	mainChildren := []core.Node{
+		core.View{
+			StyleFunc: func() core.Style {
+				return core.Style{
+					Width:          core.Pt(uiPt(32)),
+					Height:         core.Pt(uiPt(32)),
+					CornerRadius:   uiPt(999),
+					Background:     a.roles().Fill,
+					AlignItems:     core.AlignCenter,
+					JustifyContent: core.JustifyCenter,
+					FlexShrink:     core.NoShrink,
+				}
+			},
+			Children: []core.Node{
+				core.Show{When: unlocking, Then: func(*core.Scope) core.Node {
+					return nsui.Spinner{Size: uiPt(15), LineWidth: uiPt(2), Tint: func() core.Color { return a.roles().TextSecondary }}
+				}, Else: func(*core.Scope) core.Node {
+					return core.Icon{SVG: lucide.Lock(), StyleFunc: func() core.Style { return core.Style{FontSize: uiPt(15), Color: a.roles().TextSecondary} }}
+				}},
+			},
+		},
+		core.View{Style: core.Style{Direction: core.Column, Gap: uiPt(1), FlexGrow: 1, MinWidth: core.Pt(0)}, Children: []core.Node{
+			core.Text{ContentFunc: primary, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, StyleFunc: func() core.Style {
+				return core.Style{FontSize: uiPt(13.5), FontWeight: core.FontWeightSemibold, Color: a.roles().Text}
+			}},
+			core.Show{When: func() bool { return secondary() != "" }, Then: func(cx *core.Scope) core.Node {
+				return core.Text{ContentFunc: secondary, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, StyleFunc: func() core.Style {
+					return core.Style{FontSize: uiPt(11.5), Color: a.roles().TextMuted}
+				}}
+			}},
+		}},
+	}
+	if closePopover != nil {
+		mainChildren = append(mainChildren, core.Show{
+			When: func() bool { return !unlocking() },
+			Then: func(cx *core.Scope) core.Node {
+				return core.Text{
+					ContentFunc: func() string { return locales.AccountSwitcherUnlock(cx) },
+					StyleFunc: func() core.Style {
+						return core.Style{FontSize: uiPt(12.5), Color: a.roles().TextSecondary, FlexShrink: core.NoShrink}
+					},
+				}
+			},
+		})
+	}
+	main := core.View{
+		TestID:    "account-unlock-" + accountID,
+		LabelFunc: func() string { return label() + ", " + locales.AccountSwitcherUnlock(cx) },
+		Disabled:  func() bool { return unlocking() || a.passphraseLocked() },
+		OnPress: func(core.PressEvent) {
+			if a.passphraseLocked() {
+				return
+			}
+			mgr := a.accounts
+			go func() { a.handleUnlockError(mgr.RetryUnlock(context.Background(), accountID)) }()
+		},
+		StyleFunc: func() core.Style {
+			return core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(10), Padding: edgesXY(uiPt(8), uiPt(7)), CornerRadius: uiPt(8), Hover: &core.Style{Background: a.roles().Hover}}
+		},
+		Children: mainChildren,
+	}
+	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(2)}, Children: []core.Node{main, remove}}
+}
+
+func (a *App) handleUnlockError(err error) {
+	if err == nil {
+		return
+	}
+	a.postToRoot(func(root *core.Scope) {
+		if info, blocked := DowngradeInfoFromError(err, ""); blocked {
+			a.SetStartupDowngrade(info)
+			return
+		}
+		a.showToast(locales.StartupUnlockPermissionToast(root))
+	})
+}
+
+func (a *App) passphraseLocked() bool {
+	if a.accountRev != nil {
+		_ = a.accountRev.Get()
+	}
+	return a.accounts != nil && a.accounts.PassphraseEnabled() && !a.accounts.PassphraseUnlocked()
+}
+
+func (a *App) lockedAccountsView(cx *core.Scope) core.Node {
+	retryingAll := core.NewSignal(cx, false)
+	pass := core.NewSignal(cx, "")
+	errMsg := core.NewSignal(cx, "")
+	unlockingAny := func() bool {
+		if retryingAll.Get() {
+			return true
+		}
+		for _, s := range a.accountSummaries() {
+			if s.Unlocking {
+				return true
+			}
+		}
+		return false
+	}
+	retryAll := func() {
+		retryingAll.Set(true)
+		mgr := a.accounts
+		go func() {
+			a.handleUnlockError(mgr.RetryUnlockAll(context.Background()))
+			cx.Post(func() { retryingAll.Set(false) })
+		}()
+	}
+	unlockPassphrase := func() {
+		if unlockingAny() {
+			return
+		}
+		p := pass.Get()
+		if p == "" {
+			errMsg.Set(locales.SettingsSecurityPassphraseEmpty(cx))
+			return
+		}
+		mgr := a.accounts
+		if mgr == nil {
+			return
+		}
+		retryingAll.Set(true)
+		errMsg.Set("")
+		go func() {
+			err := mgr.UnlockPassphrase(context.Background(), p)
+			cx.Post(func() {
+				retryingAll.Set(false)
+				switch {
+				case err == nil:
+					pass.Set("")
+					errMsg.Set("")
+				case func() bool {
+					info, blocked := DowngradeInfoFromError(err, "")
+					if blocked {
+						a.SetStartupDowngrade(info)
+					}
+					return blocked
+				}():
+				case errors.Is(err, keywrap.ErrWrongPassphrase):
+					errMsg.Set(locales.SettingsSecurityPassphraseWrong(cx))
+				default:
+					errMsg.Set(locales.StartupUnlockPassphraseFailed(cx))
+				}
+			})
+		}()
+	}
+	passphraseBox := core.Show{
+		When: a.passphraseLocked,
+		Then: func(cx *core.Scope) core.Node {
+			return core.View{
+				Style: core.Style{Width: core.Pct(100), Gap: uiPt(8)},
+				Children: []core.Node{
+					a.adwBoxedList(cx,
+						a.adwEntryRowFunc(cx, func() string { return locales.SettingsSecurityPassphraseField(cx) }, nil, pass, true, unlockPassphrase),
+					),
+					a.inlineError(errMsg),
+				},
+			}
+		},
+	}
+	list := core.View{
+		StyleFunc: func() core.Style {
+			p := a.roles()
+			return core.Style{Width: core.Pct(100), MaxHeight: core.Pt(uiPt(240)), Padding: core.All(uiPt(4)), Background: p.Card, CornerRadius: uiPt(12), BorderWidth: uiPt(1), BorderColor: p.Border}
+		},
+		Children: []core.Node{core.Scroll{Style: core.Style{MaxHeight: core.Pt(uiPt(232))}, Children: []core.Node{
+			core.View{
+				Style: core.Style{Direction: core.Column, Gap: uiPt(2)},
+				Children: []core.Node{
+					core.Each(a.accountSummaries, accountRowKey, func(rowCx *core.Scope, item func() matrix.AccountSummary, _ func() int) core.Node {
+						return a.lockedAccountRow(rowCx, item, nil)
+					}),
+				},
+			},
+		}}},
+	}
+	actions := core.View{
+		Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Gap: uiPt(10), Margin: core.Edges{Top: uiPt(4)}},
+		Children: []core.Node{
+			a.adwCompactButton(cx, func() string { return locales.CommonQuit(cx) }, adwButtonRegular, cx.Quit),
+			core.Show{
+				When: a.passphraseLocked,
+				Then: func(cx *core.Scope) core.Node {
+					return a.adwCompactButtonBusy(cx, func() string { return locales.StartupUnlockPassphraseAction(cx) }, adwButtonSuggested, unlockingAny, unlockingAny, unlockPassphrase)
+				},
+				Else: func(cx *core.Scope) core.Node {
+					return a.adwCompactButtonBusy(cx, func() string { return locales.StartupUnlockRetryAll(cx) }, adwButtonSuggested, unlockingAny, unlockingAny, retryAll)
+				},
+			},
+		},
+	}
+	content := core.View{
+		Style: core.Style{AlignItems: core.AlignCenter, Gap: uiPt(14), Width: core.Pct(100), MaxWidth: core.Pt(uiPt(440))},
+		Children: []core.Node{
+			core.Icon{SVG: lucide.Lock(), StyleFunc: func() core.Style { return core.Style{FontSize: uiPt(48), Color: a.roles().TextFaint} }},
+			core.Text{ContentFunc: func() string { return locales.StartupLockedTitle(cx) }, StyleFunc: func() core.Style {
+				return core.Style{FontSize: uiPt(20), FontWeight: core.FontWeightBold, Color: a.roles().Text, TextAlign: core.TextAlignCenter}
+			}},
+			core.Text{ContentFunc: func() string {
+				if a.passphraseLocked() {
+					return locales.StartupUnlockPassphraseDesc(cx)
+				}
+				return locales.StartupUnlockFailedDesc(cx)
+			}, StyleFunc: func() core.Style {
+				return core.Style{FontSize: uiPt(13.5), Color: a.roles().TextMuted, TextAlign: core.TextAlignCenter}
+			}},
+			passphraseBox,
+			list,
+			actions,
+		},
+	}
+	return core.View{Style: core.Style{FlexGrow: 1, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Padding: core.All(uiPt(32))}, Children: []core.Node{content}}
+}
+
+type removeLockedTarget struct{ ID, Label string }
+
+func (a *App) removeLockedAccountDialog(cx *core.Scope) core.Node {
+	busy := core.NewSignal(cx, false)
+	errMsg := core.NewSignal(cx, "")
+	closeDialog := func() { errMsg.Set(""); a.removeLockedTarget.Set(nil) }
+	submit := func() {
+		target := a.removeLockedTarget.Get()
+		busy.Set(true)
+		errMsg.Set("")
+		mgr := a.accounts
+		go func() {
+			err := mgr.RemoveLockedAccount(context.Background(), target.ID)
+			cx.Post(func() {
+				busy.Set(false)
+				if err != nil {
+					errMsg.Set(locales.LockedAccountRemoveFailed(cx))
+					return
+				}
+				closeDialog()
+				a.accountRev.Update(func(n uint64) uint64 { return n + 1 })
+				a.rev.Update(func(n uint64) uint64 { return n + 1 })
+				if mgr.AccountCount() == 0 {
+					a.reconcileActiveSession()
+				}
+			})
+		}()
+	}
+	return a.adwPopup(cx, adwPopupSpec{
+		Width: uiPt(400),
+		Open:  func() bool { return a.removeLockedTarget.Get() != nil },
+		OnOpenChange: func(open bool, _ base.Reason) {
+			if !open && !busy.Get() {
+				closeDialog()
+			}
+		},
+		TitleFunc: func() string { return locales.LockedAccountRemoveTitle(cx) },
+		Body: []core.Node{core.View{
+			Style: core.Style{Padding: core.Edges{Left: uiPt(20), Right: uiPt(20), Top: uiPt(16), Bottom: uiPt(8)}, Gap: uiPt(12)},
+			Children: []core.Node{
+				core.Text{ContentFunc: func() string {
+					if target := a.removeLockedTarget.Get(); target != nil {
+						return locales.LockedAccountRemoveDesc(cx, target.Label)
+					}
+					return ""
+				}, StyleFunc: func() core.Style {
+					return core.Style{FontSize: uiPt(13.5), LineHeight: uiPt(20), Color: a.roles().TextSecondary}
+				}},
+				a.inlineError(errMsg),
+			},
+		}},
+		Footer: []core.Node{
+			a.adwCompactButtonDisabled(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, busy.Get, closeDialog),
+			a.adwCompactButtonBusy(cx, func() string { return locales.LockedAccountRemoveConfirm(cx) }, adwButtonDestructive, busy.Get, busy.Get, submit),
+		},
+	})
 }

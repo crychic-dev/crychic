@@ -13,6 +13,9 @@ package ui
 //     upper border (TopAnchor) stays fixed across prepends, appends, edits,
 //     reactions, previews, translations, and resizes; growth above it pushes
 //     content upward, and growth at or below it pushes content downward.
+//     Views stacked under the timeline (composer, typing strip, banners) are
+//     the exception: when they grow or shrink, they push the content up or
+//     let it back down, so what sat above them stays in view.
 //  3. User motion wins: while dragging or coasting in momentum (motion != 0),
 //     never issue programmatic ScrollTo, and defer store splices and async row
 //     expansions (translations, link previews) until motion settles, then flush
@@ -125,12 +128,12 @@ func (a *chatAnimState) acceptOffset(y core.Points) bool {
 	const tol = core.Points(2)
 	if !a.started {
 		if a.targetY > a.fromY {
-			if y > a.targetY+tol {
+			if y > a.targetY+uiPt(tol) {
 				return false
 			}
 			a.fromY = min(a.fromY, y)
 		} else {
-			if y < a.targetY-tol {
+			if y < a.targetY-uiPt(tol) {
 				return false
 			}
 			a.fromY = max(a.fromY, y)
@@ -140,11 +143,11 @@ func (a *chatAnimState) acceptOffset(y core.Points) bool {
 		return true
 	}
 	if a.targetY > a.fromY {
-		if y < a.lastY-tol || y > a.targetY+tol {
+		if y < a.lastY-uiPt(tol) || y > a.targetY+uiPt(tol) {
 			return false
 		}
 	} else {
-		if y > a.lastY+tol || y < a.targetY-tol {
+		if y > a.lastY+uiPt(tol) || y < a.targetY-uiPt(tol) {
 			return false
 		}
 	}
@@ -208,7 +211,12 @@ type chatRowSlot struct {
 type chatView struct {
 	host chatHost
 	ref  core.Ref
-	prof *chatTraceMonitor
+	// boxRef is the timeline's box and columnRef the column that stacks it
+	// with the composer, so OnLayout can tell how tall the views under the
+	// timeline are.
+	boxRef    core.Ref
+	columnRef core.Ref
+	prof      *chatTraceMonitor
 
 	mu sync.Mutex
 
@@ -234,6 +242,8 @@ type chatView struct {
 	motionSeq        uint64
 	userMoved        bool
 	viewportReady    bool
+	belowH           core.Points
+	belowKnown       bool
 	pendingRestore   bool
 	lastSeenTailID   id.EventID
 	anchorLoadingGen uint64
@@ -255,8 +265,12 @@ type chatView struct {
 	scrollY core.Points
 	mode    chatScrollMode
 	pin     chatPinTarget
-	anim    chatAnimState
-	page    chatPageState
+	// heldKey is the row HoldRowOnScreen pinned, and heldFollow whether the
+	// timeline followed the bottom before, so ReleaseHeldRow can go back.
+	heldKey    string
+	heldFollow bool
+	anim       chatAnimState
+	page       chatPageState
 
 	expectedY            core.Points
 	hasExpectedY         bool
@@ -596,7 +610,7 @@ func (v *chatView) computeAwayFromBottomLocked() bool {
 	}
 	maxY := v.layout.MaxScrollY()
 	dist := max(core.Points(0), maxY-v.scrollY)
-	return maxY > chatAwayFromBottomThreshold && dist > chatAwayFromBottomThreshold
+	return maxY > uiPt(chatAwayFromBottomThreshold) && dist > uiPt(chatAwayFromBottomThreshold)
 }
 
 func (v *chatView) syncAwayFromBottom() {
@@ -669,6 +683,7 @@ func (v *chatView) resetRoomStateLocked(nextRoomID id.RoomID) {
 	v.saveRoomHeightsLocked()
 	v.roomGen++
 	v.roomID = nextRoomID
+	v.heldKey, v.heldFollow = "", false
 	v.focusedSession = 0
 	v.restored = false
 	v.motion = 0
@@ -2270,6 +2285,7 @@ func (v *chatView) OnLayout(cx *core.Scope, b core.Bounds) {
 	var scrollTo *core.Points
 	var scrollToAnim bool
 	var scheduleRetarget bool
+	below, belowOK := v.belowTimelineHeight()
 
 	v.mu.Lock()
 	v.viewportReady = true
@@ -2277,11 +2293,24 @@ func (v *chatView) OnLayout(cx *core.Scope, b core.Bounds) {
 	keepBottom := v.restored && v.isFollowBottomLocked()
 	gen, roomID, prof, m := v.roomGen, v.roomID, v.prof, v.model
 
+	var belowGrowth core.Points
+	if belowOK {
+		if v.belowKnown {
+			belowGrowth = below - v.belowH
+		}
+		v.belowH, v.belowKnown = below, true
+	}
+
 	var anchorKey string
 	var anchorScreenY core.Points
 	hasAnchor := false
 	if !needRestore && v.model.Len() > 0 {
 		anchorKey, anchorScreenY, hasAnchor = v.captureAnchorLocked(keepBottom)
+		// The composer and the other views under the timeline push the
+		// content up as they grow, and let it back down as they shrink.
+		if hasAnchor && !keepBottom && v.mode == chatModeFreeScroll && !v.isMotionActiveLocked() {
+			anchorScreenY -= belowGrowth
+		}
 	}
 
 	_, sizeChanged := v.layout.SetViewport(b.Size.Width, b.Size.Height)
@@ -2345,6 +2374,20 @@ func (v *chatView) OnLayout(cx *core.Scope, b core.Bounds) {
 	if loadMoreEnd != nil {
 		loadMoreEnd()
 	}
+}
+
+// belowTimelineHeight reports how tall the views stacked under the timeline
+// (typing strip, banners, composer) are in the column they share with it.
+func (v *chatView) belowTimelineHeight() (core.Points, bool) {
+	col, ok := v.columnRef.Frame()
+	if !ok || col.Size.Height <= 0 {
+		return 0, false
+	}
+	box, ok := v.boxRef.Frame()
+	if !ok {
+		return 0, false
+	}
+	return max(core.Points(0), col.Size.Height-box.Origin.Y-box.Size.Height), true
 }
 
 // OnLanguageChanged drops unmounted row heights after a live locale switch
@@ -2680,7 +2723,7 @@ func (v *chatView) OnScroll(cx *core.Scope, ev core.ScrollEvent) {
 			pillDay = v.dayUnderPillLocked(v.bindCx.WallTime().Location())
 		}
 		distFromBottom := max(core.Points(0), ev.ContentSize.Height-ev.Size.Height-ev.Offset.Y)
-		atBottom := distFromBottom <= chatAtBottomThreshold
+		atBottom := distFromBottom <= uiPt(chatAtBottomThreshold)
 		focused = v.focusedSession != 0
 		if focused {
 			v.restored = true
@@ -2893,7 +2936,7 @@ func (v *chatView) OnScrollEnd() {
 				v.settlePinLocked()
 			}
 		} else {
-			atBottom := v.focusedSession == 0 && max(core.Points(0), v.layout.MaxScrollY()-v.scrollY) <= chatAtBottomThreshold
+			atBottom := v.focusedSession == 0 && max(core.Points(0), v.layout.MaxScrollY()-v.scrollY) <= uiPt(chatAtBottomThreshold)
 			if atBottom && v.pin.followOnSettle {
 				v.mode = chatModeFollowBottom
 				v.clearJumpBackLocked()
@@ -2909,7 +2952,7 @@ func (v *chatView) OnScrollEnd() {
 		}
 	case chatModePageScroll:
 		v.page = chatPageState{}
-		atBottom := v.focusedSession == 0 && v.restored && max(core.Points(0), v.layout.MaxScrollY()-v.scrollY) <= chatAtBottomThreshold
+		atBottom := v.focusedSession == 0 && v.restored && max(core.Points(0), v.layout.MaxScrollY()-v.scrollY) <= uiPt(chatAtBottomThreshold)
 		if atBottom {
 			v.mode = chatModeFollowBottom
 			v.clearJumpBackLocked()
@@ -3019,6 +3062,56 @@ func (v *chatView) NudgeScroll(deltaY core.Points) bool {
 	v.applyScrollTo(prof, "SelectAutoScroll", rid, target, false, false, nil)
 	v.syncAwayFromBottom()
 	return true
+}
+
+// HoldRowOnScreen pins the row showing evID at the screen position it has
+// now, so layout that changes around it (rows rewrapping, the views under the
+// timeline swapping) leaves it where it is. It holds like any pin: until the
+// user scrolls or ReleaseHeldRow. A row outside the window, or a timeline in
+// motion or already pinned, is left alone.
+func (v *chatView) HoldRowOnScreen(evID id.EventID) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if v.layout.viewportH <= 0 || v.isMotionActiveLocked() {
+		return
+	}
+	switch v.mode {
+	case chatModeFreeScroll, chatModeFollowBottom:
+	default:
+		return
+	}
+	idx := v.model.IndexByEventID(evID)
+	if idx < 0 {
+		return
+	}
+	follow := v.restored && v.isFollowBottomLocked()
+	v.mode = chatModePinned
+	v.pin = chatPinTarget{
+		key:        v.model.Rows[idx].Key,
+		rowHint:    idx,
+		viewOffset: v.layout.OffsetAt(idx) - v.scrollY,
+	}
+	v.anim = chatAnimState{}
+	v.page = chatPageState{}
+	v.heldKey, v.heldFollow = v.pin.key, follow
+}
+
+// ReleaseHeldRow ends a HoldRowOnScreen pin the user has not scrolled away
+// from: a timeline that followed the bottom goes back to it, and any other
+// keeps reading from where it stands.
+func (v *chatView) ReleaseHeldRow() {
+	v.mu.Lock()
+	key, follow := v.heldKey, v.heldFollow
+	v.heldKey, v.heldFollow = "", false
+	held := key != "" && v.mode == chatModePinned && !v.pin.end && v.pin.key == key
+	if held && !follow {
+		v.mode = chatModeFreeScroll
+		v.pin = chatPinTarget{}
+	}
+	v.mu.Unlock()
+	if held && follow {
+		v.ScrollToEnd(false, true)
+	}
 }
 
 // ClearPin cancels any active programmatic pin or animated jump.

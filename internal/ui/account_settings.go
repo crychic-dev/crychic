@@ -248,6 +248,7 @@ type settingsState struct {
 	savingBlockInvites   *core.Signal[bool]
 	pendingBlockInvites  *core.Signal[*bool]
 	serverView           *serverInfoView
+	localSecurity        *localSecurityView
 	compactShowPage      *core.Signal[bool]
 	subpages             *core.Signal[[]string]
 	matrixEncryptionOpen *core.Signal[bool]
@@ -282,6 +283,7 @@ func newSettingsState(cx *core.Scope, a *App) *settingsState {
 		savingBlockInvites:   core.NewSignal(cx, false),
 		pendingBlockInvites:  core.NewSignal[*bool](cx, nil),
 		serverView:           newServerInfoView(cx),
+		localSecurity:        newLocalSecurityView(cx),
 		compactShowPage:      core.NewSignal(cx, false),
 		subpages:             core.NewSignalFunc(cx, []string(nil), nil),
 		matrixEncryptionOpen: core.NewSignal(cx, false),
@@ -629,18 +631,19 @@ func (s *settingsState) pickAvatar() {
 	if s.uploadingAvatar.Get() || !s.serverCaps().CanSetAvatar {
 		return
 	}
-	s.cx.PickFiles(core.PickFilesOptions{
-		Multiple: false,
-		Title:    locales.SettingsChooseAvatarTitle(s.cx),
-		Button:   locales.CommonSelect(s.cx),
-	}, func(files []core.File, err error) {
-		if err != nil || len(files) == 0 || files[0].Path == "" {
+	pickImageFiles(s.cx, locales.SettingsChooseAvatarTitle(s.cx), locales.CommonSelect(s.cx), func(files []core.File, err error) {
+		if err != nil {
+			s.app.showErrorToast(err, locales.SettingsUpdateAvatarFailed(s.cx, formatMatrixError(locales.For(s.cx), err)))
+			return
+		}
+		if len(files) == 0 || files[0].Path == "" {
 			return
 		}
 		f := files[0]
 		s.uploadingAvatar.Set(true)
 		svc := s.app.matrix
 		go func() {
+			defer removePickedFile(f)
 			uErr := svc.SetOwnAvatar(context.Background(), f.Path, f.Name, f.MIME)
 			s.cx.Post(func() {
 				s.uploadingAvatar.Set(false)
@@ -744,16 +747,16 @@ func (s *settingsState) settledSliderRow(cx *core.Scope, cfg settledSliderRowCon
 		return core.Alpha(1)
 	}
 	return a.settingsAnchor(cx, cfg.title, core.View{
-		Style: core.Style{Padding: edgesXY(14, 8)},
+		Style: core.Style{Padding: edgesXY(uiPt(14), uiPt(8))},
 		Children: []core.Node{
-			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6}, Children: []core.Node{
+			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(6)}, Children: []core.Node{
 				core.Text{ContentFunc: cfg.title, StyleFunc: func() core.Style {
-					return core.Style{FlexGrow: 1, MinWidth: core.Pt(0), FontSize: 13.5, FontWeight: core.FontWeightMedium, Color: a.roles().Text, Opacity: dim()}
+					return core.Style{FlexGrow: 1, MinWidth: core.Pt(0), FontSize: uiPt(13.5), FontWeight: core.FontWeightMedium, Color: a.roles().Text, Opacity: dim()}
 				}},
 				core.Text{
 					ContentFunc: func() string { return s.formatCacheLimit(shown.Get()) },
 					StyleFunc: func() core.Style {
-						return core.Style{TextAlign: core.TextAlignRight, FontSize: 13.5, FontVariant: core.FontTabularNums, Color: a.roles().TextSecondary, Opacity: dim()}
+						return core.Style{TextAlign: core.TextAlignRight, FontSize: uiPt(13.5), FontVariant: core.FontTabularNums, Color: a.roles().TextSecondary, Opacity: dim()}
 					},
 				},
 			}},
@@ -865,6 +868,34 @@ func (s *settingsState) installEffects() {
 			s.app.refreshServerInfo(s.cx, s.serverView)
 		}
 	})
+
+	type localSecurityTrigger struct {
+		open       bool
+		active     bool
+		hasManager bool
+		hasService bool
+		protection matrix.LocalCredentialProtection
+		accountRev uint64
+		migrating  bool
+	}
+	localSecurityKey := core.NewMemo(s.cx, func() localSecurityTrigger {
+		_ = s.app.rev.Get()
+		return localSecurityTrigger{
+			open:       s.app.settingsOpen.Get(),
+			active:     s.activeSection() == "privacy" || s.showLocalSecuritySubpage(),
+			hasManager: s.app.accounts != nil,
+			hasService: s.app.matrix != nil,
+			protection: s.app.localCredentialProtection(),
+			accountRev: s.app.accountRev.Get(),
+			migrating:  s.app.isMigratingEncryption(),
+		}
+	})
+	s.cx.Effect(func() {
+		k := localSecurityKey.Get()
+		if k.open && k.active && !k.migrating {
+			s.cx.Untrack(s.refreshLocalSecurity)
+		}
+	})
 }
 
 func (s *settingsState) buildSidebar(cx *core.Scope, compact bool) core.Node {
@@ -900,10 +931,10 @@ func (s *settingsState) buildSidebar(cx *core.Scope, compact bool) core.Node {
 				return core.Style{
 					Direction:    core.Row,
 					AlignItems:   core.AlignCenter,
-					Gap:          10,
-					Height:       core.Pt(36),
-					Padding:      edgesXY(10, 0),
-					CornerRadius: 8,
+					Gap:          uiPt(10),
+					Height:       core.Pt(uiPt(36)),
+					Padding:      edgesXY(uiPt(10), 0),
+					CornerRadius: uiPt(8),
 					Background:   bg,
 					Hover:        hover,
 				}
@@ -917,7 +948,7 @@ func (s *settingsState) buildSidebar(cx *core.Scope, compact bool) core.Node {
 						if !compact && s.activeSection() == item.key {
 							c = p.Text
 						}
-						return core.Style{FontSize: 16, Color: c, FlexShrink: core.NoShrink}
+						return core.Style{FontSize: uiPt(16), Color: c, FlexShrink: core.NoShrink}
 					},
 				},
 				core.Text{
@@ -936,7 +967,7 @@ func (s *settingsState) buildSidebar(cx *core.Scope, compact bool) core.Node {
 							FlexShrink: core.Shrink(1),
 							FlexBasis:  core.Pt(0),
 							MinWidth:   core.Pt(0),
-							FontSize:   13.5,
+							FontSize:   uiPt(13.5),
 							FontWeight: w,
 							Color:      c,
 						}
@@ -948,7 +979,7 @@ func (s *settingsState) buildSidebar(cx *core.Scope, compact bool) core.Node {
 						return core.Icon{
 							SVG: lucide.ChevronRight(),
 							StyleFunc: func() core.Style {
-								return core.Style{FontSize: 15, Color: s.app.roles().TextSubtle, FlexShrink: core.NoShrink}
+								return core.Style{FontSize: uiPt(15), Color: s.app.roles().TextSubtle, FlexShrink: core.NoShrink}
 							},
 						}
 					},
@@ -964,16 +995,16 @@ func (s *settingsState) buildSidebar(cx *core.Scope, compact bool) core.Node {
 
 	var w core.Length
 	if !compact {
-		w = core.Pt(208)
+		w = core.Pt(uiPt(208))
 	} else {
 		w = core.Pct(100)
 	}
 
-	topPad := core.Points(12)
-	rightPad := core.Points(10)
+	topPad := uiPt(core.Points(12))
+	rightPad := uiPt(core.Points(10))
 	if compact {
-		topPad = 14
-		rightPad = 14
+		topPad = uiPt(14)
+		rightPad = uiPt(14)
 	}
 
 	return core.View{
@@ -984,13 +1015,13 @@ func (s *settingsState) buildSidebar(cx *core.Scope, compact bool) core.Node {
 				FlexShrink: core.NoShrink,
 				Direction:  core.Column,
 				Background: p.Sidebar,
-				Padding:    core.Edges{Left: 10, Top: topPad, Right: rightPad, Bottom: 12},
-				Gap:        10,
+				Padding:    core.Edges{Left: uiPt(10), Top: topPad, Right: rightPad, Bottom: uiPt(12)},
+				Gap:        uiPt(10),
 			}
 			if compact {
 				st.FlexGrow = 1
 				st.FlexShrink = core.Shrink(1)
-				st.Padding.Left = 14
+				st.Padding.Left = uiPt(14)
 			} else {
 				st.Borders = core.Edges{Right: 1}
 				st.BorderColor = p.Hairline
@@ -1003,16 +1034,16 @@ func (s *settingsState) buildSidebar(cx *core.Scope, compact bool) core.Node {
 				OnPress: func(core.PressEvent) { s.selectSection("profile") },
 				StyleFunc: func() core.Style {
 					p := s.app.roles()
-					padRight := core.Points(8)
+					padRight := uiPt(core.Points(8))
 					if compact {
-						padRight = 44 // clear floating close button in single-column mode
+						padRight = uiPt(44) // clear floating close button in single-column mode
 					}
 					st := core.Style{
 						Direction:    core.Row,
 						AlignItems:   core.AlignCenter,
-						Gap:          10,
-						Padding:      core.Edges{Left: 8, Top: 6, Right: padRight, Bottom: 6},
-						CornerRadius: 10,
+						Gap:          uiPt(10),
+						Padding:      core.Edges{Left: uiPt(8), Top: uiPt(6), Right: padRight, Bottom: uiPt(6)},
+						CornerRadius: uiPt(10),
 					}
 					if !compact && s.activeSection() == "profile" {
 						st.Background = p.Active
@@ -1027,10 +1058,10 @@ func (s *settingsState) buildSidebar(cx *core.Scope, compact bool) core.Node {
 						func() id.ContentURIString { return s.accountSnapshot().AvatarMXC },
 						func() string { return state.AbbrFor(s.accountSnapshot().DisplayName) },
 						func() int { return state.ColorIndexFor(string(s.accountSnapshot().UserID)) },
-						36, 999, 14,
+						uiPt(36), uiPt(999), uiPt(14),
 					),
 					core.View{
-						Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0), MinWidth: core.Pt(0), Gap: 2},
+						Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0), MinWidth: core.Pt(0), Gap: uiPt(2)},
 						Children: []core.Node{
 							core.Text{
 								ContentFunc: func() string {
@@ -1041,18 +1072,18 @@ func (s *settingsState) buildSidebar(cx *core.Scope, compact bool) core.Node {
 								},
 								MaxLines: 1,
 								StyleFunc: func() core.Style {
-									return core.Style{FontSize: 13.5, FontWeight: core.FontWeightBold, Color: s.app.roles().Text}
+									return core.Style{FontSize: uiPt(13.5), FontWeight: core.FontWeightBold, Color: s.app.roles().Text}
 								},
 							},
 							core.View{
-								Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 5, MinWidth: core.Pt(0)},
+								Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(5), MinWidth: core.Pt(0)},
 								Children: []core.Node{
 									core.View{
 										StyleFunc: func() core.Style {
 											return core.Style{
-												Width:        core.Pt(6),
-												Height:       core.Pt(6),
-												CornerRadius: 3,
+												Width:        core.Pt(uiPt(6)),
+												Height:       core.Pt(uiPt(6)),
+												CornerRadius: uiPt(3),
 												Background:   syncDotColor(s.app.roles()),
 												FlexShrink:   core.NoShrink,
 											}
@@ -1068,7 +1099,7 @@ func (s *settingsState) buildSidebar(cx *core.Scope, compact bool) core.Node {
 										},
 										MaxLines: 1,
 										StyleFunc: func() core.Style {
-											return core.Style{FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontFamily: s.app.effectiveMonoFontFamily(), FontSize: 11.5, Color: s.app.roles().TextMuted}
+											return core.Style{FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontFamily: s.app.effectiveMonoFontFamily(), FontSize: uiPt(11.5), Color: s.app.roles().TextMuted}
 										},
 									},
 								},
@@ -1082,14 +1113,14 @@ func (s *settingsState) buildSidebar(cx *core.Scope, compact bool) core.Node {
 				Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0), MinHeight: core.Pt(0)},
 				Children: []core.Node{
 					core.View{
-						Style:    core.Style{Direction: core.Column, Gap: 2},
+						Style:    core.Style{Direction: core.Column, Gap: uiPt(2)},
 						Children: navNodes,
 					},
 				},
 			},
 			// Bottom-left destructive Log Out
 			core.View{
-				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6},
+				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(6)},
 				Children: []core.Node{
 					core.View{
 						Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0)},
@@ -1112,7 +1143,7 @@ func (s *settingsState) refreshControl(cx *core.Scope, when func() bool, loading
 			return core.Show{
 				When: loading,
 				Then: func(cx *core.Scope) core.Node {
-					return adwRowTrailingIcon(nsui.Spinner{Size: 14, LineWidth: 2, Tint: func() core.Color { return s.app.roles().Accent }})
+					return adwRowTrailingIcon(nsui.Spinner{Size: uiPt(14), LineWidth: uiPt(2), Tint: func() core.Color { return s.app.roles().Accent }})
 				},
 				Else: func(cx *core.Scope) core.Node {
 					return s.app.adwIconButtonFunc(s.cx, lucide.RefreshCw, func() string { return label(s.cx) }, nil, refresh)
@@ -1140,17 +1171,17 @@ func (s *settingsState) buildContentPane(cx *core.Scope, compact bool) core.Node
 			// Right-pane header bar (48pt, clears floating close button on right)
 			core.View{
 				Style: core.Style{
-					Height:         core.Pt(48),
+					Height:         core.Pt(uiPt(48)),
 					FlexShrink:     core.NoShrink,
 					Direction:      core.Row,
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifySpaceBetween,
-					Padding:        core.Edges{Left: 20, Right: 52},
-					Gap:            8,
+					Padding:        core.Edges{Left: uiPt(20), Right: uiPt(52)},
+					Gap:            uiPt(8),
 				},
 				Children: []core.Node{
 					core.View{
-						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6, FlexGrow: 1, MinWidth: core.Pt(0)},
+						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(6), FlexGrow: 1, MinWidth: core.Pt(0)},
 						Children: []core.Node{
 							core.Show{
 								When: func() bool { return compact || s.showSettingsSubpage() },
@@ -1186,7 +1217,7 @@ func (s *settingsState) buildContentPane(cx *core.Scope, compact bool) core.Node
 									return core.Style{
 										FlexGrow:   1,
 										MinWidth:   core.Pt(0),
-										FontSize:   15,
+										FontSize:   uiPt(15),
 										FontWeight: core.FontWeightBold,
 										Color:      s.app.roles().Text,
 									}
@@ -1199,6 +1230,7 @@ func (s *settingsState) buildContentPane(cx *core.Scope, compact bool) core.Node
 					s.refreshControl(s.cx, s.showServer, s.serverView.loading.Get, locales.SettingsServerRefresh, func() {
 						s.app.refreshServerInfo(s.cx, s.serverView)
 					}),
+					s.refreshControl(s.cx, s.showLocalSecuritySubpage, s.localSecurity.loading.Get, locales.SettingsSecurityRefresh, s.refreshLocalSecurity),
 					core.Show{
 						When: func() bool { return s.activeSection() == "development" },
 						Then: func(cx *core.Scope) core.Node {
@@ -1250,34 +1282,37 @@ func (s *settingsState) buildContentPane(cx *core.Scope, compact bool) core.Node
 					},
 				},
 			},
-			core.Scroll{
-				StyleFunc: func() core.Style {
-					style := core.Style{FlexGrow: 1, MinHeight: core.Pt(0)}
-					if s.showSettingsSubpage() || s.activeSection() == "stickers" {
-						style.Display = core.DisplayNone
-					}
-					return style
-				},
-				Children: []core.Node{
-					core.Dynamic(func(cx *core.Scope) core.Node {
-						sec := s.activeSection()
-						var page core.Node
-						cx.Untrack(func() {
-							for _, secDef := range settingsSections {
-								if secDef.key == sec {
-									if secDef.page != nil {
-										page = secDef.page(s, cx)
-									}
-									return
-								}
+			core.Dynamic(func(cx *core.Scope) core.Node {
+				sec := s.activeSection()
+				var page core.Node
+				cx.Untrack(func() {
+					for _, secDef := range settingsSections {
+						if secDef.key == sec {
+							if secDef.page != nil {
+								page = secDef.page(s, cx)
 							}
-							page = s.profilePage(cx)
-						})
-						return page
-					}),
-				},
-			},
+							return
+						}
+					}
+					page = s.profilePage(cx)
+				})
+				if page == nil {
+					return nil
+				}
+				return core.Scroll{
+					StyleFunc: func() core.Style {
+						style := core.Style{FlexGrow: 1, MinHeight: core.Pt(0)}
+						if s.showSettingsSubpage() {
+							style.Display = core.DisplayNone
+						}
+						return style
+					},
+					Children: []core.Node{page},
+				}
+			}),
 			core.Show{When: s.showMatrixEncryption, Then: s.matrixEncryptionPage},
+			core.Show{When: s.showCredentialStorage, Then: s.credentialStoragePage},
+			core.Show{When: s.showDataEncryption, Then: s.dataEncryptionPage},
 			core.Show{When: s.showTranslation, Then: func(cx *core.Scope) core.Node {
 				return core.Scroll{Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0)}, Children: []core.Node{s.translationPage(cx)}}
 			}},
@@ -1330,6 +1365,10 @@ func (s *settingsState) currentSubpage() string {
 		}
 	case "storage-chats", "storage-history-chats":
 		if sec == "storage" {
+			return top
+		}
+	case subpageCredentialStorage, subpageDataEncryption:
+		if sec == "privacy" {
 			return top
 		}
 	}
@@ -1427,6 +1466,10 @@ func (s *settingsState) subpageTitle(cx *core.Scope, key string) string {
 		return locales.SettingsStorageChats(cx)
 	case "storage-history-chats":
 		return locales.SettingsStorageGroupHistory(cx)
+	case subpageCredentialStorage:
+		return locales.SettingsSecurityLocalCredentials(cx)
+	case subpageDataEncryption:
+		return locales.SettingsSecurityLocalEncryption(cx)
 	default:
 		return s.sectionTitle(cx, s.activeSection())
 	}
@@ -1477,6 +1520,25 @@ func (s *settingsState) closePopup() {
 	s.app.settingsOpen.Set(false)
 }
 
+// back steps out of the settings dialog's inner pages: previews and
+// subpages first, then a compact section's content back to the section
+// list. It returns false at the dialog's root, where back closes it.
+func (s *settingsState) back() bool {
+	switch {
+	case s.showPackPreview():
+		s.previewPack.Set(nil)
+	case s.showMatrixEncryption():
+		s.matrixEncryptionOpen.Set(false)
+	case s.currentSubpage() != "":
+		s.popSubpage()
+	case s.compactShowPage.GetUntracked() && s.cx.Env().Window().Width < uiPt(600):
+		s.compactShowPage.Set(false)
+	default:
+		return false
+	}
+	return true
+}
+
 func (s *settingsState) selectSection(key string) {
 	s.clearSubpages()
 	s.app.settingsTab.Set(key)
@@ -1487,7 +1549,7 @@ func (a *App) settingsDialog(cx *core.Scope) core.Node {
 	s := newSettingsState(cx, a)
 	s.installEffects()
 
-	isCompact := core.NewMemo(cx, func() bool { return cx.Env().Window().Width < 600 })
+	isCompact := core.NewMemo(cx, func() bool { return cx.Env().Window().Width < uiPt(600) })
 
 	return a.adwPopup(cx, adwPopupSpec{
 		Open: a.settingsOpen.Get,
@@ -1501,9 +1563,10 @@ func (a *App) settingsDialog(cx *core.Scope) core.Node {
 			s.resetStorageUsage()
 			s.resetSystemFonts()
 		},
+		OnBack:    s.back,
 		LabelFunc: func() string { return locales.SidebarAccountSettings(cx) },
-		Width:     680,
-		Height:    520,
+		Width:     uiPt(680),
+		Height:    uiPt(520),
 		Immersive: true,
 		Body: []core.Node{
 			core.Dynamic(func(cx *core.Scope) core.Node {
@@ -1550,18 +1613,19 @@ func (s *settingsState) pickBanner() {
 	if s.uploadingBanner.Get() || s.app.matrix == nil || !s.serverCaps().CanSetBanner {
 		return
 	}
-	s.cx.PickFiles(core.PickFilesOptions{
-		Multiple: false,
-		Title:    locales.SettingsChooseBannerTitle(s.cx),
-		Button:   locales.CommonSelect(s.cx),
-	}, func(files []core.File, err error) {
-		if err != nil || len(files) == 0 || files[0].Path == "" {
+	pickImageFiles(s.cx, locales.SettingsChooseBannerTitle(s.cx), locales.CommonSelect(s.cx), func(files []core.File, err error) {
+		if err != nil {
+			s.app.showErrorToast(err, locales.SettingsUpdateBannerFailed(s.cx, formatMatrixError(locales.For(s.cx), err)))
+			return
+		}
+		if len(files) == 0 || files[0].Path == "" {
 			return
 		}
 		f := files[0]
 		s.uploadingBanner.Set(true)
 		svc := s.app.matrix
 		go func() {
+			defer removePickedFile(f)
 			uErr := svc.SetOwnBanner(context.Background(), f.Path, f.Name, f.MIME)
 			s.cx.Post(func() {
 				s.uploadingBanner.Set(false)

@@ -171,7 +171,7 @@ sidebarHideMuted: 隐藏静音房间
 sidebarKindAll: 全部会话
 sidebarKindDirect: 仅私聊
 sidebarKindGroup: 仅群聊
-sidebarDownloads: 下载
+sidebarTransfers: 传输
 sidebarPolicyRoom: 策略房间
 sidebarBridgedFrom: "桥接自 {network}"
 sidebarAccountSettings: 账号与设置
@@ -439,6 +439,7 @@ settingsFontNoMatches: 没有匹配的字体
 settingsFontPreviewInterface: 天地玄黄，宇宙洪荒。The quick brown fox 0123456789
 settingsFontPreviewChat: 嗨！今天 14:30 的评审还方便吗？
 settingsChat: 聊天
+settingsInterfaceScale: 界面缩放
 settingsChatTextScale: 文字缩放
 settingsChatImageScale: 图片缩放
 settingsChatResetScale: 重置为 100%
@@ -1417,9 +1418,9 @@ attachCopyImageFailed: "无法复制图片：{err}"
 attachCopyFileName: 复制文件名
 attachCopiedFileName: 已复制文件名
 
-dlTitle: 下载
-dlNoDownloadsTitle: 暂无下载
-dlNoDownloadsDesc: 你从房间下载的文件会显示在这里。
+dlTitle: 传输
+dlNoTransfersTitle: 暂无传输
+dlNoTransfersDesc: 你从房间下载或上传到房间的文件会显示在这里。
 dlProgress: "{downloaded} / {total}（{pct}%）"
 dlFailed: 下载失败
 dlFailedDetail: "下载失败：{err}"
@@ -1428,9 +1429,19 @@ dlSavedToast: "已保存 {file}"
 dlOpenFailed: "无法打开文件：{err}"
 dlNoAppAvailable: 没有可打开此文件的应用
 dlFrom: 来自
+dlTo: 发往
+dlUploadedWithSize: "{size} · 已上传"
+dlUploaded: 已上传
 dlShowInFolderLower: 在文件夹中显示
 dlShowInFolder: 在文件夹中显示
 dlRemoveFromList: 从列表中移除
+dlShare: 分享
+dlSaveFailed: "无法保存文件：{err}"
+dlShareFailed: "无法分享文件：{err}"
+dlShareUnavailable: 没有可分享此文件的应用
+
+imagePickTooLarge: 图片过大
+imagePickReadFailed: 无法读取所选图片
 
 # Uploads
 uploadPickerTitle: 上传文件
@@ -1842,6 +1853,7 @@ chatEditingCaption: "正在编辑说明：{body}"
 chatCancelEdit: 取消编辑
 chatCancelEditTooltip: 取消编辑（Esc）
 chatAttachTooltip: 添加
+NSCameraUsageDescription: Crychic 使用摄像头进行视频通话。
 NSMicrophoneUsageDescription: Crychic 使用麦克风进行语音通话和录制语音消息。
 chatVoiceRecord: 录制语音消息
 chatVoiceDiscard: 丢弃录音
@@ -2218,13 +2230,26 @@ authCallbackMissingCode: 缺少授权码。
 authCallbackMissingToken: 缺少登录令牌。
 
 # 启动
+startupLockedTitle: 本地数据已锁定
+startupUnlockRetryAll: 重新解锁
+startupUnlockPermissionToast: 无法解锁，请检查系统安全存储权限后重试。
+accountSwitcherUnlock: 解锁
+lockedAccountRemove: 移除本地数据
+lockedAccountRemoveTitle: 移除此账号的本地数据？
+lockedAccountRemoveDesc: 要从此设备移除 {account} 的本地数据吗？服务器上的账号不会受影响，之后可以重新登录。
+lockedAccountRemoveConfirm: 移除本地数据
+lockedAccountRemoveFailed: 无法移除本地数据。
 startupUnlocking: 正在解锁本地数据…
 startupUnlockFailed: 无法解锁本地数据
 startupUnlockFailedDesc: 请允许访问系统安全存储，然后重试。
+startupUnlockPassphraseDesc: 请输入自定义密码以解锁此设备上的账号。
+startupUnlockPassphraseAction: 解锁
+startupUnlockPassphraseFailed: 无法解锁本地数据，请重试。
 startupDowngradeTitle: 检测到更新版本的数据
 startupDowngradeVersionDesc: "本地数据上次由更新的 Crychic {required} 打开，当前版本为 {current}。不支持降级使用，请更新 Crychic 后再继续。"
 startupDowngradeDataDesc: "本地数据由比当前版本（{current}）更新的 Crychic 创建或更新。不支持降级使用，请更新 Crychic 后再继续。"
 startupDowngradeGenericDesc: 本地数据由更新版本的 Crychic 创建或更新。不支持降级使用，请更新 Crychic 后再继续。
+startupDowngradeContinue: 仍要继续
 commonRetry: 重试
 commonQuit: 退出
 
@@ -2233,9 +2258,98 @@ lastExitToast: Crychic 上次意外退出
 lastExitSave: 保存报告…
 lastExitSaveFailed: "无法保存报告：{err}"
 settingsSecurityGroupStatus: 安全状态
-settingsSecurityLocalCredentials: 本机登录信息
-settingsSecurityLocalCredentialsProtected: 已启用安全存储
-settingsSecurityLocalCredentialsDisabled: 未启用安全存储
+settingsSecurityGroupDevice: 设备存储安全
+settingsSecurityLocalEncryption: 数据加密
+settingsSecurityLocalEncryptionOff: 加密存储聊天记录与缓存
+settingsSecurityLocalEncryptionOffPassphrase: 使用自定义密码加密存储聊天记录与缓存
+settingsSecurityLocalEncryptionOn: 聊天记录与缓存已加密
+settingsSecurityLocalEncryptionUnavailable: 系统安全存储不可用
+settingsSecurityLocalEncryptionLocked: 请先解锁或移除已锁定的账号
+settingsSecurityLocalEncryptionEnableTitle: 开启数据加密？
+settingsSecurityLocalEncryptionDisableTitle: 关闭数据加密？
+settingsSecurityLocalEncryptionEnableDesc: Crychic 将使用系统安全存储加密聊天记录与缓存。加密期间连接会短暂中断。
+settingsSecurityLocalEncryptionEnableDescPassphrase: Crychic 将使用自定义密码加密聊天记录与缓存。加密期间连接会短暂中断。
+settingsSecurityLocalEncryptionDisableDesc: 聊天记录与缓存将改为明文保存。解密期间连接会短暂中断。
+settingsSecurityLocalEncryptionEnableAction: 开启加密
+settingsSecurityLocalEncryptionDisableAction: 关闭加密
+settingsSecurityLocalEncryptionEnabling: 正在加密数据…
+settingsSecurityLocalEncryptionDisabling: 正在解密数据…
+settingsSecurityLocalEncryptionInCall: 请先结束当前通话，再更改数据加密设置。
+settingsSecurityLocalEncryptionEnabledToast: 已开启数据加密
+settingsSecurityLocalEncryptionDisabledToast: 已关闭数据加密
+settingsSecurityLocalEncryptionErrSpace: 可用磁盘空间不足，无法完成转换。
+settingsSecurityLocalEncryptionErrStorage: 无法访问系统安全存储，请检查权限后重试。
+settingsSecurityLocalEncryptionErrGeneric: 无法更改数据加密设置。
+settingsSecurityLocalCredentials: 登录凭据
+settingsSecurityLocalCredentialsProtected: 已由系统安全存储保护
+settingsSecurityLocalCredentialsProtectedBy: "由 {backend} 保护"
+settingsSecurityLocalCredentialsPassphrase: 已由自定义密码保护
+settingsSecurityLocalCredentialsDisabled: 未使用系统安全存储
+settingsSecurityGroupPassphrase: 自定义密码
+settingsSecurityPassphraseDesc: 使用自定义密码而非系统安全存储来保护本地密钥。每次打开应用时都需要输入该密码。
+settingsSecurityPassphraseSetup: 设置自定义密码
+settingsSecurityPassphraseSetupTitle: 设置自定义密码
+settingsSecurityPassphraseSetupDesc: 使用自定义密码而非系统安全存储保护本地密钥。如忘记密码，将无法恢复本地数据。设置期间连接会短暂中断。
+settingsSecurityPassphraseSetupAction: 设置密码
+settingsSecurityPassphraseSettingUp: 正在设置自定义密码…
+settingsSecurityPassphraseEnabledToast: 已开启自定义密码保护
+settingsSecurityPassphraseChange: 修改密码
+settingsSecurityPassphraseChangeTitle: 修改密码
+settingsSecurityPassphraseChangeDesc: 请输入当前密码并设置新密码。
+settingsSecurityPassphraseChangeAction: 修改密码
+settingsSecurityPassphraseChanging: 正在更新密码…
+settingsSecurityPassphraseChangedToast: 密码已更新
+settingsSecurityPassphraseDisable: 切回系统安全存储
+settingsSecurityPassphraseDisableTitle: 切回系统安全存储？
+settingsSecurityPassphraseDisableDesc: 请输入当前密码，将本地密钥移回系统安全存储。切换期间连接会短暂中断。
+settingsSecurityPassphraseDisableAction: 切回系统存储
+settingsSecurityPassphraseDisabling: 正在切回系统安全存储…
+settingsSecurityPassphraseDisabledToast: 已切回系统安全存储
+settingsSecurityPassphraseField: 密码
+settingsSecurityPassphraseCurrent: 当前密码
+settingsSecurityPassphraseNew: 新密码
+settingsSecurityPassphraseConfirm: 确认密码
+settingsSecurityPassphraseEmpty: 请输入密码。
+settingsSecurityPassphraseMismatch: 两次输入的密码不一致。
+settingsSecurityPassphraseWrong: 密码不正确。
+settingsSecurityPassphraseInCall: 请先结束当前通话，再更改密码保护设置。
+settingsSecurityPassphraseErrGeneric: 无法更改密码保护设置。
+settingsSecurityRefresh: 刷新
+settingsSecurityGroupBackend: 安全存储后端
+settingsSecurityBackendProvider: 后端
+settingsSecurityBackendStore: 存储位置
+settingsSecurityBackendService: 服务标识
+settingsSecurityBackendStatus: 状态
+settingsSecurityBackendAvailable: 可用
+settingsSecurityBackendUnavailable: 不可用
+settingsSecurityGroupAccounts: 账号保护状态
+settingsSecurityAccountProtected: 由系统安全存储保护
+settingsSecurityAccountPassphrase: 由自定义密码保护
+settingsSecurityAccountLegacyFile: 使用磁盘密钥文件（pickle.key）
+settingsSecurityAccountLocked: 已锁定
+settingsSecurityGroupCipher: 加密参数
+settingsSecurityCipherEngine: 加密引擎
+settingsSecurityCipherAlgorithm: 加密算法
+settingsSecurityCipherPageSize: 页大小
+settingsSecurityCipherHMAC: HMAC 算法
+settingsSecurityCipherKDF: KDF 算法
+settingsSecurityCipherKeyDerivation: 密钥派生
+settingsSecurityCipherInactive: 当前未开启数据加密
+settingsSecurityGroupKeyCustody: 密钥托管
+settingsSecurityKeyBackend: 托管后端
+settingsSecurityKeyStorePassphrase: 自定义密码
+settingsSecurityKeyPassphrase: 由自定义密码保护
+settingsSecurityKeyProfile: 密钥档案
+settingsSecurityKeyProfileValue: "安全存储档案 {id}"
+settingsSecurityKeyLegacyFile: 保存在磁盘密钥文件（pickle.key）
+settingsSecurityKeyNone: 尚未初始化
+settingsSecurityGroupDatabases: 账号数据库
+settingsSecurityDbMatrix: 聊天记录与密钥（matrix.db）
+settingsSecurityDbCache: 媒体与翻译缓存（cache.db）
+settingsSecurityDbEncrypted: 已加密
+settingsSecurityDbPlaintext: 未加密
+settingsSecurityDbMissing: 尚未创建
+settingsSecurityDbStatusSize: "{status} · {size}"
 settingsSecurityPending: 待确认
 settingsSecurityMatrixEncryption: Matrix 加密
 settingsSecurityCrossSigningSetUp: 已设置交叉签名
@@ -2624,10 +2738,14 @@ callUnpin: 取消固定
 callScreenShareBadge: 屏幕共享
 callYou: 你
 callNotices: 通话提示
+callCameraFailed: 无法使用摄像头
+callScreenFailed: 无法共享屏幕
 callCameraOn: 开启摄像头
 callCameraOff: 关闭摄像头
 callScreenShareStart: 共享屏幕
 callScreenShareStop: 停止共享
+callScreenAudioOn: 共享系统声音
+callScreenAudioOff: 不共享系统声音
 callParticipantsTitle: 通话成员
 callSwitchAndAnswer: 切换并接听
 callMuteRingtone: 静音此次来电
@@ -2697,7 +2815,15 @@ callStatsStateConnecting: 连接中
 callStatsStateReconnecting: 重连中
 callStatsStateDisconnected: 已断开
 callStatsStateFailed: 连接失败
-settingsTabVoice: 语音
+settingsTabVoice: 语音与视频
+settingsCamera: 摄像头
+settingsCameraDevice: 摄像头设备
+settingsCameraPreview: 预览
+settingsCameraPreviewStop: 停止预览
+settingsScreenSharing: 屏幕共享
+settingsScreenAudio: 共享系统声音
+settingsResolution: 分辨率
+settingsFrameRate: 帧率
 settingsVoiceDevices: 设备
 settingsVoiceMicTest: 测试麦克风
 settingsVoiceMicTestStop: 停止测试

@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/livekit/protocol/logger/pionlogger"
 	"github.com/pion/interceptor"
 	"github.com/pion/webrtc/v4"
 	"github.com/pion/webrtc/v4/pkg/media"
@@ -85,11 +86,15 @@ type meshConn struct {
 	timer      *time.Timer
 
 	// Publisher side.
-	offerOut bool
-	sender   *webrtc.RTPSender
-	mid      string
-	inUse    bool
+	offerOut         bool
+	sender           *webrtc.RTPSender
+	mid              string
+	inUse            bool
+	screenAudio      *webrtc.RTPTransceiver
+	screenAudioInUse bool
 
+	video       [2]*webrtc.RTPTransceiver
+	remoteVideo map[string]*webrtc.TrackRemote
 	// Subscriber side.
 	tracks  rtcwire.TrackMetadata
 	playing map[string]bool
@@ -99,14 +104,19 @@ type meshConn struct {
 // mesh runs this device's MSC4575 full mesh connections: it publishes the
 // microphone to members that subscribe, and subscribes to the members it wants.
 type mesh struct {
+	video         [2]meshVideo
+	onVideo       func(*videoFeed, func())
+	muteVideo     func(*webrtc.TrackRemote, bool)
+	onScreenAudio func(identity string, track *webrtc.TrackRemote)
 	*rtpGetters
-	statsMu    sync.RWMutex
-	statsPeers map[*webrtc.PeerConnection]meshPeerRef
-	log        *zerolog.Logger
-	sig        meshSignaler
-	self       string
-	api        *webrtc.API
-	track      *webrtc.TrackLocalStaticSample
+	statsMu     sync.RWMutex
+	statsPeers  map[*webrtc.PeerConnection]meshPeerRef
+	log         *zerolog.Logger
+	sig         meshSignaler
+	self        string
+	api         *webrtc.API
+	track       *webrtc.TrackLocalStaticSample
+	screenAudio *webrtc.TrackLocalStaticSample
 	// want reports whether to receive a member over full mesh.
 	want      func(matrix.CallMember) bool
 	onTrack   func(identity string, track *webrtc.TrackRemote)
@@ -123,26 +133,30 @@ type mesh struct {
 	wake  chan struct{}
 
 	// Owned by the worker goroutine.
-	muted       bool
-	pubs        map[string]*meshConn
-	subs        map[string]*meshConn
-	peers       map[string]matrix.MeshPeer
-	resolving   map[string]bool
-	retry       map[string]int
-	notBefore   map[string]time.Time
-	outSeq      map[string]int64
-	inbox       map[string]*meshInbox
-	ice         []webrtc.ICEServer
-	iceUntil    time.Time
-	iceFetching bool
-	active      bool
+	muted             bool
+	screenAudioActive bool
+	pubs              map[string]*meshConn
+	subs              map[string]*meshConn
+	peers             map[string]matrix.MeshPeer
+	resolving         map[string]bool
+	retry             map[string]int
+	notBefore         map[string]time.Time
+	outSeq            map[string]int64
+	inbox             map[string]*meshInbox
+	ice               []webrtc.ICEServer
+	iceUntil          time.Time
+	iceFetching       bool
+	active            bool
 }
 
 type meshOptions struct {
-	settings    func(*webrtc.SettingEngine)
-	relayOnly   bool
-	initialTurn *mautrix.RespTurnServer
-	onActive    func(bool)
+	onVideo       func(*videoFeed, func())
+	muteVideo     func(*webrtc.TrackRemote, bool)
+	onScreenAudio func(identity string, track *webrtc.TrackRemote)
+	settings      func(*webrtc.SettingEngine)
+	relayOnly     bool
+	initialTurn   *mautrix.RespTurnServer
+	onActive      func(bool)
 }
 
 func newMesh(parent context.Context, log *zerolog.Logger, sig meshSignaler, self string, want func(matrix.CallMember) bool,
@@ -150,6 +164,15 @@ func newMesh(parent context.Context, log *zerolog.Logger, sig meshSignaler, self
 	me := &webrtc.MediaEngine{}
 	if err := me.RegisterCodec(webrtc.RTPCodecParameters{RTPCodecCapability: opusCapability, PayloadType: 111}, webrtc.RTPCodecTypeAudio); err != nil {
 		return nil, err
+	}
+	for i, ok := range decodableVideo() {
+		if !ok {
+			continue
+		}
+		f := videoFormats[i]
+		if err := me.RegisterCodec(webrtc.RTPCodecParameters{RTPCodecCapability: f.capability, PayloadType: f.payload}, webrtc.RTPCodecTypeVideo); err != nil {
+			return nil, err
+		}
 	}
 	reg := &interceptor.Registry{}
 	getters := new(rtpGetters)
@@ -161,7 +184,7 @@ func newMesh(parent context.Context, log *zerolog.Logger, sig meshSignaler, self
 	if err := webrtc.RegisterDefaultInterceptors(me, reg); err != nil {
 		return nil, err
 	}
-	se := webrtc.SettingEngine{}
+	se := webrtc.SettingEngine{LoggerFactory: pionlogger.NewLoggerFactory(lkLogger{l: *log, scope: "pion"})}
 	if r := netproxy.Default(); r != nil && r.HasActiveProxy() {
 		se.SetICEProxyDialer(r.TCPDialer())
 	}
@@ -172,19 +195,30 @@ func newMesh(parent context.Context, log *zerolog.Logger, sig meshSignaler, self
 	if err != nil {
 		return nil, err
 	}
+	screenAudio, err := webrtc.NewTrackLocalStaticSample(opusCapability, "screen-audio", "crychic-screen")
+	if err != nil {
+		return nil, err
+	}
 	ctx, cancel := context.WithCancel(parent)
 	m := &mesh{
 		rtpGetters: getters, statsPeers: make(map[*webrtc.PeerConnection]meshPeerRef),
 		log: log, sig: sig, self: self, want: want, onTrack: onTrack, onGone: onGone,
 		relayOnly: opts.relayOnly, onActive: opts.onActive,
-		api:   webrtc.NewAPI(webrtc.WithMediaEngine(me), webrtc.WithSettingEngine(se), webrtc.WithInterceptorRegistry(reg)),
-		track: track, ctx: ctx, cancel: cancel, stopped: make(chan struct{}), wake: make(chan struct{}, 1),
+		api:         webrtc.NewAPI(webrtc.WithMediaEngine(me), webrtc.WithSettingEngine(se), webrtc.WithInterceptorRegistry(reg)),
+		track:       track,
+		screenAudio: screenAudio,
+		ctx:         ctx, cancel: cancel, stopped: make(chan struct{}), wake: make(chan struct{}, 1),
 		pubs: map[string]*meshConn{}, subs: map[string]*meshConn{}, peers: map[string]matrix.MeshPeer{},
 		resolving: map[string]bool{}, retry: map[string]int{}, notBefore: map[string]time.Time{},
 		outSeq: map[string]int64{}, inbox: map[string]*meshInbox{},
 	}
 	if opts.initialTurn != nil {
 		m.setTurn(opts.initialTurn, nil)
+	}
+	m.onVideo, m.muteVideo, m.onScreenAudio = opts.onVideo, opts.muteVideo, opts.onScreenAudio
+	if err := m.initVideo(); err != nil {
+		cancel()
+		return nil, err
 	}
 	go m.run()
 	if opts.initialTurn == nil {
@@ -239,6 +273,23 @@ func (m *mesh) run() {
 // write sends one encoded microphone frame to every subscriber.
 func (m *mesh) write(pkt []byte) {
 	_ = m.track.WriteSample(media.Sample{Data: pkt, Duration: frameDuration})
+}
+
+// writeScreenAudio sends one encoded screen-share audio frame to every subscriber.
+func (m *mesh) writeScreenAudio(pkt []byte) {
+	_ = m.screenAudio.WriteSample(media.Sample{Data: pkt, Duration: frameDuration})
+}
+
+// setScreenAudio announces whether shared system audio is active.
+func (m *mesh) setScreenAudio(active bool) {
+	m.do(func() {
+		m.screenAudioActive = active
+		for _, c := range m.pubs {
+			if c.switched {
+				m.sendControl(c, rtcwire.ControlMessage{Type: rtcwire.ControlTrackMetadata, TrackMetadata: m.trackMetadata(c)})
+			}
+		}
+	})
 }
 
 // signal takes a to-device message that the Matrix side authenticated.
@@ -631,7 +682,7 @@ func (m *mesh) accept(sig matrix.MeshSignal) {
 	if old := m.pubs[from]; old != nil {
 		m.close(old, false, "")
 	}
-	c := &meshConn{role: meshPublisher, peer: sig.From, id: sig.Msg.ConnectionID, inUse: true}
+	c := &meshConn{role: meshPublisher, peer: sig.From, id: sig.Msg.ConnectionID, inUse: true, screenAudioInUse: true}
 	if len(m.pubs) >= meshMaxPeers {
 		m.log.Warn().Str("member_id", from).Int("limit", meshMaxPeers).Msg("Refusing a full mesh subscription")
 		m.sendSignal(c, rtcwire.MeshClose, rtcwire.MeshMessage{Reason: "too many connections"})
@@ -650,6 +701,17 @@ func (m *mesh) accept(sig matrix.MeshSignal) {
 	}
 	c.sender = tr.Sender()
 	go drainRTCP(c.sender)
+	if satr, err := c.pc.AddTransceiverFromTrack(m.screenAudio, webrtc.RTPTransceiverInit{Direction: webrtc.RTPTransceiverDirectionSendonly}); err != nil {
+		m.fail(c, err.Error())
+		return
+	} else {
+		c.screenAudio = satr
+		go drainRTCP(satr.Sender())
+	}
+	if err := m.attachVideo(c); err != nil {
+		m.fail(c, err.Error())
+		return
+	}
 	m.log.Info().Stringer("user_id", sig.From.UserID).Str("member_id", from).Msg("Publishing call audio over full mesh")
 	m.offer(c, tr)
 	m.deadline(c, meshConnectTimeout, "not connected")
@@ -683,7 +745,20 @@ func (m *mesh) trackMetadata(c *meshConn) rtcwire.TrackMetadata {
 	if c.mid == "" {
 		return rtcwire.TrackMetadata{}
 	}
-	return rtcwire.TrackMetadata{c.mid: {Purpose: rtcwire.PurposeUserMedia, Muted: m.muted}}
+	meta := rtcwire.TrackMetadata{c.mid: {Purpose: rtcwire.PurposeUserMedia, Muted: m.muted}}
+	if c.screenAudio != nil && c.screenAudio.Mid() != "" {
+		meta[c.screenAudio.Mid()] = rtcwire.TrackInfo{Purpose: rtcwire.PurposeScreenshare, Muted: !m.screenAudioActive}
+	}
+	for i, tr := range c.video {
+		if tr != nil && tr.Mid() != "" {
+			purpose := rtcwire.PurposeUserMedia
+			if i == 1 {
+				purpose = rtcwire.PurposeScreenshare
+			}
+			meta[tr.Mid()] = rtcwire.TrackInfo{Purpose: purpose, Muted: m.video[i].capture.Load() == nil}
+		}
+	}
+	return meta
 }
 
 // handle acts on one to-device message, in seq order.
@@ -848,18 +923,20 @@ func (m *mesh) maybeSwitch(c *meshConn) {
 	m.flushCandidates(c)
 	switch c.role {
 	case meshPublisher:
+		for i := range c.video {
+			m.switchVideo(c, i)
+		}
 		m.sendControl(c, rtcwire.ControlMessage{Type: rtcwire.ControlTrackMetadata, TrackMetadata: m.trackMetadata(c)})
 	case meshSubscriber:
 		m.sendConsumption(c)
 	}
 }
 
-// sendConsumption marks every track but the microphone audio as unused.
 func (m *mesh) sendConsumption(c *meshConn) {
 	unused := false
 	meta := rtcwire.ConsumptionMetadata{}
 	for mid, info := range c.tracks {
-		if info.Purpose != rtcwire.PurposeUserMedia || !m.isAudio(c, mid) {
+		if info.Purpose != rtcwire.PurposeUserMedia && info.Purpose != rtcwire.PurposeScreenshare {
 			meta[mid] = rtcwire.Consumption{InUse: &unused}
 		}
 	}
@@ -888,6 +965,12 @@ func (m *mesh) control(c *meshConn, raw []byte) {
 	case rtcwire.ControlTrackMetadata:
 		if c.role == meshSubscriber {
 			c.tracks = msg.TrackMetadata
+			for mid, t := range c.remoteVideo {
+				if m.muteVideo != nil {
+					info, ok := c.tracks[mid]
+					m.muteVideo(t, !ok || info.Muted)
+				}
+			}
 			m.sendConsumption(c)
 		}
 	case rtcwire.ControlConsumptionMetadata:
@@ -903,6 +986,7 @@ func (m *mesh) control(c *meshConn, raw []byte) {
 
 // consume stops or resumes the microphone for a subscriber, as it asks.
 func (m *mesh) consume(c *meshConn, meta rtcwire.ConsumptionMetadata) {
+	m.consumeVideo(c, meta)
 	inUse := meta[c.mid].Used()
 	if inUse == c.inUse || c.sender == nil {
 		return
@@ -916,9 +1000,23 @@ func (m *mesh) consume(c *meshConn, meta rtcwire.ConsumptionMetadata) {
 		return
 	}
 	c.inUse = inUse
+	if c.screenAudio != nil {
+		saInUse := meta[c.screenAudio.Mid()].Used()
+		if saInUse != c.screenAudioInUse {
+			var track webrtc.TrackLocal
+			if saInUse {
+				track = m.screenAudio
+			}
+			if err := c.screenAudio.Sender().ReplaceTrack(track); err != nil {
+				m.log.Debug().Err(err).Str("member_id", c.peer.MemberID).Msg("Failed to change the full mesh screen audio track")
+			} else {
+				c.screenAudioInUse = saInUse
+			}
+		}
+	}
 }
 
-// remoteTrack plays a subscribed member's microphone and ignores other tracks.
+// remoteTrack routes by both media kind and transceiver purpose.
 func (m *mesh) remoteTrack(c *meshConn, t *webrtc.TrackRemote, r *webrtc.RTPReceiver) {
 	if c.closed {
 		return
@@ -930,7 +1028,27 @@ func (m *mesh) remoteTrack(c *meshConn, t *webrtc.TrackRemote, r *webrtc.RTPRece
 			break
 		}
 	}
-	if t.Kind() != webrtc.RTPCodecTypeAudio || c.tracks[mid].Purpose != rtcwire.PurposeUserMedia {
+	if t.Kind() == webrtc.RTPCodecTypeVideo {
+		m.remoteVideo(c, mid, t)
+		return
+	}
+	if t.Kind() != webrtc.RTPCodecTypeAudio {
+		m.log.Debug().Str("member_id", c.peer.MemberID).Str("mid", mid).Msg("Ignoring a full mesh track")
+		return
+	}
+	purpose := c.tracks[mid].Purpose
+	if purpose == rtcwire.PurposeScreenshare {
+		if c.playing[mid] {
+			return
+		}
+		c.playing[mid] = true
+		m.log.Info().Str("member_id", c.peer.MemberID).Str("mid", mid).Msg("Receiving screen share audio over full mesh")
+		if m.onScreenAudio != nil {
+			m.onScreenAudio(meshIdentity(c.peer.MemberID), t)
+		}
+		return
+	}
+	if purpose != rtcwire.PurposeUserMedia {
 		m.log.Debug().Str("member_id", c.peer.MemberID).Str("mid", mid).Msg("Ignoring a full mesh track")
 		return
 	}

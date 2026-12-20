@@ -24,7 +24,32 @@
       ...
     }:
     let
-      inherit (config.packages) crychic;
+      inherit (config.packages) crychic crychic-unwrapped;
+      goCheck = pkgs.writeShellApplication {
+        name = "crychic-go-check";
+        runtimeInputs = [
+          crychic-unwrapped.go
+          pkgs.golangci-lint
+        ];
+        runtimeEnv.GO_TAGS = lib.concatStringsSep "," crychic-unwrapped.tags;
+        text = builtins.readFile ../../scripts/go-check;
+      };
+      noAiAuthor = pkgs.writeShellApplication {
+        name = "crychic-no-ai-author";
+        runtimeInputs = [
+          pkgs.git
+          pkgs.gnugrep
+        ];
+        text = builtins.readFile ../../scripts/no-ai-author;
+      };
+      vendorHashRefresh = pkgs.writeShellApplication {
+        name = "vendor-hash-refresh";
+        runtimeInputs = [
+          crychic-unwrapped.go
+          pkgs.gnused
+        ];
+        text = builtins.readFile ../../scripts/vendor-hash-refresh;
+      };
     in
     {
       treefmt = {
@@ -168,9 +193,30 @@
         nix-flake-check = {
           enable = true;
           name = "nix flake check";
-          entry = "nix flake check";
+          entry = "nix flake check --no-build";
           stages = [ "pre-push" ];
           pass_filenames = false;
+          always_run = true;
+          formatter = false;
+        };
+        go-check = {
+          enable = true;
+          name = "go lint and test";
+          entry = lib.getExe goCheck;
+          stages = [ "pre-push" ];
+          pass_filenames = false;
+          always_run = true;
+          formatter = false;
+        };
+        no-ai-author = {
+          enable = true;
+          name = "forbid AI author and co-author";
+          entry = lib.getExe noAiAuthor;
+          stages = [
+            "commit-msg"
+            "pre-push"
+          ];
+          pass_filenames = true;
           always_run = true;
           formatter = false;
         };
@@ -187,6 +233,7 @@
             pkg-config
             git
             config.treefmt.build.wrapper
+            vendorHashRefresh
           ]
           ++ crychic.runtimeLibs
           ++ config.pre-commit.settings.enabledPackages;

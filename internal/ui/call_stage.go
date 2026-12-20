@@ -5,6 +5,7 @@ package ui
 
 import (
 	"fmt"
+	"image"
 	"math"
 	"slices"
 
@@ -163,8 +164,10 @@ func buildCallTiles(
 }
 
 // resolveCallSpotlight picks the tile that should occupy the spotlight pane,
-// or nil when the stage should render in grid/audio presence mode.
-func resolveCallSpotlight(tiles []callTile, layout callLayoutMode, pinnedID string) *callTile {
+// or nil when the stage should render in grid/audio presence mode. An
+// automatic screen-share pick stays on current while that tile remains, so
+// feed reordering cannot move the spotlight between two shares.
+func resolveCallSpotlight(tiles []callTile, layout callLayoutMode, pinnedID, current string) *callTile {
 	if len(tiles) == 0 {
 		return nil
 	}
@@ -180,6 +183,11 @@ func resolveCallSpotlight(tiles []callTile, layout callLayoutMode, pinnedID stri
 	}
 	// Auto-spotlight any active screen share even when layout is Auto.
 	for i := range tiles {
+		if tiles[i].Kind == callTileScreen && tiles[i].ID == current {
+			return &tiles[i]
+		}
+	}
+	for i := range tiles {
 		if tiles[i].Kind == callTileScreen {
 			return &tiles[i]
 		}
@@ -194,18 +202,18 @@ func resolveCallSpotlight(tiles []callTile, layout callLayoutMode, pinnedID stri
 // mixed-media tiles inside a container of size (width, height).
 func computeCallGrid(count int, width, height core.Points, hasVideo bool) (cols int, tileW, tileH core.Points) {
 	if count <= 0 {
-		return 1, callMinTileW, callMinTileH
+		return 1, uiPt(callMinTileW), uiPt(callMinTileH)
 	}
-	availW := width - 2*callStagePadX
-	if availW < callMinTileW {
-		availW = callMinTileW
+	availW := width - uiPt(2*callStagePadX)
+	if availW < uiPt(callMinTileW) {
+		availW = uiPt(callMinTileW)
 	}
-	availH := height - 2*callStagePadY
-	if availH < callMinTileH {
-		availH = callMinTileH
+	availH := height - uiPt(2*callStagePadY)
+	if availH < uiPt(callMinTileH) {
+		availH = uiPt(callMinTileH)
 	}
 
-	maxCols := int((availW + callGridGap) / (callMinTileW + callGridGap))
+	maxCols := int((availW + uiPt(callGridGap)) / uiPt(callMinTileW+callGridGap))
 	if maxCols < 1 {
 		maxCols = 1
 	}
@@ -214,7 +222,7 @@ func computeCallGrid(count int, width, height core.Points, hasVideo bool) (cols 
 	}
 
 	bestCols := 1
-	bestW, bestH := callMinTileW, callMinTileH
+	bestW, bestH := uiPt(callMinTileW), uiPt(callMinTileH)
 	bestScore := -1.0
 
 	maxRatio := 1.65
@@ -224,22 +232,22 @@ func computeCallGrid(count int, width, height core.Points, hasVideo bool) (cols 
 
 	for c := 1; c <= maxCols; c++ {
 		rows := (count + c - 1) / c
-		w := core.Points(math.Floor(float64(availW-core.Points(c-1)*callGridGap) / float64(c)))
-		h := core.Points(math.Floor(float64(availH-core.Points(rows-1)*callGridGap) / float64(rows)))
-		fitsVertically := h >= callMinTileH
-		if h < callMinTileH {
-			h = callMinTileH
+		w := core.Points(math.Floor(float64(availW-core.Points(c-1)*uiPt(callGridGap)) / float64(c)))
+		h := core.Points(math.Floor(float64(availH-core.Points(rows-1)*uiPt(callGridGap)) / float64(rows)))
+		fitsVertically := h >= uiPt(callMinTileH)
+		if h < uiPt(callMinTileH) {
+			h = uiPt(callMinTileH)
 		}
-		if maxH := core.Points(math.Floor(float64(w) * 0.78)); h > maxH && maxH >= callMinTileH {
+		if maxH := core.Points(math.Floor(float64(w) * 0.78)); h > maxH && maxH >= uiPt(callMinTileH) {
 			h = maxH
 		}
-		if maxW := core.Points(math.Floor(float64(h) * maxRatio)); w > maxW && maxW >= callMinTileW {
+		if maxW := core.Points(math.Floor(float64(h) * maxRatio)); w > maxW && maxW >= uiPt(callMinTileW) {
 			w = maxW
 		}
-		if count == 1 && !hasVideo && w > 340 {
-			w = 340
-			if h > 220 {
-				h = 220
+		if count == 1 && !hasVideo && w > uiPt(340) {
+			w = uiPt(340)
+			if h > uiPt(220) {
+				h = uiPt(220)
 			}
 		}
 		score := float64(w * h)
@@ -273,9 +281,30 @@ func (a *App) activeRoomCallTiles(roomID id.RoomID) []callTile {
 }
 
 func (a *App) renderCallStreamSurface(cx *core.Scope, stream state.CallStream) core.Node {
-	if a.callRenderStream != nil {
-		if node := a.callRenderStream(cx, stream); node != nil {
-			return node
+	if a.calls != nil {
+		notify := make(chan struct{}, 1)
+		read, release := a.calls.WatchVideo(stream.ID, notify)
+		if read != nil {
+			frame := core.NewSignal[*image.RGBA](cx, read())
+			done := make(chan struct{})
+			cx.Cleanup(func() { close(done); release() })
+			go func() {
+				for {
+					select {
+					case <-done:
+						return
+					case <-notify:
+						posted := make(chan struct{})
+						cx.Post(func() { defer close(posted); frame.Set(read()) })
+						select {
+						case <-done:
+							return
+						case <-posted:
+						}
+					}
+				}
+			}()
+			return core.Image{TestID: "call-stream-surface-" + stream.ID, SourceFunc: func() core.ImageSource { return core.ImageSource{Pixels: frame.Get(), Frozen: true} }, ResizeMode: core.Contain, Style: core.Style{Width: core.Pct(100), Height: core.Pct(100)}}
 		}
 	}
 	icon := lucide.Video
@@ -291,13 +320,13 @@ func (a *App) renderCallStreamSurface(cx *core.Scope, stream state.CallStream) c
 				Background:     a.roles().Rail,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
-				Gap:            6,
+				Gap:            uiPt(6),
 			}
 		},
 		Children: []core.Node{
 			core.Icon{
 				SVG:       icon(),
-				StyleFunc: func() core.Style { return core.Style{FontSize: 26, Color: a.roles().TextSecondary} },
+				StyleFunc: func() core.Style { return core.Style{FontSize: uiPt(26), Color: a.roles().TextSecondary} },
 			},
 			core.Show{
 				When: func() bool { return stream.Width > 0 && stream.Height > 0 },
@@ -305,7 +334,7 @@ func (a *App) renderCallStreamSurface(cx *core.Scope, stream state.CallStream) c
 					return core.Text{
 						Content: fmt.Sprintf("%dx%d", stream.Width, stream.Height),
 						StyleFunc: func() core.Style {
-							return core.Style{FontSize: 11.5, Color: a.roles().TextMuted}
+							return core.Style{FontSize: uiPt(11.5), Color: a.roles().TextMuted}
 						},
 					}
 				},
@@ -321,19 +350,19 @@ func (a *App) callStageHeader(cx *core.Scope, roomID func() id.RoomID, tiles fun
 	return core.View{
 		StyleFunc: func() core.Style {
 			return core.Style{
-				Height:         core.Pt(34),
+				Height:         core.Pt(uiPt(34)),
 				FlexShrink:     core.NoShrink,
 				Direction:      core.Row,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifySpaceBetween,
-				Padding:        edgesXY(14, 0),
-				Gap:            8,
+				Padding:        edgesXY(uiPt(14), 0),
+				Gap:            uiPt(8),
 			}
 		},
 		Children: []core.Node{
 			// Quiet status line: permanent signal button + duration + member count + optional notices.
 			core.View{
-				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8, FlexGrow: 1, MinWidth: core.Pt(0)},
+				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(8), FlexGrow: 1, MinWidth: core.Pt(0)},
 				Children: []core.Node{
 					a.callStatsButton(cx, core.PlaceBottom, core.AlignStart, "call-stage-stats"),
 					core.Text{
@@ -341,7 +370,7 @@ func (a *App) callStageHeader(cx *core.Scope, roomID func() id.RoomID, tiles fun
 						ContentFunc: func() string { return a.callStatusText(locales.For(cx)) },
 						MaxLines:    1,
 						StyleFunc: func() core.Style {
-							return core.Style{FontSize: 12.5, FontWeight: core.FontWeightMedium, Color: a.roles().TextSecondary, FlexShrink: core.NoShrink}
+							return core.Style{FontSize: uiPt(12.5), FontWeight: core.FontWeightMedium, Color: a.roles().TextSecondary, FlexShrink: core.NoShrink}
 						},
 					},
 					core.Text{
@@ -354,7 +383,7 @@ func (a *App) callStageHeader(cx *core.Scope, roomID func() id.RoomID, tiles fun
 						},
 						MaxLines: 1,
 						StyleFunc: func() core.Style {
-							return core.Style{FontSize: 12, Color: a.roles().TextMuted, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}
+							return core.Style{FontSize: uiPt(12), Color: a.roles().TextMuted, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}
 						},
 					},
 					a.callNoticesButton(cx, "call-stage-notices"),
@@ -362,13 +391,13 @@ func (a *App) callStageHeader(cx *core.Scope, roomID func() id.RoomID, tiles fun
 			},
 			// Right stage view controls: .flat 32x32 buttons matching the room header.
 			core.View{
-				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 2, FlexShrink: core.NoShrink},
+				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(2), FlexShrink: core.NoShrink},
 				Children: []core.Node{
 					core.Show{
 						When: showLayoutToggle,
 						Then: func(cx *core.Scope) core.Node {
 							isSpotlight := func() bool {
-								return resolveCallSpotlight(tiles(), a.callLayout.Get(), a.callPinnedTile.Get()) != nil
+								return resolveCallSpotlight(tiles(), a.callLayout.Get(), a.callPinnedTile.Get(), "") != nil
 							}
 							btn := a.adwIconButtonFunc(cx,
 								func() *core.SVG {
@@ -464,9 +493,9 @@ func (a *App) callAudioParticipantView(cx *core.Scope, item func() callTile, den
 				Direction:      core.Column,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
-				Gap:            6,
-				Padding:        edgesXY(10, 6),
-				CornerRadius:   10,
+				Gap:            uiPt(6),
+				Padding:        edgesXY(uiPt(10), uiPt(6)),
+				CornerRadius:   uiPt(10),
 				Cursor:         core.CursorPointer,
 				Hover:          &core.Style{Background: a.roles().Hover},
 			}
@@ -479,9 +508,9 @@ func (a *App) callAudioParticipantView(cx *core.Scope, item func() callTile, den
 						Colors: []core.Color{core.Transparent, a.roles().Accent},
 					})
 					return core.Style{
-						CornerRadius: 999,
-						BorderWidth:  2.5,
-						Padding:      core.All(2),
+						CornerRadius: uiPt(999),
+						BorderWidth:  uiPt(2.5),
+						Padding:      core.All(uiPt(2)),
 						Animated:     &core.AnimatedStyle{BorderColor: ring},
 					}
 				},
@@ -493,14 +522,14 @@ func (a *App) callAudioParticipantView(cx *core.Scope, item func() callTile, den
 								func() id.ContentURIString { return item().AvatarMXC },
 								func() string { return state.AbbrFor(item().Name) },
 								func() int { return item().ColorIdx },
-								44, 999, 16)
+								uiPt(44), uiPt(999), uiPt(16))
 						},
 						Else: func(cx *core.Scope) core.Node {
 							return a.adwAvatar(cx,
 								func() id.ContentURIString { return item().AvatarMXC },
 								func() string { return state.AbbrFor(item().Name) },
 								func() int { return item().ColorIdx },
-								56, 999, 20)
+								uiPt(56), uiPt(999), uiPt(20))
 						},
 					},
 				},
@@ -510,8 +539,8 @@ func (a *App) callAudioParticipantView(cx *core.Scope, item func() callTile, den
 					Direction:      core.Row,
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
-					Gap:            4,
-					MaxWidth:       core.Pt(124),
+					Gap:            uiPt(4),
+					MaxWidth:       core.Pt(uiPt(124)),
 				},
 				Children: []core.Node{
 					core.Text{
@@ -519,7 +548,7 @@ func (a *App) callAudioParticipantView(cx *core.Scope, item func() callTile, den
 						MaxLines:    1,
 						StyleFunc: func() core.Style {
 							return core.Style{
-								FontSize:   12.5,
+								FontSize:   uiPt(12.5),
 								FontWeight: core.FontWeightMedium,
 								Color:      a.roles().Text,
 								FlexShrink: core.Shrink(1),
@@ -533,13 +562,13 @@ func (a *App) callAudioParticipantView(cx *core.Scope, item func() callTile, den
 							return core.Icon{
 								SVG: lucide.MicOff(),
 								StyleFunc: func() core.Style {
-									return core.Style{FontSize: 12, Color: a.roles().TextMuted, FlexShrink: core.NoShrink}
+									return core.Style{FontSize: uiPt(12), Color: a.roles().TextMuted, FlexShrink: core.NoShrink}
 								},
 							}
 						},
 					},
-					a.callPeerMutedIcon(cx, user, 12),
-					a.callReceiveHealthIcon(cx, func() string { return item().MemberID }, 12),
+					a.callPeerMutedIcon(cx, user, uiPt(12)),
+					a.callReceiveHealthIcon(cx, func() string { return item().MemberID }, uiPt(12)),
 				},
 			},
 		},
@@ -559,12 +588,18 @@ func (a *App) callMediaTileView(cx *core.Scope, item func() callTile, style func
 		return id != "" && a.callPinnedTile.Get() == id
 	}
 	tileLabel := func() string { return a.callTileDisplayName(cx, item()) }
+	streamID := core.NewMemo(cx, func() string {
+		if t := item(); t.Kind == callTileCamera || t.Kind == callTileScreen {
+			return t.Stream.ID
+		}
+		return ""
+	})
 
-	avatarSize := core.Points(54)
-	avatarFont := core.Points(20)
+	avatarSize := uiPt(core.Points(54))
+	avatarFont := uiPt(core.Points(20))
 	if compact {
-		avatarSize = 34
-		avatarFont = 13
+		avatarSize = uiPt(34)
+		avatarFont = uiPt(13)
 	}
 
 	user := func() id.UserID { return item().UserID }
@@ -591,7 +626,7 @@ func (a *App) callMediaTileView(cx *core.Scope, item func() callTile, style func
 			st := style()
 			st.Position = core.Relative
 			st.Overflow = core.Hidden
-			st.CornerRadius = 10
+			st.CornerRadius = uiPt(10)
 			st.Background = p.Fill
 			if item().Kind == callTileCamera || item().Kind == callTileScreen {
 				st.Background = p.Rail
@@ -602,49 +637,45 @@ func (a *App) callMediaTileView(cx *core.Scope, item func() callTile, style func
 			return st
 		},
 		Children: []core.Node{
-			core.Show{
-				When: func() bool {
-					k := item().Kind
-					return k == callTileCamera || k == callTileScreen
-				},
-				Then: func(cx *core.Scope) core.Node {
-					return a.renderCallStreamSurface(cx, item().Stream)
-				},
-				Else: func(cx *core.Scope) core.Node {
-					return core.View{
-						StyleFunc: func() core.Style {
-							ring := core.Interpolate(level, core.Interpolation{
-								Input:  []float64{0, 1},
-								Colors: []core.Color{core.Transparent, a.roles().Accent},
-							})
-							return core.Style{
-								CornerRadius: 999,
-								BorderWidth:  2.5,
-								Padding:      core.All(2),
-								Animated:     &core.AnimatedStyle{BorderColor: ring},
-							}
-						},
-						Children: []core.Node{
-							a.adwAvatar(cx,
-								func() id.ContentURIString { return item().AvatarMXC },
-								func() string { return state.AbbrFor(item().Name) },
-								func() int { return item().ColorIdx },
-								avatarSize, 999, avatarFont),
-						},
-					}
-				},
-			},
+			// Rebuild when the tile's stream changes so the surface never
+			// keeps watching the previous stream.
+			core.Dynamic(func(cx *core.Scope) core.Node {
+				if streamID.Get() != "" {
+					return a.renderCallStreamSurface(cx, core.Untracked(cx, item).Stream)
+				}
+				return core.View{
+					StyleFunc: func() core.Style {
+						ring := core.Interpolate(level, core.Interpolation{
+							Input:  []float64{0, 1},
+							Colors: []core.Color{core.Transparent, a.roles().Accent},
+						})
+						return core.Style{
+							CornerRadius: uiPt(999),
+							BorderWidth:  uiPt(2.5),
+							Padding:      core.All(uiPt(2)),
+							Animated:     &core.AnimatedStyle{BorderColor: ring},
+						}
+					},
+					Children: []core.Node{
+						a.adwAvatar(cx,
+							func() id.ContentURIString { return item().AvatarMXC },
+							func() string { return state.AbbrFor(item().Name) },
+							func() int { return item().ColorIdx },
+							avatarSize, uiPt(999), avatarFont),
+					},
+				}
+			}),
 			// Subtle borderless label overlay at bottom of media tile.
 			core.View{
 				Style: core.Style{
 					Position:       core.Absolute,
-					Left:           core.Pt(8),
-					Right:          core.Pt(8),
-					Bottom:         core.Pt(8),
+					Left:           core.Pt(uiPt(8)),
+					Right:          core.Pt(uiPt(8)),
+					Bottom:         core.Pt(uiPt(8)),
 					Direction:      core.Row,
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifySpaceBetween,
-					Gap:            6,
+					Gap:            uiPt(6),
 				},
 				Children: []core.Node{
 					core.View{
@@ -652,9 +683,9 @@ func (a *App) callMediaTileView(cx *core.Scope, item func() callTile, style func
 							return core.Style{
 								Direction:    core.Row,
 								AlignItems:   core.AlignCenter,
-								Gap:          5,
-								Padding:      edgesXY(8, 3),
-								CornerRadius: 6,
+								Gap:          uiPt(5),
+								Padding:      edgesXY(uiPt(8), uiPt(3)),
+								CornerRadius: uiPt(6),
 								Background:   a.roles().Popover,
 								FlexShrink:   core.Shrink(1),
 								MinWidth:     core.Pt(0),
@@ -667,7 +698,7 @@ func (a *App) callMediaTileView(cx *core.Scope, item func() callTile, style func
 									return core.Icon{
 										SVG: lucide.Monitor(),
 										StyleFunc: func() core.Style {
-											return core.Style{FontSize: 12, Color: a.roles().TextSecondary, FlexShrink: core.NoShrink}
+											return core.Style{FontSize: uiPt(12), Color: a.roles().TextSecondary, FlexShrink: core.NoShrink}
 										},
 									}
 								},
@@ -677,7 +708,7 @@ func (a *App) callMediaTileView(cx *core.Scope, item func() callTile, style func
 								MaxLines:    1,
 								StyleFunc: func() core.Style {
 									return core.Style{
-										FontSize:   12,
+										FontSize:   uiPt(12),
 										FontWeight: core.FontWeightMedium,
 										Color:      a.roles().Text,
 										FlexShrink: core.Shrink(1),
@@ -691,18 +722,18 @@ func (a *App) callMediaTileView(cx *core.Scope, item func() callTile, style func
 									return core.Icon{
 										SVG: lucide.MicOff(),
 										StyleFunc: func() core.Style {
-											return core.Style{FontSize: 12, Color: a.roles().TextSecondary, FlexShrink: core.NoShrink}
+											return core.Style{FontSize: uiPt(12), Color: a.roles().TextSecondary, FlexShrink: core.NoShrink}
 										},
 									}
 								},
 							},
-							a.callPeerMutedIcon(cx, user, 12),
+							a.callPeerMutedIcon(cx, user, uiPt(12)),
 							a.callReceiveHealthIcon(cx, func() string {
 								if t := item(); t.Kind != callTileScreen {
 									return t.MemberID
 								}
 								return ""
-							}, 12),
+							}, uiPt(12)),
 						},
 					},
 					core.Show{
@@ -729,9 +760,9 @@ func (a *App) callMediaTileView(cx *core.Scope, item func() callTile, style func
 										bg = p.Active
 									}
 									return core.Style{
-										Width:          core.Pt(24),
-										Height:         core.Pt(24),
-										CornerRadius:   6,
+										Width:          core.Pt(uiPt(24)),
+										Height:         core.Pt(uiPt(24)),
+										CornerRadius:   uiPt(6),
 										Background:     bg,
 										AlignItems:     core.AlignCenter,
 										JustifyContent: core.JustifyCenter,
@@ -747,7 +778,7 @@ func (a *App) callMediaTileView(cx *core.Scope, item func() callTile, style func
 											}
 											return lucide.Pin()
 										},
-										StyleFunc: func() core.Style { return core.Style{FontSize: 12, Color: a.roles().TextSecondary} },
+										StyleFunc: func() core.Style { return core.Style{FontSize: uiPt(12), Color: a.roles().TextSecondary} },
 									},
 								},
 							}
@@ -762,7 +793,7 @@ func (a *App) callMediaTileView(cx *core.Scope, item func() callTile, style func
 // roomCallStage renders the active call's interactive stage inside its room.
 func (a *App) roomCallStage(cx *core.Scope) core.Node {
 	roomID := a.selectedRoom.Get
-	canvasSize := core.NewSignal(cx, core.Size{Width: 640, Height: 120})
+	canvasSize := core.NewSignal(cx, core.Size{Width: uiPt(640), Height: uiPt(120)})
 
 	return core.Show{
 		When: func() bool { return a.callStageVisible(roomID()) },
@@ -771,11 +802,14 @@ func (a *App) roomCallStage(cx *core.Scope) core.Node {
 				return a.activeRoomCallTiles(roomID())
 			}, slices.Equal[[]callTile])
 
+			var lastSpotlight string
 			spotlightID := core.NewMemo(cx, func() string {
-				if sp := resolveCallSpotlight(tilesMemo.Get(), a.callLayout.Get(), a.callPinnedTile.Get()); sp != nil {
-					return sp.ID
+				sp := resolveCallSpotlight(tilesMemo.Get(), a.callLayout.Get(), a.callPinnedTile.Get(), lastSpotlight)
+				lastSpotlight = ""
+				if sp != nil {
+					lastSpotlight = sp.ID
 				}
-				return ""
+				return lastSpotlight
 			})
 
 			spotlightTile := func() callTile {
@@ -866,16 +900,21 @@ func (a *App) roomCallStage(cx *core.Scope) core.Node {
 											FlexGrow:  1,
 											MinHeight: core.Pt(0),
 											Direction: core.Column,
-											Padding:   edgesXY(callStagePadX, 4),
-											Gap:       8,
+											Padding:   edgesXY(uiPt(callStagePadX), uiPt(4)),
+											Gap:       uiPt(8),
 										},
 										Children: []core.Node{
 											core.View{
 												Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Width: core.Pct(100)},
 												Children: []core.Node{
-													a.callMediaTileView(cx, spotlightTile, func() core.Style {
-														return core.Style{Width: core.Pct(100), Height: core.Pct(100)}
-													}, false),
+													// Remount when the spotlight moves to another tile so
+													// nothing from the previous tile carries over.
+													core.Dynamic(func(cx *core.Scope) core.Node {
+														spotlightID.Get()
+														return a.callMediaTileView(cx, spotlightTile, func() core.Style {
+															return core.Style{Width: core.Pct(100), Height: core.Pct(100)}
+														}, false)
+													}),
 												},
 											},
 											core.Show{
@@ -885,17 +924,17 @@ func (a *App) roomCallStage(cx *core.Scope) core.Node {
 														TestID:        "call-stage-filmstrip",
 														Horizontal:    true,
 														HideIndicator: true,
-														Style:         core.Style{Height: core.Pt(callFilmstripH), FlexShrink: core.NoShrink, Width: core.Pct(100)},
+														Style:         core.Style{Height: core.Pt(uiPt(callFilmstripH)), FlexShrink: core.NoShrink, Width: core.Pct(100)},
 														Children: []core.Node{
 															core.View{
-																Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8, Height: core.Pt(callFilmstripH), FlexShrink: core.NoShrink},
+																Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(8), Height: core.Pt(uiPt(callFilmstripH)), FlexShrink: core.NoShrink},
 																Children: []core.Node{
 																	core.Each(filmstripTiles.Get, func(t callTile) string { return t.ID },
 																		func(cx *core.Scope, item func() callTile, _ func() int) core.Node {
 																			return a.callMediaTileView(cx, item, func() core.Style {
 																				return core.Style{
-																					Width:      core.Pt(callFilmstripTileW),
-																					Height:     core.Pt(callFilmstripTileH),
+																					Width:      core.Pt(uiPt(callFilmstripTileW)),
+																					Height:     core.Pt(uiPt(callFilmstripTileH)),
 																					FlexShrink: core.NoShrink,
 																				}
 																			}, true)
@@ -924,8 +963,8 @@ func (a *App) roomCallStage(cx *core.Scope) core.Node {
 															JustifyContent: core.JustifyCenter,
 															AlignItems:     core.AlignCenter,
 															AlignContent:   core.AlignCenter,
-															Gap:            callGridGap,
-															Padding:        edgesXY(callStagePadX, callStagePadY),
+															Gap:            uiPt(callGridGap),
+															Padding:        edgesXY(uiPt(callStagePadX), uiPt(callStagePadY)),
 															MinHeight:      core.Pct(100),
 														},
 														Children: []core.Node{
@@ -957,9 +996,9 @@ func (a *App) roomCallStage(cx *core.Scope) core.Node {
 															JustifyContent: core.JustifyCenter,
 															AlignItems:     core.AlignCenter,
 															AlignContent:   core.AlignCenter,
-															ColumnGap:      20,
-															RowGap:         12,
-															Padding:        edgesXY(callStagePadX, 4),
+															ColumnGap:      uiPt(20),
+															RowGap:         uiPt(12),
+															Padding:        edgesXY(uiPt(callStagePadX), uiPt(4)),
 															MinHeight:      core.Pct(100),
 														},
 														Children: []core.Node{
@@ -983,7 +1022,7 @@ func (a *App) roomCallStage(cx *core.Scope) core.Node {
 							FlexShrink:     core.NoShrink,
 							Direction:      core.Row,
 							JustifyContent: core.JustifyCenter,
-							Padding:        core.Edges{Left: 12, Right: 12, Top: 4, Bottom: 10},
+							Padding:        core.Edges{Left: uiPt(12), Right: uiPt(12), Top: uiPt(4), Bottom: uiPt(10)},
 						},
 						Children: []core.Node{
 							a.callStageControlBar(cx),
@@ -1006,7 +1045,7 @@ func (a *App) callStageResizeHandle(cx *core.Scope) core.Node {
 		Then: func(cx *core.Scope) core.Node {
 			return base.ResizeHandle{
 				Axis:          base.Vertical,
-				Thickness:     6,
+				Thickness:     uiPt(6),
 				Label:         locales.CallResizeStage(cx),
 				TestID:        "call-stage-resize",
 				OnStateChange: hovered.Set,
@@ -1019,7 +1058,7 @@ func (a *App) callStageResizeHandle(cx *core.Scope) core.Node {
 					h := core.Points(1)
 					bg := p.Hairline
 					if st := hovered.Get(); st == base.HandleHovered || st == base.HandleDragging {
-						h = 2
+						h = uiPt(2)
 						bg = p.FillStronger
 					}
 					return core.Style{

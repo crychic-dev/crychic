@@ -300,6 +300,7 @@ func (c *Controller) SetDevices(cx *core.Scope, prefs AudioPrefs) error {
 
 // call is one running call.
 type call struct {
+	video      videoFeeds
 	stats      callStatsCollector
 	audioPrefs AudioPrefs
 	ctl        *Controller
@@ -366,9 +367,12 @@ func (k *call) start(cx *core.Scope, prefs AudioPrefs) error {
 	k.ctl.update(func(st *state.ActiveCall) { st.LocalMemberID = sess.MemberID })
 	if sess.FullMesh {
 		m, err := newMesh(k.ctx, k.log(), callMeshSignaler{k}, sess.MemberID, k.wantMesh, k.meshTrack, k.meshGone, meshOptions{
-			relayOnly:   sess.FullMeshRelayOnly,
-			initialTurn: sess.InitialTurn,
-			onActive:    k.meshActiveChanged,
+			relayOnly:     sess.FullMeshRelayOnly,
+			initialTurn:   sess.InitialTurn,
+			onActive:      k.meshActiveChanged,
+			onVideo:       k.meshVideoTrack,
+			muteVideo:     k.muteVideo,
+			onScreenAudio: k.meshScreenAudio,
 		})
 		if err != nil {
 			return err
@@ -421,6 +425,7 @@ func (k *call) start(cx *core.Scope, prefs AudioPrefs) error {
 		Dur("connect_sfu", connectDur).Dur("announce", announceDur).
 		Dur("total", time.Since(began)).Msg("Joined call")
 	k.ctl.update(func(st *state.ActiveCall) {
+		st.Capabilities = videoCapabilities(cx)
 		st.Phase, st.StartedAt, st.Encrypted, st.DirectCall = state.CallConnected, time.Now(), k.encrypted, k.directCallMode(k.meshActive.Load())
 	})
 	if len(k.svc.CallMembers(k.roomID)) <= 1 {
@@ -616,7 +621,7 @@ func (k *call) engine() *engine {
 
 func (k *call) events() sfuEvents {
 	return sfuEvents{
-		trackSubscribed:   k.trackSubscribed,
+		video: k.sfuVideo, muteVideo: k.muteVideo, trackSubscribed: k.trackSubscribed,
 		trackUnsubscribed: k.trackUnsubscribed,
 		participantsSeen:  k.countUnknown,
 		quality: func(q livekit.ConnectionQuality) {
@@ -668,7 +673,7 @@ func (k *call) connectPublish(onToken func()) error {
 		onToken()
 	}
 	mark := time.Now()
-	conn, err := connectSFU(k.ctx, pubKey, k.session.SFU.URL, token, k.events())
+	conn, err := connectSFU(k.ctx, pubKey, k.session.SFU.URL, token, k.events(), sfuCodecs(k.encrypted, decodableVideo()))
 	if err != nil {
 		return sfuFailAt(k.session.SFU.URL, err)
 	}
@@ -779,6 +784,8 @@ func (k *call) syncState(full bool) {
 	}
 	k.pruneRingsLocked(members)
 	k.mu.Unlock()
+	// Leave pending SFU tracks alive until their member event arrives.
+	k.removeVideo(func(v *videoFeed) bool { return v.MemberID != "" && v.track != nil && k.videoMember(v) == "" })
 	if endAlone {
 		k.log().Info().Stringer("room_id", k.roomID).Msg("Leaving the direct call: everyone else left")
 		go k.end(matrix.LeaveReasonLeave)
@@ -1058,7 +1065,7 @@ func (k *call) connectSubscriber(sfu matrix.CallSFU) {
 		k.log().Warn().Err(err).Str("sfu", key).Msg("No token for a member's call server")
 		return
 	}
-	conn, err := connectSFU(k.ctx, key, sfu.URL, token, k.events())
+	conn, err := connectSFU(k.ctx, key, sfu.URL, token, k.events(), sfuCodecs(k.encrypted, decodableVideo()))
 	if err != nil {
 		k.log().Warn().Err(err).Str("sfu", key).Msg("Failed to connect to a member's call server")
 		return
@@ -1099,7 +1106,7 @@ func (k *call) rotateKey() {
 	time.AfterFunc(keyRotationDelay, func() { k.own.use(index) })
 }
 
-func (k *call) trackSubscribed(conn *sfuConn, identity string, encrypted bool, muted func() bool, track *webrtc.TrackRemote) {
+func (k *call) trackSubscribed(conn *sfuConn, identity string, encrypted, screenAudio bool, muted func() bool, track *webrtc.TrackRemote) {
 	if k.encrypted && !encrypted {
 		k.log().Warn().Str("identity", identity).Msg("Ignoring an unencrypted stream in an encrypted call")
 		return
@@ -1115,7 +1122,15 @@ func (k *call) trackSubscribed(conn *sfuConn, identity string, encrypted bool, m
 		}
 		dec = d
 	}
-	s, err := newRemoteStream(identity, dec)
+	var (
+		s   *remoteStream
+		err error
+	)
+	if screenAudio {
+		s, err = newScreenAudioStream(identity, dec)
+	} else {
+		s, err = newRemoteStream(identity, dec)
+	}
 	if err != nil {
 		k.releaseStream(identity)
 		k.log().Warn().Err(err).Str("identity", identity).Msg("Failed to create remote call audio stream")
@@ -1142,11 +1157,11 @@ func (k *call) trackSubscribed(conn *sfuConn, identity string, encrypted bool, m
 	}
 	evt.Str("identity", identity).Str("sfu", conn.url).Bool("encrypted", encrypted).Bool("member_matched", matched).Bool("has_key", ring != nil && ring.hasAny()).Msg("Subscribed to remote call audio track")
 
-	eng := k.engine()
-	eng.removeStream(identity)
-	eng.addStream(s)
+	s.track = track
+	k.installAudio(s)
 	go func() {
 		defer k.releaseStream(identity)
+		defer k.trackUnsubscribed(track)
 		var loggedDrop, loggedRecovered bool
 		readTrack(track, func(p *rtp.Packet) {
 			if k.isMember(identity, conn.url) {
@@ -1184,8 +1199,20 @@ func (k *call) peerOf(identity string) *peerGain {
 	return k.ctl.mix.peer(m.UserID)
 }
 
-func (k *call) trackUnsubscribed(identity string) {
-	k.engine().removeStream(identity)
+func (k *call) installAudio(s *remoteStream) {
+	k.audioMu.Lock()
+	defer k.audioMu.Unlock()
+	if k.eng != nil {
+		k.eng.addStream(s)
+	}
+}
+func (k *call) trackUnsubscribed(track *webrtc.TrackRemote) {
+	k.removeVideo(func(v *videoFeed) bool { return v.track == track })
+	k.audioMu.Lock()
+	defer k.audioMu.Unlock()
+	if k.eng != nil {
+		k.eng.removeStream(func(s *remoteStream) bool { return s.track == track })
+	}
 }
 
 // countUnknown reports SFU participants that have matched no member for unknownGrace.
@@ -1242,9 +1269,17 @@ func (k *call) disconnected(conn *sfuConn) {
 		return
 	}
 	k.mu.Lock()
+	if k.conns[conn.url] != conn {
+		k.mu.Unlock()
+		return
+	}
 	delete(k.conns, conn.url)
 	publishing := conn == k.publish
+	if publishing {
+		k.publish = nil
+	}
 	k.mu.Unlock()
+	k.removeVideo(func(v *videoFeed) bool { return v.conn == conn })
 	if !publishing {
 		return
 	}

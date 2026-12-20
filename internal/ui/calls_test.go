@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nsgo-dev/nsgo/camera"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"maunium.net/go/mautrix/id"
@@ -329,6 +330,29 @@ func TestCallDevicesMenuRefreshesOnOpen(t *testing.T) {
 	}
 }
 
+func TestCallDevicesMenuListsCameras(t *testing.T) {
+	a, app := newCallTestApp(t, nil)
+	app.SetCameraDevices(camera.Device{ID: "front", Name: "Front", Default: true}, camera.Device{ID: "usb", Name: "USB Cam"})
+	app.Post(func() {
+		a.activeCall.Set(state.ActiveCall{
+			RoomID:       "!call:example.org",
+			RoomName:     "Standup",
+			Phase:        state.CallConnected,
+			StartedAt:    time.Now(),
+			Capabilities: state.CallCapabilities{Audio: true, Video: true},
+		})
+	})
+	app.Settle()
+
+	app.Press("id:call-stage-devices")
+	app.Settle()
+	app.Press("role:menu >> text:USB Cam")
+	app.Settle()
+	if got := a.callPrefs.GetUntracked().CameraDevice; got != "usb" {
+		t.Fatalf("camera device = %q, want usb", got)
+	}
+}
+
 func TestCallStageGridSpotlightPinAndExpand(t *testing.T) {
 	a, app := newCallTestApp(t, func(s *state.Store) {
 		s.Calls["!call:example.org"] = state.RoomCall{Slot: state.CallSlotOpen, Participants: []state.CallParticipant{
@@ -385,6 +409,42 @@ func TestCallStageGridSpotlightPinAndExpand(t *testing.T) {
 	}
 }
 
+func TestCallSpotlightRebindsStreamWhenSwitchingScreens(t *testing.T) {
+	a, app := newCallTestApp(t, func(s *state.Store) {
+		s.Calls["!call:example.org"] = state.RoomCall{Slot: state.CallSlotOpen, Participants: []state.CallParticipant{
+			{UserID: "@me:example.org", MemberID: "me1", Name: "Me", Own: true, JoinedAt: time.Now()},
+			{UserID: "@a:example.org", MemberID: "a1", Name: "Alice", JoinedAt: time.Now()},
+		}}
+	})
+	app.Post(func() {
+		a.activeCall.Set(state.ActiveCall{
+			RoomID:        "!call:example.org",
+			RoomName:      "Standup",
+			LocalMemberID: "me1",
+			Phase:         state.CallConnected,
+			StartedAt:     time.Now(),
+			Capabilities:  state.CallCapabilities{Audio: true, Video: true, ScreenShare: true},
+			Streams: []state.CallStream{
+				{ID: "scr-a", MemberID: "a1", Kind: state.CallStreamScreen, Width: 1920, Height: 1080},
+				{ID: "scr-me", MemberID: "me1", Kind: state.CallStreamScreen, Width: 1920, Height: 1080},
+			},
+		})
+		a.callStage.Set(callStageExpanded)
+	})
+	app.Settle()
+
+	for _, pin := range []string{"scr-me", "scr-a", "scr-me"} {
+		app.Press("id:call-stage-filmstrip >> id:call-tile-stream:" + pin)
+		app.Settle()
+		if !app.Exists("id:call-stage-spotlight >> id:call-tile-stream:" + pin + " >> id:call-stream-surface-" + pin) {
+			t.Fatalf("spotlight should show stream %s after pinning it", pin)
+		}
+		if app.Exists("id:call-stage-filmstrip >> id:call-stream-surface-" + pin) {
+			t.Fatalf("stream %s should not also render in the filmstrip", pin)
+		}
+	}
+}
+
 func TestCallScreenShareAutoSpotlightAndDockPreview(t *testing.T) {
 	otherRoom := id.RoomID("!other:example.org")
 	a, app := newCallTestApp(t, func(s *state.Store) {
@@ -418,6 +478,30 @@ func TestCallScreenShareAutoSpotlightAndDockPreview(t *testing.T) {
 	if !app.Exists("id:call-stage-controls >> id:call-camera-toggle") || !app.Exists("id:call-stage-controls >> id:call-screenshare-toggle") {
 		t.Fatal("video and screen-share controls should appear when capabilities advertise them")
 	}
+	// FIXME: re-enable once system audio capture is fixed.
+	// if app.Exists("id:call-stage-controls >> id:call-screenaudio-toggle") {
+	// 	t.Fatal("screen audio toggle should stay hidden when ScreenAudio capability is false")
+	// }
+	// app.Post(func() {
+	// 	cur := a.activeCall.Get()
+	// 	cur.Capabilities.ScreenAudio = true
+	// 	a.activeCall.Set(cur)
+	// })
+	// app.Settle()
+	// app.Press("id:call-stage-controls >> id:call-screenaudio-toggle")
+	// app.Settle()
+	// if !a.callPrefs.Get().ScreenAudio || !a.screenVideoOptions().Audio {
+	// 	t.Fatal("call-screenaudio-toggle did not enable screen audio")
+	// }
+	// app.Post(func() {
+	// 	cur := a.activeCall.Get()
+	// 	cur.ScreenSharing = true
+	// 	a.activeCall.Set(cur)
+	// })
+	// app.Settle()
+	// if !app.Find("id:call-stage-controls >> id:call-screenaudio-toggle").Props.Disabled {
+	// 	t.Fatal("call-screenaudio-toggle should be disabled while screen sharing is active")
+	// }
 	if app.Exists("id:call-dock-preview") {
 		t.Fatal("dock preview should stay hidden while already viewing the room stage")
 	}

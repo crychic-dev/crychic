@@ -78,7 +78,11 @@ func (a *App) pickOwnRoomAvatar(cx *core.Scope, roomID id.RoomID, busy *core.Sig
 		return
 	}
 	handleFiles := func(files []core.File, err error) {
-		if err != nil || len(files) == 0 || files[0].Path == "" {
+		if err != nil {
+			a.showErrorToast(err, locales.RoomProfileAvatarUpdateFailed(cx, formatMatrixError(locales.For(cx), err)))
+			return
+		}
+		if len(files) == 0 || files[0].Path == "" {
 			return
 		}
 		f := files[0]
@@ -86,6 +90,7 @@ func (a *App) pickOwnRoomAvatar(cx *core.Scope, roomID id.RoomID, busy *core.Sig
 			busy.Set(true)
 		}
 		go func() {
+			defer removePickedFile(f)
 			mxc, uErr := setAvatarFn(context.Background(), roomID, f.Path, f.Name, f.MIME)
 			cx.Post(func() {
 				if busy != nil {
@@ -106,11 +111,7 @@ func (a *App) pickOwnRoomAvatar(cx *core.Scope, roomID id.RoomID, busy *core.Sig
 		a.roomProfileHooks.pickFile(handleFiles)
 		return
 	}
-	cx.PickFiles(core.PickFilesOptions{
-		Multiple: false,
-		Title:    locales.RoomProfileChooseAvatar(cx),
-		Button:   locales.RoomSettingsSelect(cx),
-	}, handleFiles)
+	pickImageFiles(cx, locales.RoomProfileChooseAvatar(cx), locales.RoomSettingsSelect(cx), handleFiles)
 }
 
 func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool) core.Node {
@@ -243,12 +244,12 @@ func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool)
 			func() id.ContentURIString { return profile.Get().AvatarMXC },
 			func() string { return state.AbbrFor(profile.Get().EffectiveDisplayName()) },
 			func() int { return state.ColorIndexFor(string(profile.Get().UserID)) },
-			40, 999, 15,
+			uiPt(40), uiPt(999), uiPt(15),
 		),
 		func() string { return locales.SettingsAvatar(cx) },
 		nil,
 		core.View{
-			Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 4, FlexShrink: core.NoShrink},
+			Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(4), FlexShrink: core.NoShrink},
 			Children: []core.Node{
 				core.Show{
 					When: func() bool { return profile.Get().AvatarMXC != "" },
@@ -261,13 +262,13 @@ func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool)
 					Then: func(cx *core.Scope) core.Node {
 						return core.View{
 							Style: core.Style{
-								Width:          core.Pt(32),
-								Height:         core.Pt(32),
+								Width:          core.Pt(uiPt(32)),
+								Height:         core.Pt(uiPt(32)),
 								AlignItems:     core.AlignCenter,
 								JustifyContent: core.JustifyCenter,
 							},
 							Children: []core.Node{
-								nsui.Spinner{Size: 15, LineWidth: 2, Tint: func() core.Color { return a.roles().Accent }},
+								nsui.Spinner{Size: uiPt(15), LineWidth: uiPt(2), Tint: func() core.Color { return a.roles().Accent }},
 							},
 						}
 					},

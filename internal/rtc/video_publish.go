@@ -1,0 +1,475 @@
+// Copyright (C) 2026 Crychic Contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package rtc
+
+import (
+	"context"
+	"crychic/internal/state"
+	"errors"
+	"github.com/livekit/protocol/livekit"
+	lksdk "github.com/livekit/server-sdk-go/v2"
+	"github.com/livekit/server-sdk-go/v2/e2ee"
+	"github.com/nsgo-dev/nsgo/camera"
+	"github.com/nsgo-dev/nsgo/core"
+	"github.com/nsgo-dev/nsgo/screencapture"
+	"github.com/pion/rtcp"
+	"github.com/pion/webrtc/v4/pkg/media"
+	"github.com/thesyncim/govpx"
+	"sync/atomic"
+	"time"
+)
+
+type VideoOptions struct {
+	Device      string
+	Height, FPS int
+	Audio       bool
+}
+
+func (o VideoOptions) maxEdge() int { return o.Height * 16 / 9 }
+
+func (o VideoOptions) CameraOptions() camera.Options {
+	return camera.Options{Device: camera.DeviceID(o.Device), Width: o.maxEdge(), Height: o.Height, FPS: o.FPS, Format: camera.FormatBGRA}
+}
+
+type videoCapture struct {
+	options        VideoOptions
+	kind           state.CallStreamKind
+	ctx            context.Context
+	cancel         context.CancelFunc
+	frames         chan bgraFrame
+	codec, minimum atomic.Uint32
+	loss           atomic.Uint32
+	force          atomic.Bool
+	ready          bool
+}
+
+// A shared mesh encoder can only move towards a codec all peers accept.
+func (v *videoCapture) fallback(next videoCodec) {
+	for old := v.minimum.Load(); old < uint32(next); old = v.minimum.Load() {
+		if v.minimum.CompareAndSwap(old, uint32(next)) {
+			v.force.Store(true)
+			return
+		}
+	}
+}
+func (v *videoCapture) offer(f bgraFrame) {
+	select {
+	case <-v.frames:
+	default:
+	}
+	select {
+	case v.frames <- f:
+	default:
+	}
+}
+func (v *videoCapture) feedback(p rtcp.Packet) {
+	switch p := p.(type) {
+	case *rtcp.ReceiverReport:
+		// A mesh stream shares a single encode. Keep the worst report in each window.
+		for _, report := range p.Reports {
+			loss := uint32(report.FractionLost) + 1
+			for old := v.loss.Load(); old < loss && !v.loss.CompareAndSwap(old, loss); old = v.loss.Load() {
+			}
+		}
+	case *rtcp.PictureLossIndication, *rtcp.FullIntraRequest:
+		v.force.Store(true)
+	}
+}
+
+// ToggleVideo is called from the engine thread so the native picker is opened
+// by the user's action. Capture belongs to the call, not to a transient tile.
+func (c *Controller) ToggleVideo(kind state.CallStreamKind, options VideoOptions, failed func()) {
+	k := c.current()
+	if k == nil || (kind != state.CallStreamCamera && kind != state.CallStreamScreen) {
+		return
+	}
+	k.video.Lock()
+	if old := k.video.local[kind]; old != nil {
+		old.cancel()
+		k.video.Unlock()
+		return
+	}
+	if c.State().Phase != state.CallConnected || k.ctx.Err() != nil {
+		k.video.Unlock()
+		return
+	}
+	ctx, cancel := context.WithCancel(k.ctx)
+	v := &videoCapture{options: options, kind: kind, ctx: ctx, cancel: cancel, frames: make(chan bgraFrame, 1)}
+	k.video.local[kind] = v
+	k.captureStateLocked()
+	k.video.Unlock()
+	k.audioMu.Lock()
+	cx := k.cx
+	k.audioMu.Unlock()
+	done := func(err error) {
+		if err != nil && !errors.Is(err, screencapture.ErrCancelled) && ctx.Err() == nil {
+			k.log().Warn().Err(err).Msg("Video capture stopped")
+			failed()
+		}
+		cancel()
+	}
+	var (
+		stop        func()
+		screenAudio *screenAudioPublisher
+	)
+	if kind == state.CallStreamScreen {
+		var audioCB func(screencapture.AudioFrame)
+		if options.Audio {
+			if pub, err := newScreenAudioPublisher(k, ctx); err != nil {
+				k.log().Warn().Err(err).Msg("Cannot open screen share audio encoder")
+			} else {
+				screenAudio = pub
+				audioCB = pub.onFrame
+			}
+		}
+		stop = screencapture.PickStream(cx, screencapture.PickOptions{FPS: options.FPS, Cursor: true, ExcludeSelf: true, Audio: screenAudio != nil}, func(f screencapture.Frame) { v.offer(bgraFrame{f.Pixels, f.Width, f.Height, f.Stride}) }, audioCB, done)
+	} else {
+		stop = camera.Frames(cx, options.CameraOptions(), func(f camera.Frame) {
+			if f.Format == camera.FormatBGRA {
+				v.offer(bgraFrame{f.Data, f.Width, f.Height, f.Stride})
+			}
+		}, done)
+	}
+	context.AfterFunc(ctx, func() { cx.Post(stop) })
+	go func() {
+		err := k.sendVideo(v)
+		if err != nil && ctx.Err() == nil {
+			k.log().Warn().Err(err).Msg("Cannot publish video")
+			cx.Post(func() {
+				if c.current() == k {
+					failed()
+				}
+			})
+		}
+		cancel()
+		screenAudio.close()
+		k.video.Lock()
+		k.video.local[kind] = nil
+		k.captureStateLocked()
+		k.video.Unlock()
+	}()
+}
+func (k *call) captureStateLocked() {
+	cam, screen := k.video.local[state.CallStreamCamera], k.video.local[state.CallStreamScreen]
+	cameraOn, sharing := cam != nil && cam.ready, screen != nil && screen.ready
+	k.ctl.update(func(st *state.ActiveCall) {
+		if k.ctl.call != k {
+			return
+		}
+		st.CameraOn = cameraOn
+		st.ScreenSharing = sharing
+		st.CameraPending = cam != nil && !cameraOn
+		st.ScreenPending = screen != nil && !sharing
+	})
+	if active := cameraOn || sharing; k.video.active != active {
+		k.video.active = active
+		go k.updateIntent()
+	}
+}
+func (k *call) updateIntent() {
+	k.video.intent.Lock()
+	defer k.video.intent.Unlock()
+	k.video.Lock()
+	active := k.video.active
+	k.video.Unlock()
+	ctx, cancel := context.WithTimeout(k.ctx, 5*time.Second)
+	defer cancel()
+	if err := k.session.SetVideoIntent(ctx, active); err != nil && ctx.Err() == nil {
+		k.log().Warn().Err(err).Msg("Cannot announce video intent")
+	}
+}
+func videoCapabilities(cx *core.Scope) state.CallCapabilities {
+	return state.CallCapabilities{
+		Audio:       true,
+		Video:       camera.Supported(cx),
+		ScreenShare: screencapture.Supported(cx),
+		ScreenAudio: screencapture.AudioSupported(cx),
+	}
+}
+
+func sfuCodecs(encrypted bool, available [len(videoFormats)]bool) lksdk.ConnectOption {
+	codecs := []livekit.Codec{{Mime: opusCapability.MimeType}, {Mime: vp8Capability.MimeType}}
+	for i, ok := range available {
+		c := videoCodec(i)
+		if !ok || c == videoVP8 || encrypted && c == videoAV1 {
+			continue
+		}
+		capability := videoFormats[c].capability
+		codecs = append(codecs, livekit.Codec{Mime: capability.MimeType, FmtpLine: capability.SDPFmtpLine})
+	}
+	return lksdk.WithCodecs(codecs)
+}
+
+type videoPublication struct {
+	conn          *sfuConn
+	track, backup *lksdk.LocalTrack
+	sid           string
+}
+
+func (p *videoPublication) close() {
+	if p != nil {
+		_ = p.track.Close()
+		_ = p.conn.room.LocalParticipant.UnpublishTrack(p.sid)
+	}
+}
+func (k *call) publishVideo(conn *sfuConn, v *videoCapture, w, h int) (*videoPublication, error) {
+	opt := lksdk.TrackPublicationOptions{Source: livekit.TrackSource_CAMERA, Name: "camera", VideoWidth: w, VideoHeight: h}
+	if v.kind == state.CallStreamScreen {
+		opt.Source = livekit.TrackSource_SCREEN_SHARE
+		opt.Name = "screen"
+	}
+	opts := []lksdk.LocalTrackOptions{lksdk.WithRTCPHandler(v.feedback)}
+	format := videoCodec(v.codec.Load())
+	codec := videoFormats[format].capability
+	if k.encrypted {
+		seal := sealVP8
+		switch format {
+		case videoH264:
+			seal = e2ee.EncryptGCMH264SampleCustomCipher
+		case videoVP8:
+		default:
+			return nil, errors.New("unsupported encrypted video codec")
+		}
+		enc, err := e2ee.NewGCMFrameEncryptor(&k.own, seal)
+		if err != nil {
+			return nil, err
+		}
+		opts = append(opts, lksdk.WithFrameEncryptor(enc))
+		opt.Encryption = livekit.Encryption_GCM
+	}
+	track, err := lksdk.NewLocalSampleTrack(codec, opts...)
+	if err != nil {
+		return nil, err
+	}
+	var backup *lksdk.LocalTrack
+	var publishOpts []lksdk.LocalTrackPublishOption
+	if !k.encrypted && format != videoVP8 {
+		backup, err = lksdk.NewLocalSampleTrack(vp8Capability, opts...)
+		if err != nil {
+			_ = track.Close()
+			return nil, err
+		}
+		// Regression lets every subscriber follow the same encoder when a peer needs VP8.
+		opt.BackupCodecPolicy = livekit.BackupCodecPolicy_REGRESSION
+		backup.OnBind(func() { v.force.Store(true) })
+		publishOpts = append(publishOpts, lksdk.WithBackupCodec(backup))
+	}
+	pub, err := conn.room.LocalParticipant.PublishTrack(track, &opt, publishOpts...)
+	if err != nil {
+		if backup != nil {
+			_ = backup.Close()
+		}
+		_ = track.Close()
+		return nil, err
+	}
+	return &videoPublication{conn: conn, track: track, backup: backup, sid: pub.SID()}, nil
+}
+func (k *call) sendVideo(v *videoCapture) error {
+	feed := &videoFeed{CallStream: state.CallStream{MemberID: k.session.MemberID, Kind: v.kind, Encrypted: k.encrypted}}
+	defer k.removeVideo(func(f *videoFeed) bool { return f == feed })
+	var pub *videoPublication
+	var hw *hardwareEncoder
+	var enc *govpx.VP8Encoder
+	defer func() {
+		if hw != nil {
+			hw.Close()
+		}
+		if enc != nil {
+			enc.Close()
+		}
+		pub.close()
+	}()
+	var src govpx.Image
+	var raw bgraFrame
+	var last, rateCheck time.Time
+	var kbps, ceiling int
+	var pts uint64
+	var packet []byte
+	fps := v.options.FPS
+	interval := time.Second / time.Duration(fps)
+	tick := time.NewTicker(interval)
+	defer tick.Stop()
+	for {
+		select {
+		case <-v.ctx.Done():
+			return nil
+		case now := <-tick.C:
+			k.mu.Lock()
+			conn := k.publish
+			k.mu.Unlock()
+			if pub != nil && pub.conn != conn {
+				pub.close()
+				pub = nil
+			}
+			select {
+			case raw = <-v.frames:
+			default:
+				if raw.pixels == nil || (!v.force.Load() && now.Sub(last) < time.Second && (conn == nil || pub != nil)) {
+					continue
+				}
+			}
+			w, h := raw.size(v.options.maxEdge())
+			if err := raw.validate(); err != nil {
+				return err
+			}
+			if !validVideoSize(w, h) {
+				return errors.New("invalid video dimensions")
+			}
+			resized := src.Width != w || src.Height != h
+			useBackup := pub != nil && pub.backup != nil && pub.backup.IsBound()
+			if useBackup {
+				v.fallback(videoVP8)
+			}
+			if resized || v.codec.Load() < v.minimum.Load() {
+				if hw != nil {
+					hw.Close()
+					hw = nil
+				}
+				if enc != nil {
+					enc.Close()
+					enc = nil
+				}
+				if useBackup && !resized {
+					pub.track = pub.backup
+					pub.backup = nil
+				} else {
+					pub.close()
+					pub = nil
+				}
+				ceiling = videoKbps(w, h, fps)
+				kbps = ceiling
+				rateCheck = now
+				v.loss.Store(0)
+				var err error
+				format := videoCodec(v.minimum.Load())
+				for ; format < videoVP8; format++ {
+					// LiveKit FrameCryptor rejects AV1 and encrypted tracks cannot offer a backup codec.
+					if !decodableVideo()[format] || k.mesh == nil && k.encrypted && format != videoH264 {
+						continue
+					}
+					hw, err = newHardwareEncoder(v.ctx, format, w, h, fps, kbps)
+					if err == nil {
+						break
+					}
+					k.log().Debug().Err(err).Str("codec", videoFormats[format].capability.MimeType).Msg("Video encoder unavailable")
+				}
+				if hw == nil {
+					src = newI420(w, h)
+					enc, err = newVideoEncoder(w, h, fps)
+					if err != nil {
+						return err
+					}
+					packet = make([]byte, max(2<<20, w*h))
+				} else {
+					src = govpx.Image{Width: w, Height: h}
+				}
+				v.codec.Store(uint32(format))
+				if v.ready && k.mesh != nil {
+					k.mesh.setVideo(v.kind, v)
+				}
+				pts = 0
+			}
+			if now.Sub(rateCheck) >= 3*time.Second {
+				rateCheck = now
+				if next := v.nextVideoRate(kbps, ceiling); next != kbps {
+					var err error
+					if hw != nil {
+						err = hw.setBitrate(fps, next)
+					} else {
+						err = enc.SetBitrateKbps(next)
+					}
+					if err != nil {
+						k.log().Warn().Err(err).Msg("Cannot change video bitrate")
+					} else {
+						kbps = next
+						v.force.Store(true)
+					}
+				}
+			}
+			key := v.force.Swap(false) || pts%uint64(fps*3) == 0 || pub == nil && conn != nil
+			var data []byte
+			var err error
+			if hw != nil {
+				data, err = hw.encode(raw, key)
+				if err != nil {
+					if v.ctx.Err() != nil {
+						return nil
+					}
+					k.log().Warn().Err(err).Msg("Hardware video failed, trying next codec")
+					v.fallback(hw.codec + 1)
+					continue
+				}
+			} else {
+				if err := raw.convert(src); err != nil {
+					return err
+				}
+				if key {
+					enc.ForceKeyFrame()
+				}
+				result, err := enc.EncodeInto(packet, src, pts, 1, 0)
+				if err != nil {
+					return err
+				}
+				data = result.Data
+			}
+			pts++
+			if len(data) == 0 {
+				continue
+			}
+			if pub == nil && conn != nil {
+				var err error
+				pub, err = k.publishVideo(conn, v, w, h)
+				if err != nil && hw != nil {
+					v.fallback(hw.codec + 1)
+					continue
+				}
+				if err != nil {
+					return err
+				}
+				v.force.Store(true)
+			}
+			if v.ctx.Err() != nil {
+				return nil
+			}
+			if pub == nil && k.mesh == nil {
+				continue
+			}
+			if !v.ready {
+				if k.mesh != nil {
+					k.mesh.setVideo(v.kind, v)
+					defer k.mesh.setVideo(v.kind, nil)
+				}
+				k.addVideo(feed)
+				k.video.Lock()
+				v.ready = true
+				k.captureStateLocked()
+				k.video.Unlock()
+			}
+			if v.ctx.Err() != nil {
+				return nil
+			}
+			duration := now.Sub(last)
+			if last.IsZero() {
+				duration = interval
+			}
+			last = now
+			sample := media.Sample{Data: data, Duration: duration}
+			if pub != nil {
+				if err := pub.track.WriteSample(sample, nil); err != nil {
+					return err
+				}
+			}
+			if k.mesh != nil {
+				if err := k.mesh.video[v.kind].writeSample(videoCodec(v.codec.Load()), sample); err != nil {
+					k.log().Warn().Err(err).Msg("Failed to send mesh video")
+				}
+			}
+			if hw != nil {
+				k.showFrame(feed, raw.preview())
+			} else {
+				k.showFrame(feed, rgbaFrame(src))
+			}
+		}
+	}
+}

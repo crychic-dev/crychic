@@ -31,17 +31,11 @@
         ../../../internal
         ../../../go.mod
         ../../../go.sum
-        ../../../assets/assets.go
-        ../../../assets/icons
-        ../../../assets/logo/crychic.svg
-        ../../../assets/logo/tray
-        ../../../assets/schemas/crychic_theme.json
-        ../../../assets/schemas/settings.schema.json
-        ../../../assets/schemes/example.crychic_theme.yaml
+        (lib.fileset.difference ../../../assets ../../../assets/contrib)
       ];
     };
 
-    vendorHash = "sha256-PWACoPVJjBq7hl2Be5mwrP43/rdX/jUTm5QXnGXGw5w=";
+    vendorHash = "sha256-7vQMwj8pjH1z6koXF8x1aNWChyt+nfqnGVAhFnxy3JE=";
     # Named after go.sum, not the version, which changes every commit: a changed
     # go.sum refetches and fails on a stale vendorHash instead of reusing old modules.
     overrideModAttrs = _: {
@@ -104,6 +98,12 @@
         export HOME="$TMPDIR"
         export GOCACHE="''${GOCACHE:-$TMPDIR/go-cache}"
         ${lib.getExe finalAttrs.passthru.nsgo} i18n
+        # Go vendoring omits the SQLCipher license under engine/. Include it
+        # in both the distributed notices and the embedded About page.
+        sqliteNotice=../../vendor/github.com/liustack/sqlite/NOTICE.md
+        chmod u+w "$sqliteNotice"
+        printf "\nSQLCipher\n\n" >> "$sqliteNotice"
+        cat ${./SQLCIPHER-LICENSE} >> "$sqliteNotice"
         # Notices follow the GOOS and GOARCH being built.
         ${lib.getExe finalAttrs.passthru.nsgo} licenses -o "$TMPDIR/THIRD_PARTY_NOTICES.txt" -overlay "$TMPDIR/notices"
       )
