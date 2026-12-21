@@ -25,6 +25,8 @@
   libxrandr,
   libnotify,
   libpulseaudio,
+  libsoup_3,
+  glib-networking,
   pipewire,
   alsa-lib,
   icu,
@@ -74,6 +76,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
       --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath finalAttrs.passthru.runtimeLibs}" \
       --prefix XDG_DATA_DIRS : "${finalAttrs.passthru.gsettingsPath}" \
       --prefix XDG_DATA_DIRS : "${finalAttrs.passthru.glycinDataPath}" \
+      --prefix GIO_EXTRA_MODULES : "${finalAttrs.passthru.gioModulesPath}" \
       --prefix GST_PLUGIN_SYSTEM_PATH_1_0 : "${
         lib.makeSearchPathOutput "lib" "lib/gstreamer-1.0" finalAttrs.passthru.gstPlugins
       }"
@@ -113,6 +116,8 @@ stdenvNoCC.mkDerivation (finalAttrs: {
       libxrandr
       libnotify
       libpulseaudio
+      pipewire
+      libsoup_3
       alsa-lib
       icu
       # Video playback: GStreamer core, its app and video libraries, and
@@ -130,12 +135,16 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     # GStreamer plug-ins that decode media and output audio; gst-libav decodes
     # H.264 and AAC. Setting the plug-in path replaces GStreamer's default,
     # so it lists GStreamer's own core elements (filesrc, typefind) too.
+    # libsoup gets TLS from GIO's glib-networking module.
+    gioModulesPath = lib.optionalString stdenvNoCC.hostPlatform.isLinux "${glib-networking}/lib/gio/modules";
     gstPlugins = lib.optionals stdenvNoCC.hostPlatform.isLinux [
       gst_all_1.gstreamer
       gst_all_1.gst-plugins-base
       gst_all_1.gst-plugins-good
       gst_all_1.gst-plugins-bad
       gst_all_1.gst-libav
+      # AV1 decoding; gst-plugins-bad no longer ships dav1d.
+      gst_all_1.gst-plugins-rs
       pipewire
     ];
   };

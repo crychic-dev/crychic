@@ -21,6 +21,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/mediacodec"
 	"crychic/internal/state"
 	"crychic/internal/theme"
 )
@@ -72,7 +73,7 @@ func lightboxTargetFromMessage(m *state.Message) *lightboxTarget {
 		Filename:         m.MediaFilename,
 		MIME:             m.MediaMime,
 		IsSticker:        m.IsSticker,
-		IsVideo:          m.IsVideo(),
+		IsVideo:          isVideoMessage(m),
 		Thumb:            matrix.MessageMediaRef(m, inlineImageMaxEdge),
 		Size:             m.MediaSize,
 		Width:            m.MediaWidth,
@@ -335,28 +336,52 @@ type adwPopupSpec struct {
 	OnOpenChange func(open bool, reason base.Reason)
 	// OnBack handles Escape and the platform back button before the dialog
 	// closes, returning true to keep it open.
-	OnBack        func() bool
-	Title         string
-	TitleFunc     func() string
-	Label         string
-	LabelFunc     func() string
-	Width         core.Points
-	Height        core.Points
-	MaxHeight     core.Points
-	SizeFunc      func(win core.Size) (core.Points, core.Points)
-	FullScreen    func() bool
-	Immersive     bool
-	HeaderExtra   []core.Node
-	Overlay       []core.Node
-	Body          []core.Node
-	Footer        []core.Node
-	FooterVisible func() bool
+	OnBack     func() bool
+	Title      string
+	TitleFunc  func() string
+	Label      string
+	LabelFunc  func() string
+	Width      core.Points
+	Height     core.Points
+	MaxHeight  core.Points
+	SizeFunc   func(win core.Size) (core.Points, core.Points)
+	FullScreen func() bool
+	// MobileFullScreen lets the dialog cover the whole window on a real
+	// phone-sized mobile surface. It keeps the dialog's header and footer
+	// and clears the safe area and software keyboard; desktop windows and
+	// simulated mobile environments keep the centered dialog.
+	MobileFullScreen bool
+	Immersive        bool
+	HeaderExtra      []core.Node
+	Overlay          []core.Node
+	Body             []core.Node
+	Footer           []core.Node
+	FooterVisible    func() bool
+}
+
+// mobileFullScreenDialog reports whether a dialog opted into MobileFullScreen
+// covers the window on cx: a real mobile platform (Android or iOS, not a
+// simulated web or mini program host) with a phone or compact surface. Narrow
+// desktop windows stay centered.
+func mobileFullScreenDialog(cx *core.Scope) bool {
+	if cx == nil || !isMobilePlatform(cx) || cx.Env().Simulated() || cx.Env().Desktop() {
+		return false
+	}
+	if cx.Env().Idiom() == core.IdiomPhone {
+		return true
+	}
+	w := cx.Env().Window().Width
+	return w > 0 && w < uiPt(720)
 }
 
 // adwPopup renders a unified modal popup following the Transfers dialog chrome:
 // Bare nsui.Dialog, Sidebar matte surface, 48pt header bar (or immersive
 // floating close button), and an optional bottom action bar.
 func (a *App) adwPopup(cx *core.Scope, spec adwPopupSpec) core.Node {
+	mobileFull := spec.MobileFullScreen && mobileFullScreenDialog(cx)
+	fullScreenMobile := func() bool {
+		return spec.MobileFullScreen && mobileFullScreenDialog(cx)
+	}
 	label := spec.Label
 	labelFunc := spec.LabelFunc
 	if labelFunc == nil && label == "" {
@@ -488,6 +513,7 @@ func (a *App) adwPopup(cx *core.Scope, spec adwPopupSpec) core.Node {
 			closeDialog()
 		},
 		NoCloseOnEscape: true,
+		Android:         core.AndroidModalProps{StatusBarTranslucent: mobileFull},
 		Animation:       core.ModalNone,
 		Label:           label,
 		LabelFunc:       labelFunc,
@@ -506,7 +532,7 @@ func (a *App) adwPopup(cx *core.Scope, spec adwPopupSpec) core.Node {
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
 			}
-			if spec.FullScreen == nil {
+			if spec.FullScreen == nil && !spec.MobileFullScreen {
 				s.Padding = core.All(uiPt(24))
 			}
 			return s
@@ -525,14 +551,26 @@ func (a *App) adwPopup(cx *core.Scope, spec adwPopupSpec) core.Node {
 				},
 			}
 		}(),
-		StartingStyle: core.Style{
-			Opacity:   core.Alpha(0),
-			Transform: core.Transform{Scale: 0.92, TranslateY: uiPt(14)},
-		},
-		EndingStyle: core.Style{
-			Opacity:   core.Alpha(0),
-			Transform: core.Transform{Scale: 0.96, TranslateY: uiPt(6)},
-		},
+		StartingStyle: func() core.Style {
+			st := core.Style{
+				Opacity:   core.Alpha(0),
+				Transform: core.Transform{Scale: 0.92, TranslateY: uiPt(14)},
+			}
+			if mobileFull {
+				st.Transform = core.Transform{}
+			}
+			return st
+		}(),
+		EndingStyle: func() core.Style {
+			st := core.Style{
+				Opacity:   core.Alpha(0),
+				Transform: core.Transform{Scale: 0.96, TranslateY: uiPt(6)},
+			}
+			if mobileFull {
+				st.Transform = core.Transform{}
+			}
+			return st
+		}(),
 		PopupStyleFunc: func() core.Style {
 			p := a.roles()
 			if spec.FullScreen != nil && spec.FullScreen() {
@@ -545,6 +583,21 @@ func (a *App) adwPopup(cx *core.Scope, spec adwPopupSpec) core.Node {
 					BorderCurve:  core.BorderCurveContinuous,
 					BorderWidth:  0,
 					Background:   p.Rail,
+					BorderColor:  core.Transparent,
+					Color:        p.Text,
+					Shadows:      []core.BoxShadow{{Color: core.Transparent}},
+				}
+			}
+			if fullScreenMobile() {
+				return core.Style{
+					Width:        core.Pct(100),
+					Height:       core.Pct(100),
+					FlexShrink:   core.NoShrink,
+					Direction:    core.Column,
+					CornerRadius: 0,
+					BorderCurve:  core.BorderCurveContinuous,
+					BorderWidth:  0,
+					Background:   p.View,
 					BorderColor:  core.Transparent,
 					Color:        p.Text,
 					Shadows:      []core.BoxShadow{{Color: core.Transparent}},
@@ -583,11 +636,26 @@ func (a *App) adwPopup(cx *core.Scope, spec adwPopupSpec) core.Node {
 		// back button itself.
 		Children: []core.Node{core.View{
 			OnMouseDown: func(e core.MouseButtonEvent) { a.backMouseButton(cx, e) },
-			Style: core.Style{
-				FlexGrow:   1,
-				FlexShrink: core.Shrink(1),
-				MinHeight:  core.Pt(0),
-				Direction:  core.Column,
+			StyleFunc: func() core.Style {
+				st := core.Style{
+					FlexGrow:   1,
+					FlexShrink: core.Shrink(1),
+					MinHeight:  core.Pt(0),
+					Direction:  core.Column,
+				}
+				if fullScreenMobile() {
+					bottom := core.EnvSafeArea
+					if cx.Env().KeyboardHeight() > 0 {
+						bottom = core.EnvKeyboard
+					}
+					st.PaddingEnv = core.EnvEdges{
+						Top:    core.EnvSafeArea,
+						Right:  core.EnvSafeArea,
+						Bottom: bottom,
+						Left:   core.EnvSafeArea,
+					}
+				}
+				return st
 			},
 			Children: children,
 		}},
@@ -615,14 +683,45 @@ func formatRoomSubtitle(topic string) string {
 	return strings.Join(parts, " | ")
 }
 
+// isImageMessage reports whether m shows a picture inline: an image or
+// sticker whose shown picture this machine may decode.
 func isImageMessage(m *state.Message) bool {
+	return isPictureMessage(m) && showsPicture(m)
+}
+
+func isPictureMessage(m *state.Message) bool {
 	return m != nil && !m.IsRedacted && m.MediaMXC != "" && (m.MsgType == string(event.MsgImage) || m.IsSticker)
+}
+
+// isVideoMessage reports whether m shows a video this machine may play.
+func isVideoMessage(m *state.Message) bool {
+	return m.IsVideo() && playsMedia(m)
+}
+
+// canDecodeImage and canPlay ask mediacodec what this machine reads.
+// Tests replace them to pin the answers.
+var (
+	canDecodeImage = mediacodec.CanDecodeImage
+	canPlay        = mediacodec.CanPlay
+)
+
+// showsPicture reports whether this machine may decode the picture m
+// shows inline. Only a type it certainly cannot read gives a file card, so
+// a homeserver's thumbnail, whose type only its response tells, is tried.
+func showsPicture(m *state.Message) bool {
+	return canDecodeImage(matrix.MessageMediaRef(m, inlineImageMaxEdge).DecodedMIME()) != core.MediaUnsupported
+}
+
+// playsMedia reports whether the platform's player may play m's video or
+// audio; only a type it certainly cannot play gives a file card.
+func playsMedia(m *state.Message) bool {
+	return canPlay(m.MediaMime) != core.MediaUnsupported
 }
 
 // isViewerMessage reports whether m opens in the media viewer, which steps
 // through a room's pictures and videos.
 func isViewerMessage(m *state.Message) bool {
-	return m.IsVideo() || (isImageMessage(m) && !m.IsSticker)
+	return isVideoMessage(m) || (isImageMessage(m) && !m.IsSticker)
 }
 
 func isMXCReactionKey(key string) bool {
@@ -636,9 +735,25 @@ func isAttachmentMessage(m *state.Message) bool {
 	switch m.MsgType {
 	case string(event.MsgFile), string(event.MsgAudio):
 		return true
-	default:
-		return false
+	case string(event.MsgVideo):
+		return !playsMedia(m)
 	}
+	return isPictureMessage(m) && !showsPicture(m)
+}
+
+// attachmentIcon is the glyph of m's file card, which also holds pictures
+// and videos this machine cannot show.
+func attachmentIcon(m *state.Message) *core.SVG {
+	switch {
+	case m == nil:
+	case m.MsgType == string(event.MsgAudio):
+		return lucide.Music()
+	case m.MsgType == string(event.MsgVideo):
+		return lucide.Film()
+	case isPictureMessage(m):
+		return lucide.Image()
+	}
+	return lucide.FileText()
 }
 
 func isLocationMessage(m *state.Message) bool {
@@ -786,7 +901,7 @@ func showMessageBodyText(m *state.Message) bool {
 	if isLocationMessage(m) || isPollMessage(m) || (len(m.Gallery) > 0 && m.Body == "" && m.FormattedBody == "") {
 		return false
 	}
-	if !isImageMessage(m) && !m.IsVideo() && !isAttachmentMessage(m) {
+	if !isImageMessage(m) && !isVideoMessage(m) && !isAttachmentMessage(m) {
 		return true
 	}
 	// For media/attachments, only show caption text if it differs from the raw filename.

@@ -327,7 +327,10 @@ roomLowPrioRemoved: Removed from low priority
 roomLowPrioSet: Low Priority
 roomLowPrioUnset: Remove from Low Priority
 roomTagsMenu: Tags…
+roomOrganizeMenu: Organize
+roomMoreMenu: More
 roomTagUpdateFailed: "Could not update tags: {err}"
+roomNotifyMenu: Notifications
 roomNotifyDefault: Default
 roomNotifyAll: All Messages
 roomNotifyAllShort: All
@@ -368,6 +371,7 @@ mentionRoomDescription:
   description: Description of the @room entry in the composer mention suggestions.
 userCopyID: Copy User ID
 userCopiedID: Copied user ID
+userManageMenu: Manage
 userMuteInRoom: Mute in Room
 userUnmuteInRoom: Unmute in Room
 userChangePowerLevel: Change Power Level...
@@ -541,6 +545,15 @@ settingsSendKeyEnter:
 settingsSendKeyShiftEnter:
   message: Shift+Enter
   description: Option to send messages with the Shift+Enter shortcut.
+settingsPublicRoomSearch:
+  message: Public room search
+  description: Row title in General settings choosing whether message search in unencrypted public rooms uses the homeserver or the local index by default.
+settingsPublicRoomSearchServer:
+  message: Server
+  description: Option to search public room messages on the homeserver.
+settingsPublicRoomSearchLocal:
+  message: Local
+  description: Option to search public room messages locally on this device.
 settingsNameDisambiguation:
   message: Tell apart duplicate names
   description: Switch row title in General settings; when on, a display name shared by several room members shows the user ID beside it.
@@ -1034,18 +1047,22 @@ settingsDevDiagnosticDesc: Restart with detailed logs, performance recording, an
 settingsDevGroupNativeComponents: Native Components
 settingsDevNativePassed:
   message: "{count, plural, one {# native component check passed} other {# native component checks passed}}"
-settingsDevNativeGlycin: Image Decoding
-settingsDevNativeGlycinOK: Glycin is loaded
-settingsDevNativeGlycinMissing: Glycin is not loaded. Images are decoded with Go's own decoder, which may cause excessive allocation and sluggish animations.
 settingsDevNativeGTKSchema: File Chooser
 settingsDevNativeGTKSchemaOK: GTK file chooser schema is loaded
 settingsDevNativeGTKSchemaMissing: GTK file chooser schema not found. Opening files falls back to the XDG desktop portal.
-settingsDevNativeGStreamer: Media Playback
-settingsDevNativeGStreamerOK: GStreamer components are loaded
-settingsDevNativeGStreamerMissing: GStreamer components are missing. Videos cannot play in previews, and calls cannot be started or answered.
 settingsDevNativeWaylandIM: Input Method
 settingsDevNativeWaylandIMOK: GTK_IM_MODULE is not set
 settingsDevNativeWaylandIMWarning: GTK_IM_MODULE should not be set on Wayland, as it may put the input method in an abnormal state.
+settingsDevNativeCalls: Calls
+settingsDevNativeCallsOK: Voice input and output are available
+settingsDevNativeCallsMissing: Voice input and output are unavailable, so calls cannot be started or answered.
+settingsDevMediaFormats: Media Formats
+settingsDevFormatsImages: Images
+settingsDevFormatsPlayback: Video and Audio
+settingsDevFormatChecking: Checking
+settingsDevFormatSupported: Supported
+settingsDevFormatMaybe: Known only when opened
+settingsDevFormatUnsupported: Not supported
 settingsDevGroupSimulation: Simulate Faults
 settingsDevSimConnection: Simulate Poor Connection
 settingsDevSimServer: Simulate Poor Server
@@ -1804,6 +1821,7 @@ detailsCountRooms:
 detailsCountSubSpaces:
   message: "{count, plural, one {# sub-space} other {# sub-spaces}}"
 detailsViewMembers: View members
+detailsViewAvatar: View avatar
 detailsRoomUpgraded: This room has been upgraded.
 detailsOpenNewRoom: Open New Room
 detailsRoomContinues: This room continues an earlier room.
@@ -2047,6 +2065,7 @@ chatSendTooltip: Send message (Ctrl+Enter without format)
 chatSendTooltipShiftEnter: Send message (Shift+Enter, Ctrl+Enter without format)
 chatOrigMsgNotLoaded: Original message not loaded
 chatOrigMsgNotFound: Original message not found in history
+chatOrigMsgCannotView: Original message cannot be viewed
 
 # Send later
 chatSendLater:
@@ -2347,6 +2366,7 @@ globalSearchFilter: Filter
 globalSearchServer: Server
 globalSearchAddServer: Add server…
 globalSearchMessageSource: Search in
+globalSearchSource: Search from
 globalSearchPublicRoomsAction: Search public rooms…
 globalSearchPublicBadge: Public
 globalSearchTipServers: "Tip: Manage search servers in"
@@ -2529,11 +2549,6 @@ settingsSecurityBackendService: Service Name
 settingsSecurityBackendStatus: Status
 settingsSecurityBackendAvailable: Available
 settingsSecurityBackendUnavailable: Unavailable
-settingsSecurityGroupAccounts: Accounts
-settingsSecurityAccountProtected: Protected by secure storage
-settingsSecurityAccountPassphrase: Protected by passphrase
-settingsSecurityAccountLegacyFile: Using disk key file (pickle.key)
-settingsSecurityAccountLocked: Locked
 settingsSecurityGroupCipher: Encryption Parameters
 settingsSecurityCipherEngine: Engine
 settingsSecurityCipherAlgorithm: Cipher
@@ -3094,3 +3109,21 @@ settingOff: "Off"
 settingEmpty:
   message: Empty
   description: Shown for a setting whose value is an empty text or list.
+
+# Text input context menu
+inputMenuUndo: Undo
+inputMenuRedo: Redo
+inputMenuCut: Cut
+inputMenuCopy: Copy
+inputMenuPaste: Paste
+inputMenuDelete: Delete
+inputMenuSelectAll: Select All
+inputMenuFormatting: Formatting
+inputMenuFormatBold: Bold
+inputMenuFormatItalic: Italic
+inputMenuFormatStrike: Strikethrough
+inputMenuFormatQuote: Quote
+inputMenuFormatMonospace: Monospace
+inputMenuFormatSpoiler: Spoiler
+inputMenuFormatLink: Create Link
+inputMenuFormatClear: Clear Formatting

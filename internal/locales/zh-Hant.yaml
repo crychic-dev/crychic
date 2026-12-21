@@ -219,7 +219,10 @@ roomLowPrioRemoved: 已移出低優先順序
 roomLowPrioSet: 設為低優先順序
 roomLowPrioUnset: 取消低優先順序
 roomTagsMenu: 標籤…
+roomOrganizeMenu: 整理
+roomMoreMenu: 更多
 roomTagUpdateFailed: "無法更新標籤：{err}"
+roomNotifyMenu: 通知
 roomNotifyDefault: 預設
 roomNotifyAll: 所有訊息
 roomNotifyAllShort: 全部
@@ -258,6 +261,7 @@ userMention: 提及
 mentionRoomDescription: 通知此房間所有人
 userCopyID: 複製使用者 ID
 userCopiedID: 已複製使用者 ID
+userManageMenu: 管理
 userMuteInRoom: 在房間中禁言
 userUnmuteInRoom: 解除禁言
 userChangePowerLevel: 更改許可權等級…
@@ -421,6 +425,9 @@ settingsGroupChat: 聊天
 settingsSendKey: 傳送快捷鍵
 settingsSendKeyEnter: Enter
 settingsSendKeyShiftEnter: Shift+Enter
+settingsPublicRoomSearch: 公開房間搜尋
+settingsPublicRoomSearchServer: 伺服器
+settingsPublicRoomSearchLocal: 本機
 settingsNameDisambiguation: 區分重名使用者
 settingsNameDisambiguationDesc: 名稱與其他成員相同時，在旁邊顯示使用者 ID
 settingsTabInterface: 介面
@@ -871,18 +878,22 @@ settingsDevDiagnosticLeave: 重啟到正常模式
 settingsDevDiagnosticDesc: 重啟並記錄詳細日誌和效能資料，顯示幀率。此模式會在渲染路徑中加入取樣，帶來額外效能開銷，請勿日常開啟，也不要以此作為正常效能參考。
 settingsDevGroupNativeComponents: 原生元件
 settingsDevNativePassed: "{count, plural, other {已通過 # 項原生元件檢查}}"
-settingsDevNativeGlycin: 圖像解碼
-settingsDevNativeGlycinOK: 已載入 Glycin
-settingsDevNativeGlycinMissing: 未載入 Glycin。圖像將使用 Go 內建解碼器解碼，可能導致過多記憶體配置和動畫卡頓。
 settingsDevNativeGTKSchema: 檔案選擇
 settingsDevNativeGTKSchemaOK: 已載入 GTK 檔案選擇器 schema
 settingsDevNativeGTKSchemaMissing: 找不到 GTK 檔案選擇器 schema。開啟檔案將改用 XDG 桌面入口網站。
-settingsDevNativeGStreamer: 媒體播放
-settingsDevNativeGStreamerOK: 已載入 GStreamer 元件
-settingsDevNativeGStreamerMissing: 缺少 GStreamer 元件。無法在預覽中播放影片，也無法發起或接聽通話。
 settingsDevNativeWaylandIM: 輸入法
 settingsDevNativeWaylandIMOK: 未設定 GTK_IM_MODULE
 settingsDevNativeWaylandIMWarning: 在 Wayland 上不應設定 GTK_IM_MODULE，否則可能導致輸入法狀態異常。
+settingsDevNativeCalls: 通話
+settingsDevNativeCallsOK: 語音輸入和輸出可用
+settingsDevNativeCallsMissing: 語音輸入和輸出不可用，無法發起或接聽通話。
+settingsDevMediaFormats: 媒體格式
+settingsDevFormatsImages: 圖片
+settingsDevFormatsPlayback: 影片和音訊
+settingsDevFormatChecking: 正在檢查
+settingsDevFormatSupported: 支援
+settingsDevFormatMaybe: 開啟時才能確定
+settingsDevFormatUnsupported: 不支援
 settingsDevGroupSimulation: 模擬故障
 settingsDevSimConnection: 模擬劣質連線
 settingsDevSimServer: 模擬劣質伺服器
@@ -1637,6 +1648,7 @@ detailsCountRooms:
 detailsCountSubSpaces:
   message: "{count, plural, other {# 個子空間}}"
 detailsViewMembers: 檢視成員
+detailsViewAvatar: 檢視頭像
 detailsRoomUpgraded: 此房間已升級。
 detailsOpenNewRoom: 開啟新房間
 detailsRoomContinues: 此房間由早先的房間升級而來。
@@ -1874,6 +1886,7 @@ chatSendTooltip: 傳送訊息（Ctrl+Enter 純文本傳送）
 chatSendTooltipShiftEnter: 傳送訊息（Shift+Enter 傳送，Ctrl+Enter 純文本傳送）
 chatOrigMsgNotLoaded: 原始訊息尚未載入
 chatOrigMsgNotFound: 在歷史記錄中未找到原始訊息
+chatOrigMsgCannotView: 無法檢視原始訊息
 
 # Send later
 chatSendLater: 稍後傳送…
@@ -2148,6 +2161,7 @@ globalSearchFilter: 篩選
 globalSearchServer: 伺服器
 globalSearchAddServer: 新增伺服器…
 globalSearchMessageSource: 搜尋範圍
+globalSearchSource: 搜尋來源
 globalSearchPublicRoomsAction: 搜尋公開房間…
 globalSearchPublicBadge: 公開
 globalSearchTipServers: 提示：管理搜尋伺服器請前往
@@ -2322,11 +2336,6 @@ settingsSecurityBackendService: 服務識別碼
 settingsSecurityBackendStatus: 狀態
 settingsSecurityBackendAvailable: 可用
 settingsSecurityBackendUnavailable: 不可用
-settingsSecurityGroupAccounts: 帳號保護狀態
-settingsSecurityAccountProtected: 由系統安全儲存保護
-settingsSecurityAccountPassphrase: 由自訂密碼保護
-settingsSecurityAccountLegacyFile: 使用磁碟金鑰檔案（pickle.key）
-settingsSecurityAccountLocked: 已鎖定
 settingsSecurityGroupCipher: 加密參數
 settingsSecurityCipherEngine: 加密引擎
 settingsSecurityCipherAlgorithm: 加密演算法
@@ -2861,3 +2870,21 @@ settingLocked: 在 settings.json 中設定
 settingOn: 開
 settingOff: 關
 settingEmpty: 空
+
+# Text input context menu
+inputMenuUndo: 復原
+inputMenuRedo: 重做
+inputMenuCut: 剪下
+inputMenuCopy: 複製
+inputMenuPaste: 貼上
+inputMenuDelete: 刪除
+inputMenuSelectAll: 全選
+inputMenuFormatting: 格式
+inputMenuFormatBold: 粗體
+inputMenuFormatItalic: 斜體
+inputMenuFormatStrike: 刪除線
+inputMenuFormatQuote: 引用
+inputMenuFormatMonospace: 等寬程式碼
+inputMenuFormatSpoiler: 劇透隱藏
+inputMenuFormatLink: 插入連結
+inputMenuFormatClear: 清除格式

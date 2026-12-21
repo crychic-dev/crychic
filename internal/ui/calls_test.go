@@ -33,7 +33,11 @@ func newCallTestApp(t *testing.T, setup func(st *state.Store)) (*App, *nsgotest.
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.rtcSupportFn = func() matrix.RTCSupport { return matrix.RTCSupport{API: matrix.RTCStable} }
 	a.SetInitialRoom(rid)
-	app := nsgotest.Start(t, a.Root, nsgotest.Size(1200, 700), nsgotest.Environment(core.Environment{Locale: "en-US", OS: core.OSLinux}))
+	app := nsgotest.Start(t, a.Root,
+		nsgotest.Size(1200, 700),
+		nsgotest.Environment(core.Environment{Locale: "en-US", OS: core.OSLinux}),
+		nsgotest.MicrophoneInput(&nsgotest.Microphone{}),
+	)
 	app.Settle()
 	return a, app
 }
@@ -478,30 +482,29 @@ func TestCallScreenShareAutoSpotlightAndDockPreview(t *testing.T) {
 	if !app.Exists("id:call-stage-controls >> id:call-camera-toggle") || !app.Exists("id:call-stage-controls >> id:call-screenshare-toggle") {
 		t.Fatal("video and screen-share controls should appear when capabilities advertise them")
 	}
-	// FIXME: re-enable once system audio capture is fixed.
-	// if app.Exists("id:call-stage-controls >> id:call-screenaudio-toggle") {
-	// 	t.Fatal("screen audio toggle should stay hidden when ScreenAudio capability is false")
-	// }
-	// app.Post(func() {
-	// 	cur := a.activeCall.Get()
-	// 	cur.Capabilities.ScreenAudio = true
-	// 	a.activeCall.Set(cur)
-	// })
-	// app.Settle()
-	// app.Press("id:call-stage-controls >> id:call-screenaudio-toggle")
-	// app.Settle()
-	// if !a.callPrefs.Get().ScreenAudio || !a.screenVideoOptions().Audio {
-	// 	t.Fatal("call-screenaudio-toggle did not enable screen audio")
-	// }
-	// app.Post(func() {
-	// 	cur := a.activeCall.Get()
-	// 	cur.ScreenSharing = true
-	// 	a.activeCall.Set(cur)
-	// })
-	// app.Settle()
-	// if !app.Find("id:call-stage-controls >> id:call-screenaudio-toggle").Props.Disabled {
-	// 	t.Fatal("call-screenaudio-toggle should be disabled while screen sharing is active")
-	// }
+	if app.Exists("id:call-stage-controls >> id:call-screenaudio-toggle") {
+		t.Fatal("screen audio toggle should stay hidden when ScreenAudio capability is false")
+	}
+	app.Post(func() {
+		cur := a.activeCall.Get()
+		cur.Capabilities.ScreenAudio = true
+		a.activeCall.Set(cur)
+	})
+	app.Settle()
+	app.Press("id:call-stage-controls >> id:call-screenaudio-toggle")
+	app.Settle()
+	if !a.callPrefs.Get().ScreenAudio || !a.screenVideoOptions().Audio {
+		t.Fatal("call-screenaudio-toggle did not enable screen audio")
+	}
+	app.Post(func() {
+		cur := a.activeCall.Get()
+		cur.ScreenSharing = true
+		a.activeCall.Set(cur)
+	})
+	app.Settle()
+	if !app.Find("id:call-stage-controls >> id:call-screenaudio-toggle").Props.Disabled {
+		t.Fatal("call-screenaudio-toggle should be disabled while screen sharing is active")
+	}
 	if app.Exists("id:call-dock-preview") {
 		t.Fatal("dock preview should stay hidden while already viewing the room stage")
 	}

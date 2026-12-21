@@ -21,6 +21,8 @@ import (
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
+
+	"crychic/internal/mediacodec"
 )
 
 const (
@@ -290,7 +292,7 @@ func fetchImagePackMedia(ctx context.Context, sources []imagePackMediaSource, fe
 }
 
 func imagePackMediaExtension(data []byte, contentType string) string {
-	switch SniffMIME(data) {
+	switch mediacodec.SniffMIME(data) {
 	case "image/png":
 		return ".png"
 	case "image/gif":
@@ -303,14 +305,17 @@ func imagePackMediaExtension(data []byte, contentType string) string {
 		return ".bmp"
 	case "image/svg+xml":
 		return ".svg"
+	case "image/avif":
+		return ".avif"
+	case "image/heic":
+		return ".heic"
+	case "image/heif":
+		return ".heif"
+	case "image/jxl":
+		return ".jxl"
 	}
-	if t, _, err := mime.ParseMediaType(contentType); err == nil {
-		switch t {
-		case "image/avif":
-			return ".avif"
-		case "image/apng":
-			return ".apng"
-		}
+	if t, _, err := mime.ParseMediaType(contentType); err == nil && t == "image/apng" {
+		return ".apng"
 	}
 	return ""
 }

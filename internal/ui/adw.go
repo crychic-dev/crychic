@@ -186,7 +186,9 @@ func (a *App) adwEntryRowWithSuffixFunc(cx *core.Scope, title, placeholder func(
 						}
 					},
 				},
-				core.Dynamic(func(cx *core.Scope) core.Node {
+				a.adwTextInputMenu(cx, textInputMenuOptions{
+					Ref: inputRef,
+				}, core.Dynamic(func(cx *core.Scope) core.Node {
 					masked := password && !revealed.Get()
 					return core.Input{
 						Ref:             inputRef,
@@ -203,7 +205,7 @@ func (a *App) adwEntryRowWithSuffixFunc(cx *core.Scope, title, placeholder func(
 							}
 						},
 					}
-				}),
+				})),
 			},
 		},
 	}
@@ -738,6 +740,7 @@ func (a *App) adwMenuPopupStyle() core.Style {
 		BorderWidth:  1,
 		BorderColor:  p.Border,
 		Color:        p.Text,
+		TextAlign:    core.TextAlignStart,
 		FontFamily:   a.effectiveUIFontFamilyOverride(),
 		Gap:          uiPt(2),
 		Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(6)}, Blur: uiPt(18), Color: p.Shadow}},
@@ -1519,6 +1522,9 @@ func withTestID(n core.Node, testID string) core.Node {
 	case core.View:
 		v.TestID = testID
 		return v
+	case base.ContextMenu:
+		v.TestID = testID
+		return v
 	case nsui.Button:
 		v.TestID = testID
 		return v
@@ -1627,7 +1633,10 @@ func (a *App) adwSearchField(barCx *core.Scope, query *core.Signal[string], labe
 			SelectionColor:   colors.Now().Selection,
 		}
 	}
-	return core.View{
+	return a.adwTextInputMenu(barCx, textInputMenuOptions{
+		Ref:   inputRef,
+		Style: core.Style{FlexShrink: core.NoShrink},
+	}, core.View{
 		Style: core.Style{
 			Direction:    core.Row,
 			AlignItems:   core.AlignCenter,
@@ -1660,5 +1669,5 @@ func (a *App) adwSearchField(barCx *core.Scope, query *core.Signal[string], labe
 			searchInput,
 			clearBtn,
 		},
-	}
+	})
 }

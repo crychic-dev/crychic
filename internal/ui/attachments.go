@@ -100,10 +100,11 @@ func (a *App) attachmentsDialog(cx *core.Scope) core.Node {
 				a.rightPopup.Set("")
 			}
 		},
-		TitleFunc: func() string { return locales.AttachTitle(cx) },
-		Width:     uiPt(460),
-		Height:    uiPt(540),
-		Body:      a.attachmentsPaneBody(cx, func() core.Points { return uiPt(138) }),
+		TitleFunc:        func() string { return locales.AttachTitle(cx) },
+		Width:            uiPt(460),
+		Height:           uiPt(540),
+		MobileFullScreen: true,
+		Body:             a.attachmentsPaneBody(cx, func() core.Points { return uiPt(138) }),
 	})
 }
 
@@ -371,7 +372,7 @@ func (a *App) attachmentImageTile(cx *core.Scope, itemAt func() attachment, tile
 			}
 			tile := core.View{
 				LabelFunc: func() string {
-					if msgAt().IsVideo() {
+					if isVideoMessage(msgAt()) {
 						return locales.AttachPlayVideoLabel(cx)
 					}
 					return locales.AttachViewImageLabel(cx)
@@ -390,7 +391,7 @@ func (a *App) attachmentImageTile(cx *core.Scope, itemAt func() attachment, tile
 						},
 					}),
 					core.Show{
-						When: func() bool { return msgAt().IsVideo() },
+						When: func() bool { return isVideoMessage(msgAt()) },
 						Then: func(*core.Scope) core.Node {
 							return a.videoBadges(func() time.Duration {
 								if m := msgAt(); m != nil {
@@ -425,7 +426,7 @@ func (a *App) attachmentImageTile(cx *core.Scope, itemAt func() attachment, tile
 
 func (a *App) mediaPlaceholder(msgAt func() *state.Message) func(*core.Scope) core.Node {
 	return func(*core.Scope) core.Node {
-		if msgAt().IsVideo() {
+		if isVideoMessage(msgAt()) {
 			// The play button marks a video without a thumbnail.
 			return core.Group{}
 		}
@@ -523,13 +524,7 @@ func (a *App) attachmentFileRow(cx *core.Scope, itemAt func() attachment, inMess
 				Children: []core.Node{
 					core.Icon{
 						SVGFunc: func() *core.SVG {
-							if m := msgAt(); m != nil {
-								switch m.MsgType {
-								case string(event.MsgAudio):
-									return lucide.Music()
-								}
-							}
-							return lucide.FileText()
+							return attachmentIcon(msgAt())
 						},
 						StyleFunc: func() core.Style {
 							return core.Style{FontSize: uiPt(17), Color: a.roles().TextSecondary}

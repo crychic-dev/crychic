@@ -378,7 +378,10 @@ func (a *App) forwardDialog(cx *core.Scope) core.Node {
 					return core.Style{FontSize: uiPt(13.5), Color: a.roles().TextFaint}
 				},
 			},
-			core.Input{
+			a.adwTextInputMenu(cx, textInputMenuOptions{
+				Ref:   searchRef,
+				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0)},
+			}, core.Input{
 				Ref:             searchRef,
 				AutoFocus:       true,
 				TestID:          "forward-search",
@@ -386,9 +389,9 @@ func (a *App) forwardDialog(cx *core.Scope) core.Node {
 				PlaceholderFunc: func() string { return locales.ModalForwardSearchPlaceholder(cx) },
 				OnChange:        func(s string) { query.Set(s) },
 				StyleFunc: func() core.Style {
-					return core.Style{FlexGrow: 1, FontSize: uiPt(13), Color: a.roles().Text}
+					return core.Style{MinWidth: core.Pt(0), FontSize: uiPt(13), Color: a.roles().Text}
 				},
-			},
+			}),
 		},
 	}
 
@@ -667,8 +670,9 @@ func (a *App) forwardDialog(cx *core.Scope) core.Node {
 			}
 			return locales.ModalForwardTitle(cx)
 		},
-		Width:  uiPt(420),
-		Height: uiPt(520),
+		Width:            uiPt(420),
+		Height:           uiPt(520),
+		MobileFullScreen: true,
 		Body: []core.Node{
 			core.View{
 				Style:    core.Style{Direction: core.Column, Gap: uiPt(10), Padding: core.Edges{Left: uiPt(16), Top: uiPt(12), Right: uiPt(16), Bottom: uiPt(4)}, FlexShrink: core.NoShrink},

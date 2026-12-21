@@ -219,7 +219,10 @@ roomLowPrioRemoved: 已移出低优先级
 roomLowPrioSet: 设为低优先级
 roomLowPrioUnset: 取消低优先级
 roomTagsMenu: 标签…
+roomOrganizeMenu: 整理
+roomMoreMenu: 更多
 roomTagUpdateFailed: "无法更新标签：{err}"
+roomNotifyMenu: 通知
 roomNotifyDefault: 默认
 roomNotifyAll: 所有消息
 roomNotifyAllShort: 全部
@@ -258,6 +261,7 @@ userMention: 提及
 mentionRoomDescription: 通知此房间所有人
 userCopyID: 复制用户 ID
 userCopiedID: 已复制用户 ID
+userManageMenu: 管理
 userMuteInRoom: 在房间中禁言
 userUnmuteInRoom: 解除禁言
 userChangePowerLevel: 更改权限等级…
@@ -421,6 +425,9 @@ settingsGroupChat: 聊天
 settingsSendKey: 发送快捷键
 settingsSendKeyEnter: Enter
 settingsSendKeyShiftEnter: Shift+Enter
+settingsPublicRoomSearch: 公开房间搜索
+settingsPublicRoomSearchServer: 服务器
+settingsPublicRoomSearchLocal: 本地
 settingsNameDisambiguation: 区分重名用户
 settingsNameDisambiguationDesc: 名字与其他成员相同时，在旁边显示用户 ID
 settingsTabInterface: 界面
@@ -871,18 +878,22 @@ settingsDevDiagnosticLeave: 重启到正常模式
 settingsDevDiagnosticDesc: 重启并记录详细日志和性能数据，显示帧率。此模式会在渲染路径中加入采样，带来额外性能开销，请勿日常开启，也不要以此作为正常性能参考。
 settingsDevGroupNativeComponents: 原生组件
 settingsDevNativePassed: "{count, plural, other {已通过 # 项原生组件检查}}"
-settingsDevNativeGlycin: 图像解码
-settingsDevNativeGlycinOK: 已加载 Glycin
-settingsDevNativeGlycinMissing: 未加载 Glycin。图像将使用 Go 自带解码器解码，可能导致过多内存分配和动画卡顿。
 settingsDevNativeGTKSchema: 文件选择
 settingsDevNativeGTKSchemaOK: 已加载 GTK 文件选择器 schema
 settingsDevNativeGTKSchemaMissing: 未找到 GTK 文件选择器 schema。打开文件将回退到 XDG 桌面门户。
-settingsDevNativeGStreamer: 媒体播放
-settingsDevNativeGStreamerOK: 已加载 GStreamer 组件
-settingsDevNativeGStreamerMissing: 缺少 GStreamer 组件。无法在预览中播放视频，也无法发起或接听通话。
 settingsDevNativeWaylandIM: 输入法
 settingsDevNativeWaylandIMOK: 未设置 GTK_IM_MODULE
 settingsDevNativeWaylandIMWarning: 在 Wayland 上不应设置 GTK_IM_MODULE，否则可能导致输入法状态异常。
+settingsDevNativeCalls: 通话
+settingsDevNativeCallsOK: 语音输入和输出可用
+settingsDevNativeCallsMissing: 语音输入和输出不可用，无法发起或接听通话。
+settingsDevMediaFormats: 媒体格式
+settingsDevFormatsImages: 图片
+settingsDevFormatsPlayback: 视频和音频
+settingsDevFormatChecking: 正在检查
+settingsDevFormatSupported: 支持
+settingsDevFormatMaybe: 打开时才能确定
+settingsDevFormatUnsupported: 不支持
 settingsDevGroupSimulation: 模拟故障
 settingsDevSimConnection: 模拟劣质连接
 settingsDevSimServer: 模拟劣质服务器
@@ -1637,6 +1648,7 @@ detailsCountRooms:
 detailsCountSubSpaces:
   message: "{count, plural, other {# 个子空间}}"
 detailsViewMembers: 查看成员
+detailsViewAvatar: 查看头像
 detailsRoomUpgraded: 此房间已升级。
 detailsOpenNewRoom: 打开新房间
 detailsRoomContinues: 此房间由早先的房间升级而来。
@@ -1874,6 +1886,7 @@ chatSendTooltip: 发送消息（Ctrl+Enter 纯文本发送）
 chatSendTooltipShiftEnter: 发送消息（Shift+Enter 发送，Ctrl+Enter 纯文本发送）
 chatOrigMsgNotLoaded: 原始消息尚未加载
 chatOrigMsgNotFound: 在历史记录中未找到原始消息
+chatOrigMsgCannotView: 无法查看原始消息
 
 # Send later
 chatSendLater: 稍后发送…
@@ -2148,6 +2161,7 @@ globalSearchFilter: 筛选
 globalSearchServer: 服务器
 globalSearchAddServer: 添加服务器…
 globalSearchMessageSource: 搜索范围
+globalSearchSource: 搜索来源
 globalSearchPublicRoomsAction: 搜索公开房间…
 globalSearchPublicBadge: 公开
 globalSearchTipServers: 提示：管理搜索服务器请前往
@@ -2322,11 +2336,6 @@ settingsSecurityBackendService: 服务标识
 settingsSecurityBackendStatus: 状态
 settingsSecurityBackendAvailable: 可用
 settingsSecurityBackendUnavailable: 不可用
-settingsSecurityGroupAccounts: 账号保护状态
-settingsSecurityAccountProtected: 由系统安全存储保护
-settingsSecurityAccountPassphrase: 由自定义密码保护
-settingsSecurityAccountLegacyFile: 使用磁盘密钥文件（pickle.key）
-settingsSecurityAccountLocked: 已锁定
 settingsSecurityGroupCipher: 加密参数
 settingsSecurityCipherEngine: 加密引擎
 settingsSecurityCipherAlgorithm: 加密算法
@@ -2861,3 +2870,21 @@ settingLocked: 在 settings.json 中设置
 settingOn: 开
 settingOff: 关
 settingEmpty: 空
+
+# Text input context menu
+inputMenuUndo: 撤销
+inputMenuRedo: 重做
+inputMenuCut: 剪切
+inputMenuCopy: 复制
+inputMenuPaste: 粘贴
+inputMenuDelete: 删除
+inputMenuSelectAll: 全选
+inputMenuFormatting: 格式
+inputMenuFormatBold: 加粗
+inputMenuFormatItalic: 斜体
+inputMenuFormatStrike: 删除线
+inputMenuFormatQuote: 引用
+inputMenuFormatMonospace: 等宽代码
+inputMenuFormatSpoiler: 剧透隐藏
+inputMenuFormatLink: 插入链接
+inputMenuFormatClear: 清除格式

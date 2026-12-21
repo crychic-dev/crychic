@@ -212,8 +212,12 @@ func (a *App) adwMessageContextMenu(
 	selectionMenu := core.NewSignal(cx, false)
 
 	closeMenu := func() {
+		wasOpen := menuOpen.GetUntracked()
 		menuOpen.Set(false)
 		showPicker.Set(false)
+		if wasOpen && onOpenChange != nil {
+			onOpenChange(false, 0)
+		}
 	}
 
 	// Close the selection context menu if selection mode ends while it is open
@@ -281,6 +285,7 @@ func (a *App) adwMessageContextMenu(
 					Background:   p.Popover,
 					BorderWidth:  1,
 					BorderColor:  p.Border,
+					TextAlign:    core.TextAlignStart,
 					FontFamily:   a.effectiveUIFontFamilyOverride(),
 					Overflow:     core.Hidden,
 					Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(6)}, Blur: uiPt(18), Color: p.Shadow}},
@@ -300,6 +305,7 @@ func (a *App) adwMessageContextMenu(
 				BorderWidth:  1,
 				BorderColor:  p.Border,
 				Color:        p.Text,
+				TextAlign:    core.TextAlignStart,
 				FontFamily:   a.effectiveUIFontFamilyOverride(),
 				Gap:          uiPt(2),
 				Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(6)}, Blur: uiPt(18), Color: p.Shadow}},

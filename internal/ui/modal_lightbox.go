@@ -5,9 +5,6 @@ package ui
 
 import (
 	"context"
-	"crychic/internal/locales"
-	"crychic/internal/matrix"
-	"crychic/internal/state"
 	"fmt"
 	"image"
 	"image/color"
@@ -25,6 +22,11 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	nsui "github.com/nsgo-dev/nsgo/ui"
 	"maunium.net/go/mautrix/id"
+
+	"crychic/internal/locales"
+	"crychic/internal/matrix"
+	"crychic/internal/mediacodec"
+	"crychic/internal/state"
 )
 
 // lightboxPixels are a decoded lightbox picture with the image they show,
@@ -476,16 +478,17 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 			a.showToast(locales.ModalUpdatedImage(cx))
 			return
 		}
-		pngBytes, err := encodeRGBAPNG(editImg)
+		editedBytes, editedMIME, err := mediacodec.Encode(editImg, mediacodec.PurposeEdited)
 		if err != nil {
 			a.showToast(locales.ModalEncodeImageFailed(cx))
 			return
 		}
+		editedExt := mediacodec.ExtFor(editedMIME)
 		name := t.Filename
 		if name == "" {
-			name = "edited-image.png"
-		} else if ext := filepath.Ext(name); strings.ToLower(ext) != ".png" {
-			name = strings.TrimSuffix(name, ext) + ".png"
+			name = "edited-image" + editedExt
+		} else if ext := filepath.Ext(name); strings.ToLower(ext) != editedExt {
+			name = strings.TrimSuffix(name, ext) + editedExt
 		}
 		editedRGBA := cloneRGBA(editImg)
 		editVer.Update(func(v uint64) uint64 { return v + 1 })
@@ -495,9 +498,9 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 		next.Thumb = matrix.MediaRef{}
 		next.EncFile = nil
 		next.LocalPath = ""
-		next.Data = pngBytes
+		next.Data = editedBytes
 		next.DataKey = dataKey
-		next.MIME = "image/png"
+		next.MIME = editedMIME
 		next.Filename = name
 		next.EventID = ""
 		next.SenderName = ""
@@ -643,12 +646,12 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 			return
 		}
 		if px, _ := basePixels(); px != nil {
-			pngBytes, err := encodeRGBAPNG(px)
+			data, mimeType, err := mediacodec.Encode(px, mediacodec.PurposeClipboard)
 			if err != nil {
 				a.showToast(locales.ModalEncodeImageFailed(cx))
 				return
 			}
-			stageBytes(pngBytes, name, "image/png")
+			stageBytes(data, name, mimeType)
 		}
 	}
 
@@ -1036,8 +1039,9 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 			}
 			return locales.ModalImageTitle(cx)
 		},
-		SizeFunc:   lightboxSize,
-		FullScreen: fullscreen.Get,
+		SizeFunc:         lightboxSize,
+		FullScreen:       fullscreen.Get,
+		MobileFullScreen: true,
 		HeaderExtra: []core.Node{
 			// Edit button (enters crop / draw / rotate editor)
 			core.Show{
@@ -1053,9 +1057,9 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 					return a.adwIconButtonFunc(cx, lucide.Pencil, func() string { return locales.ModalEditImage(cx) }, nil, enterEditMode)
 				},
 			},
-			// Zoom controls (available in both preview and edit mode)
+			// Mobile uses the stage's pinch gesture instead of toolbar zoom controls.
 			core.Show{
-				When: func() bool { return !isVideo() },
+				When: func() bool { return !isVideo() && !isMobilePlatform(cx) },
 				Then: func(cx *core.Scope) core.Node {
 					return core.Group{
 						a.adwIconButtonFunc(cx, lucide.ZoomOut, func() string { return locales.ModalZoomOut(cx) }, nil, func() {

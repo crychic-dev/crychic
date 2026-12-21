@@ -10,6 +10,7 @@ import (
 	"crychic/internal/state"
 	"strings"
 
+	"github.com/nsgo-dev/nsgo/base"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	nsui "github.com/nsgo-dev/nsgo/ui"
@@ -21,6 +22,7 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, currentRoom func()
 	composerFocused := core.NewSignal(cx, false)
 	composing := core.NewSignal(cx, false)
 	composerHeight := core.NewSignal(cx, uiPt(composerMinH))
+	replyMenuOpen := core.NewSignal(cx, false)
 
 	// Reuse the last line count until the input reports wrapping at the new scale.
 	var contentAtBase core.Points
@@ -145,6 +147,7 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, currentRoom func()
 			a.handleBack(cx)
 		}
 	})
+	composerSel := newInputSelectionTracker(cx)
 	return core.View{
 		TestID: "chat-composer",
 		StyleFunc: func() core.Style {
@@ -315,6 +318,9 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, currentRoom func()
 											a.adwReplySnippetContextMenu(
 												cx,
 												core.Style{FlexGrow: 1, MinWidth: core.Pt(0)},
+												func(open bool, _ base.Reason) {
+													replyMenuOpen.Set(open)
+												},
 												core.View{
 													LabelFunc: func() string { return locales.ChatJumpToReplied(cx) },
 													Tooltip:   a.tooltipFunc(func() string { return locales.ChatJumpToMessage(cx) }),
@@ -324,12 +330,20 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, currentRoom func()
 														}
 													},
 													StyleFunc: func() core.Style {
+														p := a.roles()
+														bg := core.Transparent
+														hoverBG := p.Hover
+														if replyMenuOpen.Get() {
+															bg = p.Active
+															hoverBG = p.Active
+														}
 														return core.Style{
 															Width:        core.Pct(100),
 															Padding:      edgesXY(uiPt(6), uiPt(2)),
 															CornerRadius: uiPt(6),
+															Background:   bg,
 															Cursor:       core.CursorPointer,
-															Hover:        &core.Style{Background: a.roles().Hover},
+															Hover:        &core.Style{Background: hoverBG},
 														}
 													},
 													Children: []core.Node{
@@ -622,7 +636,17 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, currentRoom func()
 										},
 									}),
 									// Multiline message input
-									core.Dynamic(func(_ *core.Scope) core.Node {
+									a.adwTextInputMenu(cx, textInputMenuOptions{
+										Ref:      composerInputRef,
+										Value:    cs.text.GetUntracked,
+										Sel:      composerSel,
+										Markdown: true,
+										Style: core.Style{
+											FlexGrow:   1,
+											FlexShrink: core.Shrink(1),
+											MinWidth:   core.Pt(0),
+										},
+									}, core.Dynamic(func(_ *core.Scope) core.Node {
 										submitBehavior := core.SubmitBehaviorSubmit
 										returnKey := core.ReturnKeySend
 										if a.sendKeyMode() == config.SendKeyShiftEnter {
@@ -671,6 +695,7 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, currentRoom func()
 											OnFocus:             func() { composerFocused.Set(true) },
 											OnBlur:              func() { composerFocused.Set(false) },
 											OnCompositionChange: func(c core.Composition) { composing.Set(c.Composing) },
+											OnSelectionChange:   composerSel.OnChange,
 											OnPaste:             func(pe core.PasteEvent) { a.handleComposerPaste(cx, cs, pe) },
 											OnSubmit:            func(string) { sendCurrent(true) },
 											StyleFunc: func() core.Style {
@@ -680,8 +705,6 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, currentRoom func()
 													h = composerHeight.Get()
 												}
 												return core.Style{
-													FlexGrow:          1,
-													FlexShrink:        core.Shrink(1),
 													MinWidth:          core.Pt(0),
 													Height:            core.Pt(h),
 													Padding:           core.Edges{Left: uiPt(4), Top: uiPt(6), Right: uiPt(4), Bottom: uiPt(6)},
@@ -694,7 +717,7 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, currentRoom func()
 												}
 											},
 										}
-									}),
+									})),
 									// Draft translation button (.flat circular, left-click translates, right-click picks language)
 									a.composerTranslateButton(cx, cs, translateMenuOpen),
 									// Emojis & stickers picker (.flat circular, right-anchored)

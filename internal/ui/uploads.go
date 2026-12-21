@@ -22,6 +22,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/mediacodec"
 )
 
 type uploadStatus int
@@ -218,24 +219,13 @@ func (a *App) pickAndUploadFiles(cx *core.Scope, cs *composerState) {
 	})
 }
 
+// inferFileMIME returns a file's MIME type by mediacodec.FileMIME's rule,
+// reading the extension from path when name has none.
 func inferFileMIME(name, path, existing string, sample []byte) string {
-	if existing != "" {
-		return existing
+	if filepath.Ext(name) == "" {
+		name = path
 	}
-	if ext := filepath.Ext(name); ext != "" {
-		if m := mime.TypeByExtension(ext); m != "" {
-			return m
-		}
-	}
-	if ext := filepath.Ext(path); ext != "" {
-		if m := mime.TypeByExtension(ext); m != "" {
-			return m
-		}
-	}
-	if len(sample) > 0 {
-		return matrix.SniffMIME(sample)
-	}
-	return "application/octet-stream"
+	return mediacodec.FileMIME(name, sample, existing)
 }
 
 func extForMIME(mimeType string) string {
@@ -405,7 +395,7 @@ func (a *App) enqueueUploads(cx *core.Scope, target composerTarget, files []core
 			MIME:      f.MIME,
 			Size:      size,
 			Temporary: f.Temporary,
-			IsImage:   strings.HasPrefix(strings.ToLower(f.MIME), "image/"),
+			IsImage:   strings.HasPrefix(strings.ToLower(f.MIME), "image/") && canDecodeImage(f.MIME) != core.MediaUnsupported,
 			Status:    uploadActive,
 			Total:     size,
 		}
@@ -454,7 +444,8 @@ func (a *App) startUpload(cx *core.Scope, uploadID int) {
 			filePath = u.Path
 			filename = u.Filename
 			mimeHint = u.MIME
-			needThumb = u.Thumb == nil
+			// A type no decoder here reads gets no preview to try for.
+			needThumb = u.Thumb == nil && canDecodeImage(u.MIME) != core.MediaUnsupported
 			found = true
 			break
 		}
@@ -563,16 +554,16 @@ func (a *App) replaceUploadWithEditedImage(cx *core.Scope, uploadID int, edited 
 	if uploadID <= 0 || edited == nil {
 		return "", fmt.Errorf("invalid image")
 	}
-	pngBytes, err := encodeRGBAPNG(edited)
+	editedBytes, editedMIME, err := mediacodec.Encode(edited, mediacodec.PurposeEdited)
 	if err != nil {
 		return "", err
 	}
-	tmp, err := os.CreateTemp("", "crychic-edited-*.png")
+	tmp, err := os.CreateTemp("", "crychic-edited-*"+mediacodec.ExtFor(editedMIME))
 	if err != nil {
 		return "", err
 	}
 	tmpPath := tmp.Name()
-	if _, err := tmp.Write(pngBytes); err != nil {
+	if _, err := tmp.Write(editedBytes); err != nil {
 		_ = tmp.Close()
 		_ = os.Remove(tmpPath)
 		return "", err
@@ -598,9 +589,9 @@ func (a *App) replaceUploadWithEditedImage(cx *core.Scope, uploadID int, edited 
 			}
 			u.Path = tmpPath
 			u.Temporary = true
-			u.MIME = "image/png"
+			u.MIME = editedMIME
 			u.IsImage = true
-			u.Size = int64(len(pngBytes))
+			u.Size = int64(len(editedBytes))
 			u.Total = u.Size
 			u.Sent = 0
 			u.Uploaded = nil

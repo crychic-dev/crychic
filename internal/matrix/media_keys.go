@@ -4,17 +4,14 @@
 package matrix
 
 import (
-	"bytes"
-	"encoding/binary"
 	"errors"
 	"fmt"
-	"image/gif"
-	"strings"
 	"time"
 
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/mediacodec"
 	"crychic/internal/state"
 )
 
@@ -54,41 +51,6 @@ func mediaOrigDiskKey(mxc id.ContentURIString, encrypted bool) string {
 		return "img:enc:" + string(mxc)
 	}
 	return "img:orig:" + string(mxc)
-}
-
-// isAnimatedImage reports whether data is a multi-frame GIF, animated WebP, or APNG.
-func isAnimatedImage(data []byte) bool {
-	if len(data) >= 30 && string(data[0:4]) == "RIFF" && string(data[8:12]) == "WEBP" {
-		if string(data[12:16]) == "VP8X" && data[20]&0x02 != 0 {
-			return true
-		}
-		return false
-	}
-	if len(data) >= 14 && (string(data[0:6]) == "GIF87a" || string(data[0:6]) == "GIF89a") {
-		g, err := gif.DecodeAll(bytes.NewReader(data))
-		if err != nil || g == nil {
-			return false
-		}
-		return len(g.Image) > 1
-	}
-	if len(data) >= 8 && bytes.Equal(data[:8], []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}) {
-		b := data[8:]
-		for len(b) >= 12 {
-			n := binary.BigEndian.Uint32(b[:4])
-			if uint64(n)+12 > uint64(len(b)) {
-				break
-			}
-			typ := string(b[4:8])
-			if typ == "acTL" && n >= 8 {
-				return binary.BigEndian.Uint32(b[8:12]) > 1
-			}
-			if typ == "IDAT" || typ == "IEND" {
-				break
-			}
-			b = b[12+n:]
-		}
-	}
-	return false
 }
 
 var (
@@ -237,6 +199,7 @@ type MediaRef struct {
 	// ciphertext.
 	ThumbMXC  id.ContentURIString
 	ThumbFile *event.EncryptedFileInfo
+	ThumbMIME string
 }
 
 // MessageMediaRef names the picture an image, sticker or video message
@@ -251,16 +214,22 @@ func MessageMediaRef(m *state.Message, size int) MediaRef {
 	}
 	return MediaRef{
 		MXC: m.MediaMXC, File: m.MediaFile, MIME: m.MediaMime, Animated: m.MediaAnimated, Use: use, Size: size,
-		ThumbMXC: m.MediaThumbMXC, ThumbFile: m.MediaThumbFile,
+		ThumbMXC: m.MediaThumbMXC, ThumbFile: m.MediaThumbFile, ThumbMIME: m.MediaThumbMime,
 	}
 }
 
-func animatableMIME(mimeType string) bool {
-	switch strings.ToLower(strings.TrimSpace(mimeType)) {
-	case "image/gif", "image/webp", "image/apng":
-		return true
+// DecodedMIME returns the media type of the picture ref's request decodes,
+// or "" when the homeserver makes it as a thumbnail, whose type only its
+// response tells.
+func (ref MediaRef) DecodedMIME() string {
+	req := ref.request()
+	switch {
+	case req.source != sourceOriginal:
+		return ""
+	case ref.ThumbMXC != "" && req.mxc == ref.ThumbMXC:
+		return ref.ThumbMIME
 	}
-	return false
+	return ref.MIME
 }
 
 func (ref MediaRef) request() mediaRequest {
@@ -270,7 +239,7 @@ func (ref MediaRef) request() mediaRequest {
 	case MediaEmoji:
 		return uploadRequest(ref.MXC, ref.File, ref.Size)
 	case MediaPreview:
-		if vectorMIME(ref.MIME) {
+		if mediacodec.IsVectorMIME(ref.MIME) {
 			return originalRequest(ref.MXC, ref.File)
 		}
 		req := imageRequest(ref.MXC, ref.File, ref.Size, false)
@@ -281,14 +250,14 @@ func (ref MediaRef) request() mediaRequest {
 		req.pixels = true
 		return req
 	}
-	animated := animatableMIME(ref.MIME)
+	animated := mediacodec.IsAnimatableMIME(ref.MIME)
 	if ref.Animated != nil {
 		// is_animated beats the MIME guess: a static GIF or WebP gets a
 		// thumbnail, an APNG sent as image/png still plays. decodeMedia
 		// re-checks the bytes, so a wrong true only costs the full download.
 		animated = *ref.Animated
 	}
-	if animated || vectorMIME(ref.MIME) {
+	if animated || mediacodec.IsVectorMIME(ref.MIME) {
 		return uploadRequest(ref.MXC, ref.File, ref.Size)
 	}
 	if ref.File != nil && ref.ThumbMXC != "" {

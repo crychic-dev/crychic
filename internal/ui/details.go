@@ -247,8 +247,12 @@ func (a *App) detailsDialog(cx *core.Scope) core.Node {
 	dialogCx := cx
 	rejoining := core.NewSignal(cx, false)
 	dialogJoin := core.NewSignal(cx, newRoomJoin(cx))
+	// shownRoom holds the last open room ID so closing the dialog does not
+	// rebuild the scrolled body or reset the collapsed header bar during its
+	// 200ms exit transition.
+	shownRoom := core.NewSignal[id.RoomID](cx, "")
 	joinState := func() *roomJoin {
-		if p := a.previewFor(a.detailsRoom.Get()); p != nil {
+		if p := a.previewFor(shownRoom.Get()); p != nil {
 			return p.join
 		}
 		return dialogJoin.Get()
@@ -259,7 +263,7 @@ func (a *App) detailsDialog(cx *core.Scope) core.Node {
 	var scrollRef core.Ref
 
 	getDetails := func() *matrix.RoomDetails {
-		if p := a.previewFor(a.detailsRoom.Get()); p != nil {
+		if p := a.previewFor(shownRoom.Get()); p != nil {
 			return p.details.Get()
 		}
 		return a.detailsData.Get()
@@ -317,7 +321,11 @@ func (a *App) detailsDialog(cx *core.Scope) core.Node {
 	}
 
 	cx.Effect(func() {
-		_ = a.detailsRoom.Get()
+		rid := a.detailsRoom.Get()
+		if rid == "" {
+			return
+		}
+		shownRoom.Set(rid)
 		ps.reset()
 		rejoining.Set(false)
 		dialogJoin.Set(newRoomJoin(cx))
@@ -369,9 +377,6 @@ func (a *App) detailsDialog(cx *core.Scope) core.Node {
 	}
 
 	closePopup := func() {
-		rejoining.Set(false)
-		ps.reset()
-		a.detailsPage.Set(detailsPageMain)
 		a.detailsRoom.Set("")
 	}
 
@@ -465,10 +470,11 @@ func (a *App) detailsDialog(cx *core.Scope) core.Node {
 			a.detailsPage.Set(detailsPageMain)
 			return true
 		},
-		LabelFunc: func() string { return locales.DetailsTitle(cx) },
-		Width:     uiPt(460),
-		Height:    uiPt(570),
-		Immersive: true,
+		LabelFunc:        func() string { return locales.DetailsTitle(cx) },
+		Width:            uiPt(460),
+		Height:           uiPt(570),
+		Immersive:        true,
+		MobileFullScreen: true,
 		Overlay: []core.Node{
 			core.Dynamic(func(cx *core.Scope) core.Node {
 				d := getDetails()
@@ -666,6 +672,17 @@ func (a *App) detailsDialog(cx *core.Scope) core.Node {
 						name, _, _ := liveIdentity(d)
 						a.openBannerViewer(cardSpec.Banner(), name)
 					}
+				}
+				avatarMXC := core.Untracked(cx, func() id.ContentURIString {
+					_, _, mxc := liveIdentity(d)
+					return mxc
+				})
+				if avatarMXC != "" {
+					cardSpec.OnAvatar = func() {
+						name, _, mxc := liveIdentity(d)
+						a.openAvatarViewer(mxc, name)
+					}
+					cardSpec.AvatarTooltip = func() string { return locales.DetailsViewAvatar(cx) }
 				}
 				cardSpec.Trailing = slices.Clone(roomActions)
 				if len(rs.editRows) > 0 {
@@ -1285,6 +1302,7 @@ func (a *App) detailsDialog(cx *core.Scope) core.Node {
 						return a.detailsSubpage(cx, page, d.IsSpace, content)
 					}
 					return core.Scroll{
+						TestID:   "room-details-scroll",
 						Ref:      &scrollRef,
 						Style:    core.Style{FlexGrow: 1, MinHeight: core.Pt(0)},
 						OnScroll: ps.onScroll,

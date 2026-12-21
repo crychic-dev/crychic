@@ -290,6 +290,28 @@ func (a *App) setRoomNotifyLevel(cx *core.Scope, roomID id.RoomID, choice roomNo
 	}()
 }
 
+func (a *App) currentRoomNotifyChoice(roomID id.RoomID) roomNotifyChoice {
+	level := a.roomNotifyLevel(roomID)
+	for _, c := range roomNotifyChoices {
+		if c.level == level {
+			return c
+		}
+	}
+	return roomNotifyChoices[0]
+}
+
+// adwRoomNotifySubmenu renders the room notification levels inside a cascading
+// submenu whose trigger icon reflects the room's current notification level.
+func (a *App) adwRoomNotifySubmenu(cx *core.Scope, roomID func() id.RoomID) core.Node {
+	return a.adwContextMenuSubmenuFunc(
+		cx,
+		"room-notify",
+		func() *core.SVG { return a.currentRoomNotifyChoice(roomID()).icon() },
+		func() string { return locales.RoomNotifyMenu(cx) },
+		a.adwRoomNotifyMenuItems(cx, roomID),
+	)
+}
+
 // adwRoomNotifyMenuItems renders the room notification levels as radio items.
 func (a *App) adwRoomNotifyMenuItems(cx *core.Scope, roomID func() id.RoomID) core.Node {
 	items := make([]core.Node, 0, len(roomNotifyChoices))
@@ -342,9 +364,13 @@ func (a *App) adwRoomNotifyRows(cx *core.Scope, roomID id.RoomID) []core.Node {
 }
 
 func (a *App) adwUserContextMenu(cx *core.Scope, style core.Style, userID func() id.UserID, roomID func() id.RoomID, trigger core.Node) core.Node {
+	return a.adwUserContextMenuWithOpen(cx, style, nil, userID, roomID, trigger)
+}
+
+func (a *App) adwUserContextMenuWithOpen(cx *core.Scope, style core.Style, onOpenChange func(bool, base.Reason), userID func() id.UserID, roomID func() id.RoomID, trigger core.Node) core.Node {
 	return a.adwContextMenu(
 		style,
-		nil,
+		onOpenChange,
 		trigger,
 		a.adwContextMenuItemFunc(lucide.User, func() string { return locales.UserDetails(cx) }, func() {
 			if uid := userID(); uid != "" {
@@ -467,35 +493,70 @@ func (a *App) adwUserContextMenu(cx *core.Scope, style core.Style, userID func()
 				}
 				return name
 			}
-			items := core.Group{a.adwContextMenuSeparator()}
-			if canEditPL {
-				if a.memberIsMuted(rid, uid) {
-					items = append(items, a.adwContextMenuItemFunc(lucide.MessageSquare, func() string { return locales.UserUnmuteInRoom(cx) }, func() {
-						a.muteOrUnmuteMember(cx, rid, uid, resolveName(), false, nil)
-					}))
-				} else {
-					items = append(items, a.adwContextMenuItemFunc(lucide.MessageSquareOff, func() string { return locales.UserMuteInRoom(cx) }, func() {
-						a.muteOrUnmuteMember(cx, rid, uid, resolveName(), true, nil)
-					}))
-				}
-				items = append(items, a.adwContextMenuItemFunc(lucide.ShieldCog, func() string { return locales.UserChangePowerLevel(cx) }, func() {
-					lvl := a.memberPowerLevel(rid, uid)
-					a.openPowerLevelDialog(rid, uid, resolveName(), lvl, lvl, false)
-				}))
-			}
-			if canKick {
-				items = append(items, a.adwContextMenuDestructiveItemFunc(lucide.UserMinus, func() string { return locales.UserKickFromRoom(cx) }, func() {
-					a.openModerationConfirm(rid, uid, resolveName(), "kick")
-				}))
-			}
-			if canBan {
-				items = append(items, a.adwContextMenuDestructiveItemFunc(lucide.Ban, func() string { return locales.UserBanFromRoom(cx) }, func() {
-					a.openModerationConfirm(rid, uid, resolveName(), "ban")
-				}))
-			}
-			return items
+			return a.adwUserModerationMenuItems(cx, rid, uid, canEditPL, canKick, canBan, a.memberIsMuted(rid, uid), resolveName)
 		}),
 	)
+}
+
+func (a *App) adwUserModerationMenuItems(
+	cx *core.Scope,
+	rid id.RoomID,
+	uid id.UserID,
+	canEditPL, canKick, canBan, muted bool,
+	resolveName func() string,
+) core.Node {
+	var regular []core.Node
+	if canEditPL {
+		if muted {
+			regular = append(regular, a.adwContextMenuItemFunc(lucide.MessageSquare, func() string { return locales.UserUnmuteInRoom(cx) }, func() {
+				a.muteOrUnmuteMember(cx, rid, uid, resolveName(), false, nil)
+			}))
+		} else {
+			regular = append(regular, a.adwContextMenuItemFunc(lucide.MessageSquareOff, func() string { return locales.UserMuteInRoom(cx) }, func() {
+				a.muteOrUnmuteMember(cx, rid, uid, resolveName(), true, nil)
+			}))
+		}
+		regular = append(regular, a.adwContextMenuItemFunc(lucide.ShieldCog, func() string { return locales.UserChangePowerLevel(cx) }, func() {
+			lvl := a.memberPowerLevel(rid, uid)
+			a.openPowerLevelDialog(rid, uid, resolveName(), lvl, lvl, false)
+		}))
+	}
+	var destructive []core.Node
+	if canKick {
+		destructive = append(destructive, a.adwContextMenuDestructiveItemFunc(lucide.UserMinus, func() string { return locales.UserKickFromRoom(cx) }, func() {
+			a.openModerationConfirm(rid, uid, resolveName(), "kick")
+		}))
+	}
+	if canBan {
+		destructive = append(destructive, a.adwContextMenuDestructiveItemFunc(lucide.Ban, func() string { return locales.UserBanFromRoom(cx) }, func() {
+			a.openModerationConfirm(rid, uid, resolveName(), "ban")
+		}))
+	}
+	if len(regular)+len(destructive) == 0 {
+		return core.Group{}
+	}
+	if len(regular)+len(destructive) == 1 {
+		items := core.Group{a.adwContextMenuSeparator()}
+		items = append(items, regular...)
+		items = append(items, destructive...)
+		return items
+	}
+	subItems := make([]core.Node, 0, len(regular)+len(destructive)+1)
+	subItems = append(subItems, regular...)
+	if len(regular) > 0 && len(destructive) > 0 {
+		subItems = append(subItems, a.adwContextMenuSeparator())
+	}
+	subItems = append(subItems, destructive...)
+	return core.Group{
+		a.adwContextMenuSeparator(),
+		a.adwContextMenuSubmenuFunc(
+			cx,
+			"user-manage",
+			lucide.Shield,
+			func() string { return locales.UserManageMenu(cx) },
+			subItems...,
+		),
+	}
 }
 
 // adwUserPillOptions configures an interactive Libadwaita user pill (avatar + name).
@@ -533,6 +594,7 @@ type adwEntityPillOptions struct {
 	Leading     core.Node
 	Trailing    core.Node
 	Opacity     float32
+	Active      func() bool
 }
 
 // adwEntityPill renders the shared interactive pill chrome used by user, room,
@@ -554,6 +616,11 @@ func (a *App) adwEntityPill(opts adwEntityPillOptions) core.Node {
 			if opts.RoundedRect != nil && opts.RoundedRect() {
 				radius = uiPt(entityPillSpaceRadius)
 			}
+			active := opts.Active != nil && opts.Active()
+			bg := p.Fill
+			if active {
+				bg = p.FillStrong
+			}
 			hover := core.Style{Background: p.FillStrong}
 			st := core.Style{
 				Direction:    core.Row,
@@ -563,12 +630,16 @@ func (a *App) adwEntityPill(opts adwEntityPillOptions) core.Node {
 				Padding:      core.Edges{Left: uiPt(3), Top: 1, Right: uiPt(7), Bottom: 1},
 				CornerRadius: radius,
 				Overflow:     core.Hidden,
-				Background:   p.Fill,
+				Background:   bg,
 				Cursor:       core.CursorPointer,
 			}
 			if opts.Opacity > 0 && opts.Opacity < 1 {
-				st.Opacity = core.Alpha(opts.Opacity)
-				hover.Opacity = core.Alpha(1)
+				if active {
+					st.Opacity = core.Alpha(1)
+				} else {
+					st.Opacity = core.Alpha(opts.Opacity)
+					hover.Opacity = core.Alpha(1)
+				}
 			}
 			st.Hover = &hover
 			return st
@@ -714,10 +785,12 @@ func (a *App) adwUserPill(cx *core.Scope, opts adwUserPillOptions) core.Node {
 		return uid, name, abbr, mxc, colorIdx
 	}
 
+	menuOpen := core.NewSignal(cx, false)
 	pill := a.adwEntityPill(adwEntityPillOptions{
 		TextScale: opts.TextScale,
 		TestID:    opts.TestID,
 		Opacity:   opts.Opacity,
+		Active:    menuOpen.Get,
 		LabelFunc: func() string {
 			_, name, _, _, _ := resolveUser()
 			if opts.LabelFormat != nil {
@@ -751,9 +824,12 @@ func (a *App) adwUserPill(cx *core.Scope, opts adwUserPillOptions) core.Node {
 			uiPt(8),
 		),
 	})
-	return a.adwUserContextMenu(
+	return a.adwUserContextMenuWithOpen(
 		cx,
 		core.Style{MaxWidth: core.Pt(uiPt(entityPillMaxWidth)), FlexShrink: core.NoShrink},
+		func(open bool, _ base.Reason) {
+			menuOpen.Set(open)
+		},
 		userIDFn,
 		roomIDFn,
 		pill,

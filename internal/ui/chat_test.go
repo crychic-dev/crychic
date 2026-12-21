@@ -1541,3 +1541,238 @@ func TestTopHistoryStatusHeader(t *testing.T) {
 		t.Fatalf("expected 'No earlier messages' header when HistoryStart=HistoryReached, got %+v", done.Frame)
 	}
 }
+
+func TestTypingStripOverlayAndZeroLayoutShift(t *testing.T) {
+	rid := id.RoomID("!typingoverlay:example.org")
+	st := state.NewStore()
+	base := time.Now().Add(-time.Hour)
+	st.WithLock(func(s *state.Store) {
+		s.Account.LoggedIn = true
+		s.Account.Verified = true
+		s.Account.UserID = "@me:example.org"
+		s.Rooms[rid] = &state.Room{ID: rid, Name: "Typing Overlay"}
+		for i := 0; i < 30; i++ {
+			s.UpsertMessageLocked(rid, &state.Message{
+				EventID:    id.EventID(fmt.Sprintf("$to%d", i)),
+				RoomID:     rid,
+				Sender:     "@alice:example.org",
+				SenderName: "Alice",
+				Timestamp:  base.Add(time.Duration(i) * time.Minute),
+				Body:       fmt.Sprintf("Message %d", i),
+			})
+		}
+	})
+
+	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
+	a.SetInitialRoom(rid)
+	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
+	app.Advance(0)
+
+	if len(app.Query("id:chat-typing-strip")) != 0 {
+		t.Fatal("expected typing strip unmounted when nobody is typing")
+	}
+
+	scrollIdle := app.Find("id:chat-timeline-scroll").WindowFrame()
+	composer := app.Find("id:chat-composer").WindowFrame()
+	scrollBottom := scrollIdle.Origin.Y + scrollIdle.Size.Height
+	if diff := composer.Origin.Y - scrollBottom; diff < -1 || diff > 1 {
+		t.Fatalf("expected timeline scroll to meet composer directly when idle: scrollBottom=%v composerY=%v", scrollBottom, composer.Origin.Y)
+	}
+
+	// Turn on typing: opaque strip appears at the bottom of the timeline with zero layout shift.
+	st.WithLock(func(s *state.Store) {
+		s.Typing[rid] = []string{"Alice"}
+	})
+	a.NotifyStateChanged()
+	app.Advance(0)
+
+	scrollTyping := app.Find("id:chat-timeline-scroll").WindowFrame()
+	if scrollTyping.Size.Height != scrollIdle.Size.Height {
+		t.Fatalf("timeline height shifted when typing toggled: idle=%v typing=%v", scrollIdle.Size.Height, scrollTyping.Size.Height)
+	}
+
+	strip := app.Find("id:chat-typing-strip")
+	stripFrame := strip.WindowFrame()
+	if stripFrame.Size.Height != uiPt(chatTypingStripHeight) {
+		t.Fatalf("typing strip height = %v, want %v", stripFrame.Size.Height, uiPt(chatTypingStripHeight))
+	}
+	if strip.Style.Background != a.roles().View {
+		t.Fatalf("typing strip background = %v, want View %v", strip.Style.Background, a.roles().View)
+	}
+	stripBottom := stripFrame.Origin.Y + stripFrame.Size.Height
+	if diff := scrollBottom - stripBottom; diff < -1 || diff > 1 {
+		t.Fatalf("typing strip bottom = %v, want aligned with timeline bottom %v", stripBottom, scrollBottom)
+	}
+
+	// Newest message must stay above the typing strip when scrolled to bottom.
+	lastMsg := app.Find("text:Message 29").WindowFrame()
+	if lastMsg.Origin.Y+lastMsg.Size.Height > stripFrame.Origin.Y {
+		t.Fatalf("newest message %+v overlaps typing strip %+v", lastMsg, stripFrame)
+	}
+
+	// Scrolling away from bottom shows the jump pill strictly above the typing strip.
+	a.chatView.ScrollToIndexAt(0, 0, 0, false, false)
+	app.Advance(0)
+	pill := app.Find("id:chat-new-messages-pill").WindowFrame()
+	if pill.Origin.Y+pill.Size.Height > stripFrame.Origin.Y {
+		t.Fatalf("new messages pill %+v overlaps typing strip %+v", pill, stripFrame)
+	}
+
+	// Clearing typing unmounts the strip again with zero layout shift.
+	st.WithLock(func(s *state.Store) {
+		delete(s.Typing, rid)
+	})
+	a.NotifyStateChanged()
+	app.Advance(0)
+	if len(app.Query("id:chat-typing-strip")) != 0 {
+		t.Fatal("expected typing strip unmounted after typing clears")
+	}
+	if got := app.Find("id:chat-timeline-scroll").WindowFrame().Size.Height; got != scrollIdle.Size.Height {
+		t.Fatalf("timeline height shifted after typing cleared: got=%v want=%v", got, scrollIdle.Size.Height)
+	}
+}
+
+func TestMiddleClickMessageReplies(t *testing.T) {
+	rid := id.RoomID("!midreply:example.org")
+	st := state.NewStore()
+	st.WithLock(func(s *state.Store) {
+		s.Account.LoggedIn = true
+		s.Account.Verified = true
+		s.Account.UserID = "@me:example.org"
+		s.Rooms[rid] = &state.Room{ID: rid, Name: "Middle Click"}
+		s.UpsertMessageLocked(rid, &state.Message{
+			EventID:    "$m1",
+			RoomID:     rid,
+			Sender:     "@alice:example.org",
+			SenderName: "Alice",
+			MsgType:    "m.text",
+			Body:       "Reply to me",
+		})
+		s.UpsertMessageLocked(rid, &state.Message{
+			EventID:    "$m2",
+			RoomID:     rid,
+			Sender:     "@bob:example.org",
+			SenderName: "Bob",
+			MsgType:    "m.text",
+			Body:       "This is a reply",
+			ReplyTo: &state.ReplyRef{
+				EventID:    "$m1",
+				Sender:     "@alice:example.org",
+				SenderName: "Alice",
+				Snippet:    "Reply to me",
+			},
+		})
+	})
+
+	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
+	a.SetInitialRoom(rid)
+	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
+	app.Advance(0)
+
+	// Middle-clicking a reply's body replies to the reply itself ($m2).
+	replyBodySel := "id:chat-timeline-scroll >> text:This is a reply"
+	app.MouseDown(replyBodySel, core.MouseButtonMiddle)
+	app.MouseUp(replyBodySel, core.MouseButtonMiddle)
+	app.Advance(0)
+
+	if got := a.composer.replyTo.Get(); got == nil || got.EventID != "$m2" {
+		t.Fatalf("middle-click on reply body set replyTo = %+v, want $m2", got)
+	}
+
+	// Middle-clicking the quoted reply snippet replies to the original message ($m1),
+	// matching right-click -> Reply on the snippet.
+	snippetSel := `id:chat-timeline-scroll >> label:"Jump to replied message"`
+	app.MouseDown(snippetSel, core.MouseButtonMiddle)
+	app.MouseUp(snippetSel, core.MouseButtonMiddle)
+	app.Advance(0)
+
+	if got := a.composer.replyTo.Get(); got == nil || got.EventID != "$m1" {
+		t.Fatalf("middle-click on reply snippet set replyTo = %+v, want $m1", got)
+	}
+
+	// Middle-clicking in selection mode must not start a reply.
+	a.composer.replyTo.Set(nil)
+	a.startMessageSelection(nil, "$m2")
+	app.Advance(0)
+	app.MouseDown(replyBodySel, core.MouseButtonMiddle)
+	app.MouseUp(replyBodySel, core.MouseButtonMiddle)
+	app.Advance(0)
+	if got := a.composer.replyTo.Get(); got != nil {
+		t.Fatalf("middle-click in selection mode set replyTo = %+v, want nil", got)
+	}
+
+	// Middle-clicking in a read-only (left) room must not start a reply.
+	a.clearMessageSelection()
+	st.WithLock(func(s *state.Store) {
+		delete(s.Rooms, rid)
+		s.LeftRooms[rid] = &state.LeftRoom{Room: state.Room{ID: rid, Name: "Middle Click"}}
+	})
+	a.NotifyStateChanged()
+	app.Advance(0)
+	app.MouseDown(replyBodySel, core.MouseButtonMiddle)
+	app.MouseUp(replyBodySel, core.MouseButtonMiddle)
+	app.Advance(0)
+	if got := a.composer.replyTo.Get(); got != nil {
+		t.Fatalf("middle-click in read-only room set replyTo = %+v, want nil", got)
+	}
+}
+
+func TestTouchpadSwipeRightToLeftReplies(t *testing.T) {
+	rid := id.RoomID("!swipereply:example.org")
+	st := state.NewStore()
+	st.WithLock(func(s *state.Store) {
+		s.Account.LoggedIn = true
+		s.Account.Verified = true
+		s.Account.UserID = "@me:example.org"
+		s.Rooms[rid] = &state.Room{ID: rid, Name: "Swipe Reply"}
+		s.UpsertMessageLocked(rid, &state.Message{
+			EventID:    "$m1",
+			RoomID:     rid,
+			Sender:     "@alice:example.org",
+			SenderName: "Alice",
+			MsgType:    "m.text",
+			Body:       "Swipe me",
+		})
+	})
+
+	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
+	a.SetInitialRoom(rid)
+	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
+	app.Advance(0)
+
+	msgSel := "id:chat-timeline-scroll >> text:Swipe me"
+
+	// Short right-to-left swipe below threshold does not reply.
+	app.TouchpadScroll(msgSel, core.Point{}, core.Point{X: -12}, core.Point{X: -12})
+	app.Advance(0)
+	if got := a.composer.replyTo.Get(); got != nil {
+		t.Fatalf("short swipe set replyTo = %+v, want nil", got)
+	}
+
+	// Left-to-right swipe does not reply.
+	app.TouchpadScroll(msgSel, core.Point{}, core.Point{X: 35}, core.Point{X: 35})
+	app.Advance(0)
+	if got := a.composer.replyTo.Get(); got != nil {
+		t.Fatalf("left-to-right swipe set replyTo = %+v, want nil", got)
+	}
+
+	// Right-to-left swipe past threshold replies to $m1 and clears the indicator.
+	app.TouchpadScroll(msgSel, core.Point{}, core.Point{X: -30}, core.Point{X: -30})
+	app.Advance(0)
+	if got := a.composer.replyTo.Get(); got == nil || got.EventID != "$m1" {
+		t.Fatalf("right-to-left swipe replyTo = %+v, want $m1", got)
+	}
+	if len(app.Query("id:message-swipe-reply-indicator")) != 0 {
+		t.Fatal("expected swipe reply indicator hidden after gesture ends")
+	}
+
+	// Swipe in selection mode does not reply.
+	a.composer.replyTo.Set(nil)
+	a.startMessageSelection(nil, "$m1")
+	app.Advance(0)
+	app.TouchpadScroll(msgSel, core.Point{}, core.Point{X: -30}, core.Point{X: -30})
+	app.Advance(0)
+	if got := a.composer.replyTo.Get(); got != nil {
+		t.Fatalf("swipe in selection mode set replyTo = %+v, want nil", got)
+	}
+}

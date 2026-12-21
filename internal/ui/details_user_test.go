@@ -4,13 +4,36 @@
 package ui
 
 import (
+	"context"
+	"strings"
 	"testing"
+	"time"
 
+	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
+	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
 	"crychic/internal/matrix"
 )
+
+func TestUserDetailsFullScreenOnPhone(t *testing.T) {
+	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US"}
+	a, app := newMobileFullScreenTestApp(t, env, 390, 844, nil)
+	openTestUserDetails(a, app, &matrix.UserDetails{UserID: "@bob:example.org", DisplayName: "Bob", InRoom: true})
+	settleMobileFullScreenDialog(t, app)
+
+	frame := app.Find("role:dialog >> role:dialog").WindowFrame()
+	if frame != (core.Bounds{Size: core.Size{Width: 390, Height: 844}}) {
+		t.Fatalf("user profile frame = %+v, want full phone window", frame)
+	}
+	app.Find(`role:dialog >> label:"Close"`)
+	app.Back()
+	app.Settle()
+	if got := a.userDetailsID.Get(); got != "" {
+		t.Fatalf("user profile stayed open for %q after Back", got)
+	}
+}
 
 func TestUserDetailsProfileName(t *testing.T) {
 	const uid = "@bob:example.org"
@@ -28,4 +51,169 @@ func TestUserDetailsProfileName(t *testing.T) {
 	if got := len(app.Query("text:" + uid)); got != idsWithName {
 		t.Fatalf("ID occurrences without a nickname = %d, with nickname = %d", got, idsWithName)
 	}
+}
+
+func TestUserDetailsAvatarOpensReadOnlyLightbox(t *testing.T) {
+	const uid = "@bob:example.org"
+	const avatarMXC = "mxc://example.org/avatar"
+	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
+	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680))
+	a.userDetailsData.Set(&matrix.UserDetails{UserID: uid, DisplayName: "Bob", InRoom: true, AvatarMXC: avatarMXC})
+	a.userDetailsID.Set(uid)
+	app.Advance(0)
+
+	if got := app.Find("id:profile-avatar").Props.Role; got != core.RoleButton {
+		t.Fatalf("profile avatar role = %v, want RoleButton", got)
+	}
+	app.Press("id:profile-avatar")
+	app.Advance(0)
+
+	got := a.lightbox.Get()
+	if got == nil {
+		t.Fatal("expected pressing user details avatar to open the lightbox")
+	}
+	if string(got.MXC) != avatarMXC {
+		t.Fatalf("lightbox MXC = %q, want %q", got.MXC, avatarMXC)
+	}
+	if !got.ReadOnly {
+		t.Fatal("expected user details avatar lightbox to be read-only")
+	}
+	if got.Caption != "Bob" {
+		t.Fatalf("lightbox caption = %q, want Bob", got.Caption)
+	}
+	if got.Thumb != avatarMediaRef(avatarMXC) {
+		t.Fatalf("lightbox thumb = %+v, want avatar media ref", got.Thumb)
+	}
+	if a.userDetailsID.Get() != uid {
+		t.Fatalf("user details closed after opening avatar lightbox: %q", a.userDetailsID.Get())
+	}
+
+	app.Key("escape")
+	app.Advance(0)
+	if a.lightbox.Get() != nil {
+		t.Fatal("expected escape to close the avatar lightbox")
+	}
+	if a.userDetailsID.Get() != uid {
+		t.Fatalf("escape closed user details with the avatar lightbox: %q", a.userDetailsID.Get())
+	}
+}
+
+func TestUserDetailsAvatarPlaceholderInert(t *testing.T) {
+	const uid = "@carol:example.org"
+	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
+	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680))
+	a.userDetailsData.Set(&matrix.UserDetails{UserID: uid, DisplayName: "Carol", InRoom: true})
+	a.userDetailsID.Set(uid)
+	app.Advance(0)
+
+	avatar := app.Find("id:profile-avatar")
+	if avatar.Props.Role != core.RoleNone {
+		t.Fatalf("placeholder avatar role = %v, want RoleNone", avatar.Props.Role)
+	}
+	if avatar.Props.Label != "" {
+		t.Fatalf("placeholder avatar label = %q, want empty", avatar.Props.Label)
+	}
+	app.Press("id:profile-avatar")
+	app.Advance(0)
+	if a.lightbox.Get() != nil {
+		t.Fatal("pressing placeholder avatar opened the lightbox")
+	}
+}
+
+func TestDetailsCardsKeepScrollPositionWhileClosing(t *testing.T) {
+	t.Run("room", func(t *testing.T) {
+		const rid = id.RoomID("!scrollroom:example.org")
+		a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
+		app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680))
+		longTopic := strings.Repeat("Long room topic line for scrolling.\n", 25)
+		a.detailsData.Set(&matrix.RoomDetails{
+			ID:      rid,
+			Name:    "Scroll Room",
+			Topic:   longTopic,
+			Creator: "@alice:example.org",
+		})
+		a.detailsRoom.Set(rid)
+		app.Settle()
+		app.Advance(250 * time.Millisecond)
+
+		scroll := app.Find("id:room-details-scroll")
+		scrollID := scroll.ID
+		app.Scroll("id:room-details-scroll", 200)
+		app.Advance(0)
+		scrolledY := app.Find("id:room-details-scroll").Offset.Y
+		if scrolledY <= 0 {
+			t.Fatalf("expected room card scrolled down, got Offset.Y=%v", scrolledY)
+		}
+
+		a.detailsRoom.Set("")
+		app.Advance(50 * time.Millisecond)
+
+		closingScroll := app.Find("id:room-details-scroll")
+		if closingScroll.ID != scrollID {
+			t.Fatalf("room card scroll view remounted while closing: before=%v during=%v", scrollID, closingScroll.ID)
+		}
+		if closingScroll.Offset.Y != scrolledY {
+			t.Fatalf("room card scroll jumped during close animation: got=%v want=%v", closingScroll.Offset.Y, scrolledY)
+		}
+
+		app.Advance(300 * time.Millisecond)
+		a.detailsRoom.Set(rid)
+		app.Settle()
+		app.Advance(250 * time.Millisecond)
+		if got := app.Find("id:room-details-scroll").Offset.Y; got != 0 {
+			t.Fatalf("reopened room card Offset.Y = %v, want 0", got)
+		}
+	})
+
+	t.Run("user", func(t *testing.T) {
+		const uid = id.UserID("@scrolluser:example.org")
+		a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
+		longBio := strings.Repeat("Long user bio line for scrolling.\n", 25)
+		a.getUserBioFn = func(context.Context, id.UserID) (matrix.UserBio, error) {
+			return matrix.UserBio{PlainText: longBio}, nil
+		}
+		app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680))
+		a.userDetailsData.Set(&matrix.UserDetails{
+			UserID:      uid,
+			DisplayName: "Scroll User",
+			InRoom:      true,
+			TimeZone:    "UTC",
+		})
+		a.userDetailsID.Set(uid)
+		waitUntil(t, app, "user bio rendered", func() bool {
+			return app.Exists("id:user-details-bio")
+		})
+		app.Settle()
+		app.Advance(250 * time.Millisecond)
+
+		scroll := app.Find("id:user-details-scroll")
+		scrollID := scroll.ID
+		app.Scroll("id:user-details-scroll", 200)
+		app.Advance(0)
+		scrolledY := app.Find("id:user-details-scroll").Offset.Y
+		if scrolledY <= 0 {
+			t.Fatalf("expected user card scrolled down, got Offset.Y=%v", scrolledY)
+		}
+
+		a.userDetailsID.Set("")
+		app.Advance(50 * time.Millisecond)
+
+		closingScroll := app.Find("id:user-details-scroll")
+		if closingScroll.ID != scrollID {
+			t.Fatalf("user card scroll view remounted while closing: before=%v during=%v", scrollID, closingScroll.ID)
+		}
+		if closingScroll.Offset.Y != scrolledY {
+			t.Fatalf("user card scroll jumped during close animation: got=%v want=%v", closingScroll.Offset.Y, scrolledY)
+		}
+		if !app.Exists("id:user-details-bio") {
+			t.Fatal("user bio vanished during close animation")
+		}
+
+		app.Advance(300 * time.Millisecond)
+		a.userDetailsID.Set(uid)
+		app.Settle()
+		if got := app.Find("id:user-details-scroll").Offset.Y; got != 0 {
+			t.Fatalf("reopened user card Offset.Y = %v, want 0", got)
+		}
+	})
 }

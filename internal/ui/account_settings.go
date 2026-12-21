@@ -1332,6 +1332,7 @@ func (s *settingsState) buildContentPane(cx *core.Scope, compact bool) core.Node
 			core.Show{When: s.showLicenseDetail, Then: s.licenseDetailPage},
 			core.Show{When: s.showStorageChats, Then: s.storageChatsPage},
 			core.Show{When: s.showStorageHistoryChats, Then: s.storageHistoryChatsPage},
+			core.Show{When: s.showMediaFormats, Then: s.mediaFormatsPage},
 		},
 	}
 }
@@ -1369,6 +1370,10 @@ func (s *settingsState) currentSubpage() string {
 		}
 	case subpageCredentialStorage, subpageDataEncryption:
 		if sec == "privacy" {
+			return top
+		}
+	case subpageMediaFormats:
+		if sec == "development" {
 			return top
 		}
 	}
@@ -1470,6 +1475,8 @@ func (s *settingsState) subpageTitle(cx *core.Scope, key string) string {
 		return locales.SettingsSecurityLocalCredentials(cx)
 	case subpageDataEncryption:
 		return locales.SettingsSecurityLocalEncryption(cx)
+	case subpageMediaFormats:
+		return locales.SettingsDevMediaFormats(cx)
 	default:
 		return s.sectionTitle(cx, s.activeSection())
 	}
@@ -1520,6 +1527,13 @@ func (s *settingsState) closePopup() {
 	s.app.settingsOpen.Set(false)
 }
 
+// compactLayout reports whether settings shows one pane at a time: a narrow
+// window, or a phone full-screen dialog, which keeps the compact layout across
+// rotation instead of remounting into the two-pane layout.
+func (s *settingsState) compactLayout() bool {
+	return s.cx.Env().Window().Width < uiPt(600) || mobileFullScreenDialog(s.cx)
+}
+
 // back steps out of the settings dialog's inner pages: previews and
 // subpages first, then a compact section's content back to the section
 // list. It returns false at the dialog's root, where back closes it.
@@ -1531,7 +1545,7 @@ func (s *settingsState) back() bool {
 		s.matrixEncryptionOpen.Set(false)
 	case s.currentSubpage() != "":
 		s.popSubpage()
-	case s.compactShowPage.GetUntracked() && s.cx.Env().Window().Width < uiPt(600):
+	case s.compactShowPage.GetUntracked() && s.compactLayout():
 		s.compactShowPage.Set(false)
 	default:
 		return false
@@ -1549,7 +1563,7 @@ func (a *App) settingsDialog(cx *core.Scope) core.Node {
 	s := newSettingsState(cx, a)
 	s.installEffects()
 
-	isCompact := core.NewMemo(cx, func() bool { return cx.Env().Window().Width < uiPt(600) })
+	isCompact := core.NewMemo(cx, s.compactLayout)
 
 	return a.adwPopup(cx, adwPopupSpec{
 		Open: a.settingsOpen.Get,
@@ -1563,11 +1577,12 @@ func (a *App) settingsDialog(cx *core.Scope) core.Node {
 			s.resetStorageUsage()
 			s.resetSystemFonts()
 		},
-		OnBack:    s.back,
-		LabelFunc: func() string { return locales.SidebarAccountSettings(cx) },
-		Width:     uiPt(680),
-		Height:    uiPt(520),
-		Immersive: true,
+		OnBack:           s.back,
+		LabelFunc:        func() string { return locales.SidebarAccountSettings(cx) },
+		Width:            uiPt(680),
+		Height:           uiPt(520),
+		Immersive:        true,
+		MobileFullScreen: true,
 		Body: []core.Node{
 			core.Dynamic(func(cx *core.Scope) core.Node {
 				compact := isCompact.Get()

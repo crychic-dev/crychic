@@ -47,28 +47,44 @@ func (a *App) canEditSpaceChildren(spaceID id.RoomID) bool {
 	return a.matrix != nil && a.matrix.CanEditSpaceChildren(context.Background(), spaceID)
 }
 
-// sidebarAddButton creates a room. In a space the user may add rooms to, it
-// opens a menu that creates rooms and subspaces in that space or adds rooms
-// the user has joined.
+// sidebarAddButton creates a room from Home, or opens a space menu in a space
+// the user may add rooms to. It is hidden for guests, direct messages, and
+// spaces where the user lacks permission to edit children.
 func (a *App) sidebarAddButton(cx *core.Scope) core.Node {
-	space := core.NewMemo(cx, func() id.RoomID {
+	type sidebarAddKind uint8
+	const (
+		sidebarAddHidden sidebarAddKind = iota
+		sidebarAddHome
+		sidebarAddSpace
+	)
+	mode := core.NewMemo(cx, func() sidebarAddKind {
 		_ = a.rev.Get()
-		sid := a.selectedSpace.Get()
-		if sid == "" || sid == state.SpaceIDHome || sid == state.SpaceIDDMs || !a.canEditSpaceChildren(sid) {
-			return ""
+		if a.isGuestAccount() {
+			return sidebarAddHidden
 		}
-		return sid
+		sid := a.selectedSpace.Get()
+		switch sid {
+		case "", state.SpaceIDHome:
+			return sidebarAddHome
+		case state.SpaceIDDMs:
+			return sidebarAddHidden
+		default:
+			if a.canEditSpaceChildren(sid) {
+				return sidebarAddSpace
+			}
+			return sidebarAddHidden
+		}
 	})
 	return core.Show{
-		When: func() bool { return !a.isGuestAccount() },
+		When: func() bool { return mode.Get() != sidebarAddHidden },
 		Then: func(cx *core.Scope) core.Node {
 			return core.Show{
-				When: func() bool { return space.Get() != "" },
+				When: func() bool { return mode.Get() == sidebarAddSpace },
 				Then: func(cx *core.Scope) core.Node {
 					label := func() string { return locales.SidebarAddToSpace(cx) }
 					in := func(target createRoomTarget) func() {
 						return func() {
-							target.Parent = core.Untracked(cx, space.Get)
+							target.Parent = core.Untracked(cx, a.selectedSpace.Get)
 							a.openCreateRoom(target)
 						}
 					}
@@ -77,7 +93,7 @@ func (a *App) sidebarAddButton(cx *core.Scope) core.Node {
 						a.adwContextMenuItemFunc(lucide.FolderPlus, func() string { return locales.CreateSubspaceTitle(cx) }, in(createRoomTarget{Space: true})),
 						a.adwContextMenuSeparator(),
 						a.adwContextMenuItemFunc(lucide.ListPlus, func() string { return locales.SpaceAddRoomsTitle(cx) }, func() {
-							a.spaceLinkTarget.Set(spaceLinkTarget{Space: core.Untracked(cx, space.Get)})
+							a.spaceLinkTarget.Set(spaceLinkTarget{Space: core.Untracked(cx, a.selectedSpace.Get)})
 						}),
 					)
 				},
@@ -223,13 +239,14 @@ func (a *App) createRoomDialog(cx *core.Scope) core.Node {
 		spinnerGap   = 8
 	)
 	return a.adwPopup(cx, adwPopupSpec{
-		Open:         a.createRoomOpen.Get,
-		OnOpenChange: func(open bool, _ base.Reason) { a.createRoomOpen.Set(open) },
-		TitleFunc:    titleText,
-		Width:        uiPt(420),
+		Open:             a.createRoomOpen.Get,
+		OnOpenChange:     func(open bool, _ base.Reason) { a.createRoomOpen.Set(open) },
+		TitleFunc:        titleText,
+		Width:            uiPt(420),
+		MobileFullScreen: true,
 		Body: []core.Node{
 			core.Scroll{
-				Style: core.Style{FlexShrink: core.Shrink(1), MinHeight: core.Pt(0)},
+				Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0)},
 				Children: []core.Node{
 					core.View{
 						Style: core.Style{Padding: core.All(uiPt(16)), Gap: uiPt(12)},
@@ -275,23 +292,33 @@ func (a *App) createRoomDialog(cx *core.Scope) core.Node {
 															}
 														},
 													},
-													core.Input{
-														Ref:            topicRef,
-														Value:          topic.Get,
-														Multiline:      true,
-														SubmitBehavior: core.SubmitBehaviorNewline,
-														OnChange:       topic.Set,
-														StyleFunc: func() core.Style {
-															return core.Style{
-																MinWidth:   core.Pt(0),
-																MinHeight:  core.Pt(uiPt(42)),
-																MaxHeight:  core.Pt(uiPt(96)),
-																FontSize:   uiPt(13.5),
-																LineHeight: uiPt(19),
-																Color:      a.roles().Text,
-															}
-														},
-													},
+													func() core.Node {
+														topicSel := newInputSelectionTracker(cx)
+														return a.adwTextInputMenu(cx, textInputMenuOptions{
+															Ref:      topicRef,
+															Value:    topic.GetUntracked,
+															Sel:      topicSel,
+															Markdown: true,
+															Style:    core.Style{MinWidth: core.Pt(0)},
+														}, core.Input{
+															Ref:               topicRef,
+															Value:             topic.Get,
+															Multiline:         true,
+															SubmitBehavior:    core.SubmitBehaviorNewline,
+															OnChange:          topic.Set,
+															OnSelectionChange: topicSel.OnChange,
+															StyleFunc: func() core.Style {
+																return core.Style{
+																	MinWidth:   core.Pt(0),
+																	MinHeight:  core.Pt(uiPt(42)),
+																	MaxHeight:  core.Pt(uiPt(96)),
+																	FontSize:   uiPt(13.5),
+																	LineHeight: uiPt(19),
+																	Color:      a.roles().Text,
+																}
+															},
+														})
+													}(),
 												},
 											}
 										}(),

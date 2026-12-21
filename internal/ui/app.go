@@ -95,6 +95,7 @@ type App struct {
 	shownRoles                       *core.Memo[theme.Roles]
 	language                         *core.Signal[string]
 	sendKey                          *core.Signal[config.SendKeyMode]
+	publicRoomSearch                 *core.Signal[config.PublicRoomSearchMode]
 	nameDisambiguation               *core.Signal[bool]
 	interfaceScale                   *core.Signal[int]
 	chatTextScale                    *core.Signal[int]
@@ -211,6 +212,8 @@ type App struct {
 	roomSummaryFn          func(ctx context.Context, target string, via []string) (*state.SpaceChildRoom, error)
 	// historyPreviewFn replaces matrix.Service.PreviewRoomHistory in tests.
 	historyPreviewFn func(ctx context.Context, roomID id.RoomID, from string) (*matrix.HistoryPreview, error)
+	// eventContextPreviewFn replaces matrix.Service.PreviewRoomEventContext in tests.
+	eventContextPreviewFn func(ctx context.Context, roomID id.RoomID, eventID id.EventID) (*matrix.HistoryPreview, error)
 	// adminWhoisFn replaces matrix.Service.AdminWhois in tests.
 	adminWhoisFn     func(ctx context.Context, userID id.UserID) ([]matrix.WhoisSession, bool, error)
 	jumpToDateFn     func(ctx context.Context, roomID id.RoomID, day time.Time) (id.EventID, error)
@@ -1020,6 +1023,7 @@ func (a *App) Root(cx *core.Scope) core.Node {
 
 	a.language = core.NewSignal(cx, prefs.Language)
 	a.sendKey = core.NewSignal(cx, prefs.SendKey)
+	a.publicRoomSearch = core.NewSignal(cx, prefs.PublicRoomSearch)
 	a.nameDisambiguation = core.NewSignal(cx, !prefs.NoNameDisambiguation)
 	a.interfaceScale = core.NewSignal(cx, prefs.InterfaceScale)
 	setUIScale(prefs.InterfaceScale)
