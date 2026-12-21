@@ -102,22 +102,35 @@ func TestOpenRoomOnMobileDoesNotAutoFocusComposer(t *testing.T) {
 	}
 }
 
-func TestComposerBottomPaddingIsZeroOnMobile(t *testing.T) {
-	_, _, desktopApp, _ := newRoomOpenTestApp(t)
-	desktopApp.Advance(0)
-	desktopH := desktopApp.Find("id:chat-composer").Frame.Size.Height
-	for _, os := range []core.OS{core.OSAndroid, core.OSIOS} {
-		t.Run(string(os), func(t *testing.T) {
-			_, _, mobileApp, _ := newRoomOpenTestAppWith(t, nsgotest.Environment(core.Environment{OS: os}))
-			mobileApp.Advance(0)
-			if got, want := mobileApp.Find("id:chat-composer").Frame.Size.Height, desktopH-16; got != want {
-				t.Errorf("composer height on %s = %v, want desktop %v less 16pt bottom padding = %v", os, got, desktopH, want)
+func TestComposerCardPaddingByWidth(t *testing.T) {
+	for _, tc := range []struct {
+		name               string
+		os                 core.OS
+		width              core.Points
+		horizontal, bottom core.Points
+	}{
+		{"narrow android", core.OSAndroid, 390, 10, 8},
+		{"narrow ios", core.OSIOS, 390, 10, 8},
+		{"narrow desktop", core.OSMacOS, 600, 10, 16},
+		{"wide android", core.OSAndroid, 1600, 18, 8},
+		{"wide desktop", core.OSMacOS, 1600, 18, 16},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, _, app, _ := newRoomOpenTestAppWith(t, nsgotest.Size(tc.width, 844), nsgotest.Environment(core.Environment{OS: tc.os}))
+			app.Settle()
+			composer := app.Find("id:chat-composer").Frame.Size
+			card := app.Find("id:chat-composer-card").Frame
+			if left, right := card.Origin.X, composer.Width-card.Origin.X-card.Size.Width; left != tc.horizontal || right != tc.horizontal {
+				t.Errorf("composer card insets: left %v, right %v, want %v on both sides", left, right, tc.horizontal)
+			}
+			if bottom := composer.Height - card.Origin.Y - card.Size.Height; bottom != tc.bottom {
+				t.Errorf("composer card bottom inset = %v, want %v", bottom, tc.bottom)
 			}
 		})
 	}
 }
 
-func TestMobileComposerLeavesEightPointGapAboveKeyboard(t *testing.T) {
+func TestMobileComposerAddsKeyboardInset(t *testing.T) {
 	env := core.Environment{OS: core.OSAndroid, SafeArea: core.Edges{Bottom: 24}}
 	_, _, app, _ := newRoomOpenTestAppWith(t, nsgotest.Environment(env))
 	app.Advance(0)
@@ -127,8 +140,8 @@ func TestMobileComposerLeavesEightPointGapAboveKeyboard(t *testing.T) {
 	app.SetEnvironment(env)
 	app.Advance(0)
 	shown := app.Find("id:chat-composer").Frame.Size.Height
-	if got, want := shown-hidden, core.Points(300-24+8); got != want {
-		t.Fatalf("composer grew by %v with a 300pt keyboard and 24pt bottom safe area, want %v with the 8pt keyboard gap", got, want)
+	if got, want := shown-hidden, core.Points(300); got != want {
+		t.Fatalf("composer grew by %v with a 300pt keyboard inset, want %v", got, want)
 	}
 }
 

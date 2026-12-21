@@ -17,9 +17,7 @@ import (
 )
 
 const (
-	messageRowPadRight       = core.Points(20)
-	messageAvatarGap         = core.Points(12)
-	messageContentWidthInset = messageRowPadLeft + messageRowPadRight + messageAvatarSize + messageAvatarGap
+	messageAvatarGap = core.Points(12)
 	// chatPadTop is the fixed height of the top-of-history status header
 	// ("Loading earlier messages…" / "No earlier messages") above topSpacer.
 	chatPadTop = core.Points(44)
@@ -179,7 +177,7 @@ func (l *chatLayout) SetMessageGroupGap(gap core.Points) bool {
 }
 
 func messageContentWidth(viewport core.Points) core.Points {
-	return max(0, viewport-uiPt(messageContentWidthInset))
+	return max(0, viewport-2*messageRowHorizontalPad(viewport)-uiPt(messageAvatarSize+messageAvatarGap))
 }
 
 func reactionHeight(textScale float32) core.Points {

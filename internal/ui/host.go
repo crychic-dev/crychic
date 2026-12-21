@@ -123,9 +123,12 @@ func (a *App) logicalWidth() float32 {
 	return w
 }
 
+// compactWindowWidth is the narrow-window breakpoint shared by responsive layouts.
+const compactWindowWidth = core.Points(720)
+
 func (a *App) isCompact() bool {
 	w := a.logicalWidth()
-	return w > 0 && core.Points(w) < uiPt(720)
+	return w > 0 && core.Points(w) < uiPt(compactWindowWidth)
 }
 
 func (a *App) isWide() bool {

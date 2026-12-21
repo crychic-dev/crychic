@@ -19,12 +19,29 @@ import (
 // Message row geometry shared by the row and the sticky avatar layer, which
 // places each group's avatar over the row gutter.
 const (
-	messageRowPadLeft      = core.Points(20)
 	messageRowPadTop       = core.Points(4)
 	messageRowPadBottom    = core.Points(2)
 	messageAvatarSize      = core.Points(36)
 	messageAvatarMarginTop = core.Points(2)
 )
+
+func signalViewportWidth(viewportW *core.Signal[core.Points]) core.Points {
+	if viewportW == nil {
+		return 0
+	}
+	return viewportW.Get()
+}
+
+func chatNarrowWidth(viewport core.Points) bool {
+	return viewport > 0 && viewport < uiPt(compactWindowWidth)
+}
+
+func messageRowHorizontalPad(viewport core.Points) core.Points {
+	if chatNarrowWidth(viewport) {
+		return uiPt(10)
+	}
+	return uiPt(20)
+}
 
 // messageRowHeadSpacing splits a group's configured top spacing into outer
 // margin (outside the row's hover/selection highlight) and balanced inner top

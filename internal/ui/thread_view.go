@@ -382,7 +382,7 @@ func (a *App) threadPaneBody(cx *core.Scope) core.Node {
 							},
 							core.Each(groups.Get, func(g threadGroup) string { return g.Key },
 								func(gcx *core.Scope, item func() threadGroup, _ func() int) core.Node {
-									return a.threadMessageGroup(gcx, item, rowSlots, heads, highlighter)
+									return a.threadMessageGroup(gcx, item, threadViewportW, rowSlots, heads, highlighter)
 								}),
 						},
 					},
@@ -396,6 +396,7 @@ func (a *App) threadPaneBody(cx *core.Scope) core.Node {
 func (a *App) threadMessageGroup(
 	cx *core.Scope,
 	item func() threadGroup,
+	threadViewportW *core.Signal[core.Points],
 	rowSlots map[string]*chatRowSlot,
 	heads map[string]*core.Signal[chatHeadSnapshot],
 	highlighter textview.Highlighter,
@@ -432,7 +433,7 @@ func (a *App) threadMessageGroup(
 			}),
 	}
 	if item().HasAvatar {
-		children = append(children, a.messageGroupAvatarGutter(cx, avatarTop, "", headFn))
+		children = append(children, a.messageGroupAvatarGutter(cx, threadViewportW, avatarTop, "", headFn))
 	}
 	return core.View{
 		Style:    core.Style{Width: core.Pct(100), FlexShrink: core.NoShrink, Position: core.Relative},

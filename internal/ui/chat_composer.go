@@ -150,26 +150,30 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, currentRoom func()
 	composerSel := newInputSelectionTracker(cx)
 	return core.View{
 		TestID: "chat-composer",
-		StyleFunc: func() core.Style {
-			bottom := uiPt(core.Points(16))
-			if isMobilePlatform(cx) {
-				bottom = 0
+		OnLayout: func(b core.Bounds) {
+			if b.Size.Width > 0 {
+				cs.width.Set(b.Size.Width)
 			}
-			if cx.Env().KeyboardHeight() > 0 {
-				// The root already keeps the bottom safe area clear, and the keyboard
-				// inset covers that same system bar, so subtract it here and keep a
-				// 8pt gap above the keyboard.
-				bottom = uiPt(core.Points(8)) - cx.Env().SafeArea().Bottom
+		},
+		StyleFunc: func() core.Style {
+			bottom := uiPt(16)
+			horizontalPad := uiPt(18)
+			if chatNarrowWidth(cs.width.Get()) {
+				horizontalPad = uiPt(10)
+			}
+			if isMobilePlatform(cx) {
+				bottom = 8
 			}
 			return core.Style{
 				FlexShrink: core.NoShrink,
-				Padding:    core.Edges{Left: uiPt(18), Top: uiPt(6), Right: uiPt(18), Bottom: bottom},
+				Padding:    core.Edges{Left: horizontalPad, Top: uiPt(6), Right: horizontalPad, Bottom: bottom},
 				PaddingEnv: core.EnvEdges{Bottom: core.EnvKeyboard},
 			}
 		},
 		Children: []core.Node{
 			// Unified Libadwaita composer card (Drop zone + Reply/Edit banner + uploads + single-row bar)
 			core.View{
+				TestID: "chat-composer-card",
 				StyleFunc: func() core.Style {
 					p := a.roles()
 					bc := p.Border
@@ -707,7 +711,7 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, currentRoom func()
 												return core.Style{
 													MinWidth:          core.Pt(0),
 													Height:            core.Pt(h),
-													Padding:           core.Edges{Left: uiPt(4), Top: uiPt(6), Right: uiPt(4), Bottom: uiPt(6)},
+													Padding:           core.Edges{Left: uiPt(0), Top: uiPt(6), Right: uiPt(4), Bottom: uiPt(6)},
 													FontFamily:        a.effectiveChatFontFamily(),
 													FontSize:          fontSize,
 													LineHeight:        lineH,

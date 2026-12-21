@@ -742,6 +742,38 @@ func TestTimelineStaysAlignedWhenMembersPaneNarrowsIt(t *testing.T) {
 	check("after opening Members")
 }
 
+func TestTimelineMessagePaddingByWidth(t *testing.T) {
+	for _, tc := range []struct {
+		name            string
+		os              core.OS
+		width           core.Points
+		pad, bodyOffset core.Points
+	}{
+		{"narrow android", core.OSAndroid, 390, 10, 58},
+		{"narrow ios", core.OSIOS, 390, 10, 58},
+		{"narrow desktop", core.OSMacOS, 600, 10, 58},
+		{"wide android", core.OSAndroid, 1600, 20, 68},
+		{"wide desktop", core.OSMacOS, 1600, 20, 68},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, _, app, _ := newRoomOpenTestAppWith(t, nsgotest.Size(tc.width, 844), nsgotest.Environment(core.Environment{OS: tc.os}))
+			app.Settle()
+			viewport := app.Find("id:chat-timeline-scroll").WindowFrame()
+			avatar := app.Find("id:sticky-avatar:" + string(openTestMessages(openTestOpen, 1)[0].EventID)).WindowFrame()
+			body := app.Find("id:message-body >> nth=0").WindowFrame()
+			if got := avatar.Origin.X - viewport.Origin.X; got != tc.pad {
+				t.Errorf("avatar left inset = %v, want %v", got, tc.pad)
+			}
+			if got := body.Origin.X - viewport.Origin.X; got != tc.bodyOffset {
+				t.Errorf("body left inset = %v, want %v", got, tc.bodyOffset)
+			}
+			if got := viewport.Origin.X + viewport.Size.Width - body.Origin.X - body.Size.Width; got != tc.pad {
+				t.Errorf("body right inset = %v, want %v", got, tc.pad)
+			}
+		})
+	}
+}
+
 func TestCompactMessageRenderingAndNoInlineActionButtons(t *testing.T) {
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!compactui:example.org")

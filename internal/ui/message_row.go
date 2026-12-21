@@ -29,12 +29,8 @@ import (
 // signal. onHeadBodyLayout hears where a group head row's body, which its
 // avatar aligns to, starts below any reply preview.
 func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview.Highlighter, onHeadBodyLayout func(core.Points)) core.Node {
-	availableWidth := func() core.Points {
-		if slot.viewportW == nil {
-			return 0
-		}
-		return messageContentWidth(slot.viewportW.Get())
-	}
+	viewportWidth := func() core.Points { return signalViewportWidth(slot.viewportW) }
+	availableWidth := func() core.Points { return messageContentWidth(viewportWidth()) }
 	snapAt := func() chatRowSnapshot { return slot.sig.Get() }
 	msgAt := func() *state.Message { return slot.sig.Get().Msg }
 	switch slot.sig.GetUntracked().Kind {
@@ -1961,7 +1957,8 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 				hoverBG = p.Active
 			}
 			var margin core.Edges
-			pad := core.Edges{Left: uiPt(messageRowPadLeft), Right: uiPt(messageRowPadRight), Bottom: uiPt(messageRowPadBottom)}
+			horizontalPad := messageRowHorizontalPad(viewportWidth())
+			pad := core.Edges{Left: horizontalPad, Right: horizontalPad, Bottom: uiPt(messageRowPadBottom)}
 			if isCompact() {
 				pad.Top = uiPt(2)
 			} else {
@@ -2023,7 +2020,7 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 												Position:       core.Absolute,
 												Top:            core.Pt(0),
 												Right:          core.Pt(0),
-												Width:          core.Pt(uiPt(messageAvatarSize + messageRowPadLeft - 4)),
+												Width:          core.Pt(uiPt(messageAvatarSize-4) + messageRowHorizontalPad(viewportWidth())),
 												Height:         core.Pt(a.chatTextPt(uiPt(21))),
 												AlignItems:     core.AlignEnd,
 												JustifyContent: core.JustifyCenter,
@@ -2510,14 +2507,14 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 			},
 			core.Show{
 				When: func() bool { return swipeProgress.Get() > 0 },
-				Then: func(*core.Scope) core.Node {
+				Then: func(cx *core.Scope) core.Node {
 					return core.View{
 						TestID: "message-swipe-reply-indicator",
 						Style: core.Style{
 							Position:       core.Absolute,
 							Top:            core.Pt(0),
 							Bottom:         core.Pt(0),
-							Right:          core.Pt(uiPt(messageRowPadRight)),
+							Right:          core.Pt(messageRowHorizontalPad(viewportWidth())),
 							JustifyContent: core.JustifyCenter,
 							AlignItems:     core.AlignCenter,
 							PointerEvents:  core.PointerEventsNone,

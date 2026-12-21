@@ -902,7 +902,7 @@ func (a *App) chatMessageGroup(cx *core.Scope, itemFn func() chatGroupItem, high
 			core.Show{
 				When: func() bool { return itemFn().HasAvatar },
 				Then: func(avatarCx *core.Scope) core.Node {
-					return a.messageGroupAvatarGutter(avatarCx, avatarTop, groupKey, headFn)
+					return a.messageGroupAvatarGutter(avatarCx, a.chatView.viewportWidth, avatarTop, groupKey, headFn)
 				},
 			},
 		},

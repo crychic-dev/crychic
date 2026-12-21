@@ -18,6 +18,7 @@ import (
 // composerState is the draft of one message composer: its text and the
 // message it replies to or edits.
 type composerState struct {
+	width   *core.Signal[core.Points]
 	text    *core.Signal[string]
 	replyTo *core.Signal[*state.ReplyRef]
 	editing *core.Signal[*state.EditRef]
@@ -70,6 +71,7 @@ func (w *commandWarning) sendsAsText(text string) bool {
 
 func newComposerState(cx *core.Scope) *composerState {
 	return &composerState{
+		width:   core.NewSignal(cx, core.Points(0)),
 		text:    core.NewSignal(cx, ""),
 		replyTo: core.NewSignal[*state.ReplyRef](cx, nil),
 		editing: core.NewSignal[*state.EditRef](cx, nil),
