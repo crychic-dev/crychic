@@ -6,11 +6,30 @@ package ui
 import (
 	"testing"
 
+	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
 	"crychic/internal/config"
 	"crychic/internal/matrix"
 )
+
+func TestUserDetailsFullScreenOnPhone(t *testing.T) {
+	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US"}
+	a, app := newMobileFullScreenTestApp(t, env, 390, 844, nil)
+	openTestUserDetails(a, app, &matrix.UserDetails{UserID: "@bob:example.org", DisplayName: "Bob", InRoom: true})
+	settleMobileFullScreenDialog(t, app)
+
+	frame := app.Find("role:dialog >> role:dialog").WindowFrame()
+	if frame != (core.Bounds{Size: core.Size{Width: 390, Height: 844}}) {
+		t.Fatalf("user profile frame = %+v, want full phone window", frame)
+	}
+	app.Find(`role:dialog >> label:"Close"`)
+	app.Back()
+	app.Settle()
+	if got := a.userDetailsID.Get(); got != "" {
+		t.Fatalf("user profile stayed open for %q after Back", got)
+	}
+}
 
 func TestUserDetailsProfileName(t *testing.T) {
 	const uid = "@bob:example.org"
