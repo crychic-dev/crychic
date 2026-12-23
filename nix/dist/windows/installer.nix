@@ -1,11 +1,10 @@
 {
   lib,
   stdenvNoCC,
-  pkgsBuildBuild,
   crychic-unwrapped,
 }:
 
-pkgsBuildBuild.stdenvNoCC.mkDerivation (finalAttrs: {
+stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "crychic-setup";
   inherit (finalAttrs.passthru.unwrapped) version;
 
