@@ -17,6 +17,14 @@ import (
 	"maunium.net/go/mautrix/id"
 )
 
+const (
+	// composerSideInset is the composer's margin from the conversation's sides.
+	composerSideInset core.Points = 18
+	// composerKeyboardGap separates the composer card from the keyboard, or
+	// from the emoji panel standing in its place.
+	composerKeyboardGap core.Points = 8
+)
+
 func (a *App) chatComposer(cx *core.Scope, cs *composerState, currentRoom func() state.Room, canSend func() bool, sendCurrent func(formatted bool), onSent func(id.RoomID)) core.Node {
 	composerInputRef := new(core.Ref)
 	composerFocused := core.NewSignal(cx, false)
@@ -73,6 +81,7 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, currentRoom func()
 		_ = a.selectedRoom.Get()
 		cs.commandWarning.Set(nil)
 		cs.emoteChoice.Set(nil)
+		cs.emojiPanel.close()
 		cx.Untrack(cs.leaveVoice)
 	})
 	cx.Cleanup(cs.leaveVoice)
@@ -159,14 +168,13 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, currentRoom func()
 				bottom = 0
 			}
 			if cx.Env().KeyboardHeight() > 0 {
-				// The root already keeps the bottom safe area clear, and the keyboard
-				// inset covers that same system bar, so subtract it here and keep a
-				// 8pt gap above the keyboard.
-				bottom = uiPt(core.Points(8)) - cx.Env().SafeArea().Bottom
+				// The root's safe area inset drops the bottom edge the keyboard
+				// covers, so the keyboard inset alone lifts the card.
+				bottom = uiPt(composerKeyboardGap)
 			}
 			return core.Style{
 				FlexShrink: core.NoShrink,
-				Padding:    core.Edges{Left: uiPt(18), Top: uiPt(6), Right: uiPt(18), Bottom: bottom},
+				Padding:    core.Edges{Left: uiPt(composerSideInset), Top: uiPt(6), Right: uiPt(composerSideInset), Bottom: bottom},
 				PaddingEnv: core.EnvEdges{Bottom: core.EnvKeyboard},
 			}
 		},
@@ -698,7 +706,10 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, currentRoom func()
 											contentAtBase = sz.Height / core.Points(a.chatTextScaleFactor())
 											updateHeight()
 										},
-										OnFocus:             func() { composerFocused.Set(true) },
+										OnFocus: func() {
+											composerFocused.Set(true)
+											cs.emojiPanel.yieldToKeyboard(cx)
+										},
 										OnBlur:              func() { composerFocused.Set(false) },
 										OnCompositionChange: func(c core.Composition) { composing.Set(c.Composing) },
 										OnSelectionChange:   composerSel.OnChange,
@@ -726,7 +737,7 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, currentRoom func()
 									// Draft translation button (.flat circular, left-click translates, right-click picks language)
 									a.composerTranslateButton(cx, cs, translateMenuOpen),
 									// Emojis & stickers picker (.flat circular, right-anchored)
-									a.composerEmojiButton(cx, cs, emojiPickerOpen),
+									a.composerEmojiButton(cx, cs, emojiPickerOpen, composerInputRef),
 									// Circular Send / Save Edit button (.suggested-action when active, calm .flat when empty),
 									// or the microphone while there is nothing to send.
 									// Its context menu offers sending as plain text and sending later.
@@ -802,6 +813,8 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, currentRoom func()
 					},
 				},
 			},
+			// Emojis & stickers below the card on mobile, in the keyboard's place.
+			a.composerEmojiPanel(cx, cs, uiPt(composerSideInset)),
 			// Shift+Enter sends when configured so Enter stays available for newlines.
 			core.Show{When: func() bool {
 				return a.sendKeyMode() == config.SendKeyShiftEnter && composerFocused.Get() && !composing.Get() && !suggestShown()

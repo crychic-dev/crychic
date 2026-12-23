@@ -125,12 +125,19 @@ type AccountManager struct {
 	onActiveChanged      func(string, string)
 	onSessionExpired     func(string, id.UserID)
 	overrides            atomic.Pointer[config.OverridesWatcher]
+	scansQRCodes         atomic.Bool
 }
 
 func NewAccountManager(baseDirs config.Dirs, globalPrefs *config.PrefsStore, log zerolog.Logger, secrets secretstore.Store) *AccountManager {
 	m := &AccountManager{baseDirs: baseDirs, globalPrefs: globalPrefs, log: log, secrets: secrets}
 	m.custody = custody.New(globalPrefs.DB(), secrets, m.warn)
 	return m
+}
+
+// SetScansQRCodes says whether this device has a camera that reads QR codes, so
+// accounts opened after it offer to scan another device's verification code.
+func (m *AccountManager) SetScansQRCodes(on bool) {
+	m.scansQRCodes.Store(on)
 }
 
 func (m *AccountManager) SetOnChange(v func(string)) {
@@ -331,6 +338,11 @@ func (m *AccountManager) LoadLocal(ctx context.Context) (err error) {
 				go s.Service.SetNameDisambiguation(!p.NoNameDisambiguation)
 			}
 		}
+		if p.HideJoinLeaves != previous.HideJoinLeaves {
+			for _, s := range m.allLocked() {
+				go s.Service.SetHideJoinLeaves(p.HideJoinLeaves)
+			}
+		}
 		if p.KeepSentMedia != previous.KeepSentMedia {
 			for _, s := range m.allLocked() {
 				s.Service.SetKeepSentMedia(p.KeepSentMedia)
@@ -417,7 +429,7 @@ func (m *AccountManager) openSession(ctx context.Context, accountID string, migr
 		Prefs: prefs, restored: !pending,
 	}
 	s.Prefs.SetErrorHandler(func(err error) { log.Error().Err(err).Msg("Failed to save account preferences") })
-	svc, err := newService(keys, dirs, log, s.Store, c, func() { m.changed(accountID) }, m.secrets)
+	svc, err := newService(keys, dirs, log, s.Store, c, func() { m.changed(accountID) }, m.secrets, m.scansQRCodes.Load())
 	if err != nil {
 		c.Close()
 		return nil, err
@@ -427,6 +439,7 @@ func (m *AccountManager) openSession(ctx context.Context, accountID string, migr
 	svc.SetAccountPrefsStore(s.Prefs)
 	svc.SetKeepSentMedia(global.KeepSentMedia)
 	svc.SetNameDisambiguation(!global.NoNameDisambiguation)
+	svc.SetHideJoinLeaves(global.HideJoinLeaves)
 	svc.SetHistoryMaxAge(config.HistoryMaxAge(global.HistoryMaxAgeDays))
 	svc.SetPreferredSpace(id.RoomID(p.LastSpace))
 	if !pending {

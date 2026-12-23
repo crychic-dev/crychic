@@ -66,6 +66,19 @@ authFailed: 身份驗證失敗
 
 trayShowApp: 顯示 Crychic
 trayQuit: 退出
+appMenuRoom: 房間
+appMenuAccount: 帳號
+appMenuSettings: 設定…
+appMenuNewRoom: 新建房間…
+appMenuNewSpace: 新建空間…
+appMenuJoin: 加入房間或空間…
+appMenuSearch: 搜尋…
+appMenuFind: 搜尋此房間…
+appMenuPinned: 置頂訊息
+appMenuAddAccount: 新增帳號…
+appMenuWebsite: Crychic 網站
+appMenuReleaseNotes: 版本說明
+appMenuReportIssue: 回報問題…
 notifNewMessage: 新訊息
 notifEncryptedMessage: 加密訊息
 notifSenderMessage: "{sender}：{body}"
@@ -174,8 +187,8 @@ sidebarKindGroup: 僅群聊
 sidebarTransfers: 傳輸
 sidebarPolicyRoom: 策略房間
 sidebarBridgedFrom: "橋接自 {network}"
-sidebarAccountSettings: 賬號與設定
-sidebarEditProfileTooltip: 編輯資料與賬號
+sidebarAccountSettings: 帳號與設定
+sidebarEditProfileTooltip: 編輯資料與帳號
 connInitializing: 正在啟動
 connConnecting: 正在連線
 connCatchingUp: 正在同步
@@ -188,15 +201,15 @@ connProblemNoNetwork: 無法訪問伺服器
 connProblemTimeout: 伺服器無響應
 connProblemCertificate: 伺服器證書不可信
 connProblemRateLimited: 請求過於頻繁
-connProblemAccountLocked: 賬號已鎖定
-connProblemAccountSuspended: 賬號已停用
+connProblemAccountLocked: 帳號已鎖定
+connProblemAccountSuspended: 帳號已停用
 connProblemSessionEnded: 伺服器結束了會話
 connProblemProxy: 代理連線失敗
 connProblemLocal: 無法儲存同步資料
 connRetryIn: "{seconds, plural, other {# 秒}}"
 connCatchingUpRooms: "{count, plural, other {# 個房間}}"
 connRetryNow: 重試
-connOpenAccount: 賬號
+connOpenAccount: 帳號
 connSignInAgain: 重新登入
 connLatency: 延遲
 connTraffic: 流量
@@ -312,22 +325,22 @@ loginRequestingCode: 正在請求驗證碼
 loginUsername: 使用者名稱
 loginPassword: 密碼
 loginLogIn: 登入
-loginCreateAccount: 建立賬號
+loginCreateAccount: 建立帳號
 loginLogInInstead: 改為登入
 loginContinueAsGuest: 以訪客身分繼續
 loginGuestSignedIn: 已以訪客身分登入
 guestBadge: 訪客
 guestBannerMessage: 目前為訪客模式，部分功能無法使用。
-guestUpgradeAction: 升級為正式賬號
-guestUpgradeTitle: 升級訪客賬號
+guestUpgradeAction: 升級為正式帳號
+guestUpgradeTitle: 升級訪客帳號
 guestUpgradeSubtitle: "為 {user} 設定密碼，保留已加入的房間。"
 guestUpgradeConfirmPassword: 確認密碼
 guestUpgradePasswordMismatch: 兩次輸入的密碼不一致。
-guestUpgradeSuccess: 已升級為正式賬號。
+guestUpgradeSuccess: 已升級為正式帳號。
 guestAccountRowSubtitle: 升級後可保留目前房間，並解鎖加密、個人資料編輯與建立房間等功能。
-registerCreateAccountOn: "在 {server} 建立賬號"
-registerContinueInBrowser: 在瀏覽器中建立賬號
-registerAccountCreated: 賬號已建立
+registerCreateAccountOn: "在 {server} 建立帳號"
+registerContinueInBrowser: 在瀏覽器中建立帳號
+registerAccountCreated: 帳號已建立
 registerUsernameAvailable: 使用者名稱可用
 registerCheckingUsername: 正在檢查使用者名稱
 registerErrEnterCredentials: 請輸入使用者名稱和密碼。
@@ -335,7 +348,7 @@ registerTokenTitle: 註冊令牌
 registerTokenDesc: "請輸入 {server} 的邀請或註冊令牌。"
 registerTokenLabel: 令牌
 registerTermsTitle: 伺服器條款
-registerTermsDesc: "請閱讀並同意 {server} 的條款以建立賬號。"
+registerTermsDesc: "請閱讀並同意 {server} 的條款以建立帳號。"
 registerTermsAgree: 同意並繼續
 registerBrowserStageTitle: 完成驗證
 registerBrowserStageDesc: "請在瀏覽器中開啟 {server} 的驗證頁面，完成後返回此處繼續。"
@@ -354,6 +367,10 @@ loginOpenInBrowser: 在瀏覽器中開啟
 loginWaitingApproval: 等待確認
 loginOpenOnThisDevice: 在當前裝置開啟
 qrCodeUnavailable: 無法顯示二維碼。
+shareQRShow: 顯示二維碼
+shareQRLabel: "{name} 的二維碼"
+scanQRCode: 掃描二維碼
+scanQRNotMatrix: 不是 Matrix 連結
 
 verifyOtherDeviceFallback: 另一臺裝置
 verifyRequestTitle: 驗證請求
@@ -366,6 +383,10 @@ verifyWaitingDeviceDesc: "請在 {device} 上繼續。"
 verifyCompareEmojiInstead: 改用表情符號核對
 verifyScanTitle: 掃描二維碼
 verifyScanDesc: "請使用 {device} 掃描此二維碼。"
+verifyScanOtherTitle: 掃描對方的二維碼
+verifyScanCode: 掃描二維碼
+verifyScanOtherDesc: "掃描 {device} 上顯示的二維碼。"
+verifyScannedDesc: "也請在 {device} 上確認掃描。"
 verifyQRLabel: 驗證二維碼
 verifyConfirmScanTitle: 確認掃碼
 verifyConfirmScanDesc: "{device} 是否顯示已成功掃描？"
@@ -417,19 +438,38 @@ verifyUseRecoveryKeyDesc: 輸入設定加密時儲存的金鑰
 verifyThisDeviceTitle: 驗證此裝置
 verifyThisDeviceDesc: 確認本人身份以讀取加密訊息。
 verifyDialogTitle: 裝置驗證
+verifyUserDialogTitle: 使用者驗證
+verifyUserRequestDesc: "{user} 想與你相互驗證。雙方將核對相同的表情符號。"
+verifyUserWaitingTitle: "正在等待 {user}"
+verifyUserWaitingDesc: 對方可以在你們的私聊中接受。
+verifyUserPreparingDesc: 正在準備表情符號。
+verifyUserScanDesc: "請 {user} 掃描此 QR 碼。"
+verifyUserScanOtherDesc: "掃描 {user} 顯示的二維碼。"
+verifyUserScannedDesc: "還需要 {user} 確認掃描。"
+verifyUserConfirmScanDesc: "{user} 是否看到 QR 碼已掃描？"
+verifyUserCompareEmojiDesc: "請當面或透過通話向 {user} 確認，對方看到的表情符號及順序是否相同。"
+verifyUserCompareNumbersDesc: "請當面或透過通話向 {user} 確認，對方看到的數字是否相同。"
+verifyUserConfirmMatchDesc: "還需要 {user} 確認相符。"
+verifyUserDoneTitle: 使用者已驗證
+verifyUserDoneDesc: "你已確認 {user} 的加密身份。"
+verifyUserRespond: 回應
 
 settingsTabProfile: 個人資料
-settingsTabAccount: 賬號
+settingsTabAccount: 帳號
 settingsTabGeneral: 通用
 settingsGroupChat: 聊天
-settingsSendKey: 傳送快捷鍵
+settingsSendKey: 傳送方式
 settingsSendKeyEnter: Enter
 settingsSendKeyShiftEnter: Shift+Enter
+settingsSendKeyKeyboard: 鍵盤
+settingsSendKeyButton: 傳送按鈕
 settingsPublicRoomSearch: 公開房間搜尋
 settingsPublicRoomSearchServer: 伺服器
 settingsPublicRoomSearchLocal: 本機
 settingsNameDisambiguation: 區分重名使用者
 settingsNameDisambiguationDesc: 名稱與其他成員相同時，在旁邊顯示使用者 ID
+settingsShowJoinLeaves: 顯示加入和離開
+settingsShowJoinLeavesDesc: 邀請、移出和封禁仍會顯示
 settingsTabInterface: 介面
 settingsFonts: 字型
 settingsFontInterface: 介面字型
@@ -454,8 +494,8 @@ settingsChatMessageGroupGap: 訊息組間距
 settingsChatMessageGroupGapValue: "{points} pt"
 settingsChatResetMessageGroupGap: 重設為 14 pt
 settingsSidebar: 側欄
-settingsBackgroundAccountUnreadBadge: 後臺賬號未讀角標
-settingsBackgroundAccountUnreadBadgeDesc: 在賬號切換器上顯示其他已登入賬號的合併未讀數
+settingsBackgroundAccountUnreadBadge: 後臺帳號未讀角標
+settingsBackgroundAccountUnreadBadgeDesc: 在帳號切換器上顯示其他已登入帳號的合併未讀數
 settingsTabStickers: 貼紙與表情
 settingsTabNotifications: 通知
 settingsTabPrivacy: 隱私與安全
@@ -476,7 +516,7 @@ settingsUpdateAvatarFailed: "無法更新頭像：{err}"
 settingsAvatarUpdated: 頭像已更新
 settingsRemoveAvatarFailed: "無法移除頭像：{err}"
 settingsAvatarRemoved: 頭像已移除
-settingsGroupAccount: 賬號
+settingsGroupAccount: 帳號
 settingsAvatar: 頭像
 settingsAvatarDesc: 顯示在房間與成員列表中
 settingsBanner: 橫幅
@@ -533,7 +573,7 @@ settingsNotifPlaySound: 播放提示音
 settingsNotifGroupEmail: 郵件
 settingsNotifGroupEmailDesc: 有未讀訊息時收到郵件
 settingsNotifEmailFailed: "無法更改郵件通知：{err}"
-settingsNotifAccount: 賬號通知
+settingsNotifAccount: 帳號通知
 settingsNotifGroupChats: 群聊
 settingsNotifDirectMessages: 私聊
 settingsNotifMentions: 提及我
@@ -615,9 +655,9 @@ settingsStorageCachedMedia: 已快取媒體
 settingsStorageKeepSentMedia: 保留已傳送的媒體
 settingsStorageCacheCleared: 快取已清除
 settingsStorageOfLimit: "已用 {size}，上限 {limit}"
-settingsStorageOfLimitAllAccounts: "已用 {size}，上限 {limit}，全部賬號共 {total}"
+settingsStorageOfLimitAllAccounts: "已用 {size}，上限 {limit}，全部帳號共 {total}"
 settingsStorageUsed: "已用 {size}"
-settingsStorageUsedAllAccounts: "已用 {size}，全部賬號共 {total}"
+settingsStorageUsedAllAccounts: "已用 {size}，全部帳號共 {total}"
 settingsStorageUsage: "{size} · {count, plural, other {# 項}}"
 settingsStorageNoItems: 無內容
 settingsStorageKindPhotos: 圖片
@@ -638,15 +678,15 @@ settingsStorageGroupHistory: 訊息歷史
 settingsStorageCachedMessages: 已快取訊息
 settingsStorageHistoryRetention: 歷史保留時間
 settingsStorageHistoryUsage: "{size} · {count, plural, other {# 條訊息}}"
-settingsStorageHistoryUsageAllAccounts: "{size} · {count, plural, other {# 條訊息}}，全部賬號共 {total}"
+settingsStorageHistoryUsageAllAccounts: "{size} · {count, plural, other {# 條訊息}}，全部帳號共 {total}"
 settingsStorageNoMessages: 無訊息
 settingsStorageNoHistoryChats: 沒有來自聊天的快取訊息
 settingsStorageHistoryCleared: 訊息歷史已清除
 settingsStorageHistoryClearFailed: 無法清除訊息歷史
 settingsStorageHistoryClearConfirmTitle: 清除訊息歷史
-settingsStorageHistoryClearConfirmBody: 要清除此賬號在本地快取的訊息嗎？清除後本地搜尋將僅覆蓋之後載入的訊息，向上翻看舊聊天時會重新載入。你的賬號、房間和加密金鑰不受影響。
+settingsStorageHistoryClearConfirmBody: 要清除此帳號在本地快取的訊息嗎？清除後本地搜尋將僅覆蓋之後載入的訊息，向上翻看舊聊天時會重新載入。你的帳號、房間和加密金鑰不受影響。
 settingsDevicesRefresh: 重新整理裝置列表
-settingsAccountRefresh: 重新整理賬號資訊
+settingsAccountRefresh: 重新整理帳號資訊
 accountGroupPassword: 密碼
 accountChangePassword: 修改密碼
 accountNewPassword: 新密碼
@@ -657,9 +697,9 @@ accountPasswordMismatch: 兩次輸入的密碼不一致
 accountPasswordWeak: 密碼強度不夠
 accountPasswordWeakReason: "密碼強度不夠：{reason}"
 accountPasswordChanged: 密碼已修改
-accountManagedByServer: 賬號由伺服器管理
+accountManagedByServer: 帳號由伺服器管理
 accountManagedByServerDesc: 伺服器沒有提供修改這些設定的地方。
-accountDeactivate: 停用賬號
+accountDeactivate: 停用帳號
 accountGroupEmail: 郵箱地址
 accountGroupPhone: 手機號碼
 accountAddEmail: 新增郵箱地址
@@ -677,7 +717,7 @@ accountEmailAdded: 已新增郵箱地址
 accountPhoneAdded: 已新增手機號碼
 accountRemoveEmail: 移除郵箱地址
 accountRemovePhone: 移除手機號碼
-accountRemoveConfirm: "{address} 將從你的賬號中移除。"
+accountRemoveConfirm: "{address} 將從你的帳號中移除。"
 accountRemove: 移除
 accountRemoved: "已移除 {address}"
 accountDiscoveryChecking: 正在檢查發現狀態…
@@ -686,8 +726,8 @@ accountDiscoveryNotShared: 未在身份伺服器公開
 accountDiscoveryUnknown: 發現狀態未知
 accountDiscoverySwitch: "在身份伺服器公開 {address}"
 accountDiscoveryBindTitle: 在身份伺服器公開
-accountDiscoveryBindEmailDesc: "向 {address} 傳送確認連結，讓他人可通過此郵箱找到你的賬號。"
-accountDiscoveryBindPhoneDesc: "向 {address} 傳送驗證碼，讓他人可通過此手機號找到你的賬號。"
+accountDiscoveryBindEmailDesc: "向 {address} 傳送確認連結，讓他人可通過此郵箱找到你的帳號。"
+accountDiscoveryBindPhoneDesc: "向 {address} 傳送驗證碼，讓他人可通過此手機號找到你的帳號。"
 accountDiscoveryShare: 公開
 accountDiscoveryBound: "已公開 {address}"
 accountDiscoveryUnbound: "已取消公開 {address}"
@@ -703,16 +743,16 @@ accountIdentitySuggested: 伺服器推薦
 accountIdentityUseSuggested: 使用
 accountIdentityConnected: "已連線到 {server}"
 accountIdentityDisconnected: 已斷開身份伺服器
-accountDeactivateDesc: 永久停用此賬號
-accountDeactivateWarning: 你將在所有裝置上登出，任何人（包括你自己）都無法再使用這個賬號。此操作無法撤銷。
+accountDeactivateDesc: 永久停用此帳號
+accountDeactivateWarning: 你將在所有裝置上登出，任何人（包括你自己）都無法再使用這個帳號。此操作無法撤銷。
 accountDeactivateErase: 抹除我的資料
 accountDeactivateEraseDesc: 請伺服器儘可能刪除你的訊息和個人資料
 accountDeactivateConfirm: 停用
-accountDeactivated: 賬號已停用
+accountDeactivated: 帳號已停用
 accountLogoutAll: 在所有裝置上登出
 accountLogoutAllDesc: 登出所有裝置，包括這臺裝置
 accountLogoutAllTitle: 在所有裝置上登出？
-accountLogoutAllWarning: 登入此賬號的所有裝置都將登出，包括這臺裝置。
+accountLogoutAllWarning: 登入此帳號的所有裝置都將登出，包括這臺裝置。
 accountLogoutAllConfirm: 在所有裝置上登出
 settingsDevicesEmpty: 未找到裝置。
 settingsDevicesThisDevice: 當前裝置
@@ -746,15 +786,15 @@ deviceSignOutConfirmMany: "{count, plural, other {將登出 # 臺裝置。}}"
 deviceSignedOut: "{count, plural, other {已登出 # 臺裝置}}"
 deviceRenameFailed: "無法重新命名裝置：{err}"
 detailsServerAdmin: 伺服器管理
-detailsLockAccount: 鎖定賬號
-detailsLockAccountDesc: 在所有裝置上登出該賬號，並阻止其登入
-detailsSuspendAccount: 暫停賬號
-detailsSuspendAccountDesc: 保持該賬號登入，但只能讀取
-detailsAccountLocked: 賬號已鎖定
-detailsAccountUnlocked: 賬號已解鎖
-detailsAccountSuspended: 賬號已暫停
-detailsAccountUnsuspended: 賬號已恢復
-detailsAccountModerationFailed: "無法更改賬號：{err}"
+detailsLockAccount: 鎖定帳號
+detailsLockAccountDesc: 在所有裝置上登出該帳號，並阻止其登入
+detailsSuspendAccount: 暫停帳號
+detailsSuspendAccountDesc: 保持該帳號登入，但只能讀取
+detailsAccountLocked: 帳號已鎖定
+detailsAccountUnlocked: 帳號已解鎖
+detailsAccountSuspended: 帳號已暫停
+detailsAccountUnsuspended: 帳號已恢復
+detailsAccountModerationFailed: "無法更改帳號：{err}"
 settingsServerRefresh: 重新整理伺服器資訊
 settingsServerGroupFindings: 可能的問題
 settingsServerFindingCallsUnavailable: 無法通話
@@ -809,7 +849,7 @@ settingsServerLoginMethods: 登入方式
 settingsServerLoginOAuth: OAuth 2.0
 settingsServerLoginSSO: 單點登入
 settingsServerLoginPassword: 密碼
-settingsServerManageAccount: 管理賬戶
+settingsServerManageAccount: 管理帳號
 settingsServerGroupSupport: 支援
 settingsServerGroupEndpoints: 端點
 settingsServerFederationHost: 聯邦地址
@@ -899,7 +939,7 @@ settingsDevFormatChecking: 正在檢查
 settingsDevFormatSupported: 支援
 settingsDevFormatMaybe: 開啟時才能確定
 settingsDevFormatUnsupported: 不支援
-settingsDevGroupSimulation: 模擬故障
+settingsDevGroupSimulation: 模擬
 settingsDevSimConnection: 模擬劣質連線
 settingsDevSimServer: 模擬劣質伺服器
 settingsDevSimOff: 關閉
@@ -911,6 +951,9 @@ settingsDevSimServerFailing: 故障（5xx）
 settingsDevSimServerSilent: 無響應
 settingsDevSimServerGarbled: 響應損壞
 settingsSimulationBanner: 正在模擬網路故障
+settingsDevMouseAsTouch: 把滑鼠當作觸控
+settingsDevMouseAsTouchDesc: 左鍵的按下、拖曳和放開都按手指處理，用來除錯觸控操作。結束應用程式後恢復。
+settingsMouseAsTouchBanner: 滑鼠正被當作觸控
 settingsDevGroupMediaMemory: 記憶體
 settingsDevMemoryUsage: 記憶體佔用
 settingsDevMemorySummary: "Go 存活 {heap} · 媒體快取 {media}"
@@ -963,7 +1006,6 @@ settingsDevMediaMemoryItems: 媒體快取數量上限
 settingsDevDiagnosticActive: "自 {time} 起。重啟前會匯出診斷資訊"
 settingsDevDiagnosticExporting: 正在準備診斷資訊…
 settingsDevDiagnosticFailed: "無法切換診斷模式：{err}"
-settingsDevDiagnosticUnavailable: 無法使用診斷模式
 diagnosticBanner: 診斷模式
 settingsAboutGroupDiagnostics: 診斷
 settingsAboutExportDiagnostics: 匯出診斷資訊…
@@ -1103,6 +1145,7 @@ statusCallBusy: "{actor} 忙線，無法接聽通話"
 statusCallFailed: "{actor} 結束了通話（通話失敗）"
 statusCallRejected: "{actor} 拒絕了通話"
 statusCallStarted: "{actor} 發起了通話"
+statusVerificationRequest: "{actor} 請求驗證 {target}"
 statusCallsEnabled: "{actor} 開啟了通話"
 statusCallsDisabled: "{actor} 關閉了通話"
 
@@ -1172,6 +1215,7 @@ verifyCancelMismatch: 裝置資訊不一致，未完成驗證。
 verifyCancelUser: 驗證已取消。
 verifyCancelUnsupported: 另一臺裝置不支援表情符號驗證。
 verifyCancelKeyTransfer: 無法從其他裝置獲取加密金鑰。請重試，或使用恢復金鑰。
+verifyCancelNoIdentity: 對方的應用程式沒有確認加密身份，因此該使用者仍未驗證。
 verifyCancelOther: 無法完成驗證。
 
 # 64 Matrix SAS emoji names
@@ -1319,7 +1363,7 @@ errCmdRawMsgJSONDetail: "/rawmsg 需要一個 JSON 物件：{err}"
 errClientUnavailable: 客戶端不可用
 errCannotModifyCreator: 無法修改房間建立者的許可權
 errInvalidUserID: 請輸入有效的 Matrix 使用者 ID
-errUserLimitExceeded: 此操作會超出你的賬戶限額。
+errUserLimitExceeded: 此操作會超出你的帳號限額。
 inviteHistoryNoDevices: "已邀請 {target}，但對方沒有可接收歷史訊息的已驗證裝置"
 inviteHistoryFailed: "已邀請 {target}，但未能分享歷史訊息"
 userLimitUpgrade: 升級
@@ -1332,17 +1376,17 @@ errAuthUnreachable: "無法連線到 {server}：{err}"
 errAuthNoLoginMethod: "{server} 未提供支援的登入方式"
 errAuthBrowserUnsupported: 主伺服器不支援瀏覽器登入
 errAuthDeviceUnsupported: 此主伺服器不支援通過其他裝置登入
-errRegisterUnsupported: 此主伺服器不支援註冊新賬號
+errRegisterUnsupported: 此主伺服器不支援註冊新帳號
 errUsernameInUse: 該使用者名稱已被佔用
 errUsernameInvalid: 使用者名稱格式無效
 errUsernameExclusive: 該使用者名稱已被保留
 errRegisterRateLimited: 請求過於頻繁，請稍後重試。
 errRegisterTokenRequired: 請輸入註冊令牌。
 errRegisterNoSupportedFlow: 此主伺服器需要無法在此完成的註冊步驟。
-errGuestAccessForbidden: 訪客賬號無法執行此操作。
+errGuestAccessForbidden: 訪客帳號無法執行此操作。
 errGuestRegistrationUnsupported: 此主伺服器不允許訪客存取。
-errNotGuestAccount: 目前賬號已是正式賬號。
-errLoginTokenUnavailable: 此賬號無法建立登入碼。
+errNotGuestAccount: 目前帳號已是正式帳號。
+errLoginTokenUnavailable: 此帳號無法建立登入碼。
 errLoginTokenRateLimited: 請求登入碼過於頻繁，請稍後重試。
 errLoginTokenInvalid: 登入碼有誤、已使用或已過期。
 errLoginTokenEmpty: 請輸入登入碼。
@@ -1358,6 +1402,10 @@ errVerifyNoRequest: 沒有可接受的驗證請求
 errVerifyNothingConfirm: 沒有可確認的內容
 errNotifyRulesNotLoaded: 通知設定尚未載入
 errVerifyEmojiUnavailable: 當前無法使用表情符號核對
+errVerifyUnsupported: 對方的應用程式與本應用程式沒有共同支援的驗證方式
+errVerifyWrongCode: 此二維碼不屬於進行中的驗證
+errVerifyOwnDeviceFirst: 請先驗證此裝置，再驗證其他使用者
+errVerifyNoIdentity: 該使用者尚未設定加密
 errRecoverySecretsMissing: 此裝置沒有你的全部加密金鑰。請重置加密以建立新的恢復金鑰。
 errReportUnsupported: 你的主伺服器不支援此類舉報
 errInviteBlocked: 該使用者已遮蔽房間邀請
@@ -1369,7 +1417,7 @@ errIgnoreSelf: 你不能遮蔽自己
 errNoRoomKeys: 沒有可匯出的房間金鑰
 errKeyFileInvalid: 這不是有效的金鑰檔案
 errKeyFilePassphrase: 口令錯誤，或金鑰檔案已損壞
-errThreePIDInUse: 該地址已被其他賬號使用
+errThreePIDInUse: 該地址已被其他帳號使用
 errThreePIDDenied: 伺服器不允許使用該地址
 errThreePIDUnsupported: 伺服器不支援新增此類地址
 errThreePIDNotValidated: 該地址尚未確認
@@ -1515,11 +1563,11 @@ modInviteDesc: 輸入要邀請加入此房間的 Matrix ID 或郵箱地址。
 modInviteTargetLabel: Matrix ID 或郵箱地址
 modInviteHistoryShared: 對方可能可以讀到此房間之前的訊息
 modInviteEmptyErr: 請輸入要邀請的 Matrix ID 或郵箱地址。
-modInviteNeedsIdentityServer: 請在賬號設定中連線身份伺服器後再通過郵箱邀請。
-modInviteOpenAccount: 賬號設定
+modInviteNeedsIdentityServer: 請在帳號設定中連線身份伺服器後再通過郵箱邀請。
+modInviteOpenAccount: 帳號設定
 modInviteLookup: 查詢
-modInviteLookupMatched: 匹配賬號
-modInviteLookupNotFound: 未找到關聯的 Matrix 賬號，將傳送郵件邀請。
+modInviteLookupMatched: 匹配帳號
+modInviteLookupNotFound: 未找到關聯的 Matrix 帳號，將傳送郵件邀請。
 modInviteButton: 邀請
 modBanMemberTitle: 封禁成員
 modKickMemberTitle: 移出成員
@@ -1796,6 +1844,8 @@ detailsCopiedMasterKey: 已複製主金鑰
 detailsIdentityKeyChangedTitle: 身份金鑰已更改
 detailsIdentityKeyChangedDesc: 若已驗證該使用者的新金鑰，請重置信任狀態
 detailsTrustNewKey: 信任新金鑰
+detailsVerifyUser: 驗證使用者
+detailsVerifyUserDesc: 在你們的私聊中傳送請求
 detailsResetTrustFailed: "無法重置金鑰信任狀態：{err}"
 detailsTrustedUpdatedKey: 已信任更新後的身份金鑰
 detailsDevicesVerifiedSummary:
@@ -1831,6 +1881,11 @@ chatPinnedTitle: 置頂訊息
 chatPinnedTitleOf: "置頂訊息 · 第 {index} / {total} 條"
 chatAllPinned: 所有置頂訊息
 chatHidePinned: 隱藏置頂訊息
+chatTimelineOrderTitle: 訊息順序異常
+chatTimelineOrderSubtitle: 你的主伺服器正在亂序傳送舊訊息。重新載入時間線可嘗試恢復順序。
+chatTimelineOrderReload: 重新載入
+chatTimelineOrderReloadFailed: "無法重新載入時間線：{err}"
+chatTimelineOrderDismiss: 隱藏提示
 chatBackToRooms: 返回房間列表
 chatRoomDetails: 房間詳情
 chatServerNoticesRoom: 來自你的主伺服器的官方通知
@@ -1871,7 +1926,7 @@ chatEditingCaption: "正在編輯說明：{body}"
 chatCancelEdit: 取消編輯
 chatCancelEditTooltip: 取消編輯（Esc）
 chatAttachTooltip: 新增
-NSCameraUsageDescription: Crychic 使用攝像頭進行視訊通話。
+NSCameraUsageDescription: Crychic 使用攝像頭進行視訊通話和掃描二維碼。
 NSMicrophoneUsageDescription: Crychic 使用麥克風進行語音通話和錄製語音訊息。
 chatVoiceRecord: 錄製語音訊息
 chatVoiceDiscard: 丟棄錄音
@@ -1886,6 +1941,7 @@ chatVoiceFailed: "無法開始錄音：{err}"
 chatMessagePlaceholder: "發訊息給 {room}"
 chatWriteMessage: 輸入訊息
 chatEmojisStickers: 表情與貼紙
+chatShowKeyboard: 顯示鍵盤
 chatSaveEdit: 儲存編輯
 chatSendMessage: 傳送訊息
 chatSendTooltip: 傳送訊息（Ctrl+Enter 純文本傳送）
@@ -2224,7 +2280,7 @@ modalLeaveSpaceTitle: 退出空間？
 modalLeaveRoomConfirm: "確定要退出 {name} 嗎？"
 modalLeaveAlsoForgetRoom: 同時忘記房間
 modalLeaveAlsoForgetSpace: 同時忘記空間
-modalLeaveAlsoForgetDesc: 從賬戶中永久移除歷史記錄。
+modalLeaveAlsoForgetDesc: 從帳號中永久移除歷史記錄。
 modalLeaveAutoForgetRoom: 當前伺服器會在退出時自動忘記房間，歷史記錄無法恢復。
 modalLeaveAutoForgetSpace: 當前伺服器會在退出時自動忘記空間，歷史記錄無法恢復。
 roomForget: 忘記房間
@@ -2369,11 +2425,11 @@ settingsSecurityPending: 待確認
 settingsSecurityMatrixEncryption: Matrix 加密
 settingsSecurityCrossSigningSetUp: 已設定交叉簽名
 settingsSecurityCrossSigningNotSetUp: 尚未設定交叉簽名
-settingsSecurityMasterKey: 賬戶主金鑰
-settingsSecurityFirstMasterKey: 最初的賬戶主金鑰
+settingsSecurityMasterKey: 帳號主金鑰
+settingsSecurityFirstMasterKey: 最初的帳號主金鑰
 settingsSecuritySelfSigningKey: 裝置簽名金鑰
 settingsSecurityDeviceKey: 此裝置的金鑰
-settingsSecurityMasterKeyChanged: 賬戶主金鑰已更換
+settingsSecurityMasterKeyChanged: 帳號主金鑰已更換
 settingsSecurityNewMasterKeySigned: 此裝置已簽署新金鑰
 settingsSecurityNewMasterKeyPending: 新金鑰待此裝置簽署
 settingsSecuritySignatureValid: 簽名有效
@@ -2654,20 +2710,20 @@ networkProxyErrUnreachable: 目標伺服器不可達
 networkProxyErrCredential: 無法將代理密碼儲存到安全儲存
 
 # Multi-account
-accountSwitcherAdd: 新增賬號
-accountSwitch: 切換賬號
+accountSwitcherAdd: 新增帳號
+accountSwitch: 切換帳號
 accountDuplicateToast: "{user} 已登入"
 accountSessionExpiredToast: "{user} 的會話已結束，重新登入即可繼續使用"
 reloginTitle: 重新登入
 reloginIntro: "伺服器結束了 {user} 的會話。重新登入後可以從中斷處繼續，本裝置上的訊息和金鑰都會保留。"
 reloginChecking: 正在獲取登入方式
 reloginSignIn: 登入
-reloginOtherDevice: "伺服器為這次登入新建了裝置，本裝置無法恢復。請移除該賬號後重新新增。"
-reloginOtherUser: "這是另一個賬號，請以 {user} 登入。"
-accountErrDuplicate: 該賬號已登入
-accountErrNotFound: 未找到賬號
-accountErrPendingNotReady: 賬號登入尚未完成
-loginAddAccountTitle: 新增賬號
+reloginOtherDevice: "伺服器為這次登入新建了裝置，本裝置無法恢復。請移除該帳號後重新新增。"
+reloginOtherUser: "這是另一個帳號，請以 {user} 登入。"
+accountErrDuplicate: 該帳號已登入
+accountErrNotFound: 未找到帳號
+accountErrPendingNotReady: 帳號登入尚未完成
+loginAddAccountTitle: 新增帳號
 loginUnavailableTitle: 無法開始登入
 loginEncryptionUnavailableDesc: 資料加密已開啟，但無法存取系統安全儲存。關閉加密後，此裝置上的聊天記錄與快取將以明文儲存。
 loginTurnOffEncryption: 關閉加密

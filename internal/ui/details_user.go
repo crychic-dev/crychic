@@ -123,6 +123,26 @@ func (a *App) openUserDetails(cx *core.Scope, userID id.UserID, roomID id.RoomID
 	a.userDetailsData.Set(d)
 }
 
+// refreshVerifiedUser reloads the encryption details of the open user once
+// they were verified.
+func (a *App) refreshVerifiedUser(cx *core.Scope, verification *core.Memo[state.Verification], encInfo *core.Signal[*matrix.UserEncryptionInfo]) {
+	cx.Effect(func() {
+		v := verification.Get()
+		if v.Phase != state.VerificationVerified || a.matrix == nil || a.userDetailsID.GetUntracked() != v.UserID {
+			return
+		}
+		svc := a.matrix
+		go func() {
+			info, err := svc.GetUserEncryptionInfo(context.Background(), v.UserID)
+			cx.Post(func() {
+				if err == nil && a.userDetailsID.GetUntracked() == v.UserID {
+					encInfo.Set(info)
+				}
+			})
+		}()
+	})
+}
+
 func (a *App) userDetailsDialog(cx *core.Scope) core.Node {
 	startingDM := core.NewSignal(cx, false)
 	encInfo := core.NewSignal[*matrix.UserEncryptionInfo](cx, nil)
@@ -140,6 +160,26 @@ func (a *App) userDetailsDialog(cx *core.Scope) core.Node {
 	profileUnavailable := core.NewSignal(cx, false)
 	clockNow := core.NewSignal(cx, a.now())
 	resettingTOFU := core.NewSignal(cx, false)
+	verifyingUser := core.NewSignal(cx, false)
+	a.refreshVerifiedUser(cx, a.verificationMemo(cx), encInfo)
+	// Uses the dialog's scope: the encryption section is rebuilt, dropping its
+	// posts, whenever the user's details reload.
+	verifyUser := func(uid id.UserID) {
+		if verifyingUser.Get() || a.matrix == nil {
+			return
+		}
+		verifyingUser.Set(true)
+		svc := a.matrix
+		go func() {
+			err := svc.VerifyUser(context.Background(), uid)
+			cx.Post(func() {
+				verifyingUser.Set(false)
+				if err != nil {
+					a.showErrorToast(err, locales.DeviceVerifyFailed(cx, formatMatrixError(locales.For(cx), err)))
+				}
+			})
+		}()
+	}
 	devicesExpanded := core.NewSignal(cx, false)
 	ps := newProfileScroll(cx)
 	userBanner := core.NewSignal[id.ContentURIString](cx, "")
@@ -507,7 +547,7 @@ func (a *App) userDetailsDialog(cx *core.Scope) core.Node {
 				Ref:      &scrollRef,
 				Style:    core.Style{FlexGrow: 1, MinHeight: core.Pt(0)},
 				OnScroll: ps.onScroll,
-				Bar:      appScrollbarTheme(cx, uiPt(profileBarHeight)),
+				Bar:      appScrollbarMaker(cx, uiPt(profileBarHeight)),
 				Children: []core.Node{
 					core.Dynamic(func(cx *core.Scope) core.Node {
 						d := getUser()
@@ -571,10 +611,16 @@ func (a *App) userDetailsDialog(cx *core.Scope) core.Node {
 								cx,
 								func() string { return locales.DetailsUserID(cx) },
 								func() string { return uidStr },
-								a.adwIconButtonFunc(cx, lucide.Copy, func() string { return locales.DetailsCopyUserID(cx) }, nil, func() {
-									cx.SetClipboard(uidStr)
-									a.showToast(locales.UserCopiedID(cx))
-								}),
+								core.View{
+									Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(2), FlexShrink: core.NoShrink},
+									Children: []core.Node{
+										a.shareQRButton(cx, func() *shareQR { return userShareQR(uid, name) }),
+										a.adwIconButtonFunc(cx, lucide.Copy, func() string { return locales.DetailsCopyUserID(cx) }, nil, func() {
+											cx.SetClipboard(uidStr)
+											a.showToast(locales.UserCopiedID(cx))
+										}),
+									},
+								},
 								nil,
 							),
 						}
@@ -666,7 +712,9 @@ func (a *App) userDetailsDialog(cx *core.Scope) core.Node {
 							},
 						}
 						if avatarMXC := d.AvatarMXC; avatarMXC != "" {
-							cardSpec.OnAvatar = func() { a.openAvatarViewer(avatarMXC, displayName) }
+							cardSpec.OnAvatar = func(ref *core.Ref, inset, radius core.Points) {
+								a.openAvatarViewer(cx, avatarMXC, displayName, ref, inset, radius)
+							}
 							cardSpec.AvatarTooltip = func() string { return locales.DetailsViewAvatar(cx) }
 						}
 						card := a.adwProfileCard(cx, ps.card(cardSpec))
@@ -1196,6 +1244,16 @@ func (a *App) userDetailsDialog(cx *core.Scope) core.Node {
 									}),
 									nil,
 								))
+								if !enc.UserTrusted && !a.isSelfUser(d.UserID) {
+									uid := d.UserID
+									secRows = append(secRows, a.adwActionRowFunc(
+										cx,
+										func() string { return locales.DetailsVerifyUser(cx) },
+										func() string { return locales.DetailsVerifyUserDesc(cx) },
+										a.adwCompactButtonBusy(cx, func() string { return locales.VerifyAction(cx) }, adwButtonRegular, nil, verifyingUser.Get, func() { verifyUser(uid) }),
+										nil,
+									))
+								}
 								if enc.MasterKey != "" {
 									mk := enc.MasterKey
 									secRows = append(secRows, a.adwMonoActionRowFunc(

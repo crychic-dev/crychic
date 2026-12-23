@@ -135,6 +135,31 @@ authBrowser: Confirm in Browser
 authBrowserDesc: Return here when done
 authFailed: Authentication failed
 
+# Application menu
+appMenuRoom:
+  message: Room
+  description: Title of the menu bar's menu of actions on the open room.
+appMenuAccount:
+  message: Account
+  description: Title of the menu bar's menu that lists and switches accounts.
+appMenuSettings:
+  message: Settings…
+  description: Menu item that opens the settings window.
+appMenuNewRoom: New Room…
+appMenuNewSpace: New Space…
+appMenuJoin: Join Room or Space…
+appMenuSearch:
+  message: Search…
+  description: Menu item that opens the search for rooms, people, commands and settings.
+appMenuFind:
+  message: Search This Room…
+  description: Edit menu item that searches the messages of the open room.
+appMenuPinned: Pinned Messages
+appMenuAddAccount: Add Account…
+appMenuWebsite: Crychic Website
+appMenuReleaseNotes: Release Notes
+appMenuReportIssue: Report an Issue…
+
 # Tray & notifications
 trayShowApp:
   message: Show Crychic
@@ -466,6 +491,10 @@ loginOpenInBrowser: Open in browser
 loginWaitingApproval: Waiting for approval
 loginOpenOnThisDevice: Open on This Device
 qrCodeUnavailable: The code could not be shown.
+shareQRShow: Show QR Code
+shareQRLabel: "QR code for {name}"
+scanQRCode: Scan QR Code
+scanQRNotMatrix: Not a Matrix Link
 
 # Device verification
 verifyOtherDeviceFallback: the other device
@@ -479,6 +508,10 @@ verifyWaitingDeviceDesc: "Continue on {device}."
 verifyCompareEmojiInstead: Compare Emoji Instead
 verifyScanTitle: Scan the Code
 verifyScanDesc: "Scan this code with {device}."
+verifyScanOtherTitle: Scan Their Code
+verifyScanCode: Scan Code
+verifyScanOtherDesc: "Scan the code that {device} shows."
+verifyScannedDesc: "Confirm the scan on {device} too."
 verifyQRLabel: Verification code
 verifyConfirmScanTitle: Confirm Scan
 verifyConfirmScanDesc: "Does {device} show that the code was scanned?"
@@ -530,6 +563,21 @@ verifyUseRecoveryKeyDesc: Enter the key you saved when you set up encryption
 verifyThisDeviceTitle: Verify This Device
 verifyThisDeviceDesc: Confirm it's you to read your encrypted messages.
 verifyDialogTitle: Device Verification
+verifyUserDialogTitle: User Verification
+verifyUserRequestDesc: "{user} wants to verify you. You will both compare the same emoji."
+verifyUserWaitingTitle: "Waiting for {user}"
+verifyUserWaitingDesc: They can accept in your direct chat.
+verifyUserPreparingDesc: Getting the emoji ready.
+verifyUserScanDesc: "Ask {user} to scan this code."
+verifyUserScanOtherDesc: "Scan the code that {user} shows."
+verifyUserScannedDesc: "{user} still has to confirm the scan."
+verifyUserConfirmScanDesc: "Does {user} see that the code was scanned?"
+verifyUserCompareEmojiDesc: "Ask {user} in person or on a call if they see the same emoji in the same order."
+verifyUserCompareNumbersDesc: "Ask {user} in person or on a call if they see the same numbers."
+verifyUserConfirmMatchDesc: "{user} still has to confirm the match."
+verifyUserDoneTitle: User Verified
+verifyUserDoneDesc: "You confirmed the encryption identity of {user}."
+verifyUserRespond: Respond
 
 # Account & Settings
 settingsTabProfile: Profile
@@ -545,6 +593,12 @@ settingsSendKeyEnter:
 settingsSendKeyShiftEnter:
   message: Shift+Enter
   description: Option to send messages with the Shift+Enter shortcut.
+settingsSendKeyKeyboard:
+  message: Keyboard
+  description: Option shown without a hardware keyboard, to send messages with the on-screen keyboard's Enter key.
+settingsSendKeyButton:
+  message: Send button
+  description: Option shown without a hardware keyboard, to send messages only with the send button so Enter adds a new line.
 settingsPublicRoomSearch:
   message: Public room search
   description: Row title in General settings choosing whether message search in unencrypted public rooms uses the homeserver or the local index by default.
@@ -560,6 +614,12 @@ settingsNameDisambiguation:
 settingsNameDisambiguationDesc:
   message: Show the user ID beside a name that another member also uses
   description: Subtitle of the duplicate-name switch in General settings.
+settingsShowJoinLeaves:
+  message: Show joins and leaves
+  description: Switch row title in General settings; when off, the timeline and room list skip members joining or leaving a room.
+settingsShowJoinLeavesDesc:
+  message: Invites, kicks, and bans still show
+  description: Subtitle of the join and leave switch in General settings.
 settingsTabInterface: Interface
 settingsFonts: Fonts
 settingsFontInterface: Interface Font
@@ -1068,7 +1128,7 @@ settingsDevFormatChecking: Checking
 settingsDevFormatSupported: Supported
 settingsDevFormatMaybe: Known only when opened
 settingsDevFormatUnsupported: Not supported
-settingsDevGroupSimulation: Simulate Faults
+settingsDevGroupSimulation: Simulation
 settingsDevSimConnection: Simulate Poor Connection
 settingsDevSimServer: Simulate Poor Server
 settingsDevSimOff: Off
@@ -1080,6 +1140,9 @@ settingsDevSimServerFailing: Failing (5xx)
 settingsDevSimServerSilent: Unresponsive
 settingsDevSimServerGarbled: Garbled responses
 settingsSimulationBanner: Simulating network faults
+settingsDevMouseAsTouch: Treat Mouse as Touch
+settingsDevMouseAsTouchDesc: The left button presses, drags and lifts like a finger, for trying touch input. Ends when the app quits.
+settingsMouseAsTouchBanner: Mouse acts as touch
 settingsDevGroupMediaMemory: Memory
 settingsDevMemoryUsage: Memory Usage
 settingsDevMemorySummary: "Go live {heap} · Media cache {media}"
@@ -1132,7 +1195,6 @@ settingsDevMediaMemoryItems: Media Cache Item Limit
 settingsDevDiagnosticActive: "Since {time}. Diagnostics are exported before restarting"
 settingsDevDiagnosticExporting: Preparing diagnostics…
 settingsDevDiagnosticFailed: "Could not switch diagnostic mode: {err}"
-settingsDevDiagnosticUnavailable: Diagnostic mode is unavailable
 diagnosticBanner: Diagnostic mode
 settingsAboutGroupDiagnostics: Diagnostics
 settingsAboutExportDiagnostics: Export Diagnostics…
@@ -1272,6 +1334,7 @@ statusCallBusy: "{actor} could not answer the call (busy)"
 statusCallFailed: "{actor} ended the call (call failed)"
 statusCallRejected: "{actor} declined the call"
 statusCallStarted: "{actor} started a call"
+statusVerificationRequest: "{actor} asked to verify {target}"
 statusCallsEnabled: "{actor} turned on calls"
 statusCallsDisabled: "{actor} turned off calls"
 
@@ -1341,6 +1404,7 @@ verifyCancelMismatch: The devices did not match. Nothing was verified.
 verifyCancelUser: The verification was cancelled.
 verifyCancelUnsupported: The other device does not support emoji verification.
 verifyCancelKeyTransfer: Could not get the encryption keys from your other devices. Try again, or use your recovery key.
+verifyCancelNoIdentity: The other app did not confirm an encryption identity, so the user is still unverified.
 verifyCancelOther: The verification could not be completed.
 
 # 64 Matrix SAS emoji names (Matrix spec order)
@@ -1526,6 +1590,10 @@ errVerifyInProgress: A verification is already in progress
 errVerifyNoRequest: No verification request to accept
 errVerifyNothingConfirm: Nothing to confirm
 errVerifyEmojiUnavailable: Emoji comparison is not available
+errVerifyUnsupported: The other app has no verification method in common with this one
+errVerifyWrongCode: This code does not belong to a verification in progress
+errVerifyOwnDeviceFirst: Verify this device before you verify other users
+errVerifyNoIdentity: This user has not set up encryption
 errRecoverySecretsMissing: This device does not have all of your encryption keys. Reset encryption to create a new recovery key.
 errReportUnsupported: Your homeserver does not support this kind of report
 errInviteBlocked: This user has blocked room invites
@@ -1969,6 +2037,8 @@ detailsCopiedMasterKey: Copied master key
 detailsIdentityKeyChangedTitle: Identity Key Changed
 detailsIdentityKeyChangedDesc: Reset trust if you verified this user's new key
 detailsTrustNewKey: Trust New Key
+detailsVerifyUser: Verify User
+detailsVerifyUserDesc: Sends a request in your direct chat
 detailsResetTrustFailed: "Could not reset key trust: {err}"
 detailsTrustedUpdatedKey: Trusted updated identity key
 detailsDevicesVerifiedSummary:
@@ -2006,6 +2076,11 @@ chatPinnedTitle: Pinned message
 chatPinnedTitleOf: "Pinned message · {index} of {total}"
 chatAllPinned: All pinned messages
 chatHidePinned: Hide pinned message
+chatTimelineOrderTitle: Messages are arriving out of order
+chatTimelineOrderSubtitle: Your homeserver is delivering older messages out of order. Reloading the timeline can restore the order.
+chatTimelineOrderReload: Reload timeline
+chatTimelineOrderReloadFailed: "Could not reload timeline: {err}"
+chatTimelineOrderDismiss: Hide notice
 chatBackToRooms: Back to rooms
 chatRoomDetails: Room details
 chatServerNoticesRoom: Official notices from your homeserver
@@ -2046,7 +2121,7 @@ chatEditingCaption: "Editing caption: {body}"
 chatCancelEdit: Cancel edit
 chatCancelEditTooltip: Cancel edit (Esc)
 chatAttachTooltip: Add
-NSCameraUsageDescription: Crychic uses the camera for video calls.
+NSCameraUsageDescription: Crychic uses the camera for video calls and for scanning QR codes.
 NSMicrophoneUsageDescription:
   message: Crychic uses the microphone for voice calls and voice messages.
   description: Why the app asks for the microphone, shown in the system's permission prompt on macOS and iOS.
@@ -2065,6 +2140,7 @@ chatVoiceFailed: "Could not start recording: {err}"
 chatMessagePlaceholder: "Message {room}"
 chatWriteMessage: Write a message
 chatEmojisStickers: Emojis & stickers
+chatShowKeyboard: Show keyboard
 chatSaveEdit: Save edit
 chatSendMessage: Send message
 chatSendTooltip: Send message (Ctrl+Enter without format)

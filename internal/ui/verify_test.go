@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"fmt"
 	"regexp"
 	"slices"
 	"strings"
@@ -14,7 +15,9 @@ import (
 	"crychic/internal/matrix/trust"
 	"crychic/internal/matrix/uia"
 
+	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
+	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
 	"crychic/internal/matrix/mxerr"
@@ -225,4 +228,95 @@ func TestVerifyDeviceShowsQRCode(t *testing.T) {
 		t.Fatalf("QR code does not fit the window: %+v", code)
 	}
 	app.Find("text:Compare Emoji Instead")
+}
+
+func TestVerifyUserDialogNamesTheUser(t *testing.T) {
+	const bob = "@bob:example.org"
+	for name, tc := range map[string]struct {
+		v    state.Verification
+		want []string
+	}{
+		"incoming": {state.Verification{Phase: state.VerificationIncoming, Incoming: true}, []string{bob + " wants to verify you. You will both compare the same emoji.", "Accept", "Decline"}},
+		"waiting":  {state.Verification{Phase: state.VerificationWaiting}, []string{"Waiting for " + bob, "They can accept in your direct chat."}},
+		"compare": {
+			state.Verification{Phase: state.VerificationCompare, DeviceID: "PHONE", Emojis: []state.SASEmoji{{Emoji: "🐶", Description: "Dog"}}},
+			[]string{"Ask " + bob + " in person or on a call if they see the same emoji in the same order.", "Dog", "They Match"},
+		},
+		"verified": {state.Verification{Phase: state.VerificationVerified}, []string{"User Verified", "You confirmed the encryption identity of " + bob + "."}},
+		"device only": {
+			state.Verification{Phase: state.VerificationCancelled, CancelKind: state.VerifyCancelNoIdentity},
+			[]string{"The other app did not confirm an encryption identity, so the user is still unverified."},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			tc.v.TxnID, tc.v.UserID, tc.v.RoomID = "$request", bob, "!dm:example.org"
+			app := startUnverified(t, nsgotest.Size(900, 640), func(s *state.Store) {
+				s.Account.Verified = true
+				s.Verification = tc.v
+			})
+			app.Settle()
+			requireTexts(t, app, append(tc.want, "User Verification")...)
+		})
+	}
+}
+
+func TestVerificationRequestStaysOutOfStatusGroups(t *testing.T) {
+	now := time.Now()
+	raw := make([]*state.Message, 0, 2*chatStatusGroupThreshold+3)
+	for i := range 2*chatStatusGroupThreshold + 3 {
+		m := &state.Message{EventID: id.EventID(fmt.Sprintf("$%d", i)), Sender: "@alice:example.org", Timestamp: now.Add(time.Duration(i) * time.Second), IsStatus: true, StatusKind: state.StatusMemberJoined}
+		if i == chatStatusGroupThreshold+1 {
+			m.EventID, m.StatusKind, m.StatusTarget = "$request", state.StatusVerificationRequest, "@me:example.org"
+		}
+		raw = append(raw, m)
+	}
+	rows := buildChatTimelineModel(chatTimelineSource{RoomID: "!r:example.org", Raw: raw}).Rows
+	if !slices.ContainsFunc(rows, func(r chatRow) bool { return r.Kind == chatRowStatus && r.Msg != nil && r.Msg.EventID == "$request" }) {
+		t.Fatalf("verification request has no row of its own in %d rows", len(rows))
+	}
+}
+
+func TestVerifyDeviceScansTheirCode(t *testing.T) {
+	a, app := startUnverifiedApp(t, nsgotest.Size(360, 720), func(s *state.Store) {
+		s.Verification = state.Verification{
+			TxnID:          "txn",
+			Phase:          state.VerificationScanQR,
+			DeviceName:     "Phone",
+			ScanAvailable:  true,
+			EmojiAvailable: true,
+		}
+	}, nil)
+	app.SetEnvironment(core.Environment{ScanCode: true})
+	app.ScanCode = func(nsgotest.CodeScan) (*core.ScannedCode, error) {
+		return &core.ScannedCode{Kind: core.CodeQR, Bytes: []byte("MATRIX\x02\x01")}, nil
+	}
+	app.Settle()
+	requireTexts(t, app, "Scan Their Code", "Scan the code that Phone shows.", "Compare Emoji Instead")
+	app.Press("text:Scan Code")
+	app.Settle()
+	if len(app.Scans) != 1 {
+		t.Fatalf("scans = %d, want 1", len(app.Scans))
+	}
+	if a.scannedText.Get() != "" {
+		t.Fatal("a verification code should not show as scanned text")
+	}
+}
+
+func TestVerifyDeviceOffersScanningOnlyWithAScanner(t *testing.T) {
+	v := state.Verification{TxnID: "txn", Phase: state.VerificationShowQR, DeviceName: "Phone", QRCode: []byte("MATRIX\x02\x02\x00\x03txn0123456789abcdef"), ScanAvailable: true}
+	app := startUnverified(t, nsgotest.Size(360, 720), func(s *state.Store) { s.Verification = v })
+	app.Find("text:Scan this code with Phone.")
+	if app.Exists("text:Scan Their Code") {
+		t.Fatal("a device without a scanner offers to scan their code")
+	}
+	app.SetEnvironment(core.Environment{ScanCode: true})
+	app.Settle()
+	app.Find("text:Scan Their Code")
+}
+
+func TestVerifyDeviceWaitsForTheScanToBeConfirmed(t *testing.T) {
+	app := startUnverified(t, nsgotest.Size(360, 720), func(s *state.Store) {
+		s.Verification = state.Verification{TxnID: "txn", Phase: state.VerificationScanned, DeviceName: "Phone"}
+	})
+	requireTexts(t, app, "Confirm the scan on Phone too.", "Cancel")
 }

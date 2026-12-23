@@ -858,7 +858,14 @@ const (
 	// list rules, described by Message.PolicyRule.
 	StatusPolicyRuleSet
 	StatusPolicyRuleRemoved
+	// StatusVerificationRequest asks StatusTarget to verify the sender.
+	StatusVerificationRequest
 )
+
+// IsJoinLeave reports whether k is a member joining, or leaving on their own.
+func (k StatusKind) IsJoinLeave() bool {
+	return k == StatusMemberJoined || k == StatusMemberLeft
+}
 
 // IsCall reports whether k represents a VoIP call lifecycle event.
 func (k StatusKind) IsCall() bool {
@@ -877,6 +884,12 @@ func (k StatusKind) IsCall() bool {
 	default:
 		return false
 	}
+}
+
+// IsUserEvent reports whether k is something a user sent, such as a call or a
+// verification request, rather than a change to the room.
+func (k StatusKind) IsUserEvent() bool {
+	return k.IsCall() || k == StatusVerificationRequest
 }
 
 // Member represents a room participant in the right sidebar.
@@ -1004,6 +1017,12 @@ const (
 	VerificationWaiting
 	// VerificationShowQR: the other device can scan the QR code shown here.
 	VerificationShowQR
+	// VerificationScanQR: this device can scan the QR code the other device
+	// shows, which cannot scan one.
+	VerificationScanQR
+	// VerificationScanned: this device scanned the other device's QR code;
+	// waiting for the other device to confirm the scan.
+	VerificationScanned
 	// VerificationConfirmScan: the other device scanned the QR code; the user
 	// confirms that it reports success.
 	VerificationConfirmScan
@@ -1015,6 +1034,8 @@ const (
 	// from the other device.
 	VerificationFinishing
 	VerificationCancelled
+	// VerificationVerified: another user was verified.
+	VerificationVerified
 )
 
 // SASEmoji is one of the short authentication string emoji with its spec name.
@@ -1028,11 +1049,17 @@ type Verification struct {
 	TxnID    id.VerificationTransactionID
 	Phase    VerificationPhase
 	Incoming bool
+	// UserID and RoomID are set when verifying another user, who is asked in
+	// that room. They are empty when verifying the user's own devices.
+	UserID id.UserID
+	RoomID id.RoomID
 	// DeviceID and DeviceName identify the other device once it is known.
 	DeviceID   id.DeviceID
 	DeviceName string
 	// QRCode is the payload to show in VerificationShowQR.
 	QRCode []byte
+	// ScanAvailable is true when this device can scan the other device's QR code.
+	ScanAvailable bool
 	// EmojiAvailable is false when the other device can only scan the QR code.
 	EmojiAvailable bool
 	// Emojis is empty when the other device only supports decimals.
@@ -1052,21 +1079,29 @@ const (
 	VerifyCancelUser
 	VerifyCancelUnsupported
 	VerifyCancelKeyTransfer
+	// VerifyCancelNoIdentity: the other side proved its device but not its user.
+	VerifyCancelNoIdentity
 	VerifyCancelOther
 )
 
 // Equal reports whether v and o render the same.
 func (v Verification) Equal(o Verification) bool {
 	return v.TxnID == o.TxnID && v.Phase == o.Phase && v.Incoming == o.Incoming &&
-		v.DeviceID == o.DeviceID &&
+		v.UserID == o.UserID && v.RoomID == o.RoomID && v.DeviceID == o.DeviceID &&
 		v.DeviceName == o.DeviceName && v.CancelKind == o.CancelKind &&
-		bytes.Equal(v.QRCode, o.QRCode) && v.EmojiAvailable == o.EmojiAvailable &&
+		bytes.Equal(v.QRCode, o.QRCode) && v.ScanAvailable == o.ScanAvailable && v.EmojiAvailable == o.EmojiAvailable &&
 		slices.Equal(v.Emojis, o.Emojis) && slices.Equal(v.Decimals, o.Decimals)
+}
+
+// OffersQRCode reports whether the users may verify by a QR code in phase p:
+// one shows a code and the other scans it.
+func (p VerificationPhase) OffersQRCode() bool {
+	return p == VerificationShowQR || p == VerificationScanQR
 }
 
 // Active reports whether a verification is in progress and needs the user's attention.
 func (v Verification) Active() bool {
-	return v.Phase != VerificationIdle && v.Phase != VerificationCancelled
+	return v.Phase != VerificationIdle && v.Phase != VerificationCancelled && v.Phase != VerificationVerified
 }
 
 // SearchHit represents a local FTS or room message search result.

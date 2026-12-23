@@ -8,6 +8,7 @@ import (
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
+	"github.com/nsgo-dev/nsgo/screencapture"
 
 	"crychic/internal/locales"
 )
@@ -87,6 +88,9 @@ type settingsEntry struct {
 	anchor func(locales.Messages) string
 	// developer entries are listed only in developer mode.
 	developer bool
+	// shown reports whether the tab shows the row or group the entry reveals,
+	// nil for always.
+	shown func(*core.Scope) bool
 }
 
 // settingsEntries are the settings the search palette finds. Each anchor
@@ -107,6 +111,7 @@ var settingsEntries = []settingsEntry{
 	{tab: "general", label: locales.Messages.SettingsSendKey, anchor: locales.Messages.SettingsSendKey},
 	{tab: "general", label: locales.Messages.SettingsPublicRoomSearch, anchor: locales.Messages.SettingsPublicRoomSearch},
 	{tab: "general", label: locales.Messages.SettingsNameDisambiguation, anchor: locales.Messages.SettingsNameDisambiguation},
+	{tab: "general", label: locales.Messages.SettingsShowJoinLeaves, anchor: locales.Messages.SettingsShowJoinLeaves},
 	{tab: "general", label: locales.Messages.SettingsSearchServers, anchor: locales.Messages.SettingsSearchServers},
 	{tab: "interface", label: locales.Messages.SettingsTabInterface},
 	{tab: "interface", label: locales.Messages.AppearanceMode, anchor: locales.Messages.AppearanceMode},
@@ -114,10 +119,10 @@ var settingsEntries = []settingsEntry{
 	{tab: "interface", label: locales.Messages.AppearanceColorScheme, anchor: locales.Messages.AppearanceColorScheme},
 	{tab: "interface", label: locales.Messages.AppearanceContrast, anchor: locales.Messages.AppearanceContrast},
 	{tab: "interface", label: locales.Messages.AppearanceAccent, anchor: locales.Messages.AppearanceAccent},
-	{tab: "interface", label: locales.Messages.SettingsFonts, anchor: locales.Messages.SettingsFonts},
-	{tab: "interface", label: locales.Messages.SettingsFontInterface, anchor: locales.Messages.SettingsFontInterface},
-	{tab: "interface", label: locales.Messages.SettingsFontChat, anchor: locales.Messages.SettingsFontChat},
-	{tab: "interface", label: locales.Messages.SettingsFontMonospace, anchor: locales.Messages.SettingsFontMonospace},
+	{tab: "interface", label: locales.Messages.SettingsFonts, anchor: locales.Messages.SettingsFonts, shown: systemFontsListed},
+	{tab: "interface", label: locales.Messages.SettingsFontInterface, anchor: locales.Messages.SettingsFontInterface, shown: systemFontsListed},
+	{tab: "interface", label: locales.Messages.SettingsFontChat, anchor: locales.Messages.SettingsFontChat, shown: systemFontsListed},
+	{tab: "interface", label: locales.Messages.SettingsFontMonospace, anchor: locales.Messages.SettingsFontMonospace, shown: systemFontsListed},
 	{tab: "interface", label: locales.Messages.SettingsChatTextScale, anchor: locales.Messages.SettingsChatTextScale},
 	{tab: "interface", label: locales.Messages.SettingsChatImageScale, anchor: locales.Messages.SettingsChatImageScale},
 	{tab: "interface", label: locales.Messages.SettingsChatMessageGroupGap, anchor: locales.Messages.SettingsChatMessageGroupGap},
@@ -139,11 +144,11 @@ var settingsEntries = []settingsEntry{
 
 	{tab: "voice", label: locales.Messages.SettingsTabVoice},
 	{tab: "voice", label: locales.Messages.SettingsCamera, anchor: locales.Messages.SettingsCameraDevice},
-	{tab: "voice", label: locales.Messages.SettingsScreenSharing, anchor: locales.Messages.SettingsScreenSharing},
-	{tab: "voice", label: locales.Messages.SettingsScreenAudio, anchor: locales.Messages.SettingsScreenAudio},
-	{tab: "voice", label: locales.Messages.CallMicrophone, anchor: locales.Messages.CallMicrophone},
+	{tab: "voice", label: locales.Messages.SettingsScreenSharing, anchor: locales.Messages.SettingsScreenSharing, shown: screencapture.Supported},
+	{tab: "voice", label: locales.Messages.SettingsScreenAudio, anchor: locales.Messages.SettingsScreenAudio, shown: screenAudioSettingShown},
+	{tab: "voice", label: locales.Messages.CallMicrophone, anchor: locales.Messages.SettingsVoiceDevices},
 	{tab: "voice", label: locales.Messages.SettingsVoiceEcho, anchor: locales.Messages.SettingsVoiceEcho},
-	{tab: "voice", label: locales.Messages.SettingsVoicePushToTalk, anchor: locales.Messages.SettingsVoiceInputMode},
+	{tab: "voice", label: locales.Messages.SettingsVoicePushToTalk, anchor: locales.Messages.SettingsVoiceInputMode, shown: hardwareKeyboard},
 	{tab: "voice", label: locales.Messages.SettingsVoiceRingtone, anchor: locales.Messages.SettingsVoiceRingtone},
 	{tab: "voice", label: locales.Messages.SettingsVoiceCues, anchor: locales.Messages.SettingsVoiceCues},
 	{tab: "notifications", label: locales.Messages.SettingsTabNotifications},
@@ -238,7 +243,7 @@ func (a *App) paletteSettings(cx *core.Scope) []paletteAction {
 	msgs, en := locales.For(cx), locales.In("en")
 	acts := make([]paletteAction, 0, len(settingsEntries))
 	for i, e := range settingsEntries {
-		if e.developer && !dev {
+		if e.developer && !dev || e.shown != nil && !e.shown(cx) {
 			continue
 		}
 		act := namedAction(cx, "setting-"+e.tab+"-"+e.label(en), e.label, settingsIcon(e.tab), func() { a.openSettingsEntry(locales.For(cx), settingsEntries[i]) })

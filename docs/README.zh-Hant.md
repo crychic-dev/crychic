@@ -6,10 +6,9 @@
 
 [![CI](https://github.com/crychic-dev/crychic/actions/workflows/ci.yml/badge.svg)](https://github.com/crychic-dev/crychic/actions/workflows/ci.yml)
 [![Go](https://img.shields.io/github/go-mod/go-version/crychic-dev/crychic)](../go.mod)
-![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey)
 [![License](https://img.shields.io/github/license/crychic-dev/crychic)](../LICENSE)
 
-[English](../README.md) · [简体中文](README.zh-Hans.md)
+[English](../README.md) · [简体中文](README.zh-Hans.md) · [日本語](README.ja.md)
 
 </div>
 

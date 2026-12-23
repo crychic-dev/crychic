@@ -54,6 +54,7 @@ type chatUnreadDivider struct {
 // chatTimelineSource is the raw store snapshot fed into buildChatTimelineModel.
 type chatTimelineSource struct {
 	IgnoredMode    config.IgnoredMessageMode
+	HideJoinLeaves bool
 	RoomID         id.RoomID
 	FocusedSession uint64
 	FocusTargetID  id.EventID
@@ -180,11 +181,12 @@ func buildChatTimelineModel(src chatTimelineSource) *chatTimelineModel {
 		Source:           src,
 		UnreadDividerRow: -1,
 	}
-	if !src.IgnoredMode.ShowsPlaceholder() {
-		ignored := func(m *state.Message) bool { return m != nil && m.IsIgnored }
-		if slices.ContainsFunc(src.Raw, ignored) {
-			src.Raw = slices.DeleteFunc(slices.Clone(src.Raw), ignored)
-		}
+	hideIgnored := !src.IgnoredMode.ShowsPlaceholder()
+	hidden := func(m *state.Message) bool {
+		return m != nil && (hideIgnored && m.IsIgnored || src.HideJoinLeaves && m.StatusKind.IsJoinLeave())
+	}
+	if slices.ContainsFunc(src.Raw, hidden) {
+		src.Raw = slices.DeleteFunc(slices.Clone(src.Raw), hidden)
 	}
 	raw := src.Raw
 	if len(raw) == 0 {
@@ -246,9 +248,9 @@ func buildChatTimelineModel(src chatTimelineSource) *chatTimelineModel {
 			prevTS = time.Time{}
 			headIdx = -1
 
-			// Call lifecycle events stay individually visible so missed or active
-			// calls are never buried inside a collapsed "room updates" group.
-			if cur.StatusKind.IsCall() {
+			// Calls and verification requests stay individually visible so they
+			// are never buried inside a collapsed "room updates" group.
+			if cur.StatusKind.IsUserEvent() {
 				rowIdx := len(rows)
 				var realID id.EventID
 				var readMsg *state.Message
@@ -281,7 +283,7 @@ func buildChatTimelineModel(src chatTimelineSource) *chatTimelineModel {
 			}
 
 			j := i + 1
-			for j < len(raw) && j != dividerAt && j != nextDay() && raw[j] != nil && raw[j].IsStatus && !raw[j].StatusKind.IsCall() {
+			for j < len(raw) && j != dividerAt && j != nextDay() && raw[j] != nil && raw[j].IsStatus && !raw[j].StatusKind.IsUserEvent() {
 				j++
 			}
 			run := raw[i:j]

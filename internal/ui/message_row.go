@@ -25,6 +25,9 @@ import (
 	"maunium.net/go/mautrix/id"
 )
 
+// inlineMediaRadius is the corner radius of a picture in the timeline.
+const inlineMediaRadius core.Points = 10
+
 // messageRow renders one timeline row bound solely to its per-row snapshot
 // signal. onHeadBodyLayout hears where a group head row's body, which its
 // avatar aligns to, starts below any reply preview.
@@ -565,12 +568,28 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 	}
 
 	forwardNode := a.forwardAttribution(msgAt)
-	swipeX := core.NewAnimatedValue(cx, 0)
-	swipeProgress := core.NewSignal[float32](cx, 0)
+	swipe := newHorizontalSwipe(cx, horizontalSwipeConfig{
+		CanSwipeLeft: func() bool {
+			m := msgAt()
+			return m != nil && m.EventID != "" && !a.hasSelectedMessagesUntracked() && !a.isReadOnlyRoom(m.RoomID)
+		},
+		OnBegin: a.noteInput,
+		OnCommitLeft: func() {
+			m := msgAt()
+			if m == nil || m.EventID == "" {
+				return
+			}
+			cs := a.composerForMessage(m)
+			if slot.inThread {
+				cs = a.threadComposer
+			}
+			a.startReplyToMessage(cs, m)
+		},
+	})
 	rowHovered := core.NewSignal(cx, false)
 	swipeLeftFade := func() core.Node {
 		return core.Show{
-			When: func() bool { return swipeProgress.Get() > 0 },
+			When: func() bool { return swipe.Progress.Get() > 0 },
 			Then: func(*core.Scope) core.Node {
 				return core.View{
 					StyleFunc: func() core.Style {
@@ -589,7 +608,7 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 							Left:          core.Pt(0),
 							Width:         core.Pt(uiPt(28)),
 							PointerEvents: core.PointerEventsNone,
-							Opacity:       core.Alpha(clamp01(swipeProgress.Get() * 3)),
+							Opacity:       core.Alpha(clamp01(swipe.Progress.Get() * 3)),
 							Gradients: []core.Gradient{{
 								Angle: 90,
 								Stops: []core.ColorStop{
@@ -651,7 +670,7 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 									Direction:  core.Row,
 									AlignItems: core.AlignCenter,
 									Gap:        uiPt(7),
-									Animated:   &core.AnimatedStyle{TranslateX: swipeX},
+									Animated:   &core.AnimatedStyle{TranslateX: swipe.TranslateX},
 								},
 								Children: []core.Node{
 									// Individual interactive pill for the replied-to user
@@ -977,13 +996,16 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 		When: func() bool { return len(reactionsFn()) > 0 },
 		Then: func(cx *core.Scope) core.Node {
 			return core.View{
-				Style: core.Style{
-					Direction: core.Row,
-					Wrap:      core.Wrap,
-					Gap:       uiPt(6),
-					Margin:    core.Edges{Top: uiPt(5)},
-					MinWidth:  core.Pt(0),
-					MaxWidth:  core.Pct(100),
+				StyleFunc: func() core.Style {
+					return core.Style{
+						Direction:     core.Row,
+						Wrap:          core.Wrap,
+						Gap:           uiPt(6),
+						Margin:        core.Edges{Top: uiPt(5)},
+						MinWidth:      core.Pt(0),
+						MaxWidth:      core.Pct(100),
+						PointerEvents: a.messageContentPointerEvents(),
+					}
 				},
 				Children: []core.Node{
 					core.Each(reactionsFn, func(r state.Reaction) string { return r.Key }, func(cx *core.Scope, item func() state.Reaction, _ func() int) core.Node {
@@ -1150,8 +1172,10 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 				return media.MessageMediaRef(m, inlineImageMaxEdge)
 			}, nil)
 
+			var mediaRef core.Ref
 			return core.View{
 				TestID: "message-media",
+				Ref:    &mediaRef,
 				LabelFunc: func() string {
 					if !shown() {
 						return locales.MediaShowHidden(cx)
@@ -1174,7 +1198,7 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 						a.revealMedia(m)
 						return
 					}
-					a.lightbox.Set(lightboxTargetFromMessage(m))
+					a.openLightboxFrom(cx, lightboxTargetFromMessage(m), &mediaRef, 0, uiPt(inlineMediaRadius))
 				},
 				StyleFunc: func() core.Style {
 					p := a.roles()
@@ -1199,13 +1223,14 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 						Height:         core.Pt(h),
 						Margin:         core.Edges{Top: uiPt(4), Bottom: uiPt(2)},
 						Position:       core.Relative,
-						CornerRadius:   uiPt(10),
+						CornerRadius:   uiPt(inlineMediaRadius),
 						Overflow:       core.Hidden,
 						Background:     bg,
 						BorderWidth:    bw,
 						BorderColor:    p.Border,
 						AlignItems:     core.AlignCenter,
 						JustifyContent: core.JustifyCenter,
+						PointerEvents:  a.messageContentPointerEvents(),
 					}
 				},
 				Children: []core.Node{
@@ -1267,13 +1292,14 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 				StyleFunc: func() core.Style {
 					p := a.roles()
 					return core.Style{
-						MaxWidth:     core.Pt(uiPt(360)),
-						Padding:      edgesXY(uiPt(4), uiPt(4)),
-						Margin:       core.Edges{Top: uiPt(4), Bottom: uiPt(2)},
-						CornerRadius: uiPt(10),
-						Background:   p.Card,
-						BorderWidth:  1,
-						BorderColor:  p.Border,
+						MaxWidth:      core.Pt(uiPt(360)),
+						Padding:       edgesXY(uiPt(4), uiPt(4)),
+						Margin:        core.Edges{Top: uiPt(4), Bottom: uiPt(2)},
+						CornerRadius:  uiPt(10),
+						Background:    p.Card,
+						BorderWidth:   1,
+						BorderColor:   p.Border,
+						PointerEvents: a.messageContentPointerEvents(),
 					}
 				},
 				Children: []core.Node{
@@ -1487,17 +1513,18 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 				StyleFunc: func() core.Style {
 					p := a.roles()
 					return core.Style{
-						MaxWidth:     core.Pt(uiPt(360)),
-						Direction:    core.Row,
-						AlignItems:   core.AlignCenter,
-						Gap:          uiPt(10),
-						Padding:      edgesXY(uiPt(11), uiPt(9)),
-						Margin:       core.Edges{Top: uiPt(4), Bottom: uiPt(2)},
-						CornerRadius: uiPt(10),
-						Background:   p.Card,
-						BorderWidth:  1,
-						BorderColor:  p.Border,
-						Hover:        &core.Style{Background: p.Hover},
+						MaxWidth:      core.Pt(uiPt(360)),
+						Direction:     core.Row,
+						AlignItems:    core.AlignCenter,
+						Gap:           uiPt(10),
+						Padding:       edgesXY(uiPt(11), uiPt(9)),
+						Margin:        core.Edges{Top: uiPt(4), Bottom: uiPt(2)},
+						CornerRadius:  uiPt(10),
+						Background:    p.Card,
+						BorderWidth:   1,
+						BorderColor:   p.Border,
+						Hover:         &core.Style{Background: p.Hover},
+						PointerEvents: a.messageContentPointerEvents(),
 					}
 				},
 				Children: []core.Node{
@@ -1761,14 +1788,15 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 				StyleFunc: func() core.Style {
 					p := a.roles()
 					return core.Style{
-						AlignSelf:    core.AlignStart,
-						MaxWidth:     core.Pt(uiPt(360)),
-						Margin:       core.Edges{Top: uiPt(4), Bottom: uiPt(2)},
-						CornerRadius: uiPt(10),
-						Overflow:     core.Hidden,
-						Background:   p.Card,
-						BorderWidth:  1,
-						BorderColor:  p.Border,
+						AlignSelf:     core.AlignStart,
+						MaxWidth:      core.Pt(uiPt(360)),
+						Margin:        core.Edges{Top: uiPt(4), Bottom: uiPt(2)},
+						CornerRadius:  uiPt(10),
+						Overflow:      core.Hidden,
+						Background:    p.Card,
+						BorderWidth:   1,
+						BorderColor:   p.Border,
+						PointerEvents: a.messageContentPointerEvents(),
 					}
 				},
 				Children: []core.Node{
@@ -1788,6 +1816,27 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 	}
 
 	selectedText := core.NewSignal(cx, "")
+	selectionBounds := core.NewSignal(cx, core.Bounds{})
+	bodySelectionRef := new(core.Ref)
+	senderSelectionRef := new(core.Ref)
+	updateTextSelectionFor := func(ref *core.Ref) func(core.TextSelection) {
+		return func(sel core.TextSelection) {
+			selectedText.Set(sel.Text)
+			if sel.Text == "" || sel.Bounds.Size.Height <= 0 {
+				selectionBounds.Set(core.Bounds{})
+				return
+			}
+			if vb, ok := ref.Bounds(); ok {
+				b := sel.Bounds
+				b.Origin.X += vb.Origin.X
+				b.Origin.Y += vb.Origin.Y
+				selectionBounds.Set(b)
+			} else {
+				selectionBounds.Set(core.Bounds{})
+			}
+		}
+	}
+	updateTextSelection := updateTextSelectionFor(bodySelectionRef)
 	rowSelected := core.NewMemo(cx, func() bool {
 		if m := msgAt(); m != nil {
 			return a.isMessageSelected(m.EventID)
@@ -1818,88 +1867,128 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 		}
 	}
 
-	const (
-		swipeReplyMinHorizRatio = float32(2.5) // ~21.8° cone from horizontal
-		swipeReplyThreshold     = core.Points(44)
-		swipeReplyMaxPull       = core.Points(56)
-	)
-	swipeArmed := core.NewSignal(cx, false)
-	var swipeActive bool
-	var swipeRawX float64
+	var openMenuAt func(core.Point)
+	rowRef := new(core.Ref)
 
-	applySwipeDelta := func(dx core.Points) {
-		swipeRawX += float64(dx)
-		if swipeRawX > 0 {
-			swipeRawX = 0
+	// Touch hold state: enters selection mode (or selects an unselected row)
+	// after holding a finger still for 450ms, without triggering on reaction pills
+	// or already-selected rows (which reserve long-touch for text selection).
+	const (
+		touchSelectHold        = 450 * time.Millisecond
+		touchSelectSlopSquared = core.Points(64) // 8pt
+	)
+	var (
+		touchHoldStop  func() bool
+		touchHoldAt    core.Point
+		touchHoldFired bool
+	)
+	cancelTouchHold := func() {
+		if touchHoldStop != nil {
+			touchHoldStop()
+			touchHoldStop = nil
 		}
-		maxPull := float64(uiPt(swipeReplyMaxPull))
-		threshold := float64(uiPt(swipeReplyThreshold))
-		visualX := core.RubberBandClamp(swipeRawX, -maxPull, 0, maxPull*1.5)
-		swipeX.Set(visualX)
-		swipeProgress.Set(clamp01(float32(-visualX / threshold)))
-		swipeArmed.Set(-visualX >= threshold)
 	}
-	resetSwipe := func(animate bool) {
-		swipeActive = false
-		swipeRawX = 0
-		if animate && !core.Untracked(cx, cx.Env().ReduceMotion) {
-			cx.StartAnimation(core.Spring(swipeX, 0, core.SpringConfig{Stiffness: 340, Damping: 32, Mass: 1}), nil)
-		} else {
-			swipeX.Set(0)
-		}
-		swipeProgress.Set(0)
-		swipeArmed.Set(false)
-	}
-	onRowWheel := func(ev core.WheelEvent) bool {
-		if !ev.Touchpad {
-			return false
-		}
-		m := msgAt()
-		canReply := m != nil && m.EventID != "" && !a.hasSelectedMessagesUntracked() && !a.isReadOnlyRoom(m.RoomID)
-		switch ev.Phase {
-		case core.GestureBegan:
-			if !canReply {
-				return false
-			}
-			a.noteInput()
-			swipeX.Stop()
-			swipeActive = true
-			swipeRawX = 0
-			if ev.Delta.X != 0 {
-				applySwipeDelta(ev.Delta.X)
-			}
-		case core.GestureChanged:
-			if !swipeActive {
-				return false
-			}
-			if !canReply {
-				resetSwipe(true)
-				return true
-			}
-			applySwipeDelta(ev.Delta.X)
-		case core.GestureEnded, core.GestureCancelled:
-			if !swipeActive {
-				return false
-			}
-			committed := ev.Phase == core.GestureEnded && swipeArmed.GetUntracked() && canReply
-			resetSwipe(true)
-			if committed {
-				cs := a.composerForMessage(m)
-				if slot.inThread {
-					cs = a.threadComposer
-				}
-				a.startReplyToMessage(cs, m)
-			}
-		}
-		return true
-	}
+	cx.Cleanup(cancelTouchHold)
+
+	// Per-press interaction flags for rowView:
+	//   selDragged:       mouse OnPressDown already toggled & started drag-paint.
+	//   dismissedMenu:    this press dismissed an open context menu via pressOutside.
+	//   textClickArmed:   mouse-down landed on a selected row and was NOT handled by
+	//                     OnPressDown (i.e. selectPress took it on selectable text),
+	//                     so a stationary MouseUp toggles deselection cleanly once.
+	var (
+		selDragged     bool
+		dismissedMenu  bool
+		textClickArmed bool
+		textClickStart core.Point
+	)
 
 	rowView := core.View{
-		TestID:  "message-row",
-		OnWheel: onRowWheel,
-		WheelActivation: core.WheelActivation{
-			TouchpadOnly:       true,
-			MinHorizontalRatio: swipeReplyMinHorizRatio,
+		Ref:    rowRef,
+		TestID: "message-row",
+		OnTouch: func(e core.TouchEvent) {
+			if len(e.Touches) == 0 || e.Touches[0].Pointer != core.PointerTouch {
+				cancelTouchHold()
+				return
+			}
+			at := e.Touches[0].PagePosition
+			switch e.Phase {
+			case core.TouchStart:
+				cancelTouchHold()
+				touchHoldFired = false
+				if len(e.Touches) != 1 || a.reactionPillTouchActive {
+					return
+				}
+				m := msgAt()
+				if m == nil || m.EventID == "" || a.isMessageSelected(m.EventID) {
+					return
+				}
+				touchHoldAt = at
+				touchHoldStop = cx.AfterFunc(touchSelectHold, func() {
+					touchHoldStop = nil
+					cur := msgAt()
+					if cur == nil || cur.EventID == "" || a.isMessageSelected(cur.EventID) {
+						return
+					}
+					touchHoldFired = true
+					a.noteInput()
+					cx.ClearTextSelection()
+					rowRef.CancelPress()
+					if !a.hasSelectedMessagesUntracked() {
+						a.holdSelectionStart(cur.EventID)
+						a.startMessageSelection(cx, cur.EventID)
+						return
+					}
+					a.toggleMessageSelection(cur.EventID)
+				})
+			case core.TouchMove:
+				if dx, dy := at.X-touchHoldAt.X, at.Y-touchHoldAt.Y; dx*dx+dy*dy > uiPt(touchSelectSlopSquared) {
+					cancelTouchHold()
+				}
+			default:
+				cancelTouchHold()
+			}
+		},
+		OnPressDown: func(e core.PressEvent) {
+			selDragged = false
+			textClickArmed = false
+			dismissedMenu = a.suppressTouchMenuOnPress
+			a.suppressTouchMenuOnPress = false
+			if a.hasSelectedMessagesUntracked() && e.Pointer != core.PointerTouch {
+				if m := msgAt(); m != nil && m.EventID != "" {
+					selDragged = a.beginSelectionDrag(m.RoomID, m.EventID)
+				}
+			}
+		},
+		OnPressUp: func(e core.PressEvent) {
+			if a.hasSelectedMessagesUntracked() && e.Pointer != core.PointerTouch {
+				a.endSelectionDrag()
+			}
+		},
+		OnPress: func(e core.PressEvent) {
+			if touchHoldFired {
+				touchHoldFired = false
+				return
+			}
+			if dismissedMenu {
+				dismissedMenu = false
+				return
+			}
+			if a.hasSelectedMessagesUntracked() {
+				if !selDragged {
+					if m := msgAt(); m != nil && m.EventID != "" {
+						a.toggleMessageSelection(m.EventID)
+					}
+				}
+				selDragged = false
+				return
+			}
+			if e.Pointer == core.PointerTouch {
+				a.noteInput()
+				if openMenuAt != nil {
+					openMenuAt(e.PagePosition)
+				}
+			}
 		},
 		OnMouseDown: func(e core.MouseButtonEvent) {
 			if a.backMouseButton(cx, e) {
@@ -1916,11 +2005,29 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 				}
 				return
 			}
+			textClickArmed = false
+			if e.Button == core.MouseButtonLeft && a.hasSelectedMessagesUntracked() {
+				if m := msgAt(); m != nil && m.EventID != "" && a.isMessageSelected(m.EventID) {
+					textClickArmed = true
+					textClickStart = e.PagePosition
+				}
+			}
 			if m := msgAt(); m != nil && m.EventID != "" {
 				a.handleMessageRowMouseDown(m.RoomID, m.EventID, e)
 			}
 		},
 		OnMouseUp: func(e core.MouseButtonEvent) {
+			if e.Button == core.MouseButtonLeft && textClickArmed {
+				textClickArmed = false
+				if a.hasSelectedMessagesUntracked() && selectedText.GetUntracked() == "" {
+					dx, dy := e.PagePosition.X-textClickStart.X, e.PagePosition.Y-textClickStart.Y
+					if dx*dx+dy*dy <= uiPt(36) {
+						if m := msgAt(); m != nil && m.EventID != "" {
+							a.toggleMessageSelection(m.EventID)
+						}
+					}
+				}
+			}
 			a.handleMessageRowMouseUp(e)
 		},
 		OnMouseEnter: rowMouseEnter,
@@ -1991,11 +2098,15 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 					}
 				},
 				StyleFunc: func() core.Style {
+					pe := a.messageContentPointerEvents()
+					if a.hasSelectedMessages() && isMsgSelected() {
+						pe = core.PointerEventsBoxNone
+					}
 					s := core.Style{
 						Direction:     core.Row,
 						AlignItems:    core.AlignStart,
 						Gap:           uiPt(messageAvatarGap),
-						PointerEvents: a.messageContentPointerEvents(),
+						PointerEvents: pe,
 					}
 					// A headerless emote head row still holds its avatar.
 					if !isCompact() && emoteReplacesHeader(msgAt()) {
@@ -2060,7 +2171,7 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 							core.View{
 								Style: core.Style{
 									Gap:      uiPt(2),
-									Animated: &core.AnimatedStyle{TranslateX: swipeX},
+									Animated: &core.AnimatedStyle{TranslateX: swipe.TranslateX},
 								},
 								Children: []core.Node{
 									// Header: Sender + Timestamp (only for the first message in a group)
@@ -2068,10 +2179,17 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 										When: func() bool { return !isCompact() && !emoteReplacesHeader(msgAt()) },
 										Then: func(cx *core.Scope) core.Node {
 											return core.View{
-												Style: core.Style{
-													Direction:  core.Row,
-													AlignItems: core.AlignBaseline,
-													Gap:        uiPt(8),
+												StyleFunc: func() core.Style {
+													pe := a.messageContentPointerEvents()
+													if a.hasSelectedMessages() && isMsgSelected() {
+														pe = core.PointerEventsBoxNone
+													}
+													return core.Style{
+														Direction:     core.Row,
+														AlignItems:    core.AlignBaseline,
+														Gap:           uiPt(8),
+														PointerEvents: pe,
+													}
 												},
 												Children: []core.Node{
 													core.View{
@@ -2083,52 +2201,97 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 															MinWidth:   core.Pt(0),
 														},
 														Children: []core.Node{
-															a.adwUserContextMenu(
-																cx,
-																core.Style{FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)},
-																senderIDFn,
-																msgRoomIDFn,
-																core.View{
-																	LabelFunc: func() string { return locales.MsgViewUserDetails(cx) },
-																	OnPress: func(core.PressEvent) {
-																		if m := msgAt(); m != nil && m.Sender != "" {
-																			a.openUserDetails(cx, m.Sender, m.RoomID)
-																		}
-																	},
-																	Style: core.Style{
-																		FlexShrink:   core.Shrink(1),
-																		MinWidth:     core.Pt(0),
-																		MaxWidth:     core.Pct(100),
-																		CornerRadius: uiPt(4),
-																		Hover:        &core.Style{Opacity: core.Alpha(0.82)},
-																	},
-																	Children: []core.Node{
-																		core.Text{
-																			ContentFunc: func() string {
-																				if m := msgAt(); m != nil {
-																					return m.DisplayAccount().DisplayName()
-																				}
-																				return ""
-																			},
-																			MaxLines:      1,
-																			EllipsizeMode: core.EllipsizeTail,
-																			StyleFunc: func() core.Style {
-																				idx := 0
-																				if m := msgAt(); m != nil {
-																					idx = m.DisplayAccount().ColorIndex()
-																				}
-																				return core.Style{
-																					FlexShrink: core.Shrink(1),
-																					MinWidth:   core.Pt(0),
-																					FontSize:   a.chatTextPt(uiPt(14)),
-																					FontWeight: core.FontWeightBold,
-																					Color:      a.roles().IdentityColor(idx),
-																				}
+															core.Show{
+																When: a.hasSelectedMessages,
+																Then: func(selCx *core.Scope) core.Node {
+																	return core.View{
+																		Ref:             senderSelectionRef,
+																		Selectable:      true,
+																		OnTextSelection: updateTextSelectionFor(senderSelectionRef),
+																		Style: core.Style{
+																			FlexShrink: core.Shrink(1),
+																			MinWidth:   core.Pt(0),
+																			MaxWidth:   core.Pct(100),
+																		},
+																		Children: []core.Node{
+																			core.Text{
+																				TestID: "message-sender-selectable",
+																				ContentFunc: func() string {
+																					if m := msgAt(); m != nil {
+																						return m.DisplayAccount().DisplayName()
+																					}
+																					return ""
+																				},
+																				MaxLines:      1,
+																				EllipsizeMode: core.EllipsizeTail,
+																				Selectable:    core.SelectableOn,
+																				StyleFunc: func() core.Style {
+																					idx := 0
+																					if m := msgAt(); m != nil {
+																						idx = m.DisplayAccount().ColorIndex()
+																					}
+																					return core.Style{
+																						FlexShrink:     core.Shrink(1),
+																						MinWidth:       core.Pt(0),
+																						FontSize:       a.chatTextPt(uiPt(14)),
+																						FontWeight:     core.FontWeightBold,
+																						Color:          a.roles().IdentityColor(idx),
+																						SelectionColor: a.roles().Selection,
+																					}
+																				},
 																			},
 																		},
-																	},
+																	}
 																},
-															),
+																Else: func(cx *core.Scope) core.Node {
+																	return a.adwUserContextMenu(
+																		cx,
+																		core.Style{FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)},
+																		senderIDFn,
+																		msgRoomIDFn,
+																		core.View{
+																			LabelFunc: func() string { return locales.MsgViewUserDetails(cx) },
+																			OnPress: func(core.PressEvent) {
+																				if m := msgAt(); m != nil && m.Sender != "" {
+																					a.openUserDetails(cx, m.Sender, m.RoomID)
+																				}
+																			},
+																			Style: core.Style{
+																				FlexShrink:   core.Shrink(1),
+																				MinWidth:     core.Pt(0),
+																				MaxWidth:     core.Pct(100),
+																				CornerRadius: uiPt(4),
+																				Hover:        &core.Style{Opacity: core.Alpha(0.82)},
+																			},
+																			Children: []core.Node{
+																				core.Text{
+																					ContentFunc: func() string {
+																						if m := msgAt(); m != nil {
+																							return m.DisplayAccount().DisplayName()
+																						}
+																						return ""
+																					},
+																					MaxLines:      1,
+																					EllipsizeMode: core.EllipsizeTail,
+																					StyleFunc: func() core.Style {
+																						idx := 0
+																						if m := msgAt(); m != nil {
+																							idx = m.DisplayAccount().ColorIndex()
+																						}
+																						return core.Style{
+																							FlexShrink: core.Shrink(1),
+																							MinWidth:   core.Pt(0),
+																							FontSize:   a.chatTextPt(uiPt(14)),
+																							FontWeight: core.FontWeightBold,
+																							Color:      a.roles().IdentityColor(idx),
+																						}
+																					},
+																				},
+																			},
+																		},
+																	)
+																},
+															},
 															core.Show{
 																When: func() bool {
 																	m := msgAt()
@@ -2284,64 +2447,79 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 																	var cachedDocActor emoteActor
 																	var cachedDocBG, cachedDocText core.Color
 																	var cachedDoc textview.Document
-																	return textview.TextView{
-																		TestID: "message-body",
-																		DocumentFunc: func() textview.Document {
-																			m := msgAt()
-																			if m == nil {
-																				return textview.Document{}
-																			}
-																			formatted := isFormattedMessage(m)
-																			src := PMPMessageBody(m)
-																			if formatted {
-																				src = PMPMessageFormattedBody(m)
-																			}
-																			if cur, ok := activeReplacement(); ok {
-																				formatted = cur.Format == translation.TextHTML
-																				src = cur.Text
-																			}
-																			emote := ""
-																			var actor emoteActor
-																			if isEmoteMessage(m) {
-																				emote = locales.MsgEmote(cx, pillTokenA, emoteActionToken)
-																				actor = messageEmoteActor(locales.For(cx), m)
-																			}
-																			p := a.roles()
-																			if cachedDocReady && cachedDocFormatted == formatted && cachedDocSrc == src && cachedDocEmote == emote && cachedDocActor == actor &&
-																				cachedDocBG == p.View && cachedDocText == p.Text {
-																				return cachedDoc
-																			}
-																			if formatted {
-																				cachedDoc = readableDocumentColors(rewriteDocumentLinks(textview.ParseHTML(src)), p.View, p.Text)
-																			} else {
-																				cachedDoc = rewriteDocumentLinks(plainTextLinksDocument(src))
-																			}
-																			if emote != "" {
-																				cachedDoc = emoteDocument(emote, actor, cachedDoc)
-																			}
-																			cachedDocReady = true
-																			cachedDocFormatted = formatted
-																			cachedDocSrc = src
-																			cachedDocEmote = emote
-																			cachedDocActor = actor
-																			cachedDocBG, cachedDocText = p.View, p.Text
-																			return cachedDoc
-																		},
-																		CustomSpan: func(c textview.Custom) core.Span {
-																			return a.linkCustomSpan(cx, c, msgAt, hoveredLink)
-																		},
-																		SpoilerTooltip: func(reason string) core.Node {
-																			return a.tooltipFunc(func() string { return reason })
-																		},
-																		Selectable: true,
-																		OnTextSelection: func(sel core.TextSelection) {
-																			selectedText.Set(sel.Text)
-																		},
-																		OpenLinks:         true,
-																		Highlighter:       highlighter,
-																		CodeBlockMaxLines: messageCodeBlockMaxLines,
-																		StyleOf: func(part textview.Part) core.Style {
-																			return a.messageTextViewStyle(part, msgAt(), a.chatTextScaleFactor())
+																	return core.View{
+																		Ref:   bodySelectionRef,
+																		Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0)},
+																		Children: []core.Node{
+																			textview.TextView{
+																				TestID: "message-body",
+																				DocumentFunc: func() textview.Document {
+																					m := msgAt()
+																					if m == nil {
+																						return textview.Document{}
+																					}
+																					formatted := isFormattedMessage(m)
+																					src := PMPMessageBody(m)
+																					if formatted {
+																						src = PMPMessageFormattedBody(m)
+																					}
+																					if cur, ok := activeReplacement(); ok {
+																						formatted = cur.Format == translation.TextHTML
+																						src = cur.Text
+																					}
+																					emote := ""
+																					var actor emoteActor
+																					if isEmoteMessage(m) {
+																						emote = locales.MsgEmote(cx, pillTokenA, emoteActionToken)
+																						actor = messageEmoteActor(locales.For(cx), m)
+																					}
+																					p := a.roles()
+																					if cachedDocReady && cachedDocFormatted == formatted && cachedDocSrc == src && cachedDocEmote == emote && cachedDocActor == actor &&
+																						cachedDocBG == p.View && cachedDocText == p.Text {
+																						return cachedDoc
+																					}
+																					if formatted {
+																						cachedDoc = readableDocumentColors(rewriteDocumentLinks(textview.ParseHTML(src)), p.View, p.Text)
+																					} else {
+																						cachedDoc = rewriteDocumentLinks(plainTextLinksDocument(src))
+																					}
+																					if emote != "" {
+																						cachedDoc = emoteDocument(emote, actor, cachedDoc)
+																					}
+																					cachedDocReady = true
+																					cachedDocFormatted = formatted
+																					cachedDocSrc = src
+																					cachedDocEmote = emote
+																					cachedDocActor = actor
+																					cachedDocBG, cachedDocText = p.View, p.Text
+																					return cachedDoc
+																				},
+																				CustomSpan: func(c textview.Custom) core.Span {
+																					return a.linkCustomSpan(cx, c, msgAt, hoveredLink)
+																				},
+																				SpoilerTooltip: func(reason string) core.Node {
+																					return a.tooltipFunc(func() string { return reason })
+																				},
+																				Selectable:      true,
+																				OnTextSelection: updateTextSelection,
+																				OnLinkPress: func(ev textview.LinkPressEvent) {
+																					if a.hasSelectedMessagesUntracked() {
+																						if m := msgAt(); m != nil && m.EventID != "" {
+																							a.toggleMessageSelection(m.EventID)
+																						}
+																						return
+																					}
+																					if core.CheckLinkURL(ev.URL) == nil {
+																						cx.OpenURL(ev.URL, nil)
+																					}
+																				},
+																				OpenLinks:         false,
+																				Highlighter:       highlighter,
+																				CodeBlockMaxLines: messageCodeBlockMaxLines,
+																				StyleOf: func(part textview.Part) core.Style {
+																					return a.messageTextViewStyle(part, msgAt(), a.chatTextScaleFactor())
+																				},
+																			},
 																		},
 																	}
 																},
@@ -2426,10 +2604,9 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 																		},
 																		Else: func(bodyCx *core.Scope) core.Node {
 																			return core.View{
-																				Selectable: true,
-																				OnTextSelection: func(sel core.TextSelection) {
-																					selectedText.Set(sel.Text)
-																				},
+																				Ref:             bodySelectionRef,
+																				Selectable:      true,
+																				OnTextSelection: updateTextSelection,
 																				Style: core.Style{
 																					FlexGrow: 1,
 																					MinWidth: core.Pt(0),
@@ -2510,7 +2687,7 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 				},
 			},
 			core.Show{
-				When: func() bool { return swipeProgress.Get() > 0 },
+				When: func() bool { return swipe.Progress.Get() > 0 },
 				Then: func(*core.Scope) core.Node {
 					return core.View{
 						TestID: "message-swipe-reply-indicator",
@@ -2527,8 +2704,8 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 							core.View{
 								StyleFunc: func() core.Style {
 									p := a.roles()
-									prog := swipeProgress.Get()
-									armed := swipeArmed.Get()
+									prog := swipe.Progress.Get()
+									armed := swipe.Armed.Get()
 									bg := p.Fill
 									scale := float32(0.7 + 0.3*prog)
 									if armed {
@@ -2552,7 +2729,7 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 										StyleFunc: func() core.Style {
 											p := a.roles()
 											c := p.TextSecondary
-											if swipeArmed.Get() {
+											if swipe.Armed.Get() {
 												c = p.OnAccent
 											}
 											return core.Style{FontSize: uiPt(14), Color: c}
@@ -2565,21 +2742,95 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 				},
 			},
 			core.Show{
-				When: a.hasSelectedMessages,
+				When: func() bool {
+					return a.hasSelectedMessages() && isMsgSelected() && selectedText.Get() != "" && selectionBounds.Get().Size.Height > 0
+				},
+				Then: func(barCx *core.Scope) core.Node {
+					return core.Overlay{
+						TestID:       "message-text-selection-bar",
+						AnchorBounds: selectionBounds.Get,
+						Placement:    core.PlaceTop,
+						Align:        core.AlignCenter,
+						Offset:       uiPt(8),
+						Margin:       uiPt(8),
+						StyleFunc: func() core.Style {
+							p := a.roles()
+							return core.Style{
+								Direction:    core.Row,
+								AlignItems:   core.AlignCenter,
+								Gap:          uiPt(2),
+								Padding:      edgesXY(uiPt(4), uiPt(4)),
+								CornerRadius: uiPt(10),
+								Background:   p.Popover,
+								BorderWidth:  1,
+								BorderColor:  p.Border,
+								Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(4)}, Blur: uiPt(14), Color: p.Shadow}},
+							}
+						},
+						Children: []core.Node{
+							core.View{
+								TestID:  "message-text-selection-copy",
+								NoFocus: true,
+								OnPress: func(core.PressEvent) {
+									if txt := selectedText.GetUntracked(); txt != "" {
+										barCx.SetClipboard(txt)
+										barCx.ClearTextSelection()
+										a.showToast(locales.MsgCopied(barCx))
+									}
+								},
+								StyleFunc: func() core.Style {
+									p := a.roles()
+									return core.Style{
+										Direction:    core.Row,
+										AlignItems:   core.AlignCenter,
+										Gap:          uiPt(6),
+										Padding:      edgesXY(uiPt(10), uiPt(6)),
+										CornerRadius: uiPt(7),
+										Background:   core.Transparent,
+										Cursor:       core.CursorPointer,
+										Hover:        &core.Style{Background: p.Hover},
+										Active:       &core.Style{Background: p.Active},
+									}
+								},
+								Children: []core.Node{
+									core.Icon{
+										SVG: lucide.Copy(),
+										StyleFunc: func() core.Style {
+											return core.Style{FontSize: uiPt(14), Color: a.roles().Text}
+										},
+									},
+									core.Text{
+										ContentFunc: func() string { return locales.InputMenuCopy(barCx) },
+										StyleFunc: func() core.Style {
+											return core.Style{FontSize: uiPt(13), FontWeight: core.FontWeightMedium, Color: a.roles().Text}
+										},
+									},
+								},
+							},
+						},
+					}
+				},
+			},
+			core.Show{
+				When: func() bool { return a.hasSelectedMessages() && !isMsgSelected() },
 				Then: func(ovCx *core.Scope) core.Node {
 					// dragged is whether this press started a drag, which toggled
 					// the message as it went down; a press that did not (the
 					// timeline was scrolling itself) toggles it as it completes.
 					dragged := false
 					return core.View{
-						OnPressDown: func(core.PressEvent) {
+						OnPressDown: func(e core.PressEvent) {
 							dragged = false
-							if m := msgAt(); m != nil && m.EventID != "" {
-								dragged = a.beginSelectionDrag(m.RoomID, m.EventID)
+							if e.Pointer != core.PointerTouch {
+								if m := msgAt(); m != nil && m.EventID != "" {
+									dragged = a.beginSelectionDrag(m.RoomID, m.EventID)
+								}
 							}
 						},
-						OnPressUp: func(core.PressEvent) {
-							a.endSelectionDrag()
+						OnPressUp: func(e core.PressEvent) {
+							if e.Pointer != core.PointerTouch {
+								a.endSelectionDrag()
+							}
 						},
 						OnPress: func(core.PressEvent) {
 							if !dragged {
@@ -2603,6 +2854,8 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 			},
 		},
 	}
+
+	swipe.Apply(&rowView)
 
 	return a.adwUnifiedMessageContextMenu(
 		cx,
@@ -2629,6 +2882,8 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 			HoveredLink:       menuLink.Get,
 			ActiveReplacement: activeReplacement,
 			StickerDetails:    getStickerDetails,
+			NoLongPress:       true,
+			OpenAt:            &openMenuAt,
 		},
 	)
 }

@@ -1776,3 +1776,298 @@ func TestTouchpadSwipeRightToLeftReplies(t *testing.T) {
 		t.Fatalf("swipe in selection mode set replyTo = %+v, want nil", got)
 	}
 }
+
+func TestTouchscreenSwipeRightToLeftReplies(t *testing.T) {
+	rid := id.RoomID("!touchswipereply:example.org")
+	st := state.NewStore()
+	st.WithLock(func(s *state.Store) {
+		s.Account.LoggedIn = true
+		s.Account.Verified = true
+		s.Account.UserID = "@me:example.org"
+		s.Rooms[rid] = &state.Room{ID: rid, Name: "Touch Swipe Reply"}
+		s.UpsertMessageLocked(rid, &state.Message{
+			EventID:    "$m1",
+			RoomID:     rid,
+			Sender:     "@alice:example.org",
+			SenderName: "Alice",
+			MsgType:    "m.text",
+			Body:       "Touch swipe me",
+		})
+		s.UpsertMessageLocked(rid, &state.Message{
+			EventID:    "$m2",
+			RoomID:     rid,
+			Sender:     "@bob:example.org",
+			SenderName: "Bob",
+			MsgType:    "m.text",
+			Body:       "Second message",
+		})
+	})
+
+	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
+	a.SetInitialRoom(rid)
+	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600), nsgotest.Environment(core.Environment{
+		Locale:  "en-US",
+		OS:      core.OSLinux,
+		Idiom:   core.IdiomDesktop,
+		Pointer: core.PointerFine,
+	}))
+	app.Advance(0)
+
+	rowSel := "id:chat-timeline-scroll >> id:message-row >> nth=0"
+	bodySel := "id:chat-timeline-scroll >> text:Touch swipe me"
+
+	// Desktop mouse drag does not trigger touch swipe-to-reply.
+	app.Drag(rowSel, core.Point{X: -12}, core.Point{X: -70})
+	app.Advance(0)
+	if got := a.composer.replyTo.Get(); got != nil {
+		t.Fatalf("mouse drag set replyTo = %+v, want nil", got)
+	}
+
+	// Vertical touchscreen drag fails horizontal pan activation and does not reply.
+	start := core.Point{X: 200, Y: 16}
+	f := app.Touch(rowSel, start)
+	f.Move(core.Point{X: start.X - 4, Y: start.Y - 14})
+	f.Move(core.Point{X: start.X - 70, Y: start.Y - 20})
+	app.Advance(0)
+	if len(app.Query("id:message-swipe-reply-indicator")) != 0 {
+		t.Fatal("expected swipe reply indicator hidden on vertical drag")
+	}
+	f.Lift()
+	app.Advance(0)
+	if got := a.composer.replyTo.Get(); got != nil {
+		t.Fatalf("vertical touch drag set replyTo = %+v, want nil", got)
+	}
+
+	// Short touchscreen swipe-left below threshold shows indicator while held, does not reply.
+	f = app.Touch(rowSel, start)
+	f.Move(core.Point{X: start.X - 10, Y: start.Y})
+	f.Move(core.Point{X: start.X - 30, Y: start.Y})
+	app.Advance(0)
+	if len(app.Query("id:message-swipe-reply-indicator")) == 0 {
+		t.Fatal("expected swipe reply indicator visible during touchscreen swipe-left")
+	}
+	f.Lift()
+	app.Advance(0)
+	if got := a.composer.replyTo.Get(); got != nil {
+		t.Fatalf("short touchscreen swipe set replyTo = %+v, want nil", got)
+	}
+	if len(app.Query("id:message-swipe-reply-indicator")) != 0 {
+		t.Fatal("expected swipe reply indicator hidden after short swipe ends")
+	}
+
+	// Left-to-right touchscreen swipe does not reply or show indicator.
+	f = app.Touch(rowSel, start)
+	f.Move(core.Point{X: start.X + 12, Y: start.Y})
+	f.Move(core.Point{X: start.X + 70, Y: start.Y})
+	app.Advance(0)
+	if len(app.Query("id:message-swipe-reply-indicator")) != 0 {
+		t.Fatal("expected swipe reply indicator hidden on left-to-right swipe")
+	}
+	f.Lift()
+	app.Advance(0)
+	if got := a.composer.replyTo.Get(); got != nil {
+		t.Fatalf("left-to-right touchscreen swipe set replyTo = %+v, want nil", got)
+	}
+
+	// Touchscreen swipe-left follows the finger 1:1 and commits reply past threshold.
+	f = app.Touch(bodySel, core.Point{X: 40, Y: 8})
+	f.Move(core.Point{X: 30, Y: 8}) // -10pt activation slop -> 0pt visual offset
+	f.Move(core.Point{X: 10, Y: 8}) // -30pt total -> -20pt visual offset
+	app.Advance(0)
+	if len(app.Query("id:message-swipe-reply-indicator")) == 0 {
+		t.Fatal("expected swipe reply indicator visible while swiping left")
+	}
+	var findSwipeTranslateX func(v *nsgotest.View) (core.Points, bool)
+	findSwipeTranslateX = func(v *nsgotest.View) (core.Points, bool) {
+		if v == nil {
+			return 0, false
+		}
+		if v.Animated.Has(nsgotest.PropTranslateX) {
+			return v.Animated.TranslateX, true
+		}
+		for _, c := range v.Children {
+			if tx, ok := findSwipeTranslateX(c); ok {
+				return tx, true
+			}
+		}
+		return 0, false
+	}
+	if tx, ok := findSwipeTranslateX(app.Find(rowSel)); !ok || tx != -20 {
+		t.Fatalf("mid-swipe TranslateX = (%v, %v), want (-20, true)", tx, ok)
+	}
+	f.Move(core.Point{X: -20, Y: 8}) // -60pt total -> -50pt visual offset (past 44pt threshold)
+	app.Advance(0)
+	if tx, ok := findSwipeTranslateX(app.Find(rowSel)); !ok || tx != -50 {
+		t.Fatalf("armed TranslateX = (%v, %v), want (-50, true)", tx, ok)
+	}
+	f.Lift()
+	app.Advance(0)
+	if got := a.composer.replyTo.Get(); got == nil || got.EventID != "$m1" {
+		t.Fatalf("touchscreen swipe-left replyTo = %+v, want $m1", got)
+	}
+	if len(app.Query("id:message-swipe-reply-indicator")) != 0 {
+		t.Fatal("expected swipe reply indicator hidden after swipe commits")
+	}
+
+	// Touchscreen swipe in selection mode does not reply.
+	a.composer.replyTo.Set(nil)
+	a.startMessageSelection(nil, "$m2")
+	app.Advance(0)
+	f = app.Touch(bodySel, core.Point{X: 40, Y: 8})
+	f.Move(core.Point{X: 28, Y: 8})
+	f.Move(core.Point{X: -30, Y: 8})
+	f.Lift()
+	app.Advance(0)
+	if got := a.composer.replyTo.Get(); got != nil {
+		t.Fatalf("touchscreen swipe in selection mode set replyTo = %+v, want nil", got)
+	}
+}
+
+func TestTouchscreenMessageInteractions(t *testing.T) {
+	rid := id.RoomID("!touchmsg:example.org")
+	st := state.NewStore()
+	st.WithLock(func(s *state.Store) {
+		s.Account.LoggedIn = true
+		s.Account.Verified = true
+		s.Account.UserID = "@me:example.org"
+		s.Rooms[rid] = &state.Room{ID: rid, Name: "Touch Msg"}
+		s.UpsertMessageLocked(rid, &state.Message{
+			EventID:    "$m1",
+			RoomID:     rid,
+			Sender:     "@alice:example.org",
+			SenderName: "Alice",
+			MsgType:    "m.text",
+			Body:       "Hello touch world",
+			Reactions:  []state.Reaction{{Key: "👍", Count: 1}},
+		})
+		s.UpsertMessageLocked(rid, &state.Message{
+			EventID:    "$m2",
+			RoomID:     rid,
+			Sender:     "@bob:example.org",
+			SenderName: "Bob",
+			MsgType:    "m.text",
+			Body:       "Second touch message",
+		})
+	})
+
+	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
+	a.SetInitialRoom(rid)
+	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600), nsgotest.Environment(core.Environment{
+		Locale:  "en-US",
+		OS:      core.OSLinux,
+		Idiom:   core.IdiomDesktop,
+		Pointer: core.PointerFine,
+	}))
+	app.Advance(0)
+
+	m1Body := "id:chat-timeline-scroll >> text:Hello touch world"
+	m2Body := "id:chat-timeline-scroll >> text:Second touch message"
+	m1Row := "id:chat-timeline-scroll >> id:message-row >> nth=0"
+
+	// 1. Desktop mouse click on message text does not open the context menu.
+	app.Press(m1Body)
+	app.Advance(0)
+	if app.Exists("role:menu") {
+		t.Fatal("mouse click on message text unexpectedly opened context menu")
+	}
+
+	// 2. Touch tap on message text opens the context menu and highlights the row.
+	f := app.Touch(m1Body, core.Point{X: 20, Y: 8})
+	f.Lift()
+	app.Advance(0)
+	if !app.Exists("role:menu") {
+		t.Fatal("touch tap on message text did not open context menu")
+	}
+	if bg := app.Find(m1Row).Style.Background; bg != a.roles().Active {
+		t.Fatalf("message row background while touch menu open = %v, want Active (%v)", bg, a.roles().Active)
+	}
+	// Tapping another message while message A's menu is open only dismisses A's menu.
+	f = app.Touch(m2Body, core.Point{X: 20, Y: 8})
+	f.Lift()
+	app.Advance(0)
+	if app.Exists("role:menu") {
+		t.Fatal("tapping message B while message A's menu was open should only dismiss A's menu")
+	}
+	// A subsequent tap on message B opens B's menu.
+	f = app.Touch(m2Body, core.Point{X: 20, Y: 8})
+	f.Lift()
+	app.Advance(0)
+	if !app.Exists("role:menu") {
+		t.Fatal("subsequent touch tap on message B did not open B's context menu")
+	}
+	// Close menu via Escape.
+	app.Key("Escape")
+	app.Advance(0)
+	if app.Exists("role:menu") {
+		t.Fatal("expected context menu closed after Escape")
+	}
+
+	// 3. Touch tap on interactive sender name opens user card, not message context menu.
+	f = app.Touch("id:chat-timeline-scroll >> text:Alice", core.Point{X: 10, Y: 8})
+	f.Lift()
+	app.Advance(0)
+	if app.Exists("role:menu") {
+		t.Fatal("touch tap on sender name opened message context menu instead of user card")
+	}
+	app.Key("Escape")
+	app.Advance(0)
+
+	// 3b. Long touch on a reaction pill opens only the reaction menu (does not enter selection mode).
+	f = app.Touch("id:chat-timeline-scroll >> text:👍", core.Point{X: 8, Y: 8})
+	f.Hold(500 * time.Millisecond)
+	f.Lift()
+	app.Advance(0)
+	if !app.Exists("role:menu") {
+		t.Fatal("long touch on reaction pill did not open reaction menu")
+	}
+	if a.hasSelectedMessages() {
+		t.Fatal("long touch on reaction pill should not enter message selection mode")
+	}
+	app.Key("Escape")
+	app.Advance(0)
+
+	// 4. Long touch on a message enters selection mode and selects that message.
+	f = app.Touch(m1Body, core.Point{X: 20, Y: 8})
+	f.Hold(600 * time.Millisecond)
+	f.Lift()
+	app.Advance(0)
+	if !a.hasSelectedMessages() || !a.isMessageSelected("$m1") {
+		t.Fatalf("long touch did not enter selection mode for $m1: active=%v selected=%v", a.hasSelectedMessages(), a.isMessageSelected("$m1"))
+	}
+	if app.Exists("role:menu") {
+		t.Fatal("long touch should not open context menu")
+	}
+
+	// 5. In selection mode, long touching a non-selected message ($m2) selects it and consumes the long touch.
+	f = app.Touch(m2Body, core.Point{X: 20, Y: 8})
+	f.Hold(600 * time.Millisecond)
+	f.Lift()
+	app.Advance(0)
+	if !a.isMessageSelected("$m2") {
+		t.Fatal("long touch on non-selected message $m2 did not select it")
+	}
+	if a.selectedMessageCount() != 2 {
+		t.Fatalf("selectedMessageCount = %d, want 2", a.selectedMessageCount())
+	}
+
+	// 6. Selected messages no longer intercept OnLongPress so touch text selection can activate.
+	f = app.Touch(m2Body, core.Point{X: 20, Y: 8})
+	f.Hold(600 * time.Millisecond)
+	f.Lift()
+	app.Advance(0)
+	if !a.isMessageSelected("$m2") {
+		t.Fatal("second long touch on selected message $m2 should not deselect it")
+	}
+
+	// 7. In selection mode, sender name is plain selectable text (not clickable user card)
+	// and tapping it toggles selection.
+	if !app.Exists("id:chat-timeline-scroll >> id:message-sender-selectable >> nth=0") {
+		t.Fatal("expected plain selectable sender name in selection mode")
+	}
+	f = app.Touch("id:chat-timeline-scroll >> id:message-sender-selectable >> nth=0", core.Point{X: 10, Y: 8})
+	f.Lift()
+	app.Advance(0)
+	if a.isMessageSelected("$m1") {
+		t.Fatal("tapping selected message's sender name in selection mode should deselect it")
+	}
+}

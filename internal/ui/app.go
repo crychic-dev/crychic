@@ -105,6 +105,7 @@ type App struct {
 	sendKey                          *core.Memo[config.SendKeyMode]
 	publicRoomSearch                 *core.Memo[config.PublicRoomSearchMode]
 	nameDisambiguation               *core.Memo[bool]
+	showJoinLeaves                   *core.Memo[bool]
 	interfaceScale                   *core.Memo[int]
 	chatTextScale                    *core.Memo[int]
 	chatImageScale                   *core.Memo[int]
@@ -156,6 +157,9 @@ type App struct {
 	memberQuery    *core.Signal[string]
 	composer       *composerState
 	threadComposer *composerState
+	// keyboardHeight is the software keyboard's last height while it was
+	// up, which the mobile emoji panel takes.
+	keyboardHeight core.Points
 	composerFocus  *core.Signal[uint64]     // bumps to focus the main composer input
 	threadRoot     *core.Signal[id.EventID] // open thread of the selected room
 	notifications  notificationTracker
@@ -167,7 +171,9 @@ type App struct {
 
 	// dismissedPins holds the newest pin of each room whose pin bar is hidden.
 	dismissedPins *keyedValues[accountRoomKey, id.EventID]
-	galleryModes  *keyedValues[accountTarget, galleryMode]
+	// dismissedTimelineOrder hides the out-of-order timeline banner per room.
+	dismissedTimelineOrder *keyedValues[accountRoomKey, bool]
+	galleryModes           *keyedValues[accountTarget, galleryMode]
 
 	mentionCursorRoom id.RoomID
 	mentionCursorID   id.EventID
@@ -177,8 +183,16 @@ type App struct {
 	pendingOps *keyedValues[accountRoomKey, int]
 	// markSpaceReadFn replaces the Matrix call in tests.
 	markSpaceReadFn func(context.Context, id.RoomID) (matrix.SpaceReadResult, error)
+	// reloadTimelineFn replaces the Matrix call in tests.
+	reloadTimelineFn func(context.Context, id.RoomID) error
 	// messageOps counts in-flight pins, reaction toggles and resends.
 	messageOps *keyedValues[messageOp, int]
+	// suppressTouchMenuOnPress is set during pressOutside when a touch dismisses
+	// an open message context menu so the same tap does not open another row's menu.
+	suppressTouchMenuOnPress bool
+	// reactionPillTouchActive is set while a touch started on a reaction pill so
+	// the enclosing message row does not also arm its long-touch selection timer.
+	reactionPillTouchActive bool
 
 	// Optional hooks used in UI tests when a.matrix is nil.
 	reactionDetailsFn      func(roomID id.RoomID, eventID id.EventID, key string) matrix.ReactionDetails
@@ -535,6 +549,7 @@ func (a *App) BindMatrix(svc *matrix.Service) {
 			svc.SetMediaMemoryLimits(p.MemoryCacheItems, int64(p.EffectiveMemoryCacheMB())<<20)
 			svc.SetKeepSentMedia(p.KeepSentMedia)
 			svc.SetNameDisambiguation(!p.NoNameDisambiguation)
+			svc.SetHideJoinLeaves(p.HideJoinLeaves)
 		}
 		if a.selectedSpace != nil {
 			a.selectedSpace.Set(svc.ActiveSpace())
@@ -1000,7 +1015,7 @@ func (a *App) Root(cx *core.Scope) core.Node {
 	if prefs.Language != "" {
 		cx.SetLocale(prefs.Language)
 	}
-	base.SetScrollbarTheme(cx, appScrollbarTheme(cx, 0))
+	cx.SetScrollbars(appScrollbarMaker(cx, 0))
 
 	initialSpace, initialRoom := id.RoomID(state.SpaceIDHome), a.initialRoom
 	if a.matrix != nil {
@@ -1022,6 +1037,7 @@ func (a *App) Root(cx *core.Scope) core.Node {
 	a.pendingOps = newKeyedValues[accountRoomKey, int](cx)
 	a.messageOps = newKeyedValues[messageOp, int](cx)
 	a.dismissedPins = newKeyedValues[accountRoomKey, id.EventID](cx)
+	a.dismissedTimelineOrder = newKeyedValues[accountRoomKey, bool](cx)
 	a.galleryModes = newKeyedValues[accountTarget, galleryMode](cx)
 	a.netFault = core.NewSignal(cx, netfault.Get())
 	a.logLevel = core.NewSignal(cx, zerolog.GlobalLevel())
@@ -1092,6 +1108,7 @@ func (a *App) Root(cx *core.Scope) core.Node {
 	a.modalRev = core.NewSignal[uint64](cx, 0)
 	a.imagePackUploads = core.NewSignalFunc[map[imagePackUploadKey]*imagePackUpload](cx, nil, nil)
 	a.modalState = newModalState(cx)
+	a.installApplicationMenu(cx)
 
 	windowTitle := core.NewMemo(cx, a.windowTitle)
 	cx.Effect(func() {
@@ -1104,6 +1121,7 @@ func (a *App) Root(cx *core.Scope) core.Node {
 	})
 	a.trackWindowFrame(cx)
 	cx.OnBackPress(func() bool { return a.handleBack(cx) })
+	a.trackKeyboardHeight(cx)
 	a.bindTranslationAccount(cx)
 	a.handleNotificationPresses(cx)
 	a.trackNotificationPermission(cx)
@@ -1192,8 +1210,25 @@ func (a *App) Root(cx *core.Scope) core.Node {
 	}
 }
 
+// workspaceShown reports whether the root shows a signed-in account's
+// workspace rather than startup, sign-in or unlock.
+func (a *App) workspaceShown() bool {
+	_ = a.rev.Get()
+	if a.startupState.Get() != "ready" || a.onlyLockedAccounts() {
+		return false
+	}
+	var loggedIn, verified bool
+	if a.store != nil {
+		a.store.WithRLock(func(st *state.Store) {
+			loggedIn = st.Account.LoggedIn
+			verified = st.Account.Verified
+		})
+	}
+	return loggedIn && verified
+}
+
 func (a *App) rootContent(cx *core.Scope) core.Node {
-	base.SetScrollbarTheme(cx, appScrollbarTheme(cx, 0))
+	cx.SetScrollbars(appScrollbarMaker(cx, 0))
 	return core.Show{
 		When: func() bool { return a.startupState.Get() == startupDowngrade },
 		Then: func(cx *core.Scope) core.Node {
@@ -1202,20 +1237,7 @@ func (a *App) rootContent(cx *core.Scope) core.Node {
 		Else: func(cx *core.Scope) core.Node {
 			return core.Group{
 				core.Show{
-					When: func() bool {
-						_ = a.rev.Get()
-						if a.startupState.Get() != "ready" || a.onlyLockedAccounts() {
-							return false
-						}
-						var loggedIn, verified bool
-						if a.store != nil {
-							a.store.WithRLock(func(st *state.Store) {
-								loggedIn = st.Account.LoggedIn
-								verified = st.Account.Verified
-							})
-						}
-						return loggedIn && verified
-					},
+					When: a.workspaceShown,
 					Then: func(cx *core.Scope) core.Node {
 						return a.pushPopOverlay(
 							cx,

@@ -76,6 +76,7 @@ type modalState struct {
 	accountDataSourceTarget  *core.Signal[*accountDataSourceTarget]
 	roomAccountDataTarget    *core.Signal[*roomAccountDataSourceTarget]
 	lightbox                 *core.Signal[*lightboxTarget]
+	lightboxOrigin           *core.Signal[*lightboxOrigin] // thumbnail the open lightbox grew out of
 	detailsRoom              *core.Signal[id.RoomID]
 	detailsData              *core.Signal[*matrix.RoomDetails]
 	detailsPage              *core.Signal[detailsPage]
@@ -100,6 +101,10 @@ type modalState struct {
 	ignoreTarget             *core.Signal[id.UserID]
 	unignoringUser           *core.Signal[id.UserID]
 	linkConfirmTarget        *core.Signal[linkConfirm]
+	// shareQRTarget is the user or room whose share QR code is open.
+	shareQRTarget *core.Signal[*shareQR]
+	// scannedText is a scanned code that names no Matrix user or room.
+	scannedText *core.Signal[string]
 }
 
 func newModalState(cx *core.Scope) modalState {
@@ -137,6 +142,7 @@ func newModalState(cx *core.Scope) modalState {
 	a.accountDataSourceTarget = core.NewSignal[*accountDataSourceTarget](cx, nil)
 	a.roomAccountDataTarget = core.NewSignal[*roomAccountDataSourceTarget](cx, nil)
 	a.lightbox = core.NewSignal[*lightboxTarget](cx, nil)
+	a.lightboxOrigin = core.NewSignal[*lightboxOrigin](cx, nil)
 	a.detailsRoom = core.NewSignal[id.RoomID](cx, "")
 	a.imagePackImport = core.NewSignal[*imagePackImportRequest](cx, nil)
 	a.imagePackAction = core.NewSignal[*imagePackAction](cx, nil)
@@ -160,6 +166,8 @@ func newModalState(cx *core.Scope) modalState {
 	a.recoveryAction = core.NewSignal(cx, recoveryActionNone)
 	a.ignoreTarget = core.NewSignal[id.UserID](cx, "")
 	a.linkConfirmTarget = core.NewSignal(cx, linkConfirm{})
+	a.shareQRTarget = core.NewSignal[*shareQR](cx, nil)
+	a.scannedText = core.NewSignal(cx, "")
 	a.unignoringUser = core.NewSignal[id.UserID](cx, "")
 	a.ownDevices = newOwnDevicesState(cx)
 	a.account = newAccountState(cx)
@@ -209,6 +217,8 @@ func (a *App) accountDialogs(cx *core.Scope) core.Node {
 		a.powerLevelDialog(cx),
 		a.ignoreUserConfirmDialog(cx),
 		a.linkConfirmDialog(cx),
+		a.shareQRDialog(cx),
+		a.scannedTextDialog(cx),
 		a.bannedMembersDialog(cx),
 		a.knockRequestsDialog(cx),
 		a.pendingInvitesDialog(cx),

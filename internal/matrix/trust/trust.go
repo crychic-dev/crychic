@@ -25,8 +25,12 @@ type Host interface {
 	StoreLocalAccount(*database.Account)
 	// LoggingOut reports whether a logout is replacing the client.
 	LoggingOut() bool
+	// ScansQRCodes reports whether this device can scan the verification QR
+	// code another device shows.
+	ScansQRCodes() bool
 	// Reload loads the session again once this device is verified.
 	Reload(context.Context)
+	IsIgnored(userID id.UserID) bool
 	UpdateAccountData(ctx context.Context, typ string, build func(jsontext.Value) (any, bool, error)) error
 }
 

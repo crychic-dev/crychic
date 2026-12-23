@@ -118,11 +118,11 @@ require (
 	rsc.io/qr v0.2.0 // indirect
 )
 
-replace github.com/nsgo-dev/nsgo => github.com/crychic-dev/nsgo v0.0.0-20261223080638-d08e8611d332
+replace github.com/nsgo-dev/nsgo => github.com/crychic-dev/nsgo v0.0.0-20261223144225-45b6914ba29d
 
 replace github.com/liustack/sqlite => github.com/crychic-dev/sqlite v0.0.0-20261223000534-7b83eae3c256
 
-replace maunium.net/go/mautrix => github.com/crychic-dev/mautrix-go v0.0.0-20261223004433-44121713156b
+replace maunium.net/go/mautrix => github.com/crychic-dev/mautrix-go v0.0.0-20261223045430-987bbd904104
 
 tool (
 	github.com/nsgo-dev/nsgo/cmd/nsgo
@@ -131,7 +131,7 @@ tool (
 
 replace buf.build/go/protoyaml => ./internal/stub/protoyaml
 
-replace github.com/wlynxg/anet => ./internal/stub/anet
+replace github.com/wlynxg/anet => github.com/crychic-dev/anet v0.0.0-20261223130250-489cc85f882f
 
 replace github.com/fsnotify/fsnotify => ./internal/stub/fsnotify
 

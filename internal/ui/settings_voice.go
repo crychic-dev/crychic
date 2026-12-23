@@ -70,6 +70,14 @@ func (s *settingsState) voicePage(cx *core.Scope) core.Node {
 			return a.adwComboRowFunc(cx, title, func() string { return deviceName(current(), names) }, nil, testID, items...)
 		})
 	}
+	// choosableRow is a device row where the platform lists devices to pick,
+	// or a saved pick remains to clear; nil elsewhere.
+	choosableRow := func(title func() string, testID string, devices func(*core.Scope) map[string]string, current func() string, set func(string)) core.Node {
+		if len(core.Untracked(cx, func() map[string]string { return devices(cx) })) == 0 && core.Untracked(cx, current) == "" {
+			return nil
+		}
+		return deviceRow(title, testID, devices, current, set)
+	}
 	cameras := core.NewSignalFunc(cx, map[string]string{}, maps.Equal[map[string]string, map[string]string])
 	camera.Devices(cx, func(devices []camera.Device, err error) {
 		if err != nil {
@@ -89,11 +97,11 @@ func (s *settingsState) voicePage(cx *core.Scope) core.Node {
 		Style: core.Style{Padding: core.Edges{Left: uiPt(20), Top: uiPt(4), Right: uiPt(20), Bottom: uiPt(20)}, Gap: uiPt(18)},
 		Children: []core.Node{
 			a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsVoiceDevices(cx) }, nil,
-				deviceRow(func() string { return locales.CallMicrophone(cx) }, "voice-input", inputs,
+				choosableRow(func() string { return locales.CallMicrophone(cx) }, "voice-input", inputs,
 					func() string { return prefs().InputDevice }, func(id string) {
 						update(func(p *config.CallPrefs) { p.InputDevice = id })
 					}),
-				deviceRow(func() string { return locales.CallSpeaker(cx) }, "voice-output", outputs,
+				choosableRow(func() string { return locales.CallSpeaker(cx) }, "voice-output", outputs,
 					func() string { return prefs().OutputDevice }, func(id string) {
 						update(func(p *config.CallPrefs) { p.OutputDevice = id })
 					}),
@@ -113,17 +121,22 @@ func (s *settingsState) voicePage(cx *core.Scope) core.Node {
 					func() bool { return !prefs().NoPeerLevelling }, nil,
 					func(on bool) { update(func(p *config.CallPrefs) { p.NoPeerLevelling = !on }) }), func() string { return locales.SettingsVoicePeerLevel(cx) }),
 			),
-			a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsVoiceInputMode(cx) }, nil,
-				a.lockable(cx, "calls.push_to_talk", nil, activeToggleLabel(inputModes),
-					a.adwInlineToggleRow(cx, func() string { return locales.SettingsVoiceInputMode(cx) }, inputModes)),
-				core.Show{
-					When: func() bool { return prefs().PushToTalk },
-					Then: func(cx *core.Scope) core.Node {
-						return a.lockable(cx, "calls.push_to_talk_key", func() string { return locales.SettingsVoicePTTKey(cx) },
-							func() string { return a.pushToTalkKey() }, s.pushToTalkKeyRow(cx))
-					},
+			core.Show{
+				When: func() bool { return hardwareKeyboard(cx) },
+				Then: func(cx *core.Scope) core.Node {
+					return a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsVoiceInputMode(cx) }, nil,
+						a.lockable(cx, "calls.push_to_talk", nil, activeToggleLabel(inputModes),
+							a.adwInlineToggleRow(cx, func() string { return locales.SettingsVoiceInputMode(cx) }, inputModes)),
+						core.Show{
+							When: func() bool { return prefs().PushToTalk },
+							Then: func(cx *core.Scope) core.Node {
+								return a.lockable(cx, "calls.push_to_talk_key", func() string { return locales.SettingsVoicePTTKey(cx) },
+									func() string { return a.pushToTalkKey() }, s.pushToTalkKeyRow(cx))
+							},
+						},
+					)
 				},
-			),
+			},
 			a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsCamera(cx) }, nil,
 				deviceRow(func() string { return locales.SettingsCameraDevice(cx) }, "camera-device",
 					func(*core.Scope) map[string]string { return cameras.Get() },
@@ -133,18 +146,23 @@ func (s *settingsState) voicePage(cx *core.Scope) core.Node {
 				s.videoSetting(cx, "calls.camera_height", locales.SettingsResolution, "p", func(p *config.CallPrefs) *int { return &p.CameraHeight }),
 				s.videoSetting(cx, "calls.camera_fps", locales.SettingsFrameRate, " FPS", func(p *config.CallPrefs) *int { return &p.CameraFPS }),
 				s.cameraPreview(cx)),
-			a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsScreenSharing(cx) }, nil,
-				s.videoSetting(cx, "calls.screen_height", locales.SettingsResolution, "p", func(p *config.CallPrefs) *int { return &p.ScreenHeight }),
-				s.videoSetting(cx, "calls.screen_fps", locales.SettingsFrameRate, " FPS", func(p *config.CallPrefs) *int { return &p.ScreenFPS }),
-				core.Show{
-					When: func() bool { return screencapture.AudioSupported(cx) },
-					Then: func(cx *core.Scope) core.Node {
-						return a.lockableSwitch(cx, "calls.screen_audio", a.adwSwitchRowFunc(cx, func() string { return locales.SettingsScreenAudio(cx) }, nil,
-							func() bool { return prefs().ScreenAudio }, nil,
-							func(on bool) { update(func(p *config.CallPrefs) { p.ScreenAudio = on }) }), func() string { return locales.SettingsScreenAudio(cx) })
-					},
+			core.Show{
+				When: func() bool { return screencapture.Supported(cx) },
+				Then: func(cx *core.Scope) core.Node {
+					return a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsScreenSharing(cx) }, nil,
+						s.videoSetting(cx, "calls.screen_height", locales.SettingsResolution, "p", func(p *config.CallPrefs) *int { return &p.ScreenHeight }),
+						s.videoSetting(cx, "calls.screen_fps", locales.SettingsFrameRate, " FPS", func(p *config.CallPrefs) *int { return &p.ScreenFPS }),
+						core.Show{
+							When: func() bool { return screenAudioSettingShown(cx) },
+							Then: func(cx *core.Scope) core.Node {
+								return a.lockableSwitch(cx, "calls.screen_audio", a.adwSwitchRowFunc(cx, func() string { return locales.SettingsScreenAudio(cx) }, nil,
+									func() bool { return prefs().ScreenAudio }, nil,
+									func(on bool) { update(func(p *config.CallPrefs) { p.ScreenAudio = on }) }), func() string { return locales.SettingsScreenAudio(cx) })
+							},
+						},
+					)
 				},
-			),
+			},
 			a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsTabNotifications(cx) }, nil,
 				a.lockableSwitch(cx, "calls.ringtone", a.adwSwitchRowFunc(cx, func() string { return locales.SettingsVoiceRingtone(cx) }, nil,
 					func() bool { return !prefs().SilentRingtone }, nil,
@@ -155,6 +173,12 @@ func (s *settingsState) voicePage(cx *core.Scope) core.Node {
 			),
 		},
 	}
+}
+
+// screenAudioSettingShown reports whether the voice tab shows the screen
+// audio switch, which sits in the screen sharing group.
+func screenAudioSettingShown(cx *core.Scope) bool {
+	return screencapture.Supported(cx) && screencapture.AudioSupported(cx)
 }
 
 func (s *settingsState) setPushToTalk(on bool) {

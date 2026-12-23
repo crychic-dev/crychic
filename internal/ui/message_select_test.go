@@ -97,6 +97,22 @@ func TestMultiMessageSelectionToolbarAndCopy(t *testing.T) {
 	app.Advance(0)
 	app.Find("text:3 selected")
 
+	// Drag-to-paint starting on a selected message's text (where OnPressDown is
+	// consumed by text selection and only MouseDown/Leave/Enter fire) paints OFF.
+	a.handleMessageRowMouseDown(rid, "$m3", core.MouseButtonEvent{Button: core.MouseButtonLeft})
+	a.handleMessageRowMouseLeave(rid, "$m3", core.MouseEvent{PressedButton: core.MouseButtonLeft})
+	a.handleMessageRowMouseEnter(nil, rid, "$m2", core.MouseEvent{PressedButton: core.MouseButtonLeft})
+	a.handleMessageRowMouseUp(core.MouseButtonEvent{Button: core.MouseButtonLeft})
+	app.Advance(0)
+	if a.selectedMessageCount() != 1 || !a.isMessageSelected("$m1") {
+		t.Fatalf("after drag-paint OFF from selected $m3 to $m2: selected=%d, $m1=%v; want 1, true", a.selectedMessageCount(), a.isMessageSelected("$m1"))
+	}
+	// Re-select $m2 and $m3 for the copy-conversation check below.
+	a.toggleMessageSelection("$m2")
+	a.toggleMessageSelection("$m3")
+	app.Advance(0)
+	app.Find("text:3 selected")
+
 	// Right-click on selected message shows Copy Conversation, Generate Image, and Cancel.
 	app.RightClick("text:First message")
 	app.Advance(0)
@@ -394,5 +410,46 @@ func TestMessageSelectionPressTogglesWhileTimelineScrollsItself(t *testing.T) {
 	press("$m2")
 	if a.selectedMessageCount() != 2 || !a.isMessageSelected("$m2") {
 		t.Fatalf("press while scrolling did not select $m2: selected=%d", a.selectedMessageCount())
+	}
+}
+
+func TestMobileSelectionBarShowsCountOnly(t *testing.T) {
+	rid := id.RoomID("!mobilesel:example.org")
+	st := state.NewStore()
+	st.WithLock(func(s *state.Store) {
+		s.Account.LoggedIn = true
+		s.Account.Verified = true
+		s.Account.UserID = "@me:example.org"
+		s.Rooms[rid] = &state.Room{ID: rid, Name: "MobileSelect"}
+		s.UpsertMessageLocked(rid, &state.Message{
+			EventID:    "$m1",
+			RoomID:     rid,
+			Sender:     "@alice:example.org",
+			SenderName: "Alice",
+			MsgType:    "m.text",
+			Body:       "First",
+		})
+		s.UpsertMessageLocked(rid, &state.Message{
+			EventID:    "$m2",
+			RoomID:     rid,
+			Sender:     "@bob:example.org",
+			SenderName: "Bob",
+			MsgType:    "m.text",
+			Body:       "Second",
+		})
+	})
+
+	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
+	a.SetInitialRoom(rid)
+	app := nsgotest.Start(t, a.Root, nsgotest.Size(390, 780))
+	app.Advance(0)
+	a.activePane.Set(paneChat)
+	a.startMessageSelection(nil, "$m1")
+	a.toggleMessageSelection("$m2")
+	app.Advance(0)
+
+	app.Find("id:message-selection-bar >> text:2")
+	if app.Exists("id:message-selection-bar >> text:2 selected") {
+		t.Fatal("expected mobile selection bar to show only the number, not '2 selected'")
 	}
 }

@@ -4,286 +4,85 @@ on:
     push:
         tags: ["v*"]
 
-# The Crychic GitHub App publishes the release.
 permissions:
     contents: read
-
-# Releases rewrite the feeds one at a time.
-concurrency:
-    group: update-feeds
 
 jobs:
     guards:
         runs-on: ubuntu-latest
-        env:
-            TAG: ${{ github.ref_name }}
         steps:
             - uses: actions/checkout@v7
               with:
                   fetch-depth: 0
                   persist-credentials: false
-            - name: Verify fork GC-protection tags
-              run: ./scripts/release-guard forks HEAD "$TAG"
-            - name: Reject SQLite schema upgrades in patch releases
-              run: |
-                  if [[ "$TAG" =~ ^v([0-9]+\.[0-9]+)\.([0-9]+)$ && "${BASH_REMATCH[2]}" -gt 0 ]]; then
-                    prefix="v${BASH_REMATCH[1]}."
-                    base=$(git tag --merged HEAD --list "${prefix}*" --sort=-v:refname | grep -Ev -- '-beta\.' | grep -vxF "$TAG" | head -n 1 || true)
-                    if [ -z "$base" ]; then
-                      echo "::notice::no previous stable tag found for $TAG, skipping schema-bump guard"
-                      exit 0
-                    fi
-                    ./scripts/release-guard schema "$base" HEAD
-                  fi
+            - run: scripts/ci/tag-guard
 
     checks:
-        runs-on: ubuntu-latest
-        strategy:
-            matrix:
-                check: [flake, go-lint, go-test-core, go-test-ui]
-        steps:
-            - uses: actions/checkout@v7
-            - uses: wimpysworld/nothing-but-nix@v12
-            - uses: NixOS/nix-installer-action@v1
-              with:
-                  extra-conf: |
-                      experimental-features = nix-command flakes
-            - uses: DeterminateSystems/magic-nix-cache-action@v15
-              with:
-                  use-flakehub: disabled
-                  diagnostic-endpoint: ""
-            - name: Check flake
-              if: matrix.check == 'flake'
-              run: |
-                  checks_raw=$(nix eval --raw .#checks.x86_64-linux --apply 'attrs: builtins.concatStringsSep "\n" (map (n: ".#checks.x86_64-linux.${n}") (builtins.filter (n: n != "go-lint" && n != "go-test-ui" && n != "go-test-core") (builtins.attrNames attrs)))')
-                  test -n "$checks_raw"
-                  mapfile -t checks <<< "$checks_raw"
-                  nix build --print-build-logs --no-link "${checks[@]}"
-                  nix flake check --no-build
-            - name: Run ${{ matrix.check }}
-              if: matrix.check != 'flake'
-              run: nix build --print-build-logs --no-link .#checks.x86_64-linux.${{ matrix.check }}
+        uses: ./.github/workflows/checks.yml
 
-    nix-package:
-        name: nix-package (${{ matrix.system }})
+    package:
         needs: [guards, checks]
-        runs-on: ${{ matrix.runner }}
-        strategy:
-            fail-fast: false
-            matrix:
-                include:
-                    - system: x86_64-linux
-                      runner: ubuntu-latest
-                    - system: aarch64-linux
-                      runner: ubuntu-24.04-arm
-        steps:
-            - uses: actions/checkout@v7
-              with:
-                  persist-credentials: false
-            - uses: wimpysworld/nothing-but-nix@v12
-            - uses: NixOS/nix-installer-action@v1
-              with:
-                  extra-conf: |
-                      experimental-features = nix-command flakes
-            - uses: DeterminateSystems/magic-nix-cache-action@v15
-              with:
-                  use-flakehub: disabled
-                  diagnostic-endpoint: ""
-            - name: Build shared dependencies
-              run: nix build --print-build-logs --no-link .#crychic-unwrapped.nsgo .#crychic-unwrapped.goModules
-            # The package changes every release, so the hook must not fill the Actions cache with it.
-            - name: Build package
-              id: package
-              run: |
-                  path=$(nix build --print-build-logs --no-link --print-out-paths --option post-build-hook "" .#crychic)
-                  echo "path=$path" >> "$GITHUB_OUTPUT"
-            - uses: cachix/cachix-action@v18
-              with:
-                  name: crychic
-                  authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
-                  skipAddingSubstituter: true
-                  pathsToPush: ${{ steps.package.outputs.path }}
+        uses: ./.github/workflows/package.yml
+        secrets:
+            CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
+    dist:
+        uses: ./.github/workflows/dist.yml
+
+    # Releases rewrite the feeds one at a time. A queued tag must not be displaced.
     release:
-        needs: [guards, checks]
+        needs: [guards, checks, dist]
         outputs:
-            linux_repos: ${{ steps.feed.outputs.publish == 'true' }}
+            in_feed: ${{ steps.publish.outputs.offered }}
         runs-on: ubuntu-latest
-        env:
-            TAG: ${{ github.ref_name }}
-            FEEDS: https://updates.crychic.moe
+        concurrency:
+            group: update-feeds
+            queue: max
         steps:
+            - uses: actions/checkout@v7
+              with:
+                  # git-cliff needs the full history and tags.
+                  fetch-depth: 0
+                  persist-credentials: false
+            - uses: ./.github/actions/setup-nix
+              with:
+                  reclaim-disk: true
+            - uses: ./.github/actions/import-dist
+            # The publisher's closure holds every package, so the hook must not upload it.
+            - run: nix run --print-build-logs --option post-build-hook "" .#publish-release -- --print-path > publisher
+            - run: scripts/release-notes --output notes.md
+            # The Crychic GitHub App publishes the release.
             - uses: actions/create-github-app-token@v3
               id: app-token
               with:
                   client-id: ${{ vars.APP_CLIENT_ID }}
                   private-key: ${{ secrets.APP_PRIVATE_KEY }}
                   permission-contents: write
-            - uses: actions/checkout@v7
-              with:
-                  # git-cliff needs the full history and tags.
-                  fetch-depth: 0
-                  persist-credentials: false
-            - uses: wimpysworld/nothing-but-nix@v12
-            - uses: NixOS/nix-installer-action@v1
-              with:
-                  extra-conf: |
-                      experimental-features = nix-command flakes
-            - uses: DeterminateSystems/magic-nix-cache-action@v15
-              with:
-                  use-flakehub: disabled
-                  diagnostic-endpoint: ""
-
-            - name: Check tag matches package version
-              run: |
-                  version=$(nix eval --raw .#crychic-unwrapped.version)
-                  if [ "$TAG" != "v$version" ]; then
-                    echo "::error::tag $TAG does not match package version $version"
-                    exit 1
-                  fi
-
-            - name: Build shared dependencies
-              run: nix build --print-build-logs --no-link .#crychic-unwrapped.nsgo .#crychic-unwrapped.goModules
-
-            # Packages change every release, so the hook must not fill the Actions cache with them.
-            - name: Build release files
-              run: |
-                  nix build --print-build-logs --option post-build-hook "" .#dist
-                  mkdir release-files
-                  cp -L result/* release-files/
-
-            # .#dist has no Flatpak or RPM packages, but linux-repos.yml publishes them.
-            - name: Export packages for the Linux repositories
-              run: |
-                  packages=(
-                    .#dist
-                    .#crychic-flatpak-x86_64-linux
-                    .#crychic-flatpak-aarch64-linux
-                    .#crychic-rpm-x86_64-linux
-                    .#crychic-rpm-aarch64-linux
-                  )
-                  nix build --print-build-logs --no-link --option post-build-hook "" "${packages[@]}"
-                  nix copy --to "file://$RUNNER_TEMP/dist?compression=zstd" "${packages[@]}"
-            - uses: actions/upload-artifact@v7
-              with:
-                  name: dist
-                  path: ${{ runner.temp }}/dist
-                  if-no-files-found: error
-                  retention-days: 1
-                  compression-level: 0
-                  overwrite: true
-
-            - name: Generate release notes
-              run: ./scripts/release-notes --output notes.md
-
-            - name: Sign Android package
-              env:
-                  ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
-                  ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-              run: nix run --option post-build-hook "" .#sign-android -- release-files
-
-            # Exit 3: an older version line, released without being offered as an update.
-            - name: Sign update manifest
-              id: feed
-              env:
-                  NSGO_UPDATES_KEY: ${{ secrets.NSGO_UPDATES_KEY }}
-                  RELEASES: ${{ github.server_url }}/${{ github.repository }}/releases
-              run: |
-                  page="$RELEASES/tag/$TAG"
-                  echo "[View release notes]($page)" > update-notes.md
-                  nix run --option post-build-hook "" .#sign-updates -- release-files update-notes.md "$page"
-                  (cd release-files && sha256sum -- * > SHA256SUMS)
-                  channel=$(nix eval --raw .#crychic-unwrapped.versionInfo.channel)
-                  feed=${channel:-release}
-                  status=0
-                  nix run --option post-build-hook "" .#publish-feed -- "$FEEDS/$feed.yaml" release-files/nsgo-update.yaml \
-                    "$RELEASES/download/$TAG/nsgo-update.yaml" feed.yaml || status=$?
-                  case $status in
-                    0)
-                      echo "FEED=$feed" >> "$GITHUB_ENV"
-                      echo "publish=true" >> "$GITHUB_OUTPUT"
-                      ;;
-                    3) echo "::notice::$TAG stays out of the $feed feed" ;;
-                    *) exit "$status" ;;
-                  esac
-                  if [ "$channel" = beta ]; then
-                    echo "RELEASE_FLAGS=--prerelease --latest=false" >> "$GITHUB_ENV"
-                  elif [ $status = 3 ]; then
-                    echo "RELEASE_FLAGS=--latest=false" >> "$GITHUB_ENV"
-                  fi
-
-            # Immutable releases lock assets once a release is published, so upload
-            # everything to a draft first and publish last.
             - name: Publish release
+              id: publish
               env:
                   GH_TOKEN: ${{ steps.app-token.outputs.token }}
-              run: |
-                  gh() { nix run --inputs-from . nixpkgs#gh -- "$@"; }
-                  if draft=$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null); then
-                    if [ "$draft" != true ]; then
-                      echo "::error::release $TAG is already published"
-                      exit 1
-                    fi
-                    gh release edit "$TAG" --notes-file notes.md
-                  else
-                    # shellcheck disable=SC2086
-                    gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes-file notes.md $RELEASE_FLAGS
-                  fi
-                  gh release upload "$TAG" release-files/* --clobber
-                  gh release edit "$TAG" --draft=false
-
-            # Packages first, so the mirror never misses a file the feed names.
-            - name: Upload to R2
-              env:
+                  NSGO_UPDATES_KEY: ${{ secrets.NSGO_UPDATES_KEY }}
+                  ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+                  ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
                   AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
                   AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
                   AWS_DEFAULT_REGION: auto
                   AWS_MAX_ATTEMPTS: 10
-              run: |
-                  aws() { nix run --inputs-from . nixpkgs#awscli2 -- --endpoint-url "${{ vars.R2_ENDPOINT }}" "$@"; }
-                  bucket="s3://${{ vars.R2_BUCKET }}"
-                  aws s3 cp --recursive --cache-control 'public, max-age=31536000, immutable' \
-                    release-files "$bucket/pkg/$TAG/"
-                  if [ -n "$FEED" ]; then
-                    aws s3 cp --cache-control 'public, max-age=60' feed.yaml "$bucket/$FEED.yaml"
+                  R2_ENDPOINT: ${{ vars.R2_ENDPOINT }}
+                  R2_BUCKET: ${{ vars.R2_BUCKET }}
+              run: '"$(cat publisher)" publish notes.md'
 
-                    # Drop this channel's releases that the feed no longer lists.
-                    grep -qF "/releases/download/$TAG/" feed.yaml
-                    aws s3 ls "$bucket/pkg/" | sed -n 's|^ *PRE \(.*\)/$|\1|p' | while read -r old; do
-                      case $old in
-                        *-beta.*) feed=beta ;;
-                        *) feed=release ;;
-                      esac
-                      if [ "$feed" = "$FEED" ] && ! grep -qF "/releases/download/$old/" feed.yaml; then
-                        aws s3 rm --recursive --only-show-errors "$bucket/pkg/$old/"
-                      fi
-                    done
-                  fi
-
-    fdroid:
+    repositories:
         needs: release
-        if: needs.release.outputs.linux_repos == 'true'
-        uses: ./.github/workflows/fdroid.yml
-        secrets:
-            FDROID_KEYSTORE: ${{ secrets.FDROID_KEYSTORE }}
-            FDROID_KEYSTORE_PASSWORD: ${{ secrets.FDROID_KEYSTORE_PASSWORD }}
-            R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-            R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-
-    homebrew:
-        needs: release
-        if: needs.release.outputs.linux_repos == 'true'
-        uses: ./.github/workflows/homebrew.yml
+        if: needs.release.outputs.in_feed == 'true'
+        uses: ./.github/workflows/repositories.yml
         secrets:
             APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
-
-    linux_repos:
-        needs: release
-        if: needs.release.outputs.linux_repos == 'true'
-        uses: ./.github/workflows/linux-repos.yml
-        secrets:
-            XBPS_PRIVATE_KEY: ${{ secrets.XBPS_PRIVATE_KEY }}
+            FDROID_KEYSTORE: ${{ secrets.FDROID_KEYSTORE }}
+            FDROID_KEYSTORE_PASSWORD: ${{ secrets.FDROID_KEYSTORE_PASSWORD }}
             GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
             GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+            XBPS_PRIVATE_KEY: ${{ secrets.XBPS_PRIVATE_KEY }}
             R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
             R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}

@@ -13,209 +13,50 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  check-flake:
-    outputs:
-      canary: ${{ steps.channel.outputs.canary }}
+  guards:
     runs-on: ubuntu-latest
     steps:
-      - name: Reject auto/update targeting release branches
-        if: github.event_name == 'pull_request' && github.head_ref == 'auto/update' && (github.base_ref == 'beta' || github.base_ref == 'stable' || github.base_ref == 'stable-maintenance')
-        run: |
-          echo "::error::auto/update PRs must target main only, not ${{ github.base_ref }}"
-          exit 1
       - uses: actions/checkout@v7
         with:
+          # The stable-maintenance guard compares against the last stable tag.
           fetch-depth: ${{ (github.ref == 'refs/heads/stable-maintenance' || github.base_ref == 'stable-maintenance') && 0 || 1 }}
-      - name: Require VERSION=canary on main
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main')
-        run: |
-          version=$(tr -d '[:space:]' < VERSION)
-          if [ "$version" != canary ]; then
-            echo "::error::main must keep VERSION set to canary, got '$version'"
-            exit 1
-          fi
-      - name: Reject SQLite schema upgrades on stable-maintenance
-        if: github.ref == 'refs/heads/stable-maintenance' || github.base_ref == 'stable-maintenance'
-        run: |
-          base=$(git tag --merged HEAD --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -Ev -- '-beta\.' | head -n 1 || true)
-          if [ -z "$base" ]; then
-            echo "::notice::no stable base tag found yet, skipping schema-bump guard"
-            exit 0
-          fi
-          ./scripts/release-guard schema "$base" HEAD
-      - uses: wimpysworld/nothing-but-nix@v12
-      - uses: NixOS/nix-installer-action@v1
-        with:
-          extra-conf: |
-            experimental-features = nix-command flakes
-      - uses: DeterminateSystems/magic-nix-cache-action@v15
-        with:
-          use-flakehub: disabled
-          diagnostic-endpoint: ""
-      - run: |
-          checks_raw=$(nix eval --raw .#checks.x86_64-linux --apply 'attrs: builtins.concatStringsSep "\n" (map (n: ".#checks.x86_64-linux.${n}") (builtins.filter (n: n != "go-lint" && n != "go-test-ui" && n != "go-test-core") (builtins.attrNames attrs)))')
-          test -n "$checks_raw"
-          mapfile -t checks <<< "$checks_raw"
-          nix build --print-build-logs --no-link "${checks[@]}"
-          nix flake check --no-build
-      # Release preparation commits set VERSION to a release; they publish no Canary.
-      - name: Check this is a Canary build
-        id: channel
-        if: github.event_name == 'push'
-        run: |
-          channel=$(nix eval --raw .#crychic-unwrapped.versionInfo.channel)
-          echo "canary=$([ "$channel" = canary ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          persist-credentials: false
+      - run: scripts/ci/branch-guard
 
   checks:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        check: [go-lint, go-test-ui, go-test-core]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: wimpysworld/nothing-but-nix@v12
-      - uses: NixOS/nix-installer-action@v1
-        with:
-          extra-conf: |
-            experimental-features = nix-command flakes
-      - uses: DeterminateSystems/magic-nix-cache-action@v15
-        with:
-          use-flakehub: disabled
-          diagnostic-endpoint: ""
-      - run: nix build --print-build-logs --no-link .#checks.x86_64-linux.${{ matrix.check }}
+    uses: ./.github/workflows/checks.yml
 
-  build:
-    name: build (${{ matrix.system }})
+  package:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - system: x86_64-linux
-            runner: ubuntu-latest
-          - system: aarch64-linux
-            runner: ubuntu-24.04-arm
-    steps:
-      - uses: actions/checkout@v7
-      - uses: wimpysworld/nothing-but-nix@v12
-      - uses: NixOS/nix-installer-action@v1
-        with:
-          extra-conf: |
-            experimental-features = nix-command flakes
-      - uses: DeterminateSystems/magic-nix-cache-action@v15
-        with:
-          use-flakehub: disabled
-          diagnostic-endpoint: ""
-      - name: Build shared dependencies
-        run: nix build --print-build-logs --no-link .#crychic-unwrapped.nsgo .#crychic-unwrapped.goModules
-      # The package changes every commit, so the hook must not fill the Actions cache with it.
-      - name: Build package
-        id: package
-        run: |
-          path=$(nix build --print-build-logs --no-link --print-out-paths --option post-build-hook "" .#crychic)
-          echo "path=$path" >> "$GITHUB_OUTPUT"
-      - uses: cachix/cachix-action@v18
-        if: github.event_name == 'push'
-        with:
-          name: crychic
-          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
-          skipAddingSubstituter: true
-          pathsToPush: ${{ steps.package.outputs.path }}
+    uses: ./.github/workflows/package.yml
+    secrets:
+      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
   dist:
-    name: dist (${{ matrix.platform }})
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: linux-x86_64
-            targets: >-
-              .#crychic-appimage-x86_64-linux
-              .#crychic-deb-x86_64-linux
-              .#crychic-rpm-x86_64-linux
-              .#crychic-tarball-x86_64-linux
-              .#crychic-pacman-x86_64-linux
-              .#crychic-flatpak-x86_64-linux
-          - platform: linux-aarch64
-            targets: >-
-              .#crychic-appimage-aarch64-linux
-              .#crychic-deb-aarch64-linux
-              .#crychic-rpm-aarch64-linux
-              .#crychic-tarball-aarch64-linux
-              .#crychic-pacman-aarch64-linux
-              .#crychic-flatpak-aarch64-linux
-          - platform: windows-x86_64
-            targets: .#crychic-setup-x86_64-windows
-          - platform: windows-aarch64
-            targets: .#crychic-setup-aarch64-windows
-          - platform: darwin-aarch64
-            targets: .#crychic-dmg-aarch64-darwin
-          - platform: android-aarch64
-            targets: .#crychic-apk-aarch64-android
-    steps:
-      - uses: actions/checkout@v7
-      - uses: wimpysworld/nothing-but-nix@v12
-      - uses: NixOS/nix-installer-action@v1
-        with:
-          extra-conf: |
-            experimental-features = nix-command flakes
-      - uses: DeterminateSystems/magic-nix-cache-action@v15
-        with:
-          use-flakehub: disabled
-          diagnostic-endpoint: ""
-      - name: Build shared dependencies
-        run: nix build --print-build-logs --no-link .#crychic-unwrapped.nsgo .#crychic-unwrapped.goModules
-      # Packages change every commit, so they travel as artifacts and stay out of the Actions cache.
-      - name: Build packages
-        run: |
-          nix build --print-build-logs --no-link --option post-build-hook "" ${{ matrix.targets }}
-          nix copy --to "file://$RUNNER_TEMP/dist?compression=zstd" ${{ matrix.targets }}
-      - uses: actions/upload-artifact@v7
-        with:
-          name: dist-${{ matrix.platform }}
-          path: ${{ runner.temp }}/dist
-          if-no-files-found: error
-          retention-days: 1
-          compression-level: 0
-          overwrite: true
+    uses: ./.github/workflows/dist.yml
 
   # Every push to main publishes a Canary build from the artifacts of the dist jobs.
   canary:
-    needs: [check-flake, checks, dist]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.check-flake.outputs.canary == 'true'
+    needs: [guards, checks, dist]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # Only the newest waiting build publishes; skipped commits are older anyway.
     concurrency:
       group: canary-feed
     steps:
       - uses: actions/checkout@v7
-      - uses: wimpysworld/nothing-but-nix@v12
-      - uses: NixOS/nix-installer-action@v1
         with:
-          extra-conf: |
-            experimental-features = nix-command flakes
-      - uses: DeterminateSystems/magic-nix-cache-action@v15
+          persist-credentials: false
+      - uses: ./.github/actions/setup-nix
         with:
-          use-flakehub: disabled
-          diagnostic-endpoint: ""
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: dist*
-          path: ${{ runner.temp }}/dist
-          merge-multiple: true
-      - name: Import packages
-        run: |
-          paths=$(sed -n 's/^StorePath: //p' "$RUNNER_TEMP"/dist/*.narinfo)
-          nix copy --no-check-sigs --from "file://$RUNNER_TEMP/dist" --stdin <<< "$paths"
+          reclaim-disk: true
+      - uses: ./.github/actions/import-dist
       # The publisher's closure holds every package, so the hook must not upload it.
-      - run: nix run --print-build-logs --option post-build-hook "" .#canary-release -- --print-path > publisher
+      - run: nix run --print-build-logs --option post-build-hook "" .#publish-release -- --print-path > publisher
+      - run: git log -1 --format='%s' > notes.md
       - name: Publish Canary release
         env:
-          FEEDS: https://updates.crychic.moe
           NSGO_UPDATES_KEY: ${{ secrets.NSGO_UPDATES_KEY }}
           ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -225,34 +66,18 @@ jobs:
           AWS_MAX_ATTEMPTS: 10
           R2_ENDPOINT: ${{ vars.R2_ENDPOINT }}
           R2_BUCKET: ${{ vars.R2_BUCKET }}
-        run: |
-          git log -1 --format='%s' > notes.md
-          "$(cat publisher)" publish notes.md "${{ github.server_url }}/${{ github.repository }}/commit/$(git rev-parse HEAD)"
+        run: '"$(cat publisher)" publish notes.md'
 
-  # The repository takes the signed APK the canary job uploads.
-  fdroid:
+  # F-Droid and Homebrew point at the files the canary job uploads.
+  repositories:
     needs: canary
-    uses: ./.github/workflows/fdroid.yml
-    secrets:
-      FDROID_KEYSTORE: ${{ secrets.FDROID_KEYSTORE }}
-      FDROID_KEYSTORE_PASSWORD: ${{ secrets.FDROID_KEYSTORE_PASSWORD }}
-      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-
-  # The cask names the DMG the canary job uploads.
-  homebrew:
-    needs: canary
-    uses: ./.github/workflows/homebrew.yml
+    uses: ./.github/workflows/repositories.yml
     secrets:
       APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
-
-  linux_repos:
-    needs: [check-flake, checks, dist]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.check-flake.outputs.canary == 'true'
-    uses: ./.github/workflows/linux-repos.yml
-    secrets:
-      XBPS_PRIVATE_KEY: ${{ secrets.XBPS_PRIVATE_KEY }}
+      FDROID_KEYSTORE: ${{ secrets.FDROID_KEYSTORE }}
+      FDROID_KEYSTORE_PASSWORD: ${{ secrets.FDROID_KEYSTORE_PASSWORD }}
       GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
       GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+      XBPS_PRIVATE_KEY: ${{ secrets.XBPS_PRIVATE_KEY }}
       R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}

@@ -9,6 +9,7 @@ import (
 	"encoding/json/jsontext"
 	"fmt"
 	"path/filepath"
+	"runtime"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -42,6 +43,8 @@ import (
 
 // Service manages Matrix synchronization, encryption, and actions for the UI state.
 type Service struct {
+	// scansQRCodes says this device has a camera that reads QR codes.
+	scansQRCodes     bool
 	dirs             config.Dirs
 	prefs            *config.AccountPrefsStore
 	prefsUnsub       func()
@@ -134,11 +137,12 @@ func NewService(dirs config.Dirs, log zerolog.Logger, store *state.Store, cacheS
 	if len(secrets) > 0 {
 		vault = secrets[0]
 	}
-	return newService(custody.Keys{}, dirs, log, store, cacheStore, onChange, vault)
+	return newService(custody.Keys{}, dirs, log, store, cacheStore, onChange, vault, false)
 }
 
-func newService(keys custody.Keys, dirs config.Dirs, log zerolog.Logger, store *state.Store, cacheStore *cache.Store, onChange func(), secrets secretstore.Store) (*Service, error) {
+func newService(keys custody.Keys, dirs config.Dirs, log zerolog.Logger, store *state.Store, cacheStore *cache.Store, onChange func(), secrets secretstore.Store, scansQRCodes bool) (*Service, error) {
 	svc := &Service{
+		scansQRCodes:           scansQRCodes,
 		dirs:                   dirs,
 		log:                    log,
 		store:                  store,
@@ -237,6 +241,8 @@ type trustHost struct{ s *Service }
 func (h trustHost) Notify()                                 { h.s.notify() }
 func (h trustHost) StoreLocalAccount(acc *database.Account) { h.s.storeLocalAccount(acc) }
 func (h trustHost) LoggingOut() bool                        { return h.s.loggingOut.Load() }
+func (h trustHost) ScansQRCodes() bool                      { return h.s.scansQRCodes }
+func (h trustHost) IsIgnored(userID id.UserID) bool         { return h.s.ignored.has(userID) }
 func (h trustHost) Reload(ctx context.Context) {
 	if h.s.onSessionReload != nil {
 		h.s.onSessionReload(ctx)
@@ -287,6 +293,17 @@ func (h callHost) IncomingCall(in state.IncomingCall) {
 
 func (h callHost) IncomingCallEnded(roomID id.RoomID) { h.s.notifications.dismiss(roomID) }
 
+func initialDeviceDisplayName() string {
+	switch runtime.GOOS {
+	case "android":
+		return "Crychic Android"
+	case "ios":
+		return "Crychic iOS"
+	default:
+		return "Crychic Desktop"
+	}
+}
+
 func (s *Service) openClient(ctx context.Context, keys custody.Keys) error {
 	s.localCredentialProtection.Store(uint32(custody.LocalCredentialProtectionUnknown))
 	s.conn.ResetTLS()
@@ -330,7 +347,7 @@ func (s *Service) openClient(ctx context.Context, keys custody.Keys) error {
 		s.handleEvent,
 	)
 	netproxy.BindClientProxy(s.client.Client.Client, netproxy.Default().Proxy)
-	s.client.InitialDeviceDisplayName = "Crychic Desktop"
+	s.client.InitialDeviceDisplayName = initialDeviceDisplayName()
 	s.trust.ApplySendKeysTrust(s.prefs.Get().NeverSendToUnverifiedDevices)
 	s.client.LogoutFunc = s.handleSessionExpired
 	s.client.Client.UserAgent = media.UserAgent()

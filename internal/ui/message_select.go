@@ -6,6 +6,7 @@ package ui
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -167,7 +168,7 @@ func (a *App) handleMessageRowMouseDown(roomID id.RoomID, evID id.EventID, e cor
 		a.clearMessageSelectionPress()
 		return
 	}
-	if a.selection.activeUntracked() {
+	if a.selection.dragging() {
 		return
 	}
 	a.selection.press(evID)
@@ -196,7 +197,7 @@ func (a *App) handleMessageRowMouseLeave(roomID id.RoomID, evID id.EventID, e co
 		a.clearMessageSelectionPress()
 		return
 	}
-	if evID == "" || a.selection.dragging() || a.selection.activeUntracked() {
+	if evID == "" || a.selection.dragging() {
 		return
 	}
 	a.selection.leavePressed(evID)
@@ -218,16 +219,19 @@ func (a *App) handleMessageRowMouseEnter(cx *core.Scope, roomID id.RoomID, evID 
 		return
 	}
 	if anchor := a.selection.armedAnchor(evID); anchor != "" {
+		if cx != nil {
+			cx.ClearTextSelection()
+		}
 		if !a.selection.activeUntracked() {
-			if cx != nil {
-				cx.ClearTextSelection()
-			}
 			a.holdSelectionStart(anchor)
 			a.selection.startArmedDrag()
 			a.applySelectionDragRange(roomID, evID)
 			return
 		}
 		a.clearMessageSelectionPress()
+		a.selection.beginDrag(anchor)
+		a.applySelectionDragRange(roomID, evID)
+		return
 	}
 	if a.selection.dragging() {
 		a.applySelectionDragRange(roomID, evID)
@@ -563,7 +567,11 @@ func (a *App) messageSelectionBar(cx *core.Scope) core.Node {
 							barIconButton(lucide.X, func() string { return locales.CommonClose(cx) }, a.clearMessageSelection),
 							core.Text{
 								ContentFunc: func() string {
-									return locales.MsgSelectCount(cx, a.selectedMessageCount())
+									n := a.selectedMessageCount()
+									if a.isMobileLayout() {
+										return strconv.Itoa(n)
+									}
+									return locales.MsgSelectCount(cx, n)
 								},
 								MaxLines: 1,
 								StyleFunc: func() core.Style {

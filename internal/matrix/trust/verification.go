@@ -65,7 +65,8 @@ func (s *lockedVerificationStore) GetAllVerificationTransactions(ctx context.Con
 	return s.inner.GetAllVerificationTransactions(ctx)
 }
 
-// verifier owns one client's verification helper, to-device poll and secret pushes.
+// verifier owns one client's verification helper, to-device poll, secret pushes
+// and in-room events. Pushes and in-room events run in pushes until pushCtx ends.
 // The helper can hold its transaction lock during callbacks, so callbacks must
 // never call back into the helper synchronously.
 type verifier struct {
@@ -80,6 +81,8 @@ type verifier struct {
 	pushCtx      context.Context
 	cancelPushes context.CancelFunc
 	pushes       sync.WaitGroup
+
+	rooms roomVerifications
 
 	pollMu     sync.Mutex
 	pollCancel context.CancelFunc
@@ -98,8 +101,9 @@ func (s *Trust) Init(ctx context.Context) error {
 		router:       router,
 		store:        store,
 		secretPushCh: make(map[id.Secret]chan struct{}),
+		rooms:        newRoomVerifications(),
 	}
-	v.helper = verificationhelper.NewVerificationHelper(s.client().Client, s.client().Crypto, store, v, true, false, true)
+	v.helper = verificationhelper.NewVerificationHelper(s.client().Client, s.client().Crypto, store, v, true, s.host.ScansQRCodes(), true)
 
 	if err := v.helper.Init(ctx); err != nil {
 		return fmt.Errorf("init verification helper: %w", err)
@@ -139,20 +143,20 @@ func (s *Trust) hasSASStarted(ctx context.Context, txnID id.VerificationTransact
 
 func (s *Trust) dispatchVerificationEvent(ctx context.Context, evt *event.Event) {
 	s.verifier.router.Dispatch(ctx, evt)
-	if evt.Type != event.ToDeviceVerificationStart {
+	if evt.Type.Type != event.ToDeviceVerificationStart.Type {
 		return
 	}
-	start := evt.Content.AsVerificationStart()
-	if start == nil || start.Method != event.VerificationMethodSAS || start.TransactionID == "" {
+	start, txnID := evt.Content.AsVerificationStart(), verificationTxnID(evt)
+	if start == nil || start.Method != event.VerificationMethodSAS || txnID == "" {
 		return
 	}
-	if !s.hasSASStarted(ctx, start.TransactionID) {
+	if !s.hasSASStarted(ctx, txnID) {
 		return
 	}
 	// VerificationHelper accepts incoming SAS starts without a UI callback;
 	// leave the QR screen once the peer has switched the transaction to SAS.
-	s.updateVerification(start.TransactionID, func(v *state.Verification) {
-		if v.Phase == state.VerificationShowQR {
+	s.updateVerification(txnID, func(v *state.Verification) {
+		if v.Phase.OffersQRCode() {
 			v.Phase = state.VerificationWaiting
 		}
 	})
@@ -283,9 +287,24 @@ func (s *Trust) AcceptVerification(ctx context.Context) error {
 		return ErrVerifyNoRequest
 	}
 	s.updateVerification(v.TxnID, func(v *state.Verification) { v.Phase = state.VerificationWaiting })
-	if err := s.verifier.helper.AcceptVerification(ctx, v.TxnID); err != nil {
+	if err := s.acceptVerification(ctx, v); err != nil {
 		s.updateVerification(v.TxnID, func(v *state.Verification) { v.Phase = state.VerificationIncoming })
 		return err
+	}
+	return nil
+}
+
+func (s *Trust) acceptVerification(ctx context.Context, v state.Verification) error {
+	if v.UserID != "" {
+		if err := s.fetchIdentity(ctx, v.UserID); err != nil {
+			return err
+		}
+	}
+	if err := s.verifier.helper.AcceptVerification(ctx, v.TxnID); err != nil {
+		return err
+	}
+	if v.RoomID != "" {
+		s.verifier.rooms.closeRequest(id.EventID(v.TxnID))
 	}
 	return nil
 }
@@ -308,18 +327,43 @@ func (s *Trust) ConfirmVerification(ctx context.Context) error {
 	return nil
 }
 
-// StartEmojiVerification switches from the QR code to comparing emoji.
+// StartEmojiVerification switches from the QR codes to comparing emoji.
 func (s *Trust) StartEmojiVerification(ctx context.Context) error {
 	v := s.currentVerification()
-	if v.Phase != state.VerificationShowQR || !v.EmojiAvailable {
+	if !v.Phase.OffersQRCode() || !v.EmojiAvailable {
 		return ErrVerifyEmojiUnavailable
 	}
 	if err := s.verifier.helper.StartSAS(ctx, v.TxnID); err != nil && !s.hasSASStarted(ctx, v.TxnID) {
 		return err
 	}
 	s.updateVerification(v.TxnID, func(v *state.Verification) {
-		if v.Phase == state.VerificationShowQR {
+		if v.Phase.OffersQRCode() {
 			v.Phase = state.VerificationWaiting
+		}
+	})
+	return nil
+}
+
+// ScanQRCode verifies the other device by data, the QR code it shows.
+func (s *Trust) ScanQRCode(ctx context.Context, data []byte) error {
+	v := s.currentVerification()
+	if !v.Phase.OffersQRCode() || !v.ScanAvailable {
+		return ErrVerifyWrongCode
+	}
+	if code, err := verificationhelper.NewQRCodeFromBytes(data); err != nil || code.TransactionID != v.TxnID {
+		return ErrVerifyWrongCode
+	}
+	if err := s.verifier.helper.HandleScannedQRData(ctx, data); err != nil {
+		// A code with other keys cancels the verification, whose screen says why.
+		if !s.currentVerification().Active() {
+			return nil
+		}
+		return err
+	}
+	// The helper reports completion synchronously when the other device confirmed first.
+	s.updateVerification(v.TxnID, func(v *state.Verification) {
+		if v.Phase.OffersQRCode() {
+			v.Phase = state.VerificationScanned
 		}
 	})
 	return nil
@@ -355,6 +399,9 @@ func (s *Trust) CancelVerification(ctx context.Context, mismatch bool) error {
 		code, reason = event.VerificationCancelCodeKeyMismatch, "The other device did not confirm the scan."
 	case mismatch:
 		code, reason = event.VerificationCancelCodeSASMismatch, "The emoji did not match."
+	}
+	if v.RoomID != "" {
+		s.verifier.rooms.closeRequest(id.EventID(v.TxnID))
 	}
 	s.setVerification(state.Verification{})
 	err := s.verifier.helper.CancelVerification(ctx, v.TxnID, code, reason)
@@ -399,29 +446,49 @@ func (s *Trust) updateVerification(txnID id.VerificationTransactionID, fn func(v
 
 func (c *verifier) VerificationRequested(ctx context.Context, txnID id.VerificationTransactionID, from id.UserID, fromDevice id.DeviceID) {
 	s := c.trust
-	if from != s.client().Account.UserID || s.currentVerification().Active() {
-		// Only self-verification is supported, and only one at a time.
+	dismiss := func() {
 		go func() { _ = c.helper.DismissVerification(context.WithoutCancel(ctx), txnID) }()
+	}
+	if s.currentVerification().Active() {
+		dismiss()
 		return
 	}
-	s.setVerification(state.Verification{
+	v := state.Verification{
 		TxnID:    txnID,
 		Phase:    state.VerificationIncoming,
 		Incoming: true,
 		DeviceID: fromDevice,
-	})
+	}
+	if from != s.client().Client.UserID {
+		request := c.rooms.request(id.EventID(txnID))
+		if request == nil {
+			// Other users must ask in a room.
+			dismiss()
+			return
+		}
+		v.UserID, v.RoomID = from, request.RoomID
+		s.setVerification(v)
+		return
+	}
+	s.setVerification(v)
 	go s.resolveVerificationDeviceName(context.WithoutCancel(ctx), txnID, from, fromDevice)
 }
 
-func (c *verifier) VerificationReady(ctx context.Context, txnID id.VerificationTransactionID, otherDeviceID id.DeviceID, supportsSAS, _ bool, qrCode *verificationhelper.QRCode) {
+func (c *verifier) VerificationReady(ctx context.Context, txnID id.VerificationTransactionID, otherDeviceID id.DeviceID, supportsSAS, supportsScanQRCode bool, qrCode *verificationhelper.QRCode) {
 	s := c.trust
-	go s.resolveVerificationDeviceName(context.WithoutCancel(ctx), txnID, s.client().Account.UserID, otherDeviceID)
-	if qrCode != nil {
-		// Let the user scan, or switch to emoji with StartEmojiVerification.
+	if s.currentVerification().UserID == "" {
+		go s.resolveVerificationDeviceName(context.WithoutCancel(ctx), txnID, s.client().Client.UserID, otherDeviceID)
+	}
+	if qrCode != nil || supportsScanQRCode {
+		// Let the users scan a code, or switch to emoji with StartEmojiVerification.
 		s.updateVerification(txnID, func(v *state.Verification) {
-			v.Phase = state.VerificationShowQR
+			v.Phase = state.VerificationScanQR
+			if qrCode != nil {
+				v.Phase = state.VerificationShowQR
+				v.QRCode = qrCode.Bytes()
+			}
 			v.DeviceID = otherDeviceID
-			v.QRCode = qrCode.Bytes()
+			v.ScanAvailable = supportsScanQRCode
 			v.EmojiAvailable = supportsSAS
 		})
 		return
@@ -491,11 +558,15 @@ func (c *verifier) VerificationCancelled(_ context.Context, txnID id.Verificatio
 	})
 }
 
-func (c *verifier) VerificationDone(_ context.Context, txnID id.VerificationTransactionID, _ event.VerificationMethod) {
+func (c *verifier) VerificationDone(ctx context.Context, txnID id.VerificationTransactionID, _ event.VerificationMethod) {
 	if txnID == "" {
 		return
 	}
 	s := c.trust
+	if v := s.currentVerification(); v.TxnID == txnID && v.UserID != "" {
+		s.finishUserVerification(ctx, v)
+		return
+	}
 	var finishLocal bool
 	s.updateVerification(txnID, func(v *state.Verification) {
 		if !v.Active() || v.Phase == state.VerificationFinishing {
