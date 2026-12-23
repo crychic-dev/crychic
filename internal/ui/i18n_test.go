@@ -946,17 +946,17 @@ func TestStage5PseudoLocaleAndNarrowLayout(t *testing.T) {
 		t.Run(tc.locale, func(t *testing.T) {
 			na := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 			napp := nsgotest.Start(t, na.Root, nsgotest.Size(tc.w, tc.h), nsgotest.Environment(core.Environment{Locale: tc.locale}))
-			na.mobilePane.Set("chat")
+			na.activePane.Set(paneChat)
 			napp.Advance(0)
 			composer := napp.Find("id:chat-composer").WindowFrame()
 			if composer.Size.Width <= 0 || composer.Origin.X+composer.Size.Width > tc.w+1 {
 				t.Fatalf("composer overflow at %.0fx%.0f (%s): %+v", tc.w, tc.h, tc.locale, composer)
 			}
 			na.openSettingsTab("general")
-			napp.Advance(0)
+			settleMobileFullScreenDialog(t, napp)
 			if len(napp.Query("id:settings-language-select")) == 0 {
 				napp.Press("text:" + locales.In(tc.locale).SettingsTabGeneral())
-				napp.Advance(0)
+				settleMobileFullScreenDialog(t, napp)
 			}
 			langBtn := napp.Find("id:settings-language-select").WindowFrame()
 			if langBtn.Size.Width <= 0 || langBtn.Origin.X+langBtn.Size.Width > tc.w+1 {

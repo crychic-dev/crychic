@@ -152,6 +152,22 @@ func (a *App) setURLPreviewsInEncrypted(on bool) {
 	})
 }
 
+// openSettings opens the settings dialog on the default overview (or General
+// in two-pane layouts).
+func (a *App) openSettings() {
+	if a.settingsTab != nil {
+		a.settingsTab.Set("general")
+	}
+	if a.settingsShowPage != nil {
+		a.settingsShowPage.Set(false)
+	}
+	if a.settingsOpen != nil {
+		a.settingsOpen.Set(true)
+	}
+}
+
+// openSettingsTab opens the settings dialog directly to tab (including
+// secondary sections and subpages in single-pane layouts).
 func (a *App) openSettingsTab(tab string) {
 	switch tab {
 	case "appearance":
@@ -164,6 +180,9 @@ func (a *App) openSettingsTab(tab string) {
 	}
 	if a.settingsTab != nil {
 		a.settingsTab.Set(tab)
+	}
+	if a.settingsShowPage != nil {
+		a.settingsShowPage.Set(true)
 	}
 	if a.settingsOpen != nil {
 		a.settingsOpen.Set(true)
@@ -263,7 +282,7 @@ func newSettingsState(cx *core.Scope, a *App) *settingsState {
 		pendingBlockInvites:  core.NewSignal[*bool](cx, nil),
 		serverView:           newServerInfoView(cx),
 		localSecurity:        newLocalSecurityView(cx),
-		compactShowPage:      core.NewSignal(cx, false),
+		compactShowPage:      a.settingsShowPage,
 		subpages:             core.NewSignalFunc(cx, []string(nil), nil),
 		matrixEncryptionOpen: core.NewSignal(cx, false),
 		stickersTab:          core.NewSignal(cx, "subscribed"),
@@ -777,7 +796,6 @@ func (s *settingsState) installEffects() {
 		// discard drafts or refetch the profile.
 		s.cx.Untrack(func() {
 			s.editingName.Set(false)
-			s.compactShowPage.Set(false)
 			s.syncProfileInputs()
 			s.refreshOwnTimeZone()
 			s.refreshOwnBio()
@@ -889,6 +907,8 @@ func (s *settingsState) buildSidebar(cx *core.Scope, compact bool) core.Node {
 		}
 	}
 
+	mobile := func() bool { return compact && s.app.isMobileLayout() }
+
 	navNodes := make([]core.Node, 0, len(settingsSections))
 	for _, it := range settingsSections {
 		if it.header {
@@ -907,13 +927,17 @@ func (s *settingsState) buildSidebar(cx *core.Scope, compact bool) core.Node {
 				} else {
 					hover = &core.Style{Background: p.Hover}
 				}
+				h, gap, padX, radius := uiPt(core.Points(36)), uiPt(core.Points(10)), uiPt(core.Points(10)), uiPt(core.Points(8))
+				if mobile() {
+					h, gap, padX, radius = uiPt(48), uiPt(14), uiPt(14), uiPt(10)
+				}
 				return core.Style{
 					Direction:    core.Row,
 					AlignItems:   core.AlignCenter,
-					Gap:          uiPt(10),
-					Height:       core.Pt(uiPt(36)),
-					Padding:      edgesXY(uiPt(10), 0),
-					CornerRadius: uiPt(8),
+					Gap:          gap,
+					Height:       core.Pt(h),
+					Padding:      edgesXY(padX, 0),
+					CornerRadius: radius,
 					Background:   bg,
 					Cursor:       core.CursorPointer,
 					Hover:        hover,
@@ -928,7 +952,11 @@ func (s *settingsState) buildSidebar(cx *core.Scope, compact bool) core.Node {
 						if !compact && s.activeSection() == item.key {
 							c = p.Text
 						}
-						return core.Style{FontSize: uiPt(16), Color: c, FlexShrink: core.NoShrink}
+						sz := uiPt(core.Points(16))
+						if mobile() {
+							sz = uiPt(19)
+						}
+						return core.Style{FontSize: sz, Color: c, FlexShrink: core.NoShrink}
 					},
 				},
 				core.Text{
@@ -938,7 +966,11 @@ func (s *settingsState) buildSidebar(cx *core.Scope, compact bool) core.Node {
 						p := s.app.roles()
 						c := p.TextSecondary
 						w := core.FontWeightMedium
-						if !compact && s.activeSection() == item.key {
+						sz := uiPt(core.Points(13.5))
+						if mobile() {
+							c = p.Text
+							sz = uiPt(15)
+						} else if !compact && s.activeSection() == item.key {
 							c = p.Text
 							w = core.FontWeightSemibold
 						}
@@ -947,7 +979,7 @@ func (s *settingsState) buildSidebar(cx *core.Scope, compact bool) core.Node {
 							FlexShrink: core.Shrink(1),
 							FlexBasis:  core.Pt(0),
 							MinWidth:   core.Pt(0),
-							FontSize:   uiPt(13.5),
+							FontSize:   sz,
 							FontWeight: w,
 							Color:      c,
 						}
@@ -959,7 +991,11 @@ func (s *settingsState) buildSidebar(cx *core.Scope, compact bool) core.Node {
 						return core.Icon{
 							SVG: lucide.ChevronRight(),
 							StyleFunc: func() core.Style {
-								return core.Style{FontSize: uiPt(15), Color: s.app.roles().TextSubtle, FlexShrink: core.NoShrink}
+								sz := uiPt(core.Points(15))
+								if mobile() {
+									sz = uiPt(17)
+								}
+								return core.Style{FontSize: sz, Color: s.app.roles().TextSubtle, FlexShrink: core.NoShrink}
 							},
 						}
 					},
@@ -995,13 +1031,10 @@ func (s *settingsState) buildSidebar(cx *core.Scope, compact bool) core.Node {
 				FlexShrink: core.NoShrink,
 				Direction:  core.Column,
 				Background: p.Sidebar,
-				Padding:    core.Edges{Left: uiPt(10), Top: topPad, Right: rightPad, Bottom: uiPt(12)},
-				Gap:        uiPt(10),
 			}
 			if compact {
 				st.FlexGrow = 1
 				st.FlexShrink = core.Shrink(1)
-				st.Padding.Left = uiPt(14)
 			} else {
 				st.Borders = core.Edges{Right: 1}
 				st.BorderColor = p.Hairline
@@ -1009,106 +1042,208 @@ func (s *settingsState) buildSidebar(cx *core.Scope, compact bool) core.Node {
 			return st
 		},
 		Children: []core.Node{
-			// Compact user identity header
+			core.Show{
+				When: func() bool { return compact && s.app.isMobileLayout() },
+				Then: func(cx *core.Scope) core.Node {
+					return core.View{
+						StyleFunc: func() core.Style {
+							return core.Style{
+								Height:      core.Pt(uiPt(headerBarHeight)),
+								FlexShrink:  core.NoShrink,
+								Direction:   core.Row,
+								AlignItems:  core.AlignCenter,
+								Gap:         uiPt(6),
+								Padding:     core.Edges{Left: uiPt(headerBackInset), Right: uiPt(16)},
+								Borders:     core.Edges{Bottom: 1},
+								BorderColor: s.app.roles().Hairline,
+							}
+						},
+						Children: []core.Node{
+							s.app.adwIconButtonFunc(cx, lucide.ArrowLeft, func() string {
+								if s.compactShowPage.Get() {
+									return ""
+								}
+								return locales.CommonBack(cx)
+							}, nil, s.closePopup),
+							core.Text{
+								ContentFunc: func() string { return locales.SidebarAccountSettings(cx) },
+								MaxLines:    1,
+								StyleFunc: func() core.Style {
+									return core.Style{
+										FlexGrow:   1,
+										MinWidth:   core.Pt(0),
+										FontSize:   uiPt(15),
+										FontWeight: core.FontWeightBold,
+										Color:      s.app.roles().Text,
+									}
+								},
+							},
+						},
+					}
+				},
+			},
 			core.View{
-				OnPress: func(core.PressEvent) { s.selectSection("profile") },
 				StyleFunc: func() core.Style {
-					p := s.app.roles()
-					padRight := uiPt(core.Points(8))
-					if compact {
-						padRight = uiPt(44) // clear floating close button in single-column mode
-					}
 					st := core.Style{
-						Direction:    core.Row,
-						AlignItems:   core.AlignCenter,
-						Gap:          uiPt(10),
-						Padding:      core.Edges{Left: uiPt(8), Top: uiPt(6), Right: padRight, Bottom: uiPt(6)},
-						CornerRadius: uiPt(10),
-						Cursor:       core.CursorPointer,
+						FlexGrow:   1,
+						FlexShrink: core.Shrink(1),
+						MinHeight:  core.Pt(0),
+						Direction:  core.Column,
+						Padding:    core.Edges{Left: uiPt(10), Top: topPad, Right: rightPad, Bottom: uiPt(12)},
+						Gap:        uiPt(10),
 					}
-					if !compact && s.activeSection() == "profile" {
-						st.Background = p.Active
-					} else {
-						st.Hover = &core.Style{Background: p.Hover}
+					if mobile() {
+						st.Padding = core.Edges{Left: uiPt(16), Top: uiPt(14), Right: uiPt(16), Bottom: uiPt(16)}
+						st.Gap = uiPt(12)
+					} else if compact {
+						st.Padding.Left = uiPt(14)
 					}
 					return st
 				},
 				Children: []core.Node{
-					s.app.adwAvatar(
-						cx,
-						func() id.ContentURIString { return s.accountSnapshot().AvatarMXC },
-						func() string { return state.AbbrFor(s.accountSnapshot().DisplayName) },
-						func() int { return state.ColorIndexFor(string(s.accountSnapshot().UserID)) },
-						uiPt(36), uiPt(999), uiPt(14),
-					),
+					// Compact user identity header
 					core.View{
-						Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0), MinWidth: core.Pt(0), Gap: uiPt(2)},
+						OnPress: func(core.PressEvent) { s.selectSection("profile") },
+						StyleFunc: func() core.Style {
+							p := s.app.roles()
+							padLeft, padY, padRight, gap := uiPt(core.Points(8)), uiPt(core.Points(6)), uiPt(core.Points(8)), uiPt(core.Points(10))
+							if mobile() {
+								padLeft, padY, padRight, gap = uiPt(12), uiPt(10), uiPt(12), uiPt(14)
+							} else if compact {
+								padRight = uiPt(44) // clear floating close button in narrow single-column mode
+							}
+							st := core.Style{
+								Direction:    core.Row,
+								AlignItems:   core.AlignCenter,
+								Gap:          gap,
+								Padding:      core.Edges{Left: padLeft, Top: padY, Right: padRight, Bottom: padY},
+								CornerRadius: uiPt(10),
+								Cursor:       core.CursorPointer,
+							}
+							if !compact && s.activeSection() == "profile" {
+								st.Background = p.Active
+							} else {
+								st.Hover = &core.Style{Background: p.Hover}
+							}
+							return st
+						},
 						Children: []core.Node{
-							core.Text{
-								ContentFunc: func() string {
-									if n := s.accountSnapshot().DisplayName; n != "" {
-										return n
-									}
-									return locales.CommonUser(s.cx)
+							core.Show{
+								When: mobile,
+								Then: func(cx *core.Scope) core.Node {
+									return s.app.adwAvatar(
+										cx,
+										func() id.ContentURIString { return s.accountSnapshot().AvatarMXC },
+										func() string { return state.AbbrFor(s.accountSnapshot().DisplayName) },
+										func() int { return state.ColorIndexFor(string(s.accountSnapshot().UserID)) },
+										uiPt(48), uiPt(999), uiPt(18),
+									)
 								},
-								MaxLines: 1,
-								StyleFunc: func() core.Style {
-									return core.Style{FontSize: uiPt(13.5), FontWeight: core.FontWeightBold, Color: s.app.roles().Text}
+								Else: func(cx *core.Scope) core.Node {
+									return s.app.adwAvatar(
+										cx,
+										func() id.ContentURIString { return s.accountSnapshot().AvatarMXC },
+										func() string { return state.AbbrFor(s.accountSnapshot().DisplayName) },
+										func() int { return state.ColorIndexFor(string(s.accountSnapshot().UserID)) },
+										uiPt(36), uiPt(999), uiPt(14),
+									)
 								},
 							},
 							core.View{
-								Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(5), MinWidth: core.Pt(0)},
+								Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0), MinWidth: core.Pt(0), Gap: uiPt(2)},
 								Children: []core.Node{
-									core.View{
-										StyleFunc: func() core.Style {
-											return core.Style{
-												Width:        core.Pt(uiPt(6)),
-												Height:       core.Pt(uiPt(6)),
-												CornerRadius: uiPt(3),
-												Background:   syncDotColor(s.app.roles()),
-												FlexShrink:   core.NoShrink,
-											}
-										},
-									},
 									core.Text{
 										ContentFunc: func() string {
-											localpart := string(s.accountSnapshot().UserID)
-											if idx := strings.IndexByte(localpart, ':'); idx > 0 {
-												localpart = localpart[:idx]
+											if n := s.accountSnapshot().DisplayName; n != "" {
+												return n
 											}
-											return localpart
+											return locales.CommonUser(s.cx)
 										},
 										MaxLines: 1,
 										StyleFunc: func() core.Style {
-											return core.Style{FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontFamily: s.app.effectiveMonoFontFamily(), FontSize: uiPt(11.5), Color: s.app.roles().TextMuted}
+											sz := uiPt(core.Points(13.5))
+											if mobile() {
+												sz = uiPt(16)
+											}
+											return core.Style{FontSize: sz, FontWeight: core.FontWeightBold, Color: s.app.roles().Text}
 										},
 									},
+									core.View{
+										Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(5), MinWidth: core.Pt(0)},
+										Children: []core.Node{
+											core.View{
+												StyleFunc: func() core.Style {
+													return core.Style{
+														Width:        core.Pt(uiPt(6)),
+														Height:       core.Pt(uiPt(6)),
+														CornerRadius: uiPt(3),
+														Background:   syncDotColor(s.app.roles()),
+														FlexShrink:   core.NoShrink,
+													}
+												},
+											},
+											core.Text{
+												ContentFunc: func() string {
+													localpart := string(s.accountSnapshot().UserID)
+													if idx := strings.IndexByte(localpart, ':'); idx > 0 {
+														localpart = localpart[:idx]
+													}
+													return localpart
+												},
+												MaxLines: 1,
+												StyleFunc: func() core.Style {
+													sz := uiPt(core.Points(11.5))
+													if mobile() {
+														sz = uiPt(13)
+													}
+													return core.Style{FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontFamily: s.app.effectiveMonoFontFamily(), FontSize: sz, Color: s.app.roles().TextMuted}
+												},
+											},
+										},
+									},
+								},
+							},
+							core.Show{
+								When: mobile,
+								Then: func(cx *core.Scope) core.Node {
+									return core.Icon{
+										SVG: lucide.ChevronRight(),
+										StyleFunc: func() core.Style {
+											return core.Style{FontSize: uiPt(17), Color: s.app.roles().TextSubtle, FlexShrink: core.NoShrink}
+										},
+									}
 								},
 							},
 						},
 					},
-				},
-			},
-			// Navigation categories
-			core.Scroll{
-				Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0), MinHeight: core.Pt(0)},
-				Children: []core.Node{
-					core.View{
-						Style:    core.Style{Direction: core.Column, Gap: uiPt(2)},
-						Children: navNodes,
-					},
-				},
-			},
-			// Bottom-left destructive Log Out
-			core.View{
-				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(6)},
-				Children: []core.Node{
-					core.View{
-						Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0)},
+					// Navigation categories
+					core.Scroll{
+						Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0), MinHeight: core.Pt(0)},
 						Children: []core.Node{
-							s.app.adwCompactButtonBusy(s.cx, func() string { return locales.CommonLogOut(s.cx) }, adwButtonDestructive, nil, s.app.loggingOut.Get, func() {
-								s.app.logoutOpen.Set(true)
-							}),
+							core.View{
+								StyleFunc: func() core.Style {
+									gap := uiPt(core.Points(2))
+									if mobile() {
+										gap = uiPt(4)
+									}
+									return core.Style{Direction: core.Column, Gap: gap}
+								},
+								Children: navNodes,
+							},
+						},
+					},
+					// Bottom-left destructive Log Out
+					core.View{
+						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(6)},
+						Children: []core.Node{
+							core.View{
+								Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0)},
+								Children: []core.Node{
+									s.app.adwCompactButtonBusy(s.cx, func() string { return locales.CommonLogOut(s.cx) }, adwButtonDestructive, nil, s.app.loggingOut.Get, func() {
+										s.app.logoutOpen.Set(true)
+									}),
+								},
+							},
 						},
 					},
 				},
@@ -1149,16 +1284,26 @@ func (s *settingsState) buildContentPane(cx *core.Scope, compact bool) core.Node
 			}
 		},
 		Children: []core.Node{
-			// Right-pane header bar (48pt, clears floating close button on right)
+			// Right-pane header bar (48pt; clears floating close button on right when not in mobile mode)
 			core.View{
-				Style: core.Style{
-					Height:         core.Pt(uiPt(48)),
-					FlexShrink:     core.NoShrink,
-					Direction:      core.Row,
-					AlignItems:     core.AlignCenter,
-					JustifyContent: core.JustifySpaceBetween,
-					Padding:        core.Edges{Left: uiPt(20), Right: uiPt(52)},
-					Gap:            uiPt(8),
+				StyleFunc: func() core.Style {
+					padLeft := uiPt(core.Points(20))
+					if compact || s.showSettingsSubpage() {
+						padLeft = uiPt(headerBackInset)
+					}
+					padRight := uiPt(core.Points(52))
+					if s.app.isMobileLayout() {
+						padRight = uiPt(16)
+					}
+					return core.Style{
+						Height:         core.Pt(uiPt(headerBarHeight)),
+						FlexShrink:     core.NoShrink,
+						Direction:      core.Row,
+						AlignItems:     core.AlignCenter,
+						JustifyContent: core.JustifySpaceBetween,
+						Padding:        core.Edges{Left: padLeft, Right: padRight},
+						Gap:            uiPt(8),
+					}
 				},
 				Children: []core.Node{
 					core.View{
@@ -1167,7 +1312,7 @@ func (s *settingsState) buildContentPane(cx *core.Scope, compact bool) core.Node
 							core.Show{
 								When: func() bool { return compact || s.showSettingsSubpage() },
 								Then: func(cx *core.Scope) core.Node {
-									return s.app.adwIconButtonFunc(cx, lucide.ChevronLeft, func() string { return locales.CommonBack(cx) }, nil, func() {
+									return s.app.adwIconButtonFunc(cx, lucide.ArrowLeft, func() string { return locales.CommonBack(cx) }, nil, func() {
 										if s.showPackPreview() {
 											s.previewPack.Set(nil)
 										} else if s.showMatrixEncryption() {
@@ -1263,57 +1408,69 @@ func (s *settingsState) buildContentPane(cx *core.Scope, compact bool) core.Node
 					},
 				},
 			},
-			core.Dynamic(func(cx *core.Scope) core.Node {
-				sec := s.activeSection()
-				var page core.Node
-				cx.Untrack(func() {
-					for _, secDef := range settingsSections {
-						if secDef.key == sec {
-							if secDef.page != nil {
-								page = secDef.page(s, cx)
+			s.app.pushPopOverlay(
+				cx,
+				s.showSettingsSubpage,
+				core.View{
+					Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Direction: core.Column},
+					Children: []core.Node{
+						core.Dynamic(func(cx *core.Scope) core.Node {
+							sec := s.activeSection()
+							var page core.Node
+							cx.Untrack(func() {
+								for _, secDef := range settingsSections {
+									if secDef.key == sec {
+										if secDef.page != nil {
+											page = secDef.page(s, cx)
+										}
+										return
+									}
+								}
+								page = s.profilePage(cx)
+							})
+							if page == nil {
+								return nil
 							}
-							return
-						}
-					}
-					page = s.profilePage(cx)
-				})
-				if page == nil {
-					return nil
-				}
-				return core.Scroll{
-					StyleFunc: func() core.Style {
-						style := core.Style{FlexGrow: 1, MinHeight: core.Pt(0)}
-						if s.showSettingsSubpage() {
-							style.Display = core.DisplayNone
-						}
-						return style
+							return core.Scroll{
+								// An ID per section keeps its scroll offset from passing to the next.
+								TestID:   "settings-scroll-" + sec,
+								Style:    core.Style{FlexGrow: 1, MinHeight: core.Pt(0)},
+								Children: []core.Node{page},
+							}
+						}),
+						core.Show{When: s.showStickersRoot, Then: s.stickersPage},
 					},
-					Children: []core.Node{page},
-				}
-			}),
-			core.Show{When: s.showMatrixEncryption, Then: s.matrixEncryptionPage},
-			core.Show{When: s.showCredentialStorage, Then: s.credentialStoragePage},
-			core.Show{When: s.showDataEncryption, Then: s.dataEncryptionPage},
-			core.Show{When: s.showTranslation, Then: func(cx *core.Scope) core.Node {
-				return core.Scroll{Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0)}, Children: []core.Node{s.translationPage(cx)}}
-			}},
-			core.Show{When: s.showTranslationService, Then: s.translationServicePage},
-			core.Show{When: s.showDevices, Then: func(cx *core.Scope) core.Node {
-				return core.Scroll{Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0)}, Children: []core.Node{s.devicesPage(cx)}}
-			}},
-			core.Show{When: s.showServer, Then: func(cx *core.Scope) core.Node {
-				return core.Scroll{Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0)}, Children: []core.Node{s.app.serverInfoPage(cx, s.serverView)}}
-			}},
-			core.Show{When: s.showStickersRoot, Then: s.stickersPage},
-			core.Show{When: s.showPackPreview, Then: s.packPreviewPage},
-			core.Show{When: s.showLicenses, Then: func(cx *core.Scope) core.Node {
-				return core.Scroll{Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0)}, Children: []core.Node{s.licensesPage(cx)}}
-			}},
-			core.Show{When: s.showFontPicker, Then: s.fontPickerPage},
-			core.Show{When: s.showLicenseDetail, Then: s.licenseDetailPage},
-			core.Show{When: s.showStorageChats, Then: s.storageChatsPage},
-			core.Show{When: s.showStorageHistoryChats, Then: s.storageHistoryChatsPage},
-			core.Show{When: s.showMediaFormats, Then: s.mediaFormatsPage},
+				},
+				func(cx *core.Scope) core.Node {
+					return core.View{
+						Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Direction: core.Column},
+						Children: []core.Node{
+							core.Show{When: s.showMatrixEncryption, Then: s.matrixEncryptionPage},
+							core.Show{When: s.showCredentialStorage, Then: s.credentialStoragePage},
+							core.Show{When: s.showDataEncryption, Then: s.dataEncryptionPage},
+							core.Show{When: s.showTranslation, Then: func(cx *core.Scope) core.Node {
+								return core.Scroll{Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0)}, Children: []core.Node{s.translationPage(cx)}}
+							}},
+							core.Show{When: s.showTranslationService, Then: s.translationServicePage},
+							core.Show{When: s.showDevices, Then: func(cx *core.Scope) core.Node {
+								return core.Scroll{Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0)}, Children: []core.Node{s.devicesPage(cx)}}
+							}},
+							core.Show{When: s.showServer, Then: func(cx *core.Scope) core.Node {
+								return core.Scroll{Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0)}, Children: []core.Node{s.app.serverInfoPage(cx, s.serverView)}}
+							}},
+							core.Show{When: s.showPackPreview, Then: s.packPreviewPage},
+							core.Show{When: s.showLicenses, Then: func(cx *core.Scope) core.Node {
+								return core.Scroll{Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0)}, Children: []core.Node{s.licensesPage(cx)}}
+							}},
+							core.Show{When: s.showFontPicker, Then: s.fontPickerPage},
+							core.Show{When: s.showLicenseDetail, Then: s.licenseDetailPage},
+							core.Show{When: s.showStorageChats, Then: s.storageChatsPage},
+							core.Show{When: s.showStorageHistoryChats, Then: s.storageHistoryChatsPage},
+							core.Show{When: s.showMediaFormats, Then: s.mediaFormatsPage},
+						},
+					}
+				},
+			),
 		},
 	}
 }
@@ -1508,15 +1665,14 @@ func (s *settingsState) closePopup() {
 	s.app.settingsOpen.Set(false)
 }
 
-// compactLayout reports whether settings shows one pane at a time: a narrow
-// window, or a phone full-screen dialog, which keeps the compact layout across
-// rotation instead of remounting into the two-pane layout.
-func (s *settingsState) compactLayout() bool {
-	return s.cx.Env().Window().Width < uiPt(600) || mobileFullScreenDialog(s.cx)
+// singlePaneLayout reports whether settings shows one pane at a time (mobile
+// and narrow layout modes).
+func (s *settingsState) singlePaneLayout() bool {
+	return s.app.isSinglePane()
 }
 
 // back steps out of the settings dialog's inner pages: previews and
-// subpages first, then a compact section's content back to the section
+// subpages first, then a single-pane section's content back to the section
 // list. It returns false at the dialog's root, where back closes it.
 func (s *settingsState) back() bool {
 	switch {
@@ -1526,7 +1682,7 @@ func (s *settingsState) back() bool {
 		s.matrixEncryptionOpen.Set(false)
 	case s.currentSubpage() != "":
 		s.popSubpage()
-	case s.compactShowPage.GetUntracked() && s.compactLayout():
+	case s.compactShowPage.GetUntracked() && s.singlePaneLayout():
 		s.compactShowPage.Set(false)
 	default:
 		return false
@@ -1544,7 +1700,7 @@ func (a *App) settingsDialog(cx *core.Scope) core.Node {
 	s := newSettingsState(cx, a)
 	s.installEffects()
 
-	isCompact := core.NewMemo(cx, s.compactLayout)
+	singlePane := core.NewMemo(cx, s.singlePaneLayout)
 
 	return a.adwPopup(cx, adwPopupSpec{
 		Open: a.settingsOpen.Get,
@@ -1563,19 +1719,20 @@ func (a *App) settingsDialog(cx *core.Scope) core.Node {
 		Width:            uiPt(680),
 		Height:           uiPt(520),
 		Immersive:        true,
+		CustomMobileBack: true,
 		MobileFullScreen: true,
 		Body: []core.Node{
 			core.Dynamic(func(cx *core.Scope) core.Node {
-				compact := isCompact.Get()
-				showPage := compact && s.compactShowPage.Get()
+				compact := singlePane.Get()
 				var body core.Node
 				cx.Untrack(func() {
 					if compact {
-						if showPage {
-							body = s.buildContentPane(cx, true)
-						} else {
-							body = s.buildSidebar(cx, true)
-						}
+						body = a.pushPopOverlay(
+							cx,
+							s.compactShowPage.Get,
+							s.buildSidebar(cx, true),
+							func(cx *core.Scope) core.Node { return s.buildContentPane(cx, true) },
+						)
 						return
 					}
 					body = core.View{

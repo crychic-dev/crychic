@@ -165,10 +165,10 @@ func (a *App) roomSidebar(cx *core.Scope) core.Node {
 									}
 								},
 							},
-							// The compact layout hides the chat pane that shows
+							// Single-pane layouts hide the chat pane that shows
 							// room list loading, so the header reports it.
 							core.Show{
-								When: func() bool { return a.isCompact() && a.roomListLoading() },
+								When: func() bool { return a.isSinglePane() && a.roomListLoading() },
 								Then: func(cx *core.Scope) core.Node {
 									return core.Text{
 										ContentFunc: func() string {
@@ -1461,7 +1461,7 @@ func (a *App) userBar(cx *core.Scope) core.Node {
 					a.openSettingsTab("devices")
 				}),
 				a.adwContextMenuItemFunc(lucide.Settings, func() string { return locales.SidebarPreferences(cx) }, func() {
-					a.openSettingsTab("general")
+					a.openSettings()
 				}),
 				a.adwContextMenuSeparator(),
 				a.adwContextMenuItemFunc(lucide.SunMoon, func() string { return locales.ThemeSwitchMenu(cx) }, func() {
@@ -1586,7 +1586,7 @@ func (a *App) userBar(cx *core.Scope) core.Node {
 						},
 					},
 					a.adwIconButtonFunc(cx, lucide.Settings, func() string { return locales.SidebarAccountSettings(cx) }, a.settingsOpen.Get, func() {
-						a.openSettingsTab("general")
+						a.openSettings()
 					}),
 				},
 			},
