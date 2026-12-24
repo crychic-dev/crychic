@@ -361,6 +361,7 @@ func (a *App) Root(cx *core.Scope) core.Node {
 	a.keepNotifyingInBackground(cx)
 	a.keepPushRegistered(cx)
 	a.showBadge(cx)
+	a.watchTrayStatus(cx)
 	a.trackIdle(cx)
 	a.bindRoomOpen(cx)
 

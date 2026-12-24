@@ -12,6 +12,7 @@ import (
 	"github.com/rs/zerolog"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/assets"
 	"crychic/internal/config"
 	"crychic/internal/custody"
 	"crychic/internal/matrix"
@@ -57,6 +58,9 @@ type App struct {
 	loginSessionErr   *core.Signal[error] // why nobody can sign in, or nil
 	accountRev        *core.Signal[uint64]
 	pendingCommitBusy bool
+
+	trayStatus  *core.Signal[assets.TrayState]
+	trayWatched bool
 
 	initialRoom id.RoomID
 
