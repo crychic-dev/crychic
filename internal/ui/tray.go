@@ -54,7 +54,7 @@ func (a *App) InstallTray(cx *core.Scope) {
 	// app's icon until it is installed, so every platform gets pixels.
 	switch cx.Env().OS() {
 	case core.OSMacOS:
-		opts.Icon, opts.Template = assets.TrayTemplateIcon, true
+		opts.Icon, opts.Template = assets.TrayTemplateIcon(assets.TrayStateRead), true
 	case core.OSLinux:
 		// Draw the monochrome symbol through a tray view so nsgo adapts its
 		// color to the panel's light/dark appearance and rasterizes it cleanly
@@ -69,7 +69,7 @@ func (a *App) InstallTray(cx *core.Scope) {
 				},
 				Children: []core.Node{
 					core.Icon{
-						SVG: assets.TraySymbol(),
+						SVG: assets.TraySymbol(assets.TrayStateRead),
 						StyleFunc: func() core.Style {
 							c := core.RGB(0x000000)
 							if cx.Dark() {
@@ -82,7 +82,7 @@ func (a *App) InstallTray(cx *core.Scope) {
 			}
 		}
 	default:
-		opts.Icon = assets.TrayIcon
+		opts.Icon = assets.TrayColorIcon(assets.TrayStateRead)
 	}
 	tray := desktop.NewTray(cx, opts)
 

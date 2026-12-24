@@ -83,8 +83,8 @@ func TestTrayIconByOS(t *testing.T) {
 		wantTemplate bool
 	}{
 		{name: "linux uses monochrome tray view", os: core.OSLinux, wantIcon: nil, wantTemplate: false},
-		{name: "macos uses template png", os: core.OSMacOS, wantIcon: assets.TrayTemplateIcon, wantTemplate: true},
-		{name: "windows uses color png", os: core.OSWindows, wantIcon: assets.TrayIcon, wantTemplate: false},
+		{name: "macos uses template png", os: core.OSMacOS, wantIcon: assets.TrayTemplateIcon(assets.TrayStateRead), wantTemplate: true},
+		{name: "windows uses color png", os: core.OSWindows, wantIcon: assets.TrayColorIcon(assets.TrayStateRead), wantTemplate: false},
 	}
 
 	for _, tc := range tests {
@@ -111,35 +111,37 @@ func TestTrayIconByOS(t *testing.T) {
 }
 
 func TestTraySymbolRasterizesCurrentColor(t *testing.T) {
-	svg := assets.TraySymbol()
-	for _, tc := range []struct {
-		name  string
-		color core.Color
-		wantR uint8
-	}{
-		{name: "black", color: core.RGB(0x000000), wantR: 0x00},
-		{name: "white", color: core.RGB(0xffffff), wantR: 0xff},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			img, err := core.RasterizeSVG(svg, 32, 32, tc.color)
-			if err != nil {
-				t.Fatalf("RasterizeSVG(%s): %v", tc.name, err)
-			}
-			opaque := 0
-			for y := range 32 {
-				for x := range 32 {
-					c := img.RGBAAt(x, y)
-					if c.A == 255 {
-						opaque++
-						if c.R != tc.wantR || c.G != tc.wantR || c.B != tc.wantR {
-							t.Fatalf("opaque pixel (%d,%d) = %+v, want monochrome %#02x", x, y, c, tc.wantR)
+	for _, state := range []assets.TrayState{assets.TrayStateRead, assets.TrayStateUnread, assets.TrayStateImportant} {
+		svg := assets.TraySymbol(state)
+		for _, tc := range []struct {
+			name  string
+			color core.Color
+			wantR uint8
+		}{
+			{name: "black", color: core.RGB(0x000000), wantR: 0x00},
+			{name: "white", color: core.RGB(0xffffff), wantR: 0xff},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				img, err := core.RasterizeSVG(svg, 32, 32, tc.color)
+				if err != nil {
+					t.Fatalf("RasterizeSVG(%s): %v", tc.name, err)
+				}
+				opaque := 0
+				for y := range 32 {
+					for x := range 32 {
+						c := img.RGBAAt(x, y)
+						if c.A == 255 {
+							opaque++
+							if c.R != tc.wantR || c.G != tc.wantR || c.B != tc.wantR {
+								t.Fatalf("opaque pixel (%d,%d) = %+v, want monochrome %#02x", x, y, c, tc.wantR)
+							}
 						}
 					}
 				}
-			}
-			if opaque == 0 {
-				t.Fatalf("RasterizeSVG(%s) produced no opaque pixels", tc.name)
-			}
-		})
+				if opaque == 0 {
+					t.Fatalf("RasterizeSVG(%s) produced no opaque pixels", tc.name)
+				}
+			})
+		}
 	}
 }
