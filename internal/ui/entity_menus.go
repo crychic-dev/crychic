@@ -202,6 +202,9 @@ type pendingRoomNotify struct {
 }
 
 func (a *App) pendingRoomNotifyLevel(roomID id.RoomID) (state.RoomNotifyLevel, bool) {
+	if a.roomNotifyPending == nil {
+		return state.RoomNotifyDefault, false
+	}
 	p := a.roomNotifyPending.Get(a.roomOpKey(roomID))
 	return p.level, p.inflight > 0
 }

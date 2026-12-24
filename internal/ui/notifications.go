@@ -556,13 +556,10 @@ func (a *App) setRoomNotifyOverride(roomID id.RoomID, override config.RoomNotify
 	}
 }
 
-// displayNotifyLevel is the level the room list shows for a room: its
-// shared level, narrowed by this device's override.
-func (a *App) displayNotifyLevel(roomID id.RoomID, shared state.RoomNotifyLevel) state.RoomNotifyLevel {
-	if pending, ok := a.pendingRoomNotifyLevel(roomID); ok {
-		shared = pending
-	}
-	switch a.roomNotifyOverride(roomID) {
+// narrowNotifyLevel applies this device's room override to a room's shared
+// notification level.
+func narrowNotifyLevel(shared state.RoomNotifyLevel, override config.RoomNotifyOverride) state.RoomNotifyLevel {
+	switch override {
 	case config.RoomNotifyOff:
 		return state.RoomNotifyMute
 	case config.RoomNotifyMentions:
@@ -571,6 +568,15 @@ func (a *App) displayNotifyLevel(roomID id.RoomID, shared state.RoomNotifyLevel)
 		}
 	}
 	return shared
+}
+
+// displayNotifyLevel is the level the room list shows for a room: its
+// shared level, narrowed by this device's override.
+func (a *App) displayNotifyLevel(roomID id.RoomID, shared state.RoomNotifyLevel) state.RoomNotifyLevel {
+	if pending, ok := a.pendingRoomNotifyLevel(roomID); ok {
+		shared = pending
+	}
+	return narrowNotifyLevel(shared, a.roomNotifyOverride(roomID))
 }
 
 // unreadBadge is how loudly the room list shows a room's unread count.
