@@ -52,9 +52,11 @@ func (a *App) InstallTray(cx *core.Scope) {
 	}
 	// A tray host looks an icon name up in its own theme, which lacks the
 	// app's icon until it is installed, so every platform gets pixels.
+	initial := a.trayUnreadState()
+	a.trayStatus = core.NewSignal(cx, initial)
 	switch cx.Env().OS() {
 	case core.OSMacOS:
-		opts.Icon, opts.Template = assets.TrayTemplateIcon(assets.TrayStateRead), true
+		opts.Icon, opts.Template = assets.TrayTemplateIcon(initial), true
 	case core.OSLinux:
 		// Draw the monochrome symbol through a tray view so nsgo adapts its
 		// color to the panel's light/dark appearance and rasterizes it cleanly
@@ -69,7 +71,10 @@ func (a *App) InstallTray(cx *core.Scope) {
 				},
 				Children: []core.Node{
 					core.Icon{
-						SVG: assets.TraySymbol(assets.TrayStateRead),
+						TestID: "tray-status-icon",
+						SVGFunc: func() *core.SVG {
+							return assets.TraySymbol(a.trayStatus.Get())
+						},
 						StyleFunc: func() core.Style {
 							c := core.RGB(0x000000)
 							if cx.Dark() {
@@ -82,9 +87,28 @@ func (a *App) InstallTray(cx *core.Scope) {
 			}
 		}
 	default:
-		opts.Icon = assets.TrayColorIcon(assets.TrayStateRead)
+		opts.Icon = assets.TrayColorIcon(initial)
 	}
 	tray := desktop.NewTray(cx, opts)
+	if cx.Env().OS() != core.OSLinux {
+		last := initial
+		template := cx.Env().OS() == core.OSMacOS
+		cx.Effect(func() {
+			next := a.trayStatus.Get()
+			if next == last {
+				return
+			}
+			last = next
+			if template {
+				tray.SetIcon(assets.TrayTemplateIcon(next), true)
+			} else {
+				tray.SetIcon(assets.TrayColorIcon(next), false)
+			}
+		})
+	}
+	if root := a.chatRootScope(); root != nil {
+		a.watchTrayStatus(root)
+	}
 
 	// On macOS, keep the app out of the Dock and app switcher while the main
 	// window is hidden to the tray, and restore it whenever any entry point

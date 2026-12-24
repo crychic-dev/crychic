@@ -4,6 +4,8 @@
 package ui
 
 import (
+	"github.com/nsgo-dev/nsgo/core"
+
 	"crychic/assets"
 	"crychic/internal/config"
 	"crychic/internal/state"
@@ -88,4 +90,23 @@ func (a *App) trayUnreadState() assets.TrayState {
 		return highest
 	}
 	return a.trayStateForStore(a.store, a.accountPrefs(), true)
+}
+
+// watchTrayStatus mirrors unread changes into the tray status signal. It is
+// idempotent because InstallTray may run before or after Root mounts.
+func (a *App) watchTrayStatus(cx *core.Scope) {
+	if a.trayStatus == nil || a.trayWatched {
+		return
+	}
+	a.trayWatched = true
+	cx.Effect(func() {
+		_ = a.rev.Get()
+		if a.accountRev != nil {
+			_ = a.accountRev.Get()
+		}
+		if a.roomNotifyRev != nil {
+			_ = a.roomNotifyRev.Get()
+		}
+		a.trayStatus.Set(a.trayUnreadState())
+	})
 }
