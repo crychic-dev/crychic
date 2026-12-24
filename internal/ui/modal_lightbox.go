@@ -165,6 +165,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 			dataRes.Mutate(lightboxPixels{})
 			origRes.Mutate(lightboxPixels{})
 			origProgress.Set(mediaProgress{})
+			viewer.clearDecodedPixels()
 		}
 	})
 
@@ -186,6 +187,9 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 		}
 		if len(t.Data) > 0 {
 			if p, ok := dataRes.Get(); ok && p.key == t.DataKey && p.img != nil {
+				return p.img, 4
+			}
+			if p := viewer.decodedPixels(t); p.img != nil {
 				return p.img, 4
 			}
 			return nil, 0
@@ -220,7 +224,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 			if p, ok := dataRes.Get(); ok && p.key == t.DataKey {
 				return p.vector
 			}
-			return nil
+			return viewer.decodedPixels(t).vector
 		}
 		if p, ok := origRes.Get(); ok && p.key == string(t.MXC) && p.vector != nil {
 			return p.vector
@@ -657,6 +661,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 		return prev, next
 	}
 
+	neighbors := core.NewSignal(cx, lightboxNeighbors{})
 	showTarget := func(target *lightboxTarget) {
 		if target == nil {
 			return
@@ -664,7 +669,36 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 		editor.reset()
 		viewer.resetTransform()
 		a.lightbox.Set(target)
+		prev, next := lightboxNav()
+		neighbors.Set(lightboxNeighbors{prev: prev, next: next})
 	}
+	viewer.bind(
+		func() (prev, next *lightboxTarget) {
+			n := neighbors.GetUntracked()
+			return n.prev, n.next
+		},
+		showTarget,
+		func() bool { return editor.editing.GetUntracked() },
+	)
+	cx.Effect(func() {
+		busy := viewer.busy()
+		prev, next := lightboxNav()
+		if busy {
+			return
+		}
+		cur := neighbors.GetUntracked()
+		if cur.prev != prev || cur.next != next {
+			neighbors.Set(lightboxNeighbors{prev: prev, next: next})
+		}
+	})
+	// Hold loading indicators until a swipe has settled and the load has
+	// outlasted a short delay, so cached originals do not flash a progress ring.
+	origProgressVisible := delayedIndicator(cx, func() bool {
+		return !viewer.busy() && origRes.Loading() && hasPicture()
+	})
+	loadingVisible := delayedIndicator(cx, func() bool {
+		return !viewer.busy() && !hasPicture() && pictureErr() == nil && isMediaLoading()
+	})
 
 	const fsResizeRetargetWindow = 400 * time.Millisecond
 	stopResizeAnimation := func() {
@@ -777,6 +811,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 	})
 
 	closeLightbox := func() {
+		viewer.cancel()
 		zoom.shrink(cx)
 		exitFullscreenAnimated(false)
 		editor.reset()
@@ -789,6 +824,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 		if px == nil {
 			return
 		}
+		viewer.cancel()
 		viewer.resetTransform()
 		editor.begin(px)
 	}
@@ -1196,6 +1232,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 							TestID:   "lightbox-stage",
 							Ref:      viewer.stageRef,
 							OnLayout: viewer.onLayout,
+							OnTouch:  viewer.onTouch,
 							OnPan:    stagePan,
 							OnPinch:  stagePinch,
 							OnWheel:  stageWheel,
@@ -1210,7 +1247,8 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 								}
 							},
 							Children: []core.Node{
-								core.Show{
+								viewer.slot(lightboxPagePrev, viewer.neighborPage(cx, func() *lightboxTarget { return neighbors.Get().prev }, stagePad)),
+								viewer.slot(lightboxPageCurrent, core.Show{
 									When: isVideo,
 									Then: func(cx *core.Scope) core.Node {
 										return a.videoStage(cx, viewer.onLayout, openExternally, videoCtrl)
@@ -1287,7 +1325,8 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 																				}
 																				return core.ImageSource{Pixels: rgba, Version: ver}
 																			},
-																			ResizeMode: core.Contain,
+																			ResizeMode:   core.Contain,
+																			FadeDuration: imageFadeDuration(),
 																			Style: core.Style{
 																				Width:  core.Pct(100),
 																				Height: core.Pct(100),
@@ -1309,7 +1348,12 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 																				}
 																			},
 																			Else: func(*core.Scope) core.Node {
-																				return a.mediaProgressRing(origProgress.Get, uiPt(28), uiPt(2.5), func() core.Color { return a.roles().Accent })
+																				return core.Show{
+																					When: loadingVisible,
+																					Then: func(*core.Scope) core.Node {
+																						return a.mediaProgressRing(origProgress.Get, uiPt(28), uiPt(2.5), func() core.Color { return a.roles().Accent })
+																					},
+																				}
 																			},
 																		}
 																	},
@@ -1318,7 +1362,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 														},
 														// Determinate progress ring overlay while the original image downloads over a cached thumbnail.
 														core.Show{
-															When: func() bool { return origRes.Loading() && hasPicture() },
+															When: origProgressVisible,
 															Then: func(*core.Scope) core.Node {
 																return core.View{
 																	TestID: "lightbox-original-progress",
@@ -1372,23 +1416,21 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 											},
 										}
 									},
-								},
+								}),
+								viewer.slot(lightboxPageNext, viewer.neighborPage(cx, func() *lightboxTarget { return neighbors.Get().next }, stagePad)),
 							},
 						},
 						// Left middle edge navigation button (Previous item)
 						core.Show{
 							When: func() bool {
-								prev, _ := lightboxNav()
-								return prev != nil
+								return neighbors.Get().prev != nil
 							},
 							Then: func(cx *core.Scope) core.Node {
 								return core.View{
 									LabelFunc: func() string { return locales.ModalPrevMedia(cx) },
 									Tooltip:   a.tooltipFunc(func() string { return locales.ModalPrevMedia(cx) }),
 									OnPress: func(core.PressEvent) {
-										if prev, _ := lightboxNav(); prev != nil {
-											showTarget(prev)
-										}
+										viewer.goTo(neighbors.Get().prev)
 									},
 									StyleFunc: func() core.Style {
 										p := a.roles()
@@ -1424,17 +1466,14 @@ func (a *App) imageLightboxDialog(cx *core.Scope) core.Node {
 						// Right middle edge navigation button (Next item)
 						core.Show{
 							When: func() bool {
-								_, next := lightboxNav()
-								return next != nil
+								return neighbors.Get().next != nil
 							},
 							Then: func(cx *core.Scope) core.Node {
 								return core.View{
 									LabelFunc: func() string { return locales.ModalNextMedia(cx) },
 									Tooltip:   a.tooltipFunc(func() string { return locales.ModalNextMedia(cx) }),
 									OnPress: func(core.PressEvent) {
-										if _, next := lightboxNav(); next != nil {
-											showTarget(next)
-										}
+										viewer.goTo(neighbors.Get().next)
 									},
 									StyleFunc: func() core.Style {
 										p := a.roles()
