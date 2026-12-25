@@ -183,6 +183,10 @@ func (a *App) chatPane(cx *core.Scope) core.Node {
 		return out
 	}
 
+	newMessagesNotify := func() bool {
+		return a.unreadBadge(currentRoom()) != unreadBadgeQuiet
+	}
+
 	a.chatView.BindSignals(cx)
 	a.chatView.SetOnLoadMoreAtStart(func(rid id.RoomID) {
 		if p := a.previewFor(rid); p != nil {
@@ -269,7 +273,7 @@ func (a *App) chatPane(cx *core.Scope) core.Node {
 					a.serverNoticeBanner(cx),
 					a.knockRequestsBanner(cx),
 					a.pinnedMessageBar(cx),
-					a.chatTimeline(cx, newMessagesCount, newMsgSenders, unreadMentions, typingText),
+					a.chatTimeline(cx, newMessagesCount, newMessagesNotify, newMsgSenders, unreadMentions, typingText),
 					core.Show{
 						When: a.hasSelectedMessages,
 						Then: a.messageSelectionBar,
@@ -560,6 +564,7 @@ func (a *App) pinnedMessageBar(cx *core.Scope) core.Node {
 func (a *App) chatTimeline(
 	cx *core.Scope,
 	newMessagesCount func() int,
+	newMessagesNotify func() bool,
 	newMsgSenders func() []newMsgSender,
 	unreadMentions func() []state.UnreadMention,
 	typingText func() string,
@@ -829,7 +834,7 @@ func (a *App) chatTimeline(
 				Then: func(*core.Scope) core.Node { return a.chatTypingStrip(typingText) },
 			},
 			a.chatDayPillView(cx),
-			a.chatNewMessagesPill(cx, a.chatView.IsFocused, newMessagesCount, newMsgSenders, unreadMentions),
+			a.chatNewMessagesPill(cx, a.chatView.IsFocused, newMessagesCount, newMessagesNotify, newMsgSenders, unreadMentions),
 		},
 	}
 }
@@ -973,7 +978,7 @@ func (a *App) chatPillAvatarStack(senders func() []newMsgSender, maxAvatars int)
 	}
 }
 
-func (a *App) chatNewMessagesPill(cx *core.Scope, isFocused func() bool, newMessagesCount func() int, newMsgSenders func() []newMsgSender, unreadMentions func() []state.UnreadMention) core.Node {
+func (a *App) chatNewMessagesPill(cx *core.Scope, isFocused func() bool, newMessagesCount func() int, newMessagesNotify func() bool, newMsgSenders func() []newMsgSender, unreadMentions func() []state.UnreadMention) core.Node {
 	hasUnread := func() bool { return newMessagesCount() > 0 }
 	hasMentions := func() bool { return len(unreadMentions()) > 0 }
 	mentionSenders := func() []newMsgSender { return unreadMentionSenders(unreadMentions(), maxMentionAvatars) }
@@ -985,7 +990,9 @@ func (a *App) chatNewMessagesPill(cx *core.Scope, isFocused func() bool, newMess
 		return len(mentions) > len(unreadMentionSenders(mentions, maxMentionAvatars))
 	}
 	showBottomPill := func() bool { return isFocused() || hasUnread() || a.chatView.IsAwayFromBottom() }
-	bottomUsesAccent := func() bool { return hasUnread() && !hasMentions() }
+	// Highlight the pill only when the room's notification rules would announce
+	// its new messages, as the room list badge does.
+	bottomUsesAccent := func() bool { return hasUnread() && !hasMentions() && newMessagesNotify() }
 	return core.Show{
 		When: func() bool { return a.chatView.CanJumpBack() || hasMentions() || showBottomPill() },
 		Then: func(pillCx *core.Scope) core.Node {
