@@ -11,6 +11,24 @@
   sourceInfo ? { },
 }:
 
+let
+  moduleFiles = lib.fileset.unions [
+    ../../../LICENSE
+    ../../../VERSION
+    ../../../version.go
+    ../../../cmd
+    ../../../internal
+    ../../../go.mod
+    ../../../go.sum
+    (lib.fileset.difference ../../../assets ../../../assets/contrib)
+  ];
+
+  # The Go module with its tests, for the vendored modules and the checks.
+  moduleSrc = lib.fileset.toSource {
+    root = ../../..;
+    fileset = moduleFiles;
+  };
+in
 # CGO is off, so Go cross-compiles without a C toolchain.
 (buildGoLatestModule.override { stdenv = stdenvNoCC; }) (finalAttrs: {
   pname = "crychic-unwrapped";
@@ -18,24 +36,20 @@
 
   __structuredAttrs = true;
 
+  # Test-only changes leave the package and its derivation untouched.
   src = lib.fileset.toSource {
     root = ../../..;
-    fileset = lib.fileset.unions [
-      ../../../LICENSE
-      ../../../VERSION
-      ../../../version.go
-      ../../../cmd
-      ../../../internal
-      ../../../go.mod
-      ../../../go.sum
-      (lib.fileset.difference ../../../assets ../../../assets/contrib)
-    ];
+    fileset = lib.fileset.difference moduleFiles (
+      lib.fileset.fileFilter (file: lib.hasSuffix "_test.go" file.name) ../../..
+    );
   };
 
   vendorHash = "sha256-VT96EtCgDyOOP//LUJotus5NKj+7+mBk+zpmHPcdkCc=";
   # Named after go.sum, not the version, which changes every commit: a changed
   # go.sum refetches and fails on a stale vendorHash instead of reusing old modules.
+  # `go mod vendor` also vendors test-only dependencies, so it needs the tests.
   overrideModAttrs = _: {
+    src = moduleSrc;
     name = "crychic-go-modules-${builtins.substring 0 12 (builtins.hashFile "sha256" ../../../go.sum)}";
   };
 
@@ -147,6 +161,8 @@
       lastModifiedDate = sourceInfo.lastModifiedDate or null;
       shortRev = sourceInfo.shortRev or null;
     };
+
+    inherit moduleSrc;
 
     # The pinned nsgo for the build platform. It depends only on the vendored
     # modules, so every target and source change reuses one build.
