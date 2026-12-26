@@ -1906,7 +1906,7 @@ chatNoMessagesDesc: 此房间中的消息会显示在这里。
 chatLoadingEarlier: 正在加载更早的消息…
 chatLoadingNewer: 正在加载更新的消息…
 chatNoEarlier: 没有更早的消息了
-chatJumpToNew: 跳转到新消息
+chatJumpToUnread: 跳转到未读消息
 chatJumpToMention:
   message: "{count, plural, =1 {跳转到提及} other {跳转到下一条提及（{count} 条未读）}}"
 chatJumpToLatest: 跳转到最新消息
