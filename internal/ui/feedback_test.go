@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"maunium.net/go/mautrix/id"
 
@@ -34,6 +35,47 @@ func TestToastTimerRestartsWithEachToast(t *testing.T) {
 	if got := a.toastText.GetUntracked(); got != "" {
 		t.Fatalf("toast = %q after its time, want none", got)
 	}
+}
+
+func TestToastClearsSafeAreaAndKeyboard(t *testing.T) {
+	a, app := startFeedbackApp(t)
+	a.showToast("Copied")
+	bottom := func(env core.Environment) core.Points {
+		env.OS, env.Locale = core.OSAndroid, "en-US"
+		app.SetEnvironment(env)
+		app.Advance(0)
+		f := app.Find("text:Copied").WindowFrame()
+		return f.Origin.Y + f.Size.Height
+	}
+	plain := bottom(core.Environment{})
+	safe := core.Edges{Top: 47, Bottom: 34}
+	if got, want := bottom(core.Environment{SafeArea: safe}), plain-34; got != want {
+		t.Errorf("toast bottom = %v, want %v above the safe area", got, want)
+	}
+	// The keyboard covers the bottom safe area too.
+	if got, want := bottom(core.Environment{SafeArea: safe, KeyboardHeight: 336}), plain-336; got != want {
+		t.Errorf("toast bottom = %v, want %v above the keyboard", got, want)
+	}
+}
+
+func TestToastFitsPhoneWidth(t *testing.T) {
+	a, app := exitReportApp(t)
+	app.Resize(390, 844)
+	app.Settle()
+	inside := func(sel string) {
+		t.Helper()
+		f := app.Find(sel).WindowFrame()
+		if left, right := f.Origin.X, f.Origin.X+f.Size.Width; left < 0 || right > 390 {
+			t.Errorf("%s spans %v to %v, want it inside the 390 wide window", sel, left, right)
+		}
+	}
+	inside(lastExitText)
+	inside("label:Close")
+
+	long := "Could not send: example.org limits how many messages you can send right now, try again in a few minutes"
+	a.showToast(long)
+	app.Advance(0)
+	inside("text:" + long)
 }
 
 func TestHighlightTimerRestartsWithEachMessage(t *testing.T) {
