@@ -82,7 +82,7 @@ func TestWindowResizeKeepsTopOfScrolledTimeline(t *testing.T) {
 	}
 }
 
-func newMobileReplyResizeApp(t *testing.T) (*App, *nsgotest.App, []*state.Message, core.Environment) {
+func newMobileReplyResizeApp(t *testing.T, saved ...state.ReadPosition) (*App, *nsgotest.App, []*state.Message, core.Environment) {
 	t.Helper()
 	rid := id.RoomID("!reply-kb:example.org")
 	t0 := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
@@ -106,6 +106,9 @@ func newMobileReplyResizeApp(t *testing.T) (*App, *nsgotest.App, []*state.Messag
 		s.Rooms[rid] = &state.Room{ID: rid, Name: "ReplyKB"}
 		s.Timelines[rid] = msgs
 		s.TimelineRev[rid] = 1
+		for _, pos := range saved {
+			s.ReadPositions[rid] = pos
+		}
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
@@ -178,6 +181,12 @@ func TestReplyKeyboardDoesNotPushUnoccludedMessage(t *testing.T) {
 	if y2, _, _ := a.chatView.Metrics(); y2 != y0 {
 		t.Fatalf("closing keyboard shifted unpushed scrollY: %v -> %v", y0, y2)
 	}
+
+	a.composer.replyTo.Set(nil)
+	app.Settle()
+	if gap := chatBottomGap(a); gap != 0 || !a.chatView.IsFollowingBottom() {
+		t.Fatalf("back at the end without the reply: gap %v, following %v", gap, a.chatView.IsFollowingBottom())
+	}
 }
 
 func TestReplyKeyboardKeepsOccludedMessageVisible(t *testing.T) {
@@ -221,6 +230,99 @@ func TestReplyKeyboardKeepsOccludedMessageVisible(t *testing.T) {
 	app.Settle()
 	if y2, _, _ := a.chatView.Metrics(); y2 != y0 {
 		t.Fatalf("closing keyboard did not restore scrollY: got %v want %v", y2, y0)
+	}
+}
+
+// A room reopened at its saved reading position is still held there when the
+// user starts writing, yet the keyboard pushes it up like any timeline.
+func TestKeyboardPushesRestoredReadingPosition(t *testing.T) {
+	last := state.ReadPosition{EventID: "$rk79", Timestamp: time.Date(2026, 12, 10, 13, 19, 0, 0, time.UTC)}
+	nearEnd, inHistory := last, last
+	nearEnd.ScrollAnchorID, nearEnd.ScrollAnchorOffset = "$rk72", 20
+	inHistory.ScrollAnchorID, inHistory.ScrollAnchorOffset = "$rk40", 5
+	for _, tc := range []struct {
+		name  string
+		saved state.ReadPosition
+		raise func(app *nsgotest.App, env core.Environment)
+	}{
+		{"keyboard near the end", nearEnd, func(app *nsgotest.App, env core.Environment) {
+			env.KeyboardHeight = 350
+			app.SetEnvironment(env)
+		}},
+		{"keyboard in the history", inHistory, func(app *nsgotest.App, env core.Environment) {
+			env.KeyboardHeight = 350
+			app.SetEnvironment(env)
+		}},
+		{"emoji panel in the history", inHistory, func(app *nsgotest.App, _ core.Environment) {
+			app.Press("id:composer-emoji-button")
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a, app, _, env := newMobileReplyResizeApp(t, tc.saved)
+			// Narrow enough for the emoji panel.
+			app.Resize(390, 820)
+			app.Settle()
+			y0, _, vpH0 := a.chatView.Metrics()
+			if a.chatView.IsFollowingBottom() {
+				t.Fatal("expected the saved reading position to be restored")
+			}
+
+			tc.raise(app, env)
+			app.Settle()
+			y1, _, vpH1 := a.chatView.Metrics()
+			if vpH1 >= vpH0-200 {
+				t.Fatalf("composer did not rise: viewport %v -> %v", vpH0, vpH1)
+			}
+			if y1+vpH1 != y0+vpH0 {
+				t.Fatalf("rising composer covered %v of the messages above it", y0+vpH0-y1-vpH1)
+			}
+		})
+	}
+}
+
+// Closing the emoji panel can bring the end of the timeline into view without
+// any scrolling. The timeline follows new messages from there again.
+func TestClosedEmojiPanelFollowsNewMessages(t *testing.T) {
+	a, app, msgs, _ := newMobileReplyResizeApp(t)
+	// Narrow enough for the emoji panel.
+	app.Resize(390, 820)
+	app.Settle()
+	last := msgs[len(msgs)-1]
+	receive := func(n int) id.EventID {
+		m := *last
+		m.EventID = id.EventID(fmt.Sprintf("$new%d", n))
+		m.Timestamp = last.Timestamp.Add(time.Duration(n) * time.Minute)
+		a.store.WithLock(func(s *state.Store) { s.UpsertMessageLocked(m.RoomID, &m) })
+		a.NotifyStateChanged()
+		app.Settle()
+		return m.EventID
+	}
+	lastRead := func() (read id.EventID) {
+		a.store.WithRLock(func(s *state.Store) { read = s.ReadPositions[last.RoomID].EventID })
+		return read
+	}
+
+	app.Press("id:composer-emoji-button")
+	app.Settle()
+	y, _, _ := a.chatView.Metrics()
+	app.ScrollTo("id:chat-timeline-scroll", core.Point{Y: y - 60})
+	app.Settle()
+	first := receive(1)
+	if a.chatView.IsFollowingBottom() || lastRead() == first {
+		t.Fatal("followed a new message while scrolled up")
+	}
+
+	app.Back()
+	app.Settle()
+	if gap := chatBottomGap(a); gap != 0 {
+		t.Fatalf("expected the end of the timeline in view, gap %v", gap)
+	}
+	if got := lastRead(); got != first {
+		t.Errorf("read up to %s with %s in view", got, first)
+	}
+	second := receive(2)
+	if gap, got := chatBottomGap(a), lastRead(); gap != 0 || got != second {
+		t.Errorf("new message not followed: gap %v, read up to %s", gap, got)
 	}
 }
 
