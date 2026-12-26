@@ -2605,7 +2605,7 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 																When: func() bool { return usesRichBody(msgAt()) },
 																Then: func(cx *core.Scope) core.Node {
 																	var cachedDocReady bool
-																	var cachedDocFormatted bool
+																	var cachedDocFormatted, cachedDocSpacing bool
 																	var cachedDocSrc string
 																	var cachedDocEmote string
 																	var cachedDocActor emoteActor
@@ -2638,18 +2638,15 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 																						actor = messageEmoteActor(locales.For(cx), m)
 																					}
 																					p := a.roles()
-																					if !cachedDocReady || cachedDocFormatted != formatted || cachedDocSrc != src || cachedDocEmote != emote || cachedDocActor != actor ||
+																					spacing := a.autoSpacing.Get()
+																					if !cachedDocReady || cachedDocSpacing != spacing || cachedDocFormatted != formatted || cachedDocSrc != src || cachedDocEmote != emote || cachedDocActor != actor ||
 																						cachedDocBG != p.View || cachedDocText != p.Text {
-																						if formatted {
-																							cachedDoc = readableDocumentColors(rewriteDocumentLinks(textview.ParseHTML(src)), p.View, p.Text)
-																						} else {
-																							cachedDoc = rewriteDocumentLinks(plainTextLinksDocument(src))
-																						}
+																						cachedDoc = messageBodyDocument(src, formatted, spacing, p.View, p.Text)
 																						if emote != "" {
 																							cachedDoc = emoteDocument(emote, actor, cachedDoc)
 																						}
 																						cachedDocReady = true
-																						cachedDocFormatted = formatted
+																						cachedDocFormatted, cachedDocSpacing = formatted, spacing
 																						cachedDocSrc = src
 																						cachedDocEmote = emote
 																						cachedDocActor = actor
@@ -2788,16 +2785,24 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 																					core.Text{
 																						TestID: "message-body",
 																						SpansFunc: func() []core.Span {
-																							var text string
+																							text := timelineMessageBodyText(locales.For(bodyCx), msgAt())
 																							if cur, ok := activeReplacement(); ok {
 																								text = cur.Text
-																							} else if m := msgAt(); m != nil {
-																								text = timelineMessageBodyText(locales.For(bodyCx), m)
 																							}
+																							runs := []string{text}
+																							if a.autoSpacing.Get() {
+																								runs = messageSpacingRuns(text)
+																							}
+																							last := len(runs) - 1
+																							spans := make([]core.Span, len(runs), len(runs)+1)
+																							for i, run := range runs[:last] {
+																								spans[i] = a.spacedMessageSpan(run)
+																							}
+																							spans[last].Content = runs[last]
 																							if metaMode() == trailingMetaInline {
-																								return []core.Span{{Content: text}, {Attachment: trailingSpacer}}
+																								spans = append(spans, core.Span{Attachment: trailingSpacer})
 																							}
-																							return []core.Span{{Content: text}}
+																							return spans
 																						},
 																						Selectable: core.SelectableOn,
 																						StyleFunc: func() core.Style {
