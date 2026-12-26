@@ -25,6 +25,74 @@ const (
 	composerKeyboardGap core.Points = 8
 )
 
+const (
+	composerButtonSize = 32
+	composerInputPadX  = 4
+)
+
+// Keep the input in flow at both widths. Only the controls move into the
+// extra bottom padding, so the native field keeps its selection and IME.
+func (a *App) composerBar(cx *core.Scope, cs *composerState, attach, input core.Node, actions ...core.Node) core.Node {
+	side, vertical, gap := uiPt(8), uiPt(6), uiPt(4)
+	buttonSize := uiPt(composerButtonSize)
+	barWidth := core.NewSignal(cx, core.Points(0))
+	actionsWidth := core.NewSignal(cx, core.Points(0))
+	stacked := core.NewMemo(cx, func() bool {
+		text := cs.text.Get()
+		if text == "" {
+			return false
+		}
+		if strings.Contains(text, "\n") {
+			return true
+		}
+		width, actionsW := barWidth.Get(), actionsWidth.Get()
+		if width == 0 || actionsW == 0 {
+			return false
+		}
+		// Always measure against the compact row, even when the field
+		// has the whole row to itself and wraps back onto one line.
+		singleLineMaxWidth := width - 2*side - buttonSize - actionsW - 2*gap - 2*uiPt(composerInputPadX)
+		fontSize, _, _, _ := composerMetrics(a.chatTextScaleFactor())
+		font := core.Font{Family: a.effectiveChatFontFamily(), Size: fontSize}
+		return core.Points(cx.MeasureText(text, font).Width) > singleLineMaxWidth
+	})
+
+	return core.View{
+		OnLayout: func(b core.Bounds) { barWidth.Set(b.Size.Width) },
+		StyleFunc: func() core.Style {
+			padding := edgesXY(side, vertical)
+			if stacked.Get() {
+				padding.Bottom += buttonSize + gap
+			}
+			return core.Style{Direction: core.Row, AlignItems: core.AlignEnd, Padding: padding, Gap: gap}
+		},
+		Children: []core.Node{
+			core.View{
+				StyleFunc: func() core.Style {
+					s := core.Style{FlexShrink: core.NoShrink}
+					if stacked.Get() {
+						s.Position, s.Left, s.Bottom = core.Absolute, core.Pt(side), core.Pt(vertical)
+					}
+					return s
+				},
+				Children: []core.Node{attach},
+			},
+			input,
+			core.View{
+				OnLayout: func(b core.Bounds) { actionsWidth.Set(b.Size.Width) },
+				StyleFunc: func() core.Style {
+					s := core.Style{Direction: core.Row, AlignItems: core.AlignEnd, Gap: gap, FlexShrink: core.NoShrink}
+					if stacked.Get() {
+						s.Position, s.Right, s.Bottom = core.Absolute, core.Pt(side), core.Pt(vertical)
+					}
+					return s
+				},
+				Children: actions,
+			},
+		},
+	}
+}
+
 func (a *App) chatComposer(cx *core.Scope, cs *composerState, currentRoom func() state.Room, canSend func() bool, sendCurrent func(formatted bool), onSent func(id.RoomID)) core.Node {
 	cs.onSent = onSent
 	composerInputRef := new(core.Ref)
@@ -39,7 +107,12 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, currentRoom func()
 		scale := a.chatTextScaleFactor()
 		composerHeight.Set(composerHeightForContentScaled(scalePt(contentAtBase, scale), scale))
 	}
-	cx.Effect(updateHeight)
+	cx.Effect(func() {
+		if cs.text.Get() == "" {
+			contentAtBase = 0
+		}
+		updateHeight()
+	})
 	emojiPickerOpen := core.NewSignal(cx, false)
 	translateMenuOpen := core.NewSignal(cx, false)
 	cx.Cleanup(cs.cancelDraftTranslation)
@@ -144,8 +217,6 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, currentRoom func()
 			cs.editing.Set(nil)
 			cs.clearDraftTranslation()
 			cs.text.Set("")
-			contentAtBase = 0
-			updateHeight()
 			return
 		}
 		if cs.commandWarning.Get() != nil {
@@ -519,8 +590,6 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, currentRoom func()
 											cs.editing.Set(nil)
 											cs.clearDraftTranslation()
 											cs.text.Set("")
-											contentAtBase = 0
-											updateHeight()
 										},
 										StyleFunc: func() core.Style {
 											return core.Style{
@@ -628,219 +697,206 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, currentRoom func()
 
 					a.composerLinkPreview(cx, cs),
 
-					// Compact single-row bar: [Attach] [Multiline input] [Translate] [Emoji] [Send],
-					// or the voice recording in its place.
 					core.Show{
 						When: func() bool { return cs.voiceNow().active() },
 						// The composer's scope outlives the bar, so a recording's
 						// callbacks still land once the bar goes.
 						Then: func(*core.Scope) core.Node { return a.voiceRecordingBar(cx, cs, onSent) },
-						Else: func(*core.Scope) core.Node {
-							return core.View{
-								Style: core.Style{
-									Direction:  core.Row,
-									AlignItems: core.AlignEnd,
-									Padding:    edgesXY(uiPt(8), uiPt(6)),
-									Gap:        uiPt(4),
-								},
-								Children: []core.Node{
-									// Add menu (.flat circular) for uploading files or creating a poll.
-									a.attachMenu(cx, cs, core.View{
-										Tooltip: a.tooltipFunc(func() string { return locales.ChatAttachTooltip(cx) }),
-										StyleFunc: func() core.Style {
-											p := a.roles()
-											return core.Style{
-												Width:          core.Pt(uiPt(32)),
-												Height:         core.Pt(uiPt(32)),
-												FlexShrink:     core.NoShrink,
-												CornerRadius:   uiPt(999),
-												AlignItems:     core.AlignCenter,
-												JustifyContent: core.JustifyCenter,
-												Cursor:         core.CursorPointer,
-												Hover:          &core.Style{Background: p.Hover},
-											}
-										},
-										Children: []core.Node{
-											core.Icon{
-												SVG: lucide.Plus(),
-												StyleFunc: func() core.Style {
-													return core.Style{FontSize: uiPt(16), Color: a.roles().TextSecondary}
-												},
+						Else: func(barCx *core.Scope) core.Node {
+							return a.composerBar(barCx, cs,
+								// Add menu (.flat circular) for uploading files or creating a poll.
+								a.attachMenu(cx, cs, core.View{
+									Tooltip: a.tooltipFunc(func() string { return locales.ChatAttachTooltip(cx) }),
+									StyleFunc: func() core.Style {
+										p := a.roles()
+										return core.Style{
+											Width:          core.Pt(uiPt(composerButtonSize)),
+											Height:         core.Pt(uiPt(composerButtonSize)),
+											FlexShrink:     core.NoShrink,
+											CornerRadius:   uiPt(999),
+											AlignItems:     core.AlignCenter,
+											JustifyContent: core.JustifyCenter,
+											Cursor:         core.CursorPointer,
+											Hover:          &core.Style{Background: p.Hover},
+										}
+									},
+									Children: []core.Node{
+										core.Icon{
+											SVG: lucide.Plus(),
+											StyleFunc: func() core.Style {
+												return core.Style{FontSize: uiPt(16), Color: a.roles().TextSecondary}
 											},
 										},
-									}),
-									// Multiline message input
-									a.adwTextInputMenu(cx, textInputMenuOptions{
-										Ref:      composerInputRef,
-										Value:    cs.text.GetUntracked,
-										Sel:      composerSel,
-										Markdown: true,
-										Style: core.Style{
-											FlexGrow:   1,
-											FlexShrink: core.Shrink(1),
-											MinWidth:   core.Pt(0),
-										},
-									}, core.Input{
-										Ref:       composerInputRef,
-										Value:     cs.text.Get,
-										Suggest:   suggest,
-										Multiline: true,
-										SubmitBehaviorFunc: func() core.SubmitBehavior {
-											if a.sendKeyMode() == config.SendKeyShiftEnter {
-												return core.SubmitBehaviorNewline
-											}
-											return core.SubmitBehaviorSubmit
-										},
-										ReturnKeyTypeFunc: func() core.ReturnKeyType {
-											if a.sendKeyMode() == config.SendKeyShiftEnter {
-												return core.ReturnKeyDefault
-											}
-											return core.ReturnKeySend
-										},
-										PlaceholderFunc: func() string {
-											if !cs.isMain() {
-												return locales.ThreadReplyPlaceholder(cx)
-											}
-											if r := currentRoom(); r.Name != "" {
-												return locales.ChatMessagePlaceholder(cx, r.Name)
-											}
-											return locales.ChatWriteMessage(cx)
-										},
-										OnChange: func(s string) {
-											a.noteInput()
-											if s == "" {
-												cs.clearDraftTranslation()
-												contentAtBase = 0
-												updateHeight()
-											} else if cs.translating.GetUntracked() {
-												cs.cancelDraftTranslation()
-											}
-											cs.text.Set(s)
-											if a.matrix != nil && a.selectedRoom.Get() != "" {
-												a.matrix.Presence().SetTyping(context.Background(), a.selectedRoom.Get(), len(s) > 0)
-											}
-										},
-										OnContentSizeChange: func(sz core.Size) {
-											if cs.text.Get() == "" {
-												contentAtBase = 0
-												updateHeight()
-												return
-											}
-											contentAtBase = sz.Height / core.Points(a.chatTextScaleFactor())
+									},
+								}),
+								a.adwTextInputMenu(cx, textInputMenuOptions{
+									Ref:      composerInputRef,
+									Value:    cs.text.GetUntracked,
+									Sel:      composerSel,
+									Markdown: true,
+									Style: core.Style{
+										FlexGrow:   1,
+										FlexShrink: core.Shrink(1),
+										MinWidth:   core.Pt(0),
+									},
+								}, core.Input{
+									Ref:       composerInputRef,
+									Value:     cs.text.Get,
+									Suggest:   suggest,
+									Multiline: true,
+									SubmitBehaviorFunc: func() core.SubmitBehavior {
+										if a.sendKeyMode() == config.SendKeyShiftEnter {
+											return core.SubmitBehaviorNewline
+										}
+										return core.SubmitBehaviorSubmit
+									},
+									ReturnKeyTypeFunc: func() core.ReturnKeyType {
+										if a.sendKeyMode() == config.SendKeyShiftEnter {
+											return core.ReturnKeyDefault
+										}
+										return core.ReturnKeySend
+									},
+									PlaceholderFunc: func() string {
+										if !cs.isMain() {
+											return locales.ThreadReplyPlaceholder(cx)
+										}
+										if r := currentRoom(); r.Name != "" {
+											return locales.ChatMessagePlaceholder(cx, r.Name)
+										}
+										return locales.ChatWriteMessage(cx)
+									},
+									OnChange: func(s string) {
+										a.noteInput()
+										if s == "" {
+											cs.clearDraftTranslation()
+										} else if cs.translating.GetUntracked() {
+											cs.cancelDraftTranslation()
+										}
+										cs.text.Set(s)
+										if a.matrix != nil && a.selectedRoom.Get() != "" {
+											a.matrix.Presence().SetTyping(context.Background(), a.selectedRoom.Get(), len(s) > 0)
+										}
+									},
+									OnContentSizeChange: func(sz core.Size) {
+										if cs.text.Get() == "" {
+											contentAtBase = 0
 											updateHeight()
-										},
-										OnFocus: func() {
-											composerFocused.Set(true)
-											cs.emojiPanel.yieldToKeyboard(cx)
-										},
-										OnBlur:              func() { composerFocused.Set(false) },
-										OnCompositionChange: func(c core.Composition) { composing.Set(c.Composing) },
-										OnSelectionChange:   composerSel.OnChange,
-										OnPaste:             func(pe core.PasteEvent) { a.handleComposerPaste(cx, cs, pe) },
-										OnSubmit:            func(string) { sendCurrent(true) },
-										StyleFunc: func() core.Style {
-											p := a.roles()
-											fontSize, lineH, h, _ := composerMetrics(a.chatTextScaleFactor())
-											if cs.text.Get() != "" {
-												h = composerHeight.Get()
-											}
-											return core.Style{
-												MinWidth:          core.Pt(0),
-												Height:            core.Pt(h),
-												Padding:           core.Edges{Left: uiPt(4), Top: uiPt(6), Right: uiPt(4), Bottom: uiPt(6)},
-												FontFamily:        a.effectiveChatFontFamily(),
-												FontSize:          fontSize,
-												LineHeight:        lineH,
-												TextAlignVertical: core.TextAlignVerticalTop,
-												Color:             p.Text,
-												SelectionColor:    p.Selection,
-											}
-										},
-									}),
-									// Draft translation button (.flat circular, left-click translates, right-click picks language)
-									a.composerTranslateButton(cx, cs, translateMenuOpen),
-									// Emojis & stickers picker (.flat circular, right-anchored)
-									a.composerEmojiButton(cx, cs, emojiPickerOpen, composerInputRef),
-									// Circular Send / Save Edit button (.suggested-action when active, calm .flat when empty),
-									// or the microphone while there is nothing to send.
-									// Its context menu offers sending as plain text and sending later.
-									core.Show{
-										When: func() bool { return a.composerOffersVoice(cs) },
-										Then: func(*core.Scope) core.Node { return a.voiceMicButton(cx, cs) },
-										Else: func(*core.Scope) core.Node {
-											return a.sendButtonMenu(cx, cs, canSend, sendCurrent, core.View{
-												LabelFunc: func() string {
-													if cs.editing.Get() != nil {
-														return locales.ChatSaveEdit(cx)
+											return
+										}
+										contentAtBase = sz.Height / core.Points(a.chatTextScaleFactor())
+										updateHeight()
+									},
+									OnFocus: func() {
+										composerFocused.Set(true)
+										cs.emojiPanel.yieldToKeyboard(cx)
+									},
+									OnBlur:              func() { composerFocused.Set(false) },
+									OnCompositionChange: func(c core.Composition) { composing.Set(c.Composing) },
+									OnSelectionChange:   composerSel.OnChange,
+									OnPaste:             func(pe core.PasteEvent) { a.handleComposerPaste(cx, cs, pe) },
+									OnSubmit:            func(string) { sendCurrent(true) },
+									StyleFunc: func() core.Style {
+										p := a.roles()
+										fontSize, lineH, h, _ := composerMetrics(a.chatTextScaleFactor())
+										if cs.text.Get() != "" {
+											h = composerHeight.Get()
+										}
+										return core.Style{
+											MinWidth:          core.Pt(0),
+											Height:            core.Pt(h),
+											Padding:           edgesXY(uiPt(composerInputPadX), uiPt(6)),
+											FontFamily:        a.effectiveChatFontFamily(),
+											FontSize:          fontSize,
+											LineHeight:        lineH,
+											TextAlignVertical: core.TextAlignVerticalTop,
+											Color:             p.Text,
+											SelectionColor:    p.Selection,
+										}
+									},
+								}),
+								// Draft translation button (.flat circular, left-click translates, right-click picks language)
+								a.composerTranslateButton(cx, cs, translateMenuOpen),
+								// Emojis & stickers picker (.flat circular, right-anchored)
+								a.composerEmojiButton(cx, cs, emojiPickerOpen, composerInputRef),
+								// Circular Send / Save Edit button (.suggested-action when active, calm .flat when empty),
+								// or the microphone while there is nothing to send.
+								// Its context menu offers sending as plain text and sending later.
+								core.Show{
+									When: func() bool { return a.composerOffersVoice(cs) },
+									Then: func(*core.Scope) core.Node { return a.voiceMicButton(cx, cs) },
+									Else: func(*core.Scope) core.Node {
+										return a.sendButtonMenu(cx, cs, canSend, sendCurrent, core.View{
+											LabelFunc: func() string {
+												if cs.editing.Get() != nil {
+													return locales.ChatSaveEdit(cx)
+												}
+												return locales.ChatSendMessage(cx)
+											},
+											Tooltip: a.tooltipFunc(func() string {
+												if cs.editing.Get() == nil {
+													_, active, failed := a.roomUploadReadiness(a.composerTargetOf(cs))
+													if failed > 0 {
+														return locales.ChatUploadFailedFirst(cx)
 													}
-													return locales.ChatSendMessage(cx)
-												},
-												Tooltip: a.tooltipFunc(func() string {
-													if cs.editing.Get() == nil {
-														_, active, failed := a.roomUploadReadiness(a.composerTargetOf(cs))
-														if failed > 0 {
-															return locales.ChatUploadFailedFirst(cx)
+													if active > 0 {
+														return locales.ChatUploadWait(cx)
+													}
+												}
+												if a.sendKeyMode() == config.SendKeyShiftEnter {
+													return locales.ChatSendTooltipShiftEnter(cx)
+												}
+												return locales.ChatSendTooltip(cx)
+											}),
+											OnPress: func(core.PressEvent) { sendCurrent(true) },
+											StyleFunc: func() core.Style {
+												p := a.roles()
+												active := canSend()
+												st := core.Style{
+													Width:          core.Pt(uiPt(composerButtonSize)),
+													Height:         core.Pt(uiPt(composerButtonSize)),
+													FlexShrink:     core.NoShrink,
+													CornerRadius:   uiPt(999),
+													Background:     core.Transparent,
+													AlignItems:     core.AlignCenter,
+													JustifyContent: core.JustifyCenter,
+												}
+												if active {
+													st.Background = p.Accent
+													st.Cursor = core.CursorPointer
+													st.Hover = &core.Style{Opacity: core.Alpha(0.90)}
+												}
+												return st
+											},
+											Children: []core.Node{
+												core.Show{
+													When: func() bool { return a.galleryMode(a.composerTargetOf(cs)) == gallerySending },
+													Then: func(*core.Scope) core.Node {
+														return nsui.Spinner{Size: uiPt(15), LineWidth: uiPt(2), Tint: func() core.Color { return a.roles().TextSecondary }}
+													},
+													Else: func(*core.Scope) core.Node {
+														return core.Icon{
+															SVGFunc: func() *core.SVG {
+																if cs.editing.Get() != nil {
+																	return lucide.Check()
+																}
+																return lucide.SendHorizontal()
+															},
+															StyleFunc: func() core.Style {
+																p := a.roles()
+																color := p.TextFaint
+																if canSend() {
+																	color = p.OnAccent
+																}
+																return core.Style{FontSize: uiPt(15), Color: color}
+															},
 														}
-														if active > 0 {
-															return locales.ChatUploadWait(cx)
-														}
-													}
-													if a.sendKeyMode() == config.SendKeyShiftEnter {
-														return locales.ChatSendTooltipShiftEnter(cx)
-													}
-													return locales.ChatSendTooltip(cx)
-												}),
-												OnPress: func(core.PressEvent) { sendCurrent(true) },
-												StyleFunc: func() core.Style {
-													p := a.roles()
-													active := canSend()
-													st := core.Style{
-														Width:          core.Pt(uiPt(32)),
-														Height:         core.Pt(uiPt(32)),
-														FlexShrink:     core.NoShrink,
-														CornerRadius:   uiPt(999),
-														Background:     core.Transparent,
-														AlignItems:     core.AlignCenter,
-														JustifyContent: core.JustifyCenter,
-													}
-													if active {
-														st.Background = p.Accent
-														st.Cursor = core.CursorPointer
-														st.Hover = &core.Style{Opacity: core.Alpha(0.90)}
-													}
-													return st
-												},
-												Children: []core.Node{
-													core.Show{
-														When: func() bool { return a.galleryMode(a.composerTargetOf(cs)) == gallerySending },
-														Then: func(*core.Scope) core.Node {
-															return nsui.Spinner{Size: uiPt(15), LineWidth: uiPt(2), Tint: func() core.Color { return a.roles().TextSecondary }}
-														},
-														Else: func(*core.Scope) core.Node {
-															return core.Icon{
-																SVGFunc: func() *core.SVG {
-																	if cs.editing.Get() != nil {
-																		return lucide.Check()
-																	}
-																	return lucide.SendHorizontal()
-																},
-																StyleFunc: func() core.Style {
-																	p := a.roles()
-																	color := p.TextFaint
-																	if canSend() {
-																		color = p.OnAccent
-																	}
-																	return core.Style{FontSize: uiPt(15), Color: color}
-																},
-															}
-														},
 													},
 												},
-											})
-										},
+											},
+										})
 									},
 								},
-							}
+							)
 						},
 					},
 				},

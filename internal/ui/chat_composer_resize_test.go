@@ -5,6 +5,7 @@ package ui
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -21,6 +22,88 @@ import (
 func chatBottomGap(a *App) core.Points {
 	y, contentH, vpH := a.chatView.Metrics()
 	return contentH - vpH - y
+}
+
+func TestComposerCompactWidthSurvivesReflow(t *testing.T) {
+	a, app, _, _, _ := newJumpBackTestApp(t, 8, 900, 600, nil)
+	const placeholder = "text:Message General"
+	field := app.Find(placeholder)
+	compact := field.Bounds().Size
+	font := core.Font{Family: a.effectiveChatFontFamily(), Size: uiPt(14)}
+	advance := core.Points(a.rootCx.MeasureText("M", font).Width)
+	text := strings.Repeat("M", int((compact.Width-uiPt(8))/advance)+1)
+	selector := "text:" + text
+	app.Type(placeholder, text)
+	app.Settle()
+	checkLayout := func(wantStacked bool) {
+		t.Helper()
+		input := app.Find(selector)
+		if input.ID != field.ID || !input.Focused {
+			t.Fatalf("input ID %v (was %v), focused=%v", input.ID, field.ID, input.Focused)
+		}
+		box := input.Bounds()
+		emoji := app.Find("id:composer-emoji-button").Bounds()
+		stacked := box.Origin.Y+box.Size.Height <= emoji.Origin.Y
+		if stacked != wantStacked {
+			t.Fatalf("want stacked=%v, input %+v, emoji %+v", wantStacked, box, emoji)
+		}
+	}
+	for range 4 {
+		app.Advance(time.Second / 60)
+		checkLayout(true)
+		if size := field.Bounds().Size; size.Width <= compact.Width || size.Height != compact.Height {
+			t.Fatalf("expected one full-width line, got %v from %v", size, compact)
+		}
+	}
+	app.Select(selector, 1, 3)
+	app.Compose(selector, "拼")
+	app.Resize(960, 600)
+	app.Settle()
+	checkLayout(false)
+	a.setChatTextScale(125)
+	app.Settle()
+	checkLayout(true)
+	a.setChatTextScale(100)
+	app.Settle()
+	checkLayout(false)
+	if field.Composing != "拼" || field.Selection.Start != 1 || field.Selection.End != 3 {
+		t.Fatalf("composition %q, selection %+v", field.Composing, field.Selection)
+	}
+	app.Compose(selector, "")
+}
+
+func TestComposerNewlineAndReset(t *testing.T) {
+	a, app, _, _, _ := newJumpBackTestApp(t, 8, 900, 600, nil)
+	spy := &sendKeySpy{calls: make(chan sendKeyCall, 1)}
+	a.composerSendHook = spy
+	const placeholder = "text:Message General"
+	const draft = "one\ntwo"
+	compact := app.Find(placeholder).Bounds().Size
+	for _, action := range []string{"clear", "send", "cancel"} {
+		if action == "cancel" {
+			a.composer.editing.Set(&state.EditRef{EventID: "$edit", OrigBody: draft})
+		}
+		app.Type(placeholder, draft)
+		app.Settle()
+		if got := app.Find("text:" + draft).Bounds().Size; got.Width <= compact.Width || got.Height != uiPt(52) {
+			t.Fatalf("%s: multiline size %v, compact %v", action, got, compact)
+		}
+		switch action {
+		case "clear":
+			app.Clear("text:" + draft)
+		case "send":
+			app.Press("label:Send message")
+			if got := spy.next(t).text; got != draft {
+				t.Fatalf("sent %q", got)
+			}
+		case "cancel":
+			app.Key("escape")
+		}
+		app.Settle()
+		if got := app.Find(placeholder).Bounds().Size; got != compact {
+			t.Fatalf("%s: size %v, want %v", action, got, compact)
+		}
+	}
 }
 
 func TestComposerResizePushesScrolledTimeline(t *testing.T) {
