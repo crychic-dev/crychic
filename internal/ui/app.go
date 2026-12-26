@@ -24,6 +24,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/assets"
 	"crychic/internal/config"
 	"crychic/internal/custody"
 	"crychic/internal/locales"
@@ -138,6 +139,8 @@ type App struct {
 	logLevel                         *core.Signal[zerolog.Level]
 	keepIdentifiersInReports         *core.Memo[bool]
 	hideBackgroundAccountUnreadBadge *core.Memo[bool]
+	trayStatus                       *core.Signal[assets.TrayState] // mirrors the highest unread state while the tray icon exists
+	trayWatched                      bool
 	previewURLEnabled                *core.Signal[bool]
 	mediaRetryGen                    *core.Signal[uint64]
 	activity                         inputActivity
@@ -1147,6 +1150,7 @@ func (a *App) Root(cx *core.Scope) core.Node {
 	a.askNotificationPermission(cx)
 	a.syncDeviceNotifications(cx)
 	a.showBadge(cx)
+	a.watchTrayStatus(cx)
 	a.trackIdle(cx)
 	a.bindRoomOpen(cx)
 
