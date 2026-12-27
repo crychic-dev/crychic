@@ -860,6 +860,11 @@ const (
 	StatusPolicyRuleRemoved
 )
 
+// IsJoinLeave reports whether k is a member joining, or leaving on their own.
+func (k StatusKind) IsJoinLeave() bool {
+	return k == StatusMemberJoined || k == StatusMemberLeft
+}
+
 // IsCall reports whether k represents a VoIP call lifecycle event.
 func (k StatusKind) IsCall() bool {
 	switch k {

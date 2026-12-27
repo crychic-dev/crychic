@@ -560,6 +560,12 @@ settingsNameDisambiguation:
 settingsNameDisambiguationDesc:
   message: Show the user ID beside a name that another member also uses
   description: Subtitle of the duplicate-name switch in General settings.
+settingsShowJoinLeaves:
+  message: Show joins and leaves
+  description: Switch row title in General settings; when off, the timeline and room list skip members joining or leaving a room.
+settingsShowJoinLeavesDesc:
+  message: Invites, kicks, and bans still show
+  description: Subtitle of the join and leave switch in General settings.
 settingsTabInterface: Interface
 settingsFonts: Fonts
 settingsFontInterface: Interface Font
@@ -2165,6 +2171,10 @@ msgLocationOpenMapLabel: "Open {location} in map"
 msgLocationCopyCoordinates: Copy Coordinates
 msgLocationCopiedCoordinates: Copied coordinates
 msgOpenHostURL: "Open {host}\n{url}"
+msgInvalidLink: Invalid link
+msgInvalidLinkURL:
+  message: "Invalid link\n{url}"
+  description: Tooltip on a message link that opens nothing, such as one with an unsupported scheme; {url} is the address it was written with.
 msgCautionDisguisedLink: A link's text shows a different address than it opens
 msgCautionFakeMention: A mention's text names a different user or room than it links to
 msgCautionExternalImage: An image from an outside site was blocked

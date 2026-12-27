@@ -1,11 +1,10 @@
 {
   lib,
   stdenvNoCC,
-  pkgsBuildBuild,
   crychic-unwrapped,
 }:
 
-pkgsBuildBuild.stdenvNoCC.mkDerivation (finalAttrs: {
+stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "crychic-setup";
   inherit (finalAttrs.passthru.unwrapped) version;
 
@@ -13,11 +12,14 @@ pkgsBuildBuild.stdenvNoCC.mkDerivation (finalAttrs: {
   dontUnpack = true;
 
   nativeBuildInputs = [
-    pkgsBuildBuild.go_latest
+    finalAttrs.passthru.unwrapped.go
     finalAttrs.passthru.unwrapped.nsgo
   ];
 
   allowedReferences = [ ];
+
+  # nsgo runs go build for the installer; link it without a C toolchain.
+  env.GO_EXTLINK_ENABLED = "0";
 
   buildCommand = ''
     mkdir -p payload "$out"

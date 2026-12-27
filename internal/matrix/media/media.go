@@ -109,6 +109,9 @@ type Manager struct {
 	uploadSizeLimit atomic.Int64
 	// keepSentCopies keeps uploaded files in the media cache.
 	keepSentCopies atomic.Bool
+	// retryGen increments when transient failures are cleared so UI media
+	// handles that failed earlier know to re-fetch.
+	retryGen atomic.Uint64
 	// rangeSupport holds, per homeserver URL, whether it answers byte
 	// range requests (servesRanges).
 	rangeSupport sync.Map
@@ -169,6 +172,32 @@ func (m *Manager) Clients() []*http.Client {
 type Session interface {
 	Session() (baseURL, token string, ok bool)
 	UploadMedia(ctx context.Context, req *mautrix.ReqUploadMedia) (*mautrix.RespMediaUpload, error)
+}
+
+// TokenRefresher is optionally implemented by Session when access tokens can
+// be refreshed after an HTTP 401 response (such as OAuth 2.0 refresh tokens).
+type TokenRefresher interface {
+	RefreshToken(ctx context.Context, failedToken string) (newToken string, ok bool)
+}
+
+func (m *Manager) refreshToken(ctx context.Context, failedToken string) (string, bool) {
+	if m == nil || m.client == nil {
+		return "", false
+	}
+	r, ok := m.client.(TokenRefresher)
+	if !ok {
+		return "", false
+	}
+	return r.RefreshToken(ctx, failedToken)
+}
+
+// RetryGeneration increments whenever ClearTransientFailures clears prior
+// transient failures, so mounted UI media views can retry failed loads.
+func (m *Manager) RetryGeneration() uint64 {
+	if m == nil {
+		return 0
+	}
+	return m.retryGen.Load()
 }
 
 var (

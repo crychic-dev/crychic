@@ -430,6 +430,8 @@ settingsPublicRoomSearchServer: 服务器
 settingsPublicRoomSearchLocal: 本地
 settingsNameDisambiguation: 区分重名用户
 settingsNameDisambiguationDesc: 名字与其他成员相同时，在旁边显示用户 ID
+settingsShowJoinLeaves: 显示加入和离开
+settingsShowJoinLeavesDesc: 邀请、移出和封禁仍会显示
 settingsTabInterface: 界面
 settingsFonts: 字体
 settingsFontInterface: 界面字体
@@ -1962,6 +1964,8 @@ msgLocationOpenMapLabel: "在地图中打开 {location}"
 msgLocationCopyCoordinates: 复制坐标
 msgLocationCopiedCoordinates: 已复制坐标
 msgOpenHostURL: "打开 {host}\n{url}"
+msgInvalidLink: 无效的链接
+msgInvalidLinkURL: "无效的链接\n{url}"
 msgCautionDisguisedLink: 某个链接显示的地址与实际打开的地址不同
 msgCautionFakeMention: 某个提及显示的用户或房间与实际指向的不同
 msgCautionExternalImage: 已阻止来自外部网站的图片

@@ -169,7 +169,8 @@ func (a *App) composerPickerOptions(cx *core.Scope, cs *composerState, done func
 		OnSelectSticker: func(pack state.CustomEmojiPack, em state.CustomEmoji) {
 			finish()
 			rid := a.selectedRoom.Get()
-			if rid == "" || a.matrix == nil {
+			svc := a.composerSender()
+			if rid == "" || svc == nil {
 				return
 			}
 			rel := cs.relation(cs.replyTo.Get())
@@ -182,7 +183,11 @@ func (a *App) composerPickerOptions(cx *core.Scope, cs *composerState, done func
 					Shortcode: em.Shortcode,
 				}
 			}
-			svc := a.matrix
+			// Like a text send, bring the timeline to the sticker now so its
+			// echo lands in view.
+			if cs.onSent != nil {
+				cs.onSent(rid)
+			}
 			go func() {
 				if err := svc.SendSticker(context.Background(), rid, em, srcRef, rel); err != nil {
 					errCopy := err

@@ -105,6 +105,7 @@ type App struct {
 	sendKey                          *core.Memo[config.SendKeyMode]
 	publicRoomSearch                 *core.Memo[config.PublicRoomSearchMode]
 	nameDisambiguation               *core.Memo[bool]
+	showJoinLeaves                   *core.Memo[bool]
 	interfaceScale                   *core.Memo[int]
 	chatTextScale                    *core.Memo[int]
 	chatImageScale                   *core.Memo[int]
@@ -137,6 +138,7 @@ type App struct {
 	keepIdentifiersInReports         *core.Memo[bool]
 	hideBackgroundAccountUnreadBadge *core.Memo[bool]
 	previewURLEnabled                *core.Signal[bool]
+	mediaRetryGen                    *core.Signal[uint64]
 	activity                         inputActivity
 	rev                              *core.Signal[uint64]
 	rawWidth                         *core.Signal[float32]
@@ -535,6 +537,7 @@ func (a *App) BindMatrix(svc *matrix.Service) {
 			svc.SetMediaMemoryLimits(p.MemoryCacheItems, int64(p.EffectiveMemoryCacheMB())<<20)
 			svc.SetKeepSentMedia(p.KeepSentMedia)
 			svc.SetNameDisambiguation(!p.NoNameDisambiguation)
+			svc.SetHideJoinLeaves(p.HideJoinLeaves)
 		}
 		if a.selectedSpace != nil {
 			a.selectedSpace.Set(svc.ActiveSpace())
@@ -1017,6 +1020,7 @@ func (a *App) Root(cx *core.Scope) core.Node {
 	a.historyStatsRev = core.NewSignal(cx, uint64(0))
 	applyGoMemoryLimit(prefs.MemoryLimitEnabled, prefs.MemoryLimitMB)
 	a.watchIdleReclaim(cx)
+	a.watchBackgroundFlush(cx)
 	a.notifyPermission = core.NewSignal(cx, core.NotificationsNotAsked)
 	a.roomNotifyPending = newKeyedValues[accountRoomKey, pendingRoomNotify](cx)
 	a.pendingOps = newKeyedValues[accountRoomKey, int](cx)
@@ -1026,6 +1030,7 @@ func (a *App) Root(cx *core.Scope) core.Node {
 	a.netFault = core.NewSignal(cx, netfault.Get())
 	a.logLevel = core.NewSignal(cx, zerolog.GlobalLevel())
 	a.previewURLEnabled = core.NewSignal(cx, a.serverCapabilities().PreviewURLEnabled)
+	a.mediaRetryGen = core.NewSignal(cx, uint64(0))
 	a.rev = core.NewSignal(cx, uint64(1))
 	a.activeAccountID = core.NewSignal(cx, a.activeAccountKey())
 	a.addingAccount = core.NewSignal(cx, false)
@@ -1792,10 +1797,13 @@ func (a *App) toastOverlay(root *core.Scope) core.Node {
 			StyleFunc: func() core.Style {
 				p := a.roles()
 				return core.Style{
-					Background:   p.Popover,
-					BorderWidth:  1,
-					BorderColor:  p.Border,
-					CornerRadius: uiPt(999),
+					MaxWidth:    core.Pct(100),
+					Background:  p.Popover,
+					BorderWidth: 1,
+					BorderColor: p.Border,
+					// Round ends on one line, and corners that clear the text
+					// on more.
+					CornerRadius: uiPt(24),
 					Padding:      padding,
 					Direction:    core.Row,
 					AlignItems:   core.AlignCenter,
@@ -1816,6 +1824,7 @@ func (a *App) toastOverlay(root *core.Scope) core.Node {
 					Bottom:         core.Pt(uiPt(28)),
 					Left:           core.Pt(0),
 					Width:          core.Pct(100),
+					Padding:        core.Edges{Left: uiPt(12), Right: uiPt(12)},
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
 				},
@@ -1831,6 +1840,7 @@ func (a *App) toastOverlay(root *core.Scope) core.Node {
 										StyleFunc: func() core.Style {
 											p := a.roles()
 											return core.Style{
+												FlexShrink: core.Shrink(1),
 												Color:      p.Text,
 												FontSize:   uiPt(13),
 												FontWeight: core.FontWeightMedium,

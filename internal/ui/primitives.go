@@ -1140,11 +1140,18 @@ func truncateRunes(s string, maxLen int) string {
 }
 
 // formatLinkHoverTooltip returns a clear security tooltip showing the exact
-// destination site and URL that clicking the link will open.
+// destination site and URL that clicking the link will open, or that the
+// link opens nothing.
 func formatLinkHoverTooltip(msgs locales.Messages, rawURL string) string {
 	trimmed := strings.TrimSpace(rawURL)
+	if !isSafeExternalURL(trimmed) {
+		if trimmed == "" {
+			return msgs.MsgInvalidLink()
+		}
+		return msgs.MsgInvalidLinkURL(truncateRunes(trimmed, 100))
+	}
 	u, err := url.Parse(trimmed)
-	if err != nil || u.Scheme == "" {
+	if err != nil {
 		return truncateRunes(trimmed, 100)
 	}
 	scheme := strings.ToLower(u.Scheme)
@@ -1380,19 +1387,21 @@ func matrixLinkInline(link mxlink.Link, text, label string) textview.Inline {
 }
 
 // linkInline renders link as a user or room pill when it is a Matrix link,
-// else as a Custom "link" node.
+// else as a Custom "link" node. A site written without its scheme links
+// over https.
 func linkInline(v textview.Link) textview.Inline {
 	label := inlinePlainText(v.Content)
 	if label == "" {
 		label = v.URL
 	}
-	if link, ok := mxlink.Parse(v.URL); ok {
+	target := matrix.CompleteLinkURL(v.URL)
+	if link, ok := mxlink.Parse(target); ok {
 		return matrixLinkInline(link, label, label)
 	}
 	return textview.Custom{
 		Name:       "link",
 		Text:       label,
-		Attributes: map[string]string{"url": v.URL},
+		Attributes: map[string]string{"url": target},
 	}
 }
 

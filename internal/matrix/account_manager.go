@@ -13,6 +13,7 @@ import (
 	"slices"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"crychic/internal/matrix/media"
 
@@ -331,6 +332,11 @@ func (m *AccountManager) LoadLocal(ctx context.Context) (err error) {
 				go s.Service.SetNameDisambiguation(!p.NoNameDisambiguation)
 			}
 		}
+		if p.HideJoinLeaves != previous.HideJoinLeaves {
+			for _, s := range m.allLocked() {
+				go s.Service.SetHideJoinLeaves(p.HideJoinLeaves)
+			}
+		}
 		if p.KeepSentMedia != previous.KeepSentMedia {
 			for _, s := range m.allLocked() {
 				s.Service.SetKeepSentMedia(p.KeepSentMedia)
@@ -427,6 +433,7 @@ func (m *AccountManager) openSession(ctx context.Context, accountID string, migr
 	svc.SetAccountPrefsStore(s.Prefs)
 	svc.SetKeepSentMedia(global.KeepSentMedia)
 	svc.SetNameDisambiguation(!global.NoNameDisambiguation)
+	svc.SetHideJoinLeaves(global.HideJoinLeaves)
 	svc.SetHistoryMaxAge(config.HistoryMaxAge(global.HistoryMaxAgeDays))
 	svc.SetPreferredSpace(id.RoomID(p.LastSpace))
 	if !pending {
@@ -936,6 +943,31 @@ func (m *AccountManager) SetNetworkOnline(online bool) {
 	for _, s := range sessions {
 		if s != nil && s.Service != nil {
 			go s.Service.Conn().NetworkChanged(online, changed)
+		}
+	}
+}
+
+// FlushPending persists debounced local state across every session so a
+// backgrounded process killed by the OS keeps read positions, recent emoji,
+// and account preferences.
+func (m *AccountManager) FlushPending() {
+	m.mu.RLock()
+	sessions := slices.Clone(m.allLocked())
+	m.mu.RUnlock()
+	for _, s := range sessions {
+		if s == nil {
+			continue
+		}
+		if s.Service != nil {
+			s.Service.FlushReadPositions()
+			go func(svc *Service) {
+				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+				defer cancel()
+				_ = svc.FlushRecentEmoji(ctx)
+			}(s.Service)
+		}
+		if s.Prefs != nil {
+			s.Prefs.Flush()
 		}
 	}
 }

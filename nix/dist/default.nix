@@ -1,29 +1,13 @@
 {
   pkgs,
-  tools,
-  sourceInfo,
   nativePackages,
 }:
 
-pkgs.lib.genAttrs
-  [
-    "x86_64-linux"
-    "aarch64-linux"
-    "x86_64-windows"
-    "aarch64-windows"
-    "aarch64-darwin"
-  ]
+pkgs.lib.mapAttrs
   (
-    crossSystem:
+    system: target:
     let
-      target = import pkgs.path {
-        localSystem = pkgs.stdenv.buildPlatform;
-        inherit crossSystem;
-      };
-      unwrapped = target.callPackage ../pkgs/crychic/unwrapped.nix {
-        forDistribution = true;
-        inherit sourceInfo;
-      };
+      unwrapped = target.crychic-unwrapped.override { forDistribution = true; };
       callTarget = target.newScope { crychic-unwrapped = unwrapped; };
     in
     {
@@ -32,19 +16,16 @@ pkgs.lib.genAttrs
     // {
       darwin = rec {
         app = callTarget ./darwin/app.nix { };
-        dmg = callTarget ./darwin/dmg.nix {
-          crychic-app = app;
-          inherit (tools) libdmg-hfsplus;
-        };
+        dmg = callTarget ./darwin/dmg.nix { crychic-app = app; };
       };
       linux = rec {
-        flatpak = pkgs.callPackage ./linux/flatpak.nix { inherit unwrapped; };
-        appimage = tools.callPackage ./linux/appimage.nix {
-          inherit unwrapped;
-          inherit (nativePackages.${crossSystem}) crychic;
+        flatpak = callTarget ./linux/flatpak.nix { };
+        appimage = callTarget ./linux/appimage.nix {
+          # Native GTK and GStreamer come from the binary cache; cross builds do not.
+          inherit (nativePackages.${system}) crychic;
         };
         deb = callTarget ./linux/deb.nix { };
-        rpm = pkgs.callPackage ./linux/rpm.nix { inherit unwrapped deb; };
+        rpm = callTarget ./linux/rpm.nix { inherit deb; };
         tarball = callTarget ./linux/tarball.nix { };
         pacman = callTarget ./linux/pacman.nix { inherit tarball; };
       };
@@ -52,3 +33,8 @@ pkgs.lib.genAttrs
     }
     .${target.stdenv.hostPlatform.parsed.kernel.name}
   )
+  {
+    x86_64-linux = pkgs.pkgsCross.gnu64;
+    aarch64-linux = pkgs.pkgsCross.aarch64-multiplatform;
+    inherit (pkgs.pkgsCross) x86_64-windows aarch64-windows aarch64-darwin;
+  }

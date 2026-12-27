@@ -20,6 +20,7 @@ import (
 // chatHost is the narrow UI contract chatView needs from the hosting shell.
 type chatHost interface {
 	chatIgnoredMessagesMode() config.IgnoredMessageMode
+	chatHidesJoinLeaves() bool
 	chatStore() *state.Store
 	// chatMatrix returns the bound Matrix service for homeserver-backed
 	// operations, or nil in local-only mode.
@@ -47,6 +48,9 @@ func (a *App) chatIgnoredMessagesMode() config.IgnoredMessageMode {
 		return config.IgnoredMessagesHide
 	}
 	return a.ignoredMessagesMode.Get()
+}
+func (a *App) chatHidesJoinLeaves() bool {
+	return a.showJoinLeaves != nil && !a.showJoinLeaves.Get()
 }
 func (a *App) chatStore() *state.Store     { return a.store }
 func (a *App) chatMatrix() *matrix.Service { return a.matrix }
@@ -105,6 +109,11 @@ func (a *App) NotifyStateChanged() {
 	cx.Post(func() {
 		if a.previewURLEnabled != nil {
 			a.previewURLEnabled.Set(a.serverCapabilities().PreviewURLEnabled)
+		}
+		if a.mediaRetryGen != nil && a.matrix != nil && a.matrix.Media() != nil {
+			if gen := a.matrix.Media().RetryGeneration(); gen != a.mediaRetryGen.GetUntracked() {
+				a.mediaRetryGen.Set(gen)
+			}
 		}
 		a.syncUIOnStateChange()
 		a.rev.Update(func(n uint64) uint64 { return n + 1 })
@@ -347,6 +356,10 @@ func (a *App) setPublicRoomSearchOverride(roomID id.RoomID, onServer bool) {
 
 func (a *App) setNameDisambiguation(on bool) {
 	a.savePrefs(func(p *config.Preferences) { p.NoNameDisambiguation = !on })
+}
+
+func (a *App) setShowJoinLeaves(show bool) {
+	a.savePrefs(func(p *config.Preferences) { p.HideJoinLeaves = !show })
 }
 
 func (a *App) toggleRightPane(pane string) {
