@@ -45,7 +45,7 @@ func (a *App) trayStateForStore(store *state.Store, prefs *config.AccountPrefsSt
 			overrides = prefs.RoomNotifyOverrides()
 		}
 		for _, r := range st.Rooms {
-			if r == nil || r.IsSpace || (!r.IsUnread() && r.UnreadHighlights == 0) {
+			if r == nil || r.IsSpace || (!r.IsUnread() && r.UnreadHighlights == 0) || st.HiddenByUpgradeLocked(r) {
 				continue
 			}
 			var level state.RoomNotifyLevel

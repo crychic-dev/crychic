@@ -130,6 +130,16 @@ func TestTrayUnreadStateSingleStore(t *testing.T) {
 	})
 	check("space ignored", assets.TrayStateRead)
 
+	const replacement = id.RoomID("!new:example.org")
+	st.WithLock(func(s *state.Store) {
+		s.Rooms[room] = &state.Room{ID: room, ReplacedBy: replacement, UnreadHighlights: 1}
+	})
+	check("upgrade not followed", assets.TrayStateImportant)
+	st.WithLock(func(s *state.Store) {
+		s.Rooms[replacement] = &state.Room{ID: replacement}
+	})
+	check("upgrade followed", assets.TrayStateRead)
+
 	st.WithLock(func(s *state.Store) {
 		s.Invites["!invite:example.org"] = state.Invite{RoomID: "!invite:example.org"}
 	})
