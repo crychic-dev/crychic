@@ -44,7 +44,7 @@ in
     );
   };
 
-  vendorHash = "sha256-VT96EtCgDyOOP//LUJotus5NKj+7+mBk+zpmHPcdkCc=";
+  vendorHash = "sha256-Z5ZH7EpO09nJf8bIiUULuNnKgztUNSe2EmyGWYSwMtI=";
   # Named after go.sum, not the version, which changes every commit: a changed
   # go.sum refetches and fails on a stale vendorHash instead of reusing old modules.
   # `go mod vendor` also vendors test-only dependencies, so it needs the tests.
