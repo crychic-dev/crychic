@@ -426,21 +426,6 @@ verifyUseRecoveryKeyDesc: 暗号化の設定時に保存した鍵を入力しま
 verifyThisDeviceTitle: このデバイスを検証
 verifyThisDeviceDesc: 暗号化済みメッセージを読むには、本人であることを確認してください。
 verifyDialogTitle: デバイスの検証
-verifyUserDialogTitle: ユーザーの検証
-verifyUserRequestDesc: "{user} が検証をリクエストしています。お互いに同じ絵文字を比較します。"
-verifyUserWaitingTitle: "{user} を待機中"
-verifyUserWaitingDesc: 相手はダイレクトメッセージから承認できます。
-verifyUserPreparingDesc: 絵文字を準備しています。
-verifyUserScanDesc: "{user} にこのコードをスキャンしてもらってください。"
-verifyUserConfirmScanDesc: "{user} の画面にコードがスキャンされたと表示されていますか？"
-verifyUserCompareEmojiDesc: "同じ絵文字が同じ順で表示されているか、{user} に直接または通話で確認してください。"
-verifyUserCompareNumbersDesc: "同じ数字が表示されているか、{user} に直接または通話で確認してください。"
-verifyUserConfirmMatchDesc: "{user} も一致を確認する必要があります。"
-verifyUserDoneTitle: ユーザー検証済み
-verifyUserDoneDesc: "{user} の暗号化アイデンティティを確認しました。"
-verifyUserRespond: 応答
-
-# Account & Settings
 settingsTabProfile: プロフィール
 settingsTabAccount: アカウント
 settingsTabGeneral: 一般
@@ -448,8 +433,6 @@ settingsGroupChat: チャット
 settingsSendKey: 送信方法
 settingsSendKeyEnter: Enter
 settingsSendKeyShiftEnter: Shift+Enter
-settingsSendKeyKeyboard: キーボード
-settingsSendKeyButton: 送信ボタン
 settingsPublicRoomSearch: 公開ルーム検索
 settingsPublicRoomSearchServer: サーバー
 settingsPublicRoomSearchLocal: ローカル
@@ -938,9 +921,6 @@ settingsDevSimServerFailing: 失敗（5xx）
 settingsDevSimServerSilent: 無応答
 settingsDevSimServerGarbled: 破損した応答
 settingsSimulationBanner: ネットワーク障害をシミュレート中
-settingsDevMouseAsTouch: マウスをタッチとして扱う
-settingsDevMouseAsTouchDesc: 左ボタンで指と同じように押す、ドラッグする、離すといった操作ができ、タッチ入力を試せます。アプリを終了すると無効になります。
-settingsMouseAsTouchBanner: マウスをタッチ操作として使用中
 settingsDevGroupMediaMemory: メモリー
 settingsDevMemoryUsage: メモリー使用量
 settingsDevMemorySummary: "Go ライブ {heap} · メディアキャッシュ {media}"
@@ -993,6 +973,7 @@ settingsDevMediaMemoryItems: メディアキャッシュの項目数上限
 settingsDevDiagnosticActive: "診断モードは {time} から有効です。再起動前に診断データがエクスポートされます。"
 settingsDevDiagnosticExporting: 診断データを準備しています…
 settingsDevDiagnosticFailed: "診断モードに切り替えられませんでした：{err}"
+settingsDevDiagnosticUnavailable: 診断モードは利用できません
 diagnosticBanner: 診断モード
 settingsAboutGroupDiagnostics: 診断
 settingsAboutExportDiagnostics: 診断情報をエクスポート…
@@ -1132,7 +1113,6 @@ statusCallBusy: "{actor} は通話に応答できませんでした（通話中�
 statusCallFailed: "{actor} が通話を終了しました（通話失敗）"
 statusCallRejected: "{actor} が通話を拒否しました"
 statusCallStarted: "{actor} が通話を開始しました"
-statusVerificationRequest: "{actor} が {target} の検証をリクエストしました"
 statusCallsEnabled: "{actor} が通話をオンにしました"
 statusCallsDisabled: "{actor} が通話をオフにしました"
 
@@ -1202,7 +1182,6 @@ verifyCancelMismatch: デバイスが一致しませんでした。検証は行�
 verifyCancelUser: 検証がキャンセルされました。
 verifyCancelUnsupported: もう一方のデバイスは絵文字による検証に対応していません。
 verifyCancelKeyTransfer: 他のデバイスから暗号化鍵を取得できませんでした。再試行するか、回復鍵を使用してください。
-verifyCancelNoIdentity: 相手のアプリが暗号化アイデンティティを確認しなかったため、このユーザーは未検証のままです。
 verifyCancelOther: 検証を完了できませんでした。
 
 # 64 Matrix SAS emoji names (Matrix spec order)
@@ -1388,9 +1367,6 @@ errVerifyInProgress: 検証はすでに進行中です。
 errVerifyNoRequest: 承諾する検証リクエストがありません。
 errVerifyNothingConfirm: 確認する項目がありません。
 errVerifyEmojiUnavailable: 絵文字の比較は利用できません。
-errVerifyUnsupported: 相手のアプリには、このアプリと共通の検証方法がありません。
-errVerifyOwnDeviceFirst: 他のユーザーを検証する前に、このデバイスを検証してください。
-errVerifyNoIdentity: このユーザーは暗号化を設定していません。
 errRecoverySecretsMissing: このデバイスには暗号化鍵がすべてそろっていません。新しい回復鍵を作成するには暗号化をリセットしてください。
 errReportUnsupported: ホームサーバーはこの種類の報告をサポートしていません。
 errInviteBlocked: このユーザーはルームへの招待をブロックしています。
@@ -1825,8 +1801,6 @@ detailsCopiedMasterKey: マスター鍵をコピーしました
 detailsIdentityKeyChangedTitle: アイデンティティ鍵の変更
 detailsIdentityKeyChangedDesc: このユーザーの新しい鍵を検証した場合は、信頼をリセットしてください。
 detailsTrustNewKey: 新しい鍵を信頼
-detailsVerifyUser: ユーザーを検証
-detailsVerifyUserDesc: ダイレクトメッセージで検証リクエストを送信します。
 detailsResetTrustFailed: "鍵の信頼をリセットできませんでした：{err}"
 detailsTrustedUpdatedKey: 更新されたアイデンティティ鍵を信頼しました
 detailsDevicesVerifiedSummary: "{total, plural, other {# 台のデバイスのうち {verified} 台が検証済み}}"
@@ -1914,7 +1888,6 @@ chatVoiceFailed: "録音を開始できませんでした：{err}"
 chatMessagePlaceholder: "{room} にメッセージを送信"
 chatWriteMessage: メッセージを入力
 chatEmojisStickers: 絵文字とステッカー
-chatShowKeyboard: キーボードを表示
 chatSaveEdit: 編集を保存
 chatSendMessage: メッセージを送信
 chatSendTooltip: メッセージを送信（Ctrl+Enter で書式なし送信）
