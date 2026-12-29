@@ -200,11 +200,11 @@ func TestMultiAccountGalleryCompletesInOriginalWorkspace(t *testing.T) {
 	if !a.switchAccount(bob.ID) {
 		t.Fatal("switch to Bob failed")
 	}
-	a.saveComposerDraft(composerTarget{Room: target.Room}, mxrich.MarkdownDraft("caption"))
+	a.saveComposerDraft(composerTarget{Room: target.Room}, composerDraft{content: mxrich.MarkdownDraft("caption")})
 	a.setGalleryMode(target, gallerySelected)
 	rec.results <- nil
 	waitUntil(t, drv, "gallery completion", func() bool { return a.galleryModes.Get(accountTarget{alice.ID, target}) == galleryOff })
-	if a.composerDraft(composerTarget{Room: target.Room}).MarkdownText() != "caption" || a.galleryMode(target) != gallerySelected {
+	if a.composerDraft(composerTarget{Room: target.Room}).content.MarkdownText() != "caption" || a.galleryMode(target) != gallerySelected {
 		t.Fatal("Alice's send changed Bob's draft or gallery")
 	}
 	if !a.switchAccount(alice.ID) || a.composer.markdownUntracked() != "" {
@@ -332,20 +332,22 @@ func TestMultiAccountThreadDraftStaysWithWorkspace(t *testing.T) {
 	a.threadRoot.Set(target.Thread)
 	a.rightPane.Set("thread")
 	a.threadComposer.setText("unfinished reply")
+	aliceReply := &state.ReplyRef{EventID: "$alice-thread", Sender: "@alice:example.org"}
+	a.threadComposer.replyTo.Set(aliceReply)
 	a.roomTranslateSession.Set(map[id.RoomID]bool{target.Room: true})
 	if !a.switchAccount(bob.ID) {
 		t.Fatal("switch to Bob failed")
 	}
 	drv.Settle()
-	if a.threadComposer.markdownUntracked() != "" || !a.composerDraft(target).IsEmpty() || a.roomTranslateSession.GetUntracked()[target.Room] || a.rightPane.GetUntracked() == "thread" {
+	if a.threadComposer.markdownUntracked() != "" || a.threadComposer.replyTo.GetUntracked() != nil || a.composerDraft(target) != (composerDraft{}) || a.roomTranslateSession.GetUntracked()[target.Room] || a.rightPane.GetUntracked() == "thread" {
 		t.Fatal("Bob inherited Alice's thread or translation state")
 	}
-	a.saveComposerDraft(target, mxrich.MarkdownDraft("Bob's reply"))
+	a.saveComposerDraft(target, composerDraft{content: mxrich.MarkdownDraft("Bob's reply"), replyTo: &state.ReplyRef{EventID: "$bob-thread", Sender: "@bob:example.org"}})
 	if !a.switchAccount(alice.ID) {
 		t.Fatal("switch to Alice failed")
 	}
 	drv.Settle()
-	if a.composerDraft(target).MarkdownText() != "unfinished reply" || !a.roomTranslateSession.GetUntracked()[target.Room] {
+	if draft := a.composerDraft(target); draft.content.MarkdownText() != "unfinished reply" || draft.replyTo != aliceReply || !a.roomTranslateSession.GetUntracked()[target.Room] {
 		t.Fatal("Alice lost her unfinished thread reply or translation state")
 	}
 }
@@ -472,7 +474,7 @@ func TestMultiAccountLogoutRegistryFailureKeepsWorkspace(t *testing.T) {
 	drv.Settle()
 	a.composer.setText("unfinished message")
 	thread := composerTarget{Room: "!alpha:example.org", Thread: "$m-Alpha Room"}
-	a.saveComposerDraft(thread, mxrich.MarkdownDraft("unfinished reply"))
+	a.saveComposerDraft(thread, composerDraft{content: mxrich.MarkdownDraft("unfinished reply")})
 	if err := a.prefsStore.DB().Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -484,7 +486,7 @@ func TestMultiAccountLogoutRegistryFailureKeepsWorkspace(t *testing.T) {
 	if a.selectedRoom.Get() != thread.Room || a.composer.markdown() != "unfinished message" {
 		t.Error("failed logout changed Alice's room or open draft")
 	}
-	if got := a.composerDraft(thread).MarkdownText(); got != "unfinished reply" {
+	if got := a.composerDraft(thread).content.MarkdownText(); got != "unfinished reply" {
 		t.Errorf("saved thread draft after failed logout = %q", got)
 	}
 	if got := a.toastText.Get(); got == "" || got == "Logged out" {
@@ -547,7 +549,7 @@ func TestMultiAccountLogoutSwitchesToRemainingAndThenLogin(t *testing.T) {
 	})
 	drv.Find("text:Beta Room")
 
-	a.saveComposerDraft(composerTarget{Room: "!beta:example.org"}, mxrich.MarkdownDraft("private draft"))
+	a.saveComposerDraft(composerTarget{Room: "!beta:example.org"}, composerDraft{content: mxrich.MarkdownDraft("private draft")})
 	// Log out Bob (the last account) -> transitions to login view with fresh pending session.
 	drv.Press("id:account-switcher-trigger")
 	drv.Settle()

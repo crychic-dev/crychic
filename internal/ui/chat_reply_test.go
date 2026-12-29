@@ -13,6 +13,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
+	"crychic/internal/mxrich"
 	"crychic/internal/state"
 )
 
@@ -217,5 +218,144 @@ func TestNavigationPillsHideWhileReplyingOrEditingWithKeyboard(t *testing.T) {
 	app.Advance(0)
 	if len(app.Query("id:chat-new-messages-pill")) == 0 {
 		t.Fatal("expected navigation pill to return once edit is cleared")
+	}
+}
+
+func TestReplySurvivesRoomSwitch(t *testing.T) {
+	a, app := newMutualRoomsUITestApp(t, "en-US")
+	replyA := &state.ReplyRef{EventID: "$a", Sender: "@alice:example.org", SenderName: "Alice", Snippet: "from Alpha", Resolved: true}
+	doc, err := mxrich.DecodeMatrix(mxrich.MessageSchema(), "draft A", "<strong>draft A</strong>")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.composer.setDraft(mxrich.RichDraft(doc))
+	a.composer.replyTo.Set(replyA)
+
+	a.selectRoom("!r2:example.org")
+	app.Settle()
+	if a.composer.markdown() != "" || a.composer.replyTo.Get() != nil {
+		t.Fatal("Alpha's draft or reply leaked into Beta")
+	}
+	replyB := &state.ReplyRef{EventID: "$b", Sender: "@bob:example.org", SenderName: "Bob", Snippet: "from Beta", Resolved: true}
+	a.composer.setText("draft B")
+	a.composer.replyTo.Set(replyB)
+
+	a.selectRoom("!r1:example.org")
+	app.Settle()
+	if !a.composer.draft.Get().Equal(mxrich.RichDraft(doc)) || a.composer.replyTo.Get() != replyA {
+		t.Fatalf("Alpha got text %q reply %+v, want its draft and target", a.composer.markdown(), a.composer.replyTo.Get())
+	}
+
+	a.selectRoom("!r2:example.org")
+	app.Settle()
+	if a.composer.markdown() != "draft B" || a.composer.replyTo.Get() != replyB {
+		t.Fatalf("Beta got text %q reply %+v, want its draft and target", a.composer.markdown(), a.composer.replyTo.Get())
+	}
+}
+
+func TestReplyOnlyDraftSurvivesRoomSwitch(t *testing.T) {
+	a, app := newMutualRoomsUITestApp(t, "en-US")
+	reply := &state.ReplyRef{EventID: "$only", Sender: "@alice:example.org", Snippet: "no text yet", Resolved: true}
+	a.composer.replyTo.Set(reply)
+
+	a.selectRoom("!r2:example.org")
+	app.Settle()
+	if a.composer.replyTo.Get() != nil {
+		t.Fatal("Alpha's reply leaked into Beta")
+	}
+	a.selectRoom("!r1:example.org")
+	app.Settle()
+	if a.composer.markdown() != "" || a.composer.replyTo.Get() != reply {
+		t.Fatalf("got text %q reply %+v, want reply without text", a.composer.markdown(), a.composer.replyTo.Get())
+	}
+}
+
+func TestReplyDraftClearsAfterCancelOrSend(t *testing.T) {
+	t.Run("cancel", func(t *testing.T) {
+		a, app := newMutualRoomsUITestApp(t, "en-US")
+		reply := &state.ReplyRef{EventID: "$cancel", Sender: "@alice:example.org", Resolved: true}
+		a.composer.replyTo.Set(reply)
+		a.selectRoom("!r2:example.org")
+		app.Settle()
+		a.selectRoom("!r1:example.org")
+		app.Settle()
+
+		a.composer.replyTo.Set(nil)
+		a.selectRoom("!r2:example.org")
+		app.Settle()
+		a.selectRoom("!r1:example.org")
+		app.Settle()
+		if got := a.composer.replyTo.Get(); got != nil {
+			t.Fatalf("cancelled reply came back: %+v", got)
+		}
+	})
+
+	t.Run("send", func(t *testing.T) {
+		a, app, rec, _ := newGalleryComposer(t)
+		reply := &state.ReplyRef{EventID: "$send", Sender: "@alice:example.org", Resolved: true}
+		a.composer.setText("sent")
+		a.composer.replyTo.Set(reply)
+		a.sendComposer(a.rootCx, a.composer, true, func(id.RoomID) {})
+		if call := rec.next(t); call.text != "sent" || call.rel.ReplyTo != reply {
+			t.Fatalf("sent message = %+v, want reply target", call)
+		}
+
+		a.selectRoom("!r2:example.org")
+		app.Settle()
+		a.selectRoom("!r1:example.org")
+		app.Settle()
+		if a.composer.markdown() != "" || a.composer.replyTo.Get() != nil {
+			t.Fatalf("sent draft came back: text %q reply %+v", a.composer.markdown(), a.composer.replyTo.Get())
+		}
+	})
+}
+
+func TestThreadReplySurvivesThreadAndRoomSwitches(t *testing.T) {
+	a, app := newMutualRoomsUITestApp(t, "en-US")
+	mainReply := &state.ReplyRef{EventID: "$main", Sender: "@alice:example.org", Resolved: true}
+	a.composer.setText("main draft")
+	a.composer.replyTo.Set(mainReply)
+
+	a.openThread("!r1:example.org", "$root1")
+	app.Settle()
+	reply1 := &state.ReplyRef{EventID: "$t1", Sender: "@alice:example.org", Resolved: true}
+	a.threadComposer.setText("thread one")
+	a.threadComposer.replyTo.Set(reply1)
+
+	a.openThread("!r1:example.org", "$root2")
+	app.Settle()
+	if a.threadComposer.markdown() != "" || a.threadComposer.replyTo.Get() != nil {
+		t.Fatal("first thread's reply leaked into the second thread")
+	}
+	reply2 := &state.ReplyRef{EventID: "$t2", Sender: "@alice:example.org", Resolved: true}
+	a.threadComposer.setText("thread two")
+	a.threadComposer.replyTo.Set(reply2)
+
+	a.openThread("!r1:example.org", "$root1")
+	app.Settle()
+	if a.threadComposer.markdown() != "thread one" || a.threadComposer.replyTo.Get() != reply1 {
+		t.Fatal("first thread did not restore its draft and reply")
+	}
+	a.openThread("!r1:example.org", "$root2")
+	app.Settle()
+	if a.threadComposer.markdown() != "thread two" || a.threadComposer.replyTo.Get() != reply2 {
+		t.Fatal("second thread did not restore its draft and reply")
+	}
+
+	a.closeThread()
+	a.selectRoom("!r2:example.org")
+	app.Settle()
+	if a.composer.markdown() != "" || a.composer.replyTo.Get() != nil {
+		t.Fatal("thread or main reply leaked into the other room")
+	}
+	a.selectRoom("!r1:example.org")
+	app.Settle()
+	if a.composer.markdown() != "main draft" || a.composer.replyTo.Get() != mainReply {
+		t.Fatal("main timeline did not restore its draft and reply")
+	}
+	a.openThread("!r1:example.org", "$root2")
+	app.Settle()
+	if a.threadComposer.markdown() != "thread two" || a.threadComposer.replyTo.Get() != reply2 {
+		t.Fatal("thread did not restore its reply after leaving the room")
 	}
 }

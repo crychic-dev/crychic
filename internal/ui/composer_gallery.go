@@ -70,9 +70,15 @@ func (a *App) sendComposerGallery(cx *core.Scope, cs *composerState, target comp
 			a.recordComposerSend(target.Room, !gallery.Caption.IsBlank(), len(gallery.Items), gallery.Formatted)
 			recordSentDraftEmoji(svc, target.Room, gallery.Caption, gallery.Formatted)
 			if workspace != a.accountWorkspace || a.composerTargetOf(cs) != target {
-				if a.composerDrafts.GetUntracked(key).Equal(draft) {
-					a.composerDrafts.Set(key, mxrich.Draft{})
-				}
+				a.composerDrafts.Update(key, func(saved composerDraft) composerDraft {
+					if saved.content.Equal(draft) {
+						saved.content = mxrich.Draft{}
+					}
+					if saved.replyTo == gallery.Relation.ReplyTo {
+						saved.replyTo = nil
+					}
+					return saved
+				})
 				return
 			}
 			if cs.editing.Get() != nil || !cs.draft.Get().Equal(draft) {

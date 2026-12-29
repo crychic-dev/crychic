@@ -188,7 +188,7 @@ func TestComposerRoomSwitchResetsLayoutMotion(t *testing.T) {
 	a, app, other := newComposerScopeTestApp(t)
 	before := app.Find("id:chat-composer")
 	beforeID, beforeH := before.ID, before.Frame.Size.Height
-	a.saveComposerDraft(composerTarget{Room: other}, mxrich.MarkdownDraft(strings.Repeat("line\n", 2)+"end"))
+	a.saveComposerDraft(composerTarget{Room: other}, composerDraft{content: mxrich.MarkdownDraft(strings.Repeat("line\n", 2) + "end")})
 
 	// Switching rooms must snap the restored draft without animating.
 	a.selectRoom(other)

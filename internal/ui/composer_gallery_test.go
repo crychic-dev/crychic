@@ -210,3 +210,57 @@ func TestComposerGalleryTargetAndNewDraft(t *testing.T) {
 		t.Fatal("gallery completion discarded new input")
 	}
 }
+
+func TestComposerGalleryCompletionUpdatesSavedReply(t *testing.T) {
+	newGallery := func(t *testing.T, reply *state.ReplyRef) (*App, *nsgotest.App, *composerRecorder, composerTarget) {
+		t.Helper()
+		a, app, rec, target := newGalleryComposer(t)
+		addReadyFile(a, target, "one")
+		addReadyFile(a, target, "two")
+		a.setGalleryMode(target, gallerySelected)
+		a.composer.setText("sent caption")
+		a.composer.replyTo.Set(reply)
+		a.sendComposer(a.rootCx, a.composer, true, func(id.RoomID) {})
+		if call := rec.next(t); call.gallery.Relation.ReplyTo != reply {
+			t.Fatalf("gallery reply = %+v, want %+v", call.gallery.Relation.ReplyTo, reply)
+		}
+		a.selectRoom("!r2:example.org")
+		app.Settle()
+		return a, app, rec, target
+	}
+
+	t.Run("removes the sidebar preview on completion", func(t *testing.T) {
+		a, app, rec, target := newGallery(t, &state.ReplyRef{EventID: "$sent", Sender: "@alice:example.org"})
+		const preview = "text:[Draft] sent caption"
+		app.Find(preview)
+		rec.results <- nil
+		waitUntil(t, app, "gallery queued", func() bool { return a.galleryMode(target) == galleryOff })
+		app.Settle()
+		if app.Exists(preview) || a.composerDraft(target) != (composerDraft{}) {
+			t.Fatal("sent caption, reply or sidebar preview survived background send")
+		}
+	})
+
+	t.Run("clears the sent reply only", func(t *testing.T) {
+		sent := &state.ReplyRef{EventID: "$sent", Sender: "@alice:example.org"}
+		a, app, rec, target := newGallery(t, sent)
+		a.saveComposerDraft(target, composerDraft{content: mxrich.MarkdownDraft("new caption"), replyTo: sent})
+		rec.results <- nil
+		waitUntil(t, app, "gallery queued", func() bool { return a.galleryMode(target) == galleryOff })
+		if draft := a.composerDraft(target); draft.content.MarkdownText() != "new caption" || draft.replyTo != nil {
+			t.Fatalf("saved draft = %+v, want new caption without the sent reply", draft)
+		}
+	})
+
+	t.Run("keeps a newer reply", func(t *testing.T) {
+		sent := &state.ReplyRef{EventID: "$sent", Sender: "@alice:example.org"}
+		newer := &state.ReplyRef{EventID: "$newer", Sender: "@bob:example.org"}
+		a, app, rec, target := newGallery(t, sent)
+		a.saveComposerDraft(target, composerDraft{content: mxrich.MarkdownDraft("new caption"), replyTo: newer})
+		rec.results <- nil
+		waitUntil(t, app, "gallery queued", func() bool { return a.galleryMode(target) == galleryOff })
+		if draft := a.composerDraft(target); draft.content.MarkdownText() != "new caption" || draft.replyTo != newer {
+			t.Fatalf("saved draft = %+v, want newer reply kept", draft)
+		}
+	})
+}

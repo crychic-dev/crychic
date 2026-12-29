@@ -15,7 +15,6 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
-	"crychic/internal/mxrich"
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/uiprof"
@@ -212,7 +211,7 @@ func (a *App) deselectRoom() {
 	a.prof.Record(uiprof.ActorUser, "user.deselect_room", string(prev), nil)
 	a.closeThread()
 	if !a.isReadOnlyRoom(prev) {
-		a.saveComposerDraft(composerTarget{Room: prev}, a.composer.draft.Get())
+		a.saveComposerDraft(composerTarget{Room: prev}, a.composer.draftSnapshot())
 	}
 	a.chatView.SnapshotAndLeaveRoom(prev, "")
 	a.selectedRoom.Set("")
@@ -220,10 +219,7 @@ func (a *App) deselectRoom() {
 		a.activePane.Set(paneRooms)
 	}
 	a.setPreview(nil)
-	a.composer.clearDraftTranslation()
-	a.composer.clearDraft()
-	a.composer.replyTo.Set(nil)
-	a.composer.editing.Set(nil)
+	a.composer.restoreDraft(composerDraft{})
 	if a.rightPopup != nil && a.rightPopup.Get() != "" {
 		a.rightPopup.Set("")
 	}
@@ -258,12 +254,12 @@ func (a *App) showRoom(roomID id.RoomID, preview *roomPreview) {
 	}
 	a.closeThread()
 	if prev != "" && !a.isReadOnlyRoom(prev) {
-		a.saveComposerDraft(composerTarget{Room: prev}, a.composer.draft.Get())
+		a.saveComposerDraft(composerTarget{Room: prev}, a.composer.draftSnapshot())
 	}
 	a.chatView.SnapshotAndLeaveRoom(prev, roomID)
 
 	left := a.isLeftRoom(roomID)
-	var nextDraft mxrich.Draft
+	var nextDraft composerDraft
 	if !left && preview == nil {
 		nextDraft = a.composerDraft(composerTarget{Room: roomID})
 		if a.matrix == nil {
@@ -280,10 +276,7 @@ func (a *App) showRoom(roomID id.RoomID, preview *roomPreview) {
 	applySignals := func() {
 		a.setPreview(preview)
 		a.selectedRoom.Set(roomID)
-		a.composer.clearDraftTranslation()
-		a.composer.setDraft(nextDraft)
-		a.composer.replyTo.Set(nil)
-		a.composer.editing.Set(nil)
+		a.composer.restoreDraft(nextDraft)
 		if a.rightPopup != nil && a.rightPopup.GetUntracked() != "" {
 			a.rightPopup.Set("")
 		}

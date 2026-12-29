@@ -65,7 +65,8 @@ func TestNewIncomingShareRequest(t *testing.T) {
 
 func TestIncomingShareTextAndFilePopulatesComposer(t *testing.T) {
 	a, app := newForwardTestApp(t)
-	a.saveComposerDraft(composerTarget{Room: "!there:example.org"}, mxrich.MarkdownDraft("Existing draft"))
+	existingReply := &state.ReplyRef{EventID: "$existing", Sender: "@alice:example.org"}
+	a.saveComposerDraft(composerTarget{Room: "!there:example.org"}, composerDraft{content: mxrich.MarkdownDraft("Existing draft"), replyTo: existingReply})
 
 	tmpPath := filepath.Join(t.TempDir(), "shared.png")
 	if err := os.WriteFile(tmpPath, []byte("png-data"), 0o600); err != nil {
@@ -113,6 +114,9 @@ func TestIncomingShareTextAndFilePopulatesComposer(t *testing.T) {
 	wantDraft := "Existing draft\nPhoto Title\nhttps://example.org/photo"
 	if got := a.composer.markdown(); got != wantDraft {
 		t.Fatalf("composer text = %q, want %q", got, wantDraft)
+	}
+	if got := a.composer.replyTo.Get(); got != existingReply {
+		t.Fatalf("composer replyTo = %+v, want existing reply", got)
 	}
 	var uploads []pendingUpload
 	for _, u := range a.uploads.Items() {

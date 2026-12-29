@@ -169,7 +169,7 @@ func (a *App) applyIncomingShare(cx *core.Scope, to id.RoomID, req *incomingShar
 		a.composer.clearDraftTranslation()
 		nextDraft := mxrich.MarkdownDraft(next)
 		a.composer.setDraft(nextDraft)
-		a.saveComposerDraft(composerTarget{Room: to}, nextDraft)
+		a.saveComposerDraft(composerTarget{Room: to}, a.composer.draftSnapshot())
 	}
 	if len(req.Files) > 0 {
 		a.enqueueUploads(composerTarget{Room: to}, req.Files)

@@ -14,7 +14,6 @@ import (
 
 	"crychic/internal/custody"
 	"crychic/internal/matrix"
-	"crychic/internal/mxrich"
 	"crychic/internal/netfault"
 	"crychic/internal/state"
 	"crychic/internal/uiprof"
@@ -135,7 +134,7 @@ func (a *App) syncUIOnStateChange() {
 						a.composer.editing.Set(nil)
 					}
 				}
-				a.saveComposerDraft(composerTarget{Room: rid}, mxrich.Draft{})
+				a.saveComposerDraft(composerTarget{Room: rid}, composerDraft{})
 				if a.rightPane != nil {
 					if p := a.rightPane.GetUntracked(); p == emojiRightPane || p == "thread" || p == "threads" {
 						a.rightPane.Set("")
@@ -206,7 +205,7 @@ func (a *App) Root(cx *core.Scope) core.Node {
 	a.dismissedPins = newKeyedValues[accountRoomKey, id.EventID](cx)
 	a.dismissedTimelineOrder = newKeyedValues[accountRoomKey, bool](cx)
 	a.galleryModes = newKeyedValues[accountTarget, galleryMode](cx)
-	a.composerDrafts = newKeyedValues[accountTarget, mxrich.Draft](cx)
+	a.composerDrafts = newKeyedValues[accountTarget, composerDraft](cx)
 	a.netFault = core.NewSignal(cx, netfault.Get())
 	a.logLevel = core.NewSignal(cx, zerolog.GlobalLevel())
 	a.previewURLEnabled = core.NewSignal(cx, a.serverCapabilities().PreviewURLEnabled)

@@ -9,24 +9,41 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/mxrich"
+	"crychic/internal/state"
 )
 
 // A composer target's draft is kept here while its composer shows another
 // room or thread, and moves back into the composer when it returns. Each
 // account keeps its own drafts until it signs out.
 
+type composerDraft struct {
+	content mxrich.Draft
+	replyTo *state.ReplyRef
+}
+
+func (cs *composerState) draftSnapshot() composerDraft {
+	content := cs.draft.GetUntracked()
+	if content.IsEmpty() {
+		content = mxrich.Draft{}
+	}
+	return composerDraft{content: content, replyTo: cs.replyTo.GetUntracked()}
+}
+
+func (cs *composerState) restoreDraft(draft composerDraft) {
+	cs.clearDraftTranslation()
+	cs.setDraft(draft.content)
+	cs.replyTo.Set(draft.replyTo)
+	cs.editing.Set(nil)
+}
+
 // composerDraft returns the saved draft of target in the active account.
-func (a *App) composerDraft(target composerTarget) mxrich.Draft {
+func (a *App) composerDraft(target composerTarget) composerDraft {
 	return a.composerDrafts.GetUntracked(a.accountTargetOf(target))
 }
 
 // saveComposerDraft keeps draft as target's draft in the active account; an
 // empty draft drops it.
-func (a *App) saveComposerDraft(target composerTarget, draft mxrich.Draft) {
-	if draft.IsEmpty() {
-		a.composerDrafts.Set(a.accountTargetOf(target), mxrich.Draft{})
-		return
-	}
+func (a *App) saveComposerDraft(target composerTarget, draft composerDraft) {
 	a.composerDrafts.Set(a.accountTargetOf(target), draft)
 }
 
@@ -51,11 +68,7 @@ const roomListDraftMaxBytes = 1024
 // account, following it and the account, or an empty Draft when it holds no
 // visible content.
 func (a *App) roomListDraft(roomID id.RoomID) mxrich.Draft {
-	accountID := a.activeAccountKey()
-	if a.activeAccountID != nil {
-		accountID = a.activeAccountID.Get()
-	}
-	saved := a.composerDrafts.Get(accountTarget{accountID: accountID, composerTarget: composerTarget{Room: roomID}})
+	saved := a.composerDrafts.Get(a.accountTargetOf(composerTarget{Room: roomID})).content
 	if saved.IsBlank() {
 		return mxrich.Draft{}
 	}

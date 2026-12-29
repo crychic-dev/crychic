@@ -36,11 +36,7 @@ func (a *App) openThread(roomID id.RoomID, root id.EventID) {
 		return
 	}
 	a.closeThread()
-	cs := a.threadComposer
-	cs.clearDraftTranslation()
-	cs.setDraft(a.composerDraft(composerTarget{Room: roomID, Thread: root}))
-	cs.replyTo.Set(nil)
-	cs.editing.Set(nil)
+	a.threadComposer.restoreDraft(a.composerDraft(composerTarget{Room: roomID, Thread: root}))
 	a.threadRoot.Set(root)
 	a.rightPane.Set("thread")
 	if a.matrix != nil {
@@ -65,7 +61,7 @@ func (a *App) closeThread() {
 	rid := a.selectedRoom.GetUntracked()
 	key := composerTarget{Room: rid, Thread: root}
 	a.threadComposer.clearDraftTranslation()
-	a.saveComposerDraft(key, a.threadComposer.draft.GetUntracked())
+	a.saveComposerDraft(key, a.threadComposer.draftSnapshot())
 	a.threadRoot.Set("")
 	if a.rightPane.GetUntracked() == "thread" {
 		a.rightPane.Set("")
