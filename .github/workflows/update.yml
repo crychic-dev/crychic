@@ -43,8 +43,7 @@ jobs:
           done
           nix run .#update-nilaway
           nix develop --command go get -u ./...
-          nix develop --command go mod tidy
-          nix run nixpkgs#nix-update -- --flake --version=skip crychic-unwrapped
+          nix develop --command vendor-hash-refresh
       - name: Update packaging sources
         env:
           GH_TOKEN: ${{ github.token }}
