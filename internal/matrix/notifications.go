@@ -315,7 +315,7 @@ func (s *Service) notificationPicture(roomID id.RoomID, msg *state.Message) medi
 		first.MsgType = string(msg.Gallery[0].Type)
 		msg = &first
 	}
-	if msg.IsRedacted || msg.MediaMXC == "" ||
+	if msg.IsRedacted || msg.MediaSpoiler.Marked || msg.MediaMXC == "" ||
 		msg.MsgType != string(event.MsgImage) && !msg.IsSticker && !msg.IsVideo() ||
 		!s.ShouldShowMedia(roomID, msg.EventID) {
 		return media.Ref{}

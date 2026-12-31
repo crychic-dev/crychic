@@ -42,11 +42,17 @@ func TestGallerySendRoundTrip(t *testing.T) {
 		Relation: Relation{Thread: "$root", ReplyTo: &state.ReplyRef{EventID: "$reply", Sender: "@alice:x"}},
 		Previews: []*event.BeeperLinkPreview{{MatchedURL: "https://example.org"}},
 	}
+	original := gallery.Items[0]
+	gallery.Items[0] = original.WithSpoiler(true)
 	raw, err := svc.galleryContent(t.Context(), roomID, gallery, "@me:x")
 	if err != nil {
 		t.Fatal(err)
 	}
 	content := gjson.ParseBytes(raw)
+	const spoiler = "page.codeberg.everypizza.msc4193.spoiler"
+	if content.Get("itemtypes.0."+gjson.Escape(spoiler)).Type != gjson.True || original.Extra[spoiler] != nil || gallery.Items[0].WithSpoiler(false).Extra[spoiler] != nil {
+		t.Fatal("spoiler did not stay on the selected upload snapshot")
+	}
 	if content.Get("msgtype").Str != "dm.filament.gallery" || content.Get("body").Str != "trip" || !strings.Contains(content.Get("formatted_body").Str, "<strong>trip</strong>") || content.Get("format").Str != string(event.FormatHTML) {
 		t.Fatal("missing gallery or formatted caption")
 	}
@@ -64,6 +70,9 @@ func TestGallerySendRoundTrip(t *testing.T) {
 		if msg.Gallery[index].Type != kind || gallery.Items[index].Content.MsgType != kind || gallery.Items[index].Content.UnstableGalleryItemType != "" {
 			t.Errorf("item %d changed order or modified the pending upload", index)
 		}
+	}
+	if !msg.Gallery[0].Spoiler.Marked || msg.Gallery[1].Spoiler.Marked {
+		t.Fatal("lost per-item spoiler flags")
 	}
 	if image := msg.Gallery[0]; image.Width != 80 || image.MIME != "image/gif" || image.Animated == nil || *image.Animated {
 		t.Error("image dimensions or animation state lost")

@@ -64,7 +64,7 @@ func PreviewThumbFromLinkPreview(lp *LinkPreview) (PreviewThumb, bool) {
 // for a message (sticker, gallery, image, video thumbnail, or link preview).
 func PreviewThumbsFromMessage(m *Message) ([MaxPreviewThumbs]PreviewThumb, uint8) {
 	var out [MaxPreviewThumbs]PreviewThumb
-	if m == nil || m.IsIgnored || m.IsRedacted || m.DecryptionError != "" || m.UnsupportedType != "" || m.Unrenderable {
+	if m == nil || m.MediaSpoiler.Marked || m.IsIgnored || m.IsRedacted || m.DecryptionError != "" || m.UnsupportedType != "" || m.Unrenderable {
 		return out, 0
 	}
 	var n uint8
@@ -89,6 +89,9 @@ func PreviewThumbsFromMessage(m *Message) ([MaxPreviewThumbs]PreviewThumb, uint8
 		for _, item := range m.Gallery {
 			if int(n) >= MaxPreviewThumbs {
 				break
+			}
+			if item.Spoiler.Marked {
+				continue
 			}
 			switch item.Type {
 			case event.MsgImage:

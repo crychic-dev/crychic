@@ -943,6 +943,7 @@ func messageSnapshotsEqual(a, b *state.Message) bool {
 		a.FormattedBody != b.FormattedBody ||
 		a.MsgType != b.MsgType ||
 		!slices.Equal(a.Gallery, b.Gallery) ||
+		a.MediaSpoiler != b.MediaSpoiler ||
 		a.MediaMXC != b.MediaMXC ||
 		a.MediaMime != b.MediaMime ||
 		a.MediaFilename != b.MediaFilename ||

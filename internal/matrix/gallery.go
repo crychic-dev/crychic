@@ -21,9 +21,37 @@ func formattedBody(content gjson.Result) string {
 	return ""
 }
 
+func parseMediaSpoiler(content, info gjson.Result) state.MediaSpoiler {
+	var spoiler state.MediaSpoiler
+	for _, key := range msc.MediaSpoiler.Reads() {
+		value := content.Get(gjson.Escape(key))
+		if value.IsObject() || value.Type == gjson.True {
+			spoiler.Marked = true
+			spoiler.Reason = value.Get("reason").Str
+			break
+		}
+	}
+	if !spoiler.Marked {
+		return spoiler
+	}
+	if spoiler.Reason == "" {
+		spoiler.Reason = content.Get(gjson.Escape(msc.MediaSpoilerReason.ReadForm())).Str
+	}
+	for _, source := range []gjson.Result{info, info.Get("thumbnail_info")} {
+		for _, key := range msc.BlurHash.Reads() {
+			if hash := source.Get(gjson.Escape(key)).Str; hash != "" {
+				spoiler.BlurHash = hash
+				return spoiler
+			}
+		}
+	}
+	return spoiler
+}
+
 func parseMedia(content gjson.Result) state.MediaItem {
 	info := content.Get("info")
 	item := state.MediaItem{
+		Spoiler:   parseMediaSpoiler(content, info),
 		Filename:  content.Get("filename").Str,
 		MXC:       id.ContentURIString(content.Get("url").Str),
 		File:      parseEncryptedFile(content.Get("file")),

@@ -11,6 +11,7 @@ import (
 	"image"
 	"image/draw"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -25,6 +26,7 @@ import (
 
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/mediacodec"
+	"crychic/internal/msc"
 )
 
 const maxUploadBytes = 100 * 1024 * 1024 // 100 MiB safety cap per upload
@@ -36,6 +38,23 @@ type UploadedMedia struct {
 	// cannot carry: it omits is_animated when false.
 	Extra map[string]any
 	MXC   id.ContentURIString
+}
+
+// WithSpoiler leaves the snapshot of a send already in progress untouched.
+func (u *UploadedMedia) WithSpoiler(marked bool) *UploadedMedia {
+	out := *u
+	out.Extra = maps.Clone(u.Extra)
+	for _, key := range msc.MediaSpoiler.Writes() {
+		if marked {
+			if out.Extra == nil {
+				out.Extra = make(map[string]any)
+			}
+			out.Extra[key] = true
+		} else {
+			delete(out.Extra, key)
+		}
+	}
+	return &out
 }
 
 // UploadPhase is the step of an upload currently running.

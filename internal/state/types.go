@@ -539,9 +539,17 @@ func IsGalleryType(msgType string) bool {
 	return slices.Contains(msc.Gallery.Reads(), msgType)
 }
 
+// MediaSpoiler describes the sender's warning, independent of local preview settings.
+type MediaSpoiler struct {
+	Marked   bool
+	Reason   string
+	BlurHash string
+}
+
 // MediaItem is one attachment. Gallery items share the enclosing message's
 // identity, relations and preview permissions.
 type MediaItem struct {
+	Spoiler       MediaSpoiler
 	Type          event.MessageType
 	Body          string
 	FormattedBody string
@@ -620,6 +628,7 @@ type Message struct {
 	MediaMXC          id.ContentURIString
 	MediaMime         string
 	MediaFilename     string
+	MediaSpoiler      MediaSpoiler
 	MediaWidth        int
 	MediaHeight       int
 	MediaSize         int64
@@ -711,6 +720,7 @@ func (m *Message) IsVideo() bool {
 
 // SetMedia replaces the single attachment, including its thumbnail.
 func (msg *Message) SetMedia(media MediaItem) {
+	msg.MediaSpoiler = media.Spoiler
 	msg.MediaMXC = media.MXC
 	msg.MediaFile = media.File
 	msg.MediaFilename = media.Filename
@@ -757,6 +767,7 @@ func (m *Message) MarkRedacted(sender id.UserID, senderName, reason string) {
 	m.FormattedBody = ""
 	m.Poll = nil
 	m.Gallery = nil
+	m.MediaSpoiler = MediaSpoiler{}
 	m.MediaMXC = ""
 	m.MediaFile = nil
 	m.MediaThumbMXC = ""
