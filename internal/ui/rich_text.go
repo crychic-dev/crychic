@@ -143,10 +143,14 @@ func (a *App) richTextView(cx *core.Scope, opts richTextViewOptions) core.Node {
 		CodeBlockMaxLines: maxCodeLines,
 		StyleOf:           styleOf,
 	}
-	if opts.LinkContextMenu {
-		return a.adwLinkContextMenu(cx, view, hoveredLink)
+	var body core.Node = view
+	if opts.MsgAt != nil && view.DocumentFunc != nil {
+		body = a.withTextSpoilers(view, opts.MsgAt)
 	}
-	return view
+	if opts.LinkContextMenu {
+		return a.adwLinkContextMenu(cx, body, hoveredLink)
+	}
+	return body
 }
 
 func (a *App) renderFormula(cx *core.Scope, m textview.Math) core.Node {

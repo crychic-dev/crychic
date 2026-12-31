@@ -25,7 +25,7 @@ const (
 // formattedBody with PreviewSpoilerToken and quotes literal token characters
 // in body. With an empty formattedBody it only normalizes tokens in body.
 func PreviewPlainText(body, formattedBody string) string {
-	if !hasPreviewSpoiler(formattedBody) {
+	if !HasSpoilerMarkup(formattedBody) {
 		return escapePreviewToken(body)
 	}
 	doc := mxhtml.Parse(formattedBody)
@@ -60,9 +60,9 @@ func ReplacePreviewTokens(text, label string) string {
 	return b.String()
 }
 
-// hasPreviewSpoiler reports whether formattedBody may carry a Matrix spoiler
+// HasSpoilerMarkup reports whether formattedBody may carry a Matrix spoiler
 // attribute. HTML attribute names are case-insensitive.
-func hasPreviewSpoiler(formattedBody string) bool {
+func HasSpoilerMarkup(formattedBody string) bool {
 	return strings.Contains(strings.ToLower(formattedBody), "data-mx-spoiler")
 }
 

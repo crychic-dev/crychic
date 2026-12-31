@@ -106,6 +106,7 @@ type App struct {
 	selectedSpace         *core.Signal[id.RoomID]
 	selectedRoom          *core.Signal[id.RoomID]
 	revealedSpoilers      *keyedValues[spoilerKey, bool]
+	revealedText          *keyedValues[textSpoilerKey, bool]
 	previewRoom           *core.Signal[*roomPreview]
 	selectedInvite        *core.Signal[id.RoomID] // invite shown in place of the selected room
 	rightPane             *core.Signal[string]    // inline right sidebar: "", "members", "attachments", "thread", "threads"
