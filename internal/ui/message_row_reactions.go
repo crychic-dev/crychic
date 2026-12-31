@@ -229,12 +229,18 @@ func (a *App) messageReactionPill(cx *core.Scope, msgAt func() *state.Message, i
 }
 
 func (a *App) messageReadReceipts(cx *core.Scope, row *messageRowContent) core.Node {
-	msgAt := row.message
-	receipts := a.inlineReadReceipts(cx, msgAt)
-	if row.displayOnly {
-		return receipts
+	receipts := func() []state.Receipt {
+		snap := row.snapshot()
+		if snap.Msg != nil {
+			return snap.Msg.Receipts
+		}
+		return snap.GroupReceipts
 	}
-	return a.readReceiptsPopover(cx, msgAt, receipts)
+	stack := a.inlineReadReceipts(cx, receipts)
+	if row.displayOnly {
+		return stack
+	}
+	return a.readReceiptsPopover(cx, row.message, receipts, stack)
 }
 
 func (a *App) messageThreadSummary(cx *core.Scope, row *messageRowContent) core.Node {

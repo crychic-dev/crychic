@@ -200,6 +200,23 @@ func (a *App) threadPaneBody(cx *core.Scope) core.Node {
 		}
 	}
 
+	core.Watch(cx, func() id.EventID {
+		target := a.highlightedEvent.Get()
+		if target != "" && timeline.Get().IndexByEventID(target) >= 0 {
+			return target
+		}
+		return ""
+	}, func(target id.EventID) {
+		if target == "" {
+			return
+		}
+		current := timeline.GetUntracked()
+		if revealed := current.revealEvent(target); revealed != current {
+			timeline.Set(revealed)
+			scrollRef.ScrollToIndexAt(revealed.IndexByEventID(target), 0.4, 0, false)
+		}
+	})
+
 	type threadContent struct {
 		session, rev uint64
 		ignored      config.IgnoredMessageMode

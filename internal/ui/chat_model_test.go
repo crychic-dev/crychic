@@ -39,6 +39,88 @@ func TestStatusGroupRevealAndPrepend(t *testing.T) {
 	}
 }
 
+func TestStatusGroupMixedReceiptsAndActors(t *testing.T) {
+	raw := []*state.Message{
+		{EventID: "$before"},
+		{EventID: "$join", IsStatus: true, StatusKind: state.StatusMemberJoined, Sender: "@alice:example.org", SenderName: "Alice"},
+		{EventID: "$del", IsRedacted: true, Sender: "@eve:example.org", SenderAvatarMXC: "mxc://example.org/eve", RedactedBySender: "@bob:example.org", RedactedByName: "Bob"},
+		{EventID: "$unknown", IsRedacted: true, Sender: "@eve:example.org"},
+		{EventID: "$self", IsRedacted: true, Sender: "@alice:example.org", RedactedBySender: "@alice:example.org"},
+		{EventID: "$after"},
+	}
+	for i, m := range raw[:3] {
+		m.TimelinePos = state.TimelinePos{Seq: int64(i + 1)}
+	}
+	src := chatTimelineSource{Raw: raw, HasReadReceipts: true, ReadReceipts: map[id.UserID]state.Receipt{
+		"@carol:example.org": {UserID: "@carol:example.org", EventID: "$del", TimelinePos: raw[2].TimelinePos},
+		"@dave:example.org":  {UserID: "@dave:example.org", EventID: "$unknown"},
+	}}
+	m := buildChatTimelineModel(src)
+	if m.Len() != 3 || m.IndexByEventID("$self") != 1 || m.IndexByEventID("$join") != 1 {
+		t.Fatalf("rows: %+v", m.Rows)
+	}
+	snap := snapshotChatRow(m.Rows[1])
+	if snap.GroupDeleted != 3 || snap.GroupCount != 4 || len(snap.GroupActors) != 2 || snap.GroupActors[0].UserID != "@alice:example.org" || snap.GroupActors[1].UserID != "@bob:example.org" || snap.GroupActors[1].AvatarMXC != "" {
+		t.Fatalf("group: %+v", snap)
+	}
+	if len(snap.GroupReceipts) != 2 || len(m.Rows[0].Receipts) != 0 {
+		t.Fatalf("collapsed receipts: %+v", m.Rows)
+	}
+	open := m.revealEvent("$del")
+	if open.Len() != 7 || len(open.Rows[1].Receipts) != 0 || !slices.Equal(receiptUsersOnRow(open.Rows[3]), []id.UserID{"@carol:example.org"}) || !slices.Equal(receiptUsersOnRow(open.Rows[4]), []id.UserID{"@dave:example.org"}) {
+		t.Fatalf("expanded receipts: %+v", open.Rows)
+	}
+	src.HideDeletedMessages = true
+	hidden := buildChatTimelineModel(src)
+	if hidden.Len() != 3 || hidden.Rows[1].Kind != chatRowStatus || hidden.IndexByEventID("$del") != -1 {
+		t.Fatalf("hidden: %+v", hidden.Rows)
+	}
+}
+
+func TestStatusGroupBoundaries(t *testing.T) {
+	for _, test := range []string{"three", "thread", "root", "ignored", "day", "unread", "message", "call"} {
+		t.Run(test, func(t *testing.T) {
+			raw := []*state.Message{{EventID: "$a", IsRedacted: true}, {EventID: "$b", IsRedacted: true}, {EventID: "$c", IsRedacted: true}, {EventID: "$d", IsRedacted: true}}
+			src := chatTimelineSource{Raw: raw, Loc: time.UTC}
+			switch test {
+			case "three":
+				src.Raw = raw[:3]
+			case "thread":
+				src.ThreadRootID = "$a"
+			case "root":
+				src.Threads = map[id.EventID]state.ThreadSummary{"$b": {Count: 1}}
+			case "ignored":
+				raw[1].IsIgnored = true
+				src.IgnoredMode = config.IgnoredMessagesPlaceholder
+			case "day":
+				for i, m := range raw {
+					m.Timestamp = time.Date(2026, 12, 1+i/2, 12, 0, 0, 0, time.UTC)
+				}
+			case "unread":
+				src.UnreadDivider = chatUnreadDivider{AfterID: "$b"}
+			case "message":
+				raw[1].IsRedacted = false
+			case "call":
+				raw[1].IsRedacted = false
+				raw[1].IsStatus = true
+				raw[1].StatusKind = state.StatusCallAnswered
+			}
+			m := buildChatTimelineModel(src)
+			for _, item := range src.Raw {
+				if idx := m.IndexByEventID(item.EventID); idx < 0 || m.Rows[idx].Msg != item {
+					t.Fatalf("missing individual row for %s: %+v", item.EventID, m.Rows)
+				}
+			}
+			if test == "root" && m.Rows[1].Thread == nil {
+				t.Fatal("missing thread entry")
+			}
+			if test == "ignored" && m.Rows[1].Kind != chatRowIgnored {
+				t.Fatal("ignored sender exposed")
+			}
+		})
+	}
+}
+
 func TestBuildChatTimelineModelHidesDeletedMessages(t *testing.T) {
 	raw := []*state.Message{
 		{EventID: "$root", IsRedacted: true},

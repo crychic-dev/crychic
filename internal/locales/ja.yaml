@@ -2197,8 +2197,10 @@ msgSelectCopied: "{count, plural, other {# 件のメッセージをコピーし�
 msgDelete: 削除
 msgViewUserDetails: ユーザーの詳細を表示
 msgRoomUpdates: "{count, plural, other {# 件のルーム更新}}"
-msgExpandRoomUpdates: ルーム更新を展開
-msgCollapseRoomUpdates: ルーム更新を折りたたむ
+msgDeletedCount: "{count, plural, other {# 件のメッセージが削除されました}}"
+msgRoomUpdatesAndDeletions: "{updates, plural, other {# 件のルーム更新}}、{deleted, plural, other {# 件のメッセージが削除されました}}"
+msgExpandRoomUpdates: "展開：{summary}"
+msgCollapseRoomUpdates: "折りたたむ：{summary}"
 msgDiagramShowAll: すべて表示
 msgDiagramShowLess: 折りたたむ
 msgHide: 非表示

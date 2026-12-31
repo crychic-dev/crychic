@@ -2198,8 +2198,10 @@ msgDelete: 刪除
 msgViewUserDetails: 檢視使用者詳情
 msgRoomUpdates:
   message: "{count, plural, other {# 條房間動態}}"
-msgExpandRoomUpdates: 展開房間動態
-msgCollapseRoomUpdates: 收起房間動態
+msgDeletedCount: "{count, plural, other {# 條訊息已刪除}}"
+msgRoomUpdatesAndDeletions: "{updates, plural, other {# 條房間動態}}，{deleted, plural, other {# 條訊息已刪除}}"
+msgExpandRoomUpdates: "展開：{summary}"
+msgCollapseRoomUpdates: "收起：{summary}"
 msgDiagramShowAll: 顯示全部
 msgDiagramShowLess: 收起
 msgHide: 收起

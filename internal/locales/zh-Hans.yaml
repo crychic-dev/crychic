@@ -2198,8 +2198,10 @@ msgDelete: 删除
 msgViewUserDetails: 查看用户详情
 msgRoomUpdates:
   message: "{count, plural, other {# 条房间动态}}"
-msgExpandRoomUpdates: 展开房间动态
-msgCollapseRoomUpdates: 收起房间动态
+msgDeletedCount: "{count, plural, other {# 条消息已删除}}"
+msgRoomUpdatesAndDeletions: "{updates, plural, other {# 条房间动态}}，{deleted, plural, other {# 条消息已删除}}"
+msgExpandRoomUpdates: "展开：{summary}"
+msgCollapseRoomUpdates: "收起：{summary}"
 msgDiagramShowAll: 显示全部
 msgDiagramShowLess: 收起
 msgHide: 收起

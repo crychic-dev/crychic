@@ -24,8 +24,8 @@ const (
 	// from the same sender to visually collapse into one group.
 	chatGroupWindow = 2 * time.Minute
 
-	// chatStatusGroupThreshold is the maximum number of consecutive room status
-	// events rendered individually; longer runs collapse into one expandable row.
+	// chatStatusGroupThreshold is the maximum number of consecutive updates and
+	// deleted messages rendered individually; longer runs collapse into one expandable row.
 	chatStatusGroupThreshold = 3
 
 	chatStatusKeyPrefix      = "status:"
@@ -173,6 +173,7 @@ type chatRow struct {
 	Kind          chatRowKind
 	Msg           *state.Message
 	StatusItems   []*state.Message
+	GroupDeleted  int
 	Expanded      bool
 	Compact       bool
 	CompactNext   bool
@@ -207,20 +208,22 @@ type chatTimelineModel struct {
 // reactive signal. Copying rendered fields isolates the UI from in-place
 // mutations in state.Store and enables exact O(1) per-row change detection.
 type chatRowSnapshot struct {
-	Key          string
-	Kind         chatRowKind
-	Compact      bool
-	CompactNext  bool
-	PrevEventID  id.EventID
-	NextEventID  id.EventID
-	Msg          *state.Message
-	GroupFirst   id.EventID
-	GroupCount   int
-	GroupActors  []statusGroupActor
-	Expanded     bool
-	Day          int64
-	Thread       *state.ThreadSummary
-	ThreadUnread state.UnreadCounts
+	Key           string
+	Kind          chatRowKind
+	Compact       bool
+	CompactNext   bool
+	PrevEventID   id.EventID
+	NextEventID   id.EventID
+	Msg           *state.Message
+	GroupFirst    id.EventID
+	GroupCount    int
+	GroupDeleted  int
+	GroupReceipts []state.Receipt
+	GroupActors   []statusGroupActor
+	Expanded      bool
+	Day           int64
+	Thread        *state.ThreadSummary
+	ThreadUnread  state.UnreadCounts
 }
 
 // chatHeadSnapshot is the comparable sender-avatar snapshot for a mounted
@@ -280,8 +283,18 @@ func canCompactChatMessage(cur *state.Message, prevSender id.UserID, prevProfile
 	return d >= 0 && d < chatGroupWindow
 }
 
+func (src chatTimelineSource) threadRoot(eventID id.EventID) bool {
+	return eventID != "" && (eventID == src.ThreadRootID || src.Threads[eventID].Count > 0)
+}
+
 func (src chatTimelineSource) foldable(m *state.Message) bool {
-	return m != nil && m.IsStatus && !m.StatusKind.IsUserEvent()
+	if m == nil || m.IsIgnored || m.StatusKind.IsUserEvent() {
+		return false
+	}
+	if m.IsRedacted {
+		return !src.threadRoot(m.EventID)
+	}
+	return m.IsStatus
 }
 
 // Expansion follows an event across pagination, not the lifetime of a recycled cell.
@@ -310,6 +323,9 @@ func (m *chatTimelineModel) statusGroup(items []*state.Message) chatRow {
 	}
 	row := chatRow{Key: chatStatusGroupKeyPrefix + key, Kind: chatRowStatusGroup, StatusItems: items, GroupHead: -1}
 	for _, it := range items {
+		if it.IsRedacted {
+			row.GroupDeleted++
+		}
 		if m.Source.ExpandedGroups[it.EventID] {
 			row.Expanded = true
 		}
@@ -342,7 +358,7 @@ func buildChatTimelineModel(src chatTimelineSource) *chatTimelineModel {
 		}
 		return hideIgnored && m.IsIgnored ||
 			src.HideJoinLeaves && m.StatusKind.IsJoinLeave() ||
-			src.HideDeletedMessages && m.IsRedacted && m.EventID != src.ThreadRootID && src.Threads[m.EventID].Count == 0
+			src.HideDeletedMessages && m.IsRedacted && !src.threadRoot(m.EventID)
 	}
 	rawUnfiltered := src.Raw
 	if slices.ContainsFunc(src.Raw, hidden) {
@@ -563,12 +579,7 @@ func projectChatReceipts(src chatTimelineSource, rawUnfiltered []*state.Message,
 	}
 	anchors := make([]msgAnchor, 0, len(rows))
 	var detachedByEvent map[id.EventID]int
-	for i := range rows {
-		if rows[i].Kind != chatRowMessage || rows[i].Msg == nil {
-			continue
-		}
-		rows[i].HasReceipts = true
-		m := rows[i].Msg
+	addAnchor := func(i int, m *state.Message) {
 		if !m.TimelinePos.IsZero() {
 			anchors = append(anchors, msgAnchor{rowIdx: i, pos: m.TimelinePos})
 		} else if !m.IsPending && m.EventID != "" {
@@ -576,6 +587,21 @@ func projectChatReceipts(src chatTimelineSource, rawUnfiltered []*state.Message,
 				detachedByEvent = make(map[id.EventID]int)
 			}
 			detachedByEvent[m.EventID] = i
+		}
+	}
+	for i := range rows {
+		row := &rows[i]
+		switch {
+		case row.Kind == chatRowMessage && row.Msg != nil:
+			row.HasReceipts = true
+			addAnchor(i, row.Msg)
+		case !row.Expanded && row.GroupDeleted > 0:
+			// Preserve each deleted message's position even when several share a row.
+			for _, item := range row.StatusItems {
+				if item.IsRedacted {
+					addAnchor(i, item)
+				}
+			}
 		}
 	}
 	if len(src.ReadReceipts) == 0 || (len(anchors) == 0 && len(detachedByEvent) == 0) {
@@ -873,6 +899,8 @@ func snapshotChatRow(r chatRow) chatRowSnapshot {
 	if len(r.StatusItems) > 0 {
 		snap.GroupFirst = r.StatusItems[0].EventID
 		snap.GroupCount = len(r.StatusItems)
+		snap.GroupDeleted = r.GroupDeleted
+		snap.GroupReceipts = slices.Clone(r.Receipts)
 		snap.GroupActors = uniqueStatusGroupActors(r.StatusItems, 3)
 		snap.Expanded = r.Expanded
 	}
@@ -996,7 +1024,8 @@ func chatRowSnapshotEqual(a, b chatRowSnapshot) bool {
 	if !messageSnapshotsEqual(a.Msg, b.Msg) {
 		return false
 	}
-	return a.GroupFirst == b.GroupFirst && a.GroupCount == b.GroupCount && a.Expanded == b.Expanded && slices.Equal(a.GroupActors, b.GroupActors)
+	return a.GroupFirst == b.GroupFirst && a.GroupCount == b.GroupCount && a.GroupDeleted == b.GroupDeleted &&
+		a.Expanded == b.Expanded && slices.Equal(a.GroupActors, b.GroupActors) && slices.Equal(a.GroupReceipts, b.GroupReceipts)
 }
 
 func chatRowTimestamp(r chatRow) time.Time {

@@ -132,7 +132,7 @@ func (a *App) structuralRow(cx *core.Scope, row *messageRowContent, toggleGroup 
 	case chatRowPoolStatus, chatRowPoolCallStatus, chatRowPoolVerificationStatus:
 		return a.statusMessageRow(cx, row.pool.kind, snapAt, row.displayOnly)
 	case chatRowPoolStatusGroup:
-		return a.statusGroupRow(cx, snapAt, toggleGroup)
+		return a.statusGroupRow(cx, row, toggleGroup)
 	case chatRowPoolIgnored:
 		return a.ignoredMessageRow(cx, snapAt)
 	case chatRowPoolUnreadDivider:

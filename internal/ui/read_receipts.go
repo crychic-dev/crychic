@@ -134,14 +134,8 @@ func appendTrailingSpacer(doc textview.Document) textview.Document {
 
 // readReceiptsPopover makes a message's read receipt stack open the list of
 // users whose read position stops at that message.
-func (a *App) readReceiptsPopover(cx *core.Scope, msgAt func() *state.Message, stack core.Node) core.Node {
+func (a *App) readReceiptsPopover(cx *core.Scope, msgAt func() *state.Message, receipts func() []state.Receipt, stack core.Node) core.Node {
 	open := core.NewSignal(cx, false)
-	receipts := func() []state.Receipt {
-		if m := msgAt(); m != nil {
-			return m.Receipts
-		}
-		return nil
-	}
 	roomID := func() id.RoomID {
 		if m := msgAt(); m != nil && m.RoomID != "" {
 			return m.RoomID
@@ -270,18 +264,18 @@ func (a *App) readReceiptRow(cx *core.Scope, item func() state.Receipt, onPress 
 	}
 }
 
-func (a *App) inlineReadReceipts(cx *core.Scope, msgAt func() *state.Message) core.Node {
+func (a *App) inlineReadReceipts(cx *core.Scope, receipts func() []state.Receipt) core.Node {
 	children := make([]core.Node, 0, maxVisibleReceipts+1)
 	for i := range maxVisibleReceipts {
 		item := func() state.Receipt {
-			if m := msgAt(); m != nil && i < len(m.Receipts) {
-				return m.Receipts[i]
+			if rs := receipts(); i < len(rs) {
+				return rs[i]
 			}
 			return state.Receipt{}
 		}
 		children = append(children, core.View{
 			StyleFunc: func() core.Style {
-				if m := msgAt(); m == nil || i >= len(m.Receipts) {
+				if i >= len(receipts()) {
 					return core.Style{Display: core.DisplayNone}
 				}
 				marginLeft := core.Points(0)
@@ -311,8 +305,7 @@ func (a *App) inlineReadReceipts(cx *core.Scope, msgAt func() *state.Message) co
 	}
 	children = append(children, core.Show{
 		When: func() bool {
-			m := msgAt()
-			return m != nil && len(m.Receipts) > maxVisibleReceipts
+			return len(receipts()) > maxVisibleReceipts
 		},
 		Then: func(cx *core.Scope) core.Node {
 			return core.View{
@@ -333,8 +326,8 @@ func (a *App) inlineReadReceipts(cx *core.Scope, msgAt func() *state.Message) co
 				Children: []core.Node{
 					core.Text{
 						ContentFunc: func() string {
-							if m := msgAt(); m != nil && len(m.Receipts) > maxVisibleReceipts {
-								return fmt.Sprintf("+%d", len(m.Receipts)-maxVisibleReceipts)
+							if n := len(receipts()); n > maxVisibleReceipts {
+								return fmt.Sprintf("+%d", n-maxVisibleReceipts)
 							}
 							return ""
 						},

@@ -2469,8 +2469,10 @@ msgDelete: Delete
 msgViewUserDetails: View user details
 msgRoomUpdates:
   message: "{count, plural, one {# room update} other {# room updates}}"
-msgExpandRoomUpdates: Expand room updates
-msgCollapseRoomUpdates: Collapse room updates
+msgDeletedCount: "{count, plural, one {# message deleted} other {# messages deleted}}"
+msgRoomUpdatesAndDeletions: "{updates, plural, one {# room update} other {# room updates}}, {deleted, plural, one {# message deleted} other {# messages deleted}}"
+msgExpandRoomUpdates: "Expand: {summary}"
+msgCollapseRoomUpdates: "Collapse: {summary}"
 msgDiagramShowAll:
   message: Show All
   description: Button under a diagram in a message that is too tall to show whole at first.

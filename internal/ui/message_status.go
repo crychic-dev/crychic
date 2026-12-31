@@ -26,23 +26,20 @@ func uniqueStatusGroupActors(items []*state.Message, limit int) []statusGroupAct
 	seen := make(map[id.UserID]struct{}, limit)
 	out := make([]statusGroupActor, 0, limit)
 	for _, it := range items {
-		if it == nil || it.Sender == "" {
+		actor := statusGroupActor{UserID: it.Sender, AvatarMXC: it.SenderAvatarMXC, Abbr: it.SenderAbbr, ColorIndex: it.SenderColorIdx}
+		if it.IsRedacted && it.RedactedBySender != it.Sender {
+			if it.RedactedByName == "" {
+				continue
+			}
+			actor = statusGroupActor{UserID: it.RedactedBySender, Abbr: state.AbbrFor(it.RedactedByName), ColorIndex: state.ColorIndexFor(string(it.RedactedBySender))}
+		} else if actor.Abbr == "" {
+			actor.Abbr = state.AbbrFor(it.SenderName)
+		}
+		if _, ok := seen[actor.UserID]; ok || actor.UserID == "" {
 			continue
 		}
-		if _, ok := seen[it.Sender]; ok {
-			continue
-		}
-		seen[it.Sender] = struct{}{}
-		abbr := it.SenderAbbr
-		if abbr == "" {
-			abbr = state.AbbrFor(it.SenderName)
-		}
-		out = append(out, statusGroupActor{
-			UserID:     it.Sender,
-			AvatarMXC:  it.SenderAvatarMXC,
-			Abbr:       abbr,
-			ColorIndex: it.SenderColorIdx,
-		})
+		seen[actor.UserID] = struct{}{}
+		out = append(out, actor)
 		if len(out) >= limit {
 			break
 		}
@@ -288,9 +285,20 @@ func (a *App) statusLineNode(cx *core.Scope, kind chatRowPoolKind, msgFn func() 
 	}
 }
 
-func (a *App) statusGroupRow(cx *core.Scope, snapAt func() chatRowSnapshot, toggle func(id.EventID)) core.Node {
+func (a *App) statusGroupRow(cx *core.Scope, row *messageRowContent, toggle func(id.EventID)) core.Node {
+	snapAt := row.snapshot
 	actorsFn := func() []statusGroupActor { return snapAt().GroupActors }
-	summaryTextFn := func() string { return locales.MsgRoomUpdates(cx, snapAt().GroupCount) }
+	summaryTextFn := func() string {
+		snap := snapAt()
+		switch snap.GroupDeleted {
+		case 0:
+			return locales.MsgRoomUpdates(cx, snap.GroupCount)
+		case snap.GroupCount:
+			return locales.MsgDeletedCount(cx, snap.GroupDeleted)
+		default:
+			return locales.MsgRoomUpdatesAndDeletions(cx, snap.GroupCount-snap.GroupDeleted, snap.GroupDeleted)
+		}
+	}
 	avatarStack := func(stackCx *core.Scope) core.Node {
 		return core.View{
 			Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, FlexShrink: core.NoShrink},
@@ -360,9 +368,9 @@ func (a *App) statusGroupRow(cx *core.Scope, snapAt func() chatRowSnapshot, togg
 				Role: core.RoleButton,
 				LabelFunc: func() string {
 					if snapAt().Expanded {
-						return locales.MsgCollapseRoomUpdates(cx)
+						return locales.MsgCollapseRoomUpdates(cx, summaryTextFn())
 					}
-					return locales.MsgExpandRoomUpdates(cx)
+					return locales.MsgExpandRoomUpdates(cx, summaryTextFn())
 				},
 				OnPress: func(core.PressEvent) {
 					if toggle != nil {
@@ -397,6 +405,7 @@ func (a *App) statusGroupRow(cx *core.Scope, snapAt func() chatRowSnapshot, togg
 				},
 			},
 			hairline(),
+			core.Show{When: func() bool { return len(snapAt().GroupReceipts) > 0 }, Then: func(cx *core.Scope) core.Node { return a.messageReadReceipts(cx, row) }},
 		},
 	}
 }
