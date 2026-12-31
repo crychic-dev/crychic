@@ -487,7 +487,7 @@ func (a *App) updateDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 		if !u.Published.IsZero() {
 			parts = append(parts, locales.DateYearMonthDay(cx, u.Published.Local()))
 		}
-		return strings.Join(parts, " · ")
+		return formatCompactList(cx, parts)
 	}
 
 	hoveredLink := core.NewSignal(cx, "")

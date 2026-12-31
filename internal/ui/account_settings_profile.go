@@ -17,7 +17,7 @@ import (
 	"crychic/internal/state"
 )
 
-// timeZoneStatusWidth fits the widest 12-hour preview, "12:30 PM · UTC+12:45",
+// timeZoneStatusWidth fits the widest 12-hour preview, "12:30 PM (UTC+12:45)",
 // at 11.5pt, and stays fixed so errors replacing the preview never resize the input.
 const timeZoneStatusWidth = 140
 

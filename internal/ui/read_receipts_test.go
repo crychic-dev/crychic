@@ -73,7 +73,7 @@ func TestReadReceiptsStackOpensList(t *testing.T) {
 
 	app.Press("id:read-receipts")
 	app.Advance(0)
-	requireTexts(t, app, "Read by · 2", "Alice", "Bob")
+	requireTexts(t, app, "Read by (2)", "Alice", "Bob")
 
 	app.Press("id:read-receipt-@bob:example.org")
 	app.Advance(0)
@@ -97,11 +97,11 @@ func TestReadReceiptsListClosesOnlyOnceStackScrollsAway(t *testing.T) {
 
 	app.Press("id:read-receipts")
 	app.Advance(0)
-	requireTexts(t, app, "Read by · 1")
+	requireTexts(t, app, "Read by (1)")
 
 	app.Scroll("id:chat-timeline-scroll", -20)
 	app.Advance(0)
-	if !slices.Contains(app.Texts(), "Read by · 1") {
+	if !slices.Contains(app.Texts(), "Read by (1)") {
 		t.Fatal("list closed on a small scroll that kept the stack in sight")
 	}
 
@@ -112,7 +112,7 @@ func TestReadReceiptsListClosesOnlyOnceStackScrollsAway(t *testing.T) {
 	if len(app.Query("id:read-receipts")) != 1 {
 		t.Fatal("receipt stack unmounted; the test no longer covers an out-of-sight anchor")
 	}
-	if slices.Contains(app.Texts(), "Read by · 1") {
+	if slices.Contains(app.Texts(), "Read by (1)") {
 		t.Fatal("list stayed open after the stack scrolled out of sight")
 	}
 }

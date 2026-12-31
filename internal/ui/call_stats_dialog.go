@@ -6,17 +6,23 @@ package ui
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
+	nsui "github.com/nsgo-dev/nsgo/ui"
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
 	"crychic/internal/rtc"
 	"crychic/internal/state"
 )
+
+func callStatsLines(lines ...string) string {
+	return strings.Join(slices.DeleteFunc(lines, func(line string) bool { return line == "" }), "\n")
+}
 
 func callPeerTransportStateText(cx *core.Scope, st rtc.PeerTransportState) string {
 	switch st {
@@ -74,7 +80,7 @@ func callAudioFormatDetail(cx *core.Scope, audio rtc.CallAudioStats) string {
 	if len(parts) == 0 {
 		return "-"
 	}
-	return strings.Join(parts, " · ")
+	return formatCompactList(cx, parts)
 }
 
 func callAudioProcessingDetail(cx *core.Scope, audio rtc.CallAudioStats) string {
@@ -84,11 +90,11 @@ func callAudioProcessingDetail(cx *core.Scope, audio rtc.CallAudioStats) string 
 		}
 		return locales.CallStatsOff(cx)
 	}
-	return strings.Join([]string{
+	return formatCompactList(cx, []string{
 		locales.CallStatsAEC(cx) + ": " + stateText(audio.EchoCancellation),
 		locales.CallStatsNS(cx) + ": " + stateText(audio.NoiseSuppression),
 		locales.CallStatsAGC(cx) + ": " + stateText(audio.AutoGainControl),
-	}, " · ")
+	})
 }
 
 func callAudioDevicesDetail(cx *core.Scope, audio rtc.CallAudioStats) string {
@@ -161,10 +167,7 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 							if status := a.callStatusText(locales.For(cx)); status != "" {
 								parts = append(parts, status)
 							}
-							if sub := callHeaderSubtitle(cx, stats()); sub != "" {
-								parts = append(parts, sub)
-							}
-							return strings.Join(parts, " · ")
+							return callStatsLines(formatCompactList(cx, parts), callHeaderSubtitle(cx, stats()))
 						},
 						MaxLines: 2,
 						StyleFunc: func() core.Style {
@@ -197,7 +200,7 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 				if n.HasJitter {
 					parts = append(parts, locales.CallStatsJitterShort(cx, formatLatency(n.JitterMs)))
 				}
-				return strings.Join(parts, " · ")
+				return formatCompactList(cx, parts)
 			},
 			func() []float64 { return stats().Network.RTTHistoryMs },
 			func() core.Color { return p().Accent },
@@ -298,7 +301,7 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 				return "-"
 			}
 			if c.Encryption == rtc.CallEncryptionE2EE && c.LocalKeyIndex >= 0 {
-				return enc + " · " + locales.CallStatsKeyIndex(cx, strconv.Itoa(c.LocalKeyIndex))
+				return locales.CallStatsEncryptionWithKey(cx, strconv.Itoa(c.LocalKeyIndex))
 			}
 			return enc
 		}),
@@ -320,22 +323,19 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 				return c.DTLSCipher != "" || c.SRTPCipher != ""
 			},
 			Then: func(cx *core.Scope) core.Node {
-				return a.adwMonoActionRowFunc(cx,
-					func() string { return locales.CallStatsCipher(cx) },
-					func() string {
-						c := stats().Connection
-						var parts []string
-						if c.DTLSCipher != "" {
-							parts = append(parts, c.DTLSCipher)
-						}
-						if c.SRTPCipher != "" {
-							parts = append(parts, c.SRTPCipher)
-						}
-						return strings.Join(parts, " · ")
+				return a.adwFormRow(cx, nsui.FormRow{
+					TitleFunc: func() string { return locales.CallStatsCipher(cx) },
+					Below: core.Text{
+						ContentFunc: func() string {
+							c := stats().Connection
+							return callStatsLines(c.DTLSCipher, c.SRTPCipher)
+						},
+						Selectable: core.SelectableOn,
+						StyleFunc: func() core.Style {
+							return core.Style{FontFamily: a.effectiveMonoFontFamily(), FontSize: uiPt(12), Color: p().TextMuted}
+						},
 					},
-					nil,
-					nil,
-				)
+				}, nil)
 			},
 		},
 	)
@@ -378,26 +378,25 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 											},
 											func() string {
 												s := item()
-												var parts []string
+												direction := locales.CallStatsSubscribing(cx)
 												if s.Publishing {
-													parts = append(parts, locales.CallStatsPublishing(cx))
-												} else {
-													parts = append(parts, locales.CallStatsSubscribing(cx))
+													direction = locales.CallStatsPublishing(cx)
 												}
-												parts = append(parts, callPeerTransportStateText(cx, s.State))
+												status := []string{direction, callPeerTransportStateText(cx, s.State)}
+												if s.RemoteStreams > 0 {
+													status = append(status, locales.CallStatsStreamsCount(cx, s.RemoteStreams))
+												}
+												var transport []string
 												if s.HasRTT {
-													parts = append(parts, formatLatency(s.RTTMs))
+													transport = append(transport, formatLatency(s.RTTMs))
 												}
 												if proto := callProtocolText(s.Protocol); proto != "" {
-													parts = append(parts, proto)
+													transport = append(transport, proto)
 												}
 												if pair := callCandidatePairText(cx, s.LocalCandidate, s.RemoteCandidate); pair != "" {
-													parts = append(parts, pair)
+													transport = append(transport, pair)
 												}
-												if s.RemoteStreams > 0 {
-													parts = append(parts, locales.CallStatsStreamsCount(cx, s.RemoteStreams))
-												}
-												return strings.Join(parts, " · ")
+												return callStatsLines(formatCompactList(cx, status), formatCompactList(cx, transport))
 											},
 											nil,
 											nil,
@@ -586,10 +585,11 @@ func (a *App) callStatsPeerRow(cx *core.Scope, item func() rtc.CallPeerStreamSta
 		if ps.JitterBufferMs > 0 {
 			parts = append(parts, locales.CallStatsBuffer(cx, formatLatency(ps.JitterBufferMs)))
 		}
+		metrics := formatCompactList(cx, parts)
 		if ps.FECRecovered > 0 || ps.PLCConcealed > 0 || ps.JitterResets > 0 {
-			parts = append(parts, locales.CallStatsRecoveryCounters(cx, strconv.FormatUint(ps.FECRecovered, 10), strconv.FormatUint(ps.PLCConcealed, 10), strconv.FormatUint(ps.JitterResets, 10)))
+			return callStatsLines(metrics, locales.CallStatsRecoveryCounters(cx, strconv.FormatUint(ps.FECRecovered, 10), strconv.FormatUint(ps.PLCConcealed, 10), strconv.FormatUint(ps.JitterResets, 10)))
 		}
-		return strings.Join(parts, " · ")
+		return metrics
 	}
 
 	securityStatus := func() (text string, warn bool) {
@@ -605,7 +605,7 @@ func (a *App) callStatsPeerRow(cx *core.Scope, item func() rtc.CallPeerStreamSta
 		case ps.Encrypted && !ps.HasKey:
 			return locales.CallStatsWaitingKey(cx), true
 		case ps.Encrypted && ps.KeyIndex >= 0:
-			return locales.CallStatsEncryptionE2EE(cx) + " · " + locales.CallStatsKeyIndex(cx, strconv.Itoa(ps.KeyIndex)), false
+			return locales.CallStatsEncryptionWithKey(cx, strconv.Itoa(ps.KeyIndex)), false
 		case ps.Encrypted:
 			return locales.CallStatsEncryptionE2EE(cx), false
 		default:
@@ -656,7 +656,6 @@ func (a *App) callStatsPeerRow(cx *core.Scope, item func() rtc.CallPeerStreamSta
 							},
 							core.Text{
 								ContentFunc: metricsText,
-								MaxLines:    2,
 								StyleFunc: func() core.Style {
 									return core.Style{FontSize: uiPt(12), Color: p().TextSecondary, FontVariant: core.FontTabularNums}
 								},

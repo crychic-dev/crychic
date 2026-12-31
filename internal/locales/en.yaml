@@ -286,6 +286,7 @@ leftBannerKicked: You were removed from this room
 leftBannerBannedBy: "You were banned by {user}"
 leftBannerBanned: You were banned from this room
 leftBannerReason: "Reason: {reason}"
+leftStatusReason: "{status}: {reason}"
 inviteRowLabel: "Invite to {name}"
 inviteListTitle: Room Invitations
 inviteListCount: "{count, plural, one {# room invitation} other {# room invitations}}"
@@ -342,7 +343,7 @@ connSignInAgain: Sign In Again
 connLatency: Latency
 connTraffic: Traffic
 connMeasuring: Measuring
-connTotals: "{received} received · {sent} sent"
+connTotals: "{received} received, {sent} sent"
 sidebarEditProfile: Edit Profile
 sidebarDevicesSecurity: Devices & Security
 sidebarPreferences: Preferences
@@ -748,7 +749,7 @@ settingsSaveTimeZone: Save time zone
 settingsClearTimeZone: Clear time zone
 settingsTimeZoneUpdated: Time zone updated
 settingsTimeZoneCleared: Time zone cleared
-settingsTimeZonePreview: "{time} · {offset}"
+settingsTimeZonePreview: "{time} ({offset})"
 settingsBio: Bio
 settingsBioPlaceholder: Write a short bio
 settingsSaveBio: Save bio
@@ -931,7 +932,7 @@ settingsStorageUsedAllAccounts:
   message: "{size} used, {total} across all accounts"
   description: Media cache size when the cache has no limit, then the cache size of every signed-in account together.
 settingsStorageUsage:
-  message: "{size} · {count, plural, one {# item} other {# items}}"
+  message: "{size} ({count, plural, one {# item} other {# items}})"
   description: Size and item count of one kind of cached media or one chat's cached media.
 settingsStorageNoItems: No items
 settingsStorageKindPhotos: Photos
@@ -954,10 +955,10 @@ settingsStorageGroupHistory: Message History
 settingsStorageCachedMessages: Cached Messages
 settingsStorageHistoryRetention: History Retention
 settingsStorageHistoryUsage:
-  message: "{size} · {count, plural, one {# message} other {# messages}}"
+  message: "{size} ({count, plural, one {# message} other {# messages}})"
   description: Size and message count of locally cached message history.
 settingsStorageHistoryUsageAllAccounts:
-  message: "{size} · {count, plural, one {# message} other {# messages}}, {total} across all accounts"
+  message: "{size} ({count, plural, one {# message} other {# messages}}), {total} across all accounts"
   description: Size and message count of locally cached message history for this account, then the total across all signed-in accounts.
 settingsStorageNoMessages: No messages
 settingsStorageNoHistoryChats: No cached messages from chats
@@ -1094,9 +1095,9 @@ settingsServerCauseNoSlidingSync: The server does not offer fast sync
 settingsServerGroupOverview: Overview
 settingsServerConnection: Connection Security
 settingsServerConnectionPlain: Unencrypted (HTTP)
-settingsServerConnectionEncrypted: HTTPS · Certificate verified
-settingsServerCertificatePending: HTTPS · Certificate not yet verified
-settingsServerCertificateError: HTTPS · Certificate verification failed
+settingsServerConnectionEncrypted: "HTTPS (certificate verified)"
+settingsServerCertificatePending: "HTTPS (certificate not yet verified)"
+settingsServerCertificateError: "HTTPS (certificate verification failed)"
 settingsServerName: Server Name
 settingsServerCopyName: Copy server name
 settingsServerCopiedName: Copied server name
@@ -1256,7 +1257,7 @@ settingsDevMouseAsTouchDesc: The left button presses, drags and lifts like a fin
 settingsMouseAsTouchBanner: Mouse acts as touch
 settingsDevGroupMediaMemory: Memory
 settingsDevMemoryUsage: Memory Usage
-settingsDevMemorySummary: "Go live {heap} · Media cache {media}"
+settingsDevMemorySummary: "Go live {heap}, media cache {media}"
 settingsDevMemoryFree: Free Memory
 settingsDevMemoryFreed: Freed unused memory
 settingsDevMemoryClearCache: Clear Cache
@@ -1290,9 +1291,9 @@ settingsDevMemoryMetricHeapReleased: Returned to OS (not in RAM)
 settingsDevMemoryMetricStacksRuntime: Stacks & metadata
 settingsDevMemoryMetricGoroutines: Goroutines
 settingsDevMemoryMetricMediaCache: Media memory cache
-settingsDevMemoryMetricMediaCacheValue: "{bytes} / {maxBytes} · {items} / {maxItems}"
+settingsDevMemoryMetricMediaCacheValue: "{bytes} / {maxBytes} ({items} / {maxItems} items)"
 settingsDevMemoryMetricState: Loaded rooms & messages
-settingsDevMemoryMetricStateValue: "{rooms, plural, one {# room} other {# rooms}} · {messages, plural, one {# message} other {# messages}}"
+settingsDevMemoryMetricStateValue: "{rooms, plural, one {# room} other {# rooms}}, {messages, plural, one {# message} other {# messages}}"
 settingsDevMemoryMetricOffline: Offline translation engine
 settingsDevMemoryOfflineLoaded: Loaded
 settingsDevMemoryOfflineUnloaded: Unloaded
@@ -1499,6 +1500,7 @@ memberRoleModerators: Moderators
 memberRoleMembers: Members
 roleCreator: Creator
 roleMuted: Muted
+roleMutedUser: "{userID} (Muted)"
 roleMutedLevel: "Muted ({level})"
 roleAdminLevel: "Admin ({level})"
 roleModeratorLevel: "Moderator ({level})"
@@ -1772,7 +1774,8 @@ attachNoFilesTitle: No Files
 attachNoFilesDesc: Files shared in this room will appear here.
 attachNoLinksTitle: No Links
 attachNoLinksDesc: Links shared in this room will appear here.
-attachLinkMeta: "{sender} · {time}"
+attachLinkMeta: "{sender} ({time})"
+attachLinkSource: "{host}, shared by {sender} ({time})"
 attachViewImageLabel: View image
 attachViewImage: View Image
 attachPlayVideoLabel: Play video
@@ -1786,7 +1789,7 @@ attachDownloadingLabel: Downloading attachment
 attachDownloading: Downloading...
 attachDownloadingProgress: "Downloading {downloaded} / {total} ({pct}%)"
 attachSaved: Saved
-attachSavedWithMeta: "Saved · {meta}"
+attachSavedWithMeta: "Saved: {meta}"
 attachCopyImage: Copy Image
 attachCopiedImage: Copied image
 attachCopyImageFailed: "Could not copy image: {err}"
@@ -1799,13 +1802,13 @@ dlNoTransfersDesc: Files you download from or upload to rooms will appear here.
 dlProgress: "{downloaded} / {total} ({pct}%)"
 dlFailed: Download failed
 dlFailedDetail: "Download failed: {err}"
-dlSavedWithSize: "{size} · Saved"
+dlSavedWithSize: "Saved ({size})"
 dlSavedToast: "Saved {file}"
 dlOpenFailed: "Could not open file: {err}"
 dlNoAppAvailable: No application available to open this file
 dlFrom: From
 dlTo: To
-dlUploadedWithSize: "{size} · Uploaded"
+dlUploadedWithSize: "Uploaded ({size})"
 dlUploaded: Uploaded
 dlShowInFolderLower: Show in folder
 dlShowInFolder: Show in Folder
@@ -1817,7 +1820,7 @@ dlShareUnavailable: No application available to share this file
 dlPause: Pause
 dlResume: Resume
 dlPaused: Paused
-dlPausedProgress: "Paused · {downloaded} / {total} ({pct}%)"
+dlPausedProgress: "Paused: {downloaded} / {total} ({pct}%)"
 dlCancelled: Cancelled
 dlMoveToTrash: Move to Trash
 dlMovedToTrash: "Moved {file} to Trash"
@@ -1852,7 +1855,7 @@ uploadUploadingPct: "Uploading {pct}%"
 uploadUploading: Uploading...
 uploadFailed: Upload failed
 uploadTooLarge: "Over the {limit} limit"
-uploadReadyWithSize: "{size} · Ready"
+uploadReadyWithSize: "Ready ({size})"
 uploadReady: Ready
 uploadRetry: Retry upload
 uploadRemove: Remove
@@ -1876,8 +1879,8 @@ pickerNoStickerPacks: No sticker packs available
 pickerNoMatchingStickers: No matching stickers
 reactionReactEmoji: "React {emoji}"
 reactionMore: More reactions
-reactionReactedBy: "Reacted by · {count}"
-receiptsReadBy: "Read by · {count}"
+reactionReactedBy: "Reacted by ({count})"
+receiptsReadBy: "Read by ({count})"
 reactionRemove: Remove Reaction
 reactionAdd: Add Reaction
 reactionSavePersonalPack: Save to Personal Pack
@@ -1999,7 +2002,8 @@ roomSettingsUpgradeFailed: "Could not upgrade room: {err}"
 roomSettingsUpgradedTo: "Upgraded to version {version}"
 
 # Composer suggestions
-suggestSpaceDesc: "Space · {desc}"
+suggestSpaceDesc: "Space: {desc}"
+suggestBotCommand: "{bot}: {description}"
 
 # Device trust states
 trustVerified: Verified
@@ -2105,7 +2109,8 @@ permDuplicateUser: User is already listed
 permCannotAddCreator: Room creators already have full permissions
 detailsPackItems:
   message: "{count, plural, one {# item} other {# items}}"
-detailsPackItemsLoaded: "{items} · Subscribed"
+detailsPackItemsLoaded: "{items} (Subscribed)"
+detailsPackRoomItems: "{room} ({items})"
 detailsPackLoad: Subscribe
 detailsPackUnload: Unsubscribe
 detailsPackUpdateFailed: "Could not update pack: {err}"
@@ -2194,7 +2199,7 @@ detailsResetTrustFailed: "Could not reset key trust: {err}"
 detailsTrustedUpdatedKey: Trusted updated identity key
 detailsDevicesVerifiedSummary:
   message: "{total, plural, one {{verified} of # device verified} other {{verified} of # devices verified}}"
-detailsDeviceSub: "{deviceID} · {trust}"
+detailsDeviceSub: "{deviceID} ({trust})"
 detailsDirectMessage: Direct Message
 detailsStartDirectChat: Start Direct Chat
 
@@ -2224,7 +2229,7 @@ chatKnockRequests:
   description: Banner above the timeline for moderators of a room with pending requests to join.
 chatReviewKnockRequests: Review
 chatPinnedTitle: Pinned message
-chatPinnedTitleOf: "Pinned message · {index} of {total}"
+chatPinnedTitleOf: "Pinned message ({index} of {total})"
 chatAllPinned: All pinned messages
 chatHidePinned: Hide pinned message
 chatTimelineOrderTitle: Messages are arriving out of order
@@ -2272,6 +2277,7 @@ chatJumpToMessage: Jump to message
 chatCancelReply: Cancel reply
 chatDismissWarning: Dismiss
 chatEmoteChoiceTitle: "Choose the image to send for :{shortcode}:"
+chatEmotePackRoom: "{pack} ({room})"
 chatEmoteChoiceSendPlain: Send as plain text
 chatJumpToEdited: Jump to edited message
 chatCancelEdit: Cancel edit
@@ -2370,10 +2376,11 @@ mediaPlaybackSpeed: Playback speed
 audioDockStop: Stop playback
 msgVideoFile: Video file
 msgFileAttachment: File attachment
+msgFileSizeType: "{size} ({mime})"
 msgOpenTarget: "Open {target}"
 msgLocation: Location
 msgLocationOfUser: "{name}'s location"
-msgLocationDescriptionCoordinates: "{description} · {coordinates}"
+msgLocationDescriptionCoordinates: "{description} ({coordinates})"
 msgLocationOpenMap: Open in Map
 msgPoll: Poll
 msgPollEnded: Poll Ended
@@ -2387,12 +2394,12 @@ msgPollVoters:
   message: "{count, plural, one {# person voted} other {# people voted}}"
   description: How many people voted in a poll, in its footer.
 msgPollVotesWithNote:
-  message: "{votes} · {note}"
+  message: "{votes}. {note}"
   description: Poll footer joining the vote count and a note on when results show.
 msgPollResultsAtEnd: Results show when the poll ends
 msgPollVoteToSee: Vote to see the results
 msgPollFinalResults:
-  message: "{count, plural, one {Final results · # person voted} other {Final results · # people voted}}"
+  message: "{count, plural, one {Final results: # person voted} other {Final results: # people voted}}"
   description: Footer of a poll that has ended.
 msgPollEnd: End Poll
 msgPollVoteFailed: "Failed to vote: {err}"
@@ -2492,6 +2499,7 @@ threadReplyCount:
   message: "{count, plural, one {# reply} other {# replies}}"
   description: Reply count on a thread summary under its root message.
 threadTitle: Thread
+threadNotificationTitle: "Thread in {room}"
 threadBack: Back to chat
 threadOpen: Open thread
 threadReplyPlaceholder: Reply in thread
@@ -2881,7 +2889,7 @@ settingsSecurityDbCache: Media & Translation Cache (cache.db)
 settingsSecurityDbEncrypted: Encrypted
 settingsSecurityDbPlaintext: Unencrypted
 settingsSecurityDbMissing: Not created
-settingsSecurityDbStatusSize: "{status} · {size}"
+settingsSecurityDbStatusSize: "{status} ({size})"
 settingsSecurityPending: Pending
 settingsSecurityMatrixEncryption: Matrix Encryption
 settingsSecurityCrossSigningSetUp: Cross-signing set up
@@ -3031,7 +3039,7 @@ personalImagePickFailed: "Could not select image: {error}"
 
 stickerSubscriptionsTitle: Subscribed Packs
 stickerSubscriptionsEmpty: No subscribed packs yet.
-stickerSubscriptionUnavailable: "{room} · Unavailable"
+stickerSubscriptionUnavailable: "{room} (Unavailable)"
 stickerUnsubscribe: "Unsubscribe from {name}"
 personalImageRemove: "Remove {name}"
 stickerExportProgress: "Exporting… {percent}%"
@@ -3088,7 +3096,7 @@ translationOfflineModels: "Language models"
 translationOfflineModelsDescription: "English is built in as the bridge language. Install a language to translate to and from it offline."
 translationOfflineNoModels: "No languages installed"
 translationOfflineInstalledSummary:
-  message: "{count, plural, one {# language installed} other {# languages installed}} · {size}"
+  message: "{count, plural, one {# language installed} other {# languages installed}} ({size})"
   description: Count of installed offline translation languages and their combined disk usage.
 translationOfflineRefresh: "Refresh language list"
 translationOfflineRefreshFailed: "Could not refresh the language list"
@@ -3121,6 +3129,7 @@ translationLMStudio: "LM Studio"
 translationOpenAICompatible: "OpenAI compatible"
 translationServiceAddress: "Service address"
 translationModelChoice: "Model"
+translationProviderModel: "{provider} ({model})"
 translationRefreshModels: "Refresh models"
 translationCredential: "Access key"
 translationConnected: "Connected"
@@ -3204,7 +3213,7 @@ networkProxyTest: Test connection
 networkProxyTesting: Testing…
 networkProxyApply: Apply
 networkProxyApplied: Proxy settings applied
-networkProxyConnected: "Connected · {latency}"
+networkProxyConnected: "Connected ({latency})"
 networkProxyErrInvalid: Check the proxy host, port, and bypass entries
 networkProxyErrAuth: Proxy authentication failed
 networkProxyErrConnect: Could not connect to proxy
@@ -3329,6 +3338,7 @@ callLayoutSpotlight: Spotlight view
 callPin: Pin
 callUnpin: Unpin
 callScreenShareBadge: Screen
+callSharedScreen: "Screen shared by {name}"
 callYou: You
 callNotices: Call notices
 callCameraFailed: Could not use the camera
@@ -3380,10 +3390,10 @@ callStatsGroupConnection: Connection & security
 callStatsGroupServers: Call servers
 callStatsGroupAudio: Audio pipeline
 callStatsGroupPeers: Participants
-callStatsAvgPeak: "Avg {avg} · Peak {peak}"
+callStatsAvgPeak: "Avg {avg}, Peak {peak}"
 callStatsTopology: Topology
 callStatsEncryption: Encryption
-callStatsKeyIndex: "Key #{index}"
+callStatsEncryptionWithKey: "End-to-end encrypted (Key #{index})"
 callStatsTransport: Transport
 callStatsProxy: Proxy
 callStatsProxyActive: Active
@@ -3397,8 +3407,8 @@ callStatsAudioDevices: Devices
 callStatsAudioProcessing: Voice processing
 callStatsAudioHealth: Buffer & recovery
 callStatsAudioLatency: Audio latency
-callStatsAudioCounters: "Drops {drops} · Underruns {underruns}"
-callStatsRecoveryCounters: "FEC {fec} · PLC {plc} · Resets {resets}"
+callStatsAudioCounters: "Drops {drops}, Underruns {underruns}"
+callStatsRecoveryCounters: "FEC {fec}, PLC {plc}, Resets {resets}"
 callStatsNoPeers: No remote media streams yet
 callStatsBuffer: "Buffer {value}"
 callStatsWaitingKey: Waiting for key
@@ -3436,12 +3446,14 @@ updateCheckFailed: Could not check for updates
 updateChecking: Checking…
 updateUpToDate: Up to date
 updateDownloadFailed: Could not download the update
-updateRowAvailable: "{size} · Update available"
+updateRowAvailable: "Update available ({size})"
 updateDownload: Download
 updateInstalling: Installing…
-updateReadyRow: Downloaded · Restart to finish
+updateReadyRow: "Downloaded. Restart to finish"
+updateVersionReady: "{version} downloaded. Restart to finish"
 updateDetailsTitle: Update Available
 updateDetailsCurrent: "Current {current}"
+updateVersionSize: "{version} ({size})"
 updateLater: Later
 updateShowAll: Show All
 updateInstallFailed: Could not install the update
@@ -3513,7 +3525,7 @@ transcriptionModels: "Speech models"
 transcriptionModelsDescription: "Download language packs to transcribe voice messages locally. Shared voice detection and language identification models are installed automatically."
 transcriptionNoModels: "No speech models installed"
 transcriptionInstalledSummary:
-  message: "{count, plural, one {# pack installed} other {# packs installed}} · {size}"
+  message: "{count, plural, one {# pack installed} other {# packs installed}} ({size})"
   description: Count of installed speech recognition packs and their combined disk usage.
 transcriptionShowAll: "Show all packs"
 transcriptionShowCommon: "Show common packs"

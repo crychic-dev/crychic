@@ -617,9 +617,6 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 				})
 			}
 			addStat := func(content func() string) {
-				if len(facts) > 0 {
-					facts = append(facts, a.adwMetaSeparator())
-				}
 				facts = append(facts, metaText(content))
 			}
 			if d.IsSpace && d.ChildRooms > 0 {

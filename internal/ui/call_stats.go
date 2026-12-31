@@ -154,7 +154,7 @@ func callHeaderSubtitle(cx *core.Scope, s rtc.CallStats) string {
 			parts = append(parts, enc)
 		}
 	}
-	return strings.Join(parts, " · ")
+	return formatCompactList(cx, parts)
 }
 
 func callPrimarySFULabel(c rtc.CallConnectionStats) string {
@@ -188,7 +188,7 @@ func callTransportSummary(cx *core.Scope, c rtc.CallConnectionStats) string {
 	if c.ProxyActive {
 		parts = append(parts, locales.CallStatsViaProxy(cx))
 	}
-	return strings.Join(parts, " · ")
+	return formatCompactList(cx, parts)
 }
 
 func callAudioFormatTitle(cx *core.Scope, audio rtc.CallAudioStats) string {
@@ -206,7 +206,7 @@ func callAudioFormatTitle(cx *core.Scope, audio rtc.CallAudioStats) string {
 	if len(parts) == 0 {
 		return locales.CallStatsAudio(cx)
 	}
-	return strings.Join(parts, " · ")
+	return strings.Join(parts, " ")
 }
 
 func callAudioSummarySubtitle(cx *core.Scope, audio rtc.CallAudioStats) string {
@@ -232,7 +232,7 @@ func callAudioSummarySubtitle(cx *core.Scope, audio rtc.CallAudioStats) string {
 	if audio.RenderUnderruns > 0 {
 		parts = append(parts, locales.CallStatsUnderrunsCount(cx, int(audio.RenderUnderruns)))
 	}
-	return strings.Join(parts, " · ")
+	return formatCompactList(cx, parts)
 }
 
 // callStatsStateIcon renders the call signal symbol or a spinner while connecting.
@@ -289,7 +289,7 @@ func (a *App) callStatsButton(cx *core.Scope, placement core.Placement, align co
 		if st.Phase == state.CallConnected {
 			_ = a.callTick.Get()
 			if s := a.callStatsSnapshot(); s.Active && s.Network.HasRTT {
-				return base + " · " + formatLatency(s.Network.RTTMs)
+				return base + " (" + formatLatency(s.Network.RTTMs) + ")"
 			}
 		}
 		return base

@@ -1515,8 +1515,8 @@ func TestReactionPillRightClickMenuAndUserProfile(t *testing.T) {
 	// Right-clicking the custom reaction pill shows who reacted + pack actions immediately.
 	app.RightClick("label:Custom reaction 2")
 	app.Advance(0)
-	if len(app.Query("text:Reacted by · 2")) != 1 {
-		t.Fatalf("expected 'Reacted by · 2' header in reaction context menu")
+	if len(app.Query("text:Reacted by (2)")) != 1 {
+		t.Fatalf("expected 'Reacted by (2)' header in reaction context menu")
 	}
 	if len(app.Query("label:Alice")) != 1 || len(app.Query("label:Bob")) != 1 {
 		t.Fatalf("expected Alice and Bob in reaction context menu")
@@ -1568,7 +1568,7 @@ func TestReactionPillMenuFollowsScrollAndClosesOutOfSight(t *testing.T) {
 
 	app.RightClick("label:Reaction 👍 1")
 	app.Advance(0)
-	headers := app.Query("text:Reacted by · 1")
+	headers := app.Query("text:Reacted by (1)")
 	if len(headers) != 1 {
 		t.Fatalf("expected reaction menu header, got %d", len(headers))
 	}
@@ -1592,7 +1592,7 @@ func TestReactionPillMenuFollowsScrollAndClosesOutOfSight(t *testing.T) {
 	// Small scroll keeps the pill in sight and moves the menu along with it.
 	app.Scroll("id:chat-timeline-scroll", -20)
 	app.Advance(0)
-	headersAfter := app.Query("text:Reacted by · 1")
+	headersAfter := app.Query("text:Reacted by (1)")
 	if len(headersAfter) != 1 {
 		t.Fatal("reaction menu closed on a small scroll that kept the pill in sight")
 	}
@@ -1615,7 +1615,7 @@ func TestReactionPillMenuFollowsScrollAndClosesOutOfSight(t *testing.T) {
 	if len(app.Query("label:Reaction 👍 1")) != 1 {
 		t.Fatal("reaction pill unmounted; the test no longer covers an out-of-sight anchor")
 	}
-	if len(app.Query("text:Reacted by · 1")) != 0 {
+	if len(app.Query("text:Reacted by (1)")) != 0 {
 		t.Fatal("reaction menu stayed open after the pill scrolled out of sight")
 	}
 }

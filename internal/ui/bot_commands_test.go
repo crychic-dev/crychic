@@ -111,7 +111,7 @@ func TestBotCommandSuggestions(t *testing.T) {
 	if n := len(app.Query("label:/gif")); n != 2 {
 		t.Fatalf("/gif rows = %d, want one per bot", n)
 	}
-	requireTexts(t, app, "{search}", "Alpha Bot · Find a GIF", "Beta Bot")
+	requireTexts(t, app, "{search}", "Alpha Bot: Find a GIF", "Beta Bot")
 
 	if got := accept("/gi", 0); got != "/gif@alpha:example.org " {
 		t.Fatalf("shared command inserted %q, want it to name the bot", got)

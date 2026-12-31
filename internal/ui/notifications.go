@@ -248,7 +248,7 @@ func notificationConversation(msgs locales.Messages, n matrix.Notification, show
 	}
 	chat.User = account
 	if n.ThreadRoot != "" {
-		chat.Title = title + " · " + msgs.ThreadTitle()
+		chat.Title = msgs.ThreadNotificationTitle(title)
 	} else if !n.IsDM {
 		chat.Title = title
 	}

@@ -19,6 +19,7 @@ import (
 	"crychic/internal/matrix/uia"
 
 	"github.com/nsgo-dev/nsgo/core"
+	"github.com/nsgo-dev/nsgo/i18n"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
@@ -33,6 +34,10 @@ const (
 	pillTokenA = "\uE001"
 	pillTokenB = "\uE002"
 )
+
+func formatCompactList(cx *core.Scope, items []string) string {
+	return i18n.FormatList(i18n.Language(cx), items, i18n.Conjunction, i18n.NarrowWidth)
+}
 
 func statusActorFallback(m *state.Message) string {
 	if m == nil {

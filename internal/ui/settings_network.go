@@ -134,7 +134,7 @@ func formatProxyEndpoint(route netproxy.EffectiveRoute) string {
 	if scheme == "" {
 		return route.Host
 	}
-	return scheme + " · " + route.Host
+	return scheme + " " + route.Host
 }
 
 func formatSystemProxySummary(cx *core.Scope, route netproxy.EffectiveRoute) string {

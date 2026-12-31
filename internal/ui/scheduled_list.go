@@ -160,20 +160,14 @@ func (a *App) scheduledBar(cx *core.Scope, cs *composerState) core.Node {
 							return failed > 0
 						},
 						Then: func(cx *core.Scope) core.Node {
-							return core.Group{
-								core.Text{
-									Content: "·",
-									Style:   core.Style{FontSize: uiPt(12.5), Color: theme.ColorTextMuted},
+							return core.Text{
+								TestID: "scheduled-bar-failed",
+								ContentFunc: func() string {
+									_, failed := countScheduled(msgs())
+									return locales.ChatScheduledFailedCount(cx, failed)
 								},
-								core.Text{
-									TestID: "scheduled-bar-failed",
-									ContentFunc: func() string {
-										_, failed := countScheduled(msgs())
-										return locales.ChatScheduledFailedCount(cx, failed)
-									},
-									MaxLines: 1,
-									Style:    core.Style{FontSize: uiPt(12.5), Color: theme.ColorDanger},
-								},
+								MaxLines: 1,
+								Style:    core.Style{FontSize: uiPt(12.5), Color: theme.ColorDanger},
 							}
 						},
 					},

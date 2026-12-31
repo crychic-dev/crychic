@@ -6,7 +6,6 @@ package ui
 import (
 	"context"
 	"math"
-	"strings"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -114,7 +113,7 @@ func (a *App) roomSourceItems(cx *core.Scope, target *roomSourceTarget, src *mat
 			items = append(items, sourceListItem{
 				Key:      name,
 				Title:    name,
-				Subtitle: strings.Join(facts, " · "),
+				Subtitle: formatCompactList(cx, facts),
 				Open:     func() { a.openServerDetails(name) },
 			})
 		}
@@ -168,7 +167,7 @@ func (a *App) stickySourceItems(cx *core.Scope, roomID id.RoomID, evts []sticky.
 		items = append(items, sourceListItem{
 			Key:      string(eventID),
 			Title:    evt.Type,
-			Subtitle: strings.Join(facts, " · "),
+			Subtitle: formatCompactList(cx, facts),
 			Open:     func() { a.openStateSource(roomID, eventID) },
 		})
 	}

@@ -199,7 +199,7 @@ func (a *App) leftRoomRow(cx *core.Scope, item func() state.LeftRoom) core.Node 
 							lr := item()
 							status := a.leftRowStatusText(cx, lr)
 							if r := strings.TrimSpace(lr.Reason); r != "" {
-								return status + " · " + r
+								return locales.LeftStatusReason(cx, status, r)
 							}
 							return status
 						},

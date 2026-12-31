@@ -204,7 +204,7 @@ func TestUploadTransferFollowsUpload(t *testing.T) {
 		t.Fatalf("finished upload row = %+v", row)
 	}
 	app.Advance(0)
-	app.Find(`role:dialog Transfers >> text:"1000 B · Uploaded"`)
+	app.Find(`role:dialog Transfers >> text:"Uploaded (1000 B)"`)
 
 	// Sending takes the upload out of the composer but keeps its row.
 	a.consumeUploads(u.target(), []*media.UploadedMedia{uploaded})
@@ -357,8 +357,8 @@ func TestUploadPhasesVisibleInComposerAndTransfers(t *testing.T) {
 		u.Status = uploadDone
 	})
 	app.Advance(0)
-	app.Find(`id:chat-composer >> text:"200 B · Ready"`)
-	app.Find(`role:dialog Transfers >> text:"200 B · Uploaded"`)
+	app.Find(`id:chat-composer >> text:"Ready (200 B)"`)
+	app.Find(`role:dialog Transfers >> text:"Uploaded (200 B)"`)
 }
 
 // blockingDownload is a resumable download that runs until its context
@@ -406,7 +406,7 @@ func TestTransferRowPausesResumesCancelsAndRetries(t *testing.T) {
 	if row := transferRow(a, key); row.Status != downloadPaused || row.Downloaded != 40 {
 		t.Fatalf("paused row = %+v, want paused at 40 bytes", row)
 	}
-	app.Find(`role:dialog Transfers >> text:"Paused · 40 B / 100 B (40%)"`)
+	app.Find(`role:dialog Transfers >> text:"Paused: 40 B / 100 B (40%)"`)
 	if d.discarded != 0 {
 		t.Fatal("pausing dropped what had arrived")
 	}

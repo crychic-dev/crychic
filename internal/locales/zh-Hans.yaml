@@ -165,6 +165,7 @@ leftBannerKicked: 你已被移出此房间
 leftBannerBannedBy: "你已被 {user} 封禁"
 leftBannerBanned: 你已被此房间封禁
 leftBannerReason: "原因：{reason}"
+leftStatusReason: "{status}：{reason}"
 inviteRowLabel: "{name} 的邀请"
 inviteListTitle: 房间邀请
 inviteListCount: "{count, plural, other {# 个房间邀请}}"
@@ -219,7 +220,7 @@ connSignInAgain: 重新登录
 connLatency: 延迟
 connTraffic: 流量
 connMeasuring: 正在测量
-connTotals: "已接收 {received} · 已发送 {sent}"
+connTotals: "已接收 {received}，已发送 {sent}"
 sidebarEditProfile: 编辑资料
 sidebarDevicesSecurity: 设备与安全
 sidebarPreferences: 偏好设置
@@ -576,7 +577,7 @@ settingsSaveTimeZone: 保存时区
 settingsClearTimeZone: 清除时区
 settingsTimeZoneUpdated: 时区已更新
 settingsTimeZoneCleared: 时区已清除
-settingsTimeZonePreview: "{time} · {offset}"
+settingsTimeZonePreview: "{time}（{offset}）"
 settingsBio: 个人简介
 settingsBioPlaceholder: 写一段个人简介
 settingsSaveBio: 保存个人简介
@@ -732,7 +733,7 @@ settingsStorageOfLimit: "已用 {size}，上限 {limit}"
 settingsStorageOfLimitAllAccounts: "已用 {size}，上限 {limit}，全部账号共 {total}"
 settingsStorageUsed: "已用 {size}"
 settingsStorageUsedAllAccounts: "已用 {size}，全部账号共 {total}"
-settingsStorageUsage: "{size} · {count, plural, other {# 项}}"
+settingsStorageUsage: "{size}（{count, plural, other {# 项}}）"
 settingsStorageNoItems: 无内容
 settingsStorageKindPhotos: 图片
 settingsStorageKindVideos: 视频
@@ -751,8 +752,8 @@ settingsStorageClearFailed: 无法清除缓存媒体
 settingsStorageGroupHistory: 消息历史
 settingsStorageCachedMessages: 已缓存消息
 settingsStorageHistoryRetention: 历史保留时间
-settingsStorageHistoryUsage: "{size} · {count, plural, other {# 条消息}}"
-settingsStorageHistoryUsageAllAccounts: "{size} · {count, plural, other {# 条消息}}，全部账号共 {total}"
+settingsStorageHistoryUsage: "{size}（{count, plural, other {# 条消息}}）"
+settingsStorageHistoryUsageAllAccounts: "{size}（{count, plural, other {# 条消息}}），全部账号共 {total}"
 settingsStorageNoMessages: 无消息
 settingsStorageNoHistoryChats: 没有来自聊天的缓存消息
 settingsStorageHistoryCleared: 消息历史已清除
@@ -884,9 +885,9 @@ settingsServerCauseNoSlidingSync: 服务器不提供快速同步
 settingsServerGroupOverview: 概览
 settingsServerConnection: 连接安全
 settingsServerConnectionPlain: 未加密（HTTP）
-settingsServerConnectionEncrypted: HTTPS · 证书已验证
-settingsServerCertificatePending: HTTPS · 证书待验证
-settingsServerCertificateError: HTTPS · 证书验证失败
+settingsServerConnectionEncrypted: "HTTPS（证书已验证）"
+settingsServerCertificatePending: "HTTPS（证书待验证）"
+settingsServerCertificateError: "HTTPS（证书验证失败）"
 settingsServerName: 服务器名
 settingsServerCopyName: 复制服务器名
 settingsServerCopiedName: 已复制服务器名
@@ -1033,7 +1034,7 @@ settingsDevMouseAsTouchDesc: 左键的按下、拖动和抬起都按手指处理
 settingsMouseAsTouchBanner: 鼠标正被当作触摸
 settingsDevGroupMediaMemory: 内存
 settingsDevMemoryUsage: 内存占用
-settingsDevMemorySummary: "Go 存活 {heap} · 媒体缓存 {media}"
+settingsDevMemorySummary: "Go 存活 {heap}，媒体缓存 {media}"
 settingsDevMemoryFree: 释放内存
 settingsDevMemoryFreed: 已释放空闲内存
 settingsDevMemoryClearCache: 清空缓存
@@ -1067,9 +1068,9 @@ settingsDevMemoryMetricHeapReleased: 已归还系统（不占物理内存）
 settingsDevMemoryMetricStacksRuntime: 协程栈与元数据
 settingsDevMemoryMetricGoroutines: 协程数
 settingsDevMemoryMetricMediaCache: 内存媒体缓存
-settingsDevMemoryMetricMediaCacheValue: "{bytes} / {maxBytes} · {items} / {maxItems}"
+settingsDevMemoryMetricMediaCacheValue: "{bytes} / {maxBytes}（{items} / {maxItems} 项）"
 settingsDevMemoryMetricState: 已加载房间与消息
-settingsDevMemoryMetricStateValue: "{rooms} 个房间 · {messages} 条消息"
+settingsDevMemoryMetricStateValue: "{rooms} 个房间，{messages} 条消息"
 settingsDevMemoryMetricOffline: 离线翻译引擎
 settingsDevMemoryOfflineLoaded: 已加载
 settingsDevMemoryOfflineUnloaded: 已卸载
@@ -1274,6 +1275,7 @@ memberRoleModerators: 版主
 memberRoleMembers: 成员
 roleCreator: 创建者
 roleMuted: 已禁言
+roleMutedUser: "{userID}（已禁言）"
 roleMutedLevel: "已禁言（{level}）"
 roleAdminLevel: "管理员（{level}）"
 roleModeratorLevel: "版主（{level}）"
@@ -1547,7 +1549,8 @@ attachNoFilesTitle: 暂无文件
 attachNoFilesDesc: 此房间中分享的文件会显示在这里。
 attachNoLinksTitle: 暂无链接
 attachNoLinksDesc: 此房间中分享的链接会显示在这里。
-attachLinkMeta: "{sender} · {time}"
+attachLinkMeta: "{sender}（{time}）"
+attachLinkSource: "{sender} 分享了 {host} 的链接（{time}）"
 attachViewImageLabel: 查看图片
 attachViewImage: 查看图片
 attachPlayVideoLabel: 播放视频
@@ -1561,7 +1564,7 @@ attachDownloadingLabel: 正在下载附件
 attachDownloading: 正在下载…
 attachDownloadingProgress: "正在下载 {downloaded} / {total}（{pct}%）"
 attachSaved: 已保存
-attachSavedWithMeta: "已保存 · {meta}"
+attachSavedWithMeta: "已保存：{meta}"
 attachCopyImage: 复制图片
 attachCopiedImage: 已复制图片
 attachCopyImageFailed: "无法复制图片：{err}"
@@ -1574,13 +1577,13 @@ dlNoTransfersDesc: 你从房间下载或上传到房间的文件会显示在这�
 dlProgress: "{downloaded} / {total}（{pct}%）"
 dlFailed: 下载失败
 dlFailedDetail: "下载失败：{err}"
-dlSavedWithSize: "{size} · 已保存"
+dlSavedWithSize: "已保存（{size}）"
 dlSavedToast: "已保存 {file}"
 dlOpenFailed: "无法打开文件：{err}"
 dlNoAppAvailable: 没有可打开此文件的应用
 dlFrom: 来自
 dlTo: 发往
-dlUploadedWithSize: "{size} · 已上传"
+dlUploadedWithSize: "已上传（{size}）"
 dlUploaded: 已上传
 dlShowInFolderLower: 在文件夹中显示
 dlShowInFolder: 在文件夹中显示
@@ -1592,7 +1595,7 @@ dlShareUnavailable: 没有可分享此文件的应用
 dlPause: 暂停
 dlResume: 继续
 dlPaused: 已暂停
-dlPausedProgress: "已暂停 · {downloaded} / {total}（{pct}%）"
+dlPausedProgress: "已暂停：{downloaded} / {total}（{pct}%）"
 dlCancelled: 已取消
 dlMoveToTrash: 移到回收站
 dlMovedToTrash: "已将 {file} 移到回收站"
@@ -1621,7 +1624,7 @@ uploadUploadingPct: "正在上传 {pct}%"
 uploadUploading: 正在上传…
 uploadFailed: 上传失败
 uploadTooLarge: "超过 {limit} 上限"
-uploadReadyWithSize: "{size} · 就绪"
+uploadReadyWithSize: "就绪（{size}）"
 uploadReady: 就绪
 uploadRetry: 重试上传
 uploadRemove: 移除
@@ -1645,8 +1648,8 @@ pickerNoStickerPacks: 没有可用的贴纸包
 pickerNoMatchingStickers: 没有匹配的贴纸
 reactionReactEmoji: "回应 {emoji}"
 reactionMore: 更多回应
-reactionReactedBy: "回应者 · {count}"
-receiptsReadBy: "已读 · {count}"
+reactionReactedBy: "回应者（{count}）"
+receiptsReadBy: "已读（{count}）"
 reactionRemove: 移除回应
 reactionAdd: 添加回应
 reactionSavePersonalPack: 保存到个人表情包
@@ -1768,7 +1771,8 @@ roomSettingsUpgradeFailed: "无法升级房间：{err}"
 roomSettingsUpgradedTo: "已升级到版本 {version}"
 
 # Composer suggestions
-suggestSpaceDesc: "空间 · {desc}"
+suggestSpaceDesc: "空间：{desc}"
+suggestBotCommand: "{bot}：{description}"
 
 # Device trust states
 trustVerified: 已验证
@@ -1870,7 +1874,8 @@ permDuplicateUser: 该用户已在列表中
 permCannotAddCreator: 房间创建者已拥有最高权限
 detailsPackItems:
   message: "{count, plural, other {# 项}}"
-detailsPackItemsLoaded: "{items} · 已订阅"
+detailsPackItemsLoaded: "{items}（已订阅）"
+detailsPackRoomItems: "{room}（{items}）"
 detailsPackLoad: 订阅
 detailsPackUnload: 退订
 detailsPackUpdateFailed: "无法更新贴纸包：{err}"
@@ -1959,7 +1964,7 @@ detailsResetTrustFailed: "无法重置密钥信任状态：{err}"
 detailsTrustedUpdatedKey: 已信任更新后的身份密钥
 detailsDevicesVerifiedSummary:
   message: "{total, plural, other {已验证 {verified} / # 台设备}}"
-detailsDeviceSub: "{deviceID} · {trust}"
+detailsDeviceSub: "{deviceID}（{trust}）"
 detailsDirectMessage: 私聊
 detailsStartDirectChat: 发起私聊
 
@@ -1987,7 +1992,7 @@ chatJumpToServerNotice: 跳转到通知
 chatKnockRequests: "{count, plural, other {# 人请求加入}}"
 chatReviewKnockRequests: 查看
 chatPinnedTitle: 置顶消息
-chatPinnedTitleOf: "置顶消息 · 第 {index} / {total} 条"
+chatPinnedTitleOf: "置顶消息（{index}/{total}）"
 chatAllPinned: 所有置顶消息
 chatHidePinned: 隐藏置顶消息
 chatTimelineOrderTitle: 消息顺序异常
@@ -2035,6 +2040,7 @@ chatJumpToMessage: 跳转到消息
 chatCancelReply: 取消回复
 chatDismissWarning: 忽略
 chatEmoteChoiceTitle: "选择 :{shortcode}: 要发送的图片"
+chatEmotePackRoom: "{pack}（{room}）"
 chatEmoteChoiceSendPlain: 纯文本发送
 chatJumpToEdited: 跳转到正在编辑的消息
 chatCancelEdit: 取消编辑
@@ -2111,20 +2117,21 @@ mediaPlaybackSpeed: 播放速度
 audioDockStop: 停止播放
 msgVideoFile: 视频文件
 msgFileAttachment: 文件附件
+msgFileSizeType: "{size}（{mime}）"
 msgOpenTarget: "打开 {target}"
 msgLocation: 位置
 msgLocationOfUser: "{name} 的位置"
-msgLocationDescriptionCoordinates: "{description} · {coordinates}"
+msgLocationDescriptionCoordinates: "{description}（{coordinates}）"
 msgLocationOpenMap: 在地图中打开
 msgPoll: 投票
 msgPollEnded: 投票已结束
 msgPollChooseUpTo: "最多选择 {count} 项"
 msgPollVotes: "{count} 票"
 msgPollVoters: "{count} 人已投票"
-msgPollVotesWithNote: "{votes} · {note}"
+msgPollVotesWithNote: "{votes}，{note}"
 msgPollResultsAtEnd: 投票结束后显示结果
 msgPollVoteToSee: 投票后可查看结果
-msgPollFinalResults: "最终结果 · {count} 人已投票"
+msgPollFinalResults: "最终结果：{count} 人已投票"
 msgPollEnd: 结束投票
 msgPollVoteFailed: "投票失败：{err}"
 msgPollEndFailed: "无法结束投票：{err}"
@@ -2215,6 +2222,7 @@ msgCustomReactionCount: "自定义回应 {count}"
 msgReactionCount: "回应 {emoji} {count}"
 threadReplyCount: "{count, plural, other {# 条回复}}"
 threadTitle: 话题
+threadNotificationTitle: "{room} 中的话题"
 threadBack: 返回聊天
 threadOpen: 打开话题
 threadReplyPlaceholder: 在话题中回复
@@ -2580,7 +2588,7 @@ settingsSecurityDbCache: 媒体与翻译缓存（cache.db）
 settingsSecurityDbEncrypted: 已加密
 settingsSecurityDbPlaintext: 未加密
 settingsSecurityDbMissing: 尚未创建
-settingsSecurityDbStatusSize: "{status} · {size}"
+settingsSecurityDbStatusSize: "{status}（{size}）"
 settingsSecurityPending: 待确认
 settingsSecurityMatrixEncryption: Matrix 加密
 settingsSecurityCrossSigningSetUp: 已设置交叉签名
@@ -2710,7 +2718,7 @@ personalImagePickFailed: "选择图片失败：{error}"
 
 stickerSubscriptionsTitle: 已订阅的贴纸包
 stickerSubscriptionsEmpty: 还没有订阅的贴纸包。
-stickerSubscriptionUnavailable: "{room} · 暂不可用"
+stickerSubscriptionUnavailable: "{room}（暂不可用）"
 stickerUnsubscribe: "退订 {name}"
 personalImageRemove: "移除 {name}"
 stickerExportProgress: "正在导出… {percent}%"
@@ -2767,7 +2775,7 @@ translationOfflineModels: "语言模型"
 translationOfflineModelsDescription: "英语已内置为中转语言。安装任意语言后即可离线互译。"
 translationOfflineNoModels: "尚未安装语言"
 translationOfflineInstalledSummary:
-  message: "{count, plural, other {已安装 # 种语言}} · {size}"
+  message: "{count, plural, other {已安装 # 种语言}}（{size}）"
 translationOfflineRefresh: "刷新语言列表"
 translationOfflineRefreshFailed: "无法刷新语言列表"
 translationOfflineShowAll: "显示全部语言"
@@ -2799,6 +2807,7 @@ translationLMStudio: "LM Studio"
 translationOpenAICompatible: "OpenAI 兼容服务"
 translationServiceAddress: "服务地址"
 translationModelChoice: "模型"
+translationProviderModel: "{provider}（{model}）"
 translationRefreshModels: "刷新模型"
 translationCredential: "访问密钥"
 translationConnected: "已连接"
@@ -2881,7 +2890,7 @@ networkProxyTest: 测试连接
 networkProxyTesting: 测试中…
 networkProxyApply: 应用
 networkProxyApplied: 代理设置已应用
-networkProxyConnected: "连接成功 · {latency}"
+networkProxyConnected: "连接成功（{latency}）"
 networkProxyErrInvalid: 请检查代理主机、端口和绕过列表
 networkProxyErrAuth: 代理认证失败
 networkProxyErrConnect: 无法连接到代理服务器
@@ -3006,6 +3015,7 @@ callLayoutSpotlight: 聚焦视图
 callPin: 固定画面
 callUnpin: 取消固定
 callScreenShareBadge: 屏幕共享
+callSharedScreen: "{name} 的屏幕"
 callYou: 你
 callNotices: 通话提示
 callCameraFailed: 无法使用摄像头
@@ -3057,10 +3067,10 @@ callStatsGroupConnection: 连接与加密
 callStatsGroupServers: 媒体服务器
 callStatsGroupAudio: 音频管线
 callStatsGroupPeers: 成员流明细
-callStatsAvgPeak: "平均 {avg} · 峰值 {peak}"
+callStatsAvgPeak: "平均 {avg}，峰值 {peak}"
 callStatsTopology: 连接模式
 callStatsEncryption: 媒体加密
-callStatsKeyIndex: "密钥 #{index}"
+callStatsEncryptionWithKey: "端到端加密（密钥 #{index}）"
 callStatsTransport: 传输路径
 callStatsProxy: 代理
 callStatsProxyActive: 已启用
@@ -3074,8 +3084,8 @@ callStatsAudioDevices: 音频设备
 callStatsAudioProcessing: 语音处理
 callStatsAudioHealth: 缓冲与恢复
 callStatsAudioLatency: 音频延迟
-callStatsAudioCounters: "采集丢帧 {drops} · 播放欠载 {underruns}"
-callStatsRecoveryCounters: "FEC 恢复 {fec} · PLC 补偿 {plc} · 重置 {resets}"
+callStatsAudioCounters: "采集丢帧 {drops}，播放欠载 {underruns}"
+callStatsRecoveryCounters: "FEC 恢复 {fec}，PLC 补偿 {plc}，重置 {resets}"
 callStatsNoPeers: 暂无远端媒体流
 callStatsBuffer: "缓冲 {value}"
 callStatsWaitingKey: 等待密钥
@@ -3113,12 +3123,14 @@ updateCheckFailed: 无法检查更新
 updateChecking: 正在检查…
 updateUpToDate: 已是最新版本
 updateDownloadFailed: 无法下载更新
-updateRowAvailable: "{size} · 有可用更新"
+updateRowAvailable: "有可用更新（{size}）"
 updateDownload: 下载
 updateInstalling: 正在安装…
-updateReadyRow: 已下载 · 重启后完成更新
+updateReadyRow: "已下载，重启后完成更新"
+updateVersionReady: "已下载 {version}，重启后完成更新"
 updateDetailsTitle: 有可用更新
 updateDetailsCurrent: "当前 {current}"
+updateVersionSize: "{version}（{size}）"
 updateLater: 稍后
 updateShowAll: 显示全部
 updateInstallFailed: 无法安装更新
@@ -3186,7 +3198,7 @@ transcriptionModels: "语音模型"
 transcriptionModelsDescription: "下载语言包以在本机离线转录语音消息。共享的语音活动检测与语种识别模型将自动安装。"
 transcriptionNoModels: "尚未安装语音模型"
 transcriptionInstalledSummary:
-  message: "{count, plural, other {已安装 # 个模型包}} · {size}"
+  message: "{count, plural, other {已安装 # 个模型包}}（{size}）"
 transcriptionShowAll: "显示全部模型包"
 transcriptionShowCommon: "显示常用模型包"
 transcriptionNoMatches: "没有匹配的模型包"

@@ -57,10 +57,7 @@ func (a *App) profileAbout(cx *core.Scope, testID string, body core.Node) core.N
 	}
 }
 
-// adwProfileStatusLine renders "status · trailing…" under a profile's bio:
-// the user's custom status message, then optional trailing facts (already
-// separated, e.g. a member avatar stack and "Encrypted"). Presence sits on
-// the address line instead. The line disappears when all parts are empty.
+// adwProfileStatusLine hides the row when both status and trailing facts are absent.
 func (a *App) adwProfileStatusLine(status func() string, trailing ...core.Node) core.Node {
 	hasStatus := func() bool { return strings.TrimSpace(status()) != "" }
 	children := []core.Node{
@@ -82,10 +79,7 @@ func (a *App) adwProfileStatusLine(status func() string, trailing ...core.Node) 
 			},
 		},
 	}
-	if len(trailing) > 0 {
-		children = append(children, core.Show{When: hasStatus, Then: func(*core.Scope) core.Node { return a.adwMetaSeparator() }})
-		children = append(children, trailing...)
-	}
+	children = append(children, trailing...)
 	return core.Show{
 		When: func() bool { return len(trailing) > 0 || hasStatus() },
 		Then: func(cx *core.Scope) core.Node {
@@ -130,14 +124,6 @@ func (a *App) userPresenceLabel(cx *core.Scope, uid id.UserID) func() string {
 
 func (a *App) userPresenceDot(uid id.UserID) func(theme.Roles) core.Color {
 	return func(p theme.Roles) core.Color { return presenceColor(p, a.userPresence(uid)) }
-}
-
-// adwMetaSeparator is the "·" between items on a profile header meta line.
-func (a *App) adwMetaSeparator() core.Node {
-	return core.Text{
-		Content: "·",
-		Style:   core.Style{FontSize: uiPt(12), Color: theme.ColorTextSubtle, FlexShrink: core.NoShrink},
-	}
 }
 
 // adwProfileName is the selectable display name at the top of a profile

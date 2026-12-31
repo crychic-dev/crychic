@@ -456,7 +456,10 @@ func (a *App) callTileDisplayName(cx *core.Scope, t callTile) string {
 		name = name + " (" + locales.CallYou(cx) + ")"
 	}
 	if t.Kind == callTileScreen {
-		return name + " · " + locales.CallScreenShareBadge(cx)
+		if name == "" {
+			return locales.CallScreenShareBadge(cx)
+		}
+		return locales.CallSharedScreen(cx, name)
 	}
 	return name
 }

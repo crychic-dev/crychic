@@ -71,7 +71,7 @@ func TestNetworkSettingsTabAndManualProxyFlow(t *testing.T) {
 
 	ui := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 760), nsgotest.Environment(core.Environment{Locale: "en-US"}))
 	a.openSettingsTab("storage")
-	settleNetworkUI(t, ui, "text:HTTP · 127.0.0.1:7890 (System)")
+	settleNetworkUI(t, ui, "text:HTTP 127.0.0.1:7890 (System)")
 
 	// Refreshing system proxy updates the detected summary live.
 	mu.Lock()
@@ -105,7 +105,7 @@ func TestNetworkSettingsTabAndManualProxyFlow(t *testing.T) {
 
 	// Test draft before applying.
 	ui.Press("id:network-proxy-test")
-	settleNetworkUI(t, ui, "text:Connected · 48 ms")
+	settleNetworkUI(t, ui, "text:Connected (48 ms)")
 	mu.Lock()
 	gotPrefs, gotPW, gotTarget := testedPrefs, testedPassword, testedTarget
 	mu.Unlock()
@@ -307,7 +307,7 @@ func TestLoginProxyDialogAndTarget(t *testing.T) {
 	ui.Find("id:network-proxy-mode")
 
 	ui.Press("id:network-proxy-test")
-	settleNetworkUI(t, ui, "text:Connected · 25 ms")
+	settleNetworkUI(t, ui, "text:Connected (25 ms)")
 	if seenTarget != "https://chat.example.org/_matrix/client/versions" {
 		t.Fatalf("login proxy test target = %q, want https://chat.example.org/_matrix/client/versions", seenTarget)
 	}

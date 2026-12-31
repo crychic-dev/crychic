@@ -596,7 +596,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 			_ = draftRev.Get()
 			v, err := strconv.Atoi(strings.TrimSpace(sig.Get()))
 			if err == nil && v < effectiveSendThreshold() {
-				return string(uid) + " · " + locales.RoleMuted(cx)
+				return locales.RoleMutedUser(cx, string(uid))
 			}
 			return string(uid)
 		}

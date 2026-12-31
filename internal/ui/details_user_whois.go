@@ -5,7 +5,6 @@ package ui
 
 import (
 	"context"
-	"strings"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"maunium.net/go/mautrix/id"
@@ -75,5 +74,5 @@ func whoisSessionSubtitle(cx *core.Scope, ws matrix.WhoisSession) string {
 	if ws.UserAgent != "" {
 		parts = append(parts, ws.UserAgent)
 	}
-	return strings.Join(parts, " · ")
+	return formatCompactList(cx, parts)
 }

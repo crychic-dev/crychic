@@ -54,7 +54,7 @@ func TestStatusPanelProxyRowAndProblem(t *testing.T) {
 	ui.Settle()
 	ui.Find("text:Proxy connection failed")
 	ui.Find("id:conn-proxy-row")
-	ui.Find("text:SOCKS5 · 127.0.0.1:1080")
+	ui.Find("text:SOCKS5 127.0.0.1:1080")
 
 	// Bypassed homeserver updates the proxy row summary to Bypassed (direct).
 	st.WithLock(func(s *state.Store) {

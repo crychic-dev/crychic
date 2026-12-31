@@ -165,6 +165,7 @@ leftBannerKicked: 你已被移出此房間
 leftBannerBannedBy: "你已被 {user} 封禁"
 leftBannerBanned: 你已被此房間封禁
 leftBannerReason: "原因：{reason}"
+leftStatusReason: "{status}：{reason}"
 inviteRowLabel: "{name} 的邀請"
 inviteListTitle: 房間邀請
 inviteListCount: "{count, plural, other {# 個房間邀請}}"
@@ -219,7 +220,7 @@ connSignInAgain: 重新登入
 connLatency: 延遲
 connTraffic: 流量
 connMeasuring: 正在測量
-connTotals: "已接收 {received} · 已傳送 {sent}"
+connTotals: "已接收 {received}，已傳送 {sent}"
 sidebarEditProfile: 編輯資料
 sidebarDevicesSecurity: 裝置與安全
 sidebarPreferences: 偏好設定
@@ -576,7 +577,7 @@ settingsSaveTimeZone: 儲存時區
 settingsClearTimeZone: 清除時區
 settingsTimeZoneUpdated: 時區已更新
 settingsTimeZoneCleared: 時區已清除
-settingsTimeZonePreview: "{time} · {offset}"
+settingsTimeZonePreview: "{time}（{offset}）"
 settingsBio: 個人簡介
 settingsBioPlaceholder: 寫一段個人簡介
 settingsSaveBio: 儲存個人簡介
@@ -732,7 +733,7 @@ settingsStorageOfLimit: "已用 {size}，上限 {limit}"
 settingsStorageOfLimitAllAccounts: "已用 {size}，上限 {limit}，全部帳號共 {total}"
 settingsStorageUsed: "已用 {size}"
 settingsStorageUsedAllAccounts: "已用 {size}，全部帳號共 {total}"
-settingsStorageUsage: "{size} · {count, plural, other {# 項}}"
+settingsStorageUsage: "{size}（{count, plural, other {# 項}}）"
 settingsStorageNoItems: 無內容
 settingsStorageKindPhotos: 圖片
 settingsStorageKindVideos: 影片
@@ -751,8 +752,8 @@ settingsStorageClearFailed: 無法清除快取媒體
 settingsStorageGroupHistory: 訊息歷史
 settingsStorageCachedMessages: 已快取訊息
 settingsStorageHistoryRetention: 歷史保留時間
-settingsStorageHistoryUsage: "{size} · {count, plural, other {# 條訊息}}"
-settingsStorageHistoryUsageAllAccounts: "{size} · {count, plural, other {# 條訊息}}，全部帳號共 {total}"
+settingsStorageHistoryUsage: "{size}（{count, plural, other {# 條訊息}}）"
+settingsStorageHistoryUsageAllAccounts: "{size}（{count, plural, other {# 條訊息}}），全部帳號共 {total}"
 settingsStorageNoMessages: 無訊息
 settingsStorageNoHistoryChats: 沒有來自聊天的快取訊息
 settingsStorageHistoryCleared: 訊息歷史已清除
@@ -884,9 +885,9 @@ settingsServerCauseNoSlidingSync: 伺服器不提供快速同步
 settingsServerGroupOverview: 概覽
 settingsServerConnection: 連線安全
 settingsServerConnectionPlain: 未加密（HTTP）
-settingsServerConnectionEncrypted: HTTPS · 證書已驗證
-settingsServerCertificatePending: HTTPS · 證書待驗證
-settingsServerCertificateError: HTTPS · 證書驗證失敗
+settingsServerConnectionEncrypted: "HTTPS（證書已驗證）"
+settingsServerCertificatePending: "HTTPS（證書待驗證）"
+settingsServerCertificateError: "HTTPS（證書驗證失敗）"
 settingsServerName: 伺服器名
 settingsServerCopyName: 複製伺服器名
 settingsServerCopiedName: 已複製伺服器名
@@ -1033,7 +1034,7 @@ settingsDevMouseAsTouchDesc: 左鍵的按下、拖曳和放開都按手指處理
 settingsMouseAsTouchBanner: 滑鼠正被當作觸控
 settingsDevGroupMediaMemory: 記憶體
 settingsDevMemoryUsage: 記憶體佔用
-settingsDevMemorySummary: "Go 存活 {heap} · 媒體快取 {media}"
+settingsDevMemorySummary: "Go 存活 {heap}，媒體快取 {media}"
 settingsDevMemoryFree: 釋放記憶體
 settingsDevMemoryFreed: 已釋放空閒記憶體
 settingsDevMemoryClearCache: 清空快取
@@ -1067,9 +1068,9 @@ settingsDevMemoryMetricHeapReleased: 已歸還系統（不佔實體記憶體）
 settingsDevMemoryMetricStacksRuntime: 協程棧與後設資料
 settingsDevMemoryMetricGoroutines: 協程數
 settingsDevMemoryMetricMediaCache: 記憶體媒體快取
-settingsDevMemoryMetricMediaCacheValue: "{bytes} / {maxBytes} · {items} / {maxItems}"
+settingsDevMemoryMetricMediaCacheValue: "{bytes} / {maxBytes}（{items} / {maxItems} 項）"
 settingsDevMemoryMetricState: 已載入房間與訊息
-settingsDevMemoryMetricStateValue: "{rooms} 個房間 · {messages} 條訊息"
+settingsDevMemoryMetricStateValue: "{rooms} 個房間，{messages} 條訊息"
 settingsDevMemoryMetricOffline: 離線翻譯引擎
 settingsDevMemoryOfflineLoaded: 已載入
 settingsDevMemoryOfflineUnloaded: 已解除安裝
@@ -1274,6 +1275,7 @@ memberRoleModerators: 版主
 memberRoleMembers: 成員
 roleCreator: 建立者
 roleMuted: 已禁言
+roleMutedUser: "{userID}（已禁言）"
 roleMutedLevel: "已禁言（{level}）"
 roleAdminLevel: "管理員（{level}）"
 roleModeratorLevel: "版主（{level}）"
@@ -1547,7 +1549,8 @@ attachNoFilesTitle: 暫無檔案
 attachNoFilesDesc: 此房間中分享的檔案會顯示在這裡。
 attachNoLinksTitle: 暫無連結
 attachNoLinksDesc: 此房間中分享的連結會顯示在這裡。
-attachLinkMeta: "{sender} · {time}"
+attachLinkMeta: "{sender}（{time}）"
+attachLinkSource: "{sender} 分享了 {host} 的連結（{time}）"
 attachViewImageLabel: 檢視圖片
 attachViewImage: 檢視圖片
 attachPlayVideoLabel: 播放影片
@@ -1561,7 +1564,7 @@ attachDownloadingLabel: 正在下載附件
 attachDownloading: 正在下載…
 attachDownloadingProgress: "正在下載 {downloaded} / {total}（{pct}%）"
 attachSaved: 已儲存
-attachSavedWithMeta: "已儲存 · {meta}"
+attachSavedWithMeta: "已儲存：{meta}"
 attachCopyImage: 複製圖片
 attachCopiedImage: 已複製圖片
 attachCopyImageFailed: "無法複製圖片：{err}"
@@ -1574,13 +1577,13 @@ dlNoTransfersDesc: 你從房間下載或上傳到房間的檔案會顯示在這�
 dlProgress: "{downloaded} / {total}（{pct}%）"
 dlFailed: 下載失敗
 dlFailedDetail: "下載失敗：{err}"
-dlSavedWithSize: "{size} · 已儲存"
+dlSavedWithSize: "已儲存（{size}）"
 dlSavedToast: "已儲存 {file}"
 dlOpenFailed: "無法開啟檔案：{err}"
 dlNoAppAvailable: 沒有可開啟此檔案的應用
 dlFrom: 來自
 dlTo: 發往
-dlUploadedWithSize: "{size} · 已上傳"
+dlUploadedWithSize: "已上傳（{size}）"
 dlUploaded: 已上傳
 dlShowInFolderLower: 在資料夾中顯示
 dlShowInFolder: 在資料夾中顯示
@@ -1592,7 +1595,7 @@ dlShareUnavailable: 沒有可分享此檔案的應用
 dlPause: 暫停
 dlResume: 繼續
 dlPaused: 已暫停
-dlPausedProgress: "已暫停 · {downloaded} / {total}（{pct}%）"
+dlPausedProgress: "已暫停：{downloaded} / {total}（{pct}%）"
 dlCancelled: 已取消
 dlMoveToTrash: 移到垃圾桶
 dlMovedToTrash: "已將 {file} 移到垃圾桶"
@@ -1621,7 +1624,7 @@ uploadUploadingPct: "正在上傳 {pct}%"
 uploadUploading: 正在上傳…
 uploadFailed: 上傳失敗
 uploadTooLarge: "超過 {limit} 上限"
-uploadReadyWithSize: "{size} · 就緒"
+uploadReadyWithSize: "就緒（{size}）"
 uploadReady: 就緒
 uploadRetry: 重試上傳
 uploadRemove: 移除
@@ -1645,8 +1648,8 @@ pickerNoStickerPacks: 沒有可用的貼紙包
 pickerNoMatchingStickers: 沒有匹配的貼紙
 reactionReactEmoji: "回應 {emoji}"
 reactionMore: 更多回應
-reactionReactedBy: "回應者 · {count}"
-receiptsReadBy: "已讀 · {count}"
+reactionReactedBy: "回應者（{count}）"
+receiptsReadBy: "已讀（{count}）"
 reactionRemove: 移除回應
 reactionAdd: 添加回應
 reactionSavePersonalPack: 儲存到個人表情包
@@ -1768,7 +1771,8 @@ roomSettingsUpgradeFailed: "無法升級房間：{err}"
 roomSettingsUpgradedTo: "已升級到版本 {version}"
 
 # Composer suggestions
-suggestSpaceDesc: "空間 · {desc}"
+suggestSpaceDesc: "空間：{desc}"
+suggestBotCommand: "{bot}：{description}"
 
 # Device trust states
 trustVerified: 已驗證
@@ -1870,7 +1874,8 @@ permDuplicateUser: 該使用者已在列表中
 permCannotAddCreator: 房間建立者已擁有最高許可權
 detailsPackItems:
   message: "{count, plural, other {# 項}}"
-detailsPackItemsLoaded: "{items} · 已訂閱"
+detailsPackItemsLoaded: "{items}（已訂閱）"
+detailsPackRoomItems: "{room}（{items}）"
 detailsPackLoad: 訂閱
 detailsPackUnload: 退訂
 detailsPackUpdateFailed: "無法更新貼紙包：{err}"
@@ -1959,7 +1964,7 @@ detailsResetTrustFailed: "無法重置金鑰信任狀態：{err}"
 detailsTrustedUpdatedKey: 已信任更新後的身份金鑰
 detailsDevicesVerifiedSummary:
   message: "{total, plural, other {已驗證 {verified} / # 臺裝置}}"
-detailsDeviceSub: "{deviceID} · {trust}"
+detailsDeviceSub: "{deviceID}（{trust}）"
 detailsDirectMessage: 私聊
 detailsStartDirectChat: 發起私聊
 
@@ -1987,7 +1992,7 @@ chatJumpToServerNotice: 跳轉到通知
 chatKnockRequests: "{count, plural, other {# 人請求加入}}"
 chatReviewKnockRequests: 檢視
 chatPinnedTitle: 置頂訊息
-chatPinnedTitleOf: "置頂訊息 · 第 {index} / {total} 條"
+chatPinnedTitleOf: "置頂訊息（{index}/{total}）"
 chatAllPinned: 所有置頂訊息
 chatHidePinned: 隱藏置頂訊息
 chatTimelineOrderTitle: 訊息順序異常
@@ -2035,6 +2040,7 @@ chatJumpToMessage: 跳轉到訊息
 chatCancelReply: 取消回覆
 chatDismissWarning: 忽略
 chatEmoteChoiceTitle: "選擇 :{shortcode}: 要傳送的圖片"
+chatEmotePackRoom: "{pack}（{room}）"
 chatEmoteChoiceSendPlain: 純文本傳送
 chatJumpToEdited: 跳轉到正在編輯的訊息
 chatCancelEdit: 取消編輯
@@ -2111,20 +2117,21 @@ mediaPlaybackSpeed: 播放速度
 audioDockStop: 停止播放
 msgVideoFile: 影片檔案
 msgFileAttachment: 檔案附件
+msgFileSizeType: "{size}（{mime}）"
 msgOpenTarget: "開啟 {target}"
 msgLocation: 位置
 msgLocationOfUser: "{name} 的位置"
-msgLocationDescriptionCoordinates: "{description} · {coordinates}"
+msgLocationDescriptionCoordinates: "{description}（{coordinates}）"
 msgLocationOpenMap: 在地圖中開啟
 msgPoll: 投票
 msgPollEnded: 投票已結束
 msgPollChooseUpTo: "最多選擇 {count} 項"
 msgPollVotes: "{count} 票"
 msgPollVoters: "{count} 人已投票"
-msgPollVotesWithNote: "{votes} · {note}"
+msgPollVotesWithNote: "{votes}，{note}"
 msgPollResultsAtEnd: 投票結束後顯示結果
 msgPollVoteToSee: 投票後可檢視結果
-msgPollFinalResults: "最終結果 · {count} 人已投票"
+msgPollFinalResults: "最終結果：{count} 人已投票"
 msgPollEnd: 結束投票
 msgPollVoteFailed: "投票失敗：{err}"
 msgPollEndFailed: "無法結束投票：{err}"
@@ -2215,6 +2222,7 @@ msgCustomReactionCount: "自定義回應 {count}"
 msgReactionCount: "回應 {emoji} {count}"
 threadReplyCount: "{count, plural, other {# 條回覆}}"
 threadTitle: 話題
+threadNotificationTitle: "{room} 中的話題"
 threadBack: 返回聊天
 threadOpen: 開啟話題
 threadReplyPlaceholder: 在話題中回覆
@@ -2580,7 +2588,7 @@ settingsSecurityDbCache: 媒體與翻譯快取（cache.db）
 settingsSecurityDbEncrypted: 已加密
 settingsSecurityDbPlaintext: 未加密
 settingsSecurityDbMissing: 尚未建立
-settingsSecurityDbStatusSize: "{status} · {size}"
+settingsSecurityDbStatusSize: "{status}（{size}）"
 settingsSecurityPending: 待確認
 settingsSecurityMatrixEncryption: Matrix 加密
 settingsSecurityCrossSigningSetUp: 已設定交叉簽名
@@ -2710,7 +2718,7 @@ personalImagePickFailed: "選擇圖片失敗：{error}"
 
 stickerSubscriptionsTitle: 已訂閱的貼紙包
 stickerSubscriptionsEmpty: 還沒有訂閱的貼紙包。
-stickerSubscriptionUnavailable: "{room} · 暫不可用"
+stickerSubscriptionUnavailable: "{room}（暫不可用）"
 stickerUnsubscribe: "退訂 {name}"
 personalImageRemove: "移除 {name}"
 stickerExportProgress: "正在匯出… {percent}%"
@@ -2767,7 +2775,7 @@ translationOfflineModels: "語言模型"
 translationOfflineModelsDescription: "英語已內建為中轉語言。安裝任意語言後即可離線互譯。"
 translationOfflineNoModels: "尚未安裝語言"
 translationOfflineInstalledSummary:
-  message: "{count, plural, other {已安裝 # 種語言}} · {size}"
+  message: "{count, plural, other {已安裝 # 種語言}}（{size}）"
 translationOfflineRefresh: "重新整理語言列表"
 translationOfflineRefreshFailed: "無法重新整理語言列表"
 translationOfflineShowAll: "顯示全部語言"
@@ -2799,6 +2807,7 @@ translationLMStudio: "LM Studio"
 translationOpenAICompatible: "OpenAI 相容服務"
 translationServiceAddress: "服務地址"
 translationModelChoice: "模型"
+translationProviderModel: "{provider}（{model}）"
 translationRefreshModels: "重新整理模型"
 translationCredential: "訪問金鑰"
 translationConnected: "已連線"
@@ -2881,7 +2890,7 @@ networkProxyTest: 測試連線
 networkProxyTesting: 測試中…
 networkProxyApply: 應用
 networkProxyApplied: 代理設定已應用
-networkProxyConnected: "連線成功 · {latency}"
+networkProxyConnected: "連線成功（{latency}）"
 networkProxyErrInvalid: 請檢查代理主機、埠和繞過列表
 networkProxyErrAuth: 代理認證失敗
 networkProxyErrConnect: 無法連線到代理伺服器
@@ -3006,6 +3015,7 @@ callLayoutSpotlight: 聚焦檢視
 callPin: 固定畫面
 callUnpin: 取消固定
 callScreenShareBadge: 螢幕共享
+callSharedScreen: "{name} 的螢幕"
 callYou: 你
 callNotices: 通話提示
 callCameraFailed: 無法使用攝像頭
@@ -3057,10 +3067,10 @@ callStatsGroupConnection: 連線與加密
 callStatsGroupServers: 媒體伺服器
 callStatsGroupAudio: 音訊管線
 callStatsGroupPeers: 成員串流明細
-callStatsAvgPeak: "平均 {avg} · 峰值 {peak}"
+callStatsAvgPeak: "平均 {avg}，峰值 {peak}"
 callStatsTopology: 連線模式
 callStatsEncryption: 媒體加密
-callStatsKeyIndex: "金鑰 #{index}"
+callStatsEncryptionWithKey: "端對端加密（金鑰 #{index}）"
 callStatsTransport: 傳輸路徑
 callStatsProxy: 代理
 callStatsProxyActive: 已啟用
@@ -3074,8 +3084,8 @@ callStatsAudioDevices: 音訊裝置
 callStatsAudioProcessing: 語音處理
 callStatsAudioHealth: 緩衝與恢復
 callStatsAudioLatency: 音訊延遲
-callStatsAudioCounters: "擷取掉幀 {drops} · 播放欠載 {underruns}"
-callStatsRecoveryCounters: "FEC 恢復 {fec} · PLC 補償 {plc} · 重置 {resets}"
+callStatsAudioCounters: "擷取掉幀 {drops}，播放欠載 {underruns}"
+callStatsRecoveryCounters: "FEC 恢復 {fec}，PLC 補償 {plc}，重置 {resets}"
 callStatsNoPeers: 尚無遠端媒體串流
 callStatsBuffer: "緩衝 {value}"
 callStatsWaitingKey: 等待金鑰
@@ -3113,12 +3123,14 @@ updateCheckFailed: 無法檢查更新
 updateChecking: 正在檢查…
 updateUpToDate: 已是最新版本
 updateDownloadFailed: 無法下載更新
-updateRowAvailable: "{size} · 有可用更新"
+updateRowAvailable: "有可用更新（{size}）"
 updateDownload: 下載
 updateInstalling: 正在安裝…
-updateReadyRow: 已下載 · 重新啟動後完成更新
+updateReadyRow: "已下載，重新啟動後完成更新"
+updateVersionReady: "已下載 {version}，重新啟動後完成更新"
 updateDetailsTitle: 有可用更新
 updateDetailsCurrent: "目前 {current}"
+updateVersionSize: "{version}（{size}）"
 updateLater: 稍後
 updateShowAll: 顯示全部
 updateInstallFailed: 無法安裝更新
@@ -3186,7 +3198,7 @@ transcriptionModels: "語音模型"
 transcriptionModelsDescription: "下載語言套件以在本機離線轉錄語音訊息。共享的語音活動偵測與語種辨識模型會自動安裝。"
 transcriptionNoModels: "尚未安裝語音模型"
 transcriptionInstalledSummary:
-  message: "{count, plural, other {已安裝 # 個模型套件}} · {size}"
+  message: "{count, plural, other {已安裝 # 個模型套件}}（{size}）"
 transcriptionShowAll: "顯示全部模型套件"
 transcriptionShowCommon: "顯示常用模型套件"
 transcriptionNoMatches: "沒有符合的模型套件"

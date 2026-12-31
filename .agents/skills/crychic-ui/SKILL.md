@@ -21,6 +21,7 @@ Follow the [GNOME HIG](https://developer.gnome.org/hig/) and Libadwaita visual l
   - When a container is required (attachment cards, upload chips, download rows, circular buttons): neutral `Hover` / `Fill`, no border, monochrome icon.
   - Reserve accent color for: one solid `.suggested-action` per view (`OnAccent`, no border), `ProgressRing`, focus rings, links, selection/unread indicators, and the ring around the avatar of a speaking call member.
 - **Colors by role**: read `theme.Roles` from `a.roles()`. Keep scheme slot names (Catppuccin names) inside `internal/theme`; derive new roles in `theme.Derive`.
+- **No middle dots (`·`) as UI separators**: use layout gaps between elements, group related metrics, and write natural localized text for a single label. Preserve punctuation in names, user content, and languages such as Japanese.
 - **No em dashes (`—`)** in user-facing text. `internal/locales/locales_test.go` enforces this across catalog YAML files.
 - **No implementation jargon** in user-facing text: never mention libraries, frameworks, databases, or schema details.
 

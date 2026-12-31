@@ -18,7 +18,7 @@ import (
 
 // emoteCandidateLabels names each candidate by its pack, adding the pack's
 // room where two candidates come from packs with the same name.
-func emoteCandidateLabels(cands []matrix.EmoteCandidate) []string {
+func emoteCandidateLabels(msgs locales.Messages, cands []matrix.EmoteCandidate) []string {
 	names := make(map[string]int, len(cands))
 	for _, c := range cands {
 		if c.Unicode == "" {
@@ -32,7 +32,7 @@ func emoteCandidateLabels(cands []matrix.EmoteCandidate) []string {
 		}
 		labels[i] = c.PackName
 		if names[c.PackName] > 1 && c.RoomName != "" && c.RoomName != c.PackName {
-			labels[i] += " · " + c.RoomName
+			labels[i] = msgs.ChatEmotePackRoom(c.PackName, c.RoomName)
 		}
 	}
 	return labels
@@ -54,7 +54,7 @@ func (a *App) composerEmoteChoiceBar(cx *core.Scope, cs *composerState) core.Nod
 				if pending == nil {
 					return nil
 				}
-				labels := emoteCandidateLabels(pending.choice.Candidates)
+				labels := emoteCandidateLabels(locales.For(cx), pending.choice.Candidates)
 				emojiLabel := locales.PickerTabEmoji(cx)
 				out := make([]emoteChoiceItem, len(labels))
 				for i, c := range pending.choice.Candidates {

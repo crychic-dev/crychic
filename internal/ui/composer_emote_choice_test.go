@@ -9,6 +9,7 @@ import (
 	"testing"
 	"testing/synctest"
 
+	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/state"
 )
@@ -31,13 +32,13 @@ func TestComposerAsksWhichImageAnAmbiguousShortcodeMeans(t *testing.T) {
 		for _, n := range app.Query("id:composer-emote-choice-option") {
 			labels = append(labels, n.Props.Label)
 		}
-		want := []string{"Cats · Cat Club", "Cats · Cat Corner", "Dogs", "Emoji"}
+		want := []string{"Cats (Cat Club)", "Cats (Cat Corner)", "Dogs", "Emoji"}
 		if !slices.Equal(labels, want) {
 			t.Fatalf("options = %v, want %v", labels, want)
 		}
 
 		// Choosing the second Cats pack fixes every :wave: and moves on to :bark:.
-		app.Press("label:Cats · Cat Corner")
+		app.Press("label:Cats (Cat Corner)")
 		app.Advance(0)
 		spy.assertNone(t, app)
 		corner := index.TokenFor(packs[1], packs[1].Emojis[0])
@@ -254,7 +255,7 @@ func TestDraftRendersEmotes(t *testing.T) {
 }
 
 func TestEmoteCandidateLabels(t *testing.T) {
-	got := emoteCandidateLabels([]matrix.EmoteCandidate{
+	got := emoteCandidateLabels(locales.In("en"), []matrix.EmoteCandidate{
 		{PackName: "Cats", RoomName: "Cat Club"},
 		{PackName: "Cats", RoomName: "Cat Corner"},
 		{PackName: "Personal"},
@@ -262,7 +263,7 @@ func TestEmoteCandidateLabels(t *testing.T) {
 		{PackName: "Same", RoomName: "Same"},
 		{PackName: "Same", RoomName: "Other"},
 	})
-	want := []string{"Cats · Cat Club", "Cats · Cat Corner", "Personal", "Dogs", "Same", "Same · Other"}
+	want := []string{"Cats (Cat Club)", "Cats (Cat Corner)", "Personal", "Dogs", "Same", "Same (Other)"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("labels = %v, want %v", got, want)
 	}

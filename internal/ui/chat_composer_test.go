@@ -236,16 +236,16 @@ func TestPinnedMessageBarCycleAndHide(t *testing.T) {
 	if len(app.Query("id:pinned-message-bar")) != 1 {
 		t.Fatalf("expected pinned-message-bar")
 	}
-	if len(app.Query("text:Pinned message · 1 of 2")) != 1 {
-		t.Fatalf("expected 'Pinned message · 1 of 2'")
+	if len(app.Query("text:Pinned message (1 of 2)")) != 1 {
+		t.Fatalf("expected 'Pinned message (1 of 2)'")
 	}
 	app.Press("label:Jump to pinned message")
 	app.Advance(0)
 	if got := a.highlightedEvent.Get(); got != "$p2" {
 		t.Fatalf("expected clicking pinned bar to jump to $p2, got %q", got)
 	}
-	if len(app.Query("text:Pinned message · 2 of 2")) != 1 {
-		t.Fatalf("expected pinned bar to cycle to 'Pinned message · 2 of 2'")
+	if len(app.Query("text:Pinned message (2 of 2)")) != 1 {
+		t.Fatalf("expected pinned bar to cycle to 'Pinned message (2 of 2)'")
 	}
 
 	// Clicking All pinned messages opens the Pinned Messages modal.

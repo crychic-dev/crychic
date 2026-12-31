@@ -357,7 +357,9 @@ func (s *settingsState) discoverPacksPage(cx *core.Scope) core.Node {
 							rows = append(rows, a.adwActionRowWithPrefixFunc(cx,
 								core.Icon{SVG: lucide.Sticker(), Style: core.Style{FontSize: uiPt(24), Color: theme.ColorTextMuted, FlexShrink: core.NoShrink}},
 								func() string { return p.Name },
-								func() string { return p.RoomName + " · " + locales.DetailsPackItems(cx, p.Count) },
+								func() string {
+									return locales.DetailsPackRoomItems(cx, p.RoomName, locales.DetailsPackItems(cx, p.Count))
+								},
 								a.adwCompactButtonBusy(cx, func() string {
 									if pack.Watched {
 										return locales.ImagePackTabSubscribed(cx)
@@ -473,7 +475,7 @@ func (a *App) subscribedPackRow(cx *core.Scope, pack matrix.ImagePackSubscriptio
 			return locales.StickerSubscriptionUnavailable(cx, pack.RoomName)
 		}
 		if pack.Count > 0 {
-			return pack.RoomName + " · " + locales.DetailsPackItems(cx, pack.Count)
+			return locales.DetailsPackRoomItems(cx, pack.RoomName, locales.DetailsPackItems(cx, pack.Count))
 		}
 		return pack.RoomName
 	}

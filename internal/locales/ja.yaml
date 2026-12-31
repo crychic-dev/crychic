@@ -170,6 +170,7 @@ leftBannerKicked: このルームから除外されました
 leftBannerBannedBy: "{user} に BAN されました"
 leftBannerBanned: このルームから BAN されました
 leftBannerReason: "理由：{reason}"
+leftStatusReason: "{status}：{reason}"
 inviteRowLabel: "{name} への招待"
 inviteListTitle: ルームへの招待
 inviteListCount: "{count, plural, other {# 件のルーム招待}}"
@@ -224,7 +225,7 @@ connSignInAgain: 再度ログイン
 connLatency: レイテンシー
 connTraffic: トラフィック
 connMeasuring: 計測中
-connTotals: "受信 {received} · 送信 {sent}"
+connTotals: "受信 {received}、送信 {sent}"
 sidebarEditProfile: プロフィールを編集
 sidebarDevicesSecurity: デバイスとセキュリティ
 sidebarPreferences: 環境設定
@@ -586,7 +587,7 @@ settingsSaveTimeZone: タイムゾーンを保存
 settingsClearTimeZone: タイムゾーンをクリア
 settingsTimeZoneUpdated: タイムゾーンを更新しました
 settingsTimeZoneCleared: タイムゾーンをクリアしました
-settingsTimeZonePreview: "{time} · {offset}"
+settingsTimeZonePreview: "{time}（{offset}）"
 settingsBio: 自己紹介
 settingsBioPlaceholder: 短い自己紹介を入力
 settingsSaveBio: 自己紹介を保存
@@ -742,7 +743,7 @@ settingsStorageOfLimit: "{size} / {limit}"
 settingsStorageOfLimitAllAccounts: "{size} / {limit}（全アカウント合計 {total}）"
 settingsStorageUsed: "{size} 使用中"
 settingsStorageUsedAllAccounts: "{size} 使用中（全アカウント合計 {total}）"
-settingsStorageUsage: "{size} · {count, plural, other {# 件の項目}}"
+settingsStorageUsage: "{size}（{count, plural, other {# 件の項目}}）"
 settingsStorageNoItems: 項目なし
 settingsStorageKindPhotos: 写真
 settingsStorageKindVideos: 動画
@@ -761,8 +762,8 @@ settingsStorageClearFailed: キャッシュメディアをクリアできませ�
 settingsStorageGroupHistory: メッセージ履歴
 settingsStorageCachedMessages: キャッシュ済みメッセージ
 settingsStorageHistoryRetention: 履歴保持期間
-settingsStorageHistoryUsage: "{size} · {count, plural, other {# 件のメッセージ}}"
-settingsStorageHistoryUsageAllAccounts: "{size} · {count, plural, other {# 件のメッセージ}}（全アカウント合計 {total}）"
+settingsStorageHistoryUsage: "{size}（{count, plural, other {# 件のメッセージ}}）"
+settingsStorageHistoryUsageAllAccounts: "{size}、{count, plural, other {# 件のメッセージ}}（全アカウント合計 {total}）"
 settingsStorageNoMessages: メッセージなし
 settingsStorageNoHistoryChats: チャットのキャッシュ済みメッセージはありません
 settingsStorageHistoryCleared: メッセージ履歴をクリアしました
@@ -894,9 +895,9 @@ settingsServerCauseNoSlidingSync: サーバーが高速同期を提供してい�
 settingsServerGroupOverview: 概要
 settingsServerConnection: 接続のセキュリティ
 settingsServerConnectionPlain: 暗号化なし（HTTP）
-settingsServerConnectionEncrypted: HTTPS · 証明書は検証済み
-settingsServerCertificatePending: HTTPS · 証明書は未検証
-settingsServerCertificateError: HTTPS · 証明書の検証に失敗
+settingsServerConnectionEncrypted: "HTTPS（証明書は検証済み）"
+settingsServerCertificatePending: "HTTPS（証明書は未検証）"
+settingsServerCertificateError: "HTTPS（証明書の検証に失敗）"
 settingsServerName: サーバー名
 settingsServerCopyName: サーバー名をコピー
 settingsServerCopiedName: サーバー名をコピーしました
@@ -1043,7 +1044,7 @@ settingsDevMouseAsTouchDesc: 左ボタンで指と同じように押す、ドラ
 settingsMouseAsTouchBanner: マウスをタッチ操作として使用中
 settingsDevGroupMediaMemory: メモリー
 settingsDevMemoryUsage: メモリー使用量
-settingsDevMemorySummary: "Go ライブ {heap} · メディアキャッシュ {media}"
+settingsDevMemorySummary: "Go ライブ {heap}、メディアキャッシュ {media}"
 settingsDevMemoryFree: メモリーを解放
 settingsDevMemoryFreed: 未使用のメモリーを解放しました
 settingsDevMemoryClearCache: キャッシュをクリア
@@ -1077,9 +1078,9 @@ settingsDevMemoryMetricHeapReleased: OS に返却済み（RAM 外）
 settingsDevMemoryMetricStacksRuntime: スタックとメタデータ
 settingsDevMemoryMetricGoroutines: ゴルーチン
 settingsDevMemoryMetricMediaCache: メディアのメモリーキャッシュ
-settingsDevMemoryMetricMediaCacheValue: "{bytes} / {maxBytes} · {items} / {maxItems}"
+settingsDevMemoryMetricMediaCacheValue: "{bytes} / {maxBytes}（{items} / {maxItems} 件）"
 settingsDevMemoryMetricState: 読み込み済みのルームとメッセージ
-settingsDevMemoryMetricStateValue: "{rooms, plural, other {# 件のルーム}} · {messages, plural, other {# 件のメッセージ}}"
+settingsDevMemoryMetricStateValue: "{rooms, plural, other {# 件のルーム}}、{messages, plural, other {# 件のメッセージ}}"
 settingsDevMemoryMetricOffline: オフライン翻訳エンジン
 settingsDevMemoryOfflineLoaded: 読み込み済み
 settingsDevMemoryOfflineUnloaded: 未読み込み
@@ -1284,6 +1285,7 @@ memberRoleModerators: モデレーター
 memberRoleMembers: メンバー
 roleCreator: 作成者
 roleMuted: ミュート
+roleMutedUser: "{userID}（ミュート）"
 roleMutedLevel: "ミュート（{level}）"
 roleAdminLevel: "管理者（{level}）"
 roleModeratorLevel: "モデレーター（{level}）"
@@ -1557,7 +1559,8 @@ attachNoFilesTitle: ファイルなし
 attachNoFilesDesc: このルームで共有されたファイルがここに表示されます。
 attachNoLinksTitle: リンクなし
 attachNoLinksDesc: このルームで共有されたリンクがここに表示されます。
-attachLinkMeta: "{sender} · {time}"
+attachLinkMeta: "{sender}（{time}）"
+attachLinkSource: "{host}、{sender} が共有（{time}）"
 attachViewImageLabel: 画像を表示
 attachViewImage: 画像を表示
 attachPlayVideoLabel: 動画を再生
@@ -1571,7 +1574,7 @@ attachDownloadingLabel: 添付ファイルをダウンロード中
 attachDownloading: ダウンロード中…
 attachDownloadingProgress: "ダウンロード中 {downloaded} / {total}（{pct}%）"
 attachSaved: 保存済み
-attachSavedWithMeta: "保存済み · {meta}"
+attachSavedWithMeta: "保存済み：{meta}"
 attachCopyImage: 画像をコピー
 attachCopiedImage: 画像をコピーしました
 attachCopyImageFailed: "画像をコピーできませんでした：{err}"
@@ -1584,13 +1587,13 @@ dlNoTransfersDesc: ルームからダウンロードしたファイルや、ル�
 dlProgress: "{downloaded} / {total}（{pct}%）"
 dlFailed: ダウンロードに失敗しました
 dlFailedDetail: "ダウンロードに失敗しました：{err}"
-dlSavedWithSize: "{size} · 保存済み"
+dlSavedWithSize: "保存済み（{size}）"
 dlSavedToast: "{file} を保存しました"
 dlOpenFailed: "ファイルを開けませんでした：{err}"
 dlNoAppAvailable: このファイルを開けるアプリがありません
 dlFrom: 送信元
 dlTo: 送信先
-dlUploadedWithSize: "{size} · アップロード済み"
+dlUploadedWithSize: "アップロード済み（{size}）"
 dlUploaded: アップロード済み
 dlShowInFolderLower: フォルダーで表示
 dlShowInFolder: フォルダーで表示
@@ -1602,7 +1605,7 @@ dlShareUnavailable: このファイルを共有できるアプリがありませ
 dlPause: 一時停止
 dlResume: 再開
 dlPaused: 一時停止中
-dlPausedProgress: "一時停止中 · {downloaded} / {total}（{pct}%）"
+dlPausedProgress: "一時停止中：{downloaded} / {total}（{pct}%）"
 dlCancelled: キャンセルしました
 dlMoveToTrash: ゴミ箱に移動
 dlMovedToTrash: "{file} をゴミ箱に移動しました"
@@ -1631,7 +1634,7 @@ uploadUploadingPct: "アップロード中 {pct}%"
 uploadUploading: アップロード中…
 uploadFailed: アップロードに失敗しました
 uploadTooLarge: "{limit} の上限を超えています"
-uploadReadyWithSize: "{size} · 準備完了"
+uploadReadyWithSize: "準備完了（{size}）"
 uploadReady: 準備完了
 uploadRetry: アップロードを再試行
 uploadRemove: 削除
@@ -1778,7 +1781,8 @@ roomSettingsUpgradeFailed: "ルームをアップグレードできませんで�
 roomSettingsUpgradedTo: "バージョン {version} にアップグレードしました"
 
 # Composer suggestions
-suggestSpaceDesc: "スペース · {desc}"
+suggestSpaceDesc: "スペース：{desc}"
+suggestBotCommand: "{bot}：{description}"
 
 # Device trust states
 trustVerified: 検証済み
@@ -1876,7 +1880,8 @@ permDuplicateEvent: このイベントタイプはすでに追加されていま
 permDuplicateUser: このユーザーはすでに追加されています。
 permCannotAddCreator: ルーム作成者はすでにすべての権限を持っています。
 detailsPackItems: "{count, plural, other {# 件の項目}}"
-detailsPackItemsLoaded: "{items} · 登録済み"
+detailsPackItemsLoaded: "{items}（登録済み）"
+detailsPackRoomItems: "{room}（{items}）"
 detailsPackLoad: 登録
 detailsPackUnload: 登録を解除
 detailsPackUpdateFailed: "パックを更新できませんでした：{err}"
@@ -1963,7 +1968,7 @@ detailsVerifyUserDesc: ダイレクトメッセージで検証リクエストを
 detailsResetTrustFailed: "鍵の信頼をリセットできませんでした：{err}"
 detailsTrustedUpdatedKey: 更新されたアイデンティティ鍵を信頼しました
 detailsDevicesVerifiedSummary: "{total, plural, other {# 台のデバイスのうち {verified} 台が検証済み}}"
-detailsDeviceSub: "{deviceID} · {trust}"
+detailsDeviceSub: "{deviceID}（{trust}）"
 detailsDirectMessage: ダイレクトメッセージ
 detailsStartDirectChat: ダイレクトメッセージを開始
 
@@ -2037,6 +2042,7 @@ chatJumpToMessage: メッセージへ移動
 chatCancelReply: 返信をキャンセル
 chatDismissWarning: 閉じる
 chatEmoteChoiceTitle: "「:{shortcode}:」で送信する画像を選択"
+chatEmotePackRoom: "{pack}（{room}）"
 chatEmoteChoiceSendPlain: プレーンテキストとして送信
 chatJumpToEdited: 編集中のメッセージへ移動
 chatCancelEdit: 編集をキャンセル
@@ -2113,20 +2119,21 @@ mediaPlaybackSpeed: 再生速度
 audioDockStop: 再生を停止
 msgVideoFile: 動画ファイル
 msgFileAttachment: 添付ファイル
+msgFileSizeType: "{size}（{mime}）"
 msgOpenTarget: "{target} を開く"
 msgLocation: 位置情報
 msgLocationOfUser: "{name} の位置情報"
-msgLocationDescriptionCoordinates: "{description} · {coordinates}"
+msgLocationDescriptionCoordinates: "{description}（{coordinates}）"
 msgLocationOpenMap: 地図で開く
 msgPoll: アンケート
 msgPollEnded: アンケート終了
 msgPollChooseUpTo: "{count, plural, other {最大 # 件を選択できます}}"
 msgPollVotes: "{count, plural, other {# 票}}"
 msgPollVoters: "{count, plural, other {# 人が投票}}"
-msgPollVotesWithNote: "{votes} · {note}"
+msgPollVotesWithNote: "{votes}。{note}"
 msgPollResultsAtEnd: アンケート終了後に結果を表示
 msgPollVoteToSee: 投票すると結果を表示
-msgPollFinalResults: "{count, plural, other {最終結果 · # 人が投票}}"
+msgPollFinalResults: "{count, plural, other {最終結果：# 人が投票}}"
 msgPollEnd: アンケートを終了
 msgPollVoteFailed: "投票に失敗しました：{err}"
 msgPollEndFailed: "アンケートの終了に失敗しました：{err}"
@@ -2214,6 +2221,7 @@ msgCustomReactionCount: "カスタムリアクション {count}"
 msgReactionCount: "リアクション {emoji} {count}"
 threadReplyCount: "{count, plural, other {# 件の返信}}"
 threadTitle: スレッド
+threadNotificationTitle: "{room} のスレッド"
 threadBack: チャットに戻る
 threadOpen: スレッドを開く
 threadReplyPlaceholder: スレッドに返信
@@ -2578,7 +2586,7 @@ settingsSecurityDbCache: メディアと翻訳のキャッシュ（cache.db）
 settingsSecurityDbEncrypted: 暗号化済み
 settingsSecurityDbPlaintext: 未暗号化
 settingsSecurityDbMissing: 未作成
-settingsSecurityDbStatusSize: "{status} · {size}"
+settingsSecurityDbStatusSize: "{status}（{size}）"
 settingsSecurityPending: 保留中
 settingsSecurityMatrixEncryption: Matrix 暗号化
 settingsSecurityCrossSigningSetUp: クロス署名は設定済み
@@ -2764,7 +2772,7 @@ translationOffline: オフライン翻訳
 translationOfflineModels: 言語モデル
 translationOfflineModelsDescription: ブリッジ言語として英語が組み込まれています。言語をインストールすると、オフラインで英語との翻訳ができるようになります。
 translationOfflineNoModels: インストール済みの言語はありません
-translationOfflineInstalledSummary: "{count, plural, other {# 件の言語をインストール済み}} · {size}"
+translationOfflineInstalledSummary: "{count, plural, other {# 件の言語をインストール済み}}（{size}）"
 translationOfflineRefresh: 言語リストを更新
 translationOfflineRefreshFailed: 言語リストを更新できませんでした。
 translationOfflineShowAll: すべての言語を表示
@@ -2796,6 +2804,7 @@ translationLMStudio: LM Studio
 translationOpenAICompatible: OpenAI 互換
 translationServiceAddress: サービスアドレス
 translationModelChoice: モデル
+translationProviderModel: "{provider}（{model}）"
 translationRefreshModels: モデルを更新
 translationCredential: アクセスキー
 translationConnected: 接続済み
@@ -2879,7 +2888,7 @@ networkProxyTest: 接続をテスト
 networkProxyTesting: テスト中…
 networkProxyApply: 適用
 networkProxyApplied: プロキシ設定を適用しました
-networkProxyConnected: "接続済み · {latency}"
+networkProxyConnected: "接続済み（{latency}）"
 networkProxyErrInvalid: プロキシのホスト、ポート、バイパス設定を確認してください
 networkProxyErrAuth: プロキシの認証に失敗しました
 networkProxyErrConnect: プロキシに接続できませんでした
@@ -3004,6 +3013,7 @@ callLayoutSpotlight: スポットライト表示
 callPin: ピン留め
 callUnpin: ピン留めを解除
 callScreenShareBadge: 画面共有
+callSharedScreen: "{name} の共有画面"
 callYou: 自分
 callNotices: 通話の通知
 callCameraFailed: カメラを使用できませんでした
@@ -3055,10 +3065,10 @@ callStatsGroupConnection: 接続とセキュリティ
 callStatsGroupServers: 通話サーバー
 callStatsGroupAudio: 音声パイプライン
 callStatsGroupPeers: 参加者
-callStatsAvgPeak: "平均 {avg} · ピーク {peak}"
+callStatsAvgPeak: "平均 {avg}、ピーク {peak}"
 callStatsTopology: トポロジー
 callStatsEncryption: 暗号化
-callStatsKeyIndex: "鍵 #{index}"
+callStatsEncryptionWithKey: "エンドツーエンド暗号化済み（鍵 #{index}）"
 callStatsTransport: トランスポート
 callStatsProxy: プロキシ
 callStatsProxyActive: 使用中
@@ -3072,8 +3082,8 @@ callStatsAudioDevices: デバイス
 callStatsAudioProcessing: 音声処理
 callStatsAudioHealth: バッファーと復元
 callStatsAudioLatency: 音声遅延
-callStatsAudioCounters: "ドロップ {drops} · アンダーラン {underruns}"
-callStatsRecoveryCounters: "FEC {fec} · PLC {plc} · リセット {resets}"
+callStatsAudioCounters: "ドロップ {drops}、アンダーラン {underruns}"
+callStatsRecoveryCounters: "FEC {fec}、PLC {plc}、リセット {resets}"
 callStatsNoPeers: リモートのメディアストリームはまだありません
 callStatsBuffer: "バッファー {value}"
 callStatsWaitingKey: 鍵を待機中
@@ -3111,12 +3121,14 @@ updateCheckFailed: アップデートを確認できませんでした
 updateChecking: 確認中…
 updateUpToDate: 最新の状態です
 updateDownloadFailed: アップデートをダウンロードできませんでした
-updateRowAvailable: "{size} · アップデートが利用可能"
+updateRowAvailable: "アップデートが利用可能（{size}）"
 updateDownload: ダウンロード
 updateInstalling: インストール中…
-updateReadyRow: ダウンロード済み · 再起動で完了します
+updateReadyRow: "ダウンロード済み。再起動で完了します"
+updateVersionReady: "{version} をダウンロード済み。再起動で完了します"
 updateDetailsTitle: アップデートが利用可能
 updateDetailsCurrent: "現在のバージョン：{current}"
+updateVersionSize: "{version}（{size}）"
 updateLater: 後で
 updateShowAll: すべて表示
 updateInstallFailed: アップデートをインストールできませんでした
@@ -3183,7 +3195,7 @@ transcriptionModelRequired: "音声モデルが必要です（{pack}）"
 transcriptionModels: "音声モデル"
 transcriptionModelsDescription: "言語パックをダウンロードすると、端末上でオフラインでボイスメッセージを文字起こしできます。共通の音声検出・言語識別モデルは自動でインストールされます。"
 transcriptionNoModels: "音声モデルがインストールされていません"
-transcriptionInstalledSummary: "{count, plural, other {# 件のパックをインストール済み}} · {size}"
+transcriptionInstalledSummary: "{count, plural, other {# 件のパックをインストール済み}}（{size}）"
 transcriptionShowAll: "すべてのパックを表示"
 transcriptionShowCommon: "よく使うパックを表示"
 transcriptionNoMatches: "一致する言語パックがありません"

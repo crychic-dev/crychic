@@ -28,7 +28,7 @@ func TestMediaFormatsPage(t *testing.T) {
 	app.Press("id:settings-dev-media-formats")
 	app.Settle()
 
-	requireTexts(t, app, "Media Formats", "Images", "Video and Audio", "JPEG", "HEIC", "WebM · VP9", "Ogg · Opus")
+	requireTexts(t, app, "Media Formats", "Images", "Video and Audio", "JPEG", "HEIC", "WebM (VP9)", "Ogg (Opus)")
 	app.WaitForGone("text:Checking", 10*time.Second)
 	// Go's decoders read PNG everywhere, after any the platform reports.
 	if !slices.ContainsFunc(app.Texts(), func(s string) bool { return s == "go" || strings.HasSuffix(s, ", go") }) {

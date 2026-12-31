@@ -147,9 +147,9 @@ func TestRoomDetailsListsStickyEvents(t *testing.T) {
 	openSticky()
 	waitUntil(t, app, "sticky events listed", func() bool { return slices.Contains(app.Texts(), "org.example.ping") })
 	requireTexts(t, app,
-		"@bob:example.org · LAPTOP · Expires in 50 minutes · Replaced",
-		"@bob:example.org · LAPTOP · Expires in 60 minutes",
-		"@carol:example.org · Expires in 1 minute",
+		"@bob:example.org, LAPTOP, Expires in 50 minutes, Replaced",
+		"@bob:example.org, LAPTOP, Expires in 60 minutes",
+		"@carol:example.org, Expires in 1 minute",
 	)
 	a.dismissModal("room-source")
 	a.detailsRoom.Set("")

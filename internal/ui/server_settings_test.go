@@ -83,10 +83,10 @@ func TestServerSettingsShowsDetails(t *testing.T) {
 	waitUntil(t, app, "server details loaded", func() bool { return slices.Contains(app.Texts(), "Synapse 1.120.0") })
 
 	requireTexts(t, app,
-		"example.org", "https://matrix.example.org", "Connection Security", "HTTPS · Certificate not yet verified", "None",
+		"example.org", "https://matrix.example.org", "Connection Security", "HTTPS (certificate not yet verified)", "None",
 		"v1.12", "2 features", "Voice Calls", "Call Signaling", "Experimental", "Media Service", "Discovered", "Sticky Events", "Delayed Events",
 		"10", "9, 10", "org.matrix.msc4289", "100.0 MB",
-		"OAuth 2.0 · Password", "https://auth.example.org/account",
+		"OAuth 2.0, Password", "https://auth.example.org/account",
 		"Administrator", "@admin:example.org", "org.example.abuse", "abuse@example.org", "https://example.org/help",
 	)
 	app.Press("id:server-contact-pill")
@@ -117,7 +117,7 @@ func TestServerSettingsShowsDetails(t *testing.T) {
 	}
 	app.Press("text:3 endpoints")
 	app.Settle()
-	requireTexts(t, app, "/_matrix/client/versions", "200", "500 · M_UNKNOWN (HTTP 500)", "connection refused")
+	requireTexts(t, app, "/_matrix/client/versions", "200", "500: M_UNKNOWN (HTTP 500)", "connection refused")
 	app.Press(`text:"/_matrix/client/versions"`)
 	app.Settle()
 	requireTexts(t, app, "{\n  \"versions\": [\"v1.12\"]\n}")
@@ -219,7 +219,7 @@ func TestServerSettingsLocalizedAndProfileMovesHomeserver(t *testing.T) {
 	app.SetEnvironment(core.Environment{Locale: "zh-Hans"})
 	a.openSettingsTab("server")
 	waitUntil(t, app, "server details loaded", func() bool { return slices.Contains(app.Texts(), "example.org") })
-	requireTexts(t, app, "服务器", "概览", "主服务器", "连接安全", "HTTPS · 证书待验证", "未知")
+	requireTexts(t, app, "服务器", "概览", "主服务器", "连接安全", "HTTPS（证书待验证）", "未知")
 }
 
 func TestUserDetailsOpensServerDetails(t *testing.T) {

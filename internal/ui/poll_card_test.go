@@ -55,8 +55,8 @@ func TestPollCardShowsResultsOnlyWhenAllowed(t *testing.T) {
 	texts := app.Texts()
 	for _, want := range []string{
 		"Where should we go for lunch?", "Poll", "Poll Ended",
-		"3 people voted · Results show when the poll ends",
-		"Final results · 3 people voted",
+		"3 people voted. Results show when the poll ends",
+		"Final results: 3 people voted",
 		"Choose up to 2 answers",
 		"2 votes", "1 vote",
 	} {
@@ -83,7 +83,7 @@ func TestPollCardShowsResultsOnlyWhenAllowed(t *testing.T) {
 
 func TestPollCardFollowsPollEnd(t *testing.T) {
 	a, app := newUserPillTimelineApp(t, pollMessage("poll", lunchPoll()))
-	if !slices.Contains(app.Texts(), "3 people voted · Results show when the poll ends") {
+	if !slices.Contains(app.Texts(), "3 people voted. Results show when the poll ends") {
 		t.Fatalf("open poll footer missing from %q", app.Texts())
 	}
 	ended := lunchPoll()
@@ -96,7 +96,7 @@ func TestPollCardFollowsPollEnd(t *testing.T) {
 	})
 	a.NotifyStateChanged()
 	app.Advance(0)
-	if !slices.Contains(app.Texts(), "Final results · 3 people voted") {
+	if !slices.Contains(app.Texts(), "Final results: 3 people voted") {
 		t.Fatalf("ended poll still shows %q", app.Texts())
 	}
 }

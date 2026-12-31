@@ -156,15 +156,15 @@ func TestCallStatsPopoverStageAndDock(t *testing.T) {
 	for _, sel := range []string{
 		"id:call-stats-popover",
 		"text:Good connection",
-		"text:Call server · UDP · End-to-end encrypted",
+		"text:Call server, UDP, End-to-end encrypted",
 		"text:32 ms",
 		"text:Jitter 4 ms",
 		"text:↓ 42 kbps  ↑ 36 kbps",
 		"text:↓ 0.5%  ↑ 0.2%",
 		"text:sfu.example.org (us-west)",
-		"text:NAT -> Direct · UDP · Via proxy",
-		"text:48 kHz · Opus",
-		"text:AEC / NS · 2 drops · 1 underrun",
+		"text:NAT -> Direct, UDP, Via proxy",
+		"text:48 kHz Opus",
+		"text:AEC / NS, 2 drops, 1 underrun",
 	} {
 		if !app.Exists(sel) {
 			t.Fatalf("call stats popover missing %s", sel)
@@ -239,9 +239,9 @@ func TestCallStatsPopoverCompactAndRelayedMesh(t *testing.T) {
 	app.Press("id:call-compact-stats")
 	app.Settle()
 	for _, sel := range []string{
-		"text:Peer-to-peer (Relayed) · UDP · Encrypted transport",
+		"text:Peer-to-peer (Relayed), UDP, Encrypted transport",
 		"text:48 ms",
-		"text:Relay · UDP",
+		"text:Relay, UDP",
 	} {
 		if !app.Exists(sel) {
 			t.Fatalf("compact relayed mesh popover missing %s", sel)
@@ -348,19 +348,19 @@ func TestCallStatsDialogDetailsAndAutoClose(t *testing.T) {
 	for _, sel := range []string{
 		"id:call-stats-dialog",
 		"text:Call status & performance",
-		"text:Avg 35 ms · Peak 54 ms · Jitter 4 ms",
-		"text:End-to-end encrypted · Key #2",
-		"text:TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256 · SRTP_AEAD_AES_128_GCM",
+		"text:Avg 35 ms, Peak 54 ms, Jitter 4 ms",
+		"text:End-to-end encrypted (Key #2)",
+		"text:TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256\nSRTP_AEAD_AES_128_GCM",
 		"text:sfu.example.org (us-west)",
 		"text:sfu2.example.net (eu-central)",
-		"text:48 kHz · Mono · 20 ms · Opus (32 kbps)",
+		"text:48 kHz, Mono, 20 ms, Opus (32 kbps)",
 		"text:USB Mic -> Studio Headphones",
-		"text:AEC: On · NS: On · AGC: Off",
+		"text:AEC: On, NS: On, AGC: Off",
 		"text:18 ms",
-		"text:Drops 2 · Underruns 1",
-		"text:FEC 3 · PLC 1 · Resets 0",
+		"text:Drops 2, Underruns 1",
+		"text:FEC 3, PLC 1, Resets 0",
 		"text:Alice",
-		"text:End-to-end encrypted · Key #4",
+		"text:End-to-end encrypted (Key #4)",
 		"text:Bob",
 		"text:Waiting for key",
 	} {

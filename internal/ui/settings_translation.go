@@ -106,7 +106,7 @@ func (a *App) translationServiceSummary(cx *core.Scope) string {
 				kind = item.ID
 			}
 			if model := strings.TrimSpace(item.Model); isLLMTranslationKind(kind) && model != "" {
-				return name + " · " + model
+				return locales.TranslationProviderModel(cx, name, model)
 			}
 			break
 		}

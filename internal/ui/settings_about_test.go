@@ -443,7 +443,7 @@ func TestAboutUpdateRowMatchesOfferAndChannelSwitch(t *testing.T) {
 	app.Settle()
 
 	app.Find(`id:settings-update-check >> text:"Update Available"`)
-	app.Find(`id:settings-update-check >> text:"canary-20270101.000000-aaaaaaa · 23.0 MB"`)
+	app.Find(`id:settings-update-check >> text:"canary-20270101.000000-aaaaaaa (23.0 MB)"`)
 
 	app.Press("id:settings-update-channel")
 	app.Settle()

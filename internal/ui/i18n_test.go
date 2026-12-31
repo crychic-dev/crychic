@@ -161,10 +161,10 @@ func TestLocalizedSidebarTimestampAndPlurals(t *testing.T) {
 		}
 	}
 
-	if got := en.SettingsStorageUsage("512.0 KB", 1); got != "512.0 KB · 1 item" {
+	if got := en.SettingsStorageUsage("512.0 KB", 1); got != "512.0 KB (1 item)" {
 		t.Fatalf("en singular storage usage = %q", got)
 	}
-	if got := en.SettingsStorageUsage("1.2 MB", 3); got != "1.2 MB · 3 items" {
+	if got := en.SettingsStorageUsage("1.2 MB", 3); got != "1.2 MB (3 items)" {
 		t.Fatalf("en plural storage usage = %q", got)
 	}
 }
@@ -591,7 +591,7 @@ func TestStage4ChatTimelineAndMenusLocalized(t *testing.T) {
 	enMsgs := locales.In("en")
 	zhMsgs := locales.In("zh-Hans")
 
-	requireTexts(t, app, "Bob and Carol are typing...", "Pinned message · 1 of 2")
+	requireTexts(t, app, "Bob and Carol are typing...", "Pinned message (1 of 2)")
 	app.Find("text:" + enMsgs.TimeShort(ts))
 
 	// Right-click message header timestamp to open message context menu in English.
@@ -619,7 +619,7 @@ func TestStage4ChatTimelineAndMenusLocalized(t *testing.T) {
 	app.Key("escape")
 	app.Advance(0)
 
-	requireTexts(t, app, "Bob 和 Carol 正在输入…", "置顶消息 · 第 1 / 2 条")
+	requireTexts(t, app, "Bob 和 Carol 正在输入…", "置顶消息（1/2）")
 	app.Find("text:" + zhMsgs.TimeShort(ts))
 
 	// Right-click message header timestamp to verify localized context menu.

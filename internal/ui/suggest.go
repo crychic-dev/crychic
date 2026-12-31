@@ -48,7 +48,7 @@ type composerSuggestItem struct {
 func (a *App) slashSuggestItems(cx *core.Scope, roomID id.RoomID, query string) []composerSuggestItem {
 	q := strings.ToLower(strings.TrimSpace(query))
 	prefix, other := builtinSlashSuggestItems(cx, q)
-	botPrefix, botOther := a.botCommandSuggestItems(roomID, q)
+	botPrefix, botOther := a.botCommandSuggestItems(locales.For(cx), roomID, q)
 	return slices.Concat(prefix, botPrefix, other, botOther)
 }
 

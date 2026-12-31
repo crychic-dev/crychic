@@ -205,7 +205,7 @@ func TestNotificationConversation(t *testing.T) {
 		t.Fatalf("DM title = %q", dm.Title)
 	}
 	n.ThreadRoot = "$root"
-	if thread := notificationConversation(msgs, n, true, n.RoomName); thread.Title != "Band · Thread" || thread.GroupID != chat.GroupID {
+	if thread := notificationConversation(msgs, n, true, n.RoomName); thread.Title != "Thread in Band" || thread.GroupID != chat.GroupID {
 		t.Fatalf("thread = %+v", thread)
 	}
 }

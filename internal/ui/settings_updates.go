@@ -161,7 +161,7 @@ func (s *settingsState) updateChannelGroup(cx *core.Scope) core.Node {
 					return a.updateVersion(cx)
 				case updater.PhaseReady:
 					if v := a.updateVersion(cx); v != "" {
-						return v + " · " + locales.UpdateReadyRow(cx)
+						return locales.UpdateVersionReady(cx, v)
 					}
 					return locales.UpdateReadyRow(cx)
 				}
@@ -170,7 +170,7 @@ func (s *settingsState) updateChannelGroup(cx *core.Scope) core.Node {
 					return locales.UpdateChecking(cx)
 				case u != nil:
 					if u.Size > 0 {
-						return u.Version + " · " + formatByteSize(u.Size)
+						return locales.UpdateVersionSize(cx, u.Version, formatByteSize(u.Size))
 					}
 					return u.Version
 				case a.update.upToDate.Get():

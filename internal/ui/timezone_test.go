@@ -234,7 +234,7 @@ func TestAccountSettingsTimeZoneCapabilitiesAndEditFlow(t *testing.T) {
 		}
 		waitUntil(t, app, "time zone saved", func() bool { return a.toastText.Get() == locales.In("en").SettingsTimeZoneUpdated() })
 		assertTimeZoneStatusInline(t, app, "id:settings-timezone-preview")
-		if got := app.Find("id:settings-timezone-preview").Text; !strings.Contains(got, " · UTC+") {
+		if got := app.Find("id:settings-timezone-preview").Text; !strings.Contains(got, " (UTC+") {
 			t.Fatalf("preview = %q, want time and UTC offset", got)
 		}
 

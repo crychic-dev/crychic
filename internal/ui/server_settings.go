@@ -563,7 +563,7 @@ func (a *App) serverAuthGroup(cx *core.Scope, v *serverInfoView) core.Node {
 		if len(names) == 0 {
 			return locales.SettingsServerNone(cx)
 		}
-		return strings.Join(names, " · ")
+		return formatCompactList(cx, names)
 	}
 	manageURL := func() string {
 		if auth := v.current().Auth; auth != nil {
@@ -718,5 +718,5 @@ func serverEndpointStatus(e matrix.ServerEndpoint) string {
 	case e.Err == "":
 		return strconv.Itoa(e.Status)
 	}
-	return strconv.Itoa(e.Status) + " · " + e.Err
+	return strconv.Itoa(e.Status) + ": " + e.Err
 }

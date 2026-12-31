@@ -175,7 +175,7 @@ func TestLeftRoomsSidebarReadOnlyBannerAndForgetFlow(t *testing.T) {
 	if !a.accountPrefs().SpaceSection(string(state.SpaceIDHome)).LeftRoomsExpanded {
 		t.Fatal("LeftRoomsExpanded pref not saved for Home")
 	}
-	requireTexts(t, app, "Old Project", "Kicked Room", "Banned Room", "Left", "Removed · cleanup", "Banned · spam")
+	requireTexts(t, app, "Old Project", "Kicked Room", "Banned Room", "Left", "Removed: cleanup", "Banned: spam")
 
 	// Select left room -> history visible, composer hidden, read-only banner shown with Rejoin & Forget.
 	app.Press("text:Old Project")

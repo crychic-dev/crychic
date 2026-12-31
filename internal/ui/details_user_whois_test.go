@@ -28,7 +28,7 @@ func TestUserDetailsAdminSessions(t *testing.T) {
 	}
 	openTestUserDetails(a, app, &matrix.UserDetails{UserID: "@bob:example.org", DisplayName: "Bob"})
 	waitUntil(t, app, "sessions shown", func() bool { return app.Exists("id:user-details-admin-sessions") })
-	requireTexts(t, app, "Sessions Seen by Server", "BOBPHONE", "203.0.113.7 · Dec 1 9:30 AM · Element")
+	requireTexts(t, app, "Sessions Seen by Server", "BOBPHONE", "203.0.113.7, Dec 1 9:30 AM, Element")
 }
 
 func TestUserDetailsAdminSessionsHidden(t *testing.T) {

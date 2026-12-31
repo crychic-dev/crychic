@@ -939,13 +939,13 @@ func (a *App) attachmentLinkRow(cx *core.Scope, itemAt func() linkAttachment) co
 		if m == nil {
 			return ""
 		}
-		sent := locales.AttachLinkMeta(cx, m.SenderName, formatSidebarTimestamp(locales.For(cx), m.Timestamp))
+		sent := formatSidebarTimestamp(locales.For(cx), m.Timestamp)
 		if p := previewAt(); p != nil {
 			if host := linkPreviewHost(p); host != "" {
-				return host + " · " + sent
+				return locales.AttachLinkSource(cx, host, m.SenderName, sent)
 			}
 		}
-		return sent
+		return locales.AttachLinkMeta(cx, m.SenderName, sent)
 	}
 	imageRef := func() media.Ref {
 		p := previewAt()

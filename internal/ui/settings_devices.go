@@ -4,8 +4,6 @@
 package ui
 
 import (
-	"strings"
-
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	nsui "github.com/nsgo-dev/nsgo/ui"
@@ -138,7 +136,7 @@ func (a *App) ownDeviceRow(cx *core.Scope, d matrix.OwnDeviceInfo) core.Node {
 		if d.LastSeenIP != "" {
 			metaParts = append(metaParts, d.LastSeenIP)
 		}
-		return strings.Join(metaParts, " · ")
+		return formatCompactList(cx, metaParts)
 	}
 	return core.View{
 		LabelFunc: func() string { return d.DisplayName },

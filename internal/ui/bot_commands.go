@@ -9,6 +9,7 @@ import (
 
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/roomstate"
 	"crychic/internal/state"
@@ -62,7 +63,7 @@ func botCommandInsert(cmd roomstate.BotCommand, shared bool) string {
 // botCommandSuggestItems lists the room's bot commands matching q, each with
 // the bot's avatar and name so a bot cannot pass its command off as a
 // built-in one or another bot's.
-func (a *App) botCommandSuggestItems(roomID id.RoomID, q string) (prefix, other []composerSuggestItem) {
+func (a *App) botCommandSuggestItems(msgs locales.Messages, roomID id.RoomID, q string) (prefix, other []composerSuggestItem) {
 	a.observeService()
 	cmds := a.botCommands(roomID)
 	if len(cmds) == 0 {
@@ -94,7 +95,7 @@ func (a *App) botCommandSuggestItems(roomID id.RoomID, q string) (prefix, other 
 		desc := cmd.Description()
 		detail := name
 		if desc != "" {
-			detail = name + " · " + desc
+			detail = msgs.SuggestBotCommand(name, desc)
 		}
 		item := composerSuggestItem{
 			ID:          "bot:" + string(cmd.Bot) + " " + cmd.Command,

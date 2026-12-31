@@ -37,15 +37,15 @@ var imageFormats = []mediaFormat{
 }
 
 var playbackFormats = []mediaFormat{
-	{"mp4-h264", "MP4 · H.264", `video/mp4; codecs="avc1.42E01E"`},
-	{"mp4-hevc", "MP4 · HEVC", `video/mp4; codecs="hvc1.1.6.L93.B0"`},
-	{"mp4-av1", "MP4 · AV1", `video/mp4; codecs="av01.0.05M.08"`},
-	{"webm-vp8", "WebM · VP8", `video/webm; codecs="vp8"`},
-	{"webm-vp9", "WebM · VP9", `video/webm; codecs="vp9"`},
-	{"webm-av1", "WebM · AV1", `video/webm; codecs="av01.0.05M.08"`},
-	{"mp4-aac", "MP4 · AAC", `audio/mp4; codecs="mp4a.40.2"`},
+	{"mp4-h264", "MP4 (H.264)", `video/mp4; codecs="avc1.42E01E"`},
+	{"mp4-hevc", "MP4 (HEVC)", `video/mp4; codecs="hvc1.1.6.L93.B0"`},
+	{"mp4-av1", "MP4 (AV1)", `video/mp4; codecs="av01.0.05M.08"`},
+	{"webm-vp8", "WebM (VP8)", `video/webm; codecs="vp8"`},
+	{"webm-vp9", "WebM (VP9)", `video/webm; codecs="vp9"`},
+	{"webm-av1", "WebM (AV1)", `video/webm; codecs="av01.0.05M.08"`},
+	{"mp4-aac", "MP4 (AAC)", `audio/mp4; codecs="mp4a.40.2"`},
 	{"mp3", "MP3", `audio/mpeg; codecs="mp3"`},
-	{"ogg-opus", "Ogg · Opus", `audio/ogg; codecs="opus"`},
+	{"ogg-opus", "Ogg (Opus)", `audio/ogg; codecs="opus"`},
 	{"flac", "FLAC", "audio/flac"},
 	{"wav", "WAV", "audio/wav"},
 }

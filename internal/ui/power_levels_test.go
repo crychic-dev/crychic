@@ -418,7 +418,7 @@ func TestRoomPermissionsSubpageEventAndUserOverridesAndLocale(t *testing.T) {
 	app.Settle()
 
 	// Live muted suffix appears on Bob's row.
-	app.Find("role:dialog >> text:@bob:example.org · Muted")
+	app.Find("role:dialog >> text:@bob:example.org (Muted)")
 
 	app.Press("id:perm-save-btn")
 	waitUntil(t, app, "overrides saved", func() bool {

@@ -264,7 +264,7 @@ func attachmentMeta(msgs locales.Messages, m *state.Message) string {
 	}
 	sizeStr := formatByteSize(m.MediaSize)
 	if sizeStr != "" && m.MediaMime != "" {
-		return sizeStr + " · " + m.MediaMime
+		return msgs.MsgFileSizeType(sizeStr, m.MediaMime)
 	}
 	if sizeStr != "" {
 		return sizeStr
