@@ -101,6 +101,12 @@ func (a *App) attachMenu(cx *core.Scope, cs *composerState, button core.Node) co
 		}, func() {
 			a.openCreatePoll(cs)
 		}),
+		core.Show{
+			When: func() bool { return !cs.expanded.Get() },
+			Then: func(menuCx *core.Scope) core.Node {
+				return a.adwContextMenuItemFunc(lucide.Maximize2, func() string { return locales.ChatEditorExpand(menuCx) }, cs.expand)
+			},
+		},
 	)
 }
 

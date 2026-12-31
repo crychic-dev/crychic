@@ -2077,6 +2077,10 @@ chatVoiceFailed: "録音を開始できませんでした：{err}"
 chatMessagePlaceholder: "{room} にメッセージを送信"
 chatWriteMessage: メッセージを入力
 chatEmojisStickers: 絵文字とステッカー
+chatEditorExpand: 入力欄を広げる
+chatEditorCollapse: 入力欄を元に戻す
+chatEditorExpandTooltip: "入力欄を広げる（{shortcut}）"
+chatEditorCollapseTooltip: 入力欄を元に戻す（Esc）
 chatShowKeyboard: キーボードを表示
 chatSaveEdit: 編集を保存
 chatSendMessage: メッセージを送信

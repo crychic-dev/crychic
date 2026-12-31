@@ -19,6 +19,7 @@ import (
 // composerState is the draft of one message composer: its immutable document
 // (live Rich Text AST or raw Markdown) and the message it replies to or edits.
 type composerState struct {
+	expanded      *core.Signal[bool]
 	draft         *core.Signal[mxrich.Draft]
 	replyTo       *core.Signal[*state.ReplyRef]
 	editing       *core.Signal[*state.EditRef]
@@ -69,6 +70,7 @@ func (cs *composerState) setDraft(d mxrich.Draft) {
 }
 
 func (cs *composerState) clearDraft() {
+	cs.collapse()
 	cs.draft.Set(mxrich.Draft{})
 }
 
@@ -107,9 +109,10 @@ func (w *commandWarning) sendsAsText(text string) bool {
 
 func newComposerState(cx *core.Scope) *composerState {
 	return &composerState{
-		draft:   core.NewSignal(cx, mxrich.Draft{}),
-		replyTo: core.NewSignal[*state.ReplyRef](cx, nil),
-		editing: core.NewSignal[*state.EditRef](cx, nil),
+		expanded: core.NewSignal(cx, false),
+		draft:    core.NewSignal(cx, mxrich.Draft{}),
+		replyTo:  core.NewSignal[*state.ReplyRef](cx, nil),
+		editing:  core.NewSignal[*state.EditRef](cx, nil),
 
 		dismissedPreview:     core.NewSignal(cx, ""),
 		commandWarning:       core.NewSignal[*commandWarning](cx, nil),

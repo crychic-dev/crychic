@@ -265,7 +265,7 @@ type chatScrollCommand struct {
 }
 
 func (v *chatView) PageScroll(cx *core.Scope, dir int) {
-	if dir != 0 {
+	if dir != 0 && (v.host == nil || !v.host.chatComposerExpanded()) {
 		root := v.rootScope(cx)
 		v.executeScroll(chatScrollCommand{pages: dir, animated: root == nil || !root.Env().ReduceMotion()})
 	}

@@ -332,6 +332,7 @@ func (v *chatView) JumpToMessageWithSource(roomID id.RoomID, eventID, fromEventI
 	if source == jumpSourceNone {
 		source = jumpSourceMessage
 	}
+	v.host.collapseChatComposer()
 	origin, hasOrigin := v.captureJumpOrigin(roomID, eventID, fromEventID)
 	v.executeJump(roomID, chatJumpRequest{
 		targetID:       eventID,
@@ -654,6 +655,7 @@ func (a *App) jumpToMessageFromWithSource(roomID id.RoomID, eventID, fromEventID
 		}
 	})
 	if inOpenThread && a.threadRoot.GetUntracked() != "" {
+		a.threadComposer.collapse()
 		a.highlightMessage(eventID)
 		return
 	}

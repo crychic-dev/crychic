@@ -60,6 +60,7 @@ func (a *App) closeThread() {
 	}
 	rid := a.selectedRoom.GetUntracked()
 	key := composerTarget{Room: rid, Thread: root}
+	a.threadComposer.collapse()
 	a.threadComposer.clearDraftTranslation()
 	a.saveComposerDraft(key, a.threadComposer.draftSnapshot())
 	a.threadRoot.Set("")
@@ -184,7 +185,7 @@ func (a *App) threadPaneBody(cx *core.Scope) core.Node {
 	// markRead sends a thread receipt for the newest reply while the user is
 	// at the end of the thread.
 	markRead := func(rid id.RoomID, root id.EventID, msgs []*state.Message) {
-		if !nearBottom.GetUntracked() || a.matrix == nil {
+		if !nearBottom.GetUntracked() || a.matrix == nil || a.threadComposer.expanded.GetUntracked() {
 			return
 		}
 		for i := len(msgs) - 1; i >= 0; i-- {
@@ -214,6 +215,12 @@ func (a *App) threadPaneBody(cx *core.Scope) core.Node {
 		if revealed := current.revealEvent(target); revealed != current {
 			timeline.Set(revealed)
 			scrollRef.ScrollToIndexAt(revealed.IndexByEventID(target), 0.4, 0, false)
+		}
+	})
+
+	core.Watch(cx, a.threadComposer.expanded.Get, func(expanded bool) {
+		if !expanded {
+			markRead(a.selectedRoom.GetUntracked(), a.threadRoot.GetUntracked(), timeline.GetUntracked().Source.Raw)
 		}
 	})
 
@@ -282,7 +289,7 @@ func (a *App) threadPaneBody(cx *core.Scope) core.Node {
 		Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Direction: core.Column},
 		Children: []core.Node{
 			core.View{
-				Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Position: core.Relative},
+				StyleFunc: a.threadComposer.timelineStyle,
 				Children: []core.Node{
 					core.List{
 						TestID:        "thread-timeline-scroll",

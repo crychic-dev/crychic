@@ -159,6 +159,7 @@ type richEditorOptions struct {
 	BaseFontSize         core.Points
 	BaseLineHeight       core.Points
 	TextScale            func() float32
+	Toolbar              func(core.Node) core.Node
 	DisableBubbleMenu    bool
 	BubbleMenuEmoji      bool
 	BubbleMenuSuppressed func() bool
@@ -573,6 +574,14 @@ func (a *App) richEditor(cx *core.Scope, opts richEditorOptions) core.Node {
 		}
 		return false
 	}
+	formatMenu := func(twoRows bool) core.Node {
+		leading := a.composerModeToggle(cx, isMarkdown, setMarkdownMode)
+		return a.richEditorBubbleMenu(cx, handle, leading, twoRows, openLinkEditor, func() { openMathFromSelection(handle.Session(), openMathEditor) }, openEmojiPicker)
+	}
+	var toolbar core.Node
+	if opts.Toolbar != nil {
+		toolbar = opts.Toolbar(formatMenu(false))
+	}
 	bubbleContent := func() core.Node {
 		if composing.Get() || linkPopoverOpen.Get() || mathPopover.Get() != nil || emojiPopoverOpen.Get() || contextMenuOpen.Get() {
 			return nil
@@ -596,10 +605,7 @@ func (a *App) richEditor(cx *core.Scope, opts richEditorOptions) core.Node {
 		} else if sel, ok := st.Selection.(*richeditor.TextSelection); !ok || sel.Empty() && (!focused.Get() || !bubbleOpen.Get()) {
 			return nil
 		}
-		leading := a.composerModeToggle(cx, isMarkdown, setMarkdownMode)
-		return a.richEditorBubbleMenu(cx, handle, leading, bubbleTwoRows(), openLinkEditor, func() {
-			openMathFromSelection(handle.Session(), openMathEditor)
-		}, openEmojiPicker)
+		return formatMenu(bubbleTwoRows())
 	}
 
 	if !opts.DisableBubbleMenu {
@@ -661,6 +667,7 @@ func (a *App) richEditor(cx *core.Scope, opts richEditorOptions) core.Node {
 			MinHeight:  core.Pt(0),
 		},
 		Children: []core.Node{
+			toolbar,
 			editorNode,
 			a.richEditorLinkPopover(cx, handle, linkPopoverOpen, linkPopoverAnchor, linkPopoverHref, linkPopoverErr),
 			a.richEditorMathPopover(cx, handle, mathPopover),

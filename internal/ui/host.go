@@ -37,6 +37,8 @@ type chatHost interface {
 	chatInitialRoom() id.RoomID
 	chatActivePaneSignal() *core.Signal[singlePane]
 	chatInviteOpen() bool
+	chatComposerExpanded() bool
+	collapseChatComposer()
 	previewFor(id.RoomID) *roomPreview
 	chatRootScope() *core.Scope
 	isSinglePane() bool

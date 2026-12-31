@@ -2075,6 +2075,10 @@ chatVoiceFailed: "无法开始录音：{err}"
 chatMessagePlaceholder: "发消息给 {room}"
 chatWriteMessage: 输入消息
 chatEmojisStickers: 表情与贴纸
+chatEditorExpand: 展开输入框
+chatEditorCollapse: 收起输入框
+chatEditorExpandTooltip: "展开输入框（{shortcut}）"
+chatEditorCollapseTooltip: 收起输入框（Esc）
 chatShowKeyboard: 显示键盘
 chatSaveEdit: 保存编辑
 chatSendMessage: 发送消息

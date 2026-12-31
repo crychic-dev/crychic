@@ -371,6 +371,7 @@ func (s dockedSheet) Render(cx *core.Scope) core.Node {
 		StyleFunc: func() core.Style {
 			st := core.Style{
 				Direction:  core.Column,
+				FlexGrow:   1,
 				FlexShrink: core.NoShrink,
 				ZIndex:     2,
 			}

@@ -99,6 +99,7 @@ func (a *App) composerDraftChanged(cs *composerState, draft mxrich.Draft) {
 }
 
 type composerHeightState struct {
+	expanded        bool
 	stacked         bool
 	inputHeight     core.Points
 	linkPreview     bool
@@ -140,8 +141,18 @@ func (a *App) composerActionsWidth() core.Points {
 func (a *App) composerBar(cs *composerState, handle *richEditorHandle, composing *core.Signal[bool], contentAtBase *core.Signal[core.Points], stackedOut *core.Signal[bool], attach, input, translate, emoji, send core.Node) core.Node {
 	side, vertical, gap := uiPt(8), uiPt(6), uiPt(composerButtonGap)
 	buttonSize := uiPt(composerButtonSize)
-	return core.LayoutBuilder{Build: func(cx *core.Scope, box core.LayoutBox) core.Node {
+	build := func(cx *core.Scope, box core.LayoutBox) core.Node {
+		showExpand := func() bool {
+			if cs.expanded.Get() || contentAtBase == nil {
+				return false
+			}
+			const compactLines = 3
+			return contentAtBase.Get() > composerLineH*compactLines
+		}
 		stacked := core.NewMemo(cx, func() bool {
+			if cs.expanded.Get() {
+				return true
+			}
 			draft := cs.draft.Get()
 			isComposing := composing != nil && composing.Get()
 			if handle != nil && handle.editorRef != nil {
@@ -234,7 +245,14 @@ func (a *App) composerBar(cs *composerState, handle *richEditorHandle, composing
 				if stacked.Get() {
 					padding.Bottom += buttonSize + gap
 				}
-				return core.Style{Direction: core.Row, AlignItems: core.AlignEnd, Padding: padding, Gap: gap}
+				if showExpand() {
+					padding.Right += buttonSize + gap
+				}
+				st := core.Style{Direction: core.Row, AlignItems: core.AlignEnd, Padding: padding, Gap: gap}
+				if cs.expanded.Get() {
+					st.AlignItems = core.AlignStretch
+				}
+				return cs.fillExpanded(st)
 			},
 			Children: []core.Node{
 				core.View{
@@ -258,9 +276,11 @@ func (a *App) composerBar(cs *composerState, handle *richEditorHandle, composing
 					},
 					Children: []core.Node{translate, emoji, send},
 				},
+				core.Show{When: showExpand, Then: func(cx *core.Scope) core.Node { return a.composerExpandButton(cx, cs) }},
 			},
 		}
-	}}
+	}
+	return core.LayoutBuilder{StyleFunc: func() core.Style { return cs.fillExpanded(core.Style{}) }, Build: build}
 }
 
 type composerLayout struct {
@@ -300,6 +320,9 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, layout composerLay
 		}
 	})
 	effectiveInputHeight := core.NewMemo(cx, func() core.Points {
+		if cs.expanded.Get() {
+			return 0
+		}
 		scale := a.chatTextScaleFactor()
 		var contentH core.Points
 		if !cs.draft.Get().IsEmpty() || composing.Get() {
@@ -315,6 +338,7 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, layout composerLay
 		target := a.composerTargetOf(cs)
 		orig, cur := cs.translationOriginal.Get(), cs.draft.Get()
 		return composerHeightState{
+			expanded:        cs.expanded.Get(),
 			stacked:         barStacked.Get(),
 			inputHeight:     effectiveInputHeight.Get(),
 			linkPreview:     preview.When(),
@@ -416,6 +440,12 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, layout composerLay
 		cx.Untrack(cs.leaveVoice)
 	})
 	cx.Cleanup(cs.leaveVoice)
+	cx.Cleanup(cs.collapse)
+	cx.Effect(func() {
+		if layout.hidden() || cs.voiceNow().active() {
+			cs.collapse()
+		}
+	})
 	suggestPlugins, suggestPopup, suggestShown := a.composerRichSuggest(cx, composerHandle, composing, func(trigger, query string) []composerSuggestItem {
 		switch trigger {
 		case "/":
@@ -452,9 +482,23 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, layout composerLay
 	cx.OnKeyWith("mod+shift+t", keyOpts, func() {
 		a.triggerComposerTranslate(cx, cs, translateMenuOpen)
 	})
+	cx.OnKeyWith("mod+shift+e", keyOpts, func() {
+		if !composerFocused.Get() || composing.GetUntracked() {
+			return
+		}
+		if cs.expanded.GetUntracked() {
+			cs.collapse()
+		} else {
+			cs.expand()
+		}
+	})
 	onPaste := a.bindComposerPaste(cx, cs, composerFocused.Get)
 	cx.OnKeyWith("escape", core.KeyOptions{When: core.KeyAlways, FocusWithin: composerCardRef}, func() {
 		if !composerFocused.Get() || suggestShown() {
+			return
+		}
+		if cs.expanded.GetUntracked() {
+			cs.collapse()
 			return
 		}
 		if cs.emoteChoice.Get() != nil {
@@ -478,7 +522,7 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, layout composerLay
 		}
 	})
 	composerSide := func() core.Points {
-		if cs.isMain() {
+		if cs.isMain() && !cs.expanded.Get() {
 			return a.chatComposerSideInset()
 		}
 		return uiPt(composerSideInset)
@@ -499,7 +543,7 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, layout composerLay
 			if panelOpen {
 				st.Background = theme.ColorView
 			}
-			return st
+			return cs.fillExpanded(st)
 		},
 		Children: []core.Node{
 			core.View{
@@ -510,14 +554,14 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, layout composerLay
 					if isFileDragging() || composerFocused.Get() {
 						bc = p.Accent
 					}
-					return core.Style{
+					return cs.fillExpanded(core.Style{
 						FlexShrink:   core.NoShrink,
 						Background:   p.Card,
 						BorderWidth:  1,
 						BorderColor:  bc,
 						CornerRadius: uiPt(14),
 						Overflow:     core.Hidden,
-					}
+					})
 				},
 				Children: []core.Node{
 					core.Show{When: isFileDragging, Then: composerDropZone},
@@ -545,10 +589,11 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, layout composerLay
 									RoomID:               a.selectedRoom.Get,
 									Draft:                cs.draft.Get,
 									ExtraPlugins:         suggestPlugins,
-									BubbleMenuSuppressed: suggestShown,
+									Toolbar:              func(format core.Node) core.Node { return a.composerToolbar(cx, cs, format) },
+									BubbleMenuSuppressed: func() bool { return cs.expanded.Get() || suggestShown() },
 									BubbleMenuClampRef:   composerCardRef,
 									ReturnKeyTypeFunc: func() core.ReturnKeyType {
-										if a.sendKeyMode() != config.SendKeyEnter {
+										if a.composerSendKey(cs) != config.SendKeyEnter {
 											return core.ReturnKeyDefault
 										}
 										return core.ReturnKeySend
@@ -563,10 +608,10 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, layout composerLay
 										return locales.ChatWriteMessage(cx)
 									},
 									EnterSends: func() bool {
-										return a.sendKeyMode() == config.SendKeyEnter && !composing.GetUntracked() && !suggestShown()
+										return a.composerSendKey(cs) == config.SendKeyEnter && !composing.GetUntracked() && !suggestShown()
 									},
 									ShiftEnterSends: func() bool {
-										return a.sendKeyMode() == config.SendKeyShiftEnter && !composing.GetUntracked() && !suggestShown()
+										return a.composerSendKey(cs) == config.SendKeyShiftEnter && !composing.GetUntracked() && !suggestShown()
 									},
 									OnSubmit: func() { sendCurrent(true) },
 									OnModEnter: func() {
@@ -580,7 +625,7 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, layout composerLay
 										return true
 									},
 									OnPageScroll: func(dir int) bool {
-										if !cs.isMain() {
+										if !cs.isMain() || cs.expanded.GetUntracked() {
 											return false
 										}
 										a.chatView.PageScroll(cx, dir)
@@ -610,6 +655,9 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, layout composerLay
 										return edgesXY(uiPt(composerInputPadX), uiPt(composerPadV/2))
 									},
 									StyleFunc: func() core.Style {
+										if cs.expanded.Get() {
+											return core.Style{MinHeight: core.Pt(0), FlexBasis: core.Pt(0)}
+										}
 										return core.Style{
 											MinWidth: core.Pt(0),
 											Height:   core.Pt(effectiveInputHeight.Get()),
@@ -635,8 +683,8 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, layout composerLay
 	}
 	// Keep the editor mounted so a temporary toolbar preserves the draft and selection.
 	return core.View{
-		Ref:   area,
-		Style: core.Style{FlexShrink: core.NoShrink},
+		Ref:       area,
+		StyleFunc: func() core.Style { return cs.fillExpanded(core.Style{FlexShrink: core.NoShrink}) },
 		Children: []core.Node{
 			layout.replacement,
 			core.View{
@@ -645,7 +693,7 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, layout composerLay
 					if layout.hidden() {
 						return core.Style{Display: core.DisplayNone}
 					}
-					return core.Style{Animated: reveal.Style()}
+					return cs.fillExpanded(core.Style{Animated: reveal.Style()})
 				},
 				Children: []core.Node{a.composerDock(cx, cs, layout.column, composer)},
 			},
@@ -935,7 +983,7 @@ func (a *App) composerSendButton(cx *core.Scope, cs *composerState, canSend func
 							return locales.ChatUploadWait(cx)
 						}
 					}
-					switch a.sendKeyMode() {
+					switch a.composerSendKey(cs) {
 					case config.SendKeyShiftEnter:
 						return locales.ChatSendTooltipShiftEnter(cx)
 					case config.SendKeyCtrlEnter:

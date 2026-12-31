@@ -430,7 +430,7 @@ func (v *chatView) isChatFocused(cx *core.Scope, roomID id.RoomID) bool {
 	} else if v.host.chatInitialRoom() != roomID {
 		return false
 	}
-	if v.host.chatInviteOpen() {
+	if v.host.chatInviteOpen() || v.host.chatComposerExpanded() {
 		return false
 	}
 	if v.host.isSinglePane() {

@@ -582,8 +582,14 @@ func (a *App) resolveBack(cx *core.Scope) backAction {
 	if a.invitePreviewOpen() {
 		return backAction{preview: previewPane, run: a.closeInvitePreview}
 	}
+	if cs := a.threadComposer; cs != nil && cs.expanded.GetUntracked() {
+		return backAction{run: cs.collapse}
+	}
 	if a.threadPageOpen() {
 		return backAction{run: a.closeThread, preview: previewThread}
+	}
+	if cs := a.composer; cs != nil && cs.expanded.GetUntracked() {
+		return backAction{run: cs.collapse}
 	}
 	if a.chatView != nil && a.chatView.CanJumpBack() {
 		return backAction{run: func() { a.chatView.JumpBack() }}

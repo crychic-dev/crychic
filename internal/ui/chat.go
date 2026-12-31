@@ -130,12 +130,14 @@ func (a *App) chatPane(cx *core.Scope, chatPaneRef *core.Ref) core.Node {
 					return st
 				},
 				Children: []core.Node{
-					a.roomCallBanner(cx),
-					a.serverNoticeBanner(cx),
-					a.knockRequestsBanner(cx),
-					a.pinnedMessageBar(cx),
-					a.timelineOrderBanner(cx),
-					a.chatTimeline(cx, unread, newMessagesNotify, typingText, enter),
+					core.View{StyleFunc: a.composer.timelineStyle, Children: []core.Node{
+						a.roomCallBanner(cx),
+						a.serverNoticeBanner(cx),
+						a.knockRequestsBanner(cx),
+						a.pinnedMessageBar(cx),
+						a.timelineOrderBanner(cx),
+						a.chatTimeline(cx, unread, newMessagesNotify, typingText, enter),
+					}},
 					a.chatBottomChrome(cx, currentRoom),
 				},
 			},
