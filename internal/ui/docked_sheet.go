@@ -155,7 +155,12 @@ func (s dockedSheet) Render(cx *core.Scope) core.Node {
 	})
 
 	back := core.NewSignal(cx, float32(0))
-	cx.OnBackPressWith(func() bool { s.OnClose(); return true }, core.BackOptions{
+	cx.OnBackPressWith(func() bool {
+		if !isYielding() {
+			s.OnClose()
+		}
+		return true
+	}, core.BackOptions{
 		Takes: s.TakesBack,
 		OnProgress: func(event core.BackProgress) {
 			switch event.Phase {
@@ -164,7 +169,7 @@ func (s dockedSheet) Render(cx *core.Scope) core.Node {
 					back.Set(event.Progress)
 				}
 			case core.BackGestureCancel:
-				if back.GetUntracked() > 0 {
+				if back.GetUntracked() > 0 && !isYielding() {
 					animate()
 				}
 				back.Set(0)
@@ -174,9 +179,20 @@ func (s dockedSheet) Render(cx *core.Scope) core.Node {
 		},
 	})
 	liveH := func() core.Points {
+		// The IME can take over midway through a back gesture. Its slot must
+		// stay at peek height until the handoff completes.
+		if isYielding() {
+			return peekH()
+		}
 		base := restH()
 		if !dragging.Get() {
-			return base * (1 - core.Points(back.Get()))
+			var closed core.Points
+			if s.ParentSafeBottom {
+				// The keyboard floor suppresses the parent's safe padding until
+				// dismissal. Stop the companion where that padding will resume.
+				closed = cx.Env().SafeArea().Bottom
+			}
+			return base - (base-closed)*core.Points(back.Get())
 		}
 		h := dragStartH - dragDelta.Get()
 		maxH := fullH()

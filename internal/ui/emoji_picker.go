@@ -24,6 +24,7 @@ import (
 const (
 	emojiPickerDefaultW core.Points = 368
 	emojiPickerDefaultH core.Points = 460
+	emojiPickerBarH     core.Points = 40
 	// stickerImagePct is how much of a sticker tile its picture fills.
 	stickerImagePct = 62.0 / 72 * 100
 )
@@ -1289,7 +1290,7 @@ func (p *emojiPickerState) bottomBar(cx *core.Scope) []core.Node {
 					Direction:      core.Row,
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifySpaceBetween,
-					Height:         core.Pt(uiPt(40) + bottomSafe),
+					Height:         core.Pt(uiPt(emojiPickerBarH) + bottomSafe),
 					Padding:        core.Edges{Left: uiPt(8), Top: uiPt(4), Right: uiPt(8), Bottom: uiPt(4) + bottomSafe},
 					Background:     roles.View,
 					Borders:        core.Edges{Top: 1},

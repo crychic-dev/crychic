@@ -133,26 +133,113 @@ func TestMobileEmojiPanelTradesPlacesWithKeyboard(t *testing.T) {
 }
 
 func TestEmojiPredictiveBack(t *testing.T) {
-	a, app := newEmojiPanelTestApp(t, mobileTestEnv(), 390, 844)
-	app.Press("id:composer-emoji-button")
-	app.Settle()
-	height := func() core.Points { return app.Find("id:composer-emoji-panel").WindowFrame().Size.Height }
-	top := func() core.Points { return app.Find("id:chat-composer").WindowFrame().Origin.Y }
-	full, y := height(), top()
-	gesture := app.StartBack(core.BackEdgeRight, 0)
-	gesture.Progress(0.5)
-	if height() < full/2-1 || height() > full/2+1 || top() <= y {
-		t.Fatalf("preview: height %v -> %v, composer %v -> %v", full, height(), y, top())
+	for _, tc := range []struct {
+		name string
+		safe core.Points
+	}{
+		{"edge", 0},
+		{"inset", 34},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			env := mobileTestEnv()
+			env.SafeArea.Bottom = tc.safe
+			a, app := newEmojiPanelTestApp(t, env, 390, 844)
+			composerY := func() core.Points { return app.Find("id:chat-composer").WindowFrame().Origin.Y }
+			closedY := composerY()
+			app.Press("id:composer-emoji-button")
+			app.Settle()
+			openY := composerY()
+			bar := app.Find("id:emoji-picker-bottom-bar").WindowFrame()
+			button := app.Find("id:emoji-picker-search-button").WindowFrame()
+			check := func(progress float32) {
+				t.Helper()
+				wantY := openY + (closedY-openY)*core.Points(progress)
+				if math.Abs(float64(composerY()-wantY)) > 1 {
+					t.Fatalf("progress %v: composer y = %v, want %v", progress, composerY(), wantY)
+				}
+				panel := app.Find("id:composer-emoji-panel").WindowFrame()
+				wantH := tc.safe + (closedY-openY)*(1-core.Points(progress))
+				if math.Abs(float64(panel.Size.Height-wantH)) > 1 || !near(panel.Origin.Y+panel.Size.Height, 844) {
+					t.Fatalf("progress %v: panel = %+v, want height %v at window bottom", progress, panel, wantH)
+				}
+				if got := app.Find("id:emoji-picker-bottom-bar").WindowFrame(); got != bar || !near(got.Origin.Y+got.Size.Height, 844) {
+					t.Fatalf("progress %v: bottom bar = %+v, want %+v at window bottom", progress, got, bar)
+				}
+				if got := app.Find("id:emoji-picker-search-button").WindowFrame(); got != button || got.Origin.Y+got.Size.Height > 844-tc.safe {
+					t.Fatalf("progress %v: search button = %+v, want %+v above safe area", progress, got, button)
+				}
+			}
+			gesture := app.StartBack(core.BackEdgeRight, 0)
+			for _, progress := range []float32{0, 0.5, 0.85, 0.95, 0.3} {
+				gesture.Progress(progress)
+				check(progress)
+			}
+			gesture.Cancel()
+			app.Settle()
+			check(0)
+			gesture = app.StartBack(core.BackEdgeLeft, 0.7)
+			check(0.7)
+			gesture.Progress(1)
+			if got := composerY(); !near(got, closedY) {
+				t.Fatalf("full preview composer y = %v, want closed position %v", got, closedY)
+			}
+			gesture.Finish()
+			app.Settle()
+			if len(app.Query("id:composer-emoji-panel")) != 0 || len(app.Query("id:emoji-picker-bottom-bar")) != 0 || a.selectedRoom.Get() == "" {
+				t.Fatal("back should only dismiss emoji")
+			}
+			if !near(composerY(), closedY) {
+				t.Fatalf("composer y after finish = %v, want %v", composerY(), closedY)
+			}
+		})
 	}
-	gesture.Cancel()
-	app.Settle()
-	if !near(height(), full) || !near(top(), y) {
-		t.Fatal("cancel did not restore panel and composer")
-	}
-	app.StartBack(core.BackEdgeLeft, 0.7).Finish()
-	app.Settle()
-	if len(app.Query("id:composer-emoji-panel")) != 0 || a.selectedRoom.Get() == "" {
-		t.Fatal("back should only dismiss emoji")
+}
+
+func TestEmojiPredictiveBackKeyboardHandoff(t *testing.T) {
+	for _, end := range []string{"cancel", "finish"} {
+		t.Run(end, func(t *testing.T) {
+			env := mobileTestEnv()
+			env.SafeArea.Bottom = 34
+			a, app := newEmojiPanelTestApp(t, env, 390, 844)
+			a.keyboardHeightPortrait = 336
+			app.Press("id:composer-emoji-button")
+			app.Settle()
+			bar := app.Find("id:emoji-picker-bottom-bar").WindowFrame()
+			y := composerCardBottom(t, app)
+			gesture := app.StartBack(core.BackEdgeRight, 0.85)
+			env.KeyboardHeight = 180
+			app.SetEnvironment(env)
+			app.Settle()
+			checkDock := func() {
+				t.Helper()
+				if got := app.Find("id:emoji-picker-bottom-bar").WindowFrame(); got != bar {
+					t.Fatalf("IME height %v: bar = %+v, want %+v", env.KeyboardHeight, got, bar)
+				}
+				if got := composerCardBottom(t, app); !near(got, y) {
+					t.Fatalf("IME height %v: composer bottom = %v, want %v", env.KeyboardHeight, got, y)
+				}
+			}
+			checkDock()
+			if end == "cancel" {
+				gesture.Cancel()
+			} else {
+				gesture.Finish()
+			}
+			checkDock()
+			env.KeyboardHeight = 336
+			app.SetEnvironment(env)
+			app.Settle()
+			if len(app.Query("id:composer-emoji-panel")) != 0 {
+				t.Fatal("panel stayed over the keyboard")
+			}
+			app.Press("id:composer-emoji-button")
+			for _, kb := range []core.Points{336, 180, 0} {
+				env.KeyboardHeight = kb
+				app.SetEnvironment(env)
+				app.Settle()
+				checkDock()
+			}
+		})
 	}
 }
 

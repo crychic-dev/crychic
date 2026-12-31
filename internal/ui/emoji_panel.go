@@ -336,6 +336,12 @@ func (a *App) composerDock(cx *core.Scope, cs *composerState, column *core.Ref, 
 	})
 
 	searching := func() bool { return ep.searching(cx) }
+	bottomInset := func() core.Points {
+		if !isMobilePlatform(cx) || searching() {
+			return 0
+		}
+		return cx.Env().SafeArea().Bottom
+	}
 	preview := previewEmoji
 	if cs == a.threadComposer {
 		preview = previewThreadEmoji
@@ -385,23 +391,22 @@ func (a *App) composerDock(cx *core.Scope, cs *composerState, column *core.Ref, 
 			}}},
 		}},
 
-		Style: core.Style{Direction: core.Column, Background: theme.ColorView, Overflow: core.Hidden},
+		// Clip the picker from the top once the panel becomes too short to
+		// lay it out, keeping the bottom bar anchored through dismissal.
+		Style: core.Style{Direction: core.Column, JustifyContent: core.JustifyEnd, Background: theme.ColorView, Overflow: core.Hidden},
 		Children: []core.Node{core.View{
 			Ref:    &ep.body,
 			TestID: "composer-emoji-panel-body",
-			Style:  core.Style{Direction: core.Column, FlexGrow: 1, MinHeight: core.Pt(0)},
+			StyleFunc: func() core.Style {
+				return core.Style{Direction: core.Column, FlexGrow: 1, MinHeight: core.Pt(uiPt(emojiPickerBarH) + bottomInset())}
+			},
 			Children: []core.Node{core.Dynamic(func(pickerCx *core.Scope) core.Node {
 				a.selectedRoom.Get()
 				return core.Untracked(pickerCx, func() core.Node {
 					opts := a.composerPickerOptions(pickerCx, cs, nil, true)
 					opts.OnDemandSearch = true
 					opts.SearchOpen = ep.searchOpen
-					opts.BottomBarSafeInset = func() core.Points {
-						if !isMobilePlatform(cx) || searching() {
-							return 0
-						}
-						return cx.Env().SafeArea().Bottom
-					}
+					opts.BottomBarSafeInset = bottomInset
 					return a.emojiPickerPanel(pickerCx, opts)
 				})
 			})},
