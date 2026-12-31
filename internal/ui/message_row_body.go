@@ -399,10 +399,14 @@ func (a *App) messageText(cx *core.Scope, row *messageRowContent, metaMode func(
 									},
 									core.Text{
 										SpansFunc: func() []core.Span {
-											if m := msgAt(); m != nil && m.IsIgnored {
+											m := msgAt()
+											if m != nil && m.IsIgnored {
 												return []core.Span{{Content: locales.MsgIgnored(redCx)}}
 											}
-											return buildRedactedSpans(locales.For(redCx), msgAt(), redactorPill, senderPill)
+											if m != nil && m.RedactedBySender != "" && a.isUserIgnored(m.RedactedBySender) {
+												return []core.Span{{Content: locales.MsgDeletedGeneric(redCx)}}
+											}
+											return buildRedactedSpans(locales.For(redCx), m, redactorPill, senderPill)
 										},
 										StyleFunc: func() core.Style {
 											return core.Style{

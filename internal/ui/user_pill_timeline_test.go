@@ -59,6 +59,33 @@ func TestTimelineSelfDeletedMessageHasNoPill(t *testing.T) {
 	}
 }
 
+func TestStatusGroupIgnoredRedactor(t *testing.T) {
+	var msgs []*state.Message
+	for _, eventID := range []id.EventID{"$a", "$b", "$c", "$d"} {
+		m := &state.Message{EventID: eventID, Sender: "@alice:example.org", SenderName: "Alice"}
+		m.MarkRedacted("@zara:example.org", "Zara", "spam")
+		msgs = append(msgs, m)
+	}
+	a, app := newUserPillTimelineApp(t, msgs...)
+	app.Find("text:4 messages deleted")
+	app.Find("text:Z")
+	setTestIgnored(a, "@zara:example.org")
+	app.Advance(0)
+	if app.Exists("text:Z") {
+		t.Error("ignored moderator still appears in the avatar stack")
+	}
+	app.Press("id:status-group-toggle")
+	app.Advance(0)
+	if n := len(app.Query("text:Message deleted")); n != 4 {
+		t.Fatalf("expected 4 anonymous deletions, got %d: %q", n, app.Texts())
+	}
+	setTestIgnored(a)
+	app.Advance(0)
+	if !slices.Contains(app.Texts(), "\uFFFC deleted \uFFFC's message (spam)") {
+		t.Fatal("unignoring did not restore deletion details")
+	}
+}
+
 func TestTimelineNamesUsersWithPills(t *testing.T) {
 	t0 := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	a, app := newUserPillTimelineApp(t,

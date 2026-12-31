@@ -4,6 +4,7 @@
 package ui
 
 import (
+	"slices"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -287,7 +288,15 @@ func (a *App) statusLineNode(cx *core.Scope, kind chatRowPoolKind, msgFn func() 
 
 func (a *App) statusGroupRow(cx *core.Scope, row *messageRowContent, toggle func(id.EventID)) core.Node {
 	snapAt := row.snapshot
-	actorsFn := func() []statusGroupActor { return snapAt().GroupActors }
+	actorsFn := func() []statusGroupActor {
+		actors := snapAt().GroupActors
+		withAccountStore(a, func(st *state.Store) {
+			if ignored := st.Account.IgnoredUsers; len(ignored) > 0 {
+				actors = slices.DeleteFunc(slices.Clone(actors), func(actor statusGroupActor) bool { return slices.Contains(ignored, actor.UserID) })
+			}
+		})
+		return actors
+	}
 	summaryTextFn := func() string {
 		snap := snapAt()
 		switch snap.GroupDeleted {
@@ -350,7 +359,8 @@ func (a *App) statusGroupRow(cx *core.Scope, row *messageRowContent, toggle func
 	return core.View{
 		TestID: "status-group-row",
 		Style: core.Style{
-			Direction: core.Row, Gap: uiPt(10),
+			Direction:      core.Row,
+			Gap:            uiPt(10),
 			Width:          core.Pct(100),
 			Padding:        core.Edges{Left: uiPt(24), Right: uiPt(24), Top: uiPt(6), Bottom: uiPt(6)},
 			AlignItems:     core.AlignCenter,
