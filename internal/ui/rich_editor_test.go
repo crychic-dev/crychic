@@ -453,6 +453,42 @@ func TestComposerEscapeClosesSuggestionsBeforeReply(t *testing.T) {
 	}
 }
 
+func TestComposerPlaceholderFitsOneLine(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		os    core.OS
+		idiom core.Idiom
+	}{
+		{"Android", core.OSAndroid, core.IdiomPhone},
+		{"Web", core.OSWeb, core.IdiomDesktop},
+		{"Linux", core.OSLinux, core.IdiomDesktop},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			const rid id.RoomID = "!narrow:example.org"
+			const room = "A room with a name too long to fit in the message field"
+			env := core.Environment{OS: tc.os, Idiom: tc.idiom, Locale: "en-US"}
+			a, app := newMobileFullScreenTestApp(t, env, 360, 720, func(s *state.Store) {
+				s.Account.UserID = "@alice:example.org"
+				s.Rooms[rid] = &state.Room{ID: rid, Name: room, HistoryStart: state.HistoryReached}
+			})
+			a.selectRoom(rid)
+			app.Settle()
+			for _, width := range []core.Points{360, 320} {
+				app.Resize(width, 720)
+				app.Settle()
+				field := app.Find(composerEditorSel).Bounds()
+				hint := app.Find(composerEditorSel + " >> text:Message " + room)
+				b := hint.Bounds()
+				if hint.MaxLines != 1 || b.Size.Height > uiPt(composerLineH) ||
+					b.Size.Width > field.Size.Width-2*uiPt(composerInputPadX) ||
+					b.Origin.X < field.Origin.X || b.Origin.X+b.Size.Width > field.Origin.X+field.Size.Width {
+					t.Fatalf("%vpt: placeholder %+v, MaxLines %d in field %+v", width, b, hint.MaxLines, field)
+				}
+			}
+		})
+	}
+}
+
 func TestComposerBubbleMenuWrapsOnNarrowScreen(t *testing.T) {
 	st := state.NewStore()
 	rid := id.RoomID("!narrow:example.org")
