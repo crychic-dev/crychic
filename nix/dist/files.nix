@@ -30,6 +30,7 @@ let
         }
         {
           name = "${unwrapped.releasePrefix}.tar.gz";
+          downloadTarget = "${os}_${arch}:tarball";
           path = "${target.tarball}/crychic.tar.gz";
         }
         {
@@ -63,16 +64,13 @@ let
       ];
     }
     .${unwrapped.os};
-  files = lib.concatMap filesFor (lib.attrValues distribution);
-in
-{
-  inherit cask repositories;
-  entries =
-    map (item: { inherit (item) name path; }) files
+  files =
+    lib.concatMap filesFor (lib.attrValues distribution)
     ++ lib.optionals (unwrapped.versionInfo.channel == "") (
       [
         {
           name = "crychic-bin-${unwrapped.version}.ebuild";
+          downloadTarget = "linux_any:ebuild";
           path = "${../../assets/contrib/gentoo/crychic-bin.ebuild}";
         }
       ]
@@ -93,6 +91,14 @@ in
             ]
           )
     );
+in
+{
+  inherit cask repositories;
+  entries = map (item: { inherit (item) name path; }) files;
+  downloads = map (item: {
+    file = item.name;
+    target = item.downloadTarget or item.updateTarget;
+  }) (builtins.filter (item: item ? downloadTarget || item ? updateTarget) files);
   updates = map (item: {
     file = item.name;
     target = item.updateTarget;

@@ -8,8 +8,16 @@
 let
   releaseApps = rec {
     expired-builds = pkgs.callPackage ./expired-builds.nix { };
+    download-manifest = pkgs.writeShellApplication {
+      name = "download-manifest";
+      runtimeInputs = [
+        pkgs.coreutils
+        pkgs.jq
+      ];
+      text = builtins.readFile ../../scripts/release/download-manifest;
+    };
     native-release = pkgs.callPackage ./native {
-      inherit distribution expired-builds;
+      inherit distribution expired-builds download-manifest;
       inherit (releaseFiles) repositories;
     };
     publish-flatpak = pkgs.callPackage ./flatpak/publish.nix { };
@@ -24,6 +32,8 @@ let
     sign-android = pkgs.callPackage ./sign-android.nix { inherit (distribution.aarch64-android) apk; };
     publish-release = pkgs.callPackage ./publish.nix {
       inherit
+        download-manifest
+        releaseFiles
         sign-android
         sign-updates
         publish-feed

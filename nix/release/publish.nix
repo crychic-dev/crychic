@@ -7,6 +7,8 @@
   gnugrep,
   gnused,
   yq-go,
+  download-manifest,
+  releaseFiles,
   sign-android,
   sign-updates,
   publish-feed,
@@ -27,6 +29,7 @@ writeShellApplication {
     gnugrep
     gnused
     yq-go
+    download-manifest
     sign-android
     sign-updates
     publish-feed
@@ -38,6 +41,7 @@ writeShellApplication {
     RELEASE_VERSION = version;
     BUILD_NUMBER = versionInfo.buildNumber;
     DIST = dist;
+    DOWNLOADS = lib.concatMapStringsSep "\n" (a: "${a.target}=${a.file}") releaseFiles.downloads;
   };
   text = builtins.readFile ../../scripts/release/publish-release;
 }

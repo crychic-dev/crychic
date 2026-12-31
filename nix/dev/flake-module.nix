@@ -92,7 +92,7 @@
         };
         update-manifest = pkgs.callPackage ./checks/update-manifest.nix {
           inherit (config.packages) crychic-unwrapped;
-          inherit (releaseApps) sign-updates;
+          inherit (releaseApps) sign-updates download-manifest;
           inherit distribution releaseFiles;
         };
         # internal/spec/*_gen.go must match what the locked spec inputs generate.

@@ -94,6 +94,13 @@ if [[ $offered == true && $feed != canary ]]; then
   done
 fi
 
+if [[ $offered == true ]]; then
+  mapfile -t downloads <<<"${DOWNLOADS:?}"
+  for target in "$primary_branch" "${promoted_feeds[@]}"; do
+    (cd "$files" && download-manifest "$target" "${manifest_url%/*}" "${downloads[@]}") >"$work/$target.json"
+  done
+fi
+
 if [[ $feed != canary ]]; then
   flags=()
   if [[ $feed == beta ]]; then
@@ -123,6 +130,9 @@ aws_r2 s3 cp --recursive --only-show-errors --cache-control 'public, max-age=315
 if [[ $offered == false ]]; then
   exit 0
 fi
+for target in "$primary_branch" "${promoted_feeds[@]}"; do
+  aws_r2 s3 cp --only-show-errors --cache-control 'public, max-age=60' "$work/$target.json" "$bucket/downloads/$target.json"
+done
 aws_r2 s3 cp --only-show-errors --cache-control 'public, max-age=60' "$work/feed.yaml" "$bucket/$feed.yaml"
 for target in "${promoted_feeds[@]}"; do
   aws_r2 s3 cp --only-show-errors --cache-control 'public, max-age=60' "$work/feed-$target.yaml" "$bucket/$target.yaml"

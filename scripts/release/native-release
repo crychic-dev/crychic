@@ -214,6 +214,26 @@ publish_repo_target() {
     put_to rpm/repodata/repomd.xml.asc "rpm/$target/repodata/repomd.xml.asc"
     put_to rpm/repodata/repomd.xml "rpm/$target/repodata/repomd.xml"
   fi
+  local -a downloads=()
+  case $repo in
+  rpm)
+    for file in rpm/packages/*.x86_64-*.rpm; do downloads+=("linux_x64:rpm=$file"); done
+    for file in rpm/packages/*.aarch64-*.rpm; do downloads+=("linux_arm64:rpm=$file"); done
+    ;;
+  xbps)
+    for file in xbps/*.x86_64.xbps; do downloads+=("linux_x64:xbps=$file"); done
+    for file in xbps/*.aarch64.xbps; do downloads+=("linux_arm64:xbps=$file"); done
+    ;;
+  slackware)
+    for file in slackware/*.txz; do downloads+=("linux_x64:txz=$file"); done
+    ;;
+  esac
+  if ((${#downloads[@]})); then
+    local base="https://updates.crychic.moe/$repo/$target"
+    if [[ $repo == rpm ]]; then base+=/packages; fi
+    download-manifest "$target" "$base" "${downloads[@]}" >"$repo-$target.json"
+    put_to "$repo-$target.json" "$repo/$target/downloads.json"
+  fi
   echo "$build $identity" >"build-$repo-$target"
   put_to "build-$repo-$target" "$marker"
   prune_repo "$repo" "$target"

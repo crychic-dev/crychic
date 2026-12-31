@@ -14,6 +14,7 @@
   rpm,
   crychic-unwrapped,
   distribution,
+  download-manifest,
   expired-builds,
   repositories,
   xbps,
@@ -55,6 +56,7 @@ writeShellApplication {
     apt
     coreutils
     createrepo_c
+    download-manifest
     expired-builds
     gawk
     gnupg
@@ -68,6 +70,7 @@ writeShellApplication {
   ];
   runtimeEnv = {
     BRANCH = branch;
+    RELEASE_VERSION = crychic-unwrapped.version;
     BUILD_NUMBER = versionInfo.buildNumber;
     ARCH_VERSION = versionInfo.archVersion;
     REPO_CONFIGS = repoConfigs;

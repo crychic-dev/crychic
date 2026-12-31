@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# One snapshot per publisher and destination channel. The updater has its own signed feed.
+set -euo pipefail
+
+channel=$1 base=$2
+shift 2
+: "${RELEASE_VERSION:?}" "${BUILD_NUMBER:?}"
+[[ $BUILD_NUMBER != 0 && $# -gt 0 ]] || exit 1
+for entry in "$@"; do
+  target=${entry%%:*}
+  kind=${entry#*:}
+  kind=${kind%%=*}
+  file=${entry#*=}
+  if [[ ! -f $file || ! -s $file ]]; then
+    echo "Missing or empty download: $file" >&2
+    exit 1
+  fi
+  hash=$(sha256sum -- "$file")
+  size=$(stat -Lc %s -- "$file")
+  jq -n --arg target "$target" --arg kind "$kind" --arg url "$base/${file##*/}" \
+    --arg sha256 "${hash%% *}" --argjson size "$size" '{ $target, $kind, $url, $sha256, $size }'
+done | jq -es --arg version "$RELEASE_VERSION" --arg build "$BUILD_NUMBER" --arg channel "$channel" '
+  if length == (unique_by(.target, .kind) | length) then
+    {format: 1, $channel, $version, $build, files: .}
+  else error("Duplicate download target") end'
