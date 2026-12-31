@@ -430,6 +430,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 		if e.pixels == nil || t == nil {
 			return
 		}
+		e.pixels, e.layers = e.flatten(), nil
 		var next *lightboxTarget
 		if t.UploadID > 0 {
 			path, err := a.replaceUploadWithEditedImage(t.UploadID, e.pixels)
@@ -1114,7 +1115,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 								Else: func(cx *core.Scope) core.Node {
 									cx.OnKey("left", func() { navigate(false) })
 									cx.OnKey("right", func() { navigate(true) })
-									return viewport.view(chrome, stageBox, display, zoom.stageOpacity,
+									return viewport.view(chrome, func(index int) { a.editImageText(viewport.editor, index) }, display, zoom.stageOpacity,
 										core.Show{
 											When: func() bool { return currentVector() != nil },
 											Then: func(cx *core.Scope) core.Node {

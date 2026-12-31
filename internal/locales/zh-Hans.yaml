@@ -2334,6 +2334,10 @@ editorToolDraw: 涂鸦
 editorToolBlur: 模糊
 editorToolMosaic: 马赛克
 editorToolCrop: 裁剪
+editorToolText: 文字
+editorEnlarge: 放大
+editorShrink: 缩小
+editorTextFailed: 无法绘制文字
 editorRotateLeft: 向左旋转
 editorRotateRight: 向右旋转
 editorUndo: 撤销

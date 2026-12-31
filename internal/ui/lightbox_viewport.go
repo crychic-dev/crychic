@@ -223,8 +223,22 @@ func (v *lightboxViewport) zoomCentered(scale float32) {
 	v.zoomAround(v.scale.Get(), v.pan, scale, center, true)
 }
 
-func (v *lightboxViewport) onPress(ev core.PressEvent, chrome *lightboxChrome) {
-	if v.editing.Get() {
+func (v *lightboxViewport) onPress(ev core.PressEvent, chrome *lightboxChrome, display *core.Memo[imageDisplay], editText func(int)) {
+	if e := v.editor.GetUntracked(); e.pixels != nil {
+		if ev.Carried || ev.Clicks > 1 || len(e.layers) == 0 || e.tool == editorToolCrop {
+			return
+		}
+		d := display.Get()
+		at := d.imagePoint(v.unzoom(ev.Position), true)
+		index := e.layerAt(float64(at.X), float64(at.Y))
+		if index >= 0 || e.tool == editorToolLayer {
+			e.selectTool(editorToolLayer)
+			e.selected = index
+			v.editor.Set(e)
+		}
+		if index >= 0 && e.layers[index].text != "" {
+			editText(index)
+		}
 		return
 	}
 	if ev.Clicks != 2 {
@@ -245,19 +259,19 @@ func (v *lightboxViewport) panTo(x, y core.Points) {
 	}
 }
 
-func (v *lightboxViewport) onPan(ev core.PanEvent, stageBox func() core.Size, display *core.Memo[imageDisplay]) {
+func (v *lightboxViewport) unzoom(point core.Point) core.Point {
+	x, y := unzoomStagePoint(float32(point.X), float32(point.Y), float32(v.stageSize.Width), float32(v.stageSize.Height), v.scale.GetUntracked(), float32(v.pan.X), float32(v.pan.Y))
+	return core.Point{X: core.Points(x), Y: core.Points(y)}
+}
+
+func (v *lightboxViewport) onPan(ev core.PanEvent, display *core.Memo[imageDisplay]) {
 	if e := v.editor.GetUntracked(); e.pixels != nil {
 		point := ev.Position
 		if frame, ok := v.stage.Bounds(); ok && frame.Size.Width > 0 && frame.Size.Height > 0 {
 			point.X = ev.PagePosition.X - frame.Origin.X
 			point.Y = ev.PagePosition.Y - frame.Origin.Y
 		}
-		size := stageBox()
-		x, y := unzoomStagePoint(
-			float32(point.X), float32(point.Y), float32(size.Width), float32(size.Height),
-			v.scale.Get(), float32(v.pan.X), float32(v.pan.Y),
-		)
-		e.pan(ev.Phase, core.Point{X: core.Points(x), Y: core.Points(y)}, display.Get())
+		e.pan(ev.Phase, v.unzoom(point), display.Get())
 		v.editor.Set(e)
 		return
 	}
@@ -325,10 +339,11 @@ func (v *lightboxViewport) layout(cx *core.Scope, size func() core.Size, source 
 	return display
 }
 
-func (v *lightboxViewport) view(chrome *lightboxChrome, stageBox func() core.Size, display *core.Memo[imageDisplay], stageOpacity func() (core.Opacity, core.AnimatedNode), children ...core.Node) core.Node {
+func (v *lightboxViewport) view(chrome *lightboxChrome, editText func(int), display *core.Memo[imageDisplay], stageOpacity func() (core.Opacity, core.AnimatedNode), children ...core.Node) core.Node {
 	return core.View{
 		Ref:     &v.stage,
-		OnPress: func(ev core.PressEvent) { v.onPress(ev, chrome) },
+		TestID:  "image-editor-viewport",
+		OnPress: func(ev core.PressEvent) { v.onPress(ev, chrome, display, editText) },
 		OnPan: func(ev core.PanEvent) {
 			if ev.Phase == core.GestureBegan {
 				chrome.clear()
@@ -337,7 +352,7 @@ func (v *lightboxViewport) view(chrome *lightboxChrome, stageBox func() core.Siz
 				chrome.onPan(ev)
 				return
 			}
-			v.onPan(ev, stageBox, display)
+			v.onPan(ev, display)
 		},
 		OnPinch: func(ev core.GestureEvent) {
 			if ev.Phase == core.GestureBegan {
@@ -381,7 +396,7 @@ func (v *lightboxViewport) view(chrome *lightboxChrome, stageBox func() core.Siz
 					},
 				}
 			},
-			Children: append(children, v.cropOverlay(display)),
+			Children: append(children, v.layerOverlay(display), v.cropOverlay(display)),
 		}},
 	}
 }

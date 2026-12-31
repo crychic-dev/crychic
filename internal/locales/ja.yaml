@@ -2333,6 +2333,10 @@ editorToolDraw: 描画
 editorToolBlur: ぼかし
 editorToolMosaic: モザイク
 editorToolCrop: 切り抜き
+editorToolText: テキスト
+editorEnlarge: 拡大
+editorShrink: 縮小
+editorTextFailed: テキストを描画できませんでした
 editorRotateLeft: 左に回転
 editorRotateRight: 右に回転
 editorUndo: 取り消す

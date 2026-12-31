@@ -2334,6 +2334,10 @@ editorToolDraw: 塗鴉
 editorToolBlur: 模糊
 editorToolMosaic: 馬賽克
 editorToolCrop: 裁剪
+editorToolText: 文字
+editorEnlarge: 放大
+editorShrink: 縮小
+editorTextFailed: 無法繪製文字
 editorRotateLeft: 向左旋轉
 editorRotateRight: 向右旋轉
 editorUndo: 撤銷

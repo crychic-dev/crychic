@@ -2611,6 +2611,10 @@ editorToolDraw: Draw
 editorToolBlur: Blur
 editorToolMosaic: Mosaic
 editorToolCrop: Crop
+editorToolText: Text
+editorEnlarge: Enlarge
+editorShrink: Shrink
+editorTextFailed: Could not draw the text
 editorRotateLeft: Rotate left
 editorRotateRight: Rotate right
 editorUndo: Undo
