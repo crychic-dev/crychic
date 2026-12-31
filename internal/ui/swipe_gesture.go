@@ -60,11 +60,10 @@ type horizontalSwipeConfig struct {
 	PanFailY   core.Points
 }
 
-// horizontalSwipe manages the gesture state, animated offset, visibility, and
-// armed signals for a horizontal swipe-to-action row.
+// Direction keeps the revealed side mounted through the spring back to rest.
+// Armed clears immediately on release or cancellation.
 type horizontalSwipe struct {
 	TranslateX *core.AnimatedValue
-	Revealed   *core.Signal[bool]
 	Armed      *core.Signal[bool]
 	Direction  *core.Signal[horizontalSwipeDirection]
 
@@ -93,7 +92,6 @@ func newHorizontalSwipe(cx *core.Scope, cfg horizontalSwipeConfig) *horizontalSw
 	}
 	return &horizontalSwipe{
 		TranslateX: core.NewAnimatedValue(cx, 0),
-		Revealed:   core.NewSignal(cx, false),
 		Armed:      core.NewSignal(cx, false),
 		Direction:  core.NewSignal(cx, swipeDirNone),
 		cx:         cx,
@@ -129,7 +127,6 @@ func (s *horizontalSwipe) applyRaw(rawX float64, canLeft, canRight bool) {
 	}
 	visualX := core.RubberBandClamp(s.rawX, lo, hi, maxPull*1.5)
 	s.TranslateX.Set(visualX)
-	s.Revealed.Set(visualX != 0)
 
 	wasArmed := s.Armed.GetUntracked()
 	var armed bool
@@ -157,14 +154,13 @@ func (s *horizontalSwipe) Reset(animate bool) {
 	if animate && !core.Untracked(s.cx, s.cx.Env().ReduceMotion) {
 		s.cx.StartAnimation(core.Spring(s.TranslateX, 0, motionSwipeSpring()), func(finished bool) {
 			if finished {
-				s.Revealed.Set(false)
+				s.Direction.Set(swipeDirNone)
 			}
 		})
 	} else {
 		s.TranslateX.Set(0)
-		s.Revealed.Set(false)
+		s.Direction.Set(swipeDirNone)
 	}
-	s.Direction.Set(swipeDirNone)
 	s.Armed.Set(false)
 }
 
@@ -234,6 +230,14 @@ func (s *horizontalSwipe) OnPan(ev core.PanEvent) {
 	case core.GestureBegan:
 		if !canL && !canR {
 			return
+		}
+		// Reserve both physical edges for system back, regardless of layout direction.
+		if isMobilePlatform(s.cx) {
+			const backEdge = 24
+			start := ev.PagePosition.X - ev.Translation.X
+			if start < backEdge || start > s.cx.Env().Window().Width-backEdge {
+				return
+			}
 		}
 		if s.cfg.OnBegin != nil {
 			s.cfg.OnBegin()

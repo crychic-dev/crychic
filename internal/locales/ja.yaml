@@ -512,6 +512,10 @@ settingsSendKeyShiftEnter: Shift+Enter
 settingsSendKeyCtrlEnter: Ctrl+Enter
 settingsSendKeyKeyboard: キーボード
 settingsSendKeyButton: 送信ボタン
+settingsSwipeLeft: メッセージを左にスワイプ
+settingsSwipeRight: メッセージを右にスワイプ
+settingsSwipeReact: リアクション
+settingsSwipeOff: オフ
 settingsPublicRoomSearch: 公開ルーム検索
 settingsPublicRoomSearchServer: サーバー
 settingsPublicRoomSearchLocal: ローカル

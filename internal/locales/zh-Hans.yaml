@@ -502,6 +502,10 @@ settingsSendKeyShiftEnter: Shift+Enter
 settingsSendKeyCtrlEnter: Ctrl+Enter
 settingsSendKeyKeyboard: 键盘
 settingsSendKeyButton: 发送按钮
+settingsSwipeLeft: 左滑消息
+settingsSwipeRight: 右滑消息
+settingsSwipeReact: 表情回应
+settingsSwipeOff: 禁用
 settingsPublicRoomSearch: 公开房间搜索
 settingsPublicRoomSearchServer: 服务器
 settingsPublicRoomSearchLocal: 本地

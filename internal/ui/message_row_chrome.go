@@ -13,6 +13,7 @@ import (
 	nsui "github.com/nsgo-dev/nsgo/ui"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/state"
@@ -21,7 +22,7 @@ import (
 
 func (a *App) messageRowContextMenu(
 	cx *core.Scope, row *messageRowContent, trigger core.Node,
-	selectedText *core.LinkedSignal[string], contextMenuOpen *core.Signal[bool], openMenuAt *func(core.Point),
+	selectedText *core.LinkedSignal[string], contextMenuOpen *core.Signal[bool], opener *messageMenuOpener,
 ) core.Node {
 	msgAt := row.message
 	stickerDetailsSig := core.NewSignal[*matrix.ReactionDetails](cx, nil)
@@ -79,38 +80,64 @@ func (a *App) messageRowContextMenu(
 			ActiveReplacement: row.activeReplacement,
 			StickerDetails:    getStickerDetails,
 			NoLongPress:       true,
-			OpenAt:            openMenuAt,
+			Opener:            opener,
 		},
 	)
 }
 
-func (a *App) bindMessageReplySwipe(cx *core.Scope, row *messageRowContent) *horizontalSwipe {
+func (a *App) bindMessageSwipe(cx *core.Scope, row *messageRowContent, openReactions func()) *horizontalSwipe {
 	msgAt := row.message
-	swipe := newHorizontalSwipe(cx, horizontalSwipeConfig{
-		CanSwipeLeft: func() bool {
+	can := func(action config.MessageSwipeAction) bool {
+		if action == config.SwipeDisabled || a.hasSelectedMessagesUntracked() {
+			return false
+		}
+		m := msgAt()
+		if !isRealPersistableEvent(m) {
+			return false
+		}
+		switch action {
+		case config.SwipeReply:
+			return !m.IsIgnored && m.SendError == "" && a.canComposeIn(m.RoomID)
+		case config.SwipeReact:
+			return a.canOpenReactionPicker(m)
+		}
+		return false
+	}
+	var startKey string
+	commit := func(action config.MessageSwipeAction) {
+		if row.snapshot().Key != startKey {
+			return
+		}
+		switch action {
+		case config.SwipeReply:
 			m := msgAt()
-			return m != nil && m.EventID != "" && !a.hasSelectedMessagesUntracked() && a.canComposeIn(m.RoomID)
-		},
-		OnBegin: a.noteInput,
-		OnCommitLeft: func() {
-			m := msgAt()
-			if m == nil || m.EventID == "" {
-				return
-			}
 			cs := a.composerForMessage(m)
 			if row.inThread {
 				cs = a.threadComposer
 			}
 			a.startReplyToMessage(cs, m)
+		case config.SwipeReact:
+			openReactions()
+		}
+	}
+	swipe := newHorizontalSwipe(cx, horizontalSwipeConfig{
+		CanSwipeLeft:  func() bool { return can(a.swipeLeft.Get()) },
+		CanSwipeRight: func() bool { return can(a.swipeRight.Get()) },
+		OnBegin: func() {
+			startKey = row.snapshot().Key
+			a.noteInput()
 		},
+		OnCommitLeft:  func() { commit(a.swipeLeft.Get()) },
+		OnCommitRight: func() { commit(a.swipeRight.Get()) },
 	})
 	row.swipeStyle = &core.AnimatedStyle{TranslateX: swipe.TranslateX}
 	row.fade = func() core.Node {
 		return core.Show{
-			When: swipe.Revealed.Get,
+			When: func() bool { return swipe.Direction.Get() != swipeDirNone },
 			Then: func(*core.Scope) core.Node {
+				distance := float64(uiPt(swipe.cfg.Threshold)) / 3
 				fade := core.Interpolate(swipe.TranslateX, core.Interpolation{
-					Input: []float64{-float64(uiPt(swipe.cfg.Threshold)) / 3, 0}, Output: []float64{1, 0},
+					Input: []float64{-distance, 0, distance}, Output: []float64{1, 0, 1},
 				})
 				return core.View{
 					StyleFunc: func() core.Style {
@@ -122,11 +149,11 @@ func (a *App) bindMessageReplySwipe(cx *core.Scope, row *messageRowContent) *hor
 						if row.hovered() {
 							bg = p.Hover.Over(bg)
 						}
-						return core.Style{
+						style := core.Style{
 							Position:      core.Absolute,
 							Top:           core.Pt(0),
 							Bottom:        core.Pt(0),
-							Left:          core.Pt(0),
+							PhysicalEdges: core.PhysicalEdges{Inset: core.SideLeft | core.SideRight},
 							Width:         core.Pt(uiPt(28)),
 							PointerEvents: core.PointerEventsNone,
 							Animated:      &core.AnimatedStyle{Opacity: fade},
@@ -139,6 +166,13 @@ func (a *App) bindMessageReplySwipe(cx *core.Scope, row *messageRowContent) *hor
 								},
 							}},
 						}
+						if swipe.Direction.Get() == swipeDirRight {
+							style.Right = core.Pt(0)
+							style.Gradients[0].Angle = 270
+						} else {
+							style.Left = core.Pt(0)
+						}
+						return style
 					},
 				}
 			},
@@ -147,27 +181,38 @@ func (a *App) bindMessageReplySwipe(cx *core.Scope, row *messageRowContent) *hor
 	return swipe
 }
 
-func (a *App) messageSwipeIndicator(row *messageRowContent, swipe *horizontalSwipe) core.Node {
+func (a *App) messageSwipeIndicator(row *messageRowContent, swipe *horizontalSwipe, dir horizontalSwipeDirection, action func() config.MessageSwipeAction) core.Node {
 	return core.Show{
-		When: swipe.Revealed.Get,
-		Then: func(*core.Scope) core.Node {
-			pull := []float64{-float64(uiPt(swipe.cfg.Threshold)), 0}
-			opacity := core.Interpolate(swipe.TranslateX, core.Interpolation{Input: pull, Output: []float64{1, 0}})
-			scale := core.Interpolate(swipe.TranslateX, core.Interpolation{Input: pull, Output: []float64{1, 0.7}})
+		When: func() bool { return swipe.Direction.Get() == dir },
+		Then: func(cx *core.Scope) core.Node {
+			icon, testID := lucide.Reply, "message-swipe-reply-indicator"
+			if action() == config.SwipeReact {
+				icon, testID = lucide.FaceSlightlySmiling, "message-swipe-react-indicator"
+			}
+			distance := float64(uiPt(swipe.cfg.Threshold))
+			pull := []float64{-distance, 0, distance}
+			opacity := core.Interpolate(swipe.TranslateX, core.Interpolation{Input: pull, Output: []float64{1, 0, 1}})
+			scale := core.Interpolate(swipe.TranslateX, core.Interpolation{Input: pull, Output: []float64{1, 0.7, 1}})
 			indicator := &core.AnimatedStyle{Opacity: opacity, ScaleX: scale, ScaleY: scale}
 			return core.View{
-				TestID: "message-swipe-reply-indicator",
+				TestID: testID,
 				StyleFunc: func() core.Style {
 					box := row.box()
-					return core.Style{
+					style := core.Style{
 						Position:       core.Absolute,
 						Top:            core.Pt(0),
 						Bottom:         core.Pt(0),
-						Right:          core.Pt(box.padR),
 						JustifyContent: core.JustifyCenter,
 						AlignItems:     core.AlignCenter,
 						PointerEvents:  core.PointerEventsNone,
 					}
+					// The avatar gutter stays fixed at the start of the row.
+					if (dir == swipeDirRight) != cx.Env().RTL() {
+						style.Left = core.Pt(box.padL + uiPt(messageAvatarSize+messageAvatarGap))
+					} else {
+						style.Right = core.Pt(box.padR)
+					}
+					return style
 				},
 				Children: []core.Node{
 					core.View{
@@ -190,7 +235,7 @@ func (a *App) messageSwipeIndicator(row *messageRowContent, swipe *horizontalSwi
 						},
 						Children: []core.Node{
 							core.Icon{
-								SVG: lucide.Reply(),
+								SVG: icon(),
 								StyleFunc: func() core.Style {
 									p := a.roles()
 									c := p.TextSecondary

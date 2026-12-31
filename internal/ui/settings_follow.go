@@ -39,6 +39,8 @@ func (a *App) initPrefs(cx *core.Scope) {
 	})
 	a.language = prefMemo(cx, a, func(p config.Preferences) string { return p.Language })
 	a.sendKey = prefMemo(cx, a, func(p config.Preferences) config.SendKeyMode { return p.SendKey })
+	a.swipeLeft = prefMemo(cx, a, func(p config.Preferences) config.MessageSwipeAction { return p.SwipeLeft })
+	a.swipeRight = prefMemo(cx, a, func(p config.Preferences) config.MessageSwipeAction { return p.SwipeRight })
 	a.publicRoomSearch = prefMemo(cx, a, func(p config.Preferences) config.PublicRoomSearchMode { return p.PublicRoomSearch })
 	a.nameDisambiguation = prefMemo(cx, a, func(p config.Preferences) bool { return !p.NoNameDisambiguation })
 	a.autoSpacing = prefMemo(cx, a, func(p config.Preferences) bool { return p.AutoSpacing })

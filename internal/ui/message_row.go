@@ -247,7 +247,6 @@ func (a *App) interactiveMessageRow(cx *core.Scope, row *messageRowContent) core
 	msgAt, snapAt := row.message, row.snapshot
 	rowHovered := core.NewSignal(cx, false)
 	row.hovered = rowHovered.Get
-	swipe := a.bindMessageReplySwipe(cx, row)
 	selectedText := core.NewLinkedSignal(cx, func() string { _ = snapAt().Key; return "" })
 	selectionBounds := core.NewLinkedSignal(cx, func() core.Bounds { _ = snapAt().Key; return core.Bounds{} })
 	selectionReset := newScopeTimer(cx)
@@ -310,8 +309,13 @@ func (a *App) interactiveMessageRow(cx *core.Scope, row *messageRowContent) core
 		}
 	}
 
-	var openMenuAt func(core.Point)
+	var opener messageMenuOpener
 	rowRef := new(core.Ref)
+	swipe := a.bindMessageSwipe(cx, row, func() {
+		if bounds, ok := rowRef.Bounds(); ok {
+			opener.reactionsAt(core.Point{X: bounds.Origin.X + bounds.Size.Width/2, Y: bounds.Origin.Y + bounds.Size.Height/2})
+		}
+	})
 
 	// Touch hold state: enters selection mode (or selects an unselected row)
 	// after holding a finger still for 450ms, without triggering on reaction pills
@@ -445,8 +449,8 @@ func (a *App) interactiveMessageRow(cx *core.Scope, row *messageRowContent) core
 			}
 			if e.Pointer == core.PointerTouch || isMobilePlatform(cx) {
 				a.noteInput()
-				if openMenuAt != nil {
-					openMenuAt(e.PagePosition)
+				if opener.menuAt != nil {
+					opener.menuAt(e.PagePosition)
 				}
 			}
 		},
@@ -544,14 +548,15 @@ func (a *App) interactiveMessageRow(cx *core.Scope, row *messageRowContent) core
 		Children: []core.Node{
 			a.messageContents(cx, row),
 			a.messageSelectionIndicator(row),
-			a.messageSwipeIndicator(row, swipe),
+			a.messageSwipeIndicator(row, swipe, swipeDirLeft, a.swipeLeft.Get),
+			a.messageSwipeIndicator(row, swipe, swipeDirRight, a.swipeRight.Get),
 			a.messageRowSelectionBar(cx, row, selectedText, selectionBounds),
 			a.messageSelectionOverlay(row, rowMouseEnter),
 		},
 	}
 
 	swipe.Apply(&rowView)
-	return a.messageRowContextMenu(cx, row, rowView, selectedText, contextMenuOpen, &openMenuAt)
+	return a.messageRowContextMenu(cx, row, rowView, selectedText, contextMenuOpen, &opener)
 }
 
 func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node {

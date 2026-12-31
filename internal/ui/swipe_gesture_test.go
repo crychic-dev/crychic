@@ -88,11 +88,11 @@ func TestHorizontalSwipeBidirectional(t *testing.T) {
 	if leftCommits != 1 || rightCommits != 1 {
 		t.Fatalf("commits after cancel = (left=%d, right=%d), want (1, 1)", leftCommits, rightCommits)
 	}
-	if swipe.Direction.Get() != swipeDirNone || swipe.Armed.Get() {
-		t.Fatal("cancel left swipe armed or directional")
+	if swipe.active != swipeNone || swipe.Armed.Get() {
+		t.Fatal("cancel left swipe active or armed")
 	}
 	app.Advance(time.Second)
-	if swipe.Revealed.Get() {
+	if swipe.Direction.Get() != swipeDirNone {
 		t.Fatal("swipe stayed revealed after settling")
 	}
 	if begins != 3 {

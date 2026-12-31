@@ -135,6 +135,26 @@ func (s *settingsState) interfaceScaleSection(cx *core.Scope) core.Node {
 	)
 }
 
+func (s *settingsState) swipeSetting(
+	cx *core.Scope, key, testID string, label func(*core.Scope) string,
+	current func() config.MessageSwipeAction, set func(*config.Preferences, config.MessageSwipeAction),
+) core.Node {
+	title := func() string { return label(cx) }
+	option := func(action config.MessageSwipeAction, name func(*core.Scope) string) adwToggleOption {
+		return adwToggleOption{
+			LabelFunc: func() string { return name(cx) },
+			Active:    func() bool { return current() == action },
+			OnPress:   func() { s.app.savePrefs(func(p *config.Preferences) { set(p, action) }) },
+		}
+	}
+	opts := []adwToggleOption{
+		option(config.SwipeReply, locales.MsgReply),
+		option(config.SwipeReact, locales.SettingsSwipeReact),
+		option(config.SwipeDisabled, locales.SettingsSwipeOff),
+	}
+	return s.app.lockable(cx, key, title, activeToggleLabel(opts), withTestID(s.app.adwInlineToggleRow(cx, title, opts), testID))
+}
+
 func (s *settingsState) generalPage(cx *core.Scope) core.Node {
 	langItem := func(lang string) core.Node {
 		return s.app.adwContextMenuRadioItemFunc(
@@ -276,6 +296,10 @@ func (s *settingsState) generalPage(cx *core.Scope) core.Node {
 						return withTestID(s.app.adwInlineToggleRow(cx, sendKeyTitle, sendKeyOptions()), "settings-send-key")
 					}),
 				),
+				s.swipeSetting(cx, "chat.swipe_left", "settings-swipe-left", locales.SettingsSwipeLeft,
+					s.app.swipeLeft.Get, func(p *config.Preferences, v config.MessageSwipeAction) { p.SwipeLeft = v }),
+				s.swipeSetting(cx, "chat.swipe_right", "settings-swipe-right", locales.SettingsSwipeRight,
+					s.app.swipeRight.Get, func(p *config.Preferences, v config.MessageSwipeAction) { p.SwipeRight = v }),
 				s.app.lockable(cx, "chat.public_room_search", func() string { return locales.SettingsPublicRoomSearch(cx) }, activeToggleLabel(publicSearchOptions),
 					withTestID(s.app.adwInlineToggleRow(cx, func() string { return locales.SettingsPublicRoomSearch(cx) }, publicSearchOptions), "settings-public-room-search"),
 				),

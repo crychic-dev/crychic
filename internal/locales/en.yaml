@@ -652,6 +652,10 @@ settingsSendKeyKeyboard:
 settingsSendKeyButton:
   message: Send button
   description: Option shown without a hardware keyboard, to send messages only with the send button so Enter adds a new line.
+settingsSwipeLeft: Swipe left on a message
+settingsSwipeRight: Swipe right on a message
+settingsSwipeReact: React
+settingsSwipeOff: Off
 settingsPublicRoomSearch:
   message: Public room search
   description: Row title in General settings choosing whether message search in unencrypted public rooms uses the homeserver or the local index by default.

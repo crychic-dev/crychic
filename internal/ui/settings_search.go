@@ -114,6 +114,8 @@ var settingsEntries = []settingsEntry{
 	{tab: "general", label: locales.Messages.SettingsTabGeneral},
 	{tab: "general", label: locales.Messages.Language, anchor: locales.Messages.Language},
 	{tab: "general", label: locales.Messages.SettingsSendKey, anchor: locales.Messages.SettingsSendKey},
+	{tab: "general", label: locales.Messages.SettingsSwipeLeft, anchor: locales.Messages.SettingsSwipeLeft},
+	{tab: "general", label: locales.Messages.SettingsSwipeRight, anchor: locales.Messages.SettingsSwipeRight},
 	{tab: "general", label: locales.Messages.SettingsPublicRoomSearch, anchor: locales.Messages.SettingsPublicRoomSearch},
 	{tab: "general", label: locales.Messages.SettingsNameDisambiguation, anchor: locales.Messages.SettingsNameDisambiguation},
 	{tab: "general", label: locales.Messages.SettingsAutoSpacing, anchor: locales.Messages.SettingsAutoSpacing},

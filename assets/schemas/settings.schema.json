@@ -319,6 +319,24 @@
       ],
       "type": "string"
     },
+    "chat.swipe_left": {
+      "default": "reply",
+      "enum": [
+        "reply",
+        "react",
+        "disabled"
+      ],
+      "type": "string"
+    },
+    "chat.swipe_right": {
+      "default": "disabled",
+      "enum": [
+        "disabled",
+        "reply",
+        "react"
+      ],
+      "type": "string"
+    },
     "chat.text_scale": {
       "default": 100,
       "maximum": 150,
@@ -755,6 +773,12 @@
         "send_key": {
           "$ref": "#/$defs/chat.send_key"
         },
+        "swipe_left": {
+          "$ref": "#/$defs/chat.swipe_left"
+        },
+        "swipe_right": {
+          "$ref": "#/$defs/chat.swipe_right"
+        },
         "text_scale": {
           "$ref": "#/$defs/chat.text_scale"
         }
@@ -784,6 +808,12 @@
     },
     "chat.send_key": {
       "$ref": "#/$defs/chat.send_key"
+    },
+    "chat.swipe_left": {
+      "$ref": "#/$defs/chat.swipe_left"
+    },
+    "chat.swipe_right": {
+      "$ref": "#/$defs/chat.swipe_right"
     },
     "chat.text_scale": {
       "$ref": "#/$defs/chat.text_scale"

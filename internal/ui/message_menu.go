@@ -192,6 +192,10 @@ func (a *App) messageReactionMenuBar(
 	}
 }
 
+func (a *App) canOpenReactionPicker(m *state.Message) bool {
+	return m != nil && !m.IsIgnored && m.SendError == "" && !a.isReadOnlyRoom(m.RoomID)
+}
+
 // adwMessageContextMenu renders a message right-click popover with the 2x4
 // quick-reaction bar at the top and opens the full emoji & custom reaction
 // picker in its own overlay when the user clicks "More reactions" ("...").
@@ -203,7 +207,7 @@ func (a *App) adwMessageContextMenu(
 	msgAt func() *state.Message,
 	reactWith func(key string),
 	noLongPress bool,
-	openAtOut *func(core.Point),
+	opener *messageMenuOpener,
 	items ...core.Node,
 ) core.Node {
 	menuOpen := core.NewSignal(cx, false)
@@ -213,8 +217,15 @@ func (a *App) adwMessageContextMenu(
 	pickerAnchor := core.NewSignal(cx, core.Bounds{})
 	consumeOutside := core.NewSignal(cx, false)
 
-	if openAtOut != nil {
-		*openAtOut = func(pt core.Point) {
+	if opener != nil {
+		opener.reactionsAt = func(pt core.Point) {
+			pickerAnchor.Set(core.Bounds{Origin: pt})
+			showPicker.Set(true)
+			if onOpenChange != nil {
+				onOpenChange(true, base.ReasonContextMenu)
+			}
+		}
+		opener.menuAt = func(pt core.Point) {
 			m := msgAt()
 			if m != nil && m.IsIgnored {
 				return
@@ -266,10 +277,7 @@ func (a *App) adwMessageContextMenu(
 		core.Show{
 			When: func() bool {
 				m := msgAt()
-				if m != nil && a.isReadOnlyRoom(m.RoomID) {
-					return false
-				}
-				return m == nil || m.SendError == ""
+				return m == nil || a.canOpenReactionPicker(m)
 			},
 			Then: func(barCx *core.Scope) core.Node {
 				return core.Group{
@@ -613,7 +621,7 @@ func (a *App) adwUnifiedMessageContextMenu(
 		target.Message,
 		reactWith,
 		target.NoLongPress,
-		target.OpenAt,
+		target.Opener,
 		core.Func(func(menuCx *core.Scope) core.Node {
 			return a.renderMessageMenuSections(menuCx, a.buildMessageMenuSections(target))
 		}),

@@ -119,6 +119,26 @@ func TestOpenPrefsStoreSkipsRowsThatNoLongerFit(t *testing.T) {
 	}
 }
 
+func TestMessageSwipePreferences(t *testing.T) {
+	db := openTestDB(t, t.TempDir())
+	s := NewPrefsStore(db, DefaultPreferences())
+	for key, want := range map[string]string{"chat.swipe_left": `"reply"`, "chat.swipe_right": `"disabled"`} {
+		if got, ok := s.Value(key); !ok || string(got) != want {
+			t.Errorf("default %s = %s, want %s", key, got, want)
+		}
+	}
+	s.Save(func(p *Preferences) { p.SwipeLeft = SwipeDisabled; p.SwipeRight = SwipeReact })
+	s.Flush()
+	if got := reopenPrefs(t, db); got.SwipeLeft != SwipeDisabled || got.SwipeRight != SwipeReact {
+		t.Fatalf("restored actions = %q, %q", got.SwipeLeft, got.SwipeRight)
+	}
+	s.Save(func(p *Preferences) { p.SwipeLeft = SwipeReply })
+	s.Flush()
+	if got := reopenPrefs(t, db); got.SwipeLeft != SwipeReply || got.SwipeRight != SwipeReact {
+		t.Fatalf("after resetting left = %q, %q", got.SwipeLeft, got.SwipeRight)
+	}
+}
+
 func TestPrefsStoreValues(t *testing.T) {
 	db := openTestDB(t, t.TempDir())
 	s := NewPrefsStore(db, DefaultPreferences())

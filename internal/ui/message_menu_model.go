@@ -154,6 +154,11 @@ func resolveMessageMenuKind(kind messageMenuTargetKind, m *state.Message) messag
 	}
 }
 
+type messageMenuOpener struct {
+	menuAt      func(core.Point)
+	reactionsAt func(core.Point)
+}
+
 type messageMenuTarget struct {
 	Kind    messageMenuTargetKind
 	Message func() *state.Message
@@ -169,7 +174,7 @@ type messageMenuTarget struct {
 	ReplyFromEventID  func() id.EventID
 	OnJumpToMessage   func(*core.Scope)
 	NoLongPress       bool
-	OpenAt            *func(core.Point)
+	Opener            *messageMenuOpener
 }
 
 // Build on popup mount, tracking changes to the target and its send state.

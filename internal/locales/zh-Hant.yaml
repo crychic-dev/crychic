@@ -502,6 +502,10 @@ settingsSendKeyShiftEnter: Shift+Enter
 settingsSendKeyCtrlEnter: Ctrl+Enter
 settingsSendKeyKeyboard: 鍵盤
 settingsSendKeyButton: 傳送按鈕
+settingsSwipeLeft: 向左滑動訊息
+settingsSwipeRight: 向右滑動訊息
+settingsSwipeReact: 表情回應
+settingsSwipeOff: 停用
 settingsPublicRoomSearch: 公開房間搜尋
 settingsPublicRoomSearchServer: 伺服器
 settingsPublicRoomSearchLocal: 本機

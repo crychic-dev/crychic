@@ -24,6 +24,14 @@ const (
 	ThemeLatte ThemeMode = "latte"
 )
 
+type MessageSwipeAction string
+
+const (
+	SwipeReply    MessageSwipeAction = "reply"
+	SwipeReact    MessageSwipeAction = "react"
+	SwipeDisabled MessageSwipeAction = "disabled"
+)
+
 // SendKeyMode chooses which key sends a message in the composer.
 type SendKeyMode string
 
@@ -239,7 +247,9 @@ type Preferences struct {
 	// its package name, or "" to only check for messages now and then.
 	PushDistributor string `json:"push_distributor,omitempty"`
 	// SendKey chooses which key sends a composer message.
-	SendKey SendKeyMode `json:"send_key,omitempty"`
+	SendKey    SendKeyMode        `json:"send_key,omitempty"`
+	SwipeLeft  MessageSwipeAction `json:"swipe_left,omitempty"`
+	SwipeRight MessageSwipeAction `json:"swipe_right,omitempty"`
 	// PublicRoomSearch chooses whether message search in unencrypted public
 	// rooms queries the homeserver or the local index by default.
 	PublicRoomSearch PublicRoomSearchMode `json:"public_room_search,omitempty"`
@@ -523,6 +533,8 @@ func DefaultPreferences() Preferences {
 	return Preferences{
 		Calls:                CallPrefs{CameraHeight: 720, CameraFPS: 30, ScreenHeight: 1440, ScreenFPS: 30},
 		InterfaceScale:       DefaultInterfaceScale,
+		SwipeLeft:            SwipeReply,
+		SwipeRight:           SwipeDisabled,
 		ChatTextScale:        DefaultChatTextScale,
 		ChatImageScale:       DefaultChatImageScale,
 		ChatMessageGroupGap:  DefaultChatMessageGroupGap,

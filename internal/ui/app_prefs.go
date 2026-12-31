@@ -28,6 +28,7 @@ type appPrefs struct {
 	accentColor                      *core.Memo[config.AccentChoice]
 	language                         *core.Memo[string]
 	sendKey                          *core.Memo[config.SendKeyMode]
+	swipeLeft, swipeRight            *core.Memo[config.MessageSwipeAction]
 	publicRoomSearch                 *core.Memo[config.PublicRoomSearchMode]
 	nameDisambiguation               *core.Memo[bool]
 	autoSpacing                      *core.Memo[bool]
