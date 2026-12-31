@@ -1078,7 +1078,13 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 			}),
 			core.Show{
 				When: viewport.editing.Get,
-				Then: func(cx *core.Scope) core.Node { return a.imageEditorToolbar(cx, viewport.editor) },
+				Then: func(cx *core.Scope) core.Node {
+					return a.imageEditorToolbar(cx, viewport.editor, func() {
+						if t := viewer.GetUntracked(); t != nil {
+							a.pickImageSticker(viewport.editor, t.RoomID)
+						}
+					})
+				},
 			},
 			a.adwContextMenu(
 				core.Style{

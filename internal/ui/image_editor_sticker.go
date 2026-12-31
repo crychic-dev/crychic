@@ -1,0 +1,89 @@
+// Copyright (C) 2026 Crychic Contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package ui
+
+import (
+	"context"
+	"errors"
+	"image"
+	"time"
+
+	"github.com/nsgo-dev/nsgo/base"
+	"github.com/nsgo-dev/nsgo/core"
+	"maunium.net/go/mautrix/id"
+
+	"crychic/internal/locales"
+	"crychic/internal/matrix/media"
+	"crychic/internal/state"
+)
+
+func (a *App) pickImageSticker(editor *core.Signal[imageEditor], room id.RoomID) {
+	initial := editor.GetUntracked()
+	presentPopup(a, "image-editor-sticker", room, func(cx *core.Scope, roomID func() id.RoomID, dismiss func()) adwPopupSpec {
+		op := newScopedOp(cx)
+		busy := core.NewSignal(cx, false)
+		errText := core.NewSignal(cx, "")
+		pick := func(_ state.CustomEmojiPack, sticker state.CustomEmoji) {
+			mgr, ink := a.mediaManager(), a.roles().Text
+			busy.Set(true)
+			errText.Set("")
+			startScopedOp(op, 30*time.Second, func(ctx context.Context) (*image.RGBA, error) {
+				raw, err := mgr.FetchBoundedBytes(ctx, sticker.URL, nil, media.MaxImageDownloadBytes)
+				if err != nil {
+					return nil, err
+				}
+				return decodeEditorSticker(raw, ink)
+			}, func(pixels *image.RGBA, err error) {
+				busy.Set(false)
+				if err != nil {
+					errText.Set(locales.ModalImageFailed(cx))
+					return
+				}
+				current := editor.GetUntracked()
+				if current.original == initial.original && current.version == initial.version && mgr == a.mediaManager() {
+					size := current.pixels.Rect.Size()
+					scale := float64(min(size.X, size.Y)) / 3 / float64(max(pixels.Rect.Dx(), pixels.Rect.Dy()))
+					current.putLayer(-1, editorLayer{pixels: pixels, scale: scale})
+					editor.Set(current)
+				}
+				dismiss()
+			})
+		}
+		picker := a.newEmojiPickerState(cx, emojiPickerOptions{RoomID: roomID, AllowStickers: true, OnSelectSticker: pick})
+		return adwPopupSpec{
+			TitleFunc: func() string { return locales.PickerTabSticker(cx) },
+			Width:     uiPt(emojiPickerDefaultW), Height: uiPt(emojiPickerDefaultH),
+			OnOpenChange: func(open bool, _ base.Reason) {
+				if !open {
+					op.Cancel()
+					dismiss()
+				}
+			},
+			Body: []core.Node{
+				picker.stickerTab(cx),
+				core.Show{When: busy.Get, Then: adwRowSpinner},
+				a.inlineError(errText),
+			},
+		}
+	})
+}
+
+// Decode the upload, not the picker thumbnail. Animations contribute only
+// their first frame and vectors keep their aspect ratio and currentColor.
+func decodeEditorSticker(raw []byte, ink core.Color) (*image.RGBA, error) {
+	const maxEdge = 1024
+	mi, err := media.DecodeMediaBytes(raw, maxEdge)
+	if err != nil {
+		return nil, err
+	}
+	if mi.RGBA != nil {
+		return mi.RGBA, nil
+	}
+	doc := parseVector(mi.SVG)
+	if doc == nil {
+		return nil, errors.New("invalid sticker image")
+	}
+	w, h := vectorRasterSize(doc, vectorRasterKey{target: maxEdge})
+	return core.RasterizeSVG(doc, w, h, ink)
+}

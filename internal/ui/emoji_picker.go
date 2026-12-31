@@ -49,7 +49,7 @@ type emojiPickerState struct {
 	showTabs       bool
 }
 
-func (a *App) emojiPickerPanel(cx *core.Scope, opts emojiPickerOptions) core.Node {
+func (a *App) newEmojiPickerState(cx *core.Scope, opts emojiPickerOptions) *emojiPickerState {
 	roomID := func() id.RoomID {
 		if opts.RoomID != nil {
 			return opts.RoomID()
@@ -103,7 +103,7 @@ func (a *App) emojiPickerPanel(cx *core.Scope, opts emojiPickerOptions) core.Nod
 		searchOpen = core.NewSignal(cx, !opts.OnDemandSearch)
 	}
 
-	p := &emojiPickerState{
+	return &emojiPickerState{
 		a:              a,
 		opts:           opts,
 		inlinePacks:    inlinePacks,
@@ -122,9 +122,12 @@ func (a *App) emojiPickerPanel(cx *core.Scope, opts emojiPickerOptions) core.Nod
 		showInlineTab:  showInlineTab,
 		showTabs:       showTabs,
 	}
+}
 
+func (a *App) emojiPickerPanel(cx *core.Scope, opts emojiPickerOptions) core.Node {
+	p := a.newEmojiPickerState(cx, opts)
 	var body core.Node
-	if showTabs {
+	if p.showTabs {
 		body = core.Show{
 			When: func() bool { return p.activeTab.Get() == "inline" && p.showInlineTab() },
 			Then: p.customTab,
