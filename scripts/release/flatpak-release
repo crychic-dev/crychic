@@ -159,7 +159,8 @@ for file in state/builds/*; do
     echo 'SuggestRemoteName=crychic'
     cat common
   } >"$name.flatpakref"
-  put "$name.flatpakref" "$name.flatpakref"
+  s3 cp --cache-control no-cache --content-type application/vnd.flatpak.ref --content-disposition attachment \
+    "$name.flatpakref" "$remote/$name.flatpakref"
 done
 verify public "$url"
 cutoff=$((now - 48 * 3600))
