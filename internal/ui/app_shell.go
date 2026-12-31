@@ -355,8 +355,7 @@ func (a *App) workspaceShown() bool {
 func (a *App) rootDialogs(cx *core.Scope) core.Node {
 	bindLazyRootModal(a, cx, "login-proxy", a.loginProxyOpen.Get, a.loginProxyDialog)
 	bindLazyRootModal(a, cx, "downloads", a.downloadsOpen.Get, a.downloadsDialog)
-	bindLazyRootModal(a, cx, "update-details", a.updateDetailsOpen, a.updateDetailsDialog)
-	bindLazyRootModal(a, cx, "update-restart", a.updateRestartOpen, a.updateRestartDialog)
+	bindLazyRootModal(a, cx, "update-details", a.update.detailOpen.Get, a.updateDetailsDialog)
 	bindLazyRootModal(a, cx, "verification", a.verificationDialogOpen, a.verificationDialog)
 	bindLazyRootModal(a, cx, "call-switch", a.callSwitchOpen, a.callSwitchDialog)
 	return a.rootModalHost.Node(cx)

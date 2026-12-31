@@ -852,7 +852,7 @@ func (a *App) downloadsDialog(cx *core.Scope, onClosed func()) core.Node {
 
 func (a *App) downloadsListBody(cx *core.Scope) core.Node {
 	return core.Show{
-		When: func() bool { return a.downloads.Len() > 0 || a.updateListed(cx) },
+		When: func() bool { return a.downloads.Len() > 0 || a.updateListed() },
 		Then: func(cx *core.Scope) core.Node {
 			return core.Scroll{
 				Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0)},
@@ -860,7 +860,7 @@ func (a *App) downloadsListBody(cx *core.Scope) core.Node {
 					core.View{
 						Style: core.Style{Padding: core.All(uiPt(12)), Gap: uiPt(8)},
 						Children: []core.Node{
-							core.Show{When: func() bool { return a.updateListed(cx) }, Then: a.updateRow},
+							core.Show{When: a.updateListed, Then: a.updateRow},
 							core.Each(a.transferKeys, func(key string) string { return key }, func(cx *core.Scope, key func() string, _ func() int) core.Node {
 								return a.downloadRow(cx, func() downloadItem {
 									it, _ := a.downloads.Get(key())

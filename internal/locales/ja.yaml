@@ -3123,6 +3123,7 @@ updateUpToDate: 最新の状態です
 updateDownloadFailed: アップデートをダウンロードできませんでした
 updateRowAvailable: "アップデートが利用可能（{size}）"
 updateDownload: ダウンロード
+updateBackground: バックグラウンドでダウンロード
 updateInstalling: インストール中…
 updateReadyRow: "ダウンロード済み。再起動で完了します"
 updateVersionReady: "{version} をダウンロード済み。再起動で完了します"
@@ -3133,10 +3134,8 @@ updateLater: 後で
 updateShowAll: すべて表示
 updateInstallFailed: アップデートをインストールできませんでした
 updateReadyTitle: アップデートの準備完了
-updateReadyBody: アップデートを完了するには Crychic を再起動してください。
 updateInstallOnQuit: 終了時にインストール
 updateRestartNow: 今すぐ再起動
-updateRestart: 再起動
 settingLocked: settings.json で設定済み
 settingOn: オン
 settingOff: オフ

@@ -1626,7 +1626,7 @@ func (a *App) userBar(cx *core.Scope) core.Node {
 						TestID:    "sidebar-transfers",
 						LabelFunc: func() string { return locales.SidebarTransfers(cx) },
 						Tooltip: a.tooltipFunc(func() string {
-							switch a.updatePhase(cx) {
+							switch a.update.phase.Get() {
 							case updater.PhaseReady:
 								return locales.UpdateReadyTitle(cx)
 							case updater.PhaseIdle:
@@ -1664,7 +1664,7 @@ func (a *App) userBar(cx *core.Scope) core.Node {
 							core.Show{
 								When: func() bool {
 									active, _, _ := a.activeDownloadSummary()
-									return active > 0 || a.updatePhase(cx) == updater.PhaseDownloading
+									return active > 0 || (!a.update.detailOpen.Get() && a.update.phase.Get() == updater.PhaseDownloading)
 								},
 								Then: func(cx *core.Scope) core.Node {
 									return nsui.ProgressRing{
@@ -1702,7 +1702,7 @@ func (a *App) userBar(cx *core.Scope) core.Node {
 							core.Show{
 								When: func() bool {
 									active, _, _ := a.activeDownloadSummary()
-									return active == 0 && a.updateWaiting(cx)
+									return active == 0 && !a.update.detailOpen.Get() && a.updateWaiting()
 								},
 								Then: func(cx *core.Scope) core.Node {
 									return withTestID(core.View{

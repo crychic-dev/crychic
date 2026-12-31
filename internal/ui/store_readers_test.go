@@ -195,8 +195,7 @@ func TestRootDialogsMountOnDemand(t *testing.T) {
 	}{
 		{"login-proxy", func() { a.loginProxyOpen.Set(true) }, func() { a.loginProxyOpen.Set(false) }},
 		{"downloads", func() { a.downloadsOpen.Set(true) }, func() { a.downloadsOpen.Set(false) }},
-		{"update-details", func() { offerUpdate(a); a.openUpdateDetails(a.rootCx) }, func() { a.update.detailOpen.Set(false) }},
-		{"update-restart", func() { a.update.restartAsk.Set(true) }, func() { a.update.restartAsk.Set(false) }},
+		{"update-details", func() { offerUpdate(a); a.openUpdateDetails() }, func() { a.update.detailOpen.Set(false) }},
 		{"verification", func() {
 			setVerification(state.Verification{Phase: state.VerificationIncoming, Incoming: true, TxnID: "txn"})
 		}, func() { setVerification(state.Verification{}) }},

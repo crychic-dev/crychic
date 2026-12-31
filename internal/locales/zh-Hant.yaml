@@ -3125,6 +3125,7 @@ updateUpToDate: 已是最新版本
 updateDownloadFailed: 無法下載更新
 updateRowAvailable: "有可用更新（{size}）"
 updateDownload: 下載
+updateBackground: 在背景下載
 updateInstalling: 正在安裝…
 updateReadyRow: "已下載，重新啟動後完成更新"
 updateVersionReady: "已下載 {version}，重新啟動後完成更新"
@@ -3135,10 +3136,8 @@ updateLater: 稍後
 updateShowAll: 顯示全部
 updateInstallFailed: 無法安裝更新
 updateReadyTitle: 更新已就緒
-updateReadyBody: 重新啟動 Crychic 以完成更新。
 updateInstallOnQuit: 結束時安裝
 updateRestartNow: 立即重新啟動
-updateRestart: 重新啟動
 settingLocked: 在 settings.json 中設定
 settingOn: 開
 settingOff: 關

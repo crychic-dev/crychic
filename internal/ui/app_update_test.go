@@ -4,13 +4,17 @@
 package ui
 
 import (
+	"context"
+	"errors"
 	"testing"
+	"time"
 
 	"github.com/nsgo-dev/nsgo/base/textview"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"github.com/nsgo-dev/nsgo/updater"
 
+	"crychic"
 	"crychic/internal/config"
 	"crychic/internal/state"
 )
@@ -100,32 +104,106 @@ func TestUpdateDetailsFoldLongNotes(t *testing.T) {
 	app.Find(`text:"Seven"`)
 }
 
-// The restart prompt waits for calls to end, renders cleanly with or without a version, and closes without silently scheduling install-on-quit.
-func TestUpdateRestartWaitsForCall(t *testing.T) {
+func startUpdateDownload(t *testing.T) (*App, *nsgotest.App, chan struct{}) {
+	t.Helper()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
-	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 900), nsgotest.Idiom(core.IdiomDesktop))
-	a.activeCall.Set(state.ActiveCall{Phase: state.CallConnected})
-	a.update.restartAsk.Set(true)
+	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 900), nsgotest.Idiom(core.IdiomDesktop), nsgotest.Environment(core.Environment{OS: core.OSLinux}))
+	app.Update = func(bool) core.UpdateCheck {
+		return core.UpdateCheck{
+			Version: "1.1", Download: "https://example.org/update.deb", Size: 1000,
+			Releases: []core.UpdateRelease{{Version: "1.1", Notes: []core.UpdateNotes{{Text: "- One\n- Two\n- Three\n- Four\n- Five\n- Six\n- Seven"}}}},
+		}
+	}
+	finish := make(chan struct{})
+	app.DownloadUpdate = func(ctx context.Context, _ core.UpdateCheck, progress func(int64, int64)) error {
+		progress(400, 1000)
+		select {
+		case <-finish:
+			return nil
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	a.rootCx.Post(func() { a.checkForUpdate(a.rootCx, false) })
 	app.Settle()
-	if app.Exists(`text:"Restart Now"`) {
-		t.Fatal("asked to restart during a call")
+	app.Press(`text:"Show All"`)
+	app.Press(`role:dialog >> text:"Download"`)
+	app.WaitUntil(5*time.Second, func() bool { return updater.Status(a.rootCx).Loaded == 400 })
+	app.Find(`role:dialog >> text:"400 B / 1000 B (40%)"`)
+	app.Find(`role:dialog >> text:"Seven"`)
+	if a.downloadsOpen.GetUntracked() {
+		t.Fatal("download opened transfers")
+	}
+	return a, app, finish
+}
+
+func TestUpdateDetailsStayOpenThroughInstall(t *testing.T) {
+	a, app, finish := startUpdateDownload(t)
+	a.activeCall.Set(state.ActiveCall{Phase: state.CallConnected})
+	close(finish)
+	app.WaitUntil(5*time.Second, func() bool { return app.Exists(`role:dialog >> text:"Restart Now"`) })
+	app.Find(`role:dialog >> text:"Seven"`)
+	if a.toastText.GetUntracked() != "" || a.activeModals.Get() != 1 {
+		t.Fatal("download completion duplicated the visible update details")
+	}
+	if app.Enabled(`text:"Restart Now"`) {
+		t.Fatal("restart enabled during a call")
 	}
 	a.activeCall.Set(state.ActiveCall{})
 	app.Settle()
-	app.Find(`role:dialog >> text:"Restart Crychic to finish updating."`)
-	app.Press(`role:dialog >> label:"Close"`)
-	app.Settle()
-	if a.update.restartAsk.GetUntracked() || app.Exists(`text:"Restart Now"`) {
-		t.Fatal("restart dialog stayed open after Close")
+	app.InstallPackage = func(string) error { return errors.New("install cancelled") }
+	app.Press(`text:"Restart Now"`)
+	app.WaitUntil(5*time.Second, func() bool { return a.toastText.GetUntracked() == "Could not install the update" })
+	app.Find(`role:dialog >> text:"Seven"`)
+	app.InstallPackage = nil
+	app.Press(`text:"Restart Now"`)
+	app.WaitUntil(5*time.Second, func() bool { return app.Restarts == 1 })
+	if len(app.Installs) != 2 || a.update.detailOpen.GetUntracked() {
+		t.Fatal("retry did not finish the update")
 	}
+}
 
-	offerUpdate(a)
-	a.update.restartAsk.Set(true)
+func TestCloseUpdateDetailsDuringDownload(t *testing.T) {
+	prev := crychic.Channel
+	crychic.Channel = "canary"
+	t.Cleanup(func() { crychic.Channel = prev })
+	a, app, finish := startUpdateDownload(t)
+	app.Press(`role:dialog >> label:"Close"`)
+	a.openSettingsTab("about")
 	app.Settle()
-	app.Find(`role:dialog >> text:"canary-20270101.000000-aaaaaaa"`)
+	app.Press("id:settings-update-check")
+	app.Find(`role:dialog >> text:"Download in Background"`)
+	if a.downloadsOpen.GetUntracked() {
+		t.Fatal("about opened transfers instead of the download in progress")
+	}
+	close(finish)
+	app.WaitUntil(5*time.Second, func() bool { return app.Exists(`role:dialog >> text:"Install on Quit"`) })
+	app.Press(`label:"Update Ready" >> label:"Close"`)
+	app.RequestQuit(false)
+	if len(app.Installs) != 0 {
+		t.Fatal("closing the dialog scheduled an install")
+	}
+}
+
+func TestBackgroundUpdateReturnsThroughTransfers(t *testing.T) {
+	a, app, finish := startUpdateDownload(t)
+	app.Press(`text:"Download in Background"`)
+	app.Settle()
+	close(finish)
+	app.WaitUntil(5*time.Second, func() bool { return a.toastText.GetUntracked() == "Update Ready" })
+	if app.Exists("role:dialog") || len(app.Installs) != 0 {
+		t.Fatal("background download prompted or installed without a user action")
+	}
+	app.Press("id:sidebar-transfers")
+	app.Press("id:downloads-update")
+	app.Find(`role:dialog >> text:"Seven"`)
 	app.Press(`text:"Install on Quit"`)
 	app.Settle()
-	if a.update.restartAsk.GetUntracked() || app.Exists(`text:"Restart Now"`) {
-		t.Fatal("still asking after Install on Quit")
+	if app.Exists("role:dialog") || len(app.Installs) != 0 {
+		t.Fatal("install on quit left a dialog open or installed immediately")
+	}
+	app.RequestQuit(false)
+	if len(app.Installs) != 1 || app.Restarts != 0 {
+		t.Fatal("expected one install without restart on quit")
 	}
 }

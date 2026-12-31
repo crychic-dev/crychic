@@ -20,7 +20,6 @@ import (
 	"crychic/assets"
 	"crychic/internal/config"
 	"crychic/internal/locales"
-
 	"crychic/internal/theme"
 )
 
@@ -35,6 +34,7 @@ const (
 type updateState struct {
 	// offer is the newer release the last check found, nil for none.
 	offer *core.Signal[*updater.Update]
+	phase *core.Memo[updater.Phase]
 	// checking is a check in flight; upToDate says the last manual one found nothing.
 	checking, upToDate *core.Signal[bool]
 	autoCheck          *core.Memo[bool]
@@ -43,13 +43,12 @@ type updateState struct {
 	notesLoading              *core.Signal[bool]
 	notesMarkdown             *core.Signal[string]
 	notesOffer                *updater.Update
-	// restartAsk asks to restart into the downloaded update.
-	restartAsk *core.Signal[bool]
 }
 
 func (a *App) initUpdates(cx *core.Scope) {
 	a.update = updateState{
 		offer:         core.NewSignal[*updater.Update](cx, nil),
+		phase:         core.NewMemo(cx, func() updater.Phase { return updater.Status(cx).Phase }),
 		checking:      core.NewSignal(cx, false),
 		upToDate:      core.NewSignal(cx, false),
 		autoCheck:     prefMemo(cx, a, func(p config.Preferences) bool { return !p.NoUpdateChecks }),
@@ -57,7 +56,6 @@ func (a *App) initUpdates(cx *core.Scope) {
 		notesExpanded: core.NewSignal(cx, false),
 		notesLoading:  core.NewSignal(cx, false),
 		notesMarkdown: core.NewSignal(cx, ""),
-		restartAsk:    core.NewSignal(cx, false),
 	}
 	if !a.updatesSelf(cx) {
 		return
@@ -99,6 +97,10 @@ func (a *App) checkForUpdate(cx *core.Scope, background bool) {
 	if a.update.checking.GetUntracked() {
 		return
 	}
+	// A scheduled check must not replace the release being read or installed.
+	if background && (a.update.detailOpen.GetUntracked() || a.update.phase.GetUntracked() != updater.PhaseIdle) {
+		return
+	}
 	a.update.checking.Set(true)
 	a.update.upToDate.Set(false)
 	updater.Find(cx, background, func(u updater.Update) {
@@ -107,7 +109,7 @@ func (a *App) checkForUpdate(cx *core.Scope, background bool) {
 		case u.Found():
 			a.update.offer.Set(&u)
 			if !background {
-				a.openUpdateDetails(cx)
+				a.openUpdateDetails()
 			}
 		case background:
 		case u.Err != nil:
@@ -119,29 +121,46 @@ func (a *App) checkForUpdate(cx *core.Scope, background bool) {
 	})
 }
 
-// updatePhase is the in-app update's download state.
-func (a *App) updatePhase(cx *core.Scope) updater.Phase { return updater.Status(cx).Phase }
-
 // updateListed reports whether the downloads list shows the update.
-func (a *App) updateListed(cx *core.Scope) bool {
-	return a.update.offer.Get() != nil || a.updatePhase(cx) != updater.PhaseIdle
+func (a *App) updateListed() bool {
+	return a.update.offer.Get() != nil || a.update.phase.Get() != updater.PhaseIdle
 }
 
-// updateProgress is the update download's share done, 0 to 100.
 func (a *App) updateProgress(cx *core.Scope) float32 {
-	st := updater.Status(cx)
-	if st.Total <= 0 {
-		return 0
-	}
-	return min(float32(st.Loaded)*100/float32(st.Total), 100)
+	return float32(updater.Status(cx).Fraction() * 100)
 }
 
-func (a *App) downloadUpdate(cx *core.Scope) {
+func updateProgressText(cx *core.Scope, st updater.State) string {
+	if st.Total <= 0 {
+		return formatByteSize(st.Loaded)
+	}
+	if st.Loaded <= 0 {
+		return formatByteSize(st.Total)
+	}
+	return locales.DlProgress(cx, formatByteSize(st.Loaded), formatByteSize(st.Total), fmt.Sprintf("%.0f", st.Fraction()*100))
+}
+
+func (a *App) updateProgressRing(cx *core.Scope) core.Node {
+	return nsui.ProgressRing{
+		Value:         func() float32 { return a.updateProgress(cx) },
+		Indeterminate: func() bool { return updater.Status(cx).Total <= 0 },
+		Size:          uiPt(18),
+		LineWidth:     uiPt(2.2),
+		Tint:          func() core.Color { return a.roles().Accent },
+	}
+}
+
+func (a *App) downloadUpdate() {
 	u := a.update.offer.GetUntracked()
 	if u == nil {
 		return
 	}
-	a.download(cx, *u, true)
+	if u.Size > 0 {
+		a.download(a.rootCx, *u, true)
+	} else if u.Page != "" {
+		a.update.detailOpen.Set(false)
+		a.rootCx.OpenURL(u.Page, nil)
+	}
 }
 
 // download downloads u. When findAgain, a package gone from every source, as a
@@ -156,12 +175,15 @@ func (a *App) download(cx *core.Scope, u updater.Update, findAgain bool) {
 					return
 				}
 				a.update.offer.Set(&newer)
+				if a.update.detailOpen.GetUntracked() {
+					a.loadUpdateNotes(cx, &newer)
+				}
 				a.download(cx, newer, false)
 			})
 		case err != nil:
 			a.showToast(locales.UpdateDownloadFailed(cx))
-		default:
-			a.update.restartAsk.Set(true)
+		case !a.update.detailOpen.GetUntracked():
+			a.showToast(locales.UpdateReadyTitle(cx))
 		}
 	})
 }
@@ -174,24 +196,13 @@ func (a *App) updateVersion(cx *core.Scope) string {
 	return updater.Status(cx).Available.Version
 }
 
-// updateRowButton renders a compact inline action button suited for list cards.
-func (a *App) updateRowButton(label func() string, kind adwButtonKind, onPress func()) core.Node {
-	return nsui.Button{
-		TextFunc:  label,
-		TextStyle: core.Style{FontSize: uiPt(12.5), FontWeight: core.FontWeightSemibold},
-		Variant:   kind.variant(),
-		Style:     core.Style{Height: core.Pt(uiPt(28)), CornerRadius: uiPt(7), FlexShrink: core.NoShrink},
-		OnPress:   onPress,
-	}
-}
-
 // updateRow is the update's entry at the top of the downloads list.
 func (a *App) updateRow(cx *core.Scope) core.Node {
 	title := func() string {
 		if v := a.updateVersion(cx); v != "" {
 			return v
 		}
-		if a.updatePhase(cx) == updater.PhaseReady {
+		if a.update.phase.Get() == updater.PhaseReady {
 			return locales.UpdateReadyTitle(cx)
 		}
 		return locales.UpdateDetailsTitle(cx)
@@ -200,10 +211,10 @@ func (a *App) updateRow(cx *core.Scope) core.Node {
 		st := updater.Status(cx)
 		switch st.Phase {
 		case updater.PhaseDownloading:
-			if st.Total > 0 {
-				return locales.DlProgress(cx, formatByteSize(st.Loaded), formatByteSize(st.Total), fmt.Sprintf("%.0f", a.updateProgress(cx)))
+			if st.Total <= 0 {
+				return locales.AttachDownloading(cx)
 			}
-			return locales.AttachDownloading(cx)
+			return updateProgressText(cx, st)
 		case updater.PhaseInstalling:
 			return locales.UpdateInstalling(cx)
 		case updater.PhaseReady:
@@ -215,24 +226,14 @@ func (a *App) updateRow(cx *core.Scope) core.Node {
 		return locales.UpdateDetailsTitle(cx)
 	}
 	return withTestID(core.View{
-		OnPress: func(core.PressEvent) {
-			if a.update.offer.GetUntracked() != nil {
-				a.downloadsOpen.Set(false)
-				a.openUpdateDetails(cx)
-			}
-		},
+		OnPress: func(core.PressEvent) { a.openUpdateDetails() },
 		StyleFunc: func() core.Style {
 			p := a.roles()
-			st := core.Style{
+			return core.Style{
 				Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(10),
 				Padding: edgesXY(uiPt(12), uiPt(10)), CornerRadius: uiPt(10),
-				Background: p.Card, BorderWidth: 1, BorderColor: p.Border,
+				Background: p.Card, Cursor: core.CursorPointer, Hover: &core.Style{Background: p.Hover},
 			}
-			if a.update.offer.Get() != nil {
-				st.Cursor = core.CursorPointer
-				st.Hover = &core.Style{Background: p.Hover}
-			}
-			return st
 		},
 		Children: []core.Node{
 			core.SVGView{
@@ -256,73 +257,26 @@ func (a *App) updateRow(cx *core.Scope) core.Node {
 					},
 				},
 			},
-			core.Show{
-				When: func() bool {
-					p := a.updatePhase(cx)
-					return p == updater.PhaseDownloading || p == updater.PhaseInstalling
-				},
-				Then: func(cx *core.Scope) core.Node {
-					return core.View{
-						Style: core.Style{Width: core.Pt(uiPt(28)), Height: core.Pt(uiPt(28)), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: core.NoShrink},
-						Children: []core.Node{
-							core.Show{
-								When: func() bool { return a.updatePhase(cx) == updater.PhaseInstalling },
-								Then: func(cx *core.Scope) core.Node {
-									return nsui.Spinner{Size: uiPt(16), LineWidth: uiPt(2), Tint: func() core.Color { return a.roles().Accent }}
-								},
-								Else: func(cx *core.Scope) core.Node {
-									return nsui.ProgressRing{
-										Value:         func() float32 { return a.updateProgress(cx) },
-										Indeterminate: func() bool { return updater.Status(cx).Total <= 0 },
-										Size:          uiPt(20),
-										LineWidth:     uiPt(2.2),
-										Tint:          func() core.Color { return a.roles().Accent },
-									}
-								},
-							},
-						},
+			core.Dynamic(func(cx *core.Scope) core.Node {
+				switch a.update.phase.Get() {
+				case updater.PhaseDownloading:
+					return adwRowTrailingIcon(a.updateProgressRing(cx))
+				case updater.PhaseInstalling:
+					return adwRowTrailingIcon(nsui.Spinner{Size: uiPt(16), LineWidth: uiPt(2), Tint: func() core.Color { return a.roles().Accent }})
+				case updater.PhaseIdle:
+					if u := a.update.offer.Get(); u != nil && (u.Size > 0 || u.Page != "") {
+						return a.adwCompactButton(cx, func() string { return locales.UpdateDownload(cx) }, adwButtonRegular, a.downloadUpdate)
 					}
-				},
-				Else: func(cx *core.Scope) core.Node {
-					return core.Show{
-						When: func() bool { return a.updatePhase(cx) == updater.PhaseReady },
-						Then: func(cx *core.Scope) core.Node {
-							return a.updateRowButton(func() string { return locales.UpdateRestart(cx) }, adwButtonSuggested, func() {
-								a.downloadsOpen.Set(false)
-								a.update.restartAsk.Set(true)
-							})
-						},
-						Else: func(cx *core.Scope) core.Node {
-							return core.Show{
-								When: func() bool {
-									u := a.update.offer.Get()
-									return u != nil && (u.Size > 0 || u.Page != "")
-								},
-								Then: func(cx *core.Scope) core.Node {
-									return a.updateRowButton(func() string { return locales.UpdateDownload(cx) }, adwButtonRegular, func() {
-										u := a.update.offer.GetUntracked()
-										if u == nil {
-											return
-										}
-										if u.Size > 0 {
-											a.downloadUpdate(cx)
-										} else if u.Page != "" {
-											cx.OpenURL(u.Page, nil)
-										}
-									})
-								},
-							}
-						},
-					}
-				},
-			},
+				}
+				return a.adwChevronIcon()
+			}),
 		},
 	}, "downloads-update")
 }
 
 // updateWaiting reports an update the user has not acted on: found and not downloading, or downloaded and not installed.
-func (a *App) updateWaiting(cx *core.Scope) bool {
-	switch a.updatePhase(cx) {
+func (a *App) updateWaiting() bool {
+	switch a.update.phase.Get() {
 	case updater.PhaseIdle:
 		return a.update.offer.Get() != nil
 	case updater.PhaseReady:
@@ -391,6 +345,7 @@ func (a *App) loadUpdateNotes(cx *core.Scope, u *updater.Update) {
 		return
 	}
 	a.update.notesOffer = u
+	a.update.notesExpanded.Set(false)
 	a.update.notesMarkdown.Set("")
 	releases := u.Releases
 	if len(releases) == 0 {
@@ -411,16 +366,14 @@ func (a *App) loadUpdateNotes(cx *core.Scope, u *updater.Update) {
 	}
 }
 
-func (a *App) openUpdateDetails(cx *core.Scope) {
-	u := a.update.offer.GetUntracked()
-	if u == nil {
+func (a *App) openUpdateDetails() {
+	if !a.updateListed() {
 		return
 	}
 	a.downloadsOpen.Set(false)
-	if a.update.notesOffer != u {
-		a.update.notesExpanded.Set(false)
+	if u := a.update.offer.GetUntracked(); u != nil {
+		a.loadUpdateNotes(a.rootCx, u)
 	}
-	a.loadUpdateNotes(cx, u)
 	a.update.detailOpen.Set(true)
 }
 
@@ -450,11 +403,7 @@ func (a *App) updateNotesTextViewStyle(part textview.Part) core.Style {
 	}
 }
 
-func (a *App) updateDetailsOpen() bool {
-	return a.update.detailOpen.Get() && a.update.offer.Get() != nil
-}
-
-// updateDetailsDialog shows what an update brings: the new version first, then its metadata and notes.
+// Phase changes leave the release notes and their scroll position intact.
 func (a *App) updateDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 	closeDialog := func() { a.update.detailOpen.Set(false) }
 	offer := func() updater.Update {
@@ -494,7 +443,7 @@ func (a *App) updateDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 	notesHighlighter := highlight.New(cx)
 
 	return a.adwPopup(cx, adwPopupSpec{
-		Open:     a.updateDetailsOpen,
+		Open:     a.update.detailOpen.Get,
 		OnClosed: onClosed,
 		OnOpenChange: func(open bool, _ base.Reason) {
 			if !open {
@@ -502,40 +451,35 @@ func (a *App) updateDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			}
 		},
 		TitleFunc: func() string {
-			if a.updatePhase(cx) == updater.PhaseReady {
+			switch a.update.phase.Get() {
+			case updater.PhaseDownloading:
+				return locales.AttachDownloading(cx)
+			case updater.PhaseReady:
 				return locales.UpdateReadyTitle(cx)
+			case updater.PhaseInstalling:
+				return locales.SettingsUpdates(cx)
+			default:
+				return locales.UpdateDetailsTitle(cx)
 			}
-			return locales.UpdateDetailsTitle(cx)
 		},
 		Width: uiPt(440),
 		Body: []core.Node{
-			// Pinned version hero
 			core.View{
-				Style: core.Style{
-					Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(14),
-					Padding:    core.Edges{Left: uiPt(20), Top: uiPt(16), Right: uiPt(20), Bottom: uiPt(14)},
-					FlexShrink: core.NoShrink,
-				},
+				Style: core.Style{Padding: edgesXY(uiPt(20), uiPt(16)), Gap: uiPt(4), FlexShrink: core.NoShrink},
 				Children: []core.Node{
-					core.SVGView{
-						SVG:   assets.AppLogo(),
-						Style: core.Style{Width: core.Pt(uiPt(48)), Height: core.Pt(uiPt(48)), FlexShrink: core.NoShrink},
-					},
-					core.View{
-						Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: uiPt(4)},
-						Children: []core.Node{
-							core.Text{
-								ContentFunc:   func() string { return offer().Version },
-								MaxLines:      2,
-								EllipsizeMode: core.EllipsizeTail,
-								Selectable:    core.SelectableOn,
-								Style:         core.Style{FontSize: uiPt(16.5), FontWeight: core.FontWeightBold, Color: theme.ColorText},
-							},
-							core.Text{
-								ContentFunc: metaLine,
-								Style:       core.Style{FontSize: uiPt(12), Color: theme.ColorTextMuted, FontVariant: core.FontTabularNums},
-							},
+					core.Show{
+						When: func() bool { return a.updateVersion(cx) != "" },
+						Then: func(cx *core.Scope) core.Node {
+							return core.Text{
+								ContentFunc: func() string { return a.updateVersion(cx) },
+								MaxLines:    2, EllipsizeMode: core.EllipsizeTail, Selectable: core.SelectableOn,
+								Style: core.Style{FontSize: uiPt(13), Color: theme.ColorTextSecondary, FontVariant: core.FontTabularNums},
+							}
 						},
+					},
+					core.Text{
+						ContentFunc: metaLine,
+						Style:       core.Style{FontSize: uiPt(12), Color: theme.ColorTextMuted, FontVariant: core.FontTabularNums},
 					},
 				},
 			},
@@ -643,130 +587,59 @@ func (a *App) updateDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			},
 		},
 		Footer: []core.Node{
-			a.adwCompactButton(cx, func() string { return locales.UpdateLater(cx) }, adwButtonRegular, closeDialog),
-			core.Show{
-				When: func() bool {
-					p := a.updatePhase(cx)
-					return p == updater.PhaseReady || p == updater.PhaseInstalling
-				},
-				Then: func(cx *core.Scope) core.Node {
-					return a.adwCompactButtonBusy(cx, func() string { return locales.UpdateRestartNow(cx) }, adwButtonSuggested,
-						func() bool { return a.updatePhase(cx) == updater.PhaseInstalling },
-						func() bool { return a.updatePhase(cx) == updater.PhaseInstalling },
-						func() { a.restartToUpdate(cx) })
-				},
-				Else: func(cx *core.Scope) core.Node {
-					return a.adwCompactButtonBusy(cx, func() string { return locales.UpdateDownload(cx) }, adwButtonSuggested,
-						func() bool {
-							if a.updatePhase(cx) == updater.PhaseDownloading {
-								return true
-							}
+			core.Dynamic(func(cx *core.Scope) core.Node {
+				row := core.View{Style: core.Style{
+					Direction: core.Row, AlignItems: core.AlignCenter, JustifyContent: core.JustifyEnd,
+					Gap: uiPt(adwControlGap), FlexGrow: 1, MinWidth: core.Pt(0), MinHeight: core.Pt(uiPt(34)),
+				}}
+				switch a.update.phase.Get() {
+				case updater.PhaseDownloading:
+					row.Children = []core.Node{
+						a.updateProgressRing(cx),
+						core.Text{
+							ContentFunc: func() string { return updateProgressText(cx, updater.Status(cx)) },
+							Style:       core.Style{FlexGrow: 1, MinWidth: core.Pt(0), FontSize: uiPt(12), Color: theme.ColorTextSecondary, FontVariant: core.FontTabularNums},
+						},
+						a.adwCompactButton(cx, func() string { return locales.UpdateBackground(cx) }, adwButtonRegular, closeDialog),
+					}
+				case updater.PhaseReady:
+					row.Children = []core.Node{
+						a.adwCompactButton(cx, func() string { return locales.UpdateInstallOnQuit(cx) }, adwButtonRegular, func() {
+							updater.InstallOnQuit(a.rootCx)
+							closeDialog()
+						}),
+						a.adwCompactButtonDisabled(cx, func() string { return locales.UpdateRestartNow(cx) }, adwButtonSuggested,
+							func() bool { return a.activeCall.Get().Active() }, a.restartToUpdate),
+					}
+				case updater.PhaseInstalling:
+					row.Children = []core.Node{
+						nsui.Spinner{Size: uiPt(16), LineWidth: uiPt(2), Tint: func() core.Color { return a.roles().Accent }},
+						core.Text{ContentFunc: func() string { return locales.UpdateInstalling(cx) }, Style: core.Style{FontSize: uiPt(13), Color: theme.ColorTextSecondary}},
+					}
+				default:
+					row.Children = []core.Node{
+						a.adwCompactButton(cx, func() string { return locales.UpdateLater(cx) }, adwButtonRegular, closeDialog),
+						a.adwCompactButtonDisabled(cx, func() string { return locales.UpdateDownload(cx) }, adwButtonSuggested, func() bool {
 							u := offer()
 							return u.Size <= 0 && u.Page == ""
-						},
-						func() bool { return a.updatePhase(cx) == updater.PhaseDownloading },
-						func() {
-							u := a.update.offer.GetUntracked()
-							if u == nil {
-								return
-							}
-							closeDialog()
-							if u.Size > 0 {
-								a.downloadUpdate(cx)
-								a.downloadsOpen.Set(true)
-							} else if u.Page != "" {
-								cx.OpenURL(u.Page, nil)
-							}
-						})
-				},
-			},
+						}, a.downloadUpdate),
+					}
+				}
+				return row
+			}),
 		},
 	})
 }
 
-// installUpdateOnQuit leaves the downloaded update to install as Crychic quits.
-func (a *App) installUpdateOnQuit(cx *core.Scope) {
-	a.update.restartAsk.Set(false)
-	updater.InstallOnQuit(cx)
-}
-
-func (a *App) restartToUpdate(cx *core.Scope) {
-	if a.updatePhase(cx) == updater.PhaseInstalling {
+func (a *App) restartToUpdate() {
+	if a.activeCall.GetUntracked().Active() || a.update.phase.GetUntracked() != updater.PhaseReady {
 		return
 	}
-	updater.Install(cx, func(err error) {
+	updater.Install(a.rootCx, func(err error) {
 		if err != nil {
-			a.showToast(locales.UpdateInstallFailed(cx))
+			a.showToast(locales.UpdateInstallFailed(a.rootCx))
 			return
 		}
-		a.update.restartAsk.Set(false)
 		a.update.detailOpen.Set(false)
-	})
-}
-
-func (a *App) updateRestartOpen() bool {
-	return a.update.restartAsk.Get() && !a.activeCall.Get().Active()
-}
-
-// updateRestartDialog asks to restart once the update downloaded; a call in progress defers it until it ends.
-func (a *App) updateRestartDialog(cx *core.Scope, onClosed func()) core.Node {
-	installing := func() bool { return a.updatePhase(cx) == updater.PhaseInstalling }
-	return a.adwPopup(cx, adwPopupSpec{
-		Open:     a.updateRestartOpen,
-		OnClosed: onClosed,
-		OnOpenChange: func(open bool, _ base.Reason) {
-			if !open && !installing() {
-				a.update.restartAsk.Set(false)
-			}
-		},
-		TitleFunc: func() string { return locales.UpdateReadyTitle(cx) },
-		Width:     uiPt(400),
-		Body: []core.Node{
-			core.View{
-				Style: core.Style{
-					Direction:  core.Row,
-					AlignItems: core.AlignCenter,
-					Gap:        uiPt(14),
-					Padding:    core.Edges{Left: uiPt(20), Top: uiPt(16), Right: uiPt(20), Bottom: uiPt(16)},
-				},
-				Children: []core.Node{
-					core.SVGView{
-						SVG:   assets.AppLogo(),
-						Style: core.Style{Width: core.Pt(uiPt(44)), Height: core.Pt(uiPt(44)), FlexShrink: core.NoShrink},
-					},
-					core.View{
-						Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: uiPt(4)},
-						Children: []core.Node{
-							core.Show{
-								When: func() bool { return a.updateVersion(cx) != "" },
-								Then: func(cx *core.Scope) core.Node {
-									return core.Text{
-										ContentFunc:   func() string { return a.updateVersion(cx) },
-										MaxLines:      2,
-										EllipsizeMode: core.EllipsizeTail,
-										Style:         core.Style{FontSize: uiPt(15), FontWeight: core.FontWeightBold, Color: theme.ColorText},
-									}
-								},
-							},
-							core.Text{
-								ContentFunc: func() string { return locales.UpdateReadyBody(cx) },
-								StyleFunc: func() core.Style {
-									p := a.roles()
-									c := p.Text
-									if a.updateVersion(cx) != "" {
-										c = p.TextSecondary
-									}
-									return core.Style{FontSize: uiPt(13), LineHeight: uiPt(19), Color: c}
-								},
-							},
-						},
-					},
-				},
-			},
-		},
-		Footer: []core.Node{
-			a.adwCompactButtonDisabled(cx, func() string { return locales.UpdateInstallOnQuit(cx) }, adwButtonRegular, installing, func() { a.installUpdateOnQuit(cx) }),
-			a.adwCompactButtonBusy(cx, func() string { return locales.UpdateRestartNow(cx) }, adwButtonSuggested, installing, installing, func() { a.restartToUpdate(cx) }),
-		},
 	})
 }

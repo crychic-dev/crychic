@@ -3448,6 +3448,7 @@ updateUpToDate: Up to date
 updateDownloadFailed: Could not download the update
 updateRowAvailable: "Update available ({size})"
 updateDownload: Download
+updateBackground: Download in Background
 updateInstalling: Installing…
 updateReadyRow: "Downloaded. Restart to finish"
 updateVersionReady: "{version} downloaded. Restart to finish"
@@ -3458,10 +3459,8 @@ updateLater: Later
 updateShowAll: Show All
 updateInstallFailed: Could not install the update
 updateReadyTitle: Update Ready
-updateReadyBody: Restart Crychic to finish updating.
 updateInstallOnQuit: Install on Quit
 updateRestartNow: Restart Now
-updateRestart: Restart
 settingLocked:
   message: Set in settings.json
   description: Why a setting cannot be changed in the app; settings.json is the file in the config folder that sets it.

@@ -4,8 +4,6 @@
 package ui
 
 import (
-	"fmt"
-
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	nsui "github.com/nsgo-dev/nsgo/ui"
@@ -136,7 +134,7 @@ func (s *settingsState) updateChannelGroup(cx *core.Scope) core.Node {
 		), func() string { return locales.SettingsUpdateAutomatic(cx) }),
 		withTestID(s.app.adwActionRowFunc(cx,
 			func() string {
-				switch a.updatePhase(cx) {
+				switch a.update.phase.Get() {
 				case updater.PhaseDownloading:
 					return locales.AttachDownloading(cx)
 				case updater.PhaseInstalling:
@@ -154,7 +152,7 @@ func (s *settingsState) updateChannelGroup(cx *core.Scope) core.Node {
 				switch st.Phase {
 				case updater.PhaseDownloading:
 					if st.Total > 0 {
-						return locales.DlProgress(cx, formatByteSize(st.Loaded), formatByteSize(st.Total), fmt.Sprintf("%.0f", a.updateProgress(cx)))
+						return updateProgressText(cx, st)
 					}
 					return a.updateVersion(cx)
 				case updater.PhaseInstalling:
@@ -180,55 +178,26 @@ func (s *settingsState) updateChannelGroup(cx *core.Scope) core.Node {
 				}
 				return ""
 			},
-			core.Show{
-				When: func() bool { return a.updatePhase(cx) == updater.PhaseDownloading },
-				Then: func(cx *core.Scope) core.Node {
-					return adwRowTrailingIcon(nsui.ProgressRing{
-						Value:         func() float32 { return a.updateProgress(cx) },
-						Indeterminate: func() bool { return updater.Status(cx).Total <= 0 },
-						Size:          uiPt(18),
-						LineWidth:     uiPt(2.2),
-						Tint:          func() core.Color { return a.roles().Accent },
-					})
-				},
-				Else: func(cx *core.Scope) core.Node {
-					return core.Show{
-						When: func() bool {
-							return a.update.checking.Get() || a.updatePhase(cx) == updater.PhaseInstalling
-						},
-						Then: func(cx *core.Scope) core.Node {
-							return adwRowTrailingIcon(nsui.Spinner{Size: uiPt(15), LineWidth: uiPt(2), Tint: func() core.Color { return a.roles().Accent }})
-						},
-						Else: func(cx *core.Scope) core.Node {
-							return core.Show{
-								When: func() bool {
-									return a.updatePhase(cx) == updater.PhaseReady || a.update.offer.Get() != nil
-								},
-								Then: func(cx *core.Scope) core.Node { return a.adwChevronIcon() },
-								Else: func(cx *core.Scope) core.Node {
-									return adwRowTrailingIcon(core.Icon{
-										SVG:   lucide.RotateCw(),
-										Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary},
-									})
-								},
-							}
-						},
+			core.Dynamic(func(cx *core.Scope) core.Node {
+				if !a.update.detailOpen.Get() {
+					if a.update.phase.Get() == updater.PhaseDownloading {
+						return adwRowTrailingIcon(a.updateProgressRing(cx))
 					}
-				},
-			},
-			func() {
-				switch a.updatePhase(cx) {
-				case updater.PhaseInstalling:
-					return
-				case updater.PhaseDownloading:
-					a.downloadsOpen.Set(true)
-					return
-				case updater.PhaseReady:
-					a.update.restartAsk.Set(true)
-					return
+					if a.update.checking.Get() || a.update.phase.Get() == updater.PhaseInstalling {
+						return adwRowTrailingIcon(nsui.Spinner{Size: uiPt(15), LineWidth: uiPt(2), Tint: func() core.Color { return a.roles().Accent }})
+					}
 				}
-				if a.update.offer.GetUntracked() != nil {
-					a.openUpdateDetails(cx)
+				if a.updateListed() {
+					return a.adwChevronIcon()
+				}
+				return adwRowTrailingIcon(core.Icon{
+					SVG:   lucide.RotateCw(),
+					Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary},
+				})
+			}),
+			func() {
+				if a.updateListed() {
+					a.openUpdateDetails()
 					return
 				}
 				a.checkForUpdate(cx, false)
