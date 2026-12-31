@@ -35,13 +35,12 @@ const (
 )
 
 type lightboxChrome struct {
-	zone     *core.Signal[lightboxZone]
-	hide     *scopeTimer
-	navigate func(forward bool)
+	zone *core.Signal[lightboxZone]
+	hide *scopeTimer
 }
 
-func newLightboxChrome(cx *core.Scope, navigate func(bool)) *lightboxChrome {
-	return &lightboxChrome{zone: core.NewSignal(cx, lightboxAll), hide: newScopeTimer(cx), navigate: navigate}
+func newLightboxChrome(cx *core.Scope) *lightboxChrome {
+	return &lightboxChrome{zone: core.NewSignal(cx, lightboxAll), hide: newScopeTimer(cx)}
 }
 
 func (c *lightboxChrome) visible(zone lightboxZone) bool {
@@ -103,16 +102,6 @@ func (c *lightboxChrome) onTap(cx *core.Scope, ev core.PressEvent) {
 	}
 }
 
-func (c *lightboxChrome) onPan(ev core.PanEvent) {
-	if ev.Phase != core.GestureEnded || ev.Pointer != core.PointerTouch {
-		return
-	}
-	dx, dy := float64(ev.Translation.X), float64(ev.Translation.Y)
-	if math.Abs(dx) >= float64(uiPt(defaultSwipeThreshold)) && math.Abs(dx) >= math.Abs(dy)*float64(defaultSwipeMinHorizRatio) {
-		c.navigate(dx < 0)
-	}
-}
-
 // The editor, its selection and the picture share one stage transform.
 type lightboxViewport struct {
 	cx         *core.Scope
@@ -165,6 +154,10 @@ func (v *lightboxViewport) resetEditor() {
 
 func (v *lightboxViewport) canShrink() bool {
 	return !v.editing.GetUntracked() && !v.fullscreen.GetUntracked() && v.scale.GetUntracked() <= 1.001 && v.pan == (core.Point{})
+}
+
+func (v *lightboxViewport) canSwipe() bool {
+	return !v.editing.GetUntracked() && v.scale.GetUntracked() <= 1.001 && v.pan == (core.Point{})
 }
 
 func (v *lightboxViewport) zoomed() bool {
@@ -325,7 +318,7 @@ func (v *lightboxViewport) layout(cx *core.Scope, size func() core.Size, source 
 	return display
 }
 
-func (v *lightboxViewport) view(chrome *lightboxChrome, stageBox func() core.Size, display *core.Memo[imageDisplay], stageOpacity func() (core.Opacity, core.AnimatedNode), children ...core.Node) core.Node {
+func (v *lightboxViewport) view(pager *lightboxPager, chrome *lightboxChrome, stageBox func() core.Size, display *core.Memo[imageDisplay], stageOpacity func() (core.Opacity, core.AnimatedNode), children ...core.Node) core.Node {
 	return core.View{
 		Ref:     &v.stage,
 		OnPress: func(ev core.PressEvent) { v.onPress(ev, chrome) },
@@ -333,8 +326,8 @@ func (v *lightboxViewport) view(chrome *lightboxChrome, stageBox func() core.Siz
 			if ev.Phase == core.GestureBegan {
 				chrome.clear()
 			}
-			if !v.editing.GetUntracked() && v.scale.GetUntracked() == 1 {
-				chrome.onPan(ev)
+			if !v.editing.GetUntracked() && v.scale.GetUntracked() <= 1.001 {
+				pager.onPan(ev)
 				return
 			}
 			v.onPan(ev, stageBox, display)
@@ -343,6 +336,7 @@ func (v *lightboxViewport) view(chrome *lightboxChrome, stageBox func() core.Siz
 			if ev.Phase == core.GestureBegan {
 				chrome.clear()
 			}
+			pager.onPinch(ev)
 			v.onPinch(ev)
 		},
 		OnWheel: v.onWheel,

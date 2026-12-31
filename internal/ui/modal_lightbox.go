@@ -69,13 +69,14 @@ func (viewer *lightboxSession) request(a *App) lightboxRequest {
 // display and zoom, even if fetching the original fails.
 type lightboxMedia struct {
 	lightboxRequest
-	source   lightboxSource
-	original *image.RGBA
-	preview  *image.RGBA
-	vector   *core.SVG
-	animated []byte
-	loading  bool
-	err      error
+	source      lightboxSource
+	original    *image.RGBA
+	preview     *image.RGBA
+	previewData []byte // thumbnail bytes shown while the original decodes
+	vector      *core.SVG
+	animated    []byte
+	loading     bool
+	err         error
 }
 
 func resolveLightboxMedia(t *lightboxTarget) lightboxMedia {
@@ -153,7 +154,7 @@ func (a *App) lightboxPicture(cx *core.Scope, viewer *lightboxSession, progress 
 	})
 }
 
-func (a *App) displayedMedia(viewer *lightboxSession, res *core.Resource[lightboxMedia]) lightboxMedia {
+func (a *App) displayedMedia(viewer *lightboxSession, res *core.Resource[lightboxMedia], previews *lightboxPreviewCache) lightboxMedia {
 	req := viewer.request(a)
 	t := req.target
 	m, ok := res.Get()
@@ -186,10 +187,30 @@ func (a *App) displayedMedia(viewer *lightboxSession, res *core.Resource[lightbo
 				m.animated = thumb.Animated
 			}
 			if m.original == nil && m.vector == nil {
-				m.preview = thumb.RGBA
 				if thumb.SVG != nil {
 					m.vector, _ = a.vectors.peek(thumb)
 				}
+				if thumb.RGBA != nil {
+					m.preview = thumb.RGBA
+				}
+				if len(thumb.Still) > 0 && m.preview == nil && len(m.animated) == 0 {
+					m.previewData = thumb.Still
+				}
+			}
+		}
+	}
+	if m.source != lightboxEmpty && m.original == nil && m.vector == nil &&
+		m.preview == nil && len(m.previewData) == 0 && len(m.animated) == 0 {
+		if mi := previews.get(t); mi != nil {
+			switch {
+			case mi.SVG != nil:
+				m.vector, _ = a.vectors.peek(mi)
+			case len(mi.Animated) > 0:
+				m.animated = mi.Animated
+			case len(mi.Still) > 0:
+				m.previewData = mi.Still
+			case mi.RGBA != nil:
+				m.preview = mi.RGBA
 			}
 		}
 	}
@@ -326,6 +347,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 	dialogRef := new(core.Ref)
 	fullscreen := core.NewSignal(cx, false)
 	viewport := newLightboxViewport(cx, fullscreen)
+	pager := newLightboxPager(cx)
 	var (
 		enteredOSFullScreen bool
 		sawOSFullScreen     bool
@@ -350,12 +372,13 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 	}
 	origProgress := core.NewSignal(cx, mediaProgress{})
 	picture := a.lightboxPicture(cx, viewer, origProgress)
+	previews := newLightboxPreviewCache()
 	// A close cancels the request immediately. Keep its last rendered image
 	// and caption until the modal leaves, including exits without a flight.
 	var displayed lightboxMedia
 	current := core.NewMemoFunc(cx, func() lightboxMedia {
 		if viewer.Get() != nil || displayed.target == nil || displayed.target.IsVideo {
-			displayed = a.displayedMedia(viewer, picture)
+			displayed = a.displayedMedia(viewer, picture, previews)
 		}
 		return displayed
 	}, nil)
@@ -407,6 +430,9 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 		if len(m.animated) > 0 {
 			return core.ImageSource{Data: m.animated}
 		}
+		if len(m.previewData) > 0 {
+			return core.ImageSource{Data: m.previewData}
+		}
 		if rgba, version := m.pixels(); rgba != nil {
 			return core.ImageSource{Pixels: rgba, Version: version}
 		}
@@ -420,6 +446,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 	)
 
 	closeLightbox := func() {
+		pager.cancel()
 		zoom.shrink(cx)
 		viewer.Set(nil)
 	}
@@ -453,6 +480,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 			}
 		}
 		cx.Batch(func() {
+			pager.cancel()
 			if index := next.GalleryIndex; index >= 0 && index < len(next.Gallery) {
 				next.Gallery[index] = next
 			}
@@ -728,10 +756,12 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 			captionCachedReady = false
 			captionCachedSrc = ""
 			captionCachedDoc = textview.Document{}
+			previews.clear()
 		}
 	})
 
 	cx.Cleanup(func() {
+		previews.clear()
 		if enteredOSFullScreen {
 			enteredOSFullScreen = false
 			sawOSFullScreen = false
@@ -740,6 +770,14 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 	})
 
 	neighbors := a.lightboxNavigation(cx, shownTarget.Get)
+	pager.bind(
+		func() (prev, next *lightboxTarget) {
+			n := neighbors.Get()
+			return n.prev, n.next
+		},
+		func(target *lightboxTarget) { viewer.Set(target) },
+		viewport.canSwipe,
+	)
 	target := func(forward bool) *lightboxTarget {
 		if viewport.editing.Get() {
 			return nil
@@ -751,10 +789,25 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 	}
 	navigate := func(forward bool) {
 		if next := target(forward); next != nil && viewport.scale.Get() == 1 {
-			viewer.Set(next)
+			pager.goTo(next)
 		}
 	}
-	chrome := newLightboxChrome(cx, navigate)
+	chrome := newLightboxChrome(cx)
+	// Hold loading indicators until a swipe has settled and the load has
+	// outlasted a short delay, so cached originals do not flash a ring.
+	hasPicture := func(m lightboxMedia) bool {
+		rgba, _ := m.pixels()
+		return rgba != nil || m.vector != nil || len(m.previewData) > 0 || len(m.animated) > 0
+	}
+	origProgressVisible := delayedIndicator(cx, func() bool {
+		m := current.Get()
+		return !pager.busy() && m.source == lightboxMXC && m.loading && len(m.animated) == 0 &&
+			(m.preview != nil || len(m.previewData) > 0 || m.vector != nil)
+	})
+	loadingVisible := delayedIndicator(cx, func() bool {
+		m := current.Get()
+		return !pager.busy() && m.err == nil && m.loading && !hasPicture(m)
+	})
 	visible := func(zone lightboxZone) bool {
 		if shown := videoCtrl.controlsVisible.Get(); shown != nil && touchInput(cx) {
 			return shown.Get()
@@ -819,6 +872,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 		if !actions.GetUntracked().edit || m.target != viewer.GetUntracked() {
 			return
 		}
+		pager.cancel()
 		viewport.startEdit(m.original)
 	}
 
@@ -1097,100 +1151,109 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 						}
 						display := viewport.layout(cx, stageBox, stageSource)
 
-						return chrome.stage(cx, box, fullscreen.Get,
-							core.Show{
-								When: isVideo,
-								Then: func(cx *core.Scope) core.Node {
-									stage := a.videoStage(cx, viewer, stageBox, openExternally, videoCtrl)
-									stage.OnPress = func(ev core.PressEvent) {
-										if videoCtrl.controlsVisible.GetUntracked() == nil {
-											chrome.onTap(cx, ev)
-										}
+						currentPage := core.Show{
+							When: isVideo,
+							Then: func(cx *core.Scope) core.Node {
+								stage := a.videoStage(cx, viewer, stageBox, openExternally, videoCtrl)
+								stage.OnPress = func(ev core.PressEvent) {
+									if videoCtrl.controlsVisible.GetUntracked() == nil {
+										chrome.onTap(cx, ev)
 									}
-									stage.OnPan = chrome.onPan
-									stage.PanActivation = core.PanActivation{ActiveOffsetX: uiPt(defaultSwipePanActiveX), FailOffsetY: uiPt(defaultSwipePanFailY)}
-									return stage
-								},
-								Else: func(cx *core.Scope) core.Node {
-									cx.OnKey("left", func() { navigate(false) })
-									cx.OnKey("right", func() { navigate(true) })
-									return viewport.view(chrome, stageBox, display, zoom.stageOpacity,
-										core.Show{
-											When: func() bool { return currentVector() != nil },
-											Then: func(cx *core.Scope) core.Node {
-												return a.vectorView(currentVector, mediaViewSpec{
-													Fit:   core.Contain,
-													Style: fillBox,
-													Backdrop: func() bool {
-														t := shownTarget.Get()
-														return t != nil && !t.IsSticker
-													},
-												})
-											},
-											Else: func(cx *core.Scope) core.Node {
-												return core.Show{
-													When: func() bool { return !stageSource().Empty() },
-													Then: func(cx *core.Scope) core.Node {
-														return core.Image{
-															TestID:     "lightbox-picture",
-															SourceFunc: stageSource,
-															ResizeMode: core.Contain,
-															StyleFunc:  func() core.Style { return display.Get().pictureStyle() },
-														}
-													},
-													Else: func(cx *core.Scope) core.Node {
-														return core.Show{
-															When: func() bool { return current.Get().err != nil },
-															Then: func(cx *core.Scope) core.Node {
-																return core.View{
-																	Style: core.Style{AlignItems: core.AlignCenter, Gap: uiPt(12), Padding: core.All(uiPt(24))},
-																	Children: []core.Node{
-																		a.adwStatusPageFunc(cx, lucide.ImageOff, func() string { return locales.ModalImageFailed(cx) }, func() string {
-																			return formatMatrixError(locales.For(cx), current.Get().err)
-																		}),
-																		a.adwCompactButton(cx, func() string { return locales.CommonRetry(cx) }, adwButtonRegular, refreshMedia),
-																	},
-																}
-															},
-															Else: func(*core.Scope) core.Node {
-																return a.mediaProgressRing(origProgress.Get, uiPt(28), uiPt(2.5), func() core.Color { return a.roles().Accent })
-															},
-														}
-													},
-												}
-											},
-										},
-										// Determinate progress ring overlay while the original image downloads over a cached thumbnail.
-										// An animation already playing is the whole upload, so it shows no ring.
-										core.Show{
-											When: func() bool {
-												m := current.Get()
-												return m.source == lightboxMXC && m.loading && len(m.animated) == 0 && (m.preview != nil || m.vector != nil)
-											},
-											Then: func(*core.Scope) core.Node {
-												return core.View{
-													TestID: "lightbox-original-progress",
-													Style: core.Style{
-														Position:       core.Absolute,
-														Width:          core.Pt(uiPt(44)),
-														Height:         core.Pt(uiPt(44)),
-														CornerRadius:   uiPt(999),
-														Background:     theme.ColorPopover,
-														BorderWidth:    1,
-														BorderColor:    theme.ColorBorder,
-														AlignItems:     core.AlignCenter,
-														JustifyContent: core.JustifyCenter,
-														PointerEvents:  core.PointerEventsNone,
-													},
-													Children: []core.Node{
-														a.mediaProgressRing(origProgress.Get, uiPt(24), uiPt(2.5), func() core.Color { return a.roles().Accent }),
-													},
-												}
-											},
-										},
-									)
-								},
+								}
+								stage.OnPan = func(ev core.PanEvent) { pager.onPan(ev) }
+								stage.PanActivation = core.PanActivation{ActiveOffsetX: uiPt(defaultSwipePanActiveX), FailOffsetY: uiPt(defaultSwipePanFailY)}
+								return stage
 							},
+							Else: func(cx *core.Scope) core.Node {
+								cx.OnKey("left", func() { navigate(false) })
+								cx.OnKey("right", func() { navigate(true) })
+								return viewport.view(pager, chrome, stageBox, display, zoom.stageOpacity,
+									core.Show{
+										When: func() bool { return currentVector() != nil },
+										Then: func(cx *core.Scope) core.Node {
+											return a.vectorView(currentVector, mediaViewSpec{
+												Fit:   core.Contain,
+												Style: fillBox,
+												Backdrop: func() bool {
+													t := shownTarget.Get()
+													return t != nil && !t.IsSticker
+												},
+											})
+										},
+										Else: func(cx *core.Scope) core.Node {
+											return core.Show{
+												When: func() bool { return !stageSource().Empty() },
+												Then: func(cx *core.Scope) core.Node {
+													return core.Image{
+														TestID:     "lightbox-picture",
+														SourceFunc: stageSource,
+														ResizeMode: core.Contain,
+														StyleFunc:  func() core.Style { return display.Get().pictureStyle() },
+													}
+												},
+												Else: func(cx *core.Scope) core.Node {
+													return core.Show{
+														When: func() bool { return current.Get().err != nil },
+														Then: func(cx *core.Scope) core.Node {
+															return core.View{
+																Style: core.Style{AlignItems: core.AlignCenter, Gap: uiPt(12), Padding: core.All(uiPt(24))},
+																Children: []core.Node{
+																	a.adwStatusPageFunc(cx, lucide.ImageOff, func() string { return locales.ModalImageFailed(cx) }, func() string {
+																		return formatMatrixError(locales.For(cx), current.Get().err)
+																	}),
+																	a.adwCompactButton(cx, func() string { return locales.CommonRetry(cx) }, adwButtonRegular, refreshMedia),
+																},
+															}
+														},
+														Else: func(*core.Scope) core.Node {
+															return core.Show{
+																When: loadingVisible,
+																Then: func(*core.Scope) core.Node {
+																	return a.mediaProgressRing(origProgress.Get, uiPt(28), uiPt(2.5), func() core.Color { return a.roles().Accent })
+																},
+															}
+														},
+													}
+												},
+											}
+										},
+									},
+									// Determinate progress ring overlay while the original image downloads over a cached thumbnail.
+									// An animation already playing is the whole upload, so it shows no ring.
+									core.Show{
+										When: origProgressVisible,
+										Then: func(*core.Scope) core.Node {
+											return core.View{
+												TestID: "lightbox-original-progress",
+												Style: core.Style{
+													Position:       core.Absolute,
+													Width:          core.Pt(uiPt(44)),
+													Height:         core.Pt(uiPt(44)),
+													CornerRadius:   uiPt(999),
+													Background:     theme.ColorPopover,
+													BorderWidth:    1,
+													BorderColor:    theme.ColorBorder,
+													AlignItems:     core.AlignCenter,
+													JustifyContent: core.JustifyCenter,
+													PointerEvents:  core.PointerEventsNone,
+												},
+												Children: []core.Node{
+													a.mediaProgressRing(origProgress.Get, uiPt(24), uiPt(2.5), func() core.Color { return a.roles().Accent }),
+												},
+											}
+										},
+									},
+								)
+							},
+						}
+						pad := func() core.Points { return lightboxPadding(fullscreen.Get()) }
+						strip := pager.strip(
+							pager.slot(lightboxPagePrev, a.lightboxNeighborPage(cx, func() *lightboxTarget { return neighbors.Get().prev }, pad, previews)),
+							pager.slot(lightboxPageCurrent, currentPage),
+							pager.slot(lightboxPageNext, a.lightboxNeighborPage(cx, func() *lightboxTarget { return neighbors.Get().next }, pad, previews)),
+						)
+						return chrome.stage(cx, box, fullscreen.Get,
+							strip,
 							navigationButton(false),
 							navigationButton(true),
 							core.Show{
