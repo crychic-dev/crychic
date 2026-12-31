@@ -415,9 +415,12 @@ func (a *App) imageEditorToolbar(cx *core.Scope, editor *core.Signal[imageEditor
 			},
 		})
 	}
-	if cx.Env().CanRenderDrawings() {
-		buttons = append(buttons, a.adwIconButtonFunc(cx, lucide.Type, func() string { return locales.EditorToolText(cx) }, nil, func() { a.editImageText(editor, -1) }))
-	}
+	buttons = append(buttons, core.Show{
+		When: cx.Env().CanRenderDrawings,
+		Then: func(cx *core.Scope) core.Node {
+			return a.adwIconButtonFunc(cx, lucide.Type, func() string { return locales.EditorToolText(cx) }, nil, func() { a.editImageText(editor, -1) })
+		},
+	})
 	buttons = append(buttons, a.adwIconButtonFunc(cx, lucide.Sticker, func() string { return locales.PickerTabSticker(cx) }, nil, pickSticker))
 	swatches = a.editorSwatches(cx, func() int { return editor.Get().color }, func(index int) { apply(func(e *imageEditor) { e.color = index })() })
 	for index, brush := range editorBrushSizes {

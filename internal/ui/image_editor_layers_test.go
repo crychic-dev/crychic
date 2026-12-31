@@ -103,7 +103,7 @@ func TestImageEditorLayerCancelAndUndoBudget(t *testing.T) {
 func startLayerEditor(t *testing.T, opts ...nsgotest.Option) (*App, *nsgotest.App) {
 	t.Helper()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), state.NewStore())
-	app := nsgotest.Start(t, a.Root, append(opts, nsgotest.Size(800, 640))...)
+	app := nsgotest.Start(t, a.Root, append([]nsgotest.Option{nsgotest.Size(800, 640)}, opts...)...)
 	data, err := encodeTestPNG(t, image.NewRGBA(image.Rect(0, 0, 400, 300)))
 	if err != nil {
 		t.Fatal(err)
@@ -112,6 +112,18 @@ func startLayerEditor(t *testing.T, opts ...nsgotest.Option) (*App, *nsgotest.Ap
 	app.WaitFor("label:Edit image", 2*time.Second)
 	app.Press("label:Edit image")
 	return a, app
+}
+
+func TestImageEditorAndroidTextTool(t *testing.T) {
+	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US"}
+	_, app := startLayerEditor(t, nsgotest.Environment(env), nsgotest.Size(360, 740))
+	if app.Exists("label:Text") {
+		t.Fatal("text offered without an offscreen player")
+	}
+	env.CanRenderDrawings = true
+	app.SetEnvironment(env)
+	app.Press("label:Text")
+	app.Find("id:image-editor-input")
 }
 
 func TestImageEditorNativeTextExport(t *testing.T) {
@@ -145,8 +157,17 @@ func TestImageEditorNativeTextExport(t *testing.T) {
 }
 
 func TestImageEditorTextLayer(t *testing.T) {
+	t.Run("desktop", func(t *testing.T) { testImageEditorTextLayer(t) })
+	t.Run("android", func(t *testing.T) {
+		env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US"}
+		testImageEditorTextLayer(t, nsgotest.Environment(env), nsgotest.Size(360, 740))
+	})
+}
+
+func testImageEditorTextLayer(t *testing.T, opts ...nsgotest.Option) {
+	t.Helper()
 	var rendered []string
-	a, app := startLayerEditor(t, nsgotest.DrawingRenderer(func(d *core.Drawing, size core.Size, scale float64) (*image.RGBA, error) {
+	renderer := nsgotest.DrawingRenderer(func(d *core.Drawing, size core.Size, scale float64) (*image.RGBA, error) {
 		for i := range d.Ops {
 			if s := d.OpText(&d.Ops[i]); s != "" {
 				rendered = append(rendered, s)
@@ -155,7 +176,8 @@ func TestImageEditorTextLayer(t *testing.T) {
 		ink := image.NewRGBA(image.Rect(0, 0, 80, 20))
 		draw.Draw(ink, ink.Rect, image.NewUniform(color.RGBA{G: 255, A: 255}), image.Point{}, draw.Src)
 		return ink, nil
-	}))
+	})
+	a, app := startLayerEditor(t, append(opts, renderer)...)
 	app.Press("label:Text")
 	app.Type("id:image-editor-input", "你好あ")
 	app.Press("id:image-editor-apply")
