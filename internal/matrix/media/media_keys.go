@@ -86,8 +86,7 @@ type mediaRequest struct {
 	// maxAnimated keeps an animated image of at most this many bytes as
 	// bytes for native playback; 0 shows every animation still.
 	maxAnimated int64
-	// pixels decodes a still picture to RGBA, for a use that needs its
-	// pixels rather than showing it as an image.
+	// pixels decodes still pictures to RGBA before delivering them to the UI.
 	pixels bool
 	// keep stores the result in L1.
 	keep bool
@@ -106,7 +105,9 @@ func avatarRequest(mxc id.ContentURIString, size int) mediaRequest {
 	key := avatarCacheKey(mxc, size)
 	return mediaRequest{
 		mxc: mxc, memKey: key, diskKey: key, source: sourceThumbnailCrop, maxEdge: size,
-		keep: true, small: true, maxBytes: maxAvatarDownloadBytes, timeout: 20 * time.Second,
+		// A recycled row needs pixels immediately even if the platform's
+		// decoded image cache evicted this thumbnail.
+		pixels: true, keep: true, small: true, maxBytes: maxAvatarDownloadBytes, timeout: 20 * time.Second,
 	}
 }
 

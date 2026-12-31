@@ -240,8 +240,11 @@ func (a *App) mediaProgressRing(progress func() mediaProgress, size, lineWidth c
 
 // mediaViewSpec says how a picture is drawn.
 type mediaViewSpec struct {
-	Fit   core.ResizeMode
-	Style core.Style
+	// FadeKey identifies a recycled slot's request. Only a picture arriving
+	// after a wait for the same key should fade in.
+	FadeKey func() mediaRequest
+	Fit     core.ResizeMode
+	Style   core.Style
 	// Backdrop, when it reports true, draws an SVG picture on a light board
 	// in dark ink: documents are mostly drawn for white paper and vanish on
 	// a dark theme. Without it an SVG draws on what is behind it, and
@@ -327,33 +330,31 @@ func (a *App) pictureView(current func() *media.Image, spec mediaViewSpec, empty
 		// Until the picture decodes, its box shows a faint fill in place,
 		// as GTK's pictures do while loading.
 		loaded := core.NewSignal(cx, false)
-		showFill := delayedIndicator(cx, func() bool { return raster() != nil && !loaded.Get() })
+		showFill := delayedIndicator(cx, func() bool {
+			mi := raster()
+			return mi != nil && (len(mi.Still) > 0 || len(mi.Animated) > 0) && !loaded.Get()
+		})
 
-		// Smoothly fade in images that arrive asynchronously (nil -> non-nil),
-		// while keeping already-cached images (e.g. recycled list cells) instant.
-		// Memoize the boolean presence so replacing a raster (e.g. thumbnail ->
-		// animated sticker or link preview update) never re-runs the effect or
-		// stops an in-flight fade.
+		// Replacing a raster within one request must not interrupt its fade.
 		hasRaster := core.NewMemo(cx, func() bool { return raster() != nil })
 		opacity := core.NewAnimatedValue(cx, 1)
 		animStyle := &core.AnimatedStyle{Opacity: opacity}
+		var previous mediaRequest
 		firstRun := true
-
 		cx.Effect(func() {
 			has := hasRaster.Get()
+			var key mediaRequest
+			if spec.FadeKey != nil {
+				key = spec.FadeKey()
+			}
+			fade := !firstRun && key == previous
+			firstRun, previous = false, key
 			cx.Untrack(func() {
-				if firstRun {
-					firstRun = false
-					if !has {
-						opacity.Set(0)
-					}
-					return
-				}
 				if !has {
 					opacity.Set(0)
 					return
 				}
-				if cx.Env().ReduceMotion() {
+				if !fade || cx.Env().ReduceMotion() {
 					opacity.Set(1)
 					return
 				}

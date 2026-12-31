@@ -674,17 +674,16 @@ func (m *Manager) PrewarmFromDisk(ctx context.Context, mxcs []id.ContentURIStrin
 	}
 	var wg sync.WaitGroup
 	sem := make(chan struct{}, 4)
-	for _, u := range unique {
-		uri := u
-		key := avatarRequest(uri, size).diskKey
+	for _, uri := range unique {
+		req := avatarRequest(uri, size)
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			if data, _, ok, err := m.cache.GetMedia(ctx, key); err == nil && ok && len(data) > 0 {
-				if mi, err := decodeMedia(ctx, data, size, 0, false); err == nil {
-					m.storeMem(key, mi)
+			if data, _, ok, err := m.cache.GetMedia(ctx, req.diskKey); err == nil && ok && len(data) > 0 {
+				if mi, err := m.decodeBounded(ctx, data, req); err == nil {
+					m.storeMem(req.memKey, mi)
 				}
 			}
 		}()

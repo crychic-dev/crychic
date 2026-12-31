@@ -45,9 +45,9 @@ func (a *App) adwAvatarForService(
 	radius core.Points,
 	fontSize core.Points,
 ) core.Node {
-	avatar := a.trackMediaFor(cx, svc, func() media.Ref {
-		return avatarMediaRef(mxc())
-	}, nil)
+	// Room read markers and previews change independently of the avatar.
+	ref := core.NewMemo(cx, func() media.Ref { return avatarMediaRef(mxc()) })
+	avatar := a.trackMediaFor(cx, svc, ref.Get, nil)
 
 	return core.View{
 		Style: core.Style{
@@ -60,8 +60,9 @@ func (a *App) adwAvatarForService(
 		},
 		Children: []core.Node{
 			avatar.View(mediaViewSpec{
-				Fit:   core.Cover,
-				Style: core.Style{Width: core.Pt(size), Height: core.Pt(size)},
+				FadeKey: avatar.request,
+				Fit:     core.Cover,
+				Style:   core.Style{Width: core.Pt(size), Height: core.Pt(size)},
 				Placeholder: func(*core.Scope) core.Node {
 					return core.View{
 						StyleFunc: func() core.Style {

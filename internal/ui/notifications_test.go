@@ -78,8 +78,8 @@ func TestNotificationShowsSenderAvatarAndPicture(t *testing.T) {
 		return app.Notifications[want-1]
 	}
 
-	if got := show("!a:example.org", cached); !bytes.Equal(got.Icon.Data, avatar.Bytes()) || !bytes.Equal(got.Image.Data, picture.Bytes()) {
-		t.Fatalf("icon = %d bytes, image = %d bytes, want the cached avatar and picture", len(got.Icon.Data), len(got.Image.Data))
+	if got := show("!a:example.org", cached); got.Icon.Pixels == nil || got.Icon.Pixels.Bounds().Size() != image.Pt(4, 4) || !bytes.Equal(got.Image.Data, picture.Bytes()) {
+		t.Fatal("notification did not show the cached avatar pixels and picture")
 	}
 	// An avatar that cannot load leaves the notification without an icon.
 	if got := show("!b:example.org", "mxc://example.org/missing"); !got.Icon.Empty() || got.Image.Empty() {

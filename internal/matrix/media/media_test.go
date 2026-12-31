@@ -375,8 +375,8 @@ func TestFetchFallsBackToDownloadWhenThumbnailUnsupported(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if mi.Still == nil || mi.RGBA != nil {
-		t.Fatalf("avatar = %d still bytes, RGBA %v; want still bytes", len(mi.Still), mi.RGBA != nil)
+	if mi.RGBA == nil || mi.RGBA.Bounds().Size() != image.Pt(96, 48) || mi.Still != nil {
+		t.Fatal("downloaded avatar was not decoded to fit 96px")
 	}
 	want := []string{"/_matrix/client/v1/media/thumbnail/example.org/a", "/_matrix/client/v1/media/download/example.org/a"}
 	if strings.Join(paths, ",") != strings.Join(want, ",") {
@@ -1056,13 +1056,22 @@ func TestFetchAvatarKeepsRequestedSize(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	mi, err := New(nil, store).Fetch(ctx, Ref{MXC: uri, Use: Avatar, Size: 96})
+	mgr := New(nil, store)
+	ref := Ref{MXC: uri, Use: Avatar, Size: 96}
+	mgr.PrewarmFromDisk(ctx, []id.ContentURIString{uri}, 96)
+	if mi := mgr.Peek(ref); mi == nil || mi.RGBA == nil || mi.RGBA.Bounds().Size() != image.Pt(96, 48) {
+		t.Fatal("prewarm did not cache the decoded 96px avatar")
+	}
+	mgr.ClearMemoryCache()
+	mi, err := mgr.Fetch(ctx, ref)
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The UI decodes an avatar's bytes at the size it shows it.
-	if !bytes.Equal(mi.Still, buf.Bytes()) || mi.RGBA != nil {
-		t.Fatalf("avatar = %d still bytes, RGBA %v; want the cached bytes", len(mi.Still), mi.RGBA != nil)
+	if mi.RGBA == nil || mi.RGBA.Bounds().Size() != image.Pt(96, 48) || mi.Still != nil {
+		t.Fatal("disk hit did not decode the avatar to fit 96px")
+	}
+	if stats := mgr.MemoryStats(); stats.Bytes != int64(len(mi.RGBA.Pix)) {
+		t.Fatalf("L1 accounts for %d bytes, want %d", stats.Bytes, len(mi.RGBA.Pix))
 	}
 }
 
