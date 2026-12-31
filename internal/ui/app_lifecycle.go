@@ -270,6 +270,18 @@ func (a *App) Root(cx *core.Scope) core.Node {
 	a.previewRoom = core.NewSignal[*roomPreview](cx, nil)
 	a.roomOpen.init(cx)
 	a.selectedInvite = core.NewSignal[id.RoomID](cx, "")
+	// Keep the destination ready before a fold or scale change mounts the
+	// stack. In single-pane mode the list can retain a room behind it.
+	cx.Effect(func() {
+		if a.isSinglePane() {
+			return
+		}
+		if a.selectedRoom.Get() != "" || a.selectedInvite.Get() != "" {
+			a.activePane.Set(paneChat)
+		} else {
+			a.activePane.Set(paneRooms)
+		}
+	})
 	a.rightPane = core.NewSignal(cx, initialRightPane)
 	a.rightPopup = core.NewSignal(cx, "")
 	a.leftRoomWidth = core.NewSignal(cx, core.Points(prefs.LeftSidebarWidth))

@@ -394,8 +394,7 @@ func TestFullScreenViewerButtonsStayClearOfTheVerticalBar(t *testing.T) {
 	}
 }
 
-// A room left while the list was beside it leaves a blank page once folded.
-func TestVerticalBarBackButtonLeavesABlankPage(t *testing.T) {
+func TestVerticalBarFoldsToListAfterLeavingRoom(t *testing.T) {
 	resetUIScale(t)
 	placeBarBack(t, foldedBack)
 	a, app := newMobileFullScreenTestApp(t, duoEnv(core.VerticalBarTrailing), duoFolded.Width, duoFolded.Height, seedBarTest)
@@ -408,10 +407,8 @@ func TestVerticalBarBackButtonLeavesABlankPage(t *testing.T) {
 	settleMobileFullScreenDialog(t, app)
 	app.Resize(duoFolded.Width, duoFolded.Height)
 	settleMobileFullScreenDialog(t, app)
-	wantBarBack(t, app, "Back to rooms", foldedBack)
-	pressBarBack(t, app)
-	if a.activePane.Get() != paneRooms || app.Exists(barBack) {
-		t.Fatalf("back from the blank page: pane = %v, button = %v", a.activePane.Get(), app.Exists(barBack))
+	if !app.Exists("id:room-sidebar-list") || a.activePane.Get() != paneRooms || app.Exists(barBack) {
+		t.Fatalf("folded after leaving the room: pane = %v, button = %v", a.activePane.Get(), app.Exists(barBack))
 	}
 }
 
