@@ -101,9 +101,10 @@ func stampFromSource(src chatTimelineSource) chatSourceStamp {
 // Recycled core.List cells populate memo; standalone callers (threads, ghost
 // overlay, message export) populate sig.
 type chatRowSlot struct {
-	viewportW *core.Signal[core.Points]
-	sig       *core.Signal[chatRowSnapshot]
-	memo      *core.Memo[chatRowSnapshot]
+	toggleGroup func(id.EventID)
+	viewportW   *core.Signal[core.Points]
+	sig         *core.Signal[chatRowSnapshot]
+	memo        *core.Memo[chatRowSnapshot]
 	// inThread marks rows of the thread view, whose actions use its composer.
 	inThread bool
 }
@@ -634,7 +635,7 @@ func (v *chatView) SyncFromStore(cx *core.Scope) {
 		h := p.history.Get()
 		src := chatTimelineSource{RoomID: rid, Rev: h.rev, IgnoredMode: ignoredMode, HideJoinLeaves: hideJoinLeaves, HideDeletedMessages: hideDeletedMessages, Raw: h.messages, HasMoreOlder: h.older != "" && h.err == nil}
 		if stampFromSource(src) != prevStamp {
-			cx.Untrack(func() { v.ApplyModel(cx, buildChatTimelineModel(src)) })
+			cx.Untrack(func() { v.ApplyModel(cx, v.buildModel(src)) })
 		}
 		return
 	}
@@ -690,11 +691,19 @@ func (v *chatView) buildModel(src chatTimelineSource) *chatTimelineModel {
 		src.HideDeletedMessages = v.host.chatHidesDeletedMessages()
 	}
 	v.mu.Lock()
+	if v.model != nil && v.model.Source.RoomID == src.RoomID && v.model.Source.FocusedSession == src.FocusedSession {
+		src.ExpandedGroups = v.model.Source.ExpandedGroups
+	}
 	if v.dividerRoom == src.RoomID {
 		src.UnreadDivider = v.divider
 	}
 	v.mu.Unlock()
 	return buildChatTimelineModel(src)
+}
+
+func (v *chatView) toggleGroup(first id.EventID) {
+	v.EnterFreeScroll()
+	v.installModel(v.modelSig.GetUntracked().toggleGroup(first), false)
 }
 
 // ApplyModel applies a newly compiled chatTimelineModel and runs one-shot

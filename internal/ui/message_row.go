@@ -30,7 +30,7 @@ func (a *App) chatListCell(cx *core.Scope, r core.ListRow, highlighter textview.
 		return snapshotChatRow(m.Rows[idx])
 	}, chatRowSnapshotEqual)
 
-	slot := &chatRowSlot{viewportW: a.chatView.viewportWidth, memo: snapMemo}
+	slot := &chatRowSlot{viewportW: a.chatView.viewportWidth, memo: snapMemo, toggleGroup: a.chatView.toggleGroup}
 	pool, ok := r.Type().(chatRowPool)
 	if !ok {
 		return a.messageRow(cx, slot, highlighter, nil)
@@ -126,13 +126,13 @@ func (row *messageRowContent) box() chatRowBox {
 	return chatRowBoxLayout(row.viewportW.Get())
 }
 
-func (a *App) structuralRow(cx *core.Scope, row *messageRowContent) core.Node {
+func (a *App) structuralRow(cx *core.Scope, row *messageRowContent, toggleGroup func(id.EventID)) core.Node {
 	snapAt := row.snapshot
 	switch row.pool.kind {
 	case chatRowPoolStatus, chatRowPoolCallStatus, chatRowPoolVerificationStatus:
 		return a.statusMessageRow(cx, row.pool.kind, snapAt, row.displayOnly)
 	case chatRowPoolStatusGroup:
-		return a.statusGroupRow(cx, snapAt, row.displayOnly)
+		return a.statusGroupRow(cx, snapAt, toggleGroup)
 	case chatRowPoolIgnored:
 		return a.ignoredMessageRow(cx, snapAt)
 	case chatRowPoolUnreadDivider:
@@ -148,7 +148,7 @@ func (a *App) messageRowForPool(cx *core.Scope, slot *chatRowSlot, pool chatRowP
 		pool: pool, snapshot: slot.get, viewportW: slot.viewportW, inThread: slot.inThread,
 		highlighter: highlighter, onHeadBodyLayout: onHeadBodyLayout, pointerEvents: a.messageContentPointerEvents,
 	}
-	if structural := a.structuralRow(cx, row); structural != nil {
+	if structural := a.structuralRow(cx, row, slot.toggleGroup); structural != nil {
 		return structural
 	}
 	a.bindMessageBodyTranslation(cx, row)
@@ -162,7 +162,7 @@ func (a *App) messageDisplayRow(cx *core.Scope, snap chatRowSnapshot, viewportW 
 		highlighter: highlighter, onHeadBodyLayout: onHeadBodyLayout, displayOnly: true,
 		pointerEvents: func() core.PointerEvents { return core.PointerEventsNone },
 	}
-	if structural := a.structuralRow(cx, row); structural != nil {
+	if structural := a.structuralRow(cx, row, nil); structural != nil {
 		return core.View{PointerEvents: core.PointerEventsNone, Children: []core.Node{structural}}
 	}
 	row.meta = a.projectMessageMeta(cx, row)

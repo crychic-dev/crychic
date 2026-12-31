@@ -478,6 +478,9 @@ func (v *chatView) executeJump(roomID id.RoomID, req chatJumpRequest) {
 		} else {
 			model = v.buildModel(src)
 		}
+		if req.highlight {
+			model = model.revealEvent(target)
+		}
 		idx := model.IndexByEventID(target)
 		if idx < 0 {
 			return false

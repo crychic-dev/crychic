@@ -192,6 +192,9 @@ func (v *chatView) applyFocusedModel(model *chatTimelineModel, focus chatFocusTa
 		v.landAtMarker(model, focus, target)
 		return
 	}
+	if focus.kind == focusNone {
+		model = model.revealEvent(target)
+	}
 	var pin *chatPinTarget
 	var ghost chatGhostSnapshot
 	if idx := model.IndexByEventID(target); idx >= 0 {

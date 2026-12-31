@@ -288,31 +288,9 @@ func (a *App) statusLineNode(cx *core.Scope, kind chatRowPoolKind, msgFn func() 
 	}
 }
 
-func (a *App) statusGroupRow(cx *core.Scope, snapAt func() chatRowSnapshot, displayOnly bool) core.Node {
-	expanded := core.NewSignal(cx, false)
-	var lastKey string
-	cx.Effect(func() {
-		key := snapAt().Key
-		if lastKey != "" && key != lastKey {
-			cx.Untrack(func() { expanded.Set(false) })
-		}
-		lastKey = key
-	})
-	groupItemsFn := func() []*state.Message {
-		return snapAt().StatusItems
-	}
-	roomIDFn := func() id.RoomID {
-		if items := groupItemsFn(); len(items) > 0 && items[0] != nil && items[0].RoomID != "" {
-			return items[0].RoomID
-		}
-		return a.selectedRoom.Get()
-	}
-	actorsFn := func() []statusGroupActor {
-		return uniqueStatusGroupActors(groupItemsFn(), 3)
-	}
-	summaryTextFn := func() string {
-		return locales.MsgRoomUpdates(cx, len(groupItemsFn()))
-	}
+func (a *App) statusGroupRow(cx *core.Scope, snapAt func() chatRowSnapshot, toggle func(id.EventID)) core.Node {
+	actorsFn := func() []statusGroupActor { return snapAt().GroupActors }
+	summaryTextFn := func() string { return locales.MsgRoomUpdates(cx, snapAt().GroupCount) }
 	avatarStack := func(stackCx *core.Scope) core.Node {
 		return core.View{
 			Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, FlexShrink: core.NoShrink},
@@ -364,159 +342,61 @@ func (a *App) statusGroupRow(cx *core.Scope, snapAt func() chatRowSnapshot, disp
 	return core.View{
 		TestID: "status-group-row",
 		Style: core.Style{
+			Direction: core.Row, Gap: uiPt(10),
 			Width:          core.Pct(100),
 			Padding:        core.Edges{Left: uiPt(24), Right: uiPt(24), Top: uiPt(6), Bottom: uiPt(6)},
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifyCenter,
 		},
 		Children: []core.Node{
-			core.Show{
-				When: func() bool { return !expanded.Get() },
-				Then: func(cCx *core.Scope) core.Node {
-					return core.View{
-						Style: core.Style{
-							Width:          core.Pct(100),
-							Direction:      core.Row,
-							AlignItems:     core.AlignCenter,
-							JustifyContent: core.JustifyCenter,
-							Gap:            uiPt(10),
-						},
-						Children: []core.Node{
-							hairline(),
-							core.View{
-								TestID:    "status-group-toggle",
-								Role:      core.RoleButton,
-								LabelFunc: func() string { return locales.MsgExpandRoomUpdates(cCx) },
-								OnPress: func(core.PressEvent) {
-									if a.chatView != nil {
-										a.chatView.EnterFreeScroll()
-									}
-									expanded.Set(true)
-								},
-								Style: core.Style{
-									Direction:    core.Row,
-									AlignItems:   core.AlignCenter,
-									Gap:          uiPt(6),
-									Padding:      edgesXY(uiPt(10), uiPt(4)),
-									CornerRadius: uiPt(999),
-									Background:   theme.ColorFill,
-									Cursor:       core.CursorPointer,
-									Hover:        &core.Style{Background: theme.ColorFillStrong},
-								},
-								Children: []core.Node{
-									avatarStack(cCx),
-									core.Text{
-										ContentFunc: summaryTextFn,
-										MaxLines:    1,
-										StyleFunc: func() core.Style {
-											return core.Style{
-												FontSize: a.chatTextPt(uiPt(12.5)),
-												Color:    a.roles().TextMuted,
-											}
-										},
-									},
-									core.Icon{
-										SVG: lucide.ChevronDown(),
-										StyleFunc: func() core.Style {
-											return core.Style{
-												FontSize:   a.chatTextPt(uiPt(12)),
-												Color:      a.roles().TextMuted,
-												FlexShrink: core.NoShrink,
-											}
-										},
-									},
-								},
-							},
-							hairline(),
-						},
+			hairline(),
+			core.View{
+				TestIDFunc: func() string {
+					if snapAt().Expanded {
+						return "status-group-collapse"
+					}
+					return "status-group-toggle"
+				},
+				Role: core.RoleButton,
+				LabelFunc: func() string {
+					if snapAt().Expanded {
+						return locales.MsgCollapseRoomUpdates(cx)
+					}
+					return locales.MsgExpandRoomUpdates(cx)
+				},
+				OnPress: func(core.PressEvent) {
+					if toggle != nil {
+						toggle(snapAt().GroupFirst)
 					}
 				},
-				Else: func(eCx *core.Scope) core.Node {
-					return core.View{
-						Style: core.Style{
-							Width:        core.Pct(100),
-							MaxWidth:     core.Pt(uiPt(560)),
-							CornerRadius: uiPt(12),
-							Background:   theme.ColorFill,
-							Padding:      core.Edges{Left: uiPt(8), Right: uiPt(8), Top: uiPt(6), Bottom: uiPt(8)},
-							Gap:          uiPt(2),
-						},
-						Children: []core.Node{
-							core.View{
-								TestID:    "status-group-collapse",
-								Role:      core.RoleButton,
-								LabelFunc: func() string { return locales.MsgCollapseRoomUpdates(eCx) },
-								OnPress:   func(core.PressEvent) { expanded.Set(false) },
-								Style: core.Style{
-									Width:          core.Pct(100),
-									Direction:      core.Row,
-									AlignItems:     core.AlignCenter,
-									JustifyContent: core.JustifySpaceBetween,
-									Padding:        edgesXY(uiPt(8), uiPt(4)),
-									CornerRadius:   uiPt(8),
-									Cursor:         core.CursorPointer,
-									Hover:          &core.Style{Background: theme.ColorHover},
-								},
-								Children: []core.Node{
-									core.View{
-										Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(6), FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)},
-										Children: []core.Node{
-											avatarStack(eCx),
-											core.Text{
-												ContentFunc: summaryTextFn,
-												MaxLines:    1,
-												StyleFunc: func() core.Style {
-													return core.Style{
-														FontSize:   a.chatTextPt(uiPt(12)),
-														FontWeight: core.FontWeightSemibold,
-														Color:      a.roles().TextMuted,
-													}
-												},
-											},
-										},
-									},
-									core.View{
-										Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(4), FlexShrink: core.NoShrink},
-										Children: []core.Node{
-											core.Text{
-												ContentFunc: func() string { return locales.MsgHide(eCx) },
-												StyleFunc: func() core.Style {
-													return core.Style{
-														FontSize: a.chatTextPt(uiPt(12)),
-														Color:    a.roles().TextMuted,
-													}
-												},
-											},
-											core.Icon{
-												SVG: lucide.ChevronUp(),
-												StyleFunc: func() core.Style {
-													return core.Style{
-														FontSize:   a.chatTextPt(uiPt(12)),
-														Color:      a.roles().TextMuted,
-														FlexShrink: core.NoShrink,
-													}
-												},
-											},
-										},
-									},
-								},
-							},
-							core.View{
-								Style: core.Style{
-									Width:      core.Pct(100),
-									Height:     core.Pt(1),
-									Background: theme.ColorFillStrong,
-									Margin:     core.Edges{Top: uiPt(2), Bottom: uiPt(4)},
-									Opacity:    core.Alpha(0.7),
-								},
-							},
-							core.Each(groupItemsFn, func(it *state.Message) id.EventID { return it.EventID }, func(rowCx *core.Scope, itemFn func() *state.Message, _ func() int) core.Node {
-								return a.statusLineNode(rowCx, chatRowPoolStatus, itemFn, roomIDFn, displayOnly)
-							}),
-						},
-					}
+				Style: core.Style{
+					Direction:    core.Row,
+					AlignItems:   core.AlignCenter,
+					Gap:          uiPt(6),
+					Padding:      edgesXY(uiPt(10), uiPt(4)),
+					CornerRadius: uiPt(999),
+					Background:   theme.ColorFill,
+					Cursor:       core.CursorPointer,
+					Hover:        &core.Style{Background: theme.ColorFillStrong},
+					FlexShrink:   core.Shrink(1),
+					MinWidth:     core.Pt(0),
+				},
+				Children: []core.Node{
+					avatarStack(cx),
+					core.Text{ContentFunc: summaryTextFn, StyleFunc: func() core.Style {
+						return core.Style{FontSize: a.chatTextPt(uiPt(12.5)), Color: a.roles().TextMuted, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), TextAlign: core.TextAlignCenter}
+					}},
+					core.Icon{SVGFunc: func() *core.SVG {
+						if snapAt().Expanded {
+							return lucide.ChevronUp()
+						}
+						return lucide.ChevronDown()
+					}, StyleFunc: func() core.Style {
+						return core.Style{FontSize: a.chatTextPt(uiPt(12)), Color: a.roles().TextMuted, FlexShrink: core.NoShrink}
+					}},
 				},
 			},
+			hairline(),
 		},
 	}
 }
@@ -562,9 +442,12 @@ func (a *App) statusMessageRow(cx *core.Scope, kind chatRowPoolKind, snapAt func
 		return a.selectedRoom.Get()
 	}
 	return core.View{
-		Style: core.Style{
-			Width:   core.Pct(100),
-			Padding: core.Edges{Left: uiPt(12), Right: uiPt(12), Top: 1, Bottom: 1},
+		StyleFunc: func() core.Style {
+			st := core.Style{Width: core.Pct(100), Padding: core.Edges{Left: uiPt(12), Right: uiPt(12), Top: 1, Bottom: 1}}
+			if m := msgFn(); !displayOnly && m != nil && m.EventID != "" && a.highlightedEvent != nil && a.highlightedEvent.Get() == m.EventID {
+				st.Background = a.roles().Active
+			}
+			return st
 		},
 		Children: []core.Node{
 			a.statusLineNode(cx, kind, msgFn, roomIDFn, displayOnly),

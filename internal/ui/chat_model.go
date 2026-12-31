@@ -5,6 +5,7 @@ package ui
 
 import (
 	"cmp"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -150,6 +151,7 @@ type chatTimelineSource struct {
 	HasMoreOlder        bool
 	HasEndFooter        bool
 	Raw                 []*state.Message
+	ExpandedGroups      map[id.EventID]bool
 	UnreadDivider       chatUnreadDivider
 	ThreadsRev          uint64
 	// Threads holds the summaries of thread roots, keyed by root event ID.
@@ -171,6 +173,7 @@ type chatRow struct {
 	Kind          chatRowKind
 	Msg           *state.Message
 	StatusItems   []*state.Message
+	Expanded      bool
 	Compact       bool
 	CompactNext   bool
 	PrevEventID   id.EventID // previous compact-joined message in the same group
@@ -211,7 +214,10 @@ type chatRowSnapshot struct {
 	PrevEventID  id.EventID
 	NextEventID  id.EventID
 	Msg          *state.Message
-	StatusItems  []*state.Message
+	GroupFirst   id.EventID
+	GroupCount   int
+	GroupActors  []statusGroupActor
+	Expanded     bool
 	Day          int64
 	Thread       *state.ThreadSummary
 	ThreadUnread state.UnreadCounts
@@ -274,6 +280,53 @@ func canCompactChatMessage(cur *state.Message, prevSender id.UserID, prevProfile
 	return d >= 0 && d < chatGroupWindow
 }
 
+func (src chatTimelineSource) foldable(m *state.Message) bool {
+	return m != nil && m.IsStatus && !m.StatusKind.IsUserEvent()
+}
+
+// Expansion follows an event across pagination, not the lifetime of a recycled cell.
+func (m *chatTimelineModel) toggleGroup(first id.EventID) *chatTimelineModel {
+	src := m.Source
+	src.ExpandedGroups = maps.Clone(src.ExpandedGroups)
+	if src.ExpandedGroups == nil {
+		src.ExpandedGroups = make(map[id.EventID]bool)
+	}
+	src.ExpandedGroups[first] = !src.ExpandedGroups[first]
+	return buildChatTimelineModel(src)
+}
+
+func (m *chatTimelineModel) revealEvent(target id.EventID) *chatTimelineModel {
+	if i := m.IndexByEventID(target); i >= 0 && m.Rows[i].Kind == chatRowStatusGroup {
+		return m.toggleGroup(m.Rows[i].StatusItems[0].EventID)
+	}
+	return m
+}
+
+func (m *chatTimelineModel) statusGroup(items []*state.Message) chatRow {
+	first := items[0].EventID
+	key := string(first)
+	if key == "" {
+		key = chatMessageKey(items[0])
+	}
+	row := chatRow{Key: chatStatusGroupKeyPrefix + key, Kind: chatRowStatusGroup, StatusItems: items, GroupHead: -1}
+	for _, it := range items {
+		if m.Source.ExpandedGroups[it.EventID] {
+			row.Expanded = true
+		}
+		if isRealPersistableEvent(it) {
+			if row.AnchorEventID == "" {
+				row.AnchorEventID = it.EventID
+			}
+			row.ReadEventID, row.ReadMsg = it.EventID, it
+		}
+	}
+	if row.Expanded {
+		// Only the visible children advance the read watermark.
+		row.AnchorEventID, row.ReadEventID, row.ReadMsg = "", "", nil
+	}
+	return row
+}
+
 // buildChatTimelineModel compiles raw Matrix messages into a single immutable
 // display model with status-run collapsing, 2-minute sender compaction, and
 // bidirectional real EventID lookup.
@@ -327,6 +380,8 @@ func buildChatTimelineModel(src chatTimelineSource) *chatTimelineModel {
 		return dayMarks[0].Raw
 	}
 
+	var expanded map[id.EventID]bool
+	runEnd := 0
 	for i := 0; i < len(raw); {
 		if len(dayMarks) > 0 && dayMarks[0].Raw == i {
 			day := time.Unix(dayMarks[0].Day, 0)
@@ -345,116 +400,45 @@ func buildChatTimelineModel(src chatTimelineSource) *chatTimelineModel {
 			i++
 			continue
 		}
+		if i >= runEnd && src.foldable(cur) {
+			runEnd = i + 1
+			for runEnd < len(raw) && runEnd != dividerAt && runEnd != nextDay() && src.foldable(raw[runEnd]) {
+				runEnd++
+			}
+			if runEnd-i > chatStatusGroupThreshold {
+				prevSender, prevProfile, prevTS, headIdx = "", "", time.Time{}, -1
+				group := m.statusGroup(raw[i:runEnd])
+				rows = append(rows, group)
+				if !group.Expanded {
+					for _, it := range group.StatusItems {
+						if it.EventID != "" {
+							eventToRow[it.EventID] = len(rows) - 1
+						}
+					}
+					i = runEnd
+					continue
+				}
+				if expanded == nil {
+					expanded = make(map[id.EventID]bool)
+				}
+				expanded[cur.EventID] = true
+			}
+		}
 		if cur.IsStatus {
-			prevSender = ""
-			prevProfile = ""
-			prevTS = time.Time{}
-			headIdx = -1
-
-			// Calls and verification requests stay individually visible so they
-			// are never buried inside a collapsed "room updates" group.
-			if cur.StatusKind.IsUserEvent() {
-				rowIdx := len(rows)
-				var realID id.EventID
-				var readMsg *state.Message
-				if isRealPersistableEvent(cur) {
-					realID = cur.EventID
-					readMsg = cur
-				}
-				key := chatMessageKey(cur)
-				if key != "" {
-					key = chatStatusKeyPrefix + key
-				}
-				row := chatRow{
-					Key:           key,
-					Kind:          chatRowStatus,
-					Msg:           cur,
-					GroupHead:     -1,
-					AnchorEventID: realID,
-					ReadEventID:   realID,
-					ReadMsg:       readMsg,
-				}
-				rows = append(rows, row)
-				if cur.EventID != "" {
-					eventToRow[cur.EventID] = rowIdx
-				}
-				i++
-				continue
+			prevSender, prevProfile, prevTS, headIdx = "", "", time.Time{}, -1
+			key := chatMessageKey(cur)
+			if key != "" {
+				key = chatStatusKeyPrefix + key
 			}
-
-			j := i + 1
-			for j < len(raw) && j != dividerAt && j != nextDay() && raw[j] != nil && raw[j].IsStatus && !raw[j].StatusKind.IsUserEvent() {
-				j++
+			row := chatRow{Key: key, Kind: chatRowStatus, Msg: cur, GroupHead: -1}
+			if isRealPersistableEvent(cur) {
+				row.AnchorEventID, row.ReadEventID, row.ReadMsg = cur.EventID, cur.EventID, cur
 			}
-			run := raw[i:j]
-
-			if len(run) > chatStatusGroupThreshold {
-				items := append([]*state.Message(nil), run...)
-				keySuffix := string(run[0].EventID)
-				if keySuffix == "" {
-					keySuffix = chatMessageKey(run[0])
-				}
-				var anchorID id.EventID
-				for _, it := range items {
-					if isRealPersistableEvent(it) {
-						anchorID = it.EventID
-						break
-					}
-				}
-				var readID id.EventID
-				var readMsg *state.Message
-				for k := len(items) - 1; k >= 0; k-- {
-					if isRealPersistableEvent(items[k]) {
-						readID = items[k].EventID
-						readMsg = items[k]
-						break
-					}
-				}
-				rowIdx := len(rows)
-				row := chatRow{
-					Key:           chatStatusGroupKeyPrefix + keySuffix,
-					Kind:          chatRowStatusGroup,
-					StatusItems:   items,
-					GroupHead:     -1,
-					AnchorEventID: anchorID,
-					ReadEventID:   readID,
-					ReadMsg:       readMsg,
-				}
-				rows = append(rows, row)
-				for _, it := range items {
-					if it != nil && it.EventID != "" {
-						eventToRow[it.EventID] = rowIdx
-					}
-				}
-			} else {
-				for _, it := range run {
-					rowIdx := len(rows)
-					var realID id.EventID
-					var readMsg *state.Message
-					if isRealPersistableEvent(it) {
-						realID = it.EventID
-						readMsg = it
-					}
-					key := chatMessageKey(it)
-					if key != "" {
-						key = chatStatusKeyPrefix + key
-					}
-					row := chatRow{
-						Key:           key,
-						Kind:          chatRowStatus,
-						Msg:           it,
-						GroupHead:     -1,
-						AnchorEventID: realID,
-						ReadEventID:   realID,
-						ReadMsg:       readMsg,
-					}
-					rows = append(rows, row)
-					if it.EventID != "" {
-						eventToRow[it.EventID] = rowIdx
-					}
-				}
+			if cur.EventID != "" {
+				eventToRow[cur.EventID] = len(rows)
 			}
-			i = j
+			rows = append(rows, row)
+			i++
 			continue
 		}
 
@@ -558,6 +542,7 @@ func buildChatTimelineModel(src chatTimelineSource) *chatTimelineModel {
 		i++
 	}
 
+	m.Source.ExpandedGroups = expanded
 	projectChatReceipts(src, rawUnfiltered, rows)
 	m.Rows = rows
 	m.EventToRow = eventToRow
@@ -886,10 +871,10 @@ func snapshotChatRow(r chatRow) chatRowSnapshot {
 		}
 	}
 	if len(r.StatusItems) > 0 {
-		snap.StatusItems = make([]*state.Message, len(r.StatusItems))
-		for i, it := range r.StatusItems {
-			snap.StatusItems[i] = cloneMessageSnapshot(it)
-		}
+		snap.GroupFirst = r.StatusItems[0].EventID
+		snap.GroupCount = len(r.StatusItems)
+		snap.GroupActors = uniqueStatusGroupActors(r.StatusItems, 3)
+		snap.Expanded = r.Expanded
 	}
 	return snap
 }
@@ -1011,15 +996,7 @@ func chatRowSnapshotEqual(a, b chatRowSnapshot) bool {
 	if !messageSnapshotsEqual(a.Msg, b.Msg) {
 		return false
 	}
-	if len(a.StatusItems) != len(b.StatusItems) {
-		return false
-	}
-	for i := range a.StatusItems {
-		if !messageSnapshotsEqual(a.StatusItems[i], b.StatusItems[i]) {
-			return false
-		}
-	}
-	return true
+	return a.GroupFirst == b.GroupFirst && a.GroupCount == b.GroupCount && a.Expanded == b.Expanded && slices.Equal(a.GroupActors, b.GroupActors)
 }
 
 func chatRowTimestamp(r chatRow) time.Time {

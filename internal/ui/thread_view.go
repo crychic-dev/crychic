@@ -161,6 +161,7 @@ func (a *App) threadPaneBody(cx *core.Scope) core.Node {
 	scrollRef := new(core.Ref)
 	threadViewportW := core.NewSignal(cx, core.Points(0))
 	timeline := core.NewSignal(cx, &chatTimelineModel{})
+	toggleGroup := func(first id.EventID) { timeline.Set(timeline.GetUntracked().toggleGroup(first)) }
 	rowAt := func(i int) chatRow {
 		rows := timeline.Get().Rows
 		if i < 0 || i >= len(rows) {
@@ -222,10 +223,14 @@ func (a *App) threadPaneBody(cx *core.Scope) core.Node {
 			lastRead = ""
 			nearBottom.Set(true)
 		}
-		timeline.Set(buildChatTimelineModel(chatTimelineSource{
+		src := chatTimelineSource{
 			RoomID: rid, ThreadRootID: root, Raw: msgs,
 			IgnoredMode: c.ignored, HideDeletedMessages: c.hideDeleted,
-		}))
+		}
+		if !fresh {
+			src.ExpandedGroups = prev.Source.ExpandedGroups
+		}
+		timeline.Set(buildChatTimelineModel(src))
 		// Position a new thread once. The list owns subsequent end-following.
 		if fresh && len(msgs) > 0 && motion.GetUntracked() == 0 {
 			scrollRef.ScrollToEnd(false)
@@ -272,7 +277,7 @@ func (a *App) threadPaneBody(cx *core.Scope) core.Node {
 						Key:           func(i int) any { return rowAt(i).Key },
 						RowType:       func(i int) any { return chatRowPoolType(rowAt(i)) },
 						Row: func(cx *core.Scope, row core.ListRow) core.Node {
-							return a.threadListCell(cx, row, rowAt, threadViewportW, highlighter)
+							return a.threadListCell(cx, row, rowAt, threadViewportW, highlighter, toggleGroup)
 						},
 						StyleFunc: func() core.Style {
 							return core.Style{
@@ -335,11 +340,12 @@ func (a *App) threadListCell(
 	rowAt func(int) chatRow,
 	viewportW *core.Signal[core.Points],
 	highlighter textview.Highlighter,
+	toggleGroup func(id.EventID),
 ) core.Node {
 	snap := core.NewMemoFunc(cx, func() chatRowSnapshot {
 		return snapshotChatRow(rowAt(row.Index()))
 	}, chatRowSnapshotEqual)
-	slot := &chatRowSlot{memo: snap, inThread: true, viewportW: viewportW}
+	slot := &chatRowSlot{memo: snap, inThread: true, viewportW: viewportW, toggleGroup: toggleGroup}
 	if initial := slot.getUntracked(); initial.Kind != chatRowMessage || initial.Compact {
 		return a.messageRow(cx, slot, highlighter, func(core.Points) {})
 	}

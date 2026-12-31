@@ -14,6 +14,31 @@ import (
 	"crychic/internal/state"
 )
 
+func TestStatusGroupRevealAndPrepend(t *testing.T) {
+	raw := make([]*state.Message, 0, 6)
+	for _, eid := range []id.EventID{"$a", "$b", "$c", "$d", "$e", "$f"} {
+		raw = append(raw, &state.Message{EventID: eid, IsStatus: true, StatusKind: state.StatusMemberJoined})
+	}
+	m := buildChatTimelineModel(chatTimelineSource{Raw: raw[1:]})
+	if m.Len() != 1 || m.Rows[0].ReadEventID != "$f" || m.Rows[0].AnchorEventID != "$b" {
+		t.Fatalf("collapsed rows: %+v", m.Rows)
+	}
+	open := m.revealEvent("$d")
+	if open.Len() != 6 || !open.Rows[0].Expanded || open.Rows[0].ReadMsg != nil || open.IndexByEventID("$d") != 3 || open.revealEvent("$d") != open {
+		t.Fatalf("revealed rows: %+v", open.Rows)
+	}
+	src := open.Source
+	src.Raw = raw
+	older := buildChatTimelineModel(src)
+	if older.Len() != 7 || older.IndexByEventID("$d") != 4 {
+		t.Fatalf("prepended rows: %+v", older.Rows)
+	}
+	closed := older.toggleGroup("$a")
+	if closed.Len() != 1 || closed.IndexByEventID("$d") != 0 || !open.Source.ExpandedGroups["$b"] || len(m.Source.ExpandedGroups) != 0 {
+		t.Fatal("collapse changed another projection")
+	}
+}
+
 func TestBuildChatTimelineModelHidesDeletedMessages(t *testing.T) {
 	raw := []*state.Message{
 		{EventID: "$root", IsRedacted: true},
