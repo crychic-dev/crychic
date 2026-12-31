@@ -364,7 +364,7 @@ func (a *App) attachmentImageTile(cx *core.Scope, itemAt func() attachment, tile
 
 func (a *App) attachmentPictureTile(cx *core.Scope, itemAt func() attachment, tileHeight func() core.Points, inMessage, inThread, displayOnly bool) core.Node {
 	msgAt := core.NewMemo(cx, func() *state.Message { return itemAt().message() }).Get
-	shown := core.NewMemo(cx, func() bool { return a.mediaShown(msgAt()) }).Get
+	shown := core.NewMemo(cx, func() bool { return a.mediaShown(msgAt()) || msgAt() != nil && msgAt().MediaSpoiler.Marked }).Get
 	style := core.Style{FlexGrow: 1, FlexBasis: core.Pt(0), MinWidth: core.Pt(0)}
 	tileStyle := func() core.Style {
 		return core.Style{
@@ -396,7 +396,7 @@ func (a *App) attachmentPictureTile(cx *core.Scope, itemAt func() attachment, ti
 		},
 		Then: func(cx *core.Scope) core.Node {
 			ref := func(size int) media.Ref {
-				if !shown() {
+				if !a.mediaShown(msgAt()) && !a.pictureShown(itemAt()) {
 					return media.Ref{}
 				}
 				return media.MessageMediaRef(msgAt(), size)
@@ -405,17 +405,17 @@ func (a *App) attachmentPictureTile(cx *core.Scope, itemAt func() attachment, ti
 			picture := a.trackMedia(cx, func() media.Ref { return ref(attachmentTileMaxEdge) }, func() media.Ref { return ref(inlineImageMaxEdge) })
 			var tileRef core.Ref
 			openLightbox := func() {
-				if m := msgAt(); !a.mediaShown(m) {
-					a.revealMedia(m)
+				if !a.pictureShown(itemAt()) {
+					a.revealAttachment(itemAt())
 					return
 				}
-				target := itemAt().lightboxTarget()
+				target := a.galleryTarget(itemAt())
 				if a.rightPopup != nil && a.rightPopup.GetUntracked() != "" {
 					a.closeMobilePopupInstant(func() { a.rightPopup.Set("") })
 				}
 				a.lightbox.openFrom(cx, target, lightboxOrigin{ref: &tileRef, radius: uiPt(attachmentTileRadius), fit: core.Cover})
 			}
-			tile := a.attachmentPicture(cx, msgAt, picture, openLightbox, nil, true)
+			tile := a.attachmentPicture(cx, msgAt, picture, openLightbox, nil, itemAt)
 			tile.Ref = &tileRef
 			tile.StyleFunc = tileStyle
 			if displayOnly {
@@ -427,7 +427,7 @@ func (a *App) attachmentPictureTile(cx *core.Scope, itemAt func() attachment, ti
 				return a.adwUnifiedMessageContextMenu(cx, style, nil, tile, messageMenuTarget{
 					Kind:         messageMenuMedia,
 					Message:      parentAt,
-					Media:        msgAt,
+					Media:        itemAt,
 					InThread:     inThread,
 					OpenLightbox: openLightbox,
 				})
@@ -435,7 +435,7 @@ func (a *App) attachmentPictureTile(cx *core.Scope, itemAt func() attachment, ti
 			return a.adwAttachmentPaneContextMenu(style, nil, tile, messageMenuTarget{
 				Kind:            messageMenuAttachmentPane,
 				Message:         parentAt,
-				Media:           msgAt,
+				Media:           itemAt,
 				OpenLightbox:    openLightbox,
 				OnJumpToMessage: a.attachmentPaneJump(parentAt),
 			})
@@ -445,10 +445,16 @@ func (a *App) attachmentPictureTile(cx *core.Scope, itemAt func() attachment, ti
 
 // attachmentPicture keeps reveal, retry and open in the same order on tiles,
 // inline pictures and map thumbnails. The caller owns the box and media ref.
-func (a *App) attachmentPicture(cx *core.Scope, msgAt func() *state.Message, picture *mediaHandle, open func(), mapLabel func() string, tile bool) core.View {
-	shown := func() bool { return a.mediaShown(msgAt()) }
+func (a *App) attachmentPicture(cx *core.Scope, msgAt func() *state.Message, picture *mediaHandle, open func(), mapLabel func() string, tileAt func() attachment) core.View {
+	itemAt := tileAt
+	if itemAt == nil {
+		itemAt = func() attachment { return attachment{parent: msgAt()} }
+	}
+	shown := func() bool { return a.pictureShown(itemAt()) }
+	hidden := func() bool { return a.spoilerHidden(itemAt()) }
+	origin := core.NewSignal(cx, core.Point{X: -1, Y: -1})
 	fit, spinner, badge := core.Contain, uiPt(20), uiPt(44)
-	if tile {
+	if tileAt != nil {
 		fit, spinner, badge = core.Cover, uiPt(18), uiPt(32)
 	}
 	placeholder := a.mediaPlaceholder(msgAt)
@@ -461,6 +467,9 @@ func (a *App) attachmentPicture(cx *core.Scope, msgAt func() *state.Message, pic
 	}
 	return core.View{
 		LabelFunc: func() string {
+			if hidden() {
+				return spoilerLabel(cx, msgAt())
+			}
 			if !shown() {
 				return locales.MediaShowHidden(cx)
 			}
@@ -479,13 +488,18 @@ func (a *App) attachmentPicture(cx *core.Scope, msgAt func() *state.Message, pic
 			}
 			return locales.AttachViewImageLabel(cx)
 		},
-		OnPress: func(core.PressEvent) {
+		OnPress: func(ev core.PressEvent) {
 			m := msgAt()
 			if m == nil {
 				return
 			}
-			if !a.mediaShown(m) {
-				a.revealMedia(m)
+			if !shown() {
+				if !ev.Keyboard && ev.Position != (core.Point{}) {
+					origin.Set(ev.Position)
+				} else {
+					origin.Set(core.Point{X: -1})
+				}
+				a.revealAttachment(itemAt())
 				return
 			}
 			if picture.Failed() {
@@ -507,7 +521,18 @@ func (a *App) attachmentPicture(cx *core.Scope, msgAt func() *state.Message, pic
 						Failed: failed, Placeholder: placeholder,
 					})
 				},
-				Else: a.hiddenMediaPlaceholder,
+				Else: func(*core.Scope) core.Node {
+					return core.Show{When: func() bool { return !hidden() }, Then: a.hiddenMediaPlaceholder}
+				},
+			},
+			core.Presence{
+				When: func() bool {
+					m := msgAt()
+					return hidden() || m != nil && m.MediaSpoiler.Marked && picture.Loading() && !picture.Shown()
+				},
+				Then: func(cx *core.Scope) core.Node {
+					return a.spoilerVeil(cx, itemAt, picture.Current, origin)
+				},
 			},
 			core.Show{
 				When: func() bool { return shown() && isVideoMessage(msgAt()) },
@@ -528,10 +553,10 @@ func (a *App) attachmentPicture(cx *core.Scope, msgAt func() *state.Message, pic
 const inlineMediaRadius core.Points = 10
 
 func (a *App) timelinePicture(cx *core.Scope, msgAt func() *state.Message, mediaWidth func() core.Points, pointerEvents func() core.PointerEvents) core.Node {
-	shown := func() bool { return a.mediaShown(msgAt()) }
+	shown := func() bool { return a.pictureShown(attachment{parent: msgAt()}) }
 	picture := a.trackMedia(cx, func() media.Ref {
 		m := msgAt()
-		if m == nil || !a.mediaShown(m) {
+		if m == nil || !a.mediaShown(m) && !shown() {
 			return media.Ref{}
 		}
 		return media.MessageMediaRef(m, inlineImageMaxEdge)
@@ -548,7 +573,7 @@ func (a *App) timelinePicture(cx *core.Scope, msgAt func() *state.Message, media
 	// what a hidden or still loading picture will cost to fetch.
 	showSize := func() bool {
 		m := msgAt()
-		if m == nil || m.IsSticker || m.MediaSize <= 0 || picture.Shown() {
+		if m == nil || m.IsSticker || m.MediaSpoiler.Marked || m.MediaSize <= 0 || picture.Shown() {
 			return false
 		}
 		_, h := boxSize()
@@ -569,7 +594,7 @@ func (a *App) timelinePicture(cx *core.Scope, msgAt func() *state.Message, media
 				ref: &mediaRef, inset: inset, radius: uiPt(inlineMediaRadius) - inset, fit: core.Contain,
 			})
 		}
-	}, nil, false)
+	}, nil, nil)
 	view.TestID = "message-media"
 	view.Ref = &mediaRef
 	view.StyleFunc = func() core.Style {
@@ -631,20 +656,20 @@ func (a *App) attachmentFileRow(cx *core.Scope, itemAt func() attachment, inMess
 		return 1
 	}
 	msgAt := core.NewMemo(cx, func() *state.Message { return itemAt().message() }).Get
-	trigger := a.attachmentFileContent(cx, msgAt, textScale, inMessage, false)
+	trigger := a.spoilerGuard(itemAt, func(cx *core.Scope) core.Node { return a.attachmentFileContent(cx, msgAt, textScale, inMessage, false) })
 	parentAt := func() *state.Message { return itemAt().parent }
 	if inMessage {
 		return a.adwUnifiedMessageContextMenu(cx, core.Style{}, nil, trigger, messageMenuTarget{
 			Kind:     messageMenuFile,
 			Message:  parentAt,
-			Media:    msgAt,
+			Media:    itemAt,
 			InThread: inThread,
 		})
 	}
 	return a.adwAttachmentPaneContextMenu(core.Style{}, nil, trigger, messageMenuTarget{
 		Kind:            messageMenuAttachmentPane,
 		Message:         parentAt,
-		Media:           msgAt,
+		Media:           itemAt,
 		OnJumpToMessage: a.attachmentPaneJump(parentAt),
 	})
 }

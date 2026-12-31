@@ -904,6 +904,9 @@ roomMediaPreviewDefault: Default
 roomMediaPreviewShow: Show
 roomMediaPreviewHide: Hide
 mediaShowHidden: Show media
+mediaRevealSpoiler: Reveal spoiler
+uploadMarkSpoiler: Mark as spoiler
+uploadUnmarkSpoiler: Remove spoiler
 settingsStorageGroupCache: Media Cache
 settingsStorageCacheLimit: Cache Limit
 settingsStorageNoLimit:

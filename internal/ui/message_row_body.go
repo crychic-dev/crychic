@@ -72,30 +72,32 @@ func (a *App) messageBody(cx *core.Scope, row *messageRowContent, mediaWidth fun
 		}
 		return a.inlineGallery(msgAt, row.inThread, row.availableWidth)
 	case chatRowPoolFile:
-		return a.timelineFileCard(cx, msgAt, row.pointerEvents)
+		return a.spoilerGuard(func() attachment { return attachment{parent: msgAt()} }, func(cx *core.Scope) core.Node { return a.timelineFileCard(cx, msgAt, row.pointerEvents) })
 	case chatRowPoolVoiceAudio:
-		if row.displayOnly {
-			m := msgAt()
-			return core.View{
-				Style: core.Style{Direction: core.Row, Gap: uiPt(8), AlignItems: core.AlignCenter, Padding: edgesXY(uiPt(12), uiPt(10)), Background: theme.ColorCard, CornerRadius: uiPt(10)},
-				Children: []core.Node{
-					core.Icon{SVG: lucide.Play(), Style: core.Style{FontSize: uiPt(18), Color: theme.ColorAccent}},
-					core.Text{Content: m.MediaFilename, MaxLines: 1, Style: core.Style{Color: theme.ColorText}},
-					core.Text{Content: formatMediaDuration(m.MediaDuration), Style: core.Style{Color: theme.ColorTextMuted}},
-				},
-			}
-		}
-		return core.Show{
-			When: func() bool { return isVoiceMessage(msgAt()) },
-			Then: func(cx *core.Scope) core.Node {
-				value := a.bindRowTranscription(cx, msgAt)
-				return core.Group{
-					a.voiceMessageCard(cx, msgAt, value),
-					a.messageTranscriptionStatusRow(cx, msgAt, value),
+		return a.spoilerGuard(func() attachment { return attachment{parent: msgAt()} }, func(cx *core.Scope) core.Node {
+			if row.displayOnly {
+				m := msgAt()
+				return core.View{
+					Style: core.Style{Direction: core.Row, Gap: uiPt(8), AlignItems: core.AlignCenter, Padding: edgesXY(uiPt(12), uiPt(10)), Background: theme.ColorCard, CornerRadius: uiPt(10)},
+					Children: []core.Node{
+						core.Icon{SVG: lucide.Play(), Style: core.Style{FontSize: uiPt(18), Color: theme.ColorAccent}},
+						core.Text{Content: m.MediaFilename, MaxLines: 1, Style: core.Style{Color: theme.ColorText}},
+						core.Text{Content: formatMediaDuration(m.MediaDuration), Style: core.Style{Color: theme.ColorTextMuted}},
+					},
 				}
-			},
-			Else: func(cx *core.Scope) core.Node { return a.audioMessageCard(cx, msgAt) },
-		}
+			}
+			return core.Show{
+				When: func() bool { return isVoiceMessage(msgAt()) },
+				Then: func(cx *core.Scope) core.Node {
+					value := a.bindRowTranscription(cx, msgAt)
+					return core.Group{
+						a.voiceMessageCard(cx, msgAt, value),
+						a.messageTranscriptionStatusRow(cx, msgAt, value),
+					}
+				},
+				Else: func(cx *core.Scope) core.Node { return a.audioMessageCard(cx, msgAt) },
+			}
+		})
 	case chatRowPoolLocation:
 		return a.messageLocation(cx, row, mediaWidth)
 	case chatRowPoolPoll:
@@ -123,7 +125,9 @@ func (a *App) displayGallery(cx *core.Scope, row *messageRowContent) core.Node {
 		for i := range max(1, count) {
 			item := attachment{parent: m, index: start + i}
 			if count == 0 {
-				line.Children = append(line.Children, a.attachmentFileContent(cx, item.message, a.chatTextScaleFactor, true, false))
+				line.Children = append(line.Children, a.spoilerGuard(func() attachment { return item }, func(cx *core.Scope) core.Node {
+					return a.attachmentFileContent(cx, item.message, a.chatTextScaleFactor, true, false)
+				}))
 				continue
 			}
 			line.Children = append(line.Children, a.attachmentPictureTile(cx, func() attachment { return item }, func() core.Points { return metrics.tileH }, true, false, true))
@@ -509,7 +513,7 @@ func (a *App) messageLocation(cx *core.Scope, row *messageRowContent, mediaWidth
 			}, nil)
 			view := a.attachmentPicture(cx, msgAt, picture, openMap, func() string {
 				return locales.MsgLocationOpenMapLabel(cx, title())
-			}, false)
+			}, nil)
 			view.StyleFunc = func() core.Style {
 				w, h := uiPt(core.Points(240)), uiPt(core.Points(160))
 				if m := msgAt(); isLocationMessage(m) {

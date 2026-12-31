@@ -421,7 +421,7 @@ func (a *App) messageTranscriptionAction(msgAt func() *state.Message) messageMen
 	}
 	return messageMenuAction{
 		ID: "transcribe", Icon: lucide.AudioLines,
-		When: func() bool { return isVoiceMessage(msgAt()) },
+		When: func() bool { return isVoiceMessage(msgAt()) && !a.spoilerHidden(attachment{parent: msgAt()}) },
 		Label: func(menuCx *core.Scope) string {
 			if isVisible() {
 				return locales.TranscriptionHide(menuCx)

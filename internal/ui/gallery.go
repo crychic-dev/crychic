@@ -58,14 +58,17 @@ func galleryVisual(media state.MediaItem) bool {
 	return false
 }
 
-func (item attachment) lightboxTarget() *lightboxTarget {
+func (a *App) galleryTarget(item attachment) *lightboxTarget {
+	if a.spoilerHidden(item) {
+		return nil
+	}
 	if item.parent == nil || len(item.parent.Gallery) == 0 {
 		return lightboxTargetFromMessage(item.parent)
 	}
 	var selected *lightboxTarget
 	var targets []*lightboxTarget
 	for index, media := range item.parent.Gallery {
-		if !galleryVisual(media) {
+		if !galleryVisual(media) || a.spoilerHidden(attachment{item.parent, index}) {
 			continue
 		}
 		target := lightboxTargetFromMessage(attachment{item.parent, index}.message())

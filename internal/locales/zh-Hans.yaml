@@ -720,6 +720,9 @@ roomMediaPreviewDefault: 默认
 roomMediaPreviewShow: 显示
 roomMediaPreviewHide: 隐藏
 mediaShowHidden: 显示媒体
+mediaRevealSpoiler: 揭开剧透
+uploadMarkSpoiler: 标为剧透
+uploadUnmarkSpoiler: 取消剧透标记
 settingsStorageGroupCache: 媒体缓存
 settingsStorageCacheLimit: 缓存上限
 settingsStorageNoLimit: 无上限

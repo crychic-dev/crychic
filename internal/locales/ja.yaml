@@ -730,6 +730,9 @@ roomMediaPreviewDefault: デフォルト
 roomMediaPreviewShow: 表示
 roomMediaPreviewHide: 非表示
 mediaShowHidden: メディアを表示
+mediaRevealSpoiler: ネタバレを表示
+uploadMarkSpoiler: ネタバレに設定
+uploadUnmarkSpoiler: ネタバレ指定を解除
 settingsStorageGroupCache: メディアキャッシュ
 settingsStorageCacheLimit: キャッシュ上限
 settingsStorageNoLimit: 上限なし

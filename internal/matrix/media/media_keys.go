@@ -191,7 +191,9 @@ type Ref struct {
 	MIME string
 	// Animated is the event's info.is_animated, when set.
 	Animated *bool
-	Use      Use
+	// Pixels requests a decoded first frame, for example for spoiler colours.
+	Pixels bool
+	Use    Use
 	// Size bounds the picture's longer side in pixels.
 	Size int
 	// ThumbMXC and ThumbFile name the thumbnail an encrypted picture's
@@ -207,14 +209,14 @@ type Ref struct {
 // shows: a video shows its thumbnail, and its MXC is empty when it has none.
 func MessageMediaRef(m *state.Message, size int) Ref {
 	if m.IsVideo() {
-		return Ref{MXC: m.MediaThumbMXC, File: m.MediaThumbFile, MIME: m.MediaThumbMime, Use: Inline, Size: size}
+		return Ref{Pixels: m.MediaSpoiler.Marked, MXC: m.MediaThumbMXC, File: m.MediaThumbFile, MIME: m.MediaThumbMime, Use: Inline, Size: size}
 	}
 	use := Inline
 	if m.IsSticker {
 		use = Emoji
 	}
 	return Ref{
-		MXC: m.MediaMXC, File: m.MediaFile, MIME: m.MediaMime, Animated: m.MediaAnimated, Use: use, Size: size,
+		Pixels: m.MediaSpoiler.Marked, MXC: m.MediaMXC, File: m.MediaFile, MIME: m.MediaMime, Animated: m.MediaAnimated, Use: use, Size: size,
 		ThumbMXC: m.MediaThumbMXC, ThumbFile: m.MediaThumbFile, ThumbMIME: m.MediaThumbMime,
 	}
 }
@@ -233,7 +235,19 @@ func (ref Ref) DecodedMIME() string {
 	return ref.MIME
 }
 
+func (ref Ref) withPixels(req mediaRequest) mediaRequest {
+	if ref.Pixels && !req.pixels {
+		req.pixels = true
+		req.memKey += "/rgba"
+	}
+	return req
+}
+
 func (ref Ref) request() mediaRequest {
+	return ref.withPixels(ref.sourceRequest())
+}
+
+func (ref Ref) sourceRequest() mediaRequest {
 	switch ref.Use {
 	case Avatar:
 		return avatarRequest(ref.MXC, ref.Size)
@@ -271,7 +285,7 @@ func (ref Ref) request() mediaRequest {
 // encrypted image tried its thumbnail first and the thumbnail failed.
 func (ref Ref) fallbackRequest() (mediaRequest, bool) {
 	if ref.Use == Inline && ref.File != nil && ref.ThumbMXC != "" && ref.MXC != "" && ref.MXC != ref.ThumbMXC {
-		return imageRequest(ref.MXC, ref.File, ref.Size, true), true
+		return ref.withPixels(imageRequest(ref.MXC, ref.File, ref.Size, true)), true
 	}
 	return mediaRequest{}, false
 }

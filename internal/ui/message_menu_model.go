@@ -158,7 +158,7 @@ type messageMenuTarget struct {
 	Kind    messageMenuTargetKind
 	Message func() *state.Message
 	// Only media actions use this projection. Event actions always address Message.
-	Media             func() *state.Message
+	Media             func() attachment
 	InThread          bool
 	SelectedText      func() string
 	HoveredLink       func() string

@@ -249,6 +249,12 @@ func (a *App) Root(cx *core.Scope) core.Node {
 	}
 	a.selectedSpace = core.NewSignal(cx, initialSpace)
 	a.selectedRoom = core.NewSignal(cx, initialRoom)
+	a.revealedSpoilers = newKeyedValues[spoilerKey, bool](cx)
+	cx.Effect(func() {
+		_ = a.selectedRoom.Get()
+		_ = a.activeAccountID.Get()
+		a.revealedSpoilers.items.Replace(nil)
+	})
 	a.followRoomRevisions(cx)
 	a.typingNames = core.NewSignalFunc(cx, []string(nil), slices.Equal)
 	cx.Effect(func() {

@@ -233,7 +233,7 @@ func TestMessageMenuStickerPackAndGalleryProjection(t *testing.T) {
 	galSections := a.buildMessageMenuSections(messageMenuTarget{
 		Kind:    messageMenuMedia,
 		Message: func() *state.Message { return parent },
-		Media:   func() *state.Message { return item.message() },
+		Media:   func() attachment { return item },
 	})
 	wantGal := "interact:reply|reply-in-thread forward|select edit / content:copy-image|download media(view-media,save-as,copy-filename) translate more(copy-message-link,pin) / danger:delete"
 	if got := menuLayout(galSections); got != wantGal {

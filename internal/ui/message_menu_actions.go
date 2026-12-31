@@ -336,9 +336,13 @@ func (a *App) locationMenuEntry(msgAt func() *state.Message) messageMenuEntry {
 }
 
 func (a *App) mediaMenuEntries(target messageMenuTarget) []messageMenuEntry {
-	mediaAt := target.Media
-	if mediaAt == nil {
-		mediaAt = target.Message
+	itemAt := target.Media
+	if itemAt == nil {
+		itemAt = func() attachment { return attachment{parent: target.Message()} }
+	}
+	mediaAt := func() *state.Message { return itemAt().message() }
+	if a.spoilerHidden(itemAt()) {
+		return nil
 	}
 	pane := target.Kind == messageMenuAttachmentPane
 	file := target.Kind == messageMenuFile || pane && isAttachmentMessage(mediaAt())
@@ -425,7 +429,8 @@ func (a *App) mediaMenuEntries(target messageMenuTarget) []messageMenuEntry {
 func (a *App) captionMenuAction(target messageMenuTarget) messageMenuAction {
 	// A gallery item's caption is independent of its parent event's translation.
 	if target.Media != nil {
-		target = messageMenuTarget{Message: target.Media}
+		itemAt := target.Media
+		target = messageMenuTarget{Message: func() *state.Message { return itemAt().message() }}
 	}
 	return a.copyTextMenuAction(target)
 }

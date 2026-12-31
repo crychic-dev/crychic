@@ -12,6 +12,10 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 )
 
+// A reveal travels across the whole picture. snappyCurve covers most
+// of that distance in the first few frames, especially for edge taps.
+var spoilerCurve = core.Curve{X1: 0.28, Y1: 0.05, X2: 0.3, Y2: 1}
+
 var snappyCurve = core.Curve{X1: 0.16, Y1: 1, X2: 0.3, Y2: 1}
 
 const (

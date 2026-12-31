@@ -21,6 +21,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	nsui "github.com/nsgo-dev/nsgo/ui"
+	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
@@ -48,6 +49,7 @@ type pendingUpload struct {
 	Size      int64
 	Temporary bool
 	IsImage   bool
+	Spoiler   bool
 	Thumb     *media.Image
 	Status    uploadStatus
 	Phase     media.UploadPhase
@@ -483,6 +485,9 @@ func (a *App) startUpload(uploadID int) {
 				return
 			}
 			u.Status = uploadDone
+			if u.Spoiler {
+				uploaded = uploaded.WithSpoiler(true)
+			}
 			u.Uploaded = uploaded
 			if u.Total > 0 {
 				u.Sent = u.Total
@@ -965,6 +970,53 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 							},
 						},
 					},
+				},
+			},
+			core.Show{
+				When: func() bool {
+					u := snap()
+					if u.Uploaded != nil {
+						switch u.Uploaded.Content.MsgType {
+						case event.MsgAudio, event.MsgVideo, event.MsgImage:
+							return true
+						default:
+							return false
+						}
+					}
+					return u.IsImage || strings.HasPrefix(u.MIME, "video/") || strings.HasPrefix(u.MIME, "audio/")
+				},
+				Then: func(cx *core.Scope) core.Node {
+					label := func() string {
+						if snap().Spoiler {
+							return locales.UploadUnmarkSpoiler(cx)
+						}
+						return locales.UploadMarkSpoiler(cx)
+					}
+					return core.View{
+						LabelFunc: label, Tooltip: a.tooltipFunc(label),
+						OnPress: func(core.PressEvent) {
+							a.changeUpload(idAt(), func(u *pendingUpload) {
+								u.Spoiler = !u.Spoiler
+								if u.Uploaded != nil {
+									u.Uploaded = u.Uploaded.WithSpoiler(u.Spoiler)
+								}
+							})
+						},
+						StyleFunc: func() core.Style {
+							p := a.roles()
+							s := core.Style{Padding: core.All(uiPt(5)), CornerRadius: uiPt(6), Hover: &core.Style{Background: p.Hover}, Cursor: core.CursorPointer}
+							if snap().Spoiler {
+								s.Background = p.Active
+							}
+							return s
+						},
+						Children: []core.Node{core.Icon{SVGFunc: func() *core.SVG {
+							if snap().Spoiler {
+								return lucide.EyeOff()
+							}
+							return lucide.Eye()
+						}, Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary}}},
+					}
 				},
 			},
 			// Retry button (only when failed)

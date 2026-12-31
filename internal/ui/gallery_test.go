@@ -19,7 +19,7 @@ import (
 	"crychic/internal/state"
 )
 
-func galleryTestApp(t *testing.T, hidden bool) (*App, *nsgotest.App, *state.Message) {
+func galleryTestApp(t *testing.T, hidden bool, spoilers ...int) (*App, *nsgotest.App, *state.Message) {
 	t.Helper()
 	msg := &state.Message{
 		EventID: "$gallery", RoomID: "!g:example.org", Sender: "@me:example.org", SenderName: "Alice",
@@ -31,6 +31,9 @@ func galleryTestApp(t *testing.T, hidden bool) (*App, *nsgotest.App, *state.Mess
 			{Type: event.MsgImage, Body: "again.png", MXC: "mxc://ex/same"},
 			{Type: event.MsgAudio, Body: "audio.ogg", MXC: "mxc://ex/audio"},
 		},
+	}
+	for _, i := range spoilers {
+		msg.Gallery[i].Spoiler.Marked = true
 	}
 	store := state.NewStore()
 	store.WithLock(func(s *state.Store) {
@@ -99,7 +102,7 @@ func TestGalleryViewerKeepsOrderAndRepeatedMedia(t *testing.T) {
 
 func TestGalleryViewerKeepsEditsByPosition(t *testing.T) {
 	a, app, msg := galleryTestApp(t, false)
-	first := attachment{msg, 0}.lightboxTarget()
+	first := a.galleryTarget(attachment{msg, 0})
 	last := first.Gallery[2]
 	first.Data = zoomTestPNG(t, 40, 20)
 	last.Data = first.Data

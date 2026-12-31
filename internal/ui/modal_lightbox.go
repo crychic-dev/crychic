@@ -281,12 +281,12 @@ func (a *App) lightboxNavigation(cx *core.Scope, target func() *lightboxTarget) 
 		}
 		// Only galleryKey changes should trigger a timeline scan.
 		return core.Untracked(cx, func() lightboxNeighbors {
-			return readActiveTimeline(a, t.timelineNeighbors)
+			return readActiveTimeline(a, func(st *state.Store) lightboxNeighbors { return a.timelineNeighbors(st, t) })
 		})
 	})
 }
 
-func (t *lightboxTarget) timelineNeighbors(st *state.Store) lightboxNeighbors {
+func (a *App) timelineNeighbors(st *state.Store, t *lightboxTarget) lightboxNeighbors {
 	timeline := st.ActiveTimelineLocked(t.RoomID)
 	index := -1
 	for i, msg := range timeline {
@@ -309,7 +309,7 @@ func (t *lightboxTarget) timelineNeighbors(st *state.Store) lightboxNeighbors {
 	}
 	neighbor := func(step int) *lightboxTarget {
 		for i := index + step; i >= 0 && i < len(timeline); i += step {
-			if msg := timeline[i]; msg != nil && isViewerMessage(msg) {
+			if msg := timeline[i]; msg != nil && isViewerMessage(msg) && !a.spoilerHidden(attachment{parent: msg}) {
 				return lightboxTargetFromMessage(msg)
 			}
 		}
