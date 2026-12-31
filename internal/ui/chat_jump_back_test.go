@@ -67,6 +67,78 @@ func newJumpBackTestApp(t *testing.T, count int, width, height core.Points, cust
 	return a, app, st, rid, msgs
 }
 
+func TestStatusGroupLiveRedactions(t *testing.T) {
+	a, app, store, rid, msgs := newJumpBackTestApp(t, 6, 380, 720, func(s *state.Store, rid id.RoomID, msgs []*state.Message) {
+		msgs[1].IsStatus = true
+		msgs[1].StatusKind = state.StatusMemberInvited
+		msgs[1].StatusTarget = "@bob:example.org"
+		msgs[2].MarkRedacted("@bob:example.org", "Bob", "spam")
+		msgs[3].IsStatus = true
+		msgs[3].StatusKind = state.StatusMemberJoined
+		s.ReadReceipts[rid] = map[id.UserID]state.Receipt{"@carol:example.org": {UserID: "@carol:example.org", EventID: msgs[2].EventID, TimelinePos: msgs[2].TimelinePos}}
+	})
+	a.activePane.Set(paneChat)
+	app.Advance(0)
+	if app.Exists("id:status-group-row") {
+		t.Fatal("three events should stay separate")
+	}
+	store.WithLock(func(s *state.Store) {
+		msgs[4].MarkRedacted("@alice:example.org", "Alice", "")
+		s.TimelineRev[rid]++
+	})
+	a.NotifyStateChanged()
+	app.Advance(time.Second)
+	app.Find("text:2 room updates, 2 messages deleted")
+	app.Find("id:read-receipts")
+	app.Press("id:status-group-toggle")
+	app.Advance(0)
+	if len(app.Query("id:status-message-row")) != 2 || len(app.Query("id:read-receipts")) != 1 {
+		t.Fatal("expected two status lines and one receipt stack after expansion")
+	}
+	app.Find("text:Message deleted")
+	app.Press("id:status-group-collapse")
+	app.Advance(0)
+	a.jumpToMessageFrom(rid, msgs[2].EventID, msgs[5].EventID)
+	app.Advance(time.Second)
+	app.Find("id:status-group-collapse")
+	model := a.chatView.modelSig.Get()
+	row := model.Rows[model.IndexByEventID(msgs[2].EventID)]
+	if row.Msg == nil || row.Msg.RedactedReason != "spam" || a.highlightedEvent.Get() != msgs[2].EventID {
+		t.Fatalf("jump landed on %+v", row)
+	}
+	a.setShowDeletedMessages(false)
+	app.Advance(0)
+	if app.Exists("id:status-group-row") || app.Exists("text:Message deleted") {
+		t.Fatal("hidden deletions still counted")
+	}
+}
+
+func TestStatusGroupLongDeletionRun(t *testing.T) {
+	a, app, _, rid, msgs := newJumpBackTestApp(t, 202, 900, 600, func(_ *state.Store, _ id.RoomID, msgs []*state.Message) {
+		for i, m := range msgs[1:201] {
+			m.Timestamp = msgs[0].Timestamp.Add(time.Duration(i+1) * time.Second)
+			m.MarkRedacted("@alice:example.org", "Alice", "")
+		}
+		msgs[201].Timestamp = msgs[0].Timestamp.Add(201 * time.Second)
+	})
+	app.Find("text:200 messages deleted")
+	app.Press("id:status-group-toggle")
+	app.Advance(time.Second)
+	if n := len(app.Query("id:message-row")); n == 0 || n >= 200 {
+		t.Fatalf("expanded group mounted %d message rows", n)
+	}
+	app.Press("id:status-group-collapse")
+	app.Advance(0)
+	a.jumpToMessageFrom(rid, msgs[145].EventID, msgs[201].EventID)
+	app.Advance(time.Second)
+	target := msgs[145].EventID
+	_, _, height := a.chatView.Metrics()
+	top, bottom, ok := rowScreenSpan(a, target)
+	if !ok || top < 0 || bottom > height || a.highlightedEvent.Get() != target {
+		t.Fatalf("jump to %s: span %v..%v, viewport height %v, highlighted %s", target, top, bottom, height, a.highlightedEvent.Get())
+	}
+}
+
 func TestJumpBackSingleReplyAndHighlight(t *testing.T) {
 	a, app, _, rid, msgs := newJumpBackTestApp(t, 80, 900, 600, func(s *state.Store, rid id.RoomID, msgs []*state.Message) {
 		b := msgs[78]

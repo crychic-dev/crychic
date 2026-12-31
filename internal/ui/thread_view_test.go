@@ -16,6 +16,30 @@ import (
 	"crychic/internal/state"
 )
 
+func TestThreadDeletedRepliesFoldAndReveal(t *testing.T) {
+	a, app, store, rid, msgs := newJumpBackTestApp(t, 1, 1300, 760, nil)
+	root := msgs[0]
+	store.WithLock(func(s *state.Store) {
+		s.OpenThreadLocked(rid, root.EventID).HistoryStart = state.HistoryReached
+		for i := range 6 {
+			s.UpsertThreadMessageLocked(rid, &state.Message{RoomID: rid, ThreadRoot: root.EventID, EventID: id.EventID(fmt.Sprintf("$reply%d", i)), Sender: "@alice:example.org", Timestamp: root.Timestamp.Add(time.Duration(i+1) * time.Minute), IsRedacted: true})
+		}
+	})
+	a.NotifyStateChanged()
+	a.openThread(rid, root.EventID)
+	app.Advance(time.Second)
+	app.Find("text:6 messages deleted")
+	a.highlightMessage("$reply4")
+	app.Advance(0)
+	app.Find("id:status-group-collapse")
+	if n := len(app.Query("text:Message deleted")); n != 6 {
+		t.Fatalf("revealed %d deleted replies, want 6", n)
+	}
+	app.Press("id:status-group-collapse")
+	app.Advance(0)
+	app.Find("id:status-group-toggle")
+}
+
 func TestThreadFollowsRepliesOnlyAtEnd(t *testing.T) {
 	a, app, store, room, messages := newJumpBackTestApp(t, 1, 1300, 760, nil)
 	root := messages[0]
