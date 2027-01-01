@@ -565,3 +565,73 @@ func TestReadReceiptsWithImageDescriptionDoNotNarrowImage(t *testing.T) {
 		t.Fatalf("image with code-block caption narrowed by receipts: without=%v with=%v", codeMedia[0].Bounds().Size.Width, codeMedia[1].Bounds().Size.Width)
 	}
 }
+
+func TestFirstReceiptFadesInOnAMessageOnScreen(t *testing.T) {
+	t0 := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
+	const roomA, roomB = id.RoomID("!receipts-a:example.org"), id.RoomID("!receipts-b:example.org")
+	start := func(t *testing.T, env core.Environment) (*App, *nsgotest.App, func(n int)) {
+		t.Helper()
+		message := func(room id.RoomID, ev id.EventID, receipts int) *state.Message {
+			return &state.Message{
+				EventID: ev, RoomID: room, Sender: "@alice:example.org", SenderName: "Alice", Body: "hi", MsgType: "m.text",
+				Timestamp: t0, Receipts: testReceipts(ev, t0, receipts),
+			}
+		}
+		st := state.NewStore()
+		st.WithLock(func(s *state.Store) {
+			s.Account.LoggedIn = true
+			s.Account.Verified = true
+			s.Account.UserID = "@me:example.org"
+			s.Rooms[roomA] = &state.Room{ID: roomA, Name: "A"}
+			s.Rooms[roomB] = &state.Room{ID: roomB, Name: "B"}
+			s.Timelines[roomA] = []*state.Message{message(roomA, "$a", 0)}
+			s.Timelines[roomB] = []*state.Message{message(roomB, "$b", 1)}
+			s.TimelineRev[roomA], s.TimelineRev[roomB] = 1, 1
+		})
+		a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
+		a.SetInitialRoom(roomA)
+		app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 760), nsgotest.Environment(env))
+		app.Advance(time.Second)
+		return a, app, func(n int) {
+			st.WithTrackedLock(func(s *state.Store) {
+				s.ApplyReceiptsLocked(roomA, testReceipts("$a", t0.Add(time.Minute), n))
+			})
+			a.NotifyStateChanged()
+			app.Advance(0)
+		}
+	}
+	opacity := func(app *nsgotest.App) float32 {
+		return app.Animated("id:read-receipt-stack").Opacity
+	}
+
+	t.Run("arrival", func(t *testing.T) {
+		_, app, read := start(t, core.Environment{Locale: "en-US"})
+		read(1)
+		if got := opacity(app); got >= 1 {
+			t.Fatalf("first receipt appeared at opacity %v, want a fade in", got)
+		}
+		app.Advance(motionMicro + 50*time.Millisecond)
+		if got := opacity(app); got != 1 {
+			t.Fatalf("receipt settled at opacity %v, want 1", got)
+		}
+		read(2)
+		if got := opacity(app); got != 1 {
+			t.Fatalf("a second receipt replayed the fade: opacity %v", got)
+		}
+	})
+	t.Run("message read before it shows", func(t *testing.T) {
+		a, app, _ := start(t, core.Environment{Locale: "en-US"})
+		a.selectRoom(roomB)
+		app.Advance(0)
+		if got := opacity(app); got != 1 {
+			t.Fatalf("switching rooms faded a receipt in: opacity %v", got)
+		}
+	})
+	t.Run("reduced motion", func(t *testing.T) {
+		_, app, read := start(t, core.Environment{Locale: "en-US", ReduceMotion: true})
+		read(1)
+		if got := opacity(app); got != 1 {
+			t.Fatalf("reduced motion faded a receipt in: opacity %v", got)
+		}
+	})
+}

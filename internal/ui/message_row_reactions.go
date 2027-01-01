@@ -228,7 +228,7 @@ func (a *App) messageReactionPill(cx *core.Scope, msgAt func() *state.Message, i
 	return a.adwReactionPillContextMenu(cx, pill, msgAt, item)
 }
 
-func (a *App) messageReadReceipts(cx *core.Scope, row *messageRowContent) core.Node {
+func (a *App) messageReadReceipts(cx *core.Scope, row *messageRowContent, arrival *core.AnimatedStyle) core.Node {
 	receipts := func() []state.Receipt {
 		snap := row.snapshot()
 		if snap.Msg != nil {
@@ -236,7 +236,7 @@ func (a *App) messageReadReceipts(cx *core.Scope, row *messageRowContent) core.N
 		}
 		return snap.GroupReceipts
 	}
-	stack := a.inlineReadReceipts(cx, receipts)
+	stack := a.inlineReadReceipts(cx, receipts, arrival)
 	if row.displayOnly {
 		return stack
 	}

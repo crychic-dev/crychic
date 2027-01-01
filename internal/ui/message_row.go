@@ -623,8 +623,9 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 			}
 		},
 	}
+	receiptArrival := a.receiptArrivalStyle(cx, msgAt)
 	buildTrailingMeta := func(tcx *core.Scope, modeFn func() trailingMetaMode) core.Node {
-		receiptsRow := a.messageReadReceipts(tcx, row)
+		receiptsRow := a.messageReadReceipts(tcx, row, receiptArrival)
 		return core.View{
 			OnLayout: func(b core.Bounds) {
 				if b.Size.Width > 0 && b.Size.Height > 0 && trailingMetaSize.GetUntracked() != b.Size {

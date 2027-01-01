@@ -264,7 +264,44 @@ func (a *App) readReceiptRow(cx *core.Scope, item func() state.Receipt, onPress 
 	}
 }
 
-func (a *App) inlineReadReceipts(cx *core.Scope, receipts func() []state.Receipt) core.Node {
+// receiptArrivalStyle fades and grows a message's receipt stack in when the
+// first receipt reaches a message already on screen. The row owns it: the stack
+// mounts with its first receipt, and a recycled row also mounts one for a
+// message that was read before.
+func (a *App) receiptArrivalStyle(cx *core.Scope, msgAt func() *state.Message) *core.AnimatedStyle {
+	type readState struct {
+		event id.EventID
+		read  bool
+	}
+	current := core.NewMemo(cx, func() readState {
+		m := msgAt()
+		if m == nil {
+			return readState{}
+		}
+		return readState{m.EventID, len(m.Receipts) > 0}
+	})
+	progress := core.NewAnimatedValue(cx, 1)
+	previous := core.Untracked(cx, current.Get)
+	cx.Effect(func() {
+		cur := current.Get()
+		arrived := cur.read && !previous.read && cur.event == previous.event
+		previous = cur
+		cx.Untrack(func() {
+			if !arrived || cx.Env().ReduceMotion() || a.chatView != nil && a.chatView.IsMotionHeld() {
+				progress.Set(1)
+				return
+			}
+			progress.Set(0)
+			cx.StartAnimation(core.Timing(progress, 1, core.TimingConfig{Duration: motionMicro, Easing: core.BezierEasing(snappyCurve)}), nil)
+		})
+	})
+	return &core.AnimatedStyle{
+		Opacity: progress,
+		Scale:   core.Interpolate(progress, core.Interpolation{Input: []float64{0, 1}, Output: []float64{0.9, 1}}),
+	}
+}
+
+func (a *App) inlineReadReceipts(cx *core.Scope, receipts func() []state.Receipt, arrival *core.AnimatedStyle) core.Node {
 	children := make([]core.Node, 0, maxVisibleReceipts+1)
 	for i := range maxVisibleReceipts {
 		item := func() state.Receipt {
@@ -343,5 +380,5 @@ func (a *App) inlineReadReceipts(cx *core.Scope, receipts func() []state.Receipt
 			}
 		},
 	})
-	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter}, Children: children}
+	return core.View{TestID: "read-receipt-stack", Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Animated: arrival}, Children: children}
 }

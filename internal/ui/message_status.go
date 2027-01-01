@@ -416,7 +416,7 @@ func (a *App) statusGroupRow(cx *core.Scope, row *messageRowContent, toggle func
 				},
 			},
 			hairline(),
-			core.Show{When: func() bool { return len(snapAt().GroupReceipts) > 0 }, Then: func(cx *core.Scope) core.Node { return a.messageReadReceipts(cx, row) }},
+			core.Show{When: func() bool { return len(snapAt().GroupReceipts) > 0 }, Then: func(cx *core.Scope) core.Node { return a.messageReadReceipts(cx, row, nil) }},
 		},
 	}
 }
