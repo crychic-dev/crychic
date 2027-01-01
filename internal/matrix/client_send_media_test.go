@@ -16,6 +16,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 )
@@ -56,7 +57,7 @@ func TestSendMediaCaptionRendersLikeText(t *testing.T) {
 	const caption = "see https://example.org/x and @alice_b_c:example.org **bold**"
 	const plainCaption = "see https://example.org/x and @alice_b_c:example.org bold"
 
-	if err := svc.SendMedia(t.Context(), roomID, media(), mxrich.MarkdownDraft(caption), true, Relation{}); err != nil {
+	if err := svc.SendMedia(t.Context(), roomID, media(), mxrich.MarkdownDraft(caption), true, mxmodel.Relation{}); err != nil {
 		t.Fatal(err)
 	}
 	got := sent()
@@ -71,14 +72,14 @@ func TestSendMediaCaptionRendersLikeText(t *testing.T) {
 		t.Fatalf("mentions = %s", got.Get("m\\.mentions").Raw)
 	}
 
-	if err := svc.SendMedia(t.Context(), roomID, media(), mxrich.MarkdownDraft(caption), false, Relation{}); err != nil {
+	if err := svc.SendMedia(t.Context(), roomID, media(), mxrich.MarkdownDraft(caption), false, mxmodel.Relation{}); err != nil {
 		t.Fatal(err)
 	}
 	if got := sent(); got.Get("body").Str != caption || got.Get("formatted_body").Exists() || got.Get("filename").Str != "a.png" {
 		t.Fatalf("unformatted caption sent as %s", got.Raw)
 	}
 
-	if err := svc.SendMedia(t.Context(), roomID, media(), mxrich.MarkdownDraft("  "), true, Relation{}); err != nil {
+	if err := svc.SendMedia(t.Context(), roomID, media(), mxrich.MarkdownDraft("  "), true, mxmodel.Relation{}); err != nil {
 		t.Fatal(err)
 	}
 	if got := sent(); got.Get("body").Str != "a.png" || got.Get("formatted_body").Exists() {

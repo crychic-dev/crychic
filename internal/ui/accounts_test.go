@@ -24,6 +24,7 @@ import (
 	"crychic/internal/config/configtest"
 	"crychic/internal/custody"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/secretstore"
 	"crychic/internal/secretstore/secretstoretest"
@@ -960,8 +961,8 @@ func TestLockedAccountsStartup(t *testing.T) {
 func TestAccountSwitcherLockedRow(t *testing.T) {
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), state.NewStore())
 	closed := false
-	item := func() matrix.AccountSummary {
-		return matrix.AccountSummary{ID: "a", UserID: "@a:example.org", Locked: true}
+	item := func() mxmodel.AccountSummary {
+		return mxmodel.AccountSummary{ID: "a", UserID: "@a:example.org", Locked: true}
 	}
 	drv := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		a.env.Roles = func() theme.Roles { return theme.Roles{} }

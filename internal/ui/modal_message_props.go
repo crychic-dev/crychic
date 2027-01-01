@@ -6,7 +6,6 @@ package ui
 import (
 	"context"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/msc"
 	"crychic/internal/state"
 	"encoding/json/jsontext"
@@ -17,6 +16,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -49,7 +49,7 @@ func (a *App) openMessageProperties(m *state.Message) {
 	if m == nil || m.IsIgnored {
 		return
 	}
-	var src *matrix.MessageSource
+	var src *mxmodel.MessageSource
 	if a.matrix != nil && m.EventID != "" && m.RoomID != "" {
 		src = a.matrix.GetMessageSource(context.Background(), m.RoomID, m.EventID)
 	}
@@ -85,7 +85,7 @@ func (a *App) openMessageProperties(m *state.Message) {
 			"content":  content,
 		}
 		b, _ := json.Marshal(fallback, jsontext.WithIndent("  "), json.Deterministic(true))
-		src = &matrix.MessageSource{
+		src = &mxmodel.MessageSource{
 			EventID:      m.EventID,
 			RoomID:       m.RoomID,
 			Sender:       m.Sender,
@@ -100,13 +100,13 @@ func (a *App) openMessageProperties(m *state.Message) {
 	a.openMessageSource(src)
 }
 
-func (a *App) openMessageSource(src *matrix.MessageSource) {
+func (a *App) openMessageSource(src *mxmodel.MessageSource) {
 	if src == nil {
 		return
 	}
-	presentPopup(a, "message-props", src, func(cx *core.Scope, data func() *matrix.MessageSource, dismiss func()) adwPopupSpec {
+	presentPopup(a, "message-props", src, func(cx *core.Scope, data func() *mxmodel.MessageSource, dismiss func()) adwPopupSpec {
 		sourceTab := core.NewSignal(cx, "decrypted") // "decrypted" or "original"
-		core.Watch(cx, data, func(*matrix.MessageSource) {
+		core.Watch(cx, data, func(*mxmodel.MessageSource) {
 			sourceTab.Set("decrypted")
 		})
 

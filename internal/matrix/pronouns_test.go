@@ -18,6 +18,7 @@ import (
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/roomstate"
 	"crychic/internal/state"
 )
@@ -211,7 +212,7 @@ func TestSetOwnPronounsValidationAndErrors(t *testing.T) {
 		_, _ = io.WriteString(w, `{"errcode":"M_UNRECOGNIZED"}`)
 	}, nil)
 	ctx := context.Background()
-	if err := svc.SetOwnPronouns(ctx, strings.Repeat("a", MaxPronounsLength+1)); !errors.Is(err, ErrPronounsTooLong) {
+	if err := svc.SetOwnPronouns(ctx, strings.Repeat("a", MaxPronounsLength+1)); !errors.Is(err, mxmodel.ErrPronounsTooLong) {
 		t.Fatalf("too long error = %v", err)
 	}
 	mu.Lock()
@@ -220,7 +221,7 @@ func TestSetOwnPronounsValidationAndErrors(t *testing.T) {
 	if gotRequests != 0 {
 		t.Fatalf("invalid input made %d requests", gotRequests)
 	}
-	if err := svc.SetOwnPronouns(ctx, "she/her"); !errors.Is(err, ErrPronounsUnsupported) {
+	if err := svc.SetOwnPronouns(ctx, "she/her"); !errors.Is(err, mxmodel.ErrPronounsUnsupported) {
 		t.Fatalf("unsupported error = %v", err)
 	}
 	st.WithRLock(func(s *state.Store) {

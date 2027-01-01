@@ -13,6 +13,7 @@ import (
 
 	"crychic/internal/hicli/cmdspec"
 	"crychic/internal/hicli/database"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/roomstate"
 
 	"github.com/tidwall/gjson"
@@ -101,12 +102,12 @@ func (s *Service) sendGomuksCommand(ctx context.Context, roomID id.RoomID, conte
 
 func commandNotice(evt *database.Event) string {
 	if evt.LocalContent != nil && evt.LocalContent.SanitizedHTML != "" {
-		return plainHTMLText(evt.LocalContent.SanitizedHTML)
+		return mxmodel.PlainHTMLText(evt.LocalContent.SanitizedHTML)
 	}
 	var message event.MessageEventContent
 	_ = json.Unmarshal(evt.Content, &message)
 	if message.FormattedBody != "" {
-		return plainHTMLText(message.FormattedBody)
+		return mxmodel.PlainHTMLText(message.FormattedBody)
 	}
 	return message.Body
 }

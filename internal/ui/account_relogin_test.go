@@ -17,16 +17,17 @@ import (
 	"crychic/internal/connstate"
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/conn"
+	"crychic/internal/matrix/mxmodel"
 )
 
 type fakeRelogin struct {
 	mu        sync.Mutex
-	info      *matrix.LoginInfo
+	info      *mxmodel.LoginInfo
 	passwords []string
 	err       error
 }
 
-func (f *fakeRelogin) ReloginInfo(context.Context) (*matrix.LoginInfo, error) {
+func (f *fakeRelogin) ReloginInfo(context.Context) (*mxmodel.LoginInfo, error) {
 	return f.info, nil
 }
 
@@ -37,7 +38,7 @@ func (f *fakeRelogin) ReloginPassword(_ context.Context, password string) error 
 	return f.err
 }
 
-func (f *fakeRelogin) ReloginBrowser(context.Context, *matrix.LoginInfo, func(string) matrix.AuthCallbackCopy, matrix.AuthBrowser) error {
+func (f *fakeRelogin) ReloginBrowser(context.Context, *mxmodel.LoginInfo, func(string) mxmodel.AuthCallbackCopy, matrix.AuthBrowser) error {
 	return nil
 }
 
@@ -51,7 +52,7 @@ const reloginDialogSel = "role:dialog Sign In Again"
 
 func TestReloginWithPassword(t *testing.T) {
 	fake := &fakeRelogin{
-		info: &matrix.LoginInfo{SupportsPassword: true, SupportsSSO: true},
+		info: &mxmodel.LoginInfo{SupportsPassword: true, SupportsSSO: true},
 		err:  matrix.ErrReloginOtherDevice,
 	}
 	a, app := newAccountTestApp(t, func(a *App) { a.reloginOverride = fake })
@@ -82,7 +83,7 @@ func TestReloginWithPassword(t *testing.T) {
 }
 
 func TestReloginBrowserOnly(t *testing.T) {
-	fake := &fakeRelogin{info: &matrix.LoginInfo{SupportsOAuth: true}}
+	fake := &fakeRelogin{info: &mxmodel.LoginInfo{SupportsOAuth: true}}
 	a, app := newAccountTestApp(t, func(a *App) { a.reloginOverride = fake })
 	a.openReloginDialog()
 	app.Settle()
@@ -115,7 +116,7 @@ func TestConnPaneOffersSignInAgain(t *testing.T) {
 	appStarted = time.Now().Add(-time.Minute)
 	t.Cleanup(func() { appStarted = origStarted })
 
-	fake := &fakeRelogin{info: &matrix.LoginInfo{SupportsPassword: true}}
+	fake := &fakeRelogin{info: &mxmodel.LoginInfo{SupportsPassword: true}}
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	a.connOverride = endedConn{}
 	a.reloginOverride = fake

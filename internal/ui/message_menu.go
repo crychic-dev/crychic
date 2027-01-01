@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/media"
 	"crychic/internal/state"
 
@@ -19,6 +18,7 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -672,14 +672,14 @@ type saveEmojiTarget struct {
 	Size               int64
 }
 
-func (a *App) getReactionDetails(roomID id.RoomID, eventID id.EventID, key string) matrix.ReactionDetails {
+func (a *App) getReactionDetails(roomID id.RoomID, eventID id.EventID, key string) mxmodel.ReactionDetails {
 	if a.reactionDetailsFn != nil {
 		return a.reactionDetailsFn(roomID, eventID, key)
 	}
 	if a.matrix != nil {
 		return a.matrix.GetReactionDetails(context.Background(), roomID, eventID, key)
 	}
-	return matrix.ReactionDetails{Key: key}
+	return mxmodel.ReactionDetails{Key: key}
 }
 
 // adwReactionPillContextMenu wraps a single reaction pill with a right-click
@@ -699,12 +699,12 @@ func (a *App) adwReactionPillContextMenu(
 	)
 	anchor := new(core.Ref)
 	open := core.NewSignal(cx, false)
-	detailsSig := core.NewSignal[*matrix.ReactionDetails](cx, nil)
-	getDetails := func() matrix.ReactionDetails {
+	detailsSig := core.NewSignal[*mxmodel.ReactionDetails](cx, nil)
+	getDetails := func() mxmodel.ReactionDetails {
 		if d := detailsSig.Get(); d != nil {
 			return *d
 		}
-		return matrix.ReactionDetails{}
+		return mxmodel.ReactionDetails{}
 	}
 
 	refreshDetails := func() {
@@ -752,9 +752,9 @@ func (a *App) adwReactionPillContextMenu(
 						},
 						Children: []core.Node{
 							core.Each(
-								func() []matrix.ReactionSender { return getDetails().Senders },
-								func(s matrix.ReactionSender) id.UserID { return s.UserID },
-								func(cx *core.Scope, itemFn func() matrix.ReactionSender, _ func() int) core.Node {
+								func() []mxmodel.ReactionSender { return getDetails().Senders },
+								func(s mxmodel.ReactionSender) id.UserID { return s.UserID },
+								func(cx *core.Scope, itemFn func() mxmodel.ReactionSender, _ func() int) core.Node {
 									return core.View{
 										Role:      core.RoleMenuItem,
 										LabelFunc: func() string { return itemFn().DisplayName },

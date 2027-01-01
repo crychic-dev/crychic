@@ -18,6 +18,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
 )
@@ -43,7 +44,7 @@ func TestLogoutDialogsDiscloseEncryptionRecoveryRisk(t *testing.T) {
 		s.Account.HasSSSS = true
 		s.Account.KeyBackup = state.KeyBackupOn
 	})
-	devs := []matrix.OwnDeviceInfo{
+	devs := []mxmodel.OwnDeviceInfo{
 		{DeviceID: "CUR", IsCurrent: true, Verified: true},
 		{DeviceID: "OTHER", Verified: true},
 	}
@@ -55,7 +56,7 @@ func TestLogoutDialogsDiscloseEncryptionRecoveryRisk(t *testing.T) {
 	}
 
 	// With recovery active but this is the only verified device, remind about recovery key.
-	onlyThis := []matrix.OwnDeviceInfo{
+	onlyThis := []mxmodel.OwnDeviceInfo{
 		{DeviceID: "CUR", IsCurrent: true, Verified: true},
 		{DeviceID: "UNVER", Verified: false},
 	}
@@ -105,8 +106,8 @@ func TestRoomUpgradeRequiresConfirmationDialog(t *testing.T) {
 	var calls atomic.Int32
 	var gotTarget id.RoomVersion
 	a.roomSettingsHooks = &roomSettingsTestHooks{
-		caps: func(id.RoomID) matrix.RoomSettingsCaps {
-			return matrix.RoomSettingsCaps{CanUpgrade: true}
+		caps: func(id.RoomID) mxmodel.RoomSettingsCaps {
+			return mxmodel.RoomSettingsCaps{CanUpgrade: true}
 		},
 		upgradeRoomVersion: func(_ context.Context, roomID id.RoomID, target id.RoomVersion) (id.RoomID, error) {
 			if roomID != oldRoom {
@@ -123,7 +124,7 @@ func TestRoomUpgradeRequiresConfirmationDialog(t *testing.T) {
 
 	a.postToRoot(func(cx *core.Scope) {
 		a.openDetailsPage(cx, oldRoom, detailsPageMain)
-		a.detailsData.Set(&matrix.RoomDetails{
+		a.detailsData.Set(&mxmodel.RoomDetails{
 			ID:          oldRoom,
 			Name:        "Old Room",
 			Abbr:        "OR",
@@ -162,26 +163,26 @@ func TestUserDetailsKeyChangedBannerAndTrustConfirmation(t *testing.T) {
 
 	st := loggedInStoreForI18nTest()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.getUserEncryptionInfoFn = func(context.Context, id.UserID) (*matrix.UserEncryptionInfo, error) {
-		return &matrix.UserEncryptionInfo{
+	a.getUserEncryptionInfoFn = func(context.Context, id.UserID) (*mxmodel.UserEncryptionInfo, error) {
+		return &mxmodel.UserEncryptionInfo{
 			MasterKey:  newMK,
 			KeyChanged: true,
 		}, nil
 	}
 	var resetCalls atomic.Int32
-	a.resetUserMasterKeyTOFUFn = func(_ context.Context, userID id.UserID, masterKey string) (*matrix.UserEncryptionInfo, error) {
+	a.resetUserMasterKeyTOFUFn = func(_ context.Context, userID id.UserID, masterKey string) (*mxmodel.UserEncryptionInfo, error) {
 		if userID != uid || masterKey != newMK {
 			t.Errorf("reset args = (%q, %q), want (%q, %q)", userID, masterKey, uid, newMK)
 		}
 		resetCalls.Add(1)
-		return &matrix.UserEncryptionInfo{
+		return &mxmodel.UserEncryptionInfo{
 			MasterKey:  newMK,
 			KeyChanged: false,
 		}, nil
 	}
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 720), nsgotest.Environment(core.Environment{Locale: "en-US"}))
-	a.userDetailsData.Set(&matrix.UserDetails{
+	a.userDetailsData.Set(&mxmodel.UserDetails{
 		UserID:      uid,
 		DisplayName: "Bob",
 		Abbr:        "B",

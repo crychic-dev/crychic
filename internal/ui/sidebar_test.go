@@ -18,7 +18,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/config/configtest"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
 )
@@ -155,7 +155,7 @@ func TestSidebarRemoveRoomFromSpace(t *testing.T) {
 	a.removeSpaceChildHook = func(_ context.Context, spaceID, childID id.RoomID, revokeMembers bool) error {
 		removed <- removal{spaceID, childID, revokeMembers}
 		if revokeMembers {
-			return errors.Join(matrix.ErrSpaceMembersStillAdmitted, errors.New("refused"))
+			return errors.Join(mxmodel.ErrSpaceMembersStillAdmitted, errors.New("refused"))
 		}
 		return nil
 	}

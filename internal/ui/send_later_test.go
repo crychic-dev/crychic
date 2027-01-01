@@ -17,6 +17,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/delayed"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -60,9 +61,9 @@ func TestSendLaterAtAndCheck(t *testing.T) {
 		at   time.Time
 		want error
 	}{
-		{"unset", time.Time{}, matrix.ErrScheduleTimePassed},
-		{"now", now, matrix.ErrScheduleTimePassed},
-		{"past", now.Add(-time.Minute), matrix.ErrScheduleTimePassed},
+		{"unset", time.Time{}, mxmodel.ErrScheduleTimePassed},
+		{"now", now, mxmodel.ErrScheduleTimePassed},
+		{"past", now.Add(-time.Minute), mxmodel.ErrScheduleTimePassed},
 		{"within the limit", now.Add(24 * time.Hour), nil},
 		{"past the limit", now.Add(24*time.Hour + time.Minute), delayed.ErrDelayTooLarge},
 	}
@@ -99,7 +100,7 @@ func TestSendLaterDayDisabled(t *testing.T) {
 type scheduleCall struct {
 	room id.RoomID
 	text string
-	rel  matrix.Relation
+	rel  mxmodel.Relation
 	at   time.Time
 }
 
@@ -111,7 +112,7 @@ func TestSendLaterSchedulesDraft(t *testing.T) {
 	}
 	calls := make(chan scheduleCall, 2)
 	results := make(chan error, 2)
-	a.scheduleTextFn = func(_ context.Context, roomID id.RoomID, text string, rel matrix.Relation, _ []*event.BeeperLinkPreview, at time.Time) error {
+	a.scheduleTextFn = func(_ context.Context, roomID id.RoomID, text string, rel mxmodel.Relation, _ []*event.BeeperLinkPreview, at time.Time) error {
 		calls <- scheduleCall{roomID, text, rel, at}
 		return <-results
 	}

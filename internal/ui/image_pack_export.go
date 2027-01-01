@@ -9,12 +9,12 @@ import (
 
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 )
 
 const imagePackExportTimeout = 2 * time.Minute
 
-func (a *App) exportRoomImagePack(roomID id.RoomID, pack matrix.RoomEmotePackStatus) {
+func (a *App) exportRoomImagePack(roomID id.RoomID, pack mxmodel.RoomEmotePackStatus) {
 	service := a.matrix
 	if service == nil {
 		return

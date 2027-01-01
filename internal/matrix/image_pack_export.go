@@ -25,6 +25,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mediacodec"
 )
 
@@ -38,12 +39,6 @@ const (
 	imagePackTransferConcurrency = 4
 )
 
-var (
-	ErrImagePackMissing  = errors.New("image pack is missing")
-	ErrImagePackInvalid  = errors.New("invalid image pack")
-	ErrImagePackTooLarge = errors.New("image pack is too large")
-)
-
 func (s *Service) exportRoomImagePack(ctx context.Context, roomID id.RoomID, stateKey string, progress func(int64, int64)) ([]byte, error) {
 	if s == nil || s.client == nil || s.client.Client == nil || s.media == nil || roomID == "" {
 		return nil, mxerr.ErrClientUnavailable
@@ -54,7 +49,7 @@ func (s *Service) exportRoomImagePack(ctx context.Context, roomID id.RoomID, sta
 		err = s.client.Client.StateEvent(ctx, roomID, stateRoomEmotes, stateKey, &raw)
 	}
 	if errors.Is(err, mautrix.MNotFound) {
-		return nil, ErrImagePackMissing
+		return nil, mxmodel.ErrImagePackMissing
 	}
 	if err != nil {
 		return nil, err
@@ -97,27 +92,27 @@ func exportImagePackZIPWithProgress(ctx context.Context, raw jsontext.Value, fet
 	}
 	images, ok := manifest["images"].(map[string]any)
 	if !ok {
-		return nil, ErrImagePackInvalid
+		return nil, mxmodel.ErrImagePackInvalid
 	}
 	if len(images) == 0 {
-		return nil, ErrImagePackMissing
+		return nil, mxmodel.ErrImagePackMissing
 	}
 	if len(images) > imagePackFileLimit {
-		return nil, ErrImagePackTooLarge
+		return nil, mxmodel.ErrImagePackTooLarge
 	}
 
 	// Validate structure and collect media references before downloading anything.
 	paths := make(map[id.ContentURIString]string)
 	var sources []imagePackMediaSource
 	assignPath := func(uri id.ContentURIString, file *event.EncryptedFileInfo) (string, error) {
-		if !validPackMXC(uri) {
-			return "", ErrImagePackInvalid
+		if !mxmodel.ValidPackMXC(uri) {
+			return "", mxmodel.ErrImagePackInvalid
 		}
 		if name, exists := paths[uri]; exists {
 			return name, nil
 		}
 		if len(sources) == imagePackFileLimit {
-			return "", ErrImagePackTooLarge
+			return "", mxmodel.ErrImagePackTooLarge
 		}
 		name := fmt.Sprintf("media/%04d", len(sources)+1)
 		paths[uri] = name
@@ -131,7 +126,7 @@ func exportImagePackZIPWithProgress(ctx context.Context, raw jsontext.Value, fet
 		}
 		uri, ok := value.(string)
 		if !ok {
-			return ErrImagePackInvalid
+			return mxmodel.ErrImagePackInvalid
 		}
 		name, err := assignPath(id.ContentURIString(uri), nil)
 		if err == nil {
@@ -142,7 +137,7 @@ func exportImagePackZIPWithProgress(ctx context.Context, raw jsontext.Value, fet
 	if rawPack, exists := manifest["pack"]; exists {
 		pack, ok := rawPack.(map[string]any)
 		if !ok {
-			return nil, ErrImagePackInvalid
+			return nil, mxmodel.ErrImagePackInvalid
 		}
 		if err := rewriteURL(pack, "avatar_url"); err != nil {
 			return nil, fmt.Errorf("avatar: %w", err)
@@ -150,14 +145,14 @@ func exportImagePackZIPWithProgress(ctx context.Context, raw jsontext.Value, fet
 	}
 	for _, shortcode := range slices.Sorted(maps.Keys(images)) {
 		if !exportableImagePackShortcode(shortcode) {
-			return nil, fmt.Errorf("%s: %w", shortcode, ErrImagePackInvalid)
+			return nil, fmt.Errorf("%s: %w", shortcode, mxmodel.ErrImagePackInvalid)
 		}
 		img, ok := images[shortcode].(map[string]any)
 		if !ok {
-			return nil, ErrImagePackInvalid
+			return nil, mxmodel.ErrImagePackInvalid
 		}
 		if _, exists := img["url"]; !exists {
-			return nil, fmt.Errorf("%s: %w", shortcode, ErrImagePackInvalid)
+			return nil, fmt.Errorf("%s: %w", shortcode, mxmodel.ErrImagePackInvalid)
 		}
 		if err := rewriteURL(img, "url"); err != nil {
 			return nil, fmt.Errorf("%s: %w", shortcode, err)
@@ -170,7 +165,7 @@ func exportImagePackZIPWithProgress(ctx context.Context, raw jsontext.Value, fet
 				}
 				var file event.EncryptedFileInfo
 				if err := json.Unmarshal(encRaw, &file); err != nil {
-					return nil, fmt.Errorf("%s thumbnail: %w", shortcode, ErrImagePackInvalid)
+					return nil, fmt.Errorf("%s thumbnail: %w", shortcode, mxmodel.ErrImagePackInvalid)
 				}
 				name, err := assignPath(file.URL, &file)
 				if err != nil {
@@ -267,15 +262,15 @@ func fetchImagePackMedia(ctx context.Context, sources []imagePackMediaSource, fe
 				return fmt.Errorf("%s: %w", source.uri, err)
 			}
 			if len(image) > media.MaxImageDownloadBytes {
-				return ErrImagePackTooLarge
+				return mxmodel.ErrImagePackTooLarge
 			}
 			if len(image) == 0 {
-				return ErrImagePackInvalid
+				return mxmodel.ErrImagePackInvalid
 			}
 			mu.Lock()
 			defer mu.Unlock()
 			if total += int64(len(image)); total > imagePackMediaLimit {
-				return ErrImagePackTooLarge
+				return mxmodel.ErrImagePackTooLarge
 			}
 			images[idx], mimeTypes[idx] = image, mimeType
 			done++

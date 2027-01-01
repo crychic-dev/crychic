@@ -15,11 +15,11 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
-func policyServerTestApp(t *testing.T, details *matrix.RoomDetails, hooks *roomSettingsTestHooks) *nsgotest.App {
+func policyServerTestApp(t *testing.T, details *mxmodel.RoomDetails, hooks *roomSettingsTestHooks) *nsgotest.App {
 	t.Helper()
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -49,17 +49,17 @@ func TestPolicyServerRowSetsAndTurnsOff(t *testing.T) {
 	var set []string
 	unset := 0
 	hooks := &roomSettingsTestHooks{
-		caps: func(id.RoomID) matrix.RoomSettingsCaps {
-			return matrix.RoomSettingsCaps{CanSetPolicyServer: true}
+		caps: func(id.RoomID) mxmodel.RoomSettingsCaps {
+			return mxmodel.RoomSettingsCaps{CanSetPolicyServer: true}
 		},
-		setPolicyServer: func(_ context.Context, rid id.RoomID, server string) (matrix.RoomPolicyServer, error) {
+		setPolicyServer: func(_ context.Context, rid id.RoomID, server string) (mxmodel.RoomPolicyServer, error) {
 			mu.Lock()
 			defer mu.Unlock()
 			if rid != room {
 				t.Errorf("set on %s", rid)
 			}
 			set = append(set, server)
-			return matrix.RoomPolicyServer{Server: "policy.example.org", Key: "key"}, nil
+			return mxmodel.RoomPolicyServer{Server: "policy.example.org", Key: "key"}, nil
 		},
 		unsetPolicyServer: func(context.Context, id.RoomID) error {
 			mu.Lock()
@@ -68,7 +68,7 @@ func TestPolicyServerRowSetsAndTurnsOff(t *testing.T) {
 			return nil
 		},
 	}
-	app := policyServerTestApp(t, &matrix.RoomDetails{ID: room, Name: "Room", JoinRule: "invite"}, hooks)
+	app := policyServerTestApp(t, &mxmodel.RoomDetails{ID: room, Name: "Room", JoinRule: "invite"}, hooks)
 
 	app.Find("role:dialog Details >> text:Policy Server")
 	if app.Exists("id:policy-server-save") || app.Exists("id:policy-server-remove") {
@@ -103,11 +103,11 @@ func TestPolicyServerRowSetsAndTurnsOff(t *testing.T) {
 func TestPolicyServerRowReadOnly(t *testing.T) {
 	const room = id.RoomID("!room:example.org")
 	hooks := &roomSettingsTestHooks{
-		caps: func(id.RoomID) matrix.RoomSettingsCaps {
-			return matrix.RoomSettingsCaps{CanEditName: true}
+		caps: func(id.RoomID) mxmodel.RoomSettingsCaps {
+			return mxmodel.RoomSettingsCaps{CanEditName: true}
 		},
 	}
-	app := policyServerTestApp(t, &matrix.RoomDetails{ID: room, Name: "Room", JoinRule: "invite", PolicyServer: "policy.example.org"}, hooks)
+	app := policyServerTestApp(t, &mxmodel.RoomDetails{ID: room, Name: "Room", JoinRule: "invite", PolicyServer: "policy.example.org"}, hooks)
 	app.Find("role:dialog Details >> text:Policy Server")
 	app.Find("role:dialog Details >> text:policy.example.org")
 	if app.Exists("role:dialog Details >> role:textbox") {
@@ -118,11 +118,11 @@ func TestPolicyServerRowReadOnly(t *testing.T) {
 func TestPolicyServerRowHiddenWithoutServer(t *testing.T) {
 	const room = id.RoomID("!room:example.org")
 	hooks := &roomSettingsTestHooks{
-		caps: func(id.RoomID) matrix.RoomSettingsCaps {
-			return matrix.RoomSettingsCaps{CanEditName: true}
+		caps: func(id.RoomID) mxmodel.RoomSettingsCaps {
+			return mxmodel.RoomSettingsCaps{CanEditName: true}
 		},
 	}
-	app := policyServerTestApp(t, &matrix.RoomDetails{ID: room, Name: "Room", JoinRule: "invite"}, hooks)
+	app := policyServerTestApp(t, &mxmodel.RoomDetails{ID: room, Name: "Room", JoinRule: "invite"}, hooks)
 	if app.Exists("role:dialog Details >> text:Policy Server") {
 		t.Fatal("policy server row shown for a room without one")
 	}
@@ -130,10 +130,10 @@ func TestPolicyServerRowHiddenWithoutServer(t *testing.T) {
 
 func TestFormatPolicyServerError(t *testing.T) {
 	en := locales.In("en")
-	if got := formatPolicyServerError(en, "x", matrix.ErrPolicyServerName); got != "Enter a server name, such as example.org" {
+	if got := formatPolicyServerError(en, "x", mxmodel.ErrPolicyServerName); got != "Enter a server name, such as example.org" {
 		t.Errorf("bad name = %q", got)
 	}
-	if got := formatPolicyServerError(en, "chat.example.org", fmt.Errorf("lookup: %w", matrix.ErrPolicyServerNoKey)); got != "chat.example.org is not a policy server" {
+	if got := formatPolicyServerError(en, "chat.example.org", fmt.Errorf("lookup: %w", mxmodel.ErrPolicyServerNoKey)); got != "chat.example.org is not a policy server" {
 		t.Errorf("no key = %q", got)
 	}
 }

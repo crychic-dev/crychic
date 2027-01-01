@@ -11,7 +11,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -93,7 +93,7 @@ func paletteBlockFromRoom(r state.Room) paletteBlock {
 	}
 }
 
-func paletteBlockFromUser(u matrix.DirectoryUser) paletteBlock {
+func paletteBlockFromUser(u mxmodel.DirectoryUser) paletteBlock {
 	label := u.DisplayName
 	if label == "" {
 		label = string(u.UserID)

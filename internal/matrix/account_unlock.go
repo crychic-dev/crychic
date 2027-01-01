@@ -11,6 +11,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/custody"
 	"crychic/internal/dbguard"
+	"crychic/internal/matrix/mxmodel"
 )
 
 func selectAvailableAccount(reg *config.AccountRegistry, sessions []*AccountSession) {
@@ -40,7 +41,7 @@ func (m *AccountManager) RetryUnlock(ctx context.Context, accountID string) erro
 	}
 	if !slices.ContainsFunc(m.registry.Accounts, func(e config.AccountEntry) bool { return e.ID == accountID }) {
 		m.mu.Unlock()
-		return ErrAccountNotFound
+		return mxmodel.ErrAccountNotFound
 	}
 	if m.unlocking == nil {
 		m.unlocking = make(map[string]bool)
@@ -157,7 +158,7 @@ func (m *AccountManager) unregisterUnopened(ctx context.Context, accountID strin
 	reg := m.registry.Clone()
 	reg.Accounts = slices.DeleteFunc(reg.Accounts, func(e config.AccountEntry) bool { return e.ID == accountID })
 	if len(reg.Accounts) == len(m.registry.Accounts) {
-		return ErrAccountNotFound
+		return mxmodel.ErrAccountNotFound
 	}
 	reg.Normalize()
 	selectAvailableAccount(&reg, m.sessions)

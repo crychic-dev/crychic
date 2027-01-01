@@ -10,7 +10,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
 )
@@ -29,18 +29,18 @@ func (a *App) adminSessionsGroup(cx *core.Scope, userID id.UserID) core.Node {
 		}
 		whois = a.matrix.AdminWhois
 	}
-	sessions := core.NewSignal[*[]matrix.WhoisSession](cx, nil)
-	runScopedOpResult(cx, scopedOpResultOptions[*[]matrix.WhoisSession]{
+	sessions := core.NewSignal[*[]mxmodel.WhoisSession](cx, nil)
+	runScopedOpResult(cx, scopedOpResultOptions[*[]mxmodel.WhoisSession]{
 		CancelOnDispose: true,
 		Guard:           a.sameMatrix(a.matrix),
-		Work: func(ctx context.Context) (*[]matrix.WhoisSession, error) {
+		Work: func(ctx context.Context) (*[]mxmodel.WhoisSession, error) {
 			list, ok, err := whois(ctx, userID)
 			if !ok {
 				return nil, err
 			}
 			return &list, err
 		},
-		OnDone: func(list *[]matrix.WhoisSession, err error) {
+		OnDone: func(list *[]mxmodel.WhoisSession, err error) {
 			if err == nil {
 				sessions.Set(list)
 			}
@@ -65,7 +65,7 @@ func (a *App) adminSessionsGroup(cx *core.Scope, userID id.UserID) core.Node {
 	}
 }
 
-func whoisSessionSubtitle(cx *core.Scope, ws matrix.WhoisSession) string {
+func whoisSessionSubtitle(cx *core.Scope, ws mxmodel.WhoisSession) string {
 	var parts []string
 	if ws.IP != "" {
 		parts = append(parts, ws.IP)

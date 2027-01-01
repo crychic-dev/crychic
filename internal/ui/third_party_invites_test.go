@@ -14,13 +14,13 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/identity"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/roomstate"
 	"crychic/internal/state"
 )
 
-func newPendingInvitesTestApp(t *testing.T, caps matrix.RoomModerationCaps, revokeErr error) (*App, *nsgotest.App, func() []string) {
+func newPendingInvitesTestApp(t *testing.T, caps mxmodel.RoomModerationCaps, revokeErr error) (*App, *nsgotest.App, func() []string) {
 	t.Helper()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	var mu sync.Mutex
@@ -38,7 +38,7 @@ func newPendingInvitesTestApp(t *testing.T, caps matrix.RoomModerationCaps, revo
 			defer mu.Unlock()
 			return slices.Clone(pending)
 		},
-		caps: func(id.RoomID) matrix.RoomModerationCaps { return caps },
+		caps: func(id.RoomID) mxmodel.RoomModerationCaps { return caps },
 		revoke: func(_ context.Context, roomID id.RoomID, token string) error {
 			mu.Lock()
 			defer mu.Unlock()
@@ -61,7 +61,7 @@ func newPendingInvitesTestApp(t *testing.T, caps matrix.RoomModerationCaps, revo
 }
 
 func TestPendingThirdPartyInvitesDialogAndRevoke(t *testing.T) {
-	a, app, calls := newPendingInvitesTestApp(t, matrix.RoomModerationCaps{CanInvite: true}, nil)
+	a, app, calls := newPendingInvitesTestApp(t, mxmodel.RoomModerationCaps{CanInvite: true}, nil)
 
 	requireTexts(t, app, "2 pending invitations")
 	app.Press("id:members-pending-invites")
@@ -84,7 +84,7 @@ func TestPendingThirdPartyInvitesDialogAndRevoke(t *testing.T) {
 }
 
 func TestPendingThirdPartyInvitesHidesRevokeWithoutPermission(t *testing.T) {
-	_, app, _ := newPendingInvitesTestApp(t, matrix.RoomModerationCaps{CanInvite: false}, nil)
+	_, app, _ := newPendingInvitesTestApp(t, mxmodel.RoomModerationCaps{CanInvite: false}, nil)
 
 	app.Press("id:members-pending-invites")
 	app.Settle()
@@ -95,7 +95,7 @@ func TestPendingThirdPartyInvitesHidesRevokeWithoutPermission(t *testing.T) {
 }
 
 func TestPendingThirdPartyInvitesRevokeFailureKeepsRow(t *testing.T) {
-	_, app, calls := newPendingInvitesTestApp(t, matrix.RoomModerationCaps{CanInvite: true}, errors.New("forbidden"))
+	_, app, calls := newPendingInvitesTestApp(t, mxmodel.RoomModerationCaps{CanInvite: true}, errors.New("forbidden"))
 
 	app.Press("id:members-pending-invites")
 	app.Settle()

@@ -12,9 +12,9 @@ import (
 
 	"crychic/internal/connstate"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
@@ -82,12 +82,12 @@ func (a *App) isUserDeckOpen() bool {
 // accountHubContent renders the unified account hub shared by the desktop
 // account popover and the mobile bottom control deck.
 func (a *App) accountHubContent(cx *core.Scope, closeHub func(), inDeck bool) core.Node {
-	itemsFn := func() []matrix.AccountSummary {
+	itemsFn := func() []mxmodel.AccountSummary {
 		if a.accounts != nil {
 			return a.accountSummaries()
 		}
 		a.observePresence()
-		local := matrix.AccountSummary{ID: "local", Active: true}
+		local := mxmodel.AccountSummary{ID: "local", Active: true}
 		withAccountStore(a, func(st *state.Store) {
 			local.UserID = st.Account.UserID
 			local.HomeserverURL = st.Account.HomeserverURL
@@ -98,7 +98,7 @@ func (a *App) accountHubContent(cx *core.Scope, closeHub func(), inDeck bool) co
 			local.SyncStatus = st.Account.SyncStatus
 			local.Presence = st.Presence[local.UserID]
 		})
-		return []matrix.AccountSummary{local}
+		return []mxmodel.AccountSummary{local}
 	}
 
 	divider := func() core.Node {
@@ -321,7 +321,7 @@ func (a *App) accountHubContent(cx *core.Scope, closeHub func(), inDeck bool) co
 					core.View{
 						Style: core.Style{Direction: core.Column, Gap: kit.Pt(cx, 2)},
 						Children: []core.Node{
-							core.Each(itemsFn, accountRowKey, func(rowCx *core.Scope, item func() matrix.AccountSummary, _ func() int) core.Node {
+							core.Each(itemsFn, accountRowKey, func(rowCx *core.Scope, item func() mxmodel.AccountSummary, _ func() int) core.Node {
 								return a.accountSwitcherRow(rowCx, item, closeHub, multiAccount, surfaceColor)
 							}),
 						},

@@ -12,6 +12,7 @@ import (
 	"crychic/internal/matrix/uia"
 
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 )
 
 const loginTokenDialogSel = "role:dialog Log In on Another Device"
@@ -37,15 +38,15 @@ func TestLoginTokenDialogShowsCodeAndExpiry(t *testing.T) {
 	var calls []*uia.Auth
 	a, app := newDevicesTestApp(t, withLoginTokenCaps(true), func(a *App) {
 		a.nowFn = func() time.Time { return now }
-		a.generateLoginTokenFn = func(_ context.Context, auth *uia.Auth) (matrix.LoginToken, error) {
+		a.generateLoginTokenFn = func(_ context.Context, auth *uia.Auth) (mxmodel.LoginToken, error) {
 			calls = append(calls, auth)
 			switch {
 			case auth == nil:
-				return matrix.LoginToken{}, &uia.RequiredError{Session: "S", PasswordFlow: true}
+				return mxmodel.LoginToken{}, &uia.RequiredError{Session: "S", PasswordFlow: true}
 			case auth.Password != "pw":
-				return matrix.LoginToken{}, &uia.RequiredError{Session: "S", PasswordFlow: true, Rejected: true}
+				return mxmodel.LoginToken{}, &uia.RequiredError{Session: "S", PasswordFlow: true, Rejected: true}
 			}
-			return matrix.LoginToken{Token: "CODE-" + string(rune('A'+len(calls))), ExpiresAt: now.Add(2 * time.Minute)}, nil
+			return mxmodel.LoginToken{Token: "CODE-" + string(rune('A'+len(calls))), ExpiresAt: now.Add(2 * time.Minute)}, nil
 		}
 	})
 	requireTexts(t, app, "Log In on Another Device", "Get a one-time code for a new device")
@@ -115,12 +116,12 @@ func TestLoginTokenDialogErrors(t *testing.T) {
 		err  error
 		want string
 	}{
-		{matrix.ErrLoginTokenRateLimited, "Too many codes requested. Try again later."},
-		{matrix.ErrLoginTokenUnavailable, "This account cannot create login codes."},
+		{mxmodel.ErrLoginTokenRateLimited, "Too many codes requested. Try again later."},
+		{mxmodel.ErrLoginTokenUnavailable, "This account cannot create login codes."},
 	} {
 		_, app := newDevicesTestApp(t, withLoginTokenCaps(true), func(a *App) {
-			a.generateLoginTokenFn = func(context.Context, *uia.Auth) (matrix.LoginToken, error) {
-				return matrix.LoginToken{}, tc.err
+			a.generateLoginTokenFn = func(context.Context, *uia.Auth) (mxmodel.LoginToken, error) {
+				return mxmodel.LoginToken{}, tc.err
 			}
 		})
 		app.Press("id:devices-login-token")

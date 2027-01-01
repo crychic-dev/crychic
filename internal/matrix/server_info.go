@@ -31,6 +31,7 @@ import (
 	"crychic/internal/hicli"
 	"crychic/internal/matrix/calls"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/msc"
 	"crychic/internal/netproxy"
 )
@@ -51,7 +52,7 @@ type ServerInfo struct {
 	Discovery      *ServerDiscovery
 	Software       *ServerSoftware
 	Versions       *ServerVersions
-	Capabilities   *ServerCapabilityInfo
+	Capabilities   *mxmodel.ServerCapabilityInfo
 	RTC            ServerRTC
 	Auth           *ServerAuth
 	Support        *ServerSupport
@@ -121,25 +122,6 @@ type ServerVersions struct {
 	UnstableFeatures []string
 	// SlidingSync says whether hicli syncs with MSC4186 on this server.
 	SlidingSync bool
-}
-
-type ServerRoomVersion struct {
-	Version string
-	Stable  bool
-}
-
-// ServerCapabilityInfo is what /capabilities and the media config allow this account.
-type ServerCapabilityInfo struct {
-	ForgetForcedUponLeave bool
-	DefaultRoomVersion    string
-	// RoomVersions is sorted with numbered versions first, in numeric order.
-	RoomVersions    []ServerRoomVersion
-	ChangePassword  bool
-	SetDisplayName  bool
-	SetAvatar       bool
-	ThreePIDChanges bool
-	// UploadSizeLimit is in bytes, or 0 when unknown.
-	UploadSizeLimit int64
 }
 
 type ServerAuth struct {
@@ -632,12 +614,12 @@ func serverVersionsFrom(resp *mautrix.RespVersions) *ServerVersions {
 	return out
 }
 
-func serverCapabilityInfoFrom(caps *mautrix.RespCapabilities, parsed ServerCapabilities) *ServerCapabilityInfo {
+func serverCapabilityInfoFrom(caps *mautrix.RespCapabilities, parsed ServerCapabilities) *mxmodel.ServerCapabilityInfo {
 	var c mautrix.Capabilities
 	if caps != nil && caps.Capabilities != nil {
 		c = *caps.Capabilities
 	}
-	out := &ServerCapabilityInfo{
+	out := &mxmodel.ServerCapabilityInfo{
 		ForgetForcedUponLeave: parsed.ForgetForcedUponLeave,
 		ChangePassword:        c.ChangePassword.IsEnabled(),
 		SetDisplayName:        parsed.CanSetDisplayName,
@@ -648,9 +630,9 @@ func serverCapabilityInfoFrom(caps *mautrix.RespCapabilities, parsed ServerCapab
 	if rv := c.RoomVersions; rv != nil {
 		out.DefaultRoomVersion = rv.Default
 		for v, stability := range rv.Available {
-			out.RoomVersions = append(out.RoomVersions, ServerRoomVersion{Version: v, Stable: stability == mautrix.CapRoomVersionStable})
+			out.RoomVersions = append(out.RoomVersions, mxmodel.ServerRoomVersion{Version: v, Stable: stability == mautrix.CapRoomVersionStable})
 		}
-		slices.SortFunc(out.RoomVersions, func(a, b ServerRoomVersion) int {
+		slices.SortFunc(out.RoomVersions, func(a, b mxmodel.ServerRoomVersion) int {
 			return compareRoomVersions(a.Version, b.Version)
 		})
 	}
@@ -780,7 +762,7 @@ func serverSupportFrom(wk *wellKnownSupport) *ServerSupport {
 func (s *Service) UIAPageURL(e *uia.RequiredError) string {
 	if e == nil {
 		return ""
-	} else if IsWebURL(e.ApprovalURL) {
+	} else if mxmodel.IsWebURL(e.ApprovalURL) {
 		return e.ApprovalURL
 	} else if s.client == nil || s.client.Client == nil {
 		return ""

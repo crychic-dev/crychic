@@ -14,6 +14,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 )
 
 const (
@@ -111,7 +112,7 @@ func thirdPartyLookup[T any](ctx context.Context, cli *mautrix.Client, kind, pro
 // SearchBridgedUsers asks the bridges on the homeserver for remote users
 // matching query, such as a nickname on a bridged chat network, and returns
 // the Matrix users that stand for them.
-func (s *Service) SearchBridgedUsers(ctx context.Context, query string) ([]DirectoryUser, error) {
+func (s *Service) SearchBridgedUsers(ctx context.Context, query string) ([]mxmodel.DirectoryUser, error) {
 	if query == "" {
 		return nil, nil
 	}
@@ -133,7 +134,7 @@ func (s *Service) SearchBridgedUsers(ctx context.Context, query string) ([]Direc
 		names = append(names, name)
 	}
 	slices.Sort(names)
-	var out []DirectoryUser
+	var out []mxmodel.DirectoryUser
 	asked := 0
 	for _, name := range names {
 		info := protocols[name]
@@ -156,10 +157,10 @@ func (s *Service) SearchBridgedUsers(ctx context.Context, query string) ([]Direc
 				continue
 			}
 			for _, u := range users {
-				if u.UserID == "" || s.isSelfUserID(u.UserID) || slices.ContainsFunc(out, func(d DirectoryUser) bool { return d.UserID == u.UserID }) {
+				if u.UserID == "" || s.isSelfUserID(u.UserID) || slices.ContainsFunc(out, func(d mxmodel.DirectoryUser) bool { return d.UserID == u.UserID }) {
 					continue
 				}
-				out = append(out, DirectoryUser{UserID: u.UserID, DisplayName: u.Fields[field]})
+				out = append(out, mxmodel.DirectoryUser{UserID: u.UserID, DisplayName: u.Fields[field]})
 			}
 		}
 	}

@@ -14,6 +14,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -164,7 +165,7 @@ m=audio 9 UDP
 			if !msg.StatusKind.IsCall() {
 				t.Fatalf("expected StatusKind %v to report IsCall() = true", msg.StatusKind)
 			}
-			preview := BuildMessagePreview(msg, "@bob:example.org", true)
+			preview := mxmodel.BuildMessagePreview(msg, "@bob:example.org", true)
 			if preview.Kind != state.PreviewStatus || preview.Status != msg {
 				t.Fatalf("unexpected room preview for call event: %+v", preview)
 			}

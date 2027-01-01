@@ -16,16 +16,17 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
 
-func (a *App) generateLoginToken(ctx context.Context, svc *matrix.Service, auth *uia.Auth) (matrix.LoginToken, error) {
+func (a *App) generateLoginToken(ctx context.Context, svc *matrix.Service, auth *uia.Auth) (mxmodel.LoginToken, error) {
 	if a.generateLoginTokenFn != nil {
 		return a.generateLoginTokenFn(ctx, auth)
 	}
 	if svc == nil {
-		return matrix.LoginToken{}, mxerr.ErrClientUnavailable
+		return mxmodel.LoginToken{}, mxerr.ErrClientUnavailable
 	}
 	return svc.GenerateLoginToken(ctx, auth)
 }
@@ -66,7 +67,7 @@ func (a *App) openLoginTokenDialog() {
 	presentPopup(a, "login-token", struct{}{}, func(cx *core.Scope, _ func() struct{}, dismiss func()) adwPopupSpec {
 		busy := core.NewSignal(cx, false)
 		errText := core.NewSignal(cx, "")
-		token := core.NewSignal[*matrix.LoginToken](cx, nil)
+		token := core.NewSignal[*mxmodel.LoginToken](cx, nil)
 		clock := core.NewSignal(cx, time.Time{})
 		prompt := newUIAPrompt(cx)
 

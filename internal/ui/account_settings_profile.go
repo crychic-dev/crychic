@@ -13,6 +13,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
@@ -130,7 +131,7 @@ func (s *settingsProfile) ownStatus() string {
 
 func (s *settingsProfile) ownTimeZone() string {
 	tz := s.accountSnapshot().TimeZone
-	if _, ok := matrix.ParseTimeZone(tz); !ok {
+	if _, ok := mxmodel.ParseTimeZone(tz); !ok {
 		return ""
 	}
 	return tz
@@ -163,7 +164,7 @@ func (s *settingsProfile) syncProfileInputs() {
 	withAccountStore(s.app, func(st *state.Store) {
 		name = st.Account.DisplayName
 		status = st.StatusMessages[st.Account.UserID]
-		if _, ok := matrix.ParseTimeZone(st.Account.TimeZone); ok {
+		if _, ok := mxmodel.ParseTimeZone(st.Account.TimeZone); ok {
 			tz = st.Account.TimeZone
 		}
 		bio = st.Account.Bio
@@ -193,7 +194,7 @@ func (s *settingsProfile) refreshOwnTimeZone() {
 		if err != nil || !current() || !s.app.settingsOpen.GetUntracked() || s.timeZoneDirty || s.savingTimeZone.GetUntracked() {
 			return
 		}
-		if _, ok := matrix.ParseTimeZone(tz); !ok {
+		if _, ok := mxmodel.ParseTimeZone(tz); !ok {
 			tz = ""
 		}
 		s.timeZoneInput.Set(tz)
@@ -206,7 +207,7 @@ func (s *settingsProfile) refreshOwnBio() {
 		return
 	}
 	current := s.app.sameMatrix(svc)
-	startScopedOp(s.bioRefresh, 0, svc.GetOwnBio, func(bio matrix.UserBio, err error) {
+	startScopedOp(s.bioRefresh, 0, svc.GetOwnBio, func(bio mxmodel.UserBio, err error) {
 		if err != nil || !current() || !s.app.settingsOpen.GetUntracked() || s.bioDirty || s.savingBio.GetUntracked() {
 			return
 		}
@@ -320,10 +321,10 @@ func (s *settingsProfile) saveTimeZone(raw string) {
 	}
 	next := strings.TrimSpace(raw)
 	if next != "" {
-		if _, ok := matrix.ParseTimeZone(next); !ok {
+		if _, ok := mxmodel.ParseTimeZone(next); !ok {
 			s.timeZoneErr.Set(locales.ErrInvalidTimeZone(s.cx))
-			res := matrix.SearchTimeZonesRich(next, s.app.now(), 1)
-			if len(res.Options) > 0 || res.EmptyNote != matrix.TimeZoneNoteNone {
+			res := mxmodel.SearchTimeZonesRich(next, s.app.now(), 1)
+			if len(res.Options) > 0 || res.EmptyNote != mxmodel.TimeZoneNoteNone {
 				s.timeZoneMenuReopen.Set(s.timeZoneMenuReopen.GetUntracked() + 1)
 			}
 			return

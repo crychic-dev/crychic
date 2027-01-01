@@ -11,6 +11,7 @@ import (
 
 	"crychic/internal/hicli/database"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -113,11 +114,11 @@ func TestOpenRoomsOverCacheLimit(t *testing.T) {
 	for i := range maxLoadedRoomsInMemory + 2 {
 		rid := id.RoomID(fmt.Sprintf("!%d:x", i))
 		rooms = append(rooms, rid)
-		s.SetRoomView(RoomView{PaneID: string(rid), RoomID: rid, Visible: i%2 == 0})
+		s.SetRoomView(mxmodel.RoomView{PaneID: string(rid), RoomID: rid, Visible: i%2 == 0})
 		s.store.Members[rid] = []state.Member{{UserID: "@alice:x"}}
 		s.openRoom(rid)
 	}
-	s.SetRoomView(RoomView{PaneID: "duplicate", RoomID: rooms[0]})
+	s.SetRoomView(mxmodel.RoomView{PaneID: "duplicate", RoomID: rooms[0]})
 	s.ClearRoomView(string(rooms[0]))
 	for _, rid := range rooms {
 		if !timelineLoaded(s, rid) || len(s.store.Members[rid]) == 0 {

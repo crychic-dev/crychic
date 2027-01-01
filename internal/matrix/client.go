@@ -33,6 +33,7 @@ import (
 	"crychic/internal/dbguard"
 	"crychic/internal/matrix/calls"
 	"crychic/internal/matrix/delayed"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/sticky"
 	"crychic/internal/netfault"
 	"crychic/internal/netproxy"
@@ -279,7 +280,7 @@ type identityHost struct{ s *Service }
 
 func (h identityHost) SelfUserID() id.UserID    { return h.s.selfUserID() }
 func (h identityHost) Notify()                  { h.s.notify() }
-func (h identityHost) IsWebURL(raw string) bool { return IsWebURL(raw) }
+func (h identityHost) IsWebURL(raw string) bool { return mxmodel.IsWebURL(raw) }
 func (h identityHost) UpdateAccountData(ctx context.Context, typ string, build func(jsontext.Value) (any, bool, error)) error {
 	return h.s.updateAccountData(ctx, typ, build)
 }

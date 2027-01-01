@@ -12,14 +12,14 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
 func TestDetailsAvatarFollowsRoomList(t *testing.T) {
 	const room = id.RoomID("!avatar:example.org")
 	a, app := newDetailsNavTestApp(t, &state.Room{ID: room, Name: "Lounge"})
-	a.showRoomDetails(a.rootCx, room, detailsPageMain, &matrix.RoomDetails{ID: room, Name: "Lounge"})
+	a.showRoomDetails(a.rootCx, room, detailsPageMain, &mxmodel.RoomDetails{ID: room, Name: "Lounge"})
 	app.Settle()
 	update := func(mxc id.ContentURIString) {
 		a.store.WithLock(func(st *state.Store) { st.Rooms[room].AvatarMXC = mxc })
@@ -77,7 +77,7 @@ func TestDetailsAvatarOpensReadOnlyLightbox(t *testing.T) {
 			app.Advance(0)
 			a.postToRoot(func(cx *core.Scope) {
 				a.openDetailsPage(cx, roomID, detailsPageMain)
-				a.detailsData.Set(&matrix.RoomDetails{ID: roomID, Name: tc.label, Abbr: tc.label[:1], IsSpace: tc.isSpace, AvatarMXC: avatarMXC})
+				a.detailsData.Set(&mxmodel.RoomDetails{ID: roomID, Name: tc.label, Abbr: tc.label[:1], IsSpace: tc.isSpace, AvatarMXC: avatarMXC})
 			})
 			app.Settle()
 
@@ -129,7 +129,7 @@ func TestRoomDetailsSubpages(t *testing.T) {
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 700))
 	app.Advance(0)
 
-	details := &matrix.RoomDetails{
+	details := &mxmodel.RoomDetails{
 		ID:                room,
 		Name:              "Pages",
 		Abbr:              "P",
@@ -208,7 +208,7 @@ func TestRoomDetailsTagsPage(t *testing.T) {
 	app.Advance(0)
 	a.postToRoot(func(cx *core.Scope) {
 		a.openDetailsPage(cx, room, detailsPageMain)
-		a.detailsData.Set(&matrix.RoomDetails{ID: room, Name: "Desk", Abbr: "D"})
+		a.detailsData.Set(&mxmodel.RoomDetails{ID: room, Name: "Desk", Abbr: "D"})
 	})
 	app.Settle()
 
@@ -232,7 +232,7 @@ func TestRoomDetailsDeduplicatesYourRole(t *testing.T) {
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 700))
 	app.Advance(0)
 
-	details := &matrix.RoomDetails{
+	details := &mxmodel.RoomDetails{
 		ID:             room,
 		Name:           "Role Room",
 		Abbr:           "RR",
@@ -251,12 +251,12 @@ func TestRoomDetailsDeduplicatesYourRole(t *testing.T) {
 
 	// With a Permissions subpage, Permissions shows the role and Your Role is not repeated.
 	a.roomSettingsHooks = &roomSettingsTestHooks{
-		getPowerLevels: func(id.RoomID) matrix.RoomPowerLevelsSnapshot {
-			return matrix.RoomPowerLevelsSnapshot{}
+		getPowerLevels: func(id.RoomID) mxmodel.RoomPowerLevelsSnapshot {
+			return mxmodel.RoomPowerLevelsSnapshot{}
 		},
 	}
 	a.postToRoot(func(cx *core.Scope) {
-		a.detailsData.Set(&matrix.RoomDetails{
+		a.detailsData.Set(&mxmodel.RoomDetails{
 			ID:             room,
 			Name:           "Role Room",
 			Abbr:           "RR",
@@ -288,7 +288,7 @@ func TestRoomDetailsDeduplicatesSingleReadOnlyPrimaryAlias(t *testing.T) {
 
 	a.postToRoot(func(cx *core.Scope) {
 		a.openDetailsPage(cx, room, detailsPageMain)
-		a.detailsData.Set(&matrix.RoomDetails{
+		a.detailsData.Set(&mxmodel.RoomDetails{
 			ID:             room,
 			Name:           "Only",
 			Abbr:           "O",

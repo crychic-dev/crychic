@@ -19,6 +19,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
@@ -26,7 +27,7 @@ import (
 // accountSummaryUnread merges highlights, invites, and regular notifications
 // into one total without double-counting highlights already included in
 // UnreadNotifs.
-func accountSummaryUnread(sum matrix.AccountSummary) (total int, highlight bool) {
+func accountSummaryUnread(sum mxmodel.AccountSummary) (total int, highlight bool) {
 	return max(sum.UnreadNotifs, sum.UnreadHighlights) + sum.InviteCount, sum.UnreadHighlights+sum.InviteCount > 0
 }
 
@@ -314,7 +315,7 @@ func (a *App) userAccountChip(cx *core.Scope) core.Node {
 	}
 }
 
-func (a *App) accountSwitcherRow(cx *core.Scope, item func() matrix.AccountSummary, closePopover func(), multiAccount func() bool, surfaceColor func() core.Color) core.Node {
+func (a *App) accountSwitcherRow(cx *core.Scope, item func() mxmodel.AccountSummary, closePopover func(), multiAccount func() bool, surfaceColor func() core.Color) core.Node {
 	if core.Untracked(cx, func() bool { return item().Locked }) {
 		return a.lockedAccountRow(cx, item, closePopover)
 	}
@@ -527,14 +528,14 @@ func (a *App) accountSwitcherRow(cx *core.Scope, item func() matrix.AccountSumma
 }
 
 // Rebuild the row on unlock so it binds to the newly opened avatar service.
-func accountRowKey(s matrix.AccountSummary) string {
+func accountRowKey(s mxmodel.AccountSummary) string {
 	if s.Locked {
 		return "locked:" + s.ID
 	}
 	return s.ID
 }
 
-func (a *App) lockedAccountRow(cx *core.Scope, item func() matrix.AccountSummary, closePopover func()) core.Node {
+func (a *App) lockedAccountRow(cx *core.Scope, item func() mxmodel.AccountSummary, closePopover func()) core.Node {
 	accountID := core.Untracked(cx, func() string { return item().ID })
 	primary := func() string {
 		s := item()
@@ -728,7 +729,7 @@ func (a *App) lockedAccountsView(cx *core.Scope) core.Node {
 			core.View{
 				Style: core.Style{Direction: core.Column, Gap: kit.Pt(cx, 2)},
 				Children: []core.Node{
-					core.Each(a.accountSummaries, accountRowKey, func(rowCx *core.Scope, item func() matrix.AccountSummary, _ func() int) core.Node {
+					core.Each(a.accountSummaries, accountRowKey, func(rowCx *core.Scope, item func() mxmodel.AccountSummary, _ func() int) core.Node {
 						return a.lockedAccountRow(rowCx, item, nil)
 					}),
 				},

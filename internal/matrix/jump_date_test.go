@@ -17,6 +17,7 @@ import (
 
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -163,9 +164,9 @@ func TestJumpToDateErrors(t *testing.T) {
 		want   error
 		verbat string
 	}{
-		{name: "not found", hs: &jumpDateHomeserver{}, want: ErrJumpDateNoMessages},
-		{name: "unrecognized", hs: &jumpDateHomeserver{tsStatus: http.StatusNotFound, tsBody: `{"errcode":"M_UNRECOGNIZED","error":"Unrecognized request"}`}, want: ErrJumpDateUnsupported},
-		{name: "bare 404", hs: &jumpDateHomeserver{tsStatus: http.StatusNotFound, tsBody: "<html>Not Found</html>"}, want: ErrJumpDateUnsupported},
+		{name: "not found", hs: &jumpDateHomeserver{}, want: mxmodel.ErrJumpDateNoMessages},
+		{name: "unrecognized", hs: &jumpDateHomeserver{tsStatus: http.StatusNotFound, tsBody: `{"errcode":"M_UNRECOGNIZED","error":"Unrecognized request"}`}, want: mxmodel.ErrJumpDateUnsupported},
+		{name: "bare 404", hs: &jumpDateHomeserver{tsStatus: http.StatusNotFound, tsBody: "<html>Not Found</html>"}, want: mxmodel.ErrJumpDateUnsupported},
 		{name: "forbidden", hs: &jumpDateHomeserver{tsStatus: http.StatusForbidden, tsBody: `{"errcode":"M_FORBIDDEN","error":"You are not in this room"}`}, verbat: "You are not in this room"},
 	}
 	for _, tc := range cases {
@@ -175,7 +176,7 @@ func TestJumpToDateErrors(t *testing.T) {
 			if tc.want != nil && !errors.Is(err, tc.want) {
 				t.Fatalf("err = %v, want %v", err, tc.want)
 			}
-			if tc.verbat != "" && (err == nil || !strings.Contains(err.Error(), tc.verbat) || errors.Is(err, ErrJumpDateUnsupported) || errors.Is(err, ErrJumpDateNoMessages)) {
+			if tc.verbat != "" && (err == nil || !strings.Contains(err.Error(), tc.verbat) || errors.Is(err, mxmodel.ErrJumpDateUnsupported) || errors.Is(err, mxmodel.ErrJumpDateNoMessages)) {
 				t.Fatalf("err = %v, want homeserver error containing %q", err, tc.verbat)
 			}
 			if target := focusedTarget(svc); target != "" {

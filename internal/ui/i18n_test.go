@@ -19,7 +19,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/config/configtest"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -736,7 +736,7 @@ func TestPseudoLocaleCoversInvitesAndNotificationSettings(t *testing.T) {
 	a.settingsOpen.Set(false)
 	app.Advance(0)
 
-	a.detailsData.Set(&matrix.RoomDetails{ID: joined, Name: "General"})
+	a.detailsData.Set(&mxmodel.RoomDetails{ID: joined, Name: "General"})
 	a.detailsRoom.Set(joined)
 	app.Advance(0)
 	audit("room details")

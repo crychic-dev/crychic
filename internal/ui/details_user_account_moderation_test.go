@@ -10,18 +10,18 @@ import (
 
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 )
 
 type fakeAccountModeration struct {
 	mu      sync.Mutex
 	allowed bool
-	status  matrix.AccountModeration
+	status  mxmodel.AccountModeration
 	gets    []id.UserID
 	sets    []string
 }
 
-func (f *fakeAccountModeration) GetAccountModeration(_ context.Context, userID id.UserID) (matrix.AccountModeration, bool, error) {
+func (f *fakeAccountModeration) GetAccountModeration(_ context.Context, userID id.UserID) (mxmodel.AccountModeration, bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.gets = append(f.gets, userID)
@@ -46,9 +46,9 @@ func (f *fakeAccountModeration) SetAccountSuspended(_ context.Context, userID id
 
 func TestUserDetailsAccountModeration(t *testing.T) {
 	a, app := newMutualRoomsUITestApp(t, "en-US")
-	fake := &fakeAccountModeration{allowed: true, status: matrix.AccountModeration{Suspended: true}}
+	fake := &fakeAccountModeration{allowed: true, status: mxmodel.AccountModeration{Suspended: true}}
 	a.accountModerationAPI = fake
-	openTestUserDetails(a, app, &matrix.UserDetails{UserID: "@bob:example.org", DisplayName: "Bob"})
+	openTestUserDetails(a, app, &mxmodel.UserDetails{UserID: "@bob:example.org", DisplayName: "Bob"})
 	waitUntil(t, app, "admin group shown", func() bool { return app.Exists("id:user-details-lock-account") })
 	requireTexts(t, app, "Server Administration")
 
@@ -82,7 +82,7 @@ func TestUserDetailsAccountModerationHidden(t *testing.T) {
 			a, app := newMutualRoomsUITestApp(t, "en-US")
 			fake := &fakeAccountModeration{allowed: tc.allowed}
 			a.accountModerationAPI = fake
-			openTestUserDetails(a, app, &matrix.UserDetails{UserID: tc.user, DisplayName: "Bob", IsSelf: tc.self})
+			openTestUserDetails(a, app, &mxmodel.UserDetails{UserID: tc.user, DisplayName: "Bob", IsSelf: tc.self})
 			requireTexts(t, app, "Bob")
 			app.Settle()
 			if app.Exists("id:user-details-lock-account") {

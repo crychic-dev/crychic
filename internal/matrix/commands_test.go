@@ -8,26 +8,12 @@ import (
 	"testing"
 	"time"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
+
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 )
-
-func TestParseSlashCommand(t *testing.T) {
-	t.Parallel()
-	if name, args, ok := ParseSlashCommand("/me waves hello"); !ok || name != "me" || args != "waves hello" {
-		t.Fatalf("got (%q, %q, %v)", name, args, ok)
-	}
-	if name, args, ok := ParseSlashCommand("/LEAVE"); !ok || name != "leave" || args != "" {
-		t.Fatalf("got (%q, %q, %v)", name, args, ok)
-	}
-	if _, _, ok := ParseSlashCommand("//escaped slash"); ok {
-		t.Fatalf("expected double-slash to not be parsed as command")
-	}
-	if _, _, ok := ParseSlashCommand("hello /me"); ok {
-		t.Fatalf("expected mid-message slash to not be parsed as command")
-	}
-}
 
 func TestRelatesTo(t *testing.T) {
 	t.Parallel()
@@ -35,17 +21,17 @@ func TestRelatesTo(t *testing.T) {
 	rid := id.RoomID("!r:example.org")
 	bob := &state.ReplyRef{EventID: "$orig", Sender: "@bob:example.org"}
 
-	if rel, m := s.relatesTo(rid, Relation{}); rel != nil || m != nil {
+	if rel, m := s.relatesTo(rid, mxmodel.Relation{}); rel != nil || m != nil {
 		t.Fatalf("expected no relation without a target, got %+v %+v", rel, m)
 	}
-	rel, m := s.relatesTo(rid, Relation{ReplyTo: bob})
+	rel, m := s.relatesTo(rid, mxmodel.Relation{ReplyTo: bob})
 	if rel == nil || rel.Type != "" || rel.InReplyTo == nil || rel.InReplyTo.EventID != "$orig" {
 		t.Fatalf("expected m.in_reply_to $orig, got %+v", rel)
 	}
 	if m == nil || len(m.UserIDs) != 1 || m.UserIDs[0] != "@bob:example.org" || m.Room {
 		t.Fatalf("expected mention of replied-to sender only, got %+v", m)
 	}
-	if _, m := s.relatesTo(rid, Relation{ReplyTo: &state.ReplyRef{EventID: "$orig"}}); m != nil {
+	if _, m := s.relatesTo(rid, mxmodel.Relation{ReplyTo: &state.ReplyRef{EventID: "$orig"}}); m != nil {
 		t.Fatalf("expected no mentions without a known sender, got %+v", m)
 	}
 
@@ -56,12 +42,12 @@ func TestRelatesTo(t *testing.T) {
 		st.UpsertMessageLocked(rid, &state.Message{EventID: "$a", RoomID: rid, ThreadRoot: "$root", Timestamp: time.Unix(1, 0)})
 		st.UpsertMessageLocked(rid, &state.Message{EventID: "~pending", RoomID: rid, ThreadRoot: "$root", Timestamp: time.Unix(2, 0), IsPending: true})
 	})
-	rel, m = s.relatesTo(rid, Relation{Thread: "$root"})
+	rel, m = s.relatesTo(rid, mxmodel.Relation{Thread: "$root"})
 	if rel == nil || rel.Type != event.RelThread || rel.EventID != "$root" || !rel.IsFallingBack || rel.InReplyTo == nil || rel.InReplyTo.EventID != "$a" || m != nil {
 		t.Fatalf("thread fallback = %+v %+v, want m.thread $root falling back to $a", rel, m)
 	}
 	// A reply inside a thread is a real reply.
-	rel, m = s.relatesTo(rid, Relation{Thread: "$root", ReplyTo: bob})
+	rel, m = s.relatesTo(rid, mxmodel.Relation{Thread: "$root", ReplyTo: bob})
 	if rel == nil || rel.Type != event.RelThread || rel.IsFallingBack || rel.InReplyTo == nil || rel.InReplyTo.EventID != "$orig" || m == nil {
 		t.Fatalf("thread reply = %+v %+v, want m.thread $root replying to $orig", rel, m)
 	}
@@ -115,13 +101,13 @@ func TestSlashCommandsPowerLevelsAndMute(t *testing.T) {
 
 	// Missing arg returns CmdErrUsage.
 	for _, bad := range []string{"/mute", "/unmute", "/op", "/deop", "/op @bob:example.org abc"} {
-		if _, err := svc.PrepareSlashCommand(rid, MainPaneID, bad, Relation{}); err == nil {
+		if _, err := svc.PrepareSlashCommand(rid, MainPaneID, bad, mxmodel.Relation{}); err == nil {
 			t.Fatalf("expected usage error for %q", bad)
 		}
 	}
 
 	// /mute @bob:example.org -> level -1.
-	res, err := svc.ExecuteSlashCommand(context.Background(), rid, MainPaneID, "/mute "+string(bob), Relation{})
+	res, err := svc.ExecuteSlashCommand(context.Background(), rid, MainPaneID, "/mute "+string(bob), mxmodel.Relation{})
 	if err != nil {
 		t.Fatalf("/mute: %v", err)
 	}
@@ -133,7 +119,7 @@ func TestSlashCommandsPowerLevelsAndMute(t *testing.T) {
 	}
 
 	// /unmute @bob:example.org -> level 0.
-	res, err = svc.ExecuteSlashCommand(context.Background(), rid, MainPaneID, "/unmute "+string(bob), Relation{})
+	res, err = svc.ExecuteSlashCommand(context.Background(), rid, MainPaneID, "/unmute "+string(bob), mxmodel.Relation{})
 	if err != nil {
 		t.Fatalf("/unmute: %v", err)
 	}
@@ -142,7 +128,7 @@ func TestSlashCommandsPowerLevelsAndMute(t *testing.T) {
 	}
 
 	// /op @bob:example.org -> defaults to 50.
-	res, err = svc.ExecuteSlashCommand(context.Background(), rid, MainPaneID, "/op "+string(bob), Relation{})
+	res, err = svc.ExecuteSlashCommand(context.Background(), rid, MainPaneID, "/op "+string(bob), mxmodel.Relation{})
 	if err != nil {
 		t.Fatalf("/op default: %v", err)
 	}
@@ -151,7 +137,7 @@ func TestSlashCommandsPowerLevelsAndMute(t *testing.T) {
 	}
 
 	// /op @bob:example.org 75 -> explicit 75.
-	res, err = svc.ExecuteSlashCommand(context.Background(), rid, MainPaneID, "/op "+string(bob)+" 75", Relation{})
+	res, err = svc.ExecuteSlashCommand(context.Background(), rid, MainPaneID, "/op "+string(bob)+" 75", mxmodel.Relation{})
 	if err != nil {
 		t.Fatalf("/op 75: %v", err)
 	}
@@ -160,7 +146,7 @@ func TestSlashCommandsPowerLevelsAndMute(t *testing.T) {
 	}
 
 	// /deop @bob:example.org -> resets to users_default (0).
-	res, err = svc.ExecuteSlashCommand(context.Background(), rid, MainPaneID, "/deop "+string(bob), Relation{})
+	res, err = svc.ExecuteSlashCommand(context.Background(), rid, MainPaneID, "/deop "+string(bob), mxmodel.Relation{})
 	if err != nil {
 		t.Fatalf("/deop: %v", err)
 	}
@@ -184,7 +170,7 @@ func TestSlashMembershipTargets(t *testing.T) {
 		cmd := "/" + tc.action + " " + tc.target
 		t.Run(cmd, func(t *testing.T) {
 			s := membershipTestService(t, tc.action, tc.body, 200, "{}")
-			res, err := s.ExecuteSlashCommand(t.Context(), thirdPartyRoom, MainPaneID, cmd, Relation{})
+			res, err := s.ExecuteSlashCommand(t.Context(), thirdPartyRoom, MainPaneID, cmd, mxmodel.Relation{})
 			if err != nil {
 				t.Fatal(err)
 			}

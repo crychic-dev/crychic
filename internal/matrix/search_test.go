@@ -16,7 +16,9 @@ import (
 	"time"
 
 	"crychic/internal/hicli/database"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
+
 	"github.com/liustack/sqlite/search"
 	"go.mau.fi/util/jsontime"
 	"maunium.net/go/mautrix/id"
@@ -182,7 +184,7 @@ func TestSearchLocalRelevanceOrder(t *testing.T) {
 	// though it was stored first, as history loaded afterwards is.
 	storeMessage(t, db, room, 9, "needle")
 	storeMessage(t, db, room, 8, "needle")
-	check := func(order SearchOrder, from, next string, pageSize int, want ...id.EventID) string {
+	check := func(order mxmodel.SearchOrder, from, next string, pageSize int, want ...id.EventID) string {
 		t.Helper()
 		page, err := svc.searchLocalPage(t.Context(), "needle", []id.RoomID{room}, "", order, from, pageSize)
 		if err != nil {
@@ -229,7 +231,7 @@ func TestSearchLocalPartialMatches(t *testing.T) {
 		id      id.EventID
 		partial bool
 	}
-	check := func(query string, order SearchOrder, from, next string, pageSize int, want ...hit) string {
+	check := func(query string, order mxmodel.SearchOrder, from, next string, pageSize int, want ...hit) string {
 		t.Helper()
 		page, err := svc.searchLocalPage(t.Context(), query, []id.RoomID{room}, "", order, from, pageSize)
 		if err != nil {
@@ -248,7 +250,7 @@ func TestSearchLocalPartialMatches(t *testing.T) {
 	// Fewer messages have dinner than friday, so the one with dinner fits
 	// better. Neither another room nor a soft failed message is found.
 	some := []hit{{"$3:example.org", true}, {"$2:example.org", true}}
-	for _, order := range []SearchOrder{SearchNewest, SearchRelevance} {
+	for _, order := range []mxmodel.SearchOrder{SearchNewest, SearchRelevance} {
 		next := check("friday dinner", order, "", "p0", 10, every)
 		check("friday dinner", order, next, "", 10, some...)
 		next = check("friday dinner", order, next, "p1", 1, some[0])
@@ -287,7 +289,7 @@ func TestSearchServerOrder(t *testing.T) {
 		_, _ = w.Write([]byte(`{"search_categories":{"room_events":{"count":0,"results":[]}}}`))
 	}))
 	for _, tc := range []struct {
-		order SearchOrder
+		order mxmodel.SearchOrder
 		want  string
 	}{{SearchNewest, "recent"}, {SearchRelevance, "rank"}} {
 		if _, err := svc.SearchServer(t.Context(), "needle", nil, "", tc.order, ""); err != nil {

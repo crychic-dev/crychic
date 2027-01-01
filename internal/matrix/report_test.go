@@ -12,6 +12,8 @@ import (
 	"testing"
 
 	"crychic/internal/hicli"
+	"crychic/internal/matrix/mxmodel"
+
 	"maunium.net/go/mautrix"
 )
 
@@ -95,7 +97,7 @@ func TestReportErrorClassification(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			svc, _ := reportTestService(t, tt.status, tt.body)
 			err := svc.ReportUser(context.Background(), "@bad:ex", "")
-			if got := errors.Is(err, ErrReportUnsupported); got != tt.unsupported {
+			if got := errors.Is(err, mxmodel.ErrReportUnsupported); got != tt.unsupported {
 				t.Fatalf("unsupported = %v (err %v), want %v", got, err, tt.unsupported)
 			}
 			if !tt.unsupported && err == nil {

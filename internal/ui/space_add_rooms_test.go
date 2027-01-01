@@ -12,7 +12,7 @@ import (
 
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -130,7 +130,7 @@ func TestAddRoomToSpaces(t *testing.T) {
 		if !admitMembers {
 			t.Error("space members not admitted after turning it on")
 		}
-		return errors.Join(matrix.ErrSpaceMembersNotAdmitted, errors.New("old room"))
+		return errors.Join(mxmodel.ErrSpaceMembersNotAdmitted, errors.New("old room"))
 	}
 	driver.Settle()
 

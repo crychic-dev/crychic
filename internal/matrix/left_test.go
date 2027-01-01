@@ -15,6 +15,7 @@ import (
 
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -116,7 +117,7 @@ func TestLeaveAndForget(t *testing.T) {
 			t.Fatal("wrong leave behavior")
 		}
 		if !forced {
-			result, err := svc.ExecuteSlashCommand(ctx, "!other:x", MainPaneID, "/forget !room:x", Relation{})
+			result, err := svc.ExecuteSlashCommand(ctx, "!other:x", MainPaneID, "/forget !room:x", mxmodel.Relation{})
 			if err != nil || result.FeedbackKind != CmdFeedbackForgotten || result.LeftRoom || forget.Load() != 1 {
 				t.Fatalf("forget: %+v %v (%d calls)", result, err, forget.Load())
 			}

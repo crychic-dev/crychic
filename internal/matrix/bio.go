@@ -11,43 +11,38 @@ import (
 
 	"crychic/internal/hicli/jsoncmd"
 	"crychic/internal/matrix/mxerr"
+
 	"golang.org/x/net/html"
 	"maunium.net/go/mautrix/event/extev"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/msc"
 	"crychic/internal/mxrich"
 )
 
-// UserBio carries display text and, only for the current account, editable input.
-type UserBio struct {
-	HTML       string
-	PlainText  string
-	EditSource string
+func userBio(body, source string) mxmodel.UserBio {
+	return mxmodel.UserBio{HTML: body, PlainText: mxmodel.PlainHTMLText(body), EditSource: source}
 }
 
-func userBio(body, source string) UserBio {
-	return UserBio{HTML: body, PlainText: plainHTMLText(body), EditSource: source}
-}
-
-func (s *Service) GetUserBio(ctx context.Context, userID id.UserID) (UserBio, error) {
+func (s *Service) GetUserBio(ctx context.Context, userID id.UserID) (mxmodel.UserBio, error) {
 	if bio := s.cachedProfile(userID).bio; bio != nil {
 		return *bio, nil
 	}
 	profile, err := s.fetchProfile(ctx, userID)
 	if err != nil {
-		return UserBio{}, err
+		return mxmodel.UserBio{}, err
 	}
 	return *profile.bio, nil
 }
 
-func (s *Service) GetOwnBio(ctx context.Context) (UserBio, error) {
+func (s *Service) GetOwnBio(ctx context.Context) (mxmodel.UserBio, error) {
 	if s == nil || s.client == nil || s.client.Client == nil {
-		return UserBio{}, mxerr.ErrClientUnavailable
+		return mxmodel.UserBio{}, mxerr.ErrClientUnavailable
 	}
 	uid := s.ownUserID()
 	if uid == "" {
-		return UserBio{}, mxerr.ErrNotLoggedIn
+		return mxmodel.UserBio{}, mxerr.ErrNotLoggedIn
 	}
 	return s.GetUserBio(ctx, uid)
 }
@@ -63,7 +58,7 @@ func (s *Service) SetOwnBio(ctx context.Context, bio mxrich.Draft) error {
 	if bio.IsBlank() {
 		// hicli handles nil as DELETE.
 		for _, field := range msc.Biography.Writes() {
-			if err := s.setOwnProfileField(ctx, &jsoncmd.SetProfileFieldParams{Field: field}, userProfile{bio: &UserBio{}}); err != nil {
+			if err := s.setOwnProfileField(ctx, &jsoncmd.SetProfileFieldParams{Field: field}, userProfile{bio: &mxmodel.UserBio{}}); err != nil {
 				return classifyBioError(err)
 			}
 		}
@@ -72,7 +67,7 @@ func (s *Service) SetOwnBio(ctx context.Context, bio mxrich.Draft) error {
 	// Build extensible text directly so custom :shortcode: emotes from the
 	// user's image packs expand into data-mx-emoticon <img> tags.
 	packs := s.GetCustomEmojiPacks(ctx, "")
-	rendered := BuildDraftContent(bio, true, packs, nil)
+	rendered := mxmodel.BuildDraftContent(bio, true, packs, nil)
 	sourceMD := strings.TrimSpace(bio.MarkdownText())
 	container := &extev.TextContainer{Text: make([]extev.Text, 0, 3)}
 	if rendered.FormattedBody != "" {
@@ -111,7 +106,7 @@ func (s *Service) SetOwnBio(ctx context.Context, bio mxrich.Draft) error {
 
 func classifyBioError(err error) error {
 	if mxerr.IsEndpointUnsupported(err, http.StatusMethodNotAllowed) {
-		return ErrBioUnsupported
+		return mxmodel.ErrBioUnsupported
 	}
 	return err
 }

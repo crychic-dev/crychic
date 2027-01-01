@@ -15,10 +15,10 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
@@ -674,9 +674,9 @@ func (a *App) richEditorEmojiPopover(
 							closePopover()
 						},
 						OnSelectCustom: func(pack state.CustomEmojiPack, em state.CustomEmoji) {
-							token := matrix.NewEmoteIndex(a.customEmojiPacks(roomID())).TokenFor(pack, em)
+							token := mxmodel.NewEmoteIndex(a.customEmojiPacks(roomID())).TokenFor(pack, em)
 							if token == "" {
-								token = matrix.SanitizeEmojiShortcode(em.Shortcode)
+								token = mxmodel.SanitizeEmojiShortcode(em.Shortcode)
 							}
 							handle.InsertCustomEmote(em.URL, token, em.Body)
 							closePopover()

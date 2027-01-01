@@ -15,6 +15,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -364,7 +365,7 @@ func TestPaletteDirectoryFailureDropsOnlyPreviousQuery(t *testing.T) {
 	}
 
 	// Seed Alice's first page, then use a client-less service to fail both requests.
-	directory.page.Set(matrix.DirectoryPage{Rooms: []matrix.DirectoryRoom{{RoomID: "!alice:example.org"}}, NextBatch: "more"})
+	directory.page.Set(mxmodel.DirectoryPage{Rooms: []mxmodel.DirectoryRoom{{RoomID: "!alice:example.org"}}, NextBatch: "more"})
 	if got := selectable(); !slices.Equal(got, []string{"public:!alice:example.org", "more:public"}) {
 		t.Fatalf("first page selections = %v", got)
 	}
@@ -489,7 +490,7 @@ func TestGlobalSearchBlankOpenEndedDoesNotSearchMessages(t *testing.T) {
 		text:  "hello",
 		rooms: []state.Room{{ID: "!r:ex", Name: "Hello Room"}},
 		hits:  []state.SearchHit{{EventID: "$m1", RoomID: "!r:ex", Body: "hello world"}},
-		local: []matrix.DirectoryUser{{UserID: "@hello:ex", DisplayName: "Hello"}},
+		local: []mxmodel.DirectoryUser{{UserID: "@hello:ex", DisplayName: "Hello"}},
 	})
 	for _, r := range rows {
 		if r.kind == paletteHitRow || r.section == paletteSectionMessages {
@@ -649,10 +650,10 @@ func TestPalettePeopleListsThreePIDMatchFirst(t *testing.T) {
 	rows := paletteRows(paletteInput{
 		mode:  palettePeople,
 		text:  "alice@example.org",
-		local: []matrix.DirectoryUser{{UserID: "@alice:example.org", DisplayName: "Alice"}},
-		found: []matrix.DirectoryUser{{UserID: "@bob:example.org"}},
+		local: []mxmodel.DirectoryUser{{UserID: "@alice:example.org", DisplayName: "Alice"}},
+		found: []mxmodel.DirectoryUser{{UserID: "@bob:example.org"}},
 		threePID: paletteThreePIDRows{
-			user:    &matrix.DirectoryUser{UserID: "@alice:example.org", DisplayName: "Alice"},
+			user:    &mxmodel.DirectoryUser{UserID: "@alice:example.org", DisplayName: "Alice"},
 			address: "alice@example.org",
 			action:  &act,
 		},
@@ -693,7 +694,7 @@ func TestPalettePeopleThreePIDStatusJoinsPeopleStatus(t *testing.T) {
 		t.Fatalf("status = %+v, want the lookup error when no one is found", failed)
 	}
 	if found := statusOf(paletteInput{mode: palettePeople, text: "bob@example.org",
-		found:    []matrix.DirectoryUser{{UserID: "@bob:example.org"}},
+		found:    []mxmodel.DirectoryUser{{UserID: "@bob:example.org"}},
 		threePID: paletteThreePIDRows{address: "bob@example.org", status: paletteStatus{err: "boom"}}}); found != nil {
 		t.Fatalf("status = %+v, want none when the directory found someone", found)
 	}

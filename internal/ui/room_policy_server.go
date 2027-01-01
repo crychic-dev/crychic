@@ -14,14 +14,14 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
 )
 
 // setPolicyServerFn and unsetPolicyServerFn reach the room's MSC4284
 // policy server through the test hooks when set, else through matrix.
-func (a *App) setPolicyServerFn() func(context.Context, id.RoomID, string) (matrix.RoomPolicyServer, error) {
+func (a *App) setPolicyServerFn() func(context.Context, id.RoomID, string) (mxmodel.RoomPolicyServer, error) {
 	if a.roomSettingsHooks != nil && a.roomSettingsHooks.setPolicyServer != nil {
 		return a.roomSettingsHooks.setPolicyServer
 	}
@@ -45,9 +45,9 @@ func (a *App) unsetPolicyServerFn() func(context.Context, id.RoomID) error {
 // server; other errors pass through as the homeserver wrote them.
 func formatPolicyServerError(msgs locales.Messages, server string, err error) string {
 	switch {
-	case errors.Is(err, matrix.ErrPolicyServerName):
+	case errors.Is(err, mxmodel.ErrPolicyServerName):
 		return msgs.PolicyServerInvalidName()
-	case errors.Is(err, matrix.ErrPolicyServerNoKey):
+	case errors.Is(err, mxmodel.ErrPolicyServerNoKey):
 		return msgs.PolicyServerNotFound(server)
 	default:
 		return msgs.PolicyServerSetFailed(format.MatrixError(msgs, err))
@@ -58,7 +58,7 @@ func formatPolicyServerError(msgs locales.Messages, server string, err error) st
 // server, which checks every event sent to the room for spam. Members who
 // may change it type a server name; the others see the server, when the
 // room has one.
-func (a *App) policyServerRow(cx *core.Scope, d *matrix.RoomDetails, canSet bool) core.Node {
+func (a *App) policyServerRow(cx *core.Scope, d *mxmodel.RoomDetails, canSet bool) core.Node {
 	if d == nil || d.ID == "" {
 		return nil
 	}
@@ -116,13 +116,13 @@ func (a *App) policyServerRow(cx *core.Scope, d *matrix.RoomDetails, canSet bool
 		if setFn == nil {
 			return
 		}
-		runScopedOpResult(cx, scopedOpResultOptions[matrix.RoomPolicyServer]{
+		runScopedOpResult(cx, scopedOpResultOptions[mxmodel.RoomPolicyServer]{
 			Busy:  busy,
 			Guard: a.sameMatrix(a.matrix),
-			Work: func(ctx context.Context) (matrix.RoomPolicyServer, error) {
+			Work: func(ctx context.Context) (mxmodel.RoomPolicyServer, error) {
 				return setFn(ctx, rid, server)
 			},
-			OnDone: func(policy matrix.RoomPolicyServer, err error) {
+			OnDone: func(policy mxmodel.RoomPolicyServer, err error) {
 				if err != nil {
 					a.showErrorToast(err, formatPolicyServerError(locales.For(cx), server, err))
 					return

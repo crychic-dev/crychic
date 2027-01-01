@@ -19,7 +19,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
 )
@@ -541,7 +541,7 @@ func TestDetailsAboutRendersMarkdownAndLinks(t *testing.T) {
 			app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
 			app.Advance(0)
 
-			a.detailsData.Set(&matrix.RoomDetails{
+			a.detailsData.Set(&mxmodel.RoomDetails{
 				ID:      rid,
 				Name:    "Test " + name,
 				IsSpace: isSpace,

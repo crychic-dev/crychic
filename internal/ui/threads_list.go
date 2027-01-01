@@ -14,9 +14,9 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -33,8 +33,8 @@ func (a *App) threadsSupported() bool {
 func (a *App) threadsPaneBody(cx *core.Scope) core.Node {
 	participated := core.NewSignal(cx, false)
 	unreadOnly := core.NewSignal(cx, false)
-	items := core.NewSignalFunc(cx, []matrix.ThreadListItem(nil), func(x, y []matrix.ThreadListItem) bool {
-		return slices.EqualFunc(x, y, func(p, q matrix.ThreadListItem) bool {
+	items := core.NewSignalFunc(cx, []mxmodel.ThreadListItem(nil), func(x, y []mxmodel.ThreadListItem) bool {
+		return slices.EqualFunc(x, y, func(p, q mxmodel.ThreadListItem) bool {
 			return p.Root == q.Root && p.Summary == q.Summary
 		})
 	})
@@ -67,7 +67,7 @@ func (a *App) threadsPaneBody(cx *core.Scope) core.Node {
 				if from == "" {
 					items.Set(page.Items)
 				} else {
-					items.Set(append(append([]matrix.ThreadListItem(nil), items.GetUntracked()...), page.Items...))
+					items.Set(append(append([]mxmodel.ThreadListItem(nil), items.GetUntracked()...), page.Items...))
 				}
 			})
 		}()
@@ -93,15 +93,15 @@ func (a *App) threadsPaneBody(cx *core.Scope) core.Node {
 			return st.ThreadUnread[rid][root]
 		})
 	}
-	shown := func() []matrix.ThreadListItem {
+	shown := func() []mxmodel.ThreadListItem {
 		all := items.Get()
 		if !unreadOnly.Get() {
 			return all
 		}
 		rid := a.selectedRoom.Get()
-		return readThreads(a, func(st *state.Store) []matrix.ThreadListItem {
+		return readThreads(a, func(st *state.Store) []mxmodel.ThreadListItem {
 			unread := st.ThreadUnread[rid]
-			filtered := make([]matrix.ThreadListItem, 0, min(len(all), len(unread)))
+			filtered := make([]mxmodel.ThreadListItem, 0, min(len(all), len(unread)))
 			for _, it := range all {
 				if unread[it.Root.EventID].Messages != 0 {
 					filtered = append(filtered, it)
@@ -194,8 +194,8 @@ func (a *App) threadsPaneBody(cx *core.Scope) core.Node {
 					core.View{
 						Style: core.Style{Padding: kit.EdgesXY(kit.Pt(cx, 8), kit.Pt(cx, 4)), Gap: kit.Pt(cx, 2)},
 						Children: []core.Node{
-							core.Each(shown, func(it matrix.ThreadListItem) string { return string(it.Root.EventID) },
-								func(icx *core.Scope, item func() matrix.ThreadListItem, _ func() int) core.Node {
+							core.Each(shown, func(it mxmodel.ThreadListItem) string { return string(it.Root.EventID) },
+								func(icx *core.Scope, item func() mxmodel.ThreadListItem, _ func() int) core.Node {
 									return a.threadListRow(icx, item, func() state.UnreadCounts { return unreadOf(item().Root.EventID) })
 								}),
 							core.Show{
@@ -247,12 +247,12 @@ func (a *App) threadsPaneBody(cx *core.Scope) core.Node {
 
 // threadListRow shows a thread root and its latest reply, and opens the
 // thread when pressed.
-func (a *App) threadListRow(cx *core.Scope, item func() matrix.ThreadListItem, unreadAt func() state.UnreadCounts) core.Node {
+func (a *App) threadListRow(cx *core.Scope, item func() mxmodel.ThreadListItem, unreadAt func() state.UnreadCounts) core.Node {
 	root := func() *state.Message { return item().Root }
 	latest := func() state.ReplyRef { return item().Summary.Latest }
 	rootText := func() string {
 		m := root()
-		_, text := format.MessagePreview(locales.For(cx), matrix.BuildMessagePreview(m, a.selfUserID(), false))
+		_, text := format.MessagePreview(locales.For(cx), mxmodel.BuildMessagePreview(m, a.selfUserID(), false))
 		return text
 	}
 	return core.View{
@@ -301,7 +301,7 @@ func (a *App) threadListRow(cx *core.Scope, item func() matrix.ThreadListItem, u
 							msgs := locales.For(cx)
 							p := a.roles()
 							rt := root()
-							prev := matrix.BuildMessagePreview(rt, a.selfUserID(), false)
+							prev := mxmodel.BuildMessagePreview(rt, a.selfUserID(), false)
 							_, text := format.MessagePreview(msgs, prev)
 							return a.messagePreviewDoc(rt.RoomID, rt.EventID, prev, text, p.Sidebar, p.TextSecondary)
 						},

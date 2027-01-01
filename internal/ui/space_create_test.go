@@ -12,7 +12,7 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -22,8 +22,8 @@ func TestCreateSpaceFromRail(t *testing.T) {
 			app, store, driver := newInviteTestApp(t, width, 740, func(store *state.Store) {
 				store.Rooms["!old:example.org"] = &state.Room{ID: "!old:example.org", Name: "Existing"}
 			})
-			requests := make(chan matrix.CreateRoomOptions, 1)
-			app.createRoomHook = func(_ context.Context, options matrix.CreateRoomOptions) (id.RoomID, error) {
+			requests := make(chan mxmodel.CreateRoomOptions, 1)
+			app.createRoomHook = func(_ context.Context, options mxmodel.CreateRoomOptions) (id.RoomID, error) {
 				requests <- options
 				return "!space:example.org", nil
 			}
@@ -50,7 +50,7 @@ func TestCreateSpaceFromRail(t *testing.T) {
 			driver.Press("role:dialog New Space >> role:switch")
 			driver.Press("id:create-room-submit")
 			waitUntil(t, driver, "create request", func() bool { return len(requests) == 1 })
-			if options := <-requests; options != (matrix.CreateRoomOptions{Name: "Team", Public: true, Space: true}) {
+			if options := <-requests; options != (mxmodel.CreateRoomOptions{Name: "Team", Public: true, Space: true}) {
 				t.Fatalf("options=%+v", options)
 			}
 			waitUntil(t, driver, "sync wait", func() bool { return len(driver.Query("text:Space created. Waiting for it to sync…")) == 1 })
@@ -117,8 +117,8 @@ func syncCreatedChild(app *App, store *state.Store, child *state.Room) {
 
 func TestCreateRoomInSpace(t *testing.T) {
 	app, store, driver := newSpaceCreateTestApp(t, true)
-	requests := make(chan matrix.CreateRoomOptions, 1)
-	app.createRoomHook = func(_ context.Context, options matrix.CreateRoomOptions) (id.RoomID, error) {
+	requests := make(chan mxmodel.CreateRoomOptions, 1)
+	app.createRoomHook = func(_ context.Context, options mxmodel.CreateRoomOptions) (id.RoomID, error) {
 		requests <- options
 		return testRoomID, nil
 	}
@@ -133,7 +133,7 @@ func TestCreateRoomInSpace(t *testing.T) {
 	driver.Type("role:dialog New Room >> role:textbox >> nth=0", "General")
 	driver.Press("id:create-room-submit")
 	waitUntil(t, driver, "create request", func() bool { return len(requests) == 1 })
-	if options := <-requests; options != (matrix.CreateRoomOptions{Name: "General", Encrypted: true, Parent: testSpaceID}) {
+	if options := <-requests; options != (mxmodel.CreateRoomOptions{Name: "General", Encrypted: true, Parent: testSpaceID}) {
 		t.Fatalf("options=%+v", options)
 	}
 	waitUntil(t, driver, "sync wait", func() bool { return len(driver.Query("text:Room created. Waiting for it to sync…")) == 1 })
@@ -148,8 +148,8 @@ func TestCreateRoomInSpace(t *testing.T) {
 
 func TestCreateSubspace(t *testing.T) {
 	app, store, driver := newSpaceCreateTestApp(t, true)
-	requests := make(chan matrix.CreateRoomOptions, 1)
-	app.createRoomHook = func(_ context.Context, options matrix.CreateRoomOptions) (id.RoomID, error) {
+	requests := make(chan mxmodel.CreateRoomOptions, 1)
+	app.createRoomHook = func(_ context.Context, options mxmodel.CreateRoomOptions) (id.RoomID, error) {
 		requests <- options
 		return "!sub:example.org", nil
 	}
@@ -160,7 +160,7 @@ func TestCreateSubspace(t *testing.T) {
 	driver.Type("role:dialog New Space >> role:textbox >> nth=0", "Design")
 	driver.Press("id:create-room-submit")
 	waitUntil(t, driver, "create request", func() bool { return len(requests) == 1 })
-	if options := <-requests; options != (matrix.CreateRoomOptions{Name: "Design", Space: true, Parent: testSpaceID}) {
+	if options := <-requests; options != (mxmodel.CreateRoomOptions{Name: "Design", Space: true, Parent: testSpaceID}) {
 		t.Fatalf("options=%+v", options)
 	}
 	waitUntil(t, driver, "response", func() bool { return len(driver.Query("text:Space created. Waiting for it to sync…")) == 1 })
@@ -175,8 +175,8 @@ func TestCreateSubspace(t *testing.T) {
 
 func TestCreateRoomNotAddedToSpace(t *testing.T) {
 	app, store, driver := newSpaceCreateTestApp(t, true)
-	app.createRoomHook = func(context.Context, matrix.CreateRoomOptions) (id.RoomID, error) {
-		return testRoomID, errors.Join(matrix.ErrAddToSpaceFailed, errors.New("refused"))
+	app.createRoomHook = func(context.Context, mxmodel.CreateRoomOptions) (id.RoomID, error) {
+		return testRoomID, errors.Join(mxmodel.ErrAddToSpaceFailed, errors.New("refused"))
 	}
 	driver.Press("id:sidebar-add")
 	driver.Settle()

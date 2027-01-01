@@ -11,7 +11,7 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"maunium.net/go/mautrix/event"
 
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -196,11 +196,11 @@ func TestMessageMenuContentAndAutoKind(t *testing.T) {
 func TestMessageMenuStickerPackAndGalleryProjection(t *testing.T) {
 	a := newMenuTestApp(t, loggedInStoreForI18nTest())
 	msg := &state.Message{IsSticker: true, MediaMXC: "mxc://example.org/sticker", Body: "sticker"}
-	details := matrix.ReactionDetails{InPersonal: true}
+	details := mxmodel.ReactionDetails{InPersonal: true}
 	sections := a.buildMessageMenuSections(messageMenuTarget{
 		Kind:           messageMenuAuto,
 		Message:        func() *state.Message { return msg },
-		StickerDetails: func() matrix.ReactionDetails { return details },
+		StickerDetails: func() mxmodel.ReactionDetails { return details },
 	})
 	check := func(pack string) {
 		t.Helper()
@@ -212,7 +212,7 @@ func TestMessageMenuStickerPackAndGalleryProjection(t *testing.T) {
 	check("")
 	details.InPersonal = false
 	check("save-sticker ")
-	details.SourcePack = &matrix.ImageSourcePackRef{RoomID: "!pack:example.org", Shortcode: "cat"}
+	details.SourcePack = &mxmodel.ImageSourcePackRef{RoomID: "!pack:example.org", Shortcode: "cat"}
 	check("sticker-pack(save-sticker,subscribe-pack,open-pack-room) ")
 	details.InPersonal = true
 	details.Subscribed = true

@@ -10,6 +10,7 @@ import (
 
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 )
@@ -22,7 +23,7 @@ func emote(shortcode, url string) state.CustomEmoji {
 	return state.CustomEmoji{Shortcode: shortcode, URL: id.ContentURIString(url)}
 }
 
-func candidateTokens(cands []EmoteCandidate) []string {
+func candidateTokens(cands []mxmodel.EmoteCandidate) []string {
 	out := make([]string, len(cands))
 	for i, c := range cands {
 		out[i] = c.Token
@@ -37,7 +38,7 @@ func TestEmoteIndexPlainShortcodes(t *testing.T) {
 		// The same image under the same shortcode in a second pack is not a conflict.
 		emotePack("b", "Mirror", "!mirror:example.org", "", emote("blobcat", "mxc://example.org/blobcat")),
 	}
-	x := NewEmoteIndex(packs)
+	x := mxmodel.NewEmoteIndex(packs)
 	em, ok := x.Resolve("blobcat")
 	if !ok || em.URL != "mxc://example.org/blobcat" {
 		t.Fatalf("Resolve(blobcat) = %+v, %v", em, ok)
@@ -57,7 +58,7 @@ func TestEmoteIndexSameShortcodeInSeveralPacks(t *testing.T) {
 		emotePack("user", "Personal", "", "", emote("wave", "mxc://example.org/mine")),
 		emotePack("b", "Dog Pack!", "!dogs:example.org", "x", emote("wave", "mxc://example.org/dog")),
 	}
-	x := NewEmoteIndex(packs)
+	x := mxmodel.NewEmoteIndex(packs)
 	if _, ok := x.Resolve("wave"); ok {
 		t.Fatal("ambiguous :wave: resolved to one image")
 	}
@@ -113,7 +114,7 @@ func TestEmoteIndexSameShortcodeAndPackName(t *testing.T) {
 		emotePack("b", "cats", "!two:example.org", "", emote("wave", "mxc://example.org/two")),
 		emotePack("c", "Dogs", "!dogs:example.org", "", emote("wave", "mxc://example.org/dog")),
 	}
-	x := NewEmoteIndex(packs)
+	x := mxmodel.NewEmoteIndex(packs)
 	if got := len(x.Candidates("wave/cats")); got != 2 {
 		t.Fatalf("wave/cats candidates = %d, want 2", got)
 	}
@@ -133,7 +134,7 @@ func TestEmoteIndexSameShortcodeAndPackName(t *testing.T) {
 	}
 	for i, token := range tokens[:2] {
 		prefix, hash, ok := strings.Cut(token, "~")
-		if !ok || prefix != "wave/cats" || len(hash) < emoteHashMin {
+		if !ok || prefix != "wave/cats" || len(hash) < mxmodel.EmoteHashMin {
 			t.Fatalf("token %q is not wave/cats~hash", token)
 		}
 		em, resolved := x.Resolve(token)
@@ -147,11 +148,11 @@ func TestEmoteIndexSameShortcodeAndPackName(t *testing.T) {
 	// The hash comes from the pack and image, so the token survives packs
 	// being added before it.
 	more := append([]state.CustomEmojiPack{emotePack("z", "Cats", "!zero:example.org", "", emote("wave", "mxc://example.org/zero"))}, packs...)
-	if em, ok := NewEmoteIndex(more).Resolve(tokens[1]); !ok || em.URL != "mxc://example.org/two" {
+	if em, ok := mxmodel.NewEmoteIndex(more).Resolve(tokens[1]); !ok || em.URL != "mxc://example.org/two" {
 		t.Fatalf("token %q moved to %+v, %v after a pack was added", tokens[1], em, ok)
 	}
 	// Too short a hash names nothing.
-	if x.Claims("wave/cats~" + strings.Split(tokens[0], "~")[1][:emoteHashMin-1]) {
+	if x.Claims("wave/cats~" + strings.Split(tokens[0], "~")[1][:mxmodel.EmoteHashMin-1]) {
 		t.Fatal("hash shorter than the minimum was accepted")
 	}
 }
@@ -163,7 +164,7 @@ func TestEmoteIndexLegacyPackPrefix(t *testing.T) {
 		emotePack("b", "Other", "!other:example.org", "", emote("Cats_wave", "mxc://example.org/real")),
 		emotePack("c", "Dogs", "!dogs:example.org", "", emote("bark", "mxc://example.org/bark")),
 	}
-	x := NewEmoteIndex(packs)
+	x := mxmodel.NewEmoteIndex(packs)
 	// A real shortcode wins over the old Pack_shortcode form.
 	if em, ok := x.Resolve("Cats_wave"); !ok || em.URL != "mxc://example.org/real" {
 		t.Fatalf("Resolve(Cats_wave) = %+v, %v", em, ok)
@@ -187,7 +188,7 @@ func TestEmoteIndexTypeableShortcodesAndSlugs(t *testing.T) {
 		emotePack("a", "猫猫 Pack", "!a:example.org", "", emote("my cat", "mxc://example.org/a")),
 		emotePack("b", "🐱", "!b:example.org", "", emote("my_cat", "mxc://example.org/b")),
 	}
-	x := NewEmoteIndex(packs)
+	x := mxmodel.NewEmoteIndex(packs)
 	want := []string{"my_cat/猫猫_pack", "my_cat/pack"}
 	if got := candidateTokens(x.Candidates("my_cat")); !slices.Equal(got, want) {
 		t.Fatalf("tokens = %v, want %v", got, want)
@@ -205,14 +206,14 @@ func TestEmoteIndexAmbiguousTokensAndReplace(t *testing.T) {
 		emotePack("b", "Dogs", "!dogs:example.org", "", emote("wave", "mxc://example.org/dog"), emote("bark", "mxc://example.org/bark1")),
 		emotePack("c", "Birds", "!birds:example.org", "", emote("bark", "mxc://example.org/bark2")),
 	}
-	x := NewEmoteIndex(packs)
+	x := mxmodel.NewEmoteIndex(packs)
 	text := "`:bark:` :bark: :blob: :wave::wave: :wave/cats: :nope:\n```\n:wave:\n```"
 	draft := mxrich.MarkdownDraft(text)
 	got := x.AmbiguousTokensInDraft(draft)
 	if len(got) != 2 || got[0].Token != "bark" || got[1].Token != "wave" || len(got[1].Candidates) != 3 || got[1].Candidates[2].Unicode != "👋" {
 		t.Fatalf("AmbiguousTokensInDraft = %+v", got)
 	}
-	replaced := x.ReplaceEmoteCandidateInDraft(draft, "wave", EmoteCandidate{Token: "wave/dogs"})
+	replaced := x.ReplaceEmoteCandidateInDraft(draft, "wave", mxmodel.EmoteCandidate{Token: "wave/dogs"})
 	want := "`:bark:` :bark: :blob: :wave/dogs::wave/dogs: :wave/cats: :nope:\n```\n:wave:\n```"
 	if replaced.MarkdownText() != want {
 		t.Fatalf("ReplaceEmoteCandidateInDraft = %q, want %q", replaced.MarkdownText(), want)
@@ -220,7 +221,7 @@ func TestEmoteIndexAmbiguousTokensAndReplace(t *testing.T) {
 	if got := x.AmbiguousTokensInDraft(replaced); len(got) != 1 || got[0].Token != "bark" {
 		t.Fatalf("after replace AmbiguousTokensInDraft = %+v", got)
 	}
-	if got := x.ReplaceEmoteCandidateInDraft(mxrich.MarkdownDraft("no tokens"), "wave", EmoteCandidate{Token: "wave/dogs"}); got.MarkdownText() != "no tokens" {
+	if got := x.ReplaceEmoteCandidateInDraft(mxrich.MarkdownDraft("no tokens"), "wave", mxmodel.EmoteCandidate{Token: "wave/dogs"}); got.MarkdownText() != "no tokens" {
 		t.Fatalf("ReplaceEmoteCandidateInDraft without token = %q", got.MarkdownText())
 	}
 
@@ -241,7 +242,7 @@ func TestEmoteIndexAmbiguousTokensAndReplace(t *testing.T) {
 	if choices := x.AmbiguousTokensInDraft(trickyDraft); len(choices) != 1 || choices[0].Token != "wave" {
 		t.Fatalf("tricky AmbiguousTokensInDraft = %+v, want [wave]", choices)
 	}
-	trickyReplaced := x.ReplaceEmoteCandidateInDraft(trickyDraft, "wave", EmoteCandidate{Token: "wave/dogs"})
+	trickyReplaced := x.ReplaceEmoteCandidateInDraft(trickyDraft, "wave", mxmodel.EmoteCandidate{Token: "wave/dogs"})
 	wantTricky := strings.Join([]string{
 		"stray `backtick :wave/dogs:",
 		"~~~",
@@ -272,7 +273,7 @@ func TestBuildTextContentLeavesAmbiguousEmoteAsText(t *testing.T) {
 	if c.Body != "hi :wave:" || strings.Contains(c.FormattedBody, "data-mx-emoticon") || strings.Contains(c.Body+c.FormattedBody, "👋") {
 		t.Fatalf("ambiguous emote content = %+v", c)
 	}
-	token := NewEmoteIndex(packs).TokenFor(packs[1], packs[1].Emojis[0])
+	token := mxmodel.NewEmoteIndex(packs).TokenFor(packs[1], packs[1].Emojis[0])
 	c = BuildTextContentFull("hi :"+token+":", true, packs, nil)
 	if c.Body != "hi :wave:" || !strings.Contains(c.FormattedBody, `src="mxc://example.org/cat2"`) || !strings.Contains(c.FormattedBody, `title="wave"`) {
 		t.Fatalf("hashed token content = %+v", c)
@@ -284,7 +285,7 @@ func TestEmoteIndexUnicodeEmojiCollision(t *testing.T) {
 	packs := []state.CustomEmojiPack{
 		emotePack("a", "Cats", "!cats:example.org", "", emote("wave", "mxc://example.org/cat"), emote("blobcat", "mxc://example.org/blob")),
 	}
-	x := NewEmoteIndex(packs)
+	x := mxmodel.NewEmoteIndex(packs)
 	if got := x.TokenFor(packs[0], packs[0].Emojis[0]); got != "wave/cats" {
 		t.Fatalf("TokenFor(colliding wave) = %q, want wave/cats", got)
 	}

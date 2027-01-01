@@ -16,6 +16,8 @@ import (
 
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/oauth"
+
+	"crychic/internal/matrix/mxmodel"
 )
 
 // oauthErrorPoller answers each token request with the next OAuth error code,
@@ -74,14 +76,14 @@ func TestPollDeviceCode(t *testing.T) {
 			name:      "access_denied",
 			interval:  time.Second,
 			codes:     []string{"authorization_pending", "access_denied"},
-			wantErr:   ErrDeviceCodeDenied,
+			wantErr:   mxmodel.ErrDeviceCodeDenied,
 			wantWaits: []time.Duration{time.Second, time.Second},
 		},
 		{
 			name:      "expired_token",
 			interval:  time.Second,
 			codes:     []string{"expired_token"},
-			wantErr:   ErrDeviceCodeExpired,
+			wantErr:   mxmodel.ErrDeviceCodeExpired,
 			wantWaits: []time.Duration{time.Second},
 		},
 		{
@@ -103,7 +105,7 @@ func TestPollDeviceCode(t *testing.T) {
 			interval:  time.Second,
 			poll:      func(context.Context) error { t.Error("polled after the code expired"); return nil },
 			expiresIn: -time.Second,
-			wantErr:   ErrDeviceCodeExpired,
+			wantErr:   mxmodel.ErrDeviceCodeExpired,
 			wantWaits: []time.Duration{time.Second},
 		},
 		{
@@ -175,8 +177,8 @@ func TestLoginDeviceCodeRegistration(t *testing.T) {
 	svc, _ := newRegisterTestService(t)
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	info := &LoginInfo{HomeserverURL: srv.URL, ServerName: "example.org", SupportsDeviceCode: true}
-	err := svc.LoginDeviceCode(ctx, info, func(DeviceCode) { cancel() })
+	info := &mxmodel.LoginInfo{HomeserverURL: srv.URL, ServerName: "example.org", SupportsDeviceCode: true}
+	err := svc.LoginDeviceCode(ctx, info, func(mxmodel.DeviceCode) { cancel() })
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("LoginDeviceCode err = %v, want context.Canceled", err)
 	}

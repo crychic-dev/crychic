@@ -13,7 +13,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 )
 
 func TestUnjoinedDetailsOffersRequestToJoin(t *testing.T) {
@@ -59,7 +59,7 @@ func TestUnjoinedDetailsOffersRequestToJoin(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			a, app := newMutualRoomsUITestApp(t, "en-US")
-			a.detailsData.Set(&matrix.RoomDetails{
+			a.detailsData.Set(&mxmodel.RoomDetails{
 				ID:         "!k:example.org",
 				Name:       "Knock Room",
 				Abbr:       "K",
@@ -85,20 +85,20 @@ func TestUnjoinedDetailsOffersRequestToJoin(t *testing.T) {
 	}
 }
 
-func newKnockModeratorTestApp(t *testing.T, caps matrix.RoomModerationCaps) (*App, *nsgotest.App, func() []string) {
+func newKnockModeratorTestApp(t *testing.T, caps mxmodel.RoomModerationCaps) (*App, *nsgotest.App, func() []string) {
 	t.Helper()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	var mu sync.Mutex
-	pending := []matrix.KnockRequest{
+	pending := []mxmodel.KnockRequest{
 		{UserID: "@alice:example.org", DisplayName: "Alice", Abbr: "A", Reason: "We met at the meetup"},
 		{UserID: "@bob:example.org", DisplayName: "Bob", Abbr: "B"},
 	}
 	var calls []string
 	remove := func(uid id.UserID) {
-		pending = slices.DeleteFunc(pending, func(r matrix.KnockRequest) bool { return r.UserID == uid })
+		pending = slices.DeleteFunc(pending, func(r mxmodel.KnockRequest) bool { return r.UserID == uid })
 	}
 	a.knockHooks = &knockTestHooks{
-		requests: func(roomID id.RoomID) []matrix.KnockRequest {
+		requests: func(roomID id.RoomID) []mxmodel.KnockRequest {
 			if roomID != "!r1:example.org" {
 				return nil
 			}
@@ -106,7 +106,7 @@ func newKnockModeratorTestApp(t *testing.T, caps matrix.RoomModerationCaps) (*Ap
 			defer mu.Unlock()
 			return slices.Clone(pending)
 		},
-		caps: func(id.RoomID) matrix.RoomModerationCaps { return caps },
+		caps: func(id.RoomID) mxmodel.RoomModerationCaps { return caps },
 		approve: func(_ context.Context, roomID id.RoomID, userID id.UserID) error {
 			mu.Lock()
 			defer mu.Unlock()
@@ -132,7 +132,7 @@ func newKnockModeratorTestApp(t *testing.T, caps matrix.RoomModerationCaps) (*Ap
 }
 
 func TestKnockRequestsBannerOpensRequests(t *testing.T) {
-	a, app, calls := newKnockModeratorTestApp(t, matrix.RoomModerationCaps{OwnPowerLevel: 100, CanInvite: true, CanKick: true})
+	a, app, calls := newKnockModeratorTestApp(t, mxmodel.RoomModerationCaps{OwnPowerLevel: 100, CanInvite: true, CanKick: true})
 	requireTexts(t, app, "2 people are asking to join")
 	a.openRightPane("members")
 	app.Advance(0)
@@ -167,13 +167,13 @@ func TestKnockRequestsBannerOpensRequests(t *testing.T) {
 
 func TestKnockRequestsFollowPowerLevel(t *testing.T) {
 	t.Run("no moderation rights", func(t *testing.T) {
-		_, app, _ := newKnockModeratorTestApp(t, matrix.RoomModerationCaps{})
+		_, app, _ := newKnockModeratorTestApp(t, mxmodel.RoomModerationCaps{})
 		if n := len(app.Query("id:knock-requests-banner")); n != 0 {
 			t.Fatalf("banners = %d, want 0", n)
 		}
 	})
 	t.Run("invite only", func(t *testing.T) {
-		a, app, _ := newKnockModeratorTestApp(t, matrix.RoomModerationCaps{OwnPowerLevel: 0, CanInvite: true})
+		a, app, _ := newKnockModeratorTestApp(t, mxmodel.RoomModerationCaps{OwnPowerLevel: 0, CanInvite: true})
 		a.openKnockRequestsDialog("!r1:example.org")
 		app.Advance(0)
 		if n := len(app.Query("id:knock-request-alice >> text:Approve")); n != 1 {

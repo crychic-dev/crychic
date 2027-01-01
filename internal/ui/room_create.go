@@ -15,10 +15,10 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
@@ -216,7 +216,7 @@ func (a *App) presentCreateRoom(s *createRoomSession) {
 				s.errText.Set(locales.ErrClientUnavailable(cx))
 				return
 			}
-			options := matrix.CreateRoomOptions{Name: s.name.Get(), Topic: strings.TrimSpace(s.topic.Get().PlainText()), Public: s.public.Get(), Encrypted: s.encrypted.Get(), Parent: parent()}
+			options := mxmodel.CreateRoomOptions{Name: s.name.Get(), Topic: strings.TrimSpace(s.topic.Get().PlainText()), Public: s.public.Get(), Encrypted: s.encrypted.Get(), Parent: parent()}
 			if isSpace() {
 				options.Encrypted = false
 				options.Space = true
@@ -232,7 +232,7 @@ func (a *App) presentCreateRoom(s *createRoomSession) {
 				// dialog is closed while the request is in flight.
 				s.cx.Post(func() {
 					s.busy.Set(false)
-					if roomID != "" && errors.Is(err, matrix.ErrAddToSpaceFailed) {
+					if roomID != "" && errors.Is(err, mxmodel.ErrAddToSpaceFailed) {
 						s.notInSpace.Set(true)
 						s.errText.Set(locales.CreateRoomNotAddedToSpace(s.cx, parentTitle, a.inlineMatrixError(locales.For(s.cx), addToSpaceCause(err))))
 						s.created.Set(roomID)
@@ -409,7 +409,7 @@ func addToSpaceCause(err error) error {
 	}
 	var rest []error
 	for _, e := range joined.Unwrap() {
-		if !errors.Is(e, matrix.ErrAddToSpaceFailed) {
+		if !errors.Is(e, mxmodel.ErrAddToSpaceFailed) {
 			rest = append(rest, e)
 		}
 	}

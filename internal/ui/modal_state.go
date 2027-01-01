@@ -7,7 +7,7 @@ import (
 	"slices"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 
 	"github.com/nsgo-dev/nsgo/base"
 	"github.com/nsgo-dev/nsgo/core"
@@ -56,12 +56,12 @@ type modalState struct {
 	lightbox        *lightboxSession
 	profileLightbox *lightboxSession
 	detailsRoom     *core.Signal[id.RoomID]
-	detailsData     *core.Signal[*matrix.RoomDetails]
+	detailsData     *core.Signal[*mxmodel.RoomDetails]
 	roomDetailsNav  *dialogNav[detailsPage]
 	detailsNav      *base.Nav[detailsPage] // Same stack for the page actions in details_pages.go.
 	detailsNavRoom  id.RoomID
 	userDetailsID   *core.Signal[id.UserID]
-	userDetailsData *core.Signal[*matrix.UserDetails]
+	userDetailsData *core.Signal[*mxmodel.UserDetails]
 	unignoringUser  *core.Signal[id.UserID]
 	// userEncRefresh bumps when out-of-band verification (such as NFC) finishes
 	// so an open user details card reloads its encryption status.
@@ -90,12 +90,12 @@ func newModalState(cx *core.Scope) modalState {
 	a.lightbox = newLightboxSession(cx)
 	a.profileLightbox = newLightboxSession(cx)
 	a.detailsRoom = core.NewSignal[id.RoomID](cx, "")
-	a.detailsData = core.NewSignal[*matrix.RoomDetails](cx, nil)
+	a.detailsData = core.NewSignal[*mxmodel.RoomDetails](cx, nil)
 	// The caller can select a subpage before the lazy dialog mounts.
 	a.roomDetailsNav = newDialogNav(cx, detailsPageMain)
 	a.detailsNav = a.roomDetailsNav.stack
 	a.userDetailsID = core.NewSignal[id.UserID](cx, "")
-	a.userDetailsData = core.NewSignal[*matrix.UserDetails](cx, nil)
+	a.userDetailsData = core.NewSignal[*mxmodel.UserDetails](cx, nil)
 	a.userEncRefresh = core.NewSignal(cx, uint64(0))
 	a.unignoringUser = core.NewSignal[id.UserID](cx, "")
 	a.ownDevices = newOwnDevicesState(cx)

@@ -20,24 +20,17 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/msc"
 	"crychic/internal/netproxy"
-)
-
-// Errors of setting a room's policy server that the UI localizes.
-var (
-	// ErrPolicyServerName is a server name that is not valid.
-	ErrPolicyServerName = errors.New("not a valid server name")
-	// ErrPolicyServerNoKey is a server that publishes no usable signing key.
-	ErrPolicyServerNoKey = errors.New("the server publishes no policy server key")
 )
 
 // RoomPolicyServer reads roomID's policy server from local state. The stable
 // state event wins over the unstable one, even when it turns the policy
 // server off.
-func (s *Service) RoomPolicyServer(ctx context.Context, roomID id.RoomID) (RoomPolicyServer, bool) {
+func (s *Service) RoomPolicyServer(ctx context.Context, roomID id.RoomID) (mxmodel.RoomPolicyServer, bool) {
 	if s.client == nil || s.client.DB == nil || roomID == "" {
-		return RoomPolicyServer{}, false
+		return mxmodel.RoomPolicyServer{}, false
 	}
 	for _, typ := range msc.RoomPolicy.Reads() {
 		evt, err := s.client.DB.CurrentState.Get(ctx, roomID, event.Type{Type: typ, Class: event.StateEventType}, "")
@@ -46,7 +39,7 @@ func (s *Service) RoomPolicyServer(ctx context.Context, roomID id.RoomID) (RoomP
 		}
 		return parseRoomPolicy(evt.Content)
 	}
-	return RoomPolicyServer{}, false
+	return mxmodel.RoomPolicyServer{}, false
 }
 
 // normalizePolicyServerName checks a server name typed by the user, which
@@ -56,7 +49,7 @@ func normalizePolicyServerName(raw string) (string, error) {
 	server = strings.TrimPrefix(server, "https://")
 	server = strings.TrimSuffix(server, "/")
 	if _, _, ok := federation.ParseServerName(server); !ok || strings.ContainsAny(server, "/?#@") {
-		return "", ErrPolicyServerName
+		return "", mxmodel.ErrPolicyServerName
 	}
 	return strings.ToLower(server), nil
 }
@@ -83,7 +76,7 @@ func (d policyServerDiscovery) key(ctx context.Context, server string) (id.Ed255
 		case found:
 			return key, nil
 		}
-		lastErr = ErrPolicyServerNoKey
+		lastErr = mxmodel.ErrPolicyServerNoKey
 	}
 	return "", lastErr
 }
@@ -108,7 +101,7 @@ func (d policyServerDiscovery) fetch(ctx context.Context, endpoint string) (id.E
 	case resp.StatusCode == http.StatusNotFound:
 		return "", false, nil
 	case resp.StatusCode != http.StatusOK:
-		return "", false, fmt.Errorf("%w (HTTP %d)", ErrPolicyServerNoKey, resp.StatusCode)
+		return "", false, fmt.Errorf("%w (HTTP %d)", mxmodel.ErrPolicyServerNoKey, resp.StatusCode)
 	}
 	var doc struct {
 		PublicKeys struct {
@@ -116,11 +109,11 @@ func (d policyServerDiscovery) fetch(ctx context.Context, endpoint string) (id.E
 		} `json:"public_keys"`
 	}
 	if json.Unmarshal(body, &doc) != nil {
-		return "", false, ErrPolicyServerNoKey
+		return "", false, mxmodel.ErrPolicyServerNoKey
 	}
 	key, ok := parseEd25519Key(doc.PublicKeys.Ed25519)
 	if !ok {
-		return "", false, ErrPolicyServerNoKey
+		return "", false, mxmodel.ErrPolicyServerNoKey
 	}
 	return key, true, nil
 }
@@ -159,34 +152,34 @@ func (s *Service) policyServerDiscovery() policyServerDiscovery {
 
 // DiscoverPolicyServer looks up the signing key a policy server publishes,
 // as rooms need it to name the server.
-func (s *Service) DiscoverPolicyServer(ctx context.Context, server string) (RoomPolicyServer, error) {
+func (s *Service) DiscoverPolicyServer(ctx context.Context, server string) (mxmodel.RoomPolicyServer, error) {
 	name, err := normalizePolicyServerName(server)
 	if err != nil {
-		return RoomPolicyServer{}, err
+		return mxmodel.RoomPolicyServer{}, err
 	}
 	key, err := s.policyServerDiscovery().key(ctx, name)
 	if err != nil {
-		return RoomPolicyServer{}, err
+		return mxmodel.RoomPolicyServer{}, err
 	}
-	return RoomPolicyServer{Server: name, Key: key}, nil
+	return mxmodel.RoomPolicyServer{Server: name, Key: key}, nil
 }
 
 // SetRoomPolicyServer makes server roomID's policy server, with the signing
 // key the server publishes. It returns the server as written.
-func (s *Service) SetRoomPolicyServer(ctx context.Context, roomID id.RoomID, server string) (RoomPolicyServer, error) {
+func (s *Service) SetRoomPolicyServer(ctx context.Context, roomID id.RoomID, server string) (mxmodel.RoomPolicyServer, error) {
 	if s.client == nil || s.client.Client == nil || roomID == "" {
-		return RoomPolicyServer{}, mxerr.ErrClientUnavailable
+		return mxmodel.RoomPolicyServer{}, mxerr.ErrClientUnavailable
 	}
 	policy, err := s.DiscoverPolicyServer(ctx, server)
 	if err != nil {
-		return RoomPolicyServer{}, err
+		return mxmodel.RoomPolicyServer{}, err
 	}
 	content := &event.RoomPolicyEventContent{
 		Via:        policy.Server,
 		PublicKeys: &event.PolicyServerPublicKeys{Ed25519: policy.Key},
 	}
 	if _, err := s.client.Client.SendStateEvent(ctx, roomID, roomPolicyType(), "", content); err != nil {
-		return RoomPolicyServer{}, err
+		return mxmodel.RoomPolicyServer{}, err
 	}
 	return policy, nil
 }

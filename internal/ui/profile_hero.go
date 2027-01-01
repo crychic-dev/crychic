@@ -20,6 +20,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/media"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
@@ -676,12 +677,12 @@ func (ps profileScroll) card(c profileCard) profileCard {
 
 // detailsUsesUserBanner reports whether d, a one-to-one DM, stands for the
 // other person and so shows their profile banner.
-func detailsUsesUserBanner(d *matrix.RoomDetails) bool {
+func detailsUsesUserBanner(d *mxmodel.RoomDetails) bool {
 	return d != nil && d.DMUserID != "" && !d.IsSpace && (d.JoinedMembers <= 2)
 }
 
 // detailsBannerCard is the banner part of a room or space's profile card.
-func detailsBannerCard(d *matrix.RoomDetails, roomBanner, dmBanner func() id.ContentURIString) profileCard {
+func detailsBannerCard(d *mxmodel.RoomDetails, roomBanner, dmBanner func() id.ContentURIString) profileCard {
 	if detailsUsesUserBanner(d) {
 		return profileCard{Banner: dmBanner, Seed: string(d.DMUserID)}
 	}
@@ -748,7 +749,7 @@ func (a *App) bannerRowControls(cx *core.Scope, has, busy func() bool, pick, cle
 }
 
 // barAvatarRadius is the corner radius of d's 28pt avatar in the bar.
-func barAvatarRadius(factor float32, d *matrix.RoomDetails) core.Points {
+func barAvatarRadius(factor float32, d *mxmodel.RoomDetails) core.Points {
 	if d != nil && d.IsSpace {
 		return kit.ScalePt(7, factor)
 	}

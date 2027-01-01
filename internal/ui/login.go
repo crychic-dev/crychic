@@ -16,9 +16,9 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
@@ -121,7 +121,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 		seen:   make(map[string]bool),
 		egg:    core.NewSignalFunc[func(*core.Scope) string](cx, nil, nil),
 	}
-	loginInfo := core.NewSignal[*matrix.LoginInfo](cx, nil)
+	loginInfo := core.NewSignal[*mxmodel.LoginInfo](cx, nil)
 
 	username := core.NewSignal(cx, "")
 	password := core.NewSignal(cx, "")
@@ -134,7 +134,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 	busy := core.NewSignal(cx, false)
 	waitingBrowser := core.NewSignal(cx, false)
 	waitingDevice := core.NewSignal(cx, false)
-	deviceCode := core.NewSignal[*matrix.DeviceCode](cx, nil)
+	deviceCode := core.NewSignal[*mxmodel.DeviceCode](cx, nil)
 	registerMode := core.NewSignal(cx, false)
 	tokenMode := core.NewSignal(cx, false)
 	loginCode := core.NewSignal(cx, "")
@@ -162,16 +162,16 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 		}
 		checkingTarget.Set(slotKey)
 		errMsg.Set("")
-		runScopedOpResult(cx, scopedOpResultOptions[*matrix.LoginInfo]{
+		runScopedOpResult(cx, scopedOpResultOptions[*mxmodel.LoginInfo]{
 			Busy:            busy,
 			Timeout:         15 * time.Second,
 			CancelOnDispose: true,
 			Guard:           current,
 			Finally:         func() { checkingTarget.Set("") },
-			Work: func(ctx context.Context) (*matrix.LoginInfo, error) {
+			Work: func(ctx context.Context) (*mxmodel.LoginInfo, error) {
 				return svc.DiscoverAndGetFlows(ctx, target)
 			},
-			OnDone: func(info *matrix.LoginInfo, err error) {
+			OnDone: func(info *mxmodel.LoginInfo, err error) {
 				if err != nil {
 					errMsg.Set(a.inlineMatrixError(locales.For(cx), err))
 					return
@@ -195,7 +195,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 
 	checkServer := func(slotKey, target string) {
 		target = strings.TrimSpace(target)
-		if !busy.Get() && matrix.NeedsHTTPConfirmation(target) {
+		if !busy.Get() && mxmodel.NeedsHTTPConfirmation(target) {
 			errMsg.Set("")
 			pendingHTTP.Set(target)
 			return
@@ -210,7 +210,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 	}
 
 	showError := func(err error) { errMsg.Set(a.inlineMatrixError(locales.For(cx), err)) }
-	signedIn := func(info *matrix.LoginInfo, message string) {
+	signedIn := func(info *mxmodel.LoginInfo, message string) {
 		if info != nil && a.prefsStore != nil {
 			a.prefsStore.Update(func(p *config.Preferences) {
 				p.LastHomeserver = info.HomeserverURL
@@ -254,7 +254,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 		}
 		lang, browser := i18n.Language(cx), a.authBrowser(cx)
 		startLoginWait(waitingBrowser, current, func(ctx context.Context) error {
-			return svc.LoginBrowser(ctx, info, func(acceptLang string) matrix.AuthCallbackCopy {
+			return svc.LoginBrowser(ctx, info, func(acceptLang string) mxmodel.AuthCallbackCopy {
 				return authCallbackCopyFor(lang, acceptLang)
 			}, browser)
 		}, locales.LoginSignedIn, showError)
@@ -268,7 +268,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 		}
 		lang, browser := i18n.Language(cx), a.authBrowser(cx)
 		startLoginWait(waitingBrowser, current, func(ctx context.Context) error {
-			return svc.RegisterBrowser(ctx, info, func(acceptLang string) matrix.AuthCallbackCopy {
+			return svc.RegisterBrowser(ctx, info, func(acceptLang string) mxmodel.AuthCallbackCopy {
 				return authCallbackCopyFor(lang, acceptLang)
 			}, browser)
 		}, locales.RegisterAccountCreated, showError)
@@ -281,7 +281,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 			return
 		}
 		startLoginWait(waitingDevice, current, func(ctx context.Context) error {
-			return svc.LoginDeviceCode(ctx, info, func(code matrix.DeviceCode) {
+			return svc.LoginDeviceCode(ctx, info, func(code mxmodel.DeviceCode) {
 				cx.Post(func() {
 					if ctx.Err() == nil && current() {
 						deviceCode.Set(&code)
@@ -290,9 +290,9 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 			})
 		}, locales.LoginSignedIn, func(err error) {
 			switch {
-			case errors.Is(err, matrix.ErrDeviceCodeExpired):
+			case errors.Is(err, mxmodel.ErrDeviceCodeExpired):
 				errMsg.Set(locales.LoginDeviceCodeExpired(cx))
-			case errors.Is(err, matrix.ErrDeviceCodeDenied):
+			case errors.Is(err, mxmodel.ErrDeviceCodeDenied):
 				errMsg.Set(locales.LoginDeviceCodeDenied(cx))
 			default:
 				showError(err)
@@ -972,7 +972,7 @@ func (a *App) loginMethodButton(label, waitingLabel func() string, waiting func(
 	}
 }
 
-func authCallbackCopyFor(lang, acceptLang string) matrix.AuthCallbackCopy {
+func authCallbackCopyFor(lang, acceptLang string) mxmodel.AuthCallbackCopy {
 	candidate := strings.TrimSpace(lang)
 	if candidate == "" {
 		candidate = strings.TrimSpace(acceptLang)
@@ -982,7 +982,7 @@ func authCallbackCopyFor(lang, acceptLang string) matrix.AuthCallbackCopy {
 		matched = locales.Source
 	}
 	msgs := locales.In(matched)
-	return matrix.AuthCallbackCopy{
+	return mxmodel.AuthCallbackCopy{
 		Lang:          matched,
 		SignedInTitle: msgs.AuthCallbackSignedInTitle(),
 		FailedTitle:   msgs.AuthCallbackFailedTitle(),

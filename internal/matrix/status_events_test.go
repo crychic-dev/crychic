@@ -16,6 +16,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -57,7 +58,7 @@ func TestConvertStateEventAndPreview(t *testing.T) {
 		t.Fatalf("unexpected invite status: %+v", invMsg)
 	}
 	// Sidebar preview carries the structured status event without a redundant sender prefix.
-	preview := BuildMessagePreview(invMsg, "@alice:example.org", true)
+	preview := mxmodel.BuildMessagePreview(invMsg, "@alice:example.org", true)
 	if preview.Kind != state.PreviewStatus || preview.SenderSelf || preview.SenderName != "" || preview.Status != invMsg {
 		t.Fatalf("unexpected status preview: %+v", preview)
 	}

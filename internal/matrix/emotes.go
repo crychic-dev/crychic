@@ -18,6 +18,7 @@ import (
 
 	"crychic/internal/hicli/jsoncmd"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/msc"
 	"crychic/internal/state"
 )
@@ -34,7 +35,7 @@ var (
 
 // findCustomEmojiSourcePack searches locally known room packs for mxc and
 // returns an MSC4459 reference if found.
-func (s *Service) findCustomEmojiSourcePack(ctx context.Context, roomID id.RoomID, mxc id.ContentURIString) *ImageSourcePackRef {
+func (s *Service) findCustomEmojiSourcePack(ctx context.Context, roomID id.RoomID, mxc id.ContentURIString) *mxmodel.ImageSourcePackRef {
 	if s == nil || !strings.HasPrefix(string(mxc), "mxc://") {
 		return nil
 	}
@@ -45,7 +46,7 @@ func (s *Service) findCustomEmojiSourcePack(ctx context.Context, roomID id.RoomI
 		}
 		for _, em := range p.Emojis {
 			if em.URL == mxc {
-				return &ImageSourcePackRef{
+				return &mxmodel.ImageSourcePackRef{
 					RoomID:    p.RoomID,
 					StateKey:  p.StateKey,
 					Shortcode: em.Shortcode,
@@ -58,7 +59,7 @@ func (s *Service) findCustomEmojiSourcePack(ctx context.Context, roomID id.RoomI
 
 // SubscribeToRoomPack joins ref.RoomID if needed and adds (ref.RoomID, ref.StateKey)
 // to the user's globally enabled image pack rooms account data.
-func (s *Service) SubscribeToRoomPack(ctx context.Context, ref ImageSourcePackRef) error {
+func (s *Service) SubscribeToRoomPack(ctx context.Context, ref mxmodel.ImageSourcePackRef) error {
 	if s == nil || s.client == nil || s.client.Client == nil || s.client.DB == nil || s.client.Account == nil {
 		return mxerr.ErrClientUnavailable
 	}
@@ -81,19 +82,9 @@ func (s *Service) SubscribeToRoomPack(ctx context.Context, ref ImageSourcePackRe
 	return s.updateWatchedImagePacks(ctx, ref.RoomID, ref.StateKey, true, false)
 }
 
-// RoomEmotePackStatus describes an MSC2545 pack published in a room and whether
-// it is currently watched globally by the user.
-type RoomEmotePackStatus struct {
-	StateKey  string
-	Name      string
-	AvatarMXC id.ContentURIString
-	Count     int
-	Watched   bool
-}
-
 // GetRoomEmotePacks returns the MSC2545 image packs published in roomID along
 // with whether each pack is currently watched globally.
-func (s *Service) GetRoomEmotePacks(ctx context.Context, roomID id.RoomID) []RoomEmotePackStatus {
+func (s *Service) GetRoomEmotePacks(ctx context.Context, roomID id.RoomID) []mxmodel.RoomEmotePackStatus {
 	if s == nil || s.client == nil || s.client.DB == nil || roomID == "" || s.client.Account == nil {
 		return nil
 	}
@@ -104,7 +95,7 @@ func (s *Service) GetRoomEmotePacks(ctx context.Context, roomID id.RoomID) []Roo
 	}
 	name, avatar := s.imagePackRoomDisplay(roomID)
 	byKey := roomImagePackEvents(evts)
-	var out []RoomEmotePackStatus
+	var out []mxmodel.RoomEmotePackStatus
 	for _, key := range sortedRoomImagePackKeys(byKey) {
 		evt := byKey[key]
 		if evt == nil || evt.RedactedBy != "" {
@@ -119,10 +110,10 @@ func (s *Service) GetRoomEmotePacks(ctx context.Context, roomID id.RoomID) []Roo
 			displayName = name
 		}
 		packAvatar := raw.Pack.AvatarURL
-		if !validPackMXC(packAvatar) {
+		if !mxmodel.ValidPackMXC(packAvatar) {
 			packAvatar = avatar
 		}
-		out = append(out, RoomEmotePackStatus{StateKey: key.stateKey, Name: displayName, AvatarMXC: packAvatar, Count: len(raw.Images), Watched: slices.Contains(watched, key.stateKey)})
+		out = append(out, mxmodel.RoomEmotePackStatus{StateKey: key.stateKey, Name: displayName, AvatarMXC: packAvatar, Count: len(raw.Images), Watched: slices.Contains(watched, key.stateKey)})
 	}
 
 	return out
@@ -131,7 +122,7 @@ func (s *Service) GetRoomEmotePacks(ctx context.Context, roomID id.RoomID) []Roo
 // SetRoomPackWatched changes the user's global reference to a room pack.
 func (s *Service) SetRoomPackWatched(ctx context.Context, roomID id.RoomID, stateKey string, watched bool) error {
 	if watched {
-		return s.SubscribeToRoomPack(ctx, ImageSourcePackRef{RoomID: roomID, StateKey: stateKey})
+		return s.SubscribeToRoomPack(ctx, mxmodel.ImageSourcePackRef{RoomID: roomID, StateKey: stateKey})
 	}
 	return s.updateWatchedImagePacks(ctx, roomID, stateKey, false, false)
 }
@@ -142,7 +133,7 @@ func (s *Service) SubscribeToDiscoveredPack(ctx context.Context, roomID id.RoomI
 		return mxerr.ErrClientUnavailable
 	}
 	if !s.joinedRoom(roomID) || len(s.GetRoomImagePackItems(ctx, roomID, stateKey)) == 0 {
-		return ErrImagePackMissing
+		return mxmodel.ErrImagePackMissing
 	}
 	return s.updateWatchedImagePacks(ctx, roomID, stateKey, true, true)
 }
@@ -163,7 +154,7 @@ func (s *Service) updateWatchedImagePacks(ctx context.Context, roomID id.RoomID,
 			}
 		}
 		if requireJoinedPack && (!s.joinedRoom(roomID) || len(s.GetRoomImagePackItems(ctx, roomID, stateKey)) == 0) {
-			return nil, false, ErrImagePackMissing
+			return nil, false, mxmodel.ErrImagePackMissing
 		}
 		content, write, err := changeImagePackReference(raw, roomID, stateKey, watched)
 		if err == nil {

@@ -18,6 +18,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
@@ -36,7 +37,7 @@ type pollAnswerField struct {
 	text *core.Signal[string]
 }
 
-func (a *App) sendPoll(ctx context.Context, svc *matrix.Service, roomID id.RoomID, draft matrix.PollDraft, rel matrix.Relation) error {
+func (a *App) sendPoll(ctx context.Context, svc *matrix.Service, roomID id.RoomID, draft mxmodel.PollDraft, rel mxmodel.Relation) error {
 	if a.sendPollFn != nil {
 		return a.sendPollFn(ctx, roomID, draft, rel)
 	}
@@ -128,8 +129,8 @@ func (a *App) openCreatePollDialog(initial *createPollRequest) {
 		busy := core.NewSignal(cx, false)
 		errText := core.NewSignal(cx, "")
 
-		draft := func() matrix.PollDraft {
-			d := matrix.PollDraft{Question: question.Get(), Disclosed: disclosed.Get(), MaxSelections: 1}
+		draft := func() mxmodel.PollDraft {
+			d := mxmodel.PollDraft{Question: question.Get(), Disclosed: disclosed.Get(), MaxSelections: 1}
 			for _, f := range answers.Get() {
 				d.Answers = append(d.Answers, f.text.Get())
 			}
@@ -187,7 +188,7 @@ func (a *App) openCreatePollDialog(initial *createPollRequest) {
 		}
 		answerRow := func(cx *core.Scope, item func() pollAnswerField, index func() int) core.Node {
 			remove := core.Show{
-				When: func() bool { return len(answers.Get()) > matrix.MinPollAnswers },
+				When: func() bool { return len(answers.Get()) > mxmodel.MinPollAnswers },
 				Then: func(cx *core.Scope) core.Node {
 					label := func() string { return locales.PollRemoveAnswer(cx, strconv.Itoa(index()+1)) }
 					return core.View{
@@ -224,7 +225,7 @@ func (a *App) openCreatePollDialog(initial *createPollRequest) {
 			}
 		}
 		addAnswer := core.Show{
-			When: func() bool { return len(answers.Get()) < matrix.MaxPollAnswers },
+			When: func() bool { return len(answers.Get()) < mxmodel.MaxPollAnswers },
 			Then: func(cx *core.Scope) core.Node {
 				return core.View{
 					Children: []core.Node{

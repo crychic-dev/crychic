@@ -16,6 +16,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -25,7 +26,7 @@ const deviceInactiveAfter = 90 * 24 * time.Hour
 // ownDevicesState is the signed-in device list shared by the Devices settings
 // tab and the device details dialog.
 type ownDevicesState struct {
-	list             *core.Signal[*[]matrix.OwnDeviceInfo]
+	list             *core.Signal[*[]mxmodel.OwnDeviceInfo]
 	loading          *core.Signal[bool]
 	err              *core.Signal[string]
 	inactiveExpanded *core.Signal[bool]
@@ -36,7 +37,7 @@ type ownDevicesState struct {
 // deviceSignOutVia is how this server signs devices out. A nil mgmt means
 // the client-server API; otherwise the account management page does it.
 type deviceSignOutVia struct {
-	mgmt *matrix.AccountManagement
+	mgmt *mxmodel.AccountManagement
 }
 
 // available reports whether Crychic can offer signing devices out.
@@ -46,7 +47,7 @@ func (v *deviceSignOutVia) available() bool {
 
 func newOwnDevicesState(cx *core.Scope) ownDevicesState {
 	return ownDevicesState{
-		list:             core.NewSignal[*[]matrix.OwnDeviceInfo](cx, nil),
+		list:             core.NewSignal[*[]mxmodel.OwnDeviceInfo](cx, nil),
 		loading:          core.NewSignal(cx, false),
 		err:              core.NewSignal(cx, ""),
 		inactiveExpanded: core.NewSignal(cx, false),
@@ -54,7 +55,7 @@ func newOwnDevicesState(cx *core.Scope) ownDevicesState {
 	}
 }
 
-func (a *App) getOwnDevices(ctx context.Context, svc *matrix.Service) ([]matrix.OwnDeviceInfo, error) {
+func (a *App) getOwnDevices(ctx context.Context, svc *matrix.Service) ([]mxmodel.OwnDeviceInfo, error) {
 	if a.getOwnDevicesFn != nil {
 		return a.getOwnDevicesFn(ctx)
 	}
@@ -64,7 +65,7 @@ func (a *App) getOwnDevices(ctx context.Context, svc *matrix.Service) ([]matrix.
 	return svc.GetOwnDevices(ctx)
 }
 
-func (a *App) ownDeviceTrust(device matrix.OwnDeviceInfo) id.TrustState {
+func (a *App) ownDeviceTrust(device mxmodel.OwnDeviceInfo) id.TrustState {
 	if !device.IsCurrent || a.matrix == nil {
 		return device.TrustState
 	}
@@ -88,7 +89,7 @@ func (a *App) refreshOwnDevices(cx *core.Scope) {
 	go func() {
 		ctx := context.Background()
 		mgmtDone := make(chan struct{})
-		var mgmt *matrix.AccountManagement
+		var mgmt *mxmodel.AccountManagement
 		var mgmtErr error
 		go func() {
 			defer close(mgmtDone)
@@ -111,7 +112,7 @@ func (a *App) refreshOwnDevices(cx *core.Scope) {
 	}()
 }
 
-func (a *App) accountManagement(ctx context.Context, svc *matrix.Service) (*matrix.AccountManagement, error) {
+func (a *App) accountManagement(ctx context.Context, svc *matrix.Service) (*mxmodel.AccountManagement, error) {
 	if a.accountManagementFn != nil {
 		return a.accountManagementFn(ctx)
 	}
@@ -183,7 +184,7 @@ func (a *App) startDeviceVerification(ctx context.Context, svc *matrix.Service) 
 
 // canVerifyOwnDevice reports whether this device can verify dev. Devices
 // without encryption keys cannot take part in verification.
-func canVerifyOwnDevice(dev matrix.OwnDeviceInfo) bool {
+func canVerifyOwnDevice(dev mxmodel.OwnDeviceInfo) bool {
 	return !dev.IsCurrent && !dev.Verified && dev.Fingerprint != ""
 }
 
@@ -203,29 +204,29 @@ func (d ownDevicesState) setOwnDeviceName(deviceID id.DeviceID, name string) {
 }
 
 // ownDevice returns the listed device with the given ID.
-func (d ownDevicesState) ownDevice(deviceID id.DeviceID) (matrix.OwnDeviceInfo, bool) {
+func (d ownDevicesState) ownDevice(deviceID id.DeviceID) (mxmodel.OwnDeviceInfo, bool) {
 	p := d.list.Get()
 	if p == nil || deviceID == "" {
-		return matrix.OwnDeviceInfo{}, false
+		return mxmodel.OwnDeviceInfo{}, false
 	}
 	for _, dev := range *p {
 		if dev.DeviceID == deviceID {
 			return dev, true
 		}
 	}
-	return matrix.OwnDeviceInfo{}, false
+	return mxmodel.OwnDeviceInfo{}, false
 }
 
 type ownDeviceGroups struct {
-	current  *matrix.OwnDeviceInfo
-	active   []matrix.OwnDeviceInfo
-	inactive []matrix.OwnDeviceInfo
+	current  *mxmodel.OwnDeviceInfo
+	active   []mxmodel.OwnDeviceInfo
+	inactive []mxmodel.OwnDeviceInfo
 }
 
 // groupOwnDevices splits devices into this device, recently active devices
 // and devices unused for deviceInactiveAfter. Devices without a last-seen
 // time count as active, since nothing shows they are unused. Input order is kept.
-func groupOwnDevices(list []matrix.OwnDeviceInfo, now time.Time) ownDeviceGroups {
+func groupOwnDevices(list []mxmodel.OwnDeviceInfo, now time.Time) ownDeviceGroups {
 	var g ownDeviceGroups
 	for i := range list {
 		dev := list[i]

@@ -12,7 +12,7 @@ import (
 	nsui "github.com/nsgo-dev/nsgo/ui"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
@@ -28,74 +28,74 @@ const (
 type tzMenuModel struct {
 	open       bool
 	browseMode bool
-	options    []matrix.TimeZoneOption
-	emptyNote  matrix.TimeZoneNote
+	options    []mxmodel.TimeZoneOption
+	emptyNote  mxmodel.TimeZoneNote
 }
 
-func timeZoneRegionLabel(cx *core.Scope, region matrix.TimeZoneRegion) string {
+func timeZoneRegionLabel(cx *core.Scope, region mxmodel.TimeZoneRegion) string {
 	switch region {
-	case matrix.TimeZoneRegionPopular:
+	case mxmodel.TimeZoneRegionPopular:
 		return locales.SettingsTimeZoneRegionPopular(cx)
-	case matrix.TimeZoneRegionAll:
+	case mxmodel.TimeZoneRegionAll:
 		return locales.SettingsTimeZoneRegionAll(cx)
-	case matrix.TimeZoneRegionAsia:
+	case mxmodel.TimeZoneRegionAsia:
 		return locales.SettingsTimeZoneRegionAsia(cx)
-	case matrix.TimeZoneRegionEurope:
+	case mxmodel.TimeZoneRegionEurope:
 		return locales.SettingsTimeZoneRegionEurope(cx)
-	case matrix.TimeZoneRegionAmerica:
+	case mxmodel.TimeZoneRegionAmerica:
 		return locales.SettingsTimeZoneRegionAmerica(cx)
-	case matrix.TimeZoneRegionPacific:
+	case mxmodel.TimeZoneRegionPacific:
 		return locales.SettingsTimeZoneRegionPacific(cx)
-	case matrix.TimeZoneRegionAustralia:
+	case mxmodel.TimeZoneRegionAustralia:
 		return locales.SettingsTimeZoneRegionAustralia(cx)
-	case matrix.TimeZoneRegionAfrica:
+	case mxmodel.TimeZoneRegionAfrica:
 		return locales.SettingsTimeZoneRegionAfrica(cx)
 	default:
 		return locales.SettingsTimeZoneRegionOther(cx)
 	}
 }
 
-func timeZoneOptionNote(cx *core.Scope, opt matrix.TimeZoneOption) string {
+func timeZoneOptionNote(cx *core.Scope, opt mxmodel.TimeZoneOption) string {
 	switch opt.Note {
-	case matrix.TimeZoneNoteMatchedAlias:
+	case mxmodel.TimeZoneNoteMatchedAlias:
 		if opt.MatchedAlias == "" {
 			return ""
 		}
 		return locales.SettingsTimeZoneNoteMatched(cx, opt.MatchedAlias)
-	case matrix.TimeZoneNoteLegacyLink:
+	case mxmodel.TimeZoneNoteLegacyLink:
 		if opt.MatchedAlias == "" {
 			return ""
 		}
 		return locales.SettingsTimeZoneNoteLegacy(cx, opt.MatchedAlias)
-	case matrix.TimeZoneNoteBeijing:
+	case mxmodel.TimeZoneNoteBeijing:
 		return locales.SettingsTimeZoneNoteBeijing(cx)
-	case matrix.TimeZoneNoteSanFrancisco:
+	case mxmodel.TimeZoneNoteSanFrancisco:
 		return locales.SettingsTimeZoneNoteSanFrancisco(cx)
-	case matrix.TimeZoneNoteKansai:
+	case mxmodel.TimeZoneNoteKansai:
 		return locales.SettingsTimeZoneNoteKansai(cx)
-	case matrix.TimeZoneNoteWashingtonDC:
+	case mxmodel.TimeZoneNoteWashingtonDC:
 		return locales.SettingsTimeZoneNoteWashingtonDC(cx)
-	case matrix.TimeZoneNoteUrumqi:
+	case mxmodel.TimeZoneNoteUrumqi:
 		return locales.SettingsTimeZoneNoteUrumqi(cx)
-	case matrix.TimeZoneNoteEtcGMTSign:
+	case mxmodel.TimeZoneNoteEtcGMTSign:
 		return locales.SettingsTimeZoneNoteEtcGMTSign(cx, opt.MatchedAlias, opt.NoteOffset)
-	case matrix.TimeZoneNoteISS:
+	case mxmodel.TimeZoneNoteISS:
 		return locales.SettingsTimeZoneNoteISS(cx)
-	case matrix.TimeZoneNoteMoon:
+	case mxmodel.TimeZoneNoteMoon:
 		return locales.SettingsTimeZoneNoteMoon(cx)
-	case matrix.TimeZoneNoteNullIsland:
+	case mxmodel.TimeZoneNoteNullIsland:
 		return locales.SettingsTimeZoneNoteNullIsland(cx)
-	case matrix.TimeZoneNoteEarliestNewYear:
+	case mxmodel.TimeZoneNoteEarliestNewYear:
 		return locales.SettingsTimeZoneNoteEarliestNewYear(cx)
-	case matrix.TimeZoneNoteCrychic:
+	case mxmodel.TimeZoneNoteCrychic:
 		return locales.SettingsTimeZoneNoteCrychic(cx)
 	default:
 		return ""
 	}
 }
 
-func timeZoneEmptyNoteText(cx *core.Scope, note matrix.TimeZoneNote) string {
-	if note == matrix.TimeZoneNoteMars {
+func timeZoneEmptyNoteText(cx *core.Scope, note mxmodel.TimeZoneNote) string {
+	if note == mxmodel.TimeZoneNoteMars {
 		return locales.SettingsTimeZoneNoteMars(cx)
 	}
 	return ""
@@ -104,7 +104,7 @@ func timeZoneEmptyNoteText(cx *core.Scope, note matrix.TimeZoneNote) string {
 // timeZoneSharedBannerNote lifts a note shared verbatim by every search option
 // (such as the POSIX Etc/GMT sign warning) into a single header above the list
 // so each row stays concise without repeating the same explanation.
-func timeZoneSharedBannerNote(cx *core.Scope, opts []matrix.TimeZoneOption) string {
+func timeZoneSharedBannerNote(cx *core.Scope, opts []mxmodel.TimeZoneOption) string {
 	if len(opts) < 2 {
 		return ""
 	}
@@ -120,16 +120,16 @@ func timeZoneSharedBannerNote(cx *core.Scope, opts []matrix.TimeZoneOption) stri
 	return first
 }
 
-func buildBrowseTimeZones(now time.Time, region matrix.TimeZoneRegion, sysTZ string) []matrix.TimeZoneOption {
-	base := matrix.ListTimeZones(now, region)
-	if sysTZ == "" || (region != matrix.TimeZoneRegionPopular && region != matrix.TimeZoneRegionAll) {
+func buildBrowseTimeZones(now time.Time, region mxmodel.TimeZoneRegion, sysTZ string) []mxmodel.TimeZoneOption {
+	base := mxmodel.ListTimeZones(now, region)
+	if sysTZ == "" || (region != mxmodel.TimeZoneRegionPopular && region != mxmodel.TimeZoneRegionAll) {
 		return base
 	}
-	sysOpt, ok := matrix.TimeZoneOptionFor(sysTZ, now)
+	sysOpt, ok := mxmodel.TimeZoneOptionFor(sysTZ, now)
 	if !ok {
 		return base
 	}
-	out := make([]matrix.TimeZoneOption, 0, len(base)+1)
+	out := make([]mxmodel.TimeZoneOption, 0, len(base)+1)
 	out = append(out, sysOpt)
 	for _, opt := range base {
 		if opt.Name == sysTZ {
@@ -157,7 +157,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 	tzBrowseAll := core.NewSignal(cx, false)
 	tzDismissed := core.NewSignal(cx, false)
 	tzComposing := core.NewSignal(cx, false)
-	tzRegion := core.NewSignal(cx, matrix.TimeZoneRegionPopular)
+	tzRegion := core.NewSignal(cx, mxmodel.TimeZoneRegionPopular)
 	tzHighlight := core.NewSignal(cx, 0)
 
 	closeTZMenu := func() {
@@ -194,14 +194,14 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 				options:    buildBrowseTimeZones(now, tzRegion.Get(), sysTZ),
 			}
 		}
-		res := matrix.SearchTimeZonesRich(q, now, 24)
+		res := mxmodel.SearchTimeZonesRich(q, now, 24)
 		if len(res.Options) == 0 {
-			if res.EmptyNote != matrix.TimeZoneNoteNone {
+			if res.EmptyNote != mxmodel.TimeZoneNoteNone {
 				return tzMenuModel{open: true, emptyNote: res.EmptyNote}
 			}
 			return tzMenuModel{}
 		}
-		if !tzMenuPinned.Get() && res.Options[0].Name == q && res.Options[0].Note == matrix.TimeZoneNoteNone {
+		if !tzMenuPinned.Get() && res.Options[0].Name == q && res.Options[0].Note == mxmodel.TimeZoneNoteNone {
 			return tzMenuModel{}
 		}
 		return tzMenuModel{
@@ -291,7 +291,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 		},
 	}
 
-	renderOptionRow := func(itemCx *core.Scope, itemFn func() matrix.TimeZoneOption, idxFn func() int, browse bool, reveal bool, hideNote func() bool) core.Node {
+	renderOptionRow := func(itemCx *core.Scope, itemFn func() mxmodel.TimeZoneOption, idxFn func() int, browse bool, reveal bool, hideNote func() bool) core.Node {
 		var optRef core.Ref
 		if reveal {
 			itemCx.Effect(func() {
@@ -356,7 +356,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 								core.Show{
 									When: func() bool {
 										return browse && sysTZ != "" && idxFn() == 0 && itemFn().Name == sysTZ &&
-											(tzRegion.Get() == matrix.TimeZoneRegionPopular || tzRegion.Get() == matrix.TimeZoneRegionAll)
+											(tzRegion.Get() == mxmodel.TimeZoneRegionPopular || tzRegion.Get() == mxmodel.TimeZoneRegionAll)
 									},
 									Then: func(*core.Scope) core.Node {
 										return core.Icon{
@@ -446,7 +446,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 	tzPopup := core.Show{
 		When: tzMenuShown,
 		Then: func(popCx *core.Scope) core.Node {
-			regions := matrix.TimeZoneRegions()
+			regions := mxmodel.TimeZoneRegions()
 			regionTabs := make([]core.Node, 0, len(regions))
 			for _, region := range regions {
 				r := region
@@ -578,13 +578,13 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 											return i
 										},
 										Row: func(rowCx *core.Scope, row core.ListRow) core.Node {
-											itemFn := func() matrix.TimeZoneOption {
+											itemFn := func() mxmodel.TimeZoneOption {
 												opts := tzModel.Get().options
 												idx := row.Index()
 												if idx >= 0 && idx < len(opts) {
 													return opts[idx]
 												}
-												return matrix.TimeZoneOption{}
+												return mxmodel.TimeZoneOption{}
 											}
 											return renderOptionRow(rowCx, itemFn, row.Index, true, false, nil)
 										},
@@ -629,9 +629,9 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 												Behavior: core.ScrollBehavior{KeyboardShouldPersistTaps: core.KeyboardTapsHandled},
 												Children: []core.Node{
 													core.Each(
-														func() []matrix.TimeZoneOption { return tzModel.Get().options },
-														func(it matrix.TimeZoneOption) string { return it.Name },
-														func(itemCx *core.Scope, itemFn func() matrix.TimeZoneOption, idxFn func() int) core.Node {
+														func() []mxmodel.TimeZoneOption { return tzModel.Get().options },
+														func(it mxmodel.TimeZoneOption) string { return it.Name },
+														func(itemCx *core.Scope, itemFn func() mxmodel.TimeZoneOption, idxFn func() int) core.Node {
 															return renderOptionRow(itemCx, itemFn, idxFn, false, true, hasBanner)
 														},
 													),
@@ -771,14 +771,14 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 								Else: func(cx *core.Scope) core.Node {
 									return core.Show{
 										When: func() bool {
-											_, ok := matrix.ParseTimeZone(strings.TrimSpace(s.timeZoneInput.Get()))
+											_, ok := mxmodel.ParseTimeZone(strings.TrimSpace(s.timeZoneInput.Get()))
 											return ok
 										},
 										Then: func(cx *core.Scope) core.Node {
 											return core.Text{
 												TestID: "settings-timezone-preview",
 												ContentFunc: func() string {
-													loc, ok := matrix.ParseTimeZone(strings.TrimSpace(s.timeZoneInput.Get()))
+													loc, ok := mxmodel.ParseTimeZone(strings.TrimSpace(s.timeZoneInput.Get()))
 													if !ok {
 														return ""
 													}
@@ -787,7 +787,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 													return locales.SettingsTimeZonePreview(
 														cx,
 														locales.TimeShort(cx, nowInLoc),
-														matrix.FormatUTCOffset(offsetSec),
+														mxmodel.FormatUTCOffset(offsetSec),
 													)
 												},
 												MaxLines: 1,

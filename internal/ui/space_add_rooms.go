@@ -18,6 +18,7 @@ import (
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -189,7 +190,7 @@ func (a *App) buildSpaceLinkPopup(cx *core.Scope, currentTarget func() spaceLink
 					return
 				}
 				setIn(pending, room.ID, false)
-				if errors.Is(err, matrix.ErrSpaceMembersNotAdmitted) {
+				if errors.Is(err, mxmodel.ErrSpaceMembersNotAdmitted) {
 					setIn(added, room.ID, true)
 					a.showToast(locales.SpaceMembersNotAdmitted(cx, a.roomName(childID), a.roomName(spaceID)))
 					return

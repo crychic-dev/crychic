@@ -18,71 +18,10 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/roomstate"
 	"crychic/internal/state"
 )
-
-var (
-	ErrCannotModifyCreator = errors.New("cannot modify room creator power level")
-	ErrInvalidUserID       = errors.New("invalid Matrix user ID")
-)
-
-// RoomPowerLevelsSnapshot is a read-only view of a room's effective power levels.
-type RoomPowerLevelsSnapshot struct {
-	UsersDefault     int
-	EventsDefault    int
-	StateDefault     int
-	Invite           int
-	Kick             int
-	Ban              int
-	Redact           int
-	NotifyRoom       int
-	Events           map[string]int
-	Users            map[id.UserID]int
-	Creators         []id.UserID
-	IsEncrypted      bool
-	SendThreshold    int
-	OwnUserID        id.UserID
-	OwnPowerLevel    int
-	OwnIsCreator     bool
-	CanEdit          bool
-	PowerLevelsLevel int
-}
-
-// IsCreator reports whether userID is a room v12+ privileged creator.
-func (s RoomPowerLevelsSnapshot) IsCreator(userID id.UserID) bool {
-	return slices.Contains(s.Creators, userID)
-}
-
-// EffectiveUserLevel returns userID's effective power level under this snapshot.
-func (s RoomPowerLevelsSnapshot) EffectiveUserLevel(userID id.UserID) int {
-	if level, ok := s.Users[userID]; ok {
-		return level
-	}
-	return s.UsersDefault
-}
-
-// IsMuted reports whether userID is currently below the room's message send threshold.
-func (s RoomPowerLevelsSnapshot) IsMuted(userID id.UserID) bool {
-	if s.IsCreator(userID) {
-		return false
-	}
-	return s.EffectiveUserLevel(userID) < s.SendThreshold
-}
-
-// RoomPowerLevelsPatch describes desired room power level values to commit.
-type RoomPowerLevelsPatch struct {
-	UsersDefault  int
-	EventsDefault int
-	StateDefault  int
-	Invite        int
-	Kick          int
-	Ban           int
-	Redact        int
-	NotifyRoom    int
-	Events        map[string]int
-	Users         map[id.UserID]int
-}
 
 func muteTargetPowerLevel(pl *event.PowerLevelsEventContent, encrypted bool) int {
 	if pl == nil {
@@ -133,8 +72,8 @@ func (s *Service) IsRoomCreator(ctx context.Context, roomID id.RoomID, userID id
 }
 
 // GetRoomPowerLevels returns a snapshot of the room's current power levels and permissions.
-func (s *Service) GetRoomPowerLevels(ctx context.Context, roomID id.RoomID) RoomPowerLevelsSnapshot {
-	snap := RoomPowerLevelsSnapshot{
+func (s *Service) GetRoomPowerLevels(ctx context.Context, roomID id.RoomID) mxmodel.RoomPowerLevelsSnapshot {
+	snap := mxmodel.RoomPowerLevelsSnapshot{
 		StateDefault:     50,
 		Kick:             50,
 		Ban:              50,
@@ -265,10 +204,10 @@ func applyUserLevelMutation(
 	removeExplicit bool,
 ) (bool, error) {
 	if !validMatrixUserID(target) {
-		return false, ErrInvalidUserID
+		return false, mxmodel.ErrInvalidUserID
 	}
 	if roomstate.IsCreator(cur, target) {
-		return false, ErrCannotModifyCreator
+		return false, mxmodel.ErrCannotModifyCreator
 	}
 
 	_, hasExplicit := cur.Users[target]
@@ -339,17 +278,17 @@ func (s *Service) UnmuteMember(ctx context.Context, roomID id.RoomID, userID id.
 }
 
 // UpdateRoomPowerLevels atomically applies a room-wide power level patch.
-func (s *Service) UpdateRoomPowerLevels(ctx context.Context, roomID id.RoomID, patch RoomPowerLevelsPatch) error {
+func (s *Service) UpdateRoomPowerLevels(ctx context.Context, roomID id.RoomID, patch mxmodel.RoomPowerLevelsPatch) error {
 	return s.mutatePowerLevels(ctx, roomID, func(cur *event.PowerLevelsEventContent, raw map[string]jsontext.Value) (bool, error) {
 		creators := roomstate.Creators(cur.CreateEvent)
 		nextUsers := make(map[id.UserID]int, len(patch.Users))
 		for uid, lvl := range patch.Users {
 			trimmed := id.UserID(strings.TrimSpace(string(uid)))
 			if !validMatrixUserID(trimmed) {
-				return false, ErrInvalidUserID
+				return false, mxmodel.ErrInvalidUserID
 			}
 			if slices.Contains(creators, trimmed) {
-				return false, ErrCannotModifyCreator
+				return false, mxmodel.ErrCannotModifyCreator
 			}
 			// Preserve untouched entries as-is; omit newly default-equivalent entries.
 			if old, existed := cur.Users[trimmed]; !existed || old != lvl {

@@ -1,0 +1,143 @@
+// Copyright (C) 2026 Crychic Contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package mxmodel
+
+import (
+	"errors"
+	"fmt"
+)
+
+var (
+	ErrGuestRegistrationUnsupported = errors.New("this homeserver does not allow guest access")
+	ErrNotGuestAccount              = errors.New("current account is not a guest account")
+	ErrDuplicateAccount             = errors.New("this account is already signed in")
+	ErrAccountNotFound              = errors.New("account not found")
+	ErrPendingAccountNotReady       = errors.New("account sign-in is not complete")
+	ErrAuthEnterHomeserver          = errors.New("enter a homeserver address")
+	ErrAuthBrowserUnsupported       = errors.New("homeserver does not support browser login")
+	ErrAuthDeviceUnsupported        = errors.New("this homeserver does not support logging in with another device")
+	ErrRegisterUnsupported          = errors.New("this homeserver does not allow account registration")
+	ErrUsernameInUse                = errors.New("this username is already taken")
+	ErrUsernameInvalid              = errors.New("this username is not valid")
+	ErrUsernameExclusive            = errors.New("this username is reserved")
+	ErrRegisterRateLimited          = errors.New("too many requests, try again later")
+	ErrRegisterTokenRequired        = errors.New("enter a registration token")
+	ErrRegisterNoSupportedFlow      = errors.New("this homeserver requires a registration step that is not supported")
+	ErrNotifyRulesNotLoaded         = errors.New("notification rules not loaded yet")
+	ErrNotifyKeywordSlash           = errors.New("keywords cannot contain slashes")
+	ErrReportUnsupported            = errors.New("this homeserver does not support this kind of report")
+	ErrInviteBlocked                = errors.New("this user has blocked room invites")
+	ErrInvalidTimeZone              = errors.New("invalid time zone")
+	ErrPronounsTooLong              = errors.New("pronouns must be at most 40 characters")
+	ErrBioUnsupported               = errors.New("this homeserver does not support profile biographies")
+	ErrPronounsUnsupported          = errors.New("this homeserver does not support profile pronouns")
+	ErrTimeZoneUnsupported          = errors.New("this homeserver does not support profile time zones")
+	ErrBannerUnsupported            = errors.New("this homeserver does not support profile banners")
+	ErrIgnoreSelf                   = errors.New("you cannot ignore yourself")
+	ErrDirectoryTimeout             = errors.New("the room directory did not respond")
+	// ErrCannotLeaveServerNoticeRoom maps M_CANNOT_LEAVE_SERVER_NOTICE_ROOM.
+	ErrCannotLeaveServerNoticeRoom = errors.New("the server notices room cannot be left")
+	ErrJumpDateNoMessages          = errors.New("no messages found around this date")
+	ErrJumpDateUnsupported         = errors.New("this homeserver does not support jumping to a date")
+	// ErrNothingToRepeat means /fudu found no repeatable m.text or m.sticker message.
+	ErrNothingToRepeat = errors.New("no message to repeat")
+	// ErrCannotForward means a message is not one MSC4553 can forward: not
+	// a message or sticker, still sending, redacted, undecryptable, or with
+	// content invalid for its type.
+	ErrCannotForward = errors.New("this message cannot be forwarded")
+	// ErrForwardTooLarge means a forward would exceed the event size limit.
+	ErrForwardTooLarge = errors.New("the forwarded message is too large to send")
+	ErrGalleryTooLarge = errors.New("the gallery is too large to send")
+	ErrInvalidGallery  = errors.New("the gallery contains invalid attachments")
+	// ErrScheduleTimePassed means the time to send a message later is not
+	// in the future.
+	ErrScheduleTimePassed = errors.New("the time to send has already passed")
+	// ErrPollNotFound means an event is no poll, or the poll was deleted.
+	ErrPollNotFound = errors.New("the poll is no longer available")
+	// ErrPollSending means a poll cannot take votes before it is sent.
+	ErrPollSending = errors.New("the poll is still sending")
+	// ErrPollEnded means a poll has ended and takes no more votes.
+	ErrPollEnded = errors.New("the poll has ended")
+	// ErrCannotEndPoll means only the poll's sender or a user who can
+	// delete others' messages may end it.
+	ErrCannotEndPoll = errors.New("you cannot end this poll")
+	// ErrInvalidPoll means a poll needs a question and 2 to 20 answers.
+	ErrInvalidPoll = errors.New("a poll needs a question and at least two answers")
+)
+
+// AuthServerErrorKind classifies structured homeserver discovery errors.
+type AuthServerErrorKind uint8
+
+const (
+	AuthServerUnreachable AuthServerErrorKind = iota + 1
+	AuthServerNoLoginMethod
+)
+
+// AuthServerError wraps a homeserver-specific discovery failure with its server name.
+type AuthServerError struct {
+	Kind   AuthServerErrorKind
+	Server string
+	Err    error
+}
+
+func (e *AuthServerError) Error() string {
+	switch e.Kind {
+	case AuthServerUnreachable:
+		if e.Err != nil {
+			return fmt.Sprintf("could not reach %s: %v", e.Server, e.Err)
+		}
+		return fmt.Sprintf("could not reach %s", e.Server)
+	case AuthServerNoLoginMethod:
+		return fmt.Sprintf("%s does not advertise any supported login method", e.Server)
+	default:
+		if e.Err != nil {
+			return e.Err.Error()
+		}
+		return e.Server
+	}
+}
+
+func (e *AuthServerError) Unwrap() error { return e.Err }
+
+// CommandErrorKind classifies structured slash-command errors.
+type CommandErrorKind uint8
+
+const (
+	CmdErrUsage CommandErrorKind = iota + 1
+	CmdErrUnknown
+	CmdErrRawMsgJSON
+)
+
+// CommandError reports a slash command parsing or usage failure.
+type CommandError struct {
+	Kind CommandErrorKind
+	Cmd  string
+	Err  error
+}
+
+func (e *CommandError) Error() string {
+	switch e.Kind {
+	case CmdErrUsage:
+		return fmt.Sprintf("usage: /%s", e.Cmd)
+	case CmdErrUnknown:
+		return fmt.Sprintf("unknown command /%s (use // to send a literal slash)", e.Cmd)
+	case CmdErrRawMsgJSON:
+		if e.Err != nil {
+			return fmt.Sprintf("/rawmsg expects a JSON object: %v", e.Err)
+		}
+		return "/rawmsg expects a JSON object"
+	default:
+		if e.Err != nil {
+			return e.Err.Error()
+		}
+		return e.Cmd
+	}
+}
+
+func (e *CommandError) Unwrap() error { return e.Err }
+
+type UserLimit struct {
+	InfoURI    string
+	CanUpgrade bool
+}

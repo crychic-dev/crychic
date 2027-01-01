@@ -1,0 +1,33 @@
+// Copyright (C) 2026 Crychic Contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package mxmodel
+
+import (
+	"maunium.net/go/mautrix/id"
+)
+
+type ImagePackImportTarget struct {
+	RoomID id.RoomID
+	// A nil key creates a pack; an empty but present key replaces the default slot.
+	ReplaceKey *string
+}
+
+type ImagePackImportPreview struct {
+	Name, PreviousName       string
+	Encrypted, Replace       bool
+	Added, Replaced, Removed []string
+	Before, After            map[string]ImagePackPreviewImage
+}
+
+// ImagePackPreviewImage identifies an original MXC or a validated ZIP member.
+type ImagePackPreviewImage struct {
+	MXC  id.ContentURIString
+	Data []byte
+	MIME string
+}
+
+type ImagePackUploadProgress struct {
+	Sent, Total int64
+	Publishing  bool
+}

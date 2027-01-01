@@ -17,6 +17,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 )
@@ -26,21 +27,21 @@ func TestUserDetailsDialogBioDisplay(t *testing.T) {
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 
 	ready := make(chan struct{})
-	a.getUserProfileFn = func(_ context.Context, userID id.UserID, _ id.RoomID) (matrix.UserProfile, error) {
+	a.getUserProfileFn = func(_ context.Context, userID id.UserID, _ id.RoomID) (mxmodel.UserProfile, error) {
 		switch userID {
 		case "@bob:example.org":
 			defer close(ready)
-			return matrix.UserProfile{Bio: matrix.UserBio{
+			return mxmodel.UserProfile{Bio: mxmodel.UserBio{
 				HTML:      "<p>Hello <b>Matrix</b></p>",
 				PlainText: "Hello Matrix",
 			}}, nil
 		default:
-			return matrix.UserProfile{}, nil
+			return mxmodel.UserProfile{}, nil
 		}
 	}
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680), nsgotest.Environment(core.Environment{Locale: "en-US"}))
-	a.userDetailsData.Set(&matrix.UserDetails{
+	a.userDetailsData.Set(&mxmodel.UserDetails{
 		UserID:      "@bob:example.org",
 		DisplayName: "Bob",
 		Abbr:        "B",
@@ -57,7 +58,7 @@ func TestUserDetailsDialogBioDisplay(t *testing.T) {
 	requireTexts(t, app, "Hello Matrix")
 
 	// Switching to a user with an empty bio hides the bio row.
-	a.userDetailsData.Set(&matrix.UserDetails{
+	a.userDetailsData.Set(&mxmodel.UserDetails{
 		UserID:      "@empty:example.org",
 		DisplayName: "Empty",
 		Abbr:        "E",
@@ -69,14 +70,14 @@ func TestUserDetailsDialogBioDisplay(t *testing.T) {
 func TestUserDetailsProfileUnavailableNotice(t *testing.T) {
 	st := loggedInStoreForI18nTest()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.getUserProfileFn = func(context.Context, id.UserID, id.RoomID) (matrix.UserProfile, error) {
-		return matrix.UserProfile{}, errors.New("M_NOT_FOUND")
+	a.getUserProfileFn = func(context.Context, id.UserID, id.RoomID) (mxmodel.UserProfile, error) {
+		return mxmodel.UserProfile{}, errors.New("M_NOT_FOUND")
 	}
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680), nsgotest.Environment(core.Environment{Locale: "en-US"}))
 
 	// Unknown user with no local profile shows the muted Profile unavailable note.
-	a.userDetailsData.Set(&matrix.UserDetails{
+	a.userDetailsData.Set(&mxmodel.UserDetails{
 		UserID:      "@ghost:dead.invalid",
 		DisplayName: "@ghost:dead.invalid",
 		Abbr:        "G",
@@ -88,7 +89,7 @@ func TestUserDetailsProfileUnavailableNotice(t *testing.T) {
 	requireTexts(t, app, "Profile unavailable")
 
 	// Known room member with local profile hides the note even if remote profile lookup fails.
-	a.userDetailsData.Set(&matrix.UserDetails{
+	a.userDetailsData.Set(&mxmodel.UserDetails{
 		UserID:      "@bob:example.org",
 		DisplayName: "Bob",
 		Abbr:        "B",
@@ -191,7 +192,7 @@ func TestAccountSettingsBioCapabilitiesAndEditFlow(t *testing.T) {
 
 		// Unsupported homeserver error displays inline without shifting layout.
 		mu.Lock()
-		nextErr = matrix.ErrBioUnsupported
+		nextErr = mxmodel.ErrBioUnsupported
 		mu.Unlock()
 		app.Type("id:settings-bio-input", "Retry bio")
 		app.Advance(0)

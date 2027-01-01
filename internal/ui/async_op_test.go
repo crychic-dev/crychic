@@ -14,6 +14,7 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 )
 
 // Wait for the worker with synctest.Wait, then deliver posted results separately
@@ -323,7 +324,7 @@ func TestRunScopedOpMatrixResultError(t *testing.T) {
 	testScopedOp(t, func(t *testing.T, cx *core.Scope, app *nsgotest.App) {
 		a := &App{ChatPane: ChatPane{WindowController: &WindowController{}, matrix: &matrix.Service{}}, rootCx: cx}
 		a.toastText = core.NewSignal(cx, "")
-		a.toastLimit = core.NewSignal(cx, matrix.UserLimit{})
+		a.toastLimit = core.NewSignal(cx, mxmodel.UserLimit{})
 		failure := errors.New("operation failed")
 		var calls string
 		runMatrixOpResult(a, cx, matrixOpResult[int]{

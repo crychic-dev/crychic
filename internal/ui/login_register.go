@@ -21,6 +21,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
@@ -29,12 +30,12 @@ const defaultRegisterAvailDebounce = 350 * time.Millisecond
 
 // loginAuthService is what the login and registration wizard needs from the backend.
 type loginAuthService interface {
-	DiscoverAndGetFlows(ctx context.Context, raw string) (*matrix.LoginInfo, error)
+	DiscoverAndGetFlows(ctx context.Context, raw string) (*mxmodel.LoginInfo, error)
 	Login(ctx context.Context, homeserver, username, password string) error
-	LoginBrowser(ctx context.Context, info *matrix.LoginInfo, copyFn func(acceptLang string) matrix.AuthCallbackCopy, browser matrix.AuthBrowser) error
-	LoginDeviceCode(ctx context.Context, info *matrix.LoginInfo, onCode func(matrix.DeviceCode)) error
-	LoginWithToken(ctx context.Context, info *matrix.LoginInfo, token string) error
-	RegisterBrowser(ctx context.Context, info *matrix.LoginInfo, copyFn func(acceptLang string) matrix.AuthCallbackCopy, browser matrix.AuthBrowser) error
+	LoginBrowser(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser matrix.AuthBrowser) error
+	LoginDeviceCode(ctx context.Context, info *mxmodel.LoginInfo, onCode func(mxmodel.DeviceCode)) error
+	LoginWithToken(ctx context.Context, info *mxmodel.LoginInfo, token string) error
+	RegisterBrowser(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser matrix.AuthBrowser) error
 	CheckUsernameAvailable(ctx context.Context, homeserverURL, username string) error
 	Register(ctx context.Context, req matrix.RegisterRequest) error
 	RegisterGuest(ctx context.Context, homeserverURL string) error
@@ -70,7 +71,7 @@ const (
 type registerController struct {
 	cx           *core.Scope
 	app          *App
-	loginInfo    *core.Signal[*matrix.LoginInfo]
+	loginInfo    *core.Signal[*mxmodel.LoginInfo]
 	registerMode *core.Signal[bool]
 	busy         *core.Signal[bool]
 	errMsg       *core.Signal[string]
@@ -100,7 +101,7 @@ type usernameQuery struct{ homeserverURL, user string }
 func newRegisterController(
 	cx *core.Scope,
 	app *App,
-	loginInfo *core.Signal[*matrix.LoginInfo],
+	loginInfo *core.Signal[*mxmodel.LoginInfo],
 	registerMode *core.Signal[bool],
 	busy *core.Signal[bool],
 	errMsg *core.Signal[string],
@@ -179,7 +180,7 @@ func (rc *registerController) finishAvailCheck(err error) {
 		rc.clearAvailErrorIfShown()
 		rc.availStatus.Set(usernameAvailOK)
 		rc.availErr.Set("")
-	case errors.Is(err, matrix.ErrUsernameInUse), errors.Is(err, matrix.ErrUsernameInvalid), errors.Is(err, matrix.ErrUsernameExclusive):
+	case errors.Is(err, mxmodel.ErrUsernameInUse), errors.Is(err, mxmodel.ErrUsernameInvalid), errors.Is(err, mxmodel.ErrUsernameExclusive):
 		msg := rc.app.inlineMatrixError(locales.For(rc.cx), err)
 		rc.availStatus.Set(usernameAvailBad)
 		rc.availErr.Set(msg)
@@ -312,9 +313,9 @@ func (rc *registerController) submit(isWaiting func() bool) {
 			}
 			if err != nil {
 				var weak *uia.WeakPasswordError
-				if errors.Is(err, matrix.ErrUsernameInUse) ||
-					errors.Is(err, matrix.ErrUsernameInvalid) ||
-					errors.Is(err, matrix.ErrUsernameExclusive) ||
+				if errors.Is(err, mxmodel.ErrUsernameInUse) ||
+					errors.Is(err, mxmodel.ErrUsernameInvalid) ||
+					errors.Is(err, mxmodel.ErrUsernameExclusive) ||
 					errors.As(err, &weak) {
 					rc.uia.Set(nil)
 					rc.token.Set("")
@@ -336,7 +337,7 @@ func (rc *registerController) submit(isWaiting func() bool) {
 
 func (a *App) registerStepView(
 	cx *core.Scope,
-	info *matrix.LoginInfo,
+	info *mxmodel.LoginInfo,
 	rc *registerController,
 	waitingBrowser *core.Signal[bool],
 	isWaiting func() bool,
@@ -539,7 +540,7 @@ func (a *App) registerUsernameSuffix(cx *core.Scope, rc *registerController) cor
 
 func (a *App) registerUIAView(
 	cx *core.Scope,
-	info *matrix.LoginInfo,
+	info *mxmodel.LoginInfo,
 	rc *registerController,
 	stage *matrix.RegisterUIARequiredError,
 	isWaiting func() bool,

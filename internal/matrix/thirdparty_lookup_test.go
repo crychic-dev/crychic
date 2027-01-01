@@ -10,6 +10,7 @@ import (
 	"slices"
 	"testing"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -64,20 +65,20 @@ func TestSearchBridgedRooms(t *testing.T) {
 		s.Rooms["!m:example.org"] = &state.Room{ID: "!m:example.org"}
 	})
 
-	got, err := svc.SearchBridgedRooms(context.Background(), DirectoryNetworkFilter{Protocol: "irc", InstanceID: "irc-libera"}, "#matrix")
+	got, err := svc.SearchBridgedRooms(context.Background(), mxmodel.DirectoryNetworkFilter{Protocol: "irc", InstanceID: "irc-libera"}, "#matrix")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if gotQuery != "channel=%23matrix&domain=irc.libera.chat" {
 		t.Errorf("query = %q", gotQuery)
 	}
-	want := []DirectoryRoom{{RoomID: "!m:example.org", Alias: "#irc_#matrix:example.org", Name: "#irc_#matrix:example.org", Joined: true}}
+	want := []mxmodel.DirectoryRoom{{RoomID: "!m:example.org", Alias: "#irc_#matrix:example.org", Name: "#irc_#matrix:example.org", Joined: true}}
 	if !slices.Equal(got, want) {
 		t.Fatalf("rooms = %+v", got)
 	}
 
 	// A query the bridge cannot take is never sent to it.
-	got, err = svc.SearchBridgedRooms(context.Background(), DirectoryNetworkFilter{Protocol: "irc", InstanceID: "irc-libera"}, "matrix")
+	got, err = svc.SearchBridgedRooms(context.Background(), mxmodel.DirectoryNetworkFilter{Protocol: "irc", InstanceID: "irc-libera"}, "matrix")
 	if err != nil || len(got) != 0 {
 		t.Fatalf("rooms = %+v, err = %v", got, err)
 	}
@@ -89,11 +90,11 @@ func TestSearchBridgedRoomsUnsupported(t *testing.T) {
 		w.WriteHeader(http.StatusNotFound)
 		_, _ = io.WriteString(w, `{"errcode":"M_UNRECOGNIZED","error":"Unrecognized request"}`)
 	}, nil, nil)
-	got, err := svc.SearchBridgedRooms(context.Background(), DirectoryNetworkFilter{Protocol: "irc", InstanceID: "x"}, "#a")
+	got, err := svc.SearchBridgedRooms(context.Background(), mxmodel.DirectoryNetworkFilter{Protocol: "irc", InstanceID: "x"}, "#a")
 	if err != nil || len(got) != 0 {
 		t.Fatalf("rooms = %+v, err = %v", got, err)
 	}
-	if got, err := svc.SearchBridgedRooms(context.Background(), DirectoryNetworkFilter{InstanceID: "x"}, "#a"); err != nil || got != nil {
+	if got, err := svc.SearchBridgedRooms(context.Background(), mxmodel.DirectoryNetworkFilter{InstanceID: "x"}, "#a"); err != nil || got != nil {
 		t.Fatalf("without a protocol nothing is asked: %+v, %v", got, err)
 	}
 }
@@ -135,7 +136,7 @@ func TestSearchBridgedUsers(t *testing.T) {
 	if !slices.Equal(asked, []string{"domain=irc.libera.chat&nick=alice", "domain=irc.oftc.net&nick=alice"}) {
 		t.Errorf("asked = %v", asked)
 	}
-	want := []DirectoryUser{{UserID: "@irc_alice:example.org", DisplayName: "alice"}}
+	want := []mxmodel.DirectoryUser{{UserID: "@irc_alice:example.org", DisplayName: "alice"}}
 	if !slices.Equal(got, want) {
 		t.Fatalf("users = %+v", got)
 	}

@@ -26,6 +26,7 @@ import (
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -39,11 +40,11 @@ type imagePackPendingKey struct {
 	stateKey string
 }
 
-func (s *settingsState) discoveredPackBusy(pack matrix.ImagePackSubscription) bool {
+func (s *settingsState) discoveredPackBusy(pack mxmodel.ImagePackSubscription) bool {
 	return s.app.imagePackSubscriptionBusy(pack)
 }
 
-func (a *App) imagePackSubscriptionBusy(pack matrix.ImagePackSubscription) bool {
+func (a *App) imagePackSubscriptionBusy(pack mxmodel.ImagePackSubscription) bool {
 	pending := a.imagePackSubscriptionsPending
 	return pending != nil && pending.Get(imagePackPendingKey{a.matrix, pack.RoomID, pack.StateKey})
 }
@@ -272,7 +273,7 @@ func (s *settingsState) pickPersonalImage() {
 			LocalCleanup:       cleanup,
 			Filename:           name,
 			MIME:               f.MIME,
-			SuggestedShortcode: matrix.SuggestImagePackShortcode(baseName),
+			SuggestedShortcode: mxmodel.SuggestImagePackShortcode(baseName),
 			Body:               baseName,
 			IsSticker:          true,
 			SelectableUsage:    true,
@@ -280,7 +281,7 @@ func (s *settingsState) pickPersonalImage() {
 	})
 }
 
-func (a *App) imagePackRowThumb(cx *core.Scope, pack matrix.ImagePackSubscription) core.Node {
+func (a *App) imagePackRowThumb(cx *core.Scope, pack mxmodel.ImagePackSubscription) core.Node {
 	preview := a.trackMedia(cx, func() media.Ref {
 		return media.Ref{MXC: pack.AvatarMXC, Use: media.Inline, Size: stickerThumbMaxEdge}
 	}, nil)
@@ -316,12 +317,12 @@ func (a *App) imagePackRowThumb(cx *core.Scope, pack matrix.ImagePackSubscriptio
 	}
 }
 
-func filterDiscoveredPacks(packs []matrix.DiscoverableImagePack, query string) []matrix.DiscoverableImagePack {
+func filterDiscoveredPacks(packs []mxmodel.DiscoverableImagePack, query string) []mxmodel.DiscoverableImagePack {
 	query = strings.ToLower(strings.TrimSpace(query))
 	if query == "" {
 		return packs
 	}
-	var matches []matrix.DiscoverableImagePack
+	var matches []mxmodel.DiscoverableImagePack
 	for _, pack := range packs {
 		if strings.Contains(strings.ToLower(pack.Name), query) || strings.Contains(strings.ToLower(pack.RoomName), query) {
 			matches = append(matches, pack)
@@ -381,7 +382,7 @@ func (s *settingsState) discoverPacksPage(cx *core.Scope) core.Node {
 	}
 }
 
-func (a *App) setImagePackSubscription(pack matrix.ImagePackSubscription, watched bool, onOK func()) {
+func (a *App) setImagePackSubscription(pack mxmodel.ImagePackSubscription, watched bool, onOK func()) {
 	key := imagePackPendingKey{a.matrix, pack.RoomID, pack.StateKey}
 	pending := a.imagePackSubscriptionsPending
 	if key.service == nil || pending == nil || pending.GetUntracked(key) {
@@ -420,7 +421,7 @@ func (a *App) setImagePackSubscription(pack matrix.ImagePackSubscription, watche
 	}
 }
 
-func (a *App) subscribedPackRow(cx *core.Scope, pack matrix.ImagePackSubscription, onOpen func()) core.Node {
+func (a *App) subscribedPackRow(cx *core.Scope, pack mxmodel.ImagePackSubscription, onOpen func()) core.Node {
 	busy := func() bool { return a.imagePackSubscriptionBusy(pack) }
 	hidden := func() bool {
 		if a.accountSnapshot == nil {
@@ -539,7 +540,7 @@ func (a *App) imagePackPreview(cx *core.Scope, current func() imagePackPreviewTa
 
 func (s *settingsState) packPreviewPage(cx *core.Scope) core.Node {
 	a := s.app
-	current := func() *matrix.ImagePackSubscription { return s.previewPack.Get() }
+	current := func() *mxmodel.ImagePackSubscription { return s.previewPack.Get() }
 	busy := func() bool {
 		p := current()
 		return p != nil && s.discoveredPackBusy(*p)
@@ -624,7 +625,7 @@ func (s *settingsState) packPreviewPage(cx *core.Scope) core.Node {
 								}},
 								a.adwCompactButton(cx, func() string { return locales.ImagePackExportAction(cx) }, adwButtonRegular, func() {
 									if p := current(); p != nil {
-										a.exportRoomImagePack(p.RoomID, matrix.RoomEmotePackStatus{StateKey: p.StateKey, Name: p.Name})
+										a.exportRoomImagePack(p.RoomID, mxmodel.RoomEmotePackStatus{StateKey: p.StateKey, Name: p.Name})
 									}
 								}),
 							},

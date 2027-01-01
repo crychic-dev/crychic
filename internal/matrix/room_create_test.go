@@ -16,7 +16,9 @@ import (
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
+
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/id"
 )
@@ -37,7 +39,7 @@ func TestCreateRoomRequest(t *testing.T) {
 					writer.Header().Set("Content-Type", "application/json")
 					io.WriteString(writer, `{"room_id":"!created:example.org"}`)
 				}))
-				roomID, err := service.CreateRoom(context.Background(), CreateRoomOptions{Name: "  General  ", Topic: "  Discussion  ", Public: public, Encrypted: encrypted})
+				roomID, err := service.CreateRoom(context.Background(), mxmodel.CreateRoomOptions{Name: "  General  ", Topic: "  Discussion  ", Public: public, Encrypted: encrypted})
 				if err != nil || roomID != "!created:example.org" {
 					t.Fatalf("CreateRoom = %q, %v", roomID, err)
 				}
@@ -114,8 +116,8 @@ func TestCreateRoomErrorOutcomes(t *testing.T) {
 				writer.WriteHeader(test.status)
 				io.WriteString(writer, test.body)
 			}))
-			_, err := service.CreateRoom(context.Background(), CreateRoomOptions{Name: "General", Encrypted: true})
-			if err == nil || errors.Is(err, ErrRoomCreationUncertain) != test.uncertain {
+			_, err := service.CreateRoom(context.Background(), mxmodel.CreateRoomOptions{Name: "General", Encrypted: true})
+			if err == nil || errors.Is(err, mxmodel.ErrRoomCreationUncertain) != test.uncertain {
 				t.Fatalf("error = %v, want uncertain=%v", err, test.uncertain)
 			}
 			if test.status == 403 && !errors.Is(err, mautrix.MForbidden) {
@@ -131,10 +133,10 @@ func TestCreateRoomErrorOutcomes(t *testing.T) {
 func TestCreateRoomValidation(t *testing.T) {
 	t.Parallel()
 	var service *Service
-	if _, err := service.CreateRoom(context.Background(), CreateRoomOptions{Name: "  "}); !errors.Is(err, ErrRoomNameRequired) {
+	if _, err := service.CreateRoom(context.Background(), mxmodel.CreateRoomOptions{Name: "  "}); !errors.Is(err, mxmodel.ErrRoomNameRequired) {
 		t.Fatalf("empty name error=%v", err)
 	}
-	if _, err := service.CreateRoom(context.Background(), CreateRoomOptions{Name: "General"}); !errors.Is(err, mxerr.ErrClientUnavailable) {
+	if _, err := service.CreateRoom(context.Background(), mxmodel.CreateRoomOptions{Name: "General"}); !errors.Is(err, mxerr.ErrClientUnavailable) {
 		t.Fatalf("unavailable error=%v", err)
 	}
 }
@@ -151,7 +153,7 @@ func TestCreateSpaceRequest(t *testing.T) {
 				writer.Header().Set("Content-Type", "application/json")
 				io.WriteString(writer, `{"room_id":"!space:example.org"}`)
 			}))
-			roomID, err := service.CreateRoom(context.Background(), CreateRoomOptions{Name: "Team", Public: public, Encrypted: true, Space: true})
+			roomID, err := service.CreateRoom(context.Background(), mxmodel.CreateRoomOptions{Name: "Team", Public: public, Encrypted: true, Space: true})
 			if err != nil || roomID != "!space:example.org" {
 				t.Fatalf("CreateRoom = %q, %v", roomID, err)
 			}
@@ -200,7 +202,7 @@ func TestCreateRoomOpensCallSlot(t *testing.T) {
 			io.WriteString(w, `{"room_id":"!c:x"}`)
 		}))
 		service.client.Client.SpecVersions = &mautrix.RespVersions{UnstableFeatures: map[string]bool{"org.matrix.msc4143": true}}
-		if _, err := service.CreateRoom(context.Background(), CreateRoomOptions{Name: "n", Public: tc.public, Encrypted: tc.encrypted}); err != nil {
+		if _, err := service.CreateRoom(context.Background(), mxmodel.CreateRoomOptions{Name: "n", Public: tc.public, Encrypted: tc.encrypted}); err != nil {
 			t.Fatal(err)
 		}
 		var got string

@@ -23,6 +23,7 @@ import (
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 )
 
 // Push messages tell this device at once that the account has news. The
@@ -193,7 +194,7 @@ func (s *Service) DropPushEndpoint(ctx context.Context) error {
 }
 
 func setPushEndpoint(ctx context.Context, cli *mautrix.Client, prefs *config.AccountPrefsStore, endpoint string) error {
-	u := parseWebURL(endpoint)
+	u := mxmodel.ParseWebURL(endpoint)
 	if u == nil || len(endpoint) > maxPushEndpoint {
 		return errors.New("unusable push endpoint")
 	}

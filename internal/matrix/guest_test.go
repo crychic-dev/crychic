@@ -6,6 +6,7 @@ package matrix
 import (
 	"crychic/internal/config"
 	"crychic/internal/config/configtest"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/secretstore/secretstoretest"
 	"encoding/json/v2"
 	"errors"
@@ -31,7 +32,7 @@ func TestGuestRegistrationErrors(t *testing.T) {
 		code   string
 		status int
 		want   error
-	}{{"M_FORBIDDEN", 403, ErrGuestRegistrationUnsupported}, {"M_GUEST_ACCESS_FORBIDDEN", 403, ErrGuestRegistrationUnsupported}, {"M_UNKNOWN", 403, ErrGuestRegistrationUnsupported}, {"M_UNRECOGNIZED", 400, ErrGuestRegistrationUnsupported}, {"M_NOT_FOUND", 404, ErrGuestRegistrationUnsupported}, {"M_LIMIT_EXCEEDED", 429, ErrRegisterRateLimited}} {
+	}{{"M_FORBIDDEN", 403, mxmodel.ErrGuestRegistrationUnsupported}, {"M_GUEST_ACCESS_FORBIDDEN", 403, mxmodel.ErrGuestRegistrationUnsupported}, {"M_UNKNOWN", 403, mxmodel.ErrGuestRegistrationUnsupported}, {"M_UNRECOGNIZED", 400, mxmodel.ErrGuestRegistrationUnsupported}, {"M_NOT_FOUND", 404, mxmodel.ErrGuestRegistrationUnsupported}, {"M_LIMIT_EXCEEDED", 429, mxmodel.ErrRegisterRateLimited}} {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(tc.status)
 			io.WriteString(w, `{"errcode":"`+tc.code+`"}`)
@@ -81,7 +82,7 @@ func TestGuestJoinAndLogout(t *testing.T) {
 	if _, err := s.JoinRoom(ctx, "!closed:test", nil); !errors.Is(err, ErrGuestAccessForbidden) {
 		t.Fatal(err)
 	}
-	if _, err := s.CreateRoom(ctx, CreateRoomOptions{Name: "test"}); !errors.Is(err, ErrGuestAccessForbidden) {
+	if _, err := s.CreateRoom(ctx, mxmodel.CreateRoomOptions{Name: "test"}); !errors.Is(err, ErrGuestAccessForbidden) {
 		t.Fatal(err)
 	}
 	if err := s.Logout(ctx); err != nil || !revoked.Load() || s.IsGuest() {

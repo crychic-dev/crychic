@@ -18,9 +18,9 @@ import (
 	"crychic/internal/custody"
 	"crychic/internal/keywrap"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
@@ -242,7 +242,7 @@ func (a *App) openLocalEncryptionDialog(initial localEncryptionAction) {
 					ctl.ErrText.Set(locales.SettingsSecurityLocalEncryptionErrSpace(cx))
 				case errors.Is(err, custody.ErrDatabaseEncryptionUnavailable):
 					ctl.ErrText.Set(locales.SettingsSecurityLocalEncryptionErrStorage(cx))
-				case errors.Is(err, matrix.ErrLockedAccountsPresent):
+				case errors.Is(err, mxmodel.ErrLockedAccountsPresent):
 					ctl.ErrText.Set(locales.SettingsSecurityLocalEncryptionLocked(cx))
 				default:
 					ctl.ErrText.Set(locales.SettingsSecurityLocalEncryptionErrGeneric(cx))
@@ -421,7 +421,7 @@ func (a *App) openPassphraseVaultDialog(initial passphraseVaultActionKind) {
 					ctl.ErrText.Set(locales.SettingsSecurityPassphraseWrong(cx))
 				case errors.Is(err, custody.ErrDatabaseEncryptionUnavailable):
 					ctl.ErrText.Set(locales.SettingsSecurityLocalEncryptionErrStorage(cx))
-				case errors.Is(err, matrix.ErrLockedAccountsPresent):
+				case errors.Is(err, mxmodel.ErrLockedAccountsPresent):
 					ctl.ErrText.Set(locales.SettingsSecurityLocalEncryptionLocked(cx))
 				default:
 					ctl.ErrText.Set(locales.SettingsSecurityPassphraseErrGeneric(cx))

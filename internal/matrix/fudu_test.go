@@ -19,6 +19,7 @@ import (
 
 	"crychic/internal/hicli/database"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -127,14 +128,14 @@ func TestFuduCommand(t *testing.T) {
 		}
 	})
 
-	var usage *CommandError
-	if _, err := svc.PrepareSlashCommand(roomID, MainPaneID, "/fudu extra", Relation{}); !errors.As(err, &usage) || usage.Kind != CmdErrUsage {
+	var usage *mxmodel.CommandError
+	if _, err := svc.PrepareSlashCommand(roomID, MainPaneID, "/fudu extra", mxmodel.Relation{}); !errors.As(err, &usage) || usage.Kind != mxmodel.CmdErrUsage {
 		t.Fatalf("with args: %v", err)
 	}
-	if _, err := svc.PrepareSlashCommand("", MainPaneID, "/fudu", Relation{}); !errors.Is(err, mxerr.ErrNoRoomSelected) {
+	if _, err := svc.PrepareSlashCommand("", MainPaneID, "/fudu", mxmodel.Relation{}); !errors.Is(err, mxerr.ErrNoRoomSelected) {
 		t.Fatalf("without room: %v", err)
 	}
-	res, err := svc.ExecuteSlashCommand(context.Background(), roomID, MainPaneID, "/fudu", Relation{})
+	res, err := svc.ExecuteSlashCommand(context.Background(), roomID, MainPaneID, "/fudu", mxmodel.Relation{})
 	if err != nil || !res.Handled {
 		t.Fatalf("/fudu: %+v, %v", res, err)
 	}
@@ -160,7 +161,7 @@ func TestFuduCommand(t *testing.T) {
 			{EventID: "$pending", RoomID: roomID, Sender: self, MsgType: string(event.MsgText), Body: "sending", IsPending: true},
 		}
 	})
-	if _, err := svc.PrepareSlashCommand(roomID, MainPaneID, "/fudu", Relation{}); !errors.Is(err, ErrNothingToRepeat) {
+	if _, err := svc.PrepareSlashCommand(roomID, MainPaneID, "/fudu", mxmodel.Relation{}); !errors.Is(err, mxmodel.ErrNothingToRepeat) {
 		t.Fatalf("nothing to repeat: %v", err)
 	}
 }
@@ -211,7 +212,7 @@ func TestFuduRepeatsSticker(t *testing.T) {
 			MediaMXC: "mxc://example.org/cat", MediaMime: "image/png", MediaWidth: 32, MediaHeight: 48, MediaSize: 123,
 		}}
 	})
-	res, err := svc.ExecuteSlashCommand(context.Background(), roomID, MainPaneID, "/fudu", Relation{})
+	res, err := svc.ExecuteSlashCommand(context.Background(), roomID, MainPaneID, "/fudu", mxmodel.Relation{})
 	if err != nil || !res.Handled {
 		t.Fatalf("/fudu sticker: %+v, %v", res, err)
 	}
@@ -267,7 +268,7 @@ func TestFuduUsesEditedContent(t *testing.T) {
 			{EventID: "$edited", RoomID: roomID, Sender: self, MsgType: string(event.MsgText), Body: "new"},
 		}
 	})
-	if _, err := svc.ExecuteSlashCommand(context.Background(), roomID, MainPaneID, "/fudu", Relation{}); err != nil {
+	if _, err := svc.ExecuteSlashCommand(context.Background(), roomID, MainPaneID, "/fudu", mxmodel.Relation{}); err != nil {
 		t.Fatal(err)
 	}
 	select {

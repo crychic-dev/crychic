@@ -16,6 +16,7 @@ import (
 	"golang.org/x/sync/singleflight"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/msc"
 	"crychic/internal/state"
 )
@@ -25,22 +26,12 @@ const (
 	userProfileCacheMax = 512
 )
 
-// UserProfile holds the remote profile fields resolved for a user.
-type UserProfile struct {
-	DisplayName string
-	AvatarMXC   id.ContentURIString
-	BannerMXC   id.ContentURIString
-	TimeZone    string
-	Bio         UserBio
-	Pronouns    string
-}
-
 // Nil means unknown; a fetched field may be empty.
 type userProfile struct {
 	displayName *string
 	avatarMXC   *id.ContentURIString
 	timeZone    *string
-	bio         *UserBio
+	bio         *mxmodel.UserBio
 	banner      *id.ContentURIString
 	pronouns    *string
 }
@@ -125,8 +116,8 @@ func (s *Service) cachedProfile(userID id.UserID) userProfile {
 	return s.profiles.get(userID)
 }
 
-func (s *Service) buildUserProfile(userID id.UserID, roomID id.RoomID, p userProfile) (UserProfile, bool) {
-	var out UserProfile
+func (s *Service) buildUserProfile(userID id.UserID, roomID id.RoomID, p userProfile) (mxmodel.UserProfile, bool) {
+	var out mxmodel.UserProfile
 	if p.displayName != nil {
 		out.DisplayName = *p.displayName
 	}
@@ -162,25 +153,25 @@ func (s *Service) buildUserProfile(userID id.UserID, roomID id.RoomID, p userPro
 // for userID (combining the TTL profile cache, long-lived banner cache, and
 // room-level pronouns). fresh reports whether a full profile fetch is still
 // within TTL and no network request is needed.
-func (s *Service) CachedUserProfile(userID id.UserID, roomID id.RoomID) (UserProfile, bool) {
+func (s *Service) CachedUserProfile(userID id.UserID, roomID id.RoomID) (mxmodel.UserProfile, bool) {
 	if s == nil || userID == "" {
-		return UserProfile{}, false
+		return mxmodel.UserProfile{}, false
 	}
 	return s.buildUserProfile(userID, roomID, s.cachedProfile(userID))
 }
 
 // GetUserProfile returns the user's combined profile fields, using the in-memory
 // TTL cache when fresh and otherwise issuing a single deduplicated profile fetch.
-func (s *Service) GetUserProfile(ctx context.Context, userID id.UserID, roomID id.RoomID) (UserProfile, error) {
+func (s *Service) GetUserProfile(ctx context.Context, userID id.UserID, roomID id.RoomID) (mxmodel.UserProfile, error) {
 	if s == nil || userID == "" {
-		return UserProfile{}, mxerr.ErrClientUnavailable
+		return mxmodel.UserProfile{}, mxerr.ErrClientUnavailable
 	}
 	if cached, fresh := s.CachedUserProfile(userID, roomID); fresh {
 		return cached, nil
 	}
 	p, err := s.fetchProfile(ctx, userID)
 	if err != nil {
-		return UserProfile{}, err
+		return mxmodel.UserProfile{}, err
 	}
 	out, _ := s.buildUserProfile(userID, roomID, p)
 	return out, nil
@@ -202,7 +193,7 @@ func (s *Service) fetchProfile(ctx context.Context, userID id.UserID) (userProfi
 		}
 		var displayName, tz string
 		var avatarMXC, banner id.ContentURIString
-		var bio UserBio
+		var bio mxmodel.UserBio
 		var userPronouns string
 		if resp != nil && resp.Profile != nil {
 			displayName = resp.Profile.DisplayName
@@ -315,28 +306,21 @@ func (s *Service) storeProfile(userID id.UserID, update userProfile) {
 	}
 }
 
-func (s *Service) cachedDirectoryUser(userID id.UserID) (DirectoryUser, bool) {
+func (s *Service) cachedDirectoryUser(userID id.UserID) (mxmodel.DirectoryUser, bool) {
 	p := s.cachedProfile(userID)
 	if p.displayName == nil || p.avatarMXC == nil {
-		return DirectoryUser{}, false
+		return mxmodel.DirectoryUser{}, false
 	}
-	return DirectoryUser{UserID: userID, DisplayName: *p.displayName, AvatarMXC: *p.avatarMXC}, true
+	return mxmodel.DirectoryUser{UserID: userID, DisplayName: *p.displayName, AvatarMXC: *p.avatarMXC}, true
 }
 
-func (s *Service) lookupCachedUser(ctx context.Context, userID id.UserID) (DirectoryUser, error) {
+func (s *Service) lookupCachedUser(ctx context.Context, userID id.UserID) (mxmodel.DirectoryUser, error) {
 	if u, ok := s.cachedDirectoryUser(userID); ok {
 		return u, nil
 	}
 	p, err := s.fetchProfile(ctx, userID)
 	if err != nil {
-		return DirectoryUser{}, err
+		return mxmodel.DirectoryUser{}, err
 	}
-	return DirectoryUser{UserID: userID, DisplayName: *p.displayName, AvatarMXC: *p.avatarMXC}, nil
-}
-
-// DirectoryUser is one user found in the homeserver's user directory.
-type DirectoryUser struct {
-	UserID      id.UserID
-	DisplayName string
-	AvatarMXC   id.ContentURIString
+	return mxmodel.DirectoryUser{UserID: userID, DisplayName: *p.displayName, AvatarMXC: *p.avatarMXC}, nil
 }

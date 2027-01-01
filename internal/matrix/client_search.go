@@ -14,6 +14,8 @@ import (
 
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
+	"crychic/internal/matrix/mxmodel"
+
 	"github.com/liustack/sqlite/search"
 	"maunium.net/go/mautrix/id"
 )
@@ -26,12 +28,9 @@ const (
 	searchSnippetChars = 280
 )
 
-// SearchOrder is the order of the messages a search finds.
-type SearchOrder int
-
 const (
 	// SearchNewest lists the newest messages first.
-	SearchNewest SearchOrder = iota
+	SearchNewest mxmodel.SearchOrder = iota
 	// SearchRelevance lists first the messages that fit the query best.
 	SearchRelevance
 )
@@ -50,11 +49,11 @@ const partialBatch = "p"
 // SearchLocal searches synced messages in order. The messages with only some of
 // the words, or with the characters of each inside other words, come after
 // those with every word, the best fits first, marked Partial.
-func (s *Service) SearchLocal(ctx context.Context, query string, roomIDs []id.RoomID, sender id.UserID, order SearchOrder, nextBatch string) (*SearchPage, error) {
+func (s *Service) SearchLocal(ctx context.Context, query string, roomIDs []id.RoomID, sender id.UserID, order mxmodel.SearchOrder, nextBatch string) (*SearchPage, error) {
 	return s.searchLocalPage(ctx, query, roomIDs, sender, order, nextBatch, localSearchPageSize)
 }
 
-func (s *Service) searchLocalPage(ctx context.Context, query string, roomIDs []id.RoomID, sender id.UserID, order SearchOrder, nextBatch string, pageSize int) (*SearchPage, error) {
+func (s *Service) searchLocalPage(ctx context.Context, query string, roomIDs []id.RoomID, sender id.UserID, order mxmodel.SearchOrder, nextBatch string, pageSize int) (*SearchPage, error) {
 	page := &SearchPage{}
 	if s.client == nil || s.sqlDB == nil {
 		return page, nil
@@ -128,7 +127,7 @@ func (s *Service) searchLocalPage(ctx context.Context, query string, roomIDs []i
 
 // SearchServer searches unencrypted room messages on the homeserver in order,
 // optionally restricted to roomIDs and/or sender.
-func (s *Service) SearchServer(ctx context.Context, query string, roomIDs []id.RoomID, sender id.UserID, order SearchOrder, nextBatch string) (*SearchPage, error) {
+func (s *Service) SearchServer(ctx context.Context, query string, roomIDs []id.RoomID, sender id.UserID, order mxmodel.SearchOrder, nextBatch string) (*SearchPage, error) {
 	query = strings.TrimSpace(query)
 	if query == "" || s.client == nil || s.client.API == nil {
 		return &SearchPage{}, nil

@@ -13,17 +13,18 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
 func TestLoginContinueAsGuestFlow(t *testing.T) {
 	var mu sync.Mutex
 	var calledHS []string
-	var retErr error = matrix.ErrGuestRegistrationUnsupported
+	var retErr error = mxmodel.ErrGuestRegistrationUnsupported
 
 	fake := &fakeLoginAuth{
-		discoverFn: func(_ context.Context, _ string) (*matrix.LoginInfo, error) {
-			return &matrix.LoginInfo{
+		discoverFn: func(_ context.Context, _ string) (*mxmodel.LoginInfo, error) {
+			return &mxmodel.LoginInfo{
 				HomeserverURL:    "https://example.org",
 				ServerName:       "example.org",
 				SupportsPassword: true,

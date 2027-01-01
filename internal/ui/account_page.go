@@ -11,12 +11,13 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/ui/kit"
 )
 
 // accountPageMgmt returns where the server manages the account when it does
 // so on its own page (MSC4191), or nil when Crychic manages it.
-func (a *App) accountPageMgmt() *matrix.AccountManagement {
+func (a *App) accountPageMgmt() *mxmodel.AccountManagement {
 	if via := a.accountVia(); via != nil {
 		return via.mgmt
 	}
@@ -28,7 +29,7 @@ func (a *App) accountPageMgmt() *matrix.AccountManagement {
 // numbers and deactivate the account. A server that names no page leaves
 // nothing to open, which the tab says instead of staying empty.
 func (a *App) accountPageGroup(cx *core.Scope) core.Node {
-	open := func(action matrix.AccountManagementAction) {
+	open := func(action mxmodel.AccountManagementAction) {
 		if mgmt := a.accountPageMgmt(); mgmt != nil {
 			if u := mgmt.URL(action, nil); u != "" {
 				cx.OpenURL(u, nil)

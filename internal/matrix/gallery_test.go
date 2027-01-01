@@ -14,6 +14,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -62,7 +63,7 @@ func TestGallerySkipsInvalidItemsButDoesNotForwardThem(t *testing.T) {
 	if len(msg.Gallery) != 2 || msg.Gallery[0].Body != "first" || msg.Gallery[1].Body != "second" {
 		t.Fatalf("gallery = %+v, want both occurrences in order", msg.Gallery)
 	}
-	if _, err := buildForward(newTestForwardSource(event.EventMessage.Type, content)); !errors.Is(err, ErrCannotForward) {
+	if _, err := buildForward(newTestForwardSource(event.EventMessage.Type, content)); !errors.Is(err, mxmodel.ErrCannotForward) {
 		t.Fatalf("forwarding undisplayed items: %v", err)
 	}
 }

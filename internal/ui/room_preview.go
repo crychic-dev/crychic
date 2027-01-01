@@ -19,6 +19,7 @@ import (
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
@@ -29,7 +30,7 @@ const roomPreviewTimeout = 15 * time.Second
 // identity also distinguishes late replies after reopening the same room.
 type roomPreview struct {
 	key     id.RoomID
-	details *core.Signal[*matrix.RoomDetails]
+	details *core.Signal[*mxmodel.RoomDetails]
 	history *core.Signal[*previewHistory]
 	join    *roomJoin
 	cx      *core.Scope
@@ -134,7 +135,7 @@ func (a *App) openKnownRoom(rid id.RoomID) bool {
 	return true
 }
 
-func (a *App) showRoomPreview(key id.RoomID, d *matrix.RoomDetails, history *previewHistory) (*roomPreview, id.RoomID) {
+func (a *App) showRoomPreview(key id.RoomID, d *mxmodel.RoomDetails, history *previewHistory) (*roomPreview, id.RoomID) {
 	cx := newOpScope(a.chatRootScope())
 	if cx == nil {
 		return nil, ""
@@ -226,7 +227,7 @@ func (a *App) resolvePreview(p *roomPreview, prev id.RoomID) {
 		if err != nil || ch == nil || ch.ID == "" {
 			if d.ID == "" && !hasMessages {
 				if matrix.IsForbidden(err) {
-					err = matrix.ErrHistoryPreviewDenied
+					err = mxmodel.ErrHistoryPreviewDenied
 				} else if err == nil {
 					err = mxerr.ErrNotLoggedIn
 				}
@@ -241,7 +242,7 @@ func (a *App) resolvePreview(p *roomPreview, prev id.RoomID) {
 			if ch.IsSpace {
 				if !canNavigate {
 					if !hasMessages {
-						p.history.Set(&previewHistory{err: matrix.ErrHistoryPreviewDenied})
+						p.history.Set(&previewHistory{err: mxmodel.ErrHistoryPreviewDenied})
 					}
 					return
 				}
@@ -267,7 +268,7 @@ func (a *App) resolvePreview(p *roomPreview, prev id.RoomID) {
 	})
 }
 
-func (a *App) eventContextPreviewFunc() func(context.Context, id.RoomID, id.EventID) (*matrix.HistoryPreview, error) {
+func (a *App) eventContextPreviewFunc() func(context.Context, id.RoomID, id.EventID) (*mxmodel.HistoryPreview, error) {
 	if a.eventContextPreviewFn != nil {
 		return a.eventContextPreviewFn
 	}
@@ -311,9 +312,9 @@ func (a *App) jumpToForwardMessage(roomID id.RoomID, roomName string, via []stri
 	v.jumpCancel = owner.Dispose
 	v.mu.Unlock()
 	v.syncJumpLoading()
-	startScopedOp(newScopedOp(owner), roomPreviewTimeout, func(ctx context.Context) (*matrix.HistoryPreview, error) {
+	startScopedOp(newScopedOp(owner), roomPreviewTimeout, func(ctx context.Context) (*mxmodel.HistoryPreview, error) {
 		return fetch(ctx, roomID, eventID)
-	}, func(page *matrix.HistoryPreview, err error) {
+	}, func(page *mxmodel.HistoryPreview, err error) {
 		v.mu.Lock()
 		v.jumpCancel = nil
 		v.mu.Unlock()
@@ -329,7 +330,7 @@ func (a *App) jumpToForwardMessage(roomID id.RoomID, roomName string, via []stri
 	})
 }
 
-func (a *App) openRoomPreviewAtEvent(roomID id.RoomID, roomName string, via []string, page *matrix.HistoryPreview, eventID id.EventID) {
+func (a *App) openRoomPreviewAtEvent(roomID id.RoomID, roomName string, via []string, page *mxmodel.HistoryPreview, eventID id.EventID) {
 	if a.openKnownRoom(roomID) {
 		a.jumpToMessage(roomID, eventID)
 		return
@@ -392,7 +393,7 @@ func prependHistoryOldestFirst(existing, page []*state.Message) []*state.Message
 	return append(out, existing...)
 }
 
-func (a *App) historyPreviewFunc() func(context.Context, id.RoomID, string) (*matrix.HistoryPreview, error) {
+func (a *App) historyPreviewFunc() func(context.Context, id.RoomID, string) (*mxmodel.HistoryPreview, error) {
 	if a.historyPreviewFn != nil {
 		return a.historyPreviewFn
 	}
@@ -411,9 +412,9 @@ func (a *App) loadPreviewPage(p *roomPreview) {
 		return
 	}
 	d := p.details.GetUntracked()
-	if !matrix.HistoryPreviewAllowed(d.WorldReadable, d.WorldReadableKnown) {
+	if !mxmodel.HistoryPreviewAllowed(d.WorldReadable, d.WorldReadableKnown) {
 		next := *h
-		next.err = matrix.ErrHistoryPreviewDenied
+		next.err = mxmodel.ErrHistoryPreviewDenied
 		p.history.Set(&next)
 		return
 	}
@@ -429,14 +430,14 @@ func (a *App) loadPreviewPage(p *roomPreview) {
 	next.err = nil
 	p.history.Set(&next)
 	rid, from := d.ID, h.older
-	runScopedOpResult(p.cx, scopedOpResultOptions[*matrix.HistoryPreview]{
+	runScopedOpResult(p.cx, scopedOpResultOptions[*mxmodel.HistoryPreview]{
 		Timeout:         roomPreviewTimeout,
 		CancelOnDispose: true,
 		Guard:           a.sameMatrix(a.matrix),
-		Work: func(ctx context.Context) (*matrix.HistoryPreview, error) {
+		Work: func(ctx context.Context) (*mxmodel.HistoryPreview, error) {
 			return fetch(ctx, rid, from)
 		},
-		OnDone: func(page *matrix.HistoryPreview, err error) {
+		OnDone: func(page *mxmodel.HistoryPreview, err error) {
 			result := *h
 			result.err = err
 			if err == nil {
@@ -468,7 +469,7 @@ func (a *App) previewTimelineStatus(cx *core.Scope) core.Node {
 		h := p.history.Get()
 		blank := func() string { return "" }
 		switch {
-		case errors.Is(h.err, matrix.ErrHistoryPreviewDenied):
+		case errors.Is(h.err, mxmodel.ErrHistoryPreviewDenied):
 			return a.adwStatusPageFunc(cx, lucide.Lock, func() string { return locales.PreviewHistoryMembersOnly(cx) }, blank)
 		case h.err != nil:
 			return core.View{Style: core.Style{FlexGrow: 1, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Gap: kit.Pt(cx, 12)}, Children: []core.Node{

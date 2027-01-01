@@ -22,10 +22,10 @@ import (
 
 	"crychic/internal/cache"
 	"crychic/internal/config"
-	"crychic/internal/connstate"
 	"crychic/internal/custody"
 	"crychic/internal/dbguard"
 	"crychic/internal/hicli"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/netproxy"
 	"crychic/internal/secretstore"
 	"crychic/internal/state"
@@ -37,33 +37,12 @@ const (
 )
 
 var (
-	ErrLockedAccountsPresent = errors.New("cannot change local encryption while accounts locked")
-	ErrEncryptionBusy        = errors.New("local encryption change already in progress")
+	ErrEncryptionBusy = errors.New("local encryption change already in progress")
 )
 
 type AccountNotificationHandler interface {
 	OnAccountNotification(Notification)
 	OnAccountNotificationsDismissed(accountID string, roomID id.RoomID)
-}
-
-type AccountSummary struct {
-	Locked, Unlocking bool
-	IsGuest           bool
-	ID                string
-	UserID            id.UserID
-	HomeserverURL     string
-	DisplayName       string
-	AvatarMXC         id.ContentURIString
-	LoggedIn          bool
-	Verified          bool
-	SyncStatus        state.SyncStatus
-	ConnState         connstate.State
-	Presence          state.PresenceState
-	UnreadHighlights  int
-	UnreadNotifs      int
-	UnreadMessages    int
-	InviteCount       int
-	Active            bool
 }
 
 type AccountSession struct {
@@ -637,20 +616,20 @@ func (m *AccountManager) hasUserLocked(userID id.UserID) bool {
 	return slices.ContainsFunc(m.registry.Accounts, func(e config.AccountEntry) bool { return e.UserID == string(userID) })
 }
 
-func (m *AccountManager) Summaries() []AccountSummary {
+func (m *AccountManager) Summaries() []mxmodel.AccountSummary {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	out := make([]AccountSummary, 0, len(m.registry.Accounts))
+	out := make([]mxmodel.AccountSummary, 0, len(m.registry.Accounts))
 	for _, e := range m.registry.Accounts {
 		s := m.sessionLocked(e.ID)
 		if s == nil {
-			out = append(out, AccountSummary{ID: e.ID, UserID: id.UserID(e.UserID), DisplayName: e.DisplayName, HomeserverURL: e.HomeserverURL, Locked: true, Unlocking: m.unlocking[e.ID]})
+			out = append(out, mxmodel.AccountSummary{ID: e.ID, UserID: id.UserID(e.UserID), DisplayName: e.DisplayName, HomeserverURL: e.HomeserverURL, Locked: true, Unlocking: m.unlocking[e.ID]})
 			continue
 		}
-		var v AccountSummary
+		var v mxmodel.AccountSummary
 		s.Store.WithRLock(func(st *state.Store) {
 			a := st.Account
-			v = AccountSummary{
+			v = mxmodel.AccountSummary{
 				ID:            s.ID,
 				IsGuest:       a.IsGuest,
 				UserID:        a.UserID,
@@ -758,7 +737,7 @@ func (m *AccountManager) SwitchAccount(accountID string) (*AccountSession, error
 	s := m.sessionLocked(accountID)
 	if s == nil {
 		m.mu.Unlock()
-		return nil, ErrAccountNotFound
+		return nil, mxmodel.ErrAccountNotFound
 	}
 	reg := m.registry.Clone()
 	prev := reg.ActiveAccountID
@@ -866,16 +845,16 @@ func (m *AccountManager) CommitPendingSession(s *AccountSession) (*AccountSessio
 	m.mu.Lock()
 	if s == nil || s != m.pending {
 		m.mu.Unlock()
-		return nil, ErrPendingAccountNotReady
+		return nil, mxmodel.ErrPendingAccountNotReady
 	}
 	a := s.account()
 	if !a.LoggedIn || !a.Verified || a.UserID == "" {
 		m.mu.Unlock()
-		return nil, ErrPendingAccountNotReady
+		return nil, mxmodel.ErrPendingAccountNotReady
 	}
 	if m.hasUserLocked(a.UserID) {
 		m.mu.Unlock()
-		return nil, ErrDuplicateAccount
+		return nil, mxmodel.ErrDuplicateAccount
 	}
 	reg := m.registry.Clone()
 	prev := reg.ActiveAccountID
@@ -922,7 +901,7 @@ func (m *AccountManager) unregister(ctx context.Context, accountID string) (s *A
 		return nil, prev, "", ErrEncryptionBusy
 	}
 	if s == nil || m.stopped {
-		return nil, prev, "", ErrAccountNotFound
+		return nil, prev, "", mxmodel.ErrAccountNotFound
 	}
 	reg := m.registry.Clone()
 	i := slices.Index(m.sessions, s)
@@ -1042,8 +1021,8 @@ func (m *AccountManager) TotalMediaCacheStats(ctx context.Context) (MediaCacheSt
 	return total, nil
 }
 
-func (m *AccountManager) TotalHistoryStats(ctx context.Context) (HistoryUsage, error) {
-	var total HistoryUsage
+func (m *AccountManager) TotalHistoryStats(ctx context.Context) (mxmodel.HistoryUsage, error) {
+	var total mxmodel.HistoryUsage
 	for _, s := range m.Sessions() {
 		v, err := s.Service.HistoryStats(ctx)
 		if err != nil {
@@ -1215,7 +1194,7 @@ func (m *AccountManager) beginEncryptionChange(ctx context.Context) ([]*AccountS
 		return nil, ErrEncryptionBusy
 	}
 	if len(m.sessions) < len(m.registry.Accounts) {
-		return nil, ErrLockedAccountsPresent
+		return nil, mxmodel.ErrLockedAccountsPresent
 	}
 	m.migrating = true
 	m.wg.Add(1)

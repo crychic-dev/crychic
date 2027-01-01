@@ -17,7 +17,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -1102,7 +1102,7 @@ func TestDetailsCreatorUnifiedUserPill(t *testing.T) {
 	app.Advance(0)
 
 	a.detailsRoom.Set(rid)
-	a.detailsData.Set(&matrix.RoomDetails{
+	a.detailsData.Set(&mxmodel.RoomDetails{
 		ID:          rid,
 		Name:        "CreatorRoom",
 		Abbr:        "CR",
@@ -1206,7 +1206,7 @@ func TestReplySnippetContextMenuTargetsRepliedMessage(t *testing.T) {
 	app.Advance(0)
 	app.Press("label:Inspect Source")
 	app.Advance(0)
-	if p, _ := modalPayload[*matrix.MessageSource](a, "message-props"); p == nil || p.EventID != "$orig" {
+	if p, _ := modalPayload[*mxmodel.MessageSource](a, "message-props"); p == nil || p.EventID != "$orig" {
 		t.Fatalf("expected Inspect Source from replied snippet menu to target $orig, got %+v", p)
 	}
 }
@@ -1493,14 +1493,14 @@ func TestReactionPillRightClickMenuAndUserProfile(t *testing.T) {
 
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
-	a.reactionDetailsFn = func(roomID id.RoomID, eventID id.EventID, key string) matrix.ReactionDetails {
-		return matrix.ReactionDetails{
+	a.reactionDetailsFn = func(roomID id.RoomID, eventID id.EventID, key string) mxmodel.ReactionDetails {
+		return mxmodel.ReactionDetails{
 			Key: key,
-			Senders: []matrix.ReactionSender{
+			Senders: []mxmodel.ReactionSender{
 				{UserID: "@alice:example.org", DisplayName: "Alice", Abbr: "AL", ColorIndex: 1},
 				{UserID: "@bob:example.org", DisplayName: "Bob", Abbr: "BO", ColorIndex: 2},
 			},
-			SourcePack: &matrix.ImageSourcePackRef{
+			SourcePack: &mxmodel.ImageSourcePackRef{
 				RoomID:    packRoom,
 				Via:       []string{"example.org"},
 				StateKey:  "cats",
@@ -1557,10 +1557,10 @@ func TestReactionPillMenuFollowsScrollAndClosesOutOfSight(t *testing.T) {
 	last := msgs[len(msgs)-1]
 	last.Reactions = []state.Reaction{{Key: "👍", Count: 1, Reacted: false}}
 	a, app := newUserPillTimelineApp(t, msgs...)
-	a.reactionDetailsFn = func(roomID id.RoomID, eventID id.EventID, key string) matrix.ReactionDetails {
-		return matrix.ReactionDetails{
+	a.reactionDetailsFn = func(roomID id.RoomID, eventID id.EventID, key string) mxmodel.ReactionDetails {
+		return mxmodel.ReactionDetails{
 			Key: key,
-			Senders: []matrix.ReactionSender{
+			Senders: []mxmodel.ReactionSender{
 				{UserID: "@alice:example.org", DisplayName: "Alice", Abbr: "A", ColorIndex: 1},
 			},
 		}

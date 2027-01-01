@@ -15,6 +15,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
@@ -416,7 +417,7 @@ func (a *App) recordEmojiUse(keys ...string) {
 }
 
 func sentDraftEmojis(draft mxrich.Draft, formatted bool, packs []state.CustomEmojiPack) []string {
-	body := matrix.BuildDraftContent(draft, formatted, packs, nil).Body
+	body := mxmodel.BuildDraftContent(draft, formatted, packs, nil).Body
 	return emojisInText(body)
 }
 

@@ -106,12 +106,3 @@ func TestParseLocationEncryptedThumbnail(t *testing.T) {
 		t.Fatalf("parseLocation = %+v, want encrypted thumbnail", loc)
 	}
 }
-
-func TestBuildMessagePreviewLocation(t *testing.T) {
-	t.Parallel()
-	msg := &state.Message{MsgType: "m.location", Body: "geo:1,2", Location: &state.Location{Description: "Office"}}
-	p := BuildMessagePreview(msg, "", true)
-	if p.Kind != state.PreviewLocation || p.Text != "Office" {
-		t.Fatalf("preview = %+v, want location Office", p)
-	}
-}

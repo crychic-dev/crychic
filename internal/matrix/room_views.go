@@ -9,16 +9,9 @@ import (
 
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
-
-// RoomView belongs to one pane of this account. Hidden panes still pin their room.
-type RoomView struct {
-	PaneID  string
-	RoomID  id.RoomID
-	Visible bool
-	Reading bool
-}
 
 // Each change publishes a new snapshot. Readers can keep it across I/O.
 type roomViews struct {
@@ -27,7 +20,7 @@ type roomViews struct {
 	readingRoom  id.RoomID
 }
 
-func roomsForPanes(panes []RoomView) roomViews {
+func roomsForPanes(panes []mxmodel.RoomView) roomViews {
 	v := roomViews{openRooms: make(map[id.RoomID]bool, len(panes))}
 	for _, pane := range panes {
 		v.openRooms[pane.RoomID] = true
@@ -64,14 +57,14 @@ func (s *Service) roomViews() roomViews {
 
 // SetRoomView replaces only this pane's registration. The last pane to become
 // visible and reading wins until it stops reading or closes.
-func (s *Service) SetRoomView(pane RoomView) {
+func (s *Service) SetRoomView(pane mxmodel.RoomView) {
 	if s == nil || pane.PaneID == "" {
 		return
 	}
 	v := &s.view
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	i := slices.IndexFunc(v.panes, func(p RoomView) bool { return p.PaneID == pane.PaneID })
+	i := slices.IndexFunc(v.panes, func(p mxmodel.RoomView) bool { return p.PaneID == pane.PaneID })
 	var previous id.RoomID
 	if i >= 0 {
 		if v.panes[i] == pane {
@@ -99,5 +92,5 @@ func (s *Service) SetRoomView(pane RoomView) {
 }
 
 func (s *Service) ClearRoomView(paneID string) {
-	s.SetRoomView(RoomView{PaneID: paneID})
+	s.SetRoomView(mxmodel.RoomView{PaneID: paneID})
 }

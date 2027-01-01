@@ -26,6 +26,8 @@ import (
 	"maunium.net/go/mautrix/crypto/attachment"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
+
+	"crychic/internal/matrix/mxmodel"
 )
 
 func TestExportRoomImagePackZIP(t *testing.T) {
@@ -165,7 +167,7 @@ func TestExportImagePackInvalidBeforeMediaFetch(t *testing.T) {
 			t.Error("invalid event reached media fetch")
 			return nil, "", nil
 		})
-		if data != nil || !errors.Is(err, ErrImagePackInvalid) {
+		if data != nil || !errors.Is(err, mxmodel.ErrImagePackInvalid) {
 			t.Fatalf("%s: archive=%d bytes error=%v", raw, len(data), err)
 		}
 	}

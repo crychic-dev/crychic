@@ -16,6 +16,7 @@ import (
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/event/extev"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 )
 
@@ -100,7 +101,7 @@ func TestSetAndClearOwnBio(t *testing.T) {
 		t.Fatal(err)
 	}
 	bio, err = svc.GetOwnBio(ctx)
-	if err != nil || bio != (UserBio{}) || st.Account.Bio != "" || st.Account.BioHTML != "" {
+	if err != nil || bio != (mxmodel.UserBio{}) || st.Account.Bio != "" || st.Account.BioHTML != "" {
 		t.Fatalf("cleared bio: %+v, %v", bio, err)
 	}
 	want := []string{"PUT gay.fomx.biography", "DELETE m.biography", "DELETE gay.fomx.biography", "DELETE m.biography"}
@@ -116,7 +117,7 @@ func TestBioErrors(t *testing.T) {
 		body string
 		want error
 	}{
-		{http.StatusNotFound, `{"errcode":"M_UNRECOGNIZED"}`, ErrBioUnsupported},
+		{http.StatusNotFound, `{"errcode":"M_UNRECOGNIZED"}`, mxmodel.ErrBioUnsupported},
 		{http.StatusForbidden, `{"errcode":"M_FORBIDDEN"}`, mautrix.MForbidden},
 	} {
 		svc, st := tzTestService(t, func(w http.ResponseWriter, r *http.Request) {

@@ -17,6 +17,7 @@ import (
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -292,7 +293,7 @@ func (s *Service) buildNotification(roomID id.RoomID, batch ...*jsoncmd.SyncNoti
 			m.AvatarMXC = msg.SenderAvatarMXC
 			m.Encrypted = (ev.Type == event.EventEncrypted.Type && ev.DecryptedType == "") || msg.DecryptionError != ""
 			if !m.Encrypted {
-				m.Preview = BuildMessagePreview(msg, self, n.IsDM)
+				m.Preview = mxmodel.BuildMessagePreview(msg, self, n.IsDM)
 				if !encrypted {
 					m.Picture = s.notificationPicture(roomID, msg)
 				}

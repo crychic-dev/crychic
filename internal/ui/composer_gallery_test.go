@@ -17,6 +17,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 )
@@ -26,7 +27,7 @@ type composerSendCall struct {
 	gallery matrix.Gallery
 	media   *media.UploadedMedia
 	text    string
-	rel     matrix.Relation
+	rel     mxmodel.Relation
 }
 
 type composerRecorder struct {
@@ -34,7 +35,7 @@ type composerRecorder struct {
 	results chan error
 }
 
-func (*composerRecorder) SendSticker(context.Context, id.RoomID, state.CustomEmoji, *matrix.ImageSourcePackRef, matrix.Relation) error {
+func (*composerRecorder) SendSticker(context.Context, id.RoomID, state.CustomEmoji, *mxmodel.ImageSourcePackRef, mxmodel.Relation) error {
 	return nil
 }
 
@@ -48,11 +49,11 @@ func (r *composerRecorder) SendGallery(_ context.Context, room id.RoomID, galler
 	}
 }
 
-func (r *composerRecorder) SendMedia(_ context.Context, room id.RoomID, media *media.UploadedMedia, caption mxrich.Draft, _ bool, rel matrix.Relation) error {
+func (r *composerRecorder) SendMedia(_ context.Context, room id.RoomID, media *media.UploadedMedia, caption mxrich.Draft, _ bool, rel mxmodel.Relation) error {
 	r.calls <- composerSendCall{room: room, media: media, text: caption.MarkdownText(), rel: rel}
 	return nil
 }
-func (r *composerRecorder) SendText(_ context.Context, room id.RoomID, draft mxrich.Draft, rel matrix.Relation, _ bool, _ []*event.BeeperLinkPreview) error {
+func (r *composerRecorder) SendText(_ context.Context, room id.RoomID, draft mxrich.Draft, rel mxmodel.Relation, _ bool, _ []*event.BeeperLinkPreview) error {
 	r.calls <- composerSendCall{room: room, text: draft.MarkdownText(), rel: rel}
 	return nil
 }
@@ -108,7 +109,7 @@ func TestComposerGalleryRetry(t *testing.T) {
 		t.Fatalf("unexpected gallery: %+v", call)
 	}
 	app.Press("label:Send message")
-	rec.results <- matrix.ErrGalleryTooLarge
+	rec.results <- mxmodel.ErrGalleryTooLarge
 	waitUntil(t, app, "oversize feedback", func() bool {
 		return a.toastText.Get() == "Failed to send: Gallery too large. Remove some attachments or shorten the caption."
 	})

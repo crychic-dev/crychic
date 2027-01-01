@@ -15,6 +15,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
 )
@@ -24,7 +25,7 @@ const globalSearchDebounce = 300 * time.Millisecond
 type paletteSearch struct {
 	plan     func() searchPlan
 	scope    func() messageScope
-	msgOrder *core.Signal[matrix.SearchOrder]
+	msgOrder *core.Signal[mxmodel.SearchOrder]
 	rows     func() []paletteRow
 	more     func(paletteSection)
 }
@@ -155,20 +156,20 @@ func (a *App) matchPaletteCommands(cx *core.Scope, p searchPlan, clearCommandPre
 
 // Prefix matches come first. Include the signed-in user even if the room's
 // member list is incomplete.
-func roomMembersMatching(st *state.Store, scope messageScope, query string, limit int) []matrix.DirectoryUser {
+func roomMembersMatching(st *state.Store, scope messageScope, query string, limit int) []mxmodel.DirectoryUser {
 	q := strings.ToLower(query)
 	if scope.filtered && len(scope.rooms) == 0 {
 		return nil
 	}
 	seen := make(map[id.UserID]bool)
-	var prefix, other []matrix.DirectoryUser
+	var prefix, other []mxmodel.DirectoryUser
 	visitMember := func(uid id.UserID, name string, avatar id.ContentURIString) {
 		if uid == "" || seen[uid] {
 			return
 		}
 		lowerName := strings.ToLower(name)
 		uidLower := strings.ToLower(string(uid))
-		u := matrix.DirectoryUser{UserID: uid, DisplayName: state.NameBesideUserID(name, uid), AvatarMXC: avatar}
+		u := mxmodel.DirectoryUser{UserID: uid, DisplayName: state.NameBesideUserID(name, uid), AvatarMXC: avatar}
 		switch {
 		case strings.HasPrefix(lowerName, q), strings.HasPrefix(uidLower, q), strings.HasPrefix(strings.TrimPrefix(uidLower, "@"), q):
 			prefix = append(prefix, u)
@@ -194,7 +195,7 @@ func roomMembersMatching(st *state.Store, scope messageScope, query string, limi
 		}
 	}
 	visitMember(st.Account.UserID, st.Account.DisplayName, st.Account.AvatarMXC)
-	byName := func(x, y matrix.DirectoryUser) int {
+	byName := func(x, y mxmodel.DirectoryUser) int {
 		if c := strings.Compare(strings.ToLower(x.DisplayName), strings.ToLower(y.DisplayName)); c != 0 {
 			return c
 		}
@@ -284,18 +285,18 @@ func (f *paletteFetch) start(delay time.Duration, run func(ctx context.Context, 
 }
 
 type directorySearch struct {
-	page    *core.Signal[matrix.DirectoryPage]
+	page    *core.Signal[mxmodel.DirectoryPage]
 	loading *core.Signal[bool]
 	errText *core.Signal[string]
 	more    func()
 }
 
 func (a *App) newDirectorySearch(cx *core.Scope, plan func() searchPlan) directorySearch {
-	page := core.NewSignalFunc(cx, matrix.DirectoryPage{}, nil)
+	page := core.NewSignalFunc(cx, mxmodel.DirectoryPage{}, nil)
 	loading := core.NewSignal(cx, false)
 	errText := core.NewSignal(cx, "")
 	fetch := newPaletteFetch(cx)
-	load := func(svc *matrix.Service, text string, servers []string, previous matrix.DirectoryPage) {
+	load := func(svc *matrix.Service, text string, servers []string, previous mxmodel.DirectoryPage) {
 		loading.Set(true)
 		errText.Set("")
 		delay := globalSearchDebounce
@@ -303,7 +304,7 @@ func (a *App) newDirectorySearch(cx *core.Scope, plan func() searchPlan) directo
 			delay = 0
 		}
 		fetch.start(delay, func(ctx context.Context, post func(func())) {
-			next, err := svc.SearchDirectoryPage(ctx, text, servers, matrix.DirectoryNetworkFilter{}, previous)
+			next, err := svc.SearchDirectoryPage(ctx, text, servers, mxmodel.DirectoryNetworkFilter{}, previous)
 			post(func() {
 				loading.Set(false)
 				if err != nil {
@@ -327,13 +328,13 @@ func (a *App) newDirectorySearch(cx *core.Scope, plan func() searchPlan) directo
 		configured := servers.Get()
 		cx.Untrack(func() {
 			if p.public && a.matrix != nil {
-				load(a.matrix, p.text, configured, matrix.DirectoryPage{})
+				load(a.matrix, p.text, configured, mxmodel.DirectoryPage{})
 				return
 			}
 			fetch.start(0, nil)
 			loading.Set(false)
 			errText.Set("")
-			page.Set(matrix.DirectoryPage{})
+			page.Set(mxmodel.DirectoryPage{})
 		})
 	})
 	more := func() {
@@ -344,8 +345,8 @@ func (a *App) newDirectorySearch(cx *core.Scope, plan func() searchPlan) directo
 	return directorySearch{page: page, loading: loading, errText: errText, more: more}
 }
 
-func (a *App) palettePeopleSearch(cx *core.Scope, plan func() searchPlan) func() ([]matrix.DirectoryUser, paletteStatus) {
-	users := core.NewSignalFunc[[]matrix.DirectoryUser](cx, nil, nil)
+func (a *App) palettePeopleSearch(cx *core.Scope, plan func() searchPlan) func() ([]mxmodel.DirectoryUser, paletteStatus) {
+	users := core.NewSignalFunc[[]mxmodel.DirectoryUser](cx, nil, nil)
 	loading := core.NewSignal(cx, false)
 	errText := core.NewSignal(cx, "")
 	fetch := newPaletteFetch(cx)
@@ -376,14 +377,14 @@ func (a *App) palettePeopleSearch(cx *core.Scope, plan func() searchPlan) func()
 			})
 		})
 	})
-	return func() ([]matrix.DirectoryUser, paletteStatus) {
+	return func() ([]mxmodel.DirectoryUser, paletteStatus) {
 		return users.Get(), paletteStatus{loading: loading.Get(), err: errText.Get()}
 	}
 }
 
-func (a *App) paletteTargetLookup(cx *core.Scope, plan func() searchPlan) func() (*state.SpaceChildRoom, *matrix.DirectoryUser) {
+func (a *App) paletteTargetLookup(cx *core.Scope, plan func() searchPlan) func() (*state.SpaceChildRoom, *mxmodel.DirectoryUser) {
 	targetPreview := core.NewSignal[*state.SpaceChildRoom](cx, nil)
-	targetUser := core.NewSignal[*matrix.DirectoryUser](cx, nil)
+	targetUser := core.NewSignal[*mxmodel.DirectoryUser](cx, nil)
 	fetch := newPaletteFetch(cx)
 	cx.Effect(func() {
 		target := plan().target
@@ -406,7 +407,7 @@ func (a *App) paletteTargetLookup(cx *core.Scope, plan func() searchPlan) func()
 			})
 		})
 	})
-	return func() (*state.SpaceChildRoom, *matrix.DirectoryUser) {
+	return func() (*state.SpaceChildRoom, *mxmodel.DirectoryUser) {
 		return targetPreview.Get(), targetUser.Get()
 	}
 }

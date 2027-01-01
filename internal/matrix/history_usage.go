@@ -17,6 +17,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/hicli/database"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -26,25 +27,6 @@ const (
 	historyMinKeepPerRoom = 50
 	historyPruneInterval  = 24 * time.Hour
 )
-
-// HistoryUsage is how many cached message events take how many bytes.
-type HistoryUsage struct {
-	Count int
-	Bytes int64
-}
-
-// RoomHistoryUsage is the cached message history of one room.
-type RoomHistoryUsage struct {
-	RoomID id.RoomID
-	HistoryUsage
-}
-
-// HistoryCacheUsage breaks locally cached message history down by room.
-type HistoryCacheUsage struct {
-	Total HistoryUsage
-	// Rooms lists rooms with locally cached messages, largest first.
-	Rooms []RoomHistoryUsage
-}
 
 type historyPruner struct {
 	maxAge    atomic.Int64
@@ -172,11 +154,11 @@ const eventPayloadBytesExpr = `length(content) + COALESCE(length(decrypted), 0) 
 
 // HistoryStats returns the total count and estimated payload size of locally
 // cached clearable message events for this account.
-func (s *Service) HistoryStats(ctx context.Context) (HistoryUsage, error) {
+func (s *Service) HistoryStats(ctx context.Context) (mxmodel.HistoryUsage, error) {
 	if s == nil || s.sqlDB == nil {
-		return HistoryUsage{}, nil
+		return mxmodel.HistoryUsage{}, nil
 	}
-	var u HistoryUsage
+	var u mxmodel.HistoryUsage
 	err := s.sqlDB.QueryRowContext(
 		ctx,
 		`SELECT COUNT(*), COALESCE(SUM(`+eventPayloadBytesExpr+`), 0) FROM event WHERE `+clearableEventPredicate,
@@ -186,9 +168,9 @@ func (s *Service) HistoryStats(ctx context.Context) (HistoryUsage, error) {
 
 // HistoryCacheUsage breaks locally cached message history down by room,
 // largest first. State events and unsent local echoes are excluded.
-func (s *Service) HistoryCacheUsage(ctx context.Context) (HistoryCacheUsage, error) {
+func (s *Service) HistoryCacheUsage(ctx context.Context) (mxmodel.HistoryCacheUsage, error) {
 	if s == nil || s.sqlDB == nil {
-		return HistoryCacheUsage{}, nil
+		return mxmodel.HistoryCacheUsage{}, nil
 	}
 	rows, err := s.sqlDB.QueryContext(
 		ctx,
@@ -198,15 +180,15 @@ func (s *Service) HistoryCacheUsage(ctx context.Context) (HistoryCacheUsage, err
 		 GROUP BY room_id`,
 	)
 	if err != nil {
-		return HistoryCacheUsage{}, err
+		return mxmodel.HistoryCacheUsage{}, err
 	}
 	defer func() { _ = rows.Close() }()
 
-	var usage HistoryCacheUsage
+	var usage mxmodel.HistoryCacheUsage
 	for rows.Next() {
-		var ru RoomHistoryUsage
+		var ru mxmodel.RoomHistoryUsage
 		if err := rows.Scan(&ru.RoomID, &ru.Count, &ru.Bytes); err != nil {
-			return HistoryCacheUsage{}, err
+			return mxmodel.HistoryCacheUsage{}, err
 		}
 		if ru.Count == 0 {
 			continue
@@ -216,9 +198,9 @@ func (s *Service) HistoryCacheUsage(ctx context.Context) (HistoryCacheUsage, err
 		usage.Rooms = append(usage.Rooms, ru)
 	}
 	if err := rows.Err(); err != nil {
-		return HistoryCacheUsage{}, err
+		return mxmodel.HistoryCacheUsage{}, err
 	}
-	slices.SortFunc(usage.Rooms, func(a, b RoomHistoryUsage) int {
+	slices.SortFunc(usage.Rooms, func(a, b mxmodel.RoomHistoryUsage) int {
 		return cmp.Or(cmp.Compare(b.Bytes, a.Bytes), cmp.Compare(b.Count, a.Count), cmp.Compare(a.RoomID, b.RoomID))
 	})
 	return usage, nil

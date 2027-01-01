@@ -15,6 +15,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -22,8 +23,8 @@ import (
 
 // knockTestHooks stands in for the Matrix service in tests.
 type knockTestHooks struct {
-	requests func(roomID id.RoomID) []matrix.KnockRequest
-	caps     func(roomID id.RoomID) matrix.RoomModerationCaps
+	requests func(roomID id.RoomID) []mxmodel.KnockRequest
+	caps     func(roomID id.RoomID) mxmodel.RoomModerationCaps
 	approve  func(ctx context.Context, roomID id.RoomID, userID id.UserID) error
 	deny     func(ctx context.Context, roomID id.RoomID, userID id.UserID) error
 }
@@ -37,7 +38,7 @@ func (a *App) openKnockRequestsDialog(roomID id.RoomID) {
 	})
 }
 
-func (a *App) knockModerationCaps(roomID id.RoomID) matrix.RoomModerationCaps {
+func (a *App) knockModerationCaps(roomID id.RoomID) mxmodel.RoomModerationCaps {
 	if h := a.knockHooks; h != nil && h.caps != nil {
 		return h.caps(roomID)
 	}
@@ -46,7 +47,7 @@ func (a *App) knockModerationCaps(roomID id.RoomID) matrix.RoomModerationCaps {
 
 // roomKnockRequests lists the pending requests to join roomID that the user
 // can answer, by approving or by denying them, and none otherwise.
-func (a *App) roomKnockRequests(roomID id.RoomID) []matrix.KnockRequest {
+func (a *App) roomKnockRequests(roomID id.RoomID) []mxmodel.KnockRequest {
 	a.observeService()
 	if roomID == "" {
 		return nil
@@ -149,7 +150,7 @@ func (a *App) buildKnockRequestsPopup(cx *core.Scope, currentRoom func() id.Room
 	// answering holds the user whose request is being answered.
 	answering := core.NewSignal[id.UserID](cx, "")
 
-	answer := func(rid id.RoomID, req matrix.KnockRequest, approve bool) {
+	answer := func(rid id.RoomID, req mxmodel.KnockRequest, approve bool) {
 		if answering.Get() != "" {
 			return
 		}

@@ -27,6 +27,7 @@ import (
 
 	"crychic/internal/hicli/database"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -137,7 +138,7 @@ func TestImagePackImportPublishesAfterUpload(t *testing.T) {
 				}
 			}))
 			allowImagePackImport(t, svc)
-			target := ImagePackImportTarget{RoomID: packImportRoom}
+			target := mxmodel.ImagePackImportTarget{RoomID: packImportRoom}
 			if test.replace {
 				empty := ""
 				target.ReplaceKey = &empty
@@ -161,8 +162,8 @@ func TestImagePackImportPublishesAfterUpload(t *testing.T) {
 			if test.replace && (preview.PreviousName != "Old Cats" || !slices.Equal(preview.Replaced, []string{"wave"}) || !slices.Equal(preview.Added, []string{"new"}) || !slices.Equal(preview.Removed, []string{"gone"})) {
 				t.Fatalf("diff %+v", preview)
 			}
-			var progress []ImagePackUploadProgress
-			result, err := svc.ImportImagePackWithProgress(t.Context(), plan, func(next ImagePackUploadProgress) { progress = append(progress, next) })
+			var progress []mxmodel.ImagePackUploadProgress
+			result, err := svc.ImportImagePackWithProgress(t.Context(), plan, func(next mxmodel.ImagePackUploadProgress) { progress = append(progress, next) })
 			if test.mode == "failure" {
 				if _, published := counts(); !errors.Is(err, mautrix.MForbidden) || published != 0 {
 					t.Fatalf("failed upload: %v (%d puts)", err, published)
@@ -173,7 +174,7 @@ func TestImagePackImportPublishesAfterUpload(t *testing.T) {
 			if err != nil || published != 1 || result.EventID != "$published" || (result.StateKey == "") != test.replace {
 				t.Fatalf("write result %+v %v (%d puts)", result, err, published)
 			}
-			if len(progress) < 3 || !progress[len(progress)-1].Publishing || !slices.Contains(progress, ImagePackUploadProgress{Sent: 14, Total: 14}) {
+			if len(progress) < 3 || !progress[len(progress)-1].Publishing || !slices.Contains(progress, mxmodel.ImagePackUploadProgress{Sent: 14, Total: 14}) {
 				t.Fatalf("upload progress: %+v", progress)
 			}
 			if strings.TrimSuffix(writtenPath, "/") != strings.TrimSuffix("/_matrix/client/v3/rooms/!room:example.org/state/m.room.image_pack/"+result.StateKey, "/") {
@@ -233,8 +234,8 @@ func TestImagePackExportCanBeImported(t *testing.T) {
 
 	// Shortcodes outside the Matrix grammar are refused by name.
 	_, _, err = readImagePackZIP(t.Context(), writePackTestZIP(t, unicodeManifest, map[string]string{"media/a.gif": "GIF89aA", "media/b.gif": "GIF89aB"}))
-	var bad *InvalidShortcodeError
-	if !errors.As(err, &bad) || !errors.Is(err, ErrImagePackShortcodeInvalid) || bad.Shortcode != "可爱" {
+	var bad *mxmodel.InvalidShortcodeError
+	if !errors.As(err, &bad) || !errors.Is(err, mxmodel.ErrImagePackShortcodeInvalid) || bad.Shortcode != "可爱" {
 		t.Fatalf("unicode shortcode import: %v, want InvalidShortcodeError for 可爱", err)
 	}
 }
@@ -244,7 +245,7 @@ func TestImagePackImportChecksStateEventPermission(t *testing.T) {
 	svc := newHicliTestService(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { t.Errorf("unexpected %s %s", r.Method, r.URL.Path) }))
 	allowImagePackImport(t, svc)
 	svc.roomState.PowerLevels(t.Context(), packImportRoom).SetUserLevel(inviteSelf, 59)
-	if _, err := svc.PrepareImagePackImport(t.Context(), "unused.zip", ImagePackImportTarget{RoomID: packImportRoom}); !errors.Is(err, mautrix.MForbidden) {
+	if _, err := svc.PrepareImagePackImport(t.Context(), "unused.zip", mxmodel.ImagePackImportTarget{RoomID: packImportRoom}); !errors.Is(err, mautrix.MForbidden) {
 		t.Fatalf("expected state permission denial, got %v", err)
 	}
 }
@@ -256,10 +257,10 @@ func TestImagePackImportRejectsInvalidZIP(t *testing.T) {
 		files          map[string]string
 		err            error
 	}{
-		{"missing image", importManifest, map[string]string{"media/a.gif": "GIF89aA"}, ErrImagePackInvalid},
-		{"traversal", importManifest, map[string]string{"../outside": "file"}, ErrImagePackInvalid},
-		{"not an image", importManifest, map[string]string{"media/a.gif": "text", "media/b.gif": "GIF89aB"}, ErrImagePackInvalid},
-		{"too large", importManifest, map[string]string{"media/a.gif": strings.Repeat("x", media.MaxImageDownloadBytes+1)}, ErrImagePackTooLarge},
+		{"missing image", importManifest, map[string]string{"media/a.gif": "GIF89aA"}, mxmodel.ErrImagePackInvalid},
+		{"traversal", importManifest, map[string]string{"../outside": "file"}, mxmodel.ErrImagePackInvalid},
+		{"not an image", importManifest, map[string]string{"media/a.gif": "text", "media/b.gif": "GIF89aB"}, mxmodel.ErrImagePackInvalid},
+		{"too large", importManifest, map[string]string{"media/a.gif": strings.Repeat("x", media.MaxImageDownloadBytes+1)}, mxmodel.ErrImagePackTooLarge},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -309,13 +310,13 @@ func TestImagePackImportUploadsConcurrently(t *testing.T) {
 	}))
 	allowImagePackImport(t, svc)
 	svc.SetKeepSentMedia(true)
-	plan, err := svc.PrepareImagePackImport(t.Context(), path, ImagePackImportTarget{RoomID: packImportRoom})
+	plan, err := svc.PrepareImagePackImport(t.Context(), path, mxmodel.ImagePackImportTarget{RoomID: packImportRoom})
 	if err != nil {
 		t.Fatal(err)
 	}
 	var mu sync.Mutex
-	var last ImagePackUploadProgress
-	if _, err := svc.ImportImagePackWithProgress(t.Context(), plan, func(p ImagePackUploadProgress) {
+	var last mxmodel.ImagePackUploadProgress
+	if _, err := svc.ImportImagePackWithProgress(t.Context(), plan, func(p mxmodel.ImagePackUploadProgress) {
 		mu.Lock()
 		defer mu.Unlock()
 		if !p.Publishing && p.Sent < last.Sent {

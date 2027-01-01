@@ -13,6 +13,7 @@ import (
 
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/msc"
 )
 
@@ -23,16 +24,16 @@ func TestParseRoomPolicy(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		raw  string
-		want RoomPolicyServer
+		want mxmodel.RoomPolicyServer
 		ok   bool
 	}{
-		{"keys", `{"via":"policy.example.org","public_keys":{"ed25519":"` + testPolicyKey + `"}}`, RoomPolicyServer{Server: "policy.example.org", Key: testPolicyKey}, true},
-		{"single key", `{"via":"policy.example.org","public_key":"` + testPolicyKey + `"}`, RoomPolicyServer{Server: "policy.example.org", Key: testPolicyKey}, true},
-		{"keys win", `{"via":"policy.example.org","public_key":"old","public_keys":{"ed25519":"` + testPolicyKey + `"}}`, RoomPolicyServer{Server: "policy.example.org", Key: testPolicyKey}, true},
-		{"off", `{}`, RoomPolicyServer{}, false},
-		{"blank via", `{"via":"  "}`, RoomPolicyServer{}, false},
-		{"not json", `[`, RoomPolicyServer{}, false},
-		{"empty", ``, RoomPolicyServer{}, false},
+		{"keys", `{"via":"policy.example.org","public_keys":{"ed25519":"` + testPolicyKey + `"}}`, mxmodel.RoomPolicyServer{Server: "policy.example.org", Key: testPolicyKey}, true},
+		{"single key", `{"via":"policy.example.org","public_key":"` + testPolicyKey + `"}`, mxmodel.RoomPolicyServer{Server: "policy.example.org", Key: testPolicyKey}, true},
+		{"keys win", `{"via":"policy.example.org","public_key":"old","public_keys":{"ed25519":"` + testPolicyKey + `"}}`, mxmodel.RoomPolicyServer{Server: "policy.example.org", Key: testPolicyKey}, true},
+		{"off", `{}`, mxmodel.RoomPolicyServer{}, false},
+		{"blank via", `{"via":"  "}`, mxmodel.RoomPolicyServer{}, false},
+		{"not json", `[`, mxmodel.RoomPolicyServer{}, false},
+		{"empty", ``, mxmodel.RoomPolicyServer{}, false},
 	} {
 		got, ok := parseRoomPolicy([]byte(tc.raw))
 		if got != tc.want || ok != tc.ok {
@@ -60,7 +61,7 @@ func TestNormalizePolicyServerName(t *testing.T) {
 	} {
 		got, err := normalizePolicyServerName(in)
 		if want == "" {
-			if !errors.Is(err, ErrPolicyServerName) {
+			if !errors.Is(err, mxmodel.ErrPolicyServerName) {
 				t.Errorf("normalizePolicyServerName(%q) = %q, %v; want ErrPolicyServerName", in, got, err)
 			}
 			continue
@@ -127,10 +128,10 @@ func TestPolicyServerDiscovery(t *testing.T) {
 	}{
 		{name: "stable", docs: map[string]string{stable: doc, unstable: `{}`}, want: testPolicyKey, paths: []string{stable}},
 		{name: "unstable", docs: map[string]string{unstable: doc}, want: testPolicyKey, paths: []string{stable, unstable}},
-		{name: "missing", docs: nil, err: ErrPolicyServerNoKey, paths: []string{stable, unstable}},
-		{name: "no key", docs: map[string]string{stable: `{"public_keys":{}}`, unstable: doc}, err: ErrPolicyServerNoKey, paths: []string{stable}},
-		{name: "bad key", docs: map[string]string{stable: `{"public_keys":{"ed25519":"AAAA"}}`}, err: ErrPolicyServerNoKey, paths: []string{stable}},
-		{name: "server error", docs: map[string]string{stable: doc}, status: http.StatusBadGateway, err: ErrPolicyServerNoKey, paths: []string{stable}},
+		{name: "missing", docs: nil, err: mxmodel.ErrPolicyServerNoKey, paths: []string{stable, unstable}},
+		{name: "no key", docs: map[string]string{stable: `{"public_keys":{}}`, unstable: doc}, err: mxmodel.ErrPolicyServerNoKey, paths: []string{stable}},
+		{name: "bad key", docs: map[string]string{stable: `{"public_keys":{"ed25519":"AAAA"}}`}, err: mxmodel.ErrPolicyServerNoKey, paths: []string{stable}},
+		{name: "server error", docs: map[string]string{stable: doc}, status: http.StatusBadGateway, err: mxmodel.ErrPolicyServerNoKey, paths: []string{stable}},
 	} {
 		d, paths := policyDiscoveryServer(t, tc.docs, tc.status)
 		key, err := d.key(context.Background(), "policy.example.org")
@@ -149,7 +150,7 @@ func TestDiscoverPolicyServerRejectsBadName(t *testing.T) {
 		t.Fatal("looked up a bad server name")
 		return ""
 	}}}
-	if _, err := s.DiscoverPolicyServer(context.Background(), "not a server"); !errors.Is(err, ErrPolicyServerName) {
+	if _, err := s.DiscoverPolicyServer(context.Background(), "not a server"); !errors.Is(err, mxmodel.ErrPolicyServerName) {
 		t.Fatalf("DiscoverPolicyServer err = %v", err)
 	}
 }

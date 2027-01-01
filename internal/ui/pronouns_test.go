@@ -16,29 +16,30 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
 func TestUserDetailsPronounsDisplayAndLongName(t *testing.T) {
 	st := loggedInStoreForI18nTest()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.getUserProfileFn = func(_ context.Context, userID id.UserID, roomID id.RoomID) (matrix.UserProfile, error) {
+	a.getUserProfileFn = func(_ context.Context, userID id.UserID, roomID id.RoomID) (mxmodel.UserProfile, error) {
 		switch userID {
 		case "@long:example.org":
-			return matrix.UserProfile{Pronouns: "she/her"}, nil
+			return mxmodel.UserProfile{Pronouns: "she/her"}, nil
 		case "@room:example.org":
 			if roomID == "!room:example.org" {
-				return matrix.UserProfile{Pronouns: "he/him"}, nil
+				return mxmodel.UserProfile{Pronouns: "he/him"}, nil
 			}
-			return matrix.UserProfile{Pronouns: "she/her"}, nil
+			return mxmodel.UserProfile{Pronouns: "she/her"}, nil
 		default:
-			return matrix.UserProfile{}, nil
+			return mxmodel.UserProfile{}, nil
 		}
 	}
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680), nsgotest.Environment(core.Environment{Locale: "en-US"}))
 
 	longName := strings.Repeat("LongDisplayName", 12)
-	a.userDetailsData.Set(&matrix.UserDetails{
+	a.userDetailsData.Set(&mxmodel.UserDetails{
 		UserID:      "@long:example.org",
 		DisplayName: longName,
 		Abbr:        "L",
@@ -70,7 +71,7 @@ func TestUserDetailsPronounsDisplayAndLongName(t *testing.T) {
 	}
 
 	// A room member's pronouns override the account profile inside that room.
-	a.userDetailsData.Set(&matrix.UserDetails{
+	a.userDetailsData.Set(&mxmodel.UserDetails{
 		UserID:      "@room:example.org",
 		RoomID:      "!room:example.org",
 		DisplayName: "Bob",
@@ -83,7 +84,7 @@ func TestUserDetailsPronounsDisplayAndLongName(t *testing.T) {
 	})
 
 	// No name and no pronouns hides the pronoun row.
-	a.userDetailsData.Set(&matrix.UserDetails{
+	a.userDetailsData.Set(&mxmodel.UserDetails{
 		UserID:      "@plain:example.org",
 		DisplayName: "@plain:example.org",
 		Abbr:        "P",
@@ -203,7 +204,7 @@ func TestAccountSettingsPronounsCapabilitiesAndEditFlow(t *testing.T) {
 
 		// Unsupported homeserver error displays inline without shifting the rows below.
 		mu.Lock()
-		nextErr = matrix.ErrPronounsUnsupported
+		nextErr = mxmodel.ErrPronounsUnsupported
 		mu.Unlock()
 		app.Type("id:settings-pronouns-input", "retry/retry")
 		app.Advance(0)

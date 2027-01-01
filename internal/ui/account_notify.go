@@ -12,6 +12,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/ui/kit"
 )
 
@@ -19,20 +20,20 @@ import (
 // account shares. A change shows at once and stays shown until the writes
 // it started finish and the rules are read back.
 func (a *App) accountNotifyGroups(cx *core.Scope) []core.Node {
-	pending := core.NewSignal[*matrix.AccountNotifySettings](cx, nil)
+	pending := core.NewSignal[*mxmodel.AccountNotifySettings](cx, nil)
 	inflight := 0
-	current := func() matrix.AccountNotifySettings {
+	current := func() mxmodel.AccountNotifySettings {
 		if p := pending.Get(); p != nil {
 			return *p
 		}
 		a.observeService()
 		if a.matrix == nil {
-			return matrix.AccountNotifySettings{}
+			return mxmodel.AccountNotifySettings{}
 		}
 		return a.matrix.AccountNotifySettings()
 	}
 	muted := func() bool { return current().Muted }
-	apply := func(edit func(*matrix.AccountNotifySettings)) {
+	apply := func(edit func(*mxmodel.AccountNotifySettings)) {
 		if a.matrix == nil {
 			return
 		}
@@ -57,14 +58,14 @@ func (a *App) accountNotifyGroups(cx *core.Scope) []core.Node {
 	switchRow := func(title func() string, checked func() bool, disabled func() bool, onChange func(bool)) core.Node {
 		return a.adwSwitchRowFunc(cx, title, nil, checked, disabled, onChange)
 	}
-	levelRow := func(title func() string, all func(matrix.AccountNotifySettings) bool, set func(*matrix.AccountNotifySettings, bool)) core.Node {
+	levelRow := func(title func() string, all func(mxmodel.AccountNotifySettings) bool, set func(*mxmodel.AccountNotifySettings, bool)) core.Node {
 		option := func(label func() string, wantAll bool) adwToggleOption {
 			return adwToggleOption{
 				LabelFunc: label,
 				Active:    func() bool { return all(current()) == wantAll },
 				OnPress: func() {
 					if !muted() && all(current()) != wantAll {
-						apply(func(s *matrix.AccountNotifySettings) { set(s, wantAll) })
+						apply(func(s *mxmodel.AccountNotifySettings) { set(s, wantAll) })
 					}
 				},
 			}
@@ -89,28 +90,28 @@ func (a *App) accountNotifyGroups(cx *core.Scope) []core.Node {
 	shared := kit.PreferencesGroup(cx, func() string { return locales.RoomNotifyAllDevices(cx) }, nil,
 		switchRow(func() string { return locales.SettingsNotifAccount(cx) },
 			func() bool { return !current().Muted }, nil,
-			func(on bool) { apply(func(s *matrix.AccountNotifySettings) { s.Muted = !on }) }),
+			func(on bool) { apply(func(s *mxmodel.AccountNotifySettings) { s.Muted = !on }) }),
 		levelRow(func() string { return locales.SettingsNotifGroupChats(cx) },
-			func(s matrix.AccountNotifySettings) bool { return s.GroupsAll },
-			func(s *matrix.AccountNotifySettings, v bool) { s.GroupsAll = v }),
+			func(s mxmodel.AccountNotifySettings) bool { return s.GroupsAll },
+			func(s *mxmodel.AccountNotifySettings, v bool) { s.GroupsAll = v }),
 		levelRow(func() string { return locales.SettingsNotifDirectMessages(cx) },
-			func(s matrix.AccountNotifySettings) bool { return s.DMsAll },
-			func(s *matrix.AccountNotifySettings, v bool) { s.DMsAll = v }),
+			func(s mxmodel.AccountNotifySettings) bool { return s.DMsAll },
+			func(s *mxmodel.AccountNotifySettings, v bool) { s.DMsAll = v }),
 		switchRow(func() string { return locales.SettingsNotifMentions(cx) },
 			func() bool { return current().UserMentions }, muted,
-			func(on bool) { apply(func(s *matrix.AccountNotifySettings) { s.UserMentions = on }) }),
+			func(on bool) { apply(func(s *mxmodel.AccountNotifySettings) { s.UserMentions = on }) }),
 		switchRow(func() string { return locales.SettingsNotifRoomMentions(cx) },
 			func() bool { return current().RoomMentions }, muted,
-			func(on bool) { apply(func(s *matrix.AccountNotifySettings) { s.RoomMentions = on }) }),
+			func(on bool) { apply(func(s *mxmodel.AccountNotifySettings) { s.RoomMentions = on }) }),
 		switchRow(func() string { return locales.SettingsNotifInvitations(cx) },
 			func() bool { return current().Invites }, muted,
-			func(on bool) { apply(func(s *matrix.AccountNotifySettings) { s.Invites = on }) }),
+			func(on bool) { apply(func(s *mxmodel.AccountNotifySettings) { s.Invites = on }) }),
 		switchRow(func() string { return locales.SettingsNotifSoundDMs(cx) },
 			func() bool { return current().SoundDMs }, muted,
-			func(on bool) { apply(func(s *matrix.AccountNotifySettings) { s.SoundDMs = on }) }),
+			func(on bool) { apply(func(s *mxmodel.AccountNotifySettings) { s.SoundDMs = on }) }),
 		switchRow(func() string { return locales.SettingsNotifSoundMentions(cx) },
 			func() bool { return current().SoundMentions }, muted,
-			func(on bool) { apply(func(s *matrix.AccountNotifySettings) { s.SoundMentions = on }) }),
+			func(on bool) { apply(func(s *mxmodel.AccountNotifySettings) { s.SoundMentions = on }) }),
 	)
 
 	newKeyword := core.NewSignal(cx, "")
@@ -119,7 +120,7 @@ func (a *App) accountNotifyGroups(cx *core.Scope) []core.Node {
 		if kw == "" || a.matrix == nil {
 			return
 		}
-		if !matrix.ValidNotifyKeyword(kw) {
+		if !mxmodel.ValidNotifyKeyword(kw) {
 			a.showToast(locales.SettingsNotifKeywordSlash(cx))
 			return
 		}
@@ -150,7 +151,7 @@ func (a *App) accountNotifyGroups(cx *core.Scope) []core.Node {
 			switchRow(func() string { return locales.SettingsNotifKeywords(cx) },
 				func() bool { return current().KeywordsOn },
 				func() bool { return muted() || joined == "" },
-				func(on bool) { apply(func(s *matrix.AccountNotifySettings) { s.KeywordsOn = on }) }),
+				func(on bool) { apply(func(s *mxmodel.AccountNotifySettings) { s.KeywordsOn = on }) }),
 		}
 		if joined != "" {
 			for _, k := range strings.Split(joined, "\x00") {

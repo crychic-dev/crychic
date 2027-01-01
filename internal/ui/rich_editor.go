@@ -14,10 +14,10 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
@@ -189,7 +189,7 @@ func (a *App) richEditorDecodeOptions(roomIDFn func() id.RoomID) mxrich.DecodeOp
 			if len(packs) == 0 {
 				return mxrich.EmoteInfo{}, false
 			}
-			idx := matrix.NewEmoteIndex(packs)
+			idx := mxmodel.NewEmoteIndex(packs)
 			cands := idx.Candidates(shortcode)
 			if len(cands) != 1 {
 				return mxrich.EmoteInfo{}, false

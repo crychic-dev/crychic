@@ -19,6 +19,7 @@ import (
 
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/msc"
 	"crychic/internal/state"
 )
@@ -67,7 +68,7 @@ func TestRoomViewSubscriptions(t *testing.T) {
 	s.client.MarkPresenceUnsupported()
 	s.SetActiveSpace("!space:x")
 	s.SetActiveRoom(b)
-	pane := RoomView{PaneID: "other", RoomID: a, Visible: true, Reading: true}
+	pane := mxmodel.RoomView{PaneID: "other", RoomID: a, Visible: true, Reading: true}
 	s.SetRoomView(pane)
 	go s.client.Sync()
 	defer s.client.PauseSync()
@@ -102,7 +103,7 @@ func TestOpenRoomsRetainSyncUpdates(t *testing.T) {
 	rooms := map[id.RoomID]*jsoncmd.SyncRoom{}
 	for i, rid := range []id.RoomID{"!a:x", "!b:x", "!closed:x"} {
 		if i < 2 {
-			s.SetRoomView(RoomView{PaneID: string(rid), RoomID: rid, Visible: true})
+			s.SetRoomView(mxmodel.RoomView{PaneID: string(rid), RoomID: rid, Visible: true})
 		}
 		sr := &jsoncmd.SyncRoom{Meta: &database.Room{ID: rid}}
 		for j := 1; j <= maxInactiveTimelineMsgs+1; j++ {
@@ -151,7 +152,7 @@ func TestClearAllHistoryRestoresOpenRoomsReadingFirst(t *testing.T) {
 			t.Fatal(err)
 		}
 		s.store.Rooms[rid] = &state.Room{ID: rid}
-		s.SetRoomView(RoomView{PaneID: string(rid), RoomID: rid, Visible: rid == b, Reading: rid == b})
+		s.SetRoomView(mxmodel.RoomView{PaneID: string(rid), RoomID: rid, Visible: rid == b, Reading: rid == b})
 		s.openRoom(rid)
 	}
 	s.timeline.search.ctx = t.Context()
@@ -187,7 +188,7 @@ func TestVisibleRoomAvatarBudget(t *testing.T) {
 	t.Parallel()
 	s := NewLocalService(state.NewStore())
 	s.SetActiveRoom("!a:x")
-	s.SetRoomView(RoomView{PaneID: "other", RoomID: "!b:x", Visible: true, Reading: true})
+	s.SetRoomView(mxmodel.RoomView{PaneID: "other", RoomID: "!b:x", Visible: true, Reading: true})
 	for i := range maxAvatarCandidates {
 		for _, rid := range []id.RoomID{"!a:x", "!b:x"} {
 			uri := id.ContentURIString(fmt.Sprintf("mxc://x/%s-%d", rid, i))

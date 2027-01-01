@@ -10,7 +10,7 @@ import (
 	"testing/synctest"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -18,7 +18,7 @@ func TestComposerAsksWhichImageAnAmbiguousShortcodeMeans(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		packs := sameNamedWavePacks()
 		a, app, spy := emoteChoiceTestApp(t, packs)
-		index := matrix.NewEmoteIndex(packs)
+		index := mxmodel.NewEmoteIndex(packs)
 
 		app.Type(composerEditorSel, "hi :wave: and :bark: again :wave:")
 		app.Key("enter")
@@ -255,7 +255,7 @@ func TestDraftRendersEmotes(t *testing.T) {
 }
 
 func TestEmoteCandidateLabels(t *testing.T) {
-	got := emoteCandidateLabels(locales.In("en"), []matrix.EmoteCandidate{
+	got := emoteCandidateLabels(locales.In("en"), []mxmodel.EmoteCandidate{
 		{PackName: "Cats", RoomName: "Cat Club"},
 		{PackName: "Cats", RoomName: "Cat Corner"},
 		{PackName: "Personal"},
@@ -289,7 +289,7 @@ func TestResolvedCustomEmoteAtomDoesNotTriggerAmbiguousChoice(t *testing.T) {
 		if !got.draft.IsRich() {
 			t.Fatal("expected rich AST draft")
 		}
-		enc := matrix.BuildDraftContent(got.draft, got.formatted, packs, nil)
+		enc := mxmodel.BuildDraftContent(got.draft, got.formatted, packs, nil)
 		if !strings.Contains(enc.FormattedBody, `src="mxc://example.org/dog"`) {
 			t.Fatalf("resolved customEmote atom lost mxc URI: %+v", enc)
 		}

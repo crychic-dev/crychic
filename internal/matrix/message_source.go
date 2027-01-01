@@ -9,13 +9,13 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"strings"
-	"time"
 
 	"github.com/tidwall/gjson"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/hicli/database"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/roomstate"
 	"crychic/internal/msc"
 )
@@ -47,25 +47,6 @@ func roomLink(roomID id.RoomID, via []string) string {
 	return roomID.URI(via...).MatrixToURL()
 }
 
-// MessageSource holds inspectable metadata and pretty-printed event JSON for
-// the Message Properties / View Source dialog.
-type MessageSource struct {
-	EventID        id.EventID
-	RoomID         id.RoomID
-	Sender         id.UserID
-	SenderName     string
-	KeySharedBy    id.UserID
-	PrevSender     id.UserID
-	PrevSenderName string
-	EventType      string
-	Timestamp      time.Time
-	Encrypted      bool
-	SessionID      id.SessionID
-	DecryptedJSON  string
-	OriginalJSON   string
-	MatrixToLink   string
-}
-
 func decodeJSONForDisplay(raw []byte) any {
 	raw = bytes.TrimSpace(raw)
 	if len(raw) == 0 {
@@ -80,7 +61,7 @@ func decodeJSONForDisplay(raw []byte) any {
 
 // GetMessageSource loads event metadata and pretty-printed JSON source for
 // roomID/eventID from the local cache or database.
-func (s *Service) GetMessageSource(ctx context.Context, roomID id.RoomID, eventID id.EventID) *MessageSource {
+func (s *Service) GetMessageSource(ctx context.Context, roomID id.RoomID, eventID id.EventID) *mxmodel.MessageSource {
 	if s == nil || roomID == "" || eventID == "" {
 		return nil
 	}
@@ -98,7 +79,7 @@ func (s *Service) GetMessageSource(ctx context.Context, roomID id.RoomID, eventI
 	if redacted {
 		sessionID = ""
 	}
-	src := &MessageSource{
+	src := &mxmodel.MessageSource{
 		EventID:      ev.ID,
 		RoomID:       ev.RoomID,
 		Sender:       ev.Sender,

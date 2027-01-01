@@ -15,93 +15,46 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/cache"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mediacodec"
 )
-
-// CachedMediaKind is what a cached media item was downloaded for.
-type CachedMediaKind uint8
-
-const (
-	CachedPhotos CachedMediaKind = iota
-	CachedVideos
-	// CachedAudio covers voice messages and other audio.
-	CachedAudio
-	CachedFiles
-	// CachedStickers covers stickers and custom emoji.
-	CachedStickers
-	// CachedAvatars covers user, room and space avatars.
-	CachedAvatars
-	// CachedOther is everything else, such as link preview pictures and
-	// media no stored event names.
-	CachedOther
-	// CachedMediaKinds counts the kinds.
-	CachedMediaKinds
-)
-
-// MediaUsage is how many cached items take how many bytes.
-type MediaUsage struct {
-	Count int
-	Bytes int64
-}
-
-func (u *MediaUsage) add(bytes int64) {
-	u.Count++
-	u.Bytes += bytes
-}
-
-// RoomMediaUsage is the cached media that a room's messages show.
-type RoomMediaUsage struct {
-	RoomID id.RoomID
-	MediaUsage
-}
-
-// MediaCacheUsage breaks the disk media cache down by kind and by room.
-type MediaCacheUsage struct {
-	Total MediaUsage
-	// Limit is the cache's byte budget.
-	Limit int64
-	Kinds [CachedMediaKinds]MediaUsage
-	// Rooms lists the rooms whose messages show cached media, largest
-	// first. An item that messages in several rooms show counts in each.
-	Rooms []RoomMediaUsage
-}
 
 // cachedMediaItem is one cache entry with what it was downloaded for.
 type cachedMediaItem struct {
 	key   string
 	bytes int64
-	kind  CachedMediaKind
+	kind  mxmodel.CachedMediaKind
 	rooms []id.RoomID
 }
 
 // MediaCacheUsage sorts the disk media cache into kinds and rooms.
-func (s *Service) MediaCacheUsage(ctx context.Context) (MediaCacheUsage, error) {
+func (s *Service) MediaCacheUsage(ctx context.Context) (mxmodel.MediaCacheUsage, error) {
 	if s == nil || s.cache == nil {
-		return MediaCacheUsage{}, nil
+		return mxmodel.MediaCacheUsage{}, nil
 	}
 	items, err := s.cachedMediaItems(ctx)
 	if err != nil {
-		return MediaCacheUsage{}, err
+		return mxmodel.MediaCacheUsage{}, err
 	}
-	usage := MediaCacheUsage{Limit: s.cache.MaxBytes()}
-	rooms := make(map[id.RoomID]*MediaUsage)
+	usage := mxmodel.MediaCacheUsage{Limit: s.cache.MaxBytes()}
+	rooms := make(map[id.RoomID]*mxmodel.MediaUsage)
 	for _, item := range items {
-		usage.Total.add(item.bytes)
-		usage.Kinds[item.kind].add(item.bytes)
+		usage.Total.Add(item.bytes)
+		usage.Kinds[item.kind].Add(item.bytes)
 		for _, roomID := range item.rooms {
 			u := rooms[roomID]
 			if u == nil {
-				u = &MediaUsage{}
+				u = &mxmodel.MediaUsage{}
 				rooms[roomID] = u
 			}
-			u.add(item.bytes)
+			u.Add(item.bytes)
 		}
 	}
-	usage.Rooms = make([]RoomMediaUsage, 0, len(rooms))
+	usage.Rooms = make([]mxmodel.RoomMediaUsage, 0, len(rooms))
 	for roomID, u := range rooms {
-		usage.Rooms = append(usage.Rooms, RoomMediaUsage{RoomID: roomID, MediaUsage: *u})
+		usage.Rooms = append(usage.Rooms, mxmodel.RoomMediaUsage{RoomID: roomID, MediaUsage: *u})
 	}
-	slices.SortFunc(usage.Rooms, func(a, b RoomMediaUsage) int {
+	slices.SortFunc(usage.Rooms, func(a, b mxmodel.RoomMediaUsage) int {
 		return cmp.Or(cmp.Compare(b.Bytes, a.Bytes), cmp.Compare(a.RoomID, b.RoomID))
 	})
 	return usage, nil
@@ -109,7 +62,7 @@ func (s *Service) MediaCacheUsage(ctx context.Context) (MediaCacheUsage, error) 
 
 // ClearCachedMediaKind removes the cached media of one kind from disk and
 // returns how many bytes that freed.
-func (s *Service) ClearCachedMediaKind(ctx context.Context, kind CachedMediaKind) (int64, error) {
+func (s *Service) ClearCachedMediaKind(ctx context.Context, kind mxmodel.CachedMediaKind) (int64, error) {
 	return s.clearCachedMedia(ctx, func(item cachedMediaItem) bool { return item.kind == kind })
 }
 
@@ -140,7 +93,7 @@ func (s *Service) clearCachedMedia(ctx context.Context, match func(cachedMediaIt
 // mediaRef is what one stored event says about an MXC it names.
 type mediaRef struct {
 	roomID id.RoomID
-	kind   CachedMediaKind
+	kind   mxmodel.CachedMediaKind
 	// avatar marks a state event, such as a member or room avatar.
 	avatar bool
 	// ok is false when the event's msgtype leaves the kind to the MIME type.
@@ -163,11 +116,11 @@ func (s *Service) cachedMediaItems(ctx context.Context) ([]cachedMediaItem, erro
 
 	items := make([]cachedMediaItem, 0, len(entries))
 	for _, e := range entries {
-		item := cachedMediaItem{key: e.Key, bytes: e.Bytes, kind: CachedOther}
+		item := cachedMediaItem{key: e.Key, bytes: e.Bytes, kind: mxmodel.CachedOther}
 		mxc, avatar := mxcFromCacheKey(e.Key)
 		switch {
 		case avatar:
-			item.kind = CachedAvatars
+			item.kind = mxmodel.CachedAvatars
 		case mxc != "":
 			item.kind, item.rooms = classifyCachedMedia(refs[mxc], entryMIME(e), packs[mxc])
 		}
@@ -179,9 +132,9 @@ func (s *Service) cachedMediaItems(ctx context.Context) ([]cachedMediaItem, erro
 // classifyCachedMedia picks an item's kind and the rooms whose messages
 // show it. Messages win over packs and avatars, since a picture sent in a
 // room is what its owner looks for there.
-func classifyCachedMedia(refs []mediaRef, mimeType string, inPack bool) (CachedMediaKind, []id.RoomID) {
+func classifyCachedMedia(refs []mediaRef, mimeType string, inPack bool) (mxmodel.CachedMediaKind, []id.RoomID) {
 	var rooms []id.RoomID
-	kind, found, avatar := CachedOther, false, false
+	kind, found, avatar := mxmodel.CachedOther, false, false
 	for _, ref := range refs {
 		if ref.avatar {
 			avatar = true
@@ -202,26 +155,26 @@ func classifyCachedMedia(refs []mediaRef, mimeType string, inPack bool) (CachedM
 	switch {
 	case found:
 	case inPack:
-		kind = CachedStickers
+		kind = mxmodel.CachedStickers
 	case avatar:
-		kind = CachedAvatars
+		kind = mxmodel.CachedAvatars
 	}
 	return kind, rooms
 }
 
-func kindForMIME(mimeType string) CachedMediaKind {
+func kindForMIME(mimeType string) mxmodel.CachedMediaKind {
 	major, _, _ := strings.Cut(strings.ToLower(mimeType), "/")
 	switch major {
 	case "image":
-		return CachedPhotos
+		return mxmodel.CachedPhotos
 	case "video":
-		return CachedVideos
+		return mxmodel.CachedVideos
 	case "audio":
-		return CachedAudio
+		return mxmodel.CachedAudio
 	case "":
-		return CachedOther
+		return mxmodel.CachedOther
 	}
-	return CachedFiles
+	return mxmodel.CachedFiles
 }
 
 func entryMIME(e cache.MediaEntry) string {
@@ -321,20 +274,20 @@ func refForEvent(roomID id.RoomID, evtType string, isState bool, msgType string)
 	case isState:
 		ref.avatar = true
 	case evtType == event.EventSticker.Type:
-		ref.kind = CachedStickers
+		ref.kind = mxmodel.CachedStickers
 	default:
 		switch event.MessageType(msgType) {
 		case event.MsgImage:
-			ref.kind = CachedPhotos
+			ref.kind = mxmodel.CachedPhotos
 		case event.MsgVideo:
-			ref.kind = CachedVideos
+			ref.kind = mxmodel.CachedVideos
 		case event.MsgAudio:
-			ref.kind = CachedAudio
+			ref.kind = mxmodel.CachedAudio
 		case event.MsgFile:
-			ref.kind = CachedFiles
+			ref.kind = mxmodel.CachedFiles
 		case event.MsgText, event.MsgNotice, event.MsgEmote:
 			// A text message names media only for its link previews.
-			ref.kind = CachedOther
+			ref.kind = mxmodel.CachedOther
 		default:
 			// Galleries and unknown types: the MIME type tells.
 			ref.ok = false

@@ -23,6 +23,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -533,16 +534,16 @@ func TestUpdateRoomPowerLevelsAtomicZeroAndV12Creators(t *testing.T) {
 	svc, rid, rawJSON, putCount, _ := newPowerLevelTestHarness(t, initial, false, createEvt, creator)
 
 	// Cannot mute or modify a v12 creator.
-	if err := svc.MuteMember(context.Background(), rid, coCreator); !errors.Is(err, ErrCannotModifyCreator) {
+	if err := svc.MuteMember(context.Background(), rid, coCreator); !errors.Is(err, mxmodel.ErrCannotModifyCreator) {
 		t.Fatalf("MuteMember(coCreator) = %v, want ErrCannotModifyCreator", err)
 	}
-	if err := svc.SetMemberPowerLevel(context.Background(), rid, creator, 0); !errors.Is(err, ErrCannotModifyCreator) {
+	if err := svc.SetMemberPowerLevel(context.Background(), rid, creator, 0); !errors.Is(err, mxmodel.ErrCannotModifyCreator) {
 		t.Fatalf("SetMemberPowerLevel(creator) = %v, want ErrCannotModifyCreator", err)
 	}
 
 	// Creator can demote a regular PL 100 admin, set pointer-backed scalars explicitly to 0,
 	// add event override, and preserve untouched keys.
-	patch := RoomPowerLevelsPatch{
+	patch := mxmodel.RoomPowerLevelsPatch{
 		UsersDefault:  0,
 		EventsDefault: 10,
 		StateDefault:  0,

@@ -12,51 +12,29 @@ import (
 
 	"crychic/internal/hicli/jsoncmd"
 	"crychic/internal/matrix/mxerr"
+
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/msc"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 )
 
-// RoomSettingsCaps reports which room settings the current user can modify.
-type RoomSettingsCaps struct {
-	CanEditName        bool
-	CanEditTopic       bool
-	CanEditAvatar      bool
-	CanEditBanner      bool
-	CanEditJoinRule    bool
-	CanEditGuestAccess bool
-	CanEditAliases     bool
-	CanEditVisibility  bool
-	CanEditPowerLevels bool
-	CanUpgrade         bool
-	// CanSetPolicyServer is permission to name the room's MSC4284 policy
-	// server.
-	CanSetPolicyServer bool
-}
-
-// CanEditAny reports whether the current user can change any room setting.
-func (c RoomSettingsCaps) CanEditAny() bool {
-	return c.CanEditName || c.CanEditTopic || c.CanEditAvatar ||
-		c.CanEditJoinRule || c.CanEditGuestAccess || c.CanEditAliases || c.CanEditVisibility ||
-		c.CanEditPowerLevels || c.CanUpgrade || c.CanSetPolicyServer
-}
-
 // GetRoomSettingsCaps computes the current user's room-settings permissions in roomID.
-func (s *Service) GetRoomSettingsCaps(ctx context.Context, roomID id.RoomID) RoomSettingsCaps {
+func (s *Service) GetRoomSettingsCaps(ctx context.Context, roomID id.RoomID) mxmodel.RoomSettingsCaps {
 	if roomID == "" {
-		return RoomSettingsCaps{}
+		return mxmodel.RoomSettingsCaps{}
 	}
 	selfID := s.selfUserID()
 	if selfID == "" {
-		return RoomSettingsCaps{}
+		return mxmodel.RoomSettingsCaps{}
 	}
 	pl := s.roomState.PowerLevels(ctx, roomID)
 	if pl == nil {
-		return RoomSettingsCaps{}
+		return mxmodel.RoomSettingsCaps{}
 	}
 	own := pl.GetUserLevel(selfID)
 	canState := func(evType event.Type) bool {
@@ -66,7 +44,7 @@ func (s *Service) GetRoomSettingsCaps(ctx context.Context, roomID id.RoomID) Roo
 	for _, typ := range msc.RoomBanner.Writes() {
 		canEditBanner = canEditBanner && canState(roomBannerType(typ))
 	}
-	return RoomSettingsCaps{
+	return mxmodel.RoomSettingsCaps{
 		CanEditName:        canState(event.StateRoomName),
 		CanEditTopic:       canState(event.StateTopic),
 		CanEditAvatar:      canState(event.StateRoomAvatar),
@@ -140,11 +118,11 @@ func (s *Service) SetRoomTopic(ctx context.Context, roomID id.RoomID, topic mxri
 		return mxerr.ErrClientUnavailable
 	}
 	packs := s.GetCustomEmojiPacks(ctx, roomID)
-	content := BuildTopicEventContent(topic, packs...)
+	content := mxmodel.BuildTopicEventContent(topic, packs...)
 	if _, err := s.client.Client.SendStateEvent(ctx, roomID, event.StateTopic, "", content); err != nil {
 		return err
 	}
-	preview := RoomTopicFromInput(topic, packs...)
+	preview := mxmodel.RoomTopicFromInput(topic, packs...)
 	s.store.WithTrackedLock(func(st *state.Store) {
 		if r := st.Rooms[roomID]; r != nil {
 			r.Topic = preview.Plain

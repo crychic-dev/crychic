@@ -8,23 +8,19 @@ import (
 
 	"crychic/internal/hicli/database"
 	"crychic/internal/matrix/mxerr"
+
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
 const threadListPageLimit = 20
 
-// ThreadListItem is one thread of a room's thread list.
-type ThreadListItem struct {
-	Root    *state.Message
-	Summary state.ThreadSummary
-}
-
 // ThreadListPage is a page of a room's threads, newest activity first.
 type ThreadListPage struct {
-	Items []ThreadListItem
+	Items []mxmodel.ThreadListItem
 	// NextBatch fetches the next older page; "" on the last page.
 	NextBatch string
 }
@@ -70,7 +66,7 @@ func (s *Service) ListThreads(ctx context.Context, roomID id.RoomID, participate
 				sum.Latest = *ref
 			}
 		}
-		page.Items = append(page.Items, ThreadListItem{Root: root, Summary: sum})
+		page.Items = append(page.Items, mxmodel.ThreadListItem{Root: root, Summary: sum})
 	}
 	s.timeline.putEvents(events)
 	s.adoptServerThreadSummaries(roomID, page.Items)
@@ -80,7 +76,7 @@ func (s *Service) ListThreads(ctx context.Context, roomID id.RoomID, participate
 // adoptServerThreadSummaries takes the server's summaries of items over local
 // ones that know fewer replies, as the local database misses history it never
 // synced.
-func (s *Service) adoptServerThreadSummaries(roomID id.RoomID, items []ThreadListItem) {
+func (s *Service) adoptServerThreadSummaries(roomID id.RoomID, items []mxmodel.ThreadListItem) {
 	changed := false
 	s.store.WithTrackedLock(func(st *state.Store) {
 		if len(st.Timelines[roomID]) == 0 && st.Threads[roomID] == nil {

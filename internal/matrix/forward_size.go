@@ -9,6 +9,8 @@ import (
 
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
+
+	"crychic/internal/matrix/mxmodel"
 )
 
 const (
@@ -36,7 +38,7 @@ func checkForwardSize(encrypted bool, roomID id.RoomID, evtType event.Type, cont
 		return err
 	}
 	if !eventFits(encrypted, roomID, evtType, len(raw)) {
-		return ErrForwardTooLarge
+		return mxmodel.ErrForwardTooLarge
 	}
 	return nil
 }

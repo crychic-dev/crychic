@@ -16,6 +16,7 @@ import (
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -127,8 +128,8 @@ func TestSendStickerNamesSourcePack(t *testing.T) {
 		t.Fatal(err)
 	}
 	sticker := state.CustomEmoji{Shortcode: "cat", URL: "mxc://example.org/cat"}
-	pack := &ImageSourcePackRef{RoomID: "!packs:example.org", StateKey: "cats"}
-	if err := svc.SendSticker(t.Context(), testBotRoom, sticker, pack, Relation{}); err != nil {
+	pack := &mxmodel.ImageSourcePackRef{RoomID: "!packs:example.org", StateKey: "cats"}
+	if err := svc.SendSticker(t.Context(), testBotRoom, sticker, pack, mxmodel.Relation{}); err != nil {
 		t.Fatal(err)
 	}
 	var content map[string]jsontext.Value
@@ -141,7 +142,7 @@ func TestSendStickerNamesSourcePack(t *testing.T) {
 		t.Fatal("sticker was not sent")
 	}
 	for _, key := range []string{"m.image_source_packs", "com.beeper.msc4459.image_source_packs"} {
-		var refs map[string]ImageSourcePackRef
+		var refs map[string]mxmodel.ImageSourcePackRef
 		if err := json.Unmarshal(content[key], &refs); err != nil {
 			t.Fatal(err)
 		}

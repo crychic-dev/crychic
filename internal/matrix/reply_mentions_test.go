@@ -7,7 +7,9 @@ import (
 	"slices"
 	"testing"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
+
 	"maunium.net/go/mautrix/id"
 )
 
@@ -40,7 +42,7 @@ func TestReplyMentionsFollowMSC4142(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			// The replied-to message's own mentions are not part of ReplyRef, so
 			// they cannot leak into the reply.
-			rel, mentions := s.relatesTo(rid, Relation{ReplyTo: &state.ReplyRef{EventID: "$orig", Sender: tt.replyTo}})
+			rel, mentions := s.relatesTo(rid, mxmodel.Relation{ReplyTo: &state.ReplyRef{EventID: "$orig", Sender: tt.replyTo}})
 			base := BuildTextContentFull(tt.text, true, nil, members)
 			got := composeMessageContent(base, rel, mentions, nil, self)
 			if !slices.Equal(got.Mentions.UserIDs, tt.want) || got.Mentions.Room {

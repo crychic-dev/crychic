@@ -14,10 +14,10 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/mxrich"
 	"crychic/internal/translation"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
@@ -59,7 +59,7 @@ func (a *App) canTranslateComposerDraft(cs *composerState) bool {
 		return false
 	}
 	trimmed := strings.TrimSpace(draft.RawText())
-	if _, _, isCmd := matrix.ParseSlashCommand(trimmed); isCmd && !cs.commandWarning.Get().sendsAsText(trimmed) {
+	if _, _, isCmd := mxmodel.ParseSlashCommand(trimmed); isCmd && !cs.commandWarning.Get().sendsAsText(trimmed) {
 		return false
 	}
 	return true
@@ -99,7 +99,7 @@ func (a *App) translateComposerDraft(cx *core.Scope, cs *composerState, targetOv
 		return
 	}
 	trimmed := strings.TrimSpace(sourceDraft.RawText())
-	if _, _, isCmd := matrix.ParseSlashCommand(trimmed); isCmd && !cs.commandWarning.GetUntracked().sendsAsText(trimmed) {
+	if _, _, isCmd := mxmodel.ParseSlashCommand(trimmed); isCmd && !cs.commandWarning.GetUntracked().sendsAsText(trimmed) {
 		return
 	}
 	prepared := sourceDraft.PrepareTranslation()

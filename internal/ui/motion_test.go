@@ -14,7 +14,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
 )
@@ -205,14 +205,14 @@ func TestAnimatedPresenceInstant(t *testing.T) {
 
 func TestToastRetainsInertActionUntilReturn(t *testing.T) {
 	a, app := startFeedbackApp(t)
-	limit := matrix.UserLimit{InfoURI: "https://example.org/quota", CanUpgrade: true}
+	limit := mxmodel.UserLimit{InfoURI: "https://example.org/quota", CanUpgrade: true}
 	a.toastWithLimit("Limit reached", limit)
 	app.Advance(kit.MotionNormal + 20*time.Millisecond)
 	app.Find("text:Upgrade")
 
 	app.Post(func() {
 		a.toastText.Set("")
-		a.toastLimit.Set(matrix.UserLimit{})
+		a.toastLimit.Set(mxmodel.UserLimit{})
 	})
 	app.Advance(kit.MotionQuick / 2)
 	app.FindMounted("text:Limit reached")

@@ -15,6 +15,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
@@ -54,7 +55,7 @@ func (a *App) composerLinkPreview(cx *core.Scope, cs *composerState) core.Show {
 		}
 		return nil
 	}
-	previewAt := func() *state.LinkPreview { return matrix.LinkPreviewState(cs.linkPreview()) }
+	previewAt := func() *state.LinkPreview { return mxmodel.LinkPreviewState(cs.linkPreview()) }
 	visible := core.NewMemo(cx, func() bool { return previewAt() != nil })
 	return core.Show{
 		When: visible.Get,

@@ -18,9 +18,11 @@ import (
 	"crychic/internal/hicli"
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
+
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/event"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -273,17 +275,17 @@ func TestInviteBlockedErrorMapping(t *testing.T) {
 	ctx := context.Background()
 
 	// 1. InviteUser
-	if _, err := svc.InviteUser(ctx, "!room:example.org", "@bob:example.org"); !errors.Is(err, ErrInviteBlocked) {
+	if _, err := svc.InviteUser(ctx, "!room:example.org", "@bob:example.org"); !errors.Is(err, mxmodel.ErrInviteBlocked) {
 		t.Fatalf("InviteUser err = %v, want ErrInviteBlocked", err)
 	}
 
 	// 2. OpenOrCreateDM (CreateRoom)
-	if _, err := svc.OpenOrCreateDM(ctx, "@bob:example.org"); !errors.Is(err, ErrInviteBlocked) {
+	if _, err := svc.OpenOrCreateDM(ctx, "@bob:example.org"); !errors.Is(err, mxmodel.ErrInviteBlocked) {
 		t.Fatalf("OpenOrCreateDM err = %v, want ErrInviteBlocked", err)
 	}
 
 	// 3. /invite slash command
-	if _, err := svc.ExecuteSlashCommand(ctx, "!room:example.org", MainPaneID, "/invite @bob:example.org", Relation{}); !errors.Is(err, ErrInviteBlocked) {
+	if _, err := svc.ExecuteSlashCommand(ctx, "!room:example.org", MainPaneID, "/invite @bob:example.org", mxmodel.Relation{}); !errors.Is(err, mxmodel.ErrInviteBlocked) {
 		t.Fatalf("/invite err = %v, want ErrInviteBlocked", err)
 	}
 
@@ -293,7 +295,7 @@ func TestInviteBlockedErrorMapping(t *testing.T) {
 		_, _ = io.WriteString(w, `{"errcode":"M_FORBIDDEN","error":"Not allowed"}`)
 	})
 	svc2 := newHicliTestService(t, forbiddenHandler)
-	if _, err := svc2.InviteUser(ctx, "!room:example.org", "@bob:example.org"); errors.Is(err, ErrInviteBlocked) || !errors.Is(err, mautrix.MForbidden) {
+	if _, err := svc2.InviteUser(ctx, "!room:example.org", "@bob:example.org"); errors.Is(err, mxmodel.ErrInviteBlocked) || !errors.Is(err, mautrix.MForbidden) {
 		t.Fatalf("M_FORBIDDEN err = %v, want MForbidden (not ErrInviteBlocked)", err)
 	}
 }

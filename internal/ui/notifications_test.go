@@ -18,6 +18,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/media"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -505,7 +506,7 @@ func TestRoomDetailsNotifyTogglesUpdateImmediately(t *testing.T) {
 
 	// Open room details dialog directly for the joined room.
 	a.postToRoot(func(*core.Scope) {
-		a.detailsData.Set(&matrix.RoomDetails{ID: room, Name: "General", Abbr: "G"})
+		a.detailsData.Set(&mxmodel.RoomDetails{ID: room, Name: "General", Abbr: "G"})
 		a.detailsRoom.Set(room)
 	})
 	app.Settle()

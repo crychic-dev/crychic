@@ -8,49 +8,13 @@ import (
 	"testing"
 
 	"crychic/internal/hicli/database"
+
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
-
-func TestBuildMessagePreviewMasksSpoilers(t *testing.T) {
-	token := state.PreviewSpoilerToken
-	const formatted = `<p>before <span data-mx-spoiler="plot"><b>secret</b></span> after</p>`
-	const body = "before secret after"
-	self := id.UserID("@me:x.org")
-	for _, tc := range []struct {
-		name    string
-		msgType event.MessageType
-		want    state.PreviewKind
-	}{
-		{"text", event.MsgText, state.PreviewText},
-		{"emote", event.MsgEmote, state.PreviewEmote},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			m := &state.Message{
-				Sender:        "@alice:x.org",
-				SenderName:    "Alice",
-				MsgType:       string(tc.msgType),
-				Body:          body,
-				FormattedBody: formatted,
-			}
-			p := BuildMessagePreview(m, self, false)
-			if p.Kind != tc.want {
-				t.Fatalf("preview = %+v", p)
-			}
-			if tc.want == state.PreviewText && p.SenderName != "Alice" {
-				t.Fatalf("text preview sender = %q, want Alice", p.SenderName)
-			}
-			if tc.want == state.PreviewEmote && p.EmoteActorName != "Alice" {
-				t.Fatalf("emote preview actor = %q, want Alice", p.EmoteActorName)
-			}
-			if p.Text != "before "+token+" after" || strings.Contains(p.Text, "secret") {
-				t.Fatalf("preview text = %q, want masked spoiler", p.Text)
-			}
-		})
-	}
-}
 
 func TestBuildMessagePreviewMasksEditedSpoiler(t *testing.T) {
 	token := state.PreviewSpoilerToken
@@ -71,7 +35,7 @@ func TestBuildMessagePreviewMasksEditedSpoiler(t *testing.T) {
 		t.Fatal("extractEditNewContent failed")
 	}
 	ec.applyTo(msg)
-	p := BuildMessagePreview(msg, "@me:x.org", false)
+	p := mxmodel.BuildMessagePreview(msg, "@me:x.org", false)
 	if p.Text != "before "+token+" after" || strings.Contains(p.Text, "secret") {
 		t.Fatalf("edited preview text = %q, want masked spoiler", p.Text)
 	}
@@ -113,7 +77,7 @@ func TestForwardedSpoilerPreview(t *testing.T) {
 	if msg == nil || msg.Forward == nil {
 		t.Fatalf("convertEvent = %+v, want forward", msg)
 	}
-	p := BuildMessagePreview(msg, "@me:x.org", false)
+	p := mxmodel.BuildMessagePreview(msg, "@me:x.org", false)
 	if p.Text != "before "+token+" after" || strings.Contains(p.Text, "secret") {
 		t.Fatalf("forwarded preview = %q, want masked spoiler", p.Text)
 	}

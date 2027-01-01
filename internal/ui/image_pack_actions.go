@@ -10,13 +10,13 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/ui/kit"
 )
 
 type imagePackAction struct {
 	room id.RoomID
-	pack matrix.RoomEmotePackStatus
+	pack mxmodel.RoomEmotePackStatus
 }
 
 func (a *App) openImagePackActionDialog(initial imagePackAction) {

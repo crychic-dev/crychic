@@ -12,7 +12,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 )
 
 type menuAction struct {
@@ -126,13 +126,13 @@ func (a *App) userMenuSections(cx *core.Scope, uid id.UserID, rid id.RoomID, sel
 }
 
 type userModeration struct {
-	caps                       matrix.RoomModerationCaps
+	caps                       mxmodel.RoomModerationCaps
 	level                      int
 	canEditPL, canKick, canBan bool
 	muted                      bool
 }
 
-func moderationFor(caps matrix.RoomModerationCaps, membership event.Membership, level int, creator bool) userModeration {
+func moderationFor(caps mxmodel.RoomModerationCaps, membership event.Membership, level int, creator bool) userModeration {
 	if creator || membership == event.MembershipBan {
 		return userModeration{}
 	}

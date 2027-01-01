@@ -18,6 +18,7 @@ import (
 	"crychic/internal/hicli/jsoncmd"
 	"crychic/internal/matrix/mxerr"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -74,7 +75,7 @@ func (s *Service) AcceptInvite(ctx context.Context, roomID id.RoomID) error {
 // invite, which the server may never echo back as a left room.
 func (s *Service) RejectInvite(ctx context.Context, roomID id.RoomID) error {
 	err := s.LeaveRoom(ctx, roomID)
-	if errors.Is(err, ErrCannotLeaveServerNoticeRoom) {
+	if errors.Is(err, mxmodel.ErrCannotLeaveServerNoticeRoom) {
 		return err
 	}
 	if err != nil && !inviteAlreadyGone(err) {

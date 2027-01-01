@@ -9,7 +9,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -169,7 +169,7 @@ type messageMenuTarget struct {
 	HoveredLink       func() string
 	ActiveReplacement func() (messageTranslation, bool)
 	OpenLightbox      func()
-	StickerDetails    func() matrix.ReactionDetails
+	StickerDetails    func() mxmodel.ReactionDetails
 	ReplyTargetFull   func() bool
 	ReplyFromEventID  func() id.EventID
 	OnJumpToMessage   func(*core.Scope)

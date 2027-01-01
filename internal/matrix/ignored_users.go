@@ -15,6 +15,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -347,7 +348,7 @@ func (s *Service) setUserIgnored(ctx context.Context, userID id.UserID, ignore b
 		return mxerr.ErrClientUnavailable
 	}
 	if userID == s.client.Client.UserID {
-		return ErrIgnoreSelf
+		return mxmodel.ErrIgnoreSelf
 	}
 	s.ignoreMu.Lock()
 	defer s.ignoreMu.Unlock()

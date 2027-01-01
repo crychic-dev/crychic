@@ -11,6 +11,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -166,7 +167,7 @@ func TestBuildTextContentWithEmotes(t *testing.T) {
 			},
 		},
 	}
-	if got := NewEmoteIndex(dupPacks).TokenFor(dupPacks[1], dupPacks[1].Emojis[0]); got != "11/suzume" {
+	if got := mxmodel.NewEmoteIndex(dupPacks).TokenFor(dupPacks[1], dupPacks[1].Emojis[0]); got != "11/suzume" {
 		t.Fatalf("TokenFor = %q, want %q", got, "11/suzume")
 	}
 	// Drafts from before pack-qualified tokens used Pack_shortcode.
@@ -209,7 +210,7 @@ func TestParseImageSourcePackMSC4459(t *testing.T) {
 		t.Fatalf("unexpected unstable MSC4459 ref: %+v", ref2)
 	}
 
-	if got := SanitizeEmojiShortcode(" :blob cat: "); got != "blob_cat" {
+	if got := mxmodel.SanitizeEmojiShortcode(" :blob cat: "); got != "blob_cat" {
 		t.Fatalf("SanitizeEmojiShortcode = %q, want blob_cat", got)
 	}
 }

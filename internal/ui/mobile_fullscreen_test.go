@@ -12,7 +12,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -212,7 +212,7 @@ func TestMobileFullScreenFirstBatchDialogs(t *testing.T) {
 			name: "details",
 			open: func(a *App, _ *state.Message) {
 				a.openDetailsPage(a.rootCx, rid, detailsPageMain)
-				a.detailsData.Set(&matrix.RoomDetails{ID: rid, Name: "Lobby", JoinedMembers: 2})
+				a.detailsData.Set(&mxmodel.RoomDetails{ID: rid, Name: "Lobby", JoinedMembers: 2})
 			},
 			find: `role:dialog >> text:"Lobby" >> nth=0`,
 		},

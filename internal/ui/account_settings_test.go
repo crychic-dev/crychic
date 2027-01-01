@@ -14,6 +14,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -125,8 +126,8 @@ func TestSettingsConsolidatedSubpageNavigation(t *testing.T) {
 	prefs.DeveloperMode = true
 	prefs.Translation.Enabled = true
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, prefs), loggedInStoreForI18nTest())
-	a.getOwnDevicesFn = func(context.Context) ([]matrix.OwnDeviceInfo, error) {
-		return []matrix.OwnDeviceInfo{{DeviceID: "DEV1", DisplayName: "Laptop", IsCurrent: true}}, nil
+	a.getOwnDevicesFn = func(context.Context) ([]mxmodel.OwnDeviceInfo, error) {
+		return []mxmodel.OwnDeviceInfo{{DeviceID: "DEV1", DisplayName: "Laptop", IsCurrent: true}}, nil
 	}
 	a.fetchServerInfoFn = func(context.Context, string) (matrix.ServerInfo, error) {
 		return matrix.ServerInfo{ServerName: "example.org", HomeserverURL: "https://matrix.example.org"}, nil

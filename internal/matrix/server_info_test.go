@@ -29,6 +29,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/matrix/calls"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/netproxy"
 )
 
@@ -183,10 +184,10 @@ func TestFetchServerInfoComplete(t *testing.T) {
 	if !reflect.DeepEqual(info.Versions, wantVersions) {
 		t.Fatalf("versions = %+v, want %+v", info.Versions, wantVersions)
 	}
-	wantCaps := &ServerCapabilityInfo{
+	wantCaps := &mxmodel.ServerCapabilityInfo{
 		DefaultRoomVersion: "10",
-		RoomVersions: []ServerRoomVersion{
-			{"1", true}, {"2", true}, {"10", true}, {"11", true}, {"org.matrix.msc4289", false},
+		RoomVersions: []mxmodel.ServerRoomVersion{
+			{Version: "1", Stable: true}, {Version: "2", Stable: true}, {Version: "10", Stable: true}, {Version: "11", Stable: true}, {Version: "org.matrix.msc4289", Stable: false},
 		},
 		ChangePassword:  false,
 		SetDisplayName:  true,

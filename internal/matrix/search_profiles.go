@@ -13,6 +13,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -28,7 +29,7 @@ type roomSenderKey struct {
 
 type profileNeeds struct{ needName, needAvatar bool }
 
-func (n profileNeeds) missing(u DirectoryUser) profileNeeds {
+func (n profileNeeds) missing(u mxmodel.DirectoryUser) profileNeeds {
 	return profileNeeds{needName: n.needName && u.DisplayName == "", needAvatar: n.needAvatar && u.AvatarMXC == ""}
 }
 
@@ -37,7 +38,7 @@ func hitNeedsName(h state.SearchHit) bool {
 }
 func hitNeedsAvatar(h state.SearchHit) bool { return h.SenderAvatarMXC == "" }
 
-func fillProfile(u, fallback DirectoryUser) DirectoryUser {
+func fillProfile(u, fallback mxmodel.DirectoryUser) mxmodel.DirectoryUser {
 	u.UserID = cmp.Or(u.UserID, fallback.UserID)
 	u.DisplayName = cmp.Or(u.DisplayName, fallback.DisplayName)
 	u.AvatarMXC = cmp.Or(u.AvatarMXC, fallback.AvatarMXC)
@@ -67,18 +68,18 @@ func (s *Service) enrichSearchHits(ctx context.Context, hits []state.SearchHit) 
 		return hits
 	}
 
-	var self DirectoryUser
-	roomResolved := make(map[roomSenderKey]DirectoryUser, len(order))
+	var self mxmodel.DirectoryUser
+	roomResolved := make(map[roomSenderKey]mxmodel.DirectoryUser, len(order))
 	if s.store != nil {
 		s.store.WithRLock(func(st *state.Store) {
-			self = DirectoryUser{UserID: st.Account.UserID, DisplayName: st.Account.DisplayName, AvatarMXC: st.Account.AvatarMXC}
+			self = mxmodel.DirectoryUser{UserID: st.Account.UserID, DisplayName: st.Account.DisplayName, AvatarMXC: st.Account.AvatarMXC}
 			if self.DisplayName == string(self.UserID) {
 				self.DisplayName = ""
 			}
 			for _, k := range order {
 				for _, m := range st.Members[k.roomID] {
 					if m.UserID == k.userID {
-						roomResolved[k] = DirectoryUser{UserID: m.UserID, DisplayName: m.DisplayName, AvatarMXC: m.AvatarMXC}
+						roomResolved[k] = mxmodel.DirectoryUser{UserID: m.UserID, DisplayName: m.DisplayName, AvatarMXC: m.AvatarMXC}
 						break
 					}
 				}
@@ -108,7 +109,7 @@ func (s *Service) enrichSearchHits(ctx context.Context, hits []state.SearchHit) 
 		globalNeeds[k.userID] = n
 	}
 
-	globalResolved := make(map[id.UserID]DirectoryUser, len(users))
+	globalResolved := make(map[id.UserID]mxmodel.DirectoryUser, len(users))
 	var needNetwork []id.UserID
 	for _, uid := range users {
 		if uid == self.UserID {
@@ -139,7 +140,7 @@ func (s *Service) enrichSearchHits(ctx context.Context, hits []state.SearchHit) 
 	return hits
 }
 
-func (s *Service) resolveSearchProfiles(ctx context.Context, users []id.UserID, resolved map[id.UserID]DirectoryUser) {
+func (s *Service) resolveSearchProfiles(ctx context.Context, users []id.UserID, resolved map[id.UserID]mxmodel.DirectoryUser) {
 	if len(users) == 0 || s.client == nil || s.client.API == nil || s.client.Client == nil || s.client.Account == nil {
 		return
 	}
@@ -169,19 +170,19 @@ func (s *Service) resolveSearchProfiles(ctx context.Context, users []id.UserID, 
 	wg.Wait()
 }
 
-func (s *Service) memberFromDB(ctx context.Context, roomID id.RoomID, uid id.UserID) (DirectoryUser, bool) {
+func (s *Service) memberFromDB(ctx context.Context, roomID id.RoomID, uid id.UserID) (mxmodel.DirectoryUser, bool) {
 	if roomID == "" || uid == "" || s.client == nil || s.client.DB == nil {
-		return DirectoryUser{}, false
+		return mxmodel.DirectoryUser{}, false
 	}
 	ev, err := s.client.DB.CurrentState.Get(ctx, roomID, event.StateMember, uid.String())
 	if err != nil || ev == nil {
-		return DirectoryUser{}, false
+		return mxmodel.DirectoryUser{}, false
 	}
 	name := gjson.GetBytes(ev.Content, "displayname").Str
 	avatar := id.ContentURIString(gjson.GetBytes(ev.Content, "avatar_url").Str)
 	if name == "" && avatar == "" {
-		return DirectoryUser{}, false
+		return mxmodel.DirectoryUser{}, false
 	}
 	s.roomState.Put(roomID, ev)
-	return DirectoryUser{UserID: uid, DisplayName: name, AvatarMXC: avatar}, true
+	return mxmodel.DirectoryUser{UserID: uid, DisplayName: name, AvatarMXC: avatar}, true
 }

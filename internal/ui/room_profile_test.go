@@ -13,7 +13,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -33,7 +33,7 @@ func TestRoomProfileSubpageEditAvatarAndReset(t *testing.T) {
 	})
 
 	var mu sync.Mutex
-	cur := matrix.OwnRoomProfile{
+	cur := mxmodel.OwnRoomProfile{
 		UserID:             self,
 		DisplayName:        "Alice",
 		AvatarMXC:          "mxc://example.org/account",
@@ -47,7 +47,7 @@ func TestRoomProfileSubpageEditAvatarAndReset(t *testing.T) {
 
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.roomProfileHooks = &roomProfileTestHooks{
-		getProfile: func(id.RoomID) matrix.OwnRoomProfile {
+		getProfile: func(id.RoomID) mxmodel.OwnRoomProfile {
 			mu.Lock()
 			defer mu.Unlock()
 			return cur
@@ -76,7 +76,7 @@ func TestRoomProfileSubpageEditAvatarAndReset(t *testing.T) {
 			a.NotifyStateChanged()
 			return nil
 		},
-		resetProfile: func(_ context.Context, _ id.RoomID) (matrix.OwnRoomProfile, error) {
+		resetProfile: func(_ context.Context, _ id.RoomID) (mxmodel.OwnRoomProfile, error) {
 			mu.Lock()
 			cur.DisplayName = cur.AccountDisplayName
 			cur.AvatarMXC = cur.AccountAvatarMXC
@@ -96,7 +96,7 @@ func TestRoomProfileSubpageEditAvatarAndReset(t *testing.T) {
 
 	a.postToRoot(func(cx *core.Scope) {
 		a.openDetailsPage(cx, room, detailsPageMain)
-		a.detailsData.Set(&matrix.RoomDetails{ID: room, Name: "Lounge", Abbr: "L"})
+		a.detailsData.Set(&mxmodel.RoomDetails{ID: room, Name: "Lounge", Abbr: "L"})
 	})
 	app.Settle()
 

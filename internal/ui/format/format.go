@@ -28,6 +28,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/delayed"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -1084,22 +1085,22 @@ func MatrixError(msgs locales.Messages, err error) string {
 	if errors.Is(err, matrix.ErrUserLimitExceeded) {
 		return msgs.ErrUserLimitExceeded()
 	}
-	var badShortcode *matrix.InvalidShortcodeError
+	var badShortcode *mxmodel.InvalidShortcodeError
 	if errors.As(err, &badShortcode) {
 		return msgs.ImagePackImportShortcodeInvalid(badShortcode.Shortcode)
 	}
-	var cmdErr *matrix.CommandError
+	var cmdErr *mxmodel.CommandError
 	if errors.As(err, &cmdErr) {
 		switch cmdErr.Kind {
-		case matrix.CmdErrUsage:
+		case mxmodel.CmdErrUsage:
 			usage, desc := SlashCommandMeta(msgs, cmdErr.Cmd)
 			if usage == "" && desc == "" {
 				usage = msgs.CmdUsageMessage()
 			}
 			return strings.TrimSpace(msgs.ErrCmdUsage(cmdErr.Cmd, usage))
-		case matrix.CmdErrUnknown:
+		case mxmodel.CmdErrUnknown:
 			return msgs.ErrCmdUnknown(cmdErr.Cmd)
-		case matrix.CmdErrRawMsgJSON:
+		case mxmodel.CmdErrRawMsgJSON:
 			if cmdErr.Err != nil {
 				return msgs.ErrCmdRawMsgJSONDetail(cmdErr.Err.Error())
 			}
@@ -1124,16 +1125,16 @@ func MatrixError(msgs locales.Messages, err error) string {
 	if errors.As(err, &tooLarge) {
 		return msgs.ErrUploadTooLarge(ByteSize(tooLarge.Size), ByteSize(tooLarge.Limit))
 	}
-	var authErr *matrix.AuthServerError
+	var authErr *mxmodel.AuthServerError
 	if errors.As(err, &authErr) {
 		switch authErr.Kind {
-		case matrix.AuthServerUnreachable:
+		case mxmodel.AuthServerUnreachable:
 			detail := ""
 			if authErr.Err != nil {
 				detail = authErr.Err.Error()
 			}
 			return msgs.ErrAuthUnreachable(authErr.Server, detail)
-		case matrix.AuthServerNoLoginMethod:
+		case mxmodel.AuthServerNoLoginMethod:
 			return msgs.ErrAuthNoLoginMethod(authErr.Server)
 		}
 	}
@@ -1145,75 +1146,75 @@ func MatrixError(msgs locales.Messages, err error) string {
 		return msgs.AccountPasswordWeakReason(weak.Reason)
 	}
 	switch {
-	case errors.Is(err, matrix.ErrDeviceCodeExpired):
+	case errors.Is(err, mxmodel.ErrDeviceCodeExpired):
 		return msgs.LoginDeviceCodeExpired()
-	case errors.Is(err, matrix.ErrDeviceCodeDenied):
+	case errors.Is(err, mxmodel.ErrDeviceCodeDenied):
 		return msgs.LoginDeviceCodeDenied()
 	case errors.Is(err, matrix.ErrInsecureHomeserver):
 		return msgs.LoginErrInsecureHomeserver()
-	case errors.Is(err, matrix.ErrAuthEnterHomeserver):
+	case errors.Is(err, mxmodel.ErrAuthEnterHomeserver):
 		return msgs.LoginErrEnterHomeserver()
-	case errors.Is(err, matrix.ErrAuthBrowserUnsupported):
+	case errors.Is(err, mxmodel.ErrAuthBrowserUnsupported):
 		return msgs.ErrAuthBrowserUnsupported()
-	case errors.Is(err, matrix.ErrAuthDeviceUnsupported):
+	case errors.Is(err, mxmodel.ErrAuthDeviceUnsupported):
 		return msgs.ErrAuthDeviceUnsupported()
-	case errors.Is(err, matrix.ErrRegisterUnsupported):
+	case errors.Is(err, mxmodel.ErrRegisterUnsupported):
 		return msgs.ErrRegisterUnsupported()
-	case errors.Is(err, matrix.ErrLoginTokenInvalid):
+	case errors.Is(err, mxmodel.ErrLoginTokenInvalid):
 		return msgs.ErrLoginTokenInvalid()
-	case errors.Is(err, matrix.ErrLoginTokenEmpty):
+	case errors.Is(err, mxmodel.ErrLoginTokenEmpty):
 		return msgs.ErrLoginTokenEmpty()
-	case errors.Is(err, matrix.ErrLoginTokenUnsupported):
+	case errors.Is(err, mxmodel.ErrLoginTokenUnsupported):
 		return msgs.ErrLoginTokenUnsupported()
-	case errors.Is(err, matrix.ErrLoginTokenUnavailable):
+	case errors.Is(err, mxmodel.ErrLoginTokenUnavailable):
 		return msgs.ErrLoginTokenUnavailable()
-	case errors.Is(err, matrix.ErrLoginTokenRateLimited):
+	case errors.Is(err, mxmodel.ErrLoginTokenRateLimited):
 		return msgs.ErrLoginTokenRateLimited()
-	case errors.Is(err, matrix.ErrUsernameInUse):
+	case errors.Is(err, mxmodel.ErrUsernameInUse):
 		return msgs.ErrUsernameInUse()
-	case errors.Is(err, matrix.ErrUsernameInvalid):
+	case errors.Is(err, mxmodel.ErrUsernameInvalid):
 		return msgs.ErrUsernameInvalid()
-	case errors.Is(err, matrix.ErrUsernameExclusive):
+	case errors.Is(err, mxmodel.ErrUsernameExclusive):
 		return msgs.ErrUsernameExclusive()
-	case errors.Is(err, matrix.ErrRegisterRateLimited):
+	case errors.Is(err, mxmodel.ErrRegisterRateLimited):
 		return msgs.ErrRegisterRateLimited()
-	case errors.Is(err, matrix.ErrRegisterTokenRequired):
+	case errors.Is(err, mxmodel.ErrRegisterTokenRequired):
 		return msgs.ErrRegisterTokenRequired()
-	case errors.Is(err, matrix.ErrRegisterNoSupportedFlow):
+	case errors.Is(err, mxmodel.ErrRegisterNoSupportedFlow):
 		return msgs.ErrRegisterNoSupportedFlow()
 	case matrix.IsGuestAccessForbidden(err):
 		return msgs.ErrGuestAccessForbidden()
-	case errors.Is(err, matrix.ErrGuestRegistrationUnsupported):
+	case errors.Is(err, mxmodel.ErrGuestRegistrationUnsupported):
 		return msgs.ErrGuestRegistrationUnsupported()
-	case errors.Is(err, matrix.ErrNotGuestAccount):
+	case errors.Is(err, mxmodel.ErrNotGuestAccount):
 		return msgs.ErrNotGuestAccount()
-	case errors.Is(err, matrix.ErrRoomNameRequired):
+	case errors.Is(err, mxmodel.ErrRoomNameRequired):
 		return msgs.CreateRoomNameRequired()
-	case errors.Is(err, matrix.ErrRoomCreationUncertain):
+	case errors.Is(err, mxmodel.ErrRoomCreationUncertain):
 		return msgs.CreateRoomUncertain()
-	case errors.Is(err, matrix.ErrSpaceChildForbidden):
+	case errors.Is(err, mxmodel.ErrSpaceChildForbidden):
 		return msgs.ErrSpaceChildForbidden()
-	case errors.Is(err, matrix.ErrInvalidSpaceChild):
+	case errors.Is(err, mxmodel.ErrInvalidSpaceChild):
 		return msgs.ErrInvalidSpaceChild()
-	case errors.Is(err, matrix.ErrImagePackMissing):
+	case errors.Is(err, mxmodel.ErrImagePackMissing):
 		return msgs.ImagePackMissing()
-	case errors.Is(err, matrix.ErrImagePackShortcodeTaken):
+	case errors.Is(err, mxmodel.ErrImagePackShortcodeTaken):
 		return msgs.ImagePackShortcodeTaken()
-	case errors.Is(err, matrix.ErrImagePackShortcodeInvalid):
+	case errors.Is(err, mxmodel.ErrImagePackShortcodeInvalid):
 		return msgs.ImagePackShortcodeInvalid()
-	case errors.Is(err, matrix.ErrImagePackNotImage):
+	case errors.Is(err, mxmodel.ErrImagePackNotImage):
 		return msgs.ImagePackNotImage()
-	case errors.Is(err, matrix.ErrImagePackInvalid):
+	case errors.Is(err, mxmodel.ErrImagePackInvalid):
 		return msgs.ImagePackInvalid()
-	case errors.Is(err, matrix.ErrImagePackTooLarge):
+	case errors.Is(err, mxmodel.ErrImagePackTooLarge):
 		return msgs.ImagePackTooLarge()
 	case errors.Is(err, mxerr.ErrClientUnavailable):
 		return msgs.ErrClientUnavailable()
-	case errors.Is(err, matrix.ErrCannotModifyCreator):
+	case errors.Is(err, mxmodel.ErrCannotModifyCreator):
 		return msgs.ErrCannotModifyCreator()
-	case errors.Is(err, matrix.ErrInvalidUserID):
+	case errors.Is(err, mxmodel.ErrInvalidUserID):
 		return msgs.ErrInvalidUserID()
-	case errors.Is(err, matrix.ErrDirectoryTimeout):
+	case errors.Is(err, mxmodel.ErrDirectoryTimeout):
 		return msgs.ErrDirectoryTimeout()
 	case errors.Is(err, mxerr.ErrNoRoomSelected):
 		return msgs.ErrNoRoomSelected()
@@ -1239,7 +1240,7 @@ func MatrixError(msgs locales.Messages, err error) string {
 		return msgs.ErrVerifyNoIdentity()
 	case errors.Is(err, trust.ErrRecoverySecretsMissing):
 		return msgs.ErrRecoverySecretsMissing()
-	case errors.Is(err, matrix.ErrNotifyRulesNotLoaded):
+	case errors.Is(err, mxmodel.ErrNotifyRulesNotLoaded):
 		return msgs.ErrNotifyRulesNotLoaded()
 	case errors.Is(err, media.ErrMediaTooLarge):
 		return msgs.ErrMediaTooLarge()
@@ -1249,43 +1250,43 @@ func MatrixError(msgs locales.Messages, err error) string {
 		return msgs.ErrMediaBackoff()
 	case errors.Is(err, image.ErrFormat):
 		return msgs.ErrImageFormat()
-	case errors.Is(err, matrix.ErrNotifyKeywordSlash):
+	case errors.Is(err, mxmodel.ErrNotifyKeywordSlash):
 		return msgs.SettingsNotifKeywordSlash()
-	case errors.Is(err, matrix.ErrReportUnsupported):
+	case errors.Is(err, mxmodel.ErrReportUnsupported):
 		return msgs.ErrReportUnsupported()
-	case errors.Is(err, matrix.ErrInviteBlocked), matrix.IsInviteBlockedError(err):
+	case errors.Is(err, mxmodel.ErrInviteBlocked), matrix.IsInviteBlockedError(err):
 		return msgs.ErrInviteBlocked()
-	case errors.Is(err, matrix.ErrInvalidTimeZone):
+	case errors.Is(err, mxmodel.ErrInvalidTimeZone):
 		return msgs.ErrInvalidTimeZone()
-	case errors.Is(err, matrix.ErrPronounsTooLong):
+	case errors.Is(err, mxmodel.ErrPronounsTooLong):
 		return msgs.ErrPronounsTooLong()
-	case errors.Is(err, matrix.ErrTimeZoneUnsupported):
+	case errors.Is(err, mxmodel.ErrTimeZoneUnsupported):
 		return msgs.ErrTimeZoneUnsupported()
-	case errors.Is(err, matrix.ErrBioUnsupported):
+	case errors.Is(err, mxmodel.ErrBioUnsupported):
 		return msgs.ErrBioUnsupported()
-	case errors.Is(err, matrix.ErrPronounsUnsupported):
+	case errors.Is(err, mxmodel.ErrPronounsUnsupported):
 		return msgs.ErrPronounsUnsupported()
-	case errors.Is(err, matrix.ErrBannerUnsupported):
+	case errors.Is(err, mxmodel.ErrBannerUnsupported):
 		return msgs.ErrBannerUnsupported()
-	case errors.Is(err, matrix.ErrIgnoreSelf):
+	case errors.Is(err, mxmodel.ErrIgnoreSelf):
 		return msgs.ErrIgnoreSelf()
-	case errors.Is(err, matrix.ErrCannotLeaveServerNoticeRoom):
+	case errors.Is(err, mxmodel.ErrCannotLeaveServerNoticeRoom):
 		return msgs.ErrCannotLeaveServerNoticeRoom()
-	case errors.Is(err, matrix.ErrRoomNotLeft):
+	case errors.Is(err, mxmodel.ErrRoomNotLeft):
 		return msgs.ErrRoomNotLeft()
-	case errors.Is(err, matrix.ErrJumpDateNoMessages):
+	case errors.Is(err, mxmodel.ErrJumpDateNoMessages):
 		return msgs.ErrJumpDateNoMessages()
-	case errors.Is(err, matrix.ErrJumpDateUnsupported):
+	case errors.Is(err, mxmodel.ErrJumpDateUnsupported):
 		return msgs.ErrJumpDateUnsupported()
-	case errors.Is(err, matrix.ErrNothingToRepeat):
+	case errors.Is(err, mxmodel.ErrNothingToRepeat):
 		return msgs.ErrCmdNothingToRepeat()
-	case errors.Is(err, matrix.ErrCannotForward):
+	case errors.Is(err, mxmodel.ErrCannotForward):
 		return msgs.ErrCannotForward()
-	case errors.Is(err, matrix.ErrGalleryTooLarge):
+	case errors.Is(err, mxmodel.ErrGalleryTooLarge):
 		return msgs.ErrGalleryTooLarge()
-	case errors.Is(err, matrix.ErrInvalidGallery):
+	case errors.Is(err, mxmodel.ErrInvalidGallery):
 		return msgs.ErrInvalidGallery()
-	case errors.Is(err, matrix.ErrForwardTooLarge):
+	case errors.Is(err, mxmodel.ErrForwardTooLarge):
 		return msgs.ErrForwardTooLarge()
 	case errors.Is(err, delayed.ErrUnsupported):
 		return msgs.ErrDelayedEventsUnsupported()
@@ -1297,7 +1298,7 @@ func MatrixError(msgs locales.Messages, err error) string {
 		return msgs.ErrScheduledNotFound()
 	case errors.Is(err, delayed.ErrFinalised):
 		return msgs.ErrScheduledFinalised()
-	case errors.Is(err, matrix.ErrScheduleTimePassed):
+	case errors.Is(err, mxmodel.ErrScheduleTimePassed):
 		return msgs.ErrScheduleTimePassed()
 	case errors.Is(err, trust.ErrNoRoomKeys):
 		return msgs.ErrNoRoomKeys()
@@ -1329,21 +1330,21 @@ func MatrixError(msgs locales.Messages, err error) string {
 		return msgs.ErrThreePIDUnbindUnsupported()
 	case func() bool { var te *identity.IdentityTermsRequiredError; return errors.As(err, &te) }():
 		return msgs.ErrIdentityTermsRequired()
-	case errors.Is(err, matrix.ErrPollNotFound):
+	case errors.Is(err, mxmodel.ErrPollNotFound):
 		return msgs.ErrPollNotFound()
-	case errors.Is(err, matrix.ErrPollSending):
+	case errors.Is(err, mxmodel.ErrPollSending):
 		return msgs.ErrPollSending()
-	case errors.Is(err, matrix.ErrPollEnded):
+	case errors.Is(err, mxmodel.ErrPollEnded):
 		return msgs.ErrPollEnded()
-	case errors.Is(err, matrix.ErrCannotEndPoll):
+	case errors.Is(err, mxmodel.ErrCannotEndPoll):
 		return msgs.ErrCannotEndPoll()
-	case errors.Is(err, matrix.ErrInvalidPoll):
+	case errors.Is(err, mxmodel.ErrInvalidPoll):
 		return msgs.ErrInvalidPoll()
-	case errors.Is(err, matrix.ErrDuplicateAccount):
+	case errors.Is(err, mxmodel.ErrDuplicateAccount):
 		return msgs.AccountErrDuplicate()
-	case errors.Is(err, matrix.ErrAccountNotFound):
+	case errors.Is(err, mxmodel.ErrAccountNotFound):
 		return msgs.AccountErrNotFound()
-	case errors.Is(err, matrix.ErrPendingAccountNotReady):
+	case errors.Is(err, mxmodel.ErrPendingAccountNotReady):
 		return msgs.AccountErrPendingNotReady()
 	default:
 		return err.Error()
@@ -1353,7 +1354,7 @@ func MatrixError(msgs locales.Messages, err error) string {
 // UserLocalTime formats a validated IANA time zone and the user's current
 // local clock time in the active UI locale. Invalid or empty values return ok=false.
 func UserLocalTime(msgs locales.Messages, tz string, now time.Time) (clockText, zoneText string, ok bool) {
-	loc, valid := matrix.ParseTimeZone(tz)
+	loc, valid := mxmodel.ParseTimeZone(tz)
 	if !valid {
 		return "", "", false
 	}
@@ -1364,7 +1365,7 @@ func UserLocalTime(msgs locales.Messages, tz string, now time.Time) (clockText, 
 		clockText = msgs.DetailsLocalTimeWeekday(inLoc)
 	}
 	_, offsetSec := inLoc.Zone()
-	offset := matrix.FormatUTCOffset(offsetSec)
+	offset := mxmodel.FormatUTCOffset(offsetSec)
 	if tz == offset {
 		zoneText = tz
 	} else {

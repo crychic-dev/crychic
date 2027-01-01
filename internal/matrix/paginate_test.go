@@ -17,10 +17,12 @@ import (
 
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
+
 	"go.mau.fi/util/jsontime"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -798,7 +800,7 @@ func TestSharedGapBudgetReadsFirst(t *testing.T) {
 	ctx, db := t.Context(), s.client.DB
 	rooms := make(map[id.RoomID]*jsoncmd.SyncRoom)
 	for _, rid := range []id.RoomID{a, b, reading} {
-		s.SetRoomView(RoomView{PaneID: string(rid), RoomID: rid, Visible: rid != a, Reading: rid == reading})
+		s.SetRoomView(mxmodel.RoomView{PaneID: string(rid), RoomID: rid, Visible: rid != a, Reading: rid == reading})
 		if err := db.Room.CreateRow(ctx, rid); err != nil {
 			t.Fatal(err)
 		}

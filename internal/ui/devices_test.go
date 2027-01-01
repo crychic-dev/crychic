@@ -18,13 +18,14 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
 var devicesTestNow = time.Date(2026, 12, 11, 12, 0, 0, 0, time.UTC)
 
-func devicesTestList() []matrix.OwnDeviceInfo {
-	return []matrix.OwnDeviceInfo{
+func devicesTestList() []mxmodel.OwnDeviceInfo {
+	return []mxmodel.OwnDeviceInfo{
 		{DeviceID: "CUR", DisplayName: "Laptop", IsCurrent: true, Verified: true, TrustState: id.TrustStateCrossSignedVerified, LastSeen: devicesTestNow},
 		{DeviceID: "PHONE", DisplayName: "Phone", LastSeen: devicesTestNow.Add(-time.Hour), LastSeenIP: "192.0.2.1", Fingerprint: "AAAA"},
 		{DeviceID: "NOSEEN", DisplayName: "Unknown"},
@@ -37,7 +38,7 @@ func TestGroupOwnDevices(t *testing.T) {
 	if g.current == nil || g.current.DeviceID != "CUR" {
 		t.Fatalf("current = %+v", g.current)
 	}
-	ids := func(list []matrix.OwnDeviceInfo) []id.DeviceID {
+	ids := func(list []mxmodel.OwnDeviceInfo) []id.DeviceID {
 		var out []id.DeviceID
 		for _, d := range list {
 			out = append(out, d.DeviceID)
@@ -61,8 +62,8 @@ func newDevicesTestApp(t *testing.T, setup ...func(*App)) (*App, *nsgotest.App) 
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.nowFn = func() time.Time { return devicesTestNow }
-	a.getOwnDevicesFn = func(context.Context) ([]matrix.OwnDeviceInfo, error) { return devicesTestList(), nil }
-	a.accountManagementFn = func(context.Context) (*matrix.AccountManagement, error) { return nil, nil }
+	a.getOwnDevicesFn = func(context.Context) ([]mxmodel.OwnDeviceInfo, error) { return devicesTestList(), nil }
+	a.accountManagementFn = func(context.Context) (*mxmodel.AccountManagement, error) { return nil, nil }
 	for _, fn := range setup {
 		fn(a)
 	}
@@ -235,10 +236,10 @@ func TestDeviceSignOutOthers(t *testing.T) {
 
 func TestDeviceSignOutOpensAccountManagement(t *testing.T) {
 	_, app := newDevicesTestApp(t, func(a *App) {
-		a.accountManagementFn = func(context.Context) (*matrix.AccountManagement, error) {
-			return &matrix.AccountManagement{
+		a.accountManagementFn = func(context.Context) (*mxmodel.AccountManagement, error) {
+			return &mxmodel.AccountManagement{
 				URI:     "https://auth.example.org/account",
-				Actions: []matrix.AccountManagementAction{matrix.AccountManagementActionDeviceDelete, matrix.AccountManagementActionDeviceList},
+				Actions: []mxmodel.AccountManagementAction{matrix.AccountManagementActionDeviceDelete, matrix.AccountManagementActionDeviceList},
 			}, nil
 		}
 		a.deleteOwnDevicesFn = func(context.Context, []id.DeviceID, *uia.Auth) error {
@@ -268,8 +269,8 @@ func TestDeviceDetailsActionsFitOnNarrowAndroidPhone(t *testing.T) {
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.nowFn = func() time.Time { return devicesTestNow }
-	a.getOwnDevicesFn = func(context.Context) ([]matrix.OwnDeviceInfo, error) { return devicesTestList(), nil }
-	a.accountManagementFn = func(context.Context) (*matrix.AccountManagement, error) { return nil, nil }
+	a.getOwnDevicesFn = func(context.Context) ([]mxmodel.OwnDeviceInfo, error) { return devicesTestList(), nil }
+	a.accountManagementFn = func(context.Context) (*mxmodel.AccountManagement, error) { return nil, nil }
 	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US"}
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(360, 800), nsgotest.Environment(env))
 	app.Advance(0)
@@ -334,7 +335,7 @@ func enclosingDialogBounds(t *testing.T, v *nsgotest.View) core.Bounds {
 
 func TestDeviceSignOutHiddenWhenUnknown(t *testing.T) {
 	_, app := newDevicesTestApp(t, func(a *App) {
-		a.accountManagementFn = func(context.Context) (*matrix.AccountManagement, error) {
+		a.accountManagementFn = func(context.Context) (*mxmodel.AccountManagement, error) {
 			return nil, errors.New("network down")
 		}
 	})

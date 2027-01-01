@@ -14,9 +14,11 @@ import (
 
 	"crychic/internal/hicli/database"
 	"crychic/internal/matrix/mxerr"
+
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/event"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -139,7 +141,7 @@ func IsInviteBlockedError(err error) bool {
 	if err == nil {
 		return false
 	}
-	if errors.Is(err, ErrInviteBlocked) || errors.Is(err, mInviteBlocked) {
+	if errors.Is(err, mxmodel.ErrInviteBlocked) || errors.Is(err, mInviteBlocked) {
 		return true
 	}
 	var respErr mautrix.RespError
@@ -162,7 +164,7 @@ func classifyInviteError(err error) error {
 		return nil
 	}
 	if IsInviteBlockedError(err) {
-		return ErrInviteBlocked
+		return mxmodel.ErrInviteBlocked
 	}
 	return err
 }

@@ -13,18 +13,18 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
 )
 
 type roomProfileTestHooks struct {
-	getProfile     func(id.RoomID) matrix.OwnRoomProfile
+	getProfile     func(id.RoomID) mxmodel.OwnRoomProfile
 	setDisplayName func(ctx context.Context, roomID id.RoomID, name string) error
 	setAvatar      func(ctx context.Context, roomID id.RoomID, filePath, filename, mimeHint string) (id.ContentURIString, error)
 	clearAvatar    func(ctx context.Context, roomID id.RoomID) error
-	resetProfile   func(ctx context.Context, roomID id.RoomID) (matrix.OwnRoomProfile, error)
+	resetProfile   func(ctx context.Context, roomID id.RoomID) (mxmodel.OwnRoomProfile, error)
 	pickFile       func(cb func([]core.File, error))
 }
 
@@ -32,15 +32,15 @@ func (a *App) hasRoomProfile(roomID id.RoomID) bool {
 	return roomID != "" && (a.matrix != nil || a.roomProfileHooks != nil)
 }
 
-func (a *App) ownRoomProfile(roomID id.RoomID) matrix.OwnRoomProfile {
+func (a *App) ownRoomProfile(roomID id.RoomID) mxmodel.OwnRoomProfile {
 	if a.roomProfileHooks != nil && a.roomProfileHooks.getProfile != nil {
 		return a.roomProfileHooks.getProfile(roomID)
 	}
 	if a.matrix != nil {
 		return a.matrix.GetOwnRoomProfile(context.Background(), roomID)
 	}
-	return readMembers(a, func(st *state.Store) matrix.OwnRoomProfile {
-		var p matrix.OwnRoomProfile
+	return readMembers(a, func(st *state.Store) mxmodel.OwnRoomProfile {
+		var p mxmodel.OwnRoomProfile
 		self := st.Account.UserID
 		p.UserID = self
 		if st.Account.DisplayName != "" && st.Account.DisplayName != string(self) {
@@ -107,7 +107,7 @@ func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool)
 	localRev := core.NewSignal[uint64](cx, 0)
 	bumpLocal := func() { localRev.Set(localRev.GetUntracked() + 1) }
 
-	profile := core.NewMemo(cx, func() matrix.OwnRoomProfile {
+	profile := core.NewMemo(cx, func() mxmodel.OwnRoomProfile {
 		a.observeAccountState()
 		a.observeMembers()
 		a.observeService()
@@ -204,7 +204,7 @@ func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool)
 	}
 
 	resetToAccount := func() {
-		var resetFn func(context.Context, id.RoomID) (matrix.OwnRoomProfile, error)
+		var resetFn func(context.Context, id.RoomID) (mxmodel.OwnRoomProfile, error)
 		if a.roomProfileHooks != nil && a.roomProfileHooks.resetProfile != nil {
 			resetFn = a.roomProfileHooks.resetProfile
 		} else if a.matrix != nil {
@@ -213,11 +213,11 @@ func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool)
 		if resetFn == nil {
 			return
 		}
-		runScopedOpResult(cx, scopedOpResultOptions[matrix.OwnRoomProfile]{
+		runScopedOpResult(cx, scopedOpResultOptions[mxmodel.OwnRoomProfile]{
 			Busy:  resetting,
 			Guard: a.sameMatrix(a.matrix),
-			Work:  func(ctx context.Context) (matrix.OwnRoomProfile, error) { return resetFn(ctx, roomID) },
-			OnDone: func(updated matrix.OwnRoomProfile, err error) {
+			Work:  func(ctx context.Context) (mxmodel.OwnRoomProfile, error) { return resetFn(ctx, roomID) },
+			OnDone: func(updated mxmodel.OwnRoomProfile, err error) {
 				if err != nil {
 					a.showErrorToast(err, locales.RoomProfileResetFailed(cx, format.MatrixError(locales.For(cx), err)))
 					return

@@ -24,8 +24,8 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/media"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mediacodec"
 	"crychic/internal/mxhtml"
 	"crychic/internal/mxrich"
@@ -316,7 +316,7 @@ func drawableDiagram(source string) bool {
 // topicDocument parses a RoomTopic into a textview.Document using the same
 // pipeline for both full room details and the single-line header subtitle:
 // MSC3765 HTML when present, otherwise Markdown (with raw HTML disabled).
-func topicDocument(topic matrix.RoomTopic, bg, fg core.Color) textview.Document {
+func topicDocument(topic mxmodel.RoomTopic, bg, fg core.Color) textview.Document {
 	if strings.TrimSpace(topic.HTML) != "" {
 		return readableDocumentColors(displayDocument(normalizeTopicDocument(mxhtml.Parse(topic.HTML))), bg, fg)
 	}

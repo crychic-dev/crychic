@@ -25,6 +25,7 @@ import (
 
 	"crychic/internal/cache"
 	"crychic/internal/config"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -284,12 +285,12 @@ func TestRegisterBrowserPromptCreate(t *testing.T) {
 	t.Cleanup(srv.Close)
 
 	svc, store := newRegisterTestService(t)
-	if err := svc.RegisterBrowser(t.Context(), &LoginInfo{HomeserverURL: srv.URL}, nil, AuthBrowser{}); !errors.Is(err, ErrRegisterUnsupported) {
+	if err := svc.RegisterBrowser(t.Context(), &mxmodel.LoginInfo{HomeserverURL: srv.URL}, nil, AuthBrowser{}); !errors.Is(err, mxmodel.ErrRegisterUnsupported) {
 		t.Fatalf("unsupported RegisterBrowser err = %v, want ErrRegisterUnsupported", err)
 	}
 
 	var opened string
-	info := &LoginInfo{
+	info := &mxmodel.LoginInfo{
 		HomeserverURL:         srv.URL,
 		ServerName:            "example.org",
 		PrefillUser:           "ignored",
@@ -377,7 +378,7 @@ func TestCheckUsernameAvailable(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := checkUsernameAvailable(t.Context(), cli, "   "); !errors.Is(err, ErrUsernameInvalid) {
+	if err := checkUsernameAvailable(t.Context(), cli, "   "); !errors.Is(err, mxmodel.ErrUsernameInvalid) {
 		t.Fatalf("blank username err = %v, want ErrUsernameInvalid", err)
 	}
 	if hits.Load() != 0 {
@@ -389,11 +390,11 @@ func TestCheckUsernameAvailable(t *testing.T) {
 		want error
 	}{
 		{"free", nil},
-		{"taken", ErrUsernameInUse},
-		{"bad!", ErrUsernameInvalid},
-		{"bot", ErrUsernameExclusive},
-		{"slow", ErrRegisterRateLimited},
-		{"closed", ErrRegisterUnsupported},
+		{"taken", mxmodel.ErrUsernameInUse},
+		{"bad!", mxmodel.ErrUsernameInvalid},
+		{"bot", mxmodel.ErrUsernameExclusive},
+		{"slow", mxmodel.ErrRegisterRateLimited},
+		{"closed", mxmodel.ErrRegisterUnsupported},
 	}
 	for _, tc := range cases {
 		err := checkUsernameAvailable(t.Context(), cli, tc.name)
@@ -548,7 +549,7 @@ func TestRegisterMultiStageTokenTermsAndDummy(t *testing.T) {
 		Username: baseReq.Username,
 		Password: baseReq.Password,
 		Auth:     need.Answer("  "),
-	}); !errors.Is(err, ErrRegisterTokenRequired) {
+	}); !errors.Is(err, mxmodel.ErrRegisterTokenRequired) {
 		t.Fatalf("empty token err = %v, want ErrRegisterTokenRequired", err)
 	}
 

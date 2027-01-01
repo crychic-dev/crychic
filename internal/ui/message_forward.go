@@ -11,9 +11,9 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -96,7 +96,7 @@ func (a *App) forwardAttribution(msgAt func() *state.Message) core.Node {
 					FallbackLabel: func() string { return fw.RoomName },
 					LabelFormat:   func(name string) string { return name },
 					EventID:       fw.EventID,
-					Via:           matrix.ForwardVia(&m),
+					Via:           mxmodel.ForwardVia(&m),
 				})
 			}
 			// One localized sentence holds both pills, so they never
@@ -151,7 +151,7 @@ func (a *App) forwardAttribution(msgAt func() *state.Message) core.Node {
 						if m.ThreadRoot == "" && fw.RoomID == m.RoomID {
 							from = m.EventID
 						}
-						a.jumpToForwardMessage(fw.RoomID, fw.RoomName, matrix.ForwardVia(&m), fw.EventID, from)
+						a.jumpToForwardMessage(fw.RoomID, fw.RoomName, mxmodel.ForwardVia(&m), fw.EventID, from)
 					},
 					Style: core.Style{
 						Width:          core.Pt(kit.Pt(cx, 22)),

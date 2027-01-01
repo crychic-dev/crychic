@@ -21,6 +21,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 )
@@ -182,7 +183,7 @@ func TestScheduleTextChecksBeforeSending(t *testing.T) {
 		want    error
 	}{
 		{"unsupported", delayed.Support{}, time.Now().Add(time.Minute), delayed.ErrUnsupported},
-		{"in the past", limited, time.Now().Add(-time.Minute), ErrScheduleTimePassed},
+		{"in the past", limited, time.Now().Add(-time.Minute), mxmodel.ErrScheduleTimePassed},
 		{"too far ahead", limited, time.Now().Add(2 * time.Hour), delayed.ErrDelayTooLarge},
 	}
 	for _, tt := range tests {
@@ -190,7 +191,7 @@ func TestScheduleTextChecksBeforeSending(t *testing.T) {
 			svc, reqs := newScheduledTestService(t, tt.support, func(w http.ResponseWriter, _ delayedRequest) {
 				t.Error("unexpected request")
 			})
-			err := svc.ScheduleText(context.Background(), "!r:x", mxrich.MarkdownDraft("hi"), Relation{}, false, nil, tt.sendAt)
+			err := svc.ScheduleText(context.Background(), "!r:x", mxrich.MarkdownDraft("hi"), mxmodel.Relation{}, false, nil, tt.sendAt)
 			if !errors.Is(err, tt.want) {
 				t.Errorf("err = %v, want %v", err, tt.want)
 			}

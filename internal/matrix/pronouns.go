@@ -14,6 +14,7 @@ import (
 
 	"crychic/internal/hicli/jsoncmd"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/pronouns"
 	"crychic/internal/msc"
 )
@@ -31,7 +32,7 @@ func CleanPronounsSummary(raw string) string {
 // when the summary is stored.
 func ValidatePronouns(raw string) error {
 	if err := pronouns.Validate(raw); err != nil {
-		return ErrPronounsTooLong
+		return mxmodel.ErrPronounsTooLong
 	}
 	return nil
 }
@@ -134,7 +135,7 @@ func classifyPronounsError(err error) error {
 		return nil
 	}
 	if mxerr.IsEndpointUnsupported(err, http.StatusMethodNotAllowed) {
-		return ErrPronounsUnsupported
+		return mxmodel.ErrPronounsUnsupported
 	}
 	return err
 }

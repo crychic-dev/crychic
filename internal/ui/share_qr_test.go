@@ -10,7 +10,7 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 )
 
 func TestShareQRLinks(t *testing.T) {
@@ -33,7 +33,7 @@ func TestUserDetailsOpensShareQR(t *testing.T) {
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680))
 	const avatar = "mxc://example.org/bob"
-	a.userDetailsData.Set(&matrix.UserDetails{UserID: uid, DisplayName: "Bob", AvatarMXC: avatar, Abbr: "B", InRoom: true})
+	a.userDetailsData.Set(&mxmodel.UserDetails{UserID: uid, DisplayName: "Bob", AvatarMXC: avatar, Abbr: "B", InRoom: true})
 	a.userDetailsID.Set(uid)
 	app.Advance(0)
 

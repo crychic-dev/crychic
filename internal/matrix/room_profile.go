@@ -15,34 +15,11 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/pronouns"
 	"crychic/internal/matrix/roomstate"
 	"crychic/internal/state"
 )
-
-// OwnRoomProfile describes the signed-in user's per-room display name and
-// avatar alongside their account-level defaults.
-type OwnRoomProfile struct {
-	UserID             id.UserID
-	DisplayName        string
-	AvatarMXC          id.ContentURIString
-	AccountDisplayName string
-	AccountAvatarMXC   id.ContentURIString
-}
-
-// MatchesAccount reports whether this room's profile matches the account's
-// default display name and avatar.
-func (p OwnRoomProfile) MatchesAccount() bool {
-	return p.DisplayName == p.AccountDisplayName && p.AvatarMXC == p.AccountAvatarMXC
-}
-
-// EffectiveDisplayName returns the room display name when set, or the user ID.
-func (p OwnRoomProfile) EffectiveDisplayName() string {
-	if p.DisplayName != "" {
-		return p.DisplayName
-	}
-	return string(p.UserID)
-}
 
 func normalizeProfileDisplayName(uid id.UserID, name string) string {
 	trimmed := strings.TrimSpace(name)
@@ -67,15 +44,15 @@ func parseRoomAvatarURI(raw string) (id.ContentURIString, bool) {
 
 // GetOwnRoomProfile returns the current user's display name and avatar in
 // roomID together with their account defaults from local state.
-func (s *Service) GetOwnRoomProfile(ctx context.Context, roomID id.RoomID) OwnRoomProfile {
+func (s *Service) GetOwnRoomProfile(ctx context.Context, roomID id.RoomID) mxmodel.OwnRoomProfile {
 	if s == nil {
-		return OwnRoomProfile{}
+		return mxmodel.OwnRoomProfile{}
 	}
 	self := s.selfUserID()
 	if self == "" && s.client != nil && s.client.Account != nil {
 		self = s.client.Account.UserID
 	}
-	p := OwnRoomProfile{UserID: self}
+	p := mxmodel.OwnRoomProfile{UserID: self}
 	if s.store != nil {
 		s.store.WithRLock(func(st *state.Store) {
 			p.AccountDisplayName = normalizeProfileDisplayName(self, st.Account.DisplayName)
@@ -146,7 +123,7 @@ func (s *Service) SetOwnRoomAvatarURL(ctx context.Context, roomID id.RoomID, mxc
 	if mxc != "" {
 		parsed, ok := parseRoomAvatarURI(string(mxc))
 		if !ok {
-			return &CommandError{Kind: CmdErrUsage, Cmd: "myroomavatar"}
+			return &mxmodel.CommandError{Kind: mxmodel.CmdErrUsage, Cmd: "myroomavatar"}
 		}
 		mxc = parsed
 	}
@@ -158,16 +135,16 @@ func (s *Service) ClearOwnRoomAvatar(ctx context.Context, roomID id.RoomID) erro
 	return s.SetOwnRoomAvatarURL(ctx, roomID, "")
 }
 
-func (s *Service) RefreshOwnAccountProfile(ctx context.Context) (OwnRoomProfile, error) {
+func (s *Service) RefreshOwnAccountProfile(ctx context.Context) (mxmodel.OwnRoomProfile, error) {
 	if s == nil || s.client == nil || s.client.Client == nil {
-		return OwnRoomProfile{}, mxerr.ErrClientUnavailable
+		return mxmodel.OwnRoomProfile{}, mxerr.ErrClientUnavailable
 	}
 	self := s.selfUserID()
 	if self == "" && s.client.Account != nil {
 		self = s.client.Account.UserID
 	}
 	if self == "" {
-		return OwnRoomProfile{}, mxerr.ErrNotLoggedIn
+		return mxmodel.OwnRoomProfile{}, mxerr.ErrNotLoggedIn
 	}
 
 	var accName string
@@ -177,7 +154,7 @@ func (s *Service) RefreshOwnAccountProfile(ctx context.Context) (OwnRoomProfile,
 	resp, err := s.client.Client.GetProfile(ctx, self)
 	if err != nil {
 		if !errors.Is(err, mautrix.MNotFound) {
-			return OwnRoomProfile{}, err
+			return mxmodel.OwnRoomProfile{}, err
 		}
 	} else if resp != nil {
 		accName = strings.TrimSpace(resp.DisplayName)
@@ -201,7 +178,7 @@ func (s *Service) RefreshOwnAccountProfile(ctx context.Context) (OwnRoomProfile,
 
 	s.storeProfile(self, userProfile{displayName: &accName, avatarMXC: &accAvatar})
 	s.notify()
-	return OwnRoomProfile{
+	return mxmodel.OwnRoomProfile{
 		UserID:             self,
 		DisplayName:        accName,
 		AvatarMXC:          accAvatar,
@@ -212,13 +189,13 @@ func (s *Service) RefreshOwnAccountProfile(ctx context.Context) (OwnRoomProfile,
 
 // ResetOwnRoomProfile copies the current user's account display name and avatar
 // into their m.room.member state event for roomID.
-func (s *Service) ResetOwnRoomProfile(ctx context.Context, roomID id.RoomID) (OwnRoomProfile, error) {
+func (s *Service) ResetOwnRoomProfile(ctx context.Context, roomID id.RoomID) (mxmodel.OwnRoomProfile, error) {
 	if s == nil || s.client == nil || s.client.Client == nil || roomID == "" {
-		return OwnRoomProfile{}, mxerr.ErrClientUnavailable
+		return mxmodel.OwnRoomProfile{}, mxerr.ErrClientUnavailable
 	}
 	p, err := s.RefreshOwnAccountProfile(ctx)
 	if err != nil {
-		return OwnRoomProfile{}, err
+		return mxmodel.OwnRoomProfile{}, err
 	}
 	return p, s.updateOwnRoomProfile(ctx, roomID, &p.DisplayName, &p.AvatarMXC)
 }

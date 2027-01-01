@@ -10,7 +10,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -29,7 +29,7 @@ type accountState struct {
 // client-server API; otherwise the account management page.
 type accountManagedVia struct {
 	userID id.UserID
-	mgmt   *matrix.AccountManagement
+	mgmt   *mxmodel.AccountManagement
 }
 
 // clientServer reports whether Crychic manages the account itself.

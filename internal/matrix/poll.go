@@ -12,16 +12,15 @@ import (
 
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/pollwire"
+
 	"github.com/tidwall/gjson"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/msc"
 	"crychic/internal/state"
 )
-
-// maxPollAnswers is how many answers MSC3381 keeps of a poll.
-const maxPollAnswers = 20
 
 func isPollResponseType(t string) bool {
 	return t == msc.PollResponse.Stable || t == msc.PollResponse.Unstable
@@ -44,7 +43,7 @@ func parsePollStart(evtType string, raw []byte) *state.Poll {
 	}
 	seen := make(map[string]bool)
 	for i, a := range block.Get("answers").Array() {
-		if i == maxPollAnswers {
+		if i == mxmodel.MaxPollAnswers {
 			break
 		}
 		answerID := a.Get(`m\.id`).Str

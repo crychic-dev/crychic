@@ -15,6 +15,7 @@ import (
 
 	"crychic/internal/hicli/database"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -24,15 +25,8 @@ const roomReadWorkers = 4
 
 var errRoomReadFailed = errors.New("could not mark the room as read")
 
-// SpaceReadResult counts the rooms a Space read action finished. Failed rooms
-// keep their unread state and can be retried by running the action again.
-type SpaceReadResult struct {
-	MarkedRooms int
-	FailedRooms int
-}
-
 type roomsReadResult struct {
-	SpaceReadResult
+	mxmodel.SpaceReadResult
 	firstErr error
 }
 
@@ -66,16 +60,16 @@ type roomReadOutcome struct {
 // read markers are stored and, if it was marked unread, that flag is cleared.
 // Per-room failures are counted in the result; error is returned only when no
 // action can be attempted.
-func (s *Service) MarkSpaceRead(ctx context.Context, spaceID id.RoomID) (SpaceReadResult, error) {
+func (s *Service) MarkSpaceRead(ctx context.Context, spaceID id.RoomID) (mxmodel.SpaceReadResult, error) {
 	if err := s.checkReadAction(); err != nil {
-		return SpaceReadResult{}, err
+		return mxmodel.SpaceReadResult{}, err
 	}
 	if spaceID == "" {
-		return SpaceReadResult{}, nil
+		return mxmodel.SpaceReadResult{}, nil
 	}
 	if spaceID != state.SpaceIDHome && spaceID != state.SpaceIDDMs &&
 		len(s.store.SpaceRoomIDs(spaceID)) == 0 {
-		return SpaceReadResult{}, nil
+		return mxmodel.SpaceReadResult{}, nil
 	}
 	res, err := s.markRoomsRead(ctx, s.roomIDsForSpace(spaceID))
 	return res.SpaceReadResult, err

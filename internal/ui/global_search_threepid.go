@@ -12,8 +12,8 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/identity"
+	"crychic/internal/matrix/mxmodel"
 )
 
 // paletteThreePID is how the lookup of an email address or phone number
@@ -24,7 +24,7 @@ type paletteThreePID struct {
 	noServer bool
 	loading  bool
 	// user is the account pid is bound to, nil while loading or when none is.
-	user *matrix.DirectoryUser
+	user *mxmodel.DirectoryUser
 	// terms holds the identity server's terms the user must accept first.
 	terms *identity.IdentityTermsRequiredError
 	err   string
@@ -76,9 +76,9 @@ func (a *App) paletteThreePIDLookup(cx *core.Scope, plan func() searchPlan) func
 			svc := a.matrix
 			fetch.start(globalSearchDebounce, func(ctx context.Context, post func(func())) {
 				uid, err := backend.LookupThreePID(ctx, pid.Medium, pid.Address, locale)
-				var user *matrix.DirectoryUser
+				var user *mxmodel.DirectoryUser
 				if err == nil && uid != "" {
-					u := matrix.DirectoryUser{UserID: uid}
+					u := mxmodel.DirectoryUser{UserID: uid}
 					if svc != nil {
 						if profile, perr := svc.LookupUser(ctx, uid); perr == nil {
 							u = profile
@@ -108,7 +108,7 @@ func (a *App) paletteThreePIDLookup(cx *core.Scope, plan func() searchPlan) func
 
 // paletteThreePIDRows is what People search lists for a looked up address.
 type paletteThreePIDRows struct {
-	user    *matrix.DirectoryUser
+	user    *mxmodel.DirectoryUser
 	address string
 	// action unblocks the lookup: it connects an identity server or accepts
 	// its terms.

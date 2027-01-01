@@ -13,6 +13,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
@@ -28,14 +29,14 @@ const (
 // estimates read them for every unmeasured row on each timeline update.
 var cautionCache = struct {
 	sync.Mutex
-	byBody map[string]matrix.Caution
-}{byBody: map[string]matrix.Caution{}}
+	byBody map[string]mxmodel.Caution
+}{byBody: map[string]mxmodel.Caution{}}
 
 // cautionCacheMax bounds the cache: it starts over once this full.
 const cautionCacheMax = 1024
 
 // messageCautions returns the ways m's formatted body may mislead.
-func messageCautions(m *state.Message) matrix.Caution {
+func messageCautions(m *state.Message) mxmodel.Caution {
 	if !isFormattedMessage(m) {
 		return 0
 	}
@@ -79,13 +80,13 @@ func (a *App) cautionColor() core.Color {
 // messageCautionsNode shows what in the message at msgAt may mislead, a
 // line for each kind, above its text.
 func (a *App) messageCautionsNode(cx *core.Scope, msgAt func() *state.Message) core.Node {
-	cautions := core.NewMemo(cx, func() matrix.Caution {
+	cautions := core.NewMemo(cx, func() mxmodel.Caution {
 		if m := msgAt(); m != nil && showMessageBodyText(m) {
 			return messageCautions(m)
 		}
 		return 0
 	})
-	line := func(kind matrix.Caution, label func() string) core.Node {
+	line := func(kind mxmodel.Caution, label func() string) core.Node {
 		return core.View{
 			StyleFunc: func() core.Style {
 				if cautions.Get()&kind == 0 {
@@ -135,7 +136,7 @@ type linkConfirm struct {
 // openMessageLink opens rawURL, a link in a message showing shown, after
 // asking when shown is a disguise.
 func (a *App) openMessageLink(cx *core.Scope, shown, rawURL string) {
-	if matrix.DisguisedLink(shown, rawURL) {
+	if mxmodel.DisguisedLink(shown, rawURL) {
 		a.openLinkConfirm(linkConfirm{Shown: strings.TrimSpace(shown), URL: rawURL})
 		return
 	}

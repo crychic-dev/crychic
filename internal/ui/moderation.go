@@ -23,6 +23,7 @@ import (
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -44,11 +45,11 @@ type powerLevelEditTarget struct {
 	IsSelf       bool
 }
 
-func (a *App) roomModerationCaps(roomID id.RoomID) matrix.RoomModerationCaps {
+func (a *App) roomModerationCaps(roomID id.RoomID) mxmodel.RoomModerationCaps {
 	a.observeRoomList()
 	a.observeService()
 	if a.matrix == nil || roomID == "" || a.isReadOnlyRoom(roomID) {
-		return matrix.RoomModerationCaps{}
+		return mxmodel.RoomModerationCaps{}
 	}
 	a.observeAccountState()
 	return a.matrix.GetRoomModerationCaps(context.Background(), roomID)
@@ -515,7 +516,7 @@ func (a *App) buildPowerLevelPopup(ctl *actionPopupCtl[*powerLevelEditTarget]) a
 		v, err := strconv.Atoi(strings.TrimSpace(levelInput.Get()))
 		return v, err == nil
 	}
-	caps := core.NewMemo(cx, func() matrix.RoomModerationCaps {
+	caps := core.NewMemo(cx, func() mxmodel.RoomModerationCaps {
 		return a.roomModerationCaps(ctl.Target().RoomID)
 	})
 	presets := [...]struct {
@@ -648,7 +649,7 @@ func (a *App) buildPowerLevelPopup(ctl *actionPopupCtl[*powerLevelEditTarget]) a
 
 func (a *App) buildBannedMembersPopup(cx *core.Scope, currentRoom func() id.RoomID) adwPopupSpec {
 	unbanning := core.NewSignal[id.UserID](cx, "")
-	unban := func(rid id.RoomID, member matrix.BannedMember) {
+	unban := func(rid id.RoomID, member mxmodel.BannedMember) {
 		if unbanning.GetUntracked() != "" {
 			return
 		}
@@ -672,7 +673,7 @@ func (a *App) buildBannedMembersPopup(cx *core.Scope, currentRoom func() id.Room
 		rid := currentRoom()
 		return readMembers(a, func(st *state.Store) uint64 { return st.MembersRev[rid] })
 	})
-	banned := core.NewMemoFunc(cx, func() []matrix.BannedMember {
+	banned := core.NewMemoFunc(cx, func() []mxmodel.BannedMember {
 		a.observeService()
 		rid := currentRoom()
 		if rid == "" || a.matrix == nil {
@@ -681,7 +682,7 @@ func (a *App) buildBannedMembersPopup(cx *core.Scope, currentRoom func() id.Room
 		_ = membersRev.Get()
 		return a.matrix.GetBannedMembers(context.Background(), rid)
 	}, slices.Equal)
-	row := func(cx *core.Scope, member func() matrix.BannedMember, index func() int) core.Node {
+	row := func(cx *core.Scope, member func() mxmodel.BannedMember, index func() int) core.Node {
 		subtitle := func() string {
 			m := member()
 			if m.Reason == "" {
@@ -765,7 +766,7 @@ func (a *App) buildBannedMembersPopup(cx *core.Scope, currentRoom func() id.Room
 					core.Show{
 						When: func() bool { return len(banned.Get()) > 0 },
 						Then: func(cx *core.Scope) core.Node {
-							rows := core.Each(banned.Get, func(m matrix.BannedMember) id.UserID { return m.UserID }, row)
+							rows := core.Each(banned.Get, func(m mxmodel.BannedMember) id.UserID { return m.UserID }, row)
 							return core.View{
 								Style:    core.Style{Padding: core.All(kit.Pt(cx, 16))},
 								Children: []core.Node{kit.BoxedList(cx, rows)},

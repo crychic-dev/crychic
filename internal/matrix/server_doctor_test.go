@@ -9,6 +9,7 @@ import (
 
 	"crychic/internal/matrix/calls"
 	"crychic/internal/matrix/delayed"
+	"crychic/internal/matrix/mxmodel"
 )
 
 func TestDiagnoseServer(t *testing.T) {
@@ -24,7 +25,7 @@ func TestDiagnoseServer(t *testing.T) {
 		MediaChecked: true,
 	}
 	type got struct {
-		Cause    ServerFindingCause
+		Cause    mxmodel.ServerFindingCause
 		Endpoint int
 	}
 	tests := []struct {
@@ -34,7 +35,7 @@ func TestDiagnoseServer(t *testing.T) {
 	}{
 		{
 			name: "healthy",
-			info: ServerInfo{Versions: &ServerVersions{SlidingSync: true}, Capabilities: &ServerCapabilityInfo{}, RTC: healthyRTC, Endpoints: endpoints},
+			info: ServerInfo{Versions: &ServerVersions{SlidingSync: true}, Capabilities: &mxmodel.ServerCapabilityInfo{}, RTC: healthyRTC, Endpoints: endpoints},
 		},
 		{
 			name: "unanswered parts prove nothing",
@@ -53,7 +54,7 @@ func TestDiagnoseServer(t *testing.T) {
 			name: "missing call features, and delayed events degrade calls",
 			info: ServerInfo{
 				Versions:     &ServerVersions{SlidingSync: true},
-				Capabilities: &ServerCapabilityInfo{},
+				Capabilities: &mxmodel.ServerCapabilityInfo{},
 				RTC: ServerRTC{
 					Support:      calls.RTCSupport{API: calls.RTCUnstable, Missing: []calls.RTCFeature{calls.RTCFeatureStickyEvents}},
 					MediaChecked: true,

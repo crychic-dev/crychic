@@ -21,6 +21,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -29,7 +30,7 @@ import (
 const imagePackImportTimeout = 3 * time.Minute
 
 type imagePackImportRequest struct {
-	target   matrix.ImagePackImportTarget
+	target   mxmodel.ImagePackImportTarget
 	roomName string
 	packName string
 	file     core.File
@@ -78,7 +79,7 @@ func prepareImagePackFile(ctx context.Context, service *matrix.Service, request 
 		return nil, err
 	}
 	if n > matrix.MaxImagePackArchiveBytes {
-		return nil, matrix.ErrImagePackTooLarge
+		return nil, mxmodel.ErrImagePackTooLarge
 	}
 	return service.PrepareImagePackImport(ctx, tmp.Name(), request.target)
 }
@@ -182,13 +183,13 @@ type packPreviewRow struct {
 	kind      packPreviewRowKind
 	code      string
 	count     int
-	before    matrix.ImagePackPreviewImage
-	after     matrix.ImagePackPreviewImage
+	before    mxmodel.ImagePackPreviewImage
+	after     mxmodel.ImagePackPreviewImage
 	beforeIdx int
 	afterIdx  int
 }
 
-func (a *App) imagePackImportPreview(cx *core.Scope, roomName, oldName string, preview matrix.ImagePackImportPreview) core.Node {
+func (a *App) imagePackImportPreview(cx *core.Scope, roomName, oldName string, preview mxmodel.ImagePackImportPreview) core.Node {
 	name := preview.Name
 	if name == "" {
 		name = locales.PickerPackFallback(cx)
@@ -198,7 +199,7 @@ func (a *App) imagePackImportPreview(cx *core.Scope, roomName, oldName string, p
 	}
 
 	var gallery []*lightboxTarget
-	addGalleryItem := func(key, caption string, pic matrix.ImagePackPreviewImage) int {
+	addGalleryItem := func(key, caption string, pic mxmodel.ImagePackPreviewImage) int {
 		if len(pic.Data) == 0 && pic.MXC == "" {
 			return -1
 		}
@@ -359,14 +360,14 @@ func (a *App) imagePackPreviewListRow(cx *core.Scope, kind packPreviewRowKind, g
 		thumbs = append(thumbs, a.imagePackPreviewThumb(
 			cx,
 			func() string { return locales.StickerIncomingPreview(cx, get().code) },
-			func() matrix.ImagePackPreviewImage { return get().after },
+			func() mxmodel.ImagePackPreviewImage { return get().after },
 			func() { openGallery(get().afterIdx) },
 		))
 	case packPreviewRemoved:
 		thumbs = append(thumbs, a.imagePackPreviewThumb(
 			cx,
 			func() string { return locales.StickerOriginalPreview(cx, get().code) },
-			func() matrix.ImagePackPreviewImage { return get().before },
+			func() mxmodel.ImagePackPreviewImage { return get().before },
 			func() { openGallery(get().beforeIdx) },
 		))
 	case packPreviewReplaced:
@@ -374,7 +375,7 @@ func (a *App) imagePackPreviewListRow(cx *core.Scope, kind packPreviewRowKind, g
 			a.imagePackPreviewThumb(
 				cx,
 				func() string { return locales.StickerOriginalPreview(cx, get().code) },
-				func() matrix.ImagePackPreviewImage { return get().before },
+				func() mxmodel.ImagePackPreviewImage { return get().before },
 				func() { openGallery(get().beforeIdx) },
 			),
 			core.Icon{
@@ -384,7 +385,7 @@ func (a *App) imagePackPreviewListRow(cx *core.Scope, kind packPreviewRowKind, g
 			a.imagePackPreviewThumb(
 				cx,
 				func() string { return locales.StickerIncomingPreview(cx, get().code) },
-				func() matrix.ImagePackPreviewImage { return get().after },
+				func() mxmodel.ImagePackPreviewImage { return get().after },
 				func() { openGallery(get().afterIdx) },
 			),
 		)
@@ -407,7 +408,7 @@ func (a *App) imagePackPreviewListRow(cx *core.Scope, kind packPreviewRowKind, g
 	}
 }
 
-func (a *App) imagePackPreviewThumb(cx *core.Scope, label func() string, getPic func() matrix.ImagePackPreviewImage, onPress func()) core.Node {
+func (a *App) imagePackPreviewThumb(cx *core.Scope, label func() string, getPic func() mxmodel.ImagePackPreviewImage, onPress func()) core.Node {
 	handle := a.trackMedia(cx, func() media.Ref {
 		return media.Ref{MXC: getPic().MXC, Use: media.Inline, Size: stickerThumbMaxEdge}
 	}, nil)

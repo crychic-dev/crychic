@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"maunium.net/go/mautrix/pushrules"
+
+	"crychic/internal/matrix/mxmodel"
 )
 
 func testRule(typ pushrules.PushRuleType, id string, enabled bool, actions pushrules.PushActionArray) *pushrules.PushRule {
@@ -45,7 +47,7 @@ func defaultRuleset() *pushrules.PushRuleset {
 func TestAccountNotifySettingsReadsDefaults(t *testing.T) {
 	t.Parallel()
 	got := accountNotifySettings(defaultRuleset())
-	want := AccountNotifySettings{
+	want := mxmodel.AccountNotifySettings{
 		GroupsAll: true, DMsAll: true, UserMentions: true, RoomMentions: true, Invites: true,
 		SoundDMs: true, SoundMentions: true, KeywordsOn: true, Keywords: []string{"crychic"},
 	}
@@ -80,17 +82,17 @@ func TestAccountNotifyChanges(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
 		name string
-		edit func(*AccountNotifySettings)
+		edit func(*mxmodel.AccountNotifySettings)
 		want []string
 	}{
-		{"mute account", func(s *AccountNotifySettings) { s.Muted = true }, []string{ruleMaster}},
-		{"groups to mentions", func(s *AccountNotifySettings) { s.GroupsAll = false }, []string{ruleEncrypted, ruleMessage}},
-		{"dms to mentions", func(s *AccountNotifySettings) { s.DMsAll = false }, []string{ruleEncryptedDM, ruleDM}},
-		{"dm sound off", func(s *AccountNotifySettings) { s.SoundDMs = false }, []string{ruleInvite, ruleEncryptedDM, ruleDM}},
-		{"mention sound off", func(s *AccountNotifySettings) { s.SoundMentions = false },
+		{"mute account", func(s *mxmodel.AccountNotifySettings) { s.Muted = true }, []string{ruleMaster}},
+		{"groups to mentions", func(s *mxmodel.AccountNotifySettings) { s.GroupsAll = false }, []string{ruleEncrypted, ruleMessage}},
+		{"dms to mentions", func(s *mxmodel.AccountNotifySettings) { s.DMsAll = false }, []string{ruleEncryptedDM, ruleDM}},
+		{"dm sound off", func(s *mxmodel.AccountNotifySettings) { s.SoundDMs = false }, []string{ruleInvite, ruleEncryptedDM, ruleDM}},
+		{"mention sound off", func(s *mxmodel.AccountNotifySettings) { s.SoundMentions = false },
 			[]string{"crychic", ruleContainsName, ruleContainsUserName, ruleIsUserMention}},
-		{"room mentions off", func(s *AccountNotifySettings) { s.RoomMentions = false }, []string{ruleIsRoomMention, ruleRoomNotif}},
-		{"keywords off", func(s *AccountNotifySettings) { s.KeywordsOn = false }, []string{"crychic"}},
+		{"room mentions off", func(s *mxmodel.AccountNotifySettings) { s.RoomMentions = false }, []string{ruleIsRoomMention, ruleRoomNotif}},
+		{"keywords off", func(s *mxmodel.AccountNotifySettings) { s.KeywordsOn = false }, []string{"crychic"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -122,14 +124,5 @@ func TestAccountNotifyChangesRoundTrip(t *testing.T) {
 	got := accountNotifySettings(rs)
 	if got.GroupsAll || got.SoundDMs || got.UserMentions || !got.DMsAll {
 		t.Fatalf("read back %+v after writing %+v", got, next)
-	}
-}
-
-func TestValidNotifyKeyword(t *testing.T) {
-	t.Parallel()
-	for kw, want := range map[string]bool{"crychic": true, "": false, "a/b": false, "a\\b": false} {
-		if got := ValidNotifyKeyword(kw); got != want {
-			t.Errorf("ValidNotifyKeyword(%q) = %v, want %v", kw, got, want)
-		}
 	}
 }

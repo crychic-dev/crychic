@@ -14,6 +14,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -26,7 +27,7 @@ func newAccountTestApp(t *testing.T, setup ...func(*App)) (*App, *nsgotest.App) 
 		s.Account = state.AccountState{Initialized: true, LoggedIn: true, Verified: true, UserID: "@alice:example.org", SyncStatus: "ok"}
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.accountManagementFn = func(context.Context) (*matrix.AccountManagement, error) { return nil, nil }
+	a.accountManagementFn = func(context.Context) (*mxmodel.AccountManagement, error) { return nil, nil }
 	a.serverCapsFn = func() matrix.ServerCapabilities {
 		return matrix.ServerCapabilities{Loaded: true, CanChangePassword: true, CanChangeThreePIDs: true}
 	}

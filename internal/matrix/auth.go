@@ -10,7 +10,6 @@ import (
 	"errors"
 	"fmt"
 	"html"
-	"net"
 	"net/http"
 	"net/url"
 	"slices"
@@ -24,51 +23,8 @@ import (
 
 	"crychic/internal/hicli"
 	"crychic/internal/hicli/jsoncmd"
+	"crychic/internal/matrix/mxmodel"
 )
-
-// LoginInfo describes the resolved homeserver and its supported authentication methods.
-type LoginInfo struct {
-	HomeserverURL         string
-	ServerName            string
-	PrefillUser           string
-	SupportsOAuth         bool
-	SupportsOAuthRegister bool
-	SupportsSSO           bool
-	SupportsPassword      bool
-	// SupportsDeviceCode reports whether the user can approve this login from
-	// another device with the OAuth 2.0 device authorization grant.
-	SupportsDeviceCode bool
-	// SupportsRegister reports whether the server accepts /_matrix/client/v3/register
-	// account creation.
-	SupportsRegister bool
-	// SupportsLoginToken reports whether a signed-in device can create a
-	// login token for this login: the m.login.token flow says get_login_token.
-	SupportsLoginToken bool
-}
-
-// SupportsBrowser reports whether the server supports OAuth 2.0 or SSO browser login.
-func (l *LoginInfo) SupportsBrowser() bool {
-	return l != nil && (l.SupportsOAuth || l.SupportsSSO)
-}
-
-// LoginTokenOnly reports whether a code from another device is the only way
-// this server offers to log in.
-func (l *LoginInfo) LoginTokenOnly() bool {
-	return l != nil && l.SupportsLoginToken && !l.SupportsPassword && !l.SupportsBrowser()
-}
-
-// SupportsRegistration reports whether the server allows creating a new account
-// via OAuth 2.0 (prompt=create) or /_matrix/client/v3/register.
-func (l *LoginInfo) SupportsRegistration() bool {
-	return l != nil && (l.SupportsOAuthRegister || l.SupportsRegister)
-}
-
-func (l *LoginInfo) userIDHint() id.UserID {
-	if l.PrefillUser == "" {
-		return ""
-	}
-	return id.NewUserID(l.PrefillUser, l.ServerName)
-}
 
 func supportsDeviceCode(meta *oauth.ServerMetadata) bool {
 	return meta != nil && meta.DeviceAuthorizationEndpoint != "" &&
@@ -157,17 +113,8 @@ func (s *Service) finishLogin() {
 
 var ErrInsecureHomeserver = hicli.ErrInsecureHomeserver
 
-func NeedsHTTPConfirmation(raw string) bool {
-	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil || u == nil || u.Scheme != "http" {
-		return false
-	}
-	host := u.Hostname()
-	return !strings.EqualFold(host, "localhost") && !net.ParseIP(host).IsLoopback()
-}
-
 func resolveHomeserver(ctx context.Context, server string) (string, error) {
-	if IsWebURL(server) {
+	if mxmodel.IsWebURL(server) {
 		return strings.TrimRight(server, "/"), nil
 	}
 	wk, err := hicli.DiscoverClientAPI(ctx, server)
@@ -182,17 +129,17 @@ func resolveHomeserver(ctx context.Context, server string) (string, error) {
 
 // DiscoverAndGetFlows resolves a homeserver domain, URL, or Matrix ID (@user:server)
 // and queries the server for supported login flows (OAuth 2.0, SSO, Password).
-func (s *Service) DiscoverAndGetFlows(ctx context.Context, raw string) (*LoginInfo, error) {
+func (s *Service) DiscoverAndGetFlows(ctx context.Context, raw string) (*mxmodel.LoginInfo, error) {
 	input := strings.TrimSpace(raw)
 	if input == "" {
-		return nil, ErrAuthEnterHomeserver
+		return nil, mxmodel.ErrAuthEnterHomeserver
 	}
 
 	var prefillUser string
 	serverName := input
 
 	// Support full Matrix IDs like @alice:matrix.org or alice:matrix.org
-	inputURL := parseWebURL(input)
+	inputURL := mxmodel.ParseWebURL(input)
 	if inputURL == nil {
 		if strings.HasPrefix(input, "@") {
 			local, domain, err := id.UserID(input).Parse()
@@ -210,7 +157,7 @@ func (s *Service) DiscoverAndGetFlows(ctx context.Context, raw string) (*LoginIn
 		}
 	}
 
-	if serverName != input && IsWebURL(serverName) {
+	if serverName != input && mxmodel.IsWebURL(serverName) {
 		return nil, ErrInsecureHomeserver
 	}
 	baseURL, err := resolveHomeserver(ctx, serverName)
@@ -225,10 +172,10 @@ func (s *Service) DiscoverAndGetFlows(ctx context.Context, raw string) (*LoginIn
 		HomeserverURL: baseURL,
 	})
 	if err != nil {
-		return nil, &AuthServerError{Kind: AuthServerUnreachable, Server: serverName, Err: err}
+		return nil, &mxmodel.AuthServerError{Kind: mxmodel.AuthServerUnreachable, Server: serverName, Err: err}
 	}
 
-	info := &LoginInfo{
+	info := &mxmodel.LoginInfo{
 		HomeserverURL:         baseURL,
 		ServerName:            serverName,
 		PrefillUser:           prefillUser,
@@ -250,7 +197,7 @@ func (s *Service) DiscoverAndGetFlows(ctx context.Context, raw string) (*LoginIn
 		}
 	}
 	if !info.SupportsOAuth && !info.SupportsSSO && !info.SupportsPassword && !info.SupportsLoginToken {
-		return nil, &AuthServerError{Kind: AuthServerNoLoginMethod, Server: serverName}
+		return nil, &mxmodel.AuthServerError{Kind: mxmodel.AuthServerNoLoginMethod, Server: serverName}
 	}
 	if !info.SupportsOAuthRegister || info.SupportsPassword {
 		probeCtx, cancel := context.WithTimeout(ctx, registerProbeTimeout)
@@ -260,20 +207,8 @@ func (s *Service) DiscoverAndGetFlows(ctx context.Context, raw string) (*LoginIn
 	return info, nil
 }
 
-// AuthCallbackCopy holds localized copy for the localhost OAuth/SSO callback page.
-type AuthCallbackCopy struct {
-	Lang          string
-	SignedInTitle string
-	FailedTitle   string
-	Success       string
-	Cancelled     func(reason string) string
-	StateMismatch string
-	MissingCode   string
-	MissingToken  string
-}
-
-func defaultAuthCallbackCopy() AuthCallbackCopy {
-	return AuthCallbackCopy{
+func defaultAuthCallbackCopy() mxmodel.AuthCallbackCopy {
+	return mxmodel.AuthCallbackCopy{
 		Lang:          "en",
 		SignedInTitle: "Signed in",
 		FailedTitle:   "Sign-in failed",
@@ -287,7 +222,7 @@ func defaultAuthCallbackCopy() AuthCallbackCopy {
 	}
 }
 
-func resolveAuthCallbackCopy(copyFn func(acceptLang string) AuthCallbackCopy, r *http.Request) AuthCallbackCopy {
+func resolveAuthCallbackCopy(copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, r *http.Request) mxmodel.AuthCallbackCopy {
 	def := defaultAuthCallbackCopy()
 	if copyFn == nil {
 		return def
@@ -321,7 +256,7 @@ func resolveAuthCallbackCopy(copyFn func(acceptLang string) AuthCallbackCopy, r 
 }
 
 // LoginBrowser performs browser-based authentication (preferring OAuth 2.0, falling back to SSO).
-func (s *Service) LoginBrowser(ctx context.Context, info *LoginInfo, copyFn func(acceptLang string) AuthCallbackCopy, browser AuthBrowser) error {
+func (s *Service) LoginBrowser(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser AuthBrowser) error {
 	if info == nil {
 		return errors.New("missing homeserver info")
 	}
@@ -329,24 +264,24 @@ func (s *Service) LoginBrowser(ctx context.Context, info *LoginInfo, copyFn func
 }
 
 // RegisterBrowser creates a new account in the browser using OAuth 2.0 with prompt=create.
-func (s *Service) RegisterBrowser(ctx context.Context, info *LoginInfo, copyFn func(acceptLang string) AuthCallbackCopy, browser AuthBrowser) error {
+func (s *Service) RegisterBrowser(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser AuthBrowser) error {
 	if info == nil || !info.SupportsOAuthRegister {
-		return ErrRegisterUnsupported
+		return mxmodel.ErrRegisterUnsupported
 	}
 	return s.loginOAuthBrowser(ctx, info, oauth.PromptValueCreate, copyFn, browser, newSessionTarget{s})
 }
 
-func (s *Service) browserSignIn(ctx context.Context, info *LoginInfo, copyFn func(acceptLang string) AuthCallbackCopy, browser AuthBrowser, target signInTarget) error {
+func (s *Service) browserSignIn(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser AuthBrowser, target signInTarget) error {
 	if info.SupportsOAuth {
 		return s.loginOAuthBrowser(ctx, info, "", copyFn, browser, target)
 	}
 	if info.SupportsSSO {
 		return s.loginSSOBrowser(ctx, info, copyFn, browser, target)
 	}
-	return ErrAuthBrowserUnsupported
+	return mxmodel.ErrAuthBrowserUnsupported
 }
 
-func (s *Service) loginOAuthBrowser(ctx context.Context, info *LoginInfo, prompt oauth.PromptValue, copyFn func(acceptLang string) AuthCallbackCopy, browser AuthBrowser, target signInTarget) error {
+func (s *Service) loginOAuthBrowser(ctx context.Context, info *mxmodel.LoginInfo, prompt oauth.PromptValue, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser AuthBrowser, target signInTarget) error {
 	redirect, err := newAuthRedirect(browser, "/callback", copyFn)
 	if err != nil {
 		return err
@@ -363,7 +298,7 @@ func (s *Service) loginOAuthBrowser(ctx context.Context, info *LoginInfo, prompt
 
 	var hint id.UserID
 	if prompt != oauth.PromptValueCreate {
-		hint = info.userIDHint()
+		hint = info.UserIDHint()
 	}
 	authResp, err := target.authorizationURL(ctx, info.HomeserverURL, oauth.GetAuthorizationURLParams{
 		RedirectURI:  redirect.uri(),
@@ -376,7 +311,7 @@ func (s *Service) loginOAuthBrowser(ctx context.Context, info *LoginInfo, prompt
 		return fmt.Errorf("get authorization URL: %w", err)
 	}
 	authURL := authResp.URL
-	if !IsWebURL(authURL) {
+	if !mxmodel.IsWebURL(authURL) {
 		return errors.New("invalid OAuth authorization URL")
 	}
 	if prompt != "" {
@@ -391,7 +326,7 @@ func (s *Service) loginOAuthBrowser(ctx context.Context, info *LoginInfo, prompt
 	} else {
 		s.log.Info().Str("server", info.ServerName).Msg("Opening browser for OAuth login")
 	}
-	code, err := redirect.wait(ctx, authURL, func(q url.Values, cb AuthCallbackCopy) (authAnswer, string) {
+	code, err := redirect.wait(ctx, authURL, func(q url.Values, cb mxmodel.AuthCallbackCopy) (authAnswer, string) {
 		if len(q["state"]) != 1 || q.Get("state") == "" || q.Get("state") != authResp.State {
 			return authAnswer{}, cb.StateMismatch
 		}
@@ -427,7 +362,7 @@ func (s *Service) loginOAuthBrowser(ctx context.Context, info *LoginInfo, prompt
 	return nil
 }
 
-func (s *Service) loginSSOBrowser(ctx context.Context, info *LoginInfo, copyFn func(acceptLang string) AuthCallbackCopy, browser AuthBrowser, target signInTarget) error {
+func (s *Service) loginSSOBrowser(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser AuthBrowser, target signInTarget) error {
 	// SSO has no state parameter, so an unguessable path ties the redirect to this login.
 	redirect, err := newAuthRedirect(browser, "/callback/"+rand.Text(), copyFn)
 	if err != nil {
@@ -439,12 +374,12 @@ func (s *Service) loginSSOBrowser(ctx context.Context, info *LoginInfo, copyFn f
 		strings.TrimRight(info.HomeserverURL, "/"),
 		url.QueryEscape(redirect.uri()),
 	)
-	if !IsWebURL(ssoURL) {
+	if !mxmodel.IsWebURL(ssoURL) {
 		return errors.New("invalid SSO redirect URL")
 	}
 
 	s.log.Info().Str("server", info.ServerName).Msg("Opening browser for SSO login")
-	token, err := redirect.wait(ctx, ssoURL, func(q url.Values, cb AuthCallbackCopy) (authAnswer, string) {
+	token, err := redirect.wait(ctx, ssoURL, func(q url.Values, cb mxmodel.AuthCallbackCopy) (authAnswer, string) {
 		if q.Get("loginToken") == "" {
 			return authAnswer{}, cb.MissingToken
 		}
@@ -481,7 +416,7 @@ func acceptLanguageTag(r *http.Request) string {
 	return strings.TrimSpace(tag)
 }
 
-func writeCallbackHTML(w http.ResponseWriter, cb AuthCallbackCopy, ok bool, message string) {
+func writeCallbackHTML(w http.ResponseWriter, cb mxmodel.AuthCallbackCopy, ok bool, message string) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Connection", "close")
 	title := cb.FailedTitle

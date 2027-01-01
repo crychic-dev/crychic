@@ -17,10 +17,12 @@ import (
 
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
+
 	"go.mau.fi/util/jsontime"
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -952,7 +954,7 @@ func TestFocusedConcurrentJumpsIgnoreReplacedOrClosedPane(t *testing.T) {
 		_ = json.MarshalEncode(jsontext.NewEncoder(w), map[string]any{"start": "b" + eventID, "end": "f" + eventID, "event": threadEvent(eventID, 1, map[string]any{"msgtype": "m.text", "body": eventID})})
 	}))
 	svc.SetActiveRoom(paginateRoom)
-	svc.SetRoomView(RoomView{PaneID: "second", RoomID: paginateRoom})
+	svc.SetRoomView(mxmodel.RoomView{PaneID: "second", RoomID: paginateRoom})
 	done := make(chan error, 1)
 	go func() { _, err := svc.FocusMessage(ctx, paginateRoom, MainPaneID, "$slow"); done <- err }()
 	select {

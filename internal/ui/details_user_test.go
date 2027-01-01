@@ -15,17 +15,17 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
 func TestUserDetailsNativeDevicesHeader(t *testing.T) {
 	env := core.Environment{OS: core.OSIOS, Idiom: core.IdiomPhone, Locale: "en-US", HeaderHeight: 44}
 	a, app := newMobileFullScreenTestApp(t, env, 390, 844, nil)
-	a.getUserEncryptionInfoFn = func(context.Context, id.UserID) (*matrix.UserEncryptionInfo, error) {
-		return &matrix.UserEncryptionInfo{Devices: []matrix.UserDeviceInfo{{DeviceID: "BOB", Name: "Bob's phone"}}}, nil
+	a.getUserEncryptionInfoFn = func(context.Context, id.UserID) (*mxmodel.UserEncryptionInfo, error) {
+		return &mxmodel.UserEncryptionInfo{Devices: []mxmodel.UserDeviceInfo{{DeviceID: "BOB", Name: "Bob's phone"}}}, nil
 	}
-	openTestUserDetails(a, app, &matrix.UserDetails{UserID: "@bob:example.org", DisplayName: "Bob", InRoom: true})
+	openTestUserDetails(a, app, &mxmodel.UserDetails{UserID: "@bob:example.org", DisplayName: "Bob", InRoom: true})
 	const devices = `role:dialog >> text:"Devices"`
 	waitUntil(t, app, "devices row", func() bool { return app.Exists(devices) })
 	app.Press(devices)
@@ -52,7 +52,7 @@ func TestUserDetailsNativeDevicesHeader(t *testing.T) {
 func TestUserDetailsFullScreenOnPhone(t *testing.T) {
 	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US"}
 	a, app := newMobileFullScreenTestApp(t, env, 390, 844, nil)
-	openTestUserDetails(a, app, &matrix.UserDetails{UserID: "@bob:example.org", DisplayName: "Bob", InRoom: true})
+	openTestUserDetails(a, app, &mxmodel.UserDetails{UserID: "@bob:example.org", DisplayName: "Bob", InRoom: true})
 	settleMobileFullScreenDialog(t, app)
 
 	frame := app.Find("role:dialog >> role:dialog").WindowFrame()
@@ -77,13 +77,13 @@ func TestUserDetailsProfileName(t *testing.T) {
 	const uid = "@bob:example.org"
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680))
-	a.userDetailsData.Set(&matrix.UserDetails{UserID: uid, DisplayName: "Bob (" + uid + ")", InRoom: true})
+	a.userDetailsData.Set(&mxmodel.UserDetails{UserID: uid, DisplayName: "Bob (" + uid + ")", InRoom: true})
 	a.userDetailsID.Set(uid)
 	app.Advance(0)
 	requireTexts(t, app, "Bob", uid)
 	idsWithName := len(app.Query("text:" + uid))
 
-	a.userDetailsData.Set(&matrix.UserDetails{UserID: uid, DisplayName: uid, InRoom: true})
+	a.userDetailsData.Set(&mxmodel.UserDetails{UserID: uid, DisplayName: uid, InRoom: true})
 	app.Advance(0)
 	requireTexts(t, app, uid)
 	if got := len(app.Query("text:" + uid)); got != idsWithName {
@@ -96,7 +96,7 @@ func TestUserDetailsAvatarOpensReadOnlyLightbox(t *testing.T) {
 	const avatarMXC = "mxc://example.org/avatar"
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680))
-	a.userDetailsData.Set(&matrix.UserDetails{UserID: uid, DisplayName: "Bob", InRoom: true, AvatarMXC: avatarMXC})
+	a.userDetailsData.Set(&mxmodel.UserDetails{UserID: uid, DisplayName: "Bob", InRoom: true, AvatarMXC: avatarMXC})
 	a.userDetailsID.Set(uid)
 	app.Advance(0)
 
@@ -139,15 +139,15 @@ func TestUserDetailsAvatarOpensReadOnlyLightbox(t *testing.T) {
 func TestLightboxSenderProfileMediaReturnsToOriginal(t *testing.T) {
 	img := &state.Message{EventID: "$img", Sender: "@bob:example.org", SenderName: "Bob", MsgType: "m.image", MediaMXC: "mxc://example.org/image", Body: "a.png"}
 	a, app := newUserPillTimelineApp(t, img)
-	a.getUserProfileFn = func(context.Context, id.UserID, id.RoomID) (matrix.UserProfile, error) {
-		return matrix.UserProfile{AvatarMXC: "mxc://example.org/avatar", BannerMXC: "mxc://example.org/banner"}, nil
+	a.getUserProfileFn = func(context.Context, id.UserID, id.RoomID) (mxmodel.UserProfile, error) {
+		return mxmodel.UserProfile{AvatarMXC: "mxc://example.org/avatar", BannerMXC: "mxc://example.org/banner"}, nil
 	}
 	original := lightboxTargetFromMessage(img)
 	a.lightbox.Set(original)
 	app.Advance(0)
 	senderPill := app.Find("id:lightbox-sender-pill").ID
 	app.Press("id:lightbox-sender-pill")
-	a.userDetailsData.Set(&matrix.UserDetails{UserID: img.Sender, DisplayName: img.SenderName})
+	a.userDetailsData.Set(&mxmodel.UserDetails{UserID: img.Sender, DisplayName: img.SenderName})
 	app.Advance(0)
 	waitUntil(t, app, "profile media", func() bool { return a.userDetailsData.Get().AvatarMXC != "" })
 
@@ -199,7 +199,7 @@ func TestUserDetailsAvatarPlaceholderInert(t *testing.T) {
 	const uid = "@carol:example.org"
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680))
-	a.userDetailsData.Set(&matrix.UserDetails{UserID: uid, DisplayName: "Carol", InRoom: true})
+	a.userDetailsData.Set(&mxmodel.UserDetails{UserID: uid, DisplayName: "Carol", InRoom: true})
 	a.userDetailsID.Set(uid)
 	app.Advance(0)
 
@@ -223,7 +223,7 @@ func TestDetailsCardsKeepScrollPositionWhileClosing(t *testing.T) {
 		a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 		app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680))
 		longTopic := strings.Repeat("Long room topic line for scrolling.\n", 25)
-		a.detailsData.Set(&matrix.RoomDetails{
+		a.detailsData.Set(&mxmodel.RoomDetails{
 			ID:      rid,
 			Name:    "Scroll Room",
 			Topic:   longTopic,
@@ -266,11 +266,11 @@ func TestDetailsCardsKeepScrollPositionWhileClosing(t *testing.T) {
 		const uid = id.UserID("@scrolluser:example.org")
 		a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 		longBio := strings.Repeat("Long user bio line for scrolling.\n", 25)
-		a.getUserProfileFn = func(context.Context, id.UserID, id.RoomID) (matrix.UserProfile, error) {
-			return matrix.UserProfile{Bio: matrix.UserBio{PlainText: longBio}, TimeZone: "UTC"}, nil
+		a.getUserProfileFn = func(context.Context, id.UserID, id.RoomID) (mxmodel.UserProfile, error) {
+			return mxmodel.UserProfile{Bio: mxmodel.UserBio{PlainText: longBio}, TimeZone: "UTC"}, nil
 		}
 		app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680))
-		a.userDetailsData.Set(&matrix.UserDetails{
+		a.userDetailsData.Set(&mxmodel.UserDetails{
 			UserID:      uid,
 			DisplayName: "Scroll User",
 			InRoom:      true,
@@ -320,20 +320,20 @@ func TestUserDetailsOpensImmediatelyWhileAsyncFetchesPending(t *testing.T) {
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 
 	gate := make(chan struct{})
-	a.getUserProfileFn = func(context.Context, id.UserID, id.RoomID) (matrix.UserProfile, error) {
+	a.getUserProfileFn = func(context.Context, id.UserID, id.RoomID) (mxmodel.UserProfile, error) {
 		<-gate
-		return matrix.UserProfile{Bio: matrix.UserBio{PlainText: "Async bio"}, TimeZone: "Asia/Tokyo"}, nil
+		return mxmodel.UserProfile{Bio: mxmodel.UserBio{PlainText: "Async bio"}, TimeZone: "Asia/Tokyo"}, nil
 	}
-	a.mutualRoomsFn = func(context.Context, id.UserID) (*matrix.MutualRoomsResult, error) {
+	a.mutualRoomsFn = func(context.Context, id.UserID) (*mxmodel.MutualRoomsResult, error) {
 		<-gate
-		return &matrix.MutualRoomsResult{
+		return &mxmodel.MutualRoomsResult{
 			TotalCount: 1,
-			Rooms:      []matrix.MutualRoom{{RoomID: "!r1:example.org", Name: "Lounge", Abbr: "L"}},
+			Rooms:      []mxmodel.MutualRoom{{RoomID: "!r1:example.org", Name: "Lounge", Abbr: "L"}},
 		}, nil
 	}
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680), nsgotest.Environment(core.Environment{Locale: "en-US"}))
-	a.userDetailsData.Set(&matrix.UserDetails{
+	a.userDetailsData.Set(&mxmodel.UserDetails{
 		UserID:      uid,
 		DisplayName: "Alice",
 		Abbr:        "A",
@@ -367,14 +367,14 @@ func TestUserDetailsOpensImmediatelyWhileAsyncFetchesPending(t *testing.T) {
 func TestUserDetailsCancelsProfileOnRoomChangeAndClose(t *testing.T) {
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	loads := make(chan context.Context, 2)
-	a.getUserProfileFn = func(ctx context.Context, _ id.UserID, _ id.RoomID) (matrix.UserProfile, error) {
+	a.getUserProfileFn = func(ctx context.Context, _ id.UserID, _ id.RoomID) (mxmodel.UserProfile, error) {
 		loads <- ctx
 		<-ctx.Done()
-		return matrix.UserProfile{}, ctx.Err()
+		return mxmodel.UserProfile{}, ctx.Err()
 	}
 	open := func(roomID id.RoomID) context.Context {
 		t.Helper()
-		openTestUserDetails(a, app, &matrix.UserDetails{UserID: "@bob:example.org", DisplayName: "Bob", RoomID: roomID})
+		openTestUserDetails(a, app, &mxmodel.UserDetails{UserID: "@bob:example.org", DisplayName: "Bob", RoomID: roomID})
 		waitUntil(t, app, "profile request", func() bool { return len(loads) > 0 })
 		return <-loads
 	}
@@ -395,7 +395,7 @@ func TestUserDetailsOmitsDuplicateUserIDAndEmptyProfileGroup(t *testing.T) {
 	const uid = id.UserID("@bob:example.org")
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680), nsgotest.Environment(core.Environment{Locale: "en-US"}))
-	a.userDetailsData.Set(&matrix.UserDetails{
+	a.userDetailsData.Set(&mxmodel.UserDetails{
 		UserID:      uid,
 		DisplayName: "Bob",
 		Abbr:        "B",

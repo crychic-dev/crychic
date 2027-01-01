@@ -14,8 +14,8 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -127,7 +127,7 @@ func TestUserDetailsPropertiesRow(t *testing.T) {
 		return source, nil
 	}
 
-	openTestUserDetails(a, app, &matrix.UserDetails{
+	openTestUserDetails(a, app, &mxmodel.UserDetails{
 		UserID:      "@alice:example.org",
 		DisplayName: "Alice",
 		Abbr:        "AL",

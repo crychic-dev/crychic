@@ -14,6 +14,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
 )
@@ -24,7 +25,7 @@ type imagePackUploadKey struct {
 	replace bool
 }
 
-func packUploadKey(t matrix.ImagePackImportTarget) imagePackUploadKey {
+func packUploadKey(t mxmodel.ImagePackImportTarget) imagePackUploadKey {
 	if t.ReplaceKey == nil {
 		return imagePackUploadKey{room: t.RoomID}
 	}
@@ -32,7 +33,7 @@ func packUploadKey(t matrix.ImagePackImportTarget) imagePackUploadKey {
 }
 
 type imagePackUpload struct {
-	progress matrix.ImagePackUploadProgress
+	progress mxmodel.ImagePackUploadProgress
 }
 
 func (a *App) setImagePackUpload(key imagePackUploadKey, upload *imagePackUpload) {
@@ -61,7 +62,7 @@ func (a *App) startImagePackUpload(request *imagePackImportRequest, plan *matrix
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), imagePackImportTimeout)
 		defer cancel()
-		_, err := service.ImportImagePackWithProgress(ctx, plan, func(p matrix.ImagePackUploadProgress) {
+		_, err := service.ImportImagePackWithProgress(ctx, plan, func(p mxmodel.ImagePackUploadProgress) {
 			a.postToRoot(func(*core.Scope) {
 				if a.matrix == service {
 					a.setImagePackUpload(key, &imagePackUpload{progress: p})
@@ -83,7 +84,7 @@ func (a *App) startImagePackUpload(request *imagePackImportRequest, plan *matrix
 	return true
 }
 
-func (a *App) imagePackUploadIndicator(cx *core.Scope, target matrix.ImagePackImportTarget, fallback func(*core.Scope) core.Node) core.Node {
+func (a *App) imagePackUploadIndicator(cx *core.Scope, target mxmodel.ImagePackImportTarget, fallback func(*core.Scope) core.Node) core.Node {
 	key := packUploadKey(target)
 	current := func() *imagePackUpload { return a.imagePackUploads.Get()[key] }
 	return core.Show{

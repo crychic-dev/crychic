@@ -11,7 +11,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 )
 
 func TestImagePackPreviewOpensLightboxGallery(t *testing.T) {
@@ -20,17 +20,17 @@ func TestImagePackPreviewOpensLightboxGallery(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pic := matrix.ImagePackPreviewImage{Data: data, MIME: "image/gif"}
+	pic := mxmodel.ImagePackPreviewImage{Data: data, MIME: "image/gif"}
 	d := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		a.lightbox = newLightboxSession(cx)
 		a.rev = core.NewSignal[uint64](cx, 0)
 		return core.View{
 			Style: core.Style{FlexGrow: 1, Height: core.Pt(740)},
 			Children: []core.Node{
-				a.imagePackImportPreview(cx, "Practice Room", "Cats", matrix.ImagePackImportPreview{
+				a.imagePackImportPreview(cx, "Practice Room", "Cats", mxmodel.ImagePackImportPreview{
 					Name: "Cats", Replace: true, Replaced: []string{"wave"},
-					Before: map[string]matrix.ImagePackPreviewImage{"wave": pic},
-					After:  map[string]matrix.ImagePackPreviewImage{"wave": pic},
+					Before: map[string]mxmodel.ImagePackPreviewImage{"wave": pic},
+					After:  map[string]mxmodel.ImagePackPreviewImage{"wave": pic},
 				}),
 				a.imageLightboxDialog(cx, a.lightbox, nil),
 			},
@@ -62,7 +62,7 @@ func TestImagePackImportPreviewGroups(t *testing.T) {
 			driver := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 				return core.View{
 					Style: core.Style{Width: core.Pt(test.width), Height: core.Pt(740)},
-					Children: []core.Node{a.imagePackImportPreview(cx, "Practice Room", "Old Cats", matrix.ImagePackImportPreview{
+					Children: []core.Node{a.imagePackImportPreview(cx, "Practice Room", "Old Cats", mxmodel.ImagePackImportPreview{
 						Name: "Cats", Replace: true, Encrypted: true, Added: []string{"new_cat"}, Replaced: []string{"wave"}, Removed: []string{"old_cat"},
 					})},
 				}

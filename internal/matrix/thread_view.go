@@ -9,21 +9,16 @@ import (
 
 	"crychic/internal/hicli/database"
 	"crychic/internal/matrix/mxerr"
+
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
 const threadPageLimit = 50
-
-// Relation places a new message: as a reply, inside a thread, or both.
-type Relation struct {
-	ReplyTo *state.ReplyRef
-	// Thread is the root of the thread the message goes into.
-	Thread id.EventID
-}
 
 // relatesTo builds the m.relates_to and m.mentions content of rel. The
 // replied-to sender is mentioned so they get notified in group rooms; hicli
@@ -32,7 +27,7 @@ type Relation struct {
 // over, and mentions written in the reply are merged without duplicates. A thread
 // message that replies to nothing carries an is_falling_back reply to the
 // thread's latest event, so clients without threads still show context.
-func (s *Service) relatesTo(roomID id.RoomID, rel Relation) (*event.RelatesTo, *event.Mentions) {
+func (s *Service) relatesTo(roomID id.RoomID, rel mxmodel.Relation) (*event.RelatesTo, *event.Mentions) {
 	var mentions *event.Mentions
 	if rel.ReplyTo != nil && rel.ReplyTo.EventID != "" && rel.ReplyTo.Sender != "" {
 		mentions = &event.Mentions{UserIDs: []id.UserID{rel.ReplyTo.Sender}}

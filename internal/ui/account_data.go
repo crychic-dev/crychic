@@ -11,29 +11,30 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 )
 
 // accountDataSourceTarget is the account data list open in developer mode.
 type accountDataSourceTarget struct{}
 
 func (a *App) openAccountDataSource() {
-	presentSourceList(a, "account-data-source", &accountDataSourceTarget{}, sourceListSpec[accountDataSourceTarget, matrix.AccountDataSource]{
+	presentSourceList(a, "account-data-source", &accountDataSourceTarget{}, sourceListSpec[accountDataSourceTarget, mxmodel.AccountDataSource]{
 		TestID: "account-data-source-list",
 		Title:  func(cx *core.Scope, _ *accountDataSourceTarget) string { return locales.SettingsDevAccountData(cx) },
-		Loader: func(*accountDataSourceTarget) func(context.Context) (*matrix.AccountDataSource, error) {
+		Loader: func(*accountDataSourceTarget) func(context.Context) (*mxmodel.AccountDataSource, error) {
 			svc := a.matrix
-			return func(ctx context.Context) (*matrix.AccountDataSource, error) {
+			return func(ctx context.Context) (*mxmodel.AccountDataSource, error) {
 				return a.getAccountDataSource(ctx, svc)
 			}
 		},
-		Items: func(_ *core.Scope, _ *accountDataSourceTarget, src *matrix.AccountDataSource) []sourceListItem {
+		Items: func(_ *core.Scope, _ *accountDataSourceTarget, src *mxmodel.AccountDataSource) []sourceListItem {
 			return a.accountDataSourceItems(src)
 		},
 		Empty: func(cx *core.Scope, _ *accountDataSourceTarget) string { return locales.SettingsDevAccountDataNone(cx) },
 	})
 }
 
-func (a *App) getAccountDataSource(ctx context.Context, svc *matrix.Service) (*matrix.AccountDataSource, error) {
+func (a *App) getAccountDataSource(ctx context.Context, svc *matrix.Service) (*mxmodel.AccountDataSource, error) {
 	if a.getAccountDataSourceFn != nil {
 		return a.getAccountDataSourceFn(ctx)
 	}
@@ -43,7 +44,7 @@ func (a *App) getAccountDataSource(ctx context.Context, svc *matrix.Service) (*m
 	return svc.GetAccountDataSource(ctx)
 }
 
-func (a *App) accountDataSourceItems(src *matrix.AccountDataSource) []sourceListItem {
+func (a *App) accountDataSourceItems(src *mxmodel.AccountDataSource) []sourceListItem {
 	if src == nil {
 		return nil
 	}

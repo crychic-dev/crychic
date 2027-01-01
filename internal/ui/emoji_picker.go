@@ -9,8 +9,8 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/media"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
@@ -46,7 +46,7 @@ type emojiPickerState struct {
 	a              *App
 	opts           emojiPickerOptions
 	inlinePacks    *core.Memo[[]state.CustomEmojiPack]
-	inlineIndex    *core.Memo[*matrix.EmoteIndex]
+	inlineIndex    *core.Memo[*mxmodel.EmoteIndex]
 	stickerPacks   *core.Memo[[]state.CustomEmojiPack]
 	recentEmoji    []string
 	activeTab      *core.Signal[string]
@@ -89,8 +89,8 @@ func (a *App) newEmojiPickerState(cx *core.Scope, opts emojiPickerOptions) *emoj
 		_ = hiddenPacks.Get()
 		return a.visiblePickerPacks(allInlinePacks.Get())
 	}, equalPickerPacks)
-	inlineIndex := core.NewMemoFunc(cx, func() *matrix.EmoteIndex {
-		return matrix.NewEmoteIndex(allInlinePacks.Get())
+	inlineIndex := core.NewMemoFunc(cx, func() *mxmodel.EmoteIndex {
+		return mxmodel.NewEmoteIndex(allInlinePacks.Get())
 	}, nil)
 	stickerPacks := core.NewMemoFunc(cx, func() []state.CustomEmojiPack {
 		if !opts.AllowStickers {

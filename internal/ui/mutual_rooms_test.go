@@ -18,7 +18,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -48,7 +48,7 @@ func newMutualRoomsUITestApp(t *testing.T, locale string) (*App, *nsgotest.App) 
 	return a, app
 }
 
-func openTestUserDetails(a *App, app *nsgotest.App, d *matrix.UserDetails) {
+func openTestUserDetails(a *App, app *nsgotest.App, d *mxmodel.UserDetails) {
 	a.userDetailsData.Set(d)
 	a.userDetailsID.Set(d.UserID)
 	app.Advance(0)
@@ -58,21 +58,21 @@ func TestUserDetailsMutualRoomsLoadAndNavigate(t *testing.T) {
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 
 	gate := make(chan struct{})
-	a.mutualRoomsFn = func(ctx context.Context, uid id.UserID) (*matrix.MutualRoomsResult, error) {
+	a.mutualRoomsFn = func(ctx context.Context, uid id.UserID) (*mxmodel.MutualRoomsResult, error) {
 		if uid != "@alice:example.org" {
 			t.Errorf("unexpected userID %q", uid)
 		}
 		<-gate
-		return &matrix.MutualRoomsResult{
+		return &mxmodel.MutualRoomsResult{
 			TotalCount: 2,
-			Rooms: []matrix.MutualRoom{
+			Rooms: []mxmodel.MutualRoom{
 				{RoomID: "!r1:example.org", Name: "Alpha", Abbr: "A", ColorIndex: 1},
 				{RoomID: "!r2:example.org", Name: "Beta", Abbr: "B", ColorIndex: 2},
 			},
 		}, nil
 	}
 
-	openTestUserDetails(a, app, &matrix.UserDetails{
+	openTestUserDetails(a, app, &mxmodel.UserDetails{
 		UserID:      "@alice:example.org",
 		DisplayName: "Alice",
 		Abbr:        "A",
@@ -104,20 +104,20 @@ func TestUserDetailsMutualRoomsLoadAndNavigate(t *testing.T) {
 func TestUserDetailsMutualRoomsCollapseExpand(t *testing.T) {
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 
-	rooms := make([]matrix.MutualRoom, 7)
+	rooms := make([]mxmodel.MutualRoom, 7)
 	for i := range rooms {
-		rooms[i] = matrix.MutualRoom{
+		rooms[i] = mxmodel.MutualRoom{
 			RoomID:     id.RoomID(fmt.Sprintf("!room%d:example.org", i+1)),
 			Name:       fmt.Sprintf("Room %d", i+1),
 			Abbr:       fmt.Sprintf("R%d", i+1),
 			ColorIndex: i,
 		}
 	}
-	a.mutualRoomsFn = func(ctx context.Context, uid id.UserID) (*matrix.MutualRoomsResult, error) {
-		return &matrix.MutualRoomsResult{Rooms: rooms, TotalCount: len(rooms)}, nil
+	a.mutualRoomsFn = func(ctx context.Context, uid id.UserID) (*mxmodel.MutualRoomsResult, error) {
+		return &mxmodel.MutualRoomsResult{Rooms: rooms, TotalCount: len(rooms)}, nil
 	}
 
-	openTestUserDetails(a, app, &matrix.UserDetails{
+	openTestUserDetails(a, app, &mxmodel.UserDetails{
 		UserID:      "@bob:example.org",
 		DisplayName: "Bob",
 		Abbr:        "B",
@@ -152,10 +152,10 @@ func TestUserDetailsMutualRoomsCollapseExpand(t *testing.T) {
 func TestUserDetailsMutualRoomsEmptyErrorAndSelf(t *testing.T) {
 	t.Run("empty state", func(t *testing.T) {
 		a, app := newMutualRoomsUITestApp(t, "en-US")
-		a.mutualRoomsFn = func(ctx context.Context, uid id.UserID) (*matrix.MutualRoomsResult, error) {
-			return &matrix.MutualRoomsResult{}, nil
+		a.mutualRoomsFn = func(ctx context.Context, uid id.UserID) (*mxmodel.MutualRoomsResult, error) {
+			return &mxmodel.MutualRoomsResult{}, nil
 		}
-		openTestUserDetails(a, app, &matrix.UserDetails{
+		openTestUserDetails(a, app, &mxmodel.UserDetails{
 			UserID:      "@carol:example.org",
 			DisplayName: "Carol",
 			Abbr:        "C",
@@ -171,10 +171,10 @@ func TestUserDetailsMutualRoomsEmptyErrorAndSelf(t *testing.T) {
 
 	t.Run("error state", func(t *testing.T) {
 		a, app := newMutualRoomsUITestApp(t, "en-US")
-		a.mutualRoomsFn = func(ctx context.Context, uid id.UserID) (*matrix.MutualRoomsResult, error) {
+		a.mutualRoomsFn = func(ctx context.Context, uid id.UserID) (*mxmodel.MutualRoomsResult, error) {
 			return nil, errors.New("boom")
 		}
-		openTestUserDetails(a, app, &matrix.UserDetails{
+		openTestUserDetails(a, app, &mxmodel.UserDetails{
 			UserID:      "@dave:example.org",
 			DisplayName: "Dave",
 			Abbr:        "D",
@@ -188,11 +188,11 @@ func TestUserDetailsMutualRoomsEmptyErrorAndSelf(t *testing.T) {
 	t.Run("self user hides section and skips fetch", func(t *testing.T) {
 		a, app := newMutualRoomsUITestApp(t, "en-US")
 		var calls atomic.Int32
-		a.mutualRoomsFn = func(ctx context.Context, uid id.UserID) (*matrix.MutualRoomsResult, error) {
+		a.mutualRoomsFn = func(ctx context.Context, uid id.UserID) (*mxmodel.MutualRoomsResult, error) {
 			calls.Add(1)
-			return &matrix.MutualRoomsResult{}, nil
+			return &mxmodel.MutualRoomsResult{}, nil
 		}
-		openTestUserDetails(a, app, &matrix.UserDetails{
+		openTestUserDetails(a, app, &mxmodel.UserDetails{
 			UserID:      "@me:example.org",
 			DisplayName: "Me",
 			Abbr:        "M",
@@ -211,18 +211,18 @@ func TestUserDetailsMutualRoomsEmptyErrorAndSelf(t *testing.T) {
 func TestUserDetailsMutualRoomsLocalizedAndPseudoLocale(t *testing.T) {
 	t.Run("zh-Hans", func(t *testing.T) {
 		a, app := newMutualRoomsUITestApp(t, "zh-Hans")
-		rooms := make([]matrix.MutualRoom, 6)
+		rooms := make([]mxmodel.MutualRoom, 6)
 		for i := range rooms {
-			rooms[i] = matrix.MutualRoom{
+			rooms[i] = mxmodel.MutualRoom{
 				RoomID: id.RoomID(fmt.Sprintf("!z%d:example.org", i+1)),
 				Name:   fmt.Sprintf("Room %d", i+1),
 				Abbr:   "R",
 			}
 		}
-		a.mutualRoomsFn = func(ctx context.Context, uid id.UserID) (*matrix.MutualRoomsResult, error) {
-			return &matrix.MutualRoomsResult{Rooms: rooms, TotalCount: len(rooms)}, nil
+		a.mutualRoomsFn = func(ctx context.Context, uid id.UserID) (*mxmodel.MutualRoomsResult, error) {
+			return &mxmodel.MutualRoomsResult{Rooms: rooms, TotalCount: len(rooms)}, nil
 		}
-		openTestUserDetails(a, app, &matrix.UserDetails{
+		openTestUserDetails(a, app, &mxmodel.UserDetails{
 			UserID:      "@alice:example.org",
 			DisplayName: "Alice",
 			Abbr:        "A",
@@ -238,10 +238,10 @@ func TestUserDetailsMutualRoomsLocalizedAndPseudoLocale(t *testing.T) {
 
 	t.Run("en-XA pseudolocale", func(t *testing.T) {
 		a, app := newMutualRoomsUITestApp(t, "en-XA")
-		a.mutualRoomsFn = func(ctx context.Context, uid id.UserID) (*matrix.MutualRoomsResult, error) {
-			return &matrix.MutualRoomsResult{}, nil
+		a.mutualRoomsFn = func(ctx context.Context, uid id.UserID) (*mxmodel.MutualRoomsResult, error) {
+			return &mxmodel.MutualRoomsResult{}, nil
 		}
-		openTestUserDetails(a, app, &matrix.UserDetails{
+		openTestUserDetails(a, app, &mxmodel.UserDetails{
 			UserID:      "@alice:example.org",
 			DisplayName: "Alice",
 			Abbr:        "A",

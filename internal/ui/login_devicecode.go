@@ -8,15 +8,15 @@ import (
 	nsui "github.com/nsgo-dev/nsgo/ui"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
 
 // deviceCodeStep shows the code the user approves on another device while the
 // login waits for that approval.
-func (a *App) deviceCodeStep(cx *core.Scope, code matrix.DeviceCode, onCancel func()) core.Node {
+func (a *App) deviceCodeStep(cx *core.Scope, code mxmodel.DeviceCode, onCancel func()) core.Node {
 	return a.verificationStep(cx, func() string { return locales.LoginWithAnotherDevice(cx) }, kit.Pt(cx, 24),
 		func() string { return locales.LoginDeviceCodeDesc(cx) },
 		core.View{

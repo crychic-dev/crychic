@@ -12,6 +12,8 @@ import (
 
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
+
+	"crychic/internal/matrix/mxmodel"
 )
 
 func forwardSizeContent(bodyLen int) map[string]jsontext.Value {
@@ -41,7 +43,7 @@ func TestCheckForwardSizeUnencrypted(t *testing.T) {
 	if err := checkForwardSize(false, roomID, event.EventMessage, forwardSizeContent(fits)); err != nil {
 		t.Fatalf("content just within the limit: %v", err)
 	}
-	if err := checkForwardSize(false, roomID, event.EventMessage, forwardSizeContent(fits+1)); !errors.Is(err, ErrForwardTooLarge) {
+	if err := checkForwardSize(false, roomID, event.EventMessage, forwardSizeContent(fits+1)); !errors.Is(err, mxmodel.ErrForwardTooLarge) {
 		t.Fatalf("content just over the limit: err = %v, want ErrForwardTooLarge", err)
 	}
 }
@@ -54,7 +56,7 @@ func TestCheckForwardSizeEncrypted(t *testing.T) {
 	if err := checkForwardSize(false, roomID, event.EventMessage, forwardSizeContent(46000)); err != nil {
 		t.Fatalf("unencrypted: %v", err)
 	}
-	if err := checkForwardSize(true, roomID, event.EventMessage, forwardSizeContent(46000)); !errors.Is(err, ErrForwardTooLarge) {
+	if err := checkForwardSize(true, roomID, event.EventMessage, forwardSizeContent(46000)); !errors.Is(err, mxmodel.ErrForwardTooLarge) {
 		t.Fatalf("encrypted: err = %v, want ErrForwardTooLarge", err)
 	}
 	if err := checkForwardSize(true, roomID, event.EventMessage, forwardSizeContent(44000)); err != nil {

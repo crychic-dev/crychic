@@ -23,6 +23,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -37,7 +38,7 @@ func (a *App) openDetailsPage(cx *core.Scope, roomID id.RoomID, page detailsPage
 	if roomID == "" || a.detailsRoom == nil {
 		return
 	}
-	var details *matrix.RoomDetails
+	var details *mxmodel.RoomDetails
 	if p := a.previewFor(roomID); p != nil {
 		details = p.details.GetUntracked()
 	} else if a.matrix != nil {
@@ -46,7 +47,7 @@ func (a *App) openDetailsPage(cx *core.Scope, roomID id.RoomID, page detailsPage
 	a.showRoomDetails(cx, roomID, page, details)
 }
 
-func (a *App) showRoomDetails(cx *core.Scope, key id.RoomID, page detailsPage, details *matrix.RoomDetails) {
+func (a *App) showRoomDetails(cx *core.Scope, key id.RoomID, page detailsPage, details *mxmodel.RoomDetails) {
 	if cx == nil {
 		return
 	}
@@ -59,7 +60,7 @@ func (a *App) showRoomDetails(cx *core.Scope, key id.RoomID, page detailsPage, d
 	})
 }
 
-func roomDetailsFromSpaceChild(ch state.SpaceChildRoom) *matrix.RoomDetails {
+func roomDetailsFromSpaceChild(ch state.SpaceChildRoom) *mxmodel.RoomDetails {
 	target := string(ch.CanonicalAlias)
 	if target == "" {
 		target = string(ch.ID)
@@ -76,7 +77,7 @@ func roomDetailsFromSpaceChild(ch state.SpaceChildRoom) *matrix.RoomDetails {
 	if colorIdx == 0 && target != "" {
 		colorIdx = state.ColorIndexFor(target)
 	}
-	return &matrix.RoomDetails{
+	return &mxmodel.RoomDetails{
 		ID:             ch.ID,
 		IsSpace:        ch.IsSpace,
 		Name:           name,
@@ -119,8 +120,8 @@ func (a *App) openUnjoinedRoomDetails(cx *core.Scope, ch state.SpaceChildRoom) {
 // loadUnjoinedMembership fills in the user's own membership of the unjoined
 // room shown under key, so a pending request to join shows as such. Space
 // hierarchy metadata does not carry it.
-func (a *App) loadUnjoinedMembership(op *scopedOp, key id.RoomID, d *matrix.RoomDetails) {
-	if d == nil || !d.Unjoined || d.Membership != "" || !matrix.JoinRuleAllowsKnock(d.JoinRule) {
+func (a *App) loadUnjoinedMembership(op *scopedOp, key id.RoomID, d *mxmodel.RoomDetails) {
+	if d == nil || !d.Unjoined || d.Membership != "" || !mxmodel.JoinRuleAllowsKnock(d.JoinRule) {
 		return
 	}
 	get := a.roomSummaryFunc()
@@ -220,12 +221,12 @@ func normalizeTopicDocument(doc textview.Document) textview.Document {
 // detailsTopic renders a plain or Markdown room or space topic under the
 // details header, with links and pills as in messages.
 func (a *App) detailsTopic(cx *core.Scope, topic string) core.Node {
-	return a.detailsRichTopic(cx, func() matrix.RoomTopic { return matrix.RoomTopic{Plain: topic} })
+	return a.detailsRichTopic(cx, func() mxmodel.RoomTopic { return mxmodel.RoomTopic{Plain: topic} })
 }
 
 // detailsRichTopic renders an MSC3765 room or space topic (preferring its HTML
 // representation when present, falling back to Markdown/plain text).
-func (a *App) detailsRichTopic(cx *core.Scope, topic func() matrix.RoomTopic) core.Node {
+func (a *App) detailsRichTopic(cx *core.Scope, topic func() mxmodel.RoomTopic) core.Node {
 	return a.richTextView(cx, richTextViewOptions{
 		DocumentFunc: func() textview.Document {
 			p := a.roles()
@@ -250,7 +251,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 	ps := newProfileScroll(cx)
 	var scrollRef core.Ref
 
-	getDetails := core.NewMemo(cx, func() *matrix.RoomDetails {
+	getDetails := core.NewMemo(cx, func() *mxmodel.RoomDetails {
 		if p := a.previewFor(shownRoom.Get()); p != nil {
 			return p.details.Get()
 		}
@@ -307,16 +308,16 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 	roomColor := func() int { return identity.Get().colorIndex }
 
 	// liveTopic follows topic changes, including the user's own edits.
-	liveTopic := func(d *matrix.RoomDetails) matrix.RoomTopic {
-		out := matrix.RoomTopic{
+	liveTopic := func(d *mxmodel.RoomDetails) mxmodel.RoomTopic {
+		out := mxmodel.RoomTopic{
 			Plain: strings.TrimSpace(d.Topic),
 			HTML:  strings.TrimSpace(d.TopicHTML),
 		}
 		if d.Unjoined || d.ID == "" {
 			return out
 		}
-		live := readTimelineRoom(a, d.ID, func(room *state.Room) matrix.RoomTopic {
-			return matrix.RoomTopic{
+		live := readTimelineRoom(a, d.ID, func(room *state.Room) mxmodel.RoomTopic {
+			return mxmodel.RoomTopic{
 				Plain: strings.TrimSpace(room.Topic),
 				HTML:  strings.TrimSpace(room.TopicHTML),
 			}
@@ -521,7 +522,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 		},
 	}
 
-	buildPages := func(cx *core.Scope, d *matrix.RoomDetails, join *roomJoin, isLeft, privateChat bool) core.Node {
+	buildPages := func(cx *core.Scope, d *mxmodel.RoomDetails, join *roomJoin, isLeft, privateChat bool) core.Node {
 		var rs roomSettingsSections
 		if !d.Unjoined && !isLeft {
 			rs = a.buildRoomSettingsSections(cx, d, privateChat, roomBanner, refreshDetails)
@@ -639,7 +640,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 				Children: facts,
 			}
 		}
-		topic := core.NewMemo(cx, func() matrix.RoomTopic { return liveTopic(d) })
+		topic := core.NewMemo(cx, func() mxmodel.RoomTopic { return liveTopic(d) })
 		heroMeta := []core.Node{
 			a.adwProfileName(roomName),
 			primarySub,
@@ -1018,7 +1019,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 		hasStickersSubpage := func() bool { return false }
 		if a.matrix != nil && !d.Unjoined && !isLeft {
 			service := a.matrix
-			packList := core.NewMemoFunc(cx, func() []matrix.RoomEmotePackStatus {
+			packList := core.NewMemoFunc(cx, func() []mxmodel.RoomEmotePackStatus {
 				a.observeRoomList()
 				a.observeService()
 				return service.GetRoomEmotePacks(context.Background(), d.ID)
@@ -1249,12 +1250,12 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 	})
 }
 
-func (a *App) detailsPackGroup(cx *core.Scope, d *matrix.RoomDetails, packs func() []matrix.RoomEmotePackStatus, canWrite func() bool, title func() string) core.Node {
+func (a *App) detailsPackGroup(cx *core.Scope, d *mxmodel.RoomDetails, packs func() []mxmodel.RoomEmotePackStatus, canWrite func() bool, title func() string) core.Node {
 	importRow := core.Show{
 		When: canWrite,
 		Then: func(cx *core.Scope) core.Node {
 			importLabel := func() string { return locales.ImagePackImport(cx) }
-			request := imagePackImportRequest{target: matrix.ImagePackImportTarget{RoomID: d.ID}, roomName: d.Name}
+			request := imagePackImportRequest{target: mxmodel.ImagePackImportTarget{RoomID: d.ID}, roomName: d.Name}
 			indicator := a.imagePackUploadIndicator(cx, request.target, func(*core.Scope) core.Node {
 				return kit.RowTrailingIcon(cx, core.Icon{
 					SVG:   lucide.Upload(),
@@ -1264,8 +1265,8 @@ func (a *App) detailsPackGroup(cx *core.Scope, d *matrix.RoomDetails, packs func
 			return kit.ActionRow(cx, importLabel, nil, indicator, func() { a.pickImagePackImport(cx, request) })
 		},
 	}
-	rows := core.Each(packs, func(pack matrix.RoomEmotePackStatus) string { return pack.StateKey },
-		func(cx *core.Scope, pack func() matrix.RoomEmotePackStatus, index func() int) core.Node {
+	rows := core.Each(packs, func(pack mxmodel.RoomEmotePackStatus) string { return pack.StateKey },
+		func(cx *core.Scope, pack func() mxmodel.RoomEmotePackStatus, index func() int) core.Node {
 			return core.Group{
 				core.Show{
 					When: func() bool { return index() > 0 || canWrite() },
@@ -1277,7 +1278,7 @@ func (a *App) detailsPackGroup(cx *core.Scope, d *matrix.RoomDetails, packs func
 	return kit.PreferencesGroup(cx, title, nil, core.View{Children: []core.Node{importRow, rows}})
 }
 
-func (a *App) detailsPackRow(cx *core.Scope, d *matrix.RoomDetails, pack func() matrix.RoomEmotePackStatus, canWrite func() bool) core.Node {
+func (a *App) detailsPackRow(cx *core.Scope, d *mxmodel.RoomDetails, pack func() mxmodel.RoomEmotePackStatus, canWrite func() bool) core.Node {
 	roomID := d.ID
 	stateKey := core.Untracked(cx, pack).StateKey
 	name := func() string { return pack().Name }
@@ -1351,7 +1352,7 @@ func (a *App) detailsPackRow(cx *core.Scope, d *matrix.RoomDetails, pack func() 
 			core.Show{
 				When: canWrite,
 				Then: func(cx *core.Scope) core.Node {
-					target := matrix.ImagePackImportTarget{RoomID: roomID, ReplaceKey: &stateKey}
+					target := mxmodel.ImagePackImportTarget{RoomID: roomID, ReplaceKey: &stateKey}
 					return a.imagePackUploadIndicator(cx, target, func(cx *core.Scope) core.Node {
 						return a.adwDropdownMenu(
 							core.Style{FlexShrink: core.NoShrink},

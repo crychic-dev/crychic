@@ -12,6 +12,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -22,17 +23,6 @@ type DirectoryNetwork struct {
 	InstanceID string
 	Desc       string
 	IconMXC    id.ContentURIString
-}
-
-// DirectoryNetworkFilter picks the networks a room directory search lists:
-// Matrix rooms alone when zero, every network with All, or the one bridged
-// network InstanceID names.
-type DirectoryNetworkFilter struct {
-	All        bool
-	InstanceID string
-	// Protocol is the bridge behind InstanceID, which can look up remote
-	// rooms by name.
-	Protocol string
 }
 
 type thirdPartyInstance struct {
@@ -86,7 +76,7 @@ func (s *Service) DirectoryNetworks(ctx context.Context) ([]DirectoryNetwork, er
 // matching query, such as a channel by its name, and returns the Matrix
 // rooms they map to. Bridges often create such a room on demand, so it can
 // be missing from the room directory until someone looks it up.
-func (s *Service) SearchBridgedRooms(ctx context.Context, network DirectoryNetworkFilter, query string) ([]DirectoryRoom, error) {
+func (s *Service) SearchBridgedRooms(ctx context.Context, network mxmodel.DirectoryNetworkFilter, query string) ([]mxmodel.DirectoryRoom, error) {
 	if network.Protocol == "" || network.InstanceID == "" || query == "" {
 		return nil, nil
 	}
@@ -114,12 +104,12 @@ func (s *Service) SearchBridgedRooms(ctx context.Context, network DirectoryNetwo
 		}
 		return nil, err
 	}
-	var out []DirectoryRoom
+	var out []mxmodel.DirectoryRoom
 	for _, loc := range locs {
 		if len(out) == thirdPartyLookupLimit {
 			break
 		}
-		if loc.Alias == "" || slices.ContainsFunc(out, func(r DirectoryRoom) bool { return r.Alias == loc.Alias }) {
+		if loc.Alias == "" || slices.ContainsFunc(out, func(r mxmodel.DirectoryRoom) bool { return r.Alias == loc.Alias }) {
 			continue
 		}
 		// An alias the bridge cannot back with a room is left out.
@@ -127,7 +117,7 @@ func (s *Service) SearchBridgedRooms(ctx context.Context, network DirectoryNetwo
 		if err != nil || res == nil || res.RoomID == "" {
 			continue
 		}
-		out = append(out, DirectoryRoom{RoomID: res.RoomID, Alias: loc.Alias, Name: loc.Alias.String()})
+		out = append(out, mxmodel.DirectoryRoom{RoomID: res.RoomID, Alias: loc.Alias, Name: loc.Alias.String()})
 	}
 	s.store.WithRLock(func(st *state.Store) {
 		for i := range out {

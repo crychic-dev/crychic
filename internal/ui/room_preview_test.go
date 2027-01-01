@@ -13,11 +13,11 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
-func requireRoomPreview(t *testing.T, a *App, rid id.RoomID) *matrix.RoomDetails {
+func requireRoomPreview(t *testing.T, a *App, rid id.RoomID) *mxmodel.RoomDetails {
 	t.Helper()
 	p := a.previewFor(rid)
 	if p == nil || a.selectedRoom.Get() != p.key || a.detailsRoom.Get() != "" {
@@ -36,18 +36,18 @@ func TestRoomPreviewTimeline(t *testing.T) {
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	first, last := previewMessage("$1", "older page"), previewMessage("$2", "newest page")
 	var calls atomic.Int32
-	a.historyPreviewFn = func(_ context.Context, rid id.RoomID, from string) (*matrix.HistoryPreview, error) {
+	a.historyPreviewFn = func(_ context.Context, rid id.RoomID, from string) (*mxmodel.HistoryPreview, error) {
 		calls.Add(1)
 		if rid != previewID {
 			return nil, errors.New("wrong room")
 		}
 		switch from {
 		case "":
-			return &matrix.HistoryPreview{Messages: []*state.Message{last}, Older: "t1"}, nil
+			return &mxmodel.HistoryPreview{Messages: []*state.Message{last}, Older: "t1"}, nil
 		case "t1":
-			return &matrix.HistoryPreview{Older: "t2"}, nil
+			return &mxmodel.HistoryPreview{Older: "t2"}, nil
 		case "t2":
-			return &matrix.HistoryPreview{Messages: []*state.Message{first, last}}, nil
+			return &mxmodel.HistoryPreview{Messages: []*state.Message{first, last}}, nil
 		}
 		return nil, errors.New("unexpected cursor")
 	}
@@ -85,9 +85,9 @@ func TestRoomPreviewDenied(t *testing.T) {
 	for _, known := range []bool{false, true} {
 		a, app := newMutualRoomsUITestApp(t, "en-US")
 		var calls atomic.Int32
-		a.historyPreviewFn = func(context.Context, id.RoomID, string) (*matrix.HistoryPreview, error) {
+		a.historyPreviewFn = func(context.Context, id.RoomID, string) (*mxmodel.HistoryPreview, error) {
 			calls.Add(1)
-			return nil, matrix.ErrHistoryPreviewDenied
+			return nil, mxmodel.ErrHistoryPreviewDenied
 		}
 		a.openUnjoinedRoom(a.rootCx, state.SpaceChildRoom{ID: previewID, WorldReadableKnown: known, JoinRule: event.JoinRuleKnock})
 		waitUntil(t, app, "access notice", func() bool { return app.Exists("text:Only members can read the messages here") })
@@ -110,11 +110,11 @@ func TestRoomPreviewRetryAndJoin(t *testing.T) {
 	a.roomSummaryFn = func(context.Context, string, []string) (*state.SpaceChildRoom, error) {
 		return &state.SpaceChildRoom{ID: previewID, Name: "Resolved"}, nil
 	}
-	a.historyPreviewFn = func(_ context.Context, rid id.RoomID, from string) (*matrix.HistoryPreview, error) {
+	a.historyPreviewFn = func(_ context.Context, rid id.RoomID, from string) (*mxmodel.HistoryPreview, error) {
 		if calls.Add(1) == 1 || rid != previewID {
 			return nil, errors.New("unavailable")
 		}
-		return &matrix.HistoryPreview{}, nil
+		return &mxmodel.HistoryPreview{}, nil
 	}
 	a.openUnjoinedTarget(a.rootCx, "#alias:example.org", nil)
 	waitUntil(t, app, "retry button", func() bool { return app.Exists("text:Retry") })
@@ -139,15 +139,15 @@ func TestRoomPreviewRetryAndJoin(t *testing.T) {
 func TestRoomPreviewOlderRetryKeepsMessages(t *testing.T) {
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	var calls atomic.Int32
-	a.historyPreviewFn = func(_ context.Context, _ id.RoomID, from string) (*matrix.HistoryPreview, error) {
+	a.historyPreviewFn = func(_ context.Context, _ id.RoomID, from string) (*mxmodel.HistoryPreview, error) {
 		switch calls.Add(1) {
 		case 1:
-			return &matrix.HistoryPreview{Messages: []*state.Message{previewMessage("$recent", "Recent message")}, Older: "older"}, nil
+			return &mxmodel.HistoryPreview{Messages: []*state.Message{previewMessage("$recent", "Recent message")}, Older: "older"}, nil
 		case 2:
 			return nil, errors.New("temporary error")
 		case 3:
 			if from == "older" {
-				return &matrix.HistoryPreview{Messages: []*state.Message{previewMessage("$earlier", "Earlier message")}}, nil
+				return &mxmodel.HistoryPreview{Messages: []*state.Message{previewMessage("$earlier", "Earlier message")}}, nil
 			}
 		}
 		return nil, errors.New("wrong cursor")

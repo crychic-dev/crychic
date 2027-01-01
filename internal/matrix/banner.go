@@ -16,6 +16,7 @@ import (
 
 	"crychic/internal/hicli/jsoncmd"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/msc"
 )
 
@@ -104,7 +105,7 @@ func classifyBannerError(err error) error {
 		return nil
 	}
 	if mxerr.IsEndpointUnsupported(err, http.StatusMethodNotAllowed) {
-		return ErrBannerUnsupported
+		return mxmodel.ErrBannerUnsupported
 	}
 	return err
 }

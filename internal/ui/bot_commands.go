@@ -11,6 +11,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/roomstate"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
@@ -30,7 +31,7 @@ func (a *App) botCommands(roomID id.RoomID) []roomstate.BotCommand {
 // shadowed by a built-in command unless it names its bot.
 func conflictsWithBuiltinCommand(cmd roomstate.BotCommand) bool {
 	first, _, _ := strings.Cut(cmd.Command, " ")
-	if slices.ContainsFunc(matrix.SlashCommands, func(c matrix.SlashCommand) bool {
+	if slices.ContainsFunc(mxmodel.SlashCommands, func(c mxmodel.SlashCommand) bool {
 		return strings.EqualFold(c.Name, first)
 	}) {
 		return true

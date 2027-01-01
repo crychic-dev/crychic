@@ -15,6 +15,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/config/configtest"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -29,15 +30,15 @@ func newIOSSignInApp(t *testing.T, answer func(nsgotest.AuthSession) (string, er
 	st.WithLock(func(s *state.Store) { s.Account.Initialized = true })
 	a = NewApp(config.Dirs{}, configtest.PrefsStore(t, t.TempDir(), config.DefaultPreferences()), st)
 	a.loginAuthOverride = &fakeLoginAuth{
-		discoverFn: func(context.Context, string) (*matrix.LoginInfo, error) {
-			return &matrix.LoginInfo{
+		discoverFn: func(context.Context, string) (*mxmodel.LoginInfo, error) {
+			return &mxmodel.LoginInfo{
 				HomeserverURL:         "https://example.org",
 				ServerName:            "example.org",
 				SupportsOAuth:         true,
 				SupportsOAuthRegister: true,
 			}, nil
 		},
-		regBrowser: func(ctx context.Context, _ *matrix.LoginInfo, _ func(string) matrix.AuthCallbackCopy, browser matrix.AuthBrowser) error {
+		regBrowser: func(ctx context.Context, _ *mxmodel.LoginInfo, _ func(string) mxmodel.AuthCallbackCopy, browser matrix.AuthBrowser) error {
 			if browser.Open != nil || browser.Session == nil {
 				return errors.New("the browser would suspend the app")
 			}

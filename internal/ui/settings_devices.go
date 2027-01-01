@@ -9,8 +9,8 @@ import (
 	nsui "github.com/nsgo-dev/nsgo/ui"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -49,7 +49,7 @@ func (s *settingsState) devicesPage(cx *core.Scope) core.Node {
 						Style:   core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorDanger},
 					}
 				}
-				var list []matrix.OwnDeviceInfo
+				var list []mxmodel.OwnDeviceInfo
 				if listPtr != nil {
 					list = *listPtr
 				}
@@ -98,7 +98,7 @@ func (s *settingsState) devicesPage(cx *core.Scope) core.Node {
 	}
 }
 
-func (a *App) inactiveDevicesGroup(cx *core.Scope, inactive []matrix.OwnDeviceInfo) core.Node {
+func (a *App) inactiveDevicesGroup(cx *core.Scope, inactive []mxmodel.OwnDeviceInfo) core.Node {
 	expanded := a.ownDevices.inactiveExpanded
 	count := len(inactive)
 	toggle := kit.ActionRow(cx,
@@ -129,7 +129,7 @@ func (a *App) inactiveDevicesGroup(cx *core.Scope, inactive []matrix.OwnDeviceIn
 	})
 }
 
-func (a *App) ownDeviceRow(cx *core.Scope, d matrix.OwnDeviceInfo) core.Node {
+func (a *App) ownDeviceRow(cx *core.Scope, d mxmodel.OwnDeviceInfo) core.Node {
 	subFn := func() string {
 		metaParts := []string{string(d.DeviceID)}
 		if !d.LastSeen.IsZero() {

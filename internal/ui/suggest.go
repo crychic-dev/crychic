@@ -18,6 +18,7 @@ import (
 	"crychic/internal/matrix/media"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -56,7 +57,7 @@ func (a *App) slashSuggestItems(cx *core.Scope, roomID id.RoomID, query string) 
 
 func builtinSlashSuggestItems(cx *core.Scope, q string) (prefix, other []composerSuggestItem) {
 	msgs := locales.For(cx)
-	for _, cmd := range matrix.SlashCommands {
+	for _, cmd := range mxmodel.SlashCommands {
 		usage, desc := format.SlashCommandMeta(msgs, cmd.Name)
 		ins := "/" + cmd.Name
 		if cmd.TakesArgs {
@@ -311,7 +312,7 @@ func (a *App) emojiSuggestItems(cx *core.Scope, roomID id.RoomID, query string) 
 	const maxEmojiSuggestResults = 25
 	var customExact, customPrefix, customOther []composerSuggestItem
 	if packs := a.customEmojiPacks(roomID); len(packs) > 0 {
-		index := matrix.NewEmoteIndex(packs)
+		index := mxmodel.NewEmoteIndex(packs)
 		seenTokens := make(map[string]struct{})
 		for _, pack := range packs {
 			packLower := strings.ToLower(pack.Name)

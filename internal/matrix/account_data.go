@@ -15,28 +15,16 @@ import (
 
 	"crychic/internal/hicli/database"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 )
 
 // accountDataBuilder turns the server's current content (nil when the event
 // does not exist) into the content to write. write false skips the write.
 type accountDataBuilder func(existing jsontext.Value) (content any, write bool, err error)
 
-// AccountDataSource is account data as stored on this device, sorted by event
-// type.
-type AccountDataSource struct {
-	Entries []AccountDataEntry
-}
-
-// AccountDataEntry is one account data event. Content is the event content as
-// pretty-printed JSON.
-type AccountDataEntry struct {
-	Type    string
-	Content string
-}
-
 // GetAccountDataSource lists the current account's global account data from
 // the local sync cache, with each event's content pretty-printed.
-func (s *Service) GetAccountDataSource(ctx context.Context) (*AccountDataSource, error) {
+func (s *Service) GetAccountDataSource(ctx context.Context) (*mxmodel.AccountDataSource, error) {
 	uid, err := s.accountDataUserID()
 	if err != nil {
 		return nil, err
@@ -50,7 +38,7 @@ func (s *Service) GetAccountDataSource(ctx context.Context) (*AccountDataSource,
 
 // GetRoomAccountDataSource lists the current account's account data for roomID
 // from the local sync cache, with each event's content pretty-printed.
-func (s *Service) GetRoomAccountDataSource(ctx context.Context, roomID id.RoomID) (*AccountDataSource, error) {
+func (s *Service) GetRoomAccountDataSource(ctx context.Context, roomID id.RoomID) (*mxmodel.AccountDataSource, error) {
 	if roomID == "" {
 		return nil, mxerr.ErrClientUnavailable
 	}
@@ -82,18 +70,18 @@ func (s *Service) accountDataUserID() (id.UserID, error) {
 	return uid, nil
 }
 
-func accountDataSourceFrom(rows []*database.AccountData) *AccountDataSource {
-	src := &AccountDataSource{Entries: make([]AccountDataEntry, 0, len(rows))}
+func accountDataSourceFrom(rows []*database.AccountData) *mxmodel.AccountDataSource {
+	src := &mxmodel.AccountDataSource{Entries: make([]mxmodel.AccountDataEntry, 0, len(rows))}
 	for _, row := range rows {
 		if row == nil {
 			continue
 		}
-		src.Entries = append(src.Entries, AccountDataEntry{
+		src.Entries = append(src.Entries, mxmodel.AccountDataEntry{
 			Type:    row.Type,
 			Content: marshalPrettyJSON(decodeJSONForDisplay(row.Content)),
 		})
 	}
-	slices.SortFunc(src.Entries, func(a, b AccountDataEntry) int {
+	slices.SortFunc(src.Entries, func(a, b mxmodel.AccountDataEntry) int {
 		return strings.Compare(a.Type, b.Type)
 	})
 	return src

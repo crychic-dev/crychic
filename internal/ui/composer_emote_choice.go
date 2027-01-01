@@ -11,15 +11,15 @@ import (
 	"crychic/internal/matrix/media"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
 
 // emoteCandidateLabels names each candidate by its pack, adding the pack's
 // room where two candidates come from packs with the same name.
-func emoteCandidateLabels(msgs locales.Messages, cands []matrix.EmoteCandidate) []string {
+func emoteCandidateLabels(msgs locales.Messages, cands []mxmodel.EmoteCandidate) []string {
 	names := make(map[string]int, len(cands))
 	for _, c := range cands {
 		if c.Unicode == "" {
@@ -40,7 +40,7 @@ func emoteCandidateLabels(msgs locales.Messages, cands []matrix.EmoteCandidate) 
 }
 
 type emoteChoiceItem struct {
-	cand  matrix.EmoteCandidate
+	cand  mxmodel.EmoteCandidate
 	label string
 }
 

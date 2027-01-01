@@ -13,14 +13,15 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/ui/kit"
 )
 
 // reloginService is what the sign-in-again dialog needs from the account.
 type reloginService interface {
-	ReloginInfo(ctx context.Context) (*matrix.LoginInfo, error)
+	ReloginInfo(ctx context.Context) (*mxmodel.LoginInfo, error)
 	ReloginPassword(ctx context.Context, password string) error
-	ReloginBrowser(ctx context.Context, info *matrix.LoginInfo, copyFn func(acceptLang string) matrix.AuthCallbackCopy, browser matrix.AuthBrowser) error
+	ReloginBrowser(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser matrix.AuthBrowser) error
 }
 
 func (a *App) reloginService() reloginService {
@@ -59,7 +60,7 @@ func (a *App) openReloginDialog() {
 		svc := a.reloginService()
 		sameAccount := a.sameMatrix(a.matrix)
 		op := newScopedOp(cx)
-		info := core.NewSignal[*matrix.LoginInfo](cx, nil)
+		info := core.NewSignal[*mxmodel.LoginInfo](cx, nil)
 		loading := core.NewSignal(cx, svc != nil)
 		busy := core.NewSignal(cx, false)
 		waitingBrowser := core.NewSignal(cx, false)
@@ -77,9 +78,9 @@ func (a *App) openReloginDialog() {
 		}
 
 		if svc == nil {
-			errText.Set(a.reloginErrorText(cx, matrix.ErrReloginUnavailable))
+			errText.Set(a.reloginErrorText(cx, mxmodel.ErrReloginUnavailable))
 		} else {
-			startScopedOp(op, 0, svc.ReloginInfo, func(got *matrix.LoginInfo, err error) {
+			startScopedOp(op, 0, svc.ReloginInfo, func(got *mxmodel.LoginInfo, err error) {
 				loading.Set(false)
 				if !sameAccount() {
 					return
@@ -127,7 +128,7 @@ func (a *App) openReloginDialog() {
 			waitingBrowser.Set(true)
 			errText.Set("")
 			op.Start(0, func(ctx context.Context) error {
-				return svc.ReloginBrowser(ctx, got, func(acceptLang string) matrix.AuthCallbackCopy {
+				return svc.ReloginBrowser(ctx, got, func(acceptLang string) mxmodel.AuthCallbackCopy {
 					return authCallbackCopyFor(lang, acceptLang)
 				}, browser)
 			}, func(err error) {

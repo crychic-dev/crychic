@@ -14,7 +14,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -51,7 +51,7 @@ func (a *App) roomTagsGroup(cx *core.Scope, roomID id.RoomID) core.Node {
 		if strings.TrimSpace(name) == "" {
 			return
 		}
-		tag, ok := matrix.UserRoomTag(name)
+		tag, ok := mxmodel.UserRoomTag(name)
 		if !ok {
 			a.showToast(locales.DetailsTagTooLong(cx))
 			return

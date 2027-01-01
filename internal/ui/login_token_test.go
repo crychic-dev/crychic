@@ -9,13 +9,13 @@ import (
 	"sync"
 	"testing"
 
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
-func loginTokenTestFake(info matrix.LoginInfo, tokenFn func(context.Context, *matrix.LoginInfo, string) error) *fakeLoginAuth {
+func loginTokenTestFake(info mxmodel.LoginInfo, tokenFn func(context.Context, *mxmodel.LoginInfo, string) error) *fakeLoginAuth {
 	return &fakeLoginAuth{
-		discoverFn: func(context.Context, string) (*matrix.LoginInfo, error) {
+		discoverFn: func(context.Context, string) (*mxmodel.LoginInfo, error) {
 			i := info
 			return &i, nil
 		},
@@ -25,7 +25,7 @@ func loginTokenTestFake(info matrix.LoginInfo, tokenFn func(context.Context, *ma
 
 // The sign-in goroutine writes the store before it notifies the UI.
 func TestLoginBackIgnoresUnpublishedSignIn(t *testing.T) {
-	fake := loginTokenTestFake(matrix.LoginInfo{
+	fake := loginTokenTestFake(mxmodel.LoginInfo{
 		HomeserverURL: "https://hs.example.org", ServerName: "hs.example.org", SupportsPassword: true,
 	}, nil)
 	a, app := newLoginRegisterTestApp(t, fake, "en-US", 320)
@@ -38,7 +38,7 @@ func TestLoginBackIgnoresUnpublishedSignIn(t *testing.T) {
 }
 
 func TestLoginPageHidesLoginCodeWithoutSupport(t *testing.T) {
-	fake := loginTokenTestFake(matrix.LoginInfo{
+	fake := loginTokenTestFake(mxmodel.LoginInfo{
 		HomeserverURL: "https://hs.example.org", ServerName: "hs.example.org", SupportsPassword: true,
 	}, nil)
 	_, app := newLoginRegisterTestApp(t, fake, "en-US", 960)
@@ -51,14 +51,14 @@ func TestLoginPageHidesLoginCodeWithoutSupport(t *testing.T) {
 func TestLoginPageLogsInWithCode(t *testing.T) {
 	var mu sync.Mutex
 	var got []string
-	fake := loginTokenTestFake(matrix.LoginInfo{
+	fake := loginTokenTestFake(mxmodel.LoginInfo{
 		HomeserverURL: "https://hs.example.org", ServerName: "hs.example.org", SupportsPassword: true, SupportsLoginToken: true,
-	}, func(_ context.Context, info *matrix.LoginInfo, token string) error {
+	}, func(_ context.Context, info *mxmodel.LoginInfo, token string) error {
 		mu.Lock()
 		got = append(got, info.HomeserverURL+" "+token)
 		mu.Unlock()
 		if token != "GOOD" {
-			return matrix.ErrLoginTokenInvalid
+			return mxmodel.ErrLoginTokenInvalid
 		}
 		return nil
 	})
@@ -97,7 +97,7 @@ func TestLoginPageLogsInWithCode(t *testing.T) {
 }
 
 func TestLoginPageBackFromCodeEntry(t *testing.T) {
-	fake := loginTokenTestFake(matrix.LoginInfo{
+	fake := loginTokenTestFake(mxmodel.LoginInfo{
 		HomeserverURL: "https://hs.example.org", ServerName: "hs.example.org", SupportsPassword: true, SupportsLoginToken: true,
 	}, nil)
 	_, app := newLoginRegisterTestApp(t, fake, "en-US", 960)
@@ -113,7 +113,7 @@ func TestLoginPageBackFromCodeEntry(t *testing.T) {
 }
 
 func TestLoginPageCodeOnlyServer(t *testing.T) {
-	fake := loginTokenTestFake(matrix.LoginInfo{
+	fake := loginTokenTestFake(mxmodel.LoginInfo{
 		HomeserverURL: "https://hs.example.org", ServerName: "hs.example.org", SupportsLoginToken: true,
 	}, nil)
 	_, app := newLoginRegisterTestApp(t, fake, "en-US", 960)

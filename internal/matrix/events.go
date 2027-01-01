@@ -18,6 +18,7 @@ import (
 	"crychic/internal/hicli/jsoncmd"
 	"crychic/internal/matrix/mxerr"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -244,7 +245,7 @@ func (s *Service) applySyncTimelineLocked(st *state.Store, roomID id.RoomID, sr 
 				r.Preview = state.MessagePreview{}
 			default:
 				if msg := decoder.convertEvent(ev); msg != nil && !msg.IsIgnored {
-					r.Preview = BuildMessagePreview(msg, st.Account.UserID, r.DMUserID != "")
+					r.Preview = mxmodel.BuildMessagePreview(msg, st.Account.UserID, r.DMUserID != "")
 				}
 			}
 		}
@@ -431,7 +432,7 @@ func (s *Service) resolveMissingRoomPreviews(missingPreviewRows map[database.Eve
 			if last := lastPreviewableLocked(st, u.roomID); last != nil && last.Timestamp.After(u.msg.Timestamp) {
 				continue
 			}
-			next := BuildMessagePreview(u.msg, st.Account.UserID, r.DMUserID != "")
+			next := mxmodel.BuildMessagePreview(u.msg, st.Account.UserID, r.DMUserID != "")
 			if r.Preview != next {
 				r.Preview = next
 				st.MarkDirtyLocked(state.DomainRoomList)

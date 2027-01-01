@@ -8,7 +8,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/desktop"
 
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/ui/kit"
 )
 
@@ -65,7 +65,7 @@ func (a *App) mountWindow(cx *core.Scope, role windowRole) *WindowController {
 			return resolveFoldLayout(env.Window(), env.SafeArea(), env.Geometry())
 		})
 	}
-	w.toastLimit = core.NewSignal(cx, matrix.UserLimit{})
+	w.toastLimit = core.NewSignal(cx, mxmodel.UserLimit{})
 	w.toastText = core.NewSignal(cx, "")
 	// Direct mounts share the app surface. Publish presentation at that
 	// surface's root, keeping the effects and modal host owned by the mount.

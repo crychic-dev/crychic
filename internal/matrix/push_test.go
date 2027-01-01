@@ -14,6 +14,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/hicli"
+	"crychic/internal/matrix/mxmodel"
 )
 
 func TestPushGateway(t *testing.T) {
@@ -42,7 +43,7 @@ func TestPushGateway(t *testing.T) {
 			if tt.own {
 				want = srv.URL + "/_matrix/push/v1/notify"
 			}
-			got, err := pushGateway(t.Context(), http.DefaultClient, parseWebURL(srv.URL+"/up1?token=secret"))
+			got, err := pushGateway(t.Context(), http.DefaultClient, mxmodel.ParseWebURL(srv.URL+"/up1?token=secret"))
 			if err != nil || got != want {
 				t.Fatalf("gateway = %q, %v, want %q", got, err, want)
 			}
@@ -51,7 +52,7 @@ func TestPushGateway(t *testing.T) {
 
 	gone := httptest.NewServer(http.NotFoundHandler())
 	gone.Close()
-	if got, err := pushGateway(t.Context(), http.DefaultClient, parseWebURL(gone.URL+"/up1")); err == nil {
+	if got, err := pushGateway(t.Context(), http.DefaultClient, mxmodel.ParseWebURL(gone.URL+"/up1")); err == nil {
 		t.Fatalf("gateway of a server that does not answer = %q", got)
 	}
 }

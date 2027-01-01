@@ -11,7 +11,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/config/configtest"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -54,7 +54,7 @@ func TestComposerPickerInsertsUniqueEmoteToken(t *testing.T) {
 	}
 	// A recent item carries only its pack's room.
 	opts.OnSelectCustom(state.CustomEmojiPack{Name: "Cats", RoomID: "!one:example.org"}, packs[0].Emojis[0])
-	club := matrix.NewEmoteIndex(packs).TokenFor(packs[0], packs[0].Emojis[0])
+	club := mxmodel.NewEmoteIndex(packs).TokenFor(packs[0], packs[0].Emojis[0])
 	if got, want := a.composer.markdown(), " :wave/dogs: :"+club+": "; got != want {
 		t.Fatalf("draft after picking a recent cat = %q, want %q", got, want)
 	}

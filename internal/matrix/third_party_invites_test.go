@@ -23,6 +23,7 @@ import (
 
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -54,7 +55,7 @@ func TestThirdPartyInviteStatus(t *testing.T) {
 		if m == nil || m.StatusKind != tc.kind || m.StatusValue != tc.value || m.StatusTarget != "" || m.StatusTargetName != "" {
 			t.Fatalf("%+v: unexpected message %+v", tc, m)
 		}
-		if p := BuildMessagePreview(m, "", false); p.Kind != state.PreviewStatus {
+		if p := mxmodel.BuildMessagePreview(m, "", false); p.Kind != state.PreviewStatus {
 			t.Fatalf("unexpected preview %+v", p)
 		}
 	}
@@ -238,7 +239,7 @@ func TestInviteByEmail(t *testing.T) {
 		want     error
 	}{
 		{200, "{}", nil},
-		{403, `{"errcode":"M_INVITE_BLOCKED"}`, ErrInviteBlocked},
+		{403, `{"errcode":"M_INVITE_BLOCKED"}`, mxmodel.ErrInviteBlocked},
 		{400, `{"errcode":"M_THREEPID_MEDIUM_NOT_SUPPORTED"}`, identity.ErrThreePIDUnsupported},
 	} {
 		t.Run(http.StatusText(tc.status), func(t *testing.T) {

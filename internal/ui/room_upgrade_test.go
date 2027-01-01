@@ -11,14 +11,14 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
 // openUpgradedRoomDetails shows the details of the joined room !r1, upgraded
 // to rep by a moderator on upgrader.example, and follows the upgrade.
 func openUpgradedRoomDetails(a *App, app *nsgotest.App, rep id.RoomID) {
-	a.detailsData.Set(&matrix.RoomDetails{
+	a.detailsData.Set(&mxmodel.RoomDetails{
 		ID:                   "!r1:example.org",
 		Name:                 "Alpha",
 		Abbr:                 "A",
@@ -99,7 +99,7 @@ func TestRoomUpgradeOpensInvitedReplacement(t *testing.T) {
 func TestRoomUpgradePreviewsUnjoinedPredecessorThroughVia(t *testing.T) {
 	const pred = id.RoomID("!old:example.org")
 	a, app := newMutualRoomsUITestApp(t, "en-US")
-	a.detailsData.Set(&matrix.RoomDetails{
+	a.detailsData.Set(&mxmodel.RoomDetails{
 		ID:             "!r1:example.org",
 		Name:           "Alpha",
 		Abbr:           "A",

@@ -12,13 +12,14 @@ import (
 
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
 // viewState is what the UI shows, which background work reads back.
 type viewState struct {
 	mu         sync.Mutex
-	panes      []RoomView
+	panes      []mxmodel.RoomView
 	rooms      roomViews
 	subscribed []id.RoomID
 	space      id.RoomID
@@ -90,7 +91,7 @@ const MainPaneID = "main"
 
 // SetActiveRoom updates the main pane without affecting other windows.
 func (s *Service) SetActiveRoom(roomID id.RoomID) {
-	s.SetRoomView(RoomView{PaneID: MainPaneID, RoomID: roomID, Visible: true, Reading: true})
+	s.SetRoomView(mxmodel.RoomView{PaneID: MainPaneID, RoomID: roomID, Visible: true, Reading: true})
 }
 
 func (s *Service) updateSubscriptionsLocked() {

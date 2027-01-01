@@ -12,40 +12,23 @@ import (
 	"maunium.net/go/mautrix/pushrules"
 
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
-// AccountNotifySettings are the account's notification settings that every
-// device shares, read from and written to the standard push rules the way
-// Element's notification settings do, so both clients show the same values.
-// compat(element)
-type AccountNotifySettings struct {
-	Muted         bool
-	GroupsAll     bool
-	DMsAll        bool
-	UserMentions  bool
-	RoomMentions  bool
-	Invites       bool
-	SoundDMs      bool
-	SoundMentions bool
-	KeywordsOn    bool
-	Keywords      []string
-}
-
 const (
-	ruleMaster             = ".m.rule.master"
-	ruleMessage            = ".m.rule.message"
-	ruleEncrypted          = ".m.rule.encrypted"
-	ruleDM                 = ".m.rule.room_one_to_one"
-	ruleEncryptedDM        = ".m.rule.encrypted_room_one_to_one"
-	ruleInvite             = ".m.rule.invite_for_me"
-	ruleIsUserMention      = ".m.rule.is_user_mention"
-	ruleContainsName       = ".m.rule.contains_display_name"
-	ruleContainsUserName   = ".m.rule.contains_user_name"
-	ruleIsRoomMention      = ".m.rule.is_room_mention"
-	ruleRoomNotif          = ".m.rule.roomnotif"
-	pushRuleSoundDefault   = "default"
-	keywordRuleIDForbidden = "/\\"
+	ruleMaster           = ".m.rule.master"
+	ruleMessage          = ".m.rule.message"
+	ruleEncrypted        = ".m.rule.encrypted"
+	ruleDM               = ".m.rule.room_one_to_one"
+	ruleEncryptedDM      = ".m.rule.encrypted_room_one_to_one"
+	ruleInvite           = ".m.rule.invite_for_me"
+	ruleIsUserMention    = ".m.rule.is_user_mention"
+	ruleContainsName     = ".m.rule.contains_display_name"
+	ruleContainsUserName = ".m.rule.contains_user_name"
+	ruleIsRoomMention    = ".m.rule.is_room_mention"
+	ruleRoomNotif        = ".m.rule.roomnotif"
+	pushRuleSoundDefault = "default"
 )
 
 var (
@@ -56,19 +39,19 @@ var (
 )
 
 // AccountNotifySettings reads the account's shared notification settings.
-func (s *Service) AccountNotifySettings() AccountNotifySettings {
+func (s *Service) AccountNotifySettings() mxmodel.AccountNotifySettings {
 	if s.client == nil {
-		return AccountNotifySettings{}
+		return mxmodel.AccountNotifySettings{}
 	}
 	return accountNotifySettings(s.client.PushRules.Load())
 }
 
-func accountNotifySettings(rs *pushrules.PushRuleset) AccountNotifySettings {
+func accountNotifySettings(rs *pushrules.PushRuleset) mxmodel.AccountNotifySettings {
 	if rs == nil {
-		return AccountNotifySettings{}
+		return mxmodel.AccountNotifySettings{}
 	}
 	keywords := keywordRules(rs)
-	out := AccountNotifySettings{
+	out := mxmodel.AccountNotifySettings{
 		GroupsAll:     rulesNotify(rs, groupRules),
 		DMsAll:        rulesNotify(rs, dmRules),
 		UserMentions:  rulesNotify(rs, userMentionRules),
@@ -163,7 +146,7 @@ func (c pushRuleChange) needed() bool {
 
 // accountNotifyChanges lists the standard and keyword rules that differ from
 // next. Rules the server lacks are skipped rather than created.
-func accountNotifyChanges(rs *pushrules.PushRuleset, next AccountNotifySettings) []pushRuleChange {
+func accountNotifyChanges(rs *pushrules.PushRuleset, next mxmodel.AccountNotifySettings) []pushRuleChange {
 	on := true
 	var changes []pushRuleChange
 	add := func(ids []string, enabled *bool, actions pushrules.PushActionArray) {
@@ -197,7 +180,7 @@ func accountNotifyChanges(rs *pushrules.PushRuleset, next AccountNotifySettings)
 // SetAccountNotifySettings writes next's switches to the push rules, one
 // rule at a time so that other clients' unrelated changes stay. Keywords
 // are changed with AddNotifyKeyword and RemoveNotifyKeyword.
-func (s *Service) SetAccountNotifySettings(ctx context.Context, next AccountNotifySettings) error {
+func (s *Service) SetAccountNotifySettings(ctx context.Context, next mxmodel.AccountNotifySettings) error {
 	if s.client == nil || s.client.Client == nil {
 		return mxerr.ErrClientUnavailable
 	}
@@ -205,7 +188,7 @@ func (s *Service) SetAccountNotifySettings(ctx context.Context, next AccountNoti
 	defer s.pushRulesMu.Unlock()
 	rs := s.client.PushRules.Load()
 	if rs == nil {
-		return ErrNotifyRulesNotLoaded
+		return mxmodel.ErrNotifyRulesNotLoaded
 	}
 	cli := s.client.Client
 	for _, c := range accountNotifyChanges(rs, next) {
@@ -224,17 +207,11 @@ func (s *Service) SetAccountNotifySettings(ctx context.Context, next AccountNoti
 	return nil
 }
 
-// ValidNotifyKeyword reports whether keyword can name a keyword rule: rule
-// IDs are path segments, so slashes are refused.
-func ValidNotifyKeyword(keyword string) bool {
-	return keyword != "" && !strings.ContainsAny(keyword, keywordRuleIDForbidden)
-}
-
 // AddNotifyKeyword adds a keyword that notifies like a mention.
 func (s *Service) AddNotifyKeyword(ctx context.Context, keyword string) error {
 	keyword = strings.TrimSpace(keyword)
-	if !ValidNotifyKeyword(keyword) {
-		return ErrNotifyKeywordSlash
+	if !mxmodel.ValidNotifyKeyword(keyword) {
+		return mxmodel.ErrNotifyKeywordSlash
 	}
 	if s.client == nil || s.client.Client == nil {
 		return mxerr.ErrClientUnavailable
@@ -269,7 +246,7 @@ func (s *Service) RemoveNotifyKeyword(ctx context.Context, keyword string) error
 	defer s.pushRulesMu.Unlock()
 	rs := s.client.PushRules.Load()
 	if rs == nil {
-		return ErrNotifyRulesNotLoaded
+		return mxmodel.ErrNotifyRulesNotLoaded
 	}
 	for _, r := range keywordRules(rs) {
 		if r.Pattern == keyword {

@@ -20,6 +20,7 @@ import (
 	"maunium.net/go/mautrix"
 
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 )
 
 const (
@@ -216,7 +217,7 @@ func probeRegisterClient(ctx context.Context, cli *mautrix.Client) bool {
 func (s *Service) CheckUsernameAvailable(ctx context.Context, homeserverURL, username string) error {
 	cli, err := s.tempClient(homeserverURL)
 	if err != nil {
-		return ErrAuthEnterHomeserver
+		return mxmodel.ErrAuthEnterHomeserver
 	}
 	return checkUsernameAvailable(ctx, cli, username)
 }
@@ -224,7 +225,7 @@ func (s *Service) CheckUsernameAvailable(ctx context.Context, homeserverURL, use
 func checkUsernameAvailable(ctx context.Context, cli *mautrix.Client, username string) error {
 	username = strings.TrimSpace(username)
 	if username == "" {
-		return ErrUsernameInvalid
+		return mxmodel.ErrUsernameInvalid
 	}
 	_, err := cli.RegisterAvailable(ctx, username)
 	return classifyRegisterError(err)
@@ -239,11 +240,11 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest) error {
 	}
 	homeserverURL := strings.TrimSpace(req.HomeserverURL)
 	if homeserverURL == "" {
-		return ErrAuthEnterHomeserver
+		return mxmodel.ErrAuthEnterHomeserver
 	}
 	cli, err := s.tempClient(homeserverURL)
 	if err != nil {
-		return ErrAuthEnterHomeserver
+		return mxmodel.ErrAuthEnterHomeserver
 	}
 	resp, err := registerAccount(ctx, cli, s.client.InitialDeviceDisplayName, req)
 	if err != nil {
@@ -264,10 +265,10 @@ func registerAccount(ctx context.Context, cli *mautrix.Client, deviceDisplayName
 func registerWithGuestToken(ctx context.Context, cli *mautrix.Client, deviceDisplayName string, req RegisterRequest, guestToken string) (*mautrix.RespRegister, error) {
 	username := strings.TrimSpace(req.Username)
 	if username == "" {
-		return nil, ErrUsernameInvalid
+		return nil, mxmodel.ErrUsernameInvalid
 	}
 	if req.Auth != nil && req.Auth.Stage == AuthTypeRegistrationToken && strings.TrimSpace(req.Auth.Token) == "" {
-		return nil, ErrRegisterTokenRequired
+		return nil, mxmodel.ErrRegisterTokenRequired
 	}
 
 	curAuth := req.Auth
@@ -301,7 +302,7 @@ func registerWithGuestToken(ctx context.Context, cli *mautrix.Client, deviceDisp
 			return nil, err
 		}
 		if need == nil {
-			return nil, ErrRegisterNoSupportedFlow
+			return nil, mxmodel.ErrRegisterNoSupportedFlow
 		}
 		// Complete m.login.dummy automatically without prompting the user.
 		if need.NextStage == mautrix.AuthTypeDummy && !need.Rejected && !triedAutoDummy {
@@ -352,15 +353,15 @@ func classifyRegisterError(err error) error {
 	}
 	switch {
 	case errors.Is(err, mautrix.MUserInUse):
-		return ErrUsernameInUse
+		return mxmodel.ErrUsernameInUse
 	case errors.Is(err, mautrix.MInvalidUsername):
-		return ErrUsernameInvalid
+		return mxmodel.ErrUsernameInvalid
 	case errors.Is(err, mautrix.MExclusive):
-		return ErrUsernameExclusive
+		return mxmodel.ErrUsernameExclusive
 	case errors.Is(err, mautrix.MLimitExceeded):
-		return ErrRegisterRateLimited
+		return mxmodel.ErrRegisterRateLimited
 	case errors.Is(err, mautrix.MForbidden), mxerr.IsEndpointUnsupported(err):
-		return ErrRegisterUnsupported
+		return mxmodel.ErrRegisterUnsupported
 	}
 	var httpErr mautrix.HTTPError
 	if errors.As(err, &httpErr) && httpErr.RespError != nil && httpErr.RespError.ErrCode == errCodeWeakPassword {
@@ -381,7 +382,7 @@ func hasNonEmptyFlow(flows []mautrix.UIAFlow) bool {
 func newRegisterUIARequiredError(cli *mautrix.Client, uia *mautrix.RespUserInteractive, prevAuth *RegisterUIAuth) (*RegisterUIARequiredError, error) {
 	flow, nextStage, stageIndex, ok := selectRegisterFlow(uia.Flows, uia.Completed)
 	if !ok {
-		return nil, ErrRegisterNoSupportedFlow
+		return nil, mxmodel.ErrRegisterNoSupportedFlow
 	}
 	completed := make([]mautrix.AuthType, len(uia.Completed))
 	for i, s := range uia.Completed {
@@ -535,7 +536,7 @@ func parseTermsPolicies(params map[mautrix.AuthType]any) []RegisterPolicy {
 				continue
 			}
 			rawURL, _ := docMap["url"].(string)
-			if !IsWebURL(rawURL) {
+			if !mxmodel.IsWebURL(rawURL) {
 				continue
 			}
 			name, _ := docMap["name"].(string)
@@ -557,7 +558,7 @@ func parseTermsPolicies(params map[mautrix.AuthType]any) []RegisterPolicy {
 
 func registerFallbackURL(cli *mautrix.Client, uia *mautrix.RespUserInteractive, stage mautrix.AuthType) string {
 	if params, ok := uia.Params[stage].(map[string]any); ok {
-		if rawURL, _ := params["url"].(string); IsWebURL(rawURL) {
+		if rawURL, _ := params["url"].(string); mxmodel.IsWebURL(rawURL) {
 			return rawURL
 		}
 	}
@@ -577,15 +578,15 @@ func (s *Service) RegisterGuest(ctx context.Context, homeserverURL string) error
 	homeserverURL = strings.TrimSpace(homeserverURL)
 	cli, err := s.tempClient(homeserverURL)
 	if err != nil {
-		return ErrAuthEnterHomeserver
+		return mxmodel.ErrAuthEnterHomeserver
 	}
 	resp, uia, err := registerPostKind(ctx, cli, "guest", struct{}{})
 	var he mautrix.HTTPError
 	switch {
 	case errors.Is(err, mautrix.MLimitExceeded):
-		return ErrRegisterRateLimited
+		return mxmodel.ErrRegisterRateLimited
 	case uia != nil || IsGuestAccessForbidden(err) || errors.Is(err, mautrix.MForbidden) || errors.Is(err, mautrix.MUnrecognized) || errors.As(err, &he) && (he.IsStatus(http.StatusForbidden) || he.IsStatus(http.StatusNotFound)):
-		return ErrGuestRegistrationUnsupported
+		return mxmodel.ErrGuestRegistrationUnsupported
 	case err != nil:
 		return err
 	}
@@ -599,19 +600,19 @@ func (s *Service) RegisterGuest(ctx context.Context, homeserverURL string) error
 
 func (s *Service) UpgradeGuest(ctx context.Context, req RegisterRequest) error {
 	if !s.IsGuest() {
-		return ErrNotGuestAccount
+		return mxmodel.ErrNotGuestAccount
 	}
 	hs := s.client.Account.HomeserverURL
 	if supplied := strings.TrimSpace(req.HomeserverURL); supplied != "" && strings.TrimRight(supplied, "/") != strings.TrimRight(hs, "/") {
-		return ErrAuthEnterHomeserver
+		return mxmodel.ErrAuthEnterHomeserver
 	}
 	cli, err := s.tempClient(hs)
 	if err != nil {
-		return ErrAuthEnterHomeserver
+		return mxmodel.ErrAuthEnterHomeserver
 	}
 	localpart, _, err := s.client.Account.UserID.Parse()
 	if err != nil || s.client.Client.AccessToken == "" {
-		return ErrNotGuestAccount
+		return mxmodel.ErrNotGuestAccount
 	}
 	req.Username = localpart
 	transport := *cli.Client

@@ -17,6 +17,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/mxrich"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -51,7 +52,7 @@ func buildRoomAlias(raw, ownServer string) id.RoomAlias {
 // roomSettingsSections holds power-level gated interactive settings widgets
 // placed on the Room/Space Details pages.
 type roomSettingsSections struct {
-	caps            matrix.RoomSettingsCaps
+	caps            mxmodel.RoomSettingsCaps
 	editRows        []core.Node
 	joinRuleRow     core.Node
 	joinRuleLabel   func() string
@@ -64,15 +65,15 @@ type roomSettingsSections struct {
 }
 
 type roomSettingsTestHooks struct {
-	caps               func(id.RoomID) matrix.RoomSettingsCaps
+	caps               func(id.RoomID) mxmodel.RoomSettingsCaps
 	setRoomName        func(ctx context.Context, roomID id.RoomID, name string) error
 	setRoomTopic       func(ctx context.Context, roomID id.RoomID, topic mxrich.Draft) error
 	setRoomBanner      func(id.RoomID, core.File) (id.ContentURIString, error)
 	clearRoomBanner    func(id.RoomID) error
 	setJoinRule        func(id.RoomID, event.JoinRule) error
-	getPowerLevels     func(id.RoomID) matrix.RoomPowerLevelsSnapshot
-	updatePowerLevels  func(ctx context.Context, roomID id.RoomID, patch matrix.RoomPowerLevelsPatch) error
-	setPolicyServer    func(ctx context.Context, roomID id.RoomID, server string) (matrix.RoomPolicyServer, error)
+	getPowerLevels     func(id.RoomID) mxmodel.RoomPowerLevelsSnapshot
+	updatePowerLevels  func(ctx context.Context, roomID id.RoomID, patch mxmodel.RoomPowerLevelsPatch) error
+	setPolicyServer    func(ctx context.Context, roomID id.RoomID, server string) (mxmodel.RoomPolicyServer, error)
 	unsetPolicyServer  func(ctx context.Context, roomID id.RoomID) error
 	getGuestAccess     func(id.RoomID) event.GuestAccess
 	setGuestAccess     func(ctx context.Context, roomID id.RoomID, access event.GuestAccess) error
@@ -104,7 +105,7 @@ func (a *App) roomImagePickHandler(cx *core.Scope, failed func(*core.Scope, stri
 
 func (a *App) buildRoomSettingsSections(
 	cx *core.Scope,
-	d *matrix.RoomDetails,
+	d *mxmodel.RoomDetails,
 	privateChat bool,
 	banner *core.LinkedSignal[id.ContentURIString],
 	refreshDetails func(),
@@ -113,7 +114,7 @@ func (a *App) buildRoomSettingsSections(
 		return roomSettingsSections{}
 	}
 	rid := d.ID
-	var caps matrix.RoomSettingsCaps
+	var caps mxmodel.RoomSettingsCaps
 	if a.roomSettingsHooks != nil && a.roomSettingsHooks.caps != nil {
 		caps = a.roomSettingsHooks.caps(rid)
 	} else if a.matrix != nil {
@@ -272,7 +273,7 @@ func (a *App) buildRoomSettingsSections(
 					a.showErrorToast(err, locales.RoomSettingsSaveFailed(cx, format.MatrixError(locales.For(cx), err)))
 					return
 				}
-				preview := matrix.RoomTopicFromInput(newTopic)
+				preview := mxmodel.RoomTopicFromInput(newTopic)
 				savedTopic.Set(newTopic)
 				topicInput.Set(newTopic)
 				d.Topic = preview.Plain

@@ -18,6 +18,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/calls"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -56,9 +57,9 @@ func TestServerSettingsShowsDetails(t *testing.T) {
 				UnstableFeatures: []string{"org.matrix.msc3916", "org.matrix.msc4133"},
 			},
 			RTC: matrix.ServerRTC{Support: calls.RTCSupport{API: calls.RTCUnstable}, MediaChecked: true, Media: []string{"wss://media.example.org"}},
-			Capabilities: &matrix.ServerCapabilityInfo{
+			Capabilities: &mxmodel.ServerCapabilityInfo{
 				DefaultRoomVersion: "10",
-				RoomVersions:       []matrix.ServerRoomVersion{{Version: "9", Stable: true}, {Version: "10", Stable: true}, {Version: "org.matrix.msc4289", Stable: false}},
+				RoomVersions:       []mxmodel.ServerRoomVersion{{Version: "9", Stable: true}, {Version: "10", Stable: true}, {Version: "org.matrix.msc4289", Stable: false}},
 				SetDisplayName:     true,
 				UploadSizeLimit:    100 * 1024 * 1024,
 			},
@@ -185,7 +186,7 @@ func TestUserDetailsOpensServerDetails(t *testing.T) {
 		}, nil
 	})
 	openUser := func(uid id.UserID) {
-		a.userDetailsData.Set(&matrix.UserDetails{UserID: uid, DisplayName: "Bob", Abbr: "B"})
+		a.userDetailsData.Set(&mxmodel.UserDetails{UserID: uid, DisplayName: "Bob", Abbr: "B"})
 		a.userDetailsID.Set(uid)
 		app.Settle()
 	}

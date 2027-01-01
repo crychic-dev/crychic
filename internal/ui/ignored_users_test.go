@@ -13,7 +13,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
 )
@@ -35,7 +35,7 @@ func TestUserDetailsIgnoreConfirmsBeforeIgnoring(t *testing.T) {
 		}
 		return err
 	}
-	openTestUserDetails(a, app, &matrix.UserDetails{UserID: "@alice:example.org", DisplayName: "Alice", Abbr: "A"})
+	openTestUserDetails(a, app, &mxmodel.UserDetails{UserID: "@alice:example.org", DisplayName: "Alice", Abbr: "A"})
 
 	app.Press("text:Ignore")
 	app.Settle()

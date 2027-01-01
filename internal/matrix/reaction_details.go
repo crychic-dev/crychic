@@ -12,32 +12,14 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
-// ReactionSender identifies a user who reacted with a given key on a message.
-type ReactionSender struct {
-	UserID      id.UserID
-	DisplayName string
-	Abbr        string
-	AvatarMXC   id.ContentURIString
-	ColorIndex  int
-}
-
-// ReactionDetails summarizes who reacted with a key on a message and any
-// discovered MSC4459 / local image pack metadata for custom mxc:// reactions.
-type ReactionDetails struct {
-	Key        string
-	Senders    []ReactionSender
-	SourcePack *ImageSourcePackRef
-	InPersonal bool
-	Subscribed bool
-}
-
 // GetReactionDetails returns the users who reacted with key on (roomID, eventID)
 // plus MSC4459 / local image pack status for custom mxc:// reactions.
-func (s *Service) GetReactionDetails(ctx context.Context, roomID id.RoomID, eventID id.EventID, key string) ReactionDetails {
-	out := ReactionDetails{Key: key}
+func (s *Service) GetReactionDetails(ctx context.Context, roomID id.RoomID, eventID id.EventID, key string) mxmodel.ReactionDetails {
+	out := mxmodel.ReactionDetails{Key: key}
 	if s == nil || s.client == nil || s.client.DB == nil || roomID == "" || eventID == "" || key == "" {
 		return out
 	}
@@ -75,7 +57,7 @@ func (s *Service) GetReactionDetails(ctx context.Context, roomID id.RoomID, even
 		}
 		seen[ev.Sender] = struct{}{}
 		ud := s.GetUserDetails(ctx, ev.Sender, roomID)
-		sender := ReactionSender{
+		sender := mxmodel.ReactionSender{
 			UserID:      ev.Sender,
 			DisplayName: string(ev.Sender),
 			Abbr:        state.AbbrFor(string(ev.Sender)),
@@ -105,7 +87,7 @@ func (s *Service) GetReactionDetails(ctx context.Context, roomID id.RoomID, even
 				out.InPersonal = true
 			}
 			if p.RoomID != "" && out.SourcePack == nil {
-				out.SourcePack = &ImageSourcePackRef{
+				out.SourcePack = &mxmodel.ImageSourcePackRef{
 					RoomID:    p.RoomID,
 					StateKey:  p.StateKey,
 					Shortcode: em.Shortcode,
@@ -125,8 +107,8 @@ func (s *Service) GetReactionDetails(ctx context.Context, roomID id.RoomID, even
 // GetStickerEventDetails inspects a received m.sticker event to find any
 // MSC4459 or local room pack source and whether the sticker is already saved
 // in the user's personal pack or subscribed globally.
-func (s *Service) GetStickerEventDetails(ctx context.Context, roomID id.RoomID, eventID id.EventID, mxc id.ContentURIString) ReactionDetails {
-	out := ReactionDetails{Key: string(mxc)}
+func (s *Service) GetStickerEventDetails(ctx context.Context, roomID id.RoomID, eventID id.EventID, mxc id.ContentURIString) mxmodel.ReactionDetails {
+	out := mxmodel.ReactionDetails{Key: string(mxc)}
 	if s == nil || s.client == nil || s.client.DB == nil || !strings.HasPrefix(string(mxc), "mxc://") {
 		return out
 	}
@@ -152,7 +134,7 @@ func (s *Service) GetStickerEventDetails(ctx context.Context, roomID id.RoomID, 
 				out.InPersonal = true
 			}
 			if p.RoomID != "" && out.SourcePack == nil {
-				out.SourcePack = &ImageSourcePackRef{
+				out.SourcePack = &mxmodel.ImageSourcePackRef{
 					RoomID:    p.RoomID,
 					StateKey:  p.StateKey,
 					Shortcode: em.Shortcode,

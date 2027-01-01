@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 )
@@ -31,7 +32,7 @@ func TestParseRoomTopicMSC3765(t *testing.T) {
 		if got.Plain != "All about **pizza** | [Recipes](https://recipes.pizza.net)" {
 			t.Fatalf("Plain = %q", got.Plain)
 		}
-		if sub := TopicSubtitle(got.Plain, got.HTML); sub != "All about pizza | Recipes" {
+		if sub := mxmodel.TopicSubtitle(got.Plain, got.HTML); sub != "All about pizza | Recipes" {
 			t.Fatalf("TopicSubtitle = %q", sub)
 		}
 	})
@@ -94,7 +95,7 @@ func TestParseRoomTopicMSC3765(t *testing.T) {
 
 func TestBuildTopicEventContent(t *testing.T) {
 	t.Parallel()
-	c := BuildTopicEventContent(mxrich.MarkdownDraft("Hello **world**\nSecond line"))
+	c := mxmodel.BuildTopicEventContent(mxrich.MarkdownDraft("Hello **world**\nSecond line"))
 	if c.Topic != "Hello world\nSecond line" {
 		t.Fatalf("Topic = %q", c.Topic)
 	}
@@ -117,7 +118,7 @@ func TestBuildTopicEventContent(t *testing.T) {
 		t.Fatalf("round-trip = %+v", parsed)
 	}
 
-	cleared := BuildTopicEventContent(mxrich.MarkdownDraft("  \n  "))
+	cleared := mxmodel.BuildTopicEventContent(mxrich.MarkdownDraft("  \n  "))
 	if cleared.Topic != "" || cleared.ExtensibleTopic != nil {
 		t.Fatalf("cleared = %+v", cleared)
 	}
@@ -130,7 +131,7 @@ func TestBuildTopicEventContent(t *testing.T) {
 			Body:      "Spin",
 		}},
 	}}
-	withEmote := BuildTopicEventContent(mxrich.MarkdownDraft("Hi :spin:"), packs...)
+	withEmote := mxmodel.BuildTopicEventContent(mxrich.MarkdownDraft("Hi :spin:"), packs...)
 	if withEmote.ExtensibleTopic == nil || len(withEmote.ExtensibleTopic.Text) == 0 ||
 		!strings.Contains(withEmote.ExtensibleTopic.Text[0].Body, `data-mx-emoticon`) ||
 		!strings.Contains(withEmote.ExtensibleTopic.Text[0].Body, `mxc://example.org/spin`) {

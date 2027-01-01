@@ -16,13 +16,14 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
 )
 
-func publicRoomName(d matrix.DirectoryRoom) string {
+func publicRoomName(d mxmodel.DirectoryRoom) string {
 	switch {
 	case d.Name != "":
 		return d.Name
@@ -83,7 +84,7 @@ func (a *App) openGlobalSearchFor(cx *core.Scope, roomID id.RoomID, target palet
 	a.openUnjoinedTarget(cx, target.room, target.via)
 }
 
-func (a *App) openPublicRoom(cx *core.Scope, d matrix.DirectoryRoom) {
+func (a *App) openPublicRoom(cx *core.Scope, d mxmodel.DirectoryRoom) {
 	if d.Joined {
 		if d.IsSpace {
 			a.navigateSpace(d.RoomID)
@@ -774,7 +775,7 @@ func (a *App) paletteFooterBar(
 	plan func() searchPlan,
 	activate func(paletteMode),
 	canTabCommit func() bool,
-	msgOrder *core.Signal[matrix.SearchOrder],
+	msgOrder *core.Signal[mxmodel.SearchOrder],
 	openServerSettings func(),
 ) core.Node {
 	hintBtn := func(testID string, label func() string, target paletteMode) core.Node {
@@ -964,7 +965,7 @@ func (a *App) paletteFooterBar(
 									Then: func(*core.Scope) core.Node {
 										newest := func() string { return locales.GlobalSearchSortNewest(cx) }
 										relevant := func() string { return locales.GlobalSearchSortRelevant(cx) }
-										is := func(o matrix.SearchOrder) func() bool { return func() bool { return msgOrder.Get() == o } }
+										is := func(o mxmodel.SearchOrder) func() bool { return func() bool { return msgOrder.Get() == o } }
 										return a.paletteFooterSelect("global-search-sort",
 											func() string { return locales.GlobalSearchSort(cx) },
 											func() string {

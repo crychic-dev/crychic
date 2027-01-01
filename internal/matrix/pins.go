@@ -14,6 +14,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -141,7 +142,7 @@ func (s *Service) preparePins(ctx context.Context, roomID id.RoomID, paneID stri
 }
 
 func pinnedFromMessage(m *state.Message) state.PinnedMessage {
-	preview := BuildMessagePreview(m, "", true)
+	preview := mxmodel.BuildMessagePreview(m, "", true)
 	if m.IsIgnored {
 		preview = state.MessagePreview{Kind: state.PreviewIgnored}
 	} else if !preview.HasContent() {

@@ -10,7 +10,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
 )
@@ -18,7 +18,7 @@ import (
 // accountModerationBackend locks and suspends accounts as a server
 // administrator; tests replace it.
 type accountModerationBackend interface {
-	GetAccountModeration(ctx context.Context, userID id.UserID) (matrix.AccountModeration, bool, error)
+	GetAccountModeration(ctx context.Context, userID id.UserID) (mxmodel.AccountModeration, bool, error)
 	SetAccountLocked(ctx context.Context, userID id.UserID, locked bool) error
 	SetAccountSuspended(ctx context.Context, userID id.UserID, suspended bool) error
 }
@@ -42,7 +42,7 @@ func (a *App) accountModerationGroup(cx *core.Scope, userID id.UserID) core.Node
 		return nil
 	}
 	type accountStatus struct {
-		matrix.AccountModeration
+		mxmodel.AccountModeration
 		allowed bool
 	}
 	status := core.NewSignal(cx, accountStatus{})
@@ -62,7 +62,7 @@ func (a *App) accountModerationGroup(cx *core.Scope, userID id.UserID) core.Node
 		},
 	})
 
-	set := func(apply func(context.Context) error, update func(*matrix.AccountModeration), done func(*core.Scope) string) {
+	set := func(apply func(context.Context) error, update func(*mxmodel.AccountModeration), done func(*core.Scope) string) {
 		if !sameAccount() {
 			return
 		}
@@ -93,7 +93,7 @@ func (a *App) accountModerationGroup(cx *core.Scope, userID id.UserID) core.Node
 					func() bool { return status.Get().Locked }, busy.Get,
 					func(on bool) {
 						set(func(ctx context.Context) error { return api.SetAccountLocked(ctx, userID, on) },
-							func(m *matrix.AccountModeration) { m.Locked = on },
+							func(m *mxmodel.AccountModeration) { m.Locked = on },
 							func(cx *core.Scope) string {
 								if on {
 									return locales.DetailsAccountLocked(cx)
@@ -107,7 +107,7 @@ func (a *App) accountModerationGroup(cx *core.Scope, userID id.UserID) core.Node
 					func() bool { return status.Get().Suspended }, busy.Get,
 					func(on bool) {
 						set(func(ctx context.Context) error { return api.SetAccountSuspended(ctx, userID, on) },
-							func(m *matrix.AccountModeration) { m.Suspended = on },
+							func(m *mxmodel.AccountModeration) { m.Suspended = on },
 							func(cx *core.Scope) string {
 								if on {
 									return locales.DetailsAccountSuspended(cx)

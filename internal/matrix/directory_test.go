@@ -17,6 +17,7 @@ import (
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -40,7 +41,7 @@ func TestSearchRoomDirectory(t *testing.T) {
 		s.Rooms["!a:example.org"] = &state.Room{ID: "!a:example.org"}
 	})
 
-	page, err := svc.SearchRoomDirectory(context.Background(), " alpha ", "https://matrix.org/", DirectoryNetworkFilter{All: true, InstanceID: "irc"}, DirectoryAnyKind, "s0")
+	page, err := svc.SearchRoomDirectory(context.Background(), " alpha ", "https://matrix.org/", mxmodel.DirectoryNetworkFilter{All: true, InstanceID: "irc"}, DirectoryAnyKind, "s0")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +73,7 @@ func TestSearchRoomDirectoryOwnServerAndRepeatedToken(t *testing.T) {
 		_, _ = io.WriteString(w, `{"chunk":[],"next_batch":"same","total_room_count_estimate":0}`)
 	}, nil, nil)
 
-	page, err := svc.SearchRoomDirectory(context.Background(), "", "Example.org", DirectoryNetworkFilter{All: true}, DirectoryAnyKind, "same")
+	page, err := svc.SearchRoomDirectory(context.Background(), "", "Example.org", mxmodel.DirectoryNetworkFilter{All: true}, DirectoryAnyKind, "same")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +95,7 @@ func TestLookupUser(t *testing.T) {
 		_, _ = io.WriteString(w, `{"displayname":"Bob","avatar_url":"mxc://other.org/b"}`)
 	}, nil, nil)
 	u, err := svc.LookupUser(context.Background(), "@bob:other.org")
-	want := DirectoryUser{UserID: "@bob:other.org", DisplayName: "Bob", AvatarMXC: "mxc://other.org/b"}
+	want := mxmodel.DirectoryUser{UserID: "@bob:other.org", DisplayName: "Bob", AvatarMXC: "mxc://other.org/b"}
 	if err != nil || u != want {
 		t.Fatalf("u = %+v, err = %v", u, err)
 	}
@@ -120,7 +121,7 @@ func TestSearchRoomDirectoryKind(t *testing.T) {
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = io.WriteString(w, `{"chunk":[]}`)
 		}, nil, nil)
-		if _, err := svc.SearchRoomDirectory(context.Background(), "", "other.org", DirectoryNetworkFilter{}, tc.kind, ""); err != nil {
+		if _, err := svc.SearchRoomDirectory(context.Background(), "", "other.org", mxmodel.DirectoryNetworkFilter{}, tc.kind, ""); err != nil {
 			t.Fatal(err)
 		}
 		var filter struct {
@@ -139,7 +140,7 @@ func TestSearchRoomDirectoryPassesServerErrors(t *testing.T) {
 		w.WriteHeader(http.StatusForbidden)
 		_, _ = io.WriteString(w, `{"errcode":"M_FORBIDDEN","error":"Directory is private"}`)
 	}, nil, nil)
-	_, err := svc.SearchRoomDirectory(context.Background(), "x", "other.org", DirectoryNetworkFilter{}, DirectoryAnyKind, "")
+	_, err := svc.SearchRoomDirectory(context.Background(), "x", "other.org", mxmodel.DirectoryNetworkFilter{}, DirectoryAnyKind, "")
 	if !errors.Is(err, mautrix.MForbidden) {
 		t.Fatalf("err = %v, want M_FORBIDDEN", err)
 	}
@@ -157,7 +158,7 @@ func TestSearchRoomDirectoryTimeout(t *testing.T) {
 	}, nil, nil)
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
-	if _, err := svc.SearchRoomDirectory(ctx, "", "slow.example", DirectoryNetworkFilter{}, DirectoryAnyKind, ""); !errors.Is(err, ErrDirectoryTimeout) {
+	if _, err := svc.SearchRoomDirectory(ctx, "", "slow.example", mxmodel.DirectoryNetworkFilter{}, DirectoryAnyKind, ""); !errors.Is(err, mxmodel.ErrDirectoryTimeout) {
 		t.Fatalf("err = %v, want ErrDirectoryTimeout", err)
 	}
 }
@@ -185,7 +186,7 @@ func TestSearchUserDirectory(t *testing.T) {
 	if gotBody["search_term"] != "ali" || gotBody["limit"] != float64(userDirectoryLimit) {
 		t.Errorf("body = %v", gotBody)
 	}
-	want := []DirectoryUser{
+	want := []mxmodel.DirectoryUser{
 		{UserID: id.UserID("@me:example.org"), DisplayName: "Me"},
 		{UserID: id.UserID("@alice:example.org"), DisplayName: "Alice", AvatarMXC: "mxc://example.org/a"},
 	}

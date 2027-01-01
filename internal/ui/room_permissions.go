@@ -20,6 +20,7 @@ import (
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -43,17 +44,17 @@ var commonPowerLevelEventTypes = []string{
 	event.StateEncryption.Type,
 }
 
-func (a *App) roomPowerLevelsSnapshot(roomID id.RoomID) matrix.RoomPowerLevelsSnapshot {
+func (a *App) roomPowerLevelsSnapshot(roomID id.RoomID) mxmodel.RoomPowerLevelsSnapshot {
 	if a.roomSettingsHooks != nil && a.roomSettingsHooks.getPowerLevels != nil {
 		return a.roomSettingsHooks.getPowerLevels(roomID)
 	}
 	if a.matrix == nil || roomID == "" {
-		return matrix.RoomPowerLevelsSnapshot{}
+		return mxmodel.RoomPowerLevelsSnapshot{}
 	}
 	return a.matrix.GetRoomPowerLevels(context.Background(), roomID)
 }
 
-func (a *App) updateRoomPowerLevels(ctx context.Context, svc *matrix.Service, roomID id.RoomID, patch matrix.RoomPowerLevelsPatch) error {
+func (a *App) updateRoomPowerLevels(ctx context.Context, svc *matrix.Service, roomID id.RoomID, patch mxmodel.RoomPowerLevelsPatch) error {
 	if a.roomSettingsHooks != nil && a.roomSettingsHooks.updatePowerLevels != nil {
 		return a.roomSettingsHooks.updatePowerLevels(ctx, roomID, patch)
 	}
@@ -129,7 +130,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 		draftRev.Set(draftRev.GetUntracked() + 1)
 	}
 
-	resetFromSnap := func(s matrix.RoomPowerLevelsSnapshot) {
+	resetFromSnap := func(s mxmodel.RoomPowerLevelsSnapshot) {
 		snap = s
 		inviteSig.Set(strconv.Itoa(s.Invite))
 		kickSig.Set(strconv.Itoa(s.Kick))
@@ -231,7 +232,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 		return newOwn < snap.OwnPowerLevel
 	}
 
-	buildPatch := func() (matrix.RoomPowerLevelsPatch, string) {
+	buildPatch := func() (mxmodel.RoomPowerLevelsPatch, string) {
 		msgs := locales.For(cx)
 		parseInt := func(raw, fieldName string) (int, string) {
 			v, err := strconv.Atoi(strings.TrimSpace(raw))
@@ -241,7 +242,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 			return v, ""
 		}
 
-		var patch matrix.RoomPowerLevelsPatch
+		var patch mxmodel.RoomPowerLevelsPatch
 		var errStr string
 		if patch.Invite, errStr = parseInt(inviteSig.GetUntracked(), msgs.PlInvite()); errStr != "" {
 			return patch, errStr

@@ -23,6 +23,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/msc"
 	"crychic/internal/state"
 )
@@ -249,7 +250,7 @@ func TestIgnoreUserRejectsSelf(t *testing.T) {
 	t.Parallel()
 	hs := &ignoreHomeserver{}
 	svc := newIgnoreService(t, hs)
-	if err := svc.IgnoreUser(context.Background(), inviteSelf); !errors.Is(err, ErrIgnoreSelf) {
+	if err := svc.IgnoreUser(context.Background(), inviteSelf); !errors.Is(err, mxmodel.ErrIgnoreSelf) {
 		t.Fatalf("err = %v, want ErrIgnoreSelf", err)
 	}
 	if len(hs.requests) != 0 {

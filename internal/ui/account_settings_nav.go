@@ -13,7 +13,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
@@ -60,7 +60,7 @@ type subpageNav struct {
 	compactShowPage      *core.Signal[bool]
 	target               *core.Memo[settingsSubpageRoute]
 	matrixEncryptionOpen *core.Signal[bool]
-	previewPack          *core.Signal[*matrix.ImagePackSubscription]
+	previewPack          *core.Signal[*mxmodel.ImagePackSubscription]
 	selectedLicense      *core.Signal[*licenseEntry]
 }
 
@@ -70,7 +70,7 @@ func newSettingsSubpageNav(cx *core.Scope, a *App) subpageNav {
 		target:               core.NewMemo(cx, func() settingsSubpageRoute { return a.resolveSettingsTarget(a.settingsTab.Get()) }),
 		compactShowPage:      a.settingsShowPage,
 		matrixEncryptionOpen: core.NewSignal(cx, false),
-		previewPack:          core.NewSignal[*matrix.ImagePackSubscription](cx, nil),
+		previewPack:          core.NewSignal[*mxmodel.ImagePackSubscription](cx, nil),
 		selectedLicense:      core.NewSignal[*licenseEntry](cx, nil),
 	}
 }

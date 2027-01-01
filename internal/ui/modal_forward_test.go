@@ -14,7 +14,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -218,7 +218,7 @@ func TestForwardDialog(t *testing.T) {
 	if c.to != "!there:example.org" || c.from != "!here:example.org" || !slices.Equal(c.events, []id.EventID{"$text"}) {
 		t.Fatalf("forward call = %+v", c)
 	}
-	results <- matrix.ErrForwardTooLarge
+	results <- mxmodel.ErrForwardTooLarge
 	waitUntil(t, app, "error line", func() bool {
 		return app.Exists("text:This message is too large to forward")
 	})

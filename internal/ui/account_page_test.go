@@ -10,18 +10,19 @@ import (
 
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/identity"
+	"crychic/internal/matrix/mxmodel"
 )
 
-func managedAt(mgmt *matrix.AccountManagement) func(*App) {
+func managedAt(mgmt *mxmodel.AccountManagement) func(*App) {
 	return func(a *App) {
-		a.accountManagementFn = func(context.Context) (*matrix.AccountManagement, error) { return mgmt, nil }
+		a.accountManagementFn = func(context.Context) (*mxmodel.AccountManagement, error) { return mgmt, nil }
 	}
 }
 
 func TestAccountPageOpensManagement(t *testing.T) {
-	a, app := newAccountTestApp(t, managedAt(&matrix.AccountManagement{
+	a, app := newAccountTestApp(t, managedAt(&mxmodel.AccountManagement{
 		URI:     "https://auth.example.org/account",
-		Actions: []matrix.AccountManagementAction{matrix.AccountManagementActionProfile, matrix.AccountManagementActionAccountDeactivate},
+		Actions: []mxmodel.AccountManagementAction{matrix.AccountManagementActionProfile, matrix.AccountManagementActionAccountDeactivate},
 	}))
 	waitUntil(t, app, "account checked", func() bool { return a.accountVia() != nil })
 	requireTexts(t, app, "Manage Account", "auth.example.org", "Deactivate Account")
@@ -40,7 +41,7 @@ func TestAccountPageOpensManagement(t *testing.T) {
 
 func TestAccountControlsHiddenForAccountPage(t *testing.T) {
 	f := newFakeThreePIDs(identity.ThreePID{Medium: identity.ThreePIDEmail, Address: "alice@example.org"})
-	a, app := newAccountTestApp(t, withThreePIDs(f), managedAt(&matrix.AccountManagement{URI: "https://auth.example.org/account"}))
+	a, app := newAccountTestApp(t, withThreePIDs(f), managedAt(&mxmodel.AccountManagement{URI: "https://auth.example.org/account"}))
 	waitUntil(t, app, "account checked", func() bool { return a.accountVia() != nil })
 	app.Settle()
 	for _, id := range []string{
@@ -69,7 +70,7 @@ func TestAccountControlsHiddenForAccountPage(t *testing.T) {
 }
 
 func TestAccountPageWithoutURI(t *testing.T) {
-	a, app := newAccountTestApp(t, managedAt(&matrix.AccountManagement{}))
+	a, app := newAccountTestApp(t, managedAt(&mxmodel.AccountManagement{}))
 	waitUntil(t, app, "account checked", func() bool { return a.accountVia() != nil })
 	requireTexts(t, app, "Account Managed by Your Server")
 	if app.Exists("id:account-manage") {

@@ -15,6 +15,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -44,7 +45,7 @@ func TestConvertEventUnsupportedAndFallbackText(t *testing.T) {
 		if msg.AcceptsEdits() {
 			t.Fatal("unsupported placeholder must not accept edits")
 		}
-		prev := BuildMessagePreview(msg, "@me:example.org", false)
+		prev := mxmodel.BuildMessagePreview(msg, "@me:example.org", false)
 		if prev.Kind != state.PreviewUnsupported || prev.Text != "org.matrix.msc3381.poll.start" {
 			t.Fatalf("preview = %+v, want PreviewUnsupported with type", prev)
 		}
@@ -114,7 +115,7 @@ func TestConvertEventUnsupportedAndFallbackText(t *testing.T) {
 				if msg == nil || msg.UnsupportedType != "" || msg.Body != tc.want {
 					t.Fatalf("got %+v, want Body=%q UnsupportedType=\"\"", msg, tc.want)
 				}
-				prev := BuildMessagePreview(msg, "@me:example.org", false)
+				prev := mxmodel.BuildMessagePreview(msg, "@me:example.org", false)
 				if prev.Kind != state.PreviewText {
 					t.Fatalf("preview = %+v, want PreviewText", prev)
 				}

@@ -11,6 +11,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 )
 
 // reportRequest always sends "reason": the room and user report endpoints
@@ -60,7 +61,7 @@ func classifyReportError(err error) error {
 		return nil
 	}
 	if mxerr.IsEndpointUnsupported(err) {
-		return ErrReportUnsupported
+		return mxmodel.ErrReportUnsupported
 	}
 	return err
 }

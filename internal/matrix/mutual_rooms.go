@@ -18,11 +18,13 @@ import (
 	"crychic/internal/hicli/database"
 	"crychic/internal/matrix/lru"
 	"crychic/internal/matrix/mxerr"
+
 	"golang.org/x/sync/singleflight"
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/msc"
 	"crychic/internal/state"
 )
@@ -40,24 +42,24 @@ type mutualRoomsCache struct {
 	group singleflight.Group
 	mu    sync.Mutex
 	// fresh holds results within TTL so repeat opens skip network fetches.
-	fresh *lru.Cache[id.UserID, *MutualRoomsResult]
+	fresh *lru.Cache[id.UserID, *mxmodel.MutualRoomsResult]
 	// last keeps the previous result past TTL so the card shows it at once
 	// while a background refresh runs.
-	last *lru.Cache[id.UserID, *MutualRoomsResult]
+	last *lru.Cache[id.UserID, *mxmodel.MutualRoomsResult]
 }
 
-func cloneMutualRoomsResult(r *MutualRoomsResult) *MutualRoomsResult {
+func cloneMutualRoomsResult(r *mxmodel.MutualRoomsResult) *mxmodel.MutualRoomsResult {
 	if r == nil {
 		return nil
 	}
-	return &MutualRoomsResult{
+	return &mxmodel.MutualRoomsResult{
 		Rooms:        slices.Clone(r.Rooms),
 		TotalCount:   r.TotalCount,
 		FromFallback: r.FromFallback,
 	}
 }
 
-func (c *mutualRoomsCache) get(userID id.UserID) (*MutualRoomsResult, bool) {
+func (c *mutualRoomsCache) get(userID id.UserID) (*mxmodel.MutualRoomsResult, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.fresh != nil {
@@ -73,7 +75,7 @@ func (c *mutualRoomsCache) get(userID id.UserID) (*MutualRoomsResult, bool) {
 	return nil, false
 }
 
-func (c *mutualRoomsCache) put(userID id.UserID, res *MutualRoomsResult) {
+func (c *mutualRoomsCache) put(userID id.UserID, res *mxmodel.MutualRoomsResult) {
 	if res == nil {
 		return
 	}
@@ -81,10 +83,10 @@ func (c *mutualRoomsCache) put(userID id.UserID, res *MutualRoomsResult) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.fresh == nil {
-		c.fresh = lru.NewTTL[id.UserID, *MutualRoomsResult](mutualRoomsCacheMax, mutualRoomsCacheTTL)
+		c.fresh = lru.NewTTL[id.UserID, *mxmodel.MutualRoomsResult](mutualRoomsCacheMax, mutualRoomsCacheTTL)
 	}
 	if c.last == nil {
-		c.last = lru.New[id.UserID, *MutualRoomsResult](mutualRoomsCacheMax)
+		c.last = lru.New[id.UserID, *mxmodel.MutualRoomsResult](mutualRoomsCacheMax)
 	}
 	c.fresh.Put(userID, stored, 0)
 	c.last.Put(userID, stored, 0)
@@ -105,30 +107,11 @@ func (c *mutualRoomsCache) clear() {
 // 999-parameter bind limit (3 parameters per RoomStateGUID).
 const mutualRoomsDBBatchSize = 200
 
-// MutualRoom holds resolved display metadata for a room shared with another user.
-type MutualRoom struct {
-	RoomID      id.RoomID
-	Name        string
-	Abbr        string
-	AvatarMXC   id.ContentURIString
-	ColorIndex  int
-	IsSpace     bool
-	IsDM        bool
-	IsEncrypted bool
-}
-
-// MutualRoomsResult holds the resolved mutual rooms shared with a user.
-type MutualRoomsResult struct {
-	Rooms        []MutualRoom
-	TotalCount   int
-	FromFallback bool
-}
-
 // CachedMutualRooms returns the last known mutual rooms for userID. fresh is
 // true when the entry is within TTL and no network refresh is needed.
-func (s *Service) CachedMutualRooms(userID id.UserID) (*MutualRoomsResult, bool) {
+func (s *Service) CachedMutualRooms(userID id.UserID) (*mxmodel.MutualRoomsResult, bool) {
 	if s == nil || userID == "" || s.isSelfUserID(userID) {
-		return &MutualRoomsResult{}, true
+		return &mxmodel.MutualRoomsResult{}, true
 	}
 	return s.mutualRooms.get(userID)
 }
@@ -137,9 +120,9 @@ func (s *Service) CachedMutualRooms(userID id.UserID) (*MutualRoomsResult, bool)
 // mutual_rooms pagination, falling back to locally known shared rooms when the
 // homeserver does not implement the endpoint. Spaces are excluded so the list
 // and count match Crychic's room list conventions.
-func (s *Service) GetMutualRooms(ctx context.Context, userID id.UserID) (*MutualRoomsResult, error) {
+func (s *Service) GetMutualRooms(ctx context.Context, userID id.UserID) (*mxmodel.MutualRoomsResult, error) {
 	if userID == "" || s.isSelfUserID(userID) {
-		return &MutualRoomsResult{}, nil
+		return &mxmodel.MutualRoomsResult{}, nil
 	}
 	if s.client == nil || s.client.Client == nil {
 		return nil, mxerr.ErrClientUnavailable
@@ -158,11 +141,11 @@ func (s *Service) GetMutualRooms(ctx context.Context, userID id.UserID) (*Mutual
 	if err != nil {
 		return nil, err
 	}
-	res, _ := value.(*MutualRoomsResult)
+	res, _ := value.(*mxmodel.MutualRoomsResult)
 	return cloneMutualRoomsResult(res), nil
 }
 
-func (s *Service) fetchMutualRooms(ctx context.Context, userID id.UserID) (*MutualRoomsResult, error) {
+func (s *Service) fetchMutualRooms(ctx context.Context, userID id.UserID) (*mxmodel.MutualRoomsResult, error) {
 	cli := s.client.Client
 	var roomIDs []id.RoomID
 	seenRooms := make(map[id.RoomID]struct{})
@@ -255,9 +238,9 @@ func isMutualRoomsUnsupported(cli *mautrix.Client, err error) bool {
 
 // localMutualRooms collects shared non-space rooms known locally from the
 // in-memory store and hicli's CurrentState database table.
-func (s *Service) localMutualRooms(ctx context.Context, userID id.UserID) *MutualRoomsResult {
+func (s *Service) localMutualRooms(ctx context.Context, userID id.UserID) *mxmodel.MutualRoomsResult {
 	if s.store == nil {
-		return &MutualRoomsResult{FromFallback: true}
+		return &mxmodel.MutualRoomsResult{FromFallback: true}
 	}
 
 	matched := make(map[id.RoomID]struct{})
@@ -333,9 +316,9 @@ func (s *Service) localMutualRooms(ctx context.Context, userID id.UserID) *Mutua
 	return s.resolveMutualRooms(ctx, roomIDs, true)
 }
 
-func (s *Service) resolveMutualRooms(ctx context.Context, roomIDs []id.RoomID, fromFallback bool) *MutualRoomsResult {
+func (s *Service) resolveMutualRooms(ctx context.Context, roomIDs []id.RoomID, fromFallback bool) *mxmodel.MutualRoomsResult {
 	if len(roomIDs) == 0 {
-		return &MutualRoomsResult{FromFallback: fromFallback}
+		return &mxmodel.MutualRoomsResult{FromFallback: fromFallback}
 	}
 
 	type storeSnapshot struct {
@@ -371,10 +354,10 @@ func (s *Service) resolveMutualRooms(ctx context.Context, roomIDs []id.RoomID, f
 		})
 	}
 
-	rooms := make([]MutualRoom, 0, len(roomIDs))
+	rooms := make([]mxmodel.MutualRoom, 0, len(roomIDs))
 	for _, rid := range roomIDs {
 		snap := snaps[rid]
-		mr := MutualRoom{
+		mr := mxmodel.MutualRoom{
 			RoomID:      rid,
 			Name:        snap.name,
 			Abbr:        snap.abbr,
@@ -428,7 +411,7 @@ func (s *Service) resolveMutualRooms(ctx context.Context, roomIDs []id.RoomID, f
 		rooms = append(rooms, mr)
 	}
 
-	slices.SortFunc(rooms, func(a, b MutualRoom) int {
+	slices.SortFunc(rooms, func(a, b mxmodel.MutualRoom) int {
 		aRaw := a.Name == string(a.RoomID)
 		bRaw := b.Name == string(b.RoomID)
 		if aRaw != bRaw {
@@ -443,7 +426,7 @@ func (s *Service) resolveMutualRooms(ctx context.Context, roomIDs []id.RoomID, f
 		return cmp.Compare(a.RoomID, b.RoomID)
 	})
 
-	return &MutualRoomsResult{
+	return &mxmodel.MutualRoomsResult{
 		Rooms:        rooms,
 		TotalCount:   len(rooms),
 		FromFallback: fromFallback,

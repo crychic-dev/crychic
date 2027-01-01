@@ -17,6 +17,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -236,7 +237,7 @@ func TestLocalizedSlashCommandsAndErrors(t *testing.T) {
 	en := locales.In("en")
 	zh := locales.In("zh-Hans")
 
-	for _, cmd := range matrix.SlashCommands {
+	for _, cmd := range mxmodel.SlashCommands {
 		enUsage, enDesc := SlashCommandMeta(en, cmd.Name)
 		zhUsage, zhDesc := SlashCommandMeta(zh, cmd.Name)
 		if enDesc == "" || zhDesc == "" || zhDesc == enDesc {
@@ -254,7 +255,7 @@ func TestLocalizedSlashCommandsAndErrors(t *testing.T) {
 			t.Fatalf("local command /%s missing translation: en=%q zh=%q", cmd.Command, enDesc, zhDesc)
 		}
 	}
-	if got := MatrixError(en, &matrix.CommandError{Kind: matrix.CmdErrUsage, Cmd: "upgraderoom"}); got != "Usage: /upgraderoom" {
+	if got := MatrixError(en, &mxmodel.CommandError{Kind: mxmodel.CmdErrUsage, Cmd: "upgraderoom"}); got != "Usage: /upgraderoom" {
 		t.Fatalf("en upgraderoom usage err = %q, want %q", got, "Usage: /upgraderoom")
 	}
 
@@ -262,16 +263,16 @@ func TestLocalizedSlashCommandsAndErrors(t *testing.T) {
 	if got := CommandFeedback(zh, matrix.CommandResult{FeedbackKind: matrix.CmdFeedbackKicked, FeedbackTarget: "@bob:ex"}); got != "已移出 @bob:ex" {
 		t.Fatalf("zh kick feedback = %q", got)
 	}
-	if got := MatrixError(zh, &matrix.CommandError{Kind: matrix.CmdErrUsage, Cmd: "kick"}); got != "用法：/kick <@用户:服务器> [原因]" {
+	if got := MatrixError(zh, &mxmodel.CommandError{Kind: mxmodel.CmdErrUsage, Cmd: "kick"}); got != "用法：/kick <@用户:服务器> [原因]" {
 		t.Fatalf("zh usage err = %q", got)
 	}
-	if got := MatrixError(zh, &matrix.CommandError{Kind: matrix.CmdErrUnknown, Cmd: "nope"}); !strings.Contains(got, "/nope 不是命令") {
+	if got := MatrixError(zh, &mxmodel.CommandError{Kind: mxmodel.CmdErrUnknown, Cmd: "nope"}); !strings.Contains(got, "/nope 不是命令") {
 		t.Fatalf("zh unknown cmd err = %q", got)
 	}
-	if got := MatrixError(zh, matrix.ErrNothingToRepeat); got != "没有可以复读的消息" {
+	if got := MatrixError(zh, mxmodel.ErrNothingToRepeat); got != "没有可以复读的消息" {
 		t.Fatalf("zh nothing-to-repeat err = %q", got)
 	}
-	if got := MatrixError(zh, &matrix.AuthServerError{Kind: matrix.AuthServerNoLoginMethod, Server: "example.org"}); got != "example.org 未提供支持的登录方式" {
+	if got := MatrixError(zh, &mxmodel.AuthServerError{Kind: mxmodel.AuthServerNoLoginMethod, Server: "example.org"}); got != "example.org 未提供支持的登录方式" {
 		t.Fatalf("zh auth server err = %q", got)
 	}
 	// Homeserver error text passes through verbatim.
@@ -286,17 +287,17 @@ func TestMatrixErrorsLocalized(t *testing.T) {
 		err  error
 		want func(locales.Messages) string
 	}{
-		{matrix.ErrInviteBlocked, locales.Messages.ErrInviteBlocked},
+		{mxmodel.ErrInviteBlocked, locales.Messages.ErrInviteBlocked},
 		{matrix.ErrGuestAccessForbidden, locales.Messages.ErrGuestAccessForbidden},
-		{matrix.ErrGuestRegistrationUnsupported, locales.Messages.ErrGuestRegistrationUnsupported},
-		{matrix.ErrNotGuestAccount, locales.Messages.ErrNotGuestAccount},
-		{matrix.ErrRegisterUnsupported, locales.Messages.ErrRegisterUnsupported},
-		{matrix.ErrUsernameInUse, locales.Messages.ErrUsernameInUse},
-		{matrix.ErrUsernameInvalid, locales.Messages.ErrUsernameInvalid},
-		{matrix.ErrUsernameExclusive, locales.Messages.ErrUsernameExclusive},
-		{matrix.ErrRegisterRateLimited, locales.Messages.ErrRegisterRateLimited},
-		{matrix.ErrRegisterTokenRequired, locales.Messages.ErrRegisterTokenRequired},
-		{matrix.ErrRegisterNoSupportedFlow, locales.Messages.ErrRegisterNoSupportedFlow},
+		{mxmodel.ErrGuestRegistrationUnsupported, locales.Messages.ErrGuestRegistrationUnsupported},
+		{mxmodel.ErrNotGuestAccount, locales.Messages.ErrNotGuestAccount},
+		{mxmodel.ErrRegisterUnsupported, locales.Messages.ErrRegisterUnsupported},
+		{mxmodel.ErrUsernameInUse, locales.Messages.ErrUsernameInUse},
+		{mxmodel.ErrUsernameInvalid, locales.Messages.ErrUsernameInvalid},
+		{mxmodel.ErrUsernameExclusive, locales.Messages.ErrUsernameExclusive},
+		{mxmodel.ErrRegisterRateLimited, locales.Messages.ErrRegisterRateLimited},
+		{mxmodel.ErrRegisterTokenRequired, locales.Messages.ErrRegisterTokenRequired},
+		{mxmodel.ErrRegisterNoSupportedFlow, locales.Messages.ErrRegisterNoSupportedFlow},
 		{&uia.WeakPasswordError{}, locales.Messages.AccountPasswordWeak},
 		{&uia.WeakPasswordError{Reason: "too short"}, func(msgs locales.Messages) string { return msgs.AccountPasswordWeakReason("too short") }},
 	} {

@@ -29,6 +29,7 @@ var forbidden = map[string][]string{
 	"hicli":            {"custody", "matrix", "ui"},
 	"custody":          {"state", "matrix", "ui"},
 	"matrix":           {"translation", "transcription", "ui"},
+	"matrix/mxmodel":   {"config", "cache", "custody", "dbguard", "hicli", "rtc", "ui"},
 	"transcription":    {"config", "cache", "state", "hicli", "matrix", "ui"},
 	"mediacodec":       {"config", "cache", "state", "hicli", "matrix", "ui", "rtc", "voicemsg"},
 	"mediacodec/pixel": {"config", "cache", "state", "hicli", "matrix", "ui", "rtc", "voicemsg"},
@@ -38,7 +39,7 @@ var forbidden = map[string][]string{
 }
 
 // matrixFeatures is ordered from dependencies to their consumers.
-var matrixFeatures = []string{"matrix/mxerr", "matrix/lru", "matrix/delayed", "matrix/uia", "matrix/media", "matrix/conn", "matrix/identity", "matrix/trust", "matrix/presence", "matrix/sticky", "matrix/roomstate", "matrix/calls"}
+var matrixFeatures = []string{"matrix/mxmodel", "matrix/mxerr", "matrix/lru", "matrix/delayed", "matrix/uia", "matrix/media", "matrix/conn", "matrix/identity", "matrix/trust", "matrix/presence", "matrix/sticky", "matrix/roomstate", "matrix/calls"}
 
 // mediaCodecOwner is the one package, with its subpackages, whose
 // production code may import the codecs in mediaCodecImports; every other package goes through it, so

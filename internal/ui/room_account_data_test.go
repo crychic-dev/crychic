@@ -12,6 +12,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 )
 
 func TestRoomDetailsShowsRoomAccountData(t *testing.T) {
@@ -19,17 +20,17 @@ func TestRoomDetailsShowsRoomAccountData(t *testing.T) {
 	a, app := newServerSettingsTestApp(t, func(context.Context, string) (matrix.ServerInfo, error) {
 		return matrix.ServerInfo{}, nil
 	})
-	a.getRoomAccountDataFn = func(_ context.Context, roomID id.RoomID) (*matrix.AccountDataSource, error) {
+	a.getRoomAccountDataFn = func(_ context.Context, roomID id.RoomID) (*mxmodel.AccountDataSource, error) {
 		if roomID != room {
 			t.Errorf("room account data requested for %s", roomID)
 		}
-		return &matrix.AccountDataSource{Entries: []matrix.AccountDataEntry{
+		return &mxmodel.AccountDataSource{Entries: []mxmodel.AccountDataEntry{
 			{Type: "m.fully_read", Content: "{\n  \"event_id\": \"$read\"\n}"},
 			{Type: "m.tag", Content: "{\n  \"tags\": {}\n}"},
 		}}, nil
 	}
 	a.postToRoot(func(*core.Scope) {
-		a.detailsData.Set(&matrix.RoomDetails{ID: room, Name: "Room", Abbr: "R"})
+		a.detailsData.Set(&mxmodel.RoomDetails{ID: room, Name: "Room", Abbr: "R"})
 		a.detailsRoom.Set(room)
 	})
 	app.Settle()

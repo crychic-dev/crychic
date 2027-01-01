@@ -18,6 +18,7 @@ import (
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -102,7 +103,7 @@ func (a *App) openRemoveSpaceChild(initial spaceChildRemoval) {
 					}
 			},
 			OnError: func(err error) bool {
-				if errors.Is(err, matrix.ErrSpaceMembersStillAdmitted) {
+				if errors.Is(err, mxmodel.ErrSpaceMembersStillAdmitted) {
 					t := ctl.Target()
 					a.showToast(locales.SpaceMembersStillAdmitted(cx, t.RoomName, t.SpaceName))
 					ctl.Dismiss()

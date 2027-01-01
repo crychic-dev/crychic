@@ -11,7 +11,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
@@ -33,7 +33,7 @@ type messageSearch struct {
 	run func(from string)
 }
 
-func (a *App) newMessageSearch(cx *core.Scope, plan func() searchPlan, scope func() messageScope, order func() matrix.SearchOrder) *messageSearch {
+func (a *App) newMessageSearch(cx *core.Scope, plan func() searchPlan, scope func() messageScope, order func() mxmodel.SearchOrder) *messageSearch {
 	m := &messageSearch{
 		hits:    core.NewSignalFunc[[]state.SearchHit](cx, nil, nil),
 		loading: core.NewSignal(cx, false),
@@ -45,7 +45,7 @@ func (a *App) newMessageSearch(cx *core.Scope, plan func() searchPlan, scope fun
 	cx.Effect(func() {
 		p := plan()
 		var sc messageScope
-		var ord matrix.SearchOrder
+		var ord mxmodel.SearchOrder
 		var onServer bool
 		if p.messages {
 			sc = scope()

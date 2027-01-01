@@ -15,6 +15,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/hicli/database"
+	"crychic/internal/matrix/mxmodel"
 )
 
 func TestMXCFromCacheKey(t *testing.T) {
@@ -115,22 +116,22 @@ func TestMediaCacheUsageSortsByKindAndRoom(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := [CachedMediaKinds]MediaUsage{
-		CachedPhotos:   {2, 500},
-		CachedVideos:   {3, 1027},
-		CachedStickers: {2, 33},
-		CachedAvatars:  {2, 14},
-		CachedOther:    {2, 24},
+	want := [mxmodel.CachedMediaKinds]mxmodel.MediaUsage{
+		mxmodel.CachedPhotos:   {Count: 2, Bytes: 500},
+		mxmodel.CachedVideos:   {Count: 3, Bytes: 1027},
+		mxmodel.CachedStickers: {Count: 2, Bytes: 33},
+		mxmodel.CachedAvatars:  {Count: 2, Bytes: 14},
+		mxmodel.CachedOther:    {Count: 2, Bytes: 24},
 	}
 	if usage.Kinds != want {
 		t.Fatalf("kinds = %+v\nwant  %+v", usage.Kinds, want)
 	}
-	if usage.Total != (MediaUsage{11, 1598}) || usage.Limit != svc.cache.MaxBytes() {
+	if usage.Total != (mxmodel.MediaUsage{Count: 11, Bytes: 1598}) || usage.Limit != svc.cache.MaxBytes() {
 		t.Fatalf("total = %+v, limit %d", usage.Total, usage.Limit)
 	}
-	wantRooms := []RoomMediaUsage{
-		{roomA, MediaUsage{4, 1520}},
-		{roomB, MediaUsage{4, 537}},
+	wantRooms := []mxmodel.RoomMediaUsage{
+		{RoomID: roomA, MediaUsage: mxmodel.MediaUsage{Count: 4, Bytes: 1520}},
+		{RoomID: roomB, MediaUsage: mxmodel.MediaUsage{Count: 4, Bytes: 537}},
 	}
 	if fmt.Sprint(usage.Rooms) != fmt.Sprint(wantRooms) {
 		t.Fatalf("rooms = %+v\nwant  %+v", usage.Rooms, wantRooms)
@@ -143,7 +144,7 @@ func TestMediaCacheUsageSortsByKindAndRoom(t *testing.T) {
 	if _, ok, _ := svc.cache.MediaFile(ctx, "file:mxc://x/video"); ok {
 		t.Fatal("video file survived clearing its room")
 	}
-	freed, err = svc.ClearCachedMediaKind(ctx, CachedAvatars)
+	freed, err = svc.ClearCachedMediaKind(ctx, mxmodel.CachedAvatars)
 	if err != nil || freed != 14 {
 		t.Fatalf("ClearCachedMediaKind(avatars) = %d, %v; want 14", freed, err)
 	}
@@ -151,7 +152,7 @@ func TestMediaCacheUsageSortsByKindAndRoom(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if usage.Total != (MediaUsage{5, 64}) || len(usage.Rooms) != 1 || usage.Rooms[0].RoomID != roomB {
+	if usage.Total != (mxmodel.MediaUsage{Count: 5, Bytes: 64}) || len(usage.Rooms) != 1 || usage.Rooms[0].RoomID != roomB {
 		t.Fatalf("after clearing: total %+v, rooms %+v", usage.Total, usage.Rooms)
 	}
 }

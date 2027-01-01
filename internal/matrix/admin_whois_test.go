@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"maunium.net/go/mautrix"
+
+	"crychic/internal/matrix/mxmodel"
 )
 
 func whoisServer(t *testing.T, status int, reply string) (*mautrix.Client, *string) {
@@ -47,7 +49,7 @@ func TestAdminWhois(t *testing.T) {
 	if *path != "GET /_matrix/client/v3/admin/whois/@bob:example.org" {
 		t.Fatalf("request = %s", *path)
 	}
-	want := []WhoisSession{
+	want := []mxmodel.WhoisSession{
 		{DeviceID: "NEW", IP: "10.0.0.3", LastSeen: time.UnixMilli(5000), UserAgent: "c"},
 		{DeviceID: "OLD", IP: "10.0.0.1", LastSeen: time.UnixMilli(1000), UserAgent: "a"},
 		{DeviceID: "IDLE"},

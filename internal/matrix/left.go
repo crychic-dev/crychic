@@ -5,14 +5,12 @@ package matrix
 
 import (
 	"context"
-	"errors"
 
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 )
-
-var ErrRoomNotLeft = errors.New("room has not been left")
 
 func (s *Service) LeaveAndForgetRoom(ctx context.Context, rid id.RoomID) error {
 	if err := s.LeaveRoom(ctx, rid); err != nil {
@@ -29,7 +27,7 @@ func (s *Service) ForgetRoom(ctx context.Context, rid id.RoomID) error {
 		return mxerr.ErrClientUnavailable
 	}
 	if !s.store.IsLeftRoom(rid) {
-		return ErrRoomNotLeft
+		return mxmodel.ErrRoomNotLeft
 	}
 	if s.ServerCapabilities().ForgetForcedUponLeave {
 		return s.client.PurgeLeftRoom(ctx, rid)

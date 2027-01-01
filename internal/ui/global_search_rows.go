@@ -10,8 +10,8 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxlink"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -182,11 +182,11 @@ type paletteRow struct {
 	section paletteSection
 	room    state.Room
 	left    bool
-	public  matrix.DirectoryRoom
+	public  mxmodel.DirectoryRoom
 	target  paletteTarget
 	// preview is the summary of the target room, nil until it loads.
 	preview *state.SpaceChildRoom
-	user    matrix.DirectoryUser
+	user    mxmodel.DirectoryUser
 	// address is the email address or phone number user was found by.
 	address string
 	hit     state.SearchHit
@@ -256,13 +256,13 @@ type paletteInput struct {
 	mode       paletteMode
 	text       string
 	preview    *state.SpaceChildRoom
-	targetUser *matrix.DirectoryUser
+	targetUser *mxmodel.DirectoryUser
 	rooms      []state.Room
-	local      []matrix.DirectoryUser
-	found      []matrix.DirectoryUser
+	local      []mxmodel.DirectoryUser
+	found      []mxmodel.DirectoryUser
 	people     paletteStatus
 	threePID   paletteThreePIDRows
-	public     []matrix.DirectoryRoom
+	public     []mxmodel.DirectoryRoom
 	publicNext bool
 	directory  paletteStatus
 	hits       []state.SearchHit
@@ -284,7 +284,7 @@ func (plan searchPlan) rows(in paletteInput) []paletteRow {
 		listedRooms[r.ID] = true
 		rows = append(rows, paletteRow{kind: paletteRoomRow, section: section, room: r, target: t})
 	}
-	addUser := func(u matrix.DirectoryUser) {
+	addUser := func(u mxmodel.DirectoryUser) {
 		if u.UserID == "" || listedUsers[u.UserID] {
 			return
 		}
@@ -319,7 +319,7 @@ func (plan searchPlan) rows(in paletteInput) []paletteRow {
 	}
 	addTargetUser := func() {
 		if t := plan.target; t != nil && t.user != "" {
-			u := matrix.DirectoryUser{UserID: t.user}
+			u := mxmodel.DirectoryUser{UserID: t.user}
 			if in.targetUser != nil {
 				u = *in.targetUser
 			}

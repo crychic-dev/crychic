@@ -28,6 +28,7 @@ import (
 	"crychic/internal/matrix/lru"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/matrix/mxlink"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/msc"
 	"crychic/internal/state"
 )
@@ -390,7 +391,7 @@ func (s *Service) fetchURLPreview(ctx context.Context, rawURL string) (*state.Li
 	var preview *state.LinkPreview
 	switch {
 	case err == nil:
-		preview = linkPreviewFromEvent(resp, rawURL)
+		preview = mxmodel.LinkPreviewFromEvent(resp, rawURL)
 	case !isPreviewMiss(err):
 		s.linkPreviews.recordFailure(rawURL, err)
 		return nil, err
@@ -509,10 +510,10 @@ func parseBundledLinkPreview(raw []byte) *state.LinkPreview {
 	}
 	for i := range bundled {
 		b := &bundled[i]
-		if !IsWebURL(b.MatchedURL) {
+		if !mxmodel.IsWebURL(b.MatchedURL) {
 			continue
 		}
-		if p := LinkPreviewState(b); p != nil {
+		if p := mxmodel.LinkPreviewState(b); p != nil {
 			return p
 		}
 	}
@@ -527,36 +528,13 @@ func previewCandidateURL(msgType, body string) string {
 	default:
 		return ""
 	}
-	for _, loc := range PlainURLRe.FindAllStringIndex(body, -1) {
+	for _, loc := range mxmodel.PlainURLRe.FindAllStringIndex(body, -1) {
 		raw := body[loc[0]:loc[1]]
 		if u, err := url.Parse(raw); err == nil && u.Host != "" && !mxlink.IsPermalinkURL(u) {
 			return raw
 		}
 	}
 	return ""
-}
-
-// linkPreviewFromEvent keeps a preview only when it has text to show; an
-// image alone does not tell the reader what the link is.
-func linkPreviewFromEvent(p *event.LinkPreview, matchedURL string) *state.LinkPreview {
-	if p == nil {
-		return nil
-	}
-	title := strings.TrimSpace(p.Title)
-	desc := strings.TrimSpace(p.Description)
-	if title == "" && desc == "" {
-		return nil
-	}
-	return &state.LinkPreview{
-		URL:         matchedURL,
-		Title:       title,
-		Description: desc,
-		SiteName:    strings.TrimSpace(p.SiteName),
-		ImageMXC:    p.ImageURL,
-		ImageMime:   p.ImageType,
-		ImageWidth:  int(p.ImageWidth),
-		ImageHeight: int(p.ImageHeight),
-	}
 }
 
 const rehostedPreviewImagesMax = 64
@@ -571,20 +549,4 @@ type rehostedImage struct {
 	file *event.EncryptedFileInfo
 	mime string
 	w, h int
-}
-
-// LinkPreviewState converts a bundled preview for display.
-func LinkPreviewState(b *event.BeeperLinkPreview) *state.LinkPreview {
-	if b == nil {
-		return nil
-	}
-	p := linkPreviewFromEvent(&b.LinkPreview, b.MatchedURL)
-	if p == nil {
-		return nil
-	}
-	if enc := b.ImageEncryption; enc != nil && enc.URL != "" {
-		p.ImageFile = enc
-		p.ImageMXC = enc.URL
-	}
-	return p
 }

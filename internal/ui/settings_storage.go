@@ -16,6 +16,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
@@ -34,7 +35,7 @@ const (
 // storageUsage is the media cache breakdown the Storage page shows.
 type storageUsage struct {
 	status storageUsageStatus
-	usage  matrix.MediaCacheUsage
+	usage  mxmodel.MediaCacheUsage
 	// allAccountsBytes is the cache size of every account together, set
 	// when more than one is signed in.
 	allAccountsBytes int64
@@ -44,7 +45,7 @@ type storageUsage struct {
 // historyStorageUsage is the message history breakdown the Storage page shows.
 type historyStorageUsage struct {
 	status           storageUsageStatus
-	usage            matrix.HistoryCacheUsage
+	usage            mxmodel.HistoryCacheUsage
 	allAccountsBytes int64
 	accountCount     int
 }
@@ -82,20 +83,20 @@ func newStorageState(cx *core.Scope) *storageState {
 // storageKind is one kind of cached media on the Storage page, with the
 // color that marks it in the usage bar and on its row.
 type storageKind struct {
-	kind  matrix.CachedMediaKind
+	kind  mxmodel.CachedMediaKind
 	key   string
 	label func(*core.Scope) string
 	color func(theme.Roles) core.Color
 }
 
 var storageKinds = []storageKind{
-	{matrix.CachedPhotos, "kind-photos", locales.SettingsStorageKindPhotos, func(p theme.Roles) core.Color { return p.Identity[0] }},
-	{matrix.CachedVideos, "kind-videos", locales.SettingsStorageKindVideos, func(p theme.Roles) core.Color { return p.Identity[7] }},
-	{matrix.CachedAudio, "kind-audio", locales.SettingsStorageKindAudio, func(p theme.Roles) core.Color { return p.Identity[4] }},
-	{matrix.CachedFiles, "kind-files", locales.SettingsStorageKindFiles, func(p theme.Roles) core.Color { return p.Identity[3] }},
-	{matrix.CachedStickers, "kind-stickers", locales.SettingsStorageKindStickers, func(p theme.Roles) core.Color { return p.Identity[9] }},
-	{matrix.CachedAvatars, "kind-avatars", locales.SettingsStorageKindAvatars, func(p theme.Roles) core.Color { return p.Identity[2] }},
-	{matrix.CachedOther, "kind-other", locales.SettingsStorageKindOther, func(p theme.Roles) core.Color { return p.TextSubtle }},
+	{mxmodel.CachedPhotos, "kind-photos", locales.SettingsStorageKindPhotos, func(p theme.Roles) core.Color { return p.Identity[0] }},
+	{mxmodel.CachedVideos, "kind-videos", locales.SettingsStorageKindVideos, func(p theme.Roles) core.Color { return p.Identity[7] }},
+	{mxmodel.CachedAudio, "kind-audio", locales.SettingsStorageKindAudio, func(p theme.Roles) core.Color { return p.Identity[4] }},
+	{mxmodel.CachedFiles, "kind-files", locales.SettingsStorageKindFiles, func(p theme.Roles) core.Color { return p.Identity[3] }},
+	{mxmodel.CachedStickers, "kind-stickers", locales.SettingsStorageKindStickers, func(p theme.Roles) core.Color { return p.Identity[9] }},
+	{mxmodel.CachedAvatars, "kind-avatars", locales.SettingsStorageKindAvatars, func(p theme.Roles) core.Color { return p.Identity[2] }},
+	{mxmodel.CachedOther, "kind-other", locales.SettingsStorageKindOther, func(p theme.Roles) core.Color { return p.TextSubtle }},
 }
 
 // resetStorageUsage forgets the breakdowns as Settings opens, so old sizes
@@ -242,7 +243,7 @@ func storageSize(n int64) string {
 
 // storageUsageLine is a row's subtitle: its size and item count, or how
 // far the breakdown got while there is none.
-func (s *settingsState) storageUsageLine(cx *core.Scope, u matrix.MediaUsage) string {
+func (s *settingsState) storageUsageLine(cx *core.Scope, u mxmodel.MediaUsage) string {
 	switch s.storage.usage.Get().status {
 	case storageCalculating:
 		return locales.CommonCalculating(cx)
@@ -360,7 +361,7 @@ func (s *settingsState) storagePage(cx *core.Scope) core.Node {
 						usage := s.storage.usage.Get()
 						switch {
 						case usage.status != storageReady:
-							return s.storageUsageLine(cx, matrix.MediaUsage{})
+							return s.storageUsageLine(cx, mxmodel.MediaUsage{})
 						case len(usage.usage.Rooms) == 0:
 							return locales.SettingsStorageNoItems(cx)
 						}
@@ -386,7 +387,7 @@ func (s *settingsState) storageOverviewRow(cx *core.Scope) core.Node {
 	summary := func() string {
 		usage := st.usage.Get()
 		if usage.status != storageReady {
-			return s.storageUsageLine(cx, matrix.MediaUsage{})
+			return s.storageUsageLine(cx, mxmodel.MediaUsage{})
 		}
 		size := storageSize(usage.usage.Total.Bytes)
 		mb := s.app.mediaCacheMB.Get()
@@ -450,11 +451,11 @@ func (s *settingsState) storageOverviewRow(cx *core.Scope) core.Node {
 // storageUsageBar draws the cache as parts of its limit, one segment per
 // kind in that kind's color, over a track for the room left.
 func (s *settingsState) storageUsageBar() core.Node {
-	usage := func() (matrix.MediaCacheUsage, int64) {
+	usage := func() (mxmodel.MediaCacheUsage, int64) {
 		u := s.storage.usage.Get()
 		scale := config.MediaCacheBytes(s.app.mediaCacheMB.Get())
 		if u.status != storageReady {
-			return matrix.MediaCacheUsage{}, scale
+			return mxmodel.MediaCacheUsage{}, scale
 		}
 		// Eviction lags a lowered limit; the bar then fills to the total, as
 		// it always does without a limit.
@@ -513,10 +514,10 @@ func (s *settingsState) storageUsageBar() core.Node {
 func (s *settingsState) storageKindRow(cx *core.Scope, k storageKind) core.Node {
 	st := s.storage
 	title := func() string { return k.label(cx) }
-	used := func() matrix.MediaUsage {
+	used := func() mxmodel.MediaUsage {
 		u := st.usage.Get()
 		if u.status != storageReady {
-			return matrix.MediaUsage{}
+			return mxmodel.MediaUsage{}
 		}
 		return u.usage.Kinds[k.kind]
 	}
@@ -739,7 +740,7 @@ func formatHistoryRetention(cx *core.Scope, days int) string {
 	return locales.SettingsStorageRetentionDays(cx, days)
 }
 
-func (s *settingsState) historyUsageLine(cx *core.Scope, u matrix.HistoryUsage) string {
+func (s *settingsState) historyUsageLine(cx *core.Scope, u mxmodel.HistoryUsage) string {
 	switch s.storage.history.Get().status {
 	case storageCalculating:
 		return locales.CommonCalculating(cx)
@@ -784,7 +785,7 @@ func (s *settingsState) historyOverviewRow(cx *core.Scope) core.Node {
 	summary := func() string {
 		h := st.history.Get()
 		if h.status != storageReady {
-			return s.historyUsageLine(cx, matrix.HistoryUsage{})
+			return s.historyUsageLine(cx, mxmodel.HistoryUsage{})
 		}
 		if h.usage.Total.Count == 0 {
 			return locales.SettingsStorageNoMessages(cx)
@@ -841,7 +842,7 @@ func (s *settingsState) historyStorageGroup(cx *core.Scope) core.Node {
 				h := s.storage.history.Get()
 				switch {
 				case h.status != storageReady:
-					return s.historyUsageLine(cx, matrix.HistoryUsage{})
+					return s.historyUsageLine(cx, mxmodel.HistoryUsage{})
 				case len(h.usage.Rooms) == 0:
 					return locales.SettingsStorageNoMessages(cx)
 				}

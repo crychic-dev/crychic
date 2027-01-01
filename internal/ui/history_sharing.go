@@ -4,29 +4,28 @@
 package ui
 
 import (
-	"crychic/internal/matrix"
-
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 )
 
 // roomHistorySharing reports whether members invited to roomID later may read
 // messages sent there now (MSC4268). It tracks sync, so the hints follow
 // history visibility changes.
-func (a *App) roomHistorySharing(roomID id.RoomID) matrix.HistorySharing {
+func (a *App) roomHistorySharing(roomID id.RoomID) mxmodel.HistorySharing {
 	a.observeRoomList()
 	a.observeService()
 	if roomID == "" {
-		return matrix.HistorySharing{}
+		return mxmodel.HistorySharing{}
 	}
 	if a.historySharingFn != nil {
 		return a.historySharingFn(roomID)
 	}
 	if a.matrix == nil {
-		return matrix.HistorySharing{}
+		return mxmodel.HistorySharing{}
 	}
 	return a.matrix.RoomHistorySharing(roomID)
 }

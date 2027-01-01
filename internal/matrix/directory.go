@@ -18,6 +18,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -31,31 +32,6 @@ const (
 	// Bound the combined directory and bridge lookups for an interactive search.
 	directorySearchTimeout = 15 * time.Second
 )
-
-// DirectoryRoom is one public room listed by a room directory.
-type DirectoryRoom struct {
-	RoomID        id.RoomID
-	Alias         id.RoomAlias
-	Name          string
-	Topic         string
-	AvatarMXC     id.ContentURIString
-	Members       int
-	JoinRule      event.JoinRule
-	IsSpace       bool
-	WorldReadable bool
-	Joined        bool
-	// Via names the server that listed the room when searched through a
-	// remote directory, empty for the user's own homeserver.
-	Via string
-}
-
-// DirectoryPage is one page of a room directory search. NextBatch is empty on
-// the last page.
-type DirectoryPage struct {
-	Rooms     []DirectoryRoom
-	NextBatch string
-	Total     int
-}
 
 // DirectoryKind picks whether a room directory search lists rooms, spaces or
 // both.
@@ -95,7 +71,7 @@ type publicRoomsRequest struct {
 // SearchRoomDirectory searches the public room directory of server, or of the
 // user's homeserver when server is empty, for rooms of kind and of the
 // networks network picks, continuing from since.
-func (s *Service) SearchRoomDirectory(ctx context.Context, query, server string, network DirectoryNetworkFilter, kind DirectoryKind, since string) (*DirectoryPage, error) {
+func (s *Service) SearchRoomDirectory(ctx context.Context, query, server string, network mxmodel.DirectoryNetworkFilter, kind DirectoryKind, since string) (*mxmodel.DirectoryPage, error) {
 	if s.client == nil || s.client.Client == nil {
 		return nil, mxerr.ErrClientUnavailable
 	}
@@ -127,27 +103,27 @@ func (s *Service) SearchRoomDirectory(ctx context.Context, query, server string,
 		resp, err = cli.PublicRooms(ctx, &req)
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
-		return nil, ErrDirectoryTimeout
+		return nil, mxmodel.ErrDirectoryTimeout
 	}
 	if err != nil {
 		return nil, err
 	}
 	if resp == nil {
-		return &DirectoryPage{}, nil
+		return &mxmodel.DirectoryPage{}, nil
 	}
-	page := &DirectoryPage{Total: resp.TotalRoomCountEstimate}
+	page := &mxmodel.DirectoryPage{Total: resp.TotalRoomCountEstimate}
 	// A server that repeats the token it was given would page forever.
 	if resp.NextBatch != since {
 		page.NextBatch = resp.NextBatch
 	}
-	page.Rooms = make([]DirectoryRoom, 0, len(resp.Chunk))
+	page.Rooms = make([]mxmodel.DirectoryRoom, 0, len(resp.Chunk))
 	s.store.WithRLock(func(st *state.Store) {
 		for _, r := range resp.Chunk {
 			if r == nil || r.RoomID == "" {
 				continue
 			}
 			_, joined := st.Rooms[r.RoomID]
-			page.Rooms = append(page.Rooms, DirectoryRoom{
+			page.Rooms = append(page.Rooms, mxmodel.DirectoryRoom{
 				RoomID:        r.RoomID,
 				Alias:         r.CanonicalAlias,
 				Name:          r.Name,
@@ -168,9 +144,9 @@ func (s *Service) SearchRoomDirectory(ctx context.Context, query, server string,
 // SearchDirectoryPage searches the homeserver and configured directories.
 // Only a single directory has a native continuation token. In a combined
 // result, server order breaks ties regardless of which request arrived first.
-func (s *Service) SearchDirectoryPage(ctx context.Context, query string, servers []string, network DirectoryNetworkFilter, previous DirectoryPage) (DirectoryPage, error) {
+func (s *Service) SearchDirectoryPage(ctx context.Context, query string, servers []string, network mxmodel.DirectoryNetworkFilter, previous mxmodel.DirectoryPage) (mxmodel.DirectoryPage, error) {
 	if s.client == nil || s.client.Client == nil {
-		return DirectoryPage{}, mxerr.ErrClientUnavailable
+		return mxmodel.DirectoryPage{}, mxerr.ErrClientUnavailable
 	}
 	ctx, cancel := context.WithTimeout(ctx, directorySearchTimeout)
 	defer cancel()
@@ -178,7 +154,7 @@ func (s *Service) SearchDirectoryPage(ctx context.Context, query string, servers
 	if previous.NextBatch != "" {
 		page, err := s.SearchRoomDirectory(ctx, query, "", network, DirectoryAnyKind, previous.NextBatch)
 		if err != nil {
-			return DirectoryPage{}, err
+			return mxmodel.DirectoryPage{}, err
 		}
 		page.Rooms = MergeDirectoryRooms(previous.Rooms, page.Rooms)
 		return *page, nil
@@ -201,20 +177,20 @@ func (s *Service) SearchDirectoryPage(ctx context.Context, query string, servers
 	}
 
 	var group sync.WaitGroup
-	remote := make([]*DirectoryPage, len(targets)-1)
+	remote := make([]*mxmodel.DirectoryPage, len(targets)-1)
 	for i, server := range targets[1:] {
 		group.Go(func() {
-			remote[i], _ = s.SearchRoomDirectory(ctx, query, server, DirectoryNetworkFilter{}, DirectoryAnyKind, "")
+			remote[i], _ = s.SearchRoomDirectory(ctx, query, server, mxmodel.DirectoryNetworkFilter{}, DirectoryAnyKind, "")
 		})
 	}
 	home, err := s.SearchRoomDirectory(ctx, query, "", network, DirectoryAnyKind, "")
-	var bridged []DirectoryRoom
+	var bridged []mxmodel.DirectoryRoom
 	if err == nil {
 		bridged, _ = s.SearchBridgedRooms(ctx, network, query)
 	}
 	group.Wait()
 
-	lists := make([][]DirectoryRoom, len(targets))
+	lists := make([][]mxmodel.DirectoryRoom, len(targets))
 	if home != nil {
 		lists[0] = home.Rooms
 	}
@@ -225,9 +201,9 @@ func (s *Service) SearchDirectoryPage(ctx context.Context, query string, servers
 		}
 	}
 	if err != nil {
-		return DirectoryPage{}, err
+		return mxmodel.DirectoryPage{}, err
 	}
-	result := DirectoryPage{Rooms: MergeDirectoryRooms(bridged, lists...)}
+	result := mxmodel.DirectoryPage{Rooms: MergeDirectoryRooms(bridged, lists...)}
 	if len(remote) == 0 && home != nil {
 		result.NextBatch, result.Total = home.NextBatch, home.Total
 	}
@@ -237,10 +213,10 @@ func (s *Service) SearchDirectoryPage(ctx context.Context, query string, servers
 // MergeDirectoryRooms keeps bridge results or earlier pages ahead of new
 // listings. Multiple directories are ranked by membership, with ties in
 // server order. Keep membership and routing even from a discarded duplicate.
-func MergeDirectoryRooms(priority []DirectoryRoom, listings ...[]DirectoryRoom) []DirectoryRoom {
-	rooms := make([]DirectoryRoom, 0)
+func MergeDirectoryRooms(priority []mxmodel.DirectoryRoom, listings ...[]mxmodel.DirectoryRoom) []mxmodel.DirectoryRoom {
+	rooms := make([]mxmodel.DirectoryRoom, 0)
 	index := make(map[id.RoomID]int)
-	add := func(list []DirectoryRoom, fixed int) {
+	add := func(list []mxmodel.DirectoryRoom, fixed int) {
 		for _, room := range list {
 			if room.RoomID == "" {
 				continue
@@ -266,7 +242,7 @@ func MergeDirectoryRooms(priority []DirectoryRoom, listings ...[]DirectoryRoom) 
 		add(list, fixed)
 	}
 	if len(listings) > 1 && len(rooms) > fixed {
-		slices.SortStableFunc(rooms[fixed:], func(x, y DirectoryRoom) int { return cmp.Compare(y.Members, x.Members) })
+		slices.SortStableFunc(rooms[fixed:], func(x, y mxmodel.DirectoryRoom) int { return cmp.Compare(y.Members, x.Members) })
 	}
 	return rooms
 }
@@ -290,7 +266,7 @@ func (s *Service) directoryServer(server string) string {
 // UserDirectoryResult holds a user directory search. Limited reports that the
 // homeserver had more matches than it returned.
 type UserDirectoryResult struct {
-	Users   []DirectoryUser
+	Users   []mxmodel.DirectoryUser
 	Limited bool
 }
 
@@ -310,12 +286,12 @@ func (s *Service) SearchUserDirectory(ctx context.Context, query string) (*UserD
 	if resp == nil {
 		return &UserDirectoryResult{}, nil
 	}
-	res := &UserDirectoryResult{Limited: resp.Limited, Users: make([]DirectoryUser, 0, len(resp.Results))}
+	res := &UserDirectoryResult{Limited: resp.Limited, Users: make([]mxmodel.DirectoryUser, 0, len(resp.Results))}
 	for _, u := range resp.Results {
 		if u == nil || u.UserID == "" {
 			continue
 		}
-		res.Users = append(res.Users, DirectoryUser{
+		res.Users = append(res.Users, mxmodel.DirectoryUser{
 			UserID:      u.UserID,
 			DisplayName: u.DisplayName,
 			AvatarMXC:   u.AvatarURL.CUString(),
@@ -325,7 +301,7 @@ func (s *Service) SearchUserDirectory(ctx context.Context, query string) (*UserD
 }
 
 // SearchDirectoryUsers supplements homeserver results with bridged users.
-func (s *Service) SearchDirectoryUsers(ctx context.Context, query string) ([]DirectoryUser, error) {
+func (s *Service) SearchDirectoryUsers(ctx context.Context, query string) ([]mxmodel.DirectoryUser, error) {
 	ctx, cancel := context.WithTimeout(ctx, directorySearchTimeout)
 	defer cancel()
 	query = strings.TrimSpace(query)
@@ -338,10 +314,10 @@ func (s *Service) SearchDirectoryUsers(ctx context.Context, query string) ([]Dir
 }
 
 // MergeDirectoryUsers keeps the first profile for each user ID.
-func MergeDirectoryUsers(listed, bridged []DirectoryUser) []DirectoryUser {
+func MergeDirectoryUsers(listed, bridged []mxmodel.DirectoryUser) []mxmodel.DirectoryUser {
 	seen := make(map[id.UserID]bool, len(listed)+len(bridged))
-	var users []DirectoryUser
-	for _, list := range [][]DirectoryUser{listed, bridged} {
+	var users []mxmodel.DirectoryUser
+	for _, list := range [][]mxmodel.DirectoryUser{listed, bridged} {
 		for _, user := range list {
 			if user.UserID != "" && !seen[user.UserID] {
 				seen[user.UserID] = true
@@ -354,9 +330,9 @@ func MergeDirectoryUsers(listed, bridged []DirectoryUser) []DirectoryUser {
 
 // LookupUser fetches the profile of userID, who may share no room with the
 // user and so be missing from the user directory.
-func (s *Service) LookupUser(ctx context.Context, userID id.UserID) (DirectoryUser, error) {
+func (s *Service) LookupUser(ctx context.Context, userID id.UserID) (mxmodel.DirectoryUser, error) {
 	if s == nil || userID == "" || s.client == nil || s.client.API == nil || s.client.Client == nil || s.client.Account == nil {
-		return DirectoryUser{}, mxerr.ErrClientUnavailable
+		return mxmodel.DirectoryUser{}, mxerr.ErrClientUnavailable
 	}
 	return s.lookupCachedUser(ctx, userID)
 }

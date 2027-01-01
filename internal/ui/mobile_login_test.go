@@ -12,7 +12,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -22,11 +22,11 @@ func TestMobileLoginAfterSwitchingAppsForCode(t *testing.T) {
 	st.WithLock(func(s *state.Store) { s.Account.Initialized = true })
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetStartupPending()
-	a.loginAuthOverride = loginTokenTestFake(matrix.LoginInfo{
+	a.loginAuthOverride = loginTokenTestFake(mxmodel.LoginInfo{
 		HomeserverURL: "https://hs.example.org", ServerName: "hs.example.org", SupportsLoginToken: true,
-	}, func(_ context.Context, _ *matrix.LoginInfo, code string) error {
+	}, func(_ context.Context, _ *mxmodel.LoginInfo, code string) error {
 		if code != "GOOD" {
-			return matrix.ErrLoginTokenInvalid
+			return mxmodel.ErrLoginTokenInvalid
 		}
 		st.WithLock(func(s *state.Store) {
 			s.Account.LoggedIn = true

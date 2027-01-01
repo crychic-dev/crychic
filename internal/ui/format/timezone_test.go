@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 )
 
 func TestFormatUserLocalTimeAndErrorI18n(t *testing.T) {
@@ -55,13 +55,13 @@ func TestFormatUserLocalTimeAndErrorI18n(t *testing.T) {
 	}
 
 	// Error localization.
-	if got := MatrixError(en, matrix.ErrTimeZoneUnsupported); got != en.ErrTimeZoneUnsupported() {
+	if got := MatrixError(en, mxmodel.ErrTimeZoneUnsupported); got != en.ErrTimeZoneUnsupported() {
 		t.Fatalf("en unsupported err = %q, want %q", got, en.ErrTimeZoneUnsupported())
 	}
-	if got := MatrixError(zh, matrix.ErrTimeZoneUnsupported); got != zh.ErrTimeZoneUnsupported() {
+	if got := MatrixError(zh, mxmodel.ErrTimeZoneUnsupported); got != zh.ErrTimeZoneUnsupported() {
 		t.Fatalf("zh unsupported err = %q, want %q", got, zh.ErrTimeZoneUnsupported())
 	}
-	if got := MatrixError(en, matrix.ErrInvalidTimeZone); got != en.ErrInvalidTimeZone() {
+	if got := MatrixError(en, mxmodel.ErrInvalidTimeZone); got != en.ErrInvalidTimeZone() {
 		t.Fatalf("en invalid err = %q, want %q", got, en.ErrInvalidTimeZone())
 	}
 }

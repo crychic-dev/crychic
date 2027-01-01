@@ -9,7 +9,6 @@ import (
 	"encoding/json/v2"
 	"slices"
 	"strings"
-	"time"
 
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/event"
@@ -18,26 +17,9 @@ import (
 	"crychic/internal/hicli/database"
 	"crychic/internal/matrix/mxerr"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
-
-// KnockRequest is a user asking to join a room whose join rule allows
-// knocking.
-type KnockRequest struct {
-	UserID      id.UserID
-	DisplayName string
-	Abbr        string
-	AvatarMXC   id.ContentURIString
-	ColorIndex  int
-	Reason      string
-	RequestedAt time.Time
-}
-
-// JoinRuleAllowsKnock reports whether users outside a room with rule may ask
-// to join it.
-func JoinRuleAllowsKnock(rule event.JoinRule) bool {
-	return rule == event.JoinRuleKnock || rule == event.JoinRuleKnockRestricted
-}
 
 // KnockRoom asks to join a room by ID or #alias:server, through the via
 // servers when given. The room's moderators can accept the request, which
@@ -78,7 +60,7 @@ func (s *Service) DenyKnock(ctx context.Context, roomID id.RoomID, userID id.Use
 
 // GetKnockRequests returns the pending requests to join roomID from local
 // state, oldest first.
-func (s *Service) GetKnockRequests(ctx context.Context, roomID id.RoomID) []KnockRequest {
+func (s *Service) GetKnockRequests(ctx context.Context, roomID id.RoomID) []mxmodel.KnockRequest {
 	if s.client == nil || s.client.DB == nil || roomID == "" {
 		return nil
 	}
@@ -89,8 +71,8 @@ func (s *Service) GetKnockRequests(ctx context.Context, roomID id.RoomID) []Knoc
 	return knockRequestsFromMembers(evts)
 }
 
-func knockRequestsFromMembers(evts []*database.Event) []KnockRequest {
-	var out []KnockRequest
+func knockRequestsFromMembers(evts []*database.Event) []mxmodel.KnockRequest {
+	var out []mxmodel.KnockRequest
 	for _, evt := range evts {
 		if evt == nil || evt.StateKey == nil || *evt.StateKey == "" || len(evt.Content) == 0 {
 			continue
@@ -104,7 +86,7 @@ func knockRequestsFromMembers(evts []*database.Event) []KnockRequest {
 		if name == "" {
 			name = string(uid)
 		}
-		out = append(out, KnockRequest{
+		out = append(out, mxmodel.KnockRequest{
 			UserID:      uid,
 			DisplayName: name,
 			Abbr:        state.AbbrFor(name),
@@ -114,7 +96,7 @@ func knockRequestsFromMembers(evts []*database.Event) []KnockRequest {
 			RequestedAt: evt.Timestamp.Time,
 		})
 	}
-	slices.SortFunc(out, func(a, b KnockRequest) int {
+	slices.SortFunc(out, func(a, b mxmodel.KnockRequest) int {
 		if c := a.RequestedAt.Compare(b.RequestedAt); c != 0 {
 			return c
 		}

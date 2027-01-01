@@ -14,7 +14,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
 )
@@ -211,8 +211,8 @@ func TestForwardJumpUnjoinedPrivateStaysAndShowsToast(t *testing.T) {
 	a, app := newUserPillTimelineApp(t)
 	curRoom := id.RoomID("!pills:example.org")
 	unjoined := id.RoomID("!private:example.org")
-	a.eventContextPreviewFn = func(context.Context, id.RoomID, id.EventID) (*matrix.HistoryPreview, error) {
-		return nil, matrix.ErrHistoryPreviewDenied
+	a.eventContextPreviewFn = func(context.Context, id.RoomID, id.EventID) (*mxmodel.HistoryPreview, error) {
+		return nil, mxmodel.ErrHistoryPreviewDenied
 	}
 	a.store.WithLock(func(s *state.Store) {
 		s.Timelines[curRoom] = []*state.Message{{
@@ -242,11 +242,11 @@ func TestForwardJumpUnjoinedWorldReadableOpensPreviewAtEvent(t *testing.T) {
 	a, app := newUserPillTimelineApp(t)
 	curRoom := id.RoomID("!pills:example.org")
 	pubRoom := id.RoomID("!public:example.org")
-	a.eventContextPreviewFn = func(_ context.Context, rid id.RoomID, eid id.EventID) (*matrix.HistoryPreview, error) {
+	a.eventContextPreviewFn = func(_ context.Context, rid id.RoomID, eid id.EventID) (*mxmodel.HistoryPreview, error) {
 		if rid != pubRoom || eid != "$orig" {
 			t.Errorf("eventContextPreviewFn(%s, %s)", rid, eid)
 		}
-		return &matrix.HistoryPreview{
+		return &mxmodel.HistoryPreview{
 			Messages: []*state.Message{
 				{RoomID: pubRoom, EventID: "$before", Sender: "@alice:example.org", SenderName: "Alice", Timestamp: t0, MsgType: string(event.MsgText), Body: "Earlier message"},
 				{RoomID: pubRoom, EventID: "$orig", Sender: "@alice:example.org", SenderName: "Alice", Timestamp: t0.Add(time.Minute), MsgType: string(event.MsgText), Body: "Original public message"},

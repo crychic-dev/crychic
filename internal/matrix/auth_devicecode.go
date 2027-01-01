@@ -14,6 +14,7 @@ import (
 	"maunium.net/go/mautrix/oauth"
 
 	"crychic/internal/hicli/jsoncmd"
+	"crychic/internal/matrix/mxmodel"
 )
 
 // RFC 8628 section 3.2 and 3.5: poll every 5 seconds unless the server says
@@ -23,26 +24,12 @@ const (
 	deviceCodeSlowDownStep    = 5 * time.Second
 )
 
-var (
-	ErrDeviceCodeExpired = errors.New("the code expired")
-	ErrDeviceCodeDenied  = errors.New("the login was declined")
-)
-
-// DeviceCode is what the user needs to approve a login from another device.
-type DeviceCode struct {
-	UserCode        string
-	VerificationURI string
-	// ApprovalURL opens the approval page with the code already filled in when
-	// the server offers such a link, and the plain verification page otherwise.
-	ApprovalURL string
-}
-
 // LoginDeviceCode logs in with the OAuth 2.0 device authorization grant. It
 // calls onCode once the code is ready and returns when the user approved,
 // declined, or the code expired.
-func (s *Service) LoginDeviceCode(ctx context.Context, info *LoginInfo, onCode func(DeviceCode)) error {
+func (s *Service) LoginDeviceCode(ctx context.Context, info *mxmodel.LoginInfo, onCode func(mxmodel.DeviceCode)) error {
 	if info == nil || !info.SupportsDeviceCode {
-		return ErrAuthDeviceUnsupported
+		return mxmodel.ErrAuthDeviceUnsupported
 	}
 	clientMetadata := crychicClientMetadata()
 	// The device flow never redirects, but Tuwunel rejects a registration without
@@ -64,17 +51,17 @@ func (s *Service) LoginDeviceCode(ctx context.Context, info *LoginInfo, onCode f
 		HomeserverURL: info.HomeserverURL,
 		GenerateDeviceCodeParams: oauth.GenerateDeviceCodeParams{
 			Scopes:     newDeviceScopes(),
-			UserIDHint: info.userIDHint(),
+			UserIDHint: info.UserIDHint(),
 			ClientID:   clientMeta.ClientID,
 		},
 	})
 	if err != nil {
 		return fmt.Errorf("request device code: %w", err)
 	}
-	if !IsWebURL(codeResp.VerificationURI) {
+	if !mxmodel.IsWebURL(codeResp.VerificationURI) {
 		return errors.New("invalid device verification URL")
 	}
-	onCode(DeviceCode{
+	onCode(mxmodel.DeviceCode{
 		UserCode:        codeResp.UserCode,
 		VerificationURI: codeResp.VerificationURI,
 		ApprovalURL:     cmp.Or(webURLOrEmpty(codeResp.VerificationURIComplete), codeResp.VerificationURI),
@@ -119,7 +106,7 @@ func pollDeviceCode(
 			return err
 		}
 		if !time.Now().Before(expiresAt) {
-			return ErrDeviceCodeExpired
+			return mxmodel.ErrDeviceCodeExpired
 		}
 		err := poll(ctx)
 		switch {
@@ -129,9 +116,9 @@ func pollDeviceCode(
 		case errors.Is(err, mautrix.ErrOAuthSlowDown):
 			interval += deviceCodeSlowDownStep
 		case errors.Is(err, mautrix.ErrOAuthExpiredToken):
-			return ErrDeviceCodeExpired
+			return mxmodel.ErrDeviceCodeExpired
 		case errors.Is(err, mautrix.ErrOAuthAccessDenied):
-			return ErrDeviceCodeDenied
+			return mxmodel.ErrDeviceCodeDenied
 		default:
 			return err
 		}

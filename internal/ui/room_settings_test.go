@@ -16,6 +16,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 )
@@ -27,8 +28,8 @@ func TestRoomDetailsBannerKeepsDrafts(t *testing.T) {
 	a.matrix = matrix.NewLocalService(a.store)
 	t.Cleanup(func() { a.matrix = nil })
 	a.roomSettingsHooks = &roomSettingsTestHooks{
-		caps: func(id.RoomID) matrix.RoomSettingsCaps {
-			return matrix.RoomSettingsCaps{CanEditBanner: true, CanEditName: true, CanEditTopic: true}
+		caps: func(id.RoomID) mxmodel.RoomSettingsCaps {
+			return mxmodel.RoomSettingsCaps{CanEditBanner: true, CanEditName: true, CanEditTopic: true}
 		},
 		setRoomBanner:   func(id.RoomID, core.File) (id.ContentURIString, error) { return banner, nil },
 		clearRoomBanner: func(id.RoomID) error { return nil },
@@ -36,7 +37,7 @@ func TestRoomDetailsBannerKeepsDrafts(t *testing.T) {
 	app.PickFiles = func(nsgotest.FilePick) []core.File {
 		return []core.File{{Path: "banner.png", Name: "banner.png", MIME: "image/png"}}
 	}
-	a.showRoomDetails(a.rootCx, room, detailsPageEdit, &matrix.RoomDetails{ID: room, Name: "Room", Topic: "Topic"})
+	a.showRoomDetails(a.rootCx, room, detailsPageEdit, &mxmodel.RoomDetails{ID: room, Name: "Room", Topic: "Topic"})
 	app.Settle()
 	const name = "role:dialog Details >> role:textbox >> nth=0"
 	const topic = "role:dialog Details >> role:textbox >> nth=1"
@@ -88,10 +89,10 @@ func TestRoomDetailsJoinRuleUpdatesSummary(t *testing.T) {
 	a.matrix = matrix.NewLocalService(a.store)
 	t.Cleanup(func() { a.matrix = nil })
 	a.roomSettingsHooks = &roomSettingsTestHooks{
-		caps:        func(id.RoomID) matrix.RoomSettingsCaps { return matrix.RoomSettingsCaps{CanEditJoinRule: true} },
+		caps:        func(id.RoomID) mxmodel.RoomSettingsCaps { return mxmodel.RoomSettingsCaps{CanEditJoinRule: true} },
 		setJoinRule: func(id.RoomID, event.JoinRule) error { return nil },
 	}
-	details := &matrix.RoomDetails{ID: room, Name: "Room", JoinRule: event.JoinRuleInvite}
+	details := &mxmodel.RoomDetails{ID: room, Name: "Room", JoinRule: event.JoinRuleInvite}
 	a.showRoomDetails(a.rootCx, room, detailsPageMain, details)
 	app.Settle()
 	app.Find("id:details-page-main >> text:Invite only")
@@ -130,8 +131,8 @@ func TestRoomDetailsNameAndTopicSaveInPlaceWithoutFooterButton(t *testing.T) {
 	var savedNames []string
 	var savedTopics []string
 	a.roomSettingsHooks = &roomSettingsTestHooks{
-		caps: func(id.RoomID) matrix.RoomSettingsCaps {
-			return matrix.RoomSettingsCaps{CanEditName: true, CanEditTopic: true}
+		caps: func(id.RoomID) mxmodel.RoomSettingsCaps {
+			return mxmodel.RoomSettingsCaps{CanEditName: true, CanEditTopic: true}
 		},
 		setRoomName: func(_ context.Context, roomID id.RoomID, name string) error {
 			mu.Lock()
@@ -161,7 +162,7 @@ func TestRoomDetailsNameAndTopicSaveInPlaceWithoutFooterButton(t *testing.T) {
 	app.Advance(0)
 
 	a.postToRoot(func(*core.Scope) {
-		a.detailsData.Set(&matrix.RoomDetails{
+		a.detailsData.Set(&mxmodel.RoomDetails{
 			ID:    room,
 			Name:  "Old Name",
 			Abbr:  "ON",
@@ -262,8 +263,8 @@ func TestOneToOneDMHidesRoomEditWhileGroupDMAllowsIt(t *testing.T) {
 
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.roomSettingsHooks = &roomSettingsTestHooks{
-		caps: func(id.RoomID) matrix.RoomSettingsCaps {
-			return matrix.RoomSettingsCaps{
+		caps: func(id.RoomID) mxmodel.RoomSettingsCaps {
+			return mxmodel.RoomSettingsCaps{
 				CanEditAvatar:   true,
 				CanEditName:     true,
 				CanEditTopic:    true,
@@ -277,7 +278,7 @@ func TestOneToOneDMHidesRoomEditWhileGroupDMAllowsIt(t *testing.T) {
 
 	// 1-to-1 DM hides the Edit Room entry even when power levels allow editing.
 	a.postToRoot(func(*core.Scope) {
-		a.detailsData.Set(&matrix.RoomDetails{
+		a.detailsData.Set(&mxmodel.RoomDetails{
 			ID:            dmRoom,
 			Name:          "Bob",
 			Abbr:          "B",
@@ -296,7 +297,7 @@ func TestOneToOneDMHidesRoomEditWhileGroupDMAllowsIt(t *testing.T) {
 
 	// Group DM (> 2 members) keeps the Edit Room entry.
 	a.postToRoot(func(*core.Scope) {
-		a.detailsData.Set(&matrix.RoomDetails{
+		a.detailsData.Set(&mxmodel.RoomDetails{
 			ID:            groupDMRoom,
 			Name:          "Bob, Carol",
 			Abbr:          "BC",
@@ -331,8 +332,8 @@ func TestRoomDetailsGuestAccessToggle(t *testing.T) {
 	var mu sync.Mutex
 	var saved []event.GuestAccess
 	a.roomSettingsHooks = &roomSettingsTestHooks{
-		caps: func(id.RoomID) matrix.RoomSettingsCaps {
-			return matrix.RoomSettingsCaps{CanEditGuestAccess: true}
+		caps: func(id.RoomID) mxmodel.RoomSettingsCaps {
+			return mxmodel.RoomSettingsCaps{CanEditGuestAccess: true}
 		},
 		getGuestAccess: func(id.RoomID) event.GuestAccess {
 			return event.GuestAccessForbidden
@@ -349,7 +350,7 @@ func TestRoomDetailsGuestAccessToggle(t *testing.T) {
 	app.Advance(0)
 
 	a.postToRoot(func(*core.Scope) {
-		a.detailsData.Set(&matrix.RoomDetails{
+		a.detailsData.Set(&mxmodel.RoomDetails{
 			ID:          room,
 			Name:        "Lobby",
 			Abbr:        "L",
@@ -414,7 +415,7 @@ func TestRoomDetailsRichTopicMSC3765(t *testing.T) {
 	app.Find("text:All about pizza | Recipes")
 
 	a.postToRoot(func(*core.Scope) {
-		a.detailsData.Set(&matrix.RoomDetails{
+		a.detailsData.Set(&mxmodel.RoomDetails{
 			ID:        room,
 			Name:      "Pizza",
 			Abbr:      "P",
@@ -445,14 +446,14 @@ func TestRoomSettingsMultilineTopicEditAndClear(t *testing.T) {
 	var mu sync.Mutex
 	var savedTopics []string
 	a.roomSettingsHooks = &roomSettingsTestHooks{
-		caps: func(id.RoomID) matrix.RoomSettingsCaps {
-			return matrix.RoomSettingsCaps{CanEditTopic: true}
+		caps: func(id.RoomID) mxmodel.RoomSettingsCaps {
+			return mxmodel.RoomSettingsCaps{CanEditTopic: true}
 		},
 		setRoomTopic: func(_ context.Context, _ id.RoomID, topic mxrich.Draft) error {
 			mu.Lock()
 			savedTopics = append(savedTopics, topic.MarkdownText())
 			mu.Unlock()
-			preview := matrix.RoomTopicFromInput(topic)
+			preview := mxmodel.RoomTopicFromInput(topic)
 			st.WithLock(func(s *state.Store) {
 				if r := s.Rooms[room]; r != nil {
 					r.Topic = preview.Plain
@@ -467,7 +468,7 @@ func TestRoomSettingsMultilineTopicEditAndClear(t *testing.T) {
 	app.Advance(0)
 
 	a.postToRoot(func(*core.Scope) {
-		a.detailsData.Set(&matrix.RoomDetails{ID: room, Name: "Lounge", Abbr: "L", Topic: "Line 1"})
+		a.detailsData.Set(&mxmodel.RoomDetails{ID: room, Name: "Lounge", Abbr: "L", Topic: "Line 1"})
 		a.detailsRoom.Set(room)
 	})
 	app.Settle()
@@ -529,7 +530,7 @@ func TestPrivateMessageHeaderOpensUserCardWithManageRoomEntry(t *testing.T) {
 	// Populate user details (no matrix service in unit test) and verify the
 	// "Manage room with <pill>" entry sits above Profile and opens Room Details.
 	a.postToRoot(func(*core.Scope) {
-		a.userDetailsData.Set(&matrix.UserDetails{
+		a.userDetailsData.Set(&mxmodel.UserDetails{
 			UserID:      bob,
 			RoomID:      dm,
 			DisplayName: "Bob",
@@ -586,10 +587,10 @@ func TestRoomDetailsJoinRuleLabelsStayInSegmentsOnNarrowLargeText(t *testing.T) 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(360, 760), nsgotest.Environment(core.Environment{Locale: "en-US", FontScale: 1.6}))
 	app.Advance(0)
 	a.roomSettingsHooks = &roomSettingsTestHooks{
-		caps:        func(id.RoomID) matrix.RoomSettingsCaps { return matrix.RoomSettingsCaps{CanEditJoinRule: true} },
+		caps:        func(id.RoomID) mxmodel.RoomSettingsCaps { return mxmodel.RoomSettingsCaps{CanEditJoinRule: true} },
 		setJoinRule: func(id.RoomID, event.JoinRule) error { return nil },
 	}
-	a.showRoomDetails(a.rootCx, room, detailsPageAccess, &matrix.RoomDetails{ID: room, Name: "Room", JoinRule: event.JoinRuleInvite})
+	a.showRoomDetails(a.rootCx, room, detailsPageAccess, &mxmodel.RoomDetails{ID: room, Name: "Room", JoinRule: event.JoinRuleInvite})
 	app.Settle()
 
 	labels := []string{"Invite only", "Knock", "Public", "Restricted"}

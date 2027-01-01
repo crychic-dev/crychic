@@ -19,40 +19,9 @@ import (
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
-
-// OwnDeviceInfo summarizes one of the current account's Matrix devices.
-type OwnDeviceInfo struct {
-	DeviceID    id.DeviceID
-	DisplayName string
-	LastSeenIP  string
-	LastSeen    time.Time
-	IsCurrent   bool
-	Verified    bool
-	TrustState  id.TrustState
-	Fingerprint string
-}
-
-// UserDeviceInfo summarizes an encryption device belonging to a Matrix user.
-type UserDeviceInfo struct {
-	DeviceID    id.DeviceID
-	Name        string
-	Fingerprint string
-	Verified    bool
-	TrustState  id.TrustState
-}
-
-// UserEncryptionInfo summarizes a user's cross-signing, TOFU, and device verification status.
-type UserEncryptionInfo struct {
-	DevicesTracked bool
-	MasterKey      string
-	FirstMasterKey string
-	UserTrusted    bool
-	KeyChanged     bool
-	Devices        []UserDeviceInfo
-	Errors         []string
-}
 
 // SetOwnDisplayName updates the current account's global Matrix display name.
 func (s *Service) SetOwnDisplayName(ctx context.Context, name string) error {
@@ -149,8 +118,8 @@ func (s *Service) SetOwnTimeZone(ctx context.Context, tz string) error {
 	trimmed := strings.TrimSpace(tz)
 	params := &jsoncmd.SetProfileFieldParams{Field: msc.ProfileTimeZone.WriteForm()}
 	if trimmed != "" {
-		if _, ok := ParseTimeZone(trimmed); !ok {
-			return ErrInvalidTimeZone
+		if _, ok := mxmodel.ParseTimeZone(trimmed); !ok {
+			return mxmodel.ErrInvalidTimeZone
 		}
 		params.Value, _ = json.Marshal(trimmed)
 	}
@@ -158,7 +127,7 @@ func (s *Service) SetOwnTimeZone(ctx context.Context, tz string) error {
 }
 
 // GetOwnDevices lists the current account's devices merged with verification status.
-func (s *Service) GetOwnDevices(ctx context.Context) ([]OwnDeviceInfo, error) {
+func (s *Service) GetOwnDevices(ctx context.Context) ([]mxmodel.OwnDeviceInfo, error) {
 	if s.client == nil || s.client.API == nil {
 		return nil, mxerr.ErrClientUnavailable
 	}
@@ -188,9 +157,9 @@ func (s *Service) GetOwnDevices(ctx context.Context) ([]OwnDeviceInfo, error) {
 		}
 	})
 
-	out := make([]OwnDeviceInfo, 0, len(resp.Devices))
+	out := make([]mxmodel.OwnDeviceInfo, 0, len(resp.Devices))
 	for _, d := range resp.Devices {
-		info := OwnDeviceInfo{
+		info := mxmodel.OwnDeviceInfo{
 			DeviceID:    d.DeviceID,
 			DisplayName: strings.TrimSpace(d.DisplayName),
 			LastSeenIP:  d.LastSeenIP,
@@ -218,7 +187,7 @@ func (s *Service) GetOwnDevices(ctx context.Context) ([]OwnDeviceInfo, error) {
 	}
 
 	// Put the current device first, then the most recently seen.
-	slices.SortFunc(out, func(a, b OwnDeviceInfo) int {
+	slices.SortFunc(out, func(a, b mxmodel.OwnDeviceInfo) int {
 		if a.IsCurrent != b.IsCurrent {
 			if a.IsCurrent {
 				return -1
@@ -245,7 +214,7 @@ func (s *Service) RenameOwnDevice(ctx context.Context, deviceID id.DeviceID, nam
 }
 
 // GetUserEncryptionInfo returns a user's cross-signing trust, master key, and device list.
-func (s *Service) GetUserEncryptionInfo(ctx context.Context, userID id.UserID) (*UserEncryptionInfo, error) {
+func (s *Service) GetUserEncryptionInfo(ctx context.Context, userID id.UserID) (*mxmodel.UserEncryptionInfo, error) {
 	if s.client == nil || s.client.API == nil || userID == "" {
 		return nil, mxerr.ErrClientUnavailable
 	}
@@ -257,7 +226,7 @@ func (s *Service) GetUserEncryptionInfo(ctx context.Context, userID id.UserID) (
 }
 
 // ResetUserMasterKeyTOFU accepts a user's updated master cross-signing key.
-func (s *Service) ResetUserMasterKeyTOFU(ctx context.Context, userID id.UserID, masterKey string) (*UserEncryptionInfo, error) {
+func (s *Service) ResetUserMasterKeyTOFU(ctx context.Context, userID id.UserID, masterKey string) (*mxmodel.UserEncryptionInfo, error) {
 	if s.client == nil || s.client.API == nil || userID == "" || masterKey == "" {
 		return nil, mxerr.ErrClientUnavailable
 	}
@@ -271,11 +240,11 @@ func (s *Service) ResetUserMasterKeyTOFU(ctx context.Context, userID id.UserID, 
 	return convertProfileEncryptionInfo(resp), nil
 }
 
-func convertProfileEncryptionInfo(resp *jsoncmd.ProfileEncryptionInfo) *UserEncryptionInfo {
+func convertProfileEncryptionInfo(resp *jsoncmd.ProfileEncryptionInfo) *mxmodel.UserEncryptionInfo {
 	if resp == nil {
 		return nil
 	}
-	info := &UserEncryptionInfo{
+	info := &mxmodel.UserEncryptionInfo{
 		DevicesTracked: resp.DevicesTracked,
 		MasterKey:      resp.MasterKey,
 		FirstMasterKey: resp.FirstMasterKey,
@@ -291,7 +260,7 @@ func convertProfileEncryptionInfo(resp *jsoncmd.ProfileEncryptionInfo) *UserEncr
 		if name == "" {
 			name = string(dev.DeviceID)
 		}
-		info.Devices = append(info.Devices, UserDeviceInfo{
+		info.Devices = append(info.Devices, mxmodel.UserDeviceInfo{
 			DeviceID:    dev.DeviceID,
 			Name:        name,
 			Fingerprint: dev.Fingerprint,

@@ -15,7 +15,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
@@ -27,12 +27,12 @@ func (a *App) messageRowContextMenu(
 	selectedText *core.LinkedSignal[string], contextMenuOpen *core.Signal[bool], opener *messageMenuOpener,
 ) core.Node {
 	msgAt := row.message
-	stickerDetailsSig := core.NewSignal[*matrix.ReactionDetails](cx, nil)
-	getStickerDetails := func() matrix.ReactionDetails {
+	stickerDetailsSig := core.NewSignal[*mxmodel.ReactionDetails](cx, nil)
+	getStickerDetails := func() mxmodel.ReactionDetails {
 		if d := stickerDetailsSig.Get(); d != nil {
 			return *d
 		}
-		return matrix.ReactionDetails{}
+		return mxmodel.ReactionDetails{}
 	}
 	refreshStickerDetails := func() {
 		m := msgAt()

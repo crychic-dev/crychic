@@ -15,6 +15,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
@@ -82,7 +83,7 @@ func (a *App) openSaveCustomEmojiDialog(initial *saveEmojiTarget) {
 			if e := ctl.ErrText.Get(); e != "" {
 				return e
 			}
-			if sc := matrix.SanitizeEmojiShortcode(shortcode.Get()); sc != "" && !matrix.ValidImagePackShortcode(sc) {
+			if sc := mxmodel.SanitizeEmojiShortcode(shortcode.Get()); sc != "" && !mxmodel.ValidImagePackShortcode(sc) {
 				return locales.ImagePackShortcodeInvalid(cx)
 			}
 			return ""
@@ -193,12 +194,12 @@ func (a *App) openSaveCustomEmojiDialog(initial *saveEmojiTarget) {
 				if t.MXC == "" && t.LocalPath == "" {
 					return nil, nil
 				}
-				sc := matrix.SanitizeEmojiShortcode(shortcode.Get())
+				sc := mxmodel.SanitizeEmojiShortcode(shortcode.Get())
 				if sc == "" {
 					ctl.ErrText.Set(locales.ModalShortcodeEmpty(cx))
 					return nil, nil
 				}
-				if !matrix.ValidImagePackShortcode(sc) {
+				if !mxmodel.ValidImagePackShortcode(sc) {
 					return nil, nil
 				}
 				service := a.matrix

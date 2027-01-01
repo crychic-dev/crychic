@@ -16,7 +16,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -75,7 +75,7 @@ func TestDetailsNavNativeHeader(t *testing.T) {
 	a, app := newMobileFullScreenTestApp(t, env, 390, 844, func(s *state.Store) {
 		s.Rooms[room] = &state.Room{ID: room, Name: "Lobby"}
 	})
-	a.showRoomDetails(a.rootCx, room, detailsPageAccess, &matrix.RoomDetails{ID: room, Name: "Lobby", JoinRule: event.JoinRulePublic})
+	a.showRoomDetails(a.rootCx, room, detailsPageAccess, &mxmodel.RoomDetails{ID: room, Name: "Lobby", JoinRule: event.JoinRulePublic})
 	settleMobileFullScreenDialog(t, app)
 	page := app.Find("id:details-page-access")
 	if h := page.Screen; h.HeaderHidden || h.Title != "Access & Privacy" || !h.CanGoBack || h.BackHidden || h.NoPopOnSwipe {
@@ -118,7 +118,7 @@ func TestDetailsNavPushAndBackPopToMain(t *testing.T) {
 	a, app := newDetailsNavTestApp(t, &state.Room{ID: room, Name: "Lobby", Abbr: "L"})
 
 	longTopic := strings.Repeat("Details scroll line for route reset.\n", 25)
-	details := &matrix.RoomDetails{
+	details := &mxmodel.RoomDetails{
 		ID:                room,
 		Name:              "Lobby",
 		Abbr:              "L",
@@ -203,14 +203,14 @@ func TestDetailsNavRoomSwitchResetsToMain(t *testing.T) {
 		&state.Room{ID: roomB, Name: "Beta", Abbr: "B"},
 	)
 
-	detailsA := &matrix.RoomDetails{
+	detailsA := &mxmodel.RoomDetails{
 		ID:                roomA,
 		Name:              "Alpha",
 		Abbr:              "A",
 		JoinRule:          event.JoinRulePublic,
 		HistoryVisibility: event.HistoryVisibilityShared,
 	}
-	detailsB := &matrix.RoomDetails{
+	detailsB := &mxmodel.RoomDetails{
 		ID:                roomB,
 		Name:              "Beta",
 		Abbr:              "B",
@@ -251,14 +251,14 @@ func TestDetailsNavDisappearingPermissionSubpageRecoversToMain(t *testing.T) {
 	const room = id.RoomID("!nav-perms:example.org")
 	a, app := newDetailsNavTestApp(t, &state.Room{ID: room, Name: "PermRoom", Abbr: "P"})
 	a.roomSettingsHooks = &roomSettingsTestHooks{
-		getPowerLevels: func(id.RoomID) matrix.RoomPowerLevelsSnapshot {
-			return matrix.RoomPowerLevelsSnapshot{}
+		getPowerLevels: func(id.RoomID) mxmodel.RoomPowerLevelsSnapshot {
+			return mxmodel.RoomPowerLevelsSnapshot{}
 		},
 	}
 
 	a.postToRoot(func(cx *core.Scope) {
 		a.openDetailsPage(cx, room, detailsPageMain)
-		a.detailsData.Set(&matrix.RoomDetails{
+		a.detailsData.Set(&mxmodel.RoomDetails{
 			ID:             room,
 			Name:           "PermRoom",
 			Abbr:           "P",
@@ -281,7 +281,7 @@ func TestDetailsNavDisappearingPermissionSubpageRecoversToMain(t *testing.T) {
 	// Removing the permissions capability prunes the invalid route and returns to main.
 	a.roomSettingsHooks = nil
 	a.postToRoot(func(*core.Scope) {
-		a.detailsData.Set(&matrix.RoomDetails{
+		a.detailsData.Set(&mxmodel.RoomDetails{
 			ID:             room,
 			Name:           "PermRoom",
 			Abbr:           "P",
@@ -310,7 +310,7 @@ func TestDetailsNavDisappearingAdvancedSubpageRecoversToMain(t *testing.T) {
 	a.setDeveloperMode(true)
 	a.postToRoot(func(cx *core.Scope) {
 		a.openDetailsPage(cx, room, detailsPageMain)
-		a.detailsData.Set(&matrix.RoomDetails{
+		a.detailsData.Set(&mxmodel.RoomDetails{
 			ID:          room,
 			Name:        "DevRoom",
 			Abbr:        "D",

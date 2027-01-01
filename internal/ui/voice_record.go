@@ -23,7 +23,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 	"crychic/internal/transcription"
@@ -35,7 +35,7 @@ import (
 type voiceSender interface {
 	CreateVoiceFile() (*os.File, error)
 	UploadVoice(context.Context, id.RoomID, string, voicemsg.Result, func(media.UploadProgress)) (*media.UploadedMedia, error)
-	SendMedia(context.Context, id.RoomID, *media.UploadedMedia, mxrich.Draft, bool, matrix.Relation) error
+	SendMedia(context.Context, id.RoomID, *media.UploadedMedia, mxrich.Draft, bool, mxmodel.Relation) error
 }
 
 // voicePhase is where a composer's voice recording is.
@@ -150,7 +150,7 @@ type voiceRecorder struct {
 	// done is set once the recording finished or was removed.
 	done   bool
 	result *voicemsg.Result
-	rel    matrix.Relation
+	rel    mxmodel.Relation
 
 	cancelSend context.CancelFunc // UI only, while the send worker owns the recording
 

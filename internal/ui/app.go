@@ -16,6 +16,7 @@ import (
 	"crychic/internal/custody"
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/netfault"
 	"crychic/internal/secretstore"
 	"crychic/internal/state"
@@ -125,7 +126,7 @@ func (a *App) detectSystemTimeZone() string {
 	if a.detectSystemTimeZoneFn != nil {
 		return a.detectSystemTimeZoneFn()
 	}
-	return matrix.DetectSystemTimeZone()
+	return mxmodel.DetectSystemTimeZone()
 }
 
 func (a *App) serverCapabilities() matrix.ServerCapabilities {

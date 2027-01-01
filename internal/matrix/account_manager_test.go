@@ -24,6 +24,7 @@ import (
 	"crychic/internal/custody"
 	"crychic/internal/dbguard"
 	"crychic/internal/hicli/database"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/secretstore/secretstoretest"
 	"crychic/internal/state"
 )
@@ -272,7 +273,7 @@ func TestAccountManagerLoadsMultipleAccountsAndSwitches(t *testing.T) {
 	}
 	check("a", 1024, 64<<20)
 	check("b", 256, 16<<20)
-	if _, err := m.SwitchAccount("missing"); !errors.Is(err, ErrAccountNotFound) {
+	if _, err := m.SwitchAccount("missing"); !errors.Is(err, mxmodel.ErrAccountNotFound) {
 		t.Fatal(err)
 	}
 	s, err := m.SwitchAccount("b")
@@ -313,7 +314,7 @@ func TestAccountManagerBeginCommitAndCancelPendingAccount(t *testing.T) {
 		return s
 	}
 	s := begin()
-	if _, err := m.CommitPendingAccount(); !errors.Is(err, ErrPendingAccountNotReady) {
+	if _, err := m.CommitPendingAccount(); !errors.Is(err, mxmodel.ErrPendingAccountNotReady) {
 		t.Fatal(err)
 	}
 	if err := m.CancelPendingAccount(ctx); err != nil {
@@ -339,7 +340,7 @@ func TestAccountManagerBeginCommitAndCancelPendingAccount(t *testing.T) {
 		t.Fatalf("commit: %v", err)
 	}
 	dup := login()
-	if _, err := m.CommitPendingAccount(); !errors.Is(err, ErrDuplicateAccount) || m.ActiveSession() != s || m.PendingSession() != dup || len(savedAccounts(t, m).Accounts) != 3 {
+	if _, err := m.CommitPendingAccount(); !errors.Is(err, mxmodel.ErrDuplicateAccount) || m.ActiveSession() != s || m.PendingSession() != dup || len(savedAccounts(t, m).Accounts) != 3 {
 		t.Fatalf("duplicate: %v", err)
 	}
 }
@@ -746,7 +747,7 @@ func TestAccountManagerSetDatabaseEncryptionRefusesLockedAccounts(t *testing.T) 
 	if !m.HasLockedAccounts() || m.Session("b") != nil {
 		t.Fatal("b not locked")
 	}
-	if err := m.SetDatabaseEncryption(t.Context(), false); !errors.Is(err, ErrLockedAccountsPresent) {
+	if err := m.SetDatabaseEncryption(t.Context(), false); !errors.Is(err, mxmodel.ErrLockedAccountsPresent) {
 		t.Fatalf("disable with locked account: %v", err)
 	}
 	checkOpenAccount(t, m, "a")

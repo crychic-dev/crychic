@@ -17,7 +17,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -116,8 +116,8 @@ func TestRoomPermissionsSubpageReadOnly(t *testing.T) {
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.roomSettingsHooks = &roomSettingsTestHooks{
-		getPowerLevels: func(id.RoomID) matrix.RoomPowerLevelsSnapshot {
-			return matrix.RoomPowerLevelsSnapshot{
+		getPowerLevels: func(id.RoomID) mxmodel.RoomPowerLevelsSnapshot {
+			return mxmodel.RoomPowerLevelsSnapshot{
 				UsersDefault:  0,
 				EventsDefault: 0,
 				StateDefault:  50,
@@ -139,7 +139,7 @@ func TestRoomPermissionsSubpageReadOnly(t *testing.T) {
 	app.Advance(0)
 	a.postToRoot(func(cx *core.Scope) {
 		a.openDetailsPage(cx, room, detailsPageMain)
-		a.detailsData.Set(&matrix.RoomDetails{ID: room, Name: "ReadOnly", Abbr: "R", HasYourRole: true, YourPowerLevel: 0})
+		a.detailsData.Set(&mxmodel.RoomDetails{ID: room, Name: "ReadOnly", Abbr: "R", HasYourRole: true, YourPowerLevel: 0})
 	})
 	app.Settle()
 
@@ -171,7 +171,7 @@ func TestRoomPermissionsSubpageDraftDiscardAndAtomicSave(t *testing.T) {
 	})
 
 	var mu sync.Mutex
-	snap := matrix.RoomPowerLevelsSnapshot{
+	snap := mxmodel.RoomPowerLevelsSnapshot{
 		UsersDefault:  0,
 		EventsDefault: 0,
 		StateDefault:  50,
@@ -186,16 +186,16 @@ func TestRoomPermissionsSubpageDraftDiscardAndAtomicSave(t *testing.T) {
 		OwnPowerLevel: 100,
 		CanEdit:       true,
 	}
-	var savedPatches []matrix.RoomPowerLevelsPatch
+	var savedPatches []mxmodel.RoomPowerLevelsPatch
 
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.roomSettingsHooks = &roomSettingsTestHooks{
-		getPowerLevels: func(id.RoomID) matrix.RoomPowerLevelsSnapshot {
+		getPowerLevels: func(id.RoomID) mxmodel.RoomPowerLevelsSnapshot {
 			mu.Lock()
 			defer mu.Unlock()
 			return snap
 		},
-		updatePowerLevels: func(_ context.Context, _ id.RoomID, patch matrix.RoomPowerLevelsPatch) error {
+		updatePowerLevels: func(_ context.Context, _ id.RoomID, patch mxmodel.RoomPowerLevelsPatch) error {
 			mu.Lock()
 			defer mu.Unlock()
 			savedPatches = append(savedPatches, patch)
@@ -211,7 +211,7 @@ func TestRoomPermissionsSubpageDraftDiscardAndAtomicSave(t *testing.T) {
 	app.Advance(0)
 	a.postToRoot(func(cx *core.Scope) {
 		a.openDetailsPage(cx, room, detailsPagePermissions)
-		a.detailsData.Set(&matrix.RoomDetails{ID: room, Name: "AdminRoom", Abbr: "A", HasYourRole: true, YourPowerLevel: 100})
+		a.detailsData.Set(&mxmodel.RoomDetails{ID: room, Name: "AdminRoom", Abbr: "A", HasYourRole: true, YourPowerLevel: 100})
 	})
 	app.Settle()
 
@@ -281,13 +281,13 @@ func TestRoomPermissionsMemberUpdatesKeepEditors(t *testing.T) {
 	const bob = id.UserID("@bob:example.org")
 	a, app := newDetailsNavTestApp(t, &state.Room{ID: room, Name: "Room"})
 	a.roomSettingsHooks = &roomSettingsTestHooks{
-		getPowerLevels: func(id.RoomID) matrix.RoomPowerLevelsSnapshot {
-			return matrix.RoomPowerLevelsSnapshot{
+		getPowerLevels: func(id.RoomID) mxmodel.RoomPowerLevelsSnapshot {
+			return mxmodel.RoomPowerLevelsSnapshot{
 				Users: map[id.UserID]int{bob: 5}, OwnPowerLevel: 100, CanEdit: true,
 			}
 		},
 	}
-	a.showRoomDetails(a.rootCx, room, detailsPagePermissions, &matrix.RoomDetails{ID: room, Name: "Room"})
+	a.showRoomDetails(a.rootCx, room, detailsPagePermissions, &mxmodel.RoomDetails{ID: room, Name: "Room"})
 	app.Settle()
 	const field = "id:perm-user-@bob:example.org"
 	add := "role:dialog >> role:textbox >> nth=" + strconv.Itoa(len(app.Query("role:dialog >> role:textbox"))-1)
@@ -338,7 +338,7 @@ func TestRoomPermissionsSubpageEventAndUserOverridesAndLocale(t *testing.T) {
 	})
 
 	var mu sync.Mutex
-	snap := matrix.RoomPowerLevelsSnapshot{
+	snap := mxmodel.RoomPowerLevelsSnapshot{
 		UsersDefault:  0,
 		EventsDefault: 0,
 		StateDefault:  50,
@@ -353,17 +353,17 @@ func TestRoomPermissionsSubpageEventAndUserOverridesAndLocale(t *testing.T) {
 		OwnPowerLevel: 100,
 		CanEdit:       true,
 	}
-	var saved matrix.RoomPowerLevelsPatch
+	var saved mxmodel.RoomPowerLevelsPatch
 	savedCount := 0
 
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.roomSettingsHooks = &roomSettingsTestHooks{
-		getPowerLevels: func(id.RoomID) matrix.RoomPowerLevelsSnapshot {
+		getPowerLevels: func(id.RoomID) mxmodel.RoomPowerLevelsSnapshot {
 			mu.Lock()
 			defer mu.Unlock()
 			return snap
 		},
-		updatePowerLevels: func(_ context.Context, _ id.RoomID, patch matrix.RoomPowerLevelsPatch) error {
+		updatePowerLevels: func(_ context.Context, _ id.RoomID, patch mxmodel.RoomPowerLevelsPatch) error {
 			mu.Lock()
 			defer mu.Unlock()
 			saved = patch
@@ -378,7 +378,7 @@ func TestRoomPermissionsSubpageEventAndUserOverridesAndLocale(t *testing.T) {
 	app.Advance(0)
 	a.postToRoot(func(cx *core.Scope) {
 		a.openDetailsPage(cx, room, detailsPagePermissions)
-		a.detailsData.Set(&matrix.RoomDetails{ID: room, Name: "Overrides", Abbr: "O", HasYourRole: true, YourPowerLevel: 100})
+		a.detailsData.Set(&mxmodel.RoomDetails{ID: room, Name: "Overrides", Abbr: "O", HasYourRole: true, YourPowerLevel: 100})
 	})
 	app.Settle()
 

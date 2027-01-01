@@ -12,16 +12,9 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/msc"
 )
-
-// AccountModeration is whether a server administrator has locked or
-// suspended an account (MSC4323). A locked account is signed out and cannot
-// sign in; a suspended one stays signed in but can only read.
-type AccountModeration struct {
-	Locked    bool
-	Suspended bool
-}
 
 type accountModerationAction string
 
@@ -54,26 +47,26 @@ func accountModerationURL(cli *mautrix.Client, action accountModerationAction, u
 // suspended. ok is false when the homeserver does not offer the endpoints,
 // the account is not one it hosts, or the signed-in user is not one of its
 // administrators, so callers offer the controls only when ok.
-func (s *Service) GetAccountModeration(ctx context.Context, userID id.UserID) (status AccountModeration, ok bool, err error) {
+func (s *Service) GetAccountModeration(ctx context.Context, userID id.UserID) (status mxmodel.AccountModeration, ok bool, err error) {
 	if s.client == nil || s.client.Client == nil {
-		return AccountModeration{}, false, mxerr.ErrClientUnavailable
+		return mxmodel.AccountModeration{}, false, mxerr.ErrClientUnavailable
 	}
 	return getAccountModeration(ctx, s.client.Client, userID)
 }
 
-func getAccountModeration(ctx context.Context, cli *mautrix.Client, userID id.UserID) (AccountModeration, bool, error) {
-	var status AccountModeration
+func getAccountModeration(ctx context.Context, cli *mautrix.Client, userID id.UserID) (mxmodel.AccountModeration, bool, error) {
+	var status mxmodel.AccountModeration
 	for _, action := range []accountModerationAction{accountLock, accountSuspend} {
 		u := accountModerationURL(cli, action, userID)
 		if u == "" {
-			return AccountModeration{}, false, nil
+			return mxmodel.AccountModeration{}, false, nil
 		}
 		var resp accountModerationBody
 		if _, err := cli.MakeRequest(ctx, http.MethodGet, u, nil, &resp); err != nil {
 			if accountModerationRefused(err) {
-				return AccountModeration{}, false, nil
+				return mxmodel.AccountModeration{}, false, nil
 			}
-			return AccountModeration{}, false, err
+			return mxmodel.AccountModeration{}, false, err
 		}
 		switch action {
 		case accountLock:

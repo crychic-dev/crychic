@@ -13,13 +13,11 @@ import (
 
 	"crychic/internal/hicli"
 	"crychic/internal/hicli/jsoncmd"
+	"crychic/internal/matrix/mxmodel"
 )
 
 // Relogin errors exposed to the UI.
 var (
-	// ErrReloginUnavailable means the account holds no stored session to sign
-	// in to again, so a normal sign-in is needed.
-	ErrReloginUnavailable = errors.New("no stored session to sign in to again")
 	// ErrReloginOtherUser means the new token belongs to another account.
 	ErrReloginOtherUser = hicli.ErrReloginOtherUser
 	// ErrReloginOtherDevice means the server opened a different device.
@@ -114,9 +112,9 @@ func (s *Service) canRelogin() bool {
 
 // ReloginInfo returns the sign-in methods for signing this account in
 // again, with its homeserver and user already filled in.
-func (s *Service) ReloginInfo(ctx context.Context) (*LoginInfo, error) {
+func (s *Service) ReloginInfo(ctx context.Context) (*mxmodel.LoginInfo, error) {
 	if !s.canRelogin() {
-		return nil, ErrReloginUnavailable
+		return nil, mxmodel.ErrReloginUnavailable
 	}
 	acc := s.client.Account
 	info, err := s.DiscoverAndGetFlows(ctx, acc.HomeserverURL)
@@ -134,7 +132,7 @@ func (s *Service) ReloginInfo(ctx context.Context) (*LoginInfo, error) {
 // device it already has.
 func (s *Service) ReloginPassword(ctx context.Context, password string) error {
 	if !s.canRelogin() {
-		return ErrReloginUnavailable
+		return mxmodel.ErrReloginUnavailable
 	}
 	if err := s.client.ReloginPassword(s.log.WithContext(ctx), password); err != nil {
 		return err
@@ -145,9 +143,9 @@ func (s *Service) ReloginPassword(ctx context.Context, password string) error {
 
 // ReloginBrowser signs this account in again in the browser (OAuth 2.0 or
 // SSO), on the device it already has.
-func (s *Service) ReloginBrowser(ctx context.Context, info *LoginInfo, copyFn func(acceptLang string) AuthCallbackCopy, browser AuthBrowser) error {
+func (s *Service) ReloginBrowser(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser AuthBrowser) error {
 	if !s.canRelogin() {
-		return ErrReloginUnavailable
+		return mxmodel.ErrReloginUnavailable
 	}
 	if info == nil {
 		return errors.New("missing homeserver info")

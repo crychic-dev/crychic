@@ -9,14 +9,15 @@ import (
 	"testing"
 
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 )
 
 func TestDeveloperShowsAccountData(t *testing.T) {
 	a, app := newServerSettingsTestApp(t, func(context.Context, string) (matrix.ServerInfo, error) {
 		return matrix.ServerInfo{}, nil
 	})
-	a.getAccountDataSourceFn = func(context.Context) (*matrix.AccountDataSource, error) {
-		return &matrix.AccountDataSource{Entries: []matrix.AccountDataEntry{
+	a.getAccountDataSourceFn = func(context.Context) (*mxmodel.AccountDataSource, error) {
+		return &mxmodel.AccountDataSource{Entries: []mxmodel.AccountDataEntry{
 			{Type: "im.ponies.emote_rooms", Content: "{\n  \"rooms\": {}\n}"},
 			{Type: "m.direct", Content: "{\n  \"@bob:example.org\": []\n}"},
 		}}, nil
@@ -39,8 +40,8 @@ func TestDeveloperShowsAccountData(t *testing.T) {
 	a.dismissModal("account-data-source")
 	app.Settle()
 
-	a.getAccountDataSourceFn = func(context.Context) (*matrix.AccountDataSource, error) {
-		return &matrix.AccountDataSource{}, nil
+	a.getAccountDataSourceFn = func(context.Context) (*mxmodel.AccountDataSource, error) {
+		return &mxmodel.AccountDataSource{}, nil
 	}
 	app.Press("id:settings-dev-account-data")
 	waitUntil(t, app, "empty account data", func() bool { return slices.Contains(app.Texts(), "No Account Data") })

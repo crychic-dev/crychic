@@ -16,6 +16,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"crychic/internal/matrix/mxmodel"
 )
 
 func TestPersonalImageCollectionWritesOnlyTheSharedType(t *testing.T) {
@@ -70,7 +72,7 @@ func TestPersonalImageCollectionWritesOnlyTheSharedType(t *testing.T) {
 			if err := service.SavePersonalImage(ctx, "cat", "mxc://example.org/cat", []string{ImagePackUsageSticker}, map[string]any{"is_animated": true}, "Cat"); err != nil {
 				t.Fatal(err)
 			}
-			if err := service.SavePersonalImage(ctx, "cat", "mxc://example.org/other", []string{ImagePackUsageSticker}, nil, ""); !errors.Is(err, ErrImagePackShortcodeTaken) {
+			if err := service.SavePersonalImage(ctx, "cat", "mxc://example.org/other", []string{ImagePackUsageSticker}, nil, ""); !errors.Is(err, mxmodel.ErrImagePackShortcodeTaken) {
 				t.Fatalf("duplicate: %v", err)
 			}
 			if err := service.SavePersonalImage(ctx, "pleading", "mxc://example.org/pleading", []string{ImagePackUsageSticker, ImagePackUsageEmoticon}, nil, "🥺"); err != nil {
@@ -100,36 +102,18 @@ func TestPersonalImageShortcodeValidation(t *testing.T) {
 	t.Parallel()
 	svc := newHicliTestService(t, http.NotFoundHandler())
 	for _, good := range []string{"blob-cat_01", "A", strings.Repeat("a", 100)} {
-		if !ValidImagePackShortcode(good) {
+		if !mxmodel.ValidImagePackShortcode(good) {
 			t.Fatalf("expected valid shortcode %q", good)
 		}
 	}
 	for _, bad := range []string{"", "🥺", "可爱_cat", "+1", "a/b", "a.b", "a b", "bad:key", "a`b", "<a>", "a\nb", strings.Repeat("a", 101)} {
-		if ValidImagePackShortcode(bad) {
+		if mxmodel.ValidImagePackShortcode(bad) {
 			t.Fatalf("expected invalid shortcode %q", bad)
 		}
 		err := svc.SavePersonalImage(t.Context(), bad, "mxc://example.org/cat", []string{ImagePackUsageSticker}, nil, "")
-		if !errors.Is(err, ErrImagePackShortcodeInvalid) || errors.Is(err, ErrImagePackInvalid) {
+		if !errors.Is(err, mxmodel.ErrImagePackShortcodeInvalid) || errors.Is(err, mxmodel.ErrImagePackInvalid) {
 			t.Fatalf("shortcode %q: got %v, want ErrImagePackShortcodeInvalid only", bad, err)
 		}
-	}
-}
-
-func TestSuggestImagePackShortcode(t *testing.T) {
-	t.Parallel()
-	for raw, want := range map[string]string{
-		"Blob Cat (1).png": "Blob_Cat_1_png",
-		"可爱 cat":           "cat",
-		"可爱":               "",
-		"__a--b__":         "a--b",
-		"blob_cat":         "blob_cat",
-	} {
-		if got := SuggestImagePackShortcode(raw); got != want {
-			t.Errorf("SuggestImagePackShortcode(%q) = %q, want %q", raw, got, want)
-		}
-	}
-	if got := SuggestImagePackShortcode(strings.Repeat("ab ", 60)); len(got) > 100 || !ValidImagePackShortcode(got) {
-		t.Errorf("long suggestion %q is not a valid shortcode", got)
 	}
 }
 
@@ -188,7 +172,7 @@ func TestSavePersonalImageFile(t *testing.T) {
 		}
 		// Duplicate shortcode fails before uploading again.
 		err = svc.SavePersonalImageFile(t.Context(), "pleading", imgPath, "🥺", "", []string{ImagePackUsageSticker}, "")
-		if !errors.Is(err, ErrImagePackShortcodeTaken) || uploads != 1 {
+		if !errors.Is(err, mxmodel.ErrImagePackShortcodeTaken) || uploads != 1 {
 			t.Fatalf("duplicate err=%v uploads=%d", err, uploads)
 		}
 	})
@@ -202,7 +186,7 @@ func TestSavePersonalImageFile(t *testing.T) {
 			t.Fatal(err)
 		}
 		err := svc.SavePersonalImageFile(t.Context(), "cat", fakePNG, "not-image.png", "image/png", []string{ImagePackUsageSticker}, "")
-		if !errors.Is(err, ErrImagePackNotImage) {
+		if !errors.Is(err, mxmodel.ErrImagePackNotImage) {
 			t.Fatalf("expected ErrImagePackNotImage, got %v", err)
 		}
 	})

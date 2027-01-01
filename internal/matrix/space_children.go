@@ -17,20 +17,11 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
 var (
-	// ErrSpaceChildForbidden means the user may not change the space's rooms.
-	ErrSpaceChildForbidden = errors.New("not allowed to change the rooms of this space")
-	// ErrInvalidSpaceChild means the room cannot be listed in the space.
-	ErrInvalidSpaceChild = errors.New("room cannot be added to this space")
-	// ErrSpaceMembersNotAdmitted means the room was listed in the space, but
-	// its members still need an invite to join it.
-	ErrSpaceMembersNotAdmitted = errors.New("room was added but space members cannot join it")
-	// ErrSpaceMembersStillAdmitted means the room was removed from the space,
-	// but the space's members can still join it without an invite.
-	ErrSpaceMembersStillAdmitted = errors.New("room was removed but space members can still join it")
 	// errJoinRuleForbidden means the user may not change who can join the room.
 	errJoinRuleForbidden = errors.New("not allowed to change who can join this room")
 	// errNoRestrictedJoins means the room's version cannot admit members of
@@ -64,10 +55,10 @@ func (s *Service) AddSpaceChild(ctx context.Context, spaceID, childID id.RoomID,
 	var joined bool
 	s.store.WithRLock(func(st *state.Store) { joined = st.Rooms[childID] != nil })
 	if childID == "" || childID == spaceID || !joined {
-		return ErrInvalidSpaceChild
+		return mxmodel.ErrInvalidSpaceChild
 	}
 	if !s.CanEditSpaceChildren(ctx, spaceID) {
-		return ErrSpaceChildForbidden
+		return mxmodel.ErrSpaceChildForbidden
 	}
 	via := s.spaceVia()
 	if err := s.sendSpaceChild(ctx, spaceID, childID, via); err != nil {
@@ -78,7 +69,7 @@ func (s *Service) AddSpaceChild(ctx context.Context, spaceID, childID id.RoomID,
 		return nil
 	}
 	if err := s.admitSpaceMembers(ctx, childID, spaceID); err != nil {
-		return errors.Join(ErrSpaceMembersNotAdmitted, err)
+		return errors.Join(mxmodel.ErrSpaceMembersNotAdmitted, err)
 	}
 	return nil
 }
@@ -152,10 +143,10 @@ func (s *Service) RemoveSpaceChild(ctx context.Context, spaceID, childID id.Room
 		return mxerr.ErrClientUnavailable
 	}
 	if childID == "" || childID == spaceID {
-		return ErrInvalidSpaceChild
+		return mxmodel.ErrInvalidSpaceChild
 	}
 	if !s.CanEditSpaceChildren(ctx, spaceID) {
-		return ErrSpaceChildForbidden
+		return mxmodel.ErrSpaceChildForbidden
 	}
 	if _, err := s.client.Client.SendStateEvent(ctx, spaceID, event.StateSpaceChild, string(childID), struct{}{}); err != nil {
 		return err
@@ -169,7 +160,7 @@ func (s *Service) RemoveSpaceChild(ctx context.Context, spaceID, childID id.Room
 		return nil
 	}
 	if err := s.revokeSpaceMembers(ctx, childID, spaceID); err != nil {
-		return errors.Join(ErrSpaceMembersStillAdmitted, err)
+		return errors.Join(mxmodel.ErrSpaceMembersStillAdmitted, err)
 	}
 	return nil
 }
@@ -249,7 +240,7 @@ func (s *Service) MoveSpaceChild(ctx context.Context, spaceID, childID id.RoomID
 		return mxerr.ErrClientUnavailable
 	}
 	if !s.CanEditSpaceChildren(ctx, spaceID) {
-		return ErrSpaceChildForbidden
+		return mxmodel.ErrSpaceChildForbidden
 	}
 	s.spaceOrderMu.Lock()
 	defer s.spaceOrderMu.Unlock()
@@ -257,7 +248,7 @@ func (s *Service) MoveSpaceChild(ctx context.Context, spaceID, childID id.RoomID
 	items, from := s.store.SpaceChildSiblings(spaceID, childID)
 	to := from + delta
 	if from < 0 || to < 0 || to >= len(items) {
-		return ErrInvalidSpaceChild
+		return mxmodel.ErrInvalidSpaceChild
 	}
 	updates := state.PlanSpaceOrderMove(items, from, to)
 	if len(updates) == 0 {
@@ -294,7 +285,7 @@ func (s *Service) setSpaceChildOrder(ctx context.Context, spaceID, childID id.Ro
 		return err
 	}
 	if evt == nil || !gjson.GetBytes(evt.Content, "via").IsArray() {
-		return ErrInvalidSpaceChild
+		return mxmodel.ErrInvalidSpaceChild
 	}
 	_, err = s.client.Client.SendStateEvent(ctx, spaceID, event.StateSpaceChild, string(childID), buildSpaceOrder(evt.Content, order))
 	return err

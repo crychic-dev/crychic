@@ -22,6 +22,7 @@ import (
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -34,7 +35,7 @@ type sendLaterRequest struct {
 	room id.RoomID
 }
 
-func (a *App) scheduleText(ctx context.Context, svc *matrix.Service, roomID id.RoomID, draft mxrich.Draft, rel matrix.Relation, previews []*event.BeeperLinkPreview, at time.Time) error {
+func (a *App) scheduleText(ctx context.Context, svc *matrix.Service, roomID id.RoomID, draft mxrich.Draft, rel mxmodel.Relation, previews []*event.BeeperLinkPreview, at time.Time) error {
 	if a.scheduleTextFn != nil {
 		return a.scheduleTextFn(ctx, roomID, strings.TrimSpace(draft.MarkdownText()), rel, previews, at)
 	}
@@ -59,7 +60,7 @@ func (a *App) canSendLater(cs *composerState) bool {
 	}
 	raw := strings.TrimSpace(draft.RawText())
 	if !strings.HasPrefix(raw, "//") {
-		if _, _, isCmd := matrix.ParseSlashCommand(raw); isCmd {
+		if _, _, isCmd := mxmodel.ParseSlashCommand(raw); isCmd {
 			return false
 		}
 	}
@@ -135,7 +136,7 @@ func sendLaterAt(day base.DateValue, t base.TimeOfDay, loc *time.Location) time.
 // checkSendLater reports why at cannot be picked to send at, or nil.
 func checkSendLater(at, now time.Time, support delayed.Support) error {
 	if at.IsZero() || !at.After(now) {
-		return matrix.ErrScheduleTimePassed
+		return mxmodel.ErrScheduleTimePassed
 	}
 	if !support.AllowsDelay(at.Sub(now)) {
 		return delayed.ErrDelayTooLarge

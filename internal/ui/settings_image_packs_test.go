@@ -16,6 +16,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -85,7 +86,7 @@ func TestPersonalStickerCollectionSearchAndRemove(t *testing.T) {
 func TestSubscribedPackRowClickAndHideIsolation(t *testing.T) {
 	a, _, _ := newInviteTestApp(t, 600, 300, nil)
 	opened := 0
-	pack := matrix.ImagePackSubscription{
+	pack := mxmodel.ImagePackSubscription{
 		RoomID:    "!cats:example.org",
 		StateKey:  "cats",
 		Name:      "Cats",
@@ -167,23 +168,23 @@ func TestPersonalCollectionAddImageFromFileAndErrorFormatting(t *testing.T) {
 
 	for _, lang := range []string{"en", "zh-Hans"} {
 		msgs := locales.In(lang)
-		if got := format.MatrixError(msgs, matrix.ErrImagePackShortcodeInvalid); got != msgs.ImagePackShortcodeInvalid() || got == msgs.ImagePackInvalid() {
+		if got := format.MatrixError(msgs, mxmodel.ErrImagePackShortcodeInvalid); got != msgs.ImagePackShortcodeInvalid() || got == msgs.ImagePackInvalid() {
 			t.Fatalf("%s shortcode error format = %q, want %q", lang, got, msgs.ImagePackShortcodeInvalid())
 		}
-		if got := format.MatrixError(msgs, &matrix.InvalidShortcodeError{Shortcode: "可爱"}); got != msgs.ImagePackImportShortcodeInvalid("可爱") {
+		if got := format.MatrixError(msgs, &mxmodel.InvalidShortcodeError{Shortcode: "可爱"}); got != msgs.ImagePackImportShortcodeInvalid("可爱") {
 			t.Fatalf("%s import shortcode error format = %q", lang, got)
 		}
-		if got := format.MatrixError(msgs, matrix.ErrImagePackNotImage); got != msgs.ImagePackNotImage() {
+		if got := format.MatrixError(msgs, mxmodel.ErrImagePackNotImage); got != msgs.ImagePackNotImage() {
 			t.Fatalf("%s not-image error format = %q, want %q", lang, got, msgs.ImagePackNotImage())
 		}
 	}
 }
 
 func TestFilterDiscoveredPacks(t *testing.T) {
-	packs := []matrix.DiscoverableImagePack{
-		{ImagePackSubscription: matrix.ImagePackSubscription{Name: "Cats", RoomName: "Art"}},
-		{ImagePackSubscription: matrix.ImagePackSubscription{Name: "Dogs", RoomName: "Cat Lovers"}, Watched: true},
-		{ImagePackSubscription: matrix.ImagePackSubscription{Name: "Birds", RoomName: "Nature"}},
+	packs := []mxmodel.DiscoverableImagePack{
+		{ImagePackSubscription: mxmodel.ImagePackSubscription{Name: "Cats", RoomName: "Art"}},
+		{ImagePackSubscription: mxmodel.ImagePackSubscription{Name: "Dogs", RoomName: "Cat Lovers"}, Watched: true},
+		{ImagePackSubscription: mxmodel.ImagePackSubscription{Name: "Birds", RoomName: "Nature"}},
 	}
 	for _, tc := range []struct {
 		query string
@@ -200,13 +201,13 @@ func TestFilterDiscoveredPacks(t *testing.T) {
 func TestDiscoveredPackPendingShared(t *testing.T) {
 	a, _, _ := newInviteTestApp(t, 600, 300, nil)
 	first, second := &settingsState{app: a}, &settingsState{app: a}
-	pack := matrix.ImagePackSubscription{RoomID: "!cats:example.org", StateKey: "cats"}
+	pack := mxmodel.ImagePackSubscription{RoomID: "!cats:example.org", StateKey: "cats"}
 	key := imagePackPendingKey{a.matrix, pack.RoomID, pack.StateKey}
 	a.imagePackSubscriptionsPending.Set(key, true)
 	if !first.discoveredPackBusy(pack) || !second.discoveredPackBusy(pack) {
 		t.Fatal("pending subscription not shared across settings views")
 	}
-	if second.discoveredPackBusy(matrix.ImagePackSubscription{RoomID: pack.RoomID, StateKey: "other"}) {
+	if second.discoveredPackBusy(mxmodel.ImagePackSubscription{RoomID: pack.RoomID, StateKey: "other"}) {
 		t.Fatal("unrelated pack marked pending")
 	}
 	a.imagePackSubscriptionsPending.Set(key, false)

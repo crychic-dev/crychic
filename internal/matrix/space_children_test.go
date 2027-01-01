@@ -21,6 +21,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -111,12 +112,12 @@ func TestCreateRoomInSpace(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
 		name          string
-		options       CreateRoomOptions
+		options       mxmodel.CreateRoomOptions
 		wantJoinRules bool
 	}{
-		{"members", CreateRoomOptions{Name: "General", Encrypted: true, Parent: testSpace}, true},
-		{"public", CreateRoomOptions{Name: "General", Public: true, Parent: testSpace}, false},
-		{"subspace", CreateRoomOptions{Name: "Team", Space: true, Parent: testSpace}, true},
+		{"members", mxmodel.CreateRoomOptions{Name: "General", Encrypted: true, Parent: testSpace}, true},
+		{"public", mxmodel.CreateRoomOptions{Name: "General", Public: true, Parent: testSpace}, false},
+		{"subspace", mxmodel.CreateRoomOptions{Name: "Team", Space: true, Parent: testSpace}, true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			hs := &spaceTestServer{}
@@ -159,7 +160,7 @@ func TestCreateRoomInSpaceRefusals(t *testing.T) {
 	t.Run("no permission", func(t *testing.T) {
 		hs := &spaceTestServer{}
 		svc := newSpaceTestService(t, hs, 0)
-		if _, err := svc.CreateRoom(context.Background(), CreateRoomOptions{Name: "General", Parent: testSpace}); !errors.Is(err, ErrSpaceChildForbidden) {
+		if _, err := svc.CreateRoom(context.Background(), mxmodel.CreateRoomOptions{Name: "General", Parent: testSpace}); !errors.Is(err, mxmodel.ErrSpaceChildForbidden) {
 			t.Fatalf("error = %v", err)
 		}
 		if len(hs.creates) != 0 {
@@ -169,8 +170,8 @@ func TestCreateRoomInSpaceRefusals(t *testing.T) {
 	t.Run("link fails", func(t *testing.T) {
 		hs := &spaceTestServer{failState: true}
 		svc := newSpaceTestService(t, hs, 50)
-		roomID, err := svc.CreateRoom(context.Background(), CreateRoomOptions{Name: "General", Parent: testSpace})
-		if roomID != "!created:example.org" || !errors.Is(err, ErrAddToSpaceFailed) || errors.Is(err, ErrRoomCreationUncertain) {
+		roomID, err := svc.CreateRoom(context.Background(), mxmodel.CreateRoomOptions{Name: "General", Parent: testSpace})
+		if roomID != "!created:example.org" || !errors.Is(err, mxmodel.ErrAddToSpaceFailed) || errors.Is(err, mxmodel.ErrRoomCreationUncertain) {
 			t.Fatalf("CreateRoom = %q, %v", roomID, err)
 		}
 	})
@@ -195,9 +196,9 @@ func TestAddSpaceChild(t *testing.T) {
 		space, child id.RoomID
 		want         error
 	}{
-		{"itself", testSpace, testSpace, ErrInvalidSpaceChild},
-		{"unjoined child", testSpace, "!other:example.org", ErrInvalidSpaceChild},
-		{"not a space", testChild, testSpace, ErrSpaceChildForbidden},
+		{"itself", testSpace, testSpace, mxmodel.ErrInvalidSpaceChild},
+		{"unjoined child", testSpace, "!other:example.org", mxmodel.ErrInvalidSpaceChild},
+		{"not a space", testChild, testSpace, mxmodel.ErrSpaceChildForbidden},
 	} {
 		if err := svc.AddSpaceChild(context.Background(), test.space, test.child, false); !errors.Is(err, test.want) {
 			t.Errorf("%s: error = %v, want %v", test.name, err, test.want)
@@ -207,7 +208,7 @@ func TestAddSpaceChild(t *testing.T) {
 	if low.CanEditSpaceChildren(context.Background(), testSpace) {
 		t.Fatal("CanEditSpaceChildren below the required level")
 	}
-	if err := low.AddSpaceChild(context.Background(), testSpace, testChild, false); !errors.Is(err, ErrSpaceChildForbidden) {
+	if err := low.AddSpaceChild(context.Background(), testSpace, testChild, false); !errors.Is(err, mxmodel.ErrSpaceChildForbidden) {
 		t.Fatalf("error = %v", err)
 	}
 	if len(hs.stateEvents) != 1 {
@@ -267,7 +268,7 @@ func TestAddSpaceChildAdmitsMembers(t *testing.T) {
 			svc.mu.Unlock()
 
 			err := svc.AddSpaceChild(context.Background(), testSpace, testChild, true)
-			if test.err != errors.Is(err, ErrSpaceMembersNotAdmitted) || (!test.err && err != nil) {
+			if test.err != errors.Is(err, mxmodel.ErrSpaceMembersNotAdmitted) || (!test.err && err != nil) {
 				t.Fatalf("error = %v", err)
 			}
 			// The recorded body is a map, so its keys come out sorted.
@@ -350,7 +351,7 @@ func TestRemoveSpaceChild(t *testing.T) {
 	}
 
 	low := newSpaceTestService(t, &spaceTestServer{}, 49)
-	if err := low.RemoveSpaceChild(ctx, testSpace, testChild, false); !errors.Is(err, ErrSpaceChildForbidden) {
+	if err := low.RemoveSpaceChild(ctx, testSpace, testChild, false); !errors.Is(err, mxmodel.ErrSpaceChildForbidden) {
 		t.Fatalf("error = %v", err)
 	}
 }
@@ -401,7 +402,7 @@ func TestMoveSpaceChild(t *testing.T) {
 	if got := siblings(); !slices.Equal(got, []id.RoomID{a, c, b}) {
 		t.Fatalf("order after a refused move = %v, want a c b", got)
 	}
-	if err := svc.MoveSpaceChild(ctx, testSpace, a, -1); !errors.Is(err, ErrInvalidSpaceChild) {
+	if err := svc.MoveSpaceChild(ctx, testSpace, a, -1); !errors.Is(err, mxmodel.ErrInvalidSpaceChild) {
 		t.Fatalf("moving the first room up: error = %v", err)
 	}
 }
@@ -437,7 +438,7 @@ func TestRemoveSpaceChildRevokesMembers(t *testing.T) {
 			}
 
 			err := svc.RemoveSpaceChild(ctx, testSpace, testChild, true)
-			if test.err != errors.Is(err, ErrSpaceMembersStillAdmitted) || (!test.err && err != nil) {
+			if test.err != errors.Is(err, mxmodel.ErrSpaceMembersStillAdmitted) || (!test.err && err != nil) {
 				t.Fatalf("error = %v", err)
 			}
 			// The recorded body is a map, so its keys come out sorted.

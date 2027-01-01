@@ -16,10 +16,12 @@ import (
 	"crychic/internal/hicli"
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
+
 	"go.mau.fi/util/jsontime"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 )
@@ -79,11 +81,11 @@ func TestCancelSending(t *testing.T) {
 		wait(complete, "send result")
 	}
 
-	if err := svc.SendText(t.Context(), roomID, mxrich.MarkdownDraft("first"), Relation{}, false, nil); err != nil {
+	if err := svc.SendText(t.Context(), roomID, mxrich.MarkdownDraft("first"), mxmodel.Relation{}, false, nil); err != nil {
 		t.Fatal(err)
 	}
 	wait(started, "send request")
-	if err := svc.SendText(t.Context(), roomID, mxrich.MarkdownDraft("queued"), Relation{}, false, nil); err != nil {
+	if err := svc.SendText(t.Context(), roomID, mxrich.MarkdownDraft("queued"), mxmodel.Relation{}, false, nil); err != nil {
 		t.Fatal(err)
 	}
 	cancel(echoes()["queued"].TransactionID)

@@ -16,6 +16,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -609,11 +610,11 @@ func (a *App) isRightPaneActive(pane string) bool {
 	return a.rightPopup != nil && a.rightPopup.Get() == pane
 }
 
-func limitAction(err error) matrix.UserLimit {
+func limitAction(err error) mxmodel.UserLimit {
 	limit := matrix.UserLimitDetails(err)
 	u, e := url.Parse(limit.InfoURI)
 	if e != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.User != nil {
-		return matrix.UserLimit{}
+		return mxmodel.UserLimit{}
 	}
 	return limit
 }
@@ -627,8 +628,8 @@ func (a *App) inlineMatrixError(msgs locales.Messages, err error) string {
 }
 
 func (a *App) showErrorToast(err error, msg string) { a.toastWithLimit(msg, limitAction(err)) }
-func (a *App) showToast(msg string)                 { a.toastWithLimit(msg, matrix.UserLimit{}) }
-func (a *App) toastWithLimit(msg string, limit matrix.UserLimit) {
+func (a *App) showToast(msg string)                 { a.toastWithLimit(msg, mxmodel.UserLimit{}) }
+func (a *App) toastWithLimit(msg string, limit mxmodel.UserLimit) {
 	duration := 2600 * time.Millisecond
 	if limit.InfoURI != "" {
 		duration = 10 * time.Second
@@ -647,7 +648,7 @@ func (a *App) toastWithLimit(msg string, limit matrix.UserLimit) {
 		a.toastText.Set(msg)
 		a.toastTimer.After(duration, func() {
 			a.toastText.Set("")
-			a.toastLimit.Set(matrix.UserLimit{})
+			a.toastLimit.Set(mxmodel.UserLimit{})
 		})
 	})
 }
@@ -674,7 +675,7 @@ func (a *App) highlightMessage(eventID id.EventID) {
 // feedbackState holds the window toast.
 type feedbackState struct {
 	toastText  *core.Signal[string]
-	toastLimit *core.Signal[matrix.UserLimit]
+	toastLimit *core.Signal[mxmodel.UserLimit]
 	toastTimer *kit.ScopeTimer
 }
 

@@ -13,8 +13,8 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
 	"crychic/internal/uiprof"
@@ -220,7 +220,7 @@ func (v *chatView) captureJumpOrigin(roomID id.RoomID, targetEventID, fromEventI
 		}
 		var preview state.MessagePreview
 		if msg != nil {
-			preview = matrix.BuildMessagePreview(msg, selfUser, false)
+			preview = mxmodel.BuildMessagePreview(msg, selfUser, false)
 		}
 		return chatJumpBackEntry{
 			Kind:    chatJumpBackMessage,

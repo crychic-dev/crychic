@@ -14,6 +14,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 )
 
@@ -23,7 +24,7 @@ type Gallery struct {
 	Items     []*media.UploadedMedia
 	Caption   mxrich.Draft
 	Formatted bool
-	Relation  Relation
+	Relation  mxmodel.Relation
 	Previews  []*event.BeeperLinkPreview
 }
 
@@ -43,12 +44,12 @@ func (s *Service) SendGallery(ctx context.Context, roomID id.RoomID, gallery Gal
 
 func (s *Service) galleryContent(ctx context.Context, roomID id.RoomID, gallery Gallery, self id.UserID) (jsontext.Value, error) {
 	if len(gallery.Items) < 2 {
-		return nil, ErrInvalidGallery
+		return nil, mxmodel.ErrInvalidGallery
 	}
 	items := make([]*event.Content, 0, len(gallery.Items))
 	for _, upload := range gallery.Items {
 		if upload == nil || upload.Content == nil || !galleryItemType(upload.Content.MsgType) {
-			return nil, ErrInvalidGallery
+			return nil, mxmodel.ErrInvalidGallery
 		}
 		item := *upload.Content
 		uri := item.URL
@@ -56,7 +57,7 @@ func (s *Service) galleryContent(ctx context.Context, roomID id.RoomID, gallery 
 			uri = item.File.URL
 		}
 		if !uri.ParseOrIgnore().IsValid() {
-			return nil, ErrInvalidGallery
+			return nil, mxmodel.ErrInvalidGallery
 		}
 		item.UnstableGalleryItemType, item.MsgType = item.MsgType, ""
 		// Merge each upload separately: flattening Extra at the gallery level
@@ -75,7 +76,7 @@ func (s *Service) galleryContent(ctx context.Context, roomID id.RoomID, gallery 
 		return nil, err
 	}
 	if !eventFits(s.IsRoomEncrypted(ctx, roomID), roomID, event.EventMessage, len(raw)) {
-		return nil, ErrGalleryTooLarge
+		return nil, mxmodel.ErrGalleryTooLarge
 	}
 	return raw, nil
 }

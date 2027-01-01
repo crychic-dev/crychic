@@ -11,7 +11,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -21,10 +21,10 @@ func TestCreateRoomWaitsForSyncAndExplicitNavigation(t *testing.T) {
 			app, store, driver := newInviteTestApp(t, width, 740, func(store *state.Store) {
 				store.Rooms["!old:example.org"] = &state.Room{ID: "!old:example.org", Name: "Existing"}
 			})
-			requests := make(chan matrix.CreateRoomOptions, 2)
+			requests := make(chan mxmodel.CreateRoomOptions, 2)
 			release := make(chan struct{})
 			var count atomic.Int32
-			app.createRoomHook = func(_ context.Context, options matrix.CreateRoomOptions) (id.RoomID, error) {
+			app.createRoomHook = func(_ context.Context, options mxmodel.CreateRoomOptions) (id.RoomID, error) {
 				count.Add(1)
 				requests <- options
 				<-release
@@ -57,7 +57,7 @@ func TestCreateRoomWaitsForSyncAndExplicitNavigation(t *testing.T) {
 			driver.Press(submitButton)
 			waitUntil(t, driver, "create request", func() bool { return len(requests) == 1 })
 			options := <-requests
-			if options != (matrix.CreateRoomOptions{Name: "General", Topic: "Discussion", Encrypted: true}) {
+			if options != (mxmodel.CreateRoomOptions{Name: "General", Topic: "Discussion", Encrypted: true}) {
 				t.Fatalf("options=%+v", options)
 			}
 			if driver.Enabled(submitButton) {
@@ -111,8 +111,8 @@ func TestCreateRoomWaitsForSyncAndExplicitNavigation(t *testing.T) {
 
 func TestCreateRoomUncertainResultKeepsDraft(t *testing.T) {
 	app, _, driver := newInviteTestApp(t, 1100, 740, nil)
-	app.createRoomHook = func(context.Context, matrix.CreateRoomOptions) (id.RoomID, error) {
-		return "", matrix.ErrRoomCreationUncertain
+	app.createRoomHook = func(context.Context, mxmodel.CreateRoomOptions) (id.RoomID, error) {
+		return "", mxmodel.ErrRoomCreationUncertain
 	}
 	driver.Settle()
 	driver.Press("label:New Room")
@@ -125,8 +125,8 @@ func TestCreateRoomUncertainResultKeepsDraft(t *testing.T) {
 	})
 	driver.Press("role:dialog New Room >> text:Close")
 	driver.Press("label:New Room")
-	requests := make(chan matrix.CreateRoomOptions, 1)
-	app.createRoomHook = func(_ context.Context, options matrix.CreateRoomOptions) (id.RoomID, error) {
+	requests := make(chan mxmodel.CreateRoomOptions, 1)
+	app.createRoomHook = func(_ context.Context, options mxmodel.CreateRoomOptions) (id.RoomID, error) {
 		requests <- options
 		return "!created:example.org", nil
 	}

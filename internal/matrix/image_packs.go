@@ -18,9 +18,11 @@ import (
 
 	"crychic/internal/hicli/database"
 	"crychic/internal/matrix/lru"
+
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -288,24 +290,16 @@ func (s *Service) subscribedImagePackEvents(ctx context.Context) []subscribedIma
 	return result
 }
 
-type ImagePackSubscription struct {
-	RoomID                   id.RoomID
-	StateKey, Name, RoomName string
-	AvatarMXC                id.ContentURIString
-	Count                    int
-	Available                bool
-}
-
 // ImagePackSubscriptions retains references even when their room state is unavailable.
-func (s *Service) ImagePackSubscriptions(ctx context.Context) []ImagePackSubscription {
+func (s *Service) ImagePackSubscriptions(ctx context.Context) []mxmodel.ImagePackSubscription {
 	if s == nil || s.client == nil || s.client.DB == nil || s.client.Account == nil {
 		return nil
 	}
-	var list []ImagePackSubscription
+	var list []mxmodel.ImagePackSubscription
 	for _, item := range s.subscribedImagePackEvents(ctx) {
 		key := item.key
 		name, avatar := s.imagePackRoomDisplay(key.roomID)
-		sub := ImagePackSubscription{RoomID: key.roomID, StateKey: key.stateKey, RoomName: name, AvatarMXC: avatar}
+		sub := mxmodel.ImagePackSubscription{RoomID: key.roomID, StateKey: key.stateKey, RoomName: name, AvatarMXC: avatar}
 		if evt := item.event; evt != nil && evt.RedactedBy == "" {
 			if parsed := s.imagePacks.parse(evt.Content, "").pack("", name, avatar, ""); parsed != nil {
 				sub.Available = true
@@ -320,12 +314,6 @@ func (s *Service) ImagePackSubscriptions(ctx context.Context) []ImagePackSubscri
 		list = append(list, sub)
 	}
 	return list
-}
-
-// DiscoverableImagePack is a valid image pack in a joined room or space.
-type DiscoverableImagePack struct {
-	ImagePackSubscription
-	Watched bool
 }
 
 // ImagePackDiscoveryRevision changes when cached pack sources or subscriptions change.
@@ -345,7 +333,7 @@ func (s *Service) IsImagePackWatched(ctx context.Context, roomID id.RoomID, stat
 }
 
 // DiscoverImagePacks discovers cached room packs without joining rooms or making network requests.
-func (s *Service) DiscoverImagePacks(ctx context.Context) []DiscoverableImagePack {
+func (s *Service) DiscoverImagePacks(ctx context.Context) []mxmodel.DiscoverableImagePack {
 	if s == nil || s.client == nil || s.client.DB == nil || s.client.Account == nil {
 		return nil
 	}
@@ -359,7 +347,7 @@ func (s *Service) DiscoverImagePacks(ctx context.Context) []DiscoverableImagePac
 		return nil
 	}
 	watched := ParseImagePackRooms(s.cachedImagePackAccountData(ctx, accountDataImagePackRooms, accountDataEmoteRooms))
-	var packs []DiscoverableImagePack
+	var packs []mxmodel.DiscoverableImagePack
 	for key, evt := range roomImagePackEvents(events) {
 		if evt.RedactedBy != "" || !s.joinedRoom(key.roomID) {
 			continue
@@ -369,15 +357,15 @@ func (s *Service) DiscoverImagePacks(ctx context.Context) []DiscoverableImagePac
 		if parsed == nil {
 			continue
 		}
-		packs = append(packs, DiscoverableImagePack{
-			ImagePackSubscription: ImagePackSubscription{
+		packs = append(packs, mxmodel.DiscoverableImagePack{
+			ImagePackSubscription: mxmodel.ImagePackSubscription{
 				RoomID: key.roomID, StateKey: key.stateKey, Name: parsed.Name,
 				RoomName: name, AvatarMXC: parsed.AvatarMXC, Count: len(parsed.Emojis), Available: true,
 			},
 			Watched: slices.Contains(watched[key.roomID], key.stateKey),
 		})
 	}
-	slices.SortFunc(packs, func(a, b DiscoverableImagePack) int {
+	slices.SortFunc(packs, func(a, b mxmodel.DiscoverableImagePack) int {
 		return cmp.Or(cmp.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)),
 			cmp.Compare(strings.ToLower(a.RoomName), strings.ToLower(b.RoomName)),
 			cmp.Compare(a.RoomID, b.RoomID), cmp.Compare(a.StateKey, b.StateKey))

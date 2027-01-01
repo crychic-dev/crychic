@@ -10,14 +10,14 @@ import (
 
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
 type pollCall struct {
 	room  id.RoomID
-	draft matrix.PollDraft
-	rel   matrix.Relation
+	draft mxmodel.PollDraft
+	rel   mxmodel.Relation
 }
 
 func TestCreatePollSendsDraft(t *testing.T) {
@@ -26,7 +26,7 @@ func TestCreatePollSendsDraft(t *testing.T) {
 	a.canCreatePollFn = func(id.RoomID) bool { return allowed }
 	calls := make(chan pollCall, 2)
 	results := make(chan error, 2)
-	a.sendPollFn = func(_ context.Context, roomID id.RoomID, draft matrix.PollDraft, rel matrix.Relation) error {
+	a.sendPollFn = func(_ context.Context, roomID id.RoomID, draft mxmodel.PollDraft, rel mxmodel.Relation) error {
 		calls <- pollCall{roomID, draft, rel}
 		return <-results
 	}
@@ -76,12 +76,12 @@ func TestCreatePollSendsDraft(t *testing.T) {
 	// A refused poll keeps the dialog.
 	app.Press(createButton)
 	c := <-calls
-	want := matrix.PollDraft{Question: "Lunch?", Answers: []string{"Pizza", "Ramen"}, MaxSelections: 2, Disclosed: true}
+	want := mxmodel.PollDraft{Question: "Lunch?", Answers: []string{"Pizza", "Ramen"}, MaxSelections: 2, Disclosed: true}
 	if c.room != "!r1:example.org" || c.draft.Question != want.Question || !slices.Equal(c.draft.Answers, want.Answers) ||
 		c.draft.MaxSelections != want.MaxSelections || !c.draft.Disclosed || c.rel.ReplyTo != reply {
 		t.Fatalf("poll call = %+v, want %+v in !r1 replying to $m", c, want)
 	}
-	results <- matrix.ErrInvalidPoll
+	results <- mxmodel.ErrInvalidPoll
 	waitUntil(t, app, "error", func() bool {
 		return app.Exists("text:Failed to create the poll: A poll needs a question and at least two answers")
 	})

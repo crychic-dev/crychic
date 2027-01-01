@@ -12,6 +12,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 )
 
 // JumpToDate opens a focused timeline at the first rendered message on or
@@ -33,7 +34,7 @@ func (s *Service) JumpToDate(ctx context.Context, roomID id.RoomID, paneID strin
 	defer end()
 	start := time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, day.Location())
 	target, err := s.timestampToEvent(ctx, roomID, start, mautrix.DirectionForward)
-	if errors.Is(err, ErrJumpDateNoMessages) {
+	if errors.Is(err, mxmodel.ErrJumpDateNoMessages) {
 		target, err = s.timestampToEvent(ctx, roomID, start.AddDate(0, 0, 1).Add(-time.Millisecond), mautrix.DirectionBackward)
 	}
 	if err != nil {
@@ -41,7 +42,7 @@ func (s *Service) JumpToDate(ctx context.Context, roomID id.RoomID, paneID strin
 	}
 	resolved, err := s.focusEvent(ctx, roomID, paneID, generation, target, true)
 	if errors.Is(err, errFocusTargetNotRendered) {
-		return "", ErrJumpDateNoMessages
+		return "", mxmodel.ErrJumpDateNoMessages
 	}
 	return resolved, err
 }
@@ -52,7 +53,7 @@ func (s *Service) timestampToEvent(ctx context.Context, roomID id.RoomID, ts tim
 		return "", classifyJumpDateError(err)
 	}
 	if resp == nil || resp.EventID == "" {
-		return "", ErrJumpDateNoMessages
+		return "", mxmodel.ErrJumpDateNoMessages
 	}
 	return resp.EventID, nil
 }
@@ -63,9 +64,9 @@ func (s *Service) timestampToEvent(ctx context.Context, roomID id.RoomID, ts tim
 func classifyJumpDateError(err error) error {
 	switch {
 	case errors.Is(err, mautrix.MNotFound):
-		return ErrJumpDateNoMessages
+		return mxmodel.ErrJumpDateNoMessages
 	case mxerr.IsEndpointUnsupported(err):
-		return ErrJumpDateUnsupported
+		return mxmodel.ErrJumpDateUnsupported
 	}
 	return err
 }

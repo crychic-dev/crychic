@@ -22,12 +22,13 @@ import (
 	nsui "github.com/nsgo-dev/nsgo/ui"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
 )
 
-func (a *App) detailsBio(cx *core.Scope, bio func() matrix.UserBio) core.Node {
+func (a *App) detailsBio(cx *core.Scope, bio func() mxmodel.UserBio) core.Node {
 	return a.richTextView(cx, richTextViewOptions{
 		DocumentFunc: func() textview.Document {
 			b := bio()
@@ -126,23 +127,23 @@ func (a *App) refreshUserDetails(uid id.UserID, rid id.RoomID) {
 }
 
 type userDetailsSecurity struct {
-	info      *core.Signal[*matrix.UserEncryptionInfo]
+	info      *core.Signal[*mxmodel.UserEncryptionInfo]
 	checking  func() bool
 	verifying func() bool
 	verify    func(id.UserID)
 }
 
-func (s userDetailsSecurity) current() matrix.UserEncryptionInfo {
+func (s userDetailsSecurity) current() mxmodel.UserEncryptionInfo {
 	if info := s.info.Get(); info != nil {
 		return *info
 	}
-	return matrix.UserEncryptionInfo{}
+	return mxmodel.UserEncryptionInfo{}
 }
 
 // Initial loads and verification refreshes share one request so a late device
 // list cannot overwrite a newer trust decision.
 func (a *App) watchUserEncryption(cx *core.Scope, animateCardUpdate func(id.UserID)) userDetailsSecurity {
-	info := core.NewSignal[*matrix.UserEncryptionInfo](cx, nil)
+	info := core.NewSignal[*mxmodel.UserEncryptionInfo](cx, nil)
 	loading := core.NewSignal(cx, false)
 	op := newScopedOp(cx)
 	reload := func(uid id.UserID) {
@@ -157,9 +158,9 @@ func (a *App) watchUserEncryption(cx *core.Scope, animateCardUpdate func(id.User
 			return
 		}
 		loading.Set(info.GetUntracked() == nil)
-		startScopedOp(op, 0, func(ctx context.Context) (*matrix.UserEncryptionInfo, error) {
+		startScopedOp(op, 0, func(ctx context.Context) (*mxmodel.UserEncryptionInfo, error) {
 			return fetch(ctx, uid)
-		}, func(next *matrix.UserEncryptionInfo, err error) {
+		}, func(next *mxmodel.UserEncryptionInfo, err error) {
 			if a.userDetailsID.GetUntracked() != uid {
 				return
 			}
@@ -213,7 +214,7 @@ func (a *App) watchUserEncryption(cx *core.Scope, animateCardUpdate func(id.User
 }
 
 type userProfileSnapshot struct {
-	matrix.UserProfile
+	mxmodel.UserProfile
 	userID      id.UserID
 	unavailable bool
 }
@@ -266,15 +267,15 @@ func (a *App) watchUserProfile(cx *core.Scope, animateCardUpdate func(id.UserID)
 			return
 		}
 		svc := a.matrix
-		var cached matrix.UserProfile
+		var cached mxmodel.UserProfile
 		var fresh bool
 		if svc != nil {
 			cached, fresh = svc.CachedUserProfile(uid, t.roomID)
 		}
-		if _, ok := matrix.ParseTimeZone(cached.TimeZone); !ok {
+		if _, ok := mxmodel.ParseTimeZone(cached.TimeZone); !ok {
 			cached.TimeZone = ""
 			if d := a.userDetailsData.GetUntracked(); d != nil && d.UserID == uid {
-				if _, ok := matrix.ParseTimeZone(d.TimeZone); ok {
+				if _, ok := mxmodel.ParseTimeZone(d.TimeZone); ok {
 					cached.TimeZone = d.TimeZone
 				}
 			}
@@ -285,7 +286,7 @@ func (a *App) watchUserProfile(cx *core.Scope, animateCardUpdate func(id.UserID)
 					cached.BannerMXC = st.Account.BannerMXC
 				}
 				if strings.TrimSpace(cached.Bio.HTML) == "" && strings.TrimSpace(cached.Bio.PlainText) == "" {
-					cached.Bio = matrix.UserBio{HTML: st.Account.BioHTML, PlainText: st.Account.Bio, EditSource: st.Account.Bio}
+					cached.Bio = mxmodel.UserBio{HTML: st.Account.BioHTML, PlainText: st.Account.Bio, EditSource: st.Account.Bio}
 				}
 				if cached.Pronouns == "" {
 					cached.Pronouns = st.Account.Pronouns
@@ -302,9 +303,9 @@ func (a *App) watchUserProfile(cx *core.Scope, animateCardUpdate func(id.UserID)
 		if fresh || fetch == nil {
 			return
 		}
-		startScopedOp(op, 3*time.Second, func(ctx context.Context) (matrix.UserProfile, error) {
+		startScopedOp(op, 3*time.Second, func(ctx context.Context) (mxmodel.UserProfile, error) {
 			return fetch(ctx, uid, t.roomID)
-		}, func(next matrix.UserProfile, err error) {
+		}, func(next mxmodel.UserProfile, err error) {
 			if a.matrix != svc || a.userDetailsID.GetUntracked() != uid {
 				return
 			}
@@ -317,7 +318,7 @@ func (a *App) watchUserProfile(cx *core.Scope, animateCardUpdate func(id.UserID)
 				}
 				return
 			}
-			if _, ok := matrix.ParseTimeZone(next.TimeZone); !ok {
+			if _, ok := mxmodel.ParseTimeZone(next.TimeZone); !ok {
 				next.TimeZone = ""
 			}
 			if prev.Bio.HTML != next.Bio.HTML || prev.Bio.PlainText != next.Bio.PlainText ||
@@ -331,7 +332,7 @@ func (a *App) watchUserProfile(cx *core.Scope, animateCardUpdate func(id.UserID)
 	return profile
 }
 
-func (a *App) userDetailsButtons(user func() matrix.UserDetails, actions userActions, startingDM *core.Signal[bool], closePopup func()) []core.Node {
+func (a *App) userDetailsButtons(user func() mxmodel.UserDetails, actions userActions, startingDM *core.Signal[bool], closePopup func()) []core.Node {
 	return []core.Node{
 		core.Show{
 			When: actions.mention.When,
@@ -413,7 +414,7 @@ func (a *App) userDetailsGroup(title func(*core.Scope) string, rows ...userDetai
 	}
 }
 
-func (a *App) userRoleRow(cx *core.Scope, user func() matrix.UserDetails, permissions func() userModeration) core.Node {
+func (a *App) userRoleRow(cx *core.Scope, user func() mxmodel.UserDetails, permissions func() userModeration) core.Node {
 	roleBusy := core.NewSignal(cx, false)
 	applyLevel := func(newLevel int, roleLabel string) {
 		d, mod := user(), permissions()
@@ -478,7 +479,7 @@ func (a *App) userRoleRow(cx *core.Scope, user func() matrix.UserDetails, permis
 	return kit.ActionRow(cx, label, nil, toggles, nil)
 }
 
-func (a *App) userModerationGroup(cx *core.Scope, user func() matrix.UserDetails) core.Node {
+func (a *App) userModerationGroup(cx *core.Scope, user func() mxmodel.UserDetails) core.Node {
 	d := core.Untracked(cx, user)
 	permissions := core.NewMemo(cx, func() userModeration {
 		return a.userModeration(d.RoomID, d.UserID, d.IsSelf)
@@ -553,11 +554,11 @@ func (a *App) userModerationGroup(cx *core.Scope, user func() matrix.UserDetails
 	)
 }
 
-func (a *App) userDetailsCard(cx *core.Scope, ps profileScroll, user func() matrix.UserDetails, profile *core.Signal[userProfileSnapshot], actions userActions, trailing []core.Node) core.Node {
+func (a *App) userDetailsCard(cx *core.Scope, ps profileScroll, user func() mxmodel.UserDetails, profile *core.Signal[userProfileSnapshot], actions userActions, trailing []core.Node) core.Node {
 	uid := core.Untracked(cx, user).UserID
 	name := core.NewMemo(cx, func() string { return state.NameBesideUserID(user().DisplayName, uid) })
 	nameShown := func() bool { return name.Get() != "" && name.Get() != string(uid) }
-	bio := core.NewMemo(cx, func() matrix.UserBio { return profile.Get().Bio })
+	bio := core.NewMemo(cx, func() mxmodel.UserBio { return profile.Get().Bio })
 	pronouns := core.NewMemo(cx, func() string {
 		snapshot := profile.Get()
 		if snapshot.userID != uid {
@@ -669,9 +670,9 @@ func (a *App) userDetailsCard(cx *core.Scope, ps profileScroll, user func() matr
 	return a.adwProfileCard(cx, ps.card(cardSpec))
 }
 
-func (a *App) userProfileGroup(cx *core.Scope, user func() matrix.UserDetails, zone func() string, now func() time.Time, properties menuAction, closePopup func()) core.Node {
+func (a *App) userProfileGroup(cx *core.Scope, user func() mxmodel.UserDetails, zone func() string, now func() time.Time, properties menuAction, closePopup func()) core.Node {
 	hasZone := core.NewMemo(cx, func() bool {
-		_, ok := matrix.ParseTimeZone(zone())
+		_, ok := mxmodel.ParseTimeZone(zone())
 		return ok
 	})
 	return a.userDetailsGroup(locales.SettingsTabProfile,
@@ -738,8 +739,8 @@ func (a *App) userProfileGroup(cx *core.Scope, user func() matrix.UserDetails, z
 
 const maxVisibleMutualRooms = 5
 
-func (a *App) userMutualRoomsGroup(cx *core.Scope, result func() *matrix.MutualRoomsResult, failed, spinner func() bool, expanded *core.Signal[bool], closePopup func()) core.Node {
-	rooms := func() []matrix.MutualRoom {
+func (a *App) userMutualRoomsGroup(cx *core.Scope, result func() *mxmodel.MutualRoomsResult, failed, spinner func() bool, expanded *core.Signal[bool], closePopup func()) core.Node {
+	rooms := func() []mxmodel.MutualRoom {
 		if res := result(); res != nil {
 			return res.Rooms
 		}
@@ -757,7 +758,7 @@ func (a *App) userMutualRoomsGroup(cx *core.Scope, result func() *matrix.MutualR
 		}
 		return locales.DetailsMutualRooms(cx)
 	}
-	visible := func() []matrix.MutualRoom {
+	visible := func() []mxmodel.MutualRoom {
 		items := rooms()
 		if !expanded.Get() && len(items) > maxVisibleMutualRooms {
 			return items[:maxVisibleMutualRooms]
@@ -815,7 +816,7 @@ func (a *App) userMutualRoomsGroup(cx *core.Scope, result func() *matrix.MutualR
 				}
 			},
 		},
-		core.Each(visible, func(room matrix.MutualRoom) id.RoomID { return room.RoomID }, func(cx *core.Scope, room func() matrix.MutualRoom, index func() int) core.Node {
+		core.Each(visible, func(room mxmodel.MutualRoom) id.RoomID { return room.RoomID }, func(cx *core.Scope, room func() mxmodel.MutualRoom, index func() int) core.Node {
 			return a.userDetailsListRow(index, a.userMutualRoomRow(cx, room, closePopup))
 		}),
 		core.Show{
@@ -867,7 +868,7 @@ func userDetailsChevron(cx *core.Scope, expanded func() bool, size core.Points) 
 	})
 }
 
-func (a *App) userMutualRoomRow(cx *core.Scope, room func() matrix.MutualRoom, closePopup func()) core.Node {
+func (a *App) userMutualRoomRow(cx *core.Scope, room func() mxmodel.MutualRoom, closePopup func()) core.Node {
 	rid := core.Untracked(cx, room).RoomID
 	return core.View{
 		TestID: "mutual-room-row-" + string(rid),
@@ -940,7 +941,7 @@ func (a *App) userKeyChangedBanner(uid id.UserID, name func() string, security u
 						userID:      uid,
 						displayName: name(),
 						masterKey:   enc.MasterKey,
-						onUpdated: func(updated *matrix.UserEncryptionInfo) {
+						onUpdated: func(updated *mxmodel.UserEncryptionInfo) {
 							if a.userDetailsID.GetUntracked() == uid {
 								security.info.Set(updated)
 							}
@@ -1045,7 +1046,7 @@ func (a *App) userEncryptionGroup(cx *core.Scope, uid id.UserID, security userDe
 	)
 }
 
-func (a *App) userIdentityRow(cx *core.Scope, current func() matrix.UserEncryptionInfo) core.Node {
+func (a *App) userIdentityRow(cx *core.Scope, current func() mxmodel.UserEncryptionInfo) core.Node {
 	type identityStatus struct {
 		label string
 		icon  *core.SVG
@@ -1108,8 +1109,8 @@ func (a *App) userMasterKeyRow(cx *core.Scope, key func() string) core.Node {
 
 func (a *App) userDevicesPage(cx *core.Scope, security userDetailsSecurity, nav *dialogNav[userDetailsPage], nativeHeader bool, closePopup func()) base.NavPage {
 	title := func() string { return locales.SettingsTabDevices(cx) }
-	devices := func() []matrix.UserDeviceInfo { return security.current().Devices }
-	rows := core.Each(devices, func(d matrix.UserDeviceInfo) id.DeviceID { return d.DeviceID }, func(cx *core.Scope, device func() matrix.UserDeviceInfo, index func() int) core.Node {
+	devices := func() []mxmodel.UserDeviceInfo { return security.current().Devices }
+	rows := core.Each(devices, func(d mxmodel.UserDeviceInfo) id.DeviceID { return d.DeviceID }, func(cx *core.Scope, device func() mxmodel.UserDeviceInfo, index func() int) core.Node {
 		row := kit.MonoActionRow(cx, func() string { return device().Name }, func() string {
 			d := device()
 			return locales.DetailsDeviceSub(cx, string(d.DeviceID), format.TrustStateLabel(locales.For(cx), d.TrustState))
@@ -1156,7 +1157,7 @@ func (a *App) userDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 	nav := newDialogNav(cx, userDetailsProfile)
 	nativeHeaders := a.nativeDialogHeaders(cx)
 	startingDM := core.NewSignal(cx, false)
-	mutualRooms := core.NewSignal[*matrix.MutualRoomsResult](cx, nil)
+	mutualRooms := core.NewSignal[*mxmodel.MutualRoomsResult](cx, nil)
 	mutualLoading := core.NewSignal(cx, false)
 	mutualErr := core.NewSignal(cx, false)
 	mutualExpanded := core.NewSignal(cx, false)
@@ -1200,7 +1201,7 @@ func (a *App) userDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 		return a.mutualRoomsFn != nil || a.matrix != nil
 	}
 
-	mutualRowsShown := func(res *matrix.MutualRoomsResult) int {
+	mutualRowsShown := func(res *mxmodel.MutualRoomsResult) int {
 		if res == nil {
 			return 1
 		}
@@ -1245,7 +1246,7 @@ func (a *App) userDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			return
 		}
 		fetch := a.mutualRoomsFn
-		var cached *matrix.MutualRoomsResult
+		var cached *mxmodel.MutualRoomsResult
 		var fresh bool
 		if fetch == nil && svc != nil {
 			cached, fresh = svc.CachedMutualRooms(uid)
@@ -1257,9 +1258,9 @@ func (a *App) userDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			return
 		}
 		mutualLoading.Set(cached == nil)
-		startScopedOp(mutualFetch, 15*time.Second, func(ctx context.Context) (*matrix.MutualRoomsResult, error) {
+		startScopedOp(mutualFetch, 15*time.Second, func(ctx context.Context) (*mxmodel.MutualRoomsResult, error) {
 			return fetch(ctx, uid)
-		}, func(res *matrix.MutualRoomsResult, err error) {
+		}, func(res *mxmodel.MutualRoomsResult, err error) {
 			if a.userDetailsID.GetUntracked() != uid {
 				return
 			}
@@ -1272,7 +1273,7 @@ func (a *App) userDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 				return
 			}
 			if res == nil {
-				res = &matrix.MutualRoomsResult{}
+				res = &mxmodel.MutualRoomsResult{}
 			}
 			if mutualRowsShown(cached) != mutualRowsShown(res) {
 				animateCardUpdate(uid)
@@ -1287,7 +1288,7 @@ func (a *App) userDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 		if a.userDetailsID.Get() == "" {
 			return
 		}
-		if _, ok := matrix.ParseTimeZone(effectiveUserTZ.Get()); !ok {
+		if _, ok := mxmodel.ParseTimeZone(effectiveUserTZ.Get()); !ok {
 			return
 		}
 		var tick func()
@@ -1315,14 +1316,16 @@ func (a *App) userDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 		rid  id.RoomID
 		self bool
 	}
-	users := func() []matrix.UserDetails {
+	users := func() []mxmodel.UserDetails {
 		if d := getUser(); d != nil {
-			return []matrix.UserDetails{*d}
+			return []mxmodel.UserDetails{*d}
 		}
 		return nil
 	}
-	key := func(d matrix.UserDetails) userTarget { return userTarget{uid: d.UserID, rid: d.RoomID, self: d.IsSelf} }
-	content := func(cx *core.Scope, user func() matrix.UserDetails, _ func() int) core.Node {
+	key := func(d mxmodel.UserDetails) userTarget {
+		return userTarget{uid: d.UserID, rid: d.RoomID, self: d.IsSelf}
+	}
+	content := func(cx *core.Scope, user func() mxmodel.UserDetails, _ func() int) core.Node {
 		d := core.Untracked(cx, user)
 		uid := d.UserID
 		actions := a.userActions(uid, d.IsSelf, func() directChatAction {
@@ -1455,7 +1458,7 @@ func (a *App) userDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 							core.Each(users, key, content),
 						},
 					},
-					core.Each(users, func(d matrix.UserDetails) id.UserID { return d.UserID }, func(cx *core.Scope, user func() matrix.UserDetails, _ func() int) core.Node {
+					core.Each(users, func(d mxmodel.UserDetails) id.UserID { return d.UserID }, func(cx *core.Scope, user func() mxmodel.UserDetails, _ func() int) core.Node {
 						uid := core.Untracked(cx, user).UserID
 						return a.adwProfileBar(cx, ps.card(profileCard{Banner: userBanner, Seed: string(uid)}),
 							a.adwAvatar(cx, func() id.ContentURIString { return user().AvatarMXC }, func() string { return user().Abbr }, func() int { return user().ColorIndex }, kit.Pt(cx, 28), kit.Pt(cx, 999), kit.Pt(cx, 11)),
@@ -1472,7 +1475,7 @@ type trustNewKeyRequest struct {
 	userID      id.UserID
 	displayName string
 	masterKey   string
-	onUpdated   func(*matrix.UserEncryptionInfo)
+	onUpdated   func(*mxmodel.UserEncryptionInfo)
 }
 
 // openTrustNewKey confirms accepting a user's changed identity key (TOFU reset).
@@ -1536,7 +1539,7 @@ func (a *App) openTrustNewKey(initial *trustNewKeyRequest) {
 			ConfirmTestID: "trust-new-key-confirm",
 			Prepare: func() (func(context.Context) error, func()) {
 				req := ctl.Target()
-				var run func(context.Context, id.UserID, string) (*matrix.UserEncryptionInfo, error)
+				var run func(context.Context, id.UserID, string) (*mxmodel.UserEncryptionInfo, error)
 				switch {
 				case a.resetUserMasterKeyTOFUFn != nil:
 					run = a.resetUserMasterKeyTOFUFn
@@ -1546,7 +1549,7 @@ func (a *App) openTrustNewKey(initial *trustNewKeyRequest) {
 					ctl.Dismiss()
 					return nil, nil
 				}
-				var updated *matrix.UserEncryptionInfo
+				var updated *mxmodel.UserEncryptionInfo
 				return func(ctx context.Context) error {
 						var err error
 						updated, err = run(ctx, req.userID, req.masterKey)

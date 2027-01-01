@@ -20,6 +20,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/calls"
 	"crychic/internal/matrix/conn"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -191,7 +192,7 @@ func rowWithExtra(row core.Node, when func() bool, extra func(*core.Scope) core.
 // shows nothing, since the groups below already describe it.
 func (v *View) findingsGroup(cx *core.Scope) core.Node {
 	type issue struct {
-		first    matrix.ServerFinding
+		first    mxmodel.ServerFinding
 		detail   string
 		endpoint matrix.ServerEndpoint
 	}
@@ -243,12 +244,12 @@ func (v *View) findingsGroup(cx *core.Scope) core.Node {
 		When: func() bool { return len(issues.Get()) > 0 },
 		Then: func(cx *core.Scope) core.Node {
 			return kit.PreferencesGroup(cx, func() string { return locales.SettingsServerGroupFindings(cx) }, nil,
-				core.Each(issues.Get, func(i issue) matrix.ServerFinding { return i.first }, row))
+				core.Each(issues.Get, func(i issue) mxmodel.ServerFinding { return i.first }, row))
 		},
 	}
 }
 
-func findingTitle(cx *core.Scope, f matrix.ServerFinding) string {
+func findingTitle(cx *core.Scope, f mxmodel.ServerFinding) string {
 	switch f.Feature {
 	case matrix.ServerFeatureCalls:
 		if f.Severity == matrix.ServerFindingUnavailable {
@@ -261,7 +262,7 @@ func findingTitle(cx *core.Scope, f matrix.ServerFinding) string {
 	return ""
 }
 
-func findingCause(cx *core.Scope, c matrix.ServerFindingCause) string {
+func findingCause(cx *core.Scope, c mxmodel.ServerFindingCause) string {
 	switch c {
 	case matrix.CauseNoCallSignaling:
 		return locales.SettingsServerCauseNoCallSignaling(cx)
@@ -425,7 +426,7 @@ func valueRow(cx *core.Scope, title, value func() string) core.Node {
 }
 
 func (v *View) capabilitiesGroup(cx *core.Scope) core.Node {
-	allowed := func(get func(*matrix.ServerCapabilityInfo) bool) func() string {
+	allowed := func(get func(*mxmodel.ServerCapabilityInfo) bool) func() string {
 		return func() string {
 			caps := v.current().Capabilities
 			if caps == nil {
@@ -492,10 +493,10 @@ func (v *View) capabilitiesGroup(cx *core.Scope) core.Node {
 				func() string { return versions.Get().unstable }, nil, nil)
 		}),
 		valueRow(cx, func() string { return locales.SettingsServerUploadLimit(cx) }, uploadLimit),
-		valueRow(cx, func() string { return locales.SettingsServerChangePassword(cx) }, allowed(func(c *matrix.ServerCapabilityInfo) bool { return c.ChangePassword })),
-		valueRow(cx, func() string { return locales.SettingsServerChangeDisplayName(cx) }, allowed(func(c *matrix.ServerCapabilityInfo) bool { return c.SetDisplayName })),
-		valueRow(cx, func() string { return locales.SettingsServerChangeAvatar(cx) }, allowed(func(c *matrix.ServerCapabilityInfo) bool { return c.SetAvatar })),
-		valueRow(cx, func() string { return locales.SettingsServerChangeThreePID(cx) }, allowed(func(c *matrix.ServerCapabilityInfo) bool { return c.ThreePIDChanges })),
+		valueRow(cx, func() string { return locales.SettingsServerChangePassword(cx) }, allowed(func(c *mxmodel.ServerCapabilityInfo) bool { return c.ChangePassword })),
+		valueRow(cx, func() string { return locales.SettingsServerChangeDisplayName(cx) }, allowed(func(c *mxmodel.ServerCapabilityInfo) bool { return c.SetDisplayName })),
+		valueRow(cx, func() string { return locales.SettingsServerChangeAvatar(cx) }, allowed(func(c *mxmodel.ServerCapabilityInfo) bool { return c.SetAvatar })),
+		valueRow(cx, func() string { return locales.SettingsServerChangeThreePID(cx) }, allowed(func(c *mxmodel.ServerCapabilityInfo) bool { return c.ThreePIDChanges })),
 		valueRow(cx, func() string { return locales.SettingsServerAutoForgetOnLeave(cx) }, forget),
 	)
 }

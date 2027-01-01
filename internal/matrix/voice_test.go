@@ -12,6 +12,7 @@ import (
 	"github.com/tidwall/gjson"
 	"maunium.net/go/mautrix/event"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/voicemsg"
 )
@@ -55,7 +56,7 @@ func TestApplyMessageMediaReadsVoice(t *testing.T) {
 		t.Fatalf("voice = %v, duration %v, waveform %v", msg.IsVoice, msg.MediaDuration, msg.MediaWaveform)
 	}
 
-	if p := BuildMessagePreview(msg, "", true); p.Kind != state.PreviewVoice || p.Text != "" {
+	if p := mxmodel.BuildMessagePreview(msg, "", true); p.Kind != state.PreviewVoice || p.Text != "" {
 		t.Fatalf("voice preview = %+v, want PreviewVoice with empty text", p)
 	}
 
@@ -67,7 +68,7 @@ func TestApplyMessageMediaReadsVoice(t *testing.T) {
 		"org.matrix.msc1767.audio": {"duration": 2100, "waveform": [10, 200]},
 		"org.matrix.msc3245.voice": {}
 	}`))
-	if p := BuildMessagePreview(captioned, "", true); p.Kind != state.PreviewVoice || p.Text != "Meet at three." {
+	if p := mxmodel.BuildMessagePreview(captioned, "", true); p.Kind != state.PreviewVoice || p.Text != "Meet at three." {
 		t.Fatalf("captioned voice preview = %+v, want PreviewVoice with caption", p)
 	}
 
@@ -76,7 +77,7 @@ func TestApplyMessageMediaReadsVoice(t *testing.T) {
 	if plain.IsVoice || plain.MediaWaveform != nil || plain.MediaDuration != 5*time.Second {
 		t.Fatalf("plain audio = %v, %v, %v", plain.IsVoice, plain.MediaWaveform, plain.MediaDuration)
 	}
-	if p := BuildMessagePreview(plain, "", true); p.Kind != state.PreviewAudio {
+	if p := mxmodel.BuildMessagePreview(plain, "", true); p.Kind != state.PreviewAudio {
 		t.Fatalf("audio preview kind = %v", p.Kind)
 	}
 }

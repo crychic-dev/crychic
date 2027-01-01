@@ -14,6 +14,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -29,14 +30,14 @@ func newRoomJoin(cx *core.Scope) *roomJoin {
 	return &roomJoin{busy: core.NewSignal(cx, false), knockOnly: core.NewSignal(cx, false), reason: core.NewSignal(cx, "")}
 }
 
-func (j *roomJoin) knockMode(d *matrix.RoomDetails) bool {
+func (j *roomJoin) knockMode(d *mxmodel.RoomDetails) bool {
 	if d == nil || !d.Unjoined || d.Membership == event.MembershipJoin || d.Membership == event.MembershipInvite || d.Membership == event.MembershipKnock {
 		return false
 	}
 	return d.JoinRule == event.JoinRuleKnock || d.JoinRule == event.JoinRuleKnockRestricted && j.knockOnly.Get()
 }
 
-func (a *App) roomJoinButton(cx *core.Scope, j *roomJoin, details func() *matrix.RoomDetails) core.Node {
+func (a *App) roomJoinButton(cx *core.Scope, j *roomJoin, details func() *mxmodel.RoomDetails) core.Node {
 	submit := func() { a.submitRoomJoin(j, details()) }
 	return core.Show{
 		When: func() bool { d := details(); return d != nil && d.Membership == event.MembershipKnock },
@@ -57,7 +58,7 @@ func (a *App) roomJoinButton(cx *core.Scope, j *roomJoin, details func() *matrix
 	}
 }
 
-func (a *App) knockEntry(cx *core.Scope, j *roomJoin, details func() *matrix.RoomDetails) core.Node {
+func (a *App) knockEntry(cx *core.Scope, j *roomJoin, details func() *mxmodel.RoomDetails) core.Node {
 	return kit.PreferencesGroup(cx, nil, nil, a.adwEntryRowFunc(cx, func() string { return locales.DetailsKnockMessage(cx) }, func() string { return locales.DetailsKnockMessagePlaceholder(cx) }, j.reason, false, func() {
 		if d := details(); j.knockMode(d) {
 			a.submitRoomJoin(j, d)
@@ -65,7 +66,7 @@ func (a *App) knockEntry(cx *core.Scope, j *roomJoin, details func() *matrix.Roo
 	}))
 }
 
-func (a *App) submitRoomJoin(j *roomJoin, d *matrix.RoomDetails) {
+func (a *App) submitRoomJoin(j *roomJoin, d *mxmodel.RoomDetails) {
 	if d == nil || !d.Unjoined || d.Membership == event.MembershipJoin || a.matrix == nil || j.busy.GetUntracked() {
 		return
 	}

@@ -11,13 +11,13 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
 func TestEntityModerationActions(t *testing.T) {
 	a := &App{}
-	caps := matrix.RoomModerationCaps{OwnPowerLevel: 50, CanChangePowerLevels: true, CanKick: true, CanBan: true}
+	caps := mxmodel.RoomModerationCaps{OwnPowerLevel: 50, CanChangePowerLevels: true, CanKick: true, CanBan: true}
 	for _, tc := range []struct {
 		name       string
 		membership event.Membership

@@ -19,6 +19,7 @@ import (
 
 	"crychic/internal/hicli/database"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/msc"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
@@ -28,7 +29,7 @@ import (
 // SendText sends a text message into a room from draft (a live Rich Text AST or
 // raw Markdown text), expanding MSC2545 custom emojis and @user mention links
 // unless formatted is false, bundling previews from LinkPreviewForSend.
-func (s *Service) SendText(ctx context.Context, roomID id.RoomID, draft mxrich.Draft, rel Relation, formatted bool, previews []*event.BeeperLinkPreview) error {
+func (s *Service) SendText(ctx context.Context, roomID id.RoomID, draft mxrich.Draft, rel mxmodel.Relation, formatted bool, previews []*event.BeeperLinkPreview) error {
 	content, relatesTo, mentions := s.buildMessage(ctx, roomID, draft, rel, formatted)
 	if content == nil {
 		return nil
@@ -50,7 +51,7 @@ func (s *Service) SendText(ctx context.Context, roomID id.RoomID, draft mxrich.D
 // buildMessage renders draft for roomID the way SendText sends it, and returns
 // the relation and mentions of rel to send with it. It returns a nil content
 // when there is nothing to send.
-func (s *Service) buildMessage(ctx context.Context, roomID id.RoomID, draft mxrich.Draft, rel Relation, formatted bool) (*event.MessageEventContent, *event.RelatesTo, *event.Mentions) {
+func (s *Service) buildMessage(ctx context.Context, roomID id.RoomID, draft mxrich.Draft, rel mxmodel.Relation, formatted bool) (*event.MessageEventContent, *event.RelatesTo, *event.Mentions) {
 	draft = draft.Trimmed()
 	if roomID == "" || draft.IsBlank() {
 		return nil, nil, nil
@@ -73,7 +74,7 @@ func (s *Service) renderDraftContent(ctx context.Context, roomID id.RoomID, draf
 			members = s.roomMembersSnapshot(roomID)
 		}
 	}
-	return BuildDraftContent(draft, formatted, packs, members)
+	return mxmodel.BuildDraftContent(draft, formatted, packs, members)
 }
 
 // Finish prebuilt messages like hicli.SendMessage, excluding the sender
@@ -102,11 +103,11 @@ func composeMessageContent(base *event.MessageEventContent, relatesTo *event.Rel
 
 // SendSticker sends a Matrix m.sticker event to roomID, optionally replying to
 // rel (mentioning the replied-to sender) and attaching MSC4459 image source pack metadata when known.
-func (s *Service) SendSticker(ctx context.Context, roomID id.RoomID, sticker state.CustomEmoji, sourcePack *ImageSourcePackRef, rel Relation) error {
+func (s *Service) SendSticker(ctx context.Context, roomID id.RoomID, sticker state.CustomEmoji, sourcePack *mxmodel.ImageSourcePackRef, rel mxmodel.Relation) error {
 	if s == nil || s.client == nil {
 		return errors.New("not connected")
 	}
-	if roomID == "" || !validPackMXC(sticker.URL) {
+	if roomID == "" || !mxmodel.ValidPackMXC(sticker.URL) {
 		return errors.New("invalid sticker")
 	}
 	payload := imagePackStickerContent(sticker)
@@ -117,7 +118,7 @@ func (s *Service) SendSticker(ctx context.Context, roomID id.RoomID, sticker sta
 		}
 	}
 	if sourcePack != nil && sourcePack.RoomID != "" {
-		packMap := map[string]ImageSourcePackRef{string(sticker.URL): *sourcePack}
+		packMap := map[string]mxmodel.ImageSourcePackRef{string(sticker.URL): *sourcePack}
 		for _, key := range msc.ImageSourcePacks.Writes() {
 			payload[key] = packMap
 		}
@@ -228,7 +229,7 @@ func (s *Service) SendMedia(
 	media *media.UploadedMedia,
 	caption mxrich.Draft,
 	formatted bool,
-	rel Relation,
+	rel mxmodel.Relation,
 ) error {
 	if media == nil || media.Content == nil || roomID == "" {
 		return nil
@@ -332,7 +333,7 @@ func (s *Service) ToggleReaction(ctx context.Context, roomID id.RoomID, paneID s
 	}
 	if strings.HasPrefix(emoji, "mxc://") {
 		if ref := s.findCustomEmojiSourcePack(ctx, roomID, id.ContentURIString(emoji)); ref != nil {
-			packMap := map[string]ImageSourcePackRef{emoji: *ref}
+			packMap := map[string]mxmodel.ImageSourcePackRef{emoji: *ref}
 			content := map[string]any{
 				"m.relates_to": map[string]any{
 					"rel_type": string(event.RelAnnotation),
@@ -449,7 +450,7 @@ func (s *Service) EditMessage(ctx context.Context, roomID id.RoomID, targetEvent
 	}
 	edit := editContent{Body: content.Body, FormattedBody: content.FormattedBody}
 	if len(previews) > 0 {
-		edit.LinkPreview = LinkPreviewState(previews[0])
+		edit.LinkPreview = mxmodel.LinkPreviewState(previews[0])
 	}
 	now := time.Now()
 	s.store.WithTrackedLock(func(st *state.Store) {

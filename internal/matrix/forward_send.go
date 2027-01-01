@@ -18,6 +18,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/msc"
 	"crychic/internal/state"
 )
@@ -122,7 +123,7 @@ func buildForward(src forwardSource) (builtForward, error) {
 		b.Inner = inner
 	}
 	if !validForwardContent(src.EvtType, gjson.ParseBytes(b.Inner)) {
-		return b, ErrCannotForward
+		return b, mxmodel.ErrCannotForward
 	}
 	top, err := topLevel(b.Inner, fwd)
 	if err != nil {
@@ -139,7 +140,7 @@ func buildForward(src forwardSource) (builtForward, error) {
 func originalContent(src forwardSource) (jsontext.Value, error) {
 	var content map[string]jsontext.Value
 	if json.Unmarshal(src.Content, &content) != nil || content == nil {
-		return nil, ErrCannotForward
+		return nil, mxmodel.ErrCannotForward
 	}
 	changed := false
 	if src.NewContent != nil {
@@ -271,7 +272,7 @@ func (s *Service) prepareForward(ctx context.Context, to, from id.RoomID, eventI
 	if built.Copied {
 		// The forward was sent by src.Sender, so its room is reachable
 		// through the servers of those who saw it.
-		labels.Via = forwardVia(built.Attribution, src.Sender)
+		labels.Via = mxmodel.ForwardViaLinks(built.Attribution, src.Sender)
 	} else {
 		labels.Via = roomstate.Via(s.selfUserID(), src.Sender, s.roomMembersSnapshot(from))
 	}
@@ -290,7 +291,7 @@ func (s *Service) prepareForward(ctx context.Context, to, from id.RoomID, eventI
 func (s *Service) loadForwardSource(ctx context.Context, roomID id.RoomID, eventID id.EventID) (forwardSource, error) {
 	ev := s.loadEvent(ctx, roomID, eventID)
 	if ev == nil || ev.RoomID != roomID {
-		return forwardSource{}, ErrCannotForward
+		return forwardSource{}, mxmodel.ErrCannotForward
 	}
 	var room *database.Room
 	if s.client != nil && s.client.DB != nil {
@@ -304,7 +305,7 @@ func (s *Service) loadForwardSource(ctx context.Context, roomID id.RoomID, event
 func forwardSourceOf(ev, edit *database.Event, room *database.Room) (forwardSource, error) {
 	if strings.HasPrefix(string(ev.ID), "~") || ev.RedactedBy != "" || ev.StateKey != nil ||
 		(ev.DecryptionError != "" && len(ev.Decrypted) == 0) {
-		return forwardSource{}, ErrCannotForward
+		return forwardSource{}, mxmodel.ErrCannotForward
 	}
 	src := forwardSource{
 		EvtType: ev.Type,
@@ -321,7 +322,7 @@ func forwardSourceOf(ev, edit *database.Event, room *database.Room) (forwardSour
 		src.EvtType, src.Content = ev.DecryptedType, jsontext.Value(ev.Decrypted)
 	}
 	if src.EvtType != event.EventMessage.Type && src.EvtType != event.EventSticker.Type {
-		return forwardSource{}, ErrCannotForward
+		return forwardSource{}, mxmodel.ErrCannotForward
 	}
 	if edit != nil {
 		content := edit.Content

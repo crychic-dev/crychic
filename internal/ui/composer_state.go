@@ -12,6 +12,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
@@ -100,7 +101,7 @@ type emoteChoice struct {
 	draft     mxrich.Draft
 	formatted bool
 	onSent    func(id.RoomID)
-	choice    matrix.EmoteChoice
+	choice    mxmodel.EmoteChoice
 }
 
 // commandWarning holds a slash command draft that failed local validation.
@@ -112,8 +113,8 @@ type commandWarning struct {
 // sendsAsText reports whether sending the same draft again posts it as a
 // message: only text that names no command can mean that.
 func (w *commandWarning) sendsAsText(text string) bool {
-	var cmdErr *matrix.CommandError
-	return w != nil && w.text == text && errors.As(w.err, &cmdErr) && cmdErr.Kind == matrix.CmdErrUnknown
+	var cmdErr *mxmodel.CommandError
+	return w != nil && w.text == text && errors.As(w.err, &cmdErr) && cmdErr.Kind == mxmodel.CmdErrUnknown
 }
 
 func newComposerState(cx *core.Scope) *composerState {
@@ -194,8 +195,8 @@ func (cs *composerState) threadRoot() id.EventID {
 }
 
 // relation is where cs sends a message replying to reply.
-func (cs *composerState) relation(reply *state.ReplyRef) matrix.Relation {
-	return matrix.Relation{ReplyTo: reply, Thread: cs.threadRoot()}
+func (cs *composerState) relation(reply *state.ReplyRef) mxmodel.Relation {
+	return mxmodel.Relation{ReplyTo: reply, Thread: cs.threadRoot()}
 }
 
 // composerTarget is where a composer posts, and where its drafts and uploads

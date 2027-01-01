@@ -186,19 +186,3 @@ func TestBuildMembersSkipsKnocks(t *testing.T) {
 		t.Fatalf("other room knock requests = %d", n)
 	}
 }
-
-func TestJoinRuleAllowsKnock(t *testing.T) {
-	t.Parallel()
-	for rule, want := range map[event.JoinRule]bool{
-		event.JoinRuleKnock:           true,
-		event.JoinRuleKnockRestricted: true,
-		event.JoinRulePublic:          false,
-		event.JoinRuleInvite:          false,
-		event.JoinRuleRestricted:      false,
-		"":                            false,
-	} {
-		if got := JoinRuleAllowsKnock(rule); got != want {
-			t.Errorf("%q: got %v", rule, got)
-		}
-	}
-}

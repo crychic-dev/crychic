@@ -12,8 +12,8 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -26,7 +26,7 @@ func (a *App) openDeviceDetailsDialog(deviceID id.DeviceID) {
 	}
 	presentPopup(a, "device-details", deviceID, func(cx *core.Scope, currentID func() id.DeviceID, dismiss func()) adwPopupSpec {
 		d := a.ownDevices
-		device := core.NewMemo(cx, func() *matrix.OwnDeviceInfo {
+		device := core.NewMemo(cx, func() *mxmodel.OwnDeviceInfo {
 			dev, ok := d.ownDevice(currentID())
 			if !ok {
 				return nil
@@ -49,7 +49,7 @@ func (a *App) openDeviceDetailsDialog(deviceID id.DeviceID) {
 			Body: []core.Node{
 				// Rebuild only when another device opens, so a list refresh keeps the name draft.
 				core.Dynamic(func(cx *core.Scope) core.Node {
-					var dev matrix.OwnDeviceInfo
+					var dev mxmodel.OwnDeviceInfo
 					var ok bool
 					id := currentID()
 					cx.Untrack(func() { dev, ok = d.ownDevice(id) })
@@ -66,7 +66,7 @@ func (a *App) openDeviceDetailsDialog(deviceID id.DeviceID) {
 	})
 }
 
-func (a *App) deviceDetailsGroups(cx *core.Scope, dev matrix.OwnDeviceInfo) []core.Node {
+func (a *App) deviceDetailsGroups(cx *core.Scope, dev mxmodel.OwnDeviceInfo) []core.Node {
 	deviceID := string(dev.DeviceID)
 	nameInput := core.NewSignal(cx, dev.DisplayName)
 	savedName := core.NewSignal(cx, dev.DisplayName)
@@ -183,7 +183,7 @@ func (a *App) deviceDetailsGroups(cx *core.Scope, dev matrix.OwnDeviceInfo) []co
 	return groups
 }
 
-func (a *App) deviceShieldIcon(device matrix.OwnDeviceInfo) core.Node {
+func (a *App) deviceShieldIcon(device mxmodel.OwnDeviceInfo) core.Node {
 	return kit.RowTrailingIcon(a.chatRootScope(), core.Dynamic(func(*core.Scope) core.Node {
 		verified := device.Verified
 		if device.IsCurrent && a.matrix != nil {

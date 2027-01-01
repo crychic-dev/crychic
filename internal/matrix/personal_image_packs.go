@@ -18,6 +18,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mediacodec"
 	"crychic/internal/state"
 )
@@ -45,7 +46,7 @@ func (s *Service) SavePersonalImage(ctx context.Context, code string, mxc id.Con
 	}
 	return s.changePersonalImages(ctx, func(images map[string]any) (bool, error) {
 		if _, exists := images[code]; exists {
-			return false, ErrImagePackShortcodeTaken
+			return false, mxmodel.ErrImagePackShortcodeTaken
 		}
 		images[code] = entry
 		return true, nil
@@ -58,11 +59,11 @@ func (s *Service) SavePersonalImageFile(ctx context.Context, code, filePath, fil
 	if s == nil || s.client == nil || s.client.Client == nil || s.client.Account == nil || s.media == nil {
 		return mxerr.ErrClientUnavailable
 	}
-	if !ValidImagePackShortcode(code) {
-		return ErrImagePackShortcodeInvalid
+	if !mxmodel.ValidImagePackShortcode(code) {
+		return mxmodel.ErrImagePackShortcodeInvalid
 	}
 	if filePath == "" {
-		return ErrImagePackNotImage
+		return mxmodel.ErrImagePackNotImage
 	}
 	f, err := os.Open(filePath)
 	if err != nil {
@@ -75,7 +76,7 @@ func (s *Service) SavePersonalImageFile(ctx context.Context, code, filePath, fil
 	}
 	if !st.Mode().IsRegular() || st.Size() <= 0 {
 		_ = f.Close()
-		return ErrImagePackNotImage
+		return mxmodel.ErrImagePackNotImage
 	}
 	limit := min(s.media.UploadLimit(), media.MaxImageDownloadBytes)
 	if st.Size() > limit {
@@ -86,7 +87,7 @@ func (s *Service) SavePersonalImageFile(ctx context.Context, code, filePath, fil
 	n, _ := f.ReadAt(sniff[:], 0)
 	_ = f.Close()
 	if !strings.HasPrefix(mediacodec.SniffMIME(sniff[:n]), "image/") {
-		return ErrImagePackNotImage
+		return mxmodel.ErrImagePackNotImage
 	}
 	s.personalImagePackMu.Lock()
 	_, _, existing, err := s.loadPersonalImages(ctx)
@@ -95,7 +96,7 @@ func (s *Service) SavePersonalImageFile(ctx context.Context, code, filePath, fil
 		return err
 	}
 	if _, exists := existing[code]; exists {
-		return ErrImagePackShortcodeTaken
+		return mxmodel.ErrImagePackShortcodeTaken
 	}
 	if filename == "" {
 		filename = filepath.Base(filePath)
@@ -166,7 +167,7 @@ func (s *Service) loadPersonalImages(ctx context.Context) (event.Type, map[strin
 		var ok bool
 		images, ok = value.(map[string]any)
 		if !ok {
-			return typ, nil, nil, ErrImagePackInvalid
+			return typ, nil, nil, mxmodel.ErrImagePackInvalid
 		}
 	}
 	return typ, doc, images, nil

@@ -18,6 +18,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -28,22 +29,22 @@ func TestUserDetailsDialogTimeZoneDisplay(t *testing.T) {
 	a.nowFn = func() time.Time { return fixedNow }
 
 	ready := make(chan struct{})
-	a.getUserProfileFn = func(_ context.Context, userID id.UserID, _ id.RoomID) (matrix.UserProfile, error) {
+	a.getUserProfileFn = func(_ context.Context, userID id.UserID, _ id.RoomID) (mxmodel.UserProfile, error) {
 		switch userID {
 		case "@bob:example.org":
 			defer close(ready)
-			return matrix.UserProfile{TimeZone: "Asia/Tokyo"}, nil
+			return mxmodel.UserProfile{TimeZone: "Asia/Tokyo"}, nil
 		case "@invalid:example.org":
-			return matrix.UserProfile{TimeZone: "Mars/Olympus"}, nil
+			return mxmodel.UserProfile{TimeZone: "Mars/Olympus"}, nil
 		default:
-			return matrix.UserProfile{}, nil
+			return mxmodel.UserProfile{}, nil
 		}
 	}
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680), nsgotest.Environment(core.Environment{Locale: "en-US"}))
 
 	// Open user details for Bob; async fetch delivers Asia/Tokyo.
-	a.userDetailsData.Set(&matrix.UserDetails{
+	a.userDetailsData.Set(&mxmodel.UserDetails{
 		UserID:      "@bob:example.org",
 		DisplayName: "Bob",
 		Abbr:        "B",
@@ -61,7 +62,7 @@ func TestUserDetailsDialogTimeZoneDisplay(t *testing.T) {
 	app.Find("id:user-details-local-time")
 
 	// Invalid m.tz is ignored cleanly without rendering Local Time.
-	a.userDetailsData.Set(&matrix.UserDetails{
+	a.userDetailsData.Set(&mxmodel.UserDetails{
 		UserID:      "@invalid:example.org",
 		DisplayName: "Invalid",
 		Abbr:        "I",
@@ -198,7 +199,7 @@ func TestAccountSettingsTimeZoneCapabilitiesAndEditFlow(t *testing.T) {
 
 		// Unsupported homeserver error surfaces gracefully inline.
 		mu.Lock()
-		nextErr = matrix.ErrTimeZoneUnsupported
+		nextErr = mxmodel.ErrTimeZoneUnsupported
 		mu.Unlock()
 		app.Press("label:Use system time zone (Europe/Berlin)")
 		select {

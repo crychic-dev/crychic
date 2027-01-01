@@ -8,22 +8,17 @@ import (
 	"strings"
 
 	"crychic/internal/matrix/calls"
+	"crychic/internal/matrix/mxmodel"
 )
 
-// ServerFeature is a Crychic feature a server problem affects.
-type ServerFeature uint8
-
 const (
-	ServerFeatureCalls ServerFeature = iota + 1
+	ServerFeatureCalls mxmodel.ServerFeature = iota + 1
 	ServerFeatureSync
 )
 
-// ServerFindingCause is why a feature is affected.
-type ServerFindingCause uint8
-
 const (
 	// CauseNoCallSignaling: /versions advertises no MatrixRTC.
-	CauseNoCallSignaling ServerFindingCause = iota + 1
+	CauseNoCallSignaling mxmodel.ServerFindingCause = iota + 1
 	// CauseNoCallMedia: the transports endpoint names no media service.
 	CauseNoCallMedia
 	// CauseNoStickyEvents: call memberships need sticky events.
@@ -35,36 +30,22 @@ const (
 	CauseNoSlidingSync
 )
 
-// ServerFindingSeverity orders findings: an unavailable feature before a
-// degraded one.
-type ServerFindingSeverity uint8
-
 const (
-	ServerFindingUnavailable ServerFindingSeverity = iota + 1
+	ServerFindingUnavailable mxmodel.ServerFindingSeverity = iota + 1
 	ServerFindingDegraded
 )
-
-// ServerFinding is one likely missing feature or problem on a server.
-type ServerFinding struct {
-	Feature  ServerFeature
-	Severity ServerFindingSeverity
-	Cause    ServerFindingCause
-	// Endpoint indexes the ServerInfo.Endpoints response the finding rests
-	// on, or is -1 when none applies.
-	Endpoint int
-}
 
 // DiagnoseServer lists what info shows will be missing or unreliable,
 // unavailable features first. A part the server did not answer yields no
 // finding, since its absence proves nothing.
-func DiagnoseServer(info *ServerInfo) []ServerFinding {
+func DiagnoseServer(info *ServerInfo) []mxmodel.ServerFinding {
 	if info == nil {
 		return nil
 	}
 	versionsEP := info.endpointIndex("/versions")
-	var out []ServerFinding
-	add := func(f ServerFeature, s ServerFindingSeverity, c ServerFindingCause, ep int) {
-		out = append(out, ServerFinding{Feature: f, Severity: s, Cause: c, Endpoint: ep})
+	var out []mxmodel.ServerFinding
+	add := func(f mxmodel.ServerFeature, s mxmodel.ServerFindingSeverity, c mxmodel.ServerFindingCause, ep int) {
+		out = append(out, mxmodel.ServerFinding{Feature: f, Severity: s, Cause: c, Endpoint: ep})
 	}
 	if info.Versions != nil {
 		rtc := info.RTC.Support
@@ -85,7 +66,7 @@ func DiagnoseServer(info *ServerInfo) []ServerFinding {
 			add(ServerFeatureSync, ServerFindingDegraded, CauseNoSlidingSync, versionsEP)
 		}
 	}
-	slices.SortStableFunc(out, func(a, b ServerFinding) int { return int(a.Severity) - int(b.Severity) })
+	slices.SortStableFunc(out, func(a, b mxmodel.ServerFinding) int { return int(a.Severity) - int(b.Severity) })
 	return out
 }
 

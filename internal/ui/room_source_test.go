@@ -13,6 +13,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/sticky"
 )
 
@@ -40,7 +41,7 @@ func TestRoomDetailsListsServersAndState(t *testing.T) {
 	}
 	openDetails := func() {
 		a.postToRoot(func(*core.Scope) {
-			a.detailsData.Set(&matrix.RoomDetails{ID: room, Name: "Room", Abbr: "R"})
+			a.detailsData.Set(&mxmodel.RoomDetails{ID: room, Name: "Room", Abbr: "R"})
 			a.detailsRoom.Set(room)
 		})
 		app.Settle()
@@ -89,7 +90,7 @@ func TestRoomDetailsListsServersAndState(t *testing.T) {
 
 	a.setDeveloperMode(false)
 	a.postToRoot(func(*core.Scope) {
-		a.detailsData.Set(&matrix.RoomDetails{ID: room, Name: "Room", Abbr: "R"})
+		a.detailsData.Set(&mxmodel.RoomDetails{ID: room, Name: "Room", Abbr: "R"})
 		a.detailsRoom.Set(room)
 	})
 	app.Settle()
@@ -135,7 +136,7 @@ func TestRoomDetailsListsStickyEvents(t *testing.T) {
 	}
 	openSticky := func() {
 		a.postToRoot(func(*core.Scope) {
-			a.detailsData.Set(&matrix.RoomDetails{ID: room, Name: "Room", Abbr: "R"})
+			a.detailsData.Set(&mxmodel.RoomDetails{ID: room, Name: "Room", Abbr: "R"})
 			a.detailsRoom.Set(room)
 		})
 		app.Settle()

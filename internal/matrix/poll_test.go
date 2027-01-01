@@ -16,11 +16,13 @@ import (
 	"time"
 
 	"crychic/internal/hicli/database"
+
 	"github.com/tidwall/gjson"
 	"go.mau.fi/util/jsontime"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/msc"
 	"crychic/internal/state"
 )
@@ -97,8 +99,8 @@ func TestParsePollStart(t *testing.T) {
 		many = append(many, fmt.Sprintf(`{"id":"%d","org.matrix.msc1767.text":"%d"}`, i, i))
 	}
 	big := parsePollStart(event.EventUnstablePollStart.Type, []byte(`{"org.matrix.msc3381.poll.start":{"question":{"org.matrix.msc1767.text":"Q"},"max_selections":0,"answers":[`+strings.Join(many, ",")+`]}}`))
-	if big == nil || len(big.Answers) != maxPollAnswers || big.MaxSelections != 1 {
-		t.Fatalf("25-answer poll = %d answers, max %d; want %d, 1", len(big.Answers), big.MaxSelections, maxPollAnswers)
+	if big == nil || len(big.Answers) != mxmodel.MaxPollAnswers || big.MaxSelections != 1 {
+		t.Fatalf("25-answer poll = %d answers, max %d; want %d, 1", len(big.Answers), big.MaxSelections, mxmodel.MaxPollAnswers)
 	}
 
 	for name, tc := range map[string]struct{ evtType, content string }{
@@ -310,7 +312,7 @@ func TestConvertEventCountsPollVotes(t *testing.T) {
 	if msg.AcceptsEdits() {
 		t.Fatal("a poll must not accept edits")
 	}
-	if prev := BuildMessagePreview(msg, inviteSelf, false); prev.Kind != state.PreviewPoll || prev.Text != "Lunch?" {
+	if prev := mxmodel.BuildMessagePreview(msg, inviteSelf, false); prev.Kind != state.PreviewPoll || prev.Text != "Lunch?" {
 		t.Fatalf("preview = %+v, want PreviewPoll Lunch?", prev)
 	}
 
@@ -424,10 +426,10 @@ func TestVoteAndEndPoll(t *testing.T) {
 	if _, body := sent(); body.Get(`org\.matrix\.msc3381\.poll\.response.answers`).Raw != `[]` {
 		t.Fatalf("cleared vote sent as %s", body.Raw)
 	}
-	if err := svc.EndPoll(ctx, rid, "$theirs"); !errors.Is(err, ErrCannotEndPoll) {
+	if err := svc.EndPoll(ctx, rid, "$theirs"); !errors.Is(err, mxmodel.ErrCannotEndPoll) {
 		t.Fatalf("EndPoll(someone else's poll) = %v, want ErrCannotEndPoll", err)
 	}
-	if err := svc.VotePoll(ctx, rid, "$nothing", []string{"a"}); !errors.Is(err, ErrPollNotFound) {
+	if err := svc.VotePoll(ctx, rid, "$nothing", []string{"a"}); !errors.Is(err, mxmodel.ErrPollNotFound) {
 		t.Fatalf("VotePoll(no poll) = %v, want ErrPollNotFound", err)
 	}
 
@@ -449,7 +451,7 @@ func TestVoteAndEndPoll(t *testing.T) {
 	if p := pollOf("$mine"); p == nil || !p.Ended {
 		t.Fatalf("poll after ending = %+v, want ended", p)
 	}
-	if err := svc.VotePoll(ctx, rid, "$mine", []string{"a"}); !errors.Is(err, ErrPollEnded) {
+	if err := svc.VotePoll(ctx, rid, "$mine", []string{"a"}); !errors.Is(err, mxmodel.ErrPollEnded) {
 		t.Fatalf("VotePoll(ended) = %v, want ErrPollEnded", err)
 	}
 }
@@ -508,31 +510,6 @@ func TestPollEndFallback(t *testing.T) {
 	}
 }
 
-func TestPollDraftClean(t *testing.T) {
-	t.Parallel()
-	d, ok := PollDraft{Question: " Lunch? ", Answers: []string{" Sushi ", "", "  ", "Pizza"}, MaxSelections: 5}.Clean()
-	if !ok || d.Question != "Lunch?" || !slices.Equal(d.Answers, []string{"Sushi", "Pizza"}) || d.MaxSelections != 2 {
-		t.Fatalf("Clean() = %+v, %v", d, ok)
-	}
-	if d, _ := (PollDraft{Question: "Q", Answers: []string{"a", "b"}}).Clean(); d.MaxSelections != 1 {
-		t.Fatalf("MaxSelections = %d, want 1", d.MaxSelections)
-	}
-	for _, bad := range []PollDraft{
-		{Question: " ", Answers: []string{"a", "b"}},
-		{Question: "Q", Answers: []string{"a", " "}},
-		{Question: "Q", Answers: make([]string, 21)},
-	} {
-		if bad.Question == "Q" && len(bad.Answers) == 21 {
-			for i := range bad.Answers {
-				bad.Answers[i] = fmt.Sprint(i)
-			}
-		}
-		if _, ok := bad.Clean(); ok {
-			t.Fatalf("Clean(%+v) ok, want refused", bad)
-		}
-	}
-}
-
 func TestSendPoll(t *testing.T) {
 	t.Parallel()
 	sends := make(chan [2]string, 2)
@@ -554,11 +531,11 @@ func TestSendPoll(t *testing.T) {
 	}
 	svc.store.WithLock(func(st *state.Store) { st.Account.UserID = inviteSelf; st.Rooms[rid] = &state.Room{ID: rid} })
 
-	if err := svc.SendPoll(ctx, rid, PollDraft{Question: "Q", Answers: []string{"only"}}, Relation{}); !errors.Is(err, ErrInvalidPoll) {
+	if err := svc.SendPoll(ctx, rid, mxmodel.PollDraft{Question: "Q", Answers: []string{"only"}}, mxmodel.Relation{}); !errors.Is(err, mxmodel.ErrInvalidPoll) {
 		t.Fatalf("SendPoll(one answer) = %v, want ErrInvalidPoll", err)
 	}
-	draft := PollDraft{Question: "Lunch?", Answers: []string{"Sushi", " ", "Pizza"}, MaxSelections: 2, Disclosed: true}
-	if err := svc.SendPoll(ctx, rid, draft, Relation{Thread: "$root"}); err != nil {
+	draft := mxmodel.PollDraft{Question: "Lunch?", Answers: []string{"Sushi", " ", "Pizza"}, MaxSelections: 2, Disclosed: true}
+	if err := svc.SendPoll(ctx, rid, draft, mxmodel.Relation{Thread: "$root"}); err != nil {
 		t.Fatal(err)
 	}
 	var typ, raw string

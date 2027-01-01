@@ -15,6 +15,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
 )
@@ -67,7 +68,7 @@ func (a *App) onlyLockedAccounts() bool {
 	return a.accounts != nil && !a.accounts.IsMigrating() && a.accounts.AccountCount() > 0 && a.accounts.ActiveSession() == nil
 }
 
-func (a *App) accountSummaries() []matrix.AccountSummary {
+func (a *App) accountSummaries() []mxmodel.AccountSummary {
 	if a.accountRev != nil {
 		_ = a.accountRev.Get()
 	}
@@ -600,10 +601,10 @@ func (a *App) handlePendingStateChange(cx *core.Scope, pending *matrix.AccountSe
 	sess, err := a.accounts.CommitPendingSession(pending)
 	a.pendingCommitBusy = false
 	if err != nil {
-		if errors.Is(err, matrix.ErrDuplicateAccount) {
+		if errors.Is(err, mxmodel.ErrDuplicateAccount) {
 			a.showToast(locales.AccountDuplicateToast(cx, string(acc.UserID)))
 			a.cancelAddAccount(nil)
-		} else if !errors.Is(err, matrix.ErrPendingAccountNotReady) {
+		} else if !errors.Is(err, mxmodel.ErrPendingAccountNotReady) {
 			a.showErrorToast(err, format.MatrixError(locales.For(cx), err))
 		}
 		return

@@ -18,9 +18,9 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/media"
 	"crychic/internal/matrix/mxlink"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mediacodec"
 	"crychic/internal/mxhtml"
 	"crychic/internal/state"
@@ -560,7 +560,7 @@ func plainTextLinksDocument(body string) textview.Document {
 
 // appendURLLinks appends s to out with its bare http(s) URLs as links.
 func appendURLLinks(out []textview.Inline, s string) []textview.Inline {
-	matches := matrix.PlainURLRe.FindAllStringIndex(s, -1)
+	matches := mxmodel.PlainURLRe.FindAllStringIndex(s, -1)
 	if len(matches) == 0 {
 		return append(out, textview.Text{Text: s})
 	}
@@ -849,7 +849,7 @@ func linkInline(v textview.Link) textview.Inline {
 	if label == "" {
 		label = v.URL
 	}
-	target := matrix.CompleteLinkURL(v.URL)
+	target := mxmodel.CompleteLinkURL(v.URL)
 	if link, ok := mxlink.Parse(target); ok {
 		return matrixLinkInline(link, label, label)
 	}

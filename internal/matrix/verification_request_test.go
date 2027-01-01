@@ -10,6 +10,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/hicli/database"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/roomstate"
 	"crychic/internal/state"
 )
@@ -32,7 +33,7 @@ func TestVerificationRequestIsStatus(t *testing.T) {
 	if msg.Body != "" {
 		t.Fatalf("body = %q, want the fallback for other clients hidden", msg.Body)
 	}
-	if p := BuildMessagePreview(msg, "@bob:example.org", true); p.Kind != state.PreviewStatus || !p.HasContent() {
+	if p := mxmodel.BuildMessagePreview(msg, "@bob:example.org", true); p.Kind != state.PreviewStatus || !p.HasContent() {
 		t.Fatalf("preview = %+v, want the status", p)
 	}
 }

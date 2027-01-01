@@ -14,6 +14,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
 )
@@ -436,7 +437,7 @@ func (a *App) captionMenuAction(target messageMenuTarget) messageMenuAction {
 	return a.copyTextMenuAction(target)
 }
 
-func (a *App) openPackRoom(cx *core.Scope, pack *matrix.ImageSourcePackRef) {
+func (a *App) openPackRoom(cx *core.Scope, pack *mxmodel.ImageSourcePackRef) {
 	if pack == nil || pack.RoomID == "" || a.store == nil {
 		return
 	}
@@ -449,9 +450,9 @@ func (a *App) openPackRoom(cx *core.Scope, pack *matrix.ImageSourcePackRef) {
 	}
 }
 
-func (a *App) stickerPackMenuEntry(msgAt func() *state.Message, details func() matrix.ReactionDetails) messageMenuEntry {
+func (a *App) stickerPackMenuEntry(msgAt func() *state.Message, details func() mxmodel.ReactionDetails) messageMenuEntry {
 	if details == nil {
-		details = func() matrix.ReactionDetails { return matrix.ReactionDetails{} }
+		details = func() mxmodel.ReactionDetails { return mxmodel.ReactionDetails{} }
 	}
 	hasPack := func() bool {
 		m := msgAt()
@@ -469,9 +470,9 @@ func (a *App) stickerPackMenuEntry(msgAt func() *state.Message, details func() m
 				}
 				suggested := ""
 				if d := details(); d.SourcePack != nil && d.SourcePack.Shortcode != "" {
-					suggested = matrix.SuggestImagePackShortcode(d.SourcePack.Shortcode)
+					suggested = mxmodel.SuggestImagePackShortcode(d.SourcePack.Shortcode)
 				} else if b := strings.TrimSpace(m.Body); b != "" && !strings.Contains(b, "://") {
-					suggested = matrix.SuggestImagePackShortcode(b)
+					suggested = mxmodel.SuggestImagePackShortcode(b)
 				}
 				a.openSaveCustomEmojiDialog(&saveEmojiTarget{
 					MXC:                m.MediaMXC,

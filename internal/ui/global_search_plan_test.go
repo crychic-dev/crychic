@@ -10,6 +10,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -91,26 +92,26 @@ func TestSearchPlanCommitTargets(t *testing.T) {
 }
 
 func TestDirectoryMergePriorityAndPagination(t *testing.T) {
-	bridge := matrix.DirectoryRoom{RoomID: "!bridge:example.org", Alias: "#irc:example.org"}
-	home := []matrix.DirectoryRoom{
+	bridge := mxmodel.DirectoryRoom{RoomID: "!bridge:example.org", Alias: "#irc:example.org"}
+	home := []mxmodel.DirectoryRoom{
 		{RoomID: bridge.RoomID, Name: "Listed", Members: 99, Joined: true},
 		{RoomID: "!a:example.org", Members: 2, Joined: true},
 		{RoomID: "!b:example.org", Members: 5},
 	}
-	remote := []matrix.DirectoryRoom{
+	remote := []mxmodel.DirectoryRoom{
 		{RoomID: bridge.RoomID, Via: "remote.example"},
 		{RoomID: home[1].RoomID, Name: "Alpha", Members: 8, Via: "remote.example"},
 		{RoomID: "!c:example.org", Members: 5},
 	}
-	got := matrix.MergeDirectoryRooms([]matrix.DirectoryRoom{bridge, bridge}, home, remote)
+	got := matrix.MergeDirectoryRooms([]mxmodel.DirectoryRoom{bridge, bridge}, home, remote)
 	bridge.Joined, bridge.Via = true, "remote.example"
 	alpha := remote[1]
 	alpha.Joined = true
-	want := []matrix.DirectoryRoom{bridge, alpha, home[2], remote[2]}
+	want := []mxmodel.DirectoryRoom{bridge, alpha, home[2], remote[2]}
 	if !slices.Equal(got, want) {
 		t.Fatalf("merged rooms: %+v, want %+v", got, want)
 	}
-	next := matrix.MergeDirectoryRooms(got, []matrix.DirectoryRoom{{RoomID: alpha.RoomID, Members: 20, Via: "other.example"}})
+	next := matrix.MergeDirectoryRooms(got, []mxmodel.DirectoryRoom{{RoomID: alpha.RoomID, Members: 20, Via: "other.example"}})
 	if !slices.Equal(next, want) {
 		t.Fatalf("later page replaced an earlier listing: %+v", next)
 	}

@@ -12,7 +12,9 @@ import (
 	"time"
 
 	"crychic/internal/hicli/database"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/msc"
+
 	"go.mau.fi/util/jsontime"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
@@ -221,13 +223,13 @@ func TestBuildForwardRejectsInvalidContent(t *testing.T) {
 		{"other event type", "m.reaction", `{"msgtype":"m.text","body":"x"}`},
 		{"not an object", event.EventMessage.Type, `"x"`},
 	} {
-		if _, err := buildForward(newTestForwardSource(tc.evtType, tc.content)); !errors.Is(err, ErrCannotForward) {
+		if _, err := buildForward(newTestForwardSource(tc.evtType, tc.content)); !errors.Is(err, mxmodel.ErrCannotForward) {
 			t.Errorf("%s: err = %v, want ErrCannotForward", tc.name, err)
 		}
 	}
 	src := newTestForwardSource(event.EventMessage.Type, `{"msgtype":"m.text","body":"x"}`)
 	src.NewContent = jsontext.Value(`null`)
-	if _, err := buildForward(src); !errors.Is(err, ErrCannotForward) {
+	if _, err := buildForward(src); !errors.Is(err, mxmodel.ErrCannotForward) {
 		t.Errorf("null edit: err = %v, want ErrCannotForward", err)
 	}
 }
@@ -319,7 +321,7 @@ func TestForwardSourceOfRejects(t *testing.T) {
 		"undecryptable": msg(func(ev *database.Event) { ev.Type, ev.DecryptionError = event.EventEncrypted.Type, "no session" }),
 		"reaction":      msg(func(ev *database.Event) { ev.Type = event.EventReaction.Type }),
 	} {
-		if _, err := forwardSourceOf(ev, nil, nil); !errors.Is(err, ErrCannotForward) {
+		if _, err := forwardSourceOf(ev, nil, nil); !errors.Is(err, mxmodel.ErrCannotForward) {
 			t.Errorf("%s: err = %v, want ErrCannotForward", name, err)
 		}
 	}
@@ -335,7 +337,7 @@ func TestLoadForwardSourceFromCache(t *testing.T) {
 	if err != nil || src.EvtType != event.EventSticker.Type || src.EventID != "$e" {
 		t.Fatalf("source = %+v, err = %v", src, err)
 	}
-	if _, err := s.loadForwardSource(context.Background(), "!other:x.org", "$e"); !errors.Is(err, ErrCannotForward) {
+	if _, err := s.loadForwardSource(context.Background(), "!other:x.org", "$e"); !errors.Is(err, mxmodel.ErrCannotForward) {
 		t.Fatalf("event from another room: err = %v, want ErrCannotForward", err)
 	}
 }

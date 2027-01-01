@@ -20,6 +20,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
@@ -148,9 +149,9 @@ func (a *App) openGuestUpgradeDialog() {
 					return
 				}
 				var weak *uia.WeakPasswordError
-				if errors.Is(err, matrix.ErrUsernameInUse) ||
-					errors.Is(err, matrix.ErrUsernameInvalid) ||
-					errors.Is(err, matrix.ErrUsernameExclusive) ||
+				if errors.Is(err, mxmodel.ErrUsernameInUse) ||
+					errors.Is(err, mxmodel.ErrUsernameInvalid) ||
+					errors.Is(err, mxmodel.ErrUsernameExclusive) ||
 					errors.As(err, &weak) {
 					prompt.Set(nil)
 					token.Set("")

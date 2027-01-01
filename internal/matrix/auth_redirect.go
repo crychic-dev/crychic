@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"maunium.net/go/mautrix/oauth"
+
+	"crychic/internal/matrix/mxmodel"
 )
 
 // AuthRedirectScheme is the URI scheme of the redirects a system sign-in
@@ -40,7 +42,7 @@ type authAnswer struct {
 
 // authAnswerReader reads the server's answer from a redirect's query. problem
 // says why the redirect does not answer this sign-in.
-type authAnswerReader func(q url.Values, cb AuthCallbackCopy) (answer authAnswer, problem string)
+type authAnswerReader func(q url.Values, cb mxmodel.AuthCallbackCopy) (answer authAnswer, problem string)
 
 // authRedirect catches the server's redirect at the end of a browser sign-in.
 type authRedirect interface {
@@ -53,7 +55,7 @@ type authRedirect interface {
 	close()
 }
 
-func newAuthRedirect(browser AuthBrowser, path string, copyFn func(acceptLang string) AuthCallbackCopy) (authRedirect, error) {
+func newAuthRedirect(browser AuthBrowser, path string, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy) (authRedirect, error) {
 	if browser.Session != nil {
 		return sessionRedirect{session: browser.Session, path: path, copyFn: copyFn}, nil
 	}
@@ -69,7 +71,7 @@ type loopbackRedirect struct {
 	ln     net.Listener
 	open   func(pageURL string)
 	path   string
-	copyFn func(acceptLang string) AuthCallbackCopy
+	copyFn func(acceptLang string) mxmodel.AuthCallbackCopy
 }
 
 func (r loopbackRedirect) uri() string { return "http://" + r.ln.Addr().String() + r.path }
@@ -122,7 +124,7 @@ func (r loopbackRedirect) wait(ctx context.Context, pageURL string, read authAns
 type sessionRedirect struct {
 	session func(ctx context.Context, pageURL, path string) (string, error)
 	path    string
-	copyFn  func(acceptLang string) AuthCallbackCopy
+	copyFn  func(acceptLang string) mxmodel.AuthCallbackCopy
 }
 
 func (r sessionRedirect) uri() string { return AuthRedirectScheme + ":" + r.path }

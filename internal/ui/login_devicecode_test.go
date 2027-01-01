@@ -11,13 +11,13 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
 func TestDeviceCodeStep(t *testing.T) {
 	const width = 360
-	code := matrix.DeviceCode{
+	code := mxmodel.DeviceCode{
 		UserCode:        "WDJB-MJHT",
 		VerificationURI: "https://account.example.org/link",
 		ApprovalURL:     "https://account.example.org/link?user_code=WDJB-MJHT",

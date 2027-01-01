@@ -19,64 +19,10 @@ import (
 	"maunium.net/go/mautrix/format"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 )
-
-// SlashCommand describes a supported composer slash command for autocomplete
-// and execution. Usage and descriptions are localized in the UI layer by Name.
-type SlashCommand struct {
-	Name      string // without leading slash, e.g. "me"
-	TakesArgs bool
-}
-
-// SlashCommands is the ordered catalog of supported slash commands.
-var SlashCommands = []SlashCommand{
-	{Name: "me", TakesArgs: true},
-	{Name: "notice", TakesArgs: true},
-	{Name: "plain", TakesArgs: true},
-	{Name: "html", TakesArgs: true},
-	{Name: "rawmsg", TakesArgs: true},
-	{Name: "shrug", TakesArgs: true},
-	{Name: "tableflip", TakesArgs: true},
-	{Name: "unflip", TakesArgs: true},
-	{Name: "fudu", TakesArgs: false},
-	{Name: "join", TakesArgs: true},
-	{Name: "leave", TakesArgs: false},
-	{Name: "forget", TakesArgs: true},
-	{Name: "invite", TakesArgs: true},
-	{Name: "kick", TakesArgs: true},
-	{Name: "ban", TakesArgs: true},
-	{Name: "unban", TakesArgs: true},
-	{Name: "mute", TakesArgs: true},
-	{Name: "unmute", TakesArgs: true},
-	{Name: "op", TakesArgs: true},
-	{Name: "deop", TakesArgs: true},
-	{Name: "topic", TakesArgs: true},
-	{Name: "roomname", TakesArgs: true},
-	{Name: "nick", TakesArgs: true},
-	{Name: "myroomnick", TakesArgs: true},
-	{Name: "myroomavatar", TakesArgs: true},
-	{Name: "discardsession", TakesArgs: false},
-	{Name: "upgraderoom", TakesArgs: false},
-}
-
-// ParseSlashCommand splits a leading-slash message into (name, args, isCommand).
-// Messages starting with "//" are escaped literal text and return isCommand=false.
-func ParseSlashCommand(text string) (name, args string, isCommand bool) {
-	trimmed := strings.TrimSpace(text)
-	if !strings.HasPrefix(trimmed, "/") || strings.HasPrefix(trimmed, "//") {
-		return "", "", false
-	}
-	rest := trimmed[1:]
-	if rest == "" {
-		return "", "", false
-	}
-	if idx := strings.IndexAny(rest, " \t\n"); idx >= 0 {
-		return strings.ToLower(rest[:idx]), strings.TrimSpace(rest[idx+1:]), true
-	}
-	return strings.ToLower(rest), "", true
-}
 
 // CommandFeedbackKind identifies the localized toast shown after a slash command succeeds.
 type CommandFeedbackKind uint8
@@ -136,14 +82,14 @@ func BuildHTMLContent(html string) *event.MessageEventContent {
 // unchanged for use as m.room.message content.
 func ParseRawMessageContent(args string) (jsontext.Value, error) {
 	if strings.TrimSpace(args) == "" {
-		return nil, &CommandError{Kind: CmdErrUsage, Cmd: "rawmsg"}
+		return nil, &mxmodel.CommandError{Kind: mxmodel.CmdErrUsage, Cmd: "rawmsg"}
 	}
 	var obj map[string]jsontext.Value
 	if err := json.Unmarshal([]byte(args), &obj); err != nil {
-		return nil, &CommandError{Kind: CmdErrRawMsgJSON, Cmd: "rawmsg", Err: err}
+		return nil, &mxmodel.CommandError{Kind: mxmodel.CmdErrRawMsgJSON, Cmd: "rawmsg", Err: err}
 	}
 	if obj == nil {
-		return nil, &CommandError{Kind: CmdErrRawMsgJSON, Cmd: "rawmsg"}
+		return nil, &mxmodel.CommandError{Kind: mxmodel.CmdErrRawMsgJSON, Cmd: "rawmsg"}
 	}
 	return jsontext.Value(args), nil
 }
@@ -171,7 +117,7 @@ func (p *PreparedCommand) Run(ctx context.Context) (CommandResult, error) {
 
 // ExecuteSlashCommand runs a Matrix slash command if text starts with a single "/".
 // Returns Handled=false when text is a regular message (or escaped with "//").
-func (s *Service) ExecuteSlashCommand(ctx context.Context, roomID id.RoomID, paneID, text string, rel Relation) (CommandResult, error) {
+func (s *Service) ExecuteSlashCommand(ctx context.Context, roomID id.RoomID, paneID, text string, rel mxmodel.Relation) (CommandResult, error) {
 	cmd, err := s.PrepareSlashCommand(roomID, paneID, text, rel)
 	if err != nil {
 		return CommandResult{Handled: true}, err
@@ -186,8 +132,8 @@ func (s *Service) ExecuteSlashCommand(ctx context.Context, roomID id.RoomID, pan
 // arguments without contacting the homeserver. It returns nil, nil when text
 // is a regular message (or escaped with "//"), and an error such as a
 // *CommandError or *BotCommandError when the input cannot run as written.
-func (s *Service) PrepareSlashCommand(roomID id.RoomID, paneID, text string, rel Relation) (*PreparedCommand, error) {
-	name, args, isCmd := ParseSlashCommand(text)
+func (s *Service) PrepareSlashCommand(roomID id.RoomID, paneID, text string, rel mxmodel.Relation) (*PreparedCommand, error) {
+	name, args, isCmd := mxmodel.ParseSlashCommand(text)
 	if !isCmd {
 		return nil, nil
 	}
@@ -205,7 +151,7 @@ func (s *Service) PrepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 		}}, nil
 	}
 	usage := func() (*PreparedCommand, error) {
-		return nil, &CommandError{Kind: CmdErrUsage, Cmd: name}
+		return nil, &mxmodel.CommandError{Kind: mxmodel.CmdErrUsage, Cmd: name}
 	}
 
 	relatesTo, mentions := s.relatesTo(roomID, rel)
@@ -293,12 +239,12 @@ func (s *Service) PrepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 		}
 		eventID, ok := s.lastFuduEvent(roomID, paneID, rel.Thread)
 		if !ok {
-			return nil, ErrNothingToRepeat
+			return nil, mxmodel.ErrNothingToRepeat
 		}
 		return prepared(func(ctx context.Context) (CommandResult, error) {
 			evtType, content, ok := s.fuduContent(ctx, roomID, eventID, relatesTo, mentions)
 			if !ok {
-				return CommandResult{}, ErrNothingToRepeat
+				return CommandResult{}, mxmodel.ErrNothingToRepeat
 			}
 			return finishSend(s.client.Send(ctx, roomID, evtType, content, false, false))
 		})
@@ -445,7 +391,7 @@ func (s *Service) PrepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 	case "topic":
 		return prepared(func(ctx context.Context) (CommandResult, error) {
 			packs := s.GetCustomEmojiPacks(ctx, roomID)
-			if _, err := s.client.SetState(ctx, roomID, event.StateTopic, "", BuildTopicEventContent(mxrich.MarkdownDraft(args), packs...)); err != nil {
+			if _, err := s.client.SetState(ctx, roomID, event.StateTopic, "", mxmodel.BuildTopicEventContent(mxrich.MarkdownDraft(args), packs...)); err != nil {
 				return CommandResult{}, err
 			}
 			return CommandResult{FeedbackKind: CmdFeedbackTopicUpdated}, nil
@@ -527,7 +473,7 @@ func (s *Service) PrepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 			return nil, err
 		}
 		if content == nil {
-			return nil, &CommandError{Kind: CmdErrUnknown, Cmd: name}
+			return nil, &mxmodel.CommandError{Kind: mxmodel.CmdErrUnknown, Cmd: name}
 		}
 		// The content mentions the bot; sending adds any reply mention.
 		return sendPrepared(content)

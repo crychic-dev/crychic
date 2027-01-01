@@ -27,6 +27,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mediacodec"
 	"crychic/internal/state"
 )
@@ -39,33 +40,13 @@ const (
 	maxImagePackContentBytes = 60 << 10
 )
 
-type ImagePackImportTarget struct {
-	RoomID id.RoomID
-	// A nil key creates a pack; an empty but present key replaces the default slot.
-	ReplaceKey *string
-}
-
-type ImagePackImportPreview struct {
-	Name, PreviousName       string
-	Encrypted, Replace       bool
-	Added, Replaced, Removed []string
-	Before, After            map[string]ImagePackPreviewImage
-}
-
-// ImagePackPreviewImage identifies an original MXC or a validated ZIP member.
-type ImagePackPreviewImage struct {
-	MXC  id.ContentURIString
-	Data []byte
-	MIME string
-}
-
 type ImagePackImport struct {
 	roomID   id.RoomID
 	stateKey string
 	manifest jsontext.Value
 	media    map[string]packImportMedia
 	fields   []packMediaField
-	preview  ImagePackImportPreview
+	preview  mxmodel.ImagePackImportPreview
 }
 
 type ImagePackImportResult struct {
@@ -74,12 +55,7 @@ type ImagePackImportResult struct {
 	EventID  id.EventID
 }
 
-type ImagePackUploadProgress struct {
-	Sent, Total int64
-	Publishing  bool
-}
-
-func (p *ImagePackImport) Preview() ImagePackImportPreview { return p.preview }
+func (p *ImagePackImport) Preview() mxmodel.ImagePackImportPreview { return p.preview }
 
 func (s *Service) CanImportImagePack(ctx context.Context, roomID id.RoomID) bool {
 	if s == nil || s.client == nil || s.client.Client == nil || s.store == nil || roomID == "" {
@@ -110,7 +86,7 @@ func (s *Service) fetchRoomImagePack(ctx context.Context, roomID id.RoomID, key 
 	return decodeImagePackDocument(raw)
 }
 
-func (s *Service) PrepareImagePackImport(ctx context.Context, filename string, target ImagePackImportTarget) (*ImagePackImport, error) {
+func (s *Service) PrepareImagePackImport(ctx context.Context, filename string, target mxmodel.ImagePackImportTarget) (*ImagePackImport, error) {
 	if !s.CanImportImagePack(ctx, target.RoomID) {
 		return nil, mautrix.MForbidden
 	}
@@ -119,7 +95,7 @@ func (s *Service) PrepareImagePackImport(ctx context.Context, filename string, t
 		return nil, err
 	}
 	staged.roomID = target.RoomID
-	preview := ImagePackImportPreview{
+	preview := mxmodel.ImagePackImportPreview{
 		Replace:   target.ReplaceKey != nil,
 		Encrypted: s.IsRoomEncrypted(ctx, target.RoomID),
 	}
@@ -132,24 +108,24 @@ func (s *Service) PrepareImagePackImport(ctx context.Context, filename string, t
 		}
 		oldImages, _ = current["images"].(map[string]any)
 		if len(oldImages) == 0 {
-			return nil, ErrImagePackMissing
+			return nil, mxmodel.ErrImagePackMissing
 		}
 		preview.PreviousName = imagePackDisplayName(current)
 	} else {
 		staged.stateKey = rand.Text()
 	}
 	staged.preview = diffImagePack(preview, doc, oldImages)
-	staged.preview.After = make(map[string]ImagePackPreviewImage)
+	staged.preview.After = make(map[string]mxmodel.ImagePackPreviewImage)
 	for _, field := range staged.fields {
 		if field.key == "url" {
 			media := staged.media[field.name]
-			staged.preview.After[field.shortcode] = ImagePackPreviewImage{Data: media.data, MIME: media.mime}
+			staged.preview.After[field.shortcode] = mxmodel.ImagePackPreviewImage{Data: media.data, MIME: media.mime}
 		}
 	}
 	return staged, nil
 }
 
-func diffImagePack(preview ImagePackImportPreview, doc, oldImages map[string]any) ImagePackImportPreview {
+func diffImagePack(preview mxmodel.ImagePackImportPreview, doc, oldImages map[string]any) mxmodel.ImagePackImportPreview {
 	preview.Name = imagePackDisplayName(doc)
 	incoming, _ := doc["images"].(map[string]any)
 	for _, code := range slices.Sorted(maps.Keys(incoming)) {
@@ -164,13 +140,13 @@ func diffImagePack(preview ImagePackImportPreview, doc, oldImages map[string]any
 			preview.Removed = append(preview.Removed, code)
 		}
 	}
-	preview.Before = make(map[string]ImagePackPreviewImage)
+	preview.Before = make(map[string]mxmodel.ImagePackPreviewImage)
 	for code, raw := range oldImages {
 		entry, _ := raw.(map[string]any)
 		value, _ := entry["url"].(string)
 		uri := id.ContentURIString(value)
-		if validPackMXC(uri) {
-			preview.Before[code] = ImagePackPreviewImage{MXC: uri}
+		if mxmodel.ValidPackMXC(uri) {
+			preview.Before[code] = mxmodel.ImagePackPreviewImage{MXC: uri}
 		}
 	}
 	return preview
@@ -181,9 +157,9 @@ func (s *Service) ImportImagePack(ctx context.Context, staged *ImagePackImport) 
 	return s.ImportImagePackWithProgress(ctx, staged, nil)
 }
 
-func (s *Service) ImportImagePackWithProgress(ctx context.Context, staged *ImagePackImport, report func(ImagePackUploadProgress)) (ImagePackImportResult, error) {
+func (s *Service) ImportImagePackWithProgress(ctx context.Context, staged *ImagePackImport, report func(mxmodel.ImagePackUploadProgress)) (ImagePackImportResult, error) {
 	if staged == nil {
-		return ImagePackImportResult{}, ErrImagePackInvalid
+		return ImagePackImportResult{}, mxmodel.ErrImagePackInvalid
 	}
 	if !s.CanImportImagePack(ctx, staged.roomID) {
 		return ImagePackImportResult{}, mautrix.MForbidden
@@ -193,7 +169,7 @@ func (s *Service) ImportImagePackWithProgress(ctx context.Context, staged *Image
 		return ImagePackImportResult{}, err
 	}
 	if report != nil {
-		report(ImagePackUploadProgress{Publishing: true})
+		report(mxmodel.ImagePackUploadProgress{Publishing: true})
 	}
 	resp, err := s.client.Client.SendStateEvent(ctx, staged.roomID, stateImagePack, staged.stateKey, content)
 	if err != nil {
@@ -202,7 +178,7 @@ func (s *Service) ImportImagePackWithProgress(ctx context.Context, staged *Image
 	return ImagePackImportResult{RoomID: staged.roomID, StateKey: staged.stateKey, EventID: resp.EventID}, nil
 }
 
-func (s *Service) uploadImagePack(ctx context.Context, staged *ImagePackImport, report func(ImagePackUploadProgress)) (jsontext.Value, error) {
+func (s *Service) uploadImagePack(ctx context.Context, staged *ImagePackImport, report func(mxmodel.ImagePackUploadProgress)) (jsontext.Value, error) {
 	if s.media == nil {
 		return nil, mxerr.ErrClientUnavailable
 	}
@@ -215,7 +191,7 @@ func (s *Service) uploadImagePack(ctx context.Context, staged *ImagePackImport, 
 		total += int64(len(asset.data))
 	}
 	if report != nil {
-		report(ImagePackUploadProgress{Total: total})
+		report(mxmodel.ImagePackUploadProgress{Total: total})
 	}
 	// Upload imagePackTransferConcurrency images at a time, so a pack of
 	// many small images is not one round trip after another; sent sums
@@ -229,7 +205,7 @@ func (s *Service) uploadImagePack(ctx context.Context, staged *ImagePackImport, 
 		sent += n - perImage[idx]
 		perImage[idx] = n
 		if report != nil {
-			report(ImagePackUploadProgress{Sent: sent, Total: total})
+			report(mxmodel.ImagePackUploadProgress{Sent: sent, Total: total})
 		}
 	}
 	uploaded := make(map[string]string, len(names))
@@ -249,8 +225,8 @@ func (s *Service) uploadImagePack(ctx context.Context, staged *ImagePackImport, 
 			if err != nil {
 				return err
 			}
-			if !validPackMXC(uri) {
-				return ErrImagePackInvalid
+			if !mxmodel.ValidPackMXC(uri) {
+				return mxmodel.ErrImagePackInvalid
 			}
 			// Keep the image as the local copy of its MXC, so the picker
 			// shows the pack without downloading it back.
@@ -296,20 +272,20 @@ func readImagePackZIP(ctx context.Context, filename string) (*ImagePackImport, m
 		return nil, nil, err
 	}
 	if !st.Mode().IsRegular() {
-		return nil, nil, ErrImagePackInvalid
+		return nil, nil, mxmodel.ErrImagePackInvalid
 	}
 	if st.Size() > MaxImagePackArchiveBytes {
-		return nil, nil, ErrImagePackTooLarge
+		return nil, nil, mxmodel.ErrImagePackTooLarge
 	}
 	reader, err := zip.NewReader(file, st.Size())
 	if err != nil {
-		return nil, nil, fmt.Errorf("%w: %v", ErrImagePackInvalid, err)
+		return nil, nil, fmt.Errorf("%w: %v", mxmodel.ErrImagePackInvalid, err)
 	}
 	entries := make(map[string]*zip.File, len(reader.File))
 	for _, entry := range reader.File {
 		name := strings.TrimSuffix(entry.Name, "/")
 		if name == "." || !fs.ValidPath(name) || strings.ContainsAny(name, "\\:") || entries[name] != nil {
-			return nil, nil, ErrImagePackInvalid
+			return nil, nil, mxmodel.ErrImagePackInvalid
 		}
 		entries[name] = entry
 	}
@@ -319,7 +295,7 @@ func readImagePackZIP(ctx context.Context, filename string) (*ImagePackImport, m
 		}
 		entry := entries[name]
 		if entry == nil || !entry.Mode().IsRegular() {
-			return nil, fmt.Errorf("%w: %s", ErrImagePackInvalid, name)
+			return nil, fmt.Errorf("%w: %s", mxmodel.ErrImagePackInvalid, name)
 		}
 		r, err := entry.Open()
 		if err != nil {
@@ -331,7 +307,7 @@ func readImagePackZIP(ctx context.Context, filename string) (*ImagePackImport, m
 			return nil, err
 		}
 		if int64(len(data)) > limit {
-			return nil, ErrImagePackTooLarge
+			return nil, mxmodel.ErrImagePackTooLarge
 		}
 		return data, nil
 	}
@@ -345,23 +321,23 @@ func readImagePackZIP(ctx context.Context, filename string) (*ImagePackImport, m
 	}
 	images, ok := doc["images"].(map[string]any)
 	if !ok || len(images) == 0 {
-		return nil, nil, ErrImagePackInvalid
+		return nil, nil, mxmodel.ErrImagePackInvalid
 	}
 	if len(images) > imagePackFileLimit {
-		return nil, nil, ErrImagePackTooLarge
+		return nil, nil, mxmodel.ErrImagePackTooLarge
 	}
 	staged := &ImagePackImport{manifest: raw, media: make(map[string]packImportMedia)}
 	addField := func(code, key string, ob map[string]any, required bool) error {
 		val, exists := ob[key]
 		if !exists {
 			if required {
-				return ErrImagePackInvalid
+				return mxmodel.ErrImagePackInvalid
 			}
 			return nil
 		}
 		name, ok := val.(string)
 		if !ok || !validArchiveMediaPath(name) {
-			return ErrImagePackInvalid
+			return mxmodel.ErrImagePackInvalid
 		}
 		staged.fields = append(staged.fields, packMediaField{code, key, name})
 		return nil
@@ -369,26 +345,26 @@ func readImagePackZIP(ctx context.Context, filename string) (*ImagePackImport, m
 	if rawPack, exists := doc["pack"]; exists {
 		pack, ok := rawPack.(map[string]any)
 		if !ok {
-			return nil, nil, ErrImagePackInvalid
+			return nil, nil, mxmodel.ErrImagePackInvalid
 		}
 		if err := addField("", "avatar_url", pack, false); err != nil {
 			return nil, nil, err
 		}
 	}
 	for _, code := range slices.Sorted(maps.Keys(images)) {
-		if !ValidImagePackShortcode(code) {
-			return nil, nil, &InvalidShortcodeError{Shortcode: code}
+		if !mxmodel.ValidImagePackShortcode(code) {
+			return nil, nil, &mxmodel.InvalidShortcodeError{Shortcode: code}
 		}
 		img, ok := images[code].(map[string]any)
 		if !ok {
-			return nil, nil, ErrImagePackInvalid
+			return nil, nil, mxmodel.ErrImagePackInvalid
 		}
 		if err := addField(code, "url", img, true); err != nil {
 			return nil, nil, err
 		}
 		if info, ok := img["info"].(map[string]any); ok {
 			if _, hasEnc := info["thumbnail_file"]; hasEnc {
-				return nil, nil, ErrImagePackInvalid
+				return nil, nil, mxmodel.ErrImagePackInvalid
 			}
 			if err := addField(code, "thumbnail_url", info, false); err != nil {
 				return nil, nil, err
@@ -401,7 +377,7 @@ func readImagePackZIP(ctx context.Context, filename string) (*ImagePackImport, m
 			continue
 		}
 		if len(staged.media) == imagePackFileLimit {
-			return nil, nil, ErrImagePackTooLarge
+			return nil, nil, mxmodel.ErrImagePackTooLarge
 		}
 		blob, err := readEntry(field.name, media.MaxImageDownloadBytes)
 		if err != nil {
@@ -409,11 +385,11 @@ func readImagePackZIP(ctx context.Context, filename string) (*ImagePackImport, m
 		}
 		mediaBytes += int64(len(blob))
 		if mediaBytes > imagePackMediaLimit {
-			return nil, nil, ErrImagePackTooLarge
+			return nil, nil, mxmodel.ErrImagePackTooLarge
 		}
 		contentType := mediacodec.SniffMIME(blob)
 		if !strings.HasPrefix(contentType, "image/") {
-			return nil, nil, fmt.Errorf("%w: %s", ErrImagePackInvalid, field.name)
+			return nil, nil, fmt.Errorf("%w: %s", mxmodel.ErrImagePackInvalid, field.name)
 		}
 		staged.media[field.name] = packImportMedia{blob, contentType}
 	}
@@ -433,7 +409,7 @@ func decodeImagePackDocument(raw []byte) (map[string]any, error) {
 		*value = raw.Clone()
 		return nil
 	}))); err != nil || doc == nil {
-		return nil, ErrImagePackInvalid
+		return nil, mxmodel.ErrImagePackInvalid
 	}
 	return doc, nil
 }
@@ -446,7 +422,7 @@ func (p *ImagePackImport) publishContent(media map[string]string) (jsontext.Valu
 	delete(doc, "$schema")
 	images, ok := doc["images"].(map[string]any)
 	if !ok {
-		return nil, ErrImagePackInvalid
+		return nil, mxmodel.ErrImagePackInvalid
 	}
 	for _, field := range p.fields {
 		var object map[string]any
@@ -456,14 +432,14 @@ func (p *ImagePackImport) publishContent(media map[string]string) (jsontext.Valu
 		case "thumbnail_url":
 			img, imgOK := images[field.shortcode].(map[string]any)
 			if !imgOK {
-				return nil, ErrImagePackInvalid
+				return nil, mxmodel.ErrImagePackInvalid
 			}
 			object, ok = img["info"].(map[string]any)
 		default:
 			object, ok = images[field.shortcode].(map[string]any)
 		}
 		if !ok {
-			return nil, ErrImagePackInvalid
+			return nil, mxmodel.ErrImagePackInvalid
 		}
 		object[field.key] = media[field.name]
 	}
@@ -472,7 +448,7 @@ func (p *ImagePackImport) publishContent(media map[string]string) (jsontext.Valu
 		return nil, err
 	}
 	if len(raw) > maxImagePackContentBytes {
-		return nil, ErrImagePackTooLarge
+		return nil, mxmodel.ErrImagePackTooLarge
 	}
 	return raw, nil
 }

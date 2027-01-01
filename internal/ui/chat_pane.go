@@ -12,6 +12,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
 )
@@ -223,7 +224,7 @@ func (p *ChatPane) mountPane(cx *core.Scope) {
 			return
 		}
 		visible := p.onScreen() && !p.chatInviteOpen()
-		svc.SetRoomView(matrix.RoomView{PaneID: p.paneID, RoomID: room, Visible: visible, Reading: visible && p.readingWindow()})
+		svc.SetRoomView(mxmodel.RoomView{PaneID: p.paneID, RoomID: room, Visible: visible, Reading: visible && p.readingWindow()})
 	})
 	cx.Cleanup(func() {
 		delete(a.panes, p.paneID)

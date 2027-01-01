@@ -10,6 +10,7 @@ import (
 	"github.com/tidwall/gjson"
 	"maunium.net/go/mautrix"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -36,7 +37,7 @@ func parseServerNotice(raw []byte, msgType string) *state.ServerNotice {
 
 func classifyLeaveError(err error) error {
 	if errors.Is(err, mCannotLeaveServerNoticeRoom) {
-		return ErrCannotLeaveServerNoticeRoom
+		return mxmodel.ErrCannotLeaveServerNoticeRoom
 	}
 	return err
 }

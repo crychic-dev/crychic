@@ -20,8 +20,8 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/media"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxhtml"
 	"crychic/internal/state"
 	"crychic/internal/theme"
@@ -79,7 +79,7 @@ func messageLinks(m *state.Message) []string {
 	mapDocumentInlines(rewriteDocumentLinks(doc), func(inlines []textview.Inline) []textview.Inline {
 		return mapInlineTree(inlines, func(in textview.Inline, _ func([]textview.Inline) []textview.Inline) []textview.Inline {
 			if c, ok := in.(textview.Custom); ok && c.Name == "link" {
-				if u := c.Attributes["url"]; matrix.IsWebURL(u) && !slices.Contains(urls, u) {
+				if u := c.Attributes["url"]; mxmodel.IsWebURL(u) && !slices.Contains(urls, u) {
 					urls = append(urls, u)
 				}
 			}

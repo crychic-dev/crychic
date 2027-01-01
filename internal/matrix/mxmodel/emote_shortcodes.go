@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package matrix
+package mxmodel
 
 import (
 	"hash/fnv"
@@ -15,9 +15,9 @@ import (
 	"crychic/internal/state"
 )
 
-// emoteHashMin is the shortest pack hash a token carries when two packs
+// EmoteHashMin is the shortest pack hash a token carries when two packs
 // share a slugified name.
-const emoteHashMin = 4
+const EmoteHashMin = 4
 
 // EmoteCandidate is one image or standard Unicode emoji that a :shortcode:
 // token in the composer can mean, with the token (or Unicode glyph) that names
@@ -72,7 +72,7 @@ func NewEmoteIndex(packs []state.CustomEmojiPack) *EmoteIndex {
 		key := emotePackKey(pack)
 		slug := packSlug(pack.Name)
 		for _, em := range pack.Emojis {
-			if em.Shortcode == "" || !validPackMXC(em.URL) {
+			if em.Shortcode == "" || !ValidPackMXC(em.URL) {
 				continue
 			}
 			code := typeableShortcode(em.Shortcode)
@@ -185,7 +185,7 @@ func (x *EmoteIndex) lookup(token string) []int {
 	}
 	slug, hash, hashed := strings.Cut(rest, "~")
 	slug = strings.ToLower(slug)
-	if slug == "" || (hashed && len(hash) < emoteHashMin) {
+	if slug == "" || (hashed && len(hash) < EmoteHashMin) {
 		return nil
 	}
 	hash = strings.ToLower(hash)
@@ -270,7 +270,7 @@ func (x *EmoteIndex) tokenOf(i int) string {
 	if len(named) <= 1 {
 		return token
 	}
-	for n := emoteHashMin; n < len(e.hash); n++ {
+	for n := EmoteHashMin; n < len(e.hash); n++ {
 		unique := true
 		for _, j := range named {
 			if j != i && x.entries[j].hash[:n] == e.hash[:n] {

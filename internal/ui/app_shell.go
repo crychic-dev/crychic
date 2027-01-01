@@ -14,7 +14,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
@@ -1060,7 +1060,7 @@ func (a *App) toastOverlay(root *core.Scope) core.Node {
 			}
 			return lastText
 		}
-		shownLimit := core.NewMemo(cx, func() matrix.UserLimit {
+		shownLimit := core.NewMemo(cx, func() mxmodel.UserLimit {
 			if cx.Present() && a.toastText.Get() != "" {
 				lastLimit = a.toastLimit.Get()
 			}
@@ -1121,7 +1121,7 @@ func (a *App) toastOverlay(root *core.Scope) core.Node {
 									},
 								},
 							}
-							if !matrix.IsWebURL(limit.InfoURI) {
+							if !mxmodel.IsWebURL(limit.InfoURI) {
 								return pill(core.PointerEventsNone, kit.EdgesXY(kit.Pt(cx, 18), kit.Pt(cx, 8)), children)
 							}
 							children = append(children, a.adwCompactButton(cx, func() string {

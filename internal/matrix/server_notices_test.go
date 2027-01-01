@@ -12,9 +12,11 @@ import (
 
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
+
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -88,7 +90,7 @@ func TestCannotLeaveServerNoticeRoom(t *testing.T) {
 	hs := &fakeHomeserver{leaveCode: http.StatusForbidden, leaveErr: "M_CANNOT_LEAVE_SERVER_NOTICE_ROOM"}
 	svc := newInviteService(t, hs)
 
-	if err := svc.RejectInvite(ctx, "!r:example.org"); !errors.Is(err, ErrCannotLeaveServerNoticeRoom) {
+	if err := svc.RejectInvite(ctx, "!r:example.org"); !errors.Is(err, mxmodel.ErrCannotLeaveServerNoticeRoom) {
 		t.Fatalf("RejectInvite err = %v, want ErrCannotLeaveServerNoticeRoom", err)
 	}
 	svc.store.WithRLock(func(st *state.Store) {
@@ -96,7 +98,7 @@ func TestCannotLeaveServerNoticeRoom(t *testing.T) {
 			t.Fatal("refused rejection removed the invite")
 		}
 	})
-	if err := svc.LeaveRoom(ctx, "!r:example.org"); !errors.Is(err, ErrCannotLeaveServerNoticeRoom) {
+	if err := svc.LeaveRoom(ctx, "!r:example.org"); !errors.Is(err, mxmodel.ErrCannotLeaveServerNoticeRoom) {
 		t.Fatalf("LeaveRoom err = %v, want ErrCannotLeaveServerNoticeRoom", err)
 	}
 }

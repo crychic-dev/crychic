@@ -17,6 +17,7 @@ import (
 
 	"maunium.net/go/mautrix"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -111,11 +112,11 @@ func TestGenerateLoginTokenErrors(t *testing.T) {
 		body   string
 		want   error
 	}{
-		{"rate limited", http.StatusTooManyRequests, `{"errcode":"M_LIMIT_EXCEEDED","error":"Too many requests","retry_after_ms":60000}`, ErrLoginTokenRateLimited},
-		{"not allowed", http.StatusBadRequest, `{"errcode":"M_UNKNOWN","error":"Not allowed"}`, ErrLoginTokenUnavailable},
-		{"forbidden", http.StatusForbidden, `{"errcode":"M_FORBIDDEN","error":"Not allowed"}`, ErrLoginTokenUnavailable},
-		{"no endpoint", http.StatusNotFound, `{}`, ErrLoginTokenUnavailable},
-		{"unrecognized", http.StatusNotFound, `{"errcode":"M_UNRECOGNIZED","error":"Unrecognized request"}`, ErrLoginTokenUnavailable},
+		{"rate limited", http.StatusTooManyRequests, `{"errcode":"M_LIMIT_EXCEEDED","error":"Too many requests","retry_after_ms":60000}`, mxmodel.ErrLoginTokenRateLimited},
+		{"not allowed", http.StatusBadRequest, `{"errcode":"M_UNKNOWN","error":"Not allowed"}`, mxmodel.ErrLoginTokenUnavailable},
+		{"forbidden", http.StatusForbidden, `{"errcode":"M_FORBIDDEN","error":"Not allowed"}`, mxmodel.ErrLoginTokenUnavailable},
+		{"no endpoint", http.StatusNotFound, `{}`, mxmodel.ErrLoginTokenUnavailable},
+		{"unrecognized", http.StatusNotFound, `{"errcode":"M_UNRECOGNIZED","error":"Unrecognized request"}`, mxmodel.ErrLoginTokenUnavailable},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -141,24 +142,6 @@ func TestGenerateLoginTokenIncompleteResponse(t *testing.T) {
 		if err == nil {
 			t.Fatalf("%s: token = %+v, want an error", body, tok)
 		}
-	}
-}
-
-func TestLoginTokenRemaining(t *testing.T) {
-	t.Parallel()
-	start := time.Date(2026, 12, 17, 6, 0, 0, 0, time.UTC)
-	tok := LoginToken{Token: "tok", ExpiresAt: start.Add(time.Minute)}
-	if got := tok.Remaining(start.Add(15 * time.Second)); got != 45*time.Second {
-		t.Fatalf("Remaining = %v, want 45s", got)
-	}
-	if tok.Expired(start.Add(59 * time.Second)) {
-		t.Fatal("token expired a second early")
-	}
-	if !tok.Expired(start.Add(time.Minute)) || tok.Remaining(start.Add(2*time.Minute)) != 0 {
-		t.Fatal("token should be expired once ExpiresAt is reached")
-	}
-	if !(LoginToken{}).Expired(start) {
-		t.Fatal("an empty token is never usable")
 	}
 }
 
@@ -281,7 +264,7 @@ func TestLoginWithToken(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := svc.LoginWithToken(t.Context(), info, "used-token"); !errors.Is(err, ErrLoginTokenInvalid) {
+		if err := svc.LoginWithToken(t.Context(), info, "used-token"); !errors.Is(err, mxmodel.ErrLoginTokenInvalid) {
 			t.Fatalf("err = %v, want ErrLoginTokenInvalid", err)
 		}
 		var acc state.AccountState
@@ -293,13 +276,13 @@ func TestLoginWithToken(t *testing.T) {
 
 	t.Run("checked before any request", func(t *testing.T) {
 		svc, _ := newRegisterTestService(t)
-		if err := svc.LoginWithToken(t.Context(), &LoginInfo{HomeserverURL: "http://127.0.0.1:1", SupportsPassword: true}, "tok"); !errors.Is(err, ErrLoginTokenUnsupported) {
+		if err := svc.LoginWithToken(t.Context(), &mxmodel.LoginInfo{HomeserverURL: "http://127.0.0.1:1", SupportsPassword: true}, "tok"); !errors.Is(err, mxmodel.ErrLoginTokenUnsupported) {
 			t.Fatalf("unsupported server: err = %v", err)
 		}
-		if err := svc.LoginWithToken(t.Context(), nil, "tok"); !errors.Is(err, ErrLoginTokenUnsupported) {
+		if err := svc.LoginWithToken(t.Context(), nil, "tok"); !errors.Is(err, mxmodel.ErrLoginTokenUnsupported) {
 			t.Fatalf("nil info: err = %v", err)
 		}
-		if err := svc.LoginWithToken(t.Context(), &LoginInfo{HomeserverURL: "http://127.0.0.1:1", SupportsLoginToken: true}, " \t"); !errors.Is(err, ErrLoginTokenEmpty) {
+		if err := svc.LoginWithToken(t.Context(), &mxmodel.LoginInfo{HomeserverURL: "http://127.0.0.1:1", SupportsLoginToken: true}, " \t"); !errors.Is(err, mxmodel.ErrLoginTokenEmpty) {
 			t.Fatalf("blank token: err = %v", err)
 		}
 	})

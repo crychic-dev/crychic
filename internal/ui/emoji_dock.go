@@ -6,7 +6,7 @@ package ui
 import (
 	"context"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -180,9 +180,9 @@ func (a *App) composerPickerOptions(cx *core.Scope, cs *composerState, done func
 			if !cs.claim() {
 				return
 			}
-			token := matrix.NewEmoteIndex(a.customEmojiPacks(a.selectedRoom.Get())).TokenFor(pack, em)
+			token := mxmodel.NewEmoteIndex(a.customEmojiPacks(a.selectedRoom.Get())).TokenFor(pack, em)
 			if token == "" {
-				token = matrix.SanitizeEmojiShortcode(em.Shortcode)
+				token = mxmodel.SanitizeEmojiShortcode(em.Shortcode)
 			}
 			if cs.editor != nil && cs.editor.Session() != nil && cs.editor.InsertCustomEmote(em.URL, token, em.Body) {
 				finish()
@@ -202,9 +202,9 @@ func (a *App) composerPickerOptions(cx *core.Scope, cs *composerState, done func
 			cs.stopTyping()
 			rel := cs.relation(cs.replyTo.Get())
 			cs.replyTo.Set(nil)
-			var srcRef *matrix.ImageSourcePackRef
+			var srcRef *mxmodel.ImageSourcePackRef
 			if pack.RoomID != "" {
-				srcRef = &matrix.ImageSourcePackRef{
+				srcRef = &mxmodel.ImageSourcePackRef{
 					RoomID:    pack.RoomID,
 					StateKey:  pack.StateKey,
 					Shortcode: em.Shortcode,

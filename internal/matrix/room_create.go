@@ -6,6 +6,7 @@ package matrix
 import (
 	"crychic/internal/matrix/calls"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/rtcwire"
 
 	"context"
@@ -18,40 +19,18 @@ import (
 	"maunium.net/go/mautrix/id"
 )
 
-var (
-	ErrRoomNameRequired      = errors.New("room name is required")
-	ErrRoomCreationUncertain = errors.New("room creation outcome is unknown")
-	// ErrAddToSpaceFailed means the room was created but could not be
-	// listed in its space.
-	ErrAddToSpaceFailed = errors.New("room was created but not added to the space")
-)
-
-// CreateRoomOptions describes a group room or a space. Public controls joining
-// permission. Encrypted is ignored for a space, which holds no messages.
-type CreateRoomOptions struct {
-	Name      string
-	Topic     string
-	Public    bool
-	Encrypted bool
-	// Space creates a space instead of a room.
-	Space bool
-	// Parent lists the new room in this space. A room that is not public can
-	// then be joined by the space's members without an invite.
-	Parent id.RoomID
-}
-
 // CreateRoom returns the created room ID. Room metadata arrives through sync.
 // When the room is created but cannot be added to options.Parent, it returns
 // the room ID with ErrAddToSpaceFailed.
-func (s *Service) CreateRoom(ctx context.Context, options CreateRoomOptions) (id.RoomID, error) {
+func (s *Service) CreateRoom(ctx context.Context, options mxmodel.CreateRoomOptions) (id.RoomID, error) {
 	if strings.TrimSpace(options.Name) == "" {
-		return "", ErrRoomNameRequired
+		return "", mxmodel.ErrRoomNameRequired
 	}
 	var via []string
 	if options.Parent != "" {
 		// Checked first so a refused link does not leave a stray room.
 		if !s.CanEditSpaceChildren(ctx, options.Parent) {
-			return "", ErrSpaceChildForbidden
+			return "", mxmodel.ErrSpaceChildForbidden
 		}
 		via = s.spaceVia()
 	}
@@ -89,7 +68,7 @@ func (s *Service) CreateRoom(ctx context.Context, options CreateRoomOptions) (id
 		return roomID, err
 	}
 	if err := s.sendSpaceChild(ctx, options.Parent, roomID, via); err != nil {
-		return roomID, errors.Join(ErrAddToSpaceFailed, err)
+		return roomID, errors.Join(mxmodel.ErrAddToSpaceFailed, err)
 	}
 	return roomID, nil
 }
@@ -128,10 +107,10 @@ func (s *Service) createRoom(ctx context.Context, request *mautrix.ReqCreateRoom
 				return "", err
 			}
 		}
-		return "", errors.Join(ErrRoomCreationUncertain, err)
+		return "", errors.Join(mxmodel.ErrRoomCreationUncertain, err)
 	}
 	if response == nil || response.RoomID == "" {
-		return "", ErrRoomCreationUncertain
+		return "", mxmodel.ErrRoomCreationUncertain
 	}
 	return response.RoomID, nil
 }

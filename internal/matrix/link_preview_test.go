@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"maunium.net/go/mautrix"
-	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
@@ -243,17 +242,6 @@ func TestLinkPreviewCandidateRichDraft(t *testing.T) {
 				t.Fatalf("LinkPreviewCandidate(MarkdownDraft(%q)) = %q, want %q", tt.md, got, tt.want)
 			}
 		})
-	}
-}
-
-func TestLinkPreviewFromEvent(t *testing.T) {
-	t.Parallel()
-	if got := linkPreviewFromEvent(&event.LinkPreview{ImageURL: "mxc://a/b"}, "https://x"); got != nil {
-		t.Fatalf("image-only preview = %+v, want nil", got)
-	}
-	got := linkPreviewFromEvent(&event.LinkPreview{Title: " T ", SiteName: "S", ImageURL: "mxc://a/b", ImageWidth: 640, ImageHeight: 480}, "https://x")
-	if got == nil || got.Title != "T" || got.URL != "https://x" || got.ImageWidth != 640 || got.ImageHeight != 480 {
-		t.Fatalf("got %+v", got)
 	}
 }
 

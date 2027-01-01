@@ -16,10 +16,12 @@ import (
 
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
+
 	"go.mau.fi/util/jsontime"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -122,7 +124,7 @@ func TestImagePackSources(t *testing.T) {
 			t.Fatalf("invalid discovered pack: %+v", pack)
 		}
 	}
-	if err := svc.SubscribeToDiscoveredPack(ctx, unseen, "unseen"); !errors.Is(err, ErrImagePackMissing) {
+	if err := svc.SubscribeToDiscoveredPack(ctx, unseen, "unseen"); !errors.Is(err, mxmodel.ErrImagePackMissing) {
 		t.Fatal("discovery must not subscribe to an unjoined room")
 	}
 
@@ -225,7 +227,7 @@ func TestImagePackWatchMigratesServerReferences(t *testing.T) {
 	if err := svc.client.DB.Room.Exec(t.Context(), "INSERT INTO room (room_id) VALUES ($1)", roomID); err != nil {
 		t.Fatal(err)
 	}
-	if err := svc.SubscribeToDiscoveredPack(t.Context(), roomID, "new"); !errors.Is(err, ErrImagePackMissing) {
+	if err := svc.SubscribeToDiscoveredPack(t.Context(), roomID, "new"); !errors.Is(err, mxmodel.ErrImagePackMissing) {
 		t.Fatal("missing pack must not be subscribed")
 	}
 	key := "new"
@@ -243,7 +245,7 @@ func TestImagePackWatchMigratesServerReferences(t *testing.T) {
 	onRead = func() {
 		svc.store.WithLock(func(st *state.Store) { delete(st.Rooms, roomID) })
 	}
-	if err := svc.SubscribeToDiscoveredPack(t.Context(), roomID, key); !errors.Is(err, ErrImagePackMissing) {
+	if err := svc.SubscribeToDiscoveredPack(t.Context(), roomID, key); !errors.Is(err, mxmodel.ErrImagePackMissing) {
 		t.Fatalf("pack must remain joined when writing account data: %v", err)
 	}
 	onRead = nil

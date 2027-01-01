@@ -17,6 +17,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
@@ -24,10 +25,10 @@ import (
 )
 
 type composerSender interface {
-	SendText(context.Context, id.RoomID, mxrich.Draft, matrix.Relation, bool, []*event.BeeperLinkPreview) error
-	SendMedia(context.Context, id.RoomID, *media.UploadedMedia, mxrich.Draft, bool, matrix.Relation) error
+	SendText(context.Context, id.RoomID, mxrich.Draft, mxmodel.Relation, bool, []*event.BeeperLinkPreview) error
+	SendMedia(context.Context, id.RoomID, *media.UploadedMedia, mxrich.Draft, bool, mxmodel.Relation) error
 	SendGallery(context.Context, id.RoomID, matrix.Gallery) error
-	SendSticker(context.Context, id.RoomID, state.CustomEmoji, *matrix.ImageSourcePackRef, matrix.Relation) error
+	SendSticker(context.Context, id.RoomID, state.CustomEmoji, *mxmodel.ImageSourcePackRef, mxmodel.Relation) error
 }
 
 // composerSender returns what composers send through; nil while signed out.
@@ -198,7 +199,7 @@ func (a *App) sendComposer(cx *core.Scope, cs *composerState, formatted bool, on
 			}
 		default:
 			for i, u := range uploads {
-				r := matrix.Relation{Thread: target.Thread}
+				r := mxmodel.Relation{Thread: target.Thread}
 				if i == 0 {
 					r = rel
 				}
@@ -211,7 +212,7 @@ func (a *App) sendComposer(cx *core.Scope, cs *composerState, formatted bool, on
 				}
 			}
 			if !draft.IsBlank() {
-				if err := sender.SendText(ctx, rid, draft, matrix.Relation{Thread: target.Thread}, formatted, previews); err != nil {
+				if err := sender.SendText(ctx, rid, draft, mxmodel.Relation{Thread: target.Thread}, formatted, previews); err != nil {
 					errCopy := err
 					cx.Post(func() {
 						a.showErrorToast(errCopy, locales.ChatSendFailed(cx, format.MatrixError(locales.For(cx), errCopy)))
@@ -281,7 +282,7 @@ func (a *App) stopAtEmoteChoice(cs *composerState, rid id.RoomID, draft mxrich.D
 		cs.emoteChoice.Set(nil)
 		return false
 	}
-	choices := matrix.NewEmoteIndex(a.customEmojiPacks(rid)).AmbiguousTokensInDraft(draft)
+	choices := mxmodel.NewEmoteIndex(a.customEmojiPacks(rid)).AmbiguousTokensInDraft(draft)
 	if len(choices) == 0 {
 		cs.emoteChoice.Set(nil)
 		return false
@@ -293,19 +294,19 @@ func (a *App) stopAtEmoteChoice(cs *composerState, rid id.RoomID, draft mxrich.D
 // draftRendersEmotes reports whether text is sent as a formatted message:
 // any text but a slash command other than /me and /notice.
 func draftRendersEmotes(text string) bool {
-	name, _, isCommand := matrix.ParseSlashCommand(text)
+	name, _, isCommand := mxmodel.ParseSlashCommand(text)
 	return !isCommand || name == "me" || name == "notice"
 }
 
 // chooseEmote puts cand's own token or customEmote atom in place of the
 // ambiguous one in cs's draft and carries on with the send the choice held back.
-func (a *App) chooseEmote(cx *core.Scope, cs *composerState, cand matrix.EmoteCandidate) {
+func (a *App) chooseEmote(cx *core.Scope, cs *composerState, cand mxmodel.EmoteCandidate) {
 	pending := cs.emoteChoice.Get()
 	if pending == nil {
 		return
 	}
 	rid := a.composerTargetOf(cs).Room
-	index := matrix.NewEmoteIndex(a.customEmojiPacks(rid))
+	index := mxmodel.NewEmoteIndex(a.customEmojiPacks(rid))
 	cs.emoteChoice.Set(nil)
 	cs.setDraft(index.ReplaceEmoteCandidateInDraft(cs.draft.Get(), pending.choice.Token, cand))
 	a.sendComposer(cx, cs, pending.formatted, pending.onSent)

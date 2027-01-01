@@ -22,6 +22,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/hicli/database"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -354,13 +355,13 @@ func TestMarkSpaceReadKeepsMessagesArrivingDuringRequestUnread(t *testing.T) {
 	})
 
 	done := make(chan struct {
-		res SpaceReadResult
+		res mxmodel.SpaceReadResult
 		err error
 	}, 1)
 	go func() {
 		res, err := svc.MarkSpaceRead(ctx, spaceID)
 		done <- struct {
-			res SpaceReadResult
+			res mxmodel.SpaceReadResult
 			err error
 		}{res, err}
 	}()

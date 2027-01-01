@@ -16,7 +16,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -62,7 +62,7 @@ func TestJumpToDateLoadingErrorRetrySuccess(t *testing.T) {
 	app.Advance(0)
 	app.Find("id:chat-jump-date-calendar-busy")
 
-	results <- matrix.ErrJumpDateUnsupported
+	results <- mxmodel.ErrJumpDateUnsupported
 	waitUntil(t, app, "error toast", func() bool {
 		return app.Exists("text:Your homeserver does not support jumping to a date")
 	})

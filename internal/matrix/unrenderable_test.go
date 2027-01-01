@@ -12,6 +12,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -75,7 +76,7 @@ func TestConvertEventUnrenderable(t *testing.T) {
 	if !msg.AcceptsEdits() {
 		t.Fatal("an unrenderable message must still accept edits")
 	}
-	if prev := BuildMessagePreview(msg, "@me:example.org", false); prev.Kind != state.PreviewUnrenderable {
+	if prev := mxmodel.BuildMessagePreview(msg, "@me:example.org", false); prev.Kind != state.PreviewUnrenderable {
 		t.Fatalf("preview = %+v, want PreviewUnrenderable", prev)
 	}
 	if ref := state.ReplyRefFromMessage(msg); !ref.Unrenderable {

@@ -9,9 +9,11 @@ import (
 	"strings"
 
 	"crychic/internal/hicli/database"
+
 	"github.com/liustack/sqlite/search"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/msc"
 )
 
@@ -20,7 +22,7 @@ import (
 // with SearchRelevance those that fit query best first, the newer of two that
 // fit it alike first. When sender is non-empty, only messages from sender are
 // returned (and an empty query lists their newest messages).
-func searchEventRowIDs(ctx context.Context, db *sql.DB, query string, roomIDs []id.RoomID, sender id.UserID, order SearchOrder, limit, offset int) ([]database.EventRowID, error) {
+func searchEventRowIDs(ctx context.Context, db *sql.DB, query string, roomIDs []id.RoomID, sender id.UserID, order mxmodel.SearchOrder, limit, offset int) ([]database.EventRowID, error) {
 	if offset < 0 {
 		offset = 0
 	}

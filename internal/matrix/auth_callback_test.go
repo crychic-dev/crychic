@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"maunium.net/go/mautrix/oauth"
+
+	"crychic/internal/matrix/mxmodel"
 )
 
 type callbackTarget struct {
@@ -53,7 +55,7 @@ func (callbackTarget) loginToken(_ context.Context, _, token string) error {
 
 func TestBrowserSignInRejectsNonWebURLs(t *testing.T) {
 	for _, useOAuth := range []bool{true, false} {
-		info := &LoginInfo{SupportsSSO: true, SupportsOAuth: useOAuth, HomeserverURL: "smb://example.org"}
+		info := &mxmodel.LoginInfo{SupportsSSO: true, SupportsOAuth: useOAuth, HomeserverURL: "smb://example.org"}
 		target := callbackTarget{authURL: "ms-settings:privacy"}
 		for name, browser := range map[string]AuthBrowser{
 			"browser": {Open: func(string) { t.Error("unexpected browser launch") }},
@@ -86,7 +88,7 @@ func TestBrowserCallbackIgnoresUnrelatedRequests(t *testing.T) {
 				}
 				_ = resp.Body.Close()
 			}
-			info := &LoginInfo{HomeserverURL: "https://example.org", SupportsSSO: true, SupportsOAuth: flow != "SSO"}
+			info := &mxmodel.LoginInfo{HomeserverURL: "https://example.org", SupportsSSO: true, SupportsOAuth: flow != "SSO"}
 			open := func(raw string) {
 				if info.SupportsOAuth {
 					visit(raw + "?error=denied")
@@ -192,10 +194,10 @@ func TestSignInSessionOAuth(t *testing.T) {
 				return tc.callback, tc.err
 			}}
 			target := registeringTarget{callbackTarget{authURL: "https://example.org/authorize"}, &registered}
-			copyFn := func(string) AuthCallbackCopy {
-				return AuthCallbackCopy{StateMismatch: "state mismatch", MissingCode: "no code"}
+			copyFn := func(string) mxmodel.AuthCallbackCopy {
+				return mxmodel.AuthCallbackCopy{StateMismatch: "state mismatch", MissingCode: "no code"}
 			}
-			err := new(Service).browserSignIn(t.Context(), &LoginInfo{SupportsOAuth: true}, copyFn, browser, target)
+			err := new(Service).browserSignIn(t.Context(), &mxmodel.LoginInfo{SupportsOAuth: true}, copyFn, browser, target)
 			if err == nil || !strings.HasSuffix(err.Error(), tc.want) {
 				t.Fatalf("err = %v, want %q", err, tc.want)
 			}
@@ -207,9 +209,9 @@ func TestSignInSessionOAuth(t *testing.T) {
 }
 
 func TestSignInSessionSSO(t *testing.T) {
-	info := &LoginInfo{HomeserverURL: "https://example.org", SupportsSSO: true}
-	copyFn := func(string) AuthCallbackCopy {
-		return AuthCallbackCopy{StateMismatch: "state mismatch", MissingToken: "no token"}
+	info := &mxmodel.LoginInfo{HomeserverURL: "https://example.org", SupportsSSO: true}
+	copyFn := func(string) mxmodel.AuthCallbackCopy {
+		return mxmodel.AuthCallbackCopy{StateMismatch: "state mismatch", MissingToken: "no token"}
 	}
 	paths := map[string]bool{}
 	for _, tc := range []struct {
@@ -251,9 +253,9 @@ func TestWriteCallbackHTMLInjectedCopy(t *testing.T) {
 		req := httptest.NewRequest("GET", "/callback", nil)
 		req.Header.Set("Accept-Language", "zh-CN,zh;q=0.9,en;q=0.8")
 		var gotAccept string
-		cb := resolveAuthCallbackCopy(func(acceptLang string) AuthCallbackCopy {
+		cb := resolveAuthCallbackCopy(func(acceptLang string) mxmodel.AuthCallbackCopy {
 			gotAccept = acceptLang
-			return AuthCallbackCopy{
+			return mxmodel.AuthCallbackCopy{
 				Lang:          "zh-Hans",
 				SignedInTitle: "已登录",
 				FailedTitle:   "登录失败",

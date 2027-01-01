@@ -18,54 +18,55 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/config/configtest"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
 type fakeLoginAuth struct {
 	mu sync.Mutex
 
-	discoverFn      func(ctx context.Context, raw string) (*matrix.LoginInfo, error)
+	discoverFn      func(ctx context.Context, raw string) (*mxmodel.LoginInfo, error)
 	availFn         func(ctx context.Context, homeserverURL, username string) error
 	registerFn      func(ctx context.Context, req matrix.RegisterRequest) error
 	registerGuestFn func(ctx context.Context, homeserverURL string) error
-	regBrowser      func(ctx context.Context, info *matrix.LoginInfo, copyFn func(string) matrix.AuthCallbackCopy, browser matrix.AuthBrowser) error
-	deviceFn        func(context.Context, func(matrix.DeviceCode)) error
-	tokenFn         func(ctx context.Context, info *matrix.LoginInfo, token string) error
+	regBrowser      func(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(string) mxmodel.AuthCallbackCopy, browser matrix.AuthBrowser) error
+	deviceFn        func(context.Context, func(mxmodel.DeviceCode)) error
+	tokenFn         func(ctx context.Context, info *mxmodel.LoginInfo, token string) error
 
 	availCalls    []string
 	registerCalls []matrix.RegisterRequest
 }
 
-func (f *fakeLoginAuth) DiscoverAndGetFlows(ctx context.Context, raw string) (*matrix.LoginInfo, error) {
+func (f *fakeLoginAuth) DiscoverAndGetFlows(ctx context.Context, raw string) (*mxmodel.LoginInfo, error) {
 	if f.discoverFn != nil {
 		return f.discoverFn(ctx, raw)
 	}
-	return nil, matrix.ErrAuthEnterHomeserver
+	return nil, mxmodel.ErrAuthEnterHomeserver
 }
 
 func (f *fakeLoginAuth) Login(context.Context, string, string, string) error {
 	return nil
 }
 
-func (f *fakeLoginAuth) LoginBrowser(context.Context, *matrix.LoginInfo, func(string) matrix.AuthCallbackCopy, matrix.AuthBrowser) error {
+func (f *fakeLoginAuth) LoginBrowser(context.Context, *mxmodel.LoginInfo, func(string) mxmodel.AuthCallbackCopy, matrix.AuthBrowser) error {
 	return nil
 }
 
-func (f *fakeLoginAuth) LoginDeviceCode(ctx context.Context, _ *matrix.LoginInfo, show func(matrix.DeviceCode)) error {
+func (f *fakeLoginAuth) LoginDeviceCode(ctx context.Context, _ *mxmodel.LoginInfo, show func(mxmodel.DeviceCode)) error {
 	if f.deviceFn != nil {
 		return f.deviceFn(ctx, show)
 	}
 	return nil
 }
 
-func (f *fakeLoginAuth) LoginWithToken(ctx context.Context, info *matrix.LoginInfo, token string) error {
+func (f *fakeLoginAuth) LoginWithToken(ctx context.Context, info *mxmodel.LoginInfo, token string) error {
 	if f.tokenFn != nil {
 		return f.tokenFn(ctx, info, token)
 	}
 	return nil
 }
 
-func (f *fakeLoginAuth) RegisterBrowser(ctx context.Context, info *matrix.LoginInfo, copyFn func(string) matrix.AuthCallbackCopy, browser matrix.AuthBrowser) error {
+func (f *fakeLoginAuth) RegisterBrowser(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(string) mxmodel.AuthCallbackCopy, browser matrix.AuthBrowser) error {
 	if f.regBrowser != nil {
 		return f.regBrowser(ctx, info, copyFn, browser)
 	}
@@ -174,7 +175,7 @@ func TestLoginHomeserverEasterEggs(t *testing.T) {
 
 func TestLoginEasterEggSkipsDiscoveryOnlyForBareDomain(t *testing.T) {
 	called := make(chan string, 2)
-	fake := &fakeLoginAuth{discoverFn: func(_ context.Context, raw string) (*matrix.LoginInfo, error) {
+	fake := &fakeLoginAuth{discoverFn: func(_ context.Context, raw string) (*mxmodel.LoginInfo, error) {
 		called <- raw
 		return nil, nil
 	}}
@@ -204,11 +205,11 @@ func TestLoginEasterEggSkipsDiscoveryOnlyForBareDomain(t *testing.T) {
 func TestLoginBackStopsDeviceWaitBeforeLeavingServer(t *testing.T) {
 	stopped := make(chan struct{})
 	fake := &fakeLoginAuth{
-		discoverFn: func(context.Context, string) (*matrix.LoginInfo, error) {
-			return &matrix.LoginInfo{ServerName: "example.org", SupportsOAuth: true, SupportsDeviceCode: true}, nil
+		discoverFn: func(context.Context, string) (*mxmodel.LoginInfo, error) {
+			return &mxmodel.LoginInfo{ServerName: "example.org", SupportsOAuth: true, SupportsDeviceCode: true}, nil
 		},
-		deviceFn: func(ctx context.Context, show func(matrix.DeviceCode)) error {
-			show(matrix.DeviceCode{UserCode: "TEST-CODE", VerificationURI: "https://example.org/link"})
+		deviceFn: func(ctx context.Context, show func(mxmodel.DeviceCode)) error {
+			show(mxmodel.DeviceCode{UserCode: "TEST-CODE", VerificationURI: "https://example.org/link"})
 			<-ctx.Done()
 			close(stopped)
 			return ctx.Err()
@@ -235,9 +236,9 @@ func TestLoginBackStopsDeviceWaitBeforeLeavingServer(t *testing.T) {
 func TestHTTPLoginRequiresConfirmation(t *testing.T) {
 	const target = "http://hs:8008"
 	called := make(chan string, 1)
-	fake := &fakeLoginAuth{discoverFn: func(_ context.Context, raw string) (*matrix.LoginInfo, error) {
+	fake := &fakeLoginAuth{discoverFn: func(_ context.Context, raw string) (*mxmodel.LoginInfo, error) {
 		called <- raw
-		return &matrix.LoginInfo{HomeserverURL: raw, ServerName: "hs", SupportsPassword: true}, nil
+		return &mxmodel.LoginInfo{HomeserverURL: raw, ServerName: "hs", SupportsPassword: true}, nil
 	}}
 	_, app := newLoginRegisterTestApp(t, fake, "en-US", 960)
 	app.Type("role:textbox", target)
@@ -266,8 +267,8 @@ func TestHTTPLoginRequiresConfirmation(t *testing.T) {
 func TestLoginStep2ShowsCreateAccountOnlyWhenSupported(t *testing.T) {
 	t.Run("closed server hides Create Account", func(t *testing.T) {
 		fake := &fakeLoginAuth{
-			discoverFn: func(context.Context, string) (*matrix.LoginInfo, error) {
-				return &matrix.LoginInfo{
+			discoverFn: func(context.Context, string) (*mxmodel.LoginInfo, error) {
+				return &mxmodel.LoginInfo{
 					HomeserverURL:    "https://closed.example.org",
 					ServerName:       "closed.example.org",
 					SupportsPassword: true,
@@ -283,8 +284,8 @@ func TestLoginStep2ShowsCreateAccountOnlyWhenSupported(t *testing.T) {
 
 	t.Run("supported server toggles register view and back", func(t *testing.T) {
 		fake := &fakeLoginAuth{
-			discoverFn: func(context.Context, string) (*matrix.LoginInfo, error) {
-				return &matrix.LoginInfo{
+			discoverFn: func(context.Context, string) (*mxmodel.LoginInfo, error) {
+				return &mxmodel.LoginInfo{
 					HomeserverURL:    "https://open.example.org",
 					ServerName:       "open.example.org",
 					SupportsPassword: true,
@@ -317,8 +318,8 @@ func TestLoginStep2ShowsCreateAccountOnlyWhenSupported(t *testing.T) {
 
 func TestRegisterUsernameAvailabilityAndValidation(t *testing.T) {
 	fake := &fakeLoginAuth{
-		discoverFn: func(context.Context, string) (*matrix.LoginInfo, error) {
-			return &matrix.LoginInfo{
+		discoverFn: func(context.Context, string) (*mxmodel.LoginInfo, error) {
+			return &mxmodel.LoginInfo{
 				HomeserverURL:    "https://open.example.org",
 				ServerName:       "open.example.org",
 				SupportsPassword: true,
@@ -327,7 +328,7 @@ func TestRegisterUsernameAvailabilityAndValidation(t *testing.T) {
 		},
 		availFn: func(_ context.Context, _ string, username string) error {
 			if username == "taken" {
-				return matrix.ErrUsernameInUse
+				return mxmodel.ErrUsernameInUse
 			}
 			return nil
 		},
@@ -402,8 +403,8 @@ func TestRegisterMultiStageUIAAFlow(t *testing.T) {
 	)
 
 	fake := &fakeLoginAuth{
-		discoverFn: func(context.Context, string) (*matrix.LoginInfo, error) {
-			return &matrix.LoginInfo{
+		discoverFn: func(context.Context, string) (*mxmodel.LoginInfo, error) {
+			return &mxmodel.LoginInfo{
 				HomeserverURL:    "https://uia.example.org",
 				ServerName:       "uia.example.org",
 				SupportsPassword: true,
@@ -455,7 +456,7 @@ func TestRegisterMultiStageUIAAFlow(t *testing.T) {
 			case uia.AuthType("m.login.recaptcha"):
 				return nil
 			default:
-				return matrix.ErrRegisterNoSupportedFlow
+				return mxmodel.ErrRegisterNoSupportedFlow
 			}
 		},
 	}
@@ -540,8 +541,8 @@ func TestRegisterMultiStageUIAAFlow(t *testing.T) {
 
 func TestRegisterWeakPasswordReturnsToCredentials(t *testing.T) {
 	fake := &fakeLoginAuth{
-		discoverFn: func(context.Context, string) (*matrix.LoginInfo, error) {
-			return &matrix.LoginInfo{
+		discoverFn: func(context.Context, string) (*mxmodel.LoginInfo, error) {
+			return &mxmodel.LoginInfo{
 				HomeserverURL:    "https://uia.example.org",
 				ServerName:       "uia.example.org",
 				SupportsPassword: true,
@@ -585,8 +586,8 @@ func TestRegisterOAuthBrowserAndNarrowDualMode(t *testing.T) {
 		const authURL = "https://auth.example.org/authorize?prompt=create"
 		doneCh := make(chan error, 1)
 		fake := &fakeLoginAuth{
-			discoverFn: func(context.Context, string) (*matrix.LoginInfo, error) {
-				return &matrix.LoginInfo{
+			discoverFn: func(context.Context, string) (*mxmodel.LoginInfo, error) {
+				return &mxmodel.LoginInfo{
 					HomeserverURL:         "https://oauth.example.org",
 					ServerName:            "oauth.example.org",
 					SupportsOAuth:         true,
@@ -594,7 +595,7 @@ func TestRegisterOAuthBrowserAndNarrowDualMode(t *testing.T) {
 					SupportsRegister:      false,
 				}, nil
 			},
-			regBrowser: func(ctx context.Context, _ *matrix.LoginInfo, _ func(string) matrix.AuthCallbackCopy, browser matrix.AuthBrowser) error {
+			regBrowser: func(ctx context.Context, _ *mxmodel.LoginInfo, _ func(string) mxmodel.AuthCallbackCopy, browser matrix.AuthBrowser) error {
 				browser.Open(authURL)
 				select {
 				case err := <-doneCh:
@@ -631,8 +632,8 @@ func TestRegisterOAuthBrowserAndNarrowDualMode(t *testing.T) {
 	t.Run("dual mode fits narrow 360pt window without overflow", func(t *testing.T) {
 		const width = 360
 		fake := &fakeLoginAuth{
-			discoverFn: func(context.Context, string) (*matrix.LoginInfo, error) {
-				return &matrix.LoginInfo{
+			discoverFn: func(context.Context, string) (*mxmodel.LoginInfo, error) {
+				return &mxmodel.LoginInfo{
 					HomeserverURL:         "https://dual.example.org",
 					ServerName:            "dual.example.org",
 					SupportsOAuth:         true,

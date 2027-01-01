@@ -15,6 +15,7 @@ import (
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/matrix/roomstate"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -23,7 +24,7 @@ import (
 // thirdPartyInviteTestHooks stands in for the Matrix service in tests.
 type thirdPartyInviteTestHooks struct {
 	invites func(roomID id.RoomID) []roomstate.ThirdPartyInvite
-	caps    func(roomID id.RoomID) matrix.RoomModerationCaps
+	caps    func(roomID id.RoomID) mxmodel.RoomModerationCaps
 	revoke  func(ctx context.Context, roomID id.RoomID, token string) error
 }
 
@@ -36,7 +37,7 @@ func (a *App) openPendingInvitesDialog(roomID id.RoomID) {
 	})
 }
 
-func (a *App) thirdPartyInviteCaps(roomID id.RoomID) matrix.RoomModerationCaps {
+func (a *App) thirdPartyInviteCaps(roomID id.RoomID) mxmodel.RoomModerationCaps {
 	if h := a.thirdPartyInviteHooks; h != nil && h.caps != nil {
 		return h.caps(roomID)
 	}

@@ -16,8 +16,8 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/calls"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
@@ -407,19 +407,19 @@ func (a *App) chatHeaderTitle(cx *core.Scope, currentRoom func() state.Room, nam
 					core.Show{
 						When: func() bool {
 							r := currentRoom()
-							return !a.detachedChat() && formatRoomSubtitle(matrix.TopicSubtitle(r.Topic, r.TopicHTML)) != ""
+							return !a.detachedChat() && formatRoomSubtitle(mxmodel.TopicSubtitle(r.Topic, r.TopicHTML)) != ""
 						},
 						Then: func(cx *core.Scope) core.Node {
 							return a.previewTextView(
 								func() textview.Document {
 									r := currentRoom()
 									p := a.roles()
-									doc := flattenDocument(topicDocument(matrix.RoomTopic{Plain: r.Topic, HTML: r.TopicHTML}, p.View, p.TextMuted))
+									doc := flattenDocument(topicDocument(mxmodel.RoomTopic{Plain: r.Topic, HTML: r.TopicHTML}, p.View, p.TextMuted))
 									if len(doc.Blocks) > 0 {
 										return doc
 									}
 									return textview.Document{Blocks: []textview.Block{textview.Paragraph{
-										Content: []textview.Inline{textview.Text{Text: formatRoomSubtitle(matrix.TopicSubtitle(r.Topic, r.TopicHTML))}},
+										Content: []textview.Inline{textview.Text{Text: formatRoomSubtitle(mxmodel.TopicSubtitle(r.Topic, r.TopicHTML))}},
 									}}}
 								},
 								1,

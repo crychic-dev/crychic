@@ -13,7 +13,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 )
 
 func newSettingsNavTestState(t *testing.T, tab string) (*settingsState, *nsgotest.App) {
@@ -76,14 +76,14 @@ func TestSettingsNavClearAndSwitchSections(t *testing.T) {
 	}
 	s.selectSection("stickers")
 	checkRoot("stickers")
-	s.previewPack.Set(&matrix.ImagePackSubscription{Name: "Cats"})
+	s.previewPack.Set(&mxmodel.ImagePackSubscription{Name: "Cats"})
 	app.Settle()
 	if got := s.currentSubpage(); got != subpagePackPreview {
 		t.Fatalf("preview route = %q", got)
 	}
 	s.previewPack.Set(nil)
 	checkRoot("stickers")
-	s.previewPack.Set(&matrix.ImagePackSubscription{Name: "Dogs"})
+	s.previewPack.Set(&mxmodel.ImagePackSubscription{Name: "Dogs"})
 	app.Settle()
 	s.app.openSettingsTab("about")
 	checkRoot("about")
@@ -151,7 +151,7 @@ func TestSettingsNavPackPreviewRetainsScroll(t *testing.T) {
 		app.Settle()
 		selector := "id:settings-scroll-stickers-" + tab
 		scroll := app.Find(selector).ID
-		s.previewPack.Set(&matrix.ImagePackSubscription{Name: "Cats"})
+		s.previewPack.Set(&mxmodel.ImagePackSubscription{Name: "Cats"})
 		app.Settle()
 		app.Find("id:settings-page-pack-preview")
 		if !s.back() {
@@ -253,7 +253,7 @@ func TestSettingsBackCancelsLoadBeforeLeavingSection(t *testing.T) {
 	a.openSettingsTab("general")
 	app.Settle()
 	cancelled := make(chan struct{})
-	a.getAccountDataSourceFn = func(ctx context.Context) (*matrix.AccountDataSource, error) {
+	a.getAccountDataSourceFn = func(ctx context.Context) (*mxmodel.AccountDataSource, error) {
 		select {
 		case <-ctx.Done():
 			close(cancelled)
@@ -288,7 +288,7 @@ func TestPredictiveBackLoadSupersedesPopupClose(t *testing.T) {
 	if app.BackPreview().Moving == 0 {
 		t.Fatal("expected a dialog preview")
 	}
-	a.getAccountDataSourceFn = func(ctx context.Context) (*matrix.AccountDataSource, error) {
+	a.getAccountDataSourceFn = func(ctx context.Context) (*mxmodel.AccountDataSource, error) {
 		<-ctx.Done()
 		return nil, ctx.Err()
 	}

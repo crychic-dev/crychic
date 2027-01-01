@@ -15,6 +15,7 @@ import (
 
 	"crychic/internal/hicli/database"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/roomstate"
 	"crychic/internal/state"
 )
@@ -22,36 +23,16 @@ import (
 // historyPreviewLimit is how many events one page of a room preview asks for.
 const historyPreviewLimit = 30
 
-// ErrHistoryPreviewDenied reports that a room's history can only be read by
-// its members.
-var ErrHistoryPreviewDenied = errors.New("room history is only visible to members")
-
 // historyPreviewUndecryptable marks encrypted events of a previewed room:
 // nobody shares room keys with someone who is not in the room.
 const historyPreviewUndecryptable = "not a member of the room"
-
-// HistoryPreview is a page of a room's history read without joining the room.
-type HistoryPreview struct {
-	// Messages are oldest first.
-	Messages []*state.Message
-	// Older continues to the page before Messages; empty once the start of
-	// the visible history is reached.
-	Older string
-}
-
-// HistoryPreviewAllowed reports whether a room the user has not joined may
-// let them read its history. Only world_readable history is visible to
-// non-members; when the room's setting is unknown the server decides.
-func HistoryPreviewAllowed(worldReadable, known bool) bool {
-	return worldReadable || !known
-}
 
 // PreviewRoomHistory reads one page of roomID's history before from (the
 // newest page when from is empty) without joining the room, as Matrix
 // allows for rooms whose history is world_readable. It returns
 // ErrHistoryPreviewDenied when the server only shows the history to members.
 // Nothing is stored: the room is not in the local database.
-func (s *Service) PreviewRoomHistory(ctx context.Context, roomID id.RoomID, from string) (*HistoryPreview, error) {
+func (s *Service) PreviewRoomHistory(ctx context.Context, roomID id.RoomID, from string) (*mxmodel.HistoryPreview, error) {
 	if s == nil || s.client == nil || !s.client.IsLoggedIn() || s.client.Client == nil {
 		return nil, mxerr.ErrNotLoggedIn
 	}
@@ -62,7 +43,7 @@ func (s *Service) PreviewRoomHistory(ctx context.Context, roomID id.RoomID, from
 	resp, err := s.client.Client.Messages(ctx, roomID, from, "", mautrix.DirectionBackward, filter, historyPreviewLimit)
 	if err != nil {
 		if historyPreviewDenied(err) {
-			return nil, fmt.Errorf("%w: %w", ErrHistoryPreviewDenied, err)
+			return nil, fmt.Errorf("%w: %w", mxmodel.ErrHistoryPreviewDenied, err)
 		}
 		return nil, err
 	}
@@ -73,7 +54,7 @@ func (s *Service) PreviewRoomHistory(ctx context.Context, roomID id.RoomID, from
 // joining roomID, as Matrix allows for world_readable rooms. It returns
 // ErrHistoryPreviewDenied when the server denies non-member access. Nothing is
 // stored in the local database.
-func (s *Service) PreviewRoomEventContext(ctx context.Context, roomID id.RoomID, eventID id.EventID) (*HistoryPreview, error) {
+func (s *Service) PreviewRoomEventContext(ctx context.Context, roomID id.RoomID, eventID id.EventID) (*mxmodel.HistoryPreview, error) {
 	if s == nil || s.client == nil || !s.client.IsLoggedIn() || s.client.Client == nil {
 		return nil, mxerr.ErrNotLoggedIn
 	}
@@ -84,7 +65,7 @@ func (s *Service) PreviewRoomEventContext(ctx context.Context, roomID id.RoomID,
 	resp, err := s.client.Client.Context(ctx, roomID, eventID, filter, historyPreviewLimit)
 	if err != nil {
 		if historyPreviewDenied(err) {
-			return nil, fmt.Errorf("%w: %w", ErrHistoryPreviewDenied, err)
+			return nil, fmt.Errorf("%w: %w", mxmodel.ErrHistoryPreviewDenied, err)
 		}
 		return nil, err
 	}
@@ -103,9 +84,9 @@ func historyPreviewDenied(err error) bool {
 // first. Sender names come from the member events the page carries, edits and
 // redactions in the page apply to their targets, and thread messages stay out
 // as they do in the main timeline.
-func (s *Service) decodeHistoryPreview(roomID id.RoomID, resp *mautrix.RespMessages) *HistoryPreview {
+func (s *Service) decodeHistoryPreview(roomID id.RoomID, resp *mautrix.RespMessages) *mxmodel.HistoryPreview {
 	if resp == nil {
-		return &HistoryPreview{}
+		return &mxmodel.HistoryPreview{}
 	}
 	older := ""
 	if resp.End != resp.Start {
@@ -121,9 +102,9 @@ func (s *Service) decodeHistoryPreview(roomID id.RoomID, resp *mautrix.RespMessa
 
 // decodeHistoryPreviewContext turns a /context response into messages, oldest
 // first. EventsBefore is newest first; Event and EventsAfter are oldest first.
-func (s *Service) decodeHistoryPreviewContext(roomID id.RoomID, resp *mautrix.RespContext) *HistoryPreview {
+func (s *Service) decodeHistoryPreviewContext(roomID id.RoomID, resp *mautrix.RespContext) *mxmodel.HistoryPreview {
 	if resp == nil || resp.Event == nil {
-		return &HistoryPreview{}
+		return &mxmodel.HistoryPreview{}
 	}
 	chronological := make([]*event.Event, 0, len(resp.EventsBefore)+1+len(resp.EventsAfter))
 	for i := len(resp.EventsBefore) - 1; i >= 0; i-- {
@@ -134,8 +115,8 @@ func (s *Service) decodeHistoryPreviewContext(roomID id.RoomID, resp *mautrix.Re
 	return s.decodeHistoryPreviewEvents(roomID, chronological, resp.State, resp.Start)
 }
 
-func (s *Service) decodeHistoryPreviewEvents(roomID id.RoomID, chronological, stateEvents []*event.Event, older string) *HistoryPreview {
-	out := &HistoryPreview{Older: older}
+func (s *Service) decodeHistoryPreviewEvents(roomID id.RoomID, chronological, stateEvents []*event.Event, older string) *mxmodel.HistoryPreview {
+	out := &mxmodel.HistoryPreview{Older: older}
 
 	// Sender names come from the member events the server sends along with
 	// the page, then from member events in the page itself, newest first.

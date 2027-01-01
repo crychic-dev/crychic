@@ -13,20 +13,20 @@ import (
 
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 )
 
 func TestUserDetailsAdminSessions(t *testing.T) {
 	a, app := newMutualRoomsUITestApp(t, "en-US")
-	a.adminWhoisFn = func(_ context.Context, userID id.UserID) ([]matrix.WhoisSession, bool, error) {
+	a.adminWhoisFn = func(_ context.Context, userID id.UserID) ([]mxmodel.WhoisSession, bool, error) {
 		if userID != "@bob:example.org" {
 			t.Errorf("userID = %s", userID)
 		}
-		return []matrix.WhoisSession{
+		return []mxmodel.WhoisSession{
 			{DeviceID: "BOBPHONE", IP: "203.0.113.7", LastSeen: time.Date(2026, 12, 1, 9, 30, 0, 0, time.Local), UserAgent: "Element"},
 		}, true, nil
 	}
-	openTestUserDetails(a, app, &matrix.UserDetails{UserID: "@bob:example.org", DisplayName: "Bob"})
+	openTestUserDetails(a, app, &mxmodel.UserDetails{UserID: "@bob:example.org", DisplayName: "Bob"})
 	waitUntil(t, app, "sessions shown", func() bool { return app.Exists("id:user-details-admin-sessions") })
 	requireTexts(t, app, "Sessions Seen by Server", "BOBPHONE", "203.0.113.7, Dec 1 9:30 AM, Element")
 }
@@ -44,11 +44,11 @@ func TestUserDetailsAdminSessionsHidden(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			a, app := newMutualRoomsUITestApp(t, "en-US")
 			var probes atomic.Int32
-			a.adminWhoisFn = func(context.Context, id.UserID) ([]matrix.WhoisSession, bool, error) {
+			a.adminWhoisFn = func(context.Context, id.UserID) ([]mxmodel.WhoisSession, bool, error) {
 				probes.Add(1)
 				return nil, false, nil
 			}
-			openTestUserDetails(a, app, &matrix.UserDetails{UserID: tc.user, DisplayName: "Bob", IsSelf: tc.self})
+			openTestUserDetails(a, app, &mxmodel.UserDetails{UserID: tc.user, DisplayName: "Bob", IsSelf: tc.self})
 			requireTexts(t, app, "Bob")
 			app.Settle()
 			if app.Exists("id:user-details-admin-sessions") {
@@ -66,7 +66,7 @@ func TestUserDetailsCloseCancelsWhois(t *testing.T) {
 	started := make(chan context.Context, 1)
 	release := make(chan struct{})
 	defer close(release)
-	a.adminWhoisFn = func(ctx context.Context, _ id.UserID) ([]matrix.WhoisSession, bool, error) {
+	a.adminWhoisFn = func(ctx context.Context, _ id.UserID) ([]mxmodel.WhoisSession, bool, error) {
 		started <- ctx
 		select {
 		case <-ctx.Done():
@@ -74,7 +74,7 @@ func TestUserDetailsCloseCancelsWhois(t *testing.T) {
 		}
 		return nil, false, ctx.Err()
 	}
-	openTestUserDetails(a, app, &matrix.UserDetails{UserID: "@bob:example.org", DisplayName: "Bob"})
+	openTestUserDetails(a, app, &mxmodel.UserDetails{UserID: "@bob:example.org", DisplayName: "Bob"})
 	waitUntil(t, app, "WHOIS request", func() bool { return len(started) > 0 })
 	ctx := <-started
 	if ctx.Err() != nil {
@@ -94,29 +94,29 @@ func TestUserDetailsWhoisAfterAccountSwitch(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		a, _, _, bob, app := newMultiAccountTestApp(t)
 		a.accountModerationAPI = &fakeAccountModeration{}
-		a.mutualRoomsFn = func(context.Context, id.UserID) (*matrix.MutualRoomsResult, error) {
-			return &matrix.MutualRoomsResult{}, nil
+		a.mutualRoomsFn = func(context.Context, id.UserID) (*mxmodel.MutualRoomsResult, error) {
+			return &mxmodel.MutualRoomsResult{}, nil
 		}
-		a.getUserProfileFn = func(context.Context, id.UserID, id.RoomID) (matrix.UserProfile, error) {
-			return matrix.UserProfile{}, nil
+		a.getUserProfileFn = func(context.Context, id.UserID, id.RoomID) (mxmodel.UserProfile, error) {
+			return mxmodel.UserProfile{}, nil
 		}
-		a.getUserEncryptionInfoFn = func(context.Context, id.UserID) (*matrix.UserEncryptionInfo, error) {
-			return &matrix.UserEncryptionInfo{}, nil
+		a.getUserEncryptionInfoFn = func(context.Context, id.UserID) (*mxmodel.UserEncryptionInfo, error) {
+			return &mxmodel.UserEncryptionInfo{}, nil
 		}
 		release := make(chan struct{})
 		var started bool
-		a.adminWhoisFn = func(_ context.Context, user id.UserID) ([]matrix.WhoisSession, bool, error) {
+		a.adminWhoisFn = func(_ context.Context, user id.UserID) ([]mxmodel.WhoisSession, bool, error) {
 			if user == "@bob:example.org" {
 				started = true
 				select {
 				case <-release:
 				case <-t.Context().Done():
 				}
-				return []matrix.WhoisSession{{DeviceID: "BOBPHONE"}}, true, nil
+				return []mxmodel.WhoisSession{{DeviceID: "BOBPHONE"}}, true, nil
 			}
-			return []matrix.WhoisSession{{DeviceID: "ALICEPHONE"}}, true, nil
+			return []mxmodel.WhoisSession{{DeviceID: "ALICEPHONE"}}, true, nil
 		}
-		openTestUserDetails(a, app, &matrix.UserDetails{UserID: "@bob:example.org", DisplayName: "Bob"})
+		openTestUserDetails(a, app, &mxmodel.UserDetails{UserID: "@bob:example.org", DisplayName: "Bob"})
 		synctest.Wait()
 		if !started {
 			t.Fatal("Alice's WHOIS request did not start")
@@ -125,7 +125,7 @@ func TestUserDetailsWhoisAfterAccountSwitch(t *testing.T) {
 			t.Fatal("switch to Bob failed")
 		}
 		app.Settle()
-		openTestUserDetails(a, app, &matrix.UserDetails{UserID: "@alice:example.org", DisplayName: "Alice"})
+		openTestUserDetails(a, app, &mxmodel.UserDetails{UserID: "@alice:example.org", DisplayName: "Alice"})
 		waitUntil(t, app, "Bob's WHOIS result", func() bool { return app.Exists("text:ALICEPHONE") })
 		close(release)
 		synctest.Wait()

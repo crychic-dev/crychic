@@ -17,7 +17,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 )
@@ -757,7 +757,7 @@ func TestComposerRichTextSendsASTWithoutBackslashEscapes(t *testing.T) {
 	if !call.draft.IsRich() {
 		t.Fatal("expected Rich Text composer to send live AST draft")
 	}
-	msg := matrix.BuildDraftContent(call.draft, call.formatted, nil, nil)
+	msg := mxmodel.BuildDraftContent(call.draft, call.formatted, nil, nil)
 	if msg.Format != "" || msg.FormattedBody != "" || msg.Body != literal {
 		t.Fatalf("rich AST send = %+v, want literal plain %q", msg, literal)
 	}
@@ -770,7 +770,7 @@ func TestComposerRichTextSendsASTWithoutBackslashEscapes(t *testing.T) {
 	if !plainCall.draft.IsRich() || plainCall.formatted {
 		t.Fatalf("expected unformatted rich AST send, got rich=%v formatted=%v", plainCall.draft.IsRich(), plainCall.formatted)
 	}
-	plainMsg := matrix.BuildDraftContent(plainCall.draft, plainCall.formatted, nil, nil)
+	plainMsg := mxmodel.BuildDraftContent(plainCall.draft, plainCall.formatted, nil, nil)
 	if plainMsg.Format != "" || plainMsg.FormattedBody != "" || plainMsg.Body != literal {
 		t.Fatalf("plain rich AST send = %+v, want literal %q", plainMsg, literal)
 	}
@@ -783,7 +783,7 @@ func TestComposerRichTextSendsASTWithoutBackslashEscapes(t *testing.T) {
 	if !escCall.draft.IsRich() {
 		t.Fatal("expected AST draft for // escaped message")
 	}
-	escMsg := matrix.BuildDraftContent(escCall.draft, escCall.formatted, nil, nil)
+	escMsg := mxmodel.BuildDraftContent(escCall.draft, escCall.formatted, nil, nil)
 	if escMsg.Body != "/ bold" || escMsg.Format != event.FormatHTML || escMsg.FormattedBody != "/ <strong>bold</strong>" {
 		t.Fatalf("// escaped rich AST send = %+v", escMsg)
 	}
@@ -807,7 +807,7 @@ func TestComposerRichTextSendsASTWithoutBackslashEscapes(t *testing.T) {
 	if mdCall.draft.IsRich() {
 		t.Fatal("expected Markdown mode to send raw Markdown draft")
 	}
-	mdMsg := matrix.BuildDraftContent(mdCall.draft, mdCall.formatted, nil, nil)
+	mdMsg := mxmodel.BuildDraftContent(mdCall.draft, mdCall.formatted, nil, nil)
 	if mdMsg.Format != event.FormatHTML || mdMsg.FormattedBody != "<strong>bold</strong> and *literal*" || mdMsg.Body != "bold and *literal*" {
 		t.Fatalf("markdown mode send = %+v", mdMsg)
 	}
@@ -829,7 +829,7 @@ func TestComposerRichTextSendsASTWithoutBackslashEscapes(t *testing.T) {
 	if !editDraft.IsRich() {
 		t.Fatal("expected startEditMessage to hydrate rich AST draft")
 	}
-	editEncoded := matrix.BuildDraftContent(editDraft, true, nil, nil)
+	editEncoded := mxmodel.BuildDraftContent(editDraft, true, nil, nil)
 	if editEncoded.Format != "" || editEncoded.FormattedBody != "" || editEncoded.Body != plainOrig.Body {
 		t.Fatalf("editing plain message altered formatting: %+v", editEncoded)
 	}
@@ -857,7 +857,7 @@ func TestComposerRichTextSendsASTWithoutBackslashEscapes(t *testing.T) {
 	if !afterSwitch.IsRich() {
 		t.Fatal("expected rich draft preserved after room switch")
 	}
-	switchEncoded := matrix.BuildDraftContent(afterSwitch, true, nil, nil)
+	switchEncoded := mxmodel.BuildDraftContent(afterSwitch, true, nil, nil)
 	if !strings.Contains(switchEncoded.FormattedBody, `src="mxc://example.org/custom"`) {
 		t.Fatalf("room switch lost customEmote mxc URI: %+v", switchEncoded)
 	}

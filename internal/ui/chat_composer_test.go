@@ -23,6 +23,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/config/configtest"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 )
@@ -148,10 +149,10 @@ func TestStickerTimelineRightClickPackActions(t *testing.T) {
 
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
-	a.reactionDetailsFn = func(roomID id.RoomID, eventID id.EventID, key string) matrix.ReactionDetails {
-		return matrix.ReactionDetails{
+	a.reactionDetailsFn = func(roomID id.RoomID, eventID id.EventID, key string) mxmodel.ReactionDetails {
+		return mxmodel.ReactionDetails{
 			Key: key,
-			SourcePack: &matrix.ImageSourcePackRef{
+			SourcePack: &mxmodel.ImageSourcePackRef{
 				RoomID:    packRoom,
 				StateKey:  "cats",
 				Shortcode: "wave",
@@ -650,7 +651,7 @@ func TestRoomDetailsMembersRowShowsAvatarStackAndOpensMembers(t *testing.T) {
 	app.Advance(0)
 
 	a.detailsRoom.Set(rid)
-	a.detailsData.Set(&matrix.RoomDetails{
+	a.detailsData.Set(&mxmodel.RoomDetails{
 		ID:            rid,
 		Name:          "Group",
 		Abbr:          "G",
@@ -1300,7 +1301,7 @@ type sendKeyCall struct {
 	draft     mxrich.Draft
 	text      string
 	formatted bool
-	rel       matrix.Relation
+	rel       mxmodel.Relation
 	// sticker is the shortcode of a sent sticker; empty for text.
 	sticker string
 }
@@ -1309,12 +1310,12 @@ type sendKeySpy struct {
 	calls chan sendKeyCall
 }
 
-func (s *sendKeySpy) SendText(_ context.Context, room id.RoomID, draft mxrich.Draft, rel matrix.Relation, formatted bool, _ []*event.BeeperLinkPreview) error {
+func (s *sendKeySpy) SendText(_ context.Context, room id.RoomID, draft mxrich.Draft, rel mxmodel.Relation, formatted bool, _ []*event.BeeperLinkPreview) error {
 	s.calls <- sendKeyCall{room: room, draft: draft, text: strings.TrimSpace(draft.MarkdownText()), formatted: formatted, rel: rel}
 	return nil
 }
 
-func (s *sendKeySpy) SendMedia(context.Context, id.RoomID, *media.UploadedMedia, mxrich.Draft, bool, matrix.Relation) error {
+func (s *sendKeySpy) SendMedia(context.Context, id.RoomID, *media.UploadedMedia, mxrich.Draft, bool, mxmodel.Relation) error {
 	return nil
 }
 
@@ -1322,7 +1323,7 @@ func (s *sendKeySpy) SendGallery(context.Context, id.RoomID, matrix.Gallery) err
 	return nil
 }
 
-func (s *sendKeySpy) SendSticker(_ context.Context, room id.RoomID, sticker state.CustomEmoji, _ *matrix.ImageSourcePackRef, rel matrix.Relation) error {
+func (s *sendKeySpy) SendSticker(_ context.Context, room id.RoomID, sticker state.CustomEmoji, _ *mxmodel.ImageSourcePackRef, rel mxmodel.Relation) error {
 	s.calls <- sendKeyCall{room: room, sticker: sticker.Shortcode, rel: rel}
 	return nil
 }

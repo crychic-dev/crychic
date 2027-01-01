@@ -20,6 +20,7 @@ import (
 	"crychic/internal/hicli"
 	"crychic/internal/hicli/database"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/roomstate"
 	"crychic/internal/state"
 )
@@ -122,7 +123,7 @@ func TestPreviewRoomHistoryReadsWithoutJoining(t *testing.T) {
 	if secret := byID["$secret"]; secret.DecryptionError == "" {
 		t.Fatal("encrypted message should show as undecryptable")
 	}
-	if p := BuildMessagePreview(byID["$secret"], "", false); p.Kind != state.PreviewDecryptionError {
+	if p := mxmodel.BuildMessagePreview(byID["$secret"], "", false); p.Kind != state.PreviewDecryptionError {
 		t.Fatalf("encrypted preview kind = %v", p.Kind)
 	}
 }
@@ -170,7 +171,7 @@ func TestPreviewRoomHistoryDenied(t *testing.T) {
 			if err == nil {
 				t.Fatal("want an error")
 			}
-			if got := errors.Is(err, ErrHistoryPreviewDenied); got != tc.denied {
+			if got := errors.Is(err, mxmodel.ErrHistoryPreviewDenied); got != tc.denied {
 				t.Fatalf("denied = %v, want %v (err %v)", got, tc.denied, err)
 			}
 		})
@@ -186,21 +187,6 @@ func TestPreviewRoomHistoryNeedsLogin(t *testing.T) {
 	svc = &Service{client: &hicli.HiClient{}}
 	if _, err := svc.PreviewRoomHistory(context.Background(), "!room:example.org", ""); !errors.Is(err, mxerr.ErrNotLoggedIn) {
 		t.Fatalf("err = %v", err)
-	}
-}
-
-func TestHistoryPreviewAllowed(t *testing.T) {
-	t.Parallel()
-	for _, tc := range []struct {
-		worldReadable, known, want bool
-	}{
-		{true, true, true},
-		{false, true, false},
-		{false, false, true},
-	} {
-		if got := HistoryPreviewAllowed(tc.worldReadable, tc.known); got != tc.want {
-			t.Errorf("HistoryPreviewAllowed(%v, %v) = %v", tc.worldReadable, tc.known, got)
-		}
 	}
 }
 
@@ -311,7 +297,7 @@ func TestPreviewRoomEventContextDenied(t *testing.T) {
 			"error":   "You are not in this room",
 		})
 	})
-	if _, err := svc.PreviewRoomEventContext(context.Background(), "!priv:example.org", "$e1"); !errors.Is(err, ErrHistoryPreviewDenied) {
+	if _, err := svc.PreviewRoomEventContext(context.Background(), "!priv:example.org", "$e1"); !errors.Is(err, mxmodel.ErrHistoryPreviewDenied) {
 		t.Fatalf("err = %v, want ErrHistoryPreviewDenied", err)
 	}
 }

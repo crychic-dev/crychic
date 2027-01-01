@@ -15,7 +15,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
 )
@@ -216,7 +216,7 @@ func TestGalleryCaptionAndEmptyPreview(t *testing.T) {
 		for _, caption := range []string{"", "trip"} {
 			msg.Body = caption
 			msgs := locales.In("zh-Hans")
-			_, preview := format.MessagePreview(msgs, matrix.BuildMessagePreview(msg, "", false))
+			_, preview := format.MessagePreview(msgs, mxmodel.BuildMessagePreview(msg, "", false))
 			reply := format.ReplyRefSnippet(msgs, state.ReplyRefFromMessage(msg))
 			want := caption
 			if want == "" {

@@ -14,6 +14,7 @@ import (
 
 	"crychic/internal/matrix/delayed"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 )
@@ -106,7 +107,7 @@ func (s *Service) loadScheduledMessages(ctx context.Context) {
 // sendAt, built exactly as SendText would build it now. In an encrypted
 // room the message is encrypted now, so only those who could read a message
 // sent now can read it when it arrives.
-func (s *Service) ScheduleText(ctx context.Context, roomID id.RoomID, draft mxrich.Draft, rel Relation, formatted bool, previews []*event.BeeperLinkPreview, sendAt time.Time) error {
+func (s *Service) ScheduleText(ctx context.Context, roomID id.RoomID, draft mxrich.Draft, rel mxmodel.Relation, formatted bool, previews []*event.BeeperLinkPreview, sendAt time.Time) error {
 	if s == nil || s.client == nil {
 		return mxerr.ErrClientUnavailable
 	}
@@ -116,7 +117,7 @@ func (s *Service) ScheduleText(ctx context.Context, roomID id.RoomID, draft mxri
 	}
 	delay := time.Until(sendAt)
 	if delay <= 0 {
-		return ErrScheduleTimePassed
+		return mxmodel.ErrScheduleTimePassed
 	}
 	if !support.AllowsDelay(delay) {
 		return delayed.ErrDelayTooLarge
