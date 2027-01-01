@@ -145,8 +145,8 @@ func TestGalleryAttachmentPaneAndReplacement(t *testing.T) {
 	app.Settle()
 	waitUntil(t, app, "gallery index", func() bool { return app.Exists("text:Media (3)") })
 	app.Press("text:Files (2)")
-	if len(app.QueryMounted("text:audio.ogg")) != 2 {
-		t.Fatal("audio not shown in both panels")
+	if len(app.Query("text:audio.ogg")) != 2 || len(app.Query("text:map.pdf")) != 2 {
+		t.Fatal("files not shown in both panels")
 	}
 	a.store.WithLock(func(s *state.Store) {
 		msg.Gallery = []state.MediaItem{{Type: event.MsgFile, Body: "new.pdf", MXC: "mxc://ex/new"}}
@@ -154,8 +154,9 @@ func TestGalleryAttachmentPaneAndReplacement(t *testing.T) {
 	})
 	a.NotifyStateChanged()
 	app.Settle()
-	waitUntil(t, app, "edited gallery index", func() bool { return len(app.QueryMounted("text:new.pdf")) == 2 })
-	if len(app.QueryMounted("label:View image")) != 0 || len(app.QueryMounted("text:audio.ogg")) != 0 {
+	waitUntil(t, app, "edited gallery index", func() bool { return len(app.Query("text:new.pdf")) == 2 })
+	// core.List keeps removed rows mounted but hidden for reuse, so only visible views count.
+	if len(app.Query("label:View image")) != 0 || len(app.Query("text:audio.ogg")) != 0 || len(app.Query("text:map.pdf")) != 0 {
 		t.Fatal("items stayed stale after a gallery-only edit")
 	}
 }
