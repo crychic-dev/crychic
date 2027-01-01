@@ -11,39 +11,6 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 )
 
-func TestDragSelectArming(t *testing.T) {
-	var drag DragSelectController[int]
-	drag.LeavePressed(0)
-	if _, ok := drag.ArmedAnchor(1); ok {
-		t.Fatal("leave without a press armed a drag")
-	}
-	drag.Press(0)
-	drag.LeavePressed(1)
-	if _, ok := drag.ArmedAnchor(2); ok {
-		t.Fatal("leaving a different row armed a drag")
-	}
-	drag.LeavePressed(0)
-	if _, ok := drag.ArmedAnchor(0); ok {
-		t.Fatal("re-entering the pressed row started a sweep")
-	}
-	if anchor, ok := drag.ArmedAnchor(2); !ok || anchor != 0 {
-		t.Fatalf("armed anchor = %d, %v, want 0, true", anchor, ok)
-	}
-	drag.beginArmedDrag(nil)
-	drag.Press(1)
-	drag.LeavePressed(1)
-	if _, ok := drag.ArmedAnchor(2); ok || !drag.Dragging() || drag.Anchor() != 0 {
-		t.Fatal("another press replaced the active drag")
-	}
-	drag.EndDrag()
-	drag.Press(1)
-	drag.LeavePressed(1)
-	drag.ClearPress()
-	if _, ok := drag.ArmedAnchor(2); ok || drag.Dragging() {
-		t.Fatal("cancelled press was still armed")
-	}
-}
-
 func TestDragSelectPaintSweeps(t *testing.T) {
 	rows := []int{0, 1, 2, 3, 4, 5}
 	for _, test := range []struct {

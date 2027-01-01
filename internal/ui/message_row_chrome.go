@@ -348,46 +348,6 @@ func (a *App) messageRowSelectionBar(cx *core.Scope, row *messageRowContent, sel
 	}
 }
 
-func (a *App) messageSelectionOverlay(row *messageRowContent, rowMouseEnter func(core.MouseEvent)) core.Node {
-	msgAt := row.message
-	return core.Show{
-		When: func() bool { return a.hasSelectedMessages() && !row.selected() },
-		Then: func(ovCx *core.Scope) core.Node {
-			// dragged is whether this press started a drag, which toggled
-			// the message as it went down; a press that did not (the
-			// timeline was scrolling itself) toggles it as it completes.
-			dragged := false
-			return core.View{
-				OnPressDown: func(e core.PressEvent) {
-					dragged = false
-					if e.Pointer != core.PointerTouch && !isMobilePlatform(ovCx) {
-						if m := msgAt(); m != nil && m.EventID != "" {
-							dragged = a.beginSelectionDrag(m.RoomID, m.EventID)
-						}
-					}
-				},
-				OnPress: func(core.PressEvent) {
-					if !dragged {
-						if m := msgAt(); m != nil && m.EventID != "" {
-							a.toggleMessageSelection(m.EventID)
-						}
-					}
-					dragged = false
-				},
-				OnMouseEnter: rowMouseEnter,
-				Style: core.Style{
-					Position: core.Absolute,
-					Top:      core.Pt(0),
-					Right:    core.Pt(0),
-					Bottom:   core.Pt(0),
-					Left:     core.Pt(0),
-					Cursor:   core.CursorPointer,
-				},
-			}
-		},
-	}
-}
-
 func (a *App) messageHeader(cx *core.Scope, row *messageRowContent) core.Node {
 	if row.pool.compact {
 		return nil
@@ -452,6 +412,8 @@ func (a *App) messageHeader(cx *core.Scope, row *messageRowContent) core.Node {
 						return core.View{
 							Ref:             row.senderRef,
 							Selectable:      true,
+							TouchPassive:    true,
+							OnTouch:         a.markSelectableTextTouch,
 							OnTextSelection: row.onSelection(row.senderRef),
 							Style: core.Style{
 								FlexShrink: core.Shrink(1),
@@ -829,10 +791,6 @@ func (a *App) messageReply(row *messageRowContent) core.Node {
 															a.startReplyToMessage(cs, target)
 														}
 													}
-													return
-												}
-												if m := msgAt(); m != nil && m.EventID != "" {
-													a.handleMessageRowMouseDown(m.RoomID, m.EventID, e)
 												}
 											},
 											OnPress: func(core.PressEvent) {

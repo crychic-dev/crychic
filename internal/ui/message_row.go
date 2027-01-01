@@ -4,11 +4,8 @@
 package ui
 
 import (
-	"time"
-
 	"github.com/nsgo-dev/nsgo/base/textview"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/nsgo-dev/nsgo/mobile"
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/state"
@@ -247,29 +244,28 @@ func (a *App) interactiveMessageRow(cx *core.Scope, row *messageRowContent) core
 	msgAt, snapAt := row.message, row.snapshot
 	rowHovered := core.NewSignal(cx, false)
 	row.hovered = rowHovered.Get
-	selectedText := core.NewLinkedSignal(cx, func() string { _ = snapAt().Key; return "" })
-	selectionBounds := core.NewLinkedSignal(cx, func() core.Bounds { _ = snapAt().Key; return core.Bounds{} })
-	selectionReset := newScopeTimer(cx)
-	selectionJustCleared := false
-	// touchHolding is whether the finger that selected this row is still down.
-	touchHolding := false
 	bodySelectionRef := new(core.Ref)
 	senderSelectionRef := new(core.Ref)
+	selectedText := core.NewLinkedSignal(cx, func() string {
+		_ = snapAt().Key
+		a.selection.noteTextSelection(bodySelectionRef, "")
+		a.selection.noteTextSelection(senderSelectionRef, "")
+		return ""
+	})
+	selectionBounds := core.NewLinkedSignal(cx, func() core.Bounds { _ = snapAt().Key; return core.Bounds{} })
+	cx.Cleanup(func() {
+		a.selection.noteTextSelection(bodySelectionRef, "")
+		a.selection.noteTextSelection(senderSelectionRef, "")
+	})
 	updateTextSelectionFor := func(ref *core.Ref) func(core.TextSelection) {
 		return func(sel core.TextSelection) {
-			if sel.Text != "" && touchHolding {
+			if sel.Text != "" && a.selection.isTouchHolding() {
 				// iOS selects the word under the finger after a longer hold than
 				// the row's, whether or not the row cleared the selection.
 				cx.ClearTextSelection()
 				return
 			}
-			if sel.Text == "" && selectedText.GetUntracked() != "" {
-				selectionJustCleared = true
-				selectionReset.After(0, func() { selectionJustCleared = false })
-			} else if sel.Text != "" {
-				selectionReset.Cancel()
-				selectionJustCleared = false
-			}
+			a.selection.noteTextSelection(ref, sel.Text)
 			selectedText.Set(sel.Text)
 			if sel.Text == "" || sel.Bounds.Size.Height <= 0 {
 				selectionBounds.Set(core.Bounds{})
@@ -296,19 +292,6 @@ func (a *App) interactiveMessageRow(cx *core.Scope, row *messageRowContent) core
 	row.hoveredLink = core.NewSignal(cx, "")
 	contextMenuOpen := core.NewSignal(cx, false)
 
-	rowMouseEnter := func(e core.MouseEvent) {
-		rowHovered.Set(true)
-		if m := msgAt(); m != nil && m.EventID != "" {
-			a.handleMessageRowMouseEnter(cx, m.RoomID, m.EventID, e)
-		}
-	}
-	rowMouseLeave := func(e core.MouseEvent) {
-		rowHovered.Set(false)
-		if m := msgAt(); m != nil && m.EventID != "" {
-			a.handleMessageRowMouseLeave(m.RoomID, m.EventID, e)
-		}
-	}
-
 	var opener messageMenuOpener
 	rowRef := new(core.Ref)
 	swipe := a.bindMessageSwipe(cx, row, func() {
@@ -317,134 +300,20 @@ func (a *App) interactiveMessageRow(cx *core.Scope, row *messageRowContent) core
 		}
 	})
 
-	// Touch hold state: enters selection mode (or selects an unselected row)
-	// after holding a finger still for 450ms, without triggering on reaction pills
-	// or already-selected rows (which reserve long-touch for text selection).
-	const (
-		touchSelectHold        = 450 * time.Millisecond
-		touchSelectHoldMobile  = 350 * time.Millisecond
-		touchSelectSlopSquared = core.Points(64) // 8pt
-	)
-	touchHold := newScopeTimer(cx)
-	var (
-		touchHoldAt    core.Point
-		touchHoldFired bool
-	)
-
-	// Per-press interaction flags for rowView:
-	//   toggleOnPress:    the press began in selection mode and did not paint on down.
-	//                     A drag that enters selection and returns to this row can
-	//                     also deliver OnPress when the mouse is released.
-	//   textClickArmed:   mouse-down landed on a selected row and was NOT handled by
-	//                     OnPressDown (i.e. selectPress took it on selectable text),
-	//                     so a stationary MouseUp toggles deselection cleanly once.
-	var (
-		toggleOnPress  bool
-		textClickArmed bool
-		textClickStart core.Point
-	)
-
-	touchHitsSelectableText := func(at core.Point) bool {
-		for _, ref := range []*core.Ref{bodySelectionRef, senderSelectionRef} {
-			if b, ok := ref.Bounds(); ok && b.Size.Width > 0 && b.Size.Height > 0 &&
-				at.X >= b.Origin.X && at.X <= b.Origin.X+b.Size.Width &&
-				at.Y >= b.Origin.Y && at.Y <= b.Origin.Y+b.Size.Height {
-				return true
-			}
-		}
-		return false
-	}
-
 	row.selected = isMsgSelected
 	row.bodyRef, row.senderRef = bodySelectionRef, senderSelectionRef
 	row.onSelection = updateTextSelectionFor
 	rowView := core.View{
 		Ref:    rowRef,
 		TestID: "message-row",
-		OnTouch: func(e core.TouchEvent) {
-			if len(e.Touches) == 0 || e.Touches[0].Pointer != core.PointerTouch {
-				touchHold.Cancel()
-				touchHolding = false
-				return
-			}
-			at := e.Touches[0].PagePosition
-			switch e.Phase {
-			case core.TouchStart:
-				touchHold.Cancel()
-				touchHoldFired, touchHolding = false, false
-				if len(e.Touches) != 1 || a.reactionPillTouchActive {
-					return
-				}
-				m := msgAt()
-				if m == nil || m.EventID == "" {
-					return
-				}
-				// On an already-selected row, reserve long-press over selectable
-				// text for free text selection instead of deselecting the row.
-				if a.isMessageSelected(m.EventID) && touchHitsSelectableText(at) {
-					return
-				}
-				touchHoldAt = at
-				holdDelay := touchSelectHold
-				if isMobilePlatform(cx) {
-					holdDelay = touchSelectHoldMobile
-				}
-				touchHold.After(holdDelay, func() {
-					cur := msgAt()
-					if cur == nil || cur.EventID == "" {
-						return
-					}
-					if a.isMessageSelected(cur.EventID) && (selectedText.GetUntracked() != "" || touchHitsSelectableText(touchHoldAt)) {
-						return
-					}
-					touchHoldFired, touchHolding = true, true
-					a.noteInput()
-					cx.ClearTextSelection()
-					rowRef.CancelPress()
-					if a.beginSelectionDrag(cur.RoomID, cur.EventID) {
-						mobile.PlayHaptic(cx, mobile.HapticHeavy)
-						return
-					}
-					if !a.hasSelectedMessagesUntracked() {
-						a.startMessageSelection(cx, cur.EventID)
-						return
-					}
-					mobile.PlayHaptic(cx, mobile.HapticHeavy)
-					a.toggleMessageSelection(cur.EventID)
-				})
-			case core.TouchMove:
-				if dx, dy := at.X-touchHoldAt.X, at.Y-touchHoldAt.Y; dx*dx+dy*dy > uiPt(touchSelectSlopSquared) {
-					touchHold.Cancel()
-				}
-			default:
-				touchHold.Cancel()
-				touchHolding = false
-				if touchHoldFired && a.selection.dragging() {
-					a.endSelectionDrag()
-				}
-			}
-		},
-		OnPressDown: func(e core.PressEvent) {
-			toggleOnPress = a.hasSelectedMessagesUntracked()
-			textClickArmed = false
-			if toggleOnPress && e.Pointer != core.PointerTouch && !isMobilePlatform(cx) {
-				if m := msgAt(); m != nil && m.EventID != "" {
-					toggleOnPress = !a.beginSelectionDrag(m.RoomID, m.EventID)
-				}
-			}
-		},
 		OnPress: func(e core.PressEvent) {
-			if touchHoldFired {
-				touchHoldFired = false
-				return
-			}
 			if a.hasSelectedMessagesUntracked() {
-				if toggleOnPress {
-					if m := msgAt(); m != nil && m.EventID != "" {
-						a.toggleMessageSelection(m.EventID)
-					}
+				// Pointer/touch taps in selection mode are handled by the
+				// timeline controller (which cancels this press). Keep OnPress
+				// for keyboard / accessibility activation.
+				if m := msgAt(); m != nil && m.EventID != "" {
+					a.toggleMessageSelection(m.EventID)
 				}
-				toggleOnPress = false
 				return
 			}
 			if e.Pointer == core.PointerTouch || isMobilePlatform(cx) {
@@ -467,38 +336,10 @@ func (a *App) interactiveMessageRow(cx *core.Scope, row *messageRowContent) core
 					}
 					a.startReplyToMessage(cs, m)
 				}
-				return
-			}
-			textClickArmed = false
-			if selectionJustCleared {
-				selectionReset.Cancel()
-				selectionJustCleared = false
-			} else if e.Button == core.MouseButtonLeft && a.hasSelectedMessagesUntracked() {
-				if m := msgAt(); m != nil && m.EventID != "" && a.isMessageSelected(m.EventID) {
-					textClickArmed = true
-					textClickStart = e.PagePosition
-				}
-			}
-			if m := msgAt(); m != nil && m.EventID != "" {
-				a.handleMessageRowMouseDown(m.RoomID, m.EventID, e)
 			}
 		},
-		OnMouseUp: func(e core.MouseButtonEvent) {
-			if e.Button == core.MouseButtonLeft && textClickArmed {
-				textClickArmed = false
-				if a.hasSelectedMessagesUntracked() && selectedText.GetUntracked() == "" {
-					dx, dy := e.PagePosition.X-textClickStart.X, e.PagePosition.Y-textClickStart.Y
-					if dx*dx+dy*dy <= uiPt(36) {
-						if m := msgAt(); m != nil && m.EventID != "" {
-							a.toggleMessageSelection(m.EventID)
-						}
-					}
-				}
-			}
-			a.handleMessageRowMouseUp(e)
-		},
-		OnMouseEnter: rowMouseEnter,
-		OnMouseLeave: rowMouseLeave,
+		OnMouseEnter: func(core.MouseEvent) { rowHovered.Set(true) },
+		OnMouseLeave: func(core.MouseEvent) { rowHovered.Set(false) },
 		StyleFunc: func() core.Style {
 			p := a.roles()
 			bg := core.Transparent
@@ -540,6 +381,9 @@ func (a *App) interactiveMessageRow(cx *core.Scope, row *messageRowContent) core
 			style := a.messageBoxStyle(row)
 			style.Background = bg
 			style.Hover = &core.Style{Background: hoverBG}
+			if a.hasSelectedMessages() && !isMsgSelected() {
+				style.Cursor = core.CursorPointer
+			}
 			if progress == 0 {
 				style.Transition = motionTransitionBg()
 			}
@@ -551,7 +395,6 @@ func (a *App) interactiveMessageRow(cx *core.Scope, row *messageRowContent) core
 			a.messageSwipeIndicator(row, swipe, swipeDirLeft, a.swipeLeft.Get),
 			a.messageSwipeIndicator(row, swipe, swipeDirRight, a.swipeRight.Get),
 			a.messageRowSelectionBar(cx, row, selectedText, selectionBounds),
-			a.messageSelectionOverlay(row, rowMouseEnter),
 		},
 	}
 

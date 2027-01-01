@@ -209,9 +209,15 @@ func (a *App) messageText(cx *core.Scope, row *messageRowContent, metaMode func(
 		updateTextSelection = row.onSelection(row.bodyRef)
 	}
 	plain := func(bodyCx *core.Scope) core.Node {
+		var onTouch func(core.TouchEvent)
+		if !row.displayOnly {
+			onTouch = a.markSelectableTextTouch
+		}
 		return core.View{
 			Ref:             row.bodyRef,
 			Selectable:      !row.displayOnly,
+			TouchPassive:    onTouch != nil,
+			OnTouch:         onTouch,
 			OnTextSelection: updateTextSelection,
 			Style: core.Style{
 				FlexGrow: 1,
@@ -319,10 +325,16 @@ func (a *App) messageText(cx *core.Scope, row *messageRowContent, metaMode func(
 				TextScale:   a.chatTextScaleFactor,
 			})
 		}
+		var onTouch func(core.TouchEvent)
+		if !row.displayOnly {
+			onTouch = a.markSelectableTextTouch
+		}
 		return core.View{
-			Ref:      row.bodyRef,
-			Style:    core.Style{FlexGrow: 1, MinWidth: core.Pt(0)},
-			Children: []core.Node{body},
+			Ref:          row.bodyRef,
+			TouchPassive: onTouch != nil,
+			OnTouch:      onTouch,
+			Style:        core.Style{FlexGrow: 1, MinWidth: core.Pt(0)},
+			Children:     []core.Node{body},
 		}
 	}
 	switch row.pool.kind {

@@ -1193,6 +1193,33 @@ func (v *chatView) committedListPosition() (first int, scrollY core.Points, ok b
 	return pos.Index, start + pos.Offset, ok
 }
 
+func (v *chatView) selectableEventID(index int) id.EventID {
+	if v.modelSig == nil {
+		return ""
+	}
+	model := v.modelSig.GetUntracked()
+	if index < 0 || index >= model.Len() {
+		return ""
+	}
+	row := &model.Rows[index]
+	if row.Kind != chatRowMessage || row.Msg == nil {
+		return ""
+	}
+	return row.Msg.EventID
+}
+
+// ExactEventIDAtPoint returns the message EventID directly under surface point
+// page, without falling back to nearby messages from gaps, dividers, or outside
+// the list.
+func (v *chatView) ExactEventIDAtPoint(page core.Point) (id.EventID, bool) {
+	index, hit := v.ref.ListIndexAtPoint(page)
+	if !hit {
+		return "", false
+	}
+	target := v.selectableEventID(index)
+	return target, target != ""
+}
+
 func (v *chatView) EventIDAtPageY(pageY core.Points) (evID id.EventID, localY, viewportH core.Points, ok bool) {
 	bounds, ok := v.ref.Bounds()
 	if !ok || bounds.Size.Height <= 0 {
@@ -1204,19 +1231,9 @@ func (v *chatView) EventIDAtPageY(pageY core.Points) (evID id.EventID, localY, v
 		return "", localY, viewportH, true
 	}
 	model := v.modelSig.GetUntracked()
-	selectableID := func(index int) id.EventID {
-		if index < 0 || index >= model.Len() {
-			return ""
-		}
-		row := &model.Rows[index]
-		if row.Kind != chatRowMessage || row.Msg == nil {
-			return ""
-		}
-		return row.Msg.EventID
-	}
 	point := core.Point{X: bounds.Origin.X + bounds.Size.Width/2, Y: pageY}
 	if index, hit := v.ref.ListIndexAtPoint(point); hit {
-		if target := selectableID(index); target != "" {
+		if target := v.selectableEventID(index); target != "" {
 			return target, localY, viewportH, true
 		}
 	}
@@ -1234,7 +1251,7 @@ func (v *chatView) EventIDAtPageY(pageY core.Points) (evID id.EventID, localY, v
 		if !found || start >= scrollY+viewportH {
 			break
 		}
-		target := selectableID(index)
+		target := v.selectableEventID(index)
 		if target == "" || size <= 0 || start+size <= scrollY {
 			continue
 		}

@@ -13,10 +13,6 @@ import (
 // DragSelectController tracks a single sweep over keyed items on the UI thread.
 // The caller owns the selection and supplies the ordered range for each hit.
 type DragSelectController[K comparable] struct {
-	pressedKey K
-	pressed    bool
-	armed      bool
-
 	anchor   K
 	dragging bool
 	paintOn  bool
@@ -27,41 +23,9 @@ type DragSelectController[K comparable] struct {
 	cancelTick  func() bool
 }
 
-func (c *DragSelectController[K]) Press(key K) {
-	if c.dragging {
-		return
-	}
-	c.pressedKey = key
-	c.pressed = true
-	c.armed = false
-}
-
-func (c *DragSelectController[K]) ClearPress() {
-	var zero K
-	c.pressedKey = zero
-	c.pressed = false
-	c.armed = false
-}
-
-// A synthetic leave (for example, opening a modal) is not a sweep until
-// the pointer enters a different item with the button still held.
-func (c *DragSelectController[K]) LeavePressed(key K) {
-	if c.pressed && c.pressedKey == key {
-		c.armed = true
-	}
-}
-
-func (c *DragSelectController[K]) ArmedAnchor(to K) (K, bool) {
-	return c.pressedKey, c.armed && c.pressedKey != to
-}
-
 func (c *DragSelectController[K]) reset(anchor K) {
 	c.EndDrag()
 	c.anchor = anchor
-}
-
-func (c *DragSelectController[K]) beginArmedDrag(selected map[K]bool) {
-	c.BeginDrag(c.pressedKey, selected)
 }
 
 func (c *DragSelectController[K]) BeginDrag(anchor K, selected map[K]bool) {
@@ -91,7 +55,6 @@ func (c *DragSelectController[K]) Paint(keys []K) map[K]bool {
 }
 
 func (c *DragSelectController[K]) EndDrag() {
-	c.ClearPress()
 	c.dragging = false
 	c.base = nil
 	c.stopScroll()

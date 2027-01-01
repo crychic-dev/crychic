@@ -22,9 +22,8 @@ func newSelectionScrollApp(t *testing.T) (a *App, app *nsgotest.App, rid id.Room
 }
 
 func dragSelect(a *App, rid id.RoomID, from, to id.EventID) {
-	a.handleMessageRowMouseDown(rid, from, core.MouseButtonEvent{Button: core.MouseButtonLeft})
-	a.handleMessageRowMouseLeave(rid, from, core.MouseEvent{PressedButton: core.MouseButtonLeft})
-	a.handleMessageRowMouseEnter(nil, rid, to, core.MouseEvent{PressedButton: core.MouseButtonLeft})
+	a.beginSelectionDrag(rid, from)
+	a.applySelectionDragRange(rid, to)
 }
 
 func TestSelectionEndStopsEdgeScroll(t *testing.T) {
@@ -38,7 +37,7 @@ func TestSelectionEndStopsEdgeScroll(t *testing.T) {
 			app.Settle()
 			_, _, viewportH := a.chatView.Metrics()
 			before := a.chatView.scrollY
-			a.updateSelectionEdgeScroll(a.chatRootScope(), 0, viewportH, core.MouseButtonLeft)
+			a.updateSelectionEdgeScrollWith(a.chatRootScope(), 0, viewportH, nil)
 			app.Advance(50 * time.Millisecond)
 			if a.chatView.scrollY >= before {
 				t.Fatalf("dragging at the top edge did not scroll up from %v, now %v", before, a.chatView.scrollY)

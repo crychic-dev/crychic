@@ -63,20 +63,27 @@ func TestMultiMessageSelectionToolbarAndCopy(t *testing.T) {
 	// Composer is visible before selection mode.
 	app.Find("id:chat-composer")
 
-	// A synthetic mouse-leave alone (e.g. clicking an image that opens a modal)
-	// must not activate multi-message selection unless the drag crosses into another row.
-	a.handleMessageRowMouseDown(rid, "$m1", core.MouseButtonEvent{Button: core.MouseButtonLeft})
-	a.handleMessageRowMouseLeave(rid, "$m1", core.MouseEvent{PressedButton: core.MouseButtonLeft})
-	if a.hasSelectedMessages() {
-		t.Fatal("expected mouse-leave alone not to activate selection")
+	rowCenter := func(nth int) core.Point {
+		b := app.Find(fmt.Sprintf("id:message-row >> nth=%d", nth)).Bounds()
+		return core.Point{X: b.Origin.X + b.Size.Width - 40, Y: b.Origin.Y + b.Size.Height/2}
 	}
-	a.handleMessageRowMouseEnter(nil, rid, "$m1", core.MouseEvent{PressedButton: core.MouseButtonNone})
+	scrollBox := app.Find("id:chat-timeline-scroll").Bounds()
+	inScroll := func(page core.Point) core.Point {
+		return core.Point{X: page.X - scrollBox.Origin.X, Y: page.Y - scrollBox.Origin.Y}
+	}
+	mouse := core.PointerState{Pointer: core.PointerMouse}
 
-	// Simulate left-drag starting on $m1, leaving $m1's row boundary, and entering $m2.
-	a.handleMessageRowMouseDown(rid, "$m1", core.MouseButtonEvent{Button: core.MouseButtonLeft})
-	a.handleMessageRowMouseLeave(rid, "$m1", core.MouseEvent{PressedButton: core.MouseButtonLeft})
-	a.handleMessageRowMouseEnter(nil, rid, "$m2", core.MouseEvent{PressedButton: core.MouseButtonLeft})
-	a.endSelectionDrag()
+	// Clicking and releasing on a single message must not activate selection.
+	f := app.TouchWith("id:chat-timeline-scroll", inScroll(rowCenter(0)), mouse)
+	f.Lift()
+	if a.hasSelectedMessages() {
+		t.Fatal("expected single click not to activate selection")
+	}
+
+	// Simulate left-drag starting on $m1 and crossing into $m2.
+	f = app.TouchWith("id:chat-timeline-scroll", inScroll(rowCenter(0)), mouse)
+	f.Move(inScroll(rowCenter(1)))
+	f.Lift()
 	app.Advance(0)
 
 	if app.Exists("id:chat-composer") && app.Find("id:chat-composer").Frame.Size.Height != 0 {
@@ -90,19 +97,19 @@ func TestMultiMessageSelectionToolbarAndCopy(t *testing.T) {
 		t.Fatal("expected Delete button hidden when non-deletable messages are selected")
 	}
 
-	// Drag-to-paint in selection mode: starting on unselected $m3 selects $m3 while keeping $m1/$m2.
-	a.beginSelectionDrag(rid, "$m3")
-	a.handleMessageRowMouseEnter(nil, rid, "$m3", core.MouseEvent{PressedButton: core.MouseButtonLeft})
-	a.endSelectionDrag()
+	// Drag-to-paint in selection mode: clicking/dragging on unselected $m3 selects $m3 while keeping $m1/$m2.
+	f = app.TouchWith("id:chat-timeline-scroll", inScroll(rowCenter(2)), mouse)
+	f.Move(inScroll(core.Point{X: rowCenter(2).X + 20, Y: rowCenter(2).Y}))
+	f.Lift()
 	app.Advance(0)
 	app.Find("text:3 selected")
 
-	// Drag-to-paint starting on a selected message's text (where OnPressDown is
-	// consumed by text selection and only MouseDown/Leave/Enter fire) paints OFF.
-	a.handleMessageRowMouseDown(rid, "$m3", core.MouseButtonEvent{Button: core.MouseButtonLeft})
-	a.handleMessageRowMouseLeave(rid, "$m3", core.MouseEvent{PressedButton: core.MouseButtonLeft})
-	a.handleMessageRowMouseEnter(nil, rid, "$m2", core.MouseEvent{PressedButton: core.MouseButtonLeft})
-	a.handleMessageRowMouseUp(core.MouseButtonEvent{Button: core.MouseButtonLeft})
+	// Drag-to-paint starting on a selected message's text paints OFF across crossed rows.
+	m3TextBounds := app.Find("text:Third message").Bounds()
+	m3TextCenter := core.Point{X: m3TextBounds.Origin.X + m3TextBounds.Size.Width/2, Y: m3TextBounds.Origin.Y + m3TextBounds.Size.Height/2}
+	f = app.TouchWith("id:chat-timeline-scroll", inScroll(m3TextCenter), mouse)
+	f.Move(inScroll(rowCenter(1)))
+	f.Lift()
 	app.Advance(0)
 	if a.selectedMessageCount() != 1 || !a.isMessageSelected("$m1") {
 		t.Fatalf("after drag-paint OFF from selected $m3 to $m2: selected=%d, $m1=%v; want 1, true", a.selectedMessageCount(), a.isMessageSelected("$m1"))
@@ -172,33 +179,42 @@ func TestMessageDragSelectionRequiresClickDownOnMessage(t *testing.T) {
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 640))
 	app.Advance(0)
 
-	// Crossing rows with left button held WITHOUT a click-down on a message
-	// (e.g. drag starting from a scrollbar, context menu, sidebar, or empty space)
-	// must never trigger message selection.
-	a.handleMessageRowMouseLeave(rid, "$m1", core.MouseEvent{PressedButton: core.MouseButtonLeft})
-	a.handleMessageRowMouseEnter(nil, rid, "$m2", core.MouseEvent{PressedButton: core.MouseButtonLeft})
+	scrollBox := app.Find("id:chat-timeline-scroll").Bounds()
+	rowCenter := func(nth int) core.Point {
+		b := app.Find(fmt.Sprintf("id:message-row >> nth=%d", nth)).Bounds()
+		return core.Point{X: b.Origin.X - scrollBox.Origin.X + b.Size.Width - 40, Y: b.Origin.Y - scrollBox.Origin.Y + b.Size.Height/2}
+	}
+	r0, r1 := rowCenter(0), rowCenter(1)
+	mouse := core.PointerState{Pointer: core.PointerMouse}
+
+	// Dragging from empty space above messages into the rows must not trigger message selection.
+	emptyTop := core.Point{X: scrollBox.Size.Width / 2, Y: 10}
+	f := app.TouchWith("id:chat-timeline-scroll", emptyTop, mouse)
+	f.Move(r0)
+	f.Move(r1)
+	f.Lift()
 	if a.hasSelectedMessages() {
-		t.Fatal("expected drag without message click-down not to trigger message selection")
+		t.Fatal("expected drag starting in empty space not to trigger message selection")
 	}
 
 	// Non-left click-down on a message must not arm drag selection.
-	a.handleMessageRowMouseDown(rid, "$m1", core.MouseButtonEvent{Button: core.MouseButtonRight})
-	a.handleMessageRowMouseLeave(rid, "$m1", core.MouseEvent{PressedButton: core.MouseButtonLeft})
-	a.handleMessageRowMouseEnter(nil, rid, "$m2", core.MouseEvent{PressedButton: core.MouseButtonLeft})
+	app.MouseDown("text:First message", core.MouseButtonRight)
+	app.MouseUp("text:First message", core.MouseButtonRight)
+	app.Advance(0)
 	if a.hasSelectedMessages() {
-		t.Fatal("expected right click-down not to trigger message selection")
+		t.Fatal("expected right click not to trigger message selection")
 	}
 
-	// Left click-down on $m1, leaving $m1, entering $m2 selects both; dragging
+	// Left click-down on $m1, dragging into $m2 selects both; dragging
 	// back to $m1 before releasing keeps $m1 selected.
-	a.handleMessageRowMouseDown(rid, "$m1", core.MouseButtonEvent{Button: core.MouseButtonLeft})
-	a.handleMessageRowMouseLeave(rid, "$m1", core.MouseEvent{PressedButton: core.MouseButtonLeft})
-	a.handleMessageRowMouseEnter(nil, rid, "$m2", core.MouseEvent{PressedButton: core.MouseButtonLeft})
+	r0, r1 = rowCenter(0), rowCenter(1)
+	f = app.TouchWith("id:chat-timeline-scroll", r0, mouse)
+	f.Move(r1)
 	if !a.hasSelectedMessages() || a.selectedMessageCount() != 2 {
 		t.Fatalf("expected 2 selected messages during drag, got %d", a.selectedMessageCount())
 	}
-	a.handleMessageRowMouseEnter(nil, rid, "$m1", core.MouseEvent{PressedButton: core.MouseButtonLeft})
-	a.handleMessageRowMouseUp(core.MouseButtonEvent{Button: core.MouseButtonLeft})
+	f.Move(r0)
+	f.Lift()
 	if !a.hasSelectedMessages() || a.selectedMessageCount() != 1 || !a.isMessageSelected("$m1") {
 		t.Fatalf("expected only $m1 selected after dragging back, got count=%d", a.selectedMessageCount())
 	}
@@ -290,18 +306,33 @@ func TestProgrammaticScrollSuppressesLongClickSelection(t *testing.T) {
 
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
-	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 640))
+	app := nsgotest.Start(t, a.Root, nsgotest.ManualFrames(), nsgotest.Size(960, 640))
 	app.Settle()
 
-	// 1. Long-clicking during an animated programmatic jump (e.g. reply jump)
+	scrollBox := app.Find("id:chat-timeline-scroll").Bounds()
+	mouse := core.PointerState{Pointer: core.PointerMouse}
+	pointForText := func(want string) core.Point {
+		for _, v := range app.Query("id:message-body") {
+			if v.Text == want {
+				b := v.Bounds()
+				return core.Point{X: b.Origin.X - scrollBox.Origin.X + b.Size.Width/2, Y: b.Origin.Y - scrollBox.Origin.Y + b.Size.Height/2}
+			}
+		}
+		t.Fatalf("message body %q not mounted", want)
+		return core.Point{}
+	}
+
+	// 1. Dragging during an animated programmatic jump (e.g. reply jump)
 	// must not select any messages.
+	p39 := pointForText("Message 39")
+	p38 := pointForText("Message 38")
 	a.chatView.ScrollToIndexAt(20, 0.4, 0, true, false)
 	if !a.chatView.IsProgrammaticScrolling() {
 		t.Fatal("expected IsProgrammaticScrolling() true during animated jump")
 	}
-	a.handleMessageRowMouseDown(rid, "$m39", core.MouseButtonEvent{Button: core.MouseButtonLeft})
-	a.handleMessageRowMouseLeave(rid, "$m39", core.MouseEvent{PressedButton: core.MouseButtonLeft})
-	a.handleMessageRowMouseEnter(nil, rid, "$m30", core.MouseEvent{PressedButton: core.MouseButtonLeft})
+	f := app.TouchWith("id:chat-timeline-scroll", p39, mouse)
+	f.Move(p38)
+	f.Lift()
 	if a.hasSelectedMessages() {
 		t.Fatalf("expected no messages selected during animated jump, got %d", a.selectedMessageCount())
 	}
@@ -309,10 +340,12 @@ func TestProgrammaticScrollSuppressesLongClickSelection(t *testing.T) {
 
 	// 2. Holding left-click on a message when an instant programmatic jump runs
 	// clears the pending press so rows crossing under the cursor are not selected.
-	a.handleMessageRowMouseDown(rid, "$m20", core.MouseButtonEvent{Button: core.MouseButtonLeft})
+	p20 := pointForText("Message 20")
+	f = app.TouchWith("id:chat-timeline-scroll", p20, mouse)
 	a.chatView.ScrollToIndexAt(0, 0, 0, false, false)
-	a.handleMessageRowMouseLeave(rid, "$m20", core.MouseEvent{PressedButton: core.MouseButtonLeft})
-	a.handleMessageRowMouseEnter(nil, rid, "$m2", core.MouseEvent{PressedButton: core.MouseButtonLeft})
+	app.Advance(0)
+	f.Move(core.Point{X: p20.X, Y: 40})
+	f.Lift()
 	if a.hasSelectedMessages() {
 		t.Fatalf("expected no messages selected across programmatic jump, got %d", a.selectedMessageCount())
 	}
@@ -320,9 +353,10 @@ func TestProgrammaticScrollSuppressesLongClickSelection(t *testing.T) {
 
 	// 3. Normal drag-to-select with edge auto-scroll (NudgeScroll) still scrolls
 	// and selects messages beyond the current view.
-	a.handleMessageRowMouseDown(rid, "$m0", core.MouseButtonEvent{Button: core.MouseButtonLeft})
-	a.handleMessageRowMouseLeave(rid, "$m0", core.MouseEvent{PressedButton: core.MouseButtonLeft})
-	a.handleMessageRowMouseEnter(nil, rid, "$m1", core.MouseEvent{PressedButton: core.MouseButtonLeft})
+	p0 := pointForText("Message 0")
+	p1 := pointForText("Message 1")
+	f = app.TouchWith("id:chat-timeline-scroll", p0, mouse)
+	f.Move(p1)
 	if !a.selection.dragging() || a.selectedMessageCount() != 2 {
 		t.Fatalf("expected drag selection active with 2 messages, active=%v count=%d", a.selection.dragging(), a.selectedMessageCount())
 	}
@@ -336,8 +370,9 @@ func TestProgrammaticScrollSuppressesLongClickSelection(t *testing.T) {
 	if a.chatView.IsProgrammaticScrolling() {
 		t.Fatal("expected NudgeScroll not to mark IsProgrammaticScrolling()")
 	}
-	a.handleMessageRowMouseEnter(nil, rid, "$m10", core.MouseEvent{PressedButton: core.MouseButtonLeft})
-	a.handleMessageRowMouseUp(core.MouseButtonEvent{Button: core.MouseButtonLeft})
+	app.Advance(0)
+	f.Move(pointForText("Message 10"))
+	f.Lift()
 	if a.selectedMessageCount() != 11 {
 		t.Fatalf("expected 11 selected messages after edge-scroll drag, got %d", a.selectedMessageCount())
 	}
@@ -449,43 +484,41 @@ func TestMessageSelectionDragBackToMedia(t *testing.T) {
 		for _, width := range []core.Points{320, 1080} {
 			t.Run(fmt.Sprintf("%s/%v", msgType, width), func(t *testing.T) {
 				a, app := newMediaSelectionTestApp(t, width, msgType, 100, 1)
-				const row = "id:message-row >> nth=0"
-				size := app.Find(row).Bounds().Size
-				blank := core.Point{X: size.Width - 40, Y: size.Height / 2}
-				// nsgo reports mouse buttons and presses separately.
-				pressBlank := func() func() {
-					app.MouseDownAt(row, blank, core.MouseButtonLeft)
-					press := app.TouchWith(row, blank, core.PointerState{Pointer: core.PointerMouse})
-					return func() {
-						app.MouseUpAt(row, blank, core.MouseButtonLeft)
-						press.Lift()
+				scrollBox := app.Find("id:chat-timeline-scroll").Bounds()
+				inScroll := func(b core.Bounds) core.Point {
+					return core.Point{
+						X: b.Origin.X - scrollBox.Origin.X + b.Size.Width/2,
+						Y: b.Origin.Y - scrollBox.Origin.Y + b.Size.Height/2,
 					}
 				}
-				release := pressBlank()
+				mediaPt := inScroll(app.Find("id:message-media").Bounds())
+				row1Pt := inScroll(app.Find("id:message-row >> nth=1").Bounds())
+				mouse := core.PointerState{Pointer: core.PointerMouse}
 
-				// Headless Hover omits the held button on enter and leave.
-				rid := a.selectedRoom.Get()
-				move := core.MouseEvent{PressedButton: core.MouseButtonLeft}
-				a.handleMessageRowMouseLeave(rid, "$img", move)
-				a.handleMessageRowMouseEnter(nil, rid, "$text", move)
-				app.Advance(0)
+				// Start directly on the media, expand to $text, shrink back onto
+				// the media itself, and release: $img must stay selected and not open lightbox.
+				f := app.TouchWith("id:chat-timeline-scroll", mediaPt, mouse)
+				f.Move(row1Pt)
 				if a.selectedMessageCount() != 2 {
 					t.Fatalf("drag to adjacent row: %v", a.selection.messagesUntracked())
 				}
-				a.handleMessageRowMouseLeave(rid, "$text", move)
-				a.handleMessageRowMouseEnter(nil, rid, "$img", move)
-				app.Advance(0)
+				f.Move(mediaPt)
 				if a.selectedMessageCount() != 1 || !a.isMessageSelected("$img") {
 					t.Fatalf("drag back to media: %v", a.selection.messagesUntracked())
 				}
-				release()
+				f.Lift()
 				app.Settle()
 				if a.selectedMessageCount() != 1 || !a.isMessageSelected("$img") || a.selection.dragging() {
 					t.Fatalf("release over media: %v, dragging=%v", a.selection.messagesUntracked(), a.selection.dragging())
 				}
+				if a.lightbox.GetUntracked() != nil {
+					t.Fatal("releasing selection drag over media unexpectedly opened lightbox")
+				}
 				app.Find("id:message-selection-header >> text:1 selected")
-				release = pressBlank()
-				release()
+
+				// A new stationary click on the media row cleanly deselects it.
+				f = app.TouchWith("id:chat-timeline-scroll", mediaPt, mouse)
+				f.Lift()
 				app.Settle()
 				if a.hasSelectedMessages() {
 					t.Fatal("a new click should deselect the media row")
@@ -1085,5 +1118,171 @@ func TestTouchHoldLeavesTextUnselected(t *testing.T) {
 	app.SelectText(body, text)
 	if !app.Exists(bar) {
 		t.Fatal("the text of a selected message cannot be selected")
+	}
+}
+
+func TestLongTouchOnReplySnippetOpensOnlyReplyMenu(t *testing.T) {
+	const rid = id.RoomID("!replyhold:example.org")
+	t0 := time.Date(2026, 12, 9, 14, 30, 0, 0, time.UTC)
+	st := state.NewStore()
+	st.WithLock(func(s *state.Store) {
+		s.Account.LoggedIn = true
+		s.Account.Verified = true
+		s.Account.UserID = "@me:example.org"
+		s.Rooms[rid] = &state.Room{ID: rid, Name: "ReplyHold"}
+		s.UpsertMessageLocked(rid, &state.Message{
+			EventID: "$orig", RoomID: rid, Sender: "@alice:example.org", SenderName: "Alice",
+			MsgType: "m.text", Body: "Original replied message", Timestamp: t0,
+		})
+		s.UpsertMessageLocked(rid, &state.Message{
+			EventID: "$reply", RoomID: rid, Sender: "@bob:example.org", SenderName: "Bob",
+			MsgType: "m.text", Body: "Follow-up reply", Timestamp: t0.Add(time.Minute),
+			ReplyTo: &state.ReplyRef{
+				EventID: "$orig", Sender: "@alice:example.org", SenderName: "Alice",
+				Snippet: "Original replied message",
+			},
+		})
+	})
+	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
+	a.SetInitialRoom(rid)
+	app := nsgotest.Start(t, a.Root, nsgotest.Size(390, 780), nsgotest.Environment(core.Environment{
+		Locale: "en-US", OS: core.OSAndroid, Idiom: core.IdiomPhone,
+	}))
+	app.Advance(0)
+	if a.isSinglePane() {
+		a.activePane.Set(paneChat)
+		app.Settle()
+	}
+
+	replySnippet := "label:Jump to replied message"
+	f := app.Touch(replySnippet, core.Point{X: 16, Y: 8})
+	f.Hold(500 * time.Millisecond)
+	f.Lift()
+	app.Advance(0)
+
+	if !app.Exists("role:menu") {
+		t.Fatal("long touch on reply snippet did not open replied-to message context menu")
+	}
+	if a.hasSelectedMessages() {
+		t.Fatalf("long touch on reply snippet must not also enter selection mode: selected=%v", a.selection.messagesUntracked())
+	}
+}
+
+func TestClickAndTapOnLargeSelectedTextDeselects(t *testing.T) {
+	const rid = id.RoomID("!largetextsel:example.org")
+	t0 := time.Date(2026, 12, 9, 14, 30, 0, 0, time.UTC)
+	longPlain := strings.Repeat("Plain paragraph sentence with many words. ", 12)
+	longRichPlain := strings.Repeat("Rich paragraph sentence with emphasis. ", 10)
+	longRichHTML := "<p>" + strings.Repeat("Rich paragraph <b>sentence</b> with <em>emphasis</em>. ", 10) + "</p>"
+	st := state.NewStore()
+	st.WithLock(func(s *state.Store) {
+		s.Account.LoggedIn = true
+		s.Account.Verified = true
+		s.Account.UserID = "@me:example.org"
+		s.Rooms[rid] = &state.Room{ID: rid, Name: "LargeText"}
+		s.UpsertMessageLocked(rid, &state.Message{
+			EventID: "$plain", RoomID: rid, Sender: "@alice:example.org", SenderName: "Alice",
+			MsgType: "m.text", Body: longPlain, Timestamp: t0,
+		})
+		s.UpsertMessageLocked(rid, &state.Message{
+			EventID: "$rich", RoomID: rid, Sender: "@bob:example.org", SenderName: "Bob",
+			MsgType: "m.text", Body: longRichPlain, FormattedBody: longRichHTML, Timestamp: t0.Add(time.Minute),
+		})
+	})
+
+	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
+	a.SetInitialRoom(rid)
+	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 640), nsgotest.Environment(core.Environment{
+		Locale: "en-US", OS: core.OSLinux, Idiom: core.IdiomDesktop,
+	}))
+	app.Settle()
+
+	scrollBox := app.Find("id:chat-timeline-scroll").Bounds()
+	centerInScroll := func(b core.Bounds) core.Point {
+		return core.Point{X: b.Origin.X - scrollBox.Origin.X + b.Size.Width/2, Y: b.Origin.Y - scrollBox.Origin.Y + b.Size.Height/2}
+	}
+	bodies := app.Query("id:message-body")
+	if len(bodies) < 2 {
+		t.Fatalf("expected 2 message bodies, got %d", len(bodies))
+	}
+	plainCenter := centerInScroll(bodies[0].Bounds())
+	richCenter := centerInScroll(bodies[1].Bounds())
+	mouse := core.PointerState{Pointer: core.PointerMouse}
+
+	// 1. Desktop mouse click directly in the middle of a large rich-text selected message deselects it.
+	a.startMessageSelection(nil, "$plain")
+	a.toggleMessageSelection("$rich")
+	app.Settle()
+	f := app.TouchWith("id:chat-timeline-scroll", richCenter, mouse)
+	f.Lift()
+	app.Settle()
+	if a.isMessageSelected("$rich") {
+		t.Fatal("desktop click on large rich text failed to deselect $rich")
+	}
+
+	// 2. Desktop mouse click directly in the middle of a large plain-text selected message deselects it.
+	f = app.TouchWith("id:chat-timeline-scroll", plainCenter, mouse)
+	f.Lift()
+	app.Settle()
+	if a.hasSelectedMessages() {
+		t.Fatal("desktop click on large plain text failed to deselect $plain")
+	}
+
+	// 3. Touch tap directly on large rich and plain text of selected messages deselects them
+	// without opening the message context menu when leaving selection mode.
+	a.startMessageSelection(nil, "$plain")
+	a.toggleMessageSelection("$rich")
+	app.Settle()
+	f = app.Touch("id:chat-timeline-scroll", richCenter)
+	f.Lift()
+	app.Settle()
+	if a.isMessageSelected("$rich") {
+		t.Fatal("touch tap on large rich text failed to deselect $rich")
+	}
+	f = app.Touch("id:chat-timeline-scroll", plainCenter)
+	f.Lift()
+	app.Settle()
+	if a.hasSelectedMessages() {
+		t.Fatal("touch tap on large plain text failed to deselect $plain")
+	}
+	if app.Exists("role:menu") {
+		t.Fatal("tapping last selected message to exit selection unexpectedly opened context menu")
+	}
+}
+
+func TestTouchHoldDragBackOntoPictureKeepsSelected(t *testing.T) {
+	a, app := newMediaSelectionTestApp(t, 390, "m.image", 100, 1)
+	scrollBox := app.Find("id:chat-timeline-scroll").Bounds()
+	inScroll := func(b core.Bounds) core.Point {
+		return core.Point{
+			X: b.Origin.X - scrollBox.Origin.X + b.Size.Width/2,
+			Y: b.Origin.Y - scrollBox.Origin.Y + b.Size.Height/2,
+		}
+	}
+	mediaPt := inScroll(app.Find("id:message-media").Bounds())
+	textRowPt := inScroll(app.Find("id:message-row >> nth=1").Bounds())
+
+	// Long-press on $img's picture, drag down to $text (2 selected), drag back
+	// onto the picture (1 selected), and lift finger: $img must remain selected.
+	f := app.Touch("id:chat-timeline-scroll", mediaPt)
+	app.Advance(500 * time.Millisecond)
+	if !a.isMessageSelected("$img") || a.selectedMessageCount() != 1 {
+		t.Fatalf("after hold on picture: selected=%v", a.selection.messagesUntracked())
+	}
+	f.Move(textRowPt)
+	if a.selectedMessageCount() != 2 {
+		t.Fatalf("after expanding to $text: selected=%v", a.selection.messagesUntracked())
+	}
+	f.Move(mediaPt)
+	if a.selectedMessageCount() != 1 || !a.isMessageSelected("$img") {
+		t.Fatalf("after shrinking back onto picture: selected=%v", a.selection.messagesUntracked())
+	}
+	f.Lift()
+	app.Settle()
+	if a.selectedMessageCount() != 1 || !a.isMessageSelected("$img") || a.selection.dragging() {
+		t.Fatalf("lifting finger on picture deselected message: selected=%v dragging=%v", a.selection.messagesUntracked(), a.selection.dragging())
+	}
+	if a.lightbox.GetUntracked() != nil {
+		t.Fatal("lifting finger on picture after selection drag unexpectedly opened lightbox")
 	}
 }

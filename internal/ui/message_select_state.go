@@ -5,10 +5,31 @@ package ui
 
 import (
 	"maps"
+	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"maunium.net/go/mautrix/id"
 )
+
+type selectionTouchState struct {
+	active        bool
+	fingerID      int
+	pointer       core.PointerKind
+	anchor        id.EventID
+	start         core.Point
+	startTime     time.Duration
+	holdDelay     time.Duration
+	inSelection   bool
+	wasSelected   bool
+	onText        bool
+	hadTextSel    bool
+	noDrag        bool
+	movedPastSlop bool
+	dragged       bool
+	holdFired     bool
+	holding       bool // true from hold-fire until finger lifts (blocks delayed iOS text selection)
+	lastPageY     core.Points
+}
 
 // messageSelection holds the selected messages and the press or drag that is
 // selecting them. The zero value, before the interface starts, selects
@@ -18,6 +39,14 @@ type messageSelection struct {
 	msgs *core.Signal[map[id.EventID]bool]
 	on   *core.Signal[bool]
 	drag DragSelectController[id.EventID]
+
+	touch          selectionTouchState
+	holdTimer      *scopeTimer
+	claimedHoldID  int
+	hasClaimedHold bool
+	textTouchID    int
+	hasTextTouch   bool
+	activeTextRef  *core.Ref
 }
 
 func newMessageSelection(cx *core.Scope) messageSelection {
@@ -68,6 +97,7 @@ func (s *messageSelection) clear() {
 	if s.back != nil {
 		s.back.Set(0)
 	}
+	s.resetTouch()
 	s.drag.reset("")
 	if len(s.messagesUntracked()) > 0 {
 		s.set(nil)
@@ -104,24 +134,6 @@ func (s *messageSelection) start(evID id.EventID) {
 	s.set(map[id.EventID]bool{evID: true})
 }
 
-func (s *messageSelection) press(evID id.EventID) { s.drag.Press(evID) }
-
-func (s *messageSelection) clearPress() { s.drag.ClearPress() }
-
-func (s *messageSelection) leavePressed(evID id.EventID) { s.drag.LeavePressed(evID) }
-
-func (s *messageSelection) armedAnchor(evID id.EventID) id.EventID {
-	anchor, ok := s.drag.ArmedAnchor(evID)
-	if !ok {
-		return ""
-	}
-	return anchor
-}
-
-func (s *messageSelection) startArmedDrag() {
-	s.drag.beginArmedDrag(s.messagesUntracked())
-}
-
 func (s *messageSelection) beginDrag(evID id.EventID) {
 	s.drag.BeginDrag(evID, s.messagesUntracked())
 }
@@ -148,3 +160,58 @@ func (s *messageSelection) scrollStep(gen uint64) (core.Points, bool) {
 }
 
 func (s *messageSelection) stopScroll() { s.drag.stopScroll() }
+
+func (s *messageSelection) claimTouchHold(fingerID int) {
+	s.claimedHoldID = fingerID
+	s.hasClaimedHold = true
+}
+
+func (s *messageSelection) takeClaimedHold(fingerID int) bool {
+	if !s.hasClaimedHold {
+		return false
+	}
+	matched := s.claimedHoldID == fingerID
+	s.hasClaimedHold = false
+	return matched
+}
+
+func (s *messageSelection) markTextTouch(fingerID int) {
+	s.textTouchID = fingerID
+	s.hasTextTouch = true
+}
+
+func (s *messageSelection) takeTextTouch(fingerID int) bool {
+	if !s.hasTextTouch {
+		return false
+	}
+	matched := s.textTouchID == fingerID
+	s.hasTextTouch = false
+	return matched
+}
+
+func (s *messageSelection) noteTextSelection(ref *core.Ref, text string) {
+	if text != "" {
+		s.activeTextRef = ref
+		return
+	}
+	if s.activeTextRef == ref {
+		s.activeTextRef = nil
+	}
+}
+
+func (s *messageSelection) hasTextSelection() bool { return s.activeTextRef != nil }
+
+func (s *messageSelection) isTouchHolding() bool { return s.touch.holding }
+
+func (s *messageSelection) cancelHold() {
+	if s.holdTimer != nil {
+		s.holdTimer.Cancel()
+	}
+}
+
+func (s *messageSelection) resetTouch() {
+	s.cancelHold()
+	s.touch = selectionTouchState{}
+	s.hasClaimedHold = false
+	s.hasTextTouch = false
+}

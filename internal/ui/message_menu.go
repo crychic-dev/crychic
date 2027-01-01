@@ -293,6 +293,11 @@ func (a *App) adwMessageContextMenu(
 	)
 	normalItems = append(normalItems, items...)
 
+	menuTrigger := trigger
+	if !noLongPress {
+		menuTrigger = a.claimContextMenuTouchHold(trigger)
+	}
+
 	return core.Group{
 		base.ContextMenu{
 			Open:                menuOpen.Get,
@@ -306,6 +311,7 @@ func (a *App) adwMessageContextMenu(
 			},
 			OnOpenChange: func(open bool, r base.Reason) {
 				if open {
+					a.selection.cancelHold()
 					m := msgAt()
 					if m != nil && m.IsIgnored {
 						return
@@ -344,7 +350,7 @@ func (a *App) adwMessageContextMenu(
 					Transition:   motionTransitionPopover(),
 				}
 			},
-			Trigger: trigger,
+			Trigger: menuTrigger,
 			Children: []core.Node{
 				core.Show{
 					When: selectionMenu.Get,
@@ -916,14 +922,13 @@ func (a *App) adwReactionPillContextMenu(
 			},
 			OnContextMenu: func(core.ContextMenuEvent) { openMenu() },
 			OnTouch: func(e core.TouchEvent) {
+				a.suppressSelectionTouchHold(e)
 				if len(e.Touches) == 0 {
-					a.reactionPillTouchActive = false
 					hold.Cancel()
 					return
 				}
 				isTouch := e.Touches[0].Pointer == core.PointerTouch || core.Untracked(cx, func() bool { return touchInput(cx) })
 				if !isTouch {
-					a.reactionPillTouchActive = false
 					hold.Cancel()
 					return
 				}
@@ -931,7 +936,6 @@ func (a *App) adwReactionPillContextMenu(
 				switch e.Phase {
 				case core.TouchStart:
 					hold.Cancel()
-					a.reactionPillTouchActive = true
 					if len(e.Touches) != 1 {
 						return
 					}
@@ -946,7 +950,6 @@ func (a *App) adwReactionPillContextMenu(
 						hold.Cancel()
 					}
 				default:
-					a.reactionPillTouchActive = false
 					hold.Cancel()
 				}
 			},

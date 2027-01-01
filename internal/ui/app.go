@@ -157,9 +157,6 @@ type App struct {
 	pendingOps *keyedValues[accountRoomKey, int]
 	// messageOps counts in-flight pins, reaction toggles and resends.
 	messageOps *keyedValues[messageOp, int]
-	// reactionPillTouchActive is set while a touch started on a reaction pill so
-	// the enclosing message row does not also arm its long-touch selection timer.
-	reactionPillTouchActive bool
 
 	// voicePlay plays voice messages; made on first use.
 	voicePlay *voicePlayer

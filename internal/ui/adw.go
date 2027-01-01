@@ -862,6 +862,7 @@ func (a *App) adwContextMenu(style core.Style, onOpenChange func(bool, base.Reas
 		OnOpenChange: func(open bool, reason base.Reason) {
 			consumeOutside = open && reason == base.ReasonLongPress
 			if open {
+				a.selection.cancelHold()
 				if rcx := a.chatRootScope(); rcx != nil {
 					mobile.PlayHaptic(rcx, mobile.HapticHeavy)
 				}
@@ -873,7 +874,7 @@ func (a *App) adwContextMenu(style core.Style, onOpenChange func(bool, base.Reas
 		StartingStyle:  menuEnterStyle(motionFromAbove),
 		EndingStyle:    menuExitStyle(),
 		PopupStyleFunc: a.adwMenuPopupStyle,
-		Trigger:        trigger,
+		Trigger:        a.claimContextMenuTouchHold(trigger),
 		Children:       items,
 	}
 }
