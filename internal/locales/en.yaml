@@ -399,6 +399,8 @@ spaceMarkedRead: Marked as read
 spaceMarkReadPartial: "{count, plural, one {Could not mark # room as read} other {Could not mark # rooms as read}}"
 spaceMarkReadFailed: "Could not mark as read: {err}"
 roomOpen: Open Room
+roomOpenWindow: Open in new window
+roomKeepOnTop: Keep on top
 roomDetails: Room Details
 roomLeave: Leave Room
 roomCopyAddress: Copy Address

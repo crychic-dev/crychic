@@ -43,6 +43,7 @@ type appMenuFlags struct {
 	notifyOn, notifyBlocked   bool
 	checkUpdates, addAccount  bool
 	room                      appMenuRoom
+	roomUI                    *App
 }
 
 // appMenuState is what the application and Dock menus show. The menus are
@@ -68,13 +69,24 @@ func (a *App) readAppMenuState(cx *core.Scope) appMenuState {
 			active: sum.Active, locked: sum.Locked,
 		})
 	}
+	s.roomUI = a
+	if cx.Env().OS() == core.OSMacOS {
+		// The native menu bar is shared by every macOS window.
+		for _, w := range a.windows.Items() {
+			if w.role == chatWindow && w.focused() {
+				if p := w.activeChat.Get(); p != nil {
+					s.roomUI = p.ui
+				}
+			}
+		}
+	}
 	s.workspace = a.workspaceShown() && !a.addingAccount.Get()
-	if !s.workspace {
+	if !s.workspace && s.roomUI == a {
 		return s
 	}
 	s.guest = a.isGuestAccount()
-	s.threads = a.threadsSupported()
-	s.room = a.readAppMenuRoom(a.selectedRoom.Get())
+	s.threads = s.roomUI.threadsSupported()
+	s.room = s.roomUI.readAppMenuRoom(s.roomUI.selectedRoom.Get())
 	return s
 }
 
@@ -138,13 +150,11 @@ type appMenu struct {
 	s   appMenuState
 }
 
-// run brings the main window forward before fn, as a Dock or Jump List
+// run brings the command’s window forward before fn, as a Dock or Jump List
 // item may be chosen while the window hides in the tray.
 func (m appMenu) run(fn func()) func() {
 	return func() {
-		if w := desktop.MainWindow(m.cx); w != nil {
-			w.Focus()
-		}
+		m.a.window.Focus()
 		fn()
 	}
 }
@@ -251,6 +261,7 @@ func (m appMenu) fileItems() []desktop.MenuItem {
 }
 
 func (m appMenu) editItems() []desktop.MenuItem {
+	m.a = m.s.roomUI
 	r := m.s.room
 	return []desktop.MenuItem{
 		{Role: desktop.MenuUndo},
@@ -292,7 +303,8 @@ func (m appMenu) viewItems() []desktop.MenuItem {
 }
 
 func (m appMenu) roomItems() []desktop.MenuItem {
-	cx, a, r := m.cx, m.a, m.s.room
+	m.a = m.s.roomUI
+	cx, a, r := m.a.cx, m.a, m.s.room
 	rid, off := r.id, !r.joined
 	toggle := func(on bool, t roomToggle) desktop.MenuItem {
 		label := t.onLabel(cx)

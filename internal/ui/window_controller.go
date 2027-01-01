@@ -16,6 +16,7 @@ type windowRole uint8
 const (
 	mainWindow windowRole = iota
 	secondaryWindow
+	chatWindow
 )
 
 // WindowController owns presentation for one mounted window, including
@@ -31,6 +32,7 @@ type WindowController struct {
 	activeChat    *core.Signal[*ChatPane]
 	feedbackState
 	fileDragOver *core.Signal[bool]
+	floating     *core.Signal[bool]
 }
 
 func (w *WindowController) visible() bool {
@@ -91,6 +93,9 @@ func (a *App) mountWindow(cx *core.Scope, role windowRole) *WindowController {
 		a.trackWindowFrame(cx)
 	}
 	a.windows.Set(w)
+	if role != mainWindow {
+		cx.Cleanup(a.secondaryClosed)
+	}
 	cx.Cleanup(func() {
 		a.windows.Delete(w.windowID)
 		if role == mainWindow {

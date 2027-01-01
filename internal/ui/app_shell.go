@@ -225,6 +225,10 @@ func (a *App) deselectRoom() {
 }
 
 func (a *App) selectRoom(roomID id.RoomID) {
+	if a.detachedChat() && roomID != a.selectedRoom.GetUntracked() {
+		a.openRoom(roomID)
+		return
+	}
 	a.showRoom(roomID, nil)
 }
 
@@ -580,6 +584,15 @@ func (a *App) resolveBack(cx *core.Scope) backAction {
 	if a.chatView != nil && a.chatView.CanJumpBack() {
 		return backAction{run: func() { a.chatView.JumpBack() }}
 	}
+	if a.detachedChat() {
+		if a.rightPane.GetUntracked() == "thread" {
+			return backAction{run: a.closeThread}
+		}
+		if a.rightPane.GetUntracked() != "" {
+			return backAction{run: func() { a.rightPane.Set("") }}
+		}
+		return backAction{}
+	}
 	if a.selectedRoom != nil && a.selectedRoom.GetUntracked() != "" {
 		return backAction{preview: previewPane, run: a.deselectRoom}
 	}
@@ -610,6 +623,9 @@ func (a *App) workspaceView(cx *core.Scope) core.Node {
 	// content clear of them. Both panes live in core.Holders so resizing across
 	// the single-pane breakpoint preserves scroll position, drafts, and focus.
 	leftShellHolder := core.NewHolder(cx, func(cx *core.Scope) core.Node {
+		if a.detachedChat() {
+			return nil
+		}
 		leftShellRef := new(core.Ref)
 		animateLayoutOnToggle(cx, leftShellRef, a.isSpaceRailCollapsed, func() struct{} { return struct{}{} }, motionPaneLayoutAnim)
 		return core.View{
@@ -723,6 +739,9 @@ func (a *App) workspaceView(cx *core.Scope) core.Node {
 		},
 	)
 
+	if a.detachedChat() {
+		leftHandle = nil
+	}
 	rightResizing := core.NewSignal(cx, false)
 	lastRightPane := core.NewSignal(cx, "members")
 	cx.Effect(func() {
@@ -762,7 +781,7 @@ func (a *App) workspaceView(cx *core.Scope) core.Node {
 	)
 
 	return core.Show{
-		When: a.isSinglePane,
+		When: func() bool { return !a.detachedChat() && a.isSinglePane() },
 		// Single-pane (mobile / narrow): animated push/pop navigation (no resize handles)
 		Then: func(cx *core.Scope) core.Node {
 			return a.pushPopStack(
@@ -980,7 +999,7 @@ func (a *App) rightSidebar(cx *core.Scope, activePane *core.Signal[string]) core
 }
 
 func (a *App) toastOverlay(root *core.Scope) core.Node {
-	active := func() bool { return a.toastText.Get() != "" || a.exitReport.Get() != nil }
+	active := func() bool { return a.toastText.Get() != "" || a.exitReport != nil && a.exitReport.Get() != nil }
 	return animatedPresence(root, active, toastMotion(), func(cx *core.Scope, animated *core.AnimatedStyle) core.Node {
 		// Latch the last shown content so a dismissing toast fades out
 		// with its final text/actions instead of collapsing on frame 0.

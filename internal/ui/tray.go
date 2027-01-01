@@ -11,22 +11,13 @@ import (
 	"crychic/internal/locales"
 )
 
-// InstallTray adds the tray icon and, while the icon shows, hides the main
-// window to it on close instead of quitting.
+// InstallTray binds desktop lifecycle after SetMainView has created the native window.
 func (a *App) InstallTray(cx *core.Scope) {
 	mainWindow := desktop.MainWindow(cx)
+	a.bindDesktopLifecycle(cx, mainWindow)
 	opts := desktop.TrayOptions{
 		Tooltip: locales.AppName(cx),
-		OnClick: func() {
-			if mainWindow == nil || mainWindow.Closed() {
-				return
-			}
-			if mainWindow.Visible() && cx.Env().Lifecycle() != core.LifecycleBackground {
-				mainWindow.Hide()
-			} else {
-				mainWindow.Focus()
-			}
-		},
+		OnClick: mainWindow.Focus,
 		Menu: func() []desktop.MenuItem {
 			if a.IsStartupDowngraded() {
 				return []desktop.MenuItem{
@@ -90,6 +81,7 @@ func (a *App) InstallTray(cx *core.Scope) {
 		opts.Icon = assets.TrayColorIcon(initial)
 	}
 	tray := desktop.NewTray(cx, opts)
+	a.tray = tray
 	if cx.Env().OS() != core.OSLinux {
 		last := initial
 		template := cx.Env().OS() == core.OSMacOS
@@ -109,28 +101,4 @@ func (a *App) InstallTray(cx *core.Scope) {
 	if root := a.chatRootScope(); root != nil {
 		a.watchTrayStatus(root)
 	}
-
-	// On macOS, keep the app out of the Dock and app switcher while the main
-	// window is hidden to the tray, and restore it whenever any entry point
-	// shows the window again.
-	if mainWindow != nil && cx.Env().OS() == core.OSMacOS {
-		dockVisible := true
-		cx.Effect(func() {
-			visible := mainWindow.Visible()
-			if mainWindow.Closed() || visible == dockVisible {
-				return
-			}
-			dockVisible = visible
-			desktop.SetDockVisible(cx, visible)
-		})
-	}
-
-	// Without a visible icon, as on GNOME without AppIndicator support, a
-	// hidden window could not be brought back, so closing still quits.
-	mainWindow.OnClosing(cx, func(c *desktop.WindowClosing) {
-		if tray.Visible() && !a.IsStartupDowngraded() {
-			c.Cancel()
-			mainWindow.Hide()
-		}
-	})
 }

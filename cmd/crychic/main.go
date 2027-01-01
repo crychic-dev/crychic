@@ -305,7 +305,7 @@ func main() {
 	if stopSignals != nil {
 		stopSignals()
 	}
-	if initErr == nil && app != nil && !app.IsStartupDowngraded() {
+	if mobile && initErr == nil && app != nil && !app.IsStartupDowngraded() {
 		app.SnapshotActiveAnchor()
 	}
 	bg.share(nil, nil, nil)
@@ -368,7 +368,7 @@ func quitOnSignal(cx *core.Scope, log zerolog.Logger) func() {
 		case sig := <-ch:
 			signal.Stop(ch)
 			log.Info().Stringer("signal", sig).Msg("Received termination signal, quitting")
-			cx.Post(cx.Quit)
+			cx.Post(func() { desktop.RequestQuit(cx) })
 		case <-done:
 		}
 	}()

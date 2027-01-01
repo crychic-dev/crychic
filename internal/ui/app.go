@@ -167,6 +167,7 @@ func NewApp(dirs config.Dirs, prefsStore *config.PrefsStore, store *state.Store)
 		accountWorkspace:  newAccountWorkspace(),
 		startupMode:       "ready",
 	}
+	a.mainUI = a
 	a.onSelectSpace = a.selectSpace
 	a.onSelectRoom = a.selectRoom
 	a.onSelectInvite = a.selectInvite

@@ -273,6 +273,8 @@ spaceMarkedRead: 既読にしました
 spaceMarkReadPartial: "{count, plural, other {# 件のルームを既読にできませんでした}}"
 spaceMarkReadFailed: "既読にできませんでした：{err}"
 roomOpen: ルームを開く
+roomOpenWindow: 新しいウィンドウで開く
+roomKeepOnTop: 常に手前に表示
 roomDetails: ルームの詳細
 roomLeave: ルームから退出
 roomCopyAddress: アドレスをコピー

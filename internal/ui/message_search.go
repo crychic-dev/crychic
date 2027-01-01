@@ -110,10 +110,7 @@ func (m *messageSearch) more() {
 
 // openSearchHit shows the message h found in its room.
 func (a *App) openSearchHit(h state.SearchHit) {
-	a.navigateRoom(h.RoomID)
-	if h.EventID != "" {
-		a.jumpToMessage(h.RoomID, h.EventID)
-	}
+	a.routeRoom(roomDestination{roomID: h.RoomID, eventID: h.EventID})
 }
 
 // searchHitSpans is the text of h, with the words searched for in the

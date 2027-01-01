@@ -166,9 +166,14 @@ func (a *App) BindAccountManager(mgr *matrix.AccountManager) {
 			}
 		})
 	})
-	mgr.SetOnSessionExpired(func(_ string, userID id.UserID) {
+	mgr.SetOnSessionExpired(func(accountID string, userID id.UserID) {
 		// The account stays with its data; the status pane offers to sign in again.
 		a.postToApp(func(cx *core.Scope) {
+			for _, p := range a.panes {
+				if p.role == chatWindow && p.ui.activeAccountKey() == accountID {
+					p.window.Close()
+				}
+			}
 			a.notifyStoreChange()
 			label := string(userID)
 			if label == "" {

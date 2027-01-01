@@ -151,7 +151,7 @@ func (a *App) syncUIOnStateChange() {
 func (a *App) initApp(cx *core.Scope) {
 	a.appContext = cx.Context()
 	cx.Cleanup(a.detachAccountManager)
-	a.windows = core.NewCollection(cx, func(w *WindowController) uint64 { return w.windowID }, nil)
+	a.initWindowRegistry(cx)
 	prefs := a.prefsStore.Get()
 	cx.OnMemoryPressure(a.handleMemoryPressure)
 	a.startupState = core.NewSignal(cx, a.startupMode)
@@ -291,9 +291,6 @@ func (a *App) Root(cx *core.Scope) core.Node {
 			"w": width,
 			"h": float32(cx.Env().Window().Height),
 		})
-		if a.allowsRightPane() && a.rightPopup.Get() != "" {
-			a.rightPopup.Set("")
-		}
 	})
 	a.trackKeyboardHeight(cx)
 	a.dismissKeyboardOnNav(cx)
@@ -305,6 +302,15 @@ func (a *App) Root(cx *core.Scope) core.Node {
 		"initial_room":  string(initialRoom),
 	})
 
+	return a.windowSurface(cx, a.rootContent)
+}
+
+func (a *App) windowSurface(cx *core.Scope, content func(*core.Scope) core.Node) core.Node {
+	core.Watch(cx, a.allowsRightPane, func(allowed bool) {
+		if allowed {
+			a.rightPopup.Set("")
+		}
+	})
 	return core.View{
 		Ref: &a.rootViewRef,
 		// Passive observers for the auto-away fallback; they consume nothing
@@ -359,7 +365,7 @@ func (a *App) Root(cx *core.Scope) core.Node {
 					// sizes are read once where the interface writes them.
 					core.Dynamic(func(cx *core.Scope) core.Node {
 						_ = uiScale(cx)
-						return core.Untracked(cx, func() core.Node { return a.rootContent(cx) })
+						return core.Untracked(cx, func() core.Node { return content(cx) })
 					}),
 				},
 			},

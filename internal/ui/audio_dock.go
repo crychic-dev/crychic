@@ -154,13 +154,7 @@ func (a *App) openPlayingAudio() {
 	if m == nil || m.RoomID == "" {
 		return
 	}
-	if src.account != "" && src.account != a.activeAccountKey() && !a.switchAccount(src.account) {
-		return
-	}
-	a.navigateRoom(m.RoomID)
-	if m.EventID != "" {
-		a.jumpToMessage(m.RoomID, m.EventID)
-	}
+	a.routeRoom(roomDestination{accountID: src.account, roomID: m.RoomID, eventID: m.EventID})
 }
 
 // audioDockInfo is the dock's title and room, which open the message.

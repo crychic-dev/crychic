@@ -977,13 +977,7 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 							return core.View{
 								OnPress: func(core.PressEvent) {
 									it := item()
-									if it.AccountID != "" && it.AccountID != a.activeAccountKey() {
-										if !a.switchAccount(it.AccountID) {
-											return
-										}
-									}
-									if it.RoomID != "" {
-										a.openRoom(it.RoomID)
+									if a.routeRoom(roomDestination{accountID: it.AccountID, roomID: it.RoomID}) {
 										a.downloadsOpen.Set(false)
 										a.closeUserDeck()
 									}

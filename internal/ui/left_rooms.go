@@ -95,13 +95,13 @@ func (a *App) leftRoomRow(cx *core.Scope, item func() state.LeftRoom) core.Node 
 	}
 	row := core.View{
 		TestID: "left-room-row",
-		OnPress: func(core.PressEvent) {
+		OnPress: func(e core.PressEvent) {
 			lr := item()
 			if lr.IsSpace {
 				a.openDetails(cx, lr.ID)
 				return
 			}
-			a.openRoom(lr.ID)
+			a.pressRoomRow(cx, e, lr.ID)
 		},
 		StyleFunc: func() core.Style {
 			p := a.roles()
@@ -219,6 +219,10 @@ func (a *App) leftRoomRow(cx *core.Scope, item func() state.LeftRoom) core.Node 
 		core.Style{},
 		nil,
 		row,
+		core.Show{
+			When: func() bool { return !item().IsSpace },
+			Then: func(cx *core.Scope) core.Node { return a.roomWindowMenuItem(cx, func() id.RoomID { return item().ID }) },
+		},
 		a.adwContextMenuItemFunc(lucide.Info, func() string {
 			if item().IsSpace {
 				return locales.SpaceDetails(cx)

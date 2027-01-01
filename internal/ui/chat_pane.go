@@ -114,7 +114,7 @@ func (a *App) initChatPane(cx *core.Scope, accountID string, initialSpace, initi
 
 	a.activePane = core.NewSignal(cx, paneRooms)
 	initialRightPane := ""
-	if prefs.ShowMembers {
+	if prefs.ShowMembers && !a.detachedChat() {
 		initialRightPane = "members"
 	}
 	a.selectedSpace = core.NewSignal(cx, initialSpace)
@@ -171,7 +171,7 @@ func (a *App) mountChatPane(cx *core.Scope, w *WindowController, paneID string, 
 		schemes: a.schemes, headerActions: a.headerActions, composerMarkdownMode: a.composerMarkdownMode,
 		rightSidebarWidth: a.rightSidebarWidth, leftRoomWidth: a.leftRoomWidth, spaceRailCollapsed: a.spaceRailCollapsed,
 		imagePackUploads: a.imagePackUploads, imagePackSubscriptionsPending: a.imagePackSubscriptionsPending,
-		exportJob: a.exportJob, downloadsOpen: a.downloadsOpen,
+		exportJob: a.exportJob, downloadsOpen: a.downloadsOpen, notifyPermission: a.notifyPermission,
 		modalRev: core.NewSignal(cx, uint64(0)), modalState: newModalState(cx),
 	}
 	b.bindChatPane(paneID)
@@ -240,12 +240,24 @@ func (p *ChatPane) mountPane(cx *core.Scope) {
 
 func (a *App) refreshPanes(accountID string) {
 	for _, p := range a.panes {
-		if p.paneID == matrix.MainPaneID || (accountID != "" && p.ui.activeAccountKey() != accountID) {
+		if p.paneID == matrix.MainPaneID {
 			continue
 		}
 		b := p.ui
+		key := b.activeAccountKey()
 		if a.accounts != nil {
-			sess := a.accounts.Session(b.activeAccountKey())
+			sess := a.accounts.Session(key)
+			// Removing an account publishes a change for its successor.
+			if sess == nil && b.detachedChat() {
+				if !a.accounts.IsMigrating() {
+					p.window.Close()
+					a.dropAccountDrafts(key)
+				}
+				continue
+			}
+			if accountID != "" && key != accountID {
+				continue
+			}
 			if sess == nil {
 				b.deselectRoom()
 				b.session = nil
@@ -261,7 +273,15 @@ func (a *App) refreshPanes(accountID string) {
 				b.notifyServiceChanged()
 			}
 		}
+		if b.detachedChat() && (!readAccount(b, loggedInAndVerified) || b.sessionEnded()) {
+			p.window.Close()
+			continue
+		}
 		b.syncUIOnStateChange()
+		if b.detachedChat() && b.selectedRoom.GetUntracked() == "" {
+			p.window.Close()
+			continue
+		}
 		b.notifyStoreChange()
 	}
 }

@@ -252,7 +252,7 @@ func (a *App) roomHeaderContents(cx *core.Scope, currentRoom func() state.Room, 
 			},
 			Children: []core.Node{
 				core.Show{
-					When: func() bool { return a.isSinglePane() && !a.verticalBar.holdsBack() },
+					When: func() bool { return !a.detachedChat() && a.isSinglePane() && !a.verticalBar.holdsBack() },
 					Then: func(cx *core.Scope) core.Node {
 						return a.adwBackButton(cx, func() string { return locales.ChatBackToRooms(cx) }, func() { a.leaveChat() })
 					},
@@ -392,9 +392,16 @@ func (a *App) chatHeaderTitle(cx *core.Scope, currentRoom func() state.Room, nam
 						},
 					},
 					core.Show{
+						When: func() bool { return a.detachedChat() && a.chatWindowAccount() != "" },
+						Then: func(cx *core.Scope) core.Node {
+							return core.Text{ContentFunc: a.chatWindowAccount, MaxLines: 1, EllipsizeMode: core.EllipsizeTail,
+								Style: core.Style{FontSize: uiPt(cx, headerSubSize), Color: theme.ColorTextSecondary}}
+						},
+					},
+					core.Show{
 						When: func() bool {
 							r := currentRoom()
-							return formatRoomSubtitle(matrix.TopicSubtitle(r.Topic, r.TopicHTML)) != ""
+							return !a.detachedChat() && formatRoomSubtitle(matrix.TopicSubtitle(r.Topic, r.TopicHTML)) != ""
 						},
 						Then: func(cx *core.Scope) core.Node {
 							return a.previewTextView(
@@ -468,11 +475,15 @@ func (a *App) chatHeaderActions(cx *core.Scope, barWidth func() core.Points) cor
 		chrome := uiPt(cx, headerBaseChrome)
 		if a.isSinglePane() {
 			chrome = uiPt(cx, headerSinglePaneChrome)
-			if a.verticalBar.holdsBack() {
+			if a.detachedChat() || a.verticalBar.holdsBack() {
 				chrome -= uiPt(cx, headerButtonSize+headerSinglePaneBackGap)
 			}
 		}
-		return headerShownActions(uiScale(cx), len(t.available.Get()), barWidth(), chrome)
+		n := len(t.available.Get())
+		if a.windowMenuAvailable(cx) {
+			return min(n, headerShownActions(uiScale(cx), n+1, barWidth(), chrome))
+		}
+		return headerShownActions(uiScale(cx), n, barWidth(), chrome)
 	})
 	return dragdrop.Area{Children: []core.Node{
 		core.View{
@@ -482,7 +493,7 @@ func (a *App) chatHeaderActions(cx *core.Scope, barWidth func() core.Points) cor
 					return t.slot(cx, core.Untracked(cx, item), false)
 				}),
 				core.Show{
-					When: func() bool { return len(t.folded()) > 0 },
+					When: func() bool { return len(t.folded()) > 0 || a.windowMenuAvailable(cx) },
 					Then: t.overflow,
 				},
 			},
@@ -795,7 +806,7 @@ func (t *headerToolbar) overflow(cx *core.Scope) core.Node {
 	}),
 		core.Each(t.folded, headerActionKey, func(cx *core.Scope, item func() headerAction, _ func() int) core.Node {
 			return t.slot(cx, core.Untracked(cx, item), true)
-		}))
+		}), a.roomWindowMenuItem(cx, a.selectedRoom.Get))
 	menu.Open = t.menuOpen.Get
 	menu.OnOpenChange = func(open bool, _ base.Reason) { t.menuOpen.Set(open) }
 	return dragdrop.Target{

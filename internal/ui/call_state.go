@@ -144,7 +144,9 @@ func (a *App) initCalls(cx *core.Scope) {
 	cx.Cleanup(func() {
 		a.syncRinger(cx, false)
 		a.calls.OnChange(nil)
-		a.calls.Leave()
+		if !a.quitting {
+			a.calls.Leave()
+		}
 	})
 	// KeyHeld tracks one surface. One app observer drives the microphone.
 	cx.Effect(func() {
@@ -236,12 +238,12 @@ func (a *App) callsSupported() bool {
 
 // callStageVisible reports whether the active call's stage is open for roomID.
 func (a *App) callStageVisible(roomID id.RoomID) bool {
-	return a.inCallHere(roomID) && a.callStage != nil && a.callStage.Get() != callStageCollapsed
+	return !a.detachedChat() && a.inCallHere(roomID) && a.callStage != nil && a.callStage.Get() != callStageCollapsed
 }
 
 // callStageExpandedInRoom reports whether roomID's stage fills the main chat pane.
 func (a *App) callStageExpandedInRoom(roomID id.RoomID) bool {
-	return a.inCallHere(roomID) && a.callStage != nil && a.callStage.Get() == callStageExpanded
+	return !a.detachedChat() && a.inCallHere(roomID) && a.callStage != nil && a.callStage.Get() == callStageExpanded
 }
 
 // toggleCallStage collapses an open stage or restores a collapsed one to docked.
@@ -383,6 +385,11 @@ func (a *App) handleHeaderCallAction(cx *core.Scope, roomID id.RoomID) {
 		return
 	}
 	if a.inCallHere(roomID) {
+		if a.detachedChat() {
+			a.mainUI.window.Focus()
+			a.mainUI.openCallRoom()
+			return
+		}
 		a.toggleCallStage()
 		return
 	}
@@ -397,6 +404,13 @@ func (a *App) startCall(cx *core.Scope, roomID id.RoomID) {
 // startCallWithRoute joins or starts roomID's call using an explicit transport route.
 func (a *App) startCallWithRoute(cx *core.Scope, roomID id.RoomID, route calls.CallRoute) {
 	if roomID == "" || a.matrix == nil || a.inCallHere(roomID) {
+		return
+	}
+	if a.detachedChat() {
+		if main := a.focusMain(a.activeAccountKey()); main != nil {
+			main.selectRoom(roomID)
+			main.startCallWithRoute(main.cx, roomID, route)
+		}
 		return
 	}
 	if a.activeCall.Get().Active() {

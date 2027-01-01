@@ -77,12 +77,16 @@ func (a *App) listSelectedRoom() id.RoomID {
 	return rid
 }
 
-// openRoom opens roomID picked from the room list. While its timeline is
+func (a *App) openRoom(roomID id.RoomID) {
+	a.routeRoom(roomDestination{roomID: roomID})
+}
+
+// openRoomHere opens roomID picked from the room list. While its timeline is
 // not in memory, the list highlights roomID at once and the chat pane keeps
 // the open room until the timeline loads or roomOpenHoldMax passes, so the
 // pane never shows an empty timeline that the loaded one replaces a frame
 // later.
-func (a *App) openRoom(roomID id.RoomID) {
+func (a *App) openRoomHere(roomID id.RoomID) {
 	if a.roomOpen.targetUntracked() == roomID {
 		return
 	}
@@ -90,7 +94,7 @@ func (a *App) openRoom(roomID id.RoomID) {
 	if load == nil || a.chatRootScope() == nil ||
 		a.selectedInvite.GetUntracked() != "" || a.selectedRoom.GetUntracked() == roomID ||
 		a.roomTimelineReady(roomID) {
-		a.selectRoom(roomID)
+		a.navigateRoom(roomID)
 		a.requestComposerFocus()
 		return
 	}
@@ -130,7 +134,7 @@ func (a *App) finishOpenRoom(reason string) {
 		return
 	}
 	a.prof.Record(uiprof.ActorUI, "room.open_release", string(rid), map[string]any{"reason": reason})
-	a.selectRoom(rid)
+	a.navigateRoom(rid)
 	a.requestComposerFocus()
 }
 

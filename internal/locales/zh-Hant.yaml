@@ -267,6 +267,8 @@ spaceMarkedRead: 已標記為已讀
 spaceMarkReadPartial: "有 {count} 個房間無法標為已讀"
 spaceMarkReadFailed: "無法標為已讀：{err}"
 roomOpen: 開啟房間
+roomOpenWindow: 在新視窗中開啟
+roomKeepOnTop: 視窗置頂
 roomDetails: 房間詳情
 roomLeave: 離開房間
 roomCopyAddress: 複製地址

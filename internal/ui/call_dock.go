@@ -50,7 +50,7 @@ func (a *App) callBar(cx *core.Scope, layoutScope *core.Ref) core.Node {
 func (a *App) compactChatCallBar(cx *core.Scope, layoutScope *core.Ref) core.Node {
 	failed := func() bool { return a.activeCall.Get().Phase == state.CallFailed }
 	visible := func() bool {
-		if !a.isSinglePane() || a.activePane.Get() != paneChat {
+		if a.detachedChat() || !a.isSinglePane() || a.activePane.Get() != paneChat {
 			return false
 		}
 		st := a.activeCall.Get()

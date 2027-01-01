@@ -161,6 +161,12 @@ func (a *App) startRoomPreview(ch state.SpaceChildRoom, resolve bool) {
 	if d.JoinTarget == "" || a.openKnownRoom(d.ID) {
 		return
 	}
+	if a.detachedChat() {
+		if main := a.focusMain(a.activeAccountKey()); main != nil {
+			main.startRoomPreview(ch, resolve)
+		}
+		return
+	}
 	key := d.ID
 	if key == "" {
 		key = id.RoomID(d.JoinTarget)

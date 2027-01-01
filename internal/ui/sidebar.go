@@ -1168,7 +1168,7 @@ func (a *App) roomRow(cx *core.Scope, item func() state.Room, menuOpen func() bo
 	isSelected := func() bool { return a.listSelectedRoom() == item().ID }
 
 	row := core.View{
-		OnPress: func(core.PressEvent) { a.openRoom(item().ID) },
+		OnPress: func(e core.PressEvent) { a.pressRoomRow(cx, e, item().ID) },
 		StyleFunc: func() core.Style {
 			bg, hoverBG, activeBG := sidebarRowColors(isSelected(), menuOpen())
 			return core.Style{
@@ -1477,6 +1477,7 @@ func (a *App) roomRow(cx *core.Scope, item func() state.Room, menuOpen func() bo
 		),
 		a.adwRoomNotifySubmenu(cx, roomIDFn),
 		a.adwContextMenuSeparator(),
+		a.roomWindowMenuItem(cx, roomIDFn),
 		a.adwContextMenuItemFunc(lucide.Info, func() string { return locales.RoomDetails(cx) }, func() {
 			if rid := item().ID; rid != "" {
 				a.openDetails(cx, rid)

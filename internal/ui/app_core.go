@@ -16,11 +16,10 @@ import (
 
 // AppCore lives for one nsgo.Run, across main-view replacements.
 type AppCore struct {
-	scopeMu      sync.RWMutex
-	appCx        *core.Scope
-	appContext   context.Context
-	nextWindowID uint64
-	windows      *core.Collection[uint64, *WindowController]
+	scopeMu    sync.RWMutex
+	appCx      *core.Scope
+	appContext context.Context
+	windowRegistry
 
 	accounts *matrix.AccountManager
 	// dismissedPins holds the newest pin of each room whose pin bar is hidden.
@@ -84,13 +83,25 @@ func (c *AppCore) postToApp(fn func(*core.Scope)) {
 }
 
 func (c *AppCore) openWindow(opts desktop.WindowOptions, content func(*core.Scope) core.Node) *desktop.Window {
+	if c.quitting {
+		return nil
+	}
 	var window *desktop.Window
 	c.runOnApp(func(cx *core.Scope) { window = desktop.OpenWindow(cx, opts, content) })
 	return window
 }
 
 func (c *AppCore) openPanel(opts desktop.PanelOptions, content func(*core.Scope) core.Node) *desktop.Window {
+	if c.quitting {
+		return nil
+	}
 	var panel *desktop.Window
-	c.runOnApp(func(cx *core.Scope) { panel = desktop.OpenPanel(cx, opts, content) })
+	c.runOnApp(func(cx *core.Scope) {
+		panel = desktop.OpenPanel(cx, opts, content)
+		if _, tracked := c.panels[panel]; panel != nil && !tracked {
+			c.panels[panel] = struct{}{}
+			panel.OnClose(cx, func() { delete(c.panels, panel) })
+		}
+	})
 	return panel
 }

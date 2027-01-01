@@ -130,8 +130,9 @@ func (a *App) paletteRoomCommands(cx *core.Scope, rid id.RoomID, clearCommandPre
 	if joined {
 		pane := func(act headerAction) paletteAction {
 			return namedAction(cx, "room-pane-"+string(act), act.labelIn, act.icon, func() {
-				a.navigateRoom(rid)
-				a.openRightPane(string(act))
+				if target := a.roomForCommand(rid); target != nil {
+					target.openRightPane(string(act))
+				}
 			})
 		}
 		if a.threadsSupported() {
@@ -141,8 +142,9 @@ func (a *App) paletteRoomCommands(cx *core.Scope, rid id.RoomID, clearCommandPre
 			pane(headerMembers),
 			pane(headerAttachments),
 			namedAction(cx, "room-pinned", locales.Messages.ChatAllPinned, lucide.Pin, func() {
-				a.navigateRoom(rid)
-				a.openPinnedMessages()
+				if target := a.roomForCommand(rid); target != nil {
+					target.openPinnedMessages()
+				}
 			}),
 			namedAction(cx, "room-details", locales.Messages.RoomDetails, lucide.Info, func() {
 				a.openDetails(cx, rid)
@@ -219,7 +221,11 @@ func (a *App) paletteCommands(cx *core.Scope) []paletteAction {
 	acts = append(acts,
 		namedAction(cx, "join", locales.Messages.SpaceRailJoin, lucide.Compass, a.openRoomDirectory),
 		namedAction(cx, "theme", locales.Messages.ThemeSwitchMenu, lucide.SunMoon, func() { a.toggleTheme(cx) }),
-		withKeywords(cx, namedAction(cx, "transfers", locales.Messages.SidebarTransfers, lucide.ArrowDownUp, func() { a.downloadsOpen.Set(true) }),
+		withKeywords(cx, namedAction(cx, "transfers", locales.Messages.SidebarTransfers, lucide.ArrowDownUp, func() {
+			if main := a.focusMain(""); main != nil {
+				main.downloadsOpen.Set(true)
+			}
+		}),
 			locales.Messages.AttachDownload, locales.Messages.UploadPickerButton),
 		namedAction(cx, "copy-id", locales.Messages.SidebarCopyMatrixID, lucide.Copy, func() {
 			if uid := a.selfUserID(); uid != "" {

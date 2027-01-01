@@ -579,10 +579,11 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 		roomIDForMembers := d.ID
 		openMembers := func() {
 			closePopup()
-			if a.selectedRoom.Get() != roomIDForMembers {
-				a.navigateRoom(roomIDForMembers)
+			if a.selectedRoom.Get() == roomIDForMembers {
+				a.openRightPane("members")
+			} else if target := a.roomForCommand(roomIDForMembers); target != nil {
+				target.openRightPane("members")
 			}
-			a.openRightPane("members")
 		}
 
 		memberLine := func(cx *core.Scope, showAvatars bool) core.Node {

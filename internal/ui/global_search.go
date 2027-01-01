@@ -68,10 +68,7 @@ func (a *App) openRoomMessageSearch(roomID id.RoomID) {
 
 func (a *App) openGlobalSearchFor(cx *core.Scope, roomID id.RoomID, target paletteTarget, preview *state.SpaceChildRoom) {
 	if roomID != "" {
-		a.navigateRoom(roomID)
-		if target.event != "" {
-			a.jumpToMessage(roomID, target.event)
-		}
+		a.routeRoom(roomDestination{roomID: roomID, eventID: target.event})
 		return
 	}
 	if preview != nil && preview.ID != "" {

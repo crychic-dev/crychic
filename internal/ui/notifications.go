@@ -15,7 +15,6 @@ import (
 	"crychic/internal/matrix/media"
 
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/nsgo-dev/nsgo/desktop"
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
@@ -480,41 +479,26 @@ func (a *App) setNotificationsEnabled(cx *core.Scope, enabled bool) {
 
 func (a *App) handleNotificationPresses(cx *core.Scope) {
 	cx.OnNotificationPress(func(notificationID string) {
-		if w := desktop.MainWindow(cx); w != nil {
-			w.Focus()
-		}
 		if accountID, summary := strings.CutPrefix(notificationID, inboxNotificationPrefix); summary {
-			if accountID == "" || accountID == a.activeAccountKey() || a.switchAccount(accountID) {
-				a.navigateSpace(state.SpaceIDHome)
+			if main := a.focusMain(accountID); main != nil {
+				main.navigateSpace(state.SpaceIDHome)
 			}
 			return
 		}
 		if accountID, roomID, root, ok := parseNotificationID(notificationID); ok {
-			if accountID != "" && accountID != a.activeAccountKey() {
-				if !a.switchAccount(accountID) {
+			d := roomDestination{accountID: accountID, roomID: roomID, threadRoot: root}
+			store := a.store
+			if accountID != "" && a.accounts != nil {
+				sess := a.accounts.Session(accountID)
+				if sess == nil {
 					return
 				}
+				store = sess.Store
 			}
-			if root != "" {
-				a.openThread(roomID, root)
-				return
+			if root == "" {
+				store.WithRLock(func(st *state.Store) { _, d.invite = st.Invites[roomID] })
 			}
-			var inv state.Invite
-			var isInvite bool
-			withInvitesStore(a, func(st *state.Store) {
-				inv, isInvite = st.Invites[roomID]
-			})
-			if isInvite {
-				if !inv.IsSpace {
-					cur := a.selectedSpace.Get()
-					if cur != state.SpaceIDHome && (cur != state.SpaceIDDMs || !inv.IsDirect) {
-						a.navigateSpace(state.SpaceIDHome)
-					}
-				}
-				a.navigateInvite(roomID)
-				return
-			}
-			a.openRoom(roomID)
+			a.routeRoom(d)
 		}
 	})
 	cx.OnNotificationAction(func(r core.NotificationResponse) {

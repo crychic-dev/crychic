@@ -755,13 +755,10 @@ func (a *App) openResolvedRoomTarget(cx *core.Scope, r resolvedRoomPill, eventID
 		a.detailsRoom.Set("")
 	}
 	if r.known && r.roomID != "" {
-		switch {
-		case r.isSpace && !r.left:
+		if r.isSpace && !r.left {
 			a.navigateSpace(r.roomID)
-		case eventID != "":
-			a.jumpToMessage(r.roomID, eventID)
-		default:
-			a.navigateRoom(r.roomID)
+		} else {
+			a.routeRoom(roomDestination{roomID: r.roomID, eventID: eventID})
 		}
 		return
 	}
