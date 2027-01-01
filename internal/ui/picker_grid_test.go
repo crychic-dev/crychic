@@ -138,9 +138,9 @@ func TestPickerGridColumnSpan(t *testing.T) {
 		cols, extra int
 		isHeader    func(int) bool
 	}{
-		{"unicode", 36, 2, 8, 4, func(i int) bool { return unicodeItems[i].isHeader }},
-		{"inline", 40, 2, 7, 3, isPackHeader},
-		{"sticker", 72, 4, 4, 1, isPackHeader},
+		{"unicode", emojiPickerTileBase, emojiPickerTileGap, emojiPickerCols, emojiPickerExtraCols, func(i int) bool { return unicodeItems[i].isHeader }},
+		{"inline", emojiPickerTileBase, emojiPickerTileGap, emojiPickerCols, emojiPickerExtraCols, isPackHeader},
+		{"sticker", stickerPickerTileBase, stickerPickerTileGap, stickerPickerCols, stickerPickerExtraCols, isPackHeader},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			var grid pickerGrid
@@ -164,5 +164,20 @@ func TestPickerGridColumnSpan(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestPickerDefaultColumnCounts(t *testing.T) {
+	resetUIScale(t)
+	setEffectiveUIScale(1)
+	// Typical docked sidebar, popover, and phone widths keep emoji & inline at
+	// 8 columns and stickers at 5 columns.
+	for _, width := range []core.Points{defaultRightSidebarW, 360, emojiPickerDefaultW, 390, 430} {
+		if g := pickerGridFor(true, width, emojiPickerTileBase, emojiPickerTileGap, emojiPickerCols, emojiPickerExtraCols); g.cols != 8 {
+			t.Errorf("emoji/inline grid at %v = %d cols, want 8", width, g.cols)
+		}
+		if g := pickerGridFor(true, width, stickerPickerTileBase, stickerPickerTileGap, stickerPickerCols, stickerPickerExtraCols); g.cols != 5 {
+			t.Errorf("sticker grid at %v = %d cols, want 5", width, g.cols)
+		}
 	}
 }

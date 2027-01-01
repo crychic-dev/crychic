@@ -77,7 +77,8 @@ func pickerSectionHeader(r core.ListRow, gap core.Points, label func() string) c
 			if r.Index() == 0 {
 				topPad = uiPt(6)
 			}
-			return core.Style{Padding: core.Edges{Left: uiPt(4), Right: uiPt(4), Top: topPad, Bottom: uiPt(4) - gap}}
+			bottomPad := max(core.Points(0), uiPt(6)-gap)
+			return core.Style{Padding: core.Edges{Left: uiPt(4), Right: uiPt(4), Top: topPad, Bottom: bottomPad}}
 		},
 		Children: []core.Node{
 			core.Text{

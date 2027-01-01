@@ -25,8 +25,19 @@ const (
 	emojiPickerDefaultW core.Points = 368
 	emojiPickerDefaultH core.Points = 460
 	emojiPickerBarH     core.Points = 40
+
+	emojiPickerTileBase     core.Points = 44
+	emojiPickerTileGap      core.Points = 4
+	emojiPickerCols                     = 8
+	emojiPickerExtraCols                = 2
+	emojiPickerCustomImgPct             = 78
+
+	stickerPickerTileBase  core.Points = 74
+	stickerPickerTileGap   core.Points = 6
+	stickerPickerCols                  = 5
+	stickerPickerExtraCols             = 1
 	// stickerImagePct is how much of a sticker tile its picture fills.
-	stickerImagePct = 62.0 / 72 * 100
+	stickerImagePct = 88
 )
 
 type emojiPickerState struct {
@@ -330,10 +341,10 @@ func (p *emojiPickerState) unicodeTab(tabCx *core.Scope) core.Node {
 
 	selectCategory, gridBody := newSectionGrid(tabCx, sectionGridSpec[base.EmojiCategory, unicodeEmojiItem]{
 		TestID:      "emoji-picker-list",
-		BaseTile:    uiPt(36),
-		Gap:         uiPt(2),
-		Cols:        8,
-		ExtraCols:   4,
+		BaseTile:    uiPt(emojiPickerTileBase),
+		Gap:         uiPt(emojiPickerTileGap),
+		Cols:        emojiPickerCols,
+		ExtraCols:   emojiPickerExtraCols,
 		Items:       itemsMemo.Get,
 		Query:       p.searchQuery,
 		Active:      activeCat,
@@ -541,7 +552,7 @@ func (p *emojiPickerState) unicodeTile(edge func() core.Points, itemAt func() (b
 			st := core.Style{
 				Width:          core.Pt(edge()),
 				Height:         core.Pt(edge()),
-				CornerRadius:   uiPt(7),
+				CornerRadius:   uiPt(8),
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
 				Cursor:         core.CursorPointer,
@@ -561,7 +572,10 @@ func (p *emojiPickerState) unicodeTile(edge func() core.Points, itemAt func() (b
 					}
 					return ""
 				},
-				Style: core.Style{FontSize: uiPt(21), TextAlign: core.TextAlignCenter},
+				StyleFunc: func() core.Style {
+					size := min(max(edge()*0.58, uiPt(20)), uiPt(28))
+					return core.Style{FontSize: size, TextAlign: core.TextAlignCenter}
+				},
 			},
 		},
 	}
@@ -602,10 +616,10 @@ func (p *emojiPickerState) customTab(tabCx *core.Scope) core.Node {
 		filterPlaceholder: locales.PickerFilterCustomEmojis,
 		filterLabel:       locales.PickerSearchCustomEmojis,
 		emptyText:         func(cx *core.Scope, _ bool) string { return locales.PickerNoMatchingCustomEmojis(cx) },
-		baseTile:          uiPt(40),
-		gap:               uiPt(2),
-		cols:              7,
-		extraCols:         3,
+		baseTile:          uiPt(emojiPickerTileBase),
+		gap:               uiPt(emojiPickerTileGap),
+		cols:              emojiPickerCols,
+		extraCols:         emojiPickerExtraCols,
 		showManage:        true,
 		onSelect:          p.selectCustom,
 		renderTile:        p.customEmojiTile,
@@ -634,10 +648,10 @@ func (p *emojiPickerState) stickerTab(tabCx *core.Scope) core.Node {
 			}
 			return locales.PickerNoStickerPacks(cx)
 		},
-		baseTile:   uiPt(72),
-		gap:        uiPt(4),
-		cols:       4,
-		extraCols:  1,
+		baseTile:   uiPt(stickerPickerTileBase),
+		gap:        uiPt(stickerPickerTileGap),
+		cols:       stickerPickerCols,
+		extraCols:  stickerPickerExtraCols,
 		showManage: false,
 		onSelect:   p.selectSticker,
 		renderTile: p.stickerTile,
@@ -918,11 +932,12 @@ func (p *emojiPickerState) customEmojiTile(tileCx *core.Scope, edge func() core.
 			st := core.Style{
 				Width:          core.Pt(edge()),
 				Height:         core.Pt(edge()),
-				CornerRadius:   uiPt(7),
+				CornerRadius:   uiPt(8),
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
 				Cursor:         core.CursorPointer,
 				Hover:          &core.Style{Background: roles.Hover},
+				Active:         &core.Style{Background: roles.Active},
 			}
 			if !ok {
 				st.Display = core.DisplayNone
@@ -932,7 +947,7 @@ func (p *emojiPickerState) customEmojiTile(tileCx *core.Scope, edge func() core.
 		Children: []core.Node{
 			emoji.View(mediaViewSpec{
 				Fit:    core.Contain,
-				Style:  core.Style{Width: core.Pct(70), Height: core.Pct(70)},
+				Style:  core.Style{Width: core.Pct(emojiPickerCustomImgPct), Height: core.Pct(emojiPickerCustomImgPct)},
 				Failed: a.mediaFailedIcon(uiPt(16)),
 				Placeholder: func(*core.Scope) core.Node {
 					return core.Icon{SVG: lucide.Image(), Style: core.Style{FontSize: uiPt(16), Color: theme.ColorTextMuted}}
@@ -981,11 +996,12 @@ func (p *emojiPickerState) stickerTile(tileCx *core.Scope, edge func() core.Poin
 			st := core.Style{
 				Width:          core.Pt(edge()),
 				Height:         core.Pt(edge()),
-				CornerRadius:   uiPt(9),
+				CornerRadius:   uiPt(10),
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
 				Cursor:         core.CursorPointer,
 				Hover:          &core.Style{Background: roles.Hover},
+				Active:         &core.Style{Background: roles.Active},
 			}
 			if !ok {
 				st.Display = core.DisplayNone

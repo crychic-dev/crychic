@@ -588,10 +588,10 @@ func TestStickerPickerScrollRecyclingShowsCorrectPacks(t *testing.T) {
 	a.SetInitialRoom(rid)
 	a.stickerPacksFn = func(id.RoomID) []state.CustomEmojiPack {
 		return []state.CustomEmojiPack{
-			makePack("Personal", "user", 20),
-			makePack("Cats", "cats", 20),
-			makePack("Dogs", "dogs", 20),
-			makePack("Birds", "birds", 20),
+			makePack("Personal", "user", 30),
+			makePack("Cats", "cats", 30),
+			makePack("Dogs", "dogs", 30),
+			makePack("Birds", "birds", 30),
 		}
 	}
 
