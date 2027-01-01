@@ -27,7 +27,7 @@ func TestAdvanceReadPositionAtBottomClearsHighlights(t *testing.T) {
 		s.Timelines[rid] = []*state.Message{msg}
 	})
 	svc := &Service{store: st}
-	svc.AdvanceReadPosition(context.Background(), rid, msg, true)
+	svc.AdvanceReadPosition(context.Background(), rid, MainPaneID, msg, true)
 	var r state.Room
 	st.WithRLock(func(s *state.Store) { r = *s.Rooms[rid] })
 	if r.IsUnread() || r.UnreadHighlights != 0 {
@@ -46,7 +46,7 @@ func TestMarkRoomEnteredReadKeepsThreadUnread(t *testing.T) {
 		s.SetThreadUnreadLocked(rid, map[id.EventID]state.UnreadCounts{"$root": {Messages: 3}}, map[id.EventID]bool{"$root": true})
 	})
 	svc := &Service{store: st}
-	svc.MarkRoomEnteredRead(context.Background(), rid)
+	svc.MarkRoomEnteredRead(context.Background(), rid, MainPaneID)
 	var r state.Room
 	st.WithRLock(func(s *state.Store) { r = *s.Rooms[rid] })
 	if r.UnreadMessages != 3 || r.UnreadNotifs != 0 || r.UnreadMainMessages != 0 || r.MarkedUnread {
@@ -64,7 +64,7 @@ func TestSyncFullyReadMarkerAdvancesReadPosition(t *testing.T) {
 		for i, evID := range []id.EventID{"$a", "$b", "$c"} {
 			s.Timelines[rid] = append(s.Timelines[rid], &state.Message{EventID: evID, RoomID: rid, Timestamp: t0.Add(time.Duration(i) * time.Minute)})
 		}
-		s.ReadPositions[rid] = state.ReadPosition{EventID: "$a", Timestamp: t0}
+		s.ReadPositions[rid] = state.ReadPosition{EventID: "$a", Timestamp: t0, ScrollAnchorID: "$a", ScrollAnchorOffset: 13}
 	})
 	svc := &Service{roomState: testRoomState(nil), store: st}
 	syncMarker := func(evID id.EventID) state.ReadPosition {
@@ -77,10 +77,40 @@ func TestSyncFullyReadMarkerAdvancesReadPosition(t *testing.T) {
 		st.WithRLock(func(s *state.Store) { pos = s.ReadPositions[rid] })
 		return pos
 	}
-	if got := syncMarker("$c"); got.EventID != "$c" || !got.Timestamp.Equal(t0.Add(2*time.Minute)) {
+	if got := syncMarker("$c"); got.EventID != "$c" || got.ScrollAnchorID != "$a" || got.ScrollAnchorOffset != 13 || !got.Timestamp.Equal(t0.Add(2*time.Minute)) {
 		t.Fatalf("after newer marker: %+v, want $c at its timestamp", got)
 	}
 	if got := syncMarker("$b"); got.EventID != "$c" {
 		t.Fatalf("older marker moved the read position back to %q", got.EventID)
+	}
+}
+
+func TestReadPositionSharedProgressPreservesMainViewport(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+	db, _ := openMatrixTestDB(t, t.TempDir()+"/matrix.db")
+	svc := &Service{store: state.NewStore(), sqlDB: db}
+	const room id.RoomID = "!r:example.org"
+	old, newer := &state.Message{EventID: "$old", Timestamp: time.Unix(1, 0)}, &state.Message{EventID: "$new", Timestamp: time.Unix(2, 0)}
+	svc.store.WithTrackedLock(func(st *state.Store) {
+		st.Account.UserID = "@alice:example.org"
+		st.Rooms[room] = &state.Room{ID: room, UnreadMessages: 2, UnreadMainMessages: 2}
+		st.Timelines[room] = []*state.Message{old, newer}
+	})
+	if !svc.SetScrollAnchor(room, MainPaneID, old.EventID, 11, false) || svc.SetScrollAnchor(room, "other", "", 0, true) {
+		t.Fatal("only main owns anchor")
+	}
+	if !svc.AdvanceReadPosition(ctx, room, "other", newer, true) || svc.AdvanceReadPosition(ctx, room, "other", old, true) {
+		t.Fatal("read position regressed")
+	}
+	svc.store.WithRLock(func(st *state.Store) {
+		if st.Rooms[room].IsUnread() || st.ReadPositions[room].ScrollAnchorID != "$old" {
+			t.Fatal("read progress changed the viewport or left unread messages")
+		}
+	})
+	svc.FlushReadPositions()
+	loaded, err := loadReadPositionsDB(ctx, db)
+	if got := loaded[room]; err != nil || got.EventID != "$new" || got.ScrollAnchorID != "$old" || got.ScrollAnchorOffset != 11 {
+		t.Fatalf("reloaded=%+v, err=%v", got, err)
 	}
 }

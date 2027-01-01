@@ -5,6 +5,7 @@ package matrix
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"io"
 	"net/http"
@@ -233,5 +234,53 @@ func TestApplyReceiptsLockedHandlesPrivateReceipts(t *testing.T) {
 	}
 	if st.ReceiptsRev[roomID] <= revBefore {
 		t.Fatalf("ReceiptsRev did not advance after rebalance: %d -> %d", revBefore, st.ReceiptsRev[roomID])
+	}
+}
+
+func TestReadPositionOwnEchoAndDecryptionKeepMainAnchor(t *testing.T) {
+	t.Parallel()
+	svc := newFocusedTestService(t, http.NotFoundHandler())
+	svc.SetScrollAnchor(paginateRoom, MainPaneID, "$m9", 14, false)
+	base := time.UnixMilli(1700000000000)
+	message := func(id id.EventID, sec int) *database.Event {
+		return &database.Event{
+			RoomID: paginateRoom, ID: id, Sender: inviteSelf, Type: "m.room.message",
+			Content:   jsontext.Value(`{"msgtype":"m.text","body":"mine"}`),
+			Timestamp: jsontime.UM(base.Add(time.Duration(sec) * time.Second)),
+		}
+	}
+	check := func(want id.EventID) {
+		t.Helper()
+		svc.FlushReadPositions()
+		positions, err := loadReadPositionsDB(t.Context(), svc.sqlDB)
+		if p := positions[paginateRoom]; err != nil || p.EventID != want || p.ScrollAnchorID != "$m9" || p.ScrollAnchorOffset != 14 {
+			t.Fatalf("read position = %+v, %v; want %s with anchor $m9 at 14", p, err, want)
+		}
+	}
+	svc.handleEvent(&jsoncmd.SendComplete{Event: message("$sent", 11)})
+	check("$sent")
+	decrypted := message("$decrypted", 12)
+	decrypted.Type, decrypted.DecryptedType, decrypted.Decrypted = "m.room.encrypted", decrypted.Type, decrypted.Content
+	decrypted.TimelinePos = database.TimelinePos{Seq: 12}
+	svc.ingestDecryptedEvent(paginateRoom, decrypted)
+	check("$decrypted")
+	svc.handleEvent(&jsoncmd.SendComplete{Event: message("$later-confirmation", 10)})
+	check("$decrypted")
+}
+
+func TestReadPositionResetFlushesDebouncedViewport(t *testing.T) {
+	t.Parallel()
+	svc := newFocusedTestService(t, http.NotFoundHandler())
+	svc.timeline.saves.delay = time.Hour
+	for _, anchor := range []id.EventID{"$m9", ""} {
+		if !svc.SetScrollAnchor(paginateRoom, MainPaneID, anchor, 10, false) {
+			t.Fatalf("anchor %q was not changed", anchor)
+		}
+		svc.clearForSync()
+		svc.store.WithRLock(func(st *state.Store) {
+			if got := st.ReadPositions[paginateRoom].ScrollAnchorID; got != anchor {
+				t.Fatalf("anchor after sync reset = %q, want %q", got, anchor)
+			}
+		})
 	}
 }

@@ -313,22 +313,10 @@ func (s *Service) recordLocalRoomReceipt(ctx context.Context, target roomReadTar
 		return err
 	}
 
-	var (
-		advanced bool
-		pos      state.ReadPosition
-	)
 	s.store.WithTrackedLock(func(st *state.Store) {
-		advanced = st.AdvanceReadPositionLocked(target.roomID, &state.Message{
-			EventID:   target.event.id,
-			RoomID:    target.roomID,
-			Timestamp: target.event.timestamp,
-		})
-		if advanced {
-			pos = st.ReadPositions[target.roomID]
+		if st.AdoptReadMarkerLocked(target.roomID, target.event.id, target.event.timestamp) {
+			s.QueueReadPosition(target.roomID, st.ReadPositions[target.roomID], false)
 		}
 	})
-	if advanced {
-		s.QueueReadPosition(target.roomID, pos, false)
-	}
 	return nil
 }

@@ -16,8 +16,12 @@ import (
 )
 
 func saveReadPositionDB(ctx context.Context, db *sql.DB, roomID id.RoomID, pos state.ReadPosition) error {
-	if db == nil || roomID == "" || (pos.EventID == "" && pos.ScrollAnchorID == "") {
+	if db == nil || roomID == "" {
 		return nil
+	}
+	if pos.EventID == "" && pos.ScrollAnchorID == "" {
+		_, err := db.ExecContext(ctx, `DELETE FROM crychic_read_positions WHERE room_id = ? AND last_read_event = ''`, roomID)
+		return err
 	}
 	var tsMs int64
 	if !pos.Timestamp.IsZero() {
@@ -190,11 +194,11 @@ func (r *readSaves) drop(roomID id.RoomID) {
 	delete(r.pending, roomID)
 }
 
-// QueueReadPosition schedules a coalesced SQLite write for roomID's read
-// position and viewport anchor. When immediate is true, all queued positions
-// are flushed asynchronously right away.
+// QueueReadPosition coalesces SQLite writes, flushing asynchronously when
+// immediate is set. Queue under the store lock so a delayed pane cannot
+// overwrite newer progress or a newer main-pane anchor.
 func (s *Service) QueueReadPosition(roomID id.RoomID, pos state.ReadPosition, immediate bool) {
-	if s == nil || s.sqlDB == nil || roomID == "" || (pos.EventID == "" && pos.ScrollAnchorID == "") {
+	if s == nil || s.sqlDB == nil || roomID == "" {
 		return
 	}
 	s.timeline.saves.queue(roomID, pos, immediate, s.writeReadPositionBatch)
@@ -263,63 +267,57 @@ func (s *Service) adoptReadMarkers(markers map[id.RoomID]id.EventID) {
 		}
 		cancel()
 	}
-	adopted := make(map[id.RoomID]state.ReadPosition)
 	s.store.WithTrackedLock(func(st *state.Store) {
 		for _, m := range todo {
 			if st.AdoptReadMarkerLocked(m.roomID, m.eventID, m.ts) {
-				adopted[m.roomID] = st.ReadPositions[m.roomID]
+				s.QueueReadPosition(m.roomID, st.ReadPositions[m.roomID], false)
 			}
 		}
 	})
-	for rid, pos := range adopted {
-		s.QueueReadPosition(rid, pos, false)
-	}
 }
 
 // SetScrollAnchor updates roomID's viewport scroll anchor in state and queues
 // SQLite persistence when it changes.
-func (s *Service) SetScrollAnchor(roomID id.RoomID, anchorID id.EventID, offset float32, immediate bool) bool {
-	if s == nil || s.store == nil || roomID == "" {
+func (s *Service) SetScrollAnchor(roomID id.RoomID, paneID string, anchorID id.EventID, offset float32, immediate bool) bool {
+	if s == nil || s.store == nil || roomID == "" || paneID != MainPaneID {
 		return false
 	}
-	var pos state.ReadPosition
 	var changed bool
 	s.store.WithTrackedLock(func(st *state.Store) {
-		if st.SetScrollAnchorLocked(roomID, anchorID, offset) {
-			pos, changed = st.ReadPositions[roomID], true
+		changed = st.SetScrollAnchorLocked(roomID, anchorID, offset)
+		if changed {
+			s.QueueReadPosition(roomID, st.ReadPositions[roomID], immediate)
 		}
 	})
-	if !changed {
-		return false
-	}
-	s.QueueReadPosition(roomID, pos, immediate)
-	return true
+	return changed
 }
 
-// AdvanceReadPosition advances roomID's read position up to msg, clears the
-// main timeline's unread counters and anchor when atBottom, queues SQLite persistence, and
-// sends a Matrix read receipt when caught up.
-func (s *Service) AdvanceReadPosition(ctx context.Context, roomID id.RoomID, msg *state.Message, atBottom bool) bool {
-	if s == nil || s.store == nil || roomID == "" || msg == nil || msg.EventID == "" || msg.IsPending {
+// AdvanceReadPosition shares progress across panes. Only the main pane owns
+// the persisted viewport; an older viewport cannot mark newer messages read.
+func (s *Service) AdvanceReadPosition(ctx context.Context, roomID id.RoomID, paneID string, msg *state.Message, atBottom bool) bool {
+	if s == nil || s.store == nil || roomID == "" || msg == nil || msg.EventID == "" || msg.IsPending || msg.ThreadRoot != "" {
 		return false
 	}
-	var advanced, anchorCleared, clearedUnread bool
-	var pos state.ReadPosition
+	var advanced, anchorCleared, clearedUnread, caughtUp bool
 	s.store.WithTrackedLock(func(st *state.Store) {
 		advanced = st.AdvanceReadPositionLocked(roomID, msg)
-		if atBottom {
+		if atBottom && paneID == MainPaneID {
 			anchorCleared = st.SetScrollAnchorLocked(roomID, "", 0)
-			if st.ReadMainTimelineLocked(roomID) {
-				clearedUnread = true
-				st.RebuildSpacesLocked()
-			}
 		}
-		pos = st.ReadPositions[roomID]
+		pos := st.ReadPositions[roomID]
+		caughtUp = atBottom && pos.EventID == msg.EventID
+		if live := st.Timelines[roomID]; caughtUp && len(live) > 0 {
+			caughtUp = live[len(live)-1].EventID == msg.EventID
+		}
+		if caughtUp && st.ReadMainTimelineLocked(roomID) {
+			clearedUnread = true
+			st.RebuildSpacesLocked()
+		}
+		if advanced || anchorCleared {
+			s.QueueReadPosition(roomID, pos, atBottom)
+		}
 	})
-	if advanced || anchorCleared {
-		s.QueueReadPosition(roomID, pos, atBottom)
-	}
-	if atBottom && (advanced || clearedUnread) {
+	if caughtUp && (advanced || clearedUnread) {
 		s.MarkRead(ctx, roomID, msg.EventID)
 	}
 	if advanced || anchorCleared || clearedUnread {
@@ -331,14 +329,14 @@ func (s *Service) AdvanceReadPosition(ctx context.Context, roomID id.RoomID, msg
 
 // MarkRoomEnteredRead clears the main timeline's unread counts when entering a room that is
 // already caught up without a saved scroll anchor and dispatches a read receipt.
-func (s *Service) MarkRoomEnteredRead(ctx context.Context, roomID id.RoomID) {
+func (s *Service) MarkRoomEnteredRead(ctx context.Context, roomID id.RoomID, paneID string) {
 	if s == nil || s.store == nil || roomID == "" {
 		return
 	}
 	var latestEvtID id.EventID
 	var cleared bool
 	s.store.WithTrackedLock(func(st *state.Store) {
-		hasScrollAnchor := st.ReadPositions[roomID].ScrollAnchorID != ""
+		hasScrollAnchor := paneID == MainPaneID && st.ReadPositions[roomID].ScrollAnchorID != ""
 		unreadAfterRead, _ := st.UnreadCountAfterReadLocked(roomID)
 		if unreadAfterRead == 0 && !hasScrollAnchor {
 			cleared = st.ReadMainTimelineLocked(roomID)
@@ -376,19 +374,9 @@ func (s *Service) MarkRead(ctx context.Context, roomID id.RoomID, eventID id.Eve
 	s.sendReceipt(ctx, roomID, eventID, threadID)
 }
 
-// SaveReadPositionAsync persists pos in the background.
-func (s *Service) SaveReadPositionAsync(roomID id.RoomID, pos state.ReadPosition) {
-	if s == nil || roomID == "" {
-		return
-	}
-	go func() {
-		_ = s.SaveReadPosition(context.Background(), roomID, pos)
-	}()
-}
-
 // SaveReadPosition persists a room's last read event and viewport anchor to SQLite.
 func (s *Service) SaveReadPosition(ctx context.Context, roomID id.RoomID, pos state.ReadPosition) error {
-	if s == nil || s.sqlDB == nil || roomID == "" || (pos.EventID == "" && pos.ScrollAnchorID == "") {
+	if s == nil || s.sqlDB == nil || roomID == "" {
 		return nil
 	}
 	if err := saveReadPositionDB(ctx, s.sqlDB, roomID, pos); err != nil {

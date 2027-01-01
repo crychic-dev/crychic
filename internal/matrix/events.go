@@ -1071,8 +1071,6 @@ func (s *Service) ingestDecryptedEvent(roomID id.RoomID, ev *database.Event) {
 		})
 		return
 	}
-	var savePos state.ReadPosition
-	var saveRead bool
 	var previewJobs []linkPreviewJob
 	s.store.WithTrackedLock(func(st *state.Store) {
 		if ev.TimelinePos.IsZero() && st.MessageIndexLocked(roomID, msg.EventID) < 0 {
@@ -1084,26 +1082,9 @@ func (s *Service) ingestDecryptedEvent(roomID id.RoomID, ev *database.Event) {
 			previewJobs = append(previewJobs, j)
 		}
 		updateRoomPreviewFromTimelineLocked(st, roomID)
-		if !msg.IsPending && msg.ThreadRoot == "" && st.Account.UserID != "" && msg.Sender == st.Account.UserID {
-			if st.AdvanceReadPositionLocked(roomID, msg) {
-				st.SetScrollAnchorLocked(roomID, "", 0)
-				savePos = st.ReadPositions[roomID]
-				saveRead = true
-			}
-		}
+		s.advanceOwnMessageLocked(st, roomID, msg)
 	})
 	s.prefetchURLPreviews(previewJobs)
-	if saveRead {
-		go func() {
-			_ = s.SaveReadPosition(context.Background(), roomID, savePos)
-		}()
-	}
-}
-
-func (s *Service) ingestSingleEvent(roomID id.RoomID, ev *database.Event) {
-	if savePos, saveRead := s.upsertSingleEvent(roomID, ev); saveRead {
-		s.SaveReadPositionAsync(roomID, savePos)
-	}
 }
 
 func (s *Service) applyReceiptsLocked(st *state.Store, roomID id.RoomID, receipts map[id.EventID][]*database.Receipt) {

@@ -1336,30 +1336,25 @@ func parseReplyFallback(rawBody string) (id.UserID, string) {
 	return sender, state.ReplySnippet(strings.Join(parts, " "), false)
 }
 
-// upsertSingleEvent converts ev and writes it into the domain store,
-// returning any updated own-message read position for the caller to persist.
-func (s *Service) upsertSingleEvent(roomID id.RoomID, ev *database.Event) (state.ReadPosition, bool) {
+func (s *Service) ingestSingleEvent(roomID id.RoomID, ev *database.Event) {
 	if ev == nil {
-		return state.ReadPosition{}, false
+		return
 	}
 	msg := s.convertEvent(ev)
 	if msg == nil {
-		return state.ReadPosition{}, false
+		return
 	}
-	var savePos state.ReadPosition
-	var saveRead bool
 	s.store.WithTrackedLock(func(st *state.Store) {
 		st.UpsertMessageLocked(roomID, msg)
 		updateRoomPreviewFromTimelineLocked(st, roomID)
-		if !msg.IsPending && msg.ThreadRoot == "" && st.Account.UserID != "" && msg.Sender == st.Account.UserID {
-			if st.AdvanceReadPositionLocked(roomID, msg) {
-				st.SetScrollAnchorLocked(roomID, "", 0)
-				savePos = st.ReadPositions[roomID]
-				saveRead = true
-			}
-		}
+		s.advanceOwnMessageLocked(st, roomID, msg)
 	})
-	return savePos, saveRead
+}
+
+func (s *Service) advanceOwnMessageLocked(st *state.Store, roomID id.RoomID, msg *state.Message) {
+	if st.Account.UserID != "" && msg.Sender == st.Account.UserID && st.AdvanceReadPositionLocked(roomID, msg) {
+		s.QueueReadPosition(roomID, st.ReadPositions[roomID], true)
+	}
 }
 
 // applyEdit is content replaced by newContent, an edit's m.new_content,

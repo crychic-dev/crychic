@@ -171,7 +171,17 @@ func TestReadPositionTracking(t *testing.T) {
 			Timestamp: base.Add(5 * time.Second),
 			Body:      "my reply",
 		}
+		s.SetScrollAnchorLocked(rid, "$1", 12)
 		s.UpsertMessageLocked(rid, confirmedOwn)
+		if !s.AdvanceReadPositionLocked(rid, confirmedOwn) || s.AdoptReadMarkerLocked(rid, m1.EventID, m1.Timestamp) {
+			t.Fatal("own message did not advance progress monotonically")
+		}
+		if !s.AdoptReadMarkerLocked(rid, "$remote", base.Add(6*time.Second)) {
+			t.Fatal("newer remote marker not adopted")
+		}
+		if p := s.ReadPositions[rid]; p.EventID != "$remote" || p.ScrollAnchorID != "$1" || p.ScrollAnchorOffset != 12 {
+			t.Fatalf("saved viewport changed: %+v", p)
+		}
 		if cnt, _ := s.UnreadCountAfterReadLocked(rid); cnt != 0 {
 			t.Fatalf("confirmed own reply counted as unread: got %d, want 0", cnt)
 		}
@@ -668,7 +678,7 @@ func TestAdoptReadMarker(t *testing.T) {
 		changed bool
 	}{
 		{"no local position", state.ReadPosition{}, "$m2", at(2), state.ReadPosition{EventID: "$m2", Timestamp: at(2)}, true},
-		{"newer in window drops anchor", state.ReadPosition{EventID: "$m1", Timestamp: at(1), ScrollAnchorID: "$m0"}, "$m3", at(3), state.ReadPosition{EventID: "$m3", Timestamp: at(3)}, true},
+		{"newer in window preserves anchor", state.ReadPosition{EventID: "$m1", Timestamp: at(1), ScrollAnchorID: "$m0", ScrollAnchorOffset: 9}, "$m3", at(3), state.ReadPosition{EventID: "$m3", Timestamp: at(3), ScrollAnchorID: "$m0", ScrollAnchorOffset: 9}, true},
 		{"older in window", state.ReadPosition{EventID: "$m3", Timestamp: at(3)}, "$m1", at(1), state.ReadPosition{EventID: "$m3", Timestamp: at(3)}, false},
 		{"newer outside window", state.ReadPosition{EventID: "$m4", Timestamp: at(4)}, "$far", at(60), state.ReadPosition{EventID: "$far", Timestamp: at(60)}, true},
 		{"older outside window", state.ReadPosition{EventID: "$m1", Timestamp: at(1)}, "$old", at(-60), state.ReadPosition{EventID: "$m1", Timestamp: at(1)}, false},

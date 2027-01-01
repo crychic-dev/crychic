@@ -390,6 +390,7 @@ func (s *Service) clearForSync() {
 		savedPresence = maps.Clone(st.Presence)
 		savedStatuses = maps.Clone(st.StatusMessages)
 	})
+	s.FlushReadPositions()
 	s.clearMemoryCaches()
 	if s.media != nil {
 		s.media.Clear()
@@ -466,8 +467,7 @@ func (s *Service) dropLeftRoomsLocked(st *state.Store, syncEvt *jsoncmd.SyncComp
 		delete(st.SpaceHierarchy, rid)
 		delete(st.Timelines, rid)
 		delete(st.TimelineRev, rid)
-		delete(st.FocusedTimelines, rid)
-		delete(st.ThreadTimelines, rid)
+		st.DropRoomContextsLocked(rid)
 		delete(st.Members, rid)
 		delete(st.MembersRev, rid)
 		delete(st.ReadReceipts, rid)

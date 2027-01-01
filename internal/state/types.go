@@ -527,8 +527,7 @@ type Receipt struct {
 	ColorIndex  int
 }
 
-// ReadPosition records the user's last read message and optional scrolled-up
-// viewport anchor in a room.
+// ReadPosition stores shared room progress and the main pane's restore anchor.
 type ReadPosition struct {
 	EventID            id.EventID
 	Timestamp          time.Time

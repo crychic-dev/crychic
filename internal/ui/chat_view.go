@@ -1081,7 +1081,7 @@ func (v *chatView) markRoomReadUpTo(roomID id.RoomID, msg *state.Message, atBott
 		return
 	}
 	svc := v.host.chatLocalMatrix()
-	if svc == nil || !svc.AdvanceReadPosition(context.Background(), roomID, msg, atBottom) {
+	if svc == nil || !svc.AdvanceReadPosition(context.Background(), roomID, matrix.MainPaneID, msg, atBottom) {
 		return
 	}
 	v.host.chatStateChanged()
@@ -1091,7 +1091,7 @@ func (v *chatView) setScrollAnchor(roomID id.RoomID, anchorID id.EventID, offset
 	if v.host == nil || v.host.chatLocalMatrix() == nil || v.host.previewFor(roomID) != nil {
 		return false
 	}
-	return v.host.chatLocalMatrix().SetScrollAnchor(roomID, anchorID, offset, immediate)
+	return v.host.chatLocalMatrix().SetScrollAnchor(roomID, matrix.MainPaneID, anchorID, offset, immediate)
 }
 
 func (v *chatView) FlushAsync() {

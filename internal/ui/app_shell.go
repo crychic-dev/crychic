@@ -265,7 +265,7 @@ func (a *App) showRoom(roomID id.RoomID, preview *roomPreview) {
 		nextDraft = a.composerDraft(composerTarget{Room: roomID})
 		if a.matrix == nil {
 			if svc := a.localMatrix(); svc != nil {
-				svc.MarkRoomEnteredRead(context.Background(), roomID)
+				svc.MarkRoomEnteredRead(context.Background(), roomID, matrix.MainPaneID)
 			}
 		}
 	} else if a.rightPane != nil {
@@ -298,7 +298,7 @@ func (a *App) showRoom(roomID id.RoomID, preview *roomPreview) {
 		}
 		a.matrix.SetActiveRoom(roomID)
 		if !left {
-			a.matrix.MarkRoomEnteredRead(context.Background(), roomID)
+			a.matrix.MarkRoomEnteredRead(context.Background(), roomID, matrix.MainPaneID)
 		}
 		go a.matrix.EnsureRoomLoaded(context.Background(), roomID)
 	}

@@ -216,9 +216,7 @@ func (s *Service) PrepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 		if evt.RowID < 0 && (evt.Sender == cmdspec.FakeGomuksSender || strings.HasPrefix(string(evt.ID), "$gomuks-internal-")) {
 			return CommandResult{LocalNotice: commandNotice(evt)}, nil
 		}
-		if pos, ok := s.upsertSingleEvent(roomID, evt); ok {
-			s.SaveReadPositionAsync(roomID, pos)
-		}
+		s.ingestSingleEvent(roomID, evt)
 		s.notify()
 		return CommandResult{}, nil
 	}

@@ -1807,36 +1807,14 @@ func (s *Store) UnreadSummaryLocked(roomID id.RoomID) (count int, lastReadEventI
 // AdvanceReadPositionLocked monotonically moves the room's last read position forward
 // to msg. It ignores pending local echoes and never moves backward when scrolling up.
 func (s *Store) AdvanceReadPositionLocked(roomID id.RoomID, msg *Message) bool {
-	if roomID == "" || msg == nil || msg.EventID == "" || msg.IsPending || strings.HasPrefix(string(msg.EventID), "~") {
+	if roomID == "" || msg == nil || msg.EventID == "" || msg.ThreadRoot != "" || msg.IsPending || strings.HasPrefix(string(msg.EventID), "~") {
 		return false
 	}
-	cur, ok := s.ReadPositions[roomID]
-	if ok && cur.EventID != "" {
-		if cur.EventID == msg.EventID {
-			return false
-		}
-		curIdx := s.MessageIndexLocked(roomID, cur.EventID)
-		msgIdx := s.MessageIndexLocked(roomID, msg.EventID)
-		if curIdx >= 0 && msgIdx >= 0 {
-			if msgIdx <= curIdx {
-				return false
-			}
-		} else if !cur.Timestamp.IsZero() && !msg.Timestamp.IsZero() && !msg.Timestamp.After(cur.Timestamp) {
-			return false
-		}
-	}
-	cur.EventID = msg.EventID
-	cur.Timestamp = msg.Timestamp
-	s.ReadPositions[roomID] = cur
-	s.MarkRoomDirtyLocked(roomID, DomainTimeline)
-	return true
+	return s.AdoptReadMarkerLocked(roomID, msg.EventID, msg.Timestamp)
 }
 
-// AdoptReadMarkerLocked moves the room's read position forward to a read
-// marker another client set (m.fully_read), with ts as the marker event's
-// timestamp (zero when unknown). A marker that cannot be ordered against the
-// local position is ignored. Advancing drops the scroll anchor, because the
-// user has read past it elsewhere.
+// AdoptReadMarkerLocked compares local and remote markers by live order,
+// falling back to timestamps only when both are known.
 func (s *Store) AdoptReadMarkerLocked(roomID id.RoomID, eventID id.EventID, ts time.Time) bool {
 	if roomID == "" || eventID == "" {
 		return false
@@ -1861,7 +1839,8 @@ func (s *Store) AdoptReadMarkerLocked(roomID id.RoomID, eventID id.EventID, ts t
 			return false
 		}
 	}
-	s.ReadPositions[roomID] = ReadPosition{EventID: eventID, Timestamp: ts}
+	cur.EventID, cur.Timestamp = eventID, ts
+	s.ReadPositions[roomID] = cur
 	s.MarkRoomDirtyLocked(roomID, DomainTimeline)
 	return true
 }
