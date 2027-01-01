@@ -214,7 +214,17 @@ func (k *call) startVideo(v, prev *videoCapture, failed func()) {
 				OnRestoreToken: func(tok string) { c.screenRestoreToken.Store(&tok) },
 			}, func(f screencapture.Frame) { v.offer(newBGRAFrame(f.Pixels, f.Width, f.Height, f.Stride)) }, audioCB, done)
 		} else {
-			stop = camera.Frames(cx, options.CameraOptions(), func(f camera.Frame) {
+			camOpts := options.CameraOptions()
+			camOpts.OnInterrupted = func(interrupted bool) {
+				if ctx.Err() != nil {
+					return
+				}
+				k.log().Info().Bool("interrupted", interrupted).Msg("Camera capture interruption changed")
+				if !interrupted {
+					v.force.Store(true)
+				}
+			}
+			stop = camera.Frames(cx, camOpts, func(f camera.Frame) {
 				// FIXME: f.Mirrored is ignored because nsgo's Android, Linux, Windows, and
 				// Web backends set it from FacingFront even though raw capture buffers are
 				// un-mirrored (Apple reports AVCaptureConnection.isVideoMirrored). Re-check

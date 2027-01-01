@@ -407,3 +407,50 @@ func TestSetCameraSurvivesTransientMenuScopeDisposal(t *testing.T) {
 	k.ctl.StopVideo(k.instanceID, state.CallStreamCamera)
 	waitFor(t, "camera release", func() bool { app.Settle(); return !app.CameraStreaming() && !k.ctl.State().CameraPending })
 }
+
+func TestCameraTemporaryInterruptionKeepsCaptureAlive(t *testing.T) {
+	var rootScope *core.Scope
+	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
+		rootScope = cx
+		return core.View{}
+	}, nsgotest.Environment(core.Environment{OS: core.OSIOS, Idiom: core.IdiomPhone}))
+	app.SetCameraDevices(camera.Device{ID: "front", Name: "Front", Facing: camera.FacingFront, Default: true})
+
+	ctx, cancel := context.WithCancel(t.Context())
+	c := NewController(zerolog.Nop())
+	k := &call{cx: rootScope, ctx: ctx, cancel: cancel, session: &calls.CallSession{MemberID: "a"}, ctl: c}
+	c.call = k
+	c.st.Phase = state.CallConnected
+	t.Cleanup(cancel)
+
+	failed := func() { t.Error("temporary camera interruption triggered failure callback") }
+	k.ctl.ToggleVideo(k.instanceID, state.CallStreamCamera, VideoOptions{Device: "front", Height: 360, FPS: 30}, failed)
+	app.Settle()
+
+	k.video.Lock()
+	cap := k.video.local[state.CallStreamCamera]
+	k.video.Unlock()
+	if cap == nil {
+		t.Fatal("camera capture not registered")
+	}
+
+	// Temporary interruption (e.g. entering PiP on iOS without multitasking camera)
+	// keeps capture registered and does not trigger failure or stop the session.
+	app.SetCameraInterrupted(true)
+	if !app.CameraStreaming() || cap.ctx.Err() != nil {
+		t.Fatalf("temporary interruption tore down capture: streaming=%v ctxErr=%v", app.CameraStreaming(), cap.ctx.Err())
+	}
+
+	// Resuming clears interruption and forces a fresh keyframe for remote peers.
+	cap.force.Store(false)
+	app.SetCameraInterrupted(false)
+	if !app.CameraStreaming() || cap.ctx.Err() != nil {
+		t.Fatalf("resume tore down capture: streaming=%v ctxErr=%v", app.CameraStreaming(), cap.ctx.Err())
+	}
+	if !cap.force.Load() {
+		t.Fatal("resuming camera after temporary interruption did not force a keyframe")
+	}
+
+	k.ctl.StopVideo(k.instanceID, state.CallStreamCamera)
+	waitFor(t, "camera release", func() bool { app.Settle(); return !app.CameraStreaming() && !k.ctl.State().CameraPending })
+}

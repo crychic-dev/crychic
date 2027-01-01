@@ -131,6 +131,15 @@ func (p *CallPresentationCoordinator) bindMain(cx *core.Scope) {
 				p.clearSystemPiPDismissal()
 			}
 		})
+		if cx.Env().OS() == core.OSIOS {
+			// On iOS, returning via the Home Screen app icon leaves PiP floating
+			// over the app; exit it so the call hands off back to inline stage/PiP.
+			core.Watch(cx, func() core.Lifecycle { return cx.Env().Lifecycle() }, func(lc core.Lifecycle) {
+				if lc == core.LifecycleActive && p.sysPiP.GetUntracked() == systemPiPActive {
+					p.stopSystemPiP()
+				}
+			})
+		}
 		p.bindCallNotification(cx)
 	}
 	p.mainMounted.Set(true)

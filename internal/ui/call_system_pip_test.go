@@ -10,7 +10,9 @@ import (
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/mobile"
+	"github.com/nsgo-dev/nsgo/nsgotest"
 
+	"crychic/internal/config"
 	"crychic/internal/rtc"
 	"crychic/internal/state"
 )
@@ -335,5 +337,95 @@ func TestCallSystemPiPHostAdapterPortraitAndScreenShareGuard(t *testing.T) {
 	})
 	if stub.starts != 2 || stub.stops != 1 {
 		t.Fatalf("returnToCall while active: starts=%d stops=%d, want 2, 1", stub.starts, stub.stops)
+	}
+}
+
+func iosPhoneCallEnv() core.Environment {
+	env := phoneCallEnv()
+	env.OS = core.OSIOS
+	return env
+}
+
+func iosCall(t *testing.T) *desktopCallTest {
+	t.Helper()
+	st := state.NewStore()
+	st.Account = state.AccountState{LoggedIn: true, Verified: true, UserID: "@alice:example.org"}
+	st.Rooms[alphaRoom] = &state.Room{ID: alphaRoom, Name: "Standup"}
+	st.Rooms[betaRoom] = &state.Room{ID: betaRoom, Name: "General"}
+	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
+	app := nsgotest.Start(t, a.Root, nsgotest.Size(390, 844), nsgotest.Environment(iosPhoneCallEnv()))
+	app.Post(func() { a.selectRoom(alphaRoom) })
+	app.Settle()
+	return presentationCall(t, a, app)
+}
+
+func setIOSLifecycle(h *desktopCallTest, lc core.Lifecycle) {
+	env := iosPhoneCallEnv()
+	env.Lifecycle = lc
+	h.app.SetEnvironment(env)
+}
+
+func TestCallSystemPiPIOSVideoCallAndForegroundReturn(t *testing.T) {
+	h := iosCall(t)
+	s := h.main
+	h.checkVideo(t, s, embeddedStage, rtc.VideoPresentationStage)
+
+	pipView := h.app.QueryMounted(sysPiPSelector)[0]
+	if !pipView.PictureInPicture.VideoCall {
+		t.Fatal("iOS call system PiP did not request VideoCall mode")
+	}
+	if !pipView.PictureInPicture.Automatically {
+		t.Fatal("iOS call system PiP auto-enter should be enabled")
+	}
+	if sr := pipView.PictureInPicture.SourceRect; sr.Size.Width <= 0 || sr.Size.Height <= 0 {
+		t.Fatalf("expected non-zero SourceRect on iOS, got %+v", sr)
+	}
+
+	opensBefore := h.media.opens
+	// Enter PiP -> background keeps streaming frames with single subscription.
+	s.ReportPictureInPicture(sysPiPSelector, mobile.PictureInPictureState{
+		Supported: true, Possible: true, Transitioning: true,
+	})
+	s.ReportPictureInPicture(sysPiPSelector, mobile.PictureInPictureState{
+		Supported: true, Possible: true, Active: true,
+	})
+	setIOSLifecycle(h, core.LifecycleBackground)
+	if h.a.presentation.target.Get() != systemPiP || h.media.watches != 1 {
+		t.Fatalf("iOS background PiP state: target=%v watches=%d", h.a.presentation.target.Get(), h.media.watches)
+	}
+	nextFrame := image.NewRGBA(image.Rect(0, 0, 16, 9))
+	h.media.frame = nextFrame
+	h.media.changed <- struct{}{}
+	h.app.WaitUntil(time.Second, func() bool {
+		vs := h.app.QueryMounted(remoteSurface)
+		return len(vs) == 1 && vs[0].Image.Source.Pixels == nextFrame
+	})
+
+	// Returning via Home Screen app icon (LifecycleActive) stops floating iOS PiP
+	// and hands off back to embeddedStage without reopening the watch.
+	setIOSLifecycle(h, core.LifecycleActive)
+	if pipView.PiPStops != 1 || pipView.PiPDismisses != 0 {
+		t.Fatalf("iOS foreground return: stops=%d dismisses=%d, want 1, 0", pipView.PiPStops, pipView.PiPDismisses)
+	}
+	h.checkVideo(t, s, embeddedStage, rtc.VideoPresentationStage)
+	if h.media.opens != opensBefore {
+		t.Fatalf("iOS PiP round-trip reopened watch: before=%d after=%d", opensBefore, h.media.opens)
+	}
+
+	// User closing iOS PiP (X) hides video only, keeps call alive, disables auto-PiP.
+	h.post(func() { h.a.selectRoom(betaRoom) })
+	s.ReportPictureInPicture(sysPiPSelector, mobile.PictureInPictureState{
+		Supported: true, Possible: true, Active: true,
+	})
+	setIOSLifecycle(h, core.LifecycleBackground)
+	s.ReportPictureInPicture(sysPiPSelector, mobile.PictureInPictureState{
+		Supported: true, Possible: true, Active: false,
+	})
+	s.PictureInPictureControl(sysPiPSelector, "dismiss", 0)
+	if !h.a.activeCall.Get().Active() || h.media.watches != 0 {
+		t.Fatalf("iOS PiP dismiss: active=%v watches=%d", h.a.activeCall.Get().Active(), h.media.watches)
+	}
+	if h.app.QueryMounted(sysPiPSelector)[0].PictureInPicture.Automatically {
+		t.Fatal("iOS auto-PiP stayed enabled after user dismissed PiP")
 	}
 }

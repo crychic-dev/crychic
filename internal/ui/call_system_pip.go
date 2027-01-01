@@ -303,6 +303,7 @@ func (a *App) callSystemPiP(cx *core.Scope) core.Node {
 			return mobile.PictureInPicture{
 				TestID:            "call-system-pip",
 				Ref:               &ref,
+				VideoCall:         true,
 				SizeFunc:          a.systemPiPSize,
 				SourceRectFunc:    a.presentation.sysPiPSourceRect.Get,
 				AutomaticallyFunc: func() bool { return a.presentation.systemPiPAutoEligible(cx) },
