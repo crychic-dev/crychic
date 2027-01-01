@@ -117,8 +117,6 @@ func (a *App) adwBoxedList(cx *core.Scope, rows ...core.Node) core.Node {
 			Background:   core.ColorSurface,
 			CornerRadius: uiPt(cx, nsui.RadiusCard),
 			BorderCurve:  core.BorderCurveCircular,
-			BorderWidth:  1,
-			BorderColor:  core.ColorBorder,
 		},
 	}
 }
@@ -131,8 +129,8 @@ func (a *App) adwPreferencesGroupFunc(cx *core.Scope, title, description func() 
 			ContentFunc: title,
 			Style: core.Style{
 				FontSize:   uiPt(cx, 13),
-				FontWeight: core.FontWeightBold,
-				Color:      core.ColorText,
+				FontWeight: core.FontWeightSemibold,
+				Color:      theme.ColorOnAccentContainer,
 				Margin:     core.Edges{Left: uiPt(cx, 2)},
 			},
 		})
@@ -411,12 +409,12 @@ func (a *App) adwFloatingIconButton(cx *core.Scope, symbol string, icon func() *
 		},
 		StyleFunc: func() core.Style {
 			p := uiRoles(cx)
-			active := &core.Style{Background: p.Active}
+			active := &core.Style{Background: p.Active.Over(p.Fill)}
 			dimmed := &core.Style{Opacity: core.Alpha(0.5), Cursor: core.CursorDefault}
 			return core.Style{
 				Width:          core.Pt(uiPt(cx, adwIconButtonSize)),
 				Height:         core.Pt(uiPt(cx, adwIconButtonSize)),
-				CornerRadius:   uiPt(cx, nsui.RadiusControl),
+				CornerRadius:   uiPt(cx, 999),
 				FlexShrink:     core.NoShrink,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
@@ -424,7 +422,7 @@ func (a *App) adwFloatingIconButton(cx *core.Scope, symbol string, icon func() *
 				Background:     p.Fill,
 				Color:          p.Text,
 				FocusVisible:   nsui.FocusRing(-2),
-				Hover:          &core.Style{Background: p.Hover},
+				Hover:          &core.Style{Background: p.Hover.Over(p.Fill)},
 				Active:         active,
 				Pressed:        active,
 				Disabled:       dimmed,
@@ -535,7 +533,7 @@ func (a *App) adwToggleGroupNode(cx *core.Scope, label func() string, inline boo
 		Gap:          uiPt(cx, 2),
 		Padding:      core.All(trackInset),
 		CornerRadius: uiPt(cx, adwInnerRadius) + trackInset,
-		Background:   theme.ColorActive,
+		Background:   theme.ColorHover,
 	}
 	segment := core.Style{
 		Group:          "adw-segment",
@@ -553,7 +551,7 @@ func (a *App) adwToggleGroupNode(cx *core.Scope, label func() string, inline boo
 	}
 	// Keep label metrics stable when the selection moves.
 	text := core.Style{FontSize: uiPt(cx, 12.5), FontWeight: core.FontWeightSemibold, Color: theme.ColorTextMuted}
-	selected := core.Style{Color: theme.ColorText}
+	selected := core.Style{Color: theme.ColorOnTonal}
 	if inline {
 		track.FlexShrink = core.NoShrink
 		segment.Height, segment.Padding = core.Pt(uiPt(cx, 28)), edgesXY(uiPt(cx, 12), 0)
@@ -576,7 +574,7 @@ func (a *App) adwToggleGroupNode(cx *core.Scope, label func() string, inline boo
 				Bottom:        core.Pt(0),
 				Left:          core.Pt(0),
 				CornerRadius:  segment.CornerRadius,
-				Background:    theme.ColorRaised,
+				Background:    theme.ColorTonal,
 				PointerEvents: core.PointerEventsNone,
 				Shadows:       []core.BoxShadow{{Offset: core.Point{Y: 1}, Blur: uiPt(cx, 3), Color: uiNamedColor(cx, theme.RoleShadow)}},
 			},
@@ -1283,6 +1281,9 @@ func (a *App) adwSwitch(cx *core.Scope, label func() string, checked, disabled f
 			x := core.Mul(thumb.Animated.TranslateX, core.Constant(uiPt(cx, adwSwitchTravel)/travel))
 			thumb.Width, thumb.Height = core.Pt(uiPt(cx, adwSwitchKnob)), core.Pt(uiPt(cx, adwSwitchKnob))
 			thumb.CornerRadius = uiPt(cx, adwSwitchKnob/2)
+			if checked() {
+				thumb.Background = theme.ColorOnAccent
+			}
 			thumb.Shadows = []core.BoxShadow{{Offset: core.Point{Y: 1}, Blur: uiPt(cx, 3), Color: uiNamedColor(cx, theme.RoleShadow)}}
 			thumb.Animated = &core.AnimatedStyle{TranslateX: x}
 			return thumb

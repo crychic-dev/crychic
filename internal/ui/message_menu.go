@@ -67,8 +67,8 @@ func (a *App) messageReactionMenuBar(
 				bg := core.Transparent
 				hover := p.Hover
 				if k := keyAt(); k != "" && messageHasOwnReaction(msgAt(), k) {
-					bg = p.Selection
-					hover = p.Selection
+					bg = p.AccentContainer
+					hover = p.AccentContainer
 				}
 				return core.Style{
 					Width:          core.Pt(uiPt(cx, quickTileSize)),

@@ -98,7 +98,7 @@ func (a *App) messageReactionPill(cx *core.Scope, msgAt func() *state.Message, i
 			p := a.roles()
 			c := p.TextSecondary
 			if item().Reacted {
-				c = p.Text
+				c = p.OnAccentContainer
 			}
 			return core.Style{
 				FlexShrink: core.NoShrink,
@@ -122,9 +122,9 @@ func (a *App) messageReactionPill(cx *core.Scope, msgAt func() *state.Message, i
 		},
 		StyleFunc: func() core.Style {
 			p := a.roles()
-			bg := p.Card
+			bg, border := p.Card, p.Border
 			if item().Reacted {
-				bg = p.Selection
+				bg, border = p.AccentContainer, p.Accent.Faded(0.32)
 			}
 			return core.Style{
 				Direction:    core.Row,
@@ -139,7 +139,7 @@ func (a *App) messageReactionPill(cx *core.Scope, msgAt func() *state.Message, i
 				Overflow:     core.Hidden,
 				Background:   bg,
 				BorderWidth:  1,
-				BorderColor:  p.Border,
+				BorderColor:  border,
 				Hover:        &core.Style{Opacity: core.Alpha(0.88)},
 				Transition:   motionTransitionBgOpacity(),
 			}
@@ -196,7 +196,7 @@ func (a *App) messageReactionPill(cx *core.Scope, msgAt func() *state.Message, i
 							p := a.roles()
 							c := p.TextSecondary
 							if item().Reacted {
-								c = p.Text
+								c = p.OnAccentContainer
 							}
 							return core.Style{
 								FlexShrink: core.Shrink(1),

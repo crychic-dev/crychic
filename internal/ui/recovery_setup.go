@@ -285,8 +285,6 @@ func (a *App) recoveryKeyView(cx *core.Scope, key string, copyKey, saveKey func(
 				Style: core.Style{
 					Background:   theme.ColorCard,
 					CornerRadius: uiPt(cx, 12),
-					BorderWidth:  1,
-					BorderColor:  theme.ColorBorder,
 					Padding:      core.All(uiPt(cx, 14)),
 					AlignItems:   core.AlignCenter,
 				},

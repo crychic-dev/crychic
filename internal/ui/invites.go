@@ -751,8 +751,6 @@ func (a *App) buildInviteListPopup(cx *core.Scope, dismiss func()) adwPopupSpec 
 								Style: core.Style{
 									Background:   theme.ColorCard,
 									CornerRadius: uiPt(cx, 12),
-									BorderWidth:  1,
-									BorderColor:  theme.ColorBorder,
 									Overflow:     core.Hidden,
 								},
 								Children: []core.Node{

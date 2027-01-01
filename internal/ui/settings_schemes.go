@@ -74,7 +74,7 @@ func (s *settingsState) schemeSection(cx *core.Scope) core.Node {
 				Children: []core.Node{
 					core.Text{
 						ContentFunc: title,
-						Style:       core.Style{FlexGrow: 1, FontSize: uiPt(cx, 13), FontWeight: core.FontWeightBold, Color: theme.ColorText},
+						Style:       core.Style{FlexGrow: 1, FontSize: uiPt(cx, 13), FontWeight: core.FontWeightSemibold, Color: theme.ColorOnAccentContainer},
 					},
 					withTestID(a.adwInlineToggleGroup(cx, func() string { return locales.AppearanceSchemeFor(cx) },
 						adwToggleOption{

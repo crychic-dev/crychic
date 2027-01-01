@@ -722,7 +722,7 @@ func (a *App) lockedAccountsView(cx *core.Scope) core.Node {
 		},
 	}
 	list := core.View{
-		Style: core.Style{Width: core.Pct(100), MaxHeight: core.Pt(uiPt(cx, 240)), Padding: core.All(uiPt(cx, 4)), Background: theme.ColorCard, CornerRadius: uiPt(cx, 12), BorderWidth: uiPt(cx, 1), BorderColor: theme.ColorBorder},
+		Style: core.Style{Width: core.Pct(100), MaxHeight: core.Pt(uiPt(cx, 240)), Padding: core.All(uiPt(cx, 4)), Background: theme.ColorCard, CornerRadius: uiPt(cx, 12)},
 		Children: []core.Node{core.Scroll{Style: core.Style{MaxHeight: core.Pt(uiPt(cx, 232))}, Children: []core.Node{
 			core.View{
 				Style: core.Style{Direction: core.Column, Gap: uiPt(cx, 2)},

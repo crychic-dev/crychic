@@ -25,10 +25,15 @@ type Roles struct {
 	// Text tiers, from body text to the faintest glyphs.
 	Text, TextSecondary, TextMuted, TextSubtle, TextFaint core.Color
 	// Accent is the accent fill and accent-colored text; OnAccent is drawn
-	// on it.
-	Accent, AccentHover, AccentPressed, OnAccent, Focus, Selection core.Color
-	Danger, Warning, Success, Info                                 core.Color
-	Shadow                                                         core.Color
+	// on it. AccentContainer and Tonal are softer tinted containers for
+	// active highlights and selected destinations, paired with OnAccentContainer
+	// and OnTonal ink.
+	Accent, AccentHover, AccentPressed, OnAccent core.Color
+	AccentContainer, OnAccentContainer           core.Color
+	Tonal, OnTonal                               core.Color
+	Focus, Selection                             core.Color
+	Danger, Warning, Success, Info               core.Color
+	Shadow                                       core.Color
 	// Identity colors tell users, rooms and other kinds apart; OnIdentity is
 	// drawn on them.
 	Identity   [10]core.Color
@@ -64,6 +69,10 @@ const (
 	RoleAccentHover
 	RoleAccentPressed
 	RoleOnAccent
+	RoleAccentContainer
+	RoleOnAccentContainer
+	RoleTonal
+	RoleOnTonal
 	RoleFocus
 	RoleSelection
 	RoleDanger
@@ -97,53 +106,57 @@ type roleSpec struct {
 }
 
 var roleSpecs = [roleSlotCount]roleSpec{
-	RoleRail:          {"rail", func(r *Roles) *core.Color { return &r.Rail }},
-	RoleSidebar:       {"sidebar", func(r *Roles) *core.Color { return &r.Sidebar }},
-	RoleView:          {"view", func(r *Roles) *core.Color { return &r.View }},
-	RoleCard:          {"card", func(r *Roles) *core.Color { return &r.Card }},
-	RolePopover:       {"popover", func(r *Roles) *core.Color { return &r.Popover }},
-	RoleField:         {"field", func(r *Roles) *core.Color { return &r.Field }},
-	RoleFill:          {"fill", func(r *Roles) *core.Color { return &r.Fill }},
-	RoleFillStrong:    {"fill_strong", func(r *Roles) *core.Color { return &r.FillStrong }},
-	RoleFillStronger:  {"fill_stronger", func(r *Roles) *core.Color { return &r.FillStronger }},
-	RoleHover:         {"hover", func(r *Roles) *core.Color { return &r.Hover }},
-	RoleActive:        {"active", func(r *Roles) *core.Color { return &r.Active }},
-	RoleHairline:      {"hairline", func(r *Roles) *core.Color { return &r.Hairline }},
-	RoleBorder:        {"border", func(r *Roles) *core.Color { return &r.Border }},
-	RoleRaised:        {"raised", func(r *Roles) *core.Color { return &r.Raised }},
-	RoleText:          {"text", func(r *Roles) *core.Color { return &r.Text }},
-	RoleTextSecondary: {"text_secondary", func(r *Roles) *core.Color { return &r.TextSecondary }},
-	RoleTextMuted:     {"text_muted", func(r *Roles) *core.Color { return &r.TextMuted }},
-	RoleTextSubtle:    {"text_subtle", func(r *Roles) *core.Color { return &r.TextSubtle }},
-	RoleTextFaint:     {"text_faint", func(r *Roles) *core.Color { return &r.TextFaint }},
-	RoleAccent:        {"accent", func(r *Roles) *core.Color { return &r.Accent }},
-	RoleAccentHover:   {"accent_hover", func(r *Roles) *core.Color { return &r.AccentHover }},
-	RoleAccentPressed: {"accent_pressed", func(r *Roles) *core.Color { return &r.AccentPressed }},
-	RoleOnAccent:      {"on_accent", func(r *Roles) *core.Color { return &r.OnAccent }},
-	RoleFocus:         {"focus", func(r *Roles) *core.Color { return &r.Focus }},
-	RoleSelection:     {"selection", func(r *Roles) *core.Color { return &r.Selection }},
-	RoleDanger:        {"danger", func(r *Roles) *core.Color { return &r.Danger }},
-	RoleWarning:       {"warning", func(r *Roles) *core.Color { return &r.Warning }},
-	RoleSuccess:       {"success", func(r *Roles) *core.Color { return &r.Success }},
-	RoleInfo:          {"info", func(r *Roles) *core.Color { return &r.Info }},
-	RoleShadow:        {"shadow", func(r *Roles) *core.Color { return &r.Shadow }},
-	RoleOnIdentity:    {"on_identity", func(r *Roles) *core.Color { return &r.OnIdentity }},
-	RoleIdentity0:     {"identity_0", func(r *Roles) *core.Color { return &r.Identity[0] }},
-	RoleIdentity1:     {"identity_1", func(r *Roles) *core.Color { return &r.Identity[1] }},
-	RoleIdentity2:     {"identity_2", func(r *Roles) *core.Color { return &r.Identity[2] }},
-	RoleIdentity3:     {"identity_3", func(r *Roles) *core.Color { return &r.Identity[3] }},
-	RoleIdentity4:     {"identity_4", func(r *Roles) *core.Color { return &r.Identity[4] }},
-	RoleIdentity5:     {"identity_5", func(r *Roles) *core.Color { return &r.Identity[5] }},
-	RoleIdentity6:     {"identity_6", func(r *Roles) *core.Color { return &r.Identity[6] }},
-	RoleIdentity7:     {"identity_7", func(r *Roles) *core.Color { return &r.Identity[7] }},
-	RoleIdentity8:     {"identity_8", func(r *Roles) *core.Color { return &r.Identity[8] }},
-	RoleIdentity9:     {"identity_9", func(r *Roles) *core.Color { return &r.Identity[9] }},
-	RoleBackdrop0:     {"backdrop_0", func(r *Roles) *core.Color { return &r.Backdrop[0] }},
-	RoleBackdrop1:     {"backdrop_1", func(r *Roles) *core.Color { return &r.Backdrop[1] }},
-	RoleBackdrop2:     {"backdrop_2", func(r *Roles) *core.Color { return &r.Backdrop[2] }},
-	RoleBackdrop3:     {"backdrop_3", func(r *Roles) *core.Color { return &r.Backdrop[3] }},
-	RoleBackdrop4:     {"backdrop_4", func(r *Roles) *core.Color { return &r.Backdrop[4] }},
-	RoleBackdrop5:     {"backdrop_5", func(r *Roles) *core.Color { return &r.Backdrop[5] }},
+	RoleRail:              {"rail", func(r *Roles) *core.Color { return &r.Rail }},
+	RoleSidebar:           {"sidebar", func(r *Roles) *core.Color { return &r.Sidebar }},
+	RoleView:              {"view", func(r *Roles) *core.Color { return &r.View }},
+	RoleCard:              {"card", func(r *Roles) *core.Color { return &r.Card }},
+	RolePopover:           {"popover", func(r *Roles) *core.Color { return &r.Popover }},
+	RoleField:             {"field", func(r *Roles) *core.Color { return &r.Field }},
+	RoleFill:              {"fill", func(r *Roles) *core.Color { return &r.Fill }},
+	RoleFillStrong:        {"fill_strong", func(r *Roles) *core.Color { return &r.FillStrong }},
+	RoleFillStronger:      {"fill_stronger", func(r *Roles) *core.Color { return &r.FillStronger }},
+	RoleHover:             {"hover", func(r *Roles) *core.Color { return &r.Hover }},
+	RoleActive:            {"active", func(r *Roles) *core.Color { return &r.Active }},
+	RoleHairline:          {"hairline", func(r *Roles) *core.Color { return &r.Hairline }},
+	RoleBorder:            {"border", func(r *Roles) *core.Color { return &r.Border }},
+	RoleRaised:            {"raised", func(r *Roles) *core.Color { return &r.Raised }},
+	RoleText:              {"text", func(r *Roles) *core.Color { return &r.Text }},
+	RoleTextSecondary:     {"text_secondary", func(r *Roles) *core.Color { return &r.TextSecondary }},
+	RoleTextMuted:         {"text_muted", func(r *Roles) *core.Color { return &r.TextMuted }},
+	RoleTextSubtle:        {"text_subtle", func(r *Roles) *core.Color { return &r.TextSubtle }},
+	RoleTextFaint:         {"text_faint", func(r *Roles) *core.Color { return &r.TextFaint }},
+	RoleAccent:            {"accent", func(r *Roles) *core.Color { return &r.Accent }},
+	RoleAccentHover:       {"accent_hover", func(r *Roles) *core.Color { return &r.AccentHover }},
+	RoleAccentPressed:     {"accent_pressed", func(r *Roles) *core.Color { return &r.AccentPressed }},
+	RoleOnAccent:          {"on_accent", func(r *Roles) *core.Color { return &r.OnAccent }},
+	RoleAccentContainer:   {"accent_container", func(r *Roles) *core.Color { return &r.AccentContainer }},
+	RoleOnAccentContainer: {"on_accent_container", func(r *Roles) *core.Color { return &r.OnAccentContainer }},
+	RoleTonal:             {"tonal", func(r *Roles) *core.Color { return &r.Tonal }},
+	RoleOnTonal:           {"on_tonal", func(r *Roles) *core.Color { return &r.OnTonal }},
+	RoleFocus:             {"focus", func(r *Roles) *core.Color { return &r.Focus }},
+	RoleSelection:         {"selection", func(r *Roles) *core.Color { return &r.Selection }},
+	RoleDanger:            {"danger", func(r *Roles) *core.Color { return &r.Danger }},
+	RoleWarning:           {"warning", func(r *Roles) *core.Color { return &r.Warning }},
+	RoleSuccess:           {"success", func(r *Roles) *core.Color { return &r.Success }},
+	RoleInfo:              {"info", func(r *Roles) *core.Color { return &r.Info }},
+	RoleShadow:            {"shadow", func(r *Roles) *core.Color { return &r.Shadow }},
+	RoleOnIdentity:        {"on_identity", func(r *Roles) *core.Color { return &r.OnIdentity }},
+	RoleIdentity0:         {"identity_0", func(r *Roles) *core.Color { return &r.Identity[0] }},
+	RoleIdentity1:         {"identity_1", func(r *Roles) *core.Color { return &r.Identity[1] }},
+	RoleIdentity2:         {"identity_2", func(r *Roles) *core.Color { return &r.Identity[2] }},
+	RoleIdentity3:         {"identity_3", func(r *Roles) *core.Color { return &r.Identity[3] }},
+	RoleIdentity4:         {"identity_4", func(r *Roles) *core.Color { return &r.Identity[4] }},
+	RoleIdentity5:         {"identity_5", func(r *Roles) *core.Color { return &r.Identity[5] }},
+	RoleIdentity6:         {"identity_6", func(r *Roles) *core.Color { return &r.Identity[6] }},
+	RoleIdentity7:         {"identity_7", func(r *Roles) *core.Color { return &r.Identity[7] }},
+	RoleIdentity8:         {"identity_8", func(r *Roles) *core.Color { return &r.Identity[8] }},
+	RoleIdentity9:         {"identity_9", func(r *Roles) *core.Color { return &r.Identity[9] }},
+	RoleBackdrop0:         {"backdrop_0", func(r *Roles) *core.Color { return &r.Backdrop[0] }},
+	RoleBackdrop1:         {"backdrop_1", func(r *Roles) *core.Color { return &r.Backdrop[1] }},
+	RoleBackdrop2:         {"backdrop_2", func(r *Roles) *core.Color { return &r.Backdrop[2] }},
+	RoleBackdrop3:         {"backdrop_3", func(r *Roles) *core.Color { return &r.Backdrop[3] }},
+	RoleBackdrop4:         {"backdrop_4", func(r *Roles) *core.Color { return &r.Backdrop[4] }},
+	RoleBackdrop5:         {"backdrop_5", func(r *Roles) *core.Color { return &r.Backdrop[5] }},
 }
 
 // RoleOverrides holds explicit per-role color overrides on top of Derive.
@@ -333,6 +346,7 @@ func Derive(v Variant, l Look) Roles {
 		ownAccent = c
 	}
 	r.Accent = accentColor(ownAccent, l)
+	accentShifted := r.Accent != ownAccent
 
 	r.Shadow = core.RGBA(0x000000, 0.14)
 	if r.View.Dark() {
@@ -359,16 +373,41 @@ func Derive(v Variant, l Look) Roles {
 		r.Border = nsui.Alpha(text, 0.22)
 	}
 	r.OnAccent = OnColor(r.Accent, ramp[Crust], text)
+	if !accentShifted {
+		o.applyRange(&r, RoleOnAccent)
+	}
 	r.AccentHover = r.OnAccent.Faded(0.08).Over(r.Accent)
 	r.AccentPressed = r.OnAccent.Faded(0.12).Over(r.Accent)
+	if r.View.Dark() {
+		r.AccentContainer = nsui.Mix(r.View, r.Accent, 0.24)
+		r.OnAccentContainer = Readable(nsui.Mix(text, r.Accent, 0.35), r.AccentContainer, MinTextContrast)
+		r.Tonal = nsui.Mix(r.Fill, r.Accent, 0.15)
+		r.OnTonal = Readable(nsui.Mix(text, r.Accent, 0.20), r.Tonal, MinTextContrast)
+	} else {
+		r.AccentContainer = nsui.Mix(r.View, r.Accent, 0.16)
+		r.OnAccentContainer = Readable(r.Accent, r.AccentContainer, MinTextContrast)
+		r.Tonal = nsui.Mix(r.Fill, r.Accent, 0.12)
+		r.OnTonal = Readable(nsui.Mix(text, r.Accent, 0.25), r.Tonal, MinTextContrast)
+	}
 	r.Focus = nsui.Alpha(r.Accent, 0.55)
 	r.Selection = nsui.Alpha(r.Accent, 0.34)
 	r.Raised = raised(r)
 	r.Backdrop = [6]core.Color{r.Accent, ramp[Lavender], ramp[Teal], ramp[Mauve], ramp[Sapphire], ramp[Sky]}
+	if !accentShifted {
+		o.applyRange(&r,
+			RoleAccentHover, RoleAccentPressed,
+			RoleAccentContainer, RoleOnAccentContainer, RoleTonal, RoleOnTonal,
+			RoleFocus, RoleSelection,
+		)
+	}
 	o.applyRange(&r,
-		RoleOnAccent, RoleAccentHover, RoleAccentPressed, RoleFocus, RoleSelection, RoleRaised,
+		RoleRaised,
 		RoleBackdrop0, RoleBackdrop1, RoleBackdrop2, RoleBackdrop3, RoleBackdrop4, RoleBackdrop5,
 	)
+	if l.HighContrast {
+		r.OnAccentContainer = Readable(r.OnAccentContainer, r.AccentContainer, MinTextContrast)
+		r.OnTonal = Readable(r.OnTonal, r.Tonal, MinTextContrast)
+	}
 	return r
 }
 
@@ -393,39 +432,43 @@ func raised(r Roles) core.Color {
 // These deferred colors follow the active subtree palette. Use Roles for
 // calculations that need concrete colors.
 var (
-	ColorRail          = core.ThemeColor("rail")
-	ColorSidebar       = core.ThemeColor("sidebar")
-	ColorView          = core.ColorBackground
-	ColorCard          = core.ColorSurface
-	ColorPopover       = core.ThemeColor("popover")
-	ColorField         = core.ThemeColor("field")
-	ColorFill          = core.ThemeColor("fill")
-	ColorFillStrong    = core.ThemeColor("track")
-	ColorFillStronger  = core.ThemeColor("fill_stronger")
-	ColorHover         = core.ColorSurfaceHover
-	ColorActive        = core.ColorSurfacePressed
-	ColorHairline      = core.ThemeColor("line")
-	ColorBorder        = core.ColorBorder
-	ColorRaised        = core.ThemeColor("raised")
-	ColorText          = core.ColorText
-	ColorTextSecondary = core.ThemeColor("text_secondary")
-	ColorTextMuted     = core.ColorTextMuted
-	ColorTextSubtle    = core.ColorScrollbar
-	ColorTextFaint     = core.ThemeColor("text_faint")
-	ColorAccent        = core.ColorAccent
-	ColorAccentHover   = core.ColorAccentHover
-	ColorAccentPressed = core.ColorAccentPressed
-	ColorOnAccent      = core.ColorAccentText
-	ColorFocus         = core.ColorFocus
-	ColorSelection     = core.ColorSelection
-	ColorDanger        = core.ColorDanger
-	ColorWarning       = core.ColorWarning
-	ColorSuccess       = core.ColorSuccess
-	ColorInfo          = core.ThemeColor("info")
-	ColorShadow        = core.ThemeColor("shadow")
-	ColorOnIdentity    = core.ThemeColor("on_identity")
-	ColorInset         = core.ThemeColor("inset")
-	ColorKnob          = core.ThemeColor("knob")
+	ColorRail              = core.ThemeColor("rail")
+	ColorSidebar           = core.ThemeColor("sidebar")
+	ColorView              = core.ColorBackground
+	ColorCard              = core.ColorSurface
+	ColorPopover           = core.ThemeColor("popover")
+	ColorField             = core.ThemeColor("field")
+	ColorFill              = core.ThemeColor("fill")
+	ColorFillStrong        = core.ThemeColor("track")
+	ColorFillStronger      = core.ThemeColor("fill_stronger")
+	ColorHover             = core.ColorSurfaceHover
+	ColorActive            = core.ColorSurfacePressed
+	ColorHairline          = core.ThemeColor("line")
+	ColorBorder            = core.ColorBorder
+	ColorRaised            = core.ThemeColor("raised")
+	ColorText              = core.ColorText
+	ColorTextSecondary     = core.ThemeColor("text_secondary")
+	ColorTextMuted         = core.ColorTextMuted
+	ColorTextSubtle        = core.ColorScrollbar
+	ColorTextFaint         = core.ThemeColor("text_faint")
+	ColorAccent            = core.ColorAccent
+	ColorAccentHover       = core.ColorAccentHover
+	ColorAccentPressed     = core.ColorAccentPressed
+	ColorOnAccent          = core.ColorAccentText
+	ColorAccentContainer   = core.ThemeColor("accent_container")
+	ColorOnAccentContainer = core.ThemeColor("on_accent_container")
+	ColorTonal             = core.ThemeColor("tonal")
+	ColorOnTonal           = core.ThemeColor("on_tonal")
+	ColorFocus             = core.ColorFocus
+	ColorSelection         = core.ColorSelection
+	ColorDanger            = core.ColorDanger
+	ColorWarning           = core.ColorWarning
+	ColorSuccess           = core.ColorSuccess
+	ColorInfo              = core.ThemeColor("info")
+	ColorShadow            = core.ThemeColor("shadow")
+	ColorOnIdentity        = core.ThemeColor("on_identity")
+	ColorInset             = core.ThemeColor("inset")
+	ColorKnob              = core.ThemeColor("knob")
 )
 
 // PaletteBridge maps a RoleSlot onto a core.Palette field and/or named
@@ -443,25 +486,29 @@ var PaletteBridges = []PaletteBridge{
 	{Slot: RoleHover, Field: func(p *core.Palette) *core.Color { return &p.SurfaceHover }},
 	{Slot: RoleActive, Field: func(p *core.Palette) *core.Color { return &p.SurfacePressed }},
 	{Slot: RoleText, Field: func(p *core.Palette) *core.Color { return &p.Text }, Colors: []string{"light", "code"}},
-	{Slot: RoleTextMuted, Field: func(p *core.Palette) *core.Color { return &p.TextMuted }},
+	{Slot: RoleTextMuted, Field: func(p *core.Palette) *core.Color { return &p.TextMuted }, Colors: []string{"tabBarIdle"}},
 	{Slot: RoleBorder, Field: func(p *core.Palette) *core.Color { return &p.Border }, Colors: []string{"fieldBorder"}},
 	{Slot: RoleAccent, Field: func(p *core.Palette) *core.Color { return &p.Accent }, Colors: []string{"accentFill"}},
 	{Slot: RoleAccentHover, Field: func(p *core.Palette) *core.Color { return &p.AccentHover }},
 	{Slot: RoleAccentPressed, Field: func(p *core.Palette) *core.Color { return &p.AccentPressed }},
 	{Slot: RoleOnAccent, Field: func(p *core.Palette) *core.Color { return &p.AccentText }},
+	{Slot: RoleAccentContainer, Colors: []string{"accent_container", "accentContainer"}},
+	{Slot: RoleOnAccentContainer, Colors: []string{"on_accent_container"}},
+	{Slot: RoleTonal, Colors: []string{"tonal", "tabBarIndicator", "secondary"}},
+	{Slot: RoleOnTonal, Colors: []string{"on_tonal", "tabBarSelected", "secondary-foreground"}},
 	{Slot: RoleDanger, Field: func(p *core.Palette) *core.Color { return &p.Danger }, Colors: []string{"down"}},
 	{Slot: RoleWarning, Field: func(p *core.Palette) *core.Color { return &p.Warning }},
 	{Slot: RoleSuccess, Field: func(p *core.Palette) *core.Color { return &p.Success }},
 	{Slot: RoleSelection, Field: func(p *core.Palette) *core.Color { return &p.Selection }},
 	{Slot: RoleFocus, Field: func(p *core.Palette) *core.Color { return &p.Focus }},
-	{Slot: RoleTextSubtle, Field: func(p *core.Palette) *core.Color { return &p.Scrollbar }, Colors: []string{"faint"}},
+	{Slot: RoleTextSubtle, Field: func(p *core.Palette) *core.Color { return &p.Scrollbar }, Colors: []string{"faint", "switchThumbOff"}},
 	{Slot: RoleRaised, Colors: []string{"raised"}},
 	{Slot: RoleField, Colors: []string{"field"}},
 	{Slot: RoleHairline, Colors: []string{"line"}},
-	{Slot: RoleFillStrong, Colors: []string{"track"}},
+	{Slot: RoleFillStrong, Colors: []string{"track", "switchTrackOff"}},
 	{Slot: RoleInfo, Colors: []string{"info"}},
 	{Slot: RoleRail, Colors: []string{"rail"}},
-	{Slot: RoleSidebar, Colors: []string{"sidebar"}},
+	{Slot: RoleSidebar, Colors: []string{"sidebar", "tabBarBackground"}},
 	{Slot: RolePopover, Colors: []string{"popover"}},
 	{Slot: RoleFill, Colors: []string{"fill"}},
 	{Slot: RoleFillStronger, Colors: []string{"fill_stronger"}},

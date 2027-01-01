@@ -620,19 +620,19 @@ func (a *App) buildInlineAudioParts(cx *core.Scope, msgAt func() *state.Message,
 			Height:         core.Pt(uiPt(cx, 36)),
 			FlexShrink:     core.NoShrink,
 			CornerRadius:   uiPt(cx, 999),
-			Background:     theme.ColorFill,
+			Background:     theme.ColorTonal,
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifyCenter,
 			Cursor:         core.CursorPointer,
-			Hover:          &core.Style{Background: theme.ColorFillStrong},
-			Active:         &core.Style{Background: theme.ColorActive},
+			Hover:          &core.Style{Background: theme.ColorHover.Over(theme.ColorTonal)},
+			Active:         &core.Style{Background: theme.ColorActive.Over(theme.ColorTonal)},
 			Transition:     motionTransitionBg(),
 		},
 		Children: []core.Node{
 			core.Show{
 				When: func() bool { s, ok := current(); return ok && s.loading },
 				Then: func(*core.Scope) core.Node {
-					return nsui.Spinner{Size: uiPt(cx, 16), LineWidth: uiPt(cx, 2), Tint: func() core.Color { return a.roles().TextSecondary }}
+					return nsui.Spinner{Size: uiPt(cx, 16), LineWidth: uiPt(cx, 2), Tint: func() core.Color { return a.roles().OnTonal }}
 				},
 				Else: func(*core.Scope) core.Node {
 					return core.Icon{
@@ -643,7 +643,7 @@ func (a *App) buildInlineAudioParts(cx *core.Scope, msgAt func() *state.Message,
 							return lucide.Play()
 						},
 						StyleFunc: func() core.Style {
-							st := core.Style{FontSize: uiPt(cx, 16), Color: a.roles().Text}
+							st := core.Style{FontSize: uiPt(cx, 16), Color: a.roles().OnTonal}
 							if s, ok := current(); !ok || !s.playing {
 								// Optical centering for the right-pointing play triangle.
 								st.Margin = core.Edges{Left: uiPt(cx, 2)}
@@ -666,7 +666,7 @@ func (a *App) buildInlineAudioParts(cx *core.Scope, msgAt func() *state.Message,
 			pr := a.roles()
 			bg := core.Transparent
 			if math.Abs(rate()-1) >= 0.01 {
-				bg = pr.Fill
+				bg = pr.Tonal
 			}
 			return core.Style{
 				Height:         core.Pt(uiPt(cx, 20)),
@@ -690,7 +690,7 @@ func (a *App) buildInlineAudioParts(cx *core.Scope, msgAt func() *state.Message,
 					pr := a.roles()
 					c := pr.TextMuted
 					if math.Abs(rate()-1) >= 0.01 {
-						c = pr.Text
+						c = pr.OnTonal
 					}
 					return core.Style{
 						FontSize:    a.chatTextPt(uiPt(cx, 11)),
@@ -794,8 +794,6 @@ func (a *App) inlineAudioCardStyle() core.Style {
 		Margin:       core.Edges{Top: a.uiPt(4), Bottom: a.uiPt(2)},
 		CornerRadius: a.uiPt(10),
 		Background:   pr.Card,
-		BorderWidth:  1,
-		BorderColor:  pr.Border,
 	}
 }
 

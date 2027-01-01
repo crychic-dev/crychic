@@ -158,9 +158,9 @@ func TestAdwCloseButtonNeutral(t *testing.T) {
 	}
 	check(roles.Fill)
 	app.Hover(closeButton)
-	check(roles.Hover)
+	check(roles.Hover.Over(roles.Fill))
 	app.PressDown(closeButton)
-	check(roles.Active)
+	check(roles.Active.Over(roles.Fill))
 	app.PressUp(closeButton)
 }
 

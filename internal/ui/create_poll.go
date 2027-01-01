@@ -266,10 +266,10 @@ func (a *App) openCreatePollDialog(initial *createPollRequest) {
 									Children: []core.Node{
 										core.Text{
 											ContentFunc: func() string { return locales.PollAnswers(cx) },
-											Style:       core.Style{FontSize: uiPt(cx, 13), FontWeight: core.FontWeightBold, Color: theme.ColorText, Margin: core.Edges{Left: uiPt(cx, 2), Bottom: uiPt(cx, 2)}},
+											Style:       core.Style{FontSize: uiPt(cx, 13), FontWeight: core.FontWeightSemibold, Color: theme.ColorOnAccentContainer, Margin: core.Edges{Left: uiPt(cx, 2), Bottom: uiPt(cx, 2)}},
 										},
 										core.View{
-											Style: core.Style{Background: theme.ColorCard, CornerRadius: uiPt(cx, 12), BorderWidth: 1, BorderColor: theme.ColorBorder, Overflow: core.Hidden},
+											Style: core.Style{Background: theme.ColorCard, CornerRadius: uiPt(cx, 12), Overflow: core.Hidden},
 											Children: []core.Node{
 												core.Each(answers.Get, func(f pollAnswerField) int { return f.key }, answerRow),
 												addAnswer,

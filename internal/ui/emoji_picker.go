@@ -409,7 +409,7 @@ func (p *emojiPickerState) unicodeTab(tabCx *core.Scope) core.Node {
 				bg := core.Transparent
 				var hover *core.Style
 				if selected {
-					bg = roles.Selection
+					bg = roles.Tonal
 				} else {
 					hover = &core.Style{Background: roles.Hover}
 				}
@@ -431,7 +431,7 @@ func (p *emojiPickerState) unicodeTab(tabCx *core.Scope) core.Node {
 						roles := a.roles()
 						col := roles.TextMuted
 						if strings.TrimSpace(p.searchQuery.Get()) == "" && activeCat.Get() == cat {
-							col = roles.Text
+							col = roles.OnTonal
 						}
 						return core.Style{FontSize: uiPt(tabCx, 15), Color: col}
 					},
@@ -776,7 +776,7 @@ func (p *emojiPickerState) packTabBar(
 				bg := core.Transparent
 				var hover *core.Style
 				if selected {
-					bg = roles.Selection
+					bg = roles.Tonal
 				} else {
 					hover = &core.Style{Background: roles.Hover}
 				}
@@ -1066,7 +1066,7 @@ func (p *emojiPickerState) skinToneOverlay() core.Node {
 						bg := core.Transparent
 						var hover *core.Style
 						if p.skinTone.Get() == tone {
-							bg = roles.Selection
+							bg = roles.Tonal
 						} else {
 							hover = &core.Style{Background: roles.Hover}
 						}
@@ -1186,7 +1186,7 @@ func (p *emojiPickerState) bottomBar(cx *core.Scope) []core.Node {
 				bg := core.Transparent
 				var hover *core.Style
 				if p.activeTab.Get() == idStr {
-					bg = roles.Selection
+					bg = roles.Tonal
 				} else {
 					hover = &core.Style{Background: roles.Hover}
 				}
@@ -1208,7 +1208,7 @@ func (p *emojiPickerState) bottomBar(cx *core.Scope) []core.Node {
 						roles := a.roles()
 						c, w := roles.TextSecondary, core.FontWeightMedium
 						if p.activeTab.Get() == idStr {
-							c, w = roles.Text, core.FontWeightSemibold
+							c, w = roles.OnTonal, core.FontWeightSemibold
 						}
 						return core.Style{FontSize: uiPt(cx, 12.5), FontWeight: w, Color: c}
 					},

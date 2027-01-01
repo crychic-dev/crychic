@@ -219,7 +219,7 @@ func (a *App) spaceRailButton(cx *core.Scope, item func() state.Space) core.Node
 				p := a.roles()
 				c := p.TextMuted
 				if isSelected() {
-					c = p.Text
+					c = p.OnTonal
 				}
 				return core.Style{FontSize: uiPt(cx, 19), Color: c}
 			},
@@ -236,7 +236,7 @@ func (a *App) spaceRailButton(cx *core.Scope, item func() state.Space) core.Node
 				p := a.roles()
 				c := p.TextMuted
 				if isSelected() {
-					c = p.Text
+					c = p.OnTonal
 				}
 				return core.Style{FontSize: uiPt(cx, 18), Color: c}
 			},
@@ -293,9 +293,10 @@ func (a *App) spaceRailButton(cx *core.Scope, item func() state.Space) core.Node
 							st.Hover = &core.Style{Opacity: core.Alpha(0.9)}
 						}
 					} else if isSelected() {
-						st.Background = theme.ColorActive
+						st.Background = theme.ColorTonal
 					} else {
-						st.Hover = &core.Style{Background: theme.ColorHover}
+						st.Background = theme.ColorHover
+						st.Hover = &core.Style{Background: theme.ColorActive}
 						st.Active = &core.Style{Background: theme.ColorActive}
 					}
 					return st

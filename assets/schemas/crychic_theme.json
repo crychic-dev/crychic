@@ -143,6 +143,9 @@
         "accent": {
           "$ref": "#/$defs/rgba"
         },
+        "accent_container": {
+          "$ref": "#/$defs/rgba"
+        },
         "accent_hover": {
           "$ref": "#/$defs/rgba"
         },
@@ -236,7 +239,13 @@
         "on_accent": {
           "$ref": "#/$defs/rgba"
         },
+        "on_accent_container": {
+          "$ref": "#/$defs/rgba"
+        },
         "on_identity": {
+          "$ref": "#/$defs/rgba"
+        },
+        "on_tonal": {
           "$ref": "#/$defs/rgba"
         },
         "popover": {
@@ -273,6 +282,9 @@
           "$ref": "#/$defs/rgba"
         },
         "text_subtle": {
+          "$ref": "#/$defs/rgba"
+        },
+        "tonal": {
           "$ref": "#/$defs/rgba"
         },
         "view": {

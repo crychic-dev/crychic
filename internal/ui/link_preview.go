@@ -274,8 +274,6 @@ func (a *App) linkPreviewCard(cx *core.Scope, row *messageRowContent) (core.Node
 						Overflow:     core.Hidden,
 						Cursor:       core.CursorPointer,
 						Background:   p.Card,
-						BorderWidth:  1,
-						BorderColor:  p.Border,
 						Hover:        &core.Style{Background: p.Hover},
 					}
 				},

@@ -1076,8 +1076,6 @@ func (a *App) messageTextViewStyle(part textview.Part, m *state.Message, scale f
 		return core.Style{
 			Background:   p.Card,
 			CornerRadius: a.uiPt(8),
-			BorderWidth:  1,
-			BorderColor:  p.Border,
 		}
 	case textview.PartCodeBlockHeader:
 		return core.Style{Direction: core.Row, Gap: a.uiPt(4), Padding: core.All(a.uiPt(4)), Top: core.Pt(0), Right: core.Pt(0)}

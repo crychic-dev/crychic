@@ -46,8 +46,6 @@ func (a *App) openDeleteMessage(initial *state.Message) {
 						Padding:      edgesXY(uiPt(cx, 12), uiPt(cx, 9)),
 						CornerRadius: uiPt(cx, 10),
 						Background:   theme.ColorCard,
-						BorderWidth:  1,
-						BorderColor:  theme.ColorBorder,
 					},
 					Children: []core.Node{
 						core.View{

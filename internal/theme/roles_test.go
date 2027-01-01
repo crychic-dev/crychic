@@ -54,6 +54,12 @@ func TestDeriveReadableInEveryVariant(t *testing.T) {
 			if x := Contrast(r.Accent, r.OnAccent); x < 3 {
 				t.Errorf("%s/%s OnAccent contrasts %.2f", v.ID, c, x)
 			}
+			if x := Contrast(r.AccentContainer, r.OnAccentContainer); x < MinTextContrast {
+				t.Errorf("%s/%s OnAccentContainer contrasts %.2f", v.ID, c, x)
+			}
+			if x := Contrast(r.Tonal, r.OnTonal); x < MinTextContrast {
+				t.Errorf("%s/%s OnTonal contrasts %.2f", v.ID, c, x)
+			}
 		}
 	}
 }
@@ -226,6 +232,10 @@ func assertThemeColors(t *testing.T, label string, cx *core.Scope, r Roles) {
 		{"AccentHover", ColorAccentHover, r.AccentHover},
 		{"AccentPressed", ColorAccentPressed, r.AccentPressed},
 		{"OnAccent", ColorOnAccent, r.OnAccent},
+		{"AccentContainer", ColorAccentContainer, r.AccentContainer},
+		{"OnAccentContainer", ColorOnAccentContainer, r.OnAccentContainer},
+		{"Tonal", ColorTonal, r.Tonal},
+		{"OnTonal", ColorOnTonal, r.OnTonal},
 		{"Focus", ColorFocus, r.Focus},
 		{"Selection", ColorSelection, r.Selection},
 		{"Danger", ColorDanger, r.Danger},

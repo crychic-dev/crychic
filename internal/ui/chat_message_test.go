@@ -1649,8 +1649,8 @@ func TestOwnReactionUsesSelectionBackground(t *testing.T) {
 	app.Advance(0)
 
 	roles := a.roles()
-	if got := app.Find("label:Reaction 👍 2").Style.Background; got != roles.Selection {
-		t.Fatalf("own reaction pill background = %v, want %v", got, roles.Selection)
+	if got := app.Find("label:Reaction 👍 2").Style.Background; got != roles.AccentContainer {
+		t.Fatalf("own reaction pill background = %v, want %v", got, roles.AccentContainer)
 	}
 	if got := app.Find("label:Reaction 👎 1").Style.Background; got != roles.Card {
 		t.Fatalf("other reaction pill background = %v, want %v", got, roles.Card)
@@ -1658,8 +1658,8 @@ func TestOwnReactionUsesSelectionBackground(t *testing.T) {
 
 	app.RightClick("text:Reaction highlight")
 	app.Advance(0)
-	if got := app.Find("label:React 👍").Style.Background; got != roles.Selection {
-		t.Fatalf("own quick-reaction tile background = %v, want %v", got, roles.Selection)
+	if got := app.Find("label:React 👍").Style.Background; got != roles.AccentContainer {
+		t.Fatalf("own quick-reaction tile background = %v, want %v", got, roles.AccentContainer)
 	}
 	if got := app.Find("label:React 👎").Style.Background; got != core.Transparent {
 		t.Fatalf("unreacted quick-reaction tile background = %v, want transparent", got)

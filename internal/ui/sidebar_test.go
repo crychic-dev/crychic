@@ -741,7 +741,7 @@ func TestAndroidRoomFilterBackground(t *testing.T) {
 	a, app := newMobileFullScreenTestApp(t, env, 360, 740, nil)
 	const chip = "id:sidebar-filter-unread"
 	p := a.roles()
-	for i, want := range []core.Color{p.Fill, p.Selection, p.Fill} {
+	for i, want := range []core.Color{p.Fill, p.Tonal, p.Fill} {
 		if i > 0 {
 			app.Press(chip)
 			app.Settle()
@@ -799,9 +799,10 @@ func TestViewChipsShowAndClearFilters(t *testing.T) {
 	}
 
 	// Dragging a selected filter chip keeps its selection background after drop.
+	p := a.roles()
 	selectedBg := app.Find("id:sidebar-filter-unread").Style.Background
-	if idle := app.Find("id:sidebar-filter-muted").Style.Background; idle != core.Transparent || idle == selectedBg {
-		t.Fatalf("filter backgrounds: idle %v, selected %v", idle, selectedBg)
+	if idle := app.Find("id:sidebar-filter-muted").Style.Background; idle != p.Fill || selectedBg != p.Tonal || idle == selectedBg {
+		t.Fatalf("filter backgrounds: idle %v (want %v), selected %v (want %v)", idle, p.Fill, selectedBg, p.Tonal)
 	}
 	headerDrag(app, "id:sidebar-filter-unread", "id:sidebar-filter-muted")
 	if got := app.Find("id:sidebar-filter-unread").Style.Background; got != selectedBg {

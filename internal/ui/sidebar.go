@@ -729,16 +729,9 @@ func (a *App) sidebarFilterPillRow(cx *core.Scope) core.Node {
 		v := core.View{
 			StyleFunc: func() core.Style {
 				p := a.roles()
-				bg, selected := core.Transparent, p.Active
-				if cx.Env().OS() == core.OSAndroid {
-					bg, selected = p.Fill, p.Selection
-				}
-				hover := p.Hover
+				bg, hover := p.Fill, p.FillStrong
 				if pill.active() {
-					bg, hover = selected, selected
-				}
-				if !interactive {
-					bg = bg.Over(p.Fill)
+					bg, hover = p.Tonal, p.Tonal
 				}
 				st := core.Style{
 					Direction:    core.Row,
@@ -762,7 +755,7 @@ func (a *App) sidebarFilterPillRow(cx *core.Scope) core.Node {
 						p := a.roles()
 						c := p.TextSecondary
 						if pill.active() {
-							c = p.Text
+							c = p.OnTonal
 						}
 						return core.Style{
 							FontSize:   uiPt(cx, 12.5),

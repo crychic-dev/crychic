@@ -937,8 +937,6 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 			Padding:      edgesXY(uiPt(cx, 12), uiPt(cx, 10)),
 			CornerRadius: uiPt(cx, 10),
 			Background:   theme.ColorCard,
-			BorderWidth:  1,
-			BorderColor:  theme.ColorBorder,
 		},
 		Children: []core.Node{
 			// File icon

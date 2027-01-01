@@ -302,8 +302,6 @@ func (a *App) pollCard(msgAt func() *state.Message) core.Node {
 						Margin:       core.Edges{Top: uiPt(cx, 4), Bottom: uiPt(cx, 2)},
 						CornerRadius: uiPt(cx, 10),
 						Background:   p.Card,
-						BorderWidth:  1,
-						BorderColor:  p.Border,
 					}
 				},
 				Children: []core.Node{

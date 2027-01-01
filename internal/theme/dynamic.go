@@ -52,9 +52,10 @@ func systemLightVariant(s core.ColorScheme) Variant {
 	ramp[Crust] = s.SurfaceContainer
 
 	var o RoleOverrides
-	o.Set(RoleCard, s.SurfaceContainerLow)
+	o.Set(RoleCard, s.SurfaceContainer)
 	o.Set(RolePopover, s.SurfaceContainerLowest)
-	o.Set(RoleField, s.SurfaceContainer)
+	o.Set(RoleField, s.SurfaceContainerHigh)
+	fillDynamicRoleOverrides(&o, s)
 
 	return Variant{
 		ID:        SystemLightID,
@@ -80,9 +81,10 @@ func systemDarkVariant(s core.ColorScheme) Variant {
 	ramp[Crust] = s.SurfaceContainerLowest
 
 	var o RoleOverrides
-	o.Set(RoleCard, s.SurfaceContainerLow)
-	o.Set(RolePopover, s.SurfaceContainer)
-	o.Set(RoleField, s.SurfaceContainer)
+	o.Set(RoleCard, nsui.Mix(s.SurfaceContainer, s.SurfaceContainerHigh, 0.4))
+	o.Set(RolePopover, s.SurfaceContainerHighest)
+	o.Set(RoleField, s.SurfaceContainerHigh)
+	fillDynamicRoleOverrides(&o, s)
 
 	return Variant{
 		ID:        SystemDarkID,
@@ -102,17 +104,18 @@ func systemAMOLEDVariant(s core.ColorScheme) Variant {
 	}
 	fillDynamicTextSlots(&ramp, s)
 	black := core.RGB(0x000000)
-	ramp[Surface2] = nsui.Mix(black, s.SurfaceContainerHighest, 0.85)
-	ramp[Surface1] = nsui.Mix(black, s.SurfaceContainerHigh, 0.80)
-	ramp[Surface0] = nsui.Mix(black, s.SurfaceContainer, 0.72)
+	ramp[Surface2] = nsui.Mix(black, nsui.Mix(s.SurfaceContainerHighest, s.OutlineVariant, 0.35), 0.90)
+	ramp[Surface1] = nsui.Mix(black, s.SurfaceContainerHighest, 0.85)
+	ramp[Surface0] = nsui.Mix(black, s.SurfaceContainerHigh, 0.78)
 	ramp[Base] = black
 	ramp[Mantle] = black
 	ramp[Crust] = black
 
 	var o RoleOverrides
-	o.Set(RoleCard, nsui.Mix(black, s.SurfaceContainerLow, 0.75))
-	o.Set(RolePopover, nsui.Mix(black, s.SurfaceContainer, 0.85))
-	o.Set(RoleField, nsui.Mix(black, s.SurfaceContainer, 0.78))
+	o.Set(RoleCard, nsui.Mix(black, s.SurfaceContainer, 0.80))
+	o.Set(RolePopover, nsui.Mix(black, s.SurfaceContainerHighest, 0.85))
+	o.Set(RoleField, nsui.Mix(black, s.SurfaceContainerHigh, 0.78))
+	fillDynamicRoleOverrides(&o, s)
 
 	return Variant{
 		ID:        SystemAMOLEDID,
@@ -123,6 +126,30 @@ func systemAMOLEDVariant(s core.ColorScheme) Variant {
 		Ramp:      ramp,
 		Overrides: o,
 	}
+}
+
+func fillDynamicRoleOverrides(o *RoleOverrides, s core.ColorScheme) {
+	set := func(slot RoleSlot, c core.Color) {
+		if c != 0 {
+			o.Set(slot, c)
+		}
+	}
+	set(RoleOnAccent, s.OnPrimary)
+	set(RoleAccentContainer, s.PrimaryContainer)
+	set(RoleOnAccentContainer, s.OnPrimaryContainer)
+	set(RoleTonal, s.SecondaryContainer)
+	set(RoleOnTonal, s.OnSecondaryContainer)
+	if s.Outline != 0 {
+		o.Set(RoleBorder, s.Outline.Faded(0.16))
+		o.Set(RoleHairline, s.Outline.Faded(0.11))
+	}
+	set(RoleInfo, s.Tertiary)
+	set(RoleBackdrop0, s.Primary)
+	set(RoleBackdrop1, s.Secondary)
+	set(RoleBackdrop2, s.Tertiary)
+	set(RoleBackdrop3, s.PrimaryContainer)
+	set(RoleBackdrop4, s.SecondaryContainer)
+	set(RoleBackdrop5, s.TertiaryContainer)
 }
 
 func fillDynamicTextSlots(ramp *Ramp, s core.ColorScheme) {

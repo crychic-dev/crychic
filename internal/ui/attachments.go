@@ -999,8 +999,6 @@ func (a *App) attachmentLinkRow(cx *core.Scope, itemAt func() linkAttachment) co
 			Overflow:     core.Hidden,
 			Cursor:       core.CursorPointer,
 			Background:   theme.ColorCard,
-			BorderWidth:  1,
-			BorderColor:  theme.ColorBorder,
 			Hover:        &core.Style{Background: theme.ColorHover},
 		},
 		Children: []core.Node{

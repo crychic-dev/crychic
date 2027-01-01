@@ -491,8 +491,6 @@ func (a *App) updateDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 							core.View{
 								Style: core.Style{
 									Background:   theme.ColorCard,
-									BorderWidth:  1,
-									BorderColor:  theme.ColorBorder,
 									CornerRadius: uiPt(cx, 10),
 									Overflow:     core.Hidden,
 									MinHeight:    core.Pt(uiPt(cx, 56)),

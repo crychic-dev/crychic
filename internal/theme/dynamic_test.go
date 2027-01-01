@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/nsgo-dev/nsgo/core"
+
+	"crychic/internal/config"
 )
 
 func sampleDynamicColors() core.DynamicColors {
@@ -14,6 +16,16 @@ func sampleDynamicColors() core.DynamicColors {
 		Light: core.ColorScheme{
 			Primary:                 core.RGB(0x3a6a4c),
 			OnPrimary:               core.RGB(0xffffff),
+			PrimaryContainer:        core.RGB(0xbcf0cb),
+			OnPrimaryContainer:      core.RGB(0x002110),
+			Secondary:               core.RGB(0x506353),
+			OnSecondary:             core.RGB(0xffffff),
+			SecondaryContainer:      core.RGB(0xd3e8d4),
+			OnSecondaryContainer:    core.RGB(0x0e1f13),
+			Tertiary:                core.RGB(0x3a656e),
+			OnTertiary:              core.RGB(0xffffff),
+			TertiaryContainer:       core.RGB(0xbdeaf5),
+			OnTertiaryContainer:     core.RGB(0x001f25),
 			Surface:                 core.RGB(0xf7fbf5),
 			OnSurface:               core.RGB(0x181d19),
 			OnSurfaceVariant:        core.RGB(0x414942),
@@ -28,6 +40,16 @@ func sampleDynamicColors() core.DynamicColors {
 		Dark: core.ColorScheme{
 			Primary:                 core.RGB(0x9fd4b0),
 			OnPrimary:               core.RGB(0x063820),
+			PrimaryContainer:        core.RGB(0x215035),
+			OnPrimaryContainer:      core.RGB(0xbcf0cb),
+			Secondary:               core.RGB(0xb7ccb9),
+			OnSecondary:             core.RGB(0x233427),
+			SecondaryContainer:      core.RGB(0x394b3c),
+			OnSecondaryContainer:    core.RGB(0xd3e8d4),
+			Tertiary:                core.RGB(0xa2ced9),
+			OnTertiary:              core.RGB(0x01363f),
+			TertiaryContainer:       core.RGB(0x204d56),
+			OnTertiaryContainer:     core.RGB(0xbdeaf5),
 			Surface:                 core.RGB(0x101511),
 			OnSurface:               core.RGB(0xe0e4de),
 			OnSurfaceVariant:        core.RGB(0xc1c9c0),
@@ -66,13 +88,31 @@ func TestWithDynamicDefaultsAndAMOLED(t *testing.T) {
 	}
 
 	lightRoles := Derive(reg.Lookup(SystemLightID, false), Look{})
-	if lightRoles.View != dc.Light.Surface || lightRoles.Accent != dc.Light.Primary {
-		t.Fatalf("light roles: View=%x Accent=%x, want %x %x", lightRoles.View, lightRoles.Accent, dc.Light.Surface, dc.Light.Primary)
+	if lightRoles.View != dc.Light.Surface || lightRoles.Accent != dc.Light.Primary || lightRoles.OnAccent != dc.Light.OnPrimary {
+		t.Fatalf("light roles: View=%x Accent=%x OnAccent=%x, want %x %x %x", lightRoles.View, lightRoles.Accent, lightRoles.OnAccent, dc.Light.Surface, dc.Light.Primary, dc.Light.OnPrimary)
+	}
+	if lightRoles.AccentContainer != dc.Light.PrimaryContainer || lightRoles.OnAccentContainer != dc.Light.OnPrimaryContainer {
+		t.Fatalf("light AccentContainer = (%x, %x), want (%x, %x)", lightRoles.AccentContainer, lightRoles.OnAccentContainer, dc.Light.PrimaryContainer, dc.Light.OnPrimaryContainer)
+	}
+	if lightRoles.Tonal != dc.Light.SecondaryContainer || lightRoles.OnTonal != dc.Light.OnSecondaryContainer {
+		t.Fatalf("light Tonal = (%x, %x), want (%x, %x)", lightRoles.Tonal, lightRoles.OnTonal, dc.Light.SecondaryContainer, dc.Light.OnSecondaryContainer)
+	}
+	if lightRoles.Border != dc.Light.Outline.Faded(0.16) {
+		t.Fatalf("light Border = %x, want subtle tinted outline %x", lightRoles.Border, dc.Light.Outline.Faded(0.16))
 	}
 
 	normalRoles := Derive(reg.Lookup(SystemDarkID, true), Look{})
-	if normalRoles.View != dc.Dark.Surface || normalRoles.Accent != dc.Dark.Primary {
-		t.Fatalf("dark normal roles: View=%x Accent=%x, want %x %x", normalRoles.View, normalRoles.Accent, dc.Dark.Surface, dc.Dark.Primary)
+	if normalRoles.View != dc.Dark.Surface || normalRoles.Accent != dc.Dark.Primary || normalRoles.OnAccent != dc.Dark.OnPrimary {
+		t.Fatalf("dark normal roles: View=%x Accent=%x OnAccent=%x, want %x %x %x", normalRoles.View, normalRoles.Accent, normalRoles.OnAccent, dc.Dark.Surface, dc.Dark.Primary, dc.Dark.OnPrimary)
+	}
+	if normalRoles.AccentContainer != dc.Dark.PrimaryContainer || normalRoles.Tonal != dc.Dark.SecondaryContainer {
+		t.Fatalf("dark containers = (%x, %x), want (%x, %x)", normalRoles.AccentContainer, normalRoles.Tonal, dc.Dark.PrimaryContainer, dc.Dark.SecondaryContainer)
+	}
+
+	// Explicit accent override shifts derived tonal containers instead of keeping wallpaper containers.
+	shifted := Derive(reg.Lookup(SystemDarkID, true), Look{Accent: config.AccentRed})
+	if shifted.AccentContainer == dc.Dark.PrimaryContainer || shifted.Tonal == dc.Dark.SecondaryContainer {
+		t.Fatalf("AccentRed should shift dynamic tonal containers away from wallpaper colors")
 	}
 
 	amoledRoles := Derive(reg.Lookup(SystemAMOLEDID, true), Look{})
@@ -83,7 +123,20 @@ func TestWithDynamicDefaultsAndAMOLED(t *testing.T) {
 	if amoledRoles.Card == black || amoledRoles.Field == black || amoledRoles.Popover == black {
 		t.Fatalf("AMOLED elevated surfaces should stay subtly tinted above black: Card=%x Field=%x Popover=%x", amoledRoles.Card, amoledRoles.Field, amoledRoles.Popover)
 	}
-	if amoledRoles.Accent != dc.Dark.Primary {
-		t.Fatalf("AMOLED accent = %x, want %x", amoledRoles.Accent, dc.Dark.Primary)
+	if amoledRoles.Accent != dc.Dark.Primary || amoledRoles.Tonal != dc.Dark.SecondaryContainer || amoledRoles.AccentContainer != dc.Dark.PrimaryContainer {
+		t.Fatalf("AMOLED accent/containers = %x/%x/%x, want %x/%x/%x", amoledRoles.Accent, amoledRoles.Tonal, amoledRoles.AccentContainer, dc.Dark.Primary, dc.Dark.SecondaryContainer, dc.Dark.PrimaryContainer)
+	}
+
+	// Surface ladder invariant: cards stay distinct from View and from Fill controls nested inside them.
+	for name, r := range map[string]Roles{"light": lightRoles, "dark": normalRoles, "amoled": amoledRoles} {
+		if r.View == r.Card {
+			t.Fatalf("%s: View (%x) == Card (%x)", name, r.View, r.Card)
+		}
+		if r.Card == r.Fill {
+			t.Fatalf("%s: Card (%x) == Fill (%x)", name, r.Card, r.Fill)
+		}
+		if r.Fill == r.FillStrong {
+			t.Fatalf("%s: Fill (%x) == FillStrong (%x)", name, r.Fill, r.FillStrong)
+		}
 	}
 }

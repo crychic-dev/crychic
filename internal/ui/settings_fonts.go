@@ -289,8 +289,6 @@ func (s *settingsState) fontPickerPage(cx *core.Scope) core.Node {
 		Style: core.Style{
 			Background:   theme.ColorCard,
 			CornerRadius: uiPt(cx, 12),
-			BorderWidth:  1,
-			BorderColor:  theme.ColorBorder,
 			Padding:      edgesXY(uiPt(cx, 14), uiPt(cx, 12)),
 			Gap:          uiPt(cx, 4),
 			FlexShrink:   core.NoShrink,
@@ -499,8 +497,6 @@ func (s *settingsState) fontPickerPage(cx *core.Scope) core.Node {
 			MinHeight:    core.Pt(0),
 			Background:   theme.ColorCard,
 			CornerRadius: uiPt(cx, 12),
-			BorderWidth:  1,
-			BorderColor:  theme.ColorBorder,
 			Overflow:     core.Hidden,
 		},
 		Children: []core.Node{
