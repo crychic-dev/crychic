@@ -188,11 +188,10 @@ func (c *Controller) SetCallNotification(instanceID uint64, n *voice.Notificatio
 	}
 	k.audioMu.Lock()
 	k.notification = cp
-	sess := k.voice
-	k.audioMu.Unlock()
-	if sess != nil {
-		sess.SetNotification(cp)
+	if k.voice != nil {
+		k.voice.SetNotification(cp)
 	}
+	k.audioMu.Unlock()
 }
 
 // State returns the current call state.
@@ -405,7 +404,12 @@ type call struct {
 	// startVoiceFn replaces starting the voice session in tests.
 	startVoiceFn func() error
 
-	audioMu sync.Mutex
+	// audioOpenMu serializes voice open/reopen/teardown, which hops onto the UI
+	// goroutine in openVoice. audioMu only protects short in-memory audio state
+	// so UI-goroutine callers (e.g. SetCallNotification) cannot deadlock with
+	// openVoice. Lock order: startMu -> audioOpenMu -> audioMu.
+	audioOpenMu sync.Mutex
+	audioMu     sync.Mutex
 	// outputRoute is where the call plays on a phone, kept under audioMu for each session it opens.
 	outputRoute  voice.OutputRoute
 	cx           *core.Scope
@@ -679,53 +683,66 @@ func openVoice(ctx context.Context, cx *core.Scope, cfg *voice.Config) (*voice.S
 
 // openAudio opens, or reopens with new devices, the voice session.
 func (k *call) openAudio(cx *core.Scope, prefs AudioPrefs) error {
-	k.audioMu.Lock()
-	defer k.audioMu.Unlock()
-	return k.openAudioLocked(cx, prefs)
+	k.audioOpenMu.Lock()
+	defer k.audioOpenMu.Unlock()
+	return k.openAudioSerialized(cx, prefs)
 }
 
 // Starting an interrupted WASAPI stream reuses its original endpoint IDs.
 // Reopen with fresh devices unless a newer session has already replaced it.
 func (k *call) reopenInterruptedVoice(interrupted *voice.Session) {
+	k.audioOpenMu.Lock()
+	defer k.audioOpenMu.Unlock()
 	k.audioMu.Lock()
-	defer k.audioMu.Unlock()
 	if k.voice != interrupted || k.ctx.Err() != nil {
+		k.audioMu.Unlock()
 		return
 	}
-	if err := k.openAudioLocked(k.cx, k.audioPrefs); err != nil {
+	cx, prefs := k.cx, k.audioPrefs
+	k.audioMu.Unlock()
+	if err := k.openAudioSerialized(cx, prefs); err != nil {
 		k.log().Warn().Err(err).Msg("Failed to reopen interrupted call audio")
 	}
 }
 
-func (k *call) openAudioLocked(cx *core.Scope, prefs AudioPrefs) error {
-	if k.voice != nil {
-		k.voice.Close()
-		k.voice = nil
+func (k *call) openAudioSerialized(cx *core.Scope, prefs AudioPrefs) error {
+	if err := k.ctx.Err(); err != nil {
+		return err
 	}
-	var eng *engine
-	var sess *voice.Session
+	k.audioMu.Lock()
+	oldVoice := k.voice
+	k.voice = nil
+	route := k.outputRoute
+	notif := k.notification
+	k.audioMu.Unlock()
+	if oldVoice != nil {
+		oldVoice.Close()
+	}
+	var eng atomic.Pointer[engine]
+	var sessPtr atomic.Pointer[voice.Session]
 	cfg := voice.Config{
 		SampleRate:              opus.SampleRate,
 		Channels:                opus.Channels,
 		FrameDuration:           frameDuration,
 		InputDevice:             prefs.InputDevice,
 		OutputDevice:            prefs.OutputDevice,
-		Route:                   k.outputRoute,
+		Route:                   route,
 		DisableEchoCancellation: prefs.DisableEchoCancellation,
 		DisableNoiseSuppression: prefs.DisableNoiseSuppression,
 		DisableAutoGainControl:  prefs.DisableAutoGainControl,
 		OnCapture: func(samples []float32) {
-			if eng != nil {
-				eng.onCapture(samples)
+			if e := eng.Load(); e != nil {
+				e.onCapture(samples)
 			}
 		},
 		OnRender: func(buf []float32) int {
-			if eng == nil {
+			e := eng.Load()
+			if e == nil {
 				return 0
 			}
-			return eng.onRender(buf)
+			return e.onRender(buf)
 		},
-		Notification: k.notification,
+		Notification: notif,
 		OnNotificationAction: func(action string) {
 			k.ctl.handleNotificationAction(k.instanceID, action)
 		},
@@ -734,31 +751,37 @@ func (k *call) openAudioLocked(cx *core.Scope, prefs AudioPrefs) error {
 			if runtime.GOOS == "ios" {
 				go k.resumeVoice()
 			} else if cx.Env().OS() == core.OSWindows && (prefs.InputDevice != "" || prefs.OutputDevice != "") {
-				go k.reopenInterruptedVoice(sess)
+				go k.reopenInterruptedVoice(sessPtr.Load())
 			} else {
-				_ = k.startVoice()
+				go func() { _ = k.startVoice() }()
 			}
 		},
 	}
-	var err error
-	sess, err = openVoice(k.ctx, cx, &cfg)
+	sess, err := openVoice(k.ctx, cx, &cfg)
 	if err != nil {
 		return err
 	}
+	sessPtr.Store(sess)
 	f := sess.Format()
 	next, err := newEngine(f.SampleRate, f.Channels, k.out)
 	if err != nil {
 		sess.Close()
 		return err
 	}
-	if k.eng != nil {
-		_ = k.eng.enc.Close()
-		for _, s := range *k.eng.streams.Load() {
+	k.audioMu.Lock()
+	if k.ctx.Err() != nil {
+		k.audioMu.Unlock()
+		_ = next.enc.Close()
+		sess.Close()
+		return k.ctx.Err()
+	}
+	oldEng := k.eng
+	if oldEng != nil {
+		for _, s := range *oldEng.streams.Load() {
 			next.addStream(s)
 		}
 	}
-	k.log().Info().Msg("Call audio encoder opened")
-	eng = next
+	eng.Store(next)
 	k.eng = next
 	k.voice = sess
 	k.cx = cx
@@ -766,6 +789,18 @@ func (k *call) openAudioLocked(cx *core.Scope, prefs AudioPrefs) error {
 	prefs.InputDevice, prefs.OutputDevice = cfg.InputDevice, cfg.OutputDevice
 	k.audioPrefs = prefs
 	sess.SetMuted(k.muted)
+	if k.notification != notif {
+		sess.SetNotification(k.notification)
+	}
+	latestRoute := k.outputRoute
+	k.audioMu.Unlock()
+	if oldEng != nil {
+		_ = oldEng.enc.Close()
+	}
+	k.log().Info().Msg("Call audio encoder opened")
+	if latestRoute != route {
+		_ = sess.SetOutputRoute(latestRoute)
+	}
 	if err := sess.Start(); err != nil {
 		return err
 	}
@@ -809,25 +844,27 @@ func (k *call) resumeVoice() {
 
 func (k *call) startVoice() error {
 	k.audioMu.Lock()
-	defer k.audioMu.Unlock()
+	fn, sess := k.startVoiceFn, k.voice
+	k.audioMu.Unlock()
 	switch {
-	case k.startVoiceFn != nil:
-		return k.startVoiceFn()
-	case k.voice == nil:
+	case fn != nil:
+		return fn()
+	case sess == nil:
 		return voice.ErrClosed
 	default:
-		return k.voice.Start()
+		return sess.Start()
 	}
 }
 
 func (k *call) setOutputRoute(route voice.OutputRoute) error {
 	k.audioMu.Lock()
-	defer k.audioMu.Unlock()
 	k.outputRoute = route
-	if k.voice == nil {
+	sess := k.voice
+	k.audioMu.Unlock()
+	if sess == nil {
 		return nil
 	}
-	return k.voice.SetOutputRoute(route)
+	return sess.SetOutputRoute(route)
 }
 
 func (k *call) setMuted(muted bool) {
@@ -1642,18 +1679,22 @@ func (k *call) teardown(code string) {
 		k.mesh.shutdown(meshLeaveWait)
 	}
 	k.cancel()
+	k.audioOpenMu.Lock()
 	k.audioMu.Lock()
-	if k.voice != nil {
-		k.voice.Close()
-		k.voice = nil
-	}
-	if k.eng != nil {
-		_ = k.eng.enc.Close()
-		k.eng.removeStream(func(*remoteStream) bool { return true })
-	}
+	sess := k.voice
+	k.voice = nil
+	eng := k.eng
 	k.eng = nil
 	cx, device := k.cx, k.audioPrefs.OutputDevice
 	k.audioMu.Unlock()
+	if sess != nil {
+		sess.Close()
+	}
+	if eng != nil {
+		_ = eng.enc.Close()
+		eng.removeStream(func(*remoteStream) bool { return true })
+	}
+	k.audioOpenMu.Unlock()
 	if k.started.Load() {
 		k.playLeaveCue(cx, device)
 	}
