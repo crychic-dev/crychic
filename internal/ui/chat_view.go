@@ -375,7 +375,7 @@ func (v *chatView) rootScope(fallback *core.Scope) *core.Scope {
 }
 
 func (v *chatView) isChatFocused(cx *core.Scope, roomID id.RoomID) bool {
-	if v.host == nil || roomID == "" {
+	if v.host == nil || roomID == "" || !v.host.chatReading() {
 		return false
 	}
 	if sig := v.host.chatSelectedRoomSignal(); sig != nil {
@@ -988,7 +988,7 @@ func (v *chatView) OnScroll(cx *core.Scope, ev core.ScrollEvent) {
 	if anchor.eventID != "" && v.returnToLive(cx, rid, &anchor, false) {
 		return
 	}
-	if readMsg != nil && v.isChatFocused(cx, rid) && (!focused || v.focusedContinuesReading(rid, model)) {
+	if readMsg != nil && v.isChatFocused(cx, rid) {
 		v.markRoomReadUpTo(rid, readMsg, !focused)
 	}
 }
@@ -1077,6 +1077,15 @@ func (v *chatView) syncMotionHeld(held bool) {
 
 func (v *chatView) markRoomReadUpTo(roomID id.RoomID, msg *state.Message, atBottom bool) {
 	if v.host == nil || v.host.chatStore() == nil || roomID == "" || msg == nil || msg.EventID == "" || v.host.previewFor(roomID) != nil {
+		return
+	}
+	if !v.isChatFocused(nil, roomID) {
+		return
+	}
+	v.mu.Lock()
+	model, focused := v.model, v.focusedSession != 0
+	v.mu.Unlock()
+	if focused && (atBottom || !v.focusedContinuesReading(roomID, model)) {
 		return
 	}
 	svc := v.host.chatLocalMatrix()

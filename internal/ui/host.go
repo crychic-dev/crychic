@@ -23,6 +23,7 @@ import (
 // chatHost is the narrow UI contract chatView needs from the hosting shell.
 type chatHost interface {
 	chatPaneID() string
+	chatReading() bool
 	chatAnchor(id.RoomID) paneAnchor
 	chatSetAnchor(id.RoomID, paneAnchor, bool) bool
 	chatIgnoredMessagesMode() config.IgnoredMessageMode

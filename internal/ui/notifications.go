@@ -142,19 +142,8 @@ func (a *App) OnNotification(n matrix.Notification) {
 		if !prefs.Enabled {
 			return
 		}
-		sameAccount := n.AccountID == "" || n.AccountID == a.activeAccountKey()
-		if sameAccount && (a.addingAccount == nil || !a.addingAccount.Get()) {
-			if n.IsInvite {
-				if a.isInviteFocused(cx, n.RoomID) {
-					return
-				}
-			} else if n.ThreadRoot != "" {
-				if a.isThreadFocused(cx, n.RoomID, n.ThreadRoot) {
-					return
-				}
-			} else if (a.selectedInvite == nil || a.selectedInvite.Get() == "") && a.chatView.isChatFocused(cx, n.RoomID) {
-				return
-			}
+		if a.readingNotification(n) {
+			return
 		}
 		if n.ThreadRoot != "" {
 			a.notifications.addThread(accountRoomKey{accountID: n.AccountID, roomID: n.RoomID}, n.ThreadRoot)
@@ -181,7 +170,7 @@ func (a *App) OnNotification(n matrix.Notification) {
 					return
 				}
 				current := a.notificationPrefsFor(n.AccountID)
-				if !current.Enabled {
+				if !current.Enabled || a.readingNotification(n) {
 					return
 				}
 				if !current.ShowContent {
@@ -317,31 +306,6 @@ func (a *App) accountService(accountID string) *matrix.Service {
 		return sess.Service
 	}
 	return nil
-}
-
-func (a *App) isInviteFocused(cx *core.Scope, roomID id.RoomID) bool {
-	if roomID == "" || a.selectedInvite == nil || a.selectedInvite.Get() != roomID {
-		return false
-	}
-	if a.isSinglePane() && a.activePane != nil && a.activePane.Get() != paneChat {
-		return false
-	}
-	if cx != nil {
-		env := cx.Env()
-		if env.Lifecycle() != core.LifecycleActive || env.Minimized() {
-			return false
-		}
-	}
-	return true
-}
-
-// isThreadFocused reports whether the thread at root in roomID is on screen
-// in the active window.
-func (a *App) isThreadFocused(cx *core.Scope, roomID id.RoomID, root id.EventID) bool {
-	if a.threadRoot.Get() != root || (a.allowsRightPane() && a.rightPane.Get() != "thread") {
-		return false
-	}
-	return (a.selectedInvite == nil || a.selectedInvite.Get() == "") && a.chatView.isChatFocused(cx, roomID)
 }
 
 // OnNotificationsDismissed implements matrix.NotificationHandler.

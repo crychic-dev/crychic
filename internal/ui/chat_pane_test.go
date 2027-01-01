@@ -277,6 +277,9 @@ func TestChatPaneSameRoomAcrossAccounts(t *testing.T) {
 			t.Error("missing sibling read position")
 		}
 	})
+	if a.readingNotification(matrix.Notification{RoomID: room, AccountID: alice.ID}) || !a.readingNotification(matrix.Notification{RoomID: room, AccountID: bob.ID}) {
+		t.Fatal("suppressed notification for wrong account")
+	}
 	b.ui.navigateRoom("!beta:example.org")
 	app.Settle()
 	if a.selectedRoom.Get() != room || b.selectedRoom.Get() == room || a.composer.markdown() != "alice" {

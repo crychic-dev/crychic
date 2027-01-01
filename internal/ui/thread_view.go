@@ -201,7 +201,7 @@ func (a *App) threadPaneBody(cx *core.Scope) core.Node {
 	// markRead sends a thread receipt for the newest reply while the user is
 	// at the end of the thread.
 	markRead := func(rid id.RoomID, root id.EventID, msgs []*state.Message) {
-		if !nearBottom.GetUntracked() || a.matrix == nil || a.threadComposer.expanded.GetUntracked() {
+		if a.matrix == nil || !a.readingThread(rid, root) {
 			return
 		}
 		for i := len(msgs) - 1; i >= 0; i-- {
@@ -234,8 +234,8 @@ func (a *App) threadPaneBody(cx *core.Scope) core.Node {
 		}
 	})
 
-	core.Watch(cx, a.threadComposer.expanded.Get, func(expanded bool) {
-		if !expanded {
+	core.Watch(cx, func() bool { return a.readingThread(a.selectedRoom.Get(), a.threadRoot.Get()) }, func(reading bool) {
+		if reading {
 			markRead(a.selectedRoom.GetUntracked(), a.threadRoot.GetUntracked(), timeline.GetUntracked().Source.Raw)
 		}
 	})
