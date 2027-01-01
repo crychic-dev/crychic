@@ -9,35 +9,35 @@ Crychic's motion follows the GNOME HIG and Libadwaita aesthetic: **native, calm,
 
 ## Core Principles
 - **Platform clock first**: prefer nsgo's platform-driven primitives (`core.Style.Transition`, `core.AnimatedValue` / `core.AnimatedStyle`, `ref.AnimateLayout`, `core.KeyframeAnimation`). These use the platform frame clock without a per-frame callback in application code.
-- **Crisp launch, clean settle**: use `snappyCurve` (fast-out exponential) for transitions and near-critically damped springs (`DampingRatio: 0.92–1.0`) for layout and gesture snap-back. Avoid playful bounce.
+- **Crisp launch, clean settle**: use `kit.SnappyCurve` (fast-out exponential) for transitions and near-critically damped springs (`DampingRatio: 0.92–1.0`) for layout and gesture snap-back. Avoid playful bounce.
 - **Quieter exits**: exit styles use less travel and subtler scale than entrances so dismissing UI stays out of the user's way.
 - **User input wins**: never fight active scrolling, dragging, resizing, or typing. Skip or cancel automatic transitions when `chatView.IsMotionHeld()` or a resize/drag gesture is active.
 - **Respect reduced motion**: `Transition`, `LayoutAnimation`, and `KeyframeAnimation` degrade automatically under `ReduceMotion`. Every imperative `StartAnimation`, `Tween`, or frame-driven transition must check `cx.Env().ReduceMotion()` and jump directly to the end state.
 
-## Shared Tokens (`internal/ui/motion.go`)
-Always reuse the tokens and helpers in `internal/ui/motion.go` instead of repeating raw durations, curves, or `StartingStyle`/`EndingStyle` literals.
+## Shared Tokens (`internal/ui/kit/motion.go`)
+Always reuse these tokens and the `kit.Transition*` presets beside them instead of repeating raw durations, curves, or `StartingStyle`/`EndingStyle` literals. Springs, layout animations, and presence helpers are in `internal/ui/motion.go`.
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `snappyCurve` | `{0.16, 1, 0.3, 1}` | Primary UI curve (popovers, pills, bars, panes, navigation) |
-| `motionMicro` | `120ms` | Hover/active fills, reaction pills, action rows, small icon state |
-| `motionPopover` | `140ms` | Menus, popovers, inline dropdowns |
-| `motionQuick` | `160ms` | Floating timeline pills, typing strip, quick overlay exits |
-| `motionNormal` | `200ms` | Centered dialogs, toasts, scrims, switches |
-| `motionPane` | `220ms` | Sidebars, bottom decks, message row highlight/selection |
-| `motionNav` | `240ms` | Single-pane push/pop navigation |
-| `motionDataBar` | `240ms` | Data/progress bars (polls, storage, memory breakdown) |
-| `motionLoopFPS` | `30` | Frame-rate cap for endless spinning/breathing indicators |
-| `motionPulseFPS` | `20` | Frame-rate cap for slow ambient pulses (status, recording dot, typing) |
+| `kit.SnappyCurve` | `{0.16, 1, 0.3, 1}` | Primary UI curve (popovers, pills, bars, panes, navigation) |
+| `kit.MotionMicro` | `120ms` | Hover/active fills, reaction pills, action rows, small icon state |
+| `kit.MotionPopover` | `140ms` | Menus, popovers, inline dropdowns |
+| `kit.MotionQuick` | `160ms` | Floating timeline pills, typing strip, quick overlay exits |
+| `kit.MotionNormal` | `200ms` | Centered dialogs, toasts, scrims, switches |
+| `kit.MotionPane` | `220ms` | Sidebars, bottom decks, message row highlight/selection |
+| `kit.MotionNav` | `240ms` | Single-pane push/pop navigation |
+| `kit.MotionDataBar` | `240ms` | Data/progress bars (polls, storage, memory breakdown) |
+| `kit.MotionLoopFPS` | `30` | Frame-rate cap for endless spinning/breathing indicators |
+| `kit.MotionPulseFPS` | `20` | Frame-rate cap for slow ambient pulses (status, recording dot, typing) |
 
-Popover and menu enter/exit poses use `menuEnterStyle(dir)` / `menuExitStyle()` and `popoverEnterStyle(dir)` / `popoverExitStyle()` with `motionFromAbove` / `motionFromBelow` so offsets scale through `uiPt`.
+Popover and menu enter/exit poses use `menuEnterStyle(cx, dir)` / `menuExitStyle()` and `popoverEnterStyle(cx, dir)` / `popoverExitStyle()` with `motionFromAbove` / `motionFromBelow` so offsets scale through `kit.Pt`.
 
 ## Choosing the Right Primitive
 - **Drawn property changes** (background, opacity, transform, border): use `core.Style.Transition` with an explicit `Properties` bitmask.
 - **Direct manipulation**: derive feedback from the same `core.AnimatedValue` as the dragged view via `core.Interpolate`. Avoid a second transform transition that trails the pointer.
 - **Isolated progress/data bars with no moving siblings**: `TransitionLayout` is safe and zero-layout-shift.
 - **Expanding/collapsing sections that move siblings**:
-  - For collapsible panes (sidebars, space rail, mobile user deck), pair `ref.AnimateLayout(motionPaneLayoutAnim())` (critically damped `LayoutSpring` settling in `motionPane`) with `retainedPresence` (or latched mode retention) so siblings glide in lockstep and closing panes never collapse as an empty shell.
+  - For collapsible panes (sidebars, space rail, mobile user deck), pair `ref.AnimateLayout(motionPaneLayoutAnim())` (critically damped `LayoutSpring` settling in `kit.MotionPane`) with `retainedPresence` (or latched mode retention) so siblings glide in lockstep and closing panes never collapse as an empty shell.
   - For inline banners and docks, use `ref.AnimateLayout(motionSurfaceLayoutAnim())`. For a single visibility change, use `animateLayoutOnToggle` with a guard such as `dockLayoutGuard`. In the composer, track height changes together in `chatComposer` so scrolling, resizing and room switches suppress the entire transition.
   - Never rely on `TransitionLayout` alone when siblings must shift smoothly, because `TransitionLayout` moves only the styled view while siblings snap immediately.
 - **Unmount with exit motion**:
@@ -45,7 +45,7 @@ Popover and menu enter/exit poses use `menuEnterStyle(dir)` / `menuExitStyle()` 
   - For multi-key or parallel enter/exit branches, use `core.Presence` + `Scope.OnExit`, or `base.Dialog`/`base.Popover` `StartingStyle`/`EndingStyle`.
   - Never guard exiting content with a bare `core.Show` that unmounts it on frame 0 of the close transition.
 - **Shared-element selection indicators** (rail active pill, segmented control thumb): use `core.MatchID` (with `nextMotionMatchID` for per-instance widgets) + `ref.AnimateLayout(motionIndicatorLayoutAnim())` within the same layout root.
-- **Endless animations** (`Loop` / `LoopOn` / infinite `KeyframeAnimation`): cap the outermost animation with `core.AtFrameRate` or set `KeyframeAnimation.FrameRate`. Use `motionLoopFPS` for active indicators and `motionPulseFPS` for slow pulses. A cap inside a sequence or parallel group has no effect.
+- **Endless animations** (`Loop` / `LoopOn` / infinite `KeyframeAnimation`): cap the outermost animation with `core.AtFrameRate` or set `KeyframeAnimation.FrameRate`. Use `kit.MotionLoopFPS` for active indicators and `kit.MotionPulseFPS` for slow pulses. A cap inside a sequence or parallel group has no effect.
 
 ## Mobile Haptics Hierarchy
 - `HapticSelection`: light state changes (toggles, switches, reactions, poll votes, rail/header selection)

@@ -7,6 +7,13 @@ description: Apply Crychic's UI, theme, copy, and scrolling rules when building 
 
 Follow the [GNOME HIG](https://developer.gnome.org/hig/) and Libadwaita visual language. Crychic is Go + nsgo, not GTK: Adw names (`AdwHeaderBar`, `AdwClamp`, `.boxed-list`, `AdwPreferencesGroup`, `AdwEntryRow`, `AdwActionRow`, `.pill`, `AdwStatusPage`, `AdwToast`) are visual references, not APIs.
 
+## Packages
+- `internal/ui/kit`: shared widgets, theme access, scaling, timers, and motion tokens. Reuse these before building a row, group, tooltip, or icon button. It must not import Matrix, state, or config packages.
+- `internal/ui/format`: localized text built from Matrix and account state.
+- Feature packages such as `internal/ui/serverinfo`: import only `kit` and `format` from the interface. Take what the feature needs from `App` as a small `Host` struct.
+
+`internal/archtest` enforces these imports.
+
 ## Layout & Interaction
 - **Structure over prose**: convey meaning through layout, hierarchy, and affordance instead of explanatory text (for example, render `@user : [example.org]` as a badge instead of explaining homeservers).
 - **No redundant cues**: never repeat what structure already shows (no header repeating the page title, no placeholder repeating its label, no tooltip repeating visible text, no caption explaining an obvious icon).
@@ -20,7 +27,7 @@ Follow the [GNOME HIG](https://developer.gnome.org/hig/) and Libadwaita visual l
   - Default: `.flat` controls (transparent idle, `Hover` hover, `Active` selected, no colored border) with monochrome symbolic icons (`Text` / `TextSecondary`).
   - When a container is required (attachment cards, upload chips, download rows, circular buttons): neutral `Hover` / `Fill`, no border, monochrome icon.
   - Reserve accent color for: one solid `.suggested-action` per view (`OnAccent`, no border), `ProgressRing`, focus rings, links, selection/unread indicators, and the ring around the avatar of a speaking call member.
-- **Colors by role**: read `theme.Roles` from `a.roles()`. Keep scheme slot names (Catppuccin names) inside `internal/theme`; derive new roles in `theme.Derive`.
+- **Colors by role**: read `theme.Roles` from `kit.Roles(cx)`, or from `a.roles()` in `App` code without a scope. Keep scheme slot names (Catppuccin names) inside `internal/theme`; derive new roles in `theme.Derive`.
 - **No middle dots (`·`) as UI separators**: use layout gaps between elements, group related metrics, and write natural localized text for a single label. Preserve punctuation in names, user content, and languages such as Japanese.
 - **No em dashes (`—`)** in user-facing text. `internal/locales/locales_test.go` enforces this across catalog YAML files.
 - **No implementation jargon** in user-facing text: never mention libraries, frameworks, databases, or schema details.
@@ -29,4 +36,4 @@ Follow the [GNOME HIG](https://developer.gnome.org/hig/) and Libadwaita visual l
 - **Zero layout shift**: show loading in place (such as a spinner replacing a trailing chevron) and reserve space for inline errors.
 - **User input wins**: async updates (loading, pagination, incoming messages, read-position restore, auto-follow, focus changes) never override scrolling, dragging, reading, selecting, or typing. User input cancels conflicting automatic transitions.
 - **Stable scrolling**: never jump or stutter while loading. In virtualized lists, avoid `core.Dynamic` around rows; use memoized data sources with fine-grained cell bindings, stable row keys, and `OnLoadMoreAtStart` for older history.
-- **Unified motion**: follow the `crychic-motion` skill and reuse the shared curves, durations, and presets in `internal/ui/motion.go`.
+- **Unified motion**: follow the `crychic-motion` skill and reuse the shared curves, durations, and presets in `internal/ui/kit/motion.go` and `internal/ui/motion.go`.
