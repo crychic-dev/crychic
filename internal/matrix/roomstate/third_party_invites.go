@@ -5,21 +5,11 @@ package roomstate
 
 import (
 	"crychic/internal/hicli/database"
+	"crychic/internal/matrix/mxmodel"
 	"strings"
-	"time"
 
 	"github.com/tidwall/gjson"
-	"maunium.net/go/mautrix/id"
 )
-
-// ThirdPartyInvite is an active m.room.third_party_invite waiting to be claimed.
-type ThirdPartyInvite struct {
-	Token       string
-	DisplayName string
-	Sender      id.UserID
-	SenderName  string
-	Timestamp   time.Time
-}
 
 func ThirdPartyInviteContent(raw []byte) (displayName string, active bool) {
 	displayName = strings.TrimSpace(gjson.GetBytes(raw, "display_name").Str)
@@ -39,6 +29,6 @@ func exchangedThirdPartyToken(ev *database.Event) string {
 	return gjson.GetBytes(ev.Content, "third_party_invite.signed.token").Str
 }
 
-func pendingThirdPartyInvite(ev *database.Event, name string) ThirdPartyInvite {
-	return ThirdPartyInvite{Token: *ev.StateKey, DisplayName: name, Sender: ev.Sender, Timestamp: ev.Timestamp.Time}
+func pendingThirdPartyInvite(ev *database.Event, name string) mxmodel.ThirdPartyInvite {
+	return mxmodel.ThirdPartyInvite{Token: *ev.StateKey, DisplayName: name, Sender: ev.Sender, Timestamp: ev.Timestamp.Time}
 }

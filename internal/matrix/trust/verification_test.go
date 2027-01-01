@@ -27,6 +27,7 @@ import (
 
 	"crychic/internal/hicli"
 	"crychic/internal/hicli/database"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -553,7 +554,7 @@ func TestScanQRCodeRefusesOtherCodes(t *testing.T) {
 	seedReadyQRTransaction(t, s, txnID, verificationhelper.VerificationStateReady)
 
 	other := verificationhelper.NewQRCode(verificationhelper.QRCodeModeSelfVerifyingMasterKeyTrusted, "txn-other", [32]byte{1}, [32]byte{2})
-	if err := s.ScanQRCode(ctx, other.Bytes()); !errors.Is(err, ErrVerifyWrongCode) {
+	if err := s.ScanQRCode(ctx, other.Bytes()); !errors.Is(err, mxmodel.ErrVerifyWrongCode) {
 		t.Fatalf("scanning without a code to scan: %v, want ErrVerifyWrongCode", err)
 	}
 	s.updateVerification(txnID, func(v *state.Verification) { v.ScanAvailable = true })
@@ -562,7 +563,7 @@ func TestScanQRCodeRefusesOtherCodes(t *testing.T) {
 		"no bytes":             nil,
 		"another verification": other.Bytes(),
 	} {
-		if err := s.ScanQRCode(ctx, data); !errors.Is(err, ErrVerifyWrongCode) {
+		if err := s.ScanQRCode(ctx, data); !errors.Is(err, mxmodel.ErrVerifyWrongCode) {
 			t.Errorf("%s: ScanQRCode = %v, want ErrVerifyWrongCode", name, err)
 		}
 	}

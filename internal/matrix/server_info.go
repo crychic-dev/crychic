@@ -99,7 +99,7 @@ func (e *ServerEndpoint) record(resp *http.Response, body []byte, err error) {
 }
 
 type ServerRTC struct {
-	Support      calls.RTCSupport
+	Support      mxmodel.RTCSupport
 	Media        []string
 	MediaChecked bool
 }

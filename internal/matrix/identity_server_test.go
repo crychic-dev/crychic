@@ -25,7 +25,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/hicli"
 	"crychic/internal/hicli/database"
-	"crychic/internal/matrix/identity"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/uia"
 	"crychic/internal/state"
 )
@@ -133,8 +133,8 @@ func TestIdentityServerFlow(t *testing.T) {
 			ctx := t.Context()
 			base, err := svc.identity.ConnectIdentityServer(ctx, is.URL, "zh-Hans")
 			if flow == "terms" {
-				var required *identity.IdentityTermsRequiredError
-				if !errors.As(err, &required) || required.ServerURL != is.URL || !slices.Equal(required.Policies, []identity.IdentityPolicy{{ID: "privacy", Version: "1", Name: "Privacy", URL: "https://id/en"}}) || settings.Load() != nil {
+				var required *mxmodel.IdentityTermsRequiredError
+				if !errors.As(err, &required) || required.ServerURL != is.URL || !slices.Equal(required.Policies, []mxmodel.IdentityPolicy{{ID: "privacy", Version: "1", Name: "Privacy", URL: "https://id/en"}}) || settings.Load() != nil {
 					t.Fatalf("terms challenge: %+v %v", required, err)
 				}
 				if err := svc.identity.AcceptIdentityTerms(ctx, is.URL, []string{required.Policies[0].URL}); err != nil {
@@ -230,7 +230,7 @@ func TestAddThreePIDUIA(t *testing.T) {
 	svc := NewLocalService(state.NewStore())
 	svc.client = &hicli.HiClient{Client: cli, Account: &database.Account{UserID: "@alice:example.org"}}
 	ctx := context.Background()
-	v := &identity.ThreePIDValidation{ClientSecret: "C", SID: "S1"}
+	v := &mxmodel.ThreePIDValidation{ClientSecret: "C", SID: "S1"}
 
 	var uiaErr *uia.RequiredError
 	if err := svc.Identity().AddThreePID(ctx, v, nil); !errors.As(err, &uiaErr) || !uiaErr.PasswordFlow {

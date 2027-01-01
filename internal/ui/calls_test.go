@@ -17,7 +17,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
-	"crychic/internal/matrix/calls"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -33,7 +33,7 @@ func newCallTestApp(t *testing.T, setup func(st *state.Store)) (*App, *nsgotest.
 		}
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.rtcSupportFn = func() calls.RTCSupport { return calls.RTCSupport{API: calls.RTCStable} }
+	a.rtcSupportFn = func() mxmodel.RTCSupport { return mxmodel.RTCSupport{API: mxmodel.RTCStable} }
 	a.SetInitialRoom(rid)
 	app := nsgotest.Start(t, a.Root,
 		nsgotest.Size(1200, 700),
@@ -246,12 +246,12 @@ func TestHeaderCallButtonHiddenWithoutServerSupport(t *testing.T) {
 	})
 	prefs := config.DefaultPreferences()
 	prefs.RoomHeaderActions = []string{"call", "jump_date", "search", "translate", "threads", "members", "attachments"}
-	support := calls.RTCSupport{Missing: []calls.RTCFeature{
-		calls.RTCFeatureMatrixRTC,
-		calls.RTCFeatureStickyEvents,
+	support := mxmodel.RTCSupport{Missing: []mxmodel.RTCFeature{
+		mxmodel.RTCFeatureMatrixRTC,
+		mxmodel.RTCFeatureStickyEvents,
 	}}
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, prefs), st)
-	a.rtcSupportFn = func() calls.RTCSupport { return support }
+	a.rtcSupportFn = func() mxmodel.RTCSupport { return support }
 	a.SetInitialRoom(rid)
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(500, 700), nsgotest.Environment(core.Environment{Locale: "en-US", OS: core.OSLinux}))
 	a.activePane.Set(paneChat)
@@ -275,7 +275,7 @@ func TestHeaderCallButtonHiddenWithoutServerSupport(t *testing.T) {
 	app.Settle()
 
 	app.Post(func() {
-		support = calls.RTCSupport{API: calls.RTCStable}
+		support = mxmodel.RTCSupport{API: mxmodel.RTCStable}
 		a.rev.Update(func(n uint64) uint64 { return n + 1 })
 	})
 	app.Settle()

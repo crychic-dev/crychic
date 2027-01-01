@@ -17,7 +17,6 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/matrix"
-	"crychic/internal/matrix/calls"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
@@ -56,7 +55,7 @@ func TestServerSettingsShowsDetails(t *testing.T) {
 				Spec:             []string{"v1.12", "v1.11"},
 				UnstableFeatures: []string{"org.matrix.msc3916", "org.matrix.msc4133"},
 			},
-			RTC: matrix.ServerRTC{Support: calls.RTCSupport{API: calls.RTCUnstable}, MediaChecked: true, Media: []string{"wss://media.example.org"}},
+			RTC: matrix.ServerRTC{Support: mxmodel.RTCSupport{API: mxmodel.RTCUnstable}, MediaChecked: true, Media: []string{"wss://media.example.org"}},
 			Capabilities: &mxmodel.ServerCapabilityInfo{
 				DefaultRoomVersion: "10",
 				RoomVersions:       []mxmodel.ServerRoomVersion{{Version: "9", Stable: true}, {Version: "10", Stable: true}, {Version: "org.matrix.msc4289", Stable: false}},

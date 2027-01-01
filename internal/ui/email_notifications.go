@@ -10,7 +10,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix/identity"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
 )
@@ -56,7 +56,7 @@ func (a *App) emailNotifyGroup(cx *core.Scope) core.Node {
 	emails := func() []string {
 		var out []string
 		for _, p := range a.threePIDs() {
-			if p.Medium == identity.ThreePIDEmail {
+			if p.Medium == mxmodel.ThreePIDEmail {
 				out = append(out, p.Address)
 			}
 		}

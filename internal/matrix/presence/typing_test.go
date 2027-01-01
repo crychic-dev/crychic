@@ -16,6 +16,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
+	"crychic/internal/matrix/mxmodel"
 )
 
 const typingA, typingB = id.RoomID("!a:example.org"), id.RoomID("!b:example.org")
@@ -65,7 +66,7 @@ func typingTestClient(t *testing.T, block func(typingPut)) (*Presence, func(...t
 func TestTypingSourcesAndRenewal(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		s, expect := typingTestClient(t, nil)
-		main, thread := TypingSource{PaneID: "main"}, TypingSource{PaneID: "main", Thread: "$thread"}
+		main, thread := mxmodel.TypingSource{PaneID: "main"}, mxmodel.TypingSource{PaneID: "main", Thread: "$thread"}
 		s.SetTypingSource(t.Context(), typingA, main, true)
 		expect(typingPut{typingA, true})
 		s.SetTypingSource(t.Context(), typingA, main, true)
@@ -112,8 +113,8 @@ func TestTypingSerializedPerRoom(t *testing.T) {
 func TestTypingReleaseAndStop(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		s, expect := typingTestClient(t, nil)
-		s.SetTypingSource(t.Context(), typingA, TypingSource{PaneID: "main"}, true)
-		s.SetTypingSource(t.Context(), typingA, TypingSource{PaneID: "second"}, true)
+		s.SetTypingSource(t.Context(), typingA, mxmodel.TypingSource{PaneID: "main"}, true)
+		s.SetTypingSource(t.Context(), typingA, mxmodel.TypingSource{PaneID: "second"}, true)
 		expect(typingPut{typingA, true})
 		s.SetTyping(t.Context(), typingB, true)
 		expect(typingPut{typingB, true})

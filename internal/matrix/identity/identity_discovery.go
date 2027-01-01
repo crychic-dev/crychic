@@ -12,24 +12,22 @@ import (
 	"net/http"
 	"slices"
 	"strings"
-	"unicode"
 
 	"golang.org/x/text/cases"
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
-var ErrThreePIDUnbindUnsupported = errors.New("server does not support unbinding this address")
-
-func CanonicalizeThreePID(medium ThreePIDMedium, address string) (string, bool) {
+func CanonicalizeThreePID(medium mxmodel.ThreePIDMedium, address string) (string, bool) {
 	switch medium {
-	case ThreePIDEmail:
-		if addr, ok := NormalizeEmailAddress(address); ok {
+	case mxmodel.ThreePIDEmail:
+		if addr, ok := mxmodel.NormalizeEmailAddress(address); ok {
 			return cases.Fold().String(addr), true
 		}
-	case ThreePIDPhone:
+	case mxmodel.ThreePIDPhone:
 		digits := strings.TrimPrefix(strings.TrimSpace(address), "+")
 		for _, d := range digits {
 			if d < '0' || d > '9' {
@@ -41,7 +39,7 @@ func CanonicalizeThreePID(medium ThreePIDMedium, address string) (string, bool) 
 	return "", false
 }
 
-func HashThreePID(medium ThreePIDMedium, canonicalAddr, pepper string) string {
+func HashThreePID(medium mxmodel.ThreePIDMedium, canonicalAddr, pepper string) string {
 	sum := sha256.Sum256([]byte(canonicalAddr + " " + string(medium) + " " + pepper))
 	return base64.RawURLEncoding.EncodeToString(sum[:])
 }
@@ -66,7 +64,7 @@ func (s *Client) identityHashPepper(ctx context.Context, baseURL, locale string)
 		return "", err
 	}
 	if resp.LookupPepper == "" || !slices.Contains(resp.Algorithms, "sha256") {
-		return "", ErrIdentityServerUnavailable
+		return "", mxmodel.ErrIdentityServerUnavailable
 	}
 	s.mu.Lock()
 	s.hash = &identityHashDetailsCache{baseURL: baseURL, pepper: resp.LookupPepper}
@@ -74,8 +72,8 @@ func (s *Client) identityHashPepper(ctx context.Context, baseURL, locale string)
 	return resp.LookupPepper, nil
 }
 
-func (s *Client) LookupThreePIDs(ctx context.Context, items []ThreePID, locale string) (map[ThreePID]id.UserID, error) {
-	out := make(map[ThreePID]id.UserID)
+func (s *Client) LookupThreePIDs(ctx context.Context, items []mxmodel.ThreePID, locale string) (map[mxmodel.ThreePID]id.UserID, error) {
+	out := make(map[mxmodel.ThreePID]id.UserID)
 	if len(items) == 0 {
 		return out, nil
 	}
@@ -88,7 +86,7 @@ func (s *Client) LookupThreePIDs(ctx context.Context, items []ThreePID, locale s
 		if err != nil {
 			return nil, err
 		}
-		originals := make(map[string][]ThreePID)
+		originals := make(map[string][]mxmodel.ThreePID)
 		var addresses []string
 		for _, p := range items {
 			addr, ok := CanonicalizeThreePID(p.Medium, p.Address)
@@ -134,29 +132,29 @@ func (s *Client) LookupThreePIDs(ctx context.Context, items []ThreePID, locale s
 	return out, nil
 }
 
-func (s *Client) LookupThreePID(ctx context.Context, medium ThreePIDMedium, address, locale string) (id.UserID, error) {
-	p := ThreePID{Medium: medium, Address: address}
-	result, err := s.LookupThreePIDs(ctx, []ThreePID{p}, locale)
+func (s *Client) LookupThreePID(ctx context.Context, medium mxmodel.ThreePIDMedium, address, locale string) (id.UserID, error) {
+	p := mxmodel.ThreePID{Medium: medium, Address: address}
+	result, err := s.LookupThreePIDs(ctx, []mxmodel.ThreePID{p}, locale)
 	return result[p], err
 }
 
-func (s *Client) RequestIdentityEmailValidation(ctx context.Context, email, locale string) (*ThreePIDValidation, error) {
-	addr, ok := NormalizeEmailAddress(email)
+func (s *Client) RequestIdentityEmailValidation(ctx context.Context, email, locale string) (*mxmodel.ThreePIDValidation, error) {
+	addr, ok := mxmodel.NormalizeEmailAddress(email)
 	if !ok {
-		return nil, ErrInvalidEmail
+		return nil, mxmodel.ErrInvalidEmail
 	}
-	return s.requestIdentityValidation(ctx, ThreePIDEmail, map[string]any{"email": addr}, locale)
+	return s.requestIdentityValidation(ctx, mxmodel.ThreePIDEmail, map[string]any{"email": addr}, locale)
 }
 
-func (s *Client) RequestIdentityPhoneValidation(ctx context.Context, phone, locale string) (*ThreePIDValidation, error) {
+func (s *Client) RequestIdentityPhoneValidation(ctx context.Context, phone, locale string) (*mxmodel.ThreePIDValidation, error) {
 	phone = strings.TrimSpace(phone)
 	if !strings.HasPrefix(phone, "+") {
-		return nil, ErrThreePIDPhoneFormat
+		return nil, mxmodel.ErrThreePIDPhoneFormat
 	}
-	return s.requestIdentityValidation(ctx, ThreePIDPhone, map[string]any{"country": unknownRegionForInternational, "phone_number": phone}, locale)
+	return s.requestIdentityValidation(ctx, mxmodel.ThreePIDPhone, map[string]any{"country": unknownRegionForInternational, "phone_number": phone}, locale)
 }
 
-func (s *Client) requestIdentityValidation(ctx context.Context, medium ThreePIDMedium, body map[string]any, locale string) (*ThreePIDValidation, error) {
+func (s *Client) requestIdentityValidation(ctx context.Context, medium mxmodel.ThreePIDMedium, body map[string]any, locale string) (*mxmodel.ThreePIDValidation, error) {
 	baseURL, _, _, err := s.Ready(ctx, locale)
 	if err != nil {
 		return nil, err
@@ -175,19 +173,19 @@ func (s *Client) requestIdentityValidation(ctx context.Context, medium ThreePIDM
 		if errors.As(err, &failure) && failure.StatusCode == http.StatusBadRequest {
 			switch failure.ErrCode {
 			case "M_INVALID_EMAIL":
-				return nil, ErrInvalidEmail
+				return nil, mxmodel.ErrInvalidEmail
 			case "M_INVALID_ADDRESS":
-				return nil, ErrThreePIDPhoneFormat
+				return nil, mxmodel.ErrThreePIDPhoneFormat
 			}
 		}
 		return nil, err
 	}
-	return &ThreePIDValidation{ClientSecret: secret, SID: resp.SID}, nil
+	return &mxmodel.ThreePIDValidation{ClientSecret: secret, SID: resp.SID}, nil
 }
 
-func (s *Client) SubmitIdentityPhoneCode(ctx context.Context, v *ThreePIDValidation, code, locale string) error {
+func (s *Client) SubmitIdentityPhoneCode(ctx context.Context, v *mxmodel.ThreePIDValidation, code, locale string) error {
 	if v == nil || v.SID == "" || v.ClientSecret == "" {
-		return ErrThreePIDNotValidated
+		return mxmodel.ErrThreePIDNotValidated
 	}
 	baseURL, _, _, err := s.Ready(ctx, locale)
 	if err != nil {
@@ -204,23 +202,23 @@ func (s *Client) SubmitIdentityPhoneCode(ctx context.Context, v *ThreePIDValidat
 	if errors.As(err, &failure) {
 		switch failure.ErrCode {
 		case "M_TOKEN_INCORRECT":
-			return ErrThreePIDCodeInvalid
+			return mxmodel.ErrThreePIDCodeInvalid
 		case "M_SESSION_EXPIRED":
-			return ErrThreePIDNotValidated
+			return mxmodel.ErrThreePIDNotValidated
 		}
 	}
 	if err == nil && !resp.Success {
-		return ErrThreePIDCodeInvalid
+		return mxmodel.ErrThreePIDCodeInvalid
 	}
 	return err
 }
 
-func (s *Client) BindThreePID(ctx context.Context, v *ThreePIDValidation, locale string) error {
+func (s *Client) BindThreePID(ctx context.Context, v *mxmodel.ThreePIDValidation, locale string) error {
 	if s.client() == nil || s.client().Client == nil {
 		return mxerr.ErrClientUnavailable
 	}
 	if v == nil || v.SID == "" || v.ClientSecret == "" {
-		return ErrThreePIDNotValidated
+		return mxmodel.ErrThreePIDNotValidated
 	}
 	_, host, token, err := s.Ready(ctx, locale)
 	if err != nil {
@@ -232,7 +230,7 @@ func (s *Client) BindThreePID(ctx context.Context, v *ThreePIDValidation, locale
 	return ThreePIDError(err)
 }
 
-func (s *Client) UnbindThreePID(ctx context.Context, p ThreePID) error {
+func (s *Client) UnbindThreePID(ctx context.Context, p mxmodel.ThreePID) error {
 	if s.client() == nil || s.client().Client == nil {
 		return mxerr.ErrClientUnavailable
 	}
@@ -253,60 +251,7 @@ func (s *Client) UnbindThreePID(ctx context.Context, p ThreePID) error {
 		return err
 	}
 	if resp.Result == "no-support" {
-		return ErrThreePIDUnbindUnsupported
+		return mxmodel.ErrThreePIDUnbindUnsupported
 	}
 	return nil
-}
-
-var ErrInvalidEmail = errors.New("enter a valid email address")
-
-func NormalizeEmailAddress(raw string) (string, bool) {
-	addr := strings.TrimSpace(raw)
-	local, domain, ok := strings.Cut(addr, "@")
-	if !ok || local == "" || strings.IndexFunc(addr, unicode.IsSpace) >= 0 || strings.Contains(domain, "@") ||
-		!strings.Contains(domain, ".") || strings.HasPrefix(domain, ".") || strings.HasSuffix(domain, ".") || strings.Contains(domain, "..") {
-		return "", false
-	}
-	return local + "@" + strings.ToLower(domain), true
-}
-
-func LooksLikeEmail(raw string) bool {
-	_, ok := NormalizeEmailAddress(raw)
-	return ok
-}
-
-// e164MinDigits and e164MaxDigits bound an international phone number,
-// country code included.
-const (
-	e164MinDigits = 7
-	e164MaxDigits = 15
-)
-
-// ParseThreePIDQuery reads raw as the email address or international phone
-// number someone types to find a person, for LookupThreePID. A phone number
-// starts with "+" and may group its digits with spaces, dashes, dots or
-// parentheses; it comes back as an MSISDN.
-func ParseThreePIDQuery(raw string) (ThreePID, bool) {
-	q := strings.TrimSpace(raw)
-	if addr, ok := NormalizeEmailAddress(q); ok {
-		return ThreePID{Medium: ThreePIDEmail, Address: addr}, true
-	}
-	rest, ok := strings.CutPrefix(q, "+")
-	if !ok {
-		return ThreePID{}, false
-	}
-	digits := make([]byte, 0, len(rest))
-	for i := 0; i < len(rest); i++ {
-		switch c := rest[i]; {
-		case c >= '0' && c <= '9':
-			digits = append(digits, c)
-		case c == ' ' || c == '-' || c == '.' || c == '(' || c == ')':
-		default:
-			return ThreePID{}, false
-		}
-	}
-	if len(digits) < e164MinDigits || len(digits) > e164MaxDigits || digits[0] == '0' {
-		return ThreePID{}, false
-	}
-	return ThreePID{Medium: ThreePIDPhone, Address: string(digits)}, true
 }

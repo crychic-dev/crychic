@@ -21,7 +21,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
-	"crychic/internal/matrix/calls"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/rtc"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
@@ -67,7 +67,7 @@ type callUIState struct {
 	// callSwitch is the room the user wants to join while a call runs elsewhere.
 	callSwitch        *core.Signal[id.RoomID]
 	callSwitchService *matrix.Service
-	callSwitchRoute   calls.CallRoute
+	callSwitchRoute   mxmodel.CallRoute
 	// callStage controls collapsed, docked split, or expanded full-pane stage.
 	callStage             *core.Signal[callStageMode]
 	callLayout            *core.Signal[callLayoutMode]
@@ -403,11 +403,11 @@ func (a *App) handleHeaderCallAction(cx *core.Scope, roomID id.RoomID) {
 
 // startCall joins or starts roomID's call, asking first when another call is running.
 func (a *App) startCall(cx *core.Scope, roomID id.RoomID) {
-	a.startCallWithRoute(cx, roomID, calls.CallRouteDefault)
+	a.startCallWithRoute(cx, roomID, mxmodel.CallRouteDefault)
 }
 
 // startCallWithRoute joins or starts roomID's call using an explicit transport route.
-func (a *App) startCallWithRoute(cx *core.Scope, roomID id.RoomID, route calls.CallRoute) {
+func (a *App) startCallWithRoute(cx *core.Scope, roomID id.RoomID, route mxmodel.CallRoute) {
 	if roomID == "" || a.matrix == nil || a.inCallHere(roomID) {
 		return
 	}
@@ -429,10 +429,10 @@ func (a *App) startCallWithRoute(cx *core.Scope, roomID id.RoomID, route calls.C
 
 // switchCallNow leaves the current call and joins target without prompting.
 func (a *App) switchCallNow(cx *core.Scope, target id.RoomID) {
-	a.switchCallWithRouteNow(cx, a.matrix, target, calls.CallRouteDefault)
+	a.switchCallWithRouteNow(cx, a.matrix, target, mxmodel.CallRouteDefault)
 }
 
-func (a *App) switchCallWithRouteNow(cx *core.Scope, svc *matrix.Service, target id.RoomID, route calls.CallRoute) {
+func (a *App) switchCallWithRouteNow(cx *core.Scope, svc *matrix.Service, target id.RoomID, route mxmodel.CallRoute) {
 	same := a.sameMatrix(svc)
 	if target == "" || svc == nil || !same() {
 		return
@@ -458,10 +458,10 @@ func (a *App) callScope(fallback *core.Scope) *core.Scope {
 }
 
 func (a *App) joinCall(cx *core.Scope, roomID id.RoomID) {
-	a.joinCallWithRoute(cx, roomID, calls.CallRouteDefault)
+	a.joinCallWithRoute(cx, roomID, mxmodel.CallRouteDefault)
 }
 
-func (a *App) joinCallWithRoute(cx *core.Scope, roomID id.RoomID, route calls.CallRoute) {
+func (a *App) joinCallWithRoute(cx *core.Scope, roomID id.RoomID, route mxmodel.CallRoute) {
 	root := a.callScope(cx)
 	calls := a.matrix.Calls()
 	if failure, missing := rtc.Availability(root, calls); failure != state.CallFailureNone {
@@ -478,7 +478,7 @@ func (a *App) joinCallWithRoute(cx *core.Scope, roomID id.RoomID, route calls.Ca
 	}()
 }
 
-func featureNames(missing []calls.RTCFeature) []string {
+func featureNames(missing []mxmodel.RTCFeature) []string {
 	var out []string
 	for _, f := range missing {
 		out = append(out, rtc.FeatureKey(f))

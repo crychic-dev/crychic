@@ -12,7 +12,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/mxerr"
-	"crychic/internal/matrix/trust"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -51,9 +51,9 @@ func (a *nfcInviteAutoAccept) clear() {
 
 // NFCLocalIdentity returns this account's local identity and Ed25519 signing
 // callback for an offline NFC exchange.
-func (s *Service) NFCLocalIdentity(ctx context.Context) (trust.NFCLocalCard, error) {
+func (s *Service) NFCLocalIdentity(ctx context.Context) (mxmodel.NFCLocalCard, error) {
 	if s.trust == nil {
-		return trust.NFCLocalCard{}, mxerr.ErrNotLoggedIn
+		return mxmodel.NFCLocalCard{}, mxerr.ErrNotLoggedIn
 	}
 	return s.trust.NFCLocalIdentity(ctx)
 }

@@ -20,10 +20,10 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
-	"crychic/internal/matrix/trust"
 	"crychic/internal/nfcverify"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -95,15 +95,15 @@ func (a *App) handleNFCTapResult(cx *core.Scope, res nfcverify.ExchangeResult) {
 					a.userEncRefresh.Set(a.userEncRefresh.GetUntracked() + 1)
 				}
 				a.showToast(locales.NfcTapVerified(root, string(peerUID)))
-			case errors.Is(err, trust.ErrNFCSelfTap):
+			case errors.Is(err, mxmodel.ErrNFCSelfTap):
 				a.showToast(locales.NfcTapSameAccount(root))
-			case errors.Is(err, trust.ErrVerifyOwnDeviceFirst):
+			case errors.Is(err, mxmodel.ErrVerifyOwnDeviceFirst):
 				a.showToast(locales.NfcTapVerifyOwnFirst(root, string(peerUID)))
-			case errors.Is(err, trust.ErrVerifyNoIdentity):
+			case errors.Is(err, mxmodel.ErrVerifyNoIdentity):
 				a.showToast(locales.NfcTapPeerNoCrossSigning(root, string(peerUID)))
-			case errors.Is(err, trust.ErrNFCPeerDeviceUnverified):
+			case errors.Is(err, mxmodel.ErrNFCPeerDeviceUnverified):
 				a.showToast(locales.NfcTapPeerUnverified(root, string(peerUID)))
-			case errors.Is(err, trust.ErrNFCKeyMismatch):
+			case errors.Is(err, mxmodel.ErrNFCKeyMismatch):
 				a.showToast(locales.NfcTapKeyMismatch(root))
 			default:
 				a.showErrorToast(err, locales.NfcTapVerifyFailed(root, string(peerUID), format.MatrixError(locales.For(root), err)))
@@ -147,11 +147,11 @@ func (a *App) buildNFCTapPopup(cx *core.Scope, dismiss func()) adwPopupSpec {
 			return !cx.Disposed() && retryTick.GetUntracked() == retry && sameAccount() && a.hasModal("nfc-tap")
 		}
 		loadIdentity := func() {
-			runScopedOpResult(cx, scopedOpResultOptions[trust.NFCLocalCard]{
+			runScopedOpResult(cx, scopedOpResultOptions[mxmodel.NFCLocalCard]{
 				CancelOnDispose: true,
 				Guard:           current,
 				Work:            svc.NFCLocalIdentity,
-				OnDone: func(card trust.NFCLocalCard, err error) {
+				OnDone: func(card mxmodel.NFCLocalCard, err error) {
 					if err != nil {
 						a.showErrorToast(err, locales.NfcTapFailed(cx, format.MatrixError(locales.For(cx), err)))
 						return

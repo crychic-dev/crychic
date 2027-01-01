@@ -13,6 +13,7 @@ import (
 	"slices"
 	"testing"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/uia"
 
 	"maunium.net/go/mautrix"
@@ -48,7 +49,7 @@ func TestThreePIDsList(t *testing.T) {
 		_, _ = w.Write([]byte(`{"threepids":[{"medium":"email","address":"a@example.org","added_at":1,"validated_at":1},{"medium":"msisdn","address":"447700900000"},{"medium":"carrier-pigeon","address":"x"}]}`))
 	})
 	got, err := threePIDs(context.Background(), cli)
-	want := []ThreePID{{ThreePIDEmail, "a@example.org"}, {ThreePIDPhone, "447700900000"}}
+	want := []mxmodel.ThreePID{{Medium: mxmodel.ThreePIDEmail, Address: "a@example.org"}, {Medium: mxmodel.ThreePIDPhone, Address: "447700900000"}}
 	if err != nil || !slices.Equal(got, want) {
 		t.Fatalf("threePIDs = %v, %v; want %v", got, err, want)
 	}
@@ -74,7 +75,7 @@ func TestRequestPhoneValidation(t *testing.T) {
 	cli, reqs := threePIDServer(t, func(w http.ResponseWriter, _ recorded) {
 		_, _ = w.Write([]byte(`{"sid":"S2","submit_url":"https://id.example.org/submit"}`))
 	})
-	if _, err := requestPhoneValidation(context.Background(), cli, "07700 900000"); !errors.Is(err, ErrThreePIDPhoneFormat) {
+	if _, err := requestPhoneValidation(context.Background(), cli, "07700 900000"); !errors.Is(err, mxmodel.ErrThreePIDPhoneFormat) {
 		t.Fatalf("national number = %v, want ErrThreePIDPhoneFormat", err)
 	}
 	if len(*reqs) != 0 {
@@ -93,9 +94,9 @@ func TestRequestPhoneValidation(t *testing.T) {
 func TestRequestValidationErrors(t *testing.T) {
 	t.Parallel()
 	for code, want := range map[string]error{
-		"M_THREEPID_IN_USE":               ErrThreePIDInUse,
-		"M_THREEPID_DENIED":               ErrThreePIDDenied,
-		"M_THREEPID_MEDIUM_NOT_SUPPORTED": ErrThreePIDUnsupported,
+		"M_THREEPID_IN_USE":               mxmodel.ErrThreePIDInUse,
+		"M_THREEPID_DENIED":               mxmodel.ErrThreePIDDenied,
+		"M_THREEPID_MEDIUM_NOT_SUPPORTED": mxmodel.ErrThreePIDUnsupported,
 	} {
 		cli, _ := threePIDServer(t, func(w http.ResponseWriter, _ recorded) {
 			w.WriteHeader(http.StatusBadRequest)
@@ -121,9 +122,9 @@ func TestSubmitPhoneCode(t *testing.T) {
 		_, _ = w.Write([]byte(`{"success":false}`))
 	}))
 	t.Cleanup(srv.Close)
-	v := &ThreePIDValidation{ClientSecret: "C", SID: "S", SubmitURL: srv.URL}
+	v := &mxmodel.ThreePIDValidation{ClientSecret: "C", SID: "S", SubmitURL: srv.URL}
 
-	if err := submitPhoneCode(context.Background(), srv.Client(), v, "000000"); !errors.Is(err, ErrThreePIDCodeInvalid) {
+	if err := submitPhoneCode(context.Background(), srv.Client(), v, "000000"); !errors.Is(err, mxmodel.ErrThreePIDCodeInvalid) {
 		t.Fatalf("wrong code = %v", err)
 	}
 	if err := submitPhoneCode(context.Background(), srv.Client(), v, " 123456 "); err != nil {
@@ -135,7 +136,7 @@ func TestSubmitPhoneCode(t *testing.T) {
 	if gotBody["client_secret"] != "C" || gotBody["sid"] != "S" {
 		t.Fatalf("body = %v", gotBody)
 	}
-	if err := submitPhoneCode(context.Background(), srv.Client(), &ThreePIDValidation{}, "1"); !errors.Is(err, ErrThreePIDUnsupported) {
+	if err := submitPhoneCode(context.Background(), srv.Client(), &mxmodel.ThreePIDValidation{}, "1"); !errors.Is(err, mxmodel.ErrThreePIDUnsupported) {
 		t.Fatalf("no submit URL = %v", err)
 	}
 }
@@ -146,8 +147,8 @@ func TestAddThreePIDNotValidated(t *testing.T) {
 		w.WriteHeader(http.StatusBadRequest)
 		_, _ = w.Write([]byte(`{"errcode":"M_THREEPID_AUTH_FAILED","error":"No validated 3pid session found"}`))
 	})
-	err := addThreePID(context.Background(), cli, "@alice:example.org", &ThreePIDValidation{ClientSecret: "C", SID: "S"}, &uia.Auth{Session: "S", Password: "right"})
-	if !errors.Is(err, ErrThreePIDNotValidated) {
+	err := addThreePID(context.Background(), cli, "@alice:example.org", &mxmodel.ThreePIDValidation{ClientSecret: "C", SID: "S"}, &uia.Auth{Session: "S", Password: "right"})
+	if !errors.Is(err, mxmodel.ErrThreePIDNotValidated) {
 		t.Fatalf("err = %v", err)
 	}
 }
@@ -157,7 +158,7 @@ func TestDeleteThreePID(t *testing.T) {
 	cli, reqs := threePIDServer(t, func(w http.ResponseWriter, _ recorded) {
 		_, _ = w.Write([]byte(`{"id_server_unbind_result":"no-support"}`))
 	})
-	if err := deleteThreePID(context.Background(), cli, ThreePID{ThreePIDPhone, "447700900000"}); err != nil {
+	if err := deleteThreePID(context.Background(), cli, mxmodel.ThreePID{Medium: mxmodel.ThreePIDPhone, Address: "447700900000"}); err != nil {
 		t.Fatal(err)
 	}
 	req := (*reqs)[0]

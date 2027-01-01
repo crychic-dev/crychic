@@ -14,17 +14,8 @@ import (
 
 	"maunium.net/go/mautrix"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
-)
-
-type HomeserverTLSStatus uint8
-
-const (
-	HomeserverTLSUnknown HomeserverTLSStatus = iota
-	HomeserverPlainHTTP
-	HomeserverTLSUnconfirmed
-	HomeserverTLSVerified
-	HomeserverTLSCertificateError
 )
 
 type httpOrigin struct {
@@ -46,7 +37,7 @@ func originOf(address *url.URL) httpOrigin {
 
 type homeserverTLSObservation struct {
 	origin httpOrigin
-	status HomeserverTLSStatus
+	status mxmodel.HomeserverTLSStatus
 }
 
 type homeserverTLSObserver struct {
@@ -69,7 +60,7 @@ func (s *Connection) ObserveHomeserverTLS(client *mautrix.Client) {
 				return
 			}
 		}
-		status := HomeserverTLSUnconfirmed
+		status := mxmodel.HomeserverTLSUnconfirmed
 		if err != nil {
 			var certificateErr *tls.CertificateVerificationError
 			var requestErr *url.Error
@@ -80,9 +71,9 @@ func (s *Connection) ObserveHomeserverTLS(client *mautrix.Client) {
 			if parseErr != nil || originOf(failedURL) != origin {
 				return
 			}
-			status = HomeserverTLSCertificateError
+			status = mxmodel.HomeserverTLSCertificateError
 		} else if verifiedTLSResponse(response, origin) {
-			status = HomeserverTLSVerified
+			status = mxmodel.HomeserverTLSVerified
 		}
 		observation := homeserverTLSObservation{origin, status}
 		for {
@@ -116,14 +107,14 @@ func verifiedTLSResponse(response *http.Response, origin httpOrigin) bool {
 }
 
 // HomeserverConnectionStatus reports the observed connection security for the supplied Matrix homeserver URL.
-func (s *Connection) HomeserverConnectionStatus(rawURL string) HomeserverTLSStatus {
+func (s *Connection) HomeserverConnectionStatus(rawURL string) mxmodel.HomeserverTLSStatus {
 	address, err := url.Parse(rawURL)
 	if err != nil || address.Hostname() == "" {
-		return HomeserverTLSUnknown
+		return mxmodel.HomeserverTLSUnknown
 	}
 	switch address.Scheme {
 	case "http":
-		return HomeserverPlainHTTP
+		return mxmodel.HomeserverPlainHTTP
 	case "https":
 		if s != nil {
 			if observer := s.homeserverTLS.Load(); observer != nil {
@@ -132,8 +123,8 @@ func (s *Connection) HomeserverConnectionStatus(rawURL string) HomeserverTLSStat
 				}
 			}
 		}
-		return HomeserverTLSUnconfirmed
+		return mxmodel.HomeserverTLSUnconfirmed
 	default:
-		return HomeserverTLSUnknown
+		return mxmodel.HomeserverTLSUnknown
 	}
 }

@@ -14,9 +14,9 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix/identity"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
@@ -43,13 +43,13 @@ func (a *App) identityServerBackend() identityServerBackend {
 // identityDiscoveryBackend is the Matrix side of 3PID lookup, bind and unbind.
 // *identity.Client implements it; tests replace it.
 type identityDiscoveryBackend interface {
-	LookupThreePIDs(ctx context.Context, items []identity.ThreePID, locale string) (map[identity.ThreePID]id.UserID, error)
-	LookupThreePID(ctx context.Context, medium identity.ThreePIDMedium, address, locale string) (id.UserID, error)
-	RequestIdentityEmailValidation(ctx context.Context, email, locale string) (*identity.ThreePIDValidation, error)
-	RequestIdentityPhoneValidation(ctx context.Context, phone, locale string) (*identity.ThreePIDValidation, error)
-	SubmitIdentityPhoneCode(ctx context.Context, v *identity.ThreePIDValidation, code, locale string) error
-	BindThreePID(ctx context.Context, v *identity.ThreePIDValidation, locale string) error
-	UnbindThreePID(ctx context.Context, p identity.ThreePID) error
+	LookupThreePIDs(ctx context.Context, items []mxmodel.ThreePID, locale string) (map[mxmodel.ThreePID]id.UserID, error)
+	LookupThreePID(ctx context.Context, medium mxmodel.ThreePIDMedium, address, locale string) (id.UserID, error)
+	RequestIdentityEmailValidation(ctx context.Context, email, locale string) (*mxmodel.ThreePIDValidation, error)
+	RequestIdentityPhoneValidation(ctx context.Context, phone, locale string) (*mxmodel.ThreePIDValidation, error)
+	SubmitIdentityPhoneCode(ctx context.Context, v *mxmodel.ThreePIDValidation, code, locale string) error
+	BindThreePID(ctx context.Context, v *mxmodel.ThreePIDValidation, locale string) error
+	UnbindThreePID(ctx context.Context, p mxmodel.ThreePID) error
 }
 
 func (a *App) identityDiscoveryBackend() identityDiscoveryBackend {
@@ -64,7 +64,7 @@ func (a *App) identityDiscoveryBackend() identityDiscoveryBackend {
 
 type identityTermsPrompt struct {
 	ServerURL  string
-	Policies   []identity.IdentityPolicy
+	Policies   []mxmodel.IdentityPolicy
 	onAccepted func()
 }
 
@@ -102,7 +102,7 @@ func (a *App) identityServerConfig() state.IdentityServerState {
 	return readAccount(a, func(st *state.Store) state.IdentityServerState { return st.IdentityServer })
 }
 
-func (a *App) openIdentityTerms(termsErr *identity.IdentityTermsRequiredError, onAccepted func()) {
+func (a *App) openIdentityTerms(termsErr *mxmodel.IdentityTermsRequiredError, onAccepted func()) {
 	if termsErr == nil {
 		return
 	}
@@ -132,7 +132,7 @@ func (a *App) connectIdentityServer(cx *core.Scope, rawURL string) {
 		cx.Post(func() {
 			st.busy.Set(false)
 			if err != nil {
-				var termsErr *identity.IdentityTermsRequiredError
+				var termsErr *mxmodel.IdentityTermsRequiredError
 				if errors.As(err, &termsErr) {
 					a.openIdentityTerms(termsErr, func() {
 						a.connectIdentityServer(cx, termsErr.ServerURL)

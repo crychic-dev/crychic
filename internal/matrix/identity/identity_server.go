@@ -28,6 +28,7 @@ import (
 	"crychic/internal/hicli"
 	"crychic/internal/hicli/database"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/netproxy"
 	"crychic/internal/state"
 )
@@ -66,40 +67,12 @@ func (s *Client) CloseIdle() {
 }
 
 var (
-	accountDataIdentityServer      = event.Type{Type: "m.identity_server", Class: event.AccountDataEventType}
-	accountDataAcceptedTerms       = event.Type{Type: "m.accepted_terms", Class: event.AccountDataEventType}
-	ErrIdentityServerNotConfigured = errors.New("no identity server is configured")
-	ErrIdentityServerInvalidURL    = errors.New("enter a valid identity server address")
-	ErrIdentityServerUnavailable   = errors.New("server is not a compatible identity server")
+	accountDataIdentityServer = event.Type{Type: "m.identity_server", Class: event.AccountDataEventType}
+	accountDataAcceptedTerms  = event.Type{Type: "m.accepted_terms", Class: event.AccountDataEventType}
 )
 
-type IdentityPolicy struct{ ID, Version, Name, URL string }
-
-type IdentityTermsRequiredError struct {
-	ServerURL string
-	Policies  []IdentityPolicy
-}
-
-func (e *IdentityTermsRequiredError) Error() string { return "identity server terms must be accepted" }
-
-func NormalizeIdentityServerURL(raw string) (string, error) {
-	raw = strings.TrimSpace(raw)
-	if raw == "" || strings.ContainsAny(raw, "?#") {
-		return "", ErrIdentityServerInvalidURL
-	}
-	if !strings.Contains(raw, "://") {
-		raw = "https://" + raw
-	}
-	u, err := url.Parse(raw)
-	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Hostname() == "" || u.User != nil {
-		return "", ErrIdentityServerInvalidURL
-	}
-	u.Host = strings.ToLower(u.Host)
-	return strings.TrimRight(u.String(), "/"), nil
-}
-
 func IdentityServerHost(baseURL string) (string, error) {
-	normalized, err := NormalizeIdentityServerURL(baseURL)
+	normalized, err := mxmodel.NormalizeIdentityServerURL(baseURL)
 	if err != nil {
 		return "", err
 	}
@@ -117,7 +90,7 @@ func parseIdentityServerAccountData(raw []byte) (state.IdentityServerMode, strin
 		case gjson.Null:
 			return state.IdentityServerDisabled, ""
 		case gjson.String:
-			if base, err := NormalizeIdentityServerURL(v.Str); err == nil {
+			if base, err := mxmodel.NormalizeIdentityServerURL(v.Str); err == nil {
 				return state.IdentityServerConfigured, base
 			}
 		}
@@ -242,7 +215,7 @@ func (s *Client) discoverIdentityServer(ctx context.Context, uid id.UserID) {
 	if err := s.identityJSON(ctx, http.MethodGet, endpoint, "", nil, &result, true); err != nil {
 		return
 	}
-	base, err := NormalizeIdentityServerURL(result.Identity.BaseURL)
+	base, err := mxmodel.NormalizeIdentityServerURL(result.Identity.BaseURL)
 	if err != nil {
 		return
 	}
@@ -322,7 +295,7 @@ func (s *Client) identityJSON(ctx context.Context, method, endpoint, token strin
 		return err
 	}
 	if resp == nil {
-		return ErrIdentityServerUnavailable
+		return mxmodel.ErrIdentityServerUnavailable
 	}
 	defer resp.Body.Close()
 	const limit = 1 << 20
@@ -331,7 +304,7 @@ func (s *Client) identityJSON(ctx context.Context, method, endpoint, token strin
 		return err
 	}
 	if len(data) > limit {
-		return ErrIdentityServerUnavailable
+		return mxmodel.ErrIdentityServerUnavailable
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 || (requireOK && resp.StatusCode != 200) {
 		var failure identityHTTPError
@@ -348,7 +321,7 @@ func (s *Client) identityJSON(ctx context.Context, method, endpoint, token strin
 func (s *Client) pingIdentityServer(ctx context.Context, baseURL string) error {
 	var result map[string]jsontext.Value
 	if err := s.identityRequest(ctx, http.MethodGet, baseURL, "", "", nil, &result); err != nil || result == nil {
-		return ErrIdentityServerUnavailable
+		return mxmodel.ErrIdentityServerUnavailable
 	}
 	return nil
 }
@@ -390,7 +363,7 @@ func (s *Client) ensureIdentityToken(ctx context.Context, baseURL string) (strin
 		return "", err
 	}
 	if result.Token == "" {
-		return "", ErrIdentityServerUnavailable
+		return "", mxmodel.ErrIdentityServerUnavailable
 	}
 	s.mu.Lock()
 	s.token = &identityTokenCache{userID: uid, baseURL: baseURL, token: result.Token}
@@ -433,11 +406,11 @@ func (s *Client) identityTermsRequired(ctx context.Context, baseURL, locale stri
 	s.mu.Lock()
 	accepted := maps.Clone(s.acceptedTerms)
 	s.mu.Unlock()
-	var all, pending []IdentityPolicy
+	var all, pending []mxmodel.IdentityPolicy
 	lang, _, _ := strings.Cut(locale, "-")
 	for _, key := range slices.Sorted(maps.Keys(response.Policies)) {
 		fields := gjson.ParseBytes(response.Policies[key]).Map()
-		policy := IdentityPolicy{ID: key, Version: fields["version"].String()}
+		policy := mxmodel.IdentityPolicy{ID: key, Version: fields["version"].String()}
 		delete(fields, "version")
 		signed := false
 		for _, v := range fields {
@@ -454,7 +427,7 @@ func (s *Client) identityTermsRequired(ctx context.Context, baseURL, locale stri
 			}
 		}
 		if policy.URL == "" {
-			return ErrIdentityServerUnavailable
+			return mxmodel.ErrIdentityServerUnavailable
 		}
 		all = append(all, policy)
 		if !signed {
@@ -464,7 +437,7 @@ func (s *Client) identityTermsRequired(ctx context.Context, baseURL, locale stri
 	if len(pending) == 0 {
 		pending = all
 	}
-	return &IdentityTermsRequiredError{ServerURL: baseURL, Policies: pending}
+	return &mxmodel.IdentityTermsRequiredError{ServerURL: baseURL, Policies: pending}
 }
 
 func (s *Client) verifyIdentityToken(ctx context.Context, base, locale string) (string, error) {
@@ -487,7 +460,7 @@ func (s *Client) verifyIdentityToken(ctx context.Context, base, locale string) (
 func (s *Client) Ready(ctx context.Context, locale string) (baseURL, host, token string, err error) {
 	config := s.IdentityServerState()
 	if config.Mode != state.IdentityServerConfigured || config.BaseURL == "" {
-		return "", "", "", ErrIdentityServerNotConfigured
+		return "", "", "", mxmodel.ErrIdentityServerNotConfigured
 	}
 	baseURL = config.BaseURL
 	host, err = IdentityServerHost(baseURL)
@@ -508,7 +481,7 @@ func (s *Client) IdentityServerState() state.IdentityServerState {
 }
 
 func (s *Client) ConnectIdentityServer(ctx context.Context, rawURL, locale string) (string, error) {
-	base, err := NormalizeIdentityServerURL(rawURL)
+	base, err := mxmodel.NormalizeIdentityServerURL(rawURL)
 	if err != nil {
 		return "", err
 	}
@@ -551,7 +524,7 @@ func (s *Client) saveIdentityServer(ctx context.Context, base *string) error {
 }
 
 func (s *Client) AcceptIdentityTerms(ctx context.Context, baseURL string, urls []string) error {
-	base, err := NormalizeIdentityServerURL(baseURL)
+	base, err := mxmodel.NormalizeIdentityServerURL(baseURL)
 	if err != nil {
 		return err
 	}

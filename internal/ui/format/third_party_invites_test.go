@@ -11,7 +11,6 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
-	"crychic/internal/matrix/identity"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
@@ -107,10 +106,10 @@ func TestFormatInviteErrorsAndSlashUsage(t *testing.T) {
 	en := locales.In("en")
 	zh := locales.In("zh-Hans")
 
-	if got := MatrixError(en, identity.ErrInvalidEmail); got != en.ErrInvalidEmail() {
+	if got := MatrixError(en, mxmodel.ErrInvalidEmail); got != en.ErrInvalidEmail() {
 		t.Fatalf("en ErrInvalidEmail = %q", got)
 	}
-	if got := MatrixError(zh, identity.ErrInvalidEmail); got != zh.ErrInvalidEmail() {
+	if got := MatrixError(zh, mxmodel.ErrInvalidEmail); got != zh.ErrInvalidEmail() {
 		t.Fatalf("zh ErrInvalidEmail = %q", got)
 	}
 	enUsage, enDesc := SlashCommandMeta(en, "invite")

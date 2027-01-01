@@ -16,8 +16,8 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
-	"crychic/internal/matrix/sticky"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -149,8 +149,8 @@ func (a *App) roomSourceItems(cx *core.Scope, target *roomSourceTarget, src *mat
 // stickySourceItems lists sticky events oldest first. Each row tells who sent
 // it, its sticky key, how long it stays sticky, and whether a newer event
 // with the same sender, type and key has taken its place.
-func (a *App) stickySourceItems(cx *core.Scope, roomID id.RoomID, evts []sticky.Event) []sourceListItem {
-	current := sticky.Current(evts)
+func (a *App) stickySourceItems(cx *core.Scope, roomID id.RoomID, evts []mxmodel.StickyEvent) []sourceListItem {
+	current := mxmodel.CurrentStickyEvents(evts)
 	now := a.now()
 	items := make([]sourceListItem, 0, len(evts))
 	for _, evt := range evts {
@@ -160,7 +160,7 @@ func (a *App) stickySourceItems(cx *core.Scope, roomID id.RoomID, evts []sticky.
 		}
 		facts = append(facts, locales.DetailsStickyExpires(cx, stickyMinutesLeft(evt.ExpiresAt, now)))
 		if evt.StickyKey != "" {
-			key := sticky.MapKey{Sender: evt.Sender, Type: evt.Type, StickyKey: evt.StickyKey}
+			key := mxmodel.StickyMapKey{Sender: evt.Sender, Type: evt.Type, StickyKey: evt.StickyKey}
 			if winner, ok := current[key]; ok && winner.EventID != evt.EventID {
 				facts = append(facts, locales.DetailsStickyReplaced(cx))
 			}

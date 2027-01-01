@@ -25,6 +25,7 @@ import (
 
 	"crychic/internal/hicli"
 	"crychic/internal/hicli/database"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -384,11 +385,11 @@ func TestStartUserVerificationPreconditions(t *testing.T) {
 	t.Parallel()
 	rs := newRoomServer(t)
 	alice := rs.login(testAlice, "ALICE", testBob)
-	if err := alice.StartUserVerification(context.Background(), testDM, testBob); !errors.Is(err, ErrVerifyNoIdentity) {
+	if err := alice.StartUserVerification(context.Background(), testDM, testBob); !errors.Is(err, mxmodel.ErrVerifyNoIdentity) {
 		t.Fatalf("user without cross-signing: err = %v, want ErrVerifyNoIdentity", err)
 	}
 	alice.client().VerificationState.IsVerified = false
-	if err := alice.StartUserVerification(context.Background(), testDM, testBob); !errors.Is(err, ErrVerifyOwnDeviceFirst) {
+	if err := alice.StartUserVerification(context.Background(), testDM, testBob); !errors.Is(err, mxmodel.ErrVerifyOwnDeviceFirst) {
 		t.Fatalf("unverified device: err = %v, want ErrVerifyOwnDeviceFirst", err)
 	}
 	if n := rs.sent("m.room.message"); n != 0 {

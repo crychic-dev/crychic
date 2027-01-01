@@ -13,7 +13,6 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
-	"crychic/internal/matrix/roomstate"
 
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
@@ -23,7 +22,7 @@ import (
 
 // thirdPartyInviteTestHooks stands in for the Matrix service in tests.
 type thirdPartyInviteTestHooks struct {
-	invites func(roomID id.RoomID) []roomstate.ThirdPartyInvite
+	invites func(roomID id.RoomID) []mxmodel.ThirdPartyInvite
 	caps    func(roomID id.RoomID) mxmodel.RoomModerationCaps
 	revoke  func(ctx context.Context, roomID id.RoomID, token string) error
 }
@@ -44,7 +43,7 @@ func (a *App) thirdPartyInviteCaps(roomID id.RoomID) mxmodel.RoomModerationCaps 
 	return a.roomModerationCaps(roomID)
 }
 
-func (a *App) roomPendingThirdPartyInvites(roomID id.RoomID) []roomstate.ThirdPartyInvite {
+func (a *App) roomPendingThirdPartyInvites(roomID id.RoomID) []mxmodel.ThirdPartyInvite {
 	a.observeRoomList()
 	a.observeService()
 	if roomID == "" || a.isReadOnlyRoom(roomID) {
@@ -89,7 +88,7 @@ func (a *App) revokeThirdPartyInvite(ctx context.Context, svc *matrix.Service, r
 func (a *App) buildPendingInvitesPopup(cx *core.Scope, currentRoom func() id.RoomID) adwPopupSpec {
 	revoking := core.NewSignal(cx, "")
 
-	revoke := func(rid id.RoomID, inv roomstate.ThirdPartyInvite, label string) {
+	revoke := func(rid id.RoomID, inv mxmodel.ThirdPartyInvite, label string) {
 		if revoking.Get() != "" {
 			return
 		}

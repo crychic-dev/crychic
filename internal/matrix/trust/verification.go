@@ -20,6 +20,7 @@ import (
 
 	"crychic/internal/hicli"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -270,7 +271,7 @@ func (s *Trust) StartSelfVerification(ctx context.Context) error {
 		return mxerr.ErrNotLoggedIn
 	}
 	if s.currentVerification().Active() {
-		return ErrVerifyInProgress
+		return mxmodel.ErrVerifyInProgress
 	}
 	txnID, err := s.verifier.helper.StartVerification(ctx, s.client().Account.UserID)
 	if err != nil {
@@ -284,7 +285,7 @@ func (s *Trust) StartSelfVerification(ctx context.Context) error {
 func (s *Trust) AcceptVerification(ctx context.Context) error {
 	v := s.currentVerification()
 	if v.Phase != state.VerificationIncoming {
-		return ErrVerifyNoRequest
+		return mxmodel.ErrVerifyNoRequest
 	}
 	s.updateVerification(v.TxnID, func(v *state.Verification) { v.Phase = state.VerificationWaiting })
 	if err := s.acceptVerification(ctx, v); err != nil {
@@ -313,7 +314,7 @@ func (s *Trust) acceptVerification(ctx context.Context, v state.Verification) er
 func (s *Trust) ConfirmVerification(ctx context.Context) error {
 	v := s.currentVerification()
 	if v.Phase != state.VerificationCompare {
-		return ErrVerifyNothingConfirm
+		return mxmodel.ErrVerifyNothingConfirm
 	}
 	if err := s.verifier.helper.ConfirmSAS(ctx, v.TxnID); err != nil {
 		return err
@@ -331,7 +332,7 @@ func (s *Trust) ConfirmVerification(ctx context.Context) error {
 func (s *Trust) StartEmojiVerification(ctx context.Context) error {
 	v := s.currentVerification()
 	if !v.Phase.OffersQRCode() || !v.EmojiAvailable {
-		return ErrVerifyEmojiUnavailable
+		return mxmodel.ErrVerifyEmojiUnavailable
 	}
 	if err := s.verifier.helper.StartSAS(ctx, v.TxnID); err != nil && !s.hasSASStarted(ctx, v.TxnID) {
 		return err
@@ -348,10 +349,10 @@ func (s *Trust) StartEmojiVerification(ctx context.Context) error {
 func (s *Trust) ScanQRCode(ctx context.Context, data []byte) error {
 	v := s.currentVerification()
 	if !v.Phase.OffersQRCode() || !v.ScanAvailable {
-		return ErrVerifyWrongCode
+		return mxmodel.ErrVerifyWrongCode
 	}
 	if code, err := verificationhelper.NewQRCodeFromBytes(data); err != nil || code.TransactionID != v.TxnID {
-		return ErrVerifyWrongCode
+		return mxmodel.ErrVerifyWrongCode
 	}
 	if err := s.verifier.helper.HandleScannedQRData(ctx, data); err != nil {
 		// A code with other keys cancels the verification, whose screen says why.
@@ -373,7 +374,7 @@ func (s *Trust) ScanQRCode(ctx context.Context, data []byte) error {
 func (s *Trust) ConfirmQRScan(ctx context.Context) error {
 	v := s.currentVerification()
 	if v.Phase != state.VerificationConfirmScan {
-		return ErrVerifyNothingConfirm
+		return mxmodel.ErrVerifyNothingConfirm
 	}
 	if err := s.verifier.helper.ConfirmQRCodeScanned(ctx, v.TxnID); err != nil {
 		return err

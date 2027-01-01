@@ -12,10 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"crychic/internal/matrix/identity"
 	"crychic/internal/matrix/media"
 	"crychic/internal/matrix/roomstate"
-	"crychic/internal/matrix/trust"
 
 	"crychic/internal/matrix/uia"
 
@@ -1221,23 +1219,23 @@ func MatrixError(msgs locales.Messages, err error) string {
 		return msgs.ErrCryptoStoreUnavailable()
 	case errors.Is(err, mxerr.ErrNotLoggedIn):
 		return msgs.ErrNotLoggedIn()
-	case errors.Is(err, trust.ErrVerifyInProgress):
+	case errors.Is(err, mxmodel.ErrVerifyInProgress):
 		return msgs.ErrVerifyInProgress()
-	case errors.Is(err, trust.ErrVerifyNoRequest):
+	case errors.Is(err, mxmodel.ErrVerifyNoRequest):
 		return msgs.ErrVerifyNoRequest()
-	case errors.Is(err, trust.ErrVerifyNothingConfirm):
+	case errors.Is(err, mxmodel.ErrVerifyNothingConfirm):
 		return msgs.ErrVerifyNothingConfirm()
-	case errors.Is(err, trust.ErrVerifyEmojiUnavailable):
+	case errors.Is(err, mxmodel.ErrVerifyEmojiUnavailable):
 		return msgs.ErrVerifyEmojiUnavailable()
-	case errors.Is(err, trust.ErrVerifyUnsupported):
+	case errors.Is(err, mxmodel.ErrVerifyUnsupported):
 		return msgs.ErrVerifyUnsupported()
-	case errors.Is(err, trust.ErrVerifyWrongCode):
+	case errors.Is(err, mxmodel.ErrVerifyWrongCode):
 		return msgs.ErrVerifyWrongCode()
-	case errors.Is(err, trust.ErrVerifyOwnDeviceFirst):
+	case errors.Is(err, mxmodel.ErrVerifyOwnDeviceFirst):
 		return msgs.ErrVerifyOwnDeviceFirst()
-	case errors.Is(err, trust.ErrVerifyNoIdentity):
+	case errors.Is(err, mxmodel.ErrVerifyNoIdentity):
 		return msgs.ErrVerifyNoIdentity()
-	case errors.Is(err, trust.ErrRecoverySecretsMissing):
+	case errors.Is(err, mxmodel.ErrRecoverySecretsMissing):
 		return msgs.ErrRecoverySecretsMissing()
 	case errors.Is(err, mxmodel.ErrNotifyRulesNotLoaded):
 		return msgs.ErrNotifyRulesNotLoaded()
@@ -1299,35 +1297,35 @@ func MatrixError(msgs locales.Messages, err error) string {
 		return msgs.ErrScheduledFinalised()
 	case errors.Is(err, mxmodel.ErrScheduleTimePassed):
 		return msgs.ErrScheduleTimePassed()
-	case errors.Is(err, trust.ErrNoRoomKeys):
+	case errors.Is(err, mxmodel.ErrNoRoomKeys):
 		return msgs.ErrNoRoomKeys()
-	case errors.Is(err, trust.ErrKeyFileInvalid):
+	case errors.Is(err, mxmodel.ErrKeyFileInvalid):
 		return msgs.ErrKeyFileInvalid()
-	case errors.Is(err, trust.ErrKeyFilePassphrase):
+	case errors.Is(err, mxmodel.ErrKeyFilePassphrase):
 		return msgs.ErrKeyFilePassphrase()
-	case errors.Is(err, identity.ErrThreePIDInUse):
+	case errors.Is(err, mxmodel.ErrThreePIDInUse):
 		return msgs.ErrThreePIDInUse()
-	case errors.Is(err, identity.ErrThreePIDDenied):
+	case errors.Is(err, mxmodel.ErrThreePIDDenied):
 		return msgs.ErrThreePIDDenied()
-	case errors.Is(err, identity.ErrThreePIDUnsupported):
+	case errors.Is(err, mxmodel.ErrThreePIDUnsupported):
 		return msgs.ErrThreePIDUnsupported()
-	case errors.Is(err, identity.ErrThreePIDNotValidated):
+	case errors.Is(err, mxmodel.ErrThreePIDNotValidated):
 		return msgs.ErrThreePIDNotValidated()
-	case errors.Is(err, identity.ErrThreePIDCodeInvalid):
+	case errors.Is(err, mxmodel.ErrThreePIDCodeInvalid):
 		return msgs.ErrThreePIDCodeInvalid()
-	case errors.Is(err, identity.ErrThreePIDPhoneFormat):
+	case errors.Is(err, mxmodel.ErrThreePIDPhoneFormat):
 		return msgs.ErrThreePIDPhoneFormat()
-	case errors.Is(err, identity.ErrIdentityServerNotConfigured):
+	case errors.Is(err, mxmodel.ErrIdentityServerNotConfigured):
 		return msgs.ErrIdentityServerNotConfigured()
-	case errors.Is(err, identity.ErrIdentityServerInvalidURL):
+	case errors.Is(err, mxmodel.ErrIdentityServerInvalidURL):
 		return msgs.ErrIdentityServerInvalidURL()
-	case errors.Is(err, identity.ErrIdentityServerUnavailable):
+	case errors.Is(err, mxmodel.ErrIdentityServerUnavailable):
 		return msgs.ErrIdentityServerUnavailable()
-	case errors.Is(err, identity.ErrInvalidEmail):
+	case errors.Is(err, mxmodel.ErrInvalidEmail):
 		return msgs.ErrInvalidEmail()
-	case errors.Is(err, identity.ErrThreePIDUnbindUnsupported):
+	case errors.Is(err, mxmodel.ErrThreePIDUnbindUnsupported):
 		return msgs.ErrThreePIDUnbindUnsupported()
-	case func() bool { var te *identity.IdentityTermsRequiredError; return errors.As(err, &te) }():
+	case func() bool { var te *mxmodel.IdentityTermsRequiredError; return errors.As(err, &te) }():
 		return msgs.ErrIdentityTermsRequired()
 	case errors.Is(err, mxmodel.ErrPollNotFound):
 		return msgs.ErrPollNotFound()

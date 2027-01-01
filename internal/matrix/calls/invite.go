@@ -8,6 +8,7 @@ import (
 
 	"context"
 	"crychic/internal/hicli/database"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/sticky"
 	"slices"
 	"time"
@@ -23,13 +24,13 @@ const (
 )
 
 type callInvite struct {
-	Event       sticky.Event
+	Event       mxmodel.StickyEvent
 	Content     rtcwire.Invite
 	ActiveUntil time.Time
 }
 
 // inviteActiveUntil measures the lifetime from sender_ts, or from the event time.
-func inviteActiveUntil(e sticky.Event, c rtcwire.Invite) time.Time {
+func inviteActiveUntil(e mxmodel.StickyEvent, c rtcwire.Invite) time.Time {
 	start := time.UnixMilli(c.SenderTS)
 	if start.After(e.Timestamp) {
 		start = e.Timestamp
@@ -45,7 +46,7 @@ type rtcActs struct {
 	invites  []callInvite
 }
 
-func collectRTCActs(cur map[sticky.MapKey]sticky.Event, now time.Time, slotID string, encrypted bool, members ...rtcMember) rtcActs {
+func collectRTCActs(cur map[mxmodel.StickyMapKey]mxmodel.StickyEvent, now time.Time, slotID string, encrypted bool, members ...rtcMember) rtcActs {
 	acts := rtcActs{joined: map[id.UserID]bool{}, leftAt: map[id.UserID]time.Time{}, declined: map[id.UserID]map[id.EventID]bool{}}
 	for _, m := range members {
 		acts.joined[m.Event.Sender] = true

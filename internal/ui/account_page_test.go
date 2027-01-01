@@ -8,7 +8,6 @@ import (
 	"slices"
 	"testing"
 
-	"crychic/internal/matrix/identity"
 	"crychic/internal/matrix/mxmodel"
 )
 
@@ -39,7 +38,7 @@ func TestAccountPageOpensManagement(t *testing.T) {
 }
 
 func TestAccountControlsHiddenForAccountPage(t *testing.T) {
-	f := newFakeThreePIDs(identity.ThreePID{Medium: identity.ThreePIDEmail, Address: "alice@example.org"})
+	f := newFakeThreePIDs(mxmodel.ThreePID{Medium: mxmodel.ThreePIDEmail, Address: "alice@example.org"})
 	a, app := newAccountTestApp(t, withThreePIDs(f), managedAt(&mxmodel.AccountManagement{URI: "https://auth.example.org/account"}))
 	waitUntil(t, app, "account checked", func() bool { return a.accountVia() != nil })
 	app.Settle()

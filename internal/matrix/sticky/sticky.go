@@ -21,34 +21,9 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/msc"
 )
-
-// Event is an MSC4354 sticky event that is still sticky: the
-// homeserver keeps delivering it to the room's joined members, whatever the
-// timeline limit or history visibility, until ExpiresAt.
-type Event struct {
-	RoomID  id.RoomID
-	EventID id.EventID
-	Sender  id.UserID
-	// Type is the decrypted type once an encrypted event is decrypted.
-	Type      string
-	Encrypted bool
-	// StickyKey is content.sticky_key, which places the event in an
-	// ephemeral map (see Current). It is empty for events
-	// outside one and for encrypted events not yet decrypted.
-	StickyKey string
-	// Content is the decrypted content, or the plain content when unencrypted.
-	Content jsontext.Value
-	// MegolmSessionID is the session that encrypted the event.
-	MegolmSessionID id.SessionID
-	// Timestamp is the event's origin_server_ts.
-	Timestamp time.Time
-	// Duration is the sticky duration the sender asked for, capped at
-	// event.MaxStickyDuration.
-	Duration  time.Duration
-	ExpiresAt time.Time
-}
 
 // expiresAt reports when evt stops being sticky, or the zero time when it
 // is not sticky: it has no sticky duration, is redacted, soft-failed or
@@ -98,8 +73,8 @@ func expiresAt(evt *database.Event, receivedAt time.Time, fresh bool) time.Time 
 }
 
 // EventFrom converts evt to a Event that expires at until.
-func EventFrom(evt *database.Event, until time.Time) Event {
-	return Event{
+func EventFrom(evt *database.Event, until time.Time) mxmodel.StickyEvent {
+	return mxmodel.StickyEvent{
 		RoomID:          evt.RoomID,
 		EventID:         evt.ID,
 		Sender:          evt.Sender,
@@ -142,42 +117,6 @@ func keyOf(evt *database.Event) string {
 	return ""
 }
 
-// MapKey is a key of the per-room ephemeral map that MSC4354 builds
-// from sticky events, such as a MatrixRTC member's device.
-type MapKey struct {
-	Sender    id.UserID
-	Type      string
-	StickyKey string
-}
-
-// Current returns, for each ephemeral map key among evts, the
-// event that holds its current value. Following MSC4354, that is the one
-// its homeserver meant to expire last, origin_server_ts plus sticky
-// duration, then the highest event ID; arrival order plays no part, so
-// every client settles on the same event. Events without a sticky key are
-// not in a map and are left out. The duration is the one capped at an hour,
-// as the local database keeps no other.
-func Current(evts []Event) map[MapKey]Event {
-	current := make(map[MapKey]Event)
-	for _, e := range evts {
-		if e.StickyKey == "" {
-			continue
-		}
-		key := MapKey{Sender: e.Sender, Type: e.Type, StickyKey: e.StickyKey}
-		if prev, ok := current[key]; !ok || valueNewer(e, prev) {
-			current[key] = e
-		}
-	}
-	return current
-}
-
-func valueNewer(a, b Event) bool {
-	if c := a.Timestamp.Add(a.Duration).Compare(b.Timestamp.Add(b.Duration)); c != 0 {
-		return c > 0
-	}
-	return a.EventID > b.EventID
-}
-
 // Tracker holds each room's sticky events. It has its own lock and
 // takes no other, so it can be used under the store lock or without it.
 type Tracker struct {
@@ -185,7 +124,7 @@ type Tracker struct {
 	ignored func(id.UserID) bool
 
 	mu    sync.Mutex
-	rooms map[id.RoomID]map[id.EventID]Event
+	rooms map[id.RoomID]map[id.EventID]mxmodel.StickyEvent
 	// seeded marks rooms whose sticky events from before this session have
 	// been read back from the local database.
 	seeded map[id.RoomID]bool
@@ -211,7 +150,7 @@ func (t *Tracker) Now() time.Time {
 }
 
 // Put stores e, or forgets the event when it is not sticky.
-func (t *Tracker) Put(e Event) {
+func (t *Tracker) Put(e mxmodel.StickyEvent) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if e.ExpiresAt.IsZero() {
@@ -219,11 +158,11 @@ func (t *Tracker) Put(e Event) {
 		return
 	}
 	if t.rooms == nil {
-		t.rooms = make(map[id.RoomID]map[id.EventID]Event)
+		t.rooms = make(map[id.RoomID]map[id.EventID]mxmodel.StickyEvent)
 	}
 	room := t.rooms[e.RoomID]
 	if room == nil {
-		room = make(map[id.EventID]Event)
+		room = make(map[id.EventID]mxmodel.StickyEvent)
 		t.rooms[e.RoomID] = room
 	}
 	room[e.EventID] = e
@@ -302,7 +241,7 @@ func (t *Tracker) beginSeed(roomID id.RoomID) (need bool, gen uint64) {
 // finishSeed adds the events read back for the room, keeping those already
 // tracked, which came with an authoritative remaining time. It does nothing
 // when an event was removed since beginSeed, so the next read starts over.
-func (t *Tracker) finishSeed(roomID id.RoomID, gen uint64, evts []Event) {
+func (t *Tracker) finishSeed(roomID id.RoomID, gen uint64, evts []mxmodel.StickyEvent) {
 	t.mu.Lock()
 	if t.gen[roomID] != gen || t.seeded[roomID] {
 		t.mu.Unlock()
@@ -312,7 +251,7 @@ func (t *Tracker) finishSeed(roomID id.RoomID, gen uint64, evts []Event) {
 		t.seeded = make(map[id.RoomID]bool)
 	}
 	t.seeded[roomID] = true
-	var missing []Event
+	var missing []mxmodel.StickyEvent
 	for _, e := range evts {
 		if _, ok := t.rooms[roomID][e.EventID]; !ok {
 			missing = append(missing, e)
@@ -326,11 +265,11 @@ func (t *Tracker) finishSeed(roomID id.RoomID, gen uint64, evts []Event) {
 
 // Active returns the room's events still sticky at now, oldest first, and
 // forgets those that expired.
-func (t *Tracker) Active(roomID id.RoomID, now time.Time) []Event {
+func (t *Tracker) Active(roomID id.RoomID, now time.Time) []mxmodel.StickyEvent {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	room := t.rooms[roomID]
-	out := make([]Event, 0, len(room))
+	out := make([]mxmodel.StickyEvent, 0, len(room))
 	for evtID, e := range room {
 		if !e.ExpiresAt.After(now) {
 			delete(room, evtID)
@@ -338,7 +277,7 @@ func (t *Tracker) Active(roomID id.RoomID, now time.Time) []Event {
 		}
 		out = append(out, e)
 	}
-	slices.SortFunc(out, func(a, b Event) int {
+	slices.SortFunc(out, func(a, b mxmodel.StickyEvent) int {
 		return cmp.Or(a.Timestamp.Compare(b.Timestamp), strings.Compare(string(a.EventID), string(b.EventID)))
 	})
 	return out
@@ -400,7 +339,7 @@ func (t *Tracker) ApplySync(syncEvt *jsoncmd.SyncComplete) {
 // Events returns the room's sticky events that are still sticky, oldest
 // first, leaving out those of ignored users. Events from before this session
 // are read back from the local database the first time a room is asked for.
-func (t *Tracker) Events(ctx context.Context, roomID id.RoomID) ([]Event, error) {
+func (t *Tracker) Events(ctx context.Context, roomID id.RoomID) ([]mxmodel.StickyEvent, error) {
 	client := t.client()
 	if need, gen := t.beginSeed(roomID); need && client != nil && client.DB != nil {
 		dbEvts, err := client.DB.Event.GetActiveSticky(ctx, roomID)
@@ -408,7 +347,7 @@ func (t *Tracker) Events(ctx context.Context, roomID id.RoomID) ([]Event, error)
 			return nil, err
 		}
 		now := t.Now()
-		seeded := make([]Event, 0, len(dbEvts))
+		seeded := make([]mxmodel.StickyEvent, 0, len(dbEvts))
 		for _, evt := range dbEvts {
 			if until := expiresAt(evt, now, false); !until.IsZero() {
 				seeded = append(seeded, EventFrom(evt, until))
@@ -417,5 +356,5 @@ func (t *Tracker) Events(ctx context.Context, roomID id.RoomID) ([]Event, error)
 		t.finishSeed(roomID, gen, seeded)
 	}
 	evts := t.Active(roomID, t.Now())
-	return slices.DeleteFunc(evts, func(e Event) bool { return t.ignored(e.Sender) }), nil
+	return slices.DeleteFunc(evts, func(e mxmodel.StickyEvent) bool { return t.ignored(e.Sender) }), nil
 }

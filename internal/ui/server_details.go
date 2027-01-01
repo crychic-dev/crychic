@@ -13,8 +13,8 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
-	"crychic/internal/matrix/conn"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 	"crychic/internal/ui/serverinfo"
@@ -23,7 +23,7 @@ import (
 func (a *App) newServerInfoView(cx *core.Scope) *serverinfo.View {
 	return serverinfo.New(cx, serverinfo.Host{
 		Fetcher: a.serverInfoFetcher,
-		ConnectionStatus: func(homeserverURL string) conn.HomeserverTLSStatus {
+		ConnectionStatus: func(homeserverURL string) mxmodel.HomeserverTLSStatus {
 			a.observeService()
 			return a.matrix.Conn().HomeserverConnectionStatus(homeserverURL)
 		},

@@ -18,6 +18,7 @@ import (
 
 	"crychic/internal/hicli/database"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -290,20 +291,20 @@ func (s *Trust) OpenRequest(ctx context.Context, eventID id.EventID) error {
 	}
 	evt := s.verifier.rooms.request(eventID)
 	if evt == nil {
-		return ErrVerifyNoRequest
+		return mxmodel.ErrVerifyNoRequest
 	}
 	return s.promptRoomRequest(ctx, evt)
 }
 
 func (s *Trust) promptRoomRequest(ctx context.Context, evt *event.Event) error {
 	if s.currentVerification().Active() {
-		return ErrVerifyInProgress
+		return mxmodel.ErrVerifyInProgress
 	}
 	v := s.verifier
 	v.router.Dispatch(ctx, evt)
 	txnID := id.VerificationTransactionID(evt.ID)
 	if s.currentVerification().TxnID != txnID {
-		return ErrVerifyUnsupported
+		return mxmodel.ErrVerifyUnsupported
 	}
 	time.AfterFunc(min(roomPromptTimeout, requestTimeLeft(evt)), func() {
 		v.closePrompt(context.WithoutCancel(ctx), txnID)
@@ -317,10 +318,10 @@ func (s *Trust) StartUserVerification(ctx context.Context, roomID id.RoomID, use
 		return mxerr.ErrNotLoggedIn
 	}
 	if !s.client().VerificationState.IsVerified || s.client().Crypto.GetCrossSigningKeys() == nil {
-		return ErrVerifyOwnDeviceFirst
+		return mxmodel.ErrVerifyOwnDeviceFirst
 	}
 	if s.currentVerification().Active() {
-		return ErrVerifyInProgress
+		return mxmodel.ErrVerifyInProgress
 	}
 	if err := s.fetchIdentity(ctx, userID); err != nil {
 		return err
@@ -345,7 +346,7 @@ func (s *Trust) fetchIdentity(ctx context.Context, userID id.UserID) error {
 		return err
 	}
 	if keys[id.XSUsageMaster].Key == "" {
-		return ErrVerifyNoIdentity
+		return mxmodel.ErrVerifyNoIdentity
 	}
 	return nil
 }

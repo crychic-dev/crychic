@@ -23,6 +23,7 @@ import (
 	"crychic/internal/hicli"
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/pronouns"
 	"crychic/internal/state"
 )
@@ -61,7 +62,7 @@ type Cache struct {
 	// noNameDisambiguation drops the user ID that a shared display name
 	// would otherwise get.
 	noNameDisambiguation      bool
-	thirdPartyInvites         map[id.RoomID]map[string]ThirdPartyInvite
+	thirdPartyInvites         map[id.RoomID]map[string]mxmodel.ThirdPartyInvite
 	exchangedThirdPartyTokens map[id.RoomID]map[string]struct{}
 	powerLevels               map[id.RoomID]*event.PowerLevelsEventContent
 	createEvents              map[id.RoomID]*event.Event
@@ -79,7 +80,7 @@ func New(client func() *hicli.HiClient) *Cache {
 		client:                    client,
 		memberNames:               make(map[id.RoomID]map[id.UserID]Member),
 		memberNameKeys:            make(map[id.RoomID]map[string]int),
-		thirdPartyInvites:         make(map[id.RoomID]map[string]ThirdPartyInvite),
+		thirdPartyInvites:         make(map[id.RoomID]map[string]mxmodel.ThirdPartyInvite),
 		exchangedThirdPartyTokens: make(map[id.RoomID]map[string]struct{}),
 		powerLevels:               make(map[id.RoomID]*event.PowerLevelsEventContent),
 		createEvents:              make(map[id.RoomID]*event.Event),
@@ -589,7 +590,7 @@ func (c *Cache) putThirdPartyInviteLocked(roomID id.RoomID, ev *database.Event) 
 		return
 	}
 	if c.thirdPartyInvites[roomID] == nil {
-		c.thirdPartyInvites[roomID] = make(map[string]ThirdPartyInvite)
+		c.thirdPartyInvites[roomID] = make(map[string]mxmodel.ThirdPartyInvite)
 	}
 	c.thirdPartyInvites[roomID][token] = pendingThirdPartyInvite(ev, name)
 }
@@ -608,11 +609,11 @@ func (c *Cache) DropThirdPartyInvite(roomID id.RoomID, token string) {
 
 // ThirdPartyInvites lists the active third-party invites of roomID, oldest
 // first.
-func (c *Cache) ThirdPartyInvites(ctx context.Context, roomID id.RoomID) []ThirdPartyInvite {
+func (c *Cache) ThirdPartyInvites(ctx context.Context, roomID id.RoomID) []mxmodel.ThirdPartyInvite {
 	if roomID == "" {
 		return nil
 	}
-	var items []ThirdPartyInvite
+	var items []mxmodel.ThirdPartyInvite
 	if client := c.client(); client != nil && client.DB != nil {
 		current := client.DB.CurrentState
 		events, err := current.GetAllExceptMembers(ctx, roomID)
@@ -649,7 +650,7 @@ func (c *Cache) ThirdPartyInvites(ctx context.Context, roomID id.RoomID) []Third
 	for i := range items {
 		items[i].SenderName = c.MemberName(roomID, items[i].Sender)
 	}
-	slices.SortFunc(items, func(a, b ThirdPartyInvite) int {
+	slices.SortFunc(items, func(a, b mxmodel.ThirdPartyInvite) int {
 		return cmp.Or(a.Timestamp.Compare(b.Timestamp), cmp.Compare(a.Token, b.Token))
 	})
 	return items

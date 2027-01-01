@@ -49,7 +49,7 @@ var (
 )
 
 // RTCUnavailableError says which homeserver features calls are missing.
-type RTCUnavailableError struct{ Missing []RTCFeature }
+type RTCUnavailableError struct{ Missing []mxmodel.RTCFeature }
 
 func (e *RTCUnavailableError) Error() string {
 	return fmt.Sprintf("this homeserver does not support calls (missing %v)", e.Missing)
@@ -287,26 +287,13 @@ func (c *CallSession) Leave(ctx context.Context, code string) error {
 	return err
 }
 
-// CallRoute chooses how a single call connects, overriding account defaults when set.
-type CallRoute uint8
-
-const (
-	CallRouteDefault CallRoute = iota
-	// CallRouteServer forces connecting through a call server (SFU) only.
-	CallRouteServer
-	// CallRouteDirect forces a direct peer-to-peer full mesh connection.
-	CallRouteDirect
-	// CallRouteRelayed forces a peer-to-peer full mesh connection through TURN relays.
-	CallRouteRelayed
-)
-
 // BeginCall opens the call slot when the user may, and returns this device's session.
 func (s *Calls) BeginCall(ctx context.Context, roomID id.RoomID) (*CallSession, error) {
-	return s.BeginCallWithRoute(ctx, roomID, CallRouteDefault)
+	return s.BeginCallWithRoute(ctx, roomID, mxmodel.CallRouteDefault)
 }
 
 // BeginCallWithRoute opens the call slot using route to override the default transport policy.
-func (s *Calls) BeginCallWithRoute(ctx context.Context, roomID id.RoomID, route CallRoute) (*CallSession, error) {
+func (s *Calls) BeginCallWithRoute(ctx context.Context, roomID id.RoomID, route mxmodel.CallRoute) (*CallSession, error) {
 	sup := s.RTCSupport()
 	if !sup.Available() {
 		return nil, &RTCUnavailableError{Missing: sup.Missing}
@@ -339,12 +326,12 @@ func (s *Calls) BeginCallWithRoute(ctx context.Context, roomID id.RoomID, route 
 	allowDirect := directPrefs.AllowsRoom(isDM)
 	relayOnly := directPrefs.RelayOnly
 	switch route {
-	case CallRouteServer:
+	case mxmodel.CallRouteServer:
 		allowDirect = false
-	case CallRouteDirect:
+	case mxmodel.CallRouteDirect:
 		allowDirect = true
 		relayOnly = false
-	case CallRouteRelayed:
+	case mxmodel.CallRouteRelayed:
 		allowDirect = true
 		relayOnly = true
 	}
@@ -361,8 +348,8 @@ func (s *Calls) BeginCallWithRoute(ctx context.Context, roomID id.RoomID, route 
 		fullMeshRelayOnly = true
 		return nil
 	}
-	forceDirect := route == CallRouteDirect || route == CallRouteRelayed
-	meshOnlyCall := route != CallRouteServer && allowDirect && allMembersMeshOnly(members)
+	forceDirect := route == mxmodel.CallRouteDirect || route == mxmodel.CallRouteRelayed
+	meshOnlyCall := route != mxmodel.CallRouteServer && allowDirect && allMembersMeshOnly(members)
 	if forceDirect || meshOnlyCall || (allowDirect && directPrefs.PreferDirect && !hasSFUOnlyMember(members)) {
 		if err := requireTurn(); err != nil {
 			return nil, err
@@ -375,7 +362,7 @@ func (s *Calls) BeginCallWithRoute(ctx context.Context, roomID id.RoomID, route 
 			sfu = sfuCandidates[0]
 		}
 		if errors.Is(err, ErrNoRTCTransport) {
-			if route == CallRouteServer {
+			if route == mxmodel.CallRouteServer {
 				return nil, ErrNoRTCTransport
 			}
 			if !allowDirect {

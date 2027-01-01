@@ -14,9 +14,7 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix/identity"
 	"crychic/internal/matrix/mxmodel"
-	"crychic/internal/matrix/roomstate"
 	"crychic/internal/state"
 )
 
@@ -24,13 +22,13 @@ func newPendingInvitesTestApp(t *testing.T, caps mxmodel.RoomModerationCaps, rev
 	t.Helper()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	var mu sync.Mutex
-	pending := []roomstate.ThirdPartyInvite{
+	pending := []mxmodel.ThirdPartyInvite{
 		{Token: "tok1", DisplayName: "b...@example.org", Sender: "@alice:example.org", SenderName: "Alice"},
 		{Token: "tok2", DisplayName: "c...@example.org", Sender: "@alice:example.org", SenderName: "Alice"},
 	}
 	var calls []string
 	a.thirdPartyInviteHooks = &thirdPartyInviteTestHooks{
-		invites: func(roomID id.RoomID) []roomstate.ThirdPartyInvite {
+		invites: func(roomID id.RoomID) []mxmodel.ThirdPartyInvite {
 			if roomID != "!r1:example.org" {
 				return nil
 			}
@@ -46,7 +44,7 @@ func newPendingInvitesTestApp(t *testing.T, caps mxmodel.RoomModerationCaps, rev
 			if revokeErr != nil {
 				return revokeErr
 			}
-			pending = slices.DeleteFunc(pending, func(inv roomstate.ThirdPartyInvite) bool { return inv.Token == token })
+			pending = slices.DeleteFunc(pending, func(inv mxmodel.ThirdPartyInvite) bool { return inv.Token == token })
 			return nil
 		},
 	}
@@ -155,9 +153,9 @@ func TestInviteDialogMatrixIDAndEmailRouting(t *testing.T) {
 	}
 
 	// 3. Terms error opens terms dialog and retries invite upon agreement.
-	nextErr = &identity.IdentityTermsRequiredError{
+	nextErr = &mxmodel.IdentityTermsRequiredError{
 		ServerURL: "https://vector.im",
-		Policies:  []identity.IdentityPolicy{{ID: "privacy", Version: "1", Name: "Privacy Policy", URL: "https://vector.im/privacy"}},
+		Policies:  []mxmodel.IdentityPolicy{{ID: "privacy", Version: "1", Name: "Privacy Policy", URL: "https://vector.im/privacy"}},
 	}
 	app.Press("id:invite-submit")
 	waitUntil(t, app, "terms prompt opens", func() bool {

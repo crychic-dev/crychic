@@ -12,6 +12,7 @@ import (
 	"maunium.net/go/mautrix/event"
 
 	"crychic/internal/hicli/database"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -22,7 +23,7 @@ func TestIdentityServerURL(t *testing.T) {
 		{"HTTPS://EXAMPLE.org:8448/Id///", "https://example.org:8448/Id", "example.org:8448"},
 		{"http://example.org/", "http://example.org", "example.org"},
 	} {
-		if base, err := NormalizeIdentityServerURL(tc.raw); err != nil || base != tc.base {
+		if base, err := mxmodel.NormalizeIdentityServerURL(tc.raw); err != nil || base != tc.base {
 			t.Errorf("normalize %q: %q %v", tc.raw, base, err)
 		}
 		if host, err := IdentityServerHost(tc.raw); err != nil || host != tc.host {
@@ -30,7 +31,7 @@ func TestIdentityServerURL(t *testing.T) {
 		}
 	}
 	for _, raw := range []string{" ", "https://", "ftp://example.org", "bad host", "https://:8000", "user@example.org", "example.org/?q=1", "example.org#frag"} {
-		if _, err := NormalizeIdentityServerURL(raw); !errors.Is(err, ErrIdentityServerInvalidURL) {
+		if _, err := mxmodel.NormalizeIdentityServerURL(raw); !errors.Is(err, mxmodel.ErrIdentityServerInvalidURL) {
 			t.Errorf("accepted %q", raw)
 		}
 	}

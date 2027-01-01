@@ -10,7 +10,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix/calls"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -83,7 +83,7 @@ func TestChatHeaderActionsInFirstBatch(t *testing.T) {
 	prefs.WindowWidth = 616
 	prefs.RoomHeaderActions = []string{"call"}
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, prefs), state.NewStore())
-	a.rtcSupportFn = func() calls.RTCSupport { return calls.RTCSupport{API: calls.RTCStable} }
+	a.rtcSupportFn = func() mxmodel.RTCSupport { return mxmodel.RTCSupport{API: mxmodel.RTCStable} }
 	resize(616)
 	tree.Mount(func(cx *core.Scope) core.Node {
 		view := a.Root(cx).(core.View)

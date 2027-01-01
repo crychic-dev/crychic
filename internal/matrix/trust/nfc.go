@@ -7,33 +7,14 @@ import (
 	"context"
 	"crypto/ed25519"
 	"encoding/base64"
-	"errors"
 	"fmt"
 
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/hicli"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 )
-
-var (
-	// ErrNFCSelfTap reports that the tapped phone is signed in to the same Matrix account.
-	ErrNFCSelfTap = errors.New("nfc: tapped device belongs to the same account")
-	// ErrNFCKeyMismatch reports that the keys proven over NFC do not match the homeserver's keys.
-	ErrNFCKeyMismatch = errors.New("nfc: peer keys do not match homeserver")
-	// ErrNFCPeerDeviceUnverified reports that the tapped peer device is not cross-signed by its master key.
-	ErrNFCPeerDeviceUnverified = errors.New("nfc: peer device is not cross-signed")
-)
-
-// NFCLocalCard holds the local Matrix identity and Ed25519 signing callback for
-// an offline ISO-DEP NFC exchange.
-type NFCLocalCard struct {
-	UserID    id.UserID
-	DeviceID  id.DeviceID
-	MasterKey [ed25519.PublicKeySize]byte
-	DeviceKey [ed25519.PublicKeySize]byte
-	Sign      func(msg []byte) ([]byte, error)
-}
 
 func nfcSelfUserID(cli *hicli.HiClient) id.UserID {
 	if cli == nil {
@@ -51,22 +32,22 @@ func nfcSelfUserID(cli *hicli.HiClient) id.UserID {
 // NFCLocalIdentity builds the local identity card for NFC sharing and verification.
 // If cross-signing is not yet set up on this account, MasterKey is left zeroed so
 // the tap can still share the user's identity and start a direct chat.
-func (s *Trust) NFCLocalIdentity(ctx context.Context) (NFCLocalCard, error) {
+func (s *Trust) NFCLocalIdentity(ctx context.Context) (mxmodel.NFCLocalCard, error) {
 	cli := s.client()
 	selfID := nfcSelfUserID(cli)
 	if cli == nil || selfID == "" || cli.Crypto == nil {
-		return NFCLocalCard{}, mxerr.ErrNotLoggedIn
+		return mxmodel.NFCLocalCard{}, mxerr.ErrNotLoggedIn
 	}
 	mach := cli.Crypto
 	own := mach.OwnIdentity()
 	if own == nil || own.SigningKey == "" {
-		return NFCLocalCard{}, mxerr.ErrNotLoggedIn
+		return mxmodel.NFCLocalCard{}, mxerr.ErrNotLoggedIn
 	}
 	devKeyBytes, err := base64.RawStdEncoding.DecodeString(string(own.SigningKey))
 	if err != nil || len(devKeyBytes) != ed25519.PublicKeySize {
-		return NFCLocalCard{}, fmt.Errorf("nfc: decode own device signing key: %w", err)
+		return mxmodel.NFCLocalCard{}, fmt.Errorf("nfc: decode own device signing key: %w", err)
 	}
-	var card NFCLocalCard
+	var card mxmodel.NFCLocalCard
 	card.UserID = selfID
 	card.DeviceID = own.DeviceID
 	copy(card.DeviceKey[:], devKeyBytes)
@@ -79,7 +60,7 @@ func (s *Trust) NFCLocalIdentity(ctx context.Context) (NFCLocalCard, error) {
 
 	acct := mach.GetAccount()
 	if acct == nil || acct.Internal == nil {
-		return NFCLocalCard{}, mxerr.ErrNotLoggedIn
+		return mxmodel.NFCLocalCard{}, mxerr.ErrNotLoggedIn
 	}
 	card.Sign = func(msg []byte) ([]byte, error) {
 		sigB64, err := acct.Internal.Sign(msg)
@@ -105,16 +86,16 @@ func (s *Trust) VerifyUserByNFC(ctx context.Context, peerUserID id.UserID, peerD
 		return mxerr.ErrNotLoggedIn
 	}
 	if peerUserID == "" || peerUserID == selfID {
-		return ErrNFCSelfTap
+		return mxmodel.ErrNFCSelfTap
 	}
 	mach := cli.Crypto
 	csKeys := mach.GetCrossSigningKeys()
 	if !cli.VerificationState.IsVerified || csKeys == nil || csKeys.UserSigningKey == nil {
-		return ErrVerifyOwnDeviceFirst
+		return mxmodel.ErrVerifyOwnDeviceFirst
 	}
 	var zeroKey [ed25519.PublicKeySize]byte
 	if peerMasterKey == zeroKey {
-		return ErrVerifyNoIdentity
+		return mxmodel.ErrVerifyNoIdentity
 	}
 
 	expectedDeviceKey := id.Ed25519(base64.RawStdEncoding.EncodeToString(peerDeviceKey[:]))
@@ -129,7 +110,7 @@ func (s *Trust) VerifyUserByNFC(ctx context.Context, peerUserID id.UserID, peerD
 		return err
 	}
 	if dev == nil || dev.SigningKey != expectedDeviceKey {
-		return ErrNFCKeyMismatch
+		return mxmodel.ErrNFCKeyMismatch
 	}
 
 	keys, err := mach.CryptoStore.GetCrossSigningKeys(ctx, peerUserID)
@@ -138,14 +119,14 @@ func (s *Trust) VerifyUserByNFC(ctx context.Context, peerUserID id.UserID, peerD
 	}
 	master := keys[id.XSUsageMaster].Key
 	if master == "" {
-		return ErrVerifyNoIdentity
+		return mxmodel.ErrVerifyNoIdentity
 	}
 	if master != expectedMasterKey {
-		return ErrNFCKeyMismatch
+		return mxmodel.ErrNFCKeyMismatch
 	}
 	ssk := keys[id.XSUsageSelfSigning].Key
 	if ssk == "" {
-		return ErrNFCPeerDeviceUnverified
+		return mxmodel.ErrNFCPeerDeviceUnverified
 	}
 	sskOK, err := mach.CryptoStore.IsKeySignedBy(ctx, peerUserID, ssk, peerUserID, master)
 	if err != nil {
@@ -156,7 +137,7 @@ func (s *Trust) VerifyUserByNFC(ctx context.Context, peerUserID id.UserID, peerD
 		return err
 	}
 	if !sskOK || !devOK {
-		return ErrNFCPeerDeviceUnverified
+		return mxmodel.ErrNFCPeerDeviceUnverified
 	}
 
 	if err := mach.SignUser(ctx, peerUserID, master); err != nil {

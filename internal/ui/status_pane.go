@@ -20,6 +20,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/conn"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -29,7 +30,7 @@ import (
 // account, so the pane depends on these few calls and not the whole client.
 type connService interface {
 	ConnState() (connstate.State, connstate.Problem)
-	NetStatus() conn.NetStatus
+	NetStatus() mxmodel.NetStatus
 	WatchNet() (stop func())
 	RetryNow()
 	SetNetworkOnline(online bool)
@@ -263,14 +264,14 @@ func (a *App) connPanel(cx *core.Scope, open *core.Signal[bool], shownState func
 	timer.After(time.Second, tick)
 
 	// One snapshot per update, shared by everything below.
-	status := core.NewMemoFunc(cx, func() conn.NetStatus {
+	status := core.NewMemoFunc(cx, func() mxmodel.NetStatus {
 		a.observeService()
 		c := a.conn()
 		if c == nil {
-			return conn.NetStatus{}
+			return mxmodel.NetStatus{}
 		}
 		return c.NetStatus()
-	}, func(conn.NetStatus, conn.NetStatus) bool { return false })
+	}, func(mxmodel.NetStatus, mxmodel.NetStatus) bool { return false })
 	st := status.Get
 	p := a.roles
 
@@ -387,11 +388,11 @@ func (a *App) connPanel(cx *core.Scope, open *core.Signal[bool], shownState func
 		core.Icon{
 			SVGFunc: func() *core.SVG {
 				switch st().TLS {
-				case conn.HomeserverTLSVerified:
+				case mxmodel.HomeserverTLSVerified:
 					return lucide.ShieldCheck()
-				case conn.HomeserverPlainHTTP:
+				case mxmodel.HomeserverPlainHTTP:
 					return lucide.LockOpen()
-				case conn.HomeserverTLSCertificateError:
+				case mxmodel.HomeserverTLSCertificateError:
 					return lucide.ShieldAlert()
 				}
 				return lucide.Shield()
@@ -399,7 +400,7 @@ func (a *App) connPanel(cx *core.Scope, open *core.Signal[bool], shownState func
 			StyleFunc: func() core.Style {
 				c := p().TextSecondary
 				switch st().TLS {
-				case conn.HomeserverPlainHTTP, conn.HomeserverTLSCertificateError:
+				case mxmodel.HomeserverPlainHTTP, mxmodel.HomeserverTLSCertificateError:
 					c = p().Danger
 				}
 				return core.Style{FontSize: kit.Pt(cx, 16), Color: c}
@@ -410,9 +411,9 @@ func (a *App) connPanel(cx *core.Scope, open *core.Signal[bool], shownState func
 		// earns a second line.
 		func() string {
 			switch st().TLS {
-			case conn.HomeserverPlainHTTP:
+			case mxmodel.HomeserverPlainHTTP:
 				return locales.SettingsServerConnectionPlain(cx)
-			case conn.HomeserverTLSCertificateError:
+			case mxmodel.HomeserverTLSCertificateError:
 				return locales.SettingsServerCertificateError(cx)
 			}
 			return ""
@@ -580,7 +581,7 @@ func (a *App) connStateIcon(cx *core.Scope, conn func() connstate.State, bright 
 
 // connRetry is the time left before the next attempt and a button to try
 // now; its icon turns while an attempt is under way.
-func (a *App) connRetry(cx *core.Scope, st func() conn.NetStatus, now func() time.Time) core.Node {
+func (a *App) connRetry(cx *core.Scope, st func() mxmodel.NetStatus, now func() time.Time) core.Node {
 	// Waits shorter than this pass under the spinning icon, as a countdown
 	// of one or two seconds would only flicker.
 	const countdownMin = 4 * time.Second

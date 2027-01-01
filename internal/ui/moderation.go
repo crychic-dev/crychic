@@ -19,7 +19,6 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
-	"crychic/internal/matrix/identity"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/state"
 
@@ -235,12 +234,12 @@ func (a *App) buildInviteUserPopup(cx *core.Scope, currentRoom func() id.RoomID,
 			},
 			OnDone: func(notice matrix.InviteHistoryNotice, err error) {
 				if err != nil {
-					var termsErr *identity.IdentityTermsRequiredError
+					var termsErr *mxmodel.IdentityTermsRequiredError
 					if errors.As(err, &termsErr) {
 						a.openIdentityTerms(termsErr, submit)
 						return
 					}
-					if errors.Is(err, identity.ErrIdentityServerNotConfigured) {
+					if errors.Is(err, mxmodel.ErrIdentityServerNotConfigured) {
 						errMsg.Set(locales.ModInviteNeedsIdentityServer(cx))
 						return
 					}
@@ -256,7 +255,7 @@ func (a *App) buildInviteUserPopup(cx *core.Scope, currentRoom func() id.RoomID,
 	var doLookup func()
 	doLookup = func() {
 		backend := a.identityDiscoveryBackend()
-		addr, ok := identity.NormalizeEmailAddress(userInput.GetUntracked())
+		addr, ok := mxmodel.NormalizeEmailAddress(userInput.GetUntracked())
 		if !ok || !a.hasIdentityServerConfigured() || backend == nil || lookupBusy.GetUntracked() {
 			return
 		}
@@ -265,14 +264,14 @@ func (a *App) buildInviteUserPopup(cx *core.Scope, currentRoom func() id.RoomID,
 		lookupPreview.Set(inviteLookupPreview{})
 		errMsg.Set("")
 		startScopedOp(lookup, 0, func(ctx context.Context) (id.UserID, error) {
-			return backend.LookupThreePID(ctx, identity.ThreePIDEmail, addr, locale)
+			return backend.LookupThreePID(ctx, mxmodel.ThreePIDEmail, addr, locale)
 		}, func(uid id.UserID, err error) {
 			lookupBusy.Set(false)
 			if a.matrix != svc {
 				return
 			}
 			if err != nil {
-				var termsErr *identity.IdentityTermsRequiredError
+				var termsErr *mxmodel.IdentityTermsRequiredError
 				if errors.As(err, &termsErr) {
 					a.openIdentityTerms(termsErr, doLookup)
 					return
@@ -286,10 +285,10 @@ func (a *App) buildInviteUserPopup(cx *core.Scope, currentRoom func() id.RoomID,
 	}
 
 	needsIdentityServer := func() bool {
-		return identity.LooksLikeEmail(userInput.Get()) && !a.hasIdentityServerConfigured()
+		return mxmodel.LooksLikeEmail(userInput.Get()) && !a.hasIdentityServerConfigured()
 	}
 	canLookupEmail := func() bool {
-		return identity.LooksLikeEmail(userInput.Get()) && a.hasIdentityServerConfigured() && a.identityDiscoveryBackend() != nil
+		return mxmodel.LooksLikeEmail(userInput.Get()) && a.hasIdentityServerConfigured() && a.identityDiscoveryBackend() != nil
 	}
 	matchedID := func() id.UserID { return lookupPreview.Get().userID }
 

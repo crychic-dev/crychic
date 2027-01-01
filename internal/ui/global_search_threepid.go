@@ -12,21 +12,20 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix/identity"
 	"crychic/internal/matrix/mxmodel"
 )
 
 // paletteThreePID is how the lookup of an email address or phone number
 // typed in People search stands.
 type paletteThreePID struct {
-	pid identity.ThreePID
+	pid mxmodel.ThreePID
 	// noServer is set when no identity server is connected to look pid up.
 	noServer bool
 	loading  bool
 	// user is the account pid is bound to, nil while loading or when none is.
 	user *mxmodel.DirectoryUser
 	// terms holds the identity server's terms the user must accept first.
-	terms *identity.IdentityTermsRequiredError
+	terms *mxmodel.IdentityTermsRequiredError
 	err   string
 }
 
@@ -41,16 +40,16 @@ func (a *App) paletteThreePIDLookup(cx *core.Scope, plan func() searchPlan) func
 	fetch := &paletteFetch{cx: cx}
 	cx.Cleanup(func() { fetch.start(0, nil) })
 
-	target := core.NewMemo(cx, func() identity.ThreePID {
+	target := core.NewMemo(cx, func() mxmodel.ThreePID {
 		p := plan()
 		if !p.people {
-			return identity.ThreePID{}
+			return mxmodel.ThreePID{}
 		}
-		pid, _ := identity.ParseThreePIDQuery(p.text)
+		pid, _ := mxmodel.ParseThreePIDQuery(p.text)
 		return pid
 	})
 	server := core.NewMemo(cx, func() string {
-		if target.Get() == (identity.ThreePID{}) || !a.hasIdentityServerConfigured() {
+		if target.Get() == (mxmodel.ThreePID{}) || !a.hasIdentityServerConfigured() {
 			return ""
 		}
 		return a.identityServerConfig().BaseURL
@@ -62,7 +61,7 @@ func (a *App) paletteThreePIDLookup(cx *core.Scope, plan func() searchPlan) func
 		cx.Untrack(func() {
 			backend := a.identityDiscoveryBackend()
 			switch {
-			case pid == (identity.ThreePID{}) || backend == nil:
+			case pid == (mxmodel.ThreePID{}) || backend == nil:
 				fetch.start(0, nil)
 				result.Set(paletteThreePID{})
 				return
@@ -91,7 +90,7 @@ func (a *App) paletteThreePIDLookup(cx *core.Scope, plan func() searchPlan) func
 				}
 				post(func() {
 					next := paletteThreePID{pid: pid, user: user}
-					var termsErr *identity.IdentityTermsRequiredError
+					var termsErr *mxmodel.IdentityTermsRequiredError
 					switch {
 					case errors.As(err, &termsErr):
 						next.terms = termsErr

@@ -7,7 +7,6 @@ import (
 	"slices"
 	"strings"
 
-	"crychic/internal/matrix/calls"
 	"crychic/internal/matrix/mxmodel"
 )
 
@@ -25,13 +24,13 @@ func DiagnoseServer(info *ServerInfo) []mxmodel.ServerFinding {
 	}
 	if info.Versions != nil {
 		rtc := info.RTC.Support
-		if rtc.API == calls.RTCUnsupported {
+		if rtc.API == mxmodel.RTCUnsupported {
 			add(mxmodel.ServerFeatureCalls, mxmodel.ServerFindingUnavailable, mxmodel.CauseNoCallSignaling, versionsEP)
 		} else {
 			if !info.Remote && info.RTC.MediaChecked && len(info.RTC.Media) == 0 {
 				add(mxmodel.ServerFeatureCalls, mxmodel.ServerFindingUnavailable, mxmodel.CauseNoCallMedia, info.endpointIndex("/transports"))
 			}
-			if slices.Contains(rtc.Missing, calls.RTCFeatureStickyEvents) {
+			if slices.Contains(rtc.Missing, mxmodel.RTCFeatureStickyEvents) {
 				add(mxmodel.ServerFeatureCalls, mxmodel.ServerFindingUnavailable, mxmodel.CauseNoStickyEvents, versionsEP)
 			}
 			if !info.Remote && info.Capabilities != nil && !rtc.Delayed.Available() {

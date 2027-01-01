@@ -16,7 +16,6 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/connstate"
 	"crychic/internal/matrix"
-	"crychic/internal/matrix/conn"
 	"crychic/internal/matrix/mxmodel"
 )
 
@@ -101,8 +100,8 @@ func (endedConn) ConnState() (connstate.State, connstate.Problem) {
 	return connstate.AccountError, connstate.ProblemSessionEnded
 }
 
-func (endedConn) NetStatus() conn.NetStatus {
-	return conn.NetStatus{State: connstate.AccountError, Problem: connstate.ProblemSessionEnded}
+func (endedConn) NetStatus() mxmodel.NetStatus {
+	return mxmodel.NetStatus{State: connstate.AccountError, Problem: connstate.ProblemSessionEnded}
 }
 
 func (endedConn) WatchNet() func()      { return func() {} }

@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"maunium.net/go/mautrix/id"
+
+	"crychic/internal/matrix/mxmodel"
 )
 
 func TestNFCLocalIdentityAndVerifyUserByNFC(t *testing.T) {
@@ -50,21 +52,21 @@ func TestNFCLocalIdentityAndVerifyUserByNFC(t *testing.T) {
 	}
 
 	// Self-tap returns ErrNFCSelfTap.
-	if err := alice.VerifyUserByNFC(ctx, testAlice, "ALICE1", bobCard.DeviceKey, bobCard.MasterKey); !errors.Is(err, ErrNFCSelfTap) {
+	if err := alice.VerifyUserByNFC(ctx, testAlice, "ALICE1", bobCard.DeviceKey, bobCard.MasterKey); !errors.Is(err, mxmodel.ErrNFCSelfTap) {
 		t.Fatalf("self-tap err = %v, want ErrNFCSelfTap", err)
 	}
 
 	// Tampered master key is rejected.
 	badMaster := bobCard.MasterKey
 	badMaster[0] ^= 0xFF
-	if err := alice.VerifyUserByNFC(ctx, bobCard.UserID, bobCard.DeviceID, bobCard.DeviceKey, badMaster); !errors.Is(err, ErrNFCKeyMismatch) {
+	if err := alice.VerifyUserByNFC(ctx, bobCard.UserID, bobCard.DeviceID, bobCard.DeviceKey, badMaster); !errors.Is(err, mxmodel.ErrNFCKeyMismatch) {
 		t.Fatalf("tampered master err = %v, want ErrNFCKeyMismatch", err)
 	}
 
 	// Tampered device key is rejected.
 	badDev := bobCard.DeviceKey
 	badDev[0] ^= 0xFF
-	if err := alice.VerifyUserByNFC(ctx, bobCard.UserID, bobCard.DeviceID, badDev, bobCard.MasterKey); !errors.Is(err, ErrNFCKeyMismatch) {
+	if err := alice.VerifyUserByNFC(ctx, bobCard.UserID, bobCard.DeviceID, badDev, bobCard.MasterKey); !errors.Is(err, mxmodel.ErrNFCKeyMismatch) {
 		t.Fatalf("tampered device err = %v, want ErrNFCKeyMismatch", err)
 	}
 
@@ -90,7 +92,7 @@ func TestVerifyUserByNFCRejectsUnverifiedPeerDevice(t *testing.T) {
 	if err != nil {
 		t.Fatalf("bob NFCLocalIdentity: %v", err)
 	}
-	if err := alice.VerifyUserByNFC(ctx, bobCard.UserID, bobCard.DeviceID, bobCard.DeviceKey, bobCard.MasterKey); !errors.Is(err, ErrNFCPeerDeviceUnverified) {
+	if err := alice.VerifyUserByNFC(ctx, bobCard.UserID, bobCard.DeviceID, bobCard.DeviceKey, bobCard.MasterKey); !errors.Is(err, mxmodel.ErrNFCPeerDeviceUnverified) {
 		t.Fatalf("unverified peer device err = %v, want ErrNFCPeerDeviceUnverified", err)
 	}
 }

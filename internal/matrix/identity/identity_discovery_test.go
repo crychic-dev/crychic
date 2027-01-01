@@ -21,6 +21,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/hicli"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -28,15 +29,15 @@ const aliceHash = "4kenr7N9drpCJ4AfalmlGQVsOn3o2RHjkADUpXJWZUc"
 
 func TestThreePIDHash(t *testing.T) {
 	t.Parallel()
-	if got := HashThreePID(ThreePIDEmail, "alice@example.com", "matrixrocks"); got != aliceHash {
+	if got := HashThreePID(mxmodel.ThreePIDEmail, "alice@example.com", "matrixrocks"); got != aliceHash {
 		t.Errorf("hash = %q", got)
 	}
 	for _, tc := range []struct {
-		medium      ThreePIDMedium
+		medium      mxmodel.ThreePIDMedium
 		input, want string
 	}{
-		{ThreePIDEmail, "Strauß@Example.com", "strauss@example.com"},
-		{ThreePIDPhone, " +123 ", "123"}, {ThreePIDPhone, "123", "123"}, {ThreePIDPhone, "+", ""}, {ThreePIDPhone, "12-3", ""}, {ThreePIDPhone, "１２", ""},
+		{mxmodel.ThreePIDEmail, "Strauß@Example.com", "strauss@example.com"},
+		{mxmodel.ThreePIDPhone, " +123 ", "123"}, {mxmodel.ThreePIDPhone, "123", "123"}, {mxmodel.ThreePIDPhone, "+", ""}, {mxmodel.ThreePIDPhone, "12-3", ""}, {mxmodel.ThreePIDPhone, "１２", ""},
 	} {
 		if got, ok := CanonicalizeThreePID(tc.medium, tc.input); got != tc.want || ok != (tc.want != "") {
 			t.Errorf("%q: %q, %v", tc.input, got, ok)
@@ -110,8 +111,8 @@ func TestLookupThreePIDs(t *testing.T) {
 					if mode != "cache" && n > 1 {
 						pepper = "new"
 					}
-					hash := HashThreePID(ThreePIDEmail, "alice@example.com", pepper)
-					want := []string{hash, HashThreePID(ThreePIDPhone, "123", pepper)}
+					hash := HashThreePID(mxmodel.ThreePIDEmail, "alice@example.com", pepper)
+					want := []string{hash, HashThreePID(mxmodel.ThreePIDPhone, "123", pepper)}
 					if mode == "cache" && n == 2 {
 						want = want[:1]
 					}
@@ -129,17 +130,17 @@ func TestLookupThreePIDs(t *testing.T) {
 					http.NotFound(w, r)
 				}
 			})
-			items := []ThreePID{{ThreePIDEmail, "Alice@example.com"}, {ThreePIDEmail, "alice@example.com"}, {ThreePIDPhone, "+123"}, {ThreePIDPhone, "invalid"}}
+			items := []mxmodel.ThreePID{{Medium: mxmodel.ThreePIDEmail, Address: "Alice@example.com"}, {Medium: mxmodel.ThreePIDEmail, Address: "alice@example.com"}, {Medium: mxmodel.ThreePIDPhone, Address: "+123"}, {Medium: mxmodel.ThreePIDPhone, Address: "invalid"}}
 			got, err := s.LookupThreePIDs(t.Context(), items, "en")
 			switch mode {
 			case "terms":
-				var terms *IdentityTermsRequiredError
+				var terms *mxmodel.IdentityTermsRequiredError
 				if !errors.As(err, &terms) {
 					t.Fatalf("terms: %v", err)
 				}
 				return
 			case "none":
-				if !errors.Is(err, ErrIdentityServerUnavailable) || lookups.Load() != 0 {
+				if !errors.Is(err, mxmodel.ErrIdentityServerUnavailable) || lookups.Load() != 0 {
 					t.Fatalf("none: %v", err)
 				}
 				return
@@ -149,14 +150,14 @@ func TestLookupThreePIDs(t *testing.T) {
 					t.Fatalf("persistent: %v", err)
 				}
 			default:
-				if err != nil || !maps.Equal(got, map[ThreePID]id.UserID{items[0]: "@alice:example.org", items[1]: "@alice:example.org"}) {
+				if err != nil || !maps.Equal(got, map[mxmodel.ThreePID]id.UserID{items[0]: "@alice:example.org", items[1]: "@alice:example.org"}) {
 					t.Fatalf("lookup: %v %v", got, err)
 				}
 			}
 			wantDetails := int32(2)
 			if mode == "cache" {
 				wantDetails = 1
-				uid, err := s.LookupThreePID(t.Context(), ThreePIDEmail, items[0].Address, "en")
+				uid, err := s.LookupThreePID(t.Context(), mxmodel.ThreePIDEmail, items[0].Address, "en")
 				if err != nil || uid != "@alice:example.org" {
 					t.Fatalf("single: %v %v", uid, err)
 				}
@@ -167,7 +168,7 @@ func TestLookupThreePIDs(t *testing.T) {
 		})
 	}
 	s := &Client{store: state.NewStore()}
-	if _, err := s.LookupThreePID(t.Context(), ThreePIDPhone, "123", "en"); !errors.Is(err, ErrIdentityServerNotConfigured) {
+	if _, err := s.LookupThreePID(t.Context(), mxmodel.ThreePIDPhone, "123", "en"); !errors.Is(err, mxmodel.ErrIdentityServerNotConfigured) {
 		t.Fatal(err)
 	}
 }
@@ -234,17 +235,17 @@ func TestIdentityValidation(t *testing.T) {
 	if err != nil || v.SID != "session" || v.ClientSecret == "" {
 		t.Fatalf("email: %v", err)
 	}
-	if _, err := s.RequestIdentityEmailValidation(ctx, "bad@example.com", "en"); !errors.Is(err, ErrInvalidEmail) {
+	if _, err := s.RequestIdentityEmailValidation(ctx, "bad@example.com", "en"); !errors.Is(err, mxmodel.ErrInvalidEmail) {
 		t.Fatal(err)
 	}
-	if _, err := s.RequestIdentityPhoneValidation(ctx, "+bad", "en"); !errors.Is(err, ErrThreePIDPhoneFormat) {
+	if _, err := s.RequestIdentityPhoneValidation(ctx, "+bad", "en"); !errors.Is(err, mxmodel.ErrThreePIDPhoneFormat) {
 		t.Fatal(err)
 	}
 	v, err = s.RequestIdentityPhoneValidation(ctx, " +123 ", "en")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for code, want := range map[string]error{" 123 ": nil, "false": ErrThreePIDCodeInvalid, "wrong": ErrThreePIDCodeInvalid, "expired": ErrThreePIDNotValidated} {
+	for code, want := range map[string]error{" 123 ": nil, "false": mxmodel.ErrThreePIDCodeInvalid, "wrong": mxmodel.ErrThreePIDCodeInvalid, "expired": mxmodel.ErrThreePIDNotValidated} {
 		if err := s.SubmitIdentityPhoneCode(ctx, v, code, "en"); !errors.Is(err, want) {
 			t.Errorf("%s: %v", code, err)
 		}
@@ -279,13 +280,13 @@ func TestIdentityBindUnbind(t *testing.T) {
 			t.Errorf("unexpected %s %s", r.Method, r.URL)
 		}
 	})
-	for sid, want := range map[string]error{"ok": nil, "M_THREEPID_AUTH_FAILED": ErrThreePIDNotValidated, "M_SESSION_NOT_VALIDATED": ErrThreePIDNotValidated, "M_SESSION_EXPIRED": ErrThreePIDNotValidated} {
-		if err := s.BindThreePID(t.Context(), &ThreePIDValidation{SID: sid, ClientSecret: "secret"}, "en"); !errors.Is(err, want) {
+	for sid, want := range map[string]error{"ok": nil, "M_THREEPID_AUTH_FAILED": mxmodel.ErrThreePIDNotValidated, "M_SESSION_NOT_VALIDATED": mxmodel.ErrThreePIDNotValidated, "M_SESSION_EXPIRED": mxmodel.ErrThreePIDNotValidated} {
+		if err := s.BindThreePID(t.Context(), &mxmodel.ThreePIDValidation{SID: sid, ClientSecret: "secret"}, "en"); !errors.Is(err, want) {
 			t.Errorf("%s: %v", sid, err)
 		}
 	}
-	for result, want := range map[string]error{"success": nil, "no-support": ErrThreePIDUnbindUnsupported} {
-		if err := s.UnbindThreePID(t.Context(), ThreePID{ThreePIDEmail, result + "@example.org"}); !errors.Is(err, want) {
+	for result, want := range map[string]error{"success": nil, "no-support": mxmodel.ErrThreePIDUnbindUnsupported} {
+		if err := s.UnbindThreePID(t.Context(), mxmodel.ThreePID{Medium: mxmodel.ThreePIDEmail, Address: result + "@example.org"}); !errors.Is(err, want) {
 			t.Errorf("%s: %v", result, err)
 		}
 	}
@@ -316,31 +317,5 @@ func TestLogoutClearsIdentitySession(t *testing.T) {
 	s.Logout(t.Context())
 	if s.token != nil || s.acceptedTerms != nil {
 		t.Fatal("identity session not cleared")
-	}
-}
-
-func TestParseThreePIDQuery(t *testing.T) {
-	cases := []struct {
-		in   string
-		want ThreePID
-		ok   bool
-	}{
-		{" Alice@Example.ORG ", ThreePID{Medium: ThreePIDEmail, Address: "Alice@example.org"}, true},
-		{"+81 90-1234-5678", ThreePID{Medium: ThreePIDPhone, Address: "819012345678"}, true},
-		{"+1 (415) 555.0100", ThreePID{Medium: ThreePIDPhone, Address: "14155550100"}, true},
-		{"+44", ThreePID{}, false},
-		{"+0 123 456 789", ThreePID{}, false},
-		{"+1234567890123456", ThreePID{}, false},
-		{"+1 415 abc", ThreePID{}, false},
-		{"09012345678", ThreePID{}, false},
-		{"@alice:example.org", ThreePID{}, false},
-		{"alice", ThreePID{}, false},
-		{"", ThreePID{}, false},
-	}
-	for _, c := range cases {
-		got, ok := ParseThreePIDQuery(c.in)
-		if ok != c.ok || got != c.want {
-			t.Errorf("ParseThreePIDQuery(%q) = %+v, %v; want %+v, %v", c.in, got, ok, c.want, c.ok)
-		}
 	}
 }

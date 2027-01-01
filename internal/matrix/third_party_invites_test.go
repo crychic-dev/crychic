@@ -151,8 +151,8 @@ func TestNormalizeEmailAddress(t *testing.T) {
 		"bob@example.org":       "bob@example.org",
 		" Bob+tag@Example.COM ": "Bob+tag@example.com",
 	} {
-		got, ok := identity.NormalizeEmailAddress(raw)
-		if got != want || ok != (want != "") || identity.LooksLikeEmail(raw) != ok {
+		got, ok := mxmodel.NormalizeEmailAddress(raw)
+		if got != want || ok != (want != "") || mxmodel.LooksLikeEmail(raw) != ok {
 			t.Errorf("%q: got %q, %v; want %q", raw, got, ok, want)
 		}
 	}
@@ -165,14 +165,14 @@ func TestInviteByEmailPrerequisites(t *testing.T) {
 		http.NotFound(w, r)
 	}))
 	invite := func(addr string) error { return s.InviteByEmail(t.Context(), thirdPartyRoom, addr, "en") }
-	if err := invite("bad"); !errors.Is(err, identity.ErrInvalidEmail) {
+	if err := invite("bad"); !errors.Is(err, mxmodel.ErrInvalidEmail) {
 		t.Fatal(err)
 	}
-	if err := invite("bob@example.org"); !errors.Is(err, identity.ErrIdentityServerNotConfigured) {
+	if err := invite("bob@example.org"); !errors.Is(err, mxmodel.ErrIdentityServerNotConfigured) {
 		t.Fatal(err)
 	}
 	s.store.IdentityServer.Mode = state.IdentityServerDisabled
-	if err := invite("bob@example.org"); !errors.Is(err, identity.ErrIdentityServerNotConfigured) {
+	if err := invite("bob@example.org"); !errors.Is(err, mxmodel.ErrIdentityServerNotConfigured) {
 		t.Fatal(err)
 	}
 	is := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -191,7 +191,7 @@ func TestInviteByEmailPrerequisites(t *testing.T) {
 	defer is.Close()
 
 	configureTestIdentity(t, s, is.URL)
-	var terms *identity.IdentityTermsRequiredError
+	var terms *mxmodel.IdentityTermsRequiredError
 	if err := invite("bob@example.org"); !errors.As(err, &terms) {
 		t.Fatalf("unsigned terms: %v", err)
 	}
@@ -240,7 +240,7 @@ func TestInviteByEmail(t *testing.T) {
 	}{
 		{200, "{}", nil},
 		{403, `{"errcode":"M_INVITE_BLOCKED"}`, mxmodel.ErrInviteBlocked},
-		{400, `{"errcode":"M_THREEPID_MEDIUM_NOT_SUPPORTED"}`, identity.ErrThreePIDUnsupported},
+		{400, `{"errcode":"M_THREEPID_MEDIUM_NOT_SUPPORTED"}`, mxmodel.ErrThreePIDUnsupported},
 	} {
 		t.Run(http.StatusText(tc.status), func(t *testing.T) {
 			s := membershipTestService(t, "invite", emailInviteBody(), tc.status, tc.response)

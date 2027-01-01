@@ -129,7 +129,7 @@ func joinTestCall(t *testing.T, s *Service, server string) *calls.CallSession {
 	if err := db.CurrentState.Set(ctx, room, event.Type{Type: rtcwire.Stable.Slot, Class: event.StateEventType}, key, row, ""); err != nil {
 		t.Fatal(err)
 	}
-	session, err := s.calls.BeginCallWithRoute(ctx, room, calls.CallRouteDirect)
+	session, err := s.calls.BeginCallWithRoute(ctx, room, mxmodel.CallRouteDirect)
 	if err != nil {
 		t.Fatal(err)
 	}

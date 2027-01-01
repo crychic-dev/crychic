@@ -15,8 +15,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix"
-	"crychic/internal/matrix/calls"
-	"crychic/internal/matrix/conn"
+	"crychic/internal/matrix/mxmodel"
 )
 
 type source struct{ title, body string }
@@ -28,7 +27,7 @@ func startPage(t *testing.T, fetch FetchFunc) (*View, *nsgotest.App, *[]source) 
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		v = New(cx, Host{
 			Fetcher:          func() FetchFunc { return fetch },
-			ConnectionStatus: func(string) conn.HomeserverTLSStatus { return conn.HomeserverTLSVerified },
+			ConnectionStatus: func(string) mxmodel.HomeserverTLSStatus { return mxmodel.HomeserverTLSVerified },
 			ErrorText:        func(err error) string { return "failed: " + err.Error() },
 			Toast:            func(string) {},
 			OpenSource:       func(title, body string) { opened = append(opened, source{title, body}) },
@@ -69,12 +68,12 @@ func TestFindingsOpenTheirSourceAndClear(t *testing.T) {
 			ServerName:    "example.org",
 			HomeserverURL: "https://matrix.example.org",
 			Versions:      &matrix.ServerVersions{},
-			RTC:           matrix.ServerRTC{Support: calls.RTCSupport{Missing: []calls.RTCFeature{calls.RTCFeatureMatrixRTC}}},
+			RTC:           matrix.ServerRTC{Support: mxmodel.RTCSupport{Missing: []mxmodel.RTCFeature{mxmodel.RTCFeatureMatrixRTC}}},
 			Endpoints:     []matrix.ServerEndpoint{{Path: "/_matrix/client/versions", Status: 200, Body: versions}},
 		}
 		if healthy {
 			info.Versions.SlidingSync = true
-			info.RTC = matrix.ServerRTC{Support: calls.RTCSupport{API: calls.RTCStable}}
+			info.RTC = matrix.ServerRTC{Support: mxmodel.RTCSupport{API: mxmodel.RTCStable}}
 		}
 		return info, nil
 	})

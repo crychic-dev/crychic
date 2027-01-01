@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"crychic/internal/hicli/jsoncmd"
-	"crychic/internal/matrix/sticky"
+	"crychic/internal/matrix/mxmodel"
 
 	"maunium.net/go/mautrix/id"
 )
@@ -19,7 +19,7 @@ import (
 func TestVerifiedCallKeys(t *testing.T) {
 	t.Parallel()
 	members := []rtcMember{
-		{Event: sticky.Event{Sender: "@a:x", MegolmSessionID: "s1"}, Content: rtcwire.Membership{Member: rtcwire.IdentityClaim{ID: "ma"}}},
+		{Event: mxmodel.StickyEvent{Sender: "@a:x", MegolmSessionID: "s1"}, Content: rtcwire.Membership{Member: rtcwire.IdentityClaim{ID: "ma"}}},
 	}
 	keyOf := func(m rtcMember) id.SenderKey {
 		if m.Event.MegolmSessionID == "s1" {

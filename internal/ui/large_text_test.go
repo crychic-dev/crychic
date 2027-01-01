@@ -10,7 +10,7 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix/roomstate"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -91,8 +91,8 @@ func TestLargeTextMemberFooter(t *testing.T) {
 		s.Rooms[room] = &state.Room{ID: room, Name: "General"}
 		s.Members[room] = []state.Member{{UserID: "@alice:example.org", DisplayName: "Alice"}, {UserID: "@bob:example.org", DisplayName: "Bob"}}
 	})
-	a.thirdPartyInviteHooks = &thirdPartyInviteTestHooks{invites: func(id.RoomID) []roomstate.ThirdPartyInvite {
-		return []roomstate.ThirdPartyInvite{{Token: "invite"}}
+	a.thirdPartyInviteHooks = &thirdPartyInviteTestHooks{invites: func(id.RoomID) []mxmodel.ThirdPartyInvite {
+		return []mxmodel.ThirdPartyInvite{{Token: "invite"}}
 	}}
 	a.selectRoom(room)
 	settleMobileFullScreenDialog(t, app)

@@ -12,7 +12,8 @@ import (
 
 	"crychic/internal/hicli/database"
 	"crychic/internal/matrix/mxerr"
-	"crychic/internal/matrix/sticky"
+	"crychic/internal/matrix/mxmodel"
+
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 )
@@ -29,7 +30,7 @@ type RoomSource struct {
 	Members int
 	// Sticky lists the room's MSC4354 sticky events that have not expired,
 	// oldest first.
-	Sticky []sticky.Event
+	Sticky []mxmodel.StickyEvent
 }
 
 type RoomServer struct {

@@ -12,6 +12,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/hicli"
+	"crychic/internal/matrix/mxmodel"
 )
 
 const (
@@ -19,19 +20,13 @@ const (
 	typingRequestTimeout = 5 * time.Second
 )
 
-// TypingSource identifies one composer within a room. The zero value belongs to SetTyping.
-type TypingSource struct {
-	PaneID string
-	Thread id.EventID
-}
-
 type typingUpdate struct {
 	ctx     context.Context
 	timeout time.Duration
 }
 
 type typingRoom struct {
-	sources    map[TypingSource]bool
+	sources    map[mxmodel.TypingSource]bool
 	pending    []typingUpdate
 	advertised bool
 	wake       chan struct{}
@@ -39,12 +34,12 @@ type typingRoom struct {
 }
 
 func (s *Presence) SetTyping(ctx context.Context, roomID id.RoomID, typing bool) {
-	s.SetTypingSource(ctx, roomID, TypingSource{}, typing)
+	s.SetTypingSource(ctx, roomID, mxmodel.TypingSource{}, typing)
 }
 
 // SetTypingSource starts or stops one composer. Repeated keystrokes do not
 // change its share of the room's typing notification.
-func (s *Presence) SetTypingSource(ctx context.Context, roomID id.RoomID, source TypingSource, typing bool) {
+func (s *Presence) SetTypingSource(ctx context.Context, roomID id.RoomID, source mxmodel.TypingSource, typing bool) {
 	if s == nil || roomID == "" {
 		return
 	}
@@ -68,7 +63,7 @@ func (s *Presence) SetTypingSource(ctx context.Context, roomID id.RoomID, source
 		return
 	}
 	if r == nil {
-		r = &typingRoom{sources: make(map[TypingSource]bool), wake: make(chan struct{}, 1), done: make(chan struct{})}
+		r = &typingRoom{sources: make(map[mxmodel.TypingSource]bool), wake: make(chan struct{}, 1), done: make(chan struct{})}
 		s.typingRooms[roomID] = r
 		go s.sendTyping(client, roomID, r)
 	}
@@ -133,7 +128,7 @@ func (s *Presence) ReleasePane(roomID id.RoomID, paneID string) {
 	s.typingMu.Lock()
 	defer s.typingMu.Unlock()
 	if r := s.typingRooms[roomID]; r != nil && len(r.sources) > 0 {
-		maps.DeleteFunc(r.sources, func(src TypingSource, _ bool) bool { return src.PaneID == paneID })
+		maps.DeleteFunc(r.sources, func(src mxmodel.TypingSource, _ bool) bool { return src.PaneID == paneID })
 		if len(r.sources) == 0 {
 			r.queue(context.Background(), 0)
 		}

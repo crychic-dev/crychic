@@ -14,32 +14,31 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix/identity"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
 type fakeIdentityDiscoveryAPI struct {
 	mu          sync.Mutex
-	mappings    map[identity.ThreePID]id.UserID
+	mappings    map[mxmodel.ThreePID]id.UserID
 	lookupErr   error
 	lookupGate  chan struct{}
 	lookupCalls int
 	validated   map[string]bool
-	bindTarget  map[string]identity.ThreePID
+	bindTarget  map[string]mxmodel.ThreePID
 	unbindErr   error
-	unbindCalls []identity.ThreePID
+	unbindCalls []mxmodel.ThreePID
 }
 
 func newFakeIdentityDiscoveryAPI() *fakeIdentityDiscoveryAPI {
 	return &fakeIdentityDiscoveryAPI{
-		mappings:   map[identity.ThreePID]id.UserID{},
+		mappings:   map[mxmodel.ThreePID]id.UserID{},
 		validated:  map[string]bool{},
-		bindTarget: map[string]identity.ThreePID{},
+		bindTarget: map[string]mxmodel.ThreePID{},
 	}
 }
 
-func (f *fakeIdentityDiscoveryAPI) LookupThreePIDs(_ context.Context, items []identity.ThreePID, _ string) (map[identity.ThreePID]id.UserID, error) {
+func (f *fakeIdentityDiscoveryAPI) LookupThreePIDs(_ context.Context, items []mxmodel.ThreePID, _ string) (map[mxmodel.ThreePID]id.UserID, error) {
 	f.mu.Lock()
 	gate := f.lookupGate
 	f.lookupCalls++
@@ -52,7 +51,7 @@ func (f *fakeIdentityDiscoveryAPI) LookupThreePIDs(_ context.Context, items []id
 	if f.lookupErr != nil {
 		return nil, f.lookupErr
 	}
-	out := make(map[identity.ThreePID]id.UserID)
+	out := make(map[mxmodel.ThreePID]id.UserID)
 	for _, p := range items {
 		if uid, ok := f.mappings[p]; ok {
 			out[p] = uid
@@ -61,52 +60,52 @@ func (f *fakeIdentityDiscoveryAPI) LookupThreePIDs(_ context.Context, items []id
 	return out, nil
 }
 
-func (f *fakeIdentityDiscoveryAPI) LookupThreePID(ctx context.Context, medium identity.ThreePIDMedium, address, locale string) (id.UserID, error) {
-	p := identity.ThreePID{Medium: medium, Address: address}
-	m, err := f.LookupThreePIDs(ctx, []identity.ThreePID{p}, locale)
+func (f *fakeIdentityDiscoveryAPI) LookupThreePID(ctx context.Context, medium mxmodel.ThreePIDMedium, address, locale string) (id.UserID, error) {
+	p := mxmodel.ThreePID{Medium: medium, Address: address}
+	m, err := f.LookupThreePIDs(ctx, []mxmodel.ThreePID{p}, locale)
 	return m[p], err
 }
 
-func (f *fakeIdentityDiscoveryAPI) RequestIdentityEmailValidation(_ context.Context, email, _ string) (*identity.ThreePIDValidation, error) {
+func (f *fakeIdentityDiscoveryAPI) RequestIdentityEmailValidation(_ context.Context, email, _ string) (*mxmodel.ThreePIDValidation, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.bindTarget["IS-E"] = identity.ThreePID{Medium: identity.ThreePIDEmail, Address: email}
-	return &identity.ThreePIDValidation{ClientSecret: "IS-E", SID: "sid-e"}, nil
+	f.bindTarget["IS-E"] = mxmodel.ThreePID{Medium: mxmodel.ThreePIDEmail, Address: email}
+	return &mxmodel.ThreePIDValidation{ClientSecret: "IS-E", SID: "sid-e"}, nil
 }
 
-func (f *fakeIdentityDiscoveryAPI) RequestIdentityPhoneValidation(_ context.Context, phone, _ string) (*identity.ThreePIDValidation, error) {
+func (f *fakeIdentityDiscoveryAPI) RequestIdentityPhoneValidation(_ context.Context, phone, _ string) (*mxmodel.ThreePIDValidation, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	addr := phone
 	if len(addr) > 0 && addr[0] == '+' {
 		addr = addr[1:]
 	}
-	f.bindTarget["IS-P"] = identity.ThreePID{Medium: identity.ThreePIDPhone, Address: addr}
-	return &identity.ThreePIDValidation{ClientSecret: "IS-P", SID: "sid-p"}, nil
+	f.bindTarget["IS-P"] = mxmodel.ThreePID{Medium: mxmodel.ThreePIDPhone, Address: addr}
+	return &mxmodel.ThreePIDValidation{ClientSecret: "IS-P", SID: "sid-p"}, nil
 }
 
-func (f *fakeIdentityDiscoveryAPI) SubmitIdentityPhoneCode(_ context.Context, v *identity.ThreePIDValidation, code, _ string) error {
+func (f *fakeIdentityDiscoveryAPI) SubmitIdentityPhoneCode(_ context.Context, v *mxmodel.ThreePIDValidation, code, _ string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if code != "123456" {
-		return identity.ErrThreePIDCodeInvalid
+		return mxmodel.ErrThreePIDCodeInvalid
 	}
 	f.validated[v.ClientSecret] = true
 	return nil
 }
 
-func (f *fakeIdentityDiscoveryAPI) BindThreePID(_ context.Context, v *identity.ThreePIDValidation, _ string) error {
+func (f *fakeIdentityDiscoveryAPI) BindThreePID(_ context.Context, v *mxmodel.ThreePIDValidation, _ string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if !f.validated[v.ClientSecret] {
-		return identity.ErrThreePIDNotValidated
+		return mxmodel.ErrThreePIDNotValidated
 	}
 	p := f.bindTarget[v.ClientSecret]
 	f.mappings[p] = "@alice:example.org"
 	return nil
 }
 
-func (f *fakeIdentityDiscoveryAPI) UnbindThreePID(_ context.Context, p identity.ThreePID) error {
+func (f *fakeIdentityDiscoveryAPI) UnbindThreePID(_ context.Context, p mxmodel.ThreePID) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.unbindCalls = append(f.unbindCalls, p)
@@ -118,8 +117,8 @@ func (f *fakeIdentityDiscoveryAPI) UnbindThreePID(_ context.Context, p identity.
 }
 
 func TestAccountThreePIDDiscoveryBindUnbindAndRollback(t *testing.T) {
-	email := identity.ThreePID{Medium: identity.ThreePIDEmail, Address: "alice@example.org"}
-	phone := identity.ThreePID{Medium: identity.ThreePIDPhone, Address: "447700900000"}
+	email := mxmodel.ThreePID{Medium: mxmodel.ThreePIDEmail, Address: "alice@example.org"}
+	phone := mxmodel.ThreePID{Medium: mxmodel.ThreePIDPhone, Address: "447700900000"}
 	threePIDs := newFakeThreePIDs(email, phone)
 	idAPI := &fakeIdentityServerAPI{
 		cfg: state.IdentityServerState{Mode: state.IdentityServerConfigured, BaseURL: "https://vector.im"},
@@ -148,7 +147,7 @@ func TestAccountThreePIDDiscoveryBindUnbindAndRollback(t *testing.T) {
 	}
 
 	// 1. Turning phone off with no-support rolls back to checked and shows localized error toast.
-	disc.unbindErr = identity.ErrThreePIDUnbindUnsupported
+	disc.unbindErr = mxmodel.ErrThreePIDUnbindUnsupported
 	app.Press(phoneSwitch)
 	waitUntil(t, app, "unbind error toast", func() bool {
 		return a.toastText.Get() == "Could not stop sharing: Your server does not support removing this address from the identity server"
@@ -203,7 +202,7 @@ func TestAccountThreePIDDiscoveryBindUnbindAndRollback(t *testing.T) {
 }
 
 func TestAccountThreePIDDiscoveryUnknownStatusDisablesSwitch(t *testing.T) {
-	email := identity.ThreePID{Medium: identity.ThreePIDEmail, Address: "alice@example.org"}
+	email := mxmodel.ThreePID{Medium: mxmodel.ThreePIDEmail, Address: "alice@example.org"}
 	threePIDs := newFakeThreePIDs(email)
 	idAPI := &fakeIdentityServerAPI{
 		cfg: state.IdentityServerState{Mode: state.IdentityServerConfigured, BaseURL: "https://vector.im"},
@@ -234,7 +233,7 @@ func TestInviteDialogEmailLookupPreviewAndStaleSuppression(t *testing.T) {
 			cfg: state.IdentityServerState{Mode: state.IdentityServerConfigured, BaseURL: "https://vector.im"},
 		}
 		disc := newFakeIdentityDiscoveryAPI()
-		disc.mappings[identity.ThreePID{Medium: identity.ThreePIDEmail, Address: "alice@example.org"}] = "@alice:example.org"
+		disc.mappings[mxmodel.ThreePID{Medium: mxmodel.ThreePIDEmail, Address: "alice@example.org"}] = "@alice:example.org"
 
 		a, app := newMutualRoomsUITestApp(t, "en-US")
 		a.identityServerAPI = idAPI

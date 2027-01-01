@@ -15,7 +15,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix/identity"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
 )
@@ -24,7 +24,7 @@ type fakeIdentityServerAPI struct {
 	mu              sync.Mutex
 	cfg             state.IdentityServerState
 	requireTerms    bool
-	policies        []identity.IdentityPolicy
+	policies        []mxmodel.IdentityPolicy
 	connectErr      error
 	acceptErr       error
 	disconnectErr   error
@@ -46,12 +46,12 @@ func (f *fakeIdentityServerAPI) ConnectIdentityServer(_ context.Context, rawURL,
 	if f.connectErr != nil {
 		return "", f.connectErr
 	}
-	base, err := identity.NormalizeIdentityServerURL(rawURL)
+	base, err := mxmodel.NormalizeIdentityServerURL(rawURL)
 	if err != nil {
 		return "", err
 	}
 	if f.requireTerms {
-		return "", &identity.IdentityTermsRequiredError{
+		return "", &mxmodel.IdentityTermsRequiredError{
 			ServerURL: base,
 			Policies:  slices.Clone(f.policies),
 		}
@@ -113,7 +113,7 @@ func TestIdentityServerSettingsConnectTermsAndDisconnect(t *testing.T) {
 			SuggestedURL: "https://vector.im",
 		},
 		requireTerms: true,
-		policies: []identity.IdentityPolicy{
+		policies: []mxmodel.IdentityPolicy{
 			{ID: "privacy_policy", Version: "1.0", Name: "Privacy Policy", URL: "https://vector.im/privacy"},
 		},
 	}
@@ -171,7 +171,7 @@ func TestIdentityServerSettingsConnectTermsAndDisconnect(t *testing.T) {
 
 func TestIdentityServerSettingsPreservesInputOnLocaleSwitchAndError(t *testing.T) {
 	api := &fakeIdentityServerAPI{
-		connectErr: identity.ErrIdentityServerUnavailable,
+		connectErr: mxmodel.ErrIdentityServerUnavailable,
 	}
 	_, app := newIdentitySettingsTestApp(t, api)
 
@@ -193,7 +193,7 @@ func TestIdentityServerSettingsPreservesInputOnLocaleSwitchAndError(t *testing.T
 
 	// Verify English error formatting as well.
 	en := locales.In("en")
-	if got := format.MatrixError(en, identity.ErrIdentityServerNotConfigured); got != "No identity server is configured" {
+	if got := format.MatrixError(en, mxmodel.ErrIdentityServerNotConfigured); got != "No identity server is configured" {
 		t.Fatalf("ErrIdentityServerNotConfigured = %q", got)
 	}
 	if got := format.MatrixError(en, errors.New("boom")); got != "boom" {

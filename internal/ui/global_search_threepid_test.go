@@ -9,7 +9,7 @@ import (
 
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
-	"crychic/internal/matrix/identity"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -30,8 +30,8 @@ func newThreePIDSearchTestApp(t *testing.T, mode state.IdentityServerMode) (*App
 
 func TestPeopleSearchFindsPersonByEmail(t *testing.T) {
 	a, disc, app := newThreePIDSearchTestApp(t, state.IdentityServerConfigured)
-	disc.mappings[identity.ThreePID{Medium: identity.ThreePIDEmail, Address: "dana@example.org"}] = "@dana:example.org"
-	disc.mappings[identity.ThreePID{Medium: identity.ThreePIDPhone, Address: "819012345678"}] = "@erin:example.org"
+	disc.mappings[mxmodel.ThreePID{Medium: mxmodel.ThreePIDEmail, Address: "dana@example.org"}] = "@dana:example.org"
+	disc.mappings[mxmodel.ThreePID{Medium: mxmodel.ThreePIDPhone, Address: "819012345678"}] = "@erin:example.org"
 
 	a.openStartDirectChat()
 	app.Settle()
@@ -75,11 +75,11 @@ func TestPeopleSearchThreePIDNeedsIdentityServer(t *testing.T) {
 
 func TestPeopleSearchThreePIDTermsReturnToSearch(t *testing.T) {
 	a, disc, app := newThreePIDSearchTestApp(t, state.IdentityServerConfigured)
-	disc.lookupErr = &identity.IdentityTermsRequiredError{
+	disc.lookupErr = &mxmodel.IdentityTermsRequiredError{
 		ServerURL: "https://vector.im",
-		Policies:  []identity.IdentityPolicy{{ID: "privacy", Version: "1", Name: "Privacy Policy", URL: "https://vector.im/privacy"}},
+		Policies:  []mxmodel.IdentityPolicy{{ID: "privacy", Version: "1", Name: "Privacy Policy", URL: "https://vector.im/privacy"}},
 	}
-	disc.mappings[identity.ThreePID{Medium: identity.ThreePIDEmail, Address: "dana@example.org"}] = "@dana:example.org"
+	disc.mappings[mxmodel.ThreePID{Medium: mxmodel.ThreePIDEmail, Address: "dana@example.org"}] = "@dana:example.org"
 
 	a.openStartDirectChat()
 	app.Settle()

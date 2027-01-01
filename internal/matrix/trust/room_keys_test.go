@@ -15,6 +15,8 @@ import (
 	"maunium.net/go/mautrix/crypto"
 	"maunium.net/go/mautrix/crypto/olm"
 	"maunium.net/go/mautrix/id"
+
+	"crychic/internal/matrix/mxmodel"
 )
 
 const testKeyRoom id.RoomID = "!room:example.org"
@@ -71,7 +73,7 @@ func TestRoomKeysRoundTrip(t *testing.T) {
 func TestExportRoomKeysEmpty(t *testing.T) {
 	t.Parallel()
 	_, err := exportRoomKeys(context.Background(), crypto.NewMemoryStore(nil), "pass")
-	if !errors.Is(err, ErrNoRoomKeys) {
+	if !errors.Is(err, mxmodel.ErrNoRoomKeys) {
 		t.Fatalf("err = %v, want ErrNoRoomKeys", err)
 	}
 }
@@ -80,7 +82,7 @@ func TestImportRoomKeysWrongPassphrase(t *testing.T) {
 	t.Parallel()
 	data, _ := exportTestKeys(t, "right")
 	_, _, err := importRoomKeys(context.Background(), newTestKeyMachine(), "wrong", data)
-	if !errors.Is(err, ErrKeyFilePassphrase) {
+	if !errors.Is(err, mxmodel.ErrKeyFilePassphrase) {
 		t.Fatalf("err = %v, want ErrKeyFilePassphrase", err)
 	}
 }
@@ -111,7 +113,7 @@ func TestImportRoomKeysRejectsMalformedFiles(t *testing.T) {
 	}
 	for name, file := range cases {
 		_, _, err := importRoomKeys(context.Background(), newTestKeyMachine(), "pass", file)
-		if !errors.Is(err, ErrKeyFileInvalid) {
+		if !errors.Is(err, mxmodel.ErrKeyFileInvalid) {
 			t.Errorf("%s: err = %v, want ErrKeyFileInvalid", name, err)
 		}
 	}

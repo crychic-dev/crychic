@@ -25,7 +25,6 @@ import (
 	"crychic/internal/hicli/jsoncmd"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/rtcwire"
-	"crychic/internal/matrix/sticky"
 	"crychic/internal/state"
 )
 
@@ -35,7 +34,7 @@ type beginCallMeshFixture struct {
 	isDM       bool
 	peerHasSFU bool
 	peerNoMesh bool
-	route      CallRoute
+	route      mxmodel.CallRoute
 	prefs      config.DirectCallPrefs
 }
 
@@ -200,23 +199,23 @@ func TestBeginCallDirectCallPolicies(t *testing.T) {
 		t.Fatalf("prefer direct with sfu-only peer: c=%+v err=%v", c, err)
 	}
 	// Explicit CallRouteDirect overrides group policy and skips SFU.
-	c, err = runBeginCallMeshFixture(t, beginCallMeshFixture{isDM: false, withSFU: true, peerHasSFU: true, route: CallRouteDirect, prefs: config.DirectCallPrefs{Policy: config.DirectCallOff}})
+	c, err = runBeginCallMeshFixture(t, beginCallMeshFixture{isDM: false, withSFU: true, peerHasSFU: true, route: mxmodel.CallRouteDirect, prefs: config.DirectCallPrefs{Policy: config.DirectCallOff}})
 	if err != nil || c.HasSFU() || !c.FullMesh || c.FullMeshRelayOnly {
 		t.Fatalf("route direct override: c=%+v err=%v", c, err)
 	}
 	// Explicit CallRouteRelayed requires TURN even when RelayOnly is off in prefs.
-	if _, err := runBeginCallMeshFixture(t, beginCallMeshFixture{isDM: true, withSFU: true, route: CallRouteRelayed}); !errors.Is(err, ErrDirectCallRelayUnavailable) {
+	if _, err := runBeginCallMeshFixture(t, beginCallMeshFixture{isDM: true, withSFU: true, route: mxmodel.CallRouteRelayed}); !errors.Is(err, ErrDirectCallRelayUnavailable) {
 		t.Fatalf("route relayed without turn: err = %v, want ErrDirectCallRelayUnavailable", err)
 	}
-	c, err = runBeginCallMeshFixture(t, beginCallMeshFixture{isDM: true, withSFU: true, withTurn: true, route: CallRouteRelayed})
+	c, err = runBeginCallMeshFixture(t, beginCallMeshFixture{isDM: true, withSFU: true, withTurn: true, route: mxmodel.CallRouteRelayed})
 	if err != nil || c.HasSFU() || !c.FullMesh || !c.FullMeshRelayOnly {
 		t.Fatalf("route relayed with turn: c=%+v err=%v", c, err)
 	}
 	// Explicit CallRouteServer forces SFU only and fails with ErrNoRTCTransport when no SFU exists.
-	if _, err := runBeginCallMeshFixture(t, beginCallMeshFixture{isDM: true, route: CallRouteServer}); !errors.Is(err, ErrNoRTCTransport) {
+	if _, err := runBeginCallMeshFixture(t, beginCallMeshFixture{isDM: true, route: mxmodel.CallRouteServer}); !errors.Is(err, ErrNoRTCTransport) {
 		t.Fatalf("route server without sfu: err = %v, want ErrNoRTCTransport", err)
 	}
-	c, err = runBeginCallMeshFixture(t, beginCallMeshFixture{isDM: true, withSFU: true, route: CallRouteServer, prefs: config.DirectCallPrefs{PreferDirect: true, AllowAlongside: true}})
+	c, err = runBeginCallMeshFixture(t, beginCallMeshFixture{isDM: true, withSFU: true, route: mxmodel.CallRouteServer, prefs: config.DirectCallPrefs{PreferDirect: true, AllowAlongside: true}})
 	if err != nil || !c.HasSFU() || c.FullMesh {
 		t.Fatalf("route server with sfu: c=%+v err=%v", c, err)
 	}
@@ -243,7 +242,7 @@ func TestAcceptMeshChecksSession(t *testing.T) {
 	if err := json.Unmarshal(raw, &bob); err != nil {
 		t.Fatal(err)
 	}
-	s.rtc.set(c.RoomID, []rtcMember{{Event: sticky.Event{RoomID: c.RoomID, Sender: "@bob:x"}, Content: bob}})
+	s.rtc.set(c.RoomID, []rtcMember{{Event: mxmodel.StickyEvent{RoomID: c.RoomID, Sender: "@bob:x"}, Content: bob}})
 
 	for name, tc := range map[string]struct {
 		edit   func(*pendingMesh)

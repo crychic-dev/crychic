@@ -6,7 +6,6 @@ package calls
 import (
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/rtcwire"
-	"crychic/internal/matrix/sticky"
 
 	"context"
 	"encoding/json/v2"
@@ -187,7 +186,7 @@ func TestDeviceMembersMatchesOnlyThisDevice(t *testing.T) {
 	t.Parallel()
 	member := func(sender id.UserID, memberID string, device id.DeviceID, session id.SessionID) rtcMember {
 		return rtcMember{
-			Event:   sticky.Event{Sender: sender, MegolmSessionID: session},
+			Event:   mxmodel.StickyEvent{Sender: sender, MegolmSessionID: session},
 			Content: rtcwire.Membership{Member: rtcwire.IdentityClaim{ID: memberID, DeviceID: device}},
 		}
 	}

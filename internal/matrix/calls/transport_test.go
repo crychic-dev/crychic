@@ -62,15 +62,15 @@ func TestParseRTCSupport(t *testing.T) {
 		name     string
 		versions *mautrix.RespVersions
 		delayed  mxmodel.DelayedSupport
-		api      RTCAPI
-		missing  []RTCFeature
+		api      mxmodel.RTCAPI
+		missing  []mxmodel.RTCFeature
 	}{
-		{"unstable", unstable, delayedOK, RTCUnstable, nil},
-		{"stable flags", unstableLK, delayedOK, RTCStable, nil},
-		{"v1.20 without flags", v120, delayedOK, RTCStable, nil},
-		{"no delayed events", v120, mxmodel.DelayedSupport{}, RTCStable, nil},
-		{"partial", partial, mxmodel.DelayedSupport{}, RTCUnstable, []RTCFeature{RTCFeatureStickyEvents}},
-		{"none", none, mxmodel.DelayedSupport{}, RTCUnsupported, []RTCFeature{RTCFeatureMatrixRTC, RTCFeatureStickyEvents}},
+		{"unstable", unstable, delayedOK, mxmodel.RTCUnstable, nil},
+		{"stable flags", unstableLK, delayedOK, mxmodel.RTCStable, nil},
+		{"v1.20 without flags", v120, delayedOK, mxmodel.RTCStable, nil},
+		{"no delayed events", v120, mxmodel.DelayedSupport{}, mxmodel.RTCStable, nil},
+		{"partial", partial, mxmodel.DelayedSupport{}, mxmodel.RTCUnstable, []mxmodel.RTCFeature{mxmodel.RTCFeatureStickyEvents}},
+		{"none", none, mxmodel.DelayedSupport{}, mxmodel.RTCUnsupported, []mxmodel.RTCFeature{mxmodel.RTCFeatureMatrixRTC, mxmodel.RTCFeatureStickyEvents}},
 	}
 	for _, tc := range tests {
 		got := ParseRTCSupport(tc.versions, tc.delayed)

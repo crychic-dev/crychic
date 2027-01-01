@@ -14,7 +14,6 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/matrix"
-	"crychic/internal/matrix/calls"
 	"crychic/internal/matrix/media"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/roomstate"
@@ -115,7 +114,7 @@ type runtimeTestHooks struct {
 	// PCM output is unavailable.
 	audioOutputFn          func(cx *core.Scope, cfg audio.OutputConfig) (audioOutput, error)
 	serverCapsFn           func() mxmodel.ServerCapabilities
-	rtcSupportFn           func() calls.RTCSupport
+	rtcSupportFn           func() mxmodel.RTCSupport
 	fetchServerInfoFn      func(ctx context.Context, serverName string) (matrix.ServerInfo, error)
 	detectSystemTimeZoneFn func() string
 	nowFn                  func() time.Time

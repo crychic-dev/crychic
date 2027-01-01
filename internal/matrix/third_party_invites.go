@@ -13,15 +13,16 @@ import (
 
 	"crychic/internal/matrix/identity"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 )
 
 func (s *Service) InviteByEmail(ctx context.Context, roomID id.RoomID, email, locale string) error {
 	if s.client == nil || s.client.Client == nil || roomID == "" {
 		return mxerr.ErrClientUnavailable
 	}
-	addr, ok := identity.NormalizeEmailAddress(email)
+	addr, ok := mxmodel.NormalizeEmailAddress(email)
 	if !ok {
-		return identity.ErrInvalidEmail
+		return mxmodel.ErrInvalidEmail
 	}
 	_, host, token, err := s.identity.Ready(ctx, locale)
 	if err != nil {
@@ -30,7 +31,7 @@ func (s *Service) InviteByEmail(ctx context.Context, roomID id.RoomID, email, lo
 	body := map[string]string{
 		"id_server":       host,
 		"id_access_token": token,
-		"medium":          string(identity.ThreePIDEmail),
+		"medium":          string(mxmodel.ThreePIDEmail),
 		"address":         addr,
 	}
 	_, err = s.client.Client.MakeRequest(ctx, http.MethodPost, s.client.Client.BuildClientURL("v3", "rooms", roomID, "invite"), body, nil)
@@ -43,7 +44,7 @@ func (s *Service) InviteByEmail(ctx context.Context, roomID id.RoomID, email, lo
 
 func (s *Service) InviteTarget(ctx context.Context, roomID id.RoomID, target, locale string) (InviteHistoryNotice, error) {
 	target = strings.TrimSpace(target)
-	if identity.LooksLikeEmail(target) {
+	if mxmodel.LooksLikeEmail(target) {
 		return "", s.InviteByEmail(ctx, roomID, target, locale)
 	}
 	return s.InviteUser(ctx, roomID, id.UserID(target))

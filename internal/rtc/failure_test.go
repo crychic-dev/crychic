@@ -19,6 +19,7 @@ import (
 	"maunium.net/go/mautrix"
 
 	"crychic/internal/matrix/calls"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -68,7 +69,7 @@ func TestSetFailureClearsStaleDetails(t *testing.T) {
 	if st.Phase != state.CallFailed || st.Failure != state.CallFailureHomeserver || st.Missing != nil || st.FailureHost != "" {
 		t.Fatalf("state = %+v", st)
 	}
-	setFailure(&st, &calls.RTCUnavailableError{Missing: []calls.RTCFeature{calls.RTCFeatureStickyEvents}})
+	setFailure(&st, &calls.RTCUnavailableError{Missing: []mxmodel.RTCFeature{mxmodel.RTCFeatureStickyEvents}})
 	if st.Failure != state.CallFailureServer || len(st.Missing) != 1 || st.Missing[0] != "sticky" {
 		t.Fatalf("state = %+v", st)
 	}

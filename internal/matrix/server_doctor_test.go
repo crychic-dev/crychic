@@ -7,7 +7,6 @@ import (
 	"slices"
 	"testing"
 
-	"crychic/internal/matrix/calls"
 	"crychic/internal/matrix/mxmodel"
 )
 
@@ -19,7 +18,7 @@ func TestDiagnoseServer(t *testing.T) {
 		{Path: "/_matrix/client/unstable/org.matrix.msc4143/rtc/transports"},
 	}
 	healthyRTC := ServerRTC{
-		Support:      calls.RTCSupport{API: calls.RTCStable, Delayed: mxmodel.DelayedSupport{API: mxmodel.DelayedStable}},
+		Support:      mxmodel.RTCSupport{API: mxmodel.RTCStable, Delayed: mxmodel.DelayedSupport{API: mxmodel.DelayedStable}},
 		Media:        []string{"wss://sfu"},
 		MediaChecked: true,
 	}
@@ -44,7 +43,7 @@ func TestDiagnoseServer(t *testing.T) {
 			name: "no calls and no sliding sync",
 			info: ServerInfo{
 				Versions:  &ServerVersions{},
-				RTC:       ServerRTC{Support: calls.RTCSupport{Missing: []calls.RTCFeature{calls.RTCFeatureMatrixRTC, calls.RTCFeatureStickyEvents}}},
+				RTC:       ServerRTC{Support: mxmodel.RTCSupport{Missing: []mxmodel.RTCFeature{mxmodel.RTCFeatureMatrixRTC, mxmodel.RTCFeatureStickyEvents}}},
 				Endpoints: endpoints,
 			},
 			want: []got{{mxmodel.CauseNoCallSignaling, 0}, {mxmodel.CauseNoSlidingSync, 0}},
@@ -55,7 +54,7 @@ func TestDiagnoseServer(t *testing.T) {
 				Versions:     &ServerVersions{SlidingSync: true},
 				Capabilities: &mxmodel.ServerCapabilityInfo{},
 				RTC: ServerRTC{
-					Support:      calls.RTCSupport{API: calls.RTCUnstable, Missing: []calls.RTCFeature{calls.RTCFeatureStickyEvents}},
+					Support:      mxmodel.RTCSupport{API: mxmodel.RTCUnstable, Missing: []mxmodel.RTCFeature{mxmodel.RTCFeatureStickyEvents}},
 					MediaChecked: true,
 				},
 				Endpoints: endpoints,
@@ -67,7 +66,7 @@ func TestDiagnoseServer(t *testing.T) {
 			info: ServerInfo{
 				Remote:   true,
 				Versions: &ServerVersions{SlidingSync: true},
-				RTC:      ServerRTC{Support: calls.RTCSupport{API: calls.RTCStable}},
+				RTC:      ServerRTC{Support: mxmodel.RTCSupport{API: mxmodel.RTCStable}},
 			},
 		},
 	}

@@ -22,57 +22,27 @@ import (
 	"crychic/internal/msc"
 )
 
-// RTCAPI is the MatrixRTC dialect the homeserver speaks.
-type RTCAPI uint8
-
-const (
-	RTCUnsupported RTCAPI = iota
-	// RTCUnstable is MSC4143 under its unstable identifiers.
-	RTCUnstable
-	// RTCStable is MSC4143 under its stable identifiers.
-	RTCStable
-)
-
-// RTCFeature is a homeserver feature that calls depend on.
-type RTCFeature uint8
-
-const (
-	RTCFeatureMatrixRTC RTCFeature = iota + 1
-	RTCFeatureStickyEvents
-)
-
-// RTCSupport says whether calls work on this account and what is missing.
-type RTCSupport struct {
-	API     RTCAPI
-	Delayed mxmodel.DelayedSupport
-	// Missing lists the absent features, in RTCFeature order.
-	Missing []RTCFeature
-}
-
-// Available reports whether nothing a call needs is missing, apart from an SFU.
-func (r RTCSupport) Available() bool { return len(r.Missing) == 0 }
-
 // ParseRTCSupport reads calling support from /versions and the delayed events
 // support. Calls need no delayed events, which only make a crashed device
 // leave sooner.
-func ParseRTCSupport(versions *mautrix.RespVersions, support mxmodel.DelayedSupport) RTCSupport {
-	out := RTCSupport{Delayed: support}
+func ParseRTCSupport(versions *mautrix.RespVersions, support mxmodel.DelayedSupport) mxmodel.RTCSupport {
+	out := mxmodel.RTCSupport{Delayed: support}
 	switch {
 	case versions.Supports(msc.MatrixRTCStableFeature):
-		out.API = RTCStable
+		out.API = mxmodel.RTCStable
 	case versions.Supports(msc.MatrixRTCFeature):
-		out.API = RTCUnstable
+		out.API = mxmodel.RTCUnstable
 	default:
-		out.Missing = append(out.Missing, RTCFeatureMatrixRTC)
+		out.Missing = append(out.Missing, mxmodel.RTCFeatureMatrixRTC)
 	}
 	if !versions.Supports(msc.StickyEventsFeature) {
-		out.Missing = append(out.Missing, RTCFeatureStickyEvents)
+		out.Missing = append(out.Missing, mxmodel.RTCFeatureStickyEvents)
 	}
 	return out
 }
 
 // RTCSupport returns the homeserver's MatrixRTC support for the account.
-func (s *Calls) RTCSupport() RTCSupport {
+func (s *Calls) RTCSupport() mxmodel.RTCSupport {
 	delayedEvents := s.host.DelayedEvents()
 	var versions *mautrix.RespVersions
 	if s.client() != nil && s.client().Client != nil {

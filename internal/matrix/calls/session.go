@@ -19,13 +19,14 @@ import (
 
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/sticky"
 	"crychic/internal/state"
 )
 
 // rtcMember is an m.rtc.member event considered joined to a room's call.
 type rtcMember struct {
-	Event   sticky.Event
+	Event   mxmodel.StickyEvent
 	Content rtcwire.Membership
 }
 
@@ -48,12 +49,12 @@ func (c callSlotState) state() state.CallSlot {
 }
 
 // joinedCallMembers applies the MatrixRTC membership rules to a room's sticky events.
-func joinedCallMembers(evts []sticky.Event, slot callSlotState, roomEncrypted bool, inRoom func(id.UserID) bool) []rtcMember {
+func joinedCallMembers(evts []mxmodel.StickyEvent, slot callSlotState, roomEncrypted bool, inRoom func(id.UserID) bool) []rtcMember {
 	if !slot.open {
 		return nil
 	}
 	var out []rtcMember
-	for _, e := range sticky.Current(evts) {
+	for _, e := range mxmodel.CurrentStickyEvents(evts) {
 		if !rtcwire.IsMember(e.Type) || e.Encrypted != roomEncrypted {
 			continue
 		}
@@ -174,7 +175,7 @@ func rtcSyncRooms(syncEvt *jsoncmd.SyncComplete, tracked func(id.RoomID) bool) [
 
 // A slot's state key is opaque. Never let an open sibling authorize a closed slot.
 // A running call never switches signaling or media identities on sync.
-func (s *Calls) roomCallSlot(ctx context.Context, roomID id.RoomID, encrypted bool, evts []sticky.Event) (callSlotState, []rtcMember) {
+func (s *Calls) roomCallSlot(ctx context.Context, roomID id.RoomID, encrypted bool, evts []mxmodel.StickyEvent) (callSlotState, []rtcMember) {
 	active := s.ActiveCall()
 	pinned := active != nil && active.RoomID == roomID
 	inRoom := func(uid id.UserID) bool { return s.isJoinedMember(ctx, roomID, uid) }
@@ -288,7 +289,7 @@ func (s *Calls) refreshRoomCall(ctx context.Context, roomID id.RoomID) {
 
 	now := s.sticky.Now()
 	evts = append(evts, s.rtc.actions.Active(roomID, now)...)
-	acts := collectRTCActs(sticky.Current(evts), now, slot.id, encrypted, members...)
+	acts := collectRTCActs(mxmodel.CurrentStickyEvents(evts), now, slot.id, encrypted, members...)
 	if !slot.open {
 		acts.invites = nil
 	}

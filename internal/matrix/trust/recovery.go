@@ -13,6 +13,7 @@ import (
 	"maunium.net/go/mautrix/event"
 
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -114,7 +115,7 @@ func (s *Trust) CanChangeRecoveryKey() bool {
 func localRecoverySecrets(keys *crypto.CrossSigningKeysCache, backupKey *backup.MegolmBackupKey) (recoverySecrets, error) {
 	if keys == nil || keys.MasterKey == nil || len(keys.MasterKey.Seed()) == 0 ||
 		keys.SelfSigningKey == nil || keys.UserSigningKey == nil || backupKey == nil {
-		return recoverySecrets{}, ErrRecoverySecretsMissing
+		return recoverySecrets{}, mxmodel.ErrRecoverySecretsMissing
 	}
 	return recoverySecrets{crossSigning: *keys.Seeds(), backupKey: backupKey}, nil
 }

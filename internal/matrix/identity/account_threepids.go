@@ -20,32 +20,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/mxerr"
-)
-
-// ThreePIDMedium is the kind of a third-party identifier on the account.
-type ThreePIDMedium string
-
-const (
-	ThreePIDEmail ThreePIDMedium = "email"
-	// ThreePIDPhone addresses are MSISDNs: the international number
-	// without its leading "+".
-	ThreePIDPhone ThreePIDMedium = "msisdn"
-)
-
-// ThreePID is an email address or phone number bound to the account.
-type ThreePID struct {
-	Medium  ThreePIDMedium `json:"medium"`
-	Address string         `json:"address"`
-}
-
-// Errors the server returns while adding a third-party identifier.
-var (
-	ErrThreePIDInUse        = errors.New("this address is already in use")
-	ErrThreePIDDenied       = errors.New("this server does not allow this address")
-	ErrThreePIDUnsupported  = errors.New("this server does not support adding this kind of address")
-	ErrThreePIDNotValidated = errors.New("the address has not been confirmed yet")
-	ErrThreePIDCodeInvalid  = errors.New("the code is not correct")
-	ErrThreePIDPhoneFormat  = errors.New("enter the phone number with its country code, starting with +")
+	"crychic/internal/matrix/mxmodel"
 )
 
 // Spec error codes mautrix does not name.
@@ -60,19 +35,8 @@ const (
 // whose country code it reads from the number itself.
 const unknownRegionForInternational = "ZZ"
 
-// ThreePIDValidation is a confirmation the server started for a new
-// address. The user confirms an email by its link and a phone number by its
-// code, after which AddThreePID binds the address.
-type ThreePIDValidation struct {
-	ClientSecret string
-	SID          string
-	// SubmitURL takes the code sent to a phone number. It may be on another
-	// server, so it never receives the access token.
-	SubmitURL string
-}
-
 // ThreePIDs lists the email addresses and phone numbers on the account.
-func (s *Client) ThreePIDs(ctx context.Context) ([]ThreePID, error) {
+func (s *Client) ThreePIDs(ctx context.Context) ([]mxmodel.ThreePID, error) {
 	hc := s.client()
 	if hc == nil || hc.Client == nil {
 		return nil, mxerr.ErrClientUnavailable
@@ -80,16 +44,16 @@ func (s *Client) ThreePIDs(ctx context.Context) ([]ThreePID, error) {
 	return threePIDs(ctx, hc.Client)
 }
 
-func threePIDs(ctx context.Context, cli *mautrix.Client) ([]ThreePID, error) {
+func threePIDs(ctx context.Context, cli *mautrix.Client) ([]mxmodel.ThreePID, error) {
 	var resp struct {
-		ThreePIDs []ThreePID `json:"threepids"`
+		ThreePIDs []mxmodel.ThreePID `json:"threepids"`
 	}
 	if _, err := cli.MakeRequest(ctx, http.MethodGet, cli.BuildClientURL("v3", "account", "3pid"), nil, &resp); err != nil {
 		return nil, err
 	}
-	out := make([]ThreePID, 0, len(resp.ThreePIDs))
+	out := make([]mxmodel.ThreePID, 0, len(resp.ThreePIDs))
 	for _, p := range resp.ThreePIDs {
-		if p.Medium == ThreePIDEmail || p.Medium == ThreePIDPhone {
+		if p.Medium == mxmodel.ThreePIDEmail || p.Medium == mxmodel.ThreePIDPhone {
 			out = append(out, p)
 		}
 	}
@@ -97,7 +61,7 @@ func threePIDs(ctx context.Context, cli *mautrix.Client) ([]ThreePID, error) {
 }
 
 // RequestEmailValidation has the server mail a confirmation link to email.
-func (s *Client) RequestEmailValidation(ctx context.Context, email string) (*ThreePIDValidation, error) {
+func (s *Client) RequestEmailValidation(ctx context.Context, email string) (*mxmodel.ThreePIDValidation, error) {
 	hc := s.client()
 	if hc == nil || hc.Client == nil {
 		return nil, mxerr.ErrClientUnavailable
@@ -105,7 +69,7 @@ func (s *Client) RequestEmailValidation(ctx context.Context, email string) (*Thr
 	return requestEmailValidation(ctx, hc.Client, email)
 }
 
-func requestEmailValidation(ctx context.Context, cli *mautrix.Client, email string) (*ThreePIDValidation, error) {
+func requestEmailValidation(ctx context.Context, cli *mautrix.Client, email string) (*mxmodel.ThreePIDValidation, error) {
 	return requestThreePIDValidation(ctx, cli, "email", func(secret string) any {
 		return map[string]any{"client_secret": secret, "email": strings.TrimSpace(email), "send_attempt": 1}
 	})
@@ -113,7 +77,7 @@ func requestEmailValidation(ctx context.Context, cli *mautrix.Client, email stri
 
 // RequestPhoneValidation has the server text a code to phone, an
 // international number starting with "+".
-func (s *Client) RequestPhoneValidation(ctx context.Context, phone string) (*ThreePIDValidation, error) {
+func (s *Client) RequestPhoneValidation(ctx context.Context, phone string) (*mxmodel.ThreePIDValidation, error) {
 	hc := s.client()
 	if hc == nil || hc.Client == nil {
 		return nil, mxerr.ErrClientUnavailable
@@ -121,10 +85,10 @@ func (s *Client) RequestPhoneValidation(ctx context.Context, phone string) (*Thr
 	return requestPhoneValidation(ctx, hc.Client, phone)
 }
 
-func requestPhoneValidation(ctx context.Context, cli *mautrix.Client, phone string) (*ThreePIDValidation, error) {
+func requestPhoneValidation(ctx context.Context, cli *mautrix.Client, phone string) (*mxmodel.ThreePIDValidation, error) {
 	phone = strings.TrimSpace(phone)
 	if !strings.HasPrefix(phone, "+") {
-		return nil, ErrThreePIDPhoneFormat
+		return nil, mxmodel.ErrThreePIDPhoneFormat
 	}
 	return requestThreePIDValidation(ctx, cli, "msisdn", func(secret string) any {
 		// The country is where phone_number would be dialled from. A
@@ -133,7 +97,7 @@ func requestPhoneValidation(ctx context.Context, cli *mautrix.Client, phone stri
 	})
 }
 
-func requestThreePIDValidation(ctx context.Context, cli *mautrix.Client, medium string, body func(secret string) any) (*ThreePIDValidation, error) {
+func requestThreePIDValidation(ctx context.Context, cli *mautrix.Client, medium string, body func(secret string) any) (*mxmodel.ThreePIDValidation, error) {
 	secret := rand.Text()
 	var resp struct {
 		SID       string `json:"sid"`
@@ -142,11 +106,11 @@ func requestThreePIDValidation(ctx context.Context, cli *mautrix.Client, medium 
 	if _, err := cli.MakeRequest(ctx, http.MethodPost, cli.BuildClientURL("v3", "account", "3pid", medium, "requestToken"), body(secret), &resp); err != nil {
 		return nil, ThreePIDError(err)
 	}
-	return &ThreePIDValidation{ClientSecret: secret, SID: resp.SID, SubmitURL: resp.SubmitURL}, nil
+	return &mxmodel.ThreePIDValidation{ClientSecret: secret, SID: resp.SID, SubmitURL: resp.SubmitURL}, nil
 }
 
 // SubmitPhoneCode confirms a phone number with the code texted to it.
-func (s *Client) SubmitPhoneCode(ctx context.Context, v *ThreePIDValidation, code string) error {
+func (s *Client) SubmitPhoneCode(ctx context.Context, v *mxmodel.ThreePIDValidation, code string) error {
 	hc := s.client()
 	if hc == nil || hc.Client == nil {
 		return mxerr.ErrClientUnavailable
@@ -154,10 +118,10 @@ func (s *Client) SubmitPhoneCode(ctx context.Context, v *ThreePIDValidation, cod
 	return submitPhoneCode(ctx, hc.Client.Client, v, code)
 }
 
-func submitPhoneCode(ctx context.Context, hc *http.Client, v *ThreePIDValidation, code string) error {
+func submitPhoneCode(ctx context.Context, hc *http.Client, v *mxmodel.ThreePIDValidation, code string) error {
 	u, err := url.Parse(v.SubmitURL)
 	if err != nil || v.SubmitURL == "" || (u.Scheme != "https" && u.Scheme != "http") {
-		return ErrThreePIDUnsupported
+		return mxmodel.ErrThreePIDUnsupported
 	}
 	payload, err := json.Marshal(map[string]string{"client_secret": v.ClientSecret, "sid": v.SID, "token": strings.TrimSpace(code)})
 	if err != nil {
@@ -189,7 +153,7 @@ func submitPhoneCode(ctx context.Context, hc *http.Client, v *ThreePIDValidation
 	case resp.StatusCode == http.StatusOK && out.Success:
 		return nil
 	case resp.StatusCode == http.StatusOK, out.ErrCode == errCodeThreePIDAuthFailed:
-		return ErrThreePIDCodeInvalid
+		return mxmodel.ErrThreePIDCodeInvalid
 	case out.Err != "":
 		return fmt.Errorf("%s: %s", out.ErrCode, out.Err)
 	default:
@@ -200,7 +164,7 @@ func submitPhoneCode(ctx context.Context, hc *http.Client, v *ThreePIDValidation
 // AddThreePID binds a confirmed address to the account. Without auth, or
 // when auth is not enough, it returns a *uia.RequiredError; an address that
 // is not confirmed yet returns ErrThreePIDNotValidated.
-func (s *Client) AddThreePID(ctx context.Context, v *ThreePIDValidation, auth *uia.Auth) error {
+func (s *Client) AddThreePID(ctx context.Context, v *mxmodel.ThreePIDValidation, auth *uia.Auth) error {
 	hc := s.client()
 	if hc == nil || hc.Client == nil || hc.Account == nil {
 		return mxerr.ErrClientUnavailable
@@ -208,7 +172,7 @@ func (s *Client) AddThreePID(ctx context.Context, v *ThreePIDValidation, auth *u
 	return addThreePID(ctx, hc.Client, hc.Account.UserID, v, auth)
 }
 
-func addThreePID(ctx context.Context, cli *mautrix.Client, userID id.UserID, v *ThreePIDValidation, auth *uia.Auth) error {
+func addThreePID(ctx context.Context, cli *mautrix.Client, userID id.UserID, v *mxmodel.ThreePIDValidation, auth *uia.Auth) error {
 	err := uia.Request(ctx, cli, userID, cli.BuildClientURL("v3", "account", "3pid", "add"), auth, func(authData any) any {
 		body := map[string]any{"client_secret": v.ClientSecret, "sid": v.SID}
 		if authData != nil {
@@ -220,7 +184,7 @@ func addThreePID(ctx context.Context, cli *mautrix.Client, userID id.UserID, v *
 }
 
 // DeleteThreePID removes an address from the account.
-func (s *Client) DeleteThreePID(ctx context.Context, p ThreePID) error {
+func (s *Client) DeleteThreePID(ctx context.Context, p mxmodel.ThreePID) error {
 	hc := s.client()
 	if hc == nil || hc.Client == nil {
 		return mxerr.ErrClientUnavailable
@@ -228,7 +192,7 @@ func (s *Client) DeleteThreePID(ctx context.Context, p ThreePID) error {
 	return deleteThreePID(ctx, hc.Client, p)
 }
 
-func deleteThreePID(ctx context.Context, cli *mautrix.Client, p ThreePID) error {
+func deleteThreePID(ctx context.Context, cli *mautrix.Client, p mxmodel.ThreePID) error {
 	body := map[string]string{"medium": string(p.Medium), "address": p.Address}
 	_, err := cli.MakeRequest(ctx, http.MethodPost, cli.BuildClientURL("v3", "account", "3pid", "delete"), body, nil)
 	return err
@@ -242,13 +206,13 @@ func ThreePIDError(err error) error {
 	}
 	switch httpErr.RespError.ErrCode {
 	case errCodeThreePIDInUse:
-		return ErrThreePIDInUse
+		return mxmodel.ErrThreePIDInUse
 	case errCodeThreePIDDenied:
-		return ErrThreePIDDenied
+		return mxmodel.ErrThreePIDDenied
 	case errCodeThreePIDNotSupported:
-		return ErrThreePIDUnsupported
+		return mxmodel.ErrThreePIDUnsupported
 	case errCodeThreePIDAuthFailed, "M_SESSION_NOT_VALIDATED", "M_SESSION_EXPIRED":
-		return ErrThreePIDNotValidated
+		return mxmodel.ErrThreePIDNotValidated
 	}
 	return err
 }

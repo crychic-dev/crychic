@@ -16,6 +16,7 @@ import (
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/hiclitest"
 	"crychic/internal/hicli/jsoncmd"
+	"crychic/internal/matrix/mxmodel"
 
 	"go.mau.fi/util/jsontime"
 	"maunium.net/go/mautrix/event"
@@ -115,7 +116,7 @@ func TestStickyUntil(t *testing.T) {
 	}
 }
 
-func stickyIDs(evts []Event) []id.EventID {
+func stickyIDs(evts []mxmodel.StickyEvent) []id.EventID {
 	ids := make([]id.EventID, len(evts))
 	for i, e := range evts {
 		ids[i] = e.EventID
@@ -237,7 +238,7 @@ func TestStickySeedKeepsLiveEventsAndYieldsToRedactions(t *testing.T) {
 	now := stickyNow
 	var tr Tracker
 	tr.now = func() time.Time { return now }
-	live := Event{RoomID: stickyRoom, EventID: "$live", ExpiresAt: now.Add(time.Minute)}
+	live := mxmodel.StickyEvent{RoomID: stickyRoom, EventID: "$live", ExpiresAt: now.Add(time.Minute)}
 	tr.Put(live)
 
 	need, gen := tr.beginSeed(stickyRoom)
@@ -246,7 +247,7 @@ func TestStickySeedKeepsLiveEventsAndYieldsToRedactions(t *testing.T) {
 	}
 	// A redaction lands while the database read runs.
 	tr.remove(stickyRoom, "$gone")
-	stored := []Event{
+	stored := []mxmodel.StickyEvent{
 		{RoomID: stickyRoom, EventID: "$live", ExpiresAt: now.Add(time.Hour)},
 		{RoomID: stickyRoom, EventID: "$gone", ExpiresAt: now.Add(time.Hour)},
 	}
@@ -330,14 +331,14 @@ func TestStickyKeyOf(t *testing.T) {
 
 func TestCurrentStickyValues(t *testing.T) {
 	t.Parallel()
-	at := func(evtID id.EventID, sender id.UserID, key string, sent time.Duration, duration time.Duration) Event {
-		return Event{
+	at := func(evtID id.EventID, sender id.UserID, key string, sent time.Duration, duration time.Duration) mxmodel.StickyEvent {
+		return mxmodel.StickyEvent{
 			RoomID: stickyRoom, EventID: evtID, Sender: sender, Type: "m.rtc.member", StickyKey: key,
 			Timestamp: stickyNow.Add(sent), Duration: duration,
 		}
 	}
 	const alice, bob = id.UserID("@alice:example.org"), id.UserID("@bob:example.org")
-	evts := []Event{
+	evts := []mxmodel.StickyEvent{
 		// A later event with a shorter duration is meant to expire first,
 		// so the earlier one keeps the value.
 		at("$long", alice, "LAPTOP", 0, 30*time.Minute),
@@ -348,15 +349,15 @@ func TestCurrentStickyValues(t *testing.T) {
 		at("$bob", bob, "LAPTOP", 0, 10*time.Minute),
 		at("$unkeyed", alice, "", 0, 10*time.Minute),
 	}
-	want := map[MapKey]id.EventID{
+	want := map[mxmodel.StickyMapKey]id.EventID{
 		{Sender: alice, Type: "m.rtc.member", StickyKey: "LAPTOP"}: "$long",
 		{Sender: alice, Type: "m.rtc.member", StickyKey: "PHONE"}:  "$z-tie",
 		{Sender: bob, Type: "m.rtc.member", StickyKey: "LAPTOP"}:   "$bob",
 	}
 	reversed := slices.Clone(evts)
 	slices.Reverse(reversed)
-	for _, order := range [][]Event{evts, reversed} {
-		got := Current(order)
+	for _, order := range [][]mxmodel.StickyEvent{evts, reversed} {
+		got := mxmodel.CurrentStickyEvents(order)
 		if len(got) != len(want) {
 			t.Fatalf("current values = %v, want %v", got, want)
 		}

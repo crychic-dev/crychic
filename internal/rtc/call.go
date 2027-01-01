@@ -26,6 +26,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/calls"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mediacodec/opus"
 	"crychic/internal/state"
 )
@@ -70,7 +71,7 @@ type AudioPrefs struct {
 	DisableNoiseSuppression bool
 	DisableAutoGainControl  bool
 	PushToTalk              bool
-	Route                   calls.CallRoute
+	Route                   mxmodel.CallRoute
 	OnDeviceFallback        func()
 }
 
@@ -220,7 +221,7 @@ func (c *Controller) unlockAndNotify() {
 }
 
 // Availability says why a call cannot start here, or CallFailureNone.
-func Availability(cx *core.Scope, svc *calls.Calls) (state.CallFailure, []calls.RTCFeature) {
+func Availability(cx *core.Scope, svc *calls.Calls) (state.CallFailure, []mxmodel.RTCFeature) {
 	if sup := svc.RTCSupport(); !sup.Available() {
 		return state.CallFailureServer, sup.Missing
 	}
@@ -266,9 +267,9 @@ func (c *Controller) Join(cx *core.Scope, svc *calls.Calls, accountKey string, r
 }
 
 // FeatureKey names a missing homeserver feature in state.ActiveCall.Missing.
-func FeatureKey(f calls.RTCFeature) string {
+func FeatureKey(f mxmodel.RTCFeature) string {
 	switch f {
-	case calls.RTCFeatureStickyEvents:
+	case mxmodel.RTCFeatureStickyEvents:
 		return "sticky"
 	default:
 		return "rtc"

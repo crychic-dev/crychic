@@ -14,6 +14,7 @@ import (
 	"crychic/internal/hicli"
 	"crychic/internal/hicli/jsoncmd"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 
 	"maunium.net/go/mautrix/crypto"
 	"maunium.net/go/mautrix/id"
@@ -52,12 +53,6 @@ const (
 // pin a CPU for hours. Exports use 100,000 rounds, the spec minimum.
 const maxKeyFileRounds = 10_000_000
 
-var (
-	ErrNoRoomKeys        = errors.New("there are no room keys to export")
-	ErrKeyFileInvalid    = errors.New("not a valid key file")
-	ErrKeyFilePassphrase = errors.New("wrong passphrase or damaged key file")
-)
-
 // ExportRoomKeys returns every stored Megolm session as a passphrase
 // encrypted key file.
 func (s *Trust) ExportRoomKeys(ctx context.Context, passphrase string) ([]byte, error) {
@@ -70,7 +65,7 @@ func (s *Trust) ExportRoomKeys(ctx context.Context, passphrase string) ([]byte, 
 func exportRoomKeys(ctx context.Context, store crypto.Store, passphrase string) ([]byte, error) {
 	data, err := crypto.ExportKeysIter(passphrase, store.GetAllGroupSessions(ctx))
 	if errors.Is(err, crypto.ErrNoSessionsForExport) {
-		return nil, ErrNoRoomKeys
+		return nil, mxmodel.ErrNoRoomKeys
 	}
 	return data, err
 }
@@ -94,9 +89,9 @@ func importRoomKeys(ctx context.Context, mach *crypto.OlmMachine, passphrase str
 	imported, total, err := mach.ImportKeys(ctx, passphrase, data)
 	switch {
 	case errors.Is(err, crypto.ErrMismatchingExportHash):
-		return 0, 0, ErrKeyFilePassphrase
+		return 0, 0, mxmodel.ErrKeyFilePassphrase
 	case err != nil && total == 0:
-		return 0, 0, fmt.Errorf("%w: %w", ErrKeyFileInvalid, err)
+		return 0, 0, fmt.Errorf("%w: %w", mxmodel.ErrKeyFileInvalid, err)
 	}
 	return imported, total, err
 }
@@ -110,23 +105,23 @@ func checkKeyFile(data []byte) ([]byte, error) {
 	data = append(data, '\n')
 	body, ok := bytes.CutPrefix(data, []byte(keyFilePrefix))
 	if !ok {
-		return nil, ErrKeyFileInvalid
+		return nil, mxmodel.ErrKeyFileInvalid
 	}
 	body, ok = bytes.CutSuffix(body, []byte(keyFileSuffix))
 	if !ok {
-		return nil, ErrKeyFileInvalid
+		return nil, mxmodel.ErrKeyFileInvalid
 	}
 	raw := make([]byte, base64.StdEncoding.DecodedLen(len(body)))
 	n, err := base64.StdEncoding.Decode(raw, body)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrKeyFileInvalid, err)
+		return nil, fmt.Errorf("%w: %w", mxmodel.ErrKeyFileInvalid, err)
 	}
 	raw = raw[:n]
 	if len(raw) < keyFileMinDataLen || raw[0] != keyFileVersion {
-		return nil, ErrKeyFileInvalid
+		return nil, mxmodel.ErrKeyFileInvalid
 	}
 	if binary.BigEndian.Uint32(raw[keyFileRoundsAt:]) > maxKeyFileRounds {
-		return nil, ErrKeyFileInvalid
+		return nil, mxmodel.ErrKeyFileInvalid
 	}
 	return data, nil
 }

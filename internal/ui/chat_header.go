@@ -16,7 +16,6 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix/calls"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/theme"
@@ -653,13 +652,13 @@ func (t *headerToolbar) slot(cx *core.Scope, act headerAction, inMenu bool) core
 				Then: func(cx *core.Scope) core.Node {
 					return core.Group{
 						a.adwContextMenuItemFunc(lucide.Server, func() string { return locales.CallRouteServer(cx) }, func() {
-							a.startCallWithRoute(cx, a.selectedRoom.Get(), calls.CallRouteServer)
+							a.startCallWithRoute(cx, a.selectedRoom.Get(), mxmodel.CallRouteServer)
 						}),
 						a.adwContextMenuItemFunc(lucide.Globe, func() string { return locales.CallRouteDirect(cx) }, func() {
-							a.startCallWithRoute(cx, a.selectedRoom.Get(), calls.CallRouteDirect)
+							a.startCallWithRoute(cx, a.selectedRoom.Get(), mxmodel.CallRouteDirect)
 						}),
 						a.adwContextMenuItemFunc(lucide.Shield, func() string { return locales.CallRouteRelayed(cx) }, func() {
-							a.startCallWithRoute(cx, a.selectedRoom.Get(), calls.CallRouteRelayed)
+							a.startCallWithRoute(cx, a.selectedRoom.Get(), mxmodel.CallRouteRelayed)
 						}),
 						a.adwContextMenuSeparator(),
 					}

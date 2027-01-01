@@ -19,6 +19,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/presence"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
@@ -96,7 +97,7 @@ func (cs *composerState) cancelEdit() {
 type composerTyping struct {
 	publisher *presence.Presence
 	room      id.RoomID
-	source    presence.TypingSource
+	source    mxmodel.TypingSource
 }
 
 // Release the original account and target even if navigation already changed them.
@@ -123,7 +124,7 @@ func (a *App) composerDraftChanged(cs *composerState, draft mxrich.Draft) {
 	cs.setDraft(draft)
 	next := composerTyping{
 		publisher: a.matrix.Presence(), room: a.selectedRoom.GetUntracked(),
-		source: presence.TypingSource{PaneID: a.paneID, Thread: cs.threadRoot()},
+		source: mxmodel.TypingSource{PaneID: a.paneID, Thread: cs.threadRoot()},
 	}
 	if empty || next != cs.typing {
 		cs.stopTyping()

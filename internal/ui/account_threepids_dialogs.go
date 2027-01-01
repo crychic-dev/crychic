@@ -12,7 +12,7 @@ import (
 	"github.com/nsgo-dev/nsgo/i18n"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix/identity"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
@@ -21,20 +21,20 @@ import (
 // the server sends a link or a code to the address, then the confirmed
 // address is added, asking for the password or a browser step when the
 // server wants it.
-func (a *App) openAddThreePIDDialog(initial identity.ThreePIDMedium) {
+func (a *App) openAddThreePIDDialog(initial mxmodel.ThreePIDMedium) {
 	if initial == "" {
 		return
 	}
-	presentActionPopup(a, "add-threepid", initial, func(ctl *actionPopupCtl[identity.ThreePIDMedium]) actionPopupSpec {
+	presentActionPopup(a, "add-threepid", initial, func(ctl *actionPopupCtl[mxmodel.ThreePIDMedium]) actionPopupSpec {
 		cx := ctl.Cx
 		address := core.NewSignal(cx, "")
 		code := core.NewSignal(cx, "")
-		validation := core.NewSignal[*identity.ThreePIDValidation](cx, nil)
+		validation := core.NewSignal[*mxmodel.ThreePIDValidation](cx, nil)
 		sentTo := core.NewSignal(cx, "")
 		codeAccepted := core.NewSignal(cx, false)
 		uia := newUIAPrompt(cx)
 
-		phone := func() bool { return ctl.Target() == identity.ThreePIDPhone }
+		phone := func() bool { return ctl.Target() == mxmodel.ThreePIDPhone }
 		sent := func() bool { return validation.Get() != nil }
 
 		return actionPopupSpec{
@@ -140,7 +140,7 @@ func (a *App) openAddThreePIDDialog(initial identity.ThreePIDMedium) {
 				if addr == "" {
 					return nil, nil
 				}
-				var v *identity.ThreePIDValidation
+				var v *mxmodel.ThreePIDValidation
 				ctl.Run(0, func(ctx context.Context) (err error) {
 					if isPhone {
 						v, err = backend.RequestPhoneValidation(ctx, addr)
@@ -164,12 +164,12 @@ func (a *App) openAddThreePIDDialog(initial identity.ThreePIDMedium) {
 }
 
 // openRemoveThreePIDDialog confirms removing an address from the account.
-func (a *App) openRemoveThreePIDDialog(initial identity.ThreePID) {
-	presentActionPopup(a, "remove-threepid", initial, func(ctl *actionPopupCtl[identity.ThreePID]) actionPopupSpec {
+func (a *App) openRemoveThreePIDDialog(initial mxmodel.ThreePID) {
+	presentActionPopup(a, "remove-threepid", initial, func(ctl *actionPopupCtl[mxmodel.ThreePID]) actionPopupSpec {
 		cx := ctl.Cx
 		return actionPopupSpec{
 			Title: func() string {
-				if ctl.Target().Medium == identity.ThreePIDPhone {
+				if ctl.Target().Medium == mxmodel.ThreePIDPhone {
 					return locales.AccountRemovePhone(cx)
 				}
 				return locales.AccountRemoveEmail(cx)
@@ -200,19 +200,19 @@ func (a *App) openRemoveThreePIDDialog(initial identity.ThreePID) {
 
 // openBindThreePIDDialog verifies ownership of an account address with the
 // configured identity server and publishes it for discovery.
-func (a *App) openBindThreePIDDialog(initial identity.ThreePID) {
-	presentActionPopup(a, "bind-threepid", initial, func(ctl *actionPopupCtl[identity.ThreePID]) actionPopupSpec {
+func (a *App) openBindThreePIDDialog(initial mxmodel.ThreePID) {
+	presentActionPopup(a, "bind-threepid", initial, func(ctl *actionPopupCtl[mxmodel.ThreePID]) actionPopupSpec {
 		cx := ctl.Cx
 		code := core.NewSignal(cx, "")
-		validation := core.NewSignal[*identity.ThreePIDValidation](cx, nil)
+		validation := core.NewSignal[*mxmodel.ThreePIDValidation](cx, nil)
 		codeAccepted := core.NewSignal(cx, false)
 
-		phone := func() bool { return ctl.Target().Medium == identity.ThreePIDPhone }
+		phone := func() bool { return ctl.Target().Medium == mxmodel.ThreePIDPhone }
 		display := func() string { return threePIDDisplay(ctl.Target()) }
 		sent := func() bool { return validation.Get() != nil }
 
 		handleTerms := func(err error) bool {
-			var termsErr *identity.IdentityTermsRequiredError
+			var termsErr *mxmodel.IdentityTermsRequiredError
 			if errors.As(err, &termsErr) {
 				a.openIdentityTerms(termsErr, ctl.Submit)
 				return true
@@ -280,7 +280,7 @@ func (a *App) openBindThreePIDDialog(initial identity.ThreePID) {
 				}
 				p, locale := ctl.Target(), i18n.Language(cx)
 				if v := validation.Get(); v != nil {
-					needCode := p.Medium == identity.ThreePIDPhone && !codeAccepted.Get()
+					needCode := p.Medium == mxmodel.ThreePIDPhone && !codeAccepted.Get()
 					otp := strings.TrimSpace(code.Get())
 					if needCode && otp == "" {
 						return nil, nil
@@ -298,9 +298,9 @@ func (a *App) openBindThreePIDDialog(initial identity.ThreePID) {
 							a.showToast(locales.AccountDiscoveryBound(cx, threePIDDisplay(p)))
 						}
 				}
-				var v *identity.ThreePIDValidation
+				var v *mxmodel.ThreePIDValidation
 				ctl.Run(0, func(ctx context.Context) (err error) {
-					if p.Medium == identity.ThreePIDPhone {
+					if p.Medium == mxmodel.ThreePIDPhone {
 						v, err = backend.RequestIdentityPhoneValidation(ctx, threePIDDisplay(p), locale)
 					} else {
 						v, err = backend.RequestIdentityEmailValidation(ctx, p.Address, locale)

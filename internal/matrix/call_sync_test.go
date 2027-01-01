@@ -22,19 +22,19 @@ import (
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
 	"crychic/internal/matrix/calls"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/rtcwire"
-	"crychic/internal/matrix/sticky"
 	"crychic/internal/msc"
 	"crychic/internal/state"
 )
 
-func callMemberEvent(evtID id.EventID, sender id.UserID, memberID string, membership event.RTCMembership, sent time.Time, encrypted bool) sticky.Event {
+func callMemberEvent(evtID id.EventID, sender id.UserID, memberID string, membership event.RTCMembership, sent time.Time, encrypted bool) mxmodel.StickyEvent {
 	c := rtcwire.Membership{SlotID: rtcwire.ElementSlot, Member: rtcwire.IdentityClaim{ID: memberID, Membership: membership}, StickyKey: memberID}
 	if membership == event.RTCMembershipJoin {
 		c.Application = &event.RTCApplication{Type: event.RTCApplicationCall}
 	}
 	raw, _ := json.Marshal(c)
-	return sticky.Event{
+	return mxmodel.StickyEvent{
 		EventID: evtID, Sender: sender, Type: rtcwire.Stable.Member, Encrypted: encrypted,
 		StickyKey: memberID, Content: raw, Timestamp: sent, Duration: time.Hour, ExpiresAt: sent.Add(time.Hour),
 	}

@@ -18,8 +18,6 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
-	"crychic/internal/matrix/calls"
-	"crychic/internal/matrix/conn"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
@@ -36,7 +34,7 @@ type Host struct {
 	Fetcher func() FetchFunc
 	// ConnectionStatus reports the security of the connection to a homeserver
 	// and subscribes the caller to its changes.
-	ConnectionStatus func(homeserverURL string) conn.HomeserverTLSStatus
+	ConnectionStatus func(homeserverURL string) mxmodel.HomeserverTLSStatus
 	ErrorText        func(err error) string
 	Toast            func(text string)
 	OpenSource       func(title, body string)
@@ -306,13 +304,13 @@ func (v *View) overviewGroup(cx *core.Scope) core.Node {
 	}
 	connection := func() string {
 		switch v.host.ConnectionStatus(homeserver()) {
-		case conn.HomeserverPlainHTTP:
+		case mxmodel.HomeserverPlainHTTP:
 			return locales.SettingsServerConnectionPlain(cx)
-		case conn.HomeserverTLSUnconfirmed:
+		case mxmodel.HomeserverTLSUnconfirmed:
 			return locales.SettingsServerCertificatePending(cx)
-		case conn.HomeserverTLSVerified:
+		case mxmodel.HomeserverTLSVerified:
 			return locales.SettingsServerConnectionEncrypted(cx)
-		case conn.HomeserverTLSCertificateError:
+		case mxmodel.HomeserverTLSCertificateError:
 			return locales.SettingsServerCertificateError(cx)
 		default:
 			return locales.SettingsServerUnknown(cx)
@@ -517,9 +515,9 @@ func (v *View) rtcGroup(cx *core.Scope) core.Node {
 			return locales.SettingsServerUnknown(cx)
 		}
 		switch info.RTC.Support.API {
-		case calls.RTCStable:
+		case mxmodel.RTCStable:
 			return locales.SettingsServerStandard(cx)
-		case calls.RTCUnstable:
+		case mxmodel.RTCUnstable:
 			return locales.SettingsServerExperimental(cx)
 		default:
 			return locales.SettingsServerNotAdvertised(cx)
@@ -527,7 +525,7 @@ func (v *View) rtcGroup(cx *core.Scope) core.Node {
 	}
 	sticky := func() string {
 		info := v.current()
-		return status(info.Versions != nil, !slices.Contains(info.RTC.Support.Missing, calls.RTCFeatureStickyEvents))
+		return status(info.Versions != nil, !slices.Contains(info.RTC.Support.Missing, mxmodel.RTCFeatureStickyEvents))
 	}
 	delayed := func() string {
 		info := v.current()
@@ -548,7 +546,7 @@ func (v *View) rtcGroup(cx *core.Scope) core.Node {
 		valueRow(cx, func() string { return locales.SettingsServerSignaling(cx) }, signaling),
 		rowWithExtra(stickyRow, v.local, func(cx *core.Scope) core.Node {
 			delayedRow := valueRow(cx, func() string { return locales.SettingsServerDelayed(cx) }, delayed)
-			return rowWithExtra(delayedRow, func() bool { return v.current().RTC.Support.API != calls.RTCUnsupported }, func(cx *core.Scope) core.Node {
+			return rowWithExtra(delayedRow, func() bool { return v.current().RTC.Support.API != mxmodel.RTCUnsupported }, func(cx *core.Scope) core.Node {
 				return valueRow(cx, func() string { return locales.SettingsServerCallMedia(cx) }, media)
 			})
 		}),

@@ -24,6 +24,7 @@ import (
 	"maunium.net/go/mautrix/event"
 
 	"crychic/internal/hicli"
+	"crychic/internal/matrix/mxmodel"
 )
 
 // accountDataServer records account data PUTs in order. failType makes the
@@ -183,7 +184,7 @@ func TestLocalRecoverySecrets(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := localRecoverySecrets(tt.keys, tt.backupKey)
 			if tt.wantErr {
-				if !errors.Is(err, ErrRecoverySecretsMissing) {
+				if !errors.Is(err, mxmodel.ErrRecoverySecretsMissing) {
 					t.Fatalf("err = %v, want ErrRecoverySecretsMissing", err)
 				}
 				return
