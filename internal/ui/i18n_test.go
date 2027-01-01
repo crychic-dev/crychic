@@ -465,10 +465,10 @@ func TestStage4FormatHelpersLocalized(t *testing.T) {
 	zh := locales.In("zh-Hans")
 
 	// Plurals: new messages & room updates.
-	if got := formatNewMessagesLabel(en, 1); got != "1 new message" {
+	if got := en.ChatNewMessages(1); got != "1 new message" {
 		t.Fatalf("en 1 new msg = %q", got)
 	}
-	if got := formatNewMessagesLabel(en, 4); got != "4 new messages" {
+	if got := en.ChatNewMessages(4); got != "4 new messages" {
 		t.Fatalf("en 4 new msgs = %q", got)
 	}
 	if got := en.MsgRoomUpdates(1); got != "1 room update" {

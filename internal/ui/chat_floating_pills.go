@@ -30,11 +30,30 @@ type newMsgSender struct {
 	ColorIndex int
 }
 
+func makeNewMsgSender(userID id.UserID, name, abbr string, avatarMXC id.ContentURIString, colorIdx int) newMsgSender {
+	if colorIdx == 0 && name == "" && abbr == "" {
+		colorIdx = state.ColorIndexFor(string(userID))
+	}
+	if abbr == "" {
+		label := name
+		if label == "" {
+			label = string(userID)
+		}
+		abbr = state.AbbrFor(label)
+	}
+	return newMsgSender{
+		UserID:     userID,
+		Abbr:       abbr,
+		AvatarMXC:  avatarMXC,
+		ColorIndex: colorIdx,
+	}
+}
+
 func unreadMentionSenders(mentions []state.UnreadMention, limit int) []newMsgSender {
 	if len(mentions) == 0 || limit <= 0 {
 		return nil
 	}
-	seen := make(map[id.UserID]struct{}, limit)
+	seen := make(map[id.UserID]struct{}, min(len(mentions), limit))
 	out := make([]newMsgSender, 0, min(len(mentions), limit))
 	for _, m := range mentions {
 		if m.Sender == "" {
@@ -44,24 +63,7 @@ func unreadMentionSenders(mentions []state.UnreadMention, limit int) []newMsgSen
 			continue
 		}
 		seen[m.Sender] = struct{}{}
-		abbr := m.SenderAbbr
-		if abbr == "" {
-			name := m.SenderName
-			if name == "" {
-				name = string(m.Sender)
-			}
-			abbr = state.AbbrFor(name)
-		}
-		colorIdx := m.SenderColorIdx
-		if colorIdx == 0 && m.SenderName == "" && m.SenderAbbr == "" {
-			colorIdx = state.ColorIndexFor(string(m.Sender))
-		}
-		out = append(out, newMsgSender{
-			UserID:     m.Sender,
-			Abbr:       abbr,
-			AvatarMXC:  m.SenderAvatarMXC,
-			ColorIndex: colorIdx,
-		})
+		out = append(out, makeNewMsgSender(m.Sender, m.SenderName, m.SenderAbbr, m.SenderAvatarMXC, m.SenderColorIdx))
 		if len(out) >= limit {
 			break
 		}
@@ -73,10 +75,7 @@ func recentUnreadSenders(msgs []*state.Message, lastReadIdx int, selfID id.UserI
 	if len(msgs) == 0 || limit <= 0 {
 		return nil
 	}
-	start := lastReadIdx + 1
-	if start < 0 {
-		start = 0
-	}
+	start := max(lastReadIdx+1, 0)
 	if start >= len(msgs) {
 		return nil
 	}
@@ -91,28 +90,16 @@ func recentUnreadSenders(msgs []*state.Message, lastReadIdx int, selfID id.UserI
 			continue
 		}
 		seen[m.Sender] = struct{}{}
-		abbr := m.SenderAbbr
-		if abbr == "" {
-			abbr = state.AbbrFor(m.SenderName)
-		}
-		out = append(out, newMsgSender{
-			UserID:     m.Sender,
-			Abbr:       abbr,
-			AvatarMXC:  m.SenderAvatarMXC,
-			ColorIndex: m.SenderColorIdx,
-		})
+		out = append(out, makeNewMsgSender(m.Sender, m.SenderName, m.SenderAbbr, m.SenderAvatarMXC, m.SenderColorIdx))
 	}
 	return out
 }
 
-func formatNewMessagesLabel(msgs locales.Messages, count int) string {
-	return msgs.ChatNewMessages(count)
-}
-
 type unreadPresentation struct {
-	count    int
-	senders  []newMsgSender
-	mentions []state.UnreadMention
+	count          int
+	senders        []newMsgSender
+	mentions       []state.UnreadMention
+	mentionSenders []newMsgSender
 }
 
 func (a *App) chatUnreadPresentation(cx *core.Scope, currentRoom func() state.Room) func() unreadPresentation {
@@ -131,11 +118,15 @@ func (a *App) chatUnreadPresentation(cx *core.Scope, currentRoom func() state.Ro
 			}
 			if !preview {
 				out.mentions = st.UnreadMentionsLocked(rid)
+				out.mentionSenders = unreadMentionSenders(out.mentions, maxMentionAvatars)
 			}
 			return out
 		})
 	}, func(prev, next unreadPresentation) bool {
-		return prev.count == next.count && slices.Equal(prev.senders, next.senders) && slices.Equal(prev.mentions, next.mentions)
+		return prev.count == next.count &&
+			slices.Equal(prev.senders, next.senders) &&
+			slices.Equal(prev.mentions, next.mentions) &&
+			slices.Equal(prev.mentionSenders, next.mentionSenders)
 	}).Get
 }
 
@@ -168,8 +159,9 @@ func (a *App) jumpToNextUnreadMention(rid id.RoomID, mentions []state.UnreadMent
 	a.chatView.JumpToMessageWithSource(rid, target.EventID, "", jumpSourceMention)
 }
 
-func (a *App) chatPillAvatarStack(senders func() []newMsgSender, maxAvatars int) core.Node {
+func (a *App) chatPillAvatarStack(testID string, senders func() []newMsgSender, maxAvatars int, ringColor func() core.Color) core.Node {
 	return core.View{
+		TestID: testID,
 		Style: core.Style{
 			Direction:  core.Row,
 			AlignItems: core.AlignCenter,
@@ -178,7 +170,6 @@ func (a *App) chatPillAvatarStack(senders func() []newMsgSender, maxAvatars int)
 			core.Each(senders, func(s newMsgSender) id.UserID { return s.UserID }, func(itemCx *core.Scope, item func() newMsgSender, idxFn func() int) core.Node {
 				return core.View{
 					StyleFunc: func() core.Style {
-						p := a.roles()
 						idx := idxFn()
 						marginLeft := core.Points(0)
 						if idx > 0 {
@@ -191,7 +182,7 @@ func (a *App) chatPillAvatarStack(senders func() []newMsgSender, maxAvatars int)
 							Height:       core.Pt(uiPt(itemCx, 23)),
 							CornerRadius: uiPt(itemCx, 999),
 							BorderWidth:  uiPt(itemCx, 1.5),
-							BorderColor:  p.Accent,
+							BorderColor:  ringColor(),
 							Margin:       core.Edges{Left: marginLeft},
 							Overflow:     core.Hidden,
 						}
@@ -211,8 +202,43 @@ func (a *App) chatPillAvatarStack(senders func() []newMsgSender, maxAvatars int)
 	}
 }
 
-func (a *App) chatJumpPillStyle(cx *core.Scope, animated *core.AnimatedStyle, accent bool) core.Style {
+type chatPillTone uint8
+
+const (
+	chatPillNeutral chatPillTone = iota
+	chatPillTonal
+	chatPillAccent
+)
+
+type chatPillColors struct {
+	bg, hover, active core.Color
+	icon, text        core.Color
+	weight            core.FontWeight
+}
+
+func (t chatPillTone) colors(p theme.Roles) chatPillColors {
+	switch t {
+	case chatPillAccent:
+		return chatPillColors{
+			bg: p.Accent, hover: p.AccentHover, active: p.AccentPressed,
+			icon: p.OnAccent, text: p.OnAccent, weight: core.FontWeightBold,
+		}
+	case chatPillTonal:
+		return chatPillColors{
+			bg: p.Tonal, hover: p.Hover.Over(p.Tonal), active: p.Active.Over(p.Tonal),
+			icon: p.OnTonal, text: p.OnTonal, weight: core.FontWeightSemibold,
+		}
+	default:
+		return chatPillColors{
+			bg: p.Popover, hover: p.Fill, active: p.FillStrong,
+			icon: p.TextSecondary, text: p.Text, weight: core.FontWeightSemibold,
+		}
+	}
+}
+
+func (a *App) chatJumpPillStyle(cx *core.Scope, animated *core.AnimatedStyle, tone chatPillTone) core.Style {
 	p := a.roles()
+	c := tone.colors(p)
 	st := core.Style{
 		Height:         core.Pt(uiPt(cx, 36)),
 		Padding:        edgesXY(uiPt(cx, 13), 0),
@@ -221,35 +247,52 @@ func (a *App) chatJumpPillStyle(cx *core.Scope, animated *core.AnimatedStyle, ac
 		AlignItems:     core.AlignCenter,
 		JustifyContent: core.JustifyCenter,
 		Cursor:         core.CursorPointer,
+		Background:     c.bg,
+		Hover:          &core.Style{Background: c.hover},
+		Active:         &core.Style{Background: c.active},
 		Shadows:        []core.BoxShadow{{Offset: core.Point{Y: uiPt(cx, 4)}, Blur: uiPt(cx, 14), Color: p.Shadow}},
 		Animated:       animated,
 	}
-	if accent {
-		st.Background = p.Accent
-		st.Hover = &core.Style{Background: p.AccentHover}
-		st.Active = &core.Style{Background: p.AccentPressed}
-		return st
+	if tone == chatPillNeutral {
+		st.BorderWidth, st.BorderColor = 1, p.Border
+		return a.floatingNavigationStyle(cx, st)
 	}
-	st.Background = p.Popover
-	st.BorderWidth, st.BorderColor = 1, p.Border
-	st.Hover = &core.Style{Background: p.Fill}
-	st.Active = &core.Style{Background: p.FillStrong}
-	return a.floatingNavigationStyle(cx, st)
+	return st
+}
+
+// retainWhilePresent memoizes read while cx is present (and keep returns true),
+// freezing the last good snapshot so exit animations never flash empty or fallback chrome.
+func retainWhilePresent[T any](cx *core.Scope, read func() T, keep func(T) bool, eq func(T, T) bool) func() T {
+	last := core.Untracked(cx, read)
+	return core.NewMemoFunc(cx, func() T {
+		if cx.Present() {
+			if cur := read(); keep == nil || keep(cur) {
+				last = cur
+			}
+		}
+		return last
+	}, eq).Get
 }
 
 func (a *App) chatNewMessagesPill(cx *core.Scope, isFocused func() bool, unread func() unreadPresentation, newMessagesNotify func() bool) core.Node {
-	unreadMentions := func() []state.UnreadMention { return unread().mentions }
 	showUnreadMode := func() bool { return unread().count > 0 && !a.chatView.HasJumpedToUnread() }
-	hasMentions := func() bool { return len(unreadMentions()) > 0 }
-	// Highlight the pill only when the room's notification rules would announce
-	// its new messages, as the room list badge does.
-	bottomUsesAccent := func() bool { return showUnreadMode() && !hasMentions() && newMessagesNotify() }
+	hasMentions := func() bool { return len(unread().mentions) > 0 }
+	bottomTone := func() chatPillTone {
+		if !showUnreadMode() || hasMentions() {
+			return chatPillNeutral
+		}
+		if newMessagesNotify() {
+			return chatPillAccent
+		}
+		return chatPillTonal
+	}
 	pillsSuppressed := func() bool { return a.hasComposerTarget() && cx.Env().KeyboardHeight() > 0 }
 	showBack := func() bool { return !pillsSuppressed() && a.chatView.CanJumpBack() }
 	showMentions := func() bool { return !pillsSuppressed() && hasMentions() }
 	showBottom := func() bool {
 		return !pillsSuppressed() && (isFocused() || showUnreadMode() || a.chatView.IsAwayFromBottom())
 	}
+
 	return core.View{
 		StyleFunc: func() core.Style {
 			bottom := uiPt(cx, 12)
@@ -271,64 +314,44 @@ func (a *App) chatNewMessagesPill(cx *core.Scope, isFocused func() bool, unread 
 		},
 		Children: []core.Node{
 			animatedPresence(cx, showBack, floatingPillMotion(), func(backCx *core.Scope, animated *core.AnimatedStyle) core.Node {
-				backTooltip := func() string {
-					return formatJumpBackTooltip(locales.For(cx), a.chatView.JumpBackTop())
-				}
+				backTooltip := func() string { return formatJumpBackTooltip(locales.For(cx), a.chatView.JumpBackTop()) }
 				return core.View{
-					TestID:    "chat-jump-back-pill",
-					InertFunc: func() bool { return !backCx.Present() },
-					LabelFunc: backTooltip,
-					Tooltip:   a.tooltipFunc(backTooltip),
-					OnPress: func(core.PressEvent) {
-						a.chatView.JumpBack()
-					},
+					TestID:      "chat-jump-back-pill",
+					InertFunc:   func() bool { return !backCx.Present() },
+					LabelFunc:   backTooltip,
+					Tooltip:     a.tooltipFunc(backTooltip),
+					OnPress:     func(core.PressEvent) { a.chatView.JumpBack() },
 					OnLongPress: func(core.PressEvent) {},
 					StyleFunc: func() core.Style {
-						st := a.chatJumpPillStyle(backCx, animated, false)
+						st := a.chatJumpPillStyle(backCx, animated, chatPillNeutral)
 						st.Gap = uiPt(backCx, 7)
 						st.Transition = motionTransitionBg()
 						return st
 					},
 					Children: []core.Node{
-						core.Icon{
-							SVG: lucide.CornerUpLeft(),
-							Style: core.Style{
-								FontSize: uiPt(backCx, 14),
-								Color:    theme.ColorTextSecondary,
-							},
-						},
+						core.Icon{SVG: lucide.CornerUpLeft(), Style: core.Style{FontSize: uiPt(backCx, 14), Color: theme.ColorTextSecondary}},
 						core.Text{
 							ContentFunc: func() string { return locales.ChatJumpBack(cx) },
 							MaxLines:    1,
-							Style: core.Style{
-								FontSize:   uiPt(backCx, 13),
-								FontWeight: core.FontWeightSemibold,
-								Color:      theme.ColorText,
-							},
+							Style:       core.Style{FontSize: uiPt(backCx, 13), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
 						},
 					},
 				}
 			}),
 			animatedPresence(cx, showMentions, floatingPillMotion(), func(mentionCx *core.Scope, animated *core.AnimatedStyle) core.Node {
-				lastMentions := core.Untracked(mentionCx, unreadMentions)
-				liveMentions := func() []state.UnreadMention {
-					if mentionCx.Present() {
-						if cur := unreadMentions(); len(cur) > 0 {
-							lastMentions = cur
-						}
-					}
-					return lastMentions
+				type mentionSnapshot struct {
+					count   int
+					senders []newMsgSender
 				}
-				liveMentionSenders := func() []newMsgSender {
-					return unreadMentionSenders(liveMentions(), maxMentionAvatars)
-				}
-				liveShowMentionCount := func() bool {
-					ms := liveMentions()
-					return len(ms) > 0 && len(ms) > len(unreadMentionSenders(ms, maxMentionAvatars))
-				}
-				mentionTooltip := func() string {
-					return locales.ChatJumpToMention(cx, len(liveMentions()))
-				}
+				snap := retainWhilePresent(mentionCx,
+					func() mentionSnapshot {
+						u := unread()
+						return mentionSnapshot{count: len(u.mentions), senders: u.mentionSenders}
+					},
+					func(s mentionSnapshot) bool { return s.count > 0 },
+					func(a, b mentionSnapshot) bool { return a.count == b.count && slices.Equal(a.senders, b.senders) },
+				)
+				mentionTooltip := func() string { return locales.ChatJumpToMention(cx, snap().count) }
 				return core.View{
 					TestID:    "chat-mentions-pill",
 					InertFunc: func() bool { return !mentionCx.Present() },
@@ -336,52 +359,32 @@ func (a *App) chatNewMessagesPill(cx *core.Scope, isFocused func() bool, unread 
 					Tooltip:   a.tooltipFunc(mentionTooltip),
 					OnPress: func(core.PressEvent) {
 						if rid := a.selectedRoom.Get(); rid != "" {
-							a.jumpToNextUnreadMention(rid, unreadMentions())
+							a.jumpToNextUnreadMention(rid, unread().mentions)
 						}
 					},
 					OnLongPress: func(core.PressEvent) {},
-					Style: core.Style{
-						Height:         core.Pt(uiPt(mentionCx, 36)),
-						Padding:        edgesXY(uiPt(mentionCx, 13), 0),
-						CornerRadius:   uiPt(mentionCx, 999),
-						Background:     theme.ColorAccent,
-						Direction:      core.Row,
-						AlignItems:     core.AlignCenter,
-						JustifyContent: core.JustifyCenter,
-						Gap:            uiPt(mentionCx, 7),
-						Cursor:         core.CursorPointer,
-						Shadows:        []core.BoxShadow{{Offset: core.Point{Y: uiPt(mentionCx, 4)}, Blur: uiPt(mentionCx, 14), Color: theme.ColorShadow}},
-						Hover:          &core.Style{Background: theme.ColorAccentHover},
-						Active:         &core.Style{Background: theme.ColorAccentPressed},
-						Transition:     motionTransitionBg(),
-						Animated:       animated,
+					StyleFunc: func() core.Style {
+						st := a.chatJumpPillStyle(mentionCx, animated, chatPillAccent)
+						st.Gap = uiPt(mentionCx, 7)
+						st.Transition = motionTransitionBg()
+						return st
 					},
 					Children: []core.Node{
-						core.Icon{
-							SVG: lucide.AtSign(),
-							Style: core.Style{
-								FontSize: uiPt(mentionCx, 14),
-								Color:    theme.ColorOnAccent,
-							},
-						},
+						core.Icon{SVG: lucide.AtSign(), Style: core.Style{FontSize: uiPt(mentionCx, 14), Color: theme.ColorOnAccent}},
 						core.Show{
-							When: func() bool { return len(liveMentionSenders()) > 0 },
+							When: func() bool { return len(snap().senders) > 0 },
 							Then: func(*core.Scope) core.Node {
-								return a.chatPillAvatarStack(liveMentionSenders, maxMentionAvatars)
+								return a.chatPillAvatarStack("", func() []newMsgSender { return snap().senders }, maxMentionAvatars, func() core.Color { return a.roles().Accent })
 							},
 						},
 						core.Show{
-							When: liveShowMentionCount,
+							When: func() bool { s := snap(); return s.count > len(s.senders) },
 							Then: func(*core.Scope) core.Node {
 								return core.Text{
 									TestID:      "chat-mentions-pill-count",
-									ContentFunc: func() string { return strconv.Itoa(len(liveMentions())) },
+									ContentFunc: func() string { return strconv.Itoa(snap().count) },
 									MaxLines:    1,
-									Style: core.Style{
-										FontSize:   uiPt(mentionCx, 13),
-										FontWeight: core.FontWeightBold,
-										Color:      theme.ColorOnAccent,
-									},
+									Style:       core.Style{FontSize: uiPt(mentionCx, 13), FontWeight: core.FontWeightBold, Color: theme.ColorOnAccent},
 								}
 							},
 						},
@@ -390,28 +393,29 @@ func (a *App) chatNewMessagesPill(cx *core.Scope, isFocused func() bool, unread 
 			}),
 			animatedPresence(cx, showBottom, floatingPillMotion(), func(bottomCx *core.Scope, animated *core.AnimatedStyle) core.Node {
 				type bottomPillSnapshot struct {
-					accent     bool
+					tone       chatPillTone
 					unreadMode bool
 					isFocused  bool
 					count      int
 					senders    []newMsgSender
 				}
-				capture := func() bottomPillSnapshot {
-					return bottomPillSnapshot{
-						accent:     bottomUsesAccent(),
-						unreadMode: showUnreadMode(),
-						isFocused:  isFocused(),
-						count:      unread().count,
-						senders:    unread().senders,
-					}
-				}
-				last := core.Untracked(bottomCx, capture)
-				snap := func() bottomPillSnapshot {
-					if bottomCx.Present() && showBottom() {
-						last = capture()
-					}
-					return last
-				}
+				snap := retainWhilePresent(bottomCx,
+					func() bottomPillSnapshot {
+						u := unread()
+						return bottomPillSnapshot{
+							tone:       bottomTone(),
+							unreadMode: showUnreadMode(),
+							isFocused:  isFocused(),
+							count:      u.count,
+							senders:    u.senders,
+						}
+					},
+					func(bottomPillSnapshot) bool { return showBottom() },
+					func(a, b bottomPillSnapshot) bool {
+						return a.tone == b.tone && a.unreadMode == b.unreadMode && a.isFocused == b.isFocused &&
+							a.count == b.count && slices.Equal(a.senders, b.senders)
+					},
+				)
 				bottomLabel := func() string {
 					s := snap()
 					if s.unreadMode {
@@ -441,7 +445,7 @@ func (a *App) chatNewMessagesPill(cx *core.Scope, isFocused func() bool, unread 
 					},
 					OnLongPress: func(core.PressEvent) {},
 					StyleFunc: func() core.Style {
-						st := a.chatJumpPillStyle(bottomCx, animated, snap().accent)
+						st := a.chatJumpPillStyle(bottomCx, animated, snap().tone)
 						st.Gap = uiPt(bottomCx, 8)
 						st.Transition = motionTransitionFloatingPill()
 						return st
@@ -450,34 +454,28 @@ func (a *App) chatNewMessagesPill(cx *core.Scope, isFocused func() bool, unread 
 						core.Icon{
 							SVG: lucide.ArrowDown(),
 							StyleFunc: func() core.Style {
-								p := a.roles()
-								c := p.TextSecondary
-								if snap().accent {
-									c = p.OnAccent
-								}
 								return core.Style{
 									FontSize: uiPt(bottomCx, 14),
-									Color:    c,
+									Color:    snap().tone.colors(a.roles()).icon,
 								}
 							},
 						},
-						// Half-overlapped avatars of up to 6 recent active users (only when unread > 0 and no @ pill)
 						core.Show{
-							When: func() bool { s := snap(); return s.accent && len(s.senders) > 0 },
+							When: func() bool { s := snap(); return s.tone != chatPillNeutral && len(s.senders) > 0 },
 							Then: func(*core.Scope) core.Node {
-								return core.View{
-									TestID: "chat-new-messages-avatars",
-									Children: []core.Node{
-										a.chatPillAvatarStack(func() []newMsgSender { return snap().senders }, maxNewMsgAvatars),
-									},
-								}
+								return a.chatPillAvatarStack(
+									"chat-new-messages-avatars",
+									func() []newMsgSender { return snap().senders },
+									maxNewMsgAvatars,
+									func() core.Color { return snap().tone.colors(a.roles()).bg },
+								)
 							},
 						},
 						core.Text{
 							ContentFunc: func() string {
 								s := snap()
 								if s.unreadMode {
-									return formatNewMessagesLabel(locales.For(cx), s.count)
+									return locales.ChatNewMessages(cx, s.count)
 								}
 								if s.isFocused {
 									return locales.ChatJumpToLatest(cx)
@@ -486,18 +484,11 @@ func (a *App) chatNewMessagesPill(cx *core.Scope, isFocused func() bool, unread 
 							},
 							MaxLines: 1,
 							StyleFunc: func() core.Style {
-								p := a.roles()
-								if snap().accent {
-									return core.Style{
-										FontSize:   uiPt(bottomCx, 13),
-										FontWeight: core.FontWeightBold,
-										Color:      p.OnAccent,
-									}
-								}
+								c := snap().tone.colors(a.roles())
 								return core.Style{
 									FontSize:   uiPt(bottomCx, 13),
-									FontWeight: core.FontWeightSemibold,
-									Color:      p.Text,
+									FontWeight: c.weight,
+									Color:      c.text,
 								}
 							},
 						},
@@ -520,15 +511,7 @@ func (a *App) chatTypingStrip(cx *core.Scope, animated *core.AnimatedStyle, typi
 	// Overlaid at the bottom of chatTimeline only while someone is typing, so
 	// the reserved band stays transparent and click-through when idle with zero
 	// layout shift when typing state toggles.
-	lastText := core.Untracked(cx, typingText)
-	shownText := func() string {
-		if cx.Present() {
-			if t := typingText(); t != "" {
-				lastText = t
-			}
-		}
-		return lastText
-	}
+	shownText := retainWhilePresent(cx, typingText, func(s string) bool { return s != "" }, func(a, b string) bool { return a == b })
 	dots := make([]core.Node, 3)
 	for i := range dots {
 		delay := time.Duration(i) * 180 * time.Millisecond

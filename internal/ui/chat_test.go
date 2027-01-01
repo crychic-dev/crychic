@@ -449,11 +449,14 @@ func TestNewMessagesPillHighlightFollowsNotifyPolicy(t *testing.T) {
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 640))
 	app.Advance(0)
 
-	accent, popover := a.roles().Accent, a.roles().Popover
+	accent, tonal := a.roles().Accent, a.roles().Tonal
 	check := func(name string, want core.Color) {
 		t.Helper()
 		if got := app.Find("id:chat-new-messages-pill").Style.Background; got != want {
 			t.Fatalf("%s: new messages pill background = %v, want %v", name, got, want)
+		}
+		if len(app.Query("id:chat-new-messages-avatars")) == 0 {
+			t.Fatalf("%s: expected sender avatars visible in unread pill", name)
 		}
 	}
 	check("notifying room", accent)
@@ -461,12 +464,12 @@ func TestNewMessagesPillHighlightFollowsNotifyPolicy(t *testing.T) {
 	st.WithLock(func(s *state.Store) { s.Rooms[rid].NotifyLevel = state.RoomNotifyMute })
 	a.NotifyStateChanged()
 	app.Advance(0)
-	check("muted room", popover)
+	check("muted room", tonal)
 
 	st.WithLock(func(s *state.Store) { s.Rooms[rid].NotifyLevel = state.RoomNotifyMentions })
 	a.NotifyStateChanged()
 	app.Advance(0)
-	check("mentions-only room", popover)
+	check("mentions-only room", tonal)
 
 	st.WithLock(func(s *state.Store) {
 		s.Rooms[rid].NotifyLevel = state.RoomNotifyDefault
@@ -474,13 +477,13 @@ func TestNewMessagesPillHighlightFollowsNotifyPolicy(t *testing.T) {
 	})
 	a.NotifyStateChanged()
 	app.Advance(0)
-	check("push rules do not notify", popover)
+	check("push rules do not notify", tonal)
 
 	st.WithLock(func(s *state.Store) { s.Rooms[rid].UnreadNotifs = 10 })
 	a.setRoomNotifyOverride(rid, config.RoomNotifyOff)
 	a.NotifyStateChanged()
 	app.Advance(0)
-	check("device notifications off", popover)
+	check("device notifications off", tonal)
 
 	a.setRoomNotifyOverride(rid, config.RoomNotifyFollow)
 	a.NotifyStateChanged()
