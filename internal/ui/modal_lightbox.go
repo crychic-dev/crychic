@@ -975,9 +975,9 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 					return a.adwIconButtonFunc(cx, lucide.Pencil, func() string { return locales.ModalEditImage(cx) }, nil, enterEditMode)
 				},
 			},
-			// Mobile uses the stage's pinch gesture instead of toolbar zoom controls.
+			// Mobile layout uses the stage's pinch gesture instead of toolbar zoom controls.
 			core.Show{
-				When: func() bool { return actions.Get().zoom && !isMobilePlatform(cx) },
+				When: func() bool { return actions.Get().zoom && !a.isMobileLayout() },
 				Then: func(cx *core.Scope) core.Node {
 					return core.Group{
 						a.adwIconButtonFunc(cx, lucide.ZoomOut, func() string { return locales.ModalZoomOut(cx) }, nil, func() {
