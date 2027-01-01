@@ -131,8 +131,8 @@ func TestCallPresentationSingleWatch(t *testing.T) {
 	h.checkVideo(t, h.main, embeddedStage, rtc.VideoPresentationStage)
 	h.main.BlurWindow()
 	h.post(func() { h.a.deselectRoom() })
-	if !h.main.Exists("id:call-dock-preview") {
-		t.Fatal("blur or room switch hid dock")
+	if h.a.presentation.pip.Get() != nil || !h.main.Exists("id:call-dock-preview") {
+		t.Fatal("blur or room switch opened PiP or hid dock")
 	}
 	h.checkVideo(t, h.main, sidebarDock, rtc.VideoPresentationDock)
 	h.main.Press("id:call-dock-preview")
@@ -140,10 +140,31 @@ func TestCallPresentationSingleWatch(t *testing.T) {
 	h.main.Press("id:call-stage-detach")
 	stage := h.surface(t, "call-window")
 	h.checkVideo(t, stage, detachedStage, rtc.VideoPresentationStage)
+	h.minimize(true)
+	if h.a.presentation.pip.Get() != nil {
+		t.Fatal("PiP over visible stage")
+	}
 	stage.Close()
 	h.app.Settle()
+	h.checkVideo(t, h.surface(t, "call-panel"), floatingPiP, rtc.VideoPresentationPiP)
+	h.minimize(false)
 	h.checkVideo(t, h.main, sidebarDock, rtc.VideoPresentationDock)
 	if h.media.opens != 1 {
 		t.Fatalf("%d subscriptions during handoff", h.media.opens)
+	}
+}
+
+func TestCallPresentationStaleControls(t *testing.T) {
+	h := desktopCall(t)
+	a := h.a
+	var stale func()
+	h.post(func() { stale = a.callAction(a.cx, a.stopSharing) })
+	h.minimize(true)
+	old := a.presentation.pip.Get()
+	h.change(func(s *state.ActiveCall) { s.InstanceID++ })
+	next := a.presentation.pip.Get()
+	h.post(func() { stale(); a.presentation.dismissPiP(old, 41); a.presentation.detach(41); a.returnToCall(41) })
+	if old == nil || !old.Closed() || next == nil || next.Closed() || h.media.stops != 0 || a.presentation.detached.Get() != nil {
+		t.Fatal("old controls touched the new call")
 	}
 }

@@ -293,6 +293,9 @@ func (a *App) renderCallStreamSurface(cx *core.Scope, stream callStreamKey, targ
 			Style:      core.Style{Width: core.Pct(100), Height: core.Pct(100)},
 		}
 	}
+	if target == floatingPiP {
+		return nil
+	}
 	var width, height int
 	for _, s := range a.activeCall.GetUntracked().Streams {
 		if s.ID == stream.ID {

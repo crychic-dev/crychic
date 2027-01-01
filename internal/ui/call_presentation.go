@@ -21,6 +21,17 @@ const (
 	embeddedStage
 	sidebarDock
 	detachedStage
+	floatingPiP
+)
+
+type shareProtection uint8
+
+const (
+	unshared shareProtection = iota
+	requesting
+	verifiedExcluded
+	unverified
+	shareEnded
 )
 
 type callVideoWatch interface {
@@ -50,18 +61,23 @@ type CallPresentationCoordinator struct {
 	media                  callMediaControls
 	target                 *core.Memo[callVideoTarget]
 	mainMounted, minimized *core.Signal[bool]
-	detached               *core.Signal[*desktop.Window]
+	detached, pip          *core.Signal[*desktop.Window]
 	instance               uint64
-	subscribe              func(callStreamKey, rtc.VideoDemand) callVideoWatch
-	videos                 map[callStreamKey]*callVideoBinding
+	protection             shareProtection
+	pipDismissed           bool
+	// ExcludeFromCapture is only a request. No current backend confirms it
+	// for the actual capture session and floating window.
+	captureExcluded func(uint64) bool
+	subscribe       func(callStreamKey, rtc.VideoDemand) callVideoWatch
+	videos          map[callStreamKey]*callVideoBinding
 }
 
 func (a *App) initCallPresentation(cx *core.Scope) {
 	p := &CallPresentationCoordinator{
 		app: a, media: a.calls,
 		mainMounted: core.NewSignal(cx, false), minimized: core.NewSignal(cx, false),
-		detached: core.NewSignal[*desktop.Window](cx, nil),
-		videos:   make(map[callStreamKey]*callVideoBinding),
+		detached: core.NewSignal[*desktop.Window](cx, nil), pip: core.NewSignal[*desktop.Window](cx, nil),
+		videos: make(map[callStreamKey]*callVideoBinding),
 		subscribe: func(key callStreamKey, d rtc.VideoDemand) callVideoWatch {
 			if watch := a.calls.WatchVideo(key.instance, key.ID, "presentation", d); watch != nil {
 				return watch
@@ -73,7 +89,8 @@ func (a *App) initCallPresentation(cx *core.Scope) {
 	p.target = core.NewMemo(cx, p.videoTarget)
 	core.Watch(cx, func() presentationState {
 		st := a.activeCall.Get()
-		return presentationState{instance: st.InstanceID, active: st.Active()}
+		return presentationState{instance: st.InstanceID, active: st.Active(), pending: st.ScreenPending, sharing: st.ScreenSharing,
+			minimized: p.minimized.Get(), detached: p.detachedVisible(), remote: a.callPrimaryStream.Get().ID != "", desktop: desktop.IsAvailable(cx)}
 	}, p.sync)
 }
 
@@ -89,7 +106,7 @@ func (p *CallPresentationCoordinator) detachedVisible() bool {
 }
 
 func (p *CallPresentationCoordinator) externalStage() bool {
-	return p != nil && p.detachedVisible()
+	return p != nil && (p.detachedVisible() || p.pip.Get() != nil)
 }
 
 func (p *CallPresentationCoordinator) videoTarget() callVideoTarget {
@@ -100,6 +117,9 @@ func (p *CallPresentationCoordinator) videoTarget() callVideoTarget {
 	}
 	if p.detachedVisible() {
 		return detachedStage
+	}
+	if p.pip.Get() != nil {
+		return floatingPiP
 	}
 	if !p.mainMounted.Get() || p.minimized.Get() || !a.visible() {
 		return noCallVideo
@@ -114,8 +134,8 @@ func (p *CallPresentationCoordinator) videoTarget() callVideoTarget {
 }
 
 type presentationState struct {
-	instance uint64
-	active   bool
+	instance                                                       uint64
+	active, pending, sharing, minimized, detached, remote, desktop bool
 }
 
 func (p *CallPresentationCoordinator) sync(s presentationState) {
@@ -126,10 +146,35 @@ func (p *CallPresentationCoordinator) sync(s presentationState) {
 			}
 		}
 		p.instance = s.instance
+		p.protection = unshared
+		p.pipDismissed = false
+		p.closePiP()
 		if w := p.detached.GetUntracked(); w != nil {
 			p.detached.Set(nil)
 			w.Close()
 		}
+	}
+	if !s.active || !s.desktop || p.app.quitting {
+		return
+	}
+	if !s.minimized {
+		p.pipDismissed = false
+	}
+	switch {
+	case s.pending:
+		p.protection = requesting
+	case s.sharing:
+		p.protection = unverified
+		if p.captureExcluded != nil && p.captureExcluded(s.instance) {
+			p.protection = verifiedExcluded
+		}
+	case p.protection != unshared:
+		p.protection = shareEnded
+	}
+	if !s.minimized || !s.remote || s.detached || p.pipDismissed || p.protection == requesting || p.protection == unverified {
+		p.closePiP()
+	} else if p.pip.GetUntracked() == nil {
+		p.openPiP(s.instance)
 	}
 }
 

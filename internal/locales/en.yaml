@@ -3380,6 +3380,10 @@ callRestoreStage: Split with chat
 callDetach: Open call in new window
 callDock: Move call back to chat
 callReturn: Return to call
+callPanelSize: Change window size
+callPanelCollapse: Hide video
+callPanelExpand: Show video
+callPanelHide: Hide floating window
 callResizeStage: Resize call area
 callLayoutGrid: Grid view
 callLayoutSpotlight: Spotlight view

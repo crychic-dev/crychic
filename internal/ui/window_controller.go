@@ -18,6 +18,7 @@ const (
 	secondaryWindow
 	chatWindow
 	callWindow
+	panelWindow
 )
 
 // WindowController owns presentation for one mounted window, including
@@ -102,6 +103,9 @@ func (a *App) mountWindow(cx *core.Scope, role windowRole) *WindowController {
 		a.rootCx = root
 		a.scopeMu.Unlock()
 		a.trackWindowFrame(cx)
+	}
+	if role == panelWindow {
+		return w
 	}
 	a.windows.Set(w)
 	if role != mainWindow {

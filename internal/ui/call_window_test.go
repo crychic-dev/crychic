@@ -67,6 +67,23 @@ func TestCallWindowIndependentStage(t *testing.T) {
 	}
 }
 
+func TestCallWindowMinimizedReturn(t *testing.T) {
+	h := desktopCall(t)
+	h.main.Press("id:call-stage-detach")
+	stage := h.surface(t, "call-window")
+	h.minimize(true)
+	h.app.SetWindowEnvironment("Standup", func(e *core.Environment) { e.Minimized = true })
+	pip := h.surface(t, "call-panel")
+	h.checkVideo(t, pip, floatingPiP, rtc.VideoPresentationPiP)
+	before := len(stage.Window())
+	pip.Press("id:call-panel-body")
+	if len(stage.Window()) <= before {
+		t.Fatal("return did not focus the detached stage")
+	}
+	h.app.SetWindowEnvironment("Standup", func(e *core.Environment) { e.Minimized = false })
+	h.checkVideo(t, stage, detachedStage, rtc.VideoPresentationStage)
+}
+
 func TestCallWindowLastClosePreservesCall(t *testing.T) {
 	h := desktopCall(t)
 	h.app.SetTrayVisible("index:0", false)

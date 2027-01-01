@@ -3057,6 +3057,10 @@ callRestoreStage: 与聊天分屏显示
 callDetach: 在新窗口中打开通话
 callDock: 将通话移回聊天窗口
 callReturn: 返回通话
+callPanelSize: 调整窗口大小
+callPanelCollapse: 收起视频
+callPanelExpand: 展开视频
+callPanelHide: 隐藏悬浮窗
 callResizeStage: 调整通话区域高度
 callLayoutGrid: 网格视图
 callLayoutSpotlight: 聚焦视图
