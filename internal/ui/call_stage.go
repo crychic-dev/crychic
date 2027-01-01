@@ -5,7 +5,6 @@ package ui
 
 import (
 	"fmt"
-	"image"
 	"math"
 	"slices"
 
@@ -282,39 +281,16 @@ func (a *App) activeRoomCallTiles(roomID id.RoomID) []callTile {
 	return buildCallTiles(rc, st, selfUser, selfName, selfAvatar)
 }
 
-func (a *App) renderCallStreamSurface(cx *core.Scope, stream callStreamKey, consumer string, demand rtc.VideoDemand) core.Node {
-	if a.calls != nil {
-		id := fmt.Sprintf("%d:%s", a.windowID, consumer)
-		watch := a.calls.WatchVideo(stream.instance, stream.ID, id, demand)
-		if watch != nil {
-			cx.Effect(func() {
-				demand.Visible = a.visible() && !a.minimized() && cx.Env().Lifecycle() != core.LifecycleBackground
-				// A folded-away stage stays mounted even when the dock takes over.
-				if demand.Kind == rtc.VideoPresentationStage || demand.Kind == rtc.VideoPresentationThumbnail {
-					demand.Visible = demand.Visible && a.stagePane() != nil && (!a.isSinglePane() || a.activePane.Get() == paneChat)
-				}
-				watch.SetDemand(demand)
-			})
-			frame := core.NewSignal[*image.RGBA](cx, watch.Frame())
-			done := make(chan struct{})
-			cx.Cleanup(func() { close(done); watch.Close() })
-			go func() {
-				for {
-					select {
-					case <-done:
-						return
-					case <-watch.Changed():
-						posted := make(chan struct{})
-						cx.Post(func() { defer close(posted); frame.Set(watch.Frame()) })
-						select {
-						case <-done:
-							return
-						case <-posted:
-						}
-					}
-				}
-			}()
-			return core.Image{TestID: "call-stream-surface-" + stream.ID, SourceFunc: func() core.ImageSource { return core.ImageSource{Pixels: frame.Get(), Frozen: true} }, ResizeMode: core.Contain, Style: core.Style{Width: core.Pct(100), Height: core.Pct(100)}}
+func (a *App) renderCallStreamSurface(cx *core.Scope, stream callStreamKey, target callVideoTarget, demand rtc.VideoDemand) core.Node {
+	if a.presentation.target.Get() != target || cx.Env().Lifecycle() == core.LifecycleBackground {
+		return nil
+	}
+	if frame := a.presentation.bindVideo(cx, stream, target, demand); frame != nil {
+		return core.Image{
+			TestID:     "call-stream-surface-" + stream.ID,
+			SourceFunc: func() core.ImageSource { return core.ImageSource{Pixels: frame.Get(), Frozen: true} },
+			ResizeMode: core.Contain,
+			Style:      core.Style{Width: core.Pct(100), Height: core.Pct(100)},
 		}
 	}
 	var width, height int
@@ -420,13 +396,14 @@ func (a *App) callStageHeader(cx *core.Scope, roomID func() id.RoomID, tiles fun
 									return locales.CallLayoutSpotlight(cx)
 								},
 								nil,
-								func() { a.toggleCallLayout(tiles()) },
+								a.callAction(cx, func() { a.toggleCallLayout(tiles()) }),
 							)
 							btn.TestID = "call-stage-layout-toggle"
 							return btn
 						},
 					},
-					core.Show{When: func() bool { return !a.tabletopStage() }, Then: func(cx *core.Scope) core.Node {
+					a.callWindowButtons(cx),
+					core.Show{When: func() bool { return a.role != callWindow && !a.tabletopStage() }, Then: func(cx *core.Scope) core.Node {
 						expanded := func() bool { return a.callStage.Get() == callStageExpanded }
 						btn := a.adwIconButtonFunc(cx,
 							func() *core.SVG {
@@ -442,17 +419,20 @@ func (a *App) callStageHeader(cx *core.Scope, roomID func() id.RoomID, tiles fun
 								return locales.CallExpandStage(cx)
 							},
 							expanded,
-							a.toggleExpandCallStage,
+							a.callAction(cx, a.toggleExpandCallStage),
 						)
 						btn.TestID = "call-stage-expand"
 						return btn
 					}},
 					func() core.Node {
+						if a.role == callWindow {
+							return nil
+						}
 						btn := a.adwIconButtonFunc(cx,
 							lucide.ChevronUp,
 							func() string { return locales.CallHideStage(cx) },
 							nil,
-							func() { a.callStage.Set(callStageCollapsed) },
+							a.callAction(cx, func() { a.callStage.Set(callStageCollapsed) }),
 						)
 						btn.TestID = "call-stage-collapse"
 						return btn
@@ -484,6 +464,7 @@ func (a *App) callAudioParticipantView(cx *core.Scope, item func() callTile, den
 	level := speakingRing(cx, func() bool {
 		return a.activeCall.Get().Speaking[item().MemberID]
 	})
+	instance := a.activeCall.GetUntracked().InstanceID
 	tileLabel := func() string { return a.callTileDisplayName(cx, item()) }
 
 	user := func() id.UserID { return item().UserID }
@@ -491,8 +472,11 @@ func (a *App) callAudioParticipantView(cx *core.Scope, item func() callTile, den
 		TestID:    "call-tile-" + core.Untracked(cx, item).ID,
 		LabelFunc: tileLabel,
 		OnPress: func(e core.PressEvent) {
+			if !a.currentCall(instance) {
+				return
+			}
 			t := item()
-			if e.Clicks == 2 {
+			if e.Clicks == 2 && a.role != callWindow {
 				a.toggleExpandCallStage()
 				return
 			}
@@ -591,6 +575,7 @@ func (a *App) callMediaTileView(cx *core.Scope, overlay *callStageOverlay, item 
 		id := item().ID
 		return id != "" && a.callPinnedTile.Get() == id
 	}
+	instance := a.activeCall.GetUntracked().InstanceID
 	tileLabel := func() string { return a.callTileDisplayName(cx, item()) }
 	stream := core.NewMemo(cx, func() callStreamKey {
 		s := item().Stream
@@ -605,10 +590,10 @@ func (a *App) callMediaTileView(cx *core.Scope, overlay *callStageOverlay, item 
 	}
 
 	user := func() id.UserID { return item().UserID }
-	togglePin := func() {
+	togglePin := a.callAction(cx, func() {
 		overlay.show()
 		a.togglePinCallTile(item().ID)
-	}
+	})
 	t0 := core.Untracked(cx, item)
 	return a.callPeerAudioMenu(cx, user, t0.Own || t0.Kind == callTileScreen, style, core.View{
 		TestID:    "call-tile-" + t0.ID,
@@ -620,8 +605,11 @@ func (a *App) callMediaTileView(cx *core.Scope, overlay *callStageOverlay, item 
 			hovered.Set(false)
 		},
 		OnPress: func(e core.PressEvent) {
+			if !a.currentCall(instance) {
+				return
+			}
 			switch {
-			case e.Clicks == 2:
+			case e.Clicks == 2 && a.role != callWindow:
 				overlay.show()
 				a.toggleExpandCallStage()
 			case filmstrip || !overlay.floating():
@@ -650,10 +638,14 @@ func (a *App) callMediaTileView(cx *core.Scope, overlay *callStageOverlay, item 
 			// keeps watching the previous stream.
 			core.Dynamic(func(cx *core.Scope) core.Node {
 				if key := stream.Get(); key.ID != "" {
-					if filmstrip {
-						return a.renderCallStreamSurface(cx, key, "thumbnail", rtc.VideoDemand{Kind: rtc.VideoPresentationThumbnail, MaxWidth: 320, MaxHeight: 180})
+					target := embeddedStage
+					if a.role == callWindow {
+						target = detachedStage
 					}
-					return a.renderCallStreamSurface(cx, key, "stage", rtc.VideoDemand{Kind: rtc.VideoPresentationStage, MaxWidth: 1920, MaxHeight: 1080})
+					if filmstrip {
+						return a.renderCallStreamSurface(cx, key, target, rtc.VideoDemand{Kind: rtc.VideoPresentationThumbnail, MaxWidth: 320, MaxHeight: 180})
+					}
+					return a.renderCallStreamSurface(cx, key, target, rtc.VideoDemand{Kind: rtc.VideoPresentationStage, MaxWidth: 1920, MaxHeight: 1080})
 				}
 				return core.View{
 					StyleFunc: func() core.Style {
@@ -803,10 +795,13 @@ func (a *App) roomCallStage(cx *core.Scope) core.Node {
 	return core.Show{
 		// Keep the stage mounted in its holder even while its conversation is folded away.
 		When: func() bool {
+			if a.role == callWindow {
+				return a.activeCall.Get().Active()
+			}
 			p := a.splitPane()
 			return a.hasRoomStage() || p != nil && p.ui.hasRoomStage()
 		},
-		Then: func(cx *core.Scope) core.Node {
+		Then: a.callContent(func(cx *core.Scope) core.Node {
 			tilesMemo := core.NewMemoFunc(cx, func() []callTile {
 				return a.activeRoomCallTiles(roomID())
 			}, slices.Equal[[]callTile])
@@ -865,7 +860,7 @@ func (a *App) roomCallStage(cx *core.Scope) core.Node {
 						BorderColor: p.Hairline,
 						Overflow:    core.Hidden,
 					}
-					if a.tabletopStage() || a.callStage.Get() == callStageExpanded {
+					if a.role == callWindow || a.tabletopStage() || a.callStage.Get() == callStageExpanded {
 						st.FlexGrow = 1
 						st.MinHeight = core.Pt(0)
 						st.Borders = core.Edges{}
@@ -1026,7 +1021,7 @@ func (a *App) roomCallStage(cx *core.Scope) core.Node {
 					},
 				},
 			}
-		},
+		}),
 	}
 }
 
@@ -1038,17 +1033,23 @@ func (a *App) callStageResizeHandle(cx *core.Scope) core.Node {
 		When: func() bool {
 			return a.stagePane() == a && !a.tabletopStage() && a.callStage.Get() == callStageDocked
 		},
-		Then: func(cx *core.Scope) core.Node {
+		Then: a.callContent(func(cx *core.Scope) core.Node {
+			instance := a.activeCall.GetUntracked().InstanceID
+			resize := func(d core.Points) {
+				if !cx.Disposed() && a.currentCall(instance) {
+					a.setCallStageHeight(cx, start+d)
+				}
+			}
 			return base.ResizeHandle{
 				Axis:          base.Vertical,
 				Thickness:     uiPt(cx, 6),
 				Label:         locales.CallResizeStage(cx),
 				TestID:        "call-stage-resize",
 				OnStateChange: a.resizeHandleState(hovered),
-				OnDragStart:   func() { start = a.clampedCallStageHeight(cx) },
-				OnDragMove:    func(d core.Points) { a.setCallStageHeight(cx, start+d) },
-				OnDragEnd:     func(d core.Points) { a.setCallStageHeight(cx, start+d) },
-				OnDoublePress: a.resetCallStageHeight,
+				OnDragStart:   a.callAction(cx, func() { start = a.clampedCallStageHeight(cx) }),
+				OnDragMove:    resize,
+				OnDragEnd:     resize,
+				OnDoublePress: a.callAction(cx, a.resetCallStageHeight),
 				StyleFunc: func() core.Style {
 					p := a.roles()
 					h := core.Points(1)
@@ -1064,6 +1065,6 @@ func (a *App) callStageResizeHandle(cx *core.Scope) core.Node {
 					}
 				},
 			}
-		},
+		}),
 	}
 }

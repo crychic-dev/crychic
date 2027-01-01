@@ -3052,6 +3052,9 @@ callShowStage: 通話を表示
 callHideStage: 通話を折りたたむ
 callExpandStage: 通話ビューを展開
 callRestoreStage: チャットと分割表示
+callDetach: 通話を新しいウィンドウで開く
+callDock: 通話をチャットに戻す
+callReturn: 通話に戻る
 callResizeStage: 通話エリアのサイズを変更
 callLayoutGrid: グリッド表示
 callLayoutSpotlight: スポットライト表示

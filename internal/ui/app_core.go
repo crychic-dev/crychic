@@ -39,6 +39,7 @@ type AppCore struct {
 	panes      map[string]*ChatPane
 	writers    composerOwnership
 	callUIState
+	presentation *CallPresentationCoordinator
 	transferState
 	voicePlay     *voicePlayer
 	activity      inputActivity

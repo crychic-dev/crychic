@@ -251,9 +251,9 @@ func (c *Controller) LeaveInstance(id uint64) {
 }
 
 // Dismiss clears a failed call's state.
-func (c *Controller) Dismiss() {
+func (c *Controller) Dismiss(instanceID uint64) {
 	c.mu.Lock()
-	if c.st.Phase != state.CallFailed {
+	if c.st.InstanceID != instanceID || c.st.Phase != state.CallFailed {
 		c.mu.Unlock()
 		return
 	}
@@ -267,9 +267,16 @@ func (c *Controller) current() *call {
 	return c.call
 }
 
+func (c *Controller) currentInstance(id uint64) *call {
+	if k := c.current(); k != nil && k.instanceID == id {
+		return k
+	}
+	return nil
+}
+
 // SetMuted mutes or unmutes the microphone.
-func (c *Controller) SetMuted(muted bool) {
-	if k := c.current(); k != nil {
+func (c *Controller) SetMuted(instanceID uint64, muted bool) {
+	if k := c.currentInstance(instanceID); k != nil {
 		k.setMuted(muted)
 		c.update(k, func(st *state.ActiveCall) { st.Muted = muted })
 	}
@@ -283,16 +290,16 @@ func (c *Controller) SetPeerVolume(user id.UserID, volume float32) { c.mix.setVo
 func (c *Controller) SetPeerAutoLevel(on bool) { c.mix.noAutoLevel.Store(!on) }
 
 // SetPushToTalk switches between voice activity and push to talk.
-func (c *Controller) SetPushToTalk(on bool) {
-	if k := c.current(); k != nil {
+func (c *Controller) SetPushToTalk(instanceID uint64, on bool) {
+	if k := c.currentInstance(instanceID); k != nil {
 		k.setMuted(true)
 		c.update(k, func(st *state.ActiveCall) { st.PushToTalk, st.Talking, st.Muted = on, false, true })
 	}
 }
 
 // SetTalking opens or closes the microphone while push to talk is on.
-func (c *Controller) SetTalking(talking bool) {
-	k := c.current()
+func (c *Controller) SetTalking(instanceID uint64, talking bool) {
+	k := c.currentInstance(instanceID)
 	if k == nil || !c.State().PushToTalk {
 		return
 	}
@@ -301,8 +308,8 @@ func (c *Controller) SetTalking(talking bool) {
 }
 
 // SetDevices switches audio devices; the session reopens, so this blocks.
-func (c *Controller) SetDevices(cx *core.Scope, prefs AudioPrefs) error {
-	k := c.current()
+func (c *Controller) SetDevices(cx *core.Scope, instanceID uint64, prefs AudioPrefs) error {
+	k := c.currentInstance(instanceID)
 	if k == nil {
 		return nil
 	}
@@ -311,8 +318,8 @@ func (c *Controller) SetDevices(cx *core.Scope, prefs AudioPrefs) error {
 
 // SetOutputRoute picks where the call plays on a phone, as long as it runs;
 // the session's routing blocks until the system answers.
-func (c *Controller) SetOutputRoute(route voice.OutputRoute) error {
-	k := c.current()
+func (c *Controller) SetOutputRoute(instanceID uint64, route voice.OutputRoute) error {
+	k := c.currentInstance(instanceID)
 	if k == nil {
 		return nil
 	}

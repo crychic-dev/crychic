@@ -3377,6 +3377,9 @@ callShowStage: Show call
 callHideStage: Collapse call
 callExpandStage: Expand call view
 callRestoreStage: Split with chat
+callDetach: Open call in new window
+callDock: Move call back to chat
+callReturn: Return to call
 callResizeStage: Resize call area
 callLayoutGrid: Grid view
 callLayoutSpotlight: Spotlight view

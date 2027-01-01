@@ -93,8 +93,8 @@ func (v *videoCapture) feedback(p rtcp.Packet) {
 }
 
 // StopVideo cancels active local camera or screen capture without starting one.
-func (c *Controller) StopVideo(kind state.CallStreamKind) {
-	k := c.current()
+func (c *Controller) StopVideo(instanceID uint64, kind state.CallStreamKind) {
+	k := c.currentInstance(instanceID)
 	if k == nil || (kind != state.CallStreamCamera && kind != state.CallStreamScreen) {
 		return
 	}
@@ -107,8 +107,8 @@ func (c *Controller) StopVideo(kind state.CallStreamKind) {
 
 // ToggleVideo is called from the engine thread so the native picker is opened
 // by the user's action. Capture belongs to the call, not to a transient tile.
-func (c *Controller) ToggleVideo(kind state.CallStreamKind, options VideoOptions, failed func()) {
-	k := c.current()
+func (c *Controller) ToggleVideo(instanceID uint64, kind state.CallStreamKind, options VideoOptions, failed func()) {
+	k := c.currentInstance(instanceID)
 	if k == nil || (kind != state.CallStreamCamera && kind != state.CallStreamScreen) {
 		return
 	}
@@ -131,8 +131,8 @@ func (c *Controller) ToggleVideo(kind state.CallStreamKind, options VideoOptions
 // SetCamera restarts an active local camera stream with updated options.
 // It is called from the engine thread and does nothing when the camera is off
 // or its options are unchanged.
-func (c *Controller) SetCamera(options VideoOptions, failed func()) {
-	k := c.current()
+func (c *Controller) SetCamera(instanceID uint64, options VideoOptions, failed func()) {
+	k := c.currentInstance(instanceID)
 	if k == nil {
 		return
 	}

@@ -576,10 +576,10 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 				SVG:       lucide.ChevronRight(),
 				StyleFunc: func() core.Style { return core.Style{FontSize: uiPt(cx, 15), Color: p().TextSecondary} },
 			}),
-			func() {
+			a.callAction(cx, func() {
 				open.Set(false)
 				a.openCallStats()
-			},
+			}),
 		),
 		"call-stats-open-details",
 	)

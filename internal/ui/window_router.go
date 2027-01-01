@@ -30,6 +30,34 @@ func (a *App) focusMain(account string) *App {
 	return main
 }
 
+func (a *App) returnToCall(instance uint64) {
+	if !a.currentCall(instance) {
+		return
+	}
+	if w := a.presentation.detached.GetUntracked(); w != nil {
+		w.Focus()
+		return
+	}
+	a.routeCallRoom(instance)
+}
+
+func (a *App) routeCallRoom(instance uint64) bool {
+	if !a.currentCall(instance) {
+		return false
+	}
+	st := a.activeCall.GetUntracked()
+	main := a.focusMain(st.AccountKey)
+	if main == nil {
+		return false
+	}
+	if p := main.splitPane(); p != nil && p.selectedRoom.GetUntracked() == st.RoomID && main.selectedRoom.GetUntracked() != st.RoomID {
+		p.activate()
+		main = p.ui
+	}
+	main.openCallRoom()
+	return true
+}
+
 // Only external activations prefer a detached conversation. The sidebar is
 // local navigation, so the same room can also be read in the main window.
 func (a *App) destinationPane(d roomDestination) *App {

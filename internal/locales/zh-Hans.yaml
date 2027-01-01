@@ -3054,6 +3054,9 @@ callShowStage: 展开通话
 callHideStage: 收起通话
 callExpandStage: 放大通话视图
 callRestoreStage: 与聊天分屏显示
+callDetach: 在新窗口中打开通话
+callDock: 将通话移回聊天窗口
+callReturn: 返回通话
 callResizeStage: 调整通话区域高度
 callLayoutGrid: 网格视图
 callLayoutSpotlight: 聚焦视图

@@ -54,17 +54,7 @@ func (a *App) callStageControls(cx *core.Scope, o *callStageOverlay, showFilmstr
 	fade := presenceMotionSpec{enterDur: motionQuick, exitDur: motionQuick}
 	return animatedPresence(cx, o.visible.Get, fade, func(cx *core.Scope, animated *core.AnimatedStyle) core.Node {
 		bar := a.callStageControlBar(cx, o.floating, func(open bool) { o.menuOpen.Set(open) })
-		bar.OnMouseEnter = func(core.MouseEvent) { o.hovered.Set(true) }
-		bar.OnMouseLeave = func(core.MouseEvent) { o.hovered.Set(false) }
-		bar.TouchPassive = true
-		bar.OnTouchCapture = func(e core.TouchEvent) {
-			switch e.Phase {
-			case core.TouchStart:
-				o.touching.Set(true)
-			case core.TouchEnd, core.TouchCancel:
-				o.touching.Set(false)
-			}
-		}
+		o.holdBar(&bar)
 		return core.View{
 			InertFunc:     func() bool { return !cx.Present() },
 			PointerEvents: core.PointerEventsBoxNone,
@@ -93,4 +83,18 @@ func callStageControlsStyle(cx *core.Scope, floating, showFilmstrip bool) core.S
 		}
 	}
 	return st
+}
+
+func (o *callStageOverlay) holdBar(bar *core.View) {
+	bar.OnMouseEnter = func(core.MouseEvent) { o.hovered.Set(true) }
+	bar.OnMouseLeave = func(core.MouseEvent) { o.hovered.Set(false) }
+	bar.TouchPassive = true
+	bar.OnTouchCapture = func(e core.TouchEvent) {
+		switch e.Phase {
+		case core.TouchStart:
+			o.touching.Set(true)
+		case core.TouchEnd, core.TouchCancel:
+			o.touching.Set(false)
+		}
+	}
 }

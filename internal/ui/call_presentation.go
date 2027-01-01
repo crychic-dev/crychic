@@ -1,0 +1,240 @@
+// Copyright (C) 2026 Crychic Contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package ui
+
+import (
+	"image"
+	"time"
+
+	"github.com/nsgo-dev/nsgo/core"
+	"github.com/nsgo-dev/nsgo/desktop"
+
+	"crychic/internal/rtc"
+	"crychic/internal/state"
+)
+
+type callVideoTarget uint8
+
+const (
+	noCallVideo callVideoTarget = iota
+	embeddedStage
+	sidebarDock
+	detachedStage
+)
+
+type callVideoWatch interface {
+	Frame() *image.RGBA
+	Changed() <-chan struct{}
+	SetDemand(rtc.VideoDemand)
+	Close()
+}
+
+type callVideoBinding struct {
+	watch callVideoWatch
+	owner *core.Scope
+	scope *core.Scope
+	frame *core.Signal[*image.RGBA]
+}
+
+type callMediaControls interface {
+	SetMuted(uint64, bool)
+	LeaveInstance(uint64)
+	StopVideo(uint64, state.CallStreamKind)
+}
+
+// CallPresentationCoordinator lives on the app scope. A surface can disappear
+// without ending either the call or the user's current minimize cycle.
+type CallPresentationCoordinator struct {
+	app                    *App
+	media                  callMediaControls
+	target                 *core.Memo[callVideoTarget]
+	mainMounted, minimized *core.Signal[bool]
+	detached               *core.Signal[*desktop.Window]
+	instance               uint64
+	subscribe              func(callStreamKey, rtc.VideoDemand) callVideoWatch
+	videos                 map[callStreamKey]*callVideoBinding
+}
+
+func (a *App) initCallPresentation(cx *core.Scope) {
+	p := &CallPresentationCoordinator{
+		app: a, media: a.calls,
+		mainMounted: core.NewSignal(cx, false), minimized: core.NewSignal(cx, false),
+		detached: core.NewSignal[*desktop.Window](cx, nil),
+		videos:   make(map[callStreamKey]*callVideoBinding),
+		subscribe: func(key callStreamKey, d rtc.VideoDemand) callVideoWatch {
+			if watch := a.calls.WatchVideo(key.instance, key.ID, "presentation", d); watch != nil {
+				return watch
+			}
+			return nil
+		},
+	}
+	a.presentation = p
+	p.target = core.NewMemo(cx, p.videoTarget)
+	core.Watch(cx, func() presentationState {
+		st := a.activeCall.Get()
+		return presentationState{instance: st.InstanceID, active: st.Active()}
+	}, p.sync)
+}
+
+func (p *CallPresentationCoordinator) bindMain(cx *core.Scope) {
+	cx.Effect(func() { p.minimized.Set(desktop.Minimized(cx)) })
+	p.mainMounted.Set(true)
+	cx.Cleanup(func() { p.mainMounted.Set(false) })
+}
+
+func (p *CallPresentationCoordinator) detachedVisible() bool {
+	w := p.detached.Get()
+	return w != nil && w.Visible() && w.Scope() != nil && !desktop.Minimized(w.Scope())
+}
+
+func (p *CallPresentationCoordinator) externalStage() bool {
+	return p != nil && p.detachedVisible()
+}
+
+func (p *CallPresentationCoordinator) videoTarget() callVideoTarget {
+	a := p.app
+	st := a.activeCall.Get()
+	if !st.Active() || !st.HasVideoStreams() {
+		return noCallVideo
+	}
+	if p.detachedVisible() {
+		return detachedStage
+	}
+	if !p.mainMounted.Get() || p.minimized.Get() || !a.visible() {
+		return noCallVideo
+	}
+	if a.stagePane() != nil && (!a.isSinglePane() || a.activePane.Get() == paneChat) {
+		return embeddedStage
+	}
+	if !a.isSinglePane() && a.callPrimaryStream.Get().ID != "" {
+		return sidebarDock
+	}
+	return noCallVideo
+}
+
+type presentationState struct {
+	instance uint64
+	active   bool
+}
+
+func (p *CallPresentationCoordinator) sync(s presentationState) {
+	if !s.active || s.instance != p.instance {
+		for key, b := range p.videos {
+			if key.instance != s.instance || !s.active {
+				b.scope.Dispose()
+			}
+		}
+		p.instance = s.instance
+		if w := p.detached.GetUntracked(); w != nil {
+			p.detached.Set(nil)
+			w.Close()
+		}
+	}
+}
+
+func (a *App) currentCall(instance uint64) bool {
+	st := a.activeCall.GetUntracked()
+	return !a.quitting && st.Active() && st.InstanceID == instance
+}
+
+func (a *App) callContent(build func(*core.Scope) core.Node) func(*core.Scope) core.Node {
+	return func(cx *core.Scope) core.Node {
+		instance := core.NewMemo(cx, func() uint64 { return a.activeCall.Get().InstanceID })
+		return core.Dynamic(func(cx *core.Scope) core.Node {
+			instance.Get()
+			return core.Untracked(cx, func() core.Node { return build(cx) })
+		})
+	}
+}
+
+func (a *App) callReturnPress(cx *core.Scope) func(core.PressEvent) {
+	instance := a.activeCall.GetUntracked().InstanceID
+	return func(core.PressEvent) {
+		if !cx.Disposed() {
+			a.returnToCall(instance)
+		}
+	}
+}
+
+// Capture at mount, never at press time. An old native menu may deliver
+// its selection after a rejoin of the very same room.
+func (a *App) callAction(cx *core.Scope, fn func()) func() {
+	instance := a.activeCall.GetUntracked().InstanceID
+	return func() {
+		if !cx.Disposed() && a.currentCall(instance) {
+			fn()
+		}
+	}
+}
+
+// A stream keeps one subscriber and one reader across surface changes. The
+// receiving image can read the latest frame before its first layout pass.
+func (p *CallPresentationCoordinator) bindVideo(cx *core.Scope, key callStreamKey, source callVideoTarget, d rtc.VideoDemand) *core.Signal[*image.RGBA] {
+	d.Visible = true
+	b := p.videos[key]
+	if b == nil {
+		watch := p.subscribe(key, d)
+		if watch == nil {
+			return nil
+		}
+		b = &callVideoBinding{watch: watch}
+		p.videos[key] = b
+		p.app.runOnApp(func(appCx *core.Scope) {
+			b.scope = appCx.Child()
+			b.scope.Run(func() {
+				b.frame = core.NewSignal(b.scope, watch.Frame())
+				b.scope.Cleanup(func() { delete(p.videos, key); watch.Close() })
+				done := b.scope.Context().Done()
+				go b.readFrames(done)
+			})
+		})
+	} else {
+		b.watch.SetDemand(d)
+		b.frame.Set(b.watch.Frame())
+	}
+	b.owner = cx
+	cx.Cleanup(func() {
+		if b.owner != cx {
+			return
+		}
+		b.owner = nil
+		b.scope.Post(func() {
+			if b.owner != nil {
+				return
+			}
+			// A stage can mount in a later layout pass. Drop demand now so even
+			// a suspended window cannot keep a decoder busy waiting for a frame.
+			target := p.target.Get()
+			if target != source && (target == embeddedStage || target == detachedStage) && p.app.currentCall(key.instance) {
+				b.watch.SetDemand(rtc.VideoDemand{})
+				b.scope.RequestAnimationFrame(func(time.Time) {
+					if b.owner == nil {
+						b.scope.Dispose()
+					}
+				})
+				return
+			}
+			b.scope.Dispose()
+		})
+	})
+	return b.frame
+}
+
+func (b *callVideoBinding) readFrames(done <-chan struct{}) {
+	posted := make(chan struct{}, 1)
+	update := func() { b.frame.Set(b.watch.Frame()); posted <- struct{}{} }
+	for {
+		select {
+		case <-done:
+			return
+		case <-b.watch.Changed():
+			b.scope.Post(update)
+			select {
+			case <-done:
+				return
+			case <-posted:
+			}
+		}
+	}
+}

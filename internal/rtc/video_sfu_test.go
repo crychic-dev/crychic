@@ -79,8 +79,8 @@ func TestLiveKitVideo(t *testing.T) {
 			sender.publish = join("a", sender)
 			defer sender.cancel()
 			failed := func() { t.Error("capture or publish failed") }
-			sender.ctl.ToggleVideo(state.CallStreamCamera, VideoOptions{Height: 540, FPS: 15}, failed)
-			sender.ctl.ToggleVideo(state.CallStreamScreen, VideoOptions{Height: 720, FPS: 15}, failed)
+			sender.ctl.ToggleVideo(sender.instanceID, state.CallStreamCamera, VideoOptions{Height: 540, FPS: 15}, failed)
+			sender.ctl.ToggleVideo(sender.instanceID, state.CallStreamScreen, VideoOptions{Height: 720, FPS: 15}, failed)
 			app.Settle()
 			const w, h = 960, 540
 			pixels := make([]byte, w*h*4)
@@ -181,7 +181,7 @@ func TestLiveKitVideo(t *testing.T) {
 					return cameraFeed.frame != nil && cameraFeed.frame.RGBAAt(10, 10).B > 220
 				})
 			}
-			sender.ctl.ToggleVideo(state.CallStreamScreen, VideoOptions{Height: 720, FPS: 15}, failed)
+			sender.ctl.ToggleVideo(sender.instanceID, state.CallStreamScreen, VideoOptions{Height: 720, FPS: 15}, failed)
 			waitFor(t, "screen removal", func() bool {
 				app.Settle()
 				s := c.State().Streams

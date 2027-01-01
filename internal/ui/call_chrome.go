@@ -247,7 +247,7 @@ func (a *App) roomCallBanner(cx *core.Scope) core.Node {
 			if !a.roomCall(rid).Ongoing() {
 				return false
 			}
-			if a.callStageVisible(rid) {
+			if a.callStageVisible(rid) || a.inCallHere(rid) && a.presentation.externalStage() {
 				return false
 			}
 			if a.isSinglePane() && a.inCallHere(rid) {
@@ -296,9 +296,10 @@ func (a *App) roomCallBanner(cx *core.Scope) core.Node {
 					a.callParticipantsPopover(cx, roomID, participantsTrigger),
 					core.Show{
 						When: func() bool { return a.inCallHere(roomID()) },
-						Then: func(cx *core.Scope) core.Node {
-							return a.adwCompactButton(cx, func() string { return locales.CallShowStage(cx) }, adwButtonRegular, func() { a.callStage.Set(callStageDocked) })
-						},
+						Then: a.callContent(func(cx *core.Scope) core.Node {
+							instance := a.activeCall.GetUntracked().InstanceID
+							return a.adwCompactButton(cx, func() string { return locales.CallShowStage(cx) }, adwButtonRegular, a.callAction(cx, func() { a.returnToCall(instance) }))
+						}),
 						Else: func(cx *core.Scope) core.Node {
 							return a.adwCompactButton(cx, func() string { return locales.CallJoin(cx) }, adwButtonRegular, func() { a.startCall(cx, roomID()) })
 						},
@@ -552,11 +553,11 @@ func (a *App) callSwitchDialog(cx *core.Scope, onClosed func()) core.Node {
 		},
 		Footer: []core.Node{
 			a.adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, closeDialog),
-			a.adwCompactButton(cx, func() string { return locales.CallSwitchConfirm(cx) }, adwButtonSuggested, func() {
+			a.adwCompactButton(cx, func() string { return locales.CallSwitchConfirm(cx) }, adwButtonSuggested, a.callAction(cx, func() {
 				svc, target, route := a.callSwitchService, a.callSwitch.Get(), a.callSwitchRoute
 				closeDialog()
 				a.switchCallWithRouteNow(cx, svc, target, route)
-			}),
+			})),
 		},
 	})
 }

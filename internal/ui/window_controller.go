@@ -17,6 +17,7 @@ const (
 	mainWindow windowRole = iota
 	secondaryWindow
 	chatWindow
+	callWindow
 )
 
 // WindowController owns presentation for one mounted window, including

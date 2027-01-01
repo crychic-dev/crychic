@@ -57,7 +57,7 @@ func TestCallDisconnectedDevices(t *testing.T) {
 		}
 		prefs := AudioPrefs{InputDevice: tc.in, OutputDevice: tc.out, OnDeviceFallback: func() { fallbacks++ }}
 		done := make(chan error, 1)
-		go func() { done <- ctl.SetDevices(scope, prefs) }()
+		go func() { done <- ctl.SetDevices(scope, k.instanceID, prefs) }()
 		app.WaitUntil(2*time.Second, func() bool { return len(done) > 0 })
 		if err := <-done; err != nil {
 			t.Fatalf("%+v: %v", tc, err)
@@ -435,13 +435,13 @@ func TestUnknownParticipantsNeedGrace(t *testing.T) {
 
 func TestLeavingPushToTalkKeepsMicrophoneMuted(t *testing.T) {
 	c := &Controller{call: &call{}}
-	c.SetPushToTalk(true)
-	c.SetTalking(true)
-	c.SetPushToTalk(false)
+	c.SetPushToTalk(c.call.instanceID, true)
+	c.SetTalking(c.call.instanceID, true)
+	c.SetPushToTalk(c.call.instanceID, false)
 	if st := c.State(); st.PushToTalk || st.Talking || !st.Muted || !c.call.muted {
 		t.Fatal("leaving push to talk did not mute the microphone")
 	}
-	c.SetMuted(false)
+	c.SetMuted(c.call.instanceID, false)
 	if c.State().Muted || c.call.muted {
 		t.Fatal("manual unmute failed")
 	}

@@ -90,13 +90,14 @@ func (a *App) initCalls(cx *core.Scope) {
 	a.callLayout = core.NewSignal(cx, callLayoutAuto)
 	a.callPinnedTile = core.NewSignal(cx, "")
 	a.callPrimaryStream = a.newPrimaryCallStream(cx)
+	a.initCallPresentation(cx)
 	a.callStageHeight = core.NewSignal(cx, uiPt(cx, defaultAudioStageHeight))
 	a.callStageHeightCustom = core.NewSignal(cx, false)
 	a.callMutedInvites = core.NewSignalFunc(cx, map[id.EventID]bool(nil), maps.Equal[map[id.EventID]bool, map[id.EventID]bool])
 	core.Watch(cx, func() bool { return a.callPrefs.Get().SilentCallCues }, func(silent bool) { a.calls.SetCues(!silent) })
 	onPrefChange(cx, func() bool { return a.pushToTalk(cx) }, func(on bool) {
-		if a.activeCall.GetUntracked().Active() {
-			go a.calls.SetPushToTalk(on)
+		if st := a.activeCall.GetUntracked(); st.Active() {
+			go a.calls.SetPushToTalk(st.InstanceID, on)
 		}
 	})
 	a.initPeerAudio(cx)
@@ -159,7 +160,7 @@ func (a *App) initCalls(cx *core.Scope) {
 			return w.visible() && !w.minimized() && core.KeyHeld(w.cx, key)
 		})
 		if held != st.Talking {
-			go a.calls.SetTalking(held)
+			go a.calls.SetTalking(st.InstanceID, held)
 		}
 	})
 	cx.Effect(func() {
@@ -238,7 +239,7 @@ func (a *App) callsSupported() bool {
 
 // callStageVisible reports whether the active call's stage is open for roomID.
 func (a *App) callStageVisible(roomID id.RoomID) bool {
-	return !a.detachedChat() && a.inCallHere(roomID) && a.callStage != nil && a.callStage.Get() != callStageCollapsed
+	return !a.detachedChat() && a.inCallHere(roomID) && a.callStage != nil && a.callStage.Get() != callStageCollapsed && !a.presentation.externalStage()
 }
 
 // callStageExpandedInRoom reports whether roomID's stage fills the main chat pane.
@@ -385,9 +386,8 @@ func (a *App) handleHeaderCallAction(cx *core.Scope, roomID id.RoomID) {
 		return
 	}
 	if a.inCallHere(roomID) {
-		if a.detachedChat() {
-			a.mainUI.window.Focus()
-			a.mainUI.openCallRoom()
+		if a.detachedChat() || a.presentation.detached.GetUntracked() != nil {
+			a.returnToCall(a.activeCall.GetUntracked().InstanceID)
 			return
 		}
 		a.toggleCallStage()
@@ -463,7 +463,7 @@ func (a *App) joinCallWithRoute(cx *core.Scope, roomID id.RoomID, route calls.Ca
 		a.showToast(a.callFailureText(locales.For(root), state.ActiveCall{Failure: failure, Missing: featureNames(missing)}))
 		return
 	}
-	a.calls.Dismiss()
+	a.calls.Dismiss(a.activeCall.GetUntracked().InstanceID)
 	account, name, prefs := a.activeAccountKey(), a.roomName(roomID), a.audioPrefs()
 	prefs.Route = route
 	go func() {
@@ -472,8 +472,6 @@ func (a *App) joinCallWithRoute(cx *core.Scope, roomID id.RoomID, route calls.Ca
 		}
 	}()
 }
-
-func (a *App) leaveCall() { go a.calls.LeaveInstance(a.activeCall.GetUntracked().InstanceID) }
 
 func featureNames(missing []calls.RTCFeature) []string {
 	var out []string

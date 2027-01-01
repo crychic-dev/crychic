@@ -81,12 +81,13 @@ func (a *App) setPeerAudio(user id.UserID, fn func(p *config.PeerAudio)) {
 // callPeerAudioMenu opens, on a right click on trigger, the menu that mutes or
 // sets the volume of user on this device. It is off for this device's own user.
 func (a *App) callPeerAudioMenu(cx *core.Scope, user func() id.UserID, own bool, style func() core.Style, trigger core.Node) core.Node {
+	instance := a.activeCall.GetUntracked().InstanceID
 	audio := func() config.PeerAudio { return a.peerAudio(user()) }
 	percent := func(v float64) string { return fmt.Sprintf("%d%%", int(math.Round(v))) }
 	menu := a.adwContextMenu(core.Style{}, nil, trigger,
 		a.adwContextMenuCheckItemFunc(func() string { return locales.CallPeerMute(cx) },
 			func() bool { return audio().Muted },
-			func() { a.setPeerAudio(user(), func(p *config.PeerAudio) { p.Muted = !p.Muted }) }),
+			a.callAction(cx, func() { a.setPeerAudio(user(), func(p *config.PeerAudio) { p.Muted = !p.Muted }) })),
 		a.adwContextMenuSeparator(),
 		core.View{
 			Style: core.Style{Padding: edgesXY(uiPt(cx, 10), uiPt(cx, 6)), Gap: uiPt(cx, 4), MinWidth: core.Pt(uiPt(cx, 220))},
@@ -104,6 +105,9 @@ func (a *App) callPeerAudioMenu(cx *core.Scope, user func() id.UserID, own bool,
 					ValueText: percent,
 					Value:     func() float64 { return float64(audio().Volume) * 100 },
 					OnChange: func(v float64) {
+						if !a.currentCall(instance) {
+							return
+						}
 						a.setPeerAudio(user(), func(p *config.PeerAudio) { p.Volume, p.Muted = float32(v/100), false })
 					},
 				},

@@ -14,7 +14,6 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/state"
-
 	"crychic/internal/theme"
 )
 
@@ -22,8 +21,9 @@ func (a *App) applyCallDevices(cx *core.Scope, fn func(p *config.CallPrefs)) {
 	a.setCallPrefs(fn)
 	root := a.callScope(cx)
 	prefs := a.audioPrefs()
+	instance := a.activeCall.GetUntracked().InstanceID
 	go func() {
-		if err := a.calls.SetDevices(root, prefs); err != nil {
+		if err := a.calls.SetDevices(root, instance, prefs); err != nil {
 			log.Warn().Err(err).Msg("Failed to switch call audio devices")
 		}
 	}()
@@ -35,7 +35,16 @@ func (a *App) applyCallCamera(cx *core.Scope, fn func(p *config.CallPrefs)) {
 		return
 	}
 	msg := locales.CallCameraFailed(cx)
-	a.calls.SetCamera(a.cameraVideoOptions(), func() { a.showToast(msg) })
+	a.calls.SetCamera(a.activeCall.GetUntracked().InstanceID, a.cameraVideoOptions(), a.callFailureToast(msg))
+}
+
+func (a *App) callFailureToast(msg string) func() {
+	instance := a.activeCall.GetUntracked().InstanceID
+	return func() {
+		if a.currentCall(instance) {
+			a.showToast(msg)
+		}
+	}
 }
 
 // callHasNotices reports whether there is any active audio or security notice
@@ -232,10 +241,10 @@ func (a *App) callNoticesButton(cx *core.Scope, testID string) core.Node {
 					core.View{
 						Style: core.Style{Direction: core.Row, JustifyContent: core.JustifyEnd, Padding: core.Edges{Top: uiPt(cx, 2)}},
 						Children: []core.Node{
-							a.adwCompactButton(cx, func() string { return locales.CallSettings(cx) }, adwButtonRegular, func() {
+							a.adwCompactButton(cx, func() string { return locales.CallSettings(cx) }, adwButtonRegular, a.callAction(cx, func() {
 								open.Set(false)
-								a.openSettingsTab("voice")
-							}),
+								a.openCallSettings()
+							})),
 						},
 					},
 				},
@@ -251,6 +260,7 @@ func (a *App) callMicButton(cx *core.Scope) core.Node {
 }
 
 func (a *App) callMicToggle(cx *core.Scope) core.View {
+	instance := a.activeCall.GetUntracked().InstanceID
 	muted := func() bool { return a.activeCall.Get().Muted }
 	ptt := func() bool { return a.activeCall.Get().PushToTalk }
 
@@ -271,13 +281,14 @@ func (a *App) callMicToggle(cx *core.Scope) core.View {
 			return locales.CallMute(cx)
 		},
 		muted,
-		func() {
+		a.callAction(cx, func() {
 			if !ptt() {
 				m := !muted()
-				go a.calls.SetMuted(m)
+				go a.presentation.media.SetMuted(instance, m)
 			}
-		},
+		}),
 	)
+	mic.TestID = "call-mic-toggle"
 	mic.Disabled = ptt
 
 	return mic
@@ -285,9 +296,11 @@ func (a *App) callMicToggle(cx *core.Scope) core.View {
 
 // Leaving a call is destructive; ordinary close buttons stay neutral on hover.
 func (a *App) callLeaveIconButton(cx *core.Scope, testID string) core.View {
+	instance := a.activeCall.GetUntracked().InstanceID
+	label := func() string { return locales.CallLeave(cx) }
+	press := a.callAction(cx, func() { go a.presentation.media.LeaveInstance(instance) })
 	hovered := core.NewSignal(cx, false)
 	pressed := core.NewSignal(cx, false)
-	label := func() string { return locales.CallLeave(cx) }
 	return core.View{
 		TestID:    testID,
 		LabelFunc: label,
@@ -311,7 +324,7 @@ func (a *App) callLeaveIconButton(cx *core.Scope, testID string) core.View {
 		OnPress: func(core.PressEvent) {
 			hovered.Set(false)
 			pressed.Set(false)
-			a.leaveCall()
+			press()
 		},
 		StyleFunc: func() core.Style {
 			p := a.roles()
@@ -352,49 +365,55 @@ func (a *App) callLeaveIconButton(cx *core.Scope, testID string) core.View {
 func (a *App) callStopSharingButton(cx *core.Scope) core.Node {
 	btn := a.adwIconButtonFunc(cx, lucide.ScreenShareOff,
 		func() string { return locales.CallScreenShareStop(cx) }, nil,
-		func() { a.calls.StopVideo(state.CallStreamScreen) })
+		a.callAction(cx, a.stopSharing))
 	btn.TestID = "call-compact-stop-sharing"
 	return btn
 }
 
-// callCapabilityControls renders camera and screen-share .flat toggles only
-// when advertised by ActiveCall.Capabilities.
+func (a *App) callCameraButton(cx *core.Scope) core.Node {
+	return core.Show{
+		When: func() bool { return a.activeCall.Get().Capabilities.Video },
+		Then: func(cx *core.Scope) core.Node {
+			camOn := func() bool { return a.activeCall.Get().CameraOn }
+			btn := a.adwIconButtonFunc(cx,
+				func() *core.SVG {
+					if a.activeCall.Get().CameraPending {
+						return lucide.X()
+					}
+					if camOn() {
+						return lucide.Video()
+					}
+					return lucide.VideoOff()
+				},
+				func() string {
+					if a.activeCall.Get().CameraPending {
+						return locales.CommonCancel(cx)
+					}
+					if camOn() {
+						return locales.CallCameraOff(cx)
+					}
+					return locales.CallCameraOn(cx)
+				},
+				camOn, a.callAction(cx, func() {
+					msg := locales.CallCameraFailed(cx)
+					a.calls.ToggleVideo(a.activeCall.GetUntracked().InstanceID, state.CallStreamCamera, a.cameraVideoOptions(), a.callFailureToast(msg))
+				}),
+			)
+			btn.TestID = "call-camera-toggle"
+			return btn
+		},
+	}
+}
+
+// A running share must remain stoppable even if capture becomes unavailable.
 func (a *App) callCapabilityControls(cx *core.Scope) core.Node {
 	return core.Group{
+		a.callCameraButton(cx),
 		core.Show{
-			When: func() bool { return a.activeCall.Get().Capabilities.Video },
-			Then: func(cx *core.Scope) core.Node {
-				camOn := func() bool { return a.activeCall.Get().CameraOn }
-				btn := a.adwIconButtonFunc(cx,
-					func() *core.SVG {
-						if a.activeCall.Get().CameraPending {
-							return lucide.X()
-						}
-						if camOn() {
-							return lucide.Video()
-						}
-						return lucide.VideoOff()
-					},
-					func() string {
-						if a.activeCall.Get().CameraPending {
-							return locales.CommonCancel(cx)
-						}
-						if camOn() {
-							return locales.CallCameraOff(cx)
-						}
-						return locales.CallCameraOn(cx)
-					},
-					camOn, func() {
-						msg := locales.CallCameraFailed(cx)
-						a.calls.ToggleVideo(state.CallStreamCamera, a.cameraVideoOptions(), func() { a.showToast(msg) })
-					},
-				)
-				btn.TestID = "call-camera-toggle"
-				return btn
+			When: func() bool {
+				st := a.activeCall.Get()
+				return st.Capabilities.ScreenShare || st.ScreenPending || st.ScreenSharing
 			},
-		},
-		core.Show{
-			When: func() bool { return a.activeCall.Get().Capabilities.ScreenShare },
 			Then: func(cx *core.Scope) core.Node {
 				sharing := func() bool { return a.activeCall.Get().ScreenSharing }
 				btn := a.adwIconButtonFunc(cx,
@@ -416,16 +435,16 @@ func (a *App) callCapabilityControls(cx *core.Scope) core.Node {
 						}
 						return locales.CallScreenShareStart(cx)
 					},
-					sharing, func() {
+					sharing, a.callAction(cx, func() {
 						if sharing() || a.activeCall.Get().ScreenPending {
-							a.calls.StopVideo(state.CallStreamScreen)
+							a.stopSharing()
 							return
 						}
 						msg := locales.CallScreenFailed(cx)
 						opts := a.screenVideoOptions()
 						opts.Audio = opts.Audio && a.activeCall.Get().Capabilities.ScreenAudio
-						a.calls.ToggleVideo(state.CallStreamScreen, opts, func() { a.showToast(msg) })
-					},
+						a.calls.ToggleVideo(a.activeCall.GetUntracked().InstanceID, state.CallStreamScreen, opts, a.callFailureToast(msg))
+					}),
 				)
 				btn.TestID = "call-screenshare-toggle"
 				return btn
@@ -467,12 +486,12 @@ func (a *App) callCapabilityControls(cx *core.Scope) core.Node {
 						return locales.CallScreenAudioOn(cx)
 					},
 					audioOn,
-					func() {
+					a.callAction(cx, func() {
 						if locked() {
 							return
 						}
 						a.setCallPrefs(func(p *config.CallPrefs) { p.ScreenAudio = !p.ScreenAudio })
-					},
+					}),
 				)
 				btn.Disabled = locked
 				btn.TestID = "call-screenaudio-toggle"

@@ -62,12 +62,12 @@ func TestScreenCaptureOptions(t *testing.T) {
 	app, k := captureTestCall(t)
 	opts := VideoOptions{Height: 360, FPS: 30, Audio: true}
 	failed := func() { t.Error("screen capture failed") }
-	k.ctl.ToggleVideo(state.CallStreamScreen, opts, failed)
+	k.ctl.ToggleVideo(k.instanceID, state.CallStreamScreen, opts, failed)
 	app.Settle()
 	if picked, ok := app.ScreenCapturePickOptions(); !ok || picked.FPS != 30 || !picked.Audio || !picked.ExcludeSelf {
 		t.Fatalf("picker options: %+v", picked)
 	}
-	k.ctl.ToggleVideo(state.CallStreamScreen, opts, failed)
+	k.ctl.ToggleVideo(k.instanceID, state.CallStreamScreen, opts, failed)
 	waitFor(t, "screen release", func() bool { app.Settle(); return !k.ctl.State().ScreenPending })
 }
 
@@ -89,7 +89,7 @@ func TestScreenAudioFailureKeepsSharing(t *testing.T) {
 					failures.Add(1)
 				}
 			})
-			k.ctl.ToggleVideo(state.CallStreamScreen, VideoOptions{Height: 360, FPS: 30, Audio: true}, func() {
+			k.ctl.ToggleVideo(k.instanceID, state.CallStreamScreen, VideoOptions{Height: 360, FPS: 30, Audio: true}, func() {
 				t.Error("audio failure reported as video failure")
 			})
 			app.Settle()
@@ -123,7 +123,7 @@ func TestScreenAudioFailureKeepsSharing(t *testing.T) {
 			if got := failures.Load(); got != 1 {
 				t.Fatalf("audio failures = %d, want 1", got)
 			}
-			k.ctl.StopVideo(state.CallStreamScreen)
+			k.ctl.StopVideo(k.instanceID, state.CallStreamScreen)
 			waitFor(t, "screen release", func() bool { app.Settle(); return !k.ctl.State().ScreenSharing })
 			if k.ctl.State().ScreenAudio != state.CallScreenAudioOff {
 				t.Fatal("stopped screen retained audio state")
@@ -143,7 +143,7 @@ func TestScreenCaptureRestoreToken(t *testing.T) {
 		{0, 0, "first", "second"},
 		{1080, 1920, "second", "third"},
 	} {
-		k.ctl.ToggleVideo(state.CallStreamScreen, VideoOptions{Height: tt.height, FPS: 30}, failed)
+		k.ctl.ToggleVideo(k.instanceID, state.CallStreamScreen, VideoOptions{Height: tt.height, FPS: 30}, failed)
 		app.Settle()
 		picked, ok := app.ScreenCapturePickOptions()
 		if !ok || picked.MaxWidth != tt.edge || picked.MaxHeight != tt.edge || picked.FPS != 30 ||
@@ -151,7 +151,7 @@ func TestScreenCaptureRestoreToken(t *testing.T) {
 			t.Fatalf("height %d: picker options: %+v", tt.height, picked)
 		}
 		picked.OnRestoreToken(tt.next)
-		k.ctl.StopVideo(state.CallStreamScreen)
+		k.ctl.StopVideo(k.instanceID, state.CallStreamScreen)
 		waitFor(t, "screen release", func() bool { app.Settle(); return !k.ctl.State().ScreenPending })
 	}
 }
@@ -163,7 +163,7 @@ func TestStopScreenVideo(t *testing.T) {
 		st := k.ctl.State()
 		return !st.ScreenSharing && !st.ScreenPending
 	}
-	k.ctl.StopVideo(state.CallStreamScreen)
+	k.ctl.StopVideo(k.instanceID, state.CallStreamScreen)
 	if !idle() {
 		t.Fatal("stopping an idle screen started capture")
 	}
@@ -171,15 +171,20 @@ func TestStopScreenVideo(t *testing.T) {
 		t.Fatal("stopping an idle screen opened the picker")
 	}
 
-	k.ctl.ToggleVideo(state.CallStreamScreen, VideoOptions{Height: 360, FPS: 30}, func() {
+	k.ctl.ToggleVideo(k.instanceID, state.CallStreamScreen, VideoOptions{Height: 360, FPS: 30}, func() {
 		t.Error("unexpected screen capture error")
 	})
 	if idle() {
 		t.Fatal("screen capture did not start")
 	}
-	k.ctl.StopVideo(state.CallStreamScreen)
+	k.ctl.StopVideo(k.instanceID+1, state.CallStreamScreen)
+	k.ctl.SetMuted(k.instanceID+1, true)
+	if idle() || k.ctl.State().Muted {
+		t.Fatal("stale controls changed this call")
+	}
+	k.ctl.StopVideo(k.instanceID, state.CallStreamScreen)
 	waitFor(t, "screen release", idle)
-	k.ctl.StopVideo(state.CallStreamScreen)
+	k.ctl.StopVideo(k.instanceID, state.CallStreamScreen)
 	if !idle() {
 		t.Fatal("repeated stop restarted screen capture")
 	}
@@ -189,9 +194,9 @@ func TestCaptureCancellation(t *testing.T) {
 	app, k := captureTestCall(t)
 	failed := func() { t.Error("unexpected capture error") }
 	app.SetScreenCapturePickError(screencapture.ErrCancelled)
-	k.ctl.ToggleVideo(state.CallStreamScreen, VideoOptions{Height: 720, FPS: 15}, failed)
+	k.ctl.ToggleVideo(k.instanceID, state.CallStreamScreen, VideoOptions{Height: 720, FPS: 15}, failed)
 	waitFor(t, "cancelled picker", func() bool { app.Settle(); return !k.ctl.State().ScreenPending })
-	k.ctl.ToggleVideo(state.CallStreamCamera, VideoOptions{Device: "front", Height: 360, FPS: 30}, failed)
+	k.ctl.ToggleVideo(k.instanceID, state.CallStreamCamera, VideoOptions{Device: "front", Height: 360, FPS: 30}, failed)
 	app.Settle()
 	if opts, ok := app.CameraOptions(); !ok || opts.Device != "front" || opts.Width != 640 || opts.Height != 360 || opts.FPS != 30 || opts.Format != camera.FormatNV12 {
 		t.Fatalf("camera options: %+v", opts)
@@ -200,14 +205,14 @@ func TestCaptureCancellation(t *testing.T) {
 		t.Fatal("camera not started")
 	}
 	k.ctl.update(k, func(st *state.ActiveCall) { st.Phase = state.CallReconnecting })
-	k.ctl.ToggleVideo(state.CallStreamCamera, VideoOptions{Device: "front", Height: 360, FPS: 30}, failed)
+	k.ctl.ToggleVideo(k.instanceID, state.CallStreamCamera, VideoOptions{Device: "front", Height: 360, FPS: 30}, failed)
 	waitFor(t, "camera release", func() bool { app.Settle(); return !app.CameraStreaming() && !k.ctl.State().CameraPending })
 }
 
 func TestCameraFrameAppliesRotationAndMirror(t *testing.T) {
 	app, k := captureTestCall(t)
 	failed := func() { t.Error("unexpected camera error") }
-	k.ctl.ToggleVideo(state.CallStreamCamera, VideoOptions{Device: "front", Height: 360, FPS: 1}, failed)
+	k.ctl.ToggleVideo(k.instanceID, state.CallStreamCamera, VideoOptions{Device: "front", Height: 360, FPS: 1}, failed)
 	app.Settle()
 
 	k.video.Lock()
@@ -273,7 +278,7 @@ func TestCameraFrameAppliesRotationAndMirror(t *testing.T) {
 		t.Fatalf("rotated BGRA top row = %v, want red at (0,0) and blue at (1,0)", got.bgra.Pix[:8])
 	}
 
-	k.ctl.StopVideo(state.CallStreamCamera)
+	k.ctl.StopVideo(k.instanceID, state.CallStreamCamera)
 	waitFor(t, "camera release", func() bool { app.Settle(); return !app.CameraStreaming() && !k.ctl.State().CameraPending })
 }
 
@@ -287,7 +292,7 @@ func TestSetCameraSwitchesActiveDevice(t *testing.T) {
 	failed := func() { t.Error("unexpected camera error") }
 
 	// Changing camera while camera is off must not start streaming.
-	k.ctl.SetCamera(VideoOptions{Device: "back", Height: 360, FPS: 30}, failed)
+	k.ctl.SetCamera(k.instanceID, VideoOptions{Device: "back", Height: 360, FPS: 30}, failed)
 	app.Settle()
 	if app.CameraStreaming() {
 		t.Fatal("SetCamera started camera when it was off")
@@ -295,7 +300,7 @@ func TestSetCameraSwitchesActiveDevice(t *testing.T) {
 
 	// Start camera on "front".
 	front := VideoOptions{Device: "front", Height: 360, FPS: 30}
-	k.ctl.ToggleVideo(state.CallStreamCamera, front, failed)
+	k.ctl.ToggleVideo(k.instanceID, state.CallStreamCamera, front, failed)
 	app.Settle()
 	if opts, ok := app.CameraOptions(); !ok || opts.Device != "front" || opts.Height != 360 || opts.FPS != 30 {
 		t.Fatalf("initial camera options: %+v", opts)
@@ -305,7 +310,7 @@ func TestSetCameraSwitchesActiveDevice(t *testing.T) {
 	k.video.Unlock()
 
 	// Identical options are a no-op and keep the same capture.
-	k.ctl.SetCamera(front, failed)
+	k.ctl.SetCamera(k.instanceID, front, failed)
 	app.Settle()
 	k.video.Lock()
 	sameCap := k.video.local[state.CallStreamCamera]
@@ -315,8 +320,8 @@ func TestSetCameraSwitchesActiveDevice(t *testing.T) {
 	}
 
 	// Rapidly switching front -> back -> usb settles cleanly on usb.
-	k.ctl.SetCamera(VideoOptions{Device: "back", Height: 720, FPS: 15}, failed)
-	k.ctl.SetCamera(VideoOptions{Device: "usb", Height: 720, FPS: 15}, failed)
+	k.ctl.SetCamera(k.instanceID, VideoOptions{Device: "back", Height: 720, FPS: 15}, failed)
+	k.ctl.SetCamera(k.instanceID, VideoOptions{Device: "usb", Height: 720, FPS: 15}, failed)
 	app.Settle()
 	if !app.CameraStreaming() {
 		t.Fatal("camera stopped after SetCamera")
@@ -344,7 +349,7 @@ func TestSetCameraSwitchesActiveDevice(t *testing.T) {
 		t.Fatal("exiting capture cleared its replacement")
 	}
 
-	k.ctl.StopVideo(state.CallStreamCamera)
+	k.ctl.StopVideo(k.instanceID, state.CallStreamCamera)
 	waitFor(t, "camera release", func() bool { app.Settle(); return !app.CameraStreaming() && !k.ctl.State().CameraPending })
 }
 
@@ -380,11 +385,11 @@ func TestSetCameraSurvivesTransientMenuScopeDisposal(t *testing.T) {
 	t.Cleanup(cancel)
 
 	failed := func() { t.Error("unexpected camera error") }
-	k.ctl.ToggleVideo(state.CallStreamCamera, VideoOptions{Device: "front", Height: 360, FPS: 30}, failed)
+	k.ctl.ToggleVideo(k.instanceID, state.CallStreamCamera, VideoOptions{Device: "front", Height: 360, FPS: 30}, failed)
 	app.Settle()
 
 	onPick = func() {
-		k.ctl.SetCamera(VideoOptions{Device: "back", Height: 360, FPS: 30}, failed)
+		k.ctl.SetCamera(k.instanceID, VideoOptions{Device: "back", Height: 360, FPS: 30}, failed)
 		menuOpen.Set(false)
 	}
 	app.Post(func() { menuOpen.Set(true) })
@@ -399,6 +404,6 @@ func TestSetCameraSurvivesTransientMenuScopeDisposal(t *testing.T) {
 		t.Fatalf("camera options after menu close = %+v, want back", opts)
 	}
 
-	k.ctl.StopVideo(state.CallStreamCamera)
+	k.ctl.StopVideo(k.instanceID, state.CallStreamCamera)
 	waitFor(t, "camera release", func() bool { app.Settle(); return !app.CameraStreaming() && !k.ctl.State().CameraPending })
 }

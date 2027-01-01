@@ -8,7 +8,7 @@ import (
 	"github.com/nsgo-dev/nsgo/desktop"
 )
 
-// Only ordinary windows mount a controller. Panels never keep the app or Dock alive.
+// Only ordinary windows join windows. Panels never keep the app or Dock alive.
 type windowRegistry struct {
 	nextWindowID uint64
 	windows      *core.Collection[uint64, *WindowController]
@@ -73,6 +73,10 @@ func (a *App) secondaryClosed() {
 	// The window is still in the native close transaction during disposal.
 	a.postToApp(func(cx *core.Scope) {
 		if !a.quitting && !desktop.MainWindow(cx).Visible() && !a.secondaryVisible() && !a.tray.Visible() {
+			if a.activeCall.GetUntracked().Active() {
+				a.focusMain("")
+				return
+			}
 			desktop.RequestQuit(cx)
 		}
 	})

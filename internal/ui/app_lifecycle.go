@@ -270,6 +270,7 @@ func (a *App) Root(cx *core.Scope) core.Node {
 		}
 	})
 	a.mountPane(cx)
+	a.presentation.bindMain(cx)
 	cx.Effect(func() {
 		if p := a.splitPane(); p != nil && (a.activeAccountID.Get() != p.activeAccountID.Get() || !a.workspaceShown() || a.sessionEnded()) {
 			cx.Untrack(a.closeSplitChat)

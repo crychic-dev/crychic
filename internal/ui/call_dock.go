@@ -35,13 +35,15 @@ func (a *App) callBar(cx *core.Scope, layoutScope *core.Ref) core.Node {
 	animateLayoutOnToggle(cx, layoutScope, visible, a.dockLayoutGuard, motionSurfaceLayoutAnim)
 	return core.Show{
 		When: visible,
-		Then: func(cx *core.Scope) core.Node {
+		Then: a.callContent(func(cx *core.Scope) core.Node {
 			return core.Show{
-				When: a.isSinglePane,
+				When: func() bool {
+					return a.isSinglePane() || a.presentation.externalStage()
+				},
 				Then: func(cx *core.Scope) core.Node { return a.compactCallStrip(cx, failed) },
 				Else: func(cx *core.Scope) core.Node { return a.sidebarCallDock(cx, failed) },
 			}
-		},
+		}),
 	}
 }
 
@@ -63,7 +65,7 @@ func (a *App) compactChatCallBar(cx *core.Scope, layoutScope *core.Ref) core.Nod
 	animateLayoutOnToggle(cx, layoutScope, visible, a.dockLayoutGuard, motionSurfaceLayoutAnim)
 	return core.Show{
 		When: visible,
-		Then: func(cx *core.Scope) core.Node { return a.compactCallStrip(cx, failed) },
+		Then: a.callContent(func(cx *core.Scope) core.Node { return a.compactCallStrip(cx, failed) }),
 	}
 }
 
@@ -85,9 +87,9 @@ func (a *App) sidebarCallDock(cx *core.Scope, failed func() bool) core.Node {
 				Children: []core.Node{
 					a.callStatsButton(cx, core.PlaceTop, core.AlignStart, "call-dock-stats"),
 					core.View{
-						LabelFunc: func() string { return locales.CallOpenRoom(cx) },
-						Tooltip:   a.tooltipFunc(func() string { return locales.CallOpenRoom(cx) }),
-						OnPress:   func(core.PressEvent) { a.openCallRoom() },
+						LabelFunc: func() string { return locales.CallReturn(cx) },
+						Tooltip:   a.tooltipFunc(func() string { return locales.CallReturn(cx) }),
+						OnPress:   a.callReturnPress(cx),
 						Style: core.Style{
 							FlexGrow: 1, MinWidth: core.Pt(0),
 							Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 8),
@@ -125,12 +127,12 @@ func (a *App) sidebarCallDock(cx *core.Scope, failed func() bool) core.Node {
 			},
 			// Optional borderless mini stream preview when browsing another room during video/screen share.
 			core.Show{
-				When: func() bool { return a.callPrimaryStream.Get().ID != "" },
+				When: func() bool { return a.presentation.target.Get() == sidebarDock },
 				Then: func(cx *core.Scope) core.Node {
 					return core.View{
 						TestID:    "call-dock-preview",
 						LabelFunc: func() string { return locales.CallShowStage(cx) },
-						OnPress:   func(core.PressEvent) { a.openCallRoom() },
+						OnPress:   a.callReturnPress(cx),
 						Style: core.Style{
 							Height:       core.Pt(uiPt(cx, 112)),
 							CornerRadius: uiPt(cx, 8),
@@ -140,7 +142,7 @@ func (a *App) sidebarCallDock(cx *core.Scope, failed func() bool) core.Node {
 						},
 						Children: []core.Node{
 							core.Dynamic(func(cx *core.Scope) core.Node {
-								return a.renderCallStreamSurface(cx, a.callPrimaryStream.Get(), "dock", rtc.VideoDemand{Kind: rtc.VideoPresentationDock, MaxWidth: 480, MaxHeight: 270})
+								return a.renderCallStreamSurface(cx, a.callPrimaryStream.Get(), sidebarDock, rtc.VideoDemand{Kind: rtc.VideoPresentationDock, MaxWidth: 480, MaxHeight: 270})
 							}),
 						},
 					}
@@ -150,10 +152,11 @@ func (a *App) sidebarCallDock(cx *core.Scope, failed func() bool) core.Node {
 			core.Show{
 				When: failed,
 				Then: func(cx *core.Scope) core.Node {
+					instance := a.activeCall.GetUntracked().InstanceID
 					return core.View{
 						Style: core.Style{Direction: core.Row, JustifyContent: core.JustifyEnd},
 						Children: []core.Node{
-							a.adwCompactButton(cx, func() string { return locales.CallDismiss(cx) }, adwButtonRegular, func() { a.calls.Dismiss() }),
+							a.adwCompactButton(cx, func() string { return locales.CallDismiss(cx) }, adwButtonRegular, func() { a.calls.Dismiss(instance) }),
 						},
 					}
 				},
@@ -179,8 +182,8 @@ func (a *App) compactCallStrip(cx *core.Scope, failed func() bool) core.Node {
 		Children: []core.Node{
 			a.callStatsButton(cx, core.PlaceBottom, core.AlignStart, "call-compact-stats"),
 			core.View{
-				LabelFunc: func() string { return locales.CallOpenRoom(cx) },
-				OnPress:   func(core.PressEvent) { a.openCallRoom() },
+				LabelFunc: func() string { return locales.CallReturn(cx) },
+				OnPress:   a.callReturnPress(cx),
 				Style: core.Style{
 					FlexGrow: 1, MinWidth: core.Pt(0),
 					Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 8),
@@ -216,7 +219,8 @@ func (a *App) compactCallStrip(cx *core.Scope, failed func() bool) core.Node {
 			core.Show{
 				When: failed,
 				Then: func(cx *core.Scope) core.Node {
-					return a.adwCompactButton(cx, func() string { return locales.CallDismiss(cx) }, adwButtonRegular, func() { a.calls.Dismiss() })
+					instance := a.activeCall.GetUntracked().InstanceID
+					return a.adwCompactButton(cx, func() string { return locales.CallDismiss(cx) }, adwButtonRegular, func() { a.calls.Dismiss(instance) })
 				},
 				Else: func(cx *core.Scope) core.Node {
 					return core.View{
@@ -224,7 +228,7 @@ func (a *App) compactCallStrip(cx *core.Scope, failed func() bool) core.Node {
 						Children: []core.Node{
 							a.callNoticesButton(cx, "call-compact-notices"),
 							core.Show{
-								When: func() bool { return a.activeCall.Get().ScreenSharing },
+								When: func() bool { return a.activeCall.Get().ScreenSharing || a.activeCall.Get().ScreenPending },
 								Then: a.callStopSharingButton,
 							},
 							a.callMicButton(cx),

@@ -183,6 +183,12 @@ func optionName(opts []deviceOption, id string) (string, bool) {
 	return "", false
 }
 
+func (a *App) openCallSettings() {
+	if main := a.focusMain(""); main != nil {
+		main.openSettingsTab("voice")
+	}
+}
+
 func (a *App) callMicMenu(cx *core.Scope, mic core.Node, onOpenChange func(bool)) core.Node {
 	inputs := core.NewSignalFunc(cx, []microphone.Device(nil), slices.Equal[[]microphone.Device])
 	return a.adwContextMenu(core.Style{}, func(open bool, _ base.Reason) {
@@ -194,7 +200,7 @@ func (a *App) callMicMenu(cx *core.Scope, mic core.Node, onOpenChange func(bool)
 		}
 	}, mic, append(a.callAudioItems(cx, inputs.Get, false),
 		a.adwContextMenuSeparator(),
-		a.adwContextMenuItemFunc(lucide.Settings, func() string { return locales.CallSettings(cx) }, func() { a.openSettingsTab("voice") }),
+		a.adwContextMenuItemFunc(lucide.Settings, func() string { return locales.CallSettings(cx) }, a.callAction(cx, a.openCallSettings)),
 	)...)
 }
 
@@ -217,22 +223,22 @@ func (a *App) callDevicesDropdown(cx *core.Scope, stage bool, onOpenChange func(
 				a.adwContextMenuHeading(func() string { return locales.SettingsCamera(cx) }),
 				a.adwContextMenuRadioItemFunc(nil, func() string { return locales.CallSystemDefault(cx) },
 					func() bool { return a.callPrefs.Get().CameraDevice == "" },
-					func() { a.applyCallCamera(cx, func(p *config.CallPrefs) { p.CameraDevice = "" }) }),
+					a.callAction(cx, func() { a.applyCallCamera(cx, func(p *config.CallPrefs) { p.CameraDevice = "" }) })),
 				core.Each(func() []deviceOption { return cameraOptions(cx, cameras.Get()) }, func(o deviceOption) string { return o.ID },
 					func(cx *core.Scope, item func() deviceOption, _ func() int) core.Node {
 						return a.adwContextMenuRadioItemFunc(nil, func() string { return item().Name },
 							func() bool { return a.callPrefs.Get().CameraDevice == item().ID },
-							func() {
+							a.callAction(cx, func() {
 								devID := item().ID
 								a.applyCallCamera(cx, func(p *config.CallPrefs) { p.CameraDevice = devID })
-							})
+							}))
 					}),
 			}
 		},
 	})
 	children = append(children,
 		a.adwContextMenuSeparator(),
-		a.adwContextMenuItemFunc(lucide.Settings, func() string { return locales.CallSettings(cx) }, func() { a.openSettingsTab("voice") }),
+		a.adwContextMenuItemFunc(lucide.Settings, func() string { return locales.CallSettings(cx) }, a.callAction(cx, a.openCallSettings)),
 	)
 
 	menu := a.adwDropdownMenu(core.Style{}, align, label, testID, trigger, children...)
@@ -268,14 +274,15 @@ func (a *App) callAudioItems(cx *core.Scope, inputs func() []microphone.Device, 
 				func(cx *core.Scope, item func() routeOption, _ func() int) core.Node {
 					return a.adwContextMenuRadioItemFunc(nil, func() string { return item().Name },
 						func() bool { return a.activeCall.Get().OutputRoute == item().Route },
-						func() {
+						a.callAction(cx, func() {
+							instance := a.activeCall.GetUntracked().InstanceID
 							route := item().Route
 							go func() {
-								if err := a.calls.SetOutputRoute(route); err != nil {
+								if err := a.calls.SetOutputRoute(instance, route); err != nil {
 									log.Warn().Err(err).Stringer("route", route).Msg("Failed to switch the call's audio route")
 								}
 							}()
-						})
+						}))
 				}),
 		}
 	}
@@ -283,15 +290,15 @@ func (a *App) callAudioItems(cx *core.Scope, inputs func() []microphone.Device, 
 		a.adwContextMenuHeading(func() string { return locales.CallMicrophone(cx) }),
 		a.adwContextMenuRadioItemFunc(nil, func() string { return locales.CallSystemDefault(cx) },
 			func() bool { return a.activeCall.Get().InputDevice == "" },
-			func() { a.applyCallDevices(cx, func(p *config.CallPrefs) { p.InputDevice = "" }) }),
+			a.callAction(cx, func() { a.applyCallDevices(cx, func(p *config.CallPrefs) { p.InputDevice = "" }) })),
 		core.Each(func() []deviceOption { return inputOptions(cx, inputs()) }, func(o deviceOption) string { return o.ID },
 			func(cx *core.Scope, item func() deviceOption, _ func() int) core.Node {
 				return a.adwContextMenuRadioItemFunc(nil, func() string { return item().Name },
 					func() bool { return a.activeCall.Get().InputDevice == item().ID },
-					func() {
+					a.callAction(cx, func() {
 						devID := item().ID
 						a.applyCallDevices(cx, func(p *config.CallPrefs) { p.InputDevice = devID })
-					})
+					}))
 			}),
 	}
 	if !withOutput {
@@ -302,15 +309,15 @@ func (a *App) callAudioItems(cx *core.Scope, inputs func() []microphone.Device, 
 		a.adwContextMenuHeading(func() string { return locales.CallSpeaker(cx) }),
 		a.adwContextMenuRadioItemFunc(nil, func() string { return locales.CallSystemDefault(cx) },
 			func() bool { return a.activeCall.Get().OutputDevice == "" },
-			func() { a.applyCallDevices(cx, func(p *config.CallPrefs) { p.OutputDevice = "" }) }),
+			a.callAction(cx, func() { a.applyCallDevices(cx, func(p *config.CallPrefs) { p.OutputDevice = "" }) })),
 		core.Each(func() []deviceOption { return outputOptions(cx, audio.OutputDevices(cx)) }, func(o deviceOption) string { return o.ID },
 			func(cx *core.Scope, item func() deviceOption, _ func() int) core.Node {
 				return a.adwContextMenuRadioItemFunc(nil, func() string { return item().Name },
 					func() bool { return a.activeCall.Get().OutputDevice == item().ID },
-					func() {
+					a.callAction(cx, func() {
 						devID := item().ID
 						a.applyCallDevices(cx, func(p *config.CallPrefs) { p.OutputDevice = devID })
-					})
+					}))
 			}),
 	)
 }
