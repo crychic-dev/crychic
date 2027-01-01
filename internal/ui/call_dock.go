@@ -26,7 +26,7 @@ func (a *App) callBar(cx *core.Scope, layoutScope *core.Ref) core.Node {
 		if a.isSinglePane() {
 			return a.activePane.Get() != paneChat
 		}
-		if st.Active() && a.selectedInvite.Get() == "" && a.callStageVisible(a.selectedRoom.Get()) {
+		if st.Active() && a.stagePane() != nil {
 			return false
 		}
 		return true
@@ -57,7 +57,7 @@ func (a *App) compactChatCallBar(cx *core.Scope, layoutScope *core.Ref) core.Nod
 		if !st.Active() && st.Phase != state.CallFailed {
 			return false
 		}
-		return !a.callStageVisible(a.selectedRoom.Get())
+		return a.stagePane() == nil && a.activeChat.Get() == &a.ChatPane
 	}
 	animateLayoutOnToggle(cx, layoutScope, visible, a.dockLayoutGuard, motionSurfaceLayoutAnim)
 	return core.Show{

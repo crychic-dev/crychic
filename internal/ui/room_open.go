@@ -87,6 +87,11 @@ func (a *App) openRoom(roomID id.RoomID) {
 // pane never shows an empty timeline that the loaded one replaces a frame
 // later.
 func (a *App) openRoomHere(roomID id.RoomID) {
+	if p := a.splitPane(); p != nil && a == a.mainUI && p.selectedRoom.GetUntracked() == roomID && a.selectedRoom.GetUntracked() != roomID {
+		a.cancelOpenRoom()
+		p.ui.openRoomHere(roomID)
+		return
+	}
 	if a.roomOpen.targetUntracked() == roomID {
 		return
 	}

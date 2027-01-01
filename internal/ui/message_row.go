@@ -330,6 +330,7 @@ func (a *App) interactiveMessageRow(cx *core.Scope, row *messageRowContent) core
 			if a.backMouseButton(cx, e) {
 				return
 			}
+			a.activate()
 			if e.Button == core.MouseButtonMiddle {
 				a.noteInput()
 				if m := msgAt(); m != nil && m.EventID != "" && !a.hasSelectedMessagesUntracked() && a.canComposeIn(m.RoomID) {

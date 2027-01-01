@@ -274,6 +274,8 @@ spaceMarkReadPartial: "{count, plural, other {# 件のルームを既読にで�
 spaceMarkReadFailed: "既読にできませんでした：{err}"
 roomOpen: ルームを開く
 roomOpenWindow: 新しいウィンドウで開く
+roomOpenSplit: 分割表示で開く
+roomCloseSplit: 分割表示を終了
 roomKeepOnTop: 常に手前に表示
 roomDetails: ルームの詳細
 roomLeave: ルームから退出

@@ -400,6 +400,8 @@ spaceMarkReadPartial: "{count, plural, one {Could not mark # room as read} other
 spaceMarkReadFailed: "Could not mark as read: {err}"
 roomOpen: Open Room
 roomOpenWindow: Open in new window
+roomOpenSplit: Open in split view
+roomCloseSplit: Close split view
 roomKeepOnTop: Keep on top
 roomDetails: Room Details
 roomLeave: Leave Room

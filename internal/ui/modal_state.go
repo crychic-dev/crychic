@@ -109,7 +109,11 @@ func newModalState(cx *core.Scope) modalState {
 // zero dialog controllers mount at startup and each disposes its scope on close.
 func (a *App) accountDialogs(cx *core.Scope) core.Node {
 	modalHostKey.Provide(cx, a.modalHost)
-	a.bindGlobalSearchShortcuts(cx)
+	cx.Effect(func() {
+		if a.activeChat.Get() == &a.ChatPane {
+			a.bindGlobalSearchShortcuts(cx)
+		}
+	})
 	a.bindRightPanePopups(cx)
 	bindLazyModal(a, cx, "global-search", a.globalSearchOpen.Get, a.globalSearchDialog)
 	bindLazyModal(a, cx, "settings", a.settingsOpen.Get, a.settingsDialog)

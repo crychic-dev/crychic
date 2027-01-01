@@ -773,6 +773,7 @@ func (a *App) messageReply(row *messageRowContent) core.Node {
 												if a.backMouseButton(cx, e) {
 													return
 												}
+												a.activate()
 												if e.Button == core.MouseButtonMiddle {
 													a.noteInput()
 													if m := msgAt(); m != nil && m.ReplyTo != nil && a.canComposeIn(m.RoomID) {

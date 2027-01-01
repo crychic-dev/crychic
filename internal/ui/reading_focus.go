@@ -17,7 +17,7 @@ func (p *ChatPane) onScreen() bool {
 	if a.cx == nil || a.cx.Disposed() || !a.visible() || a.minimized() || a.cx.Env().Lifecycle() != core.LifecycleActive {
 		return false
 	}
-	if a.isSinglePane() && p.activePane.Get() != paneChat {
+	if !a.paneShown() || a.isSinglePane() && p.activePane.Get() != paneChat {
 		return false
 	}
 	if a.startupState.Get() != "ready" || a.addingAccount.Get() || a.loggingOut.Get() {

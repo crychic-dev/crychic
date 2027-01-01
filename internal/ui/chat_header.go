@@ -234,6 +234,11 @@ func (a *App) chatHeaderBarStyle() core.Style {
 	return style
 }
 
+func (a *App) showRoomBack() bool {
+	return a.isSinglePane() && !a.detachedChat() && !a.verticalBar.holdsBack() &&
+		!(a.dualChat() && a.splitPane() == &a.ChatPane)
+}
+
 func (a *App) roomHeaderContents(cx *core.Scope, currentRoom func() state.Room, enter roomEnterMotion, width func() core.Points) core.Node {
 	name := func() string {
 		if r := currentRoom(); r.Name != "" {
@@ -252,7 +257,7 @@ func (a *App) roomHeaderContents(cx *core.Scope, currentRoom func() state.Room, 
 			},
 			Children: []core.Node{
 				core.Show{
-					When: func() bool { return !a.detachedChat() && a.isSinglePane() && !a.verticalBar.holdsBack() },
+					When: a.showRoomBack,
 					Then: func(cx *core.Scope) core.Node {
 						return a.adwBackButton(cx, func() string { return locales.ChatBackToRooms(cx) }, func() { a.leaveChat() })
 					},
@@ -471,16 +476,22 @@ func (a *App) chatHeaderActions(cx *core.Scope, barWidth func() core.Points) cor
 			return act == headerThreads && !threads || act == headerCall && (left || !calls)
 		})
 	}, slices.Equal[[]headerAction])
+	more := func() bool {
+		return a.windowMenuAvailable(cx) || a.splitPane() != nil || a.canSplitChat() && !a.isSelectedRoomPreview()
+	}
 	t.shown = core.NewMemo(cx, func() int {
 		chrome := uiPt(cx, headerBaseChrome)
 		if a.isSinglePane() {
 			chrome = uiPt(cx, headerSinglePaneChrome)
-			if a.detachedChat() || a.verticalBar.holdsBack() {
+			if !a.showRoomBack() {
 				chrome -= uiPt(cx, headerButtonSize+headerSinglePaneBackGap)
 			}
 		}
+		if a.splitPane() == &a.ChatPane {
+			chrome += uiPt(cx, headerActionPitch)
+		}
 		n := len(t.available.Get())
-		if a.windowMenuAvailable(cx) {
+		if more() {
 			return min(n, headerShownActions(uiScale(cx), n+1, barWidth(), chrome))
 		}
 		return headerShownActions(uiScale(cx), n, barWidth(), chrome)
@@ -493,9 +504,12 @@ func (a *App) chatHeaderActions(cx *core.Scope, barWidth func() core.Points) cor
 					return t.slot(cx, core.Untracked(cx, item), false)
 				}),
 				core.Show{
-					When: func() bool { return len(t.folded()) > 0 || a.windowMenuAvailable(cx) },
+					When: func() bool { return len(t.folded()) > 0 || more() },
 					Then: t.overflow,
 				},
+				core.Show{When: func() bool { return a.splitPane() == &a.ChatPane }, Then: func(cx *core.Scope) core.Node {
+					return a.adwIconButtonFunc(cx, lucide.X, func() string { return locales.RoomCloseSplit(cx) }, nil, a.closeSplitChat)
+				}},
 			},
 		},
 	}}
@@ -806,7 +820,13 @@ func (t *headerToolbar) overflow(cx *core.Scope) core.Node {
 	}),
 		core.Each(t.folded, headerActionKey, func(cx *core.Scope, item func() headerAction, _ func() int) core.Node {
 			return t.slot(cx, core.Untracked(cx, item), true)
-		}), a.roomWindowMenuItem(cx, a.selectedRoom.Get))
+		}), core.Show{
+			When: func() bool { return a.splitPane() != nil },
+			Then: func(cx *core.Scope) core.Node {
+				return a.adwContextMenuItemFunc(lucide.Columns2, func() string { return locales.RoomCloseSplit(cx) }, a.closeSplitChat)
+			},
+			Else: func(cx *core.Scope) core.Node { return a.roomSplitMenuItem(cx, a.selectedRoom.Get) },
+		}, a.roomWindowMenuItem(cx, a.selectedRoom.Get))
 	menu.Open = t.menuOpen.Get
 	menu.OnOpenChange = func(open bool, _ base.Reason) { t.menuOpen.Set(open) }
 	return dragdrop.Target{

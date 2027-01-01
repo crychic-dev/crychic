@@ -20,17 +20,25 @@ func (a *App) detachedChat() bool {
 	return a.WindowController != nil && a.role == chatWindow
 }
 
-func (a *App) openChatWindow(room id.RoomID) {
-	if a.quitting || !desktop.IsAvailable(a.cx) || !a.isKnownRoom(room) || !readAccount(a, loggedInAndVerified) || a.sessionEnded() {
-		return
+func (a *App) chatSession(room id.RoomID) *matrix.AccountSession {
+	if a.quitting || !a.isKnownRoom(room) || !readAccount(a, loggedInAndVerified) || a.sessionEnded() {
+		return nil
 	}
 	sess := a.session
 	if a.accounts != nil {
 		if sess == nil || a.accounts.Session(sess.ID) != sess {
-			return
+			return nil
 		}
 	} else if sess == nil {
 		sess = &matrix.AccountSession{ID: a.activeAccountKey(), Store: a.store, Service: a.matrix, Prefs: a.accountPrefsStore}
+	}
+	return sess
+}
+
+func (a *App) openChatWindow(room id.RoomID) {
+	sess := a.chatSession(room)
+	if sess == nil || !desktop.IsAvailable(a.cx) {
+		return
 	}
 	// The native key deduplicates opens. Each new lifetime still gets a fresh
 	// pane ID so a late completion can't target a reopened window.

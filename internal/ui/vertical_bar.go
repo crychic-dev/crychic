@@ -198,7 +198,7 @@ func (a *App) pageInFront() workspacePage {
 // workspaceBarBack is the workspace's back button in the strip, which does
 // what the arrows in the headers of its pages do elsewhere.
 func (a *App) workspaceBarBack(cx *core.Scope) core.Node {
-	page := core.NewMemo(cx, a.pageInFront)
+	page := core.NewMemo(cx, func() workspacePage { return a.activeConversation().pageInFront() })
 	return a.barBack(
 		func() bool { return page.Get() != workspaceRoot },
 		func() string {
@@ -213,13 +213,14 @@ func (a *App) workspaceBarBack(cx *core.Scope) core.Node {
 			return locales.CommonBack(cx)
 		},
 		func() {
+			chat := a.activeConversation()
 			switch page.GetUntracked() {
 			case workspaceThread:
-				a.closeThread()
+				chat.closeThread()
 			case workspaceInvite:
-				a.closeInvitePreview()
+				chat.closeInvitePreview()
 			case workspaceChat:
-				if !a.leaveChat() {
+				if !chat.leaveChat() {
 					// The room was left while the list was beside it.
 					a.activePane.Set(paneRooms)
 				}

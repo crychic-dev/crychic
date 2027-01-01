@@ -33,9 +33,19 @@ func (a *App) leaveChat() bool {
 	if a.selectedRoom.Get() == "" {
 		return false
 	}
+	if a.splitPane() != nil {
+		if a.isSinglePane() {
+			a.activePane.Set(paneRooms)
+		} else {
+			a.closeSplitChat()
+		}
+		return true
+	}
 	a.deselectRoom()
 	return true
 }
+
+var workspaceStage = core.NewKey[*core.Holder]("workspace stage", nil)
 
 func (p *ChatPane) chatPane(cx *core.Scope, chatPaneRef *core.Ref) core.Node {
 	a := p.ui
@@ -109,17 +119,6 @@ func (p *ChatPane) chatPane(cx *core.Scope, chatPaneRef *core.Ref) core.Node {
 
 	return core.View{
 		Ref: chatPaneRef,
-		OnMouseDown: func(e core.MouseButtonEvent) {
-			if !a.backMouseButton(cx, e) {
-				p.activate()
-				a.noteInput()
-			}
-		},
-		OnTouch: func(e core.TouchEvent) {
-			if e.Phase == core.TouchStart {
-				p.activate()
-			}
-		},
 		Style: core.Style{
 			FlexGrow:   1,
 			MinWidth:   core.Pt(0),
@@ -130,7 +129,12 @@ func (p *ChatPane) chatPane(cx *core.Scope, chatPaneRef *core.Ref) core.Node {
 			a.chatHeaderBar(cx, currentRoom, enter),
 			a.compactChatCallBar(cx, chatPaneRef),
 			a.compactChatAudioBar(cx, chatPaneRef),
-			a.roomCallStage(cx),
+			core.Show{When: func() bool { return a.stagePane() == a && !a.tabletopStage() }, Then: func(cx *core.Scope) core.Node {
+				return workspaceStage.Use(cx).Place()
+			}},
+			core.Show{When: func() bool { return a.tabletopStage() && a.stagePane() == a }, Then: func(cx *core.Scope) core.Node {
+				return a.callStageControlBar(cx, func() bool { return false }, nil)
+			}},
 			a.callStageResizeHandle(cx),
 			// Keep chat timeline and composer mounted while the call stage is
 			// expanded so scroll position and draft text survive stage toggles.
@@ -317,9 +321,14 @@ func (a *App) chatTimeline(
 	enter roomEnterMotion,
 ) core.Node {
 	highlighter := highlight.New(cx)
-	cx.OnKey("alt+left", func() { a.chatView.JumpBack() })
-	cx.OnKeyWith("pageup", core.KeyOptions{Repeat: true}, func() { a.chatView.PageScroll(cx, -1) })
-	cx.OnKeyWith("pagedown", core.KeyOptions{Repeat: true}, func() { a.chatView.PageScroll(cx, 1) })
+	cx.Effect(func() {
+		if a.activeChat.Get() != &a.ChatPane {
+			return
+		}
+		cx.OnKey("alt+left", func() { a.chatView.JumpBack() })
+		cx.OnKeyWith("pageup", core.KeyOptions{Repeat: true}, func() { a.chatView.PageScroll(cx, -1) })
+		cx.OnKeyWith("pagedown", core.KeyOptions{Repeat: true}, func() { a.chatView.PageScroll(cx, 1) })
+	})
 	roomDelay := func(owner *core.Scope, condition func() bool) func() bool {
 		return delayedIndicator(owner, func() bool { a.selectedRoom.Get(); return condition() })
 	}
@@ -341,10 +350,14 @@ func (a *App) chatTimeline(
 		return m.Rows[i].Key
 	}
 	return core.View{
-		Ref:         &a.chatView.boxRef,
-		Responder:   a.timelineSelectionResponder(cx),
-		OnTouch:     func(e core.TouchEvent) { a.handleTimelineTouch(cx, e) },
-		OnMouseDown: func(e core.MouseButtonEvent) { a.backMouseButton(cx, e) },
+		Ref:       &a.chatView.boxRef,
+		Responder: a.timelineSelectionResponder(cx),
+		OnTouch:   func(e core.TouchEvent) { a.handleTimelineTouch(cx, e) },
+		OnMouseDown: func(e core.MouseButtonEvent) {
+			if !a.backMouseButton(cx, e) {
+				a.activate()
+			}
+		},
 		Style: core.Style{
 			FlexGrow:   1,
 			FlexShrink: core.Shrink(1),

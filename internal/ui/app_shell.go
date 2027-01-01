@@ -34,6 +34,7 @@ func loggedInAndVerified(st *state.Store) bool {
 
 // windowTitle names the app, followed by the room the window shows if any.
 func (a *App) windowTitle() string {
+	a = a.activeConversation()
 	roomID := a.selectedRoom.Get()
 	if a.isSinglePane() && a.activePane.Get() != paneChat {
 		return appTitle
@@ -181,6 +182,9 @@ func (a *App) cleanupForgottenRoomUI(rid id.RoomID) {
 	if a.roomOpen.targetUntracked() == rid {
 		a.cancelOpenRoom()
 	}
+	if p := a.splitPane(); p != nil && p.selectedRoom.GetUntracked() == rid {
+		defer a.closeSplitChat()
+	}
 	if a.selectedRoom != nil && a.selectedRoom.GetUntracked() == rid {
 		a.deselectRoom()
 	}
@@ -237,6 +241,9 @@ func (a *App) showRoom(roomID id.RoomID, preview *roomPreview) {
 		return
 	}
 	a.cancelOpenRoom()
+	if a.splitPane() != nil {
+		a.activate()
+	}
 	a.selectedInvite.Set("")
 	if preview == nil {
 		a.closeRoomNotification(roomID)
@@ -451,12 +458,24 @@ func (a *App) leftPaneRight() core.EnvInset {
 	return core.EnvNone
 }
 
+func (a *App) sidebarBudget() core.Points {
+	if a.dualChat() {
+		// Reserve both conversations and the resize handles before clamping either sidebar.
+		w := a.geometry().first.Size.Width - a.uiPt(minChatPaneWidth) - 1
+		if a.rightSidebarOpen() {
+			w--
+		}
+		return w
+	}
+	return core.Points(a.logicalWidth())
+}
+
 func (a *App) clampedLeftRoomWidth() core.Points {
 	w := a.uiPt(defaultLeftRoomWidth)
 	if a.leftRoomWidth != nil {
 		w = a.uiPt(a.leftRoomWidth.Get())
 	}
-	if avail := core.Points(a.logicalWidth()); avail > 0 {
+	if avail := a.sidebarBudget(); avail > 0 {
 		reserve := a.uiPt(spaceRailWidth) + a.uiPt(minChatPaneWidth)
 		if a.rightSidebarOpen() {
 			reserve += a.preferredRightSidebarWidth()
@@ -476,7 +495,7 @@ func (a *App) preferredRightSidebarWidth() core.Points {
 
 func (a *App) clampedRightSidebarWidth() core.Points {
 	w := a.preferredRightSidebarWidth()
-	if avail := core.Points(a.logicalWidth()); avail > 0 {
+	if avail := a.sidebarBudget(); avail > 0 {
 		// Once the room list reaches its minimum, the right sidebar takes
 		// the remaining reduction so the conversation still fits.
 		reserve := a.uiPt(spaceRailWidth) + a.clampedLeftRoomWidth() + a.uiPt(minChatPaneWidth)
@@ -547,11 +566,13 @@ func (a *App) resolveBack(cx *core.Scope) backAction {
 	if a.addingAccount != nil && a.addingAccount.GetUntracked() {
 		return backAction{}
 	}
+	shell := a
+	a = a.activeConversation()
 	if a.chatView.IsJumpLoading() {
 		return backAction{run: func() { a.chatView.CancelJump() }}
 	}
-	if a.isUserDeckOpen() {
-		return backAction{run: a.closeUserDeck, preview: previewUserDeck}
+	if shell.isUserDeckOpen() {
+		return backAction{run: shell.closeUserDeck, preview: previewUserDeck}
 	}
 	// Changing spaces or leaving an invite can retain a room behind the list.
 	if a.isSinglePane() && a.activePane.GetUntracked() == paneRooms {
@@ -594,7 +615,7 @@ func (a *App) resolveBack(cx *core.Scope) backAction {
 		return backAction{}
 	}
 	if a.selectedRoom != nil && a.selectedRoom.GetUntracked() != "" {
-		return backAction{preview: previewPane, run: a.deselectRoom}
+		return backAction{preview: previewPane, run: func() { a.leaveChat() }}
 	}
 	return backAction{}
 }
@@ -622,10 +643,19 @@ func (a *App) workspaceView(cx *core.Scope) core.Node {
 	// status bar, a display cutout and the home indicator. Each keeps its own
 	// content clear of them. Both panes live in core.Holders so resizing across
 	// the single-pane breakpoint preserves scroll position, drafts, and focus.
+	stage := core.NewHolder(cx, a.roomCallStage)
+	workspaceStage.Provide(cx, stage)
+	insets := core.InsetsFunc(cx)
 	leftShellHolder := core.NewHolder(cx, func(cx *core.Scope) core.Node {
 		if a.detachedChat() {
 			return nil
 		}
+		core.ProvideInsets(cx, func() core.Edges {
+			if a.geometry().posture != flat {
+				return core.Edges{}
+			}
+			return insets()
+		})
 		leftShellRef := new(core.Ref)
 		animateLayoutOnToggle(cx, leftShellRef, a.isSpaceRailCollapsed, func() struct{} { return struct{}{} }, motionPaneLayoutAnim)
 		return core.View{
@@ -635,7 +665,7 @@ func (a *App) workspaceView(cx *core.Scope) core.Node {
 					Direction:  core.Column,
 					Background: a.sidebarBackground(cx),
 				}
-				if a.isSinglePane() {
+				if a.isSinglePane() || a.geometry().posture != flat {
 					st.FlexGrow = 1
 					st.Width = core.Pct(100)
 				} else {
@@ -703,12 +733,8 @@ func (a *App) workspaceView(cx *core.Scope) core.Node {
 	mainPaneHolder := core.NewHolder(cx, func(cx *core.Scope) core.Node {
 		return a.catchBoundary("main pane", nil, a.mainPane)
 	})
-	conversation := func(insets core.EnvEdges) core.Node {
-		return core.View{
-			Style:    core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Direction: core.Row, PaddingEnv: insets, Background: theme.ColorView},
-			Children: []core.Node{mainPaneHolder.Place()},
-		}
-	}
+	secondary := core.NewHolder(cx, a.splitContent)
+	conversation := a.conversations(cx, mainPaneHolder, secondary)
 
 	leftHandle := a.sidebarResizeHandle(
 		cx,
@@ -780,7 +806,7 @@ func (a *App) workspaceView(cx *core.Scope) core.Node {
 		},
 	)
 
-	return core.Show{
+	ordinary := core.Show{
 		When: func() bool { return !a.detachedChat() && a.isSinglePane() },
 		// Single-pane (mobile / narrow): animated push/pop navigation (no resize handles)
 		Then: func(cx *core.Scope) core.Node {
@@ -899,6 +925,13 @@ func (a *App) workspaceView(cx *core.Scope) core.Node {
 				},
 			}
 		},
+	}
+	return core.Show{
+		When: func() bool { return a.geometry().posture != flat },
+		Then: func(cx *core.Scope) core.Node {
+			return a.foldedWorkspace(cx, leftShellHolder, mainPaneHolder, secondary, stage, conversation)
+		},
+		Else: func(*core.Scope) core.Node { return ordinary },
 	}
 }
 

@@ -226,11 +226,11 @@ func (a *App) composerBar(cs *composerState, handle *richEditorHandle, composing
 			scale := a.chatTextScaleFactor()
 			fontSize, lineH, _, _ := composerMetrics(uiScale(cx), scale)
 			// Compare against the compact row even when the editor has the
-			// whole row to itself. On touch, leave room for six em before
+			// whole row to itself. On touch and in split view, leave six em before
 			// the first keystroke, including at large text sizes.
 			width := box.Width()
 			compactWidth := width - buttonSize - a.composerActionsWidth() - 2*(side+gap+uiPt(cx, composerInputPadX))
-			if width > 0 && touchInput(cx) && compactWidth < 6*fontSize {
+			if width > 0 && (touchInput(cx) || a.dualChat()) && compactWidth < 6*fontSize {
 				return true
 			}
 			if draft.IsEmpty() && !isComposing {
@@ -454,6 +454,7 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, layout composerLay
 		}
 		cx.Post(func() {
 			if a.composerFocus.GetUntracked() == seq && a.selectedRoom.GetUntracked() != "" &&
+				(a.splitPane() == nil || a.activeChat.GetUntracked() == &a.ChatPane) &&
 				!a.selectedRoomComposerHidden() && !a.threadPageOpen() {
 				cs.focusEditor()
 			}

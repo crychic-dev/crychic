@@ -185,6 +185,9 @@ func (a *App) mountChatPane(cx *core.Scope, w *WindowController, paneID string, 
 	b.initTranslation(cx, b.effectiveTranslationPrefs())
 	b.initTranscription(cx, a.transcriptionPrefs.GetUntracked())
 	b.initChatPane(cx, sess.ID, state.SpaceIDHome, room)
+	if w == a.WindowController {
+		b.activePane, b.addingAccount, b.loggingOut = a.activePane, a.addingAccount, a.loggingOut
+	}
 	b.bindRoomOpen(cx)
 	b.activePane.Set(paneChat)
 	b.mountPane(cx)
@@ -248,6 +251,10 @@ func (a *App) refreshPanes(accountID string) {
 		if a.accounts != nil {
 			sess := a.accounts.Session(key)
 			// Removing an account publishes a change for its successor.
+			if sess == nil && a.splitPane() == p {
+				a.closeSplitChat()
+				continue
+			}
 			if sess == nil && b.detachedChat() {
 				if !a.accounts.IsMigrating() {
 					p.window.Close()
@@ -278,6 +285,9 @@ func (a *App) refreshPanes(accountID string) {
 			continue
 		}
 		b.syncUIOnStateChange()
+		if b.rootCx.Disposed() {
+			continue
+		}
 		if b.detachedChat() && b.selectedRoom.GetUntracked() == "" {
 			p.window.Close()
 			continue
@@ -306,6 +316,10 @@ func (p *ChatPane) chatSetAnchor(room id.RoomID, next paneAnchor, immediate bool
 }
 
 func (p *ChatPane) activate() {
+	// In Book the room list can replace the primary while the other pane stays interactive.
+	if p.split != nil && p.split.GetUntracked() == p && p.activePane.GetUntracked() == paneRooms {
+		p.activePane.Set(paneChat)
+	}
 	if w := p.WindowController; w.activeChat.GetUntracked() != p {
 		w.activeChat.Set(p)
 	}

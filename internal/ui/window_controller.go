@@ -30,6 +30,9 @@ type WindowController struct {
 	verticalBar   verticalBar
 	rootModalHost *modalHost
 	activeChat    *core.Signal[*ChatPane]
+	split         *core.Signal[*ChatPane]
+	splitSeq      uint64
+	fold          *core.Memo[foldLayout]
 	feedbackState
 	fileDragOver *core.Signal[bool]
 	floating     *core.Signal[bool]
@@ -52,6 +55,13 @@ func (a *App) mountWindow(cx *core.Scope, role windowRole) *WindowController {
 	w.rootModalHost = newModalHost(cx)
 	w.fileDragOver = core.NewSignal(cx, false)
 	w.activeChat = core.NewSignal[*ChatPane](cx, nil)
+	if role == mainWindow {
+		w.split = core.NewSignal[*ChatPane](cx, nil)
+		w.fold = core.NewMemo(cx, func() foldLayout {
+			env := cx.Env()
+			return resolveFoldLayout(env.Window(), env.SafeArea(), env.Geometry())
+		})
+	}
 	w.toastLimit = core.NewSignal(cx, matrix.UserLimit{})
 	w.toastText = core.NewSignal(cx, "")
 	// Direct mounts share the app surface. Publish presentation at that

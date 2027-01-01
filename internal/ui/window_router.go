@@ -48,7 +48,13 @@ func (a *App) destinationPane(d roomDestination) *App {
 		if p.role == chatWindow {
 			return p.ui
 		}
-		if p.onScreen() {
+		// A folded-away room is still bound. For two views of the same room,
+		// prefer the last one used, regardless of map iteration order.
+		if p.ui.splitPane() != nil {
+			if visible == nil || p.ui.activeChat.GetUntracked() == p {
+				visible = p.ui
+			}
+		} else if p.onScreen() {
 			visible = p.ui
 		}
 	}
@@ -67,6 +73,9 @@ func (a *App) focusDestination(d roomDestination) *App {
 		return a.focusMain(d.accountID)
 	}
 	b.activate()
+	if b.splitPane() != nil {
+		b.activePane.Set(paneChat)
+	}
 	if b.window != nil {
 		b.window.Focus()
 	}

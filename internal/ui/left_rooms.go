@@ -221,7 +221,10 @@ func (a *App) leftRoomRow(cx *core.Scope, item func() state.LeftRoom) core.Node 
 		row,
 		core.Show{
 			When: func() bool { return !item().IsSpace },
-			Then: func(cx *core.Scope) core.Node { return a.roomWindowMenuItem(cx, func() id.RoomID { return item().ID }) },
+			Then: func(cx *core.Scope) core.Node {
+				room := func() id.RoomID { return item().ID }
+				return core.Group{a.roomSplitMenuItem(cx, room), a.roomWindowMenuItem(cx, room)}
+			},
 		},
 		a.adwContextMenuItemFunc(lucide.Info, func() string {
 			if item().IsSpace {

@@ -418,7 +418,7 @@ func (a *App) callStageHeader(cx *core.Scope, roomID func() id.RoomID, tiles fun
 							return btn
 						},
 					},
-					func() core.Node {
+					core.Show{When: func() bool { return !a.tabletopStage() }, Then: func(cx *core.Scope) core.Node {
 						expanded := func() bool { return a.callStage.Get() == callStageExpanded }
 						btn := a.adwIconButtonFunc(cx,
 							func() *core.SVG {
@@ -438,7 +438,7 @@ func (a *App) callStageHeader(cx *core.Scope, roomID func() id.RoomID, tiles fun
 						)
 						btn.TestID = "call-stage-expand"
 						return btn
-					}(),
+					}},
 					func() core.Node {
 						btn := a.adwIconButtonFunc(cx,
 							lucide.ChevronUp,
@@ -787,10 +787,14 @@ func (a *App) callMediaTileView(cx *core.Scope, overlay *callStageOverlay, item 
 
 // roomCallStage renders the active call's interactive stage inside its room.
 func (a *App) roomCallStage(cx *core.Scope) core.Node {
-	roomID := a.selectedRoom.Get
+	roomID := func() id.RoomID { return a.activeCall.Get().RoomID }
 
 	return core.Show{
-		When: func() bool { return a.callStageVisible(roomID()) },
+		// Keep the stage mounted in its holder even while its conversation is folded away.
+		When: func() bool {
+			p := a.splitPane()
+			return a.hasRoomStage() || p != nil && p.ui.hasRoomStage()
+		},
 		Then: func(cx *core.Scope) core.Node {
 			tilesMemo := core.NewMemoFunc(cx, func() []callTile {
 				return a.activeRoomCallTiles(roomID())
@@ -850,7 +854,7 @@ func (a *App) roomCallStage(cx *core.Scope) core.Node {
 						BorderColor: p.Hairline,
 						Overflow:    core.Hidden,
 					}
-					if a.callStage.Get() == callStageExpanded {
+					if a.tabletopStage() || a.callStage.Get() == callStageExpanded {
 						st.FlexGrow = 1
 						st.MinHeight = core.Pt(0)
 						st.Borders = core.Edges{}
@@ -1004,7 +1008,9 @@ func (a *App) roomCallStage(cx *core.Scope) core.Node {
 									}
 								},
 							}
-							return core.Group{canvas, a.callStageControls(cx, overlay, showFilmstrip)}
+							return core.Group{canvas, core.Show{When: func() bool { return !a.tabletopStage() }, Then: func(cx *core.Scope) core.Node {
+								return a.callStageControls(cx, overlay, showFilmstrip)
+							}}}
 						},
 					},
 				},
@@ -1019,7 +1025,7 @@ func (a *App) callStageResizeHandle(cx *core.Scope) core.Node {
 	hovered := core.NewSignal(cx, base.HandleIdle)
 	return core.Show{
 		When: func() bool {
-			return a.callStageVisible(a.selectedRoom.Get()) && a.callStage.Get() == callStageDocked
+			return a.stagePane() == a && !a.tabletopStage() && a.callStage.Get() == callStageDocked
 		},
 		Then: func(cx *core.Scope) core.Node {
 			return base.ResizeHandle{

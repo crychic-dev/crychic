@@ -1477,6 +1477,7 @@ func (a *App) roomRow(cx *core.Scope, item func() state.Room, menuOpen func() bo
 		),
 		a.adwRoomNotifySubmenu(cx, roomIDFn),
 		a.adwContextMenuSeparator(),
+		a.roomSplitMenuItem(cx, roomIDFn),
 		a.roomWindowMenuItem(cx, roomIDFn),
 		a.adwContextMenuItemFunc(lucide.Info, func() string { return locales.RoomDetails(cx) }, func() {
 			if rid := item().ID; rid != "" {

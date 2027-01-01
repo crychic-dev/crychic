@@ -270,6 +270,11 @@ func (a *App) Root(cx *core.Scope) core.Node {
 		}
 	})
 	a.mountPane(cx)
+	cx.Effect(func() {
+		if p := a.splitPane(); p != nil && (a.activeAccountID.Get() != p.activeAccountID.Get() || !a.workspaceShown() || a.sessionEnded()) {
+			cx.Untrack(a.closeSplitChat)
+		}
+	})
 	a.modalRev = core.NewSignal[uint64](cx, 0)
 	a.modalState = newModalState(cx)
 	a.initIncomingShare(cx)

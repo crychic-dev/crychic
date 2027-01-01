@@ -25,6 +25,12 @@ import (
 	"crychic/internal/ui/format"
 )
 
+func (a *App) roomSplitMenuItem(cx *core.Scope, room func() id.RoomID) core.Node {
+	return core.Show{When: a.canSplitChat, Then: func(cx *core.Scope) core.Node {
+		return a.adwContextMenuItemFunc(lucide.Columns2, func() string { return locales.RoomOpenSplit(cx) }, func() { a.openSplitChat(room()) })
+	}}
+}
+
 // roomToggle is one boolean room state shown as a context menu item that
 // flips it, such as favourite or marked unread.
 type roomToggle struct {

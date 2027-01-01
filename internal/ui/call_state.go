@@ -243,7 +243,7 @@ func (a *App) callStageVisible(roomID id.RoomID) bool {
 
 // callStageExpandedInRoom reports whether roomID's stage fills the main chat pane.
 func (a *App) callStageExpandedInRoom(roomID id.RoomID) bool {
-	return !a.detachedChat() && a.inCallHere(roomID) && a.callStage != nil && a.callStage.Get() == callStageExpanded
+	return a.callStageVisible(roomID) && a.callStage.Get() == callStageExpanded && !a.tabletopStage() && a.stagePane() == a
 }
 
 // toggleCallStage collapses an open stage or restores a collapsed one to docked.

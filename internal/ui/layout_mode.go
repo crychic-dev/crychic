@@ -125,6 +125,22 @@ func (a *App) logicalWidth() float32 {
 }
 
 func (a *App) layoutMode() layoutMode {
+	l := a.geometry()
+	if l.posture != flat {
+		if l.posture == book && a.dualChat() || a.tabletopStage() {
+			return layoutNarrow
+		}
+		return layoutHalf
+	}
+	if a.dualChat() {
+		left := a.uiPt(spaceRailWidth+minLeftRoomWidth+2*minChatPaneWidth) + 1
+		switch {
+		case l.first.Size.Width < left:
+			return layoutNarrow
+		case l.first.Size.Width < left+a.uiPt(minRightSidebarW)+1:
+			return layoutHalf
+		}
+	}
 	return layoutModeForWidth(a.uiScale(), core.Points(a.logicalWidth()))
 }
 
@@ -132,7 +148,9 @@ func (a *App) isMobileLayout() bool { return a.layoutMode().isMobile() }
 
 func (a *App) isSinglePane() bool { return a.layoutMode().isSinglePane() }
 
-func (a *App) allowsRightPane() bool { return a.layoutMode().allowsRightPane() }
+func (a *App) allowsRightPane() bool {
+	return a.splitPane() != &a.ChatPane && a.layoutMode().allowsRightPane()
+}
 
 func navSlideTransition() core.Transition {
 	return core.Transition{

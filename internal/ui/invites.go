@@ -179,6 +179,9 @@ func (a *App) selectInvite(roomID id.RoomID) {
 		return
 	}
 	a.cancelOpenRoom()
+	if a.splitPane() != nil {
+		a.activate()
+	}
 	a.closeRoomNotification(roomID)
 	a.selectedInvite.Set(roomID)
 	if a.isSinglePane() {
@@ -237,7 +240,20 @@ func (a *App) mainPane(cx *core.Scope) core.Node {
 	inviteOpen := func() bool { return a.selectedInvite.Get() != "" }
 	chatPaneRef := new(core.Ref)
 	return core.View{
-		Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Direction: core.Column, Position: core.Relative},
+		OnFocusIn: a.activate,
+		OnMouseDown: func(e core.MouseButtonEvent) {
+			if !a.backMouseButton(cx, e) {
+				a.activate()
+				a.noteInput()
+			}
+		},
+		OnTouchCapture: func(e core.TouchEvent) {
+			if e.Phase == core.TouchStart {
+				a.activate()
+			}
+		},
+		TouchPassive: true,
+		Style:        core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Direction: core.Column, Position: core.Relative},
 		Children: []core.Node{
 			a.guestUpgradeBanner(cx),
 			core.View{

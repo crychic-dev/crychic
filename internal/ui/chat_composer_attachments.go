@@ -14,14 +14,19 @@ import (
 // Outside the editor, only the main timeline accepts a window-wide media paste.
 func (a *App) bindComposerPaste(cx *core.Scope, cs *composerState, focused func() bool) func(core.PasteEvent) bool {
 	if cs.isMain() {
-		cx.OnKey("ctrl+v", func() {
-			if a.activeChat.GetUntracked() != &a.ChatPane || a.threadPageOpen() || focused() || a.selectedRoom.Get() == "" {
+		cx.Effect(func() {
+			if a.activeChat.Get() != &a.ChatPane {
 				return
 			}
-			if a.hasActiveModal() || a.selectedRoomComposerHidden() {
-				return
-			}
-			a.pasteClipboardMediaIfPresent(cx, cs)
+			cx.OnKey("ctrl+v", func() {
+				if a.threadPageOpen() || focused() || a.selectedRoom.Get() == "" {
+					return
+				}
+				if a.hasActiveModal() || a.selectedRoomComposerHidden() {
+					return
+				}
+				a.pasteClipboardMediaIfPresent(cx, cs)
+			})
 		})
 	}
 	return func(pe core.PasteEvent) bool {

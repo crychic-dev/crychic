@@ -268,6 +268,8 @@ spaceMarkReadPartial: "有 {count} 個房間無法標為已讀"
 spaceMarkReadFailed: "無法標為已讀：{err}"
 roomOpen: 開啟房間
 roomOpenWindow: 在新視窗中開啟
+roomOpenSplit: 在分割畫面中開啟
+roomCloseSplit: 關閉分割畫面
 roomKeepOnTop: 視窗置頂
 roomDetails: 房間詳情
 roomLeave: 離開房間
