@@ -201,10 +201,10 @@ func retainedPresence(when func() bool, hold time.Duration, content func(*core.S
 	}
 }
 
-func menuEnterStyle(dir motionDirection) core.Style {
+func menuEnterStyle(cx *core.Scope, dir motionDirection) core.Style {
 	return core.Style{
 		Opacity:   core.Alpha(0),
-		Transform: core.Transform{Scale: 0.94, TranslateY: uiPt(core.Points(4 * dir))},
+		Transform: core.Transform{Scale: 0.94, TranslateY: uiPt(cx, core.Points(4*dir))},
 	}
 }
 
@@ -215,10 +215,10 @@ func menuExitStyle() core.Style {
 	}
 }
 
-func popoverEnterStyle(dir motionDirection) core.Style {
+func popoverEnterStyle(cx *core.Scope, dir motionDirection) core.Style {
 	return core.Style{
 		Opacity:   core.Alpha(0),
-		Transform: core.Transform{Scale: 0.96, TranslateY: uiPt(core.Points(6 * dir))},
+		Transform: core.Transform{Scale: 0.96, TranslateY: uiPt(cx, core.Points(6*dir))},
 	}
 }
 
@@ -232,18 +232,18 @@ func popoverExitStyle() core.Style {
 type presenceMotionSpec struct {
 	enterDur   time.Duration
 	exitDur    time.Duration
-	enterY     core.Points // unscaled; scaled through uiPt when building the style
+	enterY     core.Points // unscaled, in interface points
 	enterScale float64     // 0 or 1 omits scale animation
 }
 
-func (spec presenceMotionSpec) enterSpec() core.MotionSpec {
+func (spec presenceMotionSpec) enterSpec(factor float32) core.MotionSpec {
 	tracks := []core.MotionTrack{
 		{Channel: core.MotionOpacity, Stops: core.Stops(0, 1)},
 	}
 	if spec.enterY != 0 {
 		tracks = append(tracks, core.MotionTrack{
 			Channel: core.MotionTranslateY,
-			Stops:   core.Stops(float64(uiPt(spec.enterY)), 0),
+			Stops:   core.Stops(float64(scalePt(spec.enterY, factor)), 0),
 		})
 	}
 	if spec.enterScale > 0 && spec.enterScale != 1 {
@@ -261,14 +261,14 @@ func (spec presenceMotionSpec) enterSpec() core.MotionSpec {
 	}
 }
 
-func (spec presenceMotionSpec) exitSpec() core.MotionSpec {
+func (spec presenceMotionSpec) exitSpec(factor float32) core.MotionSpec {
 	tracks := []core.MotionTrack{
 		{Channel: core.MotionOpacity, Stops: core.Stops(0)},
 	}
 	if spec.enterY != 0 {
 		tracks = append(tracks, core.MotionTrack{
 			Channel: core.MotionTranslateY,
-			Stops:   core.Stops(float64(uiPt(spec.enterY)) / 2),
+			Stops:   core.Stops(float64(scalePt(spec.enterY, factor)) / 2),
 		})
 	}
 	if spec.enterScale > 0 && spec.enterScale != 1 {
@@ -297,13 +297,13 @@ func animatedPresence(cx *core.Scope, when func() bool, spec presenceMotionSpec,
 		Then: func(cx *core.Scope) core.Node {
 			var enter *core.MotionSpec
 			if !initiallyShown && spec.enterDur > 0 {
-				s := spec.enterSpec()
+				s := spec.enterSpec(uiScale(cx))
 				enter = &s
 			}
 			initiallyShown = false
 			m := core.NewMotion(cx, enter)
 			if spec.exitDur > 0 {
-				m.Exit(spec.exitSpec())
+				m.Exit(spec.exitSpec(uiScale(cx)))
 			}
 			return content(cx, m.Style())
 		},

@@ -187,11 +187,11 @@ type mediaScrubRailSpec struct {
 	Roles        theme.Roles
 }
 
-func mediaIconButtonStyle(size, radius core.Points) core.Style {
+func mediaIconButtonStyle(cx *core.Scope, size, radius core.Points) core.Style {
 	return core.Style{
-		Width:          core.Pt(uiPt(size)),
-		Height:         core.Pt(uiPt(size)),
-		CornerRadius:   uiPt(radius),
+		Width:          core.Pt(uiPt(cx, size)),
+		Height:         core.Pt(uiPt(cx, size)),
+		CornerRadius:   uiPt(cx, radius),
 		AlignItems:     core.AlignCenter,
 		JustifyContent: core.JustifyCenter,
 		Transition:     motionTransitionBg(),
@@ -207,7 +207,7 @@ func (a *App) mediaOverlaySurfaceStyle(radius core.Points) core.Style {
 		Background:   p.Popover,
 		BorderWidth:  1,
 		BorderColor:  p.Border,
-		Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(2)}, Blur: uiPt(10), Color: p.Shadow}},
+		Shadows:      []core.BoxShadow{{Offset: core.Point{Y: a.uiPt(2)}, Blur: a.uiPt(10), Color: p.Shadow}},
 	}
 }
 
@@ -217,9 +217,9 @@ func (a *App) mediaProgressBadge(value func() float32, indeterminate func() bool
 	return core.View{
 		PointerEvents: core.PointerEventsNone,
 		StyleFunc: func() core.Style {
-			st := a.mediaOverlaySurfaceStyle(uiPt(999))
-			st.Width = core.Pt(uiPt(44))
-			st.Height = core.Pt(uiPt(44))
+			st := a.mediaOverlaySurfaceStyle(a.uiPt(999))
+			st.Width = core.Pt(a.uiPt(44))
+			st.Height = core.Pt(a.uiPt(44))
 			st.AlignItems = core.AlignCenter
 			st.JustifyContent = core.JustifyCenter
 			return st
@@ -228,8 +228,8 @@ func (a *App) mediaProgressBadge(value func() float32, indeterminate func() bool
 			nsui.ProgressRing{
 				Value:         value,
 				Indeterminate: indeterminate,
-				Size:          uiPt(24),
-				LineWidth:     uiPt(2.5),
+				Size:          a.uiPt(24),
+				LineWidth:     a.uiPt(2.5),
 				Tint:          func() core.Color { return a.roles().Accent },
 			},
 		},

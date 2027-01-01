@@ -174,7 +174,7 @@ func (a *App) audioDockInfo(cx *core.Scope, titleSize, roomSize core.Points) cor
 		OnPress:   func(core.PressEvent) { a.openPlayingAudio() },
 		Style: core.Style{
 			FlexGrow: 1, MinWidth: core.Pt(0), Gap: 1,
-			Padding: edgesXY(uiPt(6), uiPt(4)), CornerRadius: uiPt(7), Cursor: core.CursorPointer,
+			Padding: edgesXY(uiPt(cx, 6), uiPt(cx, 4)), CornerRadius: uiPt(cx, 7), Cursor: core.CursorPointer,
 			Hover: &core.Style{Background: theme.ColorHover}, Active: &core.Style{Background: theme.ColorActive},
 		},
 		Children: []core.Node{
@@ -184,7 +184,7 @@ func (a *App) audioDockInfo(cx *core.Scope, titleSize, roomSize core.Points) cor
 				MaxLines:      1,
 				EllipsizeMode: core.EllipsizeTail,
 				StyleFunc: func() core.Style {
-					return core.Style{FontSize: uiPt(titleSize), FontWeight: core.FontWeightSemibold, Color: a.roles().Text}
+					return core.Style{FontSize: uiPt(cx, titleSize), FontWeight: core.FontWeightSemibold, Color: a.roles().Text}
 				},
 			},
 			core.Text{
@@ -193,7 +193,7 @@ func (a *App) audioDockInfo(cx *core.Scope, titleSize, roomSize core.Points) cor
 				MaxLines:      1,
 				EllipsizeMode: core.EllipsizeTail,
 				StyleFunc: func() core.Style {
-					return core.Style{FontSize: uiPt(roomSize), Color: a.roles().TextMuted}
+					return core.Style{FontSize: uiPt(cx, roomSize), Color: a.roles().TextMuted}
 				},
 			},
 		},
@@ -219,15 +219,15 @@ func (a *App) sidebarAudioDock(cx *core.Scope) core.Node {
 		TestID: "audio-dock",
 		Style: core.Style{
 			FlexShrink:  core.NoShrink,
-			Padding:     edgesXY(uiPt(12), uiPt(10)),
-			Gap:         uiPt(6),
+			Padding:     edgesXY(uiPt(cx, 12), uiPt(cx, 10)),
+			Gap:         uiPt(cx, 6),
 			Borders:     core.Edges{Top: 1},
 			BorderColor: theme.ColorHairline,
 			Background:  theme.ColorSidebar,
 		},
 		Children: []core.Node{
 			core.View{
-				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(4)},
+				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 4)},
 				Children: []core.Node{
 					parts.playButton,
 					a.audioDockInfo(cx, 13.5, 12),
@@ -235,7 +235,7 @@ func (a *App) sidebarAudioDock(cx *core.Scope) core.Node {
 				},
 			},
 			core.View{
-				Style:    core.Style{Direction: core.Column, Gap: uiPt(2)},
+				Style:    core.Style{Direction: core.Column, Gap: uiPt(cx, 2)},
 				Children: []core.Node{parts.scrubber, parts.timeAndSpeed},
 			},
 		},
@@ -252,8 +252,8 @@ func (a *App) compactAudioStrip(cx *core.Scope, border core.Edges) core.Node {
 			FlexShrink:  core.NoShrink,
 			Direction:   core.Row,
 			AlignItems:  core.AlignCenter,
-			Gap:         uiPt(4),
-			Padding:     edgesXY(uiPt(12), uiPt(8)),
+			Gap:         uiPt(cx, 4),
+			Padding:     edgesXY(uiPt(cx, 12), uiPt(cx, 8)),
 			Borders:     border,
 			BorderColor: theme.ColorHairline,
 			Background:  theme.ColorSidebar,

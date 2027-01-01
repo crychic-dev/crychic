@@ -30,9 +30,9 @@ func TestComposerCompactWidthSurvivesReflow(t *testing.T) {
 	a, app, _, _, _ := newJumpBackTestApp(t, 8, 900, 600, nil)
 	field := app.Find(composerEditorSel)
 	compact := field.Bounds().Size
-	font := core.Font{Family: a.effectiveChatFontFamily(), Size: uiPt(14)}
+	font := core.Font{Family: a.effectiveChatFontFamily(), Size: a.uiPt(14)}
 	advance := core.Points(a.rootCx.MeasureText("M", font).Width)
-	text := strings.Repeat("M", int((compact.Width-uiPt(8))/advance)+1)
+	text := strings.Repeat("M", int((compact.Width-a.uiPt(8))/advance)+1)
 	app.Type(composerEditorSel, text)
 	app.Settle()
 	checkLayout := func(wantStacked bool) {
@@ -98,7 +98,7 @@ func TestComposerNewlineAndReset(t *testing.T) {
 		app.Key("shift+enter")
 		app.Type(composerEditorSel, "two")
 		app.Settle()
-		if got := app.Find(composerEditorSel).Bounds().Size; got.Width <= compact.Width || got.Height != uiPt(52) {
+		if got := app.Find(composerEditorSel).Bounds().Size; got.Width <= compact.Width || got.Height != a.uiPt(52) {
 			t.Fatalf("%s: multiline size %v, compact %v", action, got, compact)
 		}
 		switch action {
@@ -217,9 +217,9 @@ func TestComposerStackTransitionAnimatesExpandAndCollapse(t *testing.T) {
 
 	// Expanding from compact to stacked animates both card height and input width
 	// while keeping the bottom-row controls anchored vertically in window space.
-	font := core.Font{Family: a.effectiveChatFontFamily(), Size: uiPt(14)}
+	font := core.Font{Family: a.effectiveChatFontFamily(), Size: a.uiPt(14)}
 	advance := core.Points(a.rootCx.MeasureText("M", font).Width)
-	oneLineOverflow := strings.Repeat("M", int((compactInputW-uiPt(8))/advance)+1)
+	oneLineOverflow := strings.Repeat("M", int((compactInputW-a.uiPt(8))/advance)+1)
 	a.composer.setText(oneLineOverflow)
 	app.Advance(0)
 	stackedCardH := card().Frame.Size.Height
@@ -665,7 +665,7 @@ func TestEditKeyboardRestoresHistory(t *testing.T) {
 	env.KeyboardHeight = 350
 	app.SetEnvironment(env)
 	y1, _, reduced := a.chatView.Metrics()
-	if top, bottom, ok := rowScreenSpan(a, target.EventID); !ok || top < 0 || math.Abs(float64(bottom-(reduced-uiPt(8)))) > 0.01 || y1 <= y0 {
+	if top, bottom, ok := rowScreenSpan(a, target.EventID); !ok || top < 0 || math.Abs(float64(bottom-(reduced-a.uiPt(8)))) > 0.01 || y1 <= y0 {
 		t.Fatalf("edit target span=[%v,%v] viewport=%v scrollY=%v -> %v", top, bottom, reduced, y0, y1)
 	}
 

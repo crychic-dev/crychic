@@ -353,7 +353,7 @@ func (s settingsSidebar) view(cx *core.Scope) core.Node {
 		style.FlexGrow = 1
 		style.FlexShrink = core.Shrink(1)
 	} else {
-		style.Width = core.Pt(uiPt(208))
+		style.Width = core.Pt(uiPt(cx, 208))
 		style.FlexShrink = core.NoShrink
 		style.Borders = core.Edges{Right: 1}
 		style.BorderColor = theme.ColorHairline
@@ -364,13 +364,13 @@ func (s settingsSidebar) view(cx *core.Scope) core.Node {
 			core.Show{When: s.mobile, Then: s.header},
 			core.View{
 				StyleFunc: func() core.Style {
-					padding := edgesXY(uiPt(10), uiPt(12))
-					gap := uiPt(core.Points(10))
+					padding := edgesXY(uiPt(cx, 10), uiPt(cx, 12))
+					gap := uiPt(cx, core.Points(10))
 					if s.mobile() {
-						padding = core.Edges{Left: uiPt(16), Top: uiPt(14), Right: uiPt(16), Bottom: uiPt(16)}
-						gap = uiPt(12)
+						padding = core.Edges{Left: uiPt(cx, 16), Top: uiPt(cx, 14), Right: uiPt(cx, 16), Bottom: uiPt(cx, 16)}
+						gap = uiPt(cx, 12)
 					} else if s.compact {
-						padding = core.Edges{Left: uiPt(14), Top: uiPt(14), Right: uiPt(14), Bottom: uiPt(12)}
+						padding = core.Edges{Left: uiPt(cx, 14), Top: uiPt(cx, 14), Right: uiPt(cx, 14), Bottom: uiPt(cx, 12)}
 					}
 					return core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), Direction: core.Column, Padding: padding, Gap: gap}
 				},
@@ -378,7 +378,7 @@ func (s settingsSidebar) view(cx *core.Scope) core.Node {
 					s.identity(),
 					s.sections(),
 					core.View{
-						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(6)},
+						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 6)},
 						Children: []core.Node{
 							core.View{
 								Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0)},
@@ -397,17 +397,17 @@ func (s settingsSidebar) view(cx *core.Scope) core.Node {
 func (s settingsSidebar) header(cx *core.Scope) core.Node {
 	return core.View{
 		StyleFunc: func() core.Style {
-			padLeft := uiPt(headerBackInset)
+			padLeft := uiPt(cx, headerBackInset)
 			if s.app.verticalBar.holdsBack() {
-				padLeft = uiPt(16)
+				padLeft = uiPt(cx, 16)
 			}
 			return core.Style{
-				Height:      core.Pt(uiPt(headerBarHeight)),
+				Height:      core.Pt(uiPt(cx, headerBarHeight)),
 				FlexShrink:  core.NoShrink,
 				Direction:   core.Row,
 				AlignItems:  core.AlignCenter,
-				Gap:         uiPt(6),
-				Padding:     core.Edges{Left: padLeft, Right: uiPt(16)},
+				Gap:         uiPt(cx, 6),
+				Padding:     core.Edges{Left: padLeft, Right: uiPt(cx, 16)},
 				Borders:     core.Edges{Bottom: 1},
 				BorderColor: theme.ColorHairline,
 			}
@@ -446,24 +446,24 @@ func (s settingsSidebar) identity() core.Node {
 			func() id.ContentURIString { return s.accountSnapshot().AvatarMXC },
 			func() string { return state.AbbrFor(s.accountSnapshot().DisplayName) },
 			func() int { return state.ColorIndexFor(string(s.accountSnapshot().UserID)) },
-			uiPt(size), uiPt(999), uiPt(fontSize),
+			uiPt(cx, size), uiPt(cx, 999), uiPt(cx, fontSize),
 		)
 	}
 	return core.View{
 		OnPress: func(core.PressEvent) { s.selectSection("profile") },
 		StyleFunc: func() core.Style {
-			padLeft, padY, padRight, gap := uiPt(core.Points(8)), uiPt(core.Points(6)), uiPt(core.Points(8)), uiPt(core.Points(10))
+			padLeft, padY, padRight, gap := uiPt(s.cx, core.Points(8)), uiPt(s.cx, core.Points(6)), uiPt(s.cx, core.Points(8)), uiPt(s.cx, core.Points(10))
 			if s.mobile() {
-				padLeft, padY, padRight, gap = uiPt(12), uiPt(10), uiPt(12), uiPt(14)
+				padLeft, padY, padRight, gap = uiPt(s.cx, 12), uiPt(s.cx, 10), uiPt(s.cx, 12), uiPt(s.cx, 14)
 			} else if s.compact {
-				padRight = uiPt(44) // clear floating close button in narrow single-column mode
+				padRight = uiPt(s.cx, 44) // clear floating close button in narrow single-column mode
 			}
 			st := core.Style{
 				Direction:    core.Row,
 				AlignItems:   core.AlignCenter,
 				Gap:          gap,
 				Padding:      core.Edges{Left: padLeft, Top: padY, Right: padRight, Bottom: padY},
-				CornerRadius: uiPt(10),
+				CornerRadius: uiPt(s.cx, 10),
 				Cursor:       core.CursorPointer,
 			}
 			if !s.compact && s.activeSection() == "profile" {
@@ -480,7 +480,7 @@ func (s settingsSidebar) identity() core.Node {
 				Else: func(cx *core.Scope) core.Node { return avatar(cx, 36, 14) },
 			},
 			core.View{
-				Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0), MinWidth: core.Pt(0), Gap: uiPt(2)},
+				Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0), MinWidth: core.Pt(0), Gap: uiPt(s.cx, 2)},
 				Children: []core.Node{
 					core.Text{
 						ContentFunc: func() string {
@@ -491,22 +491,22 @@ func (s settingsSidebar) identity() core.Node {
 						},
 						MaxLines: 1,
 						StyleFunc: func() core.Style {
-							sz := uiPt(core.Points(13.5))
+							sz := uiPt(s.cx, core.Points(13.5))
 							if s.mobile() {
-								sz = uiPt(16)
+								sz = uiPt(s.cx, 16)
 							}
 							return core.Style{FontSize: sz, FontWeight: core.FontWeightBold, Color: theme.ColorText}
 						},
 					},
 					core.View{
-						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(5), MinWidth: core.Pt(0)},
+						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(s.cx, 5), MinWidth: core.Pt(0)},
 						Children: []core.Node{
 							core.View{
 								StyleFunc: func() core.Style {
 									return core.Style{
-										Width:        core.Pt(uiPt(6)),
-										Height:       core.Pt(uiPt(6)),
-										CornerRadius: uiPt(3),
+										Width:        core.Pt(uiPt(s.cx, 6)),
+										Height:       core.Pt(uiPt(s.cx, 6)),
+										CornerRadius: uiPt(s.cx, 3),
 										Background:   syncDotColor(),
 										FlexShrink:   core.NoShrink,
 									}
@@ -522,9 +522,9 @@ func (s settingsSidebar) identity() core.Node {
 								},
 								MaxLines: 1,
 								StyleFunc: func() core.Style {
-									sz := uiPt(core.Points(11.5))
+									sz := uiPt(s.cx, core.Points(11.5))
 									if s.mobile() {
-										sz = uiPt(13)
+										sz = uiPt(s.cx, 13)
 									}
 									return core.Style{FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontFamily: s.app.effectiveMonoFontFamily(), FontSize: sz, Color: theme.ColorTextMuted}
 								},
@@ -538,7 +538,7 @@ func (s settingsSidebar) identity() core.Node {
 				Then: func(cx *core.Scope) core.Node {
 					return core.Icon{
 						SVG:   lucide.ChevronRight(),
-						Style: core.Style{FontSize: uiPt(17), Color: theme.ColorTextSubtle, FlexShrink: core.NoShrink},
+						Style: core.Style{FontSize: uiPt(cx, 17), Color: theme.ColorTextSubtle, FlexShrink: core.NoShrink},
 					}
 				},
 			},
@@ -563,9 +563,9 @@ func (s settingsSidebar) sections() core.Node {
 		Children: []core.Node{
 			core.View{
 				StyleFunc: func() core.Style {
-					gap := uiPt(core.Points(2))
+					gap := uiPt(s.cx, core.Points(2))
 					if s.mobile() {
-						gap = uiPt(4)
+						gap = uiPt(s.cx, 4)
 					}
 					return core.Style{Direction: core.Column, Gap: gap}
 				},
@@ -587,9 +587,9 @@ func (s settingsSidebar) row(item settingsSection) core.Node {
 			} else {
 				hover = &core.Style{Background: theme.ColorHover}
 			}
-			h, gap, padX, radius := uiPt(core.Points(36)), uiPt(core.Points(10)), uiPt(core.Points(10)), uiPt(core.Points(8))
+			h, gap, padX, radius := uiPt(s.cx, core.Points(36)), uiPt(s.cx, core.Points(10)), uiPt(s.cx, core.Points(10)), uiPt(s.cx, core.Points(8))
 			if s.mobile() {
-				h, gap, padX, radius = uiPt(48), uiPt(14), uiPt(14), uiPt(10)
+				h, gap, padX, radius = uiPt(s.cx, 48), uiPt(s.cx, 14), uiPt(s.cx, 14), uiPt(s.cx, 10)
 			}
 			return core.Style{
 				Direction:    core.Row,
@@ -611,9 +611,9 @@ func (s settingsSidebar) row(item settingsSection) core.Node {
 					if selected() {
 						c = theme.ColorText
 					}
-					sz := uiPt(core.Points(16))
+					sz := uiPt(s.cx, core.Points(16))
 					if s.mobile() {
-						sz = uiPt(19)
+						sz = uiPt(s.cx, 19)
 					}
 					return core.Style{FontSize: sz, Color: c, FlexShrink: core.NoShrink}
 				},
@@ -624,10 +624,10 @@ func (s settingsSidebar) row(item settingsSection) core.Node {
 				StyleFunc: func() core.Style {
 					c := theme.ColorTextSecondary
 					w := core.FontWeightMedium
-					sz := uiPt(core.Points(13.5))
+					sz := uiPt(s.cx, core.Points(13.5))
 					if s.mobile() {
 						c = theme.ColorText
-						sz = uiPt(15)
+						sz = uiPt(s.cx, 15)
 					} else if selected() {
 						c = theme.ColorText
 						w = core.FontWeightSemibold
@@ -649,9 +649,9 @@ func (s settingsSidebar) row(item settingsSection) core.Node {
 					return core.Icon{
 						SVG: lucide.ChevronRight(),
 						StyleFunc: func() core.Style {
-							sz := uiPt(core.Points(15))
+							sz := uiPt(cx, core.Points(15))
 							if s.mobile() {
-								sz = uiPt(17)
+								sz = uiPt(cx, 17)
 							}
 							return core.Style{FontSize: sz, Color: theme.ColorTextSubtle, FlexShrink: core.NoShrink}
 						},
@@ -690,27 +690,27 @@ func (s *settingsState) contentHeader(cx *core.Scope, compact bool) core.Node {
 	}
 	return core.View{
 		StyleFunc: func() core.Style {
-			padLeft := uiPt(core.Points(20))
+			padLeft := uiPt(cx, core.Points(20))
 			if arrow() {
-				padLeft = uiPt(headerBackInset)
+				padLeft = uiPt(cx, headerBackInset)
 			}
-			padRight := uiPt(core.Points(52))
+			padRight := uiPt(cx, core.Points(52))
 			if s.app.isMobileLayout() {
-				padRight = uiPt(16)
+				padRight = uiPt(cx, 16)
 			}
 			return core.Style{
-				Height:         core.Pt(uiPt(headerBarHeight)),
+				Height:         core.Pt(uiPt(cx, headerBarHeight)),
 				FlexShrink:     core.NoShrink,
 				Direction:      core.Row,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifySpaceBetween,
 				Padding:        core.Edges{Left: padLeft, Right: padRight},
-				Gap:            uiPt(8),
+				Gap:            uiPt(cx, 8),
 			}
 		},
 		Children: []core.Node{
 			core.View{
-				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(6), FlexGrow: 1, MinWidth: core.Pt(0)},
+				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 6), FlexGrow: 1, MinWidth: core.Pt(0)},
 				Children: []core.Node{
 					core.Show{
 						When: arrow,
@@ -781,7 +781,7 @@ func (s *settingsState) refreshControl(when func() bool, loading func() bool, la
 			return core.Show{
 				When: loading,
 				Then: func(cx *core.Scope) core.Node {
-					return adwRowTrailingIcon(nsui.Spinner{Size: uiPt(14), LineWidth: uiPt(2), Tint: func() core.Color { return s.app.roles().Accent }})
+					return adwRowTrailingIcon(cx, nsui.Spinner{Size: uiPt(cx, 14), LineWidth: uiPt(cx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
 				},
 				Else: func(cx *core.Scope) core.Node {
 					return s.app.adwIconButtonFunc(cx, lucide.RefreshCw, func() string { return label(cx) }, nil, refresh)

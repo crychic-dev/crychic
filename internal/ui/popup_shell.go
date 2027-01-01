@@ -192,7 +192,7 @@ func (p *popupShell) dialog(finish func(), zoom *popupZoom) core.Node {
 		PopupStyle:            core.Style{Overflow: core.Hidden},
 	}
 	if spec.FullScreen == nil && !spec.MobileFullScreen {
-		dialog.LayerStyle.Padding = core.Edges{Left: uiPt(24), Right: uiPt(24)}
+		dialog.LayerStyle.Padding = core.Edges{Left: uiPt(p.cx, 24), Right: uiPt(p.cx, 24)}
 	}
 
 	// Freeze the motion, not the geometry: rotation must keep the input and focus.
@@ -274,8 +274,8 @@ func (p *popupShell) popupChrome() []core.Node {
 				Direction:      core.Row,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyEnd,
-				Gap:            uiPt(adwControlGap),
-				Padding:        core.Edges{Left: uiPt(popupContentInset), Top: uiPt(10), Right: uiPt(popupContentInset), Bottom: uiPt(12)},
+				Gap:            uiPt(p.cx, adwControlGap),
+				Padding:        core.Edges{Left: uiPt(p.cx, popupContentInset), Top: uiPt(p.cx, 10), Right: uiPt(p.cx, popupContentInset), Bottom: uiPt(p.cx, 12)},
 				Borders:        core.Edges{Top: 1},
 				BorderColor:    theme.ColorHairline,
 			},
@@ -307,8 +307,8 @@ func (p *popupShell) immersiveStage(body core.Node) core.Node {
 			return core.View{
 				Style: core.Style{
 					Position: core.Absolute,
-					Top:      core.Pt(uiPt(headerBackInset)),
-					Right:    core.Pt(uiPt(headerBackInset)),
+					Top:      core.Pt(uiPt(cx, headerBackInset)),
+					Right:    core.Pt(uiPt(cx, headerBackInset)),
 				},
 				Children: []core.Node{p.app.adwCloseButton(cx, p.close)},
 			}
@@ -321,8 +321,8 @@ func (p *popupShell) immersiveStage(body core.Node) core.Node {
 				return core.View{
 					Style: core.Style{
 						Position: core.Absolute,
-						Top:      core.Pt(uiPt(headerBackInset)),
-						Left:     core.Pt(uiPt(headerBackInset)),
+						Top:      core.Pt(uiPt(cx, headerBackInset)),
+						Left:     core.Pt(uiPt(cx, headerBackInset)),
 					},
 					Children: []core.Node{p.app.adwFloatingBackButton(cx, p.back)},
 				}
@@ -355,19 +355,19 @@ func (p *popupShell) headerBar() core.Node {
 	title.Content = spec.Title
 	headerBar := core.View{
 		Style: core.Style{
-			Height:         core.Pt(uiPt(headerBarHeight)),
+			Height:         core.Pt(uiPt(p.cx, headerBarHeight)),
 			FlexShrink:     core.NoShrink,
 			Direction:      core.Row,
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifySpaceBetween,
-			Padding:        core.Edges{Left: uiPt(popupContentInset), Right: uiPt(headerBackInset)},
-			Gap:            uiPt(adwControlGap),
+			Padding:        core.Edges{Left: uiPt(p.cx, popupContentInset), Right: uiPt(p.cx, headerBackInset)},
+			Gap:            uiPt(p.cx, adwControlGap),
 			Borders:        core.Edges{Bottom: 1},
 			BorderColor:    theme.ColorHairline,
 		},
 		Children: []core.Node{
 			core.View{
-				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(adwInlineGap)},
+				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(p.cx, adwInlineGap)},
 				Children: []core.Node{
 					core.Show{
 						When: p.arrow,
@@ -379,7 +379,7 @@ func (p *popupShell) headerBar() core.Node {
 				},
 			},
 			core.View{
-				Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(adwInlineGap), FlexShrink: core.NoShrink},
+				Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(p.cx, adwInlineGap), FlexShrink: core.NoShrink},
 				Children: headerRight,
 			},
 		},
@@ -389,9 +389,9 @@ func (p *popupShell) headerBar() core.Node {
 			if !p.mobile() {
 				return core.Style{}
 			}
-			pad := core.Edges{Left: uiPt(popupContentInset), Right: uiPt(12)}
+			pad := core.Edges{Left: uiPt(p.cx, popupContentInset), Right: uiPt(p.cx, 12)}
 			if !p.app.verticalBar.holdsBack() {
-				pad.Left = uiPt(headerBackInset)
+				pad.Left = uiPt(p.cx, headerBackInset)
 			}
 			return core.Style{Padding: pad}
 		}
@@ -511,7 +511,7 @@ func (p *popupShell) slideWidth() core.Points {
 	if width := core.Untracked(p.cx, p.cx.Env().Window).Width; width > 0 {
 		return width
 	}
-	return uiPt(480)
+	return uiPt(p.cx, 480)
 }
 
 type popupCardBack struct {
@@ -522,7 +522,7 @@ type popupCardBack struct {
 func (p *popupShell) searchShell(dialog *base.Dialog, back *core.Signal[popupCardBack]) {
 	dialog.Android.StatusBarTranslucent = true
 	dialog.TestID = "search-panel"
-	dialog.StartingStyle = core.Style{Opacity: core.Alpha(0), Transform: core.Transform{TranslateY: -uiPt(12)}}
+	dialog.StartingStyle = core.Style{Opacity: core.Alpha(0), Transform: core.Transform{TranslateY: -uiPt(p.cx, 12)}}
 	dialog.EndingStyle = dialog.StartingStyle
 	transition := p.transition(motionQuick)
 	dialog.BackdropStyle.Transition = core.Transition{}
@@ -547,15 +547,15 @@ func (p *popupShell) searchShell(dialog *base.Dialog, back *core.Signal[popupCar
 func (p *popupShell) popupDesktopShell(dialog *base.Dialog) {
 	dialog.StartingStyle = core.Style{
 		Opacity:   core.Alpha(0),
-		Transform: core.Transform{Scale: 0.92, TranslateY: uiPt(14)},
+		Transform: core.Transform{Scale: 0.92, TranslateY: uiPt(p.cx, 14)},
 	}
 	dialog.EndingStyle = core.Style{
 		Opacity:   core.Alpha(0),
-		Transform: core.Transform{Scale: 0.96, TranslateY: uiPt(6)},
+		Transform: core.Transform{Scale: 0.96, TranslateY: uiPt(p.cx, 6)},
 	}
 	if isMobilePlatform(p.cx) {
 		// Continue down past the predictive preview's 24pt, 0.95-scale pose.
-		dialog.EndingStyle.Transform = core.Transform{Scale: 0.90, TranslateY: uiPt(48)}
+		dialog.EndingStyle.Transform = core.Transform{Scale: 0.90, TranslateY: uiPt(p.cx, 48)}
 	}
 	transition := p.transition(motionNormal)
 	back := core.NewSignal(p.cx, popupCardBack{})
@@ -624,7 +624,7 @@ func (p *popupShell) frameStyle(transition core.Transition, back *core.Signal[po
 	}
 	if gesture.progress > 0 {
 		eased := float32(math.Sqrt(float64(gesture.progress)))
-		style.Transform = core.Transform{Scale: 1 - 0.05*eased, TranslateY: uiPt(24) * core.Points(eased)}
+		style.Transform = core.Transform{Scale: 1 - 0.05*eased, TranslateY: uiPt(p.cx, 24) * core.Points(eased)}
 		style.Opacity = core.Alpha(1 - 0.15*eased)
 	}
 	return style
@@ -635,15 +635,15 @@ func (p *popupShell) cardStyle() core.Style {
 	win := cx.Env().Window()
 	barWidth := p.app.verticalBar.taken()
 	win.Width -= barWidth
-	windowMargin := uiPt(24)
-	maxW := max(uiPt(240), win.Width-2*windowMargin)
-	maxH := max(uiPt(200), win.Height-2*windowMargin)
+	windowMargin := uiPt(p.cx, 24)
+	maxW := max(uiPt(p.cx, 240), win.Width-2*windowMargin)
+	maxH := max(uiPt(p.cx, 200), win.Height-2*windowMargin)
 	// A software keyboard leaves the card the space between it and
 	// the status bar.
 	margin := core.EnvEdges{Bottom: core.EnvKeyboard}
 	if keyboard := cx.Env().KeyboardHeight(); keyboard > 0 {
 		margin.Top = core.EnvSafeArea
-		maxH = max(uiPt(120), win.Height-core.Insets(cx).Top-keyboard-uiPt(16))
+		maxH = max(uiPt(p.cx, 120), win.Height-core.Insets(cx).Top-keyboard-uiPt(p.cx, 16))
 	}
 	if spec.MaxHeight > 0 && spec.MaxHeight < maxH {
 		maxH = spec.MaxHeight
@@ -659,13 +659,13 @@ func (p *popupShell) cardStyle() core.Style {
 		MarginEnv:    margin,
 		FlexShrink:   core.NoShrink,
 		Direction:    core.Column,
-		CornerRadius: uiPt(16),
+		CornerRadius: uiPt(p.cx, 16),
 		BorderCurve:  core.BorderCurveContinuous,
 		BorderWidth:  1,
 		Background:   theme.ColorSidebar,
 		BorderColor:  theme.ColorBorder,
 		Color:        theme.ColorText,
-		Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(12)}, Blur: uiPt(32), Color: theme.ColorShadow}},
+		Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(p.cx, 12)}, Blur: uiPt(p.cx, 32), Color: theme.ColorShadow}},
 	}
 	if h > 0 {
 		st.Height = core.Pt(h)

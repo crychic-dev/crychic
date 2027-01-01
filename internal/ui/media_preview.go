@@ -68,16 +68,16 @@ func (a *App) inviteAvatarsShown() bool {
 // hiddenMediaPlaceholder fills a media box whose preview is hidden.
 func (a *App) hiddenMediaPlaceholder(cx *core.Scope) core.Node {
 	return core.View{
-		Style: core.Style{AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Gap: uiPt(6), Padding: core.All(uiPt(8))},
+		Style: core.Style{AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Gap: uiPt(cx, 6), Padding: core.All(uiPt(cx, 8))},
 		Children: []core.Node{
 			core.Icon{
 				SVG:   lucide.EyeOff(),
-				Style: core.Style{FontSize: uiPt(20), Color: theme.ColorTextSecondary},
+				Style: core.Style{FontSize: uiPt(cx, 20), Color: theme.ColorTextSecondary},
 			},
 			core.Text{
 				ContentFunc: func() string { return locales.MediaShowHidden(cx) },
 				MaxLines:    1,
-				Style:       core.Style{FontSize: uiPt(12.5), Color: theme.ColorTextSecondary},
+				Style:       core.Style{FontSize: uiPt(cx, 12.5), Color: theme.ColorTextSecondary},
 			},
 		},
 	}

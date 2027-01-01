@@ -301,11 +301,11 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 			When: func() bool { _, ok := downloadsSig.Get()[id]; return ok },
 			Then: func(dlCx *core.Scope) core.Node {
 				return core.View{
-					Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(6), FlexShrink: core.NoShrink},
+					Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(dlCx, 6), FlexShrink: core.NoShrink},
 					Children: []core.Node{
 						nsui.ProgressRing{
-							Size:      uiPt(18),
-							LineWidth: uiPt(2),
+							Size:      uiPt(dlCx, 18),
+							LineWidth: uiPt(dlCx, 2),
 							Indeterminate: func() bool {
 								st, ok := downloadsSig.Get()[id]
 								return !ok || st.total <= 0
@@ -328,7 +328,7 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 					return removeButton(idleCx, id)
 				case modelPackDamaged:
 					return core.View{
-						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(4), FlexShrink: core.NoShrink},
+						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(idleCx, 4), FlexShrink: core.NoShrink},
 						Children: []core.Node{
 							withTestID(
 								a.adwCompactButtonDisabled(idleCx, func() string { return locales.SettingsModelRepair(idleCx) }, adwButtonFlat, func() bool { return removing.Get(id) }, func() { startInstall(id) }),
@@ -356,9 +356,9 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 		summarySuffix = core.Show{
 			When: refreshingSig.Get,
 			Then: func(*core.Scope) core.Node {
-				return adwRowTrailingIcon(nsui.Spinner{
-					Size:      uiPt(14),
-					LineWidth: uiPt(2),
+				return adwRowTrailingIcon(cx, nsui.Spinner{
+					Size:      uiPt(cx, 14),
+					LineWidth: uiPt(cx, 2),
 					Tint:      func() core.Color { return a.roles().Accent },
 				})
 			},
@@ -395,7 +395,7 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 									false,
 									nil,
 									searchSig.Set,
-									core.Edges{Left: uiPt(12), Top: uiPt(8), Right: uiPt(12), Bottom: uiPt(8)},
+									core.Edges{Left: uiPt(searchCx, 12), Top: uiPt(searchCx, 8), Right: uiPt(searchCx, 12), Bottom: uiPt(searchCx, 8)},
 								),
 								listTestID("search"),
 							),
@@ -436,14 +436,14 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 										return cfg.ShowAll(toggleCx)
 									},
 									nil,
-									adwRowTrailingIcon(core.Icon{
+									adwRowTrailingIcon(toggleCx, core.Icon{
 										SVGFunc: func() *core.SVG {
 											if showAllSig.Get() {
 												return lucide.ChevronUp()
 											}
 											return lucide.ChevronDown()
 										},
-										Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary},
+										Style: core.Style{FontSize: uiPt(toggleCx, 15), Color: theme.ColorTextSecondary},
 									}),
 									func() {
 										next := !showAllSig.GetUntracked()

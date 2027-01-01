@@ -437,8 +437,8 @@ func TestPreviewThumbReplacesAttachmentWhenRecycledToDifferentImage(t *testing.T
 				return a.replyPreviewDoc(locales.For(cx), rid, replySig.Get(), a.roles().View, a.roles().TextMuted)
 			},
 			1,
-			func() core.Style { return core.Style{FontSize: uiPt(12), Color: a.roles().TextMuted} },
-			uiPt(16),
+			func() core.Style { return core.Style{FontSize: uiPt(cx, 12), Color: a.roles().TextMuted} },
+			uiPt(cx, 16),
 		)
 	}, nsgotest.Size(400, 100), nsgotest.Environment(core.Environment{Locale: "en-US"}))
 	app.Settle()

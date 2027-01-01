@@ -184,8 +184,8 @@ func (a *App) composerTranslationBanner(cx *core.Scope, cs *composerState) core.
 					Direction:      core.Row,
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifySpaceBetween,
-					Gap:            uiPt(8),
-					Padding:        edgesXY(uiPt(12), uiPt(6)),
+					Gap:            uiPt(cx, 8),
+					Padding:        edgesXY(uiPt(cx, 12), uiPt(cx, 6)),
 					Background:     theme.ColorSidebar,
 					Borders:        core.Edges{Bottom: 1},
 					BorderColor:    theme.ColorHairline,
@@ -195,14 +195,14 @@ func (a *App) composerTranslationBanner(cx *core.Scope, cs *composerState) core.
 						Style: core.Style{
 							Direction:  core.Row,
 							AlignItems: core.AlignCenter,
-							Gap:        uiPt(6),
+							Gap:        uiPt(cx, 6),
 							FlexGrow:   1,
 							MinWidth:   core.Pt(0),
 						},
 						Children: []core.Node{
 							core.Icon{
 								SVG:   lucide.Languages(),
-								Style: core.Style{FontSize: uiPt(13), Color: theme.ColorTextMuted, FlexShrink: core.NoShrink},
+								Style: core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextMuted, FlexShrink: core.NoShrink},
 							},
 							core.Text{
 								ContentFunc: func() string {
@@ -214,7 +214,7 @@ func (a *App) composerTranslationBanner(cx *core.Scope, cs *composerState) core.
 								Style: core.Style{
 									FlexGrow: 1,
 									MinWidth: core.Pt(0),
-									FontSize: uiPt(12.5),
+									FontSize: uiPt(cx, 12.5),
 									Color:    theme.ColorTextMuted,
 								},
 							},
@@ -224,7 +224,7 @@ func (a *App) composerTranslationBanner(cx *core.Scope, cs *composerState) core.
 						Style: core.Style{
 							Direction:  core.Row,
 							AlignItems: core.AlignCenter,
-							Gap:        uiPt(4),
+							Gap:        uiPt(cx, 4),
 							FlexShrink: core.NoShrink,
 						},
 						Children: []core.Node{
@@ -315,7 +315,7 @@ func (a *App) composerTranslateButton(cx *core.Scope, cs *composerState, menuOpe
 				},
 			},
 			core.Scroll{
-				Style:    core.Style{MaxHeight: core.Pt(uiPt(240))},
+				Style:    core.Style{MaxHeight: core.Pt(uiPt(menuCx, 240))},
 				Children: list,
 			},
 		}
@@ -342,7 +342,7 @@ func (a *App) composerTranslateButton(cx *core.Scope, cs *composerState, menuOpe
 				core.Show{
 					When: cs.translating.Get,
 					Then: func(*core.Scope) core.Node {
-						return nsui.Spinner{Size: uiPt(15), LineWidth: uiPt(1.75), Tint: func() core.Color { return a.roles().Text }}
+						return nsui.Spinner{Size: uiPt(btnCx, 15), LineWidth: uiPt(btnCx, 1.75), Tint: func() core.Color { return a.roles().Text }}
 					},
 					Else: func(*core.Scope) core.Node {
 						return core.Icon{
@@ -355,7 +355,7 @@ func (a *App) composerTranslateButton(cx *core.Scope, cs *composerState, menuOpe
 								} else if a.canTranslateComposerDraft(cs) {
 									c = p.TextSecondary
 								}
-								return core.Style{FontSize: uiPt(16), Color: c}
+								return core.Style{FontSize: uiPt(btnCx, 16), Color: c}
 							},
 						}
 					},
@@ -378,7 +378,7 @@ func (a *App) composerTranslateButton(cx *core.Scope, cs *composerState, menuOpe
 				if menuOpen.Get() || cs.translating.Get() {
 					bg = p.Active
 				}
-				st := composerRoundButton()
+				st := composerRoundButton(btnCx)
 				st.Background = bg
 				st.Cursor = core.CursorPointer
 				st.Hover = &core.Style{Background: p.Hover}

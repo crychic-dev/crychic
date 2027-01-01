@@ -90,22 +90,22 @@ const (
 // mobileLayoutThreshold returns the smallest scaled window width at which the
 // single-pane room header fits two toolbar tools alongside the overflow button.
 // Below this width, at most one tool fits and the window is in layoutMobile.
-func mobileLayoutThreshold() core.Points {
+func mobileLayoutThreshold(factor float32) core.Points {
 	byShare := (headerSinglePaneChrome - headerActionGap + 3*headerActionPitch) / (1 - headerTitleShare)
 	byMinTitle := headerSinglePaneChrome + headerTitleMinW - headerActionGap + 3*headerActionPitch
-	return core.Points(math.Ceil(float64(uiPt(max(byShare, byMinTitle)))))
+	return core.Points(math.Ceil(float64(scalePt(max(byShare, byMinTitle), factor))))
 }
 
-func layoutModeForWidth(w core.Points) layoutMode {
+func layoutModeForWidth(factor float32, w core.Points) layoutMode {
 	if w <= 0 {
 		return layoutFull
 	}
 	switch {
-	case w < mobileLayoutThreshold():
+	case w < mobileLayoutThreshold(factor):
 		return layoutMobile
-	case w < uiPt(narrowLayoutMaxWidth):
+	case w < scalePt(narrowLayoutMaxWidth, factor):
 		return layoutNarrow
-	case w < uiPt(halfLayoutMaxWidth):
+	case w < scalePt(halfLayoutMaxWidth, factor):
 		return layoutHalf
 	default:
 		return layoutFull
@@ -128,7 +128,7 @@ func (a *App) layoutMode() layoutMode {
 	if a.effectiveUIScale != nil {
 		_ = a.effectiveUIScale.Get()
 	}
-	return layoutModeForWidth(core.Points(a.logicalWidth()))
+	return layoutModeForWidth(a.uiScale(), core.Points(a.logicalWidth()))
 }
 
 func (a *App) isMobileLayout() bool { return a.layoutMode().isMobile() }

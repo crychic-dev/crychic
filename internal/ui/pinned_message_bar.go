@@ -63,8 +63,8 @@ func (a *App) pinnedMessageBar(cx *core.Scope) core.Node {
 					FlexShrink:  core.NoShrink,
 					Direction:   core.Row,
 					AlignItems:  core.AlignCenter,
-					Padding:     core.Edges{Left: uiPt(16), Top: uiPt(6), Right: uiPt(10), Bottom: uiPt(6)},
-					Gap:         uiPt(10),
+					Padding:     core.Edges{Left: uiPt(cx, 16), Top: uiPt(cx, 6), Right: uiPt(cx, 10), Bottom: uiPt(cx, 6)},
+					Gap:         uiPt(cx, 10),
 					Background:  theme.ColorView,
 					Borders:     core.Edges{Bottom: 1},
 					BorderColor: theme.ColorHairline,
@@ -92,9 +92,9 @@ func (a *App) pinnedMessageBar(cx *core.Scope) core.Node {
 										bg = p.Accent
 									}
 									return core.Style{
-										Width:        core.Pt(uiPt(3)),
+										Width:        core.Pt(uiPt(cx, 3)),
 										FlexGrow:     1,
-										CornerRadius: uiPt(999),
+										CornerRadius: uiPt(cx, 999),
 										Background:   bg,
 									}
 								},
@@ -102,9 +102,9 @@ func (a *App) pinnedMessageBar(cx *core.Scope) core.Node {
 						}
 						return core.View{
 							Style: core.Style{
-								Width:      core.Pt(uiPt(3)),
-								Height:     core.Pt(uiPt(32)),
-								Gap:        uiPt(2),
+								Width:      core.Pt(uiPt(cx, 3)),
+								Height:     core.Pt(uiPt(cx, 32)),
+								Gap:        uiPt(cx, 2),
 								FlexShrink: core.NoShrink,
 							},
 							Children: bars,
@@ -129,8 +129,8 @@ func (a *App) pinnedMessageBar(cx *core.Scope) core.Node {
 							FlexShrink:   core.Shrink(1),
 							MinWidth:     core.Pt(0),
 							Gap:          1,
-							Padding:      edgesXY(uiPt(4), uiPt(2)),
-							CornerRadius: uiPt(6),
+							Padding:      edgesXY(uiPt(cx, 4), uiPt(cx, 2)),
+							CornerRadius: uiPt(cx, 6),
 							Cursor:       core.CursorPointer,
 							Hover:        &core.Style{Background: theme.ColorHover},
 						},
@@ -145,7 +145,7 @@ func (a *App) pinnedMessageBar(cx *core.Scope) core.Node {
 								},
 								MaxLines: 1,
 								Style: core.Style{
-									FontSize:   uiPt(12.5),
+									FontSize:   uiPt(cx, 12.5),
 									FontWeight: core.FontWeightBold,
 									Color:      theme.ColorText,
 								},
@@ -188,10 +188,10 @@ func (a *App) pinnedMessageBar(cx *core.Scope) core.Node {
 							}
 						},
 						Style: core.Style{
-							Width:          core.Pt(uiPt(28)),
-							Height:         core.Pt(uiPt(28)),
+							Width:          core.Pt(uiPt(cx, 28)),
+							Height:         core.Pt(uiPt(cx, 28)),
 							FlexShrink:     core.NoShrink,
-							CornerRadius:   uiPt(7),
+							CornerRadius:   uiPt(cx, 7),
 							AlignItems:     core.AlignCenter,
 							JustifyContent: core.JustifyCenter,
 							Cursor:         core.CursorPointer,
@@ -200,7 +200,7 @@ func (a *App) pinnedMessageBar(cx *core.Scope) core.Node {
 						Children: []core.Node{
 							core.Icon{
 								SVG:   lucide.X(),
-								Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextMuted},
+								Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextMuted},
 							},
 						},
 					},

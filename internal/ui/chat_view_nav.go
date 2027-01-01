@@ -359,14 +359,14 @@ func (v *chatView) executeScroll(cmd chatScrollCommand) bool {
 func (v *chatView) farJumpDirectionLocked(pin chatPinTarget) int {
 	limit := v.viewportH * chatMaxAnimatedScreens
 	if pin.end {
-		if v.viewportH > 0 && v.contentHeightLocked(uiPt(64))-v.viewportH-v.scrollY > limit {
+		if v.viewportH > 0 && v.contentHeightLocked(uiPt(v.bindCx, 64))-v.viewportH-v.scrollY > limit {
 			return 1
 		}
 		return 0
 	}
 	first, last, ok := v.viewableRowRangeLocked()
 	farByRows := ok && (pin.rowIndex < first-chatFarJumpGroupThreshold || pin.rowIndex > last+chatFarJumpGroupThreshold)
-	target := core.Points(float64(pin.rowIndex)/float64(v.model.Len())) * v.contentHeightLocked(uiPt(56))
+	target := core.Points(float64(pin.rowIndex)/float64(v.model.Len())) * v.contentHeightLocked(uiPt(v.bindCx, 56))
 	farByDist := v.viewportH > 0 && math.Abs(float64(target-v.scrollY)) > float64(limit)
 	if !farByRows && !farByDist {
 		return 0

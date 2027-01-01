@@ -53,9 +53,9 @@ func (a *App) logoutAccountPill(cx *core.Scope) core.Node {
 		func() id.ContentURIString { return a.currentLogoutAccount().avatarMXC },
 		func() string { return a.currentLogoutAccount().abbr },
 		func() int { return a.currentLogoutAccount().colorIdx },
-		uiPt(entityPillAvatarSize),
-		uiPt(entityPillCapsuleRadius),
-		uiPt(8),
+		uiPt(cx, entityPillAvatarSize),
+		uiPt(cx, entityPillCapsuleRadius),
+		uiPt(cx, 8),
 	)
 	return a.adwEntityPill(adwEntityPillOptions{
 		TestID: "logout-account-pill",
@@ -114,9 +114,9 @@ func (a *App) adwDialogNotice(testID string, icon func() *core.SVG, danger func(
 		Style: core.Style{
 			Direction:    core.Row,
 			AlignItems:   core.AlignStart,
-			Gap:          uiPt(8),
-			Padding:      edgesXY(uiPt(12), uiPt(10)),
-			CornerRadius: uiPt(10),
+			Gap:          a.uiPt(8),
+			Padding:      edgesXY(a.uiPt(12), a.uiPt(10)),
+			CornerRadius: a.uiPt(10),
 			Background:   theme.ColorCard,
 			BorderWidth:  1,
 			BorderColor:  theme.ColorHairline,
@@ -130,7 +130,7 @@ func (a *App) adwDialogNotice(testID string, icon func() *core.SVG, danger func(
 					if danger != nil && danger() {
 						c = p.Danger
 					}
-					return core.Style{FontSize: uiPt(15), Color: c, FlexShrink: core.NoShrink, Margin: core.Edges{Top: uiPt(1.5)}}
+					return core.Style{FontSize: a.uiPt(15), Color: c, FlexShrink: core.NoShrink, Margin: core.Edges{Top: a.uiPt(1.5)}}
 				},
 			},
 			core.Text{
@@ -140,8 +140,8 @@ func (a *App) adwDialogNotice(testID string, icon func() *core.SVG, danger func(
 					FlexShrink: core.Shrink(1),
 					FlexBasis:  core.Pt(0),
 					MinWidth:   core.Pt(0),
-					FontSize:   uiPt(12.5),
-					LineHeight: uiPt(18),
+					FontSize:   a.uiPt(12.5),
+					LineHeight: a.uiPt(18),
 					Color:      theme.ColorTextSecondary,
 				},
 			},
@@ -156,7 +156,7 @@ func (a *App) openLogoutDialog() {
 		accountPill := a.logoutAccountPill(cx)
 		return actionPopupSpec{
 			Title:         func() string { return locales.LogoutConfirmTitle(cx) },
-			Width:         uiPt(380),
+			Width:         uiPt(cx, 380),
 			OwnError:      true,
 			CancelTestID:  "logout-cancel",
 			ConfirmLabel:  func() string { return locales.CommonLogOut(cx) },
@@ -171,7 +171,7 @@ func (a *App) openLogoutDialog() {
 							format.PillSlot{Token: format.PillTokenA, Text: a.currentLogoutAccount().name, Pill: accountPill},
 						)
 					},
-					Style: core.Style{FontSize: uiPt(13.5), LineHeight: uiPt(20), Color: theme.ColorText},
+					Style: core.Style{FontSize: uiPt(cx, 13.5), LineHeight: uiPt(cx, 20), Color: theme.ColorText},
 				},
 				core.Show{
 					When: func() bool {

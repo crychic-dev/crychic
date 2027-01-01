@@ -552,7 +552,7 @@ func (a *App) buildInlineAudioParts(cx *core.Scope, msgAt func() *state.Message,
 
 	scrubber := newMediaScrubBar(cx, spec.scrubberTestID, rowKey)
 	scrubber.style = func() core.Style {
-		return core.Style{Width: core.Pct(100), Height: core.Pt(uiPt(spec.scrubberHeight))}
+		return core.Style{Width: core.Pct(100), Height: core.Pt(uiPt(cx, spec.scrubberHeight))}
 	}
 	var wasPlaying bool
 	scrubber.onStart = func() {
@@ -615,10 +615,10 @@ func (a *App) buildInlineAudioParts(cx *core.Scope, msgAt func() *state.Message,
 		},
 		OnPress: func(core.PressEvent) { a.toggleVoice(msgAt(), -1) },
 		Style: core.Style{
-			Width:          core.Pt(uiPt(36)),
-			Height:         core.Pt(uiPt(36)),
+			Width:          core.Pt(uiPt(cx, 36)),
+			Height:         core.Pt(uiPt(cx, 36)),
 			FlexShrink:     core.NoShrink,
-			CornerRadius:   uiPt(999),
+			CornerRadius:   uiPt(cx, 999),
 			Background:     theme.ColorFill,
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifyCenter,
@@ -631,7 +631,7 @@ func (a *App) buildInlineAudioParts(cx *core.Scope, msgAt func() *state.Message,
 			core.Show{
 				When: func() bool { s, ok := current(); return ok && s.loading },
 				Then: func(*core.Scope) core.Node {
-					return nsui.Spinner{Size: uiPt(16), LineWidth: uiPt(2), Tint: func() core.Color { return a.roles().TextSecondary }}
+					return nsui.Spinner{Size: uiPt(cx, 16), LineWidth: uiPt(cx, 2), Tint: func() core.Color { return a.roles().TextSecondary }}
 				},
 				Else: func(*core.Scope) core.Node {
 					return core.Icon{
@@ -642,10 +642,10 @@ func (a *App) buildInlineAudioParts(cx *core.Scope, msgAt func() *state.Message,
 							return lucide.Play()
 						},
 						StyleFunc: func() core.Style {
-							st := core.Style{FontSize: uiPt(16), Color: a.roles().Text}
+							st := core.Style{FontSize: uiPt(cx, 16), Color: a.roles().Text}
 							if s, ok := current(); !ok || !s.playing {
 								// Optical centering for the right-pointing play triangle.
-								st.Margin = core.Edges{Left: uiPt(2)}
+								st.Margin = core.Edges{Left: uiPt(cx, 2)}
 							}
 							return st
 						},
@@ -668,11 +668,11 @@ func (a *App) buildInlineAudioParts(cx *core.Scope, msgAt func() *state.Message,
 				bg = pr.Fill
 			}
 			return core.Style{
-				Height:         core.Pt(uiPt(20)),
-				MinWidth:       core.Pt(uiPt(28)),
-				Padding:        edgesXY(uiPt(6), 0),
+				Height:         core.Pt(uiPt(cx, 20)),
+				MinWidth:       core.Pt(uiPt(cx, 28)),
+				Padding:        edgesXY(uiPt(cx, 6), 0),
 				FlexShrink:     core.NoShrink,
-				CornerRadius:   uiPt(999),
+				CornerRadius:   uiPt(cx, 999),
 				Background:     bg,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
@@ -692,7 +692,7 @@ func (a *App) buildInlineAudioParts(cx *core.Scope, msgAt func() *state.Message,
 						c = pr.Text
 					}
 					return core.Style{
-						FontSize:    a.chatTextPt(uiPt(11)),
+						FontSize:    a.chatTextPt(uiPt(cx, 11)),
 						FontWeight:  core.FontWeightMedium,
 						FontVariant: core.FontTabularNums,
 						Color:       c,
@@ -708,8 +708,8 @@ func (a *App) buildInlineAudioParts(cx *core.Scope, msgAt func() *state.Message,
 				Direction:      core.Row,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifySpaceBetween,
-				MinHeight:      core.Pt(max(uiPt(20), a.chatTextPt(uiPt(15)))),
-				Gap:            uiPt(8),
+				MinHeight:      core.Pt(max(uiPt(cx, 20), a.chatTextPt(uiPt(cx, 15)))),
+				Gap:            uiPt(cx, 8),
 			}
 		},
 		Children: []core.Node{
@@ -737,7 +737,7 @@ func (a *App) buildInlineAudioParts(cx *core.Scope, msgAt func() *state.Message,
 					}
 					return core.Style{
 						FlexShrink:  core.NoShrink,
-						FontSize:    a.chatTextPt(uiPt(11.5)),
+						FontSize:    a.chatTextPt(uiPt(cx, 11.5)),
 						FontVariant: core.FontTabularNums,
 						Color:       c,
 					}
@@ -747,7 +747,7 @@ func (a *App) buildInlineAudioParts(cx *core.Scope, msgAt func() *state.Message,
 				Style: core.Style{
 					Direction:  core.Row,
 					AlignItems: core.AlignCenter,
-					Gap:        uiPt(6),
+					Gap:        uiPt(cx, 6),
 					FlexShrink: core.NoShrink,
 				},
 				Children: []core.Node{
@@ -762,7 +762,7 @@ func (a *App) buildInlineAudioParts(cx *core.Scope, msgAt func() *state.Message,
 						StyleFunc: func() core.Style {
 							return core.Style{
 								FlexShrink:  core.NoShrink,
-								FontSize:    a.chatTextPt(uiPt(11.5)),
+								FontSize:    a.chatTextPt(uiPt(cx, 11.5)),
 								FontVariant: core.FontTabularNums,
 								Color:       a.roles().TextMuted,
 							}
@@ -789,9 +789,9 @@ func (a *App) inlineAudioCardStyle() core.Style {
 	return core.Style{
 		AlignSelf:    core.AlignStart,
 		Width:        core.Pct(100),
-		MaxWidth:     core.Pt(uiPt(360)),
-		Margin:       core.Edges{Top: uiPt(4), Bottom: uiPt(2)},
-		CornerRadius: uiPt(10),
+		MaxWidth:     core.Pt(a.uiPt(360)),
+		Margin:       core.Edges{Top: a.uiPt(4), Bottom: a.uiPt(2)},
+		CornerRadius: a.uiPt(10),
 		Background:   pr.Card,
 		BorderWidth:  1,
 		BorderColor:  pr.Border,
@@ -867,10 +867,10 @@ func (a *App) voiceMessageCard(cx *core.Scope, msgAt func() *state.Message, tran
 						bg = pr.Fill
 					}
 					return core.Style{
-						Width:          core.Pt(uiPt(28)),
-						Height:         core.Pt(uiPt(28)),
+						Width:          core.Pt(uiPt(btnCx, 28)),
+						Height:         core.Pt(uiPt(btnCx, 28)),
 						FlexShrink:     core.NoShrink,
-						CornerRadius:   uiPt(7),
+						CornerRadius:   uiPt(btnCx, 7),
 						Background:     bg,
 						AlignItems:     core.AlignCenter,
 						JustifyContent: core.JustifyCenter,
@@ -884,7 +884,7 @@ func (a *App) voiceMessageCard(cx *core.Scope, msgAt func() *state.Message, tran
 					core.Show{
 						When: func() bool { return transcribeVal != nil && transcribeVal().Loading },
 						Then: func(*core.Scope) core.Node {
-							return nsui.Spinner{Size: uiPt(13), LineWidth: uiPt(1.75), Tint: func() core.Color { return a.roles().TextSecondary }}
+							return nsui.Spinner{Size: uiPt(btnCx, 13), LineWidth: uiPt(btnCx, 1.75), Tint: func() core.Color { return a.roles().TextSecondary }}
 						},
 						Else: func(*core.Scope) core.Node {
 							return core.Icon{
@@ -895,7 +895,7 @@ func (a *App) voiceMessageCard(cx *core.Scope, msgAt func() *state.Message, tran
 									if isShown() {
 										c = pr.Accent
 									}
-									return core.Style{FontSize: uiPt(14), Color: c}
+									return core.Style{FontSize: uiPt(btnCx, 14), Color: c}
 								},
 							}
 						},
@@ -910,8 +910,8 @@ func (a *App) voiceMessageCard(cx *core.Scope, msgAt func() *state.Message, tran
 			st := a.inlineAudioCardStyle()
 			st.Direction = core.Row
 			st.AlignItems = core.AlignCenter
-			st.Gap = uiPt(10)
-			st.Padding = edgesXY(uiPt(11), uiPt(9))
+			st.Gap = uiPt(cx, 10)
+			st.Padding = edgesXY(uiPt(cx, 11), uiPt(cx, 9))
 			return st
 		},
 		Children: []core.Node{
@@ -921,7 +921,7 @@ func (a *App) voiceMessageCard(cx *core.Scope, msgAt func() *state.Message, tran
 					FlexGrow:  1,
 					MinWidth:  core.Pt(0),
 					Direction: core.Column,
-					Gap:       uiPt(2),
+					Gap:       uiPt(cx, 2),
 				},
 				Children: []core.Node{
 					parts.scrubber,
@@ -993,10 +993,10 @@ func (a *App) audioMessageCard(cx *core.Scope, msgAt func() *state.Message) core
 		}),
 		OnPress: func(core.PressEvent) { a.downloadOrRevealAttachment(cx, msgAt()) },
 		Style: core.Style{
-			Width:          core.Pt(uiPt(28)),
-			Height:         core.Pt(uiPt(28)),
+			Width:          core.Pt(uiPt(cx, 28)),
+			Height:         core.Pt(uiPt(cx, 28)),
 			FlexShrink:     core.NoShrink,
-			CornerRadius:   uiPt(7),
+			CornerRadius:   uiPt(cx, 7),
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifyCenter,
 			Cursor:         core.CursorPointer,
@@ -1017,8 +1017,8 @@ func (a *App) audioMessageCard(cx *core.Scope, msgAt func() *state.Message) core
 							dl, _ := dlState()
 							return dl.Total <= 0
 						},
-						Size:      uiPt(17),
-						LineWidth: uiPt(2.2),
+						Size:      uiPt(cx, 17),
+						LineWidth: uiPt(cx, 2.2),
 						Tint:      func() core.Color { return a.roles().Accent },
 					}
 				},
@@ -1031,13 +1031,13 @@ func (a *App) audioMessageCard(cx *core.Scope, msgAt func() *state.Message) core
 									dl, _ := dlState()
 									return a.savedDownloadIcon(cx, dl)
 								},
-								Style: core.Style{FontSize: uiPt(15), Color: theme.ColorText},
+								Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorText},
 							}
 						},
 						Else: func(*core.Scope) core.Node {
 							return core.Icon{
 								SVG:   lucide.Download(),
-								Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary},
+								Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
 							}
 						},
 					}
@@ -1051,8 +1051,8 @@ func (a *App) audioMessageCard(cx *core.Scope, msgAt func() *state.Message) core
 		StyleFunc: func() core.Style {
 			st := a.inlineAudioCardStyle()
 			st.Direction = core.Column
-			st.Gap = uiPt(6)
-			st.Padding = edgesXY(uiPt(11), uiPt(10))
+			st.Gap = uiPt(cx, 6)
+			st.Padding = edgesXY(uiPt(cx, 11), uiPt(cx, 10))
 			return st
 		},
 		Children: []core.Node{
@@ -1060,12 +1060,12 @@ func (a *App) audioMessageCard(cx *core.Scope, msgAt func() *state.Message) core
 				Style: core.Style{
 					Direction:  core.Row,
 					AlignItems: core.AlignCenter,
-					Gap:        uiPt(10),
+					Gap:        uiPt(cx, 10),
 				},
 				Children: []core.Node{
 					parts.playButton,
 					core.View{
-						Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: uiPt(2)},
+						Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: uiPt(cx, 2)},
 						Children: []core.Node{
 							core.Text{
 								ContentFunc:   func() string { return attachmentTitle(locales.For(cx), msgAt()) },
@@ -1073,7 +1073,7 @@ func (a *App) audioMessageCard(cx *core.Scope, msgAt func() *state.Message) core
 								EllipsizeMode: core.EllipsizeTail,
 								StyleFunc: func() core.Style {
 									return core.Style{
-										FontSize:   a.chatTextPt(uiPt(13.5)),
+										FontSize:   a.chatTextPt(uiPt(cx, 13.5)),
 										FontWeight: core.FontWeightSemibold,
 										Color:      a.roles().Text,
 									}
@@ -1106,7 +1106,7 @@ func (a *App) audioMessageCard(cx *core.Scope, msgAt func() *state.Message) core
 										c = pr.Accent
 									}
 									return core.Style{
-										FontSize: a.chatTextPt(uiPt(11.5)),
+										FontSize: a.chatTextPt(uiPt(cx, 11.5)),
 										Color:    c,
 									}
 								},
@@ -1117,7 +1117,7 @@ func (a *App) audioMessageCard(cx *core.Scope, msgAt func() *state.Message) core
 				},
 			},
 			core.View{
-				Style: core.Style{Direction: core.Column, Gap: uiPt(2)},
+				Style: core.Style{Direction: core.Column, Gap: uiPt(cx, 2)},
 				Children: []core.Node{
 					parts.scrubber,
 					parts.timeAndSpeed,

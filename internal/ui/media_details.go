@@ -109,10 +109,10 @@ func (a *App) mediaSizeBadge(size func() int64) core.Node {
 		PointerEvents: core.PointerEventsNone,
 		Style: core.Style{
 			Position:     core.Absolute,
-			Right:        core.Pt(uiPt(6)),
-			Bottom:       core.Pt(uiPt(6)),
-			Padding:      edgesXY(uiPt(6), uiPt(2)),
-			CornerRadius: uiPt(6),
+			Right:        core.Pt(a.uiPt(6)),
+			Bottom:       core.Pt(a.uiPt(6)),
+			Padding:      edgesXY(a.uiPt(6), a.uiPt(2)),
+			CornerRadius: a.uiPt(6),
 			Background:   theme.ColorPopover,
 		},
 		Children: []core.Node{
@@ -120,7 +120,7 @@ func (a *App) mediaSizeBadge(size func() int64) core.Node {
 				ContentFunc: func() string { return format.ByteSize(size()) },
 				MaxLines:    1,
 				Style: core.Style{
-					FontSize:    uiPt(11.5),
+					FontSize:    a.uiPt(11.5),
 					FontWeight:  core.FontWeightMedium,
 					FontVariant: core.FontTabularNums,
 					Color:       theme.ColorText,
@@ -148,23 +148,23 @@ func (a *App) lightboxDetailsButton(cx *core.Scope, details func() mediaDetails,
 		OnOpenChange:  func(v bool, _ base.Reason) { open.Set(v) },
 		Placement:     core.PlaceBottom,
 		Align:         core.AlignEnd,
-		Offset:        uiPt(6),
-		Margin:        uiPt(8),
+		Offset:        uiPt(cx, 6),
+		Margin:        uiPt(cx, 8),
 		LabelFunc:     title,
-		StartingStyle: popoverEnterStyle(motionFromAbove),
+		StartingStyle: popoverEnterStyle(cx, motionFromAbove),
 		EndingStyle:   popoverExitStyle(),
 		PopupStyleFunc: func() core.Style {
 			return core.Style{
-				Width:        core.Pt(uiPt(280)),
+				Width:        core.Pt(uiPt(cx, 280)),
 				MaxWidth:     core.Pct(92),
-				CornerRadius: uiPt(12),
+				CornerRadius: uiPt(cx, 12),
 				Background:   theme.ColorPopover,
 				BorderWidth:  1,
 				BorderColor:  theme.ColorBorder,
 				Color:        theme.ColorText,
 				FontFamily:   a.effectiveUIFontFamilyOverride(),
 				Overflow:     core.Hidden,
-				Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(6)}, Blur: uiPt(18), Color: theme.ColorShadow}},
+				Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(cx, 6)}, Blur: uiPt(cx, 18), Color: theme.ColorShadow}},
 				Transition:   motionTransitionPopover(),
 			}
 		},
@@ -181,15 +181,15 @@ func (a *App) lightboxDetailsButton(cx *core.Scope, details func() mediaDetails,
 func (a *App) lightboxDetailsContent(cx *core.Scope, details func() mediaDetails, title func() string) core.Node {
 	return core.View{
 		TestID: "lightbox-details-popover",
-		Style:  core.Style{Padding: core.Edges{Left: uiPt(16), Top: uiPt(14), Right: uiPt(16), Bottom: uiPt(14)}, Gap: uiPt(10)},
+		Style:  core.Style{Padding: core.Edges{Left: uiPt(cx, 16), Top: uiPt(cx, 14), Right: uiPt(cx, 16), Bottom: uiPt(cx, 14)}, Gap: uiPt(cx, 10)},
 		Children: []core.Node{
 			core.View{
-				Style: core.Style{Gap: uiPt(2)},
+				Style: core.Style{Gap: uiPt(cx, 2)},
 				Children: []core.Node{
 					core.Text{
 						ContentFunc: title,
 						MaxLines:    1,
-						Style:       core.Style{FontSize: uiPt(14.5), FontWeight: core.FontWeightBold, Color: theme.ColorText},
+						Style:       core.Style{FontSize: uiPt(cx, 14.5), FontWeight: core.FontWeightBold, Color: theme.ColorText},
 					},
 					lightboxDetailsFilename(details),
 				},
@@ -214,11 +214,11 @@ func (a *App) openLightboxDetailsDialog(details mediaDetails, video bool) {
 		}
 		return adwPopupSpec{
 			TitleFunc: title,
-			Width:     uiPt(320),
+			Width:     uiPt(cx, 320),
 			Body: []core.Node{
 				core.View{
 					TestID: "lightbox-details-dialog",
-					Style:  core.Style{Padding: core.All(uiPt(16)), Gap: uiPt(10)},
+					Style:  core.Style{Padding: core.All(uiPt(cx, 16)), Gap: uiPt(cx, 10)},
 					Children: []core.Node{
 						lightboxDetailsFilename(curDetails),
 						lightboxDetailsRows(cx, curDetails),
@@ -232,13 +232,13 @@ func (a *App) openLightboxDetailsDialog(details mediaDetails, video bool) {
 func lightboxDetailsFilename(details func() mediaDetails) core.Node {
 	return core.Show{
 		When: func() bool { return details().Name != "" },
-		Then: func(*core.Scope) core.Node {
+		Then: func(cx *core.Scope) core.Node {
 			return core.Text{
 				ContentFunc:   func() string { return details().Name },
 				MaxLines:      2,
 				EllipsizeMode: core.EllipsizeMiddle,
 				Selectable:    core.SelectableOn,
-				Style:         core.Style{FontSize: uiPt(12), Color: theme.ColorTextMuted},
+				Style:         core.Style{FontSize: uiPt(cx, 12), Color: theme.ColorTextMuted},
 			}
 		},
 	}
@@ -250,18 +250,18 @@ func lightboxDetailsRows(cx *core.Scope, details func() mediaDetails) core.Node 
 			When: func() bool { return value() != "" },
 			Then: func(*core.Scope) core.Node {
 				return core.View{
-					Style: core.Style{Direction: core.Row, AlignItems: core.AlignBaseline, JustifyContent: core.JustifySpaceBetween, Gap: uiPt(12)},
+					Style: core.Style{Direction: core.Row, AlignItems: core.AlignBaseline, JustifyContent: core.JustifySpaceBetween, Gap: uiPt(cx, 12)},
 					Children: []core.Node{
 						core.Text{
 							ContentFunc: label,
 							MaxLines:    1,
-							Style:       core.Style{FontSize: uiPt(12), FontWeight: core.FontWeightMedium, Color: theme.ColorTextSecondary, FlexShrink: core.NoShrink},
+							Style:       core.Style{FontSize: uiPt(cx, 12), FontWeight: core.FontWeightMedium, Color: theme.ColorTextSecondary, FlexShrink: core.NoShrink},
 						},
 						core.Text{
 							ContentFunc: value,
 							MaxLines:    1,
 							Selectable:  core.SelectableOn,
-							Style:       core.Style{FontSize: uiPt(12.5), FontWeight: core.FontWeightSemibold, Color: theme.ColorText, FontVariant: core.FontTabularNums, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)},
+							Style:       core.Style{FontSize: uiPt(cx, 12.5), FontWeight: core.FontWeightSemibold, Color: theme.ColorText, FontVariant: core.FontTabularNums, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)},
 						},
 					},
 				}
@@ -269,7 +269,7 @@ func lightboxDetailsRows(cx *core.Scope, details func() mediaDetails) core.Node 
 		}
 	}
 	return core.View{
-		Style: core.Style{Gap: uiPt(6)},
+		Style: core.Style{Gap: uiPt(cx, 6)},
 		Children: []core.Node{
 			row(func() string { return locales.ModalMediaSize(cx) }, func() string { return format.ByteSize(details().Size) }),
 			row(func() string { return locales.ModalMediaResolution(cx) }, func() string {

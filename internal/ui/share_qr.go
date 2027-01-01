@@ -70,7 +70,7 @@ func (a *App) showShareQR(initial *shareQR) {
 				}
 				return ""
 			},
-			Width: uiPt(320),
+			Width: uiPt(cx, 320),
 			Body: []core.Node{
 				core.Dynamic(func(cx *core.Scope) core.Node {
 					t := target()
@@ -78,7 +78,7 @@ func (a *App) showShareQR(initial *shareQR) {
 						return core.Group{}
 					}
 					label := func() string { return locales.ShareQRLabel(cx, t.Name) }
-					children := []core.Node{a.qrCodeView(cx, []byte(t.Link), label, uiPt(280), &t.Avatar)}
+					children := []core.Node{a.qrCodeView(cx, []byte(t.Link), label, uiPt(cx, 280), &t.Avatar)}
 					if t.ID != t.Name {
 						handle := a.adwMatrixIDHandle(t.ID)
 						handle.TestID = "share-qr-id"
@@ -94,7 +94,7 @@ func (a *App) showShareQR(initial *shareQR) {
 					}), "share-qr-copy"))
 					return core.View{
 						TestID:   "share-qr-code",
-						Style:    core.Style{Padding: edgesXY(uiPt(16), uiPt(20)), Gap: uiPt(14), AlignItems: core.AlignCenter},
+						Style:    core.Style{Padding: edgesXY(uiPt(cx, 16), uiPt(cx, 20)), Gap: uiPt(cx, 14), AlignItems: core.AlignCenter},
 						Children: children,
 					}
 				}),

@@ -114,7 +114,7 @@ func TestSetupBackdropFollowsRoles(t *testing.T) {
 	shown := map[bool]bool{}
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		dark = core.NewSignal(cx, true)
-		return setupBackdrop(func() theme.Roles {
+		return setupBackdrop(cx, func() theme.Roles {
 			shown[dark.Get()] = true
 			return schemeRoles("Catppuccin", dark.Get(), config.AccentDefault)
 		})
@@ -141,7 +141,7 @@ func TestAppAppearanceSystemAndSchemeSwitching(t *testing.T) {
 	}
 	app.Advance(0)
 
-	if a.isDark() {
+	if a.isDark(a.rootCx) {
 		t.Fatalf("expected light palette when AppearanceSystem and env.Dark=false")
 	}
 	if got, want := a.roles().View, schemeRoles("Nord", false, config.AccentGreen).View; got != want {
@@ -150,7 +150,7 @@ func TestAppAppearanceSystemAndSchemeSwitching(t *testing.T) {
 
 	app.SetEnvironment(core.Environment{Dark: true})
 	app.Advance(0)
-	if !a.isDark() {
+	if !a.isDark(a.rootCx) {
 		t.Fatalf("expected dark palette when AppearanceSystem and env.Dark=true")
 	}
 	if got, want := a.roles().View, schemeRoles("Nord", true, config.AccentGreen).View; got != want {
@@ -163,7 +163,7 @@ func TestAppAppearanceSystemAndSchemeSwitching(t *testing.T) {
 
 	a.toggleTheme(rcx)
 	app.Advance(0)
-	if a.isDark() {
+	if a.isDark(a.rootCx) {
 		t.Fatalf("expected toggleTheme from dark to switch to light")
 	}
 	if got := ps.Get(); got.Appearance != config.AppearanceLight || got.DarkScheme != "nord" || got.Accent != config.AccentGreen {
@@ -213,8 +213,8 @@ func TestAppearanceSettingsControls(t *testing.T) {
 
 	app.Press("text:Light >> nth=0")
 	app.Advance(0)
-	if a.isDark() || ps.Get().Appearance != config.AppearanceLight {
-		t.Fatalf("after clicking Light: dark=%v prefs=%+v", a.isDark(), ps.Get())
+	if a.isDark(a.rootCx) || ps.Get().Appearance != config.AppearanceLight {
+		t.Fatalf("after clicking Light: dark=%v prefs=%+v", a.isDark(a.rootCx), ps.Get())
 	}
 
 	// The cards follow the light appearance now shown and pick its scheme alone.
@@ -232,8 +232,8 @@ func TestAppearanceSettingsControls(t *testing.T) {
 	app.Advance(0)
 	app.Press("text:Storm")
 	app.Advance(0)
-	if got := ps.Get(); got.LightScheme != "gruvbox-light" || got.DarkScheme != "tokyo-night-storm" || a.isDark() {
-		t.Fatalf("after picking Tokyo Night Storm for dark: light=%q dark=%q dark shown=%v", got.LightScheme, got.DarkScheme, a.isDark())
+	if got := ps.Get(); got.LightScheme != "gruvbox-light" || got.DarkScheme != "tokyo-night-storm" || a.isDark(a.rootCx) {
+		t.Fatalf("after picking Tokyo Night Storm for dark: light=%q dark=%q dark shown=%v", got.LightScheme, got.DarkScheme, a.isDark(a.rootCx))
 	}
 	app.Press("id:settings-scheme-appearance >> text:Light")
 	app.Advance(0)
@@ -252,8 +252,8 @@ func TestAppearanceSettingsControls(t *testing.T) {
 
 	app.Press(`text:"System"`)
 	app.Advance(0)
-	if !a.isDark() || ps.Get().Appearance != config.AppearanceSystem {
-		t.Fatalf("after clicking System (env.Dark=true): dark=%v prefs=%+v", a.isDark(), ps.Get())
+	if !a.isDark(a.rootCx) || ps.Get().Appearance != config.AppearanceSystem {
+		t.Fatalf("after clicking System (env.Dark=true): dark=%v prefs=%+v", a.isDark(a.rootCx), ps.Get())
 	}
 
 	ps.Flush()
@@ -390,8 +390,8 @@ func TestImportAndRemoveColorScheme(t *testing.T) {
 	if len(app.QueryMounted("id:scheme-card-harbor")) == 0 {
 		t.Fatal("the imported scheme has no card")
 	}
-	if a.variant(true).ID != "custom-harbor-dark" {
-		t.Fatalf("dark variant = %q", a.variant(true).ID)
+	if a.variant(a.rootCx, true).ID != "custom-harbor-dark" {
+		t.Fatalf("dark variant = %q", a.variant(a.rootCx, true).ID)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "schemes", "harbor"+theme.SchemeFileExt)); err != nil {
 		t.Fatalf("imported scheme not stored with %s: %v", theme.SchemeFileExt, err)
@@ -776,8 +776,8 @@ variants:
 	a.applyImportedScheme(a.chatRootScope(), vs, true)
 	app.Advance(0)
 
-	if a.variant(true).ID != "catppuccin-mocha" || !a.variant(true).Custom {
-		t.Fatalf("overridden variant = %+v", a.variant(true))
+	if a.variant(a.rootCx, true).ID != "catppuccin-mocha" || !a.variant(a.rootCx, true).Custom {
+		t.Fatalf("overridden variant = %+v", a.variant(a.rootCx, true))
 	}
 	if a.roles().Card != core.RGB(0x191c2b) {
 		t.Fatalf("Card = %#08x, want #191c2bff", uint32(a.roles().Card))
@@ -802,8 +802,8 @@ variants:
 	// Removing the override reverts Catppuccin Mocha to built-in in place.
 	app.Press("id:scheme-remove-catppuccin")
 	app.Advance(0)
-	if a.variant(true).ID != "catppuccin-mocha" || a.variant(true).Custom {
-		t.Fatalf("after remove, variant = %+v, want built-in catppuccin-mocha", a.variant(true))
+	if a.variant(a.rootCx, true).ID != "catppuccin-mocha" || a.variant(a.rootCx, true).Custom {
+		t.Fatalf("after remove, variant = %+v, want built-in catppuccin-mocha", a.variant(a.rootCx, true))
 	}
 	if a.roles().Card != builtinCard {
 		t.Fatalf("after remove, Card = %#08x, want built-in %#08x", uint32(a.roles().Card), uint32(builtinCard))
@@ -886,10 +886,10 @@ func TestAndroidSystemDynamicSchemeDefaultAndAMOLED(t *testing.T) {
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(390, 844), nsgotest.Environment(env))
 	app.Settle()
 
-	if got := a.variant(true); got.ID != theme.SystemDarkID {
+	if got := a.variant(a.rootCx, true); got.ID != theme.SystemDarkID {
 		t.Fatalf("Android default dark scheme = %q, want %q", got.ID, theme.SystemDarkID)
 	}
-	if got := a.variant(false); got.ID != theme.SystemLightID {
+	if got := a.variant(a.rootCx, false); got.ID != theme.SystemLightID {
 		t.Fatalf("Android default light scheme = %q, want %q", got.ID, theme.SystemLightID)
 	}
 	if got := a.roles().Accent; got != dc.Dark.Primary {
@@ -917,7 +917,7 @@ func TestAndroidSystemDynamicSchemeDefaultAndAMOLED(t *testing.T) {
 	aLinux := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	appLinux := nsgotest.Start(t, aLinux.Root, nsgotest.Size(1100, 720), nsgotest.Environment(linuxEnv))
 	appLinux.Settle()
-	if got := aLinux.variant(true); got.Family == theme.SystemFamily {
+	if got := aLinux.variant(aLinux.rootCx, true); got.Family == theme.SystemFamily {
 		t.Fatalf("Linux should not expose System dynamic scheme, got %+v", got)
 	}
 }

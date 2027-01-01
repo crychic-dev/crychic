@@ -93,8 +93,8 @@ func (a *App) openReportDialog(initial reportTarget) {
 					return locales.ReportMessage(cx)
 				}
 			},
-			Padding:        core.Edges{Left: uiPt(20), Right: uiPt(20), Top: uiPt(16), Bottom: uiPt(8)},
-			Gap:            uiPt(12),
+			Padding:        core.Edges{Left: uiPt(cx, 20), Right: uiPt(cx, 20), Top: uiPt(cx, 16), Bottom: uiPt(cx, 8)},
+			Gap:            uiPt(cx, 12),
 			AllowCloseBusy: true,
 			Body: []core.Node{
 				core.Text{
@@ -114,7 +114,7 @@ func (a *App) openReportDialog(initial reportTarget) {
 							return format.TemplateSpans(msgs.ReportMessageDesc(format.PillTokenA), user)
 						}
 					},
-					Style: core.Style{FontSize: uiPt(13.5), LineHeight: uiPt(20), Color: theme.ColorTextSecondary},
+					Style: core.Style{FontSize: uiPt(cx, 13.5), LineHeight: uiPt(cx, 20), Color: theme.ColorTextSecondary},
 				},
 				a.adwBoxedList(cx,
 					a.adwEntryRowFunc(cx, func() string { return locales.ModReasonLabel(cx) }, nil, reason, false, ctl.Submit),

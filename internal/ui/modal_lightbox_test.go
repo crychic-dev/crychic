@@ -268,14 +268,14 @@ func TestLightboxFullscreenToolbarMaterial(t *testing.T) {
 func TestLightboxFullscreenTouchTargets(t *testing.T) {
 	for _, os := range []core.OS{core.OSIOS, core.OSAndroid} {
 		t.Run(string(os), func(t *testing.T) {
-			_, app := openLightboxGallery(t, core.Environment{OS: os, Idiom: core.IdiomPhone, ReduceMotion: true})
+			a, app := openLightboxGallery(t, core.Environment{OS: os, Idiom: core.IdiomPhone, ReduceMotion: true})
 			app.Resize(320, 640)
 			app.Key("f")
 			app.Settle()
 			const bar = "id:lightbox-fullscreen-bar >> "
 			exit := app.Find(bar + "id:lightbox-exit-fullscreen").WindowFrame()
 			closeButton := app.Find(bar + "label:Close").WindowFrame()
-			if exit.Size != closeButton.Size || !near(exit.Size.Width, uiPt(32)) || !near(exit.Size.Height, uiPt(32)) ||
+			if exit.Size != closeButton.Size || !near(exit.Size.Width, a.uiPt(32)) || !near(exit.Size.Height, a.uiPt(32)) ||
 				exit.Origin.X+exit.Size.Width > closeButton.Origin.X || closeButton.Origin.X+closeButton.Size.Width > 320 {
 				t.Fatalf("fullscreen buttons: exit %v, close %v", exit, closeButton)
 			}

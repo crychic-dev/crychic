@@ -64,10 +64,8 @@ func TestLightboxPreviewCannotStartEdit(t *testing.T) {
 }
 
 func TestLightboxScaledEditorCoordinates(t *testing.T) {
-	resetUIScale(t)
-	setEffectiveUIScale(1.5)
 	stage := core.Size{Width: 436, Height: 336}
-	d := lightboxDisplay(stage, image.Pt(200, 100), true)
+	d := lightboxDisplay(1.5, stage, image.Pt(200, 100), true)
 	want := core.Bounds{Origin: core.Point{X: 18, Y: 68}, Size: core.Size{Width: 400, Height: 200}}
 	if d.frame != want {
 		t.Fatalf("rendered frame = %+v, want %+v", d.frame, want)
@@ -86,7 +84,7 @@ func TestLightboxScaledEditorCoordinates(t *testing.T) {
 	if e.crop != image.Rect(50, 10, 200, 100) || d.cropFrame(e.crop).Origin != (core.Point{X: 118, Y: 88}) {
 		t.Fatalf("crop = %v, overlay = %+v", e.crop, d.cropFrame(e.crop))
 	}
-	if viewing := lightboxDisplay(stage, image.Pt(200, 100), false); viewing.frame.Origin.X != 0 || viewing.frame.Size.Width != stage.Width {
+	if viewing := lightboxDisplay(1.5, stage, image.Pt(200, 100), false); viewing.frame.Origin.X != 0 || viewing.frame.Size.Width != stage.Width {
 		t.Fatalf("viewing retained padding: %+v", viewing.frame)
 	}
 }

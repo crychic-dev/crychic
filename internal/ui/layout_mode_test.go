@@ -16,49 +16,47 @@ import (
 )
 
 func TestLayoutModeMatchesHeaderThresholdAcrossScales(t *testing.T) {
-	resetUIScale(t)
 	for _, scale := range []int{80, 100, 125, 150} {
-		setUIScale(scale)
-		thresh := mobileLayoutThreshold()
-		chrome := uiPt(headerSinglePaneChrome)
+		factor := float32(scale) / 100
+		thresh := mobileLayoutThreshold(factor)
+		chrome := scalePt(headerSinglePaneChrome, factor)
 		n := len(defaultHeaderActions)
 
 		below := thresh - 1
-		if got := layoutModeForWidth(below); got != layoutMobile {
+		if got := layoutModeForWidth(factor, below); got != layoutMobile {
 			t.Errorf("scale %d%%: width %v = %v, want mobile", scale, below, got)
 		}
-		if shown := headerShownActions(n, below, chrome); shown > 1 {
+		if shown := headerShownActions(factor, n, below, chrome); shown > 1 {
 			t.Errorf("scale %d%%: headerShownActions at %v (mobile) = %d, want <= 1", scale, below, shown)
 		}
 
 		at := thresh
-		if got := layoutModeForWidth(at); got != layoutNarrow {
+		if got := layoutModeForWidth(factor, at); got != layoutNarrow {
 			t.Errorf("scale %d%%: width %v = %v, want narrow", scale, at, got)
 		}
-		if shown := headerShownActions(n, at, chrome); shown < 2 {
+		if shown := headerShownActions(factor, n, at, chrome); shown < 2 {
 			t.Errorf("scale %d%%: headerShownActions at %v (narrow) = %d, want >= 2", scale, at, shown)
 		}
 
-		if got := layoutModeForWidth(uiPt(narrowLayoutMaxWidth) - 1); got != layoutNarrow {
+		if got := layoutModeForWidth(factor, scalePt(narrowLayoutMaxWidth, factor)-1); got != layoutNarrow {
 			t.Errorf("scale %d%%: just below narrow max = %v, want narrow", scale, got)
 		}
-		if got := layoutModeForWidth(uiPt(narrowLayoutMaxWidth)); got != layoutHalf {
+		if got := layoutModeForWidth(factor, scalePt(narrowLayoutMaxWidth, factor)); got != layoutHalf {
 			t.Errorf("scale %d%%: at narrow max = %v, want half", scale, got)
 		}
-		if got := layoutModeForWidth(uiPt(halfLayoutMaxWidth) - 1); got != layoutHalf {
+		if got := layoutModeForWidth(factor, scalePt(halfLayoutMaxWidth, factor)-1); got != layoutHalf {
 			t.Errorf("scale %d%%: just below half max = %v, want half", scale, got)
 		}
-		if got := layoutModeForWidth(uiPt(halfLayoutMaxWidth)); got != layoutFull {
+		if got := layoutModeForWidth(factor, scalePt(halfLayoutMaxWidth, factor)); got != layoutFull {
 			t.Errorf("scale %d%%: at half max = %v, want full", scale, got)
 		}
-		if got := layoutModeForWidth(0); got != layoutFull {
+		if got := layoutModeForWidth(factor, 0); got != layoutFull {
 			t.Errorf("scale %d%%: zero width = %v, want full", scale, got)
 		}
 	}
 }
 
 func TestLayoutModeTransitionsOnResize(t *testing.T) {
-	resetUIScale(t)
 	const rid = id.RoomID("!lobby:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -171,9 +169,9 @@ func TestPanesReachScreenEdges(t *testing.T) {
 func TestCollapsedRailKeepsCutoutClear(t *testing.T) {
 	const cutout = 62
 	env := core.Environment{OS: core.OSIOS, Idiom: core.IdiomPhone, Locale: "en-US", SafeArea: core.Edges{Left: cutout, Bottom: 20}}
-	_, app := newMobileFullScreenTestApp(t, env, 874, 402, nil)
+	a, app := newMobileFullScreenTestApp(t, env, 874, 402, nil)
 	list := app.Find("id:room-sidebar-list").WindowFrame()
-	if want := core.Points(cutout) + uiPt(spaceRailWidth); !near(list.Origin.X, want) {
+	if want := core.Points(cutout) + a.uiPt(spaceRailWidth); !near(list.Origin.X, want) {
 		t.Fatalf("room list starts at %v beside the space rail, want %v", list.Origin.X, want)
 	}
 

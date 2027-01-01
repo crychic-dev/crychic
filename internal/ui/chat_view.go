@@ -776,7 +776,7 @@ func (v *chatView) topLoadLocked(onlyIfShort bool) func() {
 	}
 	key := chatEmptyTopLoadKey
 	if v.model.Len() > 0 {
-		if !v.restored || (onlyIfShort && (v.viewportH <= 0 || v.contentHeightLocked(uiPt(chatEstimatedRowHeight)) >= v.viewportH)) {
+		if !v.restored || (onlyIfShort && (v.viewportH <= 0 || v.contentHeightLocked(uiPt(v.bindCx, chatEstimatedRowHeight)) >= v.viewportH)) {
 			return nil
 		}
 		key = v.model.Rows[0].Key
@@ -1172,7 +1172,7 @@ func (v *chatView) TopPosition() (index int, eventID id.EventID, offset core.Poi
 func (v *chatView) Metrics() (offsetY, contentH, viewportH core.Points) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	return v.scrollY, v.contentHeightLocked(uiPt(chatEstimatedRowHeight)), v.viewportH
+	return v.scrollY, v.contentHeightLocked(uiPt(v.bindCx, chatEstimatedRowHeight)), v.viewportH
 }
 
 func (v *chatView) contentHeightLocked(estimate core.Points) core.Points {

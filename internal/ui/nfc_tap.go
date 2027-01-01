@@ -225,18 +225,18 @@ func (a *App) buildNFCTapPopup(cx *core.Scope, dismiss func()) adwPopupSpec {
 			}
 		},
 		TitleFunc: func() string { return locales.NfcTapTitle(cx) },
-		Width:     uiPt(400),
+		Width:     uiPt(cx, 400),
 		Body: []core.Node{
 			core.View{
 				TestID: "nfc-tap-dialog",
 				Style: core.Style{
 					FlexGrow:       1,
 					Width:          core.Pct(100),
-					MinHeight:      core.Pt(uiPt(420)),
-					Padding:        edgesXY(uiPt(28), uiPt(32)),
+					MinHeight:      core.Pt(uiPt(cx, 420)),
+					Padding:        edgesXY(uiPt(cx, 28), uiPt(cx, 32)),
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
-					Gap:            uiPt(24),
+					Gap:            uiPt(cx, 24),
 				},
 				Children: []core.Node{
 					core.Dynamic(func(bodyCx *core.Scope) core.Node {
@@ -246,21 +246,21 @@ func (a *App) buildNFCTapPopup(cx *core.Scope, dismiss func()) adwPopupSpec {
 								TestID: "nfc-tap-disabled",
 								Style: core.Style{
 									AlignItems: core.AlignCenter,
-									Gap:        uiPt(14),
-									MaxWidth:   core.Pt(uiPt(320)),
+									Gap:        uiPt(bodyCx, 14),
+									MaxWidth:   core.Pt(uiPt(bodyCx, 320)),
 								},
 								Children: []core.Node{
 									core.Icon{
 										SVG: lucide.Nfc(),
 										Style: core.Style{
-											FontSize: uiPt(68),
+											FontSize: uiPt(bodyCx, 68),
 											Color:    theme.ColorTextSubtle,
 										},
 									},
 									core.Text{
 										ContentFunc: func() string { return locales.NfcTapDisabledTitle(bodyCx) },
 										Style: core.Style{
-											FontSize:   uiPt(18),
+											FontSize:   uiPt(bodyCx, 18),
 											FontWeight: core.FontWeightBold,
 											Color:      theme.ColorText,
 											TextAlign:  core.TextAlignCenter,
@@ -269,8 +269,8 @@ func (a *App) buildNFCTapPopup(cx *core.Scope, dismiss func()) adwPopupSpec {
 									core.Text{
 										ContentFunc: func() string { return locales.NfcTapDisabledDesc(bodyCx) },
 										Style: core.Style{
-											FontSize:   uiPt(13.5),
-											LineHeight: uiPt(20),
+											FontSize:   uiPt(bodyCx, 13.5),
+											LineHeight: uiPt(bodyCx, 20),
 											Color:      theme.ColorTextSecondary,
 											TextAlign:  core.TextAlignCenter,
 										},
@@ -278,8 +278,8 @@ func (a *App) buildNFCTapPopup(cx *core.Scope, dismiss func()) adwPopupSpec {
 									core.View{
 										Style: core.Style{
 											Direction: core.Row,
-											Gap:       uiPt(10),
-											Padding:   core.Edges{Top: uiPt(6)},
+											Gap:       uiPt(bodyCx, 10),
+											Padding:   core.Edges{Top: uiPt(bodyCx, 6)},
 										},
 										Children: []core.Node{
 											withTestID(a.adwCompactButton(bodyCx, func() string { return locales.NfcTapOpenSettings(bodyCx) }, adwButtonSuggested, func() {
@@ -298,21 +298,21 @@ func (a *App) buildNFCTapPopup(cx *core.Scope, dismiss func()) adwPopupSpec {
 								TestID: "nfc-tap-unsupported",
 								Style: core.Style{
 									AlignItems: core.AlignCenter,
-									Gap:        uiPt(12),
-									MaxWidth:   core.Pt(uiPt(320)),
+									Gap:        uiPt(bodyCx, 12),
+									MaxWidth:   core.Pt(uiPt(bodyCx, 320)),
 								},
 								Children: []core.Node{
 									core.Icon{
 										SVG: lucide.Nfc(),
 										Style: core.Style{
-											FontSize: uiPt(68),
+											FontSize: uiPt(bodyCx, 68),
 											Color:    theme.ColorTextSubtle,
 										},
 									},
 									core.Text{
 										ContentFunc: func() string { return locales.NfcTapUnsupportedTitle(bodyCx) },
 										Style: core.Style{
-											FontSize:   uiPt(18),
+											FontSize:   uiPt(bodyCx, 18),
 											FontWeight: core.FontWeightBold,
 											Color:      theme.ColorText,
 											TextAlign:  core.TextAlignCenter,
@@ -321,8 +321,8 @@ func (a *App) buildNFCTapPopup(cx *core.Scope, dismiss func()) adwPopupSpec {
 									core.Text{
 										ContentFunc: func() string { return locales.NfcTapUnsupportedDesc(bodyCx) },
 										Style: core.Style{
-											FontSize:   uiPt(13.5),
-											LineHeight: uiPt(20),
+											FontSize:   uiPt(bodyCx, 13.5),
+											LineHeight: uiPt(bodyCx, 20),
 											Color:      theme.ColorTextSecondary,
 											TextAlign:  core.TextAlignCenter,
 										},
@@ -336,16 +336,16 @@ func (a *App) buildNFCTapPopup(cx *core.Scope, dismiss func()) adwPopupSpec {
 								TestID: "nfc-tap-ready",
 								Style: core.Style{
 									AlignItems: core.AlignCenter,
-									Gap:        uiPt(24),
-									MaxWidth:   core.Pt(uiPt(320)),
+									Gap:        uiPt(bodyCx, 24),
+									MaxWidth:   core.Pt(uiPt(bodyCx, 320)),
 								},
 								Children: []core.Node{
 									// Big breathing NFC icon in the near-middle.
 									core.View{
 										TestID: "nfc-tap-icon",
 										Style: core.Style{
-											Width:          core.Pt(uiPt(96)),
-											Height:         core.Pt(uiPt(96)),
+											Width:          core.Pt(uiPt(bodyCx, 96)),
+											Height:         core.Pt(uiPt(bodyCx, 96)),
 											AlignItems:     core.AlignCenter,
 											JustifyContent: core.JustifyCenter,
 											Animated:       breathe.Style(),
@@ -354,7 +354,7 @@ func (a *App) buildNFCTapPopup(cx *core.Scope, dismiss func()) adwPopupSpec {
 											core.Icon{
 												SVG: lucide.Nfc(),
 												Style: core.Style{
-													FontSize: uiPt(84),
+													FontSize: uiPt(bodyCx, 84),
 													Color:    theme.ColorText,
 												},
 											},
@@ -365,7 +365,7 @@ func (a *App) buildNFCTapPopup(cx *core.Scope, dismiss func()) adwPopupSpec {
 										TestID: "nfc-tap-identity",
 										Style: core.Style{
 											AlignItems: core.AlignCenter,
-											Gap:        uiPt(6),
+											Gap:        uiPt(bodyCx, 6),
 										},
 										Children: []core.Node{
 											a.adwAvatar(
@@ -373,14 +373,14 @@ func (a *App) buildNFCTapPopup(cx *core.Scope, dismiss func()) adwPopupSpec {
 												a.ownAvatarMXC,
 												func() string { return state.AbbrFor(displayName()) },
 												func() int { return state.ColorIndexFor(userID()) },
-												uiPt(48), uiPt(999), uiPt(18),
+												uiPt(bodyCx, 48), uiPt(bodyCx, 999), uiPt(bodyCx, 18),
 											),
 											core.Text{
 												ContentFunc:   displayName,
 												MaxLines:      1,
 												EllipsizeMode: core.EllipsizeTail,
 												Style: core.Style{
-													FontSize:   uiPt(16),
+													FontSize:   uiPt(bodyCx, 16),
 													FontWeight: core.FontWeightBold,
 													Color:      theme.ColorText,
 													TextAlign:  core.TextAlignCenter,
@@ -391,7 +391,7 @@ func (a *App) buildNFCTapPopup(cx *core.Scope, dismiss func()) adwPopupSpec {
 												MaxLines:      1,
 												EllipsizeMode: core.EllipsizeTail,
 												Style: core.Style{
-													FontSize:  uiPt(13),
+													FontSize:  uiPt(bodyCx, 13),
 													Color:     theme.ColorTextSubtle,
 													TextAlign: core.TextAlignCenter,
 												},
@@ -406,14 +406,14 @@ func (a *App) buildNFCTapPopup(cx *core.Scope, dismiss func()) adwPopupSpec {
 												Style: core.Style{
 													Direction:  core.Row,
 													AlignItems: core.AlignCenter,
-													Gap:        uiPt(8),
+													Gap:        uiPt(exCx, 8),
 												},
 												Children: []core.Node{
-													nsui.Spinner{Size: uiPt(16), LineWidth: uiPt(2), Tint: func() core.Color { return a.roles().Accent }},
+													nsui.Spinner{Size: uiPt(exCx, 16), LineWidth: uiPt(exCx, 2), Tint: func() core.Color { return a.roles().Accent }},
 													core.Text{
 														ContentFunc: func() string { return locales.NfcTapExchanging(exCx) },
 														Style: core.Style{
-															FontSize: uiPt(13.5),
+															FontSize: uiPt(exCx, 13.5),
 															Color:    theme.ColorTextSecondary,
 														},
 													},
@@ -425,8 +425,8 @@ func (a *App) buildNFCTapPopup(cx *core.Scope, dismiss func()) adwPopupSpec {
 												TestID:      "nfc-tap-prompt",
 												ContentFunc: func() string { return locales.NfcTapPrompt(prCx) },
 												Style: core.Style{
-													FontSize:   uiPt(13.5),
-													LineHeight: uiPt(20),
+													FontSize:   uiPt(prCx, 13.5),
+													LineHeight: uiPt(prCx, 20),
 													Color:      theme.ColorTextSecondary,
 													TextAlign:  core.TextAlignCenter,
 												},

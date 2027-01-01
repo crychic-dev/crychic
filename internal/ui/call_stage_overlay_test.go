@@ -85,7 +85,7 @@ func TestCallStageOverlayFitsShortestStage(t *testing.T) {
 	if bar.Origin.Y < share.Origin.Y || bar.Origin.Y+bar.Size.Height > share.Origin.Y+share.Size.Height {
 		t.Fatalf("controls %v extend outside the shared screen %v", bar, share)
 	}
-	if share.Size.Height < uiPt(callMinTileH) || app.Exists("id:call-stage-filmstrip") {
+	if share.Size.Height < a.uiPt(callMinTileH) || app.Exists("id:call-stage-filmstrip") {
 		t.Fatalf("insufficient room for the shared screen: %v", share)
 	}
 	app.Post(a.resetCallStageHeight)

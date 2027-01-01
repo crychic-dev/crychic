@@ -53,7 +53,7 @@ func (a *App) pickImageSticker(editor *core.Signal[imageEditor], room id.RoomID)
 		picker := a.newEmojiPickerState(cx, emojiPickerOptions{RoomID: roomID, AllowStickers: true, OnSelectSticker: pick})
 		return adwPopupSpec{
 			TitleFunc: func() string { return locales.PickerTabSticker(cx) },
-			Width:     uiPt(emojiPickerDefaultW), Height: uiPt(emojiPickerDefaultH),
+			Width:     uiPt(cx, emojiPickerDefaultW), Height: uiPt(cx, emojiPickerDefaultH),
 			OnOpenChange: func(open bool, _ base.Reason) {
 				if !open {
 					op.Cancel()

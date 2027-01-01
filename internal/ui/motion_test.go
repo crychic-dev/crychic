@@ -19,8 +19,8 @@ import (
 )
 
 func TestMotionPresetsDirectionAndRestraint(t *testing.T) {
-	menuAbove := menuEnterStyle(motionFromAbove)
-	menuBelow := menuEnterStyle(motionFromBelow)
+	menuAbove := menuEnterStyle(nil, motionFromAbove)
+	menuBelow := menuEnterStyle(nil, motionFromBelow)
 	menuExit := menuExitStyle()
 
 	if menuAbove.Transform.TranslateY >= 0 || menuBelow.Transform.TranslateY <= 0 {
@@ -35,8 +35,8 @@ func TestMotionPresetsDirectionAndRestraint(t *testing.T) {
 		t.Fatalf("menu exit translateY = %v, want 0", menuExit.Transform.TranslateY)
 	}
 
-	popAbove := popoverEnterStyle(motionFromAbove)
-	popBelow := popoverEnterStyle(motionFromBelow)
+	popAbove := popoverEnterStyle(nil, motionFromAbove)
+	popBelow := popoverEnterStyle(nil, motionFromBelow)
 	popExit := popoverExitStyle()
 
 	if popAbove.Transform.TranslateY >= 0 || popBelow.Transform.TranslateY <= 0 {
@@ -51,12 +51,12 @@ func TestMotionPresetsDirectionAndRestraint(t *testing.T) {
 
 func TestFloatingExitsTravelLess(t *testing.T) {
 	for _, spec := range []presenceMotionSpec{toastMotion(), floatingPillMotion()} {
-		for _, track := range spec.exitSpec().Tracks {
+		for _, track := range spec.exitSpec(1).Tracks {
 			end := track.Stops[len(track.Stops)-1].Value
 			switch track.Channel {
 			case core.MotionTranslateY:
-				if end < 0 || end >= float64(uiPt(spec.enterY)) {
-					t.Errorf("exit offset %v, entrance %v", end, uiPt(spec.enterY))
+				if end < 0 || end >= float64(spec.enterY) {
+					t.Errorf("exit offset %v, entrance %v", end, spec.enterY)
 				}
 			case core.MotionScale:
 				if end <= spec.enterScale || end > 1 {

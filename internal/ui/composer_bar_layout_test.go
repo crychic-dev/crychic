@@ -35,7 +35,7 @@ func newComposerBarFixture(t *testing.T, width core.Points) *composerBarFixture 
 	t.Helper()
 	f := &composerBarFixture{a: NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), state.NewStore())}
 	button := func() core.Node {
-		return core.View{StyleFunc: composerRoundButton}
+		return core.View{StyleFunc: func() core.Style { return composerRoundButton(f.cx) }}
 	}
 	f.app = nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		f.cx = cx
@@ -59,10 +59,10 @@ func newComposerBarFixture(t *testing.T, width core.Points) *composerBarFixture 
 
 // compactFit is a window width that just fits the text beside two actions.
 func (f *composerBarFixture) compactFit() core.Points {
-	fontSize, _, _, _ := composerMetrics(f.a.chatTextScaleFactor())
+	fontSize, _, _, _ := composerMetrics(f.a.uiScale(), f.a.chatTextScaleFactor())
 	font := core.Font{Family: f.a.effectiveChatFontFamily(), Size: fontSize}
 	text := core.Points(f.cx.MeasureText(composerBarTestText, font).Width)
-	chrome := 3*uiPt(composerButtonSize) + uiPt(composerButtonGap) + 2*(uiPt(8)+uiPt(composerButtonGap)+uiPt(composerInputPadX))
+	chrome := 3*f.a.uiPt(composerButtonSize) + f.a.uiPt(composerButtonGap) + 2*(f.a.uiPt(8)+f.a.uiPt(composerButtonGap)+f.a.uiPt(composerInputPadX))
 	return core.Points(math.Ceil(float64(text+chrome))) + 4
 }
 
@@ -81,12 +81,12 @@ func (f *composerBarFixture) checkInput(t *testing.T, step string, wantStacked b
 func TestComposerBarAdaptsInOneLayout(t *testing.T) {
 	const narrow = core.Points(300)
 	f := newComposerBarFixture(t, narrow)
-	stackedWidth := func(window core.Points) core.Points { return window - 2*uiPt(8) }
+	stackedWidth := func(window core.Points) core.Points { return window - 2*f.a.uiPt(8) }
 	f.checkInput(t, "mount", true, stackedWidth(narrow))
 
 	wide := f.compactFit()
 	f.app.Resize(wide, 200)
-	f.checkInput(t, "widen", false, stackedWidth(wide)-3*uiPt(composerButtonSize)-3*uiPt(composerButtonGap))
+	f.checkInput(t, "widen", false, stackedWidth(wide)-3*f.a.uiPt(composerButtonSize)-3*f.a.uiPt(composerButtonGap))
 
 	f.app.Resize(narrow, 200)
 	f.checkInput(t, "narrow", true, stackedWidth(narrow))
@@ -100,11 +100,11 @@ func TestComposerBarTranslateButtonNarrowsCompactRow(t *testing.T) {
 
 	f.a.translationPrefs.Set(config.TranslationPrefs{Enabled: true})
 	f.app.Settle()
-	f.checkInput(t, "translation on", true, window-2*uiPt(8))
+	f.checkInput(t, "translation on", true, window-2*f.a.uiPt(8))
 
 	f.a.translationPrefs.Set(config.TranslationPrefs{})
 	f.app.Settle()
-	f.checkInput(t, "translation off", false, window-2*uiPt(8)-3*uiPt(composerButtonSize)-3*uiPt(composerButtonGap))
+	f.checkInput(t, "translation off", false, window-2*f.a.uiPt(8)-3*f.a.uiPt(composerButtonSize)-3*f.a.uiPt(composerButtonGap))
 }
 
 func TestComposerActionsWidthMatchesButtons(t *testing.T) {

@@ -91,9 +91,9 @@ func (a *App) memberListChildren(cx *core.Scope, inPopup bool) []core.Node {
 			FlexGrow:     1,
 			Direction:    core.Row,
 			AlignItems:   core.AlignCenter,
-			Gap:          uiPt(7),
-			Padding:      edgesXY(uiPt(10), 0),
-			CornerRadius: uiPt(8),
+			Gap:          uiPt(cx, 7),
+			Padding:      edgesXY(uiPt(cx, 10), 0),
+			CornerRadius: uiPt(cx, 8),
 			Background:   theme.ColorField,
 			BorderWidth:  1,
 			BorderColor:  theme.ColorHairline,
@@ -101,7 +101,7 @@ func (a *App) memberListChildren(cx *core.Scope, inPopup bool) []core.Node {
 		Children: []core.Node{
 			core.Icon{
 				SVG:   lucide.Search(),
-				Style: core.Style{FontSize: uiPt(13.5), Color: theme.ColorTextFaint},
+				Style: core.Style{FontSize: uiPt(cx, 13.5), Color: theme.ColorTextFaint},
 			},
 			a.adwTextInputMenu(cx, textInputMenuOptions{
 				Ref:   memberSearchRef,
@@ -111,15 +111,15 @@ func (a *App) memberListChildren(cx *core.Scope, inPopup bool) []core.Node {
 				Value:           a.memberQuery.Get,
 				PlaceholderFunc: func() string { return locales.MembersSearchPlaceholder(cx) },
 				OnChange:        func(s string) { a.memberQuery.Set(s) },
-				Style:           core.Style{MinWidth: core.Pt(0), FontSize: uiPt(13), Color: theme.ColorText},
+				Style:           core.Style{MinWidth: core.Pt(0), FontSize: uiPt(cx, 13), Color: theme.ColorText},
 			}),
 		},
 	}
 
 	if touchInput(cx) {
-		searchBox.Style.MinHeight = core.Pt(uiPt(32))
+		searchBox.Style.MinHeight = core.Pt(uiPt(cx, 32))
 	} else {
-		searchBox.Style.Height = core.Pt(uiPt(32))
+		searchBox.Style.Height = core.Pt(uiPt(cx, 32))
 	}
 
 	inviteBtn := core.Show{
@@ -143,8 +143,8 @@ func (a *App) memberListChildren(cx *core.Scope, inPopup bool) []core.Node {
 					FlexShrink: core.NoShrink,
 					Direction:  core.Row,
 					AlignItems: core.AlignCenter,
-					Gap:        uiPt(6),
-					Padding:    core.Edges{Left: uiPt(12), Top: uiPt(10), Right: uiPt(12), Bottom: uiPt(4)},
+					Gap:        uiPt(cx, 6),
+					Padding:    core.Edges{Left: uiPt(cx, 12), Top: uiPt(cx, 10), Right: uiPt(cx, 12), Bottom: uiPt(cx, 4)},
 				},
 				Children: []core.Node{searchBox, inviteBtn},
 			},
@@ -154,11 +154,11 @@ func (a *App) memberListChildren(cx *core.Scope, inPopup bool) []core.Node {
 			// Top search bar (AdwSearchEntry) aligned with header bar height
 			core.View{
 				Style: core.Style{
-					MinHeight:   core.Pt(uiPt(48)),
+					MinHeight:   core.Pt(uiPt(cx, 48)),
 					Direction:   core.Row,
 					AlignItems:  core.AlignCenter,
-					Gap:         uiPt(6),
-					Padding:     edgesXY(uiPt(10), 0),
+					Gap:         uiPt(cx, 6),
+					Padding:     edgesXY(uiPt(cx, 10), 0),
 					Borders:     core.Edges{Bottom: 1},
 					BorderColor: theme.ColorHairline,
 				},
@@ -170,8 +170,8 @@ func (a *App) memberListChildren(cx *core.Scope, inPopup bool) []core.Node {
 	listNode := core.List{
 		TestID:        "member-list",
 		Behavior:      listDismissScrollBehavior(),
-		Style:         core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Padding: edgesXY(uiPt(10), uiPt(8))},
-		EstimatedSize: uiPt(40),
+		Style:         core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Padding: edgesXY(uiPt(cx, 10), uiPt(cx, 8))},
+		EstimatedSize: uiPt(cx, 40),
 		Count:         func() int { return len(itemsFn()) },
 		Key: func(i int) any {
 			list := itemsFn()
@@ -198,7 +198,7 @@ func (a *App) memberListChildren(cx *core.Scope, inPopup bool) []core.Node {
 			}
 			if isHeader, _ := row.Type().(bool); isHeader {
 				return core.View{
-					Style: core.Style{Padding: core.Edges{Left: uiPt(8), Top: uiPt(10), Right: uiPt(8), Bottom: uiPt(4)}},
+					Style: core.Style{Padding: core.Edges{Left: uiPt(cx, 8), Top: uiPt(cx, 10), Right: uiPt(cx, 8), Bottom: uiPt(cx, 4)}},
 					Children: []core.Node{
 						core.Text{
 							ContentFunc: func() string { return formatMemberRoleHeader(locales.For(cx), item().roleTier) },
@@ -207,7 +207,7 @@ func (a *App) memberListChildren(cx *core.Scope, inPopup bool) []core.Node {
 								if item().accent {
 									color = theme.ColorAccent
 								}
-								return core.Style{FontSize: uiPt(12), FontWeight: core.FontWeightBold, Color: color}
+								return core.Style{FontSize: uiPt(cx, 12), FontWeight: core.FontWeightBold, Color: color}
 							},
 						},
 					},
@@ -235,9 +235,9 @@ func (a *App) memberListChildren(cx *core.Scope, inPopup bool) []core.Node {
 					Style: core.Style{
 						Direction:    core.Row,
 						AlignItems:   core.AlignCenter,
-						Gap:          uiPt(10),
-						Padding:      edgesXY(uiPt(8), uiPt(5)),
-						CornerRadius: uiPt(8),
+						Gap:          uiPt(cx, 10),
+						Padding:      edgesXY(uiPt(cx, 8), uiPt(cx, 5)),
+						CornerRadius: uiPt(cx, 8),
 						Hover:        &core.Style{Background: theme.ColorHover},
 					},
 					Children: []core.Node{
@@ -247,7 +247,7 @@ func (a *App) memberListChildren(cx *core.Scope, inPopup bool) []core.Node {
 							func() id.ContentURIString { return member().AvatarMXC },
 							func() string { return member().Abbr },
 							func() int { return member().ColorIndex },
-							uiPt(30), uiPt(12),
+							uiPt(cx, 30), uiPt(cx, 12),
 							func() core.Color { return a.roles().Sidebar },
 						),
 						core.View{
@@ -257,7 +257,7 @@ func (a *App) memberListChildren(cx *core.Scope, inPopup bool) []core.Node {
 									Style: core.Style{
 										Direction:  core.Row,
 										AlignItems: core.AlignCenter,
-										Gap:        uiPt(5),
+										Gap:        uiPt(cx, 5),
 										MinWidth:   core.Pt(0),
 									},
 									Children: []core.Node{
@@ -273,8 +273,8 @@ func (a *App) memberListChildren(cx *core.Scope, inPopup bool) []core.Node {
 												return core.Style{
 													FlexShrink: core.Shrink(1),
 													MinWidth:   core.Pt(0),
-													FontSize:   uiPt(13.5),
-													LineHeight: uiPt(17),
+													FontSize:   uiPt(cx, 13.5),
+													LineHeight: uiPt(cx, 17),
 													FontWeight: core.FontWeightMedium,
 													Color:      c,
 												}
@@ -305,7 +305,7 @@ func (a *App) memberListChildren(cx *core.Scope, inPopup bool) []core.Node {
 									MaxLines:      1,
 									EllipsizeMode: core.EllipsizeTail,
 									StyleFunc: func() core.Style {
-										st := core.Style{FontSize: uiPt(11.5), LineHeight: uiPt(13), Color: theme.ColorTextSubtle}
+										st := core.Style{FontSize: uiPt(cx, 11.5), LineHeight: uiPt(cx, 13), Color: theme.ColorTextSubtle}
 										if memberStatus() == "" {
 											st.Display = core.DisplayNone
 										}
@@ -323,11 +323,11 @@ func (a *App) memberListChildren(cx *core.Scope, inPopup bool) []core.Node {
 	count := core.Text{
 		ContentFunc:           memberCountLabel,
 		MaxFontSizeMultiplier: flexibleChromeMaxFontScale(cx),
-		Style:                 core.Style{FlexGrow: 1, FontSize: uiPt(12), Color: theme.ColorTextSubtle},
+		Style:                 core.Style{FlexGrow: 1, FontSize: uiPt(cx, 12), Color: theme.ColorTextSubtle},
 	}
 	actionStyle := core.Style{
-		Padding:      edgesXY(uiPt(8), uiPt(3)),
-		CornerRadius: uiPt(6),
+		Padding:      edgesXY(uiPt(cx, 8), uiPt(cx, 3)),
+		CornerRadius: uiPt(cx, 6),
 		Cursor:       core.CursorPointer,
 		Hover:        &core.Style{Background: theme.ColorHover},
 	}
@@ -339,11 +339,11 @@ func (a *App) memberListChildren(cx *core.Scope, inPopup bool) []core.Node {
 	footerNode := core.View{
 		TestID: "member-list-footer",
 		Style: core.Style{
-			MinHeight:      core.Pt(uiPt(38)),
+			MinHeight:      core.Pt(uiPt(cx, 38)),
 			Direction:      core.Row,
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifySpaceBetween,
-			Padding:        edgesXY(uiPt(14), uiPt(6)),
+			Padding:        edgesXY(uiPt(cx, 14), uiPt(cx, 6)),
 			Borders:        core.Edges{Top: 1},
 			BorderColor:    theme.ColorHairline,
 		},
@@ -362,7 +362,7 @@ func (a *App) memberListChildren(cx *core.Scope, inPopup bool) []core.Node {
 								ContentFunc: func() string {
 									return locales.MembersPendingInvitesCount(cx, a.roomPendingThirdPartyInviteCount(a.selectedRoom.Get()))
 								},
-								Style: core.Style{FontSize: uiPt(12), FontWeight: core.FontWeightMedium, Color: theme.ColorTextMuted},
+								Style: core.Style{FontSize: uiPt(cx, 12), FontWeight: core.FontWeightMedium, Color: theme.ColorTextMuted},
 							},
 						},
 					}
@@ -381,7 +381,7 @@ func (a *App) memberListChildren(cx *core.Scope, inPopup bool) []core.Node {
 								ContentFunc: func() string {
 									return locales.MembersKnockCount(cx, a.roomKnockRequestCount(a.selectedRoom.Get()))
 								},
-								Style: core.Style{FontSize: uiPt(12), FontWeight: core.FontWeightMedium, Color: theme.ColorTextMuted},
+								Style: core.Style{FontSize: uiPt(cx, 12), FontWeight: core.FontWeightMedium, Color: theme.ColorTextMuted},
 							},
 						},
 					}
@@ -411,7 +411,7 @@ func (a *App) memberListChildren(cx *core.Scope, inPopup bool) []core.Node {
 									}
 									return locales.MembersBannedCount(cx, strconv.Itoa(len(a.matrix.GetBannedMembers(context.Background(), rid))))
 								},
-								Style: core.Style{FontSize: uiPt(12), FontWeight: core.FontWeightMedium, Color: theme.ColorTextMuted},
+								Style: core.Style{FontSize: uiPt(cx, 12), FontWeight: core.FontWeightMedium, Color: theme.ColorTextMuted},
 							},
 						},
 					}

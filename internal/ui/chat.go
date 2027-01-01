@@ -232,16 +232,16 @@ func (a *App) chatHistoryEdge(cx *core.Scope, older bool) core.Node {
 		}
 		return core.View{
 			Style: core.Style{
-				Width: core.Pct(100), Height: core.Pt(uiPt(chatPadTop)), FlexShrink: core.NoShrink,
-				Direction: core.Row, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Gap: uiPt(8),
+				Width: core.Pct(100), Height: core.Pt(uiPt(edgeCx, chatPadTop)), FlexShrink: core.NoShrink,
+				Direction: core.Row, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Gap: uiPt(edgeCx, 8),
 			},
 			Children: []core.Node{
 				retry,
 				core.Show{When: loading, Then: func(*core.Scope) core.Node {
-					return nsui.Spinner{Size: uiPt(14), LineWidth: uiPt(1.8), Tint: func() core.Color { return a.roles().TextMuted }}
+					return nsui.Spinner{Size: uiPt(edgeCx, 14), LineWidth: uiPt(edgeCx, 1.8), Tint: func() core.Color { return a.roles().TextMuted }}
 				}},
 				core.Text{ContentFunc: label, StyleFunc: func() core.Style {
-					return core.Style{FontSize: a.chatTextPt(uiPt(12.5)), Color: theme.ColorTextMuted}
+					return core.Style{FontSize: a.chatTextPt(uiPt(edgeCx, 12.5)), Color: theme.ColorTextMuted}
 				}},
 			},
 		}
@@ -282,7 +282,7 @@ func (a *App) chatTimelineResizePolicy(cx *core.Scope) func() core.ListResizePol
 		anchor := v.resizeAnchor.Get()
 		if anchor.target != "" {
 			if index := v.modelSig.Get().IndexByEventID(anchor.target); index >= 0 {
-				policy.Target = &core.ListResizeTarget{Index: index, Margin: uiPt(8)}
+				policy.Target = &core.ListResizeTarget{Index: index, Margin: uiPt(cx, 8)}
 			}
 		} else if anchor.revealEnd {
 			policy.Anchor = core.ListResizeAuto
@@ -376,7 +376,7 @@ func (a *App) chatTimeline(
 								AnimateFollowEnd:         true,
 								FollowEnd:                func() bool { return a.chatView.ShouldFollowEnd() && !a.hasComposerTarget() },
 								ResizePolicy:             a.chatTimelineResizePolicy(cx),
-								EstimatedSize:            uiPt(chatEstimatedRowHeight),
+								EstimatedSize:            uiPt(cx, chatEstimatedRowHeight),
 								MaxCells:                 chatSpareCells,
 								LoadMoreAtStartThreshold: float32(chatLoadMoreScreens),
 								LoadMoreThreshold:        float32(chatLoadMoreScreens),
@@ -385,7 +385,7 @@ func (a *App) chatTimeline(
 									FlexShrink: core.Shrink(1),
 									FlexBasis:  core.Pt(0),
 									MinHeight:  core.Pt(0),
-									Padding:    core.Edges{Bottom: uiPt(chatPadBottom)},
+									Padding:    core.Edges{Bottom: uiPt(cx, chatPadBottom)},
 									Animated:   a.chatView.rowsAnimatedStyle(),
 								},
 								Count: func() int {

@@ -108,7 +108,7 @@ func TestLightboxSizeResponsive(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			w, h := lightboxSize(tc.win)
+			w, h := lightboxSize(1, tc.win)
 			if w != tc.wantW || h != tc.wantH {
 				t.Fatalf("lightboxSize(%+v) = (%v, %v), want (%v, %v)", tc.win, w, h, tc.wantW, tc.wantH)
 			}
@@ -1567,8 +1567,8 @@ func TestTypingStripOverlayAndZeroLayoutShift(t *testing.T) {
 
 	strip := app.Find("id:chat-typing-strip")
 	stripFrame := strip.WindowFrame()
-	if stripFrame.Size.Height != uiPt(chatTypingStripHeight) {
-		t.Fatalf("typing strip height = %v, want %v", stripFrame.Size.Height, uiPt(chatTypingStripHeight))
+	if stripFrame.Size.Height != a.uiPt(chatTypingStripHeight) {
+		t.Fatalf("typing strip height = %v, want %v", stripFrame.Size.Height, a.uiPt(chatTypingStripHeight))
 	}
 	if strip.Style.Background != a.roles().View {
 		t.Fatalf("typing strip background = %v, want View %v", strip.Style.Background, a.roles().View)

@@ -125,7 +125,7 @@ func (a *App) collectEnvironment(cx *core.Scope) applog.EnvironmentReport {
 		appearance = string(a.appearance.Get())
 	}
 	if a.darkScheme != nil {
-		scheme = a.variant(a.isDark()).ID
+		scheme = a.variant(cx, a.isDark(cx)).ID
 		contrast = string(a.contrast.Get())
 	}
 	if a.accentColor != nil {
@@ -315,24 +315,24 @@ func (a *App) diagnosticBanner(cx *core.Scope) core.Node {
 						Style: core.Style{
 							Background:   theme.ColorAccent,
 							Cursor:       core.CursorPointer,
-							CornerRadius: uiPt(999),
-							Padding:      edgesXY(uiPt(14), uiPt(6)),
-							Margin:       core.Edges{Top: uiPt(12)},
+							CornerRadius: uiPt(cx, 999),
+							Padding:      edgesXY(uiPt(cx, 14), uiPt(cx, 6)),
+							Margin:       core.Edges{Top: uiPt(cx, 12)},
 							Direction:    core.Row,
 							AlignItems:   core.AlignCenter,
-							Gap:          uiPt(8),
+							Gap:          uiPt(cx, 8),
 							Hover:        &core.Style{Background: theme.ColorAccentHover},
 						},
 						Children: []core.Node{
 							core.Icon{
 								SVG:   lucide.CircleDot(),
-								Style: core.Style{FontSize: uiPt(13), Color: theme.ColorOnAccent},
+								Style: core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorOnAccent},
 							},
 							core.Text{
 								ContentFunc: func() string { return locales.DiagnosticBanner(cx) },
 								Style: core.Style{
 									Color:      theme.ColorOnAccent,
-									FontSize:   uiPt(13),
+									FontSize:   uiPt(cx, 13),
 									FontWeight: core.FontWeightMedium,
 								},
 							},

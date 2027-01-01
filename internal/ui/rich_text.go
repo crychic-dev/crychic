@@ -178,10 +178,10 @@ func (a *App) renderDiagram(cx *core.Scope, code textview.CodeBlock) core.Node {
 	cx.Effect(func() {
 		box, ok := inner.ContentBox()
 		// A slightly taller one shows whole, as the button would take the room saved.
-		tall.Set(ok && box.Size.Height > uiPt(diagramCollapsedHeight*4/3))
+		tall.Set(ok && box.Size.Height > uiPt(cx, diagramCollapsedHeight*4/3))
 	})
 	return startAligned(cx, core.View{
-		Style: core.Style{AlignItems: core.AlignStart, Gap: uiPt(4)},
+		Style: core.Style{AlignItems: core.AlignStart, Gap: uiPt(cx, 4)},
 		Children: []core.Node{
 			core.View{
 				// A press goes to the message, as on its text.
@@ -190,7 +190,7 @@ func (a *App) renderDiagram(cx *core.Scope, code textview.CodeBlock) core.Node {
 					if !tall.Get() || expanded.Get() {
 						return core.Style{}
 					}
-					return core.Style{Height: core.Pt(uiPt(diagramCollapsedHeight)), Overflow: core.Hidden}
+					return core.Style{Height: core.Pt(uiPt(cx, diagramCollapsedHeight)), Overflow: core.Hidden}
 				},
 				Children: []core.Node{core.View{
 					Ref:   inner,
@@ -198,7 +198,7 @@ func (a *App) renderDiagram(cx *core.Scope, code textview.CodeBlock) core.Node {
 					Children: []core.Node{core.Dynamic(func(*core.Scope) core.Node {
 						return diagram.View{
 							Source:     code.Code,
-							FontSize:   a.chatTextPt(uiPt(13)),
+							FontSize:   a.chatTextPt(uiPt(cx, 13)),
 							ThemeFunc:  a.diagramTheme,
 							NoLinks:    true,
 							NoImages:   true,
@@ -232,7 +232,7 @@ func (a *App) diagramTheme() *diagram.Theme {
 		Border:     p.FillStronger,
 		Accent:     p.Accent,
 		Critical:   p.Danger,
-		Radius:     float32(uiPt(6)),
+		Radius:     float32(a.uiPt(6)),
 	}
 	for i, identity := range diagramSeries {
 		theme.Series[i] = p.IdentityColor(identity)
@@ -462,7 +462,7 @@ func (e inlinePreviewThumb) Render(cx *core.Scope) core.Node {
 				JustifyContent: core.JustifyCenter,
 			}
 			if !e.thumb.IsSticker {
-				st.CornerRadius = uiPt(3)
+				st.CornerRadius = uiPt(cx, 3)
 				st.Overflow = core.Hidden
 				st.Background = e.app.roles().Fill
 			}
@@ -873,7 +873,7 @@ func (a *App) previewCustomSpan(c textview.Custom, emojiEdge core.Points, thumbs
 		if a == nil || emojiEdge <= 0 {
 			return core.Span{}
 		}
-		gap := uiPt(3)
+		gap := a.uiPt(3)
 		if c.Attributes["last"] == "1" {
 			gap = 0
 		}
@@ -985,7 +985,7 @@ func (a *App) richPreviewTextView(
 			case textview.PartMark:
 				return core.Style{Background: a.roles().Selection}
 			case textview.PartSpoiler:
-				return core.Style{Background: a.roles().FillStrong, CornerRadius: uiPt(4)}
+				return core.Style{Background: a.roles().FillStrong, CornerRadius: a.uiPt(4)}
 			default:
 				return core.Style{}
 			}

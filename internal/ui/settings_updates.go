@@ -182,18 +182,18 @@ func (s *settingsState) updateChannelGroup(cx *core.Scope) core.Node {
 			core.Dynamic(func(cx *core.Scope) core.Node {
 				if !a.update.detailOpen.Get() {
 					if a.update.phase.Get() == updater.PhaseDownloading {
-						return adwRowTrailingIcon(a.updateProgressRing(cx))
+						return adwRowTrailingIcon(cx, a.updateProgressRing(cx))
 					}
 					if a.update.checking.Get() || a.update.phase.Get() == updater.PhaseInstalling {
-						return adwRowTrailingIcon(nsui.Spinner{Size: uiPt(15), LineWidth: uiPt(2), Tint: func() core.Color { return a.roles().Accent }})
+						return adwRowTrailingIcon(cx, nsui.Spinner{Size: uiPt(cx, 15), LineWidth: uiPt(cx, 2), Tint: func() core.Color { return a.roles().Accent }})
 					}
 				}
 				if a.updateListed() {
 					return a.adwChevronIcon()
 				}
-				return adwRowTrailingIcon(core.Icon{
+				return adwRowTrailingIcon(cx, core.Icon{
 					SVG:   lucide.RotateCw(),
-					Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary},
+					Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
 				})
 			}),
 			func() {

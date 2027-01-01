@@ -41,6 +41,7 @@ const (
 )
 
 type emojiPickerState struct {
+	cx             *core.Scope
 	a              *App
 	opts           emojiPickerOptions
 	inlinePacks    *core.Memo[[]state.CustomEmojiPack]
@@ -115,6 +116,7 @@ func (a *App) newEmojiPickerState(cx *core.Scope, opts emojiPickerOptions) *emoj
 	}
 
 	return &emojiPickerState{
+		cx:             cx,
 		a:              a,
 		opts:           opts,
 		inlinePacks:    inlinePacks,
@@ -173,8 +175,8 @@ func (a *App) emojiPickerPanel(cx *core.Scope, opts emojiPickerOptions) core.Nod
 			return dockedPickerStyle(opts.Docked, core.Style{
 				Direction:  core.Column,
 				Position:   core.Relative,
-				Width:      core.Pt(uiPt(w)),
-				Height:     core.Pt(uiPt(h)),
+				Width:      core.Pt(uiPt(cx, w)),
+				Height:     core.Pt(uiPt(cx, h)),
 				MaxHeight:  core.Pct(100),
 				FlexShrink: core.Shrink(1),
 				MinHeight:  core.Pt(0),
@@ -217,9 +219,9 @@ func (p *emojiPickerState) barButtonStyle(active bool) core.Style {
 		bg = roles.Active
 	}
 	return core.Style{
-		Width:          core.Pt(uiPt(32)),
-		Height:         core.Pt(uiPt(32)),
-		CornerRadius:   uiPt(999),
+		Width:          core.Pt(uiPt(p.cx, 32)),
+		Height:         core.Pt(uiPt(p.cx, 32)),
+		CornerRadius:   uiPt(p.cx, 999),
 		Background:     bg,
 		AlignItems:     core.AlignCenter,
 		JustifyContent: core.JustifyCenter,
@@ -234,14 +236,14 @@ func (p *emojiPickerState) emptyState(label func() string) core.Node {
 	return core.View{
 		Style: core.Style{
 			FlexGrow:       1,
-			Padding:        core.All(uiPt(24)),
+			Padding:        core.All(uiPt(p.cx, 24)),
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifyCenter,
 		},
 		Children: []core.Node{
 			core.Text{
 				ContentFunc: label,
-				Style:       core.Style{FontSize: uiPt(13), Color: theme.ColorTextMuted},
+				Style:       core.Style{FontSize: uiPt(p.cx, 13), Color: theme.ColorTextMuted},
 			},
 		},
 	}
@@ -259,7 +261,7 @@ func (p *emojiPickerState) filterBar(query *core.Signal[string], placeholder, la
 				p.autoFocus(),
 				onSubmit,
 				func(value string) { query.Set(value) },
-				core.Edges{Top: uiPt(6), Right: uiPt(8), Bottom: uiPt(4), Left: uiPt(8)},
+				core.Edges{Top: uiPt(searchCx, 6), Right: uiPt(searchCx, 8), Bottom: uiPt(searchCx, 4), Left: uiPt(searchCx, 8)},
 			)
 		},
 	}
@@ -288,9 +290,9 @@ func (p *emojiPickerState) skinToneButton(cx *core.Scope) core.Node {
 				bg = roles.Active
 			}
 			return core.Style{
-				Width:          core.Pt(uiPt(28)),
-				Height:         core.Pt(uiPt(28)),
-				CornerRadius:   uiPt(7),
+				Width:          core.Pt(uiPt(cx, 28)),
+				Height:         core.Pt(uiPt(cx, 28)),
+				CornerRadius:   uiPt(cx, 7),
 				Background:     bg,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
@@ -304,9 +306,9 @@ func (p *emojiPickerState) skinToneButton(cx *core.Scope) core.Node {
 				PointerEvents: core.PointerEventsNone,
 				StyleFunc: func() core.Style {
 					return core.Style{
-						Width:        core.Pt(uiPt(14)),
-						Height:       core.Pt(uiPt(14)),
-						CornerRadius: uiPt(999),
+						Width:        core.Pt(uiPt(cx, 14)),
+						Height:       core.Pt(uiPt(cx, 14)),
+						CornerRadius: uiPt(cx, 999),
 						Background:   skinToneSwatchColor(p.skinTone.Get()),
 						BorderWidth:  1,
 						BorderColor:  p.a.roles().Border,
@@ -341,8 +343,8 @@ func (p *emojiPickerState) unicodeTab(tabCx *core.Scope) core.Node {
 
 	selectCategory, gridBody := newSectionGrid(tabCx, sectionGridSpec[base.EmojiCategory, unicodeEmojiItem]{
 		TestID:      "emoji-picker-list",
-		BaseTile:    uiPt(emojiPickerTileBase),
-		Gap:         uiPt(emojiPickerTileGap),
+		BaseTile:    uiPt(tabCx, emojiPickerTileBase),
+		Gap:         uiPt(tabCx, emojiPickerTileGap),
 		Cols:        emojiPickerCols,
 		ExtraCols:   emojiPickerExtraCols,
 		Items:       itemsMemo.Get,
@@ -413,8 +415,8 @@ func (p *emojiPickerState) unicodeTab(tabCx *core.Scope) core.Node {
 				}
 				return core.Style{
 					FlexGrow:       1,
-					Height:         core.Pt(uiPt(28)),
-					CornerRadius:   uiPt(7),
+					Height:         core.Pt(uiPt(tabCx, 28)),
+					CornerRadius:   uiPt(tabCx, 7),
 					Background:     bg,
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
@@ -431,7 +433,7 @@ func (p *emojiPickerState) unicodeTab(tabCx *core.Scope) core.Node {
 						if strings.TrimSpace(p.searchQuery.Get()) == "" && activeCat.Get() == cat {
 							col = roles.Text
 						}
-						return core.Style{FontSize: uiPt(15), Color: col}
+						return core.Style{FontSize: uiPt(tabCx, 15), Color: col}
 					},
 				},
 			},
@@ -440,7 +442,7 @@ func (p *emojiPickerState) unicodeTab(tabCx *core.Scope) core.Node {
 	catNodes = append(catNodes,
 		core.View{
 			Style: core.Style{
-				Width: core.Pt(1), Height: core.Pt(uiPt(16)), Margin: edgesXY(uiPt(2), 0),
+				Width: core.Pt(1), Height: core.Pt(uiPt(tabCx, 16)), Margin: edgesXY(uiPt(tabCx, 2), 0),
 				Background: theme.ColorHairline, FlexShrink: core.NoShrink,
 			},
 		},
@@ -451,9 +453,9 @@ func (p *emojiPickerState) unicodeTab(tabCx *core.Scope) core.Node {
 		Style: core.Style{
 			Direction:    core.Row,
 			AlignItems:   core.AlignCenter,
-			Gap:          uiPt(2),
-			Padding:      edgesXY(uiPt(8), uiPt(4)),
-			Height:       core.Pt(uiPt(36)),
+			Gap:          uiPt(tabCx, 2),
+			Padding:      edgesXY(uiPt(tabCx, 8), uiPt(tabCx, 4)),
+			Height:       core.Pt(uiPt(tabCx, 36)),
 			Borders:      core.Edges{Bottom: 1},
 			BorderColors: core.EdgeColors{Bottom: theme.ColorHairline},
 			FlexShrink:   core.NoShrink,
@@ -468,7 +470,7 @@ func (p *emojiPickerState) unicodeTab(tabCx *core.Scope) core.Node {
 		Then: func(barCx *core.Scope) core.Node {
 			return core.View{
 				Style: core.Style{
-					Padding:      edgesXY(uiPt(8), uiPt(6)),
+					Padding:      edgesXY(uiPt(barCx, 8), uiPt(barCx, 6)),
 					Borders:      core.Edges{Top: 1},
 					BorderColors: core.EdgeColors{Top: theme.ColorBorder},
 					FlexShrink:   core.NoShrink,
@@ -482,21 +484,21 @@ func (p *emojiPickerState) unicodeTab(tabCx *core.Scope) core.Node {
 						Style: core.Style{
 							Direction:    core.Row,
 							AlignItems:   core.AlignCenter,
-							Gap:          uiPt(8),
-							Padding:      edgesXY(uiPt(10), uiPt(7)),
-							CornerRadius: uiPt(7),
+							Gap:          uiPt(barCx, 8),
+							Padding:      edgesXY(uiPt(barCx, 10), uiPt(barCx, 7)),
+							CornerRadius: uiPt(barCx, 7),
 							Background:   theme.ColorFill,
 							Cursor:       core.CursorPointer,
 							Hover:        &core.Style{Background: theme.ColorFillStrong},
 						},
 						Children: []core.Node{
-							core.Icon{SVG: lucide.Plus(), Style: core.Style{FontSize: uiPt(14), Color: theme.ColorTextSecondary, FlexShrink: core.NoShrink}},
+							core.Icon{SVG: lucide.Plus(), Style: core.Style{FontSize: uiPt(barCx, 14), Color: theme.ColorTextSecondary, FlexShrink: core.NoShrink}},
 							core.Text{
 								ContentFunc: func() string { return locales.PickerReactWith(barCx, strings.TrimSpace(p.searchQuery.Get())) },
 								MaxLines:    1,
 								Style: core.Style{
 									FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0),
-									FontSize: uiPt(13), FontWeight: core.FontWeightMedium, Color: theme.ColorText,
+									FontSize: uiPt(barCx, 13), FontWeight: core.FontWeightMedium, Color: theme.ColorText,
 								},
 							},
 						},
@@ -552,7 +554,7 @@ func (p *emojiPickerState) unicodeTile(edge func() core.Points, itemAt func() (b
 			st := core.Style{
 				Width:          core.Pt(edge()),
 				Height:         core.Pt(edge()),
-				CornerRadius:   uiPt(8),
+				CornerRadius:   uiPt(p.cx, 8),
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
 				Cursor:         core.CursorPointer,
@@ -573,7 +575,7 @@ func (p *emojiPickerState) unicodeTile(edge func() core.Points, itemAt func() (b
 					return ""
 				},
 				StyleFunc: func() core.Style {
-					size := min(max(edge()*0.58, uiPt(20)), uiPt(28))
+					size := min(max(edge()*0.58, uiPt(p.cx, 20)), uiPt(p.cx, 28))
 					return core.Style{FontSize: size, TextAlign: core.TextAlignCenter}
 				},
 			},
@@ -615,8 +617,8 @@ func (p *emojiPickerState) customTab(tabCx *core.Scope) core.Node {
 		filterPlaceholder: locales.PickerFilterCustomEmojis,
 		filterLabel:       locales.PickerSearchCustomEmojis,
 		emptyText:         func(cx *core.Scope, _ bool) string { return locales.PickerNoMatchingCustomEmojis(cx) },
-		baseTile:          uiPt(emojiPickerTileBase),
-		gap:               uiPt(emojiPickerTileGap),
+		baseTile:          uiPt(tabCx, emojiPickerTileBase),
+		gap:               uiPt(tabCx, emojiPickerTileGap),
 		cols:              emojiPickerCols,
 		extraCols:         emojiPickerExtraCols,
 		onSelect:          p.selectCustom,
@@ -646,8 +648,8 @@ func (p *emojiPickerState) stickerTab(tabCx *core.Scope) core.Node {
 			}
 			return locales.PickerNoStickerPacks(cx)
 		},
-		baseTile:   uiPt(stickerPickerTileBase),
-		gap:        uiPt(stickerPickerTileGap),
+		baseTile:   uiPt(tabCx, stickerPickerTileBase),
+		gap:        uiPt(tabCx, stickerPickerTileGap),
 		cols:       stickerPickerCols,
 		extraCols:  stickerPickerExtraCols,
 		onSelect:   p.selectSticker,
@@ -779,9 +781,9 @@ func (p *emojiPickerState) packTabBar(
 					hover = &core.Style{Background: roles.Hover}
 				}
 				return core.Style{
-					Width:          core.Pt(uiPt(32)),
-					Height:         core.Pt(uiPt(32)),
-					CornerRadius:   uiPt(7),
+					Width:          core.Pt(uiPt(barCx, 32)),
+					Height:         core.Pt(uiPt(barCx, 32)),
+					CornerRadius:   uiPt(barCx, 7),
 					Background:     bg,
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
@@ -804,7 +806,7 @@ func (p *emojiPickerState) packTabBar(
 				FlexGrow:   1,
 				FlexBasis:  core.Pt(0),
 				MinWidth:   core.Pt(0),
-				Height:     core.Pt(uiPt(38)),
+				Height:     core.Pt(uiPt(barCx, 38)),
 				FlexShrink: core.NoShrink,
 			},
 			Children: []core.Node{
@@ -812,8 +814,8 @@ func (p *emojiPickerState) packTabBar(
 					Style: core.Style{
 						Direction:  core.Row,
 						AlignItems: core.AlignCenter,
-						Gap:        uiPt(4),
-						Padding:    edgesXY(uiPt(8), uiPt(3)),
+						Gap:        uiPt(barCx, 4),
+						Padding:    edgesXY(uiPt(barCx, 8), uiPt(barCx, 3)),
 						FlexShrink: core.NoShrink,
 					},
 					Children: []core.Node{
@@ -832,7 +834,7 @@ func (p *emojiPickerState) packTabBar(
 											if strings.TrimSpace(query.Get()) == "" && activePack.Get() == pickerRecentPackKey {
 												c = roles.Text
 											}
-											return core.Style{FontSize: uiPt(16), Color: c}
+											return core.Style{FontSize: uiPt(cx, 16), Color: c}
 										},
 									},
 								)
@@ -854,10 +856,10 @@ func (p *emojiPickerState) packTabBar(
 								prefix+"-pack-tab-"+pk,
 								icon.View(mediaViewSpec{
 									Fit:    core.Contain,
-									Style:  core.Style{Width: core.Pt(uiPt(24)), Height: core.Pt(uiPt(24))},
-									Failed: a.mediaFailedIcon(uiPt(16)),
+									Style:  core.Style{Width: core.Pt(uiPt(cx, 24)), Height: core.Pt(uiPt(cx, 24))},
+									Failed: a.mediaFailedIcon(uiPt(cx, 16)),
 									Placeholder: func(*core.Scope) core.Node {
-										return core.Icon{SVG: lucide.Image(), Style: core.Style{FontSize: uiPt(16), Color: theme.ColorTextMuted}}
+										return core.Icon{SVG: lucide.Image(), Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorTextMuted}}
 									},
 								}),
 							)
@@ -867,7 +869,7 @@ func (p *emojiPickerState) packTabBar(
 			},
 		},
 		core.View{
-			Style: core.Style{Padding: core.Edges{Right: uiPt(6)}, FlexShrink: core.NoShrink},
+			Style: core.Style{Padding: core.Edges{Right: uiPt(barCx, 6)}, FlexShrink: core.NoShrink},
 			Children: []core.Node{
 				a.adwIconButtonFunc(barCx, lucide.Settings, func() string { return locales.ImagePackManage(barCx) }, nil, func() {
 					if p.opts.OnCancel != nil {
@@ -926,7 +928,7 @@ func (p *emojiPickerState) customEmojiTile(tileCx *core.Scope, edge func() core.
 			st := core.Style{
 				Width:          core.Pt(edge()),
 				Height:         core.Pt(edge()),
-				CornerRadius:   uiPt(8),
+				CornerRadius:   uiPt(tileCx, 8),
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
 				Cursor:         core.CursorPointer,
@@ -942,9 +944,9 @@ func (p *emojiPickerState) customEmojiTile(tileCx *core.Scope, edge func() core.
 			emoji.View(mediaViewSpec{
 				Fit:    core.Contain,
 				Style:  core.Style{Width: core.Pct(emojiPickerCustomImgPct), Height: core.Pct(emojiPickerCustomImgPct)},
-				Failed: a.mediaFailedIcon(uiPt(16)),
+				Failed: a.mediaFailedIcon(uiPt(tileCx, 16)),
 				Placeholder: func(*core.Scope) core.Node {
-					return core.Icon{SVG: lucide.Image(), Style: core.Style{FontSize: uiPt(16), Color: theme.ColorTextMuted}}
+					return core.Icon{SVG: lucide.Image(), Style: core.Style{FontSize: uiPt(tileCx, 16), Color: theme.ColorTextMuted}}
 				},
 			}),
 		},
@@ -990,7 +992,7 @@ func (p *emojiPickerState) stickerTile(tileCx *core.Scope, edge func() core.Poin
 			st := core.Style{
 				Width:          core.Pt(edge()),
 				Height:         core.Pt(edge()),
-				CornerRadius:   uiPt(10),
+				CornerRadius:   uiPt(tileCx, 10),
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
 				Cursor:         core.CursorPointer,
@@ -1023,7 +1025,7 @@ func (p *emojiPickerState) stickerTile(tileCx *core.Scope, edge func() core.Poin
 					return ""
 				},
 				StyleFunc: func() core.Style {
-					st := core.Style{FontSize: uiPt(22), Color: a.roles().TextFaint}
+					st := core.Style{FontSize: uiPt(tileCx, 22), Color: a.roles().TextFaint}
 					if sticker.Shown() {
 						st.Display = core.DisplayNone
 					}
@@ -1069,9 +1071,9 @@ func (p *emojiPickerState) skinToneOverlay() core.Node {
 							hover = &core.Style{Background: roles.Hover}
 						}
 						return core.Style{
-							Width:          core.Pt(uiPt(36)),
-							Height:         core.Pt(uiPt(36)),
-							CornerRadius:   uiPt(999),
+							Width:          core.Pt(uiPt(toneCx, 36)),
+							Height:         core.Pt(uiPt(toneCx, 36)),
+							CornerRadius:   uiPt(toneCx, 999),
 							Background:     bg,
 							AlignItems:     core.AlignCenter,
 							JustifyContent: core.JustifyCenter,
@@ -1091,16 +1093,16 @@ func (p *emojiPickerState) skinToneOverlay() core.Node {
 										}
 										return ""
 									},
-									Style: core.Style{FontSize: uiPt(21), TextAlign: core.TextAlignCenter},
+									Style: core.Style{FontSize: uiPt(toneCx, 21), TextAlign: core.TextAlignCenter},
 								}
 							},
 							Else: func(*core.Scope) core.Node {
 								return core.View{
 									StyleFunc: func() core.Style {
 										return core.Style{
-											Width:        core.Pt(uiPt(18)),
-											Height:       core.Pt(uiPt(18)),
-											CornerRadius: uiPt(999),
+											Width:        core.Pt(uiPt(toneCx, 18)),
+											Height:       core.Pt(uiPt(toneCx, 18)),
+											CornerRadius: uiPt(toneCx, 999),
 											Background:   skinToneSwatchColor(tone),
 											BorderWidth:  1,
 											BorderColor:  a.roles().Border,
@@ -1120,10 +1122,10 @@ func (p *emojiPickerState) skinToneOverlay() core.Node {
 				},
 				StyleFunc: func() core.Style {
 					align := core.AlignEnd
-					pad := core.Edges{Top: uiPt(40), Right: uiPt(8), Left: uiPt(8)}
+					pad := core.Edges{Top: uiPt(toneCx, 40), Right: uiPt(toneCx, 8), Left: uiPt(toneCx, 8)}
 					if p.skinToneTarget.Get() != nil {
 						align = core.AlignCenter
-						pad = core.Edges{Top: uiPt(44), Left: uiPt(12), Right: uiPt(12)}
+						pad = core.Edges{Top: uiPt(toneCx, 44), Left: uiPt(toneCx, 12), Right: uiPt(toneCx, 12)}
 					}
 					return core.Style{
 						Position:       core.Absolute,
@@ -1143,13 +1145,13 @@ func (p *emojiPickerState) skinToneOverlay() core.Node {
 						Style: core.Style{
 							Direction:    core.Row,
 							AlignItems:   core.AlignCenter,
-							Gap:          uiPt(4),
-							Padding:      core.All(uiPt(5)),
-							CornerRadius: uiPt(999),
+							Gap:          uiPt(toneCx, 4),
+							Padding:      core.All(uiPt(toneCx, 5)),
+							CornerRadius: uiPt(toneCx, 999),
 							Background:   theme.ColorPopover,
 							BorderWidth:  1,
 							BorderColor:  theme.ColorBorder,
-							Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(4)}, Blur: uiPt(14), Color: theme.ColorShadow}},
+							Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(toneCx, 4)}, Blur: uiPt(toneCx, 14), Color: theme.ColorShadow}},
 						},
 						Children: toneButtons,
 					},
@@ -1189,9 +1191,9 @@ func (p *emojiPickerState) bottomBar(cx *core.Scope) []core.Node {
 					hover = &core.Style{Background: roles.Hover}
 				}
 				return core.Style{
-					Height:         core.Pt(uiPt(28)),
-					Padding:        edgesXY(uiPt(11), 0),
-					CornerRadius:   uiPt(8),
+					Height:         core.Pt(uiPt(cx, 28)),
+					Padding:        edgesXY(uiPt(cx, 11), 0),
+					CornerRadius:   uiPt(cx, 8),
 					Background:     bg,
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
@@ -1208,7 +1210,7 @@ func (p *emojiPickerState) bottomBar(cx *core.Scope) []core.Node {
 						if p.activeTab.Get() == idStr {
 							c, w = roles.Text, core.FontWeightSemibold
 						}
-						return core.Style{FontSize: uiPt(12.5), FontWeight: w, Color: c}
+						return core.Style{FontSize: uiPt(cx, 12.5), FontWeight: w, Color: c}
 					},
 				},
 			},
@@ -1216,7 +1218,7 @@ func (p *emojiPickerState) bottomBar(cx *core.Scope) []core.Node {
 	}
 
 	spacer := func() core.Node {
-		return core.View{Style: core.Style{Width: core.Pt(uiPt(32)), FlexShrink: core.NoShrink}}
+		return core.View{Style: core.Style{Width: core.Pt(uiPt(cx, 32)), FlexShrink: core.NoShrink}}
 	}
 
 	var leftSlot core.Node
@@ -1246,7 +1248,7 @@ func (p *emojiPickerState) bottomBar(cx *core.Scope) []core.Node {
 						if p.searchOpen.Get() {
 							c = roles.Text
 						}
-						return core.Style{FontSize: uiPt(16), Color: c}
+						return core.Style{FontSize: uiPt(cx, 16), Color: c}
 					},
 				},
 			},
@@ -1281,7 +1283,7 @@ func (p *emojiPickerState) bottomBar(cx *core.Scope) []core.Node {
 					OnPress:   func(core.PressEvent) { opts.OnBackspace() },
 					StyleFunc: func() core.Style { return p.barButtonStyle(false) },
 					Children: []core.Node{
-						core.Icon{SVG: lucide.Delete(), Style: core.Style{FontSize: uiPt(16), Color: theme.ColorTextSecondary}},
+						core.Icon{SVG: lucide.Delete(), Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorTextSecondary}},
 					},
 				}
 			},
@@ -1302,8 +1304,8 @@ func (p *emojiPickerState) bottomBar(cx *core.Scope) []core.Node {
 					Direction:      core.Row,
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifySpaceBetween,
-					Height:         core.Pt(uiPt(emojiPickerBarH) + bottomSafe),
-					Padding:        core.Edges{Left: uiPt(8), Top: uiPt(4), Right: uiPt(8), Bottom: uiPt(4) + bottomSafe},
+					Height:         core.Pt(uiPt(cx, emojiPickerBarH) + bottomSafe),
+					Padding:        core.Edges{Left: uiPt(cx, 8), Top: uiPt(cx, 4), Right: uiPt(cx, 8), Bottom: uiPt(cx, 4) + bottomSafe},
 					Background:     roles.View,
 					Borders:        core.Edges{Top: 1},
 					BorderColors:   core.EdgeColors{Top: roles.Hairline},
@@ -1323,7 +1325,7 @@ func (p *emojiPickerState) bottomBar(cx *core.Scope) []core.Node {
 						Direction:      core.Row,
 						AlignItems:     core.AlignCenter,
 						JustifyContent: core.JustifyCenter,
-						Gap:            uiPt(4),
+						Gap:            uiPt(cx, 4),
 						FlexGrow:       1,
 					},
 					Children: centerTabs,

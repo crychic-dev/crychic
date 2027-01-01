@@ -182,15 +182,15 @@ func (a *App) chatPillAvatarStack(senders func() []newMsgSender, maxAvatars int)
 						idx := idxFn()
 						marginLeft := core.Points(0)
 						if idx > 0 {
-							marginLeft = uiPt(-10)
+							marginLeft = uiPt(itemCx, -10)
 						}
 						return core.Style{
 							Position:     core.Relative,
 							ZIndex:       maxAvatars - idx,
-							Width:        core.Pt(uiPt(23)),
-							Height:       core.Pt(uiPt(23)),
-							CornerRadius: uiPt(999),
-							BorderWidth:  uiPt(1.5),
+							Width:        core.Pt(uiPt(itemCx, 23)),
+							Height:       core.Pt(uiPt(itemCx, 23)),
+							CornerRadius: uiPt(itemCx, 999),
+							BorderWidth:  uiPt(itemCx, 1.5),
 							BorderColor:  p.Accent,
 							Margin:       core.Edges{Left: marginLeft},
 							Overflow:     core.Hidden,
@@ -202,7 +202,7 @@ func (a *App) chatPillAvatarStack(senders func() []newMsgSender, maxAvatars int)
 							func() id.ContentURIString { return item().AvatarMXC },
 							func() string { return item().Abbr },
 							func() int { return item().ColorIndex },
-							uiPt(20), uiPt(999), uiPt(10),
+							uiPt(itemCx, 20), uiPt(itemCx, 999), uiPt(itemCx, 10),
 						),
 					},
 				}
@@ -214,14 +214,14 @@ func (a *App) chatPillAvatarStack(senders func() []newMsgSender, maxAvatars int)
 func (a *App) chatJumpPillStyle(cx *core.Scope, animated *core.AnimatedStyle, accent bool) core.Style {
 	p := a.roles()
 	st := core.Style{
-		Height:         core.Pt(uiPt(36)),
-		Padding:        edgesXY(uiPt(13), 0),
-		CornerRadius:   uiPt(999),
+		Height:         core.Pt(uiPt(cx, 36)),
+		Padding:        edgesXY(uiPt(cx, 13), 0),
+		CornerRadius:   uiPt(cx, 999),
 		Direction:      core.Row,
 		AlignItems:     core.AlignCenter,
 		JustifyContent: core.JustifyCenter,
 		Cursor:         core.CursorPointer,
-		Shadows:        []core.BoxShadow{{Offset: core.Point{Y: uiPt(4)}, Blur: uiPt(14), Color: p.Shadow}},
+		Shadows:        []core.BoxShadow{{Offset: core.Point{Y: uiPt(cx, 4)}, Blur: uiPt(cx, 14), Color: p.Shadow}},
 		Animated:       animated,
 	}
 	if accent {
@@ -252,9 +252,9 @@ func (a *App) chatNewMessagesPill(cx *core.Scope, isFocused func() bool, unread 
 	}
 	return core.View{
 		StyleFunc: func() core.Style {
-			bottom := uiPt(12)
+			bottom := uiPt(cx, 12)
 			if !a.isSelectedRoomReadOnly() {
-				bottom = uiPt(12 + chatTypingStripHeight)
+				bottom = uiPt(cx, 12+chatTypingStripHeight)
 			}
 			return core.Style{
 				Position:       core.Absolute,
@@ -265,7 +265,7 @@ func (a *App) chatNewMessagesPill(cx *core.Scope, isFocused func() bool, unread 
 				Direction:      core.Row,
 				JustifyContent: core.JustifyCenter,
 				AlignItems:     core.AlignCenter,
-				Gap:            uiPt(8),
+				Gap:            uiPt(cx, 8),
 				PointerEvents:  core.PointerEventsBoxNone,
 			}
 		},
@@ -284,7 +284,7 @@ func (a *App) chatNewMessagesPill(cx *core.Scope, isFocused func() bool, unread 
 					},
 					StyleFunc: func() core.Style {
 						st := a.chatJumpPillStyle(backCx, animated, false)
-						st.Gap = uiPt(7)
+						st.Gap = uiPt(backCx, 7)
 						st.Transition = motionTransitionBg()
 						return st
 					},
@@ -292,7 +292,7 @@ func (a *App) chatNewMessagesPill(cx *core.Scope, isFocused func() bool, unread 
 						core.Icon{
 							SVG: lucide.CornerUpLeft(),
 							Style: core.Style{
-								FontSize: uiPt(14),
+								FontSize: uiPt(backCx, 14),
 								Color:    theme.ColorTextSecondary,
 							},
 						},
@@ -300,7 +300,7 @@ func (a *App) chatNewMessagesPill(cx *core.Scope, isFocused func() bool, unread 
 							ContentFunc: func() string { return locales.ChatJumpBack(cx) },
 							MaxLines:    1,
 							Style: core.Style{
-								FontSize:   uiPt(13),
+								FontSize:   uiPt(backCx, 13),
 								FontWeight: core.FontWeightSemibold,
 								Color:      theme.ColorText,
 							},
@@ -339,16 +339,16 @@ func (a *App) chatNewMessagesPill(cx *core.Scope, isFocused func() bool, unread 
 						}
 					},
 					Style: core.Style{
-						Height:         core.Pt(uiPt(36)),
-						Padding:        edgesXY(uiPt(13), 0),
-						CornerRadius:   uiPt(999),
+						Height:         core.Pt(uiPt(mentionCx, 36)),
+						Padding:        edgesXY(uiPt(mentionCx, 13), 0),
+						CornerRadius:   uiPt(mentionCx, 999),
 						Background:     theme.ColorAccent,
 						Direction:      core.Row,
 						AlignItems:     core.AlignCenter,
 						JustifyContent: core.JustifyCenter,
-						Gap:            uiPt(7),
+						Gap:            uiPt(mentionCx, 7),
 						Cursor:         core.CursorPointer,
-						Shadows:        []core.BoxShadow{{Offset: core.Point{Y: uiPt(4)}, Blur: uiPt(14), Color: theme.ColorShadow}},
+						Shadows:        []core.BoxShadow{{Offset: core.Point{Y: uiPt(mentionCx, 4)}, Blur: uiPt(mentionCx, 14), Color: theme.ColorShadow}},
 						Hover:          &core.Style{Background: theme.ColorAccentHover},
 						Active:         &core.Style{Background: theme.ColorAccentPressed},
 						Transition:     motionTransitionBg(),
@@ -358,7 +358,7 @@ func (a *App) chatNewMessagesPill(cx *core.Scope, isFocused func() bool, unread 
 						core.Icon{
 							SVG: lucide.AtSign(),
 							Style: core.Style{
-								FontSize: uiPt(14),
+								FontSize: uiPt(mentionCx, 14),
 								Color:    theme.ColorOnAccent,
 							},
 						},
@@ -376,7 +376,7 @@ func (a *App) chatNewMessagesPill(cx *core.Scope, isFocused func() bool, unread 
 									ContentFunc: func() string { return strconv.Itoa(len(liveMentions())) },
 									MaxLines:    1,
 									Style: core.Style{
-										FontSize:   uiPt(13),
+										FontSize:   uiPt(mentionCx, 13),
 										FontWeight: core.FontWeightBold,
 										Color:      theme.ColorOnAccent,
 									},
@@ -439,7 +439,7 @@ func (a *App) chatNewMessagesPill(cx *core.Scope, isFocused func() bool, unread 
 					},
 					StyleFunc: func() core.Style {
 						st := a.chatJumpPillStyle(bottomCx, animated, snap().accent)
-						st.Gap = uiPt(8)
+						st.Gap = uiPt(bottomCx, 8)
 						st.Transition = motionTransitionFloatingPill()
 						return st
 					},
@@ -453,7 +453,7 @@ func (a *App) chatNewMessagesPill(cx *core.Scope, isFocused func() bool, unread 
 									c = p.OnAccent
 								}
 								return core.Style{
-									FontSize: uiPt(14),
+									FontSize: uiPt(bottomCx, 14),
 									Color:    c,
 								}
 							},
@@ -486,13 +486,13 @@ func (a *App) chatNewMessagesPill(cx *core.Scope, isFocused func() bool, unread 
 								p := a.roles()
 								if snap().accent {
 									return core.Style{
-										FontSize:   uiPt(13),
+										FontSize:   uiPt(bottomCx, 13),
 										FontWeight: core.FontWeightBold,
 										Color:      p.OnAccent,
 									}
 								}
 								return core.Style{
-									FontSize:   uiPt(13),
+									FontSize:   uiPt(bottomCx, 13),
 									FontWeight: core.FontWeightSemibold,
 									Color:      p.Text,
 								}
@@ -531,9 +531,9 @@ func (a *App) chatTypingStrip(cx *core.Scope, animated *core.AnimatedStyle, typi
 		delay := time.Duration(i) * 180 * time.Millisecond
 		dots[i] = core.View{
 			Style: core.Style{
-				Width:        core.Pt(uiPt(4)),
-				Height:       core.Pt(uiPt(4)),
-				CornerRadius: uiPt(999),
+				Width:        core.Pt(uiPt(cx, 4)),
+				Height:       core.Pt(uiPt(cx, 4)),
+				CornerRadius: uiPt(cx, 999),
 				Background:   theme.ColorTextMuted,
 				Animation: core.KeyframeAnimation{
 					Keyframes: typingDotKeyframes,
@@ -549,18 +549,18 @@ func (a *App) chatTypingStrip(cx *core.Scope, animated *core.AnimatedStyle, typi
 		TestID:    "chat-typing-strip",
 		InertFunc: func() bool { return !cx.Present() },
 		StyleFunc: func() core.Style {
-			side := a.chatComposerSideInset() + uiPt(4)
+			side := a.chatComposerSideInset() + uiPt(cx, 4)
 			return core.Style{
 				Position:   core.Absolute,
 				Left:       core.Pt(0),
 				Right:      core.Pt(0),
 				Bottom:     core.Pt(0),
-				Height:     core.Pt(uiPt(chatTypingStripHeight)),
+				Height:     core.Pt(uiPt(cx, chatTypingStripHeight)),
 				ZIndex:     9,
 				Background: a.roles().View,
 				Direction:  core.Row,
 				AlignItems: core.AlignCenter,
-				Gap:        uiPt(6),
+				Gap:        uiPt(cx, 6),
 				Padding:    core.Edges{Left: side, Right: side},
 				Animated:   animated,
 			}
@@ -571,7 +571,7 @@ func (a *App) chatTypingStrip(cx *core.Scope, animated *core.AnimatedStyle, typi
 				Style: core.Style{
 					Direction:  core.Row,
 					AlignItems: core.AlignCenter,
-					Gap:        uiPt(2.5),
+					Gap:        uiPt(cx, 2.5),
 					FlexShrink: core.NoShrink,
 				},
 				Children: dots,
@@ -581,7 +581,7 @@ func (a *App) chatTypingStrip(cx *core.Scope, animated *core.AnimatedStyle, typi
 				MaxLines:    1,
 				Style: core.Style{
 					FlexShrink: core.Shrink(1),
-					FontSize:   uiPt(12),
+					FontSize:   uiPt(cx, 12),
 					Color:      theme.ColorTextMuted,
 				},
 			},

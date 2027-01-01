@@ -123,22 +123,22 @@ func TestMacSpaceRailReservesChatWidth(t *testing.T) {
 	a, app, _ := newComposerMotionTestApp(t, env)
 	a.setInterfaceScale(80)
 	app.Advance(time.Second)
-	env.TitleBar = core.Edges{Left: 84, Top: uiPt(headerBarHeight)}
+	env.TitleBar = core.Edges{Left: 84, Top: a.uiPt(headerBarHeight)}
 	app.SetEnvironment(env)
 	a.leftRoomWidth.Set(maxLeftRoomWidth)
 	a.rightSidebarWidth.Set(maxRightSidebarW)
 	a.rightPane.Set("members")
 	for _, width := range []core.Points{narrowLayoutMaxWidth, halfLayoutMaxWidth} {
-		app.Resize(uiPt(width), 600)
+		app.Resize(a.uiPt(width), 600)
 		app.Advance(time.Second)
 		if got := app.Exists("id:right-sidebar"); got != (width == halfLayoutMaxWidth) {
-			t.Fatalf("at width %v right sidebar visible = %v", uiPt(width), got)
+			t.Fatalf("at width %v right sidebar visible = %v", a.uiPt(width), got)
 		}
 		if got := app.Find("id:space-rail-container").Frame.Size.Width; got != 48 {
 			t.Fatalf("at 80%% scale the rail is %vpt, want 48pt", got)
 		}
-		if got := app.Find("id:chat-timeline-scroll").Frame.Size.Width; got < uiPt(minChatPaneWidth) {
-			t.Fatalf("at width %v chat shrank to %v, want at least %v", uiPt(width), got, uiPt(minChatPaneWidth))
+		if got := app.Find("id:chat-timeline-scroll").Frame.Size.Width; got < a.uiPt(minChatPaneWidth) {
+			t.Fatalf("at width %v chat shrank to %v, want at least %v", a.uiPt(width), got, a.uiPt(minChatPaneWidth))
 		}
 	}
 }

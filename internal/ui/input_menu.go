@@ -45,10 +45,10 @@ func (a *App) adwInputMenuItem(
 			Content:  shortcut,
 			MaxLines: 1,
 			Style: core.Style{
-				FontSize:   uiPt(12),
+				FontSize:   uiPt(cx, 12),
 				Color:      theme.ColorTextMuted,
 				FlexShrink: core.NoShrink,
-				Margin:     core.Edges{Left: uiPt(12)},
+				Margin:     core.Edges{Left: uiPt(cx, 12)},
 			},
 		})
 	}

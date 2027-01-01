@@ -263,14 +263,14 @@ func (a *App) linkPreviewCard(cx *core.Scope, row *messageRowContent) (core.Node
 					p := a.roles()
 					return core.Style{
 						Width:        core.Pct(100),
-						MaxWidth:     core.Pt(uiPt(360)),
-						Height:       core.Pt(a.chatTextPt(uiPt(linkPreviewCardHeight))),
+						MaxWidth:     core.Pt(uiPt(cx, 360)),
+						Height:       core.Pt(a.chatTextPt(uiPt(cx, linkPreviewCardHeight))),
 						Direction:    core.Row,
 						AlignItems:   core.AlignCenter,
-						Gap:          uiPt(10),
-						Padding:      edgesXY(uiPt(8), a.chatTextPt(uiPt(7))),
-						Margin:       core.Edges{Top: uiPt(linkPreviewMarginTop), Bottom: uiPt(linkPreviewMarginBelow)},
-						CornerRadius: uiPt(10),
+						Gap:          uiPt(cx, 10),
+						Padding:      edgesXY(uiPt(cx, 8), a.chatTextPt(uiPt(cx, 7))),
+						Margin:       core.Edges{Top: uiPt(cx, linkPreviewMarginTop), Bottom: uiPt(cx, linkPreviewMarginBelow)},
+						CornerRadius: uiPt(cx, 10),
 						Overflow:     core.Hidden,
 						Cursor:       core.CursorPointer,
 						Background:   p.Card,
@@ -322,7 +322,7 @@ func (a *App) linkPreviewSummary(previewAt func() *state.LinkPreview, showImage 
 		if p == nil || p.ImageMXC == "" || !showImage() {
 			return media.Ref{}
 		}
-		return media.Ref{MXC: p.ImageMXC, File: p.ImageFile, MIME: p.ImageMime, Use: media.Inline, Size: int(uiPt(linkPreviewThumbSize)) * 2}
+		return media.Ref{MXC: p.ImageMXC, File: p.ImageFile, MIME: p.ImageMime, Use: media.Inline, Size: int(a.uiPt(linkPreviewThumbSize)) * 2}
 	}
 	text := func(content func() string, style func() core.Style) core.Node {
 		return core.Text{ContentFunc: content, MaxLines: 1, StyleFunc: style}
@@ -335,10 +335,10 @@ func (a *App) linkPreviewSummary(previewAt func() *state.LinkPreview, showImage 
 				return core.View{
 					StyleFunc: func() core.Style {
 						return core.Style{
-							Width:          core.Pt(min(uiPt(linkPreviewThumbSize), textPt(uiPt(linkPreviewThumbSize)))),
-							Height:         core.Pt(min(uiPt(linkPreviewThumbSize), textPt(uiPt(linkPreviewThumbSize)))),
+							Width:          core.Pt(min(uiPt(cx, linkPreviewThumbSize), textPt(uiPt(cx, linkPreviewThumbSize)))),
+							Height:         core.Pt(min(uiPt(cx, linkPreviewThumbSize), textPt(uiPt(cx, linkPreviewThumbSize)))),
 							FlexShrink:     core.NoShrink,
-							CornerRadius:   uiPt(6),
+							CornerRadius:   uiPt(cx, 6),
 							Overflow:       core.Hidden,
 							Background:     a.roles().Hover,
 							AlignItems:     core.AlignCenter,
@@ -349,11 +349,11 @@ func (a *App) linkPreviewSummary(previewAt func() *state.LinkPreview, showImage 
 						picture.View(mediaViewSpec{
 							Fit:    core.Cover,
 							Style:  fillBox,
-							Failed: a.mediaFailedIcon(uiPt(18)),
+							Failed: a.mediaFailedIcon(uiPt(cx, 18)),
 							Placeholder: func(*core.Scope) core.Node {
 								return core.Icon{
 									SVG:   lucide.Link(),
-									Style: core.Style{FontSize: uiPt(18), Color: theme.ColorTextFaint},
+									Style: core.Style{FontSize: uiPt(cx, 18), Color: theme.ColorTextFaint},
 								}
 							},
 						}),
@@ -365,18 +365,18 @@ func (a *App) linkPreviewSummary(previewAt func() *state.LinkPreview, showImage 
 			Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: 1},
 			Children: []core.Node{
 				text(title, func() core.Style {
-					return core.Style{FontSize: textPt(uiPt(13.5)), FontWeight: core.FontWeightSemibold, Color: a.roles().Text}
+					return core.Style{FontSize: textPt(a.uiPt(13.5)), FontWeight: core.FontWeightSemibold, Color: a.roles().Text}
 				}),
 				core.Show{
 					When: func() bool { return detail() != "" },
 					Then: func(*core.Scope) core.Node {
 						return text(detail, func() core.Style {
-							return core.Style{FontSize: textPt(uiPt(12.5)), Color: a.roles().TextSecondary}
+							return core.Style{FontSize: textPt(a.uiPt(12.5)), Color: a.roles().TextSecondary}
 						})
 					},
 				},
 				text(host, func() core.Style {
-					return core.Style{FontSize: textPt(uiPt(12)), Color: a.roles().TextMuted}
+					return core.Style{FontSize: textPt(a.uiPt(12)), Color: a.roles().TextMuted}
 				}),
 			},
 		},

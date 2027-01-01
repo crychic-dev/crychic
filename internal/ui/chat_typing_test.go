@@ -102,7 +102,7 @@ func TestMobileReopenWhileTypingKeepsBottom(t *testing.T) {
 		last := app.Find("text:Newest message").WindowFrame()
 		list := app.Find("id:chat-timeline-scroll").WindowFrame()
 		bottom := list.Origin.Y + list.Size.Height
-		stripTop := bottom - uiPt(chatTypingStripHeight)
+		stripTop := bottom - a.uiPt(chatTypingStripHeight)
 		if step.typing != "" {
 			app.Find("text:" + locales.ChatTypingOne(a.rootCx, step.typing))
 			stripTop = app.Find("id:chat-typing-strip").WindowFrame().Origin.Y

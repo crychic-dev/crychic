@@ -81,9 +81,9 @@ func (a *App) getRoomSource(ctx context.Context, svc *matrix.Service, roomID id.
 func (a *App) roomSourceRows(cx *core.Scope, roomID id.RoomID) core.Node {
 	row := func(title func(*core.Scope) string, onPress func()) core.Node {
 		return a.adwActionRowFunc(cx, func() string { return title(cx) }, nil,
-			adwRowTrailingIcon(core.Icon{
+			adwRowTrailingIcon(cx, core.Icon{
 				SVG:   lucide.ChevronRight(),
-				Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary},
+				Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
 			}),
 			onPress,
 		)

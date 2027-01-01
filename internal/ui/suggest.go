@@ -421,9 +421,9 @@ func (a *App) composerSuggestLeading(itemFn func() composerSuggestItem) core.Nod
 							func() id.ContentURIString { return itemFn().AvatarMXC },
 							func() string { return itemFn().AvatarAbbr },
 							func() int { return itemFn().AvatarColor },
-							uiPt(24),
-							uiPt(6),
-							uiPt(10),
+							uiPt(cx, 24),
+							uiPt(cx, 6),
+							uiPt(cx, 10),
 						)
 					},
 					Else: func(cx *core.Scope) core.Node {
@@ -432,9 +432,9 @@ func (a *App) composerSuggestLeading(itemFn func() composerSuggestItem) core.Nod
 							func() id.ContentURIString { return itemFn().AvatarMXC },
 							func() string { return itemFn().AvatarAbbr },
 							func() int { return itemFn().AvatarColor },
-							uiPt(24),
-							uiPt(999),
-							uiPt(10),
+							uiPt(cx, 24),
+							uiPt(cx, 999),
+							uiPt(cx, 10),
 						)
 					},
 				}
@@ -445,8 +445,8 @@ func (a *App) composerSuggestLeading(itemFn func() composerSuggestItem) core.Nod
 			Then: func(*core.Scope) core.Node {
 				return core.View{
 					Style: core.Style{
-						Width:          core.Pt(uiPt(24)),
-						Height:         core.Pt(uiPt(24)),
+						Width:          core.Pt(a.uiPt(24)),
+						Height:         core.Pt(a.uiPt(24)),
 						FlexShrink:     core.NoShrink,
 						AlignItems:     core.AlignCenter,
 						JustifyContent: core.JustifyCenter,
@@ -454,7 +454,7 @@ func (a *App) composerSuggestLeading(itemFn func() composerSuggestItem) core.Nod
 					Children: []core.Node{
 						core.Text{
 							ContentFunc: func() string { return itemFn().EmojiGlyph },
-							Style:       core.Style{FontSize: uiPt(18), LineHeight: uiPt(22)},
+							Style:       core.Style{FontSize: a.uiPt(18), LineHeight: a.uiPt(22)},
 						},
 					},
 				}
@@ -469,12 +469,12 @@ func (a *App) composerSuggestLeading(itemFn func() composerSuggestItem) core.Nod
 				}, nil)
 				return image.View(mediaViewSpec{
 					Fit:    core.Contain,
-					Style:  core.Style{Width: core.Pt(uiPt(24)), Height: core.Pt(uiPt(24)), FlexShrink: core.NoShrink},
-					Failed: a.mediaFailedIcon(uiPt(14)),
+					Style:  core.Style{Width: core.Pt(uiPt(emCx, 24)), Height: core.Pt(uiPt(emCx, 24)), FlexShrink: core.NoShrink},
+					Failed: a.mediaFailedIcon(uiPt(emCx, 14)),
 					Placeholder: func(*core.Scope) core.Node {
 						return core.Icon{
 							SVG:   lucide.Image(),
-							Style: core.Style{FontSize: uiPt(14), Color: theme.ColorTextMuted},
+							Style: core.Style{FontSize: uiPt(emCx, 14), Color: theme.ColorTextMuted},
 						}
 					},
 				})
@@ -489,7 +489,7 @@ func (a *App) composerSuggestLeading(itemFn func() composerSuggestItem) core.Nod
 				return core.Icon{
 					SVG: itemFn().Icon(),
 					Style: core.Style{
-						FontSize:   uiPt(14),
+						FontSize:   a.uiPt(14),
 						Color:      theme.ColorTextSecondary,
 						FlexShrink: core.NoShrink,
 					},

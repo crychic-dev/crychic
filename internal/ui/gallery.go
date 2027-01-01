@@ -124,20 +124,20 @@ func galleryRows(items []state.MediaItem) iter.Seq2[int, int] {
 
 type galleryMetrics struct{ width, tileH, fileH core.Points }
 
-func galleryLayoutMetrics(imageScale, textScale float32, maxAvailW core.Points) galleryMetrics {
+func galleryLayoutMetrics(windowScale, imageScale, textScale float32, maxAvailW core.Points) galleryMetrics {
 	const baseWidth = 420
-	w := scalePt(uiPt(baseWidth), imageScale)
+	w := scalePt(scalePt(baseWidth, windowScale), imageScale)
 	if maxAvailW > 0 && w > maxAvailW {
 		w = maxAvailW
 	}
-	return galleryMetrics{width: w, tileH: galleryTileHeight * (w / baseWidth), fileH: galleryFileRowHeight(textScale)}
+	return galleryMetrics{width: w, tileH: galleryTileHeight * (w / baseWidth), fileH: galleryFileRowHeight(windowScale, textScale)}
 }
 
-func galleryFileRowHeight(textScale float32) core.Points {
-	return max(uiPt(galleryFileHeight), scalePt(uiPt(galleryFileHeight), textScale))
+func galleryFileRowHeight(windowScale, textScale float32) core.Points {
+	return max(scalePt(galleryFileHeight, windowScale), messagePt(windowScale, galleryFileHeight, textScale))
 }
 
-func galleryHeight(items []state.MediaItem, metrics galleryMetrics) core.Points {
+func galleryHeight(factor float32, items []state.MediaItem, metrics galleryMetrics) core.Points {
 	var height core.Points
 	for _, columns := range galleryRows(items) {
 		if columns == 0 {
@@ -145,14 +145,14 @@ func galleryHeight(items []state.MediaItem, metrics galleryMetrics) core.Points 
 		} else {
 			height += metrics.tileH
 		}
-		height += uiPt(galleryGap)
+		height += scalePt(galleryGap, factor)
 	}
 	return height
 }
 
 func (a *App) inlineGallery(msgAt func() *state.Message, inThread bool, availableWidth func() core.Points) core.Node {
 	metrics := func() galleryMetrics {
-		return galleryLayoutMetrics(a.chatImageScaleFactor(), a.chatTextScaleFactor(), availableWidth())
+		return galleryLayoutMetrics(a.uiScale(), a.chatImageScaleFactor(), a.chatTextScaleFactor(), availableWidth())
 	}
 	return core.Show{
 		When: func() bool {
@@ -180,8 +180,8 @@ func (a *App) inlineGallery(msgAt func() *state.Message, inThread bool, availabl
 					return core.Style{
 						Width:    core.Pct(100),
 						MaxWidth: core.Pt(metrics().width),
-						Gap:      uiPt(galleryGap),
-						Margin:   core.Edges{Top: uiPt(galleryGap)},
+						Gap:      uiPt(cx, galleryGap),
+						Margin:   core.Edges{Top: uiPt(cx, galleryGap)},
 					}
 				},
 				Children: []core.Node{
@@ -189,7 +189,7 @@ func (a *App) inlineGallery(msgAt func() *state.Message, inThread bool, availabl
 						if rowAt().columns == 0 {
 							return a.attachmentFileRow(cx, func() attachment { return rowAt().items[0] }, true, inThread)
 						}
-						return a.attachmentImageRow(cx, rowAt, uiPt(galleryGap), func() core.Points { return metrics().tileH }, true, inThread)
+						return a.attachmentImageRow(cx, rowAt, uiPt(cx, galleryGap), func() core.Points { return metrics().tileH }, true, inThread)
 					}),
 				},
 			}

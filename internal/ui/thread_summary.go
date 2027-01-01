@@ -39,10 +39,10 @@ func (a *App) threadSummaryRow(cx *core.Scope, threadAt func() *state.ThreadSumm
 						Hover:         &core.Style{Background: p.Hover},
 						Direction:     core.Row,
 						AlignItems:    core.AlignCenter,
-						Gap:           uiPt(8),
-						Margin:        core.Edges{Top: uiPt(5)},
-						Padding:       edgesXY(uiPt(8), uiPt(6)),
-						CornerRadius:  uiPt(8),
+						Gap:           uiPt(cx, 8),
+						Margin:        core.Edges{Top: uiPt(cx, 5)},
+						Padding:       edgesXY(uiPt(cx, 8), uiPt(cx, 6)),
+						CornerRadius:  uiPt(cx, 8),
 						MinWidth:      core.Pt(0),
 						MaxWidth:      core.Pct(100),
 						Background:    p.Fill,
@@ -54,7 +54,7 @@ func (a *App) threadSummaryRow(cx *core.Scope, threadAt func() *state.ThreadSumm
 						func() id.ContentURIString { return latest().SenderAvatarMXC },
 						func() string { return latest().SenderAbbr },
 						func() int { return latest().ColorIndex },
-						uiPt(20), uiPt(999), uiPt(10)),
+						uiPt(cx, 20), uiPt(cx, 999), uiPt(cx, 10)),
 					core.Show{
 						When: func() bool { return unreadAt().Messages > 0 },
 						Then: func(*core.Scope) core.Node { return a.threadUnreadDot(unreadAt) },
@@ -65,7 +65,7 @@ func (a *App) threadSummaryRow(cx *core.Scope, threadAt func() *state.ThreadSumm
 						StyleFunc: func() core.Style {
 							return core.Style{
 								FlexShrink: core.NoShrink,
-								FontSize:   a.chatTextPt(uiPt(12.5)),
+								FontSize:   a.chatTextPt(uiPt(cx, 12.5)),
 								FontWeight: core.FontWeightSemibold,
 								Color:      a.roles().Text,
 							}
@@ -80,8 +80,8 @@ func (a *App) threadSummaryRow(cx *core.Scope, threadAt func() *state.ThreadSumm
 						StyleFunc: func() core.Style {
 							return core.Style{
 								FlexShrink: core.NoShrink,
-								MaxWidth:   core.Pt(uiPt(160)),
-								FontSize:   a.chatTextPt(uiPt(12.5)),
+								MaxWidth:   core.Pt(uiPt(cx, 160)),
+								FontSize:   a.chatTextPt(uiPt(cx, 12.5)),
 								Color:      a.roles().TextSecondary,
 							}
 						},
@@ -96,7 +96,7 @@ func (a *App) threadSummaryRow(cx *core.Scope, threadAt func() *state.ThreadSumm
 							return core.Style{
 								FlexGrow: 1,
 								MinWidth: core.Pt(0),
-								FontSize: a.chatTextPt(uiPt(12.5)),
+								FontSize: a.chatTextPt(uiPt(cx, 12.5)),
 								Color:    a.roles().TextMuted,
 							}
 						},
@@ -113,7 +113,7 @@ func (a *App) threadSummaryRow(cx *core.Scope, threadAt func() *state.ThreadSumm
 						StyleFunc: func() core.Style {
 							return core.Style{
 								FlexShrink: core.NoShrink,
-								FontSize:   a.chatTextPt(uiPt(11.5)),
+								FontSize:   a.chatTextPt(uiPt(cx, 11.5)),
 								Color:      a.roles().TextMuted,
 							}
 						},
@@ -139,10 +139,10 @@ func (a *App) threadUnreadDot(unreadAt func() state.UnreadCounts) core.Node {
 				c = p.Accent
 			}
 			return core.Style{
-				Width:        core.Pt(uiPt(8)),
-				Height:       core.Pt(uiPt(8)),
+				Width:        core.Pt(a.uiPt(8)),
+				Height:       core.Pt(a.uiPt(8)),
 				FlexShrink:   core.NoShrink,
-				CornerRadius: uiPt(999),
+				CornerRadius: a.uiPt(999),
 				Background:   c,
 			}
 		},
@@ -177,7 +177,7 @@ func (a *App) withUnreadDot(button core.Node, unreadAt func() state.UnreadCounts
 			When: func() bool { return unreadAt().Messages > 0 },
 			Then: func(*core.Scope) core.Node {
 				return core.View{
-					Style:    core.Style{Position: core.Absolute, Top: core.Pt(uiPt(4)), Right: core.Pt(uiPt(4)), PointerEvents: core.PointerEventsNone},
+					Style:    core.Style{Position: core.Absolute, Top: core.Pt(a.uiPt(4)), Right: core.Pt(a.uiPt(4)), PointerEvents: core.PointerEventsNone},
 					Children: []core.Node{a.threadUnreadDot(unreadAt)},
 				}
 			},

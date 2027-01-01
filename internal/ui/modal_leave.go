@@ -67,12 +67,12 @@ func (a *App) openLeaveRoom(initial id.RoomID) {
 				}
 				return locales.ModalLeaveRoomTitle(cx)
 			},
-			Width: uiPt(380),
-			Gap:   uiPt(12),
+			Width: uiPt(cx, 380),
+			Gap:   uiPt(cx, 12),
 			Body: []core.Node{
 				core.Text{
 					ContentFunc: func() string { return locales.ModalLeaveRoomConfirm(cx, roomName()) },
-					Style:       core.Style{FontSize: uiPt(13.5), Color: theme.ColorText},
+					Style:       core.Style{FontSize: uiPt(cx, 13.5), Color: theme.ColorText},
 				},
 				core.Show{
 					When: isInviteOnly,
@@ -85,7 +85,7 @@ func (a *App) openLeaveRoom(initial id.RoomID) {
 								}
 								return locales.ModalLeaveInviteOnlyRoom(cx)
 							},
-							Style: core.Style{FontSize: uiPt(12.5), Color: theme.ColorTextMuted},
+							Style: core.Style{FontSize: uiPt(cx, 12.5), Color: theme.ColorTextMuted},
 						}
 					},
 				},
@@ -99,7 +99,7 @@ func (a *App) openLeaveRoom(initial id.RoomID) {
 								}
 								return locales.ModalLeaveAutoForgetRoom(cx)
 							},
-							Style: core.Style{FontSize: uiPt(12.5), Color: theme.ColorTextMuted},
+							Style: core.Style{FontSize: uiPt(cx, 12.5), Color: theme.ColorTextMuted},
 						}
 					},
 					Else: func(cx *core.Scope) core.Node {
@@ -181,11 +181,11 @@ func (a *App) openForgetRoom(initial id.RoomID) {
 				}
 				return locales.ModalForgetRoomTitle(cx)
 			},
-			Width: uiPt(380),
+			Width: uiPt(cx, 380),
 			Body: []core.Node{
 				core.Text{
 					ContentFunc: func() string { return locales.ModalForgetRoomConfirm(cx, roomName()) },
-					Style:       core.Style{FontSize: uiPt(13.5), Color: theme.ColorText},
+					Style:       core.Style{FontSize: uiPt(cx, 13.5), Color: theme.ColorText},
 				},
 			},
 			ConfirmLabel: func() string {

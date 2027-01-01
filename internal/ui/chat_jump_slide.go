@@ -285,13 +285,13 @@ func (a *App) chatGhostMessageGroup(
 	topY core.Points,
 	highlighter textview.Highlighter,
 ) core.Node {
-	_, initPadTop := messageRowHeadSpacing(a.chatMessageGroupGapPt())
+	_, initPadTop := messageRowHeadSpacing(uiScale(cx), a.chatMessageGroupGapPt())
 	headBodyY := core.NewSignal(cx, initPadTop)
 	avatarTop := func() core.Points {
 		marginTop, _ := a.messageRowHeadSpacing()
-		natural := marginTop + headBodyY.Get() + uiPt(messageAvatarMarginTop)
+		natural := marginTop + headBodyY.Get() + uiPt(cx, messageAvatarMarginTop)
 		if pinStickyAvatar {
-			return max(natural, -topY+uiPt(chatAvatarStickyInset))
+			return max(natural, -topY+uiPt(cx, chatAvatarStickyInset))
 		}
 		return natural
 	}

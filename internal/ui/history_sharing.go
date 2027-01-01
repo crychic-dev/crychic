@@ -42,16 +42,16 @@ func (a *App) inviteHistoryHint(roomID func() id.RoomID, text func() string) cor
 				Style: core.Style{
 					Direction:  core.Row,
 					AlignItems: core.AlignCenter,
-					Gap:        uiPt(8),
+					Gap:        a.uiPt(8),
 				},
 				Children: []core.Node{
 					core.Icon{
 						SVG:   lucide.Eye(),
-						Style: core.Style{FontSize: uiPt(13), Color: theme.ColorTextMuted, FlexShrink: core.NoShrink},
+						Style: core.Style{FontSize: a.uiPt(13), Color: theme.ColorTextMuted, FlexShrink: core.NoShrink},
 					},
 					core.Text{
 						ContentFunc: text,
-						Style:       core.Style{FlexGrow: 1, MinWidth: core.Pt(0), FontSize: uiPt(12.5), Color: theme.ColorTextMuted},
+						Style:       core.Style{FlexGrow: 1, MinWidth: core.Pt(0), FontSize: a.uiPt(12.5), Color: theme.ColorTextMuted},
 					},
 				},
 			}

@@ -48,14 +48,14 @@ func (s *settingsState) nativeComponentsGroup(cx *core.Scope) core.Node {
 				cx,
 				func() string { return locales.SettingsDevNativePassed(cx, len(passed)) },
 				nil,
-				adwRowTrailingIcon(core.Icon{
+				adwRowTrailingIcon(cx, core.Icon{
 					SVGFunc: func() *core.SVG {
 						if expanded {
 							return lucide.ChevronUp()
 						}
 						return lucide.ChevronDown()
 					},
-					Style: core.Style{FontSize: uiPt(16), Color: theme.ColorTextSecondary},
+					Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorTextSecondary},
 				}),
 				func() { s.nativePassedOpen.Set(!s.nativePassedOpen.GetUntracked()) },
 			)
@@ -78,7 +78,7 @@ func (s *settingsState) nativeComponentRow(cx *core.Scope, c nativecomponents.Co
 		cx,
 		func() string { return nativeComponentTitle(cx, c.ID) },
 		func() string { return nativeComponentStatus(cx, c) },
-		adwRowTrailingIcon(core.Icon{
+		adwRowTrailingIcon(cx, core.Icon{
 			SVGFunc: func() *core.SVG {
 				if c.OK {
 					return lucide.CircleCheck()
@@ -90,7 +90,7 @@ func (s *settingsState) nativeComponentRow(cx *core.Scope, c nativecomponents.Co
 				if !c.OK {
 					color = s.app.roles().Warning
 				}
-				return core.Style{FontSize: uiPt(16), Color: color}
+				return core.Style{FontSize: uiPt(cx, 16), Color: color}
 			},
 		}),
 		nil,

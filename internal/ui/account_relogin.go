@@ -145,7 +145,7 @@ func (a *App) openReloginDialog() {
 			got := info.Get()
 			return got != nil && got.SupportsBrowser()
 		}
-		secondary := func() core.Style { return core.Style{FontSize: uiPt(13), Color: a.roles().TextSecondary} }
+		secondary := func() core.Style { return core.Style{FontSize: a.uiPt(13), Color: a.roles().TextSecondary} }
 
 		return adwPopupSpec{
 			OnOpenChange: func(open bool, _ base.Reason) {
@@ -154,10 +154,10 @@ func (a *App) openReloginDialog() {
 				}
 			},
 			TitleFunc: func() string { return locales.ReloginTitle(cx) },
-			Width:     uiPt(400),
+			Width:     a.uiPt(400),
 			Body: []core.Node{
 				core.View{
-					Style: core.Style{Padding: core.All(uiPt(16)), Gap: uiPt(10)},
+					Style: core.Style{Padding: core.All(a.uiPt(16)), Gap: a.uiPt(10)},
 					Children: []core.Node{
 						core.Text{
 							ContentFunc: func() string { return locales.ReloginIntro(cx, string(a.ownUserID())) },

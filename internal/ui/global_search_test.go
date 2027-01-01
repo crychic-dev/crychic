@@ -634,7 +634,7 @@ func TestGlobalSearchMessageSortOrder(t *testing.T) {
 		f := app.Find("id:global-search-footer").Bounds()
 		sortB := app.Find("id:global-search-sort").Bounds()
 		srcB := app.Find("id:global-search-source").Bounds()
-		maxX := f.Origin.X + f.Size.Width - uiPt(14) + 1
+		maxX := f.Origin.X + f.Size.Width - a.uiPt(14) + 1
 		if sortB.Origin.X+sortB.Size.Width > maxX || srcB.Origin.X+srcB.Size.Width > maxX {
 			t.Errorf("w=%.0f footer overflow: footer=%+v sort=%+v source=%+v", w, f, sortB, srcB)
 		}

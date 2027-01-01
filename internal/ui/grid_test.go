@@ -35,20 +35,19 @@ func TestGridMetricsFit(t *testing.T) {
 }
 
 func TestGridFitScalesOnce(t *testing.T) {
-	resetUIScale(t)
-	setEffectiveUIScale(1.5)
+	const factor = 1.5
 	for _, test := range []struct {
 		name string
 		got  pickerGrid
 		want pickerGrid
 	}{
-		{"popover", pickerGridFor(false, 900, uiPt(72), uiPt(4), 4, 1), pickerGrid{cols: 4, tile: 108}},
-		{"unmeasured", pickerGridFor(true, 24, uiPt(72), uiPt(4), 4, 1), pickerGrid{cols: 4, tile: 108}},
-		{"stickers", pickerGridFor(true, 588, uiPt(72), uiPt(4), 4, 1), pickerGrid{cols: 5, tile: 108}},
-		{"inline", pickerGridFor(true, 651, uiPt(40), uiPt(2), 7, 3), pickerGrid{cols: 10, tile: 60}},
-		{"unicode", pickerGridFor(true, 534, uiPt(36), uiPt(2), 8, 4), pickerGrid{cols: 9, tile: 54}},
-		{"pack fallback", packGridFor(30), pickerGrid{cols: 4, tile: 138}},
-		{"pack", packGridFor(642), pickerGrid{cols: 4, tile: 144}},
+		{"popover", pickerGridFor(factor, false, 900, scalePt(72, factor), scalePt(4, factor), 4, 1), pickerGrid{cols: 4, tile: 108}},
+		{"unmeasured", pickerGridFor(factor, true, 24, scalePt(72, factor), scalePt(4, factor), 4, 1), pickerGrid{cols: 4, tile: 108}},
+		{"stickers", pickerGridFor(factor, true, 588, scalePt(72, factor), scalePt(4, factor), 4, 1), pickerGrid{cols: 5, tile: 108}},
+		{"inline", pickerGridFor(factor, true, 651, scalePt(40, factor), scalePt(2, factor), 7, 3), pickerGrid{cols: 10, tile: 60}},
+		{"unicode", pickerGridFor(factor, true, 534, scalePt(36, factor), scalePt(2, factor), 8, 4), pickerGrid{cols: 9, tile: 54}},
+		{"pack fallback", packGridFor(factor, 30), pickerGrid{cols: 4, tile: 138}},
+		{"pack", packGridFor(factor, 642), pickerGrid{cols: 4, tile: 144}},
 	} {
 		if test.got != test.want {
 			t.Errorf("%s at 150%% = %+v, want %+v", test.name, test.got, test.want)

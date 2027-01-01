@@ -56,8 +56,8 @@ func (a *App) sendBlockedBanner(testID string) func(*core.Scope) core.Node {
 				FlexShrink:  core.NoShrink,
 				Direction:   core.Row,
 				AlignItems:  core.AlignCenter,
-				Gap:         uiPt(10),
-				Padding:     edgesXY(uiPt(16), uiPt(12)),
+				Gap:         uiPt(cx, 10),
+				Padding:     edgesXY(uiPt(cx, 16), uiPt(cx, 12)),
 				Background:  theme.ColorFill,
 				Borders:     core.Edges{Top: 1},
 				BorderColor: theme.ColorHairline,
@@ -65,11 +65,11 @@ func (a *App) sendBlockedBanner(testID string) func(*core.Scope) core.Node {
 			Children: []core.Node{
 				core.Icon{
 					SVG:   lucide.MessageSquareOff(),
-					Style: core.Style{FontSize: uiPt(16), FlexShrink: core.NoShrink, Color: theme.ColorTextSecondary},
+					Style: core.Style{FontSize: uiPt(cx, 16), FlexShrink: core.NoShrink, Color: theme.ColorTextSecondary},
 				},
 				core.Text{
 					ContentFunc: func() string { return locales.ChatSendNotPermitted(cx) },
-					Style:       core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontSize: uiPt(13.5), Color: theme.ColorText},
+					Style:       core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontSize: uiPt(cx, 13.5), Color: theme.ColorText},
 				},
 			},
 		}

@@ -63,21 +63,21 @@ func (a *App) composerEmojiCardButton(cx *core.Scope, cs *composerState, open *c
 		OpenDelay:     200 * time.Millisecond,
 		Placement:     core.PlaceTop,
 		Align:         core.AlignEnd,
-		Offset:        uiPt(14),
-		Margin:        uiPt(adwPopoverMargin),
+		Offset:        uiPt(cx, 14),
+		Margin:        uiPt(cx, adwPopoverMargin),
 		TestID:        "composer-emoji-hover",
-		StartingStyle: popoverEnterStyle(motionFromBelow),
+		StartingStyle: popoverEnterStyle(cx, motionFromBelow),
 		EndingStyle:   popoverExitStyle(),
 		PopupStyleFunc: func() core.Style {
 			p := a.roles()
 			return core.Style{
 				Padding:      core.All(0),
-				CornerRadius: uiPt(adwPopoverRadius),
+				CornerRadius: uiPt(cx, adwPopoverRadius),
 				Background:   p.Popover,
 				BorderWidth:  1,
 				BorderColor:  p.Border,
 				Overflow:     core.Hidden,
-				Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(6)}, Blur: uiPt(18), Color: p.Shadow}},
+				Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(cx, 6)}, Blur: uiPt(cx, 18), Color: p.Shadow}},
 				Transition:   motionTransitionPopover(),
 			}
 		},
@@ -104,7 +104,7 @@ func (a *App) composerEmojiCardButton(cx *core.Scope, cs *composerState, open *c
 				if active() {
 					bg = p.Active
 				}
-				st := composerRoundButton()
+				st := composerRoundButton(cx)
 				st.Background = bg
 				st.Cursor = core.CursorPointer
 				st.Hover = &core.Style{Background: p.Hover}
@@ -119,7 +119,7 @@ func (a *App) composerEmojiCardButton(cx *core.Scope, cs *composerState, open *c
 						if active() {
 							c = p.Text
 						}
-						return core.Style{FontSize: uiPt(16), Color: c}
+						return core.Style{FontSize: uiPt(cx, 16), Color: c}
 					},
 				},
 			},

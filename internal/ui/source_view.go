@@ -31,15 +31,15 @@ func (a *App) openSource(title, body string) {
 		bodyFn := field(func(d *sourceDoc) string { return d.Body })
 		return adwPopupSpec{
 			TitleFunc:        titleFn,
-			Width:            uiPt(580),
-			Height:           uiPt(560),
+			Width:            uiPt(cx, 580),
+			Height:           uiPt(cx, 560),
 			MobileFullScreen: true,
 			Body: []core.Node{
 				core.Scroll{
 					Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0)},
 					Children: []core.Node{
 						core.View{
-							Style:    core.Style{Padding: core.Edges{Left: uiPt(16), Top: uiPt(14), Right: uiPt(16), Bottom: uiPt(16)}},
+							Style:    core.Style{Padding: core.Edges{Left: uiPt(cx, 16), Top: uiPt(cx, 14), Right: uiPt(cx, 16), Bottom: uiPt(cx, 16)}},
 							Children: []core.Node{a.jsonSourceBlock(bodyFn)},
 						},
 					},
@@ -61,7 +61,7 @@ func (a *App) openSource(title, body string) {
 func (a *App) jsonSourceBlock(content func() string) core.Node {
 	return core.View{
 		Style: core.Style{
-			CornerRadius: uiPt(10),
+			CornerRadius: a.uiPt(10),
 			Background:   theme.ColorCard,
 			BorderWidth:  1,
 			BorderColor:  theme.ColorBorder,
@@ -74,7 +74,7 @@ func (a *App) jsonSourceBlock(content func() string) core.Node {
 				Children: []core.Node{
 					core.View{
 						Selectable: true,
-						Style:      core.Style{Padding: core.All(uiPt(12)), FlexShrink: core.NoShrink},
+						Style:      core.Style{Padding: core.All(a.uiPt(12)), FlexShrink: core.NoShrink},
 						Children: []core.Node{
 							core.Text{
 								ContentFunc: content,
@@ -83,8 +83,8 @@ func (a *App) jsonSourceBlock(content func() string) core.Node {
 									p := a.roles()
 									return core.Style{
 										FontFamily:     a.effectiveMonoFontFamily(),
-										FontSize:       uiPt(12),
-										LineHeight:     uiPt(18),
+										FontSize:       a.uiPt(12),
+										LineHeight:     a.uiPt(18),
 										Color:          p.Text,
 										SelectionColor: p.Selection,
 									}

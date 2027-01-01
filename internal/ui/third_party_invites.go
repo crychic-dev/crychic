@@ -109,8 +109,8 @@ func (a *App) buildPendingInvitesPopup(cx *core.Scope, currentRoom func() id.Roo
 
 	return adwPopupSpec{
 		TitleFunc:        func() string { return locales.ModPendingInvitesTitle(cx) },
-		Width:            uiPt(460),
-		Height:           uiPt(460),
+		Width:            uiPt(cx, 460),
+		Height:           uiPt(cx, 460),
 		MobileFullScreen: true,
 		Body: []core.Node{
 			core.Scroll{
@@ -124,15 +124,15 @@ func (a *App) buildPendingInvitesPopup(cx *core.Scope, currentRoom func() id.Roo
 						invites := a.roomPendingThirdPartyInvites(rid)
 						if len(invites) == 0 {
 							return core.View{
-								Style: core.Style{Padding: core.All(uiPt(32)), AlignItems: core.AlignCenter, Gap: uiPt(8)},
+								Style: core.Style{Padding: core.All(uiPt(cx, 32)), AlignItems: core.AlignCenter, Gap: uiPt(cx, 8)},
 								Children: []core.Node{
 									core.Icon{
 										SVG:   lucide.Mail(),
-										Style: core.Style{FontSize: uiPt(28), Color: theme.ColorTextSubtle},
+										Style: core.Style{FontSize: uiPt(cx, 28), Color: theme.ColorTextSubtle},
 									},
 									core.Text{
 										ContentFunc: func() string { return locales.ModNoPendingInvites(cx) },
-										Style:       core.Style{FontSize: uiPt(13.5), Color: theme.ColorTextMuted},
+										Style:       core.Style{FontSize: uiPt(cx, 13.5), Color: theme.ColorTextMuted},
 									},
 								},
 							}
@@ -154,14 +154,14 @@ func (a *App) buildPendingInvitesPopup(cx *core.Scope, currentRoom func() id.Roo
 								subNode = core.Text{
 									ContentFunc: func() string { return locales.ModPendingInviteBy(cx, senderName) },
 									MaxLines:    1,
-									Style:       core.Style{FontSize: uiPt(12), Color: theme.ColorTextMuted},
+									Style:       core.Style{FontSize: uiPt(cx, 12), Color: theme.ColorTextMuted},
 								}
 							}
 							infoChildren := []core.Node{
 								core.Text{
 									ContentFunc: label,
 									MaxLines:    1,
-									Style:       core.Style{FontSize: uiPt(13.5), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
+									Style:       core.Style{FontSize: uiPt(cx, 13.5), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
 								},
 							}
 							if subNode != nil {
@@ -170,9 +170,9 @@ func (a *App) buildPendingInvitesPopup(cx *core.Scope, currentRoom func() id.Roo
 							rowChildren := []core.Node{
 								core.View{
 									Style: core.Style{
-										Width:          core.Pt(uiPt(34)),
-										Height:         core.Pt(uiPt(34)),
-										CornerRadius:   uiPt(999),
+										Width:          core.Pt(uiPt(cx, 34)),
+										Height:         core.Pt(uiPt(cx, 34)),
+										CornerRadius:   uiPt(cx, 999),
 										Background:     theme.ColorHover,
 										AlignItems:     core.AlignCenter,
 										JustifyContent: core.JustifyCenter,
@@ -181,12 +181,12 @@ func (a *App) buildPendingInvitesPopup(cx *core.Scope, currentRoom func() id.Roo
 									Children: []core.Node{
 										core.Icon{
 											SVG:   lucide.Mail(),
-											Style: core.Style{FontSize: uiPt(16), Color: theme.ColorTextSecondary},
+											Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorTextSecondary},
 										},
 									},
 								},
 								core.View{
-									Style:    core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: uiPt(2)},
+									Style:    core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: uiPt(cx, 2)},
 									Children: infoChildren,
 								},
 							}
@@ -205,15 +205,15 @@ func (a *App) buildPendingInvitesPopup(cx *core.Scope, currentRoom func() id.Roo
 								Style: core.Style{
 									Direction:  core.Row,
 									AlignItems: core.AlignCenter,
-									Gap:        uiPt(10),
-									Padding:    edgesXY(uiPt(14), uiPt(10)),
+									Gap:        uiPt(cx, 10),
+									Padding:    edgesXY(uiPt(cx, 14), uiPt(cx, 10)),
 								},
 								Children: rowChildren,
 							})
 						}
 
 						return core.View{
-							Style:    core.Style{Padding: core.All(uiPt(16))},
+							Style:    core.Style{Padding: core.All(uiPt(cx, 16))},
 							Children: []core.Node{a.adwBoxedList(cx, rows...)},
 						}
 					}),

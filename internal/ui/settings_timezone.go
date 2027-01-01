@@ -325,9 +325,9 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 				}
 				return core.Style{
 					Direction:    core.Column,
-					Gap:          uiPt(2),
-					Padding:      edgesXY(uiPt(10), uiPt(6)),
-					CornerRadius: uiPt(7),
+					Gap:          uiPt(itemCx, 2),
+					Padding:      edgesXY(uiPt(itemCx, 10), uiPt(itemCx, 6)),
+					CornerRadius: uiPt(itemCx, 7),
 					Background:   bg,
 					Cursor:       core.CursorPointer,
 					Hover:        &core.Style{Background: theme.ColorHover},
@@ -339,14 +339,14 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 						Direction:      core.Row,
 						AlignItems:     core.AlignCenter,
 						JustifyContent: core.JustifySpaceBetween,
-						Gap:            uiPt(10),
+						Gap:            uiPt(itemCx, 10),
 					},
 					Children: []core.Node{
 						core.View{
 							Style: core.Style{
 								Direction:  core.Row,
 								AlignItems: core.AlignCenter,
-								Gap:        uiPt(6),
+								Gap:        uiPt(itemCx, 6),
 								FlexGrow:   1,
 								FlexShrink: core.Shrink(1),
 								MinWidth:   core.Pt(0),
@@ -361,7 +361,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 										return core.Icon{
 											SVG: lucide.LocateFixed(),
 											Style: core.Style{
-												FontSize:   uiPt(12),
+												FontSize:   uiPt(itemCx, 12),
 												Color:      theme.ColorTextMuted,
 												FlexShrink: core.NoShrink,
 											},
@@ -373,7 +373,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 									MaxLines:      1,
 									EllipsizeMode: core.EllipsizeTail,
 									Style: core.Style{
-										FontSize:   uiPt(13),
+										FontSize:   uiPt(itemCx, 13),
 										FontWeight: core.FontWeightMedium,
 										Color:      theme.ColorText,
 										FlexShrink: core.Shrink(1),
@@ -386,7 +386,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 							Style: core.Style{
 								Direction:  core.Row,
 								AlignItems: core.AlignCenter,
-								Gap:        uiPt(6),
+								Gap:        uiPt(itemCx, 6),
 								FlexShrink: core.NoShrink,
 							},
 							Children: []core.Node{
@@ -394,7 +394,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 									ContentFunc: func() string { return itemFn().Offset },
 									MaxLines:    1,
 									Style: core.Style{
-										FontSize:   uiPt(12),
+										FontSize:   uiPt(itemCx, 12),
 										Color:      theme.ColorTextMuted,
 										FlexShrink: core.NoShrink,
 									},
@@ -408,7 +408,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 										return core.Icon{
 											SVG: lucide.Check(),
 											Style: core.Style{
-												FontSize:   uiPt(13),
+												FontSize:   uiPt(itemCx, 13),
 												Color:      theme.ColorAccent,
 												FlexShrink: core.NoShrink,
 											},
@@ -431,8 +431,8 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 							ContentFunc: func() string { return timeZoneOptionNote(noteCx, itemFn()) },
 							MaxLines:    2,
 							Style: core.Style{
-								FontSize:   uiPt(11.5),
-								LineHeight: uiPt(16),
+								FontSize:   uiPt(noteCx, 11.5),
+								LineHeight: uiPt(noteCx, 16),
 								Color:      theme.ColorTextMuted,
 							},
 						}
@@ -475,8 +475,8 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 						tabDowned = false
 					},
 					Style: core.Style{
-						Padding:      edgesXY(uiPt(8), uiPt(4)),
-						CornerRadius: uiPt(6),
+						Padding:      edgesXY(uiPt(popCx, 8), uiPt(popCx, 4)),
+						CornerRadius: uiPt(popCx, 6),
 						Background:   core.Transparent,
 						Cursor:       core.CursorPointer,
 						Hover:        &core.Style{Background: theme.ColorHover},
@@ -494,7 +494,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 									w = core.FontWeightMedium
 								}
 								return core.Style{
-									FontSize:   uiPt(11.5),
+									FontSize:   uiPt(popCx, 11.5),
 									FontWeight: w,
 									Color:      c,
 								}
@@ -508,8 +508,8 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 				Anchor:     rowRef,
 				Placement:  core.PlaceBottom,
 				Align:      core.AlignStart,
-				Offset:     uiPt(4),
-				Margin:     uiPt(8),
+				Offset:     uiPt(popCx, 4),
+				Margin:     uiPt(popCx, 8),
 				HoldToRoom: true,
 				OnPosition: func(p core.OverlayPosition) {
 					if p.AnchorHidden {
@@ -521,23 +521,23 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 				TestID:         "settings-timezone-suggest",
 				Role:           core.RoleListbox,
 				StyleFunc: func() core.Style {
-					w := uiPt(timeZoneMenuMaxWidth)
+					w := uiPt(popCx, timeZoneMenuMaxWidth)
 					if winW := popCx.Env().Window().Width; winW > 0 {
-						avail := winW - uiPt(24)
+						avail := winW - uiPt(popCx, 24)
 						if avail < w {
-							w = max(uiPt(timeZoneMenuMinWidth), avail)
+							w = max(uiPt(popCx, timeZoneMenuMinWidth), avail)
 						}
 					}
 					return core.Style{
 						Width:        core.Pt(w),
-						Padding:      core.All(uiPt(5)),
-						Gap:          uiPt(4),
-						CornerRadius: uiPt(10),
+						Padding:      core.All(uiPt(popCx, 5)),
+						Gap:          uiPt(popCx, 4),
+						CornerRadius: uiPt(popCx, 10),
 						Background:   theme.ColorPopover,
 						BorderWidth:  1,
 						BorderColor:  theme.ColorBorder,
 						Overflow:     core.Hidden,
-						Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(6)}, Blur: uiPt(18), Color: theme.ColorShadow}},
+						Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(popCx, 6)}, Blur: uiPt(popCx, 18), Color: theme.ColorShadow}},
 						Transition:   motionTransitionSuggest(),
 					}
 				},
@@ -546,7 +546,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 						When: func() bool { return tzModel.Get().browseMode },
 						Then: func(*core.Scope) core.Node {
 							return core.View{
-								Style: core.Style{Gap: uiPt(4)},
+								Style: core.Style{Gap: uiPt(popCx, 4)},
 								Children: []core.Node{
 									core.View{
 										TestID: "settings-timezone-regions",
@@ -554,8 +554,8 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 										Style: core.Style{
 											Direction: core.Row,
 											Wrap:      core.Wrap,
-											Gap:       uiPt(2),
-											Padding:   edgesXY(uiPt(4), uiPt(2)),
+											Gap:       uiPt(popCx, 2),
+											Padding:   edgesXY(uiPt(popCx, 4), uiPt(popCx, 2)),
 										},
 										Children: regionTabs,
 									},
@@ -565,9 +565,9 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 									core.List{
 										Ref:           listRef,
 										TestID:        "settings-timezone-browse-list",
-										EstimatedSize: uiPt(32),
+										EstimatedSize: uiPt(popCx, 32),
 										Behavior:      core.ScrollBehavior{KeyboardShouldPersistTaps: core.KeyboardTapsHandled},
-										Style:         core.Style{Height: core.Pt(uiPt(timeZoneBrowseListHeight))},
+										Style:         core.Style{Height: core.Pt(uiPt(popCx, timeZoneBrowseListHeight))},
 										Count:         func() int { return len(tzModel.Get().options) },
 										Key: func(i int) any {
 											opts := tzModel.GetUntracked().options
@@ -598,21 +598,21 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 								When: func() bool { return len(tzModel.Get().options) > 0 },
 								Then: func(*core.Scope) core.Node {
 									return core.View{
-										Style: core.Style{Gap: uiPt(4)},
+										Style: core.Style{Gap: uiPt(searchCx, 4)},
 										Children: []core.Node{
 											core.Show{
 												When: hasBanner,
 												Then: func(*core.Scope) core.Node {
 													return core.View{
-														Style: core.Style{Gap: uiPt(4)},
+														Style: core.Style{Gap: uiPt(searchCx, 4)},
 														Children: []core.Node{
 															core.Text{
 																TestID:      "settings-timezone-banner-note",
 																ContentFunc: sharedBanner,
 																Style: core.Style{
-																	Padding:    edgesXY(uiPt(10), uiPt(4)),
-																	FontSize:   uiPt(11.5),
-																	LineHeight: uiPt(16),
+																	Padding:    edgesXY(uiPt(searchCx, 10), uiPt(searchCx, 4)),
+																	FontSize:   uiPt(searchCx, 11.5),
+																	LineHeight: uiPt(searchCx, 16),
 																	Color:      theme.ColorTextMuted,
 																},
 															},
@@ -624,7 +624,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 												},
 											},
 											core.Scroll{
-												Style:    core.Style{MaxHeight: core.Pt(uiPt(timeZoneSearchMaxHeight))},
+												Style:    core.Style{MaxHeight: core.Pt(uiPt(searchCx, timeZoneSearchMaxHeight))},
 												Behavior: core.ScrollBehavior{KeyboardShouldPersistTaps: core.KeyboardTapsHandled},
 												Children: []core.Node{
 													core.Each(
@@ -642,13 +642,13 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 								Else: func(emptyCx *core.Scope) core.Node {
 									return core.View{
 										TestID: "settings-timezone-empty-note",
-										Style:  core.Style{Padding: edgesXY(uiPt(10), uiPt(8))},
+										Style:  core.Style{Padding: edgesXY(uiPt(emptyCx, 10), uiPt(emptyCx, 8))},
 										Children: []core.Node{
 											core.Text{
 												ContentFunc: func() string { return timeZoneEmptyNoteText(emptyCx, tzModel.Get().emptyNote) },
 												Style: core.Style{
-													FontSize:   uiPt(12.5),
-													LineHeight: uiPt(18),
+													FontSize:   uiPt(emptyCx, 12.5),
+													LineHeight: uiPt(emptyCx, 18),
 													Color:      theme.ColorTextMuted,
 												},
 											},
@@ -678,7 +678,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 		NoFocus: true,
 		OnPress: func(core.PressEvent) { inputRef.Focus() },
 		Style: core.Style{
-			Padding: core.Edges{Left: uiPt(14), Right: uiPt(10), Top: uiPt(8), Bottom: uiPt(8)},
+			Padding: core.Edges{Left: uiPt(cx, 14), Right: uiPt(cx, 10), Top: uiPt(cx, 8), Bottom: uiPt(cx, 8)},
 			Hover:   &core.Style{Background: theme.ColorHover},
 		},
 		Children: []core.Node{
@@ -688,16 +688,16 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 				Style: core.Style{
 					Direction:  core.Row,
 					AlignItems: core.AlignCenter,
-					Gap:        uiPt(8),
+					Gap:        uiPt(cx, 8),
 				},
 				Children: []core.Node{
 					core.View{
-						Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0), MinWidth: core.Pt(0), Gap: uiPt(2)},
+						Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0), MinWidth: core.Pt(0), Gap: uiPt(cx, 2)},
 						Children: []core.Node{
 							core.Text{
 								ContentFunc: func() string { return locales.SettingsTimeZone(cx) },
 								Style: core.Style{
-									FontSize:   uiPt(11.5),
+									FontSize:   uiPt(cx, 11.5),
 									FontWeight: core.FontWeightMedium,
 									Color:      theme.ColorTextMuted,
 								},
@@ -731,8 +731,8 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 								},
 								OnSubmit: func(string) { s.saveTimeZone(s.timeZoneInput.Get()) },
 								Style: core.Style{
-									Height:   core.Pt(uiPt(24)),
-									FontSize: uiPt(14),
+									Height:   core.Pt(uiPt(cx, 24)),
+									FontSize: uiPt(cx, 14),
 									Color:    theme.ColorText,
 								},
 							}),
@@ -743,7 +743,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 						Style: core.Style{
 							Direction:      core.Row,
 							JustifyContent: core.JustifyEnd,
-							Width:          core.Pt(uiPt(timeZoneStatusWidth)),
+							Width:          core.Pt(uiPt(cx, timeZoneStatusWidth)),
 							FlexShrink:     core.NoShrink,
 						},
 						Children: []core.Node{
@@ -759,7 +759,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 												ContentFunc: s.timeZoneErr.Get,
 												MaxLines:    1,
 												Style: core.Style{
-													FontSize:   uiPt(11.5),
+													FontSize:   uiPt(cx, 11.5),
 													FontWeight: core.FontWeightMedium,
 													Color:      theme.ColorDanger,
 												},
@@ -791,7 +791,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 												},
 												MaxLines: 1,
 												Style: core.Style{
-													FontSize:   uiPt(11.5),
+													FontSize:   uiPt(cx, 11.5),
 													Color:      theme.ColorTextMuted,
 													FlexShrink: core.Shrink(1),
 													MinWidth:   core.Pt(0),
@@ -806,18 +806,18 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 					core.Show{
 						When: s.savingTimeZone.Get,
 						Then: func(cx *core.Scope) core.Node {
-							return adwRowTrailingIcon(nsui.Spinner{Size: uiPt(15), LineWidth: uiPt(2), Tint: func() core.Color { return s.app.roles().Accent }})
+							return adwRowTrailingIcon(cx, nsui.Spinner{Size: uiPt(cx, 15), LineWidth: uiPt(cx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
 						},
 						Else: func(cx *core.Scope) core.Node {
 							return core.View{
-								Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(2), FlexShrink: core.NoShrink},
+								Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 2), FlexShrink: core.NoShrink},
 								Children: []core.Node{
 									core.Show{
 										When: func() bool {
 											if sysTZ == "" || strings.TrimSpace(s.timeZoneInput.Get()) == sysTZ {
 												return false
 											}
-											if winW := cx.Env().Window().Width; winW > 0 && winW < uiPt(timeZoneCompactRowCutWidth) {
+											if winW := cx.Env().Window().Width; winW > 0 && winW < uiPt(cx, timeZoneCompactRowCutWidth) {
 												return false
 											}
 											return true

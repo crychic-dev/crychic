@@ -24,7 +24,7 @@ func (a *App) openImagePackActionDialog(initial imagePackAction) {
 		title := func() string { return locales.ImagePackDelete(cx) }
 		return actionPopupSpec{
 			Title:         title,
-			Gap:           uiPt(8),
+			Gap:           uiPt(cx, 8),
 			DisableCancel: true,
 			Timeout:       imagePackActionTimeout,
 			Body: []core.Node{

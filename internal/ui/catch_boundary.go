@@ -32,13 +32,13 @@ func (a *App) catchBoundary(name string, key func() any, build func(*core.Scope)
 					Direction:      core.Row,
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
-					Gap:            uiPt(8),
-					Padding:        core.Symmetric(uiPt(6), uiPt(12)),
+					Gap:            uiPt(cx, 8),
+					Padding:        core.Symmetric(uiPt(cx, 6), uiPt(cx, 12)),
 				},
 				Children: []core.Node{
 					core.Text{
 						ContentFunc: func() string { return locales.CommonUnavailable(cx) },
-						Style:       core.Style{Color: theme.ColorTextSecondary, FontSize: uiPt(13)},
+						Style:       core.Style{Color: theme.ColorTextSecondary, FontSize: uiPt(cx, 13)},
 					},
 					a.adwCompactButton(cx, func() string { return locales.CommonRetry(cx) }, adwButtonRegular, reset),
 				},

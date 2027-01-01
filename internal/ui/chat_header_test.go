@@ -60,7 +60,7 @@ func TestHeaderShownActions(t *testing.T) {
 		{400, 1},
 		{200, 0},
 	} {
-		if got := headerShownActions(5, tc.bar, chrome); got != tc.want {
+		if got := headerShownActions(1, 5, tc.bar, chrome); got != tc.want {
 			t.Errorf("bar %v: got %d, want %d", tc.bar, got, tc.want)
 		}
 	}

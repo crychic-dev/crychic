@@ -59,7 +59,7 @@ func (a *App) openIgnoreUserConfirm(uid id.UserID) {
 		})
 		return actionPopupSpec{
 			Title: func() string { return locales.UserIgnoreTitle(cx) },
-			Width: uiPt(380),
+			Width: uiPt(cx, 380),
 			Body: []core.Node{
 				core.Text{
 					SpansFunc: func() []core.Span {
@@ -67,7 +67,7 @@ func (a *App) openIgnoreUserConfirm(uid id.UserID) {
 						msgs := locales.For(cx)
 						return format.UserWithIDSpans(msgs, msgs.UserIgnoreBody, u, a.userDisplayName(u), targetPill)
 					},
-					Style: core.Style{FontSize: uiPt(13.5), LineHeight: uiPt(20), Color: theme.ColorText},
+					Style: core.Style{FontSize: uiPt(cx, 13.5), LineHeight: uiPt(cx, 20), Color: theme.ColorText},
 				},
 			},
 			ConfirmLabel: func() string { return locales.UserIgnore(cx) },
@@ -123,10 +123,10 @@ func (a *App) ignoreActionRow(cx *core.Scope, uid id.UserID) core.Node {
 			return locales.UserIgnore(cx)
 		},
 		nil,
-		adwRowTrailingIcon(core.Show{
+		adwRowTrailingIcon(cx, core.Show{
 			When: func() bool { return a.unignoringUser.Get() == uid },
 			Then: func(cx *core.Scope) core.Node {
-				return nsui.Spinner{Size: uiPt(14), LineWidth: uiPt(2), Tint: func() core.Color { return a.roles().Accent }}
+				return nsui.Spinner{Size: uiPt(cx, 14), LineWidth: uiPt(cx, 2), Tint: func() core.Color { return a.roles().Accent }}
 			},
 			Else: func(cx *core.Scope) core.Node {
 				return core.Icon{
@@ -136,7 +136,7 @@ func (a *App) ignoreActionRow(cx *core.Scope, uid id.UserID) core.Node {
 						}
 						return lucide.EyeOff()
 					},
-					Style: core.Style{FontSize: uiPt(16), Color: theme.ColorTextMuted},
+					Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorTextMuted},
 				}
 			},
 		}),
@@ -217,17 +217,17 @@ func (a *App) ignoredUserRow(cx *core.Scope, uid id.UserID) core.Node {
 			func() id.ContentURIString { return mxc },
 			func() string { return abbr },
 			func() int { return color },
-			uiPt(32), uiPt(999), uiPt(12),
+			uiPt(cx, 32), uiPt(cx, 999), uiPt(cx, 12),
 		),
 		func() string { return name },
 		subtitle,
 		core.View{
-			Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(8), FlexShrink: core.NoShrink},
+			Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 8), FlexShrink: core.NoShrink},
 			Children: []core.Node{
 				core.View{
 					Style: core.Style{
-						Width:          core.Pt(uiPt(16)),
-						Height:         core.Pt(uiPt(16)),
+						Width:          core.Pt(uiPt(cx, 16)),
+						Height:         core.Pt(uiPt(cx, 16)),
 						AlignItems:     core.AlignCenter,
 						JustifyContent: core.JustifyCenter,
 					},
@@ -235,7 +235,7 @@ func (a *App) ignoredUserRow(cx *core.Scope, uid id.UserID) core.Node {
 						core.Show{
 							When: func() bool { return a.unignoringUser.Get() == uid },
 							Then: func(cx *core.Scope) core.Node {
-								return nsui.Spinner{Size: uiPt(14), LineWidth: uiPt(2), Tint: func() core.Color { return a.roles().Accent }}
+								return nsui.Spinner{Size: uiPt(cx, 14), LineWidth: uiPt(cx, 2), Tint: func() core.Color { return a.roles().Accent }}
 							},
 						},
 					},

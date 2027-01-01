@@ -49,13 +49,13 @@ func formatMediaDuration(d time.Duration) string {
 	return fmt.Sprintf("%d:%02d", s/60, s%60)
 }
 
-func videoOverlayStyle(radius core.Points) core.Style {
+func videoOverlayStyle(cx *core.Scope, radius core.Points) core.Style {
 	return core.Style{
 		CornerRadius: radius,
 		Background:   theme.ColorPopover,
 		BorderWidth:  1,
 		BorderColor:  theme.ColorBorder,
-		Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(2)}, Blur: uiPt(10), Color: theme.ColorShadow}},
+		Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(cx, 2)}, Blur: uiPt(cx, 10), Color: theme.ColorShadow}},
 	}
 }
 
@@ -75,7 +75,7 @@ func videoCenteredOverlay() core.Style {
 // and, when known, its length in a corner. Presses reach the thumbnail.
 // The thumbnail's box must be positioned.
 func (a *App) videoBadges(duration func() time.Duration, playSize core.Points) core.Node {
-	play := videoOverlayStyle(uiPt(999))
+	play := videoOverlayStyle(a.chatRootScope(), a.uiPt(999))
 	play.Width = core.Pt(playSize)
 	play.Height = core.Pt(playSize)
 	play.AlignItems = core.AlignCenter
@@ -104,11 +104,11 @@ func (a *App) videoBadges(duration func() time.Duration, playSize core.Points) c
 		core.Show{
 			When: func() bool { return duration() > 0 },
 			Then: func(*core.Scope) core.Node {
-				badge := videoOverlayStyle(uiPt(6))
+				badge := videoOverlayStyle(a.chatRootScope(), a.uiPt(6))
 				badge.Position = core.Absolute
-				badge.Right = core.Pt(uiPt(6))
-				badge.Bottom = core.Pt(uiPt(6))
-				badge.Padding = edgesXY(uiPt(6), uiPt(2.5))
+				badge.Right = core.Pt(a.uiPt(6))
+				badge.Bottom = core.Pt(a.uiPt(6))
+				badge.Padding = edgesXY(a.uiPt(6), a.uiPt(2.5))
 				return core.View{
 					PointerEvents: core.PointerEventsNone,
 					Style:         badge,
@@ -116,7 +116,7 @@ func (a *App) videoBadges(duration func() time.Duration, playSize core.Points) c
 						core.Text{
 							ContentFunc: func() string { return formatMediaDuration(duration()) },
 							Style: core.Style{
-								FontSize:    uiPt(11.5),
+								FontSize:    a.uiPt(11.5),
 								FontWeight:  core.FontWeightMedium,
 								FontVariant: core.FontTabularNums,
 								Color:       theme.ColorText,
@@ -405,13 +405,13 @@ func (a *App) videoStage(cx *core.Scope, viewer *lightboxSession, stageBox func(
 						When: failed,
 						Then: func(cx *core.Scope) core.Node {
 							return core.View{
-								Style: core.Style{AlignItems: core.AlignCenter, Gap: uiPt(12), Padding: core.All(uiPt(24))},
+								Style: core.Style{AlignItems: core.AlignCenter, Gap: uiPt(cx, 12), Padding: core.All(uiPt(cx, 24))},
 								Children: []core.Node{
 									a.adwStatusPageFunc(cx, lucide.VideoOff, func() string { return locales.ModalVideoFailed(cx) }, func() string {
 										return format.MatrixError(locales.For(cx), downloadErr())
 									}),
 									core.View{
-										Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(8)},
+										Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 8)},
 										Children: []core.Node{
 											a.adwCompactButton(cx, func() string { return locales.CommonRetry(cx) }, adwButtonRegular, refreshVideo),
 											a.adwCompactButton(cx, func() string { return locales.AttachOpenInAppLower(cx) }, adwButtonRegular, openExternally),
@@ -622,7 +622,7 @@ func (a *App) videoPlayerView(cx *core.Scope, session *videoSession, stageBox fu
 		OnPress: hud.surfacePress(ctrl),
 		Children: []core.Node{
 			player.View{Player: session.player, Fit: player.Contain, Style: fillBox, TestID: "video-surface"},
-			videoSubtitles(session.player, stageBox, hud.shown),
+			videoSubtitles(cx, session.player, stageBox, hud.shown),
 			hud.bufferingOverlay(),
 			hud.feedbackBadge(),
 			hud.bottomScrim(),
@@ -853,17 +853,17 @@ func (hud *videoHUD) feedbackBadge() core.Node {
 					return core.View{
 						StyleFunc: func() core.Style {
 							fb := feedback.Get()
-							st := videoOverlayStyle(uiPt(999))
+							st := videoOverlayStyle(hud.cx, uiPt(hud.cx, 999))
 							st.Direction = core.Row
 							st.AlignItems = core.AlignCenter
 							st.JustifyContent = core.JustifyCenter
-							st.Gap = uiPt(6)
+							st.Gap = uiPt(hud.cx, 6)
 							if fb.text != "" {
-								st.Height = core.Pt(uiPt(42))
-								st.Padding = edgesXY(uiPt(16), 0)
+								st.Height = core.Pt(uiPt(hud.cx, 42))
+								st.Padding = edgesXY(uiPt(hud.cx, 16), 0)
 							} else {
-								st.Width = core.Pt(uiPt(52))
-								st.Height = core.Pt(uiPt(52))
+								st.Width = core.Pt(uiPt(hud.cx, 52))
+								st.Height = core.Pt(uiPt(hud.cx, 52))
 							}
 							return st
 						},
@@ -877,11 +877,11 @@ func (hud *videoHUD) feedbackBadge() core.Node {
 										},
 										StyleFunc: func() core.Style {
 											fb := feedback.Get()
-											st := core.Style{FontSize: uiPt(22), Color: theme.ColorText}
+											st := core.Style{FontSize: uiPt(hud.cx, 22), Color: theme.ColorText}
 											if fb.text != "" {
-												st.FontSize = uiPt(18)
+												st.FontSize = uiPt(hud.cx, 18)
 											} else if fb.icon == fbIconPlay {
-												st.Margin = core.Edges{Left: uiPt(2.5)}
+												st.Margin = core.Edges{Left: uiPt(hud.cx, 2.5)}
 											}
 											return st
 										},
@@ -894,7 +894,7 @@ func (hud *videoHUD) feedbackBadge() core.Node {
 									return core.Text{
 										ContentFunc: func() string { return feedback.Get().text },
 										Style: core.Style{
-											FontSize:    uiPt(14),
+											FontSize:    uiPt(hud.cx, 14),
 											FontWeight:  core.FontWeightSemibold,
 											FontVariant: core.FontTabularNums,
 											Color:       theme.ColorText,
@@ -910,7 +910,7 @@ func (hud *videoHUD) feedbackBadge() core.Node {
 	}
 }
 
-func videoSubtitles(p *player.Player, stageBox func() core.Size, hudShown func() bool) core.Node {
+func videoSubtitles(cx *core.Scope, p *player.Player, stageBox func() core.Size, hudShown func() bool) core.Node {
 	return core.Dynamic(func(*core.Scope) core.Node {
 		cues := p.Cues()
 		if len(cues) == 0 {
@@ -947,7 +947,7 @@ func videoSubtitles(p *player.Player, stageBox func() core.Size, hudShown func()
 		}
 		if len(textLines) > 0 {
 			joined := strings.Join(textLines, "\n")
-			nodes = append(nodes, videoSubtitleText(joined, hudShown))
+			nodes = append(nodes, videoSubtitleText(cx, joined, hudShown))
 		}
 		if len(nodes) == 0 {
 			return nil
@@ -966,22 +966,22 @@ func videoSubtitles(p *player.Player, stageBox func() core.Size, hudShown func()
 	})
 }
 
-func videoSubtitleText(joined string, hudShown func() bool) core.Node {
-	bubble := videoOverlayStyle(uiPt(8))
+func videoSubtitleText(cx *core.Scope, joined string, hudShown func() bool) core.Node {
+	bubble := videoOverlayStyle(cx, uiPt(cx, 8))
 	bubble.MaxWidth = core.Pct(85)
-	bubble.Padding = edgesXY(uiPt(12), uiPt(6))
+	bubble.Padding = edgesXY(uiPt(cx, 12), uiPt(cx, 6))
 	return core.View{
 		TestID:        "video-subtitle-text",
 		PointerEvents: core.PointerEventsNone,
 		StyleFunc: func() core.Style {
-			bottomInset := uiPt(22)
+			bottomInset := uiPt(cx, 22)
 			if hudShown() {
-				bottomInset = uiPt(72)
+				bottomInset = uiPt(cx, 72)
 			}
 			return core.Style{
 				Position:       core.Absolute,
-				Left:           core.Pt(uiPt(20)),
-				Right:          core.Pt(uiPt(20)),
+				Left:           core.Pt(uiPt(cx, 20)),
+				Right:          core.Pt(uiPt(cx, 20)),
 				Bottom:         core.Pt(bottomInset),
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyEnd,
@@ -995,7 +995,7 @@ func videoSubtitleText(joined string, hudShown func() bool) core.Node {
 					core.Text{
 						Content: joined,
 						Style: core.Style{
-							FontSize:   uiPt(15),
+							FontSize:   uiPt(cx, 15),
 							FontWeight: core.FontWeightMedium,
 							TextAlign:  core.TextAlignCenter,
 							Color:      theme.ColorText,
@@ -1020,7 +1020,7 @@ func (hud *videoHUD) bindScrubber() {
 		}
 	}
 	scrubber.style = func() core.Style {
-		return core.Style{FlexGrow: 1, MinWidth: core.Pt(uiPt(64)), Height: core.Pt(uiPt(videoScrubBarHeight))}
+		return core.Style{FlexGrow: 1, MinWidth: core.Pt(uiPt(hud.cx, 64)), Height: core.Pt(uiPt(hud.cx, videoScrubBarHeight))}
 	}
 	scrubber.canStart = func() bool { return snapshot.Get().Duration > 0 }
 	scrubber.onHover = hud.show
@@ -1051,12 +1051,12 @@ func (hud *videoHUD) bindScrubber() {
 				const estBubbleW = float32(50)
 				centerX := float32(previewFrac()) * bw
 				left := min(max(centerX-estBubbleW/2, 0), max(bw-estBubbleW, 0))
-				st := videoOverlayStyle(uiPt(6))
+				st := videoOverlayStyle(hud.cx, uiPt(hud.cx, 6))
 				st.Position = core.Absolute
 				st.Left = core.Pt(core.Points(left))
-				st.Bottom = core.Pt(uiPt(28))
+				st.Bottom = core.Pt(uiPt(hud.cx, 28))
 				st.MinWidth = core.Pt(core.Points(estBubbleW))
-				st.Padding = edgesXY(uiPt(7), uiPt(3))
+				st.Padding = edgesXY(uiPt(hud.cx, 7), uiPt(hud.cx, 3))
 				st.AlignItems = core.AlignCenter
 				st.JustifyContent = core.JustifyCenter
 				return st
@@ -1068,7 +1068,7 @@ func (hud *videoHUD) bindScrubber() {
 						return formatMediaDuration(time.Duration(float64(dur) * previewFrac()))
 					},
 					Style: core.Style{
-						FontSize:    uiPt(11.5),
+						FontSize:    uiPt(hud.cx, 11.5),
 						FontWeight:  core.FontWeightMedium,
 						FontVariant: core.FontTabularNums,
 						Color:       theme.ColorText,
@@ -1079,8 +1079,8 @@ func (hud *videoHUD) bindScrubber() {
 	}
 }
 
-func videoHUDButtonStyle(disabled, active bool) core.Style {
-	st := mediaIconButtonStyle(30, 6)
+func videoHUDButtonStyle(cx *core.Scope, disabled, active bool) core.Style {
+	st := mediaIconButtonStyle(cx, 30, 6)
 	st.FlexShrink = core.NoShrink
 	if active {
 		st.Background = theme.ColorActive
@@ -1111,15 +1111,15 @@ func (hud *videoHUD) playToggle() core.Node {
 		LabelFunc: label,
 		Tooltip:   hud.app.tooltipFunc(label),
 		OnPress:   func(core.PressEvent) { hud.togglePlayPause(false) },
-		Style:     videoHUDButtonStyle(false, false),
+		Style:     videoHUDButtonStyle(hud.cx, false, false),
 		Children: []core.Node{
 			core.Icon{
 				SVGFunc: func() *core.SVG { return icon().svg() },
 				StyleFunc: func() core.Style {
-					st := core.Style{FontSize: uiPt(16), Color: theme.ColorText}
+					st := core.Style{FontSize: uiPt(hud.cx, 16), Color: theme.ColorText}
 					if icon() == fbIconPlay {
 						// Optical centering for the right-pointing play triangle.
-						st.Margin = core.Edges{Left: uiPt(1.5)}
+						st.Margin = core.Edges{Left: uiPt(hud.cx, 1.5)}
 					}
 					return st
 				},
@@ -1147,7 +1147,7 @@ func (hud *videoHUD) volumeControl() core.Node {
 		Tooltip:   hud.app.tooltipFunc(label),
 		Disabled:  func() bool { return !hud.settings().hasAudio() },
 		OnPress:   func(core.PressEvent) { hud.toggleMute(false) },
-		StyleFunc: func() core.Style { return videoHUDButtonStyle(!hud.settings().hasAudio(), open()) },
+		StyleFunc: func() core.Style { return videoHUDButtonStyle(hud.cx, !hud.settings().hasAudio(), open()) },
 		Children: []core.Node{
 			core.Icon{
 				SVGFunc: func() *core.SVG {
@@ -1159,7 +1159,7 @@ func (hud *videoHUD) volumeControl() core.Node {
 					if !hud.settings().hasAudio() {
 						color = theme.ColorTextFaint
 					}
-					return core.Style{FontSize: uiPt(16), Color: color}
+					return core.Style{FontSize: uiPt(hud.cx, 16), Color: color}
 				},
 			},
 		},
@@ -1172,9 +1172,9 @@ func (hud *videoHUD) volumeControl() core.Node {
 		return math.Round(st.volume * 100)
 	}
 	percentText := func(v float64) string { return fmt.Sprintf("%d%%", int(math.Round(v))) }
-	popup := videoOverlayStyle(uiPt(10))
-	popup.Padding = core.All(uiPt(10))
-	popup.Gap = uiPt(6)
+	popup := videoOverlayStyle(hud.cx, uiPt(hud.cx, 10))
+	popup.Padding = core.All(uiPt(hud.cx, 10))
+	popup.Gap = uiPt(hud.cx, 6)
 	popup.AlignItems = core.AlignCenter
 	popup.Transition = motionTransitionPopover()
 	return base.HoverCard{
@@ -1192,9 +1192,9 @@ func (hud *videoHUD) volumeControl() core.Node {
 		CloseDelay:    240 * time.Millisecond,
 		Placement:     core.PlaceTop,
 		Align:         core.AlignCenter,
-		Offset:        uiPt(8),
-		Margin:        uiPt(8),
-		StartingStyle: menuEnterStyle(motionFromBelow),
+		Offset:        uiPt(hud.cx, 8),
+		Margin:        uiPt(hud.cx, 8),
+		StartingStyle: menuEnterStyle(hud.cx, motionFromBelow),
 		EndingStyle:   menuExitStyle(),
 		PopupStyle:    popup,
 		Trigger:       trigger,
@@ -1203,7 +1203,7 @@ func (hud *videoHUD) volumeControl() core.Node {
 				TestID:      "video-volume-percent",
 				ContentFunc: func() string { return percentText(percent()) },
 				Style: core.Style{
-					FontSize:    uiPt(11),
+					FontSize:    uiPt(hud.cx, 11),
 					FontWeight:  core.FontWeightMedium,
 					FontVariant: core.FontTabularNums,
 					Color:       theme.ColorTextSecondary,
@@ -1219,7 +1219,7 @@ func (hud *videoHUD) volumeControl() core.Node {
 				ValueText: percentText,
 				Value:     percent,
 				OnChange:  func(v float64) { hud.setVolume(v/100, false) },
-				Style:     core.Style{Height: core.Pt(uiPt(96))},
+				Style:     core.Style{Height: core.Pt(uiPt(hud.cx, 96))},
 			},
 		},
 	}
@@ -1296,12 +1296,12 @@ func (hud *videoHUD) optionsMenu() core.Node {
 	showRate := func() bool { return math.Abs(hud.settings().rate-1) >= 0.01 }
 	menu := a.adwDropdownMenu(core.Style{}, core.AlignEnd, label, "video-options-toggle", core.View{
 		StyleFunc: func() core.Style {
-			st := videoHUDButtonStyle(false, hud.menuOpen.Get())
+			st := videoHUDButtonStyle(hud.cx, false, hud.menuOpen.Get())
 			if showRate() {
 				st.Width = core.Length{}
-				st.Padding = edgesXY(uiPt(8), 0)
+				st.Padding = edgesXY(uiPt(hud.cx, 8), 0)
 				st.Direction = core.Row
-				st.Gap = uiPt(4)
+				st.Gap = uiPt(hud.cx, 4)
 				if !hud.menuOpen.Get() {
 					st.Background = theme.ColorFill
 				}
@@ -1315,7 +1315,7 @@ func (hud *videoHUD) optionsMenu() core.Node {
 					return core.Text{
 						ContentFunc: func() string { return formatPlaybackRate(hud.settings().rate) },
 						Style: core.Style{
-							FontSize:    uiPt(11.5),
+							FontSize:    uiPt(hud.cx, 11.5),
 							FontWeight:  core.FontWeightMedium,
 							FontVariant: core.FontTabularNums,
 							Color:       theme.ColorText,
@@ -1325,12 +1325,12 @@ func (hud *videoHUD) optionsMenu() core.Node {
 			},
 			core.Icon{
 				SVG:   lucide.Ellipsis(),
-				Style: core.Style{FontSize: uiPt(16), Color: theme.ColorText},
+				Style: core.Style{FontSize: uiPt(hud.cx, 16), Color: theme.ColorText},
 			},
 		},
 	}, items...)
 	menu.Placement = core.PlaceTop
-	menu.Offset = uiPt(8)
+	menu.Offset = uiPt(hud.cx, 8)
 	menu.Open = hud.menuOpen.Get
 	menu.Tooltip = a.tooltipFunc(label)
 	menu.OnOpenChange = func(open bool, _ base.Reason) {
@@ -1355,7 +1355,7 @@ func (hud *videoHUD) bottomScrim() core.Node {
 				Left:     core.Pt(0),
 				Right:    core.Pt(0),
 				Bottom:   core.Pt(0),
-				Height:   core.Pt(uiPt(96)),
+				Height:   core.Pt(uiPt(hud.cx, 96)),
 				Opacity:  op,
 				Gradients: []core.Gradient{{
 					Angle: 180,
@@ -1377,7 +1377,7 @@ func (hud *videoHUD) controls(ctrl *videoStageControl) core.Node {
 		InertFunc: func() bool { return !hud.shown() },
 		StyleFunc: func() core.Style {
 			op := core.Alpha(0)
-			ty := uiPt(8)
+			ty := uiPt(hud.cx, 8)
 			if hud.shown() {
 				op = core.Alpha(1)
 				ty = 0
@@ -1387,7 +1387,7 @@ func (hud *videoHUD) controls(ctrl *videoStageControl) core.Node {
 				Left:           core.Pt(0),
 				Right:          core.Pt(0),
 				Bottom:         core.Pt(0),
-				Padding:        core.All(uiPt(12)),
+				Padding:        core.All(uiPt(hud.cx, 12)),
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyEnd,
 				Opacity:        op,
@@ -1403,19 +1403,19 @@ func (hud *videoHUD) controls(ctrl *videoStageControl) core.Node {
 }
 
 func (hud *videoHUD) controlBar(ctrl *videoStageControl) core.Node {
-	bar := videoOverlayStyle(uiPt(12))
+	bar := videoOverlayStyle(hud.cx, uiPt(hud.cx, 12))
 	bar.Width = core.Pct(100)
-	bar.MaxWidth = core.Pt(uiPt(680))
+	bar.MaxWidth = core.Pt(uiPt(hud.cx, 680))
 	bar.Direction = core.Row
 	bar.AlignItems = core.AlignCenter
-	bar.Gap = uiPt(6)
-	bar.Padding = edgesXY(uiPt(10), uiPt(6))
+	bar.Gap = uiPt(hud.cx, 6)
+	bar.Padding = edgesXY(uiPt(hud.cx, 10), uiPt(hud.cx, 6))
 	timeStyle := core.Style{
 		FlexShrink:  core.NoShrink,
-		FontSize:    uiPt(12),
+		FontSize:    uiPt(hud.cx, 12),
 		FontVariant: core.FontTabularNums,
 		Color:       theme.ColorText,
-		Margin:      core.Edges{Left: uiPt(2), Right: uiPt(2)},
+		Margin:      core.Edges{Left: uiPt(hud.cx, 2), Right: uiPt(hud.cx, 2)},
 	}
 	durationStyle := timeStyle
 	durationStyle.Color = theme.ColorTextSecondary

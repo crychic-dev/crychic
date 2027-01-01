@@ -70,7 +70,7 @@ func (a *App) openRecoveryDialog(action recoveryAction) {
 			return a.recoverySetupPanel(cx, recoverySetupSpec{
 				Intro:       intro,
 				NewPlan:     newPlan,
-				HeadingSize: uiPt(18),
+				HeadingSize: uiPt(cx, 18),
 				ErrMsg:      errMsg,
 				Busy:        busy,
 				CancelLabel: func() string { return locales.CommonCancel(cx) },
@@ -108,10 +108,10 @@ func (a *App) openRecoveryDialog(action recoveryAction) {
 				}
 				return ""
 			},
-			Width: uiPt(440),
+			Width: uiPt(cx, 440),
 			Body: []core.Node{
 				core.View{
-					Style: core.Style{Padding: core.Edges{Left: uiPt(20), Right: uiPt(20), Top: uiPt(16), Bottom: uiPt(20)}, Gap: uiPt(12)},
+					Style: core.Style{Padding: core.Edges{Left: uiPt(cx, 20), Right: uiPt(cx, 20), Top: uiPt(cx, 16), Bottom: uiPt(cx, 20)}, Gap: uiPt(cx, 12)},
 					Children: []core.Node{
 						// The panel is built once per opening. It reads the account
 						// untracked, so finishing the change does not rebuild it.

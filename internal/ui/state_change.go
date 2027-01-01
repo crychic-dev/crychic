@@ -31,8 +31,8 @@ func (a *App) openStateChange(msg *state.Message) {
 				}
 				return locales.StateChangeServerACLTitle(cx)
 			},
-			Width:  uiPt(480),
-			Height: uiPt(560),
+			Width:  uiPt(cx, 480),
+			Height: uiPt(cx, 560),
 			Body: []core.Node{
 				core.Scroll{
 					Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0)},
@@ -50,11 +50,11 @@ func (a *App) openStateChange(msg *state.Message) {
 							if len(groups) == 0 {
 								groups = []core.Node{core.Text{
 									ContentFunc: func() string { return locales.StateChangeNoChanges(cx) },
-									Style:       core.Style{FontSize: uiPt(13.5), Color: theme.ColorTextMuted, AlignSelf: core.AlignCenter},
+									Style:       core.Style{FontSize: uiPt(cx, 13.5), Color: theme.ColorTextMuted, AlignSelf: core.AlignCenter},
 								}}
 							}
 							return core.View{
-								Style:    core.Style{Padding: core.All(uiPt(18)), Gap: uiPt(18)},
+								Style:    core.Style{Padding: core.All(uiPt(cx, 18)), Gap: uiPt(cx, 18)},
 								Children: groups,
 							}
 						}),
@@ -104,13 +104,13 @@ func (a *App) serverACLChangeGroups(cx *core.Scope, c *state.ServerACLChange) []
 // * and ? wildcards, so they are shown verbatim.
 func (a *App) serverPatternRow(pattern string) core.Node {
 	return core.View{
-		Style: core.Style{MinHeight: core.Pt(uiPt(40)), Padding: edgesXY(uiPt(14), uiPt(10)), JustifyContent: core.JustifyCenter},
+		Style: core.Style{MinHeight: core.Pt(a.uiPt(40)), Padding: edgesXY(a.uiPt(14), a.uiPt(10)), JustifyContent: core.JustifyCenter},
 		Children: []core.Node{
 			core.Text{
 				Content:    pattern,
 				Selectable: core.SelectableOn,
 				StyleFunc: func() core.Style {
-					return core.Style{FontFamily: a.effectiveMonoFontFamily(), FontSize: uiPt(13), Color: a.roles().Text}
+					return core.Style{FontFamily: a.effectiveMonoFontFamily(), FontSize: a.uiPt(13), Color: a.roles().Text}
 				},
 			},
 		},
@@ -156,6 +156,6 @@ func (a *App) powerLevelChangeGroups(cx *core.Scope, m *state.Message, dismiss f
 func (a *App) stateChangeValue(text func() string) core.Node {
 	return core.Text{
 		ContentFunc: text,
-		Style:       core.Style{FontSize: uiPt(13), Color: theme.ColorTextMuted, FlexShrink: core.NoShrink},
+		Style:       core.Style{FontSize: a.uiPt(13), Color: theme.ColorTextMuted, FlexShrink: core.NoShrink},
 	}
 }

@@ -132,13 +132,13 @@ func (j *jumpDatePicker) jump(v base.DateValue) {
 func (j *jumpDatePicker) popupStyle() core.Style {
 	p := j.a.roles()
 	return core.Style{
-		Padding:      core.All(uiPt(12)),
-		Gap:          uiPt(8),
-		CornerRadius: uiPt(10),
+		Padding:      core.All(uiPt(j.cx, 12)),
+		Gap:          uiPt(j.cx, 8),
+		CornerRadius: uiPt(j.cx, 10),
 		Background:   p.Popover,
 		BorderWidth:  1,
 		BorderColor:  p.Border,
-		Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(6)}, Blur: uiPt(18), Color: p.Shadow}},
+		Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(j.cx, 6)}, Blur: uiPt(j.cx, 18), Color: p.Shadow}},
 		Transition:   motionTransitionPopover(),
 	}
 }
@@ -172,9 +172,9 @@ func (a *App) jumpDateButton(cx *core.Scope, j *jumpDatePicker) core.Node {
 			bg = pal.Active
 		}
 		return core.Style{
-			Width:          core.Pt(uiPt(32)),
-			Height:         core.Pt(uiPt(32)),
-			CornerRadius:   uiPt(7),
+			Width:          core.Pt(uiPt(cx, 32)),
+			Height:         core.Pt(uiPt(cx, 32)),
+			CornerRadius:   uiPt(cx, 7),
 			Background:     bg,
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifyCenter,
@@ -189,7 +189,7 @@ func (a *App) jumpDateButton(cx *core.Scope, j *jumpDatePicker) core.Node {
 			if j.open.Get() {
 				c = pal.Text
 			}
-			return core.Style{FontSize: uiPt(16), Color: c}
+			return core.Style{FontSize: uiPt(cx, 16), Color: c}
 		},
 	}
 	return p
@@ -212,11 +212,11 @@ func (a *App) jumpDatePopover(cx *core.Scope, j *jumpDatePicker) base.Popover {
 		OnOpenChange:   func(v bool, _ base.Reason) { j.SetOpen(v, base.DateValue{}) },
 		Placement:      core.PlaceBottom,
 		Align:          core.AlignEnd,
-		Offset:         uiPt(4),
-		Margin:         uiPt(8),
+		Offset:         uiPt(cx, 4),
+		Margin:         uiPt(cx, 8),
 		LabelFunc:      func() string { return locales.ChatJumpToDate(cx) },
 		TestID:         "chat-jump-date",
-		StartingStyle:  popoverEnterStyle(motionFromAbove),
+		StartingStyle:  popoverEnterStyle(cx, motionFromAbove),
 		EndingStyle:    popoverExitStyle(),
 		PopupStyleFunc: j.popupStyle,
 		Children:       []core.Node{j.content("chat-jump-date")},

@@ -111,27 +111,27 @@ func (a *App) composerRichSuggest(
 		},
 		Placement: core.PlaceTop,
 		Align:     core.AlignStart,
-		Offset:    uiPt(6),
-		Margin:    uiPt(8),
+		Offset:    uiPt(cx, 6),
+		Margin:    uiPt(cx, 8),
 		TestID:    "composer-suggest-popup",
 		PopupStyle: core.Style{
-			Width:        core.Pt(uiPt(340)),
-			MaxHeight:    core.Pt(uiPt(248)),
-			Padding:      core.All(uiPt(5)),
-			CornerRadius: uiPt(10),
+			Width:        core.Pt(uiPt(cx, 340)),
+			MaxHeight:    core.Pt(uiPt(cx, 248)),
+			Padding:      core.All(uiPt(cx, 5)),
+			CornerRadius: uiPt(cx, 10),
 			Background:   theme.ColorPopover,
 			BorderWidth:  1,
 			BorderColor:  theme.ColorBorder,
 			Overflow:     core.Hidden,
-			Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(6)}, Blur: uiPt(18), Color: theme.ColorShadow}},
+			Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(cx, 6)}, Blur: uiPt(cx, 18), Color: theme.ColorShadow}},
 			Transition:   motionTransitionSuggest(),
 		},
 		ItemStyle: core.Style{
 			Direction:    core.Row,
 			AlignItems:   core.AlignCenter,
-			Gap:          uiPt(9),
-			Padding:      edgesXY(uiPt(10), uiPt(6)),
-			CornerRadius: uiPt(7),
+			Gap:          uiPt(cx, 9),
+			Padding:      edgesXY(uiPt(cx, 10), uiPt(cx, 6)),
+			CornerRadius: uiPt(cx, 7),
 			Cursor:       core.CursorPointer,
 			Hover:        &core.Style{Background: theme.ColorHover},
 			Focus:        &core.Style{Background: theme.ColorActive},
@@ -191,7 +191,7 @@ func (a *App) composerSuggestRow(it composerSuggestItem) core.Node {
 		Content:  it.Label,
 		MaxLines: 1,
 		Style: core.Style{
-			FontSize:   uiPt(13),
+			FontSize:   a.uiPt(13),
 			FontWeight: core.FontWeightSemibold,
 			Color:      theme.ColorText,
 			FlexShrink: core.NoShrink,
@@ -202,7 +202,7 @@ func (a *App) composerSuggestRow(it composerSuggestItem) core.Node {
 			Content:  it.Usage,
 			MaxLines: 1,
 			Style: core.Style{
-				FontSize:   uiPt(12),
+				FontSize:   a.uiPt(12),
 				Color:      theme.ColorTextMuted,
 				FlexShrink: core.Shrink(1),
 				MinWidth:   core.Pt(0),
@@ -210,14 +210,14 @@ func (a *App) composerSuggestRow(it composerSuggestItem) core.Node {
 		})
 	}
 	lines := []core.Node{core.View{
-		Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(6)},
+		Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: a.uiPt(6)},
 		Children: title,
 	}}
 	if it.Description != "" {
 		lines = append(lines, core.Text{
 			Content:  it.Description,
 			MaxLines: 1,
-			Style:    core.Style{FontSize: uiPt(11.5), Color: theme.ColorTextSubtle},
+			Style:    core.Style{FontSize: a.uiPt(11.5), Color: theme.ColorTextSubtle},
 		})
 	}
 	return core.Group{

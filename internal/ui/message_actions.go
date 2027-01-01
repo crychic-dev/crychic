@@ -33,11 +33,11 @@ const (
 // messageRowHeadSpacing splits a group's configured top spacing into outer
 // margin (outside the row's hover/selection highlight) and balanced inner top
 // padding inside the head row.
-func messageRowHeadSpacing(gap core.Points) (marginTop, padTop core.Points) {
+func messageRowHeadSpacing(factor float32, gap core.Points) (marginTop, padTop core.Points) {
 	if gap < 0 {
 		gap = 0
 	}
-	padTop = min(uiPt(messageRowPadTop), gap)
+	padTop = min(scalePt(messageRowPadTop, factor), gap)
 	marginTop = gap - padTop
 	return marginTop, padTop
 }

@@ -485,7 +485,7 @@ func (a *App) setAccentColor(accent config.AccentChoice) {
 
 func (a *App) toggleTheme(cx *core.Scope) {
 	next := config.AppearanceDark
-	if a.isDark() {
+	if a.isDark(cx) {
 		next = config.AppearanceLight
 	}
 	a.setAppearance(next)
@@ -767,7 +767,7 @@ func (a *App) chatMessageGroupGapVal() int {
 }
 
 func (a *App) chatMessageGroupGapPt() core.Points {
-	return uiPt(core.Points(a.chatMessageGroupGapVal()))
+	return a.uiPt(core.Points(a.chatMessageGroupGapVal()))
 }
 
 func (a *App) setChatMessageGroupGap(pt int) {
@@ -775,7 +775,7 @@ func (a *App) setChatMessageGroupGap(pt int) {
 }
 
 func (a *App) messageRowHeadSpacing() (marginTop, padTop core.Points) {
-	return messageRowHeadSpacing(a.chatMessageGroupGapPt())
+	return messageRowHeadSpacing(a.uiScale(), a.chatMessageGroupGapPt())
 }
 
 func (a *App) uiFontFamilyName() string {

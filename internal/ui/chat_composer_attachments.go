@@ -38,7 +38,7 @@ func (a *App) composerAttachButton(cx *core.Scope, cs *composerState) core.Node 
 		HitSlop: rowTouchHitSlop(cx, composerButtonSize, composerButtonGap),
 		Tooltip: a.tooltipFunc(func() string { return locales.ChatAttachTooltip(cx) }),
 		StyleFunc: func() core.Style {
-			st := composerRoundButton()
+			st := composerRoundButton(cx)
 			st.Cursor = core.CursorPointer
 			st.Hover = &core.Style{Background: theme.ColorHover}
 			return st
@@ -46,7 +46,7 @@ func (a *App) composerAttachButton(cx *core.Scope, cs *composerState) core.Node 
 		Children: []core.Node{
 			core.Icon{
 				SVG:   lucide.Plus(),
-				Style: core.Style{FontSize: uiPt(16), Color: theme.ColorTextSecondary},
+				Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorTextSecondary},
 			},
 		},
 	})
@@ -56,9 +56,9 @@ func composerDropZone(cx *core.Scope) core.Node {
 	return core.View{
 		TestID: "composer-drop-zone",
 		Style: core.Style{
-			MinHeight:      core.Pt(uiPt(144)),
-			Padding:        edgesXY(uiPt(20), uiPt(24)),
-			Gap:            uiPt(8),
+			MinHeight:      core.Pt(uiPt(cx, 144)),
+			Padding:        edgesXY(uiPt(cx, 20), uiPt(cx, 24)),
+			Gap:            uiPt(cx, 8),
 			Background:     theme.ColorSidebar,
 			Borders:        core.Edges{Bottom: 1},
 			BorderColor:    theme.ColorHairline,
@@ -68,12 +68,12 @@ func composerDropZone(cx *core.Scope) core.Node {
 		Children: []core.Node{
 			core.Icon{
 				SVG:   lucide.Upload(),
-				Style: core.Style{FontSize: uiPt(26), Color: theme.ColorTextSecondary},
+				Style: core.Style{FontSize: uiPt(cx, 26), Color: theme.ColorTextSecondary},
 			},
 			core.Text{
 				ContentFunc: func() string { return locales.ChatDropTitle(cx) },
 				Style: core.Style{
-					FontSize:   uiPt(15),
+					FontSize:   uiPt(cx, 15),
 					FontWeight: core.FontWeightSemibold,
 					Color:      theme.ColorText,
 				},
@@ -81,7 +81,7 @@ func composerDropZone(cx *core.Scope) core.Node {
 			core.Text{
 				ContentFunc: func() string { return locales.ChatDropDesc(cx) },
 				Style: core.Style{
-					FontSize: uiPt(12.5),
+					FontSize: uiPt(cx, 12.5),
 					Color:    theme.ColorTextMuted,
 				},
 			},

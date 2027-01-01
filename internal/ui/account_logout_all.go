@@ -52,7 +52,7 @@ func (a *App) openLogoutAllDialog() {
 			Body: []core.Node{
 				core.Text{
 					ContentFunc: func() string { return locales.AccountLogoutAllWarning(cx) },
-					Style:       core.Style{FontSize: uiPt(13), Color: theme.ColorTextSecondary},
+					Style:       core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextSecondary},
 				},
 				core.Show{
 					When: func() bool {

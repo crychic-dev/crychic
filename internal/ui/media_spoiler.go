@@ -161,10 +161,10 @@ func (a *App) spoilerVeil(cx *core.Scope, itemAt func() attachment, current func
 				pt := origin.Get()
 				return core.Uniforms{"Ground": nsui.Mix(p.Card, p.Text, 0.10), "TL": colors[0], "TR": colors[1], "BL": colors[2], "BR": colors[3], "Center": []float64{float64(pt.X), float64(pt.Y)}, "Reveal": progress}
 			}},
-			core.View{Style: core.Style{AlignItems: core.AlignCenter, Gap: uiPt(6), Padding: core.All(uiPt(6)), Animated: &core.AnimatedStyle{Opacity: core.Interpolate(progress, core.Interpolation{Input: []float64{0, 0.45, 1}, Output: []float64{1, 0, 0}})}}, Children: []core.Node{
-				core.Icon{SVG: lucide.EyeOff(), Style: core.Style{FontSize: uiPt(21), Color: theme.ColorText}},
+			core.View{Style: core.Style{AlignItems: core.AlignCenter, Gap: uiPt(cx, 6), Padding: core.All(uiPt(cx, 6)), Animated: &core.AnimatedStyle{Opacity: core.Interpolate(progress, core.Interpolation{Input: []float64{0, 0.45, 1}, Output: []float64{1, 0, 0}})}}, Children: []core.Node{
+				core.Icon{SVG: lucide.EyeOff(), Style: core.Style{FontSize: uiPt(cx, 21), Color: theme.ColorText}},
 				core.Show{When: func() bool { return warning().Reason != "" }, Then: func(*core.Scope) core.Node {
-					return core.Text{ContentFunc: func() string { return warning().Reason }, MaxLines: 2, Style: core.Style{FontSize: uiPt(13), Color: theme.ColorText, TextAlign: core.TextAlignCenter}}
+					return core.Text{ContentFunc: func() string { return warning().Reason }, MaxLines: 2, Style: core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorText, TextAlign: core.TextAlignCenter}}
 				}},
 			}},
 		},
@@ -174,7 +174,7 @@ func (a *App) spoilerVeil(cx *core.Scope, itemAt func() attachment, current func
 func (a *App) spoilerGuard(itemAt func() attachment, content func(*core.Scope) core.Node) core.Node {
 	return core.Show{When: func() bool { return a.spoilerHidden(itemAt()) }, Else: content, Then: func(cx *core.Scope) core.Node {
 		return core.View{LabelFunc: func() string { return spoilerLabel(cx, itemAt().message()) }, OnPress: func(core.PressEvent) { a.revealAttachment(itemAt()) },
-			Style:    core.Style{Height: core.Pt(uiPt(galleryFileHeight)), MinWidth: core.Pt(uiPt(160)), Position: core.Relative, Overflow: core.Hidden, CornerRadius: uiPt(10), Background: theme.ColorCard},
+			Style:    core.Style{Height: core.Pt(uiPt(cx, galleryFileHeight)), MinWidth: core.Pt(uiPt(cx, 160)), Position: core.Relative, Overflow: core.Hidden, CornerRadius: uiPt(cx, 10), Background: theme.ColorCard},
 			Children: []core.Node{a.spoilerVeil(cx, itemAt, func() *media.Image { return nil }, core.NewSignal(cx, core.Point{X: -1}))},
 		}
 	}}

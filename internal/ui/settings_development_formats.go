@@ -80,9 +80,9 @@ func (s *settingsState) mediaFormatsRow(cx *core.Scope) core.Node {
 		cx,
 		func() string { return locales.SettingsDevMediaFormats(cx) },
 		nil,
-		adwRowTrailingIcon(core.Icon{
+		adwRowTrailingIcon(cx, core.Icon{
 			SVG:   lucide.ChevronRight(),
-			Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary},
+			Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
 		}),
 		func() { s.pushSubpage(subpageMediaFormats) },
 	), "settings-dev-media-formats")
@@ -109,7 +109,7 @@ func (s *settingsState) mediaFormatsPage(cx *core.Scope) core.Node {
 	}
 	return core.Scroll{Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0)}, Children: []core.Node{
 		core.View{
-			Style: core.Style{Padding: core.Edges{Left: uiPt(20), Top: uiPt(4), Right: uiPt(20), Bottom: uiPt(20)}, Gap: uiPt(18)},
+			Style: core.Style{Padding: core.Edges{Left: uiPt(cx, 20), Top: uiPt(cx, 4), Right: uiPt(cx, 20), Bottom: uiPt(cx, 20)}, Gap: uiPt(cx, 18)},
 			Children: []core.Node{
 				s.app.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsDevFormatsImages(cx) }, nil, rows(imageFormats)...),
 				s.app.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsDevFormatsPlayback(cx) }, nil, rows(playbackFormats)...),
@@ -146,10 +146,10 @@ func (s *settingsState) mediaFormatRow(cx *core.Scope, f mediaFormat, report *co
 		core.Show{
 			When: func() bool { return report.Get() == nil },
 			Then: func(cx *core.Scope) core.Node {
-				return adwRowTrailingIcon(nsui.Spinner{Size: uiPt(15), LineWidth: uiPt(2), Tint: func() core.Color { return s.app.roles().Accent }})
+				return adwRowTrailingIcon(cx, nsui.Spinner{Size: uiPt(cx, 15), LineWidth: uiPt(cx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
 			},
 			Else: func(cx *core.Scope) core.Node {
-				return adwRowTrailingIcon(core.Icon{
+				return adwRowTrailingIcon(cx, core.Icon{
 					SVGFunc: func() *core.SVG {
 						r, _ := result()
 						switch r.support {
@@ -169,7 +169,7 @@ func (s *settingsState) mediaFormatRow(cx *core.Scope, f mediaFormat, report *co
 						case core.MediaMaybe:
 							color = s.app.roles().TextSecondary
 						}
-						return core.Style{FontSize: uiPt(16), Color: color}
+						return core.Style{FontSize: uiPt(cx, 16), Color: color}
 					},
 				})
 			},

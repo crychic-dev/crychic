@@ -37,7 +37,7 @@ func (s *settingsState) accountPage(cx *core.Scope) core.Node {
 		When: a.isGuestAccount,
 		Then: func(cx *core.Scope) core.Node {
 			return core.View{
-				Style: core.Style{Padding: core.Edges{Left: uiPt(20), Top: uiPt(4), Right: uiPt(20), Bottom: uiPt(20)}, Gap: uiPt(18)},
+				Style: core.Style{Padding: core.Edges{Left: uiPt(cx, 20), Top: uiPt(cx, 4), Right: uiPt(cx, 20), Bottom: uiPt(cx, 20)}, Gap: uiPt(cx, 18)},
 				Children: []core.Node{
 					a.adwPreferencesGroupFunc(cx, nil, nil,
 						withTestID(
@@ -55,9 +55,9 @@ func (s *settingsState) accountPage(cx *core.Scope) core.Node {
 								cx,
 								func() string { return locales.SettingsTabServer(cx) },
 								func() string { return s.accountSnapshot().UserID.Homeserver() },
-								adwRowTrailingIcon(core.Icon{
+								adwRowTrailingIcon(cx, core.Icon{
 									SVG:   lucide.ChevronRight(),
-									Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary},
+									Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
 								}),
 								func() { s.pushSubpage("server") },
 							),
@@ -70,15 +70,15 @@ func (s *settingsState) accountPage(cx *core.Scope) core.Node {
 		},
 		Else: func(cx *core.Scope) core.Node {
 			return core.View{
-				Style: core.Style{Padding: core.Edges{Left: uiPt(20), Top: uiPt(4), Right: uiPt(20), Bottom: uiPt(20)}, Gap: uiPt(18)},
+				Style: core.Style{Padding: core.Edges{Left: uiPt(cx, 20), Top: uiPt(cx, 4), Right: uiPt(cx, 20), Bottom: uiPt(cx, 20)}, Gap: uiPt(cx, 18)},
 				Children: []core.Node{
 					core.Show{
 						When: func() bool { return acc.loading.Get() && a.accountVia() == nil },
 						Then: func(cx *core.Scope) core.Node {
 							return core.View{
-								Style: core.Style{Padding: core.All(uiPt(32)), AlignItems: core.AlignCenter},
+								Style: core.Style{Padding: core.All(uiPt(cx, 32)), AlignItems: core.AlignCenter},
 								Children: []core.Node{
-									nsui.Spinner{Size: uiPt(22), LineWidth: uiPt(2.5), Tint: func() core.Color { return a.roles().Accent }},
+									nsui.Spinner{Size: uiPt(cx, 22), LineWidth: uiPt(cx, 2.5), Tint: func() core.Color { return a.roles().Accent }},
 								},
 							}
 						},
@@ -88,7 +88,7 @@ func (s *settingsState) accountPage(cx *core.Scope) core.Node {
 						Then: func(cx *core.Scope) core.Node {
 							return core.Text{
 								ContentFunc: acc.err.Get,
-								Style:       core.Style{FontSize: uiPt(13), Color: theme.ColorDanger},
+								Style:       core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorDanger},
 							}
 						},
 					},
@@ -103,9 +103,9 @@ func (s *settingsState) accountPage(cx *core.Scope) core.Node {
 									}
 									return ""
 								},
-								adwRowTrailingIcon(core.Icon{
+								adwRowTrailingIcon(cx, core.Icon{
 									SVG:   lucide.ChevronRight(),
-									Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary},
+									Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
 								}),
 								func() { s.pushSubpage("devices") },
 							),
@@ -116,9 +116,9 @@ func (s *settingsState) accountPage(cx *core.Scope) core.Node {
 								cx,
 								func() string { return locales.SettingsTabServer(cx) },
 								func() string { return s.accountSnapshot().UserID.Homeserver() },
-								adwRowTrailingIcon(core.Icon{
+								adwRowTrailingIcon(cx, core.Icon{
 									SVG:   lucide.ChevronRight(),
-									Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary},
+									Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
 								}),
 								func() { s.pushSubpage("server") },
 							),

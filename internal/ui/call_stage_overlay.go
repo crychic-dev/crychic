@@ -69,7 +69,7 @@ func (a *App) callStageControls(cx *core.Scope, o *callStageOverlay, showFilmstr
 			InertFunc:     func() bool { return !cx.Present() },
 			PointerEvents: core.PointerEventsBoxNone,
 			StyleFunc: func() core.Style {
-				st := callStageControlsStyle(o.floating(), showFilmstrip())
+				st := callStageControlsStyle(cx, o.floating(), showFilmstrip())
 				st.Animated = animated
 				return st
 			},
@@ -78,18 +78,18 @@ func (a *App) callStageControls(cx *core.Scope, o *callStageOverlay, showFilmstr
 	})
 }
 
-func callStageControlsStyle(floating, showFilmstrip bool) core.Style {
+func callStageControlsStyle(cx *core.Scope, floating, showFilmstrip bool) core.Style {
 	st := core.Style{
 		FlexShrink:     core.NoShrink,
 		Direction:      core.Row,
 		JustifyContent: core.JustifyCenter,
-		Padding:        core.Edges{Left: uiPt(12), Right: uiPt(12), Top: uiPt(4), Bottom: uiPt(10)},
+		Padding:        core.Edges{Left: uiPt(cx, 12), Right: uiPt(cx, 12), Top: uiPt(cx, 4), Bottom: uiPt(cx, 10)},
 	}
 	if floating {
 		st.Position = core.Absolute
 		st.Left, st.Right, st.Bottom = core.Pt(0), core.Pt(0), core.Pt(0)
 		if showFilmstrip {
-			st.Bottom = core.Pt(uiPt(callFilmstripH + callFilmstripGap + callSpotlightPadY))
+			st.Bottom = core.Pt(uiPt(cx, callFilmstripH+callFilmstripGap+callSpotlightPadY))
 		}
 	}
 	return st

@@ -417,7 +417,7 @@ func TestReadReceiptsShareLineWithReactionsAndWrapWhenFull(t *testing.T) {
 		},
 		Receipts: testReceipts("$few", t0, 2),
 	}
-	_, app := newReadReceiptsLayoutApp(t, 520, few)
+	a, app := newReadReceiptsLayoutApp(t, 520, few)
 	row := app.Find("id:message-reactions-row").Bounds()
 	lastPill := app.Find("id:message-reactions-row >> text:❤️").Bounds()
 	receipts := app.Find("id:read-receipts").Bounds()
@@ -428,8 +428,8 @@ func TestReadReceiptsShareLineWithReactionsAndWrapWhenFull(t *testing.T) {
 	}
 	// Clear gap between last reaction pill and receipts (no collision).
 	gap := receipts.Origin.X - (lastPill.Origin.X + lastPill.Size.Width)
-	if gap < uiPt(trailingMetaGap) {
-		t.Fatalf("gap between reaction and receipts = %v, want >= %v", gap, uiPt(trailingMetaGap))
+	if gap < a.uiPt(trailingMetaGap) {
+		t.Fatalf("gap between reaction and receipts = %v, want >= %v", gap, a.uiPt(trailingMetaGap))
 	}
 	// Right-aligned inside the reactions row.
 	if rightDiff := math.Abs(float64((row.Origin.X + row.Size.Width) - (receipts.Origin.X + receipts.Size.Width))); rightDiff > 2 {
@@ -449,7 +449,7 @@ func TestReadReceiptsShareLineWithReactionsAndWrapWhenFull(t *testing.T) {
 		Receipts:  testReceipts("$crowded", t0, 4),
 	}
 	// Narrow width where the last reaction row leaves less room than receipts + gap.
-	_, narrowApp := newReadReceiptsLayoutApp(t, 420, crowded)
+	narrow, narrowApp := newReadReceiptsLayoutApp(t, 420, crowded)
 	narrowRow := narrowApp.Find("id:message-reactions-row").Bounds()
 	narrowReceipts := narrowApp.Find("id:read-receipts").Bounds()
 	for _, r := range manyReactions {
@@ -457,7 +457,7 @@ func TestReadReceiptsShareLineWithReactionsAndWrapWhenFull(t *testing.T) {
 		overlapsY := narrowReceipts.Origin.Y < boundsBottom(pill) && boundsBottom(narrowReceipts) > pill.Origin.Y
 		if overlapsY {
 			gap := narrowReceipts.Origin.X - (pill.Origin.X + pill.Size.Width)
-			if gap < uiPt(trailingMetaGap) {
+			if gap < narrow.uiPt(trailingMetaGap) {
 				t.Fatalf("receipts (%+v) collided with reaction %s (%+v), gap=%v", narrowReceipts, r.Key, pill, gap)
 			}
 		}

@@ -9,19 +9,11 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 )
 
-func setTestUIScale(t *testing.T, scale float32) {
-	t.Helper()
-	prev := interfaceScaleBits.Load()
-	t.Cleanup(func() { interfaceScaleBits.Store(prev) })
-	setEffectiveUIScale(scale)
-}
-
 func phoneBottomMetrics() chatBottomMetrics {
-	return chatBottomMetrics{windowHeight: 844, safeTop: 47, safeBottom: 34, lastKeyboardHeight: 336}
+	return chatBottomMetrics{scale: 1, windowHeight: 844, safeTop: 47, safeBottom: 34, lastKeyboardHeight: 336}
 }
 
 func TestEmojiPanelPeekHeight(t *testing.T) {
-	setTestUIScale(t, 1)
 	for _, tc := range []struct {
 		name                        string
 		window, last, current, want core.Points
@@ -46,7 +38,6 @@ func TestEmojiPanelPeekHeight(t *testing.T) {
 }
 
 func TestEmojiPanelFullHeight(t *testing.T) {
-	setTestUIScale(t, 1)
 	for _, tc := range []struct {
 		name                 string
 		window, column, want core.Points
@@ -66,7 +57,6 @@ func TestEmojiPanelFullHeight(t *testing.T) {
 }
 
 func TestEmojiPanelSearchHeight(t *testing.T) {
-	setTestUIScale(t, 1)
 	for _, tc := range []struct {
 		name         string
 		expanded     bool

@@ -178,7 +178,7 @@ func TestMobileFullScreenDialogRespectsSafeAreaKeyboardAndRotation(t *testing.T)
 
 			app.Resize(844, 390)
 			frame := app.Find("role:dialog >> role:dialog").WindowFrame()
-			wantW := uiPt(420)
+			wantW := a.uiPt(420)
 			wantX := (844 - wantW) / 2
 			if !near(frame.Size.Width, wantW) || !near(frame.Origin.X, wantX) {
 				t.Fatalf("rotated half-mode dialog frame = %+v, want centered card width %v at x %v", frame, wantW, wantX)

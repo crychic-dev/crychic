@@ -35,6 +35,7 @@ const (
 )
 
 type lightboxChrome struct {
+	cx       *core.Scope
 	zone     *core.Signal[lightboxZone]
 	hide     *scopeTimer
 	navigate func(forward bool)
@@ -75,9 +76,9 @@ func (c *lightboxChrome) stage(cx *core.Scope, box core.LayoutBox, fullscreen fu
 				return
 			}
 			width := box.Width()
-			edge := min(uiPt(72), width/4)
+			edge := min(uiPt(cx, 72), width/4)
 			switch {
-			case fullscreen() && ev.Position.Y < uiPt(56):
+			case fullscreen() && ev.Position.Y < uiPt(cx, 56):
 				c.show(lightboxTop)
 			case ev.Position.X < edge:
 				c.show(lightboxLeft)
@@ -108,7 +109,7 @@ func (c *lightboxChrome) onPan(ev core.PanEvent) {
 		return
 	}
 	dx, dy := float64(ev.Translation.X), float64(ev.Translation.Y)
-	if math.Abs(dx) >= float64(uiPt(defaultSwipeThreshold)) && math.Abs(dx) >= math.Abs(dy)*float64(defaultSwipeMinHorizRatio) {
+	if math.Abs(dx) >= float64(uiPt(c.cx, defaultSwipeThreshold)) && math.Abs(dx) >= math.Abs(dy)*float64(defaultSwipeMinHorizRatio) {
 		c.navigate(dx < 0)
 	}
 }
@@ -440,7 +441,7 @@ func (v *lightboxViewport) layout(cx *core.Scope, size func() core.Size, source 
 		if pixels == nil {
 			return imageDisplay{}
 		}
-		return lightboxDisplay(size(), pixels.Bounds().Size(), v.editing.Get())
+		return lightboxDisplay(uiScale(cx), size(), pixels.Bounds().Size(), v.editing.Get())
 	})
 	// Re-clamp when a crop or rotation changes the fitted frame, too.
 	cx.Effect(func() {

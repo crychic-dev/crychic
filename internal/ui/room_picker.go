@@ -277,12 +277,12 @@ func (a *App) roomPickerPopupSpec(cx *core.Scope, spec roomPickerSpec) adwPopupS
 		NoFocus: true,
 		OnPress: func(core.PressEvent) { searchRef.Focus() },
 		Style: core.Style{
-			Height:       core.Pt(uiPt(32)),
+			Height:       core.Pt(uiPt(cx, 32)),
 			Direction:    core.Row,
 			AlignItems:   core.AlignCenter,
-			Gap:          uiPt(7),
-			Padding:      edgesXY(uiPt(10), 0),
-			CornerRadius: uiPt(8),
+			Gap:          uiPt(cx, 7),
+			Padding:      edgesXY(uiPt(cx, 10), 0),
+			CornerRadius: uiPt(cx, 8),
 			Background:   theme.ColorField,
 			BorderWidth:  1,
 			BorderColor:  theme.ColorHairline,
@@ -290,7 +290,7 @@ func (a *App) roomPickerPopupSpec(cx *core.Scope, spec roomPickerSpec) adwPopupS
 		Children: []core.Node{
 			core.Icon{
 				SVG:   lucide.Search(),
-				Style: core.Style{FontSize: uiPt(13.5), Color: theme.ColorTextFaint},
+				Style: core.Style{FontSize: uiPt(cx, 13.5), Color: theme.ColorTextFaint},
 			},
 			a.adwTextInputMenu(cx, textInputMenuOptions{
 				Ref:   searchRef,
@@ -302,7 +302,7 @@ func (a *App) roomPickerPopupSpec(cx *core.Scope, spec roomPickerSpec) adwPopupS
 				Value:           query.Get,
 				PlaceholderFunc: func() string { return locales.ModalForwardSearchPlaceholder(cx) },
 				OnChange:        func(s string) { query.Set(s) },
-				Style:           core.Style{MinWidth: core.Pt(0), FontSize: uiPt(13), Color: theme.ColorText},
+				Style:           core.Style{MinWidth: core.Pt(0), FontSize: uiPt(cx, 13), Color: theme.ColorText},
 			}),
 		},
 	}
@@ -311,8 +311,8 @@ func (a *App) roomPickerPopupSpec(cx *core.Scope, spec roomPickerSpec) adwPopupS
 		Ref:           listRef,
 		TestID:        listTestID,
 		Behavior:      listDismissScrollBehavior(),
-		Style:         core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Padding: edgesXY(uiPt(10), uiPt(4))},
-		EstimatedSize: uiPt(44),
+		Style:         core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Padding: edgesXY(uiPt(cx, 10), uiPt(cx, 4))},
+		EstimatedSize: uiPt(cx, 44),
 		Count:         func() int { return len(roomsMemo.Get()) },
 		Key: func(i int) any {
 			if r, ok := roomAt(i); ok {
@@ -337,9 +337,9 @@ func (a *App) roomPickerPopupSpec(cx *core.Scope, spec roomPickerSpec) adwPopupS
 				Style: core.Style{
 					Direction:    core.Row,
 					AlignItems:   core.AlignCenter,
-					Gap:          uiPt(10),
-					Padding:      edgesXY(uiPt(8), uiPt(6)),
-					CornerRadius: uiPt(8),
+					Gap:          uiPt(cx, 10),
+					Padding:      edgesXY(uiPt(cx, 8), uiPt(cx, 6)),
+					CornerRadius: uiPt(cx, 8),
 					Cursor:       core.CursorPointer,
 					Hover:        &core.Style{Background: theme.ColorHover},
 					Selected:     &core.Style{Background: theme.ColorActive, Hover: &core.Style{Background: theme.ColorActive}},
@@ -350,7 +350,7 @@ func (a *App) roomPickerPopupSpec(cx *core.Scope, spec roomPickerSpec) adwPopupS
 						func() id.ContentURIString { return item().AvatarMXC },
 						func() string { return item().Abbr },
 						func() int { return item().ColorIndex },
-						uiPt(32), uiPt(999), uiPt(13)),
+						uiPt(cx, 32), uiPt(cx, 999), uiPt(cx, 13)),
 					core.View{
 						Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 1},
 						Children: []core.Node{
@@ -358,7 +358,7 @@ func (a *App) roomPickerPopupSpec(cx *core.Scope, spec roomPickerSpec) adwPopupS
 								ContentFunc:   func() string { return item().Name },
 								MaxLines:      1,
 								EllipsizeMode: core.EllipsizeTail,
-								Style:         core.Style{FontSize: uiPt(13.5), FontWeight: core.FontWeightMedium, Color: theme.ColorText},
+								Style:         core.Style{FontSize: uiPt(cx, 13.5), FontWeight: core.FontWeightMedium, Color: theme.ColorText},
 							},
 							core.Show{
 								When: func() bool { return forwardRoomSubtitle(item()) != "" },
@@ -367,7 +367,7 @@ func (a *App) roomPickerPopupSpec(cx *core.Scope, spec roomPickerSpec) adwPopupS
 										ContentFunc:   func() string { return forwardRoomSubtitle(item()) },
 										MaxLines:      1,
 										EllipsizeMode: core.EllipsizeTail,
-										Style:         core.Style{FontSize: uiPt(12), Color: theme.ColorTextSubtle},
+										Style:         core.Style{FontSize: uiPt(cx, 12), Color: theme.ColorTextSubtle},
 									}
 								},
 							},
@@ -376,7 +376,7 @@ func (a *App) roomPickerPopupSpec(cx *core.Scope, spec roomPickerSpec) adwPopupS
 					core.Icon{
 						SVG: lucide.Check(),
 						StyleFunc: func() core.Style {
-							st := core.Style{FontSize: uiPt(15), FlexShrink: core.NoShrink, Color: a.roles().Text}
+							st := core.Style{FontSize: uiPt(cx, 15), FlexShrink: core.NoShrink, Color: a.roles().Text}
 							if !isSelected() {
 								st.Opacity = core.Alpha(0)
 							}
@@ -396,8 +396,8 @@ func (a *App) roomPickerPopupSpec(cx *core.Scope, spec roomPickerSpec) adwPopupS
 				Children: []core.Node{
 					nsui.ProgressRing{
 						Indeterminate: func() bool { return true },
-						Size:          uiPt(22),
-						LineWidth:     uiPt(2.2),
+						Size:          uiPt(cx, 22),
+						LineWidth:     uiPt(cx, 2.2),
 						Tint:          func() core.Color { return a.roles().TextSubtle },
 					},
 				},
@@ -412,7 +412,7 @@ func (a *App) roomPickerPopupSpec(cx *core.Scope, spec roomPickerSpec) adwPopupS
 						Children: []core.Node{
 							core.Text{
 								ContentFunc: spec.EmptyTextFunc,
-								Style:       core.Style{FontSize: uiPt(13), Color: theme.ColorTextSubtle},
+								Style:       core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextSubtle},
 							},
 						},
 					}
@@ -428,7 +428,7 @@ func (a *App) roomPickerPopupSpec(cx *core.Scope, spec roomPickerSpec) adwPopupS
 		ContentFunc: errText.Get,
 		MaxLines:    1,
 		TestID:      errorTestID,
-		Style:       core.Style{Height: core.Pt(uiPt(18)), FlexShrink: core.NoShrink, FontSize: uiPt(12.5), Color: theme.ColorDanger},
+		Style:       core.Style{Height: core.Pt(uiPt(cx, 18)), FlexShrink: core.NoShrink, FontSize: uiPt(cx, 12.5), Color: theme.ColorDanger},
 	}
 
 	keys := core.Func(func(cx *core.Scope) core.Node {
@@ -454,17 +454,17 @@ func (a *App) roomPickerPopupSpec(cx *core.Scope, spec roomPickerSpec) adwPopupS
 			}
 		},
 		TitleFunc:        spec.TitleFunc,
-		Width:            uiPt(420),
-		Height:           uiPt(520),
+		Width:            uiPt(cx, 420),
+		Height:           uiPt(cx, 520),
 		MobileFullScreen: true,
 		Body: []core.Node{
 			core.View{
-				Style:    core.Style{Direction: core.Column, Gap: uiPt(10), Padding: core.Edges{Left: uiPt(16), Top: uiPt(12), Right: uiPt(16), Bottom: uiPt(4)}, FlexShrink: core.NoShrink},
+				Style:    core.Style{Direction: core.Column, Gap: uiPt(cx, 10), Padding: core.Edges{Left: uiPt(cx, 16), Top: uiPt(cx, 12), Right: uiPt(cx, 16), Bottom: uiPt(cx, 4)}, FlexShrink: core.NoShrink},
 				Children: topChildren,
 			},
 			listArea,
 			core.View{
-				Style:    core.Style{Padding: core.Edges{Left: uiPt(16), Right: uiPt(16), Bottom: uiPt(6)}, FlexShrink: core.NoShrink},
+				Style:    core.Style{Padding: core.Edges{Left: uiPt(cx, 16), Right: uiPt(cx, 16), Bottom: uiPt(cx, 6)}, FlexShrink: core.NoShrink},
 				Children: []core.Node{errorLine},
 			},
 		},
@@ -480,9 +480,9 @@ func (a *App) roomPickerPreviewCardStyle() core.Style {
 	return core.Style{
 		Direction:    core.Row,
 		AlignItems:   core.AlignCenter,
-		Gap:          uiPt(8),
-		Padding:      edgesXY(uiPt(10), uiPt(7)),
-		CornerRadius: uiPt(10),
+		Gap:          a.uiPt(8),
+		Padding:      edgesXY(a.uiPt(10), a.uiPt(7)),
+		CornerRadius: a.uiPt(10),
 		Background:   p.Card,
 		BorderWidth:  1,
 		BorderColor:  p.Border,

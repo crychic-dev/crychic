@@ -76,7 +76,7 @@ func (a *App) chatAvatarAccessory(cx *core.Scope, r core.ListRow) core.Node {
 	avatarTop := func() core.Points {
 		marginTop, defaultPadTop := a.messageRowHeadSpacing()
 		bodyY := a.chatView.headBodyY(headMemo.Get().HeadKey, defaultPadTop)
-		return marginTop + bodyY + uiPt(messageAvatarMarginTop)
+		return marginTop + bodyY + uiPt(cx, messageAvatarMarginTop)
 	}
 	return a.messageGroupAvatarGutter(cx, avatarTop, a.chatTimelinePadLeft, true, headMemo.Get)
 }
@@ -86,6 +86,7 @@ func (a *App) messageRow(cx *core.Scope, slot *chatRowSlot, highlighter textview
 }
 
 type messageRowContent struct {
+	cx                 *core.Scope
 	pool               chatRowPool
 	snapshot           func() chatRowSnapshot
 	viewportW          *core.Signal[core.Points]
@@ -112,15 +113,15 @@ func (row *messageRowContent) availableWidth() core.Points {
 	if row.viewportW == nil {
 		return 0
 	}
-	return messageContentWidth(row.viewportW.Get())
+	return messageContentWidth(uiScale(row.cx), row.viewportW.Get())
 }
 
 func (row *messageRowContent) box() chatRowBox {
 	if row.viewportW == nil {
-		p := uiPt(messageRowPadLeft)
+		p := uiPt(row.cx, messageRowPadLeft)
 		return chatRowBox{padL: p, padR: p}
 	}
-	return chatRowBoxLayout(row.viewportW.Get())
+	return chatRowBoxLayout(uiScale(row.cx), row.viewportW.Get())
 }
 
 func (a *App) structuralRow(cx *core.Scope, row *messageRowContent, toggleGroup func(id.EventID)) core.Node {
@@ -142,6 +143,7 @@ func (a *App) structuralRow(cx *core.Scope, row *messageRowContent, toggleGroup 
 
 func (a *App) messageRowForPool(cx *core.Scope, slot *chatRowSlot, pool chatRowPool, highlighter textview.Highlighter, onHeadBodyLayout func(core.Points)) core.Node {
 	row := &messageRowContent{
+		cx:   cx,
 		pool: pool, snapshot: slot.get, viewportW: slot.viewportW, inThread: slot.inThread,
 		highlighter: highlighter, onHeadBodyLayout: onHeadBodyLayout, pointerEvents: a.messageContentPointerEvents,
 	}
@@ -155,6 +157,7 @@ func (a *App) messageRowForPool(cx *core.Scope, slot *chatRowSlot, pool chatRowP
 
 func (a *App) messageDisplayRow(cx *core.Scope, snap chatRowSnapshot, viewportW *core.Signal[core.Points], highlighter textview.Highlighter, onHeadBodyLayout func(core.Points)) core.Node {
 	row := &messageRowContent{
+		cx:   cx,
 		pool: snap.pool(), snapshot: func() chatRowSnapshot { return snap }, viewportW: viewportW,
 		highlighter: highlighter, onHeadBodyLayout: onHeadBodyLayout, displayOnly: true,
 		pointerEvents: func() core.PointerEvents { return core.PointerEventsNone },
@@ -175,9 +178,9 @@ func (a *App) messageBoxStyle(row *messageRowContent) core.Style {
 	snap := row.snapshot()
 	box := row.box()
 	margin := core.Edges{Left: box.marginL, Right: box.marginR}
-	pad := core.Edges{Left: box.padL, Right: box.padR, Bottom: uiPt(messageRowPadBottom)}
+	pad := core.Edges{Left: box.padL, Right: box.padR, Bottom: a.uiPt(messageRowPadBottom)}
 	if row.pool.compact {
-		pad.Top = uiPt(2)
+		pad.Top = a.uiPt(2)
 	} else {
 		margin.Top, pad.Top = a.messageRowHeadSpacing()
 	}
@@ -207,7 +210,7 @@ func (a *App) messageDisplayAvatar(cx *core.Scope, top, inset func() core.Points
 	view := core.View{
 		PointerEvents: core.PointerEventsNone,
 		StyleFunc: func() core.Style {
-			left := uiPt(messageRowPadLeft)
+			left := uiPt(cx, messageRowPadLeft)
 			if inset != nil {
 				left = inset()
 			}
@@ -215,8 +218,8 @@ func (a *App) messageDisplayAvatar(cx *core.Scope, top, inset func() core.Points
 				Position: core.Absolute,
 				Left:     core.Pt(left),
 				Top:      core.Pt(top()),
-				Width:    core.Pt(uiPt(messageAvatarSize)),
-				Height:   core.Pt(uiPt(messageAvatarSize)),
+				Width:    core.Pt(uiPt(cx, messageAvatarSize)),
+				Height:   core.Pt(uiPt(cx, messageAvatarSize)),
 			}
 		},
 		Children: []core.Node{a.adwAvatar(
@@ -224,7 +227,7 @@ func (a *App) messageDisplayAvatar(cx *core.Scope, top, inset func() core.Points
 			func() id.ContentURIString { return head.AvatarMXC },
 			func() string { return head.Abbr },
 			func() int { return head.ColorIdx },
-			uiPt(messageAvatarSize), uiPt(999), uiPt(14),
+			uiPt(cx, messageAvatarSize), uiPt(cx, 999), uiPt(cx, 14),
 		)},
 	}
 	if head.ProfileBadge {
@@ -234,7 +237,7 @@ func (a *App) messageDisplayAvatar(cx *core.Scope, top, inset func() core.Points
 			func() id.ContentURIString { return head.AccountAvatarMXC },
 			func() string { return head.AccountAbbr },
 			func() int { return head.AccountColorIdx },
-			uiPt(16), func() core.Color { return a.roles().View }, nil,
+			uiPt(cx, 16), func() core.Color { return a.roles().View }, nil,
 		))
 	}
 	return view
@@ -413,13 +416,13 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 		if w := trailingMetaSize.Get().Width; w > 0 {
 			return w
 		}
-		return estimateTrailingMetaWidth(msgAt(), row.pool.compact)
+		return estimateTrailingMetaWidth(uiScale(cx), msgAt(), row.pool.compact)
 	}
 	trailingMetaHeight := func() core.Points {
 		if h := trailingMetaSize.Get().Height; h > 0 {
 			return h
 		}
-		return max(uiPt(21), a.chatTextPt(uiPt(21)))
+		return max(uiPt(cx, 21), a.chatTextPt(uiPt(cx, 21)))
 	}
 	linkPreviewNode, linkPreviewVisible := a.messageLinkPreview(cx, row)
 	showBodyTrailingMeta := func() bool {
@@ -440,7 +443,7 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 		}
 		avail := availableWidth()
 		natW := a.trailingMetaContentNaturalWidth(m, avail, false)
-		if !trailingMetaFitsBeside(avail, natW, trailingMetaWidth()+uiPt(trailingMetaGap)) {
+		if !trailingMetaFitsBeside(avail, natW, trailingMetaWidth()+uiPt(cx, trailingMetaGap)) {
 			return trailingMetaBelow
 		}
 		return trailingMetaBeside
@@ -451,7 +454,7 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 		}
 		avail := availableWidth()
 		natW := a.trailingMetaContentNaturalWidth(msgAt(), avail, true)
-		if !trailingMetaFitsBeside(avail, natW, trailingMetaWidth()+uiPt(trailingMetaGap)) {
+		if !trailingMetaFitsBeside(avail, natW, trailingMetaWidth()+uiPt(cx, trailingMetaGap)) {
 			return trailingMetaBelow
 		}
 		return trailingMetaBeside
@@ -460,7 +463,7 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 		PointerEvents: core.PointerEventsNone,
 		StyleFunc: func() core.Style {
 			return core.Style{
-				Width:         core.Pt(trailingMetaWidth() + uiPt(trailingMetaInlineGap)),
+				Width:         core.Pt(trailingMetaWidth() + uiPt(cx, trailingMetaInlineGap)),
 				Height:        core.Pt(trailingMetaHeight()),
 				VerticalAlign: core.VerticalAlignMiddle,
 			}
@@ -480,7 +483,7 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 					Direction:     core.Row,
 					AlignItems:    core.AlignEnd,
 					FlexShrink:    core.NoShrink,
-					Gap:           uiPt(trailingMetaGap),
+					Gap:           uiPt(tcx, trailingMetaGap),
 					PointerEvents: row.pointerEvents(),
 				}
 				if modeFn != nil {
@@ -516,19 +519,19 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 						return core.Style{
 							Direction:     core.Column,
 							AlignItems:    core.AlignStretch,
-							Gap:           uiPt(4),
-							Margin:        core.Edges{Top: uiPt(2)},
+							Gap:           uiPt(cx, 4),
+							Margin:        core.Edges{Top: uiPt(cx, 2)},
 							PointerEvents: row.pointerEvents(),
 						}
 					}
 					st := core.Style{
 						Direction:     core.Row,
 						AlignItems:    core.AlignEnd,
-						Margin:        core.Edges{Top: uiPt(2)},
+						Margin:        core.Edges{Top: uiPt(cx, 2)},
 						PointerEvents: row.pointerEvents(),
 					}
 					if showLinkPreviewTrailingMeta() {
-						st.Gap = uiPt(trailingMetaGap)
+						st.Gap = uiPt(cx, trailingMetaGap)
 					}
 					return st
 				},
@@ -588,19 +591,19 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 				s := core.Style{
 					Direction:     core.Row,
 					AlignItems:    core.AlignStart,
-					Gap:           uiPt(messageAvatarGap),
+					Gap:           uiPt(cx, messageAvatarGap),
 					PointerEvents: pe,
 				}
 				// A headerless emote head row still holds its avatar.
 				if !row.pool.compact && emoteReplacesHeader(msgAt()) {
-					s.MinHeight = core.Pt(uiPt(messageAvatarMarginTop + messageAvatarSize))
+					s.MinHeight = core.Pt(uiPt(cx, messageAvatarMarginTop+messageAvatarSize))
 				}
 				return s
 			},
 			Children: []core.Node{
 				core.View{
 					Style: core.Style{
-						Width:      core.Pt(uiPt(messageAvatarSize)),
+						Width:      core.Pt(uiPt(cx, messageAvatarSize)),
 						Position:   core.Relative,
 						FlexShrink: core.NoShrink,
 					},
@@ -613,7 +616,7 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 					Children: []core.Node{
 						core.View{
 							Style: core.Style{
-								Gap:      uiPt(2),
+								Gap:      uiPt(cx, 2),
 								Animated: row.swipeStyle,
 							},
 							Children: []core.Node{
@@ -627,7 +630,7 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 												Position:   core.Relative,
 												Direction:  core.Column,
 												AlignItems: core.AlignStretch,
-												Gap:        uiPt(4),
+												Gap:        uiPt(cx, 4),
 											}
 										}
 										st := core.Style{
@@ -636,7 +639,7 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 											AlignItems: core.AlignEnd,
 										}
 										if mode == trailingMetaBeside {
-											st.Gap = uiPt(trailingMetaGap)
+											st.Gap = uiPt(cx, trailingMetaGap)
 										}
 										return st
 									},
@@ -647,7 +650,7 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 												Direction: core.Column,
 												FlexGrow:  1,
 												MinWidth:  core.Pt(0),
-												Gap:       uiPt(2),
+												Gap:       uiPt(cx, 2),
 											},
 											Children: []core.Node{
 												a.messageBody(cx, row, mediaWidth),

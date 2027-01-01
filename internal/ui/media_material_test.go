@@ -190,9 +190,9 @@ func TestCallStageControlTargets(t *testing.T) {
 				buttons := append([]string{"label:Mute"}, extra...)
 				for _, sel := range append(buttons, "id:call-stage-devices", "id:call-stage-leave") {
 					b := app.Find(bar + " >> " + sel).WindowFrame()
-					if b.Size.Width != uiPt(32) || b.Size.Height != uiPt(32) || b.Origin.X < right || b.Origin.X+b.Size.Width > frame.Origin.X+frame.Size.Width ||
+					if b.Size.Width != a.uiPt(32) || b.Size.Height != a.uiPt(32) || b.Origin.X < right || b.Origin.X+b.Size.Width > frame.Origin.X+frame.Size.Width ||
 						b.Origin.Y < frame.Origin.Y || b.Origin.Y+b.Size.Height > frame.Origin.Y+frame.Size.Height {
-						t.Errorf("%s: expected %v square after %v inside %v, got %v", sel, uiPt(32), right, frame, b)
+						t.Errorf("%s: expected %v square after %v inside %v, got %v", sel, a.uiPt(32), right, frame, b)
 					}
 					right = b.Origin.X + b.Size.Width
 				}

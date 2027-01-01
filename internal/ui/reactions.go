@@ -30,20 +30,20 @@ const (
 
 var defaultQuickReactions = []string{"👍", "👎", "😄", "🎉", "😕", "❤️", "🚀", "👀", "🔥"}
 
-func quickReactionFontSize(key string) core.Points {
+func quickReactionFontSize(factor float32, key string) core.Points {
 	runes := []rune(key)
 	if len(runes) <= 1 {
-		return uiPt(16)
+		return scalePt(16, factor)
 	}
 	if len(runes) > 4 {
-		return uiPt(11)
+		return scalePt(11, factor)
 	}
 	for _, r := range runes {
 		if r < 0x80 {
-			return uiPt(11)
+			return scalePt(11, factor)
 		}
 	}
-	return uiPt(16)
+	return scalePt(16, factor)
 }
 
 func formatReactionKeyText(key string) string {

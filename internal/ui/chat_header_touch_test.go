@@ -40,25 +40,25 @@ func TestChatHeaderTouchFolding(t *testing.T) {
 	for _, os := range []core.OS{core.OSIOS, core.OSAndroid} {
 		t.Run(string(os), func(t *testing.T) {
 			env := core.Environment{OS: os, Idiom: core.IdiomPhone, Locale: "en-US", ReduceMotion: true}
-			_, app := newHeaderTestAppIn(t, 320, env)
-			checkHeaderTargets(t, app, uiPt(32), "id:chat-header-more")
+			a, app := newHeaderTestAppIn(t, 320, env)
+			checkHeaderTargets(t, app, a.uiPt(32), "id:chat-header-more")
 			app.Resize(500, 600)
 			app.Settle()
-			checkHeaderTargets(t, app, uiPt(32), "id:chat-jump-date", "label:Search this room", "id:chat-header-more")
+			checkHeaderTargets(t, app, a.uiPt(32), "id:chat-jump-date", "label:Search this room", "id:chat-header-more")
 			app.Resize(560, 600)
 			app.Settle()
-			checkHeaderTargets(t, app, uiPt(32), "id:chat-jump-date", "label:Search this room", "id:chat-room-translate", "id:chat-header-more")
-			app.Touch("id:chat-jump-date", core.Point{X: uiPt(32) - 1, Y: uiPt(32) / 2}).Lift()
+			checkHeaderTargets(t, app, a.uiPt(32), "id:chat-jump-date", "label:Search this room", "id:chat-room-translate", "id:chat-header-more")
+			app.Touch("id:chat-jump-date", core.Point{X: a.uiPt(32) - 1, Y: a.uiPt(32) / 2}).Lift()
 			app.Settle()
 			app.Find("id:chat-jump-date-calendar")
 			app.Key("escape")
 			app.Settle()
 			app.Resize(320, 600)
 			app.Settle()
-			checkHeaderTargets(t, app, uiPt(32), "id:chat-header-more")
+			checkHeaderTargets(t, app, a.uiPt(32), "id:chat-header-more")
 			// Folded popovers keep a disabled anchor over overflow. Tap the
 			// outer edge and verify that the menu still owns the whole target.
-			app.Touch("id:chat-header-more", core.Point{X: 1, Y: uiPt(32) / 2}).Lift()
+			app.Touch("id:chat-header-more", core.Point{X: 1, Y: a.uiPt(32) / 2}).Lift()
 			app.Settle()
 			app.Press("role:menu >> label:Jump to date")
 			app.Settle()
@@ -75,7 +75,7 @@ func TestChatHeaderLargeText(t *testing.T) {
 	env.FontScale = 2
 	app.SetEnvironment(env)
 	app.Settle()
-	checkHeaderTargets(t, app, uiPt(32), "id:chat-header-more")
+	checkHeaderTargets(t, app, a.uiPt(32), "id:chat-header-more")
 	title := app.Find("id:chat-header >> label:Room details").WindowFrame()
 	line := app.Find(name).WindowFrame()
 	topic := app.Find("id:chat-header >> text:Topic").WindowFrame()

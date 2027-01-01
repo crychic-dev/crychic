@@ -90,7 +90,7 @@ func (a *App) initCalls(cx *core.Scope) {
 	a.callLayout = core.NewSignal(cx, callLayoutAuto)
 	a.callPinnedTile = core.NewSignal(cx, "")
 	a.callPrimaryStream = a.newPrimaryCallStream(cx)
-	a.callStageHeight = core.NewSignal(cx, uiPt(defaultAudioStageHeight))
+	a.callStageHeight = core.NewSignal(cx, uiPt(cx, defaultAudioStageHeight))
 	a.callStageHeightCustom = core.NewSignal(cx, false)
 	a.callMutedInvites = core.NewSignalFunc(cx, map[id.EventID]bool(nil), maps.Equal[map[id.EventID]bool, map[id.EventID]bool])
 	core.Watch(cx, func() bool { return a.callPrefs.Get().SilentCallCues }, func(silent bool) { a.calls.SetCues(!silent) })
@@ -285,9 +285,9 @@ func (a *App) togglePinCallTile(tileID string) {
 func (a *App) defaultStageHeightForActiveCall() core.Points {
 	// Spotlight needs space for the filmstrip even when the pinned member is audio-only.
 	if a.activeCall.Get().HasVideoStreams() || a.callPinnedTile.Get() != "" || a.callLayout.Get() == callLayoutSpotlight {
-		return uiPt(defaultMediaStageHeight)
+		return a.uiPt(defaultMediaStageHeight)
 	}
-	return uiPt(defaultAudioStageHeight)
+	return a.uiPt(defaultAudioStageHeight)
 }
 
 func (a *App) clampedCallStageHeight(cx *core.Scope) core.Points {
@@ -295,14 +295,14 @@ func (a *App) clampedCallStageHeight(cx *core.Scope) core.Points {
 	if a.callStageHeightCustom != nil && a.callStageHeightCustom.Get() && a.callStageHeight != nil {
 		h = a.callStageHeight.Get()
 	}
-	maxH := uiPt(maxCallStageHeight)
+	maxH := uiPt(cx, maxCallStageHeight)
 	if winH := cx.Env().Window().Height; winH > 0 {
-		if limit := winH * 0.68; limit >= uiPt(minCallStageHeight) && limit < maxH {
+		if limit := winH * 0.68; limit >= uiPt(cx, minCallStageHeight) && limit < maxH {
 			maxH = limit
 		}
 	}
-	if h < uiPt(minCallStageHeight) {
-		return uiPt(minCallStageHeight)
+	if h < uiPt(cx, minCallStageHeight) {
+		return uiPt(cx, minCallStageHeight)
 	}
 	if h > maxH {
 		return maxH
@@ -314,14 +314,14 @@ func (a *App) setCallStageHeight(cx *core.Scope, next core.Points) {
 	if a.callStageHeight == nil {
 		return
 	}
-	maxH := uiPt(maxCallStageHeight)
+	maxH := uiPt(cx, maxCallStageHeight)
 	if winH := cx.Env().Window().Height; winH > 0 {
-		if limit := winH * 0.68; limit >= uiPt(minCallStageHeight) && limit < maxH {
+		if limit := winH * 0.68; limit >= uiPt(cx, minCallStageHeight) && limit < maxH {
 			maxH = limit
 		}
 	}
-	if next < uiPt(minCallStageHeight) {
-		next = uiPt(minCallStageHeight)
+	if next < uiPt(cx, minCallStageHeight) {
+		next = uiPt(cx, minCallStageHeight)
 	}
 	if next > maxH {
 		next = maxH

@@ -98,16 +98,16 @@ func presentSourceList[T any, D any](a *App, key string, initial *T, spec source
 				}
 				return ""
 			},
-			Width:  uiPt(480),
-			Height: uiPt(560),
+			Width:  uiPt(cx, 480),
+			Height: uiPt(cx, 560),
 			Body: []core.Node{
 				core.Show{
 					When: func() bool { return data.Get() != nil && len(items.Get()) > 0 },
 					Then: func(cx *core.Scope) core.Node {
 						return core.List{
 							TestID:        testID,
-							Style:         core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Padding: edgesXY(uiPt(10), uiPt(8))},
-							EstimatedSize: uiPt(48),
+							Style:         core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Padding: edgesXY(uiPt(cx, 10), uiPt(cx, 8))},
+							EstimatedSize: uiPt(cx, 48),
 							Count:         func() int { return len(items.Get()) },
 							Key: func(i int) any {
 								if it, ok := itemAt(i); ok {
@@ -126,14 +126,14 @@ func presentSourceList[T any, D any](a *App, key string, initial *T, spec source
 					},
 					Else: func(cx *core.Scope) core.Node {
 						return core.View{
-							Style: core.Style{Padding: core.All(uiPt(32)), AlignItems: core.AlignCenter},
+							Style: core.Style{Padding: core.All(uiPt(cx, 32)), AlignItems: core.AlignCenter},
 							Children: []core.Node{
 								core.Show{
 									When: func() bool { return loadErr.Get() != "" },
 									Then: func(cx *core.Scope) core.Node {
 										return core.Text{
 											ContentFunc: loadErr.Get,
-											Style:       core.Style{FontSize: uiPt(13), Color: theme.ColorDanger},
+											Style:       core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorDanger},
 										}
 									},
 									Else: func(cx *core.Scope) core.Node {
@@ -144,7 +144,7 @@ func presentSourceList[T any, D any](a *App, key string, initial *T, spec source
 												}
 												return ""
 											},
-											Style: core.Style{FontSize: uiPt(13), Color: theme.ColorTextMuted},
+											Style: core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextMuted},
 										}
 									},
 								},
@@ -174,9 +174,9 @@ func (a *App) sourceListRow(item func() sourceListItem) core.Node {
 			st := core.Style{
 				Direction:    core.Row,
 				AlignItems:   core.AlignCenter,
-				Gap:          uiPt(10),
-				Padding:      edgesXY(uiPt(10), uiPt(7)),
-				CornerRadius: uiPt(8),
+				Gap:          a.uiPt(10),
+				Padding:      edgesXY(a.uiPt(10), a.uiPt(7)),
+				CornerRadius: a.uiPt(8),
 			}
 			if item().Open != nil {
 				st.Hover = &core.Style{Background: theme.ColorHover}
@@ -186,13 +186,13 @@ func (a *App) sourceListRow(item func() sourceListItem) core.Node {
 		},
 		Children: []core.Node{
 			core.View{
-				Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0), MinWidth: core.Pt(0), Gap: uiPt(2)},
+				Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0), MinWidth: core.Pt(0), Gap: a.uiPt(2)},
 				Children: []core.Node{
 					core.Text{
 						ContentFunc: func() string { return item().Title },
 						MaxLines:    1,
 						StyleFunc: func() core.Style {
-							return core.Style{FontFamily: a.effectiveMonoFontFamily(), FontSize: uiPt(13), Color: theme.ColorText}
+							return core.Style{FontFamily: a.effectiveMonoFontFamily(), FontSize: a.uiPt(13), Color: theme.ColorText}
 						},
 					},
 					core.Text{
@@ -202,7 +202,7 @@ func (a *App) sourceListRow(item func() sourceListItem) core.Node {
 							if item().Subtitle == "" {
 								return core.Style{Display: core.DisplayNone}
 							}
-							return core.Style{FontFamily: a.effectiveMonoFontFamily(), FontSize: uiPt(12), Color: theme.ColorTextMuted}
+							return core.Style{FontFamily: a.effectiveMonoFontFamily(), FontSize: a.uiPt(12), Color: theme.ColorTextMuted}
 						},
 					},
 				},
@@ -213,7 +213,7 @@ func (a *App) sourceListRow(item func() sourceListItem) core.Node {
 					if item().Open == nil {
 						return core.Style{Display: core.DisplayNone}
 					}
-					return core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary, FlexShrink: core.NoShrink}
+					return core.Style{FontSize: a.uiPt(15), Color: theme.ColorTextSecondary, FlexShrink: core.NoShrink}
 				},
 			},
 		},

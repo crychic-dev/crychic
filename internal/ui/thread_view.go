@@ -104,17 +104,17 @@ func (a *App) threadPage(cx *core.Scope, chat *core.Ref) core.Node {
 		Children: []core.Node{
 			core.View{
 				StyleFunc: func() core.Style {
-					padLeft := uiPt(headerBackInset)
+					padLeft := uiPt(cx, headerBackInset)
 					if a.verticalBar.holdsBack() {
-						padLeft = uiPt(16)
+						padLeft = uiPt(cx, 16)
 					}
 					return core.Style{
-						Height:      core.Pt(uiPt(headerBarHeight)),
+						Height:      core.Pt(uiPt(cx, headerBarHeight)),
 						FlexShrink:  core.NoShrink,
 						Direction:   core.Row,
 						AlignItems:  core.AlignCenter,
-						Gap:         uiPt(8),
-						Padding:     core.Edges{Left: padLeft, Right: uiPt(16)},
+						Gap:         uiPt(cx, 8),
+						Padding:     core.Edges{Left: padLeft, Right: uiPt(cx, 16)},
 						Borders:     core.Edges{Bottom: 1},
 						BorderColor: theme.ColorHairline,
 					}
@@ -171,7 +171,7 @@ func (a *App) threadPaneBody(cx *core.Scope) core.Node {
 		return rows[i]
 	}
 	thread := core.NewMemo(cx, a.openThreadStatus)
-	bottomThreshold := uiPt(48)
+	bottomThreshold := uiPt(cx, 48)
 	nearBottom := core.NewSignal(cx, true)
 	motion := core.NewSignal(cx, chatMotionMask(0))
 	motionHeld := func() bool { return motion.Get() != 0 }
@@ -295,7 +295,7 @@ func (a *App) threadPaneBody(cx *core.Scope) core.Node {
 						TestID:        "thread-timeline-scroll",
 						Behavior:      timelineScrollBehavior(cx),
 						Ref:           scrollRef,
-						EstimatedSize: uiPt(56),
+						EstimatedSize: uiPt(cx, 56),
 						MaxCells:      chatSpareCells,
 						Count:         func() int { return timeline.Get().Len() },
 						Key:           func(i int) any { return rowAt(i).Key },
@@ -309,7 +309,7 @@ func (a *App) threadPaneBody(cx *core.Scope) core.Node {
 								FlexShrink: core.Shrink(1),
 								FlexBasis:  core.Pt(0),
 								MinHeight:  core.Pt(0),
-								Padding:    core.Edges{Top: uiPt(8), Bottom: uiPt(8)},
+								Padding:    core.Edges{Top: uiPt(cx, 8), Bottom: uiPt(cx, 8)},
 								FontFamily: a.effectiveChatFontFamily(),
 							}
 						},
@@ -317,8 +317,8 @@ func (a *App) threadPaneBody(cx *core.Scope) core.Node {
 							When: func() bool { return thread.Get().loadingOlder },
 							Then: func(cx *core.Scope) core.Node {
 								return core.View{
-									Style:    core.Style{AlignItems: core.AlignCenter, Padding: edgesXY(0, uiPt(8))},
-									Children: []core.Node{nsui.Spinner{Size: uiPt(16), LineWidth: uiPt(2), Tint: func() core.Color { return a.roles().TextMuted }}},
+									Style:    core.Style{AlignItems: core.AlignCenter, Padding: edgesXY(0, uiPt(cx, 8))},
+									Children: []core.Node{nsui.Spinner{Size: uiPt(cx, 16), LineWidth: uiPt(cx, 2), Tint: func() core.Color { return a.roles().TextMuted }}},
 								}
 							},
 						},
@@ -334,7 +334,7 @@ func (a *App) threadPaneBody(cx *core.Scope) core.Node {
 						OnScroll: func(ev core.ScrollEvent) {
 							nearBottom.Set(ev.ContentSize.Height-ev.Offset.Y-ev.Size.Height < bottomThreshold)
 							markRead(a.selectedRoom.GetUntracked(), a.threadRoot.GetUntracked(), timeline.GetUntracked().Source.Raw)
-							if ev.Offset.Y < uiPt(200) {
+							if ev.Offset.Y < uiPt(cx, 200) {
 								loadOlder()
 							}
 						},
@@ -379,10 +379,10 @@ func (a *App) threadListCell(
 	bodyY := core.NewSignal(cx, padTop)
 	avatarTop := func() core.Points {
 		marginTop, _ := a.messageRowHeadSpacing()
-		return marginTop + bodyY.Get() + uiPt(messageAvatarMarginTop)
+		return marginTop + bodyY.Get() + uiPt(cx, messageAvatarMarginTop)
 	}
 	leftInset := func() core.Points {
-		left, _ := chatTimelinePad(viewportW.Get())
+		left, _ := chatTimelinePad(uiScale(cx), viewportW.Get())
 		return left
 	}
 	return core.View{

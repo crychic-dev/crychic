@@ -18,9 +18,9 @@ func (a *App) serverRow(cx *core.Scope, serverName string) core.Node {
 	return a.adwMonoActionRowFunc(cx,
 		func() string { return locales.DetailsServer(cx) },
 		func() string { return serverName },
-		adwRowTrailingIcon(core.Icon{
+		adwRowTrailingIcon(cx, core.Icon{
 			SVG:   lucide.ChevronRight(),
-			Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary},
+			Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
 		}),
 		func() { a.openServerDetails(serverName) },
 	)
@@ -55,8 +55,8 @@ func (a *App) openServerDetails(serverName string) {
 		})
 		return adwPopupSpec{
 			TitleFunc:        target,
-			Width:            uiPt(560),
-			Height:           uiPt(640),
+			Width:            uiPt(cx, 560),
+			Height:           uiPt(cx, 640),
 			MobileFullScreen: true,
 			HeaderExtra: []core.Node{
 				core.Show{
@@ -64,15 +64,15 @@ func (a *App) openServerDetails(serverName string) {
 					Then: func(cx *core.Scope) core.Node {
 						return core.View{
 							Style: core.Style{
-								Width:          core.Pt(uiPt(32)),
-								Height:         core.Pt(uiPt(32)),
+								Width:          core.Pt(uiPt(cx, 32)),
+								Height:         core.Pt(uiPt(cx, 32)),
 								AlignItems:     core.AlignCenter,
 								JustifyContent: core.JustifyCenter,
 							},
 							Children: []core.Node{
 								nsui.Spinner{
-									Size:      uiPt(15),
-									LineWidth: uiPt(2),
+									Size:      uiPt(cx, 15),
+									LineWidth: uiPt(cx, 2),
 									Tint:      func() core.Color { return a.roles().TextSecondary },
 								},
 							},

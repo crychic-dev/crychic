@@ -189,7 +189,7 @@ func (a *App) openForwardDialog(initial *forwardRequest) {
 							Children: []core.Node{
 								core.Icon{
 									SVG:   lucide.Palette(),
-									Style: core.Style{FontSize: uiPt(16), FlexShrink: core.NoShrink, Color: theme.ColorTextSecondary},
+									Style: core.Style{FontSize: uiPt(cx, 16), FlexShrink: core.NoShrink, Color: theme.ColorTextSecondary},
 								},
 								core.View{
 									Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 1},
@@ -198,13 +198,13 @@ func (a *App) openForwardDialog(initial *forwardRequest) {
 											ContentFunc:   func() string { return file().Subtitle },
 											MaxLines:      1,
 											EllipsizeMode: core.EllipsizeTail,
-											Style:         core.Style{FontSize: uiPt(13), FontWeight: core.FontWeightMedium, Color: theme.ColorText},
+											Style:         core.Style{FontSize: uiPt(cx, 13), FontWeight: core.FontWeightMedium, Color: theme.ColorText},
 										},
 										core.Text{
 											ContentFunc:   func() string { return file().Name },
 											MaxLines:      1,
 											EllipsizeMode: core.EllipsizeTail,
-											Style:         core.Style{FontSize: uiPt(12), Color: theme.ColorTextMuted},
+											Style:         core.Style{FontSize: uiPt(cx, 12), Color: theme.ColorTextMuted},
 										},
 									},
 								},
@@ -246,9 +246,9 @@ func (a *App) openForwardDialog(initial *forwardRequest) {
 									},
 									1,
 									func() core.Style {
-										return core.Style{FlexGrow: 1, MinWidth: core.Pt(0), FontSize: uiPt(12.5), Color: a.roles().TextMuted}
+										return core.Style{FlexGrow: 1, MinWidth: core.Pt(0), FontSize: uiPt(cx, 12.5), Color: a.roles().TextMuted}
 									},
-									uiPt(16),
+									uiPt(cx, 16),
 								),
 							},
 						}

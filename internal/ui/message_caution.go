@@ -52,7 +52,7 @@ func messageCautions(m *state.Message) matrix.Caution {
 }
 
 // cautionsHeight is the height the cautions of m take above its text.
-func cautionsHeight(m *state.Message, textScale float32) core.Points {
+func cautionsHeight(windowScale float32, m *state.Message, textScale float32) core.Points {
 	c := messageCautions(m)
 	n := 0
 	for ; c != 0; c &= c - 1 {
@@ -61,7 +61,7 @@ func cautionsHeight(m *state.Message, textScale float32) core.Points {
 	if n == 0 {
 		return 0
 	}
-	return core.Points(n)*scalePt(uiPt(cautionLineHeight), textScale) + uiPt(cautionGap)
+	return core.Points(n)*messagePt(windowScale, cautionLineHeight, textScale) + scalePt(cautionGap, windowScale)
 }
 
 // cautionContrast is the least contrast of caution lines with the view:
@@ -90,19 +90,19 @@ func (a *App) messageCautionsNode(cx *core.Scope, msgAt func() *state.Message) c
 				if cautions.Get()&kind == 0 {
 					return core.Style{Display: core.DisplayNone}
 				}
-				return core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(6), MinHeight: core.Pt(a.chatTextPt(uiPt(cautionLineHeight)))}
+				return core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 6), MinHeight: core.Pt(a.chatTextPt(uiPt(cx, cautionLineHeight)))}
 			},
 			Children: []core.Node{
 				core.Icon{
 					SVG: lucide.TriangleAlert(),
 					StyleFunc: func() core.Style {
-						return core.Style{FontSize: uiPt(13), Color: a.cautionColor(), FlexShrink: core.NoShrink}
+						return core.Style{FontSize: uiPt(cx, 13), Color: a.cautionColor(), FlexShrink: core.NoShrink}
 					},
 				},
 				core.Text{
 					ContentFunc: label,
 					StyleFunc: func() core.Style {
-						return core.Style{FontSize: a.chatTextPt(uiPt(12.5)), LineHeight: a.chatTextPt(uiPt(cautionLineHeight)), Color: a.cautionColor(),
+						return core.Style{FontSize: a.chatTextPt(uiPt(cx, 12.5)), LineHeight: a.chatTextPt(uiPt(cx, cautionLineHeight)), Color: a.cautionColor(),
 							FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}
 					},
 				},
@@ -115,7 +115,7 @@ func (a *App) messageCautionsNode(cx *core.Scope, msgAt func() *state.Message) c
 			if cautions.Get() == 0 {
 				return core.Style{Display: core.DisplayNone}
 			}
-			return core.Style{Margin: core.Edges{Bottom: uiPt(cautionGap)}}
+			return core.Style{Margin: core.Edges{Bottom: uiPt(cx, cautionGap)}}
 		},
 		Children: []core.Node{
 			line(matrix.CautionDisguisedLink, func() string { return locales.For(cx).MsgCautionDisguisedLink() }),
@@ -174,23 +174,23 @@ func (a *App) openLinkConfirm(initial linkConfirm) {
 		}
 		return adwPopupSpec{
 			TitleFunc: func() string { return locales.LinkConfirmTitle(cx) },
-			Width:     uiPt(380),
+			Width:     uiPt(cx, 380),
 			Body: []core.Node{
 				core.View{
-					Style: core.Style{Padding: core.All(uiPt(16)), Gap: uiPt(10)},
+					Style: core.Style{Padding: core.All(uiPt(cx, 16)), Gap: uiPt(cx, 10)},
 					Children: []core.Node{
 						core.Text{
 							ContentFunc: func() string {
 								t := target()
 								return locales.LinkConfirmBody(cx, truncateRunes(t.Shown, 64))
 							},
-							Style: core.Style{FontSize: uiPt(13.5), LineHeight: uiPt(20), Color: theme.ColorText},
+							Style: core.Style{FontSize: uiPt(cx, 13.5), LineHeight: uiPt(cx, 20), Color: theme.ColorText},
 						},
 						core.Text{
 							ContentFunc: func() string { return truncateRunes(target().URL, 200) },
 							Selectable:  core.SelectableOn,
 							StyleFunc: func() core.Style {
-								return core.Style{FontFamily: a.effectiveMonoFontFamily(), FontSize: uiPt(12.5), LineHeight: uiPt(18), Color: a.roles().TextSecondary}
+								return core.Style{FontFamily: a.effectiveMonoFontFamily(), FontSize: uiPt(cx, 12.5), LineHeight: uiPt(cx, 18), Color: a.roles().TextSecondary}
 							},
 						},
 					},

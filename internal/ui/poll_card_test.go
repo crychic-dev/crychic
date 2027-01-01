@@ -123,7 +123,7 @@ func TestPollCardReservesItsHeight(t *testing.T) {
 	}
 	measured := cards[0].Bounds().Size.Height
 	width := core.Points(600)
-	estimate := pollCardHeight(poll, width, 1) - 6 // minus the card's margins
+	estimate := pollCardHeight(1, poll, width, 1) - 6 // minus the card's margins
 	if math.Abs(float64(estimate-core.Points(measured))) > 12 {
 		t.Fatalf("estimated card height %v, measured %v", estimate, measured)
 	}

@@ -18,20 +18,19 @@ import (
 )
 
 func TestChatScaleMedia(t *testing.T) {
-	resetUIScale(t)
 	for _, tc := range []struct {
 		scale       float32
 		sticker     bool
 		avail, w, h core.Points
 	}{
-		{0.5, false, 0, 180, 135}, {1, false, 0, 360, 270}, {2, false, 0, 720, 540}, {2, true, 0, 360, 270}, {2, false, messageContentWidth(316), 240, 180}, {2, true, 40, 40, 30},
+		{0.5, false, 0, 180, 135}, {1, false, 0, 360, 270}, {2, false, 0, 720, 540}, {2, true, 0, 360, 270}, {2, false, messageContentWidth(1, 316), 240, 180}, {2, true, 40, 40, 30},
 	} {
-		w, h := inlineImageBoxSizeScaled(800, 600, tc.sticker, tc.scale, tc.avail)
+		w, h := inlineImageBoxSizeScaled(1, 800, 600, tc.sticker, tc.scale, tc.avail)
 		if w != tc.w || h != tc.h {
 			t.Errorf("%+v: got %v x %v", tc, w, h)
 		}
 	}
-	if w, h := inlineImageBoxSizeScaled(20, 15, false, 0.5, 0); w != 40 || h != 30 {
+	if w, h := inlineImageBoxSizeScaled(1, 20, 15, false, 0.5, 0); w != 40 || h != 30 {
 		t.Fatalf("small image: %v x %v", w, h)
 	}
 	items := []state.MediaItem{{Type: "m.image"}, {Type: "m.video"}, {Type: "m.file"}}
@@ -41,21 +40,20 @@ func TestChatScaleMedia(t *testing.T) {
 	}{
 		{1, 1, 0, 420, 132, 54}, {2, 1.5, 210, 210, 66, 81}, {0.5, 0.75, 500, 210, 66, 54}, {2, 1, 0, 840, 264, 54},
 	} {
-		m := galleryLayoutMetrics(tc.image, tc.text, tc.avail)
-		if m.width != tc.width || m.tileH != tc.tile || galleryHeight(items, m) != tc.tile+tc.file+2*galleryGap {
+		m := galleryLayoutMetrics(1, tc.image, tc.text, tc.avail)
+		if m.width != tc.width || m.tileH != tc.tile || galleryHeight(1, items, m) != tc.tile+tc.file+2*galleryGap {
 			t.Errorf("%+v: got %+v", tc, m)
 		}
 	}
 }
 
 func TestChatScaleComposer(t *testing.T) {
-	resetUIScale(t)
 	for _, tc := range []struct {
 		scale                       float32
 		line, single, double, limit core.Points
 	}{{0.75, 15, 27, 42, 120}, {1, 20, 32, 52, 160}, {1.5, 30, 42, 72, 240}} {
 		for content, want := range map[core.Points]core.Points{tc.line * 1.4: tc.single, tc.line * 2: tc.double, 500: tc.limit} {
-			if got := composerHeightForContentScaled(content, tc.scale); got != want {
+			if got := composerHeightForContentScaled(1, content, tc.scale); got != want {
 				t.Errorf("scale %v, content %v: got %v, want %v", tc.scale, content, got, want)
 			}
 		}

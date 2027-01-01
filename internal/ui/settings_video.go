@@ -104,7 +104,7 @@ func (s *settingsState) cameraPreview(cx *core.Scope) core.Node {
 					TestID:     "camera-preview",
 					SourceFunc: func() core.ImageSource { return core.ImageSource{Pixels: frame.Get(), Frozen: true} },
 					ResizeMode: core.Contain,
-					Style:      core.Style{Width: core.Pct(100), Height: core.Pt(uiPt(180))},
+					Style:      core.Style{Width: core.Pct(100), Height: core.Pt(uiPt(cx, 180))},
 				}
 			})
 		}},

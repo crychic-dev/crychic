@@ -115,11 +115,11 @@ func TestComposerBottomPaddingMatchesKeyboardGapOnMobile(t *testing.T) {
 		{core.OSIOS, composerKeyboardGap},
 	} {
 		t.Run(string(tc.os), func(t *testing.T) {
-			_, _, app, _ := newRoomOpenTestAppWith(t, nsgotest.Environment(core.Environment{OS: tc.os}))
+			a, _, app, _ := newRoomOpenTestAppWith(t, nsgotest.Environment(core.Environment{OS: tc.os}))
 			app.Advance(0)
 			composer := app.Find("id:chat-composer")
 			card := composer.Children[0].Frame
-			if got, want := composer.Frame.Size.Height-card.Origin.Y-card.Size.Height, uiPt(tc.gap); got != want {
+			if got, want := composer.Frame.Size.Height-card.Origin.Y-card.Size.Height, a.uiPt(tc.gap); got != want {
 				t.Errorf("composer bottom padding = %v, want %v", got, want)
 			}
 		})

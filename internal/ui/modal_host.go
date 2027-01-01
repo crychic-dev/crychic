@@ -398,15 +398,15 @@ func presentActionPopup[T any](
 
 		width := spec.Width
 		if width == 0 {
-			width = uiPt(400)
+			width = uiPt(cx, 400)
 		}
 		pad := spec.Padding
 		if pad == (core.Edges{}) {
-			pad = core.All(uiPt(16))
+			pad = core.All(uiPt(cx, 16))
 		}
 		gap := spec.Gap
 		if gap == 0 {
-			gap = uiPt(10)
+			gap = uiPt(cx, 10)
 		}
 		bodyChildren := make([]core.Node, 0, len(spec.Body)+1)
 		bodyChildren = append(bodyChildren, spec.Body...)

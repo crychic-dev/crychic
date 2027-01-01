@@ -40,12 +40,12 @@ func (s *settingsState) interfacePage(cx *core.Scope) core.Node {
 		},
 	}
 	return core.View{
-		Style: core.Style{Padding: core.Edges{Left: uiPt(20), Top: uiPt(4), Right: uiPt(20), Bottom: uiPt(20)}, Gap: uiPt(18)},
+		Style: core.Style{Padding: core.Edges{Left: uiPt(cx, 20), Top: uiPt(cx, 4), Right: uiPt(cx, 20), Bottom: uiPt(cx, 20)}, Gap: uiPt(cx, 18)},
 		Children: []core.Node{
 			s.app.adwPreferencesGroupFunc(cx, func() string { return locales.AppearanceMode(cx) }, nil,
 				s.app.lockable(cx, "appearance.style", nil, activeToggleLabel(styleOptions),
 					core.View{
-						Style:    core.Style{Padding: edgesXY(uiPt(14), uiPt(12))},
+						Style:    core.Style{Padding: edgesXY(uiPt(cx, 14), uiPt(cx, 12))},
 						Children: []core.Node{s.app.adwToggleGroup(cx, styleOptions...)},
 					},
 				),
@@ -110,9 +110,9 @@ func (s *settingsState) interfaceScaleSection(cx *core.Scope) core.Node {
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifySpaceBetween,
 			Width:          core.Pct(100),
-			MinHeight:      core.Pt(uiPt(48)),
-			Padding:        edgesXY(uiPt(14), uiPt(10)),
-			Gap:            uiPt(12),
+			MinHeight:      core.Pt(uiPt(cx, 48)),
+			Padding:        edgesXY(uiPt(cx, 14), uiPt(cx, 10)),
+			Gap:            uiPt(cx, 12),
 			Hover:          &core.Style{Background: theme.ColorHover},
 			Active:         &core.Style{Background: theme.ColorActive},
 		},
@@ -120,11 +120,11 @@ func (s *settingsState) interfaceScaleSection(cx *core.Scope) core.Node {
 			core.Text{
 				ContentFunc: value,
 				MaxLines:    1,
-				Style:       core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FontSize: uiPt(14), FontWeight: core.FontWeightMedium, FontVariant: core.FontTabularNums, Color: theme.ColorText},
+				Style:       core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FontSize: uiPt(cx, 14), FontWeight: core.FontWeightMedium, FontVariant: core.FontTabularNums, Color: theme.ColorText},
 			},
 			core.Icon{
 				SVG:   lucide.ChevronDown(),
-				Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary, FlexShrink: core.NoShrink},
+				Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary, FlexShrink: core.NoShrink},
 			},
 		},
 	}
@@ -174,9 +174,9 @@ func (s *settingsState) generalPage(cx *core.Scope) core.Node {
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifySpaceBetween,
 			Width:          core.Pct(100),
-			MinHeight:      core.Pt(uiPt(48)),
-			Padding:        edgesXY(uiPt(14), uiPt(10)),
-			Gap:            uiPt(12),
+			MinHeight:      core.Pt(uiPt(cx, 48)),
+			Padding:        edgesXY(uiPt(cx, 14), uiPt(cx, 10)),
+			Gap:            uiPt(cx, 12),
 			Hover:          &core.Style{Background: theme.ColorHover},
 			Active:         &core.Style{Background: theme.ColorActive},
 		},
@@ -187,14 +187,14 @@ func (s *settingsState) generalPage(cx *core.Scope) core.Node {
 				Style: core.Style{
 					FlexGrow:   1,
 					FlexShrink: core.Shrink(1),
-					FontSize:   uiPt(14),
+					FontSize:   uiPt(cx, 14),
 					FontWeight: core.FontWeightMedium,
 					Color:      theme.ColorText,
 				},
 			},
 			core.Icon{
 				SVG:   lucide.ChevronDown(),
-				Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary, FlexShrink: core.NoShrink},
+				Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary, FlexShrink: core.NoShrink},
 			},
 		},
 	}
@@ -249,7 +249,7 @@ func (s *settingsState) generalPage(cx *core.Scope) core.Node {
 		},
 	}
 	return core.View{
-		Style: core.Style{Padding: core.Edges{Left: uiPt(20), Top: uiPt(4), Right: uiPt(20), Bottom: uiPt(20)}, Gap: uiPt(18)},
+		Style: core.Style{Padding: core.Edges{Left: uiPt(cx, 20), Top: uiPt(cx, 4), Right: uiPt(cx, 20), Bottom: uiPt(cx, 20)}, Gap: uiPt(cx, 18)},
 		Children: []core.Node{
 			s.app.adwPreferencesGroupFunc(cx, func() string { return locales.Language(cx) }, nil,
 				s.app.lockable(cx, "appearance.language", nil,
@@ -268,9 +268,9 @@ func (s *settingsState) generalPage(cx *core.Scope) core.Node {
 						cx,
 						func() string { return locales.TranslationTitle(cx) },
 						func() string { return s.translationSummary(cx) },
-						adwRowTrailingIcon(core.Icon{
+						adwRowTrailingIcon(cx, core.Icon{
 							SVG:   lucide.ChevronRight(),
-							Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary},
+							Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
 						}),
 						func() { s.pushSubpage("translation") },
 					),
@@ -281,9 +281,9 @@ func (s *settingsState) generalPage(cx *core.Scope) core.Node {
 						cx,
 						func() string { return locales.TranscriptionTitle(cx) },
 						func() string { return s.transcriptionSummary(cx) },
-						adwRowTrailingIcon(core.Icon{
+						adwRowTrailingIcon(cx, core.Icon{
 							SVG:   lucide.ChevronRight(),
-							Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary},
+							Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
 						}),
 						func() { s.pushSubpage("transcription") },
 					),
@@ -446,7 +446,7 @@ func (s *settingsState) searchServersGroup(cx *core.Scope) core.Node {
 		})
 	}
 	return core.View{
-		Style: core.Style{Gap: uiPt(6)},
+		Style: core.Style{Gap: uiPt(cx, 6)},
 		Children: []core.Node{
 			core.Dynamic(func(grpCx *core.Scope) core.Node {
 				servers := serverList.Get()
@@ -518,11 +518,11 @@ func (s *settingsState) chatSliderRow(
 	reset.Role = core.RoleButton
 	reset.Disabled = func() bool { return value() == def }
 	return a.lockable(cx, key, title, func() string { return format(float64(value())) }, a.settingsAnchor(cx, title, core.View{
-		Style: core.Style{Padding: edgesXY(uiPt(14), uiPt(8))},
+		Style: core.Style{Padding: edgesXY(uiPt(cx, 14), uiPt(cx, 8))},
 		Children: []core.Node{
-			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(6)}, Children: []core.Node{
-				core.Text{ContentFunc: title, Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), FontSize: uiPt(13.5), FontWeight: core.FontWeightMedium, Color: theme.ColorText}},
-				core.Text{ContentFunc: func() string { return format(float64(value())) }, Style: core.Style{MinWidth: core.Pt(uiPt(44)), TextAlign: core.TextAlignRight, FontSize: uiPt(13.5), FontVariant: core.FontTabularNums, Color: theme.ColorTextSecondary}},
+			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 6)}, Children: []core.Node{
+				core.Text{ContentFunc: title, Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), FontSize: uiPt(cx, 13.5), FontWeight: core.FontWeightMedium, Color: theme.ColorText}},
+				core.Text{ContentFunc: func() string { return format(float64(value())) }, Style: core.Style{MinWidth: core.Pt(uiPt(cx, 44)), TextAlign: core.TextAlignRight, FontSize: uiPt(cx, 13.5), FontVariant: core.FontTabularNums, Color: theme.ColorTextSecondary}},
 				reset,
 			}},
 			nsui.Slider{

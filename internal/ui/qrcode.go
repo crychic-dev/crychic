@@ -119,7 +119,7 @@ func (a *App) qrCodeView(cx *core.Scope, data []byte, label func() string, maxSi
 	if err != nil {
 		return core.Text{
 			ContentFunc: func() string { return locales.QrCodeUnavailable(cx) },
-			Style:       core.Style{FontSize: uiPt(13.5), Color: theme.ColorDanger, TextAlign: core.TextAlignCenter},
+			Style:       core.Style{FontSize: uiPt(cx, 13.5), Color: theme.ColorDanger, TextAlign: core.TextAlignCenter},
 		}
 	}
 	avatarModules := 0
@@ -129,7 +129,7 @@ func (a *App) qrCodeView(cx *core.Scope, data []byte, label func() string, maxSi
 	n := code.GetWidth()
 	cellSize := func(width core.Points) int { return max(1, int(width)/(n+2*qrQuietZone)) }
 	if share == nil {
-		return qrCard(code, label, cellSize(maxSide), false, nil)
+		return qrCard(cx, code, label, cellSize(maxSide), false, nil)
 	}
 	return core.LayoutBuilder{
 		Style: core.Style{Width: core.Pct(100)},
@@ -143,16 +143,16 @@ func (a *App) qrCodeView(cx *core.Scope, data []byte, label func() string, maxSi
 						func() id.ContentURIString { return share.MXC },
 						func() string { return share.Abbr },
 						func() int { return share.ColorIndex },
-						size, uiPt(999), size*2/5,
+						size, uiPt(cx, 999), size*2/5,
 					)
 				}
-				return qrCard(code, label, cell.Get(), true, avatar)
+				return qrCard(cx, code, label, cell.Get(), true, avatar)
 			})
 		},
 	}
 }
 
-func qrCard(code *gozxing.BitMatrix, label func() string, cell int, rounded bool, avatar core.Node) core.Node {
+func qrCard(cx *core.Scope, code *gozxing.BitMatrix, label func() string, cell int, rounded bool, avatar core.Node) core.Node {
 	side := core.Points(cell * code.GetWidth())
 	children := []core.Node{
 		core.Canvas{
@@ -174,7 +174,7 @@ func qrCard(code *gozxing.BitMatrix, label func() string, cell int, rounded bool
 		Style: core.Style{
 			AlignSelf:    core.AlignCenter,
 			Padding:      core.All(core.Points(cell * qrQuietZone)),
-			CornerRadius: uiPt(12),
+			CornerRadius: uiPt(cx, 12),
 			Background:   core.RGBA(0xffffff, 1),
 			BorderWidth:  1,
 			BorderColor:  theme.ColorBorder,

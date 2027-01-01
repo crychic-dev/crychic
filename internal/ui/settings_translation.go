@@ -149,7 +149,7 @@ func (s *settingsState) translationPage(cx *core.Scope) core.Node {
 	}
 
 	return core.View{
-		Style: core.Style{Padding: core.Edges{Left: uiPt(20), Top: uiPt(4), Right: uiPt(20), Bottom: uiPt(20)}, Gap: uiPt(18)},
+		Style: core.Style{Padding: core.Edges{Left: uiPt(cx, 20), Top: uiPt(cx, 4), Right: uiPt(cx, 20), Bottom: uiPt(cx, 20)}, Gap: uiPt(cx, 18)},
 		Children: []core.Node{
 			a.adwPreferencesGroupFunc(cx, nil, nil,
 				core.View{
@@ -197,9 +197,9 @@ func (s *settingsState) translationPage(cx *core.Scope) core.Node {
 										a.adwActionRowFunc(optCx,
 											func() string { return locales.TranslationService(optCx) },
 											func() string { return a.translationServiceSummary(optCx) },
-											adwRowTrailingIcon(core.Icon{
+											adwRowTrailingIcon(optCx, core.Icon{
 												SVG:   lucide.ChevronRight(),
-												Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary},
+												Style: core.Style{FontSize: uiPt(optCx, 15), Color: theme.ColorTextSecondary},
 											}),
 											func() { s.pushSubpage("translation-service") },
 										),
@@ -251,7 +251,7 @@ func (s *settingsState) translationServicePage(cx *core.Scope) core.Node {
 		Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0)},
 		Children: []core.Node{
 			core.View{
-				Style: core.Style{Padding: core.Edges{Left: uiPt(20), Top: uiPt(4), Right: uiPt(20), Bottom: uiPt(20)}, Gap: uiPt(18)},
+				Style: core.Style{Padding: core.Edges{Left: uiPt(cx, 20), Top: uiPt(cx, 4), Right: uiPt(cx, 20), Bottom: uiPt(cx, 20)}, Gap: uiPt(cx, 18)},
 				Children: []core.Node{
 					a.adwPreferencesGroupFunc(cx, func() string { return locales.TranslationService(cx) }, nil,
 						core.View{
@@ -267,9 +267,9 @@ func (s *settingsState) translationServicePage(cx *core.Scope) core.Node {
 											AlignItems:     core.AlignCenter,
 											JustifyContent: core.JustifySpaceBetween,
 											Width:          core.Pct(100),
-											MinHeight:      core.Pt(uiPt(48)),
-											Padding:        edgesXY(uiPt(14), uiPt(10)),
-											Gap:            uiPt(12),
+											MinHeight:      core.Pt(uiPt(cx, 48)),
+											Padding:        edgesXY(uiPt(cx, 14), uiPt(cx, 10)),
+											Gap:            uiPt(cx, 12),
 											Cursor:         core.CursorPointer,
 											Hover:          &core.Style{Background: theme.ColorHover},
 											Active:         &core.Style{Background: theme.ColorActive},
@@ -281,14 +281,14 @@ func (s *settingsState) translationServicePage(cx *core.Scope) core.Node {
 												Style: core.Style{
 													FlexGrow:   1,
 													FlexShrink: core.Shrink(1),
-													FontSize:   uiPt(14),
+													FontSize:   uiPt(cx, 14),
 													FontWeight: core.FontWeightMedium,
 													Color:      theme.ColorText,
 												},
 											},
-											adwRowTrailingIcon(core.Icon{
+											adwRowTrailingIcon(cx, core.Icon{
 												SVG:   lucide.ChevronDown(),
-												Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary},
+												Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
 											}),
 										},
 									},
@@ -391,14 +391,14 @@ func (s *settingsState) translationServiceInfoRows(cx *core.Scope, kind string) 
 				cx,
 				func() string { return locales.TranslationServiceInfo(cx) },
 				summary,
-				adwRowTrailingIcon(core.Icon{
+				adwRowTrailingIcon(cx, core.Icon{
 					SVGFunc: func() *core.SVG {
 						if expanded.Get() {
 							return lucide.ChevronUp()
 						}
 						return lucide.ChevronDown()
 					},
-					Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary},
+					Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
 				}),
 				func() { expanded.Set(!expanded.GetUntracked()) },
 			),
@@ -780,10 +780,10 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 					Direction:      core.Row,
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifySpaceBetween,
-					MinHeight:      core.Pt(uiPt(32)),
-					Padding:        edgesXY(uiPt(10), uiPt(5)),
-					Gap:            uiPt(6),
-					CornerRadius:   uiPt(8),
+					MinHeight:      core.Pt(uiPt(cx, 32)),
+					Padding:        edgesXY(uiPt(cx, 10), uiPt(cx, 5)),
+					Gap:            uiPt(cx, 6),
+					CornerRadius:   uiPt(cx, 8),
 					Background:     theme.ColorFill,
 					Cursor:         core.CursorPointer,
 					Hover:          &core.Style{Background: theme.ColorHover},
@@ -794,14 +794,14 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 						ContentFunc: valueLabel,
 						MaxLines:    1,
 						Style: core.Style{
-							FontSize:   uiPt(13),
+							FontSize:   uiPt(cx, 13),
 							FontWeight: core.FontWeightMedium,
 							Color:      theme.ColorText,
 						},
 					},
 					core.Icon{
 						SVG:   lucide.ChevronDown(),
-						Style: core.Style{FontSize: uiPt(13), Color: theme.ColorTextSecondary, FlexShrink: core.NoShrink},
+						Style: core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextSecondary, FlexShrink: core.NoShrink},
 					},
 				},
 			},
@@ -847,7 +847,7 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 			))
 		}
 		targetItems = []core.Node{core.Scroll{
-			Style:    core.Style{MaxHeight: core.Pt(uiPt(240))},
+			Style:    core.Style{MaxHeight: core.Pt(uiPt(cx, 240))},
 			Children: list,
 		}}
 	}
@@ -871,8 +871,8 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 	panel := core.View{
 		TestID: "translation-test-panel",
 		Style: core.Style{
-			Padding: edgesXY(uiPt(14), uiPt(12)),
-			Gap:     uiPt(10),
+			Padding: edgesXY(uiPt(cx, 14), uiPt(cx, 12)),
+			Gap:     uiPt(cx, 10),
 		},
 		Children: []core.Node{
 			core.View{
@@ -880,8 +880,8 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 					Direction:  core.Row,
 					Wrap:       core.Wrap,
 					AlignItems: core.AlignCenter,
-					ColumnGap:  uiPt(6),
-					RowGap:     uiPt(6),
+					ColumnGap:  uiPt(cx, 6),
+					RowGap:     uiPt(cx, 6),
 				},
 				Children: []core.Node{
 					langChip(
@@ -909,11 +909,11 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 					Direction:    core.Row,
 					AlignItems:   core.AlignCenter,
 					Background:   theme.ColorFill,
-					CornerRadius: uiPt(8),
+					CornerRadius: uiPt(cx, 8),
 					BorderWidth:  1,
 					BorderColor:  theme.ColorBorder,
-					Padding:      core.Edges{Left: uiPt(10), Right: uiPt(6), Top: uiPt(4), Bottom: uiPt(4)},
-					Gap:          uiPt(4),
+					Padding:      core.Edges{Left: uiPt(cx, 10), Right: uiPt(cx, 6), Top: uiPt(cx, 4), Bottom: uiPt(cx, 4)},
+					Gap:          uiPt(cx, 4),
 				},
 				Children: []core.Node{
 					func() core.Node {
@@ -941,8 +941,8 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 							},
 							Style: core.Style{
 								MinWidth: core.Pt(0),
-								Height:   core.Pt(uiPt(26)),
-								FontSize: uiPt(13.5),
+								Height:   core.Pt(uiPt(cx, 26)),
+								FontSize: uiPt(cx, 13.5),
 								Color:    theme.ColorText,
 							},
 						})
@@ -959,9 +959,9 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 									clearOutput()
 								},
 								Style: core.Style{
-									Width:          core.Pt(uiPt(26)),
-									Height:         core.Pt(uiPt(26)),
-									CornerRadius:   uiPt(6),
+									Width:          core.Pt(uiPt(btnCx, 26)),
+									Height:         core.Pt(uiPt(btnCx, 26)),
+									CornerRadius:   uiPt(btnCx, 6),
 									AlignItems:     core.AlignCenter,
 									JustifyContent: core.JustifyCenter,
 									FlexShrink:     core.NoShrink,
@@ -972,7 +972,7 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 								Children: []core.Node{
 									core.Icon{
 										SVG:   lucide.X(),
-										Style: core.Style{FontSize: uiPt(13), Color: theme.ColorTextSecondary},
+										Style: core.Style{FontSize: uiPt(btnCx, 13), Color: theme.ColorTextSecondary},
 									},
 								},
 							}
@@ -980,8 +980,8 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 					},
 					core.View{
 						Style: core.Style{
-							Width:          core.Pt(uiPt(28)),
-							Height:         core.Pt(uiPt(28)),
+							Width:          core.Pt(uiPt(cx, 28)),
+							Height:         core.Pt(uiPt(cx, 28)),
 							AlignItems:     core.AlignCenter,
 							JustifyContent: core.JustifyCenter,
 							FlexShrink:     core.NoShrink,
@@ -991,8 +991,8 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 								When: translatingSig.Get,
 								Then: func(*core.Scope) core.Node {
 									return nsui.Spinner{
-										Size:      uiPt(14),
-										LineWidth: uiPt(2),
+										Size:      uiPt(cx, 14),
+										LineWidth: uiPt(cx, 2),
 										Tint:      func() core.Color { return a.roles().Accent },
 									}
 								},
@@ -1010,9 +1010,9 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 											runTranslate(inputSig.GetUntracked())
 										},
 										Style: core.Style{
-											Width:          core.Pt(uiPt(28)),
-											Height:         core.Pt(uiPt(28)),
-											CornerRadius:   uiPt(6),
+											Width:          core.Pt(uiPt(btnCx, 28)),
+											Height:         core.Pt(uiPt(btnCx, 28)),
+											CornerRadius:   uiPt(btnCx, 6),
 											AlignItems:     core.AlignCenter,
 											JustifyContent: core.JustifyCenter,
 											Cursor:         core.CursorPointer,
@@ -1023,7 +1023,7 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 										Children: []core.Node{
 											core.Icon{
 												SVG:   lucide.Languages(),
-												Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary},
+												Style: core.Style{FontSize: uiPt(btnCx, 15), Color: theme.ColorTextSecondary},
 											},
 										},
 									}
@@ -1041,13 +1041,13 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 							Direction:    core.Row,
 							AlignItems:   core.AlignCenter,
 							Background:   theme.ColorFill,
-							CornerRadius: uiPt(8),
-							Padding:      core.Edges{Left: uiPt(12), Right: uiPt(8), Top: uiPt(8), Bottom: uiPt(8)},
-							Gap:          uiPt(8),
+							CornerRadius: uiPt(outCx, 8),
+							Padding:      core.Edges{Left: uiPt(outCx, 12), Right: uiPt(outCx, 8), Top: uiPt(outCx, 8), Bottom: uiPt(outCx, 8)},
+							Gap:          uiPt(outCx, 8),
 						},
 						Children: []core.Node{
 							core.View{
-								Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: uiPt(2)},
+								Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: uiPt(outCx, 2)},
 								Children: []core.Node{
 									core.Show{
 										When: func() bool { return errMsgSig.Get() != "" },
@@ -1055,7 +1055,7 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 											return core.Text{
 												TestID:      "translation-test-error",
 												ContentFunc: errMsgSig.Get,
-												Style:       core.Style{FontSize: uiPt(12.5), Color: theme.ColorTextMuted},
+												Style:       core.Style{FontSize: uiPt(outCx, 12.5), Color: theme.ColorTextMuted},
 											}
 										},
 										Else: func(*core.Scope) core.Node {
@@ -1063,7 +1063,7 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 												TestID:      "translation-test-output",
 												ContentFunc: resultSig.Get,
 												Selectable:  core.SelectableOn,
-												Style:       core.Style{FontSize: uiPt(14), Color: theme.ColorText},
+												Style:       core.Style{FontSize: uiPt(outCx, 14), Color: theme.ColorText},
 											}
 										},
 									},
@@ -1076,7 +1076,7 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 										Style: core.Style{
 											Direction:  core.Row,
 											AlignItems: core.AlignCenter,
-											Gap:        uiPt(6),
+											Gap:        uiPt(copyCx, 6),
 											FlexShrink: core.NoShrink,
 										},
 										Children: []core.Node{
@@ -1086,7 +1086,7 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 													return core.Text{
 														TestID:      "translation-test-latency",
 														ContentFunc: latencySig.Get,
-														Style:       core.Style{FontSize: uiPt(12), Color: theme.ColorTextSecondary},
+														Style:       core.Style{FontSize: uiPt(copyCx, 12), Color: theme.ColorTextSecondary},
 													}
 												},
 											},
@@ -1117,9 +1117,9 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 					Direction:      core.Row,
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifySpaceBetween,
-					MinHeight:      core.Pt(uiPt(52)),
-					Padding:        core.Edges{Left: uiPt(14), Right: uiPt(14), Top: uiPt(8), Bottom: uiPt(8)},
-					Gap:            uiPt(10),
+					MinHeight:      core.Pt(uiPt(cx, 52)),
+					Padding:        core.Edges{Left: uiPt(cx, 14), Right: uiPt(cx, 14), Top: uiPt(cx, 8), Bottom: uiPt(cx, 8)},
+					Gap:            uiPt(cx, 10),
 					Hover:          &core.Style{Background: theme.ColorHover},
 					Active:         &core.Style{Background: theme.ColorActive},
 				},
@@ -1133,14 +1133,14 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 							FlexGrow:   1,
 							FlexShrink: core.Shrink(1),
 							MinWidth:   core.Pt(0),
-							Gap:        uiPt(2),
+							Gap:        uiPt(cx, 2),
 							Cursor:     core.CursorPointer,
 						},
 						Children: []core.Node{
 							core.Text{
 								ContentFunc: func() string { return locales.TranslationFormatCheck(cx) },
 								MaxLines:    1,
-								Style:       core.Style{FontSize: uiPt(14), FontWeight: core.FontWeightMedium, Color: theme.ColorText},
+								Style:       core.Style{FontSize: uiPt(cx, 14), FontWeight: core.FontWeightMedium, Color: theme.ColorText},
 							},
 							core.Text{
 								TestID: "translation-format-check-summary",
@@ -1171,7 +1171,7 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 									} else if rep := fmtReportSig.Get(); len(rep.Items) > 0 && !fmtRunningSig.Get() && rep.SupportsTaggedHTML && rep.PassedCount < len(rep.Items) {
 										c = p.Warning
 									}
-									return core.Style{FontSize: uiPt(12), LineHeight: uiPt(14), Color: c}
+									return core.Style{FontSize: uiPt(cx, 12), LineHeight: uiPt(cx, 14), Color: c}
 								},
 							},
 						},
@@ -1180,7 +1180,7 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 						Style: core.Style{
 							Direction:  core.Row,
 							AlignItems: core.AlignCenter,
-							Gap:        uiPt(8),
+							Gap:        uiPt(cx, 8),
 							FlexShrink: core.NoShrink,
 						},
 						Children: []core.Node{
@@ -1194,14 +1194,14 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 										ContentFunc: func() string {
 											return formatTranslationLatency(fmtReportSig.Get().Duration)
 										},
-										Style: core.Style{FontSize: uiPt(12), Color: theme.ColorTextSecondary},
+										Style: core.Style{FontSize: uiPt(cx, 12), Color: theme.ColorTextSecondary},
 									}
 								},
 							},
 							core.View{
 								Style: core.Style{
-									MinWidth:       core.Pt(uiPt(52)),
-									Height:         core.Pt(uiPt(34)),
+									MinWidth:       core.Pt(uiPt(cx, 52)),
+									Height:         core.Pt(uiPt(cx, 34)),
 									AlignItems:     core.AlignCenter,
 									JustifyContent: core.JustifyCenter,
 									FlexShrink:     core.NoShrink,
@@ -1211,8 +1211,8 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 										When: fmtRunningSig.Get,
 										Then: func(*core.Scope) core.Node {
 											return nsui.Spinner{
-												Size:      uiPt(15),
-												LineWidth: uiPt(2),
+												Size:      uiPt(cx, 15),
+												LineWidth: uiPt(cx, 2),
 												Tint:      func() core.Color { return a.roles().Accent },
 											}
 										},
@@ -1231,14 +1231,14 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 								},
 								Style: core.Style{Cursor: core.CursorPointer},
 								Children: []core.Node{
-									adwRowTrailingIcon(core.Icon{
+									adwRowTrailingIcon(cx, core.Icon{
 										SVGFunc: func() *core.SVG {
 											if fmtExpandedSig.Get() {
 												return lucide.ChevronUp()
 											}
 											return lucide.ChevronDown()
 										},
-										Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary},
+										Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
 									}),
 								},
 							},
@@ -1258,8 +1258,8 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 							core.View{
 								TestID: fmt.Sprintf("translation-format-check-item-%d", idx),
 								Style: core.Style{
-									Padding: edgesXY(uiPt(14), uiPt(10)),
-									Gap:     uiPt(4),
+									Padding: edgesXY(uiPt(listCx, 14), uiPt(listCx, 10)),
+									Gap:     uiPt(listCx, 4),
 								},
 								Children: []core.Node{
 									core.View{
@@ -1267,7 +1267,7 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 											Direction:      core.Row,
 											AlignItems:     core.AlignCenter,
 											JustifyContent: core.JustifySpaceBetween,
-											Gap:            uiPt(8),
+											Gap:            uiPt(listCx, 8),
 										},
 										Children: []core.Node{
 											core.Text{
@@ -1283,14 +1283,14 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 													return ""
 												},
 												MaxLines: 1,
-												Style:    core.Style{FontSize: uiPt(12), FontWeight: core.FontWeightMedium, Color: theme.ColorTextSecondary},
+												Style:    core.Style{FontSize: uiPt(listCx, 12), FontWeight: core.FontWeightMedium, Color: theme.ColorTextSecondary},
 											},
 											core.Show{
 												When: fmtRunningSig.Get,
 												Then: func(*core.Scope) core.Node {
 													return nsui.Spinner{
-														Size:      uiPt(12),
-														LineWidth: uiPt(1.75),
+														Size:      uiPt(listCx, 12),
+														LineWidth: uiPt(listCx, 1.75),
 														Tint:      func() core.Color { return a.roles().TextSecondary },
 													}
 												},
@@ -1310,14 +1310,14 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 																	return core.Text{
 																		TestID:      fmt.Sprintf("translation-format-check-failed-%d", idx),
 																		ContentFunc: func() string { return locales.TranslationFormatCheckAltered(failCx) },
-																		Style:       core.Style{FontSize: uiPt(12), Color: theme.ColorDanger, FlexShrink: core.NoShrink},
+																		Style:       core.Style{FontSize: uiPt(failCx, 12), Color: theme.ColorDanger, FlexShrink: core.NoShrink},
 																	}
 																},
 																Else: func(okCx *core.Scope) core.Node {
 																	return core.Text{
 																		TestID:      fmt.Sprintf("translation-format-check-preserved-%d", idx),
 																		ContentFunc: func() string { return locales.TranslationFormatCheckPreserved(okCx) },
-																		Style:       core.Style{FontSize: uiPt(12), Color: theme.ColorTextMuted, FlexShrink: core.NoShrink},
+																		Style:       core.Style{FontSize: uiPt(okCx, 12), Color: theme.ColorTextMuted, FlexShrink: core.NoShrink},
 																	}
 																},
 															}
@@ -1346,7 +1346,7 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 													return ""
 												},
 												Selectable: core.SelectableOn,
-												Style:      core.Style{FontSize: uiPt(12.5), Color: theme.ColorTextMuted},
+												Style:      core.Style{FontSize: uiPt(listCx, 12.5), Color: theme.ColorTextMuted},
 											}
 										},
 										Else: func(richCx *core.Scope) core.Node {

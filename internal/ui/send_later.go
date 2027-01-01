@@ -180,12 +180,12 @@ func (a *App) openSendLaterDialog(initial *sendLaterRequest) {
 
 		return actionPopupSpec{
 			Title:    func() string { return locales.SendLaterTitle(cx) },
-			Width:    uiPt(320),
+			Width:    uiPt(cx, 320),
 			OwnError: true,
 			Body: []core.Node{
 				core.View{
 					TestID: "send-later",
-					Style:  core.Style{Gap: uiPt(12), AlignItems: core.AlignCenter},
+					Style:  core.Style{Gap: uiPt(cx, 12), AlignItems: core.AlignCenter},
 					Children: []core.Node{
 						a.adwCalendar(
 							cx,
@@ -204,12 +204,12 @@ func (a *App) openSendLaterDialog(initial *sendLaterRequest) {
 								Direction:      core.Row,
 								AlignItems:     core.AlignCenter,
 								JustifyContent: core.JustifySpaceBetween,
-								Width:          core.Pt(uiPt(adwCalendarWidth)),
+								Width:          core.Pt(uiPt(cx, adwCalendarWidth)),
 							},
 							Children: []core.Node{
 								core.Text{
 									ContentFunc: func() string { return locales.SendLaterTime(cx) },
-									Style:       core.Style{FontSize: uiPt(13.5), Color: theme.ColorText},
+									Style:       core.Style{FontSize: uiPt(cx, 13.5), Color: theme.ColorText},
 								},
 								nsui.TimeField{
 									Value:     timeOfDay.Get,
@@ -246,9 +246,9 @@ func (a *App) openSendLaterDialog(initial *sendLaterRequest) {
 									c = p.Danger
 								}
 								return core.Style{
-									Width:     core.Pt(uiPt(adwCalendarWidth)),
-									MinHeight: core.Pt(uiPt(36)),
-									FontSize:  uiPt(12.5),
+									Width:     core.Pt(uiPt(cx, adwCalendarWidth)),
+									MinHeight: core.Pt(uiPt(cx, 36)),
+									FontSize:  uiPt(cx, 12.5),
 									Color:     c,
 								}
 							},
@@ -259,8 +259,8 @@ func (a *App) openSendLaterDialog(initial *sendLaterRequest) {
 								return core.Text{
 									ContentFunc: func() string { return locales.SendLaterEncryptedNote(cx) },
 									Style: core.Style{
-										Width:    core.Pt(uiPt(adwCalendarWidth)),
-										FontSize: uiPt(12.5),
+										Width:    core.Pt(uiPt(cx, adwCalendarWidth)),
+										FontSize: uiPt(cx, 12.5),
 										Color:    theme.ColorTextMuted,
 									},
 								}

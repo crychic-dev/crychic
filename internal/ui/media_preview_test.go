@@ -97,7 +97,7 @@ func TestHiddenImageRevealsInPlaceWithoutLayoutShift(t *testing.T) {
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1100, 760))
 	app.Settle()
 
-	wantW, wantH := inlineImageBoxSize(img.MediaWidth, img.MediaHeight, false)
+	wantW, wantH := inlineImageBoxSize(a.uiScale(), img.MediaWidth, img.MediaHeight, false)
 	hidden := app.Find("label:Show media")
 	if hidden.Frame.Size.Width != wantW || hidden.Frame.Size.Height != wantH {
 		t.Fatalf("hidden box = %+v, want %vx%v", hidden.Frame.Size, wantW, wantH)

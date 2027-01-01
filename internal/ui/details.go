@@ -532,11 +532,11 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 		// 1. Hero header: avatar + name + primary subtitle + compact stats
 		// Spaces keep a rounded square; rooms and DMs are circles. A DM's
 		// presence lives on the status line, not as a dot on the avatar.
-		avatarRadius := uiPt(profileAvatarSize / 2)
+		avatarRadius := uiPt(cx, profileAvatarSize/2)
 		if d.IsSpace {
-			avatarRadius = uiPt(18)
+			avatarRadius = uiPt(cx, 18)
 		}
-		avatarNode := a.adwAvatar(cx, roomAvatar, roomAbbr, roomColor, uiPt(profileAvatarSize), avatarRadius, uiPt(28))
+		avatarNode := a.adwAvatar(cx, roomAvatar, roomAbbr, roomColor, uiPt(cx, profileAvatarSize), avatarRadius, uiPt(cx, 28))
 		qrAvatar := func() shareQRAvatar {
 			current := identity.Get()
 			return shareQRAvatar{MXC: current.avatar, Abbr: current.abbr, ColorIndex: current.colorIndex}
@@ -545,7 +545,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			return core.Text{
 				ContentFunc: content,
 				MaxLines:    1,
-				Style:       core.Style{FontSize: uiPt(12), Color: theme.ColorTextMuted, FlexShrink: core.NoShrink},
+				Style:       core.Style{FontSize: uiPt(cx, 12), Color: theme.ColorTextMuted, FlexShrink: core.NoShrink},
 			}
 		}
 		hasAliasList := len(d.AltAliases) > 0 || rs.removeAlias != nil || rs.aliasAddRow != nil
@@ -556,7 +556,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			canonStr := string(canonAlias)
 			shareName := d.Name
 			primarySub = core.View{
-				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(2), MinWidth: core.Pt(0)},
+				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 2), MinWidth: core.Pt(0)},
 				Children: []core.Node{
 					a.adwMatrixIDHandle(canonStr),
 					a.shareQRButton(cx, func() *shareQR { return aliasShareQR(canonAlias, shareName, qrAvatar()) }),
@@ -597,9 +597,9 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 					Style: core.Style{
 						Direction:    core.Row,
 						AlignItems:   core.AlignCenter,
-						Margin:       core.Edges{Left: uiPt(-3), Right: uiPt(-3)},
-						Padding:      edgesXY(uiPt(3), uiPt(2)),
-						CornerRadius: uiPt(999),
+						Margin:       core.Edges{Left: uiPt(cx, -3), Right: uiPt(cx, -3)},
+						Padding:      edgesXY(uiPt(cx, 3), uiPt(cx, 2)),
+						CornerRadius: uiPt(cx, 999),
 						Cursor:       core.CursorPointer,
 						Hover:        &core.Style{Background: theme.ColorHover},
 					},
@@ -633,7 +633,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 				return nil
 			}
 			return core.View{
-				Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(6), MinWidth: core.Pt(0)},
+				Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 6), MinWidth: core.Pt(0)},
 				Children: facts,
 			}
 		}
@@ -658,7 +658,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 		cardSpec.Avatar = avatarNode
 		cardSpec.AvatarRadius = avatarRadius
 		cardSpec.Meta = heroMeta
-		cardSpec.Inset = uiPt(16)
+		cardSpec.Inset = uiPt(cx, 16)
 		cardSpec.OnBanner = func(has bool) {
 			if has {
 				a.openBannerViewer(cx, cardSpec.Banner(), roomName())
@@ -695,7 +695,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 						}
 						return locales.DetailsRoomUpgraded(cx)
 					},
-					Style: core.Style{FontSize: uiPt(13), Color: theme.ColorText},
+					Style: core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorText},
 				},
 			}
 			if d.TombstoneReplacement != "" {
@@ -708,12 +708,12 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			}
 			sections = append(sections, core.View{
 				Style: core.Style{
-					Padding:      edgesXY(uiPt(12), uiPt(10)),
-					CornerRadius: uiPt(10),
+					Padding:      edgesXY(uiPt(cx, 12), uiPt(cx, 10)),
+					CornerRadius: uiPt(cx, 10),
 					Background:   theme.ColorCard,
 					BorderWidth:  1,
 					BorderColor:  theme.ColorWarning,
-					Gap:          uiPt(8),
+					Gap:          uiPt(cx, 8),
 					AlignItems:   core.AlignStart,
 				},
 				Children: tombChildren,
@@ -726,16 +726,16 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			via := slices.Clone(d.PredecessorVia)
 			sections = append(sections, core.View{
 				Style: core.Style{
-					Padding:      edgesXY(uiPt(12), uiPt(10)),
-					CornerRadius: uiPt(10),
+					Padding:      edgesXY(uiPt(cx, 12), uiPt(cx, 10)),
+					CornerRadius: uiPt(cx, 10),
 					Background:   theme.ColorCard,
-					Gap:          uiPt(8),
+					Gap:          uiPt(cx, 8),
 					AlignItems:   core.AlignStart,
 				},
 				Children: []core.Node{
 					core.Text{
 						ContentFunc: func() string { return locales.DetailsRoomContinues(cx) },
-						Style:       core.Style{FontSize: uiPt(13), Color: theme.ColorText},
+						Style:       core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorText},
 					},
 					a.adwCompactButton(cx, func() string { return locales.DetailsOpenPreviousRoom(cx) }, adwButtonRegular, func() {
 						closePopup()
@@ -781,7 +781,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			labelStyle := core.Style{
 				FlexShrink: core.Shrink(1),
 				MinWidth:   core.Pt(0),
-				FontSize:   uiPt(12.5),
+				FontSize:   uiPt(cx, 12.5),
 				FontWeight: core.FontWeightNormal,
 				Color:      theme.ColorTextSecondary,
 			}
@@ -801,8 +801,8 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			if item.isPrimary {
 				labelNodes = append(labelNodes, core.View{
 					Style: core.Style{
-						Padding:      edgesXY(uiPt(6), 1),
-						CornerRadius: uiPt(999),
+						Padding:      edgesXY(uiPt(cx, 6), 1),
+						CornerRadius: uiPt(cx, 999),
 						Background:   theme.ColorActive,
 						FlexShrink:   core.NoShrink,
 					},
@@ -810,7 +810,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 						core.Text{
 							ContentFunc: func() string { return locales.DetailsPrimaryBadge(cx) },
 							Style: core.Style{
-								FontSize:   uiPt(10.5),
+								FontSize:   uiPt(cx, 10.5),
 								FontWeight: core.FontWeightSemibold,
 								Color:      theme.ColorTextSecondary,
 							},
@@ -843,9 +843,9 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 					Direction:      core.Row,
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifySpaceBetween,
-					MinHeight:      core.Pt(uiPt(46)),
-					Padding:        edgesXY(uiPt(14), uiPt(8)),
-					Gap:            uiPt(8),
+					MinHeight:      core.Pt(uiPt(cx, 46)),
+					Padding:        edgesXY(uiPt(cx, 14), uiPt(cx, 8)),
+					Gap:            uiPt(cx, 8),
 				},
 				Children: []core.Node{
 					core.View{
@@ -856,12 +856,12 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 							MinWidth:   core.Pt(0),
 							Direction:  core.Row,
 							AlignItems: core.AlignCenter,
-							Gap:        uiPt(8),
+							Gap:        uiPt(cx, 8),
 						},
 						Children: labelNodes,
 					},
 					core.View{
-						Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(2), FlexShrink: core.NoShrink},
+						Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 2), FlexShrink: core.NoShrink},
 						Children: actions,
 					},
 				},
@@ -883,7 +883,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 				},
 				func() string { return idStr },
 				core.View{
-					Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(2), FlexShrink: core.NoShrink},
+					Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 2), FlexShrink: core.NoShrink},
 					Children: []core.Node{
 						a.shareQRButton(cx, func() *shareQR { return a.roomShareQR(id.RoomID(idStr), shareName, qrAvatar()) }),
 						a.adwCopyButton(cx, func() string { return locales.DetailsCopyID(cx) }, func() {
@@ -913,8 +913,8 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 							Wrap:           core.Wrap,
 							AlignItems:     core.AlignCenter,
 							JustifyContent: core.JustifyEnd,
-							Gap:            uiPt(6),
-							MaxWidth:       core.Pt(uiPt(260)),
+							Gap:            uiPt(cx, 6),
+							MaxWidth:       core.Pt(uiPt(cx, 260)),
 						},
 						Children: pills,
 					},
@@ -1120,9 +1120,9 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 				cx,
 				func() string { return reportRoomLabel(cx, isSpace) },
 				nil,
-				adwRowTrailingIcon(core.Icon{
+				adwRowTrailingIcon(cx, core.Icon{
 					SVG:   lucide.Flag(),
-					Style: core.Style{FontSize: uiPt(16), Color: theme.ColorTextMuted},
+					Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorTextMuted},
 				}),
 				func() { a.openReportRoom(roomID, isSpace) },
 			)))
@@ -1168,15 +1168,15 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 					Ref:      &scrollRef,
 					Style:    core.Style{FlexGrow: 1, MinHeight: core.Pt(0)},
 					OnScroll: ps.onScroll,
-					Bar:      appScrollbarMaker(pageCx, uiPt(profileBarHeight)),
-					Children: []core.Node{card, detailsPageContent(sections, uiPt(16))},
+					Bar:      appScrollbarMaker(pageCx, uiPt(pageCx, profileBarHeight)),
+					Children: []core.Node{card, detailsPageContent(pageCx, sections, uiPt(pageCx, 16))},
 				}
 			}
 			if !core.Untracked(pageCx, func() bool { return hasPage(route) }) {
 				return nil
 			}
 			if nativeHeader {
-				return detailsScroll(pages[route])
+				return detailsScroll(pageCx, pages[route])
 			}
 			switch route {
 			case detailsPageProfile:
@@ -1204,8 +1204,8 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 		CanPop:           nav.CanPop,
 		NativeHeader:     func() bool { return nativeHeaders && getDetails() != nil && nav.Current().supportsNativeHeader() },
 		LabelFunc:        func() string { return locales.DetailsTitle(cx) },
-		Width:            uiPt(460),
-		Height:           uiPt(570),
+		Width:            uiPt(cx, 460),
+		Height:           uiPt(cx, 570),
 		Immersive:        true,
 		MobileFullScreen: true,
 		Overlay: []core.Node{
@@ -1218,7 +1218,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 							return nil
 						}
 						return a.adwProfileBar(cx, ps.card(detailsBannerCard(d, roomBanner.Get, dmBanner.Get)),
-							a.adwAvatar(cx, roomAvatar, roomAbbr, roomColor, uiPt(28), barAvatarRadius(d), uiPt(11)),
+							a.adwAvatar(cx, roomAvatar, roomAbbr, roomColor, uiPt(cx, 28), barAvatarRadius(uiScale(cx), d), uiPt(cx, 11)),
 							roomName, func() { scrollRef.ScrollTo(core.Point{Y: 0}, true) })
 					})
 				},
@@ -1229,11 +1229,11 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 				d := getDetails()
 				if d == nil {
 					return core.View{
-						Style: core.Style{Padding: core.All(uiPt(24)), AlignItems: core.AlignCenter},
+						Style: core.Style{Padding: core.All(uiPt(cx, 24)), AlignItems: core.AlignCenter},
 						Children: []core.Node{
 							core.Text{
 								ContentFunc: func() string { return locales.DetailsUnavailable(cx) },
-								Style:       core.Style{FontSize: uiPt(13.5), Color: theme.ColorTextMuted},
+								Style:       core.Style{FontSize: uiPt(cx, 13.5), Color: theme.ColorTextMuted},
 							},
 						},
 					}
@@ -1254,9 +1254,9 @@ func (a *App) detailsPackGroup(cx *core.Scope, d *matrix.RoomDetails, packs func
 			importLabel := func() string { return locales.ImagePackImport(cx) }
 			request := imagePackImportRequest{target: matrix.ImagePackImportTarget{RoomID: d.ID}, roomName: d.Name}
 			indicator := a.imagePackUploadIndicator(cx, request.target, func(*core.Scope) core.Node {
-				return adwRowTrailingIcon(core.Icon{
+				return adwRowTrailingIcon(cx, core.Icon{
 					SVG:   lucide.Upload(),
-					Style: core.Style{FontSize: uiPt(16), Color: theme.ColorTextSecondary},
+					Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorTextSecondary},
 				})
 			})
 			return a.adwActionRowFunc(cx, importLabel, nil, indicator, func() { a.pickImagePackImport(cx, request) })
@@ -1288,9 +1288,9 @@ func (a *App) detailsPackRow(cx *core.Scope, d *matrix.RoomDetails, pack func() 
 	}, nil)
 	packPreview := core.View{
 		Style: core.Style{
-			Width:          core.Pt(uiPt(36)),
-			Height:         core.Pt(uiPt(36)),
-			CornerRadius:   uiPt(8),
+			Width:          core.Pt(uiPt(cx, 36)),
+			Height:         core.Pt(uiPt(cx, 36)),
+			CornerRadius:   uiPt(cx, 8),
 			FlexShrink:     core.NoShrink,
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifyCenter,
@@ -1304,19 +1304,19 @@ func (a *App) detailsPackRow(cx *core.Scope, d *matrix.RoomDetails, pack func() 
 		Children: []core.Node{
 			preview.View(mediaViewSpec{
 				Fit:   core.Contain,
-				Style: core.Style{Width: core.Pt(uiPt(36)), Height: core.Pt(uiPt(36))},
+				Style: core.Style{Width: core.Pt(uiPt(cx, 36)), Height: core.Pt(uiPt(cx, 36))},
 				Loading: func(*core.Scope) core.Node {
 					return nsui.Spinner{
-						Size:      uiPt(14),
-						LineWidth: uiPt(1.8),
+						Size:      uiPt(cx, 14),
+						LineWidth: uiPt(cx, 1.8),
 						Tint:      func() core.Color { return a.roles().TextSubtle },
 					}
 				},
-				Failed: a.mediaFailedIcon(uiPt(18)),
+				Failed: a.mediaFailedIcon(uiPt(cx, 18)),
 				Placeholder: func(*core.Scope) core.Node {
 					return core.Icon{
 						SVG:   lucide.Sticker(),
-						Style: core.Style{FontSize: uiPt(18), Color: theme.ColorTextMuted},
+						Style: core.Style{FontSize: uiPt(cx, 18), Color: theme.ColorTextMuted},
 					}
 				},
 			}),
@@ -1341,7 +1341,7 @@ func (a *App) detailsPackRow(cx *core.Scope, d *matrix.RoomDetails, pack func() 
 		})
 	}
 	controls := core.View{
-		Style: core.Style{Direction: core.Row, Gap: uiPt(4), AlignItems: core.AlignCenter, FlexShrink: core.NoShrink},
+		Style: core.Style{Direction: core.Row, Gap: uiPt(cx, 4), AlignItems: core.AlignCenter, FlexShrink: core.NoShrink},
 		Children: []core.Node{
 			a.adwIconButtonFunc(cx, lucide.Download, func() string { return locales.ImagePackExportAction(cx) }, nil, func() {
 				a.exportRoomImagePack(roomID, pack())

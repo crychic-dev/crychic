@@ -320,16 +320,16 @@ func (s *settingsState) settledSliderRow(cx *core.Scope, cfg settledSliderRowCon
 		return core.Alpha(1)
 	}
 	return a.settingsAnchor(cx, cfg.title, core.View{
-		Style: core.Style{Padding: edgesXY(uiPt(14), uiPt(8))},
+		Style: core.Style{Padding: edgesXY(uiPt(cx, 14), uiPt(cx, 8))},
 		Children: []core.Node{
-			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(6)}, Children: []core.Node{
+			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 6)}, Children: []core.Node{
 				core.Text{ContentFunc: cfg.title, StyleFunc: func() core.Style {
-					return core.Style{FlexGrow: 1, MinWidth: core.Pt(0), FontSize: uiPt(13.5), FontWeight: core.FontWeightMedium, Color: theme.ColorText, Opacity: dim()}
+					return core.Style{FlexGrow: 1, MinWidth: core.Pt(0), FontSize: uiPt(cx, 13.5), FontWeight: core.FontWeightMedium, Color: theme.ColorText, Opacity: dim()}
 				}},
 				core.Text{
 					ContentFunc: func() string { return s.formatCacheLimit(shown.Get()) },
 					StyleFunc: func() core.Style {
-						return core.Style{TextAlign: core.TextAlignRight, FontSize: uiPt(13.5), FontVariant: core.FontTabularNums, Color: theme.ColorTextSecondary, Opacity: dim()}
+						return core.Style{TextAlign: core.TextAlignRight, FontSize: uiPt(cx, 13.5), FontVariant: core.FontTabularNums, Color: theme.ColorTextSecondary, Opacity: dim()}
 					},
 				},
 			}},

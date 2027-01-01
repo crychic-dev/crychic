@@ -479,8 +479,8 @@ func TestComposerPlaceholderFitsOneLine(t *testing.T) {
 				field := app.Find(composerEditorSel).Bounds()
 				hint := app.Find(composerEditorSel + " >> text:Message " + room)
 				b := hint.Bounds()
-				if hint.MaxLines != 1 || b.Size.Height > uiPt(composerLineH) ||
-					b.Size.Width > field.Size.Width-2*uiPt(composerInputPadX) ||
+				if hint.MaxLines != 1 || b.Size.Height > a.uiPt(composerLineH) ||
+					b.Size.Width > field.Size.Width-2*a.uiPt(composerInputPadX) ||
 					b.Origin.X < field.Origin.X || b.Origin.X+b.Size.Width > field.Origin.X+field.Size.Width {
 					t.Fatalf("%vpt: placeholder %+v, MaxLines %d in field %+v", width, b, hint.MaxLines, field)
 				}

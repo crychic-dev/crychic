@@ -44,7 +44,7 @@ func (a *App) openDeviceDetailsDialog(deviceID id.DeviceID) {
 				}
 				return ""
 			},
-			Width: uiPt(420),
+			Width: uiPt(cx, 420),
 			Body: []core.Node{
 				// Rebuild only when another device opens, so a list refresh keeps the name draft.
 				core.Dynamic(func(cx *core.Scope) core.Node {
@@ -56,7 +56,7 @@ func (a *App) openDeviceDetailsDialog(deviceID id.DeviceID) {
 						return nil
 					}
 					return core.View{
-						Style:    core.Style{Padding: core.Edges{Left: uiPt(20), Right: uiPt(20), Top: uiPt(12), Bottom: uiPt(20)}, Gap: uiPt(14)},
+						Style:    core.Style{Padding: core.Edges{Left: uiPt(cx, 20), Right: uiPt(cx, 20), Top: uiPt(cx, 12), Bottom: uiPt(cx, 20)}, Gap: uiPt(cx, 14)},
 						Children: a.deviceDetailsGroups(cx, dev),
 					}
 				}),
@@ -169,7 +169,7 @@ func (a *App) deviceDetailsGroups(cx *core.Scope, dev matrix.OwnDeviceInfo) []co
 	}
 	if len(actions) > 0 {
 		groups = append(groups, core.View{
-			Style:    core.Style{Direction: core.Row, JustifyContent: core.JustifyCenter, Gap: uiPt(12)},
+			Style:    core.Style{Direction: core.Row, JustifyContent: core.JustifyCenter, Gap: uiPt(cx, 12)},
 			Children: actions,
 		})
 	}
@@ -177,7 +177,7 @@ func (a *App) deviceDetailsGroups(cx *core.Scope, dev matrix.OwnDeviceInfo) []co
 }
 
 func (a *App) deviceShieldIcon(device matrix.OwnDeviceInfo) core.Node {
-	return adwRowTrailingIcon(core.Dynamic(func(*core.Scope) core.Node {
+	return adwRowTrailingIcon(a.chatRootScope(), core.Dynamic(func(*core.Scope) core.Node {
 		verified := device.Verified
 		if device.IsCurrent && a.matrix != nil {
 			trust := a.ownDeviceTrust(device)
@@ -189,7 +189,7 @@ func (a *App) deviceShieldIcon(device matrix.OwnDeviceInfo) core.Node {
 		}
 		return core.Icon{
 			SVG:   svg,
-			Style: core.Style{FontSize: uiPt(16), Color: theme.ColorTextSecondary},
+			Style: core.Style{FontSize: a.uiPt(16), Color: theme.ColorTextSecondary},
 		}
 	}))
 }

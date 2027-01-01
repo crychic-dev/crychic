@@ -116,8 +116,8 @@ func (s *horizontalSwipe) applyRaw(rawX float64, canLeft, canRight bool) {
 	}
 	s.rawX = rawX
 
-	maxPull := float64(uiPt(s.cfg.MaxPull))
-	threshold := float64(uiPt(s.cfg.Threshold))
+	maxPull := float64(uiPt(s.cx, s.cfg.MaxPull))
+	threshold := float64(uiPt(s.cx, s.cfg.Threshold))
 	var lo, hi float64
 	if canLeft {
 		lo = -maxPull
@@ -244,7 +244,7 @@ func (s *horizontalSwipe) OnPan(ev core.PanEvent) {
 		}
 		s.TranslateX.Stop()
 		s.active = swipeTouchscreen
-		slop := float64(uiPt(s.cfg.PanActiveX))
+		slop := float64(uiPt(s.cx, s.cfg.PanActiveX))
 		tx := float64(ev.Translation.X)
 		switch {
 		case tx < 0 && canL:
@@ -291,8 +291,8 @@ func (s *horizontalSwipe) WheelActivation() core.WheelActivation {
 // PanActivation returns the touchscreen pan activation thresholds for this swipe.
 func (s *horizontalSwipe) PanActivation() core.PanActivation {
 	return core.PanActivation{
-		ActiveOffsetX: uiPt(s.cfg.PanActiveX),
-		FailOffsetY:   uiPt(s.cfg.PanFailY),
+		ActiveOffsetX: uiPt(s.cx, s.cfg.PanActiveX),
+		FailOffsetY:   uiPt(s.cx, s.cfg.PanFailY),
 	}
 }
 

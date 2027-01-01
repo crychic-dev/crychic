@@ -54,22 +54,22 @@ type chatRowBox struct {
 
 // chatTimelinePad returns the adaptive left/right content insets for a chat
 // timeline of width viewport. Zero/negative widths fall back to messageRowPadLeft.
-func chatTimelinePad(viewport core.Points) (left, right core.Points) {
+func chatTimelinePad(factor float32, viewport core.Points) (left, right core.Points) {
 	if viewport <= 0 {
-		p := uiPt(messageRowPadLeft)
+		p := scalePt(messageRowPadLeft, factor)
 		return p, p
 	}
 	switch {
-	case viewport <= uiPt(chatPadXRampStart):
-		return uiPt(chatPadLeftMin), uiPt(chatPadRightMin)
-	case viewport <= uiPt(chatPadXRampEnd):
-		t := (viewport - uiPt(chatPadXRampStart)) / uiPt(chatPadXRampEnd-chatPadXRampStart)
-		l := core.Points(math.Round(float64(uiPt(chatPadLeftMin) + uiPt(chatPadLeftMax-chatPadLeftMin)*t)))
-		r := core.Points(math.Round(float64(uiPt(chatPadRightMin) + uiPt(chatPadRightMax-chatPadRightMin)*t)))
+	case viewport <= scalePt(chatPadXRampStart, factor):
+		return scalePt(chatPadLeftMin, factor), scalePt(chatPadRightMin, factor)
+	case viewport <= scalePt(chatPadXRampEnd, factor):
+		t := (viewport - scalePt(chatPadXRampStart, factor)) / scalePt(chatPadXRampEnd-chatPadXRampStart, factor)
+		l := core.Points(math.Round(float64(scalePt(chatPadLeftMin, factor) + scalePt(chatPadLeftMax-chatPadLeftMin, factor)*t)))
+		r := core.Points(math.Round(float64(scalePt(chatPadRightMin, factor) + scalePt(chatPadRightMax-chatPadRightMin, factor)*t)))
 		return l, r
 	default:
-		extra := core.Points(math.Round(float64((viewport - uiPt(chatMaxContentW) - uiPt(chatPadLeftMax+chatPadRightMax)) / 2)))
-		return uiPt(chatPadLeftMax) + extra, uiPt(chatPadRightMax) + extra
+		extra := core.Points(math.Round(float64((viewport - scalePt(chatMaxContentW, factor) - scalePt(chatPadLeftMax+chatPadRightMax, factor)) / 2)))
+		return scalePt(chatPadLeftMax, factor) + extra, scalePt(chatPadRightMax, factor) + extra
 	}
 }
 
@@ -79,18 +79,18 @@ func chatTimelinePad(viewport core.Points) (left, right core.Points) {
 // into a centered column on wide screens, the hover/selection surface is
 // symmetrically centered (matching the composer) with extra inner right padding
 // to balance the left avatar gutter.
-func chatRowBoxLayout(viewport core.Points) chatRowBox {
-	padL, padR := chatTimelinePad(viewport)
-	if viewport <= uiPt(chatPadXRampEnd) {
+func chatRowBoxLayout(factor float32, viewport core.Points) chatRowBox {
+	padL, padR := chatTimelinePad(factor, viewport)
+	if viewport <= scalePt(chatPadXRampEnd, factor) {
 		return chatRowBox{padL: padL, padR: padR}
 	}
-	margin := core.Points(math.Round(float64((padL+padR)/2))) - uiPt(20)
+	margin := core.Points(math.Round(float64((padL+padR)/2))) - scalePt(20, factor)
 	return chatRowBox{
 		marginL: margin,
 		marginR: margin,
 		padL:    padL - margin,
 		padR:    padR - margin,
-		radius:  uiPt(8),
+		radius:  scalePt(8, factor),
 	}
 }
 
@@ -102,27 +102,27 @@ func (a *App) chatViewportW() core.Points {
 }
 
 func (a *App) chatTimelinePadLeft() core.Points {
-	left, _ := chatTimelinePad(a.chatViewportW())
+	left, _ := chatTimelinePad(a.uiScale(), a.chatViewportW())
 	return left
 }
 
 func (a *App) chatComposerSideInset() core.Points {
 	w := a.chatViewportW()
 	if w <= 0 {
-		return uiPt(composerSideInset)
+		return a.uiPt(composerSideInset)
 	}
-	if box := chatRowBoxLayout(w); box.marginL > 0 || box.marginR > 0 {
+	if box := chatRowBoxLayout(a.uiScale(), w); box.marginL > 0 || box.marginR > 0 {
 		return core.Points(math.Round(float64((box.marginL + box.marginR) / 2)))
 	}
-	padL, padR := chatTimelinePad(w)
+	padL, padR := chatTimelinePad(a.uiScale(), w)
 	return core.Points(math.Round(float64((padL + padR) / 2)))
 }
 
-func messageContentWidth(viewport core.Points) core.Points {
-	padL, padR := chatTimelinePad(viewport)
-	return max(0, viewport-padL-padR-uiPt(messageAvatarSize+messageAvatarGap))
+func messageContentWidth(factor float32, viewport core.Points) core.Points {
+	padL, padR := chatTimelinePad(factor, viewport)
+	return max(0, viewport-padL-padR-scalePt(messageAvatarSize+messageAvatarGap, factor))
 }
 
-func reactionHeight(textScale float32) core.Points {
-	return max(uiPt(24), scalePt(uiPt(18), textScale)+uiPt(6))
+func reactionHeight(windowScale, textScale float32) core.Points {
+	return max(scalePt(24, windowScale), messagePt(windowScale, 18, textScale)+scalePt(6, windowScale))
 }

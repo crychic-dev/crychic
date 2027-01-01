@@ -148,7 +148,7 @@ func (a *App) barBackButton(cx *core.Scope, label func() string, back func()) co
 							Properties: core.TransitionTransform | core.TransitionOpacity,
 						},
 					}
-					if a.isDark() {
+					if a.isDark(cx) {
 						st.Color = core.RGB(0xffffff)
 					}
 					if held.Get() {

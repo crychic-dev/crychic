@@ -175,7 +175,7 @@ func (a *App) identityServerGroup(cx *core.Scope) core.Node {
 	st := a.identityServer
 
 	return core.View{
-		Style: core.Style{Gap: uiPt(4)},
+		Style: core.Style{Gap: uiPt(cx, 4)},
 		Children: []core.Node{
 			core.Dynamic(func(cx *core.Scope) core.Node {
 				cfg := a.identityServerConfig()
@@ -272,14 +272,14 @@ func (a *App) openIdentityConnectDialog() {
 				}
 			},
 			TitleFunc: func() string { return locales.AccountIdentityConnectTitle(cx) },
-			Width:     uiPt(420),
+			Width:     a.uiPt(420),
 			Body: []core.Node{
 				core.View{
-					Style: core.Style{Padding: core.Edges{Left: uiPt(20), Right: uiPt(20), Top: uiPt(16), Bottom: uiPt(8)}, Gap: uiPt(12)},
+					Style: core.Style{Padding: core.Edges{Left: a.uiPt(20), Right: a.uiPt(20), Top: a.uiPt(16), Bottom: a.uiPt(8)}, Gap: a.uiPt(12)},
 					Children: []core.Node{
 						core.Text{
 							ContentFunc: func() string { return locales.AccountIdentityServerDesc(cx) },
-							Style:       core.Style{FontSize: uiPt(13), Color: theme.ColorTextMuted},
+							Style:       core.Style{FontSize: a.uiPt(13), Color: theme.ColorTextMuted},
 						},
 						a.adwBoxedList(cx,
 							withTestID(
@@ -321,9 +321,9 @@ func (a *App) presentIdentityTermsDialog(initial identityTermsPrompt) {
 		cx := ctl.Cx
 		return actionPopupSpec{
 			Title:          func() string { return locales.IdentityTermsTitle(cx) },
-			Width:          uiPt(440),
-			Padding:        core.Edges{Left: uiPt(20), Right: uiPt(20), Top: uiPt(16), Bottom: uiPt(8)},
-			Gap:            uiPt(12),
+			Width:          uiPt(cx, 440),
+			Padding:        core.Edges{Left: uiPt(cx, 20), Right: uiPt(cx, 20), Top: uiPt(cx, 16), Bottom: uiPt(cx, 8)},
+			Gap:            uiPt(cx, 12),
 			AllowCloseBusy: true,
 			Body: []core.Node{
 				core.Dynamic(func(cx *core.Scope) core.Node {
@@ -345,11 +345,11 @@ func (a *App) presentIdentityTermsDialog(initial identityTermsPrompt) {
 						))
 					}
 					return core.View{
-						Style: core.Style{Gap: uiPt(12)},
+						Style: core.Style{Gap: uiPt(cx, 12)},
 						Children: []core.Node{
 							core.Text{
 								ContentFunc: func() string { return locales.IdentityTermsDesc(cx, prompt.ServerURL) },
-								Style:       core.Style{FontSize: uiPt(13), Color: theme.ColorTextMuted},
+								Style:       core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextMuted},
 							},
 							a.adwBoxedList(cx, rows...),
 						},

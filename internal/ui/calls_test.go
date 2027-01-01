@@ -444,7 +444,7 @@ func TestCallStageGridSpotlightPinAndExpand(t *testing.T) {
 		t.Fatal("pinning a tile should switch to spotlight with filmstrip")
 	}
 
-	if h := app.Find("id:call-tile-member:a1").WindowFrame().Size.Height; h < uiPt(callMinTileH) {
+	if h := app.Find("id:call-tile-member:a1").WindowFrame().Size.Height; h < a.uiPt(callMinTileH) {
 		t.Fatalf("pinned participant squeezed by filmstrip: height %v", h)
 	}
 
@@ -819,7 +819,7 @@ func TestComputeCallGridBounds(t *testing.T) {
 		{6, 800, 400, true, 3},
 		{12, 360, 240, false, 1},
 	} {
-		cols, tileW, tileH := computeCallGrid(tc.count, tc.w, tc.h, tc.hasVideo)
+		cols, tileW, tileH := computeCallGrid(1, tc.count, tc.w, tc.h, tc.hasVideo)
 		if cols < tc.wantMinCols {
 			t.Errorf("count=%d (%vx%v): cols=%d < %d", tc.count, tc.w, tc.h, cols, tc.wantMinCols)
 		}

@@ -25,14 +25,15 @@ const (
 
 func composerBottomGap(cx *core.Scope, panelOpen bool) core.Points {
 	if panelOpen || isMobilePlatform(cx) || cx.Env().KeyboardHeight() > 0 {
-		return uiPt(composerKeyboardGap)
+		return uiPt(cx, composerKeyboardGap)
 	}
-	return uiPt(composerRestGap)
+	return uiPt(cx, composerRestGap)
 }
 
 // chatBottomMetrics derives the emoji panel's heights from one snapshot of the
 // environment.
 type chatBottomMetrics struct {
+	scale              float32
 	windowHeight       core.Points
 	safeTop            core.Points
 	safeBottom         core.Points
@@ -46,17 +47,17 @@ type chatBottomMetrics struct {
 func (m chatBottomMetrics) panelPeekHeight() core.Points {
 	h := m.lastKeyboardHeight
 	// Lower heights are frames of the keyboard's own animation.
-	if m.keyboardHeight >= uiPt(emojiPanelSearchH) {
+	if m.keyboardHeight >= scalePt(emojiPanelSearchH, m.scale) {
 		h = max(h, m.keyboardHeight)
 	}
 	if h <= 0 {
 		h = core.Points(float64(m.windowHeight) * emojiPanelFallbackFraction)
-		h = min(max(h, uiPt(emojiPanelFallbackMinH)), uiPt(emojiPanelFallbackMaxH)) + m.safeBottom
+		h = min(max(h, scalePt(emojiPanelFallbackMinH, m.scale)), scalePt(emojiPanelFallbackMaxH, m.scale)) + m.safeBottom
 	}
 	if m.windowHeight > 0 {
 		h = min(h, m.windowHeight/2)
 	}
-	return max(h, uiPt(emojiPanelSearchH))
+	return max(h, scalePt(emojiPanelSearchH, m.scale))
 }
 
 // panelFullHeight fits the panel and the composer card into the chat column.
@@ -75,16 +76,16 @@ func (m chatBottomMetrics) panelFullHeight() core.Points {
 // panelSearchHeight is the panel's height above the keyboard its search raised.
 func (m chatBottomMetrics) panelSearchHeight(expanded bool) core.Points {
 	if !expanded {
-		return uiPt(emojiPanelSearchH)
+		return scalePt(emojiPanelSearchH, m.scale)
 	}
-	return max(m.columnRoom()-m.keyboardHeight, uiPt(emojiPanelSearchH))
+	return max(m.columnRoom()-m.keyboardHeight, scalePt(emojiPanelSearchH, m.scale))
 }
 
 // columnRoom is what the chat column leaves for a panel below the composer.
 func (m chatBottomMetrics) columnRoom() core.Points {
 	column := m.columnHeight
 	if column <= 0 {
-		column = m.windowHeight - m.safeTop - uiPt(chatColumnFallbackTop)
+		column = m.windowHeight - m.safeTop - scalePt(chatColumnFallbackTop, m.scale)
 	}
-	return column - uiPt(emojiPanelMinColClearance)
+	return column - scalePt(emojiPanelMinColClearance, m.scale)
 }

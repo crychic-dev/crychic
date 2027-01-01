@@ -335,26 +335,26 @@ func (a *App) globalSearchDialog(cx *core.Scope, onClosed func()) core.Node {
 		TestID:          "global-search",
 		Style:           core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), Direction: core.Column},
 		SearchBarStyleFunc: func() core.Style {
-			pad := core.Edges{Left: uiPt(16), Right: uiPt(52), Top: uiPt(10), Bottom: uiPt(10)}
+			pad := core.Edges{Left: uiPt(cx, 16), Right: uiPt(cx, 52), Top: uiPt(cx, 10), Bottom: uiPt(cx, 10)}
 			if a.isMobileLayout() {
-				pad = core.Edges{Left: uiPt(8), Right: uiPt(8), Top: uiPt(8), Bottom: uiPt(8)}
+				pad = core.Edges{Left: uiPt(cx, 8), Right: uiPt(cx, 8), Top: uiPt(cx, 8), Bottom: uiPt(cx, 8)}
 				if a.verticalBar.holdsBack() {
-					pad.Left = uiPt(16)
+					pad.Left = uiPt(cx, 16)
 				}
 			}
 			gesture := back.Get()
 			style := core.Style{
 				FlexShrink:  core.NoShrink,
-				MinHeight:   core.Pt(uiPt(56)),
+				MinHeight:   core.Pt(uiPt(cx, 56)),
 				Direction:   core.Row,
 				AlignItems:  core.AlignCenter,
-				Gap:         uiPt(8),
+				Gap:         uiPt(cx, 8),
 				Padding:     pad,
 				Borders:     core.Edges{Bottom: 1},
 				BorderColor: theme.ColorHairline,
 			}
 			if a.isMobileLayout() {
-				style.Transform = core.Transform{TranslateY: -uiPt(12) * core.Points(gesture.progress), Scale: 1 - 0.06*gesture.progress}
+				style.Transform = core.Transform{TranslateY: -uiPt(cx, 12) * core.Points(gesture.progress), Scale: 1 - 0.06*gesture.progress}
 				if !gesture.dragging {
 					style.Transition = motionTransitionMedia(core.TransitionTransform)
 				}
@@ -375,7 +375,7 @@ func (a *App) globalSearchDialog(cx *core.Scope, onClosed func()) core.Node {
 				Else: func(cx *core.Scope) core.Node {
 					return core.Icon{
 						SVG:   lucide.Search(),
-						Style: core.Style{FontSize: uiPt(17), Color: theme.ColorTextMuted, FlexShrink: core.NoShrink},
+						Style: core.Style{FontSize: uiPt(cx, 17), Color: theme.ColorTextMuted, FlexShrink: core.NoShrink},
 					}
 				},
 			},
@@ -425,11 +425,11 @@ func (a *App) globalSearchDialog(cx *core.Scope, onClosed func()) core.Node {
 			in.Style = core.Style{
 				FlexGrow:         1,
 				FlexShrink:       core.Shrink(1),
-				MinWidth:         core.Pt(uiPt(80)),
+				MinWidth:         core.Pt(uiPt(cx, 80)),
 				Padding:          core.All(0),
 				BorderWidth:      0,
 				Background:       core.Transparent,
-				FontSize:         uiPt(15),
+				FontSize:         uiPt(cx, 15),
 				Color:            theme.ColorText,
 				PlaceholderColor: theme.ColorTextMuted,
 				CaretColor:       theme.ColorAccent,
@@ -437,22 +437,22 @@ func (a *App) globalSearchDialog(cx *core.Scope, onClosed func()) core.Node {
 			}
 			return in
 		},
-		ListStyle: core.Style{FlexGrow: 1, Padding: core.Edges{Left: uiPt(8), Top: uiPt(4), Right: uiPt(8), Bottom: uiPt(8)}},
+		ListStyle: core.Style{FlexGrow: 1, Padding: core.Edges{Left: uiPt(cx, 8), Top: uiPt(cx, 4), Right: uiPt(cx, 8), Bottom: uiPt(cx, 8)}},
 		ItemStyle: core.Style{
 			Direction:    core.Row,
 			AlignItems:   core.AlignCenter,
-			Padding:      edgesXY(uiPt(8), uiPt(6)),
-			CornerRadius: uiPt(8),
+			Padding:      edgesXY(uiPt(cx, 8), uiPt(cx, 6)),
+			CornerRadius: uiPt(cx, 8),
 			Cursor:       core.CursorPointer,
 			Focus:        &core.Style{Background: theme.ColorActive},
 			Disabled:     &core.Style{Cursor: core.CursorDefault},
 		},
-		GroupStyle: core.Style{Padding: core.Edges{Left: uiPt(8), Top: uiPt(10), Right: uiPt(8), Bottom: uiPt(4)}},
+		GroupStyle: core.Style{Padding: core.Edges{Left: uiPt(cx, 8), Top: uiPt(cx, 10), Right: uiPt(cx, 8), Bottom: uiPt(cx, 4)}},
 		RenderGroup: func(g base.CommandGroup) core.Node {
 			return core.Text{
 				Content:  g.Heading,
 				MaxLines: 1,
-				Style:    core.Style{FontSize: uiPt(12), FontWeight: core.FontWeightBold, Color: theme.ColorTextMuted},
+				Style:    core.Style{FontSize: uiPt(cx, 12), FontWeight: core.FontWeightBold, Color: theme.ColorTextMuted},
 			}
 		},
 		RenderItem: func(e base.CommandEntry) core.Node {
@@ -473,16 +473,16 @@ func (a *App) globalSearchDialog(cx *core.Scope, onClosed func()) core.Node {
 			avatar := e.Leading
 			e.Leading = nil
 			return core.View{
-				Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(10), FlexGrow: 1, MinWidth: core.Pt(0)},
+				Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 10), FlexGrow: 1, MinWidth: core.Pt(0)},
 				Children: []core.Node{avatar, nsui.CommandRow(cx, e)},
 			}
 		},
 		Empty: core.View{
-			Style: core.Style{FlexGrow: 1, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Padding: core.All(uiPt(24))},
+			Style: core.Style{FlexGrow: 1, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Padding: core.All(uiPt(cx, 24))},
 			Children: []core.Node{
 				core.Text{
 					ContentFunc: func() string { return locales.GlobalSearchNoResults(cx) },
-					Style:       core.Style{FontSize: uiPt(13), Color: theme.ColorTextMuted},
+					Style:       core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextMuted},
 				},
 			},
 		},
@@ -537,8 +537,8 @@ func (a *App) globalSearchDialog(cx *core.Scope, onClosed func()) core.Node {
 		},
 		OnClosed:         onClosed,
 		LabelFunc:        func() string { return locales.GlobalSearchTitle(cx) },
-		Width:            uiPt(620),
-		Height:           uiPt(520),
+		Width:            uiPt(cx, 620),
+		Height:           uiPt(cx, 520),
 		Immersive:        true,
 		CustomMobileBack: true,
 		SearchBack:       back,
@@ -621,7 +621,7 @@ func (a *App) paletteContextBar(
 				Style: core.Style{
 					Direction:  core.Row,
 					AlignItems: core.AlignCenter,
-					Gap:        uiPt(6),
+					Gap:        uiPt(barCx, 6),
 					FlexShrink: core.NoShrink,
 				},
 				Children: []core.Node{
@@ -643,23 +643,23 @@ func (a *App) paletteContextBar(
 									bg = theme.ColorSelection
 									bc = theme.ColorAccent
 								}
-								maxW := uiPt(core.Points(180))
+								maxW := uiPt(itemCx, core.Points(180))
 								switch len(blocks()) {
 								case 2:
-									maxW = uiPt(135)
+									maxW = uiPt(itemCx, 135)
 								default:
 									if len(blocks()) >= 3 {
-										maxW = uiPt(105)
+										maxW = uiPt(itemCx, 105)
 									}
 								}
 								return core.Style{
-									Height:       core.Pt(uiPt(32)),
+									Height:       core.Pt(uiPt(itemCx, 32)),
 									MaxWidth:     core.Pt(maxW),
-									Padding:      core.Edges{Left: uiPt(6), Right: uiPt(5)},
-									CornerRadius: uiPt(8),
+									Padding:      core.Edges{Left: uiPt(itemCx, 6), Right: uiPt(itemCx, 5)},
+									CornerRadius: uiPt(itemCx, 8),
 									Direction:    core.Row,
 									AlignItems:   core.AlignCenter,
-									Gap:          uiPt(7),
+									Gap:          uiPt(itemCx, 7),
 									Background:   bg,
 									BorderWidth:  1,
 									BorderColor:  bc,
@@ -672,16 +672,16 @@ func (a *App) paletteContextBar(
 									Children: []core.Node{
 										core.Func(func(avCx *core.Scope) core.Node {
 											b := item()
-											radius := uiPt(core.Points(999))
+											radius := uiPt(avCx, core.Points(999))
 											if b.kind == paletteBlockSpace {
-												radius = uiPt(5)
+												radius = uiPt(avCx, 5)
 											}
 											return a.adwAvatar(
 												avCx,
 												func() id.ContentURIString { return item().avatarMXC },
 												func() string { return item().abbr },
 												func() int { return item().colorIdx },
-												uiPt(22), radius, uiPt(10),
+												uiPt(avCx, 22), radius, uiPt(avCx, 10),
 											)
 										}),
 									},
@@ -693,7 +693,7 @@ func (a *App) paletteContextBar(
 									Style: core.Style{
 										FlexShrink: core.Shrink(1),
 										MinWidth:   core.Pt(0),
-										FontSize:   uiPt(13.5),
+										FontSize:   uiPt(itemCx, 13.5),
 										FontWeight: core.FontWeightSemibold,
 										Color:      theme.ColorText,
 									},
@@ -702,10 +702,10 @@ func (a *App) paletteContextBar(
 									NoFocus: true,
 									OnPress: func(core.PressEvent) { onRemove(item()) },
 									Style: core.Style{
-										Width:          core.Pt(uiPt(22)),
-										Height:         core.Pt(uiPt(22)),
+										Width:          core.Pt(uiPt(itemCx, 22)),
+										Height:         core.Pt(uiPt(itemCx, 22)),
 										FlexShrink:     core.NoShrink,
-										CornerRadius:   uiPt(5),
+										CornerRadius:   uiPt(itemCx, 5),
 										AlignItems:     core.AlignCenter,
 										JustifyContent: core.JustifyCenter,
 										Cursor:         core.CursorPointer,
@@ -714,7 +714,7 @@ func (a *App) paletteContextBar(
 									Children: []core.Node{
 										core.Icon{
 											SVG:   lucide.X(),
-											Style: core.Style{FontSize: uiPt(13), Color: theme.ColorTextSecondary},
+											Style: core.Style{FontSize: uiPt(itemCx, 13), Color: theme.ColorTextSecondary},
 										},
 									},
 								},
@@ -729,14 +729,14 @@ func (a *App) paletteContextBar(
 								NoFocus: true,
 								OnPress: func(core.PressEvent) { onClearPrefix() },
 								Style: core.Style{
-									Height:         core.Pt(uiPt(32)),
-									MinWidth:       core.Pt(uiPt(32)),
-									Padding:        edgesXY(uiPt(10), 0),
-									CornerRadius:   uiPt(8),
+									Height:         core.Pt(uiPt(prefCx, 32)),
+									MinWidth:       core.Pt(uiPt(prefCx, 32)),
+									Padding:        edgesXY(uiPt(prefCx, 10), 0),
+									CornerRadius:   uiPt(prefCx, 8),
 									Direction:      core.Row,
 									AlignItems:     core.AlignCenter,
 									JustifyContent: core.JustifyCenter,
-									Gap:            uiPt(5),
+									Gap:            uiPt(prefCx, 5),
 									Background:     theme.ColorAccent,
 									Cursor:         core.CursorPointer,
 									FlexShrink:     core.NoShrink,
@@ -754,7 +754,7 @@ func (a *App) paletteContextBar(
 										},
 										MaxLines: 1,
 										Style: core.Style{
-											FontSize:   uiPt(14.5),
+											FontSize:   uiPt(prefCx, 14.5),
 											FontWeight: core.FontWeightBold,
 											Color:      theme.ColorOnAccent,
 										},
@@ -785,22 +785,22 @@ func (a *App) paletteFooterBar(
 			NoFocus: true,
 			OnPress: func(core.PressEvent) { activate(target) },
 			Style: core.Style{
-				Height:       core.Pt(uiPt(28)),
+				Height:       core.Pt(uiPt(cx, 28)),
 				Direction:    core.Row,
 				AlignItems:   core.AlignCenter,
-				Gap:          uiPt(6),
-				Padding:      edgesXY(uiPt(8), 0),
-				CornerRadius: uiPt(7),
+				Gap:          uiPt(cx, 6),
+				Padding:      edgesXY(uiPt(cx, 8), 0),
+				CornerRadius: uiPt(cx, 7),
 				Cursor:       core.CursorPointer,
 				Hover:        &core.Style{Background: theme.ColorHover},
 			},
 			Children: []core.Node{
 				core.View{
 					Style: core.Style{
-						MinWidth:       core.Pt(uiPt(22)),
-						Height:         core.Pt(uiPt(22)),
-						Padding:        edgesXY(uiPt(6), 0),
-						CornerRadius:   uiPt(6),
+						MinWidth:       core.Pt(uiPt(cx, 22)),
+						Height:         core.Pt(uiPt(cx, 22)),
+						Padding:        edgesXY(uiPt(cx, 6), 0),
+						CornerRadius:   uiPt(cx, 6),
 						Background:     theme.ColorFill,
 						AlignItems:     core.AlignCenter,
 						JustifyContent: core.JustifyCenter,
@@ -808,14 +808,14 @@ func (a *App) paletteFooterBar(
 					Children: []core.Node{
 						core.Text{
 							Content: target.prefix(),
-							Style:   core.Style{FontSize: uiPt(13), FontWeight: core.FontWeightBold, Color: theme.ColorTextSecondary},
+							Style:   core.Style{FontSize: uiPt(cx, 13), FontWeight: core.FontWeightBold, Color: theme.ColorTextSecondary},
 						},
 					},
 				},
 				core.Text{
 					ContentFunc: label,
 					MaxLines:    1,
-					Style:       core.Style{FontSize: uiPt(13), Color: theme.ColorTextSecondary},
+					Style:       core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextSecondary},
 				},
 			},
 		}
@@ -825,13 +825,13 @@ func (a *App) paletteFooterBar(
 		TestID: "global-search-footer",
 		Style: core.Style{
 			FlexShrink:     core.NoShrink,
-			MinHeight:      core.Pt(uiPt(44)),
+			MinHeight:      core.Pt(uiPt(cx, 44)),
 			Direction:      core.Row,
 			Wrap:           core.Wrap,
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifySpaceBetween,
-			Gap:            uiPt(8),
-			Padding:        edgesXY(uiPt(14), uiPt(8)),
+			Gap:            uiPt(cx, 8),
+			Padding:        edgesXY(uiPt(cx, 14), uiPt(cx, 8)),
 			Borders:        core.Edges{Top: 1},
 			BorderColor:    theme.ColorHairline,
 		},
@@ -844,22 +844,22 @@ func (a *App) paletteFooterBar(
 						Style: core.Style{
 							Direction:  core.Row,
 							AlignItems: core.AlignCenter,
-							Gap:        uiPt(4),
+							Gap:        uiPt(tipCx, 4),
 						},
 						Children: []core.Node{
 							core.Text{
 								ContentFunc: func() string { return locales.GlobalSearchTipServers(cx) },
 								MaxLines:    1,
-								Style:       core.Style{FontSize: uiPt(13), Color: theme.ColorTextMuted},
+								Style:       core.Style{FontSize: uiPt(tipCx, 13), Color: theme.ColorTextMuted},
 							},
 							core.View{
 								TestID:  "global-search-manage-servers",
 								NoFocus: true,
 								OnPress: func(core.PressEvent) { openServerSettings() },
 								Style: core.Style{
-									Height:         core.Pt(uiPt(26)),
-									Padding:        edgesXY(uiPt(6), 0),
-									CornerRadius:   uiPt(6),
+									Height:         core.Pt(uiPt(tipCx, 26)),
+									Padding:        edgesXY(uiPt(tipCx, 6), 0),
+									CornerRadius:   uiPt(tipCx, 6),
 									AlignItems:     core.AlignCenter,
 									JustifyContent: core.JustifyCenter,
 									Cursor:         core.CursorPointer,
@@ -869,7 +869,7 @@ func (a *App) paletteFooterBar(
 									core.Text{
 										ContentFunc: func() string { return locales.GlobalSearchSettings(cx) },
 										MaxLines:    1,
-										Style:       core.Style{FontSize: uiPt(13), FontWeight: core.FontWeightMedium, Color: theme.ColorAccent},
+										Style:       core.Style{FontSize: uiPt(tipCx, 13), FontWeight: core.FontWeightMedium, Color: theme.ColorAccent},
 									},
 								},
 							},
@@ -882,7 +882,7 @@ func (a *App) paletteFooterBar(
 							Style: core.Style{
 								Direction:  core.Row,
 								AlignItems: core.AlignCenter,
-								Gap:        uiPt(6),
+								Gap:        uiPt(hintsCx, 6),
 							},
 							Children: []core.Node{
 								core.Show{
@@ -912,7 +912,7 @@ func (a *App) paletteFooterBar(
 								FlexShrink: core.Shrink(1),
 								MinWidth:   core.Pt(0),
 								AlignItems: core.AlignCenter,
-								Gap:        uiPt(10),
+								Gap:        uiPt(hintsCx, 10),
 							},
 							Children: []core.Node{
 								core.Show{
@@ -921,10 +921,10 @@ func (a *App) paletteFooterBar(
 										keycapIcon := func(svg func() *core.SVG) core.Node {
 											return core.View{
 												Style: core.Style{
-													MinWidth:       core.Pt(uiPt(22)),
-													Height:         core.Pt(uiPt(22)),
-													Padding:        edgesXY(uiPt(5), 0),
-													CornerRadius:   uiPt(6),
+													MinWidth:       core.Pt(uiPt(hintsCx, 22)),
+													Height:         core.Pt(uiPt(hintsCx, 22)),
+													Padding:        edgesXY(uiPt(hintsCx, 5), 0),
+													CornerRadius:   uiPt(hintsCx, 6),
 													Background:     theme.ColorFill,
 													AlignItems:     core.AlignCenter,
 													JustifyContent: core.JustifyCenter,
@@ -932,7 +932,7 @@ func (a *App) paletteFooterBar(
 												Children: []core.Node{
 													core.Icon{
 														SVG:   svg(),
-														Style: core.Style{FontSize: uiPt(12.5), Color: theme.ColorTextSecondary},
+														Style: core.Style{FontSize: uiPt(hintsCx, 12.5), Color: theme.ColorTextSecondary},
 													},
 												},
 											}
@@ -942,20 +942,20 @@ func (a *App) paletteFooterBar(
 											Style: core.Style{
 												Direction:  core.Row,
 												AlignItems: core.AlignCenter,
-												Gap:        uiPt(5),
+												Gap:        uiPt(hintsCx, 5),
 											},
 											Children: []core.Node{
 												keycapIcon(lucide.ArrowRightToLine),
 												core.Text{
 													ContentFunc: func() string { return locales.GlobalSearchHintOr(cx) },
 													MaxLines:    1,
-													Style:       core.Style{FontSize: uiPt(12.5), Color: theme.ColorTextMuted},
+													Style:       core.Style{FontSize: uiPt(hintsCx, 12.5), Color: theme.ColorTextMuted},
 												},
 												keycapIcon(lucide.ArrowRight),
 												core.Text{
 													ContentFunc: func() string { return locales.GlobalSearchHintTabFilter(cx) },
 													MaxLines:    1,
-													Style:       core.Style{FontSize: uiPt(12.5), Color: theme.ColorTextMuted},
+													Style:       core.Style{FontSize: uiPt(hintsCx, 12.5), Color: theme.ColorTextMuted},
 												},
 											},
 										}
@@ -1018,10 +1018,10 @@ func (a *App) paletteFooterSelect(testID string, label, current func() string, c
 		Style: core.Style{
 			Direction:    core.Row,
 			AlignItems:   core.AlignCenter,
-			Gap:          uiPt(4),
-			Height:       core.Pt(uiPt(24)),
-			Padding:      edgesXY(uiPt(8), 0),
-			CornerRadius: uiPt(6),
+			Gap:          a.uiPt(4),
+			Height:       core.Pt(a.uiPt(24)),
+			Padding:      edgesXY(a.uiPt(8), 0),
+			CornerRadius: a.uiPt(6),
 			Background:   theme.ColorFill,
 			Cursor:       core.CursorPointer,
 			Hover:        &core.Style{Background: theme.ColorHover},
@@ -1032,14 +1032,14 @@ func (a *App) paletteFooterSelect(testID string, label, current func() string, c
 				ContentFunc: current,
 				MaxLines:    1,
 				Style: core.Style{
-					FontSize:   uiPt(12.5),
+					FontSize:   a.uiPt(12.5),
 					FontWeight: core.FontWeightMedium,
 					Color:      theme.ColorText,
 				},
 			},
 			core.Icon{
 				SVG:   lucide.ChevronDown(),
-				Style: core.Style{FontSize: uiPt(12), Color: theme.ColorTextSecondary, FlexShrink: core.NoShrink},
+				Style: core.Style{FontSize: a.uiPt(12), Color: theme.ColorTextSecondary, FlexShrink: core.NoShrink},
 			},
 		},
 	}
@@ -1048,13 +1048,13 @@ func (a *App) paletteFooterSelect(testID string, label, current func() string, c
 		Style: core.Style{
 			Direction:  core.Row,
 			AlignItems: core.AlignCenter,
-			Gap:        uiPt(6),
+			Gap:        a.uiPt(6),
 		},
 		Children: []core.Node{
 			core.Text{
 				ContentFunc: label,
 				MaxLines:    1,
-				Style:       core.Style{FontSize: uiPt(12.5), Color: theme.ColorTextMuted},
+				Style:       core.Style{FontSize: a.uiPt(12.5), Color: theme.ColorTextMuted},
 			},
 			a.adwDropdownMenu(core.Style{}, core.AlignEnd, label, testID+"-select", trigger, choices...),
 		},
@@ -1092,12 +1092,12 @@ func paletteHeading(cx *core.Scope, s paletteSection) string {
 func (a *App) paletteItem(cx *core.Scope, r paletteRow) base.CommandItem {
 	item := base.CommandItem{ID: r.id(), Group: paletteHeading(cx, r.section)}
 	avatar := func(mxc id.ContentURIString, abbr string, color int, square bool) core.Node {
-		radius := uiPt(core.Points(999))
+		radius := uiPt(cx, core.Points(999))
 		if square {
-			radius = uiPt(8)
+			radius = uiPt(cx, 8)
 		}
 		return core.Func(func(cx *core.Scope) core.Node {
-			return a.adwAvatar(cx, func() id.ContentURIString { return mxc }, func() string { return abbr }, func() int { return color }, uiPt(32), radius, uiPt(13))
+			return a.adwAvatar(cx, func() id.ContentURIString { return mxc }, func() string { return abbr }, func() int { return color }, uiPt(cx, 32), radius, uiPt(cx, 13))
 		})
 	}
 	join := func(parts ...string) string {
@@ -1162,8 +1162,8 @@ func (a *App) paletteItem(cx *core.Scope, r paletteRow) base.CommandItem {
 		if r.status.loading {
 			item.Disabled = true
 			item.Trailing = nsui.Spinner{
-				Size:      uiPt(14),
-				LineWidth: uiPt(2),
+				Size:      uiPt(cx, 14),
+				LineWidth: uiPt(cx, 2),
 				Tint:      func() core.Color { return a.roles().TextMuted },
 			}
 		}
@@ -1193,7 +1193,7 @@ func paletteStatusText(cx *core.Scope, r paletteRow) string {
 func (a *App) paletteStatusContent(label string, status paletteStatus) core.Node {
 	var content core.Node
 	if status.loading {
-		content = nsui.Spinner{Size: uiPt(18), LineWidth: uiPt(2), Tint: func() core.Color { return a.roles().TextMuted }}
+		content = nsui.Spinner{Size: a.uiPt(18), LineWidth: a.uiPt(2), Tint: func() core.Color { return a.roles().TextMuted }}
 	} else {
 		color := theme.ColorTextMuted
 		if status.err != "" {
@@ -1202,25 +1202,25 @@ func (a *App) paletteStatusContent(label string, status paletteStatus) core.Node
 		content = core.Text{
 			Content:  label,
 			MaxLines: 2,
-			Style:    core.Style{FontSize: uiPt(13), Color: color, TextAlign: core.TextAlignCenter},
+			Style:    core.Style{FontSize: a.uiPt(13), Color: color, TextAlign: core.TextAlignCenter},
 		}
 	}
 	return core.View{
-		Style:    core.Style{FlexGrow: 1, Height: core.Pt(uiPt(44)), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
+		Style:    core.Style{FlexGrow: 1, Height: core.Pt(a.uiPt(44)), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 		Children: []core.Node{content},
 	}
 }
 
 func (a *App) paletteCheck(on bool) core.Node {
 	return core.View{
-		Style: core.Style{Width: core.Pt(uiPt(18)), Height: core.Pt(uiPt(18)), FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
+		Style: core.Style{Width: core.Pt(a.uiPt(18)), Height: core.Pt(a.uiPt(18)), FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 		Children: []core.Node{
 			core.Show{
 				When: func() bool { return on },
 				Then: func(*core.Scope) core.Node {
 					return core.Icon{
 						SVG:   lucide.Check(),
-						Style: core.Style{FontSize: uiPt(15), Color: theme.ColorText},
+						Style: core.Style{FontSize: a.uiPt(15), Color: theme.ColorText},
 					}
 				},
 			},

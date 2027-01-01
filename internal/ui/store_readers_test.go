@@ -140,7 +140,7 @@ func TestLazyRootModal(t *testing.T) {
 			return a.adwPopup(cx, adwPopupSpec{
 				Open:     open.Get,
 				OnClosed: onClosed,
-				Width:    uiPt(320),
+				Width:    uiPt(cx, 320),
 				Body:     []core.Node{core.Text{TestID: "root-body", Content: "Root"}},
 			})
 		})

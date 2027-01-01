@@ -102,8 +102,8 @@ func (a *App) timelineOrderBanner(cx *core.Scope) core.Node {
 					FlexShrink:  core.NoShrink,
 					Direction:   core.Row,
 					AlignItems:  core.AlignCenter,
-					Padding:     core.Edges{Left: uiPt(18), Top: uiPt(6), Right: uiPt(10), Bottom: uiPt(6)},
-					Gap:         uiPt(10),
+					Padding:     core.Edges{Left: uiPt(cx, 18), Top: uiPt(cx, 6), Right: uiPt(cx, 10), Bottom: uiPt(cx, 6)},
+					Gap:         uiPt(cx, 10),
 					Background:  theme.ColorFill,
 					Borders:     core.Edges{Bottom: 1},
 					BorderColor: theme.ColorHairline,
@@ -111,7 +111,7 @@ func (a *App) timelineOrderBanner(cx *core.Scope) core.Node {
 				Children: []core.Node{
 					core.Icon{
 						SVG:   lucide.TriangleAlert(),
-						Style: core.Style{FontSize: uiPt(16), FlexShrink: core.NoShrink, Color: theme.ColorTextSecondary},
+						Style: core.Style{FontSize: uiPt(cx, 16), FlexShrink: core.NoShrink, Color: theme.ColorTextSecondary},
 					},
 					core.View{
 						Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 1},
@@ -119,17 +119,17 @@ func (a *App) timelineOrderBanner(cx *core.Scope) core.Node {
 							core.Text{
 								ContentFunc: func() string { return locales.ChatTimelineOrderTitle(cx) },
 								MaxLines:    1,
-								Style:       core.Style{FontSize: uiPt(13), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
+								Style:       core.Style{FontSize: uiPt(cx, 13), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
 							},
 							core.Text{
 								ContentFunc: func() string { return locales.ChatTimelineOrderSubtitle(cx) },
 								MaxLines:    2,
-								Style:       core.Style{FontSize: uiPt(12), Color: theme.ColorTextMuted},
+								Style:       core.Style{FontSize: uiPt(cx, 12), Color: theme.ColorTextMuted},
 							},
 						},
 					},
 					core.View{
-						Style: core.Style{FlexShrink: core.NoShrink, Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(6)},
+						Style: core.Style{FlexShrink: core.NoShrink, Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 6)},
 						Children: []core.Node{
 							a.adwCompactButtonBusy(cx, func() string { return locales.ChatTimelineOrderReload(cx) }, adwButtonRegular, isBusy, isBusy, reloadCurrent),
 							dismissBtn,

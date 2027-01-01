@@ -30,13 +30,13 @@ func coreAppearance(mode config.AppearanceMode) core.Appearance {
 
 func (a *App) initThemeSignals(cx *core.Scope) {
 	a.schemes = core.NewSignalFunc(cx, a.loadSchemes(), nil)
-	a.shownRoles = core.NewMemo(cx, func() theme.Roles { return theme.Derive(a.variant(a.isDark()), a.look()) })
-	cx.Effect(func() { cx.SetTheme(BuildThemeFor(a.variant(false), a.variant(true), a.look())) })
+	a.shownRoles = core.NewMemo(cx, func() theme.Roles { return theme.Derive(a.variant(cx, a.isDark(cx)), a.look(cx)) })
+	cx.Effect(func() { cx.SetTheme(BuildThemeFor(a.variant(cx, false), a.variant(cx, true), a.look(cx))) })
 }
 
 // look is what besides the scheme decides the app's colors: the user's
 // contrast and accent, and the system's request for more contrast.
-func (a *App) look() theme.Look {
+func (a *App) look(cx *core.Scope) theme.Look {
 	var l theme.Look
 	if a.contrast != nil {
 		l.Contrast, l.Accent = a.contrast.Get(), a.accentColor.Get()
@@ -55,7 +55,7 @@ func (a *App) look() theme.Look {
 
 // activeSchemes returns the loaded color schemes with Android's live Material
 // You dynamic scheme prepended when running on Android 12+.
-func (a *App) activeSchemes() theme.Registry {
+func (a *App) activeSchemes(cx *core.Scope) theme.Registry {
 	reg := theme.Builtin
 	if a.schemes != nil {
 		reg = a.schemes.Get()
@@ -72,8 +72,8 @@ func (a *App) activeSchemes() theme.Registry {
 }
 
 // variant is the color scheme variant chosen for the given appearance.
-func (a *App) variant(dark bool) theme.Variant {
-	reg := a.activeSchemes()
+func (a *App) variant(cx *core.Scope, dark bool) theme.Variant {
+	reg := a.activeSchemes(cx)
 	switch {
 	case a.schemes == nil:
 		return reg.Lookup("", dark)
@@ -84,7 +84,7 @@ func (a *App) variant(dark bool) theme.Variant {
 	}
 }
 
-func (a *App) isDark() bool {
+func (a *App) isDark(cx *core.Scope) bool {
 	if a.appearance != nil {
 		switch a.appearance.Get() {
 		case config.AppearanceLight:
@@ -106,7 +106,8 @@ func (a *App) roles() theme.Roles {
 	if a.shownRoles != nil {
 		return a.shownRoles.Get()
 	}
-	return RolesFor(a.variant(a.isDark()), a.look())
+	cx := a.chatRootScope()
+	return RolesFor(a.variant(cx, a.isDark(cx)), a.look(cx))
 }
 
 // languageDisplayName names lang in itself, or "Follow system" in the active language for "".
@@ -137,13 +138,13 @@ func tooltipBubble(text string, textFunc func() string) core.Node {
 					Background:   p.Popover,
 					BorderWidth:  1,
 					BorderColor:  p.Border,
-					CornerRadius: uiPt(adwInnerRadius),
+					CornerRadius: uiPt(cx, adwInnerRadius),
 					BorderCurve:  core.BorderCurveContinuous,
-					Padding:      core.Symmetric(uiPt(4), uiPt(8)),
-					MaxWidth:     core.Pt(uiPt(280)),
+					Padding:      core.Symmetric(uiPt(cx, 4), uiPt(cx, 8)),
+					MaxWidth:     core.Pt(uiPt(cx, 280)),
 					FontFamily:   uiOverlayFontFamily(cx),
 					Shadows: []core.BoxShadow{
-						{Offset: core.Point{Y: uiPt(2)}, Blur: uiPt(8), Color: p.Shadow},
+						{Offset: core.Point{Y: uiPt(cx, 2)}, Blur: uiPt(cx, 8), Color: p.Shadow},
 					},
 				}
 			},
@@ -153,7 +154,7 @@ func tooltipBubble(text string, textFunc func() string) core.Node {
 					ContentFunc: textFunc,
 					Style: core.Style{
 						Color:      theme.ColorText,
-						FontSize:   uiPt(12),
+						FontSize:   uiPt(cx, 12),
 						FontWeight: core.FontWeightMedium,
 					},
 				},
@@ -175,12 +176,12 @@ func (a *App) sectionHeaderWith(cx *core.Scope, title func() string, collapsed f
 		}
 		return core.Icon{
 			SVG:   ic,
-			Style: core.Style{FontSize: uiPt(13), Color: theme.ColorTextSubtle},
+			Style: core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextSubtle},
 		}
 	})
 	var trailing core.Node = chevron
 	if action != nil {
-		trailing = core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(10)}, Children: []core.Node{action, chevron}}
+		trailing = core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 10)}, Children: []core.Node{action, chevron}}
 	}
 	return core.View{
 		OnPress: func(core.PressEvent) {
@@ -190,13 +191,13 @@ func (a *App) sectionHeaderWith(cx *core.Scope, title func() string, collapsed f
 			Direction:      core.Row,
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifySpaceBetween,
-			Padding:        core.Edges{Left: uiPt(10), Top: uiPt(12), Right: uiPt(8), Bottom: uiPt(5)},
+			Padding:        core.Edges{Left: uiPt(cx, 10), Top: uiPt(cx, 12), Right: uiPt(cx, 8), Bottom: uiPt(cx, 5)},
 		},
 		Children: []core.Node{
 			core.Text{
 				ContentFunc: title,
 				Style: core.Style{
-					FontSize:   uiPt(12),
+					FontSize:   uiPt(cx, 12),
 					FontWeight: core.FontWeightBold,
 					Color:      theme.ColorTextSubtle,
 				},
@@ -266,12 +267,12 @@ func (a *App) adwIconButton(cx *core.Scope, icon core.Icon, tip func() string, a
 	view.Selected = active
 	view.StyleFunc = nil
 	view.Style = core.Style{
-		Width:          core.Pt(uiPt(adwIconButtonSize)),
-		Height:         core.Pt(uiPt(adwIconButtonSize)),
-		CornerRadius:   uiPt(nsui.RadiusControl),
+		Width:          core.Pt(uiPt(cx, adwIconButtonSize)),
+		Height:         core.Pt(uiPt(cx, adwIconButtonSize)),
+		CornerRadius:   uiPt(cx, nsui.RadiusControl),
 		Background:     core.Transparent,
 		Color:          uiNamedColor(cx, theme.RoleTextSecondary),
-		FontSize:       uiPt(16),
+		FontSize:       uiPt(cx, 16),
 		AlignItems:     core.AlignCenter,
 		JustifyContent: core.JustifyCenter,
 		Cursor:         core.CursorPointer,

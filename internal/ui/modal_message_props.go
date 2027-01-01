@@ -134,8 +134,8 @@ func (a *App) openMessageSource(src *matrix.MessageSource) {
 						bg = p.Active
 					}
 					return core.Style{
-						Padding:      edgesXY(uiPt(10), uiPt(4)),
-						CornerRadius: uiPt(6),
+						Padding:      edgesXY(uiPt(cx, 10), uiPt(cx, 4)),
+						CornerRadius: uiPt(cx, 6),
 						Background:   bg,
 						Cursor:       core.CursorPointer,
 						Hover:        &core.Style{Background: p.Hover},
@@ -152,7 +152,7 @@ func (a *App) openMessageSource(src *matrix.MessageSource) {
 								c = p.Text
 								w = core.FontWeightSemibold
 							}
-							return core.Style{FontSize: uiPt(12), FontWeight: w, Color: c}
+							return core.Style{FontSize: uiPt(cx, 12), FontWeight: w, Color: c}
 						},
 					},
 				},
@@ -161,8 +161,8 @@ func (a *App) openMessageSource(src *matrix.MessageSource) {
 
 		return adwPopupSpec{
 			TitleFunc:        func() string { return locales.ModalMsgPropsTitle(cx) },
-			Width:            uiPt(580),
-			Height:           uiPt(560),
+			Width:            uiPt(cx, 580),
+			Height:           uiPt(cx, 560),
 			MobileFullScreen: true,
 			Body: []core.Node{
 				core.Scroll{
@@ -171,8 +171,8 @@ func (a *App) openMessageSource(src *matrix.MessageSource) {
 						core.View{
 							Style: core.Style{
 								Direction: core.Column,
-								Padding:   core.Edges{Left: uiPt(16), Top: uiPt(14), Right: uiPt(16), Bottom: uiPt(16)},
-								Gap:       uiPt(14),
+								Padding:   core.Edges{Left: uiPt(cx, 16), Top: uiPt(cx, 14), Right: uiPt(cx, 16), Bottom: uiPt(cx, 16)},
+								Gap:       uiPt(cx, 14),
 							},
 							Children: []core.Node{
 								a.adwPreferencesGroupFunc(cx, func() string { return locales.DetailsTitle(cx) }, nil,
@@ -183,7 +183,7 @@ func (a *App) openMessageSource(src *matrix.MessageSource) {
 										return ""
 									}, core.Icon{
 										SVG:   lucide.Copy(),
-										Style: core.Style{FontSize: uiPt(14), Color: theme.ColorTextMuted},
+										Style: core.Style{FontSize: uiPt(cx, 14), Color: theme.ColorTextMuted},
 									}, func() {
 										if s := data(); s != nil && s.EventID != "" {
 											cx.SetClipboard(string(s.EventID))
@@ -197,7 +197,7 @@ func (a *App) openMessageSource(src *matrix.MessageSource) {
 										return ""
 									}, core.Icon{
 										SVG:   lucide.Copy(),
-										Style: core.Style{FontSize: uiPt(14), Color: theme.ColorTextMuted},
+										Style: core.Style{FontSize: uiPt(cx, 14), Color: theme.ColorTextMuted},
 									}, func() {
 										if s := data(); s != nil && s.RoomID != "" {
 											cx.SetClipboard(string(s.RoomID))
@@ -286,7 +286,7 @@ func (a *App) openMessageSource(src *matrix.MessageSource) {
 												msgs := locales.For(cx)
 												return format.UserWithIDSpans(msgs, msgs.ModalPreviousSender, s.PrevSender, s.PrevSenderName, pill)
 											},
-											Style: core.Style{FontSize: uiPt(13.5), LineHeight: uiPt(20), Color: theme.ColorTextSecondary},
+											Style: core.Style{FontSize: uiPt(cx, 13.5), LineHeight: uiPt(cx, 20), Color: theme.ColorTextSecondary},
 										}
 									},
 								},
@@ -317,26 +317,26 @@ func (a *App) openMessageSource(src *matrix.MessageSource) {
 												msgs := locales.For(cx)
 												return format.UserWithIDSpans(msgs, msgs.MsgKeysSharedBy, user(), "", pill)
 											},
-											Style: core.Style{FontSize: uiPt(13.5), LineHeight: uiPt(20), Color: theme.ColorTextSecondary},
+											Style: core.Style{FontSize: uiPt(cx, 13.5), LineHeight: uiPt(cx, 20), Color: theme.ColorTextSecondary},
 										}
 									},
 								},
 								// Event Source JSON section
 								core.View{
-									Style: core.Style{Direction: core.Column, Gap: uiPt(8)},
+									Style: core.Style{Direction: core.Column, Gap: uiPt(cx, 8)},
 									Children: []core.Node{
 										core.View{
 											Style: core.Style{
 												Direction:      core.Row,
 												AlignItems:     core.AlignCenter,
 												JustifyContent: core.JustifySpaceBetween,
-												Gap:            uiPt(8),
+												Gap:            uiPt(cx, 8),
 											},
 											Children: []core.Node{
 												core.Text{
 													ContentFunc: func() string { return locales.ModalEventSource(cx) },
 													Style: core.Style{
-														FontSize:   uiPt(13),
+														FontSize:   uiPt(cx, 13),
 														FontWeight: core.FontWeightBold,
 														Color:      theme.ColorText,
 													},
@@ -348,7 +348,7 @@ func (a *App) openMessageSource(src *matrix.MessageSource) {
 													},
 													Then: func(*core.Scope) core.Node {
 														return core.View{
-															Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(4)},
+															Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 4)},
 															Children: []core.Node{
 																tabBtn("decrypted", func() string { return locales.ModalTabDecrypted(cx) }),
 																tabBtn("original", func() string { return locales.ModalTabOriginal(cx) }),

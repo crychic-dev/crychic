@@ -102,8 +102,8 @@ func TestComposerButtonFrames(t *testing.T) {
 				a.fileDragOver.Set(false)
 			} else {
 				card := app.Find("id:chat-composer").Children[0].WindowFrame()
-				if gap := 844 - env.KeyboardHeight - card.Origin.Y - card.Size.Height; !near(gap, uiPt(composerKeyboardGap)) {
-					t.Fatalf("keyboard gap = %v, want %v", gap, uiPt(composerKeyboardGap))
+				if gap := 844 - env.KeyboardHeight - card.Origin.Y - card.Size.Height; !near(gap, a.uiPt(composerKeyboardGap)) {
+					t.Fatalf("keyboard gap = %v, want %v", gap, a.uiPt(composerKeyboardGap))
 				}
 			}
 
@@ -113,7 +113,7 @@ func TestComposerButtonFrames(t *testing.T) {
 				app.Settle()
 				restore := app.Find("id:composer-translate-restore").WindowFrame()
 				closeButton := app.Find("id:composer-translate-dismiss").WindowFrame()
-				size := uiPt(24)
+				size := a.uiPt(24)
 				if restore.Size.Height <= 0 || !squareFrame(closeButton.Size, size) ||
 					restore.Origin.X+restore.Size.Width > closeButton.Origin.X || closeButton.Origin.X+closeButton.Size.Width > tc.width {
 					t.Fatalf("translation actions: restore=%v dismiss=%v", restore, closeButton)

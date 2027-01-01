@@ -158,18 +158,18 @@ func (a *App) presentRightPanePopup(pane string) {
 		switch pane {
 		case "members":
 			spec.TitleFunc = func() string { return locales.MembersTitle(cx) }
-			spec.Width = uiPt(340)
-			spec.Height = uiPt(520)
+			spec.Width = a.uiPt(340)
+			spec.Height = a.uiPt(520)
 			spec.Body = a.memberListChildren(cx, true)
 		case "attachments":
 			spec.TitleFunc = func() string { return locales.AttachTitle(cx) }
-			spec.Width = uiPt(460)
-			spec.Height = uiPt(540)
-			spec.Body = a.attachmentsPaneBody(cx, func() core.Points { return uiPt(138) })
+			spec.Width = a.uiPt(460)
+			spec.Height = a.uiPt(540)
+			spec.Body = a.attachmentsPaneBody(cx, func() core.Points { return a.uiPt(138) })
 		case "threads":
 			spec.TitleFunc = func() string { return locales.ThreadsTitle(cx) }
-			spec.Width = uiPt(460)
-			spec.Height = uiPt(540)
+			spec.Width = a.uiPt(460)
+			spec.Height = a.uiPt(540)
 			spec.Body = []core.Node{a.threadsPaneBody(cx)}
 		}
 		return spec

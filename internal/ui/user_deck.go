@@ -122,9 +122,9 @@ func (a *App) accountHubContent(cx *core.Scope, closeHub func(), inDeck bool) co
 				Direction:      core.Column,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
-				Gap:            uiPt(4),
-				Padding:        edgesXY(uiPt(6), uiPt(9)),
-				CornerRadius:   uiPt(10),
+				Gap:            uiPt(cx, 4),
+				Padding:        edgesXY(uiPt(cx, 6), uiPt(cx, 9)),
+				CornerRadius:   uiPt(cx, 10),
 				Background:     theme.ColorHover,
 				Cursor:         core.CursorPointer,
 				Hover:          &core.Style{Background: theme.ColorActive},
@@ -132,13 +132,13 @@ func (a *App) accountHubContent(cx *core.Scope, closeHub func(), inDeck bool) co
 			Children: []core.Node{
 				core.Icon{
 					SVG:   icon(),
-					Style: core.Style{FontSize: uiPt(16), Color: theme.ColorText, FlexShrink: core.NoShrink},
+					Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorText, FlexShrink: core.NoShrink},
 				},
 				core.Text{
 					ContentFunc:   label,
 					MaxLines:      1,
 					EllipsizeMode: core.EllipsizeTail,
-					Style:         core.Style{FontSize: uiPt(12), FontWeight: core.FontWeightMedium, Color: theme.ColorText},
+					Style:         core.Style{FontSize: uiPt(cx, 12), FontWeight: core.FontWeightMedium, Color: theme.ColorText},
 				},
 			},
 		}
@@ -149,8 +149,8 @@ func (a *App) accountHubContent(cx *core.Scope, closeHub func(), inDeck bool) co
 		Style: core.Style{
 			Direction:  core.Row,
 			AlignItems: core.AlignStretch,
-			Gap:        uiPt(8),
-			Padding:    edgesXY(uiPt(12), uiPt(12)),
+			Gap:        uiPt(cx, 8),
+			Padding:    edgesXY(uiPt(cx, 12), uiPt(cx, 12)),
 		},
 		Children: []core.Node{
 			quickTile(
@@ -215,7 +215,7 @@ func (a *App) accountHubContent(cx *core.Scope, closeHub func(), inDeck bool) co
 					if destructive {
 						c = p.Danger
 					}
-					return core.Style{FontSize: uiPt(16), Color: c, FlexShrink: core.NoShrink}
+					return core.Style{FontSize: uiPt(cx, 16), Color: c, FlexShrink: core.NoShrink}
 				},
 			},
 			core.Text{
@@ -228,14 +228,14 @@ func (a *App) accountHubContent(cx *core.Scope, closeHub func(), inDeck bool) co
 					if destructive {
 						c = p.Danger
 					}
-					return core.Style{FlexGrow: 1, MinWidth: core.Pt(0), FontSize: uiPt(13.5), FontWeight: core.FontWeightMedium, Color: c}
+					return core.Style{FlexGrow: 1, MinWidth: core.Pt(0), FontSize: uiPt(cx, 13.5), FontWeight: core.FontWeightMedium, Color: c}
 				},
 			},
 		}
 		if chevron {
 			children = append(children, core.Icon{
 				SVG:   lucide.ChevronRight(),
-				Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary, FlexShrink: core.NoShrink},
+				Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary, FlexShrink: core.NoShrink},
 			})
 		}
 		return core.View{
@@ -245,9 +245,9 @@ func (a *App) accountHubContent(cx *core.Scope, closeHub func(), inDeck bool) co
 			Style: core.Style{
 				Direction:  core.Row,
 				AlignItems: core.AlignCenter,
-				Gap:        uiPt(12),
-				Height:     core.Pt(uiPt(42)),
-				Padding:    edgesXY(uiPt(16), 0),
+				Gap:        uiPt(cx, 12),
+				Height:     core.Pt(uiPt(cx, 42)),
+				Padding:    edgesXY(uiPt(cx, 16), 0),
 				Cursor:     core.CursorPointer,
 				Hover:      &core.Style{Background: theme.ColorHover},
 			},
@@ -268,18 +268,18 @@ func (a *App) accountHubContent(cx *core.Scope, closeHub func(), inDeck bool) co
 				Style: core.Style{
 					Direction:    core.Row,
 					AlignItems:   core.AlignCenter,
-					Gap:          uiPt(10),
-					Padding:      edgesXY(uiPt(8), uiPt(7)),
-					CornerRadius: uiPt(8),
+					Gap:          uiPt(addCx, 10),
+					Padding:      edgesXY(uiPt(addCx, 8), uiPt(addCx, 7)),
+					CornerRadius: uiPt(addCx, 8),
 					Cursor:       core.CursorPointer,
 					Hover:        &core.Style{Background: theme.ColorHover},
 				},
 				Children: []core.Node{
 					core.View{
 						Style: core.Style{
-							Width:          core.Pt(uiPt(32)),
-							Height:         core.Pt(uiPt(32)),
-							CornerRadius:   uiPt(999),
+							Width:          core.Pt(uiPt(addCx, 32)),
+							Height:         core.Pt(uiPt(addCx, 32)),
+							CornerRadius:   uiPt(addCx, 999),
 							Background:     theme.ColorHover,
 							AlignItems:     core.AlignCenter,
 							JustifyContent: core.JustifyCenter,
@@ -288,7 +288,7 @@ func (a *App) accountHubContent(cx *core.Scope, closeHub func(), inDeck bool) co
 						Children: []core.Node{
 							core.Icon{
 								SVG:   lucide.UserPlus(),
-								Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary},
+								Style: core.Style{FontSize: uiPt(addCx, 15), Color: theme.ColorTextSecondary},
 							},
 						},
 					},
@@ -296,7 +296,7 @@ func (a *App) accountHubContent(cx *core.Scope, closeHub func(), inDeck bool) co
 						ContentFunc:   func() string { return locales.AccountSwitcherAdd(addCx) },
 						MaxLines:      1,
 						EllipsizeMode: core.EllipsizeTail,
-						Style:         core.Style{FontSize: uiPt(13.5), FontWeight: core.FontWeightMedium, Color: theme.ColorText, MinWidth: core.Pt(0)},
+						Style:         core.Style{FontSize: uiPt(addCx, 13.5), FontWeight: core.FontWeightMedium, Color: theme.ColorText, MinWidth: core.Pt(0)},
 					},
 				},
 			}
@@ -312,13 +312,13 @@ func (a *App) accountHubContent(cx *core.Scope, closeHub func(), inDeck bool) co
 	}
 
 	accountsSection := core.View{
-		Style: core.Style{Direction: core.Column, Gap: uiPt(2), Padding: edgesXY(uiPt(8), uiPt(6))},
+		Style: core.Style{Direction: core.Column, Gap: uiPt(cx, 2), Padding: edgesXY(uiPt(cx, 8), uiPt(cx, 6))},
 		Children: []core.Node{
 			core.Scroll{
-				Style: core.Style{MaxHeight: core.Pt(uiPt(196))},
+				Style: core.Style{MaxHeight: core.Pt(uiPt(cx, 196))},
 				Children: []core.Node{
 					core.View{
-						Style: core.Style{Direction: core.Column, Gap: uiPt(2)},
+						Style: core.Style{Direction: core.Column, Gap: uiPt(cx, 2)},
 						Children: []core.Node{
 							core.Each(itemsFn, accountRowKey, func(rowCx *core.Scope, item func() matrix.AccountSummary, _ func() int) core.Node {
 								return a.accountSwitcherRow(rowCx, item, closeHub, multiAccount, surfaceColor)
@@ -443,7 +443,7 @@ func (a *App) userDeckPanel(cx *core.Scope, _ *core.Ref) core.Node {
 				TestID:       "user-deck-panel",
 				Open:         a.isUserDeckOpen,
 				OnClose:      a.closeUserDeck,
-				PeekHeight:   func() core.Points { return uiPt(userDeckHeight) + cx.Env().SafeArea().Bottom },
+				PeekHeight:   func() core.Points { return uiPt(cx, userDeckHeight) + cx.Env().SafeArea().Bottom },
 				CloseOnSwipe: true,
 				CloseHold:    motionPane,
 				Style: core.Style{
@@ -517,14 +517,14 @@ func (a *App) userDeckTransfersBody(cx *core.Scope) core.Node {
 					Direction:      core.Row,
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifySpaceBetween,
-					Padding:        core.Edges{Left: uiPt(14), Top: uiPt(10), Right: uiPt(12), Bottom: uiPt(4)},
+					Padding:        core.Edges{Left: uiPt(cx, 14), Top: uiPt(cx, 10), Right: uiPt(cx, 12), Bottom: uiPt(cx, 4)},
 					FlexShrink:     core.NoShrink,
 				},
 				Children: []core.Node{
 					core.Text{
 						ContentFunc: func() string { return locales.DlTitle(cx) },
 						MaxLines:    1,
-						Style:       core.Style{FontSize: uiPt(14), FontWeight: core.FontWeightBold, Color: theme.ColorText},
+						Style:       core.Style{FontSize: uiPt(cx, 14), FontWeight: core.FontWeightBold, Color: theme.ColorText},
 					},
 					core.Show{
 						When: hasFinished,

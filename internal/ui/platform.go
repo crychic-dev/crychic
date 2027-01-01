@@ -54,7 +54,7 @@ func (a *App) sidebarTitleInset(cx *core.Scope) core.Edges {
 	if bar.Left == 0 || !a.isSpaceRailCollapsed() {
 		return core.Edges{}
 	}
-	if a.clampedLeftRoomWidth()+uiPt(spaceRailWidth)-bar.Left < uiPt(minLeftRoomWidth+adwIconButtonSize) {
+	if a.clampedLeftRoomWidth()+uiPt(cx, spaceRailWidth)-bar.Left < uiPt(cx, minLeftRoomWidth+adwIconButtonSize) {
 		return core.Edges{Top: bar.Top}
 	}
 	return core.Edges{Left: bar.Left}
@@ -90,7 +90,7 @@ func canQuit(cx *core.Scope) bool { return cx.Env().OS() != core.OSIOS }
 
 // Touch minima are in platform points or dp, independent of interface zoom.
 func touchTargetSize(cx *core.Scope, base core.Points) core.Points {
-	size := uiPt(base)
+	size := uiPt(cx, base)
 	if cx == nil || !touchInput(cx) {
 		return size
 	}
@@ -101,13 +101,13 @@ func touchTargetSize(cx *core.Scope, base core.Points) core.Points {
 }
 
 func touchHitSlop(cx *core.Scope, base core.Points) core.Edges {
-	return core.All((touchTargetSize(cx, base) - uiPt(base)) / 2)
+	return core.All((touchTargetSize(cx, base) - uiPt(cx, base)) / 2)
 }
 
 // Adjacent controls can each claim at most half of the gap.
 func rowTouchHitSlop(cx *core.Scope, base, gap core.Points) core.Edges {
-	pad := (touchTargetSize(cx, base) - uiPt(base)) / 2
-	return edgesXY(min(pad, uiPt(gap)/2), pad)
+	pad := (touchTargetSize(cx, base) - uiPt(cx, base)) / 2
+	return edgesXY(min(pad, uiPt(cx, gap)/2), pad)
 }
 
 // timelineScrollBehavior configures keyboard dismissal and tap handling for

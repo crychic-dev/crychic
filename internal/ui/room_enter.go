@@ -48,7 +48,7 @@ func (a *App) newRoomEnterMotion(cx *core.Scope) roomEnterMotion {
 			run = m.Play(core.MotionSpec{
 				Tracks: []core.MotionTrack{
 					{Channel: core.MotionOpacity, Stops: core.Stops(0, 1)},
-					{Channel: core.MotionTranslateY, Stops: core.Stops(float64(uiPt(roomEnterRise)), 0)},
+					{Channel: core.MotionTranslateY, Stops: core.Stops(float64(uiPt(cx, roomEnterRise)), 0)},
 				},
 				Timing: core.KeyframeTiming{
 					Duration: roomEnterDuration,

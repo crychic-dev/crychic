@@ -659,21 +659,21 @@ func (a *App) composerUploadsTray(cx *core.Scope, cs *composerState) core.Node {
 			return core.View{
 				Style: core.Style{
 					FlexShrink: core.NoShrink,
-					Padding:    core.Edges{Left: uiPt(10), Top: uiPt(8), Right: uiPt(10)},
-					Gap:        uiPt(8),
+					Padding:    core.Edges{Left: uiPt(cx, 10), Top: uiPt(cx, 8), Right: uiPt(cx, 10)},
+					Gap:        uiPt(cx, 8),
 				},
 				Children: []core.Node{
 					core.Scroll{
 						Style: core.Style{
 							FlexShrink: core.NoShrink,
-							MaxHeight:  core.Pt(uiPt(148)),
+							MaxHeight:  core.Pt(uiPt(cx, 148)),
 						},
 						Children: []core.Node{
 							core.View{
 								Style: core.Style{
 									Direction: core.Row,
 									Wrap:      core.Wrap,
-									Gap:       uiPt(8),
+									Gap:       uiPt(cx, 8),
 								},
 								Children: []core.Node{
 									core.Each(idsMemo.Get, func(uid int) int { return uid }, func(cx *core.Scope, item func() int, _ func() int) core.Node {
@@ -729,11 +729,11 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 			return core.Style{
 				Direction:    core.Row,
 				AlignItems:   core.AlignCenter,
-				Gap:          uiPt(8),
-				MinWidth:     core.Pt(uiPt(172)),
-				MaxWidth:     core.Pt(uiPt(250)),
-				Padding:      core.Edges{Left: uiPt(6), Top: uiPt(5), Right: uiPt(6), Bottom: uiPt(5)},
-				CornerRadius: uiPt(9),
+				Gap:          uiPt(cx, 8),
+				MinWidth:     core.Pt(uiPt(cx, 172)),
+				MaxWidth:     core.Pt(uiPt(cx, 250)),
+				Padding:      core.Edges{Left: uiPt(cx, 6), Top: uiPt(cx, 5), Right: uiPt(cx, 6), Bottom: uiPt(cx, 5)},
+				CornerRadius: uiPt(cx, 9),
 				Background:   p.Sidebar,
 				BorderWidth:  1,
 				BorderColor:  bc,
@@ -764,7 +764,7 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 					st := core.Style{
 						Direction:  core.Row,
 						AlignItems: core.AlignCenter,
-						Gap:        uiPt(8),
+						Gap:        uiPt(cx, 8),
 						FlexGrow:   1,
 						FlexShrink: core.Shrink(1),
 						MinWidth:   core.Pt(0),
@@ -778,10 +778,10 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 					// Leading 36x36 preview thumbnail or progress/status icon
 					core.View{
 						Style: core.Style{
-							Width:          core.Pt(uiPt(36)),
-							Height:         core.Pt(uiPt(36)),
+							Width:          core.Pt(uiPt(cx, 36)),
+							Height:         core.Pt(uiPt(cx, 36)),
 							FlexShrink:     core.NoShrink,
-							CornerRadius:   uiPt(7),
+							CornerRadius:   uiPt(cx, 7),
 							Overflow:       core.Hidden,
 							Background:     theme.ColorHover,
 							AlignItems:     core.AlignCenter,
@@ -836,8 +836,8 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 													u := snap()
 													return u.Phase != media.UploadUploading || u.Total <= 0 || u.Sent <= 0
 												},
-												Size:      uiPt(20),
-												LineWidth: uiPt(2.3),
+												Size:      uiPt(cx, 20),
+												LineWidth: uiPt(cx, 2.3),
 												Tint: func() core.Color {
 													if snap().Thumb != nil {
 														return core.RGB(0xffffff)
@@ -876,7 +876,7 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 													if snap().Status == uploadFailed {
 														c = p.Danger
 													}
-													return core.Style{FontSize: uiPt(16), Color: c}
+													return core.Style{FontSize: uiPt(cx, 16), Color: c}
 												},
 											}
 										},
@@ -887,9 +887,9 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 													return core.View{
 														PointerEvents: core.PointerEventsNone,
 														Style: core.Style{
-															Width:          core.Pt(uiPt(18)),
-															Height:         core.Pt(uiPt(18)),
-															CornerRadius:   uiPt(999),
+															Width:          core.Pt(uiPt(cx, 18)),
+															Height:         core.Pt(uiPt(cx, 18)),
+															CornerRadius:   uiPt(cx, 999),
 															Background:     core.RGBA(0x000000, 0.52),
 															AlignItems:     core.AlignCenter,
 															JustifyContent: core.JustifyCenter,
@@ -898,9 +898,9 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 															core.Icon{
 																SVG: lucide.Play(),
 																Style: core.Style{
-																	FontSize: uiPt(9),
+																	FontSize: uiPt(cx, 9),
 																	Color:    core.RGB(0xffffff),
-																	Margin:   core.Edges{Left: uiPt(1)},
+																	Margin:   core.Edges{Left: uiPt(cx, 1)},
 																},
 															},
 														},
@@ -926,7 +926,7 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 								ContentFunc: func() string { return snap().Filename },
 								MaxLines:    1,
 								Style: core.Style{
-									FontSize:   uiPt(12.5),
+									FontSize:   uiPt(cx, 12.5),
 									FontWeight: core.FontWeightSemibold,
 									Color:      theme.ColorText,
 								},
@@ -964,7 +964,7 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 										c = p.Danger
 									}
 									return core.Style{
-										FontSize: uiPt(11),
+										FontSize: uiPt(cx, 11),
 										Color:    c,
 									}
 								},
@@ -1005,7 +1005,7 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 						},
 						StyleFunc: func() core.Style {
 							p := a.roles()
-							s := core.Style{Padding: core.All(uiPt(5)), CornerRadius: uiPt(6), Hover: &core.Style{Background: p.Hover}, Cursor: core.CursorPointer}
+							s := core.Style{Padding: core.All(uiPt(cx, 5)), CornerRadius: uiPt(cx, 6), Hover: &core.Style{Background: p.Hover}, Cursor: core.CursorPointer}
 							if snap().Spoiler {
 								s.Background = p.Active
 							}
@@ -1016,7 +1016,7 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 								return lucide.EyeOff()
 							}
 							return lucide.Eye()
-						}, Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary}}},
+						}, Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary}}},
 					}
 				},
 			},
@@ -1033,10 +1033,10 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 						Tooltip:   a.tooltipFunc(func() string { return locales.UploadRetry(cx) }),
 						OnPress:   func(core.PressEvent) { a.startUpload(idAt()) },
 						Style: core.Style{
-							Width:          core.Pt(uiPt(24)),
-							Height:         core.Pt(uiPt(24)),
+							Width:          core.Pt(uiPt(cx, 24)),
+							Height:         core.Pt(uiPt(cx, 24)),
 							FlexShrink:     core.NoShrink,
-							CornerRadius:   uiPt(6),
+							CornerRadius:   uiPt(cx, 6),
 							AlignItems:     core.AlignCenter,
 							JustifyContent: core.JustifyCenter,
 							Hover:          &core.Style{Background: theme.ColorHover},
@@ -1044,7 +1044,7 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 						Children: []core.Node{
 							core.Icon{
 								SVG:   lucide.RotateCw(),
-								Style: core.Style{FontSize: uiPt(13), Color: theme.ColorAccent},
+								Style: core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorAccent},
 							},
 						},
 					}
@@ -1056,10 +1056,10 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 				Tooltip:   a.tooltipFunc(func() string { return locales.UploadRemove(cx) }),
 				OnPress:   func(core.PressEvent) { a.removeUpload(idAt()) },
 				Style: core.Style{
-					Width:          core.Pt(uiPt(24)),
-					Height:         core.Pt(uiPt(24)),
+					Width:          core.Pt(uiPt(cx, 24)),
+					Height:         core.Pt(uiPt(cx, 24)),
 					FlexShrink:     core.NoShrink,
-					CornerRadius:   uiPt(6),
+					CornerRadius:   uiPt(cx, 6),
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
 					Hover:          &core.Style{Background: theme.ColorHover},
@@ -1067,7 +1067,7 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 				Children: []core.Node{
 					core.Icon{
 						SVG:   lucide.X(),
-						Style: core.Style{FontSize: uiPt(13), Color: theme.ColorTextMuted},
+						Style: core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextMuted},
 					},
 				},
 			},

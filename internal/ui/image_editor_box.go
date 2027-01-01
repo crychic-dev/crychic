@@ -53,23 +53,20 @@ const (
 	transformSnapRadians                  = 3 * math.Pi / 180
 )
 
-func transformScaleFactor(zoom float32) core.Points {
-	if zoom <= 1 {
-		return 1
-	}
-	return 1 / core.Points(zoom)
+func (v *lightboxViewport) transformScaleFactor() float32 {
+	return uiScale(v.cx) / max(v.scale.Get(), 1)
 }
 
-func transformHitRadius(zoom float32, touch bool) core.Points {
+func transformHitRadius(handleScale float32, touch bool) core.Points {
 	base := transformHitRadiusMousePt
 	if touch {
 		base = transformHitRadiusTouchPt
 	}
-	return uiPt(base) * transformScaleFactor(zoom)
+	return scalePt(base, handleScale)
 }
 
-func transformRotateStem(zoom float32) core.Points {
-	return uiPt(transformRotateStemPt) * transformScaleFactor(zoom)
+func transformRotateStem(handleScale float32) core.Points {
+	return scalePt(transformRotateStemPt, handleScale)
 }
 
 func (e imageEditor) activeTransformBox(display imageDisplay) (transformBox, bool) {
@@ -121,15 +118,15 @@ func (b transformBox) toLocal(p core.Point) (lx, ly core.Points) {
 	return core.Points(c*dx + s*dy), core.Points(-s*dx + c*dy)
 }
 
-func (b transformBox) hitTest(p core.Point, zoom float32, touch bool) transformHandle {
+func (b transformBox) hitTest(p core.Point, handleScale float32, touch bool) transformHandle {
 	lx, ly := b.toLocal(p)
 	hw, hh := b.width/2, b.height/2
-	r := float64(transformHitRadius(zoom, touch))
+	r := float64(transformHitRadius(handleScale, touch))
 	inside := math.Abs(float64(lx)) <= float64(hw) && math.Abs(float64(ly)) <= float64(hh)
 	distCenter := math.Hypot(float64(lx), float64(ly))
 
 	if b.caps.rotate {
-		stem := transformRotateStem(zoom)
+		stem := transformRotateStem(handleScale)
 		if math.Hypot(float64(lx), float64(ly+hh+stem)) <= r*1.25 {
 			return handleRotate
 		}
@@ -248,7 +245,7 @@ type editorCropDrag struct {
 	origin image.Rectangle
 }
 
-func (e *imageEditor) panCrop(phase core.GesturePhase, point core.Point, display imageDisplay, zoom float32, touch bool) {
+func (e *imageEditor) panCrop(phase core.GesturePhase, point core.Point, display imageDisplay, handleScale float32, touch bool) {
 	if e.pixels == nil {
 		return
 	}
@@ -259,7 +256,7 @@ func (e *imageEditor) panCrop(phase core.GesturePhase, point core.Point, display
 		e.cropDrag = nil
 		h := handleNone
 		if box, ok := e.activeTransformBox(display); ok {
-			h = box.hitTest(point, zoom, touch)
+			h = box.hitTest(point, handleScale, touch)
 		}
 		// Dragging the interior of a full-image crop box draws a new selection
 		// since a full-image box cannot move inside the image bounds.
@@ -347,7 +344,7 @@ func (v *lightboxViewport) transformOverlay(display *core.Memo[imageDisplay]) co
 						if !ok || size.Width <= 0 || size.Height <= 0 {
 							return
 						}
-						drawTransformBox(d, disp.frame, box, v.scale.Get(), uiRoles(cx).Accent)
+						drawTransformBox(d, disp.frame, box, v.transformScaleFactor(), uiRoles(cx).Accent)
 					},
 				}},
 			}
@@ -355,8 +352,7 @@ func (v *lightboxViewport) transformOverlay(display *core.Memo[imageDisplay]) co
 	}
 }
 
-func drawTransformBox(d *core.Drawing, picFrame core.Bounds, box transformBox, zoom float32, accent core.Color) {
-	inv := float32(transformScaleFactor(zoom))
+func drawTransformBox(d *core.Drawing, picFrame core.Bounds, box transformBox, handleScale float32, accent core.Color) {
 	hw, hh := float32(box.width)/2, float32(box.height)/2
 	cx, cy := float32(box.center.X), float32(box.center.Y)
 
@@ -386,7 +382,7 @@ func drawTransformBox(d *core.Drawing, picFrame core.Bounds, box transformBox, z
 
 	if box.caps.dimOutside {
 		// Subtle rule-of-thirds guides inside the crop box.
-		gridW := float32(uiPt(1)) * inv
+		gridW := handleScale
 		d.SetStrokeColor(core.RGBA(0xffffff, 0.34)).SetLineWidth(gridW)
 		for _, frac := range [2]float32{1.0 / 3.0, 2.0 / 3.0} {
 			gx := -hw + float32(box.width)*frac
@@ -396,13 +392,13 @@ func drawTransformBox(d *core.Drawing, picFrame core.Bounds, box transformBox, z
 		}
 
 		// Crisp white crop border with dark contrast halo.
-		d.SetStrokeColor(core.RGBA(0x000000, 0.45)).SetLineWidth(float32(uiPt(3))*inv).StrokeRect(-hw, -hh, float32(box.width), float32(box.height))
-		d.SetStrokeColor(core.RGBA(0xffffff, 0.95)).SetLineWidth(float32(uiPt(1.5))*inv).StrokeRect(-hw, -hh, float32(box.width), float32(box.height))
+		d.SetStrokeColor(core.RGBA(0x000000, 0.45)).SetLineWidth(3*handleScale).StrokeRect(-hw, -hh, float32(box.width), float32(box.height))
+		d.SetStrokeColor(core.RGBA(0xffffff, 0.95)).SetLineWidth(1.5*handleScale).StrokeRect(-hw, -hh, float32(box.width), float32(box.height))
 
 		// L-shaped corner brackets.
-		arm := min(float32(uiPt(14))*inv, min(hw, hh)*0.6)
-		thick := float32(uiPt(3)) * inv
-		shadow := float32(uiPt(4.5)) * inv
+		arm := min(14*handleScale, min(hw, hh)*0.6)
+		thick := 3 * handleScale
+		shadow := 4.5 * handleScale
 		corners := [4]struct{ sx, sy float32 }{{-1, -1}, {1, -1}, {1, 1}, {-1, 1}}
 		for _, c := range corners {
 			x, y := c.sx*hw, c.sy*hh
@@ -413,8 +409,8 @@ func drawTransformBox(d *core.Drawing, picFrame core.Bounds, box transformBox, z
 		}
 
 		// Centered edge bars.
-		edgeHalf := min(float32(uiPt(10))*inv, min(hw, hh)*0.35)
-		if edgeHalf >= float32(uiPt(3))*inv {
+		edgeHalf := min(10*handleScale, min(hw, hh)*0.35)
+		if edgeHalf >= 3*handleScale {
 			for _, sy := range [2]float32{-1, 1} {
 				y := sy * hh
 				d.SetStrokeColor(core.RGBA(0x000000, 0.45)).SetLineWidth(shadow)
@@ -432,30 +428,30 @@ func drawTransformBox(d *core.Drawing, picFrame core.Bounds, box transformBox, z
 		}
 	} else {
 		// Selection outline for text / sticker layers.
-		d.SetStrokeColor(core.RGBA(0x000000, 0.35)).SetLineWidth(float32(uiPt(3))*inv).StrokeRect(-hw, -hh, float32(box.width), float32(box.height))
-		d.SetStrokeColor(accent).SetLineWidth(float32(uiPt(1.5))*inv).StrokeRect(-hw, -hh, float32(box.width), float32(box.height))
+		d.SetStrokeColor(core.RGBA(0x000000, 0.35)).SetLineWidth(3*handleScale).StrokeRect(-hw, -hh, float32(box.width), float32(box.height))
+		d.SetStrokeColor(accent).SetLineWidth(1.5*handleScale).StrokeRect(-hw, -hh, float32(box.width), float32(box.height))
 
 		if box.caps.rotate {
-			stem := float32(transformRotateStem(zoom))
-			knobR := float32(uiPt(transformRotateRadiusPt)) * inv
+			stem := float32(transformRotateStem(handleScale))
+			knobR := float32(transformRotateRadiusPt) * handleScale
 			// Stem from top-center edge to rotation knob.
-			d.SetStrokeColor(core.RGBA(0x000000, 0.35)).SetLineWidth(float32(uiPt(3)) * inv)
+			d.SetStrokeColor(core.RGBA(0x000000, 0.35)).SetLineWidth(3 * handleScale)
 			d.BeginPath().MoveTo(0, -hh).LineTo(0, -hh-stem).Stroke()
-			d.SetStrokeColor(accent).SetLineWidth(float32(uiPt(1.5)) * inv)
+			d.SetStrokeColor(accent).SetLineWidth(1.5 * handleScale)
 			d.BeginPath().MoveTo(0, -hh).LineTo(0, -hh-stem).Stroke()
 			// Rotation knob.
 			ry := -hh - stem
 			d.SetFillColor(core.RGB(0xffffff)).BeginPath().Ellipse(0, ry, knobR, knobR).Fill()
-			d.SetStrokeColor(accent).SetLineWidth(float32(uiPt(1.75))*inv).BeginPath().Ellipse(0, ry, knobR, knobR).Stroke()
+			d.SetStrokeColor(accent).SetLineWidth(1.75*handleScale).BeginPath().Ellipse(0, ry, knobR, knobR).Stroke()
 			// Circular arc cue inside rotation knob.
 			arcR := knobR * 0.48
-			d.SetStrokeColor(accent).SetLineWidth(float32(uiPt(1.25)) * inv)
+			d.SetStrokeColor(accent).SetLineWidth(1.25 * handleScale)
 			d.BeginPath().Arc(0, ry, arcR, -math.Pi*0.75, math.Pi*0.65, false).Stroke()
 		}
 
 		if box.caps.resizeCorners {
-			r := float32(uiPt(transformCornerRadiusPt)) * inv
-			strokeW := float32(uiPt(1.75)) * inv
+			r := float32(transformCornerRadiusPt) * handleScale
+			strokeW := 1.75 * handleScale
 			for _, pt := range [4][2]float32{{-hw, -hh}, {hw, -hh}, {hw, hh}, {-hw, hh}} {
 				d.SetFillColor(core.RGB(0xffffff)).BeginPath().Ellipse(pt[0], pt[1], r, r).Fill()
 				d.SetStrokeColor(accent).SetLineWidth(strokeW).BeginPath().Ellipse(pt[0], pt[1], r, r).Stroke()

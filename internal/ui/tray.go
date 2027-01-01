@@ -64,8 +64,8 @@ func (a *App) InstallTray(cx *core.Scope) {
 		opts.View = func(cx *core.Scope) core.Node {
 			return core.View{
 				Style: core.Style{
-					Width:          core.Pt(uiPt(22)),
-					Height:         core.Pt(uiPt(22)),
+					Width:          core.Pt(uiPt(cx, 22)),
+					Height:         core.Pt(uiPt(cx, 22)),
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
 				},
@@ -80,7 +80,7 @@ func (a *App) InstallTray(cx *core.Scope) {
 							if cx.Dark() {
 								c = core.RGB(0xffffff)
 							}
-							return core.Style{Width: core.Pt(uiPt(18)), Height: core.Pt(uiPt(18)), Color: c}
+							return core.Style{Width: core.Pt(uiPt(cx, 18)), Height: core.Pt(uiPt(cx, 18)), Color: c}
 						},
 					},
 				},

@@ -10,10 +10,10 @@ import (
 )
 
 func navigationTitleStyle(cx *core.Scope) core.Style {
-	s := core.Style{FontSize: uiPt(14.5), FontWeight: core.FontWeightBold, Color: theme.ColorText}
+	s := core.Style{FontSize: uiPt(cx, 14.5), FontWeight: core.FontWeightBold, Color: theme.ColorText}
 	switch cx.Env().OS() {
 	case core.OSIOS, core.OSAndroid:
-		s.FontSize = uiPt(15.5)
+		s.FontSize = uiPt(cx, 15.5)
 		s.FontWeight = core.FontWeightSemibold
 	case core.OSMacOS, core.OSWindows:
 		s.FontWeight = core.FontWeightSemibold
@@ -42,8 +42,8 @@ func roomListLine(cx *core.Scope, size, height core.Points) core.Style {
 		FlexGrow:   1,
 		FlexShrink: core.Shrink(1),
 		MinWidth:   core.Pt(0),
-		Height:     core.Pt(uiPt(height) * core.Points(cx.Env().FontScale())),
-		FontSize:   uiPt(size),
+		Height:     core.Pt(uiPt(cx, height) * core.Points(cx.Env().FontScale())),
+		FontSize:   uiPt(cx, size),
 	}
 }
 
@@ -55,6 +55,6 @@ func roomListHeading(cx *core.Scope) core.Style {
 
 func roomListPreview(cx *core.Scope) core.Style { return roomListLine(cx, 12.5, 19) }
 
-func timestampStyle() core.Style {
-	return core.Style{FlexShrink: core.NoShrink, FontSize: uiPt(11.5), Color: theme.ColorTextSubtle}
+func timestampStyle(cx *core.Scope) core.Style {
+	return core.Style{FlexShrink: core.NoShrink, FontSize: uiPt(cx, 11.5), Color: theme.ColorTextSubtle}
 }

@@ -472,8 +472,8 @@ func (a *App) richEditor(cx *core.Scope, opts richEditorOptions) core.Node {
 	if textScale == nil {
 		textScale = func() float32 { return 1 }
 	}
-	fontSizeFn := func() core.Points { return messagePt(cmp.Or(opts.BaseFontSize, 13.5), textScale()) }
-	lineHeightFn := func() core.Points { return messagePt(cmp.Or(opts.BaseLineHeight, 19), textScale()) }
+	fontSizeFn := func() core.Points { return messagePt(uiScale(cx), cmp.Or(opts.BaseFontSize, 13.5), textScale()) }
+	lineHeightFn := func() core.Points { return messagePt(uiScale(cx), cmp.Or(opts.BaseLineHeight, 19), textScale()) }
 
 	view := richeditor.View{
 		EditorFunc:        activeSess.Get,
@@ -562,15 +562,15 @@ func (a *App) richEditor(cx *core.Scope, opts richEditorOptions) core.Node {
 		clampRef = handle.boxRef
 	}
 	bubbleTwoRows := func() bool {
-		minWidth := uiPt(376)
+		minWidth := uiPt(cx, 376)
 		if opts.BubbleMenuEmoji {
-			minWidth = uiPt(406)
+			minWidth = uiPt(cx, 406)
 		}
 		if b, ok := clampRef.Bounds(); ok && b.Size.Width > 0 {
 			return b.Size.Width < minWidth
 		}
 		if w := core.Points(a.logicalWidth()); w > 0 {
-			return w < minWidth+uiPt(24)
+			return w < minWidth+uiPt(cx, 24)
 		}
 		return false
 	}
@@ -610,7 +610,7 @@ func (a *App) richEditor(cx *core.Scope, opts richEditorOptions) core.Node {
 
 	if !opts.DisableBubbleMenu {
 		view.BubbleMenu = bubbleContent
-		view.BubbleMenuOffset = uiPt(6)
+		view.BubbleMenuOffset = uiPt(cx, 6)
 		view.BubbleMenuClampRef = clampRef
 	}
 
@@ -901,30 +901,30 @@ func (a *App) richEditorStyles(opts richEditorOptions, scale float32, fontSize, 
 	if opts.FontFamily != nil {
 		fontFamily = opts.FontFamily()
 	}
-	pad := core.Edges{Left: uiPt(4), Top: uiPt(4), Right: uiPt(4), Bottom: uiPt(4)}
+	pad := core.Edges{Left: a.uiPt(4), Top: a.uiPt(4), Right: a.uiPt(4), Bottom: a.uiPt(4)}
 	if opts.ContentPadding != nil {
 		pad = opts.ContentPadding()
 	}
-	gap := uiPt(4)
+	gap := a.uiPt(4)
 	if opts.ContentGap != nil {
 		gap = opts.ContentGap()
 	}
 	heading := func(level int, top core.Points) core.Style {
-		style := messageHeadingStyle(level, scale, p.TextMuted)
-		style.Margin.Top = uiPt(top)
+		style := messageHeadingStyle(a.uiScale(), level, scale, p.TextMuted)
+		style.Margin.Top = a.uiPt(top)
 		return style
 	}
 	code := a.messageCodeStyle(scale, p.Text)
 	inlineCode := code
-	inlineCode.Background, inlineCode.CornerRadius = p.FillStrong, uiPt(4)
+	inlineCode.Background, inlineCode.CornerRadius = p.FillStrong, a.uiPt(4)
 	cellBorders := core.Style{
 		Borders:     core.Edges{Right: 1, Bottom: 1},
 		BorderColor: p.Border,
-		Padding:     core.Symmetric(uiPt(4), uiPt(8)),
-		Gap:         uiPt(4),
+		Padding:     core.Symmetric(a.uiPt(4), a.uiPt(8)),
+		Gap:         a.uiPt(4),
 		MinWidth:    core.Pt(0),
 	}
-	listStyle := core.Style{Padding: core.Edges{Left: uiPt(20)}, Gap: uiPt(2)}
+	listStyle := core.Style{Padding: core.Edges{Left: a.uiPt(20)}, Gap: a.uiPt(2)}
 	return richeditor.Styles{
 		Content: core.Style{
 			FontFamily: fontFamily,
@@ -942,22 +942,22 @@ func (a *App) richEditorStyles(opts richEditorOptions, scale float32, fontSize, 
 			"heading[level=5]": heading(5, 0),
 			"heading[level=6]": heading(6, 0),
 			"blockquote": {
-				Borders:      core.Edges{Left: uiPt(3)},
+				Borders:      core.Edges{Left: a.uiPt(3)},
 				BorderColors: core.EdgeColors{Left: p.FillStrong},
-				Padding:      core.Edges{Left: uiPt(10)},
-				Gap:          uiPt(4),
+				Padding:      core.Edges{Left: a.uiPt(10)},
+				Gap:          a.uiPt(4),
 				Color:        p.TextSecondary,
 			},
 			"codeBlock":      code,
 			"bulletList":     listStyle,
 			"orderedList":    listStyle,
 			"taskList":       listStyle,
-			"listItem":       {Gap: uiPt(2)},
-			"taskItem":       {Gap: uiPt(2)},
-			"details":        {Gap: uiPt(4)},
+			"listItem":       {Gap: a.uiPt(2)},
+			"taskItem":       {Gap: a.uiPt(2)},
+			"details":        {Gap: a.uiPt(4)},
 			"detailsSummary": {FontWeight: core.FontWeightMedium},
-			"detailsContent": {Padding: core.Edges{Left: uiPt(20)}, Gap: uiPt(4)},
-			"horizontalRule": {Height: core.Pt(1), Background: p.Hairline, Margin: core.Symmetric(uiPt(4), 0)},
+			"detailsContent": {Padding: core.Edges{Left: a.uiPt(20)}, Gap: a.uiPt(4)},
+			"horizontalRule": {Height: core.Pt(1), Background: p.Hairline, Margin: core.Symmetric(a.uiPt(4), 0)},
 			"table":          {Borders: core.Edges{Top: 1, Left: 1}, BorderColor: p.Border},
 			"tableCell":      cellBorders,
 			"tableHeader":    cellBorders.Merge(core.Style{Background: p.Fill, FontWeight: core.FontWeightSemibold}),
@@ -969,11 +969,11 @@ func (a *App) richEditorStyles(opts richEditorOptions, scale float32, fontSize, 
 			"underline":   {TextDecoration: core.TextDecorationUnderline},
 			"code":        inlineCode,
 			"link":        {Color: p.Accent, TextDecoration: core.TextDecorationUnderline},
-			"subscript":   {FontSize: messagePt(11, scale)},
-			"superscript": {FontSize: messagePt(11, scale)},
+			"subscript":   {FontSize: messagePt(a.uiScale(), 11, scale)},
+			"superscript": {FontSize: messagePt(a.uiScale(), 11, scale)},
 			mxrich.MarkSpoiler: {
 				Background:          p.FillStrong,
-				CornerRadius:        uiPt(4),
+				CornerRadius:        a.uiPt(4),
 				Color:               p.TextSecondary,
 				TextDecoration:      core.TextDecorationUnderline,
 				TextDecorationStyle: core.DecorationDotted,
@@ -991,15 +991,15 @@ func (a *App) richEditorStyles(opts richEditorOptions, scale float32, fontSize, 
 		GapCursor:       core.Style{Background: p.Text},
 		DropCursor:      core.Style{Background: p.Accent},
 		DragSource:      core.Style{Opacity: core.Alpha(0.4)},
-		SelectedNode:    core.Style{OutlineWidth: 2, OutlineColor: p.Accent, CornerRadius: uiPt(6)},
+		SelectedNode:    core.Style{OutlineWidth: 2, OutlineColor: p.Accent, CornerRadius: a.uiPt(6)},
 		SelectedCell:    core.Style{Background: p.Selection},
-		SelectionHandle: core.Style{CornerRadius: uiPt(5), Background: p.Accent},
+		SelectionHandle: core.Style{CornerRadius: a.uiPt(5), Background: p.Accent},
 		ListMarker:      core.Style{Color: p.TextMuted},
 		TaskCheckbox: core.Style{
-			Left:           core.Pt(-uiPt(20)),
-			Width:          core.Pt(uiPt(16)),
-			Height:         core.Pt(uiPt(16)),
-			CornerRadius:   uiPt(4),
+			Left:           core.Pt(-a.uiPt(20)),
+			Width:          core.Pt(a.uiPt(16)),
+			Height:         core.Pt(a.uiPt(16)),
+			CornerRadius:   a.uiPt(4),
 			BorderWidth:    1,
 			BorderColor:    p.Border,
 			Background:     p.Field,
@@ -1007,18 +1007,18 @@ func (a *App) richEditorStyles(opts richEditorOptions, scale float32, fontSize, 
 			JustifyContent: core.JustifyCenter,
 			Selected:       &core.Style{Background: p.Accent, BorderColor: p.Accent},
 		},
-		DetailsMarker:      core.Style{Width: core.Pt(uiPt(20)), Height: core.Pt(lineHeight), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
+		DetailsMarker:      core.Style{Width: core.Pt(a.uiPt(20)), Height: core.Pt(lineHeight), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 		TableResizeHandle:  core.Style{Background: p.Accent},
-		TableGrip:          core.Style{Background: p.TextMuted, CornerRadius: uiPt(3)},
+		TableGrip:          core.Style{Background: p.TextMuted, CornerRadius: a.uiPt(3)},
 		TableDropIndicator: core.Style{Background: p.Accent},
 		BubbleMenu: core.Style{
-			Padding:      core.All(uiPt(4)),
-			CornerRadius: uiPt(10),
+			Padding:      core.All(a.uiPt(4)),
+			CornerRadius: a.uiPt(10),
 			Background:   theme.ColorPopover,
 			BorderWidth:  1,
 			BorderColor:  theme.ColorBorder,
 			Color:        theme.ColorText,
-			Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(6)}, Blur: uiPt(18), Color: theme.ColorShadow}},
+			Shadows:      []core.BoxShadow{{Offset: core.Point{Y: a.uiPt(6)}, Blur: a.uiPt(18), Color: theme.ColorShadow}},
 		},
 	}
 }
@@ -1048,19 +1048,19 @@ func (a *App) richEditorDetailsMarker(cx *core.Scope, open func() bool) core.Nod
 					}
 					return lucide.ChevronRight()
 				},
-				Style: core.Style{FontSize: uiPt(14), Color: theme.ColorTextMuted},
+				Style: core.Style{FontSize: uiPt(cx, 14), Color: theme.ColorTextMuted},
 			},
 		},
 	}
 }
 
-func (a *App) richEditorTaskCheckbox(_ *core.Scope, checked func() bool) core.Node {
+func (a *App) richEditorTaskCheckbox(cx *core.Scope, checked func() bool) core.Node {
 	return core.Show{
 		When: checked,
 		Then: func(*core.Scope) core.Node {
 			return core.Icon{
 				SVG:   lucide.Check(),
-				Style: core.Style{FontSize: uiPt(11), Color: theme.ColorOnAccent},
+				Style: core.Style{FontSize: uiPt(cx, 11), Color: theme.ColorOnAccent},
 			}
 		},
 	}
@@ -1073,19 +1073,19 @@ func (a *App) richEditorLinkHint(h base.LinkHint) core.Node {
 	}
 	return core.View{
 		Style: core.Style{
-			Padding:      core.Symmetric(uiPt(4), uiPt(8)),
-			CornerRadius: uiPt(6),
+			Padding:      core.Symmetric(a.uiPt(4), a.uiPt(8)),
+			CornerRadius: a.uiPt(6),
 			Background:   theme.ColorPopover,
 			BorderWidth:  1,
 			BorderColor:  theme.ColorBorder,
-			MaxWidth:     core.Pt(uiPt(320)),
-			Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(4)}, Blur: uiPt(12), Color: theme.ColorShadow}},
+			MaxWidth:     core.Pt(a.uiPt(320)),
+			Shadows:      []core.BoxShadow{{Offset: core.Point{Y: a.uiPt(4)}, Blur: a.uiPt(12), Color: theme.ColorShadow}},
 		},
 		Children: []core.Node{
 			core.Text{
 				Content:  label,
 				MaxLines: 1,
-				Style:    core.Style{FontSize: uiPt(11.5), Color: theme.ColorTextSecondary},
+				Style:    core.Style{FontSize: a.uiPt(11.5), Color: theme.ColorTextSecondary},
 			},
 		},
 	}
@@ -1107,11 +1107,11 @@ type compactRichEditorOptions struct {
 func (a *App) compactRichEditor(cx *core.Scope, opts compactRichEditorOptions) core.Node {
 	minH := opts.MinHeight
 	if minH == 0 {
-		minH = uiPt(42)
+		minH = uiPt(cx, 42)
 	}
 	maxH := opts.MaxHeight
 	if maxH == 0 {
-		maxH = uiPt(112)
+		maxH = uiPt(cx, 112)
 	}
 	return a.richEditor(cx, richEditorOptions{
 		Profile:         mxrich.ProfileCompact,
@@ -1122,7 +1122,9 @@ func (a *App) compactRichEditor(cx *core.Scope, opts compactRichEditorOptions) c
 		OnDraftChange:   opts.OnDraftChange,
 		PlaceholderFunc: opts.PlaceholderFunc,
 		BubbleMenuEmoji: true,
-		ContentPadding:  func() core.Edges { return core.Edges{Left: uiPt(2), Top: uiPt(2), Right: uiPt(2), Bottom: uiPt(2)} },
+		ContentPadding: func() core.Edges {
+			return core.Edges{Left: uiPt(cx, 2), Top: uiPt(cx, 2), Right: uiPt(cx, 2), Bottom: uiPt(cx, 2)}
+		},
 		StyleFunc: func() core.Style {
 			return core.Style{
 				MinWidth:  core.Pt(0),

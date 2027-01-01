@@ -164,7 +164,7 @@ func backdropSVGs(p theme.Roles) []*core.SVG {
 
 // setupBackdrop renders subtle scattered two-color communication SVG icons
 // behind the setup / login flow. It never intercepts pointer events.
-func setupBackdrop(roles func() theme.Roles) core.Node {
+func setupBackdrop(cx *core.Scope, roles func() theme.Roles) core.Node {
 	icons := make([]core.Node, 0, len(commBackdropSlots))
 	for i, slot := range commBackdropSlots {
 		idx := i
@@ -183,8 +183,8 @@ func setupBackdrop(roles func() theme.Roles) core.Node {
 						return backdropSVGs(roles())[idx]
 					},
 					Style: core.Style{
-						Width:  core.Pt(uiPt(s.size)),
-						Height: core.Pt(uiPt(s.size)),
+						Width:  core.Pt(uiPt(cx, s.size)),
+						Height: core.Pt(uiPt(cx, s.size)),
 					},
 				},
 			},

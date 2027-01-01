@@ -70,19 +70,19 @@ func (a *App) composerEmoteChoiceBar(cx *core.Scope, cs *composerState) core.Nod
 				TestID: "composer-emote-choice",
 				Style: core.Style{
 					Direction:   core.Column,
-					Gap:         uiPt(6),
-					Padding:     edgesXY(uiPt(12), uiPt(7)),
+					Gap:         uiPt(cx, 6),
+					Padding:     edgesXY(uiPt(cx, 12), uiPt(cx, 7)),
 					Background:  theme.ColorSidebar,
 					Borders:     core.Edges{Bottom: 1},
 					BorderColor: theme.ColorHairline,
 				},
 				Children: []core.Node{
 					core.View{
-						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(8)},
+						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 8)},
 						Children: []core.Node{
 							core.Icon{
 								SVG:   lucide.CircleAlert(),
-								Style: core.Style{FontSize: uiPt(13), Color: theme.ColorTextMuted, FlexShrink: core.NoShrink},
+								Style: core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextMuted, FlexShrink: core.NoShrink},
 							},
 							core.Text{
 								ContentFunc: func() string {
@@ -91,13 +91,13 @@ func (a *App) composerEmoteChoiceBar(cx *core.Scope, cs *composerState) core.Nod
 									}
 									return ""
 								},
-								Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), FontSize: uiPt(12.5), Color: theme.ColorText},
+								Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), FontSize: uiPt(cx, 12.5), Color: theme.ColorText},
 							},
 							core.View{
 								Style: core.Style{
 									Direction:  core.Row,
 									AlignItems: core.AlignCenter,
-									Gap:        uiPt(4),
+									Gap:        uiPt(cx, 4),
 									FlexShrink: core.NoShrink,
 								},
 								Children: []core.Node{
@@ -107,9 +107,9 @@ func (a *App) composerEmoteChoiceBar(cx *core.Scope, cs *composerState) core.Nod
 										TestID:    "composer-emote-choice-plain",
 										OnPress:   func(core.PressEvent) { a.sendEmoteChoiceAsPlainText(cx, cs) },
 										Style: core.Style{
-											Height:         core.Pt(uiPt(24)),
-											Padding:        edgesXY(uiPt(8), 0),
-											CornerRadius:   uiPt(6),
+											Height:         core.Pt(uiPt(cx, 24)),
+											Padding:        edgesXY(uiPt(cx, 8), 0),
+											CornerRadius:   uiPt(cx, 6),
 											AlignItems:     core.AlignCenter,
 											JustifyContent: core.JustifyCenter,
 											Cursor:         core.CursorPointer,
@@ -119,7 +119,7 @@ func (a *App) composerEmoteChoiceBar(cx *core.Scope, cs *composerState) core.Nod
 											core.Text{
 												ContentFunc: func() string { return locales.ChatEmoteChoiceSendPlain(cx) },
 												Style: core.Style{
-													FontSize:   uiPt(12),
+													FontSize:   uiPt(cx, 12),
 													FontWeight: core.FontWeightMedium,
 													Color:      theme.ColorTextSecondary,
 												},
@@ -133,10 +133,10 @@ func (a *App) composerEmoteChoiceBar(cx *core.Scope, cs *composerState) core.Nod
 										TestID:    "composer-emote-choice-dismiss",
 										OnPress:   func(core.PressEvent) { cs.emoteChoice.Set(nil) },
 										Style: core.Style{
-											Width:          core.Pt(uiPt(24)),
-											Height:         core.Pt(uiPt(24)),
+											Width:          core.Pt(uiPt(cx, 24)),
+											Height:         core.Pt(uiPt(cx, 24)),
 											FlexShrink:     core.NoShrink,
-											CornerRadius:   uiPt(999),
+											CornerRadius:   uiPt(cx, 999),
 											AlignItems:     core.AlignCenter,
 											JustifyContent: core.JustifyCenter,
 											Cursor:         core.CursorPointer,
@@ -145,7 +145,7 @@ func (a *App) composerEmoteChoiceBar(cx *core.Scope, cs *composerState) core.Nod
 										Children: []core.Node{
 											core.Icon{
 												SVG:   lucide.X(),
-												Style: core.Style{FontSize: uiPt(13), Color: theme.ColorTextMuted},
+												Style: core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextMuted},
 											},
 										},
 									},
@@ -154,7 +154,7 @@ func (a *App) composerEmoteChoiceBar(cx *core.Scope, cs *composerState) core.Nod
 						},
 					},
 					core.View{
-						Style: core.Style{Direction: core.Row, Wrap: core.Wrap, Gap: uiPt(4)},
+						Style: core.Style{Direction: core.Row, Wrap: core.Wrap, Gap: uiPt(cx, 4)},
 						Children: []core.Node{
 							core.Each(items.Get, func(it emoteChoiceItem) string {
 								if it.cand.Unicode != "" {
@@ -200,9 +200,9 @@ func (a *App) emoteChoiceButton(cx *core.Scope, cs *composerState, itemAt func()
 		Style: core.Style{
 			Direction:    core.Row,
 			AlignItems:   core.AlignCenter,
-			Gap:          uiPt(6),
-			Padding:      edgesXY(uiPt(8), uiPt(4)),
-			CornerRadius: uiPt(7),
+			Gap:          uiPt(cx, 6),
+			Padding:      edgesXY(uiPt(cx, 8), uiPt(cx, 4)),
+			CornerRadius: uiPt(cx, 7),
 			MinWidth:     core.Pt(0),
 			Cursor:       core.CursorPointer,
 			Hover:        &core.Style{Background: theme.ColorHover},
@@ -213,8 +213,8 @@ func (a *App) emoteChoiceButton(cx *core.Scope, cs *composerState, itemAt func()
 				Then: func(*core.Scope) core.Node {
 					return core.View{
 						Style: core.Style{
-							Width:          core.Pt(uiPt(24)),
-							Height:         core.Pt(uiPt(24)),
+							Width:          core.Pt(uiPt(cx, 24)),
+							Height:         core.Pt(uiPt(cx, 24)),
 							FlexShrink:     core.NoShrink,
 							AlignItems:     core.AlignCenter,
 							JustifyContent: core.JustifyCenter,
@@ -222,7 +222,7 @@ func (a *App) emoteChoiceButton(cx *core.Scope, cs *composerState, itemAt func()
 						Children: []core.Node{
 							core.Text{
 								ContentFunc: func() string { return itemAt().cand.Unicode },
-								Style:       core.Style{FontSize: uiPt(18), LineHeight: uiPt(22)},
+								Style:       core.Style{FontSize: uiPt(cx, 18), LineHeight: uiPt(cx, 22)},
 							},
 						},
 					}
@@ -230,12 +230,12 @@ func (a *App) emoteChoiceButton(cx *core.Scope, cs *composerState, itemAt func()
 				Else: func(*core.Scope) core.Node {
 					return image.View(mediaViewSpec{
 						Fit:    core.Contain,
-						Style:  core.Style{Width: core.Pt(uiPt(24)), Height: core.Pt(uiPt(24)), FlexShrink: core.NoShrink},
-						Failed: a.mediaFailedIcon(uiPt(14)),
+						Style:  core.Style{Width: core.Pt(uiPt(cx, 24)), Height: core.Pt(uiPt(cx, 24)), FlexShrink: core.NoShrink},
+						Failed: a.mediaFailedIcon(uiPt(cx, 14)),
 						Placeholder: func(*core.Scope) core.Node {
 							return core.Icon{
 								SVG:   lucide.Image(),
-								Style: core.Style{FontSize: uiPt(14), Color: theme.ColorTextMuted},
+								Style: core.Style{FontSize: uiPt(cx, 14), Color: theme.ColorTextMuted},
 							}
 						},
 					})
@@ -244,7 +244,7 @@ func (a *App) emoteChoiceButton(cx *core.Scope, cs *composerState, itemAt func()
 			core.Text{
 				ContentFunc: func() string { return itemAt().label },
 				MaxLines:    1,
-				Style:       core.Style{FontSize: uiPt(12.5), Color: theme.ColorText, MinWidth: core.Pt(0), FlexShrink: core.Shrink(1)},
+				Style:       core.Style{FontSize: uiPt(cx, 12.5), Color: theme.ColorText, MinWidth: core.Pt(0), FlexShrink: core.Shrink(1)},
 			},
 		},
 	}

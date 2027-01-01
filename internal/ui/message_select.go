@@ -121,7 +121,7 @@ func (a *App) updateSelectionEdgeScrollWith(cx *core.Scope, localY, viewportH co
 			return active
 		}
 	}
-	a.selection.drag.UpdateEdgeScroll(localY, viewportH, core.Points(uiScale()), after, func(step core.Points) {
+	a.selection.drag.UpdateEdgeScroll(localY, viewportH, core.Points(uiScale(cx)), after, func(step core.Points) {
 		if a.chatView != nil {
 			a.chatView.NudgeScroll(step)
 		}
@@ -274,9 +274,9 @@ func (a *App) handleTimelineTouch(cx *core.Scope, e core.TouchEvent) {
 			return
 		}
 		dx, dy := t.PagePosition.X-s.touch.start.X, t.PagePosition.Y-s.touch.start.Y
-		slop := uiPt(mouseSelectSlopSquared)
+		slop := uiPt(cx, mouseSelectSlopSquared)
 		if s.touch.pointer == core.PointerTouch {
-			slop = uiPt(touchSelectSlopSquared)
+			slop = uiPt(cx, touchSelectSlopSquared)
 		}
 		if dx*dx+dy*dy > slop {
 			s.touch.movedPastSlop = true
@@ -592,9 +592,9 @@ func (a *App) messageSelectionHeader(cx *core.Scope, width func() core.Points) c
 		if canForward.Get() {
 			count++
 		}
-		minW := uiPt(356)
+		minW := uiPt(cx, 356)
 		if count <= 1 {
-			minW = uiPt(280)
+			minW = uiPt(cx, 280)
 		}
 		return width() >= minW
 	})
@@ -620,7 +620,7 @@ func (a *App) messageSelectionHeader(cx *core.Scope, width func() core.Points) c
 			AlignItems: core.AlignCenter,
 			FlexGrow:   1,
 			MinWidth:   core.Pt(0),
-			Gap:        uiPt(8),
+			Gap:        uiPt(cx, 8),
 		},
 		Children: []core.Node{
 			core.View{
@@ -630,7 +630,7 @@ func (a *App) messageSelectionHeader(cx *core.Scope, width func() core.Points) c
 					FlexGrow:   1,
 					FlexShrink: core.Shrink(1),
 					MinWidth:   core.Pt(0),
-					Gap:        uiPt(headerTitleGap),
+					Gap:        uiPt(cx, headerTitleGap),
 				},
 				Children: []core.Node{
 					a.adwIconButtonFunc(cx, lucide.X, func() string { return locales.MsgSelectCancel(cx) }, nil, a.clearMessageSelection),
@@ -652,7 +652,7 @@ func (a *App) messageSelectionHeader(cx *core.Scope, width func() core.Points) c
 										progress := a.batchDelete.Get()
 										return float32(progress.done) * 100 / float32(progress.total)
 									},
-									Size: uiPt(18), LineWidth: uiPt(2.2),
+									Size: uiPt(cx, 18), LineWidth: uiPt(cx, 2.2),
 									Tint: func() core.Color { return a.roles().Accent },
 								}},
 							}
@@ -665,7 +665,7 @@ func (a *App) messageSelectionHeader(cx *core.Scope, width func() core.Points) c
 					Direction:  core.Row,
 					AlignItems: core.AlignCenter,
 					FlexShrink: core.NoShrink,
-					Gap:        uiPt(6),
+					Gap:        uiPt(cx, 6),
 				},
 				Children: []core.Node{
 					core.Show{
@@ -706,7 +706,7 @@ func (a *App) selectionHeaderButton(cx *core.Scope, action selectionAction, show
 		children := []core.Node{
 			core.Icon{
 				SVG:   action.icon(),
-				Style: core.Style{FontSize: uiPt(15), Color: fg, FlexShrink: core.NoShrink},
+				Style: core.Style{FontSize: uiPt(cx, 15), Color: fg, FlexShrink: core.NoShrink},
 			},
 		}
 		if labeled {
@@ -716,7 +716,7 @@ func (a *App) selectionHeaderButton(cx *core.Scope, action selectionAction, show
 				EllipsizeMode:         core.EllipsizeTail,
 				MaxFontSizeMultiplier: chromeMaxFontScale,
 				Style: core.Style{
-					FontSize:   uiPt(13),
+					FontSize:   uiPt(cx, 13),
 					FontWeight: weight,
 					Color:      fg,
 				},
@@ -730,12 +730,12 @@ func (a *App) selectionHeaderButton(cx *core.Scope, action selectionAction, show
 			StyleFunc: func() core.Style {
 				p := a.roles()
 				st := core.Style{
-					Height:         core.Pt(uiPt(34)),
+					Height:         core.Pt(uiPt(cx, 34)),
 					Direction:      core.Row,
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
-					Gap:            uiPt(5),
-					CornerRadius:   uiPt(nsui.RadiusControl),
+					Gap:            uiPt(cx, 5),
+					CornerRadius:   uiPt(cx, nsui.RadiusControl),
 					BorderCurve:    core.BorderCurveContinuous,
 					FlexShrink:     core.NoShrink,
 					Cursor:         core.CursorPointer,
@@ -743,13 +743,13 @@ func (a *App) selectionHeaderButton(cx *core.Scope, action selectionAction, show
 					Transition:     motionTransitionBg(),
 				}
 				if labeled {
-					padX := uiPt(10)
+					padX := uiPt(cx, 10)
 					if action.suggested {
-						padX = uiPt(12)
+						padX = uiPt(cx, 12)
 					}
 					st.Padding = edgesXY(padX, 0)
 				} else {
-					st.Width = core.Pt(uiPt(34))
+					st.Width = core.Pt(uiPt(cx, 34))
 				}
 				switch {
 				case action.suggested:
@@ -801,7 +801,7 @@ func (a *App) messageSelectionBar(cx *core.Scope) core.Node {
 			style.Position = core.Relative
 			style.FlexShrink = core.NoShrink
 			style.Background = theme.ColorView
-			style.Padding = core.Edges{Left: side, Top: uiPt(6), Right: side, Bottom: composerBottomGap(cx, false)}
+			style.Padding = core.Edges{Left: side, Top: uiPt(cx, 6), Right: side, Bottom: composerBottomGap(cx, false)}
 			return style
 		},
 		Children: []core.Node{
@@ -819,15 +819,15 @@ func (a *App) messageSelectionBar(cx *core.Scope) core.Node {
 			},
 			core.LayoutBuilder{
 				Style: core.Style{
-					Height:         core.Pt(uiPt(46)),
+					Height:         core.Pt(uiPt(cx, 46)),
 					Direction:      core.Row,
-					Gap:            uiPt(gap),
+					Gap:            uiPt(cx, gap),
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
 				},
 				Build: func(cx *core.Scope, box core.LayoutBox) core.Node {
 					fitAll := core.NewMemo(cx, func() bool {
-						return box.Width() >= core.Points(len(actions))*uiPt(minActionWidth)+core.Points(len(actions)-1)*uiPt(gap)
+						return box.Width() >= core.Points(len(actions))*uiPt(cx, minActionWidth)+core.Points(len(actions)-1)*uiPt(cx, gap)
 					})
 					return core.Dynamic(func(cx *core.Scope) core.Node {
 						shown := len(actions)
@@ -853,8 +853,8 @@ type selectionAction struct {
 func (a *App) selectionButtons(cx *core.Scope, actions []selectionAction, shown int) core.Node {
 	hitStyle := core.Style{
 		Group:          "selection-action",
-		Height:         core.Pt(uiPt(44)),
-		MinWidth:       core.Pt(uiPt(48)),
+		Height:         core.Pt(uiPt(cx, 44)),
+		MinWidth:       core.Pt(uiPt(cx, 48)),
 		FlexShrink:     core.Shrink(1),
 		AlignItems:     core.AlignCenter,
 		JustifyContent: core.JustifyCenter,
@@ -873,13 +873,13 @@ func (a *App) selectionButtons(cx *core.Scope, actions []selectionAction, shown 
 					StyleFunc: func() core.Style {
 						p := a.roles()
 						return core.Style{
-							Height:         core.Pt(uiPt(34)),
+							Height:         core.Pt(uiPt(cx, 34)),
 							Direction:      core.Row,
 							AlignItems:     core.AlignCenter,
 							JustifyContent: core.JustifyCenter,
-							Gap:            uiPt(6),
-							Padding:        edgesXY(uiPt(14), 0),
-							CornerRadius:   uiPt(nsui.RadiusControl),
+							Gap:            uiPt(cx, 6),
+							Padding:        edgesXY(uiPt(cx, 14), 0),
+							CornerRadius:   uiPt(cx, nsui.RadiusControl),
 							BorderCurve:    core.BorderCurveContinuous,
 							Background:     nsui.Alpha(p.Text, 0.08),
 							Transition:     motionTransitionBg(),
@@ -892,7 +892,7 @@ func (a *App) selectionButtons(cx *core.Scope, actions []selectionAction, shown 
 					Children: []core.Node{
 						core.Icon{
 							SVG:   action.icon(),
-							Style: core.Style{FontSize: uiPt(15), Color: theme.ColorText, FlexShrink: core.NoShrink},
+							Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorText, FlexShrink: core.NoShrink},
 						},
 						core.Text{
 							ContentFunc:           label,
@@ -902,7 +902,7 @@ func (a *App) selectionButtons(cx *core.Scope, actions []selectionAction, shown 
 							Style: core.Style{
 								FlexShrink: core.Shrink(1),
 								MinWidth:   core.Pt(0),
-								FontSize:   uiPt(13),
+								FontSize:   uiPt(cx, 13),
 								FontWeight: core.FontWeightMedium,
 								Color:      theme.ColorText,
 							},
@@ -921,8 +921,8 @@ func (a *App) selectionButtons(cx *core.Scope, actions []selectionAction, shown 
 		menu := a.adwDropdownMenu(
 			core.Style{
 				Group:          "selection-more",
-				Width:          core.Pt(uiPt(44)),
-				Height:         core.Pt(uiPt(44)),
+				Width:          core.Pt(uiPt(cx, 44)),
+				Height:         core.Pt(uiPt(cx, 44)),
 				FlexShrink:     core.NoShrink,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
@@ -933,11 +933,11 @@ func (a *App) selectionButtons(cx *core.Scope, actions []selectionAction, shown 
 				StyleFunc: func() core.Style {
 					p := a.roles()
 					return core.Style{
-						Width:          core.Pt(uiPt(34)),
-						Height:         core.Pt(uiPt(34)),
+						Width:          core.Pt(uiPt(cx, 34)),
+						Height:         core.Pt(uiPt(cx, 34)),
 						AlignItems:     core.AlignCenter,
 						JustifyContent: core.JustifyCenter,
-						CornerRadius:   uiPt(nsui.RadiusControl),
+						CornerRadius:   uiPt(cx, nsui.RadiusControl),
 						BorderCurve:    core.BorderCurveContinuous,
 						Background:     nsui.Alpha(p.Text, 0.08),
 						Transition:     motionTransitionBg(),
@@ -948,14 +948,14 @@ func (a *App) selectionButtons(cx *core.Scope, actions []selectionAction, shown 
 					}
 				},
 				Children: []core.Node{
-					core.Icon{SVG: lucide.EllipsisVertical(), Style: core.Style{FontSize: uiPt(16), Color: theme.ColorText}},
+					core.Icon{SVG: lucide.EllipsisVertical(), Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorText}},
 				},
 			},
 			items...,
 		)
 		menu.Tooltip = a.tooltipFunc(label)
 		menu.Placement = core.PlaceTop
-		menu.StartingStyle = menuEnterStyle(motionFromBelow)
+		menu.StartingStyle = menuEnterStyle(cx, motionFromBelow)
 		buttons = append(buttons, menu)
 	}
 	return buttons

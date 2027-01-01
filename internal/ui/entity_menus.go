@@ -449,9 +449,9 @@ func (a *App) adwEntityPill(opts adwEntityPillOptions) core.Node {
 			}
 		},
 		StyleFunc: func() core.Style {
-			radius := uiPt(entityPillCapsuleRadius)
+			radius := a.uiPt(entityPillCapsuleRadius)
 			if opts.RoundedRect != nil && opts.RoundedRect() {
-				radius = uiPt(entityPillSpaceRadius)
+				radius = a.uiPt(entityPillSpaceRadius)
 			}
 			active := opts.Active != nil && opts.Active()
 			bg := theme.ColorFill
@@ -462,9 +462,9 @@ func (a *App) adwEntityPill(opts adwEntityPillOptions) core.Node {
 			st := core.Style{
 				Direction:    core.Row,
 				AlignItems:   core.AlignCenter,
-				Gap:          uiPt(4),
-				MaxWidth:     core.Pt(uiPt(entityPillMaxWidth)),
-				Padding:      core.Edges{Left: uiPt(3), Top: 1, Right: uiPt(7), Bottom: 1},
+				Gap:          a.uiPt(4),
+				MaxWidth:     core.Pt(a.uiPt(entityPillMaxWidth)),
+				Padding:      core.Edges{Left: a.uiPt(3), Top: 1, Right: a.uiPt(7), Bottom: 1},
 				CornerRadius: radius,
 				Overflow:     core.Hidden,
 				Background:   bg,
@@ -497,9 +497,9 @@ func (a *App) adwEntityPill(opts adwEntityPillOptions) core.Node {
 					return core.Style{
 						FlexShrink: core.Shrink(1),
 						MinWidth:   core.Pt(0),
-						MaxWidth:   core.Pt(uiPt(entityPillTextMaxWidth)),
-						FontSize:   scalePt(uiPt(13), scale),
-						LineHeight: max(uiPt(16), scalePt(uiPt(16), scale)),
+						MaxWidth:   core.Pt(a.uiPt(entityPillTextMaxWidth)),
+						FontSize:   scalePt(a.uiPt(13), scale),
+						LineHeight: max(a.uiPt(16), scalePt(a.uiPt(16), scale)),
 						FontWeight: core.FontWeightSemibold,
 						Color:      theme.ColorText,
 					}
@@ -641,14 +641,14 @@ func (a *App) adwUserPill(cx *core.Scope, opts adwUserPillOptions) core.Node {
 			func() id.ContentURIString { return display.Get().mxc },
 			func() string { return display.Get().abbr },
 			func() int { return display.Get().colorIdx },
-			uiPt(entityPillAvatarSize),
-			uiPt(entityPillCapsuleRadius),
-			uiPt(8),
+			uiPt(cx, entityPillAvatarSize),
+			uiPt(cx, entityPillCapsuleRadius),
+			uiPt(cx, 8),
 		),
 	})
 	return a.adwUserContextMenuWithOpen(
 		cx,
-		core.Style{MaxWidth: core.Pt(uiPt(entityPillMaxWidth)), FlexShrink: core.NoShrink},
+		core.Style{MaxWidth: core.Pt(uiPt(cx, entityPillMaxWidth)), FlexShrink: core.NoShrink},
 		func(open bool, _ base.Reason) { menuOpen.Set(open) },
 		func() id.UserID { return display.Get().userID },
 		func() id.RoomID { return display.Get().roomID },
@@ -807,7 +807,7 @@ func (a *App) adwRoomPill(cx *core.Scope, opts adwRoomPillOptions) core.Node {
 			func() id.ContentURIString { return display.Get().mxc },
 			func() string { return display.Get().abbr },
 			func() int { return display.Get().colorIdx },
-			uiPt(entityPillAvatarSize), uiPt(radius), uiPt(8),
+			uiPt(cx, entityPillAvatarSize), uiPt(cx, radius), uiPt(cx, 8),
 		)
 	}
 
@@ -832,13 +832,13 @@ func (a *App) adwRoomPill(cx *core.Scope, opts adwRoomPillOptions) core.Node {
 			Tooltip:   a.tooltipFunc(label),
 			OnPress:   func(core.PressEvent) { opts.OnRemove() },
 			Style: core.Style{
-				Width: core.Pt(uiPt(16)), Height: core.Pt(uiPt(16)), FlexShrink: core.NoShrink,
-				CornerRadius: uiPt(entityPillCapsuleRadius), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
+				Width: core.Pt(uiPt(cx, 16)), Height: core.Pt(uiPt(cx, 16)), FlexShrink: core.NoShrink,
+				CornerRadius: uiPt(cx, entityPillCapsuleRadius), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
 				Hover: &core.Style{Background: theme.ColorHover},
 			},
 			Children: []core.Node{core.Icon{
 				SVG:   lucide.X(),
-				Style: core.Style{FontSize: uiPt(12), Color: theme.ColorTextSecondary},
+				Style: core.Style{FontSize: uiPt(cx, 12), Color: theme.ColorTextSecondary},
 			}},
 		}
 	}
@@ -898,9 +898,9 @@ func (a *App) adwRoomPill(cx *core.Scope, opts adwRoomPillOptions) core.Node {
 			Else: func(*core.Scope) core.Node {
 				return core.View{
 					Style: core.Style{
-						Width:          core.Pt(uiPt(entityPillAvatarSize)),
-						Height:         core.Pt(uiPt(entityPillAvatarSize)),
-						CornerRadius:   uiPt(entityPillCapsuleRadius),
+						Width:          core.Pt(uiPt(cx, entityPillAvatarSize)),
+						Height:         core.Pt(uiPt(cx, entityPillAvatarSize)),
+						CornerRadius:   uiPt(cx, entityPillCapsuleRadius),
 						Background:     theme.ColorFillStrong,
 						AlignItems:     core.AlignCenter,
 						JustifyContent: core.JustifyCenter,
@@ -908,7 +908,7 @@ func (a *App) adwRoomPill(cx *core.Scope, opts adwRoomPillOptions) core.Node {
 					Children: []core.Node{
 						core.Icon{
 							SVG:   lucide.Hash(),
-							Style: core.Style{FontSize: uiPt(10), Color: theme.ColorTextSecondary},
+							Style: core.Style{FontSize: uiPt(cx, 10), Color: theme.ColorTextSecondary},
 						},
 					},
 				}
@@ -918,7 +918,7 @@ func (a *App) adwRoomPill(cx *core.Scope, opts adwRoomPillOptions) core.Node {
 
 	return a.isolateContextMenuTouchHold(
 		cx,
-		core.Style{MaxWidth: core.Pt(uiPt(entityPillMaxWidth)), FlexShrink: core.NoShrink},
+		core.Style{MaxWidth: core.Pt(uiPt(cx, entityPillMaxWidth)), FlexShrink: core.NoShrink},
 		a.adwContextMenu(
 			core.Style{MaxWidth: core.Pct(100)},
 			nil,
@@ -1100,7 +1100,7 @@ func (a *App) inlineImageSpan(cx *core.Scope, c textview.Custom, msgAt func() *s
 		}
 		return media.Ref{MXC: mxc, Use: media.Inline, Size: inlineImageMaxEdge}
 	}, nil)
-	iconSize := func() core.Points { return scalePt(uiPt(15), textScale()) }
+	iconSize := func() core.Points { return scalePt(uiPt(cx, 15), textScale()) }
 	icon := func(svg *core.SVG) core.Node {
 		return core.Icon{
 			SVG: svg,
@@ -1124,8 +1124,8 @@ func (a *App) inlineImageSpan(cx *core.Scope, c textview.Custom, msgAt func() *s
 		},
 		StyleFunc: func() core.Style {
 			s := core.Style{
-				Width:          core.Pt(scalePt(uiPt(width), textScale())),
-				Height:         core.Pt(scalePt(uiPt(height), textScale())),
+				Width:          core.Pt(scalePt(uiPt(cx, width), textScale())),
+				Height:         core.Pt(scalePt(uiPt(cx, height), textScale())),
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
 			}

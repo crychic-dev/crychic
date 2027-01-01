@@ -366,7 +366,7 @@ func (a *App) pushGroup(cx *core.Scope, disabled func() bool) core.Node {
 					children = append(children, a.backgroundDeliveryGroup(cx, chosen, selfBg, distBg))
 				}
 				return core.View{
-					Style:    core.Style{Gap: uiPt(18)},
+					Style:    core.Style{Gap: uiPt(cx, 18)},
 					Children: children,
 				}
 			})

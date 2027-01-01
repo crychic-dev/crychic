@@ -133,9 +133,9 @@ func (a *App) detailsNavPage(cx *core.Scope, page detailsPage, isSpace bool, con
 }
 
 // detailsPageContent lays out the groups of one details page.
-func detailsPageContent(sections []core.Node, top core.Points) core.Node {
+func detailsPageContent(cx *core.Scope, sections []core.Node, top core.Points) core.Node {
 	return core.View{
-		Style:    core.Style{Padding: core.Edges{Left: uiPt(16), Top: top, Right: uiPt(16), Bottom: uiPt(16)}, Gap: uiPt(16)},
+		Style:    core.Style{Padding: core.Edges{Left: uiPt(cx, 16), Top: top, Right: uiPt(cx, 16), Bottom: uiPt(cx, 16)}, Gap: uiPt(cx, 16)},
 		Children: sections,
 	}
 }
@@ -151,10 +151,10 @@ func (a *App) detailsSubpageWithFooter(cx *core.Scope, page detailsPage, isSpace
 	return a.detailsList(cx, func() string { return page.title(cx, isSpace) }, func() { a.popDetailsPage() }, sections, footer)
 }
 
-func detailsScroll(sections []core.Node) core.Scroll {
+func detailsScroll(cx *core.Scope, sections []core.Node) core.Scroll {
 	return core.Scroll{
 		Style:    core.Style{FlexGrow: 1, MinHeight: core.Pt(0)},
-		Children: []core.Node{detailsPageContent(sections, uiPt(16))},
+		Children: []core.Node{detailsPageContent(cx, sections, uiPt(cx, 16))},
 	}
 }
 
@@ -162,19 +162,19 @@ func (a *App) detailsList(cx *core.Scope, title func() string, back func(), sect
 	children := []core.Node{
 		core.View{
 			StyleFunc: func() core.Style {
-				pad := core.Edges{Left: uiPt(headerBackInset), Right: uiPt(52)}
+				pad := core.Edges{Left: uiPt(cx, headerBackInset), Right: uiPt(cx, 52)}
 				if a.isMobileLayout() {
-					pad = core.Edges{Left: uiPt(48), Right: uiPt(16)}
+					pad = core.Edges{Left: uiPt(cx, 48), Right: uiPt(cx, 16)}
 					if a.verticalBar.holdsBack() {
-						pad.Left = uiPt(16)
+						pad.Left = uiPt(cx, 16)
 					}
 				}
 				return core.Style{
-					Height:      core.Pt(uiPt(headerBarHeight)),
+					Height:      core.Pt(uiPt(cx, headerBarHeight)),
 					FlexShrink:  core.NoShrink,
 					Direction:   core.Row,
 					AlignItems:  core.AlignCenter,
-					Gap:         uiPt(6),
+					Gap:         uiPt(cx, 6),
 					Padding:     pad,
 					Borders:     core.Edges{Bottom: 1},
 					BorderColor: a.roles().Hairline,
@@ -190,7 +190,7 @@ func (a *App) detailsList(cx *core.Scope, title func() string, back func(), sect
 				paneTitle(cx, title),
 			},
 		},
-		detailsScroll(sections),
+		detailsScroll(cx, sections),
 	}
 	if footer != nil {
 		children = append(children, footer)

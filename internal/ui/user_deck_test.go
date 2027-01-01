@@ -155,7 +155,7 @@ func TestUserDeckPreservesBottomSafeAreaEdgeToEdge(t *testing.T) {
 	if barBottom := bar.Origin.Y + bar.Size.Height; barBottom < 799 {
 		t.Fatalf("closed user-bar bottom = %v, want 800 (flush to screen edge)", barBottom)
 	}
-	if bar.Size.Height < uiPt(60)+33 {
+	if bar.Size.Height < a.uiPt(60)+33 {
 		t.Fatalf("closed user-bar height = %v, want 60+34 safe area", bar.Size.Height)
 	}
 
@@ -169,7 +169,7 @@ func TestUserDeckPreservesBottomSafeAreaEdgeToEdge(t *testing.T) {
 	if deckBottom := deckOpen.Origin.Y + deckOpen.Size.Height; deckBottom < 799 {
 		t.Fatalf("open user-deck-panel bottom = %v, want 800", deckBottom)
 	}
-	if barOpen.Size.Height > uiPt(62) {
+	if barOpen.Size.Height > a.uiPt(62) {
 		t.Fatalf("open user-bar height = %v, expected ~60 without bottom safe area", barOpen.Size.Height)
 	}
 }

@@ -594,7 +594,7 @@ func TestMobilePopupPredictiveBackContinuesDownwardOnClose(t *testing.T) {
 					Open:         open.Get,
 					OnOpenChange: func(v bool, _ base.Reason) { open.Set(v) },
 					Title:        "Confirm",
-					Width:        uiPt(320),
+					Width:        uiPt(cx, 320),
 					Body:         []core.Node{core.Text{Content: "Popup body"}},
 				}),
 			},

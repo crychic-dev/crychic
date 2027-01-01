@@ -195,9 +195,9 @@ func (a *App) trackExternalMedia(cx *core.Scope, rawURL string) func() *media.Im
 // for people, rounded rectangle for organizations and projects) with an
 // asynchronously fetched and cached avatar.
 func (a *App) aboutEntityPill(cx *core.Scope, ent aboutEntity) core.Node {
-	avatarRadius := uiPt(entityPillCapsuleRadius)
+	avatarRadius := uiPt(cx, entityPillCapsuleRadius)
 	if ent.roundedRect {
-		avatarRadius = uiPt(spacePillAvatarRadius)
+		avatarRadius = uiPt(cx, spacePillAvatarRadius)
 	}
 	abbr := state.AbbrFor(ent.label)
 	colorIdx := state.ColorIndexFor(ent.label)
@@ -207,8 +207,8 @@ func (a *App) aboutEntityPill(cx *core.Scope, ent aboutEntity) core.Node {
 		return core.View{
 			StyleFunc: func() core.Style {
 				return core.Style{
-					Width:          core.Pt(uiPt(entityPillAvatarSize)),
-					Height:         core.Pt(uiPt(entityPillAvatarSize)),
+					Width:          core.Pt(uiPt(cx, entityPillAvatarSize)),
+					Height:         core.Pt(uiPt(cx, entityPillAvatarSize)),
 					Background:     a.roles().IdentityColor(colorIdx),
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
@@ -219,8 +219,8 @@ func (a *App) aboutEntityPill(cx *core.Scope, ent aboutEntity) core.Node {
 					Content: abbr,
 					Style: core.Style{
 						Color:      theme.ColorOnIdentity,
-						FontSize:   uiPt(8),
-						LineHeight: uiPt(10),
+						FontSize:   uiPt(cx, 8),
+						LineHeight: uiPt(cx, 10),
 						FontWeight: core.FontWeightBold,
 					},
 				},
@@ -230,8 +230,8 @@ func (a *App) aboutEntityPill(cx *core.Scope, ent aboutEntity) core.Node {
 
 	leading := core.View{
 		Style: core.Style{
-			Width:          core.Pt(uiPt(entityPillAvatarSize)),
-			Height:         core.Pt(uiPt(entityPillAvatarSize)),
+			Width:          core.Pt(uiPt(cx, entityPillAvatarSize)),
+			Height:         core.Pt(uiPt(cx, entityPillAvatarSize)),
 			CornerRadius:   avatarRadius,
 			Overflow:       core.Hidden,
 			AlignItems:     core.AlignCenter,
@@ -240,7 +240,7 @@ func (a *App) aboutEntityPill(cx *core.Scope, ent aboutEntity) core.Node {
 		Children: []core.Node{
 			a.pictureView(current, mediaViewSpec{
 				Fit:   core.Contain,
-				Style: core.Style{Width: core.Pt(uiPt(entityPillAvatarSize)), Height: core.Pt(uiPt(entityPillAvatarSize))},
+				Style: core.Style{Width: core.Pt(uiPt(cx, entityPillAvatarSize)), Height: core.Pt(uiPt(cx, entityPillAvatarSize))},
 			}, placeholder),
 		},
 	}
@@ -352,9 +352,9 @@ func (s *settingsState) aboutUserPill(cx *core.Scope, testID string, resolve fun
 		func() id.ContentURIString { return resolve().avatarMXC },
 		func() string { return resolve().abbr },
 		func() int { return resolve().colorIdx },
-		uiPt(entityPillAvatarSize),
-		uiPt(entityPillCapsuleRadius),
-		uiPt(8),
+		uiPt(cx, entityPillAvatarSize),
+		uiPt(cx, entityPillCapsuleRadius),
+		uiPt(cx, 8),
 	)
 	return s.app.adwEntityPill(adwEntityPillOptions{
 		TestID:    testID,
@@ -444,8 +444,8 @@ func (s *settingsState) aboutPage(pageCx *core.Scope) core.Node {
 	ackTextStyle := func() core.Style {
 		return core.Style{
 			MaxWidth:   core.Pct(100),
-			FontSize:   uiPt(13.5),
-			LineHeight: uiPt(28),
+			FontSize:   uiPt(pageCx, 13.5),
+			LineHeight: uiPt(pageCx, 28),
 			TextAlign:  core.TextAlignCenter,
 			Color:      s.app.roles().TextSecondary,
 		}
@@ -462,23 +462,23 @@ func (s *settingsState) aboutPage(pageCx *core.Scope) core.Node {
 	header := core.View{
 		Style: core.Style{
 			AlignItems: core.AlignCenter,
-			Gap:        uiPt(10),
-			Padding:    core.Edges{Top: uiPt(8), Bottom: uiPt(4)},
+			Gap:        uiPt(pageCx, 10),
+			Padding:    core.Edges{Top: uiPt(pageCx, 8), Bottom: uiPt(pageCx, 4)},
 		},
 		Children: []core.Node{
 			core.SVGView{
 				TestID: "about-app-logo",
 				SVG:    assets.AppLogo(),
 				Style: core.Style{
-					Width:  core.Pt(uiPt(aboutLogoSize)),
-					Height: core.Pt(uiPt(aboutLogoSize)),
+					Width:  core.Pt(uiPt(pageCx, aboutLogoSize)),
+					Height: core.Pt(uiPt(pageCx, aboutLogoSize)),
 				},
 			},
 			core.Text{
 				TestID:      "about-app-name",
 				ContentFunc: func() string { return locales.AppName(pageCx) },
 				Style: core.Style{
-					FontSize:   uiPt(22),
+					FontSize:   uiPt(pageCx, 22),
 					FontWeight: core.FontWeightBold,
 					Color:      theme.ColorText,
 				},
@@ -493,8 +493,8 @@ func (s *settingsState) aboutPage(pageCx *core.Scope) core.Node {
 		TestID: "about-acknowledgments",
 		Style: core.Style{
 			AlignItems: core.AlignCenter,
-			Gap:        uiPt(14),
-			Padding:    core.Edges{Left: uiPt(4), Right: uiPt(4)},
+			Gap:        uiPt(pageCx, 14),
+			Padding:    core.Edges{Left: uiPt(pageCx, 4), Right: uiPt(pageCx, 4)},
 		},
 		Children: []core.Node{
 			ackParagraph("about-ack-devs", func() []core.Span {
@@ -541,9 +541,9 @@ func (s *settingsState) aboutPage(pageCx *core.Scope) core.Node {
 		pageCx,
 		func() string { return locales.SettingsAboutLicense(pageCx) },
 		func() string { return crychic.LicenseSPDX },
-		adwRowTrailingIcon(core.Icon{
+		adwRowTrailingIcon(pageCx, core.Icon{
 			SVG:   lucide.ChevronRight(),
-			Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary},
+			Style: core.Style{FontSize: uiPt(pageCx, 15), Color: theme.ColorTextSecondary},
 		}),
 		func() { s.pushSubpage("licenses") },
 	)
@@ -563,8 +563,8 @@ func (s *settingsState) aboutPage(pageCx *core.Scope) core.Node {
 	return core.View{
 		TestID: "about-page",
 		Style: core.Style{
-			Padding:  core.Edges{Left: uiPt(20), Top: uiPt(4), Right: uiPt(20), Bottom: uiPt(20)},
-			Gap:      uiPt(18),
+			Padding:  core.Edges{Left: uiPt(pageCx, 20), Top: uiPt(pageCx, 4), Right: uiPt(pageCx, 20), Bottom: uiPt(pageCx, 20)},
+			Gap:      uiPt(pageCx, 18),
 			Overflow: core.Hidden,
 		},
 		Children: []core.Node{

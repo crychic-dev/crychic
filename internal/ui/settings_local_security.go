@@ -92,20 +92,20 @@ func (a *App) adwSwitchDetailRow(cx *core.Scope, title, subtitle func() string, 
 			Direction:      core.Row,
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifySpaceBetween,
-			MinHeight:      core.Pt(uiPt(52)),
-			Padding:        core.Edges{Left: uiPt(14), Right: uiPt(10), Top: uiPt(10), Bottom: uiPt(10)},
-			Gap:            uiPt(8),
+			MinHeight:      core.Pt(uiPt(cx, 52)),
+			Padding:        core.Edges{Left: uiPt(cx, 14), Right: uiPt(cx, 10), Top: uiPt(cx, 10), Bottom: uiPt(cx, 10)},
+			Gap:            uiPt(cx, 8),
 			Hover:          &core.Style{Background: theme.ColorHover},
 		},
 		OnPress: func(core.PressEvent) { onOpen() },
 		Children: []core.Node{
 			core.View{
-				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: uiPt(2)},
+				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: uiPt(cx, 2)},
 				Children: []core.Node{
 					core.Text{
 						ContentFunc: title,
 						Style: core.Style{
-							FontSize:   uiPt(14),
+							FontSize:   uiPt(cx, 14),
 							FontWeight: core.FontWeightMedium,
 							Color:      theme.ColorText,
 						},
@@ -116,7 +116,7 @@ func (a *App) adwSwitchDetailRow(cx *core.Scope, title, subtitle func() string, 
 							return core.Text{
 								ContentFunc: subtitle,
 								Style: core.Style{
-									FontSize: uiPt(12),
+									FontSize: uiPt(cx, 12),
 									Color:    theme.ColorTextMuted,
 								},
 							}
@@ -124,23 +124,23 @@ func (a *App) adwSwitchDetailRow(cx *core.Scope, title, subtitle func() string, 
 					},
 				},
 			},
-			adwRowTrailingIcon(core.Icon{
+			adwRowTrailingIcon(cx, core.Icon{
 				SVG:   lucide.ChevronRight(),
-				Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary},
+				Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
 			}),
 		},
 	}
 	divider := core.View{
 		Style: core.Style{
 			Width:      core.Pt(1),
-			Height:     core.Pt(uiPt(24)),
+			Height:     core.Pt(uiPt(cx, 24)),
 			Background: theme.ColorBorder,
 			FlexShrink: core.NoShrink,
 		},
 	}
 	right := core.View{
 		Style: core.Style{
-			Padding:    core.Edges{Left: uiPt(12), Right: uiPt(14), Top: uiPt(10), Bottom: uiPt(10)},
+			Padding:    core.Edges{Left: uiPt(cx, 12), Right: uiPt(cx, 14), Top: uiPt(cx, 10), Bottom: uiPt(cx, 10)},
 			AlignItems: core.AlignCenter,
 			FlexShrink: core.NoShrink,
 		},
@@ -152,7 +152,7 @@ func (a *App) adwSwitchDetailRow(cx *core.Scope, title, subtitle func() string, 
 		Style: core.Style{
 			Direction:  core.Row,
 			AlignItems: core.AlignCenter,
-			MinHeight:  core.Pt(uiPt(52)),
+			MinHeight:  core.Pt(uiPt(cx, 52)),
 		},
 		Children: []core.Node{left, divider, right},
 	}
@@ -164,15 +164,15 @@ func (s *settingsState) credentialStoragePage(cx *core.Scope) core.Node {
 	return core.Scroll{
 		Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0)},
 		Children: []core.Node{core.View{
-			Style: core.Style{Padding: core.Edges{Left: uiPt(20), Top: uiPt(4), Right: uiPt(20), Bottom: uiPt(20)}},
+			Style: core.Style{Padding: core.Edges{Left: uiPt(cx, 20), Top: uiPt(cx, 4), Right: uiPt(cx, 20), Bottom: uiPt(cx, 20)}},
 			Children: []core.Node{
 				core.Dynamic(func(cx *core.Scope) core.Node {
 					d := s.localSecurity.details.Get()
 					if d == nil {
 						return core.View{
-							Style: core.Style{Padding: core.All(uiPt(32)), AlignItems: core.AlignCenter},
+							Style: core.Style{Padding: core.All(uiPt(cx, 32)), AlignItems: core.AlignCenter},
 							Children: []core.Node{
-								nsui.Spinner{Size: uiPt(22), LineWidth: uiPt(2.5), Tint: func() core.Color { return a.roles().Accent }},
+								nsui.Spinner{Size: uiPt(cx, 22), LineWidth: uiPt(cx, 2.5), Tint: func() core.Color { return a.roles().Accent }},
 							},
 						}
 					}
@@ -182,7 +182,7 @@ func (s *settingsState) credentialStoragePage(cx *core.Scope) core.Node {
 					}
 					children = append(children, a.credentialBackendGroup(cx, d.Backend))
 					return core.View{
-						Style:    core.Style{Gap: uiPt(18)},
+						Style:    core.Style{Gap: uiPt(cx, 18)},
 						Children: children,
 					}
 				}),
@@ -193,9 +193,9 @@ func (s *settingsState) credentialStoragePage(cx *core.Scope) core.Node {
 
 func (a *App) credentialPassphraseGroup(cx *core.Scope, d *matrix.LocalSecurityDetails) core.Node {
 	chevron := func() core.Node {
-		return adwRowTrailingIcon(core.Icon{
+		return adwRowTrailingIcon(cx, core.Icon{
 			SVG:   lucide.ChevronRight(),
-			Style: core.Style{FontSize: uiPt(15), Color: theme.ColorTextSecondary},
+			Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
 		})
 	}
 	lockedOrBusy := d.HasLockedAccounts || d.Migrating
@@ -284,15 +284,15 @@ func (s *settingsState) dataEncryptionPage(cx *core.Scope) core.Node {
 	return core.Scroll{
 		Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0)},
 		Children: []core.Node{core.View{
-			Style: core.Style{Padding: core.Edges{Left: uiPt(20), Top: uiPt(4), Right: uiPt(20), Bottom: uiPt(20)}},
+			Style: core.Style{Padding: core.Edges{Left: uiPt(cx, 20), Top: uiPt(cx, 4), Right: uiPt(cx, 20), Bottom: uiPt(cx, 20)}},
 			Children: []core.Node{
 				core.Dynamic(func(cx *core.Scope) core.Node {
 					d := s.localSecurity.details.Get()
 					if d == nil {
 						return core.View{
-							Style: core.Style{Padding: core.All(uiPt(32)), AlignItems: core.AlignCenter},
+							Style: core.Style{Padding: core.All(uiPt(cx, 32)), AlignItems: core.AlignCenter},
 							Children: []core.Node{
-								nsui.Spinner{Size: uiPt(22), LineWidth: uiPt(2.5), Tint: func() core.Color { return a.roles().Accent }},
+								nsui.Spinner{Size: uiPt(cx, 22), LineWidth: uiPt(cx, 2.5), Tint: func() core.Color { return a.roles().Accent }},
 							},
 						}
 					}
@@ -302,7 +302,7 @@ func (s *settingsState) dataEncryptionPage(cx *core.Scope) core.Node {
 					}
 					children = append(children, a.accountDatabasesGroups(cx, d.Accounts)...)
 					return core.View{
-						Style:    core.Style{Gap: uiPt(18)},
+						Style:    core.Style{Gap: uiPt(cx, 18)},
 						Children: children,
 					}
 				}),

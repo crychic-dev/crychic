@@ -182,6 +182,7 @@ func (a *App) chatBottomMetrics(cx *core.Scope, ep *emojiPanel) chatBottomMetric
 	env := cx.Env()
 	win, safe := env.Window(), env.SafeArea()
 	m := chatBottomMetrics{
+		scale:              uiScale(cx),
 		windowHeight:       win.Height,
 		safeTop:            safe.Top,
 		safeBottom:         safe.Bottom,
@@ -241,7 +242,7 @@ func (a *App) trackKeyboardHeight(cx *core.Scope) {
 			peak = 0
 			return
 		}
-		if k < uiPt(emojiPanelSearchH) || k < peak {
+		if k < uiPt(cx, emojiPanelSearchH) || k < peak {
 			return
 		}
 		peak = k
@@ -283,7 +284,7 @@ func (a *App) composerEmojiPanelButton(cx *core.Scope, cs *composerState) core.N
 			if ep.open.Get() && !swaps() {
 				bg = p.Active
 			}
-			st := composerRoundButton()
+			st := composerRoundButton(cx)
 			st.Background = bg
 			st.Cursor = core.CursorPointer
 			st.Hover = &core.Style{Background: p.Hover}
@@ -304,7 +305,7 @@ func (a *App) composerEmojiPanelButton(cx *core.Scope, cs *composerState) core.N
 					if ep.open.Get() && !swaps() {
 						c = p.Text
 					}
-					return core.Style{FontSize: uiPt(16), Color: c}
+					return core.Style{FontSize: uiPt(cx, 16), Color: c}
 				},
 			},
 		},
@@ -355,7 +356,7 @@ func (a *App) composerDock(cx *core.Scope, cs *composerState, column *core.Ref, 
 		Grabber:          true,
 		GrabberLabelFunc: func() string { return baselocales.SheetGrabber(cx) },
 		GrabberStyle: core.Style{
-			Height:     core.Pt(uiPt(emojiPanelGrabberHitH)),
+			Height:     core.Pt(uiPt(cx, emojiPanelGrabberHitH)),
 			FlexShrink: core.NoShrink,
 			Cursor:     core.CursorPointer,
 		},
@@ -373,9 +374,9 @@ func (a *App) composerDock(cx *core.Scope, cs *composerState, column *core.Ref, 
 				JustifyContent: core.JustifyCenter,
 			},
 			Children: []core.Node{core.View{Style: core.Style{
-				Width:        core.Pt(uiPt(emojiPanelGrabberW)),
-				Height:       core.Pt(uiPt(emojiPanelGrabberH)),
-				CornerRadius: uiPt(999),
+				Width:        core.Pt(uiPt(cx, emojiPanelGrabberW)),
+				Height:       core.Pt(uiPt(cx, emojiPanelGrabberH)),
+				CornerRadius: uiPt(cx, 999),
 				Background:   theme.ColorFillStronger,
 			}}},
 		}},
@@ -386,7 +387,7 @@ func (a *App) composerDock(cx *core.Scope, cs *composerState, column *core.Ref, 
 		Children: []core.Node{core.View{
 			TestID: "composer-emoji-panel-body",
 			StyleFunc: func() core.Style {
-				return core.Style{Direction: core.Column, FlexGrow: 1, MinHeight: core.Pt(uiPt(emojiPickerBarH) + bottomInset())}
+				return core.Style{Direction: core.Column, FlexGrow: 1, MinHeight: core.Pt(uiPt(cx, emojiPickerBarH) + bottomInset())}
 			},
 			Children: []core.Node{core.Dynamic(func(pickerCx *core.Scope) core.Node {
 				a.selectedRoom.Get()

@@ -76,7 +76,7 @@ func uiScaleForOS(goos string, pct int) float32 {
 
 // uiScale returns the interface scale factor, 1 at 100% on desktop/tablet and
 // up to 1.1 at 100% on phones.
-func uiScale() float32 {
+func uiScale(_ *core.Scope) float32 {
 	if b := interfaceScaleBits.Load(); b != 0 {
 		return math.Float32frombits(b)
 	}
@@ -84,7 +84,11 @@ func uiScale() float32 {
 }
 
 // uiPt scales a size the interface writes down by the interface scale.
-func uiPt(v core.Points) core.Points { return v * core.Points(uiScale()) }
+func uiPt(_ *core.Scope, v core.Points) core.Points { return v * core.Points(uiScale(nil)) }
+
+func (a *App) uiScale() float32 { return uiScale(nil) }
+
+func (a *App) uiPt(v core.Points) core.Points { return uiPt(nil, v) }
 
 func scalePt(base core.Points, factor float32) core.Points { return base * core.Points(factor) }
 

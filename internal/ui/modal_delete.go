@@ -31,20 +31,20 @@ func (a *App) openDeleteMessage(initial *state.Message) {
 
 		return actionPopupSpec{
 			Title:   func() string { return locales.ModalDeleteTitle(cx) },
-			Width:   uiPt(420),
-			Padding: core.Edges{Left: uiPt(16), Top: uiPt(14), Right: uiPt(16), Bottom: uiPt(16)},
-			Gap:     uiPt(12),
+			Width:   uiPt(cx, 420),
+			Padding: core.Edges{Left: uiPt(cx, 16), Top: uiPt(cx, 14), Right: uiPt(cx, 16), Bottom: uiPt(cx, 16)},
+			Gap:     uiPt(cx, 12),
 			Body: []core.Node{
 				core.Text{
 					ContentFunc: func() string { return locales.ModalDeleteDesc(cx) },
-					Style:       core.Style{FontSize: uiPt(13), LineHeight: uiPt(19), Color: theme.ColorTextSecondary},
+					Style:       core.Style{FontSize: uiPt(cx, 13), LineHeight: uiPt(cx, 19), Color: theme.ColorTextSecondary},
 				},
 				core.View{
 					Style: core.Style{
 						Direction:    core.Column,
-						Gap:          uiPt(6),
-						Padding:      edgesXY(uiPt(12), uiPt(9)),
-						CornerRadius: uiPt(10),
+						Gap:          uiPt(cx, 6),
+						Padding:      edgesXY(uiPt(cx, 12), uiPt(cx, 9)),
+						CornerRadius: uiPt(cx, 10),
 						Background:   theme.ColorCard,
 						BorderWidth:  1,
 						BorderColor:  theme.ColorBorder,
@@ -66,7 +66,7 @@ func (a *App) openDeleteMessage(initial *state.Message) {
 						// first, so the actions stay reachable.
 						core.Scroll{
 							TestID: "delete-preview",
-							Style:  core.Style{MaxHeight: core.Pt(uiPt(deletePreviewMaxHeight)), MinHeight: core.Pt(uiPt(deletePreviewLineHeight))},
+							Style:  core.Style{MaxHeight: core.Pt(uiPt(cx, deletePreviewMaxHeight)), MinHeight: core.Pt(uiPt(cx, deletePreviewLineHeight))},
 							Children: []core.Node{
 								core.Text{
 									ContentFunc: func() string {
@@ -78,8 +78,8 @@ func (a *App) openDeleteMessage(initial *state.Message) {
 									},
 									StyleFunc: func() core.Style {
 										return core.Style{
-											FontSize:   uiPt(13),
-											LineHeight: uiPt(deletePreviewLineHeight),
+											FontSize:   uiPt(cx, 13),
+											LineHeight: uiPt(cx, deletePreviewLineHeight),
 											Color:      a.roles().TextMuted,
 										}
 									},

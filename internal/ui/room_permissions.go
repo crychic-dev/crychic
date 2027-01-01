@@ -330,7 +330,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 		if !editable {
 			return core.Text{
 				ContentFunc: func() string { return format.PowerLevelRole(locales.For(cx), readOnlyLevel) },
-				Style:       core.Style{FontSize: uiPt(13), Color: theme.ColorTextMuted, FlexShrink: core.NoShrink},
+				Style:       core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextMuted, FlexShrink: core.NoShrink},
 			}
 		}
 		presetItems := make([]core.Node, 0, 4)
@@ -365,10 +365,10 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 			Style: core.Style{
 				Direction:    core.Row,
 				AlignItems:   core.AlignCenter,
-				Height:       core.Pt(uiPt(30)),
-				CornerRadius: uiPt(7),
+				Height:       core.Pt(uiPt(cx, 30)),
+				CornerRadius: uiPt(cx, 7),
 				Background:   theme.ColorHover,
-				Padding:      core.Edges{Left: uiPt(8), Right: uiPt(2)},
+				Padding:      core.Edges{Left: uiPt(cx, 8), Right: uiPt(cx, 2)},
 				FlexShrink:   core.NoShrink,
 			},
 			Children: []core.Node{
@@ -386,9 +386,9 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 						},
 						OnSubmit: func(string) { saveDraft() },
 						Style: core.Style{
-							Width:    core.Pt(uiPt(46)),
-							Height:   core.Pt(uiPt(22)),
-							FontSize: uiPt(13),
+							Width:    core.Pt(uiPt(cx, 46)),
+							Height:   core.Pt(uiPt(cx, 22)),
+							FontSize: uiPt(cx, 13),
 							Color:    theme.ColorText,
 						},
 					})
@@ -400,9 +400,9 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 					"",
 					core.View{
 						Style: core.Style{
-							Width:          core.Pt(uiPt(24)),
-							Height:         core.Pt(uiPt(26)),
-							CornerRadius:   uiPt(5),
+							Width:          core.Pt(uiPt(cx, 24)),
+							Height:         core.Pt(uiPt(cx, 26)),
+							CornerRadius:   uiPt(cx, 5),
 							AlignItems:     core.AlignCenter,
 							JustifyContent: core.JustifyCenter,
 							Cursor:         core.CursorPointer,
@@ -411,7 +411,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 						Children: []core.Node{
 							core.Icon{
 								SVG:   lucide.ChevronDown(),
-								Style: core.Style{FontSize: uiPt(13), Color: theme.ColorTextMuted},
+								Style: core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextMuted},
 							},
 						},
 					},
@@ -424,7 +424,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 			return pill
 		}
 		return core.View{
-			Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(4), FlexShrink: core.NoShrink},
+			Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 4), FlexShrink: core.NoShrink},
 			Children: []core.Node{
 				pill,
 				a.adwIconButtonFunc(cx, lucide.X, func() string { return locales.PermRemove(cx) }, nil, onRemove),
@@ -512,9 +512,9 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 				Direction:      core.Row,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifySpaceBetween,
-				MinHeight:      core.Pt(uiPt(52)),
-				Padding:        edgesXY(uiPt(10), uiPt(6)),
-				Gap:            uiPt(8),
+				MinHeight:      core.Pt(uiPt(cx, 52)),
+				Padding:        edgesXY(uiPt(cx, 10), uiPt(cx, 6)),
+				Gap:            uiPt(cx, 8),
 			},
 			Children: []core.Node{
 				core.View{
@@ -525,9 +525,9 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 						MinWidth:     core.Pt(0),
 						Direction:    core.Row,
 						AlignItems:   core.AlignCenter,
-						Gap:          uiPt(10),
-						Padding:      edgesXY(uiPt(4), uiPt(4)),
-						CornerRadius: uiPt(8),
+						Gap:          uiPt(cx, 10),
+						Padding:      edgesXY(uiPt(cx, 4), uiPt(cx, 4)),
+						CornerRadius: uiPt(cx, 8),
 						Cursor:       core.CursorPointer,
 						Hover:        &core.Style{Background: theme.ColorHover},
 						Active:       &core.Style{Background: theme.ColorActive},
@@ -538,7 +538,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 							func() id.ContentURIString { return member.Get().AvatarMXC },
 							func() string { return member.Get().Abbr },
 							func() int { return member.Get().ColorIndex },
-							uiPt(30), uiPt(15), uiPt(12),
+							uiPt(cx, 30), uiPt(cx, 15), uiPt(cx, 12),
 						),
 						core.View{
 							Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 1},
@@ -547,13 +547,13 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 									ContentFunc:   func() string { return member.Get().DisplayName },
 									MaxLines:      1,
 									EllipsizeMode: core.EllipsizeTail,
-									Style:         core.Style{FontSize: uiPt(13.5), FontWeight: core.FontWeightMedium, Color: theme.ColorText},
+									Style:         core.Style{FontSize: uiPt(cx, 13.5), FontWeight: core.FontWeightMedium, Color: theme.ColorText},
 								},
 								core.Text{
 									ContentFunc:   subtitle,
 									MaxLines:      1,
 									EllipsizeMode: core.EllipsizeTail,
-									Style:         core.Style{FontSize: uiPt(12), Color: theme.ColorTextMuted},
+									Style:         core.Style{FontSize: uiPt(cx, 12), Color: theme.ColorTextMuted},
 								},
 							},
 						},
@@ -571,7 +571,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 		}
 		userRows = append(userRows, userOverrideRow(cx, uid, func() string { return string(uid) }, core.Text{
 			ContentFunc: func() string { return locales.RoleCreator(cx) },
-			Style:       core.Style{FontSize: uiPt(13), Color: theme.ColorTextMuted, FlexShrink: core.NoShrink},
+			Style:       core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextMuted, FlexShrink: core.NoShrink},
 		}))
 	}
 	overrideRow := func(cx *core.Scope, item func() id.UserID, index func() int) core.Node {
@@ -662,7 +662,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 				func() string { return locales.PermUserIDPlaceholder(cx) },
 				newUserInput, false, add,
 				core.View{
-					Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(4), FlexShrink: core.NoShrink},
+					Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 4), FlexShrink: core.NoShrink},
 					Children: []core.Node{
 						memberPicker,
 						withTestID(a.adwCompactButton(cx, func() string { return locales.PermAdd(cx) }, adwButtonRegular, add), "perm-add-user-btn"),
@@ -766,7 +766,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 					false,
 					func() { addEventType(newEventInput.GetUntracked()) },
 					core.View{
-						Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(4), FlexShrink: core.NoShrink},
+						Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 4), FlexShrink: core.NoShrink},
 						Children: suffixChildren,
 					},
 				))
@@ -783,12 +783,12 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 				FlexShrink:  core.NoShrink,
 				Borders:     core.Edges{Top: 1},
 				BorderColor: theme.ColorHairline,
-				Padding:     core.Edges{Left: uiPt(16), Right: uiPt(16), Top: uiPt(10), Bottom: uiPt(12)},
-				Gap:         uiPt(8),
+				Padding:     core.Edges{Left: uiPt(cx, 16), Right: uiPt(cx, 16), Top: uiPt(cx, 10), Bottom: uiPt(cx, 12)},
+				Gap:         uiPt(cx, 8),
 			},
 			Children: []core.Node{
 				core.View{
-					Style: core.Style{MinHeight: core.Pt(uiPt(18)), JustifyContent: core.JustifyCenter},
+					Style: core.Style{MinHeight: core.Pt(uiPt(cx, 18)), JustifyContent: core.JustifyCenter},
 					Children: []core.Node{
 						core.Text{
 							ContentFunc: func() string {
@@ -807,7 +807,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 								if errMsg.Get() != "" {
 									c = p.Danger
 								}
-								return core.Style{FontSize: uiPt(12), LineHeight: uiPt(16), Color: c}
+								return core.Style{FontSize: uiPt(cx, 12), LineHeight: uiPt(cx, 16), Color: c}
 							},
 						},
 					},
@@ -817,7 +817,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 						Direction:      core.Row,
 						AlignItems:     core.AlignCenter,
 						JustifyContent: core.JustifyEnd,
-						Gap:            uiPt(8),
+						Gap:            uiPt(cx, 8),
 					},
 					Children: []core.Node{
 						withTestID(

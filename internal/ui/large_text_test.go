@@ -16,7 +16,7 @@ import (
 
 func requireDoubleSizeLine(t *testing.T, line *nsgotest.View, base core.Points) {
 	t.Helper()
-	want := uiPt(base) * 2
+	want := base * 2
 	if !near(line.TextStyle.Font.Size, want) || line.MaxLines != 1 || line.Ellipsize != core.EllipsizeTail {
 		t.Fatalf("%q: font %v, max lines %d, ellipsize %v; want %v and one tail-elided line", line.Text, line.TextStyle.Font.Size, line.MaxLines, line.Ellipsize, want)
 	}
@@ -43,7 +43,6 @@ func requireSeparateChildren(t *testing.T, parent *nsgotest.View, children ...*n
 }
 
 func TestLargeTextSidebar(t *testing.T) {
-	resetUIScale(t)
 	const space = id.RoomID("!team:example.org")
 	const name = "Team discussion and announcements"
 	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US", FontScale: 2}
@@ -57,15 +56,15 @@ func TestLargeTextSidebar(t *testing.T) {
 	app.Settle()
 	header := app.Find("id:sidebar-header")
 	title := app.Find("id:sidebar-header >> text:" + name)
-	requireDoubleSizeLine(t, title, 15.5)
+	requireDoubleSizeLine(t, title, a.uiPt(15.5))
 	search, sortButton := app.Find("id:sidebar-search"), app.Find("id:sidebar-view")
 	requireSeparateChildren(t, header, title, search, sortButton)
 	for _, target := range []*nsgotest.View{search, sortButton} {
-		if b := target.Bounds(); !near(b.Size.Width, uiPt(32)) || !near(b.Size.Height, uiPt(32)) {
+		if b := target.Bounds(); !near(b.Size.Width, a.uiPt(32)) || !near(b.Size.Height, a.uiPt(32)) {
 			t.Fatalf("Android header target: %+v", b)
 		}
 	}
-	if pill := app.Find("id:sidebar-filter-unread").Bounds(); boundsBottom(header.Bounds()) > pill.Origin.Y || pill.Size.Height < uiPt(25) || pill.Size.Height >= 48 {
+	if pill := app.Find("id:sidebar-filter-unread").Bounds(); boundsBottom(header.Bounds()) > pill.Origin.Y || pill.Size.Height < a.uiPt(25) || pill.Size.Height >= 48 {
 		t.Fatalf("space header %+v, unread filter %+v", header.Bounds(), pill)
 	}
 	requireSeparateChildren(t, app.Find("id:user-bar"), app.Find("id:account-switcher-trigger"), app.Find("id:sidebar-transfers"))
@@ -75,18 +74,17 @@ func TestLargeTextSidebar(t *testing.T) {
 	requireSeparateChildren(t, app.Find(list), first, second)
 	// The list's estimate is smaller than a double-size heading and preview.
 	y1, y2 := first.Bounds().Origin.Y, second.Bounds().Origin.Y
-	if max(y1, y2)-min(y1, y2) < uiPt(22+19)*2 {
+	if max(y1, y2)-min(y1, y2) < a.uiPt(22+19)*2 {
 		t.Fatalf("room rows at %v and %v leave no space for the preview", y1, y2)
 	}
 	for _, title := range []*nsgotest.View{first, second} {
-		if !near(title.TextStyle.Font.Size, uiPt(14.5)*2) || !near(title.Bounds().Size.Height, uiPt(22)*2) {
+		if !near(title.TextStyle.Font.Size, a.uiPt(14.5)*2) || !near(title.Bounds().Size.Height, a.uiPt(22)*2) {
 			t.Fatalf("room %q: font %v in %+v", title.Text, title.TextStyle.Font.Size, title.Bounds())
 		}
 	}
 }
 
 func TestLargeTextMemberFooter(t *testing.T) {
-	resetUIScale(t)
 	const room = id.RoomID("!room:example.org")
 	env := core.Environment{OS: core.OSIOS, Idiom: core.IdiomPhone, Locale: "en-US", FontScale: 2}
 	a, app := newMobileFullScreenTestApp(t, env, 320, 740, func(s *state.Store) {
@@ -102,7 +100,7 @@ func TestLargeTextMemberFooter(t *testing.T) {
 	settleMobileFullScreenDialog(t, app)
 	footer := app.Find("id:member-list-footer")
 	count := app.Find("id:member-list-footer >> text:2 members")
-	requireDoubleSizeLine(t, count, 12)
+	requireDoubleSizeLine(t, count, a.uiPt(12))
 	invites := app.Find("id:members-pending-invites")
 	requireSeparateChildren(t, footer, count, invites)
 	requireSeparateChildren(t, invites, app.Find("id:members-pending-invites >> text:1 pending invitation"))
@@ -114,7 +112,6 @@ func TestLargeTextMemberFooter(t *testing.T) {
 }
 
 func TestLargeTextSelection(t *testing.T) {
-	resetUIScale(t)
 	const room = id.RoomID("!room:example.org")
 	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US", FontScale: 2}
 	a, app := newMobileFullScreenTestApp(t, env, 320, 740, func(s *state.Store) {
@@ -131,12 +128,12 @@ func TestLargeTextSelection(t *testing.T) {
 	app.Settle()
 	const header = "id:message-selection-header"
 	count := app.Find(header + " >> text:2 selected")
-	requireDoubleSizeLine(t, count, 15.5)
+	requireDoubleSizeLine(t, count, a.uiPt(15.5))
 	requireSeparateChildren(t, app.Find("id:chat-header"), app.Find(header+" >> label:Cancel Selection"), count, app.Find("id:message-selection-delete-progress"))
 	const bar = "id:message-selection-bar"
 	copyButton := app.Find(bar + " >> label:Copy")
 	requireSeparateChildren(t, app.Find(bar), copyButton, app.Find(bar+" >> label:Generate Image"))
-	if b := copyButton.Bounds(); b.Size.Width < 48 || !near(b.Size.Height, uiPt(44)) {
+	if b := copyButton.Bounds(); b.Size.Width < 48 || !near(b.Size.Height, a.uiPt(44)) {
 		t.Fatalf("Android copy target: %+v", b)
 	}
 }

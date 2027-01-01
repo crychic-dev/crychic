@@ -550,7 +550,7 @@ func TestSelectionActionsFitChatPane(t *testing.T) {
 		prev := prevHeader.Origin.X + prevHeader.Size.Width
 		for _, label := range []string{"Delete", "Forward"} {
 			button := app.Find("id:message-selection-header >> label:" + label).Bounds()
-			if button.Origin.X < prev || button.Origin.X+button.Size.Width > headerRight+0.5 || button.Size.Width < uiPt(34) || button.Size.Height < uiPt(34) {
+			if button.Origin.X < prev || button.Origin.X+button.Size.Width > headerRight+0.5 || button.Size.Width < a.uiPt(34) || button.Size.Height < a.uiPt(34) {
 				t.Fatalf("width %v: header %s bounds %+v, previous right %v, header %+v", width, label, button, prev, header)
 			}
 			prev = button.Origin.X + button.Size.Width
@@ -563,7 +563,7 @@ func TestSelectionActionsFitChatPane(t *testing.T) {
 		prev = bar.Origin.X
 		for _, label := range []string{"Copy", "Generate Image"} {
 			button := app.Find("id:message-selection-bar >> label:" + label).Bounds()
-			if button.Origin.X < prev || button.Origin.X+button.Size.Width > right || button.Size.Width < uiPt(44) || button.Size.Height < uiPt(44) {
+			if button.Origin.X < prev || button.Origin.X+button.Size.Width > right || button.Size.Width < a.uiPt(44) || button.Size.Height < a.uiPt(44) {
 				t.Fatalf("width %v: %s bounds %+v, previous right %v, bar %+v", width, label, button, prev, bar)
 			}
 			prev = button.Origin.X + button.Size.Width
@@ -588,7 +588,7 @@ func TestSelectionOverflowAtLargeScale(t *testing.T) {
 	bar := app.Find("id:message-selection-bar").Bounds()
 	copyButton := app.Find("id:message-selection-bar >> label:Copy").Bounds()
 	menu := app.Find(more).Bounds()
-	if menu.Origin.X < copyButton.Origin.X+copyButton.Size.Width || menu.Origin.X+menu.Size.Width > bar.Origin.X+bar.Size.Width || menu.Size.Width < uiPt(44) {
+	if menu.Origin.X < copyButton.Origin.X+copyButton.Size.Width || menu.Origin.X+menu.Size.Width > bar.Origin.X+bar.Size.Width || menu.Size.Width < a.uiPt(44) {
 		t.Fatalf("copy %+v and overflow %+v must fit inside %+v", copyButton, menu, bar)
 	}
 	app.Press(more)
@@ -701,13 +701,13 @@ func TestMessageSelectionIndicatorDoesNotShiftLayout(t *testing.T) {
 		t.Fatalf("selection indicator count = %d, want 1", len(indicators))
 	}
 	indBounds := indicators[0].Bounds()
-	if indBounds.Size.Width != uiPt(4) {
-		t.Fatalf("selection indicator width = %v, want %v", indBounds.Size.Width, uiPt(4))
+	if indBounds.Size.Width != a.uiPt(4) {
+		t.Fatalf("selection indicator width = %v, want %v", indBounds.Size.Width, a.uiPt(4))
 	}
-	box := chatRowBoxLayout(scrollBounds.Size.Width)
-	pillLeft := uiPt(core.Points(4))
-	if box.padL < uiPt(16) {
-		pillLeft = uiPt(3)
+	box := chatRowBoxLayout(a.uiScale(), scrollBounds.Size.Width)
+	pillLeft := a.uiPt(core.Points(4))
+	if box.padL < a.uiPt(16) {
+		pillLeft = a.uiPt(3)
 	}
 	if wantLeft := scrollBounds.Origin.X + box.marginL + pillLeft; indBounds.Origin.X != wantLeft {
 		t.Fatalf("selection indicator left edge = %v, want %v", indBounds.Origin.X, wantLeft)

@@ -63,7 +63,7 @@ func (a *App) openDeactivateDialog() {
 			Body: []core.Node{
 				core.Text{
 					ContentFunc: func() string { return locales.AccountDeactivateWarning(cx) },
-					Style:       core.Style{FontSize: uiPt(13), Color: theme.ColorTextSecondary},
+					Style:       core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextSecondary},
 				},
 				a.adwBoxedList(cx,
 					a.adwSwitchRowFunc(cx,
