@@ -9,8 +9,9 @@ import (
 	"slices"
 
 	"github.com/nsgo-dev/nsgo/core"
-	"golang.org/x/image/draw"
 	"golang.org/x/image/math/f64"
+
+	"crychic/internal/mediacodec/pixel"
 )
 
 // The bitmap is immutable. Only its pose in full-resolution image coordinates
@@ -150,7 +151,7 @@ func (e imageEditor) flatten() *image.RGBA {
 	}
 	out := cloneRGBA(e.pixels)
 	for _, l := range e.layers {
-		draw.BiLinear.Transform(out, l.matrix(), l.pixels, l.pixels.Rect, draw.Over, nil)
+		pixel.DrawOver(out, l.pixels, l.matrix())
 	}
 	return out
 }
