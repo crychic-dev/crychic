@@ -78,9 +78,7 @@ func (a *App) composerEmoteChoiceBar(cx *core.Scope, cs *composerState) core.Nod
 				},
 				Children: []core.Node{
 					core.View{
-						StyleFunc: func() core.Style {
-							return core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(8)}
-						},
+						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(8)},
 						Children: []core.Node{
 							core.Icon{
 								SVG:   lucide.CircleAlert(),
@@ -156,9 +154,7 @@ func (a *App) composerEmoteChoiceBar(cx *core.Scope, cs *composerState) core.Nod
 						},
 					},
 					core.View{
-						StyleFunc: func() core.Style {
-							return core.Style{Direction: core.Row, Wrap: core.Wrap, Gap: uiPt(4)}
-						},
+						Style: core.Style{Direction: core.Row, Wrap: core.Wrap, Gap: uiPt(4)},
 						Children: []core.Node{
 							core.Each(items.Get, func(it emoteChoiceItem) string {
 								if it.cand.Unicode != "" {
@@ -226,9 +222,7 @@ func (a *App) emoteChoiceButton(cx *core.Scope, cs *composerState, itemAt func()
 						Children: []core.Node{
 							core.Text{
 								ContentFunc: func() string { return itemAt().cand.Unicode },
-								StyleFunc: func() core.Style {
-									return core.Style{FontSize: uiPt(18), LineHeight: uiPt(22)}
-								},
+								Style:       core.Style{FontSize: uiPt(18), LineHeight: uiPt(22)},
 							},
 						},
 					}

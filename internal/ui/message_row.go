@@ -565,7 +565,7 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 	hasReactions := func() bool { return len(reactions()) > 0 }
 	showTrailingMeta := func() bool { return row.meta().trailing }
 	trailingMetaSize := core.NewSignal(cx, core.Size{})
-	richEndsInParagraph := core.NewSignal(cx, true)
+	richDoc := a.memoizedRichBodyDoc(cx, row)
 	trailingMetaWidth := func() core.Points {
 		if w := trailingMetaSize.Get().Width; w > 0 {
 			return w
@@ -591,7 +591,7 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 		}
 		m := msgAt()
 		if m != nil && showMessageBodyText(m) && !m.IsIgnored && !m.IsRedacted {
-			if !row.usesRichBody(m) || richEndsInParagraph.Get() {
+			if !row.usesRichBody(m) || richDoc().endsInParagraph {
 				return trailingMetaInline
 			}
 		}
@@ -807,7 +807,7 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 											Children: []core.Node{
 												a.messageBody(cx, row, mediaWidth),
 												a.messageCautionsNode(cx, msgAt),
-												a.messageText(cx, row, metaMode, richEndsInParagraph, trailingSpacer),
+												a.messageText(cx, row, metaMode, richDoc, trailingSpacer),
 											},
 										},
 										trailingMeta,

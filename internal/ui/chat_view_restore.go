@@ -220,11 +220,7 @@ func (v *chatView) commitRestore(gen uint64, rid id.RoomID, model *chatTimelineM
 	}
 	plan.extra["branch"], plan.extra["unread"] = plan.branch, unread
 	v.prof.Record(uiprof.ActorUI, "scroll.restore", string(rid), plan.extra)
-	if model.Len() > 0 {
-		v.installModelWith(model, chatInstallOpts{initialPin: plan.pin})
-	} else {
-		v.scrollPin(*plan.pin, false)
-	}
+	v.installModelWith(model, chatInstallOpts{initialPin: plan.pin})
 	if plan.markRead != nil {
 		v.markRoomReadUpTo(rid, plan.markRead, true)
 	}

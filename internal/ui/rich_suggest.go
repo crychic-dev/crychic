@@ -35,7 +35,6 @@ var composerRichSuggestSpecs = []richSuggestSpec{
 func (a *App) composerRichSuggest(
 	cx *core.Scope,
 	handle *richEditorHandle,
-	_ *core.Signal[bool],
 	itemsFn func(trigger, query string) []composerSuggestItem,
 ) ([]*richeditor.Plugin, core.Node, func() bool) {
 	plugins := make([]*richeditor.Plugin, len(composerRichSuggestSpecs))

@@ -241,13 +241,6 @@ type chatHeadSnapshot struct {
 	AccountColorIdx  int
 }
 
-// chatGroupItem is the plain-value descriptor fed to the outer core.Each of
-// mounted message groups so NSGo skips untouched groups on window updates.
-type chatGroupItem struct {
-	Key       string
-	HasAvatar bool
-}
-
 func chatMessageKey(m *state.Message) string {
 	if m == nil {
 		return ""

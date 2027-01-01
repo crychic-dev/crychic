@@ -47,7 +47,6 @@ type emojiPanel struct {
 	detents  *core.Signal[emojiPanelDetents]
 	// column is the timeline and composer column the panel expands over.
 	column *core.Ref
-	body   core.Ref
 }
 
 func newEmojiPanel(cx *core.Scope) *emojiPanel {
@@ -69,16 +68,6 @@ func (ep *emojiPanel) close() {
 	ep.swap.Set(false)
 	ep.searchKeyboard.Set(false)
 	ep.yielding.Set(false)
-}
-
-func (ep *emojiPanel) setExpanded(cx *core.Scope, expanded bool) {
-	if ep.expanded.GetUntracked() == expanded {
-		return
-	}
-	if !core.Untracked(cx, cx.Env().ReduceMotion) {
-		ep.body.AnimateLayout(dockedSheetSpring())
-	}
-	ep.expanded.Set(expanded)
 }
 
 // yieldToKeyboard gives the panel's place to the keyboard the composer raises.
@@ -354,7 +343,7 @@ func (a *App) composerDock(cx *core.Scope, cs *composerState, column *core.Ref, 
 		PeekHeight:       func() core.Points { return ep.detents.Get().peek },
 		FullHeight:       func() core.Points { return ep.detents.Get().full },
 		Expanded:         ep.expanded.Get,
-		OnExpand:         func(exp bool) { ep.setExpanded(cx, exp) },
+		OnExpand:         ep.expanded.Set,
 		Companion:        composer,
 		ReplaceKeyboard:  true,
 		ParentSafeBottom: true,
@@ -395,7 +384,6 @@ func (a *App) composerDock(cx *core.Scope, cs *composerState, column *core.Ref, 
 		// lay it out, keeping the bottom bar anchored through dismissal.
 		Style: core.Style{Direction: core.Column, JustifyContent: core.JustifyEnd, Background: theme.ColorView, Overflow: core.Hidden},
 		Children: []core.Node{core.View{
-			Ref:    &ep.body,
 			TestID: "composer-emoji-panel-body",
 			StyleFunc: func() core.Style {
 				return core.Style{Direction: core.Column, FlexGrow: 1, MinHeight: core.Pt(uiPt(emojiPickerBarH) + bottomInset())}

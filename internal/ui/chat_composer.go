@@ -447,7 +447,7 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, layout composerLay
 			cs.collapse()
 		}
 	})
-	suggestPlugins, suggestPopup, suggestShown := a.composerRichSuggest(cx, composerHandle, composing, func(trigger, query string) []composerSuggestItem {
+	suggestPlugins, suggestPopup, suggestShown := a.composerRichSuggest(cx, composerHandle, func(trigger, query string) []composerSuggestItem {
 		switch trigger {
 		case "/":
 			return a.slashSuggestItems(cx, a.selectedRoom.Get(), query)

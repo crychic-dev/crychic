@@ -97,31 +97,17 @@ func stampFromSource(src chatTimelineSource) chatSourceStamp {
 	}
 }
 
-// chatRowSlot provides the reactive row snapshot for one rendered messageRow.
-// Recycled core.List cells populate memo; standalone callers (threads, ghost
-// overlay, message export) populate sig.
+// chatRowSlot provides the reactive row snapshot for one recycled list cell.
 type chatRowSlot struct {
 	toggleGroup func(id.EventID)
 	viewportW   *core.Signal[core.Points]
-	sig         *core.Signal[chatRowSnapshot]
 	memo        *core.Memo[chatRowSnapshot]
 	// inThread marks rows of the thread view, whose actions use its composer.
 	inThread bool
 }
 
-func (s *chatRowSlot) get() chatRowSnapshot {
-	if s.memo != nil {
-		return s.memo.Get()
-	}
-	return s.sig.Get()
-}
-
-func (s *chatRowSlot) getUntracked() chatRowSnapshot {
-	if s.memo != nil {
-		return s.memo.GetUntracked()
-	}
-	return s.sig.GetUntracked()
-}
+func (s *chatRowSlot) get() chatRowSnapshot          { return s.memo.Get() }
+func (s *chatRowSlot) getUntracked() chatRowSnapshot { return s.memo.GetUntracked() }
 
 // chatView is the controller for the core.List-backed chat timeline: it owns
 // the compiled display projection, room restore/pagination coordination,
@@ -131,7 +117,7 @@ type chatView struct {
 	ref       core.Ref
 	boxRef    core.Ref
 	columnRef core.Ref
-	prof      *chatTraceMonitor
+	prof      *uiprof.Recorder
 
 	mu sync.Mutex
 
@@ -167,8 +153,6 @@ type chatRoomSession struct {
 	lastLoadEndKey string
 	dividerRoom    id.RoomID
 	divider        chatUnreadDivider
-	headBodyYMap   map[string]core.Points
-	headSignals    map[string]*chatHeadSignal
 
 	chatScrollState
 	chatNavigation
@@ -192,6 +176,11 @@ type chatResizeAnchor struct {
 	revealEnd bool
 }
 
+type chatHeadBodyY struct {
+	key string
+	y   core.Points
+}
+
 type chatBindings struct {
 	bindCx            *core.Scope
 	modelSig          *core.Signal[*chatTimelineModel]
@@ -208,16 +197,15 @@ type chatBindings struct {
 	jumpBackTopSig    *core.Signal[chatJumpBackTop]
 	jumpLoadingSig    *core.Signal[chatJumpSource]
 	motionHeldSig     *core.Signal[bool]
+	headBodyYs        *core.Collection[string, chatHeadBodyY]
 	dayPill           *chatDayPill
 	jumpSlide         *chatJumpSlide
 }
 
 func newChatRoomSession(roomID id.RoomID, gen uint64) chatRoomSession {
 	return chatRoomSession{
-		roomID:       roomID,
-		roomGen:      gen,
-		headBodyYMap: make(map[string]core.Points),
-		headSignals:  make(map[string]*chatHeadSignal),
+		roomID:  roomID,
+		roomGen: gen,
 		chatScrollState: chatScrollState{
 			mode:          chatModeFollowBottom,
 			viewableFirst: -1,
@@ -244,6 +232,7 @@ func (v *chatView) ResetForRoom(nextRoomID id.RoomID) {
 	v.mu.Lock()
 	v.resetRoomStateLocked(nextRoomID)
 	v.mu.Unlock()
+	v.clearHeadBodyY()
 	v.cancelJumpSlide()
 	v.syncJumpLoading()
 	v.syncMotionHeld(false)
@@ -269,68 +258,34 @@ func (v *chatView) BindSignals(cx *core.Scope) {
 	v.jumpBackTopSig = core.NewSignal(cx, chatJumpBackTop{})
 	v.jumpLoadingSig = core.NewSignal(cx, jumpSourceNone)
 	v.motionHeldSig = core.NewSignal(cx, false)
-	clear(v.headSignals)
+	v.headBodyYs = core.NewCollection(cx, func(e chatHeadBodyY) string { return e.key }, nil)
 	v.dayPill = newChatDayPill(cx)
 	v.jumpSlide = newChatJumpSlide(cx)
 	v.mu.Unlock()
 	v.publishSignals()
 }
 
-// Measurements survive cell recycling. Only mounted accessories need signals.
-type chatHeadSignal struct {
-	revision *core.Signal[uint64]
-	readers  int
+func (v *chatView) clearHeadBodyY() {
+	if v.headBodyYs != nil {
+		v.headBodyYs.Replace(nil)
+	}
 }
 
 func (v *chatView) setHeadBodyY(headKey string, y core.Points) {
-	if headKey == "" {
+	if headKey == "" || v.headBodyYs == nil {
 		return
 	}
-	v.mu.Lock()
-	if old, ok := v.headBodyYMap[headKey]; ok && old == y {
-		v.mu.Unlock()
-		return
-	}
-	v.headBodyYMap[headKey] = y
-	head := v.headSignals[headKey]
-	v.mu.Unlock()
-	if head != nil {
-		head.revision.Update(func(n uint64) uint64 { return n + 1 })
-	}
+	v.headBodyYs.Set(chatHeadBodyY{key: headKey, y: y})
 }
 
 func (v *chatView) headBodyY(headKey string, fallback core.Points) core.Points {
-	if headKey == "" {
+	if headKey == "" || v.headBodyYs == nil {
 		return fallback
 	}
-	v.mu.Lock()
-	y, ok := v.headBodyYMap[headKey]
-	cx := v.bindCx
-	head := v.headSignals[headKey]
-	if cx != nil {
-		if head == nil {
-			head = &chatHeadSignal{revision: core.NewSignal(cx, uint64(0))}
-			v.headSignals[headKey] = head
-		}
-		head.readers++
+	if e, ok := v.headBodyYs.Get(headKey); ok {
+		return e.y
 	}
-	v.mu.Unlock()
-	if head != nil {
-		_ = head.revision.Get()
-		// Cleanup runs on the accessory's next style evaluation or disposal.
-		cx.Cleanup(func() {
-			v.mu.Lock()
-			head.readers--
-			if head.readers == 0 && v.headSignals[headKey] == head {
-				delete(v.headSignals, headKey)
-			}
-			v.mu.Unlock()
-		})
-	}
-	if !ok {
-		return fallback
-	}
-	return y
+	return fallback
 }
 
 func (v *chatView) IsEmpty() bool {
@@ -716,7 +671,8 @@ func (v *chatView) ApplyModel(cx *core.Scope, model *chatTimelineModel) {
 	rid, session := model.Source.RoomID, model.Source.FocusedSession
 	v.mu.Lock()
 	sameRoom := v.roomID == rid
-	if !sameRoom || (model.Len() == 0 && v.focusedSession != session) {
+	resetRoom := !sameRoom || (model.Len() == 0 && v.focusedSession != session)
+	if resetRoom {
 		// SyncFromStore freezes the new divider before compiling the first model.
 		frozen := v.dividerRoom == rid
 		firstMotion := v.motion
@@ -732,6 +688,9 @@ func (v *chatView) ApplyModel(cx *core.Scope, model *chatTimelineModel) {
 	if model.Len() == 0 {
 		v.focusedSession = session
 		v.mu.Unlock()
+		if resetRoom {
+			v.clearHeadBodyY()
+		}
 		v.installModel(model, false)
 		return
 	}
@@ -745,6 +704,9 @@ func (v *chatView) ApplyModel(cx *core.Scope, model *chatTimelineModel) {
 			focus, v.pendingFocus = v.pendingFocus, chatFocusTarget{}
 		}
 		v.mu.Unlock()
+		if resetRoom {
+			v.clearHeadBodyY()
+		}
 		v.applyFocusedModel(model, focus, switched, sameRoom)
 		return
 	}
@@ -756,6 +718,9 @@ func (v *chatView) ApplyModel(cx *core.Scope, model *chatTimelineModel) {
 	prevTailID := v.lastSeenTailID
 	v.pendingRestore = !restored && !vpReady
 	v.mu.Unlock()
+	if resetRoom {
+		v.clearHeadBodyY()
+	}
 
 	var tailID id.EventID
 	var ownTail bool

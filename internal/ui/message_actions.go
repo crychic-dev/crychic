@@ -191,51 +191,8 @@ func (a *App) startReplyToMessage(cs *composerState, m *state.Message) {
 	if m == nil || m.IsIgnored {
 		return
 	}
-	snippet := ""
-	switch {
-	case m.IsRedacted:
-	case m.Location != nil:
-		snippet = state.PreviewPlainText(m.Location.Description, "")
-	default:
-		snippet = formatRoomSubtitle(state.PreviewPlainText(m.Body, m.FormattedBody))
-		if runes := []rune(snippet); len(runes) > 80 {
-			snippet = string(runes[:80]) + "…"
-		}
-	}
 	cs.editing.Set(nil)
-	unsupportedType := m.UnsupportedType
-	if m.IsRedacted {
-		unsupportedType = ""
-	}
-	unrenderable := m.Unrenderable && !m.IsRedacted
-	formattedBody := ""
-	if !m.IsRedacted && m.Location == nil && unsupportedType == "" && !unrenderable {
-		formattedBody = strings.TrimSpace(event.TrimReplyFallbackHTML(m.FormattedBody))
-	}
-	thumbs, thumbCount := state.PreviewThumbsFromMessage(m)
-	previewURL := ""
-	if thumbCount == 0 && !m.IsRedacted && unsupportedType == "" && !unrenderable {
-		previewURL = m.PreviewURL
-	}
-	cs.replyTo.Set(&state.ReplyRef{
-		EventID:         m.EventID,
-		Sender:          m.Sender,
-		SenderName:      m.SenderName,
-		SenderAbbr:      m.SenderAbbr,
-		SenderAvatarMXC: m.SenderAvatarMXC,
-		Snippet:         snippet,
-		FormattedBody:   formattedBody,
-		PreviewURL:      previewURL,
-		Thumbs:          thumbs,
-		ThumbCount:      thumbCount,
-		MsgType:         m.MsgType,
-		IsSticker:       m.IsSticker,
-		IsRedacted:      m.IsRedacted,
-		UnsupportedType: unsupportedType,
-		Unrenderable:    unrenderable,
-		ColorIndex:      m.ColorIndex(),
-		Resolved:        true,
-	})
+	cs.replyTo.Set(state.ReplyRefFromMessage(m))
 }
 
 func (a *App) startEditMessage(cs *composerState, m *state.Message) {

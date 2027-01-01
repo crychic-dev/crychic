@@ -409,29 +409,41 @@ func (a *App) messageHeader(cx *core.Scope, row *messageRowContent) core.Node {
 	return core.Show{
 		When: func() bool { return !emoteReplacesHeader(msgAt()) },
 		Then: func(cx *core.Scope) core.Node {
-			var sender core.Node = core.Text{
-				ContentFunc: func() string {
-					if m := msgAt(); m != nil {
-						return m.DisplayAccount().DisplayName()
-					}
-					return ""
-				},
-				MaxLines:      1,
-				EllipsizeMode: core.EllipsizeTail,
-				StyleFunc: func() core.Style {
-					idx := 0
-					if m := msgAt(); m != nil {
-						idx = m.DisplayAccount().ColorIndex()
-					}
-					return core.Style{
-						FlexShrink: core.Shrink(1),
-						MinWidth:   core.Pt(0),
-						FontSize:   a.chatTextPt(uiPt(14)),
-						FontWeight: core.FontWeightBold,
-						Color:      a.roles().IdentityColor(idx),
-					}
-				},
+			senderText := func(selectable bool) core.Text {
+				t := core.Text{
+					ContentFunc: func() string {
+						if m := msgAt(); m != nil {
+							return m.DisplayAccount().DisplayName()
+						}
+						return ""
+					},
+					MaxLines:      1,
+					EllipsizeMode: core.EllipsizeTail,
+					StyleFunc: func() core.Style {
+						idx := 0
+						if m := msgAt(); m != nil {
+							idx = m.DisplayAccount().ColorIndex()
+						}
+						st := core.Style{
+							FlexShrink: core.Shrink(1),
+							MinWidth:   core.Pt(0),
+							FontSize:   a.chatTextPt(uiPt(14)),
+							FontWeight: core.FontWeightBold,
+							Color:      a.roles().IdentityColor(idx),
+						}
+						if selectable {
+							st.SelectionColor = a.roles().Selection
+						}
+						return st
+					},
+				}
+				if selectable {
+					t.TestID = "message-sender-selectable"
+					t.Selectable = core.SelectableOn
+				}
+				return t
 			}
+			var sender core.Node = senderText(false)
 			if !row.displayOnly {
 				senderLabel := sender
 				sender = core.Show{
@@ -446,34 +458,7 @@ func (a *App) messageHeader(cx *core.Scope, row *messageRowContent) core.Node {
 								MinWidth:   core.Pt(0),
 								MaxWidth:   core.Pct(100),
 							},
-							Children: []core.Node{
-								core.Text{
-									TestID: "message-sender-selectable",
-									ContentFunc: func() string {
-										if m := msgAt(); m != nil {
-											return m.DisplayAccount().DisplayName()
-										}
-										return ""
-									},
-									MaxLines:      1,
-									EllipsizeMode: core.EllipsizeTail,
-									Selectable:    core.SelectableOn,
-									StyleFunc: func() core.Style {
-										idx := 0
-										if m := msgAt(); m != nil {
-											idx = m.DisplayAccount().ColorIndex()
-										}
-										return core.Style{
-											FlexShrink:     core.Shrink(1),
-											MinWidth:       core.Pt(0),
-											FontSize:       a.chatTextPt(uiPt(14)),
-											FontWeight:     core.FontWeightBold,
-											Color:          a.roles().IdentityColor(idx),
-											SelectionColor: a.roles().Selection,
-										}
-									},
-								},
-							},
+							Children: []core.Node{senderText(true)},
 						}
 					},
 					Else: func(cx *core.Scope) core.Node {

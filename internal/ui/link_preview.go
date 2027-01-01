@@ -27,7 +27,6 @@ const (
 	linkPreviewCardHeight  = core.Points(64)
 	linkPreviewMarginTop   = core.Points(4)
 	linkPreviewMarginBelow = core.Points(2)
-	linkPreviewRowHeight   = linkPreviewCardHeight + linkPreviewMarginTop + linkPreviewMarginBelow
 	linkPreviewThumbSize   = core.Points(48)
 	maxLinkPreviewRetries  = 2
 )

@@ -371,7 +371,7 @@ func (a *App) threadListCell(
 	}, chatRowSnapshotEqual)
 	slot := &chatRowSlot{memo: snap, inThread: true, viewportW: viewportW, toggleGroup: toggleGroup}
 	if initial := slot.getUntracked(); initial.Kind != chatRowMessage || initial.Compact {
-		return a.messageRow(cx, slot, highlighter, func(core.Points) {})
+		return a.messageRow(cx, slot, highlighter, nil)
 	}
 
 	head := core.NewMemo(cx, func() chatHeadSnapshot { return snapshotChatHead(rowAt(row.Index())) })

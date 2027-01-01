@@ -28,16 +28,7 @@ func (a *App) SetInitialRoom(roomID id.RoomID) {
 func (a *App) SetProfiler(p *uiprof.Recorder) {
 	a.prof = p
 	if a.chatView != nil {
-		if a.chatView.prof != nil {
-			a.chatView.prof.Close()
-		}
-		if p != nil {
-			mon := newChatTraceMonitor(p)
-			p.OnClose(mon.Close)
-			a.chatView.prof = mon
-		} else {
-			a.chatView.prof = nil
-		}
+		a.chatView.prof = p
 	}
 }
 

@@ -138,7 +138,69 @@ func (a *App) displayGallery(cx *core.Scope, row *messageRowContent) core.Node {
 	return out
 }
 
-func (a *App) messageText(cx *core.Scope, row *messageRowContent, metaMode func() trailingMetaMode, richEndsInParagraph *core.Signal[bool], trailingSpacer *core.View) core.Node {
+type richDocKey struct {
+	present   bool
+	formatted bool
+	spacing   bool
+	src       string
+	emote     string
+	actor     emoteActor
+	bg, text  core.Color
+}
+
+type richDocValue struct {
+	doc             textview.Document
+	endsInParagraph bool
+}
+
+func (a *App) memoizedRichBodyDoc(cx *core.Scope, row *messageRowContent) func() richDocValue {
+	msgAt := row.message
+	key := core.NewMemo(cx, func() richDocKey {
+		m := msgAt()
+		if m == nil || !row.usesRichBody(m) {
+			return richDocKey{}
+		}
+		formatted := isFormattedMessage(m)
+		src := PMPMessageBody(m)
+		if formatted {
+			src = PMPMessageFormattedBody(m)
+		}
+		if cur, ok := row.activeReplacement(); ok {
+			formatted = cur.Format == translation.TextHTML
+			src = cur.Text
+		}
+		emote := ""
+		var actor emoteActor
+		if isEmoteMessage(m) {
+			emote = locales.MsgEmote(cx, format.PillTokenA, emoteActionToken)
+			actor = messageEmoteActor(locales.For(cx), m)
+		}
+		p := a.roles()
+		return richDocKey{
+			present:   true,
+			formatted: formatted,
+			spacing:   a.autoSpacing.Get(),
+			src:       src,
+			emote:     emote,
+			actor:     actor,
+			bg:        p.View,
+			text:      p.Text,
+		}
+	})
+	return core.NewMemoFunc(cx, func() richDocValue {
+		k := key.Get()
+		if !k.present {
+			return richDocValue{}
+		}
+		doc := messageBodyDocument(k.src, k.formatted, k.spacing, k.bg, k.text)
+		if k.emote != "" {
+			doc = emoteDocument(k.emote, k.actor, doc)
+		}
+		return richDocValue{doc: doc, endsInParagraph: documentEndsInParagraph(doc)}
+	}, nil).Get
+}
+
+func (a *App) messageText(cx *core.Scope, row *messageRowContent, metaMode func() trailingMetaMode, richDoc func() richDocValue, trailingSpacer *core.View) core.Node {
 	msgAt := row.message
 	var updateTextSelection func(core.TextSelection)
 	selectable := core.SelectableOff
@@ -193,56 +255,12 @@ func (a *App) messageText(cx *core.Scope, row *messageRowContent, metaMode func(
 		}
 	}
 	rich := func(cx *core.Scope) core.Node {
-		var cachedDocReady bool
-		var cachedDocFormatted, cachedDocSpacing bool
-		var cachedDocSrc string
-		var cachedDocEmote string
-		var cachedDocActor emoteActor
-		var cachedDocBG, cachedDocText core.Color
-		var cachedDoc textview.Document
 		document := func() textview.Document {
-			m := msgAt()
-			if m == nil {
-				return textview.Document{}
+			cur := richDoc()
+			if cur.endsInParagraph && metaMode() == trailingMetaInline {
+				return appendTrailingSpacer(cur.doc)
 			}
-			formatted := isFormattedMessage(m)
-			src := PMPMessageBody(m)
-			if formatted {
-				src = PMPMessageFormattedBody(m)
-			}
-			if cur, ok := row.activeReplacement(); ok {
-				formatted = cur.Format == translation.TextHTML
-				src = cur.Text
-			}
-			emote := ""
-			var actor emoteActor
-			if isEmoteMessage(m) {
-				emote = locales.MsgEmote(cx, format.PillTokenA, emoteActionToken)
-				actor = messageEmoteActor(locales.For(cx), m)
-			}
-			p := a.roles()
-			spacing := a.autoSpacing.Get()
-			if !cachedDocReady || cachedDocSpacing != spacing || cachedDocFormatted != formatted || cachedDocSrc != src || cachedDocEmote != emote || cachedDocActor != actor ||
-				cachedDocBG != p.View || cachedDocText != p.Text {
-				cachedDoc = messageBodyDocument(src, formatted, spacing, p.View, p.Text)
-				if emote != "" {
-					cachedDoc = emoteDocument(emote, actor, cachedDoc)
-				}
-				cachedDocReady = true
-				cachedDocFormatted, cachedDocSpacing = formatted, spacing
-				cachedDocSrc = src
-				cachedDocEmote = emote
-				cachedDocActor = actor
-				cachedDocBG, cachedDocText = p.View, p.Text
-			}
-			endsInPara := documentEndsInParagraph(cachedDoc)
-			if richEndsInParagraph.GetUntracked() != endsInPara {
-				richEndsInParagraph.Set(endsInPara)
-			}
-			if endsInPara && metaMode() == trailingMetaInline {
-				return appendTrailingSpacer(cachedDoc)
-			}
-			return cachedDoc
+			return cur.doc
 		}
 		var body core.Node
 		if row.displayOnly {
@@ -318,6 +336,13 @@ func (a *App) messageText(cx *core.Scope, row *messageRowContent, metaMode func(
 		return core.Show{When: func() bool { return row.usesRichBody(msgAt()) }, Then: rich, Else: plain}
 	case chatRowPoolLocation, chatRowPoolPoll:
 		return nil
+	case chatRowPoolVisualMedia, chatRowPoolGallery, chatRowPoolFile, chatRowPoolVoiceAudio:
+		return core.Show{
+			When: func() bool { return showMessageBodyText(msgAt()) },
+			Then: func(*core.Scope) core.Node {
+				return core.Show{When: func() bool { return row.usesRichBody(msgAt()) }, Then: rich, Else: plain}
+			},
+		}
 	}
 	return core.Show{
 		When: func() bool { return showMessageBodyText(msgAt()) },

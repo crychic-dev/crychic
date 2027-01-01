@@ -3,15 +3,7 @@
 
 package ui
 
-import (
-	"github.com/nsgo-dev/nsgo/core"
-
-	"crychic/internal/state"
-)
-
-// threadSummaryRowHeight is the estimated height of a thread summary row,
-// including its top margin.
-const threadSummaryRowHeight = core.Points(37)
+import "crychic/internal/state"
 
 func isPollMessage(m *state.Message) bool {
 	return m != nil && !m.IsRedacted && m.Poll != nil
