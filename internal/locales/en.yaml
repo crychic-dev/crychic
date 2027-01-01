@@ -3390,6 +3390,9 @@ callScreenShareStart: Share screen
 callScreenShareStop: Stop sharing
 callScreenAudioOn: Include system audio
 callScreenAudioOff: Exclude system audio
+callScreenAudioActive: Sharing system audio
+callScreenAudioInactive: System audio off
+callScreenAudioFailed: Could not share system audio
 callParticipantsTitle: In call
 callSwitchAndAnswer: Switch and answer
 callMuteRingtone: Silence ringtone

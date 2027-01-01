@@ -3065,6 +3065,9 @@ callScreenShareStart: 画面を共有
 callScreenShareStop: 共有を停止
 callScreenAudioOn: システム音声を含める
 callScreenAudioOff: システム音声を除外
+callScreenAudioActive: システム音声を共有中
+callScreenAudioInactive: システム音声はオフ
+callScreenAudioFailed: システム音声を共有できませんでした
 callParticipantsTitle: 通話中
 callSwitchAndAnswer: 切り替えて応答
 callMuteRingtone: 着信音を消音

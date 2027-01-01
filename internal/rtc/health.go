@@ -147,7 +147,7 @@ func (k *call) recordHealth(now time.Time, members map[string]calls.CallMember, 
 	if maps.Equal(receive, cur.ReceiveHealth) && send == cur.SendHealth {
 		return
 	}
-	k.ctl.update(func(st *state.ActiveCall) {
+	k.ctl.update(k, func(st *state.ActiveCall) {
 		st.ReceiveHealth, st.SendHealth = receive, send
 	})
 }

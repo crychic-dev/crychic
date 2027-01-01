@@ -349,6 +349,14 @@ func (a *App) callLeaveIconButton(cx *core.Scope, testID string) core.View {
 	}
 }
 
+func (a *App) callStopSharingButton(cx *core.Scope) core.Node {
+	btn := a.adwIconButtonFunc(cx, lucide.ScreenShareOff,
+		func() string { return locales.CallScreenShareStop(cx) }, nil,
+		func() { a.calls.StopVideo(state.CallStreamScreen) })
+	btn.TestID = "call-compact-stop-sharing"
+	return btn
+}
+
 // callCapabilityControls renders camera and screen-share .flat toggles only
 // when advertised by ActiveCall.Capabilities.
 func (a *App) callCapabilityControls(cx *core.Scope) core.Node {
@@ -409,6 +417,10 @@ func (a *App) callCapabilityControls(cx *core.Scope) core.Node {
 						return locales.CallScreenShareStart(cx)
 					},
 					sharing, func() {
+						if sharing() || a.activeCall.Get().ScreenPending {
+							a.calls.StopVideo(state.CallStreamScreen)
+							return
+						}
 						msg := locales.CallScreenFailed(cx)
 						opts := a.screenVideoOptions()
 						opts.Audio = opts.Audio && a.activeCall.Get().Capabilities.ScreenAudio
@@ -425,10 +437,15 @@ func (a *App) callCapabilityControls(cx *core.Scope) core.Node {
 				return st.Capabilities.ScreenShare && st.Capabilities.ScreenAudio
 			},
 			Then: func(cx *core.Scope) core.Node {
-				audioOn := func() bool { return a.callPrefs.Get().ScreenAudio }
 				locked := func() bool {
 					st := a.activeCall.Get()
 					return st.ScreenSharing || st.ScreenPending
+				}
+				audioOn := func() bool {
+					if locked() {
+						return a.activeCall.Get().ScreenAudio == state.CallScreenAudioActive
+					}
+					return a.callPrefs.Get().ScreenAudio
 				}
 				btn := a.adwIconButtonFunc(cx,
 					func() *core.SVG {
@@ -438,6 +455,12 @@ func (a *App) callCapabilityControls(cx *core.Scope) core.Node {
 						return lucide.VolumeX()
 					},
 					func() string {
+						if locked() {
+							if audioOn() {
+								return locales.CallScreenAudioActive(cx)
+							}
+							return locales.CallScreenAudioInactive(cx)
+						}
 						if audioOn() {
 							return locales.CallScreenAudioOff(cx)
 						}

@@ -167,28 +167,26 @@ func buildCallTiles(
 	return tiles
 }
 
-// resolveCallSpotlight picks the tile that should occupy the spotlight pane,
-// or nil when the stage should render in grid/audio presence mode. An
-// automatic screen-share pick stays on current while that tile remains, so
-// feed reordering cannot move the spotlight between two shares.
-func resolveCallSpotlight(tiles []callTile, layout callLayoutMode, pinnedID, current string) *callTile {
-	if len(tiles) == 0 {
-		return nil
-	}
-	if pinnedID != "" {
+// The stage also allows pinning a local or audio-only tile. Auto layout
+// otherwise stays in the grid until someone shares a screen.
+func (a *App) resolveCallSpotlight(tiles []callTile) *callTile {
+	if pin := a.callPinnedTile.Get(); pin != "" {
 		for i := range tiles {
-			if tiles[i].ID == pinnedID {
+			if tiles[i].ID == pin {
 				return &tiles[i]
 			}
 		}
 	}
-	if layout == callLayoutGrid {
+	layout := a.callLayout.Get()
+	if layout == callLayoutGrid || len(tiles) == 0 {
 		return nil
 	}
-	// Auto-spotlight any active screen share even when layout is Auto.
-	for i := range tiles {
-		if tiles[i].Kind == callTileScreen && tiles[i].ID == current {
-			return &tiles[i]
+	primary := a.callPrimaryStream.Get()
+	if primary.ID != "" && (primary.Kind == state.CallStreamScreen || layout == callLayoutSpotlight) {
+		for i := range tiles {
+			if tiles[i].Stream.ID == primary.ID {
+				return &tiles[i]
+			}
 		}
 	}
 	for i := range tiles {
@@ -284,7 +282,7 @@ func (a *App) activeRoomCallTiles(roomID id.RoomID) []callTile {
 	return buildCallTiles(rc, st, selfUser, selfName, selfAvatar)
 }
 
-func (a *App) renderCallStreamSurface(cx *core.Scope, stream state.CallStream) core.Node {
+func (a *App) renderCallStreamSurface(cx *core.Scope, stream callStreamKey) core.Node {
 	if a.calls != nil {
 		notify := make(chan struct{}, 1)
 		read, release := a.calls.WatchVideo(stream.ID, notify)
@@ -311,6 +309,13 @@ func (a *App) renderCallStreamSurface(cx *core.Scope, stream state.CallStream) c
 			return core.Image{TestID: "call-stream-surface-" + stream.ID, SourceFunc: func() core.ImageSource { return core.ImageSource{Pixels: frame.Get(), Frozen: true} }, ResizeMode: core.Contain, Style: core.Style{Width: core.Pct(100), Height: core.Pct(100)}}
 		}
 	}
+	var width, height int
+	for _, s := range a.activeCall.GetUntracked().Streams {
+		if s.ID == stream.ID {
+			width, height = s.Width, s.Height
+			break
+		}
+	}
 	icon := lucide.Video
 	if stream.Kind == state.CallStreamScreen {
 		icon = lucide.Monitor
@@ -331,10 +336,10 @@ func (a *App) renderCallStreamSurface(cx *core.Scope, stream state.CallStream) c
 				Style: core.Style{FontSize: uiPt(26), Color: theme.ColorTextSecondary},
 			},
 			core.Show{
-				When: func() bool { return stream.Width > 0 && stream.Height > 0 },
+				When: func() bool { return width > 0 && height > 0 },
 				Then: func(*core.Scope) core.Node {
 					return core.Text{
-						Content: fmt.Sprintf("%dx%d", stream.Width, stream.Height),
+						Content: fmt.Sprintf("%dx%d", width, height),
 						Style:   core.Style{FontSize: uiPt(11.5), Color: theme.ColorTextMuted},
 					}
 				},
@@ -391,7 +396,7 @@ func (a *App) callStageHeader(cx *core.Scope, roomID func() id.RoomID, tiles fun
 						When: showLayoutToggle,
 						Then: func(cx *core.Scope) core.Node {
 							isSpotlight := func() bool {
-								return resolveCallSpotlight(tiles(), a.callLayout.Get(), a.callPinnedTile.Get(), "") != nil
+								return a.resolveCallSpotlight(tiles()) != nil
 							}
 							btn := a.adwIconButtonFunc(cx,
 								func() *core.SVG {
@@ -579,11 +584,9 @@ func (a *App) callMediaTileView(cx *core.Scope, overlay *callStageOverlay, item 
 		return id != "" && a.callPinnedTile.Get() == id
 	}
 	tileLabel := func() string { return a.callTileDisplayName(cx, item()) }
-	streamID := core.NewMemo(cx, func() string {
-		if t := item(); t.Kind == callTileCamera || t.Kind == callTileScreen {
-			return t.Stream.ID
-		}
-		return ""
+	stream := core.NewMemo(cx, func() callStreamKey {
+		s := item().Stream
+		return callStreamKey{instance: a.activeCall.Get().InstanceID, ID: s.ID, Kind: s.Kind}
 	})
 
 	avatarSize := uiPt(core.Points(54))
@@ -638,8 +641,8 @@ func (a *App) callMediaTileView(cx *core.Scope, overlay *callStageOverlay, item 
 			// Rebuild when the tile's stream changes so the surface never
 			// keeps watching the previous stream.
 			core.Dynamic(func(cx *core.Scope) core.Node {
-				if streamID.Get() != "" {
-					return a.renderCallStreamSurface(cx, core.Untracked(cx, item).Stream)
+				if key := stream.Get(); key.ID != "" {
+					return a.renderCallStreamSurface(cx, key)
 				}
 				return core.View{
 					StyleFunc: func() core.Style {
@@ -793,14 +796,11 @@ func (a *App) roomCallStage(cx *core.Scope) core.Node {
 				return a.activeRoomCallTiles(roomID())
 			}, slices.Equal[[]callTile])
 
-			var lastSpotlight string
 			spotlightID := core.NewMemo(cx, func() string {
-				sp := resolveCallSpotlight(tilesMemo.Get(), a.callLayout.Get(), a.callPinnedTile.Get(), lastSpotlight)
-				lastSpotlight = ""
-				if sp != nil {
-					lastSpotlight = sp.ID
+				if sp := a.resolveCallSpotlight(tilesMemo.Get()); sp != nil {
+					return sp.ID
 				}
-				return lastSpotlight
+				return ""
 			})
 
 			spotlightTile := func() callTile {

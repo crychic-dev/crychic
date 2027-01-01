@@ -49,11 +49,7 @@ func (k *call) videoStateLocked() {
 			streams = append(streams, v.CallStream)
 		}
 	}
-	k.ctl.update(func(st *state.ActiveCall) {
-		if k.ctl.call == k {
-			st.Streams = streams
-		}
-	})
+	k.ctl.update(k, func(st *state.ActiveCall) { st.Streams = streams })
 }
 func (k *call) showFrame(v *videoFeed, frame *image.RGBA) {
 	k.video.Lock()
@@ -138,14 +134,15 @@ func (k *call) removeVideo(match func(*videoFeed) bool) {
 func (k *call) muteVideo(track *webrtc.TrackRemote, muted bool) {
 	k.video.Lock()
 	defer k.video.Unlock()
-	for _, v := range k.video.feeds {
-		if v.track == track && v.Muted != muted {
-			v.Muted = muted
-			if muted {
-				v.frame = nil
-			}
-			k.videoStateLocked()
-		}
+	// An SFU receiver can unmute before its first sample identifies the member.
+	v := k.video.receivers[track]
+	if v == nil || v.Muted == muted {
+		return
+	}
+	v.Muted = muted
+	if muted && v.frame != nil {
+		v.frame = nil
+		k.videoStateLocked()
 	}
 }
 
@@ -209,8 +206,9 @@ func (k *call) sfuVideo(conn *sfuConn, track *webrtc.TrackRemote, pub *lksdk.Rem
 		}
 		decrypt = e2ee.NewGCMFrameDecryptor(ring, open, conn.room.SifTrailer())
 	}
-	v := &videoFeed{CallStream: state.CallStream{Kind: kind, Encrypted: k.encrypted, Muted: pub.IsMuted()}, track: track, identity: id, conn: conn}
+	v := &videoFeed{CallStream: state.CallStream{Kind: kind, Encrypted: k.encrypted}, track: track, identity: id, conn: conn}
 	k.video.Lock()
+	v.Muted = pub.IsMuted()
 	k.registerVideoLocked(v)
 	k.video.Unlock()
 	go func() {

@@ -85,10 +85,11 @@ var opusCapability = webrtc.RTPCodecCapability{
 type Controller struct {
 	log zerolog.Logger
 
-	mu       sync.Mutex
-	call     *call
-	st       state.ActiveCall
-	onChange func(state.ActiveCall)
+	mu             sync.Mutex
+	nextInstanceID uint64
+	call           *call
+	st             state.ActiveCall
+	onChange       func(state.ActiveCall)
 	// leaving is closed once every call being torn down has sent its leave.
 	leaving            chan struct{}
 	leavers            int
@@ -155,8 +156,12 @@ func (c *Controller) State() state.ActiveCall {
 	return c.st
 }
 
-func (c *Controller) update(fn func(st *state.ActiveCall)) {
+func (c *Controller) update(k *call, fn func(st *state.ActiveCall)) {
 	c.mu.Lock()
+	if c.call != k {
+		c.mu.Unlock()
+		return
+	}
 	fn(&c.st)
 	c.unlockAndNotify()
 }
@@ -187,7 +192,9 @@ func (c *Controller) Join(cx *core.Scope, svc *calls.Calls, accountKey string, r
 		c.mu.Unlock()
 		return calls.ErrAlreadyInCall
 	}
+	c.nextInstanceID++
 	c.st = state.ActiveCall{
+		InstanceID:   c.nextInstanceID,
 		AccountKey:   accountKey,
 		RoomID:       roomID,
 		RoomName:     roomName,
@@ -199,30 +206,18 @@ func (c *Controller) Join(cx *core.Scope, svc *calls.Calls, accountKey string, r
 		OutputDevice: prefs.OutputDevice,
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	k := &call{ctl: c, svc: svc, roomID: roomID, ctx: ctx, cancel: cancel, conns: map[string]*sfuConn{}, connecting: map[string]bool{}, out: make(chan []byte, sendQueue),
+	k := &call{instanceID: c.st.InstanceID, ctl: c, svc: svc, roomID: roomID, ctx: ctx, cancel: cancel, conns: map[string]*sfuConn{}, connecting: map[string]bool{}, out: make(chan []byte, sendQueue),
 		rings: map[string]*keyRing{}, streamCount: map[string]int{}, members: map[string]calls.CallMember{}, speaking: map[string]time.Time{}}
 	c.call = k
 	c.unlockAndNotify()
 	if !c.waitLeaves(leaveWait) {
 		c.log.Warn().Stringer("room_id", roomID).Msg("Joining before the previous call finished leaving")
 	}
-	if err := k.start(cx, prefs); err != nil {
-		k.teardown(calls.LeaveReasonTransportError)
-		c.mu.Lock()
-		if c.call != k {
-			c.mu.Unlock()
-			return err
-		}
-		c.call = nil
-		if k.loggedOut() {
-			c.st = state.ActiveCall{}
-		} else {
-			setFailure(&c.st, err)
-		}
-		c.unlockAndNotify()
-		return err
+	err := k.start(cx, prefs)
+	if err != nil {
+		k.end(calls.LeaveReasonTransportError, err)
 	}
-	return nil
+	return err
 }
 
 // FeatureKey names a missing homeserver feature in state.ActiveCall.Missing.
@@ -235,26 +230,35 @@ func FeatureKey(f calls.RTCFeature) string {
 	}
 }
 
-// Leave ends the call.
-func (c *Controller) Leave() {
-	defer c.trackLeave()()
+// Leave ends the current call.
+func (c *Controller) Leave() { c.LeaveInstance(c.State().InstanceID) }
+
+// LeaveInstance ignores a delayed leave action from a previous call.
+func (c *Controller) LeaveInstance(id uint64) {
 	c.mu.Lock()
-	k := c.call
-	c.call = nil
-	c.mu.Unlock()
-	if k != nil {
-		k.teardown(event.RTCLeaveCodeLeave)
+	if c.st.InstanceID != id {
+		c.mu.Unlock()
+		return
 	}
-	c.update(func(st *state.ActiveCall) { *st = state.ActiveCall{} })
+	k := c.call
+	if k == nil {
+		c.st = state.ActiveCall{}
+		c.unlockAndNotify()
+		return
+	}
+	c.mu.Unlock()
+	k.end(event.RTCLeaveCodeLeave, nil)
 }
 
 // Dismiss clears a failed call's state.
 func (c *Controller) Dismiss() {
-	c.update(func(st *state.ActiveCall) {
-		if st.Phase == state.CallFailed {
-			*st = state.ActiveCall{}
-		}
-	})
+	c.mu.Lock()
+	if c.st.Phase != state.CallFailed {
+		c.mu.Unlock()
+		return
+	}
+	c.st = state.ActiveCall{}
+	c.unlockAndNotify()
 }
 
 func (c *Controller) current() *call {
@@ -267,7 +271,7 @@ func (c *Controller) current() *call {
 func (c *Controller) SetMuted(muted bool) {
 	if k := c.current(); k != nil {
 		k.setMuted(muted)
-		c.update(func(st *state.ActiveCall) { st.Muted = muted })
+		c.update(k, func(st *state.ActiveCall) { st.Muted = muted })
 	}
 }
 
@@ -282,7 +286,7 @@ func (c *Controller) SetPeerAutoLevel(on bool) { c.mix.noAutoLevel.Store(!on) }
 func (c *Controller) SetPushToTalk(on bool) {
 	if k := c.current(); k != nil {
 		k.setMuted(true)
-		c.update(func(st *state.ActiveCall) { st.PushToTalk, st.Talking, st.Muted = on, false, true })
+		c.update(k, func(st *state.ActiveCall) { st.PushToTalk, st.Talking, st.Muted = on, false, true })
 	}
 }
 
@@ -293,7 +297,7 @@ func (c *Controller) SetTalking(talking bool) {
 		return
 	}
 	k.setMuted(!talking)
-	c.update(func(st *state.ActiveCall) { st.Talking, st.Muted = talking, !talking })
+	c.update(k, func(st *state.ActiveCall) { st.Talking, st.Muted = talking, !talking })
 }
 
 // SetDevices switches audio devices; the session reopens, so this blocks.
@@ -315,12 +319,14 @@ func (c *Controller) SetOutputRoute(route voice.OutputRoute) error {
 	if err := k.setOutputRoute(route); err != nil {
 		return err
 	}
-	c.update(func(st *state.ActiveCall) { st.OutputRoute = route })
+	c.update(k, func(st *state.ActiveCall) { st.OutputRoute = route })
 	return nil
 }
 
 // call is one running call.
 type call struct {
+	instanceID uint64
+	startMu    sync.Mutex
 	video      videoFeeds
 	stats      callStatsCollector
 	audioPrefs AudioPrefs
@@ -381,6 +387,11 @@ type call struct {
 func (k *call) log() *zerolog.Logger { return &k.ctl.log }
 
 func (k *call) start(cx *core.Scope, prefs AudioPrefs) error {
+	k.startMu.Lock()
+	defer k.startMu.Unlock()
+	if k.ctl.current() != k {
+		return context.Canceled
+	}
 	k.encrypted = k.svc.RoomIsEncrypted(k.roomID)
 	k.self = k.svc.SelfUserID()
 	k.dm = k.svc.RoomDMUser(k.roomID) != ""
@@ -390,7 +401,7 @@ func (k *call) start(cx *core.Scope, prefs AudioPrefs) error {
 		return failAt(state.CallFailureHomeserver, "", err)
 	}
 	k.session = sess
-	k.ctl.update(func(st *state.ActiveCall) { st.LocalMemberID = sess.MemberID })
+	k.ctl.update(k, func(st *state.ActiveCall) { st.LocalMemberID = sess.MemberID })
 	if sess.FullMesh {
 		m, err := newMesh(k.ctx, k.log(), callMeshSignaler{k}, sess.MemberID, k.wantMesh, k.meshTrack, k.meshGone, meshOptions{
 			relayOnly:     sess.FullMeshRelayOnly,
@@ -407,7 +418,11 @@ func (k *call) start(cx *core.Scope, prefs AudioPrefs) error {
 		k.mesh = m
 		k.audioMu.Unlock()
 		// Subscribes may come in as soon as the membership is out.
-		k.svc.SetMeshHandler(m.signal)
+		k.ctl.mu.Lock()
+		if k.ctl.call == k {
+			k.svc.SetMeshHandler(m.signal)
+		}
+		k.ctl.mu.Unlock()
 	}
 	beginDur := time.Since(began)
 	mark := time.Now()
@@ -427,11 +442,17 @@ func (k *call) start(cx *core.Scope, prefs AudioPrefs) error {
 	// that subscribe during JoinWithContextAndToken match immediately.
 	k.syncState(false)
 	k.logStartDiagnostics()
+	k.ctl.mu.Lock()
+	if k.ctl.call != k {
+		k.ctl.mu.Unlock()
+		return context.Canceled
+	}
 	k.svc.SetCallObserver(func(roomID id.RoomID) {
 		if roomID == k.roomID {
 			k.syncState(k.started.Load())
 		}
 	})
+	k.ctl.mu.Unlock()
 	var announceDur, connectDur time.Duration
 	if sess.HasSFU() {
 		announceDur, connectDur, err = k.connectAndAnnounce(ownKey0)
@@ -450,7 +471,7 @@ func (k *call) start(cx *core.Scope, prefs AudioPrefs) error {
 		Dur("begin_call", beginDur).Dur("open_audio", audioDur).
 		Dur("connect_sfu", connectDur).Dur("announce", announceDur).
 		Dur("total", time.Since(began)).Msg("Joined call")
-	k.ctl.update(func(st *state.ActiveCall) {
+	k.ctl.update(k, func(st *state.ActiveCall) {
 		st.Capabilities = videoCapabilities(cx)
 		st.Phase, st.StartedAt, st.Encrypted, st.DirectCall = state.CallConnected, time.Now(), k.encrypted, k.directCallMode(k.meshActive.Load())
 	})
@@ -690,13 +711,17 @@ func (k *call) openAudioLocked(cx *core.Scope, prefs AudioPrefs) error {
 	if err := sess.Start(); err != nil {
 		return err
 	}
-	k.ctl.update(func(st *state.ActiveCall) {
+	k.ctl.update(k, func(st *state.ActiveCall) {
 		st.InputDevice, st.OutputDevice = cfg.InputDevice, cfg.OutputDevice
 		st.EchoCancellation = f.Processing.EchoCancellation
 		st.NoiseSuppression = f.Processing.NoiseSuppression
 	})
 	if fallback && prefs.OnDeviceFallback != nil {
-		cx.Post(prefs.OnDeviceFallback)
+		cx.Post(func() {
+			if k.ctl.current() == k {
+				prefs.OnDeviceFallback()
+			}
+		})
 	}
 	return nil
 }
@@ -775,11 +800,11 @@ func (k *call) events() sfuEvents {
 		trackUnsubscribed: k.trackUnsubscribed,
 		participantsSeen:  k.countUnknown,
 		quality: func(q livekit.ConnectionQuality) {
-			k.ctl.update(func(st *state.ActiveCall) { st.Quality = qualityOf(q) })
+			k.ctl.update(k, func(st *state.ActiveCall) { st.Quality = qualityOf(q) })
 		},
 		disconnected: k.disconnected,
 		reconnecting: func(on bool) {
-			k.ctl.update(func(st *state.ActiveCall) {
+			k.ctl.update(k, func(st *state.ActiveCall) {
 				if st.Active() {
 					st.Phase = map[bool]state.CallPhase{true: state.CallReconnecting, false: state.CallConnected}[on]
 				}
@@ -938,7 +963,7 @@ func (k *call) syncState(full bool) {
 	k.removeVideo(func(v *videoFeed) bool { return v.MemberID != "" && v.track != nil && k.videoMember(v) == "" })
 	if endAlone {
 		k.log().Info().Stringer("room_id", k.roomID).Msg("Leaving the direct call: everyone else left")
-		go k.end(event.RTCLeaveCodeLeave)
+		go k.end(event.RTCLeaveCodeLeave, nil)
 		return
 	}
 	if joined {
@@ -1048,18 +1073,28 @@ func (k *call) othersLeftLocked() bool {
 	return true
 }
 
-// end leaves the call on this device's own initiative and clears the call state.
-func (k *call) end(code string) {
-	defer k.ctl.trackLeave()()
-	k.ctl.mu.Lock()
-	if k.ctl.call != k {
-		k.ctl.mu.Unlock()
+// Detach the call and its account callbacks together. Teardown can then
+// finish after another Join without writing to the new call's state.
+func (k *call) end(code string, failure error) {
+	c := k.ctl
+	defer c.trackLeave()()
+	c.mu.Lock()
+	if c.call != k {
+		c.mu.Unlock()
 		return
 	}
-	k.ctl.call = nil
-	k.ctl.mu.Unlock()
+	k.svc.SetCallObserver(nil)
+	k.svc.SetMeshHandler(nil)
+	c.call = nil
+	if failure == nil || k.loggedOut() {
+		c.st = state.ActiveCall{}
+	} else {
+		st := state.ActiveCall{InstanceID: k.instanceID, AccountKey: c.st.AccountKey, RoomID: k.roomID, RoomName: c.st.RoomName}
+		setFailure(&st, failure)
+		c.st = st
+	}
+	c.unlockAndNotify()
 	k.teardown(code)
-	k.ctl.update(func(st *state.ActiveCall) { *st = state.ActiveCall{} })
 }
 
 func (k *call) pruneRingsLocked(members map[string]calls.CallMember) {
@@ -1388,7 +1423,7 @@ func (k *call) countUnknown() {
 	if fresh {
 		time.AfterFunc(unknownGrace, k.countUnknown)
 	}
-	k.ctl.update(func(st *state.ActiveCall) { st.UnknownStreams = unknown })
+	k.ctl.update(k, func(st *state.ActiveCall) { st.UnknownStreams = unknown })
 }
 
 // settledUnknownLocked counts the unknown identities seen for at least unknownGrace,
@@ -1436,12 +1471,21 @@ func (k *call) disconnected(conn *sfuConn) {
 	if !publishing {
 		return
 	}
-	k.ctl.update(func(st *state.ActiveCall) { st.Phase = state.CallReconnecting })
+	if k.mesh == nil {
+		k.video.Lock()
+		if screen := k.video.local[state.CallStreamScreen]; screen != nil && screen.audio == state.CallScreenAudioActive {
+			screen.audio = state.CallScreenAudioOff
+			k.captureStateLocked()
+		}
+		k.video.Unlock()
+	}
+	k.ctl.update(k, func(st *state.ActiveCall) { st.Phase = state.CallReconnecting })
 	go k.reconnect()
 }
 
 // reconnect retries the publishing connection and ends the call if it cannot.
 func (k *call) reconnect() {
+	var err error
 	deadline := time.Now().Add(reconnectFor)
 	for time.Now().Before(deadline) {
 		select {
@@ -1449,20 +1493,13 @@ func (k *call) reconnect() {
 			return
 		case <-time.After(reconnectEvery):
 		}
-		if err := k.connectPublish(nil); err == nil {
-			k.ctl.update(func(st *state.ActiveCall) { st.Phase = state.CallConnected })
+		if err = k.connectPublish(nil); err == nil {
+			k.ctl.update(k, func(st *state.ActiveCall) { st.Phase = state.CallConnected })
 			k.sync()
 			return
 		}
 	}
-	defer k.ctl.trackLeave()()
-	k.ctl.mu.Lock()
-	if k.ctl.call == k {
-		k.ctl.call = nil
-	}
-	k.ctl.mu.Unlock()
-	k.teardown(calls.LeaveReasonTransportError)
-	k.ctl.update(func(st *state.ActiveCall) { st.Phase, st.Failure = state.CallFailed, state.CallFailureConnection })
+	k.end(calls.LeaveReasonTransportError, failAt(state.CallFailureConnection, "", err))
 }
 
 func (k *call) statusLoop() {
@@ -1474,10 +1511,10 @@ func (k *call) statusLoop() {
 		case <-k.ctx.Done():
 			return
 		case <-k.session.SlotClosed:
-			k.end(event.RTCLeaveCodeSlotClosed)
+			k.end(event.RTCLeaveCodeSlotClosed, nil)
 			return
 		case <-k.session.LoggedOut:
-			k.end(event.RTCLeaveCodeLeave)
+			k.end(event.RTCLeaveCodeLeave, nil)
 			return
 		case now := <-t.C:
 			eng := k.engine()
@@ -1502,7 +1539,7 @@ func (k *call) statusLoop() {
 			}
 			k.mu.Unlock()
 			local := eng.LocalLevel()
-			k.ctl.update(func(st *state.ActiveCall) {
+			k.ctl.update(k, func(st *state.ActiveCall) {
 				st.Speaking = speaking
 				st.LocalLevel = local
 				if st.Muted {
@@ -1532,14 +1569,18 @@ func (k *call) loggedOut() bool {
 
 // teardown stops the media and leaves the call with reason code.
 func (k *call) teardown(code string) {
-	defer k.ctl.trackLeave()()
+	// A leave during startup must interrupt I/O before waiting for ownership
+	// of the partially initialized session. Established meshes leave first.
+	if !k.started.Load() {
+		k.cancel()
+	}
+	k.startMu.Lock()
+	defer k.startMu.Unlock()
 	if k.mesh != nil {
 		// Close the full mesh connections while their worker still runs.
-		k.svc.SetMeshHandler(nil)
 		k.mesh.shutdown(meshLeaveWait)
 	}
 	k.cancel()
-	k.svc.SetCallObserver(nil)
 	k.audioMu.Lock()
 	if k.voice != nil {
 		k.voice.Close()

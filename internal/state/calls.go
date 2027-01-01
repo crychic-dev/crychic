@@ -186,8 +186,19 @@ const (
 	DirectCallRelayed
 )
 
+// CallScreenAudio describes the live system audio track, independent of the
+// user's preference for the next share.
+type CallScreenAudio uint8
+
+const (
+	CallScreenAudioOff CallScreenAudio = iota
+	CallScreenAudioActive
+	CallScreenAudioFailed
+)
+
 // ActiveCall is this device's call, across accounts.
 type ActiveCall struct {
+	InstanceID    uint64
 	AccountKey    string
 	RoomID        id.RoomID
 	RoomName      string
@@ -210,6 +221,7 @@ type ActiveCall struct {
 	CameraPending, ScreenPending bool
 	CameraOn                     bool
 	ScreenSharing                bool
+	ScreenAudio                  CallScreenAudio
 
 	InputDevice  string
 	OutputDevice string

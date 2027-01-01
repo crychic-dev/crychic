@@ -71,6 +71,7 @@ type callUIState struct {
 	callStage             *core.Signal[callStageMode]
 	callLayout            *core.Signal[callLayoutMode]
 	callPinnedTile        *core.Signal[string]
+	callPrimaryStream     *core.Memo[callStreamKey]
 	callStageHeight       *core.Signal[core.Points]
 	callStageHeightCustom *core.Signal[bool]
 	// callMutedInvites silences ringtones for specific invites without declining them.
@@ -88,6 +89,7 @@ func (a *App) initCalls(cx *core.Scope) {
 	a.callStage = core.NewSignal(cx, callStageDocked)
 	a.callLayout = core.NewSignal(cx, callLayoutAuto)
 	a.callPinnedTile = core.NewSignal(cx, "")
+	a.callPrimaryStream = a.newPrimaryCallStream(cx)
 	a.callStageHeight = core.NewSignal(cx, uiPt(defaultAudioStageHeight))
 	a.callStageHeightCustom = core.NewSignal(cx, false)
 	a.callMutedInvites = core.NewSignalFunc(cx, map[id.EventID]bool(nil), maps.Equal[map[id.EventID]bool, map[id.EventID]bool])
@@ -98,12 +100,14 @@ func (a *App) initCalls(cx *core.Scope) {
 		}
 	})
 	a.initPeerAudio(cx)
-	a.calls.OnChange(func(st state.ActiveCall) {
-		cx.Post(func() { a.activeCall.Set(st) })
+	a.calls.OnChange(func(state.ActiveCall) {
+		// Background notifications can reach the UI out of order.
+		cx.Post(func() { a.activeCall.Set(a.calls.State()) })
 	})
 	type callSession struct {
-		active bool
-		room   id.RoomID
+		instanceID uint64
+		active     bool
+		room       id.RoomID
 	}
 	clock := newScopeTimer(cx)
 	// Speaking and stream changes keep the session, so they reset neither the
@@ -113,7 +117,7 @@ func (a *App) initCalls(cx *core.Scope) {
 		if !st.Active() {
 			return callSession{}
 		}
-		return callSession{active: true, room: st.RoomID}
+		return callSession{instanceID: st.InstanceID, active: true, room: st.RoomID}
 	}, func(s callSession) {
 		a.callPinnedTile.Set("")
 		a.callLayout.Set(callLayoutAuto)
@@ -132,6 +136,11 @@ func (a *App) initCalls(cx *core.Scope) {
 		}
 		tick()
 	})
+	core.Watch(cx, func() bool { return a.activeCall.Get().ScreenAudio == state.CallScreenAudioFailed }, func(failed bool) {
+		if failed {
+			a.showToast(locales.CallScreenAudioFailed(cx))
+		}
+	})
 	// Push to talk follows the key while the window has it.
 	cx.Effect(func() {
 		st := a.activeCall.Get()
@@ -149,12 +158,12 @@ func (a *App) initCalls(cx *core.Scope) {
 
 // activeCallEqual ignores the mic level, which changes too often to redraw on.
 func activeCallEqual(x, y state.ActiveCall) bool {
-	return x.AccountKey == y.AccountKey && x.RoomID == y.RoomID && x.RoomName == y.RoomName &&
+	return x.InstanceID == y.InstanceID && x.AccountKey == y.AccountKey && x.RoomID == y.RoomID && x.RoomName == y.RoomName &&
 		x.LocalMemberID == y.LocalMemberID && x.Phase == y.Phase && x.Failure == y.Failure &&
 		slices.Equal(x.Missing, y.Missing) && x.StartedAt.Equal(y.StartedAt) &&
 		x.Encrypted == y.Encrypted && x.Capabilities == y.Capabilities &&
 		x.Muted == y.Muted && x.PushToTalk == y.PushToTalk && x.Talking == y.Talking &&
-		x.CameraPending == y.CameraPending && x.ScreenPending == y.ScreenPending && x.CameraOn == y.CameraOn && x.ScreenSharing == y.ScreenSharing &&
+		x.CameraPending == y.CameraPending && x.ScreenPending == y.ScreenPending && x.CameraOn == y.CameraOn && x.ScreenSharing == y.ScreenSharing && x.ScreenAudio == y.ScreenAudio &&
 		x.InputDevice == y.InputDevice && x.OutputDevice == y.OutputDevice && x.OutputRoute == y.OutputRoute &&
 		x.EchoCancellation == y.EchoCancellation && x.NoiseSuppression == y.NoiseSuppression &&
 		maps.Equal(x.Speaking, y.Speaking) && slices.Equal(x.Streams, y.Streams) &&
@@ -253,7 +262,7 @@ func (a *App) toggleCallLayout(tiles []callTile) {
 	if a.callLayout == nil || a.callPinnedTile == nil {
 		return
 	}
-	if resolveCallSpotlight(tiles, a.callLayout.Get(), a.callPinnedTile.Get(), "") != nil {
+	if a.resolveCallSpotlight(tiles) != nil {
 		a.callPinnedTile.Set("")
 		a.callLayout.Set(callLayoutGrid)
 		return
@@ -399,10 +408,11 @@ func (a *App) switchCallWithRouteNow(cx *core.Scope, svc *matrix.Service, target
 		return
 	}
 	root := a.callScope(cx)
+	instanceID := a.activeCall.GetUntracked().InstanceID
 	go func() {
-		a.calls.Leave()
+		a.calls.LeaveInstance(instanceID)
 		root.Post(func() {
-			if same() {
+			if same() && a.calls.State().InstanceID == 0 {
 				a.joinCallWithRoute(root, target, route)
 			}
 		})
@@ -442,7 +452,7 @@ func (a *App) joinCallWithRoute(cx *core.Scope, roomID id.RoomID, route calls.Ca
 	}()
 }
 
-func (a *App) leaveCall() { go a.calls.Leave() }
+func (a *App) leaveCall() { go a.calls.LeaveInstance(a.activeCall.GetUntracked().InstanceID) }
 
 func featureNames(missing []calls.RTCFeature) []string {
 	var out []string

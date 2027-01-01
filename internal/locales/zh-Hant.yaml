@@ -3067,6 +3067,9 @@ callScreenShareStart: 共享螢幕
 callScreenShareStop: 停止共享
 callScreenAudioOn: 包含系統音訊
 callScreenAudioOff: 不包含系統音訊
+callScreenAudioActive: 正在共享系統音訊
+callScreenAudioInactive: 未共享系統音訊
+callScreenAudioFailed: 無法共享系統音訊
 callParticipantsTitle: 通話成員
 callSwitchAndAnswer: 切換並接聽
 callMuteRingtone: 靜音此次來電

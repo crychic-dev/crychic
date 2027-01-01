@@ -4,7 +4,6 @@
 package rtc
 
 import (
-	"context"
 	"sync"
 
 	"github.com/livekit/protocol/livekit"
@@ -14,13 +13,14 @@ import (
 
 	"crychic/internal/mediacodec/opus"
 	"crychic/internal/mediacodec/pcm"
+	"crychic/internal/state"
 )
 
 // screenAudioPublisher encodes captured system audio as 48 kHz stereo Opus
 // and publishes it separately from the microphone on SFU and full mesh.
 type screenAudioPublisher struct {
-	k   *call
-	ctx context.Context
+	k *call
+	v *videoCapture
 
 	mu       sync.Mutex
 	closed   bool
@@ -39,7 +39,7 @@ type screenAudioPublisher struct {
 	meshSent bool
 }
 
-func newScreenAudioPublisher(k *call, ctx context.Context) (*screenAudioPublisher, error) {
+func newScreenAudioPublisher(k *call, v *videoCapture) (*screenAudioPublisher, error) {
 	enc, err := opus.NewScreenEncoder()
 	if err != nil {
 		return nil, err
@@ -47,14 +47,38 @@ func newScreenAudioPublisher(k *call, ctx context.Context) (*screenAudioPublishe
 	k.log().Info().Msg("Screen audio encoder opened")
 	return &screenAudioPublisher{
 		k:      k,
-		ctx:    ctx,
+		v:      v,
 		enc:    enc,
 		stereo: make([]float32, opus.FrameSize*opus.ScreenChannels),
 	}, nil
 }
 
+func (k *call) reportScreenAudio(v *videoCapture, conn *sfuConn, err error) {
+	k.video.Lock()
+	defer k.video.Unlock()
+	if k.video.local[state.CallStreamScreen] != v || v.ctx.Err() != nil {
+		return
+	}
+	if err != nil {
+		k.log().Warn().Err(err).Msg("Cannot share system audio")
+		v.audio = state.CallScreenAudioFailed
+	} else {
+		// The first write may finish after this SFU has disconnected.
+		if k.mesh == nil {
+			k.mu.Lock()
+			current := k.publish == conn && conn != nil
+			k.mu.Unlock()
+			if !current {
+				return
+			}
+		}
+		v.audio = state.CallScreenAudioActive
+	}
+	k.captureStateLocked()
+}
+
 func (p *screenAudioPublisher) onFrame(f screencapture.AudioFrame) {
-	if p.ctx.Err() != nil || f.SampleRate <= 0 || f.Channels <= 0 {
+	if p.v.ctx.Err() != nil || f.SampleRate <= 0 || f.Channels <= 0 {
 		return
 	}
 	frames := len(f.Samples) / f.Channels
@@ -100,16 +124,25 @@ func (p *screenAudioPublisher) onFrame(f screencapture.AudioFrame) {
 		p.bufR = append(p.bufR[:0], p.bufR[opus.FrameSize:]...)
 
 		packet, err := opus.Encode(p.enc, p.stereo)
-		if err != nil || len(packet) == 0 {
+		if err != nil {
+			p.closeLocked(err)
+			return
+		}
+		if len(packet) == 0 {
 			continue
 		}
-		p.sendLocked(packet)
+		if err := p.sendLocked(packet); err != nil {
+			p.closeLocked(err)
+			return
+		}
 	}
 }
 
-func (p *screenAudioPublisher) sendLocked(pkt []byte) {
-	if p.ctx.Err() != nil {
-		return
+func (p *screenAudioPublisher) sendLocked(pkt []byte) error {
+	select {
+	case <-p.v.ctx.Done():
+		return nil
+	default:
 	}
 	k := p.k
 	k.mu.Lock()
@@ -117,25 +150,31 @@ func (p *screenAudioPublisher) sendLocked(pkt []byte) {
 	k.mu.Unlock()
 	if p.conn != conn {
 		p.closeSFULocked()
-		if conn != nil {
-			if err := p.publishSFULocked(conn); err != nil {
-				k.log().Warn().Err(err).Msg("Cannot publish screen share audio")
-			}
+	}
+	first := p.track == nil && !p.meshSent
+	if conn != nil && p.track == nil {
+		if err := p.publishSFULocked(conn); err != nil {
+			return err
 		}
 	}
 	if p.track != nil {
 		if err := p.track.WriteSample(media.Sample{Data: pkt, Duration: frameDuration}, nil); err != nil {
-			k.log().Debug().Err(err).Msg("Failed to write screen share audio sample")
-			p.closeSFULocked()
+			return err
 		}
 	}
 	if k.mesh != nil {
+		if err := k.mesh.writeScreenAudio(pkt); err != nil {
+			return err
+		}
 		if !p.meshSent {
 			p.meshSent = true
 			k.mesh.setScreenAudio(true)
 		}
-		k.mesh.writeScreenAudio(pkt)
 	}
+	if first && (p.track != nil || p.meshSent) {
+		k.reportScreenAudio(p.v, conn, nil)
+	}
+	return nil
 }
 
 func (p *screenAudioPublisher) publishSFULocked(conn *sfuConn) error {
@@ -176,22 +215,25 @@ func (p *screenAudioPublisher) closeSFULocked() {
 	}
 }
 
-func (p *screenAudioPublisher) close() {
+func (p *screenAudioPublisher) close(err error) {
 	if p == nil {
 		return
 	}
 	p.mu.Lock()
-	if p.closed {
-		p.mu.Unlock()
-		return
+	defer p.mu.Unlock()
+	if !p.closed {
+		p.closeLocked(err)
 	}
+}
+
+func (p *screenAudioPublisher) closeLocked(err error) {
 	p.closed = true
+	if err != nil {
+		p.k.reportScreenAudio(p.v, p.conn, err)
+	}
 	_ = p.enc.Close()
 	p.closeSFULocked()
-	meshSent := p.meshSent
-	p.meshSent = false
-	p.mu.Unlock()
-	if meshSent && p.k.mesh != nil {
+	if p.meshSent {
 		p.k.mesh.setScreenAudio(false)
 	}
 }

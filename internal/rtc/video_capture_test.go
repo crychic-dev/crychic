@@ -5,14 +5,19 @@ package rtc
 
 import (
 	"context"
-	"crychic/internal/matrix/calls"
-	"crychic/internal/state"
+	"errors"
+	"sync/atomic"
+	"testing"
+
 	"github.com/nsgo-dev/nsgo/camera"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"github.com/nsgo-dev/nsgo/screencapture"
 	"github.com/rs/zerolog"
-	"testing"
+
+	"crychic/internal/matrix/calls"
+	"crychic/internal/mediacodec/opus"
+	"crychic/internal/state"
 )
 
 func captureTestCall(t *testing.T) (*nsgotest.App, *call) {
@@ -38,6 +43,67 @@ func TestScreenCaptureOptions(t *testing.T) {
 	}
 	k.ctl.ToggleVideo(state.CallStreamScreen, opts, failed)
 	waitFor(t, "screen release", func() bool { app.Settle(); return !k.ctl.State().ScreenPending })
+}
+
+func TestScreenAudioFailureKeepsSharing(t *testing.T) {
+	for _, duringSetup := range []bool{true, false} {
+		name := "publishing"
+		if duringSetup {
+			name = "setup"
+		}
+		t.Run(name, func(t *testing.T) {
+			app, k := captureTestCall(t)
+			app.SetScreenCaptureAudioSupported(true)
+			k.mesh = newMeshTestPeer(t, &meshNet{meshes: map[string]*mesh{}}, "alice").m
+			var failures atomic.Int32
+			var failed atomic.Bool
+			k.ctl.OnChange(func(st state.ActiveCall) {
+				isFailed := st.ScreenAudio == state.CallScreenAudioFailed
+				if !failed.Swap(isFailed) && isFailed {
+					failures.Add(1)
+				}
+			})
+			k.ctl.ToggleVideo(state.CallStreamScreen, VideoOptions{Height: 360, FPS: 30, Audio: true}, func() {
+				t.Error("audio failure reported as video failure")
+			})
+			app.Settle()
+			picked, ok := app.ScreenCapturePickOptions()
+			if !ok || !picked.Audio || picked.OnAudioError == nil {
+				t.Fatal("screen capture has no audio error handler")
+			}
+			fail := func() { picked.OnAudioError(errors.New("screen audio unavailable")) }
+			if duringSetup {
+				fail()
+			}
+			const w, h = 320, 180
+			app.EmitScreenFrame(screencapture.Frame{Pixels: make([]byte, w*h*4), Width: w, Height: h, Stride: w * 4})
+			waitFor(t, "published screen video", func() bool { return k.ctl.State().HasVideoStreams() })
+			if k.ctl.State().ScreenAudio == state.CallScreenAudioActive {
+				t.Fatal("system audio marked active before the first sample")
+			}
+			audio := screencapture.AudioFrame{SampleRate: opus.SampleRate, Channels: 2, Samples: make([]float32, 2*opus.FrameSize)}
+			app.EmitScreenAudio(audio)
+			if !duringSetup && k.ctl.State().ScreenAudio != state.CallScreenAudioActive {
+				t.Fatal("published system audio not marked active")
+			}
+			fail()
+			fail()
+			app.EmitScreenAudio(audio)
+			app.Settle()
+			st := k.ctl.State()
+			if !app.ScreenCapturing() || !st.ScreenSharing || !st.HasVideoStreams() || st.ScreenAudio != state.CallScreenAudioFailed {
+				t.Fatalf("state after audio failure: %+v", st)
+			}
+			if got := failures.Load(); got != 1 {
+				t.Fatalf("audio failures = %d, want 1", got)
+			}
+			k.ctl.StopVideo(state.CallStreamScreen)
+			waitFor(t, "screen release", func() bool { app.Settle(); return !k.ctl.State().ScreenSharing })
+			if k.ctl.State().ScreenAudio != state.CallScreenAudioOff {
+				t.Fatal("stopped screen retained audio state")
+			}
+		})
+	}
 }
 
 func TestScreenCaptureRestoreToken(t *testing.T) {
@@ -107,7 +173,7 @@ func TestCaptureCancellation(t *testing.T) {
 	if !app.CameraStreaming() {
 		t.Fatal("camera not started")
 	}
-	k.ctl.update(func(st *state.ActiveCall) { st.Phase = state.CallReconnecting })
+	k.ctl.update(k, func(st *state.ActiveCall) { st.Phase = state.CallReconnecting })
 	k.ctl.ToggleVideo(state.CallStreamCamera, VideoOptions{Device: "front", Height: 360, FPS: 30}, failed)
 	waitFor(t, "camera release", func() bool { app.Settle(); return !app.CameraStreaming() && !k.ctl.State().CameraPending })
 }

@@ -276,8 +276,8 @@ func (m *mesh) write(pkt []byte) {
 }
 
 // writeScreenAudio sends one encoded screen-share audio frame to every subscriber.
-func (m *mesh) writeScreenAudio(pkt []byte) {
-	_ = m.screenAudio.WriteSample(media.Sample{Data: pkt, Duration: frameDuration})
+func (m *mesh) writeScreenAudio(pkt []byte) error {
+	return m.screenAudio.WriteSample(media.Sample{Data: pkt, Duration: frameDuration})
 }
 
 // setScreenAudio announces whether shared system audio is active.

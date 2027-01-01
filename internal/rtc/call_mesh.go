@@ -93,7 +93,7 @@ func (k *call) directCallMode(meshActive bool) state.DirectCallMode {
 func (k *call) meshActiveChanged(active bool) {
 	k.meshActive.Store(active)
 	mode := k.directCallMode(active)
-	k.ctl.update(func(st *state.ActiveCall) {
+	k.ctl.update(k, func(st *state.ActiveCall) {
 		if st.Active() {
 			st.DirectCall = mode
 		}

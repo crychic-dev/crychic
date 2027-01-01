@@ -48,6 +48,7 @@ type videoCapture struct {
 	loss           atomic.Uint32
 	force          atomic.Bool
 	ready          bool
+	audio          state.CallScreenAudio
 }
 
 func (v *videoCapture) stopCapture() {
@@ -176,7 +177,7 @@ func (k *call) startVideo(v, prev *videoCapture, failed func()) {
 		}
 		if err != nil && !errors.Is(err, screencapture.ErrCancelled) && ctx.Err() == nil {
 			k.log().Warn().Err(err).Msg("Video capture stopped")
-			if failed != nil {
+			if failed != nil && c.current() == k {
 				failed()
 			}
 		}
@@ -192,8 +193,8 @@ func (k *call) startVideo(v, prev *videoCapture, failed func()) {
 		if kind == state.CallStreamScreen {
 			var audioCB func(screencapture.AudioFrame)
 			if options.Audio {
-				if pub, err := newScreenAudioPublisher(k, ctx); err != nil {
-					k.log().Warn().Err(err).Msg("Cannot open screen share audio encoder")
+				if pub, err := newScreenAudioPublisher(k, v); err != nil {
+					k.reportScreenAudio(v, nil, err)
 				} else {
 					screenAudio = pub
 					audioCB = pub.onFrame
@@ -208,7 +209,8 @@ func (k *call) startVideo(v, prev *videoCapture, failed func()) {
 			stop = screencapture.PickStream(cx, screencapture.PickOptions{
 				MaxWidth: maxEdge, MaxHeight: maxEdge, FPS: options.FPS,
 				Cursor: true, ExcludeSelf: true, Audio: screenAudio != nil,
-				Persist: screencapture.PersistApplication, RestoreToken: restoreToken,
+				OnAudioError: screenAudio.close,
+				Persist:      screencapture.PersistApplication, RestoreToken: restoreToken,
 				OnRestoreToken: func(tok string) { c.screenRestoreToken.Store(&tok) },
 			}, func(f screencapture.Frame) { v.offer(newBGRAFrame(f.Pixels, f.Width, f.Height, f.Stride)) }, audioCB, done)
 		} else {
@@ -269,7 +271,7 @@ func (k *call) startVideo(v, prev *videoCapture, failed func()) {
 			}
 		}
 		cancel()
-		screenAudio.close()
+		screenAudio.close(nil)
 		k.video.Lock()
 		if k.video.local[kind] == v {
 			k.video.local[kind] = nil
@@ -281,12 +283,13 @@ func (k *call) startVideo(v, prev *videoCapture, failed func()) {
 func (k *call) captureStateLocked() {
 	cam, screen := k.video.local[state.CallStreamCamera], k.video.local[state.CallStreamScreen]
 	cameraOn, sharing := cam != nil && cam.ready, screen != nil && screen.ready
-	k.ctl.update(func(st *state.ActiveCall) {
-		if k.ctl.call != k {
-			return
-		}
+	k.ctl.update(k, func(st *state.ActiveCall) {
 		st.CameraOn = cameraOn
 		st.ScreenSharing = sharing
+		st.ScreenAudio = state.CallScreenAudioOff
+		if sharing {
+			st.ScreenAudio = screen.audio
+		}
 		st.CameraPending = cam != nil && !cameraOn
 		st.ScreenPending = screen != nil && !sharing
 	})

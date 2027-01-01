@@ -8,23 +8,8 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/state"
-
 	"crychic/internal/theme"
 )
-
-func primaryDockStream(st state.ActiveCall) (state.CallStream, bool) {
-	for _, s := range st.Streams {
-		if !s.Muted && s.Kind == state.CallStreamScreen {
-			return s, true
-		}
-	}
-	for _, s := range st.Streams {
-		if !s.Muted {
-			return s, true
-		}
-	}
-	return state.CallStream{}, false
-}
 
 // callBar is the Call Dock in leftShell. On desktop/medium windows it stays
 // hidden while the room's call stage is open so there is only one control bar
@@ -139,10 +124,7 @@ func (a *App) sidebarCallDock(cx *core.Scope, failed func() bool) core.Node {
 			},
 			// Optional borderless mini stream preview when browsing another room during video/screen share.
 			core.Show{
-				When: func() bool {
-					st := a.activeCall.Get()
-					return st.Active() && st.HasVideoStreams()
-				},
+				When: func() bool { return a.callPrimaryStream.Get().ID != "" },
 				Then: func(cx *core.Scope) core.Node {
 					return core.View{
 						TestID:    "call-dock-preview",
@@ -157,10 +139,7 @@ func (a *App) sidebarCallDock(cx *core.Scope, failed func() bool) core.Node {
 						},
 						Children: []core.Node{
 							core.Dynamic(func(cx *core.Scope) core.Node {
-								if s, ok := primaryDockStream(a.activeCall.Get()); ok {
-									return a.renderCallStreamSurface(cx, s)
-								}
-								return core.View{}
+								return a.renderCallStreamSurface(cx, a.callPrimaryStream.Get())
 							}),
 						},
 					}
@@ -243,6 +222,10 @@ func (a *App) compactCallStrip(cx *core.Scope, failed func() bool) core.Node {
 						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(4), FlexShrink: core.NoShrink},
 						Children: []core.Node{
 							a.callNoticesButton(cx, "call-compact-notices"),
+							core.Show{
+								When: func() bool { return a.activeCall.Get().ScreenSharing },
+								Then: a.callStopSharingButton,
+							},
 							a.callMicButton(cx),
 							a.callLeaveIconButton(cx, "call-compact-leave"),
 						},

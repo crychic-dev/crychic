@@ -587,6 +587,104 @@ func TestCallScreenShareAutoSpotlightAndDockPreview(t *testing.T) {
 	}
 }
 
+func TestCallDockKeepsStreamSurface(t *testing.T) {
+	a, app := newCallTestApp(t, nil)
+	st := state.ActiveCall{
+		RoomID: "!other:example.org", Phase: state.CallConnected, LocalMemberID: "local", InstanceID: 1,
+		Streams: []state.CallStream{{ID: "camera", MemberID: "alice"}, {ID: "share", MemberID: "bob", Kind: state.CallStreamScreen}},
+	}
+	update := func() {
+		app.Post(func() { a.activeCall.Set(st) })
+		app.Settle()
+	}
+	update()
+	const share = "id:call-dock-preview >> id:call-stream-surface-share"
+	surface := app.Find(share)
+	st.Streams = slices.Clone(st.Streams)
+	st.Streams[1].Width, st.Streams[1].Height = 1280, 720
+	st.Speaking = map[string]bool{"alice": true}
+	st.Quality = state.CallQualityPoor
+	st.ReceiveHealth = map[string]state.CallReceiveHealth{"bob": state.CallReceiveNoPackets}
+	update()
+	app.Advance(2 * time.Second)
+	// Dynamic can reuse the native view. The placeholder's dimensions
+	// snapshot the stream at bind time, so they also catch a new binding.
+	const dimensions = share + " >> text:1280x720"
+	if app.Find(share) != surface || app.Exists(dimensions) {
+		t.Fatal("speaking, resolution or health changes rebound the preview")
+	}
+	st.InstanceID++
+	update()
+	if !app.Exists(dimensions) {
+		t.Fatal("rejoining with the same stream ID kept the old subscription")
+	}
+	app.Post(func() { a.callPinnedTile.Set("member:alice") })
+	app.Settle()
+	app.Find("id:call-dock-preview >> id:call-stream-surface-camera")
+	st.Streams = []state.CallStream{{ID: "local-screen", MemberID: "local", Kind: state.CallStreamScreen}}
+	update()
+	if app.Exists("id:call-dock-preview") {
+		t.Fatal("dock echoed the local share")
+	}
+}
+
+func TestCompactCallStopSharing(t *testing.T) {
+	a, app := newCallTestApp(t, nil)
+	app.Resize(360, 700)
+	setSharing := func(sharing bool) {
+		app.Post(func() {
+			a.activeCall.Set(state.ActiveCall{RoomID: "!other:example.org", Phase: state.CallConnected, ScreenSharing: sharing})
+		})
+		app.Settle()
+	}
+	const button = "id:call-compact-stop-sharing"
+	setSharing(false)
+	if app.Exists(button) {
+		t.Fatal("stop button shown while idle")
+	}
+	setSharing(true)
+	app.Find("id:call-bar >> label:Stop sharing")
+	app.Press(button)
+	app.Press(button)
+	app.Settle()
+	if _, picked := app.ScreenCapturePickOptions(); picked || app.ScreenCapturing() {
+		t.Fatal("repeated stop opened the screen picker")
+	}
+	setSharing(false)
+	if app.Exists(button) {
+		t.Fatal("stop button still shown after sharing ended")
+	}
+}
+
+func TestScreenAudioStatusAndFailureToast(t *testing.T) {
+	a, app := newCallTestApp(t, nil)
+	st := state.ActiveCall{
+		RoomID: "!call:example.org", Phase: state.CallConnected, ScreenSharing: true,
+		Capabilities: state.CallCapabilities{ScreenShare: true, ScreenAudio: true},
+	}
+	app.Post(func() { a.setCallPrefs(func(p *config.CallPrefs) { p.ScreenAudio = true }) })
+	update := func() {
+		app.Post(func() { a.activeCall.Set(st) })
+		app.Settle()
+	}
+	update()
+	app.Find("id:call-stage-controls >> label:System audio off")
+	st.ScreenAudio = state.CallScreenAudioActive
+	update()
+	app.Find("id:call-stage-controls >> label:Sharing system audio")
+	st.ScreenAudio = state.CallScreenAudioFailed
+	update()
+	app.Find("id:call-stage-controls >> label:System audio off")
+	const toast = "text:Could not share system audio"
+	app.Find(toast)
+	app.Advance(6 * time.Second)
+	st.Quality = state.CallQualityFair
+	update()
+	if app.Exists(toast) || !a.callPrefs.GetUntracked().ScreenAudio {
+		t.Fatal("failure toast repeated or the audio preference was lost")
+	}
+}
+
 func TestActiveCallEqualAndVideoStreams(t *testing.T) {
 	base := state.ActiveCall{
 		RoomID:       "!call:example.org",
