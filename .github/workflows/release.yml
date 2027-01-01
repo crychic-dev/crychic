@@ -11,7 +11,7 @@ jobs:
     guards:
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
               with:
                   fetch-depth: 0
                   persist-credentials: false
@@ -44,11 +44,15 @@ jobs:
             in_feed: ${{ steps.publish.outputs.offered }}
             targets: ${{ steps.targets.outputs.targets }}
         runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            id-token: write
+            attestations: write
         concurrency:
             group: update-feeds
             queue: max
         steps:
-            - uses: actions/checkout@v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
               with:
                   # git-cliff needs the full history and tags.
                   fetch-depth: 0
@@ -70,7 +74,7 @@ jobs:
                 echo "targets=$targets" >> "$GITHUB_OUTPUT"
             - run: scripts/release-notes --output notes.md
             # The Crychic GitHub App publishes the release.
-            - uses: actions/create-github-app-token@v3
+            - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3
               id: app-token
               with:
                   client-id: ${{ vars.APP_CLIENT_ID }}
@@ -90,11 +94,20 @@ jobs:
                   AWS_MAX_ATTEMPTS: 10
                   R2_ENDPOINT: ${{ vars.R2_ENDPOINT }}
                   R2_BUCKET: ${{ vars.R2_BUCKET }}
+                  ATTESTATION_SUBJECTS: ${{ runner.temp }}/attest-subjects.txt
               run: '"$(cat publisher)" publish notes.md'
+            - name: Attest release
+              uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+              with:
+                  subject-checksums: ${{ runner.temp }}/attest-subjects.txt
 
     repositories:
         needs: release
         if: needs.release.outputs.in_feed == 'true'
+        permissions:
+            contents: read
+            id-token: write
+            attestations: write
         uses: ./.github/workflows/repositories.yml
         with:
             targets: ${{ needs.release.outputs.targets }}

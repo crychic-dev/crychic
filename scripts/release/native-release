@@ -26,6 +26,10 @@ done
 : "${DEB_AMD64:?}" "${DEB_ARM64:?}" "${RPM_X86_64:?}" "${RPM_AARCH64:?}" "${PACMAN_X86_64:?}" "${PACMAN_AARCH64:?}"
 : "${IMPORT_SIGNING_KEY:?}"
 export -n XBPS_PRIVATE_KEY
+attest_out=
+if [[ -n ${ATTESTATION_SUBJECTS:-} ]]; then
+  attest_out=$(realpath -m -- "$ATTESTATION_SUBJECTS")
+fi
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 cd "$work"
@@ -229,6 +233,13 @@ publish_repo_target() {
     if [[ $repo == rpm ]]; then base+=/packages; fi
     download-manifest "$target" "$base" "${downloads[@]}" >"$repo-$target.json"
     put_to "$repo-$target.json" "$repo/$target/downloads.json"
+    if [[ -n $attest_out ]]; then
+      local entry file
+      for entry in "${downloads[@]}"; do
+        file=${entry#*=}
+        (cd "$(dirname "$file")" && sha256sum -- "$(basename "$file")")
+      done >>"attest-$repo"
+    fi
   fi
   echo "$build $identity" >"build-$repo-$target"
   put_to "build-$repo-$target" "$marker"
@@ -252,3 +263,12 @@ for pid in "${pids[@]}"; do
   wait "$pid" || status=1
 done
 ((status == 0))
+if [[ -n $attest_out ]]; then
+  shopt -s nullglob
+  attest_files=(attest-*)
+  if ((${#attest_files[@]})); then
+    LC_ALL=C sort -u -- "${attest_files[@]}" >"$attest_out"
+  else
+    : >"$attest_out"
+  fi
+fi

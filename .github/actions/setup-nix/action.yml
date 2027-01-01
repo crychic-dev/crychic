@@ -14,7 +14,7 @@ runs:
   using: composite
   steps:
     - if: inputs.reclaim-disk == 'true'
-      uses: wimpysworld/nothing-but-nix@v12
+      uses: wimpysworld/nothing-but-nix@b2574ec1cf1462bee0a34de0fb6ff11ad3c43cb2 # v12
     # The Nix daemon reads the token from here for every substitution.
     - if: inputs.attic-token != ''
       shell: bash
@@ -23,7 +23,7 @@ runs:
       run: |
         umask 077
         printf 'machine nix-cache.qaq.li\npassword %s\n' "$ATTIC_TOKEN" > "$RUNNER_TEMP/attic-netrc"
-    - uses: NixOS/nix-installer-action@v1
+    - uses: NixOS/nix-installer-action@a327cb1833c3e1477682d112e58a40b219d22b78 # v1
       with:
         extra-conf: |
           experimental-features = nix-command flakes
@@ -37,7 +37,7 @@ runs:
       run: echo "version=$(nix eval --raw .#crychic-unwrapped.version)" >> "$GITHUB_OUTPUT"
     # Pulls go through the substituter above, so an unreachable upload endpoint only skips the push.
     - if: inputs.attic-token != '' && inputs.attic-push == 'true'
-      uses: ryanccn/attic-action@v0.5.2
+      uses: ryanccn/attic-action@dc99f5eb1d5c0495aa26f7b56337b30011fa153e # v0.5.2
       with:
         endpoint: https://upload.nix-cache.qaq.li
         cache: crychic

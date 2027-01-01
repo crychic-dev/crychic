@@ -27,12 +27,12 @@ runs:
         fi
     # Each run stores its own outputs, so a later gate evaluates only commits no earlier gate did.
     - if: steps.canary.outputs.sha
-      uses: actions/cache/restore@v6
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: gate-cache/${{ steps.canary.outputs.sha }}.json
         key: gate-${{ steps.canary.outputs.sha }}-${{ hashFiles('scripts/ci/outputs.nix') }}
     - id: head
-      uses: actions/cache/restore@v6
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: gate-cache/${{ github.sha }}.json
         key: gate-${{ github.sha }}-${{ hashFiles('scripts/ci/outputs.nix') }}
@@ -43,7 +43,7 @@ runs:
         GATE_CACHE: gate-cache
       run: scripts/ci/gate
     - if: steps.head.outputs.cache-hit != 'true' && hashFiles(format('gate-cache/{0}.json', github.sha)) != ''
-      uses: actions/cache/save@v6
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: gate-cache/${{ github.sha }}.json
         key: gate-${{ github.sha }}-${{ hashFiles('scripts/ci/outputs.nix') }}

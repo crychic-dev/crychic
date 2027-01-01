@@ -26,7 +26,7 @@ jobs:
           # - system: aarch64-darwin
           #   runner: macos-15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-nix
@@ -39,7 +39,7 @@ jobs:
         run: |
           path=$(nix build --print-build-logs --no-link --print-out-paths .#crychic)
           echo "path=$path" >> "$GITHUB_OUTPUT"
-      - uses: cachix/cachix-action@v18
+      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18
         if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
         with:
           name: crychic
