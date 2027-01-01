@@ -28,53 +28,55 @@ type settingsProfile struct {
 	app *App
 	cx  *core.Scope
 
-	editingName      *core.Signal[bool]
-	displayNameInput *core.Signal[string]
-	savingName       *core.Signal[bool]
-	statusInput      *core.Signal[string]
-	savingStatus     *core.Signal[bool]
-	timeZoneInput    *core.Signal[string]
-	savingTimeZone   *core.Signal[bool]
-	timeZoneErr      *core.Signal[string]
-	timeZoneDirty    bool
-	timeZoneRefresh  *scopedOp
-	bioInput         *core.Signal[mxrich.Draft]
-	savingBio        *core.Signal[bool]
-	bioErr           *core.Signal[string]
-	bioDirty         bool
-	bioRefresh       *scopedOp
-	pronounsInput    *core.Signal[string]
-	savingPronouns   *core.Signal[bool]
-	pronounsErr      *core.Signal[string]
-	pronounsDirty    bool
-	pronounsRefresh  *scopedOp
-	uploadingAvatar  *core.Signal[bool]
-	uploadingBanner  *core.Signal[bool]
+	editingName        *core.Signal[bool]
+	displayNameInput   *core.Signal[string]
+	savingName         *core.Signal[bool]
+	statusInput        *core.Signal[string]
+	savingStatus       *core.Signal[bool]
+	timeZoneInput      *core.Signal[string]
+	savingTimeZone     *core.Signal[bool]
+	timeZoneErr        *core.Signal[string]
+	timeZoneMenuReopen *core.Signal[uint64]
+	timeZoneDirty      bool
+	timeZoneRefresh    *scopedOp
+	bioInput           *core.Signal[mxrich.Draft]
+	savingBio          *core.Signal[bool]
+	bioErr             *core.Signal[string]
+	bioDirty           bool
+	bioRefresh         *scopedOp
+	pronounsInput      *core.Signal[string]
+	savingPronouns     *core.Signal[bool]
+	pronounsErr        *core.Signal[string]
+	pronounsDirty      bool
+	pronounsRefresh    *scopedOp
+	uploadingAvatar    *core.Signal[bool]
+	uploadingBanner    *core.Signal[bool]
 }
 
 func newSettingsProfile(cx *core.Scope, a *App) settingsProfile {
 	return settingsProfile{
-		app:              a,
-		cx:               cx,
-		editingName:      core.NewSignal(cx, false),
-		displayNameInput: core.NewSignal(cx, ""),
-		savingName:       core.NewSignal(cx, false),
-		statusInput:      core.NewSignal(cx, ""),
-		savingStatus:     core.NewSignal(cx, false),
-		timeZoneInput:    core.NewSignal(cx, ""),
-		savingTimeZone:   core.NewSignal(cx, false),
-		timeZoneErr:      core.NewSignal(cx, ""),
-		timeZoneRefresh:  newScopedOp(cx),
-		bioInput:         core.NewSignal(cx, mxrich.Draft{}),
-		savingBio:        core.NewSignal(cx, false),
-		bioErr:           core.NewSignal(cx, ""),
-		bioRefresh:       newScopedOp(cx),
-		pronounsInput:    core.NewSignal(cx, ""),
-		savingPronouns:   core.NewSignal(cx, false),
-		pronounsErr:      core.NewSignal(cx, ""),
-		pronounsRefresh:  newScopedOp(cx),
-		uploadingAvatar:  core.NewSignal(cx, false),
-		uploadingBanner:  core.NewSignal(cx, false),
+		app:                a,
+		cx:                 cx,
+		editingName:        core.NewSignal(cx, false),
+		displayNameInput:   core.NewSignal(cx, ""),
+		savingName:         core.NewSignal(cx, false),
+		statusInput:        core.NewSignal(cx, ""),
+		savingStatus:       core.NewSignal(cx, false),
+		timeZoneInput:      core.NewSignal(cx, ""),
+		savingTimeZone:     core.NewSignal(cx, false),
+		timeZoneErr:        core.NewSignal(cx, ""),
+		timeZoneMenuReopen: core.NewSignal(cx, uint64(0)),
+		timeZoneRefresh:    newScopedOp(cx),
+		bioInput:           core.NewSignal(cx, mxrich.Draft{}),
+		savingBio:          core.NewSignal(cx, false),
+		bioErr:             core.NewSignal(cx, ""),
+		bioRefresh:         newScopedOp(cx),
+		pronounsInput:      core.NewSignal(cx, ""),
+		savingPronouns:     core.NewSignal(cx, false),
+		pronounsErr:        core.NewSignal(cx, ""),
+		pronounsRefresh:    newScopedOp(cx),
+		uploadingAvatar:    core.NewSignal(cx, false),
+		uploadingBanner:    core.NewSignal(cx, false),
 	}
 }
 
@@ -320,6 +322,10 @@ func (s *settingsProfile) saveTimeZone(raw string) {
 	if next != "" {
 		if _, ok := matrix.ParseTimeZone(next); !ok {
 			s.timeZoneErr.Set(locales.ErrInvalidTimeZone(s.cx))
+			res := matrix.SearchTimeZonesRich(next, s.app.now(), 1)
+			if len(res.Options) > 0 || res.EmptyNote != matrix.TimeZoneNoteNone {
+				s.timeZoneMenuReopen.Set(s.timeZoneMenuReopen.GetUntracked() + 1)
+			}
 			return
 		}
 	}

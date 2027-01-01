@@ -334,3 +334,162 @@ func TestSettingsTimeZoneAutocomplete(t *testing.T) {
 		t.Fatal("expected completion popup closed after clicking option")
 	}
 }
+
+func TestSettingsTimeZoneComboboxBrowseAndFoolproofing(t *testing.T) {
+	st := loggedInStoreForI18nTest()
+	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
+	a.nowFn = func() time.Time { return time.Date(2026, 1, 15, 12, 0, 0, 0, time.UTC) }
+	a.detectSystemTimeZoneFn = func() string { return "Europe/Berlin" }
+	a.serverCapsFn = func() matrix.ServerCapabilities {
+		return matrix.ServerCapabilities{Loaded: true, CanSetDisplayName: true, CanSetAvatar: true, CanSetTimeZone: true}
+	}
+	var saved []string
+	a.setOwnTimeZoneFn = func(_ context.Context, tz string) error {
+		saved = append(saved, tz)
+		st.WithLock(func(s *state.Store) { s.Account.TimeZone = tz })
+		a.NotifyStateChanged()
+		return nil
+	}
+
+	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680), nsgotest.Environment(core.Environment{Locale: "zh-Hans"}))
+	a.openSettingsTab("profile")
+	app.Advance(0)
+
+	// 1. Toggle button opens browse menu with region tabs and system TZ pinned first.
+	app.Press("id:settings-timezone-menu-toggle")
+	app.Advance(0)
+	app.Find("id:settings-timezone-suggest")
+	app.Find("id:settings-timezone-regions")
+	app.Find("id:settings-timezone-browse-list")
+	app.Find("id:settings-timezone-suggest >> role:option Europe/Berlin")
+
+	// Switching region tab to Asia shows Asian zones; clicking one fills input and closes menu.
+	app.Press("id:settings-timezone-region-Asia")
+	app.Advance(0)
+	app.Find("id:settings-timezone-suggest >> role:option Asia/Aden")
+
+	// Pressing toggle again closes the open menu cleanly.
+	app.Press("id:settings-timezone-menu-toggle")
+	app.Advance(0)
+	if len(app.Query("id:settings-timezone-suggest")) > 0 {
+		t.Fatal("expected browse menu closed after pressing toggle again")
+	}
+
+	// 2. Typing "Beijing" suggests Asia/Shanghai with the Beijing easter egg in zh-Hans.
+	app.Type("id:settings-timezone-input", "Beijing")
+	app.Advance(0)
+	app.Find("id:settings-timezone-suggest >> role:option Asia/Shanghai")
+	app.Find("id:settings-timezone-suggest >> text:京爷您吉祥！IANA 规范时区请用 Asia/Shanghai。")
+
+	// Dismissing menu and directly clicking Save on "Beijing" does not send network request,
+	// shows inline error with zero layout shift, and reopens the suggestion menu.
+	belowBefore := app.Find("text:在线状态").WindowFrame()
+	app.Key("escape")
+	app.Advance(0)
+	if len(app.Query("id:settings-timezone-suggest")) > 0 {
+		t.Fatal("expected popup dismissed on Escape")
+	}
+	app.Press("label:保存时区")
+	app.Advance(0)
+	if len(saved) != 0 {
+		t.Fatalf("submitting Beijing should not save without confirmation, got %v", saved)
+	}
+	app.Find("id:settings-timezone-error")
+	app.Find("id:settings-timezone-suggest >> role:option Asia/Shanghai")
+	belowAfter := app.Find("text:在线状态").WindowFrame()
+	if belowBefore.Origin.Y != belowAfter.Origin.Y {
+		t.Fatalf("layout shifted on Beijing submit error: before=%.1f after=%.1f", belowBefore.Origin.Y, belowAfter.Origin.Y)
+	}
+
+	// Pressing Enter accepts Asia/Shanghai into the input and clears the error.
+	app.Key("enter")
+	app.Advance(0)
+	if got := app.Find("id:settings-timezone-input").Text; got != "Asia/Shanghai" {
+		t.Fatalf("input after accepting Beijing suggestion = %q, want Asia/Shanghai", got)
+	}
+	if len(app.Query("id:settings-timezone-error")) > 0 {
+		t.Fatal("expected error cleared after accepting suggestion")
+	}
+
+	// 3. Lowercase canonical input ("asia/tokyo") keeps completion open for case canonicalization.
+	app.Key("ctrl+a")
+	app.Type("id:settings-timezone-input", "asia/tokyo")
+	app.Advance(0)
+	app.Find("id:settings-timezone-suggest >> role:option Asia/Tokyo")
+
+	// 4. Mars shows empty-state banter with no selectable option; Escape closes it.
+	app.Key("ctrl+a")
+	app.Type("id:settings-timezone-input", "Mars")
+	app.Advance(0)
+	app.Find("id:settings-timezone-empty-note")
+	app.Find("id:settings-timezone-suggest >> text:火星时间还没接入联邦，先选个地球时区吧。")
+	app.Key("escape")
+	app.Advance(0)
+	if len(app.Query("id:settings-timezone-suggest")) > 0 {
+		t.Fatal("expected Mars note closed on Escape")
+	}
+
+	// 5. Crychic easter egg suggests Asia/Tokyo.
+	app.Key("ctrl+a")
+	app.Type("id:settings-timezone-input", "Crychic")
+	app.Advance(0)
+	app.Find("id:settings-timezone-suggest >> role:option Asia/Tokyo")
+	app.Find("id:settings-timezone-suggest >> text:一辈子组乐队的时区（东京）。")
+
+	// 6. Etc/GMT+8 lifts the shared POSIX sign warning once above the options
+	// instead of repeating it on every row, and shows both UTC-8 and UTC+8 options.
+	app.Key("ctrl+a")
+	app.Type("id:settings-timezone-input", "Etc/GMT+8")
+	app.Advance(0)
+	banner := app.Find("id:settings-timezone-banner-note")
+	if banner.Text != "POSIX 符号是反的，Etc/GMT+8 实际是 UTC-8。" {
+		t.Fatalf("Etc/GMT+8 banner = %q", banner.Text)
+	}
+	if got := len(app.Query("id:settings-timezone-suggest >> text:POSIX 符号是反的，Etc/GMT+8 实际是 UTC-8。")); got != 1 {
+		t.Fatalf("expected shared POSIX warning rendered once, got %d", got)
+	}
+	app.Find("id:settings-timezone-suggest >> role:option America/Los_Angeles")
+	app.Find("id:settings-timezone-suggest >> role:option Asia/Shanghai")
+
+	// 7. Ambiguous CST lists all three regional candidates with full names.
+	app.Key("ctrl+a")
+	app.Type("id:settings-timezone-input", "CST")
+	app.Advance(0)
+	app.Find("id:settings-timezone-suggest >> role:option Asia/Shanghai")
+	app.Find("id:settings-timezone-suggest >> role:option America/Chicago")
+	app.Find("id:settings-timezone-suggest >> role:option America/Havana")
+
+	// 8. Pressing outside the popup and anchor row dismisses the menu.
+	app.Press("text:在线状态")
+	app.Advance(0)
+	if len(app.Query("id:settings-timezone-suggest")) > 0 {
+		t.Fatal("expected popup closed after pressing outside")
+	}
+}
+
+func TestSettingsTimeZoneComboboxNarrowViewport(t *testing.T) {
+	st := loggedInStoreForI18nTest()
+	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
+	a.nowFn = func() time.Time { return time.Date(2026, 1, 15, 12, 0, 0, 0, time.UTC) }
+	a.detectSystemTimeZoneFn = func() string { return "Europe/Berlin" }
+	a.serverCapsFn = func() matrix.ServerCapabilities {
+		return matrix.ServerCapabilities{Loaded: true, CanSetDisplayName: true, CanSetAvatar: true, CanSetTimeZone: true}
+	}
+
+	app := nsgotest.Start(t, a.Root, nsgotest.Size(380, 700), nsgotest.Environment(core.Environment{Locale: "en-US"}))
+	a.openSettingsTab("profile")
+	app.Advance(0)
+
+	// Narrow viewport omits inline system-TZ button to preserve input width,
+	// while keeping it pinned inside the combobox browse menu.
+	if len(app.Query("label:Use system time zone (Europe/Berlin)")) != 0 {
+		t.Fatal("expected inline system timezone button omitted on narrow viewport")
+	}
+	app.Press("id:settings-timezone-menu-toggle")
+	app.Advance(0)
+	popup := app.Find("id:settings-timezone-suggest")
+	if popup.Frame.Size.Width > 380-24+0.5 {
+		t.Fatalf("narrow popup width = %.1f, exceeds clamped viewport width", popup.Frame.Size.Width)
+	}
+	app.Find("id:settings-timezone-suggest >> role:option Europe/Berlin")
+}
