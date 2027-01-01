@@ -48,7 +48,6 @@ install -m644 "$PACMAN_X86_64" "arch/x86_64/crychic-$ARCH_VERSION-1-x86_64.pkg.t
 install -m644 "$PACMAN_AARCH64" "arch/aarch64/crychic-$ARCH_VERSION-1-aarch64.pkg.tar.zst"
 mkdir scoop slackware xbps
 cp "$REPOSITORIES/crychic.json" scoop/
-if [[ $branch == canary ]]; then cp "$REPOSITORIES"/*.exe scoop/; fi
 cp "$REPOSITORIES"/*.xbps xbps/
 cp "$REPOSITORIES"/*.txz slackware/
 if [[ -n ${XBPS_PRIVATE_KEY:-} ]]; then
@@ -184,9 +183,6 @@ publish_repo_target() {
   fi
   # Upload packages and metadata first so indexes never point to missing files.
   if [[ $repo == scoop ]]; then
-    if [[ $branch == canary ]]; then
-      for file in scoop/*.exe; do put_to "$file" "scoop/$target/${file#scoop/}"; done
-    fi
     put_to scoop/crychic.json "scoop/$target/crychic.json"
   elif [[ $repo == slackware ]]; then
     for file in slackware/GPG-KEY slackware/*.txz* slackware/*.txt slackware/PACKAGES.TXT slackware/CHECKSUMS.md5{.asc,}; do

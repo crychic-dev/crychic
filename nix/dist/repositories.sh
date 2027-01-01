@@ -5,9 +5,7 @@ cd "$out" || exit
 repo=https://github.com/crychic-dev/crychic
 url=$repo/releases/download/v$version/crychic-$version
 if [[ -n $canary ]]; then
-  url=https://updates.crychic.moe/scoop/canary/crychic-$version
-  cp "$win64" "crychic-$version-windows-x86_64-setup.exe"
-  cp "$winArm" "crychic-$version-windows-aarch64-setup.exe"
+  url=https://updates.crychic.moe/canary/$version/crychic-$version
 fi
 sha() { sha256sum "$1" | cut -d' ' -f1; }
 

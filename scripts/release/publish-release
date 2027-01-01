@@ -138,42 +138,30 @@ for target in "${promoted_feeds[@]}"; do
   aws_r2 s3 cp --only-show-errors --cache-control 'public, max-age=60' "$work/feed-$target.yaml" "$bucket/$target.yaml"
 done
 
-# Drop this channel's builds that no feed lists once they expired. Beta and stable share pkg/ and may be promoted downstream.
-listed=$(yq '(.releases // [.]) | .[].version' "$work/feed.yaml")
-grep -qxF -- "$version" <<<"$listed"
-downstream=()
-case $feed in
-release) downstream=(beta canary) ;;
-beta) downstream=(canary) ;;
-esac
-for other in "${downstream[@]}"; do
-  other_feed=$work/feed-$other.yaml
-  if [[ ! -f $other_feed ]]; then
-    if aws_r2 s3 cp --only-show-errors "$bucket/$other.yaml" "$work/live-$other.yaml" 2>/dev/null; then
-      other_feed=$work/live-$other.yaml
-    else
-      continue
-    fi
-  fi
-  listed+=$'\n'$(yq '(.releases // [.]) | .[].version' "$other_feed")
-done
+# Drop superseded builds. Only R2 has canary builds, so those the feed lists stay. The updater and
+# Homebrew fall back to GitHub for the others, so pkg/ keeps the newest stable and the newest beta.
 aws_r2 s3api list-objects-v2 --bucket "$R2_BUCKET" --prefix "$prefix/" \
   --query 'Contents[].[LastModified,Key]' --output text |
   while IFS=$'\t' read -r time key; do
     [[ $key == "$prefix"/*/* ]] || continue
     old=${key#"$prefix"/}
-    old=${old%%/*}
+    printf '%s\t%s\n' "$time" "${old%%/*}"
+  done >"$work/builds"
+if [[ $feed == canary ]]; then
+  yq '(.releases // [.]) | .[].version' "$work/feed.yaml" >"$work/kept"
+  grep -qxF -- "$version" "$work/kept"
+  expired-builds <"$work/builds" >"$work/superseded"
+else
+  echo "$dir" >"$work/kept"
+  cut -f2 "$work/builds" | sort -u | while read -r old; do
     case $feed:$old in
-    canary:*) ;;
-    release:v*-beta.*) continue ;;
-    beta:v*-beta.* | release:v*) ;;
-    *) continue ;;
+    release:v*-beta.*) ;;
+    beta:v*-beta.* | release:v*) echo "$old" ;;
     esac
-    printf '%s\t%s\n' "$time" "$old"
-  done | expired-builds | while read -r old; do
-    listed_as=$old
-    if [[ $feed != canary ]]; then listed_as=${old#v}; fi
-    if ! grep -qxF -- "$listed_as" <<<"$listed"; then
-      aws_r2 s3 rm --recursive --only-show-errors "$bucket/$prefix/$old/"
-    fi
-  done
+  done >"$work/superseded"
+fi
+while read -r old; do
+  if ! grep -qxF -- "$old" "$work/kept"; then
+    aws_r2 s3 rm --recursive --only-show-errors "$bucket/$prefix/$old/"
+  fi
+done <"$work/superseded"
