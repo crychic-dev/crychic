@@ -170,7 +170,13 @@ func (a *App) deviceDetailsGroups(cx *core.Scope, dev matrix.OwnDeviceInfo) []co
 	}
 	if len(actions) > 0 {
 		groups = append(groups, core.View{
-			Style:    core.Style{Direction: core.Row, JustifyContent: core.JustifyCenter, Gap: kit.Pt(cx, 12)},
+			Style: core.Style{
+				Direction:      core.Row,
+				Wrap:           core.Wrap,
+				JustifyContent: core.JustifyCenter,
+				ColumnGap:      kit.Pt(cx, 12),
+				RowGap:         kit.Pt(cx, 8),
+			},
 			Children: actions,
 		})
 	}

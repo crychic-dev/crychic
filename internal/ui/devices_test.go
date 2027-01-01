@@ -12,6 +12,7 @@ import (
 
 	"crychic/internal/matrix/uia"
 
+	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"maunium.net/go/mautrix/id"
 
@@ -258,6 +259,77 @@ func TestDeviceSignOutOpensAccountManagement(t *testing.T) {
 	if !slices.Equal(app.OpenedURLs, want) {
 		t.Fatalf("opened = %v", app.OpenedURLs)
 	}
+}
+
+func TestDeviceDetailsActionsFitOnNarrowAndroidPhone(t *testing.T) {
+	st := state.NewStore()
+	st.WithLock(func(s *state.Store) {
+		s.Account = state.AccountState{Initialized: true, LoggedIn: true, Verified: true, UserID: "@alice:example.org", SyncStatus: "ok"}
+	})
+	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
+	a.nowFn = func() time.Time { return devicesTestNow }
+	a.getOwnDevicesFn = func(context.Context) ([]matrix.OwnDeviceInfo, error) { return devicesTestList(), nil }
+	a.accountManagementFn = func(context.Context) (*matrix.AccountManagement, error) { return nil, nil }
+	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US"}
+	app := nsgotest.Start(t, a.Root, nsgotest.Size(360, 800), nsgotest.Environment(env))
+	app.Advance(0)
+	a.openSettingsTab("devices")
+	app.Settle()
+
+	app.Press("label:Phone")
+	app.Settle()
+
+	signOutView := app.Find("id:device-sign-out")
+	dialog := enclosingDialogBounds(t, signOutView)
+	verify := app.Find("role:button Verify Device").WindowFrame()
+	signOut := signOutView.WindowFrame()
+	inset := a.uiPt(20)
+
+	for _, tc := range []struct {
+		name  string
+		frame core.Bounds
+	}{
+		{"Verify Device", verify},
+		{"Sign Out", signOut},
+	} {
+		if tc.frame.Origin.X < dialog.Origin.X+inset || tc.frame.Origin.X+tc.frame.Size.Width > dialog.Origin.X+dialog.Size.Width-inset {
+			t.Fatalf("%s frame %+v overflows dialog content area (dialog=%+v inset=%v)", tc.name, tc.frame, dialog, inset)
+		}
+	}
+	if signOut.Origin.Y < verify.Origin.Y+verify.Size.Height {
+		t.Fatalf("expected Sign Out (%+v) to wrap below Verify Device (%+v) on 360dp Android", signOut, verify)
+	}
+}
+
+func TestDeviceDetailsActionsStaySideBySideOnDesktop(t *testing.T) {
+	_, app := newDevicesTestApp(t)
+	app.Press("label:Phone")
+	app.Settle()
+
+	signOutView := app.Find("id:device-sign-out")
+	dialog := enclosingDialogBounds(t, signOutView)
+	verify := app.Find("role:button Verify Device").WindowFrame()
+	signOut := signOutView.WindowFrame()
+	if verify.Origin.Y != signOut.Origin.Y {
+		t.Fatalf("expected side-by-side buttons on desktop: verify=%+v signOut=%+v", verify, signOut)
+	}
+	if signOut.Origin.X < verify.Origin.X+verify.Size.Width {
+		t.Fatalf("buttons overlap on desktop: verify=%+v signOut=%+v", verify, signOut)
+	}
+	if verify.Origin.X < dialog.Origin.X || signOut.Origin.X+signOut.Size.Width > dialog.Origin.X+dialog.Size.Width {
+		t.Fatalf("buttons overflow desktop dialog: verify=%+v signOut=%+v dialog=%+v", verify, signOut, dialog)
+	}
+}
+
+func enclosingDialogBounds(t *testing.T, v *nsgotest.View) core.Bounds {
+	t.Helper()
+	for cur := v.Parent; cur != nil; cur = cur.Parent {
+		if cur.Props.Role == core.RoleDialog {
+			return cur.WindowFrame()
+		}
+	}
+	t.Fatal("no enclosing dialog found")
+	return core.Bounds{}
 }
 
 func TestDeviceSignOutHiddenWhenUnknown(t *testing.T) {

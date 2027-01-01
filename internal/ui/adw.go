@@ -200,7 +200,7 @@ func (a *App) adwPillButtonBusy(cx *core.Scope, label func() string, kind adwBut
 		Variant:   kind.variant(),
 		Size:      nsui.SizeLarge,
 		Busy:      busy,
-		Style:     core.Style{MinHeight: core.Pt(kit.Pt(cx, 38)), MinWidth: core.Pt(kit.Pt(cx, 140)), CornerRadius: kit.Pt(cx, nsui.RadiusFull), Cursor: core.CursorPointer, Disabled: &core.Style{Cursor: core.CursorDefault}},
+		Style:     core.Style{MinHeight: core.Pt(kit.Pt(cx, 38)), MinWidth: core.Pt(kit.Pt(cx, 140)), MaxWidth: core.Pct(100), CornerRadius: kit.Pt(cx, nsui.RadiusFull), Cursor: core.CursorPointer, Disabled: &core.Style{Cursor: core.CursorDefault}},
 		OnPress:   onPress,
 	}
 }
