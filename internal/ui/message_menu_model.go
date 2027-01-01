@@ -163,18 +163,19 @@ type messageMenuTarget struct {
 	Kind    messageMenuTargetKind
 	Message func() *state.Message
 	// Only media actions use this projection. Event actions always address Message.
-	Media             func() attachment
-	InThread          bool
-	SelectedText      func() string
-	HoveredLink       func() string
-	ActiveReplacement func() (messageTranslation, bool)
-	OpenLightbox      func()
-	StickerDetails    func() matrix.ReactionDetails
-	ReplyTargetFull   func() bool
-	ReplyFromEventID  func() id.EventID
-	OnJumpToMessage   func(*core.Scope)
-	NoLongPress       bool
-	Opener            *messageMenuOpener
+	Media               func() attachment
+	InThread            bool
+	SelectedText        func() string
+	OnTranslateSelected func(*core.Scope, string)
+	HoveredLink         func() string
+	ActiveReplacement   func() (messageTranslation, bool)
+	OpenLightbox        func()
+	StickerDetails      func() matrix.ReactionDetails
+	ReplyTargetFull     func() bool
+	ReplyFromEventID    func() id.EventID
+	OnJumpToMessage     func(*core.Scope)
+	NoLongPress         bool
+	Opener              *messageMenuOpener
 }
 
 // Build on popup mount, tracking changes to the target and its send state.
@@ -222,7 +223,7 @@ func (a *App) buildMessageMenuSections(target messageMenuTarget) []messageMenuSe
 	}
 	if !snippet {
 		content = append(content, menuItemEntry(a.messageTranscriptionAction(target.Message)))
-		content = append(content, menuItemEntry(a.messageTranslationAction(target.Message)))
+		content = append(content, menuItemEntry(a.messageTranslationAction(target)))
 	}
 	content = append(content, a.moreMenuEntry(target))
 	return append(sections,

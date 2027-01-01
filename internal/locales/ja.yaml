@@ -2775,6 +2775,7 @@ stickerIncomingPreview: "取り込む画像：{name}"
 translationTitle: 翻訳
 translationStatusOff: オフ
 translationTranslate: 翻訳
+translationTranslateSelected: 選択したテキストを翻訳
 translationHide: 翻訳を非表示
 translationShowOriginal: 原文を表示
 translationShowTranslation: 翻訳を表示
