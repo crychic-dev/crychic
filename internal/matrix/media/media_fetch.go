@@ -88,13 +88,19 @@ func (m *Manager) RetryAfter(ref Ref) (time.Duration, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	fail, ok := m.failed[req.memKey]
-	if hasFB {
-		if fallback, failed := m.failed[fb.memKey]; failed {
-			fail, ok = fallback, true
-		}
-	}
 	if !ok {
 		return 0, false
+	}
+	if hasFB {
+		// Recovery can unblock either the thumbnail or the original. Fetch
+		// still checks each request's own backoff before using the network.
+		fallback, failed := m.failed[fb.memKey]
+		if !failed {
+			return 0, false
+		}
+		if fallback.retryable && (!fail.retryable || fallback.retryAfter.Before(fail.retryAfter)) {
+			fail = fallback
+		}
 	}
 	return max(time.Duration(0), time.Until(fail.retryAfter)), fail.retryable
 }

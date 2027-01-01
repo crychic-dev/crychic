@@ -127,7 +127,7 @@ func TestDownloadToFileRetriesAfterTokenRefreshOn401(t *testing.T) {
 	}
 }
 
-func TestFetchEncryptedInlineFallsBackToFullImageWhenThumbFails(t *testing.T) {
+func TestFetchEncryptedInlineRetriesFullImageWhenThumbFails(t *testing.T) {
 	t.Parallel()
 	pngBytes := encodeTestPNG(t, 4, 4)
 	cipher := bytes.Clone(pngBytes)
@@ -146,9 +146,15 @@ func TestFetchEncryptedInlineFallsBackToFullImageWhenThumbFails(t *testing.T) {
 	}
 	thumbFile := &event.EncryptedFileInfo{EncryptedFile: *enc, URL: thumbMXC}
 
+	var thumbs, originals atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasSuffix(r.URL.Path, "/thumb") {
+			thumbs.Add(1)
 			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		if originals.Add(1) == 1 {
+			w.WriteHeader(http.StatusBadGateway)
 			return
 		}
 		w.Header().Set("Content-Type", "application/octet-stream")
@@ -170,7 +176,20 @@ func TestFetchEncryptedInlineFallsBackToFullImageWhenThumbFails(t *testing.T) {
 		ThumbFile: thumbFile,
 		ThumbMIME: "image/jpeg",
 	}
-	mi, err := mm.Fetch(context.Background(), ref)
+	if _, err := mm.Fetch(t.Context(), ref); err == nil {
+		t.Fatal("expected missing thumbnail and unavailable original")
+	}
+	if delay, retry := mm.RetryAfter(ref); !retry || delay <= 0 {
+		t.Fatalf("original retry = (%v, %v)", delay, retry)
+	}
+	mm.ClearTransientFailures()
+	if delay, _ := mm.RetryAfter(ref); delay != 0 {
+		t.Fatalf("missing thumbnail blocked recovered original for %v", delay)
+	}
+	mi, err := mm.Fetch(t.Context(), ref)
+	if thumbs.Load() != 1 || originals.Load() != 2 {
+		t.Fatalf("requests: thumbnail %d, original %d", thumbs.Load(), originals.Load())
+	}
 	if err != nil {
 		t.Fatalf("Fetch with failing thumb failed: %v", err)
 	}
