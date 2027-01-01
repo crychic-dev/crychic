@@ -38,13 +38,11 @@ type messageSelection struct {
 	on   *core.Signal[bool]
 	drag DragSelectController[id.EventID]
 
-	touch          selectionTouchState
-	holdTimer      *scopeTimer
-	claimedHoldID  int
-	hasClaimedHold bool
-	textTouchID    int
-	hasTextTouch   bool
-	activeTextRef  *core.Ref
+	touch         selectionTouchState
+	holdTimer     *scopeTimer
+	textTouchID   int
+	hasTextTouch  bool
+	activeTextRef *core.Ref
 }
 
 func newMessageSelection(cx *core.Scope) messageSelection {
@@ -159,20 +157,6 @@ func (s *messageSelection) scrollStep(gen uint64) (core.Points, bool) {
 
 func (s *messageSelection) stopScroll() { s.drag.stopScroll() }
 
-func (s *messageSelection) claimTouchHold(fingerID int) {
-	s.claimedHoldID = fingerID
-	s.hasClaimedHold = true
-}
-
-func (s *messageSelection) takeClaimedHold(fingerID int) bool {
-	if !s.hasClaimedHold {
-		return false
-	}
-	matched := s.claimedHoldID == fingerID
-	s.hasClaimedHold = false
-	return matched
-}
-
 func (s *messageSelection) markTextTouch(fingerID int) {
 	s.textTouchID = fingerID
 	s.hasTextTouch = true
@@ -210,6 +194,5 @@ func (s *messageSelection) cancelHold() {
 func (s *messageSelection) resetTouch() {
 	s.cancelHold()
 	s.touch = selectionTouchState{}
-	s.hasClaimedHold = false
 	s.hasTextTouch = false
 }

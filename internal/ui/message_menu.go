@@ -293,12 +293,12 @@ func (a *App) adwMessageContextMenu(
 	)
 	normalItems = append(normalItems, items...)
 
-	menuTrigger := trigger
+	menuStyle := style
 	if !noLongPress {
-		menuTrigger = a.claimContextMenuTouchHold(trigger)
+		menuStyle = core.Style{Width: core.Pct(100)}
 	}
 
-	return core.Group{
+	menu := core.Group{
 		base.ContextMenu{
 			Open:                menuOpen.Get,
 			NoLongPress:         noLongPress,
@@ -327,7 +327,7 @@ func (a *App) adwMessageContextMenu(
 					onOpenChange(open, r)
 				}
 			},
-			Style:         style,
+			Style:         menuStyle,
 			Offset:        uiPt(4),
 			Margin:        uiPt(8),
 			StartingStyle: menuEnterStyle(motionFromAbove),
@@ -350,7 +350,7 @@ func (a *App) adwMessageContextMenu(
 					Transition:   motionTransitionPopover(),
 				}
 			},
-			Trigger: menuTrigger,
+			Trigger: trigger,
 			Children: []core.Node{
 				core.Show{
 					When: selectionMenu.Get,
@@ -478,6 +478,10 @@ func (a *App) adwMessageContextMenu(
 			},
 		},
 	}
+	if !noLongPress {
+		return a.isolateContextMenuTouchHold(cx, style, menu)
+	}
+	return menu
 }
 
 func (a *App) renderMessageMenuAction(cx *core.Scope, action messageMenuAction) core.Node {
@@ -922,7 +926,7 @@ func (a *App) adwReactionPillContextMenu(
 			},
 			OnContextMenu: func(core.ContextMenuEvent) { openMenu() },
 			OnTouch: func(e core.TouchEvent) {
-				a.suppressSelectionTouchHold(e)
+				a.stopSelectionTouchHold(e)
 				if len(e.Touches) == 0 {
 					hold.Cancel()
 					return

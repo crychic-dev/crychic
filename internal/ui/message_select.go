@@ -154,39 +154,32 @@ const (
 	mouseSelectSlopSquared = core.Points(36) // 6pt
 )
 
-// suppressSelectionTouchHold marks a touch sequence as owned by a nested
-// long-press control (reaction pill, reply snippet, user pill) so the timeline
-// does not also arm its message-selection hold timer.
-func (a *App) suppressSelectionTouchHold(e core.TouchEvent) {
+// stopSelectionTouchHold stops TouchStart bubbling from nested long-press
+// controls (reaction pills, reply snippets, user/room pills) so the timeline
+// does not also arm message selection.
+func (a *App) stopSelectionTouchHold(e core.TouchEvent) {
 	if e.Phase != core.TouchStart || len(e.Touches) == 0 || a.hasSelectedMessagesUntracked() {
 		return
 	}
 	if e.Touches[0].Pointer == core.PointerTouch {
-		a.selection.claimTouchHold(e.Touches[0].ID)
+		e.StopPropagation()
 	}
 }
 
-// claimContextMenuTouchHold attaches suppressSelectionTouchHold to a
-// base.ContextMenu trigger that enables touch long-press (non-desktop only,
-// matching base.ContextMenu's own guard).
-func (a *App) claimContextMenuTouchHold(trigger core.Node) core.Node {
-	v, ok := trigger.(core.View)
-	if !ok {
-		return trigger
+// isolateContextMenuTouchHold wraps a nested base.ContextMenu so its touch
+// long-press stops bubbling to the enclosing timeline after the menu's own
+// touch hold handler has armed.
+func (a *App) isolateContextMenuTouchHold(cx *core.Scope, style core.Style, menu core.Node) core.Node {
+	return core.View{
+		Style:        style,
+		TouchPassive: true,
+		OnTouch: func(e core.TouchEvent) {
+			if !core.Untracked(cx, cx.Env().Desktop) {
+				a.stopSelectionTouchHold(e)
+			}
+		},
+		Children: []core.Node{menu},
 	}
-	prev := v.OnTouch
-	if prev == nil {
-		v.TouchPassive = true
-	}
-	v.OnTouch = func(e core.TouchEvent) {
-		if rcx := a.chatRootScope(); rcx == nil || !core.Untracked(rcx, rcx.Env().Desktop) {
-			a.suppressSelectionTouchHold(e)
-		}
-		if prev != nil {
-			prev(e)
-		}
-	}
-	return v
 }
 
 // markSelectableTextTouch records that a pointer sequence began inside
@@ -225,7 +218,6 @@ func (a *App) handleTimelineTouch(cx *core.Scope, e core.TouchEvent) {
 		return
 	}
 	if e.Phase == core.TouchStart {
-		claimedHold := s.takeClaimedHold(e.Touches[0].ID)
 		onText := s.takeTextTouch(e.Touches[0].ID)
 		if s.dragging() {
 			a.endSelectionDrag()
@@ -264,7 +256,7 @@ func (a *App) handleTimelineTouch(cx *core.Scope, e core.TouchEvent) {
 			noDrag:      progScroll,
 			lastPageY:   t.PagePosition.Y,
 		}
-		if isTouch && !claimedHold && !progScroll && !(wasSel && onText) {
+		if isTouch && !progScroll && !(wasSel && onText) {
 			// On an already-selected row, reserve long-press over selectable
 			// text for free text selection instead of deselecting the row.
 			a.armSelectionHold(cx, evID, delay)

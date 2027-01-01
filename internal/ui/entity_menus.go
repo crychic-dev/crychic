@@ -342,7 +342,7 @@ func (a *App) adwUserContextMenu(cx *core.Scope, style core.Style, userID func()
 }
 
 func (a *App) adwUserContextMenuWithOpen(cx *core.Scope, style core.Style, onOpenChange func(bool, base.Reason), userID func() id.UserID, roomID func() id.RoomID, trigger core.Node) core.Node {
-	return a.adwContextMenu(style, onOpenChange, trigger, core.Dynamic(func(menuCx *core.Scope) core.Node {
+	return a.isolateContextMenuTouchHold(cx, style, a.adwContextMenu(core.Style{MaxWidth: core.Pct(100)}, onOpenChange, trigger, core.Dynamic(func(menuCx *core.Scope) core.Node {
 		uid := userID()
 		if uid == "" {
 			return core.Group{}
@@ -364,7 +364,7 @@ func (a *App) adwUserContextMenuWithOpen(cx *core.Scope, style core.Style, onOpe
 				})
 			}),
 		}
-	}))
+	})))
 }
 
 func (a *App) adwUserModerationMenuItems(
@@ -916,13 +916,17 @@ func (a *App) adwRoomPill(cx *core.Scope, opts adwRoomPillOptions) core.Node {
 		},
 	})
 
-	return a.adwContextMenu(
+	return a.isolateContextMenuTouchHold(
+		cx,
 		core.Style{MaxWidth: core.Pt(uiPt(entityPillMaxWidth)), FlexShrink: core.NoShrink},
-		nil,
-		pill,
-		core.Dynamic(func(menuCx *core.Scope) core.Node {
-			return a.renderMessageMenuSections(menuCx, a.roomMenuSections(display.Get(), opts.EventID, openTarget))
-		}),
+		a.adwContextMenu(
+			core.Style{MaxWidth: core.Pct(100)},
+			nil,
+			pill,
+			core.Dynamic(func(menuCx *core.Scope) core.Node {
+				return a.renderMessageMenuSections(menuCx, a.roomMenuSections(display.Get(), opts.EventID, openTarget))
+			}),
+		),
 	)
 }
 

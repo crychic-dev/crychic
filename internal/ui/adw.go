@@ -874,7 +874,7 @@ func (a *App) adwContextMenu(style core.Style, onOpenChange func(bool, base.Reas
 		StartingStyle:  menuEnterStyle(motionFromAbove),
 		EndingStyle:    menuExitStyle(),
 		PopupStyleFunc: a.adwMenuPopupStyle,
-		Trigger:        a.claimContextMenuTouchHold(trigger),
+		Trigger:        trigger,
 		Children:       items,
 	}
 }
