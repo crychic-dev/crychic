@@ -414,7 +414,7 @@ func (a *App) adwFloatingIconButton(cx *core.Scope, symbol string, icon func() *
 			return core.Style{
 				Width:          core.Pt(uiPt(cx, adwIconButtonSize)),
 				Height:         core.Pt(uiPt(cx, adwIconButtonSize)),
-				CornerRadius:   uiPt(cx, 999),
+				CornerRadius:   uiPt(cx, nsui.RadiusControl),
 				FlexShrink:     core.NoShrink,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
