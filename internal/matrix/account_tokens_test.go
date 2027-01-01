@@ -131,7 +131,14 @@ func TestEncryptedAccountTokensCleanupRetry(t *testing.T) {
 	if err := db.Account.Put(ctx, account); err != nil {
 		t.Fatal(err)
 	}
-	reader, err := raw.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	// The reader that blocks the checkpoint has a database handle of its own, so
+	// the test holds with any pool size, including the one connection of the web.
+	other, err := sqlite.Open("file:" + path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = other.Close() })
+	reader, err := other.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +146,10 @@ func TestEncryptedAccountTokensCleanupRetry(t *testing.T) {
 	if err := reader.QueryRow("SELECT count(*) FROM account").Scan(&count); err != nil {
 		t.Fatal(err)
 	}
-	// Fail the intentionally blocked checkpoint right away instead of waiting out the default 5s busy_timeout.
+	// Fail the intentionally blocked checkpoint right away instead of waiting out
+	// the default 5s busy_timeout. One connection makes the pragma reach the
+	// connection that runs the checkpoint.
+	raw.SetMaxOpenConns(1)
 	if _, err := raw.Exec("PRAGMA busy_timeout(0)"); err != nil {
 		t.Fatal(err)
 	}

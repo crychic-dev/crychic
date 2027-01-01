@@ -11,7 +11,8 @@ import (
 )
 
 func TestIsDatabaseBusyErrorDetectsSQLiteBusy(t *testing.T) {
-	db, err := sqlite.Open("file:" + filepath.Join(t.TempDir(), "busy.db") + "?_txlock=deferred")
+	dsn := "file:" + filepath.Join(t.TempDir(), "busy.db") + "?_txlock=deferred"
+	db, err := sqlite.Open(dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -19,7 +20,14 @@ func TestIsDatabaseBusyErrorDetectsSQLiteBusy(t *testing.T) {
 	if _, err := db.Exec("CREATE TABLE stock (n INTEGER); INSERT INTO stock VALUES (1)"); err != nil {
 		t.Fatal(err)
 	}
-	tx, err := db.Begin()
+	// The stale snapshot is on a database handle of its own, so the test holds
+	// with any pool size, including the one connection of the web.
+	stale, err := sqlite.Open(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stale.Close()
+	tx, err := stale.Begin()
 	if err != nil {
 		t.Fatal(err)
 	}
