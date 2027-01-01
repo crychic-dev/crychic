@@ -258,6 +258,9 @@ func (a *App) followRoomRevisions(cx *core.Scope) {
 		serviceChanged := switched || explicit || changes.Unattributed || !nextService.same(service) ||
 			notices > 1 || (notices == 1 && unchanged)
 		service = nextService
+		a.previewURLEnabled.Set(service.caps.PreviewURLEnabled)
+		a.mediaRetryGen.Set(service.mediaRetry)
+		a.linkPreviewRetryGen.Set(service.previewRetry)
 		// Explicit refreshes can also invalidate inputs outside the store.
 		if explicit && unchanged {
 			changes = state.AllRoomChanges()
@@ -319,19 +322,6 @@ func (a *App) observeService() { a.observeDomain(a.serviceRev) }
 // NotifyStateChanged schedules a coalesced UI update on the main thread.
 func (a *App) NotifyStateChanged() {
 	a.postToApp(func(*core.Scope) {
-		if a.previewURLEnabled != nil {
-			a.previewURLEnabled.Set(a.serverCapabilities().PreviewURLEnabled)
-		}
-		if mgr := a.mediaManager(); a.mediaRetryGen != nil && mgr != nil {
-			if gen := mgr.RetryGeneration(); gen != a.mediaRetryGen.GetUntracked() {
-				a.mediaRetryGen.Set(gen)
-			}
-		}
-		if p := a.urlPreviewService(); a.linkPreviewRetryGen != nil && p != nil {
-			if gen := p.URLPreviewRetryGeneration(); gen != a.linkPreviewRetryGen.GetUntracked() {
-				a.linkPreviewRetryGen.Set(gen)
-			}
-		}
 		a.refreshPanes("")
 		a.syncUIOnStateChange()
 		a.explicitStateChange = true

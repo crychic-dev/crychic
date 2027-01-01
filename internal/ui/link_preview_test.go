@@ -16,6 +16,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
+	"crychic/internal/secretstore/secretstoretest"
 	"crychic/internal/state"
 )
 
@@ -202,15 +203,11 @@ func TestLinkPreviewCardRetriesOnConnectionRecovery(t *testing.T) {
 		PreviewURL: rawURL,
 		Timestamp:  time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC),
 	}
-	st := state.NewStore()
-	st.WithLock(func(s *state.Store) {
-		s.Account.LoggedIn = true
-		s.Account.Verified = true
-		s.Account.UserID = "@me:example.org"
+	a, _, alice, _ := newMultiAccountClient(t, &secretstoretest.Memory{})
+	alice.Store.WithTrackedLock(func(s *state.Store) {
 		s.Rooms[rid] = &state.Room{ID: rid, Name: "Links"}
 		s.UpsertMessageLocked(rid, msg)
 	})
-	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.urlPreviewHook = stub
 	a.SetInitialRoom(rid)
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
@@ -223,7 +220,7 @@ func TestLinkPreviewCardRetriesOnConnectionRecovery(t *testing.T) {
 	}
 
 	stub.retryGen.Add(1)
-	a.NotifyStateChanged()
+	a.onAccountChanged(alice.ID)
 	waitUntilUI(t, app, 20*time.Millisecond, 2*time.Second, func() bool {
 		return len(app.Query("text:Recovered Card")) == 1
 	})

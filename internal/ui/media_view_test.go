@@ -21,6 +21,7 @@ import (
 	"crychic/internal/cache"
 	"crychic/internal/config"
 	"crychic/internal/matrix/media"
+	"crychic/internal/secretstore/secretstoretest"
 	"crychic/internal/state"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -451,26 +452,15 @@ func TestMediaHandleHealsWhenOriginalCachesLocally(t *testing.T) {
 	mxc := id.ContentURIString("mxc://example.org/heal-ui")
 	inlineRef := media.Ref{MXC: mxc, MIME: "image/png", Use: media.Inline, Size: inlineImageMaxEdge}
 
-	st := state.NewStore()
-	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
+	a, _, alice, _ := newMultiAccountClient(t, &secretstoretest.Memory{})
 	a.mediaMgrFn = func() *media.Manager { return mm }
-	mm.SetOnRetryAvailable(a.NotifyStateChanged)
+	mm.SetOnRetryAvailable(func() { a.onAccountChanged(alice.ID) })
+	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
 	var handle *mediaHandle
-	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-		a.scopeMu.Lock()
-		a.rootCx = cx
-		a.scopeMu.Unlock()
-		a.initPrefs(cx)
-		a.initThemeSignals(cx)
-		a.mediaRetryGen = core.NewSignal(cx, uint64(0))
-		a.rev = core.NewSignal(cx, uint64(1))
+	a.postToRoot(func(cx *core.Scope) {
 		handle = a.trackMedia(cx, func() media.Ref { return inlineRef }, nil)
-		return handle.View(mediaViewSpec{
-			Style:  core.Style{Width: core.Pt(40), Height: core.Pt(40)},
-			Failed: func(*core.Scope) core.Node { return core.Text{Content: "failed"} },
-		})
-	}, nsgotest.Size(200, 200))
-
+	})
+	app.Settle()
 	waitUntilUI(t, app, 20*time.Millisecond, 3*time.Second, func() bool {
 		return handle.Failed()
 	})

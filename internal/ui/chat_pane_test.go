@@ -286,3 +286,24 @@ func TestChatPaneSameRoomAcrossAccounts(t *testing.T) {
 		t.Fatal("navigation affected another account")
 	}
 }
+
+func TestChatPaneRetrySignalsFollowAccountNotifications(t *testing.T) {
+	a, _, alice, bob := newMultiAccountClient(t, &secretstoretest.Memory{})
+	a.SetInitialRoom("!alpha:example.org")
+	app := nsgotest.StartApp(t, func(cx *core.Scope) { a.BindAppScope(cx); nsgo.SetMainView(cx, a.Root) }, nsgotest.Size(1250, 740))
+	app.Settle()
+	b := mountSibling(t, a, app, bob, "!beta:example.org")
+	stub := &stubURLPreviewService{}
+	b.ui.urlPreviewHook = stub
+	stub.retryGen.Add(1)
+	before := b.mediaRetryGen.Get()
+	bob.Service.Media().ClearTransientFailures()
+	a.onAccountChanged(bob.ID)
+	app.Settle()
+	if b.mediaRetryGen.Get() != before+1 || b.linkPreviewRetryGen.Get() != 1 {
+		t.Fatalf("sibling retry generations = %d, %d", b.mediaRetryGen.Get(), b.linkPreviewRetryGen.Get())
+	}
+	if a.mediaRetryGen.Get() != alice.Service.Media().RetryGeneration() || a.linkPreviewRetryGen.Get() != 0 {
+		t.Fatal("sibling retry crossed accounts")
+	}
+}
