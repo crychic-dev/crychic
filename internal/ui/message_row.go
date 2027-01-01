@@ -514,16 +514,18 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 				StyleFunc: func() core.Style {
 					if linkPreviewMetaMode() == trailingMetaBelow {
 						return core.Style{
-							Direction:  core.Column,
-							AlignItems: core.AlignStretch,
-							Gap:        uiPt(4),
-							Margin:     core.Edges{Top: uiPt(2)},
+							Direction:     core.Column,
+							AlignItems:    core.AlignStretch,
+							Gap:           uiPt(4),
+							Margin:        core.Edges{Top: uiPt(2)},
+							PointerEvents: row.pointerEvents(),
 						}
 					}
 					st := core.Style{
-						Direction:  core.Row,
-						AlignItems: core.AlignEnd,
-						Margin:     core.Edges{Top: uiPt(2)},
+						Direction:     core.Row,
+						AlignItems:    core.AlignEnd,
+						Margin:        core.Edges{Top: uiPt(2)},
+						PointerEvents: row.pointerEvents(),
 					}
 					if showLinkPreviewTrailingMeta() {
 						st.Gap = uiPt(trailingMetaGap)

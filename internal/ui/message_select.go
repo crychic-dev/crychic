@@ -35,10 +35,9 @@ func (a *App) hasSelectedMessages() bool {
 	return a.selection.active()
 }
 
-// messageContentPointerEvents keeps a message row's content (reply preview,
-// sender, body, attachments) from taking the pointer in selection mode, so
-// clicks and right-clicks anywhere on the row reach the selection overlay or
-// the message's own context menu instead of the entity underneath.
+// messageContentPointerEvents keeps non-text message chrome (reply preview,
+// media, reactions, metadata, inline pills) from intercepting clicks in
+// selection mode, while selectable text stays reachable on selected rows.
 func (a *App) messageContentPointerEvents() core.PointerEvents {
 	if a.hasSelectedMessages() {
 		return core.PointerEventsNone
@@ -252,7 +251,6 @@ func (a *App) handleTimelineTouch(cx *core.Scope, e core.TouchEvent) {
 			delay = touchSelectHoldMobile
 		}
 		s.touch = selectionTouchState{
-			active:      true,
 			fingerID:    t.ID,
 			pointer:     t.Pointer,
 			anchor:      evID,
@@ -266,12 +264,9 @@ func (a *App) handleTimelineTouch(cx *core.Scope, e core.TouchEvent) {
 			noDrag:      progScroll,
 			lastPageY:   t.PagePosition.Y,
 		}
-		if isTouch && !claimedHold && !progScroll {
+		if isTouch && !claimedHold && !progScroll && !(wasSel && onText) {
 			// On an already-selected row, reserve long-press over selectable
 			// text for free text selection instead of deselecting the row.
-			if wasSel && onText {
-				return
-			}
 			a.armSelectionHold(cx, evID, delay)
 		}
 		return
@@ -279,7 +274,7 @@ func (a *App) handleTimelineTouch(cx *core.Scope, e core.TouchEvent) {
 
 	switch e.Phase {
 	case core.TouchMove:
-		if !s.touch.active {
+		if s.touch.anchor == "" {
 			return
 		}
 		t, ok := findTouchByID(e.Touches, s.touch.fingerID)
@@ -297,31 +292,28 @@ func (a *App) handleTimelineTouch(cx *core.Scope, e core.TouchEvent) {
 		}
 	case core.TouchEnd:
 		ts := s.touch
-		s.cancelHold()
-		s.touch.holding = false
-		if ts.dragged || s.dragging() {
+		dragging := ts.dragged || s.dragging()
+		s.resetTouch()
+		if dragging {
 			a.endSelectionDrag()
-			s.resetTouch()
 			return
 		}
-		s.resetTouch()
-		if !ts.active || ts.holdFired || ts.movedPastSlop {
+		if ts.anchor == "" || ts.movedPastSlop || !ts.inSelection || ts.hadTextSel || s.hasTextSelection() {
 			return
 		}
 		if ts.pointer == core.PointerTouch && ts.holdDelay > 0 && e.Time >= ts.startTime && e.Time-ts.startTime >= ts.holdDelay {
 			return
 		}
-		if ts.inSelection && !ts.hadTextSel && !s.hasTextSelection() {
-			if a.chatView != nil {
-				a.chatView.boxRef.CancelPress()
-			}
-			a.toggleMessageSelection(ts.anchor)
+		if a.chatView != nil {
+			a.chatView.boxRef.CancelPress()
 		}
+		a.toggleMessageSelection(ts.anchor)
 	case core.TouchCancel:
-		if s.touch.dragged || s.dragging() {
+		dragging := s.touch.dragged || s.dragging()
+		s.resetTouch()
+		if dragging {
 			a.endSelectionDrag()
 		}
-		s.resetTouch()
 	}
 }
 
@@ -331,34 +323,20 @@ func (a *App) armSelectionHold(cx *core.Scope, evID id.EventID, delay time.Durat
 		s.holdTimer = newScopeTimer(cx)
 	}
 	s.holdTimer.After(delay, func() {
-		if !s.touch.active || s.touch.anchor != evID || s.touch.movedPastSlop {
-			return
-		}
-		if a.isMessageSelected(evID) && (s.hasTextSelection() || s.touch.onText) {
+		if s.touch.anchor != evID || s.touch.movedPastSlop || s.hasTextSelection() {
 			return
 		}
 		roomID := a.selectedRoom.GetUntracked()
-		if roomID == "" {
+		if roomID == "" || !a.beginSelectionDrag(roomID, evID) {
 			return
 		}
-		s.touch.holdFired = true
-		s.touch.holding = true
+		s.touch.holding, s.touch.dragged = true, true
 		a.noteInput()
 		cx.ClearTextSelection()
 		if a.chatView != nil {
 			a.chatView.boxRef.CancelPress()
 		}
-		if a.beginSelectionDrag(roomID, evID) {
-			s.touch.dragged = true
-			mobile.PlayHaptic(cx, mobile.HapticHeavy)
-			return
-		}
-		if !a.hasSelectedMessagesUntracked() {
-			a.startMessageSelection(cx, evID)
-			return
-		}
 		mobile.PlayHaptic(cx, mobile.HapticHeavy)
-		a.toggleMessageSelection(evID)
 	})
 }
 
@@ -399,14 +377,10 @@ func (a *App) shouldClaimSelectionDrag(e core.ResponderEvent) bool {
 	if e.Pointer == core.PointerTouch {
 		return s.dragging()
 	}
-	if !s.touch.active || s.touch.noDrag || s.touch.anchor == "" {
+	if s.touch.anchor == "" || s.touch.noDrag {
 		return false
 	}
-	if !s.touch.inSelection || (s.touch.wasSelected && s.touch.onText) {
-		toID, ok := a.chatView.ExactEventIDAtPoint(e.PagePosition)
-		return ok && toID != "" && toID != s.touch.anchor
-	}
-	if s.touch.movedPastSlop {
+	if s.touch.inSelection && (!s.touch.wasSelected || !s.touch.onText) && s.touch.movedPastSlop {
 		return true
 	}
 	toID, ok := a.chatView.ExactEventIDAtPoint(e.PagePosition)

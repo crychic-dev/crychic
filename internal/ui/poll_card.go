@@ -295,16 +295,15 @@ func (a *App) pollCard(msgAt func() *state.Message) core.Node {
 				StyleFunc: func() core.Style {
 					p := a.roles()
 					return core.Style{
-						MaxWidth:      core.Pt(uiPt(pollCardMaxWidth)),
-						Direction:     core.Column,
-						Gap:           uiPt(4),
-						Padding:       edgesXY(uiPt(pollCardPadX), uiPt(pollCardPadY)),
-						Margin:        core.Edges{Top: uiPt(4), Bottom: uiPt(2)},
-						CornerRadius:  uiPt(10),
-						Background:    p.Card,
-						BorderWidth:   1,
-						BorderColor:   p.Border,
-						PointerEvents: a.messageContentPointerEvents(),
+						MaxWidth:     core.Pt(uiPt(pollCardMaxWidth)),
+						Direction:    core.Column,
+						Gap:          uiPt(4),
+						Padding:      edgesXY(uiPt(pollCardPadX), uiPt(pollCardPadY)),
+						Margin:       core.Edges{Top: uiPt(4), Bottom: uiPt(2)},
+						CornerRadius: uiPt(10),
+						Background:   p.Card,
+						BorderWidth:  1,
+						BorderColor:  p.Border,
 					}
 				},
 				Children: []core.Node{

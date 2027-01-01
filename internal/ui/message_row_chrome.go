@@ -452,17 +452,10 @@ func (a *App) messageHeader(cx *core.Scope, row *messageRowContent) core.Node {
 				}
 			}
 			return core.View{
-				StyleFunc: func() core.Style {
-					pe := row.pointerEvents()
-					if !row.displayOnly && a.hasSelectedMessages() && row.selected() {
-						pe = core.PointerEventsBoxNone
-					}
-					return core.Style{
-						Direction:     core.Row,
-						AlignItems:    core.AlignBaseline,
-						Gap:           uiPt(8),
-						PointerEvents: pe,
-					}
+				Style: core.Style{
+					Direction:  core.Row,
+					AlignItems: core.AlignBaseline,
+					Gap:        uiPt(8),
 				},
 				Children: []core.Node{
 					core.View{
@@ -782,7 +775,7 @@ func (a *App) messageReply(row *messageRowContent) core.Node {
 												}
 												if e.Button == core.MouseButtonMiddle {
 													a.noteInput()
-													if m := msgAt(); m != nil && m.ReplyTo != nil && !a.hasSelectedMessagesUntracked() && a.canComposeIn(m.RoomID) {
+													if m := msgAt(); m != nil && m.ReplyTo != nil && a.canComposeIn(m.RoomID) {
 														if target, _ := a.resolveReplyTargetMessage(m.RoomID, m.ReplyTo); target != nil && target.EventID != "" {
 															cs := a.composerForMessage(target)
 															if row.inThread {
@@ -1206,7 +1199,13 @@ func (a *App) messageFailureBar(msgAt func() *state.Message) core.Node {
 			}
 			return core.View{
 				StyleFunc: func() core.Style {
-					style := core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Margin: core.Edges{Top: uiPt(4)}, Gap: uiPt(8)}
+					style := core.Style{
+						Direction:     core.Row,
+						AlignItems:    core.AlignCenter,
+						Margin:        core.Edges{Top: uiPt(4)},
+						Gap:           uiPt(8),
+						PointerEvents: a.messageContentPointerEvents(),
+					}
 					if !failedSend() {
 						style.Wrap = core.Wrap
 						style.Gap = uiPt(6)

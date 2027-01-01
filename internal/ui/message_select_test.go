@@ -378,9 +378,9 @@ func TestProgrammaticScrollSuppressesLongClickSelection(t *testing.T) {
 	}
 }
 
-// A press on a message in selection mode toggles it once: by the drag it
-// starts as it goes down, or, while the timeline scrolls itself (a jump or a
-// page key still moving it) and no drag can start, as it completes.
+// A tap or click on a message in selection mode toggles it once even while the
+// timeline scrolls itself (a jump or page key still moving it), while dragging
+// is suppressed until the programmatic scroll ends.
 func TestMessageSelectionPressTogglesWhileTimelineScrollsItself(t *testing.T) {
 	t0 := time.Date(2026, 12, 9, 14, 30, 0, 0, time.UTC)
 	rid := id.RoomID("!selscroll:example.org")
@@ -402,25 +402,28 @@ func TestMessageSelectionPressTogglesWhileTimelineScrollsItself(t *testing.T) {
 
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
-	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 640))
-	app.Advance(0)
+	app := nsgotest.Start(t, a.Root, nsgotest.ManualFrames(), nsgotest.Size(960, 640))
+	app.Settle()
 
 	a.startMessageSelection(nil, "$m1")
 	app.Advance(0)
 
-	// press runs a press on the row's selection overlay: down, up, then the
-	// completed press.
-	press := func(evID id.EventID) {
-		dragged := a.beginSelectionDrag(rid, evID)
-		a.endSelectionDrag()
-		if !dragged {
-			a.toggleMessageSelection(evID)
-		}
+	scrollBox := app.Find("id:chat-timeline-scroll").Bounds()
+	m2Box := app.Find("id:message-row >> nth=1").Bounds()
+	m2Pt := core.Point{
+		X: m2Box.Origin.X - scrollBox.Origin.X + m2Box.Size.Width - 40,
+		Y: m2Box.Origin.Y - scrollBox.Origin.Y + m2Box.Size.Height/2,
+	}
+	mouse := core.PointerState{Pointer: core.PointerMouse}
+	clickM2 := func() {
+		f := app.TouchWith("id:chat-timeline-scroll", m2Pt, mouse)
+		f.Lift()
 		app.Advance(0)
 	}
-	press("$m2")
+
+	clickM2()
 	if a.selectedMessageCount() != 2 || !a.isMessageSelected("$m2") {
-		t.Fatalf("after press: selected=%d, $m2=%v; want 2, true", a.selectedMessageCount(), a.isMessageSelected("$m2"))
+		t.Fatalf("after click: selected=%d, $m2=%v; want 2, true", a.selectedMessageCount(), a.isMessageSelected("$m2"))
 	}
 
 	a.chatView.ScrollToIndexAt(0, 0, 0, true, false)
@@ -431,16 +434,17 @@ func TestMessageSelectionPressTogglesWhileTimelineScrollsItself(t *testing.T) {
 		t.Fatal("expected no drag to start while the timeline scrolls itself")
 	}
 	a.endSelectionDrag()
-	// Re-arm animated scroll before each press since press advances the frame.
+
+	// Re-arm animated scroll before each click since click advances the frame.
 	a.chatView.ScrollToIndexAt(0, 0, 0, true, false)
-	press("$m2")
+	clickM2()
 	if a.selectedMessageCount() != 1 || a.isMessageSelected("$m2") {
-		t.Fatalf("press while scrolling did not deselect $m2: selected=%d", a.selectedMessageCount())
+		t.Fatalf("click while scrolling did not deselect $m2: selected=%d", a.selectedMessageCount())
 	}
 	a.chatView.ScrollToIndexAt(0, 0, 0, true, false)
-	press("$m2")
+	clickM2()
 	if a.selectedMessageCount() != 2 || !a.isMessageSelected("$m2") {
-		t.Fatalf("press while scrolling did not select $m2: selected=%d", a.selectedMessageCount())
+		t.Fatalf("click while scrolling did not select $m2: selected=%d", a.selectedMessageCount())
 	}
 }
 

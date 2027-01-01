@@ -178,11 +178,10 @@ func (a *App) inlineGallery(msgAt func() *state.Message, inThread bool, availabl
 			return core.View{
 				StyleFunc: func() core.Style {
 					return core.Style{
-						Width:         core.Pct(100),
-						MaxWidth:      core.Pt(metrics().width),
-						Gap:           uiPt(galleryGap),
-						Margin:        core.Edges{Top: uiPt(galleryGap)},
-						PointerEvents: a.messageContentPointerEvents(),
+						Width:    core.Pct(100),
+						MaxWidth: core.Pt(metrics().width),
+						Gap:      uiPt(galleryGap),
+						Margin:   core.Edges{Top: uiPt(galleryGap)},
 					}
 				},
 				Children: []core.Node{

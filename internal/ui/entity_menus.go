@@ -1045,13 +1045,8 @@ func (a *App) linkCustomSpan(cx *core.Scope, c textview.Custom, msgAt func() *st
 			Cursor:         core.CursorPointer,
 			Hover:          &core.Style{Opacity: core.Alpha(0.82)},
 		}
-		span.OnPress = func(e core.PressEvent) {
+		span.OnPress = func(core.PressEvent) {
 			if a.hasSelectedMessagesUntracked() {
-				if e.Pointer == core.PointerTouch {
-					if m := msgAt(); m != nil && m.EventID != "" {
-						a.toggleMessageSelection(m.EventID)
-					}
-				}
 				return
 			}
 			a.openMessageLink(cx, label, rawURL)

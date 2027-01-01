@@ -64,18 +64,20 @@ func (row *messageRowContent) usesRichBody(m *state.Message) bool {
 
 func (a *App) messageBody(cx *core.Scope, row *messageRowContent, mediaWidth func() core.Points) core.Node {
 	msgAt := row.message
+	var body core.Node
 	switch row.pool.kind {
 	case chatRowPoolVisualMedia:
-		return a.timelinePicture(cx, msgAt, mediaWidth, row.pointerEvents)
+		body = a.timelinePicture(cx, msgAt, mediaWidth)
 	case chatRowPoolGallery:
 		if row.displayOnly {
-			return a.displayGallery(cx, row)
+			body = a.displayGallery(cx, row)
+		} else {
+			body = a.inlineGallery(msgAt, row.inThread, row.availableWidth)
 		}
-		return a.inlineGallery(msgAt, row.inThread, row.availableWidth)
 	case chatRowPoolFile:
-		return a.spoilerGuard(func() attachment { return attachment{parent: msgAt()} }, func(cx *core.Scope) core.Node { return a.timelineFileCard(cx, msgAt, row.pointerEvents) })
+		body = a.spoilerGuard(func() attachment { return attachment{parent: msgAt()} }, func(cx *core.Scope) core.Node { return a.timelineFileCard(cx, msgAt) })
 	case chatRowPoolVoiceAudio:
-		return a.spoilerGuard(func() attachment { return attachment{parent: msgAt()} }, func(cx *core.Scope) core.Node {
+		body = a.spoilerGuard(func() attachment { return attachment{parent: msgAt()} }, func(cx *core.Scope) core.Node {
 			if row.displayOnly {
 				m := msgAt()
 				return core.View{
@@ -100,7 +102,7 @@ func (a *App) messageBody(cx *core.Scope, row *messageRowContent, mediaWidth fun
 			}
 		})
 	case chatRowPoolLocation:
-		return a.messageLocation(cx, row, mediaWidth)
+		body = a.messageLocation(cx, row, mediaWidth)
 	case chatRowPoolPoll:
 		if row.displayOnly {
 			poll := msgAt().Poll
@@ -108,13 +110,20 @@ func (a *App) messageBody(cx *core.Scope, row *messageRowContent, mediaWidth fun
 			for _, ans := range poll.Answers {
 				lines = append(lines, core.Text{Content: ans.Text, Style: core.Style{FontSize: a.chatTextPt(uiPt(14.5)), Color: theme.ColorText}})
 			}
-			return core.View{TestID: "poll-card", Style: core.Style{Gap: uiPt(8), Padding: edgesXY(uiPt(12), uiPt(12)), Background: theme.ColorCard, CornerRadius: uiPt(10)}, Children: lines}
+			body = core.View{TestID: "poll-card", Style: core.Style{Gap: uiPt(8), Padding: edgesXY(uiPt(12), uiPt(12)), Background: theme.ColorCard, CornerRadius: uiPt(10)}, Children: lines}
+		} else {
+			body = a.pollCard(msgAt)
 		}
-		return a.pollCard(msgAt)
 	case chatRowPoolNotice:
-		return a.messageNotice(cx, row)
+		body = a.messageNotice(cx, row)
 	}
-	return nil
+	if body == nil || row.displayOnly {
+		return body
+	}
+	return core.View{
+		StyleFunc: func() core.Style { return core.Style{PointerEvents: row.pointerEvents()} },
+		Children:  []core.Node{body},
+	}
 }
 
 func (a *App) displayGallery(cx *core.Scope, row *messageRowContent) core.Node {
@@ -312,9 +321,6 @@ func (a *App) messageText(cx *core.Scope, row *messageRowContent, metaMode func(
 				OnTextSelection: updateTextSelection,
 				OnLinkPress: func(ev textview.LinkPressEvent) {
 					if a.hasSelectedMessagesUntracked() {
-						if m := msgAt(); m != nil && m.EventID != "" {
-							a.toggleMessageSelection(m.EventID)
-						}
 						return
 					}
 					if core.CheckLinkURL(ev.URL) == nil {
@@ -594,18 +600,17 @@ func (a *App) messageLocation(cx *core.Scope, row *messageRowContent, mediaWidth
 		OnPress:   func(core.PressEvent) { openMap() },
 		StyleFunc: func() core.Style {
 			return core.Style{
-				MaxWidth:      core.Pt(uiPt(360)),
-				Direction:     core.Row,
-				AlignItems:    core.AlignCenter,
-				Gap:           uiPt(10),
-				Padding:       edgesXY(uiPt(11), uiPt(9)),
-				Margin:        core.Edges{Top: uiPt(4), Bottom: uiPt(2)},
-				CornerRadius:  uiPt(10),
-				Background:    theme.ColorCard,
-				BorderWidth:   1,
-				BorderColor:   theme.ColorBorder,
-				Hover:         &core.Style{Background: theme.ColorHover},
-				PointerEvents: row.pointerEvents(),
+				MaxWidth:     core.Pt(uiPt(360)),
+				Direction:    core.Row,
+				AlignItems:   core.AlignCenter,
+				Gap:          uiPt(10),
+				Padding:      edgesXY(uiPt(11), uiPt(9)),
+				Margin:       core.Edges{Top: uiPt(4), Bottom: uiPt(2)},
+				CornerRadius: uiPt(10),
+				Background:   theme.ColorCard,
+				BorderWidth:  1,
+				BorderColor:  theme.ColorBorder,
+				Hover:        &core.Style{Background: theme.ColorHover},
 			}
 		},
 		Children: []core.Node{
@@ -727,17 +732,14 @@ func (a *App) messageNotice(cx *core.Scope, row *messageRowContent) core.Node {
 		Then: func(cx *core.Scope) core.Node {
 			return core.View{
 				TestID: "server-notice-card",
-				StyleFunc: func() core.Style {
-					return core.Style{
-						MaxWidth:      core.Pt(uiPt(360)),
-						Padding:       edgesXY(uiPt(4), uiPt(4)),
-						Margin:        core.Edges{Top: uiPt(4), Bottom: uiPt(2)},
-						CornerRadius:  uiPt(10),
-						Background:    theme.ColorCard,
-						BorderWidth:   1,
-						BorderColor:   theme.ColorBorder,
-						PointerEvents: row.pointerEvents(),
-					}
+				Style: core.Style{
+					MaxWidth:     core.Pt(uiPt(360)),
+					Padding:      edgesXY(uiPt(4), uiPt(4)),
+					Margin:       core.Edges{Top: uiPt(4), Bottom: uiPt(2)},
+					CornerRadius: uiPt(10),
+					Background:   theme.ColorCard,
+					BorderWidth:  1,
+					BorderColor:  theme.ColorBorder,
 				},
 				Children: []core.Node{
 					core.Show{

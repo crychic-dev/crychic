@@ -12,7 +12,6 @@ import (
 )
 
 type selectionTouchState struct {
-	active        bool
 	fingerID      int
 	pointer       core.PointerKind
 	anchor        id.EventID
@@ -26,7 +25,6 @@ type selectionTouchState struct {
 	noDrag        bool
 	movedPastSlop bool
 	dragged       bool
-	holdFired     bool
 	holding       bool // true from hold-fire until finger lifts (blocks delayed iOS text selection)
 	lastPageY     core.Points
 }

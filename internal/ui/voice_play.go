@@ -787,15 +787,14 @@ func (a *App) buildInlineAudioParts(cx *core.Scope, msgAt func() *state.Message,
 func (a *App) inlineAudioCardStyle() core.Style {
 	pr := a.roles()
 	return core.Style{
-		AlignSelf:     core.AlignStart,
-		Width:         core.Pct(100),
-		MaxWidth:      core.Pt(uiPt(360)),
-		Margin:        core.Edges{Top: uiPt(4), Bottom: uiPt(2)},
-		CornerRadius:  uiPt(10),
-		Background:    pr.Card,
-		BorderWidth:   1,
-		BorderColor:   pr.Border,
-		PointerEvents: a.messageContentPointerEvents(),
+		AlignSelf:    core.AlignStart,
+		Width:        core.Pct(100),
+		MaxWidth:     core.Pt(uiPt(360)),
+		Margin:       core.Edges{Top: uiPt(4), Bottom: uiPt(2)},
+		CornerRadius: uiPt(10),
+		Background:   pr.Card,
+		BorderWidth:  1,
+		BorderColor:  pr.Border,
 	}
 }
 

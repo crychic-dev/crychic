@@ -553,7 +553,7 @@ func (a *App) attachmentPicture(cx *core.Scope, msgAt func() *state.Message, pic
 // inlineMediaRadius is the corner radius of a picture in the timeline.
 const inlineMediaRadius core.Points = 10
 
-func (a *App) timelinePicture(cx *core.Scope, msgAt func() *state.Message, mediaWidth func() core.Points, pointerEvents func() core.PointerEvents) core.Node {
+func (a *App) timelinePicture(cx *core.Scope, msgAt func() *state.Message, mediaWidth func() core.Points) core.Node {
 	shown := func() bool { return a.pictureShown(attachment{parent: msgAt()}) }
 	picture := a.trackMedia(cx, func() media.Ref {
 		m := msgAt()
@@ -619,7 +619,6 @@ func (a *App) timelinePicture(cx *core.Scope, msgAt func() *state.Message, media
 			BorderColor:    p.Border,
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifyCenter,
-			PointerEvents:  pointerEvents(),
 		}
 	}
 	view.Children = append(view.Children, core.Show{
@@ -867,18 +866,17 @@ func (a *App) attachmentFileContent(cx *core.Scope, msgAt func() *state.Message,
 	}
 }
 
-func (a *App) timelineFileCard(cx *core.Scope, msgAt func() *state.Message, pointerEvents func() core.PointerEvents) core.Node {
+func (a *App) timelineFileCard(cx *core.Scope, msgAt func() *state.Message) core.Node {
 	card := a.attachmentFileContent(cx, msgAt, a.chatTextScaleFactor, true, true)
 	card.TestID = "message-attachment"
 	card.StyleFunc = func() core.Style {
 		return core.Style{
-			AlignSelf:     core.AlignStart,
-			MaxWidth:      core.Pt(uiPt(360)),
-			Margin:        core.Edges{Top: uiPt(4), Bottom: uiPt(2)},
-			CornerRadius:  uiPt(10),
-			Overflow:      core.Hidden,
-			Background:    theme.ColorCard,
-			PointerEvents: pointerEvents(),
+			AlignSelf:    core.AlignStart,
+			MaxWidth:     core.Pt(uiPt(360)),
+			Margin:       core.Edges{Top: uiPt(4), Bottom: uiPt(2)},
+			CornerRadius: uiPt(10),
+			Overflow:     core.Hidden,
+			Background:   theme.ColorCard,
 		}
 	}
 	return card
