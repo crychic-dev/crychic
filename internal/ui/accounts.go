@@ -46,7 +46,7 @@ func (a *App) activeAccountKey() string {
 	if a.activeAccountID != nil {
 		return a.activeAccountID.GetUntracked()
 	}
-	if a.accounts != nil {
+	if a.AppCore != nil && a.accounts != nil {
 		return a.accounts.ActiveAccountID()
 	}
 	return ""
@@ -98,6 +98,9 @@ func (a *App) authService() *matrix.Service {
 }
 
 func (a *App) authStore() *state.Store {
+	if a.paneID != matrix.MainPaneID {
+		return a.store
+	}
 	if s := a.authSession(); s != nil {
 		return s.Store
 	}
@@ -114,6 +117,7 @@ func (a *App) onAccountChanged(accountID string) {
 			a.notifyStoreChange()
 			return
 		}
+		a.refreshPanes(accountID)
 		if accountID == "" || accountID == a.activeAccountKey() {
 			a.syncUIOnStateChange()
 			a.notifyStoreChange()
@@ -134,6 +138,7 @@ func (a *App) BindAccountManager(mgr *matrix.AccountManager) {
 	mgr.SetNotificationHandler(a)
 	mgr.SetOnSessionsReloaded(func() {
 		a.postToApp(func(*core.Scope) {
+			a.refreshPanes("")
 			if sess := mgr.ActiveSession(); sess != nil {
 				a.rebindSessionInPlace(sess)
 			}
@@ -209,6 +214,7 @@ func (a *App) bindSession(sess *matrix.AccountSession, restoreWorkspace bool) {
 }
 
 func (a *App) rebindSessionInPlace(sess *matrix.AccountSession) {
+	a.session = sess
 	if a.matrix != sess.Service {
 		a.composer.stopTyping()
 		a.threadComposer.stopTyping()
@@ -402,9 +408,7 @@ func (a *App) leaveWorkspace(accountID string) {
 	w.pane = a.rightPane.GetUntracked()
 	w.translatedRooms = a.roomTranslateSession.GetUntracked()
 	if w.room != "" {
-		if !a.isReadOnlyRoom(w.room) {
-			a.composerDrafts.Set(accountTarget{accountID: accountID, composerTarget: composerTarget{Room: w.room}}, a.composer.draftSnapshot())
-		}
+		a.composer.release()
 		a.chatView.SnapshotAndLeaveRoom(w.room, "")
 		if a.previewFor(w.room) != nil {
 			w.room = ""
@@ -438,7 +442,7 @@ func (a *App) enterWorkspace(sess *matrix.AccountSession) {
 	a.composer.restoreDraft(draft)
 	a.threadComposer.restoreDraft(composerDraft{})
 	sess.Service.SetActiveSpace(w.space)
-	sess.Service.SetActiveRoom(w.room)
+
 	if w.room != "" {
 		go sess.Service.EnsureRoomLoaded(context.Background(), w.room)
 	}
@@ -613,6 +617,8 @@ func (a *App) activateSession(sess *matrix.AccountSession) {
 		if a.accounts.Session(prev) != nil {
 			a.leaveWorkspace(prev)
 		} else {
+			a.closeThread()
+			a.composer.release()
 			a.dropAccountDrafts(prev)
 		}
 	}

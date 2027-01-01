@@ -11,7 +11,6 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
-	"crychic/internal/mxrich"
 	"crychic/internal/ui/format"
 )
 
@@ -43,7 +42,7 @@ func (a *App) setGalleryMode(target composerTarget, mode galleryMode) {
 }
 
 func (a *App) sendComposerGallery(cx *core.Scope, cs *composerState, target composerTarget, sender composerSender, gallery matrix.Gallery, onSent func(id.RoomID)) {
-	workspace := a.accountWorkspace
+	finish, lease := cs.startSend(), cs.lease
 	svc := a.matrix
 	draft := cs.draft.Get()
 	lastInput := a.activity.last.Load()
@@ -52,9 +51,10 @@ func (a *App) sendComposerGallery(cx *core.Scope, cs *composerState, target comp
 	go func() {
 		err := sender.SendGallery(context.Background(), target.Room, gallery)
 		// The originating room or thread view may already have closed.
-		a.postToRoot(func(root *core.Scope) {
+		a.postToApp(func(root *core.Scope) {
+			defer finish()
 			if err != nil {
-				if workspace != a.accountWorkspace {
+				if !cs.current(lease) {
 					a.galleryModes.Set(key, gallerySelected)
 					return
 				}
@@ -70,28 +70,7 @@ func (a *App) sendComposerGallery(cx *core.Scope, cs *composerState, target comp
 			a.consumeAccountUploads(key, gallery.Items)
 			a.recordComposerSend(target.Room, !gallery.Caption.IsBlank(), len(gallery.Items), gallery.Formatted)
 			recordSentDraftEmoji(svc, target.Room, gallery.Caption, gallery.Formatted)
-			if workspace != a.accountWorkspace || a.composerTargetOf(cs) != target {
-				a.composerDrafts.Update(key, func(saved composerDraft) composerDraft {
-					if saved.content.Equal(draft) {
-						saved.content = mxrich.Draft{}
-					}
-					if saved.replyTo == gallery.Relation.ReplyTo {
-						saved.replyTo = nil
-					}
-					return saved
-				})
-				return
-			}
-			if cs.editing.Get() != nil || !cs.draft.Get().Equal(draft) {
-				return
-			}
-			cs.clearDraftTranslation()
-			cs.clearDraft()
-			cs.dismissedPreview.Set("")
-			if cs.replyTo.Get() == gallery.Relation.ReplyTo {
-				cs.replyTo.Set(nil)
-			}
-			if !cx.Disposed() && a.activity.last.Load() == lastInput {
+			if a.consumeSentDraft(cs, lease, draft, gallery.Relation.ReplyTo) && !cx.Disposed() && a.activity.last.Load() == lastInput {
 				onSent(target.Room)
 			}
 		})

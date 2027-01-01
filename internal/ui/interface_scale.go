@@ -73,7 +73,7 @@ func scalePt(base core.Points, factor float32) core.Points { return base * core.
 
 // Shell helpers without a widget scope use their own window's environment.
 func (a *App) uiScale() float32 {
-	if a.env.Scale != nil {
+	if a.WindowController != nil && a.env.Scale != nil {
 		return a.env.Scale()
 	}
 	return uiScale(a.chatRootScope())

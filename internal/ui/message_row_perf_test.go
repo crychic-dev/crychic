@@ -59,7 +59,8 @@ func TestMessageRowMemberPowerCache(t *testing.T) {
 
 func TestMessageRowSenderFollowsRoomRevisions(t *testing.T) {
 	message := &state.Message{RoomID: "!room:example.org", Sender: "@alice:example.org"}
-	app := &App{store: state.NewStore()}
+	app := newUnmountedTestApp()
+	app.store = state.NewStore()
 	app.store.WithLock(func(st *state.Store) {
 		st.Rooms[message.RoomID] = &state.Room{ID: message.RoomID}
 		st.Members[message.RoomID] = []state.Member{{UserID: message.Sender, PowerLevel: 50}}
@@ -107,7 +108,7 @@ func TestMessageRowSenderFollowsRoomRevisions(t *testing.T) {
 }
 
 func TestMessageRowSharesPendingReactionProjection(t *testing.T) {
-	app := &App{}
+	app := newUnmountedTestApp()
 	var slot *core.Signal[*state.Message]
 	var reactions *core.Memo[[]state.Reaction]
 	reads := 0
@@ -153,7 +154,7 @@ func TestMessageRowLazyLanguageBindings(t *testing.T) {
 		RoomID: room, EventID: "$voice", IsVoice: true, MsgType: string(event.MsgAudio),
 		MediaMXC: "mxc://example.org/voice", MediaMime: "audio/ogg", Body: "voice.ogg", MediaFilename: "voice.ogg",
 	}
-	app := &App{}
+	app := newUnmountedTestApp()
 	app.translator = newTestMessageTranslator()
 	var slot *core.Signal[*state.Message]
 	var translated messageTranslation

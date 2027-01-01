@@ -138,7 +138,9 @@ func TestDialogNavPopupBack(t *testing.T) {
 			var nav *dialogNav[string]
 			var open *core.Signal[bool]
 			app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-				a := &App{modalState: newModalState(cx), rawWidth: core.NewSignal(cx, float32(tc.width))}
+				a := newUnmountedTestApp()
+				a.modalState = newModalState(cx)
+				a.rawWidth = core.NewSignal(cx, float32(tc.width))
 				open = core.NewSignal(cx, true)
 				nav = newDialogNav(cx, "root")
 				nav.ResetTo("root", "list", "item")

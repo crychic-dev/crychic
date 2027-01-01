@@ -24,12 +24,12 @@ type chatReadState struct {
 	reachedStart bool
 }
 
-func chatReadStateLocked(st *state.Store, rid id.RoomID) chatReadState {
+func chatReadStateLocked(st *state.Store, rid id.RoomID, paneID string) chatReadState {
 	var read chatReadState
 	read.pos, read.hasPos = st.ReadPositions[rid]
 	read.unread, read.last = st.UnreadCountAfterReadLocked(rid)
 	read.self = st.Account.UserID
-	if ft := st.FocusedTimelines[rid][matrix.MainPaneID]; ft != nil {
+	if ft := st.FocusedTimelines[rid][paneID]; ft != nil {
 		read.reachedStart = ft.HistoryStart == state.HistoryReached
 	}
 	if live := st.Timelines[rid]; len(live) > 0 {
@@ -41,8 +41,8 @@ func chatReadStateLocked(st *state.Store, rid id.RoomID) chatReadState {
 	return read
 }
 
-func unreadDividerLocked(st *state.Store, rid id.RoomID) chatUnreadDivider {
-	read := chatReadStateLocked(st, rid)
+func unreadDividerLocked(st *state.Store, rid id.RoomID, paneID string) chatUnreadDivider {
+	read := chatReadStateLocked(st, rid, paneID)
 	if read.unread == 0 {
 		return chatUnreadDivider{}
 	}
@@ -50,6 +50,16 @@ func unreadDividerLocked(st *state.Store, rid id.RoomID) chatUnreadDivider {
 		return chatUnreadDivider{AfterID: msg.EventID, AfterTS: msg.Timestamp}
 	}
 	return chatUnreadDivider{AfterID: read.pos.EventID, AfterTS: read.pos.Timestamp}
+}
+
+func (v *chatView) readStateLocked(st *state.Store, room id.RoomID) chatReadState {
+	read := chatReadStateLocked(st, room, v.host.chatPaneID())
+	if v.host.chatPaneID() != matrix.MainPaneID {
+		anchor := v.host.chatAnchor(room)
+		read.pos.ScrollAnchorID, read.pos.ScrollAnchorOffset = anchor.event, anchor.offset
+		read.hasPos = read.pos.EventID != "" || anchor.event != ""
+	}
+	return read
 }
 
 // The pill follows the current watermark, even after reading past the frozen
@@ -173,7 +183,7 @@ func (v *chatView) installAndRestore(cx *core.Scope, gen uint64, rid id.RoomID, 
 		return
 	}
 	var read chatReadState
-	v.host.chatStore().WithRLock(func(st *state.Store) { read = chatReadStateLocked(st, rid) })
+	v.host.chatStore().WithRLock(func(st *state.Store) { read = v.readStateLocked(st, rid) })
 	v.restoreTimeline(cx, gen, rid, model, read, false)
 }
 
@@ -388,7 +398,7 @@ func (v *chatView) JumpToFirstUnread(cx *core.Scope, rid id.RoomID, animated boo
 		return
 	}
 	var read chatReadState
-	v.host.chatStore().WithRLock(func(st *state.Store) { read = chatReadStateLocked(st, rid) })
+	v.host.chatStore().WithRLock(func(st *state.Store) { read = v.readStateLocked(st, rid) })
 	if read.unread == 0 {
 		v.ScrollToBottomAndMarkRead(cx, rid, animated)
 		return

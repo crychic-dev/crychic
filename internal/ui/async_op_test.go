@@ -321,7 +321,7 @@ func TestRunScopedOpRootAndMatrix(t *testing.T) {
 
 func TestRunScopedOpMatrixResultError(t *testing.T) {
 	testScopedOp(t, func(t *testing.T, cx *core.Scope, app *nsgotest.App) {
-		a := &App{matrix: &matrix.Service{}, rootCx: cx}
+		a := &App{ChatPane: ChatPane{WindowController: &WindowController{}, matrix: &matrix.Service{}}, rootCx: cx}
 		a.toastText = core.NewSignal(cx, "")
 		a.toastLimit = core.NewSignal(cx, matrix.UserLimit{})
 		failure := errors.New("operation failed")

@@ -194,73 +194,16 @@ func (a *App) initApp(cx *core.Scope) {
 	a.composerDrafts = newKeyedValues[accountTarget, composerDraft](cx)
 	a.netFault = core.NewSignal(cx, netfault.Get())
 	a.logLevel = core.NewSignal(cx, zerolog.GlobalLevel())
-	a.previewURLEnabled = core.NewSignal(cx, a.serverCapabilities().PreviewURLEnabled)
-	a.mediaRetryGen = core.NewSignal(cx, uint64(0))
-	a.linkPreviewRetryGen = core.NewSignal(cx, uint64(0))
-	a.rev = core.NewSignal(cx, uint64(1))
-	a.roomListRev = core.NewSignal(cx, uint64(0))
-	a.activeRoomTimelineRev = core.NewSignal(cx, uint64(0))
-	a.accountStateRev = core.NewSignal(cx, uint64(0))
-	a.membersRev = core.NewSignal(cx, uint64(0))
-	a.presenceRev = core.NewSignal(cx, uint64(0))
-	a.callsRev = core.NewSignal(cx, uint64(0))
-	a.threadsRev = core.NewSignal(cx, uint64(0))
-	a.invitesRev = core.NewSignal(cx, uint64(0))
-	a.scheduledRev = core.NewSignal(cx, uint64(0))
-	a.serviceRev = core.NewSignal(cx, uint64(0))
-	a.activeAccountID = core.NewSignal(cx, a.activeAccountKey())
 	a.addingAccount = core.NewSignal(cx, false)
 	a.loginSessionErr = core.NewSignalFunc(cx, error(nil), nil)
 	a.accountRev = core.NewSignal(cx, uint64(1))
-
-	a.activePane = core.NewSignal(cx, paneRooms)
-	initialRightPane := ""
-	if prefs.ShowMembers {
-		initialRightPane = "members"
-	}
-	a.selectedSpace = core.NewSignal(cx, initialSpace)
-	a.selectedRoom = core.NewSignal(cx, initialRoom)
-	a.revealedSpoilers = newKeyedValues[spoilerKey, bool](cx)
-	a.revealedText = newKeyedValues[textSpoilerKey, bool](cx)
-	cx.Effect(func() {
-		_ = a.selectedRoom.Get()
-		_ = a.activeAccountID.Get()
-		a.revealedSpoilers.items.Replace(nil)
-		a.revealedText.items.Replace(nil)
-	})
-	a.followRoomRevisions(cx)
-	a.typingNames = core.NewSignalFunc(cx, []string(nil), slices.Equal)
-	cx.Effect(func() {
-		// Account reloads can replace the service without changing the room ID.
-		_ = a.activeAccountID.Get()
-		a.observeService()
-		followRoomTyping(cx.Child(), a.store, a.selectedRoom.Get(), a.typingNames)
-	})
-	a.previewRoom = core.NewSignal[*roomPreview](cx, nil)
-	a.roomOpen.init(cx)
-	a.selectedInvite = core.NewSignal[id.RoomID](cx, "")
-	a.rightPane = core.NewSignal(cx, initialRightPane)
-	a.rightPopup = core.NewSignal(cx, "")
 	a.leftRoomWidth = core.NewSignal(cx, core.Points(prefs.LeftSidebarWidth))
 	a.spaceRailCollapsed = core.NewSignal(cx, prefs.SpaceRailCollapsed)
 	a.composerMarkdownMode = core.NewSignal(cx, prefs.ComposerMarkdownMode)
 	a.rightSidebarWidth = core.NewSignal(cx, core.Points(prefs.RightSidebarWidth))
-	a.inviteCollapsed = core.NewSignal(cx, false)
 	a.headerActions = core.NewSignalFunc(cx, normalizeHeaderActions(prefs.RoomHeaderActions), slices.Equal[[]headerAction])
-	a.memberQuery = core.NewSignal(cx, "")
-	a.composer = newComposerState(cx)
-	a.composerFocus = core.NewSignal(cx, uint64(0))
-	a.threadRoot = core.NewSignal[id.EventID](cx, "")
-	a.threadComposer = newComposerState(cx)
-	a.threadComposer.thread = a.threadRoot.Get
 	a.notifications = newNotificationTracker()
-	a.selection = newMessageSelection(cx)
-	a.batchDelete = core.NewSignal(cx, batchDeleteProgress{})
-	cx.Effect(func() {
-		_ = a.selectedRoom.Get()
-		_ = a.previewRoom.Get()
-		cx.Untrack(a.clearMessageSelection)
-	})
+	a.initChatPane(cx, a.activeAccountKey(), initialSpace, initialRoom)
 	a.initCalls(cx)
 	a.initUpdates(cx)
 	a.followPrefs(cx)
@@ -326,6 +269,7 @@ func (a *App) Root(cx *core.Scope) core.Node {
 			a.activePane.Set(paneRooms)
 		}
 	})
+	a.mountPane(cx)
 	a.modalRev = core.NewSignal[uint64](cx, 0)
 	a.modalState = newModalState(cx)
 	a.initIncomingShare(cx)
@@ -382,7 +326,7 @@ func (a *App) Root(cx *core.Scope) core.Node {
 			// rendering and exact text-selection / context-menu hit testing).
 			core.View{
 				OnFileDragEnter: func() {
-					if a.selectedRoom.GetUntracked() != "" && !a.selectedRoomComposerHidden() {
+					if p := a.activeChat.GetUntracked(); p != nil && p.selectedRoom.GetUntracked() != "" && !p.ui.selectedRoomComposerHidden() {
 						a.fileDragOver.Set(true)
 					}
 				},
@@ -391,8 +335,8 @@ func (a *App) Root(cx *core.Scope) core.Node {
 				},
 				OnFileDrop: func(uris []string) {
 					a.fileDragOver.Set(false)
-					if rid := a.selectedRoom.GetUntracked(); rid != "" && a.canComposeIn(rid) {
-						a.enqueueDroppedURIs(cx, composerTarget{Room: rid}, uris)
+					if p := a.activeChat.GetUntracked(); p != nil {
+						p.dropFiles(cx, uris)
 					}
 				},
 				StyleFunc: func() core.Style {

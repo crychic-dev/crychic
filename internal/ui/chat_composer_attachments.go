@@ -15,7 +15,7 @@ import (
 func (a *App) bindComposerPaste(cx *core.Scope, cs *composerState, focused func() bool) func(core.PasteEvent) bool {
 	if cs.isMain() {
 		cx.OnKey("ctrl+v", func() {
-			if a.threadPageOpen() || focused() || a.selectedRoom.Get() == "" {
+			if a.activeChat.GetUntracked() != &a.ChatPane || a.threadPageOpen() || focused() || a.selectedRoom.Get() == "" {
 				return
 			}
 			if a.hasActiveModal() || a.selectedRoomComposerHidden() {

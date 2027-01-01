@@ -43,7 +43,7 @@ func (a *App) retryFailedMessage(m *state.Message) {
 		return
 	}
 	end := a.beginMessageOp(op)
-	if !a.runMatrixOp(a.chatRootScope(), matrixOp{
+	if !a.runMatrixOp(a.appScope(), matrixOp{
 		Finally: end,
 		Work: func(ctx context.Context, svc *matrix.Service) error {
 			return svc.ResendMessage(ctx, roomID, txnID)
@@ -83,9 +83,9 @@ func (a *App) rerequestMessageKey(m *state.Message) {
 	}
 	rootCx := a.chatRootScope()
 	end := a.beginMessageOp(op)
-	if !runScopedOp(rootCx, scopedOpOptions{
+	if !runScopedOp(a.appScope(), scopedOpOptions{
 		Finally: end,
-		Guard:   a.sameMatrix(svc),
+		Guard:   func() bool { return a.matrix == svc && rootCx != nil && !rootCx.Disposed() },
 		Work: func(ctx context.Context) error {
 			return request(ctx, roomID, sessionID, sender)
 		},

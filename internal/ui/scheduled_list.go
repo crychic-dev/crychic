@@ -188,13 +188,14 @@ func (a *App) scheduledBar(cx *core.Scope, cs *composerState) core.Node {
 // composer is never overwritten.
 func (a *App) editScheduled(cx *core.Scope, req *scheduledListRequest, m state.ScheduledMessage, busy *core.Signal[id.DelayID]) {
 	cs := req.cs
-	if !cs.draft.Get().IsBlank() || cs.editing.Get() != nil {
+	if !cs.claim() || !cs.draft.Get().IsBlank() || cs.editing.Get() != nil {
 		a.showToast(locales.ScheduledEditDraftBusy(cx))
 		return
 	}
+	lease := cs.lease
 	restore := func() {
 		a.dismissModal("scheduled-list")
-		if a.selectedRoom.Get() != req.room || !cs.draft.Get().IsBlank() || cs.editing.Get() != nil {
+		if !cs.current(lease) || a.selectedRoom.Get() != req.room || !cs.draft.Get().IsBlank() || cs.editing.Get() != nil {
 			return
 		}
 		cs.setText(m.Text)

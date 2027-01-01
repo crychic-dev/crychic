@@ -151,6 +151,10 @@ func (a *App) openCreatePollDialog(initial *createPollRequest) {
 				return
 			}
 			req := current()
+			if a.selectedRoom.GetUntracked() != req.room || !req.cs.claim() {
+				return
+			}
+			finish, lease := req.cs.startSend(), req.cs.lease
 			d := draft()
 			reply := req.cs.replyTo.Get()
 			rel := req.cs.relation(reply)
@@ -158,6 +162,7 @@ func (a *App) openCreatePollDialog(initial *createPollRequest) {
 			errText.Set("")
 			svc := a.matrix
 			go func() {
+				defer a.postToApp(func(*core.Scope) { finish() })
 				err := a.sendPoll(context.Background(), svc, req.room, d, rel)
 				cx.Post(func() {
 					busy.Set(false)
@@ -166,7 +171,7 @@ func (a *App) openCreatePollDialog(initial *createPollRequest) {
 						return
 					}
 					dismiss()
-					if req.cs.replyTo.Get() == reply {
+					if req.cs.current(lease) && req.cs.replyTo.Get() == reply {
 						req.cs.replyTo.Set(nil)
 					}
 				})

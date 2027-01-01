@@ -385,7 +385,8 @@ func TestCallDevicesMenuListsCameras(t *testing.T) {
 
 func TestConnectingCallTileFollowsAccountProfile(t *testing.T) {
 	const roomID = id.RoomID("!call:example.org")
-	a := &App{store: state.NewStore()}
+	a := newUnmountedTestApp()
+	a.store = state.NewStore()
 	a.store.Account.UserID = "@alice:example.org"
 	var tiles []callTile
 	ui := nsgotest.Start(t, func(cx *core.Scope) core.Node {

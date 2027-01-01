@@ -9,6 +9,7 @@ import (
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/desktop"
+	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix"
 )
@@ -22,8 +23,22 @@ type AppCore struct {
 	windows      *core.Collection[uint64, *WindowController]
 
 	accounts *matrix.AccountManager
-	appPrefs
-	accountPreferenceState
+	// dismissedPins holds the newest pin of each room whose pin bar is hidden.
+	dismissedPins *keyedValues[accountRoomKey, id.EventID]
+	// dismissedTimelineOrder hides the out-of-order timeline banner per room.
+	dismissedTimelineOrder *keyedValues[accountRoomKey, bool]
+	galleryModes           *keyedValues[accountTarget, galleryMode]
+	// composerDrafts holds the unsent draft and reply target of each
+	// composer target whose composer shows something else.
+	composerDrafts *keyedValues[accountTarget, composerDraft]
+
+	roomNotifyPending *keyedValues[accountRoomKey, pendingRoomNotify]
+	// pendingOps counts in-flight room and rail actions.
+	pendingOps *keyedValues[accountRoomKey, int]
+	// messageOps counts in-flight pins, reaction toggles and resends.
+	messageOps *keyedValues[messageOp, int]
+	panes      map[string]*ChatPane
+	writers    composerOwnership
 	callUIState
 	transferState
 	voicePlay     *voicePlayer
@@ -46,6 +61,9 @@ func (a *App) BindAppScope(appCx *core.Scope) {
 }
 
 func (c *AppCore) appScope() *core.Scope {
+	if c == nil {
+		return nil
+	}
 	c.scopeMu.RLock()
 	defer c.scopeMu.RUnlock()
 	return c.appCx

@@ -60,6 +60,9 @@ func (a *App) composerCanSend(cs *composerState) bool {
 // sendComposer sends cs's draft to the selected room, or applies its edit;
 // onSent runs once a new message is on its way.
 func (a *App) sendComposer(cx *core.Scope, cs *composerState, formatted bool, onSent func(id.RoomID)) {
+	if !cs.claim() {
+		return
+	}
 	target := a.composerTargetOf(cs)
 	rid := target.Room
 	draft := cs.draft.Get().Trimmed()
@@ -94,6 +97,7 @@ func (a *App) sendComposer(cx *core.Scope, cs *composerState, formatted bool, on
 			editRoom = rid
 		}
 		end := a.beginMessageOp(editOp(targetID))
+		finish, lease := cs.startSend(), cs.lease
 		svc := a.matrix
 		go func() {
 			var err error
@@ -102,9 +106,10 @@ func (a *App) sendComposer(cx *core.Scope, cs *composerState, formatted bool, on
 			} else {
 				err = svc.EditMessage(context.Background(), editRoom, targetID, draft, formatted, previews)
 			}
-			a.postToRoot(func(rootCx *core.Scope) {
+			a.postToApp(func(rootCx *core.Scope) {
+				defer finish()
 				end()
-				if svc != a.matrix {
+				if !cs.current(lease) || svc != a.matrix {
 					return
 				}
 				if err != nil {
@@ -148,7 +153,7 @@ func (a *App) sendComposer(cx *core.Scope, cs *composerState, formatted bool, on
 	var cmd *matrix.PreparedCommand
 	if total == 0 && !strings.HasPrefix(rawText, "//") && !cs.commandWarning.Get().sendsAsText(rawText) {
 		var err error
-		if cmd, err = a.matrix.PrepareSlashCommand(rid, matrix.MainPaneID, rawText, rel); err != nil {
+		if cmd, err = a.matrix.PrepareSlashCommand(rid, a.paneID, rawText, rel); err != nil {
 			cs.commandWarning.Set(&commandWarning{text: rawText, err: err})
 			return
 		}
@@ -161,8 +166,10 @@ func (a *App) sendComposer(cx *core.Scope, cs *composerState, formatted bool, on
 	cs.replyTo.Set(nil)
 	a.recordComposerSend(rid, !draft.IsBlank(), len(uploads), formatted)
 	svc := a.matrix
+	finish := cs.startSend()
 	onSent(rid)
 	go func() {
+		defer a.postToApp(func(*core.Scope) { finish() })
 		ctx := context.Background()
 		switch len(uploads) {
 		case 0:

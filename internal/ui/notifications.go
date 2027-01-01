@@ -116,7 +116,7 @@ func (a *App) OnAccountNotification(n matrix.Notification) {
 
 // OnAccountNotificationsDismissed implements matrix.AccountNotificationHandler.
 func (a *App) OnAccountNotificationsDismissed(accountID string, roomID id.RoomID) {
-	a.postToRoot(func(cx *core.Scope) {
+	a.postToApp(func(cx *core.Scope) {
 		a.closeNotification(cx, roomNotificationIDFor(accountID, roomID))
 		key := accountRoomKey{accountID: accountID, roomID: roomID}
 		for root := range a.notifications.takeThreads(key) {
@@ -137,7 +137,7 @@ func (a *App) notificationPrefsFor(accountID string) config.NotificationPrefs {
 
 // OnNotification implements matrix.NotificationHandler.
 func (a *App) OnNotification(n matrix.Notification) {
-	a.postToRoot(func(cx *core.Scope) {
+	a.postToApp(func(cx *core.Scope) {
 		prefs := a.notificationPrefsFor(n.AccountID)
 		if !prefs.Enabled {
 			return

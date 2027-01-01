@@ -17,8 +17,10 @@ import (
 // account keeps its own drafts until it signs out.
 
 type composerDraft struct {
-	content mxrich.Draft
-	replyTo *state.ReplyRef
+	content       mxrich.Draft
+	replyTo       *state.ReplyRef
+	editing       *state.EditRef
+	editOrigDraft mxrich.Draft
 }
 
 func (cs *composerState) draftSnapshot() composerDraft {
@@ -26,16 +28,50 @@ func (cs *composerState) draftSnapshot() composerDraft {
 	if content.IsEmpty() {
 		content = mxrich.Draft{}
 	}
-	return composerDraft{content: content, replyTo: cs.replyTo.GetUntracked()}
+	return composerDraft{content: content, replyTo: cs.replyTo.GetUntracked(), editing: cs.editing.GetUntracked(), editOrigDraft: cs.editOrigDraft}
 }
 
 func (cs *composerState) restoreDraft(draft composerDraft) {
 	cs.stopTyping()
 	cs.collapse()
 	cs.clearDraftTranslation()
-	cs.setDraft(draft.content)
+	cs.commandWarning.Set(nil)
+	cs.emoteChoice.Set(nil)
+	cs.dismissedPreview.Set("")
+	cs.draft.Set(draft.content)
 	cs.replyTo.Set(draft.replyTo)
-	cs.editing.Set(nil)
+	cs.editing.Set(draft.editing)
+	cs.editOrigDraft = draft.editOrigDraft
+}
+
+// A gallery or scheduled send can finish after its editor is gone. The
+// reservation still guards the saved draft until the completion returns.
+func (a *AppCore) consumeSentDraft(cs *composerState, lease composerLease, draft mxrich.Draft, reply *state.ReplyRef) bool {
+	if !cs.current(lease) {
+		slot := a.writers.targets[lease.target]
+		if slot != nil && slot.generation == lease.generation && slot.owner == nil {
+			a.composerDrafts.Update(lease.target, func(saved composerDraft) composerDraft {
+				if saved.editing == nil && saved.content.Equal(draft) {
+					saved.content = mxrich.Draft{}
+				}
+				if saved.replyTo == reply {
+					saved.replyTo = nil
+				}
+				return saved
+			})
+		}
+		return false
+	}
+	if cs.editing.GetUntracked() != nil || !cs.draft.GetUntracked().Equal(draft) {
+		return false
+	}
+	cs.clearDraftTranslation()
+	cs.clearDraft()
+	cs.dismissedPreview.Set("")
+	if cs.replyTo.GetUntracked() == reply {
+		cs.replyTo.Set(nil)
+	}
+	return true
 }
 
 // composerDraft returns the saved draft of target in the active account.

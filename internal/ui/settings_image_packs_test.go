@@ -47,7 +47,7 @@ func TestStickersAndPersonalCollectionSettings(t *testing.T) {
 }
 
 func TestPersonalStickerCollectionSearchAndRemove(t *testing.T) {
-	app := &App{}
+	app := newUnmountedTestApp()
 	var items *core.Signal[[]state.CustomEmoji]
 	var initial []state.CustomEmoji
 	for i := range 1200 {

@@ -35,7 +35,7 @@ func TestEmojisInText(t *testing.T) {
 
 func TestQuickReactionKeysMergesSyncedRecentEmoji(t *testing.T) {
 	a := &App{
-		store:      state.NewStore(),
+		ChatPane:   ChatPane{store: state.NewStore()},
 		prefsStore: configtest.PrefsStore(t, t.TempDir(), config.Preferences{RecentReactions: []string{"mxc://example.org/cat", "🚀"}}),
 	}
 	a.store.WithLock(func(st *state.Store) {

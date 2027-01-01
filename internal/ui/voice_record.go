@@ -92,6 +92,7 @@ func (cs *composerState) voiceUntracked() voiceView {
 func (cs *composerState) setVoice(v voiceView) {
 	if !v.active() {
 		cs.voice.Set(nil)
+		cs.resumeHandoff()
 		return
 	}
 	cs.voice.Set(&v)
@@ -466,7 +467,7 @@ func (r *voiceRecorder) offerToComposer(owner context.Context, cx *core.Scope, a
 func (a *App) startVoice(cx *core.Scope, cs *composerState) {
 	target := a.composerTargetOf(cs)
 	sender := a.voiceSender()
-	if target.Room == "" || sender == nil || cs.voiceUntracked().active() {
+	if target.Room == "" || sender == nil || cs.voiceUntracked().active() || !cs.claim() {
 		return
 	}
 	cs.resetVoiceTranscriptDraft()
@@ -736,6 +737,16 @@ func (cs *composerState) leaveVoice() {
 // answered gets the microphone alone; a stopped recording stays to send or
 // discard.
 func (a *App) yieldVoiceToCall() {
+	if a.AppCore == nil || len(a.panes) == 0 {
+		a.yieldPaneVoice()
+		return
+	}
+	for _, p := range a.panes {
+		p.ui.yieldPaneVoice()
+	}
+}
+
+func (a *App) yieldPaneVoice() {
 	for _, cs := range []*composerState{a.composer, a.threadComposer} {
 		if cs == nil {
 			continue
@@ -775,7 +786,7 @@ func (cs *composerState) discardVoice() {
 func (a *App) sendVoice(cx *core.Scope, cs *composerState, onSent func(id.RoomID)) {
 	rec := cs.recorder
 	v := cs.voiceUntracked()
-	if rec == nil || !v.canSendOrConvert() {
+	if rec == nil || !v.canSendOrConvert() || !cs.claim() {
 		return
 	}
 	sender := a.voiceSender()
@@ -803,7 +814,9 @@ func (a *App) sendVoice(cx *core.Scope, cs *composerState, onSent func(id.RoomID
 	view := rec.view(voiceSending)
 	cs.setVoice(view)
 	room := rec.target.Room
+	finish, lease := cs.startSend(), cs.lease
 	go func() {
+		defer a.postToApp(func(*core.Scope) { finish() })
 		defer cancel()
 		res, err := rec.finish()
 		if errors.Is(err, voicemsg.ErrEmpty) || err == nil && res.Duration < minVoiceDuration {
@@ -842,7 +855,7 @@ func (a *App) sendVoice(cx *core.Scope, cs *composerState, onSent func(id.RoomID
 		tooShort := errors.Is(err, errVoiceTooShort)
 		if err != nil && !tooShort && ctx.Err() == nil {
 			rec.offerToComposer(owner, cx, func() bool {
-				current := cs.recorder == rec
+				current := cs.current(lease) && cs.recorder == rec
 				if current {
 					rec.cancelSend = nil
 					cs.setVoice(rec.view(voiceStopped))
@@ -854,7 +867,7 @@ func (a *App) sendVoice(cx *core.Scope, cs *composerState, onSent func(id.RoomID
 		}
 		rec.remove()
 		cx.Post(func() {
-			current := cs.recorder == rec
+			current := cs.current(lease) && cs.recorder == rec
 			if current {
 				cs.recorder = nil
 				cs.resetVoiceTranscriptDraft()

@@ -17,7 +17,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
@@ -459,7 +458,7 @@ func (a *App) selectedMessagesChronological(roomID id.RoomID) []*state.Message {
 		collect(p.history.GetUntracked().messages)
 	} else {
 		withActiveTimelineStore(a, func(st *state.Store) {
-			collect(st.ActiveTimelineLocked(roomID, matrix.MainPaneID))
+			collect(st.ActiveTimelineLocked(roomID, a.paneID))
 		})
 	}
 	return out

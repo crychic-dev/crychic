@@ -18,7 +18,8 @@ import (
 // newMenuTestApp returns an App holding only what the message menu reads.
 func newMenuTestApp(t *testing.T, st *state.Store) *App {
 	t.Helper()
-	a := &App{store: st}
+	a := newUnmountedTestApp()
+	a.store = st
 	nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		a.transferState = newTransferState(cx)
 		return core.View{}

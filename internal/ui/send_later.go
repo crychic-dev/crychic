@@ -279,7 +279,11 @@ func (a *App) openSendLaterDialog(initial *sendLaterRequest) {
 					return nil, nil
 				}
 				cs := req.cs
-				draft := cs.draft.Get().Trimmed()
+				if a.selectedRoom.GetUntracked() != req.room || !cs.claim() {
+					return nil, nil
+				}
+				original := cs.draft.Get()
+				draft := original.Trimmed()
 				if draft.IsBlank() {
 					ctl.Dismiss()
 					return nil, nil
@@ -288,23 +292,18 @@ func (a *App) openSendLaterDialog(initial *sendLaterRequest) {
 				rel := cs.relation(reply)
 				previews := cs.linkPreviews(draft)
 				svc := a.matrix
+				finish, lease := cs.startSend(), cs.lease
 				return func(ctx context.Context) error {
-						return a.scheduleText(ctx, svc, req.room, draft, rel, previews, at)
-					}, func() {
-						if svc != a.matrix {
-							return
+					err := a.scheduleText(ctx, svc, req.room, draft, rel, previews, at)
+					a.postToApp(func(*core.Scope) {
+						defer finish()
+						if err == nil {
+							a.consumeSentDraft(cs, lease, original, reply)
+							recordSentDraftEmoji(svc, req.room, draft, true)
 						}
-						// The draft went out; anything typed meanwhile stays.
-						if a.selectedRoom.Get() == req.room && cs.draft.Get().Trimmed().Equal(draft) {
-							cs.clearDraftTranslation()
-							cs.clearDraft()
-							cs.dismissedPreview.Set("")
-							if cs.replyTo.Get() == reply {
-								cs.replyTo.Set(nil)
-							}
-						}
-						recordSentDraftEmoji(svc, req.room, draft, true)
-					}
+					})
+					return err
+				}, nil
 			},
 			OnError: func(err error) bool {
 				ctl.ErrText.Set(locales.ChatScheduleFailed(cx, a.inlineMatrixError(locales.For(cx), err)))

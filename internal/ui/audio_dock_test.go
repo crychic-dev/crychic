@@ -204,7 +204,7 @@ func TestAudioDockTitle(t *testing.T) {
 func TestVoicePlayerCardCounting(t *testing.T) {
 	cx := core.NewRoot(core.RootOptions{})
 	t.Cleanup(cx.Dispose)
-	a := &App{rootCx: cx}
+	a := &App{AppCore: &AppCore{}, rootCx: cx}
 	p := a.voicePlayback()
 	p.state.Set(voicePlayState{key: "k"})
 	rev := p.cardsRev.GetUntracked()

@@ -50,7 +50,7 @@ func TestUIContextOverride(t *testing.T) {
 }
 
 func TestProfileBannerUsesMountScope(t *testing.T) {
-	a := &App{}
+	a := newUnmountedTestApp()
 	banner := a.profileBannerImage(nil, nil, "alice", false)
 	var used bool
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {

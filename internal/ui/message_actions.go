@@ -7,7 +7,6 @@ import (
 	"cmp"
 	"context"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
@@ -189,7 +188,7 @@ func (a *App) canDeleteMessage(m *state.Message) bool {
 }
 
 func (a *App) startReplyToMessage(cs *composerState, m *state.Message) {
-	if m == nil || m.IsIgnored {
+	if m == nil || m.IsIgnored || !cs.claim() {
 		return
 	}
 	cs.editing.Set(nil)
@@ -197,7 +196,7 @@ func (a *App) startReplyToMessage(cs *composerState, m *state.Message) {
 }
 
 func (a *App) startEditMessage(cs *composerState, m *state.Message) {
-	if !a.canEditMessage(m) {
+	if !a.canEditMessage(m) || !cs.claim() {
 		return
 	}
 	body, isMediaCaption := mediaCaptionOf(m)
@@ -268,23 +267,28 @@ func (a *App) startDeleteMessage(m *state.Message) {
 // messageOp names one in-flight change to a message: a pin, a resend, or a
 // reaction toggle keyed by its reaction key.
 type messageOp struct {
-	event id.EventID
-	kind  string
+	accountID string
+	event     id.EventID
+	kind      string
 }
 
-func pinOp(evt id.EventID) messageOp                  { return messageOp{evt, "pin"} }
-func editOp(evt id.EventID) messageOp                 { return messageOp{evt, "edit"} }
-func resendOp(evt id.EventID) messageOp               { return messageOp{evt, "resend"} }
-func rerequestKeyOp(evt id.EventID) messageOp         { return messageOp{evt, "rerequest-key"} }
-func reactionOp(evt id.EventID, key string) messageOp { return messageOp{evt, "reaction:" + key} }
+func pinOp(evt id.EventID) messageOp          { return messageOp{event: evt, kind: "pin"} }
+func editOp(evt id.EventID) messageOp         { return messageOp{event: evt, kind: "edit"} }
+func resendOp(evt id.EventID) messageOp       { return messageOp{event: evt, kind: "resend"} }
+func rerequestKeyOp(evt id.EventID) messageOp { return messageOp{event: evt, kind: "rerequest-key"} }
+func reactionOp(evt id.EventID, key string) messageOp {
+	return messageOp{event: evt, kind: "reaction:" + key}
+}
 
 // beginMessageOp marks op running until the returned func runs, both on the UI thread.
 func (a *App) beginMessageOp(op messageOp) func() {
+	op.accountID = a.activeAccountKey()
 	a.messageOps.Update(op, func(n int) int { return n + 1 })
 	return func() { a.messageOps.Update(op, func(n int) int { return n - 1 }) }
 }
 
 func (a *App) messageOpRunning(op messageOp) bool {
+	op.accountID = a.trackedAccountKey()
 	return a.messageOps.Get(op) > 0
 }
 
@@ -304,7 +308,7 @@ func (a *App) withPendingReactions(evt id.EventID, reactions []state.Reaction) [
 	var pending []string
 	for _, op := range a.messageOps.Keys() {
 		key, ok := strings.CutPrefix(op.kind, "reaction:")
-		if op.event == evt && ok && !slices.ContainsFunc(reactions, func(r state.Reaction) bool { return r.Key == key }) {
+		if op.accountID == a.trackedAccountKey() && op.event == evt && ok && !slices.ContainsFunc(reactions, func(r state.Reaction) bool { return r.Key == key }) {
 			pending = append(pending, key)
 		}
 	}
@@ -338,10 +342,10 @@ func (a *App) toggleMessageReaction(m *state.Message, key string) {
 		end := a.beginMessageOp(reactionOp(evtID, key))
 		svc := a.matrix
 		go func() {
-			err := svc.ToggleReaction(context.Background(), roomID, matrix.MainPaneID, thread, evtID, key)
-			a.postToRoot(func(rootCx *core.Scope) {
+			err := svc.ToggleReaction(context.Background(), roomID, a.paneID, thread, evtID, key)
+			a.postToApp(func(*core.Scope) {
 				end()
-				if svc != a.matrix {
+				if svc != a.matrix || rootCx == nil || rootCx.Disposed() {
 					return
 				}
 				if err != nil {
@@ -352,11 +356,11 @@ func (a *App) toggleMessageReaction(m *state.Message, key string) {
 	}
 }
 
-func replyTargetLocked(st *state.Store, roomID id.RoomID, eventID id.EventID) *state.Message {
+func (a *App) replyTargetLocked(st *state.Store, roomID id.RoomID, eventID id.EventID) *state.Message {
 	if roomID == "" {
 		return nil
 	}
-	if ft := st.FocusedTimelines[roomID][matrix.MainPaneID]; ft != nil {
+	if ft := st.FocusedTimelines[roomID][a.chatPaneID()]; ft != nil {
 		if i := state.MessageIndexInSlice(ft.Messages, eventID); i >= 0 {
 			return ft.Messages[i]
 		}
@@ -374,7 +378,7 @@ func (a *App) composerReplyRef(roomID id.RoomID, ref *state.ReplyRef) *state.Rep
 		return ref
 	}
 	withActiveTimelineStore(a, func(st *state.Store) {
-		if target := replyTargetLocked(st, roomID, ref.EventID); target != nil {
+		if target := a.replyTargetLocked(st, roomID, ref.EventID); target != nil {
 			ref = state.ReplyRefFromMessage(target)
 		}
 	})
@@ -397,7 +401,7 @@ func (a *App) resolveReplyTargetMessage(roomID id.RoomID, ref *state.ReplyRef) (
 	}
 	var found *state.Message
 	lookup := func(st *state.Store) {
-		found = cloneMessageSnapshot(replyTargetLocked(st, roomID, ref.EventID))
+		found = cloneMessageSnapshot(a.replyTargetLocked(st, roomID, ref.EventID))
 	}
 	if roomID == selected {
 		withActiveTimelineStore(a, lookup)

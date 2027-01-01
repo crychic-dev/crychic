@@ -211,7 +211,7 @@ func TestVideoAudioTrackOptions(t *testing.T) {
 				snapshot = core.NewSignal(cx, st)
 				p := player.New(cx)
 				cx.Cleanup(p.Close)
-				return (&App{}).videoPlayerView(cx, &videoSession{player: p, snapshot: snapshot}, cx.Env().Window, nil)
+				return (newUnmountedTestApp()).videoPlayerView(cx, &videoSession{player: p, snapshot: snapshot}, cx.Env().Window, nil)
 			}, nsgotest.Size(840, 600), desktopEnv(platform))
 			const trigger = "id:video-options-toggle"
 			app.Press(trigger)

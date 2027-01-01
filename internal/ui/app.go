@@ -25,8 +25,10 @@ import (
 
 // App coordinates Crychic's UI with the Matrix backend.
 type App struct {
-	AppCore
-	WindowController
+	*AppCore
+	appPrefs
+	accountPreferenceState
+	ChatPane
 
 	dirs       config.Dirs
 	prefsStore *config.PrefsStore
@@ -36,8 +38,6 @@ type App struct {
 	accountPrefsStore *config.AccountPrefsStore
 	*accountWorkspace
 	workspaces map[string]*accountWorkspace
-	store      *state.Store
-	matrix     *matrix.Service
 	prof       *uiprof.Recorder
 
 	rootCx *core.Scope
@@ -50,7 +50,6 @@ type App struct {
 	startupDowngrade    DowngradeInfo
 	// loggingOut is true while a logout runs.
 	loggingOut        *core.Signal[bool]
-	activeAccountID   *core.Signal[string]
 	addingAccount     *core.Signal[bool]
 	loginSessionErr   *core.Signal[error] // why nobody can sign in, or nil
 	accountRev        *core.Signal[uint64]
@@ -59,103 +58,39 @@ type App struct {
 	trayStatus  *core.Signal[assets.TrayState]
 	trayWatched bool
 
-	initialRoom id.RoomID
-
-	roomOpen roomOpenRequest
-
-	typingNames *core.Signal[[]string]
-
 	// Navigation hooks wired by App shell so lower UI modules never depend on shell methods.
 	onSelectSpace  func(id.RoomID)
 	onSelectRoom   func(id.RoomID)
 	onSelectInvite func(id.RoomID)
 
-	schemes               *core.Signal[theme.Registry]
-	schemeImports         *core.Signal[map[id.ContentURIString]bool]
-	proxyApplied          config.ProxyPrefs // proxy the network last switched to
-	proxyRouteRev         *core.Signal[uint64]
-	proxySaving           *core.Signal[bool]
-	proxySecrets          secretstore.Store
-	historyStatsRev       *core.Signal[uint64]
-	notifyPermission      *core.Signal[core.NotificationPermission]
-	netFault              *core.Signal[netfault.Config]
-	logLevel              *core.Signal[zerolog.Level]
-	previewURLEnabled     *core.Signal[bool]
-	mediaRetryGen         *core.Signal[uint64]
-	linkPreviewRetryGen   *core.Signal[uint64]
-	rev                   *core.Signal[uint64]
-	roomListRev           *core.Signal[uint64]
-	activeRoomTimelineRev *core.Signal[uint64]
-	accountStateRev       *core.Signal[uint64]
-	membersRev            *core.Signal[uint64]
-	presenceRev           *core.Signal[uint64]
-	callsRev              *core.Signal[uint64]
-	threadsRev            *core.Signal[uint64]
-	invitesRev            *core.Signal[uint64]
-	scheduledRev          *core.Signal[uint64]
-	serviceRev            *core.Signal[uint64] // state kept by the Matrix service rather than the store
-	explicitStateChange   bool
-	rawWidth              windowWidth
-	activePane            *core.Signal[singlePane] // paneRooms or paneChat (used in layoutMobile and layoutNarrow)
-	selectedSpace         *core.Signal[id.RoomID]
-	selectedRoom          *core.Signal[id.RoomID]
-	revealedSpoilers      *keyedValues[spoilerKey, bool]
-	revealedText          *keyedValues[textSpoilerKey, bool]
-	previewRoom           *core.Signal[*roomPreview]
-	selectedInvite        *core.Signal[id.RoomID] // invite shown in place of the selected room
-	rightPane             *core.Signal[string]    // inline right sidebar: "", "members", "attachments", "thread", "threads"
-	rightPopup            *core.Signal[string]    // explicit narrow-window popup: "", "members", "attachments"
-	popupInstantCloseGen  uint64                  // bumped to suppress mobile popup slide-out animation during handoffs
-	rootViewRef           core.Ref                // root view ref used as the uncovered layer for fullscreen mobile predictive back
-	leftRoomWidth         *core.Signal[core.Points]
-	spaceRailCollapsed    *core.Signal[bool]
-	composerMarkdownMode  *core.Signal[bool]
-	rightSidebarWidth     *core.Signal[core.Points]
-	resizingPane          bool
-	inviteCollapsed       *core.Signal[bool]
+	schemes              *core.Signal[theme.Registry]
+	schemeImports        *core.Signal[map[id.ContentURIString]bool]
+	proxyApplied         config.ProxyPrefs // proxy the network last switched to
+	proxyRouteRev        *core.Signal[uint64]
+	proxySaving          *core.Signal[bool]
+	proxySecrets         secretstore.Store
+	historyStatsRev      *core.Signal[uint64]
+	notifyPermission     *core.Signal[core.NotificationPermission]
+	netFault             *core.Signal[netfault.Config]
+	logLevel             *core.Signal[zerolog.Level]
+	rawWidth             windowWidth
+	rootViewRef          core.Ref // root view ref used as the uncovered layer for fullscreen mobile predictive back
+	leftRoomWidth        *core.Signal[core.Points]
+	spaceRailCollapsed   *core.Signal[bool]
+	composerMarkdownMode *core.Signal[bool]
+	rightSidebarWidth    *core.Signal[core.Points]
+	resizingPane         bool
+	inviteCollapsed      *core.Signal[bool]
 	// headerActions mirrors prefs.RoomHeaderActions.
-	headerActions  *core.Signal[[]headerAction]
-	memberQuery    *core.Signal[string]
-	composer       *composerState
-	threadComposer *composerState
-	// keyboardHeightPortrait and keyboardHeightLandscape remember the software
-	// keyboard's last settled height for each orientation, which the mobile
-	// emoji panel matches.
-	keyboardHeightPortrait  core.Points
-	keyboardHeightLandscape core.Points
-	composerFocus           *core.Signal[uint64]     // bumps to focus the main composer input
-	threadRoot              *core.Signal[id.EventID] // open thread of the selected room
-	selection               messageSelection
-	// batchDelete counts the redactions of a running multi-message delete.
-	batchDelete          *core.Signal[batchDeleteProgress]
+	headerActions        *core.Signal[[]headerAction]
 	exportJob            *core.Signal[*messageExportJob]
 	pendingIncomingShare *core.Signal[*incomingShareRequest]
 	userDeck             *core.Signal[userDeckMode]
-
-	// dismissedPins holds the newest pin of each room whose pin bar is hidden.
-	dismissedPins *keyedValues[accountRoomKey, id.EventID]
-	// dismissedTimelineOrder hides the out-of-order timeline banner per room.
-	dismissedTimelineOrder *keyedValues[accountRoomKey, bool]
-	galleryModes           *keyedValues[accountTarget, galleryMode]
-	// composerDrafts holds the unsent draft and reply target of each
-	// composer target whose composer shows something else.
-	composerDrafts *keyedValues[accountTarget, composerDraft]
-
-	mentionCursorRoom id.RoomID
-	mentionCursorID   id.EventID
-
-	roomNotifyPending *keyedValues[accountRoomKey, pendingRoomNotify]
-	// pendingOps counts in-flight room and rail actions.
-	pendingOps *keyedValues[accountRoomKey, int]
-	// messageOps counts in-flight pins, reaction toggles and resends.
-	messageOps *keyedValues[messageOp, int]
 
 	// videoVolume and videoMuted preserve video audio settings across clips in one session.
 	videoVolume    float64
 	videoVolumeSet bool
 	videoMuted     bool
-
-	chatView *chatView
 
 	loginProxyOpen   *core.Signal[bool]
 	loginProxyTarget *core.Signal[string]
@@ -223,25 +158,26 @@ func NewApp(dirs config.Dirs, prefsStore *config.PrefsStore, store *state.Store)
 		initAccPrefs = config.DefaultAccountPreferences()
 	}
 	a := &App{
+		AppCore:           &AppCore{},
+		ChatPane:          ChatPane{WindowController: &WindowController{}, store: store},
 		dirs:              dirs,
 		prefsStore:        prefsStore,
 		accountPrefsStore: config.NewAccountPrefsStore(nil, "", initAccPrefs),
 		workspaces:        make(map[string]*accountWorkspace),
 		accountWorkspace:  newAccountWorkspace(),
-		store:             store,
 		startupMode:       "ready",
 	}
 	a.onSelectSpace = a.selectSpace
 	a.onSelectRoom = a.selectRoom
 	a.onSelectInvite = a.selectInvite
-	a.chatView = newChatView(a)
+	a.bindChatPane(matrix.MainPaneID)
 	return a
 }
 
 // localMatrix returns the bound Matrix service, or a service sharing this
 // App's store for local-only writes when none is bound. The returned service
 // has no hicli client, so its mutating methods apply to the local store only.
-func (a *App) localMatrix() *matrix.Service {
+func (a *ChatPane) localMatrix() *matrix.Service {
 	if a.matrix != nil {
 		return a.matrix
 	}

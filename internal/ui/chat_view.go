@@ -31,7 +31,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
 	"crychic/internal/state"
 	"crychic/internal/uiprof"
 )
@@ -517,7 +516,7 @@ func (v *chatView) snapshotRoomAnchor(roomID id.RoomID, queueOnly bool) {
 	v.setScrollAnchor(roomID, evID, float32(off), !queueOnly)
 }
 
-func readRoomSourceLocked(st *state.Store, rid id.RoomID) (chatTimelineSource, chatSourceStamp) {
+func readRoomSourceLocked(st *state.Store, rid id.RoomID, paneID string) (chatTimelineSource, chatSourceStamp) {
 	src := chatTimelineSource{RoomID: rid}
 	if rid == "" || st == nil {
 		return src, stampFromSource(src)
@@ -525,7 +524,7 @@ func readRoomSourceLocked(st *state.Store, rid id.RoomID) (chatTimelineSource, c
 	src.ThreadsRev = st.ThreadsRev[rid]
 	src.HasReadReceipts = len(st.ReadReceipts[rid]) > 0 || st.ReceiptsRev[rid] > 0
 	src.ReceiptsRev = st.ReceiptsRev[rid]
-	if ft := st.FocusedTimelines[rid][matrix.MainPaneID]; ft != nil {
+	if ft := st.FocusedTimelines[rid][paneID]; ft != nil {
 		src.FocusedSession = ft.Session
 		src.FocusTargetID = ft.TargetEventID
 		src.Rev = ft.Rev
@@ -606,18 +605,18 @@ func (v *chatView) SyncFromStore(cx *core.Scope) {
 		if jumped && !switchedRoom {
 			unread, _ = st.UnreadCountAfterReadLocked(rid)
 		}
-		src, stamp = readRoomSourceLocked(st, rid)
+		src, stamp = readRoomSourceLocked(st, rid, v.host.chatPaneID())
 		stamp.ignoredMode = ignoredMode
 		stamp.hideJoinLeaves = hideJoinLeaves
 		stamp.hideDeletedMessages = hideDeletedMessages
 		if needDivider && len(st.Timelines[rid]) > 0 {
-			divider, froze = unreadDividerLocked(st, rid), true
+			divider, froze = unreadDividerLocked(st, rid, v.host.chatPaneID()), true
 		}
 		if prevStamp.valid && prevStamp == stamp && !froze {
 			unchanged = true
 			return
 		}
-		src.snapshotLocked(st, st.ActiveTimelineLocked(rid, matrix.MainPaneID), prev)
+		src.snapshotLocked(st, st.ActiveTimelineLocked(rid, v.host.chatPaneID()), prev)
 	})
 	if jumped && unread == 0 {
 		v.unreadJumpedSig.Set(false)
@@ -1081,7 +1080,7 @@ func (v *chatView) markRoomReadUpTo(roomID id.RoomID, msg *state.Message, atBott
 		return
 	}
 	svc := v.host.chatLocalMatrix()
-	if svc == nil || !svc.AdvanceReadPosition(context.Background(), roomID, matrix.MainPaneID, msg, atBottom) {
+	if svc == nil || !svc.AdvanceReadPosition(context.Background(), roomID, v.host.chatPaneID(), msg, atBottom) {
 		return
 	}
 	v.host.chatStateChanged()
@@ -1091,7 +1090,7 @@ func (v *chatView) setScrollAnchor(roomID id.RoomID, anchorID id.EventID, offset
 	if v.host == nil || v.host.chatLocalMatrix() == nil || v.host.previewFor(roomID) != nil {
 		return false
 	}
-	return v.host.chatLocalMatrix().SetScrollAnchor(roomID, matrix.MainPaneID, anchorID, offset, immediate)
+	return v.host.chatSetAnchor(roomID, paneAnchor{event: anchorID, offset: offset}, immediate)
 }
 
 func (v *chatView) FlushAsync() {

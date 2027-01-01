@@ -7,7 +7,6 @@ import (
 	"github.com/nsgo-dev/nsgo/base/textview"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/desktop"
-	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix"
 )
@@ -29,6 +28,7 @@ type WindowController struct {
 	env           uiEnv
 	verticalBar   verticalBar
 	rootModalHost *modalHost
+	activeChat    *core.Signal[*ChatPane]
 	feedbackState
 	fileDragOver *core.Signal[bool]
 }
@@ -43,13 +43,13 @@ func (w *WindowController) minimized() bool { return w.cx.Env().Minimized() }
 func (a *App) mountWindow(cx *core.Scope, role windowRole) *WindowController {
 	w := &WindowController{}
 	if role == mainWindow {
-		w = &a.WindowController
+		w = a.WindowController
 	}
 	a.nextWindowID++
 	*w = WindowController{windowID: a.nextWindowID, role: role, cx: cx, window: desktop.CurrentWindow(cx)}
 	w.rootModalHost = newModalHost(cx)
 	w.fileDragOver = core.NewSignal(cx, false)
-	w.highlightedEvent = core.NewSignal[id.EventID](cx, "")
+	w.activeChat = core.NewSignal[*ChatPane](cx, nil)
 	w.toastLimit = core.NewSignal(cx, matrix.UserLimit{})
 	w.toastText = core.NewSignal(cx, "")
 	// Direct mounts share the app surface. Publish presentation at that

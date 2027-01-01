@@ -24,7 +24,7 @@ func assertPaneInert(t *testing.T, app *nsgotest.App, selector string) {
 func TestNavigationPaneInert(t *testing.T) {
 	for _, mode := range []string{"stack", "overlay"} {
 		t.Run(mode, func(t *testing.T) {
-			var a App
+			a := newUnmountedTestApp()
 			var pushed *core.Signal[bool]
 			type pane struct {
 				name, key     string

@@ -60,7 +60,7 @@ func TestBackStackPeelsOneLayerAtATime(t *testing.T) {
 }
 
 func TestBackStackBeforeWorkspaceMount(t *testing.T) {
-	var a App
+	a := App{AppCore: &AppCore{}, ChatPane: ChatPane{WindowController: &WindowController{}}}
 	var root *core.Scope
 	nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		root = cx

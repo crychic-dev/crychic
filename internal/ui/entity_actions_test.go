@@ -44,7 +44,7 @@ func TestEntityModerationActions(t *testing.T) {
 
 func TestEntityUserActions(t *testing.T) {
 	const room = id.RoomID("!room:example.org")
-	a := &App{store: state.NewStore()}
+	a := &App{ChatPane: ChatPane{store: state.NewStore()}}
 	a.store.WithLock(func(st *state.Store) {
 		st.Account.LoggedIn = true
 		st.Rooms[room] = &state.Room{ID: room}
@@ -79,7 +79,7 @@ func TestEntityUserActions(t *testing.T) {
 
 func TestEntityRoomActions(t *testing.T) {
 	const room = id.RoomID("!room:example.org")
-	a := &App{store: state.NewStore()}
+	a := &App{ChatPane: ChatPane{store: state.NewStore()}}
 	a.store.WithLock(func(st *state.Store) {
 		st.Account.LoggedIn = true
 		st.Rooms[room] = &state.Room{ID: room, CanonicalAlias: "#chat:example.org"}
@@ -113,7 +113,7 @@ func TestEntityPillDisplayMemo(t *testing.T) {
 		alice = id.UserID("@alice:example.org")
 		bob   = id.UserID("@bob:example.org")
 	)
-	a := &App{store: state.NewStore()}
+	a := &App{ChatPane: ChatPane{store: state.NewStore()}}
 	a.store.WithLock(func(st *state.Store) {
 		st.Rooms[room] = &state.Room{ID: room, CanonicalAlias: "#chat:example.org", Name: "Chat"}
 		st.Members[room] = []state.Member{{UserID: alice, DisplayName: "Alice", AvatarMXC: "mxc://example.org/alice", Abbr: "AL", ColorIndex: 3}}

@@ -11,7 +11,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/state"
 	"crychic/internal/uiprof"
 )
@@ -92,7 +91,7 @@ func (v *chatView) readMarkerLoader() func(context.Context, id.RoomID, id.EventI
 	}
 	if svc := v.host.chatMatrix(); svc != nil {
 		return func(ctx context.Context, rid id.RoomID, target id.EventID) (id.EventID, bool) {
-			return svc.FocusReadMarker(ctx, rid, matrix.MainPaneID, target)
+			return svc.FocusReadMarker(ctx, rid, v.host.chatPaneID(), target)
 		}
 	}
 	return nil
@@ -166,7 +165,7 @@ func (v *chatView) finishAnchorRestore(cx *core.Scope, gen uint64, rid id.RoomID
 	var read chatReadState
 	var src chatTimelineSource
 	v.host.chatStore().WithRLock(func(st *state.Store) {
-		read = chatReadStateLocked(st, rid)
+		read = v.readStateLocked(st, rid)
 		src = liveSourceLocked(st, rid)
 	})
 	if !found {
@@ -381,7 +380,7 @@ func (v *chatView) farJumpDirectionLocked(pin chatPinTarget) int {
 }
 
 func liveSourceLocked(st *state.Store, rid id.RoomID) chatTimelineSource {
-	src, _ := readRoomSourceLocked(st, rid)
+	src, _ := readRoomSourceLocked(st, rid, "")
 	src.FocusedSession, src.HasEndFooter = 0, false
 	src.snapshotLocked(st, st.Timelines[rid], nil)
 	return src
@@ -495,7 +494,7 @@ func (v *chatView) clearFocusedTimeline(roomID id.RoomID) bool {
 	if v.host == nil || v.host.chatLocalMatrix() == nil {
 		return false
 	}
-	return v.host.chatLocalMatrix().ClearFocusedTimeline(roomID, matrix.MainPaneID)
+	return v.host.chatLocalMatrix().ClearFocusedTimeline(roomID, v.host.chatPaneID())
 }
 
 func (v *chatView) promoteFocusedToLive(roomID id.RoomID, topID id.EventID) (switched, caughtUp bool) {
@@ -503,7 +502,7 @@ func (v *chatView) promoteFocusedToLive(roomID id.RoomID, topID id.EventID) (swi
 		return false, false
 	}
 	if svc := v.host.chatLocalMatrix(); svc != nil {
-		return svc.PromoteFocusedToLive(roomID, matrix.MainPaneID, topID)
+		return svc.PromoteFocusedToLive(roomID, v.host.chatPaneID(), topID)
 	}
 	return false, false
 }

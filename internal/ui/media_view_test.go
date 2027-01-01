@@ -31,7 +31,7 @@ import (
 const testVectorSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20"/><text x="2" y="15">Hi</text></svg>`
 
 func TestPictureViewDrawsSVGAsPixels(t *testing.T) {
-	a := &App{}
+	a := newUnmountedTestApp()
 	doc := &media.Image{SVG: []byte(testVectorSVG)}
 	if a.vectors.parse(doc) == nil {
 		t.Fatal("parse of a valid SVG failed")
@@ -97,7 +97,7 @@ func TestPictureViewDrawsSVGAsPixels(t *testing.T) {
 }
 
 func TestPictureViewKeepsItsImageAcrossPictures(t *testing.T) {
-	a := &App{}
+	a := newUnmountedTestApp()
 	first := &media.Image{RGBA: image.NewRGBA(image.Rect(0, 0, 4, 4))}
 	second := &media.Image{Still: []byte("still")}
 	var current *core.Signal[*media.Image]
@@ -347,7 +347,7 @@ func TestMediaHandleSwitchAccountDuringDownload(t *testing.T) {
 	var handle *mediaHandle
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		active = core.NewSignal(cx, alice)
-		a := &App{}
+		a := newUnmountedTestApp()
 		a.initPrefs(cx)
 		a.initThemeSignals(cx)
 		a.mediaMgrFn = active.Get
@@ -399,7 +399,7 @@ func TestMediaHandleAutoRetriesTransientFailure(t *testing.T) {
 	mm := media.New(testMediaSession(srv.URL), nil)
 	ref := media.Ref{MXC: "mxc://example.org/auto-retry", MIME: "image/png", Use: media.Inline, Size: inlineImageMaxEdge}
 
-	a := &App{}
+	a := newUnmountedTestApp()
 	a.mediaMgrFn = func() *media.Manager { return mm }
 	var handle *mediaHandle
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {

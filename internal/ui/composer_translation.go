@@ -79,7 +79,7 @@ func (a *App) translateComposerDraft(cx *core.Scope, cs *composerState, targetOv
 		return
 	}
 	rid := a.selectedRoom.GetUntracked()
-	if rid == "" {
+	if rid == "" || !cs.claim() {
 		return
 	}
 	target := strings.TrimSpace(targetOverride)
@@ -111,6 +111,7 @@ func (a *App) translateComposerDraft(cx *core.Scope, cs *composerState, targetOv
 		return
 	}
 
+	lease := cs.lease
 	cs.cancelDraftTranslation()
 	cs.translationSeq++
 	seq := cs.translationSeq
@@ -140,7 +141,7 @@ func (a *App) translateComposerDraft(cx *core.Scope, cs *composerState, targetOv
 	go func() {
 		result, err := translator.TranslateText(ctx, provider, request)
 		a.postToRoot(func(root *core.Scope) {
-			if ctx.Err() != nil || cs.translationSeq != seq {
+			if ctx.Err() != nil || cs.translationSeq != seq || !cs.current(lease) {
 				return
 			}
 			cs.translationCancel = nil

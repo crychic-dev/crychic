@@ -60,7 +60,7 @@ func TestReplyPreviewFollowsLoadedTarget(t *testing.T) {
 
 func TestComposerReplyPreviewFollowsActiveTimeline(t *testing.T) {
 	const roomID = id.RoomID("!room:example.org")
-	a := &App{store: state.NewStore()}
+	a := &App{ChatPane: ChatPane{paneID: matrix.MainPaneID, store: state.NewStore()}}
 	ref := &state.ReplyRef{EventID: "$target", Snippet: "stored"}
 	var preview *state.ReplyRef
 	ui := nsgotest.Start(t, func(cx *core.Scope) core.Node {
@@ -91,7 +91,7 @@ func TestComposerReplyPreviewFollowsActiveTimeline(t *testing.T) {
 
 func TestComposerReplyPreviewSkipsReactionAndReceiptCopies(t *testing.T) {
 	const roomID = id.RoomID("!room:example.org")
-	a := &App{store: state.NewStore()}
+	a := &App{ChatPane: ChatPane{paneID: matrix.MainPaneID, store: state.NewStore()}}
 	ref := &state.ReplyRef{EventID: "$target", Snippet: "stored"}
 	target := &state.Message{RoomID: roomID, EventID: ref.EventID, Body: "live"}
 	a.store.Timelines[roomID] = []*state.Message{target}
@@ -257,6 +257,9 @@ func TestReplySurvivesRoomSwitch(t *testing.T) {
 func TestReplyOnlyDraftSurvivesRoomSwitch(t *testing.T) {
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	reply := &state.ReplyRef{EventID: "$only", Sender: "@alice:example.org", Snippet: "no text yet", Resolved: true}
+	if !a.composer.claim() {
+		t.Fatal("reply writer unavailable")
+	}
 	a.composer.replyTo.Set(reply)
 
 	a.selectRoom("!r2:example.org")

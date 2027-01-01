@@ -152,6 +152,9 @@ func (a *App) composerPickerOptions(cx *core.Scope, cs *composerState, done func
 		Docked:           docked,
 		OnCancel:         done,
 		OnBackspace: func() {
+			if !cs.claim() {
+				return
+			}
 			if cs.editor != nil && cs.editor.Session() != nil {
 				cs.editor.DeleteBackward()
 				return
@@ -162,6 +165,9 @@ func (a *App) composerPickerOptions(cx *core.Scope, cs *composerState, done func
 			}
 		},
 		OnSelect: func(emoji string) {
+			if !cs.claim() {
+				return
+			}
 			if cs.editor != nil && cs.editor.Session() != nil {
 				cs.editor.InsertText(emoji)
 			} else {
@@ -170,6 +176,9 @@ func (a *App) composerPickerOptions(cx *core.Scope, cs *composerState, done func
 			finish()
 		},
 		OnSelectCustom: func(pack state.CustomEmojiPack, em state.CustomEmoji) {
+			if !cs.claim() {
+				return
+			}
 			token := matrix.NewEmoteIndex(a.customEmojiPacks(a.selectedRoom.Get())).TokenFor(pack, em)
 			if token == "" {
 				token = matrix.SanitizeEmojiShortcode(em.Shortcode)
@@ -185,9 +194,10 @@ func (a *App) composerPickerOptions(cx *core.Scope, cs *composerState, done func
 			finish()
 			rid := a.selectedRoom.Get()
 			svc := a.composerSender()
-			if rid == "" || svc == nil {
+			if rid == "" || svc == nil || !cs.claim() {
 				return
 			}
+			sent := cs.startSend()
 			cs.stopTyping()
 			rel := cs.relation(cs.replyTo.Get())
 			cs.replyTo.Set(nil)
@@ -205,6 +215,7 @@ func (a *App) composerPickerOptions(cx *core.Scope, cs *composerState, done func
 				cs.onSent(rid)
 			}
 			go func() {
+				defer a.postToApp(func(*core.Scope) { sent() })
 				if err := svc.SendSticker(context.Background(), rid, em, srcRef, rel); err != nil {
 					errCopy := err
 					cx.Post(func() {

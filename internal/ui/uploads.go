@@ -157,15 +157,19 @@ func (a *App) localThumbnail(path string) *media.Image {
 }
 
 func (a *App) pickAndUploadFiles(cx *core.Scope, cs *composerState) {
-	target := a.accountTargetOf(a.composerTargetOf(cs))
-	if target.Room == "" || a.matrix == nil {
+	if a.composerTargetOf(cs).Room == "" || a.matrix == nil || !cs.claim() {
 		return
 	}
+	lease := cs.lease
+	target := lease.target
 	cx.PickFiles(core.PickFilesOptions{
 		Multiple: true,
 		Title:    locales.UploadPickerTitle(cx),
 		Button:   locales.UploadPickerButton(cx),
 	}, func(files []core.File, err error) {
+		if !cs.current(lease) {
+			return
+		}
 		if err != nil {
 			a.showToast(locales.UploadPickerFailed(cx))
 			return
@@ -186,11 +190,15 @@ func canTakeComposerPhoto(cx *core.Scope) bool {
 // takePhotoAndUpload shows the system camera and uploads the photo taken
 // into the room cs writes to, as a picked or pasted image would be.
 func (a *App) takePhotoAndUpload(cx *core.Scope, cs *composerState) {
-	target := a.accountTargetOf(a.composerTargetOf(cs))
-	if target.Room == "" {
+	if a.composerTargetOf(cs).Room == "" || !cs.claim() {
 		return
 	}
+	lease := cs.lease
+	target := lease.target
 	cx.TakePhoto(core.PhotoOptions{}, func(photo *core.PickedFile, err error) {
+		if !cs.current(lease) {
+			return
+		}
 		switch {
 		case err != nil:
 			a.showToast(locales.CallCameraFailed(cx))
@@ -212,11 +220,15 @@ func (a *App) takePhotoAndUpload(cx *core.Scope, cs *composerState) {
 // pickMediaAndUpload shows the system's photo picker and uploads the photos
 // and videos picked into the room cs writes to.
 func (a *App) pickMediaAndUpload(cx *core.Scope, cs *composerState) {
-	target := a.accountTargetOf(a.composerTargetOf(cs))
-	if target.Room == "" {
+	if a.composerTargetOf(cs).Room == "" || !cs.claim() {
 		return
 	}
+	lease := cs.lease
+	target := lease.target
 	cx.PickMedia(core.PickMediaOptions{Multiple: true}, func(files []core.File, err error) {
+		if !cs.current(lease) {
+			return
+		}
 		if err != nil {
 			a.showToast(locales.ComposerPhotoLibraryFailed(cx))
 			return
@@ -255,6 +267,17 @@ func extForMIME(mimeType string) string {
 		return exts[0]
 	}
 	return ""
+}
+
+func (p *ChatPane) dropFiles(cx *core.Scope, uris []string) {
+	cs := p.composer
+	if p.ui.threadPageOpen() || p.lastComposer == p.threadComposer && p.threadRoot.GetUntracked() != "" && p.rightPane.GetUntracked() == "thread" {
+		cs = p.threadComposer
+	}
+	target := cs.targetKey()
+	if target.Room != "" && p.ui.canComposeIn(target.Room) && cs.claim() {
+		p.ui.enqueueAccountUploads(target, p.ui.droppedFiles(cx, uris))
+	}
 }
 
 // enqueueDroppedURIs converts platform file: URLs (from drag-and-drop or
@@ -343,7 +366,7 @@ func pastedFiles(pasted []core.PastedFile) []core.File {
 
 func (a *App) handleComposerPaste(cx *core.Scope, cs *composerState, pe core.PasteEvent) {
 	target := a.composerTargetOf(cs)
-	if target.Room == "" {
+	if target.Room == "" || !cs.claim() {
 		return
 	}
 	if len(pe.URIs) > 0 {
@@ -355,17 +378,21 @@ func (a *App) handleComposerPaste(cx *core.Scope, cs *composerState, pe core.Pas
 }
 
 func (a *App) pasteClipboardMediaIfPresent(cx *core.Scope, cs *composerState) {
-	target := a.accountTargetOf(a.composerTargetOf(cs))
-	if target.Room == "" {
+	if a.composerTargetOf(cs).Room == "" || !cs.claim() {
 		return
 	}
+	lease := cs.lease
+	target := lease.target
 	cx.ReadClipboardFiles(func(uris []string) {
+		if !cs.current(lease) {
+			return
+		}
 		if len(uris) > 0 {
 			a.enqueueAccountUploads(target, a.droppedFiles(cx, uris))
 			return
 		}
 		cx.ReadClipboardImage(func(img core.ClipboardImage, ok bool, err error) {
-			if err != nil || !ok || len(img.PNG) == 0 {
+			if !cs.current(lease) || err != nil || !ok || len(img.PNG) == 0 {
 				return
 			}
 			a.enqueueAccountUploads(target, pastedFiles([]core.PastedFile{{

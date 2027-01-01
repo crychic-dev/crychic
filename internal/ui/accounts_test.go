@@ -52,6 +52,14 @@ func newMultiAccountTestApp(t *testing.T) (*App, *matrix.AccountManager, *matrix
 
 func newMultiAccountTestAppWith(t *testing.T, secrets secretstore.Store, opts ...nsgotest.Option) (*App, *matrix.AccountManager, *matrix.AccountSession, *matrix.AccountSession, *nsgotest.App) {
 	t.Helper()
+	a, mgr, sessA, sessB := newMultiAccountClient(t, secrets)
+	drv := nsgotest.Start(t, a.Root, append([]nsgotest.Option{nsgotest.Size(1100, 720)}, opts...)...)
+	drv.Settle()
+	return a, mgr, sessA, sessB, drv
+}
+
+func newMultiAccountClient(t *testing.T, secrets secretstore.Store) (*App, *matrix.AccountManager, *matrix.AccountSession, *matrix.AccountSession) {
+	t.Helper()
 	dirs := config.Dirs{Config: t.TempDir(), Data: t.TempDir(), Cache: t.TempDir(), Logs: t.TempDir()}
 	if err := config.EnsureDirs(dirs); err != nil {
 		t.Fatal(err)
@@ -108,9 +116,7 @@ func newMultiAccountTestAppWith(t *testing.T, secrets secretstore.Store, opts ..
 
 	a := NewApp(dirs, prefsStore, sessA.Store)
 	a.BindAccountManager(mgr)
-	drv := nsgotest.Start(t, a.Root, append([]nsgotest.Option{nsgotest.Size(1100, 720)}, opts...)...)
-	drv.Settle()
-	return a, mgr, sessA, sessB, drv
+	return a, mgr, sessA, sessB
 }
 
 func TestMultiAccountSwitchDiscardsLinkConfirmation(t *testing.T) {

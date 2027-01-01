@@ -47,7 +47,7 @@ func (a *App) isSelfUser(uid id.UserID) bool {
 
 // mentionUser inserts a Matrix user ID mention into the active composer.
 func (a *App) mentionUser(uid id.UserID) {
-	if uid == "" {
+	if uid == "" || !a.composer.claim() {
 		return
 	}
 	cur := a.composer.markdown()

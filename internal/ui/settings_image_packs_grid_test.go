@@ -14,7 +14,7 @@ import (
 )
 
 func TestImagePackGridResize(t *testing.T) {
-	app := &App{}
+	app := newUnmountedTestApp()
 	items := make([]state.CustomEmoji, 13)
 	for index := range items {
 		items[index].Shortcode = fmt.Sprintf("cat_%02d", index)
@@ -50,7 +50,7 @@ func TestImagePackGridResize(t *testing.T) {
 }
 
 func TestImagePackGridActionsAfterResize(t *testing.T) {
-	app := &App{}
+	app := newUnmountedTestApp()
 	items := []state.CustomEmoji{
 		{Shortcode: "dog", URL: "mxc://example.org/dog"},
 		{Shortcode: "cat_1", URL: "mxc://example.org/one"},

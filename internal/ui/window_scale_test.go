@@ -18,7 +18,7 @@ import (
 func TestWindowScaleAndTheme(t *testing.T) {
 	prefs := config.DefaultPreferences()
 	prefs.Appearance = config.AppearanceSystem
-	a := &App{prefsStore: config.NewPrefsStore(nil, prefs)}
+	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, prefs), nil)
 	var main, other *core.Scope
 	probe := func(cx *core.Scope) core.Node {
 		a.bindUIEnv(cx, &verticalBar{})

@@ -14,7 +14,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/state"
 	"crychic/internal/theme"
 )
@@ -38,7 +37,8 @@ func (a *App) leaveChat() bool {
 	return true
 }
 
-func (a *App) chatPane(cx *core.Scope, chatPaneRef *core.Ref) core.Node {
+func (p *ChatPane) chatPane(cx *core.Scope, chatPaneRef *core.Ref) core.Node {
+	a := p.ui
 	// Metadata-only changes (including unread counters) do not invalidate
 	// the timeline. Filter other rooms before waking the header or pills.
 	currentRoom := core.NewMemoFunc(cx, func() state.Room {
@@ -70,13 +70,13 @@ func (a *App) chatPane(cx *core.Scope, chatPaneRef *core.Ref) core.Node {
 		}
 		var focused bool
 		a.store.WithRLock(func(st *state.Store) {
-			focused = st.FocusedTimelines[rid][matrix.MainPaneID] != nil
+			focused = st.FocusedTimelines[rid][p.paneID] != nil
 		})
 		load := a.matrix.PaginateOlder
 		if focused {
 			svc := a.matrix
 			load = func(ctx context.Context, rid id.RoomID) error {
-				return svc.PaginateFocusedOlder(ctx, rid, matrix.MainPaneID)
+				return svc.PaginateFocusedOlder(ctx, rid, p.paneID)
 			}
 		}
 		go loadChatPage(rid, load, a.chatView.RearmLoadMoreAtStart)
@@ -85,7 +85,7 @@ func (a *App) chatPane(cx *core.Scope, chatPaneRef *core.Ref) core.Node {
 		if a.matrix != nil {
 			svc := a.matrix
 			go loadChatPage(rid, func(ctx context.Context, rid id.RoomID) error {
-				return svc.PaginateFocusedNewer(ctx, rid, matrix.MainPaneID)
+				return svc.PaginateFocusedNewer(ctx, rid, p.paneID)
 			}, a.chatView.RearmLoadMoreAtEnd)
 		}
 	})
@@ -109,6 +109,17 @@ func (a *App) chatPane(cx *core.Scope, chatPaneRef *core.Ref) core.Node {
 
 	return core.View{
 		Ref: chatPaneRef,
+		OnMouseDown: func(e core.MouseButtonEvent) {
+			if !a.backMouseButton(cx, e) {
+				p.activate()
+				a.noteInput()
+			}
+		},
+		OnTouch: func(e core.TouchEvent) {
+			if e.Phase == core.TouchStart {
+				p.activate()
+			}
+		},
 		Style: core.Style{
 			FlexGrow:   1,
 			MinWidth:   core.Pt(0),
@@ -442,6 +453,7 @@ func (a *App) chatTimeline(
 								OnLoadMoreAtStart:     a.chatView.OnLoadMoreAtStart,
 								OnLoadMore:            a.chatView.OnLoadMoreAtEnd,
 								OnScrollDragStart: func(core.ScrollEvent) {
+									a.activate()
 									a.chatView.OnDragStart(a.selectedRoom.Get())
 								},
 								OnScrollDragEnd: func(ev core.ScrollEvent) {

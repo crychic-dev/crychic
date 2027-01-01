@@ -1282,7 +1282,7 @@ func (a *App) togglePinMessage(roomID id.RoomID, eventID id.EventID) {
 		if pinned {
 			apply = svc.UnpinMessage
 		}
-		work = func(ctx context.Context) error { return apply(ctx, roomID, matrix.MainPaneID, eventID) }
+		work = func(ctx context.Context) error { return apply(ctx, roomID, a.paneID, eventID) }
 	} else {
 		return
 	}
@@ -1292,9 +1292,9 @@ func (a *App) togglePinMessage(roomID id.RoomID, eventID id.EventID) {
 	}
 	rootCx := a.chatRootScope()
 	end := a.beginMessageOp(op)
-	if !runScopedOp(rootCx, scopedOpOptions{
+	if !runScopedOp(a.appScope(), scopedOpOptions{
 		Finally: end,
-		Guard:   a.sameMatrix(svc),
+		Guard:   func() bool { return a.matrix == svc && rootCx != nil && !rootCx.Disposed() },
 		Work:    work,
 		OnDone: func(err error) {
 			if err != nil {

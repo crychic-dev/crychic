@@ -190,7 +190,7 @@ func (v *chatView) captureJumpOrigin(roomID id.RoomID, targetEventID, fromEventI
 		v.host.chatStore().WithRLock(func(st *state.Store) {
 			selfUser = st.Account.UserID
 			if fromEventID != "" {
-				if ft := st.FocusedTimelines[roomID][matrix.MainPaneID]; ft != nil {
+				if ft := st.FocusedTimelines[roomID][v.host.chatPaneID()]; ft != nil {
 					if idx := state.MessageIndexInSlice(ft.Messages, fromEventID); idx >= 0 {
 						fallbackMsg = cloneMessageSnapshot(ft.Messages[idx])
 					}
@@ -428,7 +428,7 @@ func (v *chatView) executeJump(roomID id.RoomID, req chatJumpRequest) {
 		} else {
 			var found bool
 			v.host.chatStore().WithRLock(func(st *state.Store) {
-				ft := st.FocusedTimelines[roomID][matrix.MainPaneID]
+				ft := st.FocusedTimelines[roomID][v.host.chatPaneID()]
 				var messages []*state.Message
 				if ft != nil {
 					messages = ft.Messages
@@ -446,7 +446,7 @@ func (v *chatView) executeJump(roomID id.RoomID, req chatJumpRequest) {
 				ignored = messages[idx].IsIgnored
 				redacted = messages[idx].IsRedacted && st.Threads[roomID][target].Count == 0
 				if !needClearFocused {
-					src, _ = readRoomSourceLocked(st, roomID)
+					src, _ = readRoomSourceLocked(st, roomID, v.host.chatPaneID())
 					src.snapshotLocked(st, messages, prev)
 				}
 			})
@@ -540,7 +540,7 @@ func (v *chatView) executeJump(roomID id.RoomID, req chatJumpRequest) {
 	if focusFn == nil {
 		if svc := v.host.chatMatrix(); svc != nil {
 			focusFn = func(ctx context.Context, rid id.RoomID, target id.EventID) (id.EventID, error) {
-				return svc.FocusMessage(ctx, rid, matrix.MainPaneID, target)
+				return svc.FocusMessage(ctx, rid, v.host.chatPaneID(), target)
 			}
 		}
 	}

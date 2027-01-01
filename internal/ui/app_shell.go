@@ -211,9 +211,7 @@ func (a *App) deselectRoom() {
 	}
 	a.prof.Record(uiprof.ActorUser, "user.deselect_room", string(prev), nil)
 	a.closeThread()
-	if !a.isReadOnlyRoom(prev) {
-		a.saveComposerDraft(composerTarget{Room: prev}, a.composer.draftSnapshot())
-	}
+	a.composer.release()
 	a.chatView.SnapshotAndLeaveRoom(prev, "")
 	a.selectedRoom.Set("")
 	if a.isSinglePane() {
@@ -223,9 +221,6 @@ func (a *App) deselectRoom() {
 	a.composer.restoreDraft(composerDraft{})
 	if a.rightPopup != nil && a.rightPopup.Get() != "" {
 		a.rightPopup.Set("")
-	}
-	if a.matrix != nil {
-		a.matrix.SetActiveRoom("")
 	}
 }
 
@@ -254,20 +249,13 @@ func (a *App) showRoom(roomID id.RoomID, preview *roomPreview) {
 		return
 	}
 	a.closeThread()
-	if prev != "" && !a.isReadOnlyRoom(prev) {
-		a.saveComposerDraft(composerTarget{Room: prev}, a.composer.draftSnapshot())
-	}
+	a.composer.release()
 	a.chatView.SnapshotAndLeaveRoom(prev, roomID)
 
 	left := a.isLeftRoom(roomID)
 	var nextDraft composerDraft
 	if !left && preview == nil {
 		nextDraft = a.composerDraft(composerTarget{Room: roomID})
-		if a.matrix == nil {
-			if svc := a.localMatrix(); svc != nil {
-				svc.MarkRoomEnteredRead(context.Background(), roomID, matrix.MainPaneID)
-			}
-		}
 	} else if a.rightPane != nil {
 		if p := a.rightPane.GetUntracked(); p == emojiRightPane || p == "thread" || p == "threads" {
 			a.rightPane.Set("")
@@ -284,6 +272,11 @@ func (a *App) showRoom(roomID id.RoomID, preview *roomPreview) {
 		if a.isSinglePane() {
 			a.activePane.Set(paneChat)
 		}
+		if preview == nil && !left && a.chatView.isChatFocused(nil, roomID) {
+			if svc := a.localMatrix(); svc != nil {
+				svc.MarkRoomEnteredRead(context.Background(), roomID, a.paneID)
+			}
+		}
 	}
 	if cx := a.chatRootScope(); cx != nil {
 		cx.Batch(applySignals)
@@ -291,15 +284,7 @@ func (a *App) showRoom(roomID id.RoomID, preview *roomPreview) {
 		applySignals()
 	}
 
-	if a.matrix != nil {
-		if preview != nil {
-			a.matrix.SetActiveRoom("")
-			return
-		}
-		a.matrix.SetActiveRoom(roomID)
-		if !left {
-			a.matrix.MarkRoomEnteredRead(context.Background(), roomID, matrix.MainPaneID)
-		}
+	if a.matrix != nil && preview == nil {
 		go a.matrix.EnsureRoomLoaded(context.Background(), roomID)
 	}
 }

@@ -19,6 +19,9 @@ import (
 // composerState is the draft of one message composer: its immutable document
 // (live Rich Text AST or raw Markdown) and the message it replies to or edits.
 type composerState struct {
+	pane          *ChatPane
+	lease         composerLease
+	composing     bool
 	expanded      *core.Signal[bool]
 	draft         *core.Signal[mxrich.Draft]
 	replyTo       *core.Signal[*state.ReplyRef]
@@ -68,7 +71,9 @@ func (cs *composerState) focusEditor() {
 }
 
 func (cs *composerState) setDraft(d mxrich.Draft) {
-	cs.draft.Set(d)
+	if cs.pane != nil && cs.pane.selectedRoom.GetUntracked() == "" || cs.claim() {
+		cs.draft.Set(d)
+	}
 }
 
 func (cs *composerState) clearDraft() {
@@ -78,7 +83,7 @@ func (cs *composerState) clearDraft() {
 }
 
 func (cs *composerState) setText(s string) {
-	cs.draft.Set(mxrich.MarkdownDraft(s))
+	cs.setDraft(mxrich.MarkdownDraft(s))
 }
 
 func (cs *composerState) markdown() string {

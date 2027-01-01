@@ -24,7 +24,7 @@ func (a *App) jumpToDate(ctx context.Context, svc *matrix.Service, roomID id.Roo
 	if svc == nil {
 		return "", nil
 	}
-	return svc.JumpToDate(ctx, roomID, matrix.MainPaneID, day)
+	return svc.JumpToDate(ctx, roomID, a.paneID, day)
 }
 
 // jumpDatePicker is a jump-to-date popover's state. Picking a day loads the

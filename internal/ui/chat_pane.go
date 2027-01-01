@@ -1,0 +1,308 @@
+// Copyright (C) 2026 Crychic Contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package ui
+
+import (
+	"context"
+	"slices"
+
+	"github.com/nsgo-dev/nsgo/core"
+	"maunium.net/go/mautrix/id"
+
+	"crychic/internal/config"
+	"crychic/internal/matrix"
+	"crychic/internal/state"
+)
+
+// ChatPane owns one conversation surface. ui is the receiver for its room,
+// message and modal actions. Only the primary receiver follows account switches;
+// siblings share AppCore and the actual window, never its navigation or session.
+type ChatPane struct {
+	*WindowController
+	store            *state.Store
+	matrix           *matrix.Service
+	ui               *App
+	paneID           string
+	session          *matrix.AccountSession
+	activeAccountID  *core.Signal[string]
+	highlightedEvent *core.Signal[id.EventID]
+	highlightTimer   *scopeTimer
+	threadNearBottom *core.Signal[bool]
+	lastComposer     *composerState
+	threadTimeline   *core.Signal[*chatTimelineModel]
+	anchors          map[id.RoomID]paneAnchor
+	initialRoom      id.RoomID
+
+	roomOpen roomOpenRequest
+
+	typingNames *core.Signal[[]string]
+
+	previewURLEnabled     *core.Signal[bool]
+	mediaRetryGen         *core.Signal[uint64]
+	linkPreviewRetryGen   *core.Signal[uint64]
+	rev                   *core.Signal[uint64]
+	roomListRev           *core.Signal[uint64]
+	activeRoomTimelineRev *core.Signal[uint64]
+	accountStateRev       *core.Signal[uint64]
+	membersRev            *core.Signal[uint64]
+	presenceRev           *core.Signal[uint64]
+	callsRev              *core.Signal[uint64]
+	threadsRev            *core.Signal[uint64]
+	invitesRev            *core.Signal[uint64]
+	scheduledRev          *core.Signal[uint64]
+	serviceRev            *core.Signal[uint64] // state kept by the Matrix service rather than the store
+	explicitStateChange   bool
+	activePane            *core.Signal[singlePane] // paneRooms or paneChat (used in layoutMobile and layoutNarrow)
+	selectedSpace         *core.Signal[id.RoomID]
+	selectedRoom          *core.Signal[id.RoomID]
+	revealedSpoilers      *keyedValues[spoilerKey, bool]
+	revealedText          *keyedValues[textSpoilerKey, bool]
+	previewRoom           *core.Signal[*roomPreview]
+	selectedInvite        *core.Signal[id.RoomID] // invite shown in place of the selected room
+	rightPane             *core.Signal[string]    // inline right sidebar: "", "members", "attachments", "thread", "threads"
+	rightPopup            *core.Signal[string]    // explicit narrow-window popup: "", "members", "attachments"
+	popupInstantCloseGen  uint64                  // bumped to suppress mobile popup slide-out animation during handoffs
+	memberQuery           *core.Signal[string]
+	composer              *composerState
+	threadComposer        *composerState
+	// keyboardHeightPortrait and keyboardHeightLandscape remember the software
+	// keyboard's last settled height for each orientation, which the mobile
+	// emoji panel matches.
+	keyboardHeightPortrait  core.Points
+	keyboardHeightLandscape core.Points
+	composerFocus           *core.Signal[uint64]     // bumps to focus the main composer input
+	threadRoot              *core.Signal[id.EventID] // open thread of the selected room
+	selection               messageSelection
+	// batchDelete counts the redactions of a running multi-message delete.
+	batchDelete       *core.Signal[batchDeleteProgress]
+	mentionCursorRoom id.RoomID
+	mentionCursorID   id.EventID
+
+	chatView *chatView
+}
+
+type paneAnchor struct {
+	event  id.EventID
+	offset float32
+}
+
+func (a *App) bindChatPane(paneID string) {
+	a.ui, a.paneID = a, paneID
+	a.chatView = newChatView(&a.ChatPane)
+}
+
+func (a *App) initChatPane(cx *core.Scope, accountID string, initialSpace, initialRoom id.RoomID) {
+	prefs := a.prefsStore.Get()
+	a.highlightedEvent = core.NewSignal[id.EventID](cx, "")
+	a.threadNearBottom = core.NewSignal(cx, false)
+	a.previewURLEnabled = core.NewSignal(cx, a.serverCapabilities().PreviewURLEnabled)
+	a.mediaRetryGen = core.NewSignal(cx, uint64(0))
+	a.linkPreviewRetryGen = core.NewSignal(cx, uint64(0))
+	a.rev = core.NewSignal(cx, uint64(1))
+	a.roomListRev = core.NewSignal(cx, uint64(0))
+	a.activeRoomTimelineRev = core.NewSignal(cx, uint64(0))
+	a.accountStateRev = core.NewSignal(cx, uint64(0))
+	a.membersRev = core.NewSignal(cx, uint64(0))
+	a.presenceRev = core.NewSignal(cx, uint64(0))
+	a.callsRev = core.NewSignal(cx, uint64(0))
+	a.threadsRev = core.NewSignal(cx, uint64(0))
+	a.invitesRev = core.NewSignal(cx, uint64(0))
+	a.scheduledRev = core.NewSignal(cx, uint64(0))
+	a.serviceRev = core.NewSignal(cx, uint64(0))
+	a.activeAccountID = core.NewSignal(cx, accountID)
+
+	a.activePane = core.NewSignal(cx, paneRooms)
+	initialRightPane := ""
+	if prefs.ShowMembers {
+		initialRightPane = "members"
+	}
+	a.selectedSpace = core.NewSignal(cx, initialSpace)
+	a.selectedRoom = core.NewSignal(cx, initialRoom)
+	a.revealedSpoilers = newKeyedValues[spoilerKey, bool](cx)
+	a.revealedText = newKeyedValues[textSpoilerKey, bool](cx)
+	cx.Effect(func() {
+		_ = a.selectedRoom.Get()
+		_ = a.activeAccountID.Get()
+		a.revealedSpoilers.items.Replace(nil)
+		a.revealedText.items.Replace(nil)
+	})
+	a.followRoomRevisions(cx)
+	a.typingNames = core.NewSignalFunc(cx, []string(nil), slices.Equal)
+	cx.Effect(func() {
+		// Account reloads can replace the service without changing the room ID.
+		_ = a.activeAccountID.Get()
+		a.observeService()
+		followRoomTyping(cx.Child(), a.store, a.selectedRoom.Get(), a.typingNames)
+	})
+	a.previewRoom = core.NewSignal[*roomPreview](cx, nil)
+	a.roomOpen.init(cx)
+	a.selectedInvite = core.NewSignal[id.RoomID](cx, "")
+	a.rightPane = core.NewSignal(cx, initialRightPane)
+	a.rightPopup = core.NewSignal(cx, "")
+	a.inviteCollapsed = core.NewSignal(cx, false)
+	a.memberQuery = core.NewSignal(cx, "")
+	a.composer = newComposerState(cx)
+	a.composerFocus = core.NewSignal(cx, uint64(0))
+	a.threadRoot = core.NewSignal[id.EventID](cx, "")
+	a.threadComposer = newComposerState(cx)
+	a.threadComposer.thread = a.threadRoot.Get
+	a.selection = newMessageSelection(cx)
+	a.batchDelete = core.NewSignal(cx, batchDeleteProgress{})
+	cx.Effect(func() {
+		_ = a.selectedRoom.Get()
+		_ = a.previewRoom.Get()
+		cx.Untrack(a.clearMessageSelection)
+	})
+	a.composer.pane, a.threadComposer.pane = &a.ChatPane, &a.ChatPane
+}
+
+// mountChatPane binds a sibling to a session, even when its account isn't
+// selected in the main window. The caller owns cx and the enclosing layout.
+func (a *App) mountChatPane(cx *core.Scope, w *WindowController, paneID string, sess *matrix.AccountSession, room id.RoomID) *ChatPane {
+	if paneID == "" || paneID == matrix.MainPaneID || a.panes[paneID] != nil || sess == nil || sess.Store == nil {
+		panic("invalid chat pane binding")
+	}
+	b := &App{
+		AppCore: a.AppCore, appPrefs: a.appPrefs, ChatPane: ChatPane{WindowController: w}, rootCx: cx,
+		dirs: a.dirs, prefsStore: a.prefsStore, prof: a.prof,
+		accountWorkspace: newAccountWorkspace(), accountRev: a.accountRev,
+		startupState: a.startupState, addingAccount: core.NewSignal(cx, false), loggingOut: core.NewSignal(cx, false),
+		schemes: a.schemes, headerActions: a.headerActions, composerMarkdownMode: a.composerMarkdownMode,
+		rightSidebarWidth: a.rightSidebarWidth, leftRoomWidth: a.leftRoomWidth, spaceRailCollapsed: a.spaceRailCollapsed,
+		imagePackUploads: a.imagePackUploads, imagePackSubscriptionsPending: a.imagePackSubscriptionsPending,
+		exportJob: a.exportJob, downloadsOpen: a.downloadsOpen,
+		modalRev: core.NewSignal(cx, uint64(0)), modalState: newModalState(cx),
+	}
+	b.bindChatPane(paneID)
+	b.onSelectRoom, b.onSelectInvite = b.selectRoom, b.selectInvite
+	b.rawWidth = core.NewMemo(cx, func() float32 { return float32(cx.Env().Window().Width) })
+	b.rebindSessionInPlace(sess)
+	b.initAccountPrefs(cx)
+	b.SetTranslationSecrets(a.translationSecrets)
+	b.SetOfflineTranslation(a.offlineCatalog, a.offlineRuntime)
+	b.SetTranscription(a.transcriptionCatalog, a.transcriptionRuntime)
+	b.initTranslation(cx, b.effectiveTranslationPrefs())
+	b.initTranscription(cx, a.transcriptionPrefs.GetUntracked())
+	b.initChatPane(cx, sess.ID, state.SpaceIDHome, room)
+	b.bindRoomOpen(cx)
+	b.activePane.Set(paneChat)
+	b.mountPane(cx)
+	if room != "" && b.matrix != nil {
+		go b.matrix.EnsureRoomLoaded(context.Background(), room)
+	}
+	return &b.ChatPane
+}
+
+func (p *ChatPane) mountPane(cx *core.Scope) {
+	a := p.ui
+	if a.panes == nil {
+		a.panes = make(map[string]*ChatPane)
+	}
+	a.panes[p.paneID] = p
+	if a.activeChat.GetUntracked() == nil {
+		p.activate()
+	}
+	p.composer.restoreDraft(a.composerDraft(composerTarget{Room: p.selectedRoom.GetUntracked()}))
+	var svc *matrix.Service
+	cx.Effect(func() {
+		a.observeService()
+		room := p.selectedRoom.Get()
+		if p.previewRoom.Get() != nil {
+			room = ""
+		}
+		if svc != p.matrix {
+			svc.ClearRoomView(p.paneID)
+			svc = p.matrix
+		}
+		if svc == nil {
+			return
+		}
+		visible := p.onScreen() && !p.chatInviteOpen()
+		svc.SetRoomView(matrix.RoomView{PaneID: p.paneID, RoomID: room, Visible: visible, Reading: visible && p.readingWindow()})
+	})
+	cx.Cleanup(func() {
+		delete(a.panes, p.paneID)
+		if a.activeChat.GetUntracked() == p {
+			a.activeChat.Set(nil)
+		}
+		a.closeThread()
+		p.composer.release()
+		p.threadComposer.release()
+		p.chatView.CancelJump()
+		svc.ClearRoomView(p.paneID)
+		if svc == nil && p.store != nil {
+			room := p.selectedRoom.GetUntracked()
+			p.store.WithTrackedLock(func(st *state.Store) { st.ClosePaneLocked(room, p.paneID) })
+		}
+	})
+}
+
+func (a *App) refreshPanes(accountID string) {
+	for _, p := range a.panes {
+		if p.paneID == matrix.MainPaneID || (accountID != "" && p.ui.activeAccountKey() != accountID) {
+			continue
+		}
+		b := p.ui
+		if a.accounts != nil {
+			sess := a.accounts.Session(b.activeAccountKey())
+			if sess == nil {
+				b.deselectRoom()
+				b.session = nil
+				b.matrix = nil
+				b.notifyServiceChanged()
+				b.dropAccountDrafts(b.activeAccountKey())
+				continue
+			}
+			if sess != p.session || sess.Service != b.matrix || sess.Store != b.store {
+				b.closeThread()
+				b.chatView.ResetForAccountSwitch()
+				b.rebindSessionInPlace(sess)
+				b.notifyServiceChanged()
+			}
+		}
+		b.syncUIOnStateChange()
+		b.notifyStoreChange()
+	}
+}
+
+func (p *ChatPane) chatAnchor(room id.RoomID) paneAnchor { return p.anchors[room] }
+func (p *ChatPane) chatSetAnchor(room id.RoomID, next paneAnchor, immediate bool) bool {
+	if p.paneID == matrix.MainPaneID {
+		return p.chatLocalMatrix().SetScrollAnchor(room, p.paneID, next.event, next.offset, immediate)
+	}
+	if next == p.anchors[room] {
+		return false
+	}
+	if next.event == "" {
+		delete(p.anchors, room)
+	} else {
+		if p.anchors == nil {
+			p.anchors = make(map[id.RoomID]paneAnchor)
+		}
+		p.anchors[room] = next
+	}
+	return true
+}
+
+func (p *ChatPane) activate() {
+	if w := p.WindowController; w.activeChat.GetUntracked() != p {
+		w.activeChat.Set(p)
+	}
+}
+
+func (p *ChatPane) chatPaneID() string { return p.paneID }
+func (p *ChatPane) chatIgnoredMessagesMode() config.IgnoredMessageMode {
+	return p.ui.chatIgnoredMessagesMode()
+}
+func (p *ChatPane) chatHidesJoinLeaves() bool              { return p.ui.chatHidesJoinLeaves() }
+func (p *ChatPane) chatHidesDeletedMessages() bool         { return p.ui.chatHidesDeletedMessages() }
+func (p *ChatPane) chatComposerExpanded() bool             { return p.ui.chatComposerExpanded() }
+func (p *ChatPane) collapseChatComposer()                  { p.ui.collapseChatComposer() }
+func (p *ChatPane) previewFor(room id.RoomID) *roomPreview { return p.ui.previewFor(room) }
+func (p *ChatPane) chatRootScope() *core.Scope             { return p.ui.chatRootScope() }
+func (p *ChatPane) isSinglePane() bool                     { return p.ui.isSinglePane() }
+func (p *ChatPane) showToast(msg string)                   { p.ui.showToast(msg) }
+func (p *ChatPane) navigateRoom(room id.RoomID)            { p.ui.navigateRoom(room) }
+func (p *ChatPane) highlightMessage(event id.EventID)      { p.ui.highlightMessage(event) }
+func (p *ChatPane) clearMessageSelectionPress()            { p.ui.clearMessageSelectionPress() }

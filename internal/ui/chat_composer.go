@@ -6,7 +6,6 @@ package ui
 import (
 	"context"
 	"math"
-	"strconv"
 	"strings"
 	"time"
 
@@ -20,7 +19,6 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/presence"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
@@ -78,7 +76,16 @@ func appendComposerCustomEmoji(existing, shortcode string) string {
 	return existing + " " + token + " "
 }
 
+func (cs *composerState) cancelReply() {
+	if cs.claim() {
+		cs.replyTo.Set(nil)
+	}
+}
+
 func (cs *composerState) cancelEdit() {
+	if !cs.claim() {
+		return
+	}
 	cs.editing.Set(nil)
 	cs.editOrigDraft = mxrich.Draft{}
 	cs.clearDraftTranslation()
@@ -102,6 +109,9 @@ func (cs *composerState) stopTyping() {
 }
 
 func (a *App) composerDraftChanged(cs *composerState, draft mxrich.Draft) {
+	if !cs.claim() {
+		return
+	}
 	a.noteInput()
 	empty := draft.IsEmpty()
 	if empty {
@@ -110,13 +120,9 @@ func (a *App) composerDraftChanged(cs *composerState, draft mxrich.Draft) {
 		cs.cancelDraftTranslation()
 	}
 	cs.setDraft(draft)
-	paneID := matrix.MainPaneID
-	if a.role != mainWindow {
-		paneID = strconv.FormatUint(a.windowID, 10)
-	}
 	next := composerTyping{
 		publisher: a.matrix.Presence(), room: a.selectedRoom.GetUntracked(),
-		source: presence.TypingSource{PaneID: paneID, Thread: cs.threadRoot()},
+		source: presence.TypingSource{PaneID: a.paneID, Thread: cs.threadRoot()},
 	}
 	if empty || next != cs.typing {
 		cs.stopTyping()
@@ -552,7 +558,7 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, layout composerLay
 			return
 		}
 		if cs.replyTo.Get() != nil {
-			cs.replyTo.Set(nil)
+			cs.cancelReply()
 			return
 		}
 		if cs.isMain() || a.threadPageOpen() {
@@ -676,6 +682,7 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, layout composerLay
 									},
 									OnContentLayout: draftLaidOut,
 									OnFocus: func() {
+										cs.focusWriter()
 										composerFocused.Set(true)
 										cs.emojiPanel.yieldToKeyboard(cx)
 									},
@@ -683,7 +690,7 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, layout composerLay
 										composerFocused.Set(false)
 										cs.stopTyping()
 									},
-									OnCompositionChange: func(c core.Composition) { composing.Set(c.Composing) },
+									OnCompositionChange: func(c core.Composition) { composing.Set(c.Composing); cs.compositionChanged(c.Composing) },
 									OnPaste:             onPaste,
 									FontFamily:          a.effectiveChatFontFamily,
 									BaseFontSize:        messageBodySize,
@@ -897,7 +904,7 @@ func (a *App) composerReplyBanner(cs *composerState) core.Node {
 				},
 			}
 			cancel := func() string { return locales.ChatCancelReply(cx) }
-			return a.composerTargetBanner(cx, content, cancel, cancel, func() { cs.replyTo.Set(nil) })
+			return a.composerTargetBanner(cx, content, cancel, cancel, cs.cancelReply)
 		},
 	}
 }

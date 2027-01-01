@@ -22,6 +22,9 @@ import (
 
 // chatHost is the narrow UI contract chatView needs from the hosting shell.
 type chatHost interface {
+	chatPaneID() string
+	chatAnchor(id.RoomID) paneAnchor
+	chatSetAnchor(id.RoomID, paneAnchor, bool) bool
 	chatIgnoredMessagesMode() config.IgnoredMessageMode
 	chatHidesJoinLeaves() bool
 	chatHidesDeletedMessages() bool
@@ -62,21 +65,21 @@ func (a *App) chatHidesJoinLeaves() bool {
 func (a *App) chatHidesDeletedMessages() bool {
 	return a.showDeletedMessages != nil && !a.showDeletedMessages.Get()
 }
-func (a *App) chatStore() *state.Store     { return a.store }
-func (a *App) chatMatrix() *matrix.Service { return a.matrix }
+func (a *ChatPane) chatStore() *state.Store     { return a.store }
+func (a *ChatPane) chatMatrix() *matrix.Service { return a.matrix }
 
-func (a *App) chatRevSignal() *core.Signal[uint64] {
+func (a *ChatPane) chatRevSignal() *core.Signal[uint64] {
 	if a.activeRoomTimelineRev == nil {
 		return a.rev
 	}
 	return a.activeRoomTimelineRev
 }
 
-func (a *App) chatStateChanged() {
+func (a *ChatPane) chatStateChanged() {
 	a.notifyStoreChange()
 }
 
-func (a *App) notifyStoreChange() {
+func (a *ChatPane) notifyStoreChange() {
 	if a.rev != nil {
 		a.rev.Update(func(n uint64) uint64 { return n + 1 })
 	}
@@ -90,11 +93,11 @@ func (a *App) notifyServiceChanged() {
 	a.notifyStoreChange()
 }
 
-func (a *App) chatLocalMatrix() *matrix.Service                { return a.localMatrix() }
-func (a *App) chatSelectedRoomSignal() *core.Signal[id.RoomID] { return a.selectedRoom }
-func (a *App) chatInitialRoom() id.RoomID                      { return a.initialRoom }
-func (a *App) chatActivePaneSignal() *core.Signal[singlePane]  { return a.activePane }
-func (a *App) chatInviteOpen() bool {
+func (a *ChatPane) chatLocalMatrix() *matrix.Service                { return a.localMatrix() }
+func (a *ChatPane) chatSelectedRoomSignal() *core.Signal[id.RoomID] { return a.selectedRoom }
+func (a *ChatPane) chatInitialRoom() id.RoomID                      { return a.initialRoom }
+func (a *ChatPane) chatActivePaneSignal() *core.Signal[singlePane]  { return a.activePane }
+func (a *ChatPane) chatInviteOpen() bool {
 	return a.selectedInvite != nil && a.selectedInvite.Get() != ""
 }
 
@@ -111,7 +114,7 @@ func (a *App) hasComposerTarget() bool {
 	return false
 }
 
-func (a *App) chatComposerTargetEvent() id.EventID {
+func (a *ChatPane) chatComposerTargetEvent() id.EventID {
 	if a.composer == nil {
 		return ""
 	}
@@ -125,9 +128,12 @@ func (a *App) chatComposerTargetEvent() id.EventID {
 }
 
 func (a *App) chatRootScope() *core.Scope {
+	if a.AppCore == nil {
+		return a.rootCx
+	}
 	a.scopeMu.RLock()
 	defer a.scopeMu.RUnlock()
-	if a.rootCx != nil && a.cx != nil {
+	if a.rootCx != nil && a.WindowController != nil && a.cx != nil && a.paneID == matrix.MainPaneID {
 		return a.cx
 	}
 	return a.rootCx
@@ -325,6 +331,7 @@ func (a *App) NotifyStateChanged() {
 				a.linkPreviewRetryGen.Set(gen)
 			}
 		}
+		a.refreshPanes("")
 		a.syncUIOnStateChange()
 		a.explicitStateChange = true
 		a.notifyStoreChange()
@@ -672,13 +679,11 @@ func (a *App) highlightMessage(eventID id.EventID) {
 	a.highlightTimer.After(1800*time.Millisecond, func() { a.highlightedEvent.Set("") })
 }
 
-// feedbackState holds the transient toast and message highlight.
+// feedbackState holds the window toast.
 type feedbackState struct {
-	toastText        *core.Signal[string]
-	toastLimit       *core.Signal[matrix.UserLimit]
-	toastTimer       *scopeTimer
-	highlightedEvent *core.Signal[id.EventID]
-	highlightTimer   *scopeTimer
+	toastText  *core.Signal[string]
+	toastLimit *core.Signal[matrix.UserLimit]
+	toastTimer *scopeTimer
 }
 
 func (a *App) interfaceScalePct() int {

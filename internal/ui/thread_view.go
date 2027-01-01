@@ -15,7 +15,6 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/state"
 
@@ -40,16 +39,24 @@ func (a *App) openThread(roomID id.RoomID, root id.EventID) {
 	a.threadComposer.restoreDraft(a.composerDraft(composerTarget{Room: roomID, Thread: root}))
 	a.threadRoot.Set(root)
 	a.rightPane.Set("thread")
-	if a.matrix != nil {
+	if a.matrix == nil {
+		a.store.WithTrackedLock(func(st *state.Store) { st.OpenThreadLocked(roomID, a.paneID, root) })
+	} else {
 		svc := a.matrix
+		paneID := a.paneID
 		go func() {
-			if _, ignored := mxerr.IgnoredSender(svc.OpenThread(context.Background(), roomID, matrix.MainPaneID, root)); ignored {
-				a.postToRoot(func(cx *core.Scope) {
-					if a.matrix == svc && a.threadRoot.Get() == root {
-						a.showToast(locales.MsgIgnored(cx))
-					}
-				})
-			}
+			err := svc.OpenThread(context.Background(), roomID, paneID, root)
+			a.postToApp(func(cx *core.Scope) {
+				// The pane can close before the worker even acquires its hold.
+				p := a.panes[paneID]
+				if p == nil || p.matrix != svc || p.selectedRoom.GetUntracked() != roomID || p.threadRoot.GetUntracked() != root {
+					svc.CloseThread(roomID, paneID, root)
+					return
+				}
+				if _, ignored := mxerr.IgnoredSender(err); ignored {
+					p.showToast(locales.MsgIgnored(cx))
+				}
+			})
 		}()
 	}
 }
@@ -60,17 +67,17 @@ func (a *App) closeThread() {
 		return
 	}
 	rid := a.selectedRoom.GetUntracked()
-	key := composerTarget{Room: rid, Thread: root}
-	a.threadComposer.collapse()
-	a.threadComposer.clearDraftTranslation()
-	a.saveComposerDraft(key, a.threadComposer.draftSnapshot())
+	a.threadComposer.release()
+	if a.lastComposer == a.threadComposer {
+		a.lastComposer = nil
+	}
+	a.threadComposer.restoreDraft(composerDraft{})
+	a.threadNearBottom.Set(false)
 	a.threadRoot.Set("")
 	if a.rightPane.GetUntracked() == "thread" {
 		a.rightPane.Set("")
 	}
-	if a.matrix != nil {
-		a.matrix.CloseThread(rid, matrix.MainPaneID, root)
-	}
+	a.localMatrix().CloseThread(rid, a.paneID, root)
 }
 
 // threadPageOpen reports whether the open thread replaces the chat, as it
@@ -173,7 +180,15 @@ func (a *App) threadPaneBody(cx *core.Scope) core.Node {
 	}
 	thread := core.NewMemo(cx, a.openThreadStatus)
 	bottomThreshold := uiPt(cx, 48)
-	nearBottom := core.NewSignal(cx, true)
+	nearBottom := a.threadNearBottom
+	nearBottom.Set(true)
+	a.threadTimeline = timeline
+	cx.Cleanup(func() {
+		if a.threadTimeline == timeline {
+			a.threadTimeline = nil
+			nearBottom.Set(false)
+		}
+	})
 	motion := core.NewSignal(cx, chatMotionMask(0))
 	motionHeld := func() bool { return motion.Get() != 0 }
 	cx.WatchScroll(func() *core.Ref { return scrollRef }, func(e core.ScrollEvent) {
@@ -286,7 +301,18 @@ func (a *App) threadPaneBody(cx *core.Scope) core.Node {
 
 	threadColRef := new(core.Ref)
 	return core.View{
-		Ref:   threadColRef,
+		Ref: threadColRef,
+		OnMouseDown: func(e core.MouseButtonEvent) {
+			if !a.backMouseButton(cx, e) {
+				a.activate()
+				a.noteInput()
+			}
+		},
+		OnTouch: func(e core.TouchEvent) {
+			if e.Phase == core.TouchStart {
+				a.activate()
+			}
+		},
 		Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Direction: core.Column},
 		Children: []core.Node{
 			core.View{
@@ -327,7 +353,7 @@ func (a *App) threadPaneBody(cx *core.Scope) core.Node {
 						MaintainVisibleContentPosition: &core.VisibleContentPosition{AutoscrollToBottomThreshold: bottomThreshold},
 						AnimateFollowEnd:               true,
 						FollowEnd:                      func() bool { return !motionHeld() },
-						OnScrollDragStart:              func(core.ScrollEvent) { motion.Set(motion.GetUntracked() | motionDragging) },
+						OnScrollDragStart:              func(core.ScrollEvent) { a.activate(); motion.Set(motion.GetUntracked() | motionDragging) },
 						OnScrollDragEnd:                func(core.ScrollEvent) { motion.Set(motion.GetUntracked() &^ motionDragging) },
 						OnMomentumStart:                func(core.ScrollEvent) { motion.Set(motion.GetUntracked() | motionMomentum) },
 						OnMomentumEnd:                  func(core.ScrollEvent) { motion.Set(motion.GetUntracked() &^ motionMomentum) },

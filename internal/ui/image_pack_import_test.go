@@ -15,7 +15,7 @@ import (
 )
 
 func TestImagePackPreviewOpensLightboxGallery(t *testing.T) {
-	a := &App{}
+	a := newUnmountedTestApp()
 	data, err := base64.StdEncoding.DecodeString("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7")
 	if err != nil {
 		t.Fatal(err)
@@ -58,7 +58,7 @@ func TestImagePackImportPreviewGroups(t *testing.T) {
 		width core.Points
 	}{{"compact", 390}, {"desktop", 1024}} {
 		t.Run(test.name, func(t *testing.T) {
-			a := &App{}
+			a := newUnmountedTestApp()
 			driver := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 				return core.View{
 					Style: core.Style{Width: core.Pt(test.width), Height: core.Pt(740)},

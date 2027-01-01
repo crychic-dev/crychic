@@ -160,7 +160,7 @@ func (a *App) applyIncomingShare(cx *core.Scope, to id.RoomID, req *incomingShar
 		return
 	}
 	a.selectRoom(to)
-	if req.Text != "" && a.composer != nil {
+	if req.Text != "" && a.composer != nil && a.composer.claim() {
 		cur := a.composer.markdownUntracked()
 		next := req.Text
 		if strings.TrimSpace(cur) != "" {
