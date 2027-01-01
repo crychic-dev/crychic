@@ -23,6 +23,13 @@ const (
 	chatColumnFallbackTop core.Points = 52
 )
 
+func composerBottomGap(cx *core.Scope, panelOpen bool) core.Points {
+	if panelOpen || isMobilePlatform(cx) || cx.Env().KeyboardHeight() > 0 {
+		return uiPt(composerKeyboardGap)
+	}
+	return uiPt(composerRestGap)
+}
+
 // chatBottomMetrics derives the emoji panel's heights from one snapshot of the
 // environment.
 type chatBottomMetrics struct {

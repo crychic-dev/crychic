@@ -457,7 +457,7 @@ func (a *App) messageSelectionBar(cx *core.Scope) core.Node {
 			side := a.chatComposerSideInset()
 			style := a.selectionFade()
 			style.FlexShrink = core.NoShrink
-			style.Padding = core.Edges{Left: side, Top: uiPt(6), Right: side, Bottom: uiPt(16)}
+			style.Padding = core.Edges{Left: side, Top: uiPt(6), Right: side, Bottom: composerBottomGap(cx, false)}
 			return style
 		},
 		Children: []core.Node{

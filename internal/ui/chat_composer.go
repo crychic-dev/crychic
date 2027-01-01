@@ -532,14 +532,11 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, layout composerLay
 		TestID: "chat-composer",
 		Ref:    composerRootRef,
 		StyleFunc: func() core.Style {
-			side, bottom := composerSide(), uiPt(composerRestGap)
+			side := composerSide()
 			panelOpen := cs.emojiPanel.open.Get()
-			if panelOpen || isMobilePlatform(cx) || cx.Env().KeyboardHeight() > 0 {
-				bottom = uiPt(composerKeyboardGap)
-			}
 			st := core.Style{
 				FlexShrink: core.NoShrink,
-				Padding:    core.Edges{Left: side, Top: uiPt(6), Right: side, Bottom: bottom},
+				Padding:    core.Edges{Left: side, Top: uiPt(6), Right: side, Bottom: composerBottomGap(cx, panelOpen)},
 			}
 			if panelOpen {
 				st.Background = theme.ColorView

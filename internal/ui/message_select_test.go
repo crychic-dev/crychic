@@ -717,6 +717,35 @@ func TestLeavingSelectionFadesComposerInPlace(t *testing.T) {
 	}
 }
 
+func TestMobileSelectionBarKeepsBottomTimelineInPlace(t *testing.T) {
+	const rid = id.RoomID("!lobby:example.org")
+	var lastID id.EventID
+	a, _, app := newMobileBackTestApp(t, mobileTestEnv(), func(s *state.Store) {
+		s.Rooms[rid] = &state.Room{ID: rid, Name: "Lobby"}
+		msgs := openTestMessages(rid, 30)
+		msgs[len(msgs)-1].Body = "last message"
+		lastID = msgs[len(msgs)-1].EventID
+		s.Timelines[rid] = msgs
+	})
+	a.selectRoom(rid)
+	app.Settle()
+
+	timelineBefore := app.Find("id:chat-timeline-scroll").WindowFrame()
+	lastBefore := app.Find("text:last message").WindowFrame()
+
+	a.startMessageSelection(nil, lastID)
+	app.Settle()
+
+	timelineAfter := app.Find("id:chat-timeline-scroll").WindowFrame()
+	lastAfter := app.Find("text:last message").WindowFrame()
+	if timelineAfter != timelineBefore {
+		t.Fatalf("selection bar resized mobile timeline: %+v -> %+v", timelineBefore, timelineAfter)
+	}
+	if lastAfter != lastBefore {
+		t.Fatalf("selection bar shifted bottom message on mobile: %+v -> %+v", lastBefore, lastAfter)
+	}
+}
+
 func TestSelectionHitUsesNearestVisibleMessage(t *testing.T) {
 	view := new(chatView)
 	rows := []chatRow{
