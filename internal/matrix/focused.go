@@ -19,6 +19,8 @@ import (
 
 type focusedPaginateKey struct {
 	roomID  id.RoomID
+	paneID  string
+	session uint64
 	forward bool
 }
 
@@ -101,26 +103,38 @@ func spliceLiveOverlapLocked(focusedMsgs, live []*state.Message, minIdx int) ([]
 	return out, true
 }
 
+func (s *Service) beginFocus(roomID id.RoomID, paneID string) (uint64, func()) {
+	var generation uint64
+	s.store.WithTrackedLock(func(st *state.Store) { generation = st.BeginFocusLocked(roomID, paneID) })
+	return generation, func() {
+		s.store.WithTrackedLock(func(st *state.Store) { st.EndFocusLocked(roomID, paneID, generation) })
+	}
+}
+
 // FocusMessage loads an event and its surrounding context via /context and
 // installs a detached FocusedTimeline for roomID when the event is not already
 // in the room's live timeline.
-func (s *Service) FocusMessage(ctx context.Context, roomID id.RoomID, targetEventID id.EventID) (id.EventID, error) {
+func (s *Service) FocusMessage(ctx context.Context, roomID id.RoomID, paneID string, targetEventID id.EventID) (id.EventID, error) {
 	if s == nil || s.client == nil || !s.client.IsLoggedIn() || roomID == "" || targetEventID == "" {
 		return "", mxerr.ErrClientUnavailable
 	}
+	generation, end := s.beginFocus(roomID, paneID)
+	defer end()
 	if root := s.threadRootOfEventID(ctx, roomID, targetEventID); root != "" {
 		targetEventID = root
 	}
-	return s.focusEvent(ctx, roomID, targetEventID, false)
+	return s.focusEvent(ctx, roomID, paneID, generation, targetEventID, false)
 }
 
 // FocusReadMarker is FocusMessage for a read marker, which may point at an
 // event Crychic does not render; that resolves to the nearest rendered message.
-func (s *Service) FocusReadMarker(ctx context.Context, roomID id.RoomID, markerID id.EventID) (id.EventID, bool) {
+func (s *Service) FocusReadMarker(ctx context.Context, roomID id.RoomID, paneID string, markerID id.EventID) (id.EventID, bool) {
 	if s == nil || s.client == nil || !s.client.IsLoggedIn() || roomID == "" || markerID == "" {
 		return "", false
 	}
-	resolved, err := s.focusEvent(ctx, roomID, markerID, true)
+	generation, end := s.beginFocus(roomID, paneID)
+	defer end()
+	resolved, err := s.focusEvent(ctx, roomID, paneID, generation, markerID, true)
 	return resolved, err == nil
 }
 
@@ -187,13 +201,22 @@ func (s *Service) convertFocusedContext(ctx context.Context, roomID id.RoomID, t
 // focusEvent is FocusMessage's implementation. With nearest set, a target
 // Crychic does not render (state, redacted, hidden) resolves to the first
 // rendered message after it, else the last one before it.
-func (s *Service) focusEvent(ctx context.Context, roomID id.RoomID, targetEventID id.EventID, nearest bool) (id.EventID, error) {
+func (s *Service) focusEvent(ctx context.Context, roomID id.RoomID, paneID string, generation uint64, targetEventID id.EventID, nearest bool) (id.EventID, error) {
 	hidden := func(st *state.Store, msg *state.Message) bool {
 		return !nearest && st.HideDeletedMessages && msg.IsRedacted && st.Threads[roomID][msg.EventID].Count == 0
 	}
 	var err error
 	inLive := false
+	current := func(st *state.Store) bool {
+		if err = ctx.Err(); err == nil && !st.FocusCurrentLocked(roomID, paneID, generation) {
+			err = context.Canceled
+		}
+		return err == nil
+	}
 	focusLive := func(st *state.Store) {
+		if !current(st) {
+			return
+		}
 		idx := st.MessageIndexLocked(roomID, targetEventID)
 		if idx < 0 {
 			return
@@ -203,14 +226,14 @@ func (s *Service) focusEvent(ctx context.Context, roomID id.RoomID, targetEventI
 			err = mxerr.ErrHiddenDeletedMessage
 			return
 		}
-		st.ClearFocusedTimelineLocked(roomID)
+		st.ClearFocusedTimelineLocked(roomID, paneID)
 	}
 	s.store.WithTrackedLock(focusLive)
-	if !inLive && s.client.DB != nil {
+	if err == nil && !inLive && s.client.DB != nil {
 		// Hydrate nearby cached targets within the live segment before falling
 		// back to local chunks or /context.
 		if page, found, pageErr := s.client.PaginateCachedToEvent(ctx, roomID, targetEventID, cachedRestoreTailLimit, cachedRestoreExtraBefore, cachedRestoreMaxEvents); pageErr == nil && found && page != nil {
-			s.ingestRoomPage(roomID, page, nil)
+			s.ingestRoomPage(roomID, page, current)
 			s.store.WithTrackedLock(focusLive)
 		}
 	}
@@ -334,7 +357,7 @@ func (s *Service) focusEvent(ctx context.Context, roomID id.RoomID, targetEventI
 
 	var missingReplies []id.EventID
 	s.store.WithTrackedLock(func(st *state.Store) {
-		if err = ctx.Err(); err != nil {
+		if !current(st) {
 			return
 		}
 		if hidden(st, msgs[targetIdx]) {
@@ -342,7 +365,7 @@ func (s *Service) focusEvent(ctx context.Context, roomID id.RoomID, targetEventI
 			return
 		}
 		if st.MessageIndexLocked(roomID, resolvedTarget) >= 0 {
-			st.ClearFocusedTimelineLocked(roomID)
+			st.ClearFocusedTimelineLocked(roomID, paneID)
 			return
 		}
 		bridged, hitLive := spliceLiveOverlapLocked(msgs, st.Timelines[roomID], targetIdx+1)
@@ -361,7 +384,7 @@ func (s *Service) focusEvent(ctx context.Context, roomID id.RoomID, targetEventI
 			HistoryStart:  historyStart,
 			HistoryEnd:    historyEnd,
 		}
-		st.SetFocusedTimelineLocked(roomID, ft)
+		st.SetFocusedTimelineLocked(roomID, paneID, ft)
 		missingReplies = s.resolveSliceRepliesLocked(ft.Messages, nil)
 	})
 	if err != nil {
@@ -373,29 +396,47 @@ func (s *Service) focusEvent(ctx context.Context, roomID id.RoomID, targetEventI
 	return resolvedTarget, nil
 }
 
+// Read the cursor only after the room turn starts; an earlier request may
+// have rebalanced chunk ranks while this pane was waiting.
+func (s *Service) acquireFocusedTurn(ctx context.Context, roomID id.RoomID, paneID string, forward bool) (uint64, func(), error) {
+	key := focusedPaginateKey{roomID: roomID, paneID: paneID, forward: forward}
+	s.store.WithRLock(func(st *state.Store) {
+		if ft := st.FocusedTimelines[roomID][paneID]; ft != nil {
+			key.session = ft.Session
+		}
+	})
+	if key.session == 0 || !s.timeline.claimFocused(key) {
+		return 0, nil, nil
+	}
+	release, err := s.timeline.acquireTurn(ctx, roomID, true)
+	if err != nil {
+		s.timeline.releaseFocused(key)
+		return 0, nil, err
+	}
+	return key.session, func() { release(); s.timeline.releaseFocused(key) }, nil
+}
+
 // PaginateFocusedOlder extends roomID's active FocusedTimeline backward using
 // manual /messages pagination until at least one older rendered message is
 // prepended or history start is reached.
-func (s *Service) PaginateFocusedOlder(ctx context.Context, roomID id.RoomID) error {
+func (s *Service) PaginateFocusedOlder(ctx context.Context, roomID id.RoomID, paneID string) error {
 	if s == nil || s.client == nil || !s.client.IsLoggedIn() || roomID == "" {
 		return nil
 	}
-	if !s.timeline.claimFocused(roomID, false) {
-		return nil
+	session, release, err := s.acquireFocusedTurn(ctx, roomID, paneID, false)
+	if release == nil {
+		return err
 	}
-	defer s.timeline.releaseFocused(roomID, false)
-
-	var session uint64
+	defer release()
 	var token string
 	var cursor database.TimelinePos
 	var reached bool
 	s.store.WithTrackedLock(func(st *state.Store) {
-		ft := st.FocusedTimelines[roomID]
-		if ft == nil {
+		ft := st.FocusedTimelines[roomID][paneID]
+		if ft == nil || ft.Session != session {
 			reached = true
 			return
 		}
-		session = ft.Session
 		token = ft.StartToken
 		cursor = database.TimelinePos{Rank: ft.OlderCursor.Rank, Seq: ft.OlderCursor.Seq}
 		if ft.HistoryStart == state.HistoryReached || (cursor.IsZero() && token == "") {
@@ -411,7 +452,7 @@ func (s *Service) PaginateFocusedOlder(ctx context.Context, roomID id.RoomID) er
 	s.notify()
 	defer func() {
 		s.store.WithTrackedLock(func(st *state.Store) {
-			if ft := st.FocusedTimelines[roomID]; ft != nil && ft.Session == session {
+			if ft := st.FocusedTimelines[roomID][paneID]; ft != nil && ft.Session == session {
 				ft.LoadingOlder = false
 				st.MarkRoomDirtyLocked(roomID, state.DomainTimeline)
 			}
@@ -427,7 +468,7 @@ func (s *Service) PaginateFocusedOlder(ctx context.Context, roomID id.RoomID) er
 		var reachedStart bool
 
 		if !cursor.IsZero() {
-			resp, err := s.paginatePage(ctx, roomID, cursor, focusedPaginateLimit)
+			resp, err := s.client.Paginate(ctx, roomID, cursor, focusedPaginateLimit, false)
 			if err != nil {
 				s.log.Debug().Err(err).Stringer("room_id", roomID).Msg("PaginateFocusedOlder chunk page failed")
 				return err
@@ -474,7 +515,7 @@ func (s *Service) PaginateFocusedOlder(ctx context.Context, roomID id.RoomID) er
 		var done bool
 		var missingReplies []id.EventID
 		s.store.WithTrackedLock(func(st *state.Store) {
-			ft := st.FocusedTimelines[roomID]
+			ft := st.FocusedTimelines[roomID][paneID]
 			if ft == nil || ft.Session != session {
 				done = true
 				return
@@ -530,26 +571,24 @@ func (s *Service) PaginateFocusedOlder(ctx context.Context, roomID id.RoomID) er
 // PaginateFocusedNewer extends roomID's active FocusedTimeline forward using
 // manual /messages pagination until at least one newer rendered message is
 // appended, the live timeline is reached, or the server reports no newer events.
-func (s *Service) PaginateFocusedNewer(ctx context.Context, roomID id.RoomID) error {
+func (s *Service) PaginateFocusedNewer(ctx context.Context, roomID id.RoomID, paneID string) error {
 	if s == nil || s.client == nil || !s.client.IsLoggedIn() || roomID == "" {
 		return nil
 	}
-	if !s.timeline.claimFocused(roomID, true) {
-		return nil
+	session, release, err := s.acquireFocusedTurn(ctx, roomID, paneID, true)
+	if release == nil {
+		return err
 	}
-	defer s.timeline.releaseFocused(roomID, true)
-
-	var session uint64
+	defer release()
 	var token string
 	var cursor database.TimelinePos
 	var reached bool
 	s.store.WithTrackedLock(func(st *state.Store) {
-		ft := st.FocusedTimelines[roomID]
-		if ft == nil {
+		ft := st.FocusedTimelines[roomID][paneID]
+		if ft == nil || ft.Session != session {
 			reached = true
 			return
 		}
-		session = ft.Session
 		token = ft.EndToken
 		cursor = database.TimelinePos{Rank: ft.NewerCursor.Rank, Seq: ft.NewerCursor.Seq}
 		if ft.HistoryEnd == state.HistoryReached || (cursor.IsZero() && token == "") {
@@ -565,7 +604,7 @@ func (s *Service) PaginateFocusedNewer(ctx context.Context, roomID id.RoomID) er
 	s.notify()
 	defer func() {
 		s.store.WithTrackedLock(func(st *state.Store) {
-			if ft := st.FocusedTimelines[roomID]; ft != nil && ft.Session == session {
+			if ft := st.FocusedTimelines[roomID][paneID]; ft != nil && ft.Session == session {
 				ft.LoadingNewer = false
 				st.MarkRoomDirtyLocked(roomID, state.DomainTimeline)
 			}
@@ -581,7 +620,7 @@ func (s *Service) PaginateFocusedNewer(ctx context.Context, roomID id.RoomID) er
 		var reachedEnd bool
 
 		if !cursor.IsZero() {
-			resp, err := s.paginateForwardPage(ctx, roomID, cursor, focusedPaginateLimit)
+			resp, err := s.client.PaginateForward(ctx, roomID, cursor, focusedPaginateLimit)
 			if err != nil {
 				s.log.Debug().Err(err).Stringer("room_id", roomID).Msg("PaginateFocusedNewer chunk page failed")
 				return err
@@ -628,7 +667,7 @@ func (s *Service) PaginateFocusedNewer(ctx context.Context, roomID id.RoomID) er
 		var done bool
 		var missingReplies []id.EventID
 		s.store.WithTrackedLock(func(st *state.Store) {
-			ft := st.FocusedTimelines[roomID]
+			ft := st.FocusedTimelines[roomID][paneID]
 			if ft == nil || ft.Session != session {
 				done = true
 				return
@@ -681,27 +720,27 @@ func (s *Service) PaginateFocusedNewer(ctx context.Context, roomID id.RoomID) er
 	}
 }
 
-// ClearFocusedTimeline removes any focused context for roomID without
+// ClearFocusedTimeline removes this pane’s focused context without
 // emitting a separate state-change notification.
-func (s *Service) ClearFocusedTimeline(roomID id.RoomID) bool {
+func (s *Service) ClearFocusedTimeline(roomID id.RoomID, paneID string) bool {
 	if s == nil || s.store == nil || roomID == "" {
 		return false
 	}
 	var cleared bool
 	s.store.WithTrackedLock(func(st *state.Store) {
-		cleared = st.ClearFocusedTimelineLocked(roomID)
+		cleared = st.ClearFocusedTimelineLocked(roomID, paneID)
 	})
 	return cleared
 }
 
 // PromoteFocusedToLive atomically clears roomID's focused timeline once it has
 // reached the live history end and topID is present in the live timeline.
-func (s *Service) PromoteFocusedToLive(roomID id.RoomID, topID id.EventID) (switched, caughtUp bool) {
+func (s *Service) PromoteFocusedToLive(roomID id.RoomID, paneID string, topID id.EventID) (switched, caughtUp bool) {
 	if s == nil || s.store == nil || roomID == "" || topID == "" {
 		return false, false
 	}
 	s.store.WithTrackedLock(func(st *state.Store) {
-		ft := st.FocusedTimelines[roomID]
+		ft := st.FocusedTimelines[roomID][paneID]
 		if ft == nil || ft.HistoryEnd != state.HistoryReached {
 			return
 		}
@@ -713,7 +752,7 @@ func (s *Service) PromoteFocusedToLive(roomID id.RoomID, topID id.EventID) (swit
 		if len(ft.Messages) > 0 && ft.Messages[len(ft.Messages)-1] != nil && latest != nil {
 			caughtUp = ft.Messages[len(ft.Messages)-1].EventID == latest.EventID
 		}
-		st.ClearFocusedTimelineLocked(roomID)
+		st.ClearFocusedTimelineLocked(roomID, paneID)
 		switched = true
 	})
 	return switched, caughtUp

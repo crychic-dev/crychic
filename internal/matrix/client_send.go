@@ -264,7 +264,7 @@ func (s *Service) SendMedia(
 
 // ToggleReaction sends or redacts an emoji reaction on an event, updating the
 // local timeline state immediately so own reactions appear and disappear live.
-func (s *Service) ToggleReaction(ctx context.Context, roomID id.RoomID, eventID id.EventID, emoji string) error {
+func (s *Service) ToggleReaction(ctx context.Context, roomID id.RoomID, paneID string, eventID id.EventID, emoji string) error {
 	if roomID == "" || eventID == "" || emoji == "" {
 		return nil
 	}
@@ -284,8 +284,8 @@ func (s *Service) ToggleReaction(ctx context.Context, roomID id.RoomID, eventID 
 				}
 			}
 		}
-		check(st.ActiveTimelineLocked(roomID))
-		if !reacted && st.FocusedTimelines[roomID] != nil {
+		check(st.ActiveTimelineLocked(roomID, paneID))
+		if !reacted && st.FocusedTimelines[roomID][paneID] != nil {
 			check(st.Timelines[roomID])
 		}
 	})
@@ -476,20 +476,21 @@ func (s *Service) ResendMessage(ctx context.Context, roomID id.RoomID, txnID str
 	}
 	setError := func(sendError string) {
 		s.store.WithTrackedLock(func(st *state.Store) {
-			for i, msg := range st.Timelines[roomID] {
-				if msg != nil && msg.TransactionID == txnID {
-					cp := *msg
-					cp.SendError = sendError
-					if sendError == "" {
-						cp.SendAborted = false
+			st.ForEachRoomTimelineLocked(roomID, func(msgs []*state.Message) bool {
+				for i, msg := range msgs {
+					if msg != nil && msg.TransactionID == txnID {
+						cp := *msg
+						cp.SendError = sendError
+						if sendError == "" {
+							cp.SendAborted = false
+						}
+						cp.IsPending = true
+						msgs[i] = &cp
+						return true
 					}
-					cp.IsPending = true
-					st.Timelines[roomID][i] = &cp
-					st.TimelineRev[roomID]++
-					st.MarkRoomDirtyLocked(roomID, state.DomainTimeline)
-					break
 				}
-			}
+				return false
+			})
 		})
 		s.notify()
 	}

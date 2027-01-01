@@ -251,7 +251,7 @@ func TestSlashMyRoomNickAndMyRoomAvatar(t *testing.T) {
 
 	// Empty roomID rejected for both commands.
 	for _, cmd := range []string{"/myroomnick Alice", "/myroomavatar", "/myroomavatar mxc://example.org/a"} {
-		if _, err := svc.PrepareSlashCommand("", cmd, Relation{}); !errors.Is(err, mxerr.ErrNoRoomSelected) {
+		if _, err := svc.PrepareSlashCommand("", MainPaneID, cmd, Relation{}); !errors.Is(err, mxerr.ErrNoRoomSelected) {
 			t.Fatalf("PrepareSlashCommand(%q) err = %v, want mxerr.ErrNoRoomSelected", cmd, err)
 		}
 	}
@@ -259,25 +259,25 @@ func TestSlashMyRoomNickAndMyRoomAvatar(t *testing.T) {
 	// Invalid arguments return CmdErrUsage.
 	for _, bad := range []string{"/myroomnick", "/myroomavatar https://example.org/a.png", "/myroomavatar mxc://bad", "/myroomavatar mxc://example.org/a extra"} {
 		var cmdErr *CommandError
-		if _, err := svc.PrepareSlashCommand(rid, bad, Relation{}); !errors.As(err, &cmdErr) || cmdErr.Kind != CmdErrUsage {
+		if _, err := svc.PrepareSlashCommand(rid, MainPaneID, bad, Relation{}); !errors.As(err, &cmdErr) || cmdErr.Kind != CmdErrUsage {
 			t.Fatalf("PrepareSlashCommand(%q) err = %v, want CmdErrUsage", bad, err)
 		}
 	}
 
 	// /myroomavatar with no args requests the UI file picker.
-	res, err := svc.ExecuteSlashCommand(context.Background(), rid, "/myroomavatar", Relation{})
+	res, err := svc.ExecuteSlashCommand(context.Background(), rid, MainPaneID, "/myroomavatar", Relation{})
 	if err != nil || !res.Handled || !res.PickRoomAvatar {
 		t.Fatalf("/myroomavatar result = (%+v, %v), want PickRoomAvatar=true", res, err)
 	}
 
 	// /myroomnick updates display name.
-	res, err = svc.ExecuteSlashCommand(context.Background(), rid, "/myroomnick Room Name", Relation{})
+	res, err = svc.ExecuteSlashCommand(context.Background(), rid, MainPaneID, "/myroomnick Room Name", Relation{})
 	if err != nil || !res.Handled || res.FeedbackKind != CmdFeedbackRoomDisplayNameUpdated {
 		t.Fatalf("/myroomnick result = (%+v, %v)", res, err)
 	}
 
 	// /myroomavatar with mxc:// sets avatar while preserving displayname.
-	res, err = svc.ExecuteSlashCommand(context.Background(), rid, "/myroomavatar mxc://example.org/pic", Relation{})
+	res, err = svc.ExecuteSlashCommand(context.Background(), rid, MainPaneID, "/myroomavatar mxc://example.org/pic", Relation{})
 	if err != nil || !res.Handled || res.FeedbackKind != CmdFeedbackRoomAvatarUpdated {
 		t.Fatalf("/myroomavatar mxc result = (%+v, %v)", res, err)
 	}

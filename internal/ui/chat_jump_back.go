@@ -190,7 +190,7 @@ func (v *chatView) captureJumpOrigin(roomID id.RoomID, targetEventID, fromEventI
 		v.host.chatStore().WithRLock(func(st *state.Store) {
 			selfUser = st.Account.UserID
 			if fromEventID != "" {
-				if ft := st.FocusedTimelines[roomID]; ft != nil {
+				if ft := st.FocusedTimelines[roomID][matrix.MainPaneID]; ft != nil {
 					if idx := state.MessageIndexInSlice(ft.Messages, fromEventID); idx >= 0 {
 						fallbackMsg = cloneMessageSnapshot(ft.Messages[idx])
 					}
@@ -428,7 +428,7 @@ func (v *chatView) executeJump(roomID id.RoomID, req chatJumpRequest) {
 		} else {
 			var found bool
 			v.host.chatStore().WithRLock(func(st *state.Store) {
-				ft := st.FocusedTimelines[roomID]
+				ft := st.FocusedTimelines[roomID][matrix.MainPaneID]
 				var messages []*state.Message
 				if ft != nil {
 					messages = ft.Messages
@@ -539,7 +539,9 @@ func (v *chatView) executeJump(roomID id.RoomID, req chatJumpRequest) {
 	focusFn := v.focusMessageFn
 	if focusFn == nil {
 		if svc := v.host.chatMatrix(); svc != nil {
-			focusFn = svc.FocusMessage
+			focusFn = func(ctx context.Context, rid id.RoomID, target id.EventID) (id.EventID, error) {
+				return svc.FocusMessage(ctx, rid, matrix.MainPaneID, target)
+			}
 		}
 	}
 	if focusFn == nil {

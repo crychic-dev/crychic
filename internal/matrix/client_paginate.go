@@ -25,15 +25,6 @@ func (s *Service) paginatePage(ctx context.Context, roomID id.RoomID, cursor dat
 	return s.client.Paginate(ctx, roomID, cursor, limit, false)
 }
 
-func (s *Service) paginateForwardPage(ctx context.Context, roomID id.RoomID, cursor database.TimelinePos, limit int) (*jsoncmd.PaginationResponse, error) {
-	release, err := s.timeline.acquireTurn(ctx, roomID, true)
-	if err != nil {
-		return nil, err
-	}
-	defer release()
-	return s.client.PaginateForward(ctx, roomID, cursor, limit)
-}
-
 // Keep view changes and reopens out until all three caches agree on the eviction.
 func (s *Service) openRoom(roomID id.RoomID) bool {
 	s.view.mu.Lock()
@@ -59,7 +50,7 @@ func (s *Service) evictInactiveRoomsLocked(roomIDs []id.RoomID) {
 				st.MarkRoomDirtyLocked(rid, state.DomainMembers)
 			}
 			trimTimelineHeadLocked(st, rid, maxInactiveTimelineMsgs)
-			st.ClearFocusedTimelineLocked(rid)
+			st.DropRoomContextsLocked(rid)
 			st.DropThreadsLocked(rid)
 		}
 	})
@@ -153,15 +144,16 @@ func (s *Service) EnsureRoomLoaded(ctx context.Context, roomID id.RoomID) {
 		s.timeline.unload(roomID)
 		return
 	}
-	pins, havePins := s.readRoomPins(ctx, roomID)
+	pins, havePins := s.readRoomPins(ctx, roomID, MainPaneID)
 	page, _, err := s.client.PaginateCachedToEvent(ctx, roomID, targetID, cachedRestoreTailLimit, cachedRestoreExtraBefore, cachedRestoreMaxEvents)
-	s.ingestRoomPage(roomID, page, func(st *state.Store) {
+	s.ingestRoomPage(roomID, page, func(st *state.Store) bool {
 		if members != nil {
 			members(st)
 		}
 		if havePins {
 			pins.apply(st, roomID)
 		}
+		return true
 	})
 	release()
 	s.notify()
@@ -322,10 +314,12 @@ func nextForwardPaginationCursor(cursor database.TimelinePos, evts []*database.E
 
 // ReloadTimeline clears roomID's local timeline cache and fetches the latest
 // page from the homeserver's /messages endpoint in topological order.
-func (s *Service) ReloadTimeline(ctx context.Context, roomID id.RoomID) error {
+func (s *Service) ReloadTimeline(ctx context.Context, roomID id.RoomID, paneID string) error {
 	if s == nil || s.client == nil || roomID == "" || !s.client.IsLoggedIn() {
 		return nil
 	}
+	generation, end := s.beginFocus(roomID, paneID)
+	defer end()
 	release, err := s.timeline.acquireTurn(ctx, roomID, true)
 	if err != nil {
 		return err
@@ -337,13 +331,17 @@ func (s *Service) ReloadTimeline(ctx context.Context, roomID id.RoomID) error {
 		s.log.Warn().Err(err).Stringer("room_id", roomID).Msg("ReloadTimeline failed")
 		return err
 	}
-	s.ingestRoomPage(roomID, resp, func(st *state.Store) {
+	s.ingestRoomPage(roomID, resp, func(st *state.Store) bool {
+		if !st.FocusCurrentLocked(roomID, paneID, generation) || ctx.Err() != nil {
+			return false
+		}
 		delete(st.Timelines, roomID)
-		st.ClearFocusedTimelineLocked(roomID)
+		st.ClearFocusedTimelineLocked(roomID, paneID)
 		st.TimelineRev[roomID]++
 		if r := st.TimelineRoomLocked(roomID); r != nil {
 			r.HistoryStart = state.HistoryUnknown
 		}
+		return true
 	})
 	s.notify()
 	return nil
@@ -418,7 +416,7 @@ func (s *Service) PaginateOlder(ctx context.Context, roomID id.RoomID) error {
 
 // LoadMessageContext paginates older messages in roomID until targetEventID is
 // present in the room's loaded timeline or no older history remains.
-func (s *Service) LoadMessageContext(ctx context.Context, roomID id.RoomID, targetEventID id.EventID) bool {
+func (s *Service) LoadMessageContext(ctx context.Context, roomID id.RoomID, paneID string, targetEventID id.EventID) bool {
 	if s == nil || s.client == nil || !s.client.IsLoggedIn() || roomID == "" || targetEventID == "" {
 		return false
 	}
@@ -429,7 +427,7 @@ func (s *Service) LoadMessageContext(ctx context.Context, roomID id.RoomID, targ
 	targetLoaded := func() bool {
 		var found bool
 		s.store.WithRLock(func(st *state.Store) {
-			found = st.MessageIndexLocked(roomID, targetEventID) >= 0
+			found = state.MessageIndexInSlice(st.ActiveTimelineLocked(roomID, paneID), targetEventID) >= 0 || st.MessageIndexLocked(roomID, targetEventID) >= 0
 		})
 		return found
 	}

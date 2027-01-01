@@ -83,8 +83,9 @@ type Store struct {
 	Invites          map[id.RoomID]Invite
 	Timelines        map[id.RoomID][]*Message
 	TimelineRev      map[id.RoomID]uint64
-	FocusedTimelines map[id.RoomID]*FocusedTimeline
+	FocusedTimelines map[id.RoomID]map[string]*FocusedTimeline
 	focusedSeq       uint64
+	focusRequests    map[id.RoomID]map[string]uint64
 	ThreadTimelines  map[id.RoomID]*ThreadTimeline
 	threadSeq        uint64
 	Members          map[id.RoomID][]Member
@@ -150,7 +151,7 @@ func NewStore() *Store {
 		Invites:          make(map[id.RoomID]Invite),
 		Timelines:        make(map[id.RoomID][]*Message),
 		TimelineRev:      make(map[id.RoomID]uint64),
-		FocusedTimelines: make(map[id.RoomID]*FocusedTimeline),
+		FocusedTimelines: make(map[id.RoomID]map[string]*FocusedTimeline),
 		ThreadTimelines:  make(map[id.RoomID]*ThreadTimeline),
 		Members:          make(map[id.RoomID][]Member),
 		MembersRev:       make(map[id.RoomID]uint64),
@@ -530,7 +531,8 @@ func (s *Store) Clear() {
 	s.Invites = make(map[id.RoomID]Invite)
 	s.Timelines = make(map[id.RoomID][]*Message)
 	s.TimelineRev = make(map[id.RoomID]uint64)
-	s.FocusedTimelines = make(map[id.RoomID]*FocusedTimeline)
+	s.focusRequests = nil
+	s.FocusedTimelines = make(map[id.RoomID]map[string]*FocusedTimeline)
 	s.ThreadTimelines = make(map[id.RoomID]*ThreadTimeline)
 	s.Members = make(map[id.RoomID][]Member)
 	s.MembersRev = make(map[id.RoomID]uint64)
@@ -1203,9 +1205,7 @@ func (s *Store) SpaceInvites() []Invite {
 // UpsertMessageLocked inserts or updates a message in a room's main timeline, keeping chronological order
 // and preserving already-resolved sender profiles, receipts, and reactions so refreshes never flash uncached state.
 func (s *Store) UpsertMessageLocked(roomID id.RoomID, msg *Message) {
-	if tt := s.ThreadTimelines[roomID]; tt != nil && (msg.ThreadRoot == tt.RootID || (msg.ThreadRoot == "" && msg.EventID == tt.RootID)) {
-		s.UpsertThreadMessageLocked(roomID, msg)
-	}
+	s.UpsertDetachedMessageLocked(roomID, msg)
 	// Thread events live in their thread, never in the main timeline.
 	if msg.ThreadRoot != "" {
 		return
@@ -1215,14 +1215,42 @@ func (s *Store) UpsertMessageLocked(roomID id.RoomID, msg *Message) {
 	s.MarkRoomDirtyLocked(roomID, DomainTimeline)
 }
 
+// UpsertDetachedMessageLocked updates existing history windows and the matching
+// open thread without inserting detached context events in the live timeline.
+func (s *Store) UpsertDetachedMessageLocked(roomID id.RoomID, msg *Message) {
+	if tt := s.ThreadTimelines[roomID]; tt != nil && (msg.ThreadRoot == tt.RootID || (msg.ThreadRoot == "" && msg.EventID == tt.RootID)) {
+		s.UpsertThreadMessageLocked(roomID, msg)
+	}
+	for _, ft := range s.FocusedTimelines[roomID] {
+		if i := MessageIndexInSlice(ft.Messages, msg.EventID); i >= 0 {
+			if msg.ThreadRoot != "" {
+				ft.Messages = slices.Delete(ft.Messages, i, i+1)
+			} else {
+				cp := detachedCopy(msg)
+				PreserveResolvedMessageFields(ft.Messages[i], cp)
+				ft.Messages[i] = cp
+			}
+			ft.Rev++
+			s.MarkRoomDirtyLocked(roomID, DomainTimeline)
+		}
+	}
+}
+
 // RemoveLocalEchoLocked removes the unsent local echo with txnID from the
-// room's main and thread timelines.
+// room's live and detached timelines.
 func (s *Store) RemoveLocalEchoLocked(roomID id.RoomID, txnID string) {
 	isEcho := func(m *Message) bool { return m != nil && m.IsPending && m.TransactionID == txnID }
 	if tl := s.Timelines[roomID]; slices.ContainsFunc(tl, isEcho) {
 		s.Timelines[roomID] = slices.DeleteFunc(slices.Clone(tl), isEcho)
 		s.TimelineRev[roomID]++
 		s.MarkRoomDirtyLocked(roomID, DomainTimeline)
+	}
+	for _, ft := range s.FocusedTimelines[roomID] {
+		if slices.ContainsFunc(ft.Messages, isEcho) {
+			ft.Messages = slices.DeleteFunc(slices.Clone(ft.Messages), isEcho)
+			ft.Rev++
+			s.MarkRoomDirtyLocked(roomID, DomainTimeline)
+		}
 	}
 	if tt := s.ThreadTimelines[roomID]; tt != nil && slices.ContainsFunc(tt.Messages, isEcho) {
 		tt.Messages = slices.DeleteFunc(slices.Clone(tt.Messages), isEcho)
@@ -1256,28 +1284,7 @@ func upsertSorted(list []*Message, msg *Message, cmpFn func(a, b *Message) int) 
 			if msg.TimelinePos.IsZero() {
 				msg.TimelinePos = existing.TimelinePos
 			}
-			// Preserve already-resolved sender profile if incoming event doesn't have one yet.
-			if (msg.SenderName == "" || msg.SenderName == string(msg.Sender)) &&
-				existing.SenderName != "" && existing.SenderName != string(existing.Sender) {
-				msg.SenderName = existing.SenderName
-				msg.SenderAbbr = existing.SenderAbbr
-			}
-			if msg.SenderAvatarMXC == "" && existing.SenderAvatarMXC != "" {
-				msg.SenderAvatarMXC = existing.SenderAvatarMXC
-			}
-			// Preserve resolved reply preview if the incoming update isn't resolved yet.
-			if msg.ReplyTo != nil && !msg.ReplyTo.Resolved &&
-				existing.ReplyTo != nil && existing.ReplyTo.Resolved &&
-				existing.ReplyTo.EventID == msg.ReplyTo.EventID {
-				msg.ReplyTo = existing.ReplyTo
-			}
-			// Preserve receipts and reactions if the incoming update doesn't carry them.
-			if len(msg.Receipts) == 0 && len(existing.Receipts) > 0 {
-				msg.Receipts = existing.Receipts
-			}
-			if len(msg.Reactions) == 0 && len(existing.Reactions) > 0 {
-				msg.Reactions = existing.Reactions
-			}
+			PreserveResolvedMessageFields(existing, msg)
 			list[i] = msg
 			return list
 		}
@@ -1329,9 +1336,10 @@ func (s *Store) OpenThreadLocked(roomID id.RoomID, rootID id.EventID) *ThreadTim
 		}
 	}
 	if len(tt.Messages) == 0 {
-		if ft := s.FocusedTimelines[roomID]; ft != nil && len(ft.Messages) > 0 {
+		for _, ft := range s.FocusedTimelines[roomID] {
 			if idx := MessageIndexInSlice(ft.Messages, rootID); idx >= 0 {
 				tt.Messages = []*Message{detachedCopy(ft.Messages[idx])}
+				break
 			}
 		}
 	}
@@ -1360,6 +1368,10 @@ func (s *Store) CloseThreadLocked(roomID id.RoomID) bool {
 	delete(s.ThreadTimelines, roomID)
 	s.MarkRoomDirtyLocked(roomID, DomainThreads)
 	return true
+}
+
+func (s *Store) ClosePaneLocked(roomID id.RoomID, paneID string) {
+	s.ClearFocusedTimelineLocked(roomID, paneID)
 }
 
 // SetThreadSummariesLocked replaces the summaries of roots in roomID with
@@ -1557,41 +1569,82 @@ func (s *Store) MessageIndexLocked(roomID id.RoomID, eventID id.EventID) int {
 	return MessageIndexInSlice(s.Timelines[roomID], eventID)
 }
 
-// SetFocusedTimelineLocked installs ft as the active detached timeline for roomID
-// with a fresh monotonic session ID.
-func (s *Store) SetFocusedTimelineLocked(roomID id.RoomID, ft *FocusedTimeline) uint64 {
-	if roomID == "" || ft == nil {
+// BeginFocusLocked reserves a jump before I/O. The current window stays visible
+// until the newest request succeeds, even when a previous request finishes late.
+func (s *Store) BeginFocusLocked(roomID id.RoomID, paneID string) uint64 {
+	if s.focusRequests == nil {
+		s.focusRequests = make(map[id.RoomID]map[string]uint64)
+	}
+	if s.focusRequests[roomID] == nil {
+		s.focusRequests[roomID] = make(map[string]uint64)
+	}
+	s.focusedSeq++
+	s.focusRequests[roomID][paneID] = s.focusedSeq
+	return s.focusedSeq
+}
+
+func (s *Store) FocusCurrentLocked(roomID id.RoomID, paneID string, generation uint64) bool {
+	return generation != 0 && s.focusRequests[roomID][paneID] == generation
+}
+
+func (s *Store) EndFocusLocked(roomID id.RoomID, paneID string, generation uint64) {
+	if s.FocusCurrentLocked(roomID, paneID, generation) {
+		delete(s.focusRequests[roomID], paneID)
+		if len(s.focusRequests[roomID]) == 0 {
+			delete(s.focusRequests, roomID)
+		}
+	}
+}
+
+func (s *Store) SetFocusedTimelineLocked(roomID id.RoomID, paneID string, ft *FocusedTimeline) uint64 {
+	if roomID == "" || paneID == "" || ft == nil {
 		return 0
 	}
-	if s.FocusedTimelines == nil {
-		s.FocusedTimelines = make(map[id.RoomID]*FocusedTimeline)
+	if s.FocusedTimelines[roomID] == nil {
+		s.FocusedTimelines[roomID] = make(map[string]*FocusedTimeline)
 	}
+	s.EndFocusLocked(roomID, paneID, s.focusRequests[roomID][paneID])
 	s.focusedSeq++
 	ft.Session = s.focusedSeq
 	if ft.Rev == 0 {
 		ft.Rev = 1
 	}
-	s.FocusedTimelines[roomID] = ft
+	s.FocusedTimelines[roomID][paneID] = ft
 	s.MarkRoomDirtyLocked(roomID, DomainTimeline)
 	return ft.Session
 }
 
-// ClearFocusedTimelineLocked exits focused mode for roomID, returning true if one was active.
-func (s *Store) ClearFocusedTimelineLocked(roomID id.RoomID) bool {
-	if s.FocusedTimelines == nil {
+func (s *Store) ClearFocusedTimelineLocked(roomID id.RoomID, paneID string) bool {
+	s.EndFocusLocked(roomID, paneID, s.focusRequests[roomID][paneID])
+	panes := s.FocusedTimelines[roomID]
+	if panes[paneID] == nil {
 		return false
 	}
-	if _, ok := s.FocusedTimelines[roomID]; !ok {
-		return false
+	delete(panes, paneID)
+	if len(panes) == 0 {
+		delete(s.FocusedTimelines, roomID)
 	}
-	delete(s.FocusedTimelines, roomID)
 	s.MarkRoomDirtyLocked(roomID, DomainTimeline)
 	return true
 }
 
-// ActiveTimelineLocked returns the room's focused timeline when active, else its live timeline.
-func (s *Store) ActiveTimelineLocked(roomID id.RoomID) []*Message {
-	if ft := s.FocusedTimelines[roomID]; ft != nil {
+// DropRoomContextsLocked invalidates pending loads too, including a pane's first jump.
+func (s *Store) DropRoomContextsLocked(roomID id.RoomID) {
+	delete(s.focusRequests, roomID)
+	delete(s.FocusedTimelines, roomID)
+	delete(s.ThreadTimelines, roomID)
+	s.MarkRoomDirtyLocked(roomID, DomainTimeline|DomainThreads)
+}
+
+func (s *Store) DropAllContextsLocked() {
+	clear(s.focusRequests)
+	clear(s.FocusedTimelines)
+	clear(s.ThreadTimelines)
+	s.MarkDirtyLocked(DomainTimeline | DomainThreads)
+}
+
+func (s *Store) ActiveTimelineLocked(roomID id.RoomID, paneID string) []*Message {
+	if ft := s.FocusedTimelines[roomID][paneID]; ft != nil {
 		return ft.Messages
 	}
 	return s.Timelines[roomID]
@@ -1606,7 +1659,10 @@ func (s *Store) ForEachRoomTimelineLocked(roomID id.RoomID, fn func([]*Message) 
 		s.MarkRoomDirtyLocked(roomID, DomainTimeline)
 		anyChanged = true
 	}
-	if ft := s.FocusedTimelines[roomID]; ft != nil && len(ft.Messages) > 0 && fn(ft.Messages) {
+	for _, ft := range s.FocusedTimelines[roomID] {
+		if len(ft.Messages) == 0 || !fn(ft.Messages) {
+			continue
+		}
 		ft.Rev++
 		s.MarkRoomDirtyLocked(roomID, DomainTimeline)
 		anyChanged = true

@@ -31,6 +31,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
+	"crychic/internal/matrix"
 	"crychic/internal/state"
 	"crychic/internal/uiprof"
 )
@@ -524,7 +525,7 @@ func readRoomSourceLocked(st *state.Store, rid id.RoomID) (chatTimelineSource, c
 	src.ThreadsRev = st.ThreadsRev[rid]
 	src.HasReadReceipts = len(st.ReadReceipts[rid]) > 0 || st.ReceiptsRev[rid] > 0
 	src.ReceiptsRev = st.ReceiptsRev[rid]
-	if ft := st.FocusedTimelines[rid]; ft != nil {
+	if ft := st.FocusedTimelines[rid][matrix.MainPaneID]; ft != nil {
 		src.FocusedSession = ft.Session
 		src.FocusTargetID = ft.TargetEventID
 		src.Rev = ft.Rev
@@ -616,7 +617,7 @@ func (v *chatView) SyncFromStore(cx *core.Scope) {
 			unchanged = true
 			return
 		}
-		src.snapshotLocked(st, st.ActiveTimelineLocked(rid), prev)
+		src.snapshotLocked(st, st.ActiveTimelineLocked(rid, matrix.MainPaneID), prev)
 	})
 	if jumped && unread == 0 {
 		v.unreadJumpedSig.Set(false)

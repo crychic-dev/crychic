@@ -166,7 +166,7 @@ func TestPaginationSharesHistorySearchPage(t *testing.T) {
 			}
 			wg.Go(func() {
 				if anchor {
-					if !svc.LoadMessageContext(ctx, paginateRoom, paginateMiddle) {
+					if !svc.LoadMessageContext(ctx, paginateRoom, MainPaneID, paginateMiddle) {
 						t.Error("anchor not loaded")
 					}
 				} else if err := svc.PaginateOlder(ctx, paginateRoom); err != nil {
@@ -260,7 +260,7 @@ func TestLoadMessageContextPassesUnrenderedTail(t *testing.T) {
 	hs := &unrenderedTailHomeserver{}
 	svc := newUnrenderedTailService(t, hs)
 
-	if !svc.LoadMessageContext(context.Background(), paginateRoom, paginateOldest) {
+	if !svc.LoadMessageContext(context.Background(), paginateRoom, MainPaneID, paginateOldest) {
 		t.Fatalf("LoadMessageContext did not reach %s; /messages from tokens: %q, want %q", paginateOldest, hs.seenFroms(), []string{paginateFirstPage, paginateLastPage})
 	}
 }
@@ -501,7 +501,7 @@ func TestReloadTimelineReplacesScrambledTimeline(t *testing.T) {
 		st.TimelineRev[paginateRoom] = 1
 	})
 
-	if err := svc.ReloadTimeline(ctx, paginateRoom); err != nil {
+	if err := svc.ReloadTimeline(ctx, paginateRoom, MainPaneID); err != nil {
 		t.Fatalf("ReloadTimeline: %v", err)
 	}
 	if len(seenFrom) != 1 || seenFrom[0] != "" {
@@ -825,5 +825,57 @@ func TestSharedGapBudgetReadsFirst(t *testing.T) {
 	defer mu.Unlock()
 	if !slices.Equal(froms, []string{string(reading), string(a)}) {
 		t.Fatalf("gap requests %v, want reading then one other open room", froms)
+	}
+}
+
+func TestFocusedPaginationSerializesByRoomAndClaimsByPaneSession(t *testing.T) {
+	t.Parallel()
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	hs := &focusedContextHomeserver{}
+	svc := newFocusedTestService(t, hs)
+	install := func(pane string) {
+		svc.store.WithTrackedLock(func(st *state.Store) {
+			st.SetFocusedTimelineLocked(paginateRoom, pane, &state.FocusedTimeline{StartToken: "b_tok_1", Messages: []*state.Message{{EventID: "$m5"}}})
+		})
+	}
+	install("a")
+	install("b")
+	release, err := svc.timeline.acquireTurn(ctx, paginateRoom, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 3)
+	load := func(pane string) { done <- svc.PaginateFocusedOlder(ctx, paginateRoom, pane) }
+	go load("a")
+	waitPaginationQueue(t, svc, 2)
+	go load("b")
+	waitPaginationQueue(t, svc, 3)
+	install("a")
+	go load("a")
+	waitPaginationQueue(t, svc, 4)
+	release()
+	for range 3 {
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Fatal(err)
+			}
+		case <-ctx.Done():
+			t.Fatal(ctx.Err())
+		}
+	}
+	svc.store.WithRLock(func(st *state.Store) {
+		for _, pane := range []string{"a", "b"} {
+			ft := st.FocusedTimelines[paginateRoom][pane]
+			if len(ft.Messages) != 3 || ft.Messages[0].EventID != "$m1" || ft.LoadingOlder || ft.HistoryStart != state.HistoryReached {
+				t.Fatalf("%s: %+v", pane, ft)
+			}
+		}
+	})
+	hs.mu.Lock()
+	defer hs.mu.Unlock()
+	if len(hs.messageCalls) != 2 {
+		t.Fatalf("stale generation made a request: %v", hs.messageCalls)
 	}
 }

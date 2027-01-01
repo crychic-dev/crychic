@@ -43,7 +43,13 @@ func TestFuduSelectsLastEvent(t *testing.T) {
 			{EventID: "$emote", RoomID: roomID, Sender: bob, MsgType: string(event.MsgEmote), Body: "dances"},
 		}
 	})
-	if eventID, ok := svc.lastFuduEvent(roomID, ""); !ok || eventID != "$formatted" {
+	svc.store.WithTrackedLock(func(st *state.Store) {
+		st.SetFocusedTimelineLocked(roomID, "second", &state.FocusedTimeline{Messages: st.Timelines[roomID][:1]})
+	})
+	if got, ok := svc.lastFuduEvent(roomID, "second", ""); !ok || got != "$old" {
+		t.Fatalf("detached repeat = %s", got)
+	}
+	if eventID, ok := svc.lastFuduEvent(roomID, MainPaneID, ""); !ok || eventID != "$formatted" {
 		t.Fatalf("event = %q, ok=%v; want $formatted", eventID, ok)
 	}
 
@@ -53,7 +59,7 @@ func TestFuduSelectsLastEvent(t *testing.T) {
 			{EventID: "$self", RoomID: roomID, Sender: self, MsgType: string(event.MsgText), Body: "mine"},
 		}
 	})
-	if eventID, ok := svc.lastFuduEvent(roomID, ""); !ok || eventID != "$self" {
+	if eventID, ok := svc.lastFuduEvent(roomID, MainPaneID, ""); !ok || eventID != "$self" {
 		t.Fatalf("own event = %q, ok=%v; want $self", eventID, ok)
 	}
 
@@ -65,18 +71,18 @@ func TestFuduSelectsLastEvent(t *testing.T) {
 		st.UpsertThreadMessageLocked(roomID, &state.Message{EventID: "$reply", RoomID: roomID, Sender: bob, MsgType: string(event.MsgText), Body: "waves", ThreadRoot: root, Timestamp: time.Unix(2, 0)})
 		st.UpsertThreadMessageLocked(roomID, &state.Message{EventID: "$emote", RoomID: roomID, Sender: bob, MsgType: string(event.MsgEmote), Body: "dances", ThreadRoot: root, Timestamp: time.Unix(3, 0)})
 	})
-	if eventID, ok := svc.lastFuduEvent(roomID, root); !ok || eventID != "$reply" {
+	if eventID, ok := svc.lastFuduEvent(roomID, MainPaneID, root); !ok || eventID != "$reply" {
 		t.Fatalf("thread event = %q, ok=%v; want $reply", eventID, ok)
 	}
 
 	// An empty or unloaded thread must not fall back to the main timeline.
-	if eventID, ok := svc.lastFuduEvent(roomID, "$missing-thread"); ok || eventID != "" {
+	if eventID, ok := svc.lastFuduEvent(roomID, MainPaneID, "$missing-thread"); ok || eventID != "" {
 		t.Fatalf("unloaded thread event = %q, ok=%v; want none", eventID, ok)
 	}
 	svc.store.WithLock(func(st *state.Store) {
 		st.OpenThreadLocked(roomID, "$empty-thread")
 	})
-	if eventID, ok := svc.lastFuduEvent(roomID, "$empty-thread"); ok || eventID != "" {
+	if eventID, ok := svc.lastFuduEvent(roomID, MainPaneID, "$empty-thread"); ok || eventID != "" {
 		t.Fatalf("empty thread event = %q, ok=%v; want none", eventID, ok)
 	}
 }
@@ -122,13 +128,13 @@ func TestFuduCommand(t *testing.T) {
 	})
 
 	var usage *CommandError
-	if _, err := svc.PrepareSlashCommand(roomID, "/fudu extra", Relation{}); !errors.As(err, &usage) || usage.Kind != CmdErrUsage {
+	if _, err := svc.PrepareSlashCommand(roomID, MainPaneID, "/fudu extra", Relation{}); !errors.As(err, &usage) || usage.Kind != CmdErrUsage {
 		t.Fatalf("with args: %v", err)
 	}
-	if _, err := svc.PrepareSlashCommand("", "/fudu", Relation{}); !errors.Is(err, mxerr.ErrNoRoomSelected) {
+	if _, err := svc.PrepareSlashCommand("", MainPaneID, "/fudu", Relation{}); !errors.Is(err, mxerr.ErrNoRoomSelected) {
 		t.Fatalf("without room: %v", err)
 	}
-	res, err := svc.ExecuteSlashCommand(context.Background(), roomID, "/fudu", Relation{})
+	res, err := svc.ExecuteSlashCommand(context.Background(), roomID, MainPaneID, "/fudu", Relation{})
 	if err != nil || !res.Handled {
 		t.Fatalf("/fudu: %+v, %v", res, err)
 	}
@@ -154,7 +160,7 @@ func TestFuduCommand(t *testing.T) {
 			{EventID: "$pending", RoomID: roomID, Sender: self, MsgType: string(event.MsgText), Body: "sending", IsPending: true},
 		}
 	})
-	if _, err := svc.PrepareSlashCommand(roomID, "/fudu", Relation{}); !errors.Is(err, ErrNothingToRepeat) {
+	if _, err := svc.PrepareSlashCommand(roomID, MainPaneID, "/fudu", Relation{}); !errors.Is(err, ErrNothingToRepeat) {
 		t.Fatalf("nothing to repeat: %v", err)
 	}
 }
@@ -205,7 +211,7 @@ func TestFuduRepeatsSticker(t *testing.T) {
 			MediaMXC: "mxc://example.org/cat", MediaMime: "image/png", MediaWidth: 32, MediaHeight: 48, MediaSize: 123,
 		}}
 	})
-	res, err := svc.ExecuteSlashCommand(context.Background(), roomID, "/fudu", Relation{})
+	res, err := svc.ExecuteSlashCommand(context.Background(), roomID, MainPaneID, "/fudu", Relation{})
 	if err != nil || !res.Handled {
 		t.Fatalf("/fudu sticker: %+v, %v", res, err)
 	}
@@ -261,7 +267,7 @@ func TestFuduUsesEditedContent(t *testing.T) {
 			{EventID: "$edited", RoomID: roomID, Sender: self, MsgType: string(event.MsgText), Body: "new"},
 		}
 	})
-	if _, err := svc.ExecuteSlashCommand(context.Background(), roomID, "/fudu", Relation{}); err != nil {
+	if _, err := svc.ExecuteSlashCommand(context.Background(), roomID, MainPaneID, "/fudu", Relation{}); err != nil {
 		t.Fatal(err)
 	}
 	select {

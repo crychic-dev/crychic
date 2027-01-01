@@ -114,13 +114,13 @@ func TestSlashCommandsPowerLevelsAndMute(t *testing.T) {
 
 	// Missing arg returns CmdErrUsage.
 	for _, bad := range []string{"/mute", "/unmute", "/op", "/deop", "/op @bob:example.org abc"} {
-		if _, err := svc.PrepareSlashCommand(rid, bad, Relation{}); err == nil {
+		if _, err := svc.PrepareSlashCommand(rid, MainPaneID, bad, Relation{}); err == nil {
 			t.Fatalf("expected usage error for %q", bad)
 		}
 	}
 
 	// /mute @bob:example.org -> level -1.
-	res, err := svc.ExecuteSlashCommand(context.Background(), rid, "/mute "+string(bob), Relation{})
+	res, err := svc.ExecuteSlashCommand(context.Background(), rid, MainPaneID, "/mute "+string(bob), Relation{})
 	if err != nil {
 		t.Fatalf("/mute: %v", err)
 	}
@@ -132,7 +132,7 @@ func TestSlashCommandsPowerLevelsAndMute(t *testing.T) {
 	}
 
 	// /unmute @bob:example.org -> level 0.
-	res, err = svc.ExecuteSlashCommand(context.Background(), rid, "/unmute "+string(bob), Relation{})
+	res, err = svc.ExecuteSlashCommand(context.Background(), rid, MainPaneID, "/unmute "+string(bob), Relation{})
 	if err != nil {
 		t.Fatalf("/unmute: %v", err)
 	}
@@ -141,7 +141,7 @@ func TestSlashCommandsPowerLevelsAndMute(t *testing.T) {
 	}
 
 	// /op @bob:example.org -> defaults to 50.
-	res, err = svc.ExecuteSlashCommand(context.Background(), rid, "/op "+string(bob), Relation{})
+	res, err = svc.ExecuteSlashCommand(context.Background(), rid, MainPaneID, "/op "+string(bob), Relation{})
 	if err != nil {
 		t.Fatalf("/op default: %v", err)
 	}
@@ -150,7 +150,7 @@ func TestSlashCommandsPowerLevelsAndMute(t *testing.T) {
 	}
 
 	// /op @bob:example.org 75 -> explicit 75.
-	res, err = svc.ExecuteSlashCommand(context.Background(), rid, "/op "+string(bob)+" 75", Relation{})
+	res, err = svc.ExecuteSlashCommand(context.Background(), rid, MainPaneID, "/op "+string(bob)+" 75", Relation{})
 	if err != nil {
 		t.Fatalf("/op 75: %v", err)
 	}
@@ -159,7 +159,7 @@ func TestSlashCommandsPowerLevelsAndMute(t *testing.T) {
 	}
 
 	// /deop @bob:example.org -> resets to users_default (0).
-	res, err = svc.ExecuteSlashCommand(context.Background(), rid, "/deop "+string(bob), Relation{})
+	res, err = svc.ExecuteSlashCommand(context.Background(), rid, MainPaneID, "/deop "+string(bob), Relation{})
 	if err != nil {
 		t.Fatalf("/deop: %v", err)
 	}
@@ -183,7 +183,7 @@ func TestSlashMembershipTargets(t *testing.T) {
 		cmd := "/" + tc.action + " " + tc.target
 		t.Run(cmd, func(t *testing.T) {
 			s := membershipTestService(t, tc.action, tc.body, 200, "{}")
-			res, err := s.ExecuteSlashCommand(t.Context(), thirdPartyRoom, cmd, Relation{})
+			res, err := s.ExecuteSlashCommand(t.Context(), thirdPartyRoom, MainPaneID, cmd, Relation{})
 			if err != nil {
 				t.Fatal(err)
 			}

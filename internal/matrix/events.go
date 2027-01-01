@@ -330,7 +330,7 @@ func (s *Service) finishSyncTimelines(u *syncTimelines, rooms []id.RoomID) {
 	if len(u.pinned) > 0 {
 		pCtx, pCancel := context.WithTimeout(context.Background(), 5*time.Second)
 		for rid := range u.pinned {
-			s.LoadRoomPinnedMessages(pCtx, rid)
+			s.LoadRoomPinnedMessages(pCtx, rid, MainPaneID)
 		}
 		pCancel()
 	}
@@ -598,7 +598,7 @@ func (s *Service) applyTimelineRebalanced(evt *jsoncmd.TimelineRebalanced) {
 			}
 			return tlChanged
 		})
-		if ft := st.FocusedTimelines[evt.RoomID]; ft != nil {
+		for _, ft := range st.FocusedTimelines[evt.RoomID] {
 			if !ft.OlderCursor.IsZero() {
 				if newRank, ok := evt.RankMap[ft.OlderCursor.Rank]; ok && newRank != ft.OlderCursor.Rank {
 					ft.OlderCursor.Rank = newRank
@@ -757,13 +757,13 @@ func (s *Service) ingestPagination(roomID id.RoomID, resp *jsoncmd.PaginationRes
 	return s.ingestRoomPage(roomID, resp, nil)
 }
 
-func (s *Service) ingestRoomPage(roomID id.RoomID, resp *jsoncmd.PaginationResponse, applyState func(*state.Store)) bool {
-	if resp == nil && applyState != nil {
-		s.store.WithTrackedLock(applyState)
-		return true
-	}
+func (s *Service) ingestRoomPage(roomID id.RoomID, resp *jsoncmd.PaginationResponse, applyState func(*state.Store) bool) bool {
 	if resp == nil {
-		return false
+		var changed bool
+		if applyState != nil {
+			s.store.WithTrackedLock(func(st *state.Store) { changed = applyState(st) })
+		}
+		return changed
 	}
 	s.timeline.putEvents(resp.RelatedEvents, resp.Events)
 
@@ -774,11 +774,12 @@ func (s *Service) ingestRoomPage(roomID id.RoomID, resp *jsoncmd.PaginationRespo
 		}
 	}
 	unsent := s.unsentMessages(roomID)
-	changed := false
+	var changed, stale bool
 	var missingReplies []id.EventID
 	s.store.WithTrackedLock(func(st *state.Store) {
-		if applyState != nil {
-			applyState(st)
+		if applyState != nil && !applyState(st) {
+			stale = true
+			return
 		}
 		beforeRev := st.TimelineRev[roomID]
 		beforeReceiptsRev := st.ReceiptsRev[roomID]
@@ -804,6 +805,9 @@ func (s *Service) ingestRoomPage(roomID id.RoomID, resp *jsoncmd.PaginationRespo
 		}
 		changed = historyChanged || st.TimelineRev[roomID] != beforeRev || st.ReceiptsRev[roomID] != beforeReceiptsRev
 	})
+	if stale {
+		return false
+	}
 	if s.refreshThreadSummariesFor(context.Background(), roomID, resp.Events) {
 		changed = true
 	}
@@ -1030,9 +1034,7 @@ func (s *Service) backfillTimelineProfilesLocked(st *state.Store, roomID id.Room
 	}
 }
 
-// ingestDecryptedEvent updates a newly decrypted event in whichever timeline
-// already holds it. Detached /context events (TimelinePos.IsZero()) update only
-// the focused timeline and never pollute the live timeline.
+// Detached /context events may update open windows without entering live history.
 func (s *Service) ingestDecryptedEvent(roomID id.RoomID, ev *database.Event) {
 	if ev == nil {
 		return
@@ -1045,7 +1047,7 @@ func (s *Service) ingestDecryptedEvent(roomID id.RoomID, ev *database.Event) {
 			return
 		}
 		s.store.WithTrackedLock(func(st *state.Store) {
-			if ft := st.FocusedTimelines[roomID]; ft != nil {
+			for _, ft := range st.FocusedTimelines[roomID] {
 				if idx := state.MessageIndexInSlice(ft.Messages, ev.ID); idx >= 0 {
 					ft.Messages = append(ft.Messages[:idx], ft.Messages[idx+1:]...)
 					ft.Rev++
@@ -1073,25 +1075,8 @@ func (s *Service) ingestDecryptedEvent(roomID id.RoomID, ev *database.Event) {
 	var saveRead bool
 	var previewJobs []linkPreviewJob
 	s.store.WithTrackedLock(func(st *state.Store) {
-		if ft := st.FocusedTimelines[roomID]; ft != nil {
-			if idx := state.MessageIndexInSlice(ft.Messages, msg.EventID); idx >= 0 {
-				cp := cloneMessage(msg)
-				state.PreserveResolvedMessageFields(ft.Messages[idx], cp)
-				ft.Messages[idx] = cp
-				ft.Rev++
-				st.MarkRoomDirtyLocked(roomID, state.DomainTimeline)
-			}
-		}
-		if tt := st.ThreadTimelines[roomID]; tt != nil {
-			if idx := state.MessageIndexInSlice(tt.Messages, msg.EventID); idx >= 0 {
-				cp := cloneMessage(msg)
-				state.PreserveResolvedMessageFields(tt.Messages[idx], cp)
-				tt.Messages[idx] = cp
-				tt.Rev++
-				st.MarkRoomDirtyLocked(roomID, state.DomainThreads)
-			}
-		}
 		if ev.TimelinePos.IsZero() && st.MessageIndexLocked(roomID, msg.EventID) < 0 {
+			st.UpsertDetachedMessageLocked(roomID, msg)
 			return
 		}
 		st.UpsertMessageLocked(roomID, msg)

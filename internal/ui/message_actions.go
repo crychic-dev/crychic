@@ -7,6 +7,7 @@ import (
 	"cmp"
 	"context"
 	"crychic/internal/locales"
+	"crychic/internal/matrix"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
@@ -337,7 +338,7 @@ func (a *App) toggleMessageReaction(m *state.Message, key string) {
 		end := a.beginMessageOp(reactionOp(evtID, key))
 		svc := a.matrix
 		go func() {
-			err := svc.ToggleReaction(context.Background(), roomID, evtID, key)
+			err := svc.ToggleReaction(context.Background(), roomID, matrix.MainPaneID, evtID, key)
 			a.postToRoot(func(rootCx *core.Scope) {
 				end()
 				if svc != a.matrix {
@@ -355,7 +356,7 @@ func replyTargetLocked(st *state.Store, roomID id.RoomID, eventID id.EventID) *s
 	if roomID == "" {
 		return nil
 	}
-	if ft := st.FocusedTimelines[roomID]; ft != nil {
+	if ft := st.FocusedTimelines[roomID][matrix.MainPaneID]; ft != nil {
 		if i := state.MessageIndexInSlice(ft.Messages, eventID); i >= 0 {
 			return ft.Messages[i]
 		}

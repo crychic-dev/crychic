@@ -171,8 +171,8 @@ func (p *PreparedCommand) Run(ctx context.Context) (CommandResult, error) {
 
 // ExecuteSlashCommand runs a Matrix slash command if text starts with a single "/".
 // Returns Handled=false when text is a regular message (or escaped with "//").
-func (s *Service) ExecuteSlashCommand(ctx context.Context, roomID id.RoomID, text string, rel Relation) (CommandResult, error) {
-	cmd, err := s.PrepareSlashCommand(roomID, text, rel)
+func (s *Service) ExecuteSlashCommand(ctx context.Context, roomID id.RoomID, paneID, text string, rel Relation) (CommandResult, error) {
+	cmd, err := s.PrepareSlashCommand(roomID, paneID, text, rel)
 	if err != nil {
 		return CommandResult{Handled: true}, err
 	}
@@ -186,7 +186,7 @@ func (s *Service) ExecuteSlashCommand(ctx context.Context, roomID id.RoomID, tex
 // arguments without contacting the homeserver. It returns nil, nil when text
 // is a regular message (or escaped with "//"), and an error such as a
 // *CommandError or *BotCommandError when the input cannot run as written.
-func (s *Service) PrepareSlashCommand(roomID id.RoomID, text string, rel Relation) (*PreparedCommand, error) {
+func (s *Service) PrepareSlashCommand(roomID id.RoomID, paneID, text string, rel Relation) (*PreparedCommand, error) {
 	name, args, isCmd := ParseSlashCommand(text)
 	if !isCmd {
 		return nil, nil
@@ -293,7 +293,7 @@ func (s *Service) PrepareSlashCommand(roomID id.RoomID, text string, rel Relatio
 		if roomID == "" {
 			return nil, mxerr.ErrNoRoomSelected
 		}
-		eventID, ok := s.lastFuduEvent(roomID, rel.Thread)
+		eventID, ok := s.lastFuduEvent(roomID, paneID, rel.Thread)
 		if !ok {
 			return nil, ErrNothingToRepeat
 		}

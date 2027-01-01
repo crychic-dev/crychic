@@ -161,8 +161,8 @@ func (s *Trust) RefreshSenders(ctx context.Context, users []id.UserID) {
 		for roomID, msgs := range st.Timelines {
 			collect(roomID, msgs)
 		}
-		for roomID, ft := range st.FocusedTimelines {
-			if ft != nil {
+		for roomID, panes := range st.FocusedTimelines {
+			for _, ft := range panes {
 				collect(roomID, ft.Messages)
 			}
 		}

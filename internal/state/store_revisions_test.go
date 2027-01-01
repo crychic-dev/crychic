@@ -100,6 +100,9 @@ func TestRoomRevisionsIsolateDomains(t *testing.T) {
 			st.WithTrackedLock(func(st *state.Store) { st.OpenThreadLocked(revActive, "$root") })
 		}, state.RoomChanges{Threads: true, ActiveTimeline: true}},
 
+		{"second pane focused", func(st *state.Store) {
+			st.WithTrackedLock(func(st *state.Store) { st.SetFocusedTimelineLocked(revActive, "b", &state.FocusedTimeline{}) })
+		}, state.RoomChanges{ActiveTimeline: true}},
 		{"invite details", func(st *state.Store) {
 			st.WithDomainLock(state.DomainInvites, func(st *state.Store) { st.Invites[revInvite] = state.Invite{RoomID: revInvite, Name: "Renamed"} })
 		}, state.RoomChanges{Invites: true}},

@@ -11,6 +11,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
+	"crychic/internal/matrix"
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
@@ -37,7 +38,7 @@ func (a *App) timelineOrderBanner(cx *core.Scope) core.Node {
 			return false
 		}
 		return readActiveTimeline(a, func(st *state.Store) bool {
-			if st.FocusedTimelines[rid] != nil {
+			if st.FocusedTimelines[rid][matrix.MainPaneID] != nil {
 				return false
 			}
 			rev := st.TimelineRev[rid]
@@ -60,7 +61,8 @@ func (a *App) timelineOrderBanner(cx *core.Scope) core.Node {
 			if a.matrix == nil {
 				return
 			}
-			reload = a.matrix.ReloadTimeline
+			svc := a.matrix
+			reload = func(ctx context.Context, rid id.RoomID) error { return svc.ReloadTimeline(ctx, rid, matrix.MainPaneID) }
 		}
 		key := a.roomOpKey(rid)
 		if reloading.Get(key) {

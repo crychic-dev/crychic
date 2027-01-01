@@ -75,7 +75,7 @@ func TestGomuksArguments(t *testing.T) {
 		"/raw", "/rawstate m.room.name", "/redact not-an-id", "/unencryptedraw",
 	} {
 		var argErr *BotCommandError
-		if _, err := svc.PrepareSlashCommand(testBotRoom, input, Relation{}); !errors.As(err, &argErr) || argErr.Kind != BotCmdErrArgs || !argErr.Command.IsBuiltin() {
+		if _, err := svc.PrepareSlashCommand(testBotRoom, MainPaneID, input, Relation{}); !errors.As(err, &argErr) || argErr.Kind != BotCmdErrArgs || !argErr.Command.IsBuiltin() {
 			t.Errorf("%q: expected local argument error, got %v", input, err)
 		}
 	}
@@ -88,14 +88,14 @@ func TestUpgradeRoomCommand(t *testing.T) {
 	setTestMembership(svc, bot, event.MembershipJoin)
 	cmd := &cmdschema.EventContent{Command: "upgraderoom"}
 	applyTestState(svc, event.StateMSC4391BotCommand, bot, cmd.StateKey(bot), botCommandContent(t, cmd))
-	if _, err := svc.PrepareSlashCommand("", "/upgraderoom", Relation{}); !errors.Is(err, mxerr.ErrNoRoomSelected) {
+	if _, err := svc.PrepareSlashCommand("", MainPaneID, "/upgraderoom", Relation{}); !errors.Is(err, mxerr.ErrNoRoomSelected) {
 		t.Fatalf("without room: %v", err)
 	}
 	var usage *CommandError
-	if _, err := svc.PrepareSlashCommand(testBotRoom, "/upgraderoom 12", Relation{}); !errors.As(err, &usage) || usage.Kind != CmdErrUsage {
+	if _, err := svc.PrepareSlashCommand(testBotRoom, MainPaneID, "/upgraderoom 12", Relation{}); !errors.As(err, &usage) || usage.Kind != CmdErrUsage {
 		t.Fatalf("with args: %v", err)
 	}
-	result, err := svc.ExecuteSlashCommand(t.Context(), testBotRoom, "/upgraderoom", Relation{})
+	result, err := svc.ExecuteSlashCommand(t.Context(), testBotRoom, MainPaneID, "/upgraderoom", Relation{})
 	if err != nil || !result.Handled || !result.OpenUpgradeRoom {
 		t.Fatalf("upgrade action: %+v, %v", result, err)
 	}
@@ -113,7 +113,7 @@ func TestGomuksReplyNoticeStaysLocal(t *testing.T) {
 	changes := 0
 	svc.onChange = func() { changes++ }
 	rel := Relation{ReplyTo: &state.ReplyRef{Sender: "@alice:example.org", EventID: "$reply"}}
-	result, err := svc.ExecuteSlashCommand(t.Context(), testBotRoom, "/alias create new", rel)
+	result, err := svc.ExecuteSlashCommand(t.Context(), testBotRoom, MainPaneID, "/alias create new", rel)
 	if err != nil || !result.Handled || result.LocalNotice != "Created alias #new:example.org" {
 		t.Fatalf("alias action: %+v, %v", result, err)
 	}
@@ -138,7 +138,7 @@ func TestGomuksRedactUsesEventID(t *testing.T) {
 		_, _ = io.WriteString(w, `{"event_id":"$sent"}`)
 	}))
 	for _, target := range []string{"$target", "https://matrix.to/#/!room:example.org/$target"} {
-		result, err := svc.ExecuteSlashCommand(t.Context(), testBotRoom, "/redact "+target+" no spam", Relation{})
+		result, err := svc.ExecuteSlashCommand(t.Context(), testBotRoom, MainPaneID, "/redact "+target+" no spam", Relation{})
 		if err != nil || !result.Handled || result.LocalNotice != "" {
 			t.Fatalf("redaction: %+v, %v", result, err)
 		}
@@ -148,7 +148,7 @@ func TestGomuksRedactUsesEventID(t *testing.T) {
 func TestGomuksPowerLevelMissingState(t *testing.T) {
 	t.Parallel()
 	svc := newHicliTestService(t, http.NotFoundHandler())
-	if _, err := svc.ExecuteSlashCommand(t.Context(), testBotRoom, "/powerlevel invite 10", Relation{}); err == nil {
+	if _, err := svc.ExecuteSlashCommand(t.Context(), testBotRoom, MainPaneID, "/powerlevel invite 10", Relation{}); err == nil {
 		t.Fatal("accepted power level change with missing local state")
 	}
 }
@@ -166,7 +166,7 @@ func TestGomuksPollIsDisclosed(t *testing.T) {
 	if err := svc.client.DB.Room.CreateRow(t.Context(), testBotRoom); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.ExecuteSlashCommand(t.Context(), testBotRoom, "/poll Lunch? 1 pizza sushi", Relation{}); err != nil {
+	if _, err := svc.ExecuteSlashCommand(t.Context(), testBotRoom, MainPaneID, "/poll Lunch? 1 pizza sushi", Relation{}); err != nil {
 		t.Fatal(err)
 	}
 	select {
@@ -236,7 +236,7 @@ func TestGomuksCommandPrecedenceAndLocalEcho(t *testing.T) {
 			changes := 0
 			svc.onChange = func() { changes++ }
 			rel := Relation{ReplyTo: &state.ReplyRef{Sender: "@alice:example.org", EventID: "$reply"}}
-			result, err := svc.ExecuteSlashCommand(t.Context(), testBotRoom, tc.text, rel)
+			result, err := svc.ExecuteSlashCommand(t.Context(), testBotRoom, MainPaneID, tc.text, rel)
 			close(release)
 			if err != nil || !result.Handled || result.LocalNotice != "" {
 				t.Fatalf("command: %+v, %v", result, err)

@@ -21,6 +21,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
+	"crychic/internal/matrix"
 	"crychic/internal/matrix/media"
 	"crychic/internal/state"
 	"crychic/internal/theme"
@@ -255,7 +256,7 @@ func (a *App) lightboxNavigation(cx *core.Scope, target func() *lightboxTarget) 
 		}
 		result := galleryKey{target: t}
 		withStore(a, observe, func(st *state.Store) {
-			if focused := st.FocusedTimelines[t.RoomID]; focused != nil {
+			if focused := st.FocusedTimelines[t.RoomID][matrix.MainPaneID]; focused != nil {
 				result.timelineRev, result.focusedID = focused.Rev, focused.Session
 			} else {
 				result.timelineRev = st.TimelineRev[t.RoomID]
@@ -288,7 +289,7 @@ func (a *App) lightboxNavigation(cx *core.Scope, target func() *lightboxTarget) 
 }
 
 func (a *App) timelineNeighbors(st *state.Store, t *lightboxTarget) lightboxNeighbors {
-	timeline := st.ActiveTimelineLocked(t.RoomID)
+	timeline := st.ActiveTimelineLocked(t.RoomID, matrix.MainPaneID)
 	index := -1
 	for i, msg := range timeline {
 		if msg == nil {

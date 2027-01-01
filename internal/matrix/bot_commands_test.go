@@ -218,12 +218,12 @@ func TestExplicitMultiwordBotCommandPrecedesBuiltin(t *testing.T) {
 	setTestMembership(s, bot, event.MembershipJoin)
 	cmd := &cmdschema.EventContent{Command: "ban users", Parameters: []*cmdschema.Parameter{{Key: "count", Schema: cmdschema.PrimitiveTypeInteger.Schema()}}}
 	applyTestState(s, event.StateMSC4391BotCommand, bot, cmd.StateKey(bot), botCommandContent(t, cmd))
-	_, err := s.ExecuteSlashCommand(context.Background(), testBotRoom, "/ban users@bot:example.org invalid", Relation{})
+	_, err := s.ExecuteSlashCommand(context.Background(), testBotRoom, MainPaneID, "/ban users@bot:example.org invalid", Relation{})
 	var botErr *BotCommandError
 	if !errors.As(err, &botErr) || botErr.Kind != BotCmdErrArgs {
 		t.Fatalf("explicit command dispatched incorrectly: %v", err)
 	}
-	_, err = s.ExecuteSlashCommand(context.Background(), testBotRoom, "/ban", Relation{})
+	_, err = s.ExecuteSlashCommand(context.Background(), testBotRoom, MainPaneID, "/ban", Relation{})
 	var builtinErr *CommandError
 	if !errors.As(err, &builtinErr) || builtinErr.Kind != CmdErrUsage {
 		t.Fatalf("builtin dispatch changed: %v", err)
@@ -262,7 +262,7 @@ func TestBotCommandSendPreservesRelation(t *testing.T) {
 			cmd := &cmdschema.EventContent{Command: "ban users", Parameters: []*cmdschema.Parameter{{Key: "user", Schema: cmdschema.PrimitiveTypeUserID.Schema()}}}
 			applyTestState(svc, event.StateMSC4391BotCommand, bot, cmd.StateKey(bot), botCommandContent(t, cmd))
 			rel := Relation{Thread: thread, ReplyTo: &state.ReplyRef{EventID: "$reply", Sender: "@alice:example.org"}}
-			_, err := svc.ExecuteSlashCommand(ctx, testBotRoom, "/ban users@bot:example.org @victim:example.org", rel)
+			_, err := svc.ExecuteSlashCommand(ctx, testBotRoom, MainPaneID, "/ban users@bot:example.org @victim:example.org", rel)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -423,12 +423,12 @@ func TestPrepareSlashCommandValidatesLocally(t *testing.T) {
 	cmd := &cmdschema.EventContent{Command: "deploy"}
 	applyTestState(s, event.StateMSC4391BotCommand, bot, cmd.StateKey(bot), botCommandContent(t, cmd))
 	for _, text := range []string{"hello", "//foobar"} {
-		if p, err := s.PrepareSlashCommand(testBotRoom, text, Relation{}); p != nil || err != nil {
+		if p, err := s.PrepareSlashCommand(testBotRoom, MainPaneID, text, Relation{}); p != nil || err != nil {
 			t.Fatalf("%q treated as a command: %v %v", text, p, err)
 		}
 	}
 	for _, text := range []string{"/me waves", "/ME waves", "/deploy", "/leave"} {
-		if p, err := s.PrepareSlashCommand(testBotRoom, text, Relation{}); p == nil || err != nil {
+		if p, err := s.PrepareSlashCommand(testBotRoom, MainPaneID, text, Relation{}); p == nil || err != nil {
 			t.Fatalf("%q not prepared: %v", text, err)
 		}
 	}
@@ -439,7 +439,7 @@ func TestPrepareSlashCommandValidatesLocally(t *testing.T) {
 		"/rawmsg {":   CmdErrRawMsgJSON,
 	} {
 		var cmdErr *CommandError
-		if _, err := s.PrepareSlashCommand(testBotRoom, text, Relation{}); !errors.As(err, &cmdErr) || cmdErr.Kind != kind {
+		if _, err := s.PrepareSlashCommand(testBotRoom, MainPaneID, text, Relation{}); !errors.As(err, &cmdErr) || cmdErr.Kind != kind {
 			t.Fatalf("%q: got %v, want kind %d", text, err, kind)
 		}
 	}

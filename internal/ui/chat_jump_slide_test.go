@@ -13,6 +13,7 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix"
 	"crychic/internal/state"
 )
 
@@ -222,11 +223,11 @@ func TestChatJumpSlideFocusedContextLoad(t *testing.T) {
 					Timestamp:  olderTS.Add(time.Duration(i) * time.Minute),
 				}
 			}
-			s.FocusedTimelines[roomID] = &state.FocusedTimeline{
+			s.SetFocusedTimelineLocked(roomID, matrix.MainPaneID, &state.FocusedTimeline{
 				Session:       1,
 				TargetEventID: target,
 				Messages:      focused,
-			}
+			})
 			s.TimelineRev[roomID]++
 		})
 		a.rootCx.Post(func() {
@@ -256,7 +257,7 @@ func TestChatJumpSlideFocusedContextLoad(t *testing.T) {
 	// A follow-up store update for the same focused session (e.g. LoadingOlder
 	// or reply metadata arriving) must NOT cancel the in-flight slide.
 	st.WithLock(func(s *state.Store) {
-		if ft := s.FocusedTimelines[rid]; ft != nil {
+		if ft := s.FocusedTimelines[rid][matrix.MainPaneID]; ft != nil {
 			ft.LoadingOlder = true
 			s.TimelineRev[rid]++
 		}

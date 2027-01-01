@@ -274,11 +274,11 @@ func (s *Service) ClearRoomHistory(ctx context.Context, roomID id.RoomID) (int64
 	s.timeline.clearRoom(roomID)
 
 	if s.store != nil {
-		s.store.WithRoomLock(roomID, state.DomainTimeline|state.DomainRoomList, func(st *state.Store) {
+		s.store.WithRoomLock(roomID, state.DomainTimeline|state.DomainRoomList|state.DomainThreads, func(st *state.Store) {
 			delete(st.Timelines, roomID)
 			st.TimelineRev[roomID]++
 			st.DropThreadsLocked(roomID)
-			delete(st.FocusedTimelines, roomID)
+			st.DropRoomContextsLocked(roomID)
 			if r := st.TimelineRoomLocked(roomID); r != nil {
 				r.HistoryStart = state.HistoryMore
 				r.Preview = state.MessagePreview{}
@@ -340,13 +340,13 @@ func (s *Service) ClearAllHistory(ctx context.Context) (int64, error) {
 	s.timeline.clearRooms()
 
 	if s.store != nil {
-		s.store.WithDomainLock(state.DomainTimeline|state.DomainRoomList, func(st *state.Store) {
+		s.store.WithDomainLock(state.DomainTimeline|state.DomainRoomList|state.DomainThreads, func(st *state.Store) {
 			for rid := range st.Timelines {
 				delete(st.Timelines, rid)
 				st.TimelineRev[rid]++
 				st.DropThreadsLocked(rid)
 			}
-			clear(st.FocusedTimelines)
+			st.DropAllContextsLocked()
 			for _, r := range st.Rooms {
 				r.HistoryStart = state.HistoryMore
 				r.Preview = state.MessagePreview{}

@@ -1282,7 +1282,7 @@ func (a *App) togglePinMessage(roomID id.RoomID, eventID id.EventID) {
 		if pinned {
 			apply = svc.UnpinMessage
 		}
-		work = func(ctx context.Context) error { return apply(ctx, roomID, eventID) }
+		work = func(ctx context.Context) error { return apply(ctx, roomID, matrix.MainPaneID, eventID) }
 	} else {
 		return
 	}

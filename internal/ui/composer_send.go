@@ -148,7 +148,7 @@ func (a *App) sendComposer(cx *core.Scope, cs *composerState, formatted bool, on
 	var cmd *matrix.PreparedCommand
 	if total == 0 && !strings.HasPrefix(rawText, "//") && !cs.commandWarning.Get().sendsAsText(rawText) {
 		var err error
-		if cmd, err = a.matrix.PrepareSlashCommand(rid, rawText, rel); err != nil {
+		if cmd, err = a.matrix.PrepareSlashCommand(rid, matrix.MainPaneID, rawText, rel); err != nil {
 			cs.commandWarning.Set(&commandWarning{text: rawText, err: err})
 			return
 		}

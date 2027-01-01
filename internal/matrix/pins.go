@@ -37,11 +37,11 @@ func (s *Service) CanPinMessages(ctx context.Context, roomID id.RoomID) bool {
 // LoadRoomPinnedMessages reads the room's m.room.pinned_events state event from
 // local storage, resolves snippets from timeline/DB, and asynchronously fetches
 // any pinned events not yet in local storage.
-func (s *Service) LoadRoomPinnedMessages(ctx context.Context, roomID id.RoomID) {
+func (s *Service) LoadRoomPinnedMessages(ctx context.Context, roomID id.RoomID, paneID string) {
 	if s == nil || s.client == nil || s.client.DB == nil || roomID == "" {
 		return
 	}
-	pins, ok := s.readRoomPins(ctx, roomID)
+	pins, ok := s.readRoomPins(ctx, roomID, paneID)
 	if ok {
 		s.publishPins(roomID, pins)
 	}
@@ -70,7 +70,7 @@ func (s *Service) publishPins(roomID id.RoomID, pins roomPins) {
 		go s.resolveMissingPinnedEvents(roomID, pins.missing)
 	}
 }
-func (s *Service) readRoomPins(ctx context.Context, roomID id.RoomID) (roomPins, bool) {
+func (s *Service) readRoomPins(ctx context.Context, roomID id.RoomID, paneID string) (roomPins, bool) {
 	evt, err := s.client.DB.CurrentState.Get(ctx, roomID, event.StatePinnedEvents, "")
 	if err != nil {
 		return roomPins{}, false
@@ -82,9 +82,9 @@ func (s *Service) readRoomPins(ctx context.Context, roomID id.RoomID) (roomPins,
 	if json.Unmarshal(evt.Content, &content) != nil {
 		return roomPins{}, false
 	}
-	return s.preparePins(ctx, roomID, content.Pinned), true
+	return s.preparePins(ctx, roomID, paneID, content.Pinned), true
 }
-func (s *Service) preparePins(ctx context.Context, roomID id.RoomID, rawIDs []id.EventID) roomPins {
+func (s *Service) preparePins(ctx context.Context, roomID id.RoomID, paneID string, rawIDs []id.EventID) roomPins {
 	// Deduplicate while reversing so the most recently pinned message is first.
 	ordered := make([]id.EventID, 0, len(rawIDs))
 	seen := make(map[id.EventID]struct{}, len(rawIDs))
@@ -106,7 +106,7 @@ func (s *Service) preparePins(ctx context.Context, roomID id.RoomID, rawIDs []id
 	// Build initial list from in-memory timelines and local DB.
 	timelineByID := make(map[id.EventID]*state.Message)
 	s.store.WithRLock(func(st *state.Store) {
-		for _, tl := range [][]*state.Message{st.Timelines[roomID], st.ActiveTimelineLocked(roomID)} {
+		for _, tl := range [][]*state.Message{st.Timelines[roomID], st.ActiveTimelineLocked(roomID, paneID)} {
 			for _, m := range tl {
 				if m != nil && m.EventID != "" {
 					timelineByID[m.EventID] = m
@@ -214,7 +214,7 @@ func (s *Service) currentPinnedIDs(ctx context.Context, roomID id.RoomID) []id.E
 }
 
 // PinMessage adds eventID to the room's m.room.pinned_events state event.
-func (s *Service) PinMessage(ctx context.Context, roomID id.RoomID, eventID id.EventID) error {
+func (s *Service) PinMessage(ctx context.Context, roomID id.RoomID, paneID string, eventID id.EventID) error {
 	if s == nil || s.client == nil || s.client.Client == nil {
 		return errors.New("not connected")
 	}
@@ -231,12 +231,12 @@ func (s *Service) PinMessage(ctx context.Context, roomID id.RoomID, eventID id.E
 	}); err != nil {
 		return err
 	}
-	s.publishPins(roomID, s.preparePins(ctx, roomID, next))
+	s.publishPins(roomID, s.preparePins(ctx, roomID, paneID, next))
 	return nil
 }
 
 // UnpinMessage removes eventID from the room's m.room.pinned_events state event.
-func (s *Service) UnpinMessage(ctx context.Context, roomID id.RoomID, eventID id.EventID) error {
+func (s *Service) UnpinMessage(ctx context.Context, roomID id.RoomID, paneID string, eventID id.EventID) error {
 	if s == nil || s.client == nil || s.client.Client == nil {
 		return errors.New("not connected")
 	}
@@ -255,6 +255,6 @@ func (s *Service) UnpinMessage(ctx context.Context, roomID id.RoomID, eventID id
 	}); err != nil {
 		return err
 	}
-	s.publishPins(roomID, s.preparePins(ctx, roomID, next))
+	s.publishPins(roomID, s.preparePins(ctx, roomID, paneID, next))
 	return nil
 }

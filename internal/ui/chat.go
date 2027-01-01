@@ -14,6 +14,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
+	"crychic/internal/matrix"
 	"crychic/internal/state"
 	"crychic/internal/theme"
 )
@@ -69,17 +70,23 @@ func (a *App) chatPane(cx *core.Scope, chatPaneRef *core.Ref) core.Node {
 		}
 		var focused bool
 		a.store.WithRLock(func(st *state.Store) {
-			focused = st.FocusedTimelines[rid] != nil
+			focused = st.FocusedTimelines[rid][matrix.MainPaneID] != nil
 		})
 		load := a.matrix.PaginateOlder
 		if focused {
-			load = a.matrix.PaginateFocusedOlder
+			svc := a.matrix
+			load = func(ctx context.Context, rid id.RoomID) error {
+				return svc.PaginateFocusedOlder(ctx, rid, matrix.MainPaneID)
+			}
 		}
 		go loadChatPage(rid, load, a.chatView.RearmLoadMoreAtStart)
 	})
 	a.chatView.SetOnLoadMoreAtEnd(func(rid id.RoomID) {
 		if a.matrix != nil {
-			go loadChatPage(rid, a.matrix.PaginateFocusedNewer, a.chatView.RearmLoadMoreAtEnd)
+			svc := a.matrix
+			go loadChatPage(rid, func(ctx context.Context, rid id.RoomID) error {
+				return svc.PaginateFocusedNewer(ctx, rid, matrix.MainPaneID)
+			}, a.chatView.RearmLoadMoreAtEnd)
 		}
 	})
 	a.bindChatAutoFollowEffects(cx)

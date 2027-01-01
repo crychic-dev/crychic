@@ -125,7 +125,7 @@ func newFocusedTestService(t *testing.T, hs http.Handler) *Service {
 func focusedEventIDs(svc *Service) []id.EventID {
 	var out []id.EventID
 	svc.store.WithRLock(func(st *state.Store) {
-		if ft := st.FocusedTimelines[paginateRoom]; ft != nil {
+		if ft := st.FocusedTimelines[paginateRoom][MainPaneID]; ft != nil {
 			for _, m := range ft.Messages {
 				out = append(out, m.EventID)
 			}
@@ -140,7 +140,7 @@ func TestFocusMessageLoadsContextAndPaginatesBothDirections(t *testing.T) {
 	svc := newFocusedTestService(t, hs)
 	ctx := context.Background()
 
-	resolved, focusErr := svc.FocusMessage(ctx, paginateRoom, "$m5")
+	resolved, focusErr := svc.FocusMessage(ctx, paginateRoom, MainPaneID, "$m5")
 	if focusErr != nil || resolved != "$m5" {
 		t.Fatalf("FocusMessage = (%q, %v), want ($m5, nil)", resolved, focusErr)
 	}
@@ -155,13 +155,13 @@ func TestFocusMessageLoadsContextAndPaginatesBothDirections(t *testing.T) {
 		if len(st.Timelines[paginateRoom]) != 2 {
 			t.Fatalf("live timeline len = %d, want 2", len(st.Timelines[paginateRoom]))
 		}
-		ft := st.FocusedTimelines[paginateRoom]
+		ft := st.FocusedTimelines[paginateRoom][MainPaneID]
 		if ft.HistoryStart != state.HistoryMore || ft.HistoryEnd != state.HistoryMore {
 			t.Fatalf("focused history bounds = (%v, %v), want (More, More)", ft.HistoryStart, ft.HistoryEnd)
 		}
 	})
 
-	if err := svc.PaginateFocusedOlder(ctx, paginateRoom); err != nil {
+	if err := svc.PaginateFocusedOlder(ctx, paginateRoom, MainPaneID); err != nil {
 		t.Fatalf("PaginateFocusedOlder: %v", err)
 	}
 	wantAfterOlder := []id.EventID{"$m1", "$m2", "$m3", "$m4", "$m5", "$m6", "$m7"}
@@ -169,12 +169,12 @@ func TestFocusMessageLoadsContextAndPaginatesBothDirections(t *testing.T) {
 		t.Fatalf("focused after older = %v, want %v", got, wantAfterOlder)
 	}
 	svc.store.WithRLock(func(st *state.Store) {
-		if got := st.FocusedTimelines[paginateRoom].HistoryStart; got != state.HistoryReached {
+		if got := st.FocusedTimelines[paginateRoom][MainPaneID].HistoryStart; got != state.HistoryReached {
 			t.Fatalf("HistoryStart after empty end token = %v, want HistoryReached", got)
 		}
 	})
 
-	if err := svc.PaginateFocusedNewer(ctx, paginateRoom); err != nil {
+	if err := svc.PaginateFocusedNewer(ctx, paginateRoom, MainPaneID); err != nil {
 		t.Fatalf("PaginateFocusedNewer: %v", err)
 	}
 	// Bridging onto live appends $m8, then splices cloned $m9 and $m10 from live.
@@ -183,7 +183,7 @@ func TestFocusMessageLoadsContextAndPaginatesBothDirections(t *testing.T) {
 		t.Fatalf("focused after newer = %v, want %v", got, wantAfterNewer)
 	}
 	svc.store.WithRLock(func(st *state.Store) {
-		ft := st.FocusedTimelines[paginateRoom]
+		ft := st.FocusedTimelines[paginateRoom][MainPaneID]
 		if ft.HistoryEnd != state.HistoryReached || ft.EndToken != "" {
 			t.Fatalf("HistoryEnd=%v EndToken=%q after reaching live, want (HistoryReached, empty)", ft.HistoryEnd, ft.EndToken)
 		}
@@ -199,10 +199,10 @@ func TestFocusMessageInLiveClearsFocusedAndSkipsContext(t *testing.T) {
 	svc := newFocusedTestService(t, hs)
 	ctx := context.Background()
 
-	if _, focusErr := svc.FocusMessage(ctx, paginateRoom, "$m5"); focusErr != nil {
+	if _, focusErr := svc.FocusMessage(ctx, paginateRoom, MainPaneID, "$m5"); focusErr != nil {
 		t.Fatal("initial FocusMessage failed")
 	}
-	resolved, focusErr := svc.FocusMessage(ctx, paginateRoom, "$m10")
+	resolved, focusErr := svc.FocusMessage(ctx, paginateRoom, MainPaneID, "$m10")
 	if focusErr != nil || resolved != "$m10" {
 		t.Fatalf("FocusMessage on live event = (%q, %v), want ($m10, nil)", resolved, focusErr)
 	}
@@ -213,7 +213,7 @@ func TestFocusMessageInLiveClearsFocusedAndSkipsContext(t *testing.T) {
 		t.Fatalf("contextCalls = %d, want 1 (live event should not hit /context)", calls)
 	}
 	svc.store.WithRLock(func(st *state.Store) {
-		if st.FocusedTimelines[paginateRoom] != nil {
+		if st.FocusedTimelines[paginateRoom][MainPaneID] != nil {
 			t.Fatal("expected FocusedTimeline to be cleared when targeting a live event")
 		}
 	})
@@ -237,13 +237,13 @@ func TestFocusHiddenDeletedMessageKeepsHistory(t *testing.T) {
 	}
 	svc.SetPreviewFilters(false, true)
 	previous := &state.FocusedTimeline{TargetEventID: "$old"}
-	svc.store.WithLock(func(st *state.Store) { st.SetFocusedTimelineLocked(rid, previous) })
+	svc.store.WithLock(func(st *state.Store) { st.SetFocusedTimelineLocked(rid, MainPaneID, previous) })
 	for _, target := range []id.EventID{"$remote", "$cached"} {
-		if _, err := svc.FocusMessage(ctx, rid, target); err != mxerr.ErrHiddenDeletedMessage {
+		if _, err := svc.FocusMessage(ctx, rid, MainPaneID, target); err != mxerr.ErrHiddenDeletedMessage {
 			t.Fatalf("FocusMessage(%s) = %v, want hidden deleted message", target, err)
 		}
 		svc.store.WithRLock(func(st *state.Store) {
-			if st.FocusedTimelines[rid] != previous {
+			if st.FocusedTimelines[rid][MainPaneID] != previous {
 				t.Fatalf("jump to %s changed the current history", target)
 			}
 		})
@@ -257,11 +257,11 @@ func TestFocusMessageCancelledDoesNotInstallFocusedTimeline(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	if _, focusErr := svc.FocusMessage(ctx, paginateRoom, "$m5"); focusErr == nil {
+	if _, focusErr := svc.FocusMessage(ctx, paginateRoom, MainPaneID, "$m5"); focusErr == nil {
 		t.Fatal("expected cancelled FocusMessage to return an error")
 	}
 	svc.store.WithRLock(func(st *state.Store) {
-		if st.FocusedTimelines[paginateRoom] != nil {
+		if st.FocusedTimelines[paginateRoom][MainPaneID] != nil {
 			t.Fatal("cancelled FocusMessage must not install a FocusedTimeline")
 		}
 	})
@@ -274,7 +274,7 @@ func TestFocusedTimelineDecryptionAndReactionIsolation(t *testing.T) {
 
 	base := time.UnixMilli(1700000000000)
 	svc.store.WithLock(func(st *state.Store) {
-		st.SetFocusedTimelineLocked(paginateRoom, &state.FocusedTimeline{
+		st.SetFocusedTimelineLocked(paginateRoom, MainPaneID, &state.FocusedTimeline{
 			TargetEventID: "$enc1",
 			Messages: []*state.Message{
 				{EventID: "$enc1", RoomID: paginateRoom, Sender: "@bob:example.org", Timestamp: base, DecryptionError: "missing key"},
@@ -282,6 +282,8 @@ func TestFocusedTimelineDecryptionAndReactionIsolation(t *testing.T) {
 			HistoryStart: state.HistoryReached,
 			HistoryEnd:   state.HistoryMore,
 		})
+		st.SetFocusedTimelineLocked(paginateRoom, "other", &state.FocusedTimeline{Messages: []*state.Message{cloneMessage(st.FocusedTimelines[paginateRoom][MainPaneID].Messages[0])}})
+		st.OpenThreadLocked(paginateRoom, "$enc1")
 	})
 
 	svc.ingestDecryptedEvent(paginateRoom, &database.Event{
@@ -303,17 +305,47 @@ func TestFocusedTimelineDecryptionAndReactionIsolation(t *testing.T) {
 		if len(st.Timelines[paginateRoom]) != 2 {
 			t.Fatalf("decrypted detached event polluted live timeline: len=%d, want 2", len(st.Timelines[paginateRoom]))
 		}
-		ft := st.FocusedTimelines[paginateRoom]
-		if ft == nil || len(ft.Messages) != 1 {
-			t.Fatalf("unexpected focused timeline: %+v", ft)
+		for _, ft := range st.FocusedTimelines[paginateRoom] {
+			if ft == nil || len(ft.Messages) != 1 {
+				t.Fatalf("unexpected focused timeline: %+v", ft)
+			}
+			if ft.Messages[0].Body != "decrypted secret" || ft.Messages[0].DecryptionError != "" {
+				t.Fatalf("focused message not updated after decryption: %+v", ft.Messages[0])
+			}
+			if len(ft.Messages[0].Reactions) != 1 || ft.Messages[0].Reactions[0].Key != "👍" {
+				t.Fatalf("focused message reaction missing: %+v", ft.Messages[0].Reactions)
+			}
 		}
-		if ft.Messages[0].Body != "decrypted secret" || ft.Messages[0].DecryptionError != "" {
-			t.Fatalf("focused message not updated after decryption: %+v", ft.Messages[0])
-		}
-		if len(ft.Messages[0].Reactions) != 1 || ft.Messages[0].Reactions[0].Key != "👍" {
-			t.Fatalf("focused message reaction missing: %+v", ft.Messages[0].Reactions)
+		tt := st.ThreadTimelines[paginateRoom]
+		if len(st.FocusedTimelines[paginateRoom]) != 2 || len(tt.Messages) != 1 || tt.Messages[0].Body != "decrypted secret" || len(tt.Messages[0].Reactions) != 1 {
+			t.Fatal("detached copies did not all receive decryption and reaction")
 		}
 	})
+	edit := &database.Event{
+		RoomID: paginateRoom, ID: "$edit", Sender: "@bob:example.org", Type: "m.room.message",
+		RelationType: "m.replace", RelatesTo: "$enc1",
+		Content: jsontext.Value(`{"m.new_content":{"msgtype":"m.text","body":"edited"}}`),
+	}
+	svc.applySyncComplete(&jsoncmd.SyncComplete{Rooms: map[id.RoomID]*jsoncmd.SyncRoom{
+		paginateRoom: {Events: []*database.Event{edit}},
+	}})
+	check := func(redacted bool) {
+		t.Helper()
+		svc.store.WithRLock(func(st *state.Store) {
+			for _, msg := range []*state.Message{
+				st.FocusedTimelines[paginateRoom][MainPaneID].Messages[0],
+				st.FocusedTimelines[paginateRoom]["other"].Messages[0],
+				st.ThreadTimelines[paginateRoom].Messages[0],
+			} {
+				if msg.IsRedacted != redacted || (!redacted && msg.Body != "edited") {
+					t.Fatalf("detached sync: redacted=%v body=%q", msg.IsRedacted, msg.Body)
+				}
+			}
+		})
+	}
+	check(false)
+	svc.applySyncReactionAndRedactionUpdates(nil, map[id.RoomID]map[id.EventID]redactionInfo{paginateRoom: {"$enc1": {eventID: "$redaction"}}})
+	check(true)
 }
 
 func eventIDStrings(ids []id.EventID) []string {
@@ -389,7 +421,7 @@ func focusedTestReaction(eventID, target id.EventID, offsetSec int) map[string]a
 
 func focusedHistoryBounds(svc *Service) (start, end state.HistoryStart, startTok, endTok string) {
 	svc.store.WithRLock(func(st *state.Store) {
-		if ft := st.FocusedTimelines[paginateRoom]; ft != nil {
+		if ft := st.FocusedTimelines[paginateRoom][MainPaneID]; ft != nil {
 			start, end, startTok, endTok = ft.HistoryStart, ft.HistoryEnd, ft.StartToken, ft.EndToken
 		}
 	})
@@ -419,7 +451,7 @@ func TestFocusedPaginationFollowsTokensAcrossPages(t *testing.T) {
 	svc := newFocusedTestService(t, hs)
 	ctx := context.Background()
 
-	if resolved, focusErr := svc.FocusMessage(ctx, paginateRoom, "$c5"); focusErr != nil || resolved != "$c5" {
+	if resolved, focusErr := svc.FocusMessage(ctx, paginateRoom, MainPaneID, "$c5"); focusErr != nil || resolved != "$c5" {
 		t.Fatalf("FocusMessage = (%q, %v), want ($c5, nil)", resolved, focusErr)
 	}
 
@@ -433,7 +465,7 @@ func TestFocusedPaginationFollowsTokensAcrossPages(t *testing.T) {
 		{"$c2,$c3,$c4,$c5,$c6", "b3", state.HistoryMore},
 		{"$c1,$c2,$c3,$c4,$c5,$c6", "", state.HistoryReached},
 	} {
-		if err := svc.PaginateFocusedOlder(ctx, paginateRoom); err != nil {
+		if err := svc.PaginateFocusedOlder(ctx, paginateRoom, MainPaneID); err != nil {
 			t.Fatalf("PaginateFocusedOlder #%d: %v", i+1, err)
 		}
 		if got := strings.Join(eventIDStrings(focusedEventIDs(svc)), ","); got != want.ids {
@@ -454,7 +486,7 @@ func TestFocusedPaginationFollowsTokensAcrossPages(t *testing.T) {
 		// f3 is unscripted: an empty page means no newer events.
 		{"$c1,$c2,$c3,$c4,$c5,$c6,$c7,$c8", "", state.HistoryReached},
 	} {
-		if err := svc.PaginateFocusedNewer(ctx, paginateRoom); err != nil {
+		if err := svc.PaginateFocusedNewer(ctx, paginateRoom, MainPaneID); err != nil {
 			t.Fatalf("PaginateFocusedNewer #%d: %v", i+1, err)
 		}
 		if got := strings.Join(eventIDStrings(focusedEventIDs(svc)), ","); got != want.ids {
@@ -467,10 +499,10 @@ func TestFocusedPaginationFollowsTokensAcrossPages(t *testing.T) {
 
 	wantCalls := "b:b1,b:b2,b:b3,f:f1,f:f2,f:f3"
 	// Both ends are reached, so further calls must not hit the server.
-	if err := svc.PaginateFocusedOlder(ctx, paginateRoom); err != nil {
+	if err := svc.PaginateFocusedOlder(ctx, paginateRoom, MainPaneID); err != nil {
 		t.Fatalf("PaginateFocusedOlder after start: %v", err)
 	}
-	if err := svc.PaginateFocusedNewer(ctx, paginateRoom); err != nil {
+	if err := svc.PaginateFocusedNewer(ctx, paginateRoom, MainPaneID); err != nil {
 		t.Fatalf("PaginateFocusedNewer after end: %v", err)
 	}
 	if got := strings.Join(hs.calls(), ","); got != wantCalls {
@@ -496,14 +528,14 @@ func TestFocusedPaginationSkipsPagesWithNothingRendered(t *testing.T) {
 	svc := newFocusedTestService(t, hs)
 	ctx := context.Background()
 
-	if _, focusErr := svc.FocusMessage(ctx, paginateRoom, "$c5"); focusErr != nil {
+	if _, focusErr := svc.FocusMessage(ctx, paginateRoom, MainPaneID, "$c5"); focusErr != nil {
 		t.Fatal("FocusMessage failed")
 	}
 	// One call keeps following tokens past a page that renders nothing.
-	if err := svc.PaginateFocusedOlder(ctx, paginateRoom); err != nil {
+	if err := svc.PaginateFocusedOlder(ctx, paginateRoom, MainPaneID); err != nil {
 		t.Fatalf("PaginateFocusedOlder: %v", err)
 	}
-	if err := svc.PaginateFocusedNewer(ctx, paginateRoom); err != nil {
+	if err := svc.PaginateFocusedNewer(ctx, paginateRoom, MainPaneID); err != nil {
 		t.Fatalf("PaginateFocusedNewer: %v", err)
 	}
 	if got, want := strings.Join(eventIDStrings(focusedEventIDs(svc)), ","), "$c3,$c5,$c7"; got != want {
@@ -524,27 +556,27 @@ func TestPromoteFocusedToLiveAfterForwardPaginationReachesLive(t *testing.T) {
 	svc := newFocusedTestService(t, hs)
 	ctx := context.Background()
 
-	if _, focusErr := svc.FocusMessage(ctx, paginateRoom, "$m5"); focusErr != nil {
+	if _, focusErr := svc.FocusMessage(ctx, paginateRoom, MainPaneID, "$m5"); focusErr != nil {
 		t.Fatal("FocusMessage failed")
 	}
 	// Live end not reached yet: stay in the focused timeline.
-	if switched, _ := svc.PromoteFocusedToLive(paginateRoom, "$m5"); switched {
+	if switched, _ := svc.PromoteFocusedToLive(paginateRoom, MainPaneID, "$m5"); switched {
 		t.Fatal("promoted before forward pagination reached live")
 	}
 
-	if err := svc.PaginateFocusedNewer(ctx, paginateRoom); err != nil {
+	if err := svc.PaginateFocusedNewer(ctx, paginateRoom, MainPaneID); err != nil {
 		t.Fatalf("PaginateFocusedNewer: %v", err)
 	}
 	// The top visible event must exist in live to switch without a jump.
-	if switched, _ := svc.PromoteFocusedToLive(paginateRoom, "$m6"); switched {
+	if switched, _ := svc.PromoteFocusedToLive(paginateRoom, MainPaneID, "$m6"); switched {
 		t.Fatal("promoted while the top event is only in the focused timeline")
 	}
-	switched, caughtUp := svc.PromoteFocusedToLive(paginateRoom, "$m9")
+	switched, caughtUp := svc.PromoteFocusedToLive(paginateRoom, MainPaneID, "$m9")
 	if !switched || !caughtUp {
 		t.Fatalf("PromoteFocusedToLive = (%v, %v), want (true, true)", switched, caughtUp)
 	}
 	svc.store.WithRLock(func(st *state.Store) {
-		if st.FocusedTimelines[paginateRoom] != nil {
+		if st.FocusedTimelines[paginateRoom][MainPaneID] != nil {
 			t.Fatal("focused timeline still installed after promotion")
 		}
 	})
@@ -596,7 +628,7 @@ func TestPaginateCachedToEventHydratesAnchorFromSQLite(t *testing.T) {
 	}
 
 	// FocusMessage resolves $c20 from SQLite with zero network /context calls.
-	if resolved, err := svc.FocusMessage(ctx, paginateRoom, "$c20"); err != nil || resolved != "$c20" {
+	if resolved, err := svc.FocusMessage(ctx, paginateRoom, MainPaneID, "$c20"); err != nil || resolved != "$c20" {
 		t.Fatalf("FocusMessage($c20) = (%q, %v), want ($c20, nil)", resolved, err)
 	}
 	hs.mu.Lock()
@@ -703,7 +735,7 @@ func TestFocusMessageUsesLocalChunksWithoutNetworkAndStitchesForwardToLive(t *te
 	})
 
 	// Focus $old1 from persisted older chunk: zero network calls.
-	resolved, err := svc.FocusMessage(ctx, paginateRoom, "$old1")
+	resolved, err := svc.FocusMessage(ctx, paginateRoom, MainPaneID, "$old1")
 	if err != nil || resolved != "$old1" {
 		t.Fatalf("FocusMessage($old1) = (%q, %v)", resolved, err)
 	}
@@ -722,7 +754,7 @@ func TestFocusMessageUsesLocalChunksWithoutNetworkAndStitchesForwardToLive(t *te
 	}
 
 	// Scroll down across gap: bootstraps next_batch, fetches $mid3/$mid4, stitches gap on disk.
-	if err := svc.PaginateFocusedNewer(ctx, paginateRoom); err != nil {
+	if err := svc.PaginateFocusedNewer(ctx, paginateRoom, MainPaneID); err != nil {
 		t.Fatalf("PaginateFocusedNewer #1: %v", err)
 	}
 	if got, want := strings.Join(eventIDStrings(focusedEventIDs(svc)), ","), "$old1,$old2,$mid3,$mid4"; got != want {
@@ -735,7 +767,7 @@ func TestFocusMessageUsesLocalChunksWithoutNetworkAndStitchesForwardToLive(t *te
 	}
 
 	// Next scroll down reads stitched live chunk locally (0 server calls) and splices onto live.
-	if err := svc.PaginateFocusedNewer(ctx, paginateRoom); err != nil {
+	if err := svc.PaginateFocusedNewer(ctx, paginateRoom, MainPaneID); err != nil {
 		t.Fatalf("PaginateFocusedNewer #2: %v", err)
 	}
 	if got, want := strings.Join(eventIDStrings(focusedEventIDs(svc)), ","), "$old1,$old2,$mid3,$mid4,$new5,$new6"; got != want {
@@ -751,7 +783,7 @@ func TestFocusMessageUsesLocalChunksWithoutNetworkAndStitchesForwardToLive(t *te
 	if !slices.Equal(gotCalls, []string{"ctx:$old2", "f:fwd_1"}) {
 		t.Fatalf("server calls = %v, want [ctx:$old2 f:fwd_1]", gotCalls)
 	}
-	if switched, caughtUp := svc.PromoteFocusedToLive(paginateRoom, "$new5"); !switched || !caughtUp {
+	if switched, caughtUp := svc.PromoteFocusedToLive(paginateRoom, MainPaneID, "$new5"); !switched || !caughtUp {
 		t.Fatalf("PromoteFocusedToLive = (%v, %v), want (true, true)", switched, caughtUp)
 	}
 }
@@ -829,28 +861,28 @@ func TestFocusMessageLocalChunkPaginatesBackwardAcrossGapAndStitches(t *testing.
 		}
 	})
 
-	if _, err := svc.FocusMessage(ctx, paginateRoom, "$mid5"); err != nil {
+	if _, err := svc.FocusMessage(ctx, paginateRoom, MainPaneID, "$mid5"); err != nil {
 		t.Fatalf("FocusMessage($mid5): %v", err)
 	}
 	if got, want := strings.Join(eventIDStrings(focusedEventIDs(svc)), ","), "$mid5,$mid6"; got != want {
 		t.Fatalf("focused = %s, want %s", got, want)
 	}
 	// Scroll up #1: fetches $mid4, $mid3 via p_old and stitches p_old onto [$old1, $old2].
-	if err := svc.PaginateFocusedOlder(ctx, paginateRoom); err != nil {
+	if err := svc.PaginateFocusedOlder(ctx, paginateRoom, MainPaneID); err != nil {
 		t.Fatalf("PaginateFocusedOlder #1: %v", err)
 	}
 	if got, want := strings.Join(eventIDStrings(focusedEventIDs(svc)), ","), "$mid3,$mid4,$mid5,$mid6"; got != want {
 		t.Fatalf("focused after #1 = %s, want %s", got, want)
 	}
 	// Scroll up #2: reads [$old1, $old2] locally with 0 extra network calls.
-	if err := svc.PaginateFocusedOlder(ctx, paginateRoom); err != nil {
+	if err := svc.PaginateFocusedOlder(ctx, paginateRoom, MainPaneID); err != nil {
 		t.Fatalf("PaginateFocusedOlder #2: %v", err)
 	}
 	if got, want := strings.Join(eventIDStrings(focusedEventIDs(svc)), ","), "$old1,$old2,$mid3,$mid4,$mid5,$mid6"; got != want {
 		t.Fatalf("focused after #2 = %s, want %s", got, want)
 	}
 	// Scroll up #3: no leading gap remains -> HistoryReached with 0 extra network calls.
-	if err := svc.PaginateFocusedOlder(ctx, paginateRoom); err != nil {
+	if err := svc.PaginateFocusedOlder(ctx, paginateRoom, MainPaneID); err != nil {
 		t.Fatalf("PaginateFocusedOlder #3: %v", err)
 	}
 	start, _, _, _ := focusedHistoryBounds(svc)
@@ -870,7 +902,7 @@ func TestTimelineRebalancedRemapsFocusedCursors(t *testing.T) {
 	svc := newHicliTestService(t, http.NotFoundHandler())
 	svc.store.WithLock(func(st *state.Store) {
 		st.Rooms[paginateRoom] = &state.Room{ID: paginateRoom}
-		st.SetFocusedTimelineLocked(paginateRoom, &state.FocusedTimeline{
+		st.SetFocusedTimelineLocked(paginateRoom, MainPaneID, &state.FocusedTimeline{
 			TargetEventID: "$m2",
 			OlderCursor:   state.TimelinePos{Rank: 5, Seq: 1},
 			NewerCursor:   state.TimelinePos{Rank: 7, Seq: 9},
@@ -884,7 +916,7 @@ func TestTimelineRebalancedRemapsFocusedCursors(t *testing.T) {
 		RankMap: map[int64]int64{5: 1048576, 7: 2097152},
 	})
 	svc.store.WithRLock(func(st *state.Store) {
-		ft := st.FocusedTimelines[paginateRoom]
+		ft := st.FocusedTimelines[paginateRoom][MainPaneID]
 		if ft.OlderCursor != (state.TimelinePos{Rank: 1048576, Seq: 1}) {
 			t.Fatalf("OlderCursor = %+v, want rank 1048576", ft.OlderCursor)
 		}
@@ -895,4 +927,61 @@ func TestTimelineRebalancedRemapsFocusedCursors(t *testing.T) {
 			t.Fatalf("focused message pos = %+v, want rank 1048576", ft.Messages[0].TimelinePos)
 		}
 	})
+}
+
+func TestFocusedConcurrentJumpsIgnoreReplacedOrClosedPane(t *testing.T) {
+	t.Parallel()
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	started, release := make(chan struct{}), make(chan struct{})
+	svc := newFocusedTestService(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.Contains(r.URL.Path, "/context/") {
+			http.NotFound(w, r)
+			return
+		}
+		eventID := r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:]
+		if eventID == "$slow" {
+			close(started)
+			select {
+			case <-release:
+			case <-ctx.Done():
+				return
+			}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.MarshalEncode(jsontext.NewEncoder(w), map[string]any{"start": "b" + eventID, "end": "f" + eventID, "event": threadEvent(eventID, 1, map[string]any{"msgtype": "m.text", "body": eventID})})
+	}))
+	svc.SetActiveRoom(paginateRoom)
+	svc.SetRoomView(RoomView{PaneID: "second", RoomID: paginateRoom})
+	done := make(chan error, 1)
+	go func() { _, err := svc.FocusMessage(ctx, paginateRoom, MainPaneID, "$slow"); done <- err }()
+	select {
+	case <-started:
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+	for pane, target := range map[string]id.EventID{MainPaneID: "$a", "second": "$b"} {
+		if got, err := svc.FocusMessage(ctx, paginateRoom, pane, target); err != nil || got != target {
+			t.Fatalf("%s jump = %s, %v", pane, got, err)
+		}
+	}
+	close(release)
+	select {
+	case err := <-done:
+		if err != context.Canceled {
+			t.Fatalf("late jump error = %v", err)
+		}
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+	svc.store.WithRLock(func(st *state.Store) {
+		a, b := st.FocusedTimelines[paginateRoom][MainPaneID], st.FocusedTimelines[paginateRoom]["second"]
+		if a == nil || b == nil || a.Session == b.Session || a.TargetEventID != "$a" || b.TargetEventID != "$b" {
+			t.Fatalf("focus a=%+v, b=%+v", a, b)
+		}
+	})
+	svc.ClearRoomView("second")
+	if focusedTarget(svc) != "$a" || svc.ClearFocusedTimeline(paginateRoom, "second") {
+		t.Fatal("closing second pane did not isolate focus")
+	}
 }

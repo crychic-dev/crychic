@@ -1054,3 +1054,35 @@ func TestRoomGroupsHideReplacedSubSpace(t *testing.T) {
 		t.Fatalf("replacement sub-space rooms = %+v, want [%s]", g.SubSpaces[0].Rooms, room)
 	}
 }
+
+func TestFocusedPanesKeepSeparateWindowsAndSharedLiveTimeline(t *testing.T) {
+	t.Parallel()
+	st := state.NewStore()
+	const rid id.RoomID = "!room:example.org"
+	st.WithTrackedLock(func(s *state.Store) {
+		a := &state.FocusedTimeline{Messages: []*state.Message{{EventID: "$old"}}}
+		s.SetFocusedTimelineLocked(rid, "a", a)
+		s.UpsertMessageLocked(rid, &state.Message{EventID: "$live"})
+		if got := s.ActiveTimelineLocked(rid, "b"); len(got) != 1 || got[0].EventID != "$live" {
+			t.Fatalf("live = %v", got)
+		}
+		if len(a.Messages) != 1 || a.Messages[0].EventID != "$old" {
+			t.Fatalf("pane a = %v", a.Messages)
+		}
+		b := &state.FocusedTimeline{Messages: []*state.Message{{EventID: "$older"}, {EventID: "$old"}}}
+		s.SetFocusedTimelineLocked(rid, "b", b)
+		s.UpsertMessageLocked(rid, &state.Message{EventID: "$old", Body: "updated"})
+		if a.Session == b.Session || a.Messages[0].Body != "updated" || b.Messages[1].Body != "updated" || b.Messages[1] == a.Messages[0] {
+			t.Fatal("overlapping windows lost independent updates")
+		}
+		pending := s.BeginFocusLocked(rid, "a")
+		s.ClosePaneLocked(rid, "a")
+		if s.FocusCurrentLocked(rid, "a", pending) || s.FocusedTimelines[rid]["b"] != b || len(s.ActiveTimelineLocked(rid, "a")) != 2 {
+			t.Fatal("closing a affected b or left a jump pending")
+		}
+		s.ClosePaneLocked(rid, "b")
+		if s.FocusedTimelines[rid] != nil || len(s.Timelines[rid]) != 2 {
+			t.Fatal("closing the last focus disturbed live messages")
+		}
+	})
+}

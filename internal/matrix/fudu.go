@@ -21,7 +21,7 @@ const msgTypeSticker = "m.sticker"
 // lastFuduEvent returns the newest repeatable m.text or m.sticker event in the
 // room, reading the open thread's timeline when thread is set. Status changes,
 // redactions, pending messages and other message types are skipped.
-func (s *Service) lastFuduEvent(roomID id.RoomID, thread id.EventID) (id.EventID, bool) {
+func (s *Service) lastFuduEvent(roomID id.RoomID, paneID string, thread id.EventID) (id.EventID, bool) {
 	if s.store == nil {
 		return "", false
 	}
@@ -33,7 +33,7 @@ func (s *Service) lastFuduEvent(roomID id.RoomID, thread id.EventID) (id.EventID
 				messages = tt.Messages
 			}
 		} else {
-			messages = st.ActiveTimelineLocked(roomID)
+			messages = st.ActiveTimelineLocked(roomID, paneID)
 		}
 		for i := len(messages) - 1; i >= 0; i-- {
 			if repeatableMessage(messages[i]) {

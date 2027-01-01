@@ -11,6 +11,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
+	"crychic/internal/matrix"
 	"crychic/internal/state"
 	"crychic/internal/uiprof"
 )
@@ -90,7 +91,9 @@ func (v *chatView) readMarkerLoader() func(context.Context, id.RoomID, id.EventI
 		return v.focusReadMarkerFn
 	}
 	if svc := v.host.chatMatrix(); svc != nil {
-		return svc.FocusReadMarker
+		return func(ctx context.Context, rid id.RoomID, target id.EventID) (id.EventID, bool) {
+			return svc.FocusReadMarker(ctx, rid, matrix.MainPaneID, target)
+		}
 	}
 	return nil
 }
@@ -492,7 +495,7 @@ func (v *chatView) clearFocusedTimeline(roomID id.RoomID) bool {
 	if v.host == nil || v.host.chatLocalMatrix() == nil {
 		return false
 	}
-	return v.host.chatLocalMatrix().ClearFocusedTimeline(roomID)
+	return v.host.chatLocalMatrix().ClearFocusedTimeline(roomID, matrix.MainPaneID)
 }
 
 func (v *chatView) promoteFocusedToLive(roomID id.RoomID, topID id.EventID) (switched, caughtUp bool) {
@@ -500,7 +503,7 @@ func (v *chatView) promoteFocusedToLive(roomID id.RoomID, topID id.EventID) (swi
 		return false, false
 	}
 	if svc := v.host.chatLocalMatrix(); svc != nil {
-		return svc.PromoteFocusedToLive(roomID, topID)
+		return svc.PromoteFocusedToLive(roomID, matrix.MainPaneID, topID)
 	}
 	return false, false
 }

@@ -13,6 +13,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
+	"crychic/internal/matrix"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 )
@@ -73,14 +74,14 @@ func TestComposerReplyPreviewFollowsActiveTimeline(t *testing.T) {
 	}
 	a.store.WithRoomLock(roomID, state.DomainTimeline, func(st *state.Store) {
 		st.Timelines[roomID] = []*state.Message{{EventID: ref.EventID, Body: "live"}}
-		st.SetFocusedTimelineLocked(roomID, &state.FocusedTimeline{Messages: []*state.Message{{EventID: ref.EventID, Body: "focused"}}})
+		st.SetFocusedTimelineLocked(roomID, matrix.MainPaneID, &state.FocusedTimeline{Messages: []*state.Message{{EventID: ref.EventID, Body: "focused"}}})
 	})
 	a.activeRoomTimelineRev.Set(1)
 	ui.Settle()
 	if preview.Snippet != "focused" {
 		t.Fatalf("focused preview = %+v", preview)
 	}
-	a.store.WithRoomLock(roomID, state.DomainTimeline, func(st *state.Store) { st.ClearFocusedTimelineLocked(roomID) })
+	a.store.WithRoomLock(roomID, state.DomainTimeline, func(st *state.Store) { st.ClearFocusedTimelineLocked(roomID, matrix.MainPaneID) })
 	a.activeRoomTimelineRev.Set(2)
 	ui.Settle()
 	if preview.Snippet != "live" || ref.Snippet != "stored" {

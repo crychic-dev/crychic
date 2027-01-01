@@ -8,6 +8,8 @@ import (
 	"slices"
 
 	"maunium.net/go/mautrix/id"
+
+	"crychic/internal/state"
 )
 
 // RoomView belongs to one pane of this account. Hidden panes still pin their room.
@@ -76,6 +78,9 @@ func (s *Service) SetRoomView(pane RoomView) {
 			return
 		}
 		previous = v.panes[i].RoomID
+		if previous != pane.RoomID && s.store != nil {
+			s.store.WithTrackedLock(func(st *state.Store) { st.ClosePaneLocked(previous, pane.PaneID) })
+		}
 		if previous != pane.RoomID || !pane.Visible {
 			s.presence.ReleasePane(previous, pane.PaneID)
 		}

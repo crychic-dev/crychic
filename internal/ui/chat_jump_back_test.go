@@ -18,6 +18,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
+	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/state"
 )
@@ -283,22 +284,22 @@ func TestJumpBackAcrossFocusedTimelinesAndFailureDoesNotPush(t *testing.T) {
 			return "", mxerr.ErrHiddenDeletedMessage
 		case "$oldA5":
 			st.WithLock(func(s *state.Store) {
-				s.FocusedTimelines[roomID] = &state.FocusedTimeline{
+				s.SetFocusedTimelineLocked(roomID, matrix.MainPaneID, &state.FocusedTimeline{
 					Session:       sessionSeq.Add(1),
 					TargetEventID: target,
 					Messages:      makeBatch("oldA", 0, 20),
 					Rev:           1,
-				}
+				})
 			})
 			return target, nil
 		case "$oldB3":
 			st.WithLock(func(s *state.Store) {
-				s.FocusedTimelines[roomID] = &state.FocusedTimeline{
+				s.SetFocusedTimelineLocked(roomID, matrix.MainPaneID, &state.FocusedTimeline{
 					Session:       sessionSeq.Add(1),
 					TargetEventID: target,
 					Messages:      makeBatch("oldB", 0, 20),
 					Rev:           1,
-				}
+				})
 			})
 			return target, nil
 		default:

@@ -291,10 +291,9 @@ func (t *timeline) releaseOlder(roomID id.RoomID) {
 	delete(t.older, roomID)
 }
 
-func (t *timeline) claimFocused(roomID id.RoomID, forward bool) bool {
+func (t *timeline) claimFocused(k focusedPaginateKey) bool {
 	t.lock()
 	defer t.mu.Unlock()
-	k := focusedPaginateKey{roomID: roomID, forward: forward}
 	if t.focused[k] {
 		return false
 	}
@@ -302,10 +301,10 @@ func (t *timeline) claimFocused(roomID id.RoomID, forward bool) bool {
 	return true
 }
 
-func (t *timeline) releaseFocused(roomID id.RoomID, forward bool) {
+func (t *timeline) releaseFocused(k focusedPaginateKey) {
 	t.lock()
 	defer t.mu.Unlock()
-	delete(t.focused, focusedPaginateKey{roomID: roomID, forward: forward})
+	delete(t.focused, k)
 }
 
 // claimReplies returns the events of eventIDs to fetch: those neither being

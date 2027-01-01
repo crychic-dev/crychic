@@ -7,6 +7,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix"
 	"crychic/internal/state"
 	"crychic/internal/uiprof"
 )
@@ -28,7 +29,7 @@ func chatReadStateLocked(st *state.Store, rid id.RoomID) chatReadState {
 	read.pos, read.hasPos = st.ReadPositions[rid]
 	read.unread, read.last = st.UnreadCountAfterReadLocked(rid)
 	read.self = st.Account.UserID
-	if ft := st.FocusedTimelines[rid]; ft != nil {
+	if ft := st.FocusedTimelines[rid][matrix.MainPaneID]; ft != nil {
 		read.reachedStart = ft.HistoryStart == state.HistoryReached
 	}
 	if live := st.Timelines[rid]; len(live) > 0 {

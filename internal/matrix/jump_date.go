@@ -19,7 +19,7 @@ import (
 // after that moment, it lands on the last message before the end of that day
 // instead, so a day newer than the room's history still reaches its newest
 // message. Returns the event ID the timeline is focused on.
-func (s *Service) JumpToDate(ctx context.Context, roomID id.RoomID, day time.Time) (id.EventID, error) {
+func (s *Service) JumpToDate(ctx context.Context, roomID id.RoomID, paneID string, day time.Time) (id.EventID, error) {
 	if s == nil || s.client == nil || s.client.Client == nil {
 		return "", mxerr.ErrClientUnavailable
 	}
@@ -29,6 +29,8 @@ func (s *Service) JumpToDate(ctx context.Context, roomID id.RoomID, day time.Tim
 	if roomID == "" {
 		return "", mxerr.ErrNoRoomSelected
 	}
+	generation, end := s.beginFocus(roomID, paneID)
+	defer end()
 	start := time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, day.Location())
 	target, err := s.timestampToEvent(ctx, roomID, start, mautrix.DirectionForward)
 	if errors.Is(err, ErrJumpDateNoMessages) {
@@ -37,7 +39,7 @@ func (s *Service) JumpToDate(ctx context.Context, roomID id.RoomID, day time.Tim
 	if err != nil {
 		return "", err
 	}
-	resolved, err := s.focusEvent(ctx, roomID, target, true)
+	resolved, err := s.focusEvent(ctx, roomID, paneID, generation, target, true)
 	if errors.Is(err, errFocusTargetNotRendered) {
 		return "", ErrJumpDateNoMessages
 	}
