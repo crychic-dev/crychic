@@ -80,7 +80,8 @@ func TestLightboxScaledEditorCoordinates(t *testing.T) {
 		t.Fatalf("brush touched %v, want (0,0)", e.stroke.last)
 	}
 	e.selectTool(editorToolCrop)
-	e.pan(core.GestureBegan, core.Point{X: 418, Y: 268}, d)
+	// Dragging the NW corner handle inward trims the top-left of the pre-sized crop box.
+	e.pan(core.GestureBegan, core.Point{X: 18, Y: 68}, d)
 	e.pan(core.GestureEnded, core.Point{X: 118, Y: 88}, d)
 	if e.crop != image.Rect(50, 10, 200, 100) || d.cropFrame(e.crop).Origin != (core.Point{X: 118, Y: 88}) {
 		t.Fatalf("crop = %v, overlay = %+v", e.crop, d.cropFrame(e.crop))

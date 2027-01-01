@@ -24,9 +24,13 @@ type editorLayer struct {
 }
 
 type editorLayerDrag struct {
-	start image.Point
-	x, y  float64
-	moved bool
+	handle         transformHandle
+	startX, startY float64
+	x, y           float64
+	scale, angle   float64
+	startDist      float64
+	startAngle     float64
+	moved          bool
 }
 
 func (l editorLayer) matrix() f64.Aff3 {
@@ -83,11 +87,29 @@ func (e *imageEditor) retainBitmap(img *image.RGBA) {
 	}
 }
 
-func (e *imageEditor) transformLayer(factor, radians float64) {
-	l := e.layers[e.selected]
+func (e imageEditor) clampLayerScale(l editorLayer, scale float64) float64 {
 	size := e.pixels.Rect.Size()
 	extent := float64(max(l.pixels.Rect.Dx(), l.pixels.Rect.Dy()))
-	l.scale = min(max(l.scale*factor, 1/extent), 2*float64(max(size.X, size.Y))/extent)
+	if extent <= 0 {
+		return scale
+	}
+	minExtent := min(24.0, float64(min(size.X, size.Y))*0.08)
+	minScale := max(1/extent, minExtent/extent)
+	if minScale > 1 {
+		minScale = 1 / extent
+	}
+	maxFactor := 2.0
+	if l.text == "" {
+		// Keep stickers within a reasonable bound relative to the canvas.
+		maxFactor = 1.5
+	}
+	maxScale := max(minScale, maxFactor*float64(max(size.X, size.Y))/extent)
+	return min(max(scale, minScale), maxScale)
+}
+
+func (e *imageEditor) transformLayer(factor, radians float64) {
+	l := e.layers[e.selected]
+	l.scale = e.clampLayerScale(l, l.scale*factor)
 	l.angle += radians
 	if l != e.layers[e.selected] {
 		e.beginChange(editorUndo{})
@@ -114,26 +136,78 @@ func (e *imageEditor) cropLayers(crop image.Rectangle) {
 }
 
 func (e *imageEditor) panLayer(phase core.GesturePhase, at image.Point) {
+	e.panLayerAt(phase, handleNone, float64(at.X), float64(at.Y))
+}
+
+func (e *imageEditor) panLayerTransform(phase core.GesturePhase, point core.Point, display imageDisplay, zoom float32, touch bool) {
+	imgX, imgY := display.stageToImage(point)
+	handle := handleNone
+	if phase == core.GestureBegan && e.selected >= 0 {
+		if box, ok := e.activeTransformBox(display); ok {
+			handle = box.hitTest(point, zoom, touch)
+		}
+	}
+	e.panLayerAt(phase, handle, imgX, imgY)
+}
+
+func (e *imageEditor) panLayerAt(phase core.GesturePhase, hitHandle transformHandle, imgX, imgY float64) {
 	switch phase {
 	case core.GestureBegan:
 		e.drag = nil
-		e.selected = e.layerAt(float64(at.X), float64(at.Y))
-		if e.selected >= 0 {
+		if e.selected >= 0 && (hitHandle == handleRotate || hitHandle.isCorner()) {
 			l := e.layers[e.selected]
-			e.drag = &editorLayerDrag{start: at, x: l.x, y: l.y}
-		}
-	case core.GestureChanged, core.GestureEnded:
-		if e.drag == nil {
+			e.drag = &editorLayerDrag{
+				handle:     hitHandle,
+				startX:     imgX,
+				startY:     imgY,
+				x:          l.x,
+				y:          l.y,
+				scale:      l.scale,
+				angle:      l.angle,
+				startDist:  math.Hypot(imgX-l.x, imgY-l.y),
+				startAngle: math.Atan2(imgY-l.y, imgX-l.x),
+			}
 			return
 		}
-		delta := at.Sub(e.drag.start)
-		if delta != (image.Point{}) && !e.drag.moved {
-			e.beginChange(editorUndo{})
-			e.drag.moved = true
+		e.selected = e.layerAt(imgX, imgY)
+		if e.selected >= 0 {
+			l := e.layers[e.selected]
+			e.drag = &editorLayerDrag{
+				handle: handleMove,
+				startX: imgX,
+				startY: imgY,
+				x:      l.x,
+				y:      l.y,
+				scale:  l.scale,
+				angle:  l.angle,
+			}
 		}
-		l := &e.layers[e.selected]
-		l.x = e.drag.x + float64(delta.X)
-		l.y = e.drag.y + float64(delta.Y)
+	case core.GestureChanged, core.GestureEnded:
+		if e.drag == nil || e.selected < 0 || e.selected >= len(e.layers) {
+			return
+		}
+		l := e.layers[e.selected]
+		switch e.drag.handle {
+		case handleMove:
+			l.x = e.drag.x + (imgX - e.drag.startX)
+			l.y = e.drag.y + (imgY - e.drag.startY)
+		case handleRotate:
+			cur := math.Atan2(imgY-e.drag.y, imgX-e.drag.x)
+			l.angle = snapCardinalAngle(e.drag.angle + (cur - e.drag.startAngle))
+		default:
+			if e.drag.handle.isCorner() {
+				curDist := math.Hypot(imgX-e.drag.x, imgY-e.drag.y)
+				factor := curDist / max(e.drag.startDist, 1e-3)
+				l.scale = e.clampLayerScale(l, e.drag.scale*factor)
+			}
+		}
+		if l != e.layers[e.selected] {
+			if !e.drag.moved {
+				e.beginChange(editorUndo{})
+				e.drag.moved = true
+			}
+			e.layers[e.selected] = l
+		}
 		if phase == core.GestureEnded {
 			e.drag = nil
 		}
@@ -176,15 +250,11 @@ func (v *lightboxViewport) layerOverlay(display *core.Memo[imageDisplay]) core.N
 						}
 						fit := float32(size.Width) / float32(e.pixels.Rect.Dx())
 						d.Scale(fit, fit)
-						for i, l := range e.layers {
+						for _, l := range e.layers {
 							m := l.matrix()
 							w, h := float32(l.pixels.Rect.Dx()), float32(l.pixels.Rect.Dy())
 							d.Save().Transform(float32(m[0]), float32(m[3]), float32(m[1]), float32(m[4]), float32(m[2]), float32(m[5]))
 							d.DrawImageIn(core.ImageSource{Pixels: l.pixels, Version: 1, Frozen: true}, 0, 0, w, h)
-							if i == e.selected {
-								stroke := float32(uiPt(2)) / (fit * float32(l.scale) * v.scale.Get())
-								d.SetStrokeColor(uiRoles(cx).Accent).SetLineWidth(stroke).StrokeRect(0, 0, w, h)
-							}
 							d.Restore()
 						}
 					},

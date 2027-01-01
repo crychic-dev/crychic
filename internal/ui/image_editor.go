@@ -59,6 +59,7 @@ type imageEditor struct {
 	version          uint64
 	cropAnchor       image.Point
 	crop             image.Rectangle
+	cropDrag         *editorCropDrag
 	stroke           *editorStroke
 	history          []editorUndo
 	undoBytes        int
@@ -126,6 +127,7 @@ func (e *imageEditor) selectTool(tool editorTool) {
 	}
 	e.tool = tool
 	e.drag = nil
+	e.cropDrag = nil
 	e.selected = -1
 	e.stroke = nil
 	if tool == editorToolCrop {
@@ -916,26 +918,35 @@ func (d imageDisplay) cropFrame(r image.Rectangle) core.Bounds {
 	}
 }
 
+func (d imageDisplay) stageToImage(p core.Point) (x, y float64) {
+	return float64(p.X-d.frame.Origin.X) * float64(d.size.X) / float64(d.frame.Size.Width),
+		float64(p.Y-d.frame.Origin.Y) * float64(d.size.Y) / float64(d.frame.Size.Height)
+}
+
+func (d imageDisplay) imageToStage(x, y float64) core.Point {
+	return core.Point{
+		X: d.frame.Origin.X + core.Points(x)*d.frame.Size.Width/core.Points(d.size.X),
+		Y: d.frame.Origin.Y + core.Points(y)*d.frame.Size.Height/core.Points(d.size.Y),
+	}
+}
+
 func (e *imageEditor) pan(phase core.GesturePhase, point core.Point, display imageDisplay) {
+	e.panWith(phase, point, display, 1, false)
+}
+
+func (e *imageEditor) panWith(phase core.GesturePhase, point core.Point, display imageDisplay, zoom float32, touch bool) {
 	if display.frame.Size.Width <= 0 || display.frame.Size.Height <= 0 {
 		return
 	}
-	at := display.imagePoint(point, e.tool == editorToolCrop || e.tool == editorToolLayer)
 	if e.tool == editorToolLayer {
-		e.panLayer(phase, at)
+		e.panLayerTransform(phase, point, display, zoom, touch)
 		return
 	}
 	if e.tool == editorToolCrop {
-		switch phase {
-		case core.GestureBegan:
-			e.cropAnchor, e.crop = at, image.Rectangle{}
-		case core.GestureChanged, core.GestureEnded:
-			e.crop = image.Rectangle{Min: e.cropAnchor, Max: at}.Canon()
-		case core.GestureCancelled:
-			e.resetCrop()
-		}
+		e.panCrop(phase, point, display, zoom, touch)
 		return
 	}
+	at := display.imagePoint(point, false)
 	switch phase {
 	case core.GestureBegan:
 		e.beginStroke(at)

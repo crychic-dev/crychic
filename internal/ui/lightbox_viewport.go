@@ -126,6 +126,8 @@ type lightboxViewport struct {
 	scale                         *core.Signal[float32]
 	pan                           core.Point
 	panning                       *core.Signal[bool]
+	hoverHandle                   *core.Signal[transformHandle]
+	hoverAngle                    *core.Signal[float64]
 	panStart, pinchStart          core.Point
 	pinchScale                    float32
 	animScale, animPanX, animPanY *core.AnimatedValue
@@ -133,25 +135,51 @@ type lightboxViewport struct {
 
 func newLightboxViewport(cx *core.Scope, fullscreen *core.Signal[bool]) *lightboxViewport {
 	v := &lightboxViewport{
-		cx:         cx,
-		fullscreen: fullscreen,
-		editor:     core.NewSignalFunc(cx, imageEditor{brush: 1, version: 100}, nil),
-		scale:      core.NewSignal[float32](cx, 1),
-		panning:    core.NewSignal(cx, false),
-		pinchScale: 1,
-		animScale:  core.NewAnimatedValue(cx, 1),
-		animPanX:   core.NewAnimatedValue(cx, 0),
-		animPanY:   core.NewAnimatedValue(cx, 0),
+		cx:          cx,
+		fullscreen:  fullscreen,
+		editor:      core.NewSignalFunc(cx, imageEditor{brush: 1, version: 100}, nil),
+		scale:       core.NewSignal[float32](cx, 1),
+		panning:     core.NewSignal(cx, false),
+		hoverHandle: core.NewSignal(cx, handleNone),
+		hoverAngle:  core.NewSignal[float64](cx, 0),
+		pinchScale:  1,
+		animScale:   core.NewAnimatedValue(cx, 1),
+		animPanX:    core.NewAnimatedValue(cx, 0),
+		animPanY:    core.NewAnimatedValue(cx, 0),
 	}
 	v.editing = core.NewMemo(cx, func() bool { return v.editor.Get().pixels != nil })
 	v.cursor = core.NewMemo(cx, func() core.Cursor {
-		return lightboxStageCursor(v.editing.Get(), v.scale.Get(), v.panning.Get())
+		if v.editing.Get() {
+			e := v.editor.Get()
+			if e.cropDrag != nil {
+				if e.cropDrag.handle == handleNone {
+					return core.CursorCrosshair
+				}
+				return e.cropDrag.handle.cursor(0, true)
+			}
+			if e.drag != nil {
+				var angle float64
+				if e.selected >= 0 && e.selected < len(e.layers) {
+					angle = e.layers[e.selected].angle
+				}
+				return e.drag.handle.cursor(angle, true)
+			}
+			if h := v.hoverHandle.Get(); h != handleNone {
+				return h.cursor(v.hoverAngle.Get(), false)
+			}
+			if e.cropping() {
+				return core.CursorCrosshair
+			}
+			return core.CursorAuto
+		}
+		return lightboxStageCursor(false, v.scale.Get(), v.panning.Get())
 	})
 	return v
 }
 
 func (v *lightboxViewport) startEdit(original *image.RGBA) {
 	v.resetZoom(false)
+	v.hoverHandle.Set(handleNone)
 	previous := v.editor.GetUntracked()
 	e := newImageEditor(original)
 	e.color, e.brush, e.version = previous.color, previous.brush, previous.version+1
@@ -159,6 +187,7 @@ func (v *lightboxViewport) startEdit(original *image.RGBA) {
 }
 
 func (v *lightboxViewport) resetEditor() {
+	v.hoverHandle.Set(handleNone)
 	e := v.editor.GetUntracked()
 	v.editor.Set(imageEditor{color: e.color, brush: e.brush, version: e.version})
 }
@@ -247,8 +276,16 @@ func (v *lightboxViewport) onPress(ev core.PressEvent, chrome *lightboxChrome, d
 			return
 		}
 		d := display.Get()
-		at := d.imagePoint(v.unzoom(ev.Position), true)
-		index := e.layerAt(float64(at.X), float64(at.Y))
+		unzoomed := v.unzoom(ev.Position)
+		if e.selected >= 0 {
+			if box, ok := e.activeTransformBox(d); ok {
+				if h := box.hitTest(unzoomed, v.scale.GetUntracked(), ev.Pointer == core.PointerTouch || touchInput(v.cx)); h == handleRotate || h.isCorner() {
+					return
+				}
+			}
+		}
+		imgX, imgY := d.stageToImage(unzoomed)
+		index := e.layerAt(imgX, imgY)
 		if index >= 0 || e.tool == editorToolLayer {
 			e.selectTool(editorToolLayer)
 			e.selected = index
@@ -289,7 +326,7 @@ func (v *lightboxViewport) onPan(ev core.PanEvent, display *core.Memo[imageDispl
 			point.X = ev.PagePosition.X - frame.Origin.X
 			point.Y = ev.PagePosition.Y - frame.Origin.Y
 		}
-		e.pan(ev.Phase, v.unzoom(point), display.Get())
+		e.panWith(ev.Phase, v.unzoom(point), display.Get(), v.scale.GetUntracked(), ev.Pointer == core.PointerTouch || touchInput(v.cx))
 		v.editor.Set(e)
 		return
 	}
@@ -379,6 +416,23 @@ func (v *lightboxViewport) view(chrome *lightboxChrome, editText func(int), disp
 			v.onPinch(ev)
 		},
 		OnWheel: v.onWheel,
+		OnMouseMove: func(ev core.MouseEvent) {
+			if ev.PressedButton != core.MouseButtonNone || !v.editing.GetUntracked() {
+				return
+			}
+			e := v.editor.GetUntracked()
+			if box, ok := e.activeTransformBox(display.Get()); ok {
+				h := box.hitTest(v.unzoom(ev.Position), v.scale.GetUntracked(), false)
+				if h == handleMove && e.cropping() && e.crop == e.pixels.Bounds() {
+					h = handleNone
+				}
+				v.hoverHandle.Set(h)
+				v.hoverAngle.Set(box.angle)
+			} else {
+				v.hoverHandle.Set(handleNone)
+			}
+		},
+		OnMouseLeave: func(core.MouseEvent) { v.hoverHandle.Set(handleNone) },
 		StyleFunc: func() core.Style {
 			return core.Style{
 				Width:          core.Pct(100),
@@ -409,27 +463,8 @@ func (v *lightboxViewport) view(chrome *lightboxChrome, editText func(int), disp
 					},
 				}
 			},
-			Children: append(children, v.layerOverlay(display), v.cropOverlay(display)),
+			Children: append(children, v.layerOverlay(display), v.transformOverlay(display)),
 		}},
-	}
-}
-
-func (v *lightboxViewport) cropOverlay(display *core.Memo[imageDisplay]) core.Node {
-	return core.Show{
-		When: func() bool { return !v.editor.Get().crop.Empty() },
-		Then: func(cx *core.Scope) core.Node {
-			return core.View{
-				PointerEvents: core.PointerEventsNone,
-				StyleFunc: func() core.Style {
-					style := lightboxFrameStyle(display.Get().cropFrame(v.editor.Get().crop))
-					accent := uiRoles(cx).Accent
-					style.BorderWidth = uiPt(2)
-					style.BorderColor = accent
-					style.Background = accent.Faded(0.14)
-					return style
-				},
-			}
-		},
 	}
 }
 
