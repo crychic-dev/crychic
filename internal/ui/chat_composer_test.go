@@ -880,6 +880,13 @@ func TestPickerPackTabsRecentCapsAndFilter(t *testing.T) {
 	if packTabs.WindowFrame().Origin.Y <= filterInput.WindowFrame().Origin.Y {
 		t.Fatalf("expected sticker pack tabs (y=%.1f) below filter input (y=%.1f)", packTabs.WindowFrame().Origin.Y, filterInput.WindowFrame().Origin.Y)
 	}
+	stickerManageFrame := app.Find("label:Manage Stickers & Emoji").WindowFrame()
+	if stickerManageFrame.Origin.X < packTabs.WindowFrame().Origin.X+packTabs.WindowFrame().Size.Width-0.5 {
+		t.Fatalf("expected sticker manage button (x=%.1f) to the right of pack tabs (right=%.1f)", stickerManageFrame.Origin.X, packTabs.WindowFrame().Origin.X+packTabs.WindowFrame().Size.Width)
+	}
+	if stickerManageFrame.Origin.Y < packTabs.WindowFrame().Origin.Y-0.5 || stickerManageFrame.Origin.Y+stickerManageFrame.Size.Height > packTabs.WindowFrame().Origin.Y+packTabs.WindowFrame().Size.Height+0.5 {
+		t.Fatalf("expected sticker manage button (y=%.1f..%.1f) aligned with pack tabs (y=%.1f..%.1f)", stickerManageFrame.Origin.Y, stickerManageFrame.Origin.Y+stickerManageFrame.Size.Height, packTabs.WindowFrame().Origin.Y, packTabs.WindowFrame().Origin.Y+packTabs.WindowFrame().Size.Height)
+	}
 
 	// Recent tab is present with Recent header.
 	if len(app.Query("id:sticker-pack-tab-recent")) != 1 {
@@ -921,6 +928,10 @@ func TestPickerPackTabsRecentCapsAndFilter(t *testing.T) {
 	inlineTabs := app.Find("id:inline-pack-tabs")
 	if inlineTabs.WindowFrame().Origin.Y <= inlineInput.WindowFrame().Origin.Y {
 		t.Fatalf("expected inline pack tabs (y=%.1f) below filter input (y=%.1f)", inlineTabs.WindowFrame().Origin.Y, inlineInput.WindowFrame().Origin.Y)
+	}
+	inlineManageFrame := app.Find("label:Manage Stickers & Emoji").WindowFrame()
+	if inlineManageFrame != stickerManageFrame {
+		t.Fatalf("inline manage button frame = %+v, want same as sticker %+v", inlineManageFrame, stickerManageFrame)
 	}
 	app.Press("id:inline-pack-tab-foxes")
 	app.Advance(0)

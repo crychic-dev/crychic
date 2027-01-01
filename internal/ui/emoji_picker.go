@@ -596,7 +596,6 @@ type packPickerTabSpec struct {
 	gap               core.Points
 	cols              int
 	extraCols         int
-	showManage        bool
 	onSelect          func(state.CustomEmojiPack, state.CustomEmoji)
 	renderTile        func(rowCx *core.Scope, edge func() core.Points, itemAt func() (state.CustomEmojiPack, state.CustomEmoji, bool)) core.Node
 }
@@ -620,7 +619,6 @@ func (p *emojiPickerState) customTab(tabCx *core.Scope) core.Node {
 		gap:               uiPt(emojiPickerTileGap),
 		cols:              emojiPickerCols,
 		extraCols:         emojiPickerExtraCols,
-		showManage:        true,
 		onSelect:          p.selectCustom,
 		renderTile:        p.customEmojiTile,
 	})
@@ -652,7 +650,6 @@ func (p *emojiPickerState) stickerTab(tabCx *core.Scope) core.Node {
 		gap:        uiPt(stickerPickerTileGap),
 		cols:       stickerPickerCols,
 		extraCols:  stickerPickerExtraCols,
-		showManage: false,
 		onSelect:   p.selectSticker,
 		renderTile: p.stickerTile,
 	})
@@ -747,7 +744,7 @@ func (p *emojiPickerState) packTab(tabCx *core.Scope, spec packPickerTabSpec) co
 		Style: core.Style{Direction: core.Column, FlexGrow: 1, FlexBasis: core.Pt(0), MinHeight: core.Pt(0)},
 		Children: []core.Node{
 			p.filterBar(spec.query, func() string { return spec.filterPlaceholder(tabCx) }, func() string { return spec.filterLabel(tabCx) }, submitFirst),
-			p.packTabBar(tabCx, spec.prefix, hasRecent, spec.packs, activePack, spec.query, selectPack, spec.showManage),
+			p.packTabBar(tabCx, spec.prefix, hasRecent, spec.packs, activePack, spec.query, selectPack),
 			gridBody,
 		},
 	}
@@ -761,7 +758,6 @@ func (p *emojiPickerState) packTabBar(
 	activePack *core.Signal[string],
 	query *core.Signal[string],
 	onSelect func(packKey string),
-	showManage bool,
 ) core.Node {
 	a := p.a
 	makeTab := func(key, name func() string, testID string, child core.Node) core.Node {
@@ -870,9 +866,7 @@ func (p *emojiPickerState) packTabBar(
 				},
 			},
 		},
-	}
-	if showManage {
-		barChildren = append(barChildren, core.View{
+		core.View{
 			Style: core.Style{Padding: core.Edges{Right: uiPt(6)}, FlexShrink: core.NoShrink},
 			Children: []core.Node{
 				a.adwIconButtonFunc(barCx, lucide.Settings, func() string { return locales.ImagePackManage(barCx) }, nil, func() {
@@ -882,7 +876,7 @@ func (p *emojiPickerState) packTabBar(
 					a.openSettingsTab("stickers")
 				}),
 			},
-		})
+		},
 	}
 	return core.View{
 		Style: core.Style{
@@ -1221,6 +1215,10 @@ func (p *emojiPickerState) bottomBar(cx *core.Scope) []core.Node {
 		}
 	}
 
+	spacer := func() core.Node {
+		return core.View{Style: core.Style{Width: core.Pt(uiPt(32)), FlexShrink: core.NoShrink}}
+	}
+
 	var leftSlot core.Node
 	if opts.OnDemandSearch {
 		leftSlot = core.View{
@@ -1254,7 +1252,7 @@ func (p *emojiPickerState) bottomBar(cx *core.Scope) []core.Node {
 			},
 		}
 	} else {
-		leftSlot = core.View{Style: core.Style{Width: core.Pt(uiPt(32)), FlexShrink: core.NoShrink}}
+		leftSlot = spacer()
 	}
 
 	var centerTabs []core.Node
@@ -1268,32 +1266,27 @@ func (p *emojiPickerState) bottomBar(cx *core.Scope) []core.Node {
 		}})
 	}
 
-	rightSlot := core.Show{
-		When: func() bool { return p.activeTab.Get() == "sticker" && p.showStickerTab },
-		Then: func(btnCx *core.Scope) core.Node {
-			return a.adwIconButtonFunc(btnCx, lucide.Settings, func() string { return locales.ImagePackManage(btnCx) }, nil, func() {
-				if opts.OnCancel != nil {
-					opts.OnCancel()
+	var rightSlot core.Node
+	if opts.OnBackspace == nil {
+		rightSlot = spacer()
+	} else {
+		rightSlot = core.Show{
+			When: func() bool { return p.activeTab.Get() != "sticker" },
+			Then: func(btnCx *core.Scope) core.Node {
+				return core.View{
+					TestID:    "emoji-picker-backspace-button",
+					LabelFunc: func() string { return locales.InputMenuDelete(btnCx) },
+					Role:      core.RoleButton,
+					NoFocus:   true,
+					OnPress:   func(core.PressEvent) { opts.OnBackspace() },
+					StyleFunc: func() core.Style { return p.barButtonStyle(false) },
+					Children: []core.Node{
+						core.Icon{SVG: lucide.Delete(), Style: core.Style{FontSize: uiPt(16), Color: theme.ColorTextSecondary}},
+					},
 				}
-				a.openSettingsTab("stickers")
-			})
-		},
-		Else: func(btnCx *core.Scope) core.Node {
-			if opts.OnBackspace == nil {
-				return core.View{Style: core.Style{Width: core.Pt(uiPt(32)), FlexShrink: core.NoShrink}}
-			}
-			return core.View{
-				TestID:    "emoji-picker-backspace-button",
-				LabelFunc: func() string { return locales.InputMenuDelete(btnCx) },
-				Role:      core.RoleButton,
-				NoFocus:   true,
-				OnPress:   func(core.PressEvent) { opts.OnBackspace() },
-				StyleFunc: func() core.Style { return p.barButtonStyle(false) },
-				Children: []core.Node{
-					core.Icon{SVG: lucide.Delete(), Style: core.Style{FontSize: uiPt(16), Color: theme.ColorTextSecondary}},
-				},
-			}
-		},
+			},
+			Else: func(*core.Scope) core.Node { return spacer() },
+		}
 	}
 
 	nodes := []core.Node{
