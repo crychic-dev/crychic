@@ -227,13 +227,10 @@ func (a *App) updateRow(cx *core.Scope) core.Node {
 	}
 	return withTestID(core.View{
 		OnPress: func(core.PressEvent) { a.openUpdateDetails() },
-		StyleFunc: func() core.Style {
-			p := a.roles()
-			return core.Style{
-				Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(10),
-				Padding: edgesXY(uiPt(12), uiPt(10)), CornerRadius: uiPt(10),
-				Background: p.Card, Cursor: core.CursorPointer, Hover: &core.Style{Background: p.Hover},
-			}
+		Style: core.Style{
+			Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(10),
+			Padding: edgesXY(uiPt(12), uiPt(10)), CornerRadius: uiPt(10),
+			Background: theme.ColorCard, Cursor: core.CursorPointer, Hover: &core.Style{Background: theme.ColorHover},
 		},
 		Children: []core.Node{
 			core.SVGView{
