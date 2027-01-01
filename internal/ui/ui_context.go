@@ -11,8 +11,31 @@ import (
 
 // Keep the reads lazy so the consuming widget tracks theme and font changes.
 type uiEnv struct {
+	Scale             func() float32
+	FontFamily        func() string
 	Roles             func() theme.Roles
 	OverlayFontFamily func() string
+}
+
+func (a *App) bindUIEnv(cx *core.Scope, bar *verticalBar) uiEnv {
+	bar.init(cx)
+	env := cx.Env()
+	scale := core.NewMemo(cx, func() float32 {
+		return uiScaleForEnv(env.OS(), env.Idiom(), env.Window(), bar.taken(), a.interfaceScalePct())
+	})
+	look := core.NewMemo(cx, func() theme.Look { return a.look(cx) })
+	roles := core.NewMemo(cx, func() theme.Roles {
+		return theme.Derive(a.variant(cx, a.isDark(cx)), look.Get())
+	})
+	cx.Effect(func() { cx.SetTheme(BuildThemeFor(a.variant(cx, false), a.variant(cx, true), look.Get())) })
+	ui := uiEnv{
+		Scale:             scale.Get,
+		Roles:             roles.Get,
+		FontFamily:        a.effectiveUIFontFamily,
+		OverlayFontFamily: a.effectiveUIFontFamilyOverride,
+	}
+	provideUIEnv(cx, ui)
+	return ui
 }
 
 var uiEnvKey = core.NewKey("crychic.ui-env", uiEnv{})
@@ -25,7 +48,10 @@ func uiEnvFor(cx *core.Scope) uiEnv {
 	if cx == nil {
 		return uiEnv{}
 	}
-	return uiEnvKey.Use(cx)
+	// Key.Use starts at the running owner, which can belong to another window.
+	var env uiEnv
+	cx.Run(func() { env = uiEnvKey.Use(cx) })
+	return env
 }
 
 func uiRoles(cx *core.Scope) theme.Roles {

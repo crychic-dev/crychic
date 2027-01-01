@@ -683,7 +683,7 @@ func (a *App) adwMenuPopupStyle() core.Style {
 		BorderColor:  theme.ColorBorder,
 		Color:        theme.ColorText,
 		TextAlign:    core.TextAlignStart,
-		FontFamily:   a.effectiveUIFontFamilyOverride(),
+		FontFamily:   uiOverlayFontFamily(cx),
 		Gap:          a.uiPt(adwMenuGap),
 		Shadows:      []core.BoxShadow{{Offset: core.Point{Y: a.uiPt(6)}, Blur: a.uiPt(18), Color: uiNamedColor(cx, theme.RoleShadow)}},
 		Transition:   motionTransitionPopover(),

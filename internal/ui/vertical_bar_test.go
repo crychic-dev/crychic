@@ -54,7 +54,6 @@ func barTestPicture() *lightboxTarget {
 }
 
 func TestVerticalBarLeavesTheLayoutWhatItDoesNotTake(t *testing.T) {
-	resetUIScale(t)
 	sideways := core.Environment{OS: core.OSIOS, Idiom: core.IdiomPhone, Locale: "en-US", SafeArea: core.Edges{Left: 62, Right: 62, Bottom: 20}}
 	for _, tc := range []struct {
 		name  string
@@ -82,7 +81,6 @@ func TestVerticalBarLeavesTheLayoutWhatItDoesNotTake(t *testing.T) {
 }
 
 func TestDialogsStayClearOfTheVerticalBar(t *testing.T) {
-	resetUIScale(t)
 	const dialog = "role:dialog >> role:dialog"
 	for _, tc := range []struct {
 		name   string
@@ -184,7 +182,6 @@ func pressBarBack(t *testing.T, app *nsgotest.App) {
 }
 
 func TestVerticalBarHoldsTheBackButtonOfPages(t *testing.T) {
-	resetUIScale(t)
 	placeBarBack(t, foldedBack)
 	a, app := newMobileFullScreenTestApp(t, duoEnv(core.VerticalBarTrailing), duoFolded.Width, duoFolded.Height, seedBarTest)
 	if app.Exists(barBack) {
@@ -239,7 +236,6 @@ func TestVerticalBarHoldsTheBackButtonOfPages(t *testing.T) {
 }
 
 func TestVerticalBarHoldsTheBackButtonOfDialogs(t *testing.T) {
-	resetUIScale(t)
 	placeBarBack(t, foldedBack)
 	a, app := newMobileFullScreenTestApp(t, duoEnv(core.VerticalBarTrailing), duoFolded.Width, duoFolded.Height, seedBarTest)
 
@@ -327,7 +323,6 @@ func TestVerticalBarHoldsTheBackButtonOfDialogs(t *testing.T) {
 // Beside the room list, only what covers the open room has something to go
 // back to.
 func TestVerticalBarBackButtonBesideTheRoomList(t *testing.T) {
-	resetUIScale(t)
 	placeBarBack(t, unfoldedBack)
 	a, app := newMobileFullScreenTestApp(t, duoEnv(core.VerticalBarTrailing), duoUnfolded.Width, duoUnfolded.Height, seedBarTest)
 
@@ -368,7 +363,6 @@ func TestVerticalBarBackButtonBesideTheRoomList(t *testing.T) {
 
 // The viewer in full screen reaches under the strip, but its buttons do not.
 func TestFullScreenViewerButtonsStayClearOfTheVerticalBar(t *testing.T) {
-	resetUIScale(t)
 	for _, tc := range []struct {
 		name  string
 		size  core.Size
@@ -395,7 +389,6 @@ func TestFullScreenViewerButtonsStayClearOfTheVerticalBar(t *testing.T) {
 }
 
 func TestVerticalBarFoldsToListAfterLeavingRoom(t *testing.T) {
-	resetUIScale(t)
 	placeBarBack(t, foldedBack)
 	a, app := newMobileFullScreenTestApp(t, duoEnv(core.VerticalBarTrailing), duoFolded.Width, duoFolded.Height, seedBarTest)
 	a.selectRoom(barTestRoom)
@@ -424,7 +417,7 @@ func TestVerticalBarBackButtonUnderDialogs(t *testing.T) {
 		{"opened upright, then folded", core.VerticalBarUnspecified, duoUpright},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			resetUIScale(t)
+
 			placeBarBack(t, foldedBack)
 			a, app := newMobileFullScreenTestApp(t, duoEnv(tc.edge), tc.size.Width, tc.size.Height, seedBarTest)
 			a.selectRoom(barTestRoom)
@@ -449,7 +442,6 @@ func TestVerticalBarBackButtonUnderDialogs(t *testing.T) {
 // The chevron is as large as the system's, whatever the text size, and swells
 // with the glass under a finger.
 func TestVerticalBarBackButtonChevron(t *testing.T) {
-	resetUIScale(t)
 	placeBarBack(t, foldedBack)
 	env := duoEnv(core.VerticalBarTrailing)
 	env.FontScale = 2
@@ -475,7 +467,6 @@ func TestVerticalBarBackButtonChevron(t *testing.T) {
 }
 
 func TestVerticalBarBackButtonFollowsTheSystem(t *testing.T) {
-	resetUIScale(t)
 	move, edges := placeBarBack(t, foldedBack)
 	a, app := newMobileFullScreenTestApp(t, duoEnv(core.VerticalBarTrailing), duoFolded.Width, duoFolded.Height, seedBarTest)
 	a.selectRoom(barTestRoom)
@@ -513,7 +504,6 @@ func TestVerticalBarBackButtonFollowsTheSystem(t *testing.T) {
 // Until the system says where the button goes, pages keep the arrows in their
 // headers.
 func TestArrowsStayWithoutAPlaceInTheVerticalBar(t *testing.T) {
-	resetUIScale(t)
 	a, app := newMobileFullScreenTestApp(t, duoEnv(core.VerticalBarTrailing), duoFolded.Width, duoFolded.Height, seedBarTest)
 	var firstArrow core.Bounds
 	want := func(name, arrow string) {

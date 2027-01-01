@@ -174,7 +174,7 @@ func (a *App) readReceiptsPopover(cx *core.Scope, msgAt func() *state.Message, r
 					Background:   p.Popover,
 					BorderWidth:  1,
 					BorderColor:  p.Border,
-					FontFamily:   a.effectiveUIFontFamilyOverride(),
+					FontFamily:   uiOverlayFontFamily(cx),
 					Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(cx, 6)}, Blur: uiPt(cx, 18), Color: p.Shadow}},
 					Transition:   motionTransitionPopover(),
 				}

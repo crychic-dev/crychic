@@ -81,7 +81,7 @@ func TestMacTrafficLightsFollowRailScale(t *testing.T) {
 	if nsgotest.Target() != "" {
 		t.Skip("simulates macOS window commands")
 	}
-	resetUIScale(t)
+
 	a, app, _ := newComposerMotionTestApp(t, core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop, Locale: "en-US", ReduceMotion: true})
 	check := func(want core.WindowControls) {
 		t.Helper()
@@ -118,7 +118,7 @@ func TestMacSpaceRailReservesChatWidth(t *testing.T) {
 	if nsgotest.Target() != "" {
 		t.Skip("simulates the window manager's title bar insets")
 	}
-	resetUIScale(t)
+
 	env := core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop, Locale: "en-US", ReduceMotion: true}
 	a, app, _ := newComposerMotionTestApp(t, env)
 	a.setInterfaceScale(80)
@@ -187,33 +187,34 @@ func TestTimelineScrollBehaviorByOS(t *testing.T) {
 }
 
 func TestTouchHitSlop(t *testing.T) {
-	resetUIScale(t)
 	for _, tc := range []struct {
-		os     core.OS
-		idiom  core.Idiom
-		target core.Points
+		os                   core.OS
+		idiom                core.Idiom
+		width, scale, target core.Points
 	}{
-		{core.OSLinux, core.IdiomDesktop, 32},
-		{core.OSIOS, core.IdiomPhone, 44},
-		{core.OSAndroid, core.IdiomPhone, 48},
+		{core.OSLinux, core.IdiomDesktop, 960, 1, 32},
+		{core.OSIOS, core.IdiomPhone, 320, 1, 44},
+		{core.OSAndroid, core.IdiomPhone, 320, 1, 48},
+		{core.OSIOS, core.IdiomPhone, 393, 1.1, 44},
+		{core.OSAndroid, core.IdiomPhone, 412, 1.1, 48},
 	} {
 		t.Run(string(tc.os), func(t *testing.T) {
 			nsgotest.Start(t, func(cx *core.Scope) core.Node {
 				if got := touchTargetSize(cx, 32); got != tc.target {
 					t.Errorf("32pt target = %v, want %v", got, tc.target)
 				}
-				if got := touchTargetSize(cx, 52); got != 52 {
-					t.Errorf("52pt target shrank to %v", got)
+				if got, want := touchTargetSize(cx, 52), 52*tc.scale; got != want {
+					t.Errorf("52pt target = %v, want %v", got, want)
 				}
-				pad := (tc.target - 32) / 2
+				pad := (tc.target - 32*tc.scale) / 2
 				if got := touchHitSlop(cx, 32); got != core.All(pad) {
 					t.Errorf("hit slop = %+v, want all %v", got, pad)
 				}
-				if got := rowTouchHitSlop(cx, 32, 4); got != edgesXY(min(2, pad), pad) {
+				if got := rowTouchHitSlop(cx, 32, 4); got != edgesXY(min(2*tc.scale, pad), pad) {
 					t.Errorf("row hit slop = %+v for gap 4, target %v", got, tc.target)
 				}
 				return core.View{}
-			}, nsgotest.Environment(core.Environment{OS: tc.os, Idiom: tc.idiom}))
+			}, nsgotest.Size(tc.width, 800), nsgotest.Environment(core.Environment{OS: tc.os, Idiom: tc.idiom}))
 		})
 	}
 }

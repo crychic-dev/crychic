@@ -958,7 +958,7 @@ func TestAccountSwitcherLockedRow(t *testing.T) {
 		return matrix.AccountSummary{ID: "a", UserID: "@a:example.org", Locked: true}
 	}
 	drv := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-		a.shownRoles = core.NewMemo(cx, func() theme.Roles { return theme.Roles{} })
+		a.env.Roles = func() theme.Roles { return theme.Roles{} }
 		a.modalState = newModalState(cx)
 		return a.accountSwitcherRow(cx, item, func() { closed = true }, nil, nil)
 	})

@@ -43,6 +43,7 @@ type App struct {
 
 	scopeMu sync.RWMutex
 	rootCx  *core.Scope
+	env     uiEnv
 
 	startupState        *core.Signal[string]
 	startupMode         string

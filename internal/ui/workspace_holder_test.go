@@ -49,7 +49,7 @@ func TestWorkspaceKeepsConversationAcrossPaneChanges(t *testing.T) {
 func TestWorkspaceTabletPanes(t *testing.T) {
 	for _, os := range []core.OS{core.OSAndroid, core.OSIOS} {
 		t.Run(string(os), func(t *testing.T) {
-			resetUIScale(t)
+
 			const room = "!lobby:example.org"
 			env := core.Environment{OS: os, Idiom: core.IdiomTablet, Locale: "en-US"}
 			a, app := newMobileFullScreenTestApp(t, env, 820, 1180, func(s *state.Store) {
@@ -106,7 +106,6 @@ func TestWorkspaceTabletPanes(t *testing.T) {
 }
 
 func TestWorkspaceFoldIntoConversation(t *testing.T) {
-	resetUIScale(t)
 	const room, invite = "!lobby:example.org", "!invite:example.org"
 	a, app := newMobileFullScreenTestApp(t, mobileTestEnv(), 884, 720, func(s *state.Store) {
 		s.Account.UserID = "@alice:example.org"

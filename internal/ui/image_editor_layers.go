@@ -139,12 +139,12 @@ func (e *imageEditor) panLayer(phase core.GesturePhase, at image.Point) {
 	e.panLayerAt(phase, handleNone, float64(at.X), float64(at.Y))
 }
 
-func (e *imageEditor) panLayerTransform(phase core.GesturePhase, point core.Point, display imageDisplay, zoom float32, touch bool) {
+func (e *imageEditor) panLayerTransform(phase core.GesturePhase, point core.Point, display imageDisplay, handleScale float32, touch bool) {
 	imgX, imgY := display.stageToImage(point)
 	handle := handleNone
 	if phase == core.GestureBegan && e.selected >= 0 {
 		if box, ok := e.activeTransformBox(display); ok {
-			handle = box.hitTest(point, zoom, touch)
+			handle = box.hitTest(point, handleScale, touch)
 		}
 	}
 	e.panLayerAt(phase, handle, imgX, imgY)

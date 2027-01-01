@@ -42,7 +42,7 @@ type lightboxChrome struct {
 }
 
 func newLightboxChrome(cx *core.Scope, navigate func(bool)) *lightboxChrome {
-	return &lightboxChrome{zone: core.NewSignal(cx, lightboxAll), hide: newScopeTimer(cx), navigate: navigate}
+	return &lightboxChrome{cx: cx, zone: core.NewSignal(cx, lightboxAll), hide: newScopeTimer(cx), navigate: navigate}
 }
 
 func (c *lightboxChrome) visible(zone lightboxZone) bool {
@@ -221,7 +221,7 @@ func (v *lightboxViewport) prepareContextMenu(pos core.Point, disp imageDisplay,
 	unzoomed := v.unzoom(pos)
 	hit := -1
 	if e.selected >= 0 && e.selected < len(e.layers) {
-		if box, ok := e.activeTransformBox(disp); ok && box.hitTest(unzoomed, v.scale.GetUntracked(), touchInput(v.cx)) != handleNone {
+		if box, ok := e.activeTransformBox(disp); ok && box.hitTest(unzoomed, v.transformScaleFactor(), touchInput(v.cx)) != handleNone {
 			hit = e.selected
 		}
 	}
@@ -336,7 +336,7 @@ func (v *lightboxViewport) onPress(ev core.PressEvent, chrome *lightboxChrome, d
 		unzoomed := v.unzoom(ev.Position)
 		if e.selected >= 0 {
 			if box, ok := e.activeTransformBox(d); ok {
-				if h := box.hitTest(unzoomed, v.scale.GetUntracked(), ev.Pointer == core.PointerTouch || touchInput(v.cx)); h == handleRotate || h.isCorner() {
+				if h := box.hitTest(unzoomed, v.transformScaleFactor(), ev.Pointer == core.PointerTouch || touchInput(v.cx)); h == handleRotate || h.isCorner() {
 					return
 				}
 			}
@@ -383,7 +383,7 @@ func (v *lightboxViewport) onPan(ev core.PanEvent, display *core.Memo[imageDispl
 			point.X = ev.PagePosition.X - frame.Origin.X
 			point.Y = ev.PagePosition.Y - frame.Origin.Y
 		}
-		zoom := v.scale.GetUntracked()
+		handleScale := v.transformScaleFactor()
 		touch := ev.Pointer == core.PointerTouch || touchInput(v.cx)
 		disp := display.Get()
 		if ev.Phase == core.GestureBegan && ev.Translation != (core.Point{}) {
@@ -391,10 +391,10 @@ func (v *lightboxViewport) onPan(ev core.PanEvent, display *core.Memo[imageDispl
 			// is crossed, so hit-test handles at the actual press-down origin
 			// before advancing to the current pointer position.
 			start := core.Point{X: point.X - ev.Translation.X, Y: point.Y - ev.Translation.Y}
-			e.panWith(core.GestureBegan, v.unzoom(start), disp, zoom, touch)
-			e.panWith(core.GestureChanged, v.unzoom(point), disp, zoom, touch)
+			e.panWith(core.GestureBegan, v.unzoom(start), disp, handleScale, touch)
+			e.panWith(core.GestureChanged, v.unzoom(point), disp, handleScale, touch)
 		} else {
-			e.panWith(ev.Phase, v.unzoom(point), disp, zoom, touch)
+			e.panWith(ev.Phase, v.unzoom(point), disp, handleScale, touch)
 		}
 		v.editor.Set(e)
 		return
@@ -517,7 +517,7 @@ func (v *lightboxViewport) view(chrome *lightboxChrome, editText func(int), disp
 			}
 			e := v.editor.GetUntracked()
 			if box, ok := e.activeTransformBox(display.Get()); ok {
-				h := box.hitTest(v.unzoom(ev.Position), v.scale.GetUntracked(), false)
+				h := box.hitTest(v.unzoom(ev.Position), v.transformScaleFactor(), false)
 				if h == handleMove && e.cropping() && e.crop == e.pixels.Bounds() {
 					h = handleNone
 				}

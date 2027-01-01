@@ -16,8 +16,6 @@ import (
 )
 
 func TestTransformBoxCropHandlesAndMove(t *testing.T) {
-	resetUIScale(t)
-	setEffectiveUIScale(1)
 
 	e := newImageEditor(image.NewRGBA(image.Rect(0, 0, 200, 100)))
 	d := imageDisplay{
@@ -98,8 +96,6 @@ func TestTransformBoxCropHandlesAndMove(t *testing.T) {
 }
 
 func TestTransformBoxLayerResizeRotateAndBounds(t *testing.T) {
-	resetUIScale(t)
-	setEffectiveUIScale(1)
 
 	canvas := image.NewRGBA(image.Rect(0, 0, 200, 200))
 	e := newImageEditor(canvas)
@@ -193,8 +189,6 @@ func TestTransformHandleCursorsFollowRotation(t *testing.T) {
 }
 
 func TestTransformBoxRotateHandleRecoversPressOriginAfterMouseDragThreshold(t *testing.T) {
-	resetUIScale(t)
-	setEffectiveUIScale(1)
 
 	var v *lightboxViewport
 	var disp *core.Memo[imageDisplay]

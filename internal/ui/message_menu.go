@@ -344,7 +344,7 @@ func (a *App) adwMessageContextMenu(
 					BorderColor:  p.Border,
 					Color:        p.Text,
 					TextAlign:    core.TextAlignStart,
-					FontFamily:   a.effectiveUIFontFamilyOverride(),
+					FontFamily:   uiOverlayFontFamily(cx),
 					Gap:          uiPt(cx, 2),
 					Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(cx, 6)}, Blur: uiPt(cx, 18), Color: p.Shadow}},
 					Transition:   motionTransitionPopover(),
@@ -422,7 +422,7 @@ func (a *App) adwMessageContextMenu(
 							BorderWidth:  1,
 							BorderColor:  p.Border,
 							TextAlign:    core.TextAlignStart,
-							FontFamily:   a.effectiveUIFontFamilyOverride(),
+							FontFamily:   uiOverlayFontFamily(pickerCx),
 							Overflow:     core.Hidden,
 							Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(pickerCx, 6)}, Blur: uiPt(pickerCx, 18), Color: p.Shadow}},
 						}

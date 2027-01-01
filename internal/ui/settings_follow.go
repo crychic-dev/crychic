@@ -90,23 +90,14 @@ func onPrefChange[T comparable](cx *core.Scope, get func() T, apply func(T)) {
 func (a *App) savePrefs(change func(*config.Preferences)) {
 	next := a.prefsStore.Save(change)
 	if a.prefs != nil {
-		a.publishPrefs(next)
-	}
-}
-
-func (a *App) publishPrefs(next config.Preferences) {
-	changed := next.InterfaceScale != a.prefs.GetUntracked().InterfaceScale
-	a.prefs.Set(next)
-	if changed {
-		// The interface reads the scale as it builds, which the signal starts.
-		a.applyInterfaceScale(next.InterfaceScale, next.ChatMessageGroupGap)
+		a.prefs.Set(next)
 	}
 }
 
 // followPrefs shows preferences that settings.json or another part of the app
 // changes, and passes changes on to what lives outside the interface.
 func (a *App) followPrefs(cx *core.Scope) {
-	refresh := func() { a.postToRoot(func(*core.Scope) { a.publishPrefs(a.prefsStore.Get()) }) }
+	refresh := func() { a.postToRoot(func(*core.Scope) { a.prefs.Set(a.prefsStore.Get()) }) }
 	cx.Cleanup(a.prefsStore.Subscribe(func(config.Preferences) { refresh() }))
 	if a.overrides != nil {
 		// Where a setting comes from can change without its value.

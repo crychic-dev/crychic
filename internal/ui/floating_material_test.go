@@ -19,7 +19,6 @@ func checkFloatingGlass(t *testing.T, app *nsgotest.App, selector string) {
 }
 
 func TestFloatingVerticalBarBack(t *testing.T) {
-	resetUIScale(t)
 	placeBarBack(t, foldedBack)
 	env := duoEnv(core.VerticalBarTrailing)
 	a, app := newMobileFullScreenTestApp(t, env, duoFolded.Width, duoFolded.Height, seedBarTest)

@@ -13,14 +13,9 @@ import (
 	"crychic/internal/config/configtest"
 )
 
-func resetUIScale(t *testing.T) {
-	t.Cleanup(func() { setUIScale(config.DefaultInterfaceScale) })
-}
-
 func near(got, want core.Points) bool { return got > want-0.5 && got < want+0.5 }
 
 func TestInterfaceScaleControl(t *testing.T) {
-	resetUIScale(t)
 	dir := t.TempDir()
 	a := NewApp(config.Dirs{Config: dir}, configtest.PrefsStore(t, dir, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1024, 720), nsgotest.Environment(core.Environment{Locale: "en-US", OS: core.OSLinux, Idiom: core.IdiomDesktop}))
@@ -60,7 +55,6 @@ func TestInterfaceScaleControl(t *testing.T) {
 }
 
 func TestInterfaceScaleStartsAtSavedScale(t *testing.T) {
-	resetUIScale(t)
 	prefs := config.DefaultPreferences()
 	prefs.InterfaceScale = 120
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, prefs), loggedInStoreForI18nTest())
@@ -71,14 +65,12 @@ func TestInterfaceScaleStartsAtSavedScale(t *testing.T) {
 		t.Fatalf("scale at start = %v", uiScale(a.rootCx))
 	}
 	requireTexts(t, app, "120%")
-	setUIScale(100)
 	if got := app.Find("id:settings-interface-scale").Frame.Size.Height; !near(got, 48*1.2) {
 		t.Fatalf("row height %v, want %v", got, 48*1.2)
 	}
 }
 
 func TestInterfaceScaleKeepsDraftAndNarrowsLayout(t *testing.T) {
-	resetUIScale(t)
 	a, app, _, _, _ := newJumpBackTestApp(t, 2, 1200, 720, nil)
 	app.Type(composerEditorSel, "draft")
 	app.Advance(0)
@@ -141,23 +133,9 @@ func TestMobileBaseInterfaceScale(t *testing.T) {
 			}
 		})
 	}
-
-	if got := uiScaleForOS("android", 100); got != 1.1 {
-		t.Fatalf("android 100%% = %v, want 1.1", got)
-	}
-	if got := uiScaleForOS("ios", 100); got != 1.1 {
-		t.Fatalf("ios 100%% = %v, want 1.1", got)
-	}
-	if got := uiScaleForOS("android", 120); got != 1.1*1.2 {
-		t.Fatalf("android 120%% = %v, want %v", got, float32(1.1*1.2))
-	}
-	if got := uiScaleForOS("linux", 100); got != 1 {
-		t.Fatalf("linux 100%% = %v, want 1", got)
-	}
 }
 
 func TestMobileAdaptiveScaleInRoot(t *testing.T) {
-	resetUIScale(t)
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	env := core.Environment{OS: core.OSIOS, Idiom: core.IdiomPhone, Locale: "en-US"}
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(393, 852), nsgotest.Environment(env))
@@ -166,8 +144,8 @@ func TestMobileAdaptiveScaleInRoot(t *testing.T) {
 	if got := uiScale(a.rootCx); got != 1.1 {
 		t.Fatalf("ios phone 393x852 scale = %v, want 1.1", got)
 	}
-	if got := a.effectiveUIScale.GetUntracked(); got != 1.1 {
-		t.Fatalf("effectiveUIScale = %v, want 1.1", got)
+	if got := a.env.Scale(); got != 1.1 {
+		t.Fatalf("window scale = %v, want 1.1", got)
 	}
 
 	// Rotation keeps the same short edge and scale.

@@ -224,15 +224,6 @@ func (a *App) Root(cx *core.Scope) core.Node {
 		}
 		return lastWidth
 	})
-	a.verticalBar.init(cx)
-	a.effectiveUIScale = core.NewMemo(cx, func() float32 {
-		env := cx.Env()
-		scale := uiScaleForEnv(env.OS(), env.Idiom(), env.Window(), a.verticalBar.taken(), a.interfaceScalePct())
-		setEffectiveUIScale(scale)
-		return scale
-	})
-	setEffectiveUIScale(a.effectiveUIScale.GetUntracked())
-	cx.Cleanup(func() { setEffectiveUIScale(0) })
 	a.activePane = core.NewSignal(cx, paneRooms)
 	initialRightPane := ""
 	if prefs.ShowMembers {
@@ -298,10 +289,6 @@ func (a *App) Root(cx *core.Scope) core.Node {
 	})
 	a.toastLimit = core.NewSignal(cx, matrix.UserLimit{})
 	a.toastText = core.NewSignal(cx, "")
-	provideUIEnv(cx, uiEnv{
-		Roles:             a.roles,
-		OverlayFontFamily: a.effectiveUIFontFamilyOverride,
-	})
 	a.initCalls(cx)
 	a.initUpdates(cx)
 	a.followPrefs(cx)
@@ -425,15 +412,15 @@ func (a *App) Root(cx *core.Scope) core.Node {
 						Height:     core.Pct(100),
 						Background: bg,
 						Color:      p.Text,
-						FontFamily: a.effectiveUIFontFamily(),
-						FontSize:   core.Points(a.effectiveUIScale.Get()) * 14,
+						FontFamily: a.env.FontFamily(),
+						FontSize:   uiPt(cx, 14),
 					}
 				},
 				Children: []core.Node{
 					// A new interface scale builds everything again, since
 					// sizes are read once where the interface writes them.
 					core.Dynamic(func(cx *core.Scope) core.Node {
-						setEffectiveUIScale(a.effectiveUIScale.Get())
+						_ = uiScale(cx)
 						return core.Untracked(cx, func() core.Node { return a.rootContent(cx) })
 					}),
 				},

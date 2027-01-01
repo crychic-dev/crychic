@@ -13,7 +13,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/theme"
 )
 
 // appPrefs lets views track individual device settings instead of the full snapshot.
@@ -55,10 +54,6 @@ type appPrefs struct {
 	showProperties                   *core.Memo[bool]
 	keepIdentifiersInReports         *core.Memo[bool]
 	hideBackgroundAccountUnreadBadge *core.Memo[bool]
-
-	// The theme and window also affect these values.
-	shownRoles       *core.Memo[theme.Roles]
-	effectiveUIScale *core.Memo[float32]
 }
 
 // SetOverrides gives the App the settings.json reader whose settings it

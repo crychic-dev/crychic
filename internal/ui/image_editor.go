@@ -1103,16 +1103,16 @@ func (e *imageEditor) pan(phase core.GesturePhase, point core.Point, display ima
 	e.panWith(phase, point, display, 1, false)
 }
 
-func (e *imageEditor) panWith(phase core.GesturePhase, point core.Point, display imageDisplay, zoom float32, touch bool) {
+func (e *imageEditor) panWith(phase core.GesturePhase, point core.Point, display imageDisplay, handleScale float32, touch bool) {
 	if display.frame.Size.Width <= 0 || display.frame.Size.Height <= 0 {
 		return
 	}
 	if e.tool == editorToolLayer {
-		e.panLayerTransform(phase, point, display, zoom, touch)
+		e.panLayerTransform(phase, point, display, handleScale, touch)
 		return
 	}
 	if e.tool == editorToolCrop {
-		e.panCrop(phase, point, display, zoom, touch)
+		e.panCrop(phase, point, display, handleScale, touch)
 		return
 	}
 	at := display.imagePoint(point, false)

@@ -145,7 +145,7 @@ func (a *App) callParticipantsPopover(cx *core.Scope, roomID func() id.RoomID, t
 				BorderWidth:  1,
 				BorderColor:  p.Border,
 				Color:        p.Text,
-				FontFamily:   a.effectiveUIFontFamilyOverride(),
+				FontFamily:   uiOverlayFontFamily(cx),
 				Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(cx, 6)}, Blur: uiPt(cx, 18), Color: p.Shadow}},
 				Transition:   motionTransitionPopover(),
 			}

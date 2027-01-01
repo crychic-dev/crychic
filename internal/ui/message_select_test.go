@@ -455,7 +455,7 @@ func newSelectionBarTestApp(t *testing.T, scale int, fontScale float32) (*App, *
 
 func newMediaSelectionTestApp(t *testing.T, width core.Points, msgType string, scale int, fontScale float32) (*App, *nsgotest.App) {
 	t.Helper()
-	resetUIScale(t)
+
 	const rid = id.RoomID("!selection:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {

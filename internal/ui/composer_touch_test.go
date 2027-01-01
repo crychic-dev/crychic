@@ -52,7 +52,7 @@ func TestComposerButtonFrames(t *testing.T) {
 		{"desktop", core.OSLinux, 1024, 32, 100, 100, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			resetUIScale(t)
+
 			env := core.Environment{OS: tc.os, Idiom: core.IdiomPhone, Locale: "en-US"}
 			if tc.os == core.OSLinux {
 				env.Idiom = core.IdiomDesktop
@@ -141,7 +141,6 @@ func TestComposerButtonFrames(t *testing.T) {
 }
 
 func TestComposerTouchStackKeepsSelection(t *testing.T) {
-	resetUIScale(t)
 	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US"}
 	a, app := newEmojiPanelTestApp(t, env, 320, 720)
 	a.setChatTextScale(150)

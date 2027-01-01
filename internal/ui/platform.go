@@ -16,7 +16,7 @@ func (a *App) bindTitleBar(cx *core.Scope) {
 		if !a.workspaceShown() || a.addingAccount.Get() || a.isSinglePane() {
 			return 0
 		}
-		return core.Points(a.effectiveUIScale.Get())
+		return core.Points(uiScale(cx))
 	})
 	cx.Effect(func() {
 		if factor := scale.Get(); factor > 0 {

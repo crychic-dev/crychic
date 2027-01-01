@@ -183,7 +183,7 @@ func (a *App) callNoticesButton(cx *core.Scope, testID string) core.Node {
 						BorderWidth:  1,
 						BorderColor:  p.Border,
 						Color:        p.Text,
-						FontFamily:   a.effectiveUIFontFamilyOverride(),
+						FontFamily:   uiOverlayFontFamily(cx),
 						Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(cx, 6)}, Blur: uiPt(cx, 18), Color: p.Shadow}},
 						Transition:   motionTransitionPopover(),
 					}

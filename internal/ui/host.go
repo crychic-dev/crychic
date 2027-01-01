@@ -722,15 +722,6 @@ func (a *App) setInterfaceScale(pct int) {
 	a.savePrefs(func(p *config.Preferences) { p.InterfaceScale = config.NormalizeInterfaceScale(pct) })
 }
 
-func (a *App) applyInterfaceScale(pct, groupGap int) {
-	if a.effectiveUIScale != nil {
-		setEffectiveUIScale(a.effectiveUIScale.GetUntracked())
-	} else {
-		setUIScale(pct)
-	}
-	_ = groupGap
-}
-
 func (a *App) chatTextPt(base core.Points) core.Points { return scalePt(base, a.chatTextScaleFactor()) }
 
 func (a *App) chatTextScalePct() int {

@@ -30,8 +30,7 @@ func coreAppearance(mode config.AppearanceMode) core.Appearance {
 
 func (a *App) initThemeSignals(cx *core.Scope) {
 	a.schemes = core.NewSignalFunc(cx, a.loadSchemes(), nil)
-	a.shownRoles = core.NewMemo(cx, func() theme.Roles { return theme.Derive(a.variant(cx, a.isDark(cx)), a.look(cx)) })
-	cx.Effect(func() { cx.SetTheme(BuildThemeFor(a.variant(cx, false), a.variant(cx, true), a.look(cx))) })
+	a.env = a.bindUIEnv(cx, &a.verticalBar)
 }
 
 // look is what besides the scheme decides the app's colors: the user's
@@ -41,13 +40,10 @@ func (a *App) look(cx *core.Scope) theme.Look {
 	if a.contrast != nil {
 		l.Contrast, l.Accent = a.contrast.Get(), a.accentColor.Get()
 	}
-	a.scopeMu.RLock()
-	rcx := a.rootCx
-	a.scopeMu.RUnlock()
-	if rcx != nil {
-		l.HighContrast = rcx.Env().IncreaseContrast()
+	if cx != nil {
+		l.HighContrast = cx.Env().IncreaseContrast()
 		if l.Accent == config.AccentSystem {
-			l.SystemAccent = rcx.Env().AccentColor()
+			l.SystemAccent = cx.Env().AccentColor()
 		}
 	}
 	return l
@@ -60,11 +56,8 @@ func (a *App) activeSchemes(cx *core.Scope) theme.Registry {
 	if a.schemes != nil {
 		reg = a.schemes.Get()
 	}
-	a.scopeMu.RLock()
-	rcx := a.rootCx
-	a.scopeMu.RUnlock()
-	if rcx != nil && rcx.Env().OS() == core.OSAndroid {
-		if dc, ok := rcx.Env().DynamicColors(); ok {
+	if cx != nil && cx.Env().OS() == core.OSAndroid {
+		if dc, ok := cx.Env().DynamicColors(); ok {
 			return reg.WithDynamic(dc)
 		}
 	}
@@ -93,18 +86,15 @@ func (a *App) isDark(cx *core.Scope) bool {
 			return true
 		}
 	}
-	a.scopeMu.RLock()
-	rcx := a.rootCx
-	a.scopeMu.RUnlock()
-	if rcx != nil {
-		return rcx.Dark()
+	if cx != nil {
+		return cx.Dark()
 	}
 	return true
 }
 
 func (a *App) roles() theme.Roles {
-	if a.shownRoles != nil {
-		return a.shownRoles.Get()
+	if a.env.Roles != nil {
+		return a.env.Roles()
 	}
 	cx := a.chatRootScope()
 	return RolesFor(a.variant(cx, a.isDark(cx)), a.look(cx))

@@ -343,7 +343,7 @@ func (a *App) callStatsButton(cx *core.Scope, placement core.Placement, align co
 				BorderWidth:  1,
 				BorderColor:  p.Border,
 				Color:        p.Text,
-				FontFamily:   a.effectiveUIFontFamilyOverride(),
+				FontFamily:   uiOverlayFontFamily(cx),
 				Overflow:     core.Hidden,
 				Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(cx, 6)}, Blur: uiPt(cx, 18), Color: p.Shadow}},
 				Transition:   motionTransitionPopover(),

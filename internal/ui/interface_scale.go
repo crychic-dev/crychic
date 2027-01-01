@@ -5,8 +5,6 @@ package ui
 
 import (
 	"math"
-	"runtime"
-	"sync/atomic"
 
 	"github.com/nsgo-dev/nsgo/core"
 
@@ -24,11 +22,6 @@ const (
 	// stay legible without clipping.
 	chromeMaxFontScale float32 = 1.35
 )
-
-// interfaceScaleBits holds the interface scale factor as float32 bits; zero
-// stands for the platform's 100% scale. NSGo scales nothing itself, so every
-// size the interface writes down passes through uiPt.
-var interfaceScaleBits atomic.Uint32
 
 // baseUIScaleForEnv returns the default 100% interface scale for a device's
 // form factor and usable window size. Phones on Android and iOS use 1.1x at
@@ -63,43 +56,27 @@ func uiScaleForEnv(os core.OS, idiom core.Idiom, window core.Size, barTaken core
 	return baseUIScaleForEnv(os, idiom, window, barTaken) * float32(config.NormalizeInterfaceScale(pct)) / 100
 }
 
-func uiScaleForOS(goos string, pct int) float32 {
-	var os core.OS
-	switch goos {
-	case "android":
-		os = core.OSAndroid
-	case "ios":
-		os = core.OSIOS
+func uiScale(cx *core.Scope) float32 {
+	if scale := uiEnvFor(cx).Scale; scale != nil {
+		return scale()
 	}
-	return uiScaleForEnv(os, core.IdiomPhone, core.Size{}, 0, pct)
+	if cx == nil {
+		return 1
+	}
+	env := cx.Env()
+	return baseUIScaleForEnv(env.OS(), env.Idiom(), env.Window(), 0)
 }
 
-// uiScale returns the interface scale factor, 1 at 100% on desktop/tablet and
-// up to 1.1 at 100% on phones.
-func uiScale(_ *core.Scope) float32 {
-	if b := interfaceScaleBits.Load(); b != 0 {
-		return math.Float32frombits(b)
-	}
-	return uiScaleForOS(runtime.GOOS, config.DefaultInterfaceScale)
-}
-
-// uiPt scales a size the interface writes down by the interface scale.
-func uiPt(_ *core.Scope, v core.Points) core.Points { return v * core.Points(uiScale(nil)) }
-
-func (a *App) uiScale() float32 { return uiScale(nil) }
-
-func (a *App) uiPt(v core.Points) core.Points { return uiPt(nil, v) }
+func uiPt(cx *core.Scope, v core.Points) core.Points { return scalePt(v, uiScale(cx)) }
 
 func scalePt(base core.Points, factor float32) core.Points { return base * core.Points(factor) }
 
-func setEffectiveUIScale(scale float32) {
-	if scale <= 0 {
-		interfaceScaleBits.Store(0)
-		return
+// Shell helpers without a widget scope use their own window's environment.
+func (a *App) uiScale() float32 {
+	if a.env.Scale != nil {
+		return a.env.Scale()
 	}
-	interfaceScaleBits.Store(math.Float32bits(scale))
+	return uiScale(a.chatRootScope())
 }
 
-func setUIScale(pct int) {
-	setEffectiveUIScale(uiScaleForOS(runtime.GOOS, pct))
-}
+func (a *App) uiPt(v core.Points) core.Points { return scalePt(v, a.uiScale()) }

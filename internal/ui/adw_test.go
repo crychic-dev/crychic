@@ -204,7 +204,7 @@ func TestAdwButtonsFaceFillsBounds(t *testing.T) {
 func TestPasswordRevealKeepsTheField(t *testing.T) {
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), state.NewStore())
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-		a.shownRoles = core.NewMemo(cx, func() theme.Roles { return theme.Roles{} })
+		a.env.Roles = func() theme.Roles { return theme.Roles{} }
 		a.modalState = newModalState(cx)
 		return core.View{TestID: "row", Children: []core.Node{
 			a.adwEntryRowFunc(cx, func() string { return "Password" }, nil, core.NewSignal(cx, ""), true, func() {}),
