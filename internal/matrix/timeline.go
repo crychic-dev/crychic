@@ -32,8 +32,7 @@ type timeline struct {
 	focused       map[focusedPaginateKey]bool
 	replyFetching map[id.EventID]bool
 	replyMisses   map[id.EventID]bool
-	// sentReceipts holds the last receipt sent per room, thread and type.
-	sentReceipts map[receiptKey]id.EventID
+	receipts      map[receiptKey]*receiptStream
 
 	// search, prune and saves have locks of their own. Clearing history holds
 	// prune.mutMu around everything it does, so mu is only taken inside it.
@@ -55,7 +54,7 @@ func (t *timeline) lock() {
 	t.focused = make(map[focusedPaginateKey]bool)
 	t.replyFetching = make(map[id.EventID]bool)
 	t.replyMisses = make(map[id.EventID]bool)
-	t.sentReceipts = make(map[receiptKey]id.EventID)
+	t.receipts = make(map[receiptKey]*receiptStream)
 }
 
 func (t *timeline) event(rowID database.EventRowID) *database.Event {
@@ -118,6 +117,11 @@ func (t *timeline) remapRanks(roomID id.RoomID, rankMap map[int64]int64) {
 	t.lock()
 	defer t.mu.Unlock()
 	t.events.remapRoomRanks(roomID, rankMap)
+	for k, stream := range t.receipts {
+		if k.room == roomID {
+			stream.remapRanks(rankMap)
+		}
+	}
 }
 
 func (t *timeline) markRedacted(eventID, redactionID id.EventID) {
@@ -179,9 +183,9 @@ func (t *timeline) forget(roomID id.RoomID) {
 	t.lock()
 	defer t.mu.Unlock()
 	t.events.removeRoom(roomID)
-	for key := range t.sentReceipts {
+	for key, stream := range t.receipts {
 		if key.room == roomID {
-			delete(t.sentReceipts, key)
+			t.forgetReceiptsLocked(key, stream)
 		}
 	}
 }
@@ -211,8 +215,8 @@ func (t *timeline) removeEvents(rooms []id.RoomID) {
 	}
 }
 
-// clear drops everything but the running requests' turns, which their owners
-// give back.
+// A sync reset drops cached history but leaves running pagination turns
+// and the account's outbound receipts in order.
 func (t *timeline) clear() {
 	t.lock()
 	defer t.mu.Unlock()
@@ -222,7 +226,6 @@ func (t *timeline) clear() {
 	t.events.Clear()
 	clear(t.replyFetching)
 	clear(t.replyMisses)
-	clear(t.sentReceipts)
 }
 
 type paginationWaiter struct {
@@ -342,26 +345,4 @@ func (t *timeline) missReply(eventID id.EventID) {
 		clear(t.replyMisses)
 	}
 	t.replyMisses[eventID] = true
-}
-
-// claimReceipt records that the receipt for eventID is sent as key, and
-// reports whether it was not the last one sent.
-func (t *timeline) claimReceipt(key receiptKey, eventID id.EventID) bool {
-	t.lock()
-	defer t.mu.Unlock()
-	if t.sentReceipts[key] == eventID {
-		return false
-	}
-	t.sentReceipts[key] = eventID
-	return true
-}
-
-// dropReceipt undoes claimReceipt after sending failed, unless a newer
-// receipt was sent since.
-func (t *timeline) dropReceipt(key receiptKey, eventID id.EventID) {
-	t.lock()
-	defer t.mu.Unlock()
-	if t.sentReceipts[key] == eventID {
-		delete(t.sentReceipts, key)
-	}
 }

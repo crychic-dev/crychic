@@ -288,7 +288,20 @@ func (s *Service) latestRoomEvent(ctx context.Context, roomID id.RoomID) (roomRe
 // remains unread.
 func (s *Service) sendRoomRead(ctx context.Context, target roomReadTarget) roomReadOutcome {
 	typ := s.readReceiptType()
-	receiptOK, markedUnreadOK, err := s.client.MarkRoomReadState(ctx, target.roomID, target.event.id, typ, target.markedUnread)
+	var err error
+	if target.event.id != "" {
+		key := receiptKey{room: target.roomID, typ: typ}
+		job := s.timeline.queueReceipt(key, target.event, func() error {
+			_, _, sendErr := s.client.MarkRoomReadState(ctx, target.roomID, target.event.id, typ, false)
+			return sendErr
+		})
+		err = job.wait(ctx)
+	}
+	receiptOK := err == nil
+	if receiptOK && target.markedUnread {
+		_, _, err = s.client.MarkRoomReadState(ctx, target.roomID, "", typ, true)
+	}
+	markedUnreadOK := err == nil
 	if err != nil {
 		if !receiptOK {
 			s.log.Warn().Err(err).Stringer("room_id", target.roomID).Msg("Failed to mark a room read")

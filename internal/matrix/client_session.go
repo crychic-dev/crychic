@@ -414,6 +414,7 @@ func (s *Service) loadInitialFromDB(ctx context.Context) {
 // Stop gracefully flushes pending read positions, stops sync loops, and closes the database.
 func (s *Service) Stop() {
 	s.stopped.Store(true)
+	s.timeline.discardReceipts()
 	s.unsubscribePrefs()
 	s.FlushReadPositions()
 	s.scheduled.stop()

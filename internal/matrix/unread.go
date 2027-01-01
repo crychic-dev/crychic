@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"crychic/internal/hicli/database"
+	"go.mau.fi/util/jsontime"
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
@@ -441,12 +442,6 @@ func (s *Service) threadedReceipts() bool {
 		s.client.Client.SpecVersions.ContainsGreaterOrEqual(mautrix.SpecV14)
 }
 
-type receiptKey struct {
-	room   id.RoomID
-	thread string
-	typ    event.ReceiptType
-}
-
 // sendReceipt sends the user's read receipt for eventID in threadID ("" for
 // an unthreaded receipt) in the background. Re-entering a read room would
 // otherwise resend the same receipt every time, so a repeat is skipped.
@@ -457,16 +452,82 @@ func (s *Service) sendReceipt(ctx context.Context, roomID id.RoomID, eventID id.
 	if s.store != nil && s.store.IsLeftRoom(roomID) {
 		return
 	}
-	key := receiptKey{roomID, threadID, s.readReceiptType()}
-	if !s.timeline.claimReceipt(key, eventID) {
-		return
+	target := roomReadEvent{id: eventID}
+	if s.store != nil {
+		s.store.WithRLock(func(st *state.Store) {
+			msgs := st.Timelines[roomID]
+			if threadID != "" && threadID != string(event.ReadReceiptThreadMain) {
+				msgs = nil
+				if tt := st.ThreadTimelines[roomID][id.EventID(threadID)]; tt != nil {
+					msgs = tt.Messages
+				}
+			}
+			if i := state.MessageIndexInSlice(msgs, eventID); i >= 0 {
+				target.timestamp = msgs[i].Timestamp
+				target.pos = database.TimelinePos{Rank: msgs[i].TimelinePos.Rank, Seq: msgs[i].TimelinePos.Seq}
+			}
+		})
 	}
-	go func() {
-		if err := s.client.MarkRead(ctx, roomID, eventID, key.typ, threadID); err != nil {
-			s.log.Warn().Err(err).Stringer("room_id", roomID).Msg("Failed to send read receipt")
-			s.timeline.dropReceipt(key, eventID)
+	s.enqueueReadReceipt(ctx, roomID, target, threadID)
+}
+
+func (s *Service) enqueueReadReceipt(ctx context.Context, roomID id.RoomID, target roomReadEvent, threadID string) {
+	key := receiptKey{roomID, threadID, s.readReceiptType()}
+	client := s.client
+	s.timeline.queueReceipt(key, target, func() error {
+		send := func() error { return client.MarkRead(ctx, roomID, target.id, key.typ, threadID) }
+		if threadID != "" && threadID != string(event.ReadReceiptThreadMain) {
+			err := sendThreadReceipt(ctx, client.DB, client.Client.UserID, key, target.id, send)
+			if err != nil {
+				s.log.Warn().Err(err).Stringer("room_id", roomID).Msg("Failed to mark thread read")
+			} else if s.store != nil && s.sqlDB != nil {
+				s.refreshUnreadCounts(ctx, []id.RoomID{roomID})
+				s.notify()
+			}
+			return err
 		}
-	}()
+		err := send()
+		if err != nil {
+			s.log.Warn().Err(err).Stringer("room_id", roomID).Msg("Failed to send read receipt")
+		}
+		return err
+	})
+}
+
+// A reopened thread can start behind our last receipt. Compare the current
+// database order again after the request, since sync may have advanced it.
+func sendThreadReceipt(ctx context.Context, db *database.Database, self id.UserID, key receiptKey, target id.EventID, send func() error) error {
+	covered := func(ctx context.Context) (bool, error) {
+		var read bool
+		err := db.QueryRow(ctx, `SELECT EXISTS (
+			SELECT 1 FROM receipt rc
+			JOIN event prev ON prev.room_id = rc.room_id AND prev.event_id = rc.event_id
+			JOIN event next ON next.room_id = rc.room_id AND next.event_id = ?
+			LEFT JOIN timeline_item p ON p.event_rowid = prev.rowid
+			LEFT JOIN timeline_chunk pc ON pc.id = p.chunk_id
+			LEFT JOIN timeline_item n ON n.event_rowid = next.rowid
+			LEFT JOIN timeline_chunk nc ON nc.id = n.chunk_id
+			WHERE rc.room_id = ? AND rc.user_id = ? AND rc.thread_id = ? AND rc.receipt_type = ?
+			AND (rc.event_id = next.event_id OR COALESCE(
+				(pc.sort_rank, p.seq) >= (nc.sort_rank, n.seq), prev.timestamp > next.timestamp))
+		)`, target, key.room, self, key.thread, key.typ).Scan(&read)
+		return read, err
+	}
+	if read, err := covered(ctx); err != nil || read {
+		return err
+	}
+	if err := send(); err != nil {
+		return err
+	}
+	return db.DoTxn(ctx, nil, func(ctx context.Context) error {
+		if read, err := covered(ctx); err != nil || read {
+			return err
+		}
+		return db.Receipt.Put(ctx, &database.Receipt{
+			RoomID: key.room, UserID: self, ThreadID: event.ThreadID(key.thread), ReceiptType: key.typ,
+			EventID: target, Timestamp: jsontime.UnixMilliNow(),
+		})
+	})
 }
 
 // MarkThreadRead sends a read receipt for eventID in the thread at root.
@@ -502,19 +563,23 @@ func (s *Service) MarkThreadFullyRead(ctx context.Context, roomID id.RoomID, roo
 	if s.sqlDB == nil || !s.threadedReceipts() {
 		return
 	}
-	var evtID string
-	err := s.sqlDB.QueryRowContext(ctx, `SELECT e.event_id
+	var target roomReadEvent
+	var ts int64
+	err := s.sqlDB.QueryRowContext(ctx, `SELECT e.event_id, e.timestamp, c.sort_rank, ti.seq
 		FROM timeline_chunk c
 		CROSS JOIN timeline_item ti ON ti.chunk_id = c.id
 		JOIN event e ON e.rowid = ti.event_rowid
 		WHERE c.room_id = ? AND c.kind = 0 AND e.relation_type = 'm.thread' AND e.relates_to = ?
 			AND e.event_id NOT LIKE '~%'
-		ORDER BY c.sort_rank DESC, ti.seq DESC LIMIT 1`, roomID, root).Scan(&evtID)
+		ORDER BY c.sort_rank DESC, ti.seq DESC LIMIT 1`, roomID, root).Scan(&target.id, &ts, &target.pos.Rank, &target.pos.Seq)
 	if err != nil {
 		if !errors.Is(err, sql.ErrNoRows) {
 			s.log.Warn().Err(err).Stringer("room_id", roomID).Msg("Failed to find the newest thread reply")
 		}
 		return
 	}
-	s.sendReceipt(ctx, roomID, id.EventID(evtID), string(root))
+	target.timestamp = time.UnixMilli(ts)
+	if s.client.IsLoggedIn() && !s.store.IsLeftRoom(roomID) {
+		s.enqueueReadReceipt(ctx, roomID, target, string(root))
+	}
 }

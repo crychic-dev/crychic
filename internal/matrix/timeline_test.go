@@ -60,7 +60,10 @@ func TestSyncUnloadsResetAndLeftRooms(t *testing.T) {
 			st.Rooms[rid] = &state.Room{ID: rid}
 			cacheTestEvent(svc, database.EventRowID(i+1), &database.Event{RowID: database.EventRowID(i + 1), RoomID: rid, ID: id.EventID("$" + rid)})
 			svc.timeline.open(rid, nil)
-			svc.timeline.claimReceipt(receiptKey{room: rid}, "$read")
+			job := svc.timeline.queueReceipt(receiptKey{room: rid}, roomReadEvent{id: "$read"}, func() error { return nil })
+			if err := job.wait(t.Context()); err != nil {
+				t.Fatal(err)
+			}
 		}
 	})
 	svc.applySyncComplete(&jsoncmd.SyncComplete{
@@ -79,7 +82,8 @@ func TestSyncUnloadsResetAndLeftRooms(t *testing.T) {
 			t.Errorf("%s event cached = %v, want %v", tc.room, got, tc.cached)
 		}
 		// A room whose events stay keeps its receipts, so none is sent twice.
-		if resend := svc.timeline.claimReceipt(receiptKey{room: tc.room}, "$read"); resend == tc.cached {
+		job := svc.timeline.queueReceipt(receiptKey{room: tc.room}, roomReadEvent{id: "$read"}, func() error { return nil })
+		if resend := job != nil; resend == tc.cached {
 			t.Errorf("%s sends its receipt again = %v, want %v", tc.room, resend, !tc.cached)
 		}
 	}
@@ -210,25 +214,5 @@ func TestTimelineClaimsRepliesOnce(t *testing.T) {
 	}
 	if got := tl.claimReplies([]id.EventID{"$a"}); len(got) != 1 {
 		t.Error("missing replies are kept without bound")
-	}
-}
-
-func TestTimelineReceiptsSentOnce(t *testing.T) {
-	t.Parallel()
-	var tl timeline
-	key := receiptKey{room: "!a:x", typ: event.ReceiptTypeRead}
-	if !tl.claimReceipt(key, "$1") || tl.claimReceipt(key, "$1") {
-		t.Fatal("receipt sent twice")
-	}
-	if !tl.claimReceipt(key, "$2") {
-		t.Fatal("newer receipt not sent")
-	}
-	tl.dropReceipt(key, "$1")
-	if tl.claimReceipt(key, "$2") {
-		t.Error("a late failure dropped the newer receipt")
-	}
-	tl.dropReceipt(key, "$2")
-	if !tl.claimReceipt(key, "$2") {
-		t.Error("failed receipt not sent again")
 	}
 }
