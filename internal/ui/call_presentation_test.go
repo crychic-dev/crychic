@@ -52,6 +52,11 @@ type desktopCallTest struct {
 func desktopCall(t *testing.T) *desktopCallTest {
 	t.Helper()
 	a, app, _, _ := desktopChats(t, core.OSLinux)
+	return presentationCall(t, a, app)
+}
+
+func presentationCall(t *testing.T, a *App, app *nsgotest.App) *desktopCallTest {
+	t.Helper()
 	m := &presentationMedia{muted: make(chan uint64, 1), left: make(chan uint64, 1), frame: image.NewRGBA(image.Rect(0, 0, 8, 4)), changed: make(chan struct{}, 1)}
 	h := &desktopCallTest{a, app, app.Surface("index:0"), m}
 	h.post(func() {

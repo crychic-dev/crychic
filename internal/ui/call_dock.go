@@ -38,7 +38,7 @@ func (a *App) callBar(cx *core.Scope, layoutScope *core.Ref) core.Node {
 		Then: a.callContent(func(cx *core.Scope) core.Node {
 			return core.Show{
 				When: func() bool {
-					return a.isSinglePane() || a.presentation.externalStage()
+					return a.usesInAppPiP() || a.presentation.externalStage()
 				},
 				Then: func(cx *core.Scope) core.Node { return a.compactCallStrip(cx, failed) },
 				Else: func(cx *core.Scope) core.Node { return a.sidebarCallDock(cx, failed) },

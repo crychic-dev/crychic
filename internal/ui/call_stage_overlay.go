@@ -25,7 +25,11 @@ func newCallStageOverlay(cx *core.Scope, floating func() bool) *callStageOverlay
 	o.held = core.NewMemo(cx, func() bool {
 		return !floating() || o.hovered.Get() || o.touching.Get() || o.focused.Get() || o.menuOpen.Get() || cx.Env().ScreenReader()
 	})
-	cx.Effect(o.show)
+	cx.Effect(func() {
+		if o.held.Get() || o.visible.GetUntracked() {
+			o.show()
+		}
+	})
 	return o
 }
 

@@ -646,6 +646,7 @@ func (a *App) workspaceView(cx *core.Scope) core.Node {
 	stage := core.NewHolder(cx, a.roomCallStage)
 	workspaceStage.Provide(cx, stage)
 	insets := core.InsetsFunc(cx)
+	roomList := new(core.Ref)
 	leftShellHolder := core.NewHolder(cx, func(cx *core.Scope) core.Node {
 		if a.detachedChat() {
 			return nil
@@ -676,6 +677,7 @@ func (a *App) workspaceView(cx *core.Scope) core.Node {
 			},
 			Children: []core.Node{
 				core.View{
+					Ref: roomList,
 					Style: core.Style{
 						FlexGrow:  1,
 						Direction: core.Row,
@@ -926,13 +928,17 @@ func (a *App) workspaceView(cx *core.Scope) core.Node {
 			}
 		},
 	}
-	return core.Show{
+	workspace := core.Show{
 		When: func() bool { return a.geometry().posture != flat },
 		Then: func(cx *core.Scope) core.Node {
 			return a.foldedWorkspace(cx, leftShellHolder, mainPaneHolder, secondary, stage, conversation)
 		},
 		Else: func(*core.Scope) core.Node { return ordinary },
 	}
+	if a.detachedChat() {
+		return workspace
+	}
+	return core.Group{workspace, a.callPiP(roomList)}
 }
 
 // rightSidebar renders Members, Attachments, Threads, or Emoji inline on wide windows.

@@ -22,6 +22,7 @@ const (
 	sidebarDock
 	detachedStage
 	floatingPiP
+	inAppPiP
 )
 
 type shareProtection uint8
@@ -61,6 +62,8 @@ type CallPresentationCoordinator struct {
 	media                     callMediaControls
 	target                    *core.Memo[callVideoTarget]
 	mainMounted, minimized    *core.Signal[bool]
+	inAppDismissed            *core.Signal[bool]
+	inAppCorner               callPiPCorner
 	detached, pip             *core.Signal[*desktop.Window]
 	share                     *desktop.Window
 	instance                  uint64
@@ -78,7 +81,8 @@ func (a *App) initCallPresentation(cx *core.Scope) {
 	p := &CallPresentationCoordinator{
 		app: a, media: a.calls,
 		mainMounted: core.NewSignal(cx, false), minimized: core.NewSignal(cx, false),
-		detached: core.NewSignal[*desktop.Window](cx, nil), pip: core.NewSignal[*desktop.Window](cx, nil),
+		inAppDismissed: core.NewSignal(cx, false),
+		detached:       core.NewSignal[*desktop.Window](cx, nil), pip: core.NewSignal[*desktop.Window](cx, nil),
 		canDock: desktop.CanDockPanels, videos: make(map[callStreamKey]*callVideoBinding),
 		subscribe: func(key callStreamKey, d rtc.VideoDemand) callVideoWatch {
 			if watch := a.calls.WatchVideo(key.instance, key.ID, "presentation", d); watch != nil {
@@ -98,6 +102,14 @@ func (a *App) initCallPresentation(cx *core.Scope) {
 
 func (p *CallPresentationCoordinator) bindMain(cx *core.Scope) {
 	cx.Effect(func() { p.minimized.Set(desktop.Minimized(cx)) })
+	// A collapsed stage can stay collapsed across room switches. Returning
+	// to the room or reopening the stage starts a new dismissal cycle.
+	type navigation struct{ here, collapsed bool }
+	core.Watch(cx, func() navigation {
+		a := p.app.activeConversation()
+		here := a.activePane.Get() == paneChat && a.selectedInvite.Get() == "" && a.inCallHere(a.selectedRoom.Get())
+		return navigation{here, a.callStage.Get() == callStageCollapsed}
+	}, func(navigation) { p.inAppDismissed.Set(false) })
 	p.mainMounted.Set(true)
 	cx.Cleanup(func() { p.mainMounted.Set(false) })
 }
@@ -129,10 +141,16 @@ func (p *CallPresentationCoordinator) videoTarget() callVideoTarget {
 	if a.stagePane() != nil && (!a.isSinglePane() || a.activePane.Get() == paneChat) {
 		return embeddedStage
 	}
-	if !a.isSinglePane() && a.callPrimaryStream.Get().ID != "" {
+	if a.callPrimaryStream.Get().ID == "" {
+		return noCallVideo
+	}
+	if !a.usesInAppPiP() {
 		return sidebarDock
 	}
-	return noCallVideo
+	if p.inAppDismissed.Get() {
+		return noCallVideo
+	}
+	return inAppPiP
 }
 
 type presentationState struct {
@@ -148,6 +166,8 @@ func (p *CallPresentationCoordinator) sync(s presentationState) {
 			}
 		}
 		p.instance = s.instance
+		p.inAppCorner = callPiPCorner{}
+		p.inAppDismissed.Set(false)
 		p.protection = unshared
 		p.pipDismissed, p.shareHidden = false, false
 		p.closePiP()
