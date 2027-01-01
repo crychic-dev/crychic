@@ -378,11 +378,10 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 		return openedForAdd || (a.addingAccount != nil && a.addingAccount.Get())
 	}
 
-	isVerifying := func() bool {
+	// Back handling reads this on every commit, so it must not see a sign-in
+	// the store has not announced yet.
+	loggedIn := core.NewMemo(cx, func() bool {
 		a.observeAccountState()
-		if a.loginSessionErr.Get() != nil {
-			return false
-		}
 		st := a.authStore()
 		if st == nil {
 			return false
@@ -390,7 +389,8 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 		var loggedIn bool
 		st.WithRLock(func(s *state.Store) { loggedIn = s.Account.LoggedIn })
 		return loggedIn
-	}
+	})
+	isVerifying := func() bool { return a.loginSessionErr.Get() == nil && loggedIn.Get() }
 
 	leaveRegistration := func() {
 		stopLoginWait()

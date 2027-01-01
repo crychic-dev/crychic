@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"crychic/internal/matrix"
+	"crychic/internal/state"
 )
 
 func loginTokenTestFake(info matrix.LoginInfo, tokenFn func(context.Context, *matrix.LoginInfo, string) error) *fakeLoginAuth {
@@ -19,6 +20,20 @@ func loginTokenTestFake(info matrix.LoginInfo, tokenFn func(context.Context, *ma
 			return &i, nil
 		},
 		tokenFn: tokenFn,
+	}
+}
+
+// The sign-in goroutine writes the store before it notifies the UI.
+func TestLoginBackIgnoresUnpublishedSignIn(t *testing.T) {
+	fake := loginTokenTestFake(matrix.LoginInfo{
+		HomeserverURL: "https://hs.example.org", ServerName: "hs.example.org", SupportsPassword: true,
+	}, nil)
+	a, app := newLoginRegisterTestApp(t, fake, "en-US", 320)
+	advanceToLoginStep2(t, app, "matrix.org", "Log in to hs.example.org")
+	a.store.WithLock(func(s *state.Store) { s.Account.LoggedIn = true })
+	app.Back()
+	if !app.Exists("text:matrix.org") {
+		t.Fatalf("back did not return to the homeserver step: %q", app.Texts())
 	}
 }
 
