@@ -449,3 +449,159 @@ func TestSearchTimeZones(t *testing.T) {
 		t.Fatalf("SearchTimeZones(Not/Valid) = %+v, want nil", got)
 	}
 }
+
+func TestTimeZoneAliasesRegionsAndEasterEggs(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 1, 15, 12, 0, 0, 0, time.UTC)
+
+	// Every alias target and popular zone must be canonical and valid.
+	cat := tzCatalog()
+	for _, name := range popularTimeZones {
+		if _, ok := cat.byName[name]; !ok {
+			t.Fatalf("popularTimeZones entry %q not in ianaTimeZones", name)
+		}
+	}
+	for _, a := range timeZoneAliases {
+		if _, ok := cat.byName[a.target]; !ok {
+			t.Fatalf("alias %q targets %q which is not in ianaTimeZones", a.key, a.target)
+		}
+		if got := normalizeTimeZoneQuery(a.key); got != a.key {
+			t.Fatalf("alias key %q is not normalized (want %q)", a.key, got)
+		}
+	}
+
+	// Geographic region partitions cover all canonical IANA zones cleanly.
+	all := ListTimeZones(now, TimeZoneRegionAll)
+	if len(all) != len(ianaTimeZones) {
+		t.Fatalf("ListTimeZones(All) len = %d, want %d", len(all), len(ianaTimeZones))
+	}
+	pop := ListTimeZones(now, TimeZoneRegionPopular)
+	if len(pop) != len(popularTimeZones) {
+		t.Fatalf("ListTimeZones(Popular) len = %d, want %d", len(pop), len(popularTimeZones))
+	}
+	regionTotal := 0
+	for _, region := range TimeZoneRegions() {
+		if region == TimeZoneRegionPopular || region == TimeZoneRegionAll {
+			continue
+		}
+		regionTotal += len(ListTimeZones(now, region))
+	}
+	if regionTotal != len(ianaTimeZones) {
+		t.Fatalf("sum of geographic region lists = %d, want %d", regionTotal, len(ianaTimeZones))
+	}
+
+	// Case- and space-insensitive canonicalization.
+	for _, tc := range []struct{ query, want string }{
+		{"asia/shanghai", "Asia/Shanghai"},
+		{"America/New York", "America/New_York"},
+		{"utc", "UTC"},
+	} {
+		res := SearchTimeZonesRich(tc.query, now, 8)
+		if len(res.Options) == 0 || res.Options[0].Name != tc.want {
+			t.Fatalf("SearchTimeZonesRich(%q) = %+v, want %q first", tc.query, res.Options, tc.want)
+		}
+	}
+
+	// All 13 curated notes / easter eggs.
+	noteCases := []struct {
+		query      string
+		wantTarget string
+		wantNote   TimeZoneNote
+	}{
+		{"Beijing", "Asia/Shanghai", TimeZoneNoteBeijing},
+		{"北京", "Asia/Shanghai", TimeZoneNoteBeijing},
+		{"Asia/Beijing", "Asia/Shanghai", TimeZoneNoteBeijing},
+		{"beij", "Asia/Shanghai", TimeZoneNoteBeijing},
+		{"San Francisco", "America/Los_Angeles", TimeZoneNoteSanFrancisco},
+		{"硅谷", "America/Los_Angeles", TimeZoneNoteSanFrancisco},
+		{"SF", "America/Los_Angeles", TimeZoneNoteSanFrancisco},
+		{"Osaka", "Asia/Tokyo", TimeZoneNoteKansai},
+		{"京都", "Asia/Tokyo", TimeZoneNoteKansai},
+		{"Washington DC", "America/New_York", TimeZoneNoteWashingtonDC},
+		{"华盛顿", "America/New_York", TimeZoneNoteWashingtonDC},
+		{"Europe/Kiev", "Europe/Kyiv", TimeZoneNoteLegacyLink},
+		{"US/Pacific", "America/Los_Angeles", TimeZoneNoteLegacyLink},
+		{"PRC", "Asia/Shanghai", TimeZoneNoteLegacyLink},
+		{"Asia/Chongqing", "Asia/Shanghai", TimeZoneNoteLegacyLink},
+		{"ISS", "UTC", TimeZoneNoteISS},
+		{"国际空间站", "UTC", TimeZoneNoteISS},
+		{"Moon", "UTC", TimeZoneNoteMoon},
+		{"月球", "UTC", TimeZoneNoteMoon},
+		{"Null Island", "UTC", TimeZoneNoteNullIsland},
+		{"0,0", "UTC", TimeZoneNoteNullIsland},
+		{"UTC+14", "Pacific/Kiritimati", TimeZoneNoteEarliestNewYear},
+		{"Kiritimati", "Pacific/Kiritimati", TimeZoneNoteEarliestNewYear},
+		{"Crychic", "Asia/Tokyo", TimeZoneNoteCrychic},
+	}
+	for _, tc := range noteCases {
+		res := SearchTimeZonesRich(tc.query, now, 8)
+		if len(res.Options) == 0 {
+			t.Fatalf("SearchTimeZonesRich(%q) returned no options", tc.query)
+		}
+		if res.Options[0].Name != tc.wantTarget || res.Options[0].Note != tc.wantNote {
+			t.Fatalf("SearchTimeZonesRich(%q)[0] = (%q, note=%d), want (%q, note=%d)",
+				tc.query, res.Options[0].Name, res.Options[0].Note, tc.wantTarget, tc.wantNote)
+		}
+	}
+
+	// #5 Urumqi returns both Asia/Urumqi (UTC+6) and Asia/Shanghai (UTC+8).
+	for _, q := range []string{"乌鲁木齐", "Urumqi", "新疆"} {
+		res := SearchTimeZonesRich(q, now, 8)
+		if len(res.Options) < 2 || res.Options[0].Name != "Asia/Urumqi" || res.Options[1].Name != "Asia/Shanghai" {
+			t.Fatalf("SearchTimeZonesRich(%q) = %+v, want Asia/Urumqi then Asia/Shanghai", q, res.Options)
+		}
+		if res.Options[0].Note != TimeZoneNoteUrumqi {
+			t.Fatalf("SearchTimeZonesRich(%q)[0].Note = %d, want TimeZoneNoteUrumqi", q, res.Options[0].Note)
+		}
+	}
+
+	// #7 Etc/GMT+8 warns about POSIX sign inversion and shows both UTC-8 and UTC+8 zones.
+	etcRes := SearchTimeZonesRich("Etc/GMT+8", now, 8)
+	if len(etcRes.Options) < 2 {
+		t.Fatalf("SearchTimeZonesRich(Etc/GMT+8) = %+v, want both UTC-8 and UTC+8 zones", etcRes.Options)
+	}
+	var sawMinus8, sawPlus8 bool
+	for _, opt := range etcRes.Options {
+		if opt.Note != TimeZoneNoteEtcGMTSign || opt.MatchedAlias != "Etc/GMT+8" || opt.NoteOffset != "UTC-8" {
+			t.Fatalf("Etc/GMT+8 option = %+v, want POSIX sign note for UTC-8", opt)
+		}
+		if opt.Offset == "UTC-8" {
+			sawMinus8 = true
+		}
+		if opt.Offset == "UTC+8" {
+			sawPlus8 = true
+		}
+	}
+	if !sawMinus8 || !sawPlus8 {
+		t.Fatalf("Etc/GMT+8 options missing expected offsets: minus8=%v plus8=%v (%+v)", sawMinus8, sawPlus8, etcRes.Options)
+	}
+
+	// #10 Mars returns an empty-state note with no selectable Earth zones,
+	// while "mar" still matches Earth zones.
+	for _, q := range []string{"Mars", "Mars/Olympus", "火星"} {
+		res := SearchTimeZonesRich(q, now, 8)
+		if len(res.Options) != 0 || res.EmptyNote != TimeZoneNoteMars {
+			t.Fatalf("SearchTimeZonesRich(%q) = %+v, want empty options + TimeZoneNoteMars", q, res)
+		}
+	}
+	if res := SearchTimeZonesRich("mar", now, 8); len(res.Options) == 0 || res.EmptyNote != TimeZoneNoteNone {
+		t.Fatalf("SearchTimeZonesRich(\"mar\") = %+v, want Earth zone matches", res)
+	}
+
+	// Ambiguous CST returns China, Central, and Cuba candidates.
+	cst := SearchTimeZonesRich("CST", now, 8)
+	if len(cst.Options) != 3 {
+		t.Fatalf("SearchTimeZonesRich(CST) = %+v, want 3 candidates", cst.Options)
+	}
+	if cst.Options[0].Name != "Asia/Shanghai" || cst.Options[1].Name != "America/Chicago" || cst.Options[2].Name != "America/Havana" {
+		t.Fatalf("SearchTimeZonesRich(CST) order = %+v", cst.Options)
+	}
+
+	// Offset queries normalize GMT+8, +08:00, and 东八区, putting popular zones first.
+	for _, q := range []string{"GMT+8", "+08:00", "东八区", "東八區"} {
+		got := SearchTimeZones(q, now, 8)
+		if len(got) == 0 || got[0].Name != "Asia/Shanghai" || got[0].Offset != "UTC+8" {
+			t.Fatalf("SearchTimeZones(%q) = %+v, want Asia/Shanghai (UTC+8) first", q, got)
+		}
+	}
+}
