@@ -73,8 +73,16 @@ func TestNewForwardRequest(t *testing.T) {
 	if newForwardRequest([]*state.Message{text, other}) != nil {
 		t.Fatal("messages from two rooms are one request")
 	}
+	redacted := &state.Message{EventID: "$gone", RoomID: rid, IsRedacted: true}
+	req = newForwardRequest([]*state.Message{text, redacted})
+	if req == nil || !slices.Equal(req.Events, []id.EventID{"$1"}) || req.Preview == nil {
+		t.Fatalf("redacted tombstone should be skipped, got %+v", req)
+	}
+	if newForwardRequest([]*state.Message{redacted}) != nil {
+		t.Fatal("selection of only redacted messages must not be forwardable")
+	}
 	if newForwardRequest([]*state.Message{text, {EventID: "~x", RoomID: rid}}) != nil {
-		t.Fatal("a request may not hold a message that cannot be forwarded")
+		t.Fatal("a request may not hold a non-redacted message that cannot be forwarded")
 	}
 	if newForwardRequest(nil) != nil {
 		t.Fatal("empty request")
@@ -300,11 +308,16 @@ func TestForwardSelectedMessages(t *testing.T) {
 	}
 	waitUntil(t, app, "toast", func() bool { return app.Exists("text:Forwarded to There") })
 
-	// One message that cannot be forwarded hides both ways in.
+	// Including a redacted tombstone keeps Forward available and forwards only
+	// the live messages, while selecting only redacted messages hides Forward.
 	a.store.WithLock(func(s *state.Store) {
 		s.UpsertMessageLocked("!here:example.org", &state.Message{
 			EventID: "$gone", RoomID: "!here:example.org", Sender: "@alice:example.org",
 			Timestamp: time.Date(2026, 12, 11, 10, 0, 0, 0, time.UTC), IsRedacted: true,
+		})
+		s.UpsertMessageLocked("!here:example.org", &state.Message{
+			EventID: "$bad", RoomID: "!here:example.org", Sender: "@alice:example.org",
+			Timestamp: time.Date(2026, 12, 11, 10, 1, 0, 0, time.UTC), DecryptionError: "no session",
 		})
 	})
 	a.NotifyStateChanged()
@@ -312,14 +325,39 @@ func TestForwardSelectedMessages(t *testing.T) {
 	a.toggleMessageSelection("$text")
 	a.toggleMessageSelection("$gone")
 	app.Advance(0)
+	app.Find("id:message-selection-header >> label:Forward")
+	app.Press("id:message-selection-header >> label:Forward")
+	waitUntil(t, app, "room list", func() bool { return app.Exists("id:forward-room-list >> text:There") })
+	app.Press("id:forward-room-list >> label:There")
+	app.Advance(0)
+	app.Press("label:Forward")
+	if got := <-calls; !slices.Equal(got, []id.EventID{"$text"}) {
+		t.Fatalf("forwarded %v, want [$text] with redacted skipped", got)
+	}
+	waitUntil(t, app, "toast", func() bool { return app.Exists("text:Forwarded to There") })
+
+	// Only redacted selected: Forward stays hidden.
+	a.toggleMessageSelection("$gone")
+	app.Advance(0)
 	app.Find("id:message-selection-bar")
 	if app.Exists("id:message-selection-header >> label:Forward") {
-		t.Fatal("Forward must be hidden when a selected message cannot be forwarded")
+		t.Fatal("Forward must be hidden when only redacted messages are selected")
+	}
+	a.clearMessageSelection()
+	app.Advance(0)
+
+	// One non-redacted message that cannot be forwarded hides both ways in.
+	a.toggleMessageSelection("$text")
+	a.toggleMessageSelection("$bad")
+	app.Advance(0)
+	app.Find("id:message-selection-bar")
+	if app.Exists("id:message-selection-header >> label:Forward") {
+		t.Fatal("Forward must be hidden when a non-redacted selected message cannot be forwarded")
 	}
 	app.RightClick("text:Hello there")
 	app.Advance(0)
 	app.Find("role:menu >> label:Generate Image")
 	if app.Exists("role:menu >> label:Forward") {
-		t.Fatal("the selection menu must not offer Forward when a selected message cannot be forwarded")
+		t.Fatal("the selection menu must not offer Forward when a non-redacted selected message cannot be forwarded")
 	}
 }

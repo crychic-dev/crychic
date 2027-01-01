@@ -56,24 +56,43 @@ func forwardEventType(m *state.Message) string {
 }
 
 // newForwardRequest makes a request for msgs, which are in timeline order.
-// It returns nil unless every message can be forwarded and all come from
-// one room.
+// Already-redacted tombstones are skipped so selecting across a deleted message
+// keeps forwarding available; it still returns nil if no forwardable messages
+// remain, if any non-redacted message cannot be forwarded, or if messages span
+// multiple rooms.
 func newForwardRequest(msgs []*state.Message) *forwardRequest {
-	if len(msgs) == 0 {
-		return nil
-	}
-	req := &forwardRequest{From: msgs[0].RoomID}
+	var req *forwardRequest
+	var single *state.Message
 	for _, m := range msgs {
-		if !canForwardMessage(m) || m.RoomID != req.From {
+		if m == nil {
 			return nil
+		}
+		if req == nil {
+			req = &forwardRequest{From: m.RoomID}
+		} else if m.RoomID != req.From {
+			return nil
+		}
+		if m.IsRedacted {
+			continue
+		}
+		if !canForwardMessage(m) {
+			return nil
+		}
+		if len(req.Events) == 0 {
+			single = m
+		} else {
+			single = nil
 		}
 		req.Events = append(req.Events, m.EventID)
 		if t := forwardEventType(m); !slices.Contains(req.EvtTypes, t) {
 			req.EvtTypes = append(req.EvtTypes, t)
 		}
 	}
-	if len(msgs) == 1 {
-		req.Preview = state.ReplyRefFromMessage(msgs[0])
+	if req == nil || len(req.Events) == 0 {
+		return nil
+	}
+	if single != nil {
+		req.Preview = state.ReplyRefFromMessage(single)
 	}
 	return req
 }

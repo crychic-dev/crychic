@@ -407,57 +407,34 @@ func (a *App) onSelectionResponderEnd() {
 	a.selection.resetTouch()
 }
 
-func (a *App) withSelectionTimeline(roomID id.RoomID, read func([]*state.Message)) {
-	if p := a.previewFor(roomID); p != nil {
-		read(p.history.GetUntracked().messages)
-		return
-	}
-	withActiveTimelineStore(a, func(st *state.Store) {
-		read(st.ActiveTimelineLocked(roomID))
-	})
-}
-
 func (a *App) applySelectionDragRange(roomID id.RoomID, toID id.EventID) {
 	fromID := a.selection.dragAnchor()
-	if roomID == "" || fromID == "" || toID == "" || a.store == nil {
+	if roomID == "" || fromID == "" || toID == "" || a.chatView == nil || a.chatView.modelSig == nil {
 		return
 	}
-	var rangeIDs []id.EventID
-	a.withSelectionTimeline(roomID, func(tl []*state.Message) {
-		rangeIDs = messageDragRange(tl, fromID, toID)
-	})
-	a.selection.dragOver(rangeIDs)
-}
-
-func messageDragRange(tl []*state.Message, fromID, toID id.EventID) []id.EventID {
-	fromIdx, toIdx := -1, -1
-	for i, m := range tl {
-		if m == nil || m.EventID == "" {
-			continue
-		}
-		if m.EventID == fromID {
-			fromIdx = i
-		}
-		if m.EventID == toID {
-			toIdx = i
-		}
+	model := a.chatView.modelSig.GetUntracked()
+	if model == nil || model.Source.RoomID != roomID {
+		return
 	}
+	fromIdx, toIdx := model.IndexByEventID(fromID), model.IndexByEventID(toID)
 	if fromIdx < 0 || toIdx < 0 {
 		if fromID == toID {
-			return []id.EventID{fromID}
+			a.selection.dragOver([]id.EventID{fromID})
+		} else {
+			a.selection.dragOver([]id.EventID{fromID, toID})
 		}
-		return []id.EventID{fromID, toID}
+		return
 	}
 	if fromIdx > toIdx {
 		fromIdx, toIdx = toIdx, fromIdx
 	}
 	rangeIDs := make([]id.EventID, 0, toIdx-fromIdx+1)
-	for _, m := range tl[fromIdx : toIdx+1] {
-		if m != nil && m.EventID != "" && !m.IsStatus {
-			rangeIDs = append(rangeIDs, m.EventID)
+	for i := fromIdx; i <= toIdx; i++ {
+		if evID := a.chatView.selectableEventID(i); evID != "" {
+			rangeIDs = append(rangeIDs, evID)
 		}
 	}
-	return rangeIDs
+	a.selection.dragOver(rangeIDs)
 }
 
 func (a *App) selectedMessagesChronological(roomID id.RoomID) []*state.Message {
@@ -469,31 +446,54 @@ func (a *App) selectedMessagesChronological(roomID id.RoomID) []*state.Message {
 		return nil
 	}
 	var out []*state.Message
-	a.withSelectionTimeline(roomID, func(tl []*state.Message) {
+	collect := func(tl []*state.Message) {
 		for _, m := range tl {
 			if m != nil && m.EventID != "" && sel[m.EventID] {
 				cp := *m
 				out = append(out, &cp)
 			}
 		}
-	})
+	}
+	if p := a.previewFor(roomID); p != nil {
+		collect(p.history.GetUntracked().messages)
+	} else {
+		withActiveTimelineStore(a, func(st *state.Store) {
+			collect(st.ActiveTimelineLocked(roomID))
+		})
+	}
 	return out
+}
+
+// deletableSelectedMessages returns the non-redacted selected messages in
+// timeline order. Already-redacted tombstones are skipped so selecting across
+// a deleted message keeps Delete available; returns nil if any non-redacted
+// message cannot be deleted or if no deletable messages remain.
+func (a *App) deletableSelectedMessages(roomID id.RoomID) []*state.Message {
+	msgs := a.selectedMessagesChronological(roomID)
+	if len(msgs) == 0 {
+		return nil
+	}
+	deletable := make([]*state.Message, 0, len(msgs))
+	for _, m := range msgs {
+		if m.IsRedacted {
+			continue
+		}
+		if !a.canDeleteMessage(m) {
+			return nil
+		}
+		deletable = append(deletable, m)
+	}
+	if len(deletable) == 0 {
+		return nil
+	}
+	return deletable
 }
 
 func (a *App) canDeleteSelectedMessages() bool {
 	if a.store == nil || a.selectedMessageCount() == 0 || a.batchDelete.Get().running() {
 		return false
 	}
-	msgs := a.selectedMessagesChronological(a.selectedRoom.Get())
-	if len(msgs) == 0 {
-		return false
-	}
-	for _, m := range msgs {
-		if !a.canDeleteMessage(m) {
-			return false
-		}
-	}
-	return true
+	return len(a.deletableSelectedMessages(a.selectedRoom.Get())) > 0
 }
 
 type batchDeleteProgress struct{ done, total int }
@@ -501,14 +501,12 @@ type batchDeleteProgress struct{ done, total int }
 func (p batchDeleteProgress) running() bool { return p.total > 0 }
 
 func (a *App) deleteSelectedMessages(cx *core.Scope) {
-	msgs := a.selectedMessagesChronological(a.selectedRoom.GetUntracked())
-	if len(msgs) == 0 || a.batchDelete.GetUntracked().running() {
+	if a.batchDelete.GetUntracked().running() {
 		return
 	}
-	for _, m := range msgs {
-		if !a.canDeleteMessage(m) {
-			return
-		}
+	msgs := a.deletableSelectedMessages(a.selectedRoom.GetUntracked())
+	if len(msgs) == 0 {
+		return
 	}
 	if len(msgs) == 1 {
 		a.clearMessageSelection()

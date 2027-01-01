@@ -1290,3 +1290,137 @@ func TestTouchHoldDragBackOntoPictureKeepsSelected(t *testing.T) {
 		t.Fatal("lifting finger on picture after selection drag unexpectedly opened lightbox")
 	}
 }
+
+func TestSelectionWithRedactedMessagesAndHiddenDragRange(t *testing.T) {
+	t0 := time.Date(2026, 12, 9, 14, 30, 0, 0, time.UTC)
+	rid := id.RoomID("!redacted-sel:example.org")
+	st := state.NewStore()
+	st.WithLock(func(s *state.Store) {
+		s.Account.LoggedIn = true
+		s.Account.Verified = true
+		s.Account.UserID = "@me:example.org"
+		s.Rooms[rid] = &state.Room{ID: rid, Name: "RedactedSel"}
+		s.UpsertMessageLocked(rid, &state.Message{
+			EventID:    "$m1",
+			RoomID:     rid,
+			Sender:     "@me:example.org",
+			SenderName: "Me",
+			MsgType:    "m.text",
+			Body:       "First message",
+			Timestamp:  t0,
+		})
+		for i := range chatStatusGroupThreshold + 1 {
+			s.UpsertMessageLocked(rid, &state.Message{
+				EventID:    id.EventID(fmt.Sprintf("$del%d", i+1)),
+				RoomID:     rid,
+				Sender:     "@alice:example.org",
+				SenderName: "Alice",
+				IsRedacted: true,
+				Timestamp:  t0.Add(time.Duration(i+1) * 30 * time.Second),
+			})
+		}
+		s.UpsertMessageLocked(rid, &state.Message{
+			EventID:    "$m2",
+			RoomID:     rid,
+			Sender:     "@me:example.org",
+			SenderName: "Me",
+			MsgType:    "m.text",
+			Body:       "Second message",
+			Timestamp:  t0.Add(3 * time.Minute),
+		})
+		s.UpsertMessageLocked(rid, &state.Message{
+			EventID:    "$delLone",
+			RoomID:     rid,
+			Sender:     "@alice:example.org",
+			SenderName: "Alice",
+			IsRedacted: true,
+			Timestamp:  t0.Add(4 * time.Minute),
+		})
+		s.UpsertMessageLocked(rid, &state.Message{
+			EventID:    "$m3",
+			RoomID:     rid,
+			Sender:     "@me:example.org",
+			SenderName: "Me",
+			MsgType:    "m.text",
+			Body:       "Third message",
+			Timestamp:  t0.Add(5 * time.Minute),
+		})
+		s.UpsertMessageLocked(rid, &state.Message{
+			EventID:    "$other",
+			RoomID:     rid,
+			Sender:     "@alice:example.org",
+			SenderName: "Alice",
+			MsgType:    "m.text",
+			Body:       "Alice message",
+			Timestamp:  t0.Add(6 * time.Minute),
+		})
+	})
+
+	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
+	a.SetInitialRoom(rid)
+	app := nsgotest.Start(t, a.Root, nsgotest.Size(720, 640))
+	app.Settle()
+
+	// 1. Two consecutive deleted messages collapse into a status group; drag-selecting
+	// from $m1 to $m2 must not sweep the collapsed deleted messages into selection.
+	a.beginSelectionDrag(rid, "$m1")
+	a.applySelectionDragRange(rid, "$m2")
+	a.endSelectionDrag()
+	app.Settle()
+	if a.selectedMessageCount() != 2 || !a.isMessageSelected("$m1") || !a.isMessageSelected("$m2") {
+		t.Fatalf("drag across collapsed deleted group selected %v, want [$m1 $m2]", a.selection.messagesUntracked())
+	}
+	a.clearMessageSelection()
+
+	// 2. With HideDeletedMessages enabled, dragging across a lone hidden deleted message
+	// ($delLone between $m2 and $m3) must also skip it.
+	a.savePrefs(func(p *config.Preferences) { p.HideDeletedMessages = true })
+	app.Settle()
+	a.beginSelectionDrag(rid, "$m2")
+	a.applySelectionDragRange(rid, "$m3")
+	a.endSelectionDrag()
+	app.Settle()
+	if a.selectedMessageCount() != 2 || !a.isMessageSelected("$m2") || !a.isMessageSelected("$m3") || a.isMessageSelected("$delLone") {
+		t.Fatalf("drag across hidden deleted message selected %v, want [$m2 $m3]", a.selection.messagesUntracked())
+	}
+	a.clearMessageSelection()
+
+	// 3. When deleted messages are visible, dragging across a lone tombstone includes
+	// it (for Copy / Generate Image) while keeping both Delete and Forward available
+	// and skipping the redacted tombstone in deletableSelectedMessages.
+	a.savePrefs(func(p *config.Preferences) { p.HideDeletedMessages = false })
+	app.Settle()
+	a.beginSelectionDrag(rid, "$m2")
+	a.applySelectionDragRange(rid, "$m3")
+	a.endSelectionDrag()
+	app.Settle()
+	if a.selectedMessageCount() != 3 || !a.isMessageSelected("$delLone") {
+		t.Fatalf("drag across visible deleted tombstone selected %v, want [$m2 $delLone $m3]", a.selection.messagesUntracked())
+	}
+	app.Find("id:message-selection-header >> label:Delete")
+	app.Find("id:message-selection-header >> label:Forward")
+	deletable := a.deletableSelectedMessages(rid)
+	if len(deletable) != 2 || deletable[0].EventID != "$m2" || deletable[1].EventID != "$m3" {
+		t.Fatalf("deletableSelectedMessages = %v, want [$m2 $m3]", deletable)
+	}
+
+	// 4. Selecting only a redacted message hides Delete and Forward.
+	a.clearMessageSelection()
+	a.toggleMessageSelection("$delLone")
+	app.Settle()
+	if app.Exists("id:message-selection-header >> label:Delete") {
+		t.Fatal("Delete must be hidden when only redacted messages are selected")
+	}
+	if app.Exists("id:message-selection-header >> label:Forward") {
+		t.Fatal("Forward must be hidden when only redacted messages are selected")
+	}
+
+	// 5. Selecting a non-redacted message we cannot delete still hides Delete.
+	a.toggleMessageSelection("$m2")
+	a.toggleMessageSelection("$other")
+	app.Settle()
+	if app.Exists("id:message-selection-header >> label:Delete") {
+		t.Fatal("Delete must remain hidden when a non-redacted message cannot be deleted")
+	}
+	app.Find("id:message-selection-header >> label:Forward")
+}
