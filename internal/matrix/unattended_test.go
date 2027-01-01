@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -255,6 +256,7 @@ func TestUnattendedHydratesRoomMetadataOnDemand(t *testing.T) {
 			]}
 		}}}
 	}`
+	var serveSecond atomic.Bool
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if writeMinimalPostLoginStub(w, r) {
 			return
@@ -267,7 +269,7 @@ func TestUnattendedHydratesRoomMetadataOnDemand(t *testing.T) {
 		switch {
 		case q.Get("since") == "s1":
 			fmt.Fprint(w, missedSync)
-		case q.Get("since") == "s2":
+		case q.Get("since") == "s2" && serveSecond.Load():
 			fmt.Fprint(w, timelineOnlySync)
 		case q.Get("timeout") != "0":
 			<-r.Context().Done()
@@ -290,15 +292,16 @@ func TestUnattendedHydratesRoomMetadataOnDemand(t *testing.T) {
 	defer cancel()
 
 	// Seed SQLite with room state via first sync.
-	m1 := reopen()
+	m1, since1 := reopen(), time.Now()
 	if err := m1.LoadUnattended(ctx); err != nil {
 		t.Fatal(err)
 	}
 	m1.Start(ctx)
-	if err := m1.CatchUp(ctx, time.Now()); err != nil {
+	if err := m1.CatchUp(ctx, since1); err != nil {
 		t.Fatal(err)
 	}
 	m1.FlushAndStop()
+	serveSecond.Store(true)
 
 	// Second unattended launch must not pre-hydrate st.Rooms on LoadUnattended,
 	// yet must still populate RoomName and Sender when notifying.
