@@ -1,0 +1,103 @@
+// Copyright (C) 2026 Crychic Contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package ui
+
+import (
+	"github.com/nsgo-dev/nsgo/base/textview"
+	"github.com/nsgo-dev/nsgo/core"
+	"github.com/nsgo-dev/nsgo/desktop"
+	"maunium.net/go/mautrix/id"
+
+	"crychic/internal/matrix"
+)
+
+type windowRole uint8
+
+const (
+	mainWindow windowRole = iota
+	secondaryWindow
+)
+
+// WindowController owns presentation for one mounted window, including
+// platforms where the main view uses the app's only surface.
+type WindowController struct {
+	windowID      uint64
+	role          windowRole
+	cx            *core.Scope
+	window        *desktop.Window
+	env           uiEnv
+	verticalBar   verticalBar
+	rootModalHost *modalHost
+	feedbackState
+	fileDragOver *core.Signal[bool]
+}
+
+func (w *WindowController) visible() bool {
+	return w.window == nil || w.window.Visible()
+}
+
+func (w *WindowController) focused() bool   { return w.cx.Env().WindowFocused() }
+func (w *WindowController) minimized() bool { return w.cx.Env().Minimized() }
+
+func (a *App) mountWindow(cx *core.Scope, role windowRole) *WindowController {
+	w := &WindowController{}
+	if role == mainWindow {
+		w = &a.WindowController
+	}
+	a.nextWindowID++
+	*w = WindowController{windowID: a.nextWindowID, role: role, cx: cx, window: desktop.CurrentWindow(cx)}
+	w.rootModalHost = newModalHost(cx)
+	w.fileDragOver = core.NewSignal(cx, false)
+	w.highlightedEvent = core.NewSignal[id.EventID](cx, "")
+	w.toastLimit = core.NewSignal(cx, matrix.UserLimit{})
+	w.toastText = core.NewSignal(cx, "")
+	// Direct mounts share the app surface. Publish presentation at that
+	// surface's root, keeping the effects and modal host owned by the mount.
+	root := cx
+	if appCx := a.appScope(); role == mainWindow && appCx.Env() == cx.Env() {
+		root = appCx
+	}
+	w.env = a.bindUIEnv(root, &w.verticalBar)
+	active := core.NewSignal(cx, 0)
+	root.Run(func() {
+		modalHostKey.Provide(root, w.rootModalHost)
+		activeModalHostKey.Provide(root, active)
+		if root != cx {
+			provideUIEnv(root, w.env)
+		}
+	})
+	if root != cx {
+		cx.Cleanup(func() {
+			root.Run(func() {
+				modalHostKey.Provide(root, nil)
+				activeModalHostKey.Provide(root, nil)
+				provideUIEnv(root, uiEnv{})
+				root.SetTheme(nil)
+			})
+		})
+	}
+	textview.Provide(cx, a.richTextPlugins()...)
+	cx.SetScrollbars(appScrollbarMaker(cx, 0))
+	// Decoded pictures share the media memory budget, so a pane of
+	// animated stickers keeps the ones scrolled past.
+	cx.Effect(func() {
+		cx.SetImageCacheLimit(imageCacheBytes(a.memoryCacheMB.Get()))
+	})
+	if role == mainWindow {
+		a.scopeMu.Lock()
+		a.rootCx = root
+		a.scopeMu.Unlock()
+		a.trackWindowFrame(cx)
+	}
+	a.windows.Set(w)
+	cx.Cleanup(func() {
+		a.windows.Delete(w.windowID)
+		if role == mainWindow {
+			a.scopeMu.Lock()
+			a.rootCx = nil
+			a.scopeMu.Unlock()
+		}
+	})
+	return w
+}

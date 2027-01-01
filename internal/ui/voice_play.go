@@ -126,16 +126,17 @@ func isInlineAudioMessage(m *state.Message) bool {
 
 func (a *App) voicePlayback() *voicePlayer {
 	if a.voicePlay == nil {
-		p := &voicePlayer{
-			state:     core.NewSignalFunc(a.rootCx, voicePlayState{}, voicePlayState.equal),
-			voiceRate: core.NewSignal(a.rootCx, 1.0),
-			cards:     map[string]int{},
-			cardsRev:  core.NewSignal(a.rootCx, uint64(0)),
-		}
-		if a.rootCx != nil {
-			a.rootCx.Cleanup(p.stop)
-		}
-		a.voicePlay = p
+		cx := a.callScope(a.rootCx)
+		cx.Run(func() {
+			p := &voicePlayer{
+				state:     core.NewSignalFunc(cx, voicePlayState{}, voicePlayState.equal),
+				voiceRate: core.NewSignal(cx, 1.0),
+				cards:     map[string]int{},
+				cardsRev:  core.NewSignal(cx, uint64(0)),
+			}
+			cx.Cleanup(p.stop)
+			a.voicePlay = p
+		})
 	}
 	return a.voicePlay
 }
@@ -269,7 +270,7 @@ func (a *App) controlVoice(m *state.Message, at time.Duration, play bool) {
 			if err := p.player.Play(); err != nil {
 				log.Warn().Err(err).Msg("Failed to play audio message")
 				p.stop()
-				a.showToast(audioPlayFailedText(a.rootCx, isVoice))
+				a.showToast(audioPlayFailedText(a.appScope(), isVoice))
 				return
 			}
 			p.update(key, func(st *voicePlayState) { st.loading, st.playing, st.ended = false, true, false })
@@ -315,7 +316,7 @@ func (a *App) controlVoice(m *state.Message, at time.Duration, play bool) {
 	p.cancel = cancel
 	ref := media.FileRef{MXC: m.MediaMXC, File: m.MediaFile, Name: m.MediaFilename, MIME: m.MediaMime, Size: m.MediaSize}
 	needWaveform := isVoice && len(m.MediaWaveform) == 0
-	cx := a.rootCx
+	cx := a.appScope()
 	go func() {
 		path, err := fetch(ctx, ref)
 		var waveform []int
@@ -349,7 +350,7 @@ func (a *App) voicePlaySourceOf(m *state.Message) voicePlaySource {
 }
 
 func (a *App) openVoicePlayer(p *voicePlayer, key, path string, at time.Duration, isVoice bool) {
-	cx := a.rootCx
+	cx := a.appScope()
 	var device string
 	if a.callPrefs != nil {
 		_, device = a.deviceChoice(a.callPrefs.GetUntracked())

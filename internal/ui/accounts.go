@@ -105,7 +105,7 @@ func (a *App) authStore() *state.Store {
 }
 
 func (a *App) onAccountChanged(accountID string) {
-	a.postToRoot(func(cx *core.Scope) {
+	a.postToApp(func(cx *core.Scope) {
 		if a.accountRev != nil {
 			a.accountRev.Update(func(n uint64) uint64 { return n + 1 })
 		}
@@ -123,13 +123,17 @@ func (a *App) onAccountChanged(accountID string) {
 
 // BindAccountManager attaches the multi-account backend once startup finishes.
 func (a *App) BindAccountManager(mgr *matrix.AccountManager) {
+	if mgr == a.accounts {
+		return
+	}
+	a.detachAccountManager()
 	a.accounts = mgr
 	if mgr == nil {
 		return
 	}
 	mgr.SetNotificationHandler(a)
 	mgr.SetOnSessionsReloaded(func() {
-		a.postToRoot(func(*core.Scope) {
+		a.postToApp(func(*core.Scope) {
 			if sess := mgr.ActiveSession(); sess != nil {
 				a.rebindSessionInPlace(sess)
 			}
@@ -142,7 +146,7 @@ func (a *App) BindAccountManager(mgr *matrix.AccountManager) {
 	mgr.SetOnChange(a.onAccountChanged)
 	mgr.SetOnActiveChanged(func(_, next string) {
 		if next == "" {
-			a.postToRoot(func(*core.Scope) {
+			a.postToApp(func(*core.Scope) {
 				if mgr.ActiveSession() == nil && mgr.AccountCount() > 0 {
 					a.resetAccountView()
 					a.activeAccountID.Set("")
@@ -151,7 +155,7 @@ func (a *App) BindAccountManager(mgr *matrix.AccountManager) {
 			})
 			return
 		}
-		a.postToRoot(func(*core.Scope) {
+		a.postToApp(func(*core.Scope) {
 			if mgr.ActiveAccountID() == next && a.activeAccountKey() != next {
 				a.reconcileActiveSession()
 			}
@@ -159,7 +163,7 @@ func (a *App) BindAccountManager(mgr *matrix.AccountManager) {
 	})
 	mgr.SetOnSessionExpired(func(_ string, userID id.UserID) {
 		// The account stays with its data; the status pane offers to sign in again.
-		a.postToRoot(func(cx *core.Scope) {
+		a.postToApp(func(cx *core.Scope) {
 			a.notifyStoreChange()
 			label := string(userID)
 			if label == "" {
@@ -173,6 +177,16 @@ func (a *App) BindAccountManager(mgr *matrix.AccountManager) {
 		a.bindSession(sess, false)
 	} else if pending := mgr.PendingSession(); pending != nil {
 		a.bindSession(pending, false)
+	}
+}
+
+func (a *App) detachAccountManager() {
+	if mgr := a.accounts; mgr != nil {
+		mgr.SetOnChange(nil)
+		mgr.SetOnActiveChanged(nil)
+		mgr.SetOnSessionsReloaded(nil)
+		mgr.SetOnSessionExpired(nil)
+		mgr.SetNotificationHandler(nil)
 	}
 }
 
@@ -312,7 +326,7 @@ func (a *App) subscribeAccountPrefs() {
 	}
 	ps := a.accountPrefs()
 	a.accountPrefsUnsub = ps.Subscribe(func(config.AccountPreferences) {
-		a.postToRoot(func(*core.Scope) {
+		a.postToApp(func(*core.Scope) {
 			// A queued notification can outlive its account or arrive after a newer save.
 			if a.accountPrefsStore == ps {
 				a.publishAccountPrefs(ps.Get())
@@ -320,7 +334,7 @@ func (a *App) subscribeAccountPrefs() {
 		})
 	})
 	a.accountEntryUnsub = ps.SubscribeEntry(func(key string) {
-		a.postToRoot(func(*core.Scope) {
+		a.postToApp(func(*core.Scope) {
 			if a.accountPrefsStore == ps {
 				a.publishAccountEntry(key)
 			}
@@ -435,8 +449,10 @@ func (a *App) resetAccountView() {
 	if a.rightPopup != nil {
 		a.rightPopup.Set("")
 	}
-	a.modalState = newModalState(a.rootCx)
-	a.modalRev.Update(func(n uint64) uint64 { return n + 1 })
+	if cx := a.chatRootScope(); cx != nil {
+		a.modalState = newModalState(cx)
+		a.modalRev.Update(func(n uint64) uint64 { return n + 1 })
+	}
 }
 
 // switchAccount changes the active account, preserving the leaving account's
@@ -473,7 +489,7 @@ func (a *App) startAddAccount(cx *core.Scope) {
 	a.cancelLoginStart = cancel
 	go func() {
 		pending, err := a.accounts.BeginAddAccount(ctx)
-		a.postToRoot(func(rootCx *core.Scope) {
+		a.postToApp(func(rootCx *core.Scope) {
 			if ctx.Err() != nil {
 				if pending != nil {
 					go a.accounts.CancelPendingSession(context.Background(), pending)
@@ -521,7 +537,7 @@ func (a *App) cancelAddAccount(done func()) {
 	pending := a.accounts.PendingSession()
 	go func() {
 		_ = a.accounts.CancelPendingSession(context.Background(), pending)
-		a.postToRoot(func(*core.Scope) {
+		a.postToApp(func(*core.Scope) {
 			if a.accountRev != nil {
 				a.accountRev.Update(func(n uint64) uint64 { return n + 1 })
 			}
@@ -554,7 +570,7 @@ func (a *App) handlePendingStateChange(cx *core.Scope, pending *matrix.AccountSe
 			if adding || a.accounts.AccountCount() == 0 {
 				a.ensureLoginSession()
 			}
-			a.postToRoot(func(*core.Scope) {
+			a.postToApp(func(*core.Scope) {
 				a.pendingCommitBusy = false
 				if a.accountRev != nil {
 					a.accountRev.Update(func(n uint64) uint64 { return n + 1 })
@@ -621,7 +637,7 @@ func (a *App) reconcileActiveSession() {
 	}
 	go func() {
 		pending := a.ensureLoginSession()
-		a.postToRoot(func(*core.Scope) { a.activateLoginSession(pending) })
+		a.postToApp(func(*core.Scope) { a.activateLoginSession(pending) })
 	}()
 }
 
@@ -667,7 +683,7 @@ func (a *App) logOutAccount(cx *core.Scope, accountID string, done func()) {
 		go func() {
 			_ = a.accounts.CancelPendingSession(context.Background(), current)
 			pending := a.ensureLoginSession()
-			a.postToRoot(func(rootCx *core.Scope) {
+			a.postToApp(func(rootCx *core.Scope) {
 				a.loggingOut.Set(false)
 				a.activateLoginSession(pending)
 				if done != nil {
@@ -687,7 +703,7 @@ func (a *App) logOutAccount(cx *core.Scope, accountID string, done func()) {
 		if a.accounts.AccountCount() == 0 {
 			pending = a.ensureLoginSession()
 		}
-		a.postToRoot(func(rootCx *core.Scope) {
+		a.postToApp(func(rootCx *core.Scope) {
 			a.loggingOut.Set(false)
 			if removed {
 				delete(a.workspaces, accountID)

@@ -6,14 +6,12 @@ package ui
 import (
 	"slices"
 
-	"github.com/nsgo-dev/nsgo/base/textview"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/desktop"
 	"github.com/rs/zerolog"
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/custody"
-	"crychic/internal/matrix"
 	"crychic/internal/netfault"
 	"crychic/internal/state"
 	"crychic/internal/uiprof"
@@ -150,12 +148,11 @@ func (a *App) syncUIOnStateChange() {
 	}
 }
 
-// Root builds the root component tree once; signals drive all updates.
-func (a *App) Root(cx *core.Scope) core.Node {
+func (a *App) initApp(cx *core.Scope) {
+	a.appContext = cx.Context()
+	cx.Cleanup(a.detachAccountManager)
+	a.windows = core.NewCollection(cx, func(w *WindowController) uint64 { return w.windowID }, nil)
 	prefs := a.prefsStore.Get()
-	a.scopeMu.Lock()
-	a.rootCx = cx
-	a.scopeMu.Unlock()
 	cx.OnMemoryPressure(a.handleMemoryPressure)
 	a.startupState = core.NewSignal(cx, a.startupMode)
 	a.startupMigrationSig = core.NewSignal(cx, a.startupMigration)
@@ -167,13 +164,11 @@ func (a *App) Root(cx *core.Scope) core.Node {
 		})
 	}
 	a.initPrefs(cx)
-	a.initThemeSignals(cx)
-	textview.Provide(cx, a.richTextPlugins()...)
+	a.schemes = core.NewSignalFunc(cx, a.loadSchemes(), nil)
 	cx.SetAppearance(coreAppearance(prefs.Appearance))
 	if prefs.Language != "" {
 		cx.SetLocale(prefs.Language)
 	}
-	cx.SetScrollbars(appScrollbarMaker(cx, 0))
 
 	initialSpace, initialRoom := id.RoomID(state.SpaceIDHome), a.initialRoom
 	if a.matrix != nil {
@@ -217,13 +212,7 @@ func (a *App) Root(cx *core.Scope) core.Node {
 	a.addingAccount = core.NewSignal(cx, false)
 	a.loginSessionErr = core.NewSignalFunc(cx, error(nil), nil)
 	a.accountRev = core.NewSignal(cx, uint64(1))
-	lastWidth := float32(prefs.WindowWidth)
-	a.rawWidth = core.NewMemo(cx, func() float32 {
-		if width := cx.Env().Window().Width; width > 0 {
-			return float32(width)
-		}
-		return lastWidth
-	})
+
 	a.activePane = core.NewSignal(cx, paneRooms)
 	initialRightPane := ""
 	if prefs.ShowMembers {
@@ -252,18 +241,6 @@ func (a *App) Root(cx *core.Scope) core.Node {
 	a.previewRoom = core.NewSignal[*roomPreview](cx, nil)
 	a.roomOpen.init(cx)
 	a.selectedInvite = core.NewSignal[id.RoomID](cx, "")
-	// Keep the destination ready before a fold or scale change mounts the
-	// stack. In single-pane mode the list can retain a room behind it.
-	cx.Effect(func() {
-		if a.isSinglePane() {
-			return
-		}
-		if a.selectedRoom.Get() != "" || a.selectedInvite.Get() != "" {
-			a.activePane.Set(paneChat)
-		} else {
-			a.activePane.Set(paneRooms)
-		}
-	})
 	a.rightPane = core.NewSignal(cx, initialRightPane)
 	a.rightPopup = core.NewSignal(cx, "")
 	a.leftRoomWidth = core.NewSignal(cx, core.Points(prefs.LeftSidebarWidth))
@@ -279,7 +256,6 @@ func (a *App) Root(cx *core.Scope) core.Node {
 	a.threadComposer = newComposerState(cx)
 	a.threadComposer.thread = a.threadRoot.Get
 	a.notifications = newNotificationTracker()
-	a.highlightedEvent = core.NewSignal[id.EventID](cx, "")
 	a.selection = newMessageSelection(cx)
 	a.batchDelete = core.NewSignal(cx, batchDeleteProgress{})
 	cx.Effect(func() {
@@ -287,8 +263,6 @@ func (a *App) Root(cx *core.Scope) core.Node {
 		_ = a.previewRoom.Get()
 		cx.Untrack(a.clearMessageSelection)
 	})
-	a.toastLimit = core.NewSignal(cx, matrix.UserLimit{})
-	a.toastText = core.NewSignal(cx, "")
 	a.initCalls(cx)
 	a.initUpdates(cx)
 	a.followPrefs(cx)
@@ -311,12 +285,50 @@ func (a *App) Root(cx *core.Scope) core.Node {
 	a.downloadsOpen = core.NewSignal(cx, false)
 	a.schemeImports = core.NewSignalFunc[map[id.ContentURIString]bool](cx, nil, nil)
 	a.exportJob = core.NewSignal[*messageExportJob](cx, nil)
-	a.fileDragOver = core.NewSignal(cx, false)
-	a.modalRev = core.NewSignal[uint64](cx, 0)
 	a.imagePackUploads = core.NewSignalFunc[map[imagePackUploadKey]*imagePackUpload](cx, nil, nil)
 	a.imagePackSubscriptionsPending = newKeyedValues[imagePackPendingKey, bool](cx)
-	a.rootModalHost = newModalHost(cx)
-	modalHostKey.Provide(cx, a.rootModalHost)
+
+	a.bindTranslationAccount(cx)
+	a.bindTranscriptionAccount(cx)
+	a.handleNotificationPresses(cx)
+	a.trackNotificationPermission(cx)
+	a.askNotificationPermission(cx)
+	a.syncDeviceNotifications(cx)
+	a.keepNotifyingInBackground(cx)
+	a.keepPushRegistered(cx)
+	a.showBadge(cx)
+	a.trackIdle(cx)
+}
+
+// Root mounts the main window's presentation. Direct view hosts omit nsgo.Run;
+// their graph root outlives even a Dynamic that replaces this view.
+func (a *App) Root(cx *core.Scope) core.Node {
+	if a.appScope() == nil {
+		owner, _, _ := core.FrameState(cx)
+		a.BindAppScope(owner)
+	}
+	a.mountWindow(cx, mainWindow)
+	a.runOnApp(a.watchTrayStatus)
+	lastWidth := float32(a.prefsStore.Get().WindowWidth)
+	a.rawWidth = core.NewMemo(cx, func() float32 {
+		if width := cx.Env().Window().Width; width > 0 {
+			return float32(width)
+		}
+		return lastWidth
+	})
+	// Keep the destination ready before a fold or scale change mounts the
+	// stack. In single-pane mode the list can retain a room behind it.
+	cx.Effect(func() {
+		if a.isSinglePane() {
+			return
+		}
+		if a.selectedRoom.Get() != "" || a.selectedInvite.Get() != "" {
+			a.activePane.Set(paneChat)
+		} else {
+			a.activePane.Set(paneRooms)
+		}
+	})
+	a.modalRev = core.NewSignal[uint64](cx, 0)
 	a.modalState = newModalState(cx)
 	a.initIncomingShare(cx)
 	a.initUserDeck(cx)
@@ -328,12 +340,6 @@ func (a *App) Root(cx *core.Scope) core.Node {
 	cx.Effect(func() {
 		desktop.SetTitle(cx, windowTitle.Get())
 	})
-	// Decoded pictures share the media memory budget, so a pane of
-	// animated stickers keeps the ones scrolled past.
-	cx.Effect(func() {
-		cx.SetImageCacheLimit(imageCacheBytes(a.memoryCacheMB.Get()))
-	})
-	a.trackWindowFrame(cx)
 	core.Watch(cx, a.rawWidth.Get, func(width float32) {
 		if width == lastWidth {
 			return
@@ -349,19 +355,9 @@ func (a *App) Root(cx *core.Scope) core.Node {
 	})
 	a.trackKeyboardHeight(cx)
 	a.dismissKeyboardOnNav(cx)
-	a.bindTranslationAccount(cx)
-	a.bindTranscriptionAccount(cx)
-	a.handleNotificationPresses(cx)
-	a.trackNotificationPermission(cx)
-	a.askNotificationPermission(cx)
-	a.syncDeviceNotifications(cx)
-	a.keepNotifyingInBackground(cx)
-	a.keepPushRegistered(cx)
-	a.showBadge(cx)
-	a.watchTrayStatus(cx)
-	a.trackIdle(cx)
 	a.bindRoomOpen(cx)
 
+	initialSpace, initialRoom := a.selectedSpace.GetUntracked(), a.selectedRoom.GetUntracked()
 	a.prof.Record(uiprof.ActorUI, "startup.root_mounted", string(initialRoom), map[string]any{
 		"initial_space": string(initialSpace),
 		"initial_room":  string(initialRoom),

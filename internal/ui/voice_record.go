@@ -748,8 +748,8 @@ func (a *App) yieldVoiceToCall() {
 			if rec := cs.recorder; rec != nil {
 				rec.stop()
 				cs.setVoice(rec.view(voiceStopped))
-				if a.rootCx != nil {
-					a.finishVoiceTranscript(a.rootCx, cs, rec)
+				if cx := a.appScope(); cx != nil {
+					a.finishVoiceTranscript(cx, cs, rec)
 				}
 			}
 		}

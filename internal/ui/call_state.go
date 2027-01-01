@@ -141,18 +141,29 @@ func (a *App) initCalls(cx *core.Scope) {
 			a.showToast(locales.CallScreenAudioFailed(cx))
 		}
 	})
-	// Push to talk follows the key while the window has it.
+	cx.Cleanup(func() {
+		a.syncRinger(cx, false)
+		a.calls.OnChange(nil)
+		a.calls.Leave()
+	})
+	// KeyHeld tracks one surface. One app observer drives the microphone.
 	cx.Effect(func() {
 		st := a.activeCall.Get()
 		if !st.Active() || !st.PushToTalk {
 			return
 		}
-		held := core.KeyHeld(cx, a.pushToTalkKey())
+		key := a.pushToTalkKey()
+		held := slices.ContainsFunc(a.windows.Items(), func(w *WindowController) bool {
+			return w.visible() && !w.minimized() && core.KeyHeld(w.cx, key)
+		})
 		if held != st.Talking {
 			go a.calls.SetTalking(held)
 		}
 	})
-	cx.Effect(func() { a.syncRinger(cx, a.shouldRing()) })
+	cx.Effect(func() {
+		ring := a.shouldRing()
+		a.runOnApp(func(cx *core.Scope) { a.syncRinger(cx, ring) })
+	})
 	cx.Effect(func() { a.calls.SetPeerAutoLevel(!a.callPrefs.Get().NoPeerLevelling) })
 }
 
@@ -198,8 +209,8 @@ func (a *App) audioPrefs() rtc.AudioPrefs {
 		DisableEchoCancellation: p.NoEchoCancellation,
 		DisableNoiseSuppression: p.NoNoiseSuppression,
 		DisableAutoGainControl:  p.NoAutoGain,
-		PushToTalk:              a.pushToTalk(a.chatRootScope()),
-		OnDeviceFallback:        func() { a.showToast(locales.CallAudioDeviceFallback(a.rootCx)) },
+		PushToTalk:              a.pushToTalk(a.appScope()),
+		OnDeviceFallback:        func() { a.showToast(locales.CallAudioDeviceFallback(a.appScope())) },
 	}
 }
 
@@ -419,14 +430,10 @@ func (a *App) switchCallWithRouteNow(cx *core.Scope, svc *matrix.Service, target
 	}()
 }
 
-// callScope returns the window's root scope so a call's audio session outlives
-// transient buttons, banners, and incoming-call cards.
+// Call media outlives both the initiating control and its window.
 func (a *App) callScope(fallback *core.Scope) *core.Scope {
-	a.scopeMu.RLock()
-	root := a.rootCx
-	a.scopeMu.RUnlock()
-	if root != nil {
-		return root
+	if cx := a.appScope(); cx != nil {
+		return cx
 	}
 	return fallback
 }

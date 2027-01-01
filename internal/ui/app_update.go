@@ -104,7 +104,7 @@ func (a *App) checkForUpdate(cx *core.Scope, background bool) {
 	}
 	a.update.checking.Set(true)
 	a.update.upToDate.Set(false)
-	updater.Find(cx, background, func(u updater.Update) {
+	updater.Find(a.appScope(), background, func(u updater.Update) {
 		a.update.checking.Set(false)
 		switch {
 		case u.Found():
@@ -157,7 +157,7 @@ func (a *App) downloadUpdate() {
 		return
 	}
 	if u.Size > 0 {
-		a.download(a.rootCx, *u, true)
+		a.download(a.appScope(), *u, true)
 	} else if u.Page != "" {
 		a.update.detailOpen.Set(false)
 		a.rootCx.OpenURL(u.Page, nil)
@@ -370,7 +370,7 @@ func (a *App) openUpdateDetails() {
 	}
 	a.downloadsOpen.Set(false)
 	if u := a.update.offer.GetUntracked(); u != nil {
-		a.loadUpdateNotes(a.rootCx, u)
+		a.loadUpdateNotes(a.appScope(), u)
 	}
 	a.update.detailOpen.Set(true)
 }
@@ -603,7 +603,7 @@ func (a *App) updateDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 				case updater.PhaseReady:
 					row.Children = []core.Node{
 						a.adwCompactButton(cx, func() string { return locales.UpdateInstallOnQuit(cx) }, adwButtonRegular, func() {
-							updater.InstallOnQuit(a.rootCx)
+							updater.InstallOnQuit(a.appScope())
 							closeDialog()
 						}),
 						a.adwCompactButtonDisabled(cx, func() string { return locales.UpdateRestartNow(cx) }, adwButtonSuggested,
@@ -633,9 +633,9 @@ func (a *App) restartToUpdate() {
 	if a.activeCall.GetUntracked().Active() || a.update.phase.GetUntracked() != updater.PhaseReady {
 		return
 	}
-	updater.Install(a.rootCx, func(err error) {
+	updater.Install(a.appScope(), func(err error) {
 		if err != nil {
-			a.showToast(locales.UpdateInstallFailed(a.rootCx))
+			a.showToast(locales.UpdateInstallFailed(a.appScope()))
 			return
 		}
 		a.update.detailOpen.Set(false)

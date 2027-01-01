@@ -290,6 +290,7 @@ func main() {
 			app.SetStartupLoading()
 			initialize()
 		})
+		app.BindAppScope(cx)
 		nsgo.SetMainView(cx, app.Root)
 		if !mobile {
 			app.InstallTray(cx)

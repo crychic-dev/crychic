@@ -427,7 +427,7 @@ func (a *App) startUpload(uploadID int) {
 	if svc == nil {
 		return
 	}
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(a.appContext)
 	var started pendingUpload
 	if !a.changeUpload(uploadID, func(u *pendingUpload) {
 		if u.cancel != nil {
@@ -446,7 +446,7 @@ func (a *App) startUpload(uploadID int) {
 	}
 	// update changes the upload unless this attempt was cancelled meanwhile.
 	update := func(change func(*pendingUpload)) {
-		a.postToRoot(func(*core.Scope) {
+		a.postToApp(func(*core.Scope) {
 			if ctx.Err() == nil {
 				a.changeUpload(uploadID, change)
 			}

@@ -97,7 +97,7 @@ func (a *App) savePrefs(change func(*config.Preferences)) {
 // followPrefs shows preferences that settings.json or another part of the app
 // changes, and passes changes on to what lives outside the interface.
 func (a *App) followPrefs(cx *core.Scope) {
-	refresh := func() { a.postToRoot(func(*core.Scope) { a.prefs.Set(a.prefsStore.Get()) }) }
+	refresh := func() { a.postToApp(func(*core.Scope) { a.prefs.Set(a.prefsStore.Get()) }) }
 	cx.Cleanup(a.prefsStore.Subscribe(func(config.Preferences) { refresh() }))
 	if a.overrides != nil {
 		// Where a setting comes from can change without its value.

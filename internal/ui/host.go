@@ -126,16 +126,15 @@ func (a *App) chatComposerTargetEvent() id.EventID {
 
 func (a *App) chatRootScope() *core.Scope {
 	a.scopeMu.RLock()
-	cx := a.rootCx
-	a.scopeMu.RUnlock()
-	return cx
+	defer a.scopeMu.RUnlock()
+	if a.rootCx != nil && a.cx != nil {
+		return a.cx
+	}
+	return a.rootCx
 }
 
 func (a *App) postToRoot(fn func(cx *core.Scope)) {
-	a.scopeMu.RLock()
-	cx := a.rootCx
-	a.scopeMu.RUnlock()
-	if cx != nil {
+	if cx := a.chatRootScope(); cx != nil {
 		cx.Post(func() { fn(cx) })
 	}
 }
@@ -172,7 +171,7 @@ func (a *App) bindTypingService(svc *matrix.Service) {
 }
 
 func (a *App) notifyTyping(rid id.RoomID) {
-	a.postToRoot(func(*core.Scope) {
+	a.postToApp(func(*core.Scope) {
 		if rid == a.selectedRoom.GetUntracked() {
 			a.refreshTyping(rid)
 		}
@@ -329,13 +328,7 @@ func (a *App) observeService() { a.observeDomain(a.serviceRev) }
 
 // NotifyStateChanged schedules a coalesced UI update on the main thread.
 func (a *App) NotifyStateChanged() {
-	a.scopeMu.RLock()
-	cx := a.rootCx
-	a.scopeMu.RUnlock()
-	if cx == nil || a.rev == nil {
-		return
-	}
-	cx.Post(func() {
+	a.postToApp(func(*core.Scope) {
 		if a.previewURLEnabled != nil {
 			a.previewURLEnabled.Set(a.serverCapabilities().PreviewURLEnabled)
 		}
@@ -654,17 +647,14 @@ func (a *App) inlineMatrixError(msgs locales.Messages, err error) string {
 func (a *App) showErrorToast(err error, msg string) { a.toastWithLimit(msg, limitAction(err)) }
 func (a *App) showToast(msg string)                 { a.toastWithLimit(msg, matrix.UserLimit{}) }
 func (a *App) toastWithLimit(msg string, limit matrix.UserLimit) {
-	a.scopeMu.RLock()
-	cx := a.rootCx
-	a.scopeMu.RUnlock()
-	if cx == nil || a.toastText == nil {
-		return
-	}
 	duration := 2600 * time.Millisecond
 	if limit.InfoURI != "" {
 		duration = 10 * time.Second
 	}
-	cx.Post(func() {
+	a.postToRoot(func(cx *core.Scope) {
+		if a.toastText == nil {
+			return
+		}
 		if a.toastTimer != nil {
 			a.toastTimer.Cancel()
 		}
@@ -684,9 +674,7 @@ func (a *App) highlightMessage(eventID id.EventID) {
 	if eventID == "" || a.highlightedEvent == nil {
 		return
 	}
-	a.scopeMu.RLock()
-	cx := a.rootCx
-	a.scopeMu.RUnlock()
+	cx := a.chatRootScope()
 
 	a.highlightedEvent.Set(eventID)
 	if a.highlightTimer != nil {

@@ -5,7 +5,6 @@ package ui
 
 import (
 	"context"
-	"sync"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -26,24 +25,22 @@ import (
 
 // App coordinates Crychic's UI with the Matrix backend.
 type App struct {
+	AppCore
+	WindowController
+
 	dirs       config.Dirs
 	prefsStore *config.PrefsStore
 	// overrides reads settings.json, which sets settings the app cannot change.
 	overrides *config.OverridesWatcher
-	appPrefs
 
-	accounts          *matrix.AccountManager
 	accountPrefsStore *config.AccountPrefsStore
-	accountPreferenceState
 	*accountWorkspace
 	workspaces map[string]*accountWorkspace
 	store      *state.Store
 	matrix     *matrix.Service
 	prof       *uiprof.Recorder
 
-	scopeMu sync.RWMutex
-	rootCx  *core.Scope
-	env     uiEnv
+	rootCx *core.Scope
 
 	startupState        *core.Signal[string]
 	startupMode         string
@@ -81,14 +78,12 @@ type App struct {
 	proxySaving           *core.Signal[bool]
 	proxySecrets          secretstore.Store
 	historyStatsRev       *core.Signal[uint64]
-	reclaim               idleReclaim
 	notifyPermission      *core.Signal[core.NotificationPermission]
 	netFault              *core.Signal[netfault.Config]
 	logLevel              *core.Signal[zerolog.Level]
 	previewURLEnabled     *core.Signal[bool]
 	mediaRetryGen         *core.Signal[uint64]
 	linkPreviewRetryGen   *core.Signal[uint64]
-	activity              inputActivity
 	rev                   *core.Signal[uint64]
 	roomListRev           *core.Signal[uint64]
 	activeRoomTimelineRev *core.Signal[uint64]
@@ -102,7 +97,6 @@ type App struct {
 	serviceRev            *core.Signal[uint64] // state kept by the Matrix service rather than the store
 	explicitStateChange   bool
 	rawWidth              windowWidth
-	verticalBar           verticalBar
 	activePane            *core.Signal[singlePane] // paneRooms or paneChat (used in layoutMobile and layoutNarrow)
 	selectedSpace         *core.Signal[id.RoomID]
 	selectedRoom          *core.Signal[id.RoomID]
@@ -132,12 +126,10 @@ type App struct {
 	keyboardHeightLandscape core.Points
 	composerFocus           *core.Signal[uint64]     // bumps to focus the main composer input
 	threadRoot              *core.Signal[id.EventID] // open thread of the selected room
-	notifications           notificationTracker
 	selection               messageSelection
 	// batchDelete counts the redactions of a running multi-message delete.
 	batchDelete          *core.Signal[batchDeleteProgress]
 	exportJob            *core.Signal[*messageExportJob]
-	fileDragOver         *core.Signal[bool]
 	pendingIncomingShare *core.Signal[*incomingShareRequest]
 	userDeck             *core.Signal[userDeckMode]
 
@@ -159,8 +151,6 @@ type App struct {
 	// messageOps counts in-flight pins, reaction toggles and resends.
 	messageOps *keyedValues[messageOp, int]
 
-	// voicePlay plays voice messages; made on first use.
-	voicePlay *voicePlayer
 	// videoVolume and videoMuted preserve video audio settings across clips in one session.
 	videoVolume    float64
 	videoVolumeSet bool
@@ -171,18 +161,13 @@ type App struct {
 	loginProxyOpen   *core.Signal[bool]
 	loginProxyTarget *core.Signal[string]
 	downloadsOpen    *core.Signal[bool]
-	update           updateState
 	imagePackUploads *core.Signal[map[imagePackUploadKey]*imagePackUpload]
 
 	imagePackSubscriptionsPending *keyedValues[imagePackPendingKey, bool]
 
 	modalState
-	modalRev      *core.Signal[uint64]
-	rootModalHost *modalHost
-	transferState
+	modalRev *core.Signal[uint64]
 	diagState
-	feedbackState
-	callUIState
 	translationState
 	transcriptionState
 	mediaState
