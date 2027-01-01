@@ -2215,8 +2215,10 @@ msgJumpToMessage: メッセージへ移動
 msgMenuMore: その他
 msgMenuStickerPack: ステッカーパック
 msgReply: 返信
+msgQuoteReply: 引用して返信
 msgEdit: 編集
 msgCopyText: テキストをコピー
+msgCopySelectedText: 選択したテキストをコピー
 msgCopied: コピー済み
 msgCopiedMessage: メッセージをコピーしました
 msgCopyMessageLink: メッセージのリンクをコピー
@@ -2267,6 +2269,7 @@ threadBack: チャットに戻る
 threadOpen: スレッドを開く
 threadReplyPlaceholder: スレッドに返信
 msgReplyInThread: スレッドで返信
+msgQuoteReplyInThread: スレッドで引用して返信
 msgForward: 転送
 threadsTitle: スレッド
 threadsFilterAll: すべて

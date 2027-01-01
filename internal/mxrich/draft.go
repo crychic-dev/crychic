@@ -32,6 +32,52 @@ func MarkdownDraft(md string) Draft {
 	return Draft{Markdown: md}
 }
 
+// QuoteDraft prepends selected as a plain-text blockquote above existing. When
+// existing is empty, an empty paragraph below the quote receives typing.
+func QuoteDraft(selected string, existing Draft) Draft {
+	selected = strings.TrimSpace(strings.ReplaceAll(strings.ReplaceAll(selected, "\r\n", "\n"), "\r", "\n"))
+	if selected == "" {
+		return existing
+	}
+	s := MessageSchema()
+	quoteType, paraType := s.Nodes["blockquote"], s.Nodes["paragraph"]
+	if quoteType == nil || paraType == nil {
+		return existing
+	}
+	paras := make([]*richeditor.Node, 0, strings.Count(selected, "\n")+1)
+	for _, line := range strings.Split(selected, "\n") {
+		var content *richeditor.Fragment
+		if line != "" {
+			content = richeditor.FragmentFrom(s.Text(line))
+		}
+		paras = append(paras, paraType.Create(nil, content, nil))
+	}
+	quote := quoteType.CreateAndFill(nil, richeditor.FragmentFrom(paras...), nil)
+	if quote == nil {
+		return existing
+	}
+	blocks := []*richeditor.Node{quote}
+	doc := existing.Doc
+	if doc == nil {
+		var err error
+		if doc, err = DecodeMarkdown(s, existing.Markdown); err != nil {
+			doc = DecodePlainText(s, existing.Markdown)
+		}
+	}
+	if doc = CloneToSchema(s, doc); doc != nil && doc.ChildCount() > 0 {
+		for i := range doc.ChildCount() {
+			blocks = append(blocks, doc.Child(i))
+		}
+	} else {
+		blocks = append(blocks, paraType.Create(nil, nil, nil))
+	}
+	combined := s.TopNode.CreateAndFill(nil, richeditor.FragmentFrom(blocks...), nil)
+	if combined == nil {
+		return existing
+	}
+	return RichDraft(combined)
+}
+
 // IsRich reports whether d holds a live Rich Text AST.
 func (d Draft) IsRich() bool {
 	return d.Doc != nil

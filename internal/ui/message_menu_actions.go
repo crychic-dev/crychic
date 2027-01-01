@@ -174,27 +174,54 @@ func (a *App) interactionMenuEntries(target messageMenuTarget) []messageMenuEntr
 		}
 		return a.composer
 	}
+	selectedText := func() string {
+		if target.SelectedText == nil {
+			return ""
+		}
+		return strings.TrimSpace(target.SelectedText())
+	}
+	hasSelection := func() bool { return selectedText() != "" }
 	var entries []messageMenuEntry
 	if snippet {
 		entries = append(entries, menuItemEntry(a.jumpMenuAction(target)))
 	}
 	reply := messageMenuAction{
-		ID: "reply", Icon: lucide.Reply, Label: locales.MsgReply,
+		ID: "reply", Icon: lucide.Reply,
+		Label: func(cx *core.Scope) string {
+			if hasSelection() {
+				return locales.MsgQuoteReply(cx)
+			}
+			return locales.MsgReply(cx)
+		},
 		When: func() bool {
 			m := msgAt()
 			return m == nil || a.canComposeIn(m.RoomID)
 		},
-		OnSelect: func(*core.Scope) { m := msgAt(); a.startReplyToMessage(composer(m), m) },
+		OnSelect: func(*core.Scope) {
+			m := msgAt()
+			a.startReplyToMessageWithQuote(composer(m), m, selectedText())
+		},
 	}
 	thread := messageMenuAction{
-		ID: "reply-in-thread", Icon: lucide.MessageSquareText, Label: locales.MsgReplyInThread,
+		ID: "reply-in-thread", Icon: lucide.MessageSquareText,
+		Label: func(cx *core.Scope) string {
+			if hasSelection() {
+				return locales.MsgQuoteReplyInThread(cx)
+			}
+			return locales.MsgReplyInThread(cx)
+		},
 		When: func() bool {
 			m := msgAt()
 			return !snippet && !target.InThread && isRealPersistableEvent(m) && m.ThreadRoot == "" && !m.IsRedacted && a.canComposeIn(m.RoomID)
 		},
 		OnSelect: func(*core.Scope) {
-			if m := msgAt(); m != nil {
-				a.openThread(m.RoomID, m.EventID)
+			m := msgAt()
+			if m == nil {
+				return
+			}
+			a.openThread(m.RoomID, m.EventID)
+			if quote := selectedText(); quote != "" {
+				a.startReplyToMessageWithQuote(a.threadComposer, m, quote)
 			}
 		},
 	}
@@ -282,7 +309,13 @@ func (a *App) moreMenuEntry(target messageMenuTarget) messageMenuEntry {
 func (a *App) copyTextMenuAction(target messageMenuTarget) messageMenuAction {
 	snippet := target.Kind == messageMenuReplySnippet
 	return messageMenuAction{
-		ID: "copy-text", Icon: lucide.Copy, Label: locales.MsgCopyText,
+		ID: "copy-text", Icon: lucide.Copy,
+		Label: func(cx *core.Scope) string {
+			if !snippet && target.SelectedText != nil && strings.TrimSpace(target.SelectedText()) != "" {
+				return locales.MsgCopySelectedText(cx)
+			}
+			return locales.MsgCopyText(cx)
+		},
 		When: func() bool {
 			m := target.Message()
 			return m != nil && m.Body != "" && (snippet || showMessageBodyText(m))

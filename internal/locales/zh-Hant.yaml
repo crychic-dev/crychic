@@ -2213,8 +2213,10 @@ msgJumpToMessage: 跳轉到訊息
 msgMenuMore: 更多
 msgMenuStickerPack: 貼紙包
 msgReply: 回覆
+msgQuoteReply: 引用並回覆
 msgEdit: 編輯
 msgCopyText: 複製文本
+msgCopySelectedText: 複製所選文本
 msgCopied: 已複製
 msgCopiedMessage: 已複製訊息
 msgCopyMessageLink: 複製訊息連結
@@ -2268,6 +2270,7 @@ threadBack: 返回聊天
 threadOpen: 開啟話題
 threadReplyPlaceholder: 在話題中回覆
 msgReplyInThread: 在話題中回覆
+msgQuoteReplyInThread: 在話題中引用並回覆
 msgForward: 轉發
 threadsTitle: 話題
 threadsFilterAll: 全部
