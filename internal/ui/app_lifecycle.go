@@ -234,10 +234,8 @@ func (a *App) initApp(cx *core.Scope) {
 		// Account reloads can replace the service without changing the room ID.
 		_ = a.activeAccountID.Get()
 		a.observeService()
-		a.bindTypingService(a.matrix)
-		a.refreshTyping(a.selectedRoom.Get())
+		followRoomTyping(cx.Child(), a.store, a.selectedRoom.Get(), a.typingNames)
 	})
-	cx.Cleanup(func() { a.bindTypingService(nil) })
 	a.previewRoom = core.NewSignal[*roomPreview](cx, nil)
 	a.roomOpen.init(cx)
 	a.selectedInvite = core.NewSignal[id.RoomID](cx, "")

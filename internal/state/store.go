@@ -90,6 +90,8 @@ type Store struct {
 	Members          map[id.RoomID][]Member
 	MembersRev       map[id.RoomID]uint64
 	Typing           map[id.RoomID][]string
+	typingListeners  map[id.RoomID]map[uint64]func()
+	nextListener     uint64
 	Presence         map[id.UserID]PresenceState
 	StatusMessages   map[id.UserID]string
 	// PresenceRev lets a writer announce a presence change. RoomRevisions also
@@ -329,12 +331,42 @@ func (s *Store) MarkRoomDirtyLocked(roomID id.RoomID, domains ChangeDomain) {
 	}
 }
 
-// SetTyping publishes through the typing handler alone. A typing update must
-// not leave a pending room change for the next notification.
-func (s *Store) SetTyping(roomID id.RoomID, names []string) {
+// SubscribeTyping watches just this account's room, independently of timeline revisions.
+func (s *Store) SubscribeTyping(roomID id.RoomID, notify func()) func() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.Typing[roomID] = names
+	if s.typingListeners == nil {
+		s.typingListeners = make(map[id.RoomID]map[uint64]func())
+	}
+	if s.typingListeners[roomID] == nil {
+		s.typingListeners[roomID] = make(map[uint64]func())
+	}
+	s.nextListener++
+	key := s.nextListener
+	s.typingListeners[roomID][key] = notify
+	return func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		delete(s.typingListeners[roomID], key)
+		if len(s.typingListeners[roomID]) == 0 {
+			delete(s.typingListeners, roomID)
+		}
+	}
+}
+
+// SetTyping must not leave a pending room change for the next notification.
+func (s *Store) SetTyping(roomID id.RoomID, names []string) {
+	s.mu.Lock()
+	if len(names) == 0 {
+		delete(s.Typing, roomID)
+	} else {
+		s.Typing[roomID] = names
+	}
+	listeners := slices.Collect(maps.Values(s.typingListeners[roomID]))
+	s.mu.Unlock()
+	for _, notify := range listeners {
+		notify()
+	}
 }
 
 // WithRLock executes fn while holding the read lock.
@@ -484,7 +516,12 @@ func (s *Store) MemorySummary() MemorySummary {
 // Clear resets all Matrix data (e.g. on logout or ClearState sync).
 func (s *Store) Clear() {
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	var listeners []func()
+	for room, subs := range s.typingListeners {
+		if len(s.Typing[room]) > 0 {
+			listeners = slices.AppendSeq(listeners, maps.Values(subs))
+		}
+	}
 	hadIdentity := s.IdentityServer != (IdentityServerState{})
 	s.IdentityServer = IdentityServerState{}
 	s.RoomListRev++
@@ -524,6 +561,10 @@ func (s *Store) Clear() {
 	}
 	s.MarkDirtyLocked(domains)
 	s.writeRev++
+	s.mu.Unlock()
+	for _, notify := range listeners {
+		notify()
+	}
 }
 
 // RebuildSpaces recomputes the far-left Space Rail entries from Rooms and SpaceEdges.

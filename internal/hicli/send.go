@@ -449,13 +449,6 @@ func (h *HiClient) send(
 	for _, uri := range inlineImages {
 		h.addMediaCache(ctx, dbEvt.RowID, uri.CUString(), nil, nil, "")
 	}
-	ctx = context.WithoutCancel(ctx)
-	go func() {
-		err := h.SetTyping(ctx, room.ID, 0)
-		if err != nil {
-			zerolog.Ctx(ctx).Err(err).Msg("Failed to stop typing while sending message")
-		}
-	}()
 	if synchronous {
 		h.actuallySend(sendCtx, room, dbEvt, evtType, nil, nil)
 	} else {

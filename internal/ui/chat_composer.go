@@ -6,6 +6,7 @@ package ui
 import (
 	"context"
 	"math"
+	"strconv"
 	"strings"
 	"time"
 
@@ -19,6 +20,8 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
+	"crychic/internal/matrix"
+	"crychic/internal/matrix/presence"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 	"crychic/internal/theme"
@@ -82,6 +85,22 @@ func (cs *composerState) cancelEdit() {
 	cs.clearDraft()
 }
 
+type composerTyping struct {
+	publisher *presence.Presence
+	room      id.RoomID
+	source    presence.TypingSource
+}
+
+// Release the original account and target even if navigation already changed them.
+func (cs *composerState) stopTyping() {
+	if cs == nil || cs.typing.publisher == nil {
+		return
+	}
+	cs.typingIdle.Cancel()
+	cs.typing.publisher.SetTypingSource(context.Background(), cs.typing.room, cs.typing.source, false)
+	cs.typing = composerTyping{}
+}
+
 func (a *App) composerDraftChanged(cs *composerState, draft mxrich.Draft) {
 	a.noteInput()
 	empty := draft.IsEmpty()
@@ -91,12 +110,24 @@ func (a *App) composerDraftChanged(cs *composerState, draft mxrich.Draft) {
 		cs.cancelDraftTranslation()
 	}
 	cs.setDraft(draft)
-	if a.matrix == nil {
+	paneID := matrix.MainPaneID
+	if a.role != mainWindow {
+		paneID = strconv.FormatUint(a.windowID, 10)
+	}
+	next := composerTyping{
+		publisher: a.matrix.Presence(), room: a.selectedRoom.GetUntracked(),
+		source: presence.TypingSource{PaneID: paneID, Thread: cs.threadRoot()},
+	}
+	if empty || next != cs.typing {
+		cs.stopTyping()
+	}
+	if empty || next.publisher == nil || next.room == "" {
 		return
 	}
-	if rid := a.selectedRoom.GetUntracked(); rid != "" {
-		a.matrix.Presence().SetTyping(context.Background(), rid, !empty)
-	}
+	cs.typing = next
+	next.publisher.SetTypingSource(context.Background(), next.room, next.source, true)
+	// A focused editor with a draft can sit idle indefinitely.
+	cs.typingIdle.After(15*time.Second, cs.stopTyping)
 }
 
 type composerHeightState struct {
@@ -441,7 +472,13 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, layout composerLay
 		cx.Untrack(cs.leaveVoice)
 	})
 	cx.Cleanup(cs.leaveVoice)
+	cx.Cleanup(cs.stopTyping)
 	cx.Cleanup(cs.collapse)
+	cx.Effect(func() {
+		if !cx.Env().WindowFocused() || cx.Env().Minimized() || layout.hidden() {
+			cs.stopTyping()
+		}
+	})
 	cx.Effect(func() {
 		if layout.hidden() || cs.voiceNow().active() {
 			cs.collapse()
@@ -642,7 +679,10 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, layout composerLay
 										composerFocused.Set(true)
 										cs.emojiPanel.yieldToKeyboard(cx)
 									},
-									OnBlur:              func() { composerFocused.Set(false) },
+									OnBlur: func() {
+										composerFocused.Set(false)
+										cs.stopTyping()
+									},
 									OnCompositionChange: func(c core.Composition) { composing.Set(c.Composing) },
 									OnPaste:             onPaste,
 									FontFamily:          a.effectiveChatFontFamily,

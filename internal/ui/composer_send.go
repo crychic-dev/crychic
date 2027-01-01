@@ -141,6 +141,7 @@ func (a *App) sendComposer(cx *core.Scope, cs *composerState, formatted bool, on
 			Items: uploads, Caption: draft, Formatted: formatted,
 			Relation: rel, Previews: cs.linkPreviews(draft),
 		}
+		cs.stopTyping()
 		a.sendComposerGallery(cx, cs, target, sender, gallery, onSent)
 		return
 	}

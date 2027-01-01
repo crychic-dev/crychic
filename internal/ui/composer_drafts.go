@@ -30,6 +30,7 @@ func (cs *composerState) draftSnapshot() composerDraft {
 }
 
 func (cs *composerState) restoreDraft(draft composerDraft) {
+	cs.stopTyping()
 	cs.collapse()
 	cs.clearDraftTranslation()
 	cs.setDraft(draft.content)

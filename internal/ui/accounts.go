@@ -209,6 +209,10 @@ func (a *App) bindSession(sess *matrix.AccountSession, restoreWorkspace bool) {
 }
 
 func (a *App) rebindSessionInPlace(sess *matrix.AccountSession) {
+	if a.matrix != sess.Service {
+		a.composer.stopTyping()
+		a.threadComposer.stopTyping()
+	}
 	a.store = sess.Store
 	a.matrix = sess.Service
 	a.accountPrefsStore = sess.Prefs

@@ -63,8 +63,7 @@ type App struct {
 
 	roomOpen roomOpenRequest
 
-	typingService *matrix.Service
-	typingNames   *core.Signal[[]string]
+	typingNames *core.Signal[[]string]
 
 	// Navigation hooks wired by App shell so lower UI modules never depend on shell methods.
 	onSelectSpace  func(id.RoomID)

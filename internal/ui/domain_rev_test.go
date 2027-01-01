@@ -4,6 +4,7 @@
 package ui
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -104,7 +105,6 @@ func TestRoomDomainRevisions(t *testing.T) {
 			name: "typing",
 			change: func(a *App, store *state.Store) {
 				store.SetTyping(active, []string{"Alice"})
-				a.notifyTyping(active)
 			},
 		},
 	} {
@@ -247,6 +247,56 @@ func TestDomainRevisionIsolation(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestRoomTypingAcrossAccounts(t *testing.T) {
+	a, _, alice, bob, app := newMultiAccountTestApp(t)
+	const shared, other = id.RoomID("!alpha:example.org"), id.RoomID("!other:example.org")
+	a.selectRoom(shared)
+	app.Settle()
+	watch := func(store *state.Store, rid id.RoomID) (*core.Scope, *core.Signal[[]string]) {
+		owner := a.rootCx.Child()
+		names := core.NewSignalFunc(owner, []string(nil), slices.Equal)
+		followRoomTyping(owner, store, rid, names)
+		return owner, names
+	}
+	duplicate, sameRoom := watch(alice.Store, shared)
+	_, otherRoom := watch(alice.Store, other)
+	_, otherAccount := watch(bob.Store, shared)
+	before := readDomainCounts(a)
+	alice.Store.SetTyping(shared, []string{"Bob"})
+	alice.Store.SetTyping(other, []string{"Carol"})
+	bob.Store.SetTyping(shared, []string{"Alice"})
+	app.Advance(0)
+	check := func(names *core.Signal[[]string], want ...string) {
+		t.Helper()
+		if got := names.GetUntracked(); !slices.Equal(got, want) {
+			t.Fatalf("typing = %v, want %v", got, want)
+		}
+	}
+	check(a.typingNames, "Bob")
+	check(sameRoom, "Bob")
+	check(otherRoom, "Carol")
+	check(otherAccount, "Alice")
+	if got := readDomainCounts(a).since(before); got != (domainCounts{}) {
+		t.Fatalf("typing changed unrelated domains: %+v", got)
+	}
+	alice.Store.SetTyping(shared, []string{"Dave"})
+	duplicate.Dispose()
+	app.Advance(0)
+	check(a.typingNames, "Dave")
+	check(sameRoom, "Bob")
+	if !a.switchAccount(bob.ID) {
+		t.Fatal("switch to Bob failed")
+	}
+	app.Settle()
+	alice.Store.SetTyping(other, []string{"Eve"})
+	alice.Store.SetTyping(shared, []string{"Frank"})
+	bob.Store.SetTyping(shared, nil)
+	app.Advance(0)
+	check(otherRoom, "Eve")
+	check(otherAccount)
+	check(a.typingNames)
 }
 
 func TestAccountRevisionFollowsPendingAccount(t *testing.T) {

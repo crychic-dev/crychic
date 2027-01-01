@@ -63,9 +63,9 @@ type Presence struct {
 	inflight   map[id.UserID]bool
 	fetchSlots chan struct{}
 
-	typingMu    sync.Mutex
-	typingRoom  id.RoomID
-	typingUntil time.Time
+	typingMu      sync.Mutex
+	typingRooms   map[id.RoomID]*typingRoom
+	typingStopped bool
 }
 
 // New returns the presence of one account. client and prefs are looked up on
@@ -73,9 +73,10 @@ type Presence struct {
 func New(host Host, client func() *hicli.HiClient, store *state.Store, prefs func() *config.AccountPrefsStore, log zerolog.Logger) *Presence {
 	return &Presence{
 		host: host, client: client, store: store, prefs: prefs, log: log,
-		fetched:    make(map[id.UserID]time.Time),
-		inflight:   make(map[id.UserID]bool),
-		fetchSlots: make(chan struct{}, 4),
+		fetched:     make(map[id.UserID]time.Time),
+		inflight:    make(map[id.UserID]bool),
+		fetchSlots:  make(chan struct{}, 4),
+		typingRooms: make(map[id.RoomID]*typingRoom),
 	}
 }
 
@@ -85,6 +86,7 @@ func (s *Presence) Published(p event.Presence) { s.last.Store(p) }
 // Stop ends the poll, waits for it, then cancels a pending retry. After a
 // permanent stop no retry is scheduled again.
 func (s *Presence) Stop(permanent bool) {
+	s.stopTyping()
 	s.stopLoop()
 	s.stopRetry(permanent)
 }
@@ -130,6 +132,9 @@ func (s *Presence) Desired() event.Presence {
 // last with the saved preference so startup does not issue a redundant
 // PUT /presence before sync runs.
 func (s *Presence) Seed() {
+	s.typingMu.Lock()
+	s.typingStopped = false
+	s.typingMu.Unlock()
 	initial := s.Desired()
 	s.last.Store(initial)
 	s.mode.Store(s.prefs().Get().PresenceMode)
@@ -231,6 +236,7 @@ func (s *Presence) startLoop() {
 // session; Start resumes it after signing in again. It does not wait for the
 // poll loop, because the session can end from inside a poll.
 func (s *Presence) Pause() {
+	s.ResetTyping()
 	s.pollMu.Lock()
 	cancel := s.pollCancel
 	s.pollCancel, s.pollDone = nil, nil

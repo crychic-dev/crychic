@@ -23,7 +23,6 @@ type viewState struct {
 	subscribed []id.RoomID
 	space      id.RoomID
 	preferred  id.RoomID
-	onTyping   func(id.RoomID)
 }
 
 func (v *viewState) clear() {
@@ -87,9 +86,11 @@ func (s *Service) storeLocalAccount(acc *database.Account) {
 
 func (s *Service) IsGuest() bool { return s != nil && s.client.IsGuest() }
 
+const MainPaneID = "main"
+
 // SetActiveRoom updates the main pane without affecting other windows.
 func (s *Service) SetActiveRoom(roomID id.RoomID) {
-	s.SetRoomView(RoomView{PaneID: "main", RoomID: roomID, Visible: true, Reading: true})
+	s.SetRoomView(RoomView{PaneID: MainPaneID, RoomID: roomID, Visible: true, Reading: true})
 }
 
 func (s *Service) updateSubscriptionsLocked() {
@@ -212,22 +213,6 @@ func (s *Service) isRoomEncrypted(ctx context.Context, roomID id.RoomID) bool {
 		}
 	}
 	return false
-}
-
-// SetTypingHandler routes ephemeral typing changes separately from timeline updates.
-func (s *Service) SetTypingHandler(fn func(id.RoomID)) {
-	s.view.mu.Lock()
-	s.view.onTyping = fn
-	s.view.mu.Unlock()
-}
-
-func (s *Service) notifyTyping(roomID id.RoomID) {
-	s.view.mu.Lock()
-	fn := s.view.onTyping
-	s.view.mu.Unlock()
-	if fn != nil {
-		fn(roomID)
-	}
 }
 
 func (s *Service) notify() {

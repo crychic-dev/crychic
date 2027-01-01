@@ -139,7 +139,6 @@ func (s *Service) handleEvent(raw any) {
 			names = append(names, s.roomState.MemberName(evt.RoomID, uid))
 		}
 		s.store.SetTyping(evt.RoomID, names)
-		s.notifyTyping(evt.RoomID)
 
 	case *jsoncmd.SendComplete:
 		if evt.Event != nil && errors.Is(evt.Error, hicli.ErrSendCanceled) {
@@ -356,6 +355,9 @@ func (s *Service) applySyncComplete(syncEvt *jsoncmd.SyncComplete) (addedInvites
 	}
 	if len(syncEvt.LeftRooms) > 0 {
 		s.presence.LeaveRooms(syncEvt.LeftRooms)
+		for _, rid := range syncEvt.LeftRooms {
+			s.store.SetTyping(rid, nil)
+		}
 	}
 	for _, rid := range forgotten {
 		s.forgetRoomData(rid)
@@ -468,7 +470,6 @@ func (s *Service) dropLeftRoomsLocked(st *state.Store, syncEvt *jsoncmd.SyncComp
 		delete(st.ThreadTimelines, rid)
 		delete(st.Members, rid)
 		delete(st.MembersRev, rid)
-		delete(st.Typing, rid)
 		delete(st.ReadReceipts, rid)
 		delete(st.ReceiptsRev, rid)
 		if !archived[rid] {

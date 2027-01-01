@@ -76,6 +76,9 @@ func (s *Service) SetRoomView(pane RoomView) {
 			return
 		}
 		previous = v.panes[i].RoomID
+		if previous != pane.RoomID || !pane.Visible {
+			s.presence.ReleasePane(previous, pane.PaneID)
+		}
 		v.panes = slices.Delete(v.panes, i, i+1)
 	} else if pane.RoomID == "" {
 		return

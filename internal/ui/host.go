@@ -157,37 +157,20 @@ func (a *App) navigateInvite(roomID id.RoomID) {
 	}
 }
 
-func (a *App) bindTypingService(svc *matrix.Service) {
-	if a.typingService == svc {
+// Each mounted strip follows one account store and room. Posts to its scope
+// are discarded when the view closes or switches targets.
+func followRoomTyping(cx *core.Scope, store *state.Store, rid id.RoomID, names *core.Signal[[]string]) {
+	if store == nil || rid == "" {
+		names.Set(nil)
 		return
 	}
-	if a.typingService != nil {
-		a.typingService.SetTypingHandler(nil)
+	refresh := func() {
+		var latest []string
+		store.WithRLock(func(st *state.Store) { latest = slices.Clone(st.Typing[rid]) })
+		names.Set(latest)
 	}
-	a.typingService = svc
-	if svc != nil {
-		svc.SetTypingHandler(a.notifyTyping)
-	}
-}
-
-func (a *App) notifyTyping(rid id.RoomID) {
-	a.postToApp(func(*core.Scope) {
-		if rid == a.selectedRoom.GetUntracked() {
-			a.refreshTyping(rid)
-		}
-	})
-}
-
-// Only the visible room needs a signal. Switching rooms reads the latest store
-// snapshot, including changes received while the room was off screen.
-func (a *App) refreshTyping(rid id.RoomID) {
-	var names []string
-	if rid != "" && a.store != nil {
-		a.store.WithRLock(func(st *state.Store) {
-			names = slices.Clone(st.Typing[rid])
-		})
-	}
-	a.typingNames.Set(names)
+	cx.Cleanup(store.SubscribeTyping(rid, func() { cx.Post(refresh) }))
+	refresh()
 }
 
 // serviceRevision holds the service state that is cheap to compare, for

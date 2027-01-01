@@ -188,6 +188,7 @@ func (a *App) composerPickerOptions(cx *core.Scope, cs *composerState, done func
 			if rid == "" || svc == nil {
 				return
 			}
+			cs.stopTyping()
 			rel := cs.relation(cs.replyTo.Get())
 			cs.replyTo.Set(nil)
 			var srcRef *matrix.ImageSourcePackRef

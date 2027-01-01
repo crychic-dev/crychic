@@ -56,7 +56,9 @@ type composerState struct {
 	// emojiPanel is the emoji panel a mobile layout opens below the input.
 	emojiPanel *emojiPanel
 	// editor is the mounted rich editor handle for imperative focus and edits.
-	editor *richEditorHandle
+	editor     *richEditorHandle
+	typing     composerTyping
+	typingIdle *scopeTimer
 }
 
 func (cs *composerState) focusEditor() {
@@ -70,6 +72,7 @@ func (cs *composerState) setDraft(d mxrich.Draft) {
 }
 
 func (cs *composerState) clearDraft() {
+	cs.stopTyping()
 	cs.collapse()
 	cs.draft.Set(mxrich.Draft{})
 }
@@ -109,10 +112,11 @@ func (w *commandWarning) sendsAsText(text string) bool {
 
 func newComposerState(cx *core.Scope) *composerState {
 	return &composerState{
-		expanded: core.NewSignal(cx, false),
-		draft:    core.NewSignal(cx, mxrich.Draft{}),
-		replyTo:  core.NewSignal[*state.ReplyRef](cx, nil),
-		editing:  core.NewSignal[*state.EditRef](cx, nil),
+		typingIdle: newScopeTimer(cx),
+		expanded:   core.NewSignal(cx, false),
+		draft:      core.NewSignal(cx, mxrich.Draft{}),
+		replyTo:    core.NewSignal[*state.ReplyRef](cx, nil),
+		editing:    core.NewSignal[*state.EditRef](cx, nil),
 
 		dismissedPreview:     core.NewSignal(cx, ""),
 		commandWarning:       core.NewSignal[*commandWarning](cx, nil),
