@@ -279,7 +279,7 @@ func TestForwardSelectedMessages(t *testing.T) {
 	a.toggleMessageSelection("$loc")
 	a.toggleMessageSelection("$text")
 	app.Advance(0)
-	app.Find("id:message-selection-bar >> label:Forward")
+	app.Find("id:message-selection-header >> label:Forward")
 
 	app.RightClick("text:Hello there")
 	app.Advance(0)
@@ -313,7 +313,7 @@ func TestForwardSelectedMessages(t *testing.T) {
 	a.toggleMessageSelection("$gone")
 	app.Advance(0)
 	app.Find("id:message-selection-bar")
-	if app.Exists("id:message-selection-bar >> label:Forward") {
+	if app.Exists("id:message-selection-header >> label:Forward") {
 		t.Fatal("Forward must be hidden when a selected message cannot be forwarded")
 	}
 	app.RightClick("text:Hello there")

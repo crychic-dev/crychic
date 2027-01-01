@@ -172,12 +172,12 @@ func (a *App) chatHeaderBar(cx *core.Scope, currentRoom func() state.Room, enter
 		Build: func(_ *core.Scope, box core.LayoutBox) core.Node {
 			return core.View{
 				Desktop:   windowDragHandle(cx),
-				StyleFunc: a.chatHeaderStyle,
+				StyleFunc: a.chatHeaderBarStyle,
 				Children: []core.Node{
 					core.Show{
 						When: a.hasSelectedMessages,
 						Then: func(cx *core.Scope) core.Node {
-							return core.Group{a.messageSelectionHeader(cx), core.Show{
+							return core.Group{a.messageSelectionHeader(cx, box.Width), core.Show{
 								When: func() bool { return a.selection.back.Get() > 0 },
 								Then: func(cx *core.Scope) core.Node {
 									return core.View{
@@ -222,6 +222,14 @@ func (a *App) chatHeaderStyle() core.Style {
 	}
 	if a.chatView.IsPastTop() {
 		style.BorderColor = a.roles().Hairline
+	}
+	return style
+}
+
+func (a *App) chatHeaderBarStyle() core.Style {
+	style := a.chatHeaderStyle()
+	if a.hasSelectedMessages() && !a.chatView.IsPastTop() {
+		style.BorderColor = a.roles().Hairline.Faded(1 - a.selection.back.Get())
 	}
 	return style
 }

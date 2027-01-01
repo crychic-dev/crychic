@@ -86,7 +86,7 @@ func TestMultiMessageSelectionToolbarAndCopy(t *testing.T) {
 	app.Find("text:2 selected")
 	app.Find("id:message-selection-bar >> label:Generate Image")
 	app.Find("id:message-selection-bar >> label:Copy")
-	if app.Exists("id:message-selection-bar >> label:Delete") {
+	if app.Exists("id:message-selection-header >> label:Delete") {
 		t.Fatal("expected Delete button hidden when non-deletable messages are selected")
 	}
 
@@ -137,7 +137,7 @@ func TestMultiMessageSelectionToolbarAndCopy(t *testing.T) {
 	app.Press("label:Select")
 	app.Advance(0)
 	app.Find("text:1 selected")
-	app.Find("id:message-selection-bar >> label:Delete")
+	app.Find("id:message-selection-header >> label:Delete")
 
 	// Close button (X) exits selection mode.
 	app.Press("id:message-selection-header >> label:Cancel Selection")
@@ -507,13 +507,24 @@ func TestSelectionActionsFitChatPane(t *testing.T) {
 	for _, width := range []core.Points{320, 360, 390, 412, 440, 480, 720, 960} {
 		app.Resize(width, 780)
 		app.Settle()
+		header := app.Find("id:message-selection-header").Bounds()
+		headerRight := header.Origin.X + header.Size.Width
+		prevHeader := app.Find("id:message-selection-header >> text:1 selected").Bounds()
+		prev := prevHeader.Origin.X + prevHeader.Size.Width
+		for _, label := range []string{"Delete", "Forward"} {
+			button := app.Find("id:message-selection-header >> label:" + label).Bounds()
+			if button.Origin.X < prev || button.Origin.X+button.Size.Width > headerRight+0.5 || button.Size.Width < uiPt(34) || button.Size.Height < uiPt(34) {
+				t.Fatalf("width %v: header %s bounds %+v, previous right %v, header %+v", width, label, button, prev, header)
+			}
+			prev = button.Origin.X + button.Size.Width
+		}
 		bar := app.Find("id:message-selection-bar").Bounds()
 		right := bar.Origin.X + bar.Size.Width
 		if right > width || (width == 720 && bar.Size.Width >= width) {
 			t.Fatalf("width %v: unexpected chat pane bounds %+v", width, bar)
 		}
-		prev := bar.Origin.X
-		for _, label := range []string{"Copy", "Forward", "Generate Image", "Delete"} {
+		prev = bar.Origin.X
+		for _, label := range []string{"Copy", "Generate Image"} {
 			button := app.Find("id:message-selection-bar >> label:" + label).Bounds()
 			if button.Origin.X < prev || button.Origin.X+button.Size.Width > right || button.Size.Width < uiPt(44) || button.Size.Height < uiPt(44) {
 				t.Fatalf("width %v: %s bounds %+v, previous right %v, bar %+v", width, label, button, prev, bar)
@@ -545,26 +556,22 @@ func TestSelectionOverflowAtLargeScale(t *testing.T) {
 	}
 	app.Press(more)
 	app.Settle()
-	app.Find("role:menu >> label:Forward")
 	app.Find("role:menu >> label:Generate Image")
-	app.Find("role:menu >> label:Delete")
 	app.Resize(480, 780)
 	app.Settle()
-	if app.Exists(more) || app.Exists("role:menu >> label:Delete") {
+	if app.Exists(more) || app.Exists("role:menu >> label:Generate Image") {
 		t.Fatal("overflow remained open after the actions fit")
 	}
-	app.Find("id:message-selection-bar >> label:Delete")
+	app.Find("id:message-selection-bar >> label:Generate Image")
 	if got := app.Find("id:message-selection-bar").Bounds().Size.Height; got != bar.Size.Height {
 		t.Fatalf("bar height changed from %v to %v when actions unfolded", bar.Size.Height, got)
 	}
 	app.Resize(320, 780)
 	app.Settle()
-	app.Press(more)
-	app.Settle()
-	app.Press("role:menu >> label:Delete")
+	app.Press("id:message-selection-header >> label:Delete")
 	app.Settle()
 	if !a.hasModal("delete-message") || !app.Exists("id:delete-preview") || a.hasSelectedMessages() {
-		t.Fatal("overflow Delete did not open confirmation for the selected image")
+		t.Fatal("header Delete did not open confirmation for the selected image")
 	}
 }
 
@@ -580,12 +587,12 @@ func TestSelectionDeleteProgressSurvivesOverflow(t *testing.T) {
 	if progress.Origin.X+progress.Size.Width > bar.Origin.X+bar.Size.Width {
 		t.Fatalf("delete progress %+v outside chat at double font size", progress)
 	}
+	if app.Exists("id:message-selection-header >> label:Delete") {
+		t.Fatal("Delete is still offered during batch deletion")
+	}
 	app.Press("id:message-selection-more")
 	app.Settle()
 	app.Find("role:menu >> label:Generate Image")
-	if app.Exists("role:menu >> label:Delete") {
-		t.Fatal("Delete is still offered during batch deletion")
-	}
 }
 
 func TestSelectionEscapeCancelsPendingLoadFirst(t *testing.T) {
@@ -743,6 +750,51 @@ func TestMobileSelectionBarKeepsBottomTimelineInPlace(t *testing.T) {
 	}
 	if lastAfter != lastBefore {
 		t.Fatalf("selection bar shifted bottom message on mobile: %+v -> %+v", lastBefore, lastAfter)
+	}
+}
+
+func TestSelectionToolbarStylingAndAdaptiveLabels(t *testing.T) {
+	a, app := newSelectionBarTestApp(t, 100, 1)
+	roles := a.roles()
+	a.startMessageSelection(nil, "$img")
+	app.Settle()
+
+	headerStyle := a.chatHeaderBarStyle()
+	if headerStyle.Background != 0 {
+		t.Fatalf("selection header background = %v, want clean neutral surface", headerStyle.Background)
+	}
+	if headerStyle.BorderColor != roles.Hairline {
+		t.Fatalf("selection header border = %v, want Hairline %v", headerStyle.BorderColor, roles.Hairline)
+	}
+
+	// At 320pt with both Delete and Forward in the header, header actions compact to icon-only
+	// while Copy and Generate Image keep crisp inline labels in the bottom action bar.
+	narrowBarH := app.Find("id:message-selection-bar").Bounds().Size.Height
+	if app.Exists("id:message-selection-header >> text:Forward") {
+		t.Fatal("expected narrow 320pt header with two actions to compact Forward to icon-only")
+	}
+	if got := app.Find("id:message-selection-header >> label:Forward").Style.Background; got != roles.Accent {
+		t.Fatalf("Forward background = %v, want Accent %v", got, roles.Accent)
+	}
+	for _, label := range []string{"Copy", "Generate Image"} {
+		app.Find("id:message-selection-bar >> text:" + label)
+	}
+
+	// At 360pt+ and desktop widths, top-right Delete and Forward show inline labels beside icons.
+	app.Resize(960, 780)
+	app.Settle()
+	if got := app.Find("id:message-selection-bar").Bounds().Size.Height; got != narrowBarH {
+		t.Fatalf("selection bar height changed across narrow->wide: %v -> %v", narrowBarH, got)
+	}
+	forwardBtn := app.Find("id:message-selection-header >> label:Forward")
+	if forwardBtn.Style.Background != roles.Accent {
+		t.Fatalf("wide Forward background = %v, want Accent %v", forwardBtn.Style.Background, roles.Accent)
+	}
+	if iconF, textF := forwardBtn.Children[0].Frame, forwardBtn.Children[1].Frame; textF.Origin.X <= iconF.Origin.X {
+		t.Fatalf("wide Forward should place label beside icon: icon=%+v text=%+v", iconF, textF)
+	}
+	if got := app.SpanStyle("id:message-selection-header >> label:Delete >> text:Delete").Color; got != roles.Danger {
+		t.Fatalf("Delete label color = %v, want Danger %v", got, roles.Danger)
 	}
 }
 

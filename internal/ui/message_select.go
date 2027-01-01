@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nsgo-dev/nsgo/base"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/mobile"
@@ -394,39 +395,199 @@ func messageSelectedHoverBG(p theme.Roles) core.Color {
 	return p.Accent.Faded(0.19)
 }
 
-func (a *App) messageSelectionHeader(cx *core.Scope) core.Node {
+func (a *App) messageSelectionHeader(cx *core.Scope, width func() core.Points) core.Node {
+	canDelete := core.NewMemo(cx, a.canDeleteSelectedMessages)
+	canForward := core.NewMemo(cx, a.canForwardSelectedMessages)
+	showLabels := core.NewMemo(cx, func() bool {
+		if cx.Env().FontScale() > 1.35 {
+			return false
+		}
+		count := 0
+		if canDelete.Get() {
+			count++
+		}
+		if canForward.Get() {
+			count++
+		}
+		minW := uiPt(356)
+		if count <= 1 {
+			minW = uiPt(280)
+		}
+		return width() >= minW
+	})
+
+	deleteAction := selectionAction{
+		icon:        lucide.Trash,
+		label:       locales.MsgDelete,
+		run:         func() { a.deleteSelectedMessages(cx) },
+		destructive: true,
+	}
+	forwardAction := selectionAction{
+		icon:      lucide.Forward,
+		label:     locales.MsgForward,
+		run:       a.forwardSelectedMessages,
+		suggested: true,
+	}
+
 	return core.View{
 		TestID:    "message-selection-header",
 		StyleFunc: a.selectionFade,
-		Style:     core.Style{Direction: core.Row, AlignItems: core.AlignCenter, FlexGrow: 1, Gap: uiPt(headerTitleGap)},
+		Style: core.Style{
+			Direction:  core.Row,
+			AlignItems: core.AlignCenter,
+			FlexGrow:   1,
+			MinWidth:   core.Pt(0),
+			Gap:        uiPt(8),
+		},
 		Children: []core.Node{
-			a.adwIconButtonFunc(cx, lucide.X, func() string { return locales.MsgSelectCancel(cx) }, nil, a.clearMessageSelection),
-			core.Text{
-				ContentFunc:           func() string { return locales.MsgSelectCount(cx, a.selectedMessageCount()) },
-				MaxLines:              1,
-				MaxFontSizeMultiplier: flexibleChromeMaxFontScale(cx),
-				EllipsizeMode:         core.EllipsizeTail,
-				Style:                 navigationTitleStyle(cx).Merge(core.Style{FlexShrink: core.Shrink(1)}),
+			core.View{
+				Style: core.Style{
+					Direction:  core.Row,
+					AlignItems: core.AlignCenter,
+					FlexGrow:   1,
+					FlexShrink: core.Shrink(1),
+					MinWidth:   core.Pt(0),
+					Gap:        uiPt(headerTitleGap),
+				},
+				Children: []core.Node{
+					a.adwIconButtonFunc(cx, lucide.X, func() string { return locales.MsgSelectCancel(cx) }, nil, a.clearMessageSelection),
+					core.Text{
+						ContentFunc:           func() string { return locales.MsgSelectCount(cx, a.selectedMessageCount()) },
+						MaxLines:              1,
+						MaxFontSizeMultiplier: flexibleChromeMaxFontScale(cx),
+						EllipsizeMode:         core.EllipsizeTail,
+						Style:                 navigationTitleStyle(cx).Merge(core.Style{FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}),
+					},
+					core.Show{
+						When: func() bool { return a.batchDelete.Get().running() },
+						Then: func(*core.Scope) core.Node {
+							return core.View{
+								TestID: "message-selection-delete-progress",
+								Style:  core.Style{FlexShrink: core.NoShrink},
+								Children: []core.Node{nsui.ProgressRing{
+									Value: func() float32 {
+										progress := a.batchDelete.Get()
+										return float32(progress.done) * 100 / float32(progress.total)
+									},
+									Size: uiPt(18), LineWidth: uiPt(2.2),
+									Tint: func() core.Color { return a.roles().Accent },
+								}},
+							}
+						},
+					},
+				},
 			},
-			// Deletion can start in the overflow menu, which closes immediately.
-			core.Show{
-				When: func() bool { return a.batchDelete.Get().running() },
-				Then: func(*core.Scope) core.Node {
-					return core.View{
-						TestID: "message-selection-delete-progress",
-						Children: []core.Node{nsui.ProgressRing{
-							Value: func() float32 {
-								progress := a.batchDelete.Get()
-								return float32(progress.done) * 100 / float32(progress.total)
-							},
-							Size: uiPt(18), LineWidth: uiPt(2.2),
-							Tint: func() core.Color { return a.roles().Accent },
-						}},
-					}
+			core.View{
+				Style: core.Style{
+					Direction:  core.Row,
+					AlignItems: core.AlignCenter,
+					FlexShrink: core.NoShrink,
+					Gap:        uiPt(6),
+				},
+				Children: []core.Node{
+					core.Show{
+						When: canDelete.Get,
+						Then: func(cx *core.Scope) core.Node {
+							return a.selectionHeaderButton(cx, deleteAction, showLabels.Get)
+						},
+					},
+					core.Show{
+						When: canForward.Get,
+						Then: func(cx *core.Scope) core.Node {
+							return a.selectionHeaderButton(cx, forwardAction, showLabels.Get)
+						},
+					},
 				},
 			},
 		},
 	}
+}
+
+func (a *App) selectionHeaderButton(cx *core.Scope, action selectionAction, showLabel func() bool) core.Node {
+	label := func() string { return action.label(cx) }
+	fg := theme.ColorText
+	weight := core.FontWeightMedium
+	switch {
+	case action.suggested:
+		fg = theme.ColorOnAccent
+		weight = core.FontWeightSemibold
+	case action.destructive:
+		fg = theme.ColorDanger
+	}
+	return core.Dynamic(func(cx *core.Scope) core.Node {
+		labeled := showLabel()
+		var tip core.Node
+		if !labeled {
+			tip = a.tooltipFunc(label)
+		}
+		children := []core.Node{
+			core.Icon{
+				SVG:   action.icon(),
+				Style: core.Style{FontSize: uiPt(15), Color: fg, FlexShrink: core.NoShrink},
+			},
+		}
+		if labeled {
+			children = append(children, core.Text{
+				ContentFunc:           label,
+				MaxLines:              1,
+				EllipsizeMode:         core.EllipsizeTail,
+				MaxFontSizeMultiplier: chromeMaxFontScale,
+				Style: core.Style{
+					FontSize:   uiPt(13),
+					FontWeight: weight,
+					Color:      fg,
+				},
+			})
+		}
+		return base.Button{
+			LabelFunc: label,
+			Tooltip:   tip,
+			HitSlop:   touchHitSlop(cx, 34),
+			OnPress:   func(core.PressEvent) { action.run() },
+			StyleFunc: func() core.Style {
+				p := a.roles()
+				st := core.Style{
+					Height:         core.Pt(uiPt(34)),
+					Direction:      core.Row,
+					AlignItems:     core.AlignCenter,
+					JustifyContent: core.JustifyCenter,
+					Gap:            uiPt(5),
+					CornerRadius:   uiPt(nsui.RadiusControl),
+					BorderCurve:    core.BorderCurveContinuous,
+					FlexShrink:     core.NoShrink,
+					Cursor:         core.CursorPointer,
+					FocusVisible:   nsui.FocusRing(-2),
+					Transition:     motionTransitionBg(),
+				}
+				if labeled {
+					padX := uiPt(10)
+					if action.suggested {
+						padX = uiPt(12)
+					}
+					st.Padding = edgesXY(padX, 0)
+				} else {
+					st.Width = core.Pt(uiPt(34))
+				}
+				switch {
+				case action.suggested:
+					st.Background = p.Accent
+					st.Hover = &core.Style{Background: p.AccentHover}
+					pressed := &core.Style{Background: p.AccentPressed}
+					st.Active, st.Pressed = pressed, pressed
+				case action.destructive:
+					st.Hover = &core.Style{Background: p.Danger.Faded(0.12)}
+					pressed := &core.Style{Background: p.Danger.Faded(0.18)}
+					st.Active, st.Pressed = pressed, pressed
+				default:
+					st.Hover = &core.Style{Background: p.Hover}
+					pressed := &core.Style{Background: p.Active}
+					st.Active, st.Pressed = pressed, pressed
+				}
+				return st
+			},
+			Children: children,
+		}
+	})
 }
 
 func (a *App) messageSelectionBar(cx *core.Scope) core.Node {
@@ -444,42 +605,53 @@ func (a *App) messageSelectionBar(cx *core.Scope) core.Node {
 		a.copySelectedConversation(cx)
 	})
 
-	const minActionWidth, gap = 60, 4
+	const minActionWidth, gap = 116, 8
 	actions := []selectionAction{
 		{icon: lucide.Copy, label: locales.MsgSelectCopy, run: func() { a.copySelectedConversation(cx) }},
-		{icon: lucide.Forward, label: locales.MsgForward, run: a.forwardSelectedMessages, available: core.NewMemo(cx, a.canForwardSelectedMessages).Get},
 		{icon: lucide.Image, label: locales.MsgSelectGenerateImage, run: func() { a.startExportSelectedMessagesImage(cx) }},
-		{icon: lucide.Trash, label: locales.MsgDelete, run: func() { a.deleteSelectedMessages(cx) }, available: core.NewMemo(cx, a.canDeleteSelectedMessages).Get, destructive: true},
 	}
 	return core.View{
 		TestID: "message-selection-bar",
 		StyleFunc: func() core.Style {
 			side := a.chatComposerSideInset()
 			style := a.selectionFade()
+			style.Position = core.Relative
 			style.FlexShrink = core.NoShrink
+			style.Background = theme.ColorView
 			style.Padding = core.Edges{Left: side, Top: uiPt(6), Right: side, Bottom: composerBottomGap(cx, false)}
 			return style
 		},
 		Children: []core.Node{
+			core.View{
+				NoFocus:       true,
+				PointerEvents: core.PointerEventsNone,
+				Style: core.Style{
+					Position:   core.Absolute,
+					Top:        core.Pt(0),
+					Left:       core.Pt(0),
+					Right:      core.Pt(0),
+					Height:     core.Pt(1),
+					Background: theme.ColorHairline,
+				},
+			},
 			core.LayoutBuilder{
 				Style: core.Style{
-					Height: core.Pt(uiPt(46)), Direction: core.Row, Gap: uiPt(gap),
-					AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
-					Borders: core.Edges{Top: 1}, BorderColor: theme.ColorHairline,
+					Height:         core.Pt(uiPt(46)),
+					Direction:      core.Row,
+					Gap:            uiPt(gap),
+					AlignItems:     core.AlignCenter,
+					JustifyContent: core.JustifyCenter,
 				},
 				Build: func(cx *core.Scope, box core.LayoutBox) core.Node {
-					slots := core.NewMemo(cx, func() int {
-						capacity := int((box.Width() + uiPt(gap)) / uiPt(minActionWidth+gap))
-						return min(len(actions), max(1, capacity))
+					fitAll := core.NewMemo(cx, func() bool {
+						return box.Width() >= core.Points(len(actions))*uiPt(minActionWidth)+core.Points(len(actions)-1)*uiPt(gap)
 					})
 					return core.Dynamic(func(cx *core.Scope) core.Node {
-						var available []selectionAction
-						for _, action := range actions {
-							if action.available == nil || action.available() {
-								available = append(available, action)
-							}
+						shown := len(actions)
+						if !fitAll.Get() {
+							shown = 1
 						}
-						return a.selectionButtons(cx, available, slots.Get())
+						return a.selectionButtons(cx, actions, shown)
 					})
 				},
 			},
@@ -491,48 +663,113 @@ type selectionAction struct {
 	icon        func() *core.SVG
 	label       func(*core.Scope) string
 	run         func()
-	available   func() bool
+	suggested   bool
 	destructive bool
 }
 
-func (a *App) selectionButtons(cx *core.Scope, actions []selectionAction, slots int) core.Node {
-	style := func() core.Style {
-		p := a.roles()
-		return core.Style{
-			FlexGrow: 1, FlexBasis: core.Pt(0), MaxWidth: core.Pt(uiPt(88)), Height: core.Pt(uiPt(44)),
-			AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
-			CornerRadius: uiPt(8), Cursor: core.CursorPointer,
-			Hover: &core.Style{Background: p.Hover}, Active: &core.Style{Background: p.Active},
-		}
-	}
-	icon := func(svg func() *core.SVG) core.Node {
-		return core.Icon{SVG: svg(), Style: core.Style{FontSize: uiPt(18), Color: theme.ColorText}}
-	}
-	shown := len(actions)
-	if shown > slots {
-		shown = slots - 1
+func (a *App) selectionButtons(cx *core.Scope, actions []selectionAction, shown int) core.Node {
+	hitStyle := core.Style{
+		Group:          "selection-action",
+		Height:         core.Pt(uiPt(44)),
+		MinWidth:       core.Pt(uiPt(48)),
+		FlexShrink:     core.Shrink(1),
+		AlignItems:     core.AlignCenter,
+		JustifyContent: core.JustifyCenter,
+		Cursor:         core.CursorPointer,
+		FocusVisible:   nsui.FocusRing(-2),
 	}
 	var buttons core.Group
 	for _, action := range actions[:shown] {
 		label := func() string { return action.label(cx) }
-		buttons = append(buttons, core.View{
-			Role: core.RoleButton, LabelFunc: label, Tooltip: a.tooltipFunc(label),
-			OnPress: func(core.PressEvent) { action.run() }, StyleFunc: style,
-			Children: []core.Node{icon(action.icon)},
+		buttons = append(buttons, base.Button{
+			LabelFunc: label,
+			OnPress:   func(core.PressEvent) { action.run() },
+			Style:     hitStyle,
+			Children: []core.Node{
+				core.View{
+					StyleFunc: func() core.Style {
+						p := a.roles()
+						return core.Style{
+							Height:         core.Pt(uiPt(34)),
+							Direction:      core.Row,
+							AlignItems:     core.AlignCenter,
+							JustifyContent: core.JustifyCenter,
+							Gap:            uiPt(6),
+							Padding:        edgesXY(uiPt(14), 0),
+							CornerRadius:   uiPt(nsui.RadiusControl),
+							BorderCurve:    core.BorderCurveContinuous,
+							Background:     nsui.Alpha(p.Text, 0.08),
+							Transition:     motionTransitionBg(),
+							GroupStyle: &core.GroupStyle{
+								Hover:  &core.Style{Background: nsui.Alpha(p.Text, 0.12)},
+								Active: &core.Style{Background: nsui.Alpha(p.Text, 0.18)},
+							},
+						}
+					},
+					Children: []core.Node{
+						core.Icon{
+							SVG:   action.icon(),
+							Style: core.Style{FontSize: uiPt(15), Color: theme.ColorText, FlexShrink: core.NoShrink},
+						},
+						core.Text{
+							ContentFunc:           label,
+							MaxLines:              1,
+							EllipsizeMode:         core.EllipsizeTail,
+							MaxFontSizeMultiplier: chromeMaxFontScale,
+							Style: core.Style{
+								FlexShrink: core.Shrink(1),
+								MinWidth:   core.Pt(0),
+								FontSize:   uiPt(13),
+								FontWeight: core.FontWeightMedium,
+								Color:      theme.ColorText,
+							},
+						},
+					},
+				},
+			},
 		})
 	}
 	if shown < len(actions) {
 		var items []core.Node
 		for _, action := range actions[shown:] {
-			item := a.adwContextMenuItemFunc
-			if action.destructive {
-				item = a.adwContextMenuDestructiveItemFunc
-			}
-			items = append(items, item(action.icon, func() string { return action.label(cx) }, action.run))
+			items = append(items, a.adwContextMenuItemFunc(action.icon, func() string { return action.label(cx) }, action.run))
 		}
 		label := func() string { return locales.ChatMoreActions(cx) }
-		menu := a.adwDropdownMenu(core.Style{}, core.AlignEnd, label, "message-selection-more", icon(lucide.EllipsisVertical), items...)
-		menu.StyleFunc = style
+		menu := a.adwDropdownMenu(
+			core.Style{
+				Group:          "selection-more",
+				Width:          core.Pt(uiPt(44)),
+				Height:         core.Pt(uiPt(44)),
+				FlexShrink:     core.NoShrink,
+				AlignItems:     core.AlignCenter,
+				JustifyContent: core.JustifyCenter,
+				Cursor:         core.CursorPointer,
+			},
+			core.AlignEnd, label, "message-selection-more",
+			core.View{
+				StyleFunc: func() core.Style {
+					p := a.roles()
+					return core.Style{
+						Width:          core.Pt(uiPt(34)),
+						Height:         core.Pt(uiPt(34)),
+						AlignItems:     core.AlignCenter,
+						JustifyContent: core.JustifyCenter,
+						CornerRadius:   uiPt(nsui.RadiusControl),
+						BorderCurve:    core.BorderCurveContinuous,
+						Background:     nsui.Alpha(p.Text, 0.08),
+						Transition:     motionTransitionBg(),
+						GroupStyle: &core.GroupStyle{
+							Hover:  &core.Style{Background: nsui.Alpha(p.Text, 0.12)},
+							Active: &core.Style{Background: nsui.Alpha(p.Text, 0.18)},
+						},
+					}
+				},
+				Children: []core.Node{
+					core.Icon{SVG: lucide.EllipsisVertical(), Style: core.Style{FontSize: uiPt(16), Color: theme.ColorText}},
+				},
+			},
+			items...,
+		)
 		menu.Tooltip = a.tooltipFunc(label)
 		menu.Placement = core.PlaceTop
 		menu.StartingStyle = menuEnterStyle(motionFromBelow)
