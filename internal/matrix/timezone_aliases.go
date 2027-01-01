@@ -66,19 +66,19 @@ var timeZoneAliases = []timeZoneAlias{
 	{key: "ワシントン", display: "ワシントン", target: "America/New_York", note: TimeZoneNoteWashingtonDC},
 
 	// #5 Urumqi / Xinjiang -> both Asia/Urumqi (UTC+6) and Asia/Shanghai (UTC+8)
-	{key: "asia/urumqi", display: "Beijing Time", target: "Asia/Shanghai", note: TimeZoneNoteUrumqi},
+	{key: "asia/urumqi", display: "Beijing Time", target: "Asia/Shanghai"},
 	{key: "urumqi", display: "Urumqi", target: "Asia/Urumqi", note: TimeZoneNoteUrumqi},
-	{key: "urumqi", display: "Beijing Time", target: "Asia/Shanghai", note: TimeZoneNoteUrumqi},
+	{key: "urumqi", display: "Beijing Time", target: "Asia/Shanghai"},
 	{key: "xinjiang", display: "Xinjiang", target: "Asia/Urumqi", note: TimeZoneNoteUrumqi},
-	{key: "xinjiang", display: "Beijing Time", target: "Asia/Shanghai", note: TimeZoneNoteUrumqi},
+	{key: "xinjiang", display: "Beijing Time", target: "Asia/Shanghai"},
 	{key: "乌鲁木齐", display: "乌鲁木齐", target: "Asia/Urumqi", note: TimeZoneNoteUrumqi},
-	{key: "乌鲁木齐", display: "北京时间", target: "Asia/Shanghai", note: TimeZoneNoteUrumqi},
+	{key: "乌鲁木齐", display: "北京时间", target: "Asia/Shanghai"},
 	{key: "烏魯木齊", display: "烏魯木齊", target: "Asia/Urumqi", note: TimeZoneNoteUrumqi},
-	{key: "烏魯木齊", display: "北京時間", target: "Asia/Shanghai", note: TimeZoneNoteUrumqi},
+	{key: "烏魯木齊", display: "北京時間", target: "Asia/Shanghai"},
 	{key: "新疆", display: "新疆", target: "Asia/Urumqi", note: TimeZoneNoteUrumqi},
-	{key: "新疆", display: "北京时间", target: "Asia/Shanghai", note: TimeZoneNoteUrumqi},
+	{key: "新疆", display: "北京时间", target: "Asia/Shanghai"},
 	{key: "ウルムチ", display: "ウルムチ", target: "Asia/Urumqi", note: TimeZoneNoteUrumqi},
-	{key: "ウルムチ", display: "北京時間", target: "Asia/Shanghai", note: TimeZoneNoteUrumqi},
+	{key: "ウルムチ", display: "北京時間", target: "Asia/Shanghai"},
 
 	// #8 ISS -> UTC
 	{key: "iss", display: "ISS", target: "UTC", note: TimeZoneNoteISS, exactOnly: true},
