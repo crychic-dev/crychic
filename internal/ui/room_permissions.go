@@ -428,14 +428,14 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 			Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 4), FlexShrink: core.NoShrink},
 			Children: []core.Node{
 				pill,
-				a.adwIconButtonFunc(cx, lucide.X, func() string { return locales.PermRemove(cx) }, nil, onRemove),
+				kit.IconButton(cx, lucide.X, func() string { return locales.PermRemove(cx) }, nil, onRemove),
 			},
 		}
 	}
 
 	scalarRow := func(title func() string, sig *core.Signal[string], testID string, oldVal int) core.Node {
 		editable := snap.CanEdit && (snap.OwnIsCreator || oldVal <= snap.OwnPowerLevel)
-		return a.adwActionRowFunc(cx, title, nil, levelEditor(cx, sig, testID, editable, oldVal, false, nil), nil)
+		return kit.ActionRow(cx, title, nil, levelEditor(cx, sig, testID, editable, oldVal, false, nil), nil)
 	}
 
 	addEventType := func(evType string) {
@@ -568,7 +568,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 	userRows := core.Group{}
 	for i, uid := range snap.Creators {
 		if i > 0 {
-			userRows = append(userRows, a.adwHairline())
+			userRows = append(userRows, kit.Hairline())
 		}
 		userRows = append(userRows, userOverrideRow(cx, uid, func() string { return string(uid) }, core.Text{
 			ContentFunc: func() string { return locales.RoleCreator(cx) },
@@ -606,7 +606,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 		return core.Group{
 			core.Show{
 				When: func() bool { return index() > 0 || len(snap.Creators) > 0 },
-				Then: func(*core.Scope) core.Node { return a.adwHairline() },
+				Then: func(*core.Scope) core.Node { return kit.Hairline() },
 			},
 			userOverrideRow(cx, uid, subtitle, editor),
 		}
@@ -647,7 +647,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 				core.AlignEnd,
 				func() string { return locales.PermPickMember(cx) },
 				"perm-pick-member",
-				a.adwIconButtonFunc(cx, lucide.UserPlus, func() string { return locales.PermPickMember(cx) }, nil, nil),
+				kit.IconButton(cx, lucide.UserPlus, func() string { return locales.PermPickMember(cx) }, nil, nil),
 				memberItems...,
 			)
 		})
@@ -655,7 +655,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 		userRows = append(userRows,
 			core.Show{
 				When: func() bool { return len(snap.Creators) > 0 || len(userKeys.Get()) > 0 },
-				Then: func(*core.Scope) core.Node { return a.adwHairline() },
+				Then: func(*core.Scope) core.Node { return kit.Hairline() },
 			},
 			a.adwEntryRowWithSuffixFunc(
 				cx,
@@ -672,11 +672,11 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 			),
 		)
 	} else if len(snap.Creators) == 0 && len(snap.Users) == 0 {
-		userRows = append(userRows, a.adwActionRowFunc(cx, func() string { return locales.PermNoUserOverrides(cx) }, nil, nil, nil))
+		userRows = append(userRows, kit.ActionRow(cx, func() string { return locales.PermNoUserOverrides(cx) }, nil, nil, nil))
 	}
 
 	sections := []core.Node{
-		a.adwPreferencesGroupFunc(
+		kit.PreferencesGroup(
 			cx,
 			func() string { return locales.PermGroupActions(cx) },
 			nil,
@@ -686,7 +686,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 			scalarRow(func() string { return locales.PlRedact(cx) }, redactSig, "perm-redact", snap.Redact),
 			scalarRow(func() string { return locales.PlNotificationsRoom(cx) }, notifySig, "perm-notify-room", snap.NotifyRoom),
 		),
-		a.adwPreferencesGroupFunc(
+		kit.PreferencesGroup(
 			cx,
 			func() string { return locales.PermGroupDefaults(cx) },
 			nil,
@@ -713,7 +713,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 						bumpDraft()
 					}
 				}
-				rows = append(rows, a.adwActionRowFunc(
+				rows = append(rows, kit.ActionRow(
 					cx,
 					func() string {
 						title, _ := formatEventOverrideLabel(locales.For(cx), evType)
@@ -728,7 +728,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 				))
 			}
 			if len(rows) == 0 && !snap.CanEdit {
-				rows = append(rows, a.adwActionRowFunc(cx, func() string { return locales.PermNoEventOverrides(cx) }, nil, nil, nil))
+				rows = append(rows, kit.ActionRow(cx, func() string { return locales.PermNoEventOverrides(cx) }, nil, nil, nil))
 			}
 			if snap.CanEdit {
 				var commonItems []core.Node
@@ -749,7 +749,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 						core.AlignEnd,
 						func() string { return locales.PermPickCommonEvent(cx) },
 						"perm-common-events",
-						a.adwIconButtonFunc(cx, lucide.ListPlus, func() string { return locales.PermPickCommonEvent(cx) }, nil, nil),
+						kit.IconButton(cx, lucide.ListPlus, func() string { return locales.PermPickCommonEvent(cx) }, nil, nil),
 						commonItems...,
 					))
 				}
@@ -772,9 +772,9 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 					},
 				))
 			}
-			return a.adwPreferencesGroupFunc(cx, func() string { return locales.PermGroupEvents(cx) }, nil, rows...)
+			return kit.PreferencesGroup(cx, func() string { return locales.PermGroupEvents(cx) }, nil, rows...)
 		}),
-		a.adwPreferencesGroupFunc(cx, func() string { return locales.PermGroupUsers(cx) }, nil, userRows),
+		kit.PreferencesGroup(cx, func() string { return locales.PermGroupUsers(cx) }, nil, userRows),
 	}
 
 	var footer core.Node

@@ -199,7 +199,7 @@ func (a *App) linkPreviewCard(cx *core.Scope, row *messageRowContent) (core.Node
 			return core.View{
 				TestID:    "link-preview",
 				LabelFunc: func() string { return linkPreviewTitle(previewAt()) },
-				Tooltip:   a.tooltipFunc(func() string { return formatLinkHoverTooltip(locales.For(cx), target()) }),
+				Tooltip:   kit.Tooltip(func() string { return formatLinkHoverTooltip(locales.For(cx), target()) }),
 				OnPress: func(core.PressEvent) {
 					if u := target(); u != "" {
 						cx.OpenURL(u, nil)

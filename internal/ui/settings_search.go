@@ -4,85 +4,12 @@
 package ui
 
 import (
-	"time"
-
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/screencapture"
 
 	"crychic/internal/locales"
-	"crychic/internal/ui/kit"
 )
-
-// settingsFlashTime is how long a setting found by a search stays marked.
-const settingsFlashTime = 1500 * time.Millisecond
-
-// settingsAnchors lets a search reveal a row or group of the settings by its
-// title.
-type settingsAnchors struct {
-	// Reveal is the title to reveal, "" when none is asked for.
-	Reveal *core.Signal[string]
-	// Flash is the title of the row marked as found.
-	Flash *core.Signal[string]
-}
-
-var settingsAnchorsKey = core.NewKey[*settingsAnchors]("crychic.settings-anchors", nil)
-
-// settingsAnchor makes node, a settings row or group titled title, one a
-// search reveals; marked when mark is set. Outside the settings it is node.
-func (a *App) settingsAnchor(cx *core.Scope, title func() string, node core.Node, mark bool) core.Node {
-	anchors := settingsAnchorsKey.Use(cx)
-	if anchors == nil || title == nil {
-		return node
-	}
-	v, ok := node.(core.View)
-	if !ok {
-		v = core.View{Children: []core.Node{node}}
-	}
-	if v.Ref == nil {
-		v.Ref = new(core.Ref)
-	}
-	ref := v.Ref
-	var flashTimer *kit.ScopeTimer
-	cx.Effect(func() {
-		t := anchors.Reveal.Get()
-		if t == "" || title() != t {
-			return
-		}
-		cx.Untrack(func() {
-			anchors.Reveal.Set("")
-			// The page that holds the row lays out in the same turn.
-			cx.Post(func() { ref.Reveal(core.RevealOptions{Vertical: core.ScrollAlignCenter, Animated: true}) })
-			if mark {
-				anchors.Flash.Set(t)
-				if flashTimer == nil {
-					flashTimer = kit.NewScopeTimer(cx)
-				}
-				flashTimer.After(settingsFlashTime, func() {
-					if anchors.Flash.GetUntracked() == t {
-						anchors.Flash.Set("")
-					}
-				})
-			}
-		})
-	})
-	if !mark {
-		return v
-	}
-	rowStyle := v.StyleFunc
-	v.StyleFunc = func() core.Style {
-		var s core.Style
-		if rowStyle != nil {
-			s = rowStyle()
-		}
-		s.Transition = core.Transition{Duration: kit.MotionPane, Easing: kit.SnappyCurve, Properties: core.TransitionBackground}
-		if f := anchors.Flash.Get(); f != "" && f == title() {
-			s.Background = kit.Roles(cx).Active
-		}
-		return s
-	}
-	return v
-}
 
 // settingsEntry is a setting the search palette finds: label on the
 // settings tab, revealing the row or group titled anchor there, or the tab's

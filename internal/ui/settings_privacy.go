@@ -39,7 +39,7 @@ func (s *settingsState) privacyPage(pageCx *core.Scope) core.Node {
 					return core.Group{
 						s.securityStatusGroup(cx),
 						s.recoveryGroup(cx),
-						s.app.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsPrivacyGroupEncryption(cx) }, nil,
+						kit.PreferencesGroup(cx, func() string { return locales.SettingsPrivacyGroupEncryption(cx) }, nil,
 							s.app.lockableSwitch(cx, "security.never_send_to_unverified", s.app.adwSwitchRowFunc(
 								cx,
 								func() string { return locales.SettingsPrivacyNeverSendUnverified(cx) },
@@ -54,7 +54,7 @@ func (s *settingsState) privacyPage(pageCx *core.Scope) core.Node {
 					}
 				},
 			},
-			s.app.adwPreferencesGroupFunc(pageCx, func() string { return locales.SettingsPrivacyGroupActivity(pageCx) }, nil,
+			kit.PreferencesGroup(pageCx, func() string { return locales.SettingsPrivacyGroupActivity(pageCx) }, nil,
 				s.app.lockableSwitch(pageCx, "privacy.private_read_receipts", s.app.adwSwitchRowFunc(
 					pageCx,
 					func() string { return locales.SettingsPrivacyPrivateReadReceipts(pageCx) },
@@ -72,10 +72,10 @@ func (s *settingsState) privacyPage(pageCx *core.Scope) core.Node {
 					s.app.setSendTypingNotifications,
 				), func() string { return locales.SettingsPrivacyTypingNotifications(pageCx) }),
 			),
-			s.app.adwPreferencesGroupFunc(pageCx, func() string { return locales.SettingsPrivacyGroupMedia(pageCx) }, nil,
+			kit.PreferencesGroup(pageCx, func() string { return locales.SettingsPrivacyGroupMedia(pageCx) }, nil,
 				s.app.mediaPreviewSettingRows(pageCx, s.accountSnapshot)...,
 			),
-			s.app.adwPreferencesGroupFunc(pageCx, func() string { return locales.SettingsPrivacyGroupLinks(pageCx) }, nil,
+			kit.PreferencesGroup(pageCx, func() string { return locales.SettingsPrivacyGroupLinks(pageCx) }, nil,
 				core.View{
 					Children: []core.Node{
 						s.app.lockableSwitch(pageCx, "privacy.url_previews", s.app.adwSwitchRowFunc(
@@ -95,7 +95,7 @@ func (s *settingsState) privacyPage(pageCx *core.Scope) core.Node {
 							When: func() bool { return s.app.previewURLEnabled.Get() && !s.app.disableURLPreviews.Get() },
 							Then: func(encCx *core.Scope) core.Node {
 								return core.Group{
-									s.app.adwHairline(),
+									kit.Hairline(),
 									s.app.lockableSwitch(encCx, "privacy.url_previews_in_encrypted", s.app.adwSwitchRowFunc(
 										encCx,
 										func() string { return locales.SettingsPrivacyURLPreviewsEncrypted(encCx) },
@@ -110,7 +110,7 @@ func (s *settingsState) privacyPage(pageCx *core.Scope) core.Node {
 					},
 				},
 			),
-			s.app.adwPreferencesGroupFunc(
+			kit.PreferencesGroup(
 				pageCx,
 				func() string { return locales.SettingsPrivacyGroupDirectCalls(pageCx) },
 				func() string { return locales.SettingsPrivacyDirectCallsDesc(pageCx) },
@@ -126,7 +126,7 @@ func (s *settingsState) privacyPage(pageCx *core.Scope) core.Node {
 							When: func() bool { return s.app.directCalls.Get().Policy != config.DirectCallOff },
 							Then: func(optCx *core.Scope) core.Node {
 								return core.Group{
-									s.app.adwHairline(),
+									kit.Hairline(),
 									s.app.lockableSwitch(optCx, "direct_calls.prefer_direct", s.app.adwSwitchRowFunc(
 										optCx,
 										func() string { return locales.SettingsPrivacyDirectCallsPrefer(optCx) },
@@ -135,7 +135,7 @@ func (s *settingsState) privacyPage(pageCx *core.Scope) core.Node {
 										nil,
 										s.app.setDirectCallPreferDirect,
 									), func() string { return locales.SettingsPrivacyDirectCallsPrefer(optCx) }),
-									s.app.adwHairline(),
+									kit.Hairline(),
 									s.app.lockableSwitch(optCx, "direct_calls.allow_alongside", s.app.adwSwitchRowFunc(
 										optCx,
 										func() string { return locales.SettingsPrivacyDirectCallsAlongside(optCx) },
@@ -144,7 +144,7 @@ func (s *settingsState) privacyPage(pageCx *core.Scope) core.Node {
 										nil,
 										s.app.setDirectCallAlongside,
 									), func() string { return locales.SettingsPrivacyDirectCallsAlongside(optCx) }),
-									s.app.adwHairline(),
+									kit.Hairline(),
 									s.app.lockableSwitch(optCx, "direct_calls.relay_only", s.app.adwSwitchRowFunc(
 										optCx,
 										func() string { return locales.SettingsPrivacyDirectCallsRelay(optCx) },
@@ -159,8 +159,8 @@ func (s *settingsState) privacyPage(pageCx *core.Scope) core.Node {
 					},
 				},
 			),
-			s.app.adwPreferencesGroupFunc(pageCx, func() string { return locales.SettingsPrivacyGroupInvites(pageCx) }, nil,
-				s.app.adwActionRowFunc(
+			kit.PreferencesGroup(pageCx, func() string { return locales.SettingsPrivacyGroupInvites(pageCx) }, nil,
+				kit.ActionRow(
 					pageCx,
 					func() string { return locales.SettingsPrivacyBlockInvites(pageCx) },
 					func() string { return locales.SettingsPrivacyBlockInvitesDesc(pageCx) },
@@ -202,7 +202,7 @@ func (s *settingsState) privacyPage(pageCx *core.Scope) core.Node {
 				),
 			),
 			s.app.ignoredUsersGroup(pageCx),
-			s.app.adwPreferencesGroupFunc(pageCx, func() string { return locales.SettingsPrivacyGroupReports(pageCx) }, nil,
+			kit.PreferencesGroup(pageCx, func() string { return locales.SettingsPrivacyGroupReports(pageCx) }, nil,
 				s.app.lockableSwitch(pageCx, "privacy.redact_reports", s.app.adwSwitchRowFunc(
 					pageCx,
 					func() string { return locales.SettingsPrivacyRedactReports(pageCx) },

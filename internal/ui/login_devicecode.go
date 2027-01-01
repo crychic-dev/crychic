@@ -33,14 +33,14 @@ func (a *App) deviceCodeStep(cx *core.Scope, code matrix.DeviceCode, onCancel fu
 								return core.Style{FontFamily: a.effectiveMonoFontFamily(), FontSize: kit.Pt(cx, 22), FontWeight: core.FontWeightBold, Color: a.roles().Text}
 							},
 						},
-						a.adwCopyButton(cx, func() string { return locales.LoginCopyCode(cx) }, func() {
+						kit.CopyButton(cx, func() string { return locales.LoginCopyCode(cx) }, func() {
 							cx.SetClipboard(code.UserCode)
 							a.showToast(locales.LoginCopiedCode(cx))
 						}),
 					},
 				},
 				core.View{
-					Tooltip: a.tooltipFunc(func() string { return locales.LoginOpenInBrowser(cx) }),
+					Tooltip: kit.Tooltip(func() string { return locales.LoginOpenInBrowser(cx) }),
 					OnPress: func(core.PressEvent) { cx.OpenURL(code.VerificationURI, nil) },
 					Style:   core.Style{Cursor: core.CursorPointer},
 					Children: []core.Node{

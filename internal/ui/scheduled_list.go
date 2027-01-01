@@ -126,7 +126,7 @@ func (a *App) scheduledBar(cx *core.Scope, cs *composerState) core.Node {
 			return core.View{
 				TestID:    "scheduled-bar",
 				LabelFunc: func() string { return locales.ChatScheduledShow(cx) },
-				Tooltip:   a.tooltipFunc(func() string { return locales.ChatScheduledShow(cx) }),
+				Tooltip:   kit.Tooltip(func() string { return locales.ChatScheduledShow(cx) }),
 				OnPress: func(core.PressEvent) {
 					if rid := a.selectedRoom.Get(); rid != "" {
 						a.openScheduledListDialog(&scheduledListRequest{cs: cs, room: rid})
@@ -334,17 +334,17 @@ func (a *App) openScheduledListDialog(initial *scheduledListRequest) {
 					core.Show{
 						When: func() bool { return !msgAt().Failed },
 						Then: func(cx *core.Scope) core.Node {
-							return a.adwIconButtonFunc(cx, lucide.Send, func() string { return locales.ScheduledSendNow(cx) }, nil, act(scheduledSendNow))
+							return kit.IconButton(cx, lucide.Send, func() string { return locales.ScheduledSendNow(cx) }, nil, act(scheduledSendNow))
 						},
 					},
-					a.adwIconButtonFunc(cx, lucide.Pencil, func() string { return locales.ScheduledEdit(cx) }, nil, edit),
+					kit.IconButton(cx, lucide.Pencil, func() string { return locales.ScheduledEdit(cx) }, nil, edit),
 					core.Show{
 						When: func() bool { return !msgAt().Failed },
 						Then: func(cx *core.Scope) core.Node {
-							return a.adwIconButtonFunc(cx, lucide.Ban, func() string { return locales.ScheduledCancel(cx) }, nil, act(scheduledCancel))
+							return kit.IconButton(cx, lucide.Ban, func() string { return locales.ScheduledCancel(cx) }, nil, act(scheduledCancel))
 						},
 						Else: func(cx *core.Scope) core.Node {
-							return a.adwIconButtonFunc(cx, lucide.X, func() string { return locales.ScheduledRemove(cx) }, nil, act(scheduledDismiss))
+							return kit.IconButton(cx, lucide.X, func() string { return locales.ScheduledRemove(cx) }, nil, act(scheduledDismiss))
 						},
 					},
 				},

@@ -230,7 +230,7 @@ func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool)
 		})
 	}
 
-	avatarRow := a.adwActionRowWithPrefixFunc(
+	avatarRow := kit.PrefixedActionRow(
 		cx,
 		a.adwAvatar(
 			cx,
@@ -247,7 +247,7 @@ func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool)
 				core.Show{
 					When: func() bool { return profile.Get().AvatarMXC != "" },
 					Then: func(cx *core.Scope) core.Node {
-						return a.adwIconButtonFunc(cx, lucide.Trash, func() string { return locales.SettingsRemoveAvatar(cx) }, nil, clearAvatar)
+						return kit.IconButton(cx, lucide.Trash, func() string { return locales.SettingsRemoveAvatar(cx) }, nil, clearAvatar)
 					},
 				},
 				core.Show{
@@ -266,7 +266,7 @@ func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool)
 						}
 					},
 					Else: func(cx *core.Scope) core.Node {
-						return a.adwIconButtonFunc(cx, lucide.Upload, func() string { return locales.SettingsChangeAvatar(cx) }, nil, pickAvatar)
+						return kit.IconButton(cx, lucide.Upload, func() string { return locales.SettingsChangeAvatar(cx) }, nil, pickAvatar)
 					},
 				},
 			},
@@ -287,7 +287,7 @@ func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool)
 		a.adwEntrySaveSuffix("room-profile-save-name", hasNameChanges, savingName.Get, saveName),
 	)
 
-	accountRow := a.adwActionRowFunc(
+	accountRow := kit.ActionRow(
 		cx,
 		func() string { return locales.RoomProfileUseAccount(cx) },
 		func() string {
@@ -317,8 +317,8 @@ func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool)
 	)
 
 	sections := []core.Node{
-		a.adwPreferencesGroupFunc(cx, nil, nil, avatarRow, nameRow),
-		a.adwPreferencesGroupFunc(cx, nil, nil, accountRow),
+		kit.PreferencesGroup(cx, nil, nil, avatarRow, nameRow),
+		kit.PreferencesGroup(cx, nil, nil, accountRow),
 	}
 	return a.detailsSubpage(cx, detailsPageProfile, isSpace, sections)
 }

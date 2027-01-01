@@ -42,7 +42,7 @@ func (a *App) bindComposerPaste(cx *core.Scope, cs *composerState, focused func(
 func (a *App) composerAttachButton(cx *core.Scope, cs *composerState) core.Node {
 	return a.attachMenu(cx, cs, core.View{
 		HitSlop: kit.RowTouchHitSlop(cx, composerButtonSize, composerButtonGap),
-		Tooltip: a.tooltipFunc(func() string { return locales.ChatAttachTooltip(cx) }),
+		Tooltip: kit.Tooltip(func() string { return locales.ChatAttachTooltip(cx) }),
 		StyleFunc: func() core.Style {
 			st := composerRoundButton(cx)
 			st.Cursor = core.CursorPointer

@@ -13,6 +13,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/ui/kit"
 )
 
 // reloginService is what the sign-in-again dialog needs from the account.
@@ -172,7 +173,7 @@ func (a *App) openReloginDialog() {
 						core.Show{
 							When: supportsPassword,
 							Then: func(cx *core.Scope) core.Node {
-								return a.adwBoxedList(cx,
+								return kit.BoxedList(cx,
 									a.adwEntryRowFunc(cx, func() string { return locales.LoginPassword(cx) }, nil, password, true, signInPassword),
 								)
 							},

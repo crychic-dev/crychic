@@ -172,7 +172,7 @@ func (a *App) serverRowWithExtra(row core.Node, when func() bool, extra func(*co
 		row,
 		core.Show{
 			When: when,
-			Then: func(cx *core.Scope) core.Node { return core.Group{a.adwHairline(), extra(cx)} },
+			Then: func(cx *core.Scope) core.Node { return core.Group{kit.Hairline(), extra(cx)} },
 		},
 	}}
 }
@@ -223,9 +223,9 @@ func (a *App) serverFindingsGroup(cx *core.Scope, v *serverInfoView) core.Node {
 		return core.Group{
 			core.Show{
 				When: func() bool { return index() > 0 },
-				Then: func(*core.Scope) core.Node { return a.adwHairline() },
+				Then: func(*core.Scope) core.Node { return kit.Hairline() },
 			},
-			a.adwActionRowWithPrefixFunc(cx, prefix,
+			kit.PrefixedActionRow(cx, prefix,
 				func() string { return serverFindingTitle(cx, first) },
 				func() string { return item().detail }, suffix, onPress),
 		}
@@ -233,7 +233,7 @@ func (a *App) serverFindingsGroup(cx *core.Scope, v *serverInfoView) core.Node {
 	return core.Show{
 		When: func() bool { return len(issues.Get()) > 0 },
 		Then: func(cx *core.Scope) core.Node {
-			return a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsServerGroupFindings(cx) }, nil,
+			return kit.PreferencesGroup(cx, func() string { return locales.SettingsServerGroupFindings(cx) }, nil,
 				core.Each(issues.Get, func(i issue) matrix.ServerFinding { return i.first }, row))
 		},
 	}
@@ -309,27 +309,27 @@ func (a *App) serverOverviewGroup(cx *core.Scope, v *serverInfoView) core.Node {
 			return locales.SettingsServerUnknown(cx)
 		}
 	}
-	hostRow := a.adwMonoActionRowFunc(cx,
+	hostRow := kit.MonoActionRow(cx,
 		func() string { return locales.SettingsHomeserver(cx) }, homeserver,
-		a.adwCopyButton(cx, func() string { return locales.SettingsCopyHomeserver(cx) }, func() {
+		kit.CopyButton(cx, func() string { return locales.SettingsCopyHomeserver(cx) }, func() {
 			cx.SetClipboard(homeserver())
 			a.showToast(locales.SettingsCopiedHomeserver(cx))
 		}), nil,
 	)
-	return a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsServerGroupOverview(cx) }, nil,
-		a.adwMonoActionRowFunc(cx,
+	return kit.PreferencesGroup(cx, func() string { return locales.SettingsServerGroupOverview(cx) }, nil,
+		kit.MonoActionRow(cx,
 			func() string { return locales.SettingsServerName(cx) }, serverName,
-			a.adwCopyButton(cx, func() string { return locales.SettingsServerCopyName(cx) }, func() {
+			kit.CopyButton(cx, func() string { return locales.SettingsServerCopyName(cx) }, func() {
 				cx.SetClipboard(serverName())
 				a.showToast(locales.SettingsServerCopiedName(cx))
 			}), nil,
 		),
 		a.serverRowWithExtra(hostRow, v.local, func(cx *core.Scope) core.Node {
-			return a.adwActionRowFunc(cx, func() string { return locales.SettingsServerConnection(cx) }, connection, nil, nil)
+			return kit.ActionRow(cx, func() string { return locales.SettingsServerConnection(cx) }, connection, nil, nil)
 		}),
-		a.adwMonoActionRowFunc(cx, func() string { return locales.SettingsServerFederationHost(cx) }, federationHost, nil, nil),
-		a.adwMonoActionRowFunc(cx, func() string { return locales.SettingsServerSoftware(cx) }, software, nil, nil),
-		a.adwMonoActionRowFunc(cx, func() string { return locales.SettingsServerIdentityServer(cx) }, identityServer, nil, nil),
+		kit.MonoActionRow(cx, func() string { return locales.SettingsServerFederationHost(cx) }, federationHost, nil, nil),
+		kit.MonoActionRow(cx, func() string { return locales.SettingsServerSoftware(cx) }, software, nil, nil),
+		kit.MonoActionRow(cx, func() string { return locales.SettingsServerIdentityServer(cx) }, identityServer, nil, nil),
 	)
 }
 
@@ -363,7 +363,7 @@ func (a *App) serverProtocolGroup(cx *core.Scope, v *serverInfoView) core.Node {
 		}
 		return nil
 	}
-	return a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsServerGroupProtocol(cx) }, nil,
+	return kit.PreferencesGroup(cx, func() string { return locales.SettingsServerGroupProtocol(cx) }, nil,
 		a.serverExpanderRow(func() string { return locales.SettingsServerSpecVersions(cx) }, specSummary,
 			func() bool { return len(spec()) > 1 }, func() string { return strings.Join(spec(), ", ") }, v.specExpanded),
 		a.serverExpanderRow(func() string { return locales.SettingsServerUnstableFeatures(cx) }, featureSummary,
@@ -372,8 +372,8 @@ func (a *App) serverProtocolGroup(cx *core.Scope, v *serverInfoView) core.Node {
 }
 
 func (a *App) serverToggleRow(cx *core.Scope, title, summary func() string, expanded *core.Signal[bool]) core.Node {
-	return a.adwActionRowFunc(cx, title, summary,
-		adwRowTrailingIcon(cx, core.Icon{
+	return kit.ActionRow(cx, title, summary,
+		kit.RowTrailingIcon(cx, core.Icon{
 			SVGFunc: func() *core.SVG {
 				if expanded.Get() {
 					return lucide.ChevronUp()
@@ -403,13 +403,13 @@ func (a *App) serverExpanderRow(title, summary func() string, expandable func() 
 				}
 			})
 		},
-		Else: func(cx *core.Scope) core.Node { return a.adwActionRowFunc(cx, title, summary, nil, nil) },
+		Else: func(cx *core.Scope) core.Node { return kit.ActionRow(cx, title, summary, nil, nil) },
 	}
 }
 
 // serverValueRow renders a row with a short value trailing the title.
 func (a *App) serverValueRow(cx *core.Scope, title, value func() string) core.Node {
-	return a.adwActionRowFunc(cx, title, nil, core.Text{
+	return kit.ActionRow(cx, title, nil, core.Text{
 		ContentFunc: value,
 		MaxLines:    1,
 		Style:       core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorTextSecondary, FlexShrink: core.NoShrink},
@@ -475,12 +475,12 @@ func (a *App) serverCapabilitiesGroup(cx *core.Scope, v *serverInfoView) core.No
 		}
 		return lists
 	})
-	stableRow := a.adwActionRowFunc(cx, func() string { return locales.SettingsServerStableRoomVersions(cx) },
+	stableRow := kit.ActionRow(cx, func() string { return locales.SettingsServerStableRoomVersions(cx) },
 		func() string { return versions.Get().stable }, nil, nil)
-	return a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsServerGroupCapabilities(cx) }, nil,
+	return kit.PreferencesGroup(cx, func() string { return locales.SettingsServerGroupCapabilities(cx) }, nil,
 		a.serverValueRow(cx, func() string { return locales.SettingsServerDefaultRoomVersion(cx) }, defaultVersion),
 		a.serverRowWithExtra(stableRow, func() bool { return versions.Get().unstable != "" }, func(cx *core.Scope) core.Node {
-			return a.adwActionRowFunc(cx, func() string { return locales.SettingsServerUnstableRoomVersions(cx) },
+			return kit.ActionRow(cx, func() string { return locales.SettingsServerUnstableRoomVersions(cx) },
 				func() string { return versions.Get().unstable }, nil, nil)
 		}),
 		a.serverValueRow(cx, func() string { return locales.SettingsServerUploadLimit(cx) }, uploadLimit),
@@ -535,7 +535,7 @@ func (a *App) serverRTCGroup(cx *core.Scope, v *serverInfoView) core.Node {
 		return locales.SettingsServerDiscovered(cx)
 	}
 	stickyRow := a.serverValueRow(cx, func() string { return locales.DetailsStickyEvents(cx) }, sticky)
-	return a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsServerGroupCalls(cx) }, nil,
+	return kit.PreferencesGroup(cx, func() string { return locales.SettingsServerGroupCalls(cx) }, nil,
 		a.serverValueRow(cx, func() string { return locales.SettingsServerSignaling(cx) }, signaling),
 		a.serverRowWithExtra(stickyRow, v.local, func(cx *core.Scope) core.Node {
 			delayedRow := a.serverValueRow(cx, func() string { return locales.SettingsServerDelayed(cx) }, delayed)
@@ -573,11 +573,11 @@ func (a *App) serverAuthGroup(cx *core.Scope, v *serverInfoView) core.Node {
 		}
 		return ""
 	}
-	login := a.adwActionRowFunc(cx, func() string { return locales.SettingsServerLoginMethods(cx) }, methods, nil, nil)
-	return a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsServerGroupAuth(cx) }, nil,
+	login := kit.ActionRow(cx, func() string { return locales.SettingsServerLoginMethods(cx) }, methods, nil, nil)
+	return kit.PreferencesGroup(cx, func() string { return locales.SettingsServerGroupAuth(cx) }, nil,
 		a.serverRowWithExtra(login, func() bool { return manageURL() != "" }, func(cx *core.Scope) core.Node {
-			return a.adwMonoActionRowFunc(cx, func() string { return locales.SettingsServerManageAccount(cx) },
-				manageURL, a.adwExternalLinkIcon(cx), func() { cx.OpenURL(manageURL(), nil) })
+			return kit.MonoActionRow(cx, func() string { return locales.SettingsServerManageAccount(cx) },
+				manageURL, kit.ExternalLinkIcon(cx), func() { cx.OpenURL(manageURL(), nil) })
 		}),
 	)
 }
@@ -624,29 +624,29 @@ func (a *App) serverSupportGroup(cx *core.Scope, v *serverInfoView) core.Node {
 		var action core.Node
 		switch {
 		case e.user != "":
-			action = a.adwActionRowFunc(cx, label, nil,
+			action = kit.ActionRow(cx, label, nil,
 				a.adwUserPill(cx, adwUserPillOptions{
 					UserID: func() id.UserID { return e.user },
 					RoomID: func() id.RoomID { return "" },
 					TestID: "server-contact-pill",
 				}), nil)
 		case e.email != "":
-			action = a.adwMonoActionRowFunc(cx, label, func() string { return e.email },
-				adwRowTrailingIcon(cx, core.Icon{
+			action = kit.MonoActionRow(cx, label, func() string { return e.email },
+				kit.RowTrailingIcon(cx, core.Icon{
 					SVG:   lucide.Mail(),
 					Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 				}),
 				func() { cx.OpenURL("mailto:"+e.email, nil) })
 		default:
-			action = a.adwMonoActionRowFunc(cx, func() string { return locales.SettingsServerSupportPage(cx) },
-				func() string { return e.page }, a.adwExternalLinkIcon(cx), func() { cx.OpenURL(e.page, nil) })
+			action = kit.MonoActionRow(cx, func() string { return locales.SettingsServerSupportPage(cx) },
+				func() string { return e.page }, kit.ExternalLinkIcon(cx), func() { cx.OpenURL(e.page, nil) })
 		}
 		if e.index == 0 {
 			return action
 		}
-		return core.Group{a.adwHairline(), action}
+		return core.Group{kit.Hairline(), action}
 	}
-	return a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsServerGroupSupport(cx) }, nil,
+	return kit.PreferencesGroup(cx, func() string { return locales.SettingsServerGroupSupport(cx) }, nil,
 		core.Show{
 			When: func() bool { return len(items.Get()) > 0 },
 			Then: func(*core.Scope) core.Node { return core.Each(items.Get, func(e entry) entry { return e }, row) },
@@ -663,7 +663,7 @@ func (a *App) serverSupportGroup(cx *core.Scope, v *serverInfoView) core.Node {
 }
 
 func (a *App) serverSourceAction(endpoint func() matrix.ServerEndpoint) (core.Node, func()) {
-	suffix := adwRowTrailingIcon(a.chatRootScope(), core.Icon{
+	suffix := kit.RowTrailingIcon(a.chatRootScope(), core.Icon{
 		SVG:   lucide.ChevronRight(),
 		Style: core.Style{FontSize: a.uiPt(15), Color: theme.ColorTextSecondary},
 	})
@@ -694,8 +694,8 @@ func (a *App) serverEndpointsGroup(cx *core.Scope, v *serverInfoView) core.Node 
 			suffix, onPress = a.serverSourceAction(item)
 		}
 		return core.Group{
-			a.adwHairline(),
-			a.adwMonoActionRowFunc(cx, func() string { return item().Path },
+			kit.Hairline(),
+			kit.MonoActionRow(cx, func() string { return item().Path },
 				func() string { return serverEndpointStatus(item()) }, suffix, onPress),
 		}
 	}
@@ -703,7 +703,7 @@ func (a *App) serverEndpointsGroup(cx *core.Scope, v *serverInfoView) core.Node 
 		When: func() bool { return len(v.current().Endpoints) > 0 },
 		Then: func(cx *core.Scope) core.Node {
 			count := func() string { return locales.SettingsServerEndpointCount(cx, len(v.current().Endpoints)) }
-			return a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsServerGroupEndpoints(cx) }, nil,
+			return kit.PreferencesGroup(cx, func() string { return locales.SettingsServerGroupEndpoints(cx) }, nil,
 				core.View{Children: []core.Node{
 					a.serverToggleRow(cx, count, nil, v.endpointsExpanded),
 					core.Each(endpoints, key, row),

@@ -517,7 +517,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 								When: func() bool { return canGoBack() && !a.verticalBar.holdsBack() },
 								Then: func(cx *core.Scope) core.Node {
 									return withTestID(
-										a.adwBackButton(cx, func() string { return locales.CommonBack(cx) }, goBack),
+										kit.BackButton(cx, func() string { return locales.CommonBack(cx) }, goBack),
 										"login-back-button",
 									)
 								},
@@ -537,7 +537,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 4)},
 						Children: []core.Node{
 							withTestID(
-								a.adwIconButtonFunc(cx, lucide.Globe, func() string { return locales.LoginProxyAction(cx) }, nil, func() {
+								kit.IconButton(cx, lucide.Globe, func() string { return locales.LoginProxyAction(cx) }, nil, func() {
 									target := customServer.GetUntracked()
 									if info := loginInfo.GetUntracked(); info != nil && info.HomeserverURL != "" {
 										target = info.HomeserverURL
@@ -546,7 +546,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 								}),
 								"login-proxy-button",
 							),
-							a.adwIconButtonFunc(cx, lucide.SunMoon, func() string { return locales.ThemeSwitchAction(cx) }, nil, func() {
+							kit.IconButton(cx, lucide.SunMoon, func() string { return locales.ThemeSwitchAction(cx) }, nil, func() {
 								a.toggleTheme(cx)
 							}),
 						},
@@ -648,7 +648,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 																if customServer.hasEasterEgg() {
 																	return core.Icon{SVG: lucide.Music(), Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorTextSubtle}}
 																}
-																return a.adwIconButtonFunc(cx, lucide.ArrowRight, func() string { return locales.CommonContinue(cx) }, nil, submitCustomServer)
+																return kit.IconButton(cx, lucide.ArrowRight, func() string { return locales.CommonContinue(cx) }, nil, submitCustomServer)
 															}),
 														},
 													},
@@ -724,7 +724,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 																},
 															},
 														},
-														a.adwBoxedList(cx, rows...),
+														kit.BoxedList(cx, rows...),
 													},
 												}
 												return core.Show{
@@ -842,7 +842,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 															btnKind = adwButtonRegular
 														}
 														children = append(children,
-															a.adwBoxedList(cx,
+															kit.BoxedList(cx,
 																a.adwEntryRowFunc(cx, func() string { return locales.LoginUsername(cx) }, func() string { return "alice" }, username, false, doPasswordLogin),
 																a.adwEntryRowFunc(cx, func() string { return locales.LoginPassword(cx) }, nil, password, true, doPasswordLogin),
 															),

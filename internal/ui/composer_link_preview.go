@@ -62,7 +62,7 @@ func (a *App) composerLinkPreview(cx *core.Scope, cs *composerState) core.Show {
 			summary := a.linkPreviewSummary(previewAt, func() bool { return true }, func(pt core.Points) core.Points { return pt })
 			dismiss := core.View{
 				LabelFunc: func() string { return locales.ChatRemoveLinkPreview(cx) },
-				Tooltip:   a.tooltipFunc(func() string { return locales.ChatRemoveLinkPreview(cx) }),
+				Tooltip:   kit.Tooltip(func() string { return locales.ChatRemoveLinkPreview(cx) }),
 				OnPress: func(core.PressEvent) {
 					if p := previewAt(); p != nil {
 						cs.dismissedPreview.Set(p.URL)

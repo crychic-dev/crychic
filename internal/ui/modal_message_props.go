@@ -176,8 +176,8 @@ func (a *App) openMessageSource(src *matrix.MessageSource) {
 								Gap:       kit.Pt(cx, 14),
 							},
 							Children: []core.Node{
-								a.adwPreferencesGroupFunc(cx, func() string { return locales.DetailsTitle(cx) }, nil,
-									a.adwActionRowFunc(cx, func() string { return locales.ModalEventID(cx) }, func() string {
+								kit.PreferencesGroup(cx, func() string { return locales.DetailsTitle(cx) }, nil,
+									kit.ActionRow(cx, func() string { return locales.ModalEventID(cx) }, func() string {
 										if s := data(); s != nil {
 											return string(s.EventID)
 										}
@@ -191,7 +191,7 @@ func (a *App) openMessageSource(src *matrix.MessageSource) {
 											a.showToast(locales.ModalCopiedEventID(cx))
 										}
 									}),
-									a.adwActionRowFunc(cx, func() string { return locales.DetailsRoomID(cx) }, func() string {
+									kit.ActionRow(cx, func() string { return locales.DetailsRoomID(cx) }, func() string {
 										if s := data(); s != nil {
 											return string(s.RoomID)
 										}
@@ -205,7 +205,7 @@ func (a *App) openMessageSource(src *matrix.MessageSource) {
 											a.showToast(locales.RoomCopiedID(cx))
 										}
 									}),
-									a.adwActionRowFunc(cx, func() string { return locales.ModalSender(cx) }, nil, core.Show{
+									kit.ActionRow(cx, func() string { return locales.ModalSender(cx) }, nil, core.Show{
 										When: func() bool {
 											s := data()
 											return s != nil && s.Sender != ""
@@ -235,13 +235,13 @@ func (a *App) openMessageSource(src *matrix.MessageSource) {
 											})
 										},
 									}, nil),
-									a.adwActionRowFunc(cx, func() string { return locales.ModalTimestamp(cx) }, func() string {
+									kit.ActionRow(cx, func() string { return locales.ModalTimestamp(cx) }, func() string {
 										if s := data(); s != nil && !s.Timestamp.IsZero() {
 											return locales.DateTimeSeconds(cx, s.Timestamp.Local())
 										}
 										return ""
 									}, nil, nil),
-									a.adwActionRowFunc(cx, func() string { return locales.ModalType(cx) }, func() string {
+									kit.ActionRow(cx, func() string { return locales.ModalType(cx) }, func() string {
 										if s := data(); s != nil {
 											if s.Encrypted {
 												return locales.ModalTypeEncrypted(cx, s.EventType)

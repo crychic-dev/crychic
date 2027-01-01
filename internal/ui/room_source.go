@@ -81,15 +81,15 @@ func (a *App) getRoomSource(ctx context.Context, svc *matrix.Service, roomID id.
 // roomSourceRows renders the developer rows of the room details dialog.
 func (a *App) roomSourceRows(cx *core.Scope, roomID id.RoomID) core.Node {
 	row := func(title func(*core.Scope) string, onPress func()) core.Node {
-		return a.adwActionRowFunc(cx, func() string { return title(cx) }, nil,
-			adwRowTrailingIcon(cx, core.Icon{
+		return kit.ActionRow(cx, func() string { return title(cx) }, nil,
+			kit.RowTrailingIcon(cx, core.Icon{
 				SVG:   lucide.ChevronRight(),
 				Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 			}),
 			onPress,
 		)
 	}
-	return a.adwPreferencesGroupFunc(cx, nil, nil,
+	return kit.PreferencesGroup(cx, nil, nil,
 		row(locales.DetailsServers, func() { a.openRoomSource(roomID, roomSourceServers) }),
 		row(locales.DetailsRoomState, func() { a.openRoomSource(roomID, roomSourceState) }),
 		row(locales.DetailsRoomAccountData, func() { a.openRoomAccountDataSource(roomID) }),

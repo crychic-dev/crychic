@@ -374,7 +374,7 @@ func (a *App) buildRoomSettingsSections(
 
 	// 1. Avatar, name, and topic; each row saves in place.
 	if caps.CanEditAvatar {
-		res.editRows = append(res.editRows, a.adwActionRowFunc(
+		res.editRows = append(res.editRows, kit.ActionRow(
 			cx,
 			func() string { return locales.SettingsAvatar(cx) },
 			func() string { return locales.RoomSettingsAvatarSubtitle(cx) },
@@ -384,7 +384,7 @@ func (a *App) buildRoomSettingsSections(
 					core.Show{
 						When: hasAvatar.Get,
 						Then: func(cx *core.Scope) core.Node {
-							return a.adwIconButtonFunc(cx, lucide.Trash, func() string { return locales.SettingsRemoveAvatar(cx) }, nil, clearAvatar)
+							return kit.IconButton(cx, lucide.Trash, func() string { return locales.SettingsRemoveAvatar(cx) }, nil, clearAvatar)
 						},
 					},
 					core.Show{
@@ -403,7 +403,7 @@ func (a *App) buildRoomSettingsSections(
 							}
 						},
 						Else: func(cx *core.Scope) core.Node {
-							return a.adwIconButtonFunc(cx, lucide.Upload, func() string { return locales.SettingsChangeAvatar(cx) }, nil, pickAvatar)
+							return kit.IconButton(cx, lucide.Upload, func() string { return locales.SettingsChangeAvatar(cx) }, nil, pickAvatar)
 						},
 					},
 				},
@@ -412,7 +412,7 @@ func (a *App) buildRoomSettingsSections(
 		))
 	}
 	if caps.CanEditBanner {
-		res.editRows = append(res.editRows, a.adwActionRowFunc(
+		res.editRows = append(res.editRows, kit.ActionRow(
 			cx,
 			func() string { return locales.SettingsBanner(cx) },
 			func() string { return locales.RoomSettingsBannerSubtitle(cx) },
@@ -477,7 +477,7 @@ func (a *App) buildRoomSettingsSections(
 						core.Show{
 							When: savingTopic.Get,
 							Then: func(cx *core.Scope) core.Node {
-								return adwRowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 15), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return a.roles().Accent }})
+								return kit.RowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 15), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return a.roles().Accent }})
 							},
 							Else: func(cx *core.Scope) core.Node {
 								return core.View{
@@ -487,7 +487,7 @@ func (a *App) buildRoomSettingsSections(
 											When: hasTopicChanges,
 											Then: func(cx *core.Scope) core.Node {
 												return withTestID(
-													a.adwIconButtonFunc(
+													kit.IconButton(
 														cx,
 														lucide.Check,
 														func() string { return locales.DetailsSaveChanges(cx) },
@@ -502,7 +502,7 @@ func (a *App) buildRoomSettingsSections(
 											When: func() bool { return !savedTopic.Get().IsBlank() },
 											Then: func(cx *core.Scope) core.Node {
 												return withTestID(
-													a.adwIconButtonFunc(
+													kit.IconButton(
 														cx,
 														lucide.X,
 														func() string { return locales.CommonClear(cx) },
@@ -657,7 +657,7 @@ func (a *App) buildRoomSettingsSections(
 
 	// 3. Public directory visibility row (merged into Access & Privacy)
 	if caps.CanEditVisibility {
-		res.directoryRow = a.adwActionRowFunc(
+		res.directoryRow = kit.ActionRow(
 			cx,
 			func() string { return locales.RoomSettingsPublicDirectory(cx) },
 			func() string {
@@ -790,7 +790,7 @@ func (a *App) buildRoomSettingsSections(
 			serverSuffix := ":" + ownServer
 			fieldChildren = append(fieldChildren, core.View{
 				TestID:  "room-alias-server-suffix",
-				Tooltip: tooltipBubble(serverSuffix, nil),
+				Tooltip: kit.TooltipBubble(serverSuffix, nil),
 				Style: core.Style{
 					FlexShrink:   core.Shrink(1),
 					MinWidth:     core.Pt(0),

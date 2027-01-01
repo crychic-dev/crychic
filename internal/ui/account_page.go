@@ -11,6 +11,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/ui/kit"
 )
 
 // accountPageMgmt returns where the server manages the account when it does
@@ -53,8 +54,8 @@ func (a *App) accountPageGroup(cx *core.Scope) core.Node {
 					return mgmt != nil && mgmt.URI != ""
 				},
 				Then: func(cx *core.Scope) core.Node {
-					return a.adwPreferencesGroupFunc(cx, nil, nil,
-						withTestID(a.adwMonoActionRowFunc(cx,
+					return kit.PreferencesGroup(cx, nil, nil,
+						withTestID(kit.MonoActionRow(cx,
 							func() string { return locales.SettingsServerManageAccount(cx) },
 							func() string {
 								if mgmt := a.accountPageMgmt(); mgmt != nil {
@@ -65,7 +66,7 @@ func (a *App) accountPageGroup(cx *core.Scope) core.Node {
 								}
 								return ""
 							},
-							a.adwExternalLinkIcon(cx),
+							kit.ExternalLinkIcon(cx),
 							func() { open(matrix.AccountManagementActionProfile) }), "account-manage"),
 						core.Show{
 							When: func() bool {
@@ -73,9 +74,9 @@ func (a *App) accountPageGroup(cx *core.Scope) core.Node {
 								return mgmt != nil && mgmt.Supports(matrix.AccountManagementActionAccountDeactivate)
 							},
 							Then: func(cx *core.Scope) core.Node {
-								return withTestID(a.adwActionRowFunc(cx,
+								return withTestID(kit.ActionRow(cx,
 									func() string { return locales.AccountDeactivate(cx) }, nil,
-									a.adwExternalLinkIcon(cx),
+									kit.ExternalLinkIcon(cx),
 									func() { open(matrix.AccountManagementActionAccountDeactivate) }), "account-deactivate-page")
 							},
 						})

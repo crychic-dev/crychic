@@ -145,7 +145,7 @@ func (a *App) forwardAttribution(msgAt func() *state.Message) core.Node {
 				children = append(children, core.View{
 					TestID:    "forward-jump",
 					LabelFunc: func() string { return locales.MsgJumpToMessage(cx) },
-					Tooltip:   a.tooltipFunc(func() string { return locales.MsgJumpToMessage(cx) }),
+					Tooltip:   kit.Tooltip(func() string { return locales.MsgJumpToMessage(cx) }),
 					OnPress: func(core.PressEvent) {
 						var from id.EventID
 						if m.ThreadRoot == "" && fw.RoomID == m.RoomID {
@@ -175,7 +175,7 @@ func (a *App) forwardAttribution(msgAt func() *state.Message) core.Node {
 			}
 			var tooltip core.Node
 			if !fw.OriginTS.IsZero() {
-				tooltip = a.tooltipFunc(func() string {
+				tooltip = kit.Tooltip(func() string {
 					return locales.MsgForwardOriginallySent(cx, locales.DateTimeFull(cx, fw.OriginTS.Local()))
 				})
 			}

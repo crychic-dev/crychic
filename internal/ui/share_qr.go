@@ -107,7 +107,7 @@ func (a *App) showShareQR(initial *shareQR) {
 // shareQRButton is the icon button beside a user ID or room address that
 // opens its share QR code.
 func (a *App) shareQRButton(cx *core.Scope, target func() *shareQR) core.Node {
-	return a.adwIconButtonFunc(cx, lucide.QrCode, func() string { return locales.ShareQRShow(cx) }, nil, func() {
+	return kit.IconButton(cx, lucide.QrCode, func() string { return locales.ShareQRShow(cx) }, nil, func() {
 		a.showShareQR(target())
 	})
 }

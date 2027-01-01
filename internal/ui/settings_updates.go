@@ -63,10 +63,10 @@ func (s *settingsState) updatesGroup(cx *core.Scope) core.Node {
 		return nil
 	}
 	group := func(rows ...core.Node) core.Node {
-		return s.app.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsUpdates(cx) }, nil, rows...)
+		return kit.PreferencesGroup(cx, func() string { return locales.SettingsUpdates(cx) }, nil, rows...)
 	}
 	if crychic.Channel == "" {
-		return group(withTestID(s.app.adwActionRowFunc(cx,
+		return group(withTestID(kit.ActionRow(cx,
 			func() string { return locales.SettingsUpdateDevelopment(cx) },
 			func() string { return locales.SettingsUpdateDevelopmentDesc(cx) },
 			nil, nil,
@@ -82,7 +82,7 @@ func (s *settingsState) updatesGroup(cx *core.Scope) core.Node {
 					return m == updater.ManagedStore || m == updater.ManagedChannel
 				},
 				Then: func(cx *core.Scope) core.Node {
-					return group(withTestID(s.app.adwActionRowFunc(cx,
+					return group(withTestID(kit.ActionRow(cx,
 						func() string {
 							if manager := updater.Status(cx).Capability.Store; manager != "" {
 								return locales.SettingsUpdateManagedBy(cx, manager)
@@ -94,10 +94,10 @@ func (s *settingsState) updatesGroup(cx *core.Scope) core.Node {
 					), "settings-update-managed"))
 				},
 				Else: func(cx *core.Scope) core.Node {
-					return group(withTestID(s.app.adwActionRowFunc(cx,
+					return group(withTestID(kit.ActionRow(cx,
 						func() string { return locales.SettingsUpdateUnavailable(cx) },
 						func() string { return locales.SettingsUpdateUnavailableDesc(cx) },
-						s.app.adwExternalLinkIcon(cx),
+						kit.ExternalLinkIcon(cx),
 						func() { cx.OpenURL(releasesURL, nil) },
 					), "settings-update-unavailable"))
 				},
@@ -119,7 +119,7 @@ func (s *settingsState) updateChannelGroup(cx *core.Scope) core.Node {
 			func() { a.setUpdateChannel(cx, ch) },
 		))
 	}
-	return s.app.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsUpdates(cx) }, nil,
+	return kit.PreferencesGroup(cx, func() string { return locales.SettingsUpdates(cx) }, nil,
 		s.app.adwComboRowFunc(cx,
 			func() string { return locales.SettingsUpdateChannel(cx) },
 			func() string { return updateChannelLabel(cx, updater.Status(cx).Channel) },
@@ -134,7 +134,7 @@ func (s *settingsState) updateChannelGroup(cx *core.Scope) core.Node {
 			nil,
 			a.setUpdateAutoCheck,
 		), func() string { return locales.SettingsUpdateAutomatic(cx) }),
-		withTestID(s.app.adwActionRowFunc(cx,
+		withTestID(kit.ActionRow(cx,
 			func() string {
 				switch a.update.phase.Get() {
 				case updater.PhaseDownloading:
@@ -183,16 +183,16 @@ func (s *settingsState) updateChannelGroup(cx *core.Scope) core.Node {
 			core.Dynamic(func(cx *core.Scope) core.Node {
 				if !a.update.detailOpen.Get() {
 					if a.update.phase.Get() == updater.PhaseDownloading {
-						return adwRowTrailingIcon(cx, a.updateProgressRing(cx))
+						return kit.RowTrailingIcon(cx, a.updateProgressRing(cx))
 					}
 					if a.update.checking.Get() || a.update.phase.Get() == updater.PhaseInstalling {
-						return adwRowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 15), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return a.roles().Accent }})
+						return kit.RowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 15), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return a.roles().Accent }})
 					}
 				}
 				if a.updateListed() {
-					return a.adwChevronIcon(cx)
+					return kit.ChevronIcon(cx)
 				}
-				return adwRowTrailingIcon(cx, core.Icon{
+				return kit.RowTrailingIcon(cx, core.Icon{
 					SVG:   lucide.RotateCw(),
 					Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 				})

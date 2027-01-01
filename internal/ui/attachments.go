@@ -282,7 +282,7 @@ func (a *App) attachmentsPaneBody(cx *core.Scope, tileHeight func() core.Points)
 							Children: []core.Node{
 								core.Show{
 									When: func() bool { return current() == &empty && index.Loading() },
-									Then: adwRowSpinner,
+									Then: kit.RowSpinner,
 									Else: func(cx *core.Scope) core.Node {
 										return a.adwStatusPageFunc(cx, emptyIcon, func() string { return emptyTitle(cx) }, func() string { return emptyDesc(cx) })
 									},
@@ -709,7 +709,7 @@ func (a *App) attachmentFileContent(cx *core.Scope, msgAt func() *state.Message,
 			}
 			return locales.AttachDownloadLabel(cx)
 		},
-		Tooltip: a.tooltipFunc(func() string {
+		Tooltip: kit.Tooltip(func() string {
 			if isSaved() {
 				return savedLabel()
 			}
@@ -989,7 +989,7 @@ func (a *App) attachmentLinkRow(cx *core.Scope, itemAt func() linkAttachment) co
 	row := core.View{
 		TestID:    "attachment-link-card",
 		LabelFunc: func() string { return formatLinkMenuOpenLabel(locales.For(cx), urlAt()) },
-		Tooltip:   a.tooltipFunc(func() string { return formatLinkHoverTooltip(locales.For(cx), urlAt()) }),
+		Tooltip:   kit.Tooltip(func() string { return formatLinkHoverTooltip(locales.For(cx), urlAt()) }),
 		OnPress:   func(core.PressEvent) { cx.OpenURL(urlAt(), nil) },
 		Style: core.Style{
 			Direction:    core.Row,

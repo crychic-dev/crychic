@@ -277,7 +277,7 @@ func (s *settingsState) transcriptionPage(cx *core.Scope) core.Node {
 	return core.View{
 		Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 20), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 20), Bottom: kit.Pt(cx, 20)}, Gap: kit.Pt(cx, 18)},
 		Children: []core.Node{
-			a.adwPreferencesGroupFunc(cx, nil, nil,
+			kit.PreferencesGroup(cx, nil, nil,
 				core.View{
 					Children: []core.Node{
 						withTestID(
@@ -323,7 +323,7 @@ func (s *settingsState) transcriptionPage(cx *core.Scope) core.Node {
 									),
 									hairline(a),
 									withTestID(
-										a.adwActionRowFunc(optCx,
+										kit.ActionRow(optCx,
 											func() string { return locales.TranscriptionModels(optCx) },
 											func() string {
 												_ = s.transcriptionModelsRev.Get()
@@ -333,7 +333,7 @@ func (s *settingsState) transcriptionPage(cx *core.Scope) core.Node {
 												}
 												return transcriptionModelsSummary(optCx, cat, transcriptionModelPacks(cat.Packs()))
 											},
-											a.adwChevronIcon(cx),
+											kit.ChevronIcon(cx),
 											func() { s.pushSubpage("transcription-models") },
 										),
 										"transcription-models-row",
@@ -367,11 +367,11 @@ func (s *settingsState) transcriptionModelsSection(cx *core.Scope) core.Node {
 	a := s.app
 	cat := a.transcriptionCatalog
 	if cat == nil {
-		return a.adwPreferencesGroupFunc(
+		return kit.PreferencesGroup(
 			cx,
 			func() string { return locales.TranscriptionModels(cx) },
 			func() string { return locales.TranscriptionModelsDescription(cx) },
-			a.adwActionRowFunc(cx, func() string { return locales.TranscriptionModelsUnavailable(cx) }, nil, nil, nil),
+			kit.ActionRow(cx, func() string { return locales.TranscriptionModelsUnavailable(cx) }, nil, nil, nil),
 		)
 	}
 
@@ -430,15 +430,15 @@ func (s *settingsState) transcriptionModelSourceGroup(cx *core.Scope) core.Node 
 	a := s.app
 	expanded := core.NewSignal(cx, false)
 	modelHost := offlineSourceHost(transcription.DefaultBaseURL)
-	return a.adwPreferencesGroupFunc(cx, nil, nil,
+	return kit.PreferencesGroup(cx, nil, nil,
 		core.View{
 			Children: []core.Node{
 				withTestID(
-					a.adwActionRowFunc(
+					kit.ActionRow(
 						cx,
 						func() string { return locales.TranscriptionModelInfo(cx) },
 						func() string { return locales.TranscriptionModelSourceSummary(cx) },
-						adwRowTrailingIcon(cx, core.Icon{
+						kit.RowTrailingIcon(cx, core.Icon{
 							SVGFunc: func() *core.SVG {
 								if expanded.Get() {
 									return lucide.ChevronUp()
@@ -457,34 +457,34 @@ func (s *settingsState) transcriptionModelSourceGroup(cx *core.Scope) core.Node 
 						return core.Group{
 							hairline(a),
 							withTestID(
-								a.adwActionRowFunc(
+								kit.ActionRow(
 									detailCx,
 									func() string { return locales.SettingsModelProject(detailCx) },
 									func() string { return "TelegramMessenger/TinyASR" },
-									a.adwExternalLinkIcon(cx),
+									kit.ExternalLinkIcon(cx),
 									func() { detailCx.OpenURL(tinyasrProjectURL, nil) },
 								),
 								"transcription-model-source-project",
 							),
 							hairline(a),
 							withTestID(
-								a.adwActionRowFunc(
+								kit.ActionRow(
 									detailCx,
 									func() string { return locales.SettingsModelLicense(detailCx) },
 									func() string { return tinyasrLicenseID },
-									a.adwExternalLinkIcon(cx),
+									kit.ExternalLinkIcon(cx),
 									func() { detailCx.OpenURL(tinyasrLicenseURL, nil) },
 								),
 								"transcription-model-source-license",
 							),
 							hairline(a),
 							withTestID(
-								a.adwMonoActionRowFunc(
+								kit.MonoActionRow(
 									detailCx,
 									func() string { return locales.SettingsModelServer(detailCx) },
 									func() string { return modelHost },
 									withTestID(
-										a.adwCopyButton(detailCx, func() string { return locales.SettingsModelCopyServer(detailCx) }, func() {
+										kit.CopyButton(detailCx, func() string { return locales.SettingsModelCopyServer(detailCx) }, func() {
 											detailCx.SetClipboard(modelHost)
 											a.showToast(locales.SettingsModelCopiedServer(detailCx))
 										}),
@@ -536,7 +536,7 @@ func (s *settingsState) transcriptionCacheGroup(cx *core.Scope) core.Node {
 		))
 	}
 
-	return a.adwPreferencesGroupFunc(cx, func() string { return locales.TranscriptionCacheGroup(cx) }, nil,
+	return kit.PreferencesGroup(cx, func() string { return locales.TranscriptionCacheGroup(cx) }, nil,
 		a.lockableSwitch(cx, "transcription.cache", a.adwSwitchRowFunc(cx,
 			func() string { return locales.TranscriptionCache(cx) },
 			func() string { return locales.TranscriptionCacheDescription(cx) },
@@ -562,7 +562,7 @@ func (s *settingsState) transcriptionCacheGroup(cx *core.Scope) core.Node {
 			"transcription-retention",
 			retentionItems...,
 		),
-		a.adwActionRowFunc(cx,
+		kit.ActionRow(cx,
 			func() string { return locales.TranscriptionCacheClear(cx) },
 			nil,
 			withTestID(

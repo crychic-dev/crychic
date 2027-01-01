@@ -152,7 +152,7 @@ func (s *settingsState) translationPage(cx *core.Scope) core.Node {
 	return core.View{
 		Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 20), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 20), Bottom: kit.Pt(cx, 20)}, Gap: kit.Pt(cx, 18)},
 		Children: []core.Node{
-			a.adwPreferencesGroupFunc(cx, nil, nil,
+			kit.PreferencesGroup(cx, nil, nil,
 				core.View{
 					Children: []core.Node{
 						withTestID(
@@ -195,10 +195,10 @@ func (s *settingsState) translationPage(cx *core.Scope) core.Node {
 									),
 									hairline(),
 									withTestID(
-										a.adwActionRowFunc(optCx,
+										kit.ActionRow(optCx,
 											func() string { return locales.TranslationService(optCx) },
 											func() string { return a.translationServiceSummary(optCx) },
-											adwRowTrailingIcon(optCx, core.Icon{
+											kit.RowTrailingIcon(optCx, core.Icon{
 												SVG:   lucide.ChevronRight(),
 												Style: core.Style{FontSize: kit.Pt(optCx, 15), Color: theme.ColorTextSecondary},
 											}),
@@ -254,7 +254,7 @@ func (s *settingsState) translationServicePage(cx *core.Scope) core.Node {
 			core.View{
 				Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 20), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 20), Bottom: kit.Pt(cx, 20)}, Gap: kit.Pt(cx, 18)},
 				Children: []core.Node{
-					a.adwPreferencesGroupFunc(cx, func() string { return locales.TranslationService(cx) }, nil,
+					kit.PreferencesGroup(cx, func() string { return locales.TranslationService(cx) }, nil,
 						core.View{
 							Children: []core.Node{
 								a.adwDropdownMenu(
@@ -287,7 +287,7 @@ func (s *settingsState) translationServicePage(cx *core.Scope) core.Node {
 													Color:      theme.ColorText,
 												},
 											},
-											adwRowTrailingIcon(cx, core.Icon{
+											kit.RowTrailingIcon(cx, core.Icon{
 												SVG:   lucide.ChevronDown(),
 												Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 											}),
@@ -368,7 +368,6 @@ func hasTranslationServiceInfo(kind string) bool {
 }
 
 func (s *settingsState) translationServiceInfoRows(cx *core.Scope, kind string) core.Node {
-	a := s.app
 	if !hasTranslationServiceInfo(kind) {
 		return core.Group{}
 	}
@@ -388,11 +387,11 @@ func (s *settingsState) translationServiceInfoRows(cx *core.Scope, kind string) 
 	return core.Group{
 		hairline(),
 		withTestID(
-			a.adwActionRowFunc(
+			kit.ActionRow(
 				cx,
 				func() string { return locales.TranslationServiceInfo(cx) },
 				summary,
-				adwRowTrailingIcon(cx, core.Icon{
+				kit.RowTrailingIcon(cx, core.Icon{
 					SVGFunc: func() *core.SVG {
 						if expanded.Get() {
 							return lucide.ChevronUp()
@@ -421,11 +420,11 @@ func (s *settingsState) translationServiceInfoRows(cx *core.Scope, kind string) 
 					rows = append(rows,
 						hairline(),
 						withTestID(
-							a.adwActionRowFunc(
+							kit.ActionRow(
 								detailCx,
 								func() string { return locales.TranslationServiceDocumentation(detailCx) },
 								func() string { return offlineSourceHost(docsURL) },
-								a.adwExternalLinkIcon(cx),
+								kit.ExternalLinkIcon(cx),
 								func() { detailCx.OpenURL(docsURL, nil) },
 							),
 							"translation-service-info-docs",
@@ -437,11 +436,11 @@ func (s *settingsState) translationServiceInfoRows(cx *core.Scope, kind string) 
 					rows = append(rows,
 						hairline(),
 						withTestID(
-							a.adwActionRowFunc(
+							kit.ActionRow(
 								detailCx,
 								func() string { return locales.TranslationServiceEULA(detailCx) },
 								func() string { return offlineSourceHost(eulaURL) },
-								a.adwExternalLinkIcon(cx),
+								kit.ExternalLinkIcon(cx),
 								func() { detailCx.OpenURL(eulaURL, nil) },
 							),
 							"translation-service-info-eula",
@@ -853,7 +852,7 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 		}}
 	}
 
-	swapBtn := a.adwIconButtonFunc(cx, lucide.ArrowLeftRight,
+	swapBtn := kit.IconButton(cx, lucide.ArrowLeftRight,
 		func() string { return locales.TranslationOfflineSwapLanguages(cx) }, nil,
 		func() {
 			src, tgt := source(), target()
@@ -954,7 +953,7 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 							return core.View{
 								TestID:    "translation-test-clear",
 								LabelFunc: func() string { return locales.TranslationOfflineClearInput(btnCx) },
-								Tooltip:   a.tooltipFunc(func() string { return locales.TranslationOfflineClearInput(btnCx) }),
+								Tooltip:   kit.Tooltip(func() string { return locales.TranslationOfflineClearInput(btnCx) }),
 								OnPress: func(core.PressEvent) {
 									inputSig.Set("")
 									clearOutput()
@@ -1002,7 +1001,7 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 									return core.View{
 										TestID:    "translation-test-run",
 										LabelFunc: func() string { return locales.TranslationTranslate(btnCx) },
-										Tooltip:   a.tooltipFunc(func() string { return locales.TranslationTranslate(btnCx) }),
+										Tooltip:   kit.Tooltip(func() string { return locales.TranslationTranslate(btnCx) }),
 										Disabled:  disabled,
 										OnPress: func(core.PressEvent) {
 											if disabled() {
@@ -1092,7 +1091,7 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 												},
 											},
 											withTestID(
-												a.adwCopyButton(copyCx, func() string { return locales.TranslationOfflineCopyResult(copyCx) }, func() {
+												kit.CopyButton(copyCx, func() string { return locales.TranslationOfflineCopyResult(copyCx) }, func() {
 													copyCx.SetClipboard(resultSig.GetUntracked())
 													a.showToast(locales.TranslationOfflineCopiedResult(copyCx))
 												}),
@@ -1232,7 +1231,7 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 								},
 								Style: core.Style{Cursor: core.CursorPointer},
 								Children: []core.Node{
-									adwRowTrailingIcon(cx, core.Icon{
+									kit.RowTrailingIcon(cx, core.Icon{
 										SVGFunc: func() *core.SVG {
 											if fmtExpandedSig.Get() {
 												return lucide.ChevronUp()
@@ -1382,7 +1381,7 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 		},
 	}
 
-	return a.adwPreferencesGroupFunc(cx, func() string { return locales.TranslationTestTranslation(cx) }, nil, core.View{
+	return kit.PreferencesGroup(cx, func() string { return locales.TranslationTestTranslation(cx) }, nil, core.View{
 		Children: []core.Node{panel, formatCheckSection},
 	})
 }
@@ -1422,7 +1421,7 @@ func (s *settingsState) translationCacheGroup(cx *core.Scope) core.Node {
 		))
 	}
 
-	return a.adwPreferencesGroupFunc(cx, func() string { return locales.TranslationCacheGroup(cx) }, nil,
+	return kit.PreferencesGroup(cx, func() string { return locales.TranslationCacheGroup(cx) }, nil,
 		a.lockableSwitch(cx, "translation.cache", a.adwSwitchRowFunc(cx, func() string { return locales.TranslationCache(cx) }, nil,
 			func() bool { return a.translationPrefs.Get().CacheEnabled },
 			nil,
@@ -1452,7 +1451,7 @@ func (s *settingsState) translationCacheGroup(cx *core.Scope) core.Node {
 			"translation-retention",
 			retentionItems...,
 		),
-		a.adwActionRowFunc(cx,
+		kit.ActionRow(cx,
 			func() string { return locales.TranslationCacheClear(cx) },
 			nil,
 			withTestID(

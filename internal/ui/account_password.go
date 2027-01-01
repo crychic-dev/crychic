@@ -14,6 +14,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/ui/kit"
 )
 
 func (a *App) changePassword(ctx context.Context, svc *matrix.Service, newPassword string, logoutDevices bool, auth *uia.Auth) error {
@@ -38,10 +39,10 @@ func (a *App) passwordGroup(cx *core.Scope) core.Node {
 	return core.Show{
 		When: a.canChangePassword,
 		Then: func(cx *core.Scope) core.Node {
-			return a.adwPreferencesGroupFunc(cx, func() string { return locales.AccountGroupPassword(cx) }, nil,
-				withTestID(a.adwActionRowFunc(cx,
+			return kit.PreferencesGroup(cx, func() string { return locales.AccountGroupPassword(cx) }, nil,
+				withTestID(kit.ActionRow(cx,
 					func() string { return locales.AccountChangePassword(cx) }, nil,
-					a.adwChevronIcon(cx), a.openChangePasswordDialog), "account-change-password"))
+					kit.ChevronIcon(cx), a.openChangePasswordDialog), "account-change-password"))
 		},
 	}
 }
@@ -66,11 +67,11 @@ func (a *App) openChangePasswordDialog() {
 		return actionPopupSpec{
 			Title: func() string { return locales.AccountChangePassword(cx) },
 			Body: []core.Node{
-				a.adwBoxedList(cx,
+				kit.BoxedList(cx,
 					a.adwEntryRowFunc(cx, func() string { return locales.AccountNewPassword(cx) }, nil, newPassword, true, ctl.Submit),
 					a.adwEntryRowFunc(cx, func() string { return locales.AccountConfirmPassword(cx) }, nil, confirmPassword, true, ctl.Submit),
 				),
-				a.adwBoxedList(cx,
+				kit.BoxedList(cx,
 					a.adwSwitchRowFunc(cx, func() string { return locales.AccountSignOutOtherDevices(cx) }, nil,
 						logoutDevices.Get, ctl.Busy.Get, logoutDevices.Set),
 				),

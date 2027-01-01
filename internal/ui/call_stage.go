@@ -386,7 +386,7 @@ func (a *App) callStageHeader(cx *core.Scope, roomID func() id.RoomID, tiles fun
 							isSpotlight := func() bool {
 								return a.resolveCallSpotlight(tiles()) != nil
 							}
-							btn := a.adwIconButtonFunc(cx,
+							btn := kit.IconButton(cx,
 								func() *core.SVG {
 									if isSpotlight() {
 										return lucide.LayoutGrid()
@@ -409,7 +409,7 @@ func (a *App) callStageHeader(cx *core.Scope, roomID func() id.RoomID, tiles fun
 					a.callWindowButtons(cx),
 					core.Show{When: func() bool { return a.role != callWindow && !a.tabletopStage() }, Then: func(cx *core.Scope) core.Node {
 						expanded := func() bool { return a.callStage.Get() == callStageExpanded }
-						btn := a.adwIconButtonFunc(cx,
+						btn := kit.IconButton(cx,
 							func() *core.SVG {
 								if expanded() {
 									return lucide.Minimize2()
@@ -432,7 +432,7 @@ func (a *App) callStageHeader(cx *core.Scope, roomID func() id.RoomID, tiles fun
 						if a.role == callWindow {
 							return nil
 						}
-						btn := a.adwIconButtonFunc(cx,
+						btn := kit.IconButton(cx,
 							lucide.ChevronUp,
 							func() string { return locales.CallHideStage(cx) },
 							nil,
@@ -748,7 +748,7 @@ func (a *App) callMediaTileView(cx *core.Scope, overlay *callStageOverlay, item 
 									}
 									return locales.CallPin(cx)
 								},
-								Tooltip: a.tooltipFunc(func() string {
+								Tooltip: kit.Tooltip(func() string {
 									if isPinned() {
 										return locales.CallUnpin(cx)
 									}

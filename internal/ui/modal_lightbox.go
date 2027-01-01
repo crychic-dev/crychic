@@ -845,7 +845,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 				return core.View{
 					Role:      core.RoleButton,
 					LabelFunc: title,
-					Tooltip:   a.tooltipFunc(title),
+					Tooltip:   kit.Tooltip(title),
 					HitSlop:   core.All(kit.Pt(cx, 6)),
 					InertFunc: hidden,
 					OnPress:   func(core.PressEvent) { navigate(forward) },
@@ -901,7 +901,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 		return base.Button{
 			TestID:    testID,
 			LabelFunc: label,
-			Tooltip:   a.tooltipFunc(label),
+			Tooltip:   kit.Tooltip(label),
 			Busy:      busy,
 			OnPress:   func(core.PressEvent) { press() },
 			Style:     actionStyle,
@@ -973,7 +973,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 			core.Show{
 				When: func() bool { return actions.Get().edit },
 				Then: func(cx *core.Scope) core.Node {
-					return a.adwIconButtonFunc(cx, lucide.Pencil, func() string { return locales.ModalEditImage(cx) }, nil, enterEditMode)
+					return kit.IconButton(cx, lucide.Pencil, func() string { return locales.ModalEditImage(cx) }, nil, enterEditMode)
 				},
 			},
 			// Mobile layout uses the stage's pinch gesture instead of toolbar zoom controls.
@@ -981,13 +981,13 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 				When: func() bool { return actions.Get().zoom && !a.isMobileLayout() },
 				Then: func(cx *core.Scope) core.Node {
 					return core.Group{
-						a.adwIconButtonFunc(cx, lucide.ZoomOut, func() string { return locales.ModalZoomOut(cx) }, nil, func() {
+						kit.IconButton(cx, lucide.ZoomOut, func() string { return locales.ModalZoomOut(cx) }, nil, func() {
 							viewport.zoomCentered(viewport.scale.Get() / lightboxZoomStep)
 						}),
 						// Live zoom readout (click to reset to 100%)
 						core.View{
 							LabelFunc: func() string { return locales.ModalResetZoom(cx) },
-							Tooltip:   a.tooltipFunc(func() string { return locales.ModalResetZoom(cx) }),
+							Tooltip:   kit.Tooltip(func() string { return locales.ModalResetZoom(cx) }),
 							OnPress:   func(core.PressEvent) { viewport.resetZoom(true) },
 							Style: core.Style{
 								Height:         core.Pt(kit.Pt(cx, 28)),
@@ -1009,7 +1009,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 							},
 						},
 						// Zoom in
-						a.adwIconButtonFunc(cx, lucide.ZoomIn, func() string { return locales.ModalZoomIn(cx) }, nil, func() {
+						kit.IconButton(cx, lucide.ZoomIn, func() string { return locales.ModalZoomIn(cx) }, nil, func() {
 							viewport.zoomCentered(viewport.scale.Get() * lightboxZoomStep)
 						}),
 					}
@@ -1021,14 +1021,14 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 					return core.Show{
 						When: isMediaLoading,
 						Then: func(cx *core.Scope) core.Node {
-							return adwRowTrailingIcon(cx, nsui.Spinner{
+							return kit.RowTrailingIcon(cx, nsui.Spinner{
 								Size:      kit.Pt(cx, 15),
 								LineWidth: kit.Pt(cx, 2),
 								Tint:      func() core.Color { return a.roles().Accent },
 							})
 						},
 						Else: func(cx *core.Scope) core.Node {
-							return a.adwIconButtonFunc(cx, lucide.RefreshCw, func() string { return locales.ModalRefreshMedia(cx) }, nil, refreshMedia)
+							return kit.IconButton(cx, lucide.RefreshCw, func() string { return locales.ModalRefreshMedia(cx) }, nil, refreshMedia)
 						},
 					}
 				},
@@ -1052,7 +1052,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 							}
 							return locales.ModalSavingImage(cx)
 						},
-						Tooltip: a.tooltipFunc(func() string {
+						Tooltip: kit.Tooltip(func() string {
 							if saving() {
 								return locales.AttachDownloading(cx)
 							}
@@ -1116,7 +1116,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 			core.Show{
 				When: func() bool { return actions.Get().fullscreen },
 				Then: func(cx *core.Scope) core.Node {
-					return a.adwIconButtonFunc(cx, lucide.Maximize2, func() string { return locales.ModalEnterFullscreen(cx) }, nil, enterFullscreen)
+					return kit.IconButton(cx, lucide.Maximize2, func() string { return locales.ModalEnterFullscreen(cx) }, nil, enterFullscreen)
 				},
 			},
 			core.Show{
@@ -1146,7 +1146,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 						core.AlignEnd,
 						moreLabel,
 						"lightbox-more-menu",
-						a.adwIconButtonFunc(cx, lucide.EllipsisVertical, moreLabel, nil, nil),
+						kit.IconButton(cx, lucide.EllipsisVertical, moreLabel, nil, nil),
 						core.Show{
 							When: func() bool { return actions.Get().sendTo != "" },
 							Then: func(cx *core.Scope) core.Node {
@@ -1665,7 +1665,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 									return t != nil && t.EventID != ""
 								},
 								Then: func(btnCx *core.Scope) core.Node {
-									return a.adwIconButtonFunc(
+									return kit.IconButton(
 										btnCx,
 										lucide.ArrowUpRight,
 										func() string { return locales.ChatJumpToMessage(btnCx) },
@@ -1709,7 +1709,7 @@ func (a *App) lightboxFullscreenControls(shown func() bool, exitFullscreen, clos
 		Children: []core.Node{
 			retainedPresence(shown, kit.MotionQuick, func(cx *core.Scope) core.Node {
 				button := func(symbol string, icon func() *core.SVG, label func() string, press func()) core.View {
-					v := a.adwIconButton(cx, core.Icon{Symbol: &core.Symbol{Name: symbol}, SVGFunc: icon}, label, nil, press)
+					v := kit.IconButtonWith(cx, core.Icon{Symbol: &core.Symbol{Name: symbol}, SVGFunc: icon}, label, nil, press)
 					v.Style.Color = theme.ColorText
 					v.Style.FontSize = kit.Pt(cx, 15)
 					v.Style.Active = &core.Style{Background: theme.ColorActive}
@@ -1718,16 +1718,16 @@ func (a *App) lightboxFullscreenControls(shown func() bool, exitFullscreen, clos
 				}
 				exit := button("arrow.down.right.and.arrow.up.left", lucide.Minimize2, func() string { return locales.ModalExitFullscreen(cx) }, exitFullscreen)
 				exit.TestID = "lightbox-exit-fullscreen"
-				exit.HitSlop = kit.RowTouchHitSlop(cx, adwIconButtonSize, adwControlGap)
+				exit.HitSlop = kit.RowTouchHitSlop(cx, kit.IconButtonSize, kit.ControlGap)
 				dismiss := button("xmark", lucide.X, func() string { return locales.CommonClose(cx) }, closeLightbox)
-				dismiss.HitSlop = kit.TouchHitSlop(cx, adwIconButtonSize)
+				dismiss.HitSlop = kit.TouchHitSlop(cx, kit.IconButtonSize)
 				return core.View{
 					TestID: "lightbox-fullscreen-bar",
 					StyleFunc: func() core.Style {
 						bar := a.mediaOverlaySurfaceStyle(kit.Pt(cx, 12))
 						bar.Direction = core.Row
 						bar.AlignItems = core.AlignCenter
-						bar.Gap = kit.Pt(cx, adwControlGap)
+						bar.Gap = kit.Pt(cx, kit.ControlGap)
 						bar.Padding = core.All(kit.Pt(cx, 4))
 						return a.floatingToolbarStyle(cx, bar)
 					},

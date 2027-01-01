@@ -45,11 +45,11 @@ func (s *settingsState) nativeComponentsGroup(cx *core.Scope) core.Node {
 		rows := make([]core.Node, 0, len(components)+1)
 		if len(passed) > 0 {
 			expanded := s.nativePassedOpen.Get()
-			toggle := s.app.adwActionRowFunc(
+			toggle := kit.ActionRow(
 				cx,
 				func() string { return locales.SettingsDevNativePassed(cx, len(passed)) },
 				nil,
-				adwRowTrailingIcon(cx, core.Icon{
+				kit.RowTrailingIcon(cx, core.Icon{
 					SVGFunc: func() *core.SVG {
 						if expanded {
 							return lucide.ChevronUp()
@@ -70,16 +70,16 @@ func (s *settingsState) nativeComponentsGroup(cx *core.Scope) core.Node {
 		for _, c := range failed {
 			rows = append(rows, s.nativeComponentRow(cx, c))
 		}
-		return s.app.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsDevGroupNativeComponents(cx) }, nil, rows...)
+		return kit.PreferencesGroup(cx, func() string { return locales.SettingsDevGroupNativeComponents(cx) }, nil, rows...)
 	})
 }
 
 func (s *settingsState) nativeComponentRow(cx *core.Scope, c nativecomponents.Component) core.Node {
-	row := s.app.adwActionRowFunc(
+	row := kit.ActionRow(
 		cx,
 		func() string { return nativeComponentTitle(cx, c.ID) },
 		func() string { return nativeComponentStatus(cx, c) },
-		adwRowTrailingIcon(cx, core.Icon{
+		kit.RowTrailingIcon(cx, core.Icon{
 			SVGFunc: func() *core.SVG {
 				if c.OK {
 					return lucide.CircleCheck()

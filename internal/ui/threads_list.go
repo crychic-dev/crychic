@@ -174,7 +174,7 @@ func (a *App) threadsPaneBody(cx *core.Scope) core.Node {
 							),
 						},
 					},
-					a.adwIconButtonFunc(cx, lucide.CheckCheck, func() string { return locales.ThreadsMarkAllRead(cx) }, nil, func() {
+					kit.IconButton(cx, lucide.CheckCheck, func() string { return locales.ThreadsMarkAllRead(cx) }, nil, func() {
 						if a.matrix == nil {
 							return
 						}

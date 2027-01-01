@@ -16,6 +16,7 @@ import (
 	"crychic/internal/translation"
 	"crychic/internal/translation/offline"
 	"crychic/internal/translation/providers"
+	"crychic/internal/ui/kit"
 )
 
 type offlineLanguageMeta struct {
@@ -137,11 +138,11 @@ func (s *settingsState) translationOfflineModelsSection(cx *core.Scope, inventor
 	a := s.app
 	cat := a.offlineCatalog
 	if cat == nil {
-		return a.adwPreferencesGroupFunc(
+		return kit.PreferencesGroup(
 			cx,
 			func() string { return locales.TranslationOfflineModels(cx) },
 			func() string { return locales.TranslationOfflineModelsDescription(cx) },
-			a.adwActionRowFunc(cx, func() string { return locales.TranslationOfflineUnavailable(cx) }, nil, nil, nil),
+			kit.ActionRow(cx, func() string { return locales.TranslationOfflineUnavailable(cx) }, nil, nil, nil),
 		)
 	}
 
@@ -325,34 +326,34 @@ func (s *settingsState) translationOfflineServiceInfoDetails(detailCx *core.Scop
 	return core.Group{
 		hairline(a),
 		withTestID(
-			a.adwActionRowFunc(
+			kit.ActionRow(
 				detailCx,
 				func() string { return locales.SettingsModelProject(detailCx) },
 				func() string { return locales.TranslationOfflineModelProjectName(detailCx) },
-				a.adwExternalLinkIcon(detailCx),
+				kit.ExternalLinkIcon(detailCx),
 				func() { detailCx.OpenURL(offlineModelProjectURL, nil) },
 			),
 			"offline-model-source-project",
 		),
 		hairline(a),
 		withTestID(
-			a.adwActionRowFunc(
+			kit.ActionRow(
 				detailCx,
 				func() string { return locales.SettingsModelLicense(detailCx) },
 				func() string { return offlineModelLicenseID },
-				a.adwExternalLinkIcon(detailCx),
+				kit.ExternalLinkIcon(detailCx),
 				func() { detailCx.OpenURL(offlineModelLicenseURL, nil) },
 			),
 			"offline-model-source-license",
 		),
 		hairline(a),
 		withTestID(
-			a.adwMonoActionRowFunc(
+			kit.MonoActionRow(
 				detailCx,
 				func() string { return locales.SettingsModelServer(detailCx) },
 				func() string { return modelHost },
 				withTestID(
-					a.adwCopyButton(detailCx, func() string { return locales.SettingsModelCopyServer(detailCx) }, func() { copyHost(detailCx, modelHost) }),
+					kit.CopyButton(detailCx, func() string { return locales.SettingsModelCopyServer(detailCx) }, func() { copyHost(detailCx, modelHost) }),
 					"offline-model-source-copy-model-server",
 				),
 				nil,
@@ -361,12 +362,12 @@ func (s *settingsState) translationOfflineServiceInfoDetails(detailCx *core.Scop
 		),
 		hairline(a),
 		withTestID(
-			a.adwMonoActionRowFunc(
+			kit.MonoActionRow(
 				detailCx,
 				func() string { return locales.TranslationOfflineCatalogServer(detailCx) },
 				func() string { return catalogHost },
 				withTestID(
-					a.adwCopyButton(detailCx, func() string { return locales.SettingsModelCopyServer(detailCx) }, func() { copyHost(detailCx, catalogHost) }),
+					kit.CopyButton(detailCx, func() string { return locales.SettingsModelCopyServer(detailCx) }, func() { copyHost(detailCx, catalogHost) }),
 					"offline-model-source-copy-catalog-server",
 				),
 				nil,

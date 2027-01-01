@@ -48,7 +48,7 @@ func (a *App) openPinnedMessages() {
 								item := pm
 								var trailing core.Node
 								if canPin {
-									trailing = a.adwIconButtonFunc(cx, lucide.PinOff, func() string { return locales.ModalUnpinMessage(cx) }, nil, func() {
+									trailing = kit.IconButton(cx, lucide.PinOff, func() string { return locales.ModalUnpinMessage(cx) }, nil, func() {
 										a.togglePinMessage(rid, item.EventID)
 									})
 								}
@@ -126,7 +126,7 @@ func (a *App) openPinnedMessages() {
 							}
 							return core.View{
 								Style:    core.Style{Padding: core.All(kit.Pt(cx, 16))},
-								Children: []core.Node{a.adwBoxedList(cx, rows...)},
+								Children: []core.Node{kit.BoxedList(cx, rows...)},
 							}
 						}),
 					},

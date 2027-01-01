@@ -777,7 +777,7 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 					}
 					return u.Filename
 				},
-				Tooltip: a.tooltipFunc(func() string {
+				Tooltip: kit.Tooltip(func() string {
 					if snap().IsImage {
 						return locales.UploadPreviewEditImage(cx)
 					}
@@ -1022,7 +1022,7 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 						return locales.UploadMarkSpoiler(cx)
 					}
 					return core.View{
-						LabelFunc: label, Tooltip: a.tooltipFunc(label),
+						LabelFunc: label, Tooltip: kit.Tooltip(label),
 						OnPress: func(core.PressEvent) {
 							a.changeUpload(idAt(), func(u *pendingUpload) {
 								u.Spoiler = !u.Spoiler
@@ -1058,7 +1058,7 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 				Then: func(cx *core.Scope) core.Node {
 					return core.View{
 						LabelFunc: func() string { return locales.UploadRetry(cx) },
-						Tooltip:   a.tooltipFunc(func() string { return locales.UploadRetry(cx) }),
+						Tooltip:   kit.Tooltip(func() string { return locales.UploadRetry(cx) }),
 						OnPress:   func(core.PressEvent) { a.startUpload(idAt()) },
 						Style: core.Style{
 							Width:          core.Pt(kit.Pt(cx, 24)),
@@ -1081,7 +1081,7 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 			// Cancel / Remove button
 			core.View{
 				LabelFunc: func() string { return locales.UploadRemove(cx) },
-				Tooltip:   a.tooltipFunc(func() string { return locales.UploadRemove(cx) }),
+				Tooltip:   kit.Tooltip(func() string { return locales.UploadRemove(cx) }),
 				OnPress:   func(core.PressEvent) { a.removeUpload(idAt()) },
 				Style: core.Style{
 					Width:          core.Pt(kit.Pt(cx, 24)),

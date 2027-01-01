@@ -170,7 +170,7 @@ func (a *App) openSaveCustomEmojiDialog(initial *saveEmojiTarget) {
 						)
 					},
 				},
-				a.adwBoxedList(cx,
+				kit.BoxedList(cx,
 					a.adwEntryRowFunc(cx, func() string { return locales.ModalShortcodeLabel(cx) }, nil, shortcode, false, ctl.Submit),
 					a.adwEntryRowFunc(cx, func() string { return locales.ModalDescriptionLabel(cx) }, nil, description, false, ctl.Submit),
 				),

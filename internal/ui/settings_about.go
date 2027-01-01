@@ -384,10 +384,10 @@ func (s *settingsState) aboutPage(pageCx *core.Scope) core.Node {
 		var suffix core.Node
 		var onPress func()
 		if commitURL := crychic.CommitURL(commit); commitURL != "" {
-			suffix = s.app.adwExternalLinkIcon(pageCx)
+			suffix = kit.ExternalLinkIcon(pageCx)
 			onPress = func() { pageCx.OpenURL(commitURL, nil) }
 		}
-		commitRow = s.app.adwMonoActionRowFunc(
+		commitRow = kit.MonoActionRow(
 			pageCx,
 			func() string { return locales.SettingsAboutCommit(pageCx) },
 			func() string { return commit },
@@ -537,18 +537,18 @@ func (s *settingsState) aboutPage(pageCx *core.Scope) core.Node {
 		},
 	}
 
-	licenseRow := s.app.adwActionRowFunc(
+	licenseRow := kit.ActionRow(
 		pageCx,
 		func() string { return locales.SettingsAboutLicense(pageCx) },
 		func() string { return crychic.LicenseSPDX },
-		adwRowTrailingIcon(pageCx, core.Icon{
+		kit.RowTrailingIcon(pageCx, core.Icon{
 			SVG:   lucide.ChevronRight(),
 			Style: core.Style{FontSize: kit.Pt(pageCx, 15), Color: theme.ColorTextSecondary},
 		}),
 		func() { s.pushSubpage("licenses") },
 	)
 
-	discussionsRow := s.app.adwActionRowFunc(
+	discussionsRow := kit.ActionRow(
 		pageCx,
 		func() string { return locales.SettingsAboutDiscussions(pageCx) },
 		nil,
@@ -569,8 +569,8 @@ func (s *settingsState) aboutPage(pageCx *core.Scope) core.Node {
 		},
 		Children: []core.Node{
 			header,
-			s.app.adwPreferencesGroupFunc(pageCx, nil, nil,
-				s.app.adwMonoActionRowFunc(
+			kit.PreferencesGroup(pageCx, nil, nil,
+				kit.MonoActionRow(
 					pageCx,
 					func() string { return locales.SettingsAboutVersion(pageCx) },
 					func() string { return crychic.Version },

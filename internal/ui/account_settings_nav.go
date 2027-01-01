@@ -417,7 +417,7 @@ func (s settingsSidebar) header(cx *core.Scope) core.Node {
 			core.Show{
 				When: func() bool { return !s.app.verticalBar.holdsBack() },
 				Then: func(cx *core.Scope) core.Node {
-					return s.app.adwBackButton(cx, func() string {
+					return kit.BackButton(cx, func() string {
 						if s.compactShowPage.Get() {
 							return ""
 						}
@@ -664,7 +664,7 @@ func (s settingsSidebar) row(item settingsSection) core.Node {
 }
 
 func (s *settingsState) buildContentPane(cx *core.Scope, compact bool) core.Node {
-	settingsAnchorsKey.Provide(cx, &settingsAnchors{Reveal: s.app.settingsReveal, Flash: s.flash})
+	kit.AnchorsKey.Provide(cx, &kit.Anchors{Reveal: s.app.settingsReveal, Flash: s.flash})
 	return core.View{
 		Style: core.Style{
 			FlexGrow:   1,
@@ -716,7 +716,7 @@ func (s *settingsState) contentHeader(cx *core.Scope, compact bool) core.Node {
 					core.Show{
 						When: arrow,
 						Then: func(cx *core.Scope) core.Node {
-							return s.app.adwBackButton(cx, func() string { return locales.CommonBack(cx) }, func() { s.back() })
+							return kit.BackButton(cx, func() string { return locales.CommonBack(cx) }, func() { s.back() })
 						},
 					},
 					paneTitle(cx, func() string { return s.subpageTitle(cx, s.currentSubpage()) }),
@@ -731,7 +731,7 @@ func (s *settingsState) contentHeader(cx *core.Scope, compact bool) core.Node {
 			core.Show{
 				When: func() bool { return s.activeSection() == "development" },
 				Then: func(cx *core.Scope) core.Node {
-					btn := s.app.adwIconButtonFunc(
+					btn := kit.IconButton(
 						cx,
 						lucide.RotateCcw,
 						func() string { return locales.SettingsDevReset(cx) },
@@ -747,7 +747,7 @@ func (s *settingsState) contentHeader(cx *core.Scope, compact bool) core.Node {
 			core.Show{
 				When: s.showFontPicker,
 				Then: func(cx *core.Scope) core.Node {
-					btn := s.app.adwIconButtonFunc(
+					btn := kit.IconButton(
 						cx,
 						lucide.RotateCcw,
 						func() string { return locales.SettingsFontReset(cx) },
@@ -763,7 +763,7 @@ func (s *settingsState) contentHeader(cx *core.Scope, compact bool) core.Node {
 			core.Show{
 				When: s.showLicenseDetail,
 				Then: func(cx *core.Scope) core.Node {
-					return s.app.adwCopyButton(cx, func() string { return locales.SettingsAboutCopyLicense(cx) }, func() {
+					return kit.CopyButton(cx, func() string { return locales.SettingsAboutCopyLicense(cx) }, func() {
 						if doc := s.selectedLicense.GetUntracked(); doc != nil && doc.text != "" {
 							cx.SetClipboard(doc.text)
 							s.app.showToast(locales.SettingsAboutCopiedLicense(cx))
@@ -782,10 +782,10 @@ func (s *settingsState) refreshControl(when func() bool, loading func() bool, la
 			return core.Show{
 				When: loading,
 				Then: func(cx *core.Scope) core.Node {
-					return adwRowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 14), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
+					return kit.RowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 14), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
 				},
 				Else: func(cx *core.Scope) core.Node {
-					return s.app.adwIconButtonFunc(cx, lucide.RefreshCw, func() string { return label(cx) }, nil, refresh)
+					return kit.IconButton(cx, lucide.RefreshCw, func() string { return label(cx) }, nil, refresh)
 				},
 			}
 		},

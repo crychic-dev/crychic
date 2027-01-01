@@ -16,10 +16,10 @@ import (
 
 // serverRow names the server of a user or room and opens its details.
 func (a *App) serverRow(cx *core.Scope, serverName string) core.Node {
-	return a.adwMonoActionRowFunc(cx,
+	return kit.MonoActionRow(cx,
 		func() string { return locales.DetailsServer(cx) },
 		func() string { return serverName },
-		adwRowTrailingIcon(cx, core.Icon{
+		kit.RowTrailingIcon(cx, core.Icon{
 			SVG:   lucide.ChevronRight(),
 			Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 		}),
@@ -80,7 +80,7 @@ func (a *App) openServerDetails(serverName string) {
 						}
 					},
 					Else: func(cx *core.Scope) core.Node {
-						return a.adwIconButtonFunc(cx, lucide.RefreshCw, func() string { return locales.SettingsServerRefresh(cx) }, nil, func() {
+						return kit.IconButton(cx, lucide.RefreshCw, func() string { return locales.SettingsServerRefresh(cx) }, nil, func() {
 							a.refreshServerInfo(cx, v)
 						})
 					},

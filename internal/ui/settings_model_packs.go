@@ -267,7 +267,7 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 	listTestID := func(kind string) string { return cfg.TestIDPrefix + "-models-" + kind }
 
 	removeButton := func(btnCx *core.Scope, id string) core.Node {
-		button := a.adwIconButtonFunc(btnCx, lucide.Trash, func() string { return locales.SettingsModelRemove(btnCx) }, nil, func() { removePack(id) })
+		button := kit.IconButton(btnCx, lucide.Trash, func() string { return locales.SettingsModelRemove(btnCx) }, nil, func() { removePack(id) })
 		button.Disabled = func() bool { return removing.Get(id) }
 		return withTestID(button, modelTestID("remove", id))
 	}
@@ -317,7 +317,7 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 							LabelFunc: func() string { return downloadingLabel(dlCx, id) },
 						},
 						withTestID(
-							a.adwIconButtonFunc(dlCx, lucide.X, func() string { return locales.SettingsModelCancelDownload(dlCx) }, nil, func() { cancelInstall(id) }),
+							kit.IconButton(dlCx, lucide.X, func() string { return locales.SettingsModelCancelDownload(dlCx) }, nil, func() { cancelInstall(id) }),
 							modelTestID("cancel", id),
 						),
 					},
@@ -340,14 +340,14 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 					}
 				}
 				return withTestID(
-					a.adwIconButtonFunc(idleCx, lucide.Download, func() string { return locales.SettingsModelDownload(idleCx) }, nil, func() { startInstall(id) }),
+					kit.IconButton(idleCx, lucide.Download, func() string { return locales.SettingsModelDownload(idleCx) }, nil, func() { startInstall(id) }),
 					modelTestID("download", id),
 				)
 			},
 		}
 
 		return withTestID(
-			a.adwActionRowFunc(rowCx, func() string { return p.Title }, subtitle, suffix, nil),
+			kit.ActionRow(rowCx, func() string { return p.Title }, subtitle, suffix, nil),
 			modelTestID("row", id),
 		)
 	}
@@ -357,7 +357,7 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 		summarySuffix = core.Show{
 			When: refreshingSig.Get,
 			Then: func(*core.Scope) core.Node {
-				return adwRowTrailingIcon(cx, nsui.Spinner{
+				return kit.RowTrailingIcon(cx, nsui.Spinner{
 					Size:      kit.Pt(cx, 14),
 					LineWidth: kit.Pt(cx, 2),
 					Tint:      func() core.Color { return a.roles().Accent },
@@ -365,21 +365,21 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 			},
 			Else: func(btnCx *core.Scope) core.Node {
 				return withTestID(
-					a.adwIconButtonFunc(btnCx, lucide.RefreshCw, func() string { return refresh.Label(btnCx) }, nil, triggerRefresh),
+					kit.IconButton(btnCx, lucide.RefreshCw, func() string { return refresh.Label(btnCx) }, nil, triggerRefresh),
 					listTestID("refresh"),
 				)
 			},
 		}
 	}
 
-	return a.adwPreferencesGroupFunc(
+	return kit.PreferencesGroup(
 		cx,
 		func() string { return cfg.Title(cx) },
 		func() string { return cfg.Description(cx) },
 		core.View{
 			Children: []core.Node{
 				withTestID(
-					a.adwActionRowFunc(cx, func() string { return cfg.Summary(cx, packsSig.Get()) }, refreshErrSig.Get, summarySuffix, nil),
+					kit.ActionRow(cx, func() string { return cfg.Summary(cx, packsSig.Get()) }, refreshErrSig.Get, summarySuffix, nil),
 					listTestID("summary"),
 				),
 				core.Show{
@@ -413,7 +413,7 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 					if len(visible) == 0 {
 						return core.Group{
 							hairline(a),
-							a.adwActionRowFunc(listCx, func() string { return cfg.NoMatches(listCx) }, nil, nil, nil),
+							kit.ActionRow(listCx, func() string { return cfg.NoMatches(listCx) }, nil, nil, nil),
 						}
 					}
 					nodes := make(core.Group, 0, len(visible)*2)
@@ -428,7 +428,7 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 						return core.Group{
 							hairline(a),
 							withTestID(
-								a.adwActionRowFunc(
+								kit.ActionRow(
 									toggleCx,
 									func() string {
 										if showAllSig.Get() {
@@ -437,7 +437,7 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 										return cfg.ShowAll(toggleCx)
 									},
 									nil,
-									adwRowTrailingIcon(toggleCx, core.Icon{
+									kit.RowTrailingIcon(toggleCx, core.Icon{
 										SVGFunc: func() *core.SVG {
 											if showAllSig.Get() {
 												return lucide.ChevronUp()

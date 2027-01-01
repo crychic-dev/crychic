@@ -75,7 +75,7 @@ func (a *App) callAvatarRow(cx *core.Scope, roomID func() id.RoomID) core.Node {
 				level := speakingRing(cx, func() bool { return a.activeCall.Get().Speaking[item().MemberID] })
 				return core.View{
 					LabelFunc: func() string { return item().Name },
-					Tooltip:   a.tooltipFunc(func() string { return item().Name }),
+					Tooltip:   kit.Tooltip(func() string { return item().Name }),
 					StyleFunc: func() core.Style {
 						ring := core.Interpolate(level, core.Interpolation{
 							Input:  []float64{0, 1},
@@ -352,7 +352,7 @@ func (a *App) roomCallIndicator(cx *core.Scope, roomID func() id.RoomID) core.No
 			}
 			return core.View{
 				LabelFunc: label,
-				Tooltip:   a.tooltipFunc(label),
+				Tooltip:   kit.Tooltip(label),
 				Style:     core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 3), FlexShrink: core.NoShrink},
 				Children: []core.Node{
 					core.Icon{SVG: lucide.PhoneCall(), StyleFunc: func() core.Style { return core.Style{FontSize: kit.Pt(cx, 12), Color: color()} }},
@@ -485,7 +485,7 @@ func (a *App) incomingCallCard(cx *core.Scope, item func() state.IncomingCall, _
 					core.Show{
 						When: canMuteRing,
 						Then: func(cx *core.Scope) core.Node {
-							btn := a.adwIconButtonFunc(cx,
+							btn := kit.IconButton(cx,
 								lucide.BellOff,
 								func() string { return locales.CallMuteRingtone(cx) },
 								nil,

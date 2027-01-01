@@ -558,7 +558,7 @@ func (a *App) adwEntityPill(cx *core.Scope, opts adwEntityPillOptions) core.Node
 	return core.View{
 		TestID:    opts.TestID,
 		LabelFunc: opts.LabelFunc,
-		Tooltip:   a.tooltipFunc(opts.Tooltip),
+		Tooltip:   kit.Tooltip(opts.Tooltip),
 		Role:      core.RoleButton,
 		OnPress: func(core.PressEvent) {
 			if opts.OnPress != nil {
@@ -936,7 +936,7 @@ func (a *App) adwRoomPill(cx *core.Scope, opts adwRoomPillOptions) core.Node {
 		trailing = core.View{
 			Role:      core.RoleButton,
 			LabelFunc: label,
-			Tooltip:   a.tooltipFunc(label),
+			Tooltip:   kit.Tooltip(label),
 			OnPress:   func(core.PressEvent) { opts.OnRemove() },
 			StyleFunc: func() core.Style {
 				r := display.Get()
@@ -1135,7 +1135,7 @@ func (a *App) linkCustomSpan(cx *core.Scope, c textview.Custom, msgAt func() *st
 	opens := isSafeExternalURL(rawURL)
 	span := core.Span{
 		Content: label,
-		Tooltip: a.tooltipFunc(func() string { return formatLinkHoverTooltip(locales.For(cx), rawURL) }),
+		Tooltip: kit.Tooltip(func() string { return formatLinkHoverTooltip(locales.For(cx), rawURL) }),
 	}
 	if !opens {
 		// Invalid links keep the text color and only a dotted underline.
@@ -1218,7 +1218,7 @@ func (a *App) inlineImageSpan(cx *core.Scope, c textview.Custom, msgAt func() *s
 			}
 			return alt
 		},
-		Tooltip: tooltipBubble(tip, nil),
+		Tooltip: kit.TooltipBubble(tip, nil),
 		OnPress: func(core.PressEvent) {
 			if !shown() {
 				a.revealMedia(msgAt())

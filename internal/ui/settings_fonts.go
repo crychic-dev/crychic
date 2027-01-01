@@ -162,14 +162,14 @@ func (s *settingsState) fontsSection(cx *core.Scope) core.Node {
 	}
 	a := s.app
 	chevron := func() core.Node {
-		return adwRowTrailingIcon(cx, core.Icon{
+		return kit.RowTrailingIcon(cx, core.Icon{
 			SVG:   lucide.ChevronRight(),
 			Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 		})
 	}
 	row := func(testID, target string, title func(*core.Scope) string) core.Node {
 		return a.lockable(cx, fontSettingKeys[target], func() string { return title(cx) }, func() string { return s.fontTargetSummary(cx, target) }, withTestID(
-			a.adwActionRowFunc(
+			kit.ActionRow(
 				cx,
 				func() string { return title(cx) },
 				func() string { return s.fontTargetSummary(cx, target) },
@@ -179,7 +179,7 @@ func (s *settingsState) fontsSection(cx *core.Scope) core.Node {
 			testID,
 		))
 	}
-	return a.adwPreferencesGroupFunc(
+	return kit.PreferencesGroup(
 		cx,
 		func() string { return locales.SettingsFonts(cx) },
 		nil,

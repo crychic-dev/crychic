@@ -70,7 +70,7 @@ func (a *App) voiceMicButton(cx *core.Scope, cs *composerState) core.Node {
 		TestID:    "composer-voice-record",
 		HitSlop:   kit.RowTouchHitSlop(cx, composerButtonSize, composerButtonGap),
 		LabelFunc: func() string { return locales.ChatVoiceRecord(cx) },
-		Tooltip:   a.tooltipFunc(func() string { return locales.ChatVoiceRecord(cx) }),
+		Tooltip:   kit.Tooltip(func() string { return locales.ChatVoiceRecord(cx) }),
 		OnPress:   func(core.PressEvent) { a.startVoice(cx, cs) },
 		StyleFunc: func() core.Style {
 			st := composerRoundButton(cx)
@@ -277,7 +277,7 @@ func (a *App) voiceTranscriptBanner(cx *core.Scope, cs *composerState) core.Node
 										TestID:    "composer-voice-attach-toggle",
 										Role:      core.RoleButton,
 										LabelFunc: func() string { return locales.ChatVoiceAttachTranscript(btnCx) },
-										Tooltip:   a.tooltipFunc(func() string { return locales.ChatVoiceAttachTranscript(btnCx) }),
+										Tooltip:   kit.Tooltip(func() string { return locales.ChatVoiceAttachTranscript(btnCx) }),
 										OnPress:   func(core.PressEvent) { a.toggleVoiceAttachTranscript(cs) },
 										StyleFunc: func() core.Style {
 											p := a.roles()
@@ -349,7 +349,7 @@ func (a *App) voiceRecordingBar(cx *core.Scope, cs *composerState, onSent func(i
 				TestID:    "composer-voice-discard",
 				HitSlop:   kit.RowTouchHitSlop(cx, composerButtonSize, gap),
 				LabelFunc: func() string { return locales.ChatVoiceDiscard(cx) },
-				Tooltip:   a.tooltipFunc(func() string { return locales.ChatVoiceDiscard(cx) }),
+				Tooltip:   kit.Tooltip(func() string { return locales.ChatVoiceDiscard(cx) }),
 				OnPress:   func(core.PressEvent) { cs.discardVoice() },
 				StyleFunc: func() core.Style {
 					st := composerRoundButton(cx)
@@ -460,7 +460,7 @@ func (a *App) voiceRecordingBar(cx *core.Scope, cs *composerState, onSent func(i
 						HitSlop:   kit.RowTouchHitSlop(cx, composerButtonSize, gap),
 						Role:      core.RoleButton,
 						LabelFunc: func() string { return locales.ChatVoiceStop(stopCx) },
-						Tooltip:   a.tooltipFunc(func() string { return locales.ChatVoiceStop(stopCx) }),
+						Tooltip:   kit.Tooltip(func() string { return locales.ChatVoiceStop(stopCx) }),
 						OnPress:   func(core.PressEvent) { a.stopVoice(cx, cs) },
 						StyleFunc: func() core.Style {
 							st := composerRoundButton(stopCx)
@@ -482,7 +482,7 @@ func (a *App) voiceRecordingBar(cx *core.Scope, cs *composerState, onSent func(i
 				HitSlop:   kit.RowTouchHitSlop(cx, composerButtonSize, gap),
 				Disabled:  busy,
 				LabelFunc: func() string { return locales.ChatVoiceSend(cx) },
-				Tooltip:   a.tooltipFunc(func() string { return locales.ChatVoiceSend(cx) }),
+				Tooltip:   kit.Tooltip(func() string { return locales.ChatVoiceSend(cx) }),
 				OnPress:   func(core.PressEvent) { a.sendVoice(cx, cs, onSent) },
 				StyleFunc: func() core.Style {
 					p := a.roles()

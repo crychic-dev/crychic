@@ -34,8 +34,8 @@ func (s *settingsState) matrixEncryptionPage(cx *core.Scope) core.Node {
 				core.Show{
 					When: func() bool { return chain.Get().MasterKeyChanged() },
 					Then: func(cx *core.Scope) core.Node {
-						return s.app.adwPreferencesGroupFunc(cx, nil, nil,
-							s.app.adwActionRowFunc(cx, func() string { return locales.SettingsSecurityMasterKeyChanged(cx) }, func() string {
+						return kit.PreferencesGroup(cx, nil, nil,
+							kit.ActionRow(cx, func() string { return locales.SettingsSecurityMasterKeyChanged(cx) }, func() string {
 								if chain.Get().MasterKeyDeviceSignature == state.SignatureValid {
 									return locales.SettingsSecurityNewMasterKeySigned(cx)
 								}
@@ -51,11 +51,11 @@ func (s *settingsState) matrixEncryptionPage(cx *core.Scope) core.Node {
 }
 
 func (a *App) matrixTrustKey(cx *core.Scope, title func(*core.Scope) string, key func() id.Ed25519) core.Node {
-	return a.adwPreferencesGroupFunc(cx, nil, nil, a.matrixTrustKeyRow(cx, title, key))
+	return kit.PreferencesGroup(cx, nil, nil, a.matrixTrustKeyRow(cx, title, key))
 }
 
 func (a *App) matrixTrustKeyRow(cx *core.Scope, title func(*core.Scope) string, key func() id.Ed25519) core.Node {
-	return a.adwActionRowFunc(cx, func() string { return title(cx) }, func() string {
+	return kit.ActionRow(cx, func() string { return title(cx) }, func() string {
 		if value := key(); value != "" {
 			return value.Fingerprint()
 		}
@@ -65,7 +65,7 @@ func (a *App) matrixTrustKeyRow(cx *core.Scope, title func(*core.Scope) string, 
 		Children: []core.Node{core.Show{
 			When: func() bool { return key() != "" },
 			Then: func(cx *core.Scope) core.Node {
-				return a.adwCopyButton(cx, func() string { return locales.SettingsSecurityCopyFingerprint(cx, title(cx)) }, func() {
+				return kit.CopyButton(cx, func() string { return locales.SettingsSecurityCopyFingerprint(cx, title(cx)) }, func() {
 					cx.SetClipboard(key().Fingerprint())
 					a.showToast(locales.SettingsSecurityCopiedFingerprint(cx))
 				})

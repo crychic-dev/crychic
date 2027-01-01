@@ -92,7 +92,7 @@ func (p *roomTranslationPopover) content() core.Node {
 					return core.View{
 						Style: core.Style{Gap: kit.Pt(bodyCx, 10)},
 						Children: []core.Node{
-							a.adwBoxedList(bodyCx,
+							kit.BoxedList(bodyCx,
 								a.adwComboRowFunc(bodyCx,
 									func() string { return locales.TranslationSource(bodyCx) },
 									func() string {
@@ -179,7 +179,7 @@ func (a *App) roomTranslationButton(cx *core.Scope, p *roomTranslationPopover) c
 		return p.open.Get() || a.isRoomTranslationActive(a.selectedRoom.Get())
 	}
 	pop := a.roomTranslationPopoverNode(cx, p)
-	pop.Tooltip = a.tooltipFunc(pop.LabelFunc)
+	pop.Tooltip = kit.Tooltip(pop.LabelFunc)
 	pop.StyleFunc = func() core.Style {
 		pal := a.roles()
 		bg := core.Transparent

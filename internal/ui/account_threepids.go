@@ -337,10 +337,10 @@ func (a *App) threePIDGroup(cx *core.Scope, medium identity.ThreePIDMedium) core
 					rows = append(rows, a.threePIDRow(cx, p, canChange))
 				}
 				if canChange {
-					rows = append(rows, withTestID(a.adwActionRowFunc(cx, func() string { return addLabel(cx) }, nil,
-						a.adwChevronIcon(cx), func() { a.openAddThreePIDDialog(medium) }), testID))
+					rows = append(rows, withTestID(kit.ActionRow(cx, func() string { return addLabel(cx) }, nil,
+						kit.ChevronIcon(cx), func() { a.openAddThreePIDDialog(medium) }), testID))
 				}
-				return a.adwPreferencesGroupFunc(cx, func() string { return title(cx) }, nil, rows...)
+				return kit.PreferencesGroup(cx, func() string { return title(cx) }, nil, rows...)
 			})
 		},
 	}
@@ -353,12 +353,12 @@ func (a *App) threePIDRow(cx *core.Scope, p identity.ThreePID, canRemove bool) c
 		if p.Medium == identity.ThreePIDPhone {
 			label = locales.AccountRemovePhone
 		}
-		remove = withTestID(a.adwIconButtonFunc(cx, lucide.Trash, func() string { return label(cx) }, nil, func() {
+		remove = withTestID(kit.IconButton(cx, lucide.Trash, func() string { return label(cx) }, nil, func() {
 			a.openRemoveThreePIDDialog(p)
 		}), "account-remove-"+p.Address)
 	}
 	if !a.hasIdentityServerConfigured() {
-		return a.adwActionRowFunc(cx, func() string { return threePIDDisplay(p) }, nil, remove, nil)
+		return kit.ActionRow(cx, func() string { return threePIDDisplay(p) }, nil, remove, nil)
 	}
 	st := a.threePID
 	subtitle := func() string {
@@ -426,5 +426,5 @@ func (a *App) threePIDRow(cx *core.Scope, p identity.ThreePID, canRemove bool) c
 		},
 		Children: suffixChildren,
 	}
-	return a.adwActionRowFunc(cx, func() string { return threePIDDisplay(p) }, subtitle, suffix, nil)
+	return kit.ActionRow(cx, func() string { return threePIDDisplay(p) }, subtitle, suffix, nil)
 }

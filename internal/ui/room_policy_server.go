@@ -67,7 +67,7 @@ func (a *App) policyServerRow(cx *core.Scope, d *matrix.RoomDetails, canSet bool
 			return nil
 		}
 		server := d.PolicyServer
-		return a.adwActionRowFunc(cx, func() string { return locales.DetailsPolicyServer(cx) }, func() string { return server }, nil, nil)
+		return kit.ActionRow(cx, func() string { return locales.DetailsPolicyServer(cx) }, func() string { return server }, nil, nil)
 	}
 	rid := d.ID
 	saved := core.NewSignal(cx, d.PolicyServer)
@@ -153,13 +153,13 @@ func (a *App) policyServerRow(cx *core.Scope, d *matrix.RoomDetails, canSet bool
 					return core.Show{
 						When: hasChanges,
 						Then: func(cx *core.Scope) core.Node {
-							return withTestID(a.adwIconButtonFunc(cx, lucide.Check, func() string { return locales.DetailsSaveChanges(cx) }, nil, save), "policy-server-save")
+							return withTestID(kit.IconButton(cx, lucide.Check, func() string { return locales.DetailsSaveChanges(cx) }, nil, save), "policy-server-save")
 						},
 						Else: func(cx *core.Scope) core.Node {
 							return core.Show{
 								When: func() bool { return saved.Get() != "" },
 								Then: func(cx *core.Scope) core.Node {
-									return withTestID(a.adwIconButtonFunc(cx, lucide.Trash, func() string { return locales.PolicyServerTurnOff(cx) }, nil, remove), "policy-server-remove")
+									return withTestID(kit.IconButton(cx, lucide.Trash, func() string { return locales.PolicyServerTurnOff(cx) }, nil, remove), "policy-server-remove")
 								},
 							}
 						},

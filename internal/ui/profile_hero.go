@@ -66,7 +66,7 @@ func (a *App) adwProfileStatusLine(status func() string, trailing ...core.Node) 
 			When: hasStatus,
 			Then: func(cx *core.Scope) core.Node {
 				return core.View{
-					Tooltip: a.tooltipFunc(status),
+					Tooltip: kit.Tooltip(status),
 					Style:   core.Style{FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)},
 					Children: []core.Node{
 						core.Text{
@@ -378,7 +378,7 @@ func (a *App) profileCardTooltip(tip func() string) core.Node {
 	if tip == nil {
 		return nil
 	}
-	return core.Show{When: func() bool { return tip() != "" }, Then: func(*core.Scope) core.Node { return a.tooltipFunc(tip) }}
+	return core.Show{When: func() bool { return tip() != "" }, Then: func(*core.Scope) core.Node { return kit.Tooltip(tip) }}
 }
 
 // profileBannerImage draws a banner picture, or the monochrome logo wall
@@ -699,7 +699,7 @@ func (a *App) profileEditButton(cx *core.Scope, tip func() string, onPress func(
 		TestID:    "profile-edit-button",
 		Role:      core.RoleButton,
 		LabelFunc: tip,
-		Tooltip:   a.tooltipFunc(tip),
+		Tooltip:   kit.Tooltip(tip),
 		OnPress:   func(core.PressEvent) { onPress() },
 		Style: core.Style{
 			Width:          core.Pt(kit.Pt(cx, 34)),
@@ -731,16 +731,16 @@ func (a *App) bannerRowControls(cx *core.Scope, has, busy func() bool, pick, cle
 			core.Show{
 				When: func() bool { return has() && !busy() },
 				Then: func(cx *core.Scope) core.Node {
-					return a.adwIconButtonFunc(cx, lucide.Trash, func() string { return locales.SettingsRemoveBanner(cx) }, nil, clear)
+					return kit.IconButton(cx, lucide.Trash, func() string { return locales.SettingsRemoveBanner(cx) }, nil, clear)
 				},
 			},
 			core.Show{
 				When: busy,
 				Then: func(cx *core.Scope) core.Node {
-					return adwRowTrailingIcon(cx, adwRowSpinner(cx))
+					return kit.RowTrailingIcon(cx, kit.RowSpinner(cx))
 				},
 				Else: func(cx *core.Scope) core.Node {
-					return a.adwIconButtonFunc(cx, lucide.Upload, func() string { return locales.SettingsChangeBanner(cx) }, nil, pick)
+					return kit.IconButton(cx, lucide.Upload, func() string { return locales.SettingsChangeBanner(cx) }, nil, pick)
 				},
 			},
 		},

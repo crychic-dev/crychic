@@ -303,7 +303,7 @@ func (a *App) buildInviteUserPopup(cx *core.Scope, currentRoom func() id.RoomID,
 						ContentFunc: func() string { return locales.ModInviteDesc(cx) },
 						Style:       core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorTextMuted},
 					},
-					a.adwBoxedList(cx,
+					kit.BoxedList(cx,
 						withTestID(
 							a.adwEntryRowWithSuffixFunc(
 								cx,
@@ -450,13 +450,13 @@ func (a *App) buildModerationConfirmPopup(ctl *actionPopupCtl[*moderationTarget]
 				},
 				Style: core.Style{FontSize: kit.Pt(cx, 13.5), LineHeight: kit.Pt(cx, 20), Color: theme.ColorTextSecondary},
 			},
-			a.adwBoxedList(cx,
+			kit.BoxedList(cx,
 				a.adwEntryRowFunc(cx, func() string { return locales.ModReasonLabel(cx) }, func() string { return locales.ModReasonPlaceholder(cx) }, reason, false, ctl.Submit),
 			),
 			core.Show{
 				When: func() bool { return canRedact(ctl.Target()) },
 				Then: func(cx *core.Scope) core.Node {
-					return a.adwBoxedList(cx,
+					return kit.BoxedList(cx,
 						a.adwSwitchRowFunc(
 							cx,
 							func() string { return locales.ModHideMessages(cx) },
@@ -585,7 +585,7 @@ func (a *App) buildPowerLevelPopup(ctl *actionPopupCtl[*powerLevelEditTarget]) a
 				Style: core.Style{FontSize: kit.Pt(cx, 13.5), LineHeight: kit.Pt(cx, 20), Color: theme.ColorTextSecondary},
 			},
 			core.Each(visiblePresets, func(set presetSet) presetSet { return set }, presetGroup),
-			a.adwBoxedList(cx,
+			kit.BoxedList(cx,
 				a.adwEntryRowFunc(cx, func() string { return locales.DetailsPowerLevelLabel(cx) }, func() string { return locales.DetailsPowerLevelPlaceholder(cx) }, levelInput, false, ctl.Submit),
 			),
 			core.View{
@@ -692,7 +692,7 @@ func (a *App) buildBannedMembersPopup(cx *core.Scope, currentRoom func() id.Room
 		return core.Group{
 			core.Show{
 				When: func() bool { return index() > 0 },
-				Then: func(*core.Scope) core.Node { return a.adwHairline() },
+				Then: func(*core.Scope) core.Node { return kit.Hairline() },
 			},
 			core.View{
 				Style: core.Style{
@@ -768,7 +768,7 @@ func (a *App) buildBannedMembersPopup(cx *core.Scope, currentRoom func() id.Room
 							rows := core.Each(banned.Get, func(m matrix.BannedMember) id.UserID { return m.UserID }, row)
 							return core.View{
 								Style:    core.Style{Padding: core.All(kit.Pt(cx, 16))},
-								Children: []core.Node{a.adwBoxedList(cx, rows)},
+								Children: []core.Node{kit.BoxedList(cx, rows)},
 							}
 						},
 					},

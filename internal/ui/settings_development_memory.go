@@ -321,7 +321,7 @@ func (s *settingsState) memoryOverviewRow(cx *core.Scope, mon *memoryMonitor) co
 		},
 	}
 
-	return a.settingsAnchor(cx, title, core.View{
+	return kit.Anchor(cx, title, core.View{
 		LabelFunc: title,
 		Style:     core.Style{Padding: core.Edges{Left: kit.Pt(cx, 14), Top: kit.Pt(cx, 12), Right: kit.Pt(cx, 14), Bottom: kit.Pt(cx, 14)}, Gap: kit.Pt(cx, 12)},
 		Children: []core.Node{
@@ -654,11 +654,11 @@ func (s *settingsState) memoryDetailsRow(cx *core.Scope, mon *memoryMonitor) cor
 		}
 	}
 
-	toggle := withTestID(a.adwActionRowFunc(
+	toggle := withTestID(kit.ActionRow(
 		cx,
 		func() string { return locales.SettingsDevMemoryDetails(cx) },
 		nil,
-		adwRowTrailingIcon(cx, core.Icon{
+		kit.RowTrailingIcon(cx, core.Icon{
 			SVGFunc: func() *core.SVG {
 				if mon.detailsOpen.Get() {
 					return lucide.ChevronUp()

@@ -35,11 +35,11 @@ func (a *App) deactivateGroup(cx *core.Scope) core.Node {
 	return core.Show{
 		When: func() bool { return a.accountVia().clientServer() },
 		Then: func(cx *core.Scope) core.Node {
-			return a.adwPreferencesGroupFunc(cx, nil, nil,
-				withTestID(a.adwActionRowFunc(cx,
+			return kit.PreferencesGroup(cx, nil, nil,
+				withTestID(kit.ActionRow(cx,
 					func() string { return locales.AccountDeactivate(cx) },
 					func() string { return locales.AccountDeactivateDesc(cx) },
-					a.adwChevronIcon(cx), a.openDeactivateDialog), "account-deactivate"))
+					kit.ChevronIcon(cx), a.openDeactivateDialog), "account-deactivate"))
 		},
 	}
 }
@@ -66,7 +66,7 @@ func (a *App) openDeactivateDialog() {
 					ContentFunc: func() string { return locales.AccountDeactivateWarning(cx) },
 					Style:       core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorTextSecondary},
 				},
-				a.adwBoxedList(cx,
+				kit.BoxedList(cx,
 					a.adwSwitchRowFunc(cx,
 						func() string { return locales.AccountDeactivateErase(cx) },
 						func() string { return locales.AccountDeactivateEraseDesc(cx) },

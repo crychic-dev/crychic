@@ -769,7 +769,7 @@ func (a *App) messageReply(row *messageRowContent) core.Node {
 										},
 										core.View{
 											LabelFunc: func() string { return locales.ChatJumpToReplied(cx) },
-											Tooltip:   a.tooltipFunc(func() string { return locales.ChatJumpToMessage(cx) }),
+											Tooltip:   kit.Tooltip(func() string { return locales.ChatJumpToMessage(cx) }),
 											OnMouseDown: func(e core.MouseButtonEvent) {
 												if a.backMouseButton(cx, e) {
 													return
@@ -915,7 +915,7 @@ func (a *App) messageBadges(cx *core.Scope, row *messageRowContent, inBody bool)
 				}
 				return locales.TranslationShowTranslation(cx)
 			},
-			Tooltip: a.tooltipFunc(func() string {
+			Tooltip: kit.Tooltip(func() string {
 				if meta().showing {
 					return locales.TranslationShowOriginal(cx)
 				}
@@ -978,7 +978,7 @@ func (a *App) messageBadges(cx *core.Scope, row *messageRowContent, inBody bool)
 		}
 		return core.View{
 			LabelFunc: func() string { return locales.MsgSending(cx) },
-			Tooltip:   a.tooltipFunc(func() string { return locales.MsgSendingEllipsis(cx) }),
+			Tooltip:   kit.Tooltip(func() string { return locales.MsgSendingEllipsis(cx) }),
 			Style: core.Style{
 				Direction:  core.Row,
 				AlignItems: core.AlignCenter,
@@ -1036,7 +1036,7 @@ func (a *App) messageBadges(cx *core.Scope, row *messageRowContent, inBody bool)
 		}
 		return core.View{
 			LabelFunc: func() string { return locales.MsgEdited(cx) },
-			Tooltip:   a.tooltipFunc(editedTooltip),
+			Tooltip:   kit.Tooltip(editedTooltip),
 			Style: core.Style{
 				Direction:  core.Row,
 				AlignItems: core.AlignCenter,
@@ -1050,7 +1050,7 @@ func (a *App) messageBadges(cx *core.Scope, row *messageRowContent, inBody bool)
 	trustBadge := func(svg *core.SVG, label func() string, user func(*state.Message) id.UserID) core.Node {
 		return core.View{
 			LabelFunc: label,
-			Tooltip:   a.tooltipFunc(label),
+			Tooltip:   kit.Tooltip(label),
 			Role:      core.RoleButton,
 			OnPress: func(core.PressEvent) {
 				if m := msgAt(); m != nil && user(m) != "" {
@@ -1219,7 +1219,7 @@ func (a *App) messageFailureBar(msgAt func() *state.Message) core.Node {
 					Then: func(errCx *core.Scope) core.Node {
 						return core.Group{
 							core.View{
-								Tooltip: a.tooltipFunc(func() string {
+								Tooltip: kit.Tooltip(func() string {
 									if m := msgAt(); m != nil && m.SendAborted {
 										return locales.MsgSendAbortedHint(errCx)
 									} else if m != nil && m.SendError != "" {

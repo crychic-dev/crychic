@@ -58,7 +58,7 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 					Tooltip: core.Show{
 						When: func() bool { return s.serverCaps().CanSetAvatar },
 						Then: func(cx *core.Scope) core.Node {
-							return s.app.tooltipFunc(func() string { return locales.SettingsChangeAvatar(cx) })
+							return kit.Tooltip(func() string { return locales.SettingsChangeAvatar(cx) })
 						},
 					},
 					OnPress: func(core.PressEvent) {
@@ -106,7 +106,7 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 				},
 				Trailing: []core.Node{
 					s.app.shareQRButton(cx, func() *shareQR { return s.app.ownShareQR() }),
-					s.app.adwCopyButton(cx, func() string { return locales.SidebarCopyMatrixID(cx) }, func() {
+					kit.CopyButton(cx, func() string { return locales.SidebarCopyMatrixID(cx) }, func() {
 						s.cx.SetClipboard(uidStr)
 						s.app.showToast(locales.SidebarCopiedMatrixID(cx))
 					}),
@@ -201,12 +201,12 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 									core.Show{
 										When: s.savingName.Get,
 										Then: func(cx *core.Scope) core.Node {
-											return adwRowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 15), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
+											return kit.RowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 15), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
 										},
 										Else: func(cx *core.Scope) core.Node {
 											return core.View{
 												LabelFunc: func() string { return locales.SettingsSaveDisplayName(cx) },
-												Tooltip:   s.app.tooltipFunc(func() string { return locales.SettingsSaveDisplayName(cx) }),
+												Tooltip:   kit.Tooltip(func() string { return locales.SettingsSaveDisplayName(cx) }),
 												OnPress:   func(core.PressEvent) { s.saveDisplayName() },
 												StyleFunc: func() core.Style {
 													p := s.app.roles()
@@ -240,7 +240,7 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 											}
 										},
 									},
-									s.app.adwIconButtonFunc(cx, lucide.X, func() string { return locales.CommonCancel(cx) }, nil, s.cancelEditName),
+									kit.IconButton(cx, lucide.X, func() string { return locales.CommonCancel(cx) }, nil, s.cancelEditName),
 								},
 							}
 						},
@@ -269,7 +269,7 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 										Then: func(cx *core.Scope) core.Node {
 											return core.View{
 												LabelFunc: func() string { return locales.SettingsEditDisplayName(cx) },
-												Tooltip:   s.app.tooltipFunc(func() string { return locales.SettingsEditDisplayName(cx) }),
+												Tooltip:   kit.Tooltip(func() string { return locales.SettingsEditDisplayName(cx) }),
 												OnPress:   func(core.PressEvent) { s.startEditName() },
 												Style: core.Style{
 													Width:          core.Pt(kit.Pt(cx, 26)),
@@ -338,7 +338,7 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 										When: func() bool { return s.bioErr.Get() != "" },
 										Then: func(cx *core.Scope) core.Node {
 											return core.View{
-												Tooltip: s.app.tooltipFunc(s.bioErr.Get),
+												Tooltip: kit.Tooltip(s.bioErr.Get),
 												Style:   core.Style{FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)},
 												Children: []core.Node{
 													core.Text{
@@ -378,7 +378,7 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 									core.Show{
 										When: s.savingBio.Get,
 										Then: func(cx *core.Scope) core.Node {
-											return adwRowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 15), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
+											return kit.RowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 15), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
 										},
 										Else: func(cx *core.Scope) core.Node {
 											return core.View{
@@ -387,7 +387,7 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 													core.Show{
 														When: func() bool { return !s.bioInput.Get().Trimmed().Equal(s.ownBioDraft()) },
 														Then: func(cx *core.Scope) core.Node {
-															return s.app.adwIconButtonFunc(
+															return kit.IconButton(
 																cx,
 																lucide.Check,
 																func() string { return locales.SettingsSaveBio(cx) },
@@ -399,7 +399,7 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 													core.Show{
 														When: func() bool { return strings.TrimSpace(s.ownBio()) != "" },
 														Then: func(cx *core.Scope) core.Node {
-															return s.app.adwIconButtonFunc(
+															return kit.IconButton(
 																cx,
 																lucide.X,
 																func() string { return locales.SettingsClearBio(cx) },
@@ -450,7 +450,7 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 										When: func() bool { return s.pronounsErr.Get() != "" },
 										Then: func(cx *core.Scope) core.Node {
 											return core.View{
-												Tooltip: s.app.tooltipFunc(s.pronounsErr.Get),
+												Tooltip: kit.Tooltip(s.pronounsErr.Get),
 												Style:   core.Style{FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)},
 												Children: []core.Node{
 													core.Text{
@@ -504,7 +504,7 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 									core.Show{
 										When: s.savingPronouns.Get,
 										Then: func(cx *core.Scope) core.Node {
-											return adwRowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 15), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
+											return kit.RowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 15), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
 										},
 										Else: func(cx *core.Scope) core.Node {
 											return core.View{
@@ -513,13 +513,13 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 													core.Show{
 														When: func() bool { return strings.TrimSpace(s.pronounsInput.Get()) != "" },
 														Then: func(cx *core.Scope) core.Node {
-															return s.app.adwIconButtonFunc(cx, lucide.Check, func() string { return locales.SettingsSavePronouns(cx) }, nil, func() { s.savePronouns(s.pronounsInput.Get()) })
+															return kit.IconButton(cx, lucide.Check, func() string { return locales.SettingsSavePronouns(cx) }, nil, func() { s.savePronouns(s.pronounsInput.Get()) })
 														},
 													},
 													core.Show{
 														When: func() bool { return s.ownPronouns() != "" },
 														Then: func(cx *core.Scope) core.Node {
-															return s.app.adwIconButtonFunc(cx, lucide.X, func() string { return locales.SettingsClearPronouns(cx) }, nil, func() { s.savePronouns("") })
+															return kit.IconButton(cx, lucide.X, func() string { return locales.SettingsClearPronouns(cx) }, nil, func() { s.savePronouns("") })
 														},
 													},
 												},
@@ -537,7 +537,7 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 					if canSetBio.Get() {
 						rows = append(rows, bioRow(cx))
 					} else if hasReadOnlyBio.Get() {
-						rows = append(rows, s.app.adwActionRowFunc(
+						rows = append(rows, kit.ActionRow(
 							cx,
 							func() string { return locales.SettingsBio(cx) },
 							s.ownBio,
@@ -548,7 +548,7 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 					if canSetPronouns.Get() {
 						rows = append(rows, pronounsRow(cx))
 					} else if hasReadOnlyPronouns.Get() {
-						rows = append(rows, s.app.adwActionRowFunc(
+						rows = append(rows, kit.ActionRow(
 							cx,
 							func() string { return locales.SettingsPronouns(cx) },
 							s.ownPronouns,
@@ -559,7 +559,7 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 					if canSetTZ.Get() {
 						rows = append(rows, timeZoneRow(cx))
 					} else if hasReadOnlyTZ.Get() {
-						rows = append(rows, s.app.adwActionRowFunc(
+						rows = append(rows, kit.ActionRow(
 							cx,
 							func() string { return locales.DetailsLocalTime(cx) },
 							func() string {
@@ -586,10 +586,10 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 					if len(rows) == 0 {
 						return nil
 					}
-					return s.app.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsGroupAccount(cx) }, nil, rows...)
+					return kit.PreferencesGroup(cx, func() string { return locales.SettingsGroupAccount(cx) }, nil, rows...)
 				})
 			}),
-			s.app.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsGroupPresence(cx) }, nil,
+			kit.PreferencesGroup(cx, func() string { return locales.SettingsGroupPresence(cx) }, nil,
 				s.app.adwEntryRowWithSuffixFunc(
 					cx,
 					func() string { return locales.SettingsStatusMessage(cx) },
@@ -599,19 +599,19 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 					core.Show{
 						When: s.savingStatus.Get,
 						Then: func(cx *core.Scope) core.Node {
-							return adwRowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 15), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
+							return kit.RowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 15), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
 						},
 						Else: func(cx *core.Scope) core.Node {
 							return core.Show{
 								When: func() bool { return strings.TrimSpace(s.statusInput.Get()) != s.ownStatus() },
 								Then: func(cx *core.Scope) core.Node {
-									return s.app.adwIconButtonFunc(cx, lucide.Check, func() string { return locales.SettingsSetStatus(cx) }, nil, func() { s.saveStatus(s.statusInput.Get()) })
+									return kit.IconButton(cx, lucide.Check, func() string { return locales.SettingsSetStatus(cx) }, nil, func() { s.saveStatus(s.statusInput.Get()) })
 								},
 								Else: func(cx *core.Scope) core.Node {
 									return core.Show{
 										When: func() bool { return s.ownStatus() != "" },
 										Then: func(cx *core.Scope) core.Node {
-											return s.app.adwIconButtonFunc(cx, lucide.X, func() string { return locales.SettingsClearStatus(cx) }, nil, func() { s.saveStatus("") })
+											return kit.IconButton(cx, lucide.X, func() string { return locales.SettingsClearStatus(cx) }, nil, func() { s.saveStatus("") })
 										},
 									}
 								},

@@ -622,7 +622,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 				},
 				Else: func(btnCx *core.Scope) core.Node {
 					return withTestID(
-						a.adwIconButtonFunc(btnCx, lucide.RefreshCw, func() string { return locales.NetworkProxyRefresh(btnCx) }, nil, refreshSystem),
+						kit.IconButton(btnCx, lucide.RefreshCw, func() string { return locales.NetworkProxyRefresh(btnCx) }, nil, refreshSystem),
 						"network-proxy-refresh",
 					)
 				},
@@ -636,7 +636,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 		},
 		Then: func(btnCx *core.Scope) core.Node {
 			return withTestID(
-				a.adwIconButtonFunc(btnCx, lucide.X, func() string { return locales.NetworkProxyClearPassword(btnCx) }, nil, func() {
+				kit.IconButton(btnCx, lucide.X, func() string { return locales.NetworkProxyClearPassword(btnCx) }, nil, func() {
 					clearSavedPassword.Set(true)
 				}),
 				"network-proxy-clear-password",
@@ -748,7 +748,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 	return core.View{
 		Style: core.Style{Gap: kit.Pt(cx, 10)},
 		Children: []core.Node{
-			a.adwPreferencesGroupFunc(cx, groupTitle, nil,
+			kit.PreferencesGroup(cx, groupTitle, nil,
 				core.View{
 					Children: []core.Node{
 						a.adwComboRowFunc(cx,
@@ -764,7 +764,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 								return core.Group{
 									hairline(a),
 									withTestID(
-										a.adwActionRowFunc(sysCx,
+										kit.ActionRow(sysCx,
 											func() string { return locales.NetworkProxyDetected(sysCx) },
 											systemSummary,
 											systemRefreshSlot,

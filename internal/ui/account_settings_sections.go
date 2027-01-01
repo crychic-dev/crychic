@@ -276,7 +276,6 @@ type settledSliderRowConfig struct {
 // waits for the settle window before committing, tracks external updates to
 // source, and commits only an un-superseded user drag on unmount.
 func (s *settingsState) settledSliderRow(cx *core.Scope, cfg settledSliderRowConfig) core.Node {
-	a := s.app
 	lastCommitted := cfg.source.GetUntracked()
 	pending := lastCommitted
 	dirty := false
@@ -320,7 +319,7 @@ func (s *settingsState) settledSliderRow(cx *core.Scope, cfg settledSliderRowCon
 		}
 		return core.Alpha(1)
 	}
-	return a.settingsAnchor(cx, cfg.title, core.View{
+	return kit.Anchor(cx, cfg.title, core.View{
 		Style: core.Style{Padding: kit.EdgesXY(kit.Pt(cx, 14), kit.Pt(cx, 8))},
 		Children: []core.Node{
 			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 6)}, Children: []core.Node{

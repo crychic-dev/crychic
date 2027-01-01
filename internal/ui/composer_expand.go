@@ -53,10 +53,10 @@ func (a *App) composerSendKey(cs *composerState) config.SendKeyMode {
 }
 
 func (a *App) composerExpandButton(cx *core.Scope, cs *composerState) core.Node {
-	btn := a.adwIconButtonFunc(cx, lucide.Maximize2, func() string { return locales.ChatEditorExpand(cx) }, nil, cs.expand)
+	btn := kit.IconButton(cx, lucide.Maximize2, func() string { return locales.ChatEditorExpand(cx) }, nil, cs.expand)
 	btn.NoFocus = true
 	btn.TestID = "composer-expand"
-	btn.Tooltip = a.tooltipFunc(func() string { return locales.ChatEditorExpandTooltip(cx, inputMenuShortcut(cx, true, "E")) })
+	btn.Tooltip = kit.Tooltip(func() string { return locales.ChatEditorExpandTooltip(cx, inputMenuShortcut(cx, true, "E")) })
 	btn.Style.Position = core.Absolute
 	btn.Style.Top, btn.Style.Right = core.Pt(kit.Pt(cx, 6)), core.Pt(kit.Pt(cx, 8))
 	return btn
@@ -64,10 +64,10 @@ func (a *App) composerExpandButton(cx *core.Scope, cs *composerState) core.Node 
 
 func (a *App) composerToolbar(cx *core.Scope, cs *composerState, format core.Node) core.Node {
 	return core.Show{When: cs.expanded.Get, Then: func(cx *core.Scope) core.Node {
-		collapse := a.adwIconButtonFunc(cx, lucide.Minimize2, func() string { return locales.ChatEditorCollapse(cx) }, nil, cs.collapse)
+		collapse := kit.IconButton(cx, lucide.Minimize2, func() string { return locales.ChatEditorCollapse(cx) }, nil, cs.collapse)
 		collapse.NoFocus = true
 		collapse.TestID = "composer-collapse"
-		collapse.Tooltip = a.tooltipFunc(func() string { return locales.ChatEditorCollapseTooltip(cx) })
+		collapse.Tooltip = kit.Tooltip(func() string { return locales.ChatEditorCollapseTooltip(cx) })
 		return core.View{
 			TestID: "composer-toolbar",
 			Style:  core.Style{Direction: core.Row, AlignItems: core.AlignCenter, FlexShrink: core.NoShrink, Gap: kit.Pt(cx, composerButtonGap)},

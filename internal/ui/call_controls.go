@@ -117,7 +117,7 @@ func (a *App) callNoticesButton(cx *core.Scope, testID string) core.Node {
 	trigger := core.View{
 		TestID:    testID,
 		LabelFunc: label,
-		Tooltip:   a.tooltipFunc(func() string { return a.callNoticeSummary(cx) }),
+		Tooltip:   kit.Tooltip(func() string { return a.callNoticeSummary(cx) }),
 		StyleFunc: func() core.Style {
 			p := a.roles()
 			bg := core.Transparent
@@ -265,7 +265,7 @@ func (a *App) callMicToggle(cx *core.Scope) core.View {
 	muted := func() bool { return a.activeCall.Get().Muted }
 	ptt := func() bool { return a.activeCall.Get().PushToTalk }
 
-	mic := a.adwIconButtonFunc(cx,
+	mic := kit.IconButton(cx,
 		func() *core.SVG {
 			if muted() {
 				return lucide.MicOff()
@@ -305,7 +305,7 @@ func (a *App) callLeaveIconButton(cx *core.Scope, testID string) core.View {
 	return core.View{
 		TestID:    testID,
 		LabelFunc: label,
-		Tooltip:   a.tooltipFunc(label),
+		Tooltip:   kit.Tooltip(label),
 		OnMouseEnter: func(core.MouseEvent) {
 			hovered.Set(true)
 		},
@@ -364,7 +364,7 @@ func (a *App) callLeaveIconButton(cx *core.Scope, testID string) core.View {
 }
 
 func (a *App) callStopSharingButton(cx *core.Scope) core.Node {
-	btn := a.adwIconButtonFunc(cx, lucide.ScreenShareOff,
+	btn := kit.IconButton(cx, lucide.ScreenShareOff,
 		func() string { return locales.CallScreenShareStop(cx) }, nil,
 		a.callAction(cx, a.stopSharing))
 	btn.TestID = "call-compact-stop-sharing"
@@ -376,7 +376,7 @@ func (a *App) callCameraButton(cx *core.Scope) core.Node {
 		When: func() bool { return a.activeCall.Get().Capabilities.Video },
 		Then: func(cx *core.Scope) core.Node {
 			camOn := func() bool { return a.activeCall.Get().CameraOn }
-			btn := a.adwIconButtonFunc(cx,
+			btn := kit.IconButton(cx,
 				func() *core.SVG {
 					if a.activeCall.Get().CameraPending {
 						return lucide.X()
@@ -417,7 +417,7 @@ func (a *App) callCapabilityControls(cx *core.Scope) core.Node {
 			},
 			Then: func(cx *core.Scope) core.Node {
 				sharing := func() bool { return a.activeCall.Get().ScreenSharing }
-				btn := a.adwIconButtonFunc(cx,
+				btn := kit.IconButton(cx,
 					func() *core.SVG {
 						if a.activeCall.Get().ScreenPending {
 							return lucide.X()
@@ -467,7 +467,7 @@ func (a *App) callCapabilityControls(cx *core.Scope) core.Node {
 					}
 					return a.callPrefs.Get().ScreenAudio
 				}
-				btn := a.adwIconButtonFunc(cx,
+				btn := kit.IconButton(cx,
 					func() *core.SVG {
 						if audioOn() {
 							return lucide.Volume2()

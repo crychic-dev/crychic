@@ -1110,7 +1110,7 @@ func (hud *videoHUD) playToggle() core.Node {
 	return base.Button{
 		TestID:    "video-play-toggle",
 		LabelFunc: label,
-		Tooltip:   hud.app.tooltipFunc(label),
+		Tooltip:   kit.Tooltip(label),
 		OnPress:   func(core.PressEvent) { hud.togglePlayPause(false) },
 		Style:     videoHUDButtonStyle(hud.cx, false, false),
 		Children: []core.Node{
@@ -1145,7 +1145,7 @@ func (hud *videoHUD) volumeControl() core.Node {
 	trigger := base.Button{
 		TestID:    "video-mute-toggle",
 		LabelFunc: label,
-		Tooltip:   hud.app.tooltipFunc(label),
+		Tooltip:   kit.Tooltip(label),
 		Disabled:  func() bool { return !hud.settings().hasAudio() },
 		OnPress:   func(core.PressEvent) { hud.toggleMute(false) },
 		StyleFunc: func() core.Style { return videoHUDButtonStyle(hud.cx, !hud.settings().hasAudio(), open()) },
@@ -1333,7 +1333,7 @@ func (hud *videoHUD) optionsMenu() core.Node {
 	menu.Placement = core.PlaceTop
 	menu.Offset = kit.Pt(hud.cx, 8)
 	menu.Open = hud.menuOpen.Get
-	menu.Tooltip = a.tooltipFunc(label)
+	menu.Tooltip = kit.Tooltip(label)
 	menu.OnOpenChange = func(open bool, _ base.Reason) {
 		hud.menuOpen.Set(open)
 		if open {

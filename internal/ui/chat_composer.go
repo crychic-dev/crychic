@@ -751,7 +751,7 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, layout composerLay
 func (a *App) composerDismissButton(cx *core.Scope, label, tooltip func() string, dismiss func()) core.Node {
 	return core.View{
 		LabelFunc: label,
-		Tooltip:   a.tooltipFunc(tooltip),
+		Tooltip:   kit.Tooltip(tooltip),
 		OnPress:   func(core.PressEvent) { dismiss() },
 		HitSlop:   kit.RowTouchHitSlop(cx, 24, 0),
 		Style: core.Style{
@@ -859,7 +859,7 @@ func (a *App) composerReplyBanner(cs *composerState) core.Node {
 						},
 						core.View{
 							LabelFunc: func() string { return locales.ChatJumpToReplied(cx) },
-							Tooltip:   a.tooltipFunc(func() string { return locales.ChatJumpToMessage(cx) }),
+							Tooltip:   kit.Tooltip(func() string { return locales.ChatJumpToMessage(cx) }),
 							OnPress: func(core.PressEvent) {
 								if r := cs.replyTo.Get(); r != nil && r.EventID != "" {
 									a.jumpToMessage(a.selectedRoom.Get(), r.EventID)
@@ -917,7 +917,7 @@ func (a *App) composerEditBanner(cs *composerState) core.Node {
 		Then: func(cx *core.Scope) core.Node {
 			content := core.View{
 				LabelFunc: func() string { return locales.ChatJumpToEdited(cx) },
-				Tooltip:   a.tooltipFunc(func() string { return locales.ChatJumpToMessage(cx) }),
+				Tooltip:   kit.Tooltip(func() string { return locales.ChatJumpToMessage(cx) }),
 				OnPress: func(core.PressEvent) {
 					if e := cs.editing.Get(); e != nil && e.EventID != "" {
 						a.jumpToMessage(a.selectedRoom.Get(), e.EventID)
@@ -1020,7 +1020,7 @@ func (a *App) composerSendButton(cx *core.Scope, cs *composerState, canSend func
 					}
 					return locales.ChatSendMessage(cx)
 				},
-				Tooltip: a.tooltipFunc(func() string {
+				Tooltip: kit.Tooltip(func() string {
 					if cs.editing.Get() == nil {
 						_, active, failed := a.roomUploadReadiness(a.composerTargetOf(cs))
 						if failed > 0 {

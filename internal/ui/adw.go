@@ -21,31 +21,12 @@ import (
 	"crychic/internal/ui/kit"
 )
 
-const (
-	adwIconButtonSize core.Points = 32
-	adwInlineGap      core.Points = 6
-	adwControlGap     core.Points = 8
-	adwInnerRadius                = nsui.RadiusControl - 2
-	adwPopoverRadius              = nsui.RadiusControl + 2
-	adwPopoverMargin  core.Points = 8
-)
-
-const (
-	adwFormRowHeight core.Points = 52
-	adwFormRowInset  core.Points = 14
-	adwFormRowGap    core.Points = 12
-)
-
-func adwFormRowPadding(cx *core.Scope) core.Edges {
-	return kit.EdgesXY(kit.Pt(cx, adwFormRowInset), kit.Pt(cx, 10))
-}
-
 // adwTitledToggleRow renders a boxed-list row with a title above a
 // full-width toggle group. Use it when titles or option labels are long.
 func (a *App) adwTitledToggleRow(cx *core.Scope, title func() string, opts []adwToggleOption) core.Node {
-	return a.settingsAnchor(cx, title, core.View{
+	return kit.Anchor(cx, title, core.View{
 		LabelFunc: title,
-		Style:     core.Style{Padding: kit.EdgesXY(kit.Pt(cx, adwFormRowInset), kit.Pt(cx, 12)), Gap: kit.Pt(cx, adwControlGap)},
+		Style:     core.Style{Padding: kit.EdgesXY(kit.Pt(cx, kit.FormRowInset), kit.Pt(cx, 12)), Gap: kit.Pt(cx, kit.ControlGap)},
 		Children: []core.Node{
 			core.Text{
 				ContentFunc: title,
@@ -61,17 +42,17 @@ func (a *App) adwTitledToggleRow(cx *core.Scope, title func() string, opts []adw
 // line at the usual container width, so sibling rows share one layout; on
 // narrower containers the toggle group wraps under the title.
 func (a *App) adwInlineToggleRow(cx *core.Scope, title func() string, opts []adwToggleOption) core.Node {
-	return a.settingsAnchor(cx, title, core.View{
+	return kit.Anchor(cx, title, core.View{
 		LabelFunc: title,
 		Style: core.Style{
 			Direction:      core.Row,
 			Wrap:           core.Wrap,
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifySpaceBetween,
-			MinHeight:      core.Pt(kit.Pt(cx, adwFormRowHeight)),
-			Padding:        adwFormRowPadding(cx),
-			ColumnGap:      kit.Pt(cx, adwFormRowGap),
-			RowGap:         kit.Pt(cx, adwControlGap),
+			MinHeight:      core.Pt(kit.Pt(cx, kit.FormRowHeight)),
+			Padding:        kit.FormRowPadding(cx),
+			ColumnGap:      kit.Pt(cx, kit.FormRowGap),
+			RowGap:         kit.Pt(cx, kit.ControlGap),
 		},
 		Children: []core.Node{
 			core.Text{
@@ -103,53 +84,6 @@ func (k adwButtonKind) variant() nsui.ButtonVariant {
 		return nsui.ButtonGhost
 	}
 	return nsui.ButtonSecondary
-}
-
-// Nested rows that share a section slot supply their own divider.
-func (a *App) adwHairline() core.Node {
-	return core.View{Style: core.Style{Height: core.Pt(1), Background: nsui.ColorLine}}
-}
-
-func (a *App) adwBoxedList(cx *core.Scope, rows ...core.Node) core.Node {
-	return nsui.FormSection{
-		Children:     rows,
-		DividerInset: func(core.Node) (core.Points, bool) { return 0, true },
-		CardStyle: core.Style{
-			Background:   core.ColorSurface,
-			CornerRadius: kit.Pt(cx, nsui.RadiusCard),
-			BorderCurve:  core.BorderCurveCircular,
-		},
-	}
-}
-
-// Both the heading and description precede the card in a preferences group.
-func (a *App) adwPreferencesGroupFunc(cx *core.Scope, title, description func() string, rows ...core.Node) core.Node {
-	var children []core.Node
-	if title != nil {
-		children = append(children, core.Text{
-			ContentFunc: title,
-			Style: core.Style{
-				FontSize:   kit.Pt(cx, 13),
-				FontWeight: core.FontWeightSemibold,
-				Color:      theme.ColorOnAccentContainer,
-				Margin:     core.Edges{Left: kit.Pt(cx, 2)},
-			},
-		})
-	}
-	if description != nil {
-		children = append(children, core.Text{
-			ContentFunc: description,
-			Style: core.Style{
-				FontSize: kit.Pt(cx, 12),
-				Color:    core.ColorTextMuted,
-				Margin:   core.Edges{Left: kit.Pt(cx, 2)},
-			},
-		})
-	}
-	return a.settingsAnchor(cx, title, core.View{
-		Style:    core.Style{Gap: kit.Pt(cx, adwControlGap)},
-		Children: append(children, a.adwBoxedList(cx, rows...)),
-	}, false)
 }
 
 type entryValue interface {
@@ -231,15 +165,15 @@ func (a *App) adwEntryRowWithSuffixFunc(cx *core.Scope, title, placeholder func(
 		children = append(children, suffix)
 	}
 
-	return a.settingsAnchor(cx, title, core.View{
+	return kit.Anchor(cx, title, core.View{
 		NoFocus: true,
 		OnPress: func(core.PressEvent) { inputRef.Focus() },
 		Style: core.Style{
 			Direction:  core.Row,
 			AlignItems: core.AlignCenter,
 			MinHeight:  core.Pt(kit.Pt(cx, 54)),
-			Padding:    core.Edges{Left: kit.Pt(cx, adwFormRowInset), Right: kit.Pt(cx, 10), Top: kit.Pt(cx, 7), Bottom: kit.Pt(cx, 7)},
-			Gap:        kit.Pt(cx, adwControlGap),
+			Padding:    core.Edges{Left: kit.Pt(cx, kit.FormRowInset), Right: kit.Pt(cx, 10), Top: kit.Pt(cx, 7), Bottom: kit.Pt(cx, 7)},
+			Gap:        kit.Pt(cx, kit.ControlGap),
 			Hover:      &core.Style{Background: theme.ColorHover},
 			Transition: kit.TransitionBg(),
 		},
@@ -249,88 +183,7 @@ func (a *App) adwEntryRowWithSuffixFunc(cx *core.Scope, title, placeholder func(
 
 // adwActionRow renders a GNOME HIG AdwActionRow inside a boxed list.
 func (a *App) adwActionRow(cx *core.Scope, title string, subtitle func() string, suffix core.Node, onPress func()) core.Node {
-	return a.adwActionRowWithPrefixFunc(cx, nil, func() string { return title }, subtitle, suffix, onPress)
-}
-
-// adwActionRowFunc renders an AdwActionRow with a reactive title.
-func (a *App) adwActionRowFunc(cx *core.Scope, title func() string, subtitle func() string, suffix core.Node, onPress func()) core.Node {
-	return a.adwActionRowWithPrefixFunc(cx, nil, title, subtitle, suffix, onPress)
-}
-
-func (a *App) adwActionRowWithPrefixFunc(cx *core.Scope, prefix core.Node, title func() string, subtitle func() string, suffix core.Node, onPress func()) core.Node {
-	return a.adwFormRow(cx, nsui.FormRow{
-		Leading:      prefix,
-		LeadingWidth: formLeadingWidth(cx, prefix),
-		TitleFunc:    title,
-		DetailFunc:   subtitle,
-		DetailStyle:  core.Style{FontSize: kit.Pt(cx, 12), LineHeight: kit.Pt(cx, 14)},
-		Control:      suffix,
-	}, onPress)
-}
-
-// FormRow reserves a fixed leading slot. Use the actual icon, avatar or preview
-// width so a large thumbnail never overlaps the title.
-func formLeadingWidth(cx *core.Scope, prefix core.Node) core.Points {
-	var style core.Style
-	var dynamic func() core.Style
-	switch lead := prefix.(type) {
-	case core.Icon:
-		style, dynamic = lead.Style, lead.StyleFunc
-	case core.View:
-		style, dynamic = lead.Style, lead.StyleFunc
-	default:
-		return 0
-	}
-	if dynamic != nil {
-		style = style.Merge(core.Untracked(cx, dynamic))
-	}
-	if width, ok := style.Width.Points(); ok {
-		return width
-	}
-	return style.FontSize
-}
-
-// adwMonoActionRowFunc keeps a selectable technical value on one monospace line.
-func (a *App) adwMonoActionRowFunc(cx *core.Scope, title func() string, subtitle func() string, suffix core.Node, onPress func()) core.Node {
-	return a.adwFormRow(cx, nsui.FormRow{
-		TitleFunc:     title,
-		TitleMaxLines: 1,
-		Control:       suffix,
-		Below: core.Show{
-			When: func() bool { return subtitle != nil && subtitle() != "" },
-			Then: func(*core.Scope) core.Node {
-				return core.Text{
-					ContentFunc: subtitle,
-					Selectable:  core.SelectableOn,
-					MaxLines:    1,
-					Style:       core.Style{FontSize: kit.Pt(cx, 12), Color: theme.ColorTextMuted},
-					StyleFunc:   func() core.Style { return core.Style{FontFamily: kit.MonoFontFamily(cx)} },
-				}
-			},
-		},
-	}, onPress)
-}
-
-func (a *App) adwFormRow(cx *core.Scope, row nsui.FormRow, onPress func()) core.Node {
-	row.MinHeight = kit.Pt(cx, adwFormRowHeight)
-	row.TitleStyle = core.Style{FontSize: kit.Pt(cx, 14), LineHeight: kit.Pt(cx, 17), FontWeight: core.FontWeightMedium}
-	// Bind the action to the passive row: callers supply their own trailing
-	// affordance, while FormRow.OnPress always adds a navigation chevron.
-	rendered := row.Render(cx)
-	view, ok := rendered.(core.View)
-	if !ok {
-		view = core.View{Children: []core.Node{rendered}}
-	}
-	view.Style.Padding = adwFormRowPadding(cx)
-	view.Style.Gap = kit.Pt(cx, adwFormRowGap)
-	view.Style.JustifyContent = core.JustifySpaceBetween
-	if onPress != nil {
-		view.OnPress = func(core.PressEvent) { onPress() }
-		view.Style.Cursor = core.CursorPointer
-		view.Style.Hover = &core.Style{Background: core.ColorSurfaceHover}
-		view.Style.Transition = kit.TransitionBg()
-	}
-	return a.settingsAnchor(cx, row.TitleFunc, view, true)
+	return kit.PrefixedActionRow(cx, nil, func() string { return title }, subtitle, suffix, onPress)
 }
 
 // adwPillButton renders a GNOME HIG .pill button sized to its label.
@@ -401,8 +254,8 @@ func (a *App) adwFloatingBackButton(cx *core.Scope, onPress func()) core.Node {
 func (a *App) adwFloatingIconButton(cx *core.Scope, symbol string, icon func() *core.SVG, label func() string, onPress func()) base.Button {
 	return base.Button{
 		LabelFunc: label,
-		Tooltip:   a.tooltipFunc(label),
-		HitSlop:   kit.TouchHitSlop(cx, adwIconButtonSize),
+		Tooltip:   kit.Tooltip(label),
+		HitSlop:   kit.TouchHitSlop(cx, kit.IconButtonSize),
 		OnPress: func(core.PressEvent) {
 			if onPress != nil {
 				onPress()
@@ -413,8 +266,8 @@ func (a *App) adwFloatingIconButton(cx *core.Scope, symbol string, icon func() *
 			active := &core.Style{Background: p.Active.Over(p.Fill)}
 			dimmed := &core.Style{Opacity: core.Alpha(0.5), Cursor: core.CursorDefault}
 			return core.Style{
-				Width:          core.Pt(kit.Pt(cx, adwIconButtonSize)),
-				Height:         core.Pt(kit.Pt(cx, adwIconButtonSize)),
+				Width:          core.Pt(kit.Pt(cx, kit.IconButtonSize)),
+				Height:         core.Pt(kit.Pt(cx, kit.IconButtonSize)),
 				CornerRadius:   kit.Pt(cx, nsui.RadiusControl),
 				FlexShrink:     core.NoShrink,
 				AlignItems:     core.AlignCenter,
@@ -433,39 +286,6 @@ func (a *App) adwFloatingIconButton(cx *core.Scope, symbol string, icon func() *
 		},
 		Children: []core.Node{core.Icon{Symbol: &core.Symbol{Name: symbol}, SVGFunc: icon, Style: core.Style{FontSize: kit.Pt(cx, 15)}}},
 	}
-}
-
-// adwRowTrailingIcon reserves the same slot for icons, spinners and row actions.
-func adwRowTrailingIcon(cx *core.Scope, icon core.Node) core.Node {
-	return core.View{
-		Style: core.Style{
-			Width:          core.Pt(kit.Pt(cx, adwIconButtonSize)),
-			Height:         core.Pt(kit.Pt(cx, adwIconButtonSize)),
-			AlignItems:     core.AlignCenter,
-			JustifyContent: core.JustifyCenter,
-			FlexShrink:     core.NoShrink,
-		},
-		Children: []core.Node{icon},
-	}
-}
-
-func adwRowSpinner(cx *core.Scope) core.Node {
-	return nsui.Spinner{Size: kit.Pt(cx, 15), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return kit.Roles(cx).Accent }}
-}
-
-func (a *App) adwExternalLinkIcon(cx *core.Scope) core.Node {
-	return adwRowTrailingIcon(cx, core.Icon{
-		SVG:   lucide.ExternalLink(),
-		Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
-	})
-}
-
-// adwChevronIcon is the trailing chevron of a row that opens a dialog or page.
-func (a *App) adwChevronIcon(cx *core.Scope) core.Node {
-	return adwRowTrailingIcon(cx, core.Icon{
-		SVG:   lucide.ChevronRight(),
-		Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSubtle},
-	})
 }
 
 type adwToggleOption struct {
@@ -533,7 +353,7 @@ func (a *App) adwToggleGroupNode(cx *core.Scope, label func() string, inline boo
 		Direction:    core.Row,
 		Gap:          kit.Pt(cx, 2),
 		Padding:      core.All(trackInset),
-		CornerRadius: kit.Pt(cx, adwInnerRadius) + trackInset,
+		CornerRadius: kit.Pt(cx, kit.InnerRadius) + trackInset,
 		Background:   theme.ColorHover,
 	}
 	segment := core.Style{
@@ -541,7 +361,7 @@ func (a *App) adwToggleGroupNode(cx *core.Scope, label func() string, inline boo
 		Position:       core.Relative,
 		Height:         core.Pt(kit.Pt(cx, 30)),
 		Padding:        kit.EdgesXY(kit.Pt(cx, 8), 0),
-		CornerRadius:   kit.Pt(cx, adwInnerRadius),
+		CornerRadius:   kit.Pt(cx, kit.InnerRadius),
 		AlignItems:     core.AlignCenter,
 		JustifyContent: core.JustifyCenter,
 		Cursor:         core.CursorPointer,
@@ -675,8 +495,8 @@ func (a *App) adwMenuPopupStyle() core.Style {
 	cx := a.chatRootScope()
 	return core.Style{
 		MinWidth:     core.Pt(a.uiPt(184)),
-		Padding:      core.All(a.uiPt(adwPopoverRadius - adwInnerRadius)),
-		CornerRadius: a.uiPt(adwPopoverRadius),
+		Padding:      core.All(a.uiPt(kit.PopoverRadius - kit.InnerRadius)),
+		CornerRadius: a.uiPt(kit.PopoverRadius),
 		Background:   theme.ColorPopover,
 		BorderWidth:  1,
 		BorderColor:  theme.ColorBorder,
@@ -705,7 +525,7 @@ func (a *App) adwDropdownMenu(style core.Style, align core.Align, labelFunc func
 		Style:          menuTriggerStyle(style),
 		Align:          align,
 		Offset:         a.uiPt(adwMenuOffset),
-		Margin:         a.uiPt(adwPopoverMargin),
+		Margin:         a.uiPt(kit.PopoverMargin),
 		LabelFunc:      labelFunc,
 		TestID:         testID,
 		StartingStyle:  menuEnterStyle(a.chatRootScope(), motionFromAbove),
@@ -735,8 +555,8 @@ func (a *App) adwComboRowFunc(
 				JustifyContent: core.JustifySpaceBetween,
 				Width:          core.Pct(100),
 				MinHeight:      core.Pt(kit.Pt(cx, 48)),
-				Padding:        adwFormRowPadding(cx),
-				Gap:            kit.Pt(cx, adwFormRowGap),
+				Padding:        kit.FormRowPadding(cx),
+				Gap:            kit.Pt(cx, kit.FormRowGap),
 			}
 			if disabled != nil && disabled() {
 				st.Opacity = core.Alpha(0.5)
@@ -763,7 +583,7 @@ func (a *App) adwComboRowFunc(
 				Style: core.Style{
 					Direction:  core.Row,
 					AlignItems: core.AlignCenter,
-					Gap:        kit.Pt(cx, adwInlineGap),
+					Gap:        kit.Pt(cx, kit.InlineGap),
 					FlexShrink: core.Shrink(1),
 					MinWidth:   core.Pt(0),
 				},
@@ -799,7 +619,7 @@ func (a *App) adwComboRowFunc(
 			open.Set(v)
 		}
 	}
-	return a.settingsAnchor(cx, title, menu, true)
+	return kit.Anchor(cx, title, menu, true)
 }
 
 const touchDragHoldDelay = 400 * time.Millisecond
@@ -857,7 +677,7 @@ func (a *App) adwContextMenu(style core.Style, onOpenChange func(bool, base.Reas
 	return base.ContextMenu{
 		Style:               style,
 		Offset:              a.uiPt(adwMenuOffset),
-		Margin:              a.uiPt(adwPopoverMargin),
+		Margin:              a.uiPt(kit.PopoverMargin),
 		ConsumeOutsidePress: func() bool { return consumeOutside },
 		OnOpenChange: func(open bool, reason base.Reason) {
 			consumeOutside = open && reason == base.ReasonLongPress
@@ -919,8 +739,8 @@ func (a *App) adwContextMenuItemStyle() core.Style {
 		AlignItems:   core.AlignCenter,
 		MinHeight:    core.Pt(a.uiPt(adwMenuItemHeight)),
 		Padding:      adwMenuItemPadding(a.chatRootScope()),
-		Gap:          a.uiPt(adwControlGap),
-		CornerRadius: a.uiPt(adwInnerRadius),
+		Gap:          a.uiPt(kit.ControlGap),
+		CornerRadius: a.uiPt(kit.InnerRadius),
 		Cursor:       core.CursorPointer,
 		Hover:        &core.Style{Background: theme.ColorHover},
 		Active:       &core.Style{Background: theme.ColorActive},
@@ -1053,12 +873,12 @@ func (a *App) adwContextMenuSplitRow(
 	}
 	secondary := base.MenuItem{
 		LabelFunc: secondaryText,
-		Tooltip:   a.tooltipFunc(secondaryText),
+		Tooltip:   kit.Tooltip(secondaryText),
 		OnSelect:  onSecondary,
 		Style: core.Style{
 			Width:          core.Pt(kit.Pt(cx, adwMenuItemHeight)),
 			Height:         core.Pt(kit.Pt(cx, adwMenuItemHeight)),
-			CornerRadius:   kit.Pt(cx, adwInnerRadius),
+			CornerRadius:   kit.Pt(cx, kit.InnerRadius),
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifyCenter,
 			FlexShrink:     core.NoShrink,
@@ -1294,7 +1114,7 @@ func (a *App) adwSwitch(cx *core.Scope, label func() string, checked, disabled f
 
 // adwSwitchRowFunc renders a GNOME HIG AdwSwitchRow inside a boxed list.
 func (a *App) adwSwitchRowFunc(cx *core.Scope, title, subtitle func() string, checked, disabled func() bool, onChange func(bool)) core.Node {
-	return a.adwActionRowFunc(cx, title, subtitle, a.adwSwitch(cx, title, checked, disabled, onChange), nil)
+	return kit.ActionRow(cx, title, subtitle, a.adwSwitch(cx, title, checked, disabled, onChange), nil)
 }
 
 // adwRoleShieldBadge renders a compact monochrome shield icon for room admins
@@ -1305,7 +1125,7 @@ func (a *App) adwRoleShieldBadge(cx *core.Scope, levelFn func() int) core.Node {
 	}
 	return core.View{
 		LabelFunc: roleLabel,
-		Tooltip:   a.tooltipFunc(roleLabel),
+		Tooltip:   kit.Tooltip(roleLabel),
 		StyleFunc: func() core.Style { return inlineBadgeStyle(levelFn() >= 50) },
 		Children: []core.Node{
 			core.Icon{
@@ -1341,7 +1161,7 @@ func (a *App) adwMutedBadge(cx *core.Scope, mutedFn func() bool) core.Node {
 	mutedLabel := func() string { return locales.RoleMuted(cx) }
 	return core.View{
 		LabelFunc: mutedLabel,
-		Tooltip:   a.tooltipFunc(mutedLabel),
+		Tooltip:   kit.Tooltip(mutedLabel),
 		StyleFunc: func() core.Style { return inlineBadgeStyle(mutedFn()) },
 		Children: []core.Node{
 			core.Icon{
@@ -1396,14 +1216,14 @@ func scopedTestID(build func(*core.Scope) core.Node, testID string) func(*core.S
 // adwEntrySaveSuffix is the trailing save button of an entry row. It shows a
 // spinner while saving and appears only when the entry has unsaved changes.
 func (a *App) adwEntrySaveSuffix(testID string, hasChanges, saving func() bool, onSave func()) core.Node {
-	return adwRowTrailingIcon(a.chatRootScope(), core.Show{
+	return kit.RowTrailingIcon(a.chatRootScope(), core.Show{
 		When: saving,
-		Then: adwRowSpinner,
+		Then: kit.RowSpinner,
 		Else: func(*core.Scope) core.Node {
 			return core.Show{
 				When: hasChanges,
 				Then: func(cx *core.Scope) core.Node {
-					return withTestID(a.adwIconButtonFunc(cx, lucide.Check, func() string { return locales.DetailsSaveChanges(cx) }, nil, onSave), testID)
+					return withTestID(kit.IconButton(cx, lucide.Check, func() string { return locales.DetailsSaveChanges(cx) }, nil, onSave), testID)
 				},
 			}
 		},
@@ -1424,7 +1244,7 @@ func (a *App) adwSearchField(barCx *core.Scope, query *core.Signal[string], labe
 					Height:         core.Pt(kit.Pt(cx, 20)),
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
-					CornerRadius:   kit.Pt(cx, adwInnerRadius),
+					CornerRadius:   kit.Pt(cx, kit.InnerRadius),
 					FlexShrink:     core.NoShrink,
 					Cursor:         core.CursorPointer,
 				},
@@ -1479,7 +1299,7 @@ func (a *App) adwSearchField(barCx *core.Scope, query *core.Signal[string], labe
 		Style: core.Style{
 			Direction:    core.Row,
 			AlignItems:   core.AlignCenter,
-			Gap:          kit.Pt(barCx, adwInlineGap),
+			Gap:          kit.Pt(barCx, kit.InlineGap),
 			Height:       core.Pt(kit.Pt(barCx, nsui.ButtonHeight+4)),
 			Margin:       padding,
 			Padding:      core.Symmetric(0, kit.Pt(barCx, 8)),

@@ -215,7 +215,7 @@ func (a *App) buildPendingInvitesPopup(cx *core.Scope, currentRoom func() id.Roo
 
 						return core.View{
 							Style:    core.Style{Padding: core.All(kit.Pt(cx, 16))},
-							Children: []core.Node{a.adwBoxedList(cx, rows...)},
+							Children: []core.Node{kit.BoxedList(cx, rows...)},
 						}
 					}),
 				},

@@ -405,7 +405,7 @@ func (s *settingsState) translationProviderConfig(cx *core.Scope, initial config
 						return core.Group{}
 					}
 					trigger := core.View{
-						Tooltip: a.tooltipFunc(func() string { return locales.TranslationSelectModel(dropCx) }),
+						Tooltip: kit.Tooltip(func() string { return locales.TranslationSelectModel(dropCx) }),
 						Style: core.Style{
 							Width:          core.Pt(kit.Pt(dropCx, 30)),
 							Height:         core.Pt(kit.Pt(dropCx, 30)),
@@ -491,7 +491,7 @@ func (s *settingsState) translationProviderConfig(cx *core.Scope, initial config
 							},
 							Else: func(btnCx *core.Scope) core.Node {
 								return withTestID(
-									a.adwIconButtonFunc(btnCx, lucide.RefreshCw, func() string { return locales.TranslationRefreshModels(btnCx) }, nil, func() {
+									kit.IconButton(btnCx, lucide.RefreshCw, func() string { return locales.TranslationRefreshModels(btnCx) }, nil, func() {
 										if !busy() {
 											probe(false)
 										}
@@ -596,7 +596,7 @@ func (s *settingsState) translationProviderConfig(cx *core.Scope, initial config
 	return core.View{
 		Style: core.Style{Gap: kit.Pt(cx, 8)},
 		Children: []core.Node{
-			a.adwPreferencesGroupFunc(cx, func() string { return a.translationProviderName(cx, initial.ID) }, nil, rows...),
+			kit.PreferencesGroup(cx, func() string { return a.translationProviderName(cx, initial.ID) }, nil, rows...),
 			footer,
 		},
 	}

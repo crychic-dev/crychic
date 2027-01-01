@@ -44,7 +44,7 @@ func (a *App) richEditorBubbleMenu(
 			Role:      core.RoleButton,
 			NoFocus:   true,
 			LabelFunc: label,
-			Tooltip:   a.tooltipFunc(label),
+			Tooltip:   kit.Tooltip(label),
 			OnPress: func(core.PressEvent) {
 				onPress()
 			},
@@ -195,7 +195,7 @@ func (a *App) composerModeToggle(
 			Role:      core.RoleButton,
 			NoFocus:   true,
 			LabelFunc: label,
-			Tooltip:   a.tooltipFunc(label),
+			Tooltip:   kit.Tooltip(label),
 			OnPress: func(core.PressEvent) {
 				onPress()
 			},

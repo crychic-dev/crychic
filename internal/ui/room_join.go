@@ -58,7 +58,7 @@ func (a *App) roomJoinButton(cx *core.Scope, j *roomJoin, details func() *matrix
 }
 
 func (a *App) knockEntry(cx *core.Scope, j *roomJoin, details func() *matrix.RoomDetails) core.Node {
-	return a.adwPreferencesGroupFunc(cx, nil, nil, a.adwEntryRowFunc(cx, func() string { return locales.DetailsKnockMessage(cx) }, func() string { return locales.DetailsKnockMessagePlaceholder(cx) }, j.reason, false, func() {
+	return kit.PreferencesGroup(cx, nil, nil, a.adwEntryRowFunc(cx, func() string { return locales.DetailsKnockMessage(cx) }, func() string { return locales.DetailsKnockMessagePlaceholder(cx) }, j.reason, false, func() {
 		if d := details(); j.knockMode(d) {
 			a.submitRoomJoin(j, d)
 		}

@@ -83,7 +83,7 @@ func (a *App) openRemoveSpaceChild(initial spaceChildRemoval) {
 				core.Show{
 					When: canRevoke.Get,
 					Then: func(cx *core.Scope) core.Node {
-						return a.adwBoxedList(cx, a.adwSwitchRowFunc(cx, func() string { return locales.SpaceRemoveRevokeMembers(cx) }, nil, revoke.Get, ctl.Busy.Get, revoke.Set))
+						return kit.BoxedList(cx, a.adwSwitchRowFunc(cx, func() string { return locales.SpaceRemoveRevokeMembers(cx) }, nil, revoke.Get, ctl.Busy.Get, revoke.Set))
 					},
 				},
 			},

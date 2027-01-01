@@ -345,14 +345,14 @@ func (s *settingsState) licenseEntryTitle(cx *core.Scope, entry *licenseEntry) s
 
 func (s *settingsState) licensesPage(cx *core.Scope) core.Node {
 	chevron := func() core.Node {
-		return adwRowTrailingIcon(cx, core.Icon{
+		return kit.RowTrailingIcon(cx, core.Icon{
 			SVG:   lucide.ChevronRight(),
 			Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 		})
 	}
 
 	crychicEntry := crychicLicenseOnce()
-	crychicRow := s.app.adwActionRowFunc(
+	crychicRow := kit.ActionRow(
 		cx,
 		func() string { return locales.AppName(cx) },
 		func() string { return crychicEntry.subtitle },
@@ -361,7 +361,7 @@ func (s *settingsState) licensesPage(cx *core.Scope) core.Node {
 	)
 
 	children := []core.Node{
-		s.app.adwPreferencesGroupFunc(cx, nil, nil, crychicRow),
+		kit.PreferencesGroup(cx, nil, nil, crychicRow),
 	}
 
 	if thirdParty := thirdPartyLicenseEntries(); len(thirdParty) > 0 {
@@ -372,7 +372,7 @@ func (s *settingsState) licensesPage(cx *core.Scope) core.Node {
 			if entry.subtitle != "" {
 				sub = func() string { return entry.subtitle }
 			}
-			rows = append(rows, s.app.adwActionRowFunc(
+			rows = append(rows, kit.ActionRow(
 				cx,
 				func() string { return s.licenseEntryTitle(cx, entry) },
 				sub,
@@ -380,7 +380,7 @@ func (s *settingsState) licensesPage(cx *core.Scope) core.Node {
 				func() { s.openLicenseDetail(entry) },
 			))
 		}
-		children = append(children, s.app.adwPreferencesGroupFunc(
+		children = append(children, kit.PreferencesGroup(
 			cx,
 			func() string { return locales.SettingsAboutThirdPartyLicenses(cx) },
 			nil,

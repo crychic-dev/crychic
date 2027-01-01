@@ -17,6 +17,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 func (a *App) setRoomTag(cx *core.Scope, roomID id.RoomID, tag event.RoomTag, on bool) {
@@ -71,8 +72,8 @@ func (a *App) roomTagsGroup(cx *core.Scope, roomID id.RoomID) core.Node {
 		}
 		rows = append(rows, a.adwEntryRowWithSuffixFunc(cx,
 			func() string { return locales.DetailsNewTag(cx) }, nil, newTag, false, add,
-			a.adwIconButtonFunc(cx, lucide.Plus, func() string { return locales.DetailsAddTag(cx) }, nil, add),
+			kit.IconButton(cx, lucide.Plus, func() string { return locales.DetailsAddTag(cx) }, nil, add),
 		))
-		return a.adwPreferencesGroupFunc(cx, func() string { return locales.DetailsTags(cx) }, nil, rows...)
+		return kit.PreferencesGroup(cx, func() string { return locales.DetailsTags(cx) }, nil, rows...)
 	})
 }

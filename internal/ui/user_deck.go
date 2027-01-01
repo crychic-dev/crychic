@@ -114,7 +114,7 @@ func (a *App) accountHubContent(cx *core.Scope, closeHub func(), inDeck bool) co
 		return core.View{
 			TestID:    testID,
 			LabelFunc: label,
-			Tooltip:   a.tooltipFunc(tooltip),
+			Tooltip:   kit.Tooltip(tooltip),
 			OnPress:   func(core.PressEvent) { onPress() },
 			Style: core.Style{
 				FlexGrow:       1,

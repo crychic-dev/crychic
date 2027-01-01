@@ -12,6 +12,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix/identity"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 // emailNotifyBackend reads and sets which addresses the homeserver mails
@@ -96,7 +97,7 @@ func (a *App) emailNotifyGroup(cx *core.Scope) core.Node {
 						func() bool { return busy.Get() != "" },
 						func(on bool) { set(address, on) }))
 				}
-				return withTestID(a.adwPreferencesGroupFunc(cx,
+				return withTestID(kit.PreferencesGroup(cx,
 					func() string { return locales.SettingsNotifGroupEmail(cx) },
 					func() string { return locales.SettingsNotifGroupEmailDesc(cx) },
 					rows...), "settings-email-notifications")

@@ -141,7 +141,7 @@ func (a *App) lightboxDetailsButton(cx *core.Scope, details func() mediaDetails,
 		}
 		return locales.ModalImageDetails(cx)
 	}
-	trigger := a.adwIconButtonFunc(cx, lucide.Info, title, open.Get, nil)
+	trigger := kit.IconButton(cx, lucide.Info, title, open.Get, nil)
 	trigger.TestID = "lightbox-details"
 	trigger.Role = core.RoleButton
 	return base.Popover{

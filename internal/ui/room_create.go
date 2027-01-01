@@ -151,7 +151,7 @@ func (a *App) sidebarAddButton(cx *core.Scope) core.Node {
 					)
 				},
 				Else: func(cx *core.Scope) core.Node {
-					return a.adwIconButtonFunc(cx, lucide.Plus, func() string { return locales.CreateRoomTitle(cx) }, nil, func() {
+					return kit.IconButton(cx, lucide.Plus, func() string { return locales.CreateRoomTitle(cx) }, nil, func() {
 						a.openCreateRoom(createRoomTarget{})
 					})
 				},
@@ -266,11 +266,11 @@ func (a *App) presentCreateRoom(s *createRoomSession) {
 								core.Show{
 									When: func() bool { return s.created.Get() == "" },
 									Then: func(cx *core.Scope) core.Node {
-										return a.adwBoxedList(cx,
+										return kit.BoxedList(cx,
 											core.Show{
 												When: func() bool { return parent() != "" },
 												Then: func(cx *core.Scope) core.Node {
-													return a.adwActionRowFunc(cx, func() string { return locales.CreateRoomParent(cx) }, nil, core.Text{
+													return kit.ActionRow(cx, func() string { return locales.CreateRoomParent(cx) }, nil, core.Text{
 														ContentFunc: parentName,
 														MaxLines:    1,
 														Style:       core.Style{FontSize: kit.Pt(cx, 13.5), Color: theme.ColorTextSecondary, FlexShrink: core.Shrink(1)},

@@ -469,7 +469,7 @@ func (a *App) verifyDeviceStep(
 	enterRecoveryKey := func(cx *core.Scope) core.Node {
 		return a.verificationStep(cx, func() string { return locales.VerifyEnterRecoveryTitle(cx) }, kit.Pt(cx, 24),
 			func() string { return locales.VerifyEnterRecoveryDesc(cx) },
-			a.adwBoxedList(cx,
+			kit.BoxedList(cx,
 				a.adwEntryRowFunc(cx, func() string { return locales.VerifyRecoveryKeyLabel(cx) }, func() string { return "EsT..." }, recoveryKey, false, submitRecoveryKey),
 			),
 			a.adwPillButtonBusy(cx, func() string { return locales.VerifyAction(cx) }, adwButtonSuggested, busy.Get, submitRecoveryKey),
@@ -477,15 +477,15 @@ func (a *App) verifyDeviceStep(
 	}
 	choose := func(cx *core.Scope) core.Node {
 		devices := core.View{Children: []core.Node{
-			a.adwActionRowFunc(cx, func() string { return locales.VerifyUseAnotherDevice(cx) },
+			kit.ActionRow(cx, func() string { return locales.VerifyUseAnotherDevice(cx) },
 				func() string { return locales.VerifyUseAnotherDeviceDesc(cx) },
 				chevron(busy.Get), startSelfVerification),
 			core.Show{
 				When: func() bool { return enc.Get().recoveryKey },
 				Then: func(cx *core.Scope) core.Node {
 					return core.Group{
-						a.adwHairline(),
-						a.adwActionRowFunc(cx, func() string { return locales.VerifyUseRecoveryKey(cx) },
+						kit.Hairline(),
+						kit.ActionRow(cx, func() string { return locales.VerifyUseRecoveryKey(cx) },
 							func() string { return locales.VerifyUseRecoveryKeyDesc(cx) },
 							chevron(func() bool { return false }), func() {
 								errMsg.Set("")
@@ -495,7 +495,7 @@ func (a *App) verifyDeviceStep(
 				},
 			},
 		}}
-		resetRow := a.adwActionRowFunc(cx, func() string { return locales.VerifyResetEncryption(cx) },
+		resetRow := kit.ActionRow(cx, func() string { return locales.VerifyResetEncryption(cx) },
 			func() string { return locales.VerifyResetEncryptionDesc(cx) },
 			chevron(func() bool { return false }), func() {
 				errMsg.Set("")
@@ -503,7 +503,7 @@ func (a *App) verifyDeviceStep(
 			})
 		return a.verificationStep(cx, func() string { return locales.VerifyThisDeviceTitle(cx) }, kit.Pt(cx, 24),
 			func() string { return locales.VerifyThisDeviceDesc(cx) },
-			a.adwBoxedList(cx, devices, resetRow),
+			kit.BoxedList(cx, devices, resetRow),
 			a.adwCompactButtonBusy(cx, exitLabel, adwButtonFlat, nil, a.loggingOut.Get, logOut),
 		)
 	}

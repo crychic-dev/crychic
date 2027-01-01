@@ -7,10 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nsgo-dev/nsgo/base"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
-	nsui "github.com/nsgo-dev/nsgo/ui"
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
@@ -109,47 +107,6 @@ func (a *App) languageDisplayName(cx *core.Scope, lang string) string {
 	return locales.In(lang).LanguageName()
 }
 
-func (a *App) tooltipFunc(text func() string) core.Node {
-	return tooltipBubble("", text)
-}
-
-func tooltipBubble(text string, textFunc func() string) core.Node {
-	if text == "" && textFunc == nil {
-		return nil
-	}
-	return core.Func(func(cx *core.Scope) core.Node {
-		return core.View{
-			StyleFunc: func() core.Style {
-				p := kit.Roles(cx)
-				return core.Style{
-					Background:   p.Popover,
-					BorderWidth:  1,
-					BorderColor:  p.Border,
-					CornerRadius: kit.Pt(cx, adwInnerRadius),
-					BorderCurve:  core.BorderCurveContinuous,
-					Padding:      core.Symmetric(kit.Pt(cx, 4), kit.Pt(cx, 8)),
-					MaxWidth:     core.Pt(kit.Pt(cx, 280)),
-					FontFamily:   kit.OverlayFontFamily(cx),
-					Shadows: []core.BoxShadow{
-						{Offset: core.Point{Y: kit.Pt(cx, 2)}, Blur: kit.Pt(cx, 8), Color: p.Shadow},
-					},
-				}
-			},
-			Children: []core.Node{
-				core.Text{
-					Content:     text,
-					ContentFunc: textFunc,
-					Style: core.Style{
-						Color:      theme.ColorText,
-						FontSize:   kit.Pt(cx, 12),
-						FontWeight: core.FontWeightMedium,
-					},
-				},
-			},
-		}
-	})
-}
-
 func (a *App) sectionHeader(cx *core.Scope, title func() string, collapsed func() bool, setCollapsed func(bool)) core.Node {
 	return a.sectionHeaderWith(cx, title, collapsed, setCollapsed, nil)
 }
@@ -221,55 +178,6 @@ func formatSidebarTimestampAt(msgs locales.Messages, t, now time.Time) string {
 		return msgs.DateMonthDay(local)
 	}
 	return msgs.DateYearMonthDay(local)
-}
-
-func (a *App) adwBackButton(cx *core.Scope, tip func() string, onPress func()) core.View {
-	return a.adwIconButton(cx, core.Icon{Symbol: &core.Symbol{Name: "chevron.backward"}, SVGFunc: lucide.ArrowLeft}, tip, nil, onPress)
-}
-
-func (a *App) adwCopyButton(cx *core.Scope, tip func() string, onPress func()) core.View {
-	return a.adwIconButton(cx, core.Icon{Symbol: &core.Symbol{Name: "doc.on.doc"}, SVGFunc: lucide.Copy}, tip, nil, onPress)
-}
-
-func (a *App) adwIconButtonFunc(cx *core.Scope, svg func() *core.SVG, tip func() string, active func() bool, onPress func()) core.View {
-	return a.adwIconButton(cx, core.Icon{SVGFunc: svg}, tip, active, onPress)
-}
-
-func (a *App) adwIconButton(cx *core.Scope, icon core.Icon, tip func() string, active func() bool, onPress func()) core.View {
-	// Menus and popovers own their trigger's press. Even an actionless Button would intercept it.
-	var view core.View
-	if onPress != nil {
-		button := base.Button{OnPress: func(core.PressEvent) { onPress() }}
-		if cx == nil {
-			view.OnPress = button.OnPress
-		} else if rendered, ok := button.Render(cx).(core.View); ok {
-			view = rendered
-		} else {
-			panic("base.Button.Render must return core.View")
-		}
-	}
-	view.LabelFunc = tip
-	view.Tooltip = a.tooltipFunc(tip)
-	view.HitSlop = kit.RowTouchHitSlop(cx, adwIconButtonSize, 4)
-	view.Selected = active
-	view.StyleFunc = nil
-	view.Style = core.Style{
-		Width:          core.Pt(kit.Pt(cx, adwIconButtonSize)),
-		Height:         core.Pt(kit.Pt(cx, adwIconButtonSize)),
-		CornerRadius:   kit.Pt(cx, nsui.RadiusControl),
-		Background:     core.Transparent,
-		Color:          kit.NamedColor(cx, theme.RoleTextSecondary),
-		FontSize:       kit.Pt(cx, 16),
-		AlignItems:     core.AlignCenter,
-		JustifyContent: core.JustifyCenter,
-		Cursor:         core.CursorPointer,
-		Selected:       &core.Style{Background: theme.ColorActive, Color: theme.ColorText},
-		FocusVisible:   nsui.FocusRing(-2),
-		Hover:          &core.Style{Background: theme.ColorHover},
-		Disabled:       &core.Style{Opacity: core.Alpha(0.5), Cursor: core.CursorDefault},
-	}
-	view.Children = []core.Node{icon}
-	return view
 }
 
 // formatRoomSubtitle collapses multi-line room topics into a single line

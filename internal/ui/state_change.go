@@ -76,7 +76,7 @@ func (a *App) serverACLChangeGroups(cx *core.Scope, c *state.ServerACLChange) []
 		for i, s := range servers {
 			rows[i] = a.serverPatternRow(s)
 		}
-		groups = append(groups, a.adwPreferencesGroupFunc(cx, func() string { return title(cx) }, nil, rows...))
+		groups = append(groups, kit.PreferencesGroup(cx, func() string { return title(cx) }, nil, rows...))
 	}
 	if c.HasPrev {
 		add(locales.StateChangeDenyAdded, c.DenyAdded)
@@ -94,8 +94,8 @@ func (a *App) serverACLChangeGroups(cx *core.Scope, c *state.ServerACLChange) []
 			}
 			return locales.StateChangeIPBlocked(cx)
 		}
-		groups = append(groups, a.adwBoxedList(cx,
-			a.adwActionRowFunc(cx, func() string { return locales.StateChangeIPLiterals(cx) }, nil, a.stateChangeValue(ipValue), nil),
+		groups = append(groups, kit.BoxedList(cx,
+			kit.ActionRow(cx, func() string { return locales.StateChangeIPLiterals(cx) }, nil, a.stateChangeValue(ipValue), nil),
 		))
 	}
 	return groups
@@ -137,19 +137,19 @@ func (a *App) powerLevelChangeGroups(cx *core.Scope, m *state.Message, dismiss f
 			if name == "" {
 				name = string(u.UserID)
 			}
-			rows[i] = a.adwActionRowFunc(cx, func() string { return name }, level(u.Old, u.New), a.adwChevronIcon(cx), func() {
+			rows[i] = kit.ActionRow(cx, func() string { return name }, level(u.Old, u.New), kit.ChevronIcon(cx), func() {
 				dismiss()
 				a.openUserDetails(cx, u.UserID, m.RoomID)
 			})
 		}
-		groups = append(groups, a.adwPreferencesGroupFunc(cx, func() string { return locales.StateChangeMembers(cx) }, nil, rows...))
+		groups = append(groups, kit.PreferencesGroup(cx, func() string { return locales.StateChangeMembers(cx) }, nil, rows...))
 	}
 	if len(c.Rules) > 0 {
 		rows := make([]core.Node, len(c.Rules))
 		for i, r := range c.Rules {
-			rows[i] = a.adwActionRowFunc(cx, func() string { return format.PowerLevelRule(locales.For(cx), r) }, level(r.Old, r.New), nil, nil)
+			rows[i] = kit.ActionRow(cx, func() string { return format.PowerLevelRule(locales.For(cx), r) }, level(r.Old, r.New), nil, nil)
 		}
-		groups = append(groups, a.adwPreferencesGroupFunc(cx, func() string { return locales.StateChangePermissions(cx) }, nil, rows...))
+		groups = append(groups, kit.PreferencesGroup(cx, func() string { return locales.StateChangePermissions(cx) }, nil, rows...))
 	}
 	return groups
 }

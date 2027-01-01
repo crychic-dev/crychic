@@ -117,7 +117,7 @@ func (a *App) openReportDialog(initial reportTarget) {
 					},
 					Style: core.Style{FontSize: kit.Pt(cx, 13.5), LineHeight: kit.Pt(cx, 20), Color: theme.ColorTextSecondary},
 				},
-				a.adwBoxedList(cx,
+				kit.BoxedList(cx,
 					a.adwEntryRowFunc(cx, func() string { return locales.ModReasonLabel(cx) }, nil, reason, false, ctl.Submit),
 				),
 			},

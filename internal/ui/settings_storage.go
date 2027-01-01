@@ -342,7 +342,7 @@ func (s *settingsState) storagePage(cx *core.Scope) core.Node {
 	return core.View{
 		Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 20), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 20), Bottom: kit.Pt(cx, 20)}, Gap: kit.Pt(cx, 18)},
 		Children: []core.Node{
-			s.app.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsStorageGroupCache(cx) }, nil,
+			kit.PreferencesGroup(cx, func() string { return locales.SettingsStorageGroupCache(cx) }, nil,
 				s.storageOverviewRow(cx),
 				s.cacheLimitRow(cx),
 				s.cacheRetentionRow(cx),
@@ -351,9 +351,9 @@ func (s *settingsState) storagePage(cx *core.Scope) core.Node {
 						s.app.keepSentMedia.Get, nil, s.app.setKeepSentMedia),
 					func() string { return locales.SettingsStorageKeepSentMedia(cx) }),
 			),
-			s.app.adwPreferencesGroupFunc(cx, nil, nil, kindRows...),
-			s.app.adwPreferencesGroupFunc(cx, nil, nil,
-				withTestID(s.app.adwActionRowFunc(
+			kit.PreferencesGroup(cx, nil, nil, kindRows...),
+			kit.PreferencesGroup(cx, nil, nil,
+				withTestID(kit.ActionRow(
 					cx,
 					func() string { return locales.SettingsStorageChats(cx) },
 					func() string {
@@ -366,7 +366,7 @@ func (s *settingsState) storagePage(cx *core.Scope) core.Node {
 						}
 						return locales.SettingsStorageChatCount(cx, len(usage.usage.Rooms))
 					},
-					s.app.adwChevronIcon(cx),
+					kit.ChevronIcon(cx),
 					func() { s.pushSubpage("storage-chats") },
 				), "storage-chats-row"),
 			),
@@ -418,7 +418,7 @@ func (s *settingsState) storageOverviewRow(cx *core.Scope) core.Node {
 			})
 		},
 	)
-	return s.app.settingsAnchor(cx, title, core.View{
+	return kit.Anchor(cx, title, core.View{
 		LabelFunc: title,
 		Style:     core.Style{Padding: core.Edges{Left: kit.Pt(cx, 14), Top: kit.Pt(cx, 10), Right: kit.Pt(cx, 14), Bottom: kit.Pt(cx, 14)}, Gap: kit.Pt(cx, 10)},
 		Children: []core.Node{
@@ -541,7 +541,7 @@ func (s *settingsState) storageKindRow(cx *core.Scope, k storageKind) core.Node 
 			})
 		},
 	)
-	return s.app.adwActionRowWithPrefixFunc(cx, dot, title,
+	return kit.PrefixedActionRow(cx, dot, title,
 		func() string { return s.storageUsageLine(cx, used()) },
 		withTestID(clear, "storage-clear-"+k.key),
 		nil,
@@ -556,10 +556,10 @@ func (s *settingsState) storageClearButton(cx *core.Scope, tip, key func() strin
 	return core.Show{
 		When: func() bool { return st.clearing.Get() == key() },
 		Then: func(cx *core.Scope) core.Node {
-			return adwRowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 14), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
+			return kit.RowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 14), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
 		},
 		Else: func(cx *core.Scope) core.Node {
-			btn := s.app.adwIconButtonFunc(cx, lucide.Trash, tip, nil, onPress)
+			btn := kit.IconButton(cx, lucide.Trash, tip, nil, onPress)
 			btn.Disabled = func() bool {
 				return st.usage.Get().status != storageReady || st.clearing.Get() != "" || empty()
 			}
@@ -662,7 +662,7 @@ func (s *settingsState) storageChatsPage(cx *core.Scope) core.Node {
 		EstimatedSize: kit.Pt(cx, 57),
 		Count:         func() int { return len(rooms.Get()) },
 		Key:           func(i int) any { return rooms.Get()[i].roomID },
-		Separator:     func(*core.Scope) core.Node { return s.app.adwHairline() },
+		Separator:     func(*core.Scope) core.Node { return kit.Hairline() },
 		Row: func(cx *core.Scope, row core.ListRow) core.Node {
 			item := func() storageRoom { return storageRoomAt(rooms.Get(), row.Index()) }
 			clear := s.storageClearButton(cx,
@@ -807,7 +807,7 @@ func (s *settingsState) historyOverviewRow(cx *core.Scope) core.Node {
 		func() bool { return st.clearingHistory.Get() == storageClearAll },
 		s.app.openClearHistoryConfirmDialog,
 	)
-	return s.app.settingsAnchor(cx, title, core.View{
+	return kit.Anchor(cx, title, core.View{
 		LabelFunc: title,
 		Style:     core.Style{Direction: core.Row, AlignItems: core.AlignCenter, MinHeight: core.Pt(kit.Pt(cx, 56)), Padding: kit.EdgesXY(kit.Pt(cx, 14), kit.Pt(cx, 10)), Gap: kit.Pt(cx, 12)},
 		Children: []core.Node{
@@ -831,10 +831,10 @@ func (s *settingsState) historyOverviewRow(cx *core.Scope) core.Node {
 }
 
 func (s *settingsState) historyStorageGroup(cx *core.Scope) core.Node {
-	return s.app.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsStorageGroupHistory(cx) }, nil,
+	return kit.PreferencesGroup(cx, func() string { return locales.SettingsStorageGroupHistory(cx) }, nil,
 		s.historyOverviewRow(cx),
 		s.historyRetentionRow(cx),
-		withTestID(s.app.adwActionRowFunc(
+		withTestID(kit.ActionRow(
 			cx,
 			func() string { return locales.SettingsStorageChats(cx) },
 			func() string {
@@ -847,7 +847,7 @@ func (s *settingsState) historyStorageGroup(cx *core.Scope) core.Node {
 				}
 				return locales.SettingsStorageChatCount(cx, len(h.usage.Rooms))
 			},
-			s.app.adwChevronIcon(cx),
+			kit.ChevronIcon(cx),
 			func() { s.pushSubpage("storage-history-chats") },
 		), "storage-history-chats-row"),
 	)
@@ -858,10 +858,10 @@ func (s *settingsState) historyClearButton(cx *core.Scope, tip, key func() strin
 	return core.Show{
 		When: func() bool { return st.clearingHistory.Get() == key() },
 		Then: func(cx *core.Scope) core.Node {
-			return adwRowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 14), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
+			return kit.RowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 14), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
 		},
 		Else: func(cx *core.Scope) core.Node {
-			btn := s.app.adwIconButtonFunc(cx, lucide.Trash, tip, nil, onPress)
+			btn := kit.IconButton(cx, lucide.Trash, tip, nil, onPress)
 			btn.Disabled = func() bool {
 				return st.history.Get().status != storageReady || st.clearingHistory.Get() != "" || empty()
 			}
@@ -898,7 +898,7 @@ func (s *settingsState) storageHistoryChatsPage(cx *core.Scope) core.Node {
 		EstimatedSize: kit.Pt(cx, 57),
 		Count:         func() int { return len(rooms.Get()) },
 		Key:           func(i int) any { return rooms.Get()[i].roomID },
-		Separator:     func(*core.Scope) core.Node { return s.app.adwHairline() },
+		Separator:     func(*core.Scope) core.Node { return kit.Hairline() },
 		Row: func(cx *core.Scope, row core.ListRow) core.Node {
 			item := func() storageRoom { return storageRoomAt(rooms.Get(), row.Index()) }
 			clear := s.historyClearButton(cx,

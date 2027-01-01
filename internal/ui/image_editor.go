@@ -414,7 +414,7 @@ func (a *App) editorSwatches(cx *core.Scope, selected func() int, choose func(in
 	for index, swatch := range editorColorSwatches {
 		swatches = append(swatches, core.View{
 			LabelFunc: func() string { return locales.ModalColorLabel(cx, swatch.label(cx)) },
-			Tooltip:   a.tooltipFunc(func() string { return swatch.label(cx) }),
+			Tooltip:   kit.Tooltip(func() string { return swatch.label(cx) }),
 			Selected:  func() bool { return selected() == index },
 			OnPress:   func(core.PressEvent) { choose(index) },
 			Style: core.Style{
@@ -451,7 +451,7 @@ func (a *App) imageEditorToolbar(cx *core.Scope, editor *core.Signal[imageEditor
 		label := func() string { return spec.label(cx) }
 		buttons = append(buttons, core.View{
 			LabelFunc: label,
-			Tooltip:   a.tooltipFunc(label),
+			Tooltip:   kit.Tooltip(label),
 			Selected:  func() bool { return editor.Get().tool == spec.tool },
 			OnPress:   press(func(e *imageEditor) { e.selectTool(spec.tool) }),
 			Style: core.Style{
@@ -475,17 +475,17 @@ func (a *App) imageEditorToolbar(cx *core.Scope, editor *core.Signal[imageEditor
 	buttons = append(buttons, core.Show{
 		When: cx.Env().CanRenderDrawings,
 		Then: func(cx *core.Scope) core.Node {
-			return a.adwIconButtonFunc(cx, lucide.Type, func() string { return locales.EditorToolText(cx) }, nil, func() { a.editImageText(editor, -1) })
+			return kit.IconButton(cx, lucide.Type, func() string { return locales.EditorToolText(cx) }, nil, func() { a.editImageText(editor, -1) })
 		},
 	})
-	buttons = append(buttons, a.adwIconButtonFunc(cx, lucide.Sticker, func() string { return locales.PickerTabSticker(cx) }, nil, pickSticker))
+	buttons = append(buttons, kit.IconButton(cx, lucide.Sticker, func() string { return locales.PickerTabSticker(cx) }, nil, pickSticker))
 	swatches = a.editorSwatches(cx, func() int { return editor.Get().color }, func(index int) { apply(func(e *imageEditor) { e.color = index })() })
 	for index, brush := range editorBrushSizes {
 		label := func() string { return brush.label(cx) }
 		dot := core.Pt(kit.Pt(cx, brush.dot))
 		brushes = append(brushes, core.View{
 			LabelFunc: label,
-			Tooltip:   a.tooltipFunc(label),
+			Tooltip:   kit.Tooltip(label),
 			Selected:  func() bool { return editor.Get().brush == index },
 			OnPress:   press(func(e *imageEditor) { e.brush = index }),
 			Style: core.Style{
@@ -531,20 +531,20 @@ func (a *App) imageEditorToolbar(cx *core.Scope, editor *core.Signal[imageEditor
 				When: func() bool { return !editor.Get().cropping() },
 				Then: func(*core.Scope) core.Node { return buttons },
 			},
-			a.adwIconButtonFunc(cx, lucide.RotateCcw, func() string { return locales.EditorRotateLeft(cx) }, nil, apply(func(e *imageEditor) { e.rotateSelection(false) })),
-			a.adwIconButtonFunc(cx, lucide.RotateCw, func() string { return locales.EditorRotateRight(cx) }, nil, apply(func(e *imageEditor) { e.rotateSelection(true) })),
+			kit.IconButton(cx, lucide.RotateCcw, func() string { return locales.EditorRotateLeft(cx) }, nil, apply(func(e *imageEditor) { e.rotateSelection(false) })),
+			kit.IconButton(cx, lucide.RotateCw, func() string { return locales.EditorRotateRight(cx) }, nil, apply(func(e *imageEditor) { e.rotateSelection(true) })),
 			core.Show{
 				When: func() bool { return len(editor.Get().history) > 0 },
 				Then: func(cx *core.Scope) core.Node {
-					return a.adwIconButtonFunc(cx, lucide.Undo2, func() string { return locales.EditorUndo(cx) }, nil, apply((*imageEditor).undo))
+					return kit.IconButton(cx, lucide.Undo2, func() string { return locales.EditorUndo(cx) }, nil, apply((*imageEditor).undo))
 				},
 			},
 			group(func() bool { return editor.Get().tool == editorToolDraw }, swatches),
 			group(func() bool { tool := editor.Get().tool; return tool != editorToolCrop && tool != editorToolLayer }, brushes),
 			group(func() bool { return editor.Get().selected >= 0 }, core.Group{
-				a.adwIconButtonFunc(cx, lucide.Minus, func() string { return locales.EditorShrink(cx) }, nil, apply(func(e *imageEditor) { e.transformLayer(1/1.2, 0) })),
-				a.adwIconButtonFunc(cx, lucide.Plus, func() string { return locales.EditorEnlarge(cx) }, nil, apply(func(e *imageEditor) { e.transformLayer(1.2, 0) })),
-				a.adwIconButtonFunc(cx, lucide.Trash, func() string { return locales.InputMenuDelete(cx) }, nil, apply((*imageEditor).removeLayer)),
+				kit.IconButton(cx, lucide.Minus, func() string { return locales.EditorShrink(cx) }, nil, apply(func(e *imageEditor) { e.transformLayer(1/1.2, 0) })),
+				kit.IconButton(cx, lucide.Plus, func() string { return locales.EditorEnlarge(cx) }, nil, apply(func(e *imageEditor) { e.transformLayer(1.2, 0) })),
+				kit.IconButton(cx, lucide.Trash, func() string { return locales.InputMenuDelete(cx) }, nil, apply((*imageEditor).removeLayer)),
 			}),
 			group(func() bool { return editor.Get().cropping() }, core.Group{
 				a.adwCompactButtonDisabled(cx, func() string { return locales.CommonClear(cx) }, adwButtonRegular, func() bool { return !editor.Get().canApplyCrop() }, apply((*imageEditor).resetCrop)),

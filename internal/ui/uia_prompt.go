@@ -11,6 +11,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 
 	"crychic/internal/locales"
+	"crychic/internal/ui/kit"
 )
 
 // uiaPrompt is the authentication step of a dialog whose request the server
@@ -98,17 +99,17 @@ func (a *App) uiaPromptView(cx *core.Scope, p uiaPrompt, passwordLabel func() st
 		core.Show{
 			When: p.usesPassword,
 			Then: func(cx *core.Scope) core.Node {
-				return a.adwBoxedList(cx, a.adwEntryRowFunc(cx,
+				return kit.BoxedList(cx, a.adwEntryRowFunc(cx,
 					passwordLabel, nil, p.password, true, submit))
 			},
 		},
 		core.Show{
 			When: p.usesBrowser,
 			Then: func(cx *core.Scope) core.Node {
-				return a.adwBoxedList(cx, a.adwActionRowFunc(cx,
+				return kit.BoxedList(cx, kit.ActionRow(cx,
 					func() string { return locales.AuthBrowser(cx) },
 					func() string { return locales.AuthBrowserDesc(cx) },
-					a.adwExternalLinkIcon(cx), openFallback))
+					kit.ExternalLinkIcon(cx), openFallback))
 			},
 		},
 	}

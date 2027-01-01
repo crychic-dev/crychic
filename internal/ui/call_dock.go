@@ -89,7 +89,7 @@ func (a *App) sidebarCallDock(cx *core.Scope, failed func() bool) core.Node {
 					a.callStatsButton(cx, core.PlaceTop, core.AlignStart, "call-dock-stats"),
 					core.View{
 						LabelFunc: func() string { return locales.CallReturn(cx) },
-						Tooltip:   a.tooltipFunc(func() string { return locales.CallReturn(cx) }),
+						Tooltip:   kit.Tooltip(func() string { return locales.CallReturn(cx) }),
 						OnPress:   a.callReturnPress(cx),
 						Style: core.Style{
 							FlexGrow: 1, MinWidth: core.Pt(0),

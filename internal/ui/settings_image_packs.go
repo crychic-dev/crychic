@@ -151,7 +151,7 @@ func (s *settingsState) stickersPage(cx *core.Scope) core.Node {
 										s.previewPack.Set(&cp)
 									}))
 								}
-								return s.app.adwBoxedList(cx, rows...)
+								return kit.BoxedList(cx, rows...)
 							}),
 						},
 					}
@@ -167,12 +167,12 @@ func (s *settingsState) stickersPage(cx *core.Scope) core.Node {
 					return core.View{
 						Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Gap: kit.Pt(cx, 10)},
 						Children: []core.Node{
-							s.app.adwBoxedList(cx,
-								s.app.adwActionRowFunc(
+							kit.BoxedList(cx,
+								kit.ActionRow(
 									cx,
 									func() string { return locales.PersonalImageAdd(cx) },
 									nil,
-									adwRowTrailingIcon(cx, core.Icon{
+									kit.RowTrailingIcon(cx, core.Icon{
 										SVG:   lucide.Plus(),
 										Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorTextSecondary},
 									}),
@@ -356,7 +356,7 @@ func (s *settingsState) discoverPacksPage(cx *core.Scope) core.Node {
 						for _, pack := range matches {
 							p := pack.ImagePackSubscription
 							busy := func() bool { return s.discoveredPackBusy(p) }
-							rows = append(rows, a.adwActionRowWithPrefixFunc(cx,
+							rows = append(rows, kit.PrefixedActionRow(cx,
 								core.Icon{SVG: lucide.Sticker(), Style: core.Style{FontSize: kit.Pt(cx, 24), Color: theme.ColorTextMuted, FlexShrink: core.NoShrink}},
 								func() string { return p.Name },
 								func() string {
@@ -373,7 +373,7 @@ func (s *settingsState) discoverPacksPage(cx *core.Scope) core.Node {
 								func() { s.previewPack.Set(&p) },
 							))
 						}
-						return a.adwBoxedList(cx, rows...)
+						return kit.BoxedList(cx, rows...)
 					}),
 				},
 			},
@@ -438,7 +438,7 @@ func (a *App) subscribedPackRow(cx *core.Scope, pack matrix.ImagePackSubscriptio
 	}
 	visButton := core.View{
 		LabelFunc: visLabel,
-		Tooltip:   a.tooltipFunc(visLabel),
+		Tooltip:   kit.Tooltip(visLabel),
 		Role:      core.RoleButton,
 		Disabled:  busy,
 		OnPress:   func(core.PressEvent) { a.setStickerPackHidden(pack.RoomID, pack.StateKey, !hidden()) },
@@ -489,7 +489,7 @@ func (a *App) subscribedPackRow(cx *core.Scope, pack matrix.ImagePackSubscriptio
 			}
 		}
 	}
-	return a.adwActionRowWithPrefixFunc(
+	return kit.PrefixedActionRow(
 		cx,
 		thumb,
 		func() string { return pack.Name },
@@ -581,8 +581,8 @@ func (s *settingsState) packPreviewPage(cx *core.Scope) core.Node {
 			Gap:       kit.Pt(cx, 12),
 		},
 		Children: []core.Node{
-			a.adwBoxedList(cx,
-				a.adwActionRowFunc(
+			kit.BoxedList(cx,
+				kit.ActionRow(
 					cx,
 					func() string { return locales.ImagePackSourceRoom(cx) },
 					func() string {
@@ -591,7 +591,7 @@ func (s *settingsState) packPreviewPage(cx *core.Scope) core.Node {
 						}
 						return ""
 					},
-					a.adwExternalLinkIcon(cx),
+					kit.ExternalLinkIcon(cx),
 					func() {
 						if p := current(); p != nil && p.RoomID != "" {
 							a.openDetailsPage(cx, p.RoomID, detailsPageStickers)
@@ -871,7 +871,7 @@ func (a *App) imagePackGridTile(
 	}
 	tileBody := core.View{
 		LabelFunc: tipText,
-		Tooltip:   a.tooltipFunc(tipText),
+		Tooltip:   kit.Tooltip(tipText),
 		Role:      core.RoleButton,
 		OnPress: func(core.PressEvent) {
 			if _, idx, ok := itemAt(); ok {
@@ -996,7 +996,7 @@ func (a *App) imagePackGridTile(
 				Then: func(cx *core.Scope) core.Node {
 					return core.View{
 						LabelFunc: removeLabel,
-						Tooltip:   a.tooltipFunc(removeLabel),
+						Tooltip:   kit.Tooltip(removeLabel),
 						Role:      core.RoleButton,
 						Disabled:  busy,
 						OnPress:   func(core.PressEvent) { doRemove() },

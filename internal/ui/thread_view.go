@@ -132,7 +132,7 @@ func (a *App) threadPage(cx *core.Scope, chat *core.Ref) core.Node {
 					core.Show{
 						When: func() bool { return !a.verticalBar.holdsBack() },
 						Then: func(cx *core.Scope) core.Node {
-							return a.adwIconButtonFunc(cx,
+							return kit.IconButton(cx,
 								func() *core.SVG { return lucide.ArrowLeft() },
 								func() string { return locales.ThreadBack(cx) },
 								nil,

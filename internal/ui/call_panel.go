@@ -101,7 +101,7 @@ func (a *App) callPanelToolbar(cx *core.Scope, o *callStageOverlay, resize, coll
 	fade := presenceMotionSpec{enterDur: kit.MotionQuick, exitDur: kit.MotionQuick}
 	return animatedPresence(cx, o.visible.Get, fade, func(cx *core.Scope, animated *core.AnimatedStyle) core.Node {
 		button := func(testID string, icon func() *core.SVG, label func() string, action func()) core.View {
-			btn := a.adwIconButtonFunc(cx, icon, label, nil, a.callAction(cx, action))
+			btn := kit.IconButton(cx, icon, label, nil, a.callAction(cx, action))
 			btn.TestID = testID
 			return btn
 		}
@@ -131,7 +131,7 @@ func (a *App) callPanelToolbar(cx *core.Scope, o *callStageOverlay, resize, coll
 func (a *App) callPanelPill(cx *core.Scope, expand func()) core.Node {
 	name := func() string { return a.activeCall.Get().RoomName }
 	room := a.activeCall.GetUntracked().RoomID
-	btn := a.adwIconButtonFunc(cx, lucide.ChevronUp, func() string { return locales.CallPanelExpand(cx) }, nil, a.callAction(cx, expand))
+	btn := kit.IconButton(cx, lucide.ChevronUp, func() string { return locales.CallPanelExpand(cx) }, nil, a.callAction(cx, expand))
 	btn.TestID = "call-panel-expand"
 	return core.View{TestID: "call-panel-pill", Style: core.Style{FlexGrow: 1, Direction: core.Row, AlignItems: core.AlignCenter, Padding: kit.EdgesXY(kit.Pt(cx, 8), 0), Background: theme.ColorSidebar}, Children: []core.Node{
 		core.View{TestID: "call-panel-return", LabelFunc: func() string { return locales.CallReturn(cx) }, OnPress: a.callReturnPress(cx),

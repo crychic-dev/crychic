@@ -358,7 +358,7 @@ func (a *App) pushGroup(cx *core.Scope, disabled func() bool) core.Node {
 					rows = append(rows, a.pushStatusRow(cx, chosenID, chosen))
 				}
 				children := []core.Node{
-					withTestID(a.adwPreferencesGroupFunc(cx,
+					withTestID(kit.PreferencesGroup(cx,
 						func() string { return locales.SettingsNotifGroupPush(cx) },
 						func() string { return locales.SettingsNotifGroupPushDesc(cx) },
 						rows...), "settings-push"),
@@ -406,7 +406,7 @@ func (a *App) pushStatusRow(cx *core.Scope, chosenID string, chosen mobile.PushD
 		)
 	}
 	return withTestID(
-		a.adwActionRowFunc(cx,
+		kit.ActionRow(cx,
 			func() string { return locales.SettingsNotifPushStatus(cx) },
 			subtitle,
 			suffix,
@@ -457,7 +457,7 @@ func (a *App) backgroundDeliveryGroup(
 	}
 	rows := []core.Node{
 		withTestID(
-			a.adwActionRowFunc(cx,
+			kit.ActionRow(cx,
 				func() string { return locales.SettingsNotifBgBattery(cx) },
 				batterySubtitle,
 				withTestID(
@@ -471,7 +471,7 @@ func (a *App) backgroundDeliveryGroup(
 			"settings-bg-battery",
 		),
 		withTestID(
-			a.adwActionRowFunc(cx,
+			kit.ActionRow(cx,
 				func() string { return locales.SettingsNotifBgAutoStart(cx) },
 				func() string { return locales.SettingsNotifBgAutoStartDesc(cx) },
 				withTestID(
@@ -494,7 +494,7 @@ func (a *App) backgroundDeliveryGroup(
 			return locales.SettingsNotifBgDistOptimized(cx)
 		}
 		rows = append(rows, withTestID(
-			a.adwActionRowFunc(cx,
+			kit.ActionRow(cx,
 				func() string { return locales.SettingsNotifBgDistributor(cx, chosen.Name) },
 				distSubtitle,
 				withTestID(
@@ -508,7 +508,7 @@ func (a *App) backgroundDeliveryGroup(
 			"settings-bg-distributor",
 		))
 	}
-	return withTestID(a.adwPreferencesGroupFunc(cx,
+	return withTestID(kit.PreferencesGroup(cx,
 		func() string { return locales.SettingsNotifGroupBackground(cx) },
 		func() string { return locales.SettingsNotifGroupBackgroundDesc(cx) },
 		rows...), "settings-push-background")
@@ -516,8 +516,8 @@ func (a *App) backgroundDeliveryGroup(
 
 func (a *App) pushAppRow(cx *core.Scope, installed []mobile.PushDistributor, disabled func() bool) core.Node {
 	if len(installed) == 0 {
-		return a.adwActionRowFunc(cx, func() string { return locales.SettingsNotifPushGet(cx) }, nil,
-			a.adwExternalLinkIcon(cx), func() { cx.OpenURL(pushAppsPage, nil) })
+		return kit.ActionRow(cx, func() string { return locales.SettingsNotifPushGet(cx) }, nil,
+			kit.ExternalLinkIcon(cx), func() { cx.OpenURL(pushAppsPage, nil) })
 	}
 	// One that was removed since counts as off.
 	chosen := func() (app mobile.PushDistributor) {

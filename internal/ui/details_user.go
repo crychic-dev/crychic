@@ -379,7 +379,7 @@ func (a *App) userDetailsListRow(index func() int, row core.Node) core.Node {
 	return core.Group{
 		core.Show{
 			When: func() bool { return index() > 0 },
-			Then: func(*core.Scope) core.Node { return a.adwHairline() },
+			Then: func(*core.Scope) core.Node { return kit.Hairline() },
 		},
 		row,
 	}
@@ -408,7 +408,7 @@ func (a *App) userDetailsGroup(title func(*core.Scope) string, rows ...userDetai
 			list := core.Each(visible, func(i int) int { return i }, func(cx *core.Scope, key, index func() int) core.Node {
 				return a.userDetailsListRow(index, rows[key()].build(cx))
 			})
-			return a.adwPreferencesGroupFunc(cx, func() string { return title(cx) }, nil, core.View{Children: []core.Node{list}})
+			return kit.PreferencesGroup(cx, func() string { return title(cx) }, nil, core.View{Children: []core.Node{list}})
 		},
 	}
 }
@@ -475,7 +475,7 @@ func (a *App) userRoleRow(cx *core.Scope, user func() matrix.UserDetails, permis
 		}
 		return a.adwInlineToggleGroup(cx, label, opts...)
 	})
-	return a.adwActionRowFunc(cx, label, nil, toggles, nil)
+	return kit.ActionRow(cx, label, nil, toggles, nil)
 }
 
 func (a *App) userModerationGroup(cx *core.Scope, user func() matrix.UserDetails) core.Node {
@@ -503,10 +503,10 @@ func (a *App) userModerationGroup(cx *core.Scope, user func() matrix.UserDetails
 			visible: func() bool { return actionVisible(action()) },
 			build: func(cx *core.Scope) core.Node {
 				item := action()
-				return a.adwActionRowFunc(cx,
+				return kit.ActionRow(cx,
 					func() string { return item.Label(cx) },
 					func() string { return description(cx) },
-					adwRowTrailingIcon(cx, core.Icon{SVG: item.Icon(), Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorDanger}}),
+					kit.RowTrailingIcon(cx, core.Icon{SVG: item.Icon(), Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorDanger}}),
 					func() { item.OnSelect(cx) },
 				)
 			},
@@ -517,15 +517,15 @@ func (a *App) userModerationGroup(cx *core.Scope, user func() matrix.UserDetails
 			return a.userRoleRow(cx, user, permissions.Get)
 		}},
 		userDetailsRow{visible: canEdit, build: func(cx *core.Scope) core.Node {
-			return a.adwActionRowFunc(cx,
+			return kit.ActionRow(cx,
 				func() string { return locales.DetailsPowerLevelLabel(cx) },
 				func() string { return strconv.Itoa(permissions.Get().level) },
-				a.adwChevronIcon(cx),
+				kit.ChevronIcon(cx),
 				func() { actions().permissions.OnSelect(cx) },
 			)
 		}},
 		userDetailsRow{visible: func() bool { return actionVisible(actions().mute) }, build: func(cx *core.Scope) core.Node {
-			return a.adwActionRowFunc(cx,
+			return kit.ActionRow(cx,
 				func() string { return actions().mute.Label(cx) },
 				func() string {
 					if permissions.Get().muted {
@@ -607,7 +607,7 @@ func (a *App) userDetailsCard(cx *core.Scope, ps profileScroll, user func() matr
 						d := user()
 						return userShareQR(uid, name.Get(), shareQRAvatar{MXC: d.AvatarMXC, Abbr: d.Abbr, ColorIndex: d.ColorIndex})
 					}),
-					a.adwIconButtonFunc(cx, actions.copyID.Icon, func() string { return locales.DetailsCopyUserID(cx) }, nil, func() {
+					kit.IconButton(cx, actions.copyID.Icon, func() string { return locales.DetailsCopyUserID(cx) }, nil, func() {
 						actions.copyID.OnSelect(cx)
 					}),
 				},
@@ -678,7 +678,7 @@ func (a *App) userProfileGroup(cx *core.Scope, user func() matrix.UserDetails, z
 		userDetailsRow{
 			visible: func() bool { return user().HasRoomRole },
 			build: func(cx *core.Scope) core.Node {
-				return a.adwActionRowFunc(cx, func() string { return locales.DetailsRoleInRoom(cx) }, func() string {
+				return kit.ActionRow(cx, func() string { return locales.DetailsRoleInRoom(cx) }, func() string {
 					d := user()
 					return format.UserRoomRole(locales.For(cx), d.PowerLevel, d.IsCreator, d.IsMuted)
 				}, nil, nil)
@@ -687,7 +687,7 @@ func (a *App) userProfileGroup(cx *core.Scope, user func() matrix.UserDetails, z
 		userDetailsRow{
 			visible: hasZone.Get,
 			build: func(cx *core.Scope) core.Node {
-				return a.adwActionRowFunc(
+				return kit.ActionRow(
 					cx,
 					func() string { return locales.DetailsLocalTime(cx) },
 					func() string {
@@ -721,11 +721,11 @@ func (a *App) userProfileGroup(cx *core.Scope, user func() matrix.UserDetails, z
 		userDetailsRow{
 			visible: func() bool { return actionVisible(properties) },
 			build: func(cx *core.Scope) core.Node {
-				return a.adwActionRowFunc(
+				return kit.ActionRow(
 					cx,
 					func() string { return properties.Label(cx) },
 					nil,
-					a.adwChevronIcon(cx),
+					kit.ChevronIcon(cx),
 					func() {
 						closePopup()
 						properties.OnSelect(cx)
@@ -764,7 +764,7 @@ func (a *App) userMutualRoomsGroup(cx *core.Scope, result func() *matrix.MutualR
 		}
 		return items
 	}
-	return a.adwPreferencesGroupFunc(cx, title, nil, core.View{Children: []core.Node{
+	return kit.PreferencesGroup(cx, title, nil, core.View{Children: []core.Node{
 		core.Show{
 			When: func() bool { return len(rooms()) == 0 },
 			Then: func(cx *core.Scope) core.Node {
@@ -804,7 +804,7 @@ func (a *App) userMutualRoomsGroup(cx *core.Scope, result func() *matrix.MutualR
 						core.Show{
 							When: spinner,
 							Then: func(cx *core.Scope) core.Node {
-								return adwRowTrailingIcon(cx, nsui.Spinner{
+								return kit.RowTrailingIcon(cx, nsui.Spinner{
 									Size:      kit.Pt(cx, 15),
 									LineWidth: kit.Pt(cx, 2),
 									Tint:      func() core.Color { return a.roles().Accent },
@@ -827,7 +827,7 @@ func (a *App) userMutualRoomsGroup(cx *core.Scope, result func() *matrix.MutualR
 					}
 					return locales.DetailsMutualRoomsShowAll(cx, strconv.Itoa(total.Get()-maxVisibleMutualRooms))
 				}
-				return core.Group{a.adwHairline(), core.View{
+				return core.Group{kit.Hairline(), core.View{
 					TestID: "mutual-rooms-toggle",
 					Role:   core.RoleButton,
 					OnPress: func(core.PressEvent) {
@@ -856,7 +856,7 @@ func (a *App) userMutualRoomsGroup(cx *core.Scope, result func() *matrix.MutualR
 }
 
 func userDetailsChevron(cx *core.Scope, expanded func() bool, size core.Points) core.Node {
-	return adwRowTrailingIcon(cx, core.Icon{
+	return kit.RowTrailingIcon(cx, core.Icon{
 		SVGFunc: func() *core.SVG {
 			if expanded() {
 				return lucide.ChevronUp()
@@ -912,7 +912,7 @@ func (a *App) userMutualRoomRow(cx *core.Scope, room func() matrix.MutualRoom, c
 					Color:      theme.ColorText,
 				},
 			},
-			adwRowTrailingIcon(cx, core.Icon{
+			kit.RowTrailingIcon(cx, core.Icon{
 				SVG:   lucide.ChevronRight(),
 				Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextMuted},
 			}),
@@ -993,8 +993,8 @@ func (a *App) userEncryptionGroup(cx *core.Scope, uid id.UserID, security userDe
 		userDetailsRow{
 			visible: func() bool { return security.info.Get() == nil && security.checking() },
 			build: func(cx *core.Scope) core.Node {
-				return a.adwActionRowFunc(cx, func() string { return locales.DetailsVerificationStatus(cx) }, func() string { return locales.DetailsCheckingDevices(cx) },
-					adwRowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 15), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return a.roles().Accent }}), nil)
+				return kit.ActionRow(cx, func() string { return locales.DetailsVerificationStatus(cx) }, func() string { return locales.DetailsCheckingDevices(cx) },
+					kit.RowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 15), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return a.roles().Accent }}), nil)
 			},
 		},
 		userDetailsRow{
@@ -1007,7 +1007,7 @@ func (a *App) userEncryptionGroup(cx *core.Scope, uid id.UserID, security userDe
 				return info != nil && !info.UserTrusted && !a.isSelfUser(uid)
 			},
 			build: func(cx *core.Scope) core.Node {
-				return a.adwActionRowFunc(
+				return kit.ActionRow(
 					cx,
 					func() string { return locales.DetailsVerifyUser(cx) },
 					func() string { return locales.DetailsVerifyUserDesc(cx) },
@@ -1019,7 +1019,7 @@ func (a *App) userEncryptionGroup(cx *core.Scope, uid id.UserID, security userDe
 		userDetailsRow{
 			visible: func() bool { return masterKey.Get() != "" },
 			build: func(cx *core.Scope) core.Node {
-				return a.adwActionRowFunc(cx, func() string { return locales.DetailsMasterKey(cx) }, nil,
+				return kit.ActionRow(cx, func() string { return locales.DetailsMasterKey(cx) }, nil,
 					userDetailsChevron(cx, masterKeyExpanded.Get, kit.Pt(cx, 16)), func() { masterKeyExpanded.Set(!masterKeyExpanded.GetUntracked()) })
 			},
 		},
@@ -1030,7 +1030,7 @@ func (a *App) userEncryptionGroup(cx *core.Scope, uid id.UserID, security userDe
 		userDetailsRow{
 			visible: func() bool { return len(security.current().Devices) > 0 },
 			build: func(cx *core.Scope) core.Node {
-				return a.adwActionRowFunc(cx, func() string { return locales.SettingsTabDevices(cx) }, func() string {
+				return kit.ActionRow(cx, func() string { return locales.SettingsTabDevices(cx) }, func() string {
 					devices := security.current().Devices
 					verified := 0
 					for _, dev := range devices {
@@ -1039,7 +1039,7 @@ func (a *App) userEncryptionGroup(cx *core.Scope, uid id.UserID, security userDe
 						}
 					}
 					return locales.DetailsDevicesVerifiedSummary(cx, len(devices), strconv.Itoa(verified))
-				}, a.adwChevronIcon(cx), openDevices)
+				}, kit.ChevronIcon(cx), openDevices)
 			},
 		},
 	)
@@ -1064,10 +1064,10 @@ func (a *App) userIdentityRow(cx *core.Scope, current func() matrix.UserEncrypti
 			return identityStatus{locales.TrustUnverified(cx), lucide.Shield(), theme.ColorTextMuted}
 		}
 	})
-	return a.adwActionRowFunc(cx,
+	return kit.ActionRow(cx,
 		func() string { return locales.DetailsIdentityStatus(cx) },
 		func() string { return status.Get().label },
-		adwRowTrailingIcon(cx, core.Icon{
+		kit.RowTrailingIcon(cx, core.Icon{
 			TestID:    "user-details-identity-icon",
 			SVGFunc:   func() *core.SVG { return status.Get().icon },
 			Style:     core.Style{FontSize: kit.Pt(cx, 16)},
@@ -1098,7 +1098,7 @@ func (a *App) userMasterKeyRow(cx *core.Scope, key func() string) core.Node {
 				},
 				StyleFunc: func() core.Style { return core.Style{FontFamily: a.effectiveMonoFontFamily()} },
 			},
-			a.adwCopyButton(cx, func() string { return locales.DetailsCopyMasterKey(cx) }, func() {
+			kit.CopyButton(cx, func() string { return locales.DetailsCopyMasterKey(cx) }, func() {
 				cx.SetClipboard(key())
 				a.showToast(locales.DetailsCopiedMasterKey(cx))
 			}),
@@ -1110,10 +1110,10 @@ func (a *App) userDevicesPage(cx *core.Scope, security userDetailsSecurity, nav 
 	title := func() string { return locales.SettingsTabDevices(cx) }
 	devices := func() []matrix.UserDeviceInfo { return security.current().Devices }
 	rows := core.Each(devices, func(d matrix.UserDeviceInfo) id.DeviceID { return d.DeviceID }, func(cx *core.Scope, device func() matrix.UserDeviceInfo, index func() int) core.Node {
-		row := a.adwMonoActionRowFunc(cx, func() string { return device().Name }, func() string {
+		row := kit.MonoActionRow(cx, func() string { return device().Name }, func() string {
 			d := device()
 			return locales.DetailsDeviceSub(cx, string(d.DeviceID), format.TrustStateLabel(locales.For(cx), d.TrustState))
-		}, adwRowTrailingIcon(cx, core.Show{
+		}, kit.RowTrailingIcon(cx, core.Show{
 			When: func() bool { return device().Verified },
 			Then: func(*core.Scope) core.Node {
 				return core.Icon{SVG: lucide.ShieldCheck(), Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorSuccess}}
@@ -1124,7 +1124,7 @@ func (a *App) userDevicesPage(cx *core.Scope, security userDetailsSecurity, nav 
 		}), nil)
 		return a.userDetailsListRow(index, row)
 	})
-	sections := []core.Node{a.adwBoxedList(cx, core.View{Children: []core.Node{rows}})}
+	sections := []core.Node{kit.BoxedList(cx, core.View{Children: []core.Node{rows}})}
 	screen := base.NavPage{
 		TestID:       "user-details-page-devices",
 		TitleFunc:    title,
@@ -1346,10 +1346,10 @@ func (a *App) userDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 				When: func() bool { return manageDMRoom.Get() != "" },
 				Then: func(cx *core.Scope) core.Node {
 					manageRow := withTestID(
-						a.adwActionRowFunc(cx,
+						kit.ActionRow(cx,
 							func() string { return locales.DetailsManageRoomWith(cx, name()) },
 							nil,
-							a.adwChevronIcon(cx),
+							kit.ChevronIcon(cx),
 							func() {
 								details := a.roomDetailsAction(manageDMRoom.Get(), false)
 								closePopup()
@@ -1358,7 +1358,7 @@ func (a *App) userDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 						),
 						"user-details-manage-dm-room",
 					)
-					return a.adwPreferencesGroupFunc(cx, nil, nil, manageRow)
+					return kit.PreferencesGroup(cx, nil, nil, manageRow)
 				},
 			},
 			a.userProfileGroup(cx, user, effectiveUserTZ.Get, clockNow.Get, actions.properties, closePopup),
@@ -1379,17 +1379,17 @@ func (a *App) userDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 		groups = append(groups, core.Show{
 			When: a.developerMode.Get,
 			Then: func(cx *core.Scope) core.Node {
-				return a.adwPreferencesGroupFunc(cx, nil, nil, a.serverRow(cx, userServer))
+				return kit.PreferencesGroup(cx, nil, nil, a.serverRow(cx, userServer))
 			},
 		})
 		if actionVisible(actions.report) {
-			groups = append(groups, a.adwPreferencesGroupFunc(cx, nil, nil,
+			groups = append(groups, kit.PreferencesGroup(cx, nil, nil,
 				a.ignoreActionRow(cx, uid),
-				a.adwActionRowFunc(
+				kit.ActionRow(
 					cx,
 					func() string { return actions.report.Label(cx) },
 					nil,
-					adwRowTrailingIcon(cx, core.Icon{
+					kit.RowTrailingIcon(cx, core.Icon{
 						SVG:   actions.report.Icon(),
 						Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorTextMuted},
 					}),

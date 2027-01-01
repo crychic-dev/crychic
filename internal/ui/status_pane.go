@@ -205,7 +205,7 @@ func (a *App) connStatusButton(cx *core.Scope) core.Node {
 		TestID:    "conn-status",
 		Tooltip: core.Show{
 			When: func() bool { return !isActive() },
-			Then: func(tcx *core.Scope) core.Node { return a.tooltipFunc(title) },
+			Then: func(tcx *core.Scope) core.Node { return kit.Tooltip(title) },
 		},
 		StartingStyle: popoverEnterStyle(cx, motionFromBelow),
 		EndingStyle:   popoverExitStyle(),
@@ -383,7 +383,7 @@ func (a *App) connPanel(cx *core.Scope, open *core.Signal[bool], shownState func
 	}
 
 	// The server, its connection security as a badge; opens its details.
-	server := a.adwActionRowWithPrefixFunc(cx,
+	server := kit.PrefixedActionRow(cx,
 		core.Icon{
 			SVGFunc: func() *core.SVG {
 				switch st().TLS {
@@ -417,7 +417,7 @@ func (a *App) connPanel(cx *core.Scope, open *core.Signal[bool], shownState func
 			}
 			return ""
 		},
-		adwRowTrailingIcon(cx, core.Icon{
+		kit.RowTrailingIcon(cx, core.Icon{
 			SVG:       lucide.ChevronRight(),
 			StyleFunc: func() core.Style { return core.Style{FontSize: kit.Pt(cx, 15), Color: p().TextSecondary} },
 		}),
@@ -428,7 +428,7 @@ func (a *App) connPanel(cx *core.Scope, open *core.Signal[bool], shownState func
 	)
 
 	proxyRow := withTestID(
-		a.adwActionRowWithPrefixFunc(cx,
+		kit.PrefixedActionRow(cx,
 			core.Icon{
 				SVG: lucide.Globe(),
 				StyleFunc: func() core.Style {
@@ -453,7 +453,7 @@ func (a *App) connPanel(cx *core.Scope, open *core.Signal[bool], shownState func
 				}
 				return formatProxyRouteSummary(cx, route)
 			},
-			adwRowTrailingIcon(cx, core.Icon{
+			kit.RowTrailingIcon(cx, core.Icon{
 				SVG:       lucide.ChevronRight(),
 				StyleFunc: func() core.Style { return core.Style{FontSize: kit.Pt(cx, 15), Color: p().TextSecondary} },
 			}),
@@ -609,7 +609,7 @@ func (a *App) connRetry(cx *core.Scope, st func() conn.NetStatus, now func() tim
 			},
 			core.View{
 				LabelFunc: label,
-				Tooltip:   a.tooltipFunc(label),
+				Tooltip:   kit.Tooltip(label),
 				Role:      core.RoleButton,
 				OnPress: func(core.PressEvent) {
 					if c := a.conn(); c != nil {

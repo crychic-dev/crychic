@@ -67,7 +67,7 @@ func (s *settingsState) schemeSection(cx *core.Scope) core.Node {
 		level(config.ContrastStandard, locales.AppearanceContrastMedium),
 		level(config.ContrastHard, locales.AppearanceContrastHard),
 	}
-	return a.settingsAnchor(cx, title, core.View{
+	return kit.Anchor(cx, title, core.View{
 		Style: core.Style{Gap: kit.Pt(cx, 10)},
 		Children: []core.Node{
 			core.View{
@@ -100,12 +100,12 @@ func (s *settingsState) schemeSection(cx *core.Scope) core.Node {
 					return a.settingLocked("appearance.light_scheme")
 				},
 				Then: func(cx *core.Scope) core.Node {
-					return a.adwBoxedList(cx, a.lockedSettingRow(cx, nil, func() string { return a.variant(cx, editDark.Get()).Name }))
+					return kit.BoxedList(cx, a.lockedSettingRow(cx, nil, func() string { return a.variant(cx, editDark.Get()).Name }))
 				},
 				Else: func(cx *core.Scope) core.Node { return schemeCards },
 			},
 			s.schemeExampleHint(cx),
-			a.adwBoxedList(cx, a.lockable(cx, "appearance.contrast", func() string { return locales.AppearanceContrast(cx) }, activeToggleLabel(levels),
+			kit.BoxedList(cx, a.lockable(cx, "appearance.contrast", func() string { return locales.AppearanceContrast(cx) }, activeToggleLabel(levels),
 				withTestID(a.adwInlineToggleRow(cx, func() string { return locales.AppearanceContrast(cx) }, levels), "settings-contrast"))),
 		},
 	}, false)
@@ -216,7 +216,7 @@ func (s *settingsState) schemeCardLabel(cx *core.Scope, family string, members [
 			TestID:    "scheme-remove-" + theme.Slug(family),
 			Role:      core.RoleButton,
 			LabelFunc: label,
-			Tooltip:   a.tooltipFunc(label),
+			Tooltip:   kit.Tooltip(label),
 			OnPress:   func(core.PressEvent) { a.removeScheme(cx, family) },
 			StyleFunc: func() core.Style {
 				p := a.roles()

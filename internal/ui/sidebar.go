@@ -112,7 +112,7 @@ func (a *App) roomSidebar(cx *core.Scope) core.Node {
 						When: showRailToggle,
 						Then: func(cx *core.Scope) core.Node {
 							return withTestID(
-								a.adwIconButtonFunc(
+								kit.IconButton(
 									cx,
 									lucide.PanelLeft,
 									func() string {
@@ -170,14 +170,14 @@ func (a *App) roomSidebar(cx *core.Scope) core.Node {
 						Children: []core.Node{
 							a.sidebarAddButton(cx),
 							withTestID(
-								a.adwIconButtonFunc(cx, lucide.Search, func() string { return locales.SidebarSearch(cx) }, nil, a.openGlobalSearch),
+								kit.IconButton(cx, lucide.Search, func() string { return locales.SidebarSearch(cx) }, nil, a.openGlobalSearch),
 								"sidebar-search",
 							),
 							a.sidebarViewMenu(cx),
 							core.Show{
 								When: a.sidebarMatrixSpace,
 								Then: func(cx *core.Scope) core.Node {
-									return a.adwIconButtonFunc(cx, lucide.EllipsisVertical, func() string { return locales.SpaceDetailsTooltip(cx) }, nil, func() {
+									return kit.IconButton(cx, lucide.EllipsisVertical, func() string { return locales.SpaceDetailsTooltip(cx) }, nil, func() {
 										a.openDetails(cx, a.selectedSpace.Get())
 									})
 								},
@@ -883,7 +883,7 @@ func (a *App) sidebarFilterPillRow(cx *core.Scope) core.Node {
 // sidebarMenuTrigger is the icon button that opens a sidebar header menu.
 func (a *App) sidebarMenuTrigger(svg func() *core.SVG, label func() string) core.Node {
 	return core.View{
-		Tooltip: a.tooltipFunc(label),
+		Tooltip: kit.Tooltip(label),
 		Style: core.Style{
 			Width:          core.Pt(a.uiPt(32)),
 			Height:         core.Pt(a.uiPt(32)),
@@ -962,7 +962,7 @@ func (a *App) unjoinedSubSpaceHeader(cx *core.Scope, space func() state.SpaceChi
 	label := func() string { return locales.ModalJoinButton(cx) }
 	join := core.View{
 		LabelFunc: label,
-		Tooltip:   a.tooltipFunc(label),
+		Tooltip:   kit.Tooltip(label),
 		HitSlop:   kit.RowTouchHitSlop(cx, 32, 4),
 		OnPress: func(core.PressEvent) {
 			a.joinSpaceChild(cx, space(), busy)
@@ -1044,7 +1044,7 @@ func (a *App) unjoinedRoomRow(cx *core.Scope, item func() state.SpaceChildRoom, 
 
 	row := core.View{
 		LabelFunc: func() string { return item().Name },
-		Tooltip: a.tooltipFunc(func() string {
+		Tooltip: kit.Tooltip(func() string {
 			r := item()
 			if r.Topic != "" {
 				return r.Name + "\n" + r.Topic
@@ -1136,7 +1136,7 @@ func (a *App) unjoinedRoomRow(cx *core.Scope, item func() state.SpaceChildRoom, 
 func (a *App) policyRoomBadge(visible func() bool) core.Node {
 	return core.Show{When: visible, Then: func(cx *core.Scope) core.Node {
 		label := func() string { return locales.SidebarPolicyRoom(cx) }
-		return core.View{LabelFunc: label, Tooltip: a.tooltipFunc(label), Children: []core.Node{core.Icon{SVG: lucide.Shield(), Style: core.Style{FontSize: kit.Pt(cx, 14), Color: theme.ColorTextSecondary}}}}
+		return core.View{LabelFunc: label, Tooltip: kit.Tooltip(label), Children: []core.Node{core.Icon{SVG: lucide.Shield(), Style: core.Style{FontSize: kit.Pt(cx, 14), Color: theme.ColorTextSecondary}}}}
 	}}
 }
 
@@ -1622,7 +1622,7 @@ func (a *App) userBar(cx *core.Scope) core.Node {
 					core.View{
 						TestID:    "sidebar-transfers",
 						LabelFunc: func() string { return locales.SidebarTransfers(cx) },
-						Tooltip: a.tooltipFunc(func() string {
+						Tooltip: kit.Tooltip(func() string {
 							switch a.update.phase.Get() {
 							case updater.PhaseReady:
 								return locales.UpdateReadyTitle(cx)
@@ -1720,7 +1720,7 @@ func (a *App) userBar(cx *core.Scope) core.Node {
 							},
 						},
 					},
-					a.adwIconButtonFunc(cx, lucide.Settings, func() string { return locales.SidebarAccountSettings(cx) }, a.settingsOpen.Get, a.openSettings),
+					kit.IconButton(cx, lucide.Settings, func() string { return locales.SidebarAccountSettings(cx) }, a.settingsOpen.Get, a.openSettings),
 				},
 			},
 		},

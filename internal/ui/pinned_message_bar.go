@@ -114,7 +114,7 @@ func (a *App) pinnedMessageBar(cx *core.Scope) core.Node {
 					// Clickable title + snippet area
 					core.View{
 						LabelFunc: func() string { return locales.ChatJumpToPinned(cx) },
-						Tooltip:   a.tooltipFunc(func() string { return locales.ChatJumpToPinned(cx) }),
+						Tooltip:   kit.Tooltip(func() string { return locales.ChatJumpToPinned(cx) }),
 						OnPress: func(core.PressEvent) {
 							pm, idx, total := currentPin()
 							if pm.EventID == "" {
@@ -174,13 +174,13 @@ func (a *App) pinnedMessageBar(cx *core.Scope) core.Node {
 							return total > 1
 						},
 						Then: func(cx *core.Scope) core.Node {
-							return a.adwIconButtonFunc(cx, lucide.Pin, func() string { return locales.ChatAllPinned(cx) }, nil, a.openPinnedMessages)
+							return kit.IconButton(cx, lucide.Pin, func() string { return locales.ChatAllPinned(cx) }, nil, a.openPinnedMessages)
 						},
 					},
 					// Dismiss pinned bar locally
 					core.View{
 						LabelFunc: func() string { return locales.ChatHidePinned(cx) },
-						Tooltip:   a.tooltipFunc(func() string { return locales.ChatHidePinned(cx) }),
+						Tooltip:   kit.Tooltip(func() string { return locales.ChatHidePinned(cx) }),
 						OnPress: func(core.PressEvent) {
 							rid := a.selectedRoom.Get()
 							pins, _ := a.splitRoomPins(rid)

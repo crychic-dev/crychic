@@ -136,7 +136,7 @@ func (a *App) spaceRailActionButtons(cx *core.Scope) core.Node {
 			TestID:    testID,
 			Role:      core.RoleButton,
 			LabelFunc: label,
-			Tooltip:   a.tooltipFunc(label),
+			Tooltip:   kit.Tooltip(label),
 			OnPress:   func(core.PressEvent) { onPress() },
 			Style: core.Style{
 				Width:          core.Pt(kit.Pt(cx, 40)),
@@ -275,7 +275,7 @@ func (a *App) spaceRailButton(cx *core.Scope, item func() state.Space) core.Node
 			},
 			core.View{
 				LabelFunc: func() string { return a.spaceDisplayName(cx, item()) },
-				Tooltip:   a.tooltipFunc(func() string { return a.spaceDisplayName(cx, item()) }),
+				Tooltip:   kit.Tooltip(func() string { return a.spaceDisplayName(cx, item()) }),
 				OnPress:   func(core.PressEvent) { a.selectSpace(item().ID) },
 				StyleFunc: func() core.Style {
 					st := core.Style{
@@ -635,7 +635,7 @@ func (a *App) spaceInviteRailButton(cx *core.Scope, item func() state.Invite) co
 			},
 			core.View{
 				LabelFunc: func() string { return locales.SpaceInviteLabel(cx, item().Name) },
-				Tooltip:   a.tooltipFunc(func() string { return locales.SpaceInviteTooltip(cx, item().Name) }),
+				Tooltip:   kit.Tooltip(func() string { return locales.SpaceInviteTooltip(cx, item().Name) }),
 				OnPress:   func(core.PressEvent) { a.selectInvite(item().RoomID) },
 				StyleFunc: func() core.Style {
 					st := core.Style{

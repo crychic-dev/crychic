@@ -273,7 +273,7 @@ func (p *emojiPickerState) skinToneButton(cx *core.Scope) core.Node {
 	return core.View{
 		TestID:    "emoji-picker-skin-tone-button",
 		LabelFunc: toneLabel,
-		Tooltip:   p.a.tooltipFunc(toneLabel),
+		Tooltip:   kit.Tooltip(toneLabel),
 		Role:      core.RoleButton,
 		NoFocus:   true,
 		OnPress: func(core.PressEvent) {
@@ -399,7 +399,7 @@ func (p *emojiPickerState) unicodeTab(tabCx *core.Scope) core.Node {
 		catLabel := func() string { return cat.Label(tabCx) }
 		catNodes = append(catNodes, core.View{
 			LabelFunc: catLabel,
-			Tooltip:   a.tooltipFunc(catLabel),
+			Tooltip:   kit.Tooltip(catLabel),
 			TestID:    "emoji-cat-tab-" + emojiCategoryName(cat),
 			Role:      core.RoleTab,
 			NoFocus:   true,
@@ -540,7 +540,7 @@ func (p *emojiPickerState) unicodeTile(edge func() core.Points, itemAt func() (b
 	}
 	return core.View{
 		LabelFunc: tileLabel,
-		Tooltip:   p.a.tooltipFunc(tileLabel),
+		Tooltip:   kit.Tooltip(tileLabel),
 		Role:      core.RoleButton,
 		OnPress: func(core.PressEvent) {
 			if em, ok := itemAt(); ok {
@@ -766,7 +766,7 @@ func (p *emojiPickerState) packTabBar(
 	makeTab := func(key, name func() string, testID string, child core.Node) core.Node {
 		return core.View{
 			LabelFunc: name,
-			Tooltip:   a.tooltipFunc(name),
+			Tooltip:   kit.Tooltip(name),
 			TestID:    testID,
 			Role:      core.RoleTab,
 			NoFocus:   true,
@@ -872,7 +872,7 @@ func (p *emojiPickerState) packTabBar(
 		core.View{
 			Style: core.Style{Padding: core.Edges{Right: kit.Pt(barCx, 6)}, FlexShrink: core.NoShrink},
 			Children: []core.Node{
-				a.adwIconButtonFunc(barCx, lucide.Settings, func() string { return locales.ImagePackManage(barCx) }, nil, func() {
+				kit.IconButton(barCx, lucide.Settings, func() string { return locales.ImagePackManage(barCx) }, nil, func() {
 					if p.opts.OnCancel != nil {
 						p.opts.OnCancel()
 					}
@@ -916,7 +916,7 @@ func (p *emojiPickerState) customEmojiTile(tileCx *core.Scope, edge func() core.
 	}
 	return core.View{
 		LabelFunc: tileLabel,
-		Tooltip:   a.tooltipFunc(tileLabel),
+		Tooltip:   kit.Tooltip(tileLabel),
 		Role:      core.RoleButton,
 		OnPress: func(core.PressEvent) {
 			if pack, em, ok := itemAt(); ok {
@@ -980,7 +980,7 @@ func (p *emojiPickerState) stickerTile(tileCx *core.Scope, edge func() core.Poin
 			}
 			return ""
 		},
-		Tooltip: a.tooltipFunc(tipFn),
+		Tooltip: kit.Tooltip(tipFn),
 		Role:    core.RoleButton,
 		OnPress: func(core.PressEvent) {
 			if pack, em, ok := itemAt(); ok {

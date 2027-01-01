@@ -17,6 +17,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
+	"crychic/internal/ui/kit"
 )
 
 // deviceOption is a device a menu or settings row offers to pick.
@@ -210,7 +211,7 @@ func (a *App) callDevicesDropdown(cx *core.Scope, stage bool, onOpenChange func(
 		align, testID = core.AlignCenter, "call-stage-devices"
 	}
 	label := func() string { return locales.CallDevices(cx) }
-	trigger := a.adwIconButtonFunc(cx, lucide.Settings2, label, nil, nil)
+	trigger := kit.IconButton(cx, lucide.Settings2, label, nil, nil)
 	inputs := core.NewSignalFunc(cx, []microphone.Device(nil), slices.Equal[[]microphone.Device])
 	cameras := core.NewSignalFunc(cx, []camera.Device(nil), slices.Equal[[]camera.Device])
 	video := core.NewMemo(cx, func() bool { return a.activeCall.Get().Capabilities.Video })

@@ -12,6 +12,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/ui/kit"
 )
 
 // accountNotifyGroups renders the notification settings every device of the
@@ -85,7 +86,7 @@ func (a *App) accountNotifyGroups(cx *core.Scope) []core.Node {
 		}
 	}
 
-	shared := a.adwPreferencesGroupFunc(cx, func() string { return locales.RoomNotifyAllDevices(cx) }, nil,
+	shared := kit.PreferencesGroup(cx, func() string { return locales.RoomNotifyAllDevices(cx) }, nil,
 		switchRow(func() string { return locales.SettingsNotifAccount(cx) },
 			func() bool { return !current().Muted }, nil,
 			func(on bool) { apply(func(s *matrix.AccountNotifySettings) { s.Muted = !on }) }),
@@ -155,11 +156,11 @@ func (a *App) accountNotifyGroups(cx *core.Scope) []core.Node {
 			for _, k := range strings.Split(joined, "\x00") {
 				kw := k
 				rows = append(rows, a.adwActionRow(cx, kw, nil,
-					a.adwIconButtonFunc(cx, lucide.Trash, func() string { return locales.SettingsNotifKeywordRemove(cx) }, nil, func() { removeKeyword(kw) }), nil))
+					kit.IconButton(cx, lucide.Trash, func() string { return locales.SettingsNotifKeywordRemove(cx) }, nil, func() { removeKeyword(kw) }), nil))
 			}
 		}
 		rows = append(rows, a.adwEntryRowFunc(cx, func() string { return locales.SettingsNotifKeywordAdd(cx) }, nil, newKeyword, false, addKeyword))
-		return a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsNotifKeywords(cx) }, nil, rows...)
+		return kit.PreferencesGroup(cx, func() string { return locales.SettingsNotifKeywords(cx) }, nil, rows...)
 	})
 	return []core.Node{shared, keywords}
 }

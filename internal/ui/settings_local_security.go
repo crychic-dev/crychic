@@ -125,7 +125,7 @@ func (a *App) adwSwitchDetailRow(cx *core.Scope, title, subtitle func() string, 
 					},
 				},
 			},
-			adwRowTrailingIcon(cx, core.Icon{
+			kit.RowTrailingIcon(cx, core.Icon{
 				SVG:   lucide.ChevronRight(),
 				Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 			}),
@@ -157,7 +157,7 @@ func (a *App) adwSwitchDetailRow(cx *core.Scope, title, subtitle func() string, 
 		},
 		Children: []core.Node{left, divider, right},
 	}
-	return a.settingsAnchor(cx, title, row, true)
+	return kit.Anchor(cx, title, row, true)
 }
 
 func (s *settingsState) credentialStoragePage(cx *core.Scope) core.Node {
@@ -194,7 +194,7 @@ func (s *settingsState) credentialStoragePage(cx *core.Scope) core.Node {
 
 func (a *App) credentialPassphraseGroup(cx *core.Scope, d *matrix.LocalSecurityDetails) core.Node {
 	chevron := func() core.Node {
-		return adwRowTrailingIcon(cx, core.Icon{
+		return kit.RowTrailingIcon(cx, core.Icon{
 			SVG:   lucide.ChevronRight(),
 			Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 		})
@@ -210,10 +210,10 @@ func (a *App) credentialPassphraseGroup(cx *core.Scope, d *matrix.LocalSecurityD
 			suffix = chevron()
 			onPress = func() { a.openPassphraseVaultDialog(passphraseActionEnable) }
 		}
-		return a.adwPreferencesGroupFunc(cx,
+		return kit.PreferencesGroup(cx,
 			func() string { return locales.SettingsSecurityGroupPassphrase(cx) },
 			func() string { return locales.SettingsSecurityPassphraseDesc(cx) },
-			a.adwActionRowFunc(cx, func() string { return locales.SettingsSecurityPassphraseSetup(cx) }, subtitle, suffix, onPress),
+			kit.ActionRow(cx, func() string { return locales.SettingsSecurityPassphraseSetup(cx) }, subtitle, suffix, onPress),
 		)
 	}
 	var changeSuffix core.Node
@@ -234,11 +234,11 @@ func (a *App) credentialPassphraseGroup(cx *core.Scope, d *matrix.LocalSecurityD
 		disableSuffix = chevron()
 		disablePress = func() { a.openPassphraseVaultDialog(passphraseActionDisable) }
 	}
-	return a.adwPreferencesGroupFunc(cx,
+	return kit.PreferencesGroup(cx,
 		func() string { return locales.SettingsSecurityGroupPassphrase(cx) },
 		func() string { return locales.SettingsSecurityPassphraseDesc(cx) },
-		a.adwActionRowFunc(cx, func() string { return locales.SettingsSecurityPassphraseChange(cx) }, nil, changeSuffix, changePress),
-		a.adwActionRowFunc(cx, func() string { return locales.SettingsSecurityPassphraseDisable(cx) }, disableSubtitle, disableSuffix, disablePress),
+		kit.ActionRow(cx, func() string { return locales.SettingsSecurityPassphraseChange(cx) }, nil, changeSuffix, changePress),
+		kit.ActionRow(cx, func() string { return locales.SettingsSecurityPassphraseDisable(cx) }, disableSubtitle, disableSuffix, disablePress),
 	)
 }
 
@@ -248,21 +248,21 @@ func (a *App) credentialBackendGroup(cx *core.Scope, b secretstore.BackendInfo) 
 		provider = locales.CommonUnavailable(cx)
 	}
 	rows := []core.Node{
-		a.adwActionRowFunc(cx,
+		kit.ActionRow(cx,
 			func() string { return locales.SettingsSecurityBackendProvider(cx) },
 			func() string { return provider },
 			nil, nil),
 	}
 	if b.Detail != "" {
 		detail := b.Detail
-		rows = append(rows, a.adwActionRowFunc(cx,
+		rows = append(rows, kit.ActionRow(cx,
 			func() string { return locales.SettingsSecurityBackendStore(cx) },
 			func() string { return detail },
 			nil, nil))
 	}
 	if b.Service != "" {
 		service := b.Service
-		rows = append(rows, a.adwMonoActionRowFunc(cx,
+		rows = append(rows, kit.MonoActionRow(cx,
 			func() string { return locales.SettingsSecurityBackendService(cx) },
 			func() string { return service },
 			nil, nil))
@@ -273,11 +273,11 @@ func (a *App) credentialBackendGroup(cx *core.Scope, b secretstore.BackendInfo) 
 		}
 		return locales.SettingsSecurityBackendUnavailable(cx)
 	}
-	rows = append(rows, a.adwActionRowFunc(cx,
+	rows = append(rows, kit.ActionRow(cx,
 		func() string { return locales.SettingsSecurityBackendStatus(cx) },
 		statusFn,
 		nil, nil))
-	return a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsSecurityGroupBackend(cx) }, nil, rows...)
+	return kit.PreferencesGroup(cx, func() string { return locales.SettingsSecurityGroupBackend(cx) }, nil, rows...)
 }
 
 func (s *settingsState) dataEncryptionPage(cx *core.Scope) core.Node {
@@ -314,8 +314,8 @@ func (s *settingsState) dataEncryptionPage(cx *core.Scope) core.Node {
 
 func (a *App) cipherParamsGroup(cx *core.Scope, d *matrix.LocalSecurityDetails) core.Node {
 	if !d.Cipher.Active {
-		return a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsSecurityGroupCipher(cx) }, nil,
-			a.adwActionRowFunc(cx,
+		return kit.PreferencesGroup(cx, func() string { return locales.SettingsSecurityGroupCipher(cx) }, nil,
+			kit.ActionRow(cx,
 				func() string { return locales.SettingsSecurityLocalEncryption(cx) },
 				func() string { return locales.SettingsSecurityCipherInactive(cx) },
 				nil, nil),
@@ -327,32 +327,32 @@ func (a *App) cipherParamsGroup(cx *core.Scope, d *matrix.LocalSecurityDetails) 
 		engine = "SQLCipher " + c.Version
 	}
 	rows := []core.Node{
-		a.adwMonoActionRowFunc(cx, func() string { return locales.SettingsSecurityCipherEngine(cx) }, func() string { return engine }, nil, nil),
+		kit.MonoActionRow(cx, func() string { return locales.SettingsSecurityCipherEngine(cx) }, func() string { return engine }, nil, nil),
 	}
 	if c.Algorithm != "" {
 		alg := c.Algorithm
-		rows = append(rows, a.adwMonoActionRowFunc(cx, func() string { return locales.SettingsSecurityCipherAlgorithm(cx) }, func() string { return alg }, nil, nil))
+		rows = append(rows, kit.MonoActionRow(cx, func() string { return locales.SettingsSecurityCipherAlgorithm(cx) }, func() string { return alg }, nil, nil))
 	}
 	if c.PageSize > 0 {
 		pageSize := strconv.Itoa(c.PageSize) + " B"
-		rows = append(rows, a.adwMonoActionRowFunc(cx, func() string { return locales.SettingsSecurityCipherPageSize(cx) }, func() string { return pageSize }, nil, nil))
+		rows = append(rows, kit.MonoActionRow(cx, func() string { return locales.SettingsSecurityCipherPageSize(cx) }, func() string { return pageSize }, nil, nil))
 	}
 	if c.HMACAlgorithm != "" {
 		hmacAlg := c.HMACAlgorithm
-		rows = append(rows, a.adwMonoActionRowFunc(cx, func() string { return locales.SettingsSecurityCipherHMAC(cx) }, func() string { return hmacAlg }, nil, nil))
+		rows = append(rows, kit.MonoActionRow(cx, func() string { return locales.SettingsSecurityCipherHMAC(cx) }, func() string { return hmacAlg }, nil, nil))
 	}
 	if c.KDFAlgorithm != "" {
 		kdf := c.KDFAlgorithm
 		if c.KDFIter > 0 {
 			kdf = fmt.Sprintf("%s (%d)", c.KDFAlgorithm, c.KDFIter)
 		}
-		rows = append(rows, a.adwMonoActionRowFunc(cx, func() string { return locales.SettingsSecurityCipherKDF(cx) }, func() string { return kdf }, nil, nil))
+		rows = append(rows, kit.MonoActionRow(cx, func() string { return locales.SettingsSecurityCipherKDF(cx) }, func() string { return kdf }, nil, nil))
 	}
 	if c.KeyDerivation != "" {
 		kd := c.KeyDerivation
-		rows = append(rows, a.adwMonoActionRowFunc(cx, func() string { return locales.SettingsSecurityCipherKeyDerivation(cx) }, func() string { return kd }, nil, nil))
+		rows = append(rows, kit.MonoActionRow(cx, func() string { return locales.SettingsSecurityCipherKeyDerivation(cx) }, func() string { return kd }, nil, nil))
 	}
-	return a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsSecurityGroupCipher(cx) }, nil, rows...)
+	return kit.PreferencesGroup(cx, func() string { return locales.SettingsSecurityGroupCipher(cx) }, nil, rows...)
 }
 
 func (a *App) keyCustodyGroup(cx *core.Scope, d *matrix.LocalSecurityDetails) core.Node {
@@ -363,7 +363,7 @@ func (a *App) keyCustodyGroup(cx *core.Scope, d *matrix.LocalSecurityDetails) co
 		storeLabel = locales.SettingsSecurityBackendUnavailable(cx)
 	}
 	rows := []core.Node{
-		a.adwActionRowFunc(cx,
+		kit.ActionRow(cx,
 			func() string { return locales.SettingsSecurityKeyBackend(cx) },
 			func() string { return storeLabel },
 			nil, nil),
@@ -378,25 +378,25 @@ func (a *App) keyCustodyGroup(cx *core.Scope, d *matrix.LocalSecurityDetails) co
 		}
 		switch {
 		case d.PassphraseEnabled || acc.CredentialProtection == custody.LocalCredentialProtectionPassphrase:
-			rows = append(rows, a.adwActionRowFunc(cx, rowTitle,
+			rows = append(rows, kit.ActionRow(cx, rowTitle,
 				func() string { return locales.SettingsSecurityKeyPassphrase(cx) },
 				nil, nil))
 		case acc.SecretProfileID != "":
 			profileID := acc.SecretProfileID
-			rows = append(rows, a.adwMonoActionRowFunc(cx, rowTitle,
+			rows = append(rows, kit.MonoActionRow(cx, rowTitle,
 				func() string { return locales.SettingsSecurityKeyProfileValue(cx, profileID) },
 				nil, nil))
 		case acc.HasLegacyKeyFile:
-			rows = append(rows, a.adwActionRowFunc(cx, rowTitle,
+			rows = append(rows, kit.ActionRow(cx, rowTitle,
 				func() string { return locales.SettingsSecurityKeyLegacyFile(cx) },
 				nil, nil))
 		default:
-			rows = append(rows, a.adwActionRowFunc(cx, rowTitle,
+			rows = append(rows, kit.ActionRow(cx, rowTitle,
 				func() string { return locales.SettingsSecurityKeyNone(cx) },
 				nil, nil))
 		}
 	}
-	return a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsSecurityGroupKeyCustody(cx) }, nil, rows...)
+	return kit.PreferencesGroup(cx, func() string { return locales.SettingsSecurityGroupKeyCustody(cx) }, nil, rows...)
 }
 
 func (a *App) accountDatabasesGroups(cx *core.Scope, accounts []matrix.AccountLocalSecurity) []core.Node {
@@ -421,7 +421,7 @@ func (a *App) accountDatabasesGroups(cx *core.Scope, accounts []matrix.AccountLo
 			exists := dbFile.Exists
 			encrypted := dbFile.Encrypted
 			sizeBytes := dbFile.SizeBytes
-			rows = append(rows, a.adwActionRowFunc(cx,
+			rows = append(rows, kit.ActionRow(cx,
 				func() string { return databaseDisplayName(cx, name) },
 				func() string {
 					if !exists {
@@ -435,7 +435,7 @@ func (a *App) accountDatabasesGroups(cx *core.Scope, accounts []matrix.AccountLo
 				},
 				nil, nil))
 		}
-		groups = append(groups, a.adwPreferencesGroupFunc(cx, groupTitle, nil, rows...))
+		groups = append(groups, kit.PreferencesGroup(cx, groupTitle, nil, rows...))
 	}
 	return groups
 }

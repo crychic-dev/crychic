@@ -561,7 +561,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 				Children: []core.Node{
 					a.adwMatrixIDHandle(canonStr),
 					a.shareQRButton(cx, func() *shareQR { return aliasShareQR(canonAlias, shareName, qrAvatar()) }),
-					a.adwCopyButton(cx, func() string { return locales.DetailsCopyAddress(cx) }, func() {
+					kit.CopyButton(cx, func() string { return locales.DetailsCopyAddress(cx) }, func() {
 						copyValue(locales.RoomCopiedAddress(cx), canonStr)
 					}),
 				},
@@ -593,7 +593,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 				facts = append(facts, core.View{
 					TestID:    "details-hero-members",
 					LabelFunc: func() string { return locales.DetailsViewMembers(cx) },
-					Tooltip:   a.tooltipFunc(func() string { return locales.DetailsViewMembers(cx) }),
+					Tooltip:   kit.Tooltip(func() string { return locales.DetailsViewMembers(cx) }),
 					Role:      core.RoleButton,
 					OnPress:   func(core.PressEvent) { openMembers() },
 					Style: core.Style{
@@ -676,7 +676,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			cardSpec.Trailing = append(cardSpec.Trailing, a.roomJoinButton(cx, join, getDetails))
 		}
 		if len(rs.editRows) > 0 {
-			pages[detailsPageEdit] = []core.Node{a.adwPreferencesGroupFunc(cx, nil, nil, rs.editRows...)}
+			pages[detailsPageEdit] = []core.Node{kit.PreferencesGroup(cx, nil, nil, rs.editRows...)}
 			isSpace := d.IsSpace
 			cardSpec.Trailing = append(cardSpec.Trailing,
 				a.profileEditButton(cx, func() string { return detailsPageEdit.title(cx, isSpace) }, func() {
@@ -755,8 +755,8 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			})
 		}
 		if !d.IsSpace && !d.Unjoined && !isLeft {
-			sections = append(sections, a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsTabNotifications(cx) }, nil, a.adwRoomNotifyRows(cx, d.ID)...))
-			sections = append(sections, a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsPrivacyGroupMedia(cx) }, nil, a.roomMediaPreviewRow(cx, d.ID)))
+			sections = append(sections, kit.PreferencesGroup(cx, func() string { return locales.SettingsTabNotifications(cx) }, nil, a.adwRoomNotifyRows(cx, d.ID)...))
+			sections = append(sections, kit.PreferencesGroup(cx, func() string { return locales.SettingsPrivacyGroupMedia(cx) }, nil, a.roomMediaPreviewRow(cx, d.ID)))
 		}
 
 		// 5. Addresses & Identity (all aliases when multiple/editable + Room/Space ID)
@@ -824,18 +824,18 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			actions := make([]core.Node, 0, 4)
 			if !item.isPrimary && rs.setPrimaryAlias != nil {
 				al := item.alias
-				actions = append(actions, a.adwIconButtonFunc(cx, lucide.Star, func() string { return locales.DetailsSetPrimaryAddress(cx) }, nil, func() {
+				actions = append(actions, kit.IconButton(cx, lucide.Star, func() string { return locales.DetailsSetPrimaryAddress(cx) }, nil, func() {
 					rs.setPrimaryAlias(al)
 				}))
 			}
 			qrAlias := item.alias
 			actions = append(actions, a.shareQRButton(cx, func() *shareQR { return aliasShareQR(qrAlias, shareName, qrAvatar()) }))
-			actions = append(actions, a.adwCopyButton(cx, func() string { return locales.DetailsCopyAddress(cx) }, func() {
+			actions = append(actions, kit.CopyButton(cx, func() string { return locales.DetailsCopyAddress(cx) }, func() {
 				copyValue(locales.RoomCopiedAddress(cx), alStr)
 			}))
 			if rs.removeAlias != nil {
 				al := item.alias
-				actions = append(actions, a.adwIconButtonFunc(cx, lucide.Trash, func() string { return locales.DetailsRemoveAddress(cx) }, nil, func() {
+				actions = append(actions, kit.IconButton(cx, lucide.Trash, func() string { return locales.DetailsRemoveAddress(cx) }, nil, func() {
 					rs.removeAlias(al)
 				}))
 			}
@@ -875,7 +875,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 		isSpace := d.IsSpace
 		idStr := string(d.ID)
 		if idStr != "" {
-			idRows = append(idRows, a.adwMonoActionRowFunc(
+			idRows = append(idRows, kit.MonoActionRow(
 				cx,
 				func() string {
 					if isSpace {
@@ -888,7 +888,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 					Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 2), FlexShrink: core.NoShrink},
 					Children: []core.Node{
 						a.shareQRButton(cx, func() *shareQR { return a.roomShareQR(id.RoomID(idStr), shareName, qrAvatar()) }),
-						a.adwCopyButton(cx, func() string { return locales.DetailsCopyID(cx) }, func() {
+						kit.CopyButton(cx, func() string { return locales.DetailsCopyID(cx) }, func() {
 							copyValue(locales.DetailsCopiedID(cx), idStr)
 						}),
 					},
@@ -905,7 +905,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 						Target: func() string { return string(spaceID) },
 					}))
 				}
-				idRows = append(idRows, a.adwActionRowFunc(
+				idRows = append(idRows, kit.ActionRow(
 					cx,
 					func() string { return locales.DetailsSpaces(cx) },
 					nil,
@@ -924,7 +924,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 				))
 			} else {
 				parentText := strings.Join(d.ParentSpaces, ", ")
-				idRows = append(idRows, a.adwActionRowFunc(
+				idRows = append(idRows, kit.ActionRow(
 					cx,
 					func() string { return locales.DetailsSpaces(cx) },
 					func() string { return parentText },
@@ -938,7 +938,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			sections = append(sections, a.roomTagsGroup(cx, d.ID))
 		}
 		if len(idRows) > 0 {
-			sections = append(sections, a.adwPreferencesGroupFunc(cx, func() string { return locales.DetailsAddresses(cx) }, nil, idRows...))
+			sections = append(sections, kit.PreferencesGroup(cx, func() string { return locales.DetailsAddresses(cx) }, nil, idRows...))
 		}
 
 		// 6. Access & Privacy (interactive controls first, deduplicated with read-only fields)
@@ -958,7 +958,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			accessRows = append(accessRows, rs.joinRuleRow)
 		} else if d.JoinRule != "" {
 			jr := d.JoinRule
-			accessRows = append(accessRows, a.adwActionRowFunc(cx, func() string { return locales.RoomSettingsWhoCanJoin(cx) }, func() string { return format.JoinRuleLabel(locales.For(cx), jr) }, nil, nil))
+			accessRows = append(accessRows, kit.ActionRow(cx, func() string { return locales.RoomSettingsWhoCanJoin(cx) }, func() string { return format.JoinRuleLabel(locales.For(cx), jr) }, nil, nil))
 		}
 		if rs.directoryRow != nil {
 			accessRows = append(accessRows, rs.directoryRow)
@@ -966,7 +966,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 		if !d.IsSpace && (!d.Unjoined || d.IsEncrypted) {
 			isEnc := d.IsEncrypted
 			alg := d.EncryptionAlg
-			accessRows = append(accessRows, a.adwActionRowFunc(cx, func() string { return locales.DetailsEncryption(cx) }, func() string {
+			accessRows = append(accessRows, kit.ActionRow(cx, func() string { return locales.DetailsEncryption(cx) }, func() string {
 				if !isEnc {
 					return locales.DetailsNotEncrypted(cx)
 				}
@@ -975,16 +975,16 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 		}
 		if d.HistoryVisibility != "" {
 			hv := d.HistoryVisibility
-			accessRows = append(accessRows, a.adwActionRowFunc(cx, func() string { return locales.DetailsHistoryVisibility(cx) }, func() string { return format.HistoryVisibilityLabel(locales.For(cx), hv) }, nil, nil))
+			accessRows = append(accessRows, kit.ActionRow(cx, func() string { return locales.DetailsHistoryVisibility(cx) }, func() string { return format.HistoryVisibilityLabel(locales.For(cx), hv) }, nil, nil))
 		}
 		if rs.guestAccessRow != nil {
 			accessRows = append(accessRows, rs.guestAccessRow)
 		} else if ga := d.GuestAccess; ga != "" && format.GuestAccessLabel(locales.For(cx), ga) != "" {
-			accessRows = append(accessRows, a.adwActionRowFunc(cx, func() string { return locales.DetailsGuestAccess(cx) }, func() string { return format.GuestAccessLabel(locales.For(cx), ga) }, nil, nil))
+			accessRows = append(accessRows, kit.ActionRow(cx, func() string { return locales.DetailsGuestAccess(cx) }, func() string { return format.GuestAccessLabel(locales.For(cx), ga) }, nil, nil))
 		}
 		if d.HasFederateFlag {
 			federated := d.Federated
-			accessRows = append(accessRows, a.adwActionRowFunc(cx, func() string { return locales.DetailsFederation(cx) }, func() string {
+			accessRows = append(accessRows, kit.ActionRow(cx, func() string { return locales.DetailsFederation(cx) }, func() string {
 				if !federated {
 					return locales.DetailsFederationDisabled(cx)
 				}
@@ -997,7 +997,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			}
 		}
 		if len(accessRows) > 0 {
-			pages[detailsPageAccess] = []core.Node{a.adwPreferencesGroupFunc(cx, nil, nil, accessRows...)}
+			pages[detailsPageAccess] = []core.Node{kit.PreferencesGroup(cx, nil, nil, accessRows...)}
 			subtitle := rs.joinRuleLabel
 			if subtitle == nil && d.JoinRule != "" {
 				subtitle = func() string { return format.JoinRuleLabel(locales.For(cx), d.JoinRule) }
@@ -1033,7 +1033,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			sections = append(sections, core.Show{
 				When: hasStickersSubpage,
 				Then: func(cx *core.Scope) core.Node {
-					return a.adwPreferencesGroupFunc(cx, nil, nil,
+					return kit.PreferencesGroup(cx, nil, nil,
 						a.detailsNavRow(cx, detailsPageStickers, func() string { return locales.DetailsPackCount(cx, len(packList.Get())) }),
 					)
 				},
@@ -1053,14 +1053,14 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 		var metaRows []core.Node
 		if d.HasYourRole && !hasPermissionsPage {
 			pl := d.YourPowerLevel
-			metaRows = append(metaRows, a.adwActionRowFunc(cx, func() string { return locales.DetailsYourRole(cx) }, func() string { return format.PowerLevelRole(locales.For(cx), pl) }, nil, nil))
+			metaRows = append(metaRows, kit.ActionRow(cx, func() string { return locales.DetailsYourRole(cx) }, func() string { return format.PowerLevelRole(locales.For(cx), pl) }, nil, nil))
 		}
 		if d.Creator != "" {
 			creatorID := d.Creator
 			creatorName := d.CreatorName
 			creatorMXC := d.CreatorAvatarMXC
 			roomID := d.ID
-			metaRows = append(metaRows, a.adwActionRowFunc(
+			metaRows = append(metaRows, kit.ActionRow(
 				cx,
 				func() string { return locales.DetailsCreator(cx) },
 				nil,
@@ -1077,11 +1077,11 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 		}
 		if !d.CreatedAt.IsZero() {
 			createdAt := d.CreatedAt.Local()
-			metaRows = append(metaRows, a.adwActionRowFunc(cx, func() string { return locales.DetailsCreated(cx) }, func() string { return locales.DateYearMonthDay(cx, createdAt) }, nil, nil))
+			metaRows = append(metaRows, kit.ActionRow(cx, func() string { return locales.DetailsCreated(cx) }, func() string { return locales.DateYearMonthDay(cx, createdAt) }, nil, nil))
 		}
 		if d.RoomVersion != "" || rs.upgradeButton != nil {
 			curVer := d.RoomVersion
-			metaRows = append(metaRows, a.adwActionRowFunc(cx, func() string { return locales.DetailsRoomVersion(cx) }, func() string {
+			metaRows = append(metaRows, kit.ActionRow(cx, func() string { return locales.DetailsRoomVersion(cx) }, func() string {
 				v := curVer
 				if v == "" {
 					v = locales.DetailsVersionUnknown(cx)
@@ -1101,28 +1101,28 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			Then: func(cx *core.Scope) core.Node {
 				row := a.detailsNavRow(cx, detailsPageAdvanced, nil)
 				if len(staticNavRows) == 0 {
-					return a.adwPreferencesGroupFunc(cx, nil, nil, row)
+					return kit.PreferencesGroup(cx, nil, nil, row)
 				}
-				return core.Group{a.adwHairline(), row}
+				return core.Group{kit.Hairline(), row}
 			},
 		}
 		if last := len(staticNavRows) - 1; last >= 0 {
 			staticNavRows[last] = core.View{Children: []core.Node{staticNavRows[last], advanced}}
-			sections = append(sections, a.adwPreferencesGroupFunc(cx, nil, nil, staticNavRows...))
+			sections = append(sections, kit.PreferencesGroup(cx, nil, nil, staticNavRows...))
 		} else {
 			sections = append(sections, advanced)
 		}
 		if len(metaRows) > 0 {
-			sections = append(sections, a.adwPreferencesGroupFunc(cx, func() string { return locales.DetailsTitle(cx) }, nil, metaRows...))
+			sections = append(sections, kit.PreferencesGroup(cx, func() string { return locales.DetailsTitle(cx) }, nil, metaRows...))
 		}
 		if d.ID != "" && !isLeft {
 			roomID := d.ID
 			isSpace := d.IsSpace
-			sections = append(sections, a.adwPreferencesGroupFunc(cx, nil, nil, a.adwActionRowFunc(
+			sections = append(sections, kit.PreferencesGroup(cx, nil, nil, kit.ActionRow(
 				cx,
 				func() string { return reportRoomLabel(cx, isSpace) },
 				nil,
-				adwRowTrailingIcon(cx, core.Icon{
+				kit.RowTrailingIcon(cx, core.Icon{
 					SVG:   lucide.Flag(),
 					Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorTextMuted},
 				}),
@@ -1256,12 +1256,12 @@ func (a *App) detailsPackGroup(cx *core.Scope, d *matrix.RoomDetails, packs func
 			importLabel := func() string { return locales.ImagePackImport(cx) }
 			request := imagePackImportRequest{target: matrix.ImagePackImportTarget{RoomID: d.ID}, roomName: d.Name}
 			indicator := a.imagePackUploadIndicator(cx, request.target, func(*core.Scope) core.Node {
-				return adwRowTrailingIcon(cx, core.Icon{
+				return kit.RowTrailingIcon(cx, core.Icon{
 					SVG:   lucide.Upload(),
 					Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorTextSecondary},
 				})
 			})
-			return a.adwActionRowFunc(cx, importLabel, nil, indicator, func() { a.pickImagePackImport(cx, request) })
+			return kit.ActionRow(cx, importLabel, nil, indicator, func() { a.pickImagePackImport(cx, request) })
 		},
 	}
 	rows := core.Each(packs, func(pack matrix.RoomEmotePackStatus) string { return pack.StateKey },
@@ -1269,12 +1269,12 @@ func (a *App) detailsPackGroup(cx *core.Scope, d *matrix.RoomDetails, packs func
 			return core.Group{
 				core.Show{
 					When: func() bool { return index() > 0 || canWrite() },
-					Then: func(*core.Scope) core.Node { return a.adwHairline() },
+					Then: func(*core.Scope) core.Node { return kit.Hairline() },
 				},
 				a.detailsPackRow(cx, d, pack, canWrite),
 			}
 		})
-	return a.adwPreferencesGroupFunc(cx, title, nil, core.View{Children: []core.Node{importRow, rows}})
+	return kit.PreferencesGroup(cx, title, nil, core.View{Children: []core.Node{importRow, rows}})
 }
 
 func (a *App) detailsPackRow(cx *core.Scope, d *matrix.RoomDetails, pack func() matrix.RoomEmotePackStatus, canWrite func() bool) core.Node {
@@ -1345,7 +1345,7 @@ func (a *App) detailsPackRow(cx *core.Scope, d *matrix.RoomDetails, pack func() 
 	controls := core.View{
 		Style: core.Style{Direction: core.Row, Gap: kit.Pt(cx, 4), AlignItems: core.AlignCenter, FlexShrink: core.NoShrink},
 		Children: []core.Node{
-			a.adwIconButtonFunc(cx, lucide.Download, func() string { return locales.ImagePackExportAction(cx) }, nil, func() {
+			kit.IconButton(cx, lucide.Download, func() string { return locales.ImagePackExportAction(cx) }, nil, func() {
 				a.exportRoomImagePack(roomID, pack())
 			}),
 			core.Show{
@@ -1382,7 +1382,7 @@ func (a *App) detailsPackRow(cx *core.Scope, d *matrix.RoomDetails, pack func() 
 			}, watched.Get, adwButtonDestructive, adwButtonRegular, nil, toggling.Get, togglePack),
 		},
 	}
-	return a.adwActionRowWithPrefixFunc(cx, packPreview, name, func() string {
+	return kit.PrefixedActionRow(cx, packPreview, name, func() string {
 		sub := locales.DetailsPackItems(cx, pack().Count)
 		if watched.Get() {
 			return locales.DetailsPackItemsLoaded(cx, sub)

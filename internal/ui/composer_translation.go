@@ -366,7 +366,7 @@ func (a *App) composerTranslateButton(cx *core.Scope, cs *composerState, menuOpe
 			)
 			menu.Placement = core.PlaceTop
 			menu.Open = menuOpen.Get
-			menu.Tooltip = a.tooltipFunc(labelFunc)
+			menu.Tooltip = kit.Tooltip(labelFunc)
 			menu.OnOpenChange = func(next bool, reason base.Reason) {
 				if reason == base.ReasonTriggerPress && next {
 					a.triggerComposerTranslate(btnCx, cs, menuOpen)

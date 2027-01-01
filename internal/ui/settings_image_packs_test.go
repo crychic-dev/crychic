@@ -18,6 +18,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 func TestStickersAndPersonalCollectionSettings(t *testing.T) {
@@ -94,7 +95,7 @@ func TestSubscribedPackRowClickAndHideIsolation(t *testing.T) {
 	}
 	driver := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		a.rev = core.NewSignal[uint64](cx, 0)
-		return a.adwBoxedList(cx, a.subscribedPackRow(cx, pack, func() { opened++ }))
+		return kit.BoxedList(cx, a.subscribedPackRow(cx, pack, func() { opened++ }))
 	}, nsgotest.Size(600, 300))
 	driver.Settle()
 	driver.Press("label:Hide from picker")

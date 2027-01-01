@@ -181,7 +181,7 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 		},
 	}
 
-	networkGroup := a.adwPreferencesGroupFunc(cx,
+	networkGroup := kit.PreferencesGroup(cx,
 		func() string { return locales.CallStatsGroupNetwork(cx) },
 		nil,
 		a.callStatsMetric(cx,
@@ -286,7 +286,7 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 		),
 	)
 
-	connGroup := a.adwPreferencesGroupFunc(cx,
+	connGroup := kit.PreferencesGroup(cx,
 		func() string { return locales.CallStatsGroupConnection(cx) },
 		nil,
 		a.callStatsInfoRow(cx, func() string { return locales.CallStatsTopology(cx) }, func() string {
@@ -325,7 +325,7 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 				return c.DTLSCipher != "" || c.SRTPCipher != ""
 			},
 			Then: func(cx *core.Scope) core.Node {
-				return a.adwFormRow(cx, nsui.FormRow{
+				return kit.FormRow(cx, nsui.FormRow{
 					TitleFunc: func() string { return locales.CallStatsCipher(cx) },
 					Below: core.Text{
 						ContentFunc: func() string {
@@ -345,7 +345,7 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 	serversGroup := core.Show{
 		When: func() bool { return len(stats().Connection.SFUs) > 0 },
 		Then: func(cx *core.Scope) core.Node {
-			return a.adwPreferencesGroupFunc(cx,
+			return kit.PreferencesGroup(cx,
 				func() string { return locales.CallStatsGroupServers(cx) },
 				nil,
 				core.View{
@@ -360,7 +360,7 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 											When: func() bool { return idx() > 0 },
 											Then: func(*core.Scope) core.Node { return hairline(a) },
 										},
-										a.adwActionRowWithPrefixFunc(cx,
+										kit.PrefixedActionRow(cx,
 											core.Icon{
 												SVG: lucide.Server(),
 												StyleFunc: func() core.Style {
@@ -413,7 +413,7 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 		},
 	}
 
-	audioGroup := a.adwPreferencesGroupFunc(cx,
+	audioGroup := kit.PreferencesGroup(cx,
 		func() string { return locales.CallStatsGroupAudio(cx) },
 		nil,
 		a.callStatsInfoRow(cx, func() string { return locales.CallStatsAudioFormat(cx) }, func() string {
@@ -433,7 +433,7 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 				})
 			},
 		},
-		a.adwActionRowFunc(cx,
+		kit.ActionRow(cx,
 			func() string { return locales.CallStatsAudioHealth(cx) },
 			func() string {
 				au := stats().Audio
@@ -445,7 +445,7 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 		),
 	)
 
-	peersGroup := a.adwPreferencesGroupFunc(cx,
+	peersGroup := kit.PreferencesGroup(cx,
 		func() string { return locales.CallStatsGroupPeers(cx) },
 		nil,
 		core.Show{

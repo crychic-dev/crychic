@@ -277,7 +277,7 @@ func (a *App) imagePackImportPreview(cx *core.Scope, roomName, oldName string, p
 		},
 	}
 
-	children := []core.Node{a.adwBoxedList(cx, summaryRows...)}
+	children := []core.Node{kit.BoxedList(cx, summaryRows...)}
 	if preview.Encrypted {
 		children = append(children, core.View{
 			Style: core.Style{
@@ -426,7 +426,7 @@ func (a *App) imagePackPreviewThumb(cx *core.Scope, label func() string, getPic 
 	}
 	return core.View{
 		LabelFunc: label,
-		Tooltip:   a.tooltipFunc(label),
+		Tooltip:   kit.Tooltip(label),
 		Role:      core.RoleButton,
 		OnPress:   func(core.PressEvent) { onPress() },
 		Style: core.Style{

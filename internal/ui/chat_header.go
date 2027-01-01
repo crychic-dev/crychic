@@ -260,7 +260,7 @@ func (a *App) roomHeaderContents(cx *core.Scope, currentRoom func() state.Room, 
 				core.Show{
 					When: a.showRoomBack,
 					Then: func(cx *core.Scope) core.Node {
-						return a.adwBackButton(cx, func() string { return locales.ChatBackToRooms(cx) }, func() { a.leaveChat() })
+						return kit.BackButton(cx, func() string { return locales.ChatBackToRooms(cx) }, func() { a.leaveChat() })
 					},
 				},
 				a.chatHeaderTitle(cx, currentRoom, name),
@@ -344,7 +344,7 @@ func (a *App) chatHeaderTitle(cx *core.Scope, currentRoom func() state.Room, nam
 								When: func() bool { return currentRoom().IsServerNotice() },
 								Then: func(cx *core.Scope) core.Node {
 									return core.View{
-										Tooltip:  a.tooltipFunc(func() string { return locales.ChatServerNoticesRoom(cx) }),
+										Tooltip:  kit.Tooltip(func() string { return locales.ChatServerNoticesRoom(cx) }),
 										Children: []core.Node{badge(lucide.Megaphone, func(p theme.Roles) core.Color { return p.TextSecondary })},
 									}
 								},
@@ -370,7 +370,7 @@ func (a *App) chatHeaderTitle(cx *core.Scope, currentRoom func() state.Room, nam
 									return core.View{
 										TestID:    "chat-header-encryption-badge",
 										LabelFunc: badgeText,
-										Tooltip:   a.tooltipFunc(badgeText),
+										Tooltip:   kit.Tooltip(badgeText),
 										Children: []core.Node{
 											core.Icon{
 												SVGFunc: func() *core.SVG {
@@ -509,7 +509,7 @@ func (a *App) chatHeaderActions(cx *core.Scope, barWidth func() core.Points) cor
 					Then: t.overflow,
 				},
 				core.Show{When: func() bool { return a.splitPane() == &a.ChatPane }, Then: func(cx *core.Scope) core.Node {
-					return a.adwIconButtonFunc(cx, lucide.X, func() string { return locales.RoomCloseSplit(cx) }, nil, a.closeSplitChat)
+					return kit.IconButton(cx, lucide.X, func() string { return locales.RoomCloseSplit(cx) }, nil, a.closeSplitChat)
 				}},
 			},
 		},
@@ -622,20 +622,20 @@ func (t *headerToolbar) slot(cx *core.Scope, act headerAction, inMenu bool) core
 	case act == headerJumpDate:
 		content = a.jumpDateButton(cx, t.jump)
 	case act == headerSearch:
-		content = a.adwIconButtonFunc(cx, func() *core.SVG { return act.icon() }, func() string { return act.label(cx) },
+		content = kit.IconButton(cx, func() *core.SVG { return act.icon() }, func() string { return act.label(cx) },
 			nil,
 			func() { a.openRoomMessageSearch(a.selectedRoom.Get()) })
 	case act == headerTranslate:
 		content = a.roomTranslationButton(cx, t.translate)
 	case act == headerCall:
-		btn := a.adwIconButtonFunc(cx, func() *core.SVG { return act.icon() }, func() string { return a.callActionLabel(cx) },
+		btn := kit.IconButton(cx, func() *core.SVG { return act.icon() }, func() string { return a.callActionLabel(cx) },
 			func() bool { return a.inCallHere(a.selectedRoom.Get()) },
 			func() { a.handleHeaderCallAction(cx, a.selectedRoom.Get()) })
 		btn.TestID = "chat-header-call"
 		content = btn
 	default:
 		pane := string(act)
-		content = a.adwIconButtonFunc(cx, func() *core.SVG { return act.icon() }, func() string { return act.label(cx) },
+		content = kit.IconButton(cx, func() *core.SVG { return act.icon() }, func() string { return act.label(cx) },
 			func() bool { return a.isRightPaneActive(pane) },
 			func() { a.toggleRightPane(pane) })
 		if act == headerThreads {
@@ -783,7 +783,7 @@ func (t *headerToolbar) overflow(cx *core.Scope) core.Node {
 		})
 	}
 	trigger := core.View{
-		Tooltip: a.tooltipFunc(label),
+		Tooltip: kit.Tooltip(label),
 		HitSlop: kit.RowTouchHitSlop(cx, headerButtonSize, headerActionGap),
 		StyleFunc: func() core.Style {
 			p := a.roles()

@@ -107,7 +107,7 @@ func (a *App) imagePackUploadIndicator(cx *core.Scope, target matrix.ImagePackIm
 			}
 			return core.View{
 				LabelFunc: label,
-				Tooltip:   a.tooltipFunc(label),
+				Tooltip:   kit.Tooltip(label),
 				Style:     core.Style{Width: core.Pt(kit.Pt(cx, 32)), Height: core.Pt(kit.Pt(cx, 32)), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: core.NoShrink},
 				Children: []core.Node{
 					nsui.ProgressRing{

@@ -365,7 +365,7 @@ func (a *App) buildSpaceLinkPopup(cx *core.Scope, currentTarget func() spaceLink
 					core.View{
 						Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 16), Top: kit.Pt(cx, 12), Right: kit.Pt(cx, 16), Bottom: kit.Pt(cx, 6)}, Gap: kit.Pt(cx, 10)},
 						Children: []core.Node{
-							a.adwBoxedList(cx, a.adwSwitchRowFunc(cx, func() string { return locales.SpaceLinkAdmitMembers(cx) }, nil, admitMembers.Get, nil, admitMembers.Set)),
+							kit.BoxedList(cx, a.adwSwitchRowFunc(cx, func() string { return locales.SpaceLinkAdmitMembers(cx) }, nil, admitMembers.Get, nil, admitMembers.Set)),
 							searchBox,
 						},
 					},

@@ -198,7 +198,7 @@ func (a *App) chatDayPillView(cx *core.Scope) core.Node {
 						Offset:         kit.Pt(cx, 8),
 						Margin:         kit.Pt(cx, 8),
 						LabelFunc:      dayText,
-						Tooltip:        a.tooltipFunc(func() string { return locales.ChatJumpToDate(cx) }),
+						Tooltip:        kit.Tooltip(func() string { return locales.ChatJumpToDate(cx) }),
 						StartingStyle:  popoverEnterStyle(cx, motionFromAbove),
 						EndingStyle:    popoverExitStyle(),
 						PopupStyleFunc: picker.popupStyle,

@@ -62,7 +62,7 @@ func (s *settingsState) devicesPage(cx *core.Scope) core.Node {
 				groups := groupOwnDevices(list, a.now())
 				var children []core.Node
 				if groups.current != nil {
-					children = append(children, a.adwPreferencesGroupFunc(cx,
+					children = append(children, kit.PreferencesGroup(cx,
 						func() string { return locales.SettingsDevicesThisDevice(cx) }, nil,
 						a.ownDeviceRow(cx, *groups.current)))
 				}
@@ -71,7 +71,7 @@ func (s *settingsState) devicesPage(cx *core.Scope) core.Node {
 					for _, dev := range groups.active {
 						rows = append(rows, a.ownDeviceRow(cx, dev))
 					}
-					children = append(children, a.adwPreferencesGroupFunc(cx,
+					children = append(children, kit.PreferencesGroup(cx,
 						func() string { return locales.SettingsDevicesOtherGroup(cx) }, nil, rows...))
 				}
 				if len(groups.inactive) > 0 {
@@ -101,10 +101,10 @@ func (s *settingsState) devicesPage(cx *core.Scope) core.Node {
 func (a *App) inactiveDevicesGroup(cx *core.Scope, inactive []matrix.OwnDeviceInfo) core.Node {
 	expanded := a.ownDevices.inactiveExpanded
 	count := len(inactive)
-	toggle := a.adwActionRowFunc(cx,
+	toggle := kit.ActionRow(cx,
 		func() string { return locales.SettingsDevicesInactiveCount(cx, count) },
 		nil,
-		adwRowTrailingIcon(cx, core.Icon{
+		kit.RowTrailingIcon(cx, core.Icon{
 			SVGFunc: func() *core.SVG {
 				if expanded.Get() {
 					return lucide.ChevronUp()
@@ -122,7 +122,7 @@ func (a *App) inactiveDevicesGroup(cx *core.Scope, inactive []matrix.OwnDeviceIn
 				rows = append(rows, a.ownDeviceRow(cx, dev))
 			}
 		}
-		return a.adwPreferencesGroupFunc(cx,
+		return kit.PreferencesGroup(cx,
 			func() string { return locales.SettingsDevicesInactiveGroup(cx) },
 			func() string { return locales.SettingsDevicesInactiveDesc(cx, int(deviceInactiveAfter.Hours()/24)) },
 			rows...)
@@ -173,7 +173,7 @@ func (a *App) ownDeviceRow(cx *core.Scope, d matrix.OwnDeviceInfo) core.Node {
 				},
 			},
 			a.deviceShieldIcon(d),
-			adwRowTrailingIcon(cx, core.Icon{
+			kit.RowTrailingIcon(cx, core.Icon{
 				SVG:   lucide.ChevronRight(),
 				Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorTextSecondary},
 			}),

@@ -77,11 +77,11 @@ func probeMediaFormats() mediaFormatReport {
 
 // mediaFormatsRow opens the media formats page.
 func (s *settingsState) mediaFormatsRow(cx *core.Scope) core.Node {
-	return withTestID(s.app.adwActionRowFunc(
+	return withTestID(kit.ActionRow(
 		cx,
 		func() string { return locales.SettingsDevMediaFormats(cx) },
 		nil,
-		adwRowTrailingIcon(cx, core.Icon{
+		kit.RowTrailingIcon(cx, core.Icon{
 			SVG:   lucide.ChevronRight(),
 			Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 		}),
@@ -112,8 +112,8 @@ func (s *settingsState) mediaFormatsPage(cx *core.Scope) core.Node {
 		core.View{
 			Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 20), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 20), Bottom: kit.Pt(cx, 20)}, Gap: kit.Pt(cx, 18)},
 			Children: []core.Node{
-				s.app.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsDevFormatsImages(cx) }, nil, rows(imageFormats)...),
-				s.app.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsDevFormatsPlayback(cx) }, nil, rows(playbackFormats)...),
+				kit.PreferencesGroup(cx, func() string { return locales.SettingsDevFormatsImages(cx) }, nil, rows(imageFormats)...),
+				kit.PreferencesGroup(cx, func() string { return locales.SettingsDevFormatsPlayback(cx) }, nil, rows(playbackFormats)...),
 			},
 		},
 	}}
@@ -127,7 +127,7 @@ func (s *settingsState) mediaFormatRow(cx *core.Scope, f mediaFormat, report *co
 		}
 		return r[f.mime], true
 	}
-	row := s.app.adwActionRowFunc(
+	row := kit.ActionRow(
 		cx,
 		func() string { return f.name },
 		func() string {
@@ -147,10 +147,10 @@ func (s *settingsState) mediaFormatRow(cx *core.Scope, f mediaFormat, report *co
 		core.Show{
 			When: func() bool { return report.Get() == nil },
 			Then: func(cx *core.Scope) core.Node {
-				return adwRowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 15), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
+				return kit.RowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 15), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
 			},
 			Else: func(cx *core.Scope) core.Node {
-				return adwRowTrailingIcon(cx, core.Icon{
+				return kit.RowTrailingIcon(cx, core.Icon{
 					SVGFunc: func() *core.SVG {
 						r, _ := result()
 						switch r.support {

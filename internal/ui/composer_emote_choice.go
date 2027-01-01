@@ -129,7 +129,7 @@ func (a *App) composerEmoteChoiceBar(cx *core.Scope, cs *composerState) core.Nod
 									},
 									core.View{
 										LabelFunc: func() string { return locales.ChatDismissWarning(cx) },
-										Tooltip:   a.tooltipFunc(func() string { return locales.ChatDismissWarning(cx) }),
+										Tooltip:   kit.Tooltip(func() string { return locales.ChatDismissWarning(cx) }),
 										Role:      core.RoleButton,
 										TestID:    "composer-emote-choice-dismiss",
 										OnPress:   func(core.PressEvent) { cs.emoteChoice.Set(nil) },
@@ -194,7 +194,7 @@ func (a *App) emoteChoiceButton(cx *core.Scope, cs *composerState, itemAt func()
 	}
 	return core.View{
 		LabelFunc: func() string { return itemAt().label },
-		Tooltip:   a.tooltipFunc(tooltip),
+		Tooltip:   kit.Tooltip(tooltip),
 		Role:      core.RoleButton,
 		TestID:    "composer-emote-choice-option",
 		OnPress:   func(core.PressEvent) { a.chooseEmote(cx, cs, itemAt().cand) },

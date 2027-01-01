@@ -69,7 +69,7 @@ func (a *App) exitReportToast(root *core.Scope) []core.Node {
 		a.adwCompactButton(root, func() string { return locales.LastExitSave(root) }, adwButtonRegular, func() {
 			a.saveExitReport(root)
 		}),
-		a.adwIconButtonFunc(root, lucide.X, func() string { return locales.CommonClose(root) }, nil, func() {
+		kit.IconButton(root, lucide.X, func() string { return locales.CommonClose(root) }, nil, func() {
 			a.exitReport.Set(nil)
 		}),
 	}

@@ -275,7 +275,7 @@ func (p *popupShell) popupChrome() []core.Node {
 				Direction:      core.Row,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyEnd,
-				Gap:            kit.Pt(p.cx, adwControlGap),
+				Gap:            kit.Pt(p.cx, kit.ControlGap),
 				Padding:        core.Edges{Left: kit.Pt(p.cx, popupContentInset), Top: kit.Pt(p.cx, 10), Right: kit.Pt(p.cx, popupContentInset), Bottom: kit.Pt(p.cx, 12)},
 				Borders:        core.Edges{Top: 1},
 				BorderColor:    theme.ColorHairline,
@@ -362,25 +362,25 @@ func (p *popupShell) headerBar() core.Node {
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifySpaceBetween,
 			Padding:        core.Edges{Left: kit.Pt(p.cx, popupContentInset), Right: kit.Pt(p.cx, headerBackInset)},
-			Gap:            kit.Pt(p.cx, adwControlGap),
+			Gap:            kit.Pt(p.cx, kit.ControlGap),
 			Borders:        core.Edges{Bottom: 1},
 			BorderColor:    theme.ColorHairline,
 		},
 		Children: []core.Node{
 			core.View{
-				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(p.cx, adwInlineGap)},
+				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(p.cx, kit.InlineGap)},
 				Children: []core.Node{
 					core.Show{
 						When: p.arrow,
 						Then: func(cx *core.Scope) core.Node {
-							return p.app.adwBackButton(cx, func() string { return locales.CommonBack(cx) }, p.back)
+							return kit.BackButton(cx, func() string { return locales.CommonBack(cx) }, p.back)
 						},
 					},
 					title,
 				},
 			},
 			core.View{
-				Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(p.cx, adwInlineGap), FlexShrink: core.NoShrink},
+				Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(p.cx, kit.InlineGap), FlexShrink: core.NoShrink},
 				Children: headerRight,
 			},
 		},

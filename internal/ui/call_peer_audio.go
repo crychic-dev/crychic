@@ -159,7 +159,7 @@ func (a *App) callReceiveHealthIcon(cx *core.Scope, memberID func() string, size
 		When: func() bool { return a.activeCall.Get().ReceiveHealth[memberID()] != state.CallReceiveOK },
 		Then: func(*core.Scope) core.Node {
 			return core.View{
-				Tooltip: a.tooltipFunc(text),
+				Tooltip: kit.Tooltip(text),
 				Style:   core.Style{FlexShrink: core.NoShrink},
 				Children: []core.Node{
 					core.Icon{

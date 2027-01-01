@@ -433,7 +433,7 @@ func (a *App) registerStepView(
 				btnKind = adwButtonRegular
 			}
 			children = append(children,
-				a.adwBoxedList(cx,
+				kit.BoxedList(cx,
 					withTestID(
 						a.adwEntryRowWithSuffixFunc(
 							cx,
@@ -498,7 +498,7 @@ func (a *App) registerUsernameSuffix(cx *core.Scope, rc *registerController) cor
 				switch rc.availStatus.Get() {
 				case usernameAvailChecking:
 					return core.View{
-						Tooltip: a.tooltipFunc(func() string { return locales.RegisterCheckingUsername(cx) }),
+						Tooltip: kit.Tooltip(func() string { return locales.RegisterCheckingUsername(cx) }),
 						Children: []core.Node{
 							nsui.Spinner{
 								Size:      kit.Pt(cx, 16),
@@ -510,7 +510,7 @@ func (a *App) registerUsernameSuffix(cx *core.Scope, rc *registerController) cor
 				case usernameAvailOK:
 					return core.View{
 						TestID:  "register-username-available",
-						Tooltip: a.tooltipFunc(func() string { return locales.RegisterUsernameAvailable(cx) }),
+						Tooltip: kit.Tooltip(func() string { return locales.RegisterUsernameAvailable(cx) }),
 						Children: []core.Node{
 							core.Icon{
 								SVG:   lucide.Check(),
@@ -521,7 +521,7 @@ func (a *App) registerUsernameSuffix(cx *core.Scope, rc *registerController) cor
 				case usernameAvailBad:
 					return core.View{
 						TestID:  "register-username-unavailable",
-						Tooltip: a.tooltipFunc(rc.availErr.Get),
+						Tooltip: kit.Tooltip(rc.availErr.Get),
 						Children: []core.Node{
 							core.Icon{
 								SVG:   lucide.CircleAlert(),
@@ -553,7 +553,7 @@ func (a *App) registerUIAView(
 		titleFn = func() string { return locales.RegisterTokenTitle(cx) }
 		descFn = func() string { return locales.RegisterTokenDesc(cx, info.ServerName) }
 		actionFn = func() string { return locales.CommonContinue(cx) }
-		body = a.adwBoxedList(cx,
+		body = kit.BoxedList(cx,
 			withTestID(
 				a.adwEntryRowFunc(cx, func() string { return locales.RegisterTokenLabel(cx) }, nil, rc.token, false, submit),
 				"register-token-entry",
@@ -567,7 +567,7 @@ func (a *App) registerUIAView(
 			rows := make([]core.Node, 0, len(stage.Policies))
 			for _, pol := range stage.Policies {
 				policy := pol
-				rows = append(rows, a.adwActionRowFunc(
+				rows = append(rows, kit.ActionRow(
 					cx,
 					func() string {
 						doc := policy.DocFor(i18n.Language(cx))
@@ -577,7 +577,7 @@ func (a *App) registerUIAView(
 						return policy.ID
 					},
 					func() string { return policy.DocFor(i18n.Language(cx)).URL },
-					a.adwExternalLinkIcon(cx),
+					kit.ExternalLinkIcon(cx),
 					func() {
 						if u := policy.DocFor(i18n.Language(cx)).URL; u != "" {
 							cx.OpenURL(u, nil)
@@ -585,20 +585,20 @@ func (a *App) registerUIAView(
 					},
 				))
 			}
-			body = a.adwBoxedList(cx, rows...)
+			body = kit.BoxedList(cx, rows...)
 		}
 	default:
 		titleFn = func() string { return locales.RegisterBrowserStageTitle(cx) }
 		descFn = func() string { return locales.RegisterBrowserStageDesc(cx, info.ServerName) }
 		actionFn = func() string { return locales.CommonContinue(cx) }
 		fallbackURL := stage.FallbackURL
-		body = a.adwBoxedList(cx,
+		body = kit.BoxedList(cx,
 			withTestID(
-				a.adwActionRowFunc(
+				kit.ActionRow(
 					cx,
 					func() string { return locales.RegisterOpenVerification(cx) },
 					func() string { return locales.RegisterOpenVerificationDesc(cx) },
-					a.adwExternalLinkIcon(cx),
+					kit.ExternalLinkIcon(cx),
 					func() {
 						if fallbackURL != "" {
 							cx.OpenURL(fallbackURL, nil)

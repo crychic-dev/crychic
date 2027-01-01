@@ -56,7 +56,7 @@ func (a *App) sidebarTitleInset(cx *core.Scope) core.Edges {
 	if bar.Left == 0 || !a.isSpaceRailCollapsed() {
 		return core.Edges{}
 	}
-	if a.clampedLeftRoomWidth()+kit.Pt(cx, spaceRailWidth)-bar.Left < kit.Pt(cx, minLeftRoomWidth+adwIconButtonSize) {
+	if a.clampedLeftRoomWidth()+kit.Pt(cx, spaceRailWidth)-bar.Left < kit.Pt(cx, minLeftRoomWidth+kit.IconButtonSize) {
 		return core.Edges{Top: bar.Top}
 	}
 	return core.Edges{Left: bar.Left}

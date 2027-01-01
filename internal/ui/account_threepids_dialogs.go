@@ -48,7 +48,7 @@ func (a *App) openAddThreePIDDialog(initial identity.ThreePIDMedium) {
 				core.Show{
 					When: func() bool { return !sent() },
 					Then: func(cx *core.Scope) core.Node {
-						return a.adwBoxedList(cx,
+						return kit.BoxedList(cx,
 							a.adwEntryRowFunc(cx,
 								func() string {
 									if phone() {
@@ -83,7 +83,7 @@ func (a *App) openAddThreePIDDialog(initial identity.ThreePIDMedium) {
 				core.Show{
 					When: func() bool { return sent() && phone() && !codeAccepted.Get() },
 					Then: func(cx *core.Scope) core.Node {
-						return a.adwBoxedList(cx,
+						return kit.BoxedList(cx,
 							a.adwEntryRowFunc(cx, func() string { return locales.AccountCode(cx) }, nil, code, false, ctl.Submit))
 					},
 				},
@@ -254,7 +254,7 @@ func (a *App) openBindThreePIDDialog(initial identity.ThreePID) {
 				core.Show{
 					When: func() bool { return sent() && phone() && !codeAccepted.Get() },
 					Then: func(cx *core.Scope) core.Node {
-						return a.adwBoxedList(cx,
+						return kit.BoxedList(cx,
 							a.adwEntryRowFunc(cx, func() string { return locales.AccountCode(cx) }, nil, code, false, ctl.Submit))
 					},
 				},

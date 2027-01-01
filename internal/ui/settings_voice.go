@@ -79,7 +79,7 @@ func (s *settingsState) voicePage(cx *core.Scope) core.Node {
 	return core.View{
 		Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 20), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 20), Bottom: kit.Pt(cx, 20)}, Gap: kit.Pt(cx, 18)},
 		Children: []core.Node{
-			a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsVoiceDevices(cx) }, nil,
+			kit.PreferencesGroup(cx, func() string { return locales.SettingsVoiceDevices(cx) }, nil,
 				choosableRow(func() string { return locales.CallMicrophone(cx) }, "voice-input",
 					func(cx *core.Scope) []deviceOption { return inputOptions(cx, inputs.Get()) },
 					func() string { return prefs().InputDevice }, func(id string) {
@@ -91,7 +91,7 @@ func (s *settingsState) voicePage(cx *core.Scope) core.Node {
 					}),
 				s.micRecordingTestRow(cx),
 			),
-			a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsVoiceProcessing(cx) }, nil,
+			kit.PreferencesGroup(cx, func() string { return locales.SettingsVoiceProcessing(cx) }, nil,
 				a.lockableSwitch(cx, "calls.echo_cancellation", a.adwSwitchRowFunc(cx, func() string { return locales.SettingsVoiceEcho(cx) }, nil,
 					func() bool { return !prefs().NoEchoCancellation }, nil,
 					func(on bool) { update(func(p *config.CallPrefs) { p.NoEchoCancellation = !on }) }), func() string { return locales.SettingsVoiceEcho(cx) }),
@@ -108,7 +108,7 @@ func (s *settingsState) voicePage(cx *core.Scope) core.Node {
 			core.Show{
 				When: func() bool { return hardwareKeyboard(cx) },
 				Then: func(cx *core.Scope) core.Node {
-					return a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsVoiceInputMode(cx) }, nil,
+					return kit.PreferencesGroup(cx, func() string { return locales.SettingsVoiceInputMode(cx) }, nil,
 						core.View{
 							Children: []core.Node{
 								a.lockable(cx, "calls.push_to_talk", nil, activeToggleLabel(inputModes),
@@ -121,7 +121,7 @@ func (s *settingsState) voicePage(cx *core.Scope) core.Node {
 									When: func() bool { return prefs().PushToTalk },
 									Then: func(cx *core.Scope) core.Node {
 										return core.Group{
-											a.adwHairline(),
+											kit.Hairline(),
 											a.lockable(cx, "calls.push_to_talk_key", func() string { return locales.SettingsVoicePTTKey(cx) },
 												func() string { return a.pushToTalkKey() }, s.pushToTalkKeyRow(cx)),
 										}
@@ -132,7 +132,7 @@ func (s *settingsState) voicePage(cx *core.Scope) core.Node {
 					)
 				},
 			},
-			a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsCamera(cx) }, nil,
+			kit.PreferencesGroup(cx, func() string { return locales.SettingsCamera(cx) }, nil,
 				deviceRow(func() string { return locales.SettingsCameraDevice(cx) }, "camera-device",
 					func(cx *core.Scope) []deviceOption { return cameraOptions(cx, cameras.Get()) },
 					func() string { return prefs().CameraDevice }, func(id string) {
@@ -144,7 +144,7 @@ func (s *settingsState) voicePage(cx *core.Scope) core.Node {
 			core.Show{
 				When: func() bool { return screencapture.Supported(cx) },
 				Then: func(cx *core.Scope) core.Node {
-					return a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsScreenSharing(cx) }, nil,
+					return kit.PreferencesGroup(cx, func() string { return locales.SettingsScreenSharing(cx) }, nil,
 						s.videoSetting(cx, "calls.screen_height", locales.SettingsResolution, "p", func(p *config.CallPrefs) *int { return &p.ScreenHeight }),
 						s.videoSetting(cx, "calls.screen_fps", locales.SettingsFrameRate, " FPS", func(p *config.CallPrefs) *int { return &p.ScreenFPS }),
 						core.Show{
@@ -158,7 +158,7 @@ func (s *settingsState) voicePage(cx *core.Scope) core.Node {
 					)
 				},
 			},
-			a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsTabNotifications(cx) }, nil,
+			kit.PreferencesGroup(cx, func() string { return locales.SettingsTabNotifications(cx) }, nil,
 				a.lockableSwitch(cx, "calls.ringtone", a.adwSwitchRowFunc(cx, func() string { return locales.SettingsVoiceRingtone(cx) }, nil,
 					func() bool { return !prefs().SilentRingtone }, nil,
 					func(on bool) { update(func(p *config.CallPrefs) { p.SilentRingtone = !on }) }), func() string { return locales.SettingsVoiceRingtone(cx) }),
@@ -200,7 +200,7 @@ func (s *settingsState) pushToTalkKeyRow(cx *core.Scope) core.Node {
 			}
 		}
 	})
-	return a.adwActionRowFunc(cx, func() string { return locales.SettingsVoicePTTKey(cx) }, nil,
+	return kit.ActionRow(cx, func() string { return locales.SettingsVoicePTTKey(cx) }, nil,
 		a.adwCompactButton(cx, func() string {
 			if recording.Get() {
 				return locales.SettingsVoicePTTKeyPress(cx)

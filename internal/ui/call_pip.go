@@ -65,7 +65,7 @@ func fitCallPiP(view core.Bounds, fold foldLayout, cuts []core.Obstruction, keyb
 	}
 	ratio := min(1, w/width, h/height)
 	width, height = width*ratio, height*ratio
-	if max(width, height) < kit.ScalePt(3*adwIconButtonSize+12, factor) {
+	if max(width, height) < kit.ScalePt(3*kit.IconButtonSize+12, factor) {
 		return callPiPLayout{}
 	}
 	return callPiPLayout{
@@ -182,9 +182,9 @@ func (a *App) callPiPControls(cx *core.Scope, o *callStageOverlay, layout func()
 	fade := presenceMotionSpec{enterDur: kit.MotionQuick, exitDur: kit.MotionQuick}
 	return animatedPresence(cx, o.visible.Get, fade, func(cx *core.Scope, animated *core.AnimatedStyle) core.Node {
 		instance := a.activeCall.GetUntracked().InstanceID
-		back := a.adwIconButtonFunc(cx, lucide.Maximize2, func() string { return locales.CallReturn(cx) }, nil, a.callAction(cx, func() { a.returnToCall(instance) }))
+		back := kit.IconButton(cx, lucide.Maximize2, func() string { return locales.CallReturn(cx) }, nil, a.callAction(cx, func() { a.returnToCall(instance) }))
 		back.TestID = "call-pip-return"
-		hide := a.adwIconButtonFunc(cx, lucide.ChevronDown, func() string { return locales.CallPanelCollapse(cx) }, nil, a.callAction(cx, func() { a.presentation.inAppDismissed.Set(true) }))
+		hide := kit.IconButton(cx, lucide.ChevronDown, func() string { return locales.CallPanelCollapse(cx) }, nil, a.callAction(cx, func() { a.presentation.inAppDismissed.Set(true) }))
 		hide.TestID = "call-pip-hide"
 		bar := core.View{TestID: "call-pip-controls", InertFunc: func() bool { return !cx.Present() }, StyleFunc: func() core.Style {
 			st := a.floatingToolbarStyle(cx, a.mediaOverlaySurfaceStyle(kit.Pt(cx, 12)))

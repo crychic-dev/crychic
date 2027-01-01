@@ -103,16 +103,16 @@ func (a *App) deviceDetailsGroups(cx *core.Scope, dev matrix.OwnDeviceInfo) []co
 		a.adwEntrySaveSuffix("device-save-name", hasNameChanges, saving.Get, saveName),
 	)
 	rows := []core.Node{
-		a.adwMonoActionRowFunc(cx,
+		kit.MonoActionRow(cx,
 			func() string { return locales.DeviceSessionID(cx) },
 			func() string { return deviceID },
-			a.adwCopyButton(cx, func() string { return locales.DeviceCopySessionID(cx) }, func() {
+			kit.CopyButton(cx, func() string { return locales.DeviceCopySessionID(cx) }, func() {
 				cx.SetClipboard(deviceID)
 				a.showToast(locales.DeviceCopiedSessionID(cx))
 			}),
 			nil,
 		),
-		a.adwActionRowFunc(cx,
+		kit.ActionRow(cx,
 			func() string { return locales.DeviceVerification(cx) },
 			func() string {
 				trust := a.ownDeviceTrust(dev)
@@ -126,7 +126,7 @@ func (a *App) deviceDetailsGroups(cx *core.Scope, dev matrix.OwnDeviceInfo) []co
 		),
 	}
 	if !dev.LastSeen.IsZero() {
-		rows = append(rows, a.adwActionRowFunc(cx,
+		rows = append(rows, kit.ActionRow(cx,
 			func() string { return locales.DeviceLastActivity(cx) },
 			func() string { return locales.DateTimeFull(cx, dev.LastSeen.Local()) },
 			nil, nil,
@@ -134,15 +134,15 @@ func (a *App) deviceDetailsGroups(cx *core.Scope, dev matrix.OwnDeviceInfo) []co
 	}
 	if dev.LastSeenIP != "" {
 		ip := dev.LastSeenIP
-		rows = append(rows, a.adwMonoActionRowFunc(cx,
+		rows = append(rows, kit.MonoActionRow(cx,
 			func() string { return locales.DeviceLastIP(cx) },
 			func() string { return ip },
 			nil, nil,
 		))
 	}
 	groups := []core.Node{
-		a.adwPreferencesGroupFunc(cx, nil, nil, nameRow),
-		a.adwPreferencesGroupFunc(cx, nil, nil, rows...),
+		kit.PreferencesGroup(cx, nil, nil, nameRow),
+		kit.PreferencesGroup(cx, nil, nil, rows...),
 	}
 	var actions []core.Node
 	if canVerifyOwnDevice(dev) {
@@ -178,7 +178,7 @@ func (a *App) deviceDetailsGroups(cx *core.Scope, dev matrix.OwnDeviceInfo) []co
 }
 
 func (a *App) deviceShieldIcon(device matrix.OwnDeviceInfo) core.Node {
-	return adwRowTrailingIcon(a.chatRootScope(), core.Dynamic(func(*core.Scope) core.Node {
+	return kit.RowTrailingIcon(a.chatRootScope(), core.Dynamic(func(*core.Scope) core.Node {
 		verified := device.Verified
 		if device.IsCurrent && a.matrix != nil {
 			trust := a.ownDeviceTrust(device)

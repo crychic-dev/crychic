@@ -236,7 +236,7 @@ func (s *settingsState) micRecordingTestRow(cx *core.Scope) core.Node {
 			return core.Style{Width: core.Pt(kit.Pt(cx, micMeterWidth) * core.Points(fill)), Height: core.Pct(100), Background: a.roles().TextSecondary}
 		}}},
 	}
-	return a.adwActionRowFunc(cx, func() string { return locales.SettingsVoiceMicTest(cx) }, nil,
+	return kit.ActionRow(cx, func() string { return locales.SettingsVoiceMicTest(cx) }, nil,
 		core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 12)}, Children: []core.Node{
 			core.Show{When: testing.Get, Then: func(*core.Scope) core.Node { return meter }},
 			core.Show{When: func() bool { return recorded.Get() && !testing.Get() }, Then: func(*core.Scope) core.Node {

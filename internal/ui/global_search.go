@@ -366,7 +366,7 @@ func (a *App) globalSearchDialog(cx *core.Scope, onClosed func()) core.Node {
 					return core.Show{
 						When: func() bool { return !a.verticalBar.holdsBack() },
 						Then: func(cx *core.Scope) core.Node {
-							return a.adwBackButton(cx, func() string { return locales.CommonBack(cx) }, closeDialog)
+							return kit.BackButton(cx, func() string { return locales.CommonBack(cx) }, closeDialog)
 						},
 					}
 				},
@@ -390,7 +390,7 @@ func (a *App) globalSearchDialog(cx *core.Scope, onClosed func()) core.Node {
 		SearchSuffix: core.Show{
 			When: a.isMobileLayout,
 			Then: func(cx *core.Scope) core.Node {
-				return withTestID(a.adwIconButtonFunc(cx, lucide.Search, func() string { return locales.GlobalSearchTitle(cx) }, nil, func() {
+				return withTestID(kit.IconButton(cx, lucide.Search, func() string { return locales.GlobalSearchTitle(cx) }, nil, func() {
 					if hid := highlightedID.GetUntracked(); hid != "" {
 						onSelect(hid)
 						return
@@ -633,7 +633,7 @@ func (a *App) paletteContextBar(
 						}
 						return core.View{
 							TestID:  "global-search-block-" + item().key(),
-							Tooltip: a.tooltipFunc(func() string { return blockLabel(item()) }),
+							Tooltip: kit.Tooltip(func() string { return blockLabel(item()) }),
 							StyleFunc: func() core.Style {
 								bg := theme.ColorFill
 								bc := theme.ColorHairline

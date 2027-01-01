@@ -267,7 +267,7 @@ func (a *App) userAccountChip(cx *core.Scope) core.Node {
 		Tooltip: core.Show{
 			When: func() bool { return !isActive() },
 			Then: func(tcx *core.Scope) core.Node {
-				return a.tooltipFunc(func() string { return locales.AccountSwitch(tcx) })
+				return kit.Tooltip(func() string { return locales.AccountSwitch(tcx) })
 			},
 		},
 		StartingStyle: popoverEnterStyle(cx, motionFromBelow),
@@ -462,7 +462,7 @@ func (a *App) accountSwitcherRow(cx *core.Scope, item func() matrix.AccountSumma
 							core.View{
 								TestID:    "account-switcher-copy-id",
 								LabelFunc: func() string { return locales.SidebarCopyMatrixID(actCx) },
-								Tooltip:   a.tooltipFunc(func() string { return locales.SidebarCopyMatrixID(actCx) }),
+								Tooltip:   kit.Tooltip(func() string { return locales.SidebarCopyMatrixID(actCx) }),
 								OnPress: func(core.PressEvent) {
 									a.copyMatrixID(actCx, item().UserID)
 								},
@@ -564,7 +564,7 @@ func (a *App) lockedAccountRow(cx *core.Scope, item func() matrix.AccountSummary
 		}
 		return ""
 	}
-	remove := a.adwIconButtonFunc(cx, lucide.Trash, func() string { return locales.LockedAccountRemove(cx) + ", " + label() }, nil, func() {
+	remove := kit.IconButton(cx, lucide.Trash, func() string { return locales.LockedAccountRemove(cx) + ", " + label() }, nil, func() {
 		target := removeLockedTarget{ID: accountID, Label: label()}
 		if closePopover != nil {
 			closePopover()
@@ -714,7 +714,7 @@ func (a *App) lockedAccountsView(cx *core.Scope) core.Node {
 			return core.View{
 				Style: core.Style{Width: core.Pct(100), Gap: kit.Pt(cx, 8)},
 				Children: []core.Node{
-					a.adwBoxedList(cx,
+					kit.BoxedList(cx,
 						a.adwEntryRowFunc(cx, func() string { return locales.SettingsSecurityPassphraseField(cx) }, nil, pass, true, unlockPassphrase),
 					),
 					a.inlineError(errMsg),

@@ -69,7 +69,7 @@ func (s *settingsState) cameraPreview(cx *core.Scope) core.Node {
 	})
 	options := core.NewMemo(cx, a.cameraVideoOptions)
 	return core.View{Children: []core.Node{
-		a.adwActionRowFunc(cx, func() string { return locales.SettingsCameraPreview(cx) }, nil,
+		kit.ActionRow(cx, func() string { return locales.SettingsCameraPreview(cx) }, nil,
 			a.adwCompactButtonDisabled(cx, func() string {
 				if on.Get() {
 					return locales.SettingsCameraPreviewStop(cx)

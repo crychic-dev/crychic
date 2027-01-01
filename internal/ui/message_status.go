@@ -99,7 +99,7 @@ func (a *App) statusLineNode(cx *core.Scope, kind chatRowPoolKind, msgFn func() 
 			},
 		})
 	}
-	tip := a.tooltipFunc(func() string {
+	tip := kit.Tooltip(func() string {
 		cur := msgFn()
 		if cur == nil || cur.Timestamp.IsZero() {
 			return ""
@@ -477,7 +477,7 @@ func (a *App) statusMessageRow(cx *core.Scope, kind chatRowPoolKind, snapAt func
 }
 
 func (a *App) ignoredMessageRow(cx *core.Scope, snapAt func() chatRowSnapshot) core.Node {
-	tip := a.tooltipFunc(func() string {
+	tip := kit.Tooltip(func() string {
 		m := snapAt().Msg
 		if m == nil || m.Timestamp.IsZero() {
 			return ""

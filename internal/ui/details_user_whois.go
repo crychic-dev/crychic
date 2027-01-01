@@ -12,6 +12,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 // adminSessionsGroup lists the devices of another account on the user's
@@ -51,15 +52,15 @@ func (a *App) adminSessionsGroup(cx *core.Scope, userID id.UserID) core.Node {
 			list := *sessions.GetUntracked()
 			rows := make([]core.Node, 0, max(len(list), 1))
 			for _, ws := range list {
-				rows = append(rows, a.adwMonoActionRowFunc(cx,
+				rows = append(rows, kit.MonoActionRow(cx,
 					func() string { return string(ws.DeviceID) },
 					func() string { return whoisSessionSubtitle(cx, ws) },
 					nil, nil))
 			}
 			if len(rows) == 0 {
-				rows = append(rows, a.adwActionRowFunc(cx, func() string { return locales.DetailsAdminSessionsEmpty(cx) }, nil, nil, nil))
+				rows = append(rows, kit.ActionRow(cx, func() string { return locales.DetailsAdminSessionsEmpty(cx) }, nil, nil, nil))
 			}
-			return withTestID(a.adwPreferencesGroupFunc(cx, func() string { return locales.DetailsAdminSessions(cx) }, nil, rows...), "user-details-admin-sessions")
+			return withTestID(kit.PreferencesGroup(cx, func() string { return locales.DetailsAdminSessions(cx) }, nil, rows...), "user-details-admin-sessions")
 		},
 	}
 }

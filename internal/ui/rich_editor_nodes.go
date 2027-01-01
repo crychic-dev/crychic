@@ -58,7 +58,7 @@ func (a *App) richMathInlineNodeView(
 		}
 		return core.View{
 			TestID:  "rich-editor-math-inline",
-			Tooltip: a.tooltipFunc(func() string { return locales.InputMenuEditFormula(cx) }),
+			Tooltip: kit.Tooltip(func() string { return locales.InputMenuEditFormula(cx) }),
 			OnPress: func(core.PressEvent) {
 				if openMath != nil {
 					openMath(props.Pos(), false, texFn())
@@ -141,7 +141,7 @@ func (a *App) richMathBlockNodeView(
 		}
 		return core.View{
 			TestID:  "rich-editor-math-block",
-			Tooltip: a.tooltipFunc(func() string { return locales.InputMenuEditFormula(cx) }),
+			Tooltip: kit.Tooltip(func() string { return locales.InputMenuEditFormula(cx) }),
 			OnPress: func(core.PressEvent) {
 				if openMath != nil {
 					openMath(props.Pos(), true, texFn())
@@ -530,7 +530,7 @@ func (a *App) richCustomEmoteNodeView(textScale func() float32, lineHeight func(
 		}
 		return core.View{
 			TestID:  "rich-editor-emote",
-			Tooltip: a.tooltipFunc(shortcodeFn),
+			Tooltip: kit.Tooltip(shortcodeFn),
 			StyleFunc: func() core.Style {
 				p := a.roles()
 				edge := lineHeight()

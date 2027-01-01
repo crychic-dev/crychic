@@ -634,7 +634,7 @@ func (a *App) messageSelectionHeader(cx *core.Scope, width func() core.Points) c
 					Gap:        kit.Pt(cx, headerTitleGap),
 				},
 				Children: []core.Node{
-					a.adwIconButtonFunc(cx, lucide.X, func() string { return locales.MsgSelectCancel(cx) }, nil, a.clearMessageSelection),
+					kit.IconButton(cx, lucide.X, func() string { return locales.MsgSelectCancel(cx) }, nil, a.clearMessageSelection),
 					core.Text{
 						ContentFunc:           func() string { return locales.MsgSelectCount(cx, a.selectedMessageCount()) },
 						MaxLines:              1,
@@ -702,7 +702,7 @@ func (a *App) selectionHeaderButton(cx *core.Scope, action selectionAction, show
 		labeled := showLabel()
 		var tip core.Node
 		if !labeled {
-			tip = a.tooltipFunc(label)
+			tip = kit.Tooltip(label)
 		}
 		children := []core.Node{
 			core.Icon{
@@ -954,7 +954,7 @@ func (a *App) selectionButtons(cx *core.Scope, actions []selectionAction, shown 
 			},
 			items...,
 		)
-		menu.Tooltip = a.tooltipFunc(label)
+		menu.Tooltip = kit.Tooltip(label)
 		menu.Placement = core.PlaceTop
 		menu.StartingStyle = menuEnterStyle(cx, motionFromBelow)
 		buttons = append(buttons, menu)

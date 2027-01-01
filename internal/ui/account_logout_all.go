@@ -34,11 +34,11 @@ func (a *App) logoutAllGroup(cx *core.Scope) core.Node {
 	return core.Show{
 		When: func() bool { return a.accountVia().clientServer() },
 		Then: func(cx *core.Scope) core.Node {
-			return a.adwPreferencesGroupFunc(cx, nil, nil,
-				withTestID(a.adwActionRowFunc(cx,
+			return kit.PreferencesGroup(cx, nil, nil,
+				withTestID(kit.ActionRow(cx,
 					func() string { return locales.AccountLogoutAll(cx) },
 					func() string { return locales.AccountLogoutAllDesc(cx) },
-					a.adwChevronIcon(cx), a.openLogoutAllDialog), "account-logout-all"))
+					kit.ChevronIcon(cx), a.openLogoutAllDialog), "account-logout-all"))
 		},
 	}
 }

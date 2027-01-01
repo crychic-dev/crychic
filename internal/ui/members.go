@@ -129,7 +129,7 @@ func (a *App) memberListChildren(cx *core.Scope, inPopup bool) []core.Node {
 			return rid != "" && a.roomModerationCaps(rid).CanInvite
 		},
 		Then: func(cx *core.Scope) core.Node {
-			return a.adwIconButtonFunc(cx, lucide.UserPlus, func() string { return locales.MembersInviteUser(cx) }, nil, func() {
+			return kit.IconButton(cx, lucide.UserPlus, func() string { return locales.MembersInviteUser(cx) }, nil, func() {
 				a.openInviteDialog(a.selectedRoom.Get())
 			})
 		},

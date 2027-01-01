@@ -165,7 +165,7 @@ func (j *jumpDatePicker) content(testID string) core.Node {
 // jumpDateButton is the room header's jump-to-date button.
 func (a *App) jumpDateButton(cx *core.Scope, j *jumpDatePicker) core.Node {
 	p := a.jumpDatePopover(cx, j)
-	p.Tooltip = a.tooltipFunc(p.LabelFunc)
+	p.Tooltip = kit.Tooltip(p.LabelFunc)
 	p.StyleFunc = func() core.Style {
 		pal := a.roles()
 		bg := core.Transparent

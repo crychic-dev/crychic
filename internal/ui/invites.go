@@ -705,16 +705,16 @@ func (a *App) buildInviteListPopup(cx *core.Scope, dismiss func()) adwPopupSpec 
 						return core.View{
 							Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(actionsCx, 2)},
 							Children: []core.Node{
-								a.adwIconButtonFunc(actionsCx, lucide.Check, func() string { return locales.InviteAccept(rowCx) }, nil, func() {
+								kit.IconButton(actionsCx, lucide.Check, func() string { return locales.InviteAccept(rowCx) }, nil, func() {
 									run(item().RoomID, a.acceptInviteFunc())
 								}),
-								a.adwIconButtonFunc(actionsCx, lucide.X, func() string { return locales.InviteDecline(rowCx) }, nil, func() {
+								kit.IconButton(actionsCx, lucide.X, func() string { return locales.InviteDecline(rowCx) }, nil, func() {
 									run(item().RoomID, a.rejectInviteFunc())
 								}),
 								core.Show{
 									When: func() bool { return item().Inviter != "" },
 									Then: func(*core.Scope) core.Node {
-										return a.adwIconButtonFunc(actionsCx, lucide.UserX, func() string { return locales.InviteDeclineAndIgnore(rowCx) }, nil, func() {
+										return kit.IconButton(actionsCx, lucide.UserX, func() string { return locales.InviteDeclineAndIgnore(rowCx) }, nil, func() {
 											rid := item().RoomID
 											if rid == "" {
 												return
@@ -845,7 +845,7 @@ func (a *App) invitePane(cx *core.Scope, rid id.RoomID) core.Node {
 					core.Show{
 						When: func() bool { return a.isSinglePane() && !a.verticalBar.holdsBack() },
 						Then: func(cx *core.Scope) core.Node {
-							return a.adwBackButton(cx, func() string { return locales.InviteBackToRooms(cx) }, func() {
+							return kit.BackButton(cx, func() string { return locales.InviteBackToRooms(cx) }, func() {
 								a.closeInvitePreview()
 							})
 						},

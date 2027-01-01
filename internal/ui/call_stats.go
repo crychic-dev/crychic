@@ -300,7 +300,7 @@ func (a *App) callStatsButton(cx *core.Scope, placement core.Placement, align co
 		TestID:    testID,
 		Role:      core.RoleButton,
 		LabelFunc: label,
-		Tooltip:   a.tooltipFunc(tooltip),
+		Tooltip:   kit.Tooltip(tooltip),
 		StyleFunc: func() core.Style {
 			p := a.roles()
 			bg := core.Transparent
@@ -570,10 +570,10 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 	)
 
 	detailsRow := withTestID(
-		a.adwActionRowFunc(cx,
+		kit.ActionRow(cx,
 			func() string { return locales.CallStatsDetails(cx) },
 			nil,
-			adwRowTrailingIcon(cx, core.Icon{
+			kit.RowTrailingIcon(cx, core.Icon{
 				SVG:       lucide.ChevronRight(),
 				StyleFunc: func() core.Style { return core.Style{FontSize: kit.Pt(cx, 15), Color: p().TextSecondary} },
 			}),

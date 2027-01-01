@@ -27,7 +27,7 @@ func (a *App) threadSummaryRow(cx *core.Scope, threadAt func() *state.ThreadSumm
 			}
 			return core.View{
 				LabelFunc: func() string { return threadReplyCountText(cx, threadAt()) },
-				Tooltip:   a.tooltipFunc(func() string { return locales.ThreadOpen(cx) }),
+				Tooltip:   kit.Tooltip(func() string { return locales.ThreadOpen(cx) }),
 				OnPress: func(core.PressEvent) {
 					if m := msgAt(); m != nil {
 						a.openThread(m.RoomID, m.EventID)

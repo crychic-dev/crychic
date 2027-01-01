@@ -243,7 +243,7 @@ func (a *App) openGuestUpgradeDialog() {
 											ContentFunc: func() string { return locales.GuestUpgradeSubtitle(cx, string(a.ownUserID())) },
 											StyleFunc:   secondary,
 										},
-										a.adwBoxedList(cx,
+										kit.BoxedList(cx,
 											withTestID(
 												a.adwEntryRowFunc(cx, func() string { return locales.LoginPassword(cx) }, nil, password, true, submit),
 												"guest-upgrade-password",
@@ -276,7 +276,7 @@ func (a *App) openGuestUpgradeDialog() {
 							case matrix.AuthTypeRegistrationToken:
 								descFn = func() string { return locales.RegisterTokenDesc(cx, serverName()) }
 								actionFn = func() string { return locales.CommonContinue(cx) }
-								stageBody = a.adwBoxedList(cx,
+								stageBody = kit.BoxedList(cx,
 									withTestID(
 										a.adwEntryRowFunc(cx, func() string { return locales.RegisterTokenLabel(cx) }, nil, token, false, submit),
 										"guest-upgrade-token",
@@ -289,7 +289,7 @@ func (a *App) openGuestUpgradeDialog() {
 									rows := make([]core.Node, 0, len(stage.Policies))
 									for _, pol := range stage.Policies {
 										policy := pol
-										rows = append(rows, a.adwActionRowFunc(
+										rows = append(rows, kit.ActionRow(
 											cx,
 											func() string {
 												doc := policy.DocFor(i18n.Language(cx))
@@ -299,7 +299,7 @@ func (a *App) openGuestUpgradeDialog() {
 												return policy.ID
 											},
 											func() string { return policy.DocFor(i18n.Language(cx)).URL },
-											a.adwExternalLinkIcon(cx),
+											kit.ExternalLinkIcon(cx),
 											func() {
 												if u := policy.DocFor(i18n.Language(cx)).URL; u != "" {
 													cx.OpenURL(u, nil)
@@ -307,19 +307,19 @@ func (a *App) openGuestUpgradeDialog() {
 											},
 										))
 									}
-									stageBody = a.adwBoxedList(cx, rows...)
+									stageBody = kit.BoxedList(cx, rows...)
 								}
 							default:
 								descFn = func() string { return locales.RegisterBrowserStageDesc(cx, serverName()) }
 								actionFn = func() string { return locales.CommonContinue(cx) }
 								fallbackURL := stage.FallbackURL
-								stageBody = a.adwBoxedList(cx,
+								stageBody = kit.BoxedList(cx,
 									withTestID(
-										a.adwActionRowFunc(
+										kit.ActionRow(
 											cx,
 											func() string { return locales.RegisterOpenVerification(cx) },
 											func() string { return locales.RegisterOpenVerificationDesc(cx) },
-											a.adwExternalLinkIcon(cx),
+											kit.ExternalLinkIcon(cx),
 											func() {
 												if fallbackURL != "" {
 													cx.OpenURL(fallbackURL, nil)

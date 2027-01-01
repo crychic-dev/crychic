@@ -22,7 +22,7 @@ func (a *App) loginTokenEntry(cx *core.Scope, code *core.Signal[string], busy fu
 				ContentFunc: func() string { return locales.LoginTokenEntryDesc(cx) },
 				Style:       core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorTextSecondary, TextAlign: core.TextAlignCenter},
 			},
-			a.adwBoxedList(cx,
+			kit.BoxedList(cx,
 				withTestID(a.adwEntryRowFunc(cx, func() string { return locales.LoginTokenLabel(cx) }, nil, code, false, submit), "login-token-entry"),
 			),
 			core.View{

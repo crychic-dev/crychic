@@ -62,8 +62,8 @@ func accountEncryptionTrust(account state.AccountState) accountTrustLevel {
 }
 
 func (s *settingsState) securityStatusGroup(cx *core.Scope) core.Node {
-	return s.app.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsSecurityGroupStatus(cx) }, nil,
-		s.app.adwActionRowFunc(cx, func() string { return locales.SettingsSecurityMatrixEncryption(cx) }, func() string {
+	return kit.PreferencesGroup(cx, func() string { return locales.SettingsSecurityGroupStatus(cx) }, nil,
+		kit.ActionRow(cx, func() string { return locales.SettingsSecurityMatrixEncryption(cx) }, func() string {
 			account := s.accountSnapshot()
 			chain := account.TrustChain
 			switch {
@@ -76,7 +76,7 @@ func (s *settingsState) securityStatusGroup(cx *core.Scope) core.Node {
 			default:
 				return locales.SettingsSecurityPending(cx)
 			}
-		}, adwRowTrailingIcon(cx, core.Icon{
+		}, kit.RowTrailingIcon(cx, core.Icon{
 			SVG:   lucide.ChevronRight(),
 			Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 		}), func() { s.matrixEncryptionOpen.Set(true) }),
@@ -107,8 +107,8 @@ func (a *App) isMigratingEncryption() bool { return a.accounts != nil && a.accou
 
 func (s *settingsState) localProtectionGroup(cx *core.Scope) core.Node {
 	a := s.app
-	return a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsSecurityGroupDevice(cx) }, nil,
-		a.adwActionRowFunc(cx, func() string { return locales.SettingsSecurityLocalCredentials(cx) }, func() string {
+	return kit.PreferencesGroup(cx, func() string { return locales.SettingsSecurityGroupDevice(cx) }, nil,
+		kit.ActionRow(cx, func() string { return locales.SettingsSecurityLocalCredentials(cx) }, func() string {
 			a.observeService()
 			_ = a.accountRev.Get()
 			switch a.localCredentialProtection() {
@@ -126,7 +126,7 @@ func (s *settingsState) localProtectionGroup(cx *core.Scope) core.Node {
 			default:
 				return locales.SettingsSecurityPending(cx)
 			}
-		}, adwRowTrailingIcon(cx, core.Icon{
+		}, kit.RowTrailingIcon(cx, core.Icon{
 			SVG:   lucide.ChevronRight(),
 			Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 		}), func() { s.pushSubpage(subpageCredentialStorage) }),
@@ -347,7 +347,7 @@ func (a *App) openPassphraseVaultDialog(initial passphraseVaultActionKind) {
 					default:
 						return core.Group{}
 					}
-					return a.adwBoxedList(cx, fields...)
+					return kit.BoxedList(cx, fields...)
 				}),
 				status,
 			},
@@ -434,18 +434,18 @@ func (a *App) openPassphraseVaultDialog(initial passphraseVaultActionKind) {
 
 func (s *settingsState) roomKeysGroup(cx *core.Scope) core.Node {
 	chevron := func() core.Node {
-		return adwRowTrailingIcon(cx, core.Icon{
+		return kit.RowTrailingIcon(cx, core.Icon{
 			SVG:   lucide.ChevronRight(),
 			Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSubtle},
 		})
 	}
-	return s.app.adwPreferencesGroupFunc(cx,
+	return kit.PreferencesGroup(cx,
 		func() string { return locales.SettingsSecurityGroupRoomKeys(cx) },
 		func() string { return locales.SettingsSecurityRoomKeysDesc(cx) },
-		s.app.adwActionRowFunc(cx, func() string { return locales.SettingsSecurityExportKeys(cx) }, nil, chevron(), func() {
+		kit.ActionRow(cx, func() string { return locales.SettingsSecurityExportKeys(cx) }, nil, chevron(), func() {
 			s.app.openRoomKeysDialog(roomKeysAction{})
 		}),
-		s.app.adwActionRowFunc(cx, func() string { return locales.SettingsSecurityImportKeys(cx) }, nil, chevron(), s.pickRoomKeyFile),
+		kit.ActionRow(cx, func() string { return locales.SettingsSecurityImportKeys(cx) }, nil, chevron(), s.pickRoomKeyFile),
 	)
 }
 
@@ -596,7 +596,7 @@ func (a *App) openRoomKeysDialog(initial roomKeysAction) {
 							},
 							Style: core.Style{FontSize: kit.Pt(cx, 13.5), LineHeight: kit.Pt(cx, 20), Color: theme.ColorTextSecondary},
 						},
-						a.adwBoxedList(cx,
+						kit.BoxedList(cx,
 							a.adwEntryRowFunc(cx, func() string { return locales.RoomKeysPassphrase(cx) }, nil, pass, true, submit),
 							core.Show{
 								When: func() bool { return !isImport() },

@@ -278,7 +278,7 @@ func settingValueText(cx *core.Scope, st config.Setting, raw jsontext.Value) str
 // lockIcon marks a setting settings.json sets.
 func (a *App) lockIcon(cx *core.Scope) core.Node {
 	return core.View{
-		Tooltip:   a.tooltipFunc(func() string { return locales.SettingLocked(cx) }),
+		Tooltip:   kit.Tooltip(func() string { return locales.SettingLocked(cx) }),
 		LabelFunc: func() string { return locales.SettingLocked(cx) },
 		Children: []core.Node{core.Icon{
 			SVG:   lucide.Lock(),
@@ -294,7 +294,7 @@ func (a *App) lockedSettingRow(cx *core.Scope, title, value func() string) core.
 	if title == nil {
 		title, value = value, nil
 	}
-	return a.adwActionRowFunc(cx, title, value, adwRowTrailingIcon(cx, a.lockIcon(cx)), nil)
+	return kit.ActionRow(cx, title, value, kit.RowTrailingIcon(cx, a.lockIcon(cx)), nil)
 }
 
 // lockable shows row, or a locked row in its place while settings.json sets

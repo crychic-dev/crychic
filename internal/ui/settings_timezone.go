@@ -664,7 +664,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 		},
 	}
 
-	toggleBtn := s.app.adwIconButtonFunc(
+	toggleBtn := kit.IconButton(
 		cx,
 		lucide.ChevronDown,
 		func() string { return locales.SettingsTimeZoneBrowse(cx) },
@@ -752,7 +752,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 								When: func() bool { return s.timeZoneErr.Get() != "" },
 								Then: func(cx *core.Scope) core.Node {
 									return core.View{
-										Tooltip: s.app.tooltipFunc(s.timeZoneErr.Get),
+										Tooltip: kit.Tooltip(s.timeZoneErr.Get),
 										Style:   core.Style{FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)},
 										Children: []core.Node{
 											core.Text{
@@ -807,7 +807,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 					core.Show{
 						When: s.savingTimeZone.Get,
 						Then: func(cx *core.Scope) core.Node {
-							return adwRowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 15), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
+							return kit.RowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 15), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
 						},
 						Else: func(cx *core.Scope) core.Node {
 							return core.View{
@@ -824,7 +824,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 											return true
 										},
 										Then: func(cx *core.Scope) core.Node {
-											return s.app.adwIconButtonFunc(
+											return kit.IconButton(
 												cx,
 												lucide.LocateFixed,
 												func() string { return locales.SettingsUseSystemTimeZoneNamed(cx, sysTZ) },
@@ -836,7 +836,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 									core.Show{
 										When: func() bool { return strings.TrimSpace(s.timeZoneInput.Get()) != s.ownTimeZone() },
 										Then: func(cx *core.Scope) core.Node {
-											return s.app.adwIconButtonFunc(
+											return kit.IconButton(
 												cx,
 												lucide.Check,
 												func() string { return locales.SettingsSaveTimeZone(cx) },
@@ -848,7 +848,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 									core.Show{
 										When: func() bool { return s.ownTimeZone() != "" },
 										Then: func(cx *core.Scope) core.Node {
-											return s.app.adwIconButtonFunc(
+											return kit.IconButton(
 												cx,
 												lucide.X,
 												func() string { return locales.SettingsClearTimeZone(cx) },

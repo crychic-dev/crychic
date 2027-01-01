@@ -661,7 +661,7 @@ func (a *App) buildInlineAudioParts(cx *core.Scope, msgAt func() *state.Message,
 		TestID:    spec.speedTestID,
 		Role:      core.RoleButton,
 		LabelFunc: func() string { return locales.MediaPlaybackSpeed(cx) },
-		Tooltip:   a.tooltipFunc(func() string { return locales.MediaPlaybackSpeed(cx) }),
+		Tooltip:   kit.Tooltip(func() string { return locales.MediaPlaybackSpeed(cx) }),
 		OnPress:   func(core.PressEvent) { a.cycleAudioRate(msgAt()) },
 		StyleFunc: func() core.Style {
 			pr := a.roles()
@@ -858,7 +858,7 @@ func (a *App) voiceMessageCard(cx *core.Scope, msgAt func() *state.Message, tran
 				TestID:    "voice-message-transcribe",
 				Role:      core.RoleButton,
 				LabelFunc: label,
-				Tooltip:   a.tooltipFunc(label),
+				Tooltip:   kit.Tooltip(label),
 				OnPress:   func(core.PressEvent) { a.toggleMessageTranscription(btnCx, msgAt()) },
 				StyleFunc: func() core.Style {
 					pr := a.roles()
@@ -982,7 +982,7 @@ func (a *App) audioMessageCard(cx *core.Scope, msgAt func() *state.Message) core
 			}
 			return locales.AttachDownloadLabel(cx)
 		},
-		Tooltip: a.tooltipFunc(func() string {
+		Tooltip: kit.Tooltip(func() string {
 			if isSaved() {
 				return savedLabel()
 			}

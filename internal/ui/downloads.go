@@ -1064,7 +1064,7 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 					core.Show{
 						When: func() bool { return a.canPauseDownload(item()) },
 						Then: func(cx *core.Scope) core.Node {
-							return a.adwIconButtonFunc(cx, lucide.Pause, func() string { return locales.DlPause(cx) }, nil, func() {
+							return kit.IconButton(cx, lucide.Pause, func() string { return locales.DlPause(cx) }, nil, func() {
 								a.pauseDownload(item().key())
 							})
 						},
@@ -1072,7 +1072,7 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 					core.Show{
 						When: func() bool { return item().Status == downloadPaused },
 						Then: func(cx *core.Scope) core.Node {
-							return a.adwIconButtonFunc(cx, lucide.Play, func() string { return locales.DlResume(cx) }, nil, func() {
+							return kit.IconButton(cx, lucide.Play, func() string { return locales.DlResume(cx) }, nil, func() {
 								a.resumeDownload(item().key())
 							})
 						},
@@ -1080,7 +1080,7 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 					core.Show{
 						When: func() bool { return a.canRetryTransfer(item()) },
 						Then: func(cx *core.Scope) core.Node {
-							return a.adwIconButtonFunc(cx, lucide.RotateCw, func() string { return locales.CommonRetry(cx) }, nil, func() {
+							return kit.IconButton(cx, lucide.RotateCw, func() string { return locales.CommonRetry(cx) }, nil, func() {
 								a.retryTransfer(item().key())
 							})
 						},
@@ -1088,7 +1088,7 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 					core.Show{
 						When: func() bool { return a.canCancelTransfer(item()) },
 						Then: func(cx *core.Scope) core.Node {
-							return a.adwIconButtonFunc(cx, lucide.X, func() string { return locales.CommonCancel(cx) }, nil, func() {
+							return kit.IconButton(cx, lucide.X, func() string { return locales.CommonCancel(cx) }, nil, func() {
 								a.cancelTransfer(item().key())
 							})
 						},
@@ -1100,7 +1100,7 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 								core.Show{
 									When: func() bool { return item().Openable },
 									Then: func(cx *core.Scope) core.Node {
-										return a.adwIconButtonFunc(cx, lucide.ExternalLink, func() string { return locales.AttachOpenInAppLower(cx) }, nil, func() {
+										return kit.IconButton(cx, lucide.ExternalLink, func() string { return locales.AttachOpenInAppLower(cx) }, nil, func() {
 											a.openDownload(cx, item())
 										})
 									},
@@ -1108,12 +1108,12 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 								core.Show{
 									When: func() bool { return isMobilePlatform(cx) },
 									Then: func(cx *core.Scope) core.Node {
-										return a.adwIconButtonFunc(cx, lucide.Share2, func() string { return locales.DlShare(cx) }, nil, func() {
+										return kit.IconButton(cx, lucide.Share2, func() string { return locales.DlShare(cx) }, nil, func() {
 											a.shareDownload(cx, item())
 										})
 									},
 									Else: func(cx *core.Scope) core.Node {
-										return a.adwIconButtonFunc(cx, lucide.FolderOpen, func() string { return locales.DlShowInFolderLower(cx) }, nil, func() {
+										return kit.IconButton(cx, lucide.FolderOpen, func() string { return locales.DlShowInFolderLower(cx) }, nil, func() {
 											a.revealSavedFile(cx, item().Path)
 										})
 									},

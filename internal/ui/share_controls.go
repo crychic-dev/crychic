@@ -88,7 +88,7 @@ func (a *App) shareControls(cx *core.Scope, instance uint64, docked bool) core.N
 	if !docked {
 		cx.Effect(func() { a.window.SetFrame(desktop.WindowFrame{Width: kit.Pt(cx, 380), Height: kit.Pt(cx, 60)}) })
 	}
-	hide := a.adwIconButtonFunc(cx, lucide.X, func() string { return locales.CallHideShareBar(cx) }, nil, a.callAction(cx, func() { a.presentation.hideShare(a.window, instance) }))
+	hide := kit.IconButton(cx, lucide.X, func() string { return locales.CallHideShareBar(cx) }, nil, a.callAction(cx, func() { a.presentation.hideShare(a.window, instance) }))
 	hide.TestID = "share-controls-hide"
 	stopSharing := a.callAction(cx, a.stopSharing)
 	label := func() string { return locales.CallScreenShareStop(cx) }
@@ -106,7 +106,7 @@ func (a *App) shareControls(cx *core.Scope, instance uint64, docked bool) core.N
 		st.Gap, st.Padding = kit.Pt(cx, 6), core.All(kit.Pt(cx, 6))
 		return st
 	}, Children: []core.Node{
-		core.View{TestID: "share-controls-return", LabelFunc: func() string { return locales.CallReturn(cx) }, Tooltip: a.tooltipFunc(func() string { return locales.CallReturn(cx) }), OnPress: a.callReturnPress(cx),
+		core.View{TestID: "share-controls-return", LabelFunc: func() string { return locales.CallReturn(cx) }, Tooltip: kit.Tooltip(func() string { return locales.CallReturn(cx) }), OnPress: a.callReturnPress(cx),
 			Style: core.Style{Direction: core.Row, MinWidth: core.Pt(0), AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 6), Padding: kit.EdgesXY(kit.Pt(cx, 8), kit.Pt(cx, 6)), CornerRadius: kit.Pt(cx, 8), Cursor: core.CursorPointer, Hover: &core.Style{Background: theme.ColorHover}}, Children: []core.Node{
 				core.Icon{SVG: lucide.ScreenShare(), Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorText}},
 				core.Text{ContentFunc: func() string {

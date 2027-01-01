@@ -259,15 +259,15 @@ func (a *App) updateRow(cx *core.Scope) core.Node {
 			core.Dynamic(func(cx *core.Scope) core.Node {
 				switch a.update.phase.Get() {
 				case updater.PhaseDownloading:
-					return adwRowTrailingIcon(cx, a.updateProgressRing(cx))
+					return kit.RowTrailingIcon(cx, a.updateProgressRing(cx))
 				case updater.PhaseInstalling:
-					return adwRowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 16), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return a.roles().Accent }})
+					return kit.RowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 16), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return a.roles().Accent }})
 				case updater.PhaseIdle:
 					if u := a.update.offer.Get(); u != nil && (u.Size > 0 || u.Page != "") {
 						return a.adwCompactButton(cx, func() string { return locales.UpdateDownload(cx) }, adwButtonRegular, a.downloadUpdate)
 					}
 				}
-				return a.adwChevronIcon(cx)
+				return kit.ChevronIcon(cx)
 			}),
 		},
 	}, "downloads-update")
@@ -587,7 +587,7 @@ func (a *App) updateDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			core.Dynamic(func(cx *core.Scope) core.Node {
 				row := core.View{Style: core.Style{
 					Direction: core.Row, AlignItems: core.AlignCenter, JustifyContent: core.JustifyEnd,
-					Gap: kit.Pt(cx, adwControlGap), FlexGrow: 1, MinWidth: core.Pt(0), MinHeight: core.Pt(kit.Pt(cx, 34)),
+					Gap: kit.Pt(cx, kit.ControlGap), FlexGrow: 1, MinWidth: core.Pt(0), MinHeight: core.Pt(kit.Pt(cx, 34)),
 				}}
 				switch a.update.phase.Get() {
 				case updater.PhaseDownloading:

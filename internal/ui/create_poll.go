@@ -194,7 +194,7 @@ func (a *App) openCreatePollDialog(initial *createPollRequest) {
 						TestID:    "poll-remove-answer",
 						Role:      core.RoleButton,
 						LabelFunc: label,
-						Tooltip:   a.tooltipFunc(label),
+						Tooltip:   kit.Tooltip(label),
 						OnPress:   func(core.PressEvent) { removeAnswer(item().key) },
 						Style: core.Style{
 							Width:          core.Pt(kit.Pt(cx, 30)),
@@ -229,7 +229,7 @@ func (a *App) openCreatePollDialog(initial *createPollRequest) {
 				return core.View{
 					Children: []core.Node{
 						hairline(),
-						a.adwActionRowWithPrefixFunc(cx,
+						kit.PrefixedActionRow(cx,
 							core.Icon{
 								SVG:   lucide.Plus(),
 								Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorText},
@@ -259,7 +259,7 @@ func (a *App) openCreatePollDialog(initial *createPollRequest) {
 						core.View{
 							Style: core.Style{Direction: core.Column, Padding: core.All(kit.Pt(cx, 16)), Gap: kit.Pt(cx, 18)},
 							Children: []core.Node{
-								a.adwBoxedList(cx,
+								kit.BoxedList(cx,
 									a.adwEntryRowFunc(cx, func() string { return locales.PollQuestion(cx) }, nil, question, false, func() {}),
 								),
 								core.View{
@@ -278,7 +278,7 @@ func (a *App) openCreatePollDialog(initial *createPollRequest) {
 										},
 									},
 								},
-								a.adwBoxedList(cx,
+								kit.BoxedList(cx,
 									a.adwSwitchRowFunc(cx,
 										func() string { return locales.PollShowResults(cx) },
 										func() string { return locales.PollShowResultsDesc(cx) },

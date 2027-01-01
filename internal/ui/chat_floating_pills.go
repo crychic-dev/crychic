@@ -320,7 +320,7 @@ func (a *App) chatNewMessagesPill(cx *core.Scope, isFocused func() bool, unread 
 					TestID:      "chat-jump-back-pill",
 					InertFunc:   func() bool { return !backCx.Present() },
 					LabelFunc:   backTooltip,
-					Tooltip:     a.tooltipFunc(backTooltip),
+					Tooltip:     kit.Tooltip(backTooltip),
 					OnPress:     func(core.PressEvent) { a.chatView.JumpBack() },
 					OnLongPress: func(core.PressEvent) {},
 					StyleFunc: func() core.Style {
@@ -357,7 +357,7 @@ func (a *App) chatNewMessagesPill(cx *core.Scope, isFocused func() bool, unread 
 					TestID:    "chat-mentions-pill",
 					InertFunc: func() bool { return !mentionCx.Present() },
 					LabelFunc: mentionTooltip,
-					Tooltip:   a.tooltipFunc(mentionTooltip),
+					Tooltip:   kit.Tooltip(mentionTooltip),
 					OnPress: func(core.PressEvent) {
 						if rid := a.selectedRoom.Get(); rid != "" {
 							a.jumpToNextUnreadMention(rid, unread().mentions)
@@ -431,7 +431,7 @@ func (a *App) chatNewMessagesPill(cx *core.Scope, isFocused func() bool, unread 
 					TestID:    "chat-new-messages-pill",
 					InertFunc: func() bool { return !bottomCx.Present() },
 					LabelFunc: bottomLabel,
-					Tooltip:   a.tooltipFunc(bottomLabel),
+					Tooltip:   kit.Tooltip(bottomLabel),
 					OnPress: func(core.PressEvent) {
 						if rid := a.selectedRoom.Get(); rid != "" {
 							a.prof.Record(uiprof.ActorUser, "user.click_new_messages_pill", string(rid), map[string]any{

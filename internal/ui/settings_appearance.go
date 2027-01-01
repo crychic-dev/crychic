@@ -43,7 +43,7 @@ func (s *settingsState) interfacePage(cx *core.Scope) core.Node {
 	return core.View{
 		Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 20), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 20), Bottom: kit.Pt(cx, 20)}, Gap: kit.Pt(cx, 18)},
 		Children: []core.Node{
-			s.app.adwPreferencesGroupFunc(cx, func() string { return locales.AppearanceMode(cx) }, nil,
+			kit.PreferencesGroup(cx, func() string { return locales.AppearanceMode(cx) }, nil,
 				s.app.lockable(cx, "appearance.style", nil, activeToggleLabel(styleOptions),
 					core.View{
 						Style:    core.Style{Padding: kit.EdgesXY(kit.Pt(cx, 14), kit.Pt(cx, 12))},
@@ -55,7 +55,7 @@ func (s *settingsState) interfacePage(cx *core.Scope) core.Node {
 			s.schemeSection(cx),
 			s.accentSection(cx),
 			s.fontsSection(cx),
-			s.app.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsChat(cx) }, nil,
+			kit.PreferencesGroup(cx, func() string { return locales.SettingsChat(cx) }, nil,
 				s.chatScaleRow(cx, "chat.text_scale", "settings-chat-text-scale", func() string { return locales.SettingsChatTextScale(cx) },
 					config.MinChatTextScale, config.MaxChatTextScale, config.ChatTextScaleStep,
 					s.app.chatTextScalePct, s.app.setChatTextScale),
@@ -72,7 +72,7 @@ func (s *settingsState) interfacePage(cx *core.Scope) core.Node {
 					},
 					s.app.chatMessageGroupGapVal, s.app.setChatMessageGroupGap),
 			),
-			s.app.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsSidebar(cx) }, nil,
+			kit.PreferencesGroup(cx, func() string { return locales.SettingsSidebar(cx) }, nil,
 				s.app.lockableSwitch(cx, "accounts.background_unread_badge", withTestID(
 					s.app.adwSwitchRowFunc(
 						cx,
@@ -129,7 +129,7 @@ func (s *settingsState) interfaceScaleSection(cx *core.Scope) core.Node {
 			},
 		},
 	}
-	return a.adwPreferencesGroupFunc(cx, title, nil,
+	return kit.PreferencesGroup(cx, title, nil,
 		a.lockable(cx, "appearance.interface_scale", nil, value,
 			a.adwDropdownMenu(core.Style{Width: core.Pct(100)}, core.AlignEnd, title, "settings-interface-scale", trigger, items...),
 		),
@@ -252,7 +252,7 @@ func (s *settingsState) generalPage(cx *core.Scope) core.Node {
 	return core.View{
 		Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 20), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 20), Bottom: kit.Pt(cx, 20)}, Gap: kit.Pt(cx, 18)},
 		Children: []core.Node{
-			s.app.adwPreferencesGroupFunc(cx, func() string { return locales.Language(cx) }, nil,
+			kit.PreferencesGroup(cx, func() string { return locales.Language(cx) }, nil,
 				s.app.lockable(cx, "appearance.language", nil,
 					func() string { return s.app.languageDisplayName(cx, s.app.language.Get()) },
 					s.app.adwDropdownMenu(
@@ -265,11 +265,11 @@ func (s *settingsState) generalPage(cx *core.Scope) core.Node {
 					),
 				),
 				withTestID(
-					s.app.adwActionRowFunc(
+					kit.ActionRow(
 						cx,
 						func() string { return locales.TranslationTitle(cx) },
 						func() string { return s.translationSummary(cx) },
-						adwRowTrailingIcon(cx, core.Icon{
+						kit.RowTrailingIcon(cx, core.Icon{
 							SVG:   lucide.ChevronRight(),
 							Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 						}),
@@ -278,11 +278,11 @@ func (s *settingsState) generalPage(cx *core.Scope) core.Node {
 					"settings-translation-row",
 				),
 				withTestID(
-					s.app.adwActionRowFunc(
+					kit.ActionRow(
 						cx,
 						func() string { return locales.TranscriptionTitle(cx) },
 						func() string { return s.transcriptionSummary(cx) },
-						adwRowTrailingIcon(cx, core.Icon{
+						kit.RowTrailingIcon(cx, core.Icon{
 							SVG:   lucide.ChevronRight(),
 							Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 						}),
@@ -291,7 +291,7 @@ func (s *settingsState) generalPage(cx *core.Scope) core.Node {
 					"settings-transcription-row",
 				),
 			),
-			s.app.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsGroupChat(cx) }, nil,
+			kit.PreferencesGroup(cx, func() string { return locales.SettingsGroupChat(cx) }, nil,
 				s.app.lockable(cx, "chat.send_key", sendKeyTitle, sendKeyValue,
 					core.Dynamic(func(cx *core.Scope) core.Node {
 						return withTestID(s.app.adwInlineToggleRow(cx, sendKeyTitle, sendKeyOptions()), "settings-send-key")
@@ -453,7 +453,7 @@ func (s *settingsState) searchServersGroup(cx *core.Scope) core.Node {
 				servers := serverList.Get()
 				var rows []core.Node
 				if home := homeServer(); home != "" {
-					rows = append(rows, a.adwActionRowFunc(
+					rows = append(rows, kit.ActionRow(
 						grpCx,
 						func() string { return home },
 						func() string { return locales.SettingsSearchServersDefault(grpCx) },
@@ -463,11 +463,11 @@ func (s *settingsState) searchServersGroup(cx *core.Scope) core.Node {
 				}
 				for _, srv := range servers {
 					host := srv
-					rows = append(rows, a.adwActionRowFunc(
+					rows = append(rows, kit.ActionRow(
 						grpCx,
 						func() string { return host },
 						nil,
-						a.adwIconButtonFunc(grpCx, lucide.Trash, func() string { return locales.GlobalSearchRemoveServer(grpCx, host) }, nil, func() {
+						kit.IconButton(grpCx, lucide.Trash, func() string { return locales.GlobalSearchRemoveServer(grpCx, host) }, nil, func() {
 							removeServer(host)
 						}),
 						nil,
@@ -486,7 +486,7 @@ func (s *settingsState) searchServersGroup(cx *core.Scope) core.Node {
 						"settings-search-server-input",
 					))
 				}
-				return a.adwPreferencesGroupFunc(grpCx, func() string { return locales.SettingsSearchServers(grpCx) }, nil, rows...)
+				return kit.PreferencesGroup(grpCx, func() string { return locales.SettingsSearchServers(grpCx) }, nil, rows...)
 			}),
 			a.inlineError(errMsg),
 		},
@@ -514,11 +514,11 @@ func (s *settingsState) chatSliderRow(
 	set func(int),
 ) core.Node {
 	a := s.app
-	reset := a.adwIconButtonFunc(cx, lucide.RotateCcw, resetLabel, nil, func() { set(def) })
+	reset := kit.IconButton(cx, lucide.RotateCcw, resetLabel, nil, func() { set(def) })
 	reset.TestID = id + "-reset"
 	reset.Role = core.RoleButton
 	reset.Disabled = func() bool { return value() == def }
-	return a.lockable(cx, key, title, func() string { return format(float64(value())) }, a.settingsAnchor(cx, title, core.View{
+	return a.lockable(cx, key, title, func() string { return format(float64(value())) }, kit.Anchor(cx, title, core.View{
 		Style: core.Style{Padding: kit.EdgesXY(kit.Pt(cx, 14), kit.Pt(cx, 8))},
 		Children: []core.Node{
 			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 6)}, Children: []core.Node{

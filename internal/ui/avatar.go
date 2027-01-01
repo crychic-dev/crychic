@@ -117,7 +117,7 @@ func (a *App) adwAvatarBadge(
 	tooltip func() string,
 ) core.Node {
 	return core.View{
-		Tooltip: a.tooltipFunc(tooltip),
+		Tooltip: kit.Tooltip(tooltip),
 		StyleFunc: func() core.Style {
 			return core.Style{
 				Position:     core.Absolute,
@@ -169,7 +169,7 @@ func (a *App) adwAvatarWithPresence(
 	return core.View{
 		Tooltip: core.Show{
 			When: func() bool { return statusMsg() != "" },
-			Then: func(cx *core.Scope) core.Node { return a.tooltipFunc(statusMsg) },
+			Then: func(cx *core.Scope) core.Node { return kit.Tooltip(statusMsg) },
 		},
 		Style: core.Style{
 			Width:      core.Pt(size),

@@ -92,7 +92,7 @@ func (a *App) timelineOrderBanner(cx *core.Scope) core.Node {
 				}
 				return reloading.Get(a.roomOpKey(rid))
 			}
-			dismissBtn := a.adwIconButtonFunc(cx, lucide.X, func() string { return locales.ChatTimelineOrderDismiss(cx) }, nil, func() {
+			dismissBtn := kit.IconButton(cx, lucide.X, func() string { return locales.ChatTimelineOrderDismiss(cx) }, nil, func() {
 				if rid := a.selectedRoom.Get(); rid != "" {
 					a.dismissedTimelineOrder.Set(a.roomOpKey(rid), true)
 				}

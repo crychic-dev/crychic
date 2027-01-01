@@ -9,6 +9,7 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 
 	"crychic/internal/locales"
+	"crychic/internal/ui/kit"
 )
 
 // A call surface reads the call account without mounting a conversation,
@@ -74,14 +75,14 @@ func (a *App) callWindowButtons(cx *core.Scope) core.Node {
 	}
 	instance := a.activeCall.GetUntracked().InstanceID
 	if a.role != callWindow {
-		btn := a.adwIconButtonFunc(cx, lucide.ExternalLink, func() string { return locales.CallDetach(cx) }, nil,
+		btn := kit.IconButton(cx, lucide.ExternalLink, func() string { return locales.CallDetach(cx) }, nil,
 			a.callAction(cx, func() { a.presentation.detach(instance) }))
 		btn.TestID = "call-stage-detach"
 		return btn
 	}
 	var keep core.Node
 	if desktop.CanSetWindowLevel(cx) {
-		btn := a.adwIconButtonFunc(cx, lucide.Pin, func() string { return locales.RoomKeepOnTop(cx) }, a.floating.Get, a.callAction(cx, func() {
+		btn := kit.IconButton(cx, lucide.Pin, func() string { return locales.RoomKeepOnTop(cx) }, a.floating.Get, a.callAction(cx, func() {
 			on := !a.floating.GetUntracked()
 			level := desktop.WindowLevelNormal
 			if on {
@@ -93,7 +94,7 @@ func (a *App) callWindowButtons(cx *core.Scope) core.Node {
 		btn.TestID = "call-window-keep-on-top"
 		keep = btn
 	}
-	dock := a.adwIconButtonFunc(cx, lucide.PanelBottomClose, func() string { return locales.CallDock(cx) }, nil, a.callAction(cx, func() {
+	dock := kit.IconButton(cx, lucide.PanelBottomClose, func() string { return locales.CallDock(cx) }, nil, a.callAction(cx, func() {
 		if a.routeCallRoom(instance) {
 			a.presentation.detached.Set(nil)
 			a.window.Close()

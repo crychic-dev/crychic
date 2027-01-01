@@ -272,7 +272,7 @@ func (a *App) buildKnockRequestsPopup(cx *core.Scope, currentRoom func() id.Room
 							})
 						}
 
-						children := []core.Node{a.adwBoxedList(cx, rows...)}
+						children := []core.Node{kit.BoxedList(cx, rows...)}
 						if caps.CanInvite {
 							children = append(children, a.inviteHistoryHint(func() id.RoomID { return rid }, func() string { return locales.ModKnockHistoryShared(cx) }))
 						}

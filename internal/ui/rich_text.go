@@ -135,7 +135,7 @@ func (a *App) richTextView(cx *core.Scope, opts richTextViewOptions) core.Node {
 			return a.linkCustomSpan(cx, c, opts.MsgAt, hoveredLink)
 		},
 		SpoilerTooltip: func(reason string) core.Node {
-			return a.tooltipFunc(func() string { return reason })
+			return kit.Tooltip(func() string { return reason })
 		},
 		Selectable:        true,
 		OnTextSelection:   opts.OnTextSelection,

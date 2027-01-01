@@ -597,7 +597,7 @@ func (a *App) messageLocation(cx *core.Scope, row *messageRowContent, mediaWidth
 	}
 	card := core.View{
 		LabelFunc: func() string { return locales.MsgLocationOpenMapLabel(cx, title()) },
-		Tooltip:   a.tooltipFunc(func() string { return locales.MsgLocationOpenMap(cx) }),
+		Tooltip:   kit.Tooltip(func() string { return locales.MsgLocationOpenMap(cx) }),
 		OnPress:   func(core.PressEvent) { openMap() },
 		StyleFunc: func() core.Style {
 			return core.Style{
@@ -769,7 +769,7 @@ func (a *App) messageNotice(cx *core.Scope, row *messageRowContent) core.Node {
 							return core.View{
 								TestID:    "server-notice-contact",
 								LabelFunc: func() string { return locales.MsgServerNoticeContactAdmin(cx) },
-								Tooltip:   a.tooltipFunc(func() string { return formatLinkHoverTooltip(locales.For(cx), serverNoticeContact()) }),
+								Tooltip:   kit.Tooltip(func() string { return formatLinkHoverTooltip(locales.For(cx), serverNoticeContact()) }),
 								OnPress: func(core.PressEvent) {
 									if u := serverNoticeContact(); u != "" {
 										cx.OpenURL(u, nil)

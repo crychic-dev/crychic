@@ -10,6 +10,7 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 
 	"crychic/internal/locales"
+	"crychic/internal/ui/kit"
 )
 
 // verticalBar is the strip down one side of an iPhone Duo that holds the
@@ -116,7 +117,7 @@ func (a *App) barBackButton(cx *core.Scope, label func() string, back func()) co
 	return core.View{
 		TestID:      "vertical-bar-back",
 		LabelFunc:   label,
-		Tooltip:     a.tooltipFunc(label),
+		Tooltip:     kit.Tooltip(label),
 		OnPress:     func(core.PressEvent) { back() },
 		OnPressDown: func(core.PressEvent) { held.Set(true) },
 		OnPressUp:   func(core.PressEvent) { held.Set(false) },

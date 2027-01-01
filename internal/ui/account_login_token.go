@@ -43,11 +43,11 @@ func (a *App) loginTokenGroup(cx *core.Scope) core.Node {
 	return core.Show{
 		When: a.canGetLoginToken,
 		Then: func(cx *core.Scope) core.Node {
-			return a.adwPreferencesGroupFunc(cx, nil, nil,
-				withTestID(a.adwActionRowFunc(cx,
+			return kit.PreferencesGroup(cx, nil, nil,
+				withTestID(kit.ActionRow(cx,
 					func() string { return locales.LoginTokenAction(cx) },
 					func() string { return locales.LoginTokenActionDesc(cx) },
-					a.adwChevronIcon(cx), a.openLoginTokenDialog), "devices-login-token"))
+					kit.ChevronIcon(cx), a.openLoginTokenDialog), "devices-login-token"))
 		},
 	}
 }
@@ -171,7 +171,7 @@ func (a *App) openLoginTokenDialog() {
 							core.Show{
 								When: func() bool { return !expired() },
 								Then: func(cx *core.Scope) core.Node {
-									return a.adwCopyButton(cx, func() string { return locales.LoginTokenCopy(cx) }, func() {
+									return kit.CopyButton(cx, func() string { return locales.LoginTokenCopy(cx) }, func() {
 										cx.SetClipboard(code())
 										a.showToast(locales.LoginTokenCopied(cx))
 									})

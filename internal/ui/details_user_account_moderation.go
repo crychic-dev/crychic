@@ -12,6 +12,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 // accountModerationBackend locks and suspends accounts as a server
@@ -85,7 +86,7 @@ func (a *App) accountModerationGroup(cx *core.Scope, userID id.UserID) core.Node
 	return core.Show{
 		When: func() bool { return status.Get().allowed },
 		Then: func(cx *core.Scope) core.Node {
-			return a.adwPreferencesGroupFunc(cx, func() string { return locales.DetailsServerAdmin(cx) }, nil,
+			return kit.PreferencesGroup(cx, func() string { return locales.DetailsServerAdmin(cx) }, nil,
 				withTestID(a.adwSwitchRowFunc(cx,
 					func() string { return locales.DetailsLockAccount(cx) },
 					func() string { return locales.DetailsLockAccountDesc(cx) },

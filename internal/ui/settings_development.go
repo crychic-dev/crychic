@@ -89,7 +89,7 @@ func (s *settingsState) developmentPage(pageCx *core.Scope) core.Node {
 		return row
 	}
 	children := []core.Node{
-		s.app.adwPreferencesGroupFunc(pageCx, func() string { return locales.SettingsDevGroupTools(pageCx) }, nil,
+		kit.PreferencesGroup(pageCx, func() string { return locales.SettingsDevGroupTools(pageCx) }, nil,
 			s.app.lockable(pageCx, "developer.properties",
 				func() string { return locales.SettingsDevShowProperties(pageCx) },
 				func() string { return s.app.settingText(pageCx, "developer.properties") },
@@ -102,28 +102,28 @@ func (s *settingsState) developmentPage(pageCx *core.Scope) core.Node {
 					s.app.setShowProperties,
 				),
 			),
-			withTestID(s.app.adwActionRowFunc(
+			withTestID(kit.ActionRow(
 				pageCx,
 				func() string { return locales.SettingsDevAccountData(pageCx) },
 				func() string { return locales.SettingsDevAccountDataDesc(pageCx) },
-				adwRowTrailingIcon(pageCx, core.Icon{
+				kit.RowTrailingIcon(pageCx, core.Icon{
 					SVG:   lucide.ChevronRight(),
 					Style: core.Style{FontSize: kit.Pt(pageCx, 15), Color: theme.ColorTextSecondary},
 				}),
 				func() { s.app.openAccountDataSource() },
 			), "settings-dev-account-data"),
-			withTestID(s.app.adwActionRowFunc(
+			withTestID(kit.ActionRow(
 				pageCx,
 				func() string { return locales.SettingsDevAccessToken(pageCx) },
 				func() string { return locales.SettingsDevAccessTokenDesc(pageCx) },
-				adwRowTrailingIcon(pageCx, core.Icon{
+				kit.RowTrailingIcon(pageCx, core.Icon{
 					SVG:   lucide.Copy(),
 					Style: core.Style{FontSize: kit.Pt(pageCx, 15), Color: theme.ColorTextSecondary},
 				}),
 				func() { s.app.copyAccessToken(s.cx) },
 			), "settings-dev-access-token"),
 		),
-		s.app.adwPreferencesGroupFunc(pageCx, func() string { return locales.SettingsAboutGroupDiagnostics(pageCx) }, nil,
+		kit.PreferencesGroup(pageCx, func() string { return locales.SettingsAboutGroupDiagnostics(pageCx) }, nil,
 			s.app.adwSettingComboRow(pageCx, "developer.log_level",
 				func() string { return locales.SettingsDevLogLevel(pageCx) },
 				func() string { return s.app.logLevel.Get().String() },
@@ -131,7 +131,7 @@ func (s *settingsState) developmentPage(pageCx *core.Scope) core.Node {
 				"settings-log-level",
 				levelItems...,
 			),
-			desktopRow(s.app.adwActionRowFunc(
+			desktopRow(kit.ActionRow(
 				pageCx,
 				func() string {
 					if s.app.diagnosticState.Get() == diagnosticOff {
@@ -151,10 +151,10 @@ func (s *settingsState) developmentPage(pageCx *core.Scope) core.Node {
 				core.Show{
 					When: func() bool { return s.app.diagnosticState.Get() == diagnosticLeaving },
 					Then: func(pageCx *core.Scope) core.Node {
-						return adwRowTrailingIcon(pageCx, nsui.Spinner{Size: kit.Pt(pageCx, 15), LineWidth: kit.Pt(pageCx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
+						return kit.RowTrailingIcon(pageCx, nsui.Spinner{Size: kit.Pt(pageCx, 15), LineWidth: kit.Pt(pageCx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
 					},
 					Else: func(pageCx *core.Scope) core.Node {
-						return adwRowTrailingIcon(pageCx, core.Icon{
+						return kit.RowTrailingIcon(pageCx, core.Icon{
 							SVG:   lucide.RotateCw(),
 							Style: core.Style{FontSize: kit.Pt(pageCx, 15), Color: theme.ColorTextSecondary},
 						})
@@ -168,28 +168,28 @@ func (s *settingsState) developmentPage(pageCx *core.Scope) core.Node {
 					s.app.restartInNormalMode(s.cx)
 				},
 			)),
-			s.app.adwActionRowFunc(
+			kit.ActionRow(
 				pageCx,
 				func() string { return locales.SettingsAboutCopyEnvironment(pageCx) },
 				func() string { return locales.SettingsAboutCopyEnvironmentDesc(pageCx) },
-				adwRowTrailingIcon(pageCx, core.Icon{
+				kit.RowTrailingIcon(pageCx, core.Icon{
 					SVG:   lucide.Copy(),
 					Style: core.Style{FontSize: kit.Pt(pageCx, 15), Color: theme.ColorTextSecondary},
 				}),
 				func() { s.app.copyEnvironmentInfo(s.cx) },
 			),
 			s.mediaFormatsRow(pageCx),
-			s.app.adwActionRowFunc(
+			kit.ActionRow(
 				pageCx,
 				func() string { return locales.SettingsAboutExportDiagnostics(pageCx) },
 				func() string { return locales.SettingsAboutExportDiagnosticsDesc(pageCx) },
 				core.Show{
 					When: s.app.diagnosticsExporting.Get,
 					Then: func(pageCx *core.Scope) core.Node {
-						return adwRowTrailingIcon(pageCx, nsui.Spinner{Size: kit.Pt(pageCx, 15), LineWidth: kit.Pt(pageCx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
+						return kit.RowTrailingIcon(pageCx, nsui.Spinner{Size: kit.Pt(pageCx, 15), LineWidth: kit.Pt(pageCx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
 					},
 					Else: func(pageCx *core.Scope) core.Node {
-						return adwRowTrailingIcon(pageCx, core.Icon{
+						return kit.RowTrailingIcon(pageCx, core.Icon{
 							SVG:   lucide.ChevronRight(),
 							Style: core.Style{FontSize: kit.Pt(pageCx, 15), Color: theme.ColorTextSecondary},
 						})
@@ -197,11 +197,11 @@ func (s *settingsState) developmentPage(pageCx *core.Scope) core.Node {
 				},
 				func() { s.app.exportDiagnostics(s.cx, nil) },
 			),
-			desktopRow(s.app.adwActionRowFunc(
+			desktopRow(kit.ActionRow(
 				pageCx,
 				func() string { return locales.SettingsAboutOpenLogs(pageCx) },
 				func() string { return locales.SettingsAboutOpenLogsDesc(pageCx) },
-				adwRowTrailingIcon(pageCx, core.Icon{
+				kit.RowTrailingIcon(pageCx, core.Icon{
 					SVG:   lucide.FolderOpen(),
 					Style: core.Style{FontSize: kit.Pt(pageCx, 15), Color: theme.ColorTextSecondary},
 				}),
@@ -307,7 +307,7 @@ func (s *settingsState) simulationGroup(cx *core.Scope) core.Node {
 			s.app.setNetFault(netfault.Config{Connection: s.app.netFault.Get().Connection, Server: serverSimChoices[i]})
 		},
 	)
-	return s.app.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsDevGroupSimulation(cx) }, nil,
+	return kit.PreferencesGroup(cx, func() string { return locales.SettingsDevGroupSimulation(cx) }, nil,
 		s.app.adwComboRowFunc(cx,
 			func() string { return locales.SettingsDevSimConnection(cx) },
 			func() string { return connectionSimLabel(cx, s.app.netFault.Get().Connection) },
@@ -518,7 +518,7 @@ func (s *settingsState) mediaMemoryGroup(cx *core.Scope) core.Node {
 		return memoryLimitForcesMediaCache(s.app.memoryLimitEnabled.Get(), s.app.memoryLimitMB.Get())
 	}
 	mon := newMemoryMonitor(cx, s.app)
-	return s.app.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsDevGroupMediaMemory(cx) }, nil,
+	return kit.PreferencesGroup(cx, func() string { return locales.SettingsDevGroupMediaMemory(cx) }, nil,
 		s.memoryOverviewRow(cx, mon),
 		s.memoryDetailsRow(cx, mon),
 		s.app.lockableSwitch(cx, "developer.memory.idle_reclaim", s.app.adwSwitchRowFunc(

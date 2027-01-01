@@ -54,7 +54,7 @@ func (a *App) serverNoticeBanner(cx *core.Scope) core.Node {
 			Children: []core.Node{
 				core.View{
 					LabelFunc: func() string { return locales.ChatJumpToServerNotice(cx) },
-					Tooltip:   a.tooltipFunc(func() string { return locales.ChatJumpToServerNotice(cx) }),
+					Tooltip:   kit.Tooltip(func() string { return locales.ChatJumpToServerNotice(cx) }),
 					OnPress: func(core.PressEvent) {
 						if eid := item().EventID; eid != "" {
 							a.jumpToMessage(a.selectedRoom.Get(), eid)
@@ -105,7 +105,7 @@ func (a *App) serverNoticeBanner(cx *core.Scope) core.Node {
 						return core.View{
 							TestID:    "server-notice-banner-contact",
 							LabelFunc: func() string { return locales.MsgServerNoticeContactAdmin(cx) },
-							Tooltip:   a.tooltipFunc(func() string { return formatLinkHoverTooltip(locales.For(cx), contact()) }),
+							Tooltip:   kit.Tooltip(func() string { return formatLinkHoverTooltip(locales.For(cx), contact()) }),
 							OnPress: func(core.PressEvent) {
 								if u := contact(); u != "" {
 									cx.OpenURL(u, nil)

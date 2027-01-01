@@ -165,7 +165,7 @@ func (a *App) audioDockInfo(cx *core.Scope, titleSize, roomSize core.Points) cor
 		TestID:    "audio-dock-open",
 		Role:      core.RoleButton,
 		LabelFunc: label,
-		Tooltip:   a.tooltipFunc(label),
+		Tooltip:   kit.Tooltip(label),
 		OnPress:   func(core.PressEvent) { a.openPlayingAudio() },
 		Style: core.Style{
 			FlexGrow: 1, MinWidth: core.Pt(0), Gap: 1,
@@ -196,7 +196,7 @@ func (a *App) audioDockInfo(cx *core.Scope, titleSize, roomSize core.Points) cor
 }
 
 func (a *App) audioDockStopButton(cx *core.Scope) core.Node {
-	btn := a.adwIconButtonFunc(cx,
+	btn := kit.IconButton(cx,
 		func() *core.SVG { return lucide.X() },
 		func() string { return locales.AudioDockStop(cx) },
 		nil,

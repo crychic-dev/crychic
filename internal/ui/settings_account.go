@@ -40,9 +40,9 @@ func (s *settingsState) accountPage(cx *core.Scope) core.Node {
 			return core.View{
 				Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 20), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 20), Bottom: kit.Pt(cx, 20)}, Gap: kit.Pt(cx, 18)},
 				Children: []core.Node{
-					a.adwPreferencesGroupFunc(cx, nil, nil,
+					kit.PreferencesGroup(cx, nil, nil,
 						withTestID(
-							a.adwActionRowFunc(
+							kit.ActionRow(
 								cx,
 								func() string { return locales.GuestUpgradeTitle(cx) },
 								func() string { return locales.GuestAccountRowSubtitle(cx) },
@@ -52,11 +52,11 @@ func (s *settingsState) accountPage(cx *core.Scope) core.Node {
 							"settings-guest-upgrade-row",
 						),
 						withTestID(
-							a.adwActionRowFunc(
+							kit.ActionRow(
 								cx,
 								func() string { return locales.SettingsTabServer(cx) },
 								func() string { return s.accountSnapshot().UserID.Homeserver() },
-								adwRowTrailingIcon(cx, core.Icon{
+								kit.RowTrailingIcon(cx, core.Icon{
 									SVG:   lucide.ChevronRight(),
 									Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 								}),
@@ -93,9 +93,9 @@ func (s *settingsState) accountPage(cx *core.Scope) core.Node {
 							}
 						},
 					},
-					a.adwPreferencesGroupFunc(cx, nil, nil,
+					kit.PreferencesGroup(cx, nil, nil,
 						withTestID(
-							a.adwActionRowFunc(
+							kit.ActionRow(
 								cx,
 								func() string { return locales.SettingsTabDevices(cx) },
 								func() string {
@@ -104,7 +104,7 @@ func (s *settingsState) accountPage(cx *core.Scope) core.Node {
 									}
 									return ""
 								},
-								adwRowTrailingIcon(cx, core.Icon{
+								kit.RowTrailingIcon(cx, core.Icon{
 									SVG:   lucide.ChevronRight(),
 									Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 								}),
@@ -113,11 +113,11 @@ func (s *settingsState) accountPage(cx *core.Scope) core.Node {
 							"settings-devices-row",
 						),
 						withTestID(
-							a.adwActionRowFunc(
+							kit.ActionRow(
 								cx,
 								func() string { return locales.SettingsTabServer(cx) },
 								func() string { return s.accountSnapshot().UserID.Homeserver() },
-								adwRowTrailingIcon(cx, core.Icon{
+								kit.RowTrailingIcon(cx, core.Icon{
 									SVG:   lucide.ChevronRight(),
 									Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 								}),

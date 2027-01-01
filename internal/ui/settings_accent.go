@@ -86,7 +86,7 @@ func (s *settingsState) accentSection(cx *core.Scope) core.Node {
 		}
 		return accentLabel(cx, accent)
 	}
-	return a.adwPreferencesGroupFunc(cx, func() string { return locales.AppearanceAccent(cx) }, nil,
+	return kit.PreferencesGroup(cx, func() string { return locales.AppearanceAccent(cx) }, nil,
 		a.lockable(cx, "appearance.accent", nil, shown, core.View{
 			Style: core.Style{
 				Direction:  core.Row,
@@ -109,7 +109,7 @@ func (s *settingsState) accentSwatch(cx *core.Scope, choice config.AccentChoice,
 		Role:      core.RoleRadio,
 		Checked:   chosen,
 		LabelFunc: label,
-		Tooltip:   a.tooltipFunc(label),
+		Tooltip:   kit.Tooltip(label),
 		OnPress:   func(core.PressEvent) { a.setAccentColor(choice) },
 		StyleFunc: func() core.Style {
 			return core.Style{
@@ -165,7 +165,7 @@ func (s *settingsState) customAccentSwatch(cx *core.Scope, accentOf func(config.
 		Margin:        kit.Pt(cx, 8),
 		LabelFunc:     label,
 		TestID:        "accent-custom",
-		Tooltip:       a.tooltipFunc(label),
+		Tooltip:       kit.Tooltip(label),
 		StartingStyle: popoverEnterStyle(cx, motionFromAbove),
 		EndingStyle:   popoverExitStyle(),
 		PopupStyleFunc: func() core.Style {

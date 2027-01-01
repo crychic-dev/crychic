@@ -115,7 +115,7 @@ func (a *App) unignoreUser(cx *core.Scope, uid id.UserID) {
 // ignoreActionRow is the Ignore / Unignore row in user details.
 func (a *App) ignoreActionRow(cx *core.Scope, uid id.UserID) core.Node {
 	ignored := func() bool { return a.isUserIgnored(uid) }
-	return a.adwActionRowFunc(
+	return kit.ActionRow(
 		cx,
 		func() string {
 			if ignored() {
@@ -124,7 +124,7 @@ func (a *App) ignoreActionRow(cx *core.Scope, uid id.UserID) core.Node {
 			return locales.UserIgnore(cx)
 		},
 		nil,
-		adwRowTrailingIcon(cx, core.Show{
+		kit.RowTrailingIcon(cx, core.Show{
 			When: func() bool { return a.unignoringUser.Get() == uid },
 			Then: func(cx *core.Scope) core.Node {
 				return nsui.Spinner{Size: kit.Pt(cx, 14), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return a.roles().Accent }}
@@ -184,12 +184,12 @@ func (a *App) ignoredUsersGroup(cx *core.Scope) core.Node {
 		}
 		rows := []core.Node{a.lockable(cx, "privacy.ignored_messages", func() string { return locales.SettingsPrivacyIgnoredMessages(cx) }, activeToggleLabel(ignoredOptions), a.adwTitledToggleRow(cx, func() string { return locales.SettingsPrivacyIgnoredMessages(cx) }, ignoredOptions))}
 		if len(users) == 0 {
-			rows = append(rows, a.adwActionRowFunc(cx, func() string { return locales.SettingsPrivacyNoIgnored(cx) }, nil, nil, nil))
+			rows = append(rows, kit.ActionRow(cx, func() string { return locales.SettingsPrivacyNoIgnored(cx) }, nil, nil, nil))
 		}
 		for _, uid := range users {
 			rows = append(rows, a.ignoredUserRow(cx, uid))
 		}
-		return a.adwPreferencesGroupFunc(cx, title, nil, rows...)
+		return kit.PreferencesGroup(cx, title, nil, rows...)
 	})
 }
 
@@ -212,7 +212,7 @@ func (a *App) ignoredUserRow(cx *core.Scope, uid id.UserID) core.Node {
 	if name != string(uid) {
 		subtitle = func() string { return string(uid) }
 	}
-	return a.adwActionRowWithPrefixFunc(
+	return kit.PrefixedActionRow(
 		cx,
 		a.adwAvatar(cx,
 			func() id.ContentURIString { return mxc },

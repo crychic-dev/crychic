@@ -29,18 +29,18 @@ func (a *App) hasRecoveryKey() bool {
 // recoveryGroup is the Recovery group of the Security settings.
 func (s *settingsState) recoveryGroup(cx *core.Scope) core.Node {
 	hasKey := core.NewMemo(cx, s.app.hasRecoveryKey)
-	return s.app.adwPreferencesGroupFunc(cx,
+	return kit.PreferencesGroup(cx,
 		func() string { return locales.SettingsSecurityGroupRecovery(cx) },
 		func() string { return locales.SettingsSecurityRecoveryDesc(cx) },
-		s.app.adwActionRowFunc(cx, func() string {
+		kit.ActionRow(cx, func() string {
 			if hasKey.Get() {
 				return locales.SettingsSecurityChangeRecoveryKey(cx)
 			}
 			return locales.SettingsSecuritySetUpRecoveryKey(cx)
-		}, nil, s.app.adwChevronIcon(cx), func() {
+		}, nil, kit.ChevronIcon(cx), func() {
 			s.app.openRecoveryDialog(recoveryActionChange)
 		}),
-		s.app.adwActionRowFunc(cx, func() string { return locales.SettingsSecurityResetEncryption(cx) }, nil, s.app.adwChevronIcon(cx), func() {
+		kit.ActionRow(cx, func() string { return locales.SettingsSecurityResetEncryption(cx) }, nil, kit.ChevronIcon(cx), func() {
 			s.app.openRecoveryDialog(recoveryActionReset)
 		}),
 	)

@@ -183,7 +183,7 @@ func (a *App) identityServerGroup(cx *core.Scope) core.Node {
 				var rows []core.Node
 				if cfg.Mode == state.IdentityServerConfigured && cfg.BaseURL != "" {
 					baseURL := cfg.BaseURL
-					rows = append(rows, a.adwMonoActionRowFunc(
+					rows = append(rows, kit.MonoActionRow(
 						cx,
 						func() string { return locales.AccountIdentityConnectedLabel(cx) },
 						func() string { return baseURL },
@@ -203,7 +203,7 @@ func (a *App) identityServerGroup(cx *core.Scope) core.Node {
 				} else {
 					if cfg.SuggestedURL != "" {
 						suggested := cfg.SuggestedURL
-						rows = append(rows, a.adwMonoActionRowFunc(
+						rows = append(rows, kit.MonoActionRow(
 							cx,
 							func() string { return locales.AccountIdentitySuggested(cx) },
 							func() string { return suggested },
@@ -222,11 +222,11 @@ func (a *App) identityServerGroup(cx *core.Scope) core.Node {
 						))
 					}
 					rows = append(rows, withTestID(
-						a.adwActionRowFunc(
+						kit.ActionRow(
 							cx,
 							func() string { return locales.AccountIdentityConnectTitle(cx) },
 							nil,
-							a.adwChevronIcon(cx),
+							kit.ChevronIcon(cx),
 							func() {
 								st.err.Set("")
 								a.openIdentityConnectDialog()
@@ -235,7 +235,7 @@ func (a *App) identityServerGroup(cx *core.Scope) core.Node {
 						"identity-server-open-connect",
 					))
 				}
-				return a.adwPreferencesGroupFunc(
+				return kit.PreferencesGroup(
 					cx,
 					func() string { return locales.AccountGroupIdentityServer(cx) },
 					func() string { return locales.AccountIdentityServerDesc(cx) },
@@ -282,7 +282,7 @@ func (a *App) openIdentityConnectDialog() {
 							ContentFunc: func() string { return locales.AccountIdentityServerDesc(cx) },
 							Style:       core.Style{FontSize: a.uiPt(13), Color: theme.ColorTextMuted},
 						},
-						a.adwBoxedList(cx,
+						kit.BoxedList(cx,
 							withTestID(
 								a.adwEntryRowFunc(
 									cx,
@@ -337,11 +337,11 @@ func (a *App) presentIdentityTermsDialog(initial identityTermsPrompt) {
 							name = p.ID
 						}
 						policyURL := p.URL
-						rows = append(rows, a.adwMonoActionRowFunc(
+						rows = append(rows, kit.MonoActionRow(
 							cx,
 							func() string { return name },
 							func() string { return policyURL },
-							a.adwExternalLinkIcon(cx),
+							kit.ExternalLinkIcon(cx),
 							func() { cx.OpenURL(policyURL, nil) },
 						))
 					}
@@ -352,7 +352,7 @@ func (a *App) presentIdentityTermsDialog(initial identityTermsPrompt) {
 								ContentFunc: func() string { return locales.IdentityTermsDesc(cx, prompt.ServerURL) },
 								Style:       core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorTextMuted},
 							},
-							a.adwBoxedList(cx, rows...),
+							kit.BoxedList(cx, rows...),
 						},
 					}
 				}),

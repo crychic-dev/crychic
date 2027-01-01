@@ -86,7 +86,7 @@ func TestAdwStandaloneColors(t *testing.T) {
 	nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		a := &App{rootCx: cx}
 		roles := kit.Roles(cx)
-		button := a.adwIconButtonFunc(cx, lucide.Copy, nil, nil, nil)
+		button := kit.IconButton(cx, lucide.Copy, nil, nil, nil)
 		row := a.adwContextMenuSplitRow(cx, lucide.Copy, nil, false, nil, lucide.Plus, nil, false, nil).(core.View)
 		secondary := row.Children[2].(base.MenuItem).Children[0].(core.Icon)
 		sw := a.adwSwitch(cx, nil, nil, nil, nil).(base.Switch)
@@ -109,11 +109,11 @@ func TestAdwToolbarKeyboardFocus(t *testing.T) {
 		t.Run(string(os), func(t *testing.T) {
 			app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 				a := &App{rootCx: cx}
-				copyButton := a.adwIconButtonFunc(cx, lucide.Copy, func() string { return "Copy" }, nil, func() {})
+				copyButton := kit.IconButton(cx, lucide.Copy, func() string { return "Copy" }, nil, func() {})
 				return core.Group{
 					copyButton,
 					a.adwDropdownMenu(core.Style{}, core.AlignEnd, func() string { return "Options" }, "options",
-						a.adwIconButtonFunc(cx, lucide.Settings, nil, nil, nil),
+						kit.IconButton(cx, lucide.Settings, nil, nil, nil),
 						a.adwContextMenuItemFunc(nil, func() string { return "Open" }, func() {}),
 					),
 					a.adwCloseButton(cx, func() {}),
@@ -171,7 +171,7 @@ func TestAdwColorsFollowInstalledTheme(t *testing.T) {
 	a := &App{rootCx: cx}
 	roles := kit.Roles(cx)
 	cx.SetTheme(theme.Theme(roles, roles))
-	button := a.adwIconButtonFunc(cx, lucide.Copy, nil, nil, nil)
+	button := kit.IconButton(cx, lucide.Copy, nil, nil, nil)
 	popup := a.adwMenuPopupStyle()
 
 	roles.TextSecondary, roles.Shadow = core.RGB(0x123456), core.Transparent
