@@ -411,6 +411,43 @@ func TestComposerBubbleMenuTapToggleStoredMarksAndModeSwitch(t *testing.T) {
 	}
 }
 
+func TestComposerBubbleMenuStaysWhileComposing(t *testing.T) {
+	st := state.NewStore()
+	rid := id.RoomID("!composer:example.org")
+	st.WithLock(func(s *state.Store) {
+		s.Account.LoggedIn = true
+		s.Account.Verified = true
+		s.Account.UserID = "@alice:example.org"
+		s.Rooms[rid] = &state.Room{ID: rid, Name: "General"}
+	})
+	prefs := config.NewPrefsStore(nil, config.DefaultPreferences())
+	a := NewApp(config.Dirs{}, prefs, st)
+	a.SetInitialRoom(rid)
+
+	env := core.Environment{Locale: "en-US", OS: core.OSMacOS, Idiom: core.IdiomDesktop, HardwareKeyboard: true}
+	app := nsgotest.Start(t, a.Root, nsgotest.Size(1100, 760), nsgotest.Environment(env))
+	app.Settle()
+	app.Press(composerEditorTextbox)
+	app.Settle()
+	app.Press(composerEditorTextbox)
+	app.Settle()
+	app.Find("id:rich-editor-bubble-toolbar")
+
+	app.Compose(composerEditorTextbox, "ni")
+	app.Settle()
+	if !app.Exists("id:rich-editor-bubble-toolbar") {
+		t.Fatal("bubble menu hid while the input method composes")
+	}
+	app.Commit(composerEditorTextbox, "你")
+	app.Settle()
+	if !app.Exists("id:rich-editor-bubble-toolbar") {
+		t.Fatal("bubble menu hid after the composition committed")
+	}
+	if got := a.composer.markdown(); got != "你" {
+		t.Fatalf("draft = %q, want 你", got)
+	}
+}
+
 func TestComposerEscapeClosesSuggestionsBeforeReply(t *testing.T) {
 	st := state.NewStore()
 	rid := id.RoomID("!escape:example.org")

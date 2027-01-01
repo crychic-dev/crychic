@@ -583,7 +583,7 @@ func (a *App) richEditor(cx *core.Scope, opts richEditorOptions) core.Node {
 		toolbar = opts.Toolbar(formatMenu(false))
 	}
 	bubbleContent := func() core.Node {
-		if composing.Get() || linkPopoverOpen.Get() || mathPopover.Get() != nil || emojiPopoverOpen.Get() || contextMenuOpen.Get() {
+		if linkPopoverOpen.Get() || mathPopover.Get() != nil || emojiPopoverOpen.Get() || contextMenuOpen.Get() {
 			return nil
 		}
 		if opts.BubbleMenuSuppressed != nil && opts.BubbleMenuSuppressed() {
