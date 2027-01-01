@@ -50,6 +50,8 @@ func (t *scopeTimer) Cancel() {
 
 func (t *scopeTimer) Active() bool { return t.stop != nil }
 
+func (t *scopeTimer) OwnedBy(cx *core.Scope) bool { return t.cx == cx }
+
 // newDelayedFlag follows active, delaying only the change to true.
 func newDelayedFlag(cx *core.Scope, delay time.Duration, active func() bool) *core.Signal[bool] {
 	visible := core.NewSignal(cx, false)

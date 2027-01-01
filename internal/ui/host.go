@@ -639,7 +639,7 @@ func (a *App) toastWithLimit(msg string, limit matrix.UserLimit) {
 		if a.toastTimer != nil {
 			a.toastTimer.Cancel()
 		}
-		if a.toastTimer == nil || a.toastTimer.cx != cx {
+		if a.toastTimer == nil || !a.toastTimer.OwnedBy(cx) {
 			a.toastTimer = newScopeTimer(cx)
 		}
 		a.toastLimit.Set(limit)
@@ -664,7 +664,7 @@ func (a *App) highlightMessage(eventID id.EventID) {
 	if cx == nil {
 		return
 	}
-	if a.highlightTimer == nil || a.highlightTimer.cx != cx {
+	if a.highlightTimer == nil || !a.highlightTimer.OwnedBy(cx) {
 		a.highlightTimer = newScopeTimer(cx)
 	}
 	a.highlightTimer.After(1800*time.Millisecond, func() { a.highlightedEvent.Set("") })
