@@ -28,6 +28,7 @@ import (
 	"crychic/internal/mediacodec"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 type uploadStatus int
@@ -108,7 +109,7 @@ func (a *App) uploadTransfer(u pendingUpload) downloadItem {
 func uploadFailureText(cx *core.Scope, err error) string {
 	var tooLarge *media.UploadTooLargeError
 	if errors.As(err, &tooLarge) {
-		return locales.UploadTooLarge(cx, formatByteSize(tooLarge.Limit))
+		return locales.UploadTooLarge(cx, format.ByteSize(tooLarge.Limit))
 	}
 	return locales.UploadFailed(cx)
 }
@@ -131,14 +132,14 @@ func uploadTransferSubtitle(cx *core.Scope, it downloadItem) string {
 	switch it.Status {
 	case downloadActive:
 		if it.UploadPhase == media.UploadUploading && it.Total > 0 && it.Downloaded > 0 {
-			return locales.DlProgress(cx, formatByteSize(it.Downloaded), formatByteSize(it.Total), fmt.Sprintf("%.0f", it.progressPct()))
+			return locales.DlProgress(cx, format.ByteSize(it.Downloaded), format.ByteSize(it.Total), fmt.Sprintf("%.0f", it.progressPct()))
 		}
 		return uploadPhaseText(cx, it.UploadPhase)
 	case downloadFailed:
 		return uploadFailureText(cx, it.UploadErr)
 	default:
 		if it.Total > 0 {
-			return locales.DlUploadedWithSize(cx, formatByteSize(it.Total))
+			return locales.DlUploadedWithSize(cx, format.ByteSize(it.Total))
 		}
 		return locales.DlUploaded(cx)
 	}
@@ -947,7 +948,7 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 										return uploadFailureText(cx, u.Err)
 									default:
 										if u.Size > 0 {
-											return locales.UploadReadyWithSize(cx, formatByteSize(u.Size))
+											return locales.UploadReadyWithSize(cx, format.ByteSize(u.Size))
 										}
 										return locales.UploadReady(cx)
 									}

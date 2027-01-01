@@ -19,6 +19,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 // verificationMemo tracks the active store's interactive verification.
@@ -242,7 +243,7 @@ func (a *App) verificationPanelFor(cx *core.Scope, svcFn func() *matrix.Service,
 		}),
 		showPhase(state.VerificationCancelled, func(cx *core.Scope) core.Node {
 			return a.verificationStep(cx, func() string { return locales.VerifyCancelledTitle(cx) }, headingSize,
-				func() string { return formatVerificationCancelReason(locales.For(cx), verification.Get().CancelKind) },
+				func() string { return format.VerificationCancelReason(locales.For(cx), verification.Get().CancelKind) },
 				nil,
 				a.adwPillButton(cx, dismissLabel, adwButtonRegular, dismiss),
 			)
@@ -339,7 +340,7 @@ func (a *App) sasView(cx *core.Scope, verification *core.Memo[state.Verification
 			Children: []core.Node{
 				core.Text{ContentFunc: text, Style: core.Style{FontSize: uiPt(36)}},
 				core.Text{
-					ContentFunc: func() string { return formatSASEmojiName(locales.For(cx), item().description) },
+					ContentFunc: func() string { return format.SASEmojiName(locales.For(cx), item().description) },
 					MaxLines:    2,
 					Style:       core.Style{FontSize: uiPt(12), Color: theme.ColorTextMuted, TextAlign: core.TextAlignCenter},
 				},
@@ -547,7 +548,7 @@ func (a *App) verificationRequestRow(cx *core.Scope, row core.View, eventID id.E
 				svc := a.matrix
 				go func() {
 					if err := svc.Trust().OpenRequest(context.Background(), eventID); err != nil {
-						cx.Post(func() { a.showErrorToast(err, formatMatrixError(locales.For(cx), err)) })
+						cx.Post(func() { a.showErrorToast(err, format.MatrixError(locales.For(cx), err)) })
 					}
 				}()
 			})

@@ -19,6 +19,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 // composerSuggestItem represents a single entry in the reusable composer
@@ -55,7 +56,7 @@ func (a *App) slashSuggestItems(cx *core.Scope, roomID id.RoomID, query string) 
 func builtinSlashSuggestItems(cx *core.Scope, q string) (prefix, other []composerSuggestItem) {
 	msgs := locales.For(cx)
 	for _, cmd := range matrix.SlashCommands {
-		usage, desc := formatSlashCommandMeta(msgs, cmd.Name)
+		usage, desc := format.SlashCommandMeta(msgs, cmd.Name)
 		ins := "/" + cmd.Name
 		if cmd.TakesArgs {
 			ins += " "
@@ -80,11 +81,11 @@ func builtinSlashSuggestItems(cx *core.Scope, q string) (prefix, other []compose
 		}
 	}
 	for _, cmd := range matrix.GomuksCommands() {
-		desc := formatGomuksCommandDesc(msgs, cmd)
+		desc := format.GomuksCommandDesc(msgs, cmd)
 		item := composerSuggestItem{
 			ID:          "cmd:" + cmd.Command,
 			Label:       "/" + cmd.Command,
-			Usage:       botCommandUsage(cmd),
+			Usage:       format.BotCommandUsage(cmd),
 			Description: desc,
 			Insert:      botCommandInsert(cmd, false),
 			Icon:        lucide.Terminal,

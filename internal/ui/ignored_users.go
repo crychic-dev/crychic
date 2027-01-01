@@ -17,6 +17,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 func (a *App) isUserIgnored(uid id.UserID) bool {
@@ -64,7 +65,7 @@ func (a *App) openIgnoreUserConfirm(uid id.UserID) {
 					SpansFunc: func() []core.Span {
 						u := ctl.Target()
 						msgs := locales.For(cx)
-						return userWithIDSpans(msgs, msgs.UserIgnoreBody, u, a.userDisplayName(u), targetPill)
+						return format.UserWithIDSpans(msgs, msgs.UserIgnoreBody, u, a.userDisplayName(u), targetPill)
 					},
 					Style: core.Style{FontSize: uiPt(13.5), LineHeight: uiPt(20), Color: theme.ColorText},
 				},
@@ -102,7 +103,7 @@ func (a *App) unignoreUser(cx *core.Scope, uid id.UserID) {
 		cx.Post(func() {
 			a.unignoringUser.Set("")
 			if err != nil {
-				a.showErrorToast(err, locales.UserUnignoreFailed(cx, name, formatMatrixError(locales.For(cx), err)))
+				a.showErrorToast(err, locales.UserUnignoreFailed(cx, name, format.MatrixError(locales.For(cx), err)))
 				return
 			}
 			a.showToast(locales.UserUnignoredToast(cx, name))

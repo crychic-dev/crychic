@@ -18,6 +18,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/rtc"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 )
 
 func callStatsLines(lines ...string) string {
@@ -80,7 +81,7 @@ func callAudioFormatDetail(cx *core.Scope, audio rtc.CallAudioStats) string {
 	if len(parts) == 0 {
 		return "-"
 	}
-	return formatCompactList(cx, parts)
+	return format.CompactList(cx, parts)
 }
 
 func callAudioProcessingDetail(cx *core.Scope, audio rtc.CallAudioStats) string {
@@ -90,7 +91,7 @@ func callAudioProcessingDetail(cx *core.Scope, audio rtc.CallAudioStats) string 
 		}
 		return locales.CallStatsOff(cx)
 	}
-	return formatCompactList(cx, []string{
+	return format.CompactList(cx, []string{
 		locales.CallStatsAEC(cx) + ": " + stateText(audio.EchoCancellation),
 		locales.CallStatsNS(cx) + ": " + stateText(audio.NoiseSuppression),
 		locales.CallStatsAGC(cx) + ": " + stateText(audio.AutoGainControl),
@@ -167,7 +168,7 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 							if status := a.callStatusText(locales.For(cx)); status != "" {
 								parts = append(parts, status)
 							}
-							return callStatsLines(formatCompactList(cx, parts), callHeaderSubtitle(cx, stats()))
+							return callStatsLines(format.CompactList(cx, parts), callHeaderSubtitle(cx, stats()))
 						},
 						MaxLines: 2,
 						StyleFunc: func() core.Style {
@@ -200,7 +201,7 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 				if n.HasJitter {
 					parts = append(parts, locales.CallStatsJitterShort(cx, formatLatency(n.JitterMs)))
 				}
-				return formatCompactList(cx, parts)
+				return format.CompactList(cx, parts)
 			},
 			func() []float64 { return stats().Network.RTTHistoryMs },
 			func() core.Color { return p().Accent },
@@ -237,7 +238,7 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 				core.Text{
 					ContentFunc: func() string {
 						n := stats().Network
-						return locales.ConnTotals(cx, formatByteSize(int64(n.RxBytes)), formatByteSize(int64(n.TxBytes)))
+						return locales.ConnTotals(cx, format.ByteSize(int64(n.RxBytes)), format.ByteSize(int64(n.TxBytes)))
 					},
 					StyleFunc: func() core.Style {
 						return core.Style{FontSize: uiPt(11.5), Color: p().TextSubtle, FontVariant: core.FontTabularNums, Margin: core.Edges{Left: uiPt(16), Right: uiPt(16), Bottom: uiPt(10)}}
@@ -396,7 +397,7 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 												if pair := callCandidatePairText(cx, s.LocalCandidate, s.RemoteCandidate); pair != "" {
 													transport = append(transport, pair)
 												}
-												return callStatsLines(formatCompactList(cx, status), formatCompactList(cx, transport))
+												return callStatsLines(format.CompactList(cx, status), format.CompactList(cx, transport))
 											},
 											nil,
 											nil,
@@ -585,7 +586,7 @@ func (a *App) callStatsPeerRow(cx *core.Scope, item func() rtc.CallPeerStreamSta
 		if ps.JitterBufferMs > 0 {
 			parts = append(parts, locales.CallStatsBuffer(cx, formatLatency(ps.JitterBufferMs)))
 		}
-		metrics := formatCompactList(cx, parts)
+		metrics := format.CompactList(cx, parts)
 		if ps.FECRecovered > 0 || ps.PLCConcealed > 0 || ps.JitterResets > 0 {
 			return callStatsLines(metrics, locales.CallStatsRecoveryCounters(cx, strconv.FormatUint(ps.FECRecovered, 10), strconv.FormatUint(ps.PLCConcealed, 10), strconv.FormatUint(ps.JitterResets, 10)))
 		}

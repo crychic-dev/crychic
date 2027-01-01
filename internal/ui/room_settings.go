@@ -18,6 +18,7 @@ import (
 	"crychic/internal/mxrich"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 // ownHomeserver returns the signed-in account's homeserver name, or "".
@@ -89,7 +90,7 @@ func (a *App) roomImagePickHandler(cx *core.Scope, failed func(*core.Scope, stri
 	return func(files []core.File, err error) {
 		active := cx != nil && !cx.Disposed() && current()
 		if err != nil && active {
-			a.showErrorToast(err, failed(cx, formatMatrixError(locales.For(cx), err)))
+			a.showErrorToast(err, failed(cx, format.MatrixError(locales.For(cx), err)))
 		}
 		if len(files) == 0 || files[0].Path == "" {
 			return
@@ -228,7 +229,7 @@ func (a *App) buildRoomSettingsSections(
 			Work:  func(ctx context.Context) error { return setNameFn(ctx, rid, newName) },
 			OnDone: func(err error) {
 				if err != nil {
-					a.showErrorToast(err, locales.RoomSettingsSaveFailed(cx, formatMatrixError(locales.For(cx), err)))
+					a.showErrorToast(err, locales.RoomSettingsSaveFailed(cx, format.MatrixError(locales.For(cx), err)))
 					return
 				}
 				savedName.Set(newName)
@@ -267,7 +268,7 @@ func (a *App) buildRoomSettingsSections(
 			Work:  func(ctx context.Context) error { return setTopicFn(ctx, rid, newTopic) },
 			OnDone: func(err error) {
 				if err != nil {
-					a.showErrorToast(err, locales.RoomSettingsSaveFailed(cx, formatMatrixError(locales.For(cx), err)))
+					a.showErrorToast(err, locales.RoomSettingsSaveFailed(cx, format.MatrixError(locales.For(cx), err)))
 					return
 				}
 				preview := matrix.RoomTopicFromInput(newTopic)
@@ -560,7 +561,7 @@ func (a *App) buildRoomSettingsSections(
 				},
 			})
 		}
-		res.joinRuleLabel = func() string { return formatJoinRuleLabel(locales.For(cx), joinRule.Get()) }
+		res.joinRuleLabel = func() string { return format.JoinRuleLabel(locales.For(cx), joinRule.Get()) }
 		res.joinRuleRow = core.View{
 			Style: core.Style{Padding: edgesXY(uiPt(14), uiPt(12)), Gap: uiPt(8)},
 			Children: []core.Node{
@@ -618,7 +619,7 @@ func (a *App) buildRoomSettingsSections(
 						Work:  func(ctx context.Context) error { return setFn(ctx, rid, choice.access) },
 						OnDone: func(err error) {
 							if err != nil {
-								a.showErrorToast(err, locales.RoomSettingsGuestAccessFailed(cx, formatMatrixError(locales.For(cx), err)))
+								a.showErrorToast(err, locales.RoomSettingsGuestAccessFailed(cx, format.MatrixError(locales.For(cx), err)))
 								return
 							}
 							guestAccess.Set(choice.access)

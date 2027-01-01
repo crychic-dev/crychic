@@ -17,6 +17,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 const (
@@ -148,7 +149,7 @@ func (a *App) pollCard(msgAt func() *state.Message) core.Node {
 						optimistic.Set(nil)
 						sending.Set(false)
 						if err != nil {
-							a.showErrorToast(err, locales.MsgPollVoteFailed(cx, formatMatrixError(locales.For(cx), err)))
+							a.showErrorToast(err, locales.MsgPollVoteFailed(cx, format.MatrixError(locales.For(cx), err)))
 						}
 					})
 				}()
@@ -469,7 +470,7 @@ func (a *App) openEndPollConfirm(initial *state.Message) {
 				go func() {
 					if err := svc.EndPoll(context.Background(), roomID, pollID); err != nil && rootCx != nil {
 						rootCx.Post(func() {
-							a.showErrorToast(err, locales.MsgPollEndFailed(rootCx, formatMatrixError(locales.For(rootCx), err)))
+							a.showErrorToast(err, locales.MsgPollEndFailed(rootCx, format.MatrixError(locales.For(rootCx), err)))
 						})
 					}
 				}()

@@ -10,6 +10,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 // hasStateChangeDetails reports whether m's status line opens a change list.
@@ -122,9 +123,9 @@ func (a *App) powerLevelChangeGroups(cx *core.Scope, m *state.Message, dismiss f
 		return func() string {
 			msgs := locales.For(cx)
 			if !c.HasPrev {
-				return formatPowerLevelRole(msgs, n)
+				return format.PowerLevelRole(msgs, n)
 			}
-			return msgs.StateChangeFromTo(formatPowerLevelRole(msgs, o), formatPowerLevelRole(msgs, n))
+			return msgs.StateChangeFromTo(format.PowerLevelRole(msgs, o), format.PowerLevelRole(msgs, n))
 		}
 	}
 	var groups []core.Node
@@ -145,7 +146,7 @@ func (a *App) powerLevelChangeGroups(cx *core.Scope, m *state.Message, dismiss f
 	if len(c.Rules) > 0 {
 		rows := make([]core.Node, len(c.Rules))
 		for i, r := range c.Rules {
-			rows[i] = a.adwActionRowFunc(cx, func() string { return formatPowerLevelRule(locales.For(cx), r) }, level(r.Old, r.New), nil, nil)
+			rows[i] = a.adwActionRowFunc(cx, func() string { return format.PowerLevelRule(locales.For(cx), r) }, level(r.Old, r.New), nil, nil)
 		}
 		groups = append(groups, a.adwPreferencesGroupFunc(cx, func() string { return locales.StateChangePermissions(cx) }, nil, rows...))
 	}

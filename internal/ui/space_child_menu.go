@@ -19,6 +19,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 // spaceChildTimeout bounds one change to a space's rooms, which may write
@@ -167,7 +168,7 @@ func (a *App) spaceChildMenuItems(roomID func() id.RoomID, roomName func() strin
 							if svc != a.matrix {
 								return
 							}
-							a.showErrorToast(err, locales.SpaceMoveRoomFailed(rootCx, room, formatMatrixError(locales.For(rootCx), err)))
+							a.showErrorToast(err, locales.SpaceMoveRoomFailed(rootCx, room, format.MatrixError(locales.For(rootCx), err)))
 						})
 					}
 				}()

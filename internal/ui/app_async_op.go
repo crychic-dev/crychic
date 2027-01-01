@@ -11,6 +11,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/ui/format"
 )
 
 func (a *App) sameMatrix(svc *matrix.Service) func() bool {
@@ -77,7 +78,7 @@ func runMatrixOpResult[T any](a *App, cx *core.Scope, opts matrixOpResult[T]) bo
 		OnDone: func(val T, err error) {
 			if err != nil {
 				if opts.ErrToast != nil {
-					a.showErrorToast(err, opts.ErrToast(cx, formatMatrixError(locales.For(cx), err)))
+					a.showErrorToast(err, opts.ErrToast(cx, format.MatrixError(locales.For(cx), err)))
 				}
 			} else if opts.OnOK != nil {
 				opts.OnOK(val)

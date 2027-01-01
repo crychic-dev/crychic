@@ -20,6 +20,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 // messageReactionMenuBar renders the 2x5 quick-reaction grid at the top of a
@@ -861,7 +862,7 @@ func (a *App) adwReactionPillContextMenu(
 						err := svc.SubscribeToRoomPack(context.Background(), ref)
 						cx.Post(func() {
 							if err != nil {
-								a.showErrorToast(err, locales.ReactionAddPackFailed(cx, formatMatrixError(locales.For(cx), err)))
+								a.showErrorToast(err, locales.ReactionAddPackFailed(cx, format.MatrixError(locales.For(cx), err)))
 								return
 							}
 							a.showToast(locales.ReactionAddedPack(cx))

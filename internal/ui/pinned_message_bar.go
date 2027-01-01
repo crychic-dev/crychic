@@ -13,6 +13,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 // pinnedMessageBar renders a Telegram-style pinned message strip directly below
@@ -154,7 +155,7 @@ func (a *App) pinnedMessageBar(cx *core.Scope) core.Node {
 									pm, _, _ := currentPin()
 									msgs := locales.For(cx)
 									p := a.roles()
-									snippet := formatPinnedSnippet(msgs, pm)
+									snippet := format.PinnedSnippet(msgs, pm)
 									doc, thumbs := a.messagePreviewDoc(a.selectedRoom.Get(), pm.EventID, pm.Preview, snippet, p.Sidebar, p.TextMuted)
 									if pm.SenderName != "" && snippet != "" {
 										doc = prependInline(doc, textview.Text{Text: msgs.PreviewSenderColon(pm.SenderName)})

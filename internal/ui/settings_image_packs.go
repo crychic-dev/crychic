@@ -27,6 +27,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 const imagePackActionTimeout = 30 * time.Second
@@ -771,7 +772,7 @@ func (a *App) imagePackItemsView(
 			remove(item, func(err error) {
 				deleting.Set(code, false)
 				if err != nil {
-					a.showErrorToast(err, formatMatrixError(locales.For(cx), err))
+					a.showErrorToast(err, format.MatrixError(locales.For(cx), err))
 				}
 			})
 		}

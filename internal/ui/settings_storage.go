@@ -18,6 +18,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 // storageUsageStatus is how far the media cache breakdown got.
@@ -235,7 +236,7 @@ func storageSize(n int64) string {
 	if n <= 0 {
 		return "0 B"
 	}
-	return formatByteSize(n)
+	return format.ByteSize(n)
 }
 
 // storageUsageLine is a row's subtitle: its size and item count, or how

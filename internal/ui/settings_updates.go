@@ -13,6 +13,7 @@ import (
 	"crychic/internal/locales"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 // updateChannels are the updater channels in order of stability; "" is the
@@ -168,7 +169,7 @@ func (s *settingsState) updateChannelGroup(cx *core.Scope) core.Node {
 					return locales.UpdateChecking(cx)
 				case u != nil:
 					if u.Size > 0 {
-						return locales.UpdateVersionSize(cx, u.Version, formatByteSize(u.Size))
+						return locales.UpdateVersionSize(cx, u.Version, format.ByteSize(u.Size))
 					}
 					return u.Version
 				case a.update.upToDate.Get():

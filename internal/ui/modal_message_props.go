@@ -18,6 +18,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 func fallbackStatusEventType(kind state.StatusKind) string {
@@ -283,7 +284,7 @@ func (a *App) openMessageSource(src *matrix.MessageSource) {
 													return nil
 												}
 												msgs := locales.For(cx)
-												return userWithIDSpans(msgs, msgs.ModalPreviousSender, s.PrevSender, s.PrevSenderName, pill)
+												return format.UserWithIDSpans(msgs, msgs.ModalPreviousSender, s.PrevSender, s.PrevSenderName, pill)
 											},
 											Style: core.Style{FontSize: uiPt(13.5), LineHeight: uiPt(20), Color: theme.ColorTextSecondary},
 										}
@@ -314,7 +315,7 @@ func (a *App) openMessageSource(src *matrix.MessageSource) {
 										return core.Text{
 											SpansFunc: func() []core.Span {
 												msgs := locales.For(cx)
-												return userWithIDSpans(msgs, msgs.MsgKeysSharedBy, user(), "", pill)
+												return format.UserWithIDSpans(msgs, msgs.MsgKeysSharedBy, user(), "", pill)
 											},
 											Style: core.Style{FontSize: uiPt(13.5), LineHeight: uiPt(20), Color: theme.ColorTextSecondary},
 										}

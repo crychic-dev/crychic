@@ -17,6 +17,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 const (
@@ -1296,7 +1297,7 @@ func (a *App) adwSwitchRowFunc(cx *core.Scope, title, subtitle func() string, ch
 // (>= 100) and moderators (50–99), differentiated via its localized tooltip.
 func (a *App) adwRoleShieldBadge(cx *core.Scope, levelFn func() int) core.Node {
 	roleLabel := func() string {
-		return formatPowerLevelRole(locales.For(cx), levelFn())
+		return format.PowerLevelRole(locales.For(cx), levelFn())
 	}
 	return core.View{
 		LabelFunc: roleLabel,

@@ -18,6 +18,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 // threadsSupported reports whether the server can list the room's threads.
@@ -250,7 +251,7 @@ func (a *App) threadListRow(cx *core.Scope, item func() matrix.ThreadListItem, u
 	latest := func() state.ReplyRef { return item().Summary.Latest }
 	rootText := func() string {
 		m := root()
-		_, text := formatMessagePreview(locales.For(cx), matrix.BuildMessagePreview(m, a.selfUserID(), false))
+		_, text := format.MessagePreview(locales.For(cx), matrix.BuildMessagePreview(m, a.selfUserID(), false))
 		return text
 	}
 	return core.View{
@@ -300,7 +301,7 @@ func (a *App) threadListRow(cx *core.Scope, item func() matrix.ThreadListItem, u
 							p := a.roles()
 							rt := root()
 							prev := matrix.BuildMessagePreview(rt, a.selfUserID(), false)
-							_, text := formatMessagePreview(msgs, prev)
+							_, text := format.MessagePreview(msgs, prev)
 							return a.messagePreviewDoc(rt.RoomID, rt.EventID, prev, text, p.Sidebar, p.TextSecondary)
 						},
 						2,
@@ -330,7 +331,7 @@ func (a *App) threadListRow(cx *core.Scope, item func() matrix.ThreadListItem, u
 									if ref.EventID == "" {
 										return ""
 									}
-									return formatReplySenderName(locales.For(cx), &ref)
+									return format.ReplySenderName(locales.For(cx), &ref)
 								},
 								MaxLines: 1,
 								Style:    core.Style{FlexShrink: core.NoShrink, MaxWidth: core.Pt(uiPt(120)), FontSize: uiPt(12), Color: theme.ColorTextSecondary},
@@ -341,7 +342,7 @@ func (a *App) threadListRow(cx *core.Scope, item func() matrix.ThreadListItem, u
 									if ref.EventID == "" {
 										return ""
 									}
-									return formatReplyRefSnippet(locales.For(cx), &ref)
+									return format.ReplyRefSnippet(locales.For(cx), &ref)
 								},
 								MaxLines: 1,
 								Style:    core.Style{FlexGrow: 1, MinWidth: core.Pt(0), FontSize: uiPt(12), Color: theme.ColorTextMuted},

@@ -21,6 +21,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 const (
@@ -132,12 +133,12 @@ func (a *App) updateProgress(cx *core.Scope) float32 {
 
 func updateProgressText(cx *core.Scope, st updater.State) string {
 	if st.Total <= 0 {
-		return formatByteSize(st.Loaded)
+		return format.ByteSize(st.Loaded)
 	}
 	if st.Loaded <= 0 {
-		return formatByteSize(st.Total)
+		return format.ByteSize(st.Total)
 	}
-	return locales.DlProgress(cx, formatByteSize(st.Loaded), formatByteSize(st.Total), fmt.Sprintf("%.0f", st.Fraction()*100))
+	return locales.DlProgress(cx, format.ByteSize(st.Loaded), format.ByteSize(st.Total), fmt.Sprintf("%.0f", st.Fraction()*100))
 }
 
 func (a *App) updateProgressRing(cx *core.Scope) core.Node {
@@ -221,7 +222,7 @@ func (a *App) updateRow(cx *core.Scope) core.Node {
 			return locales.UpdateReadyRow(cx)
 		}
 		if u := a.update.offer.Get(); u != nil && u.Size > 0 {
-			return locales.UpdateRowAvailable(cx, formatByteSize(u.Size))
+			return locales.UpdateRowAvailable(cx, format.ByteSize(u.Size))
 		}
 		return locales.UpdateDetailsTitle(cx)
 	}
@@ -428,12 +429,12 @@ func (a *App) updateDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 		u := offer()
 		parts := []string{locales.UpdateDetailsCurrent(cx, crychic.Version)}
 		if u.Size > 0 {
-			parts = append(parts, formatByteSize(u.Size))
+			parts = append(parts, format.ByteSize(u.Size))
 		}
 		if !u.Published.IsZero() {
 			parts = append(parts, locales.DateYearMonthDay(cx, u.Published.Local()))
 		}
-		return formatCompactList(cx, parts)
+		return format.CompactList(cx, parts)
 	}
 
 	hoveredLink := core.NewSignal(cx, "")

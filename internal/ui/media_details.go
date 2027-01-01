@@ -15,6 +15,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 // mediaSizeBadgeMinHeight is the shortest inline media box that still has
@@ -116,7 +117,7 @@ func (a *App) mediaSizeBadge(size func() int64) core.Node {
 		},
 		Children: []core.Node{
 			core.Text{
-				ContentFunc: func() string { return formatByteSize(size()) },
+				ContentFunc: func() string { return format.ByteSize(size()) },
 				MaxLines:    1,
 				Style: core.Style{
 					FontSize:    uiPt(11.5),
@@ -230,7 +231,7 @@ func (a *App) lightboxDetailsContent(cx *core.Scope, details func() mediaDetails
 			core.View{
 				Style: core.Style{Gap: uiPt(6)},
 				Children: []core.Node{
-					row(func() string { return locales.ModalMediaSize(cx) }, func() string { return formatByteSize(details().Size) }),
+					row(func() string { return locales.ModalMediaSize(cx) }, func() string { return format.ByteSize(details().Size) }),
 					row(func() string { return locales.ModalMediaResolution(cx) }, func() string {
 						d := details()
 						return formatPixelDimensions(d.Width, d.Height)

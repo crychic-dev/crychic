@@ -19,6 +19,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 // addSpaceChild lists the joined room childID in spaceID. With admitMembers,
@@ -193,7 +194,7 @@ func (a *App) buildSpaceLinkPopup(cx *core.Scope, currentTarget func() spaceLink
 					return
 				}
 				if err != nil {
-					msg := formatMatrixError(locales.For(cx), err)
+					msg := format.MatrixError(locales.For(cx), err)
 					if target.Space != "" {
 						a.showErrorToast(err, locales.SpaceAddRoomFailed(cx, room.Name, msg))
 					} else {

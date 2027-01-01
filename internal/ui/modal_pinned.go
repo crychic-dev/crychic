@@ -13,6 +13,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 func (a *App) openPinnedMessages() {
@@ -108,7 +109,7 @@ func (a *App) openPinnedMessages() {
 													func() (textview.Document, []state.PreviewThumb) {
 														msgs := locales.For(cx)
 														p := a.roles()
-														return a.messagePreviewDoc(a.selectedRoom.Get(), item.EventID, item.Preview, formatPinnedSnippet(msgs, item), p.Card, p.TextSecondary)
+														return a.messagePreviewDoc(a.selectedRoom.Get(), item.EventID, item.Preview, format.PinnedSnippet(msgs, item), p.Card, p.TextSecondary)
 													},
 													2,
 													func() core.Style {

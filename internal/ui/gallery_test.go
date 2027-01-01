@@ -17,6 +17,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 )
 
 func galleryTestApp(t *testing.T, hidden bool, spoilers ...int) (*App, *nsgotest.App, *state.Message) {
@@ -215,8 +216,8 @@ func TestGalleryCaptionAndEmptyPreview(t *testing.T) {
 		for _, caption := range []string{"", "trip"} {
 			msg.Body = caption
 			msgs := locales.In("zh-Hans")
-			_, preview := formatMessagePreview(msgs, matrix.BuildMessagePreview(msg, "", false))
-			reply := formatReplyRefSnippet(msgs, state.ReplyRefFromMessage(msg))
+			_, preview := format.MessagePreview(msgs, matrix.BuildMessagePreview(msg, "", false))
+			reply := format.ReplyRefSnippet(msgs, state.ReplyRefFromMessage(msg))
 			want := caption
 			if want == "" {
 				want = "图库"

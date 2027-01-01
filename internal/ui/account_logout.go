@@ -14,6 +14,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 type logoutAccountInfo struct {
@@ -165,9 +166,9 @@ func (a *App) openLogoutDialog() {
 			Body: []core.Node{
 				core.Text{
 					SpansFunc: func() []core.Span {
-						return spliceTemplateSpans(
-							locales.LogoutConfirmDesc(cx, pillTokenA),
-							pillSlot{Token: pillTokenA, Text: a.currentLogoutAccount().name, Pill: accountPill},
+						return format.TemplateSpans(
+							locales.LogoutConfirmDesc(cx, format.PillTokenA),
+							format.PillSlot{Token: format.PillTokenA, Text: a.currentLogoutAccount().name, Pill: accountPill},
 						)
 					},
 					Style: core.Style{FontSize: uiPt(13.5), LineHeight: uiPt(20), Color: theme.ColorText},

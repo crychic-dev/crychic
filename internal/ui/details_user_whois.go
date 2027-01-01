@@ -11,6 +11,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/ui/format"
 )
 
 // adminSessionsGroup lists the devices of another account on the user's
@@ -74,5 +75,5 @@ func whoisSessionSubtitle(cx *core.Scope, ws matrix.WhoisSession) string {
 	if ws.UserAgent != "" {
 		parts = append(parts, ws.UserAgent)
 	}
-	return formatCompactList(cx, parts)
+	return format.CompactList(cx, parts)
 }

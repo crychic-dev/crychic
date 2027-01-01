@@ -25,6 +25,7 @@ import (
 	"crychic/internal/mxhtml"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 const mediaGridColumns = 3
@@ -766,12 +767,12 @@ func (a *App) attachmentFileContent(cx *core.Scope, msgAt func() *state.Message,
 								switch dl.Status {
 								case downloadActive:
 									if dl.Total > 0 {
-										return locales.AttachDownloadingProgress(cx, formatByteSize(dl.Downloaded), formatByteSize(dl.Total), fmt.Sprintf("%.0f", dl.progressPct()))
+										return locales.AttachDownloadingProgress(cx, format.ByteSize(dl.Downloaded), format.ByteSize(dl.Total), fmt.Sprintf("%.0f", dl.progressPct()))
 									}
 									return locales.AttachDownloading(cx)
 								case downloadPaused:
 									if dl.Total > 0 {
-										return locales.DlPausedProgress(cx, formatByteSize(dl.Downloaded), formatByteSize(dl.Total), fmt.Sprintf("%.0f", dl.progressPct()))
+										return locales.DlPausedProgress(cx, format.ByteSize(dl.Downloaded), format.ByteSize(dl.Total), fmt.Sprintf("%.0f", dl.progressPct()))
 									}
 									return locales.DlPaused(cx)
 								case downloadDone:

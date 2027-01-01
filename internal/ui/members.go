@@ -425,3 +425,36 @@ func (a *App) memberListChildren(cx *core.Scope, inPopup bool) []core.Node {
 	}
 	return append(topNodes, listNode, footerNode)
 }
+
+func memberRoleTier(powerLevel int) int {
+	switch {
+	case powerLevel >= 100:
+		return 2
+	case powerLevel >= 50:
+		return 1
+	default:
+		return 0
+	}
+}
+
+func memberRoleKey(tier int) string {
+	switch tier {
+	case 2:
+		return "hdr:admin"
+	case 1:
+		return "hdr:mod"
+	default:
+		return "hdr:member"
+	}
+}
+
+func formatMemberRoleHeader(msgs locales.Messages, tier int) string {
+	switch tier {
+	case 2:
+		return msgs.MemberRoleAdmins()
+	case 1:
+		return msgs.MemberRoleModerators()
+	default:
+		return msgs.MemberRoleMembers()
+	}
+}

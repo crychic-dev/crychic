@@ -18,6 +18,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 func publicRoomName(d matrix.DirectoryRoom) string {
@@ -1100,7 +1101,7 @@ func (a *App) paletteItem(cx *core.Scope, r paletteRow) base.CommandItem {
 		})
 	}
 	join := func(parts ...string) string {
-		return formatCompactList(cx, slices.DeleteFunc(parts, func(s string) bool { return s == "" }))
+		return format.CompactList(cx, slices.DeleteFunc(parts, func(s string) bool { return s == "" }))
 	}
 	switch r.kind {
 	case paletteRoomRow:

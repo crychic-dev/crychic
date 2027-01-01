@@ -10,6 +10,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 )
 
 // PMPMessageBody returns m's body with the sender-supplied PMP fallback
@@ -46,7 +47,7 @@ func timelineMessageBodyText(msgs locales.Messages, m *state.Message) string {
 		return ""
 	}
 	if m.IsRedacted || m.DecryptionError != "" || m.UnsupportedType != "" || m.Unrenderable {
-		return formatMessageBodyText(msgs, m)
+		return format.MessageBodyText(msgs, m)
 	}
 	return PMPMessageBody(m)
 }

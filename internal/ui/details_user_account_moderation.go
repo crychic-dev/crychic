@@ -11,6 +11,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/ui/format"
 )
 
 // accountModerationBackend locks and suspends accounts as a server
@@ -70,7 +71,7 @@ func (a *App) accountModerationGroup(cx *core.Scope, userID id.UserID) core.Node
 			Work:  apply,
 			OnDone: func(err error) {
 				if err != nil {
-					a.showErrorToast(err, locales.DetailsAccountModerationFailed(cx, formatMatrixError(locales.For(cx), err)))
+					a.showErrorToast(err, locales.DetailsAccountModerationFailed(cx, format.MatrixError(locales.For(cx), err)))
 					return
 				}
 				next := status.GetUntracked()

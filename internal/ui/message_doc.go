@@ -24,6 +24,7 @@ import (
 	"crychic/internal/mediacodec"
 	"crychic/internal/mxhtml"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 )
 
 // lightboxTarget holds the image currently open in the full-size preview dialog.
@@ -246,7 +247,7 @@ func attachmentTitle(msgs locales.Messages, m *state.Message) string {
 		return m.MediaFilename
 	}
 	if m.Body != "" {
-		return localizePreviewText(msgs, formatRoomSubtitle(state.PreviewPlainText(m.Body, m.FormattedBody)))
+		return format.PreviewText(msgs, formatRoomSubtitle(state.PreviewPlainText(m.Body, m.FormattedBody)))
 	}
 	switch m.MsgType {
 	case string(event.MsgAudio):
@@ -262,7 +263,7 @@ func attachmentMeta(msgs locales.Messages, m *state.Message) string {
 	if m == nil {
 		return ""
 	}
-	sizeStr := formatByteSize(m.MediaSize)
+	sizeStr := format.ByteSize(m.MediaSize)
 	if sizeStr != "" && m.MediaMime != "" {
 		return msgs.MsgFileSizeType(sizeStr, m.MediaMime)
 	}
@@ -391,7 +392,7 @@ func messageEmoteActor(msgs locales.Messages, m *state.Message) emoteActor {
 	fw := m.Forward
 	switch {
 	case fw == nil:
-		return emoteActor{UserID: m.Sender, Name: statusActorFallback(m)}
+		return emoteActor{UserID: m.Sender, Name: format.StatusActorFallback(m)}
 	case fw.Sender == "":
 		return emoteActor{Name: msgs.MsgForwardGenericActor()}
 	case fw.SenderName != "":
@@ -447,7 +448,7 @@ func lastParagraph(blocks []textview.Block) (textview.Paragraph, bool) {
 
 func emoteTemplateInlines(s string, actor emoteActor) []textview.Inline {
 	var out []textview.Inline
-	before, after, found := strings.Cut(s, pillTokenA)
+	before, after, found := strings.Cut(s, format.PillTokenA)
 	if before != "" {
 		out = append(out, textview.Text{Text: before})
 	}

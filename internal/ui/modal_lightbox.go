@@ -24,6 +24,7 @@ import (
 	"crychic/internal/matrix/media"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 // Profile media can open above a message viewer. Each dialog owns its
@@ -435,7 +436,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 		if t.UploadID > 0 {
 			path, err := a.replaceUploadWithEditedImage(t.UploadID, e.pixels)
 			if err != nil {
-				a.showErrorToast(err, locales.ModalEditSaveFailed(cx, formatMatrixError(locales.For(cx), err)))
+				a.showErrorToast(err, locales.ModalEditSaveFailed(cx, format.MatrixError(locales.For(cx), err)))
 				return
 			}
 			upload, ok := a.uploads.Get(t.UploadID)
@@ -503,7 +504,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 		if m.source == lightboxData {
 			imgBytes, isSVG, err := normalizeClipboardImageBytes(t.Data, t.MIME)
 			if err != nil {
-				a.showErrorToast(err, locales.AttachCopyImageFailed(cx, formatMatrixError(locales.For(cx), err)))
+				a.showErrorToast(err, locales.AttachCopyImageFailed(cx, format.MatrixError(locales.For(cx), err)))
 				return
 			}
 			if isSVG {
@@ -550,7 +551,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 				return
 			}
 			if err != nil {
-				a.showErrorToast(err, locales.ModalEditSaveFailed(cx, formatMatrixError(locales.For(cx), err)))
+				a.showErrorToast(err, locales.ModalEditSaveFailed(cx, format.MatrixError(locales.For(cx), err)))
 				return
 			}
 			if len(data) == 0 {
@@ -1153,7 +1154,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 																	Style: core.Style{AlignItems: core.AlignCenter, Gap: uiPt(12), Padding: core.All(uiPt(24))},
 																	Children: []core.Node{
 																		a.adwStatusPageFunc(cx, lucide.ImageOff, func() string { return locales.ModalImageFailed(cx) }, func() string {
-																			return formatMatrixError(locales.For(cx), current.Get().err)
+																			return format.MatrixError(locales.For(cx), current.Get().err)
 																		}),
 																		a.adwCompactButton(cx, func() string { return locales.CommonRetry(cx) }, adwButtonRegular, refreshMedia),
 																	},

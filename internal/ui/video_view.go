@@ -22,6 +22,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix/media"
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 const (
@@ -407,7 +408,7 @@ func (a *App) videoStage(cx *core.Scope, viewer *lightboxSession, stageBox func(
 								Style: core.Style{AlignItems: core.AlignCenter, Gap: uiPt(12), Padding: core.All(uiPt(24))},
 								Children: []core.Node{
 									a.adwStatusPageFunc(cx, lucide.VideoOff, func() string { return locales.ModalVideoFailed(cx) }, func() string {
-										return formatMatrixError(locales.For(cx), downloadErr())
+										return format.MatrixError(locales.For(cx), downloadErr())
 									}),
 									core.View{
 										Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(8)},

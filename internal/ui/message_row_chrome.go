@@ -18,6 +18,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 func (a *App) messageRowContextMenu(
@@ -710,7 +711,7 @@ func (a *App) messageReply(row *messageRowContent) core.Node {
 				var sender core.Node
 				if ref.Sender != "" && (!ref.IsIgnored || a.chatIgnoredMessagesMode().ShowsSender()) {
 					sender = core.Text{
-						Content:  formatReplySenderName(locales.For(cx), ref),
+						Content:  format.ReplySenderName(locales.For(cx), ref),
 						MaxLines: 1,
 						Style:    core.Style{FontSize: a.chatTextPt(uiPt(12.5)), Color: theme.ColorText},
 					}
@@ -790,7 +791,7 @@ func (a *App) messageReply(row *messageRowContent) core.Node {
 												},
 												FallbackName: func() string {
 													if m := msgAt(); m != nil && m.ReplyTo != nil {
-														return formatReplySenderName(locales.For(cx), m.ReplyTo)
+														return format.ReplySenderName(locales.For(cx), m.ReplyTo)
 													}
 													return ""
 												},

@@ -15,6 +15,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 // A preview and its details dialog share one request and one draft reason.
@@ -125,7 +126,7 @@ func (a *App) submitRoomJoin(j *roomJoin, d *matrix.RoomDetails) {
 			}
 			j.busy.Set(false)
 			if failedParent != "" {
-				a.showErrorToast(err, locales.DetailsJoinParentFailed(cx, failedParent, formatMatrixError(locales.For(cx), err)))
+				a.showErrorToast(err, locales.DetailsJoinParentFailed(cx, failedParent, format.MatrixError(locales.For(cx), err)))
 				return
 			}
 			if err != nil {
@@ -134,7 +135,7 @@ func (a *App) submitRoomJoin(j *roomJoin, d *matrix.RoomDetails) {
 					a.showToast(locales.DetailsKnockNeeded(cx, name))
 					return
 				}
-				msg := formatMatrixError(locales.For(cx), err)
+				msg := format.MatrixError(locales.For(cx), err)
 				if withdraw {
 					msg = locales.DetailsWithdrawKnockFailed(cx, msg)
 				}

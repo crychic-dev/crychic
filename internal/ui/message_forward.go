@@ -15,6 +15,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 // forwardRowHeight estimates the attribution line of a forward, with the gap
@@ -107,18 +108,18 @@ func (a *App) forwardAttribution(msgAt func() *state.Message) core.Node {
 			appendSegments := func(tmpl string) {
 				rest := tmpl
 				for rest != "" {
-					nextA := strings.Index(rest, pillTokenA)
-					nextB := strings.Index(rest, pillTokenB)
-					next, tok := nextA, pillTokenA
+					nextA := strings.Index(rest, format.PillTokenA)
+					nextB := strings.Index(rest, format.PillTokenB)
+					next, tok := nextA, format.PillTokenA
 					if nextB >= 0 && (next < 0 || nextB < next) {
-						next, tok = nextB, pillTokenB
+						next, tok = nextB, format.PillTokenB
 					}
 					if next < 0 {
 						appendSegment(rest)
 						return
 					}
 					appendSegment(rest[:next])
-					if tok == pillTokenA {
+					if tok == format.PillTokenA {
 						if senderPill != nil {
 							children = append(children, senderPill)
 						}
@@ -130,11 +131,11 @@ func (a *App) forwardAttribution(msgAt func() *state.Message) core.Node {
 			}
 			switch {
 			case fw.Sender != "" && nameRoom:
-				appendSegments(locales.MsgForwardedFromRoom(cx, pillTokenA, pillTokenB))
+				appendSegments(locales.MsgForwardedFromRoom(cx, format.PillTokenA, format.PillTokenB))
 			case fw.Sender != "":
-				appendSegments(locales.MsgForwardedFrom(cx, pillTokenA))
+				appendSegments(locales.MsgForwardedFrom(cx, format.PillTokenA))
 			case nameRoom:
-				appendSegments(locales.MsgForwardedFromRoom(cx, pillTokenA, pillTokenB))
+				appendSegments(locales.MsgForwardedFromRoom(cx, format.PillTokenA, format.PillTokenB))
 				children = append(children, text(func() string { return locales.MsgForwardedMessage(cx) }))
 			default:
 				appendSegment(locales.MsgForwardedMessage(cx))

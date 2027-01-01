@@ -21,6 +21,7 @@ import (
 	"crychic/internal/matrix/conn"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 // connService is what the connection indicator needs from the active
@@ -373,7 +374,7 @@ func (a *App) connPanel(cx *core.Scope, open *core.Signal[bool], shownState func
 	totals := core.Text{
 		ContentFunc: func() string {
 			s := st()
-			return locales.ConnTotals(cx, formatByteSize(max(s.RxTotal, 1)), formatByteSize(max(s.TxTotal, 1)))
+			return locales.ConnTotals(cx, format.ByteSize(max(s.RxTotal, 1)), format.ByteSize(max(s.TxTotal, 1)))
 		},
 		StyleFunc: func() core.Style {
 			return core.Style{FontSize: uiPt(11.5), Color: p().TextSubtle, FontVariant: core.FontTabularNums, Margin: core.Edges{Left: uiPt(16), Right: uiPt(16), Bottom: uiPt(12)}}

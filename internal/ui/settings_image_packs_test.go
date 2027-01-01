@@ -17,6 +17,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 )
 
 func TestStickersAndPersonalCollectionSettings(t *testing.T) {
@@ -165,13 +166,13 @@ func TestPersonalCollectionAddImageFromFileAndErrorFormatting(t *testing.T) {
 
 	for _, lang := range []string{"en", "zh-Hans"} {
 		msgs := locales.In(lang)
-		if got := formatMatrixError(msgs, matrix.ErrImagePackShortcodeInvalid); got != msgs.ImagePackShortcodeInvalid() || got == msgs.ImagePackInvalid() {
+		if got := format.MatrixError(msgs, matrix.ErrImagePackShortcodeInvalid); got != msgs.ImagePackShortcodeInvalid() || got == msgs.ImagePackInvalid() {
 			t.Fatalf("%s shortcode error format = %q, want %q", lang, got, msgs.ImagePackShortcodeInvalid())
 		}
-		if got := formatMatrixError(msgs, &matrix.InvalidShortcodeError{Shortcode: "可爱"}); got != msgs.ImagePackImportShortcodeInvalid("可爱") {
+		if got := format.MatrixError(msgs, &matrix.InvalidShortcodeError{Shortcode: "可爱"}); got != msgs.ImagePackImportShortcodeInvalid("可爱") {
 			t.Fatalf("%s import shortcode error format = %q", lang, got)
 		}
-		if got := formatMatrixError(msgs, matrix.ErrImagePackNotImage); got != msgs.ImagePackNotImage() {
+		if got := format.MatrixError(msgs, matrix.ErrImagePackNotImage); got != msgs.ImagePackNotImage() {
 			t.Fatalf("%s not-image error format = %q, want %q", lang, got, msgs.ImagePackNotImage())
 		}
 	}

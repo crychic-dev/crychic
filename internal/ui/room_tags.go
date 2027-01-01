@@ -16,6 +16,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 )
 
 func (a *App) setRoomTag(cx *core.Scope, roomID id.RoomID, tag event.RoomTag, on bool) {
@@ -27,7 +28,7 @@ func (a *App) setRoomTag(cx *core.Scope, roomID id.RoomID, tag event.RoomTag, on
 		err := svc.SetRoomTag(context.Background(), roomID, tag, on)
 		if err != nil {
 			cx.Post(func() {
-				a.showErrorToast(err, locales.RoomTagUpdateFailed(cx, formatMatrixError(locales.For(cx), err)))
+				a.showErrorToast(err, locales.RoomTagUpdateFailed(cx, format.MatrixError(locales.For(cx), err)))
 			})
 		}
 	}()

@@ -23,6 +23,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 // sendLaterRequest is a draft the send-later dialog is scheduling: the
@@ -233,7 +234,7 @@ func (a *App) openSendLaterDialog(initial *sendLaterRequest) {
 								}
 								at := picked()
 								if err := checkSendLater(at, cx.WallTime(), support()); err != nil {
-									return formatMatrixError(locales.For(cx), err)
+									return format.MatrixError(locales.For(cx), err)
 								}
 								return locales.SendLaterSummary(cx, at)
 							},

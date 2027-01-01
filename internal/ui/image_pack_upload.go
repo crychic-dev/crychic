@@ -14,6 +14,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/ui/format"
 )
 
 type imagePackUploadKey struct {
@@ -72,7 +73,7 @@ func (a *App) startImagePackUpload(request *imagePackImportRequest, plan *matrix
 			}
 			a.setImagePackUpload(key, nil)
 			if err != nil {
-				a.showErrorToast(err, formatMatrixError(locales.For(cx), err))
+				a.showErrorToast(err, format.MatrixError(locales.For(cx), err))
 				return
 			}
 			a.showToast(locales.ImagePackImported(cx))

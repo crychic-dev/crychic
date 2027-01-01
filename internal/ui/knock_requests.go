@@ -16,6 +16,7 @@ import (
 	"crychic/internal/matrix/mxerr"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 // knockTestHooks stands in for the Matrix service in tests.
@@ -159,11 +160,11 @@ func (a *App) buildKnockRequestsPopup(cx *core.Scope, currentRoom func() id.Room
 				answering.Set("")
 				switch {
 				case err != nil && approve:
-					a.showErrorToast(err, locales.ModApproveKnockFailed(cx, formatMatrixError(locales.For(cx), err)))
+					a.showErrorToast(err, locales.ModApproveKnockFailed(cx, format.MatrixError(locales.For(cx), err)))
 				case err != nil:
-					a.showErrorToast(err, locales.ModDenyKnockFailed(cx, formatMatrixError(locales.For(cx), err)))
+					a.showErrorToast(err, locales.ModDenyKnockFailed(cx, format.MatrixError(locales.For(cx), err)))
 				case approve:
-					a.showToast(inviteFeedback(locales.For(cx), req.DisplayName, notice, locales.ModKnockApproved(cx, req.DisplayName)))
+					a.showToast(format.InviteFeedback(locales.For(cx), req.DisplayName, notice, locales.ModKnockApproved(cx, req.DisplayName)))
 				default:
 					a.showToast(locales.ModKnockDenied(cx, req.DisplayName))
 				}

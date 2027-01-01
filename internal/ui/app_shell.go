@@ -17,6 +17,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 	"crychic/internal/uiprof"
 )
 
@@ -104,7 +105,7 @@ func (a *App) reorderTopLevelSpace(spaceID id.RoomID, toIndex int) {
 func (a *App) reorderTopLevelSpaceThen(spaceID id.RoomID, toIndex int, done func()) {
 	failed := func(err error) {
 		a.postToRoot(func(rootCx *core.Scope) {
-			a.showErrorToast(err, locales.SpaceReorderFailed(rootCx, formatMatrixError(locales.For(rootCx), err)))
+			a.showErrorToast(err, locales.SpaceReorderFailed(rootCx, format.MatrixError(locales.For(rootCx), err)))
 		})
 	}
 	if fn := a.reorderTopLevelSpaceFn; fn != nil {

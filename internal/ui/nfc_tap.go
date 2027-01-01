@@ -25,6 +25,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 type nfcTapPhase uint8
@@ -104,7 +105,7 @@ func (a *App) handleNFCTapResult(cx *core.Scope, res nfcverify.ExchangeResult) {
 			case errors.Is(err, trust.ErrNFCKeyMismatch):
 				a.showToast(locales.NfcTapKeyMismatch(root))
 			default:
-				a.showErrorToast(err, locales.NfcTapVerifyFailed(root, string(peerUID), formatMatrixError(locales.For(root), err)))
+				a.showErrorToast(err, locales.NfcTapVerifyFailed(root, string(peerUID), format.MatrixError(locales.For(root), err)))
 			}
 		},
 	})
@@ -151,7 +152,7 @@ func (a *App) buildNFCTapPopup(cx *core.Scope, dismiss func()) adwPopupSpec {
 				Work:            svc.NFCLocalIdentity,
 				OnDone: func(card trust.NFCLocalCard, err error) {
 					if err != nil {
-						a.showErrorToast(err, locales.NfcTapFailed(cx, formatMatrixError(locales.For(cx), err)))
+						a.showErrorToast(err, locales.NfcTapFailed(cx, format.MatrixError(locales.For(cx), err)))
 						return
 					}
 					local := nfcverify.LocalIdentity{

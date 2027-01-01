@@ -1,7 +1,8 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+// Package format turns Matrix and account state into localized UI text.
+package format
 
 import (
 	"errors"
@@ -31,15 +32,15 @@ import (
 )
 
 const (
-	pillTokenA = "\uE001"
-	pillTokenB = "\uE002"
+	PillTokenA = "\uE001"
+	PillTokenB = "\uE002"
 )
 
-func formatCompactList(cx *core.Scope, items []string) string {
+func CompactList(cx *core.Scope, items []string) string {
 	return i18n.FormatList(i18n.Language(cx), items, i18n.Conjunction, i18n.NarrowWidth)
 }
 
-func statusActorFallback(m *state.Message) string {
+func StatusActorFallback(m *state.Message) string {
 	if m == nil {
 		return ""
 	}
@@ -49,7 +50,7 @@ func statusActorFallback(m *state.Message) string {
 	return string(m.Sender)
 }
 
-func statusTargetFallback(m *state.Message) string {
+func StatusTargetFallback(m *state.Message) string {
 	if m == nil {
 		return ""
 	}
@@ -59,7 +60,7 @@ func statusTargetFallback(m *state.Message) string {
 	return string(m.StatusTarget)
 }
 
-func formatStatusWithTokens(msgs locales.Messages, m *state.Message, actor, target string) string {
+func statusWithTokens(msgs locales.Messages, m *state.Message, actor, target string) string {
 	if m == nil {
 		return ""
 	}
@@ -156,7 +157,7 @@ func formatStatusWithTokens(msgs locales.Messages, m *state.Message, actor, targ
 	case state.StatusJoinRuleUpdated:
 		return msgs.StatusJoinRuleUpdated(actor)
 	case state.StatusJoinRuleChanged:
-		val := strings.ToLower(formatJoinRuleLabel(msgs, event.JoinRule(m.StatusValue)))
+		val := strings.ToLower(JoinRuleLabel(msgs, event.JoinRule(m.StatusValue)))
 		if val == "" {
 			return msgs.StatusJoinRuleUpdated(actor)
 		}
@@ -164,7 +165,7 @@ func formatStatusWithTokens(msgs locales.Messages, m *state.Message, actor, targ
 	case state.StatusHistoryVisUpdated:
 		return msgs.StatusHistoryVisUpdated(actor)
 	case state.StatusHistoryVisChanged:
-		val := strings.ToLower(formatHistoryVisibilityLabel(msgs, event.HistoryVisibility(m.StatusValue)))
+		val := strings.ToLower(HistoryVisibilityLabel(msgs, event.HistoryVisibility(m.StatusValue)))
 		if val == "" {
 			return msgs.StatusHistoryVisUpdated(actor)
 		}
@@ -178,7 +179,7 @@ func formatStatusWithTokens(msgs locales.Messages, m *state.Message, actor, targ
 	case state.StatusCanonicalAliasRemoved:
 		return msgs.StatusCanonicalAliasRemoved(actor)
 	case state.StatusPowerLevelsUpdated:
-		return formatPowerLevelStatus(msgs, m.PowerLevelChange, actor, target)
+		return powerLevelStatus(msgs, m.PowerLevelChange, actor, target)
 	case state.StatusPinnedEventsUpdated:
 		return msgs.StatusPinnedEventsUpdated(actor)
 	case state.StatusRoomUpgraded:
@@ -187,7 +188,7 @@ func formatStatusWithTokens(msgs locales.Messages, m *state.Message, actor, targ
 		}
 		return msgs.StatusRoomUpgraded(actor)
 	case state.StatusServerACLUpdated:
-		return formatServerACLStatus(msgs, m.ServerACLChange, actor)
+		return serverACLStatus(msgs, m.ServerACLChange, actor)
 	case state.StatusSpaceChildAdded:
 		return msgs.StatusSpaceChildAdded(actor)
 	case state.StatusSpaceChildRemoved:
@@ -209,7 +210,7 @@ func formatStatusWithTokens(msgs locales.Messages, m *state.Message, actor, targ
 	case state.StatusPolicyServerRemoved:
 		return msgs.StatusPolicyServerRemoved(actor)
 	case state.StatusPolicyRuleSet, state.StatusPolicyRuleRemoved:
-		return formatPolicyRuleStatus(msgs, m.StatusKind, m.PolicyRule, actor)
+		return policyRuleStatus(msgs, m.StatusKind, m.PolicyRule, actor)
 	case state.StatusCallVoiceInvite:
 		return msgs.StatusCallVoiceInvite(actor)
 	case state.StatusCallVideoInvite:
@@ -241,7 +242,7 @@ func formatStatusWithTokens(msgs locales.Messages, m *state.Message, actor, targ
 	}
 }
 
-func formatPolicyRuleStatus(msgs locales.Messages, kind state.StatusKind, r *state.PolicyRule, actor string) string {
+func policyRuleStatus(msgs locales.Messages, kind state.StatusKind, r *state.PolicyRule, actor string) string {
 	if r == nil {
 		return ""
 	}
@@ -275,7 +276,7 @@ func formatPolicyRuleStatus(msgs locales.Messages, kind state.StatusKind, r *sta
 	}
 }
 
-func formatServerACLStatus(msgs locales.Messages, c *state.ServerACLChange, actor string) string {
+func serverACLStatus(msgs locales.Messages, c *state.ServerACLChange, actor string) string {
 	if c == nil || !c.OnlyDenyChanged() {
 		return msgs.StatusServerACLUpdated(actor)
 	}
@@ -290,7 +291,7 @@ func formatServerACLStatus(msgs locales.Messages, c *state.ServerACLChange, acto
 	}
 }
 
-func formatPowerLevelStatus(msgs locales.Messages, c *state.PowerLevelChange, actor, target string) string {
+func powerLevelStatus(msgs locales.Messages, c *state.PowerLevelChange, actor, target string) string {
 	if c == nil || !c.HasPrev {
 		return msgs.StatusPowerLevelsUpdated(actor)
 	}
@@ -298,7 +299,7 @@ func formatPowerLevelStatus(msgs locales.Messages, c *state.PowerLevelChange, ac
 	switch {
 	case users == 1 && rules == 0:
 		u := c.Users[0]
-		return msgs.StatusPowerLevelUserChanged(actor, target, formatPowerLevelRole(msgs, u.Old), formatPowerLevelRole(msgs, u.New))
+		return msgs.StatusPowerLevelUserChanged(actor, target, PowerLevelRole(msgs, u.Old), PowerLevelRole(msgs, u.New))
 	case users > 0 && rules == 0:
 		return msgs.StatusPowerLevelUsersChanged(actor, users)
 	case users == 0 && rules > 0:
@@ -310,8 +311,8 @@ func formatPowerLevelStatus(msgs locales.Messages, c *state.PowerLevelChange, ac
 	}
 }
 
-// formatPowerLevelRule names what a required power level permits.
-func formatPowerLevelRule(msgs locales.Messages, r state.PowerLevelRuleChange) string {
+// PowerLevelRule names what a required power level permits.
+func PowerLevelRule(msgs locales.Messages, r state.PowerLevelRuleChange) string {
 	switch r.Key {
 	case "users_default":
 		return msgs.PlUsersDefault()
@@ -357,34 +358,34 @@ func formatPowerLevelRule(msgs locales.Messages, r state.PowerLevelRuleChange) s
 	return r.EventType
 }
 
-func formatStatusPlainText(msgs locales.Messages, m *state.Message) string {
+func StatusPlainText(msgs locales.Messages, m *state.Message) string {
 	if m == nil {
 		return ""
 	}
-	text := formatStatusWithTokens(msgs, m, statusActorFallback(m), statusTargetFallback(m))
+	text := statusWithTokens(msgs, m, StatusActorFallback(m), StatusTargetFallback(m))
 	return strings.TrimSpace(text)
 }
 
-// buildStatusSpans formats a localized status line and splices clickable user
+// StatusSpans formats a localized status line and splices clickable user
 // pills at the exact {actor} and {target} positions for any language word order.
-func buildStatusSpans(msgs locales.Messages, m *state.Message, actorPill, targetPill core.Node) []core.Span {
+func StatusSpans(msgs locales.Messages, m *state.Message, actorPill, targetPill core.Node) []core.Span {
 	if m == nil {
 		return nil
 	}
 	actorArg := ""
 	if m.Sender != "" && actorPill != nil {
-		actorArg = pillTokenA
+		actorArg = PillTokenA
 	} else {
-		actorArg = statusActorFallback(m)
+		actorArg = StatusActorFallback(m)
 	}
 	targetArg := ""
 	if m.StatusTarget != "" && targetPill != nil {
-		targetArg = pillTokenB
+		targetArg = PillTokenB
 	} else {
-		targetArg = statusTargetFallback(m)
+		targetArg = StatusTargetFallback(m)
 	}
 
-	templated := formatStatusWithTokens(msgs, m, actorArg, targetArg)
+	templated := statusWithTokens(msgs, m, actorArg, targetArg)
 	if actorArg == "" {
 		templated = strings.TrimLeft(templated, " ")
 	}
@@ -392,36 +393,36 @@ func buildStatusSpans(msgs locales.Messages, m *state.Message, actorPill, target
 		return nil
 	}
 
-	return spliceTemplateSpans(templated,
-		pillSlot{Token: pillTokenA, Text: statusActorFallback(m), Pill: actorPill},
-		pillSlot{Token: pillTokenB, Text: statusTargetFallback(m), Pill: targetPill},
+	return TemplateSpans(templated,
+		PillSlot{Token: PillTokenA, Text: StatusActorFallback(m), Pill: actorPill},
+		PillSlot{Token: PillTokenB, Text: StatusTargetFallback(m), Pill: targetPill},
 	)
 }
 
-// pillSlot is a pill that replaces Token in a localized template.
-type pillSlot struct {
+// PillSlot is a pill that replaces Token in a localized template.
+type PillSlot struct {
 	Token string
 	Text  string
 	Pill  core.Node
 }
 
-// userWithIDSpans renders a template whose {user} is a pill for uid. The
+// UserWithIDSpans renders a template whose {user} is a pill for uid. The
 // Matrix ID follows the pill when name differs from it, because display
 // names can impersonate.
-func userWithIDSpans(msgs locales.Messages, template func(user string) string, uid id.UserID, name string, pill core.Node) []core.Span {
-	slot := pillTokenA
+func UserWithIDSpans(msgs locales.Messages, template func(user string) string, uid id.UserID, name string, pill core.Node) []core.Span {
+	slot := PillTokenA
 	name = state.NameBesideUserID(name, uid)
 	if name != "" && name != string(uid) {
-		slot = msgs.UserNameWithID(pillTokenA, string(uid))
+		slot = msgs.UserNameWithID(PillTokenA, string(uid))
 	} else {
 		name = string(uid)
 	}
-	return spliceTemplateSpans(template(slot), pillSlot{Token: pillTokenA, Text: name, Pill: pill})
+	return TemplateSpans(template(slot), PillSlot{Token: PillTokenA, Text: name, Pill: pill})
 }
 
-// spliceTemplateSpans splits templated at each slot's token and puts the
+// TemplateSpans splits templated at each slot's token and puts the
 // slot's pill there, so pills follow each language's word order.
-func spliceTemplateSpans(templated string, slots ...pillSlot) []core.Span {
+func TemplateSpans(templated string, slots ...PillSlot) []core.Span {
 	var spans []core.Span
 	for templated != "" {
 		next, slot := -1, -1
@@ -448,29 +449,29 @@ func spliceTemplateSpans(templated string, slots ...pillSlot) []core.Span {
 	return spans
 }
 
-func formatRedactedMessage(msgs locales.Messages, m *state.Message) string {
+func redactedMessage(msgs locales.Messages, m *state.Message) string {
 	if m == nil {
 		return msgs.MsgDeletedGeneric()
 	}
-	return formatRedactedWithNames(msgs, m, m.RedactedByName, m.SenderName)
+	return redactedWithNames(msgs, m, m.RedactedByName, m.SenderName)
 }
 
-// buildRedactedSpans formats the deleted-message line with the redactor and
+// RedactedSpans formats the deleted-message line with the redactor and
 // the original sender as pills.
-func buildRedactedSpans(msgs locales.Messages, m *state.Message, redactorPill, senderPill core.Node) []core.Span {
+func RedactedSpans(msgs locales.Messages, m *state.Message, redactorPill, senderPill core.Node) []core.Span {
 	if m == nil {
 		return []core.Span{{Content: msgs.MsgDeletedGeneric()}}
 	}
-	return spliceTemplateSpans(formatRedactedWithNames(msgs, m, pillTokenA, pillTokenB),
-		pillSlot{Token: pillTokenA, Text: m.RedactedByName, Pill: redactorPill},
-		pillSlot{Token: pillTokenB, Text: m.SenderName, Pill: senderPill},
+	return TemplateSpans(redactedWithNames(msgs, m, PillTokenA, PillTokenB),
+		PillSlot{Token: PillTokenA, Text: m.RedactedByName, Pill: redactorPill},
+		PillSlot{Token: PillTokenB, Text: m.SenderName, Pill: senderPill},
 	)
 }
 
-// formatRedactedWithNames names the deleter only when a different, known member
+// redactedWithNames names the deleter only when a different, known member
 // deleted a message from a known sender. Self-deletions and unknown deleters
 // use the generic wording, so the UI never claims a deleter it cannot verify.
-func formatRedactedWithNames(msgs locales.Messages, m *state.Message, redactor, sender string) string {
+func redactedWithNames(msgs locales.Messages, m *state.Message, redactor, sender string) string {
 	reason := strings.TrimSpace(m.RedactedReason)
 	if m.RedactedBySender != "" && m.RedactedByName != "" && m.Sender != "" && m.SenderName != "" && m.RedactedBySender != m.Sender {
 		if reason != "" {
@@ -484,7 +485,7 @@ func formatRedactedWithNames(msgs locales.Messages, m *state.Message, redactor, 
 	return msgs.MsgDeletedGeneric()
 }
 
-func formatMessageBodyText(msgs locales.Messages, m *state.Message) string {
+func MessageBodyText(msgs locales.Messages, m *state.Message) string {
 	if m == nil {
 		return ""
 	}
@@ -492,10 +493,10 @@ func formatMessageBodyText(msgs locales.Messages, m *state.Message) string {
 		return msgs.MsgIgnored()
 	}
 	if m.IsRedacted {
-		return formatRedactedMessage(msgs, m)
+		return redactedMessage(msgs, m)
 	}
 	if m.DecryptionError != "" {
-		return msgs.MsgUnableToDecryptDetail(formatDecryptionError(msgs, m.DecryptionError))
+		return msgs.MsgUnableToDecryptDetail(decryptionError(msgs, m.DecryptionError))
 	}
 	if m.UnsupportedType != "" {
 		return msgs.MsgUnsupportedType(m.UnsupportedType)
@@ -506,9 +507,9 @@ func formatMessageBodyText(msgs locales.Messages, m *state.Message) string {
 	return m.Body
 }
 
-// formatDecryptionError maps known raw Matrix crypto error strings to
+// decryptionError maps known raw Matrix crypto error strings to
 // localized, human-readable explanations, keeping unknown errors intact.
-func formatDecryptionError(msgs locales.Messages, raw string) string {
+func decryptionError(msgs locales.Messages, raw string) string {
 	lower := strings.ToLower(raw)
 	switch {
 	case strings.Contains(lower, "no session with given id found"):
@@ -530,24 +531,24 @@ func formatDecryptionError(msgs locales.Messages, raw string) string {
 	}
 }
 
-// localizePreviewText replaces spoiler markers in preview text with the
+// PreviewText replaces spoiler markers in preview text with the
 // active locale's label.
-func localizePreviewText(msgs locales.Messages, text string) string {
+func PreviewText(msgs locales.Messages, text string) string {
 	return state.ReplacePreviewTokens(text, msgs.PreviewSpoiler())
 }
 
-func formatMessagePreview(msgs locales.Messages, p state.MessagePreview) (sender, text string) {
+func MessagePreview(msgs locales.Messages, p state.MessagePreview) (sender, text string) {
 	if p.SenderSelf {
 		sender = msgs.PreviewYou()
 	} else {
 		sender = p.SenderName
 	}
-	previewText := localizePreviewText(msgs, p.Text)
+	previewText := PreviewText(msgs, p.Text)
 	switch p.Kind {
 	case state.PreviewNone:
 		return "", ""
 	case state.PreviewStatus:
-		return "", formatStatusPlainText(msgs, p.Status)
+		return "", StatusPlainText(msgs, p.Status)
 	case state.PreviewRedacted:
 		return sender, msgs.MsgDeletedGeneric()
 	case state.PreviewDecryptionError:
@@ -612,7 +613,7 @@ func formatMessagePreview(msgs locales.Messages, p state.MessagePreview) (sender
 		}
 		return "", previewText
 	case state.PreviewLocation:
-		return sender, formatLocationPreview(msgs, previewText)
+		return sender, locationPreview(msgs, previewText)
 	case state.PreviewPoll:
 		return sender, msgs.PreviewPoll(previewText)
 	case state.PreviewMessage:
@@ -628,14 +629,14 @@ func formatMessagePreview(msgs locales.Messages, p state.MessagePreview) (sender
 	}
 }
 
-func formatLocationPreview(msgs locales.Messages, description string) string {
+func locationPreview(msgs locales.Messages, description string) string {
 	if description == "" {
 		return msgs.PreviewLocation()
 	}
 	return msgs.PreviewLocationDescription(description)
 }
 
-func formatReplySenderName(msgs locales.Messages, ref *state.ReplyRef) string {
+func ReplySenderName(msgs locales.Messages, ref *state.ReplyRef) string {
 	if ref == nil {
 		return ""
 	}
@@ -645,7 +646,7 @@ func formatReplySenderName(msgs locales.Messages, ref *state.ReplyRef) string {
 	return msgs.PreviewReply()
 }
 
-func formatReplyRefSnippet(msgs locales.Messages, ref *state.ReplyRef) string {
+func ReplyRefSnippet(msgs locales.Messages, ref *state.ReplyRef) string {
 	if ref == nil {
 		return ""
 	}
@@ -661,9 +662,9 @@ func formatReplyRefSnippet(msgs locales.Messages, ref *state.ReplyRef) string {
 	if ref.Unrenderable {
 		return msgs.MsgUnableToLoad()
 	}
-	snippet := localizePreviewText(msgs, ref.Snippet)
+	snippet := PreviewText(msgs, ref.Snippet)
 	if ref.MsgType == string(event.MsgLocation) {
-		return formatLocationPreview(msgs, snippet)
+		return locationPreview(msgs, snippet)
 	}
 	if ref.Snippet != "" {
 		return snippet
@@ -690,51 +691,18 @@ func formatReplyRefSnippet(msgs locales.Messages, ref *state.ReplyRef) string {
 	return msgs.PreviewMessage()
 }
 
-func formatPinnedSnippet(msgs locales.Messages, pm state.PinnedMessage) string {
+func PinnedSnippet(msgs locales.Messages, pm state.PinnedMessage) string {
 	if pm.Preview.Kind != state.PreviewNone {
-		_, text := formatMessagePreview(msgs, pm.Preview)
+		_, text := MessagePreview(msgs, pm.Preview)
 		return text
 	}
 	if pm.Snippet != "" {
-		return localizePreviewText(msgs, pm.Snippet)
+		return PreviewText(msgs, pm.Snippet)
 	}
 	return msgs.PreviewMessage()
 }
 
-func memberRoleTier(powerLevel int) int {
-	switch {
-	case powerLevel >= 100:
-		return 2
-	case powerLevel >= 50:
-		return 1
-	default:
-		return 0
-	}
-}
-
-func memberRoleKey(tier int) string {
-	switch tier {
-	case 2:
-		return "hdr:admin"
-	case 1:
-		return "hdr:mod"
-	default:
-		return "hdr:member"
-	}
-}
-
-func formatMemberRoleHeader(msgs locales.Messages, tier int) string {
-	switch tier {
-	case 2:
-		return msgs.MemberRoleAdmins()
-	case 1:
-		return msgs.MemberRoleModerators()
-	default:
-		return msgs.MemberRoleMembers()
-	}
-}
-
-func formatPowerLevelRole(msgs locales.Messages, level int) string {
+func PowerLevelRole(msgs locales.Messages, level int) string {
 	if level == math.MaxInt {
 		return msgs.RoleCreator()
 	}
@@ -749,17 +717,17 @@ func formatPowerLevelRole(msgs locales.Messages, level int) string {
 	}
 }
 
-func formatUserRoomRole(msgs locales.Messages, level int, isCreator, isMuted bool) string {
+func UserRoomRole(msgs locales.Messages, level int, isCreator, isMuted bool) string {
 	if isCreator || level == math.MaxInt {
 		return msgs.RoleCreator()
 	}
 	if isMuted {
 		return msgs.RoleMutedLevel(strconv.Itoa(level))
 	}
-	return formatPowerLevelRole(msgs, level)
+	return PowerLevelRole(msgs, level)
 }
 
-func formatJoinRuleLabel(msgs locales.Messages, r event.JoinRule) string {
+func JoinRuleLabel(msgs locales.Messages, r event.JoinRule) string {
 	switch r {
 	case event.JoinRulePublic:
 		return msgs.JoinRulePublic()
@@ -778,7 +746,7 @@ func formatJoinRuleLabel(msgs locales.Messages, r event.JoinRule) string {
 	}
 }
 
-func formatHistoryVisibilityLabel(msgs locales.Messages, v event.HistoryVisibility) string {
+func HistoryVisibilityLabel(msgs locales.Messages, v event.HistoryVisibility) string {
 	switch v {
 	case event.HistoryVisibilityWorldReadable:
 		return msgs.HistoryVisWorldReadable()
@@ -793,7 +761,7 @@ func formatHistoryVisibilityLabel(msgs locales.Messages, v event.HistoryVisibili
 	}
 }
 
-func formatGuestAccessLabel(msgs locales.Messages, g event.GuestAccess) string {
+func GuestAccessLabel(msgs locales.Messages, g event.GuestAccess) string {
 	switch g {
 	case event.GuestAccessCanJoin:
 		return msgs.GuestAccessAllowed()
@@ -804,14 +772,14 @@ func formatGuestAccessLabel(msgs locales.Messages, g event.GuestAccess) string {
 	}
 }
 
-func formatEncryptionLabel(msgs locales.Messages, alg id.Algorithm) string {
+func EncryptionLabel(msgs locales.Messages, alg id.Algorithm) string {
 	if alg == "" || alg == id.AlgorithmMegolmV1 {
 		return msgs.EncryptionE2EE()
 	}
 	return msgs.EncryptionE2EEAlg(string(alg))
 }
 
-func formatVerificationCancelReason(msgs locales.Messages, kind state.VerificationCancelKind) string {
+func VerificationCancelReason(msgs locales.Messages, kind state.VerificationCancelKind) string {
 	switch kind {
 	case state.VerifyCancelTimeout:
 		return msgs.VerifyCancelTimeout()
@@ -830,9 +798,9 @@ func formatVerificationCancelReason(msgs locales.Messages, kind state.Verificati
 	}
 }
 
-// formatSASEmojiName maps the 64 Matrix spec SAS emoji English names to
+// SASEmojiName maps the 64 Matrix spec SAS emoji English names to
 // localized display labels, preserving unrecognized names verbatim.
-func formatSASEmojiName(msgs locales.Messages, specName string) string {
+func SASEmojiName(msgs locales.Messages, specName string) string {
 	switch specName {
 	case "Dog":
 		return msgs.SasEmojiDog()
@@ -967,7 +935,7 @@ func formatSASEmojiName(msgs locales.Messages, specName string) string {
 	}
 }
 
-func formatSlashCommandMeta(msgs locales.Messages, name string) (usage, desc string) {
+func SlashCommandMeta(msgs locales.Messages, name string) (usage, desc string) {
 	switch name {
 	case "me":
 		return msgs.CmdUsageMe(), msgs.CmdDescMe()
@@ -1028,7 +996,7 @@ func formatSlashCommandMeta(msgs locales.Messages, name string) (usage, desc str
 	}
 }
 
-func formatGomuksCommandDesc(msgs locales.Messages, cmd roomstate.BotCommand) string {
+func GomuksCommandDesc(msgs locales.Messages, cmd roomstate.BotCommand) string {
 	switch cmd.Command {
 	case "alias add":
 		return msgs.CmdDescAliasAdd()
@@ -1055,7 +1023,7 @@ func formatGomuksCommandDesc(msgs locales.Messages, cmd roomstate.BotCommand) st
 	}
 }
 
-func inviteFeedback(msgs locales.Messages, target string, notice matrix.InviteHistoryNotice, success string) string {
+func InviteFeedback(msgs locales.Messages, target string, notice matrix.InviteHistoryNotice, success string) string {
 	switch notice {
 	case matrix.HistoryNoEligibleDevices:
 		return msgs.InviteHistoryNoDevices(target)
@@ -1066,7 +1034,7 @@ func inviteFeedback(msgs locales.Messages, target string, notice matrix.InviteHi
 	}
 }
 
-func formatCommandFeedback(msgs locales.Messages, res matrix.CommandResult) string {
+func CommandFeedback(msgs locales.Messages, res matrix.CommandResult) string {
 	switch res.FeedbackKind {
 	case matrix.CmdFeedbackJoined:
 		return msgs.CmdFeedbackJoined(res.FeedbackTarget)
@@ -1075,7 +1043,7 @@ func formatCommandFeedback(msgs locales.Messages, res matrix.CommandResult) stri
 	case matrix.CmdFeedbackForgotten:
 		return msgs.CmdFeedbackForgotten(res.FeedbackTarget)
 	case matrix.CmdFeedbackInvited:
-		return inviteFeedback(msgs, res.FeedbackTarget, res.InviteHistory, msgs.CmdFeedbackInvited(res.FeedbackTarget))
+		return InviteFeedback(msgs, res.FeedbackTarget, res.InviteHistory, msgs.CmdFeedbackInvited(res.FeedbackTarget))
 	case matrix.CmdFeedbackKicked:
 		return msgs.CmdFeedbackKicked(res.FeedbackTarget)
 	case matrix.CmdFeedbackBanned:
@@ -1107,9 +1075,9 @@ func formatCommandFeedback(msgs locales.Messages, res matrix.CommandResult) stri
 	}
 }
 
-// formatMatrixError localizes known common client-side errors while passing
+// MatrixError localizes known common client-side errors while passing
 // homeserver/Matrix error text through verbatim.
-func formatMatrixError(msgs locales.Messages, err error) string {
+func MatrixError(msgs locales.Messages, err error) string {
 	if err == nil {
 		return ""
 	}
@@ -1124,7 +1092,7 @@ func formatMatrixError(msgs locales.Messages, err error) string {
 	if errors.As(err, &cmdErr) {
 		switch cmdErr.Kind {
 		case matrix.CmdErrUsage:
-			usage, desc := formatSlashCommandMeta(msgs, cmdErr.Cmd)
+			usage, desc := SlashCommandMeta(msgs, cmdErr.Cmd)
 			if usage == "" && desc == "" {
 				usage = msgs.CmdUsageMessage()
 			}
@@ -1147,14 +1115,14 @@ func formatMatrixError(msgs locales.Messages, err error) string {
 			if botErr.Command.IsBuiltin() {
 				target = cmd
 			}
-			return strings.TrimSpace(msgs.ErrCmdUsage(target, botCommandUsage(botErr.Command)))
+			return strings.TrimSpace(msgs.ErrCmdUsage(target, BotCommandUsage(botErr.Command)))
 		case matrix.BotCmdErrAmbiguous:
 			return msgs.ErrBotCmdAmbiguous(cmd, string(botErr.Command.Bot))
 		}
 	}
 	var tooLarge *media.UploadTooLargeError
 	if errors.As(err, &tooLarge) {
-		return msgs.ErrUploadTooLarge(formatByteSize(tooLarge.Size), formatByteSize(tooLarge.Limit))
+		return msgs.ErrUploadTooLarge(ByteSize(tooLarge.Size), ByteSize(tooLarge.Limit))
 	}
 	var authErr *matrix.AuthServerError
 	if errors.As(err, &authErr) {
@@ -1382,9 +1350,9 @@ func formatMatrixError(msgs locales.Messages, err error) string {
 	}
 }
 
-// formatUserLocalTime formats a validated IANA time zone and the user's current
+// UserLocalTime formats a validated IANA time zone and the user's current
 // local clock time in the active UI locale. Invalid or empty values return ok=false.
-func formatUserLocalTime(msgs locales.Messages, tz string, now time.Time) (clockText, zoneText string, ok bool) {
+func UserLocalTime(msgs locales.Messages, tz string, now time.Time) (clockText, zoneText string, ok bool) {
 	loc, valid := matrix.ParseTimeZone(tz)
 	if !valid {
 		return "", "", false
@@ -1405,7 +1373,7 @@ func formatUserLocalTime(msgs locales.Messages, tz string, now time.Time) (clock
 	return clockText, zoneText, true
 }
 
-func formatTrustStateLabel(msgs locales.Messages, t id.TrustState) string {
+func TrustStateLabel(msgs locales.Messages, t id.TrustState) string {
 	switch t {
 	case id.TrustStateVerified, id.TrustStateCrossSignedVerified:
 		return msgs.TrustVerified()

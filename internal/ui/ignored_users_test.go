@@ -15,6 +15,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 )
 
 func setTestIgnored(a *App, users ...id.UserID) {
@@ -152,7 +153,7 @@ func TestIgnoredMessageVisibility(t *testing.T) {
 	a.saveAccountPrefs(func(p *config.AccountPreferences) { p.IgnoredMessages = config.IgnoredMessagesHide })
 	waitUntil(t, app, "placeholder hidden", func() bool { return a.chatView.model.IndexByEventID(m.EventID) < 0 })
 
-	if got := formatReplyRefSnippet(msgs, state.ReplyRefFromMessage(m)); got != msgs.MsgIgnored() {
+	if got := format.ReplyRefSnippet(msgs, state.ReplyRefFromMessage(m)); got != msgs.MsgIgnored() {
 		t.Fatalf("reply: %q", got)
 	}
 	if sections := a.buildMessageMenuSections(messageMenuTarget{Message: func() *state.Message { return m }}); len(sections) != 0 {

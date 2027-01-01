@@ -19,6 +19,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 // scheduledAction is what the user asks of a scheduled message.
@@ -234,7 +235,7 @@ func (a *App) runScheduledAction(cx *core.Scope, action scheduledAction, room id
 			}
 			if err != nil {
 				if !errors.Is(err, context.Canceled) {
-					a.showErrorToast(err, locales.ScheduledActionFailed(cx, formatMatrixError(locales.For(cx), err)))
+					a.showErrorToast(err, locales.ScheduledActionFailed(cx, format.MatrixError(locales.For(cx), err)))
 				}
 				return
 			}

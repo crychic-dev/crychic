@@ -19,6 +19,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 	"crychic/internal/uiprof"
 )
 
@@ -107,7 +108,7 @@ func (a *App) sendComposer(cx *core.Scope, cs *composerState, formatted bool, on
 					return
 				}
 				if err != nil {
-					a.showErrorToast(err, locales.ChatEditFailed(rootCx, formatMatrixError(locales.For(rootCx), err)))
+					a.showErrorToast(err, locales.ChatEditFailed(rootCx, format.MatrixError(locales.For(rootCx), err)))
 				}
 			})
 		}()
@@ -173,7 +174,7 @@ func (a *App) sendComposer(cx *core.Scope, cs *composerState, formatted bool, on
 			if err := sender.SendText(ctx, rid, draft, rel, formatted, previews); err != nil {
 				errCopy := err
 				cx.Post(func() {
-					a.showErrorToast(errCopy, locales.ChatSendFailed(cx, formatMatrixError(locales.For(cx), errCopy)))
+					a.showErrorToast(errCopy, locales.ChatSendFailed(cx, format.MatrixError(locales.For(cx), errCopy)))
 				})
 			} else {
 				recordSentDraftEmoji(svc, rid, draft, formatted)
@@ -182,7 +183,7 @@ func (a *App) sendComposer(cx *core.Scope, cs *composerState, formatted bool, on
 			if err := sender.SendMedia(ctx, rid, uploads[0], draft, formatted, rel); err != nil {
 				errCopy := err
 				cx.Post(func() {
-					a.showErrorToast(errCopy, locales.ChatSendFailed(cx, formatMatrixError(locales.For(cx), errCopy)))
+					a.showErrorToast(errCopy, locales.ChatSendFailed(cx, format.MatrixError(locales.For(cx), errCopy)))
 				})
 			} else {
 				recordSentDraftEmoji(svc, rid, draft, formatted)
@@ -196,7 +197,7 @@ func (a *App) sendComposer(cx *core.Scope, cs *composerState, formatted bool, on
 				if err := sender.SendMedia(ctx, rid, u, mxrich.Draft{}, formatted, r); err != nil {
 					errCopy := err
 					cx.Post(func() {
-						a.showErrorToast(errCopy, locales.ChatSendFailed(cx, formatMatrixError(locales.For(cx), errCopy)))
+						a.showErrorToast(errCopy, locales.ChatSendFailed(cx, format.MatrixError(locales.For(cx), errCopy)))
 					})
 					return
 				}
@@ -205,7 +206,7 @@ func (a *App) sendComposer(cx *core.Scope, cs *composerState, formatted bool, on
 				if err := sender.SendText(ctx, rid, draft, matrix.Relation{Thread: target.Thread}, formatted, previews); err != nil {
 					errCopy := err
 					cx.Post(func() {
-						a.showErrorToast(errCopy, locales.ChatSendFailed(cx, formatMatrixError(locales.For(cx), errCopy)))
+						a.showErrorToast(errCopy, locales.ChatSendFailed(cx, format.MatrixError(locales.For(cx), errCopy)))
 					})
 				} else {
 					recordSentDraftEmoji(svc, rid, draft, formatted)
@@ -227,7 +228,7 @@ func (a *App) runPreparedCommand(cx *core.Scope, rid id.RoomID, cmd *matrix.Prep
 				})
 				return
 			}
-			a.showErrorToast(errCopy, formatMatrixError(locales.For(cx), errCopy))
+			a.showErrorToast(errCopy, format.MatrixError(locales.For(cx), errCopy))
 		})
 		return
 	}
@@ -240,7 +241,7 @@ func (a *App) applyCommandResult(cx *core.Scope, rid id.RoomID, res matrix.Comma
 		a.cleanupForgottenRoomUI(id.RoomID(res.FeedbackTarget))
 	}
 	if res.FeedbackKind != matrix.CmdFeedbackNone {
-		a.showToast(formatCommandFeedback(locales.For(cx), res))
+		a.showToast(format.CommandFeedback(locales.For(cx), res))
 	} else if res.LocalNotice != "" {
 		a.showToast(res.LocalNotice)
 	}

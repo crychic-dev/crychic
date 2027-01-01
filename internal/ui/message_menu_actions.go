@@ -15,6 +15,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 )
 
 func (a *App) unsentMenuEntries(msgAt func() *state.Message) []messageMenuEntry {
@@ -90,7 +91,7 @@ func (a *App) rerequestMessageKey(m *state.Message) {
 		},
 		OnDone: func(err error) {
 			if err != nil {
-				a.showErrorToast(err, locales.MsgRerequestKeyFailed(rootCx, formatMatrixError(locales.For(rootCx), err)))
+				a.showErrorToast(err, locales.MsgRerequestKeyFailed(rootCx, format.MatrixError(locales.For(rootCx), err)))
 				return
 			}
 			a.showToast(locales.MsgKeyRerequested(rootCx))
@@ -304,7 +305,7 @@ func (a *App) copyTextMenuAction(target messageMenuTarget) messageMenuAction {
 			if m := target.Message(); m != nil && m.Body != "" {
 				text := m.Body
 				if snippet {
-					text = localizePreviewText(locales.For(cx), text)
+					text = format.PreviewText(locales.For(cx), text)
 				}
 				cx.SetClipboard(text)
 				a.showToast(locales.MsgCopiedMessage(cx))

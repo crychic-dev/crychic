@@ -25,6 +25,7 @@ import (
 	"crychic/internal/voicemsg"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 var audioPlaybackRates = []float64{1, 1.5, 2}
@@ -1085,7 +1086,7 @@ func (a *App) audioMessageCard(cx *core.Scope, msgAt func() *state.Message) core
 										switch dl.Status {
 										case downloadActive:
 											if dl.Total > 0 {
-												return locales.AttachDownloadingProgress(cx, formatByteSize(dl.Downloaded), formatByteSize(dl.Total), fmt.Sprintf("%.0f", dl.progressPct()))
+												return locales.AttachDownloadingProgress(cx, format.ByteSize(dl.Downloaded), format.ByteSize(dl.Total), fmt.Sprintf("%.0f", dl.progressPct()))
 											}
 											return locales.AttachDownloading(cx)
 										case downloadDone:

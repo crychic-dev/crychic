@@ -17,6 +17,7 @@ import (
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/translation"
+	"crychic/internal/ui/format"
 )
 
 func (a *App) bindMessageBodyTranslation(cx *core.Scope, row *messageRowContent) {
@@ -216,7 +217,7 @@ func (a *App) messageText(cx *core.Scope, row *messageRowContent, metaMode func(
 			emote := ""
 			var actor emoteActor
 			if isEmoteMessage(m) {
-				emote = locales.MsgEmote(cx, pillTokenA, emoteActionToken)
+				emote = locales.MsgEmote(cx, format.PillTokenA, emoteActionToken)
 				actor = messageEmoteActor(locales.For(cx), m)
 			}
 			p := a.roles()
@@ -406,7 +407,7 @@ func (a *App) messageText(cx *core.Scope, row *messageRowContent, metaMode func(
 											if m != nil && m.RedactedBySender != "" && a.isUserIgnored(m.RedactedBySender) {
 												return []core.Span{{Content: locales.MsgDeletedGeneric(redCx)}}
 											}
-											return buildRedactedSpans(locales.For(redCx), m, redactorPill, senderPill)
+											return format.RedactedSpans(locales.For(redCx), m, redactorPill, senderPill)
 										},
 										StyleFunc: func() core.Style {
 											return core.Style{
@@ -622,7 +623,7 @@ func (a *App) messageLocation(cx *core.Scope, row *messageRowContent, mediaWidth
 					core.Text{
 						SpansFunc: func() []core.Span {
 							if isSelf() && senderPill != nil {
-								return spliceTemplateSpans(locales.MsgLocationOfUser(cx, pillTokenA), pillSlot{Token: pillTokenA, Text: title(), Pill: senderPill})
+								return format.TemplateSpans(locales.MsgLocationOfUser(cx, format.PillTokenA), format.PillSlot{Token: format.PillTokenA, Text: title(), Pill: senderPill})
 							}
 							return []core.Span{{Content: title()}}
 						},

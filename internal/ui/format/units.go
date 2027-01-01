@@ -1,11 +1,11 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package format
 
 import "fmt"
 
-func formatByteSize(n int64) string {
+func ByteSize(n int64) string {
 	if n <= 0 {
 		return ""
 	}

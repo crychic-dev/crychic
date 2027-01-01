@@ -18,6 +18,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 func (s *settingsState) installSectionEffects() {
@@ -240,7 +241,7 @@ func (s *settingsState) setBlockInvites(on bool) {
 		Work:    func(ctx context.Context) error { return set(ctx, on) },
 		OnDone: func(err error) {
 			if err != nil {
-				s.app.showErrorToast(err, locales.SettingsPrivacyBlockInvitesFailed(s.cx, formatMatrixError(locales.For(s.cx), err)))
+				s.app.showErrorToast(err, locales.SettingsPrivacyBlockInvitesFailed(s.cx, format.MatrixError(locales.For(s.cx), err)))
 			}
 		},
 	}) {

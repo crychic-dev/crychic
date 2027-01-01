@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package format
 
 import "testing"
 
@@ -20,8 +20,8 @@ func TestFormatByteSizeUnitBoundaries(t *testing.T) {
 		{1024*1024*1024 - 1, "1024.0 MB"},
 		{1024 * 1024 * 1024, "1.0 GB"},
 	} {
-		if got := formatByteSize(tc.n); got != tc.want {
-			t.Errorf("formatByteSize(%d) = %q, want %q", tc.n, got, tc.want)
+		if got := ByteSize(tc.n); got != tc.want {
+			t.Errorf("ByteSize(%d) = %q, want %q", tc.n, got, tc.want)
 		}
 	}
 }

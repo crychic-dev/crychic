@@ -14,6 +14,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/ui/format"
 )
 
 func (a *App) jumpToDate(ctx context.Context, svc *matrix.Service, roomID id.RoomID, day time.Time) (id.EventID, error) {
@@ -111,7 +112,7 @@ func (j *jumpDatePicker) jump(v base.DateValue) {
 				return
 			}
 			if err != nil {
-				a.showErrorToast(err, formatMatrixError(locales.For(cx), err))
+				a.showErrorToast(err, format.MatrixError(locales.For(cx), err))
 				return
 			}
 			if a.selectedRoom.Get() != roomID {

@@ -24,6 +24,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 type moderationTarget struct {
@@ -245,7 +246,7 @@ func (a *App) buildInviteUserPopup(cx *core.Scope, currentRoom func() id.RoomID,
 					return
 				}
 				closePopup()
-				a.showToast(inviteFeedback(locales.For(cx), target, notice, locales.CmdFeedbackInvited(cx, target)))
+				a.showToast(format.InviteFeedback(locales.For(cx), target, notice, locales.CmdFeedbackInvited(cx, target)))
 			},
 		})
 	}
@@ -444,7 +445,7 @@ func (a *App) buildModerationConfirmPopup(ctl *actionPopupCtl[*moderationTarget]
 					if t.Action == "ban" {
 						template = msgs.ModBanConfirmDesc
 					}
-					return userWithIDSpans(msgs, template, t.UserID, t.DisplayName, targetPill)
+					return format.UserWithIDSpans(msgs, template, t.UserID, t.DisplayName, targetPill)
 				},
 				Style: core.Style{FontSize: uiPt(13.5), LineHeight: uiPt(20), Color: theme.ColorTextSecondary},
 			},
@@ -578,7 +579,7 @@ func (a *App) buildPowerLevelPopup(ctl *actionPopupCtl[*powerLevelEditTarget]) a
 			core.Text{
 				SpansFunc: func() []core.Span {
 					t, msgs := ctl.Target(), locales.For(cx)
-					return userWithIDSpans(msgs, msgs.ModPowerLevelDesc, t.UserID, t.DisplayName, targetPill)
+					return format.UserWithIDSpans(msgs, msgs.ModPowerLevelDesc, t.UserID, t.DisplayName, targetPill)
 				},
 				Style: core.Style{FontSize: uiPt(13.5), LineHeight: uiPt(20), Color: theme.ColorTextSecondary},
 			},

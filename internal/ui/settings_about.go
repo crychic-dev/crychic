@@ -22,6 +22,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 // devModeTaps is how many taps in a row on Version toggle developer mode.
@@ -410,8 +411,8 @@ func (s *settingsState) aboutPage(pageCx *core.Scope) core.Node {
 	fractal := parseAboutEntity("https://matrix.org/ecosystem/clients/fractal/", true)
 	element := parseAboutEntity("https://matrix.org/ecosystem/clients/element/", true)
 
-	slotFor := func(token string, ent aboutEntity) pillSlot {
-		return pillSlot{
+	slotFor := func(token string, ent aboutEntity) format.PillSlot {
+		return format.PillSlot{
 			Token: token,
 			Text:  ent.label,
 			Pill:  s.app.aboutEntityPill(pageCx, ent),
@@ -497,25 +498,25 @@ func (s *settingsState) aboutPage(pageCx *core.Scope) core.Node {
 		},
 		Children: []core.Node{
 			ackParagraph("about-ack-devs", func() []core.Span {
-				return spliceTemplateSpans(
+				return format.TemplateSpans(
 					locales.SettingsAboutAckDevs(pageCx, tok1, tok2),
 					dev1Slot, dev2Slot,
 				)
 			}),
 			ackParagraph("about-ack-ui", func() []core.Span {
-				return spliceTemplateSpans(
+				return format.TemplateSpans(
 					locales.SettingsAboutAckUI(pageCx, tok1, tok2, tok3),
 					nsgoSlot, oneoSlot, houkoSlot,
 				)
 			}),
 			ackParagraph("about-ack-matrix", func() []core.Span {
-				return spliceTemplateSpans(
+				return format.TemplateSpans(
 					locales.SettingsAboutAckMatrix(pageCx, tok1, tok2),
 					gomuksSlot, mautrixSlot,
 				)
 			}),
 			ackParagraph("about-ack-inspiration", func() []core.Span {
-				return spliceTemplateSpans(
+				return format.TemplateSpans(
 					locales.SettingsAboutAckInspiration(pageCx, tok1, tok2, tok3, tok4),
 					telegramSlot, sableSlot, fractalSlot, elementSlot,
 				)
@@ -526,7 +527,7 @@ func (s *settingsState) aboutPage(pageCx *core.Scope) core.Node {
 				if user.roomID != "" {
 					templated = locales.SettingsAboutAckInternalTester(pageCx, tok1)
 				}
-				return spliceTemplateSpans(templated, pillSlot{Token: tok1, Text: user.name, Pill: userPill})
+				return format.TemplateSpans(templated, format.PillSlot{Token: tok1, Text: user.name, Pill: userPill})
 			}),
 			core.Text{
 				TestID:      "about-ack-thanks",

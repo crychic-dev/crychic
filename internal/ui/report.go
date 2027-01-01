@@ -12,6 +12,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 type reportKind uint8
@@ -99,18 +100,18 @@ func (a *App) openReportDialog(initial reportTarget) {
 				core.Text{
 					SpansFunc: func() []core.Span {
 						t, msgs := ctl.Target(), locales.For(cx)
-						room := pillSlot{Token: pillTokenA, Text: string(t.RoomID), Pill: roomPill}
-						user := pillSlot{Token: pillTokenA, Text: string(targetUser()), Pill: userPill}
+						room := format.PillSlot{Token: format.PillTokenA, Text: string(t.RoomID), Pill: roomPill}
+						user := format.PillSlot{Token: format.PillTokenA, Text: string(targetUser()), Pill: userPill}
 						switch t.Kind {
 						case reportKindRoom:
 							if t.IsSpace {
-								return spliceTemplateSpans(msgs.ReportSpaceDesc(pillTokenA), room)
+								return format.TemplateSpans(msgs.ReportSpaceDesc(format.PillTokenA), room)
 							}
-							return spliceTemplateSpans(msgs.ReportRoomDesc(pillTokenA), room)
+							return format.TemplateSpans(msgs.ReportRoomDesc(format.PillTokenA), room)
 						case reportKindUser:
-							return spliceTemplateSpans(msgs.ReportUserDesc(pillTokenA), user)
+							return format.TemplateSpans(msgs.ReportUserDesc(format.PillTokenA), user)
 						default:
-							return spliceTemplateSpans(msgs.ReportMessageDesc(pillTokenA), user)
+							return format.TemplateSpans(msgs.ReportMessageDesc(format.PillTokenA), user)
 						}
 					},
 					Style: core.Style{FontSize: uiPt(13.5), LineHeight: uiPt(20), Color: theme.ColorTextSecondary},

@@ -17,6 +17,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix/identity"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 )
 
 type fakeIdentityServerAPI struct {
@@ -192,10 +193,10 @@ func TestIdentityServerSettingsPreservesInputOnLocaleSwitchAndError(t *testing.T
 
 	// Verify English error formatting as well.
 	en := locales.In("en")
-	if got := formatMatrixError(en, identity.ErrIdentityServerNotConfigured); got != "No identity server is configured" {
+	if got := format.MatrixError(en, identity.ErrIdentityServerNotConfigured); got != "No identity server is configured" {
 		t.Fatalf("ErrIdentityServerNotConfigured = %q", got)
 	}
-	if got := formatMatrixError(en, errors.New("boom")); got != "boom" {
+	if got := format.MatrixError(en, errors.New("boom")); got != "boom" {
 		t.Fatalf("generic error = %q", got)
 	}
 }

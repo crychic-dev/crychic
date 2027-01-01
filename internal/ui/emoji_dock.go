@@ -8,6 +8,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/base"
@@ -206,7 +207,7 @@ func (a *App) composerPickerOptions(cx *core.Scope, cs *composerState, done func
 				if err := svc.SendSticker(context.Background(), rid, em, srcRef, rel); err != nil {
 					errCopy := err
 					cx.Post(func() {
-						a.showErrorToast(errCopy, locales.ChatSendStickerFailed(cx, formatMatrixError(locales.For(cx), errCopy)))
+						a.showErrorToast(errCopy, locales.ChatSendStickerFailed(cx, format.MatrixError(locales.For(cx), errCopy)))
 					})
 				}
 			}()

@@ -16,6 +16,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 	"crychic/internal/uiprof"
 )
 
@@ -592,7 +593,7 @@ func formatJumpBackTooltip(msgs locales.Messages, top chatJumpBackTop) string {
 	if !top.Active || top.Kind != chatJumpBackMessage || !top.Preview.HasContent() {
 		return msgs.ChatJumpBackTooltip()
 	}
-	sender, text := formatMessagePreview(msgs, top.Preview)
+	sender, text := format.MessagePreview(msgs, top.Preview)
 	var summary string
 	switch {
 	case sender != "" && text != "":

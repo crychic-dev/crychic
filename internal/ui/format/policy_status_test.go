@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package format
 
 import (
 	"testing"
@@ -39,10 +39,10 @@ func TestPolicyStatusText(t *testing.T) {
 			"Alice removed the rule for users matching @spam:*", "Alice 移除了匹配 @spam:* 的用户规则",
 		},
 	} {
-		if got := formatStatusPlainText(en, tc.m); got != tc.en {
+		if got := StatusPlainText(en, tc.m); got != tc.en {
 			t.Errorf("en = %q, want %q", got, tc.en)
 		}
-		if got := formatStatusPlainText(zh, tc.m); got != tc.zh {
+		if got := StatusPlainText(zh, tc.m); got != tc.zh {
 			t.Errorf("zh = %q, want %q", got, tc.zh)
 		}
 	}

@@ -23,6 +23,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/mediacodec"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 )
 
 // inlineImageMaxEdge bounds timeline pictures. Attachment tiles and the
@@ -647,7 +648,7 @@ func (a *App) copyImageToClipboard(
 				return
 			}
 			if err != nil {
-				a.showErrorToast(err, locales.AttachCopyImageFailed(cx, formatMatrixError(locales.For(cx), err)))
+				a.showErrorToast(err, locales.AttachCopyImageFailed(cx, format.MatrixError(locales.For(cx), err)))
 				return
 			}
 			if isSVG {

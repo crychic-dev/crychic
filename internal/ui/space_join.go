@@ -13,6 +13,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 )
 
 // joinSpaceChild joins a room or space listed in a space's hierarchy and stays
@@ -47,7 +48,7 @@ func (a *App) joinSpaceChild(cx *core.Scope, ch state.SpaceChildRoom, busy *core
 				a.showToast(locales.DetailsKnockNeeded(root, ch.Name))
 				a.openUnjoinedRoom(root, ch)
 			default:
-				a.showErrorToast(err, formatMatrixError(locales.For(root), err))
+				a.showErrorToast(err, format.MatrixError(locales.For(root), err))
 			}
 		})
 	}()

@@ -22,6 +22,7 @@ import (
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 func composerEditorTestID(cs *composerState) string {
@@ -778,7 +779,7 @@ func (a *App) composerReplyBanner(cs *composerState) core.Node {
 								},
 								FallbackName: func() string {
 									if r := cs.replyTo.Get(); r != nil {
-										return formatReplySenderName(locales.For(cx), r)
+										return format.ReplySenderName(locales.For(cx), r)
 									}
 									return ""
 								},
@@ -943,7 +944,7 @@ func (a *App) composerCommandWarning(cs *composerState) core.Node {
 					core.Text{
 						ContentFunc: func() string {
 							if w := cs.commandWarning.Get(); w != nil {
-								return formatMatrixError(locales.For(cx), w.err)
+								return format.MatrixError(locales.For(cx), w.err)
 							}
 							return ""
 						},

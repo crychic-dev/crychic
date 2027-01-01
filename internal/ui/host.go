@@ -17,6 +17,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 )
 
 // chatHost is the narrow UI contract chatView needs from the hosting shell.
@@ -643,7 +644,7 @@ func limitAction(err error) matrix.UserLimit {
 }
 
 func (a *App) inlineMatrixError(msgs locales.Messages, err error) string {
-	msg := formatMatrixError(msgs, err)
+	msg := format.MatrixError(msgs, err)
 	if limit := limitAction(err); limit.InfoURI != "" {
 		a.toastWithLimit(msg, limit)
 	}

@@ -15,6 +15,7 @@ import (
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 )
 
 // timeZoneStatusWidth fits the widest 12-hour preview, "12:30 PM (UTC+12:45)",
@@ -401,7 +402,7 @@ func (s *settingsProfile) savePronouns(raw string) {
 	s.pronounsErr.Set("")
 	if next != "" {
 		if err := matrix.ValidatePronouns(next); err != nil {
-			s.pronounsErr.Set(formatMatrixError(locales.For(s.cx), err))
+			s.pronounsErr.Set(format.MatrixError(locales.For(s.cx), err))
 			return
 		}
 		next = matrix.CleanPronounsSummary(next)
@@ -470,7 +471,7 @@ func (s *settingsProfile) pickProfileImage(
 	pickImageFiles(s.cx, title, locales.CommonSelect(s.cx), func(files []core.File, err error) {
 		active := !s.cx.Disposed() && current()
 		if err != nil && active {
-			s.app.showErrorToast(err, failed(s.cx, formatMatrixError(locales.For(s.cx), err)))
+			s.app.showErrorToast(err, failed(s.cx, format.MatrixError(locales.For(s.cx), err)))
 		}
 		if len(files) == 0 || files[0].Path == "" {
 			return

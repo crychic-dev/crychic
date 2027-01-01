@@ -14,6 +14,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/mediacodec"
+	"crychic/internal/ui/format"
 )
 
 func (a *App) mobilePlatform() bool {
@@ -42,7 +43,7 @@ func savedToastName(path, fallback string) string {
 func (a *App) showSaveResult(cx *core.Scope, saved bool, path, name string, err error) {
 	switch {
 	case err != nil:
-		a.showErrorToast(err, locales.DlSaveFailed(cx, formatMatrixError(locales.For(cx), err)))
+		a.showErrorToast(err, locales.DlSaveFailed(cx, format.MatrixError(locales.For(cx), err)))
 	case saved:
 		a.showToast(locales.DlSavedToast(cx, savedToastName(path, name)))
 	}

@@ -19,6 +19,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 )
 
 func TestLogoutDialogsDiscloseEncryptionRecoveryRisk(t *testing.T) {
@@ -329,11 +330,11 @@ func TestDecryptionErrorReasonsAndRecoveryGuidance(t *testing.T) {
 		{"custom error", "Unable to decrypt message (custom error)"},
 	}
 	for _, tc := range cases {
-		if got := formatMessageBodyText(en, &state.Message{DecryptionError: tc.raw}); got != tc.want {
+		if got := format.MessageBodyText(en, &state.Message{DecryptionError: tc.raw}); got != tc.want {
 			t.Errorf("en format(%q) = %q, want %q", tc.raw, got, tc.want)
 		}
 	}
-	if got := formatMessageBodyText(zh, &state.Message{DecryptionError: "failed to decrypt megolm event: no session with given ID found"}); got != "无法解密消息（此设备没有对应的加密密钥）" {
+	if got := format.MessageBodyText(zh, &state.Message{DecryptionError: "failed to decrypt megolm event: no session with given ID found"}); got != "无法解密消息（此设备没有对应的加密密钥）" {
 		t.Errorf("zh no-session = %q", got)
 	}
 

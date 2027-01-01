@@ -16,22 +16,10 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 )
-
-func TestBioErrorI18n(t *testing.T) {
-	en := locales.In("en")
-	zh := locales.In("zh-Hans")
-	if got := formatMatrixError(en, matrix.ErrBioUnsupported); got != en.ErrBioUnsupported() {
-		t.Fatalf("en unsupported bio err = %q, want %q", got, en.ErrBioUnsupported())
-	}
-	if got := formatMatrixError(zh, matrix.ErrBioUnsupported); got != zh.ErrBioUnsupported() {
-		t.Fatalf("zh unsupported bio err = %q, want %q", got, zh.ErrBioUnsupported())
-	}
-}
 
 func TestUserDetailsDialogBioDisplay(t *testing.T) {
 	st := loggedInStoreForI18nTest()

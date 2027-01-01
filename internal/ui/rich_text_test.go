@@ -18,6 +18,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/mxhtml"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 )
 
 func TestParseMatrixHTMLMath(t *testing.T) {
@@ -298,7 +299,7 @@ func TestPreviewThumbBudgetAndRichMediaPreviews(t *testing.T) {
 		FormattedBody: "<p>Look at <strong>this</strong></p>",
 	}
 	prevPic := matrix.BuildMessagePreview(picWithCaption, "", true)
-	_, txtPic := formatMessagePreview(msgs, prevPic)
+	_, txtPic := format.MessagePreview(msgs, prevPic)
 	if txtPic != "Look at **this**" || prevPic.ThumbCount != 1 || prevPic.FormattedBody == "" {
 		t.Fatalf("pic+caption preview = (%+v, %q)", prevPic, txtPic)
 	}
@@ -317,7 +318,7 @@ func TestPreviewThumbBudgetAndRichMediaPreviews(t *testing.T) {
 		Body:          "cat.png",
 	}
 	prevSingle := matrix.BuildMessagePreview(singlePic, "", true)
-	if _, txt := formatMessagePreview(msgs, prevSingle); txt != "cat.png" || prevSingle.ThumbCount != 1 {
+	if _, txt := format.MessagePreview(msgs, prevSingle); txt != "cat.png" || prevSingle.ThumbCount != 1 {
 		t.Fatalf("single pic preview = (%+v, %q), want cat.png + 1 thumb", prevSingle, txt)
 	}
 
@@ -336,7 +337,7 @@ func TestPreviewThumbBudgetAndRichMediaPreviews(t *testing.T) {
 		},
 	}
 	prevGal := matrix.BuildMessagePreview(galleryMsg, "", true)
-	if _, txt := formatMessagePreview(msgs, prevGal); txt != "Weekend trip" || prevGal.ThumbCount != state.MaxPreviewThumbs {
+	if _, txt := format.MessagePreview(msgs, prevGal); txt != "Weekend trip" || prevGal.ThumbCount != state.MaxPreviewThumbs {
 		t.Fatalf("gallery preview = (%+v, %q), want 3 thumbs + caption", prevGal, txt)
 	}
 
@@ -349,7 +350,7 @@ func TestPreviewThumbBudgetAndRichMediaPreviews(t *testing.T) {
 		Body:      "happy cat",
 	}
 	prevSt := matrix.BuildMessagePreview(stickerMsg, "", true)
-	if _, txt := formatMessagePreview(msgs, prevSt); txt != "happy cat" || prevSt.ThumbCount != 1 || !prevSt.Thumbs[0].IsSticker {
+	if _, txt := format.MessagePreview(msgs, prevSt); txt != "happy cat" || prevSt.ThumbCount != 1 || !prevSt.Thumbs[0].IsSticker {
 		t.Fatalf("sticker preview = (%+v, %q), want sticker thumb + name", prevSt, txt)
 	}
 
@@ -366,7 +367,7 @@ func TestPreviewThumbBudgetAndRichMediaPreviews(t *testing.T) {
 		},
 	}
 	prevLink := matrix.BuildMessagePreview(linkMsg, "", true)
-	if _, txt := formatMessagePreview(msgs, prevLink); txt != "https://example.org/post" || prevLink.ThumbCount != 1 || prevLink.Thumbs[0].MXC != "mxc://ex/og" {
+	if _, txt := format.MessagePreview(msgs, prevLink); txt != "https://example.org/post" || prevLink.ThumbCount != 1 || prevLink.Thumbs[0].MXC != "mxc://ex/og" {
 		t.Fatalf("link preview = (%+v, %q), want social preview thumb + link", prevLink, txt)
 	}
 

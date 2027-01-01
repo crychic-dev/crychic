@@ -27,6 +27,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 type downloadStatus uint8
@@ -227,7 +228,7 @@ func (a *App) openDownload(_ *core.Scope, it downloadItem) {
 			}
 			cx.OpenFile(core.SharedFile{Path: it.Path}, func(opened bool, err error) {
 				if err != nil {
-					a.showErrorToast(err, locales.DlOpenFailed(cx, formatMatrixError(locales.For(cx), err)))
+					a.showErrorToast(err, locales.DlOpenFailed(cx, format.MatrixError(locales.For(cx), err)))
 				} else if !opened {
 					a.showToast(locales.DlNoAppAvailable(cx))
 				}
@@ -243,7 +244,7 @@ func (a *App) revealSavedFile(cx *core.Scope, path string) {
 	}
 	desktop.RevealFile(cx, path, func(err error) {
 		if err != nil {
-			a.showErrorToast(err, locales.DlOpenFailed(cx, formatMatrixError(locales.For(cx), err)))
+			a.showErrorToast(err, locales.DlOpenFailed(cx, format.MatrixError(locales.For(cx), err)))
 		}
 	})
 }
@@ -261,7 +262,7 @@ func (a *App) shareFile(cx *core.Scope, path, name, mimeType string) {
 	}}}, func(shown bool, err error) {
 		switch {
 		case err != nil:
-			a.showErrorToast(err, locales.DlShareFailed(cx, formatMatrixError(locales.For(cx), err)))
+			a.showErrorToast(err, locales.DlShareFailed(cx, format.MatrixError(locales.For(cx), err)))
 		case !shown:
 			a.showToast(locales.DlShareUnavailable(cx))
 		}
@@ -362,7 +363,7 @@ func (a *App) saveAttachmentAs(cx *core.Scope, m *state.Message) {
 	manager := a.matrix.Media()
 	cx.ChooseSaveDestination(core.SaveOptions{Name: name, Start: a.downloadsDir()}, func(path string, err error) {
 		if err != nil {
-			a.showErrorToast(err, locales.DlFailedDetail(cx, formatMatrixError(locales.For(cx), err)))
+			a.showErrorToast(err, locales.DlFailedDetail(cx, format.MatrixError(locales.For(cx), err)))
 			return
 		}
 		if path == "" {
@@ -625,7 +626,7 @@ func (a *App) startDownloadJob(job *downloadJob) {
 					cur.Downloaded, cur.Total = prev.Downloaded, prev.Total
 				}
 				a.downloads.Set(cur)
-				a.showErrorToast(err, locales.DlFailedDetail(cx, formatMatrixError(locales.For(cx), err)))
+				a.showErrorToast(err, locales.DlFailedDetail(cx, format.MatrixError(locales.For(cx), err)))
 				return
 			}
 			// A download that finished as it was stopped is saved all the same.
@@ -789,7 +790,7 @@ func (a *App) deleteDownloadedFile(_ *core.Scope, it downloadItem) {
 			err := os.Remove(path)
 			cx.Post(func() {
 				if err != nil && !errors.Is(err, os.ErrNotExist) {
-					a.showErrorToast(err, locales.DlDeleteFailed(cx, formatMatrixError(locales.For(cx), err)))
+					a.showErrorToast(err, locales.DlDeleteFailed(cx, format.MatrixError(locales.For(cx), err)))
 					return
 				}
 				gone()
@@ -804,7 +805,7 @@ func (a *App) deleteDownloadedFile(_ *core.Scope, it downloadItem) {
 	}
 	desktop.TrashFile(cx, path, func(_ string, err error) {
 		if err != nil {
-			a.showErrorToast(err, locales.DlTrashFailed(cx, formatMatrixError(locales.For(cx), err)))
+			a.showErrorToast(err, locales.DlTrashFailed(cx, format.MatrixError(locales.For(cx), err)))
 			return
 		}
 		gone()
@@ -895,15 +896,15 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 				return locales.StickerExportProgress(cx, fmt.Sprintf("%.0f", it.progressPct()))
 			}
 			if it.Total > 0 {
-				return locales.DlProgress(cx, formatByteSize(it.Downloaded), formatByteSize(it.Total), fmt.Sprintf("%.0f", it.progressPct()))
+				return locales.DlProgress(cx, format.ByteSize(it.Downloaded), format.ByteSize(it.Total), fmt.Sprintf("%.0f", it.progressPct()))
 			}
 			if it.Downloaded > 0 {
-				return formatByteSize(it.Downloaded)
+				return format.ByteSize(it.Downloaded)
 			}
 			return locales.AttachDownloading(cx)
 		case downloadPaused:
 			if it.Total > 0 {
-				return locales.DlPausedProgress(cx, formatByteSize(it.Downloaded), formatByteSize(it.Total), fmt.Sprintf("%.0f", it.progressPct()))
+				return locales.DlPausedProgress(cx, format.ByteSize(it.Downloaded), format.ByteSize(it.Total), fmt.Sprintf("%.0f", it.progressPct()))
 			}
 			return locales.DlPaused(cx)
 		case downloadCancelled:
@@ -915,7 +916,7 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 			return locales.DlFailed(cx)
 		default:
 			if it.Total > 0 {
-				return locales.DlSavedWithSize(cx, formatByteSize(it.Total))
+				return locales.DlSavedWithSize(cx, format.ByteSize(it.Total))
 			}
 			return locales.AttachSaved(cx)
 		}

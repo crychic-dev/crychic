@@ -15,6 +15,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 )
 
 func TestEmoteDocumentPrefixesSenderPill(t *testing.T) {
@@ -33,7 +34,7 @@ func TestEmoteDocumentPrefixesSenderPill(t *testing.T) {
 		Attributes: map[string]string{"user_id": "@alice:example.org"},
 	}
 
-	doc := emoteDocument("* "+pillTokenA+" "+emoteActionToken, messageEmoteActor(locales.In("en"), m), plainTextLinksDocument(m.Body))
+	doc := emoteDocument("* "+format.PillTokenA+" "+emoteActionToken, messageEmoteActor(locales.In("en"), m), plainTextLinksDocument(m.Body))
 	want := []textview.Block{textview.Paragraph{Content: []textview.Inline{
 		textview.Text{Text: "* "}, actor, textview.Text{Text: " "}, textview.Text{Text: "waves"},
 	}}}
@@ -43,7 +44,7 @@ func TestEmoteDocumentPrefixesSenderPill(t *testing.T) {
 
 	// Action before actor, and a body that does not start with a paragraph.
 	src := textview.Document{Blocks: []textview.Block{textview.CodeBlock{Code: "x"}}}
-	doc = emoteDocument(emoteActionToken+" ("+pillTokenA+")", messageEmoteActor(locales.In("en"), m), src)
+	doc = emoteDocument(emoteActionToken+" ("+format.PillTokenA+")", messageEmoteActor(locales.In("en"), m), src)
 	want = []textview.Block{
 		textview.CodeBlock{Code: "x"},
 		textview.Paragraph{Content: []textview.Inline{

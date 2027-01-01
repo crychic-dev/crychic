@@ -15,6 +15,7 @@ import (
 	"crychic/internal/matrix"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 // openDeviceDetailsDialog shows one of the user's signed-in devices.
@@ -85,7 +86,7 @@ func (a *App) deviceDetailsGroups(cx *core.Scope, dev matrix.OwnDeviceInfo) []co
 			cx.Post(func() {
 				saving.Set(false)
 				if err != nil {
-					a.showErrorToast(err, locales.DeviceRenameFailed(cx, formatMatrixError(locales.For(cx), err)))
+					a.showErrorToast(err, locales.DeviceRenameFailed(cx, format.MatrixError(locales.For(cx), err)))
 					return
 				}
 				savedName.Set(name)
@@ -117,7 +118,7 @@ func (a *App) deviceDetailsGroups(cx *core.Scope, dev matrix.OwnDeviceInfo) []co
 				if dev.IsCurrent && trust == id.TrustStateUnknownDevice {
 					return locales.SettingsSecurityPending(cx)
 				}
-				return formatTrustStateLabel(locales.For(cx), trust)
+				return format.TrustStateLabel(locales.For(cx), trust)
 			},
 			a.deviceShieldIcon(dev),
 			nil,
@@ -149,7 +150,9 @@ func (a *App) deviceDetailsGroups(cx *core.Scope, dev matrix.OwnDeviceInfo) []co
 			svc := a.matrix
 			go func() {
 				if err := a.startDeviceVerification(context.Background(), svc); err != nil {
-					cx.Post(func() { a.showErrorToast(err, locales.DeviceVerifyFailed(cx, formatMatrixError(locales.For(cx), err))) })
+					cx.Post(func() {
+						a.showErrorToast(err, locales.DeviceVerifyFailed(cx, format.MatrixError(locales.For(cx), err)))
+					})
 				}
 			}()
 		}))

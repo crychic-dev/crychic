@@ -22,6 +22,7 @@ import (
 	"crychic/internal/matrix/mxlink"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 // roomToggle is one boolean room state shown as a context menu item that
@@ -122,7 +123,7 @@ func (a *App) toggleRoom(roomID id.RoomID, t roomToggle) {
 			switch {
 			case err != nil:
 				if t.failed != nil {
-					a.showErrorToast(err, t.failed(rootCx, formatMatrixError(locales.For(rootCx), err)))
+					a.showErrorToast(err, t.failed(rootCx, format.MatrixError(locales.For(rootCx), err)))
 				}
 			case next && t.onToast != nil:
 				a.showToast(t.onToast(rootCx))
@@ -251,7 +252,7 @@ func (a *App) setRoomNotifyLevel(cx *core.Scope, roomID id.RoomID, choice roomNo
 		},
 		OnDone: func(err error) {
 			if err != nil {
-				a.showErrorToast(err, locales.RoomNotifyUpdateFailed(rootCx, formatMatrixError(locales.For(rootCx), err)))
+				a.showErrorToast(err, locales.RoomNotifyUpdateFailed(rootCx, format.MatrixError(locales.For(rootCx), err)))
 				return
 			}
 			if choice.menu != nil {
@@ -1298,7 +1299,7 @@ func (a *App) togglePinMessage(roomID id.RoomID, eventID id.EventID) {
 		Work:    work,
 		OnDone: func(err error) {
 			if err != nil {
-				a.showErrorToast(err, locales.ChatPinUpdateFailed(rootCx, formatMatrixError(locales.For(rootCx), err)))
+				a.showErrorToast(err, locales.ChatPinUpdateFailed(rootCx, format.MatrixError(locales.For(rootCx), err)))
 				return
 			}
 			if pinned {

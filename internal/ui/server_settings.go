@@ -22,6 +22,7 @@ import (
 	"crychic/internal/matrix/mxerr"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 // serverInfoView holds the server page state. The expanded flags outlive a
@@ -449,7 +450,7 @@ func (a *App) serverCapabilitiesGroup(cx *core.Scope, v *serverInfoView) core.No
 	}
 	uploadLimit := func() string {
 		if caps := v.current().Capabilities; caps != nil && caps.UploadSizeLimit > 0 {
-			return formatByteSize(caps.UploadSizeLimit)
+			return format.ByteSize(caps.UploadSizeLimit)
 		}
 		return locales.SettingsServerUnknown(cx)
 	}
@@ -563,7 +564,7 @@ func (a *App) serverAuthGroup(cx *core.Scope, v *serverInfoView) core.Node {
 		if len(names) == 0 {
 			return locales.SettingsServerNone(cx)
 		}
-		return formatCompactList(cx, names)
+		return format.CompactList(cx, names)
 	}
 	manageURL := func() string {
 		if auth := v.current().Auth; auth != nil {

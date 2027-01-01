@@ -16,6 +16,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 )
 
 type accountWorkspace struct {
@@ -485,7 +486,7 @@ func (a *App) startAddAccount(cx *core.Scope) {
 				return
 			}
 			if err != nil {
-				a.showErrorToast(err, formatMatrixError(locales.For(rootCx), err))
+				a.showErrorToast(err, format.MatrixError(locales.For(rootCx), err))
 				return
 			}
 			a.closeThread()
@@ -574,7 +575,7 @@ func (a *App) handlePendingStateChange(cx *core.Scope, pending *matrix.AccountSe
 			a.showToast(locales.AccountDuplicateToast(cx, string(acc.UserID)))
 			a.cancelAddAccount(nil)
 		} else if !errors.Is(err, matrix.ErrPendingAccountNotReady) {
-			a.showErrorToast(err, formatMatrixError(locales.For(cx), err))
+			a.showErrorToast(err, format.MatrixError(locales.For(cx), err))
 		}
 		return
 	}
@@ -700,7 +701,7 @@ func (a *App) logOutAccount(cx *core.Scope, accountID string, done func()) {
 				}
 			}
 			if err != nil {
-				a.showErrorToast(err, formatMatrixError(locales.For(rootCx), err))
+				a.showErrorToast(err, format.MatrixError(locales.For(rootCx), err))
 				return
 			}
 			a.showToast(locales.CommonLoggedOut(rootCx))

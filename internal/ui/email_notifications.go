@@ -11,6 +11,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix/identity"
+	"crychic/internal/ui/format"
 )
 
 // emailNotifyBackend reads and sets which addresses the homeserver mails
@@ -71,7 +72,7 @@ func (a *App) emailNotifyGroup(cx *core.Scope) core.Node {
 			cx.Post(func() {
 				busy.Set("")
 				if err != nil {
-					a.showErrorToast(err, locales.SettingsNotifEmailFailed(cx, formatMatrixError(locales.For(cx), err)))
+					a.showErrorToast(err, locales.SettingsNotifEmailFailed(cx, format.MatrixError(locales.For(cx), err)))
 					return
 				}
 				next := slices.DeleteFunc(slices.Clone(*enabled.GetUntracked()), func(s string) bool { return s == address })

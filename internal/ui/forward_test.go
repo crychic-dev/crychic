@@ -16,6 +16,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 )
 
 func TestForwardsAreNotEditable(t *testing.T) {
@@ -41,7 +42,7 @@ func TestForwardedEmoteActor(t *testing.T) {
 	if actor != (emoteActor{UserID: "@alice:x.org", Name: "Alice", RoomID: "!src:x.org"}) {
 		t.Fatalf("forwarded emote actor = %+v, want the original sender", actor)
 	}
-	doc := emoteDocument("* "+pillTokenA+" "+emoteActionToken, actor, plainTextLinksDocument(m.Body))
+	doc := emoteDocument("* "+format.PillTokenA+" "+emoteActionToken, actor, plainTextLinksDocument(m.Body))
 	want := []textview.Block{textview.Paragraph{Content: []textview.Inline{
 		textview.Text{Text: "* "},
 		textview.Custom{Name: "mx_emote_actor", Text: "Alice", Attributes: map[string]string{"user_id": "@alice:x.org", "room_id": "!src:x.org"}},
@@ -59,7 +60,7 @@ func TestForwardedEmoteActor(t *testing.T) {
 	// Without a sender, a generic label that links to no one.
 	m.Forward = &state.Forward{}
 	actor = messageEmoteActor(en, m)
-	doc = emoteDocument("* "+pillTokenA+" "+emoteActionToken, actor, plainTextLinksDocument(m.Body))
+	doc = emoteDocument("* "+format.PillTokenA+" "+emoteActionToken, actor, plainTextLinksDocument(m.Body))
 	want = []textview.Block{textview.Paragraph{Content: []textview.Inline{
 		textview.Text{Text: "* "}, textview.Text{Text: "Sender"}, textview.Text{Text: " "}, textview.Text{Text: "waves"},
 	}}}
@@ -95,25 +96,6 @@ func TestMessageSnapshotsCompareForward(t *testing.T) {
 	b.Forward.SenderName = ""
 	if !messageSnapshotsEqual(a, b) {
 		t.Fatal("equal forwards must not refresh the row")
-	}
-}
-
-func TestFormatForwardedEmotePreview(t *testing.T) {
-	en, zh := locales.In("en"), locales.In("zh-Hans")
-	p := state.MessagePreview{Kind: state.PreviewEmote, SenderName: "Bob", EmoteActorName: "Alice", Text: "waves", Forwarded: true}
-	if sender, text := formatMessagePreview(en, p); sender != "Bob" || text != "* Alice waves" {
-		t.Fatalf("preview = %q %q, want the forwarder and the original actor", sender, text)
-	}
-	p.EmoteActorName = ""
-	if sender, text := formatMessagePreview(en, p); sender != "Bob" || text != "* Sender waves" {
-		t.Fatalf("preview = %q %q, want the generic actor", sender, text)
-	}
-	if _, text := formatMessagePreview(zh, p); text != "* 发送者 waves" {
-		t.Fatalf("zh preview = %q", text)
-	}
-	p.SenderName, p.SenderSelf = "", true
-	if sender, _ := formatMessagePreview(en, p); sender != en.PreviewYou() {
-		t.Fatalf("own forward preview sender = %q, want You", sender)
 	}
 }
 

@@ -13,6 +13,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/roomstate"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 )
 
 func (a *App) botCommands(roomID id.RoomID) []roomstate.BotCommand {
@@ -100,7 +101,7 @@ func (a *App) botCommandSuggestItems(msgs locales.Messages, roomID id.RoomID, q 
 		item := composerSuggestItem{
 			ID:          "bot:" + string(cmd.Bot) + " " + cmd.Command,
 			Label:       "/" + cmd.Command,
-			Usage:       botCommandUsage(cmd),
+			Usage:       format.BotCommandUsage(cmd),
 			Description: detail,
 			Insert:      botCommandInsert(cmd, offers[cmd.Command] > 1),
 			AvatarAbbr:  abbr,

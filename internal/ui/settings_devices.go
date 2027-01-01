@@ -12,6 +12,7 @@ import (
 	"crychic/internal/matrix"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 func (s *settingsState) devicesPage(cx *core.Scope) core.Node {
@@ -136,7 +137,7 @@ func (a *App) ownDeviceRow(cx *core.Scope, d matrix.OwnDeviceInfo) core.Node {
 		if d.LastSeenIP != "" {
 			metaParts = append(metaParts, d.LastSeenIP)
 		}
-		return formatCompactList(cx, metaParts)
+		return format.CompactList(cx, metaParts)
 	}
 	return core.View{
 		LabelFunc: func() string { return d.DisplayName },

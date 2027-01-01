@@ -21,6 +21,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 var commonPowerLevelEventTypes = []string{
@@ -72,7 +73,7 @@ func formatEventOverrideLabel(msgs locales.Messages, evType string) (title, subt
 	case event.EventSticker.Type:
 		return msgs.PermEventSticker(), evType
 	}
-	label := formatPowerLevelRule(msgs, state.PowerLevelRuleChange{Key: "events", EventType: evType})
+	label := format.PowerLevelRule(msgs, state.PowerLevelRuleChange{Key: "events", EventType: evType})
 	if label != "" && label != evType {
 		return label, evType
 	}
@@ -328,7 +329,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 	) core.Node {
 		if !editable {
 			return core.Text{
-				ContentFunc: func() string { return formatPowerLevelRole(locales.For(cx), readOnlyLevel) },
+				ContentFunc: func() string { return format.PowerLevelRole(locales.For(cx), readOnlyLevel) },
 				Style:       core.Style{FontSize: uiPt(13), Color: theme.ColorTextMuted, FlexShrink: core.NoShrink},
 			}
 		}

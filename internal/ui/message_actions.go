@@ -9,6 +9,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 	"slices"
 	"strings"
 
@@ -386,7 +387,7 @@ func (a *App) toggleMessageReaction(m *state.Message, key string) {
 					return
 				}
 				if err != nil {
-					a.showErrorToast(err, locales.MsgReactionUpdateFailed(rootCx, formatMatrixError(locales.For(rootCx), err)))
+					a.showErrorToast(err, locales.MsgReactionUpdateFailed(rootCx, format.MatrixError(locales.For(rootCx), err)))
 				}
 			})
 		}()

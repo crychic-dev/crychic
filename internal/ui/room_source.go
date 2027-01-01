@@ -19,6 +19,7 @@ import (
 	"crychic/internal/matrix/sticky"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 type roomSourceKind uint8
@@ -113,7 +114,7 @@ func (a *App) roomSourceItems(cx *core.Scope, target *roomSourceTarget, src *mat
 			items = append(items, sourceListItem{
 				Key:      name,
 				Title:    name,
-				Subtitle: formatCompactList(cx, facts),
+				Subtitle: format.CompactList(cx, facts),
 				Open:     func() { a.openServerDetails(name) },
 			})
 		}
@@ -167,7 +168,7 @@ func (a *App) stickySourceItems(cx *core.Scope, roomID id.RoomID, evts []sticky.
 		items = append(items, sourceListItem{
 			Key:      string(eventID),
 			Title:    evt.Type,
-			Subtitle: formatCompactList(cx, facts),
+			Subtitle: format.CompactList(cx, facts),
 			Open:     func() { a.openStateSource(roomID, eventID) },
 		})
 	}

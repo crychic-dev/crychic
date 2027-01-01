@@ -19,6 +19,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
+	"crychic/internal/ui/format"
 )
 
 // threePIDBackend is the server side of the email and phone groups.
@@ -249,7 +250,7 @@ func (a *App) unbindThreePID(cx *core.Scope, p identity.ThreePID) {
 				return
 			}
 			if err != nil {
-				a.showErrorToast(err, locales.AccountDiscoveryUnbindFailed(cx, formatMatrixError(locales.For(cx), err)))
+				a.showErrorToast(err, locales.AccountDiscoveryUnbindFailed(cx, format.MatrixError(locales.For(cx), err)))
 				return
 			}
 			a.showToast(locales.AccountDiscoveryUnbound(cx, threePIDDisplay(p)))

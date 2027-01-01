@@ -23,6 +23,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 func (a *App) detailsBio(cx *core.Scope, bio func() matrix.UserBio) core.Node {
@@ -83,7 +84,7 @@ func (a *App) startDirectChat(uid id.UserID, action directChatAction) {
 				action.onFinish(err == nil && rid != "")
 			}
 			if err != nil {
-				msg := formatMatrixError(locales.For(cx), err)
+				msg := format.MatrixError(locales.For(cx), err)
 				if action.onStart != nil {
 					msg = locales.DetailsStartDMFailed(cx, msg)
 				}
@@ -678,7 +679,7 @@ func (a *App) userProfileGroup(cx *core.Scope, user func() matrix.UserDetails, z
 			build: func(cx *core.Scope) core.Node {
 				return a.adwActionRowFunc(cx, func() string { return locales.DetailsRoleInRoom(cx) }, func() string {
 					d := user()
-					return formatUserRoomRole(locales.For(cx), d.PowerLevel, d.IsCreator, d.IsMuted)
+					return format.UserRoomRole(locales.For(cx), d.PowerLevel, d.IsCreator, d.IsMuted)
 				}, nil, nil)
 			},
 		},
@@ -689,7 +690,7 @@ func (a *App) userProfileGroup(cx *core.Scope, user func() matrix.UserDetails, z
 					cx,
 					func() string { return locales.DetailsLocalTime(cx) },
 					func() string {
-						_, zoneText, ok := formatUserLocalTime(locales.For(cx), zone(), now())
+						_, zoneText, ok := format.UserLocalTime(locales.For(cx), zone(), now())
 						if !ok {
 							return ""
 						}
@@ -698,7 +699,7 @@ func (a *App) userProfileGroup(cx *core.Scope, user func() matrix.UserDetails, z
 					core.Text{
 						TestID: "user-details-local-time",
 						ContentFunc: func() string {
-							clockText, _, ok := formatUserLocalTime(locales.For(cx), zone(), now())
+							clockText, _, ok := format.UserLocalTime(locales.For(cx), zone(), now())
 							if !ok {
 								return ""
 							}
@@ -1110,7 +1111,7 @@ func (a *App) userDevicesPage(cx *core.Scope, security userDetailsSecurity, nav 
 	rows := core.Each(devices, func(d matrix.UserDeviceInfo) id.DeviceID { return d.DeviceID }, func(cx *core.Scope, device func() matrix.UserDeviceInfo, index func() int) core.Node {
 		row := a.adwMonoActionRowFunc(cx, func() string { return device().Name }, func() string {
 			d := device()
-			return locales.DetailsDeviceSub(cx, string(d.DeviceID), formatTrustStateLabel(locales.For(cx), d.TrustState))
+			return locales.DetailsDeviceSub(cx, string(d.DeviceID), format.TrustStateLabel(locales.For(cx), d.TrustState))
 		}, adwRowTrailingIcon(core.Show{
 			When: func() bool { return device().Verified },
 			Then: func(*core.Scope) core.Node {

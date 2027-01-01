@@ -18,6 +18,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 func (a *App) selectionFade() core.Style {
@@ -347,7 +348,7 @@ func (a *App) deleteSelectedMessages(cx *core.Scope) {
 			a.batchDelete.Set(batchDeleteProgress{})
 			a.clearMessageSelection()
 			if firstErr != nil {
-				a.showErrorToast(firstErr, locales.ModalDeleteFailed(cx, formatMatrixError(locales.For(cx), firstErr)))
+				a.showErrorToast(firstErr, locales.ModalDeleteFailed(cx, format.MatrixError(locales.For(cx), firstErr)))
 			}
 		})
 	}()
@@ -366,7 +367,7 @@ func (a *App) copySelectedConversation(cx *core.Scope) {
 			sender = string(m.Sender)
 		}
 		ts := locales.TimeShort(cx, m.Timestamp.Local())
-		body := strings.TrimSpace(formatMessageBodyText(loc, m))
+		body := strings.TrimSpace(format.MessageBodyText(loc, m))
 		if body == "" {
 			continue
 		}

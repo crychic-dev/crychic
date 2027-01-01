@@ -16,6 +16,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 )
 
 func TestUnrenderableMessageShowsPlaceholder(t *testing.T) {
@@ -53,16 +54,16 @@ func TestUnrenderableMessageShowsPlaceholder(t *testing.T) {
 	}
 
 	en, zh := locales.In("en"), locales.In("zh-Hans")
-	if got := formatMessageBodyText(en, blank); got != "Unable to load message" {
+	if got := format.MessageBodyText(en, blank); got != "Unable to load message" {
 		t.Fatalf("en body = %q", got)
 	}
-	if got := formatMessageBodyText(zh, blank); got != "无法加载消息" {
+	if got := format.MessageBodyText(zh, blank); got != "无法加载消息" {
 		t.Fatalf("zh body = %q", got)
 	}
-	if s, txt := formatMessagePreview(en, state.MessagePreview{Kind: state.PreviewUnrenderable, SenderName: "Alice"}); s != "Alice" || txt != "Unable to load message" {
+	if s, txt := format.MessagePreview(en, state.MessagePreview{Kind: state.PreviewUnrenderable, SenderName: "Alice"}); s != "Alice" || txt != "Unable to load message" {
 		t.Fatalf("en preview = (%q, %q)", s, txt)
 	}
-	if got := formatReplyRefSnippet(zh, &state.ReplyRef{Snippet: "https://example.org", Unrenderable: true, Resolved: true}); got != "无法加载消息" {
+	if got := format.ReplyRefSnippet(zh, &state.ReplyRef{Snippet: "https://example.org", Unrenderable: true, Resolved: true}); got != "无法加载消息" {
 		t.Fatalf("zh reply = %q", got)
 	}
 

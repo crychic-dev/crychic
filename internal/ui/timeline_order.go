@@ -14,6 +14,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 // timelineOrderBanner warns when the homeserver is delivering older messages
@@ -71,7 +72,7 @@ func (a *App) timelineOrderBanner(cx *core.Scope) core.Node {
 			cx.Post(func() {
 				reloading.Set(key, false)
 				if err != nil {
-					a.showErrorToast(err, locales.ChatTimelineOrderReloadFailed(cx, formatMatrixError(locales.For(cx), err)))
+					a.showErrorToast(err, locales.ChatTimelineOrderReloadFailed(cx, format.MatrixError(locales.For(cx), err)))
 					return
 				}
 				a.dismissedTimelineOrder.Set(key, false)

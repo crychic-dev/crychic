@@ -13,6 +13,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 func (a *App) openLeaveRoom(initial id.RoomID) {
@@ -242,7 +243,7 @@ func (a *App) rejoinLeftRoom(cx *core.Scope, rid id.RoomID, name string, isSpace
 				busy.Set(false)
 			}
 			if err != nil {
-				a.showErrorToast(err, locales.RoomRejoinFailed(cx, formatMatrixError(locales.For(cx), err)))
+				a.showErrorToast(err, locales.RoomRejoinFailed(cx, format.MatrixError(locales.For(cx), err)))
 				return
 			}
 			if onSuccess != nil {

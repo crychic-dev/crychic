@@ -13,6 +13,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 )
 
 // spaceReadBusy reports whether spaceID is running Mark as Read in the
@@ -73,7 +74,7 @@ func (a *App) markSpaceRead(spaceID id.RoomID) {
 		a.finishRoomOp(key, func(rootCx *core.Scope) {
 			switch {
 			case err != nil:
-				a.showErrorToast(err, locales.SpaceMarkReadFailed(rootCx, formatMatrixError(locales.For(rootCx), err)))
+				a.showErrorToast(err, locales.SpaceMarkReadFailed(rootCx, format.MatrixError(locales.For(rootCx), err)))
 			case res.FailedRooms > 0:
 				a.showToast(locales.SpaceMarkReadPartial(rootCx, res.FailedRooms))
 			default:

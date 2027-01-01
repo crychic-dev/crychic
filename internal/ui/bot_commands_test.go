@@ -18,6 +18,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/roomstate"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 )
 
 func testBanCommand(bot id.UserID) roomstate.BotCommand {
@@ -33,7 +34,7 @@ func testBanCommand(bot id.UserID) roomstate.BotCommand {
 }
 
 func TestBotCommandUsage(t *testing.T) {
-	got := botCommandUsage(testBanCommand("@bot:example.org"))
+	got := format.BotCommandUsage(testBanCommand("@bot:example.org"))
 	const want = "[--apply_to_policy] [--reason={reason}] {target_room} <{target_users…}>"
 	if got != want {
 		t.Fatalf("usage = %q, want %q", got, want)
@@ -44,14 +45,14 @@ func TestBotCommandErrors(t *testing.T) {
 	ban := testBanCommand("@bot:example.org")
 	en, zh := locales.In("en"), locales.In("zh-Hans")
 	argsErr := &matrix.BotCommandError{Kind: matrix.BotCmdErrArgs, Command: ban, Err: errors.New("failed to parse target_room")}
-	if got := formatMatrixError(en, argsErr); got != "Usage: /ban@bot:example.org [--apply_to_policy] [--reason={reason}] {target_room} <{target_users…}>" {
+	if got := format.MatrixError(en, argsErr); got != "Usage: /ban@bot:example.org [--apply_to_policy] [--reason={reason}] {target_room} <{target_users…}>" {
 		t.Fatalf("en args err = %q", got)
 	}
 	ambiguous := &matrix.BotCommandError{Kind: matrix.BotCmdErrAmbiguous, Command: ban, Bots: []id.UserID{"@bot:example.org", "@other:example.org"}}
-	if got := formatMatrixError(en, ambiguous); got != "Several bots offer /ban. Name one, as in /ban@bot:example.org" {
+	if got := format.MatrixError(en, ambiguous); got != "Several bots offer /ban. Name one, as in /ban@bot:example.org" {
 		t.Fatalf("en ambiguous err = %q", got)
 	}
-	if got := formatMatrixError(zh, ambiguous); got != "多个机器人提供 /ban，请指明其中一个，例如 /ban@bot:example.org" {
+	if got := format.MatrixError(zh, ambiguous); got != "多个机器人提供 /ban，请指明其中一个，例如 /ban@bot:example.org" {
 		t.Fatalf("zh ambiguous err = %q", got)
 	}
 }
@@ -155,7 +156,7 @@ func TestBotCommandSuggestions(t *testing.T) {
 func TestLocalGomuksCommandsInAutocompleteAndErrors(t *testing.T) {
 	en := locales.In("en")
 	for _, cmd := range matrix.GomuksCommands() {
-		msg := formatMatrixError(en, &matrix.BotCommandError{Kind: matrix.BotCmdErrArgs, Command: cmd, Err: errors.New("bad args")})
+		msg := format.MatrixError(en, &matrix.BotCommandError{Kind: matrix.BotCmdErrArgs, Command: cmd, Err: errors.New("bad args")})
 		for _, text := range []string{botCommandInsert(cmd, false), msg} {
 			if strings.Contains(text, string(cmd.Bot)) {
 				t.Fatalf("local command %q exposes its internal sender: %q", cmd.Command, text)

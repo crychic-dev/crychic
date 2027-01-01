@@ -24,6 +24,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 func (a *App) openDetails(cx *core.Scope, roomID id.RoomID) {
@@ -958,7 +959,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			accessRows = append(accessRows, rs.joinRuleRow)
 		} else if d.JoinRule != "" {
 			jr := d.JoinRule
-			accessRows = append(accessRows, a.adwActionRowFunc(cx, func() string { return locales.RoomSettingsWhoCanJoin(cx) }, func() string { return formatJoinRuleLabel(locales.For(cx), jr) }, nil, nil))
+			accessRows = append(accessRows, a.adwActionRowFunc(cx, func() string { return locales.RoomSettingsWhoCanJoin(cx) }, func() string { return format.JoinRuleLabel(locales.For(cx), jr) }, nil, nil))
 		}
 		if rs.directoryRow != nil {
 			accessRows = append(accessRows, rs.directoryRow)
@@ -970,17 +971,17 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 				if !isEnc {
 					return locales.DetailsNotEncrypted(cx)
 				}
-				return formatEncryptionLabel(locales.For(cx), alg)
+				return format.EncryptionLabel(locales.For(cx), alg)
 			}, nil, nil))
 		}
 		if d.HistoryVisibility != "" {
 			hv := d.HistoryVisibility
-			accessRows = append(accessRows, a.adwActionRowFunc(cx, func() string { return locales.DetailsHistoryVisibility(cx) }, func() string { return formatHistoryVisibilityLabel(locales.For(cx), hv) }, nil, nil))
+			accessRows = append(accessRows, a.adwActionRowFunc(cx, func() string { return locales.DetailsHistoryVisibility(cx) }, func() string { return format.HistoryVisibilityLabel(locales.For(cx), hv) }, nil, nil))
 		}
 		if rs.guestAccessRow != nil {
 			accessRows = append(accessRows, rs.guestAccessRow)
-		} else if ga := d.GuestAccess; ga != "" && formatGuestAccessLabel(locales.For(cx), ga) != "" {
-			accessRows = append(accessRows, a.adwActionRowFunc(cx, func() string { return locales.DetailsGuestAccess(cx) }, func() string { return formatGuestAccessLabel(locales.For(cx), ga) }, nil, nil))
+		} else if ga := d.GuestAccess; ga != "" && format.GuestAccessLabel(locales.For(cx), ga) != "" {
+			accessRows = append(accessRows, a.adwActionRowFunc(cx, func() string { return locales.DetailsGuestAccess(cx) }, func() string { return format.GuestAccessLabel(locales.For(cx), ga) }, nil, nil))
 		}
 		if d.HasFederateFlag {
 			federated := d.Federated
@@ -1000,7 +1001,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			pages[detailsPageAccess] = []core.Node{a.adwPreferencesGroupFunc(cx, nil, nil, accessRows...)}
 			subtitle := rs.joinRuleLabel
 			if subtitle == nil && d.JoinRule != "" {
-				subtitle = func() string { return formatJoinRuleLabel(locales.For(cx), d.JoinRule) }
+				subtitle = func() string { return format.JoinRuleLabel(locales.For(cx), d.JoinRule) }
 			}
 			staticNavRows = append(staticNavRows, a.detailsNavRow(cx, detailsPageAccess, subtitle))
 		}
@@ -1009,7 +1010,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			var subtitle func() string
 			if d.HasYourRole {
 				pl := d.YourPowerLevel
-				subtitle = func() string { return formatPowerLevelRole(locales.For(cx), pl) }
+				subtitle = func() string { return format.PowerLevelRole(locales.For(cx), pl) }
 			}
 			staticNavRows = append(staticNavRows, a.detailsNavRow(cx, detailsPagePermissions, subtitle))
 		}
@@ -1053,7 +1054,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 		var metaRows []core.Node
 		if d.HasYourRole && !hasPermissionsPage {
 			pl := d.YourPowerLevel
-			metaRows = append(metaRows, a.adwActionRowFunc(cx, func() string { return locales.DetailsYourRole(cx) }, func() string { return formatPowerLevelRole(locales.For(cx), pl) }, nil, nil))
+			metaRows = append(metaRows, a.adwActionRowFunc(cx, func() string { return locales.DetailsYourRole(cx) }, func() string { return format.PowerLevelRole(locales.For(cx), pl) }, nil, nil))
 		}
 		if d.Creator != "" {
 			creatorID := d.Creator

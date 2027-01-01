@@ -9,6 +9,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 )
 
 // threadSummaryRow shows a thread root's reply count and latest reply under
@@ -73,7 +74,7 @@ func (a *App) threadSummaryRow(cx *core.Scope, threadAt func() *state.ThreadSumm
 					core.Text{
 						ContentFunc: func() string {
 							ref := latest()
-							return formatReplySenderName(locales.For(cx), &ref)
+							return format.ReplySenderName(locales.For(cx), &ref)
 						},
 						MaxLines: 1,
 						StyleFunc: func() core.Style {
@@ -88,7 +89,7 @@ func (a *App) threadSummaryRow(cx *core.Scope, threadAt func() *state.ThreadSumm
 					core.Text{
 						ContentFunc: func() string {
 							ref := latest()
-							return formatReplyRefSnippet(locales.For(cx), &ref)
+							return format.ReplyRefSnippet(locales.For(cx), &ref)
 						},
 						MaxLines: 1,
 						StyleFunc: func() core.Style {

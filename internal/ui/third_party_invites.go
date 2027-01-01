@@ -16,6 +16,7 @@ import (
 	"crychic/internal/matrix/roomstate"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 // thirdPartyInviteTestHooks stands in for the Matrix service in tests.
@@ -97,7 +98,7 @@ func (a *App) buildPendingInvitesPopup(cx *core.Scope, currentRoom func() id.Roo
 			cx.Post(func() {
 				revoking.Set("")
 				if err != nil {
-					a.showErrorToast(err, locales.ModRevokeInviteFailed(cx, formatMatrixError(locales.For(cx), err)))
+					a.showErrorToast(err, locales.ModRevokeInviteFailed(cx, format.MatrixError(locales.For(cx), err)))
 					return
 				}
 				a.NotifyStateChanged()

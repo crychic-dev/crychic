@@ -27,6 +27,7 @@ import (
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 	"crychic/internal/transcription"
+	"crychic/internal/ui/format"
 	"crychic/internal/voicemsg"
 )
 
@@ -846,7 +847,7 @@ func (a *App) sendVoice(cx *core.Scope, cs *composerState, onSent func(id.RoomID
 					rec.cancelSend = nil
 					cs.setVoice(rec.view(voiceStopped))
 				}
-				a.showErrorToast(err, locales.ChatSendFailed(cx, formatMatrixError(locales.For(cx), err)))
+				a.showErrorToast(err, locales.ChatSendFailed(cx, format.MatrixError(locales.For(cx), err)))
 				return current
 			})
 			return
@@ -888,5 +889,5 @@ func microphoneErrorText(cx *core.Scope, err error) string {
 	case errors.Is(err, microphone.ErrUnsupported), errors.Is(err, microphone.ErrUnavailable), errors.Is(err, microphone.ErrNoDevice):
 		return locales.ChatVoiceMicUnavailable(cx)
 	}
-	return locales.ChatVoiceFailed(cx, formatMatrixError(locales.For(cx), err))
+	return locales.ChatVoiceFailed(cx, format.MatrixError(locales.For(cx), err))
 }

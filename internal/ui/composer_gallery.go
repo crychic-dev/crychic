@@ -12,6 +12,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/mxrich"
+	"crychic/internal/ui/format"
 )
 
 type galleryMode uint8
@@ -62,7 +63,7 @@ func (a *App) sendComposerGallery(cx *core.Scope, cs *composerState, target comp
 					mode = gallerySelected
 				}
 				a.galleryModes.Set(key, mode)
-				a.showErrorToast(err, locales.ChatSendFailed(root, formatMatrixError(locales.For(root), err)))
+				a.showErrorToast(err, locales.ChatSendFailed(root, format.MatrixError(locales.For(root), err)))
 				return
 			}
 			a.galleryModes.Set(key, galleryOff)

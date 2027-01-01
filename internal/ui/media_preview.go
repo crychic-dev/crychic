@@ -14,6 +14,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 // mediaPreviewPolicy is the part of matrix.Service that decides and stores
@@ -121,7 +122,7 @@ func (a *App) mediaPreviewSettingRows(cx *core.Scope, account func() state.Accou
 				saving.Set(false)
 				clear()
 				if err != nil {
-					a.showErrorToast(err, locales.SettingsMediaPreviewFailed(cx, formatMatrixError(locales.For(cx), err)))
+					a.showErrorToast(err, locales.SettingsMediaPreviewFailed(cx, format.MatrixError(locales.For(cx), err)))
 				}
 			})
 		}()
@@ -219,7 +220,7 @@ func (a *App) roomMediaPreviewRow(cx *core.Scope, roomID id.RoomID) core.Node {
 						saving.Set(false)
 						pending.Set(nil)
 						if err != nil {
-							a.showErrorToast(err, locales.SettingsMediaPreviewFailed(cx, formatMatrixError(locales.For(cx), err)))
+							a.showErrorToast(err, locales.SettingsMediaPreviewFailed(cx, format.MatrixError(locales.For(cx), err)))
 						}
 					})
 				}()

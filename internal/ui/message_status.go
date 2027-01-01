@@ -14,6 +14,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 type statusGroupActor struct {
@@ -75,7 +76,7 @@ func (a *App) statusLineNode(cx *core.Scope, kind chatRowPoolKind, msgFn func() 
 			RoomID: roomIDFn,
 			FallbackName: func() string {
 				if cur := msgFn(); cur != nil {
-					return statusActorFallback(cur)
+					return format.StatusActorFallback(cur)
 				}
 				return ""
 			},
@@ -91,7 +92,7 @@ func (a *App) statusLineNode(cx *core.Scope, kind chatRowPoolKind, msgFn func() 
 			RoomID: roomIDFn,
 			FallbackName: func() string {
 				if cur := msgFn(); cur != nil {
-					return statusTargetFallback(cur)
+					return format.StatusTargetFallback(cur)
 				}
 				return ""
 			},
@@ -107,7 +108,7 @@ func (a *App) statusLineNode(cx *core.Scope, kind chatRowPoolKind, msgFn func() 
 
 	textNode := core.Text{
 		SpansFunc: func() []core.Span {
-			return buildStatusSpans(locales.For(cx), msgFn(), actorPill, targetPill)
+			return format.StatusSpans(locales.For(cx), msgFn(), actorPill, targetPill)
 		},
 		StyleFunc: func() core.Style {
 			st := core.Style{
@@ -228,7 +229,7 @@ func (a *App) statusLineNode(cx *core.Scope, kind chatRowPoolKind, msgFn func() 
 					if cur == nil {
 						return
 					}
-					if txt := formatStatusPlainText(locales.For(dCx), cur); txt != "" {
+					if txt := format.StatusPlainText(locales.For(dCx), cur); txt != "" {
 						dCx.SetClipboard(txt)
 						a.showToast(locales.MsgCopiedMessage(dCx))
 					}

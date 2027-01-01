@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"slices"
-	"strings"
 	"sync"
 	"testing"
 
@@ -15,99 +14,11 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/identity"
 	"crychic/internal/matrix/roomstate"
 	"crychic/internal/state"
 )
-
-func TestThirdPartyInviteStatusSpansAndLocale(t *testing.T) {
-	actorPill := core.Text{Content: "ACTOR_PILL"}
-
-	cases := []struct {
-		name   string
-		msg    *state.Message
-		enText string
-		zhText string
-	}{
-		{
-			name: "active with display name",
-			msg: &state.Message{
-				IsStatus:    true,
-				StatusKind:  state.StatusThirdPartyInvite,
-				Sender:      "@alice:example.org",
-				SenderName:  "Alice",
-				StatusValue: "b...@example.org",
-			},
-			enText: "Alice sent an invitation to b...@example.org",
-			zhText: "Alice 向 b...@example.org 发送了邀请",
-		},
-		{
-			name: "active generic",
-			msg: &state.Message{
-				IsStatus:   true,
-				StatusKind: state.StatusThirdPartyInvite,
-				Sender:     "@alice:example.org",
-				SenderName: "Alice",
-			},
-			enText: "Alice sent an invitation",
-			zhText: "Alice 发送了一份邀请",
-		},
-		{
-			name: "revoked with display name",
-			msg: &state.Message{
-				IsStatus:    true,
-				StatusKind:  state.StatusThirdPartyInviteRevoked,
-				Sender:      "@alice:example.org",
-				SenderName:  "Alice",
-				StatusValue: "b...@example.org",
-			},
-			enText: "Alice revoked the invitation for b...@example.org",
-			zhText: "Alice 撤回了对 b...@example.org 的邀请",
-		},
-		{
-			name: "revoked generic",
-			msg: &state.Message{
-				IsStatus:   true,
-				StatusKind: state.StatusThirdPartyInviteRevoked,
-				Sender:     "@alice:example.org",
-				SenderName: "Alice",
-			},
-			enText: "Alice revoked an invitation",
-			zhText: "Alice 撤回了一份邀请",
-		},
-	}
-
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			enMsgs := locales.In("en")
-			if got := formatStatusPlainText(enMsgs, tc.msg); got != tc.enText {
-				t.Fatalf("en plain = %q, want %q", got, tc.enText)
-			}
-			zhMsgs := locales.In("zh-Hans")
-			if got := formatStatusPlainText(zhMsgs, tc.msg); got != tc.zhText {
-				t.Fatalf("zh plain = %q, want %q", got, tc.zhText)
-			}
-			spans := buildStatusSpans(enMsgs, tc.msg, actorPill, nil)
-			inlineCount := 0
-			var textParts []string
-			for _, sp := range spans {
-				if sp.Attachment != nil {
-					inlineCount++
-				} else {
-					textParts = append(textParts, sp.Content)
-				}
-			}
-			if inlineCount != 1 {
-				t.Fatalf("inline pill count = %d, want 1 (sender only)", inlineCount)
-			}
-			if tc.msg.StatusValue != "" && !strings.Contains(strings.Join(textParts, ""), tc.msg.StatusValue) {
-				t.Fatalf("plain text parts %q missing %q", textParts, tc.msg.StatusValue)
-			}
-		})
-	}
-}
 
 func newPendingInvitesTestApp(t *testing.T, caps matrix.RoomModerationCaps, revokeErr error) (*App, *nsgotest.App, func() []string) {
 	t.Helper()
@@ -300,35 +211,4 @@ func TestInviteDialogEmailMissingIdentityServerGuidance(t *testing.T) {
 	app.SetEnvironment(core.Environment{Locale: "zh-Hans"})
 	app.Settle()
 	requireTexts(t, app, "Matrix ID 或邮箱地址", "请在账号设置中连接身份服务器后再通过邮箱邀请。", "账号设置")
-}
-
-func TestFormatInviteErrorsAndSlashUsage(t *testing.T) {
-	en := locales.In("en")
-	zh := locales.In("zh-Hans")
-
-	if got := formatMatrixError(en, identity.ErrInvalidEmail); got != en.ErrInvalidEmail() {
-		t.Fatalf("en ErrInvalidEmail = %q", got)
-	}
-	if got := formatMatrixError(zh, identity.ErrInvalidEmail); got != zh.ErrInvalidEmail() {
-		t.Fatalf("zh ErrInvalidEmail = %q", got)
-	}
-	enUsage, enDesc := formatSlashCommandMeta(en, "invite")
-	if enUsage != en.CmdUsageInvite() || enDesc != en.CmdDescInvite() {
-		t.Fatalf("en invite meta = %q %q", enUsage, enDesc)
-	}
-	zhUsage, zhDesc := formatSlashCommandMeta(zh, "invite")
-	if zhUsage != zh.CmdUsageInvite() || zhDesc != zh.CmdDescInvite() {
-		t.Fatalf("zh invite meta = %q %q", zhUsage, zhDesc)
-	}
-}
-
-func TestInviteHistoryFeedback(t *testing.T) {
-	res := matrix.CommandResult{FeedbackKind: matrix.CmdFeedbackInvited, FeedbackTarget: "Alice", InviteHistory: matrix.HistoryNoEligibleDevices}
-	if got := formatCommandFeedback(locales.In("zh-Hans"), res); got != "已邀请 Alice，但对方没有可接收历史消息的已验证设备" {
-		t.Fatal(got)
-	}
-	res.InviteHistory = matrix.HistoryShareFailed
-	if got := formatCommandFeedback(locales.In("en"), res); got != "Invited Alice, but couldn’t share earlier messages" {
-		t.Fatal(got)
-	}
 }

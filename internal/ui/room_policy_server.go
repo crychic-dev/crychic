@@ -15,6 +15,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/ui/format"
 )
 
 // setPolicyServerFn and unsetPolicyServerFn reach the room's MSC4284
@@ -48,7 +49,7 @@ func formatPolicyServerError(msgs locales.Messages, server string, err error) st
 	case errors.Is(err, matrix.ErrPolicyServerNoKey):
 		return msgs.PolicyServerNotFound(server)
 	default:
-		return msgs.PolicyServerSetFailed(formatMatrixError(msgs, err))
+		return msgs.PolicyServerSetFailed(format.MatrixError(msgs, err))
 	}
 }
 
@@ -93,7 +94,7 @@ func (a *App) policyServerRow(cx *core.Scope, d *matrix.RoomDetails, canSet bool
 			},
 			OnDone: func(err error) {
 				if err != nil {
-					a.showErrorToast(err, locales.PolicyServerRemoveFailed(cx, formatMatrixError(locales.For(cx), err)))
+					a.showErrorToast(err, locales.PolicyServerRemoveFailed(cx, format.MatrixError(locales.For(cx), err)))
 					return
 				}
 				finish("")

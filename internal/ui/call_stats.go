@@ -19,6 +19,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/rtc"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 )
 
 func (a *App) callStatsSnapshot() rtc.CallStats {
@@ -154,7 +155,7 @@ func callHeaderSubtitle(cx *core.Scope, s rtc.CallStats) string {
 			parts = append(parts, enc)
 		}
 	}
-	return formatCompactList(cx, parts)
+	return format.CompactList(cx, parts)
 }
 
 func callPrimarySFULabel(c rtc.CallConnectionStats) string {
@@ -188,7 +189,7 @@ func callTransportSummary(cx *core.Scope, c rtc.CallConnectionStats) string {
 	if c.ProxyActive {
 		parts = append(parts, locales.CallStatsViaProxy(cx))
 	}
-	return formatCompactList(cx, parts)
+	return format.CompactList(cx, parts)
 }
 
 func callAudioFormatTitle(cx *core.Scope, audio rtc.CallAudioStats) string {
@@ -232,7 +233,7 @@ func callAudioSummarySubtitle(cx *core.Scope, audio rtc.CallAudioStats) string {
 	if audio.RenderUnderruns > 0 {
 		parts = append(parts, locales.CallStatsUnderrunsCount(cx, int(audio.RenderUnderruns)))
 	}
-	return formatCompactList(cx, parts)
+	return format.CompactList(cx, parts)
 }
 
 // callStatsStateIcon renders the call signal symbol or a spinner while connecting.
@@ -518,7 +519,7 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 			core.Text{
 				ContentFunc: func() string {
 					n := stats().Network
-					return locales.ConnTotals(cx, formatByteSize(int64(n.RxBytes)), formatByteSize(int64(n.TxBytes)))
+					return locales.ConnTotals(cx, format.ByteSize(int64(n.RxBytes)), format.ByteSize(int64(n.TxBytes)))
 				},
 				StyleFunc: func() core.Style {
 					return core.Style{FontSize: uiPt(11.5), Color: p().TextSubtle, FontVariant: core.FontTabularNums}

@@ -23,6 +23,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 func (a *App) sidebarMatrixSpace() bool {
@@ -1294,7 +1295,7 @@ func (a *App) roomRow(cx *core.Scope, item func() state.Room, menuOpen func() bo
 											}), nil
 										}
 									}
-									previewSender, previewText := formatMessagePreview(msgs, r.Preview)
+									previewSender, previewText := format.MessagePreview(msgs, r.Preview)
 									if previewText == "" {
 										return textview.Document{Blocks: []textview.Block{textview.Paragraph{
 											Content: []textview.Inline{textview.Span{

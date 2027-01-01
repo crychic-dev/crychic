@@ -30,6 +30,7 @@ import (
 	"crychic/internal/mxhtml"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 )
 
 const (
@@ -790,7 +791,7 @@ func replyRefDocument(msgs locales.Messages, ref *state.ReplyRef, bg, fg core.Co
 	if ref == nil {
 		return textview.Document{}
 	}
-	plain := formatReplyRefSnippet(msgs, ref)
+	plain := format.ReplyRefSnippet(msgs, ref)
 	if ref.IsIgnored || ref.IsRedacted || ref.UnsupportedType != "" || ref.Unrenderable || ref.MsgType == string(event.MsgLocation) {
 		return richPreviewDocument("", plain, bg, fg)
 	}

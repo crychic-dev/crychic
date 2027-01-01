@@ -22,6 +22,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 )
 
 type accountRoomKey struct {
@@ -507,7 +508,7 @@ func (a *App) setNotificationsEnabled(cx *core.Scope, enabled bool) {
 	go func() {
 		if err := svc.SetDeviceNotificationsSilenced(context.Background(), !enabled); err != nil {
 			cx.Post(func() {
-				a.showErrorToast(err, locales.SettingsNotifSyncFailed(cx, formatMatrixError(locales.For(cx), err)))
+				a.showErrorToast(err, locales.SettingsNotifSyncFailed(cx, format.MatrixError(locales.For(cx), err)))
 			})
 		}
 	}()
@@ -568,7 +569,7 @@ func (a *App) handleNotificationPresses(cx *core.Scope) {
 		go func() {
 			if err := svc.SetRoomMarkedUnread(context.Background(), rid, false); err != nil {
 				cx.Post(func() {
-					a.showErrorToast(err, locales.NotifMarkReadFailed(cx, formatMatrixError(locales.For(cx), err)))
+					a.showErrorToast(err, locales.NotifMarkReadFailed(cx, format.MatrixError(locales.For(cx), err)))
 				})
 			}
 		}()
@@ -616,7 +617,7 @@ func notificationText(msgs locales.Messages, n matrix.Notification, showContent 
 }
 
 func notificationMessageText(msgs locales.Messages, msg matrix.NotificationMessage, dm bool) (sender, body string) {
-	sender, text := formatMessagePreview(msgs, msg.Preview)
+	sender, text := format.MessagePreview(msgs, msg.Preview)
 	switch {
 	case msg.Encrypted:
 		if !dm {

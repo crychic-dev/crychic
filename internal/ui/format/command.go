@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package format
 
 import (
 	"strings"
@@ -11,9 +11,9 @@ import (
 	"crychic/internal/matrix/roomstate"
 )
 
-// botCommandUsage lists cmd's parameters in the order they are typed:
+// BotCommandUsage lists cmd's parameters in the order they are typed:
 // named options first, then positional parameters in schema order.
-func botCommandUsage(cmd roomstate.BotCommand) string {
+func BotCommandUsage(cmd roomstate.BotCommand) string {
 	if cmd.EventContent == nil {
 		return ""
 	}

@@ -22,6 +22,7 @@ import (
 	"crychic/internal/matrix/mxerr"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 const imagePackImportTimeout = 3 * time.Minute
@@ -90,7 +91,7 @@ func (a *App) openImagePackImportDialog(initial *imagePackImportRequest) {
 		busy := core.NewSignal(cx, false)
 		problem := core.NewSignal(cx, "")
 		if service := a.matrix; service == nil {
-			problem.Set(formatMatrixError(locales.For(cx), mxerr.ErrClientUnavailable))
+			problem.Set(format.MatrixError(locales.For(cx), mxerr.ErrClientUnavailable))
 		} else {
 			busy.Set(true)
 			go func() {

@@ -18,6 +18,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 func (s *settingsState) profilePage(cx *core.Scope) core.Node {
@@ -920,7 +921,7 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 							cx,
 							func() string { return locales.DetailsLocalTime(cx) },
 							func() string {
-								_, zoneText, ok := formatUserLocalTime(locales.For(cx), s.ownTimeZone(), s.app.now())
+								_, zoneText, ok := format.UserLocalTime(locales.For(cx), s.ownTimeZone(), s.app.now())
 								if !ok {
 									return ""
 								}
@@ -928,7 +929,7 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 							},
 							core.Text{
 								ContentFunc: func() string {
-									clockText, _, ok := formatUserLocalTime(locales.For(cx), s.ownTimeZone(), s.app.now())
+									clockText, _, ok := format.UserLocalTime(locales.For(cx), s.ownTimeZone(), s.app.now())
 									if !ok {
 										return ""
 									}

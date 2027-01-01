@@ -15,6 +15,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 )
 
 type roomProfileTestHooks struct {
@@ -84,7 +85,7 @@ func (a *App) pickOwnRoomAvatar(cx *core.Scope, roomID id.RoomID, busy *core.Sig
 			},
 			OnDone: func(mxc id.ContentURIString, err error) {
 				if err != nil {
-					a.showErrorToast(err, locales.RoomProfileAvatarUpdateFailed(cx, formatMatrixError(locales.For(cx), err)))
+					a.showErrorToast(err, locales.RoomProfileAvatarUpdateFailed(cx, format.MatrixError(locales.For(cx), err)))
 					return
 				}
 				if onUpdated != nil {
@@ -123,7 +124,7 @@ func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool)
 			},
 			OnDone: func(err error) {
 				if err != nil {
-					a.showErrorToast(err, formatMatrixError(locales.For(cx), err))
+					a.showErrorToast(err, format.MatrixError(locales.For(cx), err))
 				}
 			},
 		})
@@ -159,7 +160,7 @@ func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool)
 			Work:  func(ctx context.Context) error { return setNameFn(ctx, roomID, newName) },
 			OnDone: func(err error) {
 				if err != nil {
-					a.showErrorToast(err, locales.RoomProfileNameUpdateFailed(cx, formatMatrixError(locales.For(cx), err)))
+					a.showErrorToast(err, locales.RoomProfileNameUpdateFailed(cx, format.MatrixError(locales.For(cx), err)))
 					return
 				}
 				savedName.Set(newName)
@@ -192,7 +193,7 @@ func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool)
 			Work:  func(ctx context.Context) error { return clearAvatarFn(ctx, roomID) },
 			OnDone: func(err error) {
 				if err != nil {
-					a.showErrorToast(err, locales.RoomProfileAvatarRemoveFailed(cx, formatMatrixError(locales.For(cx), err)))
+					a.showErrorToast(err, locales.RoomProfileAvatarRemoveFailed(cx, format.MatrixError(locales.For(cx), err)))
 					return
 				}
 				bumpLocal()
@@ -217,7 +218,7 @@ func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool)
 			Work:  func(ctx context.Context) (matrix.OwnRoomProfile, error) { return resetFn(ctx, roomID) },
 			OnDone: func(updated matrix.OwnRoomProfile, err error) {
 				if err != nil {
-					a.showErrorToast(err, locales.RoomProfileResetFailed(cx, formatMatrixError(locales.For(cx), err)))
+					a.showErrorToast(err, locales.RoomProfileResetFailed(cx, format.MatrixError(locales.For(cx), err)))
 					return
 				}
 				savedName.Set(updated.DisplayName)

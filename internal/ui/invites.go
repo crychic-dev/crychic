@@ -19,6 +19,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 )
 
 // inviteAction names the invite request in flight on the invite page.
@@ -120,7 +121,7 @@ func (a *App) runInviteAction(roomID id.RoomID, do func(context.Context, id.Room
 		},
 		OnDone: func(err error) {
 			if err != nil {
-				a.showErrorToast(err, formatMatrixError(locales.For(cx), err))
+				a.showErrorToast(err, format.MatrixError(locales.For(cx), err))
 			}
 		},
 	}) && done != nil {
@@ -1045,7 +1046,7 @@ func (a *App) openBlockInviter(initial id.RoomID) {
 							return nil
 						}
 						msgs := locales.For(cx)
-						return userWithIDSpans(msgs, msgs.InviteIgnoreBody, uid, name, inviterPill)
+						return format.UserWithIDSpans(msgs, msgs.InviteIgnoreBody, uid, name, inviterPill)
 					},
 					Style: core.Style{FontSize: uiPt(13.5), LineHeight: uiPt(20), Color: theme.ColorText},
 				},

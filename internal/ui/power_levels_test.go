@@ -5,7 +5,6 @@ package ui
 
 import (
 	"context"
-	"math"
 	"slices"
 	"strconv"
 	"sync"
@@ -21,22 +20,6 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/state"
 )
-
-func TestFormatUserRoomRole(t *testing.T) {
-	msgs := locales.In("en")
-	if got := formatUserRoomRole(msgs, math.MaxInt, true, false); got != "Creator" {
-		t.Fatalf("creator role = %q, want Creator", got)
-	}
-	if got := formatUserRoomRole(msgs, -1, false, true); got != "Muted (-1)" {
-		t.Fatalf("muted role = %q, want Muted (-1)", got)
-	}
-	if got := formatUserRoomRole(msgs, 50, false, false); got != "Moderator (50)" {
-		t.Fatalf("mod role = %q, want Moderator (50)", got)
-	}
-	if got := formatUserRoomRole(msgs, 100, false, false); got != "Admin (100)" {
-		t.Fatalf("admin role = %q, want Admin (100)", got)
-	}
-}
 
 func TestPowerLevelDialogReopenedDuringExit(t *testing.T) {
 	a, app, _ := newComposerMotionTestApp(t, core.Environment{Locale: "en-US"})
