@@ -582,6 +582,30 @@ settingsClearTimeZone: 清除时区
 settingsTimeZoneUpdated: 时区已更新
 settingsTimeZoneCleared: 时区已清除
 settingsTimeZonePreview: "{time}（{offset}）"
+settingsTimeZoneBrowse: 浏览时区
+settingsTimeZoneRegionPopular: 常用
+settingsTimeZoneRegionAll: 全部
+settingsTimeZoneRegionAsia: 亚洲
+settingsTimeZoneRegionEurope: 欧洲
+settingsTimeZoneRegionAmerica: 美洲
+settingsTimeZoneRegionPacific: 太平洋
+settingsTimeZoneRegionAustralia: 澳洲
+settingsTimeZoneRegionAfrica: 非洲
+settingsTimeZoneRegionOther: 其他
+settingsTimeZoneNoteMatched: "匹配 {alias}"
+settingsTimeZoneNoteLegacy: "历史名称 {alias} 的规范时区"
+settingsTimeZoneNoteBeijing: "京爷您吉祥！IANA 规范时区请用 Asia/Shanghai。"
+settingsTimeZoneNoteSanFrancisco: "硅谷再大，在 IANA 里也得算洛杉矶。"
+settingsTimeZoneNoteKansai: "关西朋友抱歉，IANA 里全日本都叫 Asia/Tokyo。"
+settingsTimeZoneNoteWashingtonDC: "美国首都也不在 IANA 里，请用 America/New_York。"
+settingsTimeZoneNoteUrumqi: "IANA 中为 UTC+6，按北京时间作息请选 Asia/Shanghai。"
+settingsTimeZoneNoteEtcGMTSign: "POSIX 符号是反的，{alias} 实际是 {offset}。"
+settingsTimeZoneNoteISS: "国际空间站运行在 UTC，祝轨上顺利。"
+settingsTimeZoneNoteMoon: "月球协调时（LTC）还在制定中，先用 UTC 吧。"
+settingsTimeZoneNoteMars: "火星时间还没接入联邦，先选个地球时区吧。"
+settingsTimeZoneNoteNullIsland: "欢迎来到经纬度 (0, 0) 的气象浮标。"
+settingsTimeZoneNoteEarliestNewYear: "地球上最早跨年的地方（UTC+14）。"
+settingsTimeZoneNoteCrychic: "一辈子组乐队的时区（东京）。"
 settingsBio: 个人简介
 settingsBioPlaceholder: 写一段个人简介
 settingsSaveBio: 保存个人简介

@@ -592,6 +592,30 @@ settingsClearTimeZone: タイムゾーンをクリア
 settingsTimeZoneUpdated: タイムゾーンを更新しました
 settingsTimeZoneCleared: タイムゾーンをクリアしました
 settingsTimeZonePreview: "{time}（{offset}）"
+settingsTimeZoneBrowse: タイムゾーンを参照
+settingsTimeZoneRegionPopular: 主要
+settingsTimeZoneRegionAll: すべて
+settingsTimeZoneRegionAsia: アジア
+settingsTimeZoneRegionEurope: ヨーロッパ
+settingsTimeZoneRegionAmerica: アメリカ
+settingsTimeZoneRegionPacific: 太平洋
+settingsTimeZoneRegionAustralia: オーストラリア
+settingsTimeZoneRegionAfrica: アフリカ
+settingsTimeZoneRegionOther: その他
+settingsTimeZoneNoteMatched: "{alias} に一致"
+settingsTimeZoneNoteLegacy: "旧名称 {alias} の標準タイムゾーン"
+settingsTimeZoneNoteBeijing: "IANA では北京時間も Asia/Shanghai を使います。"
+settingsTimeZoneNoteSanFrancisco: "シリコンバレーも IANA では Los_Angeles 扱いです。"
+settingsTimeZoneNoteKansai: "関西の皆さんすみません、IANA は Asia/Tokyo 一択です。"
+settingsTimeZoneNoteWashingtonDC: "米国の首都も IANA では America/New_York です。"
+settingsTimeZoneNoteUrumqi: "IANA 上は UTC+6 です。北京時間は Asia/Shanghai を選んでください。"
+settingsTimeZoneNoteEtcGMTSign: "POSIX 記号は逆転します。{alias} は {offset} です。"
+settingsTimeZoneNoteISS: "国際宇宙ステーションは UTC で運用されています。よい軌道を。"
+settingsTimeZoneNoteMoon: "月協定時（LTC）はまだ策定中です。ひとまず UTC をどうぞ。"
+settingsTimeZoneNoteMars: "火星時間はまだ連合未対応です。地球のタイムゾーンを選んでください。"
+settingsTimeZoneNoteNullIsland: "緯度経度 (0, 0) の気象ブイへようこそ。"
+settingsTimeZoneNoteEarliestNewYear: "地球上で最も早く新年を迎える場所です。"
+settingsTimeZoneNoteCrychic: "一生バンドをやるタイムゾーン（東京）。"
 settingsBio: 自己紹介
 settingsBioPlaceholder: 短い自己紹介を入力
 settingsSaveBio: 自己紹介を保存

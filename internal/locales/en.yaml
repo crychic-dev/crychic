@@ -754,6 +754,30 @@ settingsClearTimeZone: Clear time zone
 settingsTimeZoneUpdated: Time zone updated
 settingsTimeZoneCleared: Time zone cleared
 settingsTimeZonePreview: "{time} ({offset})"
+settingsTimeZoneBrowse: Browse time zones
+settingsTimeZoneRegionPopular: Popular
+settingsTimeZoneRegionAll: All
+settingsTimeZoneRegionAsia: Asia
+settingsTimeZoneRegionEurope: Europe
+settingsTimeZoneRegionAmerica: Americas
+settingsTimeZoneRegionPacific: Pacific
+settingsTimeZoneRegionAustralia: Australia
+settingsTimeZoneRegionAfrica: Africa
+settingsTimeZoneRegionOther: Other
+settingsTimeZoneNoteMatched: "Matches {alias}"
+settingsTimeZoneNoteLegacy: "Standard zone for {alias}"
+settingsTimeZoneNoteBeijing: "Beijing uses Asia/Shanghai in IANA."
+settingsTimeZoneNoteSanFrancisco: "No America/San_Francisco in IANA. LA wins this round."
+settingsTimeZoneNoteKansai: "Sorry Kansai, IANA only knows Asia/Tokyo."
+settingsTimeZoneNoteWashingtonDC: "Even the US capital falls under America/New_York."
+settingsTimeZoneNoteUrumqi: "UTC+6 in IANA. Pick Asia/Shanghai for Beijing Time."
+settingsTimeZoneNoteEtcGMTSign: "POSIX signs are inverted: {alias} is {offset}."
+settingsTimeZoneNoteISS: "The ISS runs on UTC. Safe orbit."
+settingsTimeZoneNoteMoon: "Coordinated Lunar Time is still pending. Use UTC for now."
+settingsTimeZoneNoteMars: "Martian Sol is not federated yet. Pick an Earth zone."
+settingsTimeZoneNoteNullIsland: "Greetings from the buoy at 0°N 0°E."
+settingsTimeZoneNoteEarliestNewYear: "First place on Earth to hit New Year."
+settingsTimeZoneNoteCrychic: "Band-for-life time in Tokyo."
 settingsBio: Bio
 settingsBioPlaceholder: Write a short bio
 settingsSaveBio: Save bio
