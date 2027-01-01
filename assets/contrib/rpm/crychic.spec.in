@@ -13,6 +13,7 @@ Recommends: (gstreamer1-plugins-base or gstreamer-plugins-base)
 Recommends: (gstreamer1-plugins-good or gstreamer-plugins-good)
 Recommends: (pipewire-gstreamer or gstreamer-plugin-pipewire)
 Recommends: xdg-desktop-portal
+Suggests: (gtk4-layer-shell or libgtk4-layer-shell0)
 Suggests: (opus or libopus0)
 AutoReqProv: no
 %global debug_package %{nil}

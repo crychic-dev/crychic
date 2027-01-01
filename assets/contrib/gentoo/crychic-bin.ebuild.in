@@ -28,5 +28,6 @@ pkg_postinst() {
     optfeature "V4L2 camera capture" media-plugins/gst-plugins-v4l2
     optfeature "echo cancellation and noise suppression in calls" "media-plugins/gst-plugins-webrtc media-plugins/gst-plugins-pulse"
     optfeature "native Opus encoding and decoding" media-libs/opus
+    optfeature "floating panels on Wayland compositors with layer-shell" gui-libs/gtk4-layer-shell
     optfeature "native file chooser and system settings integration" sys-apps/xdg-desktop-portal
 }

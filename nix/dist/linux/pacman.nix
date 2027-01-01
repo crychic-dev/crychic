@@ -77,6 +77,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
         "gst-plugins-base: audio and video capture"
         "gst-plugins-good: PulseAudio and V4L2 capture"
         "gstreamer: calls and screen sharing"
+        "gtk4-layer-shell: floating panels on Wayland compositors with layer-shell"
         "icu: select Chinese and Japanese text word by word"
         "org.freedesktop.secrets: store login credentials in the system keyring"
         "xdg-desktop-portal: native file chooser and system settings integration"

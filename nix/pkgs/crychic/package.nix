@@ -6,6 +6,7 @@
   crychic-app,
   wrapGAppsHook4,
   gtk4,
+  gtk4-layer-shell,
   libadwaita,
   graphene,
   glib,
@@ -98,6 +99,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
       libopus
       libva
       gtk4
+      gtk4-layer-shell
       libadwaita
       graphene
       glib
