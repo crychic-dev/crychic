@@ -233,3 +233,49 @@ func TestLinkPreviewCardRetriesOnConnectionRecovery(t *testing.T) {
 		return len(app.Query("text:Recovered Card")) == 1
 	})
 }
+
+func TestURLPreviewRetryBudgetAndRecycling(t *testing.T) {
+	stub := &stubURLPreviewService{failFirst: 100, retryDelay: time.Second}
+	a := newUnmountedTestApp()
+	a.urlPreviewHook = stub
+	var url *core.Signal[string]
+	var res *core.Resource[*state.LinkPreview]
+	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
+		a.linkPreviewRetryGen = core.NewSignal(cx, uint64(0))
+		url = core.NewSignal(cx, "https://example.org/first")
+		res = a.trackURLPreview(cx, func() (urlPreviewKey, bool) {
+			return urlPreviewKey{room: "!links:example.org", url: url.Get()}, url.Get() != ""
+		})
+		return core.View{}
+	})
+	waitFailed := func(want int32) {
+		t.Helper()
+		waitUntilUI(t, app, 0, 3*time.Second, func() bool {
+			return stub.calls.Load() == want && !res.Loading() && res.Err() != nil
+		})
+	}
+	waitFailed(1)
+	a.linkPreviewRetryGen.Set(1)
+	app.Settle()
+	if res.Loading() || stub.calls.Load() != 1 {
+		t.Fatal("recovery bypassed an active backoff")
+	}
+	for i := range maxLinkPreviewRetries {
+		app.Advance(time.Second)
+		waitFailed(int32(i + 2))
+	}
+	app.Advance(time.Hour)
+	if res.Loading() || stub.calls.Load() != 1+maxLinkPreviewRetries {
+		t.Fatal("exceeded automatic retry budget")
+	}
+	url.Set("https://example.org/second")
+	waitFailed(2 + maxLinkPreviewRetries)
+	app.Advance(time.Second)
+	waitFailed(3 + maxLinkPreviewRetries)
+	url.Set("")
+	app.Settle()
+	app.Advance(time.Hour)
+	if res.Loading() || stub.calls.Load() != 3+maxLinkPreviewRetries {
+		t.Fatal("disabled row retained its timer")
+	}
+}

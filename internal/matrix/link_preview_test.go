@@ -340,3 +340,55 @@ func TestURLPreviewBackoffEscalationAndRecovery(t *testing.T) {
 		t.Fatalf("URLPreview after recovery = (%+v, %v), want Recovered", p, err)
 	}
 }
+
+func TestURLPreviewCanceledWaiterLeavesSharedFetchRunning(t *testing.T) {
+	t.Parallel()
+	var hits atomic.Int32
+	started := make(chan struct{})
+	release, unblock := context.WithCancel(t.Context())
+	hs := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if hits.Add(1) == 1 {
+			close(started)
+		}
+		<-release.Done()
+		_, _ = io.WriteString(w, `{"og:title":"Shared"}`)
+	}))
+	defer hs.Close()
+	defer unblock()
+	cli, err := mautrix.NewClient(hs.URL, "@alice:example.org", "token")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const room id.RoomID = "!links:example.org"
+	const url = "https://example.org/shared"
+	st := state.NewStore()
+	st.Rooms[room] = &state.Room{ID: room}
+	svc := &Service{store: st, client: &hicli.HiClient{Client: cli}}
+	svc.caps.value.PreviewURLEnabled = true
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	result := make(chan error, 1)
+	go func() {
+		_, err := svc.URLPreview(ctx, room, url)
+		result <- err
+	}()
+	select {
+	case <-started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("preview request did not start")
+	}
+	cancel()
+	select {
+	case err := <-result:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("canceled waiter: %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("canceled waiter blocked on shared fetch")
+	}
+	unblock()
+	p, err := svc.URLPreview(t.Context(), room, url)
+	if err != nil || p == nil || p.Title != "Shared" || hits.Load() != 1 {
+		t.Fatalf("shared fetch: %+v, %v (%d hits)", p, err, hits.Load())
+	}
+}

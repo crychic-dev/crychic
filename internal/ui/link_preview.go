@@ -74,8 +74,9 @@ func (a *App) urlPreviewService() urlPreviewService {
 }
 
 type urlPreviewKey struct {
-	room id.RoomID
-	url  string
+	room    id.RoomID
+	url     string
+	service urlPreviewService
 }
 
 // previewURLOf returns the link the homeserver may preview for m, or ""
@@ -106,7 +107,7 @@ func (a *App) urlPreviewKey(m *state.Message) (urlPreviewKey, bool) {
 	if u == "" || p == nil || !p.URLPreviewsAllowed(m.RoomID) {
 		return urlPreviewKey{}, false
 	}
-	return urlPreviewKey{room: m.RoomID, url: u}, true
+	return urlPreviewKey{room: m.RoomID, url: u, service: p}, true
 }
 
 // stablePreviewKey memoizes key, so a resource loading from it restarts
@@ -131,77 +132,20 @@ func stablePreviewKey(cx *core.Scope, key func() (urlPreviewKey, bool)) func() (
 // recoverable failures within bounded limits while mounted or when the
 // connection recovers.
 func (a *App) trackURLPreview(cx *core.Scope, key func() (urlPreviewKey, bool)) *core.Resource[*state.LinkPreview] {
-	stable := stablePreviewKey(cx, key)
-	fetched := core.NewResource(cx,
-		stable,
+	stable := stablePreviewKey(cx, func() (urlPreviewKey, bool) {
+		k, ok := key()
+		if ok {
+			k.service = a.urlPreviewService()
+		}
+		return k, ok && k.service != nil
+	})
+	fetched := core.NewResource(cx, stable,
 		func(ctx context.Context, k urlPreviewKey, _ core.ResourceInfo) (*state.LinkPreview, error) {
-			p := a.urlPreviewService()
-			if p == nil {
-				return nil, nil
-			}
-			return p.URLPreview(ctx, k.room, k.url)
+			return k.service.URLPreview(ctx, k.room, k.url)
 		},
 	)
-	type keyState struct {
-		key urlPreviewKey
-		ok  bool
-	}
-	autoRetries := 0
-	last := core.Untracked(cx, func() keyState {
-		k, ok := stable()
-		return keyState{k, ok}
-	})
-	cx.Effect(func() {
-		k, ok := stable()
-		if k != last.key || ok != last.ok {
-			last = keyState{k, ok}
-			autoRetries = 0
-		}
-	})
-	if a.linkPreviewRetryGen != nil {
-		lastGen := a.linkPreviewRetryGen.GetUntracked()
-		cx.Effect(func() {
-			gen := a.linkPreviewRetryGen.Get()
-			if gen == lastGen {
-				return
-			}
-			lastGen = gen
-			if fetched.Err() != nil && !fetched.Loading() {
-				autoRetries = 0
-				fetched.Refetch()
-			}
-		})
-	}
-	retry := newScopeTimer(cx)
-	cx.Effect(func() {
-		retry.Cancel()
-		if fetched.Err() == nil {
-			if !fetched.Loading() {
-				autoRetries = 0
-			}
-			return
-		}
-		p := a.urlPreviewService()
-		if fetched.Loading() || autoRetries >= maxLinkPreviewRetries || p == nil {
-			return
-		}
-		k, ok := stable()
-		if !ok {
-			return
-		}
-		delay, retryable := p.URLPreviewRetryAfter(k.url)
-		if !retryable {
-			return
-		}
-		if delay < minMediaAutoRetryDelay {
-			delay = minMediaAutoRetryDelay
-		}
-		autoRetries++
-		retry.After(delay, func() {
-			if fetched.Err() != nil && !fetched.Loading() {
-				fetched.Refetch()
-			}
-		})
+	retryFailedResource(cx, fetched, stable, a.linkPreviewRetryGen, maxLinkPreviewRetries, func(k urlPreviewKey) (time.Duration, bool) {
+		return k.service.URLPreviewRetryAfter(k.url)
 	})
 	return fetched
 }

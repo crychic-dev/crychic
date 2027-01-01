@@ -77,8 +77,8 @@ func (m *Manager) fetchWithWatcher(ctx context.Context, req mediaRequest, onProg
 	return m.fetch(ctx, req)
 }
 
-// RetryAfter reports whether ref's last failure is eligible for automatic
-// retry and how long callers should wait before trying again.
+// RetryAfter reports the remaining backoff and whether to schedule an
+// automatic retry. Permanent failures stay blocked even on recovery.
 func (m *Manager) RetryAfter(ref Ref) (time.Duration, bool) {
 	if m == nil || ref.MXC == "" {
 		return 0, false
@@ -87,19 +87,16 @@ func (m *Manager) RetryAfter(ref Ref) (time.Duration, bool) {
 	fb, hasFB := ref.fallbackRequest()
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	fail, ok := m.failed[req.memKey]
 	if hasFB {
-		if fail, ok := m.failed[fb.memKey]; ok {
-			if !fail.retryable {
-				return 0, false
-			}
-			return max(time.Duration(0), time.Until(fail.retryAfter)), true
+		if fallback, failed := m.failed[fb.memKey]; failed {
+			fail, ok = fallback, true
 		}
 	}
-	fail, ok := m.failed[req.memKey]
-	if !ok || !fail.retryable {
+	if !ok {
 		return 0, false
 	}
-	return max(time.Duration(0), time.Until(fail.retryAfter)), true
+	return max(time.Duration(0), time.Until(fail.retryAfter)), fail.retryable
 }
 
 // ClearFailure drops any negative-cache backoff and attempt history for ref
@@ -135,7 +132,7 @@ func (m *Manager) clearMXCFailures(mxc id.ContentURIString) {
 	var cleared []string
 	m.mu.Lock()
 	for k := range m.failed {
-		if strings.HasSuffix(k, suffix) {
+		if strings.HasSuffix(k, suffix) || strings.HasSuffix(k, suffix+"/rgba") {
 			delete(m.failed, k)
 			delete(m.failAttempts, k)
 			cleared = append(cleared, k)
@@ -184,6 +181,9 @@ func (m *Manager) fetch(ctx context.Context, req mediaRequest) (*Image, error) {
 	if m == nil || req.mxc == "" {
 		return nil, errNoMedia
 	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	m.mu.Lock()
 	if mi := m.memGetLocked(req.memKey); mi != nil {
 		m.mu.Unlock()
@@ -217,6 +217,11 @@ func (m *Manager) fetch(ctx context.Context, req mediaRequest) (*Image, error) {
 		ctx, cancel := context.WithTimeout(context.Background(), req.timeout)
 		defer cancel()
 		mi, err := m.load(ctx, req)
+		// The shared deadline also covers waiting for download and decode
+		// slots. A caller abandoning its own wait never reaches this path.
+		if errors.Is(err, context.DeadlineExceeded) {
+			m.recordTransientFailure(req.memKey)
+		}
 		if err == nil {
 			if req.keep {
 				m.storeMem(req.memKey, mi)

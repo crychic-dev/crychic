@@ -144,6 +144,9 @@ func (m *Manager) loadExternal(ctx context.Context, key, rawURL string) (*Image,
 	case m.sem <- struct{}{}:
 		defer func() { <-m.sem }()
 	case <-ctx.Done():
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			m.markExternalFailed(key)
+		}
 		return nil, ctx.Err()
 	}
 

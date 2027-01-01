@@ -161,10 +161,8 @@ func (m *Manager) markFailedWithErr(key string, backoff time.Duration, err error
 	m.setFailed(key, backoff, err, false, false)
 }
 
-// markNetworkFailed records a failure of the connection itself, which
-// ClearTransientFailures drops once the connection returns.
-func (m *Manager) markNetworkFailed(key string, backoff time.Duration) {
-	m.setFailed(key, backoff, nil, true, true)
+func (m *Manager) recordTransientFailure(key string) {
+	m.setFailed(key, transientRetryDelay(m.nextFailAttempt(key)), nil, true, true)
 }
 
 // recordDownloadFailure classifies an empty media download result and records
@@ -172,8 +170,7 @@ func (m *Manager) markNetworkFailed(key string, backoff time.Duration) {
 func (m *Manager) recordDownloadFailure(key string, res mediaFetchResult) {
 	switch {
 	case res.network || (res.status >= http.StatusInternalServerError && res.status <= 599):
-		attempts := m.nextFailAttempt(key)
-		m.setFailed(key, transientRetryDelay(attempts), nil, true, true)
+		m.recordTransientFailure(key)
 	case res.status == http.StatusTooManyRequests:
 		attempts := m.nextFailAttempt(key)
 		delay := transientRetryDelay(attempts)

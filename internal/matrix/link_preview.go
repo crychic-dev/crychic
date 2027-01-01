@@ -350,6 +350,9 @@ func (s *Service) URLPreviewRetryGeneration() uint64 {
 // Results, including misses, are cached and persisted so rows keep their
 // height across restarts.
 func (s *Service) URLPreview(ctx context.Context, roomID id.RoomID, rawURL string) (*state.LinkPreview, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if rawURL == "" || !s.URLPreviewsAllowed(roomID) {
 		return nil, nil
 	}
@@ -359,7 +362,7 @@ func (s *Service) URLPreview(ctx context.Context, roomID id.RoomID, rawURL strin
 	if err, backedOff := s.linkPreviews.checkBackoff(rawURL); backedOff {
 		return nil, err
 	}
-	v, err, _ := s.linkPreviews.group.Do(rawURL, func() (any, error) {
+	result := s.linkPreviews.group.DoChan(rawURL, func() (any, error) {
 		if cached, ok := s.linkPreviews.get(rawURL); ok {
 			return cached, nil
 		}
@@ -368,11 +371,13 @@ func (s *Service) URLPreview(ctx context.Context, roomID id.RoomID, rawURL strin
 		}
 		return s.fetchURLPreview(ctx, rawURL)
 	})
-	if err != nil {
-		return nil, err
+	select {
+	case r := <-result:
+		preview, _ := r.Val.(*state.LinkPreview)
+		return preview, r.Err
+	case <-ctx.Done():
+		return nil, ctx.Err()
 	}
-	preview, _ := v.(*state.LinkPreview)
-	return preview, nil
 }
 
 func (s *Service) fetchURLPreview(ctx context.Context, rawURL string) (*state.LinkPreview, error) {

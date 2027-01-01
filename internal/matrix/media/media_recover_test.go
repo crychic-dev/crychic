@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -27,9 +28,9 @@ func TestClearTransientMediaFailures(t *testing.T) {
 	t.Parallel()
 	mm := New(nil, nil)
 	gen0 := mm.RetryGeneration()
-	mm.markNetworkFailed("offline", transientBackoff)
+	mm.recordTransientFailure("offline")
 	mm.markFailed("missing", permanentBackoff)
-	mm.markFailed("rate-limited", 30*time.Second)
+	mm.recordDownloadFailure("rate-limited", mediaFetchResult{status: http.StatusTooManyRequests, hasRetryAfter: true, backoff: 30 * time.Second})
 	mm.markExternalFailed("external")
 	mm.ClearTransientFailures()
 	if mm.RetryGeneration() <= gen0 {
@@ -276,7 +277,7 @@ func TestOriginalDownloadHealsFailedThumbnailFromLocalCache(t *testing.T) {
 	mm.SetOnRetryAvailable(func() { notified.Add(1) })
 
 	mxc := id.ContentURIString("mxc://example.org/heal-thumb")
-	inlineRef := Ref{MXC: mxc, MIME: "image/png", Use: Inline, Size: InlineImageMaxEdge}
+	inlineRef := Ref{MXC: mxc, MIME: "image/png", Use: Inline, Size: InlineImageMaxEdge, Pixels: true}
 	origRef := Ref{MXC: mxc, MIME: "image/png", Use: Original}
 
 	if _, err := mm.Fetch(context.Background(), inlineRef); err == nil {
@@ -308,5 +309,72 @@ func TestOriginalDownloadHealsFailedThumbnailFromLocalCache(t *testing.T) {
 	}
 	if dlHits.Load() != 1 {
 		t.Fatalf("dlHits = %d, want 1", dlHits.Load())
+	}
+}
+
+func TestMediaSlotTimeoutRetriesButCallerCancellationDoesNot(t *testing.T) {
+	t.Parallel()
+	pngBytes := encodeTestPNG(t, 4, 4)
+	var hits atomic.Int32
+	hs := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		hits.Add(1)
+		_, _ = w.Write(pngBytes)
+	}))
+	defer hs.Close()
+	for _, slot := range []string{"download", "decode"} {
+		t.Run(slot, func(t *testing.T) {
+			mgr := New(ReadOnlySession(hs.URL, "token"), nil)
+			ref := Ref{MXC: "mxc://example.org/thumb", Use: Inline, Pixels: true, Size: 64}
+			ctx, cancel := context.WithCancel(t.Context())
+			cancel()
+			if _, err := mgr.Fetch(ctx, ref); !errors.Is(err, context.Canceled) {
+				t.Fatalf("canceled fetch: %v", err)
+			}
+			if _, ok := mgr.RetryAfter(ref); ok {
+				t.Fatal("caller cancellation recorded a failure")
+			}
+			sem := &mgr.sem
+			if slot == "decode" {
+				sem = &mgr.decodeSem
+			}
+			*sem = make(chan struct{}, 1)
+			*sem <- struct{}{}
+			req := ref.request()
+			req.timeout = 250 * time.Millisecond
+			before := hits.Load()
+			if _, err := mgr.fetch(t.Context(), req); !errors.Is(err, context.DeadlineExceeded) {
+				t.Fatalf("waiting for slot: %v", err)
+			}
+			<-*sem
+			if delay, ok := mgr.RetryAfter(ref); !ok || delay <= 0 || delay > transientRetryBackoffs[0] {
+				t.Fatalf("slot retry = (%v, %t)", delay, ok)
+			}
+			if slot == "download" && hits.Load() != before {
+				t.Fatal("blocked download reached server")
+			}
+			if slot == "decode" && hits.Load() != before+1 {
+				t.Fatal("decode test never downloaded the image")
+			}
+			mgr.ClearTransientFailures()
+			if img, err := mgr.Fetch(t.Context(), ref); err != nil || img.RGBA == nil {
+				t.Fatalf("after recovery: %v", err)
+			}
+		})
+	}
+}
+
+func TestExternalMediaSlotTimeoutUsesExternalBackoff(t *testing.T) {
+	t.Parallel()
+	m := New(nil, nil)
+	m.sem = make(chan struct{})
+	const url = "https://example.org/avatar.png"
+	ctx, cancel := context.WithTimeout(t.Context(), 0)
+	defer cancel()
+	if _, err := m.loadExternal(ctx, externalMediaKey(url), url); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("waiting for slot: %v", err)
+	}
+	m.ClearTransientFailures()
+	if delay := m.ExternalRetryAfter(url); delay <= 0 || delay > externalRetryBackoffs[0] {
+		t.Fatalf("external retry delay = %v", delay)
 	}
 }
