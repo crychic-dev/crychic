@@ -850,10 +850,9 @@ func (a *App) roomCallStage(cx *core.Scope) core.Node {
 			denseAudio := func() bool { return len(tilesMemo.Get()) > 4 }
 
 			return core.View{
-				TestID:      "call-stage",
-				OnMouseMove: func(core.MouseEvent) { overlay.show() },
-				OnFocusIn:   func() { overlay.focused.Set(true) },
-				OnFocusOut:  func() { overlay.focused.Set(false) },
+				TestID:     "call-stage",
+				OnFocusIn:  func() { overlay.focused.Set(true) },
+				OnFocusOut: func() { overlay.focused.Set(false) },
 				StyleFunc: func() core.Style {
 					p := a.roles()
 					st := core.Style{

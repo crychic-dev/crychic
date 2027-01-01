@@ -120,6 +120,30 @@ func TestCallStageOverlayMousePress(t *testing.T) {
 	}
 }
 
+func TestCallStageOverlayMouseMoveDoesNotShow(t *testing.T) {
+	_, app := newScreenStage(t)
+	app.SetEnvironment(core.Environment{Locale: "en-US", OS: core.OSLinux, Pointer: core.PointerFine})
+	const bar = "id:call-stage-controls"
+	const tile = "id:call-tile-stream:share"
+	at := core.Point{X: 80, Y: 40}
+
+	app.HoverAt(tile, at)
+	app.Find(bar)
+
+	app.PressAt(tile, at)
+	app.HoverAt(tile, at)
+	app.HoverAt(tile, core.Point{X: at.X + 40, Y: at.Y + 20})
+	app.Advance(motionNormal)
+	if app.Exists(bar) {
+		t.Fatal("moving the mouse over the stage should not reveal hidden controls")
+	}
+
+	app.Advance(time.Second)
+	app.PressAt(tile, core.Point{X: at.X + 40, Y: at.Y + 20})
+	app.Advance(motionNormal)
+	app.Find(bar)
+}
+
 func TestCallStageGridTouchAndPin(t *testing.T) {
 	a, app := newScreenStage(t)
 	app.SetEnvironment(core.Environment{Locale: "en-US", OS: core.OSAndroid, Idiom: core.IdiomPhone, Pointer: core.PointerCoarse})
@@ -191,6 +215,11 @@ func TestCallStageOverlayInteractionHolds(t *testing.T) {
 		t.Fatal("controls stayed visible after the pointer left")
 	}
 	app.Hover("id:call-tile-stream:share")
+	app.Advance(motionNormal)
+	if app.Exists(bar) {
+		t.Fatal("hovering the stage should not reveal hidden controls")
+	}
+	app.Press("id:call-tile-stream:share")
 	app.Advance(motionNormal)
 	app.Press("id:call-stage-devices")
 	app.HoverOut()
