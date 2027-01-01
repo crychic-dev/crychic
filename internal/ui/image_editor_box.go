@@ -267,8 +267,8 @@ func (e *imageEditor) panCrop(phase core.GesturePhase, point core.Point, display
 			h = handleNone
 		}
 		if h == handleNone {
-			e.cropAnchor, e.crop = at, image.Rectangle{}
-			e.cropDrag = &editorCropDrag{handle: handleNone, start: at, origin: bounds}
+			e.cropAnchor = at
+			e.cropDrag = &editorCropDrag{handle: handleNone, start: at, origin: e.crop}
 			return
 		}
 		e.cropDrag = &editorCropDrag{handle: h, start: at, origin: e.crop}
@@ -279,9 +279,11 @@ func (e *imageEditor) panCrop(phase core.GesturePhase, point core.Point, display
 		}
 		d := e.cropDrag
 		if d.handle == handleNone {
-			e.crop = image.Rectangle{Min: e.cropAnchor, Max: at}.Canon()
-			if phase == core.GestureEnded && (e.crop.Dx() < transformCropMinPx || e.crop.Dy() < transformCropMinPx) {
-				e.crop = bounds
+			next := image.Rectangle{Min: e.cropAnchor, Max: at}.Canon()
+			if next.Dx() >= transformCropMinPx && next.Dy() >= transformCropMinPx {
+				e.crop = next
+			} else if phase == core.GestureEnded {
+				e.crop = d.origin
 			}
 		} else if d.handle == handleMove {
 			dx := at.X - d.start.X
@@ -322,7 +324,7 @@ func (v *lightboxViewport) transformOverlay(display *core.Memo[imageDisplay]) co
 	return core.Show{
 		When: func() bool {
 			e := v.editor.Get()
-			return (e.cropping() && !e.crop.Empty()) || e.selected >= 0
+			return e.cropping() || e.selected >= 0
 		},
 		Then: func(cx *core.Scope) core.Node {
 			return core.View{

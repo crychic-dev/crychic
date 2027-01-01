@@ -73,6 +73,24 @@ func TestTransformBoxCropHandlesAndMove(t *testing.T) {
 	if e.crop != image.Rect(75, 50, 200, 100) {
 		t.Fatalf("cancelled crop drag changed crop to %v", e.crop)
 	}
+
+	// Starting a new crop drag outside the existing box keeps the existing box
+	// until the pointer actually moves past the minimum size (no empty-crop flash),
+	// and a tiny click restores the existing crop box.
+	e.pan(core.GestureBegan, core.Point{X: 40, Y: 60}, d)
+	if e.crop != image.Rect(75, 50, 200, 100) {
+		t.Fatalf("GestureBegan outside existing crop cleared crop to %v", e.crop)
+	}
+	e.pan(core.GestureEnded, core.Point{X: 42, Y: 62}, d)
+	if e.crop != image.Rect(75, 50, 200, 100) {
+		t.Fatalf("tiny click outside existing crop changed crop to %v", e.crop)
+	}
+	e.pan(core.GestureBegan, core.Point{X: 40, Y: 60}, d)
+	e.pan(core.GestureChanged, core.Point{X: 120, Y: 120}, d)
+	e.pan(core.GestureEnded, core.Point{X: 120, Y: 120}, d)
+	if e.crop != image.Rect(10, 10, 50, 40) {
+		t.Fatalf("new outside crop drag = %v, want (10,10)-(50,40)", e.crop)
+	}
 }
 
 func TestTransformBoxLayerResizeRotateAndBounds(t *testing.T) {

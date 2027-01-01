@@ -184,15 +184,25 @@ func TestLightboxCropSubmodeHeaderAndBack(t *testing.T) {
 	app.Find("text:Done")
 	app.Find("label:Crop")
 
-	// Enter Crop again, drag a sub-rectangle, then apply crop and finish with Done.
+	// Enter Crop again, drag a sub-rectangle, then verify dragging a second
+	// crop area never shifts the picture frame or toolbar height.
 	app.Press("label:Crop")
 	app.Advance(0)
+	toolbarBefore := app.Find("id:image-editor-toolbar").WindowFrame()
+	picBefore := app.Find("id:lightbox-picture").WindowFrame()
 	pic := app.Find("id:lightbox-picture").Frame
 	app.Pan("id:image-editor-viewport",
 		core.Point{X: -pic.Size.Width * 0.25, Y: -pic.Size.Height * 0.25},
 		core.Point{X: pic.Size.Width * 0.25, Y: pic.Size.Height * 0.25},
 	)
 	app.Advance(0)
+	if got := app.Find("id:image-editor-toolbar").WindowFrame(); got != toolbarBefore {
+		t.Fatalf("crop drag shifted toolbar frame: %+v -> %+v", toolbarBefore, got)
+	}
+	if got := app.Find("id:lightbox-picture").WindowFrame(); got != picBefore {
+		t.Fatalf("crop drag shifted picture frame: %+v -> %+v", picBefore, got)
+	}
+	app.Find("id:image-editor-transform-box")
 	app.Press("text:Apply Crop")
 	app.Advance(0)
 	app.Find("text:Done")

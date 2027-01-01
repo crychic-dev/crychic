@@ -545,8 +545,8 @@ func (a *App) imageEditorToolbar(cx *core.Scope, editor *core.Signal[imageEditor
 				a.adwIconButtonFunc(cx, lucide.Plus, func() string { return locales.EditorEnlarge(cx) }, nil, apply(func(e *imageEditor) { e.transformLayer(1.2, 0) })),
 				a.adwIconButtonFunc(cx, lucide.Trash, func() string { return locales.InputMenuDelete(cx) }, nil, apply((*imageEditor).removeLayer)),
 			}),
-			group(func() bool { return editor.Get().canApplyCrop() }, core.Group{
-				a.adwCompactButton(cx, func() string { return locales.CommonClear(cx) }, adwButtonRegular, apply((*imageEditor).resetCrop)),
+			group(func() bool { return editor.Get().cropping() }, core.Group{
+				a.adwCompactButtonDisabled(cx, func() string { return locales.CommonClear(cx) }, adwButtonRegular, func() bool { return !editor.Get().canApplyCrop() }, apply((*imageEditor).resetCrop)),
 			}),
 		},
 	}
