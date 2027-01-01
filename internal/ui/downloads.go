@@ -255,11 +255,18 @@ func (a *App) shareFile(cx *core.Scope, path, name, mimeType string) {
 	}
 	name = cmp.Or(name, filepath.Base(path))
 	mimeType = cmp.Or(mimeType, inferFileMIME(name, path, "", nil))
-	cx.Share(core.ShareOptions{Files: []core.SharedFile{{
+	a.shareSharedFile(cx, core.SharedFile{
 		Path: path,
 		Name: name,
 		MIME: mimeType,
-	}}}, func(shown bool, err error) {
+	})
+}
+
+func (a *App) shareSharedFile(cx *core.Scope, file core.SharedFile) {
+	if file.Path == "" && len(file.Data) == 0 && file.URI == "" {
+		return
+	}
+	cx.Share(core.ShareOptions{Files: []core.SharedFile{file}}, func(shown bool, err error) {
 		switch {
 		case err != nil:
 			a.showErrorToast(err, locales.DlShareFailed(cx, format.MatrixError(locales.For(cx), err)))

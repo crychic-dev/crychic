@@ -589,21 +589,26 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 		}
 	}
 
+	lightboxTargetName := func(t *lightboxTarget) string {
+		if t == nil {
+			return ""
+		}
+		if name := cmp.Or(t.Filename, t.Caption); name != "" {
+			return name
+		}
+		if t.IsVideo {
+			return "video"
+		}
+		return "image.png"
+	}
+
 	saveOrReveal := func() {
 		m := current.GetUntracked()
 		t := m.target
 		if !actions.GetUntracked().save {
 			return
 		}
-		name := t.Filename
-		if name == "" {
-			name = t.Caption
-		}
-		if name == "" && t.IsVideo {
-			name = "video"
-		} else if name == "" {
-			name = "image.png"
-		}
+		name := lightboxTargetName(t)
 		if isMobilePlatform(cx) {
 			a.saveLightboxMobile(cx, t, name)
 			return
@@ -621,6 +626,66 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 		cx.SaveFile(opts, func(saved bool, path string, err error) {
 			a.showSaveResult(cx, saved, path, name, err)
 		})
+	}
+
+	canSaveAs := func() bool {
+		return actions.Get().save && (current.Get().source == lightboxMXC || isMobilePlatform(cx))
+	}
+
+	saveAs := func() {
+		m := current.GetUntracked()
+		t := m.target
+		if !actions.GetUntracked().save {
+			return
+		}
+		name := lightboxTargetName(t)
+		if m.source == lightboxMXC {
+			a.saveAttachmentAs(cx, lightboxMessage(t, name))
+			return
+		}
+		opts := core.SaveOptions{
+			Name: name,
+			MIME: cmp.Or(t.MIME, inferFileMIME(name, t.LocalPath, "", nil)),
+		}
+		if m.source == lightboxData {
+			opts.Data = t.Data
+		} else {
+			opts.Path = t.LocalPath
+		}
+		cx.SaveFile(opts, func(saved bool, path string, err error) {
+			a.showSaveResult(cx, saved, path, name, err)
+		})
+	}
+
+	canShare := func() bool {
+		return actions.Get().save && isMobilePlatform(cx)
+	}
+
+	shareMedia := func() {
+		m := current.GetUntracked()
+		t := m.target
+		if !actions.GetUntracked().save || !isMobilePlatform(cx) {
+			return
+		}
+		name := lightboxTargetName(t)
+		switch m.source {
+		case lightboxMXC:
+			a.shareAttachment(cx, lightboxMessage(t, name))
+		case lightboxFile:
+			a.shareFile(cx, t.LocalPath, name, t.MIME)
+		case lightboxData:
+			a.shareSharedFile(cx, core.SharedFile{
+				Data: t.Data,
+				Name: name,
+				MIME: cmp.Or(t.MIME, inferFileMIME(name, "", "", nil)),
+			})
+		}
+	}
+
+	compactHeader := func() bool { return a.isSinglePane() }
+	hasMoreMenuActions := func() bool {
+		act := actions.Get()
+		return act.copyImage || act.save || act.sendTo != "" || !act.details.empty()
 	}
 
 	lightboxMsg := func() *state.Message {
@@ -726,6 +791,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 	cx.Effect(func() {
 		if viewer.Get() == nil && !zoom.closing.Get() {
 			exitFullscreenAnimated(false)
+			a.modalHost.dismiss("lightbox-details")
 			captionCachedReady = false
 			captionCachedSrc = ""
 			captionCachedDoc = textview.Document{}
@@ -961,13 +1027,13 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 				},
 			},
 			core.Show{
-				When: func() bool { return actions.Get().copyImage },
+				When: func() bool { return !compactHeader() && actions.Get().copyImage },
 				Then: func(cx *core.Scope) core.Node {
 					return imageAction("", lucide.Copy(), func() string { return locales.AttachCopyImage(cx) }, copyingImage.Get, copyImage)
 				},
 			},
 			core.Show{
-				When: func() bool { return actions.Get().save },
+				When: func() bool { return !compactHeader() && actions.Get().save },
 				Then: func(cx *core.Scope) core.Node {
 					return base.Button{
 						LabelFunc: func() string {
@@ -1029,13 +1095,13 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 				},
 			},
 			core.Show{
-				When: func() bool { return actions.Get().sendTo != "" },
+				When: func() bool { return !compactHeader() && actions.Get().sendTo != "" },
 				Then: func(cx *core.Scope) core.Node {
 					return imageAction("lightbox-send-image", lucide.Send(), func() string { return locales.ModalSendImage(cx) }, sendingImage.Get, sendImageToComposer)
 				},
 			},
 			core.Show{
-				When: func() bool { return !actions.Get().details.empty() },
+				When: func() bool { return !compactHeader() && !actions.Get().details.empty() },
 				Then: func(cx *core.Scope) core.Node {
 					return a.lightboxDetailsButton(cx, func() mediaDetails { return actions.Get().details }, isVideo)
 				},
@@ -1044,6 +1110,83 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 				When: func() bool { return actions.Get().fullscreen },
 				Then: func(cx *core.Scope) core.Node {
 					return a.adwIconButtonFunc(cx, lucide.Maximize2, func() string { return locales.ModalEnterFullscreen(cx) }, nil, enterFullscreen)
+				},
+			},
+			core.Show{
+				When: func() bool { return compactHeader() && hasMoreMenuActions() },
+				Then: func(cx *core.Scope) core.Node {
+					hasTransferGroup := func() bool {
+						act := actions.Get()
+						return act.sendTo != "" || canShare() || act.copyImage
+					}
+					hasSaveGroup := func() bool { return actions.Get().save }
+					hasDetails := func() bool { return !actions.Get().details.empty() }
+					detailsTitle := func() string {
+						if isVideo() {
+							return locales.ModalVideoDetails(cx)
+						}
+						return locales.ModalImageDetails(cx)
+					}
+					saveMenuIcon := func() *core.SVG {
+						if canReveal() {
+							return lucide.Check()
+						}
+						return lucide.Download()
+					}
+					moreLabel := func() string { return locales.ChatMoreActions(cx) }
+					return a.adwDropdownMenu(
+						core.Style{},
+						core.AlignEnd,
+						moreLabel,
+						"lightbox-more-menu",
+						a.adwIconButtonFunc(cx, lucide.EllipsisVertical, moreLabel, nil, nil),
+						core.Show{
+							When: func() bool { return actions.Get().sendTo != "" },
+							Then: func(cx *core.Scope) core.Node {
+								return a.adwContextMenuItemDisabledFunc(lucide.Send, func() string { return locales.ModalSendImage(cx) }, sendingImage.Get, sendImageToComposer)
+							},
+						},
+						core.Show{
+							When: canShare,
+							Then: func(cx *core.Scope) core.Node {
+								return a.adwContextMenuItemDisabledFunc(lucide.Share2, func() string { return locales.DlShare(cx) }, saving, shareMedia)
+							},
+						},
+						core.Show{
+							When: func() bool { return actions.Get().copyImage },
+							Then: func(cx *core.Scope) core.Node {
+								return a.adwContextMenuItemDisabledFunc(lucide.Copy, func() string { return locales.AttachCopyImage(cx) }, copyingImage.Get, copyImage)
+							},
+						},
+						core.Show{
+							When: func() bool { return hasTransferGroup() && hasSaveGroup() },
+							Then: func(*core.Scope) core.Node { return a.adwContextMenuSeparator() },
+						},
+						core.Show{
+							When: hasSaveGroup,
+							Then: func(cx *core.Scope) core.Node {
+								return a.adwContextMenuItemDisabledFunc(saveMenuIcon, saveLabel, saving, saveOrReveal)
+							},
+						},
+						core.Show{
+							When: canSaveAs,
+							Then: func(cx *core.Scope) core.Node {
+								return a.adwContextMenuItemDisabledFunc(lucide.Save, func() string { return locales.AttachSaveAs(cx) }, saving, saveAs)
+							},
+						},
+						core.Show{
+							When: func() bool { return (hasTransferGroup() || hasSaveGroup()) && hasDetails() },
+							Then: func(*core.Scope) core.Node { return a.adwContextMenuSeparator() },
+						},
+						core.Show{
+							When: hasDetails,
+							Then: func(cx *core.Scope) core.Node {
+								return a.adwContextMenuItemFunc(lucide.Info, detailsTitle, func() {
+									a.openLightboxDetailsDialog(actions.GetUntracked().details, isVideo())
+								})
+							},
+						},
+					)
 				},
 			},
 			core.Show{

@@ -179,6 +179,72 @@ func (a *App) lightboxDetailsButton(cx *core.Scope, details func() mediaDetails,
 }
 
 func (a *App) lightboxDetailsContent(cx *core.Scope, details func() mediaDetails, title func() string) core.Node {
+	return core.View{
+		TestID: "lightbox-details-popover",
+		Style:  core.Style{Padding: core.Edges{Left: uiPt(16), Top: uiPt(14), Right: uiPt(16), Bottom: uiPt(14)}, Gap: uiPt(10)},
+		Children: []core.Node{
+			core.View{
+				Style: core.Style{Gap: uiPt(2)},
+				Children: []core.Node{
+					core.Text{
+						ContentFunc: title,
+						MaxLines:    1,
+						Style:       core.Style{FontSize: uiPt(14.5), FontWeight: core.FontWeightBold, Color: theme.ColorText},
+					},
+					lightboxDetailsFilename(details),
+				},
+			},
+			lightboxDetailsRows(cx, details),
+		},
+	}
+}
+
+func (a *App) openLightboxDetailsDialog(details mediaDetails, video bool) {
+	type payload struct {
+		details mediaDetails
+		video   bool
+	}
+	presentPopup(a, "lightbox-details", payload{details: details, video: video}, func(cx *core.Scope, value func() payload, _ func()) adwPopupSpec {
+		curDetails := func() mediaDetails { return value().details }
+		title := func() string {
+			if value().video {
+				return locales.ModalVideoDetails(cx)
+			}
+			return locales.ModalImageDetails(cx)
+		}
+		return adwPopupSpec{
+			TitleFunc: title,
+			Width:     uiPt(320),
+			Body: []core.Node{
+				core.View{
+					TestID: "lightbox-details-dialog",
+					Style:  core.Style{Padding: core.All(uiPt(16)), Gap: uiPt(10)},
+					Children: []core.Node{
+						lightboxDetailsFilename(curDetails),
+						lightboxDetailsRows(cx, curDetails),
+					},
+				},
+			},
+		}
+	})
+}
+
+func lightboxDetailsFilename(details func() mediaDetails) core.Node {
+	return core.Show{
+		When: func() bool { return details().Name != "" },
+		Then: func(*core.Scope) core.Node {
+			return core.Text{
+				ContentFunc:   func() string { return details().Name },
+				MaxLines:      2,
+				EllipsizeMode: core.EllipsizeMiddle,
+				Selectable:    core.SelectableOn,
+				Style:         core.Style{FontSize: uiPt(12), Color: theme.ColorTextMuted},
+			}
+		},
+	}
+}
+
+func lightboxDetailsRows(cx *core.Scope, details func() mediaDetails) core.Node {
 	row := func(label func() string, value func() string) core.Node {
 		return core.Show{
 			When: func() bool { return value() != "" },
@@ -203,42 +269,14 @@ func (a *App) lightboxDetailsContent(cx *core.Scope, details func() mediaDetails
 		}
 	}
 	return core.View{
-		TestID: "lightbox-details-popover",
-		Style:  core.Style{Padding: core.Edges{Left: uiPt(16), Top: uiPt(14), Right: uiPt(16), Bottom: uiPt(14)}, Gap: uiPt(10)},
+		Style: core.Style{Gap: uiPt(6)},
 		Children: []core.Node{
-			core.View{
-				Style: core.Style{Gap: uiPt(2)},
-				Children: []core.Node{
-					core.Text{
-						ContentFunc: title,
-						MaxLines:    1,
-						Style:       core.Style{FontSize: uiPt(14.5), FontWeight: core.FontWeightBold, Color: theme.ColorText},
-					},
-					core.Show{
-						When: func() bool { return details().Name != "" },
-						Then: func(*core.Scope) core.Node {
-							return core.Text{
-								ContentFunc:   func() string { return details().Name },
-								MaxLines:      2,
-								EllipsizeMode: core.EllipsizeMiddle,
-								Selectable:    core.SelectableOn,
-								Style:         core.Style{FontSize: uiPt(12), Color: theme.ColorTextMuted},
-							}
-						},
-					},
-				},
-			},
-			core.View{
-				Style: core.Style{Gap: uiPt(6)},
-				Children: []core.Node{
-					row(func() string { return locales.ModalMediaSize(cx) }, func() string { return format.ByteSize(details().Size) }),
-					row(func() string { return locales.ModalMediaResolution(cx) }, func() string {
-						d := details()
-						return formatPixelDimensions(d.Width, d.Height)
-					}),
-					row(func() string { return locales.ModalMediaFormat(cx) }, func() string { return details().Format }),
-				},
-			},
+			row(func() string { return locales.ModalMediaSize(cx) }, func() string { return format.ByteSize(details().Size) }),
+			row(func() string { return locales.ModalMediaResolution(cx) }, func() string {
+				d := details()
+				return formatPixelDimensions(d.Width, d.Height)
+			}),
+			row(func() string { return locales.ModalMediaFormat(cx) }, func() string { return details().Format }),
 		},
 	}
 }

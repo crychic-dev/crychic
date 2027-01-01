@@ -120,12 +120,34 @@ func TestMobileLightboxSavesImageToPhotoLibrary(t *testing.T) {
 		})
 	})
 	app.Settle()
+	if app.Exists("id:lightbox-details") || app.Exists("id:lightbox-send-image") {
+		t.Fatal("compact lightbox header showed inline overflow actions")
+	}
+	app.Press("id:lightbox-more-menu")
+	app.Settle()
 	app.Press(`label:"Save image"`)
 	app.Settle()
 	if len(app.Saves) != 1 || !app.Saves[0].Photo {
 		t.Fatalf("saves = %+v, want one photo save", app.Saves)
 	}
 	app.Find(`text:"Saved photo.png"`)
+
+	// Save As… uses the file picker rather than the photo library, and Share is
+	// exposed on mobile.
+	app.SaveFile = func(r nsgotest.FileSave) string {
+		if r.Photo || r.Name != "photo.png" || r.MIME != "image/png" || string(r.Data) != "png" {
+			t.Errorf("save-as request = %+v", r)
+		}
+		return "/tmp/photo.png"
+	}
+	app.Press("id:lightbox-more-menu")
+	app.Settle()
+	app.Find(`label:"Share"`)
+	app.Press(`label:"Save As…"`)
+	app.Settle()
+	if len(app.Saves) != 2 || app.Saves[1].Photo {
+		t.Fatalf("saves after Save As = %+v, want a non-photo file save", app.Saves)
+	}
 	if got := savedToastName("", "photo.png"); got != "photo.png" {
 		t.Fatalf("savedToastName(empty) = %q, want photo.png", got)
 	}

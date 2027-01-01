@@ -120,6 +120,46 @@ func TestLightboxDetailsHiddenWithoutMetadata(t *testing.T) {
 	}
 }
 
+func TestNarrowLightboxMovesActionsIntoOverflowMenu(t *testing.T) {
+	a, app, msg := newLightboxFullscreenApp(t, core.Environment{OS: core.OSLinux})
+	app.Resize(600, 760) // layoutNarrow
+	msg.MediaFilename = "sunset.jpg"
+	msg.MediaMime = "image/jpeg"
+	msg.MediaSize = 1536 * 1024
+	msg.MediaWidth, msg.MediaHeight = 4032, 3024
+	a.lightbox.Set(lightboxTargetFromMessage(msg))
+	app.Advance(time.Second)
+
+	for _, sel := range []string{"id:lightbox-details", "id:lightbox-send-image", `label:"Copy Image"`, `label:"Save image"`} {
+		if app.Exists(sel) {
+			t.Fatalf("narrow lightbox header should fold %s into overflow menu", sel)
+		}
+	}
+	app.Press("id:lightbox-more-menu")
+	app.Advance(time.Second)
+
+	if app.Exists(`label:"Share"`) {
+		t.Fatal("desktop narrow lightbox overflow menu should not show mobile Share")
+	}
+	order := []string{`label:"Send image"`, `label:"Copy Image"`, `label:"Save image"`, `label:"Save As…"`, `label:"Image details"`}
+	var lastY core.Points = -1
+	for _, sel := range order {
+		y := app.Find(sel).WindowFrame().Origin.Y
+		if y <= lastY {
+			t.Fatalf("menu item %s at y=%.1f is not below previous item y=%.1f", sel, y, lastY)
+		}
+		lastY = y
+	}
+
+	app.Press(`label:"Image details"`)
+	app.Advance(time.Second)
+	for _, want := range []string{"sunset.jpg", "File size", "1.5 MB", "Resolution", "4032 × 3024", "Format", "JPEG"} {
+		if !app.Exists(`id:lightbox-details-dialog >> text:"` + want + `"`) {
+			t.Fatalf("details dialog lacks %q; texts = %v", want, app.Texts())
+		}
+	}
+}
+
 func TestHiddenImageShowsSize(t *testing.T) {
 	rid := id.RoomID("!hidden-size:example.org")
 	st := state.NewStore()
