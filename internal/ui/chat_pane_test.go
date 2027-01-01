@@ -290,7 +290,7 @@ func TestChatPaneSameRoomAcrossAccounts(t *testing.T) {
 func TestChatPaneRetrySignalsFollowAccountNotifications(t *testing.T) {
 	a, _, alice, bob := newMultiAccountClient(t, &secretstoretest.Memory{})
 	a.SetInitialRoom("!alpha:example.org")
-	app := nsgotest.StartApp(t, func(cx *core.Scope) { a.BindAppScope(cx); nsgo.SetMainView(cx, a.Root) }, nsgotest.Size(1250, 740))
+	app := nsgotest.StartApp(t, func(cx *core.Scope) { a.BindAppScope(cx); nsgo.SetMainView(cx, a.Root) }, nsgotest.Size(1250, 740), nsgotest.Environment(core.Environment{OS: core.OSLinux, Idiom: core.IdiomDesktop, ReduceMotion: true}))
 	app.Settle()
 	b := mountSibling(t, a, app, bob, "!beta:example.org")
 	stub := &stubURLPreviewService{}
