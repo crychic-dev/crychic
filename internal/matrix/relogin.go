@@ -143,7 +143,7 @@ func (s *Service) ReloginPassword(ctx context.Context, password string) error {
 
 // ReloginBrowser signs this account in again in the browser (OAuth 2.0 or
 // SSO), on the device it already has.
-func (s *Service) ReloginBrowser(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser AuthBrowser) error {
+func (s *Service) ReloginBrowser(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser mxmodel.AuthBrowser) error {
 	if !s.canRelogin() {
 		return mxmodel.ErrReloginUnavailable
 	}

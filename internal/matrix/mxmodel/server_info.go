@@ -21,3 +21,8 @@ type ServerCapabilityInfo struct {
 	// UploadSizeLimit is in bytes, or 0 when unknown.
 	UploadSizeLimit int64
 }
+
+const (
+	ServerContactRoleAdmin    = "m.role.admin"
+	ServerContactRoleSecurity = "m.role.security"
+)

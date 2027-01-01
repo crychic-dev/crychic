@@ -223,7 +223,7 @@ func (v *View) findingsGroup(cx *core.Scope) core.Node {
 			suffix, onPress = v.sourceAction(cx, func() matrix.ServerEndpoint { return item().endpoint })
 		}
 		icon, color := lucide.TriangleAlert(), theme.ColorWarning
-		if first.Severity == matrix.ServerFindingUnavailable {
+		if first.Severity == mxmodel.ServerFindingUnavailable {
 			icon, color = lucide.CircleAlert(), theme.ColorDanger
 		}
 		prefix := core.Icon{
@@ -251,12 +251,12 @@ func (v *View) findingsGroup(cx *core.Scope) core.Node {
 
 func findingTitle(cx *core.Scope, f mxmodel.ServerFinding) string {
 	switch f.Feature {
-	case matrix.ServerFeatureCalls:
-		if f.Severity == matrix.ServerFindingUnavailable {
+	case mxmodel.ServerFeatureCalls:
+		if f.Severity == mxmodel.ServerFindingUnavailable {
 			return locales.SettingsServerFindingCallsUnavailable(cx)
 		}
 		return locales.SettingsServerFindingCallsDegraded(cx)
-	case matrix.ServerFeatureSync:
+	case mxmodel.ServerFeatureSync:
 		return locales.SettingsServerFindingSyncDegraded(cx)
 	}
 	return ""
@@ -264,15 +264,15 @@ func findingTitle(cx *core.Scope, f mxmodel.ServerFinding) string {
 
 func findingCause(cx *core.Scope, c mxmodel.ServerFindingCause) string {
 	switch c {
-	case matrix.CauseNoCallSignaling:
+	case mxmodel.CauseNoCallSignaling:
 		return locales.SettingsServerCauseNoCallSignaling(cx)
-	case matrix.CauseNoCallMedia:
+	case mxmodel.CauseNoCallMedia:
 		return locales.SettingsServerCauseNoCallMedia(cx)
-	case matrix.CauseNoStickyEvents:
+	case mxmodel.CauseNoStickyEvents:
 		return locales.SettingsServerCauseNoStickyEvents(cx)
-	case matrix.CauseNoDelayedEvents:
+	case mxmodel.CauseNoDelayedEvents:
 		return locales.SettingsServerCauseNoDelayedEvents(cx)
-	case matrix.CauseNoSlidingSync:
+	case mxmodel.CauseNoSlidingSync:
 		return locales.SettingsServerCauseNoSlidingSync(cx)
 	}
 	return ""
@@ -593,9 +593,9 @@ func (v *View) authGroup(cx *core.Scope) core.Node {
 
 func contactRoleLabel(cx *core.Scope, role string) string {
 	switch role {
-	case matrix.ServerContactRoleAdmin:
+	case mxmodel.ServerContactRoleAdmin:
 		return locales.SettingsServerRoleAdmin(cx)
-	case matrix.ServerContactRoleSecurity:
+	case mxmodel.ServerContactRoleSecurity:
 		return locales.SettingsServerRoleSecurity(cx)
 	}
 	return role

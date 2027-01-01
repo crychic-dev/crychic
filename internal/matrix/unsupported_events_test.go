@@ -232,12 +232,12 @@ func TestReplyAndFocusUnsupportedEvent(t *testing.T) {
 		},
 	}
 	svc := newFocusedTestService(t, hs)
-	resolved, focusErr := svc.FocusMessage(context.Background(), rid, MainPaneID, "$poll_ctx")
+	resolved, focusErr := svc.FocusMessage(context.Background(), rid, mxmodel.MainPaneID, "$poll_ctx")
 	if focusErr != nil || resolved != "$poll_ctx" {
 		t.Fatalf("FocusMessage = (%q, %v), want ($poll_ctx, nil)", resolved, focusErr)
 	}
 	svc.store.WithRLock(func(st *state.Store) {
-		ft := st.FocusedTimelines[rid][MainPaneID]
+		ft := st.FocusedTimelines[rid][mxmodel.MainPaneID]
 		if ft == nil {
 			t.Fatal("expected FocusedTimeline to be installed")
 		}
@@ -259,11 +259,11 @@ func TestIngestDecryptedEventRemovesHiddenFromAllTimelines(t *testing.T) {
 	st.WithLock(func(store *state.Store) {
 		store.Rooms[rid] = &state.Room{ID: rid, Name: "Room"}
 		store.Timelines[rid] = []*state.Message{placeholder()}
-		store.SetFocusedTimelineLocked(rid, MainPaneID, &state.FocusedTimeline{
+		store.SetFocusedTimelineLocked(rid, mxmodel.MainPaneID, &state.FocusedTimeline{
 			TargetEventID: "$resp1",
 			Messages:      []*state.Message{placeholder()},
 		})
-		tt := store.OpenThreadLocked(rid, MainPaneID, "$root")
+		tt := store.OpenThreadLocked(rid, mxmodel.MainPaneID, "$root")
 		tt.Messages = []*state.Message{placeholder()}
 	})
 
@@ -281,8 +281,8 @@ func TestIngestDecryptedEventRemovesHiddenFromAllTimelines(t *testing.T) {
 		if len(store.Timelines[rid]) != 0 {
 			t.Fatalf("live timeline still holds hidden decrypted event: %+v", store.Timelines[rid])
 		}
-		if len(store.FocusedTimelines[rid][MainPaneID].Messages) != 0 {
-			t.Fatalf("focused timeline still holds hidden decrypted event: %+v", store.FocusedTimelines[rid][MainPaneID].Messages)
+		if len(store.FocusedTimelines[rid][mxmodel.MainPaneID].Messages) != 0 {
+			t.Fatalf("focused timeline still holds hidden decrypted event: %+v", store.FocusedTimelines[rid][mxmodel.MainPaneID].Messages)
 		}
 		if len(store.ThreadTimelines[rid]["$root"].Messages) != 0 {
 			t.Fatalf("thread timeline still holds hidden decrypted event: %+v", store.ThreadTimelines[rid]["$root"].Messages)

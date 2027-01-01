@@ -85,7 +85,7 @@ func (f *jumpDateHomeserver) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func focusedTarget(svc *Service) id.EventID {
 	var target id.EventID
 	svc.store.WithRLock(func(st *state.Store) {
-		if ft := st.FocusedTimelines[paginateRoom][MainPaneID]; ft != nil {
+		if ft := st.FocusedTimelines[paginateRoom][mxmodel.MainPaneID]; ft != nil {
 			target = ft.TargetEventID
 		}
 	})
@@ -99,7 +99,7 @@ func TestJumpToDateFocusesForwardFromLocalMidnight(t *testing.T) {
 	loc := time.FixedZone("UTC+9", 9*3600)
 	day := time.Date(2026, 3, 14, 17, 30, 0, 0, loc)
 
-	got, err := svc.JumpToDate(context.Background(), paginateRoom, MainPaneID, day)
+	got, err := svc.JumpToDate(context.Background(), paginateRoom, mxmodel.MainPaneID, day)
 	if err != nil || got != "$m5" {
 		t.Fatalf("JumpToDate = (%q, %v), want ($m5, nil)", got, err)
 	}
@@ -118,7 +118,7 @@ func TestJumpToDateFallsBackBackwardFromEndOfDay(t *testing.T) {
 	svc := newFocusedTestService(t, hs)
 	day := time.Date(2026, 3, 14, 0, 0, 0, 0, time.UTC)
 
-	got, err := svc.JumpToDate(context.Background(), paginateRoom, MainPaneID, day)
+	got, err := svc.JumpToDate(context.Background(), paginateRoom, mxmodel.MainPaneID, day)
 	if err != nil || got != "$m5" {
 		t.Fatalf("JumpToDate = (%q, %v), want ($m5, nil)", got, err)
 	}
@@ -143,7 +143,7 @@ func TestJumpToDateUnrenderedTargetLandsOnNextMessage(t *testing.T) {
 	}
 	svc := newFocusedTestService(t, hs)
 
-	got, err := svc.JumpToDate(context.Background(), paginateRoom, MainPaneID, time.Now())
+	got, err := svc.JumpToDate(context.Background(), paginateRoom, mxmodel.MainPaneID, time.Now())
 	if err != nil || got != "$m6" {
 		t.Fatalf("JumpToDate = (%q, %v), want ($m6, nil)", got, err)
 	}
@@ -172,7 +172,7 @@ func TestJumpToDateErrors(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := newFocusedTestService(t, tc.hs)
-			_, err := svc.JumpToDate(context.Background(), paginateRoom, MainPaneID, time.Now())
+			_, err := svc.JumpToDate(context.Background(), paginateRoom, mxmodel.MainPaneID, time.Now())
 			if tc.want != nil && !errors.Is(err, tc.want) {
 				t.Fatalf("err = %v, want %v", err, tc.want)
 			}
@@ -190,7 +190,7 @@ func TestFocusedDateJumpOnlyChangesRequestingPane(t *testing.T) {
 	t.Parallel()
 	svc := newFocusedTestService(t, &jumpDateHomeserver{byDir: map[string]id.EventID{"f": "$m5"}})
 	svc.store.WithTrackedLock(func(st *state.Store) {
-		st.SetFocusedTimelineLocked(paginateRoom, MainPaneID, &state.FocusedTimeline{TargetEventID: "$main"})
+		st.SetFocusedTimelineLocked(paginateRoom, mxmodel.MainPaneID, &state.FocusedTimeline{TargetEventID: "$main"})
 	})
 	if got, err := svc.JumpToDate(t.Context(), paginateRoom, "other", time.Now()); err != nil || got != "$m5" {
 		t.Fatalf("jump = %s, %v", got, err)

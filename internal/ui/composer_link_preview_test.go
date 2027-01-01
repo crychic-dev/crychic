@@ -12,7 +12,7 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"maunium.net/go/mautrix/event"
 
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 )
 
@@ -50,7 +50,7 @@ func TestStablePreviewKeyKeepsLoadAcrossEqualKeys(t *testing.T) {
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		text = core.NewSignal(cx, "see https://example.org/a")
 		key := stablePreviewKey(cx, func() (urlPreviewKey, bool) {
-			return urlPreviewKey{url: matrix.LinkPreviewCandidate(mxrich.MarkdownDraft(text.Get()))}, true
+			return urlPreviewKey{url: mxmodel.LinkPreviewCandidate(mxrich.MarkdownDraft(text.Get()))}, true
 		})
 		core.NewResource(cx, key, func(context.Context, urlPreviewKey, core.ResourceInfo) (int, error) {
 			loads.Add(1)

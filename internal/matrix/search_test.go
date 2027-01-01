@@ -85,7 +85,7 @@ func TestSearchLocalPagination(t *testing.T) {
 	}
 	check := func(from, next string, want ...id.EventID) string {
 		t.Helper()
-		page, err := svc.searchLocalPage(t.Context(), "needle", []id.RoomID{room}, "", SearchNewest, from, 2)
+		page, err := svc.searchLocalPage(t.Context(), "needle", []id.RoomID{room}, "", mxmodel.SearchNewest, from, 2)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -123,7 +123,7 @@ func TestSearchLocalMarksSnippet(t *testing.T) {
 		t.Fatal(err)
 	}
 	storeMessage(t, svc.client.DB, room, 1, "明天去臺灣開會")
-	page, err := svc.SearchLocal(t.Context(), "台湾", []id.RoomID{room}, "", SearchNewest, "")
+	page, err := svc.SearchLocal(t.Context(), "台湾", []id.RoomID{room}, "", mxmodel.SearchNewest, "")
 	if err != nil || len(page.Hits) != 1 {
 		t.Fatalf("hits = %+v, err = %v", page, err)
 	}
@@ -143,7 +143,7 @@ func TestSearchOffsetPagination(t *testing.T) {
 	room := id.RoomID("!a:example.org")
 	idsAt := func(offset int) []database.EventRowID {
 		t.Helper()
-		ids, err := searchEventRowIDs(ctx, sqlDB, "needle", []id.RoomID{room}, "", SearchNewest, 2, offset)
+		ids, err := searchEventRowIDs(ctx, sqlDB, "needle", []id.RoomID{room}, "", mxmodel.SearchNewest, 2, offset)
 		if err != nil {
 			t.Fatalf("offset %d: %v", offset, err)
 		}
@@ -199,11 +199,11 @@ func TestSearchLocalRelevanceOrder(t *testing.T) {
 		}
 		return page.NextBatch
 	}
-	check(SearchNewest, "", "p0", 10, "$9:example.org", "$8:example.org", "$3:example.org", "$2:example.org", "$1:example.org")
-	check(SearchRelevance, "", "p0", 10, "$3:example.org", "$9:example.org", "$8:example.org", "$1:example.org", "$2:example.org")
-	next := check(SearchRelevance, "", "2", 2, "$3:example.org", "$9:example.org")
-	next = check(SearchRelevance, next, "4", 2, "$8:example.org", "$1:example.org")
-	check(SearchRelevance, next, "p0", 2, "$2:example.org")
+	check(mxmodel.SearchNewest, "", "p0", 10, "$9:example.org", "$8:example.org", "$3:example.org", "$2:example.org", "$1:example.org")
+	check(mxmodel.SearchRelevance, "", "p0", 10, "$3:example.org", "$9:example.org", "$8:example.org", "$1:example.org", "$2:example.org")
+	next := check(mxmodel.SearchRelevance, "", "2", 2, "$3:example.org", "$9:example.org")
+	next = check(mxmodel.SearchRelevance, next, "4", 2, "$8:example.org", "$1:example.org")
+	check(mxmodel.SearchRelevance, next, "p0", 2, "$2:example.org")
 }
 
 func TestSearchLocalPartialMatches(t *testing.T) {
@@ -250,7 +250,7 @@ func TestSearchLocalPartialMatches(t *testing.T) {
 	// Fewer messages have dinner than friday, so the one with dinner fits
 	// better. Neither another room nor a soft failed message is found.
 	some := []hit{{"$3:example.org", true}, {"$2:example.org", true}}
-	for _, order := range []mxmodel.SearchOrder{SearchNewest, SearchRelevance} {
+	for _, order := range []mxmodel.SearchOrder{mxmodel.SearchNewest, mxmodel.SearchRelevance} {
 		next := check("friday dinner", order, "", "p0", 10, every)
 		check("friday dinner", order, next, "", 10, some...)
 		next = check("friday dinner", order, next, "p1", 1, some[0])
@@ -259,10 +259,10 @@ func TestSearchLocalPartialMatches(t *testing.T) {
 		check("friday dinner", order, next, "", 1)
 	}
 	// With no message that has every word, the partial matches come at once.
-	check("friday everyone", SearchNewest, "", "", 10, hit{"$3:example.org", true}, hit{"$2:example.org", true}, hit{"$1:example.org", true})
+	check("friday everyone", mxmodel.SearchNewest, "", "", 10, hit{"$3:example.org", true}, hit{"$2:example.org", true}, hit{"$1:example.org", true})
 	// The characters of a word inside other words fit in part.
-	next := check("布什", SearchNewest, "", "p0", 10, hit{"$7:example.org", false})
-	check("布什", SearchNewest, next, "", 10, hit{"$8:example.org", true})
+	next := check("布什", mxmodel.SearchNewest, "", "p0", 10, hit{"$7:example.org", false})
+	check("布什", mxmodel.SearchNewest, next, "", 10, hit{"$8:example.org", true})
 }
 
 func TestSearchServerOrder(t *testing.T) {
@@ -291,7 +291,7 @@ func TestSearchServerOrder(t *testing.T) {
 	for _, tc := range []struct {
 		order mxmodel.SearchOrder
 		want  string
-	}{{SearchNewest, "recent"}, {SearchRelevance, "rank"}} {
+	}{{mxmodel.SearchNewest, "recent"}, {mxmodel.SearchRelevance, "rank"}} {
 		if _, err := svc.SearchServer(t.Context(), "needle", nil, "", tc.order, ""); err != nil {
 			t.Fatalf("order %d: %v", tc.order, err)
 		}
@@ -321,7 +321,7 @@ func TestSearchIndex(t *testing.T) {
 
 	search := func(query string, rooms []id.RoomID) []database.EventRowID {
 		t.Helper()
-		ids, err := searchEventRowIDs(ctx, sqlDB, query, rooms, "", SearchNewest, 50, 0)
+		ids, err := searchEventRowIDs(ctx, sqlDB, query, rooms, "", mxmodel.SearchNewest, 50, 0)
 		if err != nil {
 			t.Fatalf("search %q: %v", query, err)
 		}
@@ -389,7 +389,7 @@ func TestSearchAndMentionScopes(t *testing.T) {
 		{[]id.RoomID{a, c}, []database.EventRowID{rows[2], rows[0]}},
 		{[]id.RoomID{b, left}, []database.EventRowID{rows[3], rows[1]}},
 	} {
-		got, err := searchEventRowIDs(ctx, raw, "needle", tc.rooms, "", SearchNewest, 50, 0)
+		got, err := searchEventRowIDs(ctx, raw, "needle", tc.rooms, "", mxmodel.SearchNewest, 50, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -459,7 +459,7 @@ func TestClientSchemaUpgrade(t *testing.T) {
 				if err := raw.QueryRow("SELECT fetched_at FROM crychic_url_previews WHERE url='example'").Scan(&at); err != nil || at != 123 {
 					t.Fatalf("preview timestamp = %d, err = %v", at, err)
 				}
-				ids, err := searchEventRowIDs(ctx, raw, "京大", nil, "", SearchNewest, 10, 0)
+				ids, err := searchEventRowIDs(ctx, raw, "京大", nil, "", mxmodel.SearchNewest, 10, 0)
 				if err != nil || !slices.Equal(ids, []database.EventRowID{row}) {
 					t.Fatalf("index after upgrade = %v, err = %v", ids, err)
 				}
@@ -510,7 +510,7 @@ func TestSearchUpgradeFromV44(t *testing.T) {
 		"alpha": nil,
 		"北京":    nil,
 	} {
-		got, err := searchEventRowIDs(ctx, raw, query, nil, "", SearchNewest, 10, 0)
+		got, err := searchEventRowIDs(ctx, raw, query, nil, "", mxmodel.SearchNewest, 10, 0)
 		if err != nil || !slices.Equal(got, want) {
 			t.Errorf("search %q after upgrade = %v, err = %v; want %v", query, got, err, want)
 		}
@@ -528,7 +528,7 @@ func TestSearchIndexesLatestEdit(t *testing.T) {
 	const room = id.RoomID("!a:example.org")
 	search := func(query string) []database.EventRowID {
 		t.Helper()
-		ids, err := searchEventRowIDs(ctx, sqlDB, query, nil, "", SearchNewest, 50, 0)
+		ids, err := searchEventRowIDs(ctx, sqlDB, query, nil, "", mxmodel.SearchNewest, 50, 0)
 		if err != nil {
 			t.Fatalf("search %q: %v", query, err)
 		}

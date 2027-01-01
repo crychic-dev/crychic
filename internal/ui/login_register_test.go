@@ -29,7 +29,7 @@ type fakeLoginAuth struct {
 	availFn         func(ctx context.Context, homeserverURL, username string) error
 	registerFn      func(ctx context.Context, req matrix.RegisterRequest) error
 	registerGuestFn func(ctx context.Context, homeserverURL string) error
-	regBrowser      func(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(string) mxmodel.AuthCallbackCopy, browser matrix.AuthBrowser) error
+	regBrowser      func(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(string) mxmodel.AuthCallbackCopy, browser mxmodel.AuthBrowser) error
 	deviceFn        func(context.Context, func(mxmodel.DeviceCode)) error
 	tokenFn         func(ctx context.Context, info *mxmodel.LoginInfo, token string) error
 
@@ -48,7 +48,7 @@ func (f *fakeLoginAuth) Login(context.Context, string, string, string) error {
 	return nil
 }
 
-func (f *fakeLoginAuth) LoginBrowser(context.Context, *mxmodel.LoginInfo, func(string) mxmodel.AuthCallbackCopy, matrix.AuthBrowser) error {
+func (f *fakeLoginAuth) LoginBrowser(context.Context, *mxmodel.LoginInfo, func(string) mxmodel.AuthCallbackCopy, mxmodel.AuthBrowser) error {
 	return nil
 }
 
@@ -66,7 +66,7 @@ func (f *fakeLoginAuth) LoginWithToken(ctx context.Context, info *mxmodel.LoginI
 	return nil
 }
 
-func (f *fakeLoginAuth) RegisterBrowser(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(string) mxmodel.AuthCallbackCopy, browser matrix.AuthBrowser) error {
+func (f *fakeLoginAuth) RegisterBrowser(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(string) mxmodel.AuthCallbackCopy, browser mxmodel.AuthBrowser) error {
 	if f.regBrowser != nil {
 		return f.regBrowser(ctx, info, copyFn, browser)
 	}
@@ -595,7 +595,7 @@ func TestRegisterOAuthBrowserAndNarrowDualMode(t *testing.T) {
 					SupportsRegister:      false,
 				}, nil
 			},
-			regBrowser: func(ctx context.Context, _ *mxmodel.LoginInfo, _ func(string) mxmodel.AuthCallbackCopy, browser matrix.AuthBrowser) error {
+			regBrowser: func(ctx context.Context, _ *mxmodel.LoginInfo, _ func(string) mxmodel.AuthCallbackCopy, browser mxmodel.AuthBrowser) error {
 				browser.Open(authURL)
 				select {
 				case err := <-doneCh:

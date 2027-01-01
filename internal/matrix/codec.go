@@ -105,7 +105,7 @@ func (ec editContent) applyTo(msg *state.Message) {
 	msg.LinkPreview = ec.LinkPreview
 	msg.PreviewURL = ""
 	if msg.LinkPreview == nil {
-		msg.PreviewURL = previewCandidateURL(msg.MsgType, msg.Body)
+		msg.PreviewURL = mxmodel.PreviewCandidateURL(msg.MsgType, msg.Body)
 	}
 }
 
@@ -988,7 +988,7 @@ func (s eventDecoder) convertEvent(ev *database.Event) *state.Message {
 	}
 
 	if msg.LinkPreview == nil {
-		msg.PreviewURL = previewCandidateURL(msg.MsgType, msg.Body)
+		msg.PreviewURL = mxmodel.PreviewCandidateURL(msg.MsgType, msg.Body)
 	}
 
 	// Pre-aggregated reaction counts
@@ -1167,7 +1167,7 @@ func (s *Service) replyRefWithEdit(ev, edit *database.Event) *state.ReplyRef {
 			}
 		}
 		if ref.ThumbCount == 0 {
-			ref.PreviewURL = previewCandidateURL(msgType, body)
+			ref.PreviewURL = mxmodel.PreviewCandidateURL(msgType, body)
 		}
 	}
 	return ref

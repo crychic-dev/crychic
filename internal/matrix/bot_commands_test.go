@@ -155,7 +155,7 @@ func TestBotCommandAliases(t *testing.T) {
 	other := roomstate.BotCommand{Bot: bot, EventContent: &cmdschema.EventContent{Command: "other", Aliases: []string{"room list"}}}
 	_, err = matchBotCommand([]roomstate.BotCommand{cmd, other}, "/room list@bot:example.org")
 	var botErr *BotCommandError
-	if !errors.As(err, &botErr) || botErr.Kind != BotCmdErrAmbiguousAliases || len(botErr.Bots) != 1 {
+	if !errors.As(err, &botErr) || botErr.Kind != mxmodel.BotCmdErrAmbiguousAliases || len(botErr.Bots) != 1 {
 		t.Fatalf("alias collision = %v", err)
 	}
 }
@@ -219,12 +219,12 @@ func TestExplicitMultiwordBotCommandPrecedesBuiltin(t *testing.T) {
 	setTestMembership(s, bot, event.MembershipJoin)
 	cmd := &cmdschema.EventContent{Command: "ban users", Parameters: []*cmdschema.Parameter{{Key: "count", Schema: cmdschema.PrimitiveTypeInteger.Schema()}}}
 	applyTestState(s, event.StateMSC4391BotCommand, bot, cmd.StateKey(bot), botCommandContent(t, cmd))
-	_, err := s.ExecuteSlashCommand(context.Background(), testBotRoom, MainPaneID, "/ban users@bot:example.org invalid", mxmodel.Relation{})
+	_, err := s.ExecuteSlashCommand(context.Background(), testBotRoom, mxmodel.MainPaneID, "/ban users@bot:example.org invalid", mxmodel.Relation{})
 	var botErr *BotCommandError
-	if !errors.As(err, &botErr) || botErr.Kind != BotCmdErrArgs {
+	if !errors.As(err, &botErr) || botErr.Kind != mxmodel.BotCmdErrArgs {
 		t.Fatalf("explicit command dispatched incorrectly: %v", err)
 	}
-	_, err = s.ExecuteSlashCommand(context.Background(), testBotRoom, MainPaneID, "/ban", mxmodel.Relation{})
+	_, err = s.ExecuteSlashCommand(context.Background(), testBotRoom, mxmodel.MainPaneID, "/ban", mxmodel.Relation{})
 	var builtinErr *mxmodel.CommandError
 	if !errors.As(err, &builtinErr) || builtinErr.Kind != mxmodel.CmdErrUsage {
 		t.Fatalf("builtin dispatch changed: %v", err)
@@ -263,7 +263,7 @@ func TestBotCommandSendPreservesRelation(t *testing.T) {
 			cmd := &cmdschema.EventContent{Command: "ban users", Parameters: []*cmdschema.Parameter{{Key: "user", Schema: cmdschema.PrimitiveTypeUserID.Schema()}}}
 			applyTestState(svc, event.StateMSC4391BotCommand, bot, cmd.StateKey(bot), botCommandContent(t, cmd))
 			rel := mxmodel.Relation{Thread: thread, ReplyTo: &state.ReplyRef{EventID: "$reply", Sender: "@alice:example.org"}}
-			_, err := svc.ExecuteSlashCommand(ctx, testBotRoom, MainPaneID, "/ban users@bot:example.org @victim:example.org", rel)
+			_, err := svc.ExecuteSlashCommand(ctx, testBotRoom, mxmodel.MainPaneID, "/ban users@bot:example.org @victim:example.org", rel)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -374,14 +374,14 @@ func TestMatchBotCommand(t *testing.T) {
 	t.Run("bad arguments", func(t *testing.T) {
 		_, err := matchBotCommand(cmds, "/ban not-a-room 42 @a:example.org")
 		var botErr *BotCommandError
-		if !errors.As(err, &botErr) || botErr.Kind != BotCmdErrArgs || botErr.Command.Command != "ban" {
+		if !errors.As(err, &botErr) || botErr.Kind != mxmodel.BotCmdErrArgs || botErr.Command.Command != "ban" {
 			t.Fatalf("err = %v", err)
 		}
 	})
 	t.Run("ambiguous", func(t *testing.T) {
 		_, err := matchBotCommand(cmds, "/gif")
 		var botErr *BotCommandError
-		if !errors.As(err, &botErr) || botErr.Kind != BotCmdErrAmbiguous || len(botErr.Bots) != 2 {
+		if !errors.As(err, &botErr) || botErr.Kind != mxmodel.BotCmdErrAmbiguous || len(botErr.Bots) != 2 {
 			t.Fatalf("err = %v", err)
 		}
 	})
@@ -424,12 +424,12 @@ func TestPrepareSlashCommandValidatesLocally(t *testing.T) {
 	cmd := &cmdschema.EventContent{Command: "deploy"}
 	applyTestState(s, event.StateMSC4391BotCommand, bot, cmd.StateKey(bot), botCommandContent(t, cmd))
 	for _, text := range []string{"hello", "//foobar"} {
-		if p, err := s.PrepareSlashCommand(testBotRoom, MainPaneID, text, mxmodel.Relation{}); p != nil || err != nil {
+		if p, err := s.PrepareSlashCommand(testBotRoom, mxmodel.MainPaneID, text, mxmodel.Relation{}); p != nil || err != nil {
 			t.Fatalf("%q treated as a command: %v %v", text, p, err)
 		}
 	}
 	for _, text := range []string{"/me waves", "/ME waves", "/deploy", "/leave"} {
-		if p, err := s.PrepareSlashCommand(testBotRoom, MainPaneID, text, mxmodel.Relation{}); p == nil || err != nil {
+		if p, err := s.PrepareSlashCommand(testBotRoom, mxmodel.MainPaneID, text, mxmodel.Relation{}); p == nil || err != nil {
 			t.Fatalf("%q not prepared: %v", text, err)
 		}
 	}
@@ -440,7 +440,7 @@ func TestPrepareSlashCommandValidatesLocally(t *testing.T) {
 		"/rawmsg {":   mxmodel.CmdErrRawMsgJSON,
 	} {
 		var cmdErr *mxmodel.CommandError
-		if _, err := s.PrepareSlashCommand(testBotRoom, MainPaneID, text, mxmodel.Relation{}); !errors.As(err, &cmdErr) || cmdErr.Kind != kind {
+		if _, err := s.PrepareSlashCommand(testBotRoom, mxmodel.MainPaneID, text, mxmodel.Relation{}); !errors.As(err, &cmdErr) || cmdErr.Kind != kind {
 			t.Fatalf("%q: got %v, want kind %d", text, err, kind)
 		}
 	}

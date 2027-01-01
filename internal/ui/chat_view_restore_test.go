@@ -12,7 +12,7 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -42,7 +42,7 @@ func testChatRestoreHistory(t *testing.T, focused, anchor bool, order string) {
 	if !anchor {
 		a.paneID = "split"
 		st.WithLock(func(s *state.Store) {
-			s.SetFocusedTimelineLocked(rid, matrix.MainPaneID, &state.FocusedTimeline{
+			s.SetFocusedTimelineLocked(rid, mxmodel.MainPaneID, &state.FocusedTimeline{
 				TargetEventID: "$other5", Messages: unreadTestMessages(rid, "other", t0, 0, 30),
 			})
 		})
@@ -153,7 +153,7 @@ func TestChatRestoreInterruptedBeforeNotification(t *testing.T) {
 			v := a.chatView
 			app := startPendingRestore(t, a, rid)
 			st.WithLock(func(s *state.Store) {
-				s.SetFocusedTimelineLocked(rid, matrix.MainPaneID, &state.FocusedTimeline{
+				s.SetFocusedTimelineLocked(rid, mxmodel.MainPaneID, &state.FocusedTimeline{
 					TargetEventID: "$f9", Messages: unreadTestMessages(rid, "f", t0, 0, 40),
 				})
 			})

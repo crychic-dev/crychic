@@ -11,7 +11,6 @@ import (
 
 	"crychic/internal/matrix/uia"
 
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 )
 
@@ -19,8 +18,8 @@ const loginTokenDialogSel = "role:dialog Log In on Another Device"
 
 func withLoginTokenCaps(enabled bool) func(*App) {
 	return func(a *App) {
-		a.serverCapsFn = func() matrix.ServerCapabilities {
-			return matrix.ServerCapabilities{Loaded: true, CanGetLoginToken: enabled}
+		a.serverCapsFn = func() mxmodel.ServerCapabilities {
+			return mxmodel.ServerCapabilities{Loaded: true, CanGetLoginToken: enabled}
 		}
 	}
 }

@@ -22,21 +22,6 @@ import (
 // MaxPronounsLength is the MSC4592 limit on the summary, in characters.
 const MaxPronounsLength = pronouns.MaxLength
 
-// CleanPronounsSummary makes raw safe to show: valid UTF-8, plain single-line
-// text, trimmed and limited to MaxPronounsLength characters.
-func CleanPronounsSummary(raw string) string {
-	return pronouns.Clean(raw)
-}
-
-// ValidatePronouns checks the length limit. Control characters are cleaned
-// when the summary is stored.
-func ValidatePronouns(raw string) error {
-	if err := pronouns.Validate(raw); err != nil {
-		return mxmodel.ErrPronounsTooLong
-	}
-	return nil
-}
-
 func extractPronounsFromProfile(resp *mautrix.RespUserProfile) string {
 	if resp == nil || resp.Extra == nil {
 		return ""
@@ -95,10 +80,10 @@ func (s *Service) SetOwnPronouns(ctx context.Context, summary string) error {
 	}
 	next := strings.TrimSpace(summary)
 	if next != "" {
-		if err := ValidatePronouns(next); err != nil {
+		if err := mxmodel.ValidatePronouns(next); err != nil {
 			return err
 		}
-		next = CleanPronounsSummary(next)
+		next = mxmodel.CleanPronounsSummary(next)
 	}
 	if next == "" {
 		empty := ""

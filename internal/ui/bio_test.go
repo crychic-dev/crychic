@@ -16,7 +16,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
@@ -106,8 +105,8 @@ func TestAccountSettingsBioCapabilitiesAndEditFlow(t *testing.T) {
 	t.Run("hidden when capability disabled", func(t *testing.T) {
 		st := loggedInStoreForI18nTest()
 		a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-		a.serverCapsFn = func() matrix.ServerCapabilities {
-			return matrix.ServerCapabilities{Loaded: true, CanSetDisplayName: true, CanSetAvatar: true, CanSetBio: false}
+		a.serverCapsFn = func() mxmodel.ServerCapabilities {
+			return mxmodel.ServerCapabilities{Loaded: true, CanSetDisplayName: true, CanSetAvatar: true, CanSetBio: false}
 		}
 		app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680), nsgotest.Environment(core.Environment{Locale: "en-US"}))
 		a.openSettingsTab("profile")
@@ -121,8 +120,8 @@ func TestAccountSettingsBioCapabilitiesAndEditFlow(t *testing.T) {
 		st := loggedInStoreForI18nTest()
 		st.WithLock(func(s *state.Store) { s.Account.Bio = "Read-only bio text" })
 		a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-		a.serverCapsFn = func() matrix.ServerCapabilities {
-			return matrix.ServerCapabilities{Loaded: true, CanSetDisplayName: true, CanSetAvatar: true, CanSetBio: false}
+		a.serverCapsFn = func() mxmodel.ServerCapabilities {
+			return mxmodel.ServerCapabilities{Loaded: true, CanSetDisplayName: true, CanSetAvatar: true, CanSetBio: false}
 		}
 		app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680), nsgotest.Environment(core.Environment{Locale: "en-US"}))
 		a.openSettingsTab("profile")
@@ -136,8 +135,8 @@ func TestAccountSettingsBioCapabilitiesAndEditFlow(t *testing.T) {
 	t.Run("editable flow and zero layout shift on error", func(t *testing.T) {
 		st := loggedInStoreForI18nTest()
 		a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-		a.serverCapsFn = func() matrix.ServerCapabilities {
-			return matrix.ServerCapabilities{Loaded: true, CanSetDisplayName: true, CanSetAvatar: true, CanSetBio: true}
+		a.serverCapsFn = func() mxmodel.ServerCapabilities {
+			return mxmodel.ServerCapabilities{Loaded: true, CanSetDisplayName: true, CanSetAvatar: true, CanSetBio: true}
 		}
 
 		var mu sync.Mutex

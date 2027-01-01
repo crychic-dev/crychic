@@ -10,7 +10,6 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/ui/kit"
 )
@@ -68,17 +67,17 @@ func (a *App) accountPageGroup(cx *core.Scope) core.Node {
 								return ""
 							},
 							kit.ExternalLinkIcon(cx),
-							func() { open(matrix.AccountManagementActionProfile) }), "account-manage"),
+							func() { open(mxmodel.AccountManagementActionProfile) }), "account-manage"),
 						core.Show{
 							When: func() bool {
 								mgmt := a.accountPageMgmt()
-								return mgmt != nil && mgmt.Supports(matrix.AccountManagementActionAccountDeactivate)
+								return mgmt != nil && mgmt.Supports(mxmodel.AccountManagementActionAccountDeactivate)
 							},
 							Then: func(cx *core.Scope) core.Node {
 								return withTestID(kit.ActionRow(cx,
 									func() string { return locales.AccountDeactivate(cx) }, nil,
 									kit.ExternalLinkIcon(cx),
-									func() { open(matrix.AccountManagementActionAccountDeactivate) }), "account-deactivate-page")
+									func() { open(mxmodel.AccountManagementActionAccountDeactivate) }), "account-deactivate-page")
 							},
 						})
 				},

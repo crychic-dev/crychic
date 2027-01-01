@@ -57,7 +57,7 @@ func TestBrowserSignInRejectsNonWebURLs(t *testing.T) {
 	for _, useOAuth := range []bool{true, false} {
 		info := &mxmodel.LoginInfo{SupportsSSO: true, SupportsOAuth: useOAuth, HomeserverURL: "smb://example.org"}
 		target := callbackTarget{authURL: "ms-settings:privacy"}
-		for name, browser := range map[string]AuthBrowser{
+		for name, browser := range map[string]mxmodel.AuthBrowser{
 			"browser": {Open: func(string) { t.Error("unexpected browser launch") }},
 			"session": {Session: func(context.Context, string, string) (string, error) {
 				t.Error("unexpected sign-in session")
@@ -115,7 +115,7 @@ func TestBrowserCallbackIgnoresUnrelatedRequests(t *testing.T) {
 				visit(redirect)
 				visit(redirect + "?loginToken=valid")
 			}
-			err := new(Service).browserSignIn(ctx, info, nil, AuthBrowser{Open: open}, callbackTarget{})
+			err := new(Service).browserSignIn(ctx, info, nil, mxmodel.AuthBrowser{Open: open}, callbackTarget{})
 			if flow == "OAuth cancellation" {
 				if err == nil || err.Error() != "cancelled" {
 					t.Fatalf("expected cancellation, got %v", err)
@@ -167,7 +167,7 @@ func (target registeringTarget) registerClient(_ context.Context, _ string, meta
 }
 
 func TestSignInSessionOAuth(t *testing.T) {
-	const redirect = AuthRedirectScheme + ":/callback"
+	const redirect = mxmodel.AuthRedirectScheme + ":/callback"
 	refused := errors.New("the session did not open")
 	for _, tc := range []struct {
 		name     string
@@ -179,7 +179,7 @@ func TestSignInSessionOAuth(t *testing.T) {
 		{name: "refused by the server", callback: redirect + "?state=expected&error=access_denied&error_description=Not+today", want: "Not today"},
 		{name: "wrong state", callback: redirect + "?state=wrong&code=valid", want: "state mismatch"},
 		{name: "no code", callback: redirect + "?state=expected", want: "no code"},
-		{name: "other path", callback: AuthRedirectScheme + ":/other?state=expected&code=valid", want: "state mismatch"},
+		{name: "other path", callback: mxmodel.AuthRedirectScheme + ":/other?state=expected&code=valid", want: "state mismatch"},
 		{name: "other scheme", callback: "com.example:/callback?state=expected&code=valid", want: "state mismatch"},
 		{name: "unreadable", callback: redirect + "?state=expected&code=valid%zz\x7f", want: "state mismatch"},
 		{name: "closed by the user", err: context.Canceled, want: context.Canceled.Error()},
@@ -187,7 +187,7 @@ func TestSignInSessionOAuth(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var registered []string
-			browser := AuthBrowser{Session: func(_ context.Context, pageURL, path string) (string, error) {
+			browser := mxmodel.AuthBrowser{Session: func(_ context.Context, pageURL, path string) (string, error) {
 				if pageURL != "https://example.org/authorize" || path != "/callback" {
 					t.Errorf("session shows %q and catches %q", pageURL, path)
 				}
@@ -221,17 +221,17 @@ func TestSignInSessionSSO(t *testing.T) {
 	}{
 		{"token", func(redirect string) string { return redirect + "?loginToken=valid" }, errCallbackAccepted.Error()},
 		{"no token", func(redirect string) string { return redirect }, "no token"},
-		{"guessed path", func(string) string { return AuthRedirectScheme + ":/callback?loginToken=valid" }, "state mismatch"},
+		{"guessed path", func(string) string { return mxmodel.AuthRedirectScheme + ":/callback?loginToken=valid" }, "state mismatch"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			browser := AuthBrowser{Session: func(_ context.Context, pageURL, path string) (string, error) {
+			browser := mxmodel.AuthBrowser{Session: func(_ context.Context, pageURL, path string) (string, error) {
 				paths[path] = true
 				u, err := url.Parse(pageURL)
 				if err != nil {
 					return "", err
 				}
 				redirect := u.Query().Get("redirectUrl")
-				if redirect != AuthRedirectScheme+":"+path {
+				if redirect != mxmodel.AuthRedirectScheme+":"+path {
 					t.Errorf("the server redirects to %q, but the session catches %q", redirect, path)
 				}
 				return tc.answer(redirect), nil

@@ -8,7 +8,6 @@ import (
 	"slices"
 	"testing"
 
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/identity"
 	"crychic/internal/matrix/mxmodel"
 )
@@ -22,7 +21,7 @@ func managedAt(mgmt *mxmodel.AccountManagement) func(*App) {
 func TestAccountPageOpensManagement(t *testing.T) {
 	a, app := newAccountTestApp(t, managedAt(&mxmodel.AccountManagement{
 		URI:     "https://auth.example.org/account",
-		Actions: []mxmodel.AccountManagementAction{matrix.AccountManagementActionProfile, matrix.AccountManagementActionAccountDeactivate},
+		Actions: []mxmodel.AccountManagementAction{mxmodel.AccountManagementActionProfile, mxmodel.AccountManagementActionAccountDeactivate},
 	}))
 	waitUntil(t, app, "account checked", func() bool { return a.accountVia() != nil })
 	requireTexts(t, app, "Manage Account", "auth.example.org", "Deactivate Account")

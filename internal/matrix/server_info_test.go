@@ -204,8 +204,8 @@ func TestFetchServerInfoComplete(t *testing.T) {
 	}
 	wantSupport := &ServerSupport{
 		Contacts: []ServerContact{
-			{MatrixID: "@admin:example.org", Role: ServerContactRoleAdmin},
-			{Email: "security@example.org", Role: ServerContactRoleSecurity},
+			{MatrixID: "@admin:example.org", Role: mxmodel.ServerContactRoleAdmin},
+			{Email: "security@example.org", Role: mxmodel.ServerContactRoleSecurity},
 		},
 		SupportPage: "https://example.org/support",
 	}

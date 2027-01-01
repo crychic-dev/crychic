@@ -11,7 +11,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -164,7 +164,7 @@ func TestMessageSwipeThreadRoot(t *testing.T) {
 	a.store.WithLock(func(s *state.Store) {
 		msg := s.Timelines[rid][0]
 		root = msg.EventID
-		tt := s.OpenThreadLocked(rid, matrix.MainPaneID, root)
+		tt := s.OpenThreadLocked(rid, mxmodel.MainPaneID, root)
 		tt.Messages, tt.HistoryStart = []*state.Message{msg}, state.HistoryReached
 	})
 	a.savePrefs(func(p *config.Preferences) { p.SwipeRight = config.SwipeReply })

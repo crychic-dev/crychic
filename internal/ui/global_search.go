@@ -15,7 +15,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/theme"
@@ -969,13 +968,13 @@ func (a *App) paletteFooterBar(
 										return a.paletteFooterSelect("global-search-sort",
 											func() string { return locales.GlobalSearchSort(cx) },
 											func() string {
-												if msgOrder.Get() == matrix.SearchRelevance {
+												if msgOrder.Get() == mxmodel.SearchRelevance {
 													return relevant()
 												}
 												return newest()
 											},
-											a.adwContextMenuRadioItemFunc(nil, newest, is(matrix.SearchNewest), func() { msgOrder.Set(matrix.SearchNewest) }),
-											a.adwContextMenuRadioItemFunc(nil, relevant, is(matrix.SearchRelevance), func() { msgOrder.Set(matrix.SearchRelevance) }),
+											a.adwContextMenuRadioItemFunc(nil, newest, is(mxmodel.SearchNewest), func() { msgOrder.Set(mxmodel.SearchNewest) }),
+											a.adwContextMenuRadioItemFunc(nil, relevant, is(mxmodel.SearchRelevance), func() { msgOrder.Set(mxmodel.SearchRelevance) }),
 										)
 									},
 								},

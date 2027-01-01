@@ -1109,7 +1109,7 @@ func TestFocusedTimelinePillFooterAndReadIsolation(t *testing.T) {
 				Body:       fmt.Sprintf("Old %d", i),
 			})
 		}
-		s.SetFocusedTimelineLocked(rid, matrix.MainPaneID, &state.FocusedTimeline{
+		s.SetFocusedTimelineLocked(rid, mxmodel.MainPaneID, &state.FocusedTimeline{
 			TargetEventID: "$old6",
 			Messages:      focusedMsgs,
 			StartToken:    "start_tok",
@@ -1149,7 +1149,7 @@ func TestFocusedTimelinePillFooterAndReadIsolation(t *testing.T) {
 	app.Advance(0)
 
 	st.WithRLock(func(s *state.Store) {
-		if s.FocusedTimelines[rid][matrix.MainPaneID] != nil {
+		if s.FocusedTimelines[rid][mxmodel.MainPaneID] != nil {
 			t.Fatal("expected FocusedTimeline to be cleared after clicking Jump to latest")
 		}
 	})
@@ -1194,7 +1194,7 @@ func TestFocusedTimelineSeamlessReturnToLivePreservesUnread(t *testing.T) {
 				Body:       fmt.Sprintf("Msg %d", i),
 			})
 		}
-		s.SetFocusedTimelineLocked(rid, matrix.MainPaneID, &state.FocusedTimeline{
+		s.SetFocusedTimelineLocked(rid, mxmodel.MainPaneID, &state.FocusedTimeline{
 			TargetEventID: "$m10",
 			Messages:      focusedMsgs,
 			HistoryStart:  state.HistoryReached,
@@ -1217,7 +1217,7 @@ func TestFocusedTimelineSeamlessReturnToLivePreservesUnread(t *testing.T) {
 	app.Advance(0)
 
 	st.WithRLock(func(s *state.Store) {
-		if s.FocusedTimelines[rid][matrix.MainPaneID] != nil {
+		if s.FocusedTimelines[rid][mxmodel.MainPaneID] != nil {
 			t.Fatal("expected seamless return to clear FocusedTimeline")
 		}
 		if got := s.ReadPositions[rid].EventID; got != "$m49" {

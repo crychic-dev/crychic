@@ -32,10 +32,10 @@ const defaultRegisterAvailDebounce = 350 * time.Millisecond
 type loginAuthService interface {
 	DiscoverAndGetFlows(ctx context.Context, raw string) (*mxmodel.LoginInfo, error)
 	Login(ctx context.Context, homeserver, username, password string) error
-	LoginBrowser(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser matrix.AuthBrowser) error
+	LoginBrowser(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser mxmodel.AuthBrowser) error
 	LoginDeviceCode(ctx context.Context, info *mxmodel.LoginInfo, onCode func(mxmodel.DeviceCode)) error
 	LoginWithToken(ctx context.Context, info *mxmodel.LoginInfo, token string) error
-	RegisterBrowser(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser matrix.AuthBrowser) error
+	RegisterBrowser(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser mxmodel.AuthBrowser) error
 	CheckUsernameAvailable(ctx context.Context, homeserverURL, username string) error
 	Register(ctx context.Context, req matrix.RegisterRequest) error
 	RegisterGuest(ctx context.Context, homeserverURL string) error

@@ -14,8 +14,8 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/identity"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -129,7 +129,7 @@ func TestAccountThreePIDDiscoveryBindUnbindAndRollback(t *testing.T) {
 
 	a, app := newAccountTestApp(t, withThreePIDs(threePIDs), func(a *App) {
 		// Even if CanChangeThreePIDs is false, discovery controls remain independent.
-		a.serverCapsFn = func() matrix.ServerCapabilities { return matrix.ServerCapabilities{CanChangeThreePIDs: false} }
+		a.serverCapsFn = func() mxmodel.ServerCapabilities { return mxmodel.ServerCapabilities{CanChangeThreePIDs: false} }
 		a.identityServerAPI = idAPI
 		a.identityDiscoveryAPI = disc
 	})

@@ -37,7 +37,7 @@ func TestRelatesTo(t *testing.T) {
 
 	// A plain thread message falls back to a reply to the thread's latest event.
 	s.store.WithLock(func(st *state.Store) {
-		st.OpenThreadLocked(rid, MainPaneID, "$root")
+		st.OpenThreadLocked(rid, mxmodel.MainPaneID, "$root")
 		st.OpenThreadLocked(rid, "second", "$other")
 		st.UpsertMessageLocked(rid, &state.Message{EventID: "$a", RoomID: rid, ThreadRoot: "$root", Timestamp: time.Unix(1, 0)})
 		st.UpsertMessageLocked(rid, &state.Message{EventID: "~pending", RoomID: rid, ThreadRoot: "$root", Timestamp: time.Unix(2, 0), IsPending: true})
@@ -101,17 +101,17 @@ func TestSlashCommandsPowerLevelsAndMute(t *testing.T) {
 
 	// Missing arg returns CmdErrUsage.
 	for _, bad := range []string{"/mute", "/unmute", "/op", "/deop", "/op @bob:example.org abc"} {
-		if _, err := svc.PrepareSlashCommand(rid, MainPaneID, bad, mxmodel.Relation{}); err == nil {
+		if _, err := svc.PrepareSlashCommand(rid, mxmodel.MainPaneID, bad, mxmodel.Relation{}); err == nil {
 			t.Fatalf("expected usage error for %q", bad)
 		}
 	}
 
 	// /mute @bob:example.org -> level -1.
-	res, err := svc.ExecuteSlashCommand(context.Background(), rid, MainPaneID, "/mute "+string(bob), mxmodel.Relation{})
+	res, err := svc.ExecuteSlashCommand(context.Background(), rid, mxmodel.MainPaneID, "/mute "+string(bob), mxmodel.Relation{})
 	if err != nil {
 		t.Fatalf("/mute: %v", err)
 	}
-	if !res.Handled || res.FeedbackKind != CmdFeedbackMuted || res.FeedbackTarget != string(bob) {
+	if !res.Handled || res.FeedbackKind != mxmodel.CmdFeedbackMuted || res.FeedbackTarget != string(bob) {
 		t.Fatalf("/mute result = %+v", res)
 	}
 	if got := svc.GetMemberPowerLevel(context.Background(), rid, bob); got != -1 {
@@ -119,25 +119,25 @@ func TestSlashCommandsPowerLevelsAndMute(t *testing.T) {
 	}
 
 	// /unmute @bob:example.org -> level 0.
-	res, err = svc.ExecuteSlashCommand(context.Background(), rid, MainPaneID, "/unmute "+string(bob), mxmodel.Relation{})
+	res, err = svc.ExecuteSlashCommand(context.Background(), rid, mxmodel.MainPaneID, "/unmute "+string(bob), mxmodel.Relation{})
 	if err != nil {
 		t.Fatalf("/unmute: %v", err)
 	}
-	if res.FeedbackKind != CmdFeedbackUnmuted || svc.GetMemberPowerLevel(context.Background(), rid, bob) != 0 {
+	if res.FeedbackKind != mxmodel.CmdFeedbackUnmuted || svc.GetMemberPowerLevel(context.Background(), rid, bob) != 0 {
 		t.Fatalf("/unmute result=%+v level=%d", res, svc.GetMemberPowerLevel(context.Background(), rid, bob))
 	}
 
 	// /op @bob:example.org -> defaults to 50.
-	res, err = svc.ExecuteSlashCommand(context.Background(), rid, MainPaneID, "/op "+string(bob), mxmodel.Relation{})
+	res, err = svc.ExecuteSlashCommand(context.Background(), rid, mxmodel.MainPaneID, "/op "+string(bob), mxmodel.Relation{})
 	if err != nil {
 		t.Fatalf("/op default: %v", err)
 	}
-	if res.FeedbackKind != CmdFeedbackPowerLevelSet || res.FeedbackValue != "50" || svc.GetMemberPowerLevel(context.Background(), rid, bob) != 50 {
+	if res.FeedbackKind != mxmodel.CmdFeedbackPowerLevelSet || res.FeedbackValue != "50" || svc.GetMemberPowerLevel(context.Background(), rid, bob) != 50 {
 		t.Fatalf("/op default result=%+v level=%d", res, svc.GetMemberPowerLevel(context.Background(), rid, bob))
 	}
 
 	// /op @bob:example.org 75 -> explicit 75.
-	res, err = svc.ExecuteSlashCommand(context.Background(), rid, MainPaneID, "/op "+string(bob)+" 75", mxmodel.Relation{})
+	res, err = svc.ExecuteSlashCommand(context.Background(), rid, mxmodel.MainPaneID, "/op "+string(bob)+" 75", mxmodel.Relation{})
 	if err != nil {
 		t.Fatalf("/op 75: %v", err)
 	}
@@ -146,11 +146,11 @@ func TestSlashCommandsPowerLevelsAndMute(t *testing.T) {
 	}
 
 	// /deop @bob:example.org -> resets to users_default (0).
-	res, err = svc.ExecuteSlashCommand(context.Background(), rid, MainPaneID, "/deop "+string(bob), mxmodel.Relation{})
+	res, err = svc.ExecuteSlashCommand(context.Background(), rid, mxmodel.MainPaneID, "/deop "+string(bob), mxmodel.Relation{})
 	if err != nil {
 		t.Fatalf("/deop: %v", err)
 	}
-	if res.FeedbackKind != CmdFeedbackPowerLevelReset || svc.GetMemberPowerLevel(context.Background(), rid, bob) != 0 {
+	if res.FeedbackKind != mxmodel.CmdFeedbackPowerLevelReset || svc.GetMemberPowerLevel(context.Background(), rid, bob) != 0 {
 		t.Fatalf("/deop result=%+v level=%d", res, svc.GetMemberPowerLevel(context.Background(), rid, bob))
 	}
 }
@@ -170,11 +170,11 @@ func TestSlashMembershipTargets(t *testing.T) {
 		cmd := "/" + tc.action + " " + tc.target
 		t.Run(cmd, func(t *testing.T) {
 			s := membershipTestService(t, tc.action, tc.body, 200, "{}")
-			res, err := s.ExecuteSlashCommand(t.Context(), thirdPartyRoom, MainPaneID, cmd, mxmodel.Relation{})
+			res, err := s.ExecuteSlashCommand(t.Context(), thirdPartyRoom, mxmodel.MainPaneID, cmd, mxmodel.Relation{})
 			if err != nil {
 				t.Fatal(err)
 			}
-			if tc.action == "invite" && (res.FeedbackKind != CmdFeedbackInvited || res.FeedbackTarget != tc.target) {
+			if tc.action == "invite" && (res.FeedbackKind != mxmodel.CmdFeedbackInvited || res.FeedbackTarget != tc.target) {
 				t.Errorf("feedback: %+v", res)
 			}
 		})

@@ -99,7 +99,7 @@ func (a *App) authService() *matrix.Service {
 }
 
 func (a *App) authStore() *state.Store {
-	if a.paneID != matrix.MainPaneID {
+	if a.paneID != mxmodel.MainPaneID {
 		return a.store
 	}
 	if s := a.authSession(); s != nil {

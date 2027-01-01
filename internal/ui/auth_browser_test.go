@@ -14,7 +14,6 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/config/configtest"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
@@ -38,7 +37,7 @@ func newIOSSignInApp(t *testing.T, answer func(nsgotest.AuthSession) (string, er
 				SupportsOAuthRegister: true,
 			}, nil
 		},
-		regBrowser: func(ctx context.Context, _ *mxmodel.LoginInfo, _ func(string) mxmodel.AuthCallbackCopy, browser matrix.AuthBrowser) error {
+		regBrowser: func(ctx context.Context, _ *mxmodel.LoginInfo, _ func(string) mxmodel.AuthCallbackCopy, browser mxmodel.AuthBrowser) error {
 			if browser.Open != nil || browser.Session == nil {
 				return errors.New("the browser would suspend the app")
 			}
@@ -72,7 +71,7 @@ func TestIOSSignInSession(t *testing.T) {
 		return s.Redirect + "?code=abc", nil
 	})
 	waitUntil(t, app, "account created", func() bool { return a.toastText.Get() == "Account created" })
-	if callback, want := <-got, matrix.AuthRedirectScheme+":/callback?code=abc"; callback != want {
+	if callback, want := <-got, mxmodel.AuthRedirectScheme+":/callback?code=abc"; callback != want {
 		t.Fatalf("callback = %q, want %q", callback, want)
 	}
 	if s := app.AuthSessions[0]; s.URL != testSignInPage {

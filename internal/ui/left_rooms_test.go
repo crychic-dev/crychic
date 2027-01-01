@@ -15,7 +15,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 )
@@ -51,8 +51,8 @@ func TestLeaveRoomDialogRespectsForgetCapability(t *testing.T) {
 	a, _, app := newLeftRoomsTestApp(t, func(s *state.Store) {
 		s.Rooms[rid] = &state.Room{ID: rid, Name: "General"}
 	})
-	a.serverCapsFn = func() matrix.ServerCapabilities {
-		return matrix.ServerCapabilities{Loaded: true, ForgetForcedUponLeave: forced.Load()}
+	a.serverCapsFn = func() mxmodel.ServerCapabilities {
+		return mxmodel.ServerCapabilities{Loaded: true, ForgetForcedUponLeave: forced.Load()}
 	}
 	a.leaveRoomFn = func(context.Context, id.RoomID) error {
 		leftCalls.Add(1)

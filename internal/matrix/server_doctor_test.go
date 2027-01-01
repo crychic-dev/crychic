@@ -47,7 +47,7 @@ func TestDiagnoseServer(t *testing.T) {
 				RTC:       ServerRTC{Support: calls.RTCSupport{Missing: []calls.RTCFeature{calls.RTCFeatureMatrixRTC, calls.RTCFeatureStickyEvents}}},
 				Endpoints: endpoints,
 			},
-			want: []got{{CauseNoCallSignaling, 0}, {CauseNoSlidingSync, 0}},
+			want: []got{{mxmodel.CauseNoCallSignaling, 0}, {mxmodel.CauseNoSlidingSync, 0}},
 		},
 		{
 			name: "missing call features, and delayed events degrade calls",
@@ -60,7 +60,7 @@ func TestDiagnoseServer(t *testing.T) {
 				},
 				Endpoints: endpoints,
 			},
-			want: []got{{CauseNoCallMedia, 2}, {CauseNoStickyEvents, 0}, {CauseNoDelayedEvents, 1}},
+			want: []got{{mxmodel.CauseNoCallMedia, 2}, {mxmodel.CauseNoStickyEvents, 0}, {mxmodel.CauseNoDelayedEvents, 1}},
 		},
 		{
 			name: "remote skips account-only checks",

@@ -136,7 +136,7 @@ func (a *App) chatRootScope() *core.Scope {
 	}
 	a.scopeMu.RLock()
 	defer a.scopeMu.RUnlock()
-	if a.rootCx != nil && a.WindowController != nil && a.cx != nil && a.paneID == matrix.MainPaneID {
+	if a.rootCx != nil && a.WindowController != nil && a.cx != nil && a.paneID == mxmodel.MainPaneID {
 		return a.cx
 	}
 	return a.rootCx
@@ -186,7 +186,7 @@ func followRoomTyping(cx *core.Scope, store *state.Store, rid id.RoomID, names *
 // changes that share a batch with a store change.
 type serviceRevision struct {
 	service                              *matrix.Service
-	caps                                 matrix.ServerCapabilities
+	caps                                 mxmodel.ServerCapabilities
 	mediaRetry, previewRetry, imagePacks uint64
 }
 

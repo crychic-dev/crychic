@@ -74,11 +74,11 @@ func prepareImagePackFile(ctx context.Context, service *matrix.Service, request 
 		return nil, err
 	}
 	defer os.Remove(tmp.Name())
-	n, err := io.Copy(tmp, io.LimitReader(src, matrix.MaxImagePackArchiveBytes+1))
+	n, err := io.Copy(tmp, io.LimitReader(src, mxmodel.MaxImagePackArchiveBytes+1))
 	if err = errors.Join(err, tmp.Close()); err != nil {
 		return nil, err
 	}
-	if n > matrix.MaxImagePackArchiveBytes {
+	if n > mxmodel.MaxImagePackArchiveBytes {
 		return nil, mxmodel.ErrImagePackTooLarge
 	}
 	return service.PrepareImagePackImport(ctx, tmp.Name(), request.target)

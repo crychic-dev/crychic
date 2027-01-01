@@ -13,7 +13,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
@@ -61,7 +61,7 @@ func TestReplyPreviewFollowsLoadedTarget(t *testing.T) {
 
 func TestComposerReplyPreviewFollowsActiveTimeline(t *testing.T) {
 	const roomID = id.RoomID("!room:example.org")
-	a := &App{ChatPane: ChatPane{paneID: matrix.MainPaneID, store: state.NewStore()}}
+	a := &App{ChatPane: ChatPane{paneID: mxmodel.MainPaneID, store: state.NewStore()}}
 	ref := &state.ReplyRef{EventID: "$target", Snippet: "stored"}
 	var preview *state.ReplyRef
 	ui := nsgotest.Start(t, func(cx *core.Scope) core.Node {
@@ -75,14 +75,14 @@ func TestComposerReplyPreviewFollowsActiveTimeline(t *testing.T) {
 	}
 	a.store.WithRoomLock(roomID, state.DomainTimeline, func(st *state.Store) {
 		st.Timelines[roomID] = []*state.Message{{EventID: ref.EventID, Body: "live"}}
-		st.SetFocusedTimelineLocked(roomID, matrix.MainPaneID, &state.FocusedTimeline{Messages: []*state.Message{{EventID: ref.EventID, Body: "focused"}}})
+		st.SetFocusedTimelineLocked(roomID, mxmodel.MainPaneID, &state.FocusedTimeline{Messages: []*state.Message{{EventID: ref.EventID, Body: "focused"}}})
 	})
 	a.activeRoomTimelineRev.Set(1)
 	ui.Settle()
 	if preview.Snippet != "focused" {
 		t.Fatalf("focused preview = %+v", preview)
 	}
-	a.store.WithRoomLock(roomID, state.DomainTimeline, func(st *state.Store) { st.ClearFocusedTimelineLocked(roomID, matrix.MainPaneID) })
+	a.store.WithRoomLock(roomID, state.DomainTimeline, func(st *state.Store) { st.ClearFocusedTimelineLocked(roomID, mxmodel.MainPaneID) })
 	a.activeRoomTimelineRev.Set(2)
 	ui.Settle()
 	if preview.Snippet != "live" || ref.Snippet != "stored" {
@@ -92,7 +92,7 @@ func TestComposerReplyPreviewFollowsActiveTimeline(t *testing.T) {
 
 func TestComposerReplyPreviewSkipsReactionAndReceiptCopies(t *testing.T) {
 	const roomID = id.RoomID("!room:example.org")
-	a := &App{ChatPane: ChatPane{paneID: matrix.MainPaneID, store: state.NewStore()}}
+	a := &App{ChatPane: ChatPane{paneID: mxmodel.MainPaneID, store: state.NewStore()}}
 	ref := &state.ReplyRef{EventID: "$target", Snippet: "stored"}
 	target := &state.Message{RoomID: roomID, EventID: ref.EventID, Body: "live"}
 	a.store.Timelines[roomID] = []*state.Message{target}

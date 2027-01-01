@@ -14,7 +14,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -184,7 +184,7 @@ func TestUnreadMarkerOutsideWindowLoadsItsHistory(t *testing.T) {
 	a.chatView.focusReadMarkerFn = func(_ context.Context, roomID id.RoomID, marker id.EventID) (id.EventID, bool) {
 		requested = marker
 		st.WithLock(func(s *state.Store) {
-			s.SetFocusedTimelineLocked(roomID, matrix.MainPaneID, &state.FocusedTimeline{
+			s.SetFocusedTimelineLocked(roomID, mxmodel.MainPaneID, &state.FocusedTimeline{
 				TargetEventID: marker,
 				Messages:      unreadTestMessages(roomID, "f", t0, 0, 40),
 				HistoryStart:  state.HistoryReached,
@@ -423,7 +423,7 @@ func TestNewMessagesPillFromStaleDividerJumpsToCurrentFirstUnread(t *testing.T) 
 func TestNewMessagesPillExitsUnrelatedFocusedTimelineToLiveFirstUnread(t *testing.T) {
 	a, st, rid, t0 := newManyUnreadPillTestApp(t, 60, 9)
 	st.WithLock(func(s *state.Store) {
-		s.SetFocusedTimelineLocked(rid, matrix.MainPaneID, &state.FocusedTimeline{
+		s.SetFocusedTimelineLocked(rid, mxmodel.MainPaneID, &state.FocusedTimeline{
 			TargetEventID: "$old5",
 			Messages:      unreadTestMessages(rid, "old", t0.Add(-24*time.Hour), 0, 20),
 			HistoryStart:  state.HistoryReached,
@@ -453,7 +453,7 @@ func TestNewMessagesPillInFocusedUnreadHistorySwitchesToJumpToLatest(t *testing.
 	a, st, rid, t0 := newMarkerOutsideWindowApp(t)
 	a.chatView.focusReadMarkerFn = func(_ context.Context, roomID id.RoomID, marker id.EventID) (id.EventID, bool) {
 		st.WithLock(func(s *state.Store) {
-			s.SetFocusedTimelineLocked(roomID, matrix.MainPaneID, &state.FocusedTimeline{
+			s.SetFocusedTimelineLocked(roomID, mxmodel.MainPaneID, &state.FocusedTimeline{
 				TargetEventID: marker,
 				Messages:      unreadTestMessages(roomID, "f", t0, 0, 40),
 				HistoryStart:  state.HistoryReached,
@@ -514,7 +514,7 @@ func TestNewMessagesPillLoadsOutOfWindowFirstUnreadViaContext(t *testing.T) {
 	a.chatView.focusReadMarkerFn = func(_ context.Context, roomID id.RoomID, marker id.EventID) (id.EventID, bool) {
 		requested = marker
 		st.WithLock(func(s *state.Store) {
-			s.SetFocusedTimelineLocked(roomID, matrix.MainPaneID, &state.FocusedTimeline{
+			s.SetFocusedTimelineLocked(roomID, mxmodel.MainPaneID, &state.FocusedTimeline{
 				TargetEventID: marker,
 				Messages:      unreadTestMessages(roomID, "f", t0, 0, 40),
 				HistoryStart:  state.HistoryReached,

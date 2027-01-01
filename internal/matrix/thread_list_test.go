@@ -14,6 +14,7 @@ import (
 
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -76,7 +77,7 @@ func TestOpenThreadLoadsRootAndReplies(t *testing.T) {
 	svc := newFocusedTestService(t, hs)
 	ctx := context.Background()
 
-	if err := svc.OpenThread(ctx, paginateRoom, MainPaneID, "$troot"); err != nil {
+	if err := svc.OpenThread(ctx, paginateRoom, mxmodel.MainPaneID, "$troot"); err != nil {
 		t.Fatalf("OpenThread: %v", err)
 	}
 	var got []id.EventID

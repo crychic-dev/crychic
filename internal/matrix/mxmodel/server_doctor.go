@@ -22,3 +22,27 @@ type ServerFinding struct {
 	// on, or is -1 when none applies.
 	Endpoint int
 }
+
+const (
+	ServerFeatureCalls ServerFeature = iota + 1
+	ServerFeatureSync
+)
+
+const (
+	// CauseNoCallSignaling: /versions advertises no MatrixRTC.
+	CauseNoCallSignaling ServerFindingCause = iota + 1
+	// CauseNoCallMedia: the transports endpoint names no media service.
+	CauseNoCallMedia
+	// CauseNoStickyEvents: call memberships need sticky events.
+	CauseNoStickyEvents
+	// CauseNoDelayedEvents: a device that drops out of a call stays listed
+	// until its membership expires.
+	CauseNoDelayedEvents
+	// CauseNoSlidingSync: sync falls back to the slower full sync.
+	CauseNoSlidingSync
+)
+
+const (
+	ServerFindingUnavailable ServerFindingSeverity = iota + 1
+	ServerFindingDegraded
+)

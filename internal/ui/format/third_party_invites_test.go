@@ -12,6 +12,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/identity"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -123,7 +124,7 @@ func TestFormatInviteErrorsAndSlashUsage(t *testing.T) {
 }
 
 func TestInviteHistoryFeedback(t *testing.T) {
-	res := matrix.CommandResult{FeedbackKind: matrix.CmdFeedbackInvited, FeedbackTarget: "Alice", InviteHistory: matrix.HistoryNoEligibleDevices}
+	res := matrix.CommandResult{FeedbackKind: mxmodel.CmdFeedbackInvited, FeedbackTarget: "Alice", InviteHistory: matrix.HistoryNoEligibleDevices}
 	if got := CommandFeedback(locales.In("zh-Hans"), res); got != "已邀请 Alice，但对方没有可接收历史消息的已验证设备" {
 		t.Fatal(got)
 	}

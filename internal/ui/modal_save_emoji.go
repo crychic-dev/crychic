@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/media"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -211,11 +210,11 @@ func (a *App) openSaveCustomEmojiDialog(initial *saveEmojiTarget) {
 				var usages []string
 				switch mode {
 				case personalUsageSticker:
-					usages = []string{matrix.ImagePackUsageSticker}
+					usages = []string{mxmodel.ImagePackUsageSticker}
 				case personalUsageBoth:
-					usages = []string{matrix.ImagePackUsageSticker, matrix.ImagePackUsageEmoticon}
+					usages = []string{mxmodel.ImagePackUsageSticker, mxmodel.ImagePackUsageEmoticon}
 				default:
-					usages = []string{matrix.ImagePackUsageEmoticon}
+					usages = []string{mxmodel.ImagePackUsageEmoticon}
 				}
 				mxc, localPath, filename, mimeHint, body := t.MXC, t.LocalPath, t.Filename, t.MIME, strings.TrimSpace(description.Get())
 				var info map[string]any

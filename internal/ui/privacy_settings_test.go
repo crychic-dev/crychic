@@ -13,7 +13,7 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -124,8 +124,8 @@ func TestLinkPreviewSettingsFollowServerAndMasterSwitch(t *testing.T) {
 	})
 	prefs := config.NewPrefsStore(nil, config.DefaultPreferences())
 	a := NewApp(config.Dirs{}, prefs, st)
-	caps := matrix.ServerCapabilities{Loaded: true, PreviewURLEnabled: true}
-	a.serverCapsFn = func() matrix.ServerCapabilities { return caps }
+	caps := mxmodel.ServerCapabilities{Loaded: true, PreviewURLEnabled: true}
+	a.serverCapsFn = func() mxmodel.ServerCapabilities { return caps }
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 700))
 	app.Advance(0)
 	a.openSettingsTab("privacy")

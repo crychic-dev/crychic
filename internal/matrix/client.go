@@ -195,7 +195,7 @@ func (s *Service) initFeatures() {
 	s.caps.client = client
 	s.caps.log = s.log
 	s.caps.onForcedForget = s.purgeArchivedRooms
-	s.caps.onChanged = func(c ServerCapabilities) {
+	s.caps.onChanged = func(c mxmodel.ServerCapabilities) {
 		s.media.SetUploadSizeLimit(c.UploadSizeLimit)
 		if c.Loaded {
 			s.notify()

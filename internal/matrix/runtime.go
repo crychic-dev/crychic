@@ -87,11 +87,9 @@ func (s *Service) storeLocalAccount(acc *database.Account) {
 
 func (s *Service) IsGuest() bool { return s != nil && s.client.IsGuest() }
 
-const MainPaneID = "main"
-
 // SetActiveRoom updates the main pane without affecting other windows.
 func (s *Service) SetActiveRoom(roomID id.RoomID) {
-	s.SetRoomView(mxmodel.RoomView{PaneID: MainPaneID, RoomID: roomID, Visible: true, Reading: true})
+	s.SetRoomView(mxmodel.RoomView{PaneID: mxmodel.MainPaneID, RoomID: roomID, Visible: true, Reading: true})
 }
 
 func (s *Service) updateSubscriptionsLocked() {

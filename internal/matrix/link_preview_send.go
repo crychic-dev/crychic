@@ -5,36 +5,13 @@ package matrix
 
 import (
 	"context"
-	"net/url"
 
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/media"
-	"crychic/internal/matrix/mxlink"
 	"crychic/internal/mediacodec"
-	"crychic/internal/mxrich"
 )
-
-// LinkPreviewCandidate returns the link in a draft that a sent message would
-// carry a preview for.
-func LinkPreviewCandidate(draft mxrich.Draft) string {
-	for span := range draft.ProseSpans() {
-		if span.InSpoiler {
-			continue
-		}
-		if span.LinkHref != "" {
-			if u, err := url.Parse(span.LinkHref); err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != "" && !mxlink.IsPermalinkURL(u) {
-				return span.LinkHref
-			}
-			continue
-		}
-		if u := previewCandidateURL(string(event.MsgText), span.Text); u != "" {
-			return u
-		}
-	}
-	return ""
-}
 
 // LinkPreviewForSend returns the preview to bundle with a message linking
 // rawURL in roomID, or nil when there is none or previews are not allowed

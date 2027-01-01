@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"crychic/internal/hicli/database"
+	"crychic/internal/matrix/mxmodel"
 
 	"maunium.net/go/mautrix/id"
 )
@@ -144,7 +145,7 @@ func (s *Service) EnsureRoomLoaded(ctx context.Context, roomID id.RoomID) {
 		s.timeline.unload(roomID)
 		return
 	}
-	pins, havePins := s.readRoomPins(ctx, roomID, MainPaneID)
+	pins, havePins := s.readRoomPins(ctx, roomID, mxmodel.MainPaneID)
 	page, _, err := s.client.PaginateCachedToEvent(ctx, roomID, targetID, cachedRestoreTailLimit, cachedRestoreExtraBefore, cachedRestoreMaxEvents)
 	s.ingestRoomPage(roomID, page, func(st *state.Store) bool {
 		if members != nil {

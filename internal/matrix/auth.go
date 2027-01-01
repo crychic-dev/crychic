@@ -256,7 +256,7 @@ func resolveAuthCallbackCopy(copyFn func(acceptLang string) mxmodel.AuthCallback
 }
 
 // LoginBrowser performs browser-based authentication (preferring OAuth 2.0, falling back to SSO).
-func (s *Service) LoginBrowser(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser AuthBrowser) error {
+func (s *Service) LoginBrowser(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser mxmodel.AuthBrowser) error {
 	if info == nil {
 		return errors.New("missing homeserver info")
 	}
@@ -264,14 +264,14 @@ func (s *Service) LoginBrowser(ctx context.Context, info *mxmodel.LoginInfo, cop
 }
 
 // RegisterBrowser creates a new account in the browser using OAuth 2.0 with prompt=create.
-func (s *Service) RegisterBrowser(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser AuthBrowser) error {
+func (s *Service) RegisterBrowser(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser mxmodel.AuthBrowser) error {
 	if info == nil || !info.SupportsOAuthRegister {
 		return mxmodel.ErrRegisterUnsupported
 	}
 	return s.loginOAuthBrowser(ctx, info, oauth.PromptValueCreate, copyFn, browser, newSessionTarget{s})
 }
 
-func (s *Service) browserSignIn(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser AuthBrowser, target signInTarget) error {
+func (s *Service) browserSignIn(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser mxmodel.AuthBrowser, target signInTarget) error {
 	if info.SupportsOAuth {
 		return s.loginOAuthBrowser(ctx, info, "", copyFn, browser, target)
 	}
@@ -281,7 +281,7 @@ func (s *Service) browserSignIn(ctx context.Context, info *mxmodel.LoginInfo, co
 	return mxmodel.ErrAuthBrowserUnsupported
 }
 
-func (s *Service) loginOAuthBrowser(ctx context.Context, info *mxmodel.LoginInfo, prompt oauth.PromptValue, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser AuthBrowser, target signInTarget) error {
+func (s *Service) loginOAuthBrowser(ctx context.Context, info *mxmodel.LoginInfo, prompt oauth.PromptValue, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser mxmodel.AuthBrowser, target signInTarget) error {
 	redirect, err := newAuthRedirect(browser, "/callback", copyFn)
 	if err != nil {
 		return err
@@ -362,7 +362,7 @@ func (s *Service) loginOAuthBrowser(ctx context.Context, info *mxmodel.LoginInfo
 	return nil
 }
 
-func (s *Service) loginSSOBrowser(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser AuthBrowser, target signInTarget) error {
+func (s *Service) loginSSOBrowser(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser mxmodel.AuthBrowser, target signInTarget) error {
 	// SSO has no state parameter, so an unguessable path ties the redirect to this login.
 	redirect, err := newAuthRedirect(browser, "/callback/"+rand.Text(), copyFn)
 	if err != nil {

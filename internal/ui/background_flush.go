@@ -9,7 +9,7 @@ import (
 
 	"github.com/nsgo-dev/nsgo/core"
 
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 )
 
 // watchBackgroundFlush persists debounced local state whenever the app moves
@@ -31,7 +31,7 @@ func (a *App) watchBackgroundFlush(cx *core.Scope) {
 }
 
 func (a *App) flushOnBackground() {
-	if a.paneID == matrix.MainPaneID && !a.IsStartupDowngraded() && a.chatView != nil {
+	if a.paneID == mxmodel.MainPaneID && !a.IsStartupDowngraded() && a.chatView != nil {
 		a.SnapshotActiveAnchor()
 	}
 	accounts := a.accounts

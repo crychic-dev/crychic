@@ -28,13 +28,6 @@ const (
 	searchSnippetChars = 280
 )
 
-const (
-	// SearchNewest lists the newest messages first.
-	SearchNewest mxmodel.SearchOrder = iota
-	// SearchRelevance lists first the messages that fit the query best.
-	SearchRelevance
-)
-
 // SearchPage is one page of message search results. NextBatch is empty on the
 // last page.
 type SearchPage struct {
@@ -141,7 +134,7 @@ func (s *Service) SearchServer(ctx context.Context, query string, roomIDs []id.R
 		RoomIDs:    roomIDs,
 		Senders:    senders,
 		Limit:      serverSearchPageSize,
-		SortByTime: order != SearchRelevance,
+		SortByTime: order != mxmodel.SearchRelevance,
 		NextBatch:  nextBatch,
 	})
 	if err != nil {

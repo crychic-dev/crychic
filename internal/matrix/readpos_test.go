@@ -23,6 +23,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -240,7 +241,7 @@ func TestApplyReceiptsLockedHandlesPrivateReceipts(t *testing.T) {
 func TestReadPositionOwnEchoAndDecryptionKeepMainAnchor(t *testing.T) {
 	t.Parallel()
 	svc := newFocusedTestService(t, http.NotFoundHandler())
-	svc.SetScrollAnchor(paginateRoom, MainPaneID, "$m9", 14, false)
+	svc.SetScrollAnchor(paginateRoom, mxmodel.MainPaneID, "$m9", 14, false)
 	base := time.UnixMilli(1700000000000)
 	message := func(id id.EventID, sec int) *database.Event {
 		return &database.Event{
@@ -273,7 +274,7 @@ func TestReadPositionResetFlushesDebouncedViewport(t *testing.T) {
 	svc := newFocusedTestService(t, http.NotFoundHandler())
 	svc.timeline.saves.delay = time.Hour
 	for _, anchor := range []id.EventID{"$m9", ""} {
-		if !svc.SetScrollAnchor(paginateRoom, MainPaneID, anchor, 10, false) {
+		if !svc.SetScrollAnchor(paginateRoom, mxmodel.MainPaneID, anchor, 10, false) {
 			t.Fatalf("anchor %q was not changed", anchor)
 		}
 		svc.clearForSync()

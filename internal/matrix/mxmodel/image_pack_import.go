@@ -31,3 +31,8 @@ type ImagePackUploadProgress struct {
 	Sent, Total int64
 	Publishing  bool
 }
+
+const (
+	// MaxImagePackArchiveBytes includes the ZIP directory and manifest.
+	MaxImagePackArchiveBytes = ImagePackMediaLimit + (2 << 20)
+)

@@ -15,7 +15,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
 )
@@ -30,7 +30,7 @@ func TestChatViewSyncSkipsUnchangedThreadsRev(t *testing.T) {
 				s.Timelines[rid] = []*state.Message{{EventID: "$root", RoomID: rid}}
 				s.ThreadsRev[rid] = 7
 				if focused {
-					s.SetFocusedTimelineLocked(rid, matrix.MainPaneID, &state.FocusedTimeline{Messages: s.Timelines[rid]})
+					s.SetFocusedTimelineLocked(rid, mxmodel.MainPaneID, &state.FocusedTimeline{Messages: s.Timelines[rid]})
 				}
 			})
 			a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
@@ -201,7 +201,7 @@ func TestChatViewHeaderHairlineTracksScrollAndReset(t *testing.T) {
 func TestChatViewFocusedReadOnlyAdvancesToReportedRows(t *testing.T) {
 	a, st, rid, t0 := newMarkerOutsideWindowApp(t)
 	st.WithLock(func(s *state.Store) {
-		s.SetFocusedTimelineLocked(rid, matrix.MainPaneID, &state.FocusedTimeline{
+		s.SetFocusedTimelineLocked(rid, mxmodel.MainPaneID, &state.FocusedTimeline{
 			TargetEventID: "$f9",
 			Messages:      unreadTestMessages(rid, "f", t0, 0, 40),
 			HistoryStart:  state.HistoryReached,
@@ -929,7 +929,7 @@ func TestChatViewOutOfWindowAnchorUsesContextFocusAndHidesScrollbar(t *testing.T
 			})
 		}
 		st.WithLock(func(s *state.Store) {
-			s.SetFocusedTimelineLocked(roomID, matrix.MainPaneID, &state.FocusedTimeline{
+			s.SetFocusedTimelineLocked(roomID, mxmodel.MainPaneID, &state.FocusedTimeline{
 				TargetEventID: target,
 				Messages:      msgs,
 				HistoryStart:  state.HistoryReached,

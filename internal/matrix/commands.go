@@ -24,35 +24,11 @@ import (
 	"crychic/internal/state"
 )
 
-// CommandFeedbackKind identifies the localized toast shown after a slash command succeeds.
-type CommandFeedbackKind uint8
-
-const (
-	CmdFeedbackNone CommandFeedbackKind = iota
-	CmdFeedbackJoined
-	CmdFeedbackLeft
-	CmdFeedbackForgotten
-	CmdFeedbackInvited
-	CmdFeedbackKicked
-	CmdFeedbackBanned
-	CmdFeedbackUnbanned
-	CmdFeedbackMuted
-	CmdFeedbackUnmuted
-	CmdFeedbackPowerLevelSet
-	CmdFeedbackPowerLevelReset
-	CmdFeedbackTopicUpdated
-	CmdFeedbackRoomNameUpdated
-	CmdFeedbackDisplayNameUpdated
-	CmdFeedbackRoomDisplayNameUpdated
-	CmdFeedbackRoomAvatarUpdated
-	CmdFeedbackOutboundSessionReset
-)
-
 // CommandResult describes the outcome of executing a slash command.
 type CommandResult struct {
 	InviteHistory   InviteHistoryNotice
 	Handled         bool
-	FeedbackKind    CommandFeedbackKind
+	FeedbackKind    mxmodel.CommandFeedbackKind
 	FeedbackTarget  string
 	FeedbackValue   string
 	JoinedRoom      id.RoomID
@@ -258,7 +234,7 @@ func (s *Service) PrepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 			if err != nil {
 				return CommandResult{}, err
 			}
-			return CommandResult{FeedbackKind: CmdFeedbackJoined, FeedbackTarget: target, JoinedRoom: rid}, nil
+			return CommandResult{FeedbackKind: mxmodel.CmdFeedbackJoined, FeedbackTarget: target, JoinedRoom: rid}, nil
 		})
 	case "forget":
 		target := roomID
@@ -275,7 +251,7 @@ func (s *Service) PrepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 			if err := s.ForgetRoom(ctx, target); err != nil {
 				return CommandResult{}, err
 			}
-			return CommandResult{FeedbackKind: CmdFeedbackForgotten, FeedbackTarget: string(target), LeftRoom: target == roomID}, nil
+			return CommandResult{FeedbackKind: mxmodel.CmdFeedbackForgotten, FeedbackTarget: string(target), LeftRoom: target == roomID}, nil
 		})
 	case "upgraderoom":
 		if roomID == "" {
@@ -295,7 +271,7 @@ func (s *Service) PrepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 			if err := s.LeaveRoom(ctx, roomID); err != nil {
 				return CommandResult{}, err
 			}
-			return CommandResult{FeedbackKind: CmdFeedbackLeft, LeftRoom: true}, nil
+			return CommandResult{FeedbackKind: mxmodel.CmdFeedbackLeft, LeftRoom: true}, nil
 		})
 	case "invite":
 		target, _ := splitFirstArg(args)
@@ -307,21 +283,21 @@ func (s *Service) PrepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 			if err != nil {
 				return CommandResult{}, err
 			}
-			return CommandResult{FeedbackKind: CmdFeedbackInvited, InviteHistory: notice, FeedbackTarget: target}, nil
+			return CommandResult{FeedbackKind: mxmodel.CmdFeedbackInvited, InviteHistory: notice, FeedbackTarget: target}, nil
 		})
 	case "kick", "ban", "unban":
 		target, reason := splitFirstArg(args)
 		if target == "" {
 			return usage()
 		}
-		var feedback CommandFeedbackKind
+		var feedback mxmodel.CommandFeedbackKind
 		switch name {
 		case "kick":
-			feedback = CmdFeedbackKicked
+			feedback = mxmodel.CmdFeedbackKicked
 		case "ban":
-			feedback = CmdFeedbackBanned
+			feedback = mxmodel.CmdFeedbackBanned
 		case "unban":
-			feedback, reason = CmdFeedbackUnbanned, ""
+			feedback, reason = mxmodel.CmdFeedbackUnbanned, ""
 		}
 		return prepared(func(ctx context.Context) (CommandResult, error) {
 			_, err := s.setMembership(ctx, jsoncmd.SetMembershipParams{
@@ -341,7 +317,7 @@ func (s *Service) PrepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 			if err := s.MuteMember(ctx, roomID, id.UserID(target)); err != nil {
 				return CommandResult{}, err
 			}
-			return CommandResult{FeedbackKind: CmdFeedbackMuted, FeedbackTarget: target}, nil
+			return CommandResult{FeedbackKind: mxmodel.CmdFeedbackMuted, FeedbackTarget: target}, nil
 		})
 	case "unmute":
 		target, _ := splitFirstArg(args)
@@ -352,7 +328,7 @@ func (s *Service) PrepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 			if err := s.UnmuteMember(ctx, roomID, id.UserID(target)); err != nil {
 				return CommandResult{}, err
 			}
-			return CommandResult{FeedbackKind: CmdFeedbackUnmuted, FeedbackTarget: target}, nil
+			return CommandResult{FeedbackKind: mxmodel.CmdFeedbackUnmuted, FeedbackTarget: target}, nil
 		})
 	case "op":
 		target, levelStr := splitFirstArg(args)
@@ -372,7 +348,7 @@ func (s *Service) PrepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 				return CommandResult{}, err
 			}
 			return CommandResult{
-				FeedbackKind:   CmdFeedbackPowerLevelSet,
+				FeedbackKind:   mxmodel.CmdFeedbackPowerLevelSet,
 				FeedbackTarget: target,
 				FeedbackValue:  strconv.Itoa(level),
 			}, nil
@@ -386,7 +362,7 @@ func (s *Service) PrepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 			if err := s.ResetMemberPowerLevel(ctx, roomID, id.UserID(target)); err != nil {
 				return CommandResult{}, err
 			}
-			return CommandResult{FeedbackKind: CmdFeedbackPowerLevelReset, FeedbackTarget: target}, nil
+			return CommandResult{FeedbackKind: mxmodel.CmdFeedbackPowerLevelReset, FeedbackTarget: target}, nil
 		})
 	case "topic":
 		return prepared(func(ctx context.Context) (CommandResult, error) {
@@ -394,7 +370,7 @@ func (s *Service) PrepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 			if _, err := s.client.SetState(ctx, roomID, event.StateTopic, "", mxmodel.BuildTopicEventContent(mxrich.MarkdownDraft(args), packs...)); err != nil {
 				return CommandResult{}, err
 			}
-			return CommandResult{FeedbackKind: CmdFeedbackTopicUpdated}, nil
+			return CommandResult{FeedbackKind: mxmodel.CmdFeedbackTopicUpdated}, nil
 		})
 	case "roomname":
 		if args == "" {
@@ -404,7 +380,7 @@ func (s *Service) PrepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 			if _, err := s.client.SetState(ctx, roomID, event.StateRoomName, "", &event.RoomNameEventContent{Name: args}); err != nil {
 				return CommandResult{}, err
 			}
-			return CommandResult{FeedbackKind: CmdFeedbackRoomNameUpdated}, nil
+			return CommandResult{FeedbackKind: mxmodel.CmdFeedbackRoomNameUpdated}, nil
 		})
 	case "nick":
 		if args == "" {
@@ -414,7 +390,7 @@ func (s *Service) PrepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 			if err := s.SetOwnDisplayName(ctx, args); err != nil {
 				return CommandResult{}, err
 			}
-			return CommandResult{FeedbackKind: CmdFeedbackDisplayNameUpdated}, nil
+			return CommandResult{FeedbackKind: mxmodel.CmdFeedbackDisplayNameUpdated}, nil
 		})
 	case "myroomnick":
 		if roomID == "" {
@@ -427,7 +403,7 @@ func (s *Service) PrepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 			if err := s.SetOwnRoomDisplayName(ctx, roomID, args); err != nil {
 				return CommandResult{}, err
 			}
-			return CommandResult{FeedbackKind: CmdFeedbackRoomDisplayNameUpdated}, nil
+			return CommandResult{FeedbackKind: mxmodel.CmdFeedbackRoomDisplayNameUpdated}, nil
 		})
 	case "myroomavatar":
 		if roomID == "" {
@@ -446,14 +422,14 @@ func (s *Service) PrepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 			if err := s.SetOwnRoomAvatarURL(ctx, roomID, mxc); err != nil {
 				return CommandResult{}, err
 			}
-			return CommandResult{FeedbackKind: CmdFeedbackRoomAvatarUpdated}, nil
+			return CommandResult{FeedbackKind: mxmodel.CmdFeedbackRoomAvatarUpdated}, nil
 		})
 	case "discardsession":
 		return prepared(func(ctx context.Context) (CommandResult, error) {
 			if err := s.client.DiscardOutboundGroupSession(ctx, roomID); err != nil {
 				return CommandResult{}, err
 			}
-			return CommandResult{FeedbackKind: CmdFeedbackOutboundSessionReset}, nil
+			return CommandResult{FeedbackKind: mxmodel.CmdFeedbackOutboundSessionReset}, nil
 		})
 	default:
 		// Built-in commands come first: a bot command with a built-in name

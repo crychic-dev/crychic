@@ -5,3 +5,10 @@ package mxmodel
 
 // SearchOrder is the order of the messages a search finds.
 type SearchOrder int
+
+const (
+	// SearchNewest lists the newest messages first.
+	SearchNewest SearchOrder = iota
+	// SearchRelevance lists first the messages that fit the query best.
+	SearchRelevance
+)

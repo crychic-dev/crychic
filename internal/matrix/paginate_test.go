@@ -168,7 +168,7 @@ func TestPaginationSharesHistorySearchPage(t *testing.T) {
 			}
 			wg.Go(func() {
 				if anchor {
-					if !svc.LoadMessageContext(ctx, paginateRoom, MainPaneID, paginateMiddle) {
+					if !svc.LoadMessageContext(ctx, paginateRoom, mxmodel.MainPaneID, paginateMiddle) {
 						t.Error("anchor not loaded")
 					}
 				} else if err := svc.PaginateOlder(ctx, paginateRoom); err != nil {
@@ -262,7 +262,7 @@ func TestLoadMessageContextPassesUnrenderedTail(t *testing.T) {
 	hs := &unrenderedTailHomeserver{}
 	svc := newUnrenderedTailService(t, hs)
 
-	if !svc.LoadMessageContext(context.Background(), paginateRoom, MainPaneID, paginateOldest) {
+	if !svc.LoadMessageContext(context.Background(), paginateRoom, mxmodel.MainPaneID, paginateOldest) {
 		t.Fatalf("LoadMessageContext did not reach %s; /messages from tokens: %q, want %q", paginateOldest, hs.seenFroms(), []string{paginateFirstPage, paginateLastPage})
 	}
 }
@@ -503,7 +503,7 @@ func TestReloadTimelineReplacesScrambledTimeline(t *testing.T) {
 		st.TimelineRev[paginateRoom] = 1
 	})
 
-	if err := svc.ReloadTimeline(ctx, paginateRoom, MainPaneID); err != nil {
+	if err := svc.ReloadTimeline(ctx, paginateRoom, mxmodel.MainPaneID); err != nil {
 		t.Fatalf("ReloadTimeline: %v", err)
 	}
 	if len(seenFrom) != 1 || seenFrom[0] != "" {

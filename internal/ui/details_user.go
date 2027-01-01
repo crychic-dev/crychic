@@ -564,7 +564,7 @@ func (a *App) userDetailsCard(cx *core.Scope, ps profileScroll, user func() mxmo
 		if snapshot.userID != uid {
 			return ""
 		}
-		return matrix.CleanPronounsSummary(snapshot.Pronouns)
+		return mxmodel.CleanPronounsSummary(snapshot.Pronouns)
 	})
 	heroMeta := []core.Node{
 		core.Show{

@@ -17,7 +17,6 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
@@ -96,8 +95,8 @@ func TestRoomUpgradeRequiresConfirmationDialog(t *testing.T) {
 		s.Rooms[newRoom] = &state.Room{ID: newRoom, Name: "Old Room", Abbr: "OR"}
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.serverCapsFn = func() matrix.ServerCapabilities {
-		return matrix.ServerCapabilities{
+	a.serverCapsFn = func() mxmodel.ServerCapabilities {
+		return mxmodel.ServerCapabilities{
 			Loaded:             true,
 			DefaultRoomVersion: "11",
 			StableRoomVersions: []id.RoomVersion{"10", "11"},

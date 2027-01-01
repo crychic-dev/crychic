@@ -12,7 +12,6 @@ import (
 	"maunium.net/go/mautrix/event"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/state"
 
 	"crychic/internal/matrix/mxmodel"
@@ -31,7 +30,7 @@ func (a *App) composerLinkPreview(cx *core.Scope, cs *composerState) core.Show {
 	key := stablePreviewKey(cx, func() (urlPreviewKey, bool) {
 		a.observeURLPreviewPolicy()
 		rid := a.selectedRoom.Get()
-		u := matrix.LinkPreviewCandidate(cs.draft.Get())
+		u := mxmodel.LinkPreviewCandidate(cs.draft.Get())
 		if rid == "" || u == "" || u == cs.dismissedPreview.Get() || a.matrix == nil || !a.matrix.URLPreviewsAllowed(rid) {
 			return urlPreviewKey{}, false
 		}

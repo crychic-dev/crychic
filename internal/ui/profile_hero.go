@@ -143,11 +143,11 @@ func (a *App) adwProfileName(name func() string) core.Node {
 // nothing when it is empty.
 func (a *App) adwProfilePronouns(pronouns func() string) core.Node {
 	return core.Show{
-		When: func() bool { return pronouns != nil && matrix.CleanPronounsSummary(pronouns()) != "" },
+		When: func() bool { return pronouns != nil && mxmodel.CleanPronounsSummary(pronouns()) != "" },
 		Then: func(cx *core.Scope) core.Node {
 			return core.Text{
 				TestID:        "profile-pronouns",
-				ContentFunc:   func() string { return matrix.CleanPronounsSummary(pronouns()) },
+				ContentFunc:   func() string { return mxmodel.CleanPronounsSummary(pronouns()) },
 				Selectable:    core.SelectableOn,
 				MaxLines:      1,
 				EllipsizeMode: core.EllipsizeTail,

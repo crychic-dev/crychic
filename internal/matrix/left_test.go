@@ -76,10 +76,10 @@ func TestLeaveAndForgetRoomFailureKeepsHistory(t *testing.T) {
 			t.Errorf("history not isolated: timeline=%d joined=%v", len(st.Timelines[rid]), st.Rooms[rid] != nil)
 		}
 	})
-	if rows, err := searchEventRowIDs(ctx, svc.sqlDB, "searchable", nil, "", SearchNewest, 10, 0); err != nil || len(rows) != 0 {
+	if rows, err := searchEventRowIDs(ctx, svc.sqlDB, "searchable", nil, "", mxmodel.SearchNewest, 10, 0); err != nil || len(rows) != 0 {
 		t.Fatalf("global search included left room: %v %v", rows, err)
 	}
-	if rows, err := searchEventRowIDs(ctx, svc.sqlDB, "searchable", []id.RoomID{rid}, "", SearchNewest, 10, 0); err != nil || len(rows) != 1 || rows[0] != row {
+	if rows, err := searchEventRowIDs(ctx, svc.sqlDB, "searchable", []id.RoomID{rid}, "", mxmodel.SearchNewest, 10, 0); err != nil || len(rows) != 1 || rows[0] != row {
 		t.Fatalf("room history missing: %v %v", rows, err)
 	}
 }
@@ -116,8 +116,8 @@ func TestLeaveAndForget(t *testing.T) {
 			t.Fatal("wrong leave behavior")
 		}
 		if !forced {
-			result, err := svc.ExecuteSlashCommand(ctx, "!other:x", MainPaneID, "/forget !room:x", mxmodel.Relation{})
-			if err != nil || result.FeedbackKind != CmdFeedbackForgotten || result.LeftRoom || forget.Load() != 1 {
+			result, err := svc.ExecuteSlashCommand(ctx, "!other:x", mxmodel.MainPaneID, "/forget !room:x", mxmodel.Relation{})
+			if err != nil || result.FeedbackKind != mxmodel.CmdFeedbackForgotten || result.LeftRoom || forget.Load() != 1 {
 				t.Fatalf("forget: %+v %v (%d calls)", result, err, forget.Load())
 			}
 		}

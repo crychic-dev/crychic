@@ -10,6 +10,7 @@ import (
 
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -96,7 +97,7 @@ func (s *Service) prefetchURLPreviews(jobs []linkPreviewJob) {
 			ok = s.URLPreviewsAllowed(j.room)
 			allowed[j.room] = ok
 		}
-		if !ok || Cautions(j.formatted)&CautionDisguisedLink != 0 {
+		if !ok || mxmodel.Cautions(j.formatted)&mxmodel.CautionDisguisedLink != 0 {
 			continue
 		}
 		if _, cached := s.linkPreviews.get(j.url); !cached {

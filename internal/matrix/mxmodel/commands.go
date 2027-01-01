@@ -61,3 +61,27 @@ func ParseSlashCommand(text string) (name, args string, isCommand bool) {
 	}
 	return strings.ToLower(rest), "", true
 }
+
+// CommandFeedbackKind identifies the localized toast shown after a slash command succeeds.
+type CommandFeedbackKind uint8
+
+const (
+	CmdFeedbackNone CommandFeedbackKind = iota
+	CmdFeedbackJoined
+	CmdFeedbackLeft
+	CmdFeedbackForgotten
+	CmdFeedbackInvited
+	CmdFeedbackKicked
+	CmdFeedbackBanned
+	CmdFeedbackUnbanned
+	CmdFeedbackMuted
+	CmdFeedbackUnmuted
+	CmdFeedbackPowerLevelSet
+	CmdFeedbackPowerLevelReset
+	CmdFeedbackTopicUpdated
+	CmdFeedbackRoomNameUpdated
+	CmdFeedbackDisplayNameUpdated
+	CmdFeedbackRoomDisplayNameUpdated
+	CmdFeedbackRoomAvatarUpdated
+	CmdFeedbackOutboundSessionReset
+)

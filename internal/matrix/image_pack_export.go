@@ -31,7 +31,6 @@ import (
 
 const (
 	imagePackManifestPath = "pack.json"
-	imagePackMediaLimit   = 64 << 20
 	imagePackFileLimit    = 1024
 	// imagePackTransferConcurrency bounds how many images of one pack
 	// upload or download at once: enough to hide round trips, few enough
@@ -269,7 +268,7 @@ func fetchImagePackMedia(ctx context.Context, sources []imagePackMediaSource, fe
 			}
 			mu.Lock()
 			defer mu.Unlock()
-			if total += int64(len(image)); total > imagePackMediaLimit {
+			if total += int64(len(image)); total > mxmodel.ImagePackMediaLimit {
 				return mxmodel.ErrImagePackTooLarge
 			}
 			images[idx], mimeTypes[idx] = image, mimeType

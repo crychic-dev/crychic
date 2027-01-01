@@ -12,3 +12,7 @@ var (
 	ErrImagePackInvalid  = errors.New("invalid image pack")
 	ErrImagePackTooLarge = errors.New("image pack is too large")
 )
+
+const (
+	ImagePackMediaLimit = 64 << 20
+)

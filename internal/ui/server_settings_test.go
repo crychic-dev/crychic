@@ -65,7 +65,7 @@ func TestServerSettingsShowsDetails(t *testing.T) {
 			},
 			Auth: &matrix.ServerAuth{OAuth: true, Password: true, AccountManagementURL: "https://auth.example.org/account"},
 			Support: &matrix.ServerSupport{
-				Contacts:    []matrix.ServerContact{{MatrixID: "@admin:example.org", Role: matrix.ServerContactRoleAdmin}, {Email: "abuse@example.org", Role: "org.example.abuse"}},
+				Contacts:    []matrix.ServerContact{{MatrixID: "@admin:example.org", Role: mxmodel.ServerContactRoleAdmin}, {Email: "abuse@example.org", Role: "org.example.abuse"}},
 				SupportPage: "https://example.org/help",
 			},
 			Endpoints: []matrix.ServerEndpoint{

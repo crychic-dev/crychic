@@ -285,7 +285,7 @@ func TestInviteBlockedErrorMapping(t *testing.T) {
 	}
 
 	// 3. /invite slash command
-	if _, err := svc.ExecuteSlashCommand(ctx, "!room:example.org", MainPaneID, "/invite @bob:example.org", mxmodel.Relation{}); !errors.Is(err, mxmodel.ErrInviteBlocked) {
+	if _, err := svc.ExecuteSlashCommand(ctx, "!room:example.org", mxmodel.MainPaneID, "/invite @bob:example.org", mxmodel.Relation{}); !errors.Is(err, mxmodel.ErrInviteBlocked) {
 		t.Fatalf("/invite err = %v, want ErrInviteBlocked", err)
 	}
 

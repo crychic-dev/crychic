@@ -102,8 +102,8 @@ func TestAccountSettingsPronounsCapabilitiesAndEditFlow(t *testing.T) {
 	t.Run("hidden when capability disabled", func(t *testing.T) {
 		st := loggedInStoreForI18nTest()
 		a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-		a.serverCapsFn = func() matrix.ServerCapabilities {
-			return matrix.ServerCapabilities{Loaded: true, CanSetDisplayName: true, CanSetAvatar: true, CanSetPronouns: false}
+		a.serverCapsFn = func() mxmodel.ServerCapabilities {
+			return mxmodel.ServerCapabilities{Loaded: true, CanSetDisplayName: true, CanSetAvatar: true, CanSetPronouns: false}
 		}
 		app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680), nsgotest.Environment(core.Environment{Locale: "en-US"}))
 		a.openSettingsTab("profile")
@@ -117,8 +117,8 @@ func TestAccountSettingsPronounsCapabilitiesAndEditFlow(t *testing.T) {
 		st := loggedInStoreForI18nTest()
 		st.WithLock(func(s *state.Store) { s.Account.Pronouns = "they/them" })
 		a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-		a.serverCapsFn = func() matrix.ServerCapabilities {
-			return matrix.ServerCapabilities{Loaded: true, CanSetDisplayName: true, CanSetAvatar: true, CanSetPronouns: false}
+		a.serverCapsFn = func() mxmodel.ServerCapabilities {
+			return mxmodel.ServerCapabilities{Loaded: true, CanSetDisplayName: true, CanSetAvatar: true, CanSetPronouns: false}
 		}
 		app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680), nsgotest.Environment(core.Environment{Locale: "en-US"}))
 		a.openSettingsTab("profile")
@@ -133,8 +133,8 @@ func TestAccountSettingsPronounsCapabilitiesAndEditFlow(t *testing.T) {
 	t.Run("editable flow", func(t *testing.T) {
 		st := loggedInStoreForI18nTest()
 		a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-		a.serverCapsFn = func() matrix.ServerCapabilities {
-			return matrix.ServerCapabilities{Loaded: true, CanSetDisplayName: true, CanSetAvatar: true, CanSetPronouns: true}
+		a.serverCapsFn = func() mxmodel.ServerCapabilities {
+			return mxmodel.ServerCapabilities{Loaded: true, CanSetDisplayName: true, CanSetAvatar: true, CanSetPronouns: true}
 		}
 
 		var mu sync.Mutex
@@ -230,8 +230,8 @@ func TestAccountSettingsPronounsCapabilitiesAndEditFlow(t *testing.T) {
 		st := loggedInStoreForI18nTest()
 		st.WithLock(func(s *state.Store) { s.Account.Pronouns = "he/him" })
 		a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-		a.serverCapsFn = func() matrix.ServerCapabilities {
-			return matrix.ServerCapabilities{Loaded: true, CanSetDisplayName: true, CanSetAvatar: true, CanSetPronouns: true}
+		a.serverCapsFn = func() mxmodel.ServerCapabilities {
+			return mxmodel.ServerCapabilities{Loaded: true, CanSetDisplayName: true, CanSetAvatar: true, CanSetPronouns: true}
 		}
 		doneCh := make(chan string, 1)
 		a.setOwnPronounsFn = func(_ context.Context, summary string) error {

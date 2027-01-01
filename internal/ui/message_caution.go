@@ -12,7 +12,6 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/theme"
@@ -44,7 +43,7 @@ func messageCautions(m *state.Message) mxmodel.Caution {
 	defer cautionCache.Unlock()
 	c, ok := cautionCache.byBody[m.FormattedBody]
 	if !ok {
-		c = matrix.Cautions(m.FormattedBody)
+		c = mxmodel.Cautions(m.FormattedBody)
 		if len(cautionCache.byBody) >= cautionCacheMax {
 			clear(cautionCache.byBody)
 		}
@@ -120,9 +119,9 @@ func (a *App) messageCautionsNode(cx *core.Scope, msgAt func() *state.Message) c
 			return core.Style{Margin: core.Edges{Bottom: kit.Pt(cx, cautionGap)}}
 		},
 		Children: []core.Node{
-			line(matrix.CautionDisguisedLink, func() string { return locales.For(cx).MsgCautionDisguisedLink() }),
-			line(matrix.CautionFakeMention, func() string { return locales.For(cx).MsgCautionFakeMention() }),
-			line(matrix.CautionExternalImage, func() string { return locales.For(cx).MsgCautionExternalImage() }),
+			line(mxmodel.CautionDisguisedLink, func() string { return locales.For(cx).MsgCautionDisguisedLink() }),
+			line(mxmodel.CautionFakeMention, func() string { return locales.For(cx).MsgCautionFakeMention() }),
+			line(mxmodel.CautionExternalImage, func() string { return locales.For(cx).MsgCautionExternalImage() }),
 		},
 	}
 }

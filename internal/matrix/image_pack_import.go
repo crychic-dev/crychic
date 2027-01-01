@@ -34,8 +34,6 @@ import (
 
 const (
 	maxImagePackManifestBytes = 256 << 10
-	// MaxImagePackArchiveBytes includes the ZIP directory and manifest.
-	MaxImagePackArchiveBytes = imagePackMediaLimit + (2 << 20)
 	// Reserve space in the 64 KiB event limit for server-generated fields.
 	maxImagePackContentBytes = 60 << 10
 )
@@ -274,7 +272,7 @@ func readImagePackZIP(ctx context.Context, filename string) (*ImagePackImport, m
 	if !st.Mode().IsRegular() {
 		return nil, nil, mxmodel.ErrImagePackInvalid
 	}
-	if st.Size() > MaxImagePackArchiveBytes {
+	if st.Size() > mxmodel.MaxImagePackArchiveBytes {
 		return nil, nil, mxmodel.ErrImagePackTooLarge
 	}
 	reader, err := zip.NewReader(file, st.Size())
@@ -384,7 +382,7 @@ func readImagePackZIP(ctx context.Context, filename string) (*ImagePackImport, m
 			return nil, nil, err
 		}
 		mediaBytes += int64(len(blob))
-		if mediaBytes > imagePackMediaLimit {
+		if mediaBytes > mxmodel.ImagePackMediaLimit {
 			return nil, nil, mxmodel.ErrImagePackTooLarge
 		}
 		contentType := mediacodec.SniffMIME(blob)

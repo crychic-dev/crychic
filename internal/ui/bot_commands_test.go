@@ -16,6 +16,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/roomstate"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
@@ -44,11 +45,11 @@ func TestBotCommandUsage(t *testing.T) {
 func TestBotCommandErrors(t *testing.T) {
 	ban := testBanCommand("@bot:example.org")
 	en, zh := locales.In("en"), locales.In("zh-Hans")
-	argsErr := &matrix.BotCommandError{Kind: matrix.BotCmdErrArgs, Command: ban, Err: errors.New("failed to parse target_room")}
+	argsErr := &matrix.BotCommandError{Kind: mxmodel.BotCmdErrArgs, Command: ban, Err: errors.New("failed to parse target_room")}
 	if got := format.MatrixError(en, argsErr); got != "Usage: /ban@bot:example.org [--apply_to_policy] [--reason={reason}] {target_room} <{target_users…}>" {
 		t.Fatalf("en args err = %q", got)
 	}
-	ambiguous := &matrix.BotCommandError{Kind: matrix.BotCmdErrAmbiguous, Command: ban, Bots: []id.UserID{"@bot:example.org", "@other:example.org"}}
+	ambiguous := &matrix.BotCommandError{Kind: mxmodel.BotCmdErrAmbiguous, Command: ban, Bots: []id.UserID{"@bot:example.org", "@other:example.org"}}
 	if got := format.MatrixError(en, ambiguous); got != "Several bots offer /ban. Name one, as in /ban@bot:example.org" {
 		t.Fatalf("en ambiguous err = %q", got)
 	}
@@ -156,7 +157,7 @@ func TestBotCommandSuggestions(t *testing.T) {
 func TestLocalGomuksCommandsInAutocompleteAndErrors(t *testing.T) {
 	en := locales.In("en")
 	for _, cmd := range matrix.GomuksCommands() {
-		msg := format.MatrixError(en, &matrix.BotCommandError{Kind: matrix.BotCmdErrArgs, Command: cmd, Err: errors.New("bad args")})
+		msg := format.MatrixError(en, &matrix.BotCommandError{Kind: mxmodel.BotCmdErrArgs, Command: cmd, Err: errors.New("bad args")})
 		for _, text := range []string{botCommandInsert(cmd, false), msg} {
 			if strings.Contains(text, string(cmd.Bot)) {
 				t.Fatalf("local command %q exposes its internal sender: %q", cmd.Command, text)

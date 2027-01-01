@@ -4,6 +4,7 @@
 package matrix
 
 import (
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/roomstate"
 	"fmt"
 	"slices"
@@ -13,25 +14,11 @@ import (
 	"maunium.net/go/mautrix/id"
 )
 
-// BotCommandErrorKind identifies why a slash command typed for a bot was not
-// sent.
-type BotCommandErrorKind uint8
-
-const (
-	// BotCmdErrArgs means the arguments do not fit the command description.
-	BotCmdErrArgs BotCommandErrorKind = iota + 1
-	// BotCmdErrAmbiguous means several bots describe the command, so it
-	// must name one, as in /command@bot:example.org.
-	BotCmdErrAmbiguous
-	// BotCmdErrAmbiguousAliases means one bot advertises a shared alias.
-	BotCmdErrAmbiguousAliases
-)
-
 // BotCommandError reports a slash command that matched a bot command but
 // could not be sent. Command is the matched command, or the first of the
 // ambiguous ones.
 type BotCommandError struct {
-	Kind    BotCommandErrorKind
+	Kind    mxmodel.BotCommandErrorKind
 	Command roomstate.BotCommand
 	Bots    []id.UserID
 	Err     error
@@ -39,9 +26,9 @@ type BotCommandError struct {
 
 func (e *BotCommandError) Error() string {
 	switch e.Kind {
-	case BotCmdErrAmbiguous:
+	case mxmodel.BotCmdErrAmbiguous:
 		return fmt.Sprintf("several bots offer /%s: %v", e.Command.Command, e.Bots)
-	case BotCmdErrAmbiguousAliases:
+	case mxmodel.BotCmdErrAmbiguousAliases:
 		return fmt.Sprintf("several commands of %s share an alias for /%s", e.Command.Bot, e.Command.Command)
 	default:
 		return fmt.Sprintf("invalid arguments for /%s: %v", e.Command.Command, e.Err)
@@ -103,16 +90,16 @@ func resolveBotCommand(cmds []roomstate.BotCommand, input string, explicitOnly b
 				bots = append(bots, cmd.Bot)
 			}
 		}
-		kind := BotCmdErrAmbiguous
+		kind := mxmodel.BotCmdErrAmbiguous
 		if len(bots) == 1 {
-			kind = BotCmdErrAmbiguousAliases
+			kind = mxmodel.BotCmdErrAmbiguousAliases
 		}
 		return nil, &BotCommandError{Kind: kind, Command: matches[0], Bots: bots}
 	}
 	cmd := matches[0]
 	normalized, err := normalizeBotArguments(cmd, arguments)
 	if err != nil {
-		return nil, &BotCommandError{Kind: BotCmdErrArgs, Command: cmd, Err: err}
+		return nil, &BotCommandError{Kind: mxmodel.BotCmdErrArgs, Command: cmd, Err: err}
 	}
 	var args []byte
 	if cmd.IsBuiltin() {
@@ -121,7 +108,7 @@ func resolveBotCommand(cmds []roomstate.BotCommand, input string, explicitOnly b
 		args, err = cmd.ParseArguments(normalized)
 	}
 	if err != nil {
-		return nil, &BotCommandError{Kind: BotCmdErrArgs, Command: cmd, Err: err}
+		return nil, &BotCommandError{Kind: mxmodel.BotCmdErrArgs, Command: cmd, Err: err}
 	}
 	return &event.MessageEventContent{
 		MsgType: event.MsgText, Body: input, Mentions: &event.Mentions{UserIDs: []id.UserID{cmd.Bot}},

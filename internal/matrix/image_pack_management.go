@@ -15,11 +15,6 @@ import (
 	"crychic/internal/matrix/mxmodel"
 )
 
-const (
-	ImagePackUsageSticker  = "sticker"
-	ImagePackUsageEmoticon = "emoticon"
-)
-
 // exportableImagePackShortcode accepts the shortcodes of packs that predate
 // the grammar, so they can still be backed up: any but those that break
 // :shortcode: parsing or HTML attributes.
@@ -46,7 +41,7 @@ func exportableImagePackShortcode(shortcode string) bool {
 func normalizeImagePackUsages(usages []string) []string {
 	var out []string
 	for _, u := range usages {
-		if u != ImagePackUsageSticker && u != ImagePackUsageEmoticon {
+		if u != mxmodel.ImagePackUsageSticker && u != mxmodel.ImagePackUsageEmoticon {
 			continue
 		}
 		if !slices.Contains(out, u) {
@@ -54,7 +49,7 @@ func normalizeImagePackUsages(usages []string) []string {
 		}
 	}
 	if len(out) == 0 {
-		return []string{ImagePackUsageEmoticon}
+		return []string{mxmodel.ImagePackUsageEmoticon}
 	}
 	return out
 }

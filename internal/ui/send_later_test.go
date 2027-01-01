@@ -15,7 +15,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
@@ -106,8 +105,8 @@ type scheduleCall struct {
 func TestSendLaterSchedulesDraft(t *testing.T) {
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	support := mxmodel.DelayedSupport{}
-	a.serverCapsFn = func() matrix.ServerCapabilities {
-		return matrix.ServerCapabilities{Loaded: true, DelayedEvents: support}
+	a.serverCapsFn = func() mxmodel.ServerCapabilities {
+		return mxmodel.ServerCapabilities{Loaded: true, DelayedEvents: support}
 	}
 	calls := make(chan scheduleCall, 2)
 	results := make(chan error, 2)
@@ -167,8 +166,8 @@ func TestSendLaterSchedulesDraft(t *testing.T) {
 
 func TestSendLaterCentersCalendar(t *testing.T) {
 	a, app := newMutualRoomsUITestApp(t, "en-US")
-	a.serverCapsFn = func() matrix.ServerCapabilities {
-		return matrix.ServerCapabilities{Loaded: true, DelayedEvents: mxmodel.DelayedSupport{API: mxmodel.DelayedStable}}
+	a.serverCapsFn = func() mxmodel.ServerCapabilities {
+		return mxmodel.ServerCapabilities{Loaded: true, DelayedEvents: mxmodel.DelayedSupport{API: mxmodel.DelayedStable}}
 	}
 	app.Clock.SetWallTime(jumpDateWallTime)
 	a.composer.setText("later")
@@ -186,8 +185,8 @@ func TestSendLaterCentersCalendar(t *testing.T) {
 
 func TestCanSendLater(t *testing.T) {
 	a, app := newMutualRoomsUITestApp(t, "en-US")
-	a.serverCapsFn = func() matrix.ServerCapabilities {
-		return matrix.ServerCapabilities{Loaded: true, DelayedEvents: mxmodel.DelayedSupport{API: mxmodel.DelayedStable, MaxScheduled: 1}}
+	a.serverCapsFn = func() mxmodel.ServerCapabilities {
+		return mxmodel.ServerCapabilities{Loaded: true, DelayedEvents: mxmodel.DelayedSupport{API: mxmodel.DelayedStable, MaxScheduled: 1}}
 	}
 	tests := []struct {
 		text    string

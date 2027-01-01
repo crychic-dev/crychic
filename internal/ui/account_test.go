@@ -13,7 +13,6 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
@@ -28,8 +27,8 @@ func newAccountTestApp(t *testing.T, setup ...func(*App)) (*App, *nsgotest.App) 
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.accountManagementFn = func(context.Context) (*mxmodel.AccountManagement, error) { return nil, nil }
-	a.serverCapsFn = func() matrix.ServerCapabilities {
-		return matrix.ServerCapabilities{Loaded: true, CanChangePassword: true, CanChangeThreePIDs: true}
+	a.serverCapsFn = func() mxmodel.ServerCapabilities {
+		return mxmodel.ServerCapabilities{Loaded: true, CanChangePassword: true, CanChangeThreePIDs: true}
 	}
 	for _, fn := range setup {
 		fn(a)
@@ -174,7 +173,7 @@ func TestAccountChangePasswordEditRestartsAuth(t *testing.T) {
 
 func TestAccountChangePasswordDisabledByServer(t *testing.T) {
 	_, app := newAccountTestApp(t, func(a *App) {
-		a.serverCapsFn = func() matrix.ServerCapabilities { return matrix.ServerCapabilities{Loaded: true} }
+		a.serverCapsFn = func() mxmodel.ServerCapabilities { return mxmodel.ServerCapabilities{Loaded: true} }
 	})
 	if app.Exists("id:account-change-password") {
 		t.Fatal("password changes should be hidden when the server disables them")

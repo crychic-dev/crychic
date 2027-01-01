@@ -14,11 +14,9 @@ import (
 )
 
 const (
-	AccountManagementActionProfile           = oauth.AccountManagementActionProfile
-	AccountManagementActionAccountDeactivate = oauth.AccountManagementActionAccountDeactivate
-	AccountManagementActionDeviceList        = oauth.AccountManagementActionDeviceList
-	AccountManagementActionDeviceDelete      = oauth.AccountManagementActionDeviceDelete
-	AccountManagementActionDeviceView        = oauth.AccountManagementActionDeviceView
+	AccountManagementActionDeviceList   = oauth.AccountManagementActionDeviceList
+	AccountManagementActionDeviceDelete = oauth.AccountManagementActionDeviceDelete
+	AccountManagementActionDeviceView   = oauth.AccountManagementActionDeviceView
 )
 
 // AccountManagement returns the server's account management page, or nil

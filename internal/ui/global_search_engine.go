@@ -64,10 +64,10 @@ func (a *App) newPaletteSearch(cx *core.Scope, clearCommandPrefix, openDirectory
 
 	// The order of the messages found starts as newest first each time the
 	// palette opens.
-	msgOrder := core.NewSignal(cx, matrix.SearchNewest)
+	msgOrder := core.NewSignal(cx, mxmodel.SearchNewest)
 	cx.Effect(func() {
 		if !open.Get() {
-			cx.Untrack(func() { msgOrder.Set(matrix.SearchNewest) })
+			cx.Untrack(func() { msgOrder.Set(mxmodel.SearchNewest) })
 		}
 	})
 	messages := a.newMessageSearch(cx, plan.Get, scope.Get, msgOrder.Get)

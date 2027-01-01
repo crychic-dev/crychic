@@ -7,7 +7,6 @@ import (
 	"context"
 	"encoding/json/v2"
 	"slices"
-	"strconv"
 	"sync"
 	"time"
 
@@ -23,60 +22,8 @@ import (
 
 const serverCapabilitiesTimeout = 30 * time.Second
 
-// ServerCapabilities summarizes what the homeserver lets this account do,
-// from /capabilities and the media /config endpoint.
-type ServerCapabilities struct {
-	ForgetForcedUponLeave bool
-	Loaded                bool
-	CanSetDisplayName     bool
-	CanSetAvatar          bool
-	CanSetTimeZone        bool
-	CanSetBio             bool
-	CanSetBanner          bool
-	CanSetPronouns        bool
-	// CanChangePassword is m.change_password, which defaults to true.
-	CanChangePassword bool
-	// CanChangeThreePIDs is m.3pid_changes, which defaults to true.
-	CanChangeThreePIDs bool
-	// CanGetLoginToken is m.get_login_token: the account may create tokens
-	// that sign another device in. Unlike the other booleans it defaults to
-	// false, as the spec says clients assume it is off when not listed.
-	CanGetLoginToken bool
-	// DefaultRoomVersion is empty when the server does not advertise
-	// m.room_versions. The spec fallback ("1" as the only stable version)
-	// would turn every upgrade offer into a downgrade, so none is offered.
-	DefaultRoomVersion id.RoomVersion
-	StableRoomVersions []id.RoomVersion
-	// UploadSizeLimit is the server's m.upload.size in bytes, or 0 when unknown.
-	UploadSizeLimit int64
-	// PreviewURLEnabled is MSC4452's m.preview_url; servers that do not
-	// advertise it are assumed to serve previews.
-	PreviewURLEnabled bool
-	// DelayedEvents is MSC4140 support for sending events later.
-	DelayedEvents mxmodel.DelayedSupport
-}
-
-func defaultServerCapabilities() ServerCapabilities {
-	return ServerCapabilities{CanSetDisplayName: true, CanSetAvatar: true, CanChangePassword: true, CanChangeThreePIDs: true, PreviewURLEnabled: true}
-}
-
-// RoomUpgradeTarget returns the room version to offer when upgrading a room
-// currently at version current, following the m.room_versions rules.
-func (c ServerCapabilities) RoomUpgradeTarget(current string) (id.RoomVersion, bool) {
-	if current == "" {
-		current = "1"
-	}
-	def := c.DefaultRoomVersion
-	if def == "" || string(def) == current {
-		return "", false
-	}
-	if !slices.Contains(c.StableRoomVersions, id.RoomVersion(current)) {
-		return def, true
-	}
-	// A stable room is only offered the default when it is a newer numbered version.
-	cur, curErr := strconv.Atoi(current)
-	next, nextErr := strconv.Atoi(string(def))
-	return def, curErr == nil && nextErr == nil && next > cur
+func defaultServerCapabilities() mxmodel.ServerCapabilities {
+	return mxmodel.ServerCapabilities{CanSetDisplayName: true, CanSetAvatar: true, CanChangePassword: true, CanChangeThreePIDs: true, PreviewURLEnabled: true}
 }
 
 type capProfileFields struct {
@@ -95,7 +42,7 @@ func (p *capProfileFields) canSet(field string) bool {
 	return !slices.Contains(p.Disallowed, field)
 }
 
-func parseServerCapabilities(caps *mautrix.RespCapabilities, media *mautrix.RespMediaConfig, versions *mautrix.RespVersions) ServerCapabilities {
+func parseServerCapabilities(caps *mautrix.RespCapabilities, media *mautrix.RespMediaConfig, versions *mautrix.RespVersions) mxmodel.ServerCapabilities {
 	out := defaultServerCapabilities()
 	out.Loaded = true
 	if media != nil && media.UploadSize > 0 {
@@ -174,11 +121,11 @@ func parseProfileFields(raw any) (capProfileFields, bool) {
 
 // ServerCapabilities returns the homeserver capabilities for the current
 // account, or permissive defaults before they have been fetched.
-func (s *Service) ServerCapabilities() ServerCapabilities { return s.caps.Get() }
+func (s *Service) ServerCapabilities() mxmodel.ServerCapabilities { return s.caps.Get() }
 
 type capabilities struct {
 	mu             sync.Mutex
-	value          ServerCapabilities
+	value          mxmodel.ServerCapabilities
 	stopped        bool
 	fetching       bool
 	cancel         context.CancelFunc
@@ -186,10 +133,10 @@ type capabilities struct {
 	client         func() *hicli.HiClient
 	log            zerolog.Logger
 	onForcedForget func(context.Context)
-	onChanged      func(ServerCapabilities)
+	onChanged      func(mxmodel.ServerCapabilities)
 }
 
-func (s *capabilities) Get() ServerCapabilities {
+func (s *capabilities) Get() mxmodel.ServerCapabilities {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.value

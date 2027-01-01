@@ -67,3 +67,8 @@ func (m *AccountManagement) DeviceURL(deviceID id.DeviceID) string {
 	}
 	return m.URL(oauth.AccountManagementActionDeviceView, params)
 }
+
+const (
+	AccountManagementActionProfile           = oauth.AccountManagementActionProfile
+	AccountManagementActionAccountDeactivate = oauth.AccountManagementActionAccountDeactivate
+)

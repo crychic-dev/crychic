@@ -145,11 +145,6 @@ type ServerContact struct {
 	Role string
 }
 
-const (
-	ServerContactRoleAdmin    = "m.role.admin"
-	ServerContactRoleSecurity = "m.role.security"
-)
-
 // serverInfoEndpoints reaches the endpoints addressed by server name rather
 // than homeserver URL, so tests can point them at a local server.
 type serverInfoEndpoints struct {
@@ -614,7 +609,7 @@ func serverVersionsFrom(resp *mautrix.RespVersions) *ServerVersions {
 	return out
 }
 
-func serverCapabilityInfoFrom(caps *mautrix.RespCapabilities, parsed ServerCapabilities) *mxmodel.ServerCapabilityInfo {
+func serverCapabilityInfoFrom(caps *mautrix.RespCapabilities, parsed mxmodel.ServerCapabilities) *mxmodel.ServerCapabilityInfo {
 	var c mautrix.Capabilities
 	if caps != nil && caps.Capabilities != nil {
 		c = *caps.Capabilities

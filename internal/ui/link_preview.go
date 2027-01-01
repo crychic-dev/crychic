@@ -15,9 +15,9 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
@@ -45,7 +45,7 @@ func linkPreviewOf(m *state.Message) *state.LinkPreview {
 // site a disguised link names, or for the one it opens, would lend the
 // disguise a look of trust.
 func hidesLinkPreview(m *state.Message) bool {
-	return messageCautions(m)&matrix.CautionDisguisedLink != 0
+	return messageCautions(m)&mxmodel.CautionDisguisedLink != 0
 }
 
 func linkPreviewHost(p *state.LinkPreview) string {

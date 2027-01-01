@@ -7,7 +7,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/uiprof"
 )
@@ -54,7 +54,7 @@ func unreadDividerLocked(st *state.Store, rid id.RoomID, paneID string) chatUnre
 
 func (v *chatView) readStateLocked(st *state.Store, room id.RoomID) chatReadState {
 	read := chatReadStateLocked(st, room, v.host.chatPaneID())
-	if v.host.chatPaneID() != matrix.MainPaneID {
+	if v.host.chatPaneID() != mxmodel.MainPaneID {
 		anchor := v.host.chatAnchor(room)
 		read.pos.ScrollAnchorID, read.pos.ScrollAnchorOffset = anchor.event, anchor.offset
 		read.hasPos = read.pos.EventID != "" || anchor.event != ""

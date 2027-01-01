@@ -162,7 +162,7 @@ func (a *App) initChatPane(cx *core.Scope, accountID string, initialSpace, initi
 // mountChatPane binds a sibling to a session, even when its account isn't
 // selected in the main window. The caller owns cx and the enclosing layout.
 func (a *App) mountChatPane(cx *core.Scope, w *WindowController, paneID string, sess *matrix.AccountSession, room id.RoomID) *ChatPane {
-	if paneID == "" || paneID == matrix.MainPaneID || a.panes[paneID] != nil || sess == nil || sess.Store == nil {
+	if paneID == "" || paneID == mxmodel.MainPaneID || a.panes[paneID] != nil || sess == nil || sess.Store == nil {
 		panic("invalid chat pane binding")
 	}
 	b := &App{
@@ -245,7 +245,7 @@ func (p *ChatPane) mountPane(cx *core.Scope) {
 
 func (a *App) refreshPanes(accountID string) {
 	for _, p := range a.panes {
-		if p.paneID == matrix.MainPaneID {
+		if p.paneID == mxmodel.MainPaneID {
 			continue
 		}
 		b := p.ui
@@ -300,7 +300,7 @@ func (a *App) refreshPanes(accountID string) {
 
 func (p *ChatPane) chatAnchor(room id.RoomID) paneAnchor { return p.anchors[room] }
 func (p *ChatPane) chatSetAnchor(room id.RoomID, next paneAnchor, immediate bool) bool {
-	if p.paneID == matrix.MainPaneID {
+	if p.paneID == mxmodel.MainPaneID {
 		return p.chatLocalMatrix().SetScrollAnchor(room, p.paneID, next.event, next.offset, immediate)
 	}
 	if next == p.anchors[room] {

@@ -129,12 +129,12 @@ func (a *App) detectSystemTimeZone() string {
 	return mxmodel.DetectSystemTimeZone()
 }
 
-func (a *App) serverCapabilities() matrix.ServerCapabilities {
+func (a *App) serverCapabilities() mxmodel.ServerCapabilities {
 	if a.serverCapsFn != nil {
 		return a.serverCapsFn()
 	}
 	if a.matrix == nil {
-		return matrix.ServerCapabilities{}
+		return mxmodel.ServerCapabilities{}
 	}
 	return a.matrix.ServerCapabilities()
 }
@@ -172,7 +172,7 @@ func NewApp(dirs config.Dirs, prefsStore *config.PrefsStore, store *state.Store)
 	a.onSelectSpace = a.selectSpace
 	a.onSelectRoom = a.selectRoom
 	a.onSelectInvite = a.selectInvite
-	a.bindChatPane(matrix.MainPaneID)
+	a.bindChatPane(mxmodel.MainPaneID)
 	return a
 }
 

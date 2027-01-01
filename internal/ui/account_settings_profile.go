@@ -107,7 +107,7 @@ func (s *settingsProfile) accountSnapshot() state.AccountState {
 	})
 }
 
-func (s *settingsProfile) serverCaps() matrix.ServerCapabilities {
+func (s *settingsProfile) serverCaps() mxmodel.ServerCapabilities {
 	s.app.observeService()
 	caps := s.app.serverCapabilities()
 	if s.app.isGuestAccount() {
@@ -155,7 +155,7 @@ func (s *settingsProfile) ownBioDraft() mxrich.Draft {
 }
 
 func (s *settingsProfile) ownPronouns() string {
-	return matrix.CleanPronounsSummary(s.accountSnapshot().Pronouns)
+	return mxmodel.CleanPronounsSummary(s.accountSnapshot().Pronouns)
 }
 
 func (s *settingsProfile) syncProfileInputs() {
@@ -168,7 +168,7 @@ func (s *settingsProfile) syncProfileInputs() {
 			tz = st.Account.TimeZone
 		}
 		bio = st.Account.Bio
-		pronouns = matrix.CleanPronounsSummary(st.Account.Pronouns)
+		pronouns = mxmodel.CleanPronounsSummary(st.Account.Pronouns)
 	})
 	s.displayNameInput.Set(name)
 	s.statusInput.Set(status)
@@ -235,7 +235,7 @@ func (s *settingsProfile) refreshOwnPronouns() {
 		if err != nil || !current() || !s.app.settingsOpen.GetUntracked() || s.pronounsDirty || s.savingPronouns.GetUntracked() {
 			return
 		}
-		s.pronounsInput.Set(matrix.CleanPronounsSummary(pronouns))
+		s.pronounsInput.Set(mxmodel.CleanPronounsSummary(pronouns))
 	})
 }
 
@@ -408,11 +408,11 @@ func (s *settingsProfile) savePronouns(raw string) {
 	next := strings.TrimSpace(raw)
 	s.pronounsErr.Set("")
 	if next != "" {
-		if err := matrix.ValidatePronouns(next); err != nil {
+		if err := mxmodel.ValidatePronouns(next); err != nil {
 			s.pronounsErr.Set(format.MatrixError(locales.For(s.cx), err))
 			return
 		}
-		next = matrix.CleanPronounsSummary(next)
+		next = mxmodel.CleanPronounsSummary(next)
 	}
 	if next == "" && s.ownPronouns() == "" {
 		s.pronounsInput.Set("")

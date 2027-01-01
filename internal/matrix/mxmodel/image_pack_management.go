@@ -70,3 +70,8 @@ func (e *InvalidShortcodeError) Error() string {
 }
 
 func (e *InvalidShortcodeError) Is(target error) bool { return target == ErrImagePackShortcodeInvalid }
+
+const (
+	ImagePackUsageSticker  = "sticker"
+	ImagePackUsageEmoticon = "emoticon"
+)

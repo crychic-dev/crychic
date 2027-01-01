@@ -11,9 +11,11 @@ import (
 
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
+
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -27,7 +29,7 @@ func TestAdvanceReadPositionAtBottomClearsHighlights(t *testing.T) {
 		s.Timelines[rid] = []*state.Message{msg}
 	})
 	svc := &Service{store: st}
-	svc.AdvanceReadPosition(context.Background(), rid, MainPaneID, msg, true)
+	svc.AdvanceReadPosition(context.Background(), rid, mxmodel.MainPaneID, msg, true)
 	var r state.Room
 	st.WithRLock(func(s *state.Store) { r = *s.Rooms[rid] })
 	if r.IsUnread() || r.UnreadHighlights != 0 {
@@ -46,7 +48,7 @@ func TestMarkRoomEnteredReadKeepsThreadUnread(t *testing.T) {
 		s.SetThreadUnreadLocked(rid, map[id.EventID]state.UnreadCounts{"$root": {Messages: 3}}, map[id.EventID]bool{"$root": true})
 	})
 	svc := &Service{store: st}
-	svc.MarkRoomEnteredRead(context.Background(), rid, MainPaneID)
+	svc.MarkRoomEnteredRead(context.Background(), rid, mxmodel.MainPaneID)
 	var r state.Room
 	st.WithRLock(func(s *state.Store) { r = *s.Rooms[rid] })
 	if r.UnreadMessages != 3 || r.UnreadNotifs != 0 || r.UnreadMainMessages != 0 || r.MarkedUnread {
@@ -97,7 +99,7 @@ func TestReadPositionSharedProgressPreservesMainViewport(t *testing.T) {
 		st.Rooms[room] = &state.Room{ID: room, UnreadMessages: 2, UnreadMainMessages: 2}
 		st.Timelines[room] = []*state.Message{old, newer}
 	})
-	if !svc.SetScrollAnchor(room, MainPaneID, old.EventID, 11, false) || svc.SetScrollAnchor(room, "other", "", 0, true) {
+	if !svc.SetScrollAnchor(room, mxmodel.MainPaneID, old.EventID, 11, false) || svc.SetScrollAnchor(room, "other", "", 0, true) {
 		t.Fatal("only main owns anchor")
 	}
 	if !svc.AdvanceReadPosition(ctx, room, "other", newer, true) || svc.AdvanceReadPosition(ctx, room, "other", old, true) {

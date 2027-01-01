@@ -21,7 +21,7 @@ import (
 type reloginService interface {
 	ReloginInfo(ctx context.Context) (*mxmodel.LoginInfo, error)
 	ReloginPassword(ctx context.Context, password string) error
-	ReloginBrowser(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser matrix.AuthBrowser) error
+	ReloginBrowser(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser mxmodel.AuthBrowser) error
 }
 
 func (a *App) reloginService() reloginService {

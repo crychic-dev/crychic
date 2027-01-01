@@ -30,7 +30,7 @@ func searchEventRowIDs(ctx context.Context, db *sql.DB, query string, roomIDs []
 	if !hasQuery && sender == "" {
 		return nil, nil
 	}
-	ranked := hasQuery && order == SearchRelevance
+	ranked := hasQuery && order == mxmodel.SearchRelevance
 	var args []any
 	q := `SELECT event.rowid FROM event`
 	if ranked {

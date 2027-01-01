@@ -12,6 +12,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -279,7 +280,7 @@ func (s *Service) adoptReadMarkers(markers map[id.RoomID]id.EventID) {
 // SetScrollAnchor updates roomID's viewport scroll anchor in state and queues
 // SQLite persistence when it changes.
 func (s *Service) SetScrollAnchor(roomID id.RoomID, paneID string, anchorID id.EventID, offset float32, immediate bool) bool {
-	if s == nil || s.store == nil || roomID == "" || paneID != MainPaneID {
+	if s == nil || s.store == nil || roomID == "" || paneID != mxmodel.MainPaneID {
 		return false
 	}
 	var changed bool
@@ -301,7 +302,7 @@ func (s *Service) AdvanceReadPosition(ctx context.Context, roomID id.RoomID, pan
 	var advanced, anchorCleared, clearedUnread, caughtUp bool
 	s.store.WithTrackedLock(func(st *state.Store) {
 		advanced = st.AdvanceReadPositionLocked(roomID, msg)
-		if atBottom && paneID == MainPaneID {
+		if atBottom && paneID == mxmodel.MainPaneID {
 			anchorCleared = st.SetScrollAnchorLocked(roomID, "", 0)
 		}
 		pos := st.ReadPositions[roomID]
@@ -336,7 +337,7 @@ func (s *Service) MarkRoomEnteredRead(ctx context.Context, roomID id.RoomID, pan
 	var latestEvtID id.EventID
 	var cleared bool
 	s.store.WithTrackedLock(func(st *state.Store) {
-		hasScrollAnchor := paneID == MainPaneID && st.ReadPositions[roomID].ScrollAnchorID != ""
+		hasScrollAnchor := paneID == mxmodel.MainPaneID && st.ReadPositions[roomID].ScrollAnchorID != ""
 		unreadAfterRead, _ := st.UnreadCountAfterReadLocked(roomID)
 		if unreadAfterRead == 0 && !hasScrollAnchor {
 			cleared = st.ReadMainTimelineLocked(roomID)

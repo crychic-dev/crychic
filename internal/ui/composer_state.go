@@ -11,7 +11,6 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
@@ -177,7 +176,7 @@ func (cs *composerState) linkPreviews(draft mxrich.Draft) []*event.BeeperLinkPre
 		return nil
 	}
 	p := cs.linkPreview()
-	if p == nil || p.MatchedURL != matrix.LinkPreviewCandidate(draft) {
+	if p == nil || p.MatchedURL != mxmodel.LinkPreviewCandidate(draft) {
 		return nil
 	}
 	return []*event.BeeperLinkPreview{p}

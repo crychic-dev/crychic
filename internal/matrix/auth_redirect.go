@@ -17,22 +17,6 @@ import (
 	"crychic/internal/matrix/mxmodel"
 )
 
-// AuthRedirectScheme is the URI scheme of the redirects a system sign-in
-// session catches, and the mobile apps' ID. Servers only accept one that starts
-// with the reversed host of the client's ClientURI, and no authority after it.
-const AuthRedirectScheme = "moe.crychic.app"
-
-// AuthBrowser shows a server's sign-in page to the user. One field is set.
-type AuthBrowser struct {
-	// Open shows the page in the user's browser, which the server then sends to
-	// a loopback address.
-	Open func(pageURL string)
-	// Session shows the page in the system's sign-in session and returns the
-	// AuthRedirectScheme address with this path that the server redirects to.
-	// It returns context.Canceled when the user closes the session.
-	Session func(ctx context.Context, pageURL, path string) (callback string, err error)
-}
-
 // authAnswer is how the server ended a sign-in: with an authorization code or
 // login token, or with an error.
 type authAnswer struct {
@@ -55,7 +39,7 @@ type authRedirect interface {
 	close()
 }
 
-func newAuthRedirect(browser AuthBrowser, path string, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy) (authRedirect, error) {
+func newAuthRedirect(browser mxmodel.AuthBrowser, path string, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy) (authRedirect, error) {
 	if browser.Session != nil {
 		return sessionRedirect{session: browser.Session, path: path, copyFn: copyFn}, nil
 	}
@@ -127,7 +111,7 @@ type sessionRedirect struct {
 	copyFn  func(acceptLang string) mxmodel.AuthCallbackCopy
 }
 
-func (r sessionRedirect) uri() string { return AuthRedirectScheme + ":" + r.path }
+func (r sessionRedirect) uri() string { return mxmodel.AuthRedirectScheme + ":" + r.path }
 func (r sessionRedirect) close()      {}
 
 // client gives Crychic's own site as its home page, which AuthRedirectScheme
@@ -147,7 +131,7 @@ func (r sessionRedirect) wait(ctx context.Context, pageURL string, read authAnsw
 	}
 	cb := resolveAuthCallbackCopy(r.copyFn, nil)
 	u, err := url.Parse(callback)
-	if err != nil || u.Scheme != AuthRedirectScheme || u.Path != r.path {
+	if err != nil || u.Scheme != mxmodel.AuthRedirectScheme || u.Path != r.path {
 		// The address may hold a code or token, so keep it out of the error.
 		return "", errors.New(cb.StateMismatch)
 	}

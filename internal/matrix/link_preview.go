@@ -10,7 +10,6 @@ import (
 	"errors"
 	"maps"
 	"net/http"
-	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -27,7 +26,6 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/matrix/lru"
 	"crychic/internal/matrix/mxerr"
-	"crychic/internal/matrix/mxlink"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/msc"
 	"crychic/internal/state"
@@ -314,7 +312,7 @@ func (s *Service) URLPreviewsAllowed(roomID id.RoomID) bool {
 	return urlPreviewsAllowed(s.ServerCapabilities(), prefs, encrypted)
 }
 
-func urlPreviewsAllowed(caps ServerCapabilities, prefs config.AccountPreferences, encrypted bool) bool {
+func urlPreviewsAllowed(caps mxmodel.ServerCapabilities, prefs config.AccountPreferences, encrypted bool) bool {
 	if !caps.PreviewURLEnabled || prefs.DisableURLPreviews {
 		return false
 	}
@@ -518,23 +516,6 @@ func parseBundledLinkPreview(raw []byte) *state.LinkPreview {
 		}
 	}
 	return nil
-}
-
-// previewCandidateURL picks the first web link in a text message's body
-// for the homeserver to preview. Matrix permalinks already render as pills.
-func previewCandidateURL(msgType, body string) string {
-	switch event.MessageType(msgType) {
-	case event.MsgText, event.MsgNotice, event.MsgEmote:
-	default:
-		return ""
-	}
-	for _, loc := range mxmodel.PlainURLRe.FindAllStringIndex(body, -1) {
-		raw := body[loc[0]:loc[1]]
-		if u, err := url.Parse(raw); err == nil && u.Host != "" && !mxlink.IsPermalinkURL(u) {
-			return raw
-		}
-	}
-	return ""
 }
 
 const rehostedPreviewImagesMax = 64

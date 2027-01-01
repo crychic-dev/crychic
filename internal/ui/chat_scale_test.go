@@ -14,7 +14,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/config/configtest"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -146,7 +146,7 @@ func TestChatScaleThread(t *testing.T) {
 		for i := range 40 {
 			replies = append(replies, &state.Message{RoomID: rid, EventID: id.EventID(fmt.Sprintf("$thread%d", i)), Sender: "@alice:example.org", Body: fmt.Sprintf("Reply %d", i), Timestamp: msgs[0].Timestamp.Add(time.Duration(i+1) * time.Minute)})
 		}
-		tt := s.OpenThreadLocked(rid, matrix.MainPaneID, msgs[0].EventID)
+		tt := s.OpenThreadLocked(rid, mxmodel.MainPaneID, msgs[0].EventID)
 		tt.Messages, tt.HistoryStart = replies, state.HistoryReached
 	})
 	a.openThread(rid, msgs[0].EventID)

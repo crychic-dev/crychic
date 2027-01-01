@@ -19,6 +19,7 @@ import (
 
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -164,12 +165,12 @@ func TestClearMemoryCachesKeepsPaginationTurns(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !svc.timeline.claimOlder(paginateRoom) || !svc.timeline.claimFocused(focusedPaginateKey{roomID: paginateRoom, paneID: MainPaneID, forward: true}) {
+	if !svc.timeline.claimOlder(paginateRoom) || !svc.timeline.claimFocused(focusedPaginateKey{roomID: paginateRoom, paneID: mxmodel.MainPaneID, forward: true}) {
 		t.Fatal("room already paginating")
 	}
 	svc.timeline.claimReplies([]id.EventID{"$reply"})
 	svc.clearMemoryCaches()
-	if !svc.timeline.claimOlder(paginateRoom) || svc.timeline.claimFocused(focusedPaginateKey{roomID: paginateRoom, paneID: MainPaneID, forward: true}) {
+	if !svc.timeline.claimOlder(paginateRoom) || svc.timeline.claimFocused(focusedPaginateKey{roomID: paginateRoom, paneID: mxmodel.MainPaneID, forward: true}) {
 		t.Error("clearing ends PaginateOlder's claim and keeps the focused timeline's")
 	}
 	if got := svc.timeline.claimReplies([]id.EventID{"$reply"}); len(got) != 1 {

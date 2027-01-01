@@ -114,7 +114,7 @@ type runtimeTestHooks struct {
 	// audioOutputFn replaces audio.NewOutput in headless tests where pull
 	// PCM output is unavailable.
 	audioOutputFn          func(cx *core.Scope, cfg audio.OutputConfig) (audioOutput, error)
-	serverCapsFn           func() matrix.ServerCapabilities
+	serverCapsFn           func() mxmodel.ServerCapabilities
 	rtcSupportFn           func() calls.RTCSupport
 	fetchServerInfoFn      func(ctx context.Context, serverName string) (matrix.ServerInfo, error)
 	detectSystemTimeZoneFn func() string

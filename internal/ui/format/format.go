@@ -1036,39 +1036,39 @@ func InviteFeedback(msgs locales.Messages, target string, notice matrix.InviteHi
 
 func CommandFeedback(msgs locales.Messages, res matrix.CommandResult) string {
 	switch res.FeedbackKind {
-	case matrix.CmdFeedbackJoined:
+	case mxmodel.CmdFeedbackJoined:
 		return msgs.CmdFeedbackJoined(res.FeedbackTarget)
-	case matrix.CmdFeedbackLeft:
+	case mxmodel.CmdFeedbackLeft:
 		return msgs.CmdFeedbackLeft()
-	case matrix.CmdFeedbackForgotten:
+	case mxmodel.CmdFeedbackForgotten:
 		return msgs.CmdFeedbackForgotten(res.FeedbackTarget)
-	case matrix.CmdFeedbackInvited:
+	case mxmodel.CmdFeedbackInvited:
 		return InviteFeedback(msgs, res.FeedbackTarget, res.InviteHistory, msgs.CmdFeedbackInvited(res.FeedbackTarget))
-	case matrix.CmdFeedbackKicked:
+	case mxmodel.CmdFeedbackKicked:
 		return msgs.CmdFeedbackKicked(res.FeedbackTarget)
-	case matrix.CmdFeedbackBanned:
+	case mxmodel.CmdFeedbackBanned:
 		return msgs.CmdFeedbackBanned(res.FeedbackTarget)
-	case matrix.CmdFeedbackUnbanned:
+	case mxmodel.CmdFeedbackUnbanned:
 		return msgs.CmdFeedbackUnbanned(res.FeedbackTarget)
-	case matrix.CmdFeedbackMuted:
+	case mxmodel.CmdFeedbackMuted:
 		return msgs.CmdFeedbackMuted(res.FeedbackTarget)
-	case matrix.CmdFeedbackUnmuted:
+	case mxmodel.CmdFeedbackUnmuted:
 		return msgs.CmdFeedbackUnmuted(res.FeedbackTarget)
-	case matrix.CmdFeedbackPowerLevelSet:
+	case mxmodel.CmdFeedbackPowerLevelSet:
 		return msgs.CmdFeedbackPowerLevelSet(res.FeedbackTarget, res.FeedbackValue)
-	case matrix.CmdFeedbackPowerLevelReset:
+	case mxmodel.CmdFeedbackPowerLevelReset:
 		return msgs.CmdFeedbackPowerLevelReset(res.FeedbackTarget)
-	case matrix.CmdFeedbackTopicUpdated:
+	case mxmodel.CmdFeedbackTopicUpdated:
 		return msgs.CmdFeedbackTopicUpdated()
-	case matrix.CmdFeedbackRoomNameUpdated:
+	case mxmodel.CmdFeedbackRoomNameUpdated:
 		return msgs.CmdFeedbackRoomNameUpdated()
-	case matrix.CmdFeedbackDisplayNameUpdated:
+	case mxmodel.CmdFeedbackDisplayNameUpdated:
 		return msgs.CmdFeedbackDisplayNameUpdated()
-	case matrix.CmdFeedbackRoomDisplayNameUpdated:
+	case mxmodel.CmdFeedbackRoomDisplayNameUpdated:
 		return msgs.CmdFeedbackRoomDisplayNameUpdated()
-	case matrix.CmdFeedbackRoomAvatarUpdated:
+	case mxmodel.CmdFeedbackRoomAvatarUpdated:
 		return msgs.CmdFeedbackRoomAvatarUpdated()
-	case matrix.CmdFeedbackOutboundSessionReset:
+	case mxmodel.CmdFeedbackOutboundSessionReset:
 		return msgs.CmdFeedbackOutboundSessionReset()
 	default:
 		return ""
@@ -1110,13 +1110,13 @@ func MatrixError(msgs locales.Messages, err error) string {
 	if errors.As(err, &botErr) {
 		cmd := botErr.Command.Command
 		switch botErr.Kind {
-		case matrix.BotCmdErrArgs, matrix.BotCmdErrAmbiguousAliases:
+		case mxmodel.BotCmdErrArgs, mxmodel.BotCmdErrAmbiguousAliases:
 			target := cmd + string(botErr.Command.Bot)
 			if botErr.Command.IsBuiltin() {
 				target = cmd
 			}
 			return strings.TrimSpace(msgs.ErrCmdUsage(target, BotCommandUsage(botErr.Command)))
-		case matrix.BotCmdErrAmbiguous:
+		case mxmodel.BotCmdErrAmbiguous:
 			return msgs.ErrBotCmdAmbiguous(cmd, string(botErr.Command.Bot))
 		}
 	}

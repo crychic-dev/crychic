@@ -331,7 +331,7 @@ func (s *Service) finishSyncTimelines(u *syncTimelines, rooms []id.RoomID) {
 	if len(u.pinned) > 0 {
 		pCtx, pCancel := context.WithTimeout(context.Background(), 5*time.Second)
 		for rid := range u.pinned {
-			s.LoadRoomPinnedMessages(pCtx, rid, MainPaneID)
+			s.LoadRoomPinnedMessages(pCtx, rid, mxmodel.MainPaneID)
 		}
 		pCancel()
 	}

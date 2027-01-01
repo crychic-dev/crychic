@@ -246,10 +246,10 @@ func (a *App) runPreparedCommand(cx *core.Scope, rid id.RoomID, cmd *matrix.Prep
 }
 
 func (a *App) applyCommandResult(cx *core.Scope, rid id.RoomID, res matrix.CommandResult) {
-	if res.FeedbackKind == matrix.CmdFeedbackForgotten && res.FeedbackTarget != "" {
+	if res.FeedbackKind == mxmodel.CmdFeedbackForgotten && res.FeedbackTarget != "" {
 		a.cleanupForgottenRoomUI(id.RoomID(res.FeedbackTarget))
 	}
-	if res.FeedbackKind != matrix.CmdFeedbackNone {
+	if res.FeedbackKind != mxmodel.CmdFeedbackNone {
 		a.showToast(format.CommandFeedback(locales.For(cx), res))
 	} else if res.LocalNotice != "" {
 		a.showToast(res.LocalNotice)

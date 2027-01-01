@@ -69,13 +69,13 @@ func TestPersonalImageCollectionWritesOnlyTheSharedType(t *testing.T) {
 				}
 			}))
 			ctx := t.Context()
-			if err := service.SavePersonalImage(ctx, "cat", "mxc://example.org/cat", []string{ImagePackUsageSticker}, map[string]any{"is_animated": true}, "Cat"); err != nil {
+			if err := service.SavePersonalImage(ctx, "cat", "mxc://example.org/cat", []string{mxmodel.ImagePackUsageSticker}, map[string]any{"is_animated": true}, "Cat"); err != nil {
 				t.Fatal(err)
 			}
-			if err := service.SavePersonalImage(ctx, "cat", "mxc://example.org/other", []string{ImagePackUsageSticker}, nil, ""); !errors.Is(err, mxmodel.ErrImagePackShortcodeTaken) {
+			if err := service.SavePersonalImage(ctx, "cat", "mxc://example.org/other", []string{mxmodel.ImagePackUsageSticker}, nil, ""); !errors.Is(err, mxmodel.ErrImagePackShortcodeTaken) {
 				t.Fatalf("duplicate: %v", err)
 			}
-			if err := service.SavePersonalImage(ctx, "pleading", "mxc://example.org/pleading", []string{ImagePackUsageSticker, ImagePackUsageEmoticon}, nil, "🥺"); err != nil {
+			if err := service.SavePersonalImage(ctx, "pleading", "mxc://example.org/pleading", []string{mxmodel.ImagePackUsageSticker, mxmodel.ImagePackUsageEmoticon}, nil, "🥺"); err != nil {
 				t.Fatalf("emoji description failed: %v", err)
 			}
 			if err := service.RemovePersonalImage(ctx, "cat"); err != nil {
@@ -110,7 +110,7 @@ func TestPersonalImageShortcodeValidation(t *testing.T) {
 		if mxmodel.ValidImagePackShortcode(bad) {
 			t.Fatalf("expected invalid shortcode %q", bad)
 		}
-		err := svc.SavePersonalImage(t.Context(), bad, "mxc://example.org/cat", []string{ImagePackUsageSticker}, nil, "")
+		err := svc.SavePersonalImage(t.Context(), bad, "mxc://example.org/cat", []string{mxmodel.ImagePackUsageSticker}, nil, "")
 		if !errors.Is(err, mxmodel.ErrImagePackShortcodeInvalid) || errors.Is(err, mxmodel.ErrImagePackInvalid) {
 			t.Fatalf("shortcode %q: got %v, want ErrImagePackShortcodeInvalid only", bad, err)
 		}
@@ -159,19 +159,19 @@ func TestSavePersonalImageFile(t *testing.T) {
 		if err := os.WriteFile(imgPath, gifData, 0o600); err != nil {
 			t.Fatal(err)
 		}
-		err := svc.SavePersonalImageFile(t.Context(), "pleading", imgPath, "🥺", "", []string{ImagePackUsageSticker, ImagePackUsageEmoticon}, "🥺")
+		err := svc.SavePersonalImageFile(t.Context(), "pleading", imgPath, "🥺", "", []string{mxmodel.ImagePackUsageSticker, mxmodel.ImagePackUsageEmoticon}, "🥺")
 		if err != nil {
 			t.Fatal(err)
 		}
 		if uploads != 1 || puts != 1 || uploadedType != "image/gif" {
 			t.Fatalf("uploads=%d puts=%d mime=%q", uploads, puts, uploadedType)
 		}
-		pack := ParseImagePackForUsage([]byte(accountData["im.ponies.user_emotes"]), "user", "Personal", ImagePackUsageSticker)
+		pack := ParseImagePackForUsage([]byte(accountData["im.ponies.user_emotes"]), "user", "Personal", mxmodel.ImagePackUsageSticker)
 		if pack == nil || len(pack.Emojis) != 1 || pack.Emojis[0].Shortcode != "pleading" || pack.Emojis[0].URL != "mxc://example.org/uploaded1" {
 			t.Fatalf("saved pack=%+v", pack)
 		}
 		// Duplicate shortcode fails before uploading again.
-		err = svc.SavePersonalImageFile(t.Context(), "pleading", imgPath, "🥺", "", []string{ImagePackUsageSticker}, "")
+		err = svc.SavePersonalImageFile(t.Context(), "pleading", imgPath, "🥺", "", []string{mxmodel.ImagePackUsageSticker}, "")
 		if !errors.Is(err, mxmodel.ErrImagePackShortcodeTaken) || uploads != 1 {
 			t.Fatalf("duplicate err=%v uploads=%d", err, uploads)
 		}
@@ -185,7 +185,7 @@ func TestSavePersonalImageFile(t *testing.T) {
 		if err := os.WriteFile(fakePNG, []byte("plain text"), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		err := svc.SavePersonalImageFile(t.Context(), "cat", fakePNG, "not-image.png", "image/png", []string{ImagePackUsageSticker}, "")
+		err := svc.SavePersonalImageFile(t.Context(), "cat", fakePNG, "not-image.png", "image/png", []string{mxmodel.ImagePackUsageSticker}, "")
 		if !errors.Is(err, mxmodel.ErrImagePackNotImage) {
 			t.Fatalf("expected ErrImagePackNotImage, got %v", err)
 		}

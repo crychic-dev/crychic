@@ -12,7 +12,7 @@ import (
 	"crychic/internal/matrix/identity"
 	"crychic/internal/matrix/uia"
 
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 )
 
 // fakeThreePIDs is a server that holds addresses and confirms any request
@@ -202,7 +202,7 @@ func TestAccountRemoveThreePID(t *testing.T) {
 func TestAccountThreePIDsReadOnly(t *testing.T) {
 	f := newFakeThreePIDs(identity.ThreePID{Medium: identity.ThreePIDEmail, Address: "alice@example.org"})
 	a, app := newAccountTestApp(t, withThreePIDs(f), func(a *App) {
-		a.serverCapsFn = func() matrix.ServerCapabilities { return matrix.ServerCapabilities{Loaded: true} }
+		a.serverCapsFn = func() mxmodel.ServerCapabilities { return mxmodel.ServerCapabilities{Loaded: true} }
 	})
 	waitUntil(t, app, "addresses loaded", a.threePIDsLoaded)
 	requireTexts(t, app, "alice@example.org")
