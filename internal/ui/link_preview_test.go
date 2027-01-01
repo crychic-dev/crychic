@@ -64,6 +64,7 @@ func TestLinkPreviewCardRendersAndReservesHeight(t *testing.T) {
 
 type stubURLPreviewService struct {
 	mu         sync.Mutex
+	listeners  map[string]func()
 	failFirst  int
 	calls      atomic.Int32
 	retryDelay time.Duration
@@ -73,6 +74,13 @@ type stubURLPreviewService struct {
 }
 
 func (s *stubURLPreviewService) URLPreviewsAllowed(id.RoomID) bool { return true }
+func (s *stubURLPreviewService) SubscribeURLPreview(rawURL string, notify func()) func() {
+	if s.listeners == nil {
+		s.listeners = make(map[string]func())
+	}
+	s.listeners[rawURL] = notify
+	return func() { delete(s.listeners, rawURL) }
+}
 func (s *stubURLPreviewService) PeekURLPreview(rawURL string) *state.LinkPreview {
 	s.mu.Lock()
 	defer s.mu.Unlock()

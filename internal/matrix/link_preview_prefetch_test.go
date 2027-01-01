@@ -51,6 +51,14 @@ func TestSyncPrefetchesLinkPreviewsCardsWouldShow(t *testing.T) {
 	svc.linkPreviews.prefetch.open()
 	defer svc.linkPreviews.prefetch.reset()
 
+	const watchedURL = "https://example.org/a"
+	var deliveries atomic.Int32
+	stop := svc.SubscribeURLPreview(watchedURL, func() {
+		if svc.PeekURLPreview(watchedURL) != nil {
+			deliveries.Add(1)
+		}
+	})
+	defer svc.SubscribeURLPreview("https://example.org/other", func() { deliveries.Add(10) })()
 	now := time.Now()
 	msg := func(row database.EventRowID, roomID id.RoomID, content string) *database.Event {
 		return &database.Event{
@@ -90,6 +98,11 @@ func TestSyncPrefetchesLinkPreviewsCardsWouldShow(t *testing.T) {
 	}
 	if p := svc.PeekURLPreview("https://example.org/a"); p == nil || p.Title != "Title of https://example.org/a" {
 		t.Fatalf("cached preview = %+v, want the prefetched one", p)
+	}
+	stop()
+	svc.linkPreviews.put(watchedURL, &state.LinkPreview{URL: watchedURL})
+	if deliveries.Load() != 1 {
+		t.Fatalf("targeted prefetch deliveries = %d, want 1", deliveries.Load())
 	}
 	svc.linkPreviews.prefetch.reset()
 	mu.Lock()

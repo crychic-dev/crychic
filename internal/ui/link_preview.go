@@ -57,6 +57,7 @@ func linkPreviewHost(p *state.LinkPreview) string {
 type urlPreviewService interface {
 	URLPreviewsAllowed(roomID id.RoomID) bool
 	PeekURLPreview(rawURL string) *state.LinkPreview
+	SubscribeURLPreview(rawURL string, notify func()) func()
 	URLPreview(ctx context.Context, roomID id.RoomID, rawURL string) (*state.LinkPreview, error)
 	URLPreviewRetryAfter(rawURL string) (time.Duration, bool)
 	URLPreviewRetryGeneration() uint64

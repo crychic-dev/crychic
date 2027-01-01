@@ -8,8 +8,10 @@ import (
 	"database/sql"
 	"encoding/json/v2"
 	"errors"
+	"maps"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -77,6 +79,8 @@ type linkPreviews struct {
 	failAttempts map[string]int
 	retryGen     atomic.Uint64
 	group        singleflight.Group
+	listeners    map[string]map[uint64]func()
+	nextListener uint64
 	// rehosted maps server preview images to our uploads.
 	rehosted *lru.Cache[rehostKey, rehostedImage]
 	prefetch linkPreviewPrefetch
@@ -123,10 +127,39 @@ func (p *linkPreviews) putAt(rawURL string, preview *state.LinkPreview, at time.
 		ttl = linkPreviewMissCacheTTL
 	}
 	p.mu.Lock()
-	defer p.mu.Unlock()
 	p.cacheLocked().Put(rawURL, cachedLinkPreview{preview: preview, expiresAt: at.Add(ttl)}, 0)
 	delete(p.failed, rawURL)
 	delete(p.failAttempts, rawURL)
+	listeners := slices.Collect(maps.Values(p.listeners[rawURL]))
+	p.mu.Unlock()
+	for _, notify := range listeners {
+		notify()
+	}
+}
+
+// SubscribeURLPreview watches cache fills for one URL without fetching it.
+// Subscribe before peeking so a concurrent prefetch cannot be missed.
+func (s *Service) SubscribeURLPreview(rawURL string, notify func()) func() {
+	p := &s.linkPreviews
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.listeners == nil {
+		p.listeners = make(map[string]map[uint64]func())
+	}
+	if p.listeners[rawURL] == nil {
+		p.listeners[rawURL] = make(map[uint64]func())
+	}
+	p.nextListener++
+	key := p.nextListener
+	p.listeners[rawURL][key] = notify
+	return func() {
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		delete(p.listeners[rawURL], key)
+		if len(p.listeners[rawURL]) == 0 {
+			delete(p.listeners, rawURL)
+		}
+	}
 }
 
 func (p *linkPreviews) checkBackoff(rawURL string) (error, bool) {

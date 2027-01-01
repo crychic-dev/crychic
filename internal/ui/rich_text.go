@@ -357,15 +357,16 @@ func previewThumbMediaRef(t state.PreviewThumb) (media.Ref, bool) {
 	return media.Ref{}, false
 }
 
-// resolvePreviewThumbs filters thumbs to those allowed by mediaPreviewPolicy
-// and within the preview size budget, falling back to a cached URL social
-// preview image when previewURL is set.
-func (a *App) resolvePreviewThumbs(roomID id.RoomID, eventID id.EventID, thumbs []state.PreviewThumb, previewURL string) []state.PreviewThumb {
-	if a == nil {
-		return nil
+// previewWithThumbs leaves homeserver previews to the mounted attachment.
+// Its lifetime follows the URL even when the text view recycles a row.
+func (a *App) previewWithThumbs(doc textview.Document, roomID id.RoomID, eventID id.EventID, thumbs []state.PreviewThumb, previewURL string) (textview.Document, []state.PreviewThumb) {
+	if a == nil || (len(thumbs) == 0 && previewURL == "") {
+		return doc, nil
 	}
+	a.observeAccountState()
+	a.observeService()
 	if p := a.mediaPreviewPolicy(); p != nil && !p.ShouldShowMedia(roomID, eventID) {
-		return nil
+		return doc, nil
 	}
 	var out []state.PreviewThumb
 	for _, t := range thumbs {
@@ -373,16 +374,49 @@ func (a *App) resolvePreviewThumbs(roomID id.RoomID, eventID id.EventID, thumbs 
 			out = append(out, t)
 		}
 	}
-	if len(out) == 0 && previewURL != "" && a.matrix != nil {
-		if lp := a.matrix.PeekURLPreview(previewURL); lp != nil {
-			if t, ok := state.PreviewThumbFromLinkPreview(lp); ok {
-				if _, ok := previewThumbMediaRef(t); ok {
-					out = append(out, t)
-				}
-			}
+	if len(out) == 0 && previewURL != "" {
+		a.observeURLPreviewPolicy()
+		if p := a.urlPreviewService(); p != nil && p.URLPreviewsAllowed(roomID) {
+			target := previewThumbTarget{p, roomID, eventID, previewURL}
+			return prependInline(doc, textview.Custom{Name: "preview_url", Data: target}), nil
 		}
 	}
-	return out
+	return prependPreviewThumbs(doc, out), out
+}
+
+type previewThumbTarget struct {
+	service urlPreviewService
+	room    id.RoomID
+	event   id.EventID
+	url     string
+}
+
+type inlineURLThumb struct {
+	previewThumbTarget
+	app  *App
+	edge core.Points
+}
+
+func (e inlineURLThumb) Render(cx *core.Scope) core.Node {
+	preview := core.NewSignal[*state.LinkPreview](cx, nil)
+	refresh := func() {
+		a := e.app
+		policy := a.mediaPreviewPolicy()
+		if e.service != a.urlPreviewService() || !e.service.URLPreviewsAllowed(e.room) || (policy != nil && !policy.ShouldShowMedia(e.room, e.event)) {
+			preview.Set(nil)
+			return
+		}
+		preview.Set(e.service.PeekURLPreview(e.url))
+	}
+	cx.Cleanup(e.service.SubscribeURLPreview(e.url, func() { cx.Post(refresh) }))
+	refresh()
+	return core.Dynamic(func(*core.Scope) core.Node {
+		thumb, ok := state.PreviewThumbFromLinkPreview(preview.Get())
+		if !ok {
+			return nil
+		}
+		return inlinePreviewThumb{app: e.app, thumb: thumb, edge: e.edge, gapRight: e.app.uiPt(3)}
+	})
 }
 
 // inlinePreviewThumb renders a compact inline photo/video/sticker/link-preview
@@ -440,10 +474,8 @@ func (e inlinePreviewThumb) Render(cx *core.Scope) core.Node {
 			Else: placeholder,
 		}
 	} else {
-		picture := e.app.trackMedia(cx, func() media.Ref {
-			ref, _ := previewThumbMediaRef(e.thumb)
-			return ref
-		}, nil)
+		ref, _ := previewThumbMediaRef(e.thumb)
+		picture := e.app.trackMedia(cx, func() media.Ref { return ref }, nil)
 		content = picture.View(mediaViewSpec{
 			Fit:         fit,
 			Style:       fillBox,
@@ -802,8 +834,7 @@ func replyRefDocument(msgs locales.Messages, ref *state.ReplyRef, bg, fg core.Co
 // media or social-preview thumbnails for a MessagePreview.
 func (a *App) messagePreviewDoc(roomID id.RoomID, eventID id.EventID, prev state.MessagePreview, plain string, bg, fg core.Color) (textview.Document, []state.PreviewThumb) {
 	doc := previewDocument(prev, plain, bg, fg)
-	thumbs := a.resolvePreviewThumbs(roomID, eventID, prev.ThumbSlice(), prev.PreviewURL)
-	return prependPreviewThumbs(doc, thumbs), thumbs
+	return a.previewWithThumbs(doc, roomID, eventID, prev.ThumbSlice(), prev.PreviewURL)
 }
 
 // replyPreviewDoc builds a flattened rich-text preview with budgeted inline
@@ -816,8 +847,7 @@ func (a *App) replyPreviewDoc(msgs locales.Messages, roomID id.RoomID, ref *stat
 	if ref.IsIgnored || ref.IsRedacted || ref.UnsupportedType != "" || ref.Unrenderable {
 		return doc, nil
 	}
-	thumbs := a.resolvePreviewThumbs(roomID, ref.EventID, ref.Thumbs[:min(int(ref.ThumbCount), state.MaxPreviewThumbs)], ref.PreviewURL)
-	return prependPreviewThumbs(doc, thumbs), thumbs
+	return a.previewWithThumbs(doc, roomID, ref.EventID, ref.Thumbs[:min(int(ref.ThumbCount), state.MaxPreviewThumbs)], ref.PreviewURL)
 }
 
 // editPreviewDoc builds a flattened rich-text preview with budgeted inline
@@ -827,8 +857,7 @@ func (a *App) editPreviewDoc(e *state.EditRef, bg, fg core.Color) (textview.Docu
 		return textview.Document{}, nil
 	}
 	doc := editRefDocument(e, bg, fg)
-	thumbs := a.resolvePreviewThumbs(e.RoomID, e.EventID, e.Thumbs[:min(int(e.ThumbCount), state.MaxPreviewThumbs)], e.PreviewURL)
-	return prependPreviewThumbs(doc, thumbs), thumbs
+	return a.previewWithThumbs(doc, e.RoomID, e.EventID, e.Thumbs[:min(int(e.ThumbCount), state.MaxPreviewThumbs)], e.PreviewURL)
 }
 
 // editRefDocument builds a single-paragraph rich-text preview for the message
@@ -861,6 +890,15 @@ func prependInline(doc textview.Document, prefix textview.Inline) textview.Docum
 
 func (a *App) previewCustomSpan(c textview.Custom, emojiEdge core.Points, thumbs []state.PreviewThumb) core.Span {
 	switch c.Name {
+	case "preview_url":
+		target, ok := c.Data.(previewThumbTarget)
+		if !ok || a == nil || emojiEdge <= 0 {
+			return core.Span{}
+		}
+		return core.Span{
+			Style:      core.Style{VerticalAlign: core.VerticalAlignMiddle},
+			Attachment: inlineURLThumb{target, a, emojiEdge},
+		}
 	case "preview_thumb":
 		thumb, ok := c.Data.(state.PreviewThumb)
 		if !ok {

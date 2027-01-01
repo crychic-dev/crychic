@@ -462,3 +462,48 @@ func TestPreviewThumbReplacesAttachmentWhenRecycledToDifferentImage(t *testing.T
 		t.Fatalf("inlinePreviewThumb kept stale attachment (ID=%d) when recycled from photo-a to photo-b", secondID)
 	}
 }
+
+func TestInlineURLThumbFollowsCacheWhileMounted(t *testing.T) {
+	const first, second = "https://example.org/first", "https://example.org/second"
+	stub := &stubURLPreviewService{cached: make(map[string]*state.LinkPreview)}
+	policy := &fakeMediaPreview{show: true}
+	a := newUnmountedTestApp()
+	a.urlPreviewHook, a.mediaPreviewHook = stub, policy
+	var url *core.Signal[string]
+	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
+		a.rev = core.NewSignal(cx, uint64(0))
+		url = core.NewSignal(cx, first)
+		return a.richPreviewTextView(func() (textview.Document, []state.PreviewThumb) {
+			prev := state.MessagePreview{Kind: state.PreviewText, PreviewURL: url.Get()}
+			return a.messagePreviewDoc("!room:example.org", "$event", prev, "same text", 0, 0)
+		}, 1, func() core.Style { return core.Style{FontSize: 12} }, 16)
+	}, nsgotest.Size(400, 100))
+	app.Settle()
+	if app.Exists("id:preview-inline-thumb") || stub.listeners[first] == nil {
+		t.Fatal("cache miss should subscribe without showing a thumbnail")
+	}
+	late := stub.listeners[first]
+	url.Set(second)
+	app.Settle()
+	if stub.listeners[first] != nil || stub.listeners[second] == nil {
+		t.Fatal("recycled attachment still watches the previous URL")
+	}
+	stub.cached[first] = &state.LinkPreview{URL: first, ImageMXC: "mxc://example.org/old"}
+	late()
+	app.Settle()
+	if app.Exists("id:preview-inline-thumb") {
+		t.Fatal("late cache fill crossed rows")
+	}
+	stub.cached[second] = &state.LinkPreview{URL: second, ImageMXC: "mxc://example.org/new"}
+	stub.listeners[second]()
+	app.Settle()
+	if !app.Exists("id:preview-inline-thumb") || stub.calls.Load() != 0 {
+		t.Fatal("inline thumbnail should use the cache fill without fetching a preview")
+	}
+	policy.show = false
+	a.notifyStoreChange()
+	app.Settle()
+	if app.Exists("id:preview-inline-thumb") || len(stub.listeners) != 0 {
+		t.Fatal("media permission revocation kept the thumbnail or subscription")
+	}
+}
