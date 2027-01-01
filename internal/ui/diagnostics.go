@@ -24,6 +24,7 @@ import (
 	"crychic/internal/uiprof"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // exportDiagnostics collects app metadata, startup crash traces, recent log
@@ -315,24 +316,24 @@ func (a *App) diagnosticBanner(cx *core.Scope) core.Node {
 						Style: core.Style{
 							Background:   theme.ColorAccent,
 							Cursor:       core.CursorPointer,
-							CornerRadius: uiPt(cx, 999),
-							Padding:      edgesXY(uiPt(cx, 14), uiPt(cx, 6)),
-							Margin:       core.Edges{Top: uiPt(cx, 12)},
+							CornerRadius: kit.Pt(cx, 999),
+							Padding:      kit.EdgesXY(kit.Pt(cx, 14), kit.Pt(cx, 6)),
+							Margin:       core.Edges{Top: kit.Pt(cx, 12)},
 							Direction:    core.Row,
 							AlignItems:   core.AlignCenter,
-							Gap:          uiPt(cx, 8),
+							Gap:          kit.Pt(cx, 8),
 							Hover:        &core.Style{Background: theme.ColorAccentHover},
 						},
 						Children: []core.Node{
 							core.Icon{
 								SVG:   lucide.CircleDot(),
-								Style: core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorOnAccent},
+								Style: core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorOnAccent},
 							},
 							core.Text{
 								ContentFunc: func() string { return locales.DiagnosticBanner(cx) },
 								Style: core.Style{
 									Color:      theme.ColorOnAccent,
-									FontSize:   uiPt(cx, 13),
+									FontSize:   kit.Pt(cx, 13),
 									FontWeight: core.FontWeightMedium,
 								},
 							},

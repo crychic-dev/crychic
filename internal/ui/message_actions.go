@@ -10,6 +10,7 @@ import (
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 	"slices"
 	"strings"
 
@@ -37,7 +38,7 @@ func messageRowHeadSpacing(factor float32, gap core.Points) (marginTop, padTop c
 	if gap < 0 {
 		gap = 0
 	}
-	padTop = min(scalePt(messageRowPadTop, factor), gap)
+	padTop = min(kit.ScalePt(messageRowPadTop, factor), gap)
 	marginTop = gap - padTop
 	return marginTop, padTop
 }

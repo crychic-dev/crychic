@@ -16,6 +16,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 type roomProfileTestHooks struct {
@@ -236,12 +237,12 @@ func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool)
 			func() id.ContentURIString { return profile.Get().AvatarMXC },
 			func() string { return state.AbbrFor(profile.Get().EffectiveDisplayName()) },
 			func() int { return state.ColorIndexFor(string(profile.Get().UserID)) },
-			uiPt(cx, 40), uiPt(cx, 999), uiPt(cx, 15),
+			kit.Pt(cx, 40), kit.Pt(cx, 999), kit.Pt(cx, 15),
 		),
 		func() string { return locales.SettingsAvatar(cx) },
 		nil,
 		core.View{
-			Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 4), FlexShrink: core.NoShrink},
+			Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 4), FlexShrink: core.NoShrink},
 			Children: []core.Node{
 				core.Show{
 					When: func() bool { return profile.Get().AvatarMXC != "" },
@@ -254,13 +255,13 @@ func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool)
 					Then: func(cx *core.Scope) core.Node {
 						return core.View{
 							Style: core.Style{
-								Width:          core.Pt(uiPt(cx, 32)),
-								Height:         core.Pt(uiPt(cx, 32)),
+								Width:          core.Pt(kit.Pt(cx, 32)),
+								Height:         core.Pt(kit.Pt(cx, 32)),
 								AlignItems:     core.AlignCenter,
 								JustifyContent: core.JustifyCenter,
 							},
 							Children: []core.Node{
-								nsui.Spinner{Size: uiPt(cx, 15), LineWidth: uiPt(cx, 2), Tint: func() core.Color { return a.roles().Accent }},
+								nsui.Spinner{Size: kit.Pt(cx, 15), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return a.roles().Accent }},
 							},
 						}
 					},

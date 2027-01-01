@@ -23,6 +23,7 @@ import (
 
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 // serverInfoView holds the server page state. The expanded flags outlive a
@@ -114,17 +115,17 @@ func (v *serverInfoView) local() bool {
 
 func (a *App) serverInfoPage(cx *core.Scope, v *serverInfoView) core.Node {
 	ready := core.NewMemo(cx, func() bool { return v.info.Get() != nil })
-	showSpinner := delayedIndicator(cx, func() bool {
+	showSpinner := kit.DelayedIndicator(cx, func() bool {
 		return !ready.Get() && v.err.Get() == ""
 	})
 	return core.View{
-		Style: core.Style{Padding: core.Edges{Left: uiPt(cx, 20), Top: uiPt(cx, 4), Right: uiPt(cx, 20), Bottom: uiPt(cx, 20)}},
+		Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 20), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 20), Bottom: kit.Pt(cx, 20)}},
 		Children: []core.Node{
 			core.Show{
 				When: ready.Get,
 				Then: func(cx *core.Scope) core.Node {
 					return core.View{
-						Style: core.Style{Gap: uiPt(cx, 18)},
+						Style: core.Style{Gap: kit.Pt(cx, 18)},
 						Children: []core.Node{
 							a.serverFindingsGroup(cx, v),
 							a.serverOverviewGroup(cx, v),
@@ -146,7 +147,7 @@ func (a *App) serverInfoPage(cx *core.Scope, v *serverInfoView) core.Node {
 				Then: func(*core.Scope) core.Node {
 					return core.Text{
 						ContentFunc: v.err.Get,
-						Style:       core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorDanger},
+						Style:       core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorDanger},
 					}
 				},
 			},
@@ -154,9 +155,9 @@ func (a *App) serverInfoPage(cx *core.Scope, v *serverInfoView) core.Node {
 				When: showSpinner,
 				Then: func(*core.Scope) core.Node {
 					return core.View{
-						Style: core.Style{Padding: core.All(uiPt(cx, 32)), AlignItems: core.AlignCenter},
+						Style: core.Style{Padding: core.All(kit.Pt(cx, 32)), AlignItems: core.AlignCenter},
 						Children: []core.Node{
-							nsui.Spinner{Size: uiPt(cx, 22), LineWidth: uiPt(cx, 2.5), Tint: func() core.Color { return a.roles().Accent }},
+							nsui.Spinner{Size: kit.Pt(cx, 22), LineWidth: kit.Pt(cx, 2.5), Tint: func() core.Color { return a.roles().Accent }},
 						},
 					}
 				},
@@ -217,7 +218,7 @@ func (a *App) serverFindingsGroup(cx *core.Scope, v *serverInfoView) core.Node {
 		}
 		prefix := core.Icon{
 			SVG:   icon,
-			Style: core.Style{FontSize: uiPt(cx, 17), Color: color, FlexShrink: core.NoShrink},
+			Style: core.Style{FontSize: kit.Pt(cx, 17), Color: color, FlexShrink: core.NoShrink},
 		}
 		return core.Group{
 			core.Show{
@@ -379,7 +380,7 @@ func (a *App) serverToggleRow(cx *core.Scope, title, summary func() string, expa
 				}
 				return lucide.ChevronDown()
 			},
-			Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorTextMuted},
+			Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorTextMuted},
 		}),
 		func() { expanded.Set(!expanded.GetUntracked()) },
 	)
@@ -392,11 +393,11 @@ func (a *App) serverExpanderRow(title, summary func() string, expandable func() 
 			row := a.serverToggleRow(cx, title, summary, expanded)
 			return a.serverRowWithExtra(row, expanded.Get, func(*core.Scope) core.Node {
 				return core.View{
-					Style: core.Style{Padding: edgesXY(uiPt(cx, 14), uiPt(cx, 10))},
+					Style: core.Style{Padding: kit.EdgesXY(kit.Pt(cx, 14), kit.Pt(cx, 10))},
 					Children: []core.Node{core.Text{
 						ContentFunc: body,
 						Selectable:  core.SelectableOn,
-						Style:       core.Style{FontSize: uiPt(cx, 12), Color: theme.ColorTextMuted},
+						Style:       core.Style{FontSize: kit.Pt(cx, 12), Color: theme.ColorTextMuted},
 						StyleFunc:   func() core.Style { return core.Style{FontFamily: a.effectiveMonoFontFamily()} },
 					}},
 				}
@@ -411,7 +412,7 @@ func (a *App) serverValueRow(cx *core.Scope, title, value func() string) core.No
 	return a.adwActionRowFunc(cx, title, nil, core.Text{
 		ContentFunc: value,
 		MaxLines:    1,
-		Style:       core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextSecondary, FlexShrink: core.NoShrink},
+		Style:       core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorTextSecondary, FlexShrink: core.NoShrink},
 	}, nil)
 }
 
@@ -633,7 +634,7 @@ func (a *App) serverSupportGroup(cx *core.Scope, v *serverInfoView) core.Node {
 			action = a.adwMonoActionRowFunc(cx, label, func() string { return e.email },
 				adwRowTrailingIcon(cx, core.Icon{
 					SVG:   lucide.Mail(),
-					Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
+					Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 				}),
 				func() { cx.OpenURL("mailto:"+e.email, nil) })
 		default:

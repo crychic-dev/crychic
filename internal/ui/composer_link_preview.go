@@ -16,6 +16,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // composerLinkPreviewDelay lets typing settle before a draft's link goes to
@@ -68,10 +69,10 @@ func (a *App) composerLinkPreview(cx *core.Scope, cs *composerState) core.Show {
 					}
 				},
 				Style: core.Style{
-					Width:          core.Pt(uiPt(cx, 24)),
-					Height:         core.Pt(uiPt(cx, 24)),
+					Width:          core.Pt(kit.Pt(cx, 24)),
+					Height:         core.Pt(kit.Pt(cx, 24)),
 					FlexShrink:     core.NoShrink,
-					CornerRadius:   uiPt(cx, 999),
+					CornerRadius:   kit.Pt(cx, 999),
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
 					Cursor:         core.CursorPointer,
@@ -80,18 +81,18 @@ func (a *App) composerLinkPreview(cx *core.Scope, cs *composerState) core.Show {
 				Children: []core.Node{
 					core.Icon{
 						SVG:   lucide.X(),
-						Style: core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextMuted},
+						Style: core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorTextMuted},
 					},
 				},
 			}
 			return core.View{
 				TestID: "composer-link-preview",
 				Style: core.Style{
-					Height:      core.Pt(uiPt(cx, linkPreviewCardHeight)),
+					Height:      core.Pt(kit.Pt(cx, linkPreviewCardHeight)),
 					Direction:   core.Row,
 					AlignItems:  core.AlignCenter,
-					Gap:         uiPt(cx, 10),
-					Padding:     edgesXY(uiPt(cx, 12), uiPt(cx, 7)),
+					Gap:         kit.Pt(cx, 10),
+					Padding:     kit.EdgesXY(kit.Pt(cx, 12), kit.Pt(cx, 7)),
 					Background:  theme.ColorSidebar,
 					Borders:     core.Edges{Bottom: 1},
 					BorderColor: theme.ColorHairline,

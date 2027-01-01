@@ -13,6 +13,8 @@ import (
 	"github.com/nsgo-dev/nsgo-media/player"
 	"github.com/nsgo-dev/nsgo/audio"
 	"github.com/nsgo-dev/nsgo/core"
+
+	"crychic/internal/ui/kit"
 )
 
 const audioPollInterval = 50 * time.Millisecond
@@ -160,7 +162,7 @@ type audioPlayer struct {
 	onState     func(playbackState)
 	onInterrupt func(error)
 
-	pollTimer *scopeTimer
+	pollTimer *kit.ScopeTimer
 	closed    atomic.Bool
 	closeOnce sync.Once
 }
@@ -179,7 +181,7 @@ func openAudioPlayer(cx *core.Scope, path string, opts audioPlayerOptions) (*aud
 	ap.output = out
 	ap.player = player.New(cx, out.option())
 	ap.player.Open(path)
-	ap.pollTimer = newScopeTimer(cx)
+	ap.pollTimer = kit.NewScopeTimer(cx)
 	ap.pollTimer.After(audioPollInterval, ap.poll)
 	return ap, nil
 }

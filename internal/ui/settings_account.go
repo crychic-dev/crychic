@@ -11,6 +11,7 @@ import (
 	"crychic/internal/locales"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // accountLoading reports whether anything on the Account tab is loading.
@@ -37,7 +38,7 @@ func (s *settingsState) accountPage(cx *core.Scope) core.Node {
 		When: a.isGuestAccount,
 		Then: func(cx *core.Scope) core.Node {
 			return core.View{
-				Style: core.Style{Padding: core.Edges{Left: uiPt(cx, 20), Top: uiPt(cx, 4), Right: uiPt(cx, 20), Bottom: uiPt(cx, 20)}, Gap: uiPt(cx, 18)},
+				Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 20), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 20), Bottom: kit.Pt(cx, 20)}, Gap: kit.Pt(cx, 18)},
 				Children: []core.Node{
 					a.adwPreferencesGroupFunc(cx, nil, nil,
 						withTestID(
@@ -57,7 +58,7 @@ func (s *settingsState) accountPage(cx *core.Scope) core.Node {
 								func() string { return s.accountSnapshot().UserID.Homeserver() },
 								adwRowTrailingIcon(cx, core.Icon{
 									SVG:   lucide.ChevronRight(),
-									Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
+									Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 								}),
 								func() { s.pushSubpage("server") },
 							),
@@ -70,15 +71,15 @@ func (s *settingsState) accountPage(cx *core.Scope) core.Node {
 		},
 		Else: func(cx *core.Scope) core.Node {
 			return core.View{
-				Style: core.Style{Padding: core.Edges{Left: uiPt(cx, 20), Top: uiPt(cx, 4), Right: uiPt(cx, 20), Bottom: uiPt(cx, 20)}, Gap: uiPt(cx, 18)},
+				Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 20), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 20), Bottom: kit.Pt(cx, 20)}, Gap: kit.Pt(cx, 18)},
 				Children: []core.Node{
 					core.Show{
 						When: func() bool { return acc.loading.Get() && a.accountVia() == nil },
 						Then: func(cx *core.Scope) core.Node {
 							return core.View{
-								Style: core.Style{Padding: core.All(uiPt(cx, 32)), AlignItems: core.AlignCenter},
+								Style: core.Style{Padding: core.All(kit.Pt(cx, 32)), AlignItems: core.AlignCenter},
 								Children: []core.Node{
-									nsui.Spinner{Size: uiPt(cx, 22), LineWidth: uiPt(cx, 2.5), Tint: func() core.Color { return a.roles().Accent }},
+									nsui.Spinner{Size: kit.Pt(cx, 22), LineWidth: kit.Pt(cx, 2.5), Tint: func() core.Color { return a.roles().Accent }},
 								},
 							}
 						},
@@ -88,7 +89,7 @@ func (s *settingsState) accountPage(cx *core.Scope) core.Node {
 						Then: func(cx *core.Scope) core.Node {
 							return core.Text{
 								ContentFunc: acc.err.Get,
-								Style:       core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorDanger},
+								Style:       core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorDanger},
 							}
 						},
 					},
@@ -105,7 +106,7 @@ func (s *settingsState) accountPage(cx *core.Scope) core.Node {
 								},
 								adwRowTrailingIcon(cx, core.Icon{
 									SVG:   lucide.ChevronRight(),
-									Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
+									Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 								}),
 								func() { s.pushSubpage("devices") },
 							),
@@ -118,7 +119,7 @@ func (s *settingsState) accountPage(cx *core.Scope) core.Node {
 								func() string { return s.accountSnapshot().UserID.Homeserver() },
 								adwRowTrailingIcon(cx, core.Icon{
 									SVG:   lucide.ChevronRight(),
-									Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
+									Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 								}),
 								func() { s.pushSubpage("server") },
 							),

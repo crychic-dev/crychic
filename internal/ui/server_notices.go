@@ -14,6 +14,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // serverNoticeBanner shows the active notices of the selected server notices
@@ -44,8 +45,8 @@ func (a *App) serverNoticeBanner(cx *core.Scope) core.Node {
 				FlexShrink:  core.NoShrink,
 				Direction:   core.Row,
 				AlignItems:  core.AlignCenter,
-				Padding:     core.Edges{Left: uiPt(cx, 12), Top: uiPt(cx, 6), Right: uiPt(cx, 10), Bottom: uiPt(cx, 6)},
-				Gap:         uiPt(cx, 8),
+				Padding:     core.Edges{Left: kit.Pt(cx, 12), Top: kit.Pt(cx, 6), Right: kit.Pt(cx, 10), Bottom: kit.Pt(cx, 6)},
+				Gap:         kit.Pt(cx, 8),
 				Background:  theme.ColorFill,
 				Borders:     core.Edges{Bottom: 1},
 				BorderColor: theme.ColorHairline,
@@ -65,16 +66,16 @@ func (a *App) serverNoticeBanner(cx *core.Scope) core.Node {
 						MinWidth:     core.Pt(0),
 						Direction:    core.Row,
 						AlignItems:   core.AlignCenter,
-						Gap:          uiPt(cx, 10),
-						Padding:      edgesXY(uiPt(cx, 6), uiPt(cx, 3)),
-						CornerRadius: uiPt(cx, 6),
+						Gap:          kit.Pt(cx, 10),
+						Padding:      kit.EdgesXY(kit.Pt(cx, 6), kit.Pt(cx, 3)),
+						CornerRadius: kit.Pt(cx, 6),
 						Cursor:       core.CursorPointer,
 						Hover:        &core.Style{Background: theme.ColorHover},
 					},
 					Children: []core.Node{
 						core.Icon{
 							SVG:   lucide.TriangleAlert(),
-							Style: core.Style{FontSize: uiPt(cx, 16), FlexShrink: core.NoShrink, Color: theme.ColorTextSecondary},
+							Style: core.Style{FontSize: kit.Pt(cx, 16), FlexShrink: core.NoShrink, Color: theme.ColorTextSecondary},
 						},
 						core.View{
 							Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 1},
@@ -82,7 +83,7 @@ func (a *App) serverNoticeBanner(cx *core.Scope) core.Node {
 								core.Text{
 									ContentFunc: title,
 									MaxLines:    1,
-									Style:       core.Style{FontSize: uiPt(cx, 13), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
+									Style:       core.Style{FontSize: kit.Pt(cx, 13), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
 								},
 								core.Show{
 									When: func() bool { return limit() != "" && item().Body != "" },
@@ -90,7 +91,7 @@ func (a *App) serverNoticeBanner(cx *core.Scope) core.Node {
 										return core.Text{
 											ContentFunc: func() string { return strings.Join(strings.Fields(item().Body), " ") },
 											MaxLines:    1,
-											Style:       core.Style{FontSize: uiPt(cx, 12), Color: theme.ColorTextMuted},
+											Style:       core.Style{FontSize: kit.Pt(cx, 12), Color: theme.ColorTextMuted},
 										}
 									},
 								},
@@ -114,9 +115,9 @@ func (a *App) serverNoticeBanner(cx *core.Scope) core.Node {
 								FlexShrink:   core.NoShrink,
 								Direction:    core.Row,
 								AlignItems:   core.AlignCenter,
-								Gap:          uiPt(cx, 6),
-								Padding:      edgesXY(uiPt(cx, 8), uiPt(cx, 5)),
-								CornerRadius: uiPt(cx, 6),
+								Gap:          kit.Pt(cx, 6),
+								Padding:      kit.EdgesXY(kit.Pt(cx, 8), kit.Pt(cx, 5)),
+								CornerRadius: kit.Pt(cx, 6),
 								Cursor:       core.CursorPointer,
 								Hover:        &core.Style{Background: theme.ColorHover},
 							},
@@ -128,12 +129,12 @@ func (a *App) serverNoticeBanner(cx *core.Scope) core.Node {
 										}
 										return lucide.ExternalLink()
 									},
-									Style: core.Style{FontSize: uiPt(cx, 14), Color: theme.ColorTextSecondary},
+									Style: core.Style{FontSize: kit.Pt(cx, 14), Color: theme.ColorTextSecondary},
 								},
 								core.Text{
 									ContentFunc: func() string { return locales.MsgServerNoticeContactAdmin(cx) },
 									MaxLines:    1,
-									Style:       core.Style{FontSize: uiPt(cx, 12.5), Color: theme.ColorAccent},
+									Style:       core.Style{FontSize: kit.Pt(cx, 12.5), Color: theme.ColorAccent},
 								},
 							},
 						}

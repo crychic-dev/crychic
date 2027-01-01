@@ -31,6 +31,7 @@ import (
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 const (
@@ -178,10 +179,10 @@ func (a *App) renderDiagram(cx *core.Scope, code textview.CodeBlock) core.Node {
 	cx.Effect(func() {
 		box, ok := inner.ContentBox()
 		// A slightly taller one shows whole, as the button would take the room saved.
-		tall.Set(ok && box.Size.Height > uiPt(cx, diagramCollapsedHeight*4/3))
+		tall.Set(ok && box.Size.Height > kit.Pt(cx, diagramCollapsedHeight*4/3))
 	})
 	return startAligned(cx, core.View{
-		Style: core.Style{AlignItems: core.AlignStart, Gap: uiPt(cx, 4)},
+		Style: core.Style{AlignItems: core.AlignStart, Gap: kit.Pt(cx, 4)},
 		Children: []core.Node{
 			core.View{
 				// A press goes to the message, as on its text.
@@ -190,7 +191,7 @@ func (a *App) renderDiagram(cx *core.Scope, code textview.CodeBlock) core.Node {
 					if !tall.Get() || expanded.Get() {
 						return core.Style{}
 					}
-					return core.Style{Height: core.Pt(uiPt(cx, diagramCollapsedHeight)), Overflow: core.Hidden}
+					return core.Style{Height: core.Pt(kit.Pt(cx, diagramCollapsedHeight)), Overflow: core.Hidden}
 				},
 				Children: []core.Node{core.View{
 					Ref:   inner,
@@ -198,7 +199,7 @@ func (a *App) renderDiagram(cx *core.Scope, code textview.CodeBlock) core.Node {
 					Children: []core.Node{core.Dynamic(func(*core.Scope) core.Node {
 						return diagram.View{
 							Source:     code.Code,
-							FontSize:   a.chatTextPt(uiPt(cx, 13)),
+							FontSize:   a.chatTextPt(kit.Pt(cx, 13)),
 							ThemeFunc:  a.diagramTheme,
 							NoLinks:    true,
 							NoImages:   true,
@@ -494,7 +495,7 @@ func (e inlinePreviewThumb) Render(cx *core.Scope) core.Node {
 				JustifyContent: core.JustifyCenter,
 			}
 			if !e.thumb.IsSticker {
-				st.CornerRadius = uiPt(cx, 3)
+				st.CornerRadius = kit.Pt(cx, 3)
 				st.Overflow = core.Hidden
 				st.Background = e.app.roles().Fill
 			}

@@ -168,7 +168,7 @@ func TestUINoBareAfterFunc(t *testing.T) {
 	}
 
 	checkExactAllowlist(t, "bare AfterFunc()", counts, sites, map[string]int{
-		"scope_timer.go": 1, // underlying scopeTimer implementation
+		"kit/timer.go": 1, // underlying ScopeTimer implementation
 	})
 }
 
@@ -304,8 +304,8 @@ func TestUIOnLayoutAllowlist(t *testing.T) {
 	})
 }
 
-// TestUIPrimitivesStayDomainFree ensures extracted headless UI helpers stay
-// free of Matrix, state, config, and hicli dependencies.
+// TestUIPrimitivesStayDomainFree ensures internal/ui/kit and the headless UI
+// helpers stay free of Matrix, state, config, and hicli dependencies.
 func TestUIPrimitivesStayDomainFree(t *testing.T) {
 	_, files := parseProductionUIFiles(t)
 	byName := make(map[string]*ast.File, len(files))
@@ -326,8 +326,12 @@ func TestUIPrimitivesStayDomainFree(t *testing.T) {
 		"media_scrubber.go",
 		"motion.go",
 		"popup_shell.go",
-		"scope_timer.go",
 		"ui_context.go",
+	}
+	for _, pf := range files {
+		if strings.HasPrefix(pf.name, "kit/") {
+			primitives = append(primitives, pf.name)
+		}
 	}
 	bannedPrefixes := []string{
 		mod + "state",

@@ -24,6 +24,7 @@ import (
 	"crychic/internal/matrix/calls"
 	"crychic/internal/rtc"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 const (
@@ -91,7 +92,7 @@ func (a *App) initCalls(cx *core.Scope) {
 	a.callPinnedTile = core.NewSignal(cx, "")
 	a.callPrimaryStream = a.newPrimaryCallStream(cx)
 	a.initCallPresentation(cx)
-	a.callStageHeight = core.NewSignal(cx, uiPt(cx, defaultAudioStageHeight))
+	a.callStageHeight = core.NewSignal(cx, kit.Pt(cx, defaultAudioStageHeight))
 	a.callStageHeightCustom = core.NewSignal(cx, false)
 	a.callMutedInvites = core.NewSignalFunc(cx, map[id.EventID]bool(nil), maps.Equal[map[id.EventID]bool, map[id.EventID]bool])
 	core.Watch(cx, func() bool { return a.callPrefs.Get().SilentCallCues }, func(silent bool) { a.calls.SetCues(!silent) })
@@ -110,7 +111,7 @@ func (a *App) initCalls(cx *core.Scope) {
 		active     bool
 		room       id.RoomID
 	}
-	clock := newScopeTimer(cx)
+	clock := kit.NewScopeTimer(cx)
 	// Speaking and stream changes keep the session, so they reset neither the
 	// stage nor the clock.
 	core.Watch(cx, func() callSession {
@@ -309,14 +310,14 @@ func (a *App) clampedCallStageHeight(cx *core.Scope) core.Points {
 	if a.callStageHeightCustom != nil && a.callStageHeightCustom.Get() && a.callStageHeight != nil {
 		h = a.callStageHeight.Get()
 	}
-	maxH := uiPt(cx, maxCallStageHeight)
+	maxH := kit.Pt(cx, maxCallStageHeight)
 	if winH := cx.Env().Window().Height; winH > 0 {
-		if limit := winH * 0.68; limit >= uiPt(cx, minCallStageHeight) && limit < maxH {
+		if limit := winH * 0.68; limit >= kit.Pt(cx, minCallStageHeight) && limit < maxH {
 			maxH = limit
 		}
 	}
-	if h < uiPt(cx, minCallStageHeight) {
-		return uiPt(cx, minCallStageHeight)
+	if h < kit.Pt(cx, minCallStageHeight) {
+		return kit.Pt(cx, minCallStageHeight)
 	}
 	if h > maxH {
 		return maxH
@@ -328,14 +329,14 @@ func (a *App) setCallStageHeight(cx *core.Scope, next core.Points) {
 	if a.callStageHeight == nil {
 		return
 	}
-	maxH := uiPt(cx, maxCallStageHeight)
+	maxH := kit.Pt(cx, maxCallStageHeight)
 	if winH := cx.Env().Window().Height; winH > 0 {
-		if limit := winH * 0.68; limit >= uiPt(cx, minCallStageHeight) && limit < maxH {
+		if limit := winH * 0.68; limit >= kit.Pt(cx, minCallStageHeight) && limit < maxH {
 			maxH = limit
 		}
 	}
-	if next < uiPt(cx, minCallStageHeight) {
-		next = uiPt(cx, minCallStageHeight)
+	if next < kit.Pt(cx, minCallStageHeight) {
+		next = kit.Pt(cx, minCallStageHeight)
 	}
 	if next > maxH {
 		next = maxH

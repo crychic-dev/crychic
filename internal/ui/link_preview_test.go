@@ -18,6 +18,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/secretstore/secretstoretest"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 func TestLinkPreviewCardRendersAndReservesHeight(t *testing.T) {
@@ -120,7 +121,7 @@ func TestChatPreviewWaitsForScrollToSettle(t *testing.T) {
 	stub := &stubURLPreviewService{failFirst: 1}
 	a.urlPreviewHook = stub
 	a.selectRoom(rid)
-	app.Advance(motionNav)
+	app.Advance(kit.MotionNav)
 	waitUntilUI(t, app, 20*time.Millisecond, 2*time.Second, func() bool { return stub.calls.Load() == 1 })
 	if app.Exists("id:link-preview") {
 		t.Fatal("unexpected preview before cache fill")

@@ -15,6 +15,7 @@ import (
 	"crychic/internal/matrix/media"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 func (a *App) messageRowReactions(cx *core.Scope, row *messageRowContent) func() []state.Reaction {
@@ -41,8 +42,8 @@ func (a *App) messageReactionPills(row *messageRowContent, reactions func() []st
 						Direction:     core.Row,
 						Wrap:          core.Wrap,
 						AlignItems:    core.AlignCenter,
-						Gap:           uiPt(cx, 6),
-						Margin:        core.Edges{Top: uiPt(cx, 5)},
+						Gap:           kit.Pt(cx, 6),
+						Margin:        core.Edges{Top: kit.Pt(cx, 5)},
 						Width:         core.Pct(100),
 						MinWidth:      core.Pt(0),
 						MaxWidth:      core.Pct(100),
@@ -63,7 +64,7 @@ func (a *App) messageReactionPills(row *messageRowContent, reactions func() []st
 									Direction:      core.Row,
 									JustifyContent: core.JustifyEnd,
 									AlignItems:     core.AlignEnd,
-									Padding:        core.Edges{Left: uiPt(tcx, trailingMetaGap)},
+									Padding:        core.Edges{Left: kit.Pt(tcx, trailingMetaGap)},
 								},
 								Children: []core.Node{buildReactionMeta(tcx)},
 							}
@@ -102,7 +103,7 @@ func (a *App) messageReactionPill(cx *core.Scope, msgAt func() *state.Message, i
 			}
 			return core.Style{
 				FlexShrink: core.NoShrink,
-				FontSize:   a.chatTextPt(uiPt(cx, 12)),
+				FontSize:   a.chatTextPt(kit.Pt(cx, 12)),
 				FontWeight: core.FontWeightSemibold,
 				Color:      c,
 			}
@@ -129,19 +130,19 @@ func (a *App) messageReactionPill(cx *core.Scope, msgAt func() *state.Message, i
 			return core.Style{
 				Direction:    core.Row,
 				AlignItems:   core.AlignCenter,
-				Gap:          uiPt(cx, 4),
-				Height:       core.Pt(reactionHeight(uiScale(cx), a.chatTextScaleFactor())),
+				Gap:          kit.Pt(cx, 4),
+				Height:       core.Pt(reactionHeight(kit.Scale(cx), a.chatTextScaleFactor())),
 				MinWidth:     core.Pt(0),
-				MaxWidth:     core.Pt(uiPt(cx, reactionPillMaxWidth)),
+				MaxWidth:     core.Pt(kit.Pt(cx, reactionPillMaxWidth)),
 				FlexShrink:   core.Shrink(1),
-				Padding:      edgesXY(uiPt(cx, 8), uiPt(cx, 2)),
-				CornerRadius: uiPt(cx, 999),
+				Padding:      kit.EdgesXY(kit.Pt(cx, 8), kit.Pt(cx, 2)),
+				CornerRadius: kit.Pt(cx, 999),
 				Overflow:     core.Hidden,
 				Background:   bg,
 				BorderWidth:  1,
 				BorderColor:  border,
 				Hover:        &core.Style{Opacity: core.Alpha(0.88)},
-				Transition:   motionTransitionBgOpacity(),
+				Transition:   kit.TransitionBgOpacity(),
 			}
 		},
 		Children: []core.Node{
@@ -151,8 +152,8 @@ func (a *App) messageReactionPill(cx *core.Scope, msgAt func() *state.Message, i
 					return core.View{
 						StyleFunc: func() core.Style {
 							return core.Style{
-								Width:          core.Pt(a.chatTextPt(uiPt(cx, 18))),
-								Height:         core.Pt(a.chatTextPt(uiPt(cx, 18))),
+								Width:          core.Pt(a.chatTextPt(kit.Pt(cx, 18))),
+								Height:         core.Pt(a.chatTextPt(kit.Pt(cx, 18))),
 								FlexShrink:     core.NoShrink,
 								AlignItems:     core.AlignCenter,
 								JustifyContent: core.JustifyCenter,
@@ -164,17 +165,17 @@ func (a *App) messageReactionPill(cx *core.Scope, msgAt func() *state.Message, i
 								Style: fillBox,
 								Loading: func(*core.Scope) core.Node {
 									return nsui.Spinner{
-										Size:      uiPt(cx, 12),
-										LineWidth: uiPt(cx, 1.5),
+										Size:      kit.Pt(cx, 12),
+										LineWidth: kit.Pt(cx, 1.5),
 										Tint:      func() core.Color { return a.roles().TextSubtle },
 									}
 								},
-								Failed: a.mediaFailedIcon(uiPt(cx, 13)),
+								Failed: a.mediaFailedIcon(kit.Pt(cx, 13)),
 								Placeholder: func(*core.Scope) core.Node {
 									return core.Icon{
 										SVG: lucide.Image(),
 										StyleFunc: func() core.Style {
-											return core.Style{FontSize: a.chatTextPt(uiPt(cx, 13)), Color: a.roles().TextFaint}
+											return core.Style{FontSize: a.chatTextPt(kit.Pt(cx, 13)), Color: a.roles().TextFaint}
 										},
 									}
 								},
@@ -201,7 +202,7 @@ func (a *App) messageReactionPill(cx *core.Scope, msgAt func() *state.Message, i
 							return core.Style{
 								FlexShrink: core.Shrink(1),
 								MinWidth:   core.Pt(0),
-								FontSize:   a.chatTextPt(uiPt(cx, 12)),
+								FontSize:   a.chatTextPt(kit.Pt(cx, 12)),
 								FontWeight: core.FontWeightSemibold,
 								Color:      c,
 							}
@@ -215,7 +216,7 @@ func (a *App) messageReactionPill(cx *core.Scope, msgAt func() *state.Message, i
 					return !displayOnly && m != nil && a.messageOpRunning(reactionOp(m.EventID, item().Key))
 				},
 				Then: func(*core.Scope) core.Node {
-					return nsui.Spinner{Size: uiPt(cx, 10), LineWidth: uiPt(cx, 1.5), Tint: func() core.Color { return a.roles().TextSecondary }}
+					return nsui.Spinner{Size: kit.Pt(cx, 10), LineWidth: kit.Pt(cx, 1.5), Tint: func() core.Color { return a.roles().TextSecondary }}
 				},
 				Else: func(*core.Scope) core.Node { return reactionCount },
 			},
@@ -250,7 +251,7 @@ func (a *App) messageThreadSummary(cx *core.Scope, row *messageRowContent) core.
 		if t == nil {
 			return nil
 		}
-		return core.Text{Content: threadReplyCountText(cx, t), Style: core.Style{FontSize: a.chatTextPt(uiPt(cx, 12)), Color: theme.ColorTextMuted}}
+		return core.Text{Content: threadReplyCountText(cx, t), Style: core.Style{FontSize: a.chatTextPt(kit.Pt(cx, 12)), Color: theme.ColorTextMuted}}
 	}
 	unreadAt := func() state.UnreadCounts { return row.snapshot().ThreadUnread }
 	return a.threadSummaryRow(cx, threadAt, unreadAt, row.message)

@@ -13,6 +13,7 @@ import (
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 type reportKind uint8
@@ -93,8 +94,8 @@ func (a *App) openReportDialog(initial reportTarget) {
 					return locales.ReportMessage(cx)
 				}
 			},
-			Padding:        core.Edges{Left: uiPt(cx, 20), Right: uiPt(cx, 20), Top: uiPt(cx, 16), Bottom: uiPt(cx, 8)},
-			Gap:            uiPt(cx, 12),
+			Padding:        core.Edges{Left: kit.Pt(cx, 20), Right: kit.Pt(cx, 20), Top: kit.Pt(cx, 16), Bottom: kit.Pt(cx, 8)},
+			Gap:            kit.Pt(cx, 12),
 			AllowCloseBusy: true,
 			Body: []core.Node{
 				core.Text{
@@ -114,7 +115,7 @@ func (a *App) openReportDialog(initial reportTarget) {
 							return format.TemplateSpans(msgs.ReportMessageDesc(format.PillTokenA), user)
 						}
 					},
-					Style: core.Style{FontSize: uiPt(cx, 13.5), LineHeight: uiPt(cx, 20), Color: theme.ColorTextSecondary},
+					Style: core.Style{FontSize: kit.Pt(cx, 13.5), LineHeight: kit.Pt(cx, 20), Color: theme.ColorTextSecondary},
 				},
 				a.adwBoxedList(cx,
 					a.adwEntryRowFunc(cx, func() string { return locales.ModReasonLabel(cx) }, nil, reason, false, ctl.Submit),

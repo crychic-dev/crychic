@@ -9,6 +9,7 @@ import (
 	"github.com/nsgo-dev/nsgo/desktop"
 
 	"crychic/internal/matrix"
+	"crychic/internal/ui/kit"
 )
 
 type windowRole uint8
@@ -28,7 +29,7 @@ type WindowController struct {
 	role          windowRole
 	cx            *core.Scope
 	window        *desktop.Window
-	env           uiEnv
+	env           kit.Env
 	verticalBar   verticalBar
 	rootModalHost *modalHost
 	activeChat    *core.Signal[*ChatPane]
@@ -78,7 +79,7 @@ func (a *App) mountWindow(cx *core.Scope, role windowRole) *WindowController {
 		modalHostKey.Provide(root, w.rootModalHost)
 		activeModalHostKey.Provide(root, active)
 		if root != cx {
-			provideUIEnv(root, w.env)
+			kit.ProvideEnv(root, w.env)
 		}
 	})
 	if root != cx {
@@ -86,7 +87,7 @@ func (a *App) mountWindow(cx *core.Scope, role windowRole) *WindowController {
 			root.Run(func() {
 				modalHostKey.Provide(root, nil)
 				activeModalHostKey.Provide(root, nil)
-				provideUIEnv(root, uiEnv{})
+				kit.ProvideEnv(root, kit.Env{})
 				root.SetTheme(nil)
 			})
 		})

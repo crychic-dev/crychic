@@ -18,6 +18,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // identityServerBackend is the Matrix side of Identity Server settings and terms.
@@ -175,7 +176,7 @@ func (a *App) identityServerGroup(cx *core.Scope) core.Node {
 	st := a.identityServer
 
 	return core.View{
-		Style: core.Style{Gap: uiPt(cx, 4)},
+		Style: core.Style{Gap: kit.Pt(cx, 4)},
 		Children: []core.Node{
 			core.Dynamic(func(cx *core.Scope) core.Node {
 				cfg := a.identityServerConfig()
@@ -321,9 +322,9 @@ func (a *App) presentIdentityTermsDialog(initial identityTermsPrompt) {
 		cx := ctl.Cx
 		return actionPopupSpec{
 			Title:          func() string { return locales.IdentityTermsTitle(cx) },
-			Width:          uiPt(cx, 440),
-			Padding:        core.Edges{Left: uiPt(cx, 20), Right: uiPt(cx, 20), Top: uiPt(cx, 16), Bottom: uiPt(cx, 8)},
-			Gap:            uiPt(cx, 12),
+			Width:          kit.Pt(cx, 440),
+			Padding:        core.Edges{Left: kit.Pt(cx, 20), Right: kit.Pt(cx, 20), Top: kit.Pt(cx, 16), Bottom: kit.Pt(cx, 8)},
+			Gap:            kit.Pt(cx, 12),
 			AllowCloseBusy: true,
 			Body: []core.Node{
 				core.Dynamic(func(cx *core.Scope) core.Node {
@@ -345,11 +346,11 @@ func (a *App) presentIdentityTermsDialog(initial identityTermsPrompt) {
 						))
 					}
 					return core.View{
-						Style: core.Style{Gap: uiPt(cx, 12)},
+						Style: core.Style{Gap: kit.Pt(cx, 12)},
 						Children: []core.Node{
 							core.Text{
 								ContentFunc: func() string { return locales.IdentityTermsDesc(cx, prompt.ServerURL) },
-								Style:       core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextMuted},
+								Style:       core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorTextMuted},
 							},
 							a.adwBoxedList(cx, rows...),
 						},

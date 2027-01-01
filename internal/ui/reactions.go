@@ -17,6 +17,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 const (
@@ -33,17 +34,17 @@ var defaultQuickReactions = []string{"👍", "👎", "😄", "🎉", "😕", "�
 func quickReactionFontSize(factor float32, key string) core.Points {
 	runes := []rune(key)
 	if len(runes) <= 1 {
-		return scalePt(16, factor)
+		return kit.ScalePt(16, factor)
 	}
 	if len(runes) > 4 {
-		return scalePt(11, factor)
+		return kit.ScalePt(11, factor)
 	}
 	for _, r := range runes {
 		if r < 0x80 {
-			return scalePt(11, factor)
+			return kit.ScalePt(11, factor)
 		}
 	}
-	return scalePt(16, factor)
+	return kit.ScalePt(16, factor)
 }
 
 func formatReactionKeyText(key string) string {

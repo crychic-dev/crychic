@@ -11,6 +11,7 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 
 	"crychic/internal/locales"
+	"crychic/internal/ui/kit"
 )
 
 // openSettings opens the settings dialog on the default overview (or General
@@ -139,8 +140,8 @@ func (a *App) settingsDialog(cx *core.Scope, onClosed func()) core.Node {
 		OnClosed:         onClosed,
 		CanPop:           s.subpageNav.CanPop,
 		LabelFunc:        func() string { return locales.SidebarAccountSettings(cx) },
-		Width:            uiPt(cx, 680),
-		Height:           uiPt(cx, 520),
+		Width:            kit.Pt(cx, 680),
+		Height:           kit.Pt(cx, 520),
 		Immersive:        true,
 		CustomMobileBack: true,
 		NativeHeader:     s.nativeHeader,

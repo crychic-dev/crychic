@@ -17,6 +17,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/secretstore/secretstoretest"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 func TestAppCoreSurvivesDirectRootRemounts(t *testing.T) {
@@ -47,7 +48,7 @@ func TestAppCoreSurvivesDirectRootRemounts(t *testing.T) {
 		if !content.Disposed() || owner.Disposed() || a.appContext.Err() != nil || a.chatRootScope() != nil {
 			t.Fatal("unmount must dispose only the window content")
 		}
-		if modalHostKey.Use(owner) != nil || activeModalHostKey.Use(owner) != nil || uiEnvFor(owner).Scale != nil {
+		if modalHostKey.Use(owner) != nil || activeModalHostKey.Use(owner) != nil || kit.EnvFor(owner).Scale != nil {
 			t.Fatal("unmount left window presentation on the app surface")
 		}
 		app.Post(func() { mounted.Set(true) })
@@ -108,7 +109,7 @@ func TestWindowControllerSurvivesMainViewReplacement(t *testing.T) {
 				return core.View{
 					TestID:    "other",
 					OnPress:   func(core.PressEvent) { presses++ },
-					StyleFunc: func() core.Style { return core.Style{Height: core.Pt(uiPt(cx, 100)), Background: uiRoles(cx).View} },
+					StyleFunc: func() core.Style { return core.Style{Height: core.Pt(kit.Pt(cx, 100)), Background: kit.Roles(cx).View} },
 					Children:  []core.Node{core.Text{ContentFunc: func() string { return a.activeCall.Get().RoomName }}},
 				}
 			})
@@ -127,7 +128,7 @@ func TestWindowControllerSurvivesMainViewReplacement(t *testing.T) {
 		t.Fatal("secondary window did not get its own presentation host")
 	}
 	roles := other.env.Roles()
-	if roles == a.env.Roles() || uiScale(main) == uiScale(other.cx) {
+	if roles == a.env.Roles() || kit.Scale(main) == kit.Scale(other.cx) {
 		t.Fatal("windows shared theme or scale despite different environments")
 	}
 	owner.Post(func() { nsgo.SetMainView(owner, nil) })

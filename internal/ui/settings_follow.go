@@ -18,6 +18,7 @@ import (
 	"crychic/internal/matrix"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // initPrefs shows the device's preferences and a memo of each setting the
@@ -281,7 +282,7 @@ func (a *App) lockIcon(cx *core.Scope) core.Node {
 		LabelFunc: func() string { return locales.SettingLocked(cx) },
 		Children: []core.Node{core.Icon{
 			SVG:   lucide.Lock(),
-			Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
+			Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 		}},
 	}
 }

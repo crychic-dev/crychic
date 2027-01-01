@@ -19,6 +19,7 @@ import (
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 // storageUsageStatus is how far the media cache breakdown got.
@@ -55,12 +56,12 @@ type storageState struct {
 	// or a room ID. One clear runs at a time.
 	clearing      *core.Signal[string]
 	loadMedia     *scopedOp
-	afterEviction *scopeTimer
+	afterEviction *kit.ScopeTimer
 
 	history         *core.Signal[historyStorageUsage]
 	clearingHistory *core.Signal[string]
 	loadHistory     *scopedOp
-	afterPrune      *scopeTimer
+	afterPrune      *kit.ScopeTimer
 }
 
 const storageClearAll = "all"
@@ -70,11 +71,11 @@ func newStorageState(cx *core.Scope) *storageState {
 		usage:           core.NewSignalFunc(cx, storageUsage{}, nil),
 		clearing:        core.NewSignal(cx, ""),
 		loadMedia:       newScopedOp(cx),
-		afterEviction:   newScopeTimer(cx),
+		afterEviction:   kit.NewScopeTimer(cx),
 		history:         core.NewSignalFunc(cx, historyStorageUsage{}, nil),
 		clearingHistory: core.NewSignal(cx, ""),
 		loadHistory:     newScopedOp(cx),
-		afterPrune:      newScopeTimer(cx),
+		afterPrune:      kit.NewScopeTimer(cx),
 	}
 }
 
@@ -339,7 +340,7 @@ func (s *settingsState) storagePage(cx *core.Scope) core.Node {
 	}
 
 	return core.View{
-		Style: core.Style{Padding: core.Edges{Left: uiPt(cx, 20), Top: uiPt(cx, 4), Right: uiPt(cx, 20), Bottom: uiPt(cx, 20)}, Gap: uiPt(cx, 18)},
+		Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 20), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 20), Bottom: kit.Pt(cx, 20)}, Gap: kit.Pt(cx, 18)},
 		Children: []core.Node{
 			s.app.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsStorageGroupCache(cx) }, nil,
 				s.storageOverviewRow(cx),
@@ -419,22 +420,22 @@ func (s *settingsState) storageOverviewRow(cx *core.Scope) core.Node {
 	)
 	return s.app.settingsAnchor(cx, title, core.View{
 		LabelFunc: title,
-		Style:     core.Style{Padding: core.Edges{Left: uiPt(cx, 14), Top: uiPt(cx, 10), Right: uiPt(cx, 14), Bottom: uiPt(cx, 14)}, Gap: uiPt(cx, 10)},
+		Style:     core.Style{Padding: core.Edges{Left: kit.Pt(cx, 14), Top: kit.Pt(cx, 10), Right: kit.Pt(cx, 14), Bottom: kit.Pt(cx, 14)}, Gap: kit.Pt(cx, 10)},
 		Children: []core.Node{
 			core.View{
-				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, MinHeight: core.Pt(uiPt(cx, 32)), Gap: uiPt(cx, 12)},
+				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, MinHeight: core.Pt(kit.Pt(cx, 32)), Gap: kit.Pt(cx, 12)},
 				Children: []core.Node{
 					core.View{
-						Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: uiPt(cx, 2)},
+						Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: kit.Pt(cx, 2)},
 						Children: []core.Node{
 							core.Text{
 								ContentFunc: title,
-								Style:       core.Style{FontSize: uiPt(cx, 14), FontWeight: core.FontWeightMedium, Color: theme.ColorText},
+								Style:       core.Style{FontSize: kit.Pt(cx, 14), FontWeight: core.FontWeightMedium, Color: theme.ColorText},
 							},
 							core.Text{
 								TestID:      "storage-summary",
 								ContentFunc: summary,
-								Style:       core.Style{FontSize: uiPt(cx, 12), Color: theme.ColorTextMuted},
+								Style:       core.Style{FontSize: kit.Pt(cx, 12), Color: theme.ColorTextMuted},
 							},
 						},
 					},
@@ -465,7 +466,7 @@ func (s *settingsState) storageUsageBar() core.Node {
 		}
 		return float32(float64(bytes) / float64(scale) * 1000)
 	}
-	transition := motionTransitionDataBar()
+	transition := kit.TransitionDataBar()
 	segments := make([]core.Node, 0, len(storageKinds)+1)
 	for _, k := range storageKinds {
 		segments = append(segments, core.View{
@@ -475,7 +476,7 @@ func (s *settingsState) storageUsageBar() core.Node {
 				st := core.Style{
 					FlexGrow:   grow(bytes, scale),
 					FlexBasis:  core.Pt(0),
-					MinWidth:   core.Pt(uiPt(s.cx, 3)),
+					MinWidth:   core.Pt(kit.Pt(s.cx, 3)),
 					Background: k.color(s.app.roles()),
 					Transition: transition,
 				}
@@ -497,9 +498,9 @@ func (s *settingsState) storageUsageBar() core.Node {
 		TestID: "storage-usage-bar",
 		Style: core.Style{
 			Direction:    core.Row,
-			Height:       core.Pt(uiPt(s.cx, 6)),
-			Gap:          uiPt(s.cx, 2),
-			CornerRadius: uiPt(s.cx, 3),
+			Height:       core.Pt(kit.Pt(s.cx, 6)),
+			Gap:          kit.Pt(s.cx, 2),
+			CornerRadius: kit.Pt(s.cx, 3),
 			Overflow:     core.Hidden,
 			Background:   theme.ColorFill,
 		},
@@ -522,9 +523,9 @@ func (s *settingsState) storageKindRow(cx *core.Scope, k storageKind) core.Node 
 	dot := core.View{
 		StyleFunc: func() core.Style {
 			return core.Style{
-				Width:        core.Pt(uiPt(cx, 10)),
-				Height:       core.Pt(uiPt(cx, 10)),
-				CornerRadius: uiPt(cx, 5),
+				Width:        core.Pt(kit.Pt(cx, 10)),
+				Height:       core.Pt(kit.Pt(cx, 10)),
+				CornerRadius: kit.Pt(cx, 5),
 				FlexShrink:   core.NoShrink,
 				Background:   k.color(s.app.roles()),
 			}
@@ -555,7 +556,7 @@ func (s *settingsState) storageClearButton(cx *core.Scope, tip, key func() strin
 	return core.Show{
 		When: func() bool { return st.clearing.Get() == key() },
 		Then: func(cx *core.Scope) core.Node {
-			return adwRowTrailingIcon(cx, nsui.Spinner{Size: uiPt(cx, 14), LineWidth: uiPt(cx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
+			return adwRowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 14), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
 		},
 		Else: func(cx *core.Scope) core.Node {
 			btn := s.app.adwIconButtonFunc(cx, lucide.Trash, tip, nil, onPress)
@@ -605,28 +606,28 @@ func (s *settingsState) storageRoomRow(cx *core.Scope, item func() storageRoom, 
 		Style: core.Style{
 			Direction:  core.Row,
 			AlignItems: core.AlignCenter,
-			MinHeight:  core.Pt(uiPt(cx, 56)),
-			Padding:    edgesXY(uiPt(cx, 14), uiPt(cx, 10)),
-			Gap:        uiPt(cx, 12),
+			MinHeight:  core.Pt(kit.Pt(cx, 56)),
+			Padding:    kit.EdgesXY(kit.Pt(cx, 14), kit.Pt(cx, 10)),
+			Gap:        kit.Pt(cx, 12),
 		},
 		Children: []core.Node{
 			s.app.adwAvatar(cx,
 				func() id.ContentURIString { return item().mxc },
 				func() string { return item().abbr },
 				func() int { return item().color },
-				uiPt(cx, 32), uiPt(cx, 999), uiPt(cx, 13)),
+				kit.Pt(cx, 32), kit.Pt(cx, 999), kit.Pt(cx, 13)),
 			core.View{
-				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: uiPt(cx, 2)},
+				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: kit.Pt(cx, 2)},
 				Children: []core.Node{
 					core.Text{
 						ContentFunc: func() string { return item().name },
 						MaxLines:    1,
-						Style:       core.Style{FontSize: uiPt(cx, 14), FontWeight: core.FontWeightMedium, Color: theme.ColorText},
+						Style:       core.Style{FontSize: kit.Pt(cx, 14), FontWeight: core.FontWeightMedium, Color: theme.ColorText},
 					},
 					core.Text{
 						ContentFunc: usage,
 						MaxLines:    1,
-						Style:       core.Style{FontSize: uiPt(cx, 12), Color: theme.ColorTextMuted},
+						Style:       core.Style{FontSize: kit.Pt(cx, 12), Color: theme.ColorTextMuted},
 					},
 				},
 			},
@@ -658,7 +659,7 @@ func (s *settingsState) storageChatsPage(cx *core.Scope) core.Node {
 	list := core.List{
 		TestID:        "storage-chats-list",
 		Style:         core.Style{FlexShrink: core.Shrink(1), MinHeight: core.Pt(0)},
-		EstimatedSize: uiPt(cx, 57),
+		EstimatedSize: kit.Pt(cx, 57),
 		Count:         func() int { return len(rooms.Get()) },
 		Key:           func(i int) any { return rooms.Get()[i].roomID },
 		Separator:     func(*core.Scope) core.Node { return s.app.adwHairline() },
@@ -687,7 +688,7 @@ func (s *settingsState) storageChatsPage(cx *core.Scope) core.Node {
 
 	return core.View{
 		TestID: "storage-chats-page",
-		Style:  core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Padding: core.Edges{Left: uiPt(cx, 20), Top: uiPt(cx, 4), Right: uiPt(cx, 20), Bottom: uiPt(cx, 20)}},
+		Style:  core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Padding: core.Edges{Left: kit.Pt(cx, 20), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 20), Bottom: kit.Pt(cx, 20)}},
 		Children: []core.Node{
 			core.Show{
 				When: func() bool { return len(rooms.Get()) > 0 },
@@ -697,7 +698,7 @@ func (s *settingsState) storageChatsPage(cx *core.Scope) core.Node {
 							FlexShrink:   core.Shrink(1),
 							MinHeight:    core.Pt(0),
 							Background:   theme.ColorCard,
-							CornerRadius: uiPt(cx, 12),
+							CornerRadius: kit.Pt(cx, 12),
 							Overflow:     core.Hidden,
 						},
 						Children: []core.Node{list},
@@ -710,7 +711,7 @@ func (s *settingsState) storageChatsPage(cx *core.Scope) core.Node {
 							core.Show{
 								When: func() bool { return st.usage.Get().status == storageCalculating },
 								Then: func(cx *core.Scope) core.Node {
-									return nsui.Spinner{Size: uiPt(cx, 22), LineWidth: uiPt(cx, 2.2), Tint: func() core.Color { return s.app.roles().TextSubtle }}
+									return nsui.Spinner{Size: kit.Pt(cx, 22), LineWidth: kit.Pt(cx, 2.2), Tint: func() core.Color { return s.app.roles().TextSubtle }}
 								},
 								Else: func(cx *core.Scope) core.Node {
 									return s.app.adwStatusPageFunc(cx, lucide.HardDrive, func() string {
@@ -808,19 +809,19 @@ func (s *settingsState) historyOverviewRow(cx *core.Scope) core.Node {
 	)
 	return s.app.settingsAnchor(cx, title, core.View{
 		LabelFunc: title,
-		Style:     core.Style{Direction: core.Row, AlignItems: core.AlignCenter, MinHeight: core.Pt(uiPt(cx, 56)), Padding: edgesXY(uiPt(cx, 14), uiPt(cx, 10)), Gap: uiPt(cx, 12)},
+		Style:     core.Style{Direction: core.Row, AlignItems: core.AlignCenter, MinHeight: core.Pt(kit.Pt(cx, 56)), Padding: kit.EdgesXY(kit.Pt(cx, 14), kit.Pt(cx, 10)), Gap: kit.Pt(cx, 12)},
 		Children: []core.Node{
 			core.View{
-				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: uiPt(cx, 2)},
+				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: kit.Pt(cx, 2)},
 				Children: []core.Node{
 					core.Text{
 						ContentFunc: title,
-						Style:       core.Style{FontSize: uiPt(cx, 14), FontWeight: core.FontWeightMedium, Color: theme.ColorText},
+						Style:       core.Style{FontSize: kit.Pt(cx, 14), FontWeight: core.FontWeightMedium, Color: theme.ColorText},
 					},
 					core.Text{
 						TestID:      "storage-history-summary",
 						ContentFunc: summary,
-						Style:       core.Style{FontSize: uiPt(cx, 12), Color: theme.ColorTextMuted},
+						Style:       core.Style{FontSize: kit.Pt(cx, 12), Color: theme.ColorTextMuted},
 					},
 				},
 			},
@@ -857,7 +858,7 @@ func (s *settingsState) historyClearButton(cx *core.Scope, tip, key func() strin
 	return core.Show{
 		When: func() bool { return st.clearingHistory.Get() == key() },
 		Then: func(cx *core.Scope) core.Node {
-			return adwRowTrailingIcon(cx, nsui.Spinner{Size: uiPt(cx, 14), LineWidth: uiPt(cx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
+			return adwRowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 14), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
 		},
 		Else: func(cx *core.Scope) core.Node {
 			btn := s.app.adwIconButtonFunc(cx, lucide.Trash, tip, nil, onPress)
@@ -894,7 +895,7 @@ func (s *settingsState) storageHistoryChatsPage(cx *core.Scope) core.Node {
 	list := core.List{
 		TestID:        "storage-history-chats-list",
 		Style:         core.Style{FlexShrink: core.Shrink(1), MinHeight: core.Pt(0)},
-		EstimatedSize: uiPt(cx, 57),
+		EstimatedSize: kit.Pt(cx, 57),
 		Count:         func() int { return len(rooms.Get()) },
 		Key:           func(i int) any { return rooms.Get()[i].roomID },
 		Separator:     func(*core.Scope) core.Node { return s.app.adwHairline() },
@@ -923,7 +924,7 @@ func (s *settingsState) storageHistoryChatsPage(cx *core.Scope) core.Node {
 
 	return core.View{
 		TestID: "storage-history-chats-page",
-		Style:  core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Padding: core.Edges{Left: uiPt(cx, 20), Top: uiPt(cx, 4), Right: uiPt(cx, 20), Bottom: uiPt(cx, 20)}},
+		Style:  core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Padding: core.Edges{Left: kit.Pt(cx, 20), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 20), Bottom: kit.Pt(cx, 20)}},
 		Children: []core.Node{
 			core.Show{
 				When: func() bool { return len(rooms.Get()) > 0 },
@@ -933,7 +934,7 @@ func (s *settingsState) storageHistoryChatsPage(cx *core.Scope) core.Node {
 							FlexShrink:   core.Shrink(1),
 							MinHeight:    core.Pt(0),
 							Background:   theme.ColorCard,
-							CornerRadius: uiPt(cx, 12),
+							CornerRadius: kit.Pt(cx, 12),
 							Overflow:     core.Hidden,
 						},
 						Children: []core.Node{list},
@@ -946,7 +947,7 @@ func (s *settingsState) storageHistoryChatsPage(cx *core.Scope) core.Node {
 							core.Show{
 								When: func() bool { return st.history.Get().status == storageCalculating },
 								Then: func(cx *core.Scope) core.Node {
-									return nsui.Spinner{Size: uiPt(cx, 22), LineWidth: uiPt(cx, 2.2), Tint: func() core.Color { return s.app.roles().TextSubtle }}
+									return nsui.Spinner{Size: kit.Pt(cx, 22), LineWidth: kit.Pt(cx, 2.2), Tint: func() core.Color { return s.app.roles().TextSubtle }}
 								},
 								Else: func(cx *core.Scope) core.Node {
 									return s.app.adwStatusPageFunc(cx, lucide.MessageSquare, func() string {
@@ -974,7 +975,7 @@ func (a *App) openClearHistoryConfirmDialog() {
 			Body: []core.Node{
 				core.Text{
 					ContentFunc: func() string { return locales.SettingsStorageHistoryClearConfirmBody(cx) },
-					Style:       core.Style{FontSize: uiPt(cx, 13.5), LineHeight: uiPt(cx, 20), Color: theme.ColorText},
+					Style:       core.Style{FontSize: kit.Pt(cx, 13.5), LineHeight: kit.Pt(cx, 20), Color: theme.ColorText},
 				},
 			},
 			ConfirmLabel:  func() string { return locales.SettingsStorageClearAll(cx) },

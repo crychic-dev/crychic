@@ -20,6 +20,7 @@ import (
 
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 type roomSourceKind uint8
@@ -83,7 +84,7 @@ func (a *App) roomSourceRows(cx *core.Scope, roomID id.RoomID) core.Node {
 		return a.adwActionRowFunc(cx, func() string { return title(cx) }, nil,
 			adwRowTrailingIcon(cx, core.Icon{
 				SVG:   lucide.ChevronRight(),
-				Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
+				Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 			}),
 			onPress,
 		)

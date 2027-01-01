@@ -19,6 +19,7 @@ import (
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 func (a *App) messageRowContextMenu(
@@ -136,7 +137,7 @@ func (a *App) bindMessageSwipe(cx *core.Scope, row *messageRowContent, openReact
 		return core.Show{
 			When: func() bool { return swipe.Direction.Get() != swipeDirNone },
 			Then: func(*core.Scope) core.Node {
-				distance := float64(uiPt(cx, swipe.cfg.Threshold)) / 3
+				distance := float64(kit.Pt(cx, swipe.cfg.Threshold)) / 3
 				fade := core.Interpolate(swipe.TranslateX, core.Interpolation{
 					Input: []float64{-distance, 0, distance}, Output: []float64{1, 0, 1},
 				})
@@ -155,7 +156,7 @@ func (a *App) bindMessageSwipe(cx *core.Scope, row *messageRowContent, openReact
 							Top:           core.Pt(0),
 							Bottom:        core.Pt(0),
 							PhysicalEdges: core.PhysicalEdges{Inset: core.SideLeft | core.SideRight},
-							Width:         core.Pt(uiPt(cx, 28)),
+							Width:         core.Pt(kit.Pt(cx, 28)),
 							PointerEvents: core.PointerEventsNone,
 							Animated:      &core.AnimatedStyle{Opacity: fade},
 							Gradients: []core.Gradient{{
@@ -190,7 +191,7 @@ func (a *App) messageSwipeIndicator(row *messageRowContent, swipe *horizontalSwi
 			if action() == config.SwipeReact {
 				icon, testID = lucide.FaceSlightlySmiling, "message-swipe-react-indicator"
 			}
-			distance := float64(uiPt(cx, swipe.cfg.Threshold))
+			distance := float64(kit.Pt(cx, swipe.cfg.Threshold))
 			pull := []float64{-distance, 0, distance}
 			opacity := core.Interpolate(swipe.TranslateX, core.Interpolation{Input: pull, Output: []float64{1, 0, 1}})
 			scale := core.Interpolate(swipe.TranslateX, core.Interpolation{Input: pull, Output: []float64{1, 0.7, 1}})
@@ -209,7 +210,7 @@ func (a *App) messageSwipeIndicator(row *messageRowContent, swipe *horizontalSwi
 					}
 					// The avatar gutter stays fixed at the start of the row.
 					if (dir == swipeDirRight) != cx.Env().RTL() {
-						style.Left = core.Pt(box.padL + uiPt(cx, messageAvatarSize+messageAvatarGap))
+						style.Left = core.Pt(box.padL + kit.Pt(cx, messageAvatarSize+messageAvatarGap))
 					} else {
 						style.Right = core.Pt(box.padR)
 					}
@@ -224,14 +225,14 @@ func (a *App) messageSwipeIndicator(row *messageRowContent, swipe *horizontalSwi
 								bg = p.Accent
 							}
 							return core.Style{
-								Width:          core.Pt(uiPt(cx, 28)),
-								Height:         core.Pt(uiPt(cx, 28)),
-								CornerRadius:   uiPt(cx, 999),
+								Width:          core.Pt(kit.Pt(cx, 28)),
+								Height:         core.Pt(kit.Pt(cx, 28)),
+								CornerRadius:   kit.Pt(cx, 999),
 								Background:     bg,
 								AlignItems:     core.AlignCenter,
 								JustifyContent: core.JustifyCenter,
 								Animated:       indicator,
-								Transition:     motionTransitionBg(),
+								Transition:     kit.TransitionBg(),
 							}
 						},
 						Children: []core.Node{
@@ -243,7 +244,7 @@ func (a *App) messageSwipeIndicator(row *messageRowContent, swipe *horizontalSwi
 									if swipe.Armed.Get() {
 										c = p.OnAccent
 									}
-									return core.Style{FontSize: uiPt(cx, 14), Color: c}
+									return core.Style{FontSize: kit.Pt(cx, 14), Color: c}
 								},
 							},
 						},
@@ -296,18 +297,18 @@ func (a *App) messageRowSelectionBar(cx *core.Scope, row *messageRowContent, sel
 				AnchorBounds: selectionBounds.Get,
 				Placement:    core.PlaceTop,
 				Align:        core.AlignCenter,
-				Offset:       uiPt(barCx, 8),
-				Margin:       uiPt(barCx, 8),
+				Offset:       kit.Pt(barCx, 8),
+				Margin:       kit.Pt(barCx, 8),
 				Style: core.Style{
 					Direction:    core.Row,
 					AlignItems:   core.AlignCenter,
-					Gap:          uiPt(barCx, 2),
-					Padding:      edgesXY(uiPt(barCx, 4), uiPt(barCx, 4)),
-					CornerRadius: uiPt(barCx, 10),
+					Gap:          kit.Pt(barCx, 2),
+					Padding:      kit.EdgesXY(kit.Pt(barCx, 4), kit.Pt(barCx, 4)),
+					CornerRadius: kit.Pt(barCx, 10),
 					Background:   theme.ColorPopover,
 					BorderWidth:  1,
 					BorderColor:  theme.ColorBorder,
-					Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(barCx, 4)}, Blur: uiPt(barCx, 14), Color: theme.ColorShadow}},
+					Shadows:      []core.BoxShadow{{Offset: core.Point{Y: kit.Pt(barCx, 4)}, Blur: kit.Pt(barCx, 14), Color: theme.ColorShadow}},
 				},
 				Children: []core.Node{
 					core.View{
@@ -323,9 +324,9 @@ func (a *App) messageRowSelectionBar(cx *core.Scope, row *messageRowContent, sel
 						Style: core.Style{
 							Direction:    core.Row,
 							AlignItems:   core.AlignCenter,
-							Gap:          uiPt(barCx, 6),
-							Padding:      edgesXY(uiPt(barCx, 10), uiPt(barCx, 6)),
-							CornerRadius: uiPt(barCx, 7),
+							Gap:          kit.Pt(barCx, 6),
+							Padding:      kit.EdgesXY(kit.Pt(barCx, 10), kit.Pt(barCx, 6)),
+							CornerRadius: kit.Pt(barCx, 7),
 							Background:   core.Transparent,
 							Cursor:       core.CursorPointer,
 							Hover:        &core.Style{Background: theme.ColorHover},
@@ -334,11 +335,11 @@ func (a *App) messageRowSelectionBar(cx *core.Scope, row *messageRowContent, sel
 						Children: []core.Node{
 							core.Icon{
 								SVG:   lucide.Copy(),
-								Style: core.Style{FontSize: uiPt(barCx, 14), Color: theme.ColorText},
+								Style: core.Style{FontSize: kit.Pt(barCx, 14), Color: theme.ColorText},
 							},
 							core.Text{
 								ContentFunc: func() string { return locales.InputMenuCopy(barCx) },
-								Style:       core.Style{FontSize: uiPt(barCx, 13), FontWeight: core.FontWeightMedium, Color: theme.ColorText},
+								Style:       core.Style{FontSize: kit.Pt(barCx, 13), FontWeight: core.FontWeightMedium, Color: theme.ColorText},
 							},
 						},
 					},
@@ -387,7 +388,7 @@ func (a *App) messageHeader(cx *core.Scope, row *messageRowContent) core.Node {
 						st := core.Style{
 							FlexShrink: core.Shrink(1),
 							MinWidth:   core.Pt(0),
-							FontSize:   a.chatTextPt(uiPt(cx, 14)),
+							FontSize:   a.chatTextPt(kit.Pt(cx, 14)),
 							FontWeight: core.FontWeightBold,
 							Color:      a.roles().IdentityColor(idx),
 						}
@@ -440,7 +441,7 @@ func (a *App) messageHeader(cx *core.Scope, row *messageRowContent) core.Node {
 									FlexShrink:   core.Shrink(1),
 									MinWidth:     core.Pt(0),
 									MaxWidth:     core.Pct(100),
-									CornerRadius: uiPt(cx, 4),
+									CornerRadius: kit.Pt(cx, 4),
 									Hover:        &core.Style{Opacity: core.Alpha(0.82)},
 								},
 								Children: []core.Node{
@@ -455,14 +456,14 @@ func (a *App) messageHeader(cx *core.Scope, row *messageRowContent) core.Node {
 				Style: core.Style{
 					Direction:  core.Row,
 					AlignItems: core.AlignBaseline,
-					Gap:        uiPt(cx, 8),
+					Gap:        kit.Pt(cx, 8),
 				},
 				Children: []core.Node{
 					core.View{
 						Style: core.Style{
 							Direction:  core.Row,
 							AlignItems: core.AlignCenter,
-							Gap:        uiPt(cx, 5),
+							Gap:        kit.Pt(cx, 5),
 							FlexShrink: core.Shrink(1),
 							MinWidth:   core.Pt(0),
 						},
@@ -478,13 +479,13 @@ func (a *App) messageHeader(cx *core.Scope, row *messageRowContent) core.Node {
 								},
 								Then: func(*core.Scope) core.Node {
 									return core.View{
-										Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 4), FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)},
+										Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 4), FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)},
 										Children: []core.Node{
 											core.Text{
 												ContentFunc: func() string { return "|" },
 												MaxLines:    1,
 												StyleFunc: func() core.Style {
-													return core.Style{FlexShrink: core.NoShrink, FontSize: a.chatTextPt(uiPt(cx, 11.5)), Color: a.roles().TextSubtle}
+													return core.Style{FlexShrink: core.NoShrink, FontSize: a.chatTextPt(kit.Pt(cx, 11.5)), Color: a.roles().TextSubtle}
 												},
 											},
 											core.Text{
@@ -501,7 +502,7 @@ func (a *App) messageHeader(cx *core.Scope, row *messageRowContent) core.Node {
 													if m := msgAt(); m != nil {
 														idx = m.ColorIndex()
 													}
-													return core.Style{FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontSize: a.chatTextPt(uiPt(cx, 11.5)), FontWeight: core.FontWeightMedium, Color: a.roles().IdentityColor(idx)}
+													return core.Style{FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontSize: a.chatTextPt(kit.Pt(cx, 11.5)), FontWeight: core.FontWeightMedium, Color: a.roles().IdentityColor(idx)}
 												},
 											},
 										},
@@ -516,7 +517,7 @@ func (a *App) messageHeader(cx *core.Scope, row *messageRowContent) core.Node {
 							return core.Style{
 								Direction:     core.Row,
 								AlignItems:    core.AlignBaseline,
-								Gap:           uiPt(cx, 8),
+								Gap:           kit.Pt(cx, 8),
 								AutoMargin:    core.SideLeft,
 								FlexShrink:    core.NoShrink,
 								PointerEvents: row.pointerEvents(),
@@ -534,7 +535,7 @@ func (a *App) messageHeader(cx *core.Scope, row *messageRowContent) core.Node {
 								StyleFunc: func() core.Style {
 									return core.Style{
 										FlexShrink: core.NoShrink,
-										FontSize:   a.chatTextPt(uiPt(cx, 11.5)),
+										FontSize:   a.chatTextPt(kit.Pt(cx, 11.5)),
 										Color:      a.roles().TextSubtle,
 									}
 								},
@@ -567,8 +568,8 @@ func (a *App) messageCompactTimestamp(row *messageRowContent) core.Node {
 						Position:       core.Absolute,
 						Top:            core.Pt(0),
 						Right:          core.Pt(0),
-						Width:          core.Pt(uiPt(tsCx, messageAvatarSize) + box.padL - uiPt(tsCx, 4)),
-						Height:         core.Pt(a.chatTextPt(uiPt(tsCx, 21))),
+						Width:          core.Pt(kit.Pt(tsCx, messageAvatarSize) + box.padL - kit.Pt(tsCx, 4)),
+						Height:         core.Pt(a.chatTextPt(kit.Pt(tsCx, 21))),
 						AlignItems:     core.AlignEnd,
 						JustifyContent: core.JustifyCenter,
 					}
@@ -584,7 +585,7 @@ func (a *App) messageCompactTimestamp(row *messageRowContent) core.Node {
 						MaxLines: 1,
 						StyleFunc: func() core.Style {
 							return core.Style{
-								FontSize:    min(a.chatTextPt(uiPt(tsCx, 10.5)), uiPt(tsCx, 12)),
+								FontSize:    min(a.chatTextPt(kit.Pt(tsCx, 10.5)), kit.Pt(tsCx, 12)),
 								FontVariant: core.FontTabularNums,
 								Color:       a.roles().TextSubtle,
 								TextAlign:   core.TextAlignRight,
@@ -613,7 +614,7 @@ func (a *App) messageForwardLabel(cx *core.Scope, row *messageRowContent) core.N
 		}
 		label = locales.MsgForwardedFrom(cx, name)
 	}
-	return core.Text{Content: label, Style: core.Style{FontSize: a.chatTextPt(uiPt(cx, 12.5)), Color: theme.ColorTextMuted}}
+	return core.Text{Content: label, Style: core.Style{FontSize: a.chatTextPt(kit.Pt(cx, 12.5)), Color: theme.ColorTextMuted}}
 }
 
 type replySnippetPlacement uint8
@@ -653,13 +654,13 @@ func (a *App) messageReply(row *messageRowContent) core.Node {
 					sender = core.Text{
 						Content:  format.ReplySenderName(locales.For(cx), ref),
 						MaxLines: 1,
-						Style:    core.Style{FontSize: a.chatTextPt(uiPt(cx, 12.5)), Color: theme.ColorText},
+						Style:    core.Style{FontSize: a.chatTextPt(kit.Pt(cx, 12.5)), Color: theme.ColorText},
 					}
 				}
 				return core.View{
-					Style: core.Style{Direction: core.Row, Gap: uiPt(cx, 7), Margin: core.Edges{Left: uiPt(cx, 18), Bottom: uiPt(cx, 4)}},
+					Style: core.Style{Direction: core.Row, Gap: kit.Pt(cx, 7), Margin: core.Edges{Left: kit.Pt(cx, 18), Bottom: kit.Pt(cx, 4)}},
 					Children: []core.Node{
-						core.Icon{SVG: lucide.Reply(), Style: core.Style{FontSize: uiPt(cx, 12), Color: theme.ColorTextMuted}},
+						core.Icon{SVG: lucide.Reply(), Style: core.Style{FontSize: kit.Pt(cx, 12), Color: theme.ColorTextMuted}},
 						sender,
 						a.messageReplySnippet(cx, msgAt),
 					},
@@ -671,8 +672,8 @@ func (a *App) messageReply(row *messageRowContent) core.Node {
 					return core.Style{
 						Direction:     core.Row,
 						AlignItems:    core.AlignCenter,
-						Gap:           uiPt(cx, 7),
-						Margin:        core.Edges{Left: uiPt(cx, 18), Bottom: uiPt(cx, 4)},
+						Gap:           kit.Pt(cx, 7),
+						Margin:        core.Edges{Left: kit.Pt(cx, 18), Bottom: kit.Pt(cx, 4)},
 						PointerEvents: a.messageContentPointerEvents(),
 					}
 				},
@@ -680,12 +681,12 @@ func (a *App) messageReply(row *messageRowContent) core.Node {
 					// Curved reply spine stays anchored above the stationary avatar gutter.
 					core.View{
 						Style: core.Style{
-							Width:       core.Pt(uiPt(cx, 22)),
-							Height:      core.Pt(uiPt(cx, 10)),
-							Borders:     core.Edges{Left: uiPt(cx, 2), Top: uiPt(cx, 2)},
+							Width:       core.Pt(kit.Pt(cx, 22)),
+							Height:      core.Pt(kit.Pt(cx, 10)),
+							Borders:     core.Edges{Left: kit.Pt(cx, 2), Top: kit.Pt(cx, 2)},
 							BorderColor: theme.ColorFillStrong,
-							CornerRadii: core.Corners{TopLeft: uiPt(cx, 7)},
-							Margin:      core.Edges{Top: uiPt(cx, 5)},
+							CornerRadii: core.Corners{TopLeft: kit.Pt(cx, 7)},
+							Margin:      core.Edges{Top: kit.Pt(cx, 5)},
 							FlexShrink:  core.NoShrink,
 						},
 					},
@@ -701,7 +702,7 @@ func (a *App) messageReply(row *messageRowContent) core.Node {
 								Style: core.Style{
 									Direction:  core.Row,
 									AlignItems: core.AlignCenter,
-									Gap:        uiPt(cx, 7),
+									Gap:        kit.Pt(cx, 7),
 									Animated:   row.swipeStyle,
 								},
 								Children: []core.Node{
@@ -812,14 +813,14 @@ func (a *App) messageReply(row *messageRowContent) core.Node {
 													Width:        core.Pct(100),
 													Direction:    core.Row,
 													AlignItems:   core.AlignCenter,
-													Padding:      edgesXY(uiPt(cx, 6), uiPt(cx, 2)),
-													CornerRadius: uiPt(cx, 6),
+													Padding:      kit.EdgesXY(kit.Pt(cx, 6), kit.Pt(cx, 2)),
+													CornerRadius: kit.Pt(cx, 6),
 													Background:   bg,
 													Cursor:       core.CursorPointer,
 													Hover:        &core.Style{Background: hoverBG},
 													Transition: core.Transition{
-														Duration:   motionPane,
-														Easing:     snappyCurve,
+														Duration:   kit.MotionPane,
+														Easing:     kit.SnappyCurve,
 														Properties: core.TransitionBackground,
 													},
 												}
@@ -942,21 +943,21 @@ func (a *App) messageBadges(cx *core.Scope, row *messageRowContent, inBody bool)
 						if meta().showing {
 							c = p.TextSecondary
 						}
-						return core.Style{FontSize: a.chatTextPt(uiPt(cx, 12)), Color: c}
+						return core.Style{FontSize: a.chatTextPt(kit.Pt(cx, 12)), Color: c}
 					},
 				},
 			},
 		}
 	}
 	updatingBadge := func(*core.Scope) core.Node {
-		return nsui.Spinner{Size: uiPt(cx, 11), LineWidth: uiPt(cx, 1.5), Tint: func() core.Color { return a.roles().TextSubtle }}
+		return nsui.Spinner{Size: kit.Pt(cx, 11), LineWidth: kit.Pt(cx, 1.5), Tint: func() core.Color { return a.roles().TextSubtle }}
 	}
 
 	sendingBadge := func(showLabel bool) core.Node {
 		children := []core.Node{
 			nsui.Spinner{
-				Size:      uiPt(cx, 11),
-				LineWidth: uiPt(cx, 1.5),
+				Size:      kit.Pt(cx, 11),
+				LineWidth: kit.Pt(cx, 1.5),
 				Tint:      func() core.Color { return a.roles().TextSubtle },
 			},
 		}
@@ -968,7 +969,7 @@ func (a *App) messageBadges(cx *core.Scope, row *messageRowContent, inBody bool)
 					return core.Style{
 						// The label's baseline, not the spinner's bottom, lines the badge up with the header timestamp.
 						AlignSelf:  core.AlignBaseline,
-						FontSize:   a.chatTextPt(uiPt(cx, 11.5)),
+						FontSize:   a.chatTextPt(kit.Pt(cx, 11.5)),
 						Color:      a.roles().TextSubtle,
 						FlexShrink: core.NoShrink,
 					}
@@ -981,7 +982,7 @@ func (a *App) messageBadges(cx *core.Scope, row *messageRowContent, inBody bool)
 			Style: core.Style{
 				Direction:  core.Row,
 				AlignItems: core.AlignCenter,
-				Gap:        uiPt(cx, 4),
+				Gap:        kit.Pt(cx, 4),
 				FlexShrink: core.NoShrink,
 			},
 			Children: children,
@@ -1000,7 +1001,7 @@ func (a *App) messageBadges(cx *core.Scope, row *messageRowContent, inBody bool)
 				SVG: lucide.Pencil(),
 				StyleFunc: func() core.Style {
 					return core.Style{
-						FontSize:   a.chatTextPt(uiPt(cx, 11)),
+						FontSize:   a.chatTextPt(kit.Pt(cx, 11)),
 						Color:      a.roles().TextSubtle,
 						FlexShrink: core.NoShrink,
 					}
@@ -1024,7 +1025,7 @@ func (a *App) messageBadges(cx *core.Scope, row *messageRowContent, inBody bool)
 							return core.Style{
 								// The time's baseline, not the icon's bottom, lines the badge up with the header timestamp.
 								AlignSelf:  core.AlignBaseline,
-								FontSize:   a.chatTextPt(uiPt(cx, 11.5)),
+								FontSize:   a.chatTextPt(kit.Pt(cx, 11.5)),
 								Color:      a.roles().TextSubtle,
 								FlexShrink: core.NoShrink,
 							}
@@ -1039,7 +1040,7 @@ func (a *App) messageBadges(cx *core.Scope, row *messageRowContent, inBody bool)
 			Style: core.Style{
 				Direction:  core.Row,
 				AlignItems: core.AlignCenter,
-				Gap:        uiPt(cx, 3),
+				Gap:        kit.Pt(cx, 3),
 				FlexShrink: core.NoShrink,
 			},
 			Children: children,
@@ -1065,7 +1066,7 @@ func (a *App) messageBadges(cx *core.Scope, row *messageRowContent, inBody bool)
 				core.Icon{
 					SVG: svg,
 					StyleFunc: func() core.Style {
-						return core.Style{FontSize: a.chatTextPt(uiPt(cx, 12)), Color: a.roles().TextSubtle}
+						return core.Style{FontSize: a.chatTextPt(kit.Pt(cx, 12)), Color: a.roles().TextSubtle}
 					},
 				},
 			},
@@ -1160,7 +1161,7 @@ func (a *App) messageFailureBar(msgAt func() *state.Message) core.Node {
 				Direction:    core.Row,
 				AlignItems:   core.AlignCenter,
 				Gap:          a.uiPt(4),
-				Padding:      edgesXY(a.uiPt(8), a.uiPt(3)),
+				Padding:      kit.EdgesXY(a.uiPt(8), a.uiPt(3)),
 				CornerRadius: a.uiPt(6),
 				Background:   theme.ColorFill,
 				Cursor:       core.CursorPointer,
@@ -1203,13 +1204,13 @@ func (a *App) messageFailureBar(msgAt func() *state.Message) core.Node {
 					style := core.Style{
 						Direction:     core.Row,
 						AlignItems:    core.AlignCenter,
-						Margin:        core.Edges{Top: uiPt(cx, 4)},
-						Gap:           uiPt(cx, 8),
+						Margin:        core.Edges{Top: kit.Pt(cx, 4)},
+						Gap:           kit.Pt(cx, 8),
 						PointerEvents: a.messageContentPointerEvents(),
 					}
 					if !failedSend() {
 						style.Wrap = core.Wrap
-						style.Gap = uiPt(cx, 6)
+						style.Gap = kit.Pt(cx, 6)
 					}
 					return style
 				},
@@ -1229,7 +1230,7 @@ func (a *App) messageFailureBar(msgAt func() *state.Message) core.Node {
 								Style: core.Style{
 									Direction:  core.Row,
 									AlignItems: core.AlignCenter,
-									Gap:        uiPt(errCx, 5),
+									Gap:        kit.Pt(errCx, 5),
 									FlexShrink: core.Shrink(1),
 									MinWidth:   core.Pt(0),
 								},
@@ -1237,7 +1238,7 @@ func (a *App) messageFailureBar(msgAt func() *state.Message) core.Node {
 									core.Icon{
 										SVG: lucide.CircleAlert(),
 										StyleFunc: func() core.Style {
-											return core.Style{FontSize: a.chatTextPt(uiPt(errCx, 13)), Color: a.roles().Danger, FlexShrink: core.NoShrink}
+											return core.Style{FontSize: a.chatTextPt(kit.Pt(errCx, 13)), Color: a.roles().Danger, FlexShrink: core.NoShrink}
 										},
 									},
 									core.Text{
@@ -1250,7 +1251,7 @@ func (a *App) messageFailureBar(msgAt func() *state.Message) core.Node {
 										MaxLines: 1,
 										StyleFunc: func() core.Style {
 											return core.Style{
-												FontSize:   a.chatTextPt(uiPt(errCx, 12)),
+												FontSize:   a.chatTextPt(kit.Pt(errCx, 12)),
 												FontWeight: core.FontWeightMedium,
 												Color:      a.roles().Danger,
 											}

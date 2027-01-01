@@ -9,6 +9,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
+	"crychic/internal/ui/kit"
 )
 
 func (cs *composerState) expand() {
@@ -57,7 +58,7 @@ func (a *App) composerExpandButton(cx *core.Scope, cs *composerState) core.Node 
 	btn.TestID = "composer-expand"
 	btn.Tooltip = a.tooltipFunc(func() string { return locales.ChatEditorExpandTooltip(cx, inputMenuShortcut(cx, true, "E")) })
 	btn.Style.Position = core.Absolute
-	btn.Style.Top, btn.Style.Right = core.Pt(uiPt(cx, 6)), core.Pt(uiPt(cx, 8))
+	btn.Style.Top, btn.Style.Right = core.Pt(kit.Pt(cx, 6)), core.Pt(kit.Pt(cx, 8))
 	return btn
 }
 
@@ -69,12 +70,12 @@ func (a *App) composerToolbar(cx *core.Scope, cs *composerState, format core.Nod
 		collapse.Tooltip = a.tooltipFunc(func() string { return locales.ChatEditorCollapseTooltip(cx) })
 		return core.View{
 			TestID: "composer-toolbar",
-			Style:  core.Style{Direction: core.Row, AlignItems: core.AlignCenter, FlexShrink: core.NoShrink, Gap: uiPt(cx, composerButtonGap)},
+			Style:  core.Style{Direction: core.Row, AlignItems: core.AlignCenter, FlexShrink: core.NoShrink, Gap: kit.Pt(cx, composerButtonGap)},
 			Children: []core.Node{
 				core.Scroll{
 					Horizontal:    true,
 					HideIndicator: true,
-					Style:         core.Style{FlexGrow: 1, FlexBasis: core.Pt(0), MinWidth: core.Pt(0), Height: core.Pt(uiPt(cx, composerButtonSize))},
+					Style:         core.Style{FlexGrow: 1, FlexBasis: core.Pt(0), MinWidth: core.Pt(0), Height: core.Pt(kit.Pt(cx, composerButtonSize))},
 					Children:      []core.Node{format},
 				},
 				collapse,

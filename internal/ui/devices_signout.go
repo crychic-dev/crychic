@@ -11,6 +11,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // openDeviceSignOutDialog confirms signing devices out through the client-server
@@ -37,7 +38,7 @@ func (a *App) openDeviceSignOutDialog(deviceIDs []id.DeviceID) {
 		return actionPopupSpec{
 			Title: func() string { return locales.DeviceSignOutTitle(cx) },
 			Body: []core.Node{
-				core.Text{ContentFunc: prompt, Style: core.Style{FontSize: uiPt(cx, 13.5), Color: theme.ColorText}},
+				core.Text{ContentFunc: prompt, Style: core.Style{FontSize: kit.Pt(cx, 13.5), Color: theme.ColorText}},
 				a.uiaPromptView(cx, uia, nil, ctl.Submit),
 			},
 			ConfirmLabel: func() string {

@@ -20,6 +20,7 @@ import (
 	"crychic/internal/matrix/calls"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // headerAction is a room header toolbar button. Pane actions toggle the right
@@ -105,11 +106,11 @@ func moveHeaderActionBefore(order []headerAction, act, to headerAction) []header
 // actions take the rest and fold from the end into an overflow menu, which
 // takes a slot of its own.
 func headerShownActions(factor float32, n int, barW, chromeW core.Points) int {
-	room := barW - chromeW - max(scalePt(headerTitleMinW, factor), barW*headerTitleShare) + scalePt(headerActionGap, factor)
-	if core.Points(n)*scalePt(headerActionPitch, factor) <= room {
+	room := barW - chromeW - max(kit.ScalePt(headerTitleMinW, factor), barW*headerTitleShare) + kit.ScalePt(headerActionGap, factor)
+	if core.Points(n)*kit.ScalePt(headerActionPitch, factor) <= room {
 		return n
 	}
-	return max(0, int(room/scalePt(headerActionPitch, factor))-1)
+	return max(0, int(room/kit.ScalePt(headerActionPitch, factor))-1)
 }
 
 // setHeaderActions shows and saves order.
@@ -168,7 +169,7 @@ func (act headerAction) labelIn(msgs locales.Messages) string {
 func (a *App) chatHeaderBar(cx *core.Scope, currentRoom func() state.Room, enter roomEnterMotion) core.Node {
 	return core.LayoutBuilder{
 		TestID: "chat-header",
-		Style:  core.Style{MinHeight: core.Pt(uiPt(cx, headerBarHeight)), FlexShrink: core.NoShrink},
+		Style:  core.Style{MinHeight: core.Pt(kit.Pt(cx, headerBarHeight)), FlexShrink: core.NoShrink},
 		Build: func(_ *core.Scope, box core.LayoutBox) core.Node {
 			return core.View{
 				Desktop:   windowDragHandle(cx),
@@ -249,9 +250,9 @@ func (a *App) roomHeaderContents(cx *core.Scope, currentRoom func() state.Room, 
 	return core.Group{
 		core.View{
 			StyleFunc: func() core.Style {
-				gap := uiPt(cx, headerTitleGap)
+				gap := kit.Pt(cx, headerTitleGap)
 				if a.isSinglePane() {
-					gap = uiPt(cx, headerSinglePaneBackGap)
+					gap = kit.Pt(cx, headerSinglePaneBackGap)
 				}
 				return core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Direction: core.Row, AlignItems: core.AlignCenter, Gap: gap, Animated: enter.titleStyle()}
 			},
@@ -274,7 +275,7 @@ func (a *App) chatHeaderTitle(cx *core.Scope, currentRoom func() state.Room, nam
 	badge := func(svg func() *core.SVG, color func(p theme.Roles) core.Color) core.Node {
 		return core.Icon{
 			SVG:       svg(),
-			StyleFunc: func() core.Style { return core.Style{FontSize: uiPt(cx, headerBadgeSize), Color: color(a.roles())} },
+			StyleFunc: func() core.Style { return core.Style{FontSize: kit.Pt(cx, headerBadgeSize), Color: color(a.roles())} },
 		}
 	}
 	return core.View{
@@ -296,18 +297,18 @@ func (a *App) chatHeaderTitle(cx *core.Scope, currentRoom func() state.Room, nam
 			a.openDetails(cx, r.ID)
 		},
 		StyleFunc: func() core.Style {
-			padX := uiPt(cx, headerTitlePadX)
+			padX := kit.Pt(cx, headerTitlePadX)
 			if a.isSinglePane() {
-				padX = uiPt(cx, headerSinglePaneTitlePadX)
+				padX = kit.Pt(cx, headerSinglePaneTitlePadX)
 			}
 			return core.Style{
 				FlexGrow:     1,
 				MinWidth:     core.Pt(0),
 				Direction:    core.Row,
 				AlignItems:   core.AlignCenter,
-				Gap:          uiPt(cx, headerTitleGap),
-				Padding:      edgesXY(padX, uiPt(cx, 4)),
-				CornerRadius: uiPt(cx, 8),
+				Gap:          kit.Pt(cx, headerTitleGap),
+				Padding:      kit.EdgesXY(padX, kit.Pt(cx, 4)),
+				CornerRadius: kit.Pt(cx, 8),
 				Cursor:       core.CursorPointer,
 				Hover:        &core.Style{Background: a.roles().Hover},
 			}
@@ -324,14 +325,14 @@ func (a *App) chatHeaderTitle(cx *core.Scope, currentRoom func() state.Room, nam
 					return "#"
 				},
 				func() int { return currentRoom().ColorIndex },
-				uiPt(cx, headerAvatarSize), uiPt(cx, 13),
+				kit.Pt(cx, headerAvatarSize), kit.Pt(cx, 13),
 				func() core.Color { return a.roles().View },
 			),
 			core.View{
 				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0)},
 				Children: []core.Node{
 					core.View{
-						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, headerBadgeGap)},
+						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, headerBadgeGap)},
 						Children: []core.Node{
 							core.Text{
 								ContentFunc:   name,
@@ -387,7 +388,7 @@ func (a *App) chatHeaderTitle(cx *core.Scope, currentRoom func() state.Room, nam
 													case accountTrustUnverified:
 														c = p.Warning
 													}
-													return core.Style{FontSize: uiPt(cx, headerBadgeSize), Color: c}
+													return core.Style{FontSize: kit.Pt(cx, headerBadgeSize), Color: c}
 												},
 											},
 										},
@@ -400,7 +401,7 @@ func (a *App) chatHeaderTitle(cx *core.Scope, currentRoom func() state.Room, nam
 						When: func() bool { return a.detachedChat() && a.chatWindowAccount() != "" },
 						Then: func(cx *core.Scope) core.Node {
 							return core.Text{ContentFunc: a.chatWindowAccount, MaxLines: 1, EllipsizeMode: core.EllipsizeTail,
-								Style: core.Style{FontSize: uiPt(cx, headerSubSize), Color: theme.ColorTextSecondary}}
+								Style: core.Style{FontSize: kit.Pt(cx, headerSubSize), Color: theme.ColorTextSecondary}}
 						},
 					},
 					core.Show{
@@ -423,9 +424,9 @@ func (a *App) chatHeaderTitle(cx *core.Scope, currentRoom func() state.Room, nam
 								},
 								1,
 								func() core.Style {
-									return core.Style{FontSize: uiPt(cx, headerSubSize), Color: a.roles().TextMuted}
+									return core.Style{FontSize: kit.Pt(cx, headerSubSize), Color: a.roles().TextMuted}
 								},
-								uiPt(cx, 16),
+								kit.Pt(cx, 16),
 							)
 						},
 					},
@@ -480,25 +481,25 @@ func (a *App) chatHeaderActions(cx *core.Scope, barWidth func() core.Points) cor
 		return a.windowMenuAvailable(cx) || a.splitPane() != nil || a.canSplitChat() && !a.isSelectedRoomPreview()
 	}
 	t.shown = core.NewMemo(cx, func() int {
-		chrome := uiPt(cx, headerBaseChrome)
+		chrome := kit.Pt(cx, headerBaseChrome)
 		if a.isSinglePane() {
-			chrome = uiPt(cx, headerSinglePaneChrome)
+			chrome = kit.Pt(cx, headerSinglePaneChrome)
 			if !a.showRoomBack() {
-				chrome -= uiPt(cx, headerButtonSize+headerSinglePaneBackGap)
+				chrome -= kit.Pt(cx, headerButtonSize+headerSinglePaneBackGap)
 			}
 		}
 		if a.splitPane() == &a.ChatPane {
-			chrome += uiPt(cx, headerActionPitch)
+			chrome += kit.Pt(cx, headerActionPitch)
 		}
 		n := len(t.available.Get())
 		if more() {
-			return min(n, headerShownActions(uiScale(cx), n+1, barWidth(), chrome))
+			return min(n, headerShownActions(kit.Scale(cx), n+1, barWidth(), chrome))
 		}
-		return headerShownActions(uiScale(cx), n, barWidth(), chrome)
+		return headerShownActions(kit.Scale(cx), n, barWidth(), chrome)
 	})
 	return dragdrop.Area{Children: []core.Node{
 		core.View{
-			Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, headerActionGap), FlexShrink: core.NoShrink},
+			Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, headerActionGap), FlexShrink: core.NoShrink},
 			Children: []core.Node{
 				core.Each(t.visible, headerActionKey, func(cx *core.Scope, item func() headerAction, _ func() int) core.Node {
 					return t.slot(cx, core.Untracked(cx, item), false)
@@ -714,9 +715,9 @@ func (t *headerToolbar) dropLine(act headerAction, inMenu bool) core.Node {
 			return core.View{StyleFunc: func() core.Style {
 				s := core.Style{Position: core.Absolute, CornerRadius: 1, Background: t.a.roles().Accent, PointerEvents: core.PointerEventsNone}
 				if inMenu {
-					s.Left, s.Right, s.Top, s.Height = core.Pt(uiPt(t.cx, 6)), core.Pt(uiPt(t.cx, 6)), core.Pt(uiPt(t.cx, -2)), core.Pt(uiPt(t.cx, 2))
+					s.Left, s.Right, s.Top, s.Height = core.Pt(kit.Pt(t.cx, 6)), core.Pt(kit.Pt(t.cx, 6)), core.Pt(kit.Pt(t.cx, -2)), core.Pt(kit.Pt(t.cx, 2))
 				} else {
-					s.Top, s.Bottom, s.Left, s.Width = core.Pt(uiPt(t.cx, 4)), core.Pt(uiPt(t.cx, 4)), core.Pt(uiPt(t.cx, -3)), core.Pt(uiPt(t.cx, 2))
+					s.Top, s.Bottom, s.Left, s.Width = core.Pt(kit.Pt(t.cx, 4)), core.Pt(kit.Pt(t.cx, 4)), core.Pt(kit.Pt(t.cx, -3)), core.Pt(kit.Pt(t.cx, 2))
 				}
 				return s
 			}}
@@ -783,7 +784,7 @@ func (t *headerToolbar) overflow(cx *core.Scope) core.Node {
 	}
 	trigger := core.View{
 		Tooltip: a.tooltipFunc(label),
-		HitSlop: rowTouchHitSlop(cx, headerButtonSize, headerActionGap),
+		HitSlop: kit.RowTouchHitSlop(cx, headerButtonSize, headerActionGap),
 		StyleFunc: func() core.Style {
 			p := a.roles()
 			bg := core.Transparent
@@ -791,9 +792,9 @@ func (t *headerToolbar) overflow(cx *core.Scope) core.Node {
 				bg = p.Active
 			}
 			return core.Style{
-				Width:          core.Pt(uiPt(cx, headerButtonSize)),
-				Height:         core.Pt(uiPt(cx, headerButtonSize)),
-				CornerRadius:   uiPt(cx, 7),
+				Width:          core.Pt(kit.Pt(cx, headerButtonSize)),
+				Height:         core.Pt(kit.Pt(cx, headerButtonSize)),
+				CornerRadius:   kit.Pt(cx, 7),
 				Background:     bg,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
@@ -808,7 +809,7 @@ func (t *headerToolbar) overflow(cx *core.Scope) core.Node {
 				if active() {
 					c = p.Text
 				}
-				return core.Style{FontSize: uiPt(cx, 16), Color: c}
+				return core.Style{FontSize: kit.Pt(cx, 16), Color: c}
 			},
 		}},
 	}

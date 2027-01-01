@@ -14,6 +14,7 @@ import (
 
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 // updateChannels are the updater channels in order of stability; "" is the
@@ -185,7 +186,7 @@ func (s *settingsState) updateChannelGroup(cx *core.Scope) core.Node {
 						return adwRowTrailingIcon(cx, a.updateProgressRing(cx))
 					}
 					if a.update.checking.Get() || a.update.phase.Get() == updater.PhaseInstalling {
-						return adwRowTrailingIcon(cx, nsui.Spinner{Size: uiPt(cx, 15), LineWidth: uiPt(cx, 2), Tint: func() core.Color { return a.roles().Accent }})
+						return adwRowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 15), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return a.roles().Accent }})
 					}
 				}
 				if a.updateListed() {
@@ -193,7 +194,7 @@ func (s *settingsState) updateChannelGroup(cx *core.Scope) core.Node {
 				}
 				return adwRowTrailingIcon(cx, core.Icon{
 					SVG:   lucide.RotateCw(),
-					Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
+					Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 				})
 			}),
 			func() {

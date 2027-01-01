@@ -5,6 +5,7 @@ package ui
 
 import (
 	"crychic/internal/locales"
+	"crychic/internal/ui/kit"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"maunium.net/go/mautrix/id"
@@ -27,7 +28,7 @@ func (a *App) messageSenderAvatar(cx *core.Scope, headFn func() chatHeadSnapshot
 				}
 			},
 			Style: core.Style{
-				CornerRadius: uiPt(cx, 999),
+				CornerRadius: kit.Pt(cx, 999),
 				Hover:        &core.Style{Opacity: core.Alpha(0.88)},
 			},
 			Children: []core.Node{
@@ -36,8 +37,8 @@ func (a *App) messageSenderAvatar(cx *core.Scope, headFn func() chatHeadSnapshot
 					Then: func(badgeCx *core.Scope) core.Node {
 						return withTestID(core.View{
 							Style: core.Style{
-								Width:      core.Pt(uiPt(badgeCx, messageAvatarSize)),
-								Height:     core.Pt(uiPt(badgeCx, messageAvatarSize)),
+								Width:      core.Pt(kit.Pt(badgeCx, messageAvatarSize)),
+								Height:     core.Pt(kit.Pt(badgeCx, messageAvatarSize)),
 								Position:   core.Relative,
 								FlexShrink: core.NoShrink,
 							},
@@ -47,14 +48,14 @@ func (a *App) messageSenderAvatar(cx *core.Scope, headFn func() chatHeadSnapshot
 									func() id.ContentURIString { return headFn().AvatarMXC },
 									func() string { return headFn().Abbr },
 									func() int { return headFn().ColorIdx },
-									uiPt(badgeCx, messageAvatarSize), uiPt(badgeCx, 999), uiPt(badgeCx, 14),
+									kit.Pt(badgeCx, messageAvatarSize), kit.Pt(badgeCx, 999), kit.Pt(badgeCx, 14),
 								),
 								a.adwAvatarBadge(
 									badgeCx,
 									func() id.ContentURIString { return headFn().AccountAvatarMXC },
 									func() string { return headFn().AccountAbbr },
 									func() int { return headFn().AccountColorIdx },
-									uiPt(badgeCx, 16),
+									kit.Pt(badgeCx, 16),
 									func() core.Color { return a.roles().View },
 									nil,
 								),
@@ -68,7 +69,7 @@ func (a *App) messageSenderAvatar(cx *core.Scope, headFn func() chatHeadSnapshot
 							func() id.ContentURIString { return headFn().AvatarMXC },
 							func() string { return headFn().Abbr },
 							func() int { return headFn().ColorIdx },
-							uiPt(normCx, messageAvatarSize), uiPt(normCx, 14),
+							kit.Pt(normCx, messageAvatarSize), kit.Pt(normCx, 14),
 							func() core.Color { return a.roles().View },
 						)
 					},
@@ -99,23 +100,23 @@ func (a *App) messageGroupAvatarGutter(
 			},
 			Style: core.Style{
 				Position: core.Sticky,
-				Top:      core.Pt(uiPt(cx, chatAvatarStickyInset)),
+				Top:      core.Pt(kit.Pt(cx, chatAvatarStickyInset)),
 			},
 			Children: []core.Node{child},
 		}
 	}
 	return core.View{
 		StyleFunc: func() core.Style {
-			left := uiPt(cx, messageRowPadLeft)
+			left := kit.Pt(cx, messageRowPadLeft)
 			if leftInset != nil {
 				left = leftInset()
 			}
 			st := core.Style{
 				Position:      core.Absolute,
 				Top:           core.Pt(avatarTop()),
-				Bottom:        core.Pt(uiPt(cx, messageRowPadBottom)),
+				Bottom:        core.Pt(kit.Pt(cx, messageRowPadBottom)),
 				Left:          core.Pt(left),
-				Width:         core.Pt(uiPt(cx, messageAvatarSize)),
+				Width:         core.Pt(kit.Pt(cx, messageAvatarSize)),
 				PointerEvents: core.PointerEventsBoxNone,
 			}
 			// In selection mode the avatar is part of the selectable row.

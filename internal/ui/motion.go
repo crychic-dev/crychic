@@ -10,29 +10,13 @@ import (
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
+
+	"crychic/internal/ui/kit"
 )
 
-// A reveal travels across the whole picture. snappyCurve covers most
+// A reveal travels across the whole picture. kit.SnappyCurve covers most
 // of that distance in the first few frames, especially for edge taps.
 var spoilerCurve = core.Curve{X1: 0.28, Y1: 0.05, X2: 0.3, Y2: 1}
-
-var snappyCurve = core.Curve{X1: 0.16, Y1: 1, X2: 0.3, Y2: 1}
-
-const (
-	motionMicro        = 120 * time.Millisecond
-	motionPopover      = 140 * time.Millisecond
-	motionQuick        = 160 * time.Millisecond
-	motionNormal       = 200 * time.Millisecond
-	motionPane         = 220 * time.Millisecond
-	motionNav          = 240 * time.Millisecond
-	motionDataBar      = 240 * time.Millisecond
-	motionDampingRatio = 0.96
-
-	// Frame-rate caps for endless animations so high-refresh displays drop
-	// to low-power pacing when nothing else moves.
-	motionLoopFPS  = 30
-	motionPulseFPS = 20
-)
 
 type motionDirection int8
 
@@ -45,61 +29,9 @@ const (
 	motionFromBelow motionDirection = 1
 )
 
-func motionTransitionBg() core.Transition {
-	return core.Transition{
-		Duration:   motionMicro,
-		Easing:     snappyCurve,
-		Properties: core.TransitionBackground,
-	}
-}
-
-func motionTransitionBgOpacity() core.Transition {
-	return core.Transition{
-		Duration:   motionMicro,
-		Easing:     snappyCurve,
-		Properties: core.TransitionBackground | core.TransitionOpacity,
-	}
-}
-
-func motionTransitionPopover() core.Transition {
-	return core.Transition{
-		Duration:   motionPopover,
-		Easing:     snappyCurve,
-		Properties: core.TransitionOpacity | core.TransitionTransform,
-	}
-}
-
-func motionTransitionSuggest() core.Transition {
-	return core.Transition{
-		Duration:   motionMicro,
-		Easing:     snappyCurve,
-		Properties: core.TransitionOpacity | core.TransitionTransform,
-	}
-}
-
-func motionTransitionMedia(properties core.TransitionProperty) core.Transition {
-	return core.Transition{Duration: motionQuick, Easing: snappyCurve, Properties: properties}
-}
-
-func motionTransitionDataBar() core.Transition {
-	return core.Transition{
-		Duration:   motionDataBar,
-		Easing:     snappyCurve,
-		Properties: core.TransitionLayout | core.TransitionBackground,
-	}
-}
-
-func motionTransitionFloatingPill() core.Transition {
-	return core.Transition{
-		Duration:   motionQuick,
-		Easing:     snappyCurve,
-		Properties: core.TransitionBackground | core.TransitionBorder,
-	}
-}
-
 func motionSwipeSpring() core.SpringConfig {
 	const stiffness = 340
-	return core.SpringConfig{Stiffness: stiffness, Damping: 2 * motionDampingRatio * math.Sqrt(stiffness), Mass: 1}
+	return core.SpringConfig{Stiffness: stiffness, Damping: 2 * kit.MotionDampingRatio * math.Sqrt(stiffness), Mass: 1}
 }
 
 // zeta ≈ 0.975 avoids overshoot on image zoom.
@@ -118,7 +50,7 @@ func motionLayoutSpring(response time.Duration) core.LayoutTransition {
 	return core.LayoutTransition{
 		Curve:        core.LayoutSpring,
 		Response:     response,
-		DampingRatio: motionDampingRatio,
+		DampingRatio: kit.MotionDampingRatio,
 	}
 }
 
@@ -130,7 +62,7 @@ func motionIndicatorLayoutAnim() core.LayoutAnimation {
 func motionPaneLayoutAnim() core.LayoutAnimation {
 	tr := core.LayoutTransition{
 		Curve:        core.LayoutSpring,
-		Duration:     motionPane,
+		Duration:     kit.MotionPane,
 		DampingRatio: 1,
 	}
 	return core.LayoutAnimation{Update: &tr}
@@ -140,13 +72,13 @@ func motionSurfaceLayoutAnim() core.LayoutAnimation {
 	create := core.LayoutTransition{
 		Curve:    core.LayoutEaseOut,
 		Property: core.LayoutOpacity,
-		Duration: motionQuick,
+		Duration: kit.MotionQuick,
 	}
 	update := motionLayoutSpring(180 * time.Millisecond)
 	del := core.LayoutTransition{
 		Curve:    core.LayoutEaseOut,
 		Property: core.LayoutOpacity,
-		Duration: motionPopover,
+		Duration: kit.MotionPopover,
 	}
 	return core.LayoutAnimation{
 		Create: &create,
@@ -177,7 +109,7 @@ func animateLayoutOnToggle[K comparable](cx *core.Scope, ref *core.Ref, active f
 }
 
 func retainOnExit(cx *core.Scope, hold time.Duration) {
-	timer := newScopeTimer(cx)
+	timer := kit.NewScopeTimer(cx)
 	cx.OnExit(func(done func()) {
 		if hold <= 0 || cx.Env().ReduceMotion() {
 			done()
@@ -204,7 +136,7 @@ func retainedPresence(when func() bool, hold time.Duration, content func(*core.S
 func menuEnterStyle(cx *core.Scope, dir motionDirection) core.Style {
 	return core.Style{
 		Opacity:   core.Alpha(0),
-		Transform: core.Transform{Scale: 0.94, TranslateY: uiPt(cx, core.Points(4*dir))},
+		Transform: core.Transform{Scale: 0.94, TranslateY: kit.Pt(cx, core.Points(4*dir))},
 	}
 }
 
@@ -218,7 +150,7 @@ func menuExitStyle() core.Style {
 func popoverEnterStyle(cx *core.Scope, dir motionDirection) core.Style {
 	return core.Style{
 		Opacity:   core.Alpha(0),
-		Transform: core.Transform{Scale: 0.96, TranslateY: uiPt(cx, core.Points(6*dir))},
+		Transform: core.Transform{Scale: 0.96, TranslateY: kit.Pt(cx, core.Points(6*dir))},
 	}
 }
 
@@ -243,7 +175,7 @@ func (spec presenceMotionSpec) enterSpec(factor float32) core.MotionSpec {
 	if spec.enterY != 0 {
 		tracks = append(tracks, core.MotionTrack{
 			Channel: core.MotionTranslateY,
-			Stops:   core.Stops(float64(scalePt(spec.enterY, factor)), 0),
+			Stops:   core.Stops(float64(kit.ScalePt(spec.enterY, factor)), 0),
 		})
 	}
 	if spec.enterScale > 0 && spec.enterScale != 1 {
@@ -256,7 +188,7 @@ func (spec presenceMotionSpec) enterSpec(factor float32) core.MotionSpec {
 		Tracks: tracks,
 		Timing: core.KeyframeTiming{
 			Duration: spec.enterDur,
-			Easing:   core.BezierEasing(snappyCurve),
+			Easing:   core.BezierEasing(kit.SnappyCurve),
 		},
 	}
 }
@@ -268,7 +200,7 @@ func (spec presenceMotionSpec) exitSpec(factor float32) core.MotionSpec {
 	if spec.enterY != 0 {
 		tracks = append(tracks, core.MotionTrack{
 			Channel: core.MotionTranslateY,
-			Stops:   core.Stops(float64(scalePt(spec.enterY, factor)) / 2),
+			Stops:   core.Stops(float64(kit.ScalePt(spec.enterY, factor)) / 2),
 		})
 	}
 	if spec.enterScale > 0 && spec.enterScale != 1 {
@@ -297,13 +229,13 @@ func animatedPresence(cx *core.Scope, when func() bool, spec presenceMotionSpec,
 		Then: func(cx *core.Scope) core.Node {
 			var enter *core.MotionSpec
 			if !initiallyShown && spec.enterDur > 0 {
-				s := spec.enterSpec(uiScale(cx))
+				s := spec.enterSpec(kit.Scale(cx))
 				enter = &s
 			}
 			initiallyShown = false
 			m := core.NewMotion(cx, enter)
 			if spec.exitDur > 0 {
-				m.Exit(spec.exitSpec(uiScale(cx)))
+				m.Exit(spec.exitSpec(kit.Scale(cx)))
 			}
 			return content(cx, m.Style())
 		},
@@ -312,8 +244,8 @@ func animatedPresence(cx *core.Scope, when func() bool, spec presenceMotionSpec,
 
 func toastMotion() presenceMotionSpec {
 	return presenceMotionSpec{
-		enterDur:   motionNormal,
-		exitDur:    motionQuick,
+		enterDur:   kit.MotionNormal,
+		exitDur:    kit.MotionQuick,
 		enterY:     8,
 		enterScale: 0.96,
 	}
@@ -321,8 +253,8 @@ func toastMotion() presenceMotionSpec {
 
 func floatingPillMotion() presenceMotionSpec {
 	return presenceMotionSpec{
-		enterDur:   motionQuick,
-		exitDur:    motionPopover,
+		enterDur:   kit.MotionQuick,
+		exitDur:    kit.MotionPopover,
 		enterY:     6,
 		enterScale: 0.94,
 	}
@@ -330,13 +262,13 @@ func floatingPillMotion() presenceMotionSpec {
 
 func typingStripMotion() presenceMotionSpec {
 	return presenceMotionSpec{
-		enterDur: motionQuick,
-		exitDur:  motionPopover,
+		enterDur: kit.MotionQuick,
+		exitDur:  kit.MotionPopover,
 	}
 }
 
 // typingDotKeyframes drives a calm staggered opacity pulse across the three
-// typing indicator dots at motionPulseFPS.
+// typing indicator dots at kit.MotionPulseFPS.
 var typingDotKeyframes = core.CustomKeyframes(
 	core.KeyframeStep{Offset: 0, Opacity: core.Alpha(0.3)},
 	core.KeyframeStep{Offset: 0.35, Opacity: core.Alpha(0.95)},

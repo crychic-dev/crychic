@@ -17,6 +17,7 @@ import (
 
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 // knockTestHooks stands in for the Matrix service in tests.
@@ -118,8 +119,8 @@ func (a *App) knockRequestsBanner(cx *core.Scope) core.Node {
 					FlexShrink:  core.NoShrink,
 					Direction:   core.Row,
 					AlignItems:  core.AlignCenter,
-					Padding:     core.Edges{Left: uiPt(cx, 18), Top: uiPt(cx, 6), Right: uiPt(cx, 10), Bottom: uiPt(cx, 6)},
-					Gap:         uiPt(cx, 10),
+					Padding:     core.Edges{Left: kit.Pt(cx, 18), Top: kit.Pt(cx, 6), Right: kit.Pt(cx, 10), Bottom: kit.Pt(cx, 6)},
+					Gap:         kit.Pt(cx, 10),
 					Background:  theme.ColorFill,
 					Borders:     core.Edges{Bottom: 1},
 					BorderColor: theme.ColorHairline,
@@ -128,12 +129,12 @@ func (a *App) knockRequestsBanner(cx *core.Scope) core.Node {
 				Children: []core.Node{
 					core.Icon{
 						SVG:   lucide.UserPlus(),
-						Style: core.Style{FontSize: uiPt(cx, 16), FlexShrink: core.NoShrink, Color: theme.ColorTextSecondary},
+						Style: core.Style{FontSize: kit.Pt(cx, 16), FlexShrink: core.NoShrink, Color: theme.ColorTextSecondary},
 					},
 					core.Text{
 						ContentFunc: func() string { return locales.ChatKnockRequests(cx, count()) },
 						MaxLines:    1,
-						Style:       core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontSize: uiPt(cx, 13), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
+						Style:       core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontSize: kit.Pt(cx, 13), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
 					},
 					a.adwCompactButton(cx, func() string { return locales.ChatReviewKnockRequests(cx) }, adwButtonRegular, review),
 				},
@@ -174,8 +175,8 @@ func (a *App) buildKnockRequestsPopup(cx *core.Scope, currentRoom func() id.Room
 
 	return adwPopupSpec{
 		TitleFunc:        func() string { return locales.ModKnockRequestsTitle(cx) },
-		Width:            uiPt(cx, 460),
-		Height:           uiPt(cx, 460),
+		Width:            kit.Pt(cx, 460),
+		Height:           kit.Pt(cx, 460),
 		MobileFullScreen: true,
 		Body: []core.Node{
 			core.Scroll{
@@ -189,15 +190,15 @@ func (a *App) buildKnockRequestsPopup(cx *core.Scope, currentRoom func() id.Room
 						requests := a.roomKnockRequests(rid)
 						if len(requests) == 0 {
 							return core.View{
-								Style: core.Style{Padding: core.All(uiPt(cx, 32)), AlignItems: core.AlignCenter, Gap: uiPt(cx, 8)},
+								Style: core.Style{Padding: core.All(kit.Pt(cx, 32)), AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8)},
 								Children: []core.Node{
 									core.Icon{
 										SVG:   lucide.UserCheck(),
-										Style: core.Style{FontSize: uiPt(cx, 28), Color: theme.ColorTextSubtle},
+										Style: core.Style{FontSize: kit.Pt(cx, 28), Color: theme.ColorTextSubtle},
 									},
 									core.Text{
 										ContentFunc: func() string { return locales.ModNoKnockRequests(cx) },
-										Style:       core.Style{FontSize: uiPt(cx, 13.5), Color: theme.ColorTextMuted},
+										Style:       core.Style{FontSize: kit.Pt(cx, 13.5), Color: theme.ColorTextMuted},
 									},
 								},
 							}
@@ -223,8 +224,8 @@ func (a *App) buildKnockRequestsPopup(cx *core.Scope, currentRoom func() id.Room
 								Style: core.Style{
 									Direction:  core.Row,
 									AlignItems: core.AlignCenter,
-									Gap:        uiPt(cx, 10),
-									Padding:    edgesXY(uiPt(cx, 14), uiPt(cx, 10)),
+									Gap:        kit.Pt(cx, 10),
+									Padding:    kit.EdgesXY(kit.Pt(cx, 14), kit.Pt(cx, 10)),
 								},
 								Children: append([]core.Node{
 									core.View{
@@ -235,10 +236,10 @@ func (a *App) buildKnockRequestsPopup(cx *core.Scope, currentRoom func() id.Room
 											MinWidth:     core.Pt(0),
 											Direction:    core.Row,
 											AlignItems:   core.AlignCenter,
-											Gap:          uiPt(cx, 10),
-											Margin:       core.Edges{Left: uiPt(cx, -6)},
-											Padding:      edgesXY(uiPt(cx, 6), uiPt(cx, 4)),
-											CornerRadius: uiPt(cx, 8),
+											Gap:          kit.Pt(cx, 10),
+											Margin:       core.Edges{Left: kit.Pt(cx, -6)},
+											Padding:      kit.EdgesXY(kit.Pt(cx, 6), kit.Pt(cx, 4)),
+											CornerRadius: kit.Pt(cx, 8),
 											Cursor:       core.CursorPointer,
 											Hover:        &core.Style{Background: theme.ColorHover},
 										},
@@ -248,20 +249,20 @@ func (a *App) buildKnockRequestsPopup(cx *core.Scope, currentRoom func() id.Room
 												func() id.ContentURIString { return req.AvatarMXC },
 												func() string { return req.Abbr },
 												func() int { return req.ColorIndex },
-												uiPt(cx, 34), uiPt(cx, 999), uiPt(cx, 13),
+												kit.Pt(cx, 34), kit.Pt(cx, 999), kit.Pt(cx, 13),
 											),
 											core.View{
-												Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: uiPt(cx, 2)},
+												Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: kit.Pt(cx, 2)},
 												Children: []core.Node{
 													core.Text{
 														Content:  req.DisplayName,
 														MaxLines: 1,
-														Style:    core.Style{FontSize: uiPt(cx, 13.5), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
+														Style:    core.Style{FontSize: kit.Pt(cx, 13.5), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
 													},
 													core.Text{
 														Content:  sub,
 														MaxLines: 1,
-														Style:    core.Style{FontSize: uiPt(cx, 12), Color: theme.ColorTextMuted},
+														Style:    core.Style{FontSize: kit.Pt(cx, 12), Color: theme.ColorTextMuted},
 													},
 												},
 											},
@@ -276,7 +277,7 @@ func (a *App) buildKnockRequestsPopup(cx *core.Scope, currentRoom func() id.Room
 							children = append(children, a.inviteHistoryHint(func() id.RoomID { return rid }, func() string { return locales.ModKnockHistoryShared(cx) }))
 						}
 						return core.View{
-							Style:    core.Style{Padding: core.All(uiPt(cx, 16)), Gap: uiPt(cx, 12)},
+							Style:    core.Style{Padding: core.All(kit.Pt(cx, 16)), Gap: kit.Pt(cx, 12)},
 							Children: children,
 						}
 					}),

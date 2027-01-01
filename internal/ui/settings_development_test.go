@@ -18,6 +18,7 @@ import (
 	"crychic/internal/config/configtest"
 	"crychic/internal/memstat"
 	"crychic/internal/netfault"
+	"crychic/internal/ui/kit"
 )
 
 func TestDeveloperResetRestoresDefaults(t *testing.T) {
@@ -182,7 +183,7 @@ func TestDeveloperMouseAsTouch(t *testing.T) {
 		t.Fatal("the platform was not asked to make the mouse a touch")
 	}
 	root := a.chatRootScope()
-	if !core.Untracked(root, func() bool { return touchInput(root) }) {
+	if !core.Untracked(root, func() bool { return kit.TouchInput(root) }) {
 		t.Fatal("input is not touch while the mouse acts as touch")
 	}
 	app.Find("text:Mouse acts as touch")
@@ -195,7 +196,7 @@ func TestDeveloperMouseAsTouch(t *testing.T) {
 	if app.MouseAsTouch {
 		t.Fatal("reset left the mouse a touch")
 	}
-	if core.Untracked(root, func() bool { return touchInput(root) }) {
+	if core.Untracked(root, func() bool { return kit.TouchInput(root) }) {
 		t.Fatal("input is still touch after the reset")
 	}
 	if app.Exists("text:Mouse acts as touch") {

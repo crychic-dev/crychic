@@ -17,6 +17,7 @@ import (
 	"crychic/internal/matrix/mxerr"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 const recoveryKeyFileName = "recovery-key.txt"
@@ -278,14 +279,14 @@ func recoveryKeyLines(key string) string {
 // buttons to copy it or save it to a file.
 func (a *App) recoveryKeyView(cx *core.Scope, key string, copyKey, saveKey func()) core.Node {
 	return core.View{
-		Style: core.Style{Gap: uiPt(cx, 10)},
+		Style: core.Style{Gap: kit.Pt(cx, 10)},
 		Children: []core.Node{
 			core.View{
 				TestID: "recovery-key",
 				Style: core.Style{
 					Background:   theme.ColorCard,
-					CornerRadius: uiPt(cx, 12),
-					Padding:      core.All(uiPt(cx, 14)),
+					CornerRadius: kit.Pt(cx, 12),
+					Padding:      core.All(kit.Pt(cx, 14)),
 					AlignItems:   core.AlignCenter,
 				},
 				Children: []core.Node{
@@ -293,13 +294,13 @@ func (a *App) recoveryKeyView(cx *core.Scope, key string, copyKey, saveKey func(
 						Content:    recoveryKeyLines(key),
 						Selectable: core.SelectableOn,
 						StyleFunc: func() core.Style {
-							return core.Style{FontFamily: a.effectiveMonoFontFamily(), FontSize: uiPt(cx, 15), LineHeight: uiPt(cx, 22), Color: a.roles().Text, TextAlign: core.TextAlignCenter}
+							return core.Style{FontFamily: a.effectiveMonoFontFamily(), FontSize: kit.Pt(cx, 15), LineHeight: kit.Pt(cx, 22), Color: a.roles().Text, TextAlign: core.TextAlignCenter}
 						},
 					},
 				},
 			},
 			core.View{
-				Style: core.Style{Direction: core.Row, JustifyContent: core.JustifyCenter, Gap: uiPt(cx, 8)},
+				Style: core.Style{Direction: core.Row, JustifyContent: core.JustifyCenter, Gap: kit.Pt(cx, 8)},
 				Children: []core.Node{
 					a.adwCompactButton(cx, func() string { return locales.RecoveryKeyCopy(cx) }, adwButtonRegular, copyKey),
 					a.adwCompactButton(cx, func() string { return locales.RecoveryKeySave(cx) }, adwButtonRegular, saveKey),

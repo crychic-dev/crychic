@@ -20,6 +20,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 // threePIDBackend is the server side of the email and phone groups.
@@ -297,7 +298,7 @@ func (a *App) threePIDGroups(cx *core.Scope) core.Node {
 		}
 	})
 	return core.View{
-		Style: core.Style{Gap: uiPt(cx, 18)},
+		Style: core.Style{Gap: kit.Pt(cx, 18)},
 		Children: []core.Node{
 			a.threePIDGroup(cx, identity.ThreePIDEmail),
 			a.threePIDGroup(cx, identity.ThreePIDPhone),
@@ -384,8 +385,8 @@ func (a *App) threePIDRow(cx *core.Scope, p identity.ThreePID, canRemove bool) c
 	suffixChildren := []core.Node{
 		core.View{
 			Style: core.Style{
-				Width:          core.Pt(uiPt(cx, 16)),
-				Height:         core.Pt(uiPt(cx, 16)),
+				Width:          core.Pt(kit.Pt(cx, 16)),
+				Height:         core.Pt(kit.Pt(cx, 16)),
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
 				FlexShrink:     core.NoShrink,
@@ -394,7 +395,7 @@ func (a *App) threePIDRow(cx *core.Scope, p identity.ThreePID, canRemove bool) c
 				core.Show{
 					When: func() bool { return st.discoveryBusy.Get() == p },
 					Then: func(cx *core.Scope) core.Node {
-						return nsui.Spinner{Size: uiPt(cx, 14), LineWidth: uiPt(cx, 2), Tint: func() core.Color { return a.roles().Accent }}
+						return nsui.Spinner{Size: kit.Pt(cx, 14), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return a.roles().Accent }}
 					},
 				},
 			},
@@ -420,7 +421,7 @@ func (a *App) threePIDRow(cx *core.Scope, p identity.ThreePID, canRemove bool) c
 		Style: core.Style{
 			Direction:  core.Row,
 			AlignItems: core.AlignCenter,
-			Gap:        uiPt(cx, 8),
+			Gap:        kit.Pt(cx, 8),
 			FlexShrink: core.NoShrink,
 		},
 		Children: suffixChildren,

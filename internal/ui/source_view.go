@@ -9,6 +9,7 @@ import (
 	"crychic/internal/locales"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // sourceDoc is raw protocol data shown in the source dialog.
@@ -31,15 +32,15 @@ func (a *App) openSource(title, body string) {
 		bodyFn := field(func(d *sourceDoc) string { return d.Body })
 		return adwPopupSpec{
 			TitleFunc:        titleFn,
-			Width:            uiPt(cx, 580),
-			Height:           uiPt(cx, 560),
+			Width:            kit.Pt(cx, 580),
+			Height:           kit.Pt(cx, 560),
 			MobileFullScreen: true,
 			Body: []core.Node{
 				core.Scroll{
 					Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0)},
 					Children: []core.Node{
 						core.View{
-							Style:    core.Style{Padding: core.Edges{Left: uiPt(cx, 16), Top: uiPt(cx, 14), Right: uiPt(cx, 16), Bottom: uiPt(cx, 16)}},
+							Style:    core.Style{Padding: core.Edges{Left: kit.Pt(cx, 16), Top: kit.Pt(cx, 14), Right: kit.Pt(cx, 16), Bottom: kit.Pt(cx, 16)}},
 							Children: []core.Node{a.jsonSourceBlock(bodyFn)},
 						},
 					},

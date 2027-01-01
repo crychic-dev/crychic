@@ -9,6 +9,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/base"
@@ -63,8 +64,8 @@ func (a *App) composerEmojiCardButton(cx *core.Scope, cs *composerState, open *c
 		OpenDelay:     200 * time.Millisecond,
 		Placement:     core.PlaceTop,
 		Align:         core.AlignEnd,
-		Offset:        uiPt(cx, 14),
-		Margin:        uiPt(cx, adwPopoverMargin),
+		Offset:        kit.Pt(cx, 14),
+		Margin:        kit.Pt(cx, adwPopoverMargin),
 		TestID:        "composer-emoji-hover",
 		StartingStyle: popoverEnterStyle(cx, motionFromBelow),
 		EndingStyle:   popoverExitStyle(),
@@ -72,13 +73,13 @@ func (a *App) composerEmojiCardButton(cx *core.Scope, cs *composerState, open *c
 			p := a.roles()
 			return core.Style{
 				Padding:      core.All(0),
-				CornerRadius: uiPt(cx, adwPopoverRadius),
+				CornerRadius: kit.Pt(cx, adwPopoverRadius),
 				Background:   p.Popover,
 				BorderWidth:  1,
 				BorderColor:  p.Border,
 				Overflow:     core.Hidden,
-				Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(cx, 6)}, Blur: uiPt(cx, 18), Color: p.Shadow}},
-				Transition:   motionTransitionPopover(),
+				Shadows:      []core.BoxShadow{{Offset: core.Point{Y: kit.Pt(cx, 6)}, Blur: kit.Pt(cx, 18), Color: p.Shadow}},
+				Transition:   kit.TransitionPopover(),
 			}
 		},
 		Trigger: core.View{
@@ -91,7 +92,7 @@ func (a *App) composerEmojiCardButton(cx *core.Scope, cs *composerState, open *c
 					a.toggleRightPane(emojiRightPane)
 					return
 				}
-				if !core.Untracked(cx, func() bool { return touchInput(cx) }) {
+				if !core.Untracked(cx, func() bool { return kit.TouchInput(cx) }) {
 					// The card may already be up from hovering: a press pins it.
 					setOpen(true, true)
 					return
@@ -119,7 +120,7 @@ func (a *App) composerEmojiCardButton(cx *core.Scope, cs *composerState, open *c
 						if active() {
 							c = p.Text
 						}
-						return core.Style{FontSize: uiPt(cx, 16), Color: c}
+						return core.Style{FontSize: kit.Pt(cx, 16), Color: c}
 					},
 				},
 			},

@@ -24,6 +24,7 @@ import (
 	"crychic/internal/mediacodec"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 // inlineImageMaxEdge bounds timeline pictures. Attachment tiles and the
@@ -207,21 +208,6 @@ type mediaViewSpec struct {
 
 const pictureFadeDuration = 180 * time.Millisecond
 
-const indicatorDelay = 150 * time.Millisecond
-
-func delayedIndicator(cx *core.Scope, pending func() bool) func() bool {
-	visible := core.NewSignal(cx, false)
-	timer := newScopeTimer(cx)
-	cx.Effect(func() {
-		timer.Cancel()
-		visible.Set(false)
-		if pending() {
-			timer.After(indicatorDelay, func() { visible.Set(true) })
-		}
-	})
-	return visible.Get
-}
-
 // Failed reports whether the last fetch failed and none is running.
 func (h *mediaHandle) Failed() bool { return h.res.Err() != nil && !h.Loading() }
 
@@ -256,7 +242,7 @@ func (h *mediaHandle) View(spec mediaViewSpec) core.Node {
 	if spec.Loading != nil {
 		placeholder := empty
 		empty = func(cx *core.Scope) core.Node {
-			return core.Show{When: delayedIndicator(cx, h.Loading), Then: spec.Loading, Else: placeholder}
+			return core.Show{When: kit.DelayedIndicator(cx, h.Loading), Then: spec.Loading, Else: placeholder}
 		}
 	}
 	return h.a.pictureView(h.Current, spec, empty)
@@ -275,7 +261,7 @@ func (a *App) pictureView(current func() *media.Image, spec mediaViewSpec, empty
 		// Until the picture decodes, its box shows a faint fill in place,
 		// as GTK's pictures do while loading.
 		loaded := core.NewSignal(cx, false)
-		showFill := delayedIndicator(cx, func() bool {
+		showFill := kit.DelayedIndicator(cx, func() bool {
 			mi := raster()
 			return mi != nil && (len(mi.Still) > 0 || len(mi.Animated) > 0) && !loaded.Get()
 		})

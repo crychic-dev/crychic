@@ -18,6 +18,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 // chatHost is the narrow UI contract chatView needs from the hosting shell.
@@ -640,7 +641,7 @@ func (a *App) toastWithLimit(msg string, limit matrix.UserLimit) {
 			a.toastTimer.Cancel()
 		}
 		if a.toastTimer == nil || !a.toastTimer.OwnedBy(cx) {
-			a.toastTimer = newScopeTimer(cx)
+			a.toastTimer = kit.NewScopeTimer(cx)
 		}
 		a.toastLimit.Set(limit)
 		a.toastText.Set(msg)
@@ -665,7 +666,7 @@ func (a *App) highlightMessage(eventID id.EventID) {
 		return
 	}
 	if a.highlightTimer == nil || !a.highlightTimer.OwnedBy(cx) {
-		a.highlightTimer = newScopeTimer(cx)
+		a.highlightTimer = kit.NewScopeTimer(cx)
 	}
 	a.highlightTimer.After(1800*time.Millisecond, func() { a.highlightedEvent.Set("") })
 }
@@ -674,7 +675,7 @@ func (a *App) highlightMessage(eventID id.EventID) {
 type feedbackState struct {
 	toastText  *core.Signal[string]
 	toastLimit *core.Signal[matrix.UserLimit]
-	toastTimer *scopeTimer
+	toastTimer *kit.ScopeTimer
 }
 
 func (a *App) interfaceScalePct() int {
@@ -689,7 +690,9 @@ func (a *App) setInterfaceScale(pct int) {
 	a.savePrefs(func(p *config.Preferences) { p.InterfaceScale = config.NormalizeInterfaceScale(pct) })
 }
 
-func (a *App) chatTextPt(base core.Points) core.Points { return scalePt(base, a.chatTextScaleFactor()) }
+func (a *App) chatTextPt(base core.Points) core.Points {
+	return kit.ScalePt(base, a.chatTextScaleFactor())
+}
 
 func (a *App) chatTextScalePct() int {
 	if a.chatTextScale == nil {

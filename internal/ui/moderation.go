@@ -25,6 +25,7 @@ import (
 
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 type moderationTarget struct {
@@ -293,14 +294,14 @@ func (a *App) buildInviteUserPopup(cx *core.Scope, currentRoom func() id.RoomID,
 
 	return adwPopupSpec{
 		TitleFunc: func() string { return locales.ModInviteTitle(cx) },
-		Width:     uiPt(cx, 420),
+		Width:     kit.Pt(cx, 420),
 		Body: []core.Node{
 			core.View{
-				Style: core.Style{Padding: core.Edges{Left: uiPt(cx, 20), Right: uiPt(cx, 20), Top: uiPt(cx, 16), Bottom: uiPt(cx, 8)}, Gap: uiPt(cx, 12)},
+				Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 20), Right: kit.Pt(cx, 20), Top: kit.Pt(cx, 16), Bottom: kit.Pt(cx, 8)}, Gap: kit.Pt(cx, 12)},
 				Children: []core.Node{
 					core.Text{
 						ContentFunc: func() string { return locales.ModInviteDesc(cx) },
-						Style:       core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextMuted},
+						Style:       core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorTextMuted},
 					},
 					a.adwBoxedList(cx,
 						withTestID(
@@ -332,15 +333,15 @@ func (a *App) buildInviteUserPopup(cx *core.Scope, currentRoom func() id.RoomID,
 								Style: core.Style{
 									Direction:    core.Row,
 									AlignItems:   core.AlignCenter,
-									Gap:          uiPt(cx, 8),
-									Padding:      edgesXY(uiPt(cx, 12), uiPt(cx, 8)),
-									CornerRadius: uiPt(cx, 10),
+									Gap:          kit.Pt(cx, 8),
+									Padding:      kit.EdgesXY(kit.Pt(cx, 12), kit.Pt(cx, 8)),
+									CornerRadius: kit.Pt(cx, 10),
 									Background:   theme.ColorFill,
 								},
 								Children: []core.Node{
 									core.Text{
 										ContentFunc: func() string { return locales.ModInviteLookupMatched(cx) },
-										Style:       core.Style{FontSize: uiPt(cx, 12.5), Color: theme.ColorTextMuted},
+										Style:       core.Style{FontSize: kit.Pt(cx, 12.5), Color: theme.ColorTextMuted},
 									},
 									a.adwUserPill(cx, adwUserPillOptions{
 										UserID: matchedID,
@@ -359,14 +360,14 @@ func (a *App) buildInviteUserPopup(cx *core.Scope, currentRoom func() id.RoomID,
 						Then: func(cx *core.Scope) core.Node {
 							return core.View{
 								Style: core.Style{
-									Padding:      edgesXY(uiPt(cx, 12), uiPt(cx, 8)),
-									CornerRadius: uiPt(cx, 10),
+									Padding:      kit.EdgesXY(kit.Pt(cx, 12), kit.Pt(cx, 8)),
+									CornerRadius: kit.Pt(cx, 10),
 									Background:   theme.ColorFill,
 								},
 								Children: []core.Node{
 									core.Text{
 										ContentFunc: func() string { return locales.ModInviteLookupNotFound(cx) },
-										Style:       core.Style{FontSize: uiPt(cx, 12.5), Color: theme.ColorTextMuted},
+										Style:       core.Style{FontSize: kit.Pt(cx, 12.5), Color: theme.ColorTextMuted},
 									},
 								},
 							}
@@ -379,15 +380,15 @@ func (a *App) buildInviteUserPopup(cx *core.Scope, currentRoom func() id.RoomID,
 								Style: core.Style{
 									Direction:    core.Row,
 									AlignItems:   core.AlignCenter,
-									Gap:          uiPt(cx, 10),
-									Padding:      edgesXY(uiPt(cx, 12), uiPt(cx, 8)),
-									CornerRadius: uiPt(cx, 10),
+									Gap:          kit.Pt(cx, 10),
+									Padding:      kit.EdgesXY(kit.Pt(cx, 12), kit.Pt(cx, 8)),
+									CornerRadius: kit.Pt(cx, 10),
 									Background:   theme.ColorFill,
 								},
 								Children: []core.Node{
 									core.Text{
 										ContentFunc: func() string { return locales.ModInviteNeedsIdentityServer(cx) },
-										Style:       core.Style{FlexGrow: 1, MinWidth: core.Pt(0), FontSize: uiPt(cx, 12.5), Color: theme.ColorTextMuted},
+										Style:       core.Style{FlexGrow: 1, MinWidth: core.Pt(0), FontSize: kit.Pt(cx, 12.5), Color: theme.ColorTextMuted},
 									},
 									withTestID(
 										a.adwCompactButton(cx, func() string { return locales.ModInviteOpenAccount(cx) }, adwButtonRegular, func() {
@@ -434,8 +435,8 @@ func (a *App) buildModerationConfirmPopup(ctl *actionPopupCtl[*moderationTarget]
 			}
 			return locales.ModKickMemberTitle(cx)
 		},
-		Padding:        core.Edges{Left: uiPt(cx, 20), Right: uiPt(cx, 20), Top: uiPt(cx, 16), Bottom: uiPt(cx, 8)},
-		Gap:            uiPt(cx, 12),
+		Padding:        core.Edges{Left: kit.Pt(cx, 20), Right: kit.Pt(cx, 20), Top: kit.Pt(cx, 16), Bottom: kit.Pt(cx, 8)},
+		Gap:            kit.Pt(cx, 12),
 		AllowCloseBusy: true,
 		Body: []core.Node{
 			core.Text{
@@ -447,7 +448,7 @@ func (a *App) buildModerationConfirmPopup(ctl *actionPopupCtl[*moderationTarget]
 					}
 					return format.UserWithIDSpans(msgs, template, t.UserID, t.DisplayName, targetPill)
 				},
-				Style: core.Style{FontSize: uiPt(cx, 13.5), LineHeight: uiPt(cx, 20), Color: theme.ColorTextSecondary},
+				Style: core.Style{FontSize: kit.Pt(cx, 13.5), LineHeight: kit.Pt(cx, 20), Color: theme.ColorTextSecondary},
 			},
 			a.adwBoxedList(cx,
 				a.adwEntryRowFunc(cx, func() string { return locales.ModReasonLabel(cx) }, func() string { return locales.ModReasonPlaceholder(cx) }, reason, false, ctl.Submit),
@@ -570,9 +571,9 @@ func (a *App) buildPowerLevelPopup(ctl *actionPopupCtl[*powerLevelEditTarget]) a
 
 	return actionPopupSpec{
 		Title:          func() string { return locales.ModPowerLevelTitle(cx) },
-		Width:          uiPt(cx, 420),
-		Padding:        core.Edges{Left: uiPt(cx, 20), Right: uiPt(cx, 20), Top: uiPt(cx, 16), Bottom: uiPt(cx, 8)},
-		Gap:            uiPt(cx, 12),
+		Width:          kit.Pt(cx, 420),
+		Padding:        core.Edges{Left: kit.Pt(cx, 20), Right: kit.Pt(cx, 20), Top: kit.Pt(cx, 16), Bottom: kit.Pt(cx, 8)},
+		Gap:            kit.Pt(cx, 12),
 		OwnError:       true,
 		AllowCloseBusy: true,
 		Body: []core.Node{
@@ -581,14 +582,14 @@ func (a *App) buildPowerLevelPopup(ctl *actionPopupCtl[*powerLevelEditTarget]) a
 					t, msgs := ctl.Target(), locales.For(cx)
 					return format.UserWithIDSpans(msgs, msgs.ModPowerLevelDesc, t.UserID, t.DisplayName, targetPill)
 				},
-				Style: core.Style{FontSize: uiPt(cx, 13.5), LineHeight: uiPt(cx, 20), Color: theme.ColorTextSecondary},
+				Style: core.Style{FontSize: kit.Pt(cx, 13.5), LineHeight: kit.Pt(cx, 20), Color: theme.ColorTextSecondary},
 			},
 			core.Each(visiblePresets, func(set presetSet) presetSet { return set }, presetGroup),
 			a.adwBoxedList(cx,
 				a.adwEntryRowFunc(cx, func() string { return locales.DetailsPowerLevelLabel(cx) }, func() string { return locales.DetailsPowerLevelPlaceholder(cx) }, levelInput, false, ctl.Submit),
 			),
 			core.View{
-				Style: core.Style{MinHeight: core.Pt(uiPt(cx, 36)), JustifyContent: core.JustifyCenter},
+				Style: core.Style{MinHeight: core.Pt(kit.Pt(cx, 36)), JustifyContent: core.JustifyCenter},
 				Children: []core.Node{
 					core.Text{
 						ContentFunc: func() string {
@@ -617,7 +618,7 @@ func (a *App) buildPowerLevelPopup(ctl *actionPopupCtl[*powerLevelEditTarget]) a
 							if ctl.ErrText.Get() != "" {
 								c = theme.ColorDanger
 							}
-							return core.Style{FontSize: uiPt(cx, 12.5), LineHeight: uiPt(cx, 18), Color: c}
+							return core.Style{FontSize: kit.Pt(cx, 12.5), LineHeight: kit.Pt(cx, 18), Color: c}
 						},
 					},
 				},
@@ -697,8 +698,8 @@ func (a *App) buildBannedMembersPopup(cx *core.Scope, currentRoom func() id.Room
 				Style: core.Style{
 					Direction:  core.Row,
 					AlignItems: core.AlignCenter,
-					Gap:        uiPt(cx, 10),
-					Padding:    edgesXY(uiPt(cx, 14), uiPt(cx, 10)),
+					Gap:        kit.Pt(cx, 10),
+					Padding:    kit.EdgesXY(kit.Pt(cx, 14), kit.Pt(cx, 10)),
 				},
 				Children: []core.Node{
 					a.adwAvatar(
@@ -706,20 +707,20 @@ func (a *App) buildBannedMembersPopup(cx *core.Scope, currentRoom func() id.Room
 						func() id.ContentURIString { return member().AvatarMXC },
 						func() string { return member().Abbr },
 						func() int { return member().ColorIndex },
-						uiPt(cx, 34), uiPt(cx, 999), uiPt(cx, 13),
+						kit.Pt(cx, 34), kit.Pt(cx, 999), kit.Pt(cx, 13),
 					),
 					core.View{
-						Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: uiPt(cx, 2)},
+						Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: kit.Pt(cx, 2)},
 						Children: []core.Node{
 							core.Text{
 								ContentFunc: func() string { return member().DisplayName },
 								MaxLines:    1,
-								Style:       core.Style{FontSize: uiPt(cx, 13.5), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
+								Style:       core.Style{FontSize: kit.Pt(cx, 13.5), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
 							},
 							core.Text{
 								ContentFunc: subtitle,
 								MaxLines:    1,
-								Style:       core.Style{FontSize: uiPt(cx, 12), Color: theme.ColorTextMuted},
+								Style:       core.Style{FontSize: kit.Pt(cx, 12), Color: theme.ColorTextMuted},
 							},
 						},
 					},
@@ -733,8 +734,8 @@ func (a *App) buildBannedMembersPopup(cx *core.Scope, currentRoom func() id.Room
 
 	return adwPopupSpec{
 		TitleFunc:        func() string { return locales.ModBannedUsersTitle(cx) },
-		Width:            uiPt(cx, 420),
-		Height:           uiPt(cx, 460),
+		Width:            kit.Pt(cx, 420),
+		Height:           kit.Pt(cx, 460),
 		MobileFullScreen: true,
 		Body: []core.Node{
 			core.Scroll{
@@ -747,15 +748,15 @@ func (a *App) buildBannedMembersPopup(cx *core.Scope, currentRoom func() id.Room
 						},
 						Then: func(cx *core.Scope) core.Node {
 							return core.View{
-								Style: core.Style{Padding: core.All(uiPt(cx, 32)), AlignItems: core.AlignCenter, Gap: uiPt(cx, 8)},
+								Style: core.Style{Padding: core.All(kit.Pt(cx, 32)), AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8)},
 								Children: []core.Node{
 									core.Icon{
 										SVG:   lucide.ShieldCheck(),
-										Style: core.Style{FontSize: uiPt(cx, 28), Color: theme.ColorTextSubtle},
+										Style: core.Style{FontSize: kit.Pt(cx, 28), Color: theme.ColorTextSubtle},
 									},
 									core.Text{
 										ContentFunc: func() string { return locales.ModNoBannedUsers(cx) },
-										Style:       core.Style{FontSize: uiPt(cx, 13.5), Color: theme.ColorTextMuted},
+										Style:       core.Style{FontSize: kit.Pt(cx, 13.5), Color: theme.ColorTextMuted},
 									},
 								},
 							}
@@ -766,7 +767,7 @@ func (a *App) buildBannedMembersPopup(cx *core.Scope, currentRoom func() id.Room
 						Then: func(cx *core.Scope) core.Node {
 							rows := core.Each(banned.Get, func(m matrix.BannedMember) id.UserID { return m.UserID }, row)
 							return core.View{
-								Style:    core.Style{Padding: core.All(uiPt(cx, 16))},
+								Style:    core.Style{Padding: core.All(kit.Pt(cx, 16))},
 								Children: []core.Node{a.adwBoxedList(cx, rows)},
 							}
 						},

@@ -12,6 +12,7 @@ import (
 	"crychic/internal/locales"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // roomListProgress reports the room list loading of sliding sync, which
@@ -53,30 +54,30 @@ func (a *App) roomListSyncPage(cx *core.Scope) core.Node {
 			FlexGrow:       1,
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifyCenter,
-			Padding:        core.All(uiPt(cx, 36)),
-			Gap:            uiPt(cx, 10),
+			Padding:        core.All(kit.Pt(cx, 36)),
+			Gap:            kit.Pt(cx, 10),
 		},
 		Children: []core.Node{
 			// Batches can be few and slow, so the ring spins rather than
 			// standing still between them; the count below shows progress.
 			nsui.ProgressRing{
 				Indeterminate: func() bool { return true },
-				Size:          uiPt(cx, 48),
-				LineWidth:     uiPt(cx, 4),
+				Size:          kit.Pt(cx, 48),
+				LineWidth:     kit.Pt(cx, 4),
 				Tint:          func() core.Color { return a.roles().Accent },
 			},
 			core.Text{
 				ContentFunc: func() string { return locales.RoomListSyncing(cx) },
 				Style: core.Style{
-					FontSize:   uiPt(cx, 20),
+					FontSize:   kit.Pt(cx, 20),
 					FontWeight: core.FontWeightBold,
 					Color:      theme.ColorText,
-					Margin:     core.Edges{Top: uiPt(cx, 6)},
+					Margin:     core.Edges{Top: kit.Pt(cx, 6)},
 				},
 			},
 			core.Text{
 				ContentFunc: func() string { return a.roomListProgressCount(cx) },
-				Style:       core.Style{FontSize: uiPt(cx, 14), Color: theme.ColorTextSecondary},
+				Style:       core.Style{FontSize: kit.Pt(cx, 14), Color: theme.ColorTextSecondary},
 			},
 		},
 	}
@@ -95,7 +96,7 @@ func (a *App) roomListSyncLine(cx *core.Scope) core.Node {
 						Position:   core.Absolute,
 						Left:       core.Pt(0),
 						Bottom:     core.Pt(-1),
-						Height:     core.Pt(uiPt(cx, 2)),
+						Height:     core.Pt(kit.Pt(cx, 2)),
 						Width:      core.Pct(100 * a.roomListProgressValue()),
 						Background: a.roles().Accent,
 					}

@@ -17,6 +17,7 @@ import (
 	"crychic/internal/matrix/mxerr"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 func (a *App) generateLoginToken(ctx context.Context, svc *matrix.Service, auth *uia.Auth) (matrix.LoginToken, error) {
@@ -70,7 +71,7 @@ func (a *App) openLoginTokenDialog() {
 		prompt := newUIAPrompt(cx)
 
 		// While a code shows, the clock ticks each second until it expires.
-		countdown := newScopeTimer(cx)
+		countdown := kit.NewScopeTimer(cx)
 		cx.Effect(func() {
 			countdown.Cancel()
 			tok := token.Get()
@@ -151,10 +152,10 @@ func (a *App) openLoginTokenDialog() {
 				return ""
 			}
 			return core.View{
-				Style: core.Style{AlignItems: core.AlignCenter, Gap: uiPt(cx, 8), Padding: core.Edges{Top: uiPt(cx, 4), Bottom: uiPt(cx, 4)}},
+				Style: core.Style{AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8), Padding: core.Edges{Top: kit.Pt(cx, 4), Bottom: kit.Pt(cx, 4)}},
 				Children: []core.Node{
 					core.View{
-						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 6)},
+						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 6)},
 						Children: []core.Node{
 							withTestID(core.Text{
 								ContentFunc: code,
@@ -164,7 +165,7 @@ func (a *App) openLoginTokenDialog() {
 									if expired() {
 										color = a.roles().TextMuted
 									}
-									return core.Style{FontFamily: a.effectiveMonoFontFamily(), FontSize: uiPt(cx, 18), FontWeight: core.FontWeightBold, Color: color, TextAlign: core.TextAlignCenter}
+									return core.Style{FontFamily: a.effectiveMonoFontFamily(), FontSize: kit.Pt(cx, 18), FontWeight: core.FontWeightBold, Color: color, TextAlign: core.TextAlignCenter}
 								},
 							}, "login-token-code"),
 							core.Show{
@@ -190,7 +191,7 @@ func (a *App) openLoginTokenDialog() {
 							}
 							return locales.LoginTokenExpiresIn(cx, loginTokenCountdown(tok.Remaining(now)))
 						},
-						Style: core.Style{FontSize: uiPt(cx, 12.5), Color: theme.ColorTextMuted},
+						Style: core.Style{FontSize: kit.Pt(cx, 12.5), Color: theme.ColorTextMuted},
 					}, "login-token-expiry"),
 				},
 			}

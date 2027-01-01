@@ -15,6 +15,7 @@ import (
 
 	"crychic/internal/matrix"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 func TestChatJumpSlideFarScrollToEnd(t *testing.T) {
@@ -96,7 +97,7 @@ func TestChatJumpSlideFarScrollToEnd(t *testing.T) {
 		t.Fatalf("expected bottom-clamped OnScroll not to cancel active jump slide")
 	}
 	app.Advance(0)
-	app.Advance(motionNav)
+	app.Advance(kit.MotionNav)
 	if cv.jumpSlide.active() {
 		t.Fatalf("expected ghost jump slide to clear after animation completes")
 	}
@@ -126,7 +127,7 @@ func TestChatJumpSlideFarScrollToEnd(t *testing.T) {
 		t.Fatalf("upward ScrollToIndexAt dir = %d, want -1", got)
 	}
 	app.Advance(0)
-	app.Advance(motionNav)
+	app.Advance(kit.MotionNav)
 	if cv.jumpSlide.active() {
 		t.Fatalf("expected upward ghost jump slide to clear after completion")
 	}
@@ -177,7 +178,7 @@ func TestChatJumpSlideGoToBottomPillDisposingScope(t *testing.T) {
 	}
 
 	app.Press("id:chat-new-messages-pill")
-	app.Advance(motionPopover + 20*time.Millisecond)
+	app.Advance(kit.MotionPopover + 20*time.Millisecond)
 	if len(app.Query("id:chat-new-messages-pill")) != 0 {
 		t.Fatal("expected Go to bottom pill to hide after press")
 	}
@@ -185,7 +186,7 @@ func TestChatJumpSlideGoToBottomPillDisposingScope(t *testing.T) {
 		t.Fatal("expected far Go to bottom press to start ghost jump slide")
 	}
 
-	app.Advance(motionNav)
+	app.Advance(kit.MotionNav)
 	if a.chatView.jumpSlide.active() || len(app.Query("id:chat-jump-ghost-overlay")) != 0 {
 		t.Fatal("expected ghost jump slide to finish and unmount even after pill scope disposed")
 	}
@@ -268,7 +269,7 @@ func TestChatJumpSlideFocusedContextLoad(t *testing.T) {
 		t.Fatal("same-session focused store update must not cancel active jump slide")
 	}
 
-	app.Advance(motionNav)
+	app.Advance(kit.MotionNav)
 	if a.chatView.jumpSlide.active() {
 		t.Fatal("expected /context ghost jump slide to finish and clear")
 	}

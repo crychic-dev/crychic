@@ -12,6 +12,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // qrQuietZone is the light border, in modules, that scanners need around a code.
@@ -119,7 +120,7 @@ func (a *App) qrCodeView(cx *core.Scope, data []byte, label func() string, maxSi
 	if err != nil {
 		return core.Text{
 			ContentFunc: func() string { return locales.QrCodeUnavailable(cx) },
-			Style:       core.Style{FontSize: uiPt(cx, 13.5), Color: theme.ColorDanger, TextAlign: core.TextAlignCenter},
+			Style:       core.Style{FontSize: kit.Pt(cx, 13.5), Color: theme.ColorDanger, TextAlign: core.TextAlignCenter},
 		}
 	}
 	avatarModules := 0
@@ -143,7 +144,7 @@ func (a *App) qrCodeView(cx *core.Scope, data []byte, label func() string, maxSi
 						func() id.ContentURIString { return share.MXC },
 						func() string { return share.Abbr },
 						func() int { return share.ColorIndex },
-						size, uiPt(cx, 999), size*2/5,
+						size, kit.Pt(cx, 999), size*2/5,
 					)
 				}
 				return qrCard(cx, code, label, cell.Get(), true, avatar)
@@ -174,7 +175,7 @@ func qrCard(cx *core.Scope, code *gozxing.BitMatrix, label func() string, cell i
 		Style: core.Style{
 			AlignSelf:    core.AlignCenter,
 			Padding:      core.All(core.Points(cell * qrQuietZone)),
-			CornerRadius: uiPt(cx, 12),
+			CornerRadius: kit.Pt(cx, 12),
 			Background:   core.RGBA(0xffffff, 1),
 			BorderWidth:  1,
 			BorderColor:  theme.ColorBorder,

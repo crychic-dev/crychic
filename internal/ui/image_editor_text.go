@@ -13,6 +13,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 func (a *App) editImageText(editor *core.Signal[imageEditor], index int) {
@@ -67,22 +68,22 @@ func (a *App) editImageText(editor *core.Signal[imageEditor], index int) {
 			Value: text.Get, OnChange: text.Set, AutoFocus: true, MaxLength: 256,
 			OnSubmit: func(string) { submit() },
 			Style: core.Style{
-				Height: core.Pt(uiPt(cx, 36)), Padding: edgesXY(uiPt(cx, 8), 0), CornerRadius: uiPt(cx, 6),
-				Background: theme.ColorField, FontSize: uiPt(cx, 14), Color: theme.ColorText,
+				Height: core.Pt(kit.Pt(cx, 36)), Padding: kit.EdgesXY(kit.Pt(cx, 8), 0), CornerRadius: kit.Pt(cx, 6),
+				Background: theme.ColorField, FontSize: kit.Pt(cx, 14), Color: theme.ColorText,
 			},
 		}
 		return adwPopupSpec{
-			TitleFunc: label, Width: uiPt(cx, 400),
+			TitleFunc: label, Width: kit.Pt(cx, 400),
 			OnOpenChange: func(open bool, _ base.Reason) {
 				if !open {
 					cancel()
 				}
 			},
 			Body: []core.Node{core.View{
-				Style: core.Style{Padding: core.All(uiPt(cx, 16)), Gap: uiPt(cx, 12)},
+				Style: core.Style{Padding: core.All(kit.Pt(cx, 16)), Gap: kit.Pt(cx, 12)},
 				Children: []core.Node{
 					a.adwTextInputMenu(cx, textInputMenuOptions{Ref: ref}, input),
-					core.View{Style: core.Style{Direction: core.Row, Gap: uiPt(cx, 8)}, Children: a.editorSwatches(cx, ink.Get, ink.Set)},
+					core.View{Style: core.Style{Direction: core.Row, Gap: kit.Pt(cx, 8)}, Children: a.editorSwatches(cx, ink.Get, ink.Set)},
 					a.inlineError(errText),
 				},
 			}},

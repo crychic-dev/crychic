@@ -26,6 +26,7 @@ import (
 
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 var audioPlaybackRates = []float64{1, 1.5, 2}
@@ -553,7 +554,7 @@ func (a *App) buildInlineAudioParts(cx *core.Scope, msgAt func() *state.Message,
 
 	scrubber := newMediaScrubBar(cx, spec.scrubberTestID, rowKey)
 	scrubber.style = func() core.Style {
-		return core.Style{Width: core.Pct(100), Height: core.Pt(uiPt(cx, spec.scrubberHeight))}
+		return core.Style{Width: core.Pct(100), Height: core.Pt(kit.Pt(cx, spec.scrubberHeight))}
 	}
 	var wasPlaying bool
 	scrubber.onStart = func() {
@@ -616,23 +617,23 @@ func (a *App) buildInlineAudioParts(cx *core.Scope, msgAt func() *state.Message,
 		},
 		OnPress: func(core.PressEvent) { a.toggleVoice(msgAt(), -1) },
 		Style: core.Style{
-			Width:          core.Pt(uiPt(cx, 36)),
-			Height:         core.Pt(uiPt(cx, 36)),
+			Width:          core.Pt(kit.Pt(cx, 36)),
+			Height:         core.Pt(kit.Pt(cx, 36)),
 			FlexShrink:     core.NoShrink,
-			CornerRadius:   uiPt(cx, 999),
+			CornerRadius:   kit.Pt(cx, 999),
 			Background:     theme.ColorTonal,
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifyCenter,
 			Cursor:         core.CursorPointer,
 			Hover:          &core.Style{Background: theme.ColorHover.Over(theme.ColorTonal)},
 			Active:         &core.Style{Background: theme.ColorActive.Over(theme.ColorTonal)},
-			Transition:     motionTransitionBg(),
+			Transition:     kit.TransitionBg(),
 		},
 		Children: []core.Node{
 			core.Show{
 				When: func() bool { s, ok := current(); return ok && s.loading },
 				Then: func(*core.Scope) core.Node {
-					return nsui.Spinner{Size: uiPt(cx, 16), LineWidth: uiPt(cx, 2), Tint: func() core.Color { return a.roles().OnTonal }}
+					return nsui.Spinner{Size: kit.Pt(cx, 16), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return a.roles().OnTonal }}
 				},
 				Else: func(*core.Scope) core.Node {
 					return core.Icon{
@@ -643,10 +644,10 @@ func (a *App) buildInlineAudioParts(cx *core.Scope, msgAt func() *state.Message,
 							return lucide.Play()
 						},
 						StyleFunc: func() core.Style {
-							st := core.Style{FontSize: uiPt(cx, 16), Color: a.roles().OnTonal}
+							st := core.Style{FontSize: kit.Pt(cx, 16), Color: a.roles().OnTonal}
 							if s, ok := current(); !ok || !s.playing {
 								// Optical centering for the right-pointing play triangle.
-								st.Margin = core.Edges{Left: uiPt(cx, 2)}
+								st.Margin = core.Edges{Left: kit.Pt(cx, 2)}
 							}
 							return st
 						},
@@ -669,18 +670,18 @@ func (a *App) buildInlineAudioParts(cx *core.Scope, msgAt func() *state.Message,
 				bg = pr.Tonal
 			}
 			return core.Style{
-				Height:         core.Pt(uiPt(cx, 20)),
-				MinWidth:       core.Pt(uiPt(cx, 28)),
-				Padding:        edgesXY(uiPt(cx, 6), 0),
+				Height:         core.Pt(kit.Pt(cx, 20)),
+				MinWidth:       core.Pt(kit.Pt(cx, 28)),
+				Padding:        kit.EdgesXY(kit.Pt(cx, 6), 0),
 				FlexShrink:     core.NoShrink,
-				CornerRadius:   uiPt(cx, 999),
+				CornerRadius:   kit.Pt(cx, 999),
 				Background:     bg,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
 				Cursor:         core.CursorPointer,
 				Hover:          &core.Style{Background: pr.Hover},
 				Active:         &core.Style{Background: pr.Active},
-				Transition:     motionTransitionBg(),
+				Transition:     kit.TransitionBg(),
 			}
 		},
 		Children: []core.Node{
@@ -693,7 +694,7 @@ func (a *App) buildInlineAudioParts(cx *core.Scope, msgAt func() *state.Message,
 						c = pr.OnTonal
 					}
 					return core.Style{
-						FontSize:    a.chatTextPt(uiPt(cx, 11)),
+						FontSize:    a.chatTextPt(kit.Pt(cx, 11)),
 						FontWeight:  core.FontWeightMedium,
 						FontVariant: core.FontTabularNums,
 						Color:       c,
@@ -709,8 +710,8 @@ func (a *App) buildInlineAudioParts(cx *core.Scope, msgAt func() *state.Message,
 				Direction:      core.Row,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifySpaceBetween,
-				MinHeight:      core.Pt(max(uiPt(cx, 20), a.chatTextPt(uiPt(cx, 15)))),
-				Gap:            uiPt(cx, 8),
+				MinHeight:      core.Pt(max(kit.Pt(cx, 20), a.chatTextPt(kit.Pt(cx, 15)))),
+				Gap:            kit.Pt(cx, 8),
 			}
 		},
 		Children: []core.Node{
@@ -738,7 +739,7 @@ func (a *App) buildInlineAudioParts(cx *core.Scope, msgAt func() *state.Message,
 					}
 					return core.Style{
 						FlexShrink:  core.NoShrink,
-						FontSize:    a.chatTextPt(uiPt(cx, 11.5)),
+						FontSize:    a.chatTextPt(kit.Pt(cx, 11.5)),
 						FontVariant: core.FontTabularNums,
 						Color:       c,
 					}
@@ -748,7 +749,7 @@ func (a *App) buildInlineAudioParts(cx *core.Scope, msgAt func() *state.Message,
 				Style: core.Style{
 					Direction:  core.Row,
 					AlignItems: core.AlignCenter,
-					Gap:        uiPt(cx, 6),
+					Gap:        kit.Pt(cx, 6),
 					FlexShrink: core.NoShrink,
 				},
 				Children: []core.Node{
@@ -763,7 +764,7 @@ func (a *App) buildInlineAudioParts(cx *core.Scope, msgAt func() *state.Message,
 						StyleFunc: func() core.Style {
 							return core.Style{
 								FlexShrink:  core.NoShrink,
-								FontSize:    a.chatTextPt(uiPt(cx, 11.5)),
+								FontSize:    a.chatTextPt(kit.Pt(cx, 11.5)),
 								FontVariant: core.FontTabularNums,
 								Color:       a.roles().TextMuted,
 							}
@@ -866,24 +867,24 @@ func (a *App) voiceMessageCard(cx *core.Scope, msgAt func() *state.Message, tran
 						bg = pr.Fill
 					}
 					return core.Style{
-						Width:          core.Pt(uiPt(btnCx, 28)),
-						Height:         core.Pt(uiPt(btnCx, 28)),
+						Width:          core.Pt(kit.Pt(btnCx, 28)),
+						Height:         core.Pt(kit.Pt(btnCx, 28)),
 						FlexShrink:     core.NoShrink,
-						CornerRadius:   uiPt(btnCx, 7),
+						CornerRadius:   kit.Pt(btnCx, 7),
 						Background:     bg,
 						AlignItems:     core.AlignCenter,
 						JustifyContent: core.JustifyCenter,
 						Cursor:         core.CursorPointer,
 						Hover:          &core.Style{Background: pr.Hover},
 						Active:         &core.Style{Background: pr.Active},
-						Transition:     motionTransitionBg(),
+						Transition:     kit.TransitionBg(),
 					}
 				},
 				Children: []core.Node{
 					core.Show{
 						When: func() bool { return transcribeVal != nil && transcribeVal().Loading },
 						Then: func(*core.Scope) core.Node {
-							return nsui.Spinner{Size: uiPt(btnCx, 13), LineWidth: uiPt(btnCx, 1.75), Tint: func() core.Color { return a.roles().TextSecondary }}
+							return nsui.Spinner{Size: kit.Pt(btnCx, 13), LineWidth: kit.Pt(btnCx, 1.75), Tint: func() core.Color { return a.roles().TextSecondary }}
 						},
 						Else: func(*core.Scope) core.Node {
 							return core.Icon{
@@ -894,7 +895,7 @@ func (a *App) voiceMessageCard(cx *core.Scope, msgAt func() *state.Message, tran
 									if isShown() {
 										c = pr.Accent
 									}
-									return core.Style{FontSize: uiPt(btnCx, 14), Color: c}
+									return core.Style{FontSize: kit.Pt(btnCx, 14), Color: c}
 								},
 							}
 						},
@@ -909,8 +910,8 @@ func (a *App) voiceMessageCard(cx *core.Scope, msgAt func() *state.Message, tran
 			st := a.inlineAudioCardStyle()
 			st.Direction = core.Row
 			st.AlignItems = core.AlignCenter
-			st.Gap = uiPt(cx, 10)
-			st.Padding = edgesXY(uiPt(cx, 11), uiPt(cx, 9))
+			st.Gap = kit.Pt(cx, 10)
+			st.Padding = kit.EdgesXY(kit.Pt(cx, 11), kit.Pt(cx, 9))
 			return st
 		},
 		Children: []core.Node{
@@ -920,7 +921,7 @@ func (a *App) voiceMessageCard(cx *core.Scope, msgAt func() *state.Message, tran
 					FlexGrow:  1,
 					MinWidth:  core.Pt(0),
 					Direction: core.Column,
-					Gap:       uiPt(cx, 2),
+					Gap:       kit.Pt(cx, 2),
 				},
 				Children: []core.Node{
 					parts.scrubber,
@@ -992,16 +993,16 @@ func (a *App) audioMessageCard(cx *core.Scope, msgAt func() *state.Message) core
 		}),
 		OnPress: func(core.PressEvent) { a.downloadOrRevealAttachment(cx, msgAt()) },
 		Style: core.Style{
-			Width:          core.Pt(uiPt(cx, 28)),
-			Height:         core.Pt(uiPt(cx, 28)),
+			Width:          core.Pt(kit.Pt(cx, 28)),
+			Height:         core.Pt(kit.Pt(cx, 28)),
 			FlexShrink:     core.NoShrink,
-			CornerRadius:   uiPt(cx, 7),
+			CornerRadius:   kit.Pt(cx, 7),
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifyCenter,
 			Cursor:         core.CursorPointer,
 			Hover:          &core.Style{Background: theme.ColorHover},
 			Active:         &core.Style{Background: theme.ColorActive},
-			Transition:     motionTransitionBg(),
+			Transition:     kit.TransitionBg(),
 		},
 		Children: []core.Node{
 			core.Show{
@@ -1016,8 +1017,8 @@ func (a *App) audioMessageCard(cx *core.Scope, msgAt func() *state.Message) core
 							dl, _ := dlState()
 							return dl.Total <= 0
 						},
-						Size:      uiPt(cx, 17),
-						LineWidth: uiPt(cx, 2.2),
+						Size:      kit.Pt(cx, 17),
+						LineWidth: kit.Pt(cx, 2.2),
 						Tint:      func() core.Color { return a.roles().Accent },
 					}
 				},
@@ -1030,13 +1031,13 @@ func (a *App) audioMessageCard(cx *core.Scope, msgAt func() *state.Message) core
 									dl, _ := dlState()
 									return a.savedDownloadIcon(cx, dl)
 								},
-								Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorText},
+								Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorText},
 							}
 						},
 						Else: func(*core.Scope) core.Node {
 							return core.Icon{
 								SVG:   lucide.Download(),
-								Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
+								Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 							}
 						},
 					}
@@ -1050,8 +1051,8 @@ func (a *App) audioMessageCard(cx *core.Scope, msgAt func() *state.Message) core
 		StyleFunc: func() core.Style {
 			st := a.inlineAudioCardStyle()
 			st.Direction = core.Column
-			st.Gap = uiPt(cx, 6)
-			st.Padding = edgesXY(uiPt(cx, 11), uiPt(cx, 10))
+			st.Gap = kit.Pt(cx, 6)
+			st.Padding = kit.EdgesXY(kit.Pt(cx, 11), kit.Pt(cx, 10))
 			return st
 		},
 		Children: []core.Node{
@@ -1059,12 +1060,12 @@ func (a *App) audioMessageCard(cx *core.Scope, msgAt func() *state.Message) core
 				Style: core.Style{
 					Direction:  core.Row,
 					AlignItems: core.AlignCenter,
-					Gap:        uiPt(cx, 10),
+					Gap:        kit.Pt(cx, 10),
 				},
 				Children: []core.Node{
 					parts.playButton,
 					core.View{
-						Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: uiPt(cx, 2)},
+						Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: kit.Pt(cx, 2)},
 						Children: []core.Node{
 							core.Text{
 								ContentFunc:   func() string { return attachmentTitle(locales.For(cx), msgAt()) },
@@ -1072,7 +1073,7 @@ func (a *App) audioMessageCard(cx *core.Scope, msgAt func() *state.Message) core
 								EllipsizeMode: core.EllipsizeTail,
 								StyleFunc: func() core.Style {
 									return core.Style{
-										FontSize:   a.chatTextPt(uiPt(cx, 13.5)),
+										FontSize:   a.chatTextPt(kit.Pt(cx, 13.5)),
 										FontWeight: core.FontWeightSemibold,
 										Color:      a.roles().Text,
 									}
@@ -1105,7 +1106,7 @@ func (a *App) audioMessageCard(cx *core.Scope, msgAt func() *state.Message) core
 										c = pr.Accent
 									}
 									return core.Style{
-										FontSize: a.chatTextPt(uiPt(cx, 11.5)),
+										FontSize: a.chatTextPt(kit.Pt(cx, 11.5)),
 										Color:    c,
 									}
 								},
@@ -1116,7 +1117,7 @@ func (a *App) audioMessageCard(cx *core.Scope, msgAt func() *state.Message) core
 				},
 			},
 			core.View{
-				Style: core.Style{Direction: core.Column, Gap: uiPt(cx, 2)},
+				Style: core.Style{Direction: core.Column, Gap: kit.Pt(cx, 2)},
 				Children: []core.Node{
 					parts.scrubber,
 					parts.timeAndSpeed,

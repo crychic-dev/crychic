@@ -15,6 +15,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 func coreAppearance(mode config.AppearanceMode) core.Appearance {
@@ -97,7 +98,7 @@ func (a *App) roles() theme.Roles {
 		return a.env.Roles()
 	}
 	cx := a.chatRootScope()
-	return RolesFor(a.variant(cx, a.isDark(cx)), a.look(cx))
+	return kit.RolesFor(a.variant(cx, a.isDark(cx)), a.look(cx))
 }
 
 // languageDisplayName names lang in itself, or "Follow system" in the active language for "".
@@ -119,18 +120,18 @@ func tooltipBubble(text string, textFunc func() string) core.Node {
 	return core.Func(func(cx *core.Scope) core.Node {
 		return core.View{
 			StyleFunc: func() core.Style {
-				p := uiRoles(cx)
+				p := kit.Roles(cx)
 				return core.Style{
 					Background:   p.Popover,
 					BorderWidth:  1,
 					BorderColor:  p.Border,
-					CornerRadius: uiPt(cx, adwInnerRadius),
+					CornerRadius: kit.Pt(cx, adwInnerRadius),
 					BorderCurve:  core.BorderCurveContinuous,
-					Padding:      core.Symmetric(uiPt(cx, 4), uiPt(cx, 8)),
-					MaxWidth:     core.Pt(uiPt(cx, 280)),
-					FontFamily:   uiOverlayFontFamily(cx),
+					Padding:      core.Symmetric(kit.Pt(cx, 4), kit.Pt(cx, 8)),
+					MaxWidth:     core.Pt(kit.Pt(cx, 280)),
+					FontFamily:   kit.OverlayFontFamily(cx),
 					Shadows: []core.BoxShadow{
-						{Offset: core.Point{Y: uiPt(cx, 2)}, Blur: uiPt(cx, 8), Color: p.Shadow},
+						{Offset: core.Point{Y: kit.Pt(cx, 2)}, Blur: kit.Pt(cx, 8), Color: p.Shadow},
 					},
 				}
 			},
@@ -140,7 +141,7 @@ func tooltipBubble(text string, textFunc func() string) core.Node {
 					ContentFunc: textFunc,
 					Style: core.Style{
 						Color:      theme.ColorText,
-						FontSize:   uiPt(cx, 12),
+						FontSize:   kit.Pt(cx, 12),
 						FontWeight: core.FontWeightMedium,
 					},
 				},
@@ -162,12 +163,12 @@ func (a *App) sectionHeaderWith(cx *core.Scope, title func() string, collapsed f
 		}
 		return core.Icon{
 			SVG:   ic,
-			Style: core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextSubtle},
+			Style: core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorTextSubtle},
 		}
 	})
 	var trailing core.Node = chevron
 	if action != nil {
-		trailing = core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 10)}, Children: []core.Node{action, chevron}}
+		trailing = core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 10)}, Children: []core.Node{action, chevron}}
 	}
 	return core.View{
 		OnPress: func(core.PressEvent) {
@@ -177,13 +178,13 @@ func (a *App) sectionHeaderWith(cx *core.Scope, title func() string, collapsed f
 			Direction:      core.Row,
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifySpaceBetween,
-			Padding:        core.Edges{Left: uiPt(cx, 10), Top: uiPt(cx, 12), Right: uiPt(cx, 8), Bottom: uiPt(cx, 5)},
+			Padding:        core.Edges{Left: kit.Pt(cx, 10), Top: kit.Pt(cx, 12), Right: kit.Pt(cx, 8), Bottom: kit.Pt(cx, 5)},
 		},
 		Children: []core.Node{
 			core.Text{
 				ContentFunc: title,
 				Style: core.Style{
-					FontSize:   uiPt(cx, 12),
+					FontSize:   kit.Pt(cx, 12),
 					FontWeight: core.FontWeightBold,
 					Color:      theme.ColorTextSubtle,
 				},
@@ -249,16 +250,16 @@ func (a *App) adwIconButton(cx *core.Scope, icon core.Icon, tip func() string, a
 	}
 	view.LabelFunc = tip
 	view.Tooltip = a.tooltipFunc(tip)
-	view.HitSlop = rowTouchHitSlop(cx, adwIconButtonSize, 4)
+	view.HitSlop = kit.RowTouchHitSlop(cx, adwIconButtonSize, 4)
 	view.Selected = active
 	view.StyleFunc = nil
 	view.Style = core.Style{
-		Width:          core.Pt(uiPt(cx, adwIconButtonSize)),
-		Height:         core.Pt(uiPt(cx, adwIconButtonSize)),
-		CornerRadius:   uiPt(cx, nsui.RadiusControl),
+		Width:          core.Pt(kit.Pt(cx, adwIconButtonSize)),
+		Height:         core.Pt(kit.Pt(cx, adwIconButtonSize)),
+		CornerRadius:   kit.Pt(cx, nsui.RadiusControl),
 		Background:     core.Transparent,
-		Color:          uiNamedColor(cx, theme.RoleTextSecondary),
-		FontSize:       uiPt(cx, 16),
+		Color:          kit.NamedColor(cx, theme.RoleTextSecondary),
+		FontSize:       kit.Pt(cx, 16),
 		AlignItems:     core.AlignCenter,
 		JustifyContent: core.JustifyCenter,
 		Cursor:         core.CursorPointer,

@@ -21,6 +21,7 @@ import (
 	"crychic/internal/cache"
 	"crychic/internal/config"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 func TestComposerLayout(t *testing.T) {
@@ -983,7 +984,7 @@ func TestChatMentionsPillLayoutAvatarsAndIteration(t *testing.T) {
 		s.SetUnreadMentionsLocked(rid, nil)
 	})
 	a.NotifyStateChanged()
-	app.Advance(motionPopover + 20*time.Millisecond)
+	app.Advance(kit.MotionPopover + 20*time.Millisecond)
 	if len(app.Query("id:chat-mentions-pill")) > 0 {
 		t.Fatal("expected @ pill hidden once mentions clear")
 	}
@@ -1490,8 +1491,8 @@ func TestTopHistoryStatusHeader(t *testing.T) {
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
-	// The header's loading label waits for indicatorDelay.
-	app.Advance(indicatorDelay + 10*time.Millisecond)
+	// The header's loading label waits for kit.IndicatorDelay.
+	app.Advance(kit.IndicatorDelay + 10*time.Millisecond)
 
 	if loading := app.Find("text:Loading earlier messages…"); loading.Frame.Size.Width <= 0 {
 		t.Fatalf("expected 'Loading earlier messages…' header when HistoryStart=HistoryUnknown, got %+v", loading.Frame)
@@ -1604,7 +1605,7 @@ func TestTypingStripOverlayAndZeroLayoutShift(t *testing.T) {
 		delete(s.Typing, rid)
 	})
 	a.NotifyStateChanged()
-	app.Advance(motionPopover + 20*time.Millisecond)
+	app.Advance(kit.MotionPopover + 20*time.Millisecond)
 	if len(app.Query("id:chat-typing-strip")) != 0 {
 		t.Fatal("expected typing strip unmounted after typing clears")
 	}

@@ -11,6 +11,7 @@ import (
 	"github.com/nsgo-dev/nsgo/screencapture"
 
 	"crychic/internal/locales"
+	"crychic/internal/ui/kit"
 )
 
 // settingsFlashTime is how long a setting found by a search stays marked.
@@ -42,7 +43,7 @@ func (a *App) settingsAnchor(cx *core.Scope, title func() string, node core.Node
 		v.Ref = new(core.Ref)
 	}
 	ref := v.Ref
-	var flashTimer *scopeTimer
+	var flashTimer *kit.ScopeTimer
 	cx.Effect(func() {
 		t := anchors.Reveal.Get()
 		if t == "" || title() != t {
@@ -55,7 +56,7 @@ func (a *App) settingsAnchor(cx *core.Scope, title func() string, node core.Node
 			if mark {
 				anchors.Flash.Set(t)
 				if flashTimer == nil {
-					flashTimer = newScopeTimer(cx)
+					flashTimer = kit.NewScopeTimer(cx)
 				}
 				flashTimer.After(settingsFlashTime, func() {
 					if anchors.Flash.GetUntracked() == t {
@@ -74,9 +75,9 @@ func (a *App) settingsAnchor(cx *core.Scope, title func() string, node core.Node
 		if rowStyle != nil {
 			s = rowStyle()
 		}
-		s.Transition = core.Transition{Duration: motionPane, Easing: snappyCurve, Properties: core.TransitionBackground}
+		s.Transition = core.Transition{Duration: kit.MotionPane, Easing: kit.SnappyCurve, Properties: core.TransitionBackground}
 		if f := anchors.Flash.Get(); f != "" && f == title() {
-			s.Background = uiRoles(cx).Active
+			s.Background = kit.Roles(cx).Active
 		}
 		return s
 	}

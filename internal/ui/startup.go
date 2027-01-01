@@ -18,6 +18,7 @@ import (
 	"crychic/internal/dbguard"
 	"crychic/internal/locales"
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 const (
@@ -107,7 +108,7 @@ func DowngradeBlockedView(info DowngradeInfo, onQuit func()) func(*core.Scope) c
 					Height:     core.Pct(100),
 					Background: p.View,
 					Color:      p.Text,
-					FontSize:   uiPt(cx, 14),
+					FontSize:   kit.Pt(cx, 14),
 				}
 			},
 			Children: []core.Node{
@@ -137,7 +138,7 @@ func renderDowngradeView(cx *core.Scope, roles func() theme.Roles, info Downgrad
 				core.Icon{
 					SVG: lucide.ShieldAlert(),
 					StyleFunc: func() core.Style {
-						return core.Style{FontSize: uiPt(cx, 48), Color: roles().TextFaint}
+						return core.Style{FontSize: kit.Pt(cx, 48), Color: roles().TextFaint}
 					},
 				},
 			},
@@ -146,7 +147,7 @@ func renderDowngradeView(cx *core.Scope, roles func() theme.Roles, info Downgrad
 			ContentFunc: func() string { return locales.StartupDowngradeTitle(cx) },
 			StyleFunc: func() core.Style {
 				return core.Style{
-					FontSize:   uiPt(cx, 20),
+					FontSize:   kit.Pt(cx, 20),
 					FontWeight: core.FontWeightBold,
 					Color:      roles().Text,
 					TextAlign:  core.TextAlignCenter,
@@ -157,7 +158,7 @@ func renderDowngradeView(cx *core.Scope, roles func() theme.Roles, info Downgrad
 			ContentFunc: func() string { return formatDowngradeDescription(cx, info) },
 			StyleFunc: func() core.Style {
 				return core.Style{
-					FontSize:  uiPt(cx, 13.5),
+					FontSize:  kit.Pt(cx, 13.5),
 					Color:     roles().TextMuted,
 					TextAlign: core.TextAlignCenter,
 				}
@@ -168,7 +169,7 @@ func renderDowngradeView(cx *core.Scope, roles func() theme.Roles, info Downgrad
 		children = append(children, nsui.Button{
 			TextFunc: func() string { return locales.CommonQuit(cx) },
 			OnPress:  quit,
-			Style:    core.Style{Height: core.Pt(uiPt(cx, 34)), CornerRadius: uiPt(cx, 8), Margin: core.Edges{Top: uiPt(cx, 6)}},
+			Style:    core.Style{Height: core.Pt(kit.Pt(cx, 34)), CornerRadius: kit.Pt(cx, 8), Margin: core.Edges{Top: kit.Pt(cx, 6)}},
 		})
 	}
 	return core.View{
@@ -177,12 +178,12 @@ func renderDowngradeView(cx *core.Scope, roles func() theme.Roles, info Downgrad
 			FlexGrow:       1,
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifyCenter,
-			Padding:        core.All(uiPt(cx, 32)),
+			Padding:        core.All(kit.Pt(cx, 32)),
 			PaddingEnv:     core.EnvAll(core.EnvSafeArea),
 		},
 		Children: []core.Node{
 			core.View{
-				Style:    core.Style{AlignItems: core.AlignCenter, Gap: uiPt(cx, 14), Width: core.Pct(100), MaxWidth: core.Pt(uiPt(cx, 440))},
+				Style:    core.Style{AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 14), Width: core.Pct(100), MaxWidth: core.Pt(kit.Pt(cx, 440))},
 				Children: children,
 			},
 		},
@@ -195,20 +196,20 @@ func (a *App) startupView(cx *core.Scope) core.Node {
 			FlexGrow:       1,
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifyCenter,
-			Padding:        core.All(uiPt(cx, 32)),
+			Padding:        core.All(kit.Pt(cx, 32)),
 			PaddingEnv:     core.EnvAll(core.EnvSafeArea),
 		},
 		Children: []core.Node{
 			core.View{
-				Style: core.Style{AlignItems: core.AlignCenter, Gap: uiPt(cx, 14), Width: core.Pct(100), MaxWidth: core.Pt(uiPt(cx, 420))},
+				Style: core.Style{AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 14), Width: core.Pct(100), MaxWidth: core.Pt(kit.Pt(cx, 420))},
 				Children: []core.Node{
 					core.View{
-						Style: core.Style{Height: core.Pt(uiPt(cx, 32)), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
+						Style: core.Style{Height: core.Pt(kit.Pt(cx, 32)), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 						Children: []core.Node{
 							core.Show{
 								When: func() bool { return a.startupState.Get() == "loading" },
 								Then: func(*core.Scope) core.Node {
-									return nsui.Spinner{Size: uiPt(cx, 28), LineWidth: uiPt(cx, 2.5), Tint: func() core.Color { return a.roles().Accent }}
+									return nsui.Spinner{Size: kit.Pt(cx, 28), LineWidth: kit.Pt(cx, 2.5), Tint: func() core.Color { return a.roles().Accent }}
 								},
 							},
 						},
@@ -226,10 +227,10 @@ func (a *App) startupView(cx *core.Scope) core.Node {
 							}
 							return locales.StartupUnlockFailed(cx)
 						},
-						Style: core.Style{FontSize: uiPt(cx, 18), FontWeight: core.FontWeightBold, Color: theme.ColorText},
+						Style: core.Style{FontSize: kit.Pt(cx, 18), FontWeight: core.FontWeightBold, Color: theme.ColorText},
 					},
 					core.View{
-						Style: core.Style{MinHeight: core.Pt(uiPt(cx, 80)), AlignItems: core.AlignCenter, Gap: uiPt(cx, 14)},
+						Style: core.Style{MinHeight: core.Pt(kit.Pt(cx, 80)), AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 14)},
 						Children: []core.Node{
 							core.Show{
 								When: func() bool { return a.startupState.Get() == "error" },
@@ -237,12 +238,12 @@ func (a *App) startupView(cx *core.Scope) core.Node {
 									return core.Group{
 										core.Text{
 											ContentFunc: func() string { return locales.StartupUnlockFailedDesc(cx) },
-											Style:       core.Style{FontSize: uiPt(cx, 13.5), Color: theme.ColorTextMuted},
+											Style:       core.Style{FontSize: kit.Pt(cx, 13.5), Color: theme.ColorTextMuted},
 										},
 										nsui.Button{
 											TextFunc: func() string { return locales.CommonRetry(cx) },
 											OnPress:  a.startupRetry,
-											Style:    core.Style{Height: core.Pt(uiPt(cx, 34)), CornerRadius: uiPt(cx, 8)},
+											Style:    core.Style{Height: core.Pt(kit.Pt(cx, 34)), CornerRadius: kit.Pt(cx, 8)},
 										},
 									}
 								},

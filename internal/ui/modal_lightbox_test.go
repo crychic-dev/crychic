@@ -23,6 +23,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/matrix"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 func newLightboxFullscreenApp(t *testing.T, env core.Environment, opts ...nsgotest.Option) (*App, *nsgotest.App, *state.Message) {
@@ -139,7 +140,7 @@ func openLightboxGallery(t *testing.T, env core.Environment) (*App, *nsgotest.Ap
 	}
 	a.lightbox.Set(gallery[1])
 	stepUntil(t, app, "gallery picture", func() bool { return app.Exists("id:lightbox-picture") })
-	app.Advance(motionNav)
+	app.Advance(kit.MotionNav)
 	return a, app
 }
 
@@ -149,7 +150,7 @@ func TestLightboxEdgeNavigation(t *testing.T) {
 	size := app.Find(stage).Frame.Size
 	check := func(prev, next bool) {
 		t.Helper()
-		app.Advance(motionMicro)
+		app.Advance(kit.MotionMicro)
 		left, right := app.Find("label:Previous").Style.Opacity, app.Find("label:Next").Style.Opacity
 		if (left == 1) != prev || (right == 1) != next {
 			t.Fatalf("arrow opacities = %v, %v; want visible = %v, %v", left, right, prev, next)
@@ -179,12 +180,12 @@ func TestLightboxEdgeNavigation(t *testing.T) {
 		t.Fatal("Left did not return to the middle image")
 	}
 	app.Key("f")
-	app.Advance(lightboxHintDuration + motionNormal)
+	app.Advance(lightboxHintDuration + kit.MotionNormal)
 	if app.FindMounted("id:lightbox-fullscreen-controls").Style.Opacity != 0 || len(app.QueryMounted("id:lightbox-fullscreen-bar")) != 0 {
 		t.Fatal("fullscreen controls stayed visible")
 	}
 	app.HoverAt(stage, core.Point{X: 200, Y: 5})
-	app.Advance(motionNormal)
+	app.Advance(kit.MotionNormal)
 	if app.Find("id:lightbox-fullscreen-controls").Style.Opacity != 1 {
 		t.Fatal("top edge did not reveal fullscreen controls")
 	}
@@ -195,14 +196,14 @@ func TestLightboxTouchNavigation(t *testing.T) {
 	a, app := openLightboxGallery(t, core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone})
 	const stage = "id:lightbox-stage"
 	h := app.Find(stage).Frame.Size.Height / 2
-	app.Advance(lightboxHintDuration + motionMicro)
+	app.Advance(lightboxHintDuration + kit.MotionMicro)
 	app.Touch(stage, core.Point{X: 30, Y: h}).Lift()
-	app.Advance(motionMicro)
+	app.Advance(kit.MotionMicro)
 	if a.lightbox.Get().GalleryIndex != 1 || app.Find("label:Previous").Style.Opacity != 1 {
 		t.Fatal("tap on hidden previous button should reveal controls without navigating")
 	}
 	app.Touch(stage, core.Point{X: 195, Y: h}).Lift()
-	app.Advance(motionMicro)
+	app.Advance(kit.MotionMicro)
 	if app.Find("label:Previous").Style.Opacity != 0 {
 		t.Fatal("second tap should hide controls")
 	}
@@ -287,7 +288,7 @@ func TestLightboxFullscreenToolbarFade(t *testing.T) {
 	env := core.Environment{OS: core.OSIOS, OSVersion: core.OSVersion{Major: 26}, Idiom: core.IdiomPhone, Locale: "en-US"}
 	a, app := openLightboxGallery(t, env)
 	app.Key("f")
-	app.Advance(motionNav)
+	app.Advance(kit.MotionNav)
 	const stage, bar = "id:lightbox-stage", "id:lightbox-fullscreen-bar"
 	id := app.Find(bar).ID
 	frame := app.Find(stage).WindowFrame()
@@ -298,17 +299,17 @@ func TestLightboxFullscreenToolbarFade(t *testing.T) {
 		Y: closeFrame.Origin.Y + closeFrame.Size.Height/2 - frame.Origin.Y,
 	}
 	app.Touch(stage, center).Lift()
-	app.Advance(motionQuick / 2)
+	app.Advance(kit.MotionQuick / 2)
 	if v := app.FindMounted(bar); v.ID != id || v.Style.Glass != core.GlassRegular {
 		t.Fatal("toolbar lost its glass during fade-out")
 	}
 	app.Touch(stage, closePoint).Lift()
-	app.Advance(motionNormal)
+	app.Advance(kit.MotionNormal)
 	if a.lightbox.Get() == nil || app.Find(bar).ID != id || len(app.QueryMounted(bar)) != 1 {
 		t.Fatal("tap during fade-out should reveal the same toolbar without closing the lightbox")
 	}
 	app.Touch(stage, center).Lift()
-	app.Advance(motionNormal)
+	app.Advance(kit.MotionNormal)
 	if len(app.QueryMounted(bar)) != 0 {
 		t.Fatal("hidden fullscreen toolbar stayed mounted")
 	}

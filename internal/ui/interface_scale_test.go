@@ -11,6 +11,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/config/configtest"
+	"crychic/internal/ui/kit"
 )
 
 func near(got, want core.Points) bool { return got > want-0.5 && got < want+0.5 }
@@ -29,8 +30,8 @@ func TestInterfaceScaleControl(t *testing.T) {
 	app.Settle()
 	app.Press(`role:menuitemradio "150%"`)
 	app.Settle()
-	if a.interfaceScalePct() != 150 || uiScale(a.rootCx) != 1.5 {
-		t.Fatalf("scale = %d%% (%v), want 150%%", a.interfaceScalePct(), uiScale(a.rootCx))
+	if a.interfaceScalePct() != 150 || kit.Scale(a.rootCx) != 1.5 {
+		t.Fatalf("scale = %d%% (%v), want 150%%", a.interfaceScalePct(), kit.Scale(a.rootCx))
 	}
 	// The interface is built again at the new size, and the settings page
 	// the scale was picked on stays open.
@@ -61,8 +62,8 @@ func TestInterfaceScaleStartsAtSavedScale(t *testing.T) {
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1024, 720))
 	a.openSettingsTab("interface")
 	app.Settle()
-	if uiScale(a.rootCx) != 1.2 {
-		t.Fatalf("scale at start = %v", uiScale(a.rootCx))
+	if kit.Scale(a.rootCx) != 1.2 {
+		t.Fatalf("scale at start = %v", kit.Scale(a.rootCx))
 	}
 	requireTexts(t, app, "120%")
 	if got := app.Find("id:settings-interface-scale").Frame.Size.Height; !near(got, 48*1.2) {
@@ -141,7 +142,7 @@ func TestMobileAdaptiveScaleInRoot(t *testing.T) {
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(393, 852), nsgotest.Environment(env))
 	app.Settle()
 
-	if got := uiScale(a.rootCx); got != 1.1 {
+	if got := kit.Scale(a.rootCx); got != 1.1 {
 		t.Fatalf("ios phone 393x852 scale = %v, want 1.1", got)
 	}
 	if got := a.env.Scale(); got != 1.1 {
@@ -151,21 +152,21 @@ func TestMobileAdaptiveScaleInRoot(t *testing.T) {
 	// Rotation keeps the same short edge and scale.
 	app.Resize(852, 393)
 	app.Settle()
-	if got := uiScale(a.rootCx); got != 1.1 {
+	if got := kit.Scale(a.rootCx); got != 1.1 {
 		t.Fatalf("ios phone landscape 852x393 scale = %v, want 1.1", got)
 	}
 
 	// Display Zoom / compact phone drops base scale back to 1.0.
 	app.Resize(320, 693)
 	app.Settle()
-	if got := uiScale(a.rootCx); got != 1.0 {
+	if got := kit.Scale(a.rootCx); got != 1.0 {
 		t.Fatalf("ios phone display zoom 320x693 scale = %v, want 1.0", got)
 	}
 
 	// Tablet-sized unfolded state drops base scale to 1.0.
 	app.Resize(951, 669)
 	app.Settle()
-	if got := uiScale(a.rootCx); got != 1.0 {
+	if got := kit.Scale(a.rootCx); got != 1.0 {
 		t.Fatalf("ios phone unfolded 951x669 scale = %v, want 1.0", got)
 	}
 
@@ -174,7 +175,7 @@ func TestMobileAdaptiveScaleInRoot(t *testing.T) {
 	app.SetEnvironment(env)
 	app.Resize(393, 852)
 	app.Settle()
-	if got := uiScale(a.rootCx); got != 1.0 {
+	if got := kit.Scale(a.rootCx); got != 1.0 {
 		t.Fatalf("ios tablet scale = %v, want 1.0", got)
 	}
 }

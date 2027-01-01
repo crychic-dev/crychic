@@ -9,6 +9,7 @@ import (
 
 	"crychic/assets"
 	"crychic/internal/locales"
+	"crychic/internal/ui/kit"
 )
 
 // InstallTray binds desktop lifecycle after SetMainView has created the native window.
@@ -63,8 +64,8 @@ func (a *App) InstallTray(cx *core.Scope) {
 		opts.View = func(cx *core.Scope) core.Node {
 			return core.View{
 				Style: core.Style{
-					Width:          core.Pt(uiPt(cx, 22)),
-					Height:         core.Pt(uiPt(cx, 22)),
+					Width:          core.Pt(kit.Pt(cx, 22)),
+					Height:         core.Pt(kit.Pt(cx, 22)),
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
 				},
@@ -79,7 +80,7 @@ func (a *App) InstallTray(cx *core.Scope) {
 							if cx.Dark() {
 								c = core.RGB(0xffffff)
 							}
-							return core.Style{Width: core.Pt(uiPt(cx, 18)), Height: core.Pt(uiPt(cx, 18)), Color: c}
+							return core.Style{Width: core.Pt(kit.Pt(cx, 18)), Height: core.Pt(kit.Pt(cx, 18)), Color: c}
 						},
 					},
 				},

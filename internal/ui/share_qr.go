@@ -10,6 +10,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 // shareQR is what the share QR code dialog shows: a matrix.to link and the
@@ -70,7 +71,7 @@ func (a *App) showShareQR(initial *shareQR) {
 				}
 				return ""
 			},
-			Width: uiPt(cx, 320),
+			Width: kit.Pt(cx, 320),
 			Body: []core.Node{
 				core.Dynamic(func(cx *core.Scope) core.Node {
 					t := target()
@@ -78,7 +79,7 @@ func (a *App) showShareQR(initial *shareQR) {
 						return core.Group{}
 					}
 					label := func() string { return locales.ShareQRLabel(cx, t.Name) }
-					children := []core.Node{a.qrCodeView(cx, []byte(t.Link), label, uiPt(cx, 280), &t.Avatar)}
+					children := []core.Node{a.qrCodeView(cx, []byte(t.Link), label, kit.Pt(cx, 280), &t.Avatar)}
 					if t.ID != t.Name {
 						handle := a.adwMatrixIDHandle(t.ID)
 						handle.TestID = "share-qr-id"
@@ -94,7 +95,7 @@ func (a *App) showShareQR(initial *shareQR) {
 					}), "share-qr-copy"))
 					return core.View{
 						TestID:   "share-qr-code",
-						Style:    core.Style{Padding: edgesXY(uiPt(cx, 16), uiPt(cx, 20)), Gap: uiPt(cx, 14), AlignItems: core.AlignCenter},
+						Style:    core.Style{Padding: kit.EdgesXY(kit.Pt(cx, 16), kit.Pt(cx, 20)), Gap: kit.Pt(cx, 14), AlignItems: core.AlignCenter},
 						Children: children,
 					}
 				}),

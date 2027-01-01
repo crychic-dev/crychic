@@ -13,6 +13,7 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
 	"crychic/internal/config"
+	"crychic/internal/ui/kit"
 )
 
 func TestWindowScaleAndTheme(t *testing.T) {
@@ -23,7 +24,7 @@ func TestWindowScaleAndTheme(t *testing.T) {
 	probe := func(cx *core.Scope) core.Node {
 		a.bindUIEnv(cx, &verticalBar{})
 		return core.View{TestID: "probe", StyleFunc: func() core.Style {
-			return core.Style{Height: core.Pt(uiPt(cx, 100)), Background: uiRoles(cx).View}
+			return core.Style{Height: core.Pt(kit.Pt(cx, 100)), Background: kit.Roles(cx).View}
 		}}
 	}
 	app := nsgotest.StartApp(t, func(cx *core.Scope) {
@@ -46,12 +47,12 @@ func TestWindowScaleAndTheme(t *testing.T) {
 	if main.Env().Window().Width != 1080 || other.Env().Window().Width != 412 {
 		t.Fatalf("sizes: main %v, other %v", main.Env().Window(), other.Env().Window())
 	}
-	if uiRoles(main).View == uiRoles(other).View || main.Palette().Background != uiRoles(main).View || other.Palette().Background != uiRoles(other).View {
-		t.Fatalf("themes: main %v (%v), other %v (%v)", main.Palette().Background, uiRoles(main).View, other.Palette().Background, uiRoles(other).View)
+	if kit.Roles(main).View == kit.Roles(other).View || main.Palette().Background != kit.Roles(main).View || other.Palette().Background != kit.Roles(other).View {
+		t.Fatalf("themes: main %v (%v), other %v (%v)", main.Palette().Background, kit.Roles(main).View, other.Palette().Background, kit.Roles(other).View)
 	}
-	mainRoles, otherRoles := uiRoles(main), uiRoles(other)
+	mainRoles, otherRoles := kit.Roles(main), kit.Roles(other)
 	app.SetWindowEnvironment("Other", func(env *core.Environment) { env.IncreaseContrast = true })
-	if uiRoles(main) != mainRoles || uiRoles(other) == otherRoles {
+	if kit.Roles(main) != mainRoles || kit.Roles(other) == otherRoles {
 		t.Fatal("contrast change should update only the second window's roles")
 	}
 	check := func(mainH, otherH core.Points) {
@@ -64,7 +65,7 @@ func TestWindowScaleAndTheme(t *testing.T) {
 			t.Errorf("other height %v, want %v", got, otherH)
 		}
 		other.Run(func() {
-			if got := uiPt(main, 100); !near(got, mainH) {
+			if got := kit.Pt(main, 100); !near(got, mainH) {
 				t.Errorf("main height from other window %v, want %v", got, mainH)
 			}
 		})
@@ -84,7 +85,7 @@ func TestWindowScaleAndTheme(t *testing.T) {
 	})
 	check(150, 150)
 	window.Close()
-	if got := uiScale(main); got != 1.5 {
+	if got := kit.Scale(main); got != 1.5 {
 		t.Fatalf("main scale after closing other window = %v, want 1.5", got)
 	}
 }

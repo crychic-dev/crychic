@@ -18,6 +18,7 @@ import (
 	"crychic/internal/locales"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 const (
@@ -346,7 +347,7 @@ func (s *settingsState) licensesPage(cx *core.Scope) core.Node {
 	chevron := func() core.Node {
 		return adwRowTrailingIcon(cx, core.Icon{
 			SVG:   lucide.ChevronRight(),
-			Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
+			Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 		})
 	}
 
@@ -390,8 +391,8 @@ func (s *settingsState) licensesPage(cx *core.Scope) core.Node {
 	return core.View{
 		TestID: "about-licenses-page",
 		Style: core.Style{
-			Padding: core.Edges{Left: uiPt(cx, 20), Top: uiPt(cx, 4), Right: uiPt(cx, 20), Bottom: uiPt(cx, 20)},
-			Gap:     uiPt(cx, 18),
+			Padding: core.Edges{Left: kit.Pt(cx, 20), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 20), Bottom: kit.Pt(cx, 20)},
+			Gap:     kit.Pt(cx, 18),
 		},
 		Children: children,
 	}
@@ -425,11 +426,11 @@ func (s *settingsState) licenseDetailPage(cx *core.Scope) core.Node {
 					p := s.app.roles()
 					return core.Style{
 						FontFamily:     s.app.effectiveMonoFontFamily(),
-						FontSize:       uiPt(cx, 12),
-						LineHeight:     uiPt(cx, 18),
+						FontSize:       kit.Pt(cx, 12),
+						LineHeight:     kit.Pt(cx, 18),
 						Color:          p.TextMuted,
 						SelectionColor: p.Selection,
-						Margin:         core.Edges{Bottom: uiPt(cx, 12)},
+						Margin:         core.Edges{Bottom: kit.Pt(cx, 12)},
 					}
 				},
 			}
@@ -443,8 +444,8 @@ func (s *settingsState) licenseDetailPage(cx *core.Scope) core.Node {
 		Children: []core.Node{
 			core.List{
 				TestID:        "about-license-list",
-				Style:         core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Padding: core.Edges{Left: uiPt(cx, 20), Top: uiPt(cx, 4), Right: uiPt(cx, 20), Bottom: uiPt(cx, 20)}},
-				EstimatedSize: uiPt(cx, 120),
+				Style:         core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Padding: core.Edges{Left: kit.Pt(cx, 20), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 20), Bottom: kit.Pt(cx, 20)}},
+				EstimatedSize: kit.Pt(cx, 120),
 				Header:        header,
 				Count: func() int {
 					if doc := s.selectedLicense.Get(); doc != nil {
@@ -463,7 +464,7 @@ func (s *settingsState) licenseDetailPage(cx *core.Scope) core.Node {
 						StyleFunc: func() core.Style {
 							var bottom core.Points
 							if blk, ok := blockAt(row.Index()); ok && blk.gapAfter {
-								bottom = uiPt(cx, 12)
+								bottom = kit.Pt(cx, 12)
 							}
 							return core.Style{Padding: core.Edges{Bottom: bottom}}
 						},
@@ -480,8 +481,8 @@ func (s *settingsState) licenseDetailPage(cx *core.Scope) core.Node {
 									p := s.app.roles()
 									return core.Style{
 										FontFamily:     s.app.effectiveMonoFontFamily(),
-										FontSize:       uiPt(cx, 12),
-										LineHeight:     uiPt(cx, 18),
+										FontSize:       kit.Pt(cx, 12),
+										LineHeight:     kit.Pt(cx, 18),
 										Color:          p.Text,
 										SelectionColor: p.Selection,
 									}

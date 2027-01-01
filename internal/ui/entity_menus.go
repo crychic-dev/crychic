@@ -23,6 +23,7 @@ import (
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 func (a *App) roomSplitMenuItem(cx *core.Scope, room func() id.RoomID) core.Node {
@@ -427,22 +428,22 @@ const (
 )
 
 func entityPillHeight(cx *core.Scope, textScale func() float32) core.Points {
-	base := uiPt(cx, entityPillAvatarSize)
+	base := kit.Pt(cx, entityPillAvatarSize)
 	if textScale == nil {
 		return base
 	}
-	return max(base, scalePt(base, textScale()))
+	return max(base, kit.ScalePt(base, textScale()))
 }
 
 func entityPillCornerRadius(cx *core.Scope, textScale func() float32, roundedRect bool) core.Points {
 	if !roundedRect {
-		return uiPt(cx, entityPillCapsuleRadius)
+		return kit.Pt(cx, entityPillCapsuleRadius)
 	}
-	base := uiPt(cx, entityPillSpaceRadius)
+	base := kit.Pt(cx, entityPillSpaceRadius)
 	if textScale == nil {
 		return base
 	}
-	return max(base, scalePt(base, textScale()))
+	return max(base, kit.ScalePt(base, textScale()))
 }
 
 // adwPillAvatar renders a leading entity-pill avatar sized to match the pill's
@@ -490,9 +491,9 @@ func (a *App) adwPillAvatar(
 							core.Text{
 								ContentFunc: abbr,
 								StyleFunc: func() core.Style {
-									fontSize := uiPt(cx, 9)
+									fontSize := kit.Pt(cx, 9)
 									if textScale != nil {
-										fontSize = max(fontSize, scalePt(fontSize, textScale()))
+										fontSize = max(fontSize, kit.ScalePt(fontSize, textScale()))
 									}
 									return core.Style{
 										Color:      theme.ColorOnIdentity,
@@ -516,7 +517,7 @@ func (a *App) adwUnknownRoomPillBadge(cx *core.Scope, textScale func() float32) 
 			return core.Style{
 				Width:          core.Pt(h),
 				Height:         core.Pt(h),
-				CornerRadius:   uiPt(cx, entityPillCapsuleRadius),
+				CornerRadius:   kit.Pt(cx, entityPillCapsuleRadius),
 				Background:     theme.ColorFillStrong,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
@@ -526,9 +527,9 @@ func (a *App) adwUnknownRoomPillBadge(cx *core.Scope, textScale func() float32) 
 			core.Icon{
 				SVG: lucide.Hash(),
 				StyleFunc: func() core.Style {
-					iconSize := uiPt(cx, 10)
+					iconSize := kit.Pt(cx, 10)
 					if textScale != nil {
-						iconSize = max(iconSize, scalePt(iconSize, textScale()))
+						iconSize = max(iconSize, kit.ScalePt(iconSize, textScale()))
 					}
 					return core.Style{FontSize: iconSize, Color: theme.ColorTextSecondary}
 				},
@@ -568,9 +569,9 @@ func (a *App) adwEntityPill(cx *core.Scope, opts adwEntityPillOptions) core.Node
 			rounded := opts.RoundedRect != nil && opts.RoundedRect()
 			radius := entityPillCornerRadius(cx, opts.TextScale, rounded)
 			h := entityPillHeight(cx, opts.TextScale)
-			rightPad := uiPt(cx, 7)
+			rightPad := kit.Pt(cx, 7)
 			if opts.Trailing != nil {
-				rightPad = uiPt(cx, 1)
+				rightPad = kit.Pt(cx, 1)
 			}
 			active := opts.Active != nil && opts.Active()
 			bg := theme.ColorFill
@@ -581,9 +582,9 @@ func (a *App) adwEntityPill(cx *core.Scope, opts adwEntityPillOptions) core.Node
 			st := core.Style{
 				Direction:    core.Row,
 				AlignItems:   core.AlignCenter,
-				Gap:          uiPt(cx, 5),
+				Gap:          kit.Pt(cx, 5),
 				Height:       core.Pt(h),
-				MaxWidth:     core.Pt(uiPt(cx, entityPillMaxWidth)),
+				MaxWidth:     core.Pt(kit.Pt(cx, entityPillMaxWidth)),
 				Padding:      core.Edges{Right: rightPad},
 				CornerRadius: radius,
 				Overflow:     core.Hidden,
@@ -617,8 +618,8 @@ func (a *App) adwEntityPill(cx *core.Scope, opts adwEntityPillOptions) core.Node
 					return core.Style{
 						FlexShrink: core.Shrink(1),
 						MinWidth:   core.Pt(0),
-						MaxWidth:   core.Pt(uiPt(cx, entityPillTextMaxWidth)),
-						FontSize:   scalePt(uiPt(cx, 13), scale),
+						MaxWidth:   core.Pt(kit.Pt(cx, entityPillTextMaxWidth)),
+						FontSize:   kit.ScalePt(kit.Pt(cx, 13), scale),
 						LineHeight: entityPillHeight(cx, opts.TextScale),
 						FontWeight: core.FontWeightSemibold,
 						Color:      theme.ColorText,
@@ -767,7 +768,7 @@ func (a *App) adwUserPill(cx *core.Scope, opts adwUserPillOptions) core.Node {
 	})
 	return a.adwUserContextMenuWithOpen(
 		cx,
-		core.Style{MaxWidth: core.Pt(uiPt(cx, entityPillMaxWidth)), FlexShrink: core.NoShrink},
+		core.Style{MaxWidth: core.Pt(kit.Pt(cx, entityPillMaxWidth)), FlexShrink: core.NoShrink},
 		func(open bool, _ base.Reason) { menuOpen.Set(open) },
 		func() id.UserID { return display.Get().userID },
 		func() id.RoomID { return display.Get().roomID },
@@ -939,19 +940,19 @@ func (a *App) adwRoomPill(cx *core.Scope, opts adwRoomPillOptions) core.Node {
 			OnPress:   func(core.PressEvent) { opts.OnRemove() },
 			StyleFunc: func() core.Style {
 				r := display.Get()
-				radius := uiPt(cx, entityPillCapsuleRadius)
+				radius := kit.Pt(cx, entityPillCapsuleRadius)
 				if r.known && r.isSpace {
-					radius = max(0, entityPillCornerRadius(cx, opts.TextScale, true)-uiPt(cx, 1))
+					radius = max(0, entityPillCornerRadius(cx, opts.TextScale, true)-kit.Pt(cx, 1))
 				}
 				return core.Style{
-					Width: core.Pt(uiPt(cx, 16)), Height: core.Pt(uiPt(cx, 16)), FlexShrink: core.NoShrink,
+					Width: core.Pt(kit.Pt(cx, 16)), Height: core.Pt(kit.Pt(cx, 16)), FlexShrink: core.NoShrink,
 					CornerRadius: radius, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
 					Hover: &core.Style{Background: theme.ColorHover},
 				}
 			},
 			Children: []core.Node{core.Icon{
 				SVG:   lucide.X(),
-				Style: core.Style{FontSize: uiPt(cx, 12), Color: theme.ColorTextSecondary},
+				Style: core.Style{FontSize: kit.Pt(cx, 12), Color: theme.ColorTextSecondary},
 			}},
 		}
 	}
@@ -1019,7 +1020,7 @@ func (a *App) adwRoomPill(cx *core.Scope, opts adwRoomPillOptions) core.Node {
 
 	return a.isolateContextMenuTouchHold(
 		cx,
-		core.Style{MaxWidth: core.Pt(uiPt(cx, entityPillMaxWidth)), FlexShrink: core.NoShrink},
+		core.Style{MaxWidth: core.Pt(kit.Pt(cx, entityPillMaxWidth)), FlexShrink: core.NoShrink},
 		a.adwContextMenu(
 			core.Style{MaxWidth: core.Pct(100)},
 			nil,
@@ -1201,7 +1202,7 @@ func (a *App) inlineImageSpan(cx *core.Scope, c textview.Custom, msgAt func() *s
 		}
 		return media.Ref{MXC: mxc, Use: media.Inline, Size: inlineImageMaxEdge}
 	}, nil)
-	iconSize := func() core.Points { return scalePt(uiPt(cx, 15), textScale()) }
+	iconSize := func() core.Points { return kit.ScalePt(kit.Pt(cx, 15), textScale()) }
 	icon := func(svg *core.SVG) core.Node {
 		return core.Icon{
 			SVG: svg,
@@ -1225,8 +1226,8 @@ func (a *App) inlineImageSpan(cx *core.Scope, c textview.Custom, msgAt func() *s
 		},
 		StyleFunc: func() core.Style {
 			s := core.Style{
-				Width:          core.Pt(scalePt(uiPt(cx, width), textScale())),
-				Height:         core.Pt(scalePt(uiPt(cx, height), textScale())),
+				Width:          core.Pt(kit.ScalePt(kit.Pt(cx, width), textScale())),
+				Height:         core.Pt(kit.ScalePt(kit.Pt(cx, height), textScale())),
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
 			}

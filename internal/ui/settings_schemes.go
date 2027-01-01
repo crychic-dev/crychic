@@ -13,6 +13,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // schemeSection picks the color scheme of each appearance: a grid of
@@ -56,7 +57,7 @@ func (s *settingsState) schemeSection(cx *core.Scope) core.Node {
 				Display:             core.DisplayGrid,
 				GridTemplateColumns: "repeat(auto-fill, minmax(124px, 1fr))",
 				AlignItems:          core.AlignStart,
-				Gap:                 uiPt(cx, 14),
+				Gap:                 kit.Pt(cx, 14),
 			},
 			Children: append(cards, s.importSchemeCard(cx, dark)),
 		}
@@ -67,14 +68,14 @@ func (s *settingsState) schemeSection(cx *core.Scope) core.Node {
 		level(config.ContrastHard, locales.AppearanceContrastHard),
 	}
 	return a.settingsAnchor(cx, title, core.View{
-		Style: core.Style{Gap: uiPt(cx, 10)},
+		Style: core.Style{Gap: kit.Pt(cx, 10)},
 		Children: []core.Node{
 			core.View{
-				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 12), Margin: core.Edges{Left: uiPt(cx, 2)}},
+				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 12), Margin: core.Edges{Left: kit.Pt(cx, 2)}},
 				Children: []core.Node{
 					core.Text{
 						ContentFunc: title,
-						Style:       core.Style{FlexGrow: 1, FontSize: uiPt(cx, 13), FontWeight: core.FontWeightSemibold, Color: theme.ColorOnAccentContainer},
+						Style:       core.Style{FlexGrow: 1, FontSize: kit.Pt(cx, 13), FontWeight: core.FontWeightSemibold, Color: theme.ColorOnAccentContainer},
 					},
 					withTestID(a.adwInlineToggleGroup(cx, func() string { return locales.AppearanceSchemeFor(cx) },
 						adwToggleOption{
@@ -134,14 +135,14 @@ func (s *settingsState) schemeCard(cx *core.Scope, family string, dark bool) cor
 		}
 		return variant().Name
 	}
-	roles := func() theme.Roles { return RolesFor(variant(), a.look(cx)) }
+	roles := func() theme.Roles { return kit.RolesFor(variant(), a.look(cx)) }
 	id := "scheme-card-" + theme.Slug(family)
 
 	hovered := core.NewSignal(cx, false)
 	card := core.View{
 		OnMouseEnter: func(core.MouseEvent) { hovered.Set(true) },
 		OnMouseLeave: func(core.MouseEvent) { hovered.Set(false) },
-		Style:        core.Style{Gap: uiPt(cx, 6), MinWidth: core.Pt(0)},
+		Style:        core.Style{Gap: kit.Pt(cx, 6), MinWidth: core.Pt(0)},
 		Children: []core.Node{
 			core.View{
 				TestID:    id,
@@ -152,13 +153,13 @@ func (s *settingsState) schemeCard(cx *core.Scope, family string, dark bool) cor
 				StyleFunc: func() core.Style {
 					p := a.roles()
 					st := core.Style{
-						Height:       core.Pt(uiPt(cx, 84)),
-						CornerRadius: uiPt(cx, 10),
-						BorderWidth:  uiPt(cx, 2),
+						Height:       core.Pt(kit.Pt(cx, 84)),
+						CornerRadius: kit.Pt(cx, 10),
+						BorderWidth:  kit.Pt(cx, 2),
 						BorderColor:  p.Border,
 						Overflow:     core.Hidden,
 						Cursor:       core.CursorPointer,
-						FocusVisible: &core.Style{OutlineWidth: uiPt(cx, 2), OutlineColor: p.Focus, OutlineOffset: uiPt(cx, 2)},
+						FocusVisible: &core.Style{OutlineWidth: kit.Pt(cx, 2), OutlineColor: p.Focus, OutlineOffset: kit.Pt(cx, 2)},
 					}
 					if selected() {
 						st.BorderColor = p.Accent
@@ -194,14 +195,14 @@ func (s *settingsState) schemeCardLabel(cx *core.Scope, family string, members [
 		ContentFunc:   name,
 		MaxLines:      1,
 		EllipsizeMode: core.EllipsizeTail,
-		Style:         core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontSize: uiPt(cx, 13), FontWeight: core.FontWeightMedium, Color: theme.ColorText},
+		Style:         core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontSize: kit.Pt(cx, 13), FontWeight: core.FontWeightMedium, Color: theme.ColorText},
 	}
 	// Keep a uniform 24pt title row so cards with or without an action button
 	// align across each grid row.
 	titleRow := func(trailing ...core.Node) core.Node {
 		children := append([]core.Node{nameText}, trailing...)
 		return core.View{
-			Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, MinHeight: core.Pt(uiPt(cx, 24)), Gap: uiPt(cx, 4), Padding: core.Edges{Left: uiPt(cx, 2)}},
+			Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, MinHeight: core.Pt(kit.Pt(cx, 24)), Gap: kit.Pt(cx, 4), Padding: core.Edges{Left: kit.Pt(cx, 2)}},
 			Children: children,
 		}
 	}
@@ -220,27 +221,27 @@ func (s *settingsState) schemeCardLabel(cx *core.Scope, family string, members [
 			StyleFunc: func() core.Style {
 				p := a.roles()
 				op := core.Alpha(1)
-				if !touchInput(cx) && !hovered() {
+				if !kit.TouchInput(cx) && !hovered() {
 					op = core.Alpha(0)
 				}
 				return core.Style{
-					Width:          core.Pt(uiPt(cx, 24)),
-					Height:         core.Pt(uiPt(cx, 24)),
+					Width:          core.Pt(kit.Pt(cx, 24)),
+					Height:         core.Pt(kit.Pt(cx, 24)),
 					FlexShrink:     core.NoShrink,
-					CornerRadius:   uiPt(cx, 6),
+					CornerRadius:   kit.Pt(cx, 6),
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
 					Cursor:         core.CursorPointer,
 					Opacity:        op,
 					Hover:          &core.Style{Background: p.Hover, Opacity: core.Alpha(1)},
 					Active:         &core.Style{Background: p.Active, Opacity: core.Alpha(1)},
-					FocusVisible:   &core.Style{Opacity: core.Alpha(1), OutlineWidth: uiPt(cx, 2), OutlineColor: p.Focus, OutlineOffset: 1},
+					FocusVisible:   &core.Style{Opacity: core.Alpha(1), OutlineWidth: kit.Pt(cx, 2), OutlineColor: p.Focus, OutlineOffset: 1},
 				}
 			},
 			Children: []core.Node{
 				core.Icon{
 					SVG:   lucide.Trash(),
-					Style: core.Style{FontSize: uiPt(cx, 14), Color: theme.ColorTextSecondary},
+					Style: core.Style{FontSize: kit.Pt(cx, 14), Color: theme.ColorTextSecondary},
 				},
 			},
 		}
@@ -274,9 +275,9 @@ func (s *settingsState) schemeCardLabel(cx *core.Scope, family string, members [
 		Style: core.Style{
 			Direction:    core.Row,
 			AlignItems:   core.AlignCenter,
-			Gap:          uiPt(cx, 2),
-			Padding:      edgesXY(uiPt(cx, 2), 1),
-			CornerRadius: uiPt(cx, 4),
+			Gap:          kit.Pt(cx, 2),
+			Padding:      kit.EdgesXY(kit.Pt(cx, 2), 1),
+			CornerRadius: kit.Pt(cx, 4),
 			Cursor:       core.CursorPointer,
 			Hover:        &core.Style{Background: theme.ColorHover},
 		},
@@ -284,11 +285,11 @@ func (s *settingsState) schemeCardLabel(cx *core.Scope, family string, members [
 			core.Text{
 				ContentFunc: func() string { return flavorLabel(variant()) },
 				MaxLines:    1,
-				Style:       core.Style{FontSize: uiPt(cx, 12), Color: theme.ColorTextMuted},
+				Style:       core.Style{FontSize: kit.Pt(cx, 12), Color: theme.ColorTextMuted},
 			},
 			core.Icon{
 				SVG:   lucide.ChevronDown(),
-				Style: core.Style{FontSize: uiPt(cx, 12), Color: theme.ColorTextMuted},
+				Style: core.Style{FontSize: kit.Pt(cx, 12), Color: theme.ColorTextMuted},
 			},
 		},
 	}
@@ -298,7 +299,7 @@ func (s *settingsState) schemeCardLabel(cx *core.Scope, family string, members [
 		Children: []core.Node{
 			row,
 			core.View{
-				Style:    core.Style{Padding: core.Edges{Left: uiPt(cx, 2)}},
+				Style:    core.Style{Padding: core.Edges{Left: kit.Pt(cx, 2)}},
 				Children: []core.Node{a.adwDropdownMenu(core.Style{}, core.AlignStart, func() string { return locales.AppearanceVariant(cx) }, id, trigger, items...)},
 			},
 		},
@@ -319,15 +320,15 @@ func (s *settingsState) schemeExampleHint(cx *core.Scope) core.Node {
 		Style: core.Style{
 			Cursor:       core.CursorPointer,
 			Hover:        &core.Style{Opacity: core.Alpha(0.82)},
-			FocusVisible: &core.Style{OutlineWidth: uiPt(cx, 2), OutlineColor: theme.ColorFocus, OutlineOffset: uiPt(cx, 2)},
+			FocusVisible: &core.Style{OutlineWidth: kit.Pt(cx, 2), OutlineColor: theme.ColorFocus, OutlineOffset: kit.Pt(cx, 2)},
 		},
 		Children: []core.Node{
 			core.Text{
 				ContentFunc: linkLabel,
 				MaxLines:    1,
 				Style: core.Style{
-					FontSize:       uiPt(cx, 12),
-					LineHeight:     uiPt(cx, 18),
+					FontSize:       kit.Pt(cx, 12),
+					LineHeight:     kit.Pt(cx, 18),
 					Color:          theme.ColorAccent,
 					TextDecoration: core.TextDecorationUnderline,
 				},
@@ -356,10 +357,10 @@ func (s *settingsState) schemeExampleHint(cx *core.Scope) core.Node {
 			return spans
 		},
 		Style: core.Style{
-			FontSize:   uiPt(cx, 12),
-			LineHeight: uiPt(cx, 18),
+			FontSize:   kit.Pt(cx, 12),
+			LineHeight: kit.Pt(cx, 18),
 			Color:      theme.ColorTextMuted,
-			Margin:     core.Edges{Left: uiPt(cx, 2)},
+			Margin:     core.Edges{Left: kit.Pt(cx, 2)},
 		},
 	}
 }
@@ -370,7 +371,7 @@ func (s *settingsState) importSchemeCard(cx *core.Scope, dark bool) core.Node {
 	a := s.app
 	label := func() string { return locales.AppearanceImportScheme(cx) }
 	return core.View{
-		Style: core.Style{Gap: uiPt(cx, 6), MinWidth: core.Pt(0)},
+		Style: core.Style{Gap: kit.Pt(cx, 6), MinWidth: core.Pt(0)},
 		Children: []core.Node{
 			core.View{
 				TestID:    "scheme-import",
@@ -378,20 +379,20 @@ func (s *settingsState) importSchemeCard(cx *core.Scope, dark bool) core.Node {
 				LabelFunc: label,
 				OnPress:   func(core.PressEvent) { a.pickSchemeFile(cx, dark) },
 				Style: core.Style{
-					Height:         core.Pt(uiPt(cx, 84)),
-					CornerRadius:   uiPt(cx, 10),
+					Height:         core.Pt(kit.Pt(cx, 84)),
+					CornerRadius:   kit.Pt(cx, 10),
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
 					Cursor:         core.CursorPointer,
 					Background:     theme.ColorHover,
 					Hover:          &core.Style{Background: theme.ColorActive},
-					FocusVisible:   &core.Style{OutlineWidth: uiPt(cx, 2), OutlineColor: theme.ColorFocus, OutlineOffset: uiPt(cx, 2)},
+					FocusVisible:   &core.Style{OutlineWidth: kit.Pt(cx, 2), OutlineColor: theme.ColorFocus, OutlineOffset: kit.Pt(cx, 2)},
 				},
-				Children: []core.Node{core.Icon{SVG: lucide.Plus(), Style: core.Style{FontSize: uiPt(cx, 20), Color: theme.ColorTextSecondary}}},
+				Children: []core.Node{core.Icon{SVG: lucide.Plus(), Style: core.Style{FontSize: kit.Pt(cx, 20), Color: theme.ColorTextSecondary}}},
 			},
 			core.View{
-				Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, MinHeight: core.Pt(uiPt(cx, 24)), Padding: core.Edges{Left: uiPt(cx, 2)}},
-				Children: []core.Node{core.Text{ContentFunc: label, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FlexShrink: core.Shrink(1), FontSize: uiPt(cx, 13), FontWeight: core.FontWeightMedium, Color: theme.ColorTextSecondary}}},
+				Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, MinHeight: core.Pt(kit.Pt(cx, 24)), Padding: core.Edges{Left: kit.Pt(cx, 2)}},
+				Children: []core.Node{core.Text{ContentFunc: label, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FlexShrink: core.Shrink(1), FontSize: kit.Pt(cx, 13), FontWeight: core.FontWeightMedium, Color: theme.ColorTextSecondary}}},
 			},
 		},
 	}
@@ -405,16 +406,16 @@ func schemePreview(cx *core.Scope, roles func() theme.Roles) core.Node {
 		return core.View{StyleFunc: func() core.Style { st.Background = c(roles()); return st }}
 	}
 	bar := func(c func(theme.Roles) core.Color, width float32) core.Node {
-		return fill(c, core.Style{Width: core.Pct(width), Height: core.Pt(uiPt(cx, 4)), CornerRadius: uiPt(cx, 2)})
+		return fill(c, core.Style{Width: core.Pct(width), Height: core.Pt(kit.Pt(cx, 4)), CornerRadius: kit.Pt(cx, 2)})
 	}
 	subtle := func(r theme.Roles) core.Color { return r.TextSubtle }
 	message := func(identity int, width float32) core.Node {
 		return core.View{
-			Style: core.Style{Direction: core.Row, Gap: uiPt(cx, 5)},
+			Style: core.Style{Direction: core.Row, Gap: kit.Pt(cx, 5)},
 			Children: []core.Node{
-				fill(func(r theme.Roles) core.Color { return r.Identity[identity] }, core.Style{Width: core.Pt(uiPt(cx, 8)), Height: core.Pt(uiPt(cx, 8)), CornerRadius: uiPt(cx, 4), FlexShrink: core.NoShrink}),
+				fill(func(r theme.Roles) core.Color { return r.Identity[identity] }, core.Style{Width: core.Pt(kit.Pt(cx, 8)), Height: core.Pt(kit.Pt(cx, 8)), CornerRadius: kit.Pt(cx, 4), FlexShrink: core.NoShrink}),
 				core.View{
-					Style: core.Style{FlexGrow: 1, Gap: uiPt(cx, 3)},
+					Style: core.Style{FlexGrow: 1, Gap: kit.Pt(cx, 3)},
 					Children: []core.Node{
 						bar(func(r theme.Roles) core.Color { return r.Identity[identity] }, 35),
 						bar(func(r theme.Roles) core.Color { return r.TextMuted }, width),
@@ -424,22 +425,22 @@ func schemePreview(cx *core.Scope, roles func() theme.Roles) core.Node {
 		}
 	}
 	return core.View{
-		Style: core.Style{Direction: core.Row, Width: core.Pct(100), Height: core.Pct(100), CornerRadius: uiPt(cx, 8), Overflow: core.Hidden},
+		Style: core.Style{Direction: core.Row, Width: core.Pct(100), Height: core.Pct(100), CornerRadius: kit.Pt(cx, 8), Overflow: core.Hidden},
 		Children: []core.Node{
 			fill(func(r theme.Roles) core.Color { return r.Rail }, core.Style{Width: core.Pct(9)}),
 			core.View{
 				StyleFunc: func() core.Style {
-					return core.Style{Width: core.Pct(30), Padding: core.All(uiPt(cx, 6)), Gap: uiPt(cx, 6), Background: roles().Sidebar}
+					return core.Style{Width: core.Pct(30), Padding: core.All(kit.Pt(cx, 6)), Gap: kit.Pt(cx, 6), Background: roles().Sidebar}
 				},
 				Children: []core.Node{
 					bar(subtle, 70),
 					core.View{
 						StyleFunc: func() core.Style {
-							return core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 3), Padding: core.All(uiPt(cx, 3)), Margin: core.Edges{Left: uiPt(cx, -3), Right: uiPt(cx, -3)}, CornerRadius: uiPt(cx, 3), Background: roles().Active}
+							return core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 3), Padding: core.All(kit.Pt(cx, 3)), Margin: core.Edges{Left: kit.Pt(cx, -3), Right: kit.Pt(cx, -3)}, CornerRadius: kit.Pt(cx, 3), Background: roles().Active}
 						},
 						Children: []core.Node{
 							core.View{Style: core.Style{FlexGrow: 1}, Children: []core.Node{bar(func(r theme.Roles) core.Color { return r.Text }, 90)}},
-							fill(func(r theme.Roles) core.Color { return r.Accent }, core.Style{Width: core.Pt(uiPt(cx, 5)), Height: core.Pt(uiPt(cx, 5)), CornerRadius: uiPt(cx, 3), FlexShrink: core.NoShrink}),
+							fill(func(r theme.Roles) core.Color { return r.Accent }, core.Style{Width: core.Pt(kit.Pt(cx, 5)), Height: core.Pt(kit.Pt(cx, 5)), CornerRadius: kit.Pt(cx, 3), FlexShrink: core.NoShrink}),
 						},
 					},
 					bar(subtle, 55),
@@ -448,12 +449,12 @@ func schemePreview(cx *core.Scope, roles func() theme.Roles) core.Node {
 			},
 			core.View{
 				StyleFunc: func() core.Style {
-					return core.Style{FlexGrow: 1, Padding: core.All(uiPt(cx, 7)), Gap: uiPt(cx, 7), JustifyContent: core.JustifySpaceBetween, Background: roles().View}
+					return core.Style{FlexGrow: 1, Padding: core.All(kit.Pt(cx, 7)), Gap: kit.Pt(cx, 7), JustifyContent: core.JustifySpaceBetween, Background: roles().View}
 				},
 				Children: []core.Node{
 					message(0, 80),
 					message(3, 60),
-					fill(func(r theme.Roles) core.Color { return r.Field }, core.Style{Height: core.Pt(uiPt(cx, 10)), CornerRadius: uiPt(cx, 4)}),
+					fill(func(r theme.Roles) core.Color { return r.Field }, core.Style{Height: core.Pt(kit.Pt(cx, 10)), CornerRadius: kit.Pt(cx, 4)}),
 				},
 			},
 		},

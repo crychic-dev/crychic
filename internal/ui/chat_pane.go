@@ -13,6 +13,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/matrix"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 // ChatPane owns one conversation surface. ui is the receiver for its room,
@@ -27,7 +28,7 @@ type ChatPane struct {
 	session          *matrix.AccountSession
 	activeAccountID  *core.Signal[string]
 	highlightedEvent *core.Signal[id.EventID]
-	highlightTimer   *scopeTimer
+	highlightTimer   *kit.ScopeTimer
 	threadNearBottom *core.Signal[bool]
 	lastComposer     *composerState
 	threadTimeline   *core.Signal[*chatTimelineModel]

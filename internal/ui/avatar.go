@@ -13,6 +13,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // avatarMediaRef names mxc at one size for every avatar, so each is fetched,
@@ -120,15 +121,15 @@ func (a *App) adwAvatarBadge(
 		StyleFunc: func() core.Style {
 			return core.Style{
 				Position:     core.Absolute,
-				Right:        core.Pt(uiPt(cx, -2)),
-				Bottom:       core.Pt(uiPt(cx, -2)),
-				CornerRadius: uiPt(cx, 999),
-				BorderWidth:  uiPt(cx, 2),
+				Right:        core.Pt(kit.Pt(cx, -2)),
+				Bottom:       core.Pt(kit.Pt(cx, -2)),
+				CornerRadius: kit.Pt(cx, 999),
+				BorderWidth:  kit.Pt(cx, 2),
 				BorderColor:  ringColor(),
 			}
 		},
 		Children: []core.Node{
-			a.adwAvatar(cx, mxc, abbr, colorIdx, size, uiPt(cx, 999), size/2),
+			a.adwAvatar(cx, mxc, abbr, colorIdx, size, kit.Pt(cx, 999), size/2),
 		},
 	}
 }
@@ -147,9 +148,9 @@ func (a *App) adwAvatarWithPresence(
 	fontSize core.Points,
 	ringColor func() core.Color,
 ) core.Node {
-	dotSize := uiPt(cx, core.Points(10))
-	if size >= uiPt(cx, 34) {
-		dotSize = uiPt(cx, 11)
+	dotSize := kit.Pt(cx, core.Points(10))
+	if size >= kit.Pt(cx, 34) {
+		dotSize = kit.Pt(cx, 11)
 	}
 	presence := func() state.PresenceState {
 		if userID == nil {
@@ -177,7 +178,7 @@ func (a *App) adwAvatarWithPresence(
 			Position:   core.Relative,
 		},
 		Children: []core.Node{
-			a.adwAvatar(cx, mxc, abbr, colorIdx, size, uiPt(cx, 999), fontSize),
+			a.adwAvatar(cx, mxc, abbr, colorIdx, size, kit.Pt(cx, 999), fontSize),
 			core.Show{
 				When: func() bool {
 					return presence() != state.PresenceUnknown
@@ -199,9 +200,9 @@ func (a *App) adwAvatarWithPresence(
 								Bottom:       core.Pt(-1),
 								Width:        core.Pt(dotSize),
 								Height:       core.Pt(dotSize),
-								CornerRadius: uiPt(cx, 999),
+								CornerRadius: kit.Pt(cx, 999),
 								Background:   bg,
-								BorderWidth:  uiPt(cx, 2),
+								BorderWidth:  kit.Pt(cx, 2),
 								BorderColor:  ringColor(),
 							}
 						},

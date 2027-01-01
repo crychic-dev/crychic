@@ -13,6 +13,7 @@ import (
 
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 func (s *settingsState) devicesPage(cx *core.Scope) core.Node {
@@ -29,23 +30,23 @@ func (s *settingsState) devicesPage(cx *core.Scope) core.Node {
 		wasActive = active
 	})
 	return core.View{
-		Style: core.Style{Padding: core.Edges{Left: uiPt(cx, 20), Top: uiPt(cx, 4), Right: uiPt(cx, 20), Bottom: uiPt(cx, 20)}, Gap: uiPt(cx, 14)},
+		Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 20), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 20), Bottom: kit.Pt(cx, 20)}, Gap: kit.Pt(cx, 14)},
 		Children: []core.Node{
 			a.loginTokenGroup(cx),
 			core.Dynamic(func(cx *core.Scope) core.Node {
 				listPtr := d.list.Get()
 				if d.loading.Get() && listPtr == nil {
 					return core.View{
-						Style: core.Style{Padding: core.All(uiPt(cx, 32)), AlignItems: core.AlignCenter},
+						Style: core.Style{Padding: core.All(kit.Pt(cx, 32)), AlignItems: core.AlignCenter},
 						Children: []core.Node{
-							nsui.Spinner{Size: uiPt(cx, 22), LineWidth: uiPt(cx, 2.5), Tint: func() core.Color { return a.roles().Accent }},
+							nsui.Spinner{Size: kit.Pt(cx, 22), LineWidth: kit.Pt(cx, 2.5), Tint: func() core.Color { return a.roles().Accent }},
 						},
 					}
 				}
 				if errStr := d.err.Get(); errStr != "" {
 					return core.Text{
 						Content: errStr,
-						Style:   core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorDanger},
+						Style:   core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorDanger},
 					}
 				}
 				var list []matrix.OwnDeviceInfo
@@ -55,7 +56,7 @@ func (s *settingsState) devicesPage(cx *core.Scope) core.Node {
 				if len(list) == 0 {
 					return core.Text{
 						ContentFunc: func() string { return locales.SettingsDevicesEmpty(cx) },
-						Style:       core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextMuted},
+						Style:       core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorTextMuted},
 					}
 				}
 				groups := groupOwnDevices(list, a.now())
@@ -91,7 +92,7 @@ func (s *settingsState) devicesPage(cx *core.Scope) core.Node {
 						},
 					})
 				}
-				return core.View{Style: core.Style{Gap: uiPt(cx, 14)}, Children: children}
+				return core.View{Style: core.Style{Gap: kit.Pt(cx, 14)}, Children: children}
 			}),
 		},
 	}
@@ -110,7 +111,7 @@ func (a *App) inactiveDevicesGroup(cx *core.Scope, inactive []matrix.OwnDeviceIn
 				}
 				return lucide.ChevronDown()
 			},
-			Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorTextSecondary},
+			Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorTextSecondary},
 		}),
 		func() { expanded.Set(!expanded.GetUntracked()) },
 	)
@@ -144,20 +145,20 @@ func (a *App) ownDeviceRow(cx *core.Scope, d matrix.OwnDeviceInfo) core.Node {
 		Style: core.Style{
 			Direction:  core.Row,
 			AlignItems: core.AlignCenter,
-			Gap:        uiPt(cx, 10),
-			Padding:    edgesXY(uiPt(cx, 14), uiPt(cx, 10)),
+			Gap:        kit.Pt(cx, 10),
+			Padding:    kit.EdgesXY(kit.Pt(cx, 14), kit.Pt(cx, 10)),
 			Hover:      &core.Style{Background: theme.ColorHover},
 		},
 		OnPress: func(core.PressEvent) { a.openDeviceDetailsDialog(d.DeviceID) },
 		Children: []core.Node{
 			core.View{
-				Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0), MinWidth: core.Pt(0), Gap: uiPt(cx, 2)},
+				Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0), MinWidth: core.Pt(0), Gap: kit.Pt(cx, 2)},
 				Children: []core.Node{
 					core.Text{
 						Content:  d.DisplayName,
 						MaxLines: 1,
 						Style: core.Style{
-							FontSize:   uiPt(cx, 13.5),
+							FontSize:   kit.Pt(cx, 13.5),
 							FontWeight: core.FontWeightSemibold,
 							Color:      theme.ColorText,
 						},
@@ -166,7 +167,7 @@ func (a *App) ownDeviceRow(cx *core.Scope, d matrix.OwnDeviceInfo) core.Node {
 						ContentFunc: subFn,
 						MaxLines:    1,
 						StyleFunc: func() core.Style {
-							return core.Style{FontFamily: a.effectiveMonoFontFamily(), FontSize: uiPt(cx, 11.5), Color: a.roles().TextMuted}
+							return core.Style{FontFamily: a.effectiveMonoFontFamily(), FontSize: kit.Pt(cx, 11.5), Color: a.roles().TextMuted}
 						},
 					},
 				},
@@ -174,7 +175,7 @@ func (a *App) ownDeviceRow(cx *core.Scope, d matrix.OwnDeviceInfo) core.Node {
 			a.deviceShieldIcon(d),
 			adwRowTrailingIcon(cx, core.Icon{
 				SVG:   lucide.ChevronRight(),
-				Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorTextSecondary},
+				Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorTextSecondary},
 			}),
 		},
 	}

@@ -15,6 +15,7 @@ import (
 
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 type logoutAccountInfo struct {
@@ -114,7 +115,7 @@ func (a *App) adwDialogNotice(testID string, icon func() *core.SVG, danger func(
 			Direction:    core.Row,
 			AlignItems:   core.AlignStart,
 			Gap:          a.uiPt(8),
-			Padding:      edgesXY(a.uiPt(12), a.uiPt(10)),
+			Padding:      kit.EdgesXY(a.uiPt(12), a.uiPt(10)),
 			CornerRadius: a.uiPt(10),
 			Background:   theme.ColorCard,
 			BorderWidth:  1,
@@ -155,7 +156,7 @@ func (a *App) openLogoutDialog() {
 		accountPill := a.logoutAccountPill(cx)
 		return actionPopupSpec{
 			Title:         func() string { return locales.LogoutConfirmTitle(cx) },
-			Width:         uiPt(cx, 380),
+			Width:         kit.Pt(cx, 380),
 			OwnError:      true,
 			CancelTestID:  "logout-cancel",
 			ConfirmLabel:  func() string { return locales.CommonLogOut(cx) },
@@ -170,7 +171,7 @@ func (a *App) openLogoutDialog() {
 							format.PillSlot{Token: format.PillTokenA, Text: a.currentLogoutAccount().name, Pill: accountPill},
 						)
 					},
-					Style: core.Style{FontSize: uiPt(cx, 13.5), LineHeight: uiPt(cx, 20), Color: theme.ColorText},
+					Style: core.Style{FontSize: kit.Pt(cx, 13.5), LineHeight: kit.Pt(cx, 20), Color: theme.ColorText},
 				},
 				core.Show{
 					When: func() bool {

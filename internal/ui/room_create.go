@@ -20,6 +20,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // createRoomTarget says what the create dialog makes, and the space it goes in.
@@ -253,14 +254,14 @@ func (a *App) presentCreateRoom(s *createRoomSession) {
 		)
 		return adwPopupSpec{
 			TitleFunc:        titleText,
-			Width:            uiPt(cx, 420),
+			Width:            kit.Pt(cx, 420),
 			MobileFullScreen: true,
 			Body: []core.Node{
 				core.Scroll{
 					Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0)},
 					Children: []core.Node{
 						core.View{
-							Style: core.Style{Padding: core.All(uiPt(cx, 16)), Gap: uiPt(cx, 12)},
+							Style: core.Style{Padding: core.All(kit.Pt(cx, 16)), Gap: kit.Pt(cx, 12)},
 							Children: []core.Node{
 								core.Show{
 									When: func() bool { return s.created.Get() == "" },
@@ -272,7 +273,7 @@ func (a *App) presentCreateRoom(s *createRoomSession) {
 													return a.adwActionRowFunc(cx, func() string { return locales.CreateRoomParent(cx) }, nil, core.Text{
 														ContentFunc: parentName,
 														MaxLines:    1,
-														Style:       core.Style{FontSize: uiPt(cx, 13.5), Color: theme.ColorTextSecondary, FlexShrink: core.Shrink(1)},
+														Style:       core.Style{FontSize: kit.Pt(cx, 13.5), Color: theme.ColorTextSecondary, FlexShrink: core.Shrink(1)},
 													}, nil)
 												},
 											},
@@ -283,8 +284,8 @@ func (a *App) presentCreateRoom(s *createRoomSession) {
 													NoFocus: true,
 													OnPress: func(core.PressEvent) { topicHandle.Focus() },
 													Style: core.Style{
-														Padding: core.Edges{Left: uiPt(cx, 14), Right: uiPt(cx, 14), Top: uiPt(cx, 8), Bottom: uiPt(cx, 8)},
-														Gap:     uiPt(cx, 4),
+														Padding: core.Edges{Left: kit.Pt(cx, 14), Right: kit.Pt(cx, 14), Top: kit.Pt(cx, 8), Bottom: kit.Pt(cx, 8)},
+														Gap:     kit.Pt(cx, 4),
 														Hover:   &core.Style{Background: theme.ColorHover},
 													},
 													Children: []core.Node{
@@ -292,7 +293,7 @@ func (a *App) presentCreateRoom(s *createRoomSession) {
 															ContentFunc: func() string { return locales.RoomSettingsTopicLabel(cx) },
 															MaxLines:    1,
 															Style: core.Style{
-																FontSize:   uiPt(cx, 11.5),
+																FontSize:   kit.Pt(cx, 11.5),
 																FontWeight: core.FontWeightMedium,
 																Color:      theme.ColorTextMuted,
 															},
@@ -302,8 +303,8 @@ func (a *App) presentCreateRoom(s *createRoomSession) {
 															Handle:        topicHandle,
 															Draft:         s.topic.Get,
 															OnDraftChange: s.topic.Set,
-															MinHeight:     uiPt(cx, 42),
-															MaxHeight:     uiPt(cx, 96),
+															MinHeight:     kit.Pt(cx, 42),
+															MaxHeight:     kit.Pt(cx, 96),
 														}),
 													},
 												}
@@ -337,16 +338,16 @@ func (a *App) presentCreateRoom(s *createRoomSession) {
 												}
 												return text(locales.CreateRoomWaiting, locales.CreateSpaceWaiting)()
 											},
-											Style: core.Style{FontSize: uiPt(cx, 14), Color: theme.ColorText},
+											Style: core.Style{FontSize: kit.Pt(cx, 14), Color: theme.ColorText},
 										}
 									},
 								},
 								core.View{
-									Style: core.Style{MinHeight: core.Pt(uiPt(cx, 36))},
+									Style: core.Style{MinHeight: core.Pt(kit.Pt(cx, 36))},
 									Children: []core.Node{
 										core.Text{
 											ContentFunc: s.errText.Get,
-											Style:       core.Style{FontSize: uiPt(cx, 12.5), Color: theme.ColorDanger},
+											Style:       core.Style{FontSize: kit.Pt(cx, 12.5), Color: theme.ColorDanger},
 										},
 									},
 								},
@@ -368,7 +369,7 @@ func (a *App) presentCreateRoom(s *createRoomSession) {
 					Disabled: func() bool { return s.busy.Get() || (s.created.Get() != "" && !ready()) },
 					OnPress:  func(core.PressEvent) { submit() },
 					Style: core.Style{
-						Height: core.Pt(uiPt(cx, submitHeight)), Padding: edgesXY(uiPt(cx, spinnerInset+spinnerSize+spinnerGap), 0), CornerRadius: uiPt(cx, 8),
+						Height: core.Pt(kit.Pt(cx, submitHeight)), Padding: kit.EdgesXY(kit.Pt(cx, spinnerInset+spinnerSize+spinnerGap), 0), CornerRadius: kit.Pt(cx, 8),
 						Position: core.Relative, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
 						Background: theme.ColorAccent,
 						Hover:      &core.Style{Opacity: core.Alpha(0.9)},
@@ -379,8 +380,8 @@ func (a *App) presentCreateRoom(s *createRoomSession) {
 							When: s.busy.Get,
 							Then: func(*core.Scope) core.Node {
 								return core.View{
-									Style:    core.Style{Position: core.Absolute, Left: core.Pt(uiPt(cx, spinnerInset)), Top: core.Pt(uiPt(cx, (submitHeight-spinnerSize)/2))},
-									Children: []core.Node{nsui.Spinner{Size: uiPt(cx, spinnerSize), LineWidth: uiPt(cx, 1.8), Tint: func() core.Color { return a.roles().OnAccent }}},
+									Style:    core.Style{Position: core.Absolute, Left: core.Pt(kit.Pt(cx, spinnerInset)), Top: core.Pt(kit.Pt(cx, (submitHeight-spinnerSize)/2))},
+									Children: []core.Node{nsui.Spinner{Size: kit.Pt(cx, spinnerSize), LineWidth: kit.Pt(cx, 1.8), Tint: func() core.Color { return a.roles().OnAccent }}},
 								}
 							},
 						},
@@ -391,7 +392,7 @@ func (a *App) presentCreateRoom(s *createRoomSession) {
 								}
 								return submitText()
 							},
-							Style: core.Style{FontSize: uiPt(cx, 13), FontWeight: core.FontWeightSemibold, Color: theme.ColorOnAccent},
+							Style: core.Style{FontSize: kit.Pt(cx, 13), FontWeight: core.FontWeightSemibold, Color: theme.ColorOnAccent},
 						},
 					},
 				},

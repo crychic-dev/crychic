@@ -7,6 +7,8 @@ import (
 	"math"
 
 	"github.com/nsgo-dev/nsgo/core"
+
+	"crychic/internal/ui/kit"
 )
 
 const (
@@ -18,7 +20,7 @@ const (
 	// the exact same (8, 8) position.
 	headerBackInset core.Points = 8
 	// navSlideDuration matches single-pane push/pop navigation transitions.
-	navSlideDuration = motionNav
+	navSlideDuration = kit.MotionNav
 
 	// Match Android NavStack depth when crossing between custom panes and stacked pages.
 	navParallax   = 0.25
@@ -93,7 +95,7 @@ const (
 func mobileLayoutThreshold(factor float32) core.Points {
 	byShare := (headerSinglePaneChrome - headerActionGap + 3*headerActionPitch) / (1 - headerTitleShare)
 	byMinTitle := headerSinglePaneChrome + headerTitleMinW - headerActionGap + 3*headerActionPitch
-	return core.Points(math.Ceil(float64(scalePt(max(byShare, byMinTitle), factor))))
+	return core.Points(math.Ceil(float64(kit.ScalePt(max(byShare, byMinTitle), factor))))
 }
 
 func layoutModeForWidth(factor float32, w core.Points) layoutMode {
@@ -103,9 +105,9 @@ func layoutModeForWidth(factor float32, w core.Points) layoutMode {
 	switch {
 	case w < mobileLayoutThreshold(factor):
 		return layoutMobile
-	case w < scalePt(narrowLayoutMaxWidth, factor):
+	case w < kit.ScalePt(narrowLayoutMaxWidth, factor):
 		return layoutNarrow
-	case w < scalePt(halfLayoutMaxWidth, factor):
+	case w < kit.ScalePt(halfLayoutMaxWidth, factor):
 		return layoutHalf
 	default:
 		return layoutFull
@@ -155,7 +157,7 @@ func (a *App) allowsRightPane() bool {
 func navSlideTransition() core.Transition {
 	return core.Transition{
 		Duration:   navSlideDuration,
-		Easing:     snappyCurve,
+		Easing:     kit.SnappyCurve,
 		Properties: core.TransitionTransform | core.TransitionOpacity,
 	}
 }
@@ -180,7 +182,7 @@ func wirePushPopBack(
 ) func() core.Transition {
 	navTransition := navSlideTransition()
 	if back.onBack != nil {
-		reset := newScopeTimer(cx)
+		reset := kit.NewScopeTimer(cx)
 		canPop := func() bool {
 			return active() && (back.canBack == nil || back.canBack())
 		}
@@ -343,7 +345,7 @@ func (a *App) pushPopOverlay(cx *core.Scope, pushed func() bool, baseNode core.N
 		})
 	})
 
-	navTiming := core.KeyframeTiming{Duration: navSlideDuration, Easing: core.BezierEasing(snappyCurve)}
+	navTiming := core.KeyframeTiming{Duration: navSlideDuration, Easing: core.BezierEasing(kit.SnappyCurve)}
 
 	return core.LayoutBuilder{
 		Style: core.Style{

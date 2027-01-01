@@ -20,6 +20,7 @@ import (
 	"crychic/internal/transcription"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 type transcriptionState struct {
@@ -506,22 +507,22 @@ func (a *App) messageTranscriptionStatusRow(cx *core.Scope, msgAt func() *state.
 			Style: core.Style{
 				Direction:  core.Row,
 				AlignItems: core.AlignStretch,
-				Gap:        uiPt(rowCx, 8),
-				Margin:     core.Edges{Top: uiPt(rowCx, 4), Bottom: uiPt(rowCx, 2)},
-				MaxWidth:   core.Pt(uiPt(rowCx, 460)),
+				Gap:        kit.Pt(rowCx, 8),
+				Margin:     core.Edges{Top: kit.Pt(rowCx, 4), Bottom: kit.Pt(rowCx, 2)},
+				MaxWidth:   core.Pt(kit.Pt(rowCx, 460)),
 				MinWidth:   core.Pt(0),
 			},
 			Children: []core.Node{
 				core.View{
 					Style: core.Style{
-						Width:        core.Pt(uiPt(rowCx, 2)),
+						Width:        core.Pt(kit.Pt(rowCx, 2)),
 						CornerRadius: 1,
 						Background:   theme.ColorFillStronger,
 						FlexShrink:   core.NoShrink,
 					},
 				},
 				core.View{
-					Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Direction: core.Column, Gap: uiPt(rowCx, 4)},
+					Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Direction: core.Column, Gap: kit.Pt(rowCx, 4)},
 					Children: []core.Node{
 						core.Show{
 							When: func() bool { return value().Loading },
@@ -531,16 +532,16 @@ func (a *App) messageTranscriptionStatusRow(cx *core.Scope, msgAt func() *state.
 										return core.Style{
 											Direction:  core.Row,
 											AlignItems: core.AlignCenter,
-											Gap:        uiPt(loadCx, 6),
-											MinHeight:  core.Pt(a.chatTextPt(uiPt(loadCx, 20))),
+											Gap:        kit.Pt(loadCx, 6),
+											MinHeight:  core.Pt(a.chatTextPt(kit.Pt(loadCx, 20))),
 										}
 									},
 									Children: []core.Node{
-										nsui.Spinner{Size: uiPt(loadCx, 12), LineWidth: uiPt(loadCx, 1.75), Tint: func() core.Color { return a.roles().TextSecondary }},
+										nsui.Spinner{Size: kit.Pt(loadCx, 12), LineWidth: kit.Pt(loadCx, 1.75), Tint: func() core.Color { return a.roles().TextSecondary }},
 										core.Text{
 											ContentFunc: func() string { return locales.TranscriptionLoading(loadCx) },
 											StyleFunc: func() core.Style {
-												return core.Style{FontSize: a.chatTextPt(uiPt(loadCx, 13)), LineHeight: a.chatTextPt(uiPt(loadCx, 20)), Color: a.roles().TextSecondary}
+												return core.Style{FontSize: a.chatTextPt(kit.Pt(loadCx, 13)), LineHeight: a.chatTextPt(kit.Pt(loadCx, 20)), Color: a.roles().TextSecondary}
 											},
 										},
 										withTestID(
@@ -562,16 +563,16 @@ func (a *App) messageTranscriptionStatusRow(cx *core.Scope, msgAt func() *state.
 											Direction:  core.Row,
 											Wrap:       core.Wrap,
 											AlignItems: core.AlignCenter,
-											ColumnGap:  uiPt(errCx, 8),
-											RowGap:     uiPt(errCx, 4),
-											MinHeight:  core.Pt(a.chatTextPt(uiPt(errCx, 20))),
+											ColumnGap:  kit.Pt(errCx, 8),
+											RowGap:     kit.Pt(errCx, 4),
+											MinHeight:  core.Pt(a.chatTextPt(kit.Pt(errCx, 20))),
 										}
 									},
 									Children: []core.Node{
 										core.Text{
 											ContentFunc: func() string { return a.transcriptionError(errCx, value().Err) },
 											StyleFunc: func() core.Style {
-												return core.Style{FontSize: a.chatTextPt(uiPt(errCx, 13)), LineHeight: a.chatTextPt(uiPt(errCx, 20)), Color: a.roles().TextSecondary}
+												return core.Style{FontSize: a.chatTextPt(kit.Pt(errCx, 13)), LineHeight: a.chatTextPt(kit.Pt(errCx, 20)), Color: a.roles().TextSecondary}
 											},
 										},
 										a.adwCompactButton(errCx, func() string { return locales.MsgRetry(errCx) }, adwButtonFlat, func() {
@@ -602,11 +603,11 @@ func (a *App) messageTranscriptionStatusRow(cx *core.Scope, msgAt func() *state.
 									StyleFunc: func() core.Style {
 										p := a.roles()
 										return core.Style{
-											FontSize:       a.chatTextPt(uiPt(rowCx, 13.5)),
-											LineHeight:     a.chatTextPt(uiPt(rowCx, 20)),
+											FontSize:       a.chatTextPt(kit.Pt(rowCx, 13.5)),
+											LineHeight:     a.chatTextPt(kit.Pt(rowCx, 20)),
 											Color:          p.TextSecondary,
 											SelectionColor: p.Selection,
-											MinHeight:      core.Pt(a.chatTextPt(uiPt(rowCx, 20))),
+											MinHeight:      core.Pt(a.chatTextPt(kit.Pt(rowCx, 20))),
 										}
 									},
 								}

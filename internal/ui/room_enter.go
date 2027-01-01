@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
+
+	"crychic/internal/ui/kit"
 )
 
 // roomEnterDuration is how long a newly opened room's header title and
@@ -48,11 +50,11 @@ func (a *App) newRoomEnterMotion(cx *core.Scope) roomEnterMotion {
 			run = m.Play(core.MotionSpec{
 				Tracks: []core.MotionTrack{
 					{Channel: core.MotionOpacity, Stops: core.Stops(0, 1)},
-					{Channel: core.MotionTranslateY, Stops: core.Stops(float64(uiPt(cx, roomEnterRise)), 0)},
+					{Channel: core.MotionTranslateY, Stops: core.Stops(float64(kit.Pt(cx, roomEnterRise)), 0)},
 				},
 				Timing: core.KeyframeTiming{
 					Duration: roomEnterDuration,
-					Easing:   core.BezierEasing(snappyCurve),
+					Easing:   core.BezierEasing(kit.SnappyCurve),
 				},
 			}, nil)
 		})

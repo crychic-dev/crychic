@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
+
+	"crychic/internal/ui/kit"
 )
 
 // retryFailedResource keeps one timer per mounted, failed request. The
@@ -15,7 +17,7 @@ import (
 func retryFailedResource[K comparable, V any](cx *core.Scope, res *core.Resource[V], key func() (K, bool), generation *core.Signal[uint64], limit int, retryAfter func(K) (time.Duration, bool)) func() {
 	var last K
 	var lastGen uint64
-	var timer *scopeTimer
+	var timer *kit.ScopeTimer
 	attempts := 0
 	reset := func() {
 		if timer != nil {
@@ -57,7 +59,7 @@ func retryFailedResource[K comparable, V any](cx *core.Scope, res *core.Resource
 			return
 		}
 		if timer == nil {
-			timer = newScopeTimer(cx)
+			timer = kit.NewScopeTimer(cx)
 		}
 		timer.After(max(delay, 250*time.Millisecond), func() {
 			if current, valid := key(); valid && current == k && res.Err() != nil && !res.Loading() {

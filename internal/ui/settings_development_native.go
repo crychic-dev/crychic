@@ -12,6 +12,7 @@ import (
 	"crychic/internal/nativecomponents"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // nativeComponentsProbe lists the platform's native component checks, and
@@ -55,7 +56,7 @@ func (s *settingsState) nativeComponentsGroup(cx *core.Scope) core.Node {
 						}
 						return lucide.ChevronDown()
 					},
-					Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorTextSecondary},
+					Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorTextSecondary},
 				}),
 				func() { s.nativePassedOpen.Set(!s.nativePassedOpen.GetUntracked()) },
 			)
@@ -90,7 +91,7 @@ func (s *settingsState) nativeComponentRow(cx *core.Scope, c nativecomponents.Co
 				if !c.OK {
 					color = s.app.roles().Warning
 				}
-				return core.Style{FontSize: uiPt(cx, 16), Color: color}
+				return core.Style{FontSize: kit.Pt(cx, 16), Color: color}
 			},
 		}),
 		nil,

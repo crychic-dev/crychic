@@ -17,6 +17,7 @@ import (
 
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 // thirdPartyInviteTestHooks stands in for the Matrix service in tests.
@@ -109,8 +110,8 @@ func (a *App) buildPendingInvitesPopup(cx *core.Scope, currentRoom func() id.Roo
 
 	return adwPopupSpec{
 		TitleFunc:        func() string { return locales.ModPendingInvitesTitle(cx) },
-		Width:            uiPt(cx, 460),
-		Height:           uiPt(cx, 460),
+		Width:            kit.Pt(cx, 460),
+		Height:           kit.Pt(cx, 460),
 		MobileFullScreen: true,
 		Body: []core.Node{
 			core.Scroll{
@@ -124,15 +125,15 @@ func (a *App) buildPendingInvitesPopup(cx *core.Scope, currentRoom func() id.Roo
 						invites := a.roomPendingThirdPartyInvites(rid)
 						if len(invites) == 0 {
 							return core.View{
-								Style: core.Style{Padding: core.All(uiPt(cx, 32)), AlignItems: core.AlignCenter, Gap: uiPt(cx, 8)},
+								Style: core.Style{Padding: core.All(kit.Pt(cx, 32)), AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8)},
 								Children: []core.Node{
 									core.Icon{
 										SVG:   lucide.Mail(),
-										Style: core.Style{FontSize: uiPt(cx, 28), Color: theme.ColorTextSubtle},
+										Style: core.Style{FontSize: kit.Pt(cx, 28), Color: theme.ColorTextSubtle},
 									},
 									core.Text{
 										ContentFunc: func() string { return locales.ModNoPendingInvites(cx) },
-										Style:       core.Style{FontSize: uiPt(cx, 13.5), Color: theme.ColorTextMuted},
+										Style:       core.Style{FontSize: kit.Pt(cx, 13.5), Color: theme.ColorTextMuted},
 									},
 								},
 							}
@@ -154,14 +155,14 @@ func (a *App) buildPendingInvitesPopup(cx *core.Scope, currentRoom func() id.Roo
 								subNode = core.Text{
 									ContentFunc: func() string { return locales.ModPendingInviteBy(cx, senderName) },
 									MaxLines:    1,
-									Style:       core.Style{FontSize: uiPt(cx, 12), Color: theme.ColorTextMuted},
+									Style:       core.Style{FontSize: kit.Pt(cx, 12), Color: theme.ColorTextMuted},
 								}
 							}
 							infoChildren := []core.Node{
 								core.Text{
 									ContentFunc: label,
 									MaxLines:    1,
-									Style:       core.Style{FontSize: uiPt(cx, 13.5), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
+									Style:       core.Style{FontSize: kit.Pt(cx, 13.5), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
 								},
 							}
 							if subNode != nil {
@@ -170,9 +171,9 @@ func (a *App) buildPendingInvitesPopup(cx *core.Scope, currentRoom func() id.Roo
 							rowChildren := []core.Node{
 								core.View{
 									Style: core.Style{
-										Width:          core.Pt(uiPt(cx, 34)),
-										Height:         core.Pt(uiPt(cx, 34)),
-										CornerRadius:   uiPt(cx, 999),
+										Width:          core.Pt(kit.Pt(cx, 34)),
+										Height:         core.Pt(kit.Pt(cx, 34)),
+										CornerRadius:   kit.Pt(cx, 999),
 										Background:     theme.ColorHover,
 										AlignItems:     core.AlignCenter,
 										JustifyContent: core.JustifyCenter,
@@ -181,12 +182,12 @@ func (a *App) buildPendingInvitesPopup(cx *core.Scope, currentRoom func() id.Roo
 									Children: []core.Node{
 										core.Icon{
 											SVG:   lucide.Mail(),
-											Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorTextSecondary},
+											Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorTextSecondary},
 										},
 									},
 								},
 								core.View{
-									Style:    core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: uiPt(cx, 2)},
+									Style:    core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: kit.Pt(cx, 2)},
 									Children: infoChildren,
 								},
 							}
@@ -205,15 +206,15 @@ func (a *App) buildPendingInvitesPopup(cx *core.Scope, currentRoom func() id.Roo
 								Style: core.Style{
 									Direction:  core.Row,
 									AlignItems: core.AlignCenter,
-									Gap:        uiPt(cx, 10),
-									Padding:    edgesXY(uiPt(cx, 14), uiPt(cx, 10)),
+									Gap:        kit.Pt(cx, 10),
+									Padding:    kit.EdgesXY(kit.Pt(cx, 14), kit.Pt(cx, 10)),
 								},
 								Children: rowChildren,
 							})
 						}
 
 						return core.View{
-							Style:    core.Style{Padding: core.All(uiPt(cx, 16))},
+							Style:    core.Style{Padding: core.All(kit.Pt(cx, 16))},
 							Children: []core.Node{a.adwBoxedList(cx, rows...)},
 						}
 					}),

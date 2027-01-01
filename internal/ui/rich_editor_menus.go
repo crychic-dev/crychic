@@ -20,6 +20,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 type mathPopoverState struct {
@@ -50,9 +51,9 @@ func (a *App) richEditorBubbleMenu(
 			StyleFunc: func() core.Style {
 				p := a.roles()
 				st := core.Style{
-					Width:          core.Pt(uiPt(cx, 28)),
-					Height:         core.Pt(uiPt(cx, 28)),
-					CornerRadius:   uiPt(cx, 6),
+					Width:          core.Pt(kit.Pt(cx, 28)),
+					Height:         core.Pt(kit.Pt(cx, 28)),
+					CornerRadius:   kit.Pt(cx, 6),
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
 					Cursor:         core.CursorPointer,
@@ -72,7 +73,7 @@ func (a *App) richEditorBubbleMenu(
 						if active != nil && active() {
 							color = p.Accent
 						}
-						return core.Style{FontSize: uiPt(cx, 14), Color: color}
+						return core.Style{FontSize: kit.Pt(cx, 14), Color: color}
 					},
 				},
 			},
@@ -82,8 +83,8 @@ func (a *App) richEditorBubbleMenu(
 		return core.View{
 			Style: core.Style{
 				Width:      core.Pt(1),
-				Height:     core.Pt(uiPt(cx, 16)),
-				Margin:     core.Symmetric(0, uiPt(cx, 2)),
+				Height:     core.Pt(kit.Pt(cx, 16)),
+				Margin:     core.Symmetric(0, kit.Pt(cx, 2)),
 				Background: theme.ColorHairline,
 			},
 		}
@@ -141,7 +142,7 @@ func (a *App) richEditorBubbleMenu(
 			Style: core.Style{
 				Direction:  core.Column,
 				AlignItems: core.AlignStart,
-				Gap:        uiPt(cx, 3),
+				Gap:        kit.Pt(cx, 3),
 			},
 			Children: []core.Node{
 				core.View{
@@ -149,7 +150,7 @@ func (a *App) richEditorBubbleMenu(
 					Style: core.Style{
 						Direction:  core.Row,
 						AlignItems: core.AlignCenter,
-						Gap:        uiPt(cx, 2),
+						Gap:        kit.Pt(cx, 2),
 					},
 					Children: topRow,
 				},
@@ -158,7 +159,7 @@ func (a *App) richEditorBubbleMenu(
 					Style: core.Style{
 						Direction:  core.Row,
 						AlignItems: core.AlignCenter,
-						Gap:        uiPt(cx, 2),
+						Gap:        kit.Pt(cx, 2),
 					},
 					Children: inlineMarks,
 				},
@@ -177,7 +178,7 @@ func (a *App) richEditorBubbleMenu(
 		Style: core.Style{
 			Direction:  core.Row,
 			AlignItems: core.AlignCenter,
-			Gap:        uiPt(cx, 2),
+			Gap:        kit.Pt(cx, 2),
 		},
 		Children: children,
 	}
@@ -201,9 +202,9 @@ func (a *App) composerModeToggle(
 			StyleFunc: func() core.Style {
 				p := a.roles()
 				st := core.Style{
-					Width:          core.Pt(uiPt(cx, 26)),
-					Height:         core.Pt(uiPt(cx, 24)),
-					CornerRadius:   uiPt(cx, 6),
+					Width:          core.Pt(kit.Pt(cx, 26)),
+					Height:         core.Pt(kit.Pt(cx, 24)),
+					CornerRadius:   kit.Pt(cx, 6),
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
 					Cursor:         core.CursorPointer,
@@ -224,7 +225,7 @@ func (a *App) composerModeToggle(
 						if active() {
 							color = p.Text
 						}
-						return core.Style{FontSize: uiPt(cx, 13.5), Color: color}
+						return core.Style{FontSize: kit.Pt(cx, 13.5), Color: color}
 					},
 				},
 			},
@@ -236,9 +237,9 @@ func (a *App) composerModeToggle(
 			Direction:    core.Row,
 			AlignItems:   core.AlignCenter,
 			FlexShrink:   core.NoShrink,
-			Padding:      core.All(uiPt(cx, 2)),
-			Gap:          uiPt(cx, 2),
-			CornerRadius: uiPt(cx, 6),
+			Padding:      core.All(kit.Pt(cx, 2)),
+			Gap:          kit.Pt(cx, 2),
+			CornerRadius: kit.Pt(cx, 6),
 			Background:   theme.ColorFill,
 		},
 		Children: []core.Node{
@@ -385,20 +386,20 @@ func (a *App) richEditorLinkPopover(
 				AnchorBounds: anchor.Get,
 				Placement:    core.PlaceTop,
 				Align:        core.AlignStart,
-				Offset:       uiPt(popCx, 6),
-				Margin:       uiPt(popCx, 8),
+				Offset:       kit.Pt(popCx, 6),
+				Margin:       kit.Pt(popCx, 8),
 				HoldToRoom:   true,
 				OnCancel:     closePopover,
 				TestID:       "rich-editor-link-popover",
 				Style: core.Style{
-					Width:        core.Pt(uiPt(popCx, 300)),
-					Padding:      core.All(uiPt(popCx, 10)),
-					Gap:          uiPt(popCx, 8),
-					CornerRadius: uiPt(popCx, 10),
+					Width:        core.Pt(kit.Pt(popCx, 300)),
+					Padding:      core.All(kit.Pt(popCx, 10)),
+					Gap:          kit.Pt(popCx, 8),
+					CornerRadius: kit.Pt(popCx, 10),
 					Background:   theme.ColorPopover,
 					BorderWidth:  1,
 					BorderColor:  theme.ColorBorder,
-					Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(popCx, 6)}, Blur: uiPt(popCx, 18), Color: theme.ColorShadow}},
+					Shadows:      []core.BoxShadow{{Offset: core.Point{Y: kit.Pt(popCx, 6)}, Blur: kit.Pt(popCx, 18), Color: theme.ColorShadow}},
 				},
 				Children: []core.Node{
 					core.Input{
@@ -418,13 +419,13 @@ func (a *App) richEditorLinkPopover(
 								bc = p.Danger
 							}
 							return core.Style{
-								Height:       core.Pt(uiPt(popCx, 32)),
-								Padding:      core.Symmetric(uiPt(popCx, 4), uiPt(popCx, 8)),
-								CornerRadius: uiPt(popCx, 6),
+								Height:       core.Pt(kit.Pt(popCx, 32)),
+								Padding:      core.Symmetric(kit.Pt(popCx, 4), kit.Pt(popCx, 8)),
+								CornerRadius: kit.Pt(popCx, 6),
 								Background:   p.Field,
 								BorderWidth:  1,
 								BorderColor:  bc,
-								FontSize:     uiPt(popCx, 13),
+								FontSize:     kit.Pt(popCx, 13),
 								Color:        p.Text,
 							}
 						},
@@ -434,12 +435,12 @@ func (a *App) richEditorLinkPopover(
 						Then: func(*core.Scope) core.Node {
 							return core.Text{
 								ContentFunc: func() string { return locales.InputMenuInvalidURL(popCx) },
-								Style:       core.Style{FontSize: uiPt(popCx, 11.5), Color: theme.ColorDanger},
+								Style:       core.Style{FontSize: kit.Pt(popCx, 11.5), Color: theme.ColorDanger},
 							}
 						},
 					},
 					core.View{
-						Style: core.Style{Direction: core.Row, JustifyContent: core.JustifyEnd, Gap: uiPt(popCx, 6)},
+						Style: core.Style{Direction: core.Row, JustifyContent: core.JustifyEnd, Gap: kit.Pt(popCx, 6)},
 						Children: []core.Node{
 							core.Show{
 								When: func() bool {
@@ -524,20 +525,20 @@ func (a *App) richEditorMathPopover(
 				AnchorBounds: func() core.Bounds { return init.Anchor },
 				Placement:    core.PlaceTop,
 				Align:        core.AlignStart,
-				Offset:       uiPt(popCx, 6),
-				Margin:       uiPt(popCx, 8),
+				Offset:       kit.Pt(popCx, 6),
+				Margin:       kit.Pt(popCx, 8),
 				HoldToRoom:   true,
 				OnCancel:     closePopover,
 				TestID:       "rich-editor-math-popover",
 				Style: core.Style{
-					Width:        core.Pt(uiPt(popCx, 320)),
-					Padding:      core.All(uiPt(popCx, 10)),
-					Gap:          uiPt(popCx, 8),
-					CornerRadius: uiPt(popCx, 10),
+					Width:        core.Pt(kit.Pt(popCx, 320)),
+					Padding:      core.All(kit.Pt(popCx, 10)),
+					Gap:          kit.Pt(popCx, 8),
+					CornerRadius: kit.Pt(popCx, 10),
 					Background:   theme.ColorPopover,
 					BorderWidth:  1,
 					BorderColor:  theme.ColorBorder,
-					Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(popCx, 6)}, Blur: uiPt(popCx, 18), Color: theme.ColorShadow}},
+					Shadows:      []core.BoxShadow{{Offset: core.Point{Y: kit.Pt(popCx, 6)}, Blur: kit.Pt(popCx, 18), Color: theme.ColorShadow}},
 				},
 				Children: []core.Node{
 					core.Input{
@@ -550,19 +551,19 @@ func (a *App) richEditorMathPopover(
 						OnSubmit:        func(string) { applyMath() },
 						StyleFunc: func() core.Style {
 							p := a.roles()
-							h := uiPt(popCx, 32)
+							h := kit.Pt(popCx, 32)
 							if init.Display {
-								h = uiPt(popCx, 68)
+								h = kit.Pt(popCx, 68)
 							}
 							return core.Style{
 								Height:       core.Pt(h),
-								Padding:      core.Symmetric(uiPt(popCx, 6), uiPt(popCx, 8)),
-								CornerRadius: uiPt(popCx, 6),
+								Padding:      core.Symmetric(kit.Pt(popCx, 6), kit.Pt(popCx, 8)),
+								CornerRadius: kit.Pt(popCx, 6),
 								Background:   p.Field,
 								BorderWidth:  1,
 								BorderColor:  p.Border,
 								FontFamily:   a.effectiveMonoFontFamily(),
-								FontSize:     uiPt(popCx, 13),
+								FontSize:     kit.Pt(popCx, 13),
 								Color:        p.Text,
 							}
 						},
@@ -572,12 +573,12 @@ func (a *App) richEditorMathPopover(
 						Then: func(*core.Scope) core.Node {
 							return core.View{
 								Style: core.Style{
-									Padding:      core.Symmetric(uiPt(popCx, 8), uiPt(popCx, 10)),
-									CornerRadius: uiPt(popCx, 6),
+									Padding:      core.Symmetric(kit.Pt(popCx, 8), kit.Pt(popCx, 10)),
+									CornerRadius: kit.Pt(popCx, 6),
 									Background:   theme.ColorFill,
 									AlignItems:   core.AlignCenter,
 									Color:        theme.ColorText,
-									FontSize:     uiPt(popCx, 14),
+									FontSize:     kit.Pt(popCx, 14),
 								},
 								Children: []core.Node{
 									core.Show{
@@ -593,7 +594,7 @@ func (a *App) richEditorMathPopover(
 										Else: func(*core.Scope) core.Node {
 											return core.Text{
 												ContentFunc: func() string { return locales.InputMenuInvalidFormula(popCx) },
-												Style:       core.Style{FontSize: uiPt(popCx, 12), Color: theme.ColorDanger},
+												Style:       core.Style{FontSize: kit.Pt(popCx, 12), Color: theme.ColorDanger},
 											}
 										},
 									},
@@ -602,7 +603,7 @@ func (a *App) richEditorMathPopover(
 						},
 					},
 					core.View{
-						Style: core.Style{Direction: core.Row, JustifyContent: core.JustifyEnd, Gap: uiPt(popCx, 6)},
+						Style: core.Style{Direction: core.Row, JustifyContent: core.JustifyEnd, Gap: kit.Pt(popCx, 6)},
 						Children: []core.Node{
 							a.adwCompactButton(popCx, func() string { return locales.CommonCancel(popCx) }, adwButtonFlat, closePopover),
 							a.adwCompactButton(popCx, func() string { return locales.InputMenuLinkApply(popCx) }, adwButtonSuggested, applyMath),
@@ -636,26 +637,26 @@ func (a *App) richEditorEmojiPopover(
 		Then: func(popCx *core.Scope) core.Node {
 			w := emojiPickerDefaultW
 			if vw := core.Points(a.logicalWidth()); vw > 0 {
-				w = min(w, max(vw-uiPt(popCx, 16), uiPt(popCx, 240)))
+				w = min(w, max(vw-kit.Pt(popCx, 16), kit.Pt(popCx, 240)))
 			}
 			h := emojiPickerDefaultH
 			return core.Overlay{
 				AnchorBounds:   anchor.Get,
 				Placement:      core.PlaceTop,
 				Align:          core.AlignStart,
-				Offset:         uiPt(popCx, 6),
-				Margin:         uiPt(popCx, 8),
+				Offset:         kit.Pt(popCx, 6),
+				Margin:         kit.Pt(popCx, 8),
 				HoldToRoom:     true,
 				OnCancel:       closePopover,
 				OnPressOutside: func(core.Point) { open.Set(false) },
 				TestID:         "rich-editor-emoji-popover",
 				Style: core.Style{
-					CornerRadius: uiPt(popCx, 12),
+					CornerRadius: kit.Pt(popCx, 12),
 					Background:   theme.ColorPopover,
 					BorderWidth:  1,
 					BorderColor:  theme.ColorBorder,
 					Overflow:     core.Hidden,
-					Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(popCx, 6)}, Blur: uiPt(popCx, 18), Color: theme.ColorShadow}},
+					Shadows:      []core.BoxShadow{{Offset: core.Point{Y: kit.Pt(popCx, 6)}, Blur: kit.Pt(popCx, 18), Color: theme.ColorShadow}},
 				},
 				Children: []core.Node{
 					a.emojiPickerPanel(popCx, emojiPickerOptions{

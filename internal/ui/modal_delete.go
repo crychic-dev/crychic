@@ -13,6 +13,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 const (
@@ -31,20 +32,20 @@ func (a *App) openDeleteMessage(initial *state.Message) {
 
 		return actionPopupSpec{
 			Title:   func() string { return locales.ModalDeleteTitle(cx) },
-			Width:   uiPt(cx, 420),
-			Padding: core.Edges{Left: uiPt(cx, 16), Top: uiPt(cx, 14), Right: uiPt(cx, 16), Bottom: uiPt(cx, 16)},
-			Gap:     uiPt(cx, 12),
+			Width:   kit.Pt(cx, 420),
+			Padding: core.Edges{Left: kit.Pt(cx, 16), Top: kit.Pt(cx, 14), Right: kit.Pt(cx, 16), Bottom: kit.Pt(cx, 16)},
+			Gap:     kit.Pt(cx, 12),
 			Body: []core.Node{
 				core.Text{
 					ContentFunc: func() string { return locales.ModalDeleteDesc(cx) },
-					Style:       core.Style{FontSize: uiPt(cx, 13), LineHeight: uiPt(cx, 19), Color: theme.ColorTextSecondary},
+					Style:       core.Style{FontSize: kit.Pt(cx, 13), LineHeight: kit.Pt(cx, 19), Color: theme.ColorTextSecondary},
 				},
 				core.View{
 					Style: core.Style{
 						Direction:    core.Column,
-						Gap:          uiPt(cx, 6),
-						Padding:      edgesXY(uiPt(cx, 12), uiPt(cx, 9)),
-						CornerRadius: uiPt(cx, 10),
+						Gap:          kit.Pt(cx, 6),
+						Padding:      kit.EdgesXY(kit.Pt(cx, 12), kit.Pt(cx, 9)),
+						CornerRadius: kit.Pt(cx, 10),
 						Background:   theme.ColorCard,
 					},
 					Children: []core.Node{
@@ -64,7 +65,7 @@ func (a *App) openDeleteMessage(initial *state.Message) {
 						// first, so the actions stay reachable.
 						core.Scroll{
 							TestID: "delete-preview",
-							Style:  core.Style{MaxHeight: core.Pt(uiPt(cx, deletePreviewMaxHeight)), MinHeight: core.Pt(uiPt(cx, deletePreviewLineHeight))},
+							Style:  core.Style{MaxHeight: core.Pt(kit.Pt(cx, deletePreviewMaxHeight)), MinHeight: core.Pt(kit.Pt(cx, deletePreviewLineHeight))},
 							Children: []core.Node{
 								core.Text{
 									ContentFunc: func() string {
@@ -76,8 +77,8 @@ func (a *App) openDeleteMessage(initial *state.Message) {
 									},
 									StyleFunc: func() core.Style {
 										return core.Style{
-											FontSize:   uiPt(cx, 13),
-											LineHeight: uiPt(cx, deletePreviewLineHeight),
+											FontSize:   kit.Pt(cx, 13),
+											LineHeight: kit.Pt(cx, deletePreviewLineHeight),
 											Color:      a.roles().TextMuted,
 										}
 									},

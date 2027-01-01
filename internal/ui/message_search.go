@@ -14,6 +14,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 const (
@@ -137,14 +138,14 @@ func (a *App) searchHitRow(cx *core.Scope, item func() state.SearchHit, withRoom
 		core.Text{
 			ContentFunc: func() string { return item().SenderName },
 			MaxLines:    1,
-			Style:       core.Style{FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontSize: uiPt(cx, 13), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
+			Style:       core.Style{FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontSize: kit.Pt(cx, 13), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
 		},
 	}
 	header = append(header, core.Show{When: withRoom, Then: func(*core.Scope) core.Node {
 		return core.Text{
 			ContentFunc: func() string { return item().RoomName },
 			MaxLines:    1,
-			Style:       core.Style{FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontSize: uiPt(cx, 12), Color: theme.ColorTextMuted},
+			Style:       core.Style{FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontSize: kit.Pt(cx, 12), Color: theme.ColorTextMuted},
 		}
 	}})
 	header = append(header,
@@ -152,29 +153,29 @@ func (a *App) searchHitRow(cx *core.Scope, item func() state.SearchHit, withRoom
 		core.Text{
 			ContentFunc: func() string { return formatSidebarTimestamp(locales.For(cx), item().Timestamp) },
 			MaxLines:    1,
-			Style:       core.Style{FlexShrink: core.NoShrink, FontSize: uiPt(cx, 11.5), Color: theme.ColorTextMuted},
+			Style:       core.Style{FlexShrink: core.NoShrink, FontSize: kit.Pt(cx, 11.5), Color: theme.ColorTextMuted},
 		},
 	)
 	return core.View{
-		Style: core.Style{Direction: core.Row, Gap: uiPt(cx, 10), FlexGrow: 1, MinWidth: core.Pt(0)},
+		Style: core.Style{Direction: core.Row, Gap: kit.Pt(cx, 10), FlexGrow: 1, MinWidth: core.Pt(0)},
 		Children: []core.Node{
 			a.adwAvatar(cx,
 				func() id.ContentURIString { return item().SenderAvatarMXC },
 				func() string { return item().SenderAbbr },
 				func() int { return item().SenderColorIdx },
-				uiPt(cx, 32), uiPt(cx, 999), uiPt(cx, 13)),
+				kit.Pt(cx, 32), kit.Pt(cx, 999), kit.Pt(cx, 13)),
 			core.View{
-				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: uiPt(cx, 3)},
+				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: kit.Pt(cx, 3)},
 				Children: []core.Node{
 					core.View{
-						Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 6)},
+						Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 6)},
 						Children: header,
 					},
 					core.Text{
 						SpansFunc:     func() []core.Span { return a.searchHitSpans(item()) },
 						MaxLines:      8,
 						EllipsizeMode: core.EllipsizeTail,
-						Style:         core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextSecondary},
+						Style:         core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorTextSecondary},
 					},
 				},
 			},

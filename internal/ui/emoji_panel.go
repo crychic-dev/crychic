@@ -10,6 +10,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 
 	baselocales "github.com/nsgo-dev/nsgo/base/locales"
 	"github.com/nsgo-dev/nsgo/core"
@@ -92,7 +93,7 @@ func (ep *emojiPanel) searching(cx *core.Scope) bool {
 // followKeyboard ends a swap, search, or yield once the keyboard settles, and
 // closes the panel when the composer's keyboard rises.
 func (ep *emojiPanel) followKeyboard(cx *core.Scope) {
-	yieldTimer := newScopeTimer(cx)
+	yieldTimer := kit.NewScopeTimer(cx)
 	cx.Effect(func() {
 		keyboard := cx.Env().KeyboardHeight()
 		open, swap := ep.open.Get(), ep.swap.Get()
@@ -182,7 +183,7 @@ func (a *App) chatBottomMetrics(cx *core.Scope, ep *emojiPanel) chatBottomMetric
 	env := cx.Env()
 	win, safe := env.Window(), env.SafeArea()
 	m := chatBottomMetrics{
-		scale:              uiScale(cx),
+		scale:              kit.Scale(cx),
 		windowHeight:       win.Height,
 		safeTop:            safe.Top,
 		safeBottom:         safe.Bottom,
@@ -233,7 +234,7 @@ func (a *App) trackKeyboardHeight(cx *core.Scope) {
 		}
 	}
 	var peak core.Points
-	settle := newScopeTimer(cx)
+	settle := kit.NewScopeTimer(cx)
 	cx.Effect(func() {
 		k := cx.Env().KeyboardHeight()
 		win := cx.Env().Window()
@@ -242,7 +243,7 @@ func (a *App) trackKeyboardHeight(cx *core.Scope) {
 			peak = 0
 			return
 		}
-		if k < uiPt(cx, emojiPanelSearchH) || k < peak {
+		if k < kit.Pt(cx, emojiPanelSearchH) || k < peak {
 			return
 		}
 		peak = k
@@ -266,7 +267,7 @@ func (a *App) composerEmojiPanelButton(cx *core.Scope, cs *composerState) core.N
 		},
 		TestID:  "composer-emoji-button",
 		Role:    core.RoleButton,
-		HitSlop: rowTouchHitSlop(cx, composerButtonSize, composerButtonGap),
+		HitSlop: kit.RowTouchHitSlop(cx, composerButtonSize, composerButtonGap),
 		OnPress: func(core.PressEvent) {
 			switch {
 			case !ep.open.GetUntracked():
@@ -305,7 +306,7 @@ func (a *App) composerEmojiPanelButton(cx *core.Scope, cs *composerState) core.N
 					if ep.open.Get() && !swaps() {
 						c = p.Text
 					}
-					return core.Style{FontSize: uiPt(cx, 16), Color: c}
+					return core.Style{FontSize: kit.Pt(cx, 16), Color: c}
 				},
 			},
 		},
@@ -356,7 +357,7 @@ func (a *App) composerDock(cx *core.Scope, cs *composerState, column *core.Ref, 
 		Grabber:          true,
 		GrabberLabelFunc: func() string { return baselocales.SheetGrabber(cx) },
 		GrabberStyle: core.Style{
-			Height:     core.Pt(uiPt(cx, emojiPanelGrabberHitH)),
+			Height:     core.Pt(kit.Pt(cx, emojiPanelGrabberHitH)),
 			FlexShrink: core.NoShrink,
 			Cursor:     core.CursorPointer,
 		},
@@ -374,9 +375,9 @@ func (a *App) composerDock(cx *core.Scope, cs *composerState, column *core.Ref, 
 				JustifyContent: core.JustifyCenter,
 			},
 			Children: []core.Node{core.View{Style: core.Style{
-				Width:        core.Pt(uiPt(cx, emojiPanelGrabberW)),
-				Height:       core.Pt(uiPt(cx, emojiPanelGrabberH)),
-				CornerRadius: uiPt(cx, 999),
+				Width:        core.Pt(kit.Pt(cx, emojiPanelGrabberW)),
+				Height:       core.Pt(kit.Pt(cx, emojiPanelGrabberH)),
+				CornerRadius: kit.Pt(cx, 999),
 				Background:   theme.ColorFillStronger,
 			}}},
 		}},
@@ -387,7 +388,7 @@ func (a *App) composerDock(cx *core.Scope, cs *composerState, column *core.Ref, 
 		Children: []core.Node{core.View{
 			TestID: "composer-emoji-panel-body",
 			StyleFunc: func() core.Style {
-				return core.Style{Direction: core.Column, FlexGrow: 1, MinHeight: core.Pt(uiPt(cx, emojiPickerBarH) + bottomInset())}
+				return core.Style{Direction: core.Column, FlexGrow: 1, MinHeight: core.Pt(kit.Pt(cx, emojiPickerBarH) + bottomInset())}
 			},
 			Children: []core.Node{core.Dynamic(func(pickerCx *core.Scope) core.Node {
 				a.selectedRoom.Get()

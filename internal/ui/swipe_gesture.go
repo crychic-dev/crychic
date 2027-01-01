@@ -6,6 +6,8 @@ package ui
 import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/mobile"
+
+	"crychic/internal/ui/kit"
 )
 
 const (
@@ -116,8 +118,8 @@ func (s *horizontalSwipe) applyRaw(rawX float64, canLeft, canRight bool) {
 	}
 	s.rawX = rawX
 
-	maxPull := float64(uiPt(s.cx, s.cfg.MaxPull))
-	threshold := float64(uiPt(s.cx, s.cfg.Threshold))
+	maxPull := float64(kit.Pt(s.cx, s.cfg.MaxPull))
+	threshold := float64(kit.Pt(s.cx, s.cfg.Threshold))
 	var lo, hi float64
 	if canLeft {
 		lo = -maxPull
@@ -244,7 +246,7 @@ func (s *horizontalSwipe) OnPan(ev core.PanEvent) {
 		}
 		s.TranslateX.Stop()
 		s.active = swipeTouchscreen
-		slop := float64(uiPt(s.cx, s.cfg.PanActiveX))
+		slop := float64(kit.Pt(s.cx, s.cfg.PanActiveX))
 		tx := float64(ev.Translation.X)
 		switch {
 		case tx < 0 && canL:
@@ -291,8 +293,8 @@ func (s *horizontalSwipe) WheelActivation() core.WheelActivation {
 // PanActivation returns the touchscreen pan activation thresholds for this swipe.
 func (s *horizontalSwipe) PanActivation() core.PanActivation {
 	return core.PanActivation{
-		ActiveOffsetX: uiPt(s.cx, s.cfg.PanActiveX),
-		FailOffsetY:   uiPt(s.cx, s.cfg.PanFailY),
+		ActiveOffsetX: kit.Pt(s.cx, s.cfg.PanActiveX),
+		FailOffsetY:   kit.Pt(s.cx, s.cfg.PanFailY),
 	}
 }
 

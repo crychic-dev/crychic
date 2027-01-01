@@ -10,6 +10,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 
 	"crychic/internal/locales"
+	"crychic/internal/ui/kit"
 )
 
 // verificationQRPrefix starts the QR code a device shows to be verified.
@@ -81,10 +82,10 @@ func (a *App) showScannedText(initial string) {
 	presentPopup(a, "scanned-text", initial, func(cx *core.Scope, text func() string, dismiss func()) adwPopupSpec {
 		return adwPopupSpec{
 			TitleFunc: func() string { return locales.ScanQRNotMatrix(cx) },
-			Width:     uiPt(cx, 360),
+			Width:     kit.Pt(cx, 360),
 			Body: []core.Node{
 				core.Scroll{
-					Style: core.Style{MaxHeight: core.Pt(uiPt(cx, 240)), Padding: core.All(uiPt(cx, 16))},
+					Style: core.Style{MaxHeight: core.Pt(kit.Pt(cx, 240)), Padding: core.All(kit.Pt(cx, 16))},
 					Children: []core.Node{
 						core.Text{
 							TestID:      "scanned-text",
@@ -93,7 +94,7 @@ func (a *App) showScannedText(initial string) {
 							StyleFunc: func() core.Style {
 								return core.Style{
 									FontFamily: a.effectiveMonoFontFamily(),
-									FontSize:   uiPt(cx, 12.5),
+									FontSize:   kit.Pt(cx, 12.5),
 									Color:      a.roles().Text,
 								}
 							},

@@ -19,6 +19,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // openThread shows the thread at root in roomID: in the right sidebar on wide
@@ -112,17 +113,17 @@ func (a *App) threadPage(cx *core.Scope, chat *core.Ref) core.Node {
 		Children: []core.Node{
 			core.View{
 				StyleFunc: func() core.Style {
-					padLeft := uiPt(cx, headerBackInset)
+					padLeft := kit.Pt(cx, headerBackInset)
 					if a.verticalBar.holdsBack() {
-						padLeft = uiPt(cx, 16)
+						padLeft = kit.Pt(cx, 16)
 					}
 					return core.Style{
-						Height:      core.Pt(uiPt(cx, headerBarHeight)),
+						Height:      core.Pt(kit.Pt(cx, headerBarHeight)),
 						FlexShrink:  core.NoShrink,
 						Direction:   core.Row,
 						AlignItems:  core.AlignCenter,
-						Gap:         uiPt(cx, 8),
-						Padding:     core.Edges{Left: padLeft, Right: uiPt(cx, 16)},
+						Gap:         kit.Pt(cx, 8),
+						Padding:     core.Edges{Left: padLeft, Right: kit.Pt(cx, 16)},
 						Borders:     core.Edges{Bottom: 1},
 						BorderColor: theme.ColorHairline,
 					}
@@ -179,7 +180,7 @@ func (a *App) threadPaneBody(cx *core.Scope) core.Node {
 		return rows[i]
 	}
 	thread := core.NewMemo(cx, a.openThreadStatus)
-	bottomThreshold := uiPt(cx, 48)
+	bottomThreshold := kit.Pt(cx, 48)
 	nearBottom := a.threadNearBottom
 	nearBottom.Set(true)
 	a.threadTimeline = timeline
@@ -322,7 +323,7 @@ func (a *App) threadPaneBody(cx *core.Scope) core.Node {
 						TestID:        "thread-timeline-scroll",
 						Behavior:      timelineScrollBehavior(cx),
 						Ref:           scrollRef,
-						EstimatedSize: uiPt(cx, 56),
+						EstimatedSize: kit.Pt(cx, 56),
 						MaxCells:      chatSpareCells,
 						Count:         func() int { return timeline.Get().Len() },
 						Key:           func(i int) any { return rowAt(i).Key },
@@ -336,7 +337,7 @@ func (a *App) threadPaneBody(cx *core.Scope) core.Node {
 								FlexShrink: core.Shrink(1),
 								FlexBasis:  core.Pt(0),
 								MinHeight:  core.Pt(0),
-								Padding:    core.Edges{Top: uiPt(cx, 8), Bottom: uiPt(cx, 8)},
+								Padding:    core.Edges{Top: kit.Pt(cx, 8), Bottom: kit.Pt(cx, 8)},
 								FontFamily: a.effectiveChatFontFamily(),
 							}
 						},
@@ -344,8 +345,8 @@ func (a *App) threadPaneBody(cx *core.Scope) core.Node {
 							When: func() bool { return thread.Get().loadingOlder },
 							Then: func(cx *core.Scope) core.Node {
 								return core.View{
-									Style:    core.Style{AlignItems: core.AlignCenter, Padding: edgesXY(0, uiPt(cx, 8))},
-									Children: []core.Node{nsui.Spinner{Size: uiPt(cx, 16), LineWidth: uiPt(cx, 2), Tint: func() core.Color { return a.roles().TextMuted }}},
+									Style:    core.Style{AlignItems: core.AlignCenter, Padding: kit.EdgesXY(0, kit.Pt(cx, 8))},
+									Children: []core.Node{nsui.Spinner{Size: kit.Pt(cx, 16), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return a.roles().TextMuted }}},
 								}
 							},
 						},
@@ -361,7 +362,7 @@ func (a *App) threadPaneBody(cx *core.Scope) core.Node {
 						OnScroll: func(ev core.ScrollEvent) {
 							nearBottom.Set(ev.ContentSize.Height-ev.Offset.Y-ev.Size.Height < bottomThreshold)
 							markRead(a.selectedRoom.GetUntracked(), a.threadRoot.GetUntracked(), timeline.GetUntracked().Source.Raw)
-							if ev.Offset.Y < uiPt(cx, 200) {
+							if ev.Offset.Y < kit.Pt(cx, 200) {
 								loadOlder()
 							}
 						},
@@ -406,10 +407,10 @@ func (a *App) threadListCell(
 	bodyY := core.NewSignal(cx, padTop)
 	avatarTop := func() core.Points {
 		marginTop, _ := a.messageRowHeadSpacing()
-		return marginTop + bodyY.Get() + uiPt(cx, messageAvatarMarginTop)
+		return marginTop + bodyY.Get() + kit.Pt(cx, messageAvatarMarginTop)
 	}
 	leftInset := func() core.Points {
-		left, _ := chatTimelinePad(uiScale(cx), viewportW.Get())
+		left, _ := chatTimelinePad(kit.Scale(cx), viewportW.Get())
 		return left
 	}
 	return core.View{

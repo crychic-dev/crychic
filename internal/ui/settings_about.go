@@ -23,6 +23,7 @@ import (
 
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 // devModeTaps is how many taps in a row on Version toggle developer mode.
@@ -141,7 +142,7 @@ type externalMediaKey struct {
 // trackExternalMedia resolves a public avatar URL from L1 memory, L2 disk
 // cache, or the network, retrying slowly on error until it succeeds.
 func (a *App) trackExternalMedia(cx *core.Scope, rawURL string) func() *media.Image {
-	retry := newScopeTimer(cx)
+	retry := kit.NewScopeTimer(cx)
 	retryTick := core.NewSignal(cx, 0)
 	res := core.NewResource(
 		cx,
@@ -195,9 +196,9 @@ func (a *App) trackExternalMedia(cx *core.Scope, rawURL string) func() *media.Im
 // for people, rounded rectangle for organizations and projects) with an
 // asynchronously fetched and cached avatar.
 func (a *App) aboutEntityPill(cx *core.Scope, ent aboutEntity) core.Node {
-	avatarRadius := uiPt(cx, entityPillCapsuleRadius)
+	avatarRadius := kit.Pt(cx, entityPillCapsuleRadius)
 	if ent.roundedRect {
-		avatarRadius = uiPt(cx, entityPillSpaceRadius)
+		avatarRadius = kit.Pt(cx, entityPillSpaceRadius)
 	}
 	abbr := state.AbbrFor(ent.label)
 	colorIdx := state.ColorIndexFor(ent.label)
@@ -207,8 +208,8 @@ func (a *App) aboutEntityPill(cx *core.Scope, ent aboutEntity) core.Node {
 		return core.View{
 			StyleFunc: func() core.Style {
 				return core.Style{
-					Width:          core.Pt(uiPt(cx, entityPillAvatarSize)),
-					Height:         core.Pt(uiPt(cx, entityPillAvatarSize)),
+					Width:          core.Pt(kit.Pt(cx, entityPillAvatarSize)),
+					Height:         core.Pt(kit.Pt(cx, entityPillAvatarSize)),
 					Background:     a.roles().IdentityColor(colorIdx),
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
@@ -219,8 +220,8 @@ func (a *App) aboutEntityPill(cx *core.Scope, ent aboutEntity) core.Node {
 					Content: abbr,
 					Style: core.Style{
 						Color:      theme.ColorOnIdentity,
-						FontSize:   uiPt(cx, 8),
-						LineHeight: uiPt(cx, 10),
+						FontSize:   kit.Pt(cx, 8),
+						LineHeight: kit.Pt(cx, 10),
 						FontWeight: core.FontWeightBold,
 					},
 				},
@@ -230,8 +231,8 @@ func (a *App) aboutEntityPill(cx *core.Scope, ent aboutEntity) core.Node {
 
 	leading := core.View{
 		Style: core.Style{
-			Width:          core.Pt(uiPt(cx, entityPillAvatarSize)),
-			Height:         core.Pt(uiPt(cx, entityPillAvatarSize)),
+			Width:          core.Pt(kit.Pt(cx, entityPillAvatarSize)),
+			Height:         core.Pt(kit.Pt(cx, entityPillAvatarSize)),
 			CornerRadius:   avatarRadius,
 			Overflow:       core.Hidden,
 			AlignItems:     core.AlignCenter,
@@ -240,7 +241,7 @@ func (a *App) aboutEntityPill(cx *core.Scope, ent aboutEntity) core.Node {
 		Children: []core.Node{
 			a.pictureView(current, mediaViewSpec{
 				Fit:   core.Contain,
-				Style: core.Style{Width: core.Pt(uiPt(cx, entityPillAvatarSize)), Height: core.Pt(uiPt(cx, entityPillAvatarSize))},
+				Style: core.Style{Width: core.Pt(kit.Pt(cx, entityPillAvatarSize)), Height: core.Pt(kit.Pt(cx, entityPillAvatarSize))},
 			}, placeholder),
 		},
 	}
@@ -443,8 +444,8 @@ func (s *settingsState) aboutPage(pageCx *core.Scope) core.Node {
 	ackTextStyle := func() core.Style {
 		return core.Style{
 			MaxWidth:   core.Pct(100),
-			FontSize:   uiPt(pageCx, 13.5),
-			LineHeight: uiPt(pageCx, 28),
+			FontSize:   kit.Pt(pageCx, 13.5),
+			LineHeight: kit.Pt(pageCx, 28),
 			TextAlign:  core.TextAlignCenter,
 			Color:      s.app.roles().TextSecondary,
 		}
@@ -461,23 +462,23 @@ func (s *settingsState) aboutPage(pageCx *core.Scope) core.Node {
 	header := core.View{
 		Style: core.Style{
 			AlignItems: core.AlignCenter,
-			Gap:        uiPt(pageCx, 10),
-			Padding:    core.Edges{Top: uiPt(pageCx, 8), Bottom: uiPt(pageCx, 4)},
+			Gap:        kit.Pt(pageCx, 10),
+			Padding:    core.Edges{Top: kit.Pt(pageCx, 8), Bottom: kit.Pt(pageCx, 4)},
 		},
 		Children: []core.Node{
 			core.SVGView{
 				TestID: "about-app-logo",
 				SVG:    assets.AppLogo(),
 				Style: core.Style{
-					Width:  core.Pt(uiPt(pageCx, aboutLogoSize)),
-					Height: core.Pt(uiPt(pageCx, aboutLogoSize)),
+					Width:  core.Pt(kit.Pt(pageCx, aboutLogoSize)),
+					Height: core.Pt(kit.Pt(pageCx, aboutLogoSize)),
 				},
 			},
 			core.Text{
 				TestID:      "about-app-name",
 				ContentFunc: func() string { return locales.AppName(pageCx) },
 				Style: core.Style{
-					FontSize:   uiPt(pageCx, 22),
+					FontSize:   kit.Pt(pageCx, 22),
 					FontWeight: core.FontWeightBold,
 					Color:      theme.ColorText,
 				},
@@ -492,8 +493,8 @@ func (s *settingsState) aboutPage(pageCx *core.Scope) core.Node {
 		TestID: "about-acknowledgments",
 		Style: core.Style{
 			AlignItems: core.AlignCenter,
-			Gap:        uiPt(pageCx, 14),
-			Padding:    core.Edges{Left: uiPt(pageCx, 4), Right: uiPt(pageCx, 4)},
+			Gap:        kit.Pt(pageCx, 14),
+			Padding:    core.Edges{Left: kit.Pt(pageCx, 4), Right: kit.Pt(pageCx, 4)},
 		},
 		Children: []core.Node{
 			ackParagraph("about-ack-devs", func() []core.Span {
@@ -542,7 +543,7 @@ func (s *settingsState) aboutPage(pageCx *core.Scope) core.Node {
 		func() string { return crychic.LicenseSPDX },
 		adwRowTrailingIcon(pageCx, core.Icon{
 			SVG:   lucide.ChevronRight(),
-			Style: core.Style{FontSize: uiPt(pageCx, 15), Color: theme.ColorTextSecondary},
+			Style: core.Style{FontSize: kit.Pt(pageCx, 15), Color: theme.ColorTextSecondary},
 		}),
 		func() { s.pushSubpage("licenses") },
 	)
@@ -562,8 +563,8 @@ func (s *settingsState) aboutPage(pageCx *core.Scope) core.Node {
 	return core.View{
 		TestID: "about-page",
 		Style: core.Style{
-			Padding:  core.Edges{Left: uiPt(pageCx, 20), Top: uiPt(pageCx, 4), Right: uiPt(pageCx, 20), Bottom: uiPt(pageCx, 20)},
-			Gap:      uiPt(pageCx, 18),
+			Padding:  core.Edges{Left: kit.Pt(pageCx, 20), Top: kit.Pt(pageCx, 4), Right: kit.Pt(pageCx, 20), Bottom: kit.Pt(pageCx, 20)},
+			Gap:      kit.Pt(pageCx, 18),
 			Overflow: core.Hidden,
 		},
 		Children: []core.Node{

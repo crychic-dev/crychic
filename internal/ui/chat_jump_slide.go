@@ -6,6 +6,8 @@ package ui
 import (
 	"github.com/nsgo-dev/nsgo/base/textview"
 	"github.com/nsgo-dev/nsgo/core"
+
+	"crychic/internal/ui/kit"
 )
 
 // chatGhostGroup holds an immutable snapshot of one departing message group
@@ -75,8 +77,8 @@ func newChatJumpSlide(cx *core.Scope) *chatJumpSlide {
 			s.ghostY.Set(0)
 			s.incomingY.Set(incomingStart)
 			cfg := core.TimingConfig{
-				Duration: motionNav,
-				Easing:   core.BezierEasing(snappyCurve),
+				Duration: kit.MotionNav,
+				Easing:   core.BezierEasing(kit.SnappyCurve),
 			}
 			cx.StartAnimation(core.Parallel(
 				core.Timing(s.ghostY, ghostEnd, cfg),
@@ -285,13 +287,13 @@ func (a *App) chatGhostMessageGroup(
 	topY core.Points,
 	highlighter textview.Highlighter,
 ) core.Node {
-	_, initPadTop := messageRowHeadSpacing(uiScale(cx), a.chatMessageGroupGapPt())
+	_, initPadTop := messageRowHeadSpacing(kit.Scale(cx), a.chatMessageGroupGapPt())
 	headBodyY := core.NewSignal(cx, initPadTop)
 	avatarTop := func() core.Points {
 		marginTop, _ := a.messageRowHeadSpacing()
-		natural := marginTop + headBodyY.Get() + uiPt(cx, messageAvatarMarginTop)
+		natural := marginTop + headBodyY.Get() + kit.Pt(cx, messageAvatarMarginTop)
 		if pinStickyAvatar {
-			return max(natural, -topY+uiPt(cx, chatAvatarStickyInset))
+			return max(natural, -topY+kit.Pt(cx, chatAvatarStickyInset))
 		}
 		return natural
 	}

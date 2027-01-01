@@ -12,6 +12,7 @@ import (
 	"crychic/internal/locales"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 func (a *App) openUserProperties(userID id.UserID) {
@@ -49,8 +50,8 @@ func (a *App) openUserProperties(userID id.UserID) {
 		loading := func() bool { return open() && target() != "" && source.Get() == "" && loadErr.Get() == "" }
 		popup := adwPopupSpec{
 			TitleFunc:        func() string { return locales.ModalUserPropsTitle(cx) },
-			Width:            uiPt(cx, 580),
-			MaxHeight:        uiPt(cx, 560),
+			Width:            kit.Pt(cx, 580),
+			MaxHeight:        kit.Pt(cx, 560),
 			MobileFullScreen: true,
 			Body: []core.Node{
 				core.Scroll{
@@ -60,17 +61,17 @@ func (a *App) openUserProperties(userID id.UserID) {
 							When: func() bool { return source.Get() != "" },
 							Then: func(cx *core.Scope) core.Node {
 								return core.View{
-									Style:    core.Style{Padding: core.Edges{Left: uiPt(cx, 16), Top: uiPt(cx, 14), Right: uiPt(cx, 16), Bottom: uiPt(cx, 16)}},
+									Style:    core.Style{Padding: core.Edges{Left: kit.Pt(cx, 16), Top: kit.Pt(cx, 14), Right: kit.Pt(cx, 16), Bottom: kit.Pt(cx, 16)}},
 									Children: []core.Node{a.jsonSourceBlock(func() string { return source.Get() })},
 								}
 							},
 							Else: func(cx *core.Scope) core.Node {
 								return core.View{
-									Style: core.Style{Padding: core.All(uiPt(cx, 32)), AlignItems: core.AlignCenter},
+									Style: core.Style{Padding: core.All(kit.Pt(cx, 32)), AlignItems: core.AlignCenter},
 									Children: []core.Node{
 										core.Text{
 											ContentFunc: func() string { return loadErr.Get() },
-											Style:       core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorDanger},
+											Style:       core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorDanger},
 										},
 									},
 								}

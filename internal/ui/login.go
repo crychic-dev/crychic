@@ -20,6 +20,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 type presetHomeserver struct {
@@ -78,7 +79,7 @@ func (entry *homeserverEntry) hasEasterEgg() bool { return entry.egg.Get() != ni
 
 func (entry *homeserverEntry) heading(cx *core.Scope) core.Node {
 	return core.View{
-		Style: core.Style{Width: core.Pct(100), Height: core.Pt(uiPt(cx, 32)), JustifyContent: core.JustifyCenter},
+		Style: core.Style{Width: core.Pct(100), Height: core.Pt(kit.Pt(cx, 32)), JustifyContent: core.JustifyCenter},
 		Children: []core.Node{
 			core.Text{
 				ContentFunc: func() string {
@@ -91,7 +92,7 @@ func (entry *homeserverEntry) heading(cx *core.Scope) core.Node {
 				AdjustsFontSizeToFit: true,
 				MinimumFontScale:     0.6,
 				Style: core.Style{
-					FontSize:   uiPt(cx, 24),
+					FontSize:   kit.Pt(cx, 24),
 					FontWeight: core.FontWeightBold,
 					Color:      theme.ColorText,
 					TextAlign:  core.TextAlignCenter,
@@ -103,7 +104,7 @@ func (entry *homeserverEntry) heading(cx *core.Scope) core.Node {
 
 func (a *App) httpLoginWarning(cx *core.Scope, target string, cancel, connect func()) core.Node {
 	return core.View{
-		Style: core.Style{Gap: uiPt(cx, 12)},
+		Style: core.Style{Gap: kit.Pt(cx, 12)},
 		Children: []core.Node{
 			a.adwStatusPageFunc(cx, lucide.LockOpen, func() string { return locales.LoginHTTPTitle(cx) }, func() string {
 				return target + "\n\n" + locales.LoginHTTPWarning(cx)
@@ -496,12 +497,12 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 			// Flat AdwHeaderBar: Back button aligned at (8, 8), theme toggle on the right
 			core.View{
 				StyleFunc: func() core.Style {
-					pad := edgesXY(uiPt(cx, headerBackInset), 0)
+					pad := kit.EdgesXY(kit.Pt(cx, headerBackInset), 0)
 					if a.verticalBar.holdsBack() {
-						pad.Left = uiPt(cx, 16)
+						pad.Left = kit.Pt(cx, 16)
 					}
 					return core.Style{
-						Height:         core.Pt(uiPt(cx, headerBarHeight)),
+						Height:         core.Pt(kit.Pt(cx, headerBarHeight)),
 						Direction:      core.Row,
 						AlignItems:     core.AlignCenter,
 						JustifyContent: core.JustifySpaceBetween,
@@ -510,7 +511,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 				},
 				Children: []core.Node{
 					core.View{
-						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 8)},
+						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8)},
 						Children: []core.Node{
 							core.Show{
 								When: func() bool { return canGoBack() && !a.verticalBar.holdsBack() },
@@ -526,14 +527,14 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 								Then: func(cx *core.Scope) core.Node {
 									return core.Text{
 										ContentFunc: func() string { return locales.LoginAddAccountTitle(cx) },
-										Style:       core.Style{FontSize: uiPt(cx, 14), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
+										Style:       core.Style{FontSize: kit.Pt(cx, 14), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
 									}
 								},
 							},
 						},
 					},
 					core.View{
-						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 4)},
+						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 4)},
 						Children: []core.Node{
 							withTestID(
 								a.adwIconButtonFunc(cx, lucide.Globe, func() string { return locales.LoginProxyAction(cx) }, nil, func() {
@@ -562,14 +563,14 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 						MinHeight:      core.Pct(100),
 						AlignItems:     core.AlignCenter,
 						JustifyContent: core.JustifyCenter,
-						Padding:        core.Edges{Left: uiPt(cx, 24), Right: uiPt(cx, 24), Bottom: uiPt(cx, 46)},
+						Padding:        core.Edges{Left: kit.Pt(cx, 24), Right: kit.Pt(cx, 24), Bottom: kit.Pt(cx, 46)},
 					},
 					Children: []core.Node{
 						core.View{
 							Style: core.Style{
 								Width:    core.Pct(100),
-								MaxWidth: core.Pt(uiPt(cx, 380)),
-								Gap:      uiPt(cx, 20),
+								MaxWidth: core.Pt(kit.Pt(cx, 380)),
+								Gap:      kit.Pt(cx, 20),
 							},
 							Children: []core.Node{
 								// Step 3: Verify device
@@ -592,8 +593,8 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 														func() string { return preset.Description(cx) },
 														core.View{
 															Style: core.Style{
-																Width:          core.Pt(uiPt(cx, 24)),
-																Height:         core.Pt(uiPt(cx, 24)),
+																Width:          core.Pt(kit.Pt(cx, 24)),
+																Height:         core.Pt(kit.Pt(cx, 24)),
 																AlignItems:     core.AlignCenter,
 																JustifyContent: core.JustifyCenter,
 															},
@@ -602,15 +603,15 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 																	When: func() bool { return checkingTarget.Get() == preset.Domain },
 																	Then: func(cx *core.Scope) core.Node {
 																		return nsui.Spinner{
-																			Size:      uiPt(cx, 16),
-																			LineWidth: uiPt(cx, 2),
+																			Size:      kit.Pt(cx, 16),
+																			LineWidth: kit.Pt(cx, 2),
 																			Tint:      func() core.Color { return a.roles().Accent },
 																		}
 																	},
 																	Else: func(cx *core.Scope) core.Node {
 																		return core.Icon{
 																			SVG:   lucide.ChevronRight(),
-																			Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorTextSubtle},
+																			Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorTextSubtle},
 																		}
 																	},
 																},
@@ -630,8 +631,8 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 													submitCustomServer,
 													core.View{
 														Style: core.Style{
-															Width:          core.Pt(uiPt(cx, 32)),
-															Height:         core.Pt(uiPt(cx, 32)),
+															Width:          core.Pt(kit.Pt(cx, 32)),
+															Height:         core.Pt(kit.Pt(cx, 32)),
 															AlignItems:     core.AlignCenter,
 															JustifyContent: core.JustifyCenter,
 														},
@@ -639,13 +640,13 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 															core.Dynamic(func(cx *core.Scope) core.Node {
 																if checkingTarget.Get() == "__custom__" {
 																	return nsui.Spinner{
-																		Size:      uiPt(cx, 16),
-																		LineWidth: uiPt(cx, 2),
+																		Size:      kit.Pt(cx, 16),
+																		LineWidth: kit.Pt(cx, 2),
 																		Tint:      func() core.Color { return a.roles().Accent },
 																	}
 																}
 																if customServer.hasEasterEgg() {
-																	return core.Icon{SVG: lucide.Music(), Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorTextSubtle}}
+																	return core.Icon{SVG: lucide.Music(), Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorTextSubtle}}
 																}
 																return a.adwIconButtonFunc(cx, lucide.ArrowRight, func() string { return locales.CommonContinue(cx) }, nil, submitCustomServer)
 															}),
@@ -654,10 +655,10 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 												))
 
 												picker := core.View{
-													Style: core.Style{Gap: uiPt(cx, 20)},
+													Style: core.Style{Gap: kit.Pt(cx, 20)},
 													Children: []core.Node{
 														core.View{
-															Style: core.Style{AlignItems: core.AlignCenter, Gap: uiPt(cx, 10)},
+															Style: core.Style{AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 10)},
 															Children: []core.Node{
 																customServer.heading(cx),
 																// Structural Matrix ID visual: @user : [ example.org ]
@@ -665,9 +666,9 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 																	Style: core.Style{
 																		Direction:    core.Row,
 																		AlignItems:   core.AlignCenter,
-																		Gap:          uiPt(cx, 2),
-																		Padding:      core.Edges{Left: uiPt(cx, 12), Right: uiPt(cx, 6), Top: uiPt(cx, 5), Bottom: uiPt(cx, 5)},
-																		CornerRadius: uiPt(cx, 999),
+																		Gap:          kit.Pt(cx, 2),
+																		Padding:      core.Edges{Left: kit.Pt(cx, 12), Right: kit.Pt(cx, 6), Top: kit.Pt(cx, 5), Bottom: kit.Pt(cx, 5)},
+																		CornerRadius: kit.Pt(cx, 999),
 																		Background:   theme.ColorCard,
 																		BorderWidth:  1,
 																		BorderColor:  theme.ColorHairline,
@@ -678,7 +679,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 																			StyleFunc: func() core.Style {
 																				return core.Style{
 																					FontFamily: a.effectiveMonoFontFamily(),
-																					FontSize:   uiPt(cx, 13),
+																					FontSize:   kit.Pt(cx, 13),
 																					Color:      a.roles().TextSubtle,
 																				}
 																			},
@@ -688,16 +689,16 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 																			StyleFunc: func() core.Style {
 																				return core.Style{
 																					FontFamily: a.effectiveMonoFontFamily(),
-																					FontSize:   uiPt(cx, 13),
+																					FontSize:   kit.Pt(cx, 13),
 																					Color:      a.roles().TextFaint,
-																					Margin:     edgesXY(uiPt(cx, 2), 0),
+																					Margin:     kit.EdgesXY(kit.Pt(cx, 2), 0),
 																				}
 																			},
 																		},
 																		core.View{
 																			Style: core.Style{
-																				Padding:      edgesXY(uiPt(cx, 9), uiPt(cx, 2)),
-																				CornerRadius: uiPt(cx, 999),
+																				Padding:      kit.EdgesXY(kit.Pt(cx, 9), kit.Pt(cx, 2)),
+																				CornerRadius: kit.Pt(cx, 999),
 																				Background:   theme.ColorActive,
 																			},
 																			Children: []core.Node{
@@ -711,7 +712,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 																					StyleFunc: func() core.Style {
 																						return core.Style{
 																							FontFamily: a.effectiveMonoFontFamily(),
-																							FontSize:   uiPt(cx, 13),
+																							FontSize:   kit.Pt(cx, 13),
 																							FontWeight: core.FontWeightSemibold,
 																							Color:      a.roles().Text,
 																						}
@@ -760,12 +761,12 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 
 													var children []core.Node
 													children = append(children, core.View{
-														Style: core.Style{AlignItems: core.AlignCenter, Gap: uiPt(cx, 6)},
+														Style: core.Style{AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 6)},
 														Children: []core.Node{
 															core.Text{
 																ContentFunc: func() string { return locales.LoginLogInTo(cx, info.ServerName) },
 																Style: core.Style{
-																	FontSize:   uiPt(cx, 24),
+																	FontSize:   kit.Pt(cx, 24),
 																	FontWeight: core.FontWeightBold,
 																	Color:      theme.ColorText,
 																},
@@ -773,7 +774,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 															core.Text{
 																Content: info.HomeserverURL,
 																Style: core.Style{
-																	FontSize: uiPt(cx, 12.5),
+																	FontSize: kit.Pt(cx, 12.5),
 																	Color:    theme.ColorTextMuted,
 																},
 															},
@@ -783,7 +784,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 													if tokenMode.Get() || info.LoginTokenOnly() {
 														children = append(children, a.loginTokenEntry(cx, loginCode, busy.Get, doTokenLogin))
 														return core.View{
-															Style:    core.Style{Gap: uiPt(cx, 18)},
+															Style:    core.Style{Gap: kit.Pt(cx, 18)},
 															Children: children,
 														}
 													}
@@ -798,7 +799,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 														// Fixed-height slot for Cancel so the buttons never shift layout
 														methods = append(methods, core.View{
 															Style: core.Style{
-																Height:         core.Pt(uiPt(cx, 34)),
+																Height:         core.Pt(kit.Pt(cx, 34)),
 																AlignItems:     core.AlignCenter,
 																JustifyContent: core.JustifyCenter,
 															},
@@ -812,7 +813,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 															},
 														})
 														children = append(children, core.View{
-															Style:    core.Style{AlignItems: core.AlignCenter, Gap: uiPt(cx, 8)},
+															Style:    core.Style{AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8)},
 															Children: methods,
 														})
 													}
@@ -822,13 +823,13 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 															Style: core.Style{
 																Direction:  core.Row,
 																AlignItems: core.AlignCenter,
-																Gap:        uiPt(cx, 12),
+																Gap:        kit.Pt(cx, 12),
 															},
 															Children: []core.Node{
 																core.View{Style: core.Style{FlexGrow: 1, Height: core.Pt(1), Background: theme.ColorHairline}},
 																core.Text{
 																	ContentFunc: func() string { return locales.CommonOr(cx) },
-																	Style:       core.Style{FontSize: uiPt(cx, 12), Color: theme.ColorTextSubtle},
+																	Style:       core.Style{FontSize: kit.Pt(cx, 12), Color: theme.ColorTextSubtle},
 																},
 																core.View{Style: core.Style{FlexGrow: 1, Height: core.Pt(1), Background: theme.ColorHairline}},
 															},
@@ -898,7 +899,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 													})
 
 													return core.View{
-														Style:    core.Style{Gap: uiPt(cx, 18)},
+														Style:    core.Style{Gap: kit.Pt(cx, 18)},
 														Children: children,
 													}
 												})
@@ -933,7 +934,7 @@ func (a *App) loginMethodButton(label, waitingLabel func() string, waiting func(
 			st := core.Style{
 				Height:         core.Pt(a.uiPt(38)),
 				MinWidth:       core.Pt(a.uiPt(240)),
-				Padding:        edgesXY(a.uiPt(22), 0),
+				Padding:        kit.EdgesXY(a.uiPt(22), 0),
 				CornerRadius:   a.uiPt(999),
 				Direction:      core.Row,
 				AlignItems:     core.AlignCenter,
@@ -953,7 +954,7 @@ func (a *App) loginMethodButton(label, waitingLabel func() string, waiting func(
 			core.Show{
 				When: waiting,
 				Then: func(cx *core.Scope) core.Node {
-					return nsui.Spinner{Size: uiPt(cx, 15), LineWidth: uiPt(cx, 2), Tint: foreground}
+					return nsui.Spinner{Size: kit.Pt(cx, 15), LineWidth: kit.Pt(cx, 2), Tint: foreground}
 				},
 			},
 			core.Text{

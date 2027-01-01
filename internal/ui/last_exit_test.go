@@ -15,6 +15,7 @@ import (
 
 	"crychic/internal/applog"
 	"crychic/internal/config"
+	"crychic/internal/ui/kit"
 )
 
 const lastExitText = "text:Crychic closed unexpectedly last time"
@@ -49,7 +50,7 @@ func TestExitReportToastStaysUnderTransientToasts(t *testing.T) {
 	app.Find(lastExitText)
 
 	app.Press("label:Close")
-	app.Advance(motionQuick + 20*time.Millisecond)
+	app.Advance(kit.MotionQuick + 20*time.Millisecond)
 	if app.Exists(lastExitText) {
 		t.Fatal("exit report toast still shown after Close")
 	}

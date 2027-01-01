@@ -9,12 +9,13 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 func TestWorkspaceKeepsConversationAcrossPaneChanges(t *testing.T) {
 	a, app, _, rid, _ := newJumpBackTestApp(t, 24, 600, 720, nil)
 	a.selectRoom(rid)
-	app.Advance(motionNav)
+	app.Advance(kit.MotionNav)
 	app.Settle()
 
 	const draft = "unsent draft"
@@ -87,13 +88,13 @@ func TestWorkspaceTabletPanes(t *testing.T) {
 				t.Fatalf("after scaling: mode = %v, pane = %v, want chat alone", a.layoutMode(), a.activePane.Get())
 			}
 			app.Press("label:Back to rooms")
-			app.Advance(motionNav)
+			app.Advance(kit.MotionNav)
 			app.Settle()
 			if a.listSelectedRoom() != "" || a.activePane.Get() != paneRooms {
 				t.Fatal("back did not clear the room selection")
 			}
 			app.Press(row)
-			app.Advance(motionNav)
+			app.Advance(kit.MotionNav)
 			app.Settle()
 			if !app.Exists(composerEditorTextbox) || a.composer.markdownUntracked() != "unsent draft" {
 				t.Fatal("reopening the room did not restore the draft")

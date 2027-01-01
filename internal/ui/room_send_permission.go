@@ -13,6 +13,7 @@ import (
 	"crychic/internal/locales"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // isRoomSendBlocked reports whether the user is in rid but below its
@@ -56,8 +57,8 @@ func (a *App) sendBlockedBanner(testID string) func(*core.Scope) core.Node {
 				FlexShrink:  core.NoShrink,
 				Direction:   core.Row,
 				AlignItems:  core.AlignCenter,
-				Gap:         uiPt(cx, 10),
-				Padding:     edgesXY(uiPt(cx, 16), uiPt(cx, 12)),
+				Gap:         kit.Pt(cx, 10),
+				Padding:     kit.EdgesXY(kit.Pt(cx, 16), kit.Pt(cx, 12)),
 				Background:  theme.ColorFill,
 				Borders:     core.Edges{Top: 1},
 				BorderColor: theme.ColorHairline,
@@ -65,11 +66,11 @@ func (a *App) sendBlockedBanner(testID string) func(*core.Scope) core.Node {
 			Children: []core.Node{
 				core.Icon{
 					SVG:   lucide.MessageSquareOff(),
-					Style: core.Style{FontSize: uiPt(cx, 16), FlexShrink: core.NoShrink, Color: theme.ColorTextSecondary},
+					Style: core.Style{FontSize: kit.Pt(cx, 16), FlexShrink: core.NoShrink, Color: theme.ColorTextSecondary},
 				},
 				core.Text{
 					ContentFunc: func() string { return locales.ChatSendNotPermitted(cx) },
-					Style:       core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontSize: uiPt(cx, 13.5), Color: theme.ColorText},
+					Style:       core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontSize: kit.Pt(cx, 13.5), Color: theme.ColorText},
 				},
 			},
 		}

@@ -25,6 +25,7 @@ import (
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 // Profile media can open above a message viewer. Each dialog owns its
@@ -331,9 +332,9 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 		enteredOSFullScreen bool
 		sawOSFullScreen     bool
 	)
-	retarget := newScopeTimer(cx)
+	retarget := kit.NewScopeTimer(cx)
 	fullscreenMotion := motionSurfaceLayoutAnim()
-	fullscreenMotion.Update.Response = motionNav
+	fullscreenMotion.Update.Response = kit.MotionNav
 	fullscreenMotion.Update.DampingRatio = 1
 	captionHighlighter := highlight.New(cx)
 	var (
@@ -826,7 +827,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 	}
 	chrome := newLightboxChrome(cx, navigate)
 	visible := func(zone lightboxZone) bool {
-		if shown := videoCtrl.controlsVisible.Get(); shown != nil && touchInput(cx) {
+		if shown := videoCtrl.controlsVisible.Get(); shown != nil && kit.TouchInput(cx) {
 			return shown.Get()
 		}
 		return chrome.visible(zone)
@@ -845,30 +846,30 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 					Role:      core.RoleButton,
 					LabelFunc: title,
 					Tooltip:   a.tooltipFunc(title),
-					HitSlop:   core.All(uiPt(cx, 6)),
+					HitSlop:   core.All(kit.Pt(cx, 6)),
 					InertFunc: hidden,
 					OnPress:   func(core.PressEvent) { navigate(forward) },
 					StyleFunc: func() core.Style {
 						style := core.Style{
 							Position:       core.Absolute,
 							Top:            core.Pct(50),
-							Transform:      core.Transform{TranslateY: uiPt(cx, -18)},
+							Transform:      core.Transform{TranslateY: kit.Pt(cx, -18)},
 							ZIndex:         10,
-							Width:          core.Pt(uiPt(cx, 36)),
-							Height:         core.Pt(uiPt(cx, 36)),
-							CornerRadius:   uiPt(cx, 999),
+							Width:          core.Pt(kit.Pt(cx, 36)),
+							Height:         core.Pt(kit.Pt(cx, 36)),
+							CornerRadius:   kit.Pt(cx, 999),
 							Background:     core.RGBA(0x000000, 0.38),
 							Color:          core.RGB(0xffffff),
 							Cursor:         core.CursorPointer,
 							AlignItems:     core.AlignCenter,
 							JustifyContent: core.JustifyCenter,
 							Hover:          &core.Style{Background: core.RGBA(0x000000, 0.62)},
-							Transition:     motionTransitionBgOpacity(),
+							Transition:     kit.TransitionBgOpacity(),
 						}
 						if forward {
-							style.Right = core.Pt(uiPt(cx, 12))
+							style.Right = core.Pt(kit.Pt(cx, 12))
 						} else {
-							style.Left = core.Pt(uiPt(cx, 12))
+							style.Left = core.Pt(kit.Pt(cx, 12))
 						}
 						if hidden() {
 							style.Opacity = core.Alpha(0)
@@ -878,7 +879,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 						}
 						return style
 					},
-					Children: []core.Node{core.Icon{Symbol: &core.Symbol{Name: symbol}, SVGFunc: icon, Style: core.Style{FontSize: uiPt(cx, 18)}}},
+					Children: []core.Node{core.Icon{Symbol: &core.Symbol{Name: symbol}, SVGFunc: icon, Style: core.Style{FontSize: kit.Pt(cx, 18)}}},
 				}
 			},
 		}
@@ -908,15 +909,15 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 				When: busy,
 				Then: func(*core.Scope) core.Node {
 					return nsui.Spinner{
-						Size:      uiPt(cx, 15),
-						LineWidth: uiPt(cx, 2),
+						Size:      kit.Pt(cx, 15),
+						LineWidth: kit.Pt(cx, 2),
 						Tint:      func() core.Color { return a.roles().Accent },
 					}
 				},
 				Else: func(*core.Scope) core.Node {
 					return core.Icon{
 						SVG:   icon,
-						Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorTextSecondary},
+						Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorTextSecondary},
 					}
 				},
 			}},
@@ -957,7 +958,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 			}
 			return locales.ModalImageTitle(cx)
 		},
-		SizeFunc:         func(win core.Size) (core.Points, core.Points) { return lightboxSize(uiScale(cx), win) },
+		SizeFunc:         func(win core.Size) (core.Points, core.Points) { return lightboxSize(kit.Scale(cx), win) },
 		FullScreen:       fullscreen.Get,
 		MobileFullScreen: true,
 		Zoom:             zoom.shell,
@@ -989,9 +990,9 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 							Tooltip:   a.tooltipFunc(func() string { return locales.ModalResetZoom(cx) }),
 							OnPress:   func(core.PressEvent) { viewport.resetZoom(true) },
 							Style: core.Style{
-								Height:         core.Pt(uiPt(cx, 28)),
-								Padding:        edgesXY(uiPt(cx, 8), 0),
-								CornerRadius:   uiPt(cx, 7),
+								Height:         core.Pt(kit.Pt(cx, 28)),
+								Padding:        kit.EdgesXY(kit.Pt(cx, 8), 0),
+								CornerRadius:   kit.Pt(cx, 7),
 								AlignItems:     core.AlignCenter,
 								JustifyContent: core.JustifyCenter,
 								Hover:          &core.Style{Background: theme.ColorHover},
@@ -1000,7 +1001,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 								core.Text{
 									ContentFunc: viewport.zoomLabel,
 									Style: core.Style{
-										FontSize:   uiPt(cx, 12),
+										FontSize:   kit.Pt(cx, 12),
 										FontWeight: core.FontWeightMedium,
 										Color:      theme.ColorTextSecondary,
 									},
@@ -1021,8 +1022,8 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 						When: isMediaLoading,
 						Then: func(cx *core.Scope) core.Node {
 							return adwRowTrailingIcon(cx, nsui.Spinner{
-								Size:      uiPt(cx, 15),
-								LineWidth: uiPt(cx, 2),
+								Size:      kit.Pt(cx, 15),
+								LineWidth: kit.Pt(cx, 2),
 								Tint:      func() core.Color { return a.roles().Accent },
 							})
 						},
@@ -1073,8 +1074,8 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 											dl, _ := dlState()
 											return dl.Total <= 0
 										},
-										Size:      uiPt(cx, 17),
-										LineWidth: uiPt(cx, 2.2),
+										Size:      kit.Pt(cx, 17),
+										LineWidth: kit.Pt(cx, 2.2),
 										Tint:      func() core.Color { return a.roles().Accent },
 									}
 								},
@@ -1091,7 +1092,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 											if canReveal() {
 												c = theme.ColorSuccess
 											}
-											return core.Style{FontSize: uiPt(cx, 16), Color: c}
+											return core.Style{FontSize: kit.Pt(cx, 16), Color: c}
 										},
 									}
 								},
@@ -1205,8 +1206,8 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 								Style: core.Style{
 									Direction:  core.Row,
 									AlignItems: core.AlignCenter,
-									Gap:        uiPt(cx, 6),
-									Margin:     core.Edges{Left: uiPt(cx, 6)},
+									Gap:        kit.Pt(cx, 6),
+									Margin:     core.Edges{Left: kit.Pt(cx, 6)},
 								},
 								Children: []core.Node{
 									a.adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, viewport.cancelCrop),
@@ -1219,8 +1220,8 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 								Style: core.Style{
 									Direction:  core.Row,
 									AlignItems: core.AlignCenter,
-									Gap:        uiPt(cx, 6),
-									Margin:     core.Edges{Left: uiPt(cx, 6)},
+									Gap:        kit.Pt(cx, 6),
+									Margin:     core.Edges{Left: kit.Pt(cx, 6)},
 								},
 								Children: []core.Node{
 									a.adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, viewport.resetEditor),
@@ -1287,7 +1288,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 										}
 									}
 									stage.OnPan = chrome.onPan
-									stage.PanActivation = core.PanActivation{ActiveOffsetX: uiPt(cx, defaultSwipePanActiveX), FailOffsetY: uiPt(cx, defaultSwipePanFailY)}
+									stage.PanActivation = core.PanActivation{ActiveOffsetX: kit.Pt(cx, defaultSwipePanActiveX), FailOffsetY: kit.Pt(cx, defaultSwipePanFailY)}
 									return stage
 								},
 								Else: func(cx *core.Scope) core.Node {
@@ -1322,7 +1323,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 															When: func() bool { return current.Get().err != nil },
 															Then: func(cx *core.Scope) core.Node {
 																return core.View{
-																	Style: core.Style{AlignItems: core.AlignCenter, Gap: uiPt(cx, 12), Padding: core.All(uiPt(cx, 24))},
+																	Style: core.Style{AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 12), Padding: core.All(kit.Pt(cx, 24))},
 																	Children: []core.Node{
 																		a.adwStatusPageFunc(cx, lucide.ImageOff, func() string { return locales.ModalImageFailed(cx) }, func() string {
 																			return format.MatrixError(locales.For(cx), current.Get().err)
@@ -1332,7 +1333,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 																}
 															},
 															Else: func(*core.Scope) core.Node {
-																return a.mediaProgressRing(origProgress.Get, uiPt(cx, 28), uiPt(cx, 2.5), func() core.Color { return a.roles().Accent })
+																return a.mediaProgressRing(origProgress.Get, kit.Pt(cx, 28), kit.Pt(cx, 2.5), func() core.Color { return a.roles().Accent })
 															},
 														}
 													},
@@ -1351,9 +1352,9 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 													TestID: "lightbox-original-progress",
 													Style: core.Style{
 														Position:       core.Absolute,
-														Width:          core.Pt(uiPt(cx, 44)),
-														Height:         core.Pt(uiPt(cx, 44)),
-														CornerRadius:   uiPt(cx, 999),
+														Width:          core.Pt(kit.Pt(cx, 44)),
+														Height:         core.Pt(kit.Pt(cx, 44)),
+														CornerRadius:   kit.Pt(cx, 999),
 														Background:     theme.ColorPopover,
 														BorderWidth:    1,
 														BorderColor:    theme.ColorBorder,
@@ -1362,7 +1363,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 														PointerEvents:  core.PointerEventsNone,
 													},
 													Children: []core.Node{
-														a.mediaProgressRing(origProgress.Get, uiPt(cx, 24), uiPt(cx, 2.5), func() core.Color { return a.roles().Accent }),
+														a.mediaProgressRing(origProgress.Get, kit.Pt(cx, 24), kit.Pt(cx, 2.5), func() core.Color { return a.roles().Accent }),
 													},
 												}
 											},
@@ -1505,8 +1506,8 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 								FlexShrink:  core.NoShrink,
 								Direction:   core.Row,
 								AlignItems:  align,
-								Gap:         uiPt(cx, 12),
-								Padding:     edgesXY(uiPt(cx, 16), uiPt(cx, 10)),
+								Gap:         kit.Pt(cx, 12),
+								Padding:     kit.EdgesXY(kit.Pt(cx, 16), kit.Pt(cx, 10)),
 								Background:  theme.ColorSidebar,
 								Borders:     core.Edges{Top: 1},
 								BorderColor: theme.ColorHairline,
@@ -1516,7 +1517,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 							core.View{
 								OnPress: func(core.PressEvent) { openSenderDetails() },
 								Style: core.Style{
-									CornerRadius: uiPt(cx, 999),
+									CornerRadius: kit.Pt(cx, 999),
 									Cursor:       core.CursorPointer,
 									FlexShrink:   core.NoShrink,
 									Hover:        &core.Style{Opacity: core.Alpha(0.88)},
@@ -1542,18 +1543,18 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 											}
 											return 0
 										},
-										uiPt(cx, 36), uiPt(cx, 999), uiPt(cx, 14),
+										kit.Pt(cx, 36), kit.Pt(cx, 999), kit.Pt(cx, 14),
 									),
 								},
 							},
 							core.View{
-								Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: uiPt(cx, 2)},
+								Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: kit.Pt(cx, 2)},
 								Children: []core.Node{
 									core.View{
 										Style: core.Style{
 											Direction:  core.Row,
 											AlignItems: core.AlignCenter,
-											Gap:        uiPt(cx, 8),
+											Gap:        kit.Pt(cx, 8),
 											MinWidth:   core.Pt(0),
 										},
 										Children: []core.Node{
@@ -1570,7 +1571,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 												Style: core.Style{
 													FlexShrink:   core.Shrink(1),
 													MinWidth:     core.Pt(0),
-													CornerRadius: uiPt(cx, 4),
+													CornerRadius: kit.Pt(cx, 4),
 													Cursor:       core.CursorPointer,
 													Hover:        &core.Style{Opacity: core.Alpha(0.82)},
 												},
@@ -1590,7 +1591,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 																idx = t.SenderColorIdx
 															}
 															return core.Style{
-																FontSize:   a.chatTextPt(uiPt(cx, 14)),
+																FontSize:   a.chatTextPt(kit.Pt(cx, 14)),
 																FontWeight: core.FontWeightBold,
 																Color:      a.roles().IdentityColor(idx),
 															}
@@ -1608,7 +1609,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 												MaxLines: 1,
 												StyleFunc: func() core.Style {
 													return core.Style{
-														FontSize:   a.chatTextPt(uiPt(cx, 11.5)),
+														FontSize:   a.chatTextPt(kit.Pt(cx, 11.5)),
 														Color:      theme.ColorTextSubtle,
 														AutoMargin: core.SideLeft,
 														FlexShrink: core.NoShrink,
@@ -1621,7 +1622,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 										When: hasCaption,
 										Then: func(capCx *core.Scope) core.Node {
 											return core.Scroll{
-												Style: core.Style{MaxHeight: core.Pt(uiPt(capCx, 88))},
+												Style: core.Style{MaxHeight: core.Pt(kit.Pt(capCx, 88))},
 												Children: []core.Node{
 													a.richTextView(capCx, richTextViewOptions{
 														TestID: "lightbox-caption",
@@ -1693,7 +1694,7 @@ func (a *App) lightboxFullscreenControls(shown func() bool, exitFullscreen, clos
 				Right:         core.Pt(a.uiPt(12)),
 				ZIndex:        20,
 				PointerEvents: core.PointerEventsBoxNone,
-				Transition:    motionTransitionMedia(core.TransitionOpacity | core.TransitionTransform),
+				Transition:    kit.TransitionMedia(core.TransitionOpacity | core.TransitionTransform),
 			}
 			if !shown() {
 				st.Opacity = core.Alpha(0)
@@ -1706,28 +1707,28 @@ func (a *App) lightboxFullscreenControls(shown func() bool, exitFullscreen, clos
 			return st
 		},
 		Children: []core.Node{
-			retainedPresence(shown, motionQuick, func(cx *core.Scope) core.Node {
+			retainedPresence(shown, kit.MotionQuick, func(cx *core.Scope) core.Node {
 				button := func(symbol string, icon func() *core.SVG, label func() string, press func()) core.View {
 					v := a.adwIconButton(cx, core.Icon{Symbol: &core.Symbol{Name: symbol}, SVGFunc: icon}, label, nil, press)
 					v.Style.Color = theme.ColorText
-					v.Style.FontSize = uiPt(cx, 15)
+					v.Style.FontSize = kit.Pt(cx, 15)
 					v.Style.Active = &core.Style{Background: theme.ColorActive}
-					v.Style.Transition = motionTransitionBg()
+					v.Style.Transition = kit.TransitionBg()
 					return v
 				}
 				exit := button("arrow.down.right.and.arrow.up.left", lucide.Minimize2, func() string { return locales.ModalExitFullscreen(cx) }, exitFullscreen)
 				exit.TestID = "lightbox-exit-fullscreen"
-				exit.HitSlop = rowTouchHitSlop(cx, adwIconButtonSize, adwControlGap)
+				exit.HitSlop = kit.RowTouchHitSlop(cx, adwIconButtonSize, adwControlGap)
 				dismiss := button("xmark", lucide.X, func() string { return locales.CommonClose(cx) }, closeLightbox)
-				dismiss.HitSlop = touchHitSlop(cx, adwIconButtonSize)
+				dismiss.HitSlop = kit.TouchHitSlop(cx, adwIconButtonSize)
 				return core.View{
 					TestID: "lightbox-fullscreen-bar",
 					StyleFunc: func() core.Style {
-						bar := a.mediaOverlaySurfaceStyle(uiPt(cx, 12))
+						bar := a.mediaOverlaySurfaceStyle(kit.Pt(cx, 12))
 						bar.Direction = core.Row
 						bar.AlignItems = core.AlignCenter
-						bar.Gap = uiPt(cx, adwControlGap)
-						bar.Padding = core.All(uiPt(cx, 4))
+						bar.Gap = kit.Pt(cx, adwControlGap)
+						bar.Padding = core.All(kit.Pt(cx, 4))
 						return a.floatingToolbarStyle(cx, bar)
 					},
 					Children: []core.Node{exit, dismiss},
@@ -1767,10 +1768,10 @@ func withLightboxDialogRef(node core.Node, ref *core.Ref, closing func() bool) c
 // lightboxSize computes a responsive lightbox size that stays comfortably
 // bounded on compact/half-screen windows while scaling up on large desktops.
 func lightboxSize(factor float32, win core.Size) (core.Points, core.Points) {
-	maxW := max(scalePt(core.Points(240), factor), win.Width-scalePt(48, factor))
-	maxH := max(scalePt(core.Points(200), factor), win.Height-scalePt(48, factor))
-	w := min(scalePt(core.Points(1200), factor), min(maxW, max(scalePt(core.Points(760), factor), win.Width*0.72)))
-	h := min(scalePt(core.Points(900), factor), min(maxH, max(scalePt(core.Points(560), factor), win.Height*0.80)))
+	maxW := max(kit.ScalePt(core.Points(240), factor), win.Width-kit.ScalePt(48, factor))
+	maxH := max(kit.ScalePt(core.Points(200), factor), win.Height-kit.ScalePt(48, factor))
+	w := min(kit.ScalePt(core.Points(1200), factor), min(maxW, max(kit.ScalePt(core.Points(760), factor), win.Width*0.72)))
+	h := min(kit.ScalePt(core.Points(900), factor), min(maxH, max(kit.ScalePt(core.Points(560), factor), win.Height*0.80)))
 	return w, h
 }
 

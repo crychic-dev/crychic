@@ -9,6 +9,8 @@ import (
 
 	"github.com/nsgo-dev/nsgo/core"
 	"maunium.net/go/mautrix/id"
+
+	"crychic/internal/ui/kit"
 )
 
 type selectionTouchState struct {
@@ -39,7 +41,7 @@ type messageSelection struct {
 	drag DragSelectController[id.EventID]
 
 	touch         selectionTouchState
-	holdTimer     *scopeTimer
+	holdTimer     *kit.ScopeTimer
 	textTouchID   int
 	hasTextTouch  bool
 	activeTextRef *core.Ref

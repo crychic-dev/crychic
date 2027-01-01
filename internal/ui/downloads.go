@@ -28,6 +28,7 @@ import (
 
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 type downloadStatus uint8
@@ -839,8 +840,8 @@ func (a *App) downloadsDialog(cx *core.Scope, onClosed func()) core.Node {
 			a.downloadsOpen.Set(open)
 		},
 		TitleFunc:        func() string { return locales.DlTitle(cx) },
-		Width:            uiPt(cx, 420),
-		Height:           uiPt(cx, 460),
+		Width:            kit.Pt(cx, 420),
+		Height:           kit.Pt(cx, 460),
 		MobileFullScreen: true,
 		HeaderExtra: []core.Node{
 			core.Show{
@@ -866,7 +867,7 @@ func (a *App) downloadsListBody(cx *core.Scope) core.Node {
 				Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0)},
 				Children: []core.Node{
 					core.View{
-						Style: core.Style{Padding: core.All(uiPt(cx, 12)), Gap: uiPt(cx, 8)},
+						Style: core.Style{Padding: core.All(kit.Pt(cx, 12)), Gap: kit.Pt(cx, 8)},
 						Children: []core.Node{
 							core.Show{When: a.updateListed, Then: a.updateRow},
 							core.Each(a.transferKeys, func(key string) string { return key }, func(cx *core.Scope, key func() string, _ func() int) core.Node {
@@ -933,18 +934,18 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 		Style: core.Style{
 			Direction:    core.Row,
 			AlignItems:   core.AlignCenter,
-			Gap:          uiPt(cx, 10),
-			Padding:      edgesXY(uiPt(cx, 12), uiPt(cx, 10)),
-			CornerRadius: uiPt(cx, 10),
+			Gap:          kit.Pt(cx, 10),
+			Padding:      kit.EdgesXY(kit.Pt(cx, 12), kit.Pt(cx, 10)),
+			CornerRadius: kit.Pt(cx, 10),
 			Background:   theme.ColorCard,
 		},
 		Children: []core.Node{
 			// File icon
 			core.View{
 				Style: core.Style{
-					Width:          core.Pt(uiPt(cx, 34)),
-					Height:         core.Pt(uiPt(cx, 34)),
-					CornerRadius:   uiPt(cx, 8),
+					Width:          core.Pt(kit.Pt(cx, 34)),
+					Height:         core.Pt(kit.Pt(cx, 34)),
+					CornerRadius:   kit.Pt(cx, 8),
 					Background:     theme.ColorHover,
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
@@ -952,19 +953,19 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 				Children: []core.Node{
 					core.Icon{
 						SVG:   lucide.FileText(),
-						Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorTextSecondary},
+						Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorTextSecondary},
 					},
 				},
 			},
 			// Filename + "From/To <room icon> <room name>" + live progress / status
 			core.View{
-				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: uiPt(cx, 3)},
+				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: kit.Pt(cx, 3)},
 				Children: []core.Node{
 					core.Text{
 						ContentFunc: func() string { return item().Filename },
 						MaxLines:    1,
 						Style: core.Style{
-							FontSize:   uiPt(cx, 13.5),
+							FontSize:   kit.Pt(cx, 13.5),
 							FontWeight: core.FontWeightSemibold,
 							Color:      theme.ColorText,
 						},
@@ -983,7 +984,7 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 								Style: core.Style{
 									Direction:  core.Row,
 									AlignItems: core.AlignCenter,
-									Gap:        uiPt(cx, 5),
+									Gap:        kit.Pt(cx, 5),
 								},
 								Children: []core.Node{
 									core.Text{
@@ -993,14 +994,14 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 											}
 											return locales.DlFrom(cx)
 										},
-										Style: core.Style{FontSize: uiPt(cx, 11.5), Color: theme.ColorTextSubtle},
+										Style: core.Style{FontSize: kit.Pt(cx, 11.5), Color: theme.ColorTextSubtle},
 									},
 									a.adwAvatar(
 										cx,
 										func() id.ContentURIString { return item().RoomAvatarMXC },
 										func() string { return item().RoomAbbr },
 										func() int { return item().RoomColorIdx },
-										uiPt(cx, 15), uiPt(cx, 999), uiPt(cx, 8.5),
+										kit.Pt(cx, 15), kit.Pt(cx, 999), kit.Pt(cx, 8.5),
 									),
 									core.Text{
 										ContentFunc: func() string { return item().RoomName },
@@ -1008,7 +1009,7 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 										Style: core.Style{
 											FlexGrow:   1,
 											MinWidth:   core.Pt(0),
-											FontSize:   uiPt(cx, 11.5),
+											FontSize:   kit.Pt(cx, 11.5),
 											FontWeight: core.FontWeightMedium,
 											Color:      theme.ColorTextSecondary,
 										},
@@ -1026,7 +1027,7 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 							if item().Status == downloadFailed {
 								c = p.Danger
 							}
-							return core.Style{FontSize: uiPt(cx, 11.5), Color: c}
+							return core.Style{FontSize: kit.Pt(cx, 11.5), Color: c}
 						},
 					},
 				},
@@ -1035,13 +1036,13 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 			// Resume and Cancel while paused, Retry once stopped, and Open +
 			// Show in folder when done
 			core.View{
-				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 2)},
+				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 2)},
 				Children: []core.Node{
 					core.Show{
 						When: func() bool { return item().Status == downloadActive },
 						Then: func(cx *core.Scope) core.Node {
 							return core.View{
-								Style: core.Style{Width: core.Pt(uiPt(cx, 28)), Height: core.Pt(uiPt(cx, 28)), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
+								Style: core.Style{Width: core.Pt(kit.Pt(cx, 28)), Height: core.Pt(kit.Pt(cx, 28)), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 								Children: []core.Node{
 									nsui.ProgressRing{
 										Value: func() float32 {
@@ -1052,8 +1053,8 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 											return it.progressPct()
 										},
 										Indeterminate: func() bool { return item().ringIndeterminate() },
-										Size:          uiPt(cx, 20),
-										LineWidth:     uiPt(cx, 2.2),
+										Size:          kit.Pt(cx, 20),
+										LineWidth:     kit.Pt(cx, 2.2),
 										Tint:          func() core.Color { return a.roles().Accent },
 									},
 								},

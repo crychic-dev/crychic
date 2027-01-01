@@ -9,6 +9,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 // recoveryAction is the open recovery dialog: a new recovery key for the
@@ -70,7 +71,7 @@ func (a *App) openRecoveryDialog(action recoveryAction) {
 			return a.recoverySetupPanel(cx, recoverySetupSpec{
 				Intro:       intro,
 				NewPlan:     newPlan,
-				HeadingSize: uiPt(cx, 18),
+				HeadingSize: kit.Pt(cx, 18),
 				ErrMsg:      errMsg,
 				Busy:        busy,
 				CancelLabel: func() string { return locales.CommonCancel(cx) },
@@ -108,10 +109,10 @@ func (a *App) openRecoveryDialog(action recoveryAction) {
 				}
 				return ""
 			},
-			Width: uiPt(cx, 440),
+			Width: kit.Pt(cx, 440),
 			Body: []core.Node{
 				core.View{
-					Style: core.Style{Padding: core.Edges{Left: uiPt(cx, 20), Right: uiPt(cx, 20), Top: uiPt(cx, 16), Bottom: uiPt(cx, 20)}, Gap: uiPt(cx, 12)},
+					Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 20), Right: kit.Pt(cx, 20), Top: kit.Pt(cx, 16), Bottom: kit.Pt(cx, 20)}, Gap: kit.Pt(cx, 12)},
 					Children: []core.Node{
 						// The panel is built once per opening. It reads the account
 						// untracked, so finishing the change does not rebuild it.

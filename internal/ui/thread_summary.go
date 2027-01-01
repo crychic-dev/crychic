@@ -10,6 +10,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 // threadSummaryRow shows a thread root's reply count and latest reply under
@@ -39,10 +40,10 @@ func (a *App) threadSummaryRow(cx *core.Scope, threadAt func() *state.ThreadSumm
 						Hover:         &core.Style{Background: p.Hover},
 						Direction:     core.Row,
 						AlignItems:    core.AlignCenter,
-						Gap:           uiPt(cx, 8),
-						Margin:        core.Edges{Top: uiPt(cx, 5)},
-						Padding:       edgesXY(uiPt(cx, 8), uiPt(cx, 6)),
-						CornerRadius:  uiPt(cx, 8),
+						Gap:           kit.Pt(cx, 8),
+						Margin:        core.Edges{Top: kit.Pt(cx, 5)},
+						Padding:       kit.EdgesXY(kit.Pt(cx, 8), kit.Pt(cx, 6)),
+						CornerRadius:  kit.Pt(cx, 8),
 						MinWidth:      core.Pt(0),
 						MaxWidth:      core.Pct(100),
 						Background:    p.Fill,
@@ -54,7 +55,7 @@ func (a *App) threadSummaryRow(cx *core.Scope, threadAt func() *state.ThreadSumm
 						func() id.ContentURIString { return latest().SenderAvatarMXC },
 						func() string { return latest().SenderAbbr },
 						func() int { return latest().ColorIndex },
-						uiPt(cx, 20), uiPt(cx, 999), uiPt(cx, 10)),
+						kit.Pt(cx, 20), kit.Pt(cx, 999), kit.Pt(cx, 10)),
 					core.Show{
 						When: func() bool { return unreadAt().Messages > 0 },
 						Then: func(*core.Scope) core.Node { return a.threadUnreadDot(unreadAt) },
@@ -65,7 +66,7 @@ func (a *App) threadSummaryRow(cx *core.Scope, threadAt func() *state.ThreadSumm
 						StyleFunc: func() core.Style {
 							return core.Style{
 								FlexShrink: core.NoShrink,
-								FontSize:   a.chatTextPt(uiPt(cx, 12.5)),
+								FontSize:   a.chatTextPt(kit.Pt(cx, 12.5)),
 								FontWeight: core.FontWeightSemibold,
 								Color:      a.roles().Text,
 							}
@@ -80,8 +81,8 @@ func (a *App) threadSummaryRow(cx *core.Scope, threadAt func() *state.ThreadSumm
 						StyleFunc: func() core.Style {
 							return core.Style{
 								FlexShrink: core.NoShrink,
-								MaxWidth:   core.Pt(uiPt(cx, 160)),
-								FontSize:   a.chatTextPt(uiPt(cx, 12.5)),
+								MaxWidth:   core.Pt(kit.Pt(cx, 160)),
+								FontSize:   a.chatTextPt(kit.Pt(cx, 12.5)),
 								Color:      a.roles().TextSecondary,
 							}
 						},
@@ -96,7 +97,7 @@ func (a *App) threadSummaryRow(cx *core.Scope, threadAt func() *state.ThreadSumm
 							return core.Style{
 								FlexGrow: 1,
 								MinWidth: core.Pt(0),
-								FontSize: a.chatTextPt(uiPt(cx, 12.5)),
+								FontSize: a.chatTextPt(kit.Pt(cx, 12.5)),
 								Color:    a.roles().TextMuted,
 							}
 						},
@@ -113,7 +114,7 @@ func (a *App) threadSummaryRow(cx *core.Scope, threadAt func() *state.ThreadSumm
 						StyleFunc: func() core.Style {
 							return core.Style{
 								FlexShrink: core.NoShrink,
-								FontSize:   a.chatTextPt(uiPt(cx, 11.5)),
+								FontSize:   a.chatTextPt(kit.Pt(cx, 11.5)),
 								Color:      a.roles().TextMuted,
 							}
 						},

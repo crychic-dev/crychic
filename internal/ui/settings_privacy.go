@@ -9,6 +9,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
+	"crychic/internal/ui/kit"
 )
 
 func (s *settingsState) privacyPage(pageCx *core.Scope) core.Node {
@@ -30,7 +31,7 @@ func (s *settingsState) privacyPage(pageCx *core.Scope) core.Node {
 		},
 	}
 	return core.View{
-		Style: core.Style{Padding: core.Edges{Left: uiPt(pageCx, 20), Top: uiPt(pageCx, 4), Right: uiPt(pageCx, 20), Bottom: uiPt(pageCx, 20)}, Gap: uiPt(pageCx, 18)},
+		Style: core.Style{Padding: core.Edges{Left: kit.Pt(pageCx, 20), Top: kit.Pt(pageCx, 4), Right: kit.Pt(pageCx, 20), Bottom: kit.Pt(pageCx, 20)}, Gap: kit.Pt(pageCx, 18)},
 		Children: []core.Node{
 			core.Show{
 				When: func() bool { return !s.app.isGuestAccount() },
@@ -117,7 +118,7 @@ func (s *settingsState) privacyPage(pageCx *core.Scope) core.Node {
 					Children: []core.Node{
 						s.app.lockable(pageCx, "direct_calls.policy", nil, activeToggleLabel(directCallOptions),
 							core.View{
-								Style:    core.Style{Padding: edgesXY(uiPt(pageCx, 14), uiPt(pageCx, 12))},
+								Style:    core.Style{Padding: kit.EdgesXY(kit.Pt(pageCx, 14), kit.Pt(pageCx, 12))},
 								Children: []core.Node{s.app.adwToggleGroup(pageCx, directCallOptions...)},
 							},
 						),
@@ -167,14 +168,14 @@ func (s *settingsState) privacyPage(pageCx *core.Scope) core.Node {
 						Style: core.Style{
 							Direction:  core.Row,
 							AlignItems: core.AlignCenter,
-							Gap:        uiPt(pageCx, 8),
+							Gap:        kit.Pt(pageCx, 8),
 							FlexShrink: core.NoShrink,
 						},
 						Children: []core.Node{
 							core.View{
 								Style: core.Style{
-									Width:          core.Pt(uiPt(pageCx, 16)),
-									Height:         core.Pt(uiPt(pageCx, 16)),
+									Width:          core.Pt(kit.Pt(pageCx, 16)),
+									Height:         core.Pt(kit.Pt(pageCx, 16)),
 									AlignItems:     core.AlignCenter,
 									JustifyContent: core.JustifyCenter,
 									FlexShrink:     core.NoShrink,
@@ -183,7 +184,7 @@ func (s *settingsState) privacyPage(pageCx *core.Scope) core.Node {
 									core.Show{
 										When: s.savingBlockInvites.Get,
 										Then: func(pageCx *core.Scope) core.Node {
-											return nsui.Spinner{Size: uiPt(pageCx, 14), LineWidth: uiPt(pageCx, 2), Tint: func() core.Color { return s.app.roles().Accent }}
+											return nsui.Spinner{Size: kit.Pt(pageCx, 14), LineWidth: kit.Pt(pageCx, 2), Tint: func() core.Color { return s.app.roles().Accent }}
 										},
 									},
 								},

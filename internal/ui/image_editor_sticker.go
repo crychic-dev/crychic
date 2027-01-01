@@ -16,6 +16,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix/media"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 func (a *App) pickImageSticker(editor *core.Signal[imageEditor], room id.RoomID) {
@@ -53,7 +54,7 @@ func (a *App) pickImageSticker(editor *core.Signal[imageEditor], room id.RoomID)
 		picker := a.newEmojiPickerState(cx, emojiPickerOptions{RoomID: roomID, AllowStickers: true, OnSelectSticker: pick})
 		return adwPopupSpec{
 			TitleFunc: func() string { return locales.PickerTabSticker(cx) },
-			Width:     uiPt(cx, emojiPickerDefaultW), Height: uiPt(cx, emojiPickerDefaultH),
+			Width:     kit.Pt(cx, emojiPickerDefaultW), Height: kit.Pt(cx, emojiPickerDefaultH),
 			OnOpenChange: func(open bool, _ base.Reason) {
 				if !open {
 					op.Cancel()

@@ -17,6 +17,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/matrix"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 func TestChatViewSyncSkipsUnchangedThreadsRev(t *testing.T) {
@@ -782,7 +783,7 @@ func TestChatUnreadDividerStaysPutWhenPreviewArrives(t *testing.T) {
 		s.ReadPositions[rid] = state.ReadPosition{EventID: msgs[59].EventID, Timestamp: msgs[59].Timestamp}
 	})
 	a.selectRoom(rid)
-	app.Advance(motionNav)
+	app.Advance(kit.MotionNav)
 	before := app.Find("text:Last read").WindowFrame().Origin.Y
 	addPreview := func(index int) {
 		t.Helper()

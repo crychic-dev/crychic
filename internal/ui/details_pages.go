@@ -8,6 +8,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 
 	"crychic/internal/locales"
+	"crychic/internal/ui/kit"
 )
 
 // detailsPage names a page of the room details dialog.
@@ -135,7 +136,7 @@ func (a *App) detailsNavPage(cx *core.Scope, page detailsPage, isSpace bool, con
 // detailsPageContent lays out the groups of one details page.
 func detailsPageContent(cx *core.Scope, sections []core.Node, top core.Points) core.Node {
 	return core.View{
-		Style:    core.Style{Padding: core.Edges{Left: uiPt(cx, 16), Top: top, Right: uiPt(cx, 16), Bottom: uiPt(cx, 16)}, Gap: uiPt(cx, 16)},
+		Style:    core.Style{Padding: core.Edges{Left: kit.Pt(cx, 16), Top: top, Right: kit.Pt(cx, 16), Bottom: kit.Pt(cx, 16)}, Gap: kit.Pt(cx, 16)},
 		Children: sections,
 	}
 }
@@ -154,7 +155,7 @@ func (a *App) detailsSubpageWithFooter(cx *core.Scope, page detailsPage, isSpace
 func detailsScroll(cx *core.Scope, sections []core.Node) core.Scroll {
 	return core.Scroll{
 		Style:    core.Style{FlexGrow: 1, MinHeight: core.Pt(0)},
-		Children: []core.Node{detailsPageContent(cx, sections, uiPt(cx, 16))},
+		Children: []core.Node{detailsPageContent(cx, sections, kit.Pt(cx, 16))},
 	}
 }
 
@@ -162,19 +163,19 @@ func (a *App) detailsList(cx *core.Scope, title func() string, back func(), sect
 	children := []core.Node{
 		core.View{
 			StyleFunc: func() core.Style {
-				pad := core.Edges{Left: uiPt(cx, headerBackInset), Right: uiPt(cx, 52)}
+				pad := core.Edges{Left: kit.Pt(cx, headerBackInset), Right: kit.Pt(cx, 52)}
 				if a.isMobileLayout() {
-					pad = core.Edges{Left: uiPt(cx, 48), Right: uiPt(cx, 16)}
+					pad = core.Edges{Left: kit.Pt(cx, 48), Right: kit.Pt(cx, 16)}
 					if a.verticalBar.holdsBack() {
-						pad.Left = uiPt(cx, 16)
+						pad.Left = kit.Pt(cx, 16)
 					}
 				}
 				return core.Style{
-					Height:      core.Pt(uiPt(cx, headerBarHeight)),
+					Height:      core.Pt(kit.Pt(cx, headerBarHeight)),
 					FlexShrink:  core.NoShrink,
 					Direction:   core.Row,
 					AlignItems:  core.AlignCenter,
-					Gap:         uiPt(cx, 6),
+					Gap:         kit.Pt(cx, 6),
 					Padding:     pad,
 					Borders:     core.Edges{Bottom: 1},
 					BorderColor: a.roles().Hairline,

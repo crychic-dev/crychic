@@ -22,6 +22,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 func loggedInStoreForI18nTest() *state.Store {
@@ -397,7 +398,7 @@ func TestStage4ModalsAndPanesLocalized(t *testing.T) {
 	}
 
 	// Empty timeline status page + members pane (default wide right pane).
-	app.Advance(indicatorDelay)
+	app.Advance(kit.IndicatorDelay)
 	requireText("暂无消息")
 	requireText("此房间中的消息会显示在这里。")
 	requireText("成员")

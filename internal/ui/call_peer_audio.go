@@ -18,6 +18,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 const maxPeerVolume = 2
@@ -90,11 +91,11 @@ func (a *App) callPeerAudioMenu(cx *core.Scope, user func() id.UserID, own bool,
 			a.callAction(cx, func() { a.setPeerAudio(user(), func(p *config.PeerAudio) { p.Muted = !p.Muted }) })),
 		a.adwContextMenuSeparator(),
 		core.View{
-			Style: core.Style{Padding: edgesXY(uiPt(cx, 10), uiPt(cx, 6)), Gap: uiPt(cx, 4), MinWidth: core.Pt(uiPt(cx, 220))},
+			Style: core.Style{Padding: kit.EdgesXY(kit.Pt(cx, 10), kit.Pt(cx, 6)), Gap: kit.Pt(cx, 4), MinWidth: core.Pt(kit.Pt(cx, 220))},
 			Children: []core.Node{
 				core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter}, Children: []core.Node{
-					core.Text{ContentFunc: func() string { return locales.CallPeerVolume(cx) }, Style: core.Style{FlexGrow: 1, FontSize: uiPt(cx, 13), Color: theme.ColorText}},
-					core.Text{ContentFunc: func() string { return percent(float64(audio().Volume) * 100) }, Style: core.Style{FontSize: uiPt(cx, 13), FontVariant: core.FontTabularNums, Color: theme.ColorTextSecondary}},
+					core.Text{ContentFunc: func() string { return locales.CallPeerVolume(cx) }, Style: core.Style{FlexGrow: 1, FontSize: kit.Pt(cx, 13), Color: theme.ColorText}},
+					core.Text{ContentFunc: func() string { return percent(float64(audio().Volume) * 100) }, Style: core.Style{FontSize: kit.Pt(cx, 13), FontVariant: core.FontTabularNums, Color: theme.ColorTextSecondary}},
 				}},
 				nsui.Slider{
 					TestID:    "call-peer-volume",

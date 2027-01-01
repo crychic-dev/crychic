@@ -19,6 +19,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/ui/kit"
 )
 
 const (
@@ -366,7 +367,7 @@ func (a *App) pushGroup(cx *core.Scope, disabled func() bool) core.Node {
 					children = append(children, a.backgroundDeliveryGroup(cx, chosen, selfBg, distBg))
 				}
 				return core.View{
-					Style:    core.Style{Gap: uiPt(cx, 18)},
+					Style:    core.Style{Gap: kit.Pt(cx, 18)},
 					Children: children,
 				}
 			})

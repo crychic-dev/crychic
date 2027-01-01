@@ -26,6 +26,7 @@ import (
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 const mediaGridColumns = 3
@@ -174,7 +175,7 @@ func (src attachmentSource) load(ctx context.Context, store *state.Store) (*atta
 
 func attachmentList[T comparable](cx *core.Scope, items func() []T, key func(T) string, render func(*core.Scope, func() T) core.Node) core.List {
 	return core.List{
-		Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Padding: core.All(uiPt(cx, 8))},
+		Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Padding: core.All(kit.Pt(cx, 8))},
 		Count: func() int { return len(items()) },
 		Key:   func(i int) any { return key(items()[i]) },
 		Row: func(cx *core.Scope, row core.ListRow) core.Node {
@@ -232,8 +233,8 @@ func (a *App) attachmentsPaneBody(cx *core.Scope, tileHeight func() core.Points)
 				}
 				return core.Style{
 					FlexGrow:       1,
-					Height:         core.Pt(uiPt(cx, 30)),
-					CornerRadius:   uiPt(cx, 7),
+					Height:         core.Pt(kit.Pt(cx, 30)),
+					CornerRadius:   kit.Pt(cx, 7),
 					Background:     bg,
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
@@ -256,7 +257,7 @@ func (a *App) attachmentsPaneBody(cx *core.Scope, tileHeight func() core.Points)
 							c = p.Text
 						}
 						return core.Style{
-							FontSize:   uiPt(cx, 13),
+							FontSize:   kit.Pt(cx, 13),
 							FontWeight: core.FontWeightSemibold,
 							Color:      c,
 						}
@@ -303,8 +304,8 @@ func (a *App) attachmentsPaneBody(cx *core.Scope, tileHeight func() core.Points)
 			Style: core.Style{
 				FlexShrink:  core.NoShrink,
 				Direction:   core.Row,
-				Gap:         uiPt(cx, 4),
-				Padding:     core.Edges{Left: uiPt(cx, 12), Top: uiPt(cx, 10), Right: uiPt(cx, 12), Bottom: uiPt(cx, 10)},
+				Gap:         kit.Pt(cx, 4),
+				Padding:     core.Edges{Left: kit.Pt(cx, 12), Top: kit.Pt(cx, 10), Right: kit.Pt(cx, 12), Bottom: kit.Pt(cx, 10)},
 				Borders:     core.Edges{Bottom: 1},
 				BorderColor: theme.ColorHairline,
 			},
@@ -322,9 +323,9 @@ func (a *App) attachmentsPaneBody(cx *core.Scope, tileHeight func() core.Points)
 					Children: []core.Node{a.attachmentImageTile(cx, item, tileHeight, false, false)},
 				}
 			})
-			list.Style.Padding = core.All(uiPt(cx, 12))
+			list.Style.Padding = core.All(kit.Pt(cx, 12))
 			list.NumColumns = mediaGridColumns
-			list.Gap, list.ColumnGap = uiPt(cx, 6), uiPt(cx, 6)
+			list.Gap, list.ColumnGap = kit.Pt(cx, 6), kit.Pt(cx, 6)
 			list.EstimatedSize = core.Untracked(cx, tileHeight)
 			return list
 		}, lucide.Image, locales.AttachNoMediaTitle, locales.AttachNoMediaDesc),
@@ -332,15 +333,15 @@ func (a *App) attachmentsPaneBody(cx *core.Scope, tileHeight func() core.Points)
 			list := attachmentList(cx, fileItems, attachment.key, func(cx *core.Scope, item func() attachment) core.Node {
 				return a.attachmentFileRow(cx, item, false, false)
 			})
-			list.Gap = uiPt(cx, 2)
-			list.EstimatedSize = uiPt(cx, galleryFileHeight)
+			list.Gap = kit.Pt(cx, 2)
+			list.EstimatedSize = kit.Pt(cx, galleryFileHeight)
 			return list
 		}, lucide.FileText, locales.AttachNoFilesTitle, locales.AttachNoFilesDesc),
 		tabPanel(attachTabLinks, linkCount, func(*core.Scope) core.Node {
 			list := attachmentList(cx, linkItems, linkAttachment.key, a.attachmentLinkRow)
 			list.TestID = "attachment-links"
-			list.Gap = uiPt(cx, 8)
-			list.EstimatedSize = uiPt(cx, linkPreviewThumbSize+20)
+			list.Gap = kit.Pt(cx, 8)
+			list.EstimatedSize = kit.Pt(cx, linkPreviewThumbSize+20)
 			return list
 		}, lucide.Link, locales.AttachNoLinksTitle, locales.AttachNoLinksDesc),
 	}
@@ -372,7 +373,7 @@ func (a *App) attachmentPictureTile(cx *core.Scope, itemAt func() attachment, ti
 			Width:          core.Pct(100),
 			Height:         core.Pt(tileHeight()),
 			Position:       core.Relative,
-			CornerRadius:   uiPt(cx, attachmentTileRadius),
+			CornerRadius:   kit.Pt(cx, attachmentTileRadius),
 			Overflow:       core.Hidden,
 			Background:     theme.ColorCard,
 			AlignItems:     core.AlignCenter,
@@ -414,7 +415,7 @@ func (a *App) attachmentPictureTile(cx *core.Scope, itemAt func() attachment, ti
 				if a.rightPopup != nil && a.rightPopup.GetUntracked() != "" {
 					a.closeMobilePopupInstant(func() { a.rightPopup.Set("") })
 				}
-				a.lightbox.openFrom(cx, target, lightboxOrigin{ref: &tileRef, radius: uiPt(cx, attachmentTileRadius), fit: core.Cover})
+				a.lightbox.openFrom(cx, target, lightboxOrigin{ref: &tileRef, radius: kit.Pt(cx, attachmentTileRadius), fit: core.Cover})
 			}
 			tile := a.attachmentPicture(cx, msgAt, picture, openLightbox, nil, itemAt)
 			tile.Ref = &tileRef
@@ -454,16 +455,16 @@ func (a *App) attachmentPicture(cx *core.Scope, msgAt func() *state.Message, pic
 	shown := func() bool { return a.pictureShown(itemAt()) }
 	hidden := func() bool { return a.spoilerHidden(itemAt()) }
 	origin := core.NewSignal(cx, core.Point{X: -1, Y: -1})
-	fit, spinner, badge := core.Contain, uiPt(cx, 20), uiPt(cx, 44)
+	fit, spinner, badge := core.Contain, kit.Pt(cx, 20), kit.Pt(cx, 44)
 	if tileAt != nil {
-		fit, spinner, badge = core.Cover, uiPt(cx, 18), uiPt(cx, 32)
+		fit, spinner, badge = core.Cover, kit.Pt(cx, 18), kit.Pt(cx, 32)
 	}
 	placeholder := a.mediaPlaceholder(msgAt)
-	failed := a.mediaFailedIcon(uiPt(cx, 16))
+	failed := a.mediaFailedIcon(kit.Pt(cx, 16))
 	if mapLabel != nil {
-		failed = a.mediaFailedIcon(uiPt(cx, 22))
+		failed = a.mediaFailedIcon(kit.Pt(cx, 22))
 		placeholder = func(*core.Scope) core.Node {
-			return core.Icon{SVG: lucide.MapPin(), Style: core.Style{FontSize: uiPt(cx, 22), Color: theme.ColorTextFaint}}
+			return core.Icon{SVG: lucide.MapPin(), Style: core.Style{FontSize: kit.Pt(cx, 22), Color: theme.ColorTextFaint}}
 		}
 	}
 	return core.View{
@@ -517,7 +518,7 @@ func (a *App) attachmentPicture(cx *core.Scope, msgAt func() *state.Message, pic
 						Fit: fit, Style: fillBox,
 						Backdrop: func() bool { m := msgAt(); return mapLabel == nil && m != nil && !m.IsSticker },
 						Loading: func(*core.Scope) core.Node {
-							return picture.LoadingRing(spinner, uiPt(cx, 2), func() core.Color { return a.roles().TextSubtle })
+							return picture.LoadingRing(spinner, kit.Pt(cx, 2), func() core.Color { return a.roles().TextSubtle })
 						},
 						Failed: failed, Placeholder: placeholder,
 					})
@@ -566,9 +567,9 @@ func (a *App) timelinePicture(cx *core.Scope, msgAt func() *state.Message, media
 	boxSize := func() (core.Points, core.Points) {
 		m := msgAt()
 		if m == nil {
-			return uiPt(cx, core.Points(240)), uiPt(cx, core.Points(160))
+			return kit.Pt(cx, core.Points(240)), kit.Pt(cx, core.Points(160))
 		}
-		return inlineImageBoxSizeScaled(uiScale(cx), m.MediaWidth, m.MediaHeight, m.IsSticker, a.chatImageScaleFactor(), mediaWidth())
+		return inlineImageBoxSizeScaled(kit.Scale(cx), m.MediaWidth, m.MediaHeight, m.IsSticker, a.chatImageScaleFactor(), mediaWidth())
 	}
 	// The file size shows until the picture does, so people know
 	// what a hidden or still loading picture will cost to fetch.
@@ -578,7 +579,7 @@ func (a *App) timelinePicture(cx *core.Scope, msgAt func() *state.Message, media
 			return false
 		}
 		_, h := boxSize()
-		return h >= uiPt(cx, core.Points(mediaSizeBadgeMinHeight))
+		return h >= kit.Pt(cx, core.Points(mediaSizeBadgeMinHeight))
 	}
 
 	borderWidth := func() core.Points {
@@ -592,7 +593,7 @@ func (a *App) timelinePicture(cx *core.Scope, msgAt func() *state.Message, media
 		if m := msgAt(); m != nil {
 			inset := borderWidth()
 			a.lightbox.openFrom(cx, lightboxTargetFromMessage(m), lightboxOrigin{
-				ref: &mediaRef, inset: inset, radius: uiPt(cx, inlineMediaRadius) - inset, fit: core.Contain,
+				ref: &mediaRef, inset: inset, radius: kit.Pt(cx, inlineMediaRadius) - inset, fit: core.Contain,
 			})
 		}
 	}, nil, nil)
@@ -610,9 +611,9 @@ func (a *App) timelinePicture(cx *core.Scope, msgAt func() *state.Message, media
 			AlignSelf:      core.AlignStart,
 			Width:          core.Pt(w),
 			Height:         core.Pt(h),
-			Margin:         core.Edges{Top: uiPt(cx, 4), Bottom: uiPt(cx, 2)},
+			Margin:         core.Edges{Top: kit.Pt(cx, 4), Bottom: kit.Pt(cx, 2)},
 			Position:       core.Relative,
-			CornerRadius:   uiPt(cx, inlineMediaRadius),
+			CornerRadius:   kit.Pt(cx, inlineMediaRadius),
 			Overflow:       core.Hidden,
 			Background:     bg,
 			BorderWidth:    bw,
@@ -725,36 +726,36 @@ func (a *App) attachmentFileContent(cx *core.Scope, msgAt func() *state.Message,
 				Direction:  core.Row,
 				AlignItems: core.AlignCenter,
 
-				Gap:          uiPt(cx, 12),
-				Padding:      edgesXY(uiPt(cx, 10), uiPt(cx, 9)),
-				CornerRadius: uiPt(cx, 10),
+				Gap:          kit.Pt(cx, 12),
+				Padding:      kit.EdgesXY(kit.Pt(cx, 10), kit.Pt(cx, 9)),
+				CornerRadius: kit.Pt(cx, 10),
 				Background:   core.Transparent,
 				Hover:        &core.Style{Background: theme.ColorHover},
 			}
 			if standalone {
-				st.Padding = edgesXY(uiPt(cx, 11), uiPt(cx, 9))
-				st.Gap = uiPt(cx, 10)
+				st.Padding = kit.EdgesXY(kit.Pt(cx, 11), kit.Pt(cx, 9))
+				st.Gap = kit.Pt(cx, 10)
 				st.CornerRadius = 0
 			} else if inMessage {
-				st.MinHeight = core.Pt(galleryFileRowHeight(uiScale(cx), textScale()))
+				st.MinHeight = core.Pt(galleryFileRowHeight(kit.Scale(cx), textScale()))
 			}
 			return st
 		},
 		Children: []core.Node{
 			core.Icon{
 				SVGFunc: func() *core.SVG { return attachmentIcon(msgAt()) },
-				Style:   core.Style{FontSize: uiPt(cx, 20), FlexShrink: core.NoShrink, Color: theme.ColorTextSecondary},
+				Style:   core.Style{FontSize: kit.Pt(cx, 20), FlexShrink: core.NoShrink, Color: theme.ColorTextSecondary},
 			},
 			// Filename + metadata / live download progress
 			core.View{
-				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: uiPt(cx, 2)},
+				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: kit.Pt(cx, 2)},
 				Children: []core.Node{
 					core.Text{
 						ContentFunc: func() string { return attachmentTitle(locales.For(cx), msgAt()) },
 						MaxLines:    1,
 						StyleFunc: func() core.Style {
 							return core.Style{
-								FontSize:   scalePt(uiPt(cx, 13.5), textScale()),
+								FontSize:   kit.ScalePt(kit.Pt(cx, 13.5), textScale()),
 								FontWeight: core.FontWeightSemibold,
 								Color:      theme.ColorText,
 							}
@@ -790,7 +791,7 @@ func (a *App) attachmentFileContent(cx *core.Scope, msgAt func() *state.Message,
 							if isDownloading() {
 								c = p.Accent
 							}
-							return core.Style{FontSize: scalePt(uiPt(cx, 11.5), textScale()), Color: c}
+							return core.Style{FontSize: kit.ScalePt(kit.Pt(cx, 11.5), textScale()), Color: c}
 						},
 					},
 				},
@@ -798,8 +799,8 @@ func (a *App) attachmentFileContent(cx *core.Scope, msgAt func() *state.Message,
 			// Trailing download / live progress ring / show-in-folder icon
 			core.View{
 				Style: core.Style{
-					Width:          core.Pt(uiPt(cx, 28)),
-					Height:         core.Pt(uiPt(cx, 28)),
+					Width:          core.Pt(kit.Pt(cx, 28)),
+					Height:         core.Pt(kit.Pt(cx, 28)),
 					FlexShrink:     core.NoShrink,
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
@@ -817,8 +818,8 @@ func (a *App) attachmentFileContent(cx *core.Scope, msgAt func() *state.Message,
 									dl, _ := dlState()
 									return dl.Total <= 0
 								},
-								Size:      uiPt(cx, 18),
-								LineWidth: uiPt(cx, 2.2),
+								Size:      kit.Pt(cx, 18),
+								LineWidth: kit.Pt(cx, 2.2),
 								Tint:      func() core.Color { return a.roles().Accent },
 							}
 						},
@@ -831,13 +832,13 @@ func (a *App) attachmentFileContent(cx *core.Scope, msgAt func() *state.Message,
 											dl, _ := dlState()
 											return a.savedDownloadIcon(cx, dl)
 										},
-										Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorText},
+										Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorText},
 									}
 								},
 								Else: func(cx *core.Scope) core.Node {
 									return core.Icon{
 										SVG:   lucide.Download(),
-										Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
+										Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 									}
 								},
 							}
@@ -872,9 +873,9 @@ func (a *App) timelineFileCard(cx *core.Scope, msgAt func() *state.Message) core
 	card.StyleFunc = func() core.Style {
 		return core.Style{
 			AlignSelf:    core.AlignStart,
-			MaxWidth:     core.Pt(uiPt(cx, 360)),
-			Margin:       core.Edges{Top: uiPt(cx, 4), Bottom: uiPt(cx, 2)},
-			CornerRadius: uiPt(cx, 10),
+			MaxWidth:     core.Pt(kit.Pt(cx, 360)),
+			Margin:       core.Edges{Top: kit.Pt(cx, 4), Bottom: kit.Pt(cx, 2)},
+			CornerRadius: kit.Pt(cx, 10),
 			Overflow:     core.Hidden,
 			Background:   theme.ColorCard,
 		}
@@ -976,12 +977,12 @@ func (a *App) attachmentLinkRow(cx *core.Scope, itemAt func() linkAttachment) co
 		if p == nil || p.ImageMXC == "" || !a.mediaShown(parentAt()) {
 			return media.Ref{}
 		}
-		return media.Ref{MXC: p.ImageMXC, File: p.ImageFile, MIME: p.ImageMime, Use: media.Inline, Size: int(uiPt(cx, linkPreviewThumbSize)) * 2}
+		return media.Ref{MXC: p.ImageMXC, File: p.ImageFile, MIME: p.ImageMime, Use: media.Inline, Size: int(kit.Pt(cx, linkPreviewThumbSize)) * 2}
 	}
 	fallbackIcon := func(*core.Scope) core.Node {
 		return core.Icon{
 			SVG:   lucide.Link(),
-			Style: core.Style{FontSize: uiPt(cx, 18), Color: theme.ColorTextSecondary},
+			Style: core.Style{FontSize: kit.Pt(cx, 18), Color: theme.ColorTextSecondary},
 		}
 	}
 
@@ -993,9 +994,9 @@ func (a *App) attachmentLinkRow(cx *core.Scope, itemAt func() linkAttachment) co
 		Style: core.Style{
 			Direction:    core.Row,
 			AlignItems:   core.AlignCenter,
-			Gap:          uiPt(cx, 10),
-			Padding:      edgesXY(uiPt(cx, 10), uiPt(cx, 9)),
-			CornerRadius: uiPt(cx, 10),
+			Gap:          kit.Pt(cx, 10),
+			Padding:      kit.EdgesXY(kit.Pt(cx, 10), kit.Pt(cx, 9)),
+			CornerRadius: kit.Pt(cx, 10),
 			Overflow:     core.Hidden,
 			Cursor:       core.CursorPointer,
 			Background:   theme.ColorCard,
@@ -1004,10 +1005,10 @@ func (a *App) attachmentLinkRow(cx *core.Scope, itemAt func() linkAttachment) co
 		Children: []core.Node{
 			core.View{
 				Style: core.Style{
-					Width:          core.Pt(uiPt(cx, linkPreviewThumbSize)),
-					Height:         core.Pt(uiPt(cx, linkPreviewThumbSize)),
+					Width:          core.Pt(kit.Pt(cx, linkPreviewThumbSize)),
+					Height:         core.Pt(kit.Pt(cx, linkPreviewThumbSize)),
 					FlexShrink:     core.NoShrink,
-					CornerRadius:   uiPt(cx, 8),
+					CornerRadius:   kit.Pt(cx, 8),
 					Overflow:       core.Hidden,
 					Background:     theme.ColorHover,
 					AlignItems:     core.AlignCenter,
@@ -1021,7 +1022,7 @@ func (a *App) attachmentLinkRow(cx *core.Scope, itemAt func() linkAttachment) co
 							return picture.View(mediaViewSpec{
 								Fit:         core.Cover,
 								Style:       fillBox,
-								Failed:      a.mediaFailedIcon(uiPt(cx, 18)),
+								Failed:      a.mediaFailedIcon(kit.Pt(cx, 18)),
 								Placeholder: fallbackIcon,
 							})
 						},
@@ -1030,22 +1031,22 @@ func (a *App) attachmentLinkRow(cx *core.Scope, itemAt func() linkAttachment) co
 				},
 			},
 			core.View{
-				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: uiPt(cx, 2)},
+				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: kit.Pt(cx, 2)},
 				Children: []core.Node{
 					core.Text{
 						ContentFunc: title,
 						MaxLines:    1,
-						Style:       core.Style{FontSize: uiPt(cx, 13.5), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
+						Style:       core.Style{FontSize: kit.Pt(cx, 13.5), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
 					},
 					core.Text{
 						ContentFunc: detail,
 						MaxLines:    1,
-						Style:       core.Style{FontSize: uiPt(cx, 12), Color: theme.ColorTextSecondary},
+						Style:       core.Style{FontSize: kit.Pt(cx, 12), Color: theme.ColorTextSecondary},
 					},
 					core.Text{
 						ContentFunc: meta,
 						MaxLines:    1,
-						Style:       core.Style{FontSize: uiPt(cx, 11.5), Color: theme.ColorTextMuted},
+						Style:       core.Style{FontSize: kit.Pt(cx, 11.5), Color: theme.ColorTextMuted},
 					},
 				},
 			},

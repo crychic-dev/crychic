@@ -8,6 +8,8 @@ import (
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
+
+	"crychic/internal/ui/kit"
 )
 
 func checkFloatingGlass(t *testing.T, app *nsgotest.App, selector string) {
@@ -38,7 +40,7 @@ func TestFloatingJumpPills(t *testing.T) {
 	app.SetEnvironment(core.Environment{OS: core.OSMacOS, OSVersion: core.OSVersion{Major: 26}})
 	app.Settle()
 	a.jumpToMessageFrom(rid, msgs[10].EventID, msgs[78].EventID)
-	app.Advance(motionQuick)
+	app.Advance(kit.MotionQuick)
 	checkFloatingGlass(t, app, "id:chat-jump-back-pill")
 	checkFloatingGlass(t, app, "id:chat-new-messages-pill")
 }
@@ -53,14 +55,14 @@ func TestFloatingUnreadPillKeepsAccentUntilJump(t *testing.T) {
 		t.Fatalf("unread pill: glass=%v interactive=%v background=%v", st.Glass, st.GlassInteractive, st.Background)
 	}
 	app.Press(pill)
-	app.Advance(motionQuick)
+	app.Advance(kit.MotionQuick)
 	checkFloatingGlass(t, app, pill)
 }
 
 func TestFloatingLightboxNavigation(t *testing.T) {
 	_, app := openLightboxGallery(t, core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop, OSVersion: core.OSVersion{Major: 26}})
 	app.Key("f")
-	app.Advance(motionNav)
+	app.Advance(kit.MotionNav)
 	checkFloatingGlass(t, app, "label:Previous")
 	checkFloatingGlass(t, app, "label:Next")
 }

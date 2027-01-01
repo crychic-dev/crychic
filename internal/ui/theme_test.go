@@ -25,17 +25,18 @@ import (
 	"crychic/internal/config/configtest"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // schemePal is the palette of family's default variant in an appearance.
 func schemeRoles(family string, dark bool, accent config.AccentChoice) theme.Roles {
-	return RolesFor(theme.Builtin.Members(family, dark)[0], theme.Look{Accent: accent})
+	return kit.RolesFor(theme.Builtin.Members(family, dark)[0], theme.Look{Accent: accent})
 }
 
 func TestAllSchemesLightDarkAndContrast(t *testing.T) {
 	for _, v := range theme.Builtin.Variants {
 		for _, c := range []config.Contrast{config.ContrastSoft, config.ContrastStandard, config.ContrastHard} {
-			p := RolesFor(v, theme.Look{Contrast: c})
+			p := kit.RolesFor(v, theme.Look{Contrast: c})
 			if p.View.Dark() != v.Dark {
 				t.Errorf("%s/%s View %#08x dark=%v", v.ID, c, uint32(p.View), p.View.Dark())
 			}
@@ -48,9 +49,9 @@ func TestAllSchemesLightDarkAndContrast(t *testing.T) {
 
 func TestAccentChoicesPreserveAlphaAndContrast(t *testing.T) {
 	for _, sc := range theme.Builtin.Variants {
-		base := RolesFor(sc, theme.Look{})
+		base := kit.RolesFor(sc, theme.Look{})
 		for _, ac := range theme.Accents {
-			got := RolesFor(sc, theme.Look{Accent: ac.ID})
+			got := kit.RolesFor(sc, theme.Look{Accent: ac.ID})
 			if got.Danger != base.Danger || got.Success != base.Success {
 				t.Errorf("%s accent=%q changed Danger/Success", sc.ID, ac.ID)
 			}
@@ -732,15 +733,15 @@ func TestRolesForDistinguishesTailAndOverrides(t *testing.T) {
 	withCard := base
 	withCard.Overrides.Set(theme.RoleCard, core.RGB(0x223344))
 
-	rBase := RolesFor(base, theme.Look{Contrast: config.ContrastSoft})
-	rSoft := RolesFor(soft, theme.Look{Contrast: config.ContrastSoft})
-	rCard := RolesFor(withCard, theme.Look{Contrast: config.ContrastSoft})
+	rBase := kit.RolesFor(base, theme.Look{Contrast: config.ContrastSoft})
+	rSoft := kit.RolesFor(soft, theme.Look{Contrast: config.ContrastSoft})
+	rCard := kit.RolesFor(withCard, theme.Look{Contrast: config.ContrastSoft})
 
 	if rSoft.View != core.RGB(0x111111) || rSoft.View == rBase.View {
-		t.Fatalf("RolesFor cached base instead of custom Soft tail: base=%#08x soft=%#08x", uint32(rBase.View), uint32(rSoft.View))
+		t.Fatalf("kit.RolesFor cached base instead of custom Soft tail: base=%#08x soft=%#08x", uint32(rBase.View), uint32(rSoft.View))
 	}
 	if rCard.Card != core.RGB(0x223344) || rCard.Card == rBase.Card {
-		t.Fatalf("RolesFor cached base instead of RoleOverrides: base=%#08x card=%#08x", uint32(rBase.Card), uint32(rCard.Card))
+		t.Fatalf("kit.RolesFor cached base instead of RoleOverrides: base=%#08x card=%#08x", uint32(rBase.Card), uint32(rCard.Card))
 	}
 }
 
@@ -1019,7 +1020,7 @@ func TestPaletteForMatchesBridgedSlotsAcrossSwitches(t *testing.T) {
 	a.setAccentColor(config.AccentMauve)
 	a.setContrast(config.ContrastHard)
 	app.Settle()
-	rosePineDark := RolesFor(theme.Builtin.Lookup("rose-pine", true), theme.Look{
+	rosePineDark := kit.RolesFor(theme.Builtin.Lookup("rose-pine", true), theme.Look{
 		Contrast: config.ContrastHard,
 		Accent:   config.AccentMauve,
 	})
@@ -1028,7 +1029,7 @@ func TestPaletteForMatchesBridgedSlotsAcrossSwitches(t *testing.T) {
 	a.toggleTheme(rcx)
 	a.setScheme(false, "rose-pine-dawn")
 	app.Settle()
-	rosePineLight := RolesFor(theme.Builtin.Lookup("rose-pine-dawn", false), theme.Look{
+	rosePineLight := kit.RolesFor(theme.Builtin.Lookup("rose-pine-dawn", false), theme.Look{
 		Contrast: config.ContrastHard,
 		Accent:   config.AccentMauve,
 	})
@@ -1037,7 +1038,7 @@ func TestPaletteForMatchesBridgedSlotsAcrossSwitches(t *testing.T) {
 	a.setAppearance(config.AppearanceDark)
 	a.setScheme(true, "tokyo-night-storm")
 	app.Settle()
-	tokyoDark := RolesFor(theme.Builtin.Lookup("tokyo-night-storm", true), theme.Look{
+	tokyoDark := kit.RolesFor(theme.Builtin.Lookup("tokyo-night-storm", true), theme.Look{
 		Contrast: config.ContrastHard,
 		Accent:   config.AccentMauve,
 	})

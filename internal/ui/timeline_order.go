@@ -15,6 +15,7 @@ import (
 
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 // timelineOrderBanner warns when the homeserver is delivering older messages
@@ -103,8 +104,8 @@ func (a *App) timelineOrderBanner(cx *core.Scope) core.Node {
 					FlexShrink:  core.NoShrink,
 					Direction:   core.Row,
 					AlignItems:  core.AlignCenter,
-					Padding:     core.Edges{Left: uiPt(cx, 18), Top: uiPt(cx, 6), Right: uiPt(cx, 10), Bottom: uiPt(cx, 6)},
-					Gap:         uiPt(cx, 10),
+					Padding:     core.Edges{Left: kit.Pt(cx, 18), Top: kit.Pt(cx, 6), Right: kit.Pt(cx, 10), Bottom: kit.Pt(cx, 6)},
+					Gap:         kit.Pt(cx, 10),
 					Background:  theme.ColorFill,
 					Borders:     core.Edges{Bottom: 1},
 					BorderColor: theme.ColorHairline,
@@ -112,7 +113,7 @@ func (a *App) timelineOrderBanner(cx *core.Scope) core.Node {
 				Children: []core.Node{
 					core.Icon{
 						SVG:   lucide.TriangleAlert(),
-						Style: core.Style{FontSize: uiPt(cx, 16), FlexShrink: core.NoShrink, Color: theme.ColorTextSecondary},
+						Style: core.Style{FontSize: kit.Pt(cx, 16), FlexShrink: core.NoShrink, Color: theme.ColorTextSecondary},
 					},
 					core.View{
 						Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 1},
@@ -120,17 +121,17 @@ func (a *App) timelineOrderBanner(cx *core.Scope) core.Node {
 							core.Text{
 								ContentFunc: func() string { return locales.ChatTimelineOrderTitle(cx) },
 								MaxLines:    1,
-								Style:       core.Style{FontSize: uiPt(cx, 13), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
+								Style:       core.Style{FontSize: kit.Pt(cx, 13), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
 							},
 							core.Text{
 								ContentFunc: func() string { return locales.ChatTimelineOrderSubtitle(cx) },
 								MaxLines:    2,
-								Style:       core.Style{FontSize: uiPt(cx, 12), Color: theme.ColorTextMuted},
+								Style:       core.Style{FontSize: kit.Pt(cx, 12), Color: theme.ColorTextMuted},
 							},
 						},
 					},
 					core.View{
-						Style: core.Style{FlexShrink: core.NoShrink, Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 6)},
+						Style: core.Style{FlexShrink: core.NoShrink, Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 6)},
 						Children: []core.Node{
 							a.adwCompactButtonBusy(cx, func() string { return locales.ChatTimelineOrderReload(cx) }, adwButtonRegular, isBusy, isBusy, reloadCurrent),
 							dismissBtn,

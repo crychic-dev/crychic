@@ -18,6 +18,7 @@ import (
 	"crychic/internal/transcription"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 const (
@@ -252,7 +253,7 @@ func (a *App) transcriptionLanguageMenuItems(cx *core.Scope) []core.Node {
 		),
 		a.adwContextMenuSeparator(),
 		core.Scroll{
-			Style:    core.Style{MaxHeight: core.Pt(uiPt(cx, 280))},
+			Style:    core.Style{MaxHeight: core.Pt(kit.Pt(cx, 280))},
 			Children: list,
 		},
 	}
@@ -274,7 +275,7 @@ func transcriptionModelsSummary(cx *core.Scope, cat *transcription.Catalog, pack
 func (s *settingsState) transcriptionPage(cx *core.Scope) core.Node {
 	a := s.app
 	return core.View{
-		Style: core.Style{Padding: core.Edges{Left: uiPt(cx, 20), Top: uiPt(cx, 4), Right: uiPt(cx, 20), Bottom: uiPt(cx, 20)}, Gap: uiPt(cx, 18)},
+		Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 20), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 20), Bottom: kit.Pt(cx, 20)}, Gap: kit.Pt(cx, 18)},
 		Children: []core.Node{
 			a.adwPreferencesGroupFunc(cx, nil, nil,
 				core.View{
@@ -352,7 +353,7 @@ func (s *settingsState) transcriptionModelsPage(cx *core.Scope) core.Node {
 		Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0)},
 		Children: []core.Node{
 			core.View{
-				Style: core.Style{Padding: core.Edges{Left: uiPt(cx, 20), Top: uiPt(cx, 4), Right: uiPt(cx, 20), Bottom: uiPt(cx, 20)}, Gap: uiPt(cx, 18)},
+				Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 20), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 20), Bottom: kit.Pt(cx, 20)}, Gap: kit.Pt(cx, 18)},
 				Children: []core.Node{
 					s.transcriptionModelSourceGroup(cx),
 					s.transcriptionModelsSection(cx),
@@ -444,7 +445,7 @@ func (s *settingsState) transcriptionModelSourceGroup(cx *core.Scope) core.Node 
 								}
 								return lucide.ChevronDown()
 							},
-							Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
+							Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 						}),
 						func() { expanded.Set(!expanded.GetUntracked()) },
 					),

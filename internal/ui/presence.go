@@ -13,6 +13,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/matrix"
+	"crychic/internal/ui/kit"
 )
 
 // inputActivity is the auto-away fallback where the system idle time is
@@ -90,7 +91,7 @@ func (a *App) trackIdle(cx *core.Scope) {
 		return nil
 	}, slices.Equal[[]idleTarget])
 
-	timer := newScopeTimer(cx)
+	timer := kit.NewScopeTimer(cx)
 	cx.Effect(func() {
 		entries := targetsMemo.Get()
 		var targets []idleTarget

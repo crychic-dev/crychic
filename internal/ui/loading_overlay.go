@@ -12,6 +12,7 @@ import (
 	"crychic/internal/locales"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 const (
@@ -61,19 +62,19 @@ func (a *App) floatingLoadingCard(cx *core.Scope, label func() string, testID st
 			Style: core.Style{
 				Direction:  core.Row,
 				AlignItems: core.AlignCenter,
-				Gap:        uiPt(cx, 10),
+				Gap:        kit.Pt(cx, 10),
 			},
 			Children: []core.Node{
 				nsui.Spinner{
-					Size:      uiPt(cx, 15),
-					LineWidth: uiPt(cx, 2),
+					Size:      kit.Pt(cx, 15),
+					LineWidth: kit.Pt(cx, 2),
 					Tint:      func() core.Color { return a.roles().TextSecondary },
 				},
 				core.Text{
 					ContentFunc: label,
 					MaxLines:    1,
 					Style: core.Style{
-						FontSize:   uiPt(cx, 13.5),
+						FontSize:   kit.Pt(cx, 13.5),
 						FontWeight: core.FontWeightMedium,
 						Color:      theme.ColorText,
 					},
@@ -87,9 +88,9 @@ func (a *App) floatingLoadingCard(cx *core.Scope, label func() string, testID st
 			Role:    core.RoleButton,
 			OnPress: func(core.PressEvent) { onCancel() },
 			Style: core.Style{
-				Height:         core.Pt(uiPt(cx, 28)),
-				Padding:        edgesXY(uiPt(cx, 14), 0),
-				CornerRadius:   uiPt(cx, 7),
+				Height:         core.Pt(kit.Pt(cx, 28)),
+				Padding:        kit.EdgesXY(kit.Pt(cx, 14), 0),
+				CornerRadius:   kit.Pt(cx, 7),
 				Background:     theme.ColorFill,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
@@ -102,7 +103,7 @@ func (a *App) floatingLoadingCard(cx *core.Scope, label func() string, testID st
 					ContentFunc: func() string { return locales.CommonCancel(cx) },
 					MaxLines:    1,
 					Style: core.Style{
-						FontSize:   uiPt(cx, 12.5),
+						FontSize:   kit.Pt(cx, 12.5),
 						FontWeight: core.FontWeightMedium,
 						Color:      theme.ColorText,
 					},
@@ -118,14 +119,14 @@ func (a *App) floatingLoadingCard(cx *core.Scope, label func() string, testID st
 		Style: core.Style{
 			Direction:    core.Column,
 			AlignItems:   core.AlignCenter,
-			Gap:          uiPt(cx, 10),
-			Padding:      edgesXY(uiPt(cx, 16), uiPt(cx, 12)),
-			CornerRadius: uiPt(cx, 10),
+			Gap:          kit.Pt(cx, 10),
+			Padding:      kit.EdgesXY(kit.Pt(cx, 16), kit.Pt(cx, 12)),
+			CornerRadius: kit.Pt(cx, 10),
 			BorderCurve:  core.BorderCurveContinuous,
 			Background:   theme.ColorPopover,
 			BorderWidth:  1,
 			BorderColor:  theme.ColorBorder,
-			Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(cx, 2)}, Blur: uiPt(cx, 8), Color: theme.ColorShadow}},
+			Shadows:      []core.BoxShadow{{Offset: core.Point{Y: kit.Pt(cx, 2)}, Blur: kit.Pt(cx, 8), Color: theme.ColorShadow}},
 			Animated:     anim,
 		},
 		Children: cardChildren,
@@ -133,7 +134,7 @@ func (a *App) floatingLoadingCard(cx *core.Scope, label func() string, testID st
 }
 
 func (a *App) floatingLoadingOverlay(cx *core.Scope, spec loadingOverlaySpec) core.Node {
-	visible := newDelayedFlag(cx, spec.Delay.duration(), spec.When)
+	visible := kit.NewDelayedFlag(cx, spec.Delay.duration(), spec.When)
 
 	motion := floatingPillMotion()
 

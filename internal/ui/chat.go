@@ -16,6 +16,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // Rate-limit failed attempts without delaying successful pages or adding
@@ -223,7 +224,7 @@ func (a *App) chatHistoryEdge(cx *core.Scope, older bool) core.Node {
 				return p != nil && p.history.Get().err != nil
 			}
 			hasMore := a.chatView.HasMoreOlder
-			loading = delayedIndicator(edgeCx, func() bool {
+			loading = kit.DelayedIndicator(edgeCx, func() bool {
 				if p := a.previewFor(a.selectedRoom.Get()); p != nil {
 					return p.history.Get().loading
 				}
@@ -254,16 +255,16 @@ func (a *App) chatHistoryEdge(cx *core.Scope, older bool) core.Node {
 		}
 		return core.View{
 			Style: core.Style{
-				Width: core.Pct(100), Height: core.Pt(uiPt(edgeCx, chatPadTop)), FlexShrink: core.NoShrink,
-				Direction: core.Row, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Gap: uiPt(edgeCx, 8),
+				Width: core.Pct(100), Height: core.Pt(kit.Pt(edgeCx, chatPadTop)), FlexShrink: core.NoShrink,
+				Direction: core.Row, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Gap: kit.Pt(edgeCx, 8),
 			},
 			Children: []core.Node{
 				retry,
 				core.Show{When: loading, Then: func(*core.Scope) core.Node {
-					return nsui.Spinner{Size: uiPt(edgeCx, 14), LineWidth: uiPt(edgeCx, 1.8), Tint: func() core.Color { return a.roles().TextMuted }}
+					return nsui.Spinner{Size: kit.Pt(edgeCx, 14), LineWidth: kit.Pt(edgeCx, 1.8), Tint: func() core.Color { return a.roles().TextMuted }}
 				}},
 				core.Text{ContentFunc: label, StyleFunc: func() core.Style {
-					return core.Style{FontSize: a.chatTextPt(uiPt(edgeCx, 12.5)), Color: theme.ColorTextMuted}
+					return core.Style{FontSize: a.chatTextPt(kit.Pt(edgeCx, 12.5)), Color: theme.ColorTextMuted}
 				}},
 			},
 		}
@@ -304,7 +305,7 @@ func (a *App) chatTimelineResizePolicy(cx *core.Scope) func() core.ListResizePol
 		anchor := v.resizeAnchor.Get()
 		if anchor.target != "" {
 			if index := v.modelSig.Get().IndexByEventID(anchor.target); index >= 0 {
-				policy.Target = &core.ListResizeTarget{Index: index, Margin: uiPt(cx, 8)}
+				policy.Target = &core.ListResizeTarget{Index: index, Margin: kit.Pt(cx, 8)}
 			}
 		} else if anchor.revealEnd {
 			policy.Anchor = core.ListResizeAuto
@@ -330,7 +331,7 @@ func (a *App) chatTimeline(
 		cx.OnKeyWith("pagedown", core.KeyOptions{Repeat: true}, func() { a.chatView.PageScroll(cx, 1) })
 	})
 	roomDelay := func(owner *core.Scope, condition func() bool) func() bool {
-		return delayedIndicator(owner, func() bool { a.selectedRoom.Get(); return condition() })
+		return kit.DelayedIndicator(owner, func() bool { a.selectedRoom.Get(); return condition() })
 	}
 	showEmpty := roomDelay(cx, a.chatView.IsEmpty)
 	restoring := func() bool {
@@ -407,7 +408,7 @@ func (a *App) chatTimeline(
 								AnimateFollowEnd:         true,
 								FollowEnd:                func() bool { return a.chatView.ShouldFollowEnd() && !a.hasComposerTarget() },
 								ResizePolicy:             a.chatTimelineResizePolicy(cx),
-								EstimatedSize:            uiPt(cx, chatEstimatedRowHeight),
+								EstimatedSize:            kit.Pt(cx, chatEstimatedRowHeight),
 								MaxCells:                 chatSpareCells,
 								LoadMoreAtStartThreshold: float32(chatLoadMoreScreens),
 								LoadMoreThreshold:        float32(chatLoadMoreScreens),
@@ -416,7 +417,7 @@ func (a *App) chatTimeline(
 									FlexShrink: core.Shrink(1),
 									FlexBasis:  core.Pt(0),
 									MinHeight:  core.Pt(0),
-									Padding:    core.Edges{Bottom: uiPt(cx, chatPadBottom)},
+									Padding:    core.Edges{Bottom: kit.Pt(cx, chatPadBottom)},
 									Animated:   a.chatView.rowsAnimatedStyle(),
 								},
 								Count: func() int {

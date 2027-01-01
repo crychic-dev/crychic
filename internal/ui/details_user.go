@@ -24,6 +24,7 @@ import (
 
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 func (a *App) detailsBio(cx *core.Scope, bio func() matrix.UserBio) core.Node {
@@ -205,7 +206,7 @@ func (a *App) watchUserEncryption(cx *core.Scope, animateCardUpdate func(id.User
 	}
 	return userDetailsSecurity{
 		info:      info,
-		checking:  delayedIndicator(cx, loading.Get),
+		checking:  kit.DelayedIndicator(cx, loading.Get),
 		verifying: verifyingUser.Get,
 		verify:    verifyUser,
 	}
@@ -505,7 +506,7 @@ func (a *App) userModerationGroup(cx *core.Scope, user func() matrix.UserDetails
 				return a.adwActionRowFunc(cx,
 					func() string { return item.Label(cx) },
 					func() string { return description(cx) },
-					adwRowTrailingIcon(cx, core.Icon{SVG: item.Icon(), Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorDanger}}),
+					adwRowTrailingIcon(cx, core.Icon{SVG: item.Icon(), Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorDanger}}),
 					func() { item.OnSelect(cx) },
 				)
 			},
@@ -533,14 +534,14 @@ func (a *App) userModerationGroup(cx *core.Scope, user func() matrix.UserDetails
 					return locales.DetailsMuteDesc(cx)
 				},
 				core.View{
-					Style: core.Style{Width: core.Pt(uiPt(cx, 24)), Height: core.Pt(uiPt(cx, 24)), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
+					Style: core.Style{Width: core.Pt(kit.Pt(cx, 24)), Height: core.Pt(kit.Pt(cx, 24)), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 					Children: []core.Node{core.Show{
 						When: muteBusy.Get,
 						Then: func(cx *core.Scope) core.Node {
-							return nsui.Spinner{Size: uiPt(cx, 15), LineWidth: uiPt(cx, 2), Tint: func() core.Color { return a.roles().Accent }}
+							return nsui.Spinner{Size: kit.Pt(cx, 15), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return a.roles().Accent }}
 						},
 						Else: func(cx *core.Scope) core.Node {
-							return core.Icon{SVGFunc: func() *core.SVG { return actions().mute.Icon() }, Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorTextMuted}}
+							return core.Icon{SVGFunc: func() *core.SVG { return actions().mute.Icon() }, Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorTextMuted}}
 						},
 					}},
 				},
@@ -573,8 +574,8 @@ func (a *App) userDetailsCard(cx *core.Scope, ps profileScroll, user func() matr
 						Direction:  core.Row,
 						Wrap:       core.Wrap,
 						AlignItems: core.AlignCenter,
-						ColumnGap:  uiPt(cx, 6),
-						RowGap:     uiPt(cx, 2),
+						ColumnGap:  kit.Pt(cx, 6),
+						RowGap:     kit.Pt(cx, 2),
 						MinWidth:   core.Pt(0),
 					},
 					Children: []core.Node{
@@ -599,7 +600,7 @@ func (a *App) userDetailsCard(cx *core.Scope, ps profileScroll, user func() matr
 		},
 		a.adwProfileAddressLine(
 			core.View{
-				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 2), MinWidth: core.Pt(0)},
+				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 2), MinWidth: core.Pt(0)},
 				Children: []core.Node{
 					a.adwMatrixIDHandle(string(uid)),
 					a.shareQRButton(cx, func() *shareQR {
@@ -622,7 +623,7 @@ func (a *App) userDetailsCard(cx *core.Scope, ps profileScroll, user func() matr
 				return core.Text{
 					TestID:      "user-details-profile-unavailable",
 					ContentFunc: func() string { return locales.DetailsProfileUnavailable(cx) },
-					Style:       core.Style{FontSize: uiPt(cx, 12.5), Color: theme.ColorTextMuted},
+					Style:       core.Style{FontSize: kit.Pt(cx, 12.5), Color: theme.ColorTextMuted},
 				}
 			},
 		},
@@ -647,11 +648,11 @@ func (a *App) userDetailsCard(cx *core.Scope, ps profileScroll, user func() matr
 			func() id.ContentURIString { return user().AvatarMXC },
 			func() string { return user().Abbr },
 			func() int { return user().ColorIndex },
-			uiPt(cx, profileAvatarSize), uiPt(cx, 999), uiPt(cx, 28),
+			kit.Pt(cx, profileAvatarSize), kit.Pt(cx, 999), kit.Pt(cx, 28),
 		),
-		AvatarRadius: uiPt(cx, profileAvatarSize/2),
+		AvatarRadius: kit.Pt(cx, profileAvatarSize/2),
 		Meta:         heroMeta,
-		Inset:        uiPt(cx, 16),
+		Inset:        kit.Pt(cx, 16),
 		Trailing:     trailing,
 		OnBanner: func(has bool) {
 			if has {
@@ -707,7 +708,7 @@ func (a *App) userProfileGroup(cx *core.Scope, user func() matrix.UserDetails, z
 						},
 						MaxLines: 1,
 						Style: core.Style{
-							FontSize:   uiPt(cx, 14),
+							FontSize:   kit.Pt(cx, 14),
 							FontWeight: core.FontWeightSemibold,
 							Color:      theme.ColorText,
 							FlexShrink: core.NoShrink,
@@ -783,9 +784,9 @@ func (a *App) userMutualRoomsGroup(cx *core.Scope, result func() *matrix.MutualR
 						Direction:      core.Row,
 						AlignItems:     core.AlignCenter,
 						JustifyContent: core.JustifySpaceBetween,
-						MinHeight:      core.Pt(uiPt(cx, 52)),
-						Padding:        edgesXY(uiPt(cx, 14), uiPt(cx, 10)),
-						Gap:            uiPt(cx, 12),
+						MinHeight:      core.Pt(kit.Pt(cx, 52)),
+						Padding:        kit.EdgesXY(kit.Pt(cx, 14), kit.Pt(cx, 10)),
+						Gap:            kit.Pt(cx, 12),
 					},
 					Children: []core.Node{
 						core.Text{
@@ -796,7 +797,7 @@ func (a *App) userMutualRoomsGroup(cx *core.Scope, result func() *matrix.MutualR
 								FlexShrink: core.Shrink(1),
 								FlexBasis:  core.Pt(0),
 								MinWidth:   core.Pt(0),
-								FontSize:   uiPt(cx, 13),
+								FontSize:   kit.Pt(cx, 13),
 								Color:      theme.ColorTextMuted,
 							},
 						},
@@ -804,8 +805,8 @@ func (a *App) userMutualRoomsGroup(cx *core.Scope, result func() *matrix.MutualR
 							When: spinner,
 							Then: func(cx *core.Scope) core.Node {
 								return adwRowTrailingIcon(cx, nsui.Spinner{
-									Size:      uiPt(cx, 15),
-									LineWidth: uiPt(cx, 2),
+									Size:      kit.Pt(cx, 15),
+									LineWidth: kit.Pt(cx, 2),
 									Tint:      func() core.Color { return a.roles().Accent },
 								})
 							},
@@ -836,17 +837,17 @@ func (a *App) userMutualRoomsGroup(cx *core.Scope, result func() *matrix.MutualR
 						Direction:      core.Row,
 						AlignItems:     core.AlignCenter,
 						JustifyContent: core.JustifySpaceBetween,
-						Height:         core.Pt(uiPt(cx, 40)),
-						Padding:        edgesXY(uiPt(cx, 14), 0),
+						Height:         core.Pt(kit.Pt(cx, 40)),
+						Padding:        kit.EdgesXY(kit.Pt(cx, 14), 0),
 						Cursor:         core.CursorPointer,
 						Hover:          &core.Style{Background: theme.ColorHover},
 					},
 					Children: []core.Node{
 						core.Text{
 							ContentFunc: toggleTitle,
-							Style:       core.Style{FontSize: uiPt(cx, 12.5), FontWeight: core.FontWeightMedium, Color: theme.ColorTextMuted},
+							Style:       core.Style{FontSize: kit.Pt(cx, 12.5), FontWeight: core.FontWeightMedium, Color: theme.ColorTextMuted},
 						},
-						userDetailsChevron(cx, expanded.Get, uiPt(cx, 15)),
+						userDetailsChevron(cx, expanded.Get, kit.Pt(cx, 15)),
 					},
 				}}
 			},
@@ -879,9 +880,9 @@ func (a *App) userMutualRoomRow(cx *core.Scope, room func() matrix.MutualRoom, c
 			Direction:      core.Row,
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifySpaceBetween,
-			MinHeight:      core.Pt(uiPt(cx, 52)),
-			Padding:        edgesXY(uiPt(cx, 14), uiPt(cx, 10)),
-			Gap:            uiPt(cx, 12),
+			MinHeight:      core.Pt(kit.Pt(cx, 52)),
+			Padding:        kit.EdgesXY(kit.Pt(cx, 14), kit.Pt(cx, 10)),
+			Gap:            kit.Pt(cx, 12),
 			Cursor:         core.CursorPointer,
 			Hover:          &core.Style{Background: theme.ColorHover},
 		},
@@ -894,7 +895,7 @@ func (a *App) userMutualRoomRow(cx *core.Scope, room func() matrix.MutualRoom, c
 						func() id.ContentURIString { return room().AvatarMXC },
 						func() string { return room().Abbr },
 						func() int { return room().ColorIndex },
-						uiPt(cx, 32), uiPt(cx, 999), uiPt(cx, 12),
+						kit.Pt(cx, 32), kit.Pt(cx, 999), kit.Pt(cx, 12),
 					),
 				},
 			},
@@ -906,14 +907,14 @@ func (a *App) userMutualRoomRow(cx *core.Scope, room func() matrix.MutualRoom, c
 					FlexShrink: core.Shrink(1),
 					FlexBasis:  core.Pt(0),
 					MinWidth:   core.Pt(0),
-					FontSize:   uiPt(cx, 14),
+					FontSize:   kit.Pt(cx, 14),
 					FontWeight: core.FontWeightMedium,
 					Color:      theme.ColorText,
 				},
 			},
 			adwRowTrailingIcon(cx, core.Icon{
 				SVG:   lucide.ChevronRight(),
-				Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextMuted},
+				Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextMuted},
 			}),
 		},
 	}
@@ -951,33 +952,33 @@ func (a *App) userKeyChangedBanner(uid id.UserID, name func() string, security u
 			return core.View{
 				TestID: "user-details-key-changed-banner",
 				Style: core.Style{
-					Padding:      edgesXY(uiPt(cx, 12), uiPt(cx, 10)),
-					CornerRadius: uiPt(cx, 10),
+					Padding:      kit.EdgesXY(kit.Pt(cx, 12), kit.Pt(cx, 10)),
+					CornerRadius: kit.Pt(cx, 10),
 					Background:   theme.ColorCard,
 					BorderWidth:  1,
 					BorderColor:  theme.ColorDanger,
-					Gap:          uiPt(cx, 8),
+					Gap:          kit.Pt(cx, 8),
 				},
 				Children: []core.Node{
 					core.View{
-						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 8)},
+						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8)},
 						Children: []core.Node{
 							core.Icon{
 								SVG:   lucide.ShieldAlert(),
-								Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorDanger, FlexShrink: core.NoShrink},
+								Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorDanger, FlexShrink: core.NoShrink},
 							},
 							core.Text{
 								ContentFunc: func() string { return locales.DetailsIdentityKeyChangedTitle(cx) },
-								Style:       core.Style{FontSize: uiPt(cx, 13.5), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
+								Style:       core.Style{FontSize: kit.Pt(cx, 13.5), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
 							},
 						},
 					},
 					core.Text{
 						ContentFunc: func() string { return locales.DetailsIdentityKeyChangedDesc(cx) },
-						Style:       core.Style{FontSize: uiPt(cx, 12.5), LineHeight: uiPt(cx, 18), Color: theme.ColorTextSecondary},
+						Style:       core.Style{FontSize: kit.Pt(cx, 12.5), LineHeight: kit.Pt(cx, 18), Color: theme.ColorTextSecondary},
 					},
 					core.View{
-						Style:    core.Style{Direction: core.Row, Wrap: core.Wrap, AlignItems: core.AlignCenter, Gap: uiPt(cx, 8)},
+						Style:    core.Style{Direction: core.Row, Wrap: core.Wrap, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8)},
 						Children: actions,
 					},
 				},
@@ -993,7 +994,7 @@ func (a *App) userEncryptionGroup(cx *core.Scope, uid id.UserID, security userDe
 			visible: func() bool { return security.info.Get() == nil && security.checking() },
 			build: func(cx *core.Scope) core.Node {
 				return a.adwActionRowFunc(cx, func() string { return locales.DetailsVerificationStatus(cx) }, func() string { return locales.DetailsCheckingDevices(cx) },
-					adwRowTrailingIcon(cx, nsui.Spinner{Size: uiPt(cx, 15), LineWidth: uiPt(cx, 2), Tint: func() core.Color { return a.roles().Accent }}), nil)
+					adwRowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 15), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return a.roles().Accent }}), nil)
 			},
 		},
 		userDetailsRow{
@@ -1019,7 +1020,7 @@ func (a *App) userEncryptionGroup(cx *core.Scope, uid id.UserID, security userDe
 			visible: func() bool { return masterKey.Get() != "" },
 			build: func(cx *core.Scope) core.Node {
 				return a.adwActionRowFunc(cx, func() string { return locales.DetailsMasterKey(cx) }, nil,
-					userDetailsChevron(cx, masterKeyExpanded.Get, uiPt(cx, 16)), func() { masterKeyExpanded.Set(!masterKeyExpanded.GetUntracked()) })
+					userDetailsChevron(cx, masterKeyExpanded.Get, kit.Pt(cx, 16)), func() { masterKeyExpanded.Set(!masterKeyExpanded.GetUntracked()) })
 			},
 		},
 		userDetailsRow{
@@ -1069,7 +1070,7 @@ func (a *App) userIdentityRow(cx *core.Scope, current func() matrix.UserEncrypti
 		adwRowTrailingIcon(cx, core.Icon{
 			TestID:    "user-details-identity-icon",
 			SVGFunc:   func() *core.SVG { return status.Get().icon },
-			Style:     core.Style{FontSize: uiPt(cx, 16)},
+			Style:     core.Style{FontSize: kit.Pt(cx, 16)},
 			StyleFunc: func() core.Style { return core.Style{Color: status.Get().color} },
 		}), nil)
 }
@@ -1080,8 +1081,8 @@ func (a *App) userMasterKeyRow(cx *core.Scope, key func() string) core.Node {
 			Direction:      core.Row,
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifySpaceBetween,
-			Padding:        edgesXY(uiPt(cx, 14), uiPt(cx, 10)),
-			Gap:            uiPt(cx, 8),
+			Padding:        kit.EdgesXY(kit.Pt(cx, 14), kit.Pt(cx, 10)),
+			Gap:            kit.Pt(cx, 8),
 		},
 		Children: []core.Node{
 			core.Text{
@@ -1092,7 +1093,7 @@ func (a *App) userMasterKeyRow(cx *core.Scope, key func() string) core.Node {
 					FlexShrink: core.Shrink(1),
 					FlexBasis:  core.Pt(0),
 					MinWidth:   core.Pt(0),
-					FontSize:   uiPt(cx, 12),
+					FontSize:   kit.Pt(cx, 12),
 					Color:      theme.ColorTextMuted,
 				},
 				StyleFunc: func() core.Style { return core.Style{FontFamily: a.effectiveMonoFontFamily()} },
@@ -1115,10 +1116,10 @@ func (a *App) userDevicesPage(cx *core.Scope, security userDetailsSecurity, nav 
 		}, adwRowTrailingIcon(cx, core.Show{
 			When: func() bool { return device().Verified },
 			Then: func(*core.Scope) core.Node {
-				return core.Icon{SVG: lucide.ShieldCheck(), Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorSuccess}}
+				return core.Icon{SVG: lucide.ShieldCheck(), Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorSuccess}}
 			},
 			Else: func(*core.Scope) core.Node {
-				return core.Icon{SVG: lucide.ShieldAlert(), Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSubtle}}
+				return core.Icon{SVG: lucide.ShieldAlert(), Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSubtle}}
 			},
 		}), nil)
 		return a.userDetailsListRow(index, row)
@@ -1162,7 +1163,7 @@ func (a *App) userDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 	masterKeyExpanded := core.NewSignal(cx, false)
 	clockNow := core.NewSignal(cx, a.now())
 	ps := newProfileScroll(cx)
-	mutualSpinnerVisible := delayedIndicator(cx, mutualLoading.Get)
+	mutualSpinnerVisible := kit.DelayedIndicator(cx, mutualLoading.Get)
 	var scrollRef core.Ref
 	mutualFetch := newScopedOp(cx)
 	presenceFetch := newScopedOp(cx)
@@ -1280,7 +1281,7 @@ func (a *App) userDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 		})
 	})
 
-	clockTimer := newScopeTimer(cx)
+	clockTimer := kit.NewScopeTimer(cx)
 	cx.Effect(func() {
 		clockTimer.Cancel()
 		if a.userDetailsID.Get() == "" {
@@ -1390,7 +1391,7 @@ func (a *App) userDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 					nil,
 					adwRowTrailingIcon(cx, core.Icon{
 						SVG:   actions.report.Icon(),
-						Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorTextMuted},
+						Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorTextMuted},
 					}),
 					func() { actions.report.OnSelect(cx) },
 				),
@@ -1405,7 +1406,7 @@ func (a *App) userDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 		return core.View{
 			Children: []core.Node{
 				card,
-				detailsPageContent(cx, groups, uiPt(cx, 16)),
+				detailsPageContent(cx, groups, kit.Pt(cx, 16)),
 			},
 		}
 	}
@@ -1417,8 +1418,8 @@ func (a *App) userDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 		OnOpenChange:     nav.OnOpenChange(closePopup),
 		OnClosed:         onClosed,
 		LabelFunc:        func() string { return locales.UserDetails(cx) },
-		Width:            uiPt(cx, 420),
-		Height:           uiPt(cx, 520),
+		Width:            kit.Pt(cx, 420),
+		Height:           kit.Pt(cx, 520),
 		Immersive:        true,
 		MobileFullScreen: true,
 		Body: []core.Node{nav.viewWithHeaders(func(cx *core.Scope, page userDetailsPage) base.NavPage {
@@ -1435,17 +1436,17 @@ func (a *App) userDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 						Ref:      &scrollRef,
 						Style:    core.Style{FlexGrow: 1, MinHeight: core.Pt(0)},
 						OnScroll: ps.onScroll,
-						Bar:      appScrollbarMaker(cx, uiPt(cx, profileBarHeight)),
+						Bar:      appScrollbarMaker(cx, kit.Pt(cx, profileBarHeight)),
 						Children: []core.Node{
 							core.Show{
 								When: func() bool { return getUser() == nil },
 								Then: func(cx *core.Scope) core.Node {
 									return core.View{
-										Style: core.Style{Padding: core.All(uiPt(cx, 24)), AlignItems: core.AlignCenter},
+										Style: core.Style{Padding: core.All(kit.Pt(cx, 24)), AlignItems: core.AlignCenter},
 										Children: []core.Node{
 											core.Text{
 												ContentFunc: func() string { return locales.DetailsUserUnavailable(cx) },
-												Style:       core.Style{FontSize: uiPt(cx, 13.5), Color: theme.ColorTextMuted},
+												Style:       core.Style{FontSize: kit.Pt(cx, 13.5), Color: theme.ColorTextMuted},
 											},
 										},
 									}
@@ -1457,7 +1458,7 @@ func (a *App) userDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 					core.Each(users, func(d matrix.UserDetails) id.UserID { return d.UserID }, func(cx *core.Scope, user func() matrix.UserDetails, _ func() int) core.Node {
 						uid := core.Untracked(cx, user).UserID
 						return a.adwProfileBar(cx, ps.card(profileCard{Banner: userBanner, Seed: string(uid)}),
-							a.adwAvatar(cx, func() id.ContentURIString { return user().AvatarMXC }, func() string { return user().Abbr }, func() int { return user().ColorIndex }, uiPt(cx, 28), uiPt(cx, 999), uiPt(cx, 11)),
+							a.adwAvatar(cx, func() id.ContentURIString { return user().AvatarMXC }, func() string { return user().Abbr }, func() int { return user().ColorIndex }, kit.Pt(cx, 28), kit.Pt(cx, 999), kit.Pt(cx, 11)),
 							func() string { return user().DisplayName },
 							func() { scrollRef.ScrollTo(core.Point{Y: 0}, true) })
 					}),
@@ -1483,7 +1484,7 @@ func (a *App) openTrustNewKey(initial *trustNewKeyRequest) {
 		cx := ctl.Cx
 		return actionPopupSpec{
 			Title: func() string { return locales.DetailsTrustNewKeyTitle(cx) },
-			Width: uiPt(cx, 420),
+			Width: kit.Pt(cx, 420),
 			Body: []core.Node{
 				a.adwDialogNotice(
 					"trust-new-key-warning",
@@ -1503,15 +1504,15 @@ func (a *App) openTrustNewKey(initial *trustNewKeyRequest) {
 					Then: func(cx *core.Scope) core.Node {
 						return core.View{
 							Style: core.Style{
-								Padding:      edgesXY(uiPt(cx, 12), uiPt(cx, 8)),
-								CornerRadius: uiPt(cx, 8),
+								Padding:      kit.EdgesXY(kit.Pt(cx, 12), kit.Pt(cx, 8)),
+								CornerRadius: kit.Pt(cx, 8),
 								Background:   theme.ColorFill,
-								Gap:          uiPt(cx, 2),
+								Gap:          kit.Pt(cx, 2),
 							},
 							Children: []core.Node{
 								core.Text{
 									ContentFunc: func() string { return locales.DetailsMasterKey(cx) },
-									Style:       core.Style{FontSize: uiPt(cx, 11.5), FontWeight: core.FontWeightMedium, Color: theme.ColorTextMuted},
+									Style:       core.Style{FontSize: kit.Pt(cx, 11.5), FontWeight: core.FontWeightMedium, Color: theme.ColorTextMuted},
 								},
 								core.Text{
 									ContentFunc: func() string { return ctl.Target().masterKey },
@@ -1519,7 +1520,7 @@ func (a *App) openTrustNewKey(initial *trustNewKeyRequest) {
 									StyleFunc: func() core.Style {
 										return core.Style{
 											FontFamily: a.effectiveMonoFontFamily(),
-											FontSize:   uiPt(cx, 12),
+											FontSize:   kit.Pt(cx, 12),
 											Color:      theme.ColorText,
 										}
 									},

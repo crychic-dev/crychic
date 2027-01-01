@@ -20,6 +20,7 @@ import (
 	"crychic/internal/config/configtest"
 	"crychic/internal/matrix"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 // The default headless font has identical metrics at every weight.
@@ -716,19 +717,19 @@ func TestSidebarSortMenu(t *testing.T) {
 			a, app := newMobileFullScreenTestApp(t, env, 1100, 740, nil)
 			const trigger = "id:sidebar-view"
 			app.Press(trigger)
-			app.Advance(motionPopover)
+			app.Advance(kit.MotionPopover)
 			if len(app.PopupMenu) != 0 || !app.Find("role:menuitemradio Sort by activity").Props.Checked {
 				t.Fatal("expected the Adw menu with activity selected")
 			}
 			app.Press("role:menuitemradio Sort by name")
-			app.Advance(motionPopover)
+			app.Advance(kit.MotionPopover)
 			if got := a.accountPrefs().Get().RoomSort; got != config.RoomSortName {
 				t.Fatalf("room sort = %q, want name", got)
 			}
 			a.setLanguage("zh-Hans")
 			app.Settle()
 			app.Press(trigger)
-			app.Advance(motionPopover)
+			app.Advance(kit.MotionPopover)
 			if !app.Find("role:menuitemradio 按名称排序").Props.Checked {
 				t.Fatal("Adw menu lost the sort selection")
 			}

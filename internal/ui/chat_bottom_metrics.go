@@ -3,7 +3,11 @@
 
 package ui
 
-import "github.com/nsgo-dev/nsgo/core"
+import (
+	"github.com/nsgo-dev/nsgo/core"
+
+	"crychic/internal/ui/kit"
+)
 
 const (
 	// composerRestGap is the space below the composer card on desktop.
@@ -25,9 +29,9 @@ const (
 
 func composerBottomGap(cx *core.Scope, panelOpen bool) core.Points {
 	if panelOpen || isMobilePlatform(cx) || cx.Env().KeyboardHeight() > 0 {
-		return uiPt(cx, composerKeyboardGap)
+		return kit.Pt(cx, composerKeyboardGap)
 	}
-	return uiPt(cx, composerRestGap)
+	return kit.Pt(cx, composerRestGap)
 }
 
 // chatBottomMetrics derives the emoji panel's heights from one snapshot of the
@@ -47,17 +51,17 @@ type chatBottomMetrics struct {
 func (m chatBottomMetrics) panelPeekHeight() core.Points {
 	h := m.lastKeyboardHeight
 	// Lower heights are frames of the keyboard's own animation.
-	if m.keyboardHeight >= scalePt(emojiPanelSearchH, m.scale) {
+	if m.keyboardHeight >= kit.ScalePt(emojiPanelSearchH, m.scale) {
 		h = max(h, m.keyboardHeight)
 	}
 	if h <= 0 {
 		h = core.Points(float64(m.windowHeight) * emojiPanelFallbackFraction)
-		h = min(max(h, scalePt(emojiPanelFallbackMinH, m.scale)), scalePt(emojiPanelFallbackMaxH, m.scale)) + m.safeBottom
+		h = min(max(h, kit.ScalePt(emojiPanelFallbackMinH, m.scale)), kit.ScalePt(emojiPanelFallbackMaxH, m.scale)) + m.safeBottom
 	}
 	if m.windowHeight > 0 {
 		h = min(h, m.windowHeight/2)
 	}
-	return max(h, scalePt(emojiPanelSearchH, m.scale))
+	return max(h, kit.ScalePt(emojiPanelSearchH, m.scale))
 }
 
 // panelFullHeight fits the panel and the composer card into the chat column.
@@ -76,16 +80,16 @@ func (m chatBottomMetrics) panelFullHeight() core.Points {
 // panelSearchHeight is the panel's height above the keyboard its search raised.
 func (m chatBottomMetrics) panelSearchHeight(expanded bool) core.Points {
 	if !expanded {
-		return scalePt(emojiPanelSearchH, m.scale)
+		return kit.ScalePt(emojiPanelSearchH, m.scale)
 	}
-	return max(m.columnRoom()-m.keyboardHeight, scalePt(emojiPanelSearchH, m.scale))
+	return max(m.columnRoom()-m.keyboardHeight, kit.ScalePt(emojiPanelSearchH, m.scale))
 }
 
 // columnRoom is what the chat column leaves for a panel below the composer.
 func (m chatBottomMetrics) columnRoom() core.Points {
 	column := m.columnHeight
 	if column <= 0 {
-		column = m.windowHeight - m.safeTop - scalePt(chatColumnFallbackTop, m.scale)
+		column = m.windowHeight - m.safeTop - kit.ScalePt(chatColumnFallbackTop, m.scale)
 	}
-	return column - scalePt(emojiPanelMinColClearance, m.scale)
+	return column - kit.ScalePt(emojiPanelMinColClearance, m.scale)
 }

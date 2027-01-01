@@ -12,6 +12,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/rtc"
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 func (a *App) usesInAppPiP() bool { return a.isSinglePane() || isMobilePlatform(a.cx) }
@@ -44,7 +45,7 @@ func fitCallPiP(view core.Bounds, fold foldLayout, cuts []core.Obstruction, keyb
 		region = fold.second
 	}
 	x := max(view.Origin.X, region.Origin.X)
-	y := max(view.Origin.Y, region.Origin.Y+scalePt(headerBarHeight, factor))
+	y := max(view.Origin.Y, region.Origin.Y+kit.ScalePt(headerBarHeight, factor))
 	right := min(view.Origin.X+view.Size.Width, region.Origin.X+region.Size.Width)
 	bottom := min(view.Origin.Y+view.Size.Height, region.Origin.Y+region.Size.Height, keyboardTop)
 	for _, cut := range cuts {
@@ -55,16 +56,16 @@ func fitCallPiP(view core.Bounds, fold foldLayout, cuts []core.Obstruction, keyb
 			x, right = clearPiPFold(x, right, b.Origin.X, b.Size.Width)
 		}
 	}
-	gap := scalePt(10, factor)
+	gap := kit.ScalePt(10, factor)
 	w, h := right-x-2*gap, bottom-y-2*gap
-	width := scalePt(148, factor)
+	width := kit.ScalePt(148, factor)
 	height := width * 9 / 16
 	if portrait {
 		width, height = height, width
 	}
 	ratio := min(1, w/width, h/height)
 	width, height = width*ratio, height*ratio
-	if max(width, height) < scalePt(3*adwIconButtonSize+12, factor) {
+	if max(width, height) < kit.ScalePt(3*adwIconButtonSize+12, factor) {
 		return callPiPLayout{}
 	}
 	return callPiPLayout{
@@ -95,7 +96,7 @@ func (a *App) callPiP(rooms *core.Ref) core.Node {
 					}
 				}
 				env := cx.Env()
-				return fitCallPiP(viewport.Get(), a.geometry(), env.Geometry().Obstructions, env.Window().Height-env.KeyboardHeight(), uiScale(cx), portrait)
+				return fitCallPiP(viewport.Get(), a.geometry(), env.Geometry().Obstructions, env.Window().Height-env.KeyboardHeight(), kit.Scale(cx), portrait)
 			})
 			return core.Show{When: func() bool { return layout.Get().size.Width > 0 }, Then: func(cx *core.Scope) core.Node {
 				return a.callPiPVideo(cx, layout.Get)
@@ -164,7 +165,7 @@ func (a *App) callPiPVideo(cx *core.Scope, layout func() callPiPLayout) core.Nod
 				Left:     core.Pt(l.origin.X), Top: core.Pt(l.origin.Y),
 				Width: core.Pt(l.size.Width), Height: core.Pt(l.size.Height),
 				Overflow: core.Hidden, Background: theme.ColorRail,
-				CornerRadius: uiPt(cx, 12), Cursor: core.CursorPointer,
+				CornerRadius: kit.Pt(cx, 12), Cursor: core.CursorPointer,
 				Animated: &core.AnimatedStyle{TranslateX: callPiPAxis(pan.X, l.travel.X), TranslateY: callPiPAxis(pan.Y, l.travel.Y)},
 			}
 		},
@@ -178,7 +179,7 @@ func (a *App) callPiPVideo(cx *core.Scope, layout func() callPiPLayout) core.Nod
 }
 
 func (a *App) callPiPControls(cx *core.Scope, o *callStageOverlay, layout func() callPiPLayout) core.Node {
-	fade := presenceMotionSpec{enterDur: motionQuick, exitDur: motionQuick}
+	fade := presenceMotionSpec{enterDur: kit.MotionQuick, exitDur: kit.MotionQuick}
 	return animatedPresence(cx, o.visible.Get, fade, func(cx *core.Scope, animated *core.AnimatedStyle) core.Node {
 		instance := a.activeCall.GetUntracked().InstanceID
 		back := a.adwIconButtonFunc(cx, lucide.Maximize2, func() string { return locales.CallReturn(cx) }, nil, a.callAction(cx, func() { a.returnToCall(instance) }))
@@ -186,11 +187,11 @@ func (a *App) callPiPControls(cx *core.Scope, o *callStageOverlay, layout func()
 		hide := a.adwIconButtonFunc(cx, lucide.ChevronDown, func() string { return locales.CallPanelCollapse(cx) }, nil, a.callAction(cx, func() { a.presentation.inAppDismissed.Set(true) }))
 		hide.TestID = "call-pip-hide"
 		bar := core.View{TestID: "call-pip-controls", InertFunc: func() bool { return !cx.Present() }, StyleFunc: func() core.Style {
-			st := a.floatingToolbarStyle(cx, a.mediaOverlaySurfaceStyle(uiPt(cx, 12)))
+			st := a.floatingToolbarStyle(cx, a.mediaOverlaySurfaceStyle(kit.Pt(cx, 12)))
 			if layout().size.Width > layout().size.Height {
 				st.Direction = core.Row
 			}
-			st.Padding = core.All(uiPt(cx, 4))
+			st.Padding = core.All(kit.Pt(cx, 4))
 			st.Animated = animated
 			return st
 		}, Children: []core.Node{back, a.callMicToggle(cx), hide}}

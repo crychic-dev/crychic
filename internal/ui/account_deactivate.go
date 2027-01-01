@@ -15,6 +15,7 @@ import (
 	"crychic/internal/matrix/mxerr"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 func (a *App) deactivateAccount(ctx context.Context, svc *matrix.Service, erase bool, auth *uia.Auth) error {
@@ -63,7 +64,7 @@ func (a *App) openDeactivateDialog() {
 			Body: []core.Node{
 				core.Text{
 					ContentFunc: func() string { return locales.AccountDeactivateWarning(cx) },
-					Style:       core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextSecondary},
+					Style:       core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorTextSecondary},
 				},
 				a.adwBoxedList(cx,
 					a.adwSwitchRowFunc(cx,

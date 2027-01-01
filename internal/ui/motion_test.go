@@ -16,6 +16,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/matrix"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 func TestMotionPresetsDirectionAndRestraint(t *testing.T) {
@@ -73,14 +74,14 @@ func TestMotionTransitionsExplicitProperties(t *testing.T) {
 		tr   core.Transition
 		want core.TransitionProperty
 	}{
-		{"bg", motionTransitionBg(), core.TransitionBackground},
-		{"bg-opacity", motionTransitionBgOpacity(), core.TransitionBackground | core.TransitionOpacity},
-		{"popover", motionTransitionPopover(), core.TransitionOpacity | core.TransitionTransform},
-		{"suggest", motionTransitionSuggest(), core.TransitionOpacity | core.TransitionTransform},
-		{"media-controls", motionTransitionMedia(core.TransitionOpacity | core.TransitionTransform), core.TransitionOpacity | core.TransitionTransform},
-		{"media-subtitles", motionTransitionMedia(core.TransitionLayout), core.TransitionLayout},
-		{"data-bar", motionTransitionDataBar(), core.TransitionLayout | core.TransitionBackground},
-		{"floating-pill", motionTransitionFloatingPill(), core.TransitionBackground | core.TransitionBorder},
+		{"bg", kit.TransitionBg(), core.TransitionBackground},
+		{"bg-opacity", kit.TransitionBgOpacity(), core.TransitionBackground | core.TransitionOpacity},
+		{"popover", kit.TransitionPopover(), core.TransitionOpacity | core.TransitionTransform},
+		{"suggest", kit.TransitionSuggest(), core.TransitionOpacity | core.TransitionTransform},
+		{"media-controls", kit.TransitionMedia(core.TransitionOpacity | core.TransitionTransform), core.TransitionOpacity | core.TransitionTransform},
+		{"media-subtitles", kit.TransitionMedia(core.TransitionLayout), core.TransitionLayout},
+		{"data-bar", kit.TransitionDataBar(), core.TransitionLayout | core.TransitionBackground},
+		{"floating-pill", kit.TransitionFloatingPill(), core.TransitionBackground | core.TransitionBorder},
 	}
 	for _, tc := range cases {
 		if tc.tr.Duration <= 0 {
@@ -98,9 +99,9 @@ func TestAnimatedPresenceReversesInPlace(t *testing.T) {
 		spec presenceMotionSpec
 		want presenceMotionSpec
 	}{
-		{"toast", toastMotion(), presenceMotionSpec{enterDur: motionNormal, exitDur: motionQuick, enterY: 8, enterScale: 0.96}},
-		{"floating-pill", floatingPillMotion(), presenceMotionSpec{enterDur: motionQuick, exitDur: motionPopover, enterY: 6, enterScale: 0.94}},
-		{"typing-strip", typingStripMotion(), presenceMotionSpec{enterDur: motionQuick, exitDur: motionPopover}},
+		{"toast", toastMotion(), presenceMotionSpec{enterDur: kit.MotionNormal, exitDur: kit.MotionQuick, enterY: 8, enterScale: 0.96}},
+		{"floating-pill", floatingPillMotion(), presenceMotionSpec{enterDur: kit.MotionQuick, exitDur: kit.MotionPopover, enterY: 6, enterScale: 0.94}},
+		{"typing-strip", typingStripMotion(), presenceMotionSpec{enterDur: kit.MotionQuick, exitDur: kit.MotionPopover}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if tc.spec != tc.want {
@@ -206,14 +207,14 @@ func TestToastRetainsInertActionUntilReturn(t *testing.T) {
 	a, app := startFeedbackApp(t)
 	limit := matrix.UserLimit{InfoURI: "https://example.org/quota", CanUpgrade: true}
 	a.toastWithLimit("Limit reached", limit)
-	app.Advance(motionNormal + 20*time.Millisecond)
+	app.Advance(kit.MotionNormal + 20*time.Millisecond)
 	app.Find("text:Upgrade")
 
 	app.Post(func() {
 		a.toastText.Set("")
 		a.toastLimit.Set(matrix.UserLimit{})
 	})
-	app.Advance(motionQuick / 2)
+	app.Advance(kit.MotionQuick / 2)
 	app.FindMounted("text:Limit reached")
 	if !app.FindMounted("text:Upgrade").Props.Disabled {
 		t.Fatal("toast action still active during exit")
@@ -276,8 +277,8 @@ func TestMotionLayoutAndSpringPresets(t *testing.T) {
 	}
 
 	pane := motionPaneLayoutAnim()
-	if pane.Update == nil || pane.Update.Curve != core.LayoutSpring || pane.Update.Duration != motionPane || pane.Update.DampingRatio != 1 {
-		t.Fatalf("pane layout anim = %+v, want critically damped LayoutSpring(%v)", pane.Update, motionPane)
+	if pane.Update == nil || pane.Update.Curve != core.LayoutSpring || pane.Update.Duration != kit.MotionPane || pane.Update.DampingRatio != 1 {
+		t.Fatalf("pane layout anim = %+v, want critically damped LayoutSpring(%v)", pane.Update, kit.MotionPane)
 	}
 	if pane.Create != nil || pane.Delete != nil {
 		t.Fatalf("pane layout anim should set Update only, got Create=%v Delete=%v", pane.Create, pane.Delete)
@@ -357,7 +358,7 @@ func TestRightSidebarRetainsContentAndAnimatesConversationOnClose(t *testing.T) 
 	openTimelineW := app.Find("id:chat-timeline-scroll").ShownFrame.Size.Width
 
 	app.Post(func() { a.rightPane.Set("") })
-	app.Advance(motionPane / 2)
+	app.Advance(kit.MotionPane / 2)
 	if !app.FindMounted("id:right-sidebar").Props.Disabled {
 		t.Fatal("right-sidebar content must be inert while closing")
 	}
@@ -367,7 +368,7 @@ func TestRightSidebarRetainsContentAndAnimatesConversationOnClose(t *testing.T) 
 			openTimelineW, midTimeline.ShownFrame.Size.Width, midTimeline.Frame.Size.Width)
 	}
 
-	app.Advance(motionPane)
+	app.Advance(kit.MotionPane)
 	if len(app.QueryMounted("id:right-sidebar")) != 0 {
 		t.Fatal("expected right-sidebar to unmount after close transition")
 	}
@@ -390,7 +391,7 @@ func TestUserDeckRetainsContentAndAnimatesUserBar(t *testing.T) {
 	openBarY := app.Find("id:user-bar").ShownFrame.Origin.Y
 
 	app.Press("id:user-deck-scrim")
-	app.Advance(motionPane / 2)
+	app.Advance(kit.MotionPane / 2)
 	if len(app.QueryMounted("id:user-hub-quick-actions")) != 1 {
 		t.Fatal("expected user deck content to stay mounted mid-close")
 	}
@@ -400,7 +401,7 @@ func TestUserDeckRetainsContentAndAnimatesUserBar(t *testing.T) {
 			openBarY, midBar.ShownFrame.Origin.Y, midBar.Frame.Origin.Y)
 	}
 
-	app.Advance(motionPane)
+	app.Advance(kit.MotionPane)
 	if len(app.QueryMounted("id:user-hub-quick-actions")) != 0 {
 		t.Fatal("expected user deck content to unmount after close transition")
 	}
@@ -445,7 +446,7 @@ func TestSpaceRailCollapseAnimatesRoomSidebarAndIndicatorGlides(t *testing.T) {
 	initListW := app.Find("id:room-sidebar-list").ShownFrame.Size.Width
 
 	app.Press("id:sidebar-toggle-rail")
-	app.Advance(motionPane / 2)
+	app.Advance(kit.MotionPane / 2)
 	midList := app.Find("id:room-sidebar-list")
 	if midList.ShownFrame.Size.Width <= initListW || midList.ShownFrame.Size.Width >= midList.Frame.Size.Width {
 		t.Fatalf("room-sidebar-list width did not animate mid-collapse: init=%v mid=%v final=%v",
@@ -487,7 +488,7 @@ func TestPaneToggleAnimationsStayInTheirPane(t *testing.T) {
 			stillW := app.Find(tc.still).Frame.Size.Width
 
 			app.Post(func() { tc.toggle(a) })
-			app.Advance(motionPane / 2)
+			app.Advance(kit.MotionPane / 2)
 
 			animated := app.Find(tc.animated)
 			if shown := animated.ShownFrame.Size.Width; shown <= animatedW || shown >= animated.Frame.Size.Width {

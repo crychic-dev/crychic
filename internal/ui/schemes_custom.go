@@ -26,6 +26,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // maxSchemeFileBytes bounds a scheme file; a real one is about 2 KB.
@@ -274,13 +275,13 @@ func (a *App) schemeImportRow(cx *core.Scope, msgAt func() *state.Message, textS
 		return m != nil && a.isSchemeImporting(m.MediaMXC)
 	}
 	label := func() string { return locales.AppearanceImportSchemeAction(cx) }
-	pad := edgesXY(uiPt(cx, 11), uiPt(cx, 7))
+	pad := kit.EdgesXY(kit.Pt(cx, 11), kit.Pt(cx, 7))
 	var radius core.Points
 	var margin core.Edges
 	if compact {
-		pad = edgesXY(uiPt(cx, 10), uiPt(cx, 6))
-		radius = uiPt(cx, 8)
-		margin = core.Edges{Left: uiPt(cx, 46), Bottom: uiPt(cx, 4)}
+		pad = kit.EdgesXY(kit.Pt(cx, 10), kit.Pt(cx, 6))
+		radius = kit.Pt(cx, 8)
+		margin = core.Edges{Left: kit.Pt(cx, 46), Bottom: kit.Pt(cx, 4)}
 	}
 	return core.View{
 		Role:      core.RoleButton,
@@ -291,7 +292,7 @@ func (a *App) schemeImportRow(cx *core.Scope, msgAt func() *state.Message, textS
 			return core.Style{
 				Direction:    core.Row,
 				AlignItems:   core.AlignCenter,
-				Gap:          uiPt(cx, 7),
+				Gap:          kit.Pt(cx, 7),
 				Padding:      pad,
 				Margin:       margin,
 				CornerRadius: radius,
@@ -304,13 +305,13 @@ func (a *App) schemeImportRow(cx *core.Scope, msgAt func() *state.Message, textS
 			core.Show{
 				When: importing,
 				Then: func(*core.Scope) core.Node {
-					return nsui.Spinner{Size: uiPt(cx, 13), LineWidth: uiPt(cx, 1.8), Tint: func() core.Color { return a.roles().Accent }}
+					return nsui.Spinner{Size: kit.Pt(cx, 13), LineWidth: kit.Pt(cx, 1.8), Tint: func() core.Color { return a.roles().Accent }}
 				},
 				Else: func(*core.Scope) core.Node {
 					return core.Icon{
 						SVG: lucide.Palette(),
 						StyleFunc: func() core.Style {
-							return core.Style{FontSize: scalePt(uiPt(cx, 14), textScale()), Color: a.roles().TextSecondary}
+							return core.Style{FontSize: kit.ScalePt(kit.Pt(cx, 14), textScale()), Color: a.roles().TextSecondary}
 						},
 					}
 				},
@@ -320,7 +321,7 @@ func (a *App) schemeImportRow(cx *core.Scope, msgAt func() *state.Message, textS
 				MaxLines:    1,
 				StyleFunc: func() core.Style {
 					return core.Style{
-						FontSize:   scalePt(uiPt(cx, 12.5), textScale()),
+						FontSize:   kit.ScalePt(kit.Pt(cx, 12.5), textScale()),
 						FontWeight: core.FontWeightMedium,
 						Color:      a.roles().Text,
 					}

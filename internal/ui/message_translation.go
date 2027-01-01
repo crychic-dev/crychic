@@ -24,6 +24,7 @@ import (
 	"crychic/internal/translation/providers"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 type messageTranslator interface {
@@ -632,14 +633,14 @@ func (a *App) messageTranslationStatusRow(cx *core.Scope, msgAt func() *state.Me
 			Style: core.Style{
 				Direction:  core.Row,
 				AlignItems: core.AlignStretch,
-				Gap:        uiPt(rowCx, 8),
-				Margin:     core.Edges{Top: uiPt(rowCx, 4)},
+				Gap:        kit.Pt(rowCx, 8),
+				Margin:     core.Edges{Top: kit.Pt(rowCx, 4)},
 				MinWidth:   core.Pt(0),
 			},
 			Children: []core.Node{
 				core.View{
 					Style: core.Style{
-						Width:        core.Pt(uiPt(rowCx, 2)),
+						Width:        core.Pt(kit.Pt(rowCx, 2)),
 						CornerRadius: 1,
 						Background:   theme.ColorFillStronger,
 						FlexShrink:   core.NoShrink,
@@ -656,16 +657,16 @@ func (a *App) messageTranslationStatusRow(cx *core.Scope, msgAt func() *state.Me
 										return core.Style{
 											Direction:  core.Row,
 											AlignItems: core.AlignCenter,
-											Gap:        uiPt(rowCx, 6),
-											MinHeight:  core.Pt(a.chatTextPt(uiPt(rowCx, 20))),
+											Gap:        kit.Pt(rowCx, 6),
+											MinHeight:  core.Pt(a.chatTextPt(kit.Pt(rowCx, 20))),
 										}
 									},
 									Children: []core.Node{
-										nsui.Spinner{Size: uiPt(rowCx, 12), LineWidth: uiPt(rowCx, 1.75), Tint: func() core.Color { return a.roles().TextSecondary }},
+										nsui.Spinner{Size: kit.Pt(rowCx, 12), LineWidth: kit.Pt(rowCx, 1.75), Tint: func() core.Color { return a.roles().TextSecondary }},
 										core.Text{
 											ContentFunc: func() string { return locales.TranslationLoading(rowCx) },
 											StyleFunc: func() core.Style {
-												return core.Style{FontSize: a.chatTextPt(uiPt(rowCx, 13)), LineHeight: a.chatTextPt(uiPt(rowCx, 20)), Color: a.roles().TextSecondary}
+												return core.Style{FontSize: a.chatTextPt(kit.Pt(rowCx, 13)), LineHeight: a.chatTextPt(kit.Pt(rowCx, 20)), Color: a.roles().TextSecondary}
 											},
 										},
 									},
@@ -681,16 +682,16 @@ func (a *App) messageTranslationStatusRow(cx *core.Scope, msgAt func() *state.Me
 											Direction:  core.Row,
 											Wrap:       core.Wrap,
 											AlignItems: core.AlignCenter,
-											ColumnGap:  uiPt(rowCx, 8),
-											RowGap:     uiPt(rowCx, 4),
-											MinHeight:  core.Pt(a.chatTextPt(uiPt(rowCx, 20))),
+											ColumnGap:  kit.Pt(rowCx, 8),
+											RowGap:     kit.Pt(rowCx, 4),
+											MinHeight:  core.Pt(a.chatTextPt(kit.Pt(rowCx, 20))),
 										}
 									},
 									Children: []core.Node{
 										core.Text{
 											ContentFunc: func() string { return a.translationError(rowCx, value().Err) },
 											StyleFunc: func() core.Style {
-												return core.Style{FontSize: a.chatTextPt(uiPt(rowCx, 13)), LineHeight: a.chatTextPt(uiPt(rowCx, 20)), Color: a.roles().TextSecondary}
+												return core.Style{FontSize: a.chatTextPt(kit.Pt(rowCx, 13)), LineHeight: a.chatTextPt(kit.Pt(rowCx, 20)), Color: a.roles().TextSecondary}
 											},
 										},
 										a.adwCompactButton(rowCx, func() string { return locales.MsgRetry(rowCx) }, adwButtonFlat, func() {
@@ -738,11 +739,11 @@ func (a *App) messageTranslationStatusRow(cx *core.Scope, msgAt func() *state.Me
 									StyleFunc: func() core.Style {
 										p := a.roles()
 										return core.Style{
-											FontSize:       a.chatTextPt(uiPt(rowCx, 13.5)),
-											LineHeight:     a.chatTextPt(uiPt(rowCx, 20)),
+											FontSize:       a.chatTextPt(kit.Pt(rowCx, 13.5)),
+											LineHeight:     a.chatTextPt(kit.Pt(rowCx, 20)),
 											Color:          p.TextMuted,
 											SelectionColor: p.Selection,
-											MinHeight:      core.Pt(a.chatTextPt(uiPt(rowCx, 20))),
+											MinHeight:      core.Pt(a.chatTextPt(kit.Pt(rowCx, 20))),
 										}
 									},
 								}

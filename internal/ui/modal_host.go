@@ -12,6 +12,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 
 	"crychic/internal/locales"
+	"crychic/internal/ui/kit"
 )
 
 type presentedModal struct {
@@ -398,15 +399,15 @@ func presentActionPopup[T any](
 
 		width := spec.Width
 		if width == 0 {
-			width = uiPt(cx, 400)
+			width = kit.Pt(cx, 400)
 		}
 		pad := spec.Padding
 		if pad == (core.Edges{}) {
-			pad = core.All(uiPt(cx, 16))
+			pad = core.All(kit.Pt(cx, 16))
 		}
 		gap := spec.Gap
 		if gap == 0 {
-			gap = uiPt(cx, 10)
+			gap = kit.Pt(cx, 10)
 		}
 		bodyChildren := make([]core.Node, 0, len(spec.Body)+1)
 		bodyChildren = append(bodyChildren, spec.Body...)

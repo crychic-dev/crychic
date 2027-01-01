@@ -13,6 +13,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/config/configtest"
+	"crychic/internal/ui/kit"
 )
 
 func startFeedbackApp(t *testing.T) (*App, *nsgotest.App) {
@@ -96,15 +97,15 @@ func TestHighlightTimerRestartsWithEachMessage(t *testing.T) {
 func TestToastExitAnimationAndReduceMotion(t *testing.T) {
 	a, app := startFeedbackApp(t)
 	a.showToast("Saved")
-	app.Advance(motionNormal)
+	app.Advance(kit.MotionNormal)
 	app.Find("text:Saved")
 
 	// Dismissing keeps the toast text latched during the exit transition,
-	// then unmounts once motionQuick finishes.
+	// then unmounts once kit.MotionQuick finishes.
 	app.Post(func() { a.toastText.Set("") })
 	app.Advance(0)
 	app.Find("text:Saved")
-	app.Advance(motionQuick + 20*time.Millisecond)
+	app.Advance(kit.MotionQuick + 20*time.Millisecond)
 	if app.Exists("text:Saved") {
 		t.Fatal("toast still mounted after exit motion finished")
 	}

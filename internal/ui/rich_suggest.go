@@ -13,6 +13,7 @@ import (
 	"crychic/internal/mxrich"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 type richSuggestSpec struct {
@@ -111,27 +112,27 @@ func (a *App) composerRichSuggest(
 		},
 		Placement: core.PlaceTop,
 		Align:     core.AlignStart,
-		Offset:    uiPt(cx, 6),
-		Margin:    uiPt(cx, 8),
+		Offset:    kit.Pt(cx, 6),
+		Margin:    kit.Pt(cx, 8),
 		TestID:    "composer-suggest-popup",
 		PopupStyle: core.Style{
-			Width:        core.Pt(uiPt(cx, 340)),
-			MaxHeight:    core.Pt(uiPt(cx, 248)),
-			Padding:      core.All(uiPt(cx, 5)),
-			CornerRadius: uiPt(cx, 10),
+			Width:        core.Pt(kit.Pt(cx, 340)),
+			MaxHeight:    core.Pt(kit.Pt(cx, 248)),
+			Padding:      core.All(kit.Pt(cx, 5)),
+			CornerRadius: kit.Pt(cx, 10),
 			Background:   theme.ColorPopover,
 			BorderWidth:  1,
 			BorderColor:  theme.ColorBorder,
 			Overflow:     core.Hidden,
-			Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(cx, 6)}, Blur: uiPt(cx, 18), Color: theme.ColorShadow}},
-			Transition:   motionTransitionSuggest(),
+			Shadows:      []core.BoxShadow{{Offset: core.Point{Y: kit.Pt(cx, 6)}, Blur: kit.Pt(cx, 18), Color: theme.ColorShadow}},
+			Transition:   kit.TransitionSuggest(),
 		},
 		ItemStyle: core.Style{
 			Direction:    core.Row,
 			AlignItems:   core.AlignCenter,
-			Gap:          uiPt(cx, 9),
-			Padding:      edgesXY(uiPt(cx, 10), uiPt(cx, 6)),
-			CornerRadius: uiPt(cx, 7),
+			Gap:          kit.Pt(cx, 9),
+			Padding:      kit.EdgesXY(kit.Pt(cx, 10), kit.Pt(cx, 6)),
+			CornerRadius: kit.Pt(cx, 7),
 			Cursor:       core.CursorPointer,
 			Hover:        &core.Style{Background: theme.ColorHover},
 			Focus:        &core.Style{Background: theme.ColorActive},

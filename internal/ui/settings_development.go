@@ -18,6 +18,7 @@ import (
 	"crychic/internal/netfault"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 var logLevelChoices = []zerolog.Level{zerolog.TraceLevel, zerolog.DebugLevel, zerolog.InfoLevel, zerolog.WarnLevel, zerolog.ErrorLevel}
@@ -107,7 +108,7 @@ func (s *settingsState) developmentPage(pageCx *core.Scope) core.Node {
 				func() string { return locales.SettingsDevAccountDataDesc(pageCx) },
 				adwRowTrailingIcon(pageCx, core.Icon{
 					SVG:   lucide.ChevronRight(),
-					Style: core.Style{FontSize: uiPt(pageCx, 15), Color: theme.ColorTextSecondary},
+					Style: core.Style{FontSize: kit.Pt(pageCx, 15), Color: theme.ColorTextSecondary},
 				}),
 				func() { s.app.openAccountDataSource() },
 			), "settings-dev-account-data"),
@@ -117,7 +118,7 @@ func (s *settingsState) developmentPage(pageCx *core.Scope) core.Node {
 				func() string { return locales.SettingsDevAccessTokenDesc(pageCx) },
 				adwRowTrailingIcon(pageCx, core.Icon{
 					SVG:   lucide.Copy(),
-					Style: core.Style{FontSize: uiPt(pageCx, 15), Color: theme.ColorTextSecondary},
+					Style: core.Style{FontSize: kit.Pt(pageCx, 15), Color: theme.ColorTextSecondary},
 				}),
 				func() { s.app.copyAccessToken(s.cx) },
 			), "settings-dev-access-token"),
@@ -150,12 +151,12 @@ func (s *settingsState) developmentPage(pageCx *core.Scope) core.Node {
 				core.Show{
 					When: func() bool { return s.app.diagnosticState.Get() == diagnosticLeaving },
 					Then: func(pageCx *core.Scope) core.Node {
-						return adwRowTrailingIcon(pageCx, nsui.Spinner{Size: uiPt(pageCx, 15), LineWidth: uiPt(pageCx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
+						return adwRowTrailingIcon(pageCx, nsui.Spinner{Size: kit.Pt(pageCx, 15), LineWidth: kit.Pt(pageCx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
 					},
 					Else: func(pageCx *core.Scope) core.Node {
 						return adwRowTrailingIcon(pageCx, core.Icon{
 							SVG:   lucide.RotateCw(),
-							Style: core.Style{FontSize: uiPt(pageCx, 15), Color: theme.ColorTextSecondary},
+							Style: core.Style{FontSize: kit.Pt(pageCx, 15), Color: theme.ColorTextSecondary},
 						})
 					},
 				},
@@ -173,7 +174,7 @@ func (s *settingsState) developmentPage(pageCx *core.Scope) core.Node {
 				func() string { return locales.SettingsAboutCopyEnvironmentDesc(pageCx) },
 				adwRowTrailingIcon(pageCx, core.Icon{
 					SVG:   lucide.Copy(),
-					Style: core.Style{FontSize: uiPt(pageCx, 15), Color: theme.ColorTextSecondary},
+					Style: core.Style{FontSize: kit.Pt(pageCx, 15), Color: theme.ColorTextSecondary},
 				}),
 				func() { s.app.copyEnvironmentInfo(s.cx) },
 			),
@@ -185,12 +186,12 @@ func (s *settingsState) developmentPage(pageCx *core.Scope) core.Node {
 				core.Show{
 					When: s.app.diagnosticsExporting.Get,
 					Then: func(pageCx *core.Scope) core.Node {
-						return adwRowTrailingIcon(pageCx, nsui.Spinner{Size: uiPt(pageCx, 15), LineWidth: uiPt(pageCx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
+						return adwRowTrailingIcon(pageCx, nsui.Spinner{Size: kit.Pt(pageCx, 15), LineWidth: kit.Pt(pageCx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
 					},
 					Else: func(pageCx *core.Scope) core.Node {
 						return adwRowTrailingIcon(pageCx, core.Icon{
 							SVG:   lucide.ChevronRight(),
-							Style: core.Style{FontSize: uiPt(pageCx, 15), Color: theme.ColorTextSecondary},
+							Style: core.Style{FontSize: kit.Pt(pageCx, 15), Color: theme.ColorTextSecondary},
 						})
 					},
 				},
@@ -202,7 +203,7 @@ func (s *settingsState) developmentPage(pageCx *core.Scope) core.Node {
 				func() string { return locales.SettingsAboutOpenLogsDesc(pageCx) },
 				adwRowTrailingIcon(pageCx, core.Icon{
 					SVG:   lucide.FolderOpen(),
-					Style: core.Style{FontSize: uiPt(pageCx, 15), Color: theme.ColorTextSecondary},
+					Style: core.Style{FontSize: kit.Pt(pageCx, 15), Color: theme.ColorTextSecondary},
 				}),
 				func() { s.app.openLogsFolder(s.cx) },
 			)),
@@ -214,7 +215,7 @@ func (s *settingsState) developmentPage(pageCx *core.Scope) core.Node {
 		s.mediaMemoryGroup(pageCx),
 	)
 	return core.View{
-		Style:    core.Style{Padding: core.Edges{Left: uiPt(pageCx, 20), Top: uiPt(pageCx, 4), Right: uiPt(pageCx, 20), Bottom: uiPt(pageCx, 20)}, Gap: uiPt(pageCx, 18)},
+		Style:    core.Style{Padding: core.Edges{Left: kit.Pt(pageCx, 20), Top: kit.Pt(pageCx, 4), Right: kit.Pt(pageCx, 20), Bottom: kit.Pt(pageCx, 20)}, Gap: kit.Pt(pageCx, 18)},
 		Children: children,
 	}
 }
@@ -363,9 +364,9 @@ func (a *App) simulationBanner(cx *core.Scope) core.Node {
 		Then: func(cx *core.Scope) core.Node {
 			return core.View{
 				StyleFunc: func() core.Style {
-					top := uiPt(cx, core.Points(12))
+					top := kit.Pt(cx, core.Points(12))
 					if a.diagnosticState != nil && a.diagnosticState.Get() != diagnosticOff {
-						top = uiPt(cx, 52)
+						top = kit.Pt(cx, 52)
 					}
 					return core.Style{
 						Position:       core.Absolute,
@@ -377,7 +378,7 @@ func (a *App) simulationBanner(cx *core.Scope) core.Node {
 						PointerEvents:  core.PointerEventsNone,
 						Padding:        core.Edges{Top: top},
 						PaddingEnv:     core.EnvEdges{Top: core.EnvSafeArea},
-						Gap:            uiPt(cx, 6),
+						Gap:            kit.Pt(cx, 6),
 					}
 				},
 				Children: []core.Node{
@@ -403,7 +404,7 @@ func (a *App) simulationPill(icon *core.SVG, text func() string) core.Node {
 			Background:   theme.ColorAccent,
 			Cursor:       core.CursorPointer,
 			CornerRadius: a.uiPt(999),
-			Padding:      edgesXY(a.uiPt(14), a.uiPt(6)),
+			Padding:      kit.EdgesXY(a.uiPt(14), a.uiPt(6)),
 			Direction:    core.Row,
 			AlignItems:   core.AlignCenter,
 			Gap:          a.uiPt(8),
@@ -487,7 +488,7 @@ func (s *settingsState) mediaMemoryGroup(cx *core.Scope) core.Node {
 			return core.Alpha(1)
 		}
 		return s.app.lockable(cx, key, label, value, core.View{
-			Style: core.Style{Padding: edgesXY(uiPt(cx, 14), uiPt(cx, 12)), Gap: uiPt(cx, 8)},
+			Style: core.Style{Padding: kit.EdgesXY(kit.Pt(cx, 14), kit.Pt(cx, 12)), Gap: kit.Pt(cx, 8)},
 			Children: []core.Node{
 				core.View{
 					Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, JustifyContent: core.JustifySpaceBetween},
@@ -495,13 +496,13 @@ func (s *settingsState) mediaMemoryGroup(cx *core.Scope) core.Node {
 						core.Text{
 							ContentFunc: label,
 							StyleFunc: func() core.Style {
-								return core.Style{FontSize: uiPt(cx, 13.5), FontWeight: core.FontWeightMedium, Color: s.app.roles().Text, Opacity: dim()}
+								return core.Style{FontSize: kit.Pt(cx, 13.5), FontWeight: core.FontWeightMedium, Color: s.app.roles().Text, Opacity: dim()}
 							},
 						},
 						core.Text{
 							ContentFunc: value,
 							StyleFunc: func() core.Style {
-								return core.Style{FontSize: uiPt(cx, 12), Color: s.app.roles().TextMuted, Opacity: dim()}
+								return core.Style{FontSize: kit.Pt(cx, 12), Color: s.app.roles().TextMuted, Opacity: dim()}
 							},
 						},
 					},

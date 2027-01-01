@@ -13,6 +13,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/rtc"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 const pipSelector = "id:call-pip"
@@ -48,7 +49,7 @@ func TestCallPiPHandoff(t *testing.T) {
 	}
 	s.Press(pipSelector)
 	s.Find("id:call-pip-controls")
-	h.app.Advance(videoControlsHideDelay + motionQuick)
+	h.app.Advance(videoControlsHideDelay + kit.MotionQuick)
 	if s.Exists("id:call-pip-controls") {
 		t.Fatal("controls did not auto-hide")
 	}

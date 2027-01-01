@@ -14,6 +14,7 @@ import (
 
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 func (a *App) openPinnedMessages() {
@@ -32,11 +33,11 @@ func (a *App) openPinnedMessages() {
 							pins, _ := a.splitRoomPins(rid)
 							if len(pins) == 0 {
 								return core.View{
-									Style: core.Style{Padding: core.All(uiPt(cx, 28)), AlignItems: core.AlignCenter},
+									Style: core.Style{Padding: core.All(kit.Pt(cx, 28)), AlignItems: core.AlignCenter},
 									Children: []core.Node{
 										core.Text{
 											ContentFunc: func() string { return locales.ModalNoPinned(cx) },
-											Style:       core.Style{FontSize: uiPt(cx, 13.5), Color: theme.ColorTextMuted},
+											Style:       core.Style{FontSize: kit.Pt(cx, 13.5), Color: theme.ColorTextMuted},
 										},
 									},
 								}
@@ -55,8 +56,8 @@ func (a *App) openPinnedMessages() {
 									Style: core.Style{
 										Direction:  core.Row,
 										AlignItems: core.AlignCenter,
-										Padding:    edgesXY(uiPt(cx, 14), uiPt(cx, 10)),
-										Gap:        uiPt(cx, 10),
+										Padding:    kit.EdgesXY(kit.Pt(cx, 14), kit.Pt(cx, 10)),
+										Gap:        kit.Pt(cx, 10),
 										Hover:      &core.Style{Background: theme.ColorHover},
 									},
 									Children: []core.Node{
@@ -70,7 +71,7 @@ func (a *App) openPinnedMessages() {
 												FlexGrow:   1,
 												FlexShrink: core.Shrink(1),
 												MinWidth:   core.Pt(0),
-												Gap:        uiPt(cx, 4),
+												Gap:        kit.Pt(cx, 4),
 												Cursor:     core.CursorPointer,
 											},
 											Children: []core.Node{
@@ -78,7 +79,7 @@ func (a *App) openPinnedMessages() {
 													Style: core.Style{
 														Direction:  core.Row,
 														AlignItems: core.AlignCenter,
-														Gap:        uiPt(cx, 8),
+														Gap:        kit.Pt(cx, 8),
 													},
 													Children: []core.Node{
 														core.Show{
@@ -99,7 +100,7 @@ func (a *App) openPinnedMessages() {
 																ts := item.Timestamp.Local()
 																return core.Text{
 																	ContentFunc: func() string { return locales.DateMonthDayTime(tsCx, ts) },
-																	Style:       core.Style{FontSize: uiPt(tsCx, 11.5), Color: theme.ColorTextSubtle},
+																	Style:       core.Style{FontSize: kit.Pt(tsCx, 11.5), Color: theme.ColorTextSubtle},
 																}
 															},
 														},
@@ -113,9 +114,9 @@ func (a *App) openPinnedMessages() {
 													},
 													2,
 													func() core.Style {
-														return core.Style{FontSize: uiPt(cx, 13), Color: a.roles().Text}
+														return core.Style{FontSize: kit.Pt(cx, 13), Color: a.roles().Text}
 													},
-													uiPt(cx, 16),
+													kit.Pt(cx, 16),
 												),
 											},
 										},
@@ -124,7 +125,7 @@ func (a *App) openPinnedMessages() {
 								})
 							}
 							return core.View{
-								Style:    core.Style{Padding: core.All(uiPt(cx, 16))},
+								Style:    core.Style{Padding: core.All(kit.Pt(cx, 16))},
 								Children: []core.Node{a.adwBoxedList(cx, rows...)},
 							}
 						}),

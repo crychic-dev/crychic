@@ -11,6 +11,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/ui/kit"
 )
 
 type imagePackAction struct {
@@ -24,7 +25,7 @@ func (a *App) openImagePackActionDialog(initial imagePackAction) {
 		title := func() string { return locales.ImagePackDelete(cx) }
 		return actionPopupSpec{
 			Title:         title,
-			Gap:           uiPt(cx, 8),
+			Gap:           kit.Pt(cx, 8),
 			DisableCancel: true,
 			Timeout:       imagePackActionTimeout,
 			Body: []core.Node{

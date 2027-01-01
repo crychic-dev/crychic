@@ -14,6 +14,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 func TestStoreReaderDomains(t *testing.T) {
@@ -140,7 +141,7 @@ func TestLazyRootModal(t *testing.T) {
 			return a.adwPopup(cx, adwPopupSpec{
 				Open:     open.Get,
 				OnClosed: onClosed,
-				Width:    uiPt(cx, 320),
+				Width:    kit.Pt(cx, 320),
 				Body:     []core.Node{core.Text{TestID: "root-body", Content: "Root"}},
 			})
 		})

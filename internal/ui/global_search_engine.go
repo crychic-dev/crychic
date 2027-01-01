@@ -16,6 +16,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 const globalSearchDebounce = 300 * time.Millisecond
@@ -242,7 +243,7 @@ func (plan searchPlan) collectLocal(st *state.Store, scope messageScope, in *pal
 type paletteFetch struct {
 	cx       *core.Scope
 	gen      uint64
-	debounce *scopeTimer
+	debounce *kit.ScopeTimer
 	cancel   context.CancelFunc
 }
 
@@ -275,7 +276,7 @@ func (f *paletteFetch) start(delay time.Duration, run func(ctx context.Context, 
 		})
 	}
 	if f.debounce == nil {
-		f.debounce = newScopeTimer(f.cx)
+		f.debounce = kit.NewScopeTimer(f.cx)
 	}
 	f.debounce.After(delay, func() {
 		go run(ctx, post)

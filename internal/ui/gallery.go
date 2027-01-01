@@ -12,6 +12,7 @@ import (
 	"maunium.net/go/mautrix/event"
 
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 // The position, not the MXC, identifies an occurrence within an event.
@@ -126,7 +127,7 @@ type galleryMetrics struct{ width, tileH, fileH core.Points }
 
 func galleryLayoutMetrics(windowScale, imageScale, textScale float32, maxAvailW core.Points) galleryMetrics {
 	const baseWidth = 420
-	w := scalePt(scalePt(baseWidth, windowScale), imageScale)
+	w := kit.ScalePt(kit.ScalePt(baseWidth, windowScale), imageScale)
 	if maxAvailW > 0 && w > maxAvailW {
 		w = maxAvailW
 	}
@@ -134,7 +135,7 @@ func galleryLayoutMetrics(windowScale, imageScale, textScale float32, maxAvailW 
 }
 
 func galleryFileRowHeight(windowScale, textScale float32) core.Points {
-	return max(scalePt(galleryFileHeight, windowScale), messagePt(windowScale, galleryFileHeight, textScale))
+	return max(kit.ScalePt(galleryFileHeight, windowScale), messagePt(windowScale, galleryFileHeight, textScale))
 }
 
 func galleryHeight(factor float32, items []state.MediaItem, metrics galleryMetrics) core.Points {
@@ -145,7 +146,7 @@ func galleryHeight(factor float32, items []state.MediaItem, metrics galleryMetri
 		} else {
 			height += metrics.tileH
 		}
-		height += scalePt(galleryGap, factor)
+		height += kit.ScalePt(galleryGap, factor)
 	}
 	return height
 }
@@ -180,8 +181,8 @@ func (a *App) inlineGallery(msgAt func() *state.Message, inThread bool, availabl
 					return core.Style{
 						Width:    core.Pct(100),
 						MaxWidth: core.Pt(metrics().width),
-						Gap:      uiPt(cx, galleryGap),
-						Margin:   core.Edges{Top: uiPt(cx, galleryGap)},
+						Gap:      kit.Pt(cx, galleryGap),
+						Margin:   core.Edges{Top: kit.Pt(cx, galleryGap)},
 					}
 				},
 				Children: []core.Node{
@@ -189,7 +190,7 @@ func (a *App) inlineGallery(msgAt func() *state.Message, inThread bool, availabl
 						if rowAt().columns == 0 {
 							return a.attachmentFileRow(cx, func() attachment { return rowAt().items[0] }, true, inThread)
 						}
-						return a.attachmentImageRow(cx, rowAt, uiPt(cx, galleryGap), func() core.Points { return metrics().tileH }, true, inThread)
+						return a.attachmentImageRow(cx, rowAt, kit.Pt(cx, galleryGap), func() core.Points { return metrics().tileH }, true, inThread)
 					}),
 				},
 			}

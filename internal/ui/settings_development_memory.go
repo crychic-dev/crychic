@@ -18,6 +18,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/memstat"
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 const (
@@ -90,8 +91,8 @@ type memoryMonitor struct {
 	freeing     *core.Signal[bool]
 	detailsOpen *core.Signal[bool]
 	sampleOp    *scopedOp
-	sampleTimer *scopeTimer
-	flushTimer  *scopeTimer
+	sampleTimer *kit.ScopeTimer
+	flushTimer  *kit.ScopeTimer
 }
 
 func newMemoryMonitor(cx *core.Scope, a *App) *memoryMonitor {
@@ -106,8 +107,8 @@ func newMemoryMonitor(cx *core.Scope, a *App) *memoryMonitor {
 		freeing:     core.NewSignal(cx, false),
 		detailsOpen: core.NewSignal(cx, false),
 		sampleOp:    newScopedOp(cx),
-		sampleTimer: newScopeTimer(cx),
-		flushTimer:  newScopeTimer(cx),
+		sampleTimer: kit.NewScopeTimer(cx),
+		flushTimer:  kit.NewScopeTimer(cx),
 	}
 	m.scheduleNext()
 	return m
@@ -276,12 +277,12 @@ func (s *settingsState) memoryOverviewRow(cx *core.Scope, mon *memoryMonitor) co
 			Wrap:           core.Wrap,
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifySpaceBetween,
-			ColumnGap:      uiPt(cx, 12),
-			RowGap:         uiPt(cx, 8),
+			ColumnGap:      kit.Pt(cx, 12),
+			RowGap:         kit.Pt(cx, 8),
 		},
 		Children: []core.Node{
 			core.View{
-				Style: core.Style{MinWidth: core.Pt(0), Gap: uiPt(cx, 2)},
+				Style: core.Style{MinWidth: core.Pt(0), Gap: kit.Pt(cx, 2)},
 				Children: []core.Node{
 					core.Text{
 						TestID: "dev-memory-total",
@@ -290,7 +291,7 @@ func (s *settingsState) memoryOverviewRow(cx *core.Scope, mon *memoryMonitor) co
 						},
 						StyleFunc: func() core.Style {
 							return core.Style{
-								FontSize:    uiPt(cx, 18),
+								FontSize:    kit.Pt(cx, 18),
 								FontWeight:  core.FontWeightSemibold,
 								FontVariant: core.FontTabularNums,
 								Color:       p().Text,
@@ -305,7 +306,7 @@ func (s *settingsState) memoryOverviewRow(cx *core.Scope, mon *memoryMonitor) co
 						},
 						StyleFunc: func() core.Style {
 							return core.Style{
-								FontSize:    uiPt(cx, 12),
+								FontSize:    kit.Pt(cx, 12),
 								FontVariant: core.FontTabularNums,
 								Color:       p().TextMuted,
 							}
@@ -314,7 +315,7 @@ func (s *settingsState) memoryOverviewRow(cx *core.Scope, mon *memoryMonitor) co
 				},
 			},
 			core.View{
-				Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 6), FlexShrink: core.NoShrink},
+				Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 6), FlexShrink: core.NoShrink},
 				Children: []core.Node{clearBtn, freeBtn},
 			},
 		},
@@ -322,7 +323,7 @@ func (s *settingsState) memoryOverviewRow(cx *core.Scope, mon *memoryMonitor) co
 
 	return a.settingsAnchor(cx, title, core.View{
 		LabelFunc: title,
-		Style:     core.Style{Padding: core.Edges{Left: uiPt(cx, 14), Top: uiPt(cx, 12), Right: uiPt(cx, 14), Bottom: uiPt(cx, 14)}, Gap: uiPt(cx, 12)},
+		Style:     core.Style{Padding: core.Edges{Left: kit.Pt(cx, 14), Top: kit.Pt(cx, 12), Right: kit.Pt(cx, 14), Bottom: kit.Pt(cx, 14)}, Gap: kit.Pt(cx, 12)},
 		Children: []core.Node{
 			header,
 			s.memoryBreakdownBar(mon),
@@ -339,7 +340,7 @@ func (s *settingsState) memoryBreakdownBar(mon *memoryMonitor) core.Node {
 		}
 		return float32(float64(bytes) / float64(total) * 1000)
 	}
-	transition := motionTransitionDataBar()
+	transition := kit.TransitionDataBar()
 	segments := make([]core.Node, 0, len(memorySegments))
 	for _, seg := range memorySegments {
 		seg := seg
@@ -350,7 +351,7 @@ func (s *settingsState) memoryBreakdownBar(mon *memoryMonitor) core.Node {
 				st := core.Style{
 					FlexGrow:   grow(bytes, b.Total),
 					FlexBasis:  core.Pt(0),
-					MinWidth:   core.Pt(uiPt(s.cx, 3)),
+					MinWidth:   core.Pt(kit.Pt(s.cx, 3)),
 					Background: seg.color(s.app.roles()),
 					Transition: transition,
 				}
@@ -365,9 +366,9 @@ func (s *settingsState) memoryBreakdownBar(mon *memoryMonitor) core.Node {
 		TestID: "dev-memory-bar",
 		Style: core.Style{
 			Direction:    core.Row,
-			Height:       core.Pt(uiPt(s.cx, 6)),
-			Gap:          uiPt(s.cx, 2),
-			CornerRadius: uiPt(s.cx, 3),
+			Height:       core.Pt(kit.Pt(s.cx, 6)),
+			Gap:          kit.Pt(s.cx, 2),
+			CornerRadius: kit.Pt(s.cx, 3),
 			Overflow:     core.Hidden,
 			Background:   theme.ColorFill,
 		},
@@ -382,7 +383,7 @@ func (s *settingsState) memoryBreakdownLegend(cx *core.Scope, mon *memoryMonitor
 		seg := seg
 		items = append(items, core.View{
 			StyleFunc: func() core.Style {
-				st := core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 5)}
+				st := core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 5)}
 				if seg.bytes(mon.snap.Get().Breakdown) == 0 {
 					st.Display = core.DisplayNone
 				}
@@ -392,9 +393,9 @@ func (s *settingsState) memoryBreakdownLegend(cx *core.Scope, mon *memoryMonitor
 				core.View{
 					StyleFunc: func() core.Style {
 						return core.Style{
-							Width:        core.Pt(uiPt(cx, 8)),
-							Height:       core.Pt(uiPt(cx, 8)),
-							CornerRadius: uiPt(cx, 4),
+							Width:        core.Pt(kit.Pt(cx, 8)),
+							Height:       core.Pt(kit.Pt(cx, 8)),
+							CornerRadius: kit.Pt(cx, 4),
 							FlexShrink:   core.NoShrink,
 							Background:   seg.color(p()),
 						}
@@ -403,14 +404,14 @@ func (s *settingsState) memoryBreakdownLegend(cx *core.Scope, mon *memoryMonitor
 				core.Text{
 					ContentFunc: func() string { return seg.label(cx) },
 					StyleFunc: func() core.Style {
-						return core.Style{FontSize: uiPt(cx, 11.5), Color: p().TextSecondary}
+						return core.Style{FontSize: kit.Pt(cx, 11.5), Color: p().TextSecondary}
 					},
 				},
 				core.Text{
 					ContentFunc: func() string { return formatMemoryBytes(seg.bytes(mon.snap.Get().Breakdown)) },
 					StyleFunc: func() core.Style {
 						return core.Style{
-							FontSize:    uiPt(cx, 11.5),
+							FontSize:    kit.Pt(cx, 11.5),
 							FontWeight:  core.FontWeightMedium,
 							FontVariant: core.FontTabularNums,
 							Color:       p().Text,
@@ -421,7 +422,7 @@ func (s *settingsState) memoryBreakdownLegend(cx *core.Scope, mon *memoryMonitor
 		})
 	}
 	return core.View{
-		Style:    core.Style{Direction: core.Row, Wrap: core.Wrap, ColumnGap: uiPt(cx, 14), RowGap: uiPt(cx, 6)},
+		Style:    core.Style{Direction: core.Row, Wrap: core.Wrap, ColumnGap: kit.Pt(cx, 14), RowGap: kit.Pt(cx, 6)},
 		Children: items,
 	}
 }
@@ -480,15 +481,15 @@ func (s *settingsState) memoryTrendPlot(cx *core.Scope, mon *memoryMonitor) core
 
 	swatch := func(color func() core.Color, label func() string) core.Node {
 		return core.View{
-			Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 5)},
+			Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 5)},
 			Children: []core.Node{
 				core.View{StyleFunc: func() core.Style {
-					return core.Style{Width: core.Pt(uiPt(cx, 10)), Height: core.Pt(uiPt(cx, 2)), CornerRadius: 1, Background: color()}
+					return core.Style{Width: core.Pt(kit.Pt(cx, 10)), Height: core.Pt(kit.Pt(cx, 2)), CornerRadius: 1, Background: color()}
 				}},
 				core.Text{
 					ContentFunc: label,
 					StyleFunc: func() core.Style {
-						return core.Style{FontSize: uiPt(cx, 11), FontVariant: core.FontTabularNums, Color: p().TextMuted}
+						return core.Style{FontSize: kit.Pt(cx, 11), FontVariant: core.FontTabularNums, Color: p().TextMuted}
 					},
 				},
 			},
@@ -497,7 +498,7 @@ func (s *settingsState) memoryTrendPlot(cx *core.Scope, mon *memoryMonitor) core
 
 	limitKey := core.View{
 		StyleFunc: func() core.Style {
-			st := core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 5)}
+			st := core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 5)}
 			if !limitVisible() {
 				st.Display = core.DisplayNone
 			}
@@ -505,7 +506,7 @@ func (s *settingsState) memoryTrendPlot(cx *core.Scope, mon *memoryMonitor) core
 		},
 		Children: []core.Node{
 			core.View{StyleFunc: func() core.Style {
-				return core.Style{Width: core.Pt(uiPt(cx, 10)), Height: core.Pt(uiPt(cx, 2)), CornerRadius: 1, Background: p().Warning}
+				return core.Style{Width: core.Pt(kit.Pt(cx, 10)), Height: core.Pt(kit.Pt(cx, 2)), CornerRadius: 1, Background: p().Warning}
 			}},
 			core.Text{
 				ContentFunc: func() string {
@@ -516,20 +517,20 @@ func (s *settingsState) memoryTrendPlot(cx *core.Scope, mon *memoryMonitor) core
 					return locales.SettingsDevMemoryTrendLimit(cx, formatMemoryBytes(uint64(lim*mibBytes)))
 				},
 				StyleFunc: func() core.Style {
-					return core.Style{FontSize: uiPt(cx, 11), FontVariant: core.FontTabularNums, Color: p().TextMuted}
+					return core.Style{FontSize: kit.Pt(cx, 11), FontVariant: core.FontTabularNums, Color: p().TextMuted}
 				},
 			},
 		},
 	}
 
 	return core.View{
-		Style: core.Style{Gap: uiPt(cx, 4)},
+		Style: core.Style{Gap: kit.Pt(cx, 4)},
 		Children: []core.Node{
 			core.View{
-				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, JustifyContent: core.JustifySpaceBetween, Gap: uiPt(cx, 8)},
+				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, JustifyContent: core.JustifySpaceBetween, Gap: kit.Pt(cx, 8)},
 				Children: []core.Node{
 					core.View{
-						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Wrap: core.Wrap, ColumnGap: uiPt(cx, 12), RowGap: uiPt(cx, 4)},
+						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Wrap: core.Wrap, ColumnGap: kit.Pt(cx, 12), RowGap: kit.Pt(cx, 4)},
 						Children: []core.Node{
 							swatch(func() core.Color { return p().Accent }, func() string { return locales.SettingsDevMemoryTrendProcess(cx) }),
 							swatch(func() core.Color { return p().Identity[7] }, func() string { return locales.SettingsDevMemoryTrendHeap(cx) }),
@@ -541,7 +542,7 @@ func (s *settingsState) memoryTrendPlot(cx *core.Scope, mon *memoryMonitor) core
 							return formatMemoryBytes(uint64(math.Ceil(yCeiling()) * mibBytes))
 						},
 						StyleFunc: func() core.Style {
-							return core.Style{FontSize: uiPt(cx, 11), FontVariant: core.FontTabularNums, Color: p().TextMuted, FlexShrink: core.NoShrink}
+							return core.Style{FontSize: kit.Pt(cx, 11), FontVariant: core.FontTabularNums, Color: p().TextMuted, FlexShrink: core.NoShrink}
 						},
 					},
 				},
@@ -554,7 +555,7 @@ func (s *settingsState) memoryTrendPlot(cx *core.Scope, mon *memoryMonitor) core
 				LabelFunc: func() string {
 					return locales.SettingsDevMemoryUsage(cx) + ": " + formatMemoryBytes(mon.snap.Get().Breakdown.Total)
 				},
-				Style: core.Style{Height: core.Pt(uiPt(cx, 48))},
+				Style: core.Style{Height: core.Pt(kit.Pt(cx, 48))},
 				Children: []core.Node{
 					plot.Area{
 						Y1:    totalYs,
@@ -569,14 +570,14 @@ func (s *settingsState) memoryTrendPlot(cx *core.Scope, mon *memoryMonitor) core
 						Y:     totalYs,
 						Curve: plot.CurveLinear,
 						StyleFunc: func() core.Style {
-							return core.Style{Stroke: core.PaintColor(p().Accent), StrokeWidth: uiPt(cx, 1.5)}
+							return core.Style{Stroke: core.PaintColor(p().Accent), StrokeWidth: kit.Pt(cx, 1.5)}
 						},
 					},
 					plot.Line{
 						Y:     heapYs,
 						Curve: plot.CurveLinear,
 						StyleFunc: func() core.Style {
-							return core.Style{Stroke: core.PaintColor(p().Identity[7]), StrokeWidth: uiPt(cx, 1.25)}
+							return core.Style{Stroke: core.PaintColor(p().Identity[7]), StrokeWidth: kit.Pt(cx, 1.25)}
 						},
 					},
 					plot.Line{
@@ -589,7 +590,7 @@ func (s *settingsState) memoryTrendPlot(cx *core.Scope, mon *memoryMonitor) core
 							return core.Style{
 								Stroke:      core.PaintColor(p().Warning),
 								StrokeWidth: 1,
-								StrokeDash:  []core.Points{uiPt(cx, 4), uiPt(cx, 3)},
+								StrokeDash:  []core.Points{kit.Pt(cx, 4), kit.Pt(cx, 3)},
 							}
 						},
 					},
@@ -608,7 +609,7 @@ func (s *settingsState) memoryDetailsRow(cx *core.Scope, mon *memoryMonitor) cor
 	kvRow := func(label, value func() string, show func() bool) core.Node {
 		return core.View{
 			StyleFunc: func() core.Style {
-				st := core.Style{Direction: core.Row, AlignItems: core.AlignCenter, JustifyContent: core.JustifySpaceBetween, Gap: uiPt(cx, 12)}
+				st := core.Style{Direction: core.Row, AlignItems: core.AlignCenter, JustifyContent: core.JustifySpaceBetween, Gap: kit.Pt(cx, 12)}
 				if show != nil && !show() {
 					st.Display = core.DisplayNone
 				}
@@ -618,14 +619,14 @@ func (s *settingsState) memoryDetailsRow(cx *core.Scope, mon *memoryMonitor) cor
 				core.Text{
 					ContentFunc: label,
 					StyleFunc: func() core.Style {
-						return core.Style{FlexGrow: 1, MinWidth: core.Pt(0), FontSize: uiPt(cx, 12.5), Color: p().TextSecondary}
+						return core.Style{FlexGrow: 1, MinWidth: core.Pt(0), FontSize: kit.Pt(cx, 12.5), Color: p().TextSecondary}
 					},
 				},
 				core.Text{
 					ContentFunc: value,
 					MaxLines:    1,
 					StyleFunc: func() core.Style {
-						return core.Style{FontSize: uiPt(cx, 12.5), FontVariant: core.FontTabularNums, Color: p().Text, FlexShrink: core.NoShrink}
+						return core.Style{FontSize: kit.Pt(cx, 12.5), FontVariant: core.FontTabularNums, Color: p().Text, FlexShrink: core.NoShrink}
 					},
 				},
 			},
@@ -637,13 +638,13 @@ func (s *settingsState) memoryDetailsRow(cx *core.Scope, mon *memoryMonitor) cor
 		children = append(children, core.Text{
 			ContentFunc: heading,
 			StyleFunc: func() core.Style {
-				return core.Style{FontSize: uiPt(cx, 11.5), FontWeight: core.FontWeightSemibold, Color: p().TextMuted, Margin: core.Edges{Bottom: uiPt(cx, 2)}}
+				return core.Style{FontSize: kit.Pt(cx, 11.5), FontWeight: core.FontWeightSemibold, Color: p().TextMuted, Margin: core.Edges{Bottom: kit.Pt(cx, 2)}}
 			},
 		})
 		children = append(children, rows...)
 		return core.View{
 			StyleFunc: func() core.Style {
-				st := core.Style{Gap: uiPt(cx, 5)}
+				st := core.Style{Gap: kit.Pt(cx, 5)}
 				if show != nil && !show() {
 					st.Display = core.DisplayNone
 				}
@@ -665,7 +666,7 @@ func (s *settingsState) memoryDetailsRow(cx *core.Scope, mon *memoryMonitor) cor
 				return lucide.ChevronDown()
 			},
 			StyleFunc: func() core.Style {
-				return core.Style{FontSize: uiPt(cx, 16), Color: p().TextMuted}
+				return core.Style{FontSize: kit.Pt(cx, 16), Color: p().TextMuted}
 			},
 		}),
 		func() { mon.detailsOpen.Set(!mon.detailsOpen.GetUntracked()) },
@@ -679,7 +680,7 @@ func (s *settingsState) memoryDetailsRow(cx *core.Scope, mon *memoryMonitor) cor
 				Children: []core.Node{
 					hairline(a),
 					core.View{
-						Style: core.Style{Padding: core.Edges{Left: uiPt(cx, 14), Top: uiPt(cx, 10), Right: uiPt(cx, 14), Bottom: uiPt(cx, 12)}, Gap: uiPt(cx, 12)},
+						Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 14), Top: kit.Pt(cx, 10), Right: kit.Pt(cx, 14), Bottom: kit.Pt(cx, 12)}, Gap: kit.Pt(cx, 12)},
 						Children: []core.Node{
 							section(
 								func() string { return locales.SettingsDevMemorySectionProcess(cx) },

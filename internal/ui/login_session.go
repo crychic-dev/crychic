@@ -14,6 +14,7 @@ import (
 	"crychic/internal/matrix"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // ensureLoginSession returns the session to sign in with, or nil after telling
@@ -59,7 +60,7 @@ func (a *App) loginUnavailableView(cx *core.Scope) core.Node {
 		}()
 	}
 	return core.View{
-		Style: core.Style{AlignItems: core.AlignCenter, Gap: uiPt(cx, 16)},
+		Style: core.Style{AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 16)},
 		Children: []core.Node{
 			core.Text{
 				ContentFunc: func() string {
@@ -68,7 +69,7 @@ func (a *App) loginUnavailableView(cx *core.Scope) core.Node {
 					}
 					return locales.LoginUnavailableTitle(cx)
 				},
-				Style: core.Style{FontSize: uiPt(cx, 20), FontWeight: core.FontWeightBold, TextAlign: core.TextAlignCenter, Color: theme.ColorText},
+				Style: core.Style{FontSize: kit.Pt(cx, 20), FontWeight: core.FontWeightBold, TextAlign: core.TextAlignCenter, Color: theme.ColorText},
 			},
 			core.Text{
 				ContentFunc: func() string {
@@ -80,7 +81,7 @@ func (a *App) loginUnavailableView(cx *core.Scope) core.Node {
 					}
 					return ""
 				},
-				Style: core.Style{FontSize: uiPt(cx, 13.5), LineHeight: uiPt(cx, 20), TextAlign: core.TextAlignCenter, Color: theme.ColorTextSecondary},
+				Style: core.Style{FontSize: kit.Pt(cx, 13.5), LineHeight: kit.Pt(cx, 20), TextAlign: core.TextAlignCenter, Color: theme.ColorTextSecondary},
 			},
 			a.inlineError(errMsg),
 			a.adwPillButtonBusy(cx, func() string { return locales.CommonRetry(cx) }, adwButtonSuggested, retrying.Get, func() {

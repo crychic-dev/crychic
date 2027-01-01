@@ -15,6 +15,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 type imagePackUploadKey struct {
@@ -107,11 +108,11 @@ func (a *App) imagePackUploadIndicator(cx *core.Scope, target matrix.ImagePackIm
 			return core.View{
 				LabelFunc: label,
 				Tooltip:   a.tooltipFunc(label),
-				Style:     core.Style{Width: core.Pt(uiPt(cx, 32)), Height: core.Pt(uiPt(cx, 32)), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: core.NoShrink},
+				Style:     core.Style{Width: core.Pt(kit.Pt(cx, 32)), Height: core.Pt(kit.Pt(cx, 32)), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: core.NoShrink},
 				Children: []core.Node{
 					nsui.ProgressRing{
-						Size:          uiPt(cx, 18),
-						LineWidth:     uiPt(cx, 2),
+						Size:          kit.Pt(cx, 18),
+						LineWidth:     kit.Pt(cx, 2),
 						Value:         progress,
 						Indeterminate: func() bool { task := current(); return task != nil && task.progress.Publishing },
 						Tint:          func() core.Color { return a.roles().Accent },

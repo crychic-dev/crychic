@@ -9,6 +9,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 type textSpoilerKey struct {
@@ -140,7 +141,7 @@ func (a *App) withTextSpoilers(view textview.TextView, msgAt func() *state.Messa
 				})
 			}
 			return core.ShaderTransition{
-				Program: textDissolve, Duration: motionPopover,
+				Program: textDissolve, Duration: kit.MotionPopover,
 				Value: func() any { return presses.Get() },
 				UniformsFunc: func() core.Uniforms {
 					pt := origin.Get()

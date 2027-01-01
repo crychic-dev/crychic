@@ -8,6 +8,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
+	"crychic/internal/ui/kit"
 )
 
 func (s *settingsState) notificationsPage(cx *core.Scope) core.Node {
@@ -37,7 +38,7 @@ func (s *settingsState) notificationsPage(cx *core.Scope) core.Node {
 	}
 	showNotifTitle := func() string { return locales.SettingsNotifShow(cx) }
 	return core.View{
-		Style: core.Style{Padding: core.Edges{Left: uiPt(cx, 20), Top: uiPt(cx, 4), Right: uiPt(cx, 20), Bottom: uiPt(cx, 20)}, Gap: uiPt(cx, 18)},
+		Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 20), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 20), Bottom: kit.Pt(cx, 20)}, Gap: kit.Pt(cx, 18)},
 		Children: []core.Node{
 			s.app.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsNotifGroupThisDevice(cx) }, nil,
 				s.app.lockableSwitch(cx, "notifications.enabled", s.app.adwActionRowFunc(cx, showNotifTitle,
@@ -52,7 +53,7 @@ func (s *settingsState) notificationsPage(cx *core.Scope) core.Node {
 						}
 					},
 					core.View{
-						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 12), FlexShrink: core.NoShrink},
+						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 12), FlexShrink: core.NoShrink},
 						Children: []core.Node{
 							core.Show{
 								When: func() bool { return permission.Get() == core.NotificationsDenied },

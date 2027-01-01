@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package kit
 
 import (
 	"testing"
@@ -12,10 +12,10 @@ import (
 )
 
 func TestScopeTimerRearm(t *testing.T) {
-	var timer *scopeTimer
+	var timer *ScopeTimer
 	var calls string
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-		timer = newScopeTimer(cx)
+		timer = NewScopeTimer(cx)
 		timer.After(time.Second, func() { calls += "old" })
 		timer.After(2*time.Second, func() {
 			if timer.Active() {
@@ -41,10 +41,10 @@ func TestScopeTimerRearm(t *testing.T) {
 }
 
 func TestScopeTimerCancel(t *testing.T) {
-	var timer *scopeTimer
+	var timer *ScopeTimer
 	calls := 0
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-		timer = newScopeTimer(cx)
+		timer = NewScopeTimer(cx)
 		timer.After(time.Second, func() { calls++ })
 		timer.Cancel()
 		timer.Cancel()
@@ -57,11 +57,11 @@ func TestScopeTimerCancel(t *testing.T) {
 }
 
 func TestScopeTimerOwnerDisposed(t *testing.T) {
-	var timer *scopeTimer
+	var timer *ScopeTimer
 	calls := 0
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		owner := cx.Child()
-		timer = newScopeTimer(owner)
+		timer = NewScopeTimer(owner)
 		timer.After(time.Second, func() { calls++ })
 		owner.Dispose()
 		if timer.Active() {
@@ -77,10 +77,10 @@ func TestScopeTimerOwnerDisposed(t *testing.T) {
 }
 
 func TestScopeTimerSurvivesTransientCaller(t *testing.T) {
-	var timer *scopeTimer
+	var timer *ScopeTimer
 	calls := 0
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-		timer = newScopeTimer(cx)
+		timer = NewScopeTimer(cx)
 		child := cx.Child()
 		child.Run(func() {
 			timer.After(time.Second, func() { calls++ })
@@ -99,7 +99,7 @@ func TestDelayedFlagActivationAndReset(t *testing.T) {
 	var visible *core.Signal[bool]
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		progress = core.NewSignal(cx, 1)
-		visible = newDelayedFlag(cx, time.Second, func() bool { return progress.Get() > 0 })
+		visible = NewDelayedFlag(cx, time.Second, func() bool { return progress.Get() > 0 })
 		return core.View{}
 	})
 	app.Advance(time.Second - time.Millisecond)
@@ -121,7 +121,7 @@ func TestDelayedFlagEarlyCancel(t *testing.T) {
 	var active, visible *core.Signal[bool]
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		active = core.NewSignal(cx, false)
-		visible = newDelayedFlag(cx, time.Second, active.Get)
+		visible = NewDelayedFlag(cx, time.Second, active.Get)
 		return core.View{}
 	})
 	active.Set(true)

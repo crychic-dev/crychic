@@ -15,6 +15,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 func (a *App) applyCallDevices(cx *core.Scope, fn func(p *config.CallPrefs)) {
@@ -91,7 +92,7 @@ func (a *App) callNoticesButton(cx *core.Scope, testID string) core.Node {
 	open := core.NewSignal(cx, false)
 	noticeRow := func(icon func() *core.SVG, text func() string, warn bool) core.Node {
 		return core.View{
-			Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 8)},
+			Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8)},
 			Children: []core.Node{
 				core.Icon{
 					SVG: icon(),
@@ -101,12 +102,12 @@ func (a *App) callNoticesButton(cx *core.Scope, testID string) core.Node {
 						if warn {
 							c = p.Warning
 						}
-						return core.Style{FontSize: uiPt(cx, 14), Color: c, FlexShrink: core.NoShrink}
+						return core.Style{FontSize: kit.Pt(cx, 14), Color: c, FlexShrink: core.NoShrink}
 					},
 				},
 				core.Text{
 					ContentFunc: text,
-					Style:       core.Style{FontSize: uiPt(cx, 12.5), Color: theme.ColorText, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)},
+					Style:       core.Style{FontSize: kit.Pt(cx, 12.5), Color: theme.ColorText, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)},
 				},
 			},
 		}
@@ -124,9 +125,9 @@ func (a *App) callNoticesButton(cx *core.Scope, testID string) core.Node {
 				bg = p.Active
 			}
 			return core.Style{
-				Width:          core.Pt(uiPt(cx, 28)),
-				Height:         core.Pt(uiPt(cx, 28)),
-				CornerRadius:   uiPt(cx, 7),
+				Width:          core.Pt(kit.Pt(cx, 28)),
+				Height:         core.Pt(kit.Pt(cx, 28)),
+				CornerRadius:   kit.Pt(cx, 7),
 				Background:     bg,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
@@ -161,7 +162,7 @@ func (a *App) callNoticesButton(cx *core.Scope, testID string) core.Node {
 					if st.UnknownStreams > 0 || st.SendHealth != state.CallSendOK || st.DirectCall == state.DirectCallDirect {
 						c = p.Warning
 					}
-					return core.Style{FontSize: uiPt(cx, 14), Color: c}
+					return core.Style{FontSize: kit.Pt(cx, 14), Color: c}
 				},
 			},
 		},
@@ -175,26 +176,26 @@ func (a *App) callNoticesButton(cx *core.Scope, testID string) core.Node {
 				OnOpenChange:  func(v bool, _ base.Reason) { open.Set(v) },
 				Placement:     core.PlaceTop,
 				Align:         core.AlignEnd,
-				Offset:        uiPt(cx, 6),
-				Margin:        uiPt(cx, 8),
+				Offset:        kit.Pt(cx, 6),
+				Margin:        kit.Pt(cx, 8),
 				LabelFunc:     label,
 				StartingStyle: popoverEnterStyle(cx, motionFromBelow),
 				EndingStyle:   popoverExitStyle(),
 				PopupStyleFunc: func() core.Style {
 					p := a.roles()
 					return core.Style{
-						Width:        core.Pt(uiPt(cx, 272)),
+						Width:        core.Pt(kit.Pt(cx, 272)),
 						MaxWidth:     core.Pct(90),
-						Padding:      core.All(uiPt(cx, 12)),
-						Gap:          uiPt(cx, 10),
-						CornerRadius: uiPt(cx, 12),
+						Padding:      core.All(kit.Pt(cx, 12)),
+						Gap:          kit.Pt(cx, 10),
+						CornerRadius: kit.Pt(cx, 12),
 						Background:   p.Popover,
 						BorderWidth:  1,
 						BorderColor:  p.Border,
 						Color:        p.Text,
-						FontFamily:   uiOverlayFontFamily(cx),
-						Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(cx, 6)}, Blur: uiPt(cx, 18), Color: p.Shadow}},
-						Transition:   motionTransitionPopover(),
+						FontFamily:   kit.OverlayFontFamily(cx),
+						Shadows:      []core.BoxShadow{{Offset: core.Point{Y: kit.Pt(cx, 6)}, Blur: kit.Pt(cx, 18), Color: p.Shadow}},
+						Transition:   kit.TransitionPopover(),
 					}
 				},
 				Trigger: trigger,
@@ -239,7 +240,7 @@ func (a *App) callNoticesButton(cx *core.Scope, testID string) core.Node {
 						},
 					},
 					core.View{
-						Style: core.Style{Direction: core.Row, JustifyContent: core.JustifyEnd, Padding: core.Edges{Top: uiPt(cx, 2)}},
+						Style: core.Style{Direction: core.Row, JustifyContent: core.JustifyEnd, Padding: core.Edges{Top: kit.Pt(cx, 2)}},
 						Children: []core.Node{
 							a.adwCompactButton(cx, func() string { return locales.CallSettings(cx) }, adwButtonRegular, a.callAction(cx, func() {
 								open.Set(false)
@@ -335,15 +336,15 @@ func (a *App) callLeaveIconButton(cx *core.Scope, testID string) core.View {
 				bg = p.Danger
 			}
 			return core.Style{
-				Width:          core.Pt(uiPt(cx, 32)),
-				Height:         core.Pt(uiPt(cx, 32)),
-				CornerRadius:   uiPt(cx, 8),
+				Width:          core.Pt(kit.Pt(cx, 32)),
+				Height:         core.Pt(kit.Pt(cx, 32)),
+				CornerRadius:   kit.Pt(cx, 8),
 				Background:     bg,
 				FlexShrink:     core.NoShrink,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
 				Cursor:         core.CursorPointer,
-				Transition:     motionTransitionBg(),
+				Transition:     kit.TransitionBg(),
 			}
 		},
 		Children: []core.Node{
@@ -355,7 +356,7 @@ func (a *App) callLeaveIconButton(cx *core.Scope, testID string) core.View {
 					if hovered.Get() || pressed.Get() {
 						fg = p.OnAccent
 					}
-					return core.Style{FontSize: uiPt(cx, 15), Color: fg}
+					return core.Style{FontSize: kit.Pt(cx, 15), Color: fg}
 				},
 			},
 		},
@@ -506,10 +507,10 @@ func (a *App) callStageControlBar(cx *core.Scope, floating func() bool, onMenuCh
 		TestID: "call-stage-controls",
 		StyleFunc: func() core.Style {
 			var st core.Style
-			gap := uiPt(cx, 4)
+			gap := kit.Pt(cx, 4)
 			if floating() {
-				st = a.floatingToolbarStyle(cx, a.mediaOverlaySurfaceStyle(uiPt(cx, 12)))
-				st.Padding = core.All(uiPt(cx, 2) + gap)
+				st = a.floatingToolbarStyle(cx, a.mediaOverlaySurfaceStyle(kit.Pt(cx, 12)))
+				st.Padding = core.All(kit.Pt(cx, 2) + gap)
 			}
 			st.Direction = core.Row
 			st.AlignItems = core.AlignCenter
@@ -523,7 +524,7 @@ func (a *App) callStageControlBar(cx *core.Scope, floating func() bool, onMenuCh
 			a.callMicMenu(cx, a.callMicToggle(cx), onMenuChange),
 			a.callCapabilityControls(cx),
 			a.callDevicesDropdown(cx, true, onMenuChange),
-			core.View{Style: core.Style{Width: core.Pt(uiPt(cx, 8))}},
+			core.View{Style: core.Style{Width: core.Pt(kit.Pt(cx, 8))}},
 			a.callLeaveIconButton(cx, "call-stage-leave"),
 		},
 	}
@@ -532,7 +533,7 @@ func (a *App) callStageControlBar(cx *core.Scope, floating func() bool, onMenuCh
 // callDockControls renders the compact .flat control row inside the sidebar Call Dock.
 func (a *App) callDockControls(cx *core.Scope) core.Node {
 	return core.View{
-		Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 4)},
+		Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 4)},
 		Children: []core.Node{
 			a.callMicButton(cx),
 			a.callCapabilityControls(cx),

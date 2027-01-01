@@ -12,6 +12,7 @@ import (
 	"crychic/internal/locales"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // sourceListItem is one row of a developer source list. Open is nil for a
@@ -98,16 +99,16 @@ func presentSourceList[T any, D any](a *App, key string, initial *T, spec source
 				}
 				return ""
 			},
-			Width:  uiPt(cx, 480),
-			Height: uiPt(cx, 560),
+			Width:  kit.Pt(cx, 480),
+			Height: kit.Pt(cx, 560),
 			Body: []core.Node{
 				core.Show{
 					When: func() bool { return data.Get() != nil && len(items.Get()) > 0 },
 					Then: func(cx *core.Scope) core.Node {
 						return core.List{
 							TestID:        testID,
-							Style:         core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Padding: edgesXY(uiPt(cx, 10), uiPt(cx, 8))},
-							EstimatedSize: uiPt(cx, 48),
+							Style:         core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Padding: kit.EdgesXY(kit.Pt(cx, 10), kit.Pt(cx, 8))},
+							EstimatedSize: kit.Pt(cx, 48),
 							Count:         func() int { return len(items.Get()) },
 							Key: func(i int) any {
 								if it, ok := itemAt(i); ok {
@@ -126,14 +127,14 @@ func presentSourceList[T any, D any](a *App, key string, initial *T, spec source
 					},
 					Else: func(cx *core.Scope) core.Node {
 						return core.View{
-							Style: core.Style{Padding: core.All(uiPt(cx, 32)), AlignItems: core.AlignCenter},
+							Style: core.Style{Padding: core.All(kit.Pt(cx, 32)), AlignItems: core.AlignCenter},
 							Children: []core.Node{
 								core.Show{
 									When: func() bool { return loadErr.Get() != "" },
 									Then: func(cx *core.Scope) core.Node {
 										return core.Text{
 											ContentFunc: loadErr.Get,
-											Style:       core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorDanger},
+											Style:       core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorDanger},
 										}
 									},
 									Else: func(cx *core.Scope) core.Node {
@@ -144,7 +145,7 @@ func presentSourceList[T any, D any](a *App, key string, initial *T, spec source
 												}
 												return ""
 											},
-											Style: core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextMuted},
+											Style: core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorTextMuted},
 										}
 									},
 								},
@@ -175,7 +176,7 @@ func (a *App) sourceListRow(item func() sourceListItem) core.Node {
 				Direction:    core.Row,
 				AlignItems:   core.AlignCenter,
 				Gap:          a.uiPt(10),
-				Padding:      edgesXY(a.uiPt(10), a.uiPt(7)),
+				Padding:      kit.EdgesXY(a.uiPt(10), a.uiPt(7)),
 				CornerRadius: a.uiPt(8),
 			}
 			if item().Open != nil {

@@ -3,13 +3,17 @@
 
 package ui
 
-import "github.com/nsgo-dev/nsgo/core"
+import (
+	"github.com/nsgo-dev/nsgo/core"
+
+	"crychic/internal/ui/kit"
+)
 
 type callStageOverlay struct {
 	floating                                      func() bool
 	visible, hovered, touching, focused, menuOpen *core.Signal[bool]
 	held                                          *core.Memo[bool]
-	timer                                         *scopeTimer
+	timer                                         *kit.ScopeTimer
 }
 
 func newCallStageOverlay(cx *core.Scope, floating func() bool) *callStageOverlay {
@@ -20,7 +24,7 @@ func newCallStageOverlay(cx *core.Scope, floating func() bool) *callStageOverlay
 		touching: core.NewSignal(cx, false),
 		focused:  core.NewSignal(cx, false),
 		menuOpen: core.NewSignal(cx, false),
-		timer:    newScopeTimer(cx),
+		timer:    kit.NewScopeTimer(cx),
 	}
 	o.held = core.NewMemo(cx, func() bool {
 		return !floating() || o.hovered.Get() || o.touching.Get() || o.focused.Get() || o.menuOpen.Get() || cx.Env().ScreenReader()
@@ -55,7 +59,7 @@ func (o *callStageOverlay) toggle() {
 }
 
 func (a *App) callStageControls(cx *core.Scope, o *callStageOverlay, showFilmstrip func() bool) core.Node {
-	fade := presenceMotionSpec{enterDur: motionQuick, exitDur: motionQuick}
+	fade := presenceMotionSpec{enterDur: kit.MotionQuick, exitDur: kit.MotionQuick}
 	return animatedPresence(cx, o.visible.Get, fade, func(cx *core.Scope, animated *core.AnimatedStyle) core.Node {
 		bar := a.callStageControlBar(cx, o.floating, func(open bool) { o.menuOpen.Set(open) })
 		o.holdBar(&bar)
@@ -77,13 +81,13 @@ func callStageControlsStyle(cx *core.Scope, floating, showFilmstrip bool) core.S
 		FlexShrink:     core.NoShrink,
 		Direction:      core.Row,
 		JustifyContent: core.JustifyCenter,
-		Padding:        core.Edges{Left: uiPt(cx, 12), Right: uiPt(cx, 12), Top: uiPt(cx, 4), Bottom: uiPt(cx, 10)},
+		Padding:        core.Edges{Left: kit.Pt(cx, 12), Right: kit.Pt(cx, 12), Top: kit.Pt(cx, 4), Bottom: kit.Pt(cx, 10)},
 	}
 	if floating {
 		st.Position = core.Absolute
 		st.Left, st.Right, st.Bottom = core.Pt(0), core.Pt(0), core.Pt(0)
 		if showFilmstrip {
-			st.Bottom = core.Pt(uiPt(cx, callFilmstripH+callFilmstripGap+callSpotlightPadY))
+			st.Bottom = core.Pt(kit.Pt(cx, callFilmstripH+callFilmstripGap+callSpotlightPadY))
 		}
 	}
 	return st

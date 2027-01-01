@@ -12,6 +12,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 func (a *App) stopSharing() {
@@ -85,7 +86,7 @@ func (p *CallPresentationCoordinator) openShareControls(instance uint64, docked 
 
 func (a *App) shareControls(cx *core.Scope, instance uint64, docked bool) core.Node {
 	if !docked {
-		cx.Effect(func() { a.window.SetFrame(desktop.WindowFrame{Width: uiPt(cx, 380), Height: uiPt(cx, 60)}) })
+		cx.Effect(func() { a.window.SetFrame(desktop.WindowFrame{Width: kit.Pt(cx, 380), Height: kit.Pt(cx, 60)}) })
 	}
 	hide := a.adwIconButtonFunc(cx, lucide.X, func() string { return locales.CallHideShareBar(cx) }, nil, a.callAction(cx, func() { a.presentation.hideShare(a.window, instance) }))
 	hide.TestID = "share-controls-hide"
@@ -93,27 +94,27 @@ func (a *App) shareControls(cx *core.Scope, instance uint64, docked bool) core.N
 	label := func() string { return locales.CallScreenShareStop(cx) }
 	stop := base.Button{TestID: "share-controls-stop", LabelFunc: label, OnPress: func(core.PressEvent) { stopSharing() }, StyleFunc: func() core.Style {
 		p := a.roles()
-		return core.Style{CornerRadius: uiPt(cx, 8), Padding: edgesXY(uiPt(cx, 10), uiPt(cx, 8)), Background: p.Fill, Color: p.Text, Cursor: core.CursorPointer, FlexShrink: core.NoShrink,
-			Hover: &core.Style{Background: p.Danger, Color: p.OnAccent}, Active: &core.Style{Background: p.Active.Over(p.Danger), Color: p.OnAccent}, Transition: motionTransitionMedia(core.TransitionBackground)}
-	}, Children: []core.Node{core.Text{ContentFunc: label, MaxLines: 1, Style: core.Style{FontSize: uiPt(cx, 13), FontWeight: core.FontWeightSemibold}}}}
+		return core.Style{CornerRadius: kit.Pt(cx, 8), Padding: kit.EdgesXY(kit.Pt(cx, 10), kit.Pt(cx, 8)), Background: p.Fill, Color: p.Text, Cursor: core.CursorPointer, FlexShrink: core.NoShrink,
+			Hover: &core.Style{Background: p.Danger, Color: p.OnAccent}, Active: &core.Style{Background: p.Active.Over(p.Danger), Color: p.OnAccent}, Transition: kit.TransitionMedia(core.TransitionBackground)}
+	}, Children: []core.Node{core.Text{ContentFunc: label, MaxLines: 1, Style: core.Style{FontSize: kit.Pt(cx, 13), FontWeight: core.FontWeightSemibold}}}}
 	return core.View{TestID: "share-controls", StyleFunc: func() core.Style {
 		st := core.Style{Background: theme.ColorView, FlexGrow: 1}
 		if docked {
-			st = a.floatingToolbarStyle(cx, a.mediaOverlaySurfaceStyle(uiPt(cx, 14)))
+			st = a.floatingToolbarStyle(cx, a.mediaOverlaySurfaceStyle(kit.Pt(cx, 14)))
 		}
 		st.Direction, st.AlignItems, st.JustifyContent = core.Row, core.AlignCenter, core.JustifyCenter
-		st.Gap, st.Padding = uiPt(cx, 6), core.All(uiPt(cx, 6))
+		st.Gap, st.Padding = kit.Pt(cx, 6), core.All(kit.Pt(cx, 6))
 		return st
 	}, Children: []core.Node{
 		core.View{TestID: "share-controls-return", LabelFunc: func() string { return locales.CallReturn(cx) }, Tooltip: a.tooltipFunc(func() string { return locales.CallReturn(cx) }), OnPress: a.callReturnPress(cx),
-			Style: core.Style{Direction: core.Row, MinWidth: core.Pt(0), AlignItems: core.AlignCenter, Gap: uiPt(cx, 6), Padding: edgesXY(uiPt(cx, 8), uiPt(cx, 6)), CornerRadius: uiPt(cx, 8), Cursor: core.CursorPointer, Hover: &core.Style{Background: theme.ColorHover}}, Children: []core.Node{
-				core.Icon{SVG: lucide.ScreenShare(), Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorText}},
+			Style: core.Style{Direction: core.Row, MinWidth: core.Pt(0), AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 6), Padding: kit.EdgesXY(kit.Pt(cx, 8), kit.Pt(cx, 6)), CornerRadius: kit.Pt(cx, 8), Cursor: core.CursorPointer, Hover: &core.Style{Background: theme.ColorHover}}, Children: []core.Node{
+				core.Icon{SVG: lucide.ScreenShare(), Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorText}},
 				core.Text{ContentFunc: func() string {
 					if a.activeCall.Get().ScreenPending {
 						return locales.CallSharePending(cx)
 					}
 					return locales.CallSharing(cx)
-				}, MaxLines: 1, Style: core.Style{FontSize: uiPt(cx, 13), FontWeight: core.FontWeightMedium, Color: theme.ColorText}},
+				}, MaxLines: 1, Style: core.Style{FontSize: kit.Pt(cx, 13), FontWeight: core.FontWeightMedium, Color: theme.ColorText}},
 			},
 		}, a.callMicToggle(cx), stop, hide,
 	}}

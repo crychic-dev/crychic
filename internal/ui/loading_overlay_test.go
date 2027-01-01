@@ -11,6 +11,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 func startPendingJump(t *testing.T, a *App) {
@@ -134,7 +135,7 @@ func TestRoomEnterLoadingOverlayWaitsForRoomDelayWhenBlank(t *testing.T) {
 	}
 
 	// Once the delayed empty state appears, the restore spinner dismisses.
-	app.Advance(indicatorDelay + floatingPillMotion().exitDur + 50*time.Millisecond)
+	app.Advance(kit.IndicatorDelay + floatingPillMotion().exitDur + 50*time.Millisecond)
 	if len(app.Query("id:chat-restore-loading")) != 0 {
 		t.Fatal("expected restore loading overlay to dismiss once empty state appears")
 	}

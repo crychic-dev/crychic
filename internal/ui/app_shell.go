@@ -18,6 +18,7 @@ import (
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 	"crychic/internal/uiprof"
 )
 
@@ -524,7 +525,7 @@ func (a *App) sidebarResizeHandle(
 	hovered := core.NewSignal(cx, base.HandleIdle)
 	return base.ResizeHandle{
 		Label:         label,
-		Thickness:     uiPt(cx, 6),
+		Thickness:     kit.Pt(cx, 6),
 		OnStateChange: a.resizeHandleState(hovered),
 		OnDragStart:   func() { start = getStart() },
 		OnDragMove:    func(d core.Points) { onResize(start, d, false) },
@@ -535,7 +536,7 @@ func (a *App) sidebarResizeHandle(
 			w := core.Points(1)
 			bg := p.Hairline
 			if st := hovered.Get(); st == base.HandleHovered || st == base.HandleDragging {
-				w = uiPt(cx, 2)
+				w = kit.Pt(cx, 2)
 				bg = p.FillStronger
 			}
 			return core.Style{
@@ -670,7 +671,7 @@ func (a *App) workspaceView(cx *core.Scope) core.Node {
 					st.FlexGrow = 1
 					st.Width = core.Pct(100)
 				} else {
-					st.Width = core.Pt(core.Insets(cx).Left + uiPt(cx, spaceRailWidth) + a.clampedLeftRoomWidth())
+					st.Width = core.Pt(core.Insets(cx).Left + kit.Pt(cx, spaceRailWidth) + a.clampedLeftRoomWidth())
 					st.FlexShrink = core.NoShrink
 				}
 				return st
@@ -690,7 +691,7 @@ func (a *App) workspaceView(cx *core.Scope) core.Node {
 							InertFunc: a.isSpaceRailCollapsed,
 							StyleFunc: func() core.Style {
 								collapsed := a.isSpaceRailCollapsed()
-								w := uiPt(cx, spaceRailWidth)
+								w := kit.Pt(cx, spaceRailWidth)
 								op := core.Alpha(1)
 								if collapsed {
 									w = 0
@@ -706,8 +707,8 @@ func (a *App) workspaceView(cx *core.Scope) core.Node {
 									Overflow:   core.Hidden,
 									Opacity:    op,
 									Transition: core.Transition{
-										Duration:   motionPane,
-										Easing:     snappyCurve,
+										Duration:   kit.MotionPane,
+										Easing:     kit.SnappyCurve,
 										Properties: core.TransitionLayout | core.TransitionOpacity,
 									},
 								}
@@ -744,14 +745,14 @@ func (a *App) workspaceView(cx *core.Scope) core.Node {
 		func() core.Points { return a.clampedLeftRoomWidth() },
 		func(start, delta core.Points, commit bool) {
 			next := start + delta
-			if next < uiPt(cx, minLeftRoomWidth) {
-				next = uiPt(cx, minLeftRoomWidth)
+			if next < kit.Pt(cx, minLeftRoomWidth) {
+				next = kit.Pt(cx, minLeftRoomWidth)
 			}
-			if next > uiPt(cx, maxLeftRoomWidth) {
-				next = uiPt(cx, maxLeftRoomWidth)
+			if next > kit.Pt(cx, maxLeftRoomWidth) {
+				next = kit.Pt(cx, maxLeftRoomWidth)
 			}
 			// The width is kept at 100%, so it follows the interface scale.
-			next /= core.Points(uiScale(cx))
+			next /= core.Points(kit.Scale(cx))
 			a.leftRoomWidth.Set(next)
 			if commit {
 				a.prefsStore.Save(func(p *config.Preferences) {
@@ -785,13 +786,13 @@ func (a *App) workspaceView(cx *core.Scope) core.Node {
 		func(start, delta core.Points, commit bool) {
 			rightResizing.Set(!commit)
 			next := start - delta
-			if next < uiPt(cx, minRightSidebarW) {
-				next = uiPt(cx, minRightSidebarW)
+			if next < kit.Pt(cx, minRightSidebarW) {
+				next = kit.Pt(cx, minRightSidebarW)
 			}
-			if next > uiPt(cx, maxRightSidebarW) {
-				next = uiPt(cx, maxRightSidebarW)
+			if next > kit.Pt(cx, maxRightSidebarW) {
+				next = kit.Pt(cx, maxRightSidebarW)
 			}
-			next /= core.Points(uiScale(cx))
+			next /= core.Points(kit.Scale(cx))
 			a.rightSidebarWidth.Set(next)
 			if commit {
 				a.prefsStore.Save(func(p *config.Preferences) {
@@ -887,7 +888,7 @@ func (a *App) workspaceView(cx *core.Scope) core.Node {
 										StyleFunc: func() core.Style {
 											open := rightOpen()
 											w := core.Points(0)
-											tx := uiPt(cx, core.Points(24))
+											tx := kit.Pt(cx, core.Points(24))
 											op := core.Alpha(0)
 											if open {
 												w = a.clampedRightSidebarWidth()
@@ -897,8 +898,8 @@ func (a *App) workspaceView(cx *core.Scope) core.Node {
 											var tr core.Transition
 											if !rightResizing.Get() {
 												tr = core.Transition{
-													Duration:   motionPane,
-													Easing:     snappyCurve,
+													Duration:   kit.MotionPane,
+													Easing:     kit.SnappyCurve,
 													Properties: core.TransitionLayout | core.TransitionOpacity | core.TransitionTransform,
 												}
 											}
@@ -915,7 +916,7 @@ func (a *App) workspaceView(cx *core.Scope) core.Node {
 											}
 										},
 										Children: []core.Node{
-											retainedPresence(rightOpen, motionPane, func(cx *core.Scope) core.Node {
+											retainedPresence(rightOpen, kit.MotionPane, func(cx *core.Scope) core.Node {
 												return a.rightSidebar(cx, lastRightPane)
 											}),
 										},
@@ -967,12 +968,12 @@ func (a *App) rightSidebar(cx *core.Scope, activePane *core.Signal[string]) core
 			core.View{
 				Desktop: windowDragHandle(cx),
 				Style: core.Style{
-					Height:         core.Pt(uiPt(cx, 48)),
+					Height:         core.Pt(kit.Pt(cx, 48)),
 					FlexShrink:     core.NoShrink,
 					Direction:      core.Row,
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifySpaceBetween,
-					Padding:        core.Edges{Left: uiPt(cx, 16), Right: uiPt(cx, 8)},
+					Padding:        core.Edges{Left: kit.Pt(cx, 16), Right: kit.Pt(cx, 8)},
 					Borders:        core.Edges{Bottom: 1},
 					BorderColor:    theme.ColorHairline,
 				},
@@ -1019,9 +1020,9 @@ func (a *App) rightSidebar(cx *core.Scope, activePane *core.Signal[string]) core
 					return core.View{
 						Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Direction: core.Column},
 						Children: a.attachmentsPaneBody(cx, func() core.Points {
-							h := (a.clampedRightSidebarWidth() - uiPt(cx, 36)) / 3
-							if h < uiPt(cx, 64) {
-								return uiPt(cx, 64)
+							h := (a.clampedRightSidebarWidth() - kit.Pt(cx, 36)) / 3
+							if h < kit.Pt(cx, 64) {
+								return kit.Pt(cx, 64)
 							}
 							return h
 						}),
@@ -1075,13 +1076,13 @@ func (a *App) toastOverlay(root *core.Scope) core.Node {
 					BorderColor: theme.ColorBorder,
 					// Round ends on one line, and corners that clear the text
 					// on more.
-					CornerRadius:  uiPt(cx, 24),
+					CornerRadius:  kit.Pt(cx, 24),
 					Padding:       padding,
 					Direction:     core.Row,
 					AlignItems:    core.AlignCenter,
-					Gap:           uiPt(cx, 12),
+					Gap:           kit.Pt(cx, 12),
 					PointerEvents: pointer,
-					Shadows:       []core.BoxShadow{{Offset: core.Point{Y: uiPt(cx, 6)}, Blur: uiPt(cx, 18), Color: theme.ColorShadow}},
+					Shadows:       []core.BoxShadow{{Offset: core.Point{Y: kit.Pt(cx, 6)}, Blur: kit.Pt(cx, 18), Color: theme.ColorShadow}},
 					Animated:      animated,
 				},
 				Children: children,
@@ -1095,10 +1096,10 @@ func (a *App) toastOverlay(root *core.Scope) core.Node {
 				// software keyboard too.
 				safe := core.Insets(cx)
 				return core.Style{
-					Bottom:         core.Pt(safe.Bottom + cx.Env().KeyboardHeight() + uiPt(cx, 28)),
+					Bottom:         core.Pt(safe.Bottom + cx.Env().KeyboardHeight() + kit.Pt(cx, 28)),
 					Left:           core.Pt(0),
 					Width:          core.Pct(100),
-					Padding:        core.Edges{Left: safe.Left + uiPt(cx, 12), Right: safe.Right + uiPt(cx, 12)},
+					Padding:        core.Edges{Left: safe.Left + kit.Pt(cx, 12), Right: safe.Right + kit.Pt(cx, 12)},
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
 				}
@@ -1115,13 +1116,13 @@ func (a *App) toastOverlay(root *core.Scope) core.Node {
 									Style: core.Style{
 										FlexShrink: core.Shrink(1),
 										Color:      theme.ColorText,
-										FontSize:   uiPt(cx, 13),
+										FontSize:   kit.Pt(cx, 13),
 										FontWeight: core.FontWeightMedium,
 									},
 								},
 							}
 							if !matrix.IsWebURL(limit.InfoURI) {
-								return pill(core.PointerEventsNone, edgesXY(uiPt(cx, 18), uiPt(cx, 8)), children)
+								return pill(core.PointerEventsNone, kit.EdgesXY(kit.Pt(cx, 18), kit.Pt(cx, 8)), children)
 							}
 							children = append(children, a.adwCompactButton(cx, func() string {
 								if limit.CanUpgrade {
@@ -1129,11 +1130,11 @@ func (a *App) toastOverlay(root *core.Scope) core.Node {
 								}
 								return locales.UserLimitLearnMore(cx)
 							}, adwButtonRegular, func() { cx.OpenURL(limit.InfoURI, nil) }))
-							return pill(core.PointerEventsOn, edgesXY(uiPt(cx, 12), uiPt(cx, 6)), children)
+							return pill(core.PointerEventsOn, kit.EdgesXY(kit.Pt(cx, 12), kit.Pt(cx, 6)), children)
 						})
 					},
 					Else: func(cx *core.Scope) core.Node {
-						return pill(core.PointerEventsOn, core.Edges{Left: uiPt(cx, 18), Right: uiPt(cx, 6), Top: uiPt(cx, 6), Bottom: uiPt(cx, 6)}, a.exitReportToast(root))
+						return pill(core.PointerEventsOn, core.Edges{Left: kit.Pt(cx, 18), Right: kit.Pt(cx, 6), Top: kit.Pt(cx, 6), Bottom: kit.Pt(cx, 6)}, a.exitReportToast(root))
 					},
 				},
 			},

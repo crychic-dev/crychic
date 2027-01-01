@@ -16,6 +16,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 func TestRoomPillLeftRoomAndRemoval(t *testing.T) {
@@ -84,7 +85,7 @@ func TestEntityPillsAlignLeadingAvatarFlushWithPillRadius(t *testing.T) {
 func TestAdwStandaloneColors(t *testing.T) {
 	nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		a := &App{rootCx: cx}
-		roles := uiRoles(cx)
+		roles := kit.Roles(cx)
 		button := a.adwIconButtonFunc(cx, lucide.Copy, nil, nil, nil)
 		row := a.adwContextMenuSplitRow(cx, lucide.Copy, nil, false, nil, lucide.Plus, nil, false, nil).(core.View)
 		secondary := row.Children[2].(base.MenuItem).Children[0].(core.Icon)
@@ -144,14 +145,14 @@ func TestAdwToolbarKeyboardFocus(t *testing.T) {
 func TestAdwCloseButtonNeutral(t *testing.T) {
 	var roles theme.Roles
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-		roles = uiRoles(cx)
+		roles = kit.Roles(cx)
 		a := &App{rootCx: cx}
 		return a.adwCloseButton(cx, func() {})
 	}, nsgotest.Environment(core.Environment{OS: core.OSLinux, Locale: "en-US"}))
 	const closeButton = "label:Close"
 	check := func(want core.Color) {
 		t.Helper()
-		app.Advance(motionMicro)
+		app.Advance(kit.MotionMicro)
 		if got := app.Find(closeButton).Style.Background; got != want {
 			t.Fatalf("close background = %#x, want %#x", got, want)
 		}
@@ -168,7 +169,7 @@ func TestAdwColorsFollowInstalledTheme(t *testing.T) {
 	cx := core.NewRoot(core.RootOptions{})
 	defer cx.Dispose()
 	a := &App{rootCx: cx}
-	roles := uiRoles(cx)
+	roles := kit.Roles(cx)
 	cx.SetTheme(theme.Theme(roles, roles))
 	button := a.adwIconButtonFunc(cx, lucide.Copy, nil, nil, nil)
 	popup := a.adwMenuPopupStyle()

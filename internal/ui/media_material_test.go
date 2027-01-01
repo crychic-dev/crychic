@@ -10,6 +10,7 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 func checkMediaToolbar(t *testing.T, app *nsgotest.App, env core.Environment, bar string, controls ...string) {
@@ -68,18 +69,18 @@ func TestVideoHUDMaterial(t *testing.T) {
 					t.Fatal("windowed player lost its popover styling")
 				}
 				app.Key("f")
-				app.Advance(motionNav)
+				app.Advance(kit.MotionNav)
 			}
 			checkMediaToolbar(t, app, env, bar,
 				"id:video-play-toggle", "id:video-scrubber", "id:video-mute-toggle", "id:video-options-toggle")
 			if os == core.OSIOS {
 				app.Press("id:video-surface")
-				app.Advance(motionNormal)
+				app.Advance(kit.MotionNormal)
 				if app.Find("id:video-controls-overlay").Style.Opacity != 0 || len(app.QueryMounted(bar)) != 0 {
 					t.Fatal("hidden player controls kept glass")
 				}
 				app.Press("id:video-surface")
-				app.Advance(motionNormal)
+				app.Advance(kit.MotionNormal)
 				if app.Find(bar).Style.Glass != core.GlassRegular {
 					t.Fatal("revealing player controls did not restore glass")
 				}
@@ -89,17 +90,17 @@ func TestVideoHUDMaterial(t *testing.T) {
 				app.Settle()
 				id := app.Find(bar).ID
 				app.Press("id:video-surface")
-				app.Advance(motionQuick / 2)
+				app.Advance(kit.MotionQuick / 2)
 				if v := app.FindMounted(bar); v.ID != id || v.Style.Glass != core.GlassRegular {
 					t.Fatal("player controls switched material during fade-out")
 				}
 				app.Press("id:video-surface")
-				app.Advance(motionNormal)
+				app.Advance(kit.MotionNormal)
 				if app.Find(bar).ID != id || len(app.QueryMounted(bar)) != 1 {
 					t.Fatal("reversing fade-out replaced the toolbar")
 				}
 				app.Press("id:video-surface")
-				app.Advance(motionNormal)
+				app.Advance(kit.MotionNormal)
 				if len(app.QueryMounted(bar)) != 0 {
 					t.Fatal("faded player controls stayed mounted")
 				}
@@ -124,7 +125,7 @@ func TestCallStageToolbarMaterial(t *testing.T) {
 	app.SetEnvironment(env)
 	app.Resize(320, 700)
 	a.selectRoom("!call:example.org")
-	app.Advance(motionNav)
+	app.Advance(kit.MotionNav)
 	checkVoice := func() {
 		t.Helper()
 		if st := app.Find(bar).Style; st.Glass != core.GlassNone || st.Background != 0 || st.BorderWidth != 0 {
@@ -155,14 +156,14 @@ func TestCallStageToolbarMaterial(t *testing.T) {
 		t.Fatal("muted microphone lost its selected background")
 	}
 	app.Hover("id:call-stage-leave")
-	app.Advance(motionMicro)
+	app.Advance(kit.MotionMicro)
 	if app.Find("id:call-stage-leave").Style.Background != a.roles().Danger {
 		t.Fatal("leave hover lost its destructive background")
 	}
 	setStream(true)
 	checkVoice()
 	app.Resize(1200, 700)
-	app.Advance(motionNav)
+	app.Advance(kit.MotionNav)
 	app.Press("id:call-stage-collapse")
 	app.Settle()
 	dockLeave := app.Find("id:call-bar >> id:call-dock-leave")
@@ -178,7 +179,7 @@ func TestCallStageControlTargets(t *testing.T) {
 			app.SetEnvironment(core.Environment{OS: os, OSVersion: core.OSVersion{Major: 26}, Idiom: core.IdiomPhone, Locale: "en-US", ReduceMotion: true})
 			app.Resize(320, 700)
 			a.selectRoom("!call:example.org")
-			app.Advance(motionNav)
+			app.Advance(kit.MotionNav)
 			const bar = "id:call-stage-controls"
 			check := func(extra ...string) {
 				t.Helper()

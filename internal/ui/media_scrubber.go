@@ -10,6 +10,7 @@ import (
 	nsui "github.com/nsgo-dev/nsgo/ui"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 const (
@@ -189,12 +190,12 @@ type mediaScrubRailSpec struct {
 
 func mediaIconButtonStyle(cx *core.Scope, size, radius core.Points) core.Style {
 	return core.Style{
-		Width:          core.Pt(uiPt(cx, size)),
-		Height:         core.Pt(uiPt(cx, size)),
-		CornerRadius:   uiPt(cx, radius),
+		Width:          core.Pt(kit.Pt(cx, size)),
+		Height:         core.Pt(kit.Pt(cx, size)),
+		CornerRadius:   kit.Pt(cx, radius),
 		AlignItems:     core.AlignCenter,
 		JustifyContent: core.JustifyCenter,
-		Transition:     motionTransitionBg(),
+		Transition:     kit.TransitionBg(),
 	}
 }
 

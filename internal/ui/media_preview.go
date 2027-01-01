@@ -15,6 +15,7 @@ import (
 
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 // mediaPreviewPolicy is the part of matrix.Service that decides and stores
@@ -68,16 +69,16 @@ func (a *App) inviteAvatarsShown() bool {
 // hiddenMediaPlaceholder fills a media box whose preview is hidden.
 func (a *App) hiddenMediaPlaceholder(cx *core.Scope) core.Node {
 	return core.View{
-		Style: core.Style{AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Gap: uiPt(cx, 6), Padding: core.All(uiPt(cx, 8))},
+		Style: core.Style{AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Gap: kit.Pt(cx, 6), Padding: core.All(kit.Pt(cx, 8))},
 		Children: []core.Node{
 			core.Icon{
 				SVG:   lucide.EyeOff(),
-				Style: core.Style{FontSize: uiPt(cx, 20), Color: theme.ColorTextSecondary},
+				Style: core.Style{FontSize: kit.Pt(cx, 20), Color: theme.ColorTextSecondary},
 			},
 			core.Text{
 				ContentFunc: func() string { return locales.MediaShowHidden(cx) },
 				MaxLines:    1,
-				Style:       core.Style{FontSize: uiPt(cx, 12.5), Color: theme.ColorTextSecondary},
+				Style:       core.Style{FontSize: kit.Pt(cx, 12.5), Color: theme.ColorTextSecondary},
 			},
 		},
 	}

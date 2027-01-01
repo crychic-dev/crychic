@@ -22,6 +22,7 @@ import (
 	"crychic/internal/matrix"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 const defaultRegisterAvailDebounce = 350 * time.Millisecond
@@ -161,7 +162,7 @@ func (rc *registerController) scheduleAvailCheck(q usernameQuery) {
 	}
 	check := rc.cx.Child()
 	rc.availCheck = check
-	newScopeTimer(check).After(rc.app.usernameCheckDebounce(), func() {
+	kit.NewScopeTimer(check).After(rc.app.usernameCheckDebounce(), func() {
 		rc.availStatus.Set(usernameAvailChecking)
 		ctx, cancel := context.WithTimeout(check.Context(), 10*time.Second)
 		go func() {
@@ -352,12 +353,12 @@ func (a *App) registerStepView(
 
 		var children []core.Node
 		children = append(children, core.View{
-			Style: core.Style{AlignItems: core.AlignCenter, Gap: uiPt(cx, 6)},
+			Style: core.Style{AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 6)},
 			Children: []core.Node{
 				core.Text{
 					ContentFunc: func() string { return locales.RegisterCreateAccountOn(cx, info.ServerName) },
 					Style: core.Style{
-						FontSize:   uiPt(cx, 24),
+						FontSize:   kit.Pt(cx, 24),
 						FontWeight: core.FontWeightBold,
 						Color:      theme.ColorText,
 						TextAlign:  core.TextAlignCenter,
@@ -366,7 +367,7 @@ func (a *App) registerStepView(
 				core.Text{
 					Content: info.HomeserverURL,
 					Style: core.Style{
-						FontSize: uiPt(cx, 12.5),
+						FontSize: kit.Pt(cx, 12.5),
 						Color:    theme.ColorTextMuted,
 					},
 				},
@@ -388,7 +389,7 @@ func (a *App) registerStepView(
 				// Fixed-height slot for Cancel so the button never shifts layout.
 				core.View{
 					Style: core.Style{
-						Height:         core.Pt(uiPt(cx, 34)),
+						Height:         core.Pt(kit.Pt(cx, 34)),
 						AlignItems:     core.AlignCenter,
 						JustifyContent: core.JustifyCenter,
 					},
@@ -403,7 +404,7 @@ func (a *App) registerStepView(
 				},
 			}
 			children = append(children, core.View{
-				Style:    core.Style{AlignItems: core.AlignCenter, Gap: uiPt(cx, 8)},
+				Style:    core.Style{AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8)},
 				Children: methods,
 			})
 		}
@@ -413,13 +414,13 @@ func (a *App) registerStepView(
 				Style: core.Style{
 					Direction:  core.Row,
 					AlignItems: core.AlignCenter,
-					Gap:        uiPt(cx, 12),
+					Gap:        kit.Pt(cx, 12),
 				},
 				Children: []core.Node{
 					core.View{Style: core.Style{FlexGrow: 1, Height: core.Pt(1), Background: theme.ColorHairline}},
 					core.Text{
 						ContentFunc: func() string { return locales.CommonOr(cx) },
-						Style:       core.Style{FontSize: uiPt(cx, 12), Color: theme.ColorTextSubtle},
+						Style:       core.Style{FontSize: kit.Pt(cx, 12), Color: theme.ColorTextSubtle},
 					},
 					core.View{Style: core.Style{FlexGrow: 1, Height: core.Pt(1), Background: theme.ColorHairline}},
 				},
@@ -477,7 +478,7 @@ func (a *App) registerStepView(
 		})
 
 		return core.View{
-			Style:    core.Style{Gap: uiPt(cx, 18)},
+			Style:    core.Style{Gap: kit.Pt(cx, 18)},
 			Children: children,
 		}
 	})
@@ -487,8 +488,8 @@ func (a *App) registerUsernameSuffix(cx *core.Scope, rc *registerController) cor
 	// Fixed 24x24 container keeps the entry width stable across status transitions.
 	return core.View{
 		Style: core.Style{
-			Width:          core.Pt(uiPt(cx, 24)),
-			Height:         core.Pt(uiPt(cx, 24)),
+			Width:          core.Pt(kit.Pt(cx, 24)),
+			Height:         core.Pt(kit.Pt(cx, 24)),
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifyCenter,
 		},
@@ -500,8 +501,8 @@ func (a *App) registerUsernameSuffix(cx *core.Scope, rc *registerController) cor
 						Tooltip: a.tooltipFunc(func() string { return locales.RegisterCheckingUsername(cx) }),
 						Children: []core.Node{
 							nsui.Spinner{
-								Size:      uiPt(cx, 16),
-								LineWidth: uiPt(cx, 2),
+								Size:      kit.Pt(cx, 16),
+								LineWidth: kit.Pt(cx, 2),
 								Tint:      func() core.Color { return a.roles().Accent },
 							},
 						},
@@ -513,7 +514,7 @@ func (a *App) registerUsernameSuffix(cx *core.Scope, rc *registerController) cor
 						Children: []core.Node{
 							core.Icon{
 								SVG:   lucide.Check(),
-								Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorSuccess},
+								Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorSuccess},
 							},
 						},
 					}
@@ -524,7 +525,7 @@ func (a *App) registerUsernameSuffix(cx *core.Scope, rc *registerController) cor
 						Children: []core.Node{
 							core.Icon{
 								SVG:   lucide.CircleAlert(),
-								Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorDanger},
+								Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorDanger},
 							},
 						},
 					}
@@ -613,7 +614,7 @@ func (a *App) registerUIAView(
 		core.Text{
 			ContentFunc: titleFn,
 			Style: core.Style{
-				FontSize:   uiPt(cx, 24),
+				FontSize:   kit.Pt(cx, 24),
 				FontWeight: core.FontWeightBold,
 				Color:      theme.ColorText,
 				TextAlign:  core.TextAlignCenter,
@@ -622,8 +623,8 @@ func (a *App) registerUIAView(
 		core.Text{
 			ContentFunc: descFn,
 			Style: core.Style{
-				FontSize:   uiPt(cx, 13.5),
-				LineHeight: uiPt(cx, 20),
+				FontSize:   kit.Pt(cx, 13.5),
+				LineHeight: kit.Pt(cx, 20),
 				Color:      theme.ColorTextMuted,
 				TextAlign:  core.TextAlignCenter,
 			},
@@ -634,7 +635,7 @@ func (a *App) registerUIAView(
 		headerChildren = append(headerChildren, core.Text{
 			ContentFunc: func() string { return locales.RegisterStepProgress(cx, step, total) },
 			Style: core.Style{
-				FontSize: uiPt(cx, 12),
+				FontSize: kit.Pt(cx, 12),
 				Color:    theme.ColorTextSubtle,
 			},
 		})
@@ -642,7 +643,7 @@ func (a *App) registerUIAView(
 
 	children := []core.Node{
 		core.View{
-			Style:    core.Style{AlignItems: core.AlignCenter, Gap: uiPt(cx, 8)},
+			Style:    core.Style{AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8)},
 			Children: headerChildren,
 		},
 	}
@@ -650,7 +651,7 @@ func (a *App) registerUIAView(
 		children = append(children, body)
 	}
 	children = append(children, core.View{
-		Style: core.Style{AlignItems: core.AlignCenter, Gap: uiPt(cx, 8)},
+		Style: core.Style{AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8)},
 		Children: []core.Node{
 			withTestID(
 				a.adwPillButtonBusy(cx, actionFn, adwButtonSuggested, rc.busy.Get, submit),
@@ -664,7 +665,7 @@ func (a *App) registerUIAView(
 	})
 
 	return core.View{
-		Style:    core.Style{Gap: uiPt(cx, 18)},
+		Style:    core.Style{Gap: kit.Pt(cx, 18)},
 		Children: children,
 	}
 }

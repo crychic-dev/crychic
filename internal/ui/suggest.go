@@ -20,6 +20,7 @@ import (
 
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 // composerSuggestItem represents a single entry in the reusable composer
@@ -421,9 +422,9 @@ func (a *App) composerSuggestLeading(itemFn func() composerSuggestItem) core.Nod
 							func() id.ContentURIString { return itemFn().AvatarMXC },
 							func() string { return itemFn().AvatarAbbr },
 							func() int { return itemFn().AvatarColor },
-							uiPt(cx, 24),
-							uiPt(cx, 6),
-							uiPt(cx, 10),
+							kit.Pt(cx, 24),
+							kit.Pt(cx, 6),
+							kit.Pt(cx, 10),
 						)
 					},
 					Else: func(cx *core.Scope) core.Node {
@@ -432,9 +433,9 @@ func (a *App) composerSuggestLeading(itemFn func() composerSuggestItem) core.Nod
 							func() id.ContentURIString { return itemFn().AvatarMXC },
 							func() string { return itemFn().AvatarAbbr },
 							func() int { return itemFn().AvatarColor },
-							uiPt(cx, 24),
-							uiPt(cx, 999),
-							uiPt(cx, 10),
+							kit.Pt(cx, 24),
+							kit.Pt(cx, 999),
+							kit.Pt(cx, 10),
 						)
 					},
 				}
@@ -469,12 +470,12 @@ func (a *App) composerSuggestLeading(itemFn func() composerSuggestItem) core.Nod
 				}, nil)
 				return image.View(mediaViewSpec{
 					Fit:    core.Contain,
-					Style:  core.Style{Width: core.Pt(uiPt(emCx, 24)), Height: core.Pt(uiPt(emCx, 24)), FlexShrink: core.NoShrink},
-					Failed: a.mediaFailedIcon(uiPt(emCx, 14)),
+					Style:  core.Style{Width: core.Pt(kit.Pt(emCx, 24)), Height: core.Pt(kit.Pt(emCx, 24)), FlexShrink: core.NoShrink},
+					Failed: a.mediaFailedIcon(kit.Pt(emCx, 14)),
 					Placeholder: func(*core.Scope) core.Node {
 						return core.Icon{
 							SVG:   lucide.Image(),
-							Style: core.Style{FontSize: uiPt(emCx, 14), Color: theme.ColorTextMuted},
+							Style: core.Style{FontSize: kit.Pt(emCx, 14), Color: theme.ColorTextMuted},
 						}
 					},
 				})

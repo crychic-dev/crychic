@@ -9,6 +9,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // Outside the editor, only the main timeline accepts a window-wide media paste.
@@ -40,7 +41,7 @@ func (a *App) bindComposerPaste(cx *core.Scope, cs *composerState, focused func(
 
 func (a *App) composerAttachButton(cx *core.Scope, cs *composerState) core.Node {
 	return a.attachMenu(cx, cs, core.View{
-		HitSlop: rowTouchHitSlop(cx, composerButtonSize, composerButtonGap),
+		HitSlop: kit.RowTouchHitSlop(cx, composerButtonSize, composerButtonGap),
 		Tooltip: a.tooltipFunc(func() string { return locales.ChatAttachTooltip(cx) }),
 		StyleFunc: func() core.Style {
 			st := composerRoundButton(cx)
@@ -51,7 +52,7 @@ func (a *App) composerAttachButton(cx *core.Scope, cs *composerState) core.Node 
 		Children: []core.Node{
 			core.Icon{
 				SVG:   lucide.Plus(),
-				Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorTextSecondary},
+				Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorTextSecondary},
 			},
 		},
 	})
@@ -61,9 +62,9 @@ func composerDropZone(cx *core.Scope) core.Node {
 	return core.View{
 		TestID: "composer-drop-zone",
 		Style: core.Style{
-			MinHeight:      core.Pt(uiPt(cx, 144)),
-			Padding:        edgesXY(uiPt(cx, 20), uiPt(cx, 24)),
-			Gap:            uiPt(cx, 8),
+			MinHeight:      core.Pt(kit.Pt(cx, 144)),
+			Padding:        kit.EdgesXY(kit.Pt(cx, 20), kit.Pt(cx, 24)),
+			Gap:            kit.Pt(cx, 8),
 			Background:     theme.ColorSidebar,
 			Borders:        core.Edges{Bottom: 1},
 			BorderColor:    theme.ColorHairline,
@@ -73,12 +74,12 @@ func composerDropZone(cx *core.Scope) core.Node {
 		Children: []core.Node{
 			core.Icon{
 				SVG:   lucide.Upload(),
-				Style: core.Style{FontSize: uiPt(cx, 26), Color: theme.ColorTextSecondary},
+				Style: core.Style{FontSize: kit.Pt(cx, 26), Color: theme.ColorTextSecondary},
 			},
 			core.Text{
 				ContentFunc: func() string { return locales.ChatDropTitle(cx) },
 				Style: core.Style{
-					FontSize:   uiPt(cx, 15),
+					FontSize:   kit.Pt(cx, 15),
 					FontWeight: core.FontWeightSemibold,
 					Color:      theme.ColorText,
 				},
@@ -86,7 +87,7 @@ func composerDropZone(cx *core.Scope) core.Node {
 			core.Text{
 				ContentFunc: func() string { return locales.ChatDropDesc(cx) },
 				Style: core.Style{
-					FontSize: uiPt(cx, 12.5),
+					FontSize: kit.Pt(cx, 12.5),
 					Color:    theme.ColorTextMuted,
 				},
 			},

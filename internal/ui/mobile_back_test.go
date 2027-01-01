@@ -15,6 +15,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/matrix"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 func newMobileBackTestApp(t *testing.T, env core.Environment, seed func(*state.Store)) (*App, *state.Store, *nsgotest.App) {
@@ -594,7 +595,7 @@ func TestMobilePopupPredictiveBackContinuesDownwardOnClose(t *testing.T) {
 					Open:         open.Get,
 					OnOpenChange: func(v bool, _ base.Reason) { open.Set(v) },
 					Title:        "Confirm",
-					Width:        uiPt(cx, 320),
+					Width:        kit.Pt(cx, 320),
 					Body:         []core.Node{core.Text{Content: "Popup body"}},
 				}),
 			},

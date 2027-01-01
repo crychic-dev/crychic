@@ -21,6 +21,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/matrix/media"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 // writeTestWebM writes a short synthetic VP9 WebM video with FFmpeg, optionally
@@ -215,7 +216,7 @@ func TestVideoAudioTrackOptions(t *testing.T) {
 			}, nsgotest.Size(840, 600), desktopEnv(platform))
 			const trigger = "id:video-options-toggle"
 			app.Press(trigger)
-			app.Advance(motionPopover)
+			app.Advance(kit.MotionPopover)
 			if len(app.PopupMenu) != 0 || !app.Exists(`text:"Playback speed"`) || !app.Exists("role:menuitemcheckbox Loop") || app.Exists(`text:"Audio track"`) {
 				t.Fatal("expected Adw playback options without track groups")
 			}
@@ -277,12 +278,12 @@ func TestVideoStageTouchNavigationBeforePlayback(t *testing.T) {
 	gallery := a.lightbox.Get().Gallery
 	video := &lightboxTarget{IsVideo: true, MXC: "mxc://example.org/vid1", Gallery: gallery, GalleryIndex: 2}
 	a.lightbox.Set(video)
-	app.Advance(lightboxHintDuration + motionNormal)
+	app.Advance(lightboxHintDuration + kit.MotionNormal)
 	if app.Find("label:Previous").Style.Opacity != 0 {
 		t.Fatal("navigation stayed visible before playback")
 	}
 	app.Touch("id:lightbox-stage", core.Point{X: 150, Y: 150}).Lift()
-	app.Advance(motionNormal)
+	app.Advance(kit.MotionNormal)
 	if app.Find("label:Previous").Style.Opacity != 1 {
 		t.Fatal("tap did not reveal navigation before playback")
 	}
@@ -299,12 +300,12 @@ func TestVideoStageTouchGallery(t *testing.T) {
 	app.Press("id:video-play-toggle")
 	waitForVideoCond(t, app, "pause", func() bool { return app.Exists("label:Play video") })
 	app.Press("id:video-surface")
-	app.Advance(motionNormal)
+	app.Advance(kit.MotionNormal)
 	if app.Find("label:Previous").Style.Opacity != 0 {
 		t.Fatal("tap did not hide navigation on a paused video")
 	}
 	app.Press("id:video-surface")
-	app.Advance(motionNormal)
+	app.Advance(kit.MotionNormal)
 	if app.Find("label:Previous").Style.Opacity != 1 {
 		t.Fatal("tap did not restore video navigation")
 	}
@@ -350,7 +351,7 @@ func TestVideoStageDoubleClickFullscreenAndAutoHideChrome(t *testing.T) {
 	}
 
 	app.HoverOut()
-	app.Advance(videoControlsHideDelay + motionNormal)
+	app.Advance(videoControlsHideDelay + kit.MotionNormal)
 	if got := app.Find("id:video-controls-overlay").Style.Opacity; got > 0.01 {
 		t.Fatalf("controls overlay opacity after hide delay = %v, want 0", got)
 	}
@@ -358,7 +359,7 @@ func TestVideoStageDoubleClickFullscreenAndAutoHideChrome(t *testing.T) {
 		t.Fatalf("fullscreen controls opacity after hide delay = %v, want 0", got)
 	}
 	app.Hover("id:video-surface")
-	app.Advance(motionNormal)
+	app.Advance(kit.MotionNormal)
 	if app.Find("id:video-controls-overlay").Style.Opacity != 1 || len(app.QueryMounted("id:lightbox-fullscreen-bar")) != 0 {
 		t.Fatal("moving in the middle should reveal only the player controls")
 	}

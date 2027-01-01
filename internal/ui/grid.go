@@ -9,6 +9,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 type pickerGrid struct {
@@ -64,7 +65,7 @@ func pickerGridFor(factor float32, docked bool, width, base, gap core.Points, co
 		return fixed
 	}
 	metrics := gridMetrics{
-		Padding: scalePt(2*pickerGridPadding, factor), Gap: gap, Pitch: base + gap,
+		Padding: kit.ScalePt(2*pickerGridPadding, factor), Gap: gap, Pitch: base + gap,
 		MinCols: cols, MaxCols: cols + extra, Fallback: fixed,
 	}
 	return metrics.Fit(width)
@@ -73,19 +74,19 @@ func pickerGridFor(factor float32, docked bool, width, base, gap core.Points, co
 func pickerSectionHeader(cx *core.Scope, r core.ListRow, gap core.Points, label func() string) core.Node {
 	return core.View{
 		StyleFunc: func() core.Style {
-			topPad := uiPt(cx, core.Points(8))
+			topPad := kit.Pt(cx, core.Points(8))
 			if r.Index() == 0 {
-				topPad = uiPt(cx, 6)
+				topPad = kit.Pt(cx, 6)
 			}
-			bottomPad := max(core.Points(0), uiPt(cx, 6)-gap)
-			return core.Style{Padding: core.Edges{Left: uiPt(cx, 4), Right: uiPt(cx, 4), Top: topPad, Bottom: bottomPad}}
+			bottomPad := max(core.Points(0), kit.Pt(cx, 6)-gap)
+			return core.Style{Padding: core.Edges{Left: kit.Pt(cx, 4), Right: kit.Pt(cx, 4), Top: topPad, Bottom: bottomPad}}
 		},
 		Children: []core.Node{
 			core.Text{
 				ContentFunc: label,
 				MaxLines:    1,
 				Style: core.Style{
-					FontSize:   uiPt(cx, 11.5),
+					FontSize:   kit.Pt(cx, 11.5),
 					FontWeight: core.FontWeightSemibold,
 					Color:      theme.ColorTextMuted,
 				},
@@ -162,7 +163,7 @@ func newSectionGrid[K comparable, Item any](cx *core.Scope, spec sectionGridSpec
 				Build: func(cx *core.Scope, box core.LayoutBox) core.Node {
 					gap := spec.Gap
 					grid := core.NewMemo(cx, func() pickerGrid {
-						return pickerGridFor(uiScale(cx), true, box.Width(), spec.BaseTile, gap, spec.Cols, spec.ExtraCols)
+						return pickerGridFor(kit.Scale(cx), true, box.Width(), spec.BaseTile, gap, spec.Cols, spec.ExtraCols)
 					})
 					columns := core.NewMemo(cx, func() int { return grid.Get().cols })
 					cells := pickerGridCells{
@@ -197,7 +198,7 @@ func newSectionGrid[K comparable, Item any](cx *core.Scope, spec sectionGridSpec
 						Style: core.Style{
 							FlexGrow:  1,
 							MinHeight: core.Pt(0),
-							Padding:   core.Edges{Left: uiPt(cx, pickerGridPadding), Right: uiPt(cx, pickerGridPadding), Bottom: gap},
+							Padding:   core.Edges{Left: kit.Pt(cx, pickerGridPadding), Right: kit.Pt(cx, pickerGridPadding), Bottom: gap},
 						},
 						OnViewableItemsChange: func(vi core.ViewableItems) {
 							if (spec.Query != nil && strings.TrimSpace(spec.Query.GetUntracked()) != "") || len(vi.Viewable) == 0 {

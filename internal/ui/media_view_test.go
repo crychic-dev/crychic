@@ -23,6 +23,7 @@ import (
 	"crychic/internal/matrix/media"
 	"crychic/internal/secretstore/secretstoretest"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
@@ -192,7 +193,7 @@ func TestDelayedIndicatorRestartsOnRoomSwitch(t *testing.T) {
 	var room *core.Signal[string]
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		room = core.NewSignal(cx, "first")
-		visible := delayedIndicator(cx, func() bool { return room.Get() != "" })
+		visible := kit.DelayedIndicator(cx, func() bool { return room.Get() != "" })
 		return core.Show{When: visible, Then: func(*core.Scope) core.Node { return core.Text{Content: "loading"} }}
 	})
 	app.Advance(100 * time.Millisecond)
@@ -206,7 +207,7 @@ func TestDelayedIndicatorRestartsOnRoomSwitch(t *testing.T) {
 		t.Fatal("slow load has no indicator")
 	}
 	room.Set("")
-	app.Advance(indicatorDelay)
+	app.Advance(kit.IndicatorDelay)
 	if app.Exists("text:loading") {
 		t.Fatal("indicator survived completion")
 	}

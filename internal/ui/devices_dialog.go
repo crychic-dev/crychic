@@ -16,6 +16,7 @@ import (
 
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 // openDeviceDetailsDialog shows one of the user's signed-in devices.
@@ -44,7 +45,7 @@ func (a *App) openDeviceDetailsDialog(deviceID id.DeviceID) {
 				}
 				return ""
 			},
-			Width: uiPt(cx, 420),
+			Width: kit.Pt(cx, 420),
 			Body: []core.Node{
 				// Rebuild only when another device opens, so a list refresh keeps the name draft.
 				core.Dynamic(func(cx *core.Scope) core.Node {
@@ -56,7 +57,7 @@ func (a *App) openDeviceDetailsDialog(deviceID id.DeviceID) {
 						return nil
 					}
 					return core.View{
-						Style:    core.Style{Padding: core.Edges{Left: uiPt(cx, 20), Right: uiPt(cx, 20), Top: uiPt(cx, 12), Bottom: uiPt(cx, 20)}, Gap: uiPt(cx, 14)},
+						Style:    core.Style{Padding: core.Edges{Left: kit.Pt(cx, 20), Right: kit.Pt(cx, 20), Top: kit.Pt(cx, 12), Bottom: kit.Pt(cx, 20)}, Gap: kit.Pt(cx, 14)},
 						Children: a.deviceDetailsGroups(cx, dev),
 					}
 				}),
@@ -169,7 +170,7 @@ func (a *App) deviceDetailsGroups(cx *core.Scope, dev matrix.OwnDeviceInfo) []co
 	}
 	if len(actions) > 0 {
 		groups = append(groups, core.View{
-			Style:    core.Style{Direction: core.Row, JustifyContent: core.JustifyCenter, Gap: uiPt(cx, 12)},
+			Style:    core.Style{Direction: core.Row, JustifyContent: core.JustifyCenter, Gap: kit.Pt(cx, 12)},
 			Children: actions,
 		})
 	}

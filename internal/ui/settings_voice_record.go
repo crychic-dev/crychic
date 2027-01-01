@@ -19,6 +19,7 @@ import (
 	"crychic/internal/rtc"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // voiceRecordingTest records the processed microphone signal for local playback.
@@ -229,14 +230,14 @@ func (s *settingsState) micRecordingTestRow(cx *core.Scope) core.Node {
 	}
 
 	meter := core.View{
-		Style: core.Style{Width: core.Pt(uiPt(cx, micMeterWidth)), Height: core.Pt(uiPt(cx, 6)), CornerRadius: uiPt(cx, 3), Background: theme.ColorFill, Overflow: core.Hidden},
+		Style: core.Style{Width: core.Pt(kit.Pt(cx, micMeterWidth)), Height: core.Pt(kit.Pt(cx, 6)), CornerRadius: kit.Pt(cx, 3), Background: theme.ColorFill, Overflow: core.Hidden},
 		Children: []core.Node{core.View{StyleFunc: func() core.Style {
 			fill := min(1, float64(level.Get())*8)
-			return core.Style{Width: core.Pt(uiPt(cx, micMeterWidth) * core.Points(fill)), Height: core.Pct(100), Background: a.roles().TextSecondary}
+			return core.Style{Width: core.Pt(kit.Pt(cx, micMeterWidth) * core.Points(fill)), Height: core.Pct(100), Background: a.roles().TextSecondary}
 		}}},
 	}
 	return a.adwActionRowFunc(cx, func() string { return locales.SettingsVoiceMicTest(cx) }, nil,
-		core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 12)}, Children: []core.Node{
+		core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 12)}, Children: []core.Node{
 			core.Show{When: testing.Get, Then: func(*core.Scope) core.Node { return meter }},
 			core.Show{When: func() bool { return recorded.Get() && !testing.Get() }, Then: func(*core.Scope) core.Node {
 				return a.adwCompactButton(cx, func() string {

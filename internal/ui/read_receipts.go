@@ -16,6 +16,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 const (
@@ -63,16 +64,16 @@ func estimateTrailingMetaWidth(factor float32, m *state.Message, compact bool) c
 	var w core.Points
 	if n := len(m.Receipts); n > 0 {
 		vis := min(n, maxVisibleReceipts)
-		w += scalePt(6, factor) + scalePt(17, factor) + core.Points(vis-1)*scalePt(13, factor)
+		w += kit.ScalePt(6, factor) + kit.ScalePt(17, factor) + core.Points(vis-1)*kit.ScalePt(13, factor)
 		if n > maxVisibleReceipts {
-			w += scalePt(34, factor)
+			w += kit.ScalePt(34, factor)
 		}
 	}
 	if compact && (m.IsEdited || m.IsPending) && !m.IsRedacted {
 		if w > 0 {
-			w += scalePt(trailingMetaGap, factor)
+			w += kit.ScalePt(trailingMetaGap, factor)
 		}
-		w += scalePt(44, factor)
+		w += kit.ScalePt(44, factor)
 	}
 	return w
 }
@@ -158,8 +159,8 @@ func (a *App) readReceiptsPopover(cx *core.Scope, msgAt func() *state.Message, r
 			},
 			Placement:     core.PlaceTop,
 			Align:         core.AlignEnd,
-			Offset:        uiPt(cx, 4),
-			Margin:        uiPt(cx, 8),
+			Offset:        kit.Pt(cx, 4),
+			Margin:        kit.Pt(cx, 8),
 			LabelFunc:     title,
 			TestID:        "read-receipts",
 			Tooltip:       a.tooltipFunc(title),
@@ -168,21 +169,21 @@ func (a *App) readReceiptsPopover(cx *core.Scope, msgAt func() *state.Message, r
 			PopupStyleFunc: func() core.Style {
 				p := a.roles()
 				return core.Style{
-					Padding:      core.All(uiPt(cx, 6)),
-					Gap:          uiPt(cx, 2),
-					CornerRadius: uiPt(cx, 10),
+					Padding:      core.All(kit.Pt(cx, 6)),
+					Gap:          kit.Pt(cx, 2),
+					CornerRadius: kit.Pt(cx, 10),
 					Background:   p.Popover,
 					BorderWidth:  1,
 					BorderColor:  p.Border,
-					FontFamily:   uiOverlayFontFamily(cx),
-					Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(cx, 6)}, Blur: uiPt(cx, 18), Color: p.Shadow}},
-					Transition:   motionTransitionPopover(),
+					FontFamily:   kit.OverlayFontFamily(cx),
+					Shadows:      []core.BoxShadow{{Offset: core.Point{Y: kit.Pt(cx, 6)}, Blur: kit.Pt(cx, 18), Color: p.Shadow}},
+					Transition:   kit.TransitionPopover(),
 				}
 			},
 			StyleFunc: func() core.Style {
 				return core.Style{
-					Padding:       edgesXY(uiPt(cx, 3), uiPt(cx, 2)),
-					CornerRadius:  uiPt(cx, 999),
+					Padding:       kit.EdgesXY(kit.Pt(cx, 3), kit.Pt(cx, 2)),
+					CornerRadius:  kit.Pt(cx, 999),
 					Cursor:        core.CursorPointer,
 					PointerEvents: a.messageContentPointerEvents(),
 					Hover:         &core.Style{Background: a.roles().Hover},
@@ -193,14 +194,14 @@ func (a *App) readReceiptsPopover(cx *core.Scope, msgAt func() *state.Message, r
 				core.Text{
 					ContentFunc: title,
 					Style: core.Style{
-						FontSize:   uiPt(cx, 11.5),
+						FontSize:   kit.Pt(cx, 11.5),
 						FontWeight: core.FontWeightSemibold,
 						Color:      theme.ColorTextMuted,
-						Padding:    edgesXY(uiPt(cx, 10), uiPt(cx, 4)),
+						Padding:    kit.EdgesXY(kit.Pt(cx, 10), kit.Pt(cx, 4)),
 					},
 				},
 				core.Scroll{
-					Style: core.Style{MaxHeight: core.Pt(uiPt(cx, 240)), MinWidth: core.Pt(uiPt(cx, 220)), MaxWidth: core.Pt(uiPt(cx, 280))},
+					Style: core.Style{MaxHeight: core.Pt(kit.Pt(cx, 240)), MinWidth: core.Pt(kit.Pt(cx, 220)), MaxWidth: core.Pt(kit.Pt(cx, 280))},
 					Children: []core.Node{
 						core.Each(receipts, func(r state.Receipt) id.UserID { return r.UserID }, func(cx *core.Scope, item func() state.Receipt, _ func() int) core.Node {
 							return a.readReceiptRow(cx, item, func() {
@@ -229,10 +230,10 @@ func (a *App) readReceiptRow(cx *core.Scope, item func() state.Receipt, onPress 
 		Style: core.Style{
 			Direction:    core.Row,
 			AlignItems:   core.AlignCenter,
-			MinHeight:    core.Pt(uiPt(cx, 32)),
-			Padding:      edgesXY(uiPt(cx, 8), uiPt(cx, 3)),
-			Gap:          uiPt(cx, 8),
-			CornerRadius: uiPt(cx, 7),
+			MinHeight:    core.Pt(kit.Pt(cx, 32)),
+			Padding:      kit.EdgesXY(kit.Pt(cx, 8), kit.Pt(cx, 3)),
+			Gap:          kit.Pt(cx, 8),
+			CornerRadius: kit.Pt(cx, 7),
 			Cursor:       core.CursorPointer,
 			Hover:        &core.Style{Background: theme.ColorHover},
 			Active:       &core.Style{Background: theme.ColorActive},
@@ -246,19 +247,19 @@ func (a *App) readReceiptRow(cx *core.Scope, item func() state.Receipt, onPress 
 						func() id.ContentURIString { return item().AvatarMXC },
 						func() string { return item().Abbr },
 						func() int { return item().ColorIndex },
-						uiPt(cx, 22), uiPt(cx, 999), uiPt(cx, 9.5),
+						kit.Pt(cx, 22), kit.Pt(cx, 999), kit.Pt(cx, 9.5),
 					),
 				},
 			},
 			core.Text{
 				ContentFunc: name,
 				MaxLines:    1,
-				Style:       core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontSize: uiPt(cx, 13), Color: theme.ColorText},
+				Style:       core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontSize: kit.Pt(cx, 13), Color: theme.ColorText},
 			},
 			core.Text{
 				ContentFunc: func() string { return formatSidebarTimestamp(locales.For(cx), item().Timestamp) },
 				MaxLines:    1,
-				Style:       core.Style{FlexShrink: core.NoShrink, FontSize: uiPt(cx, 11.5), Color: theme.ColorTextSubtle},
+				Style:       core.Style{FlexShrink: core.NoShrink, FontSize: kit.Pt(cx, 11.5), Color: theme.ColorTextSubtle},
 			},
 		},
 	}
@@ -292,7 +293,7 @@ func (a *App) receiptArrivalStyle(cx *core.Scope, msgAt func() *state.Message) *
 				return
 			}
 			progress.Set(0)
-			cx.StartAnimation(core.Timing(progress, 1, core.TimingConfig{Duration: motionMicro, Easing: core.BezierEasing(snappyCurve)}), nil)
+			cx.StartAnimation(core.Timing(progress, 1, core.TimingConfig{Duration: kit.MotionMicro, Easing: core.BezierEasing(kit.SnappyCurve)}), nil)
 		})
 	})
 	return &core.AnimatedStyle{
@@ -317,13 +318,13 @@ func (a *App) inlineReadReceipts(cx *core.Scope, receipts func() []state.Receipt
 				}
 				marginLeft := core.Points(0)
 				if i > 0 {
-					marginLeft = uiPt(cx, -4)
+					marginLeft = kit.Pt(cx, -4)
 				}
 				return core.Style{
-					Width:        core.Pt(uiPt(cx, 17)),
-					Height:       core.Pt(uiPt(cx, 17)),
-					CornerRadius: uiPt(cx, 999),
-					BorderWidth:  uiPt(cx, 1.5),
+					Width:        core.Pt(kit.Pt(cx, 17)),
+					Height:       core.Pt(kit.Pt(cx, 17)),
+					CornerRadius: kit.Pt(cx, 999),
+					BorderWidth:  kit.Pt(cx, 1.5),
 					BorderColor:  theme.ColorView,
 					Margin:       core.Edges{Left: marginLeft},
 					Overflow:     core.Hidden,
@@ -335,7 +336,7 @@ func (a *App) inlineReadReceipts(cx *core.Scope, receipts func() []state.Receipt
 					func() id.ContentURIString { return item().AvatarMXC },
 					func() string { return item().Abbr },
 					func() int { return item().ColorIndex },
-					uiPt(cx, 14), uiPt(cx, 999), uiPt(cx, 8.5),
+					kit.Pt(cx, 14), kit.Pt(cx, 999), kit.Pt(cx, 8.5),
 				),
 			},
 		})
@@ -349,10 +350,10 @@ func (a *App) inlineReadReceipts(cx *core.Scope, receipts func() []state.Receipt
 				StyleFunc: func() core.Style {
 					p := a.roles()
 					return core.Style{
-						Height:         core.Pt(max(uiPt(cx, 17), a.chatTextPt(uiPt(cx, 17)))),
-						Padding:        edgesXY(uiPt(cx, 5), 0),
-						Margin:         core.Edges{Left: uiPt(cx, 3)},
-						CornerRadius:   uiPt(cx, 999),
+						Height:         core.Pt(max(kit.Pt(cx, 17), a.chatTextPt(kit.Pt(cx, 17)))),
+						Padding:        kit.EdgesXY(kit.Pt(cx, 5), 0),
+						Margin:         core.Edges{Left: kit.Pt(cx, 3)},
+						CornerRadius:   kit.Pt(cx, 999),
 						Background:     p.Card,
 						BorderWidth:    1,
 						BorderColor:    p.Border,
@@ -371,7 +372,7 @@ func (a *App) inlineReadReceipts(cx *core.Scope, receipts func() []state.Receipt
 						StyleFunc: func() core.Style {
 							return core.Style{
 								Color:      a.roles().TextMuted,
-								FontSize:   a.chatTextPt(uiPt(cx, 10)),
+								FontSize:   a.chatTextPt(kit.Pt(cx, 10)),
 								FontWeight: core.FontWeightSemibold,
 							}
 						},

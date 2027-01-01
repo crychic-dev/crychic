@@ -6,6 +6,8 @@ package ui
 import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/desktop"
+
+	"crychic/internal/ui/kit"
 )
 
 func (a *App) bindTitleBar(cx *core.Scope) {
@@ -16,7 +18,7 @@ func (a *App) bindTitleBar(cx *core.Scope) {
 		if !a.workspaceShown() || a.addingAccount.Get() || a.isSinglePane() {
 			return 0
 		}
-		return core.Points(uiScale(cx))
+		return core.Points(kit.Scale(cx))
 	})
 	cx.Effect(func() {
 		if factor := scale.Get(); factor > 0 {
@@ -54,18 +56,10 @@ func (a *App) sidebarTitleInset(cx *core.Scope) core.Edges {
 	if bar.Left == 0 || !a.isSpaceRailCollapsed() {
 		return core.Edges{}
 	}
-	if a.clampedLeftRoomWidth()+uiPt(cx, spaceRailWidth)-bar.Left < uiPt(cx, minLeftRoomWidth+adwIconButtonSize) {
+	if a.clampedLeftRoomWidth()+kit.Pt(cx, spaceRailWidth)-bar.Left < kit.Pt(cx, minLeftRoomWidth+adwIconButtonSize) {
 		return core.Edges{Top: bar.Top}
 	}
 	return core.Edges{Left: bar.Left}
-}
-
-// touchInput reports whether cx's input is touch rather than a mouse: off
-// the desktops, or on one whose mouse acts as touch (desktop.SetMouseAsTouch),
-// which makes the pointer coarse.
-func touchInput(cx *core.Scope) bool {
-	e := cx.Env()
-	return !e.Desktop() || e.Pointer() == core.PointerCoarse
 }
 
 // hardwareKeyboard reports whether cx has a physical keyboard, which settings
@@ -87,28 +81,6 @@ func isMobilePlatform(cx *core.Scope) bool {
 // canQuit reports whether the app can end itself. On iOS only the user closes
 // an app, so a Quit button there would do nothing.
 func canQuit(cx *core.Scope) bool { return cx.Env().OS() != core.OSIOS }
-
-// Touch minima are in platform points or dp, independent of interface zoom.
-func touchTargetSize(cx *core.Scope, base core.Points) core.Points {
-	size := uiPt(cx, base)
-	if cx == nil || !touchInput(cx) {
-		return size
-	}
-	if cx.Env().OS() == core.OSAndroid {
-		return max(size, 48)
-	}
-	return max(size, 44)
-}
-
-func touchHitSlop(cx *core.Scope, base core.Points) core.Edges {
-	return core.All((touchTargetSize(cx, base) - uiPt(cx, base)) / 2)
-}
-
-// Adjacent controls can each claim at most half of the gap.
-func rowTouchHitSlop(cx *core.Scope, base, gap core.Points) core.Edges {
-	pad := (touchTargetSize(cx, base) - uiPt(cx, base)) / 2
-	return edgesXY(min(pad, uiPt(cx, gap)/2), pad)
-}
 
 // timelineScrollBehavior configures keyboard dismissal and tap handling for
 // chat and thread timelines. iOS tracks the finger interactively down into the

@@ -20,6 +20,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 const roomPreviewTimeout = 15 * time.Second
@@ -470,8 +471,8 @@ func (a *App) previewTimelineStatus(cx *core.Scope) core.Node {
 		case errors.Is(h.err, matrix.ErrHistoryPreviewDenied):
 			return a.adwStatusPageFunc(cx, lucide.Lock, func() string { return locales.PreviewHistoryMembersOnly(cx) }, blank)
 		case h.err != nil:
-			return core.View{Style: core.Style{FlexGrow: 1, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Gap: uiPt(cx, 12)}, Children: []core.Node{
-				core.Text{ContentFunc: func() string { return locales.PreviewHistoryLoadFailed(cx) }, Style: core.Style{FontSize: uiPt(cx, 18), FontWeight: core.FontWeightBold, Color: theme.ColorText}},
+			return core.View{Style: core.Style{FlexGrow: 1, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Gap: kit.Pt(cx, 12)}, Children: []core.Node{
+				core.Text{ContentFunc: func() string { return locales.PreviewHistoryLoadFailed(cx) }, Style: core.Style{FontSize: kit.Pt(cx, 18), FontWeight: core.FontWeightBold, Color: theme.ColorText}},
 				a.adwCompactButton(cx, func() string { return locales.CommonRetry(cx) }, adwButtonRegular, func() {
 					if p.details.GetUntracked().ID == "" {
 						a.resolvePreview(p, "")
@@ -499,9 +500,9 @@ func (a *App) previewRoomBanner(cx *core.Scope) core.Node {
 		if p == nil {
 			return nil
 		}
-		return core.View{TestID: "preview-room-banner", Style: core.Style{FlexShrink: core.NoShrink, Gap: uiPt(cx, 8), Padding: edgesXY(uiPt(cx, 16), uiPt(cx, 12)), Background: theme.ColorFill, Borders: core.Edges{Top: 1}, BorderColor: theme.ColorHairline}, Children: []core.Node{
-			core.View{Style: core.Style{Direction: core.Row, Wrap: core.Wrap, AlignItems: core.AlignCenter, Gap: uiPt(cx, 10)}, Children: []core.Node{
-				core.Text{ContentFunc: func() string { return locales.PreviewBannerNotJoined(cx) }, Style: core.Style{FlexGrow: 1, FontSize: uiPt(cx, 13.5), Color: theme.ColorText}},
+		return core.View{TestID: "preview-room-banner", Style: core.Style{FlexShrink: core.NoShrink, Gap: kit.Pt(cx, 8), Padding: kit.EdgesXY(kit.Pt(cx, 16), kit.Pt(cx, 12)), Background: theme.ColorFill, Borders: core.Edges{Top: 1}, BorderColor: theme.ColorHairline}, Children: []core.Node{
+			core.View{Style: core.Style{Direction: core.Row, Wrap: core.Wrap, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 10)}, Children: []core.Node{
+				core.Text{ContentFunc: func() string { return locales.PreviewBannerNotJoined(cx) }, Style: core.Style{FlexGrow: 1, FontSize: kit.Pt(cx, 13.5), Color: theme.ColorText}},
 				a.roomJoinButton(cx, p.join, p.details.Get),
 			}},
 			core.Show{When: func() bool { return p.join.knockMode(p.details.Get()) }, Then: func(cx *core.Scope) core.Node { return a.knockEntry(cx, p.join, p.details.Get) }},

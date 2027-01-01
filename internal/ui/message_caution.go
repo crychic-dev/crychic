@@ -15,6 +15,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // Cautions show as lines of this height above a message's text.
@@ -61,7 +62,7 @@ func cautionsHeight(windowScale float32, m *state.Message, textScale float32) co
 	if n == 0 {
 		return 0
 	}
-	return core.Points(n)*messagePt(windowScale, cautionLineHeight, textScale) + scalePt(cautionGap, windowScale)
+	return core.Points(n)*messagePt(windowScale, cautionLineHeight, textScale) + kit.ScalePt(cautionGap, windowScale)
 }
 
 // cautionContrast is the least contrast of caution lines with the view:
@@ -90,19 +91,19 @@ func (a *App) messageCautionsNode(cx *core.Scope, msgAt func() *state.Message) c
 				if cautions.Get()&kind == 0 {
 					return core.Style{Display: core.DisplayNone}
 				}
-				return core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 6), MinHeight: core.Pt(a.chatTextPt(uiPt(cx, cautionLineHeight)))}
+				return core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 6), MinHeight: core.Pt(a.chatTextPt(kit.Pt(cx, cautionLineHeight)))}
 			},
 			Children: []core.Node{
 				core.Icon{
 					SVG: lucide.TriangleAlert(),
 					StyleFunc: func() core.Style {
-						return core.Style{FontSize: uiPt(cx, 13), Color: a.cautionColor(), FlexShrink: core.NoShrink}
+						return core.Style{FontSize: kit.Pt(cx, 13), Color: a.cautionColor(), FlexShrink: core.NoShrink}
 					},
 				},
 				core.Text{
 					ContentFunc: label,
 					StyleFunc: func() core.Style {
-						return core.Style{FontSize: a.chatTextPt(uiPt(cx, 12.5)), LineHeight: a.chatTextPt(uiPt(cx, cautionLineHeight)), Color: a.cautionColor(),
+						return core.Style{FontSize: a.chatTextPt(kit.Pt(cx, 12.5)), LineHeight: a.chatTextPt(kit.Pt(cx, cautionLineHeight)), Color: a.cautionColor(),
 							FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}
 					},
 				},
@@ -115,7 +116,7 @@ func (a *App) messageCautionsNode(cx *core.Scope, msgAt func() *state.Message) c
 			if cautions.Get() == 0 {
 				return core.Style{Display: core.DisplayNone}
 			}
-			return core.Style{Margin: core.Edges{Bottom: uiPt(cx, cautionGap)}}
+			return core.Style{Margin: core.Edges{Bottom: kit.Pt(cx, cautionGap)}}
 		},
 		Children: []core.Node{
 			line(matrix.CautionDisguisedLink, func() string { return locales.For(cx).MsgCautionDisguisedLink() }),
@@ -174,23 +175,23 @@ func (a *App) openLinkConfirm(initial linkConfirm) {
 		}
 		return adwPopupSpec{
 			TitleFunc: func() string { return locales.LinkConfirmTitle(cx) },
-			Width:     uiPt(cx, 380),
+			Width:     kit.Pt(cx, 380),
 			Body: []core.Node{
 				core.View{
-					Style: core.Style{Padding: core.All(uiPt(cx, 16)), Gap: uiPt(cx, 10)},
+					Style: core.Style{Padding: core.All(kit.Pt(cx, 16)), Gap: kit.Pt(cx, 10)},
 					Children: []core.Node{
 						core.Text{
 							ContentFunc: func() string {
 								t := target()
 								return locales.LinkConfirmBody(cx, truncateRunes(t.Shown, 64))
 							},
-							Style: core.Style{FontSize: uiPt(cx, 13.5), LineHeight: uiPt(cx, 20), Color: theme.ColorText},
+							Style: core.Style{FontSize: kit.Pt(cx, 13.5), LineHeight: kit.Pt(cx, 20), Color: theme.ColorText},
 						},
 						core.Text{
 							ContentFunc: func() string { return truncateRunes(target().URL, 200) },
 							Selectable:  core.SelectableOn,
 							StyleFunc: func() core.Style {
-								return core.Style{FontFamily: a.effectiveMonoFontFamily(), FontSize: uiPt(cx, 12.5), LineHeight: uiPt(cx, 18), Color: a.roles().TextSecondary}
+								return core.Style{FontFamily: a.effectiveMonoFontFamily(), FontSize: kit.Pt(cx, 12.5), LineHeight: kit.Pt(cx, 18), Color: a.roles().TextSecondary}
 							},
 						},
 					},

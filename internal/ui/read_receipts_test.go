@@ -17,6 +17,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 func newReadReceiptsLayoutApp(t *testing.T, width core.Points, msgs ...*state.Message) (*App, *nsgotest.App) {
@@ -610,7 +611,7 @@ func TestFirstReceiptFadesInOnAMessageOnScreen(t *testing.T) {
 		if got := opacity(app); got >= 1 {
 			t.Fatalf("first receipt appeared at opacity %v, want a fade in", got)
 		}
-		app.Advance(motionMicro + 50*time.Millisecond)
+		app.Advance(kit.MotionMicro + 50*time.Millisecond)
 		if got := opacity(app); got != 1 {
 			t.Fatalf("receipt settled at opacity %v, want 1", got)
 		}

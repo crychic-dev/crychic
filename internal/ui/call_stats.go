@@ -20,6 +20,7 @@ import (
 	"crychic/internal/rtc"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 func (a *App) callStatsSnapshot() rtc.CallStats {
@@ -245,8 +246,8 @@ func (a *App) callStatsStateIcon(cx *core.Scope, bright func() bool) core.Node {
 		},
 		Then: func(cx *core.Scope) core.Node {
 			return nsui.Spinner{
-				Size:      uiPt(cx, 14),
-				LineWidth: uiPt(cx, 1.8),
+				Size:      kit.Pt(cx, 14),
+				LineWidth: kit.Pt(cx, 1.8),
 				Tint:      func() core.Color { return a.roles().TextSecondary },
 			}
 		},
@@ -272,7 +273,7 @@ func (a *App) callStatsStateIcon(cx *core.Scope, bright func() bool) core.Node {
 					case bright != nil && bright():
 						c = p.Text
 					}
-					return core.Style{FontSize: uiPt(cx, 15), Color: c, FlexShrink: core.NoShrink}
+					return core.Style{FontSize: kit.Pt(cx, 15), Color: c, FlexShrink: core.NoShrink}
 				},
 			}
 		},
@@ -307,9 +308,9 @@ func (a *App) callStatsButton(cx *core.Scope, placement core.Placement, align co
 				bg = p.Active
 			}
 			return core.Style{
-				Width:          core.Pt(uiPt(cx, 28)),
-				Height:         core.Pt(uiPt(cx, 28)),
-				CornerRadius:   uiPt(cx, 7),
+				Width:          core.Pt(kit.Pt(cx, 28)),
+				Height:         core.Pt(kit.Pt(cx, 28)),
+				CornerRadius:   kit.Pt(cx, 7),
 				Background:     bg,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
@@ -328,25 +329,25 @@ func (a *App) callStatsButton(cx *core.Scope, placement core.Placement, align co
 		OnOpenChange:  func(v bool, _ base.Reason) { open.Set(v) },
 		Placement:     placement,
 		Align:         align,
-		Offset:        uiPt(cx, 6),
-		Margin:        uiPt(cx, 8),
+		Offset:        kit.Pt(cx, 6),
+		Margin:        kit.Pt(cx, 8),
 		LabelFunc:     func() string { return locales.CallStatsTitle(cx) },
 		StartingStyle: popoverEnterStyle(cx, motionFromBelow),
 		EndingStyle:   popoverExitStyle(),
 		PopupStyleFunc: func() core.Style {
 			p := a.roles()
 			return core.Style{
-				Width:        core.Pt(uiPt(cx, 308)),
+				Width:        core.Pt(kit.Pt(cx, 308)),
 				MaxWidth:     core.Pct(92),
-				CornerRadius: uiPt(cx, 12),
+				CornerRadius: kit.Pt(cx, 12),
 				Background:   p.Popover,
 				BorderWidth:  1,
 				BorderColor:  p.Border,
 				Color:        p.Text,
-				FontFamily:   uiOverlayFontFamily(cx),
+				FontFamily:   kit.OverlayFontFamily(cx),
 				Overflow:     core.Hidden,
-				Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(cx, 6)}, Blur: uiPt(cx, 18), Color: p.Shadow}},
-				Transition:   motionTransitionPopover(),
+				Shadows:      []core.BoxShadow{{Offset: core.Point{Y: kit.Pt(cx, 6)}, Blur: kit.Pt(cx, 18), Color: p.Shadow}},
+				Transition:   kit.TransitionPopover(),
 			}
 		},
 		Trigger: trigger,
@@ -362,7 +363,7 @@ func (a *App) callStatsButton(cx *core.Scope, placement core.Placement, align co
 // useLiveCallStats polls Controller.Stats() at 1 Hz only while cx is alive.
 func (a *App) useLiveCallStats(cx *core.Scope) func() rtc.CallStats {
 	snap := core.NewSignalFunc(cx, a.callStatsSnapshot(), func(rtc.CallStats, rtc.CallStats) bool { return false })
-	timer := newScopeTimer(cx)
+	timer := kit.NewScopeTimer(cx)
 	var tick func()
 	tick = func() {
 		snap.Set(a.callStatsSnapshot())
@@ -382,20 +383,20 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 
 	header := core.View{
 		TestID: "call-stats-popover",
-		Style:  core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 10), Padding: core.Edges{Left: uiPt(cx, 16), Top: uiPt(cx, 14), Right: uiPt(cx, 16), Bottom: uiPt(cx, 12)}},
+		Style:  core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 10), Padding: core.Edges{Left: kit.Pt(cx, 16), Top: kit.Pt(cx, 14), Right: kit.Pt(cx, 16), Bottom: kit.Pt(cx, 12)}},
 		Children: []core.Node{
 			core.View{
-				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: uiPt(cx, 2)},
+				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: kit.Pt(cx, 2)},
 				Children: []core.Node{
 					core.View{
-						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 8)},
+						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8)},
 						Children: []core.Node{
 							a.callStatsStateIcon(cx, func() bool { return true }),
 							core.Text{
 								ContentFunc: func() string { return callPhaseTitle(cx, a.activeCall.Get()) },
 								MaxLines:    1,
 								StyleFunc: func() core.Style {
-									return core.Style{FontSize: uiPt(cx, 14.5), FontWeight: core.FontWeightBold, Color: p().Text}
+									return core.Style{FontSize: kit.Pt(cx, 14.5), FontWeight: core.FontWeightBold, Color: p().Text}
 								},
 							},
 						},
@@ -423,7 +424,7 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 									if a.activeCall.Get().Phase == state.CallFailed {
 										c = p().Danger
 									}
-									return core.Style{FontSize: uiPt(cx, 12), Color: c}
+									return core.Style{FontSize: kit.Pt(cx, 12), Color: c}
 								},
 							}
 						},
@@ -451,7 +452,7 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 		},
 		func() []float64 { return stats().Network.RTTHistoryMs },
 		func() core.Color { return p().Accent },
-		uiPt(cx, 32),
+		kit.Pt(cx, 32),
 	)
 
 	bitrate := a.callStatsMetric(cx,
@@ -478,19 +479,19 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 			return out
 		},
 		func() core.Color { return p().Info },
-		uiPt(cx, 32),
+		kit.Pt(cx, 32),
 	)
 
 	lossAndTotals := core.View{
-		Style: core.Style{Padding: core.Edges{Left: uiPt(cx, 16), Top: uiPt(cx, 4), Right: uiPt(cx, 16), Bottom: uiPt(cx, 12)}, Gap: uiPt(cx, 4)},
+		Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 16), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 16), Bottom: kit.Pt(cx, 12)}, Gap: kit.Pt(cx, 4)},
 		Children: []core.Node{
 			core.View{
-				Style: core.Style{Direction: core.Row, AlignItems: core.AlignBaseline, JustifyContent: core.JustifySpaceBetween, Gap: uiPt(cx, 8)},
+				Style: core.Style{Direction: core.Row, AlignItems: core.AlignBaseline, JustifyContent: core.JustifySpaceBetween, Gap: kit.Pt(cx, 8)},
 				Children: []core.Node{
 					core.Text{
 						ContentFunc: func() string { return locales.CallStatsPacketLoss(cx) },
 						StyleFunc: func() core.Style {
-							return core.Style{FontSize: uiPt(cx, 12), FontWeight: core.FontWeightMedium, Color: p().TextSecondary}
+							return core.Style{FontSize: kit.Pt(cx, 12), FontWeight: core.FontWeightMedium, Color: p().TextSecondary}
 						},
 					},
 					core.Text{
@@ -511,7 +512,7 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 									c = p().Warning
 								}
 							}
-							return core.Style{FontSize: uiPt(cx, 12.5), FontWeight: core.FontWeightSemibold, Color: c, FontVariant: core.FontTabularNums}
+							return core.Style{FontSize: kit.Pt(cx, 12.5), FontWeight: core.FontWeightSemibold, Color: c, FontVariant: core.FontTabularNums}
 						},
 					},
 				},
@@ -522,7 +523,7 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 					return locales.ConnTotals(cx, format.ByteSize(int64(n.RxBytes)), format.ByteSize(int64(n.TxBytes)))
 				},
 				StyleFunc: func() core.Style {
-					return core.Style{FontSize: uiPt(cx, 11.5), Color: p().TextSubtle, FontVariant: core.FontTabularNums}
+					return core.Style{FontSize: kit.Pt(cx, 11.5), Color: p().TextSubtle, FontVariant: core.FontTabularNums}
 				},
 			},
 		},
@@ -541,7 +542,7 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 				}
 			},
 			StyleFunc: func() core.Style {
-				return core.Style{FontSize: uiPt(cx, 15), Color: p().TextSecondary, FlexShrink: core.NoShrink}
+				return core.Style{FontSize: kit.Pt(cx, 15), Color: p().TextSecondary, FlexShrink: core.NoShrink}
 			},
 		},
 		func() string {
@@ -561,7 +562,7 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 		core.Icon{
 			SVG: lucide.AudioLines(),
 			StyleFunc: func() core.Style {
-				return core.Style{FontSize: uiPt(cx, 15), Color: p().TextSecondary, FlexShrink: core.NoShrink}
+				return core.Style{FontSize: kit.Pt(cx, 15), Color: p().TextSecondary, FlexShrink: core.NoShrink}
 			},
 		},
 		func() string { return callAudioFormatTitle(cx, stats().Audio) },
@@ -574,7 +575,7 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 			nil,
 			adwRowTrailingIcon(cx, core.Icon{
 				SVG:       lucide.ChevronRight(),
-				StyleFunc: func() core.Style { return core.Style{FontSize: uiPt(cx, 15), Color: p().TextSecondary} },
+				StyleFunc: func() core.Style { return core.Style{FontSize: kit.Pt(cx, 15), Color: p().TextSecondary} },
 			}),
 			a.callAction(cx, func() {
 				open.Set(false)
@@ -593,7 +594,7 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 					return core.View{
 						Children: []core.Node{
 							hairline(a),
-							core.View{Style: core.Style{Padding: core.Edges{Top: uiPt(cx, 4)}}, Children: []core.Node{latency, bitrate}},
+							core.View{Style: core.Style{Padding: core.Edges{Top: kit.Pt(cx, 4)}}, Children: []core.Node{latency, bitrate}},
 							lossAndTotals,
 							hairline(a),
 							connRow,
@@ -624,19 +625,19 @@ func (a *App) callStatsSummaryRow(cx *core.Scope, icon core.Node, title, subtitl
 		Style: core.Style{
 			Direction:  core.Row,
 			AlignItems: core.AlignCenter,
-			Gap:        uiPt(cx, 10),
-			Padding:    edgesXY(uiPt(cx, 16), uiPt(cx, 9)),
+			Gap:        kit.Pt(cx, 10),
+			Padding:    kit.EdgesXY(kit.Pt(cx, 16), kit.Pt(cx, 9)),
 		},
 		Children: []core.Node{
 			icon,
 			core.View{
-				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: uiPt(cx, 2)},
+				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: kit.Pt(cx, 2)},
 				Children: []core.Node{
 					core.Text{
 						ContentFunc: title,
 						MaxLines:    1,
 						StyleFunc: func() core.Style {
-							return core.Style{FontSize: uiPt(cx, 13), FontWeight: core.FontWeightMedium, Color: p().Text}
+							return core.Style{FontSize: kit.Pt(cx, 13), FontWeight: core.FontWeightMedium, Color: p().Text}
 						},
 					},
 					core.Show{
@@ -646,7 +647,7 @@ func (a *App) callStatsSummaryRow(cx *core.Scope, icon core.Node, title, subtitl
 								ContentFunc: subtitle,
 								MaxLines:    1,
 								StyleFunc: func() core.Style {
-									return core.Style{FontSize: uiPt(cx, 11.5), Color: p().TextMuted, FontVariant: core.FontTabularNums}
+									return core.Style{FontSize: kit.Pt(cx, 11.5), Color: p().TextMuted, FontVariant: core.FontTabularNums}
 								},
 							}
 						},
@@ -674,19 +675,19 @@ func (a *App) callStatsMetric(
 		return h
 	}
 	return core.View{
-		Style: core.Style{Padding: core.Edges{Left: uiPt(cx, 16), Top: uiPt(cx, 8), Right: uiPt(cx, 16), Bottom: uiPt(cx, 8)}, Gap: uiPt(cx, 6)},
+		Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 16), Top: kit.Pt(cx, 8), Right: kit.Pt(cx, 16), Bottom: kit.Pt(cx, 8)}, Gap: kit.Pt(cx, 6)},
 		Children: []core.Node{
 			core.View{
-				Style: core.Style{Direction: core.Row, AlignItems: core.AlignBaseline, JustifyContent: core.JustifySpaceBetween, Gap: uiPt(cx, 8)},
+				Style: core.Style{Direction: core.Row, AlignItems: core.AlignBaseline, JustifyContent: core.JustifySpaceBetween, Gap: kit.Pt(cx, 8)},
 				Children: []core.Node{
 					core.Text{
 						ContentFunc: label,
 						StyleFunc: func() core.Style {
-							return core.Style{FontSize: uiPt(cx, 12.5), FontWeight: core.FontWeightMedium, Color: p().TextSecondary}
+							return core.Style{FontSize: kit.Pt(cx, 12.5), FontWeight: core.FontWeightMedium, Color: p().TextSecondary}
 						},
 					},
 					core.View{
-						Style: core.Style{Direction: core.Row, AlignItems: core.AlignBaseline, Gap: uiPt(cx, 6), FlexShrink: core.NoShrink},
+						Style: core.Style{Direction: core.Row, AlignItems: core.AlignBaseline, Gap: kit.Pt(cx, 6), FlexShrink: core.NoShrink},
 						Children: []core.Node{
 							core.Show{
 								When: func() bool { return sub != nil && sub() != "" },
@@ -695,7 +696,7 @@ func (a *App) callStatsMetric(
 										ContentFunc: sub,
 										MaxLines:    1,
 										StyleFunc: func() core.Style {
-											return core.Style{FontSize: uiPt(cx, 11.5), Color: p().TextMuted, FontVariant: core.FontTabularNums}
+											return core.Style{FontSize: kit.Pt(cx, 11.5), Color: p().TextMuted, FontVariant: core.FontTabularNums}
 										},
 									}
 								},
@@ -704,7 +705,7 @@ func (a *App) callStatsMetric(
 								ContentFunc: value,
 								MaxLines:    1,
 								StyleFunc: func() core.Style {
-									return core.Style{FontSize: uiPt(cx, 13), FontWeight: core.FontWeightSemibold, Color: p().Text, FontVariant: core.FontTabularNums}
+									return core.Style{FontSize: kit.Pt(cx, 13), FontWeight: core.FontWeightSemibold, Color: p().Text, FontVariant: core.FontTabularNums}
 								},
 							},
 						},
@@ -724,7 +725,7 @@ func (a *App) callStatsMetric(
 						c := tone()
 						return core.Style{Gradients: []core.Gradient{{Angle: 180, Stops: []core.ColorStop{{Color: nsui.Alpha(c, 0.18)}, {Color: nsui.Alpha(c, 0)}}}}}
 					}, HoverDotStyle: core.Style{Display: core.DisplayNone}},
-					plot.Line{StyleFunc: func() core.Style { return core.Style{Stroke: core.PaintColor(tone()), StrokeWidth: uiPt(cx, 1.5)} }},
+					plot.Line{StyleFunc: func() core.Style { return core.Style{Stroke: core.PaintColor(tone()), StrokeWidth: kit.Pt(cx, 1.5)} }},
 				},
 			},
 		},

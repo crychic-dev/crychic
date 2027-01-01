@@ -9,6 +9,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 const callSpeakerHold = 1500 * time.Millisecond
@@ -101,7 +102,7 @@ func (sel *callStreamSelection) primary(st state.ActiveCall, pin, speaker string
 
 // Keep the speaker timer and selection history across stage/dock switches.
 func (a *App) newPrimaryCallStream(cx *core.Scope) *core.Memo[callStreamKey] {
-	timer := newScopeTimer(cx)
+	timer := kit.NewScopeTimer(cx)
 	stable := core.NewSignal(cx, callStreamKey{})
 	var candidate callStreamKey
 	core.Watch(cx, func() callStreamKey {

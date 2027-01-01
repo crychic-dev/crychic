@@ -12,6 +12,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 const (
@@ -37,12 +38,12 @@ const (
 type lightboxChrome struct {
 	cx       *core.Scope
 	zone     *core.Signal[lightboxZone]
-	hide     *scopeTimer
+	hide     *kit.ScopeTimer
 	navigate func(forward bool)
 }
 
 func newLightboxChrome(cx *core.Scope, navigate func(bool)) *lightboxChrome {
-	return &lightboxChrome{cx: cx, zone: core.NewSignal(cx, lightboxAll), hide: newScopeTimer(cx), navigate: navigate}
+	return &lightboxChrome{cx: cx, zone: core.NewSignal(cx, lightboxAll), hide: kit.NewScopeTimer(cx), navigate: navigate}
 }
 
 func (c *lightboxChrome) visible(zone lightboxZone) bool {
@@ -76,9 +77,9 @@ func (c *lightboxChrome) stage(cx *core.Scope, box core.LayoutBox, fullscreen fu
 				return
 			}
 			width := box.Width()
-			edge := min(uiPt(cx, 72), width/4)
+			edge := min(kit.Pt(cx, 72), width/4)
 			switch {
-			case fullscreen() && ev.Position.Y < uiPt(cx, 56):
+			case fullscreen() && ev.Position.Y < kit.Pt(cx, 56):
 				c.show(lightboxTop)
 			case ev.Position.X < edge:
 				c.show(lightboxLeft)
@@ -94,7 +95,7 @@ func (c *lightboxChrome) stage(cx *core.Scope, box core.LayoutBox, fullscreen fu
 }
 
 func (c *lightboxChrome) onTap(cx *core.Scope, ev core.PressEvent) {
-	if ev.Clicks != 1 || ev.Carried || (ev.Pointer != core.PointerTouch && !touchInput(cx)) {
+	if ev.Clicks != 1 || ev.Carried || (ev.Pointer != core.PointerTouch && !kit.TouchInput(cx)) {
 		return
 	}
 	if c.zone.GetUntracked() == lightboxHidden {
@@ -109,7 +110,7 @@ func (c *lightboxChrome) onPan(ev core.PanEvent) {
 		return
 	}
 	dx, dy := float64(ev.Translation.X), float64(ev.Translation.Y)
-	if math.Abs(dx) >= float64(uiPt(c.cx, defaultSwipeThreshold)) && math.Abs(dx) >= math.Abs(dy)*float64(defaultSwipeMinHorizRatio) {
+	if math.Abs(dx) >= float64(kit.Pt(c.cx, defaultSwipeThreshold)) && math.Abs(dx) >= math.Abs(dy)*float64(defaultSwipeMinHorizRatio) {
 		c.navigate(dx < 0)
 	}
 }
@@ -221,7 +222,7 @@ func (v *lightboxViewport) prepareContextMenu(pos core.Point, disp imageDisplay,
 	unzoomed := v.unzoom(pos)
 	hit := -1
 	if e.selected >= 0 && e.selected < len(e.layers) {
-		if box, ok := e.activeTransformBox(disp); ok && box.hitTest(unzoomed, v.transformScaleFactor(), touchInput(v.cx)) != handleNone {
+		if box, ok := e.activeTransformBox(disp); ok && box.hitTest(unzoomed, v.transformScaleFactor(), kit.TouchInput(v.cx)) != handleNone {
 			hit = e.selected
 		}
 	}
@@ -336,7 +337,7 @@ func (v *lightboxViewport) onPress(ev core.PressEvent, chrome *lightboxChrome, d
 		unzoomed := v.unzoom(ev.Position)
 		if e.selected >= 0 {
 			if box, ok := e.activeTransformBox(d); ok {
-				if h := box.hitTest(unzoomed, v.transformScaleFactor(), ev.Pointer == core.PointerTouch || touchInput(v.cx)); h == handleRotate || h.isCorner() {
+				if h := box.hitTest(unzoomed, v.transformScaleFactor(), ev.Pointer == core.PointerTouch || kit.TouchInput(v.cx)); h == handleRotate || h.isCorner() {
 					return
 				}
 			}
@@ -384,7 +385,7 @@ func (v *lightboxViewport) onPan(ev core.PanEvent, display *core.Memo[imageDispl
 			point.Y = ev.PagePosition.Y - frame.Origin.Y
 		}
 		handleScale := v.transformScaleFactor()
-		touch := ev.Pointer == core.PointerTouch || touchInput(v.cx)
+		touch := ev.Pointer == core.PointerTouch || kit.TouchInput(v.cx)
 		disp := display.Get()
 		if ev.Phase == core.GestureBegan && ev.Translation != (core.Point{}) {
 			// Native pan gestures fire GestureBegan only after the drag threshold
@@ -441,7 +442,7 @@ func (v *lightboxViewport) layout(cx *core.Scope, size func() core.Size, source 
 		if pixels == nil {
 			return imageDisplay{}
 		}
-		return lightboxDisplay(uiScale(cx), size(), pixels.Bounds().Size(), v.editing.Get())
+		return lightboxDisplay(kit.Scale(cx), size(), pixels.Bounds().Size(), v.editing.Get())
 	})
 	// Re-clamp when a crop or rotation changes the fitted frame, too.
 	cx.Effect(func() {

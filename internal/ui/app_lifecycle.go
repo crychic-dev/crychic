@@ -14,6 +14,7 @@ import (
 	"crychic/internal/custody"
 	"crychic/internal/netfault"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 	"crychic/internal/uiprof"
 )
 
@@ -157,7 +158,7 @@ func (a *App) initApp(cx *core.Scope) {
 	a.startupState = core.NewSignal(cx, a.startupMode)
 	a.startupMigrationSig = core.NewSignal(cx, a.startupMigration)
 	if a.startupMode == startupPending {
-		newScopeTimer(cx).After(startupProgressDelay, func() {
+		kit.NewScopeTimer(cx).After(startupProgressDelay, func() {
 			if a.startupState.Get() == startupPending {
 				a.SetStartupLoading()
 			}
@@ -363,14 +364,14 @@ func (a *App) windowSurface(cx *core.Scope, content func(*core.Scope) core.Node)
 						Background: bg,
 						Color:      p.Text,
 						FontFamily: a.env.FontFamily(),
-						FontSize:   uiPt(cx, 14),
+						FontSize:   kit.Pt(cx, 14),
 					}
 				},
 				Children: []core.Node{
 					// A new interface scale builds everything again, since
 					// sizes are read once where the interface writes them.
 					core.Dynamic(func(cx *core.Scope) core.Node {
-						_ = uiScale(cx)
+						_ = kit.Scale(cx)
 						return core.Untracked(cx, func() core.Node { return content(cx) })
 					}),
 				},

@@ -15,6 +15,7 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
 	"crychic/internal/config"
+	"crychic/internal/ui/kit"
 )
 
 func zoomTestPNG(t *testing.T, w, h int) []byte {
@@ -271,7 +272,7 @@ func TestLightboxPredictiveBackResetsZoomForNextPicture(t *testing.T) {
 	if a.lightbox.Get() != nil || !nearBounds(app.Find("id:lightbox-zoom").WindowFrame(), mid, 1) {
 		t.Fatal("dismissal did not continue from the last preview frame")
 	}
-	app.Advance(motionQuick + 16*time.Millisecond)
+	app.Advance(kit.MotionQuick + 16*time.Millisecond)
 	app.Advance(16 * time.Millisecond)
 	if a.lightbox.origin.Get() != nil {
 		t.Fatal("halfway dismissal took longer than the remaining flight")

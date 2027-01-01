@@ -14,6 +14,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 // SyncFromStore reads chatRevSignal even when the timeline stamp is unchanged.
@@ -119,14 +120,14 @@ func TestMobileReopenWhileTypingKeepsBottom(t *testing.T) {
 	} {
 		if i > 0 {
 			app.Back()
-			app.Advance(motionNav + motionQuick)
+			app.Advance(kit.MotionNav + kit.MotionQuick)
 			if a.selectedRoom.GetUntracked() != "" || a.activePane.GetUntracked() != paneRooms {
 				t.Fatal("back did not return to room list")
 			}
 		}
 		a.selectRoom(rid)
 		app.Advance(0)
-		app.Advance(motionNav / 2)
+		app.Advance(kit.MotionNav / 2)
 		var names []string
 		if step.typing != "" {
 			names = []string{step.typing}
@@ -135,7 +136,7 @@ func TestMobileReopenWhileTypingKeepsBottom(t *testing.T) {
 		env.SafeArea.Bottom = step.inset
 		app.SetEnvironment(env)
 		app.Advance(0)
-		app.Advance(motionNav + motionQuick)
+		app.Advance(kit.MotionNav + kit.MotionQuick)
 		if !a.chatView.IsRestored() || !a.chatView.IsFollowingBottom() || a.chatView.IsAwayFromBottom() {
 			t.Fatalf("open %d: timeline did not restore bottom follow", i)
 		}

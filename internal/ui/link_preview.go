@@ -19,6 +19,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 const (
@@ -208,14 +209,14 @@ func (a *App) linkPreviewCard(cx *core.Scope, row *messageRowContent) (core.Node
 					p := a.roles()
 					return core.Style{
 						Width:        core.Pct(100),
-						MaxWidth:     core.Pt(uiPt(cx, 360)),
-						Height:       core.Pt(a.chatTextPt(uiPt(cx, linkPreviewCardHeight))),
+						MaxWidth:     core.Pt(kit.Pt(cx, 360)),
+						Height:       core.Pt(a.chatTextPt(kit.Pt(cx, linkPreviewCardHeight))),
 						Direction:    core.Row,
 						AlignItems:   core.AlignCenter,
-						Gap:          uiPt(cx, 10),
-						Padding:      edgesXY(uiPt(cx, 8), a.chatTextPt(uiPt(cx, 7))),
-						Margin:       core.Edges{Top: uiPt(cx, linkPreviewMarginTop), Bottom: uiPt(cx, linkPreviewMarginBelow)},
-						CornerRadius: uiPt(cx, 10),
+						Gap:          kit.Pt(cx, 10),
+						Padding:      kit.EdgesXY(kit.Pt(cx, 8), a.chatTextPt(kit.Pt(cx, 7))),
+						Margin:       core.Edges{Top: kit.Pt(cx, linkPreviewMarginTop), Bottom: kit.Pt(cx, linkPreviewMarginBelow)},
+						CornerRadius: kit.Pt(cx, 10),
 						Overflow:     core.Hidden,
 						Cursor:       core.CursorPointer,
 						Background:   p.Card,
@@ -278,10 +279,10 @@ func (a *App) linkPreviewSummary(previewAt func() *state.LinkPreview, showImage 
 				return core.View{
 					StyleFunc: func() core.Style {
 						return core.Style{
-							Width:          core.Pt(min(uiPt(cx, linkPreviewThumbSize), textPt(uiPt(cx, linkPreviewThumbSize)))),
-							Height:         core.Pt(min(uiPt(cx, linkPreviewThumbSize), textPt(uiPt(cx, linkPreviewThumbSize)))),
+							Width:          core.Pt(min(kit.Pt(cx, linkPreviewThumbSize), textPt(kit.Pt(cx, linkPreviewThumbSize)))),
+							Height:         core.Pt(min(kit.Pt(cx, linkPreviewThumbSize), textPt(kit.Pt(cx, linkPreviewThumbSize)))),
 							FlexShrink:     core.NoShrink,
-							CornerRadius:   uiPt(cx, 6),
+							CornerRadius:   kit.Pt(cx, 6),
 							Overflow:       core.Hidden,
 							Background:     a.roles().Hover,
 							AlignItems:     core.AlignCenter,
@@ -292,11 +293,11 @@ func (a *App) linkPreviewSummary(previewAt func() *state.LinkPreview, showImage 
 						picture.View(mediaViewSpec{
 							Fit:    core.Cover,
 							Style:  fillBox,
-							Failed: a.mediaFailedIcon(uiPt(cx, 18)),
+							Failed: a.mediaFailedIcon(kit.Pt(cx, 18)),
 							Placeholder: func(*core.Scope) core.Node {
 								return core.Icon{
 									SVG:   lucide.Link(),
-									Style: core.Style{FontSize: uiPt(cx, 18), Color: theme.ColorTextFaint},
+									Style: core.Style{FontSize: kit.Pt(cx, 18), Color: theme.ColorTextFaint},
 								}
 							},
 						}),

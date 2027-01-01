@@ -13,13 +13,14 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 func TestLayoutModeMatchesHeaderThresholdAcrossScales(t *testing.T) {
 	for _, scale := range []int{80, 100, 125, 150} {
 		factor := float32(scale) / 100
 		thresh := mobileLayoutThreshold(factor)
-		chrome := scalePt(headerSinglePaneChrome, factor)
+		chrome := kit.ScalePt(headerSinglePaneChrome, factor)
 		n := len(defaultHeaderActions)
 
 		below := thresh - 1
@@ -38,16 +39,16 @@ func TestLayoutModeMatchesHeaderThresholdAcrossScales(t *testing.T) {
 			t.Errorf("scale %d%%: headerShownActions at %v (narrow) = %d, want >= 2", scale, at, shown)
 		}
 
-		if got := layoutModeForWidth(factor, scalePt(narrowLayoutMaxWidth, factor)-1); got != layoutNarrow {
+		if got := layoutModeForWidth(factor, kit.ScalePt(narrowLayoutMaxWidth, factor)-1); got != layoutNarrow {
 			t.Errorf("scale %d%%: just below narrow max = %v, want narrow", scale, got)
 		}
-		if got := layoutModeForWidth(factor, scalePt(narrowLayoutMaxWidth, factor)); got != layoutHalf {
+		if got := layoutModeForWidth(factor, kit.ScalePt(narrowLayoutMaxWidth, factor)); got != layoutHalf {
 			t.Errorf("scale %d%%: at narrow max = %v, want half", scale, got)
 		}
-		if got := layoutModeForWidth(factor, scalePt(halfLayoutMaxWidth, factor)-1); got != layoutHalf {
+		if got := layoutModeForWidth(factor, kit.ScalePt(halfLayoutMaxWidth, factor)-1); got != layoutHalf {
 			t.Errorf("scale %d%%: just below half max = %v, want half", scale, got)
 		}
-		if got := layoutModeForWidth(factor, scalePt(halfLayoutMaxWidth, factor)); got != layoutFull {
+		if got := layoutModeForWidth(factor, kit.ScalePt(halfLayoutMaxWidth, factor)); got != layoutFull {
 			t.Errorf("scale %d%%: at half max = %v, want full", scale, got)
 		}
 		if got := layoutModeForWidth(factor, 0); got != layoutFull {

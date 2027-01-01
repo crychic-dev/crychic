@@ -11,6 +11,7 @@ import (
 	"crychic/internal/locales"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 func (a *App) catchBoundary(name string, key func() any, build func(*core.Scope) core.Node) core.Node {
@@ -32,13 +33,13 @@ func (a *App) catchBoundary(name string, key func() any, build func(*core.Scope)
 					Direction:      core.Row,
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
-					Gap:            uiPt(cx, 8),
-					Padding:        core.Symmetric(uiPt(cx, 6), uiPt(cx, 12)),
+					Gap:            kit.Pt(cx, 8),
+					Padding:        core.Symmetric(kit.Pt(cx, 6), kit.Pt(cx, 12)),
 				},
 				Children: []core.Node{
 					core.Text{
 						ContentFunc: func() string { return locales.CommonUnavailable(cx) },
-						Style:       core.Style{Color: theme.ColorTextSecondary, FontSize: uiPt(cx, 13)},
+						Style:       core.Style{Color: theme.ColorTextSecondary, FontSize: kit.Pt(cx, 13)},
 					},
 					a.adwCompactButton(cx, func() string { return locales.CommonRetry(cx) }, adwButtonRegular, reset),
 				},

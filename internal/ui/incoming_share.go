@@ -21,6 +21,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // incomingShareRequest holds normalized content shared into Crychic from
@@ -230,7 +231,7 @@ func (a *App) openIncomingShareDialog(initial *incomingShareRequest) {
 					Then: func(cx *core.Scope) core.Node {
 						return core.Icon{
 							SVG:   lucide.FileText(),
-							Style: core.Style{FontSize: uiPt(cx, 16), FlexShrink: core.NoShrink, Color: theme.ColorTextSecondary},
+							Style: core.Style{FontSize: kit.Pt(cx, 16), FlexShrink: core.NoShrink, Color: theme.ColorTextSecondary},
 						}
 					},
 				},
@@ -261,9 +262,9 @@ func (a *App) openIncomingShareDialog(initial *incomingShareRequest) {
 							},
 							1,
 							func() core.Style {
-								return core.Style{FontSize: uiPt(cx, 13), FontWeight: core.FontWeightMedium, Color: a.roles().Text}
+								return core.Style{FontSize: kit.Pt(cx, 13), FontWeight: core.FontWeightMedium, Color: a.roles().Text}
 							},
-							uiPt(cx, 16),
+							kit.Pt(cx, 16),
 						),
 						core.Show{
 							When: func() bool {
@@ -282,9 +283,9 @@ func (a *App) openIncomingShareDialog(initial *incomingShareRequest) {
 									},
 									1,
 									func() core.Style {
-										return core.Style{FontSize: uiPt(cx, 12), Color: a.roles().TextMuted}
+										return core.Style{FontSize: kit.Pt(cx, 12), Color: a.roles().TextMuted}
 									},
-									uiPt(cx, 16),
+									kit.Pt(cx, 16),
 								)
 							},
 						},

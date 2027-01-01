@@ -21,6 +21,7 @@ import (
 
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 // messageReactionMenuBar renders the 2x5 quick-reaction grid at the top of a
@@ -71,9 +72,9 @@ func (a *App) messageReactionMenuBar(
 					hover = p.AccentContainer
 				}
 				return core.Style{
-					Width:          core.Pt(uiPt(cx, quickTileSize)),
-					Height:         core.Pt(uiPt(cx, quickTileSize)),
-					CornerRadius:   uiPt(cx, 6),
+					Width:          core.Pt(kit.Pt(cx, quickTileSize)),
+					Height:         core.Pt(kit.Pt(cx, quickTileSize)),
+					CornerRadius:   kit.Pt(cx, 6),
 					Overflow:       core.Hidden,
 					Background:     bg,
 					AlignItems:     core.AlignCenter,
@@ -89,8 +90,8 @@ func (a *App) messageReactionMenuBar(
 					Then: func(*core.Scope) core.Node {
 						return core.View{
 							Style: core.Style{
-								Width:          core.Pt(uiPt(cx, quickEmojiEdge)),
-								Height:         core.Pt(uiPt(cx, quickEmojiEdge)),
+								Width:          core.Pt(kit.Pt(cx, quickEmojiEdge)),
+								Height:         core.Pt(kit.Pt(cx, quickEmojiEdge)),
 								AlignItems:     core.AlignCenter,
 								JustifyContent: core.JustifyCenter,
 							},
@@ -98,11 +99,11 @@ func (a *App) messageReactionMenuBar(
 								customImg.View(mediaViewSpec{
 									Fit:    core.Contain,
 									Style:  fillBox,
-									Failed: a.mediaFailedIcon(uiPt(cx, 13)),
+									Failed: a.mediaFailedIcon(kit.Pt(cx, 13)),
 									Placeholder: func(*core.Scope) core.Node {
 										return core.Icon{
 											SVG:   lucide.Image(),
-											Style: core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextFaint},
+											Style: core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorTextFaint},
 										}
 									},
 								}),
@@ -117,8 +118,8 @@ func (a *App) messageReactionMenuBar(
 							StyleFunc: func() core.Style {
 								k := formatReactionKeyText(keyAt())
 								return core.Style{
-									MaxWidth:   core.Pt(uiPt(cx, quickTileSize-4)),
-									FontSize:   quickReactionFontSize(uiScale(cx), k),
+									MaxWidth:   core.Pt(kit.Pt(cx, quickTileSize-4)),
+									FontSize:   quickReactionFontSize(kit.Scale(cx), k),
 									FontWeight: core.FontWeightMedium,
 									Color:      a.roles().Text,
 								}
@@ -143,9 +144,9 @@ func (a *App) messageReactionMenuBar(
 		NoCloseOnSelect: true,
 		OnSelect:        openMore,
 		Style: core.Style{
-			Width:          core.Pt(uiPt(cx, quickTileSize)),
-			Height:         core.Pt(uiPt(cx, quickTileSize)),
-			CornerRadius:   uiPt(cx, 6),
+			Width:          core.Pt(kit.Pt(cx, quickTileSize)),
+			Height:         core.Pt(kit.Pt(cx, quickTileSize)),
+			CornerRadius:   kit.Pt(cx, 6),
 			Background:     theme.ColorFill,
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifyCenter,
@@ -157,7 +158,7 @@ func (a *App) messageReactionMenuBar(
 			core.Icon{
 				SVG: lucide.Ellipsis(),
 				Style: core.Style{
-					FontSize: uiPt(cx, 14),
+					FontSize: kit.Pt(cx, 14),
 					Color:    theme.ColorText,
 				},
 			},
@@ -167,8 +168,8 @@ func (a *App) messageReactionMenuBar(
 	return core.View{
 		Style: core.Style{
 			Direction: core.Column,
-			Padding:   edgesXY(uiPt(cx, 6), uiPt(cx, 3)),
-			Gap:       uiPt(cx, 4),
+			Padding:   kit.EdgesXY(kit.Pt(cx, 6), kit.Pt(cx, 3)),
+			Gap:       kit.Pt(cx, 4),
 		},
 		Children: []core.Node{
 			core.View{
@@ -176,7 +177,7 @@ func (a *App) messageReactionMenuBar(
 					Direction:      core.Row,
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifySpaceBetween,
-					Gap:            uiPt(cx, 4),
+					Gap:            kit.Pt(cx, 4),
 				},
 				Children: row1,
 			},
@@ -185,7 +186,7 @@ func (a *App) messageReactionMenuBar(
 					Direction:      core.Row,
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifySpaceBetween,
-					Gap:            uiPt(cx, 4),
+					Gap:            kit.Pt(cx, 4),
 				},
 				Children: row2,
 			},
@@ -328,26 +329,26 @@ func (a *App) adwMessageContextMenu(
 				}
 			},
 			Style:         menuStyle,
-			Offset:        uiPt(cx, 4),
-			Margin:        uiPt(cx, 8),
+			Offset:        kit.Pt(cx, 4),
+			Margin:        kit.Pt(cx, 8),
 			StartingStyle: menuEnterStyle(cx, motionFromAbove),
 			EndingStyle:   menuExitStyle(),
 			PopupStyleFunc: func() core.Style {
 				p := a.roles()
 				return core.Style{
-					MinWidth:     core.Pt(uiPt(cx, 208)),
-					MaxWidth:     core.Pt(uiPt(cx, 280)),
-					Padding:      core.All(uiPt(cx, 5)),
-					CornerRadius: uiPt(cx, 10),
+					MinWidth:     core.Pt(kit.Pt(cx, 208)),
+					MaxWidth:     core.Pt(kit.Pt(cx, 280)),
+					Padding:      core.All(kit.Pt(cx, 5)),
+					CornerRadius: kit.Pt(cx, 10),
 					Background:   p.Popover,
 					BorderWidth:  1,
 					BorderColor:  p.Border,
 					Color:        p.Text,
 					TextAlign:    core.TextAlignStart,
-					FontFamily:   uiOverlayFontFamily(cx),
-					Gap:          uiPt(cx, 2),
-					Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(cx, 6)}, Blur: uiPt(cx, 18), Color: p.Shadow}},
-					Transition:   motionTransitionPopover(),
+					FontFamily:   kit.OverlayFontFamily(cx),
+					Gap:          kit.Pt(cx, 2),
+					Shadows:      []core.BoxShadow{{Offset: core.Point{Y: kit.Pt(cx, 6)}, Blur: kit.Pt(cx, 18), Color: p.Shadow}},
+					Transition:   kit.TransitionPopover(),
 				}
 			},
 			Trigger: trigger,
@@ -401,13 +402,13 @@ func (a *App) adwMessageContextMenu(
 		core.Show{
 			When: showPicker.Get,
 			Then: func(pickerCx *core.Scope) core.Node {
-				useBackdrop := core.Untracked(pickerCx, consumeOutside.Get) || core.Untracked(pickerCx, func() bool { return touchInput(pickerCx) })
+				useBackdrop := core.Untracked(pickerCx, consumeOutside.Get) || core.Untracked(pickerCx, func() bool { return kit.TouchInput(pickerCx) })
 				popup := core.Overlay{
 					AnchorBounds:   pickerAnchor.Get,
 					Placement:      core.PlaceBottom,
 					Align:          core.AlignStart,
-					Offset:         uiPt(pickerCx, 4),
-					Margin:         uiPt(pickerCx, 8),
+					Offset:         kit.Pt(pickerCx, 4),
+					Margin:         kit.Pt(pickerCx, 8),
 					HoldToRoom:     true,
 					Role:           core.RoleDialog,
 					TestID:         "message-reaction-picker",
@@ -417,14 +418,14 @@ func (a *App) adwMessageContextMenu(
 						p := a.roles()
 						return core.Style{
 							Padding:      core.All(0),
-							CornerRadius: uiPt(pickerCx, 10),
+							CornerRadius: kit.Pt(pickerCx, 10),
 							Background:   p.Popover,
 							BorderWidth:  1,
 							BorderColor:  p.Border,
 							TextAlign:    core.TextAlignStart,
-							FontFamily:   uiOverlayFontFamily(pickerCx),
+							FontFamily:   kit.OverlayFontFamily(pickerCx),
 							Overflow:     core.Hidden,
-							Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(pickerCx, 6)}, Blur: uiPt(pickerCx, 18), Color: p.Shadow}},
+							Shadows:      []core.BoxShadow{{Offset: core.Point{Y: kit.Pt(pickerCx, 6)}, Blur: kit.Pt(pickerCx, 18), Color: p.Shadow}},
 						}
 					},
 					Children: []core.Node{
@@ -433,7 +434,7 @@ func (a *App) adwMessageContextMenu(
 							if isMobilePlatform(pickerCx) {
 								rw, rh = 312, 320
 								if win := core.Untracked(pickerCx, pickerCx.Env().Window); win.Width > 0 && win.Height > 0 {
-									if maxW := win.Width - uiPt(pickerCx, 24); maxW > 0 && rw > maxW {
+									if maxW := win.Width - kit.Pt(pickerCx, 24); maxW > 0 && rw > maxW {
 										rw = maxW
 									}
 									if maxH := core.Points(float64(win.Height) * 0.48); maxH > 0 && rh > maxH {
@@ -722,7 +723,7 @@ func (a *App) adwReactionPillContextMenu(
 		open.Set(true)
 	}
 
-	hold := newScopeTimer(cx)
+	hold := kit.NewScopeTimer(cx)
 	var holdAt core.Point
 
 	items := []core.Node{
@@ -737,17 +738,17 @@ func (a *App) adwReactionPillContextMenu(
 							return locales.ReactionReactedBy(cx, strconv.Itoa(n))
 						},
 						Style: core.Style{
-							FontSize:   uiPt(cx, 11.5),
+							FontSize:   kit.Pt(cx, 11.5),
 							FontWeight: core.FontWeightSemibold,
 							Color:      theme.ColorTextMuted,
-							Padding:    edgesXY(uiPt(cx, 10), uiPt(cx, 4)),
+							Padding:    kit.EdgesXY(kit.Pt(cx, 10), kit.Pt(cx, 4)),
 						},
 					},
 					core.Scroll{
 						Style: core.Style{
-							MaxHeight: core.Pt(uiPt(cx, 180)),
-							MinWidth:  core.Pt(uiPt(cx, 200)),
-							MaxWidth:  core.Pt(uiPt(cx, 240)),
+							MaxHeight: core.Pt(kit.Pt(cx, 180)),
+							MinWidth:  core.Pt(kit.Pt(cx, 200)),
+							MaxWidth:  core.Pt(kit.Pt(cx, 240)),
 						},
 						Children: []core.Node{
 							core.Each(
@@ -772,10 +773,10 @@ func (a *App) adwReactionPillContextMenu(
 										Style: core.Style{
 											Direction:    core.Row,
 											AlignItems:   core.AlignCenter,
-											MinHeight:    core.Pt(uiPt(cx, 30)),
-											Padding:      edgesXY(uiPt(cx, 8), uiPt(cx, 3)),
-											Gap:          uiPt(cx, 8),
-											CornerRadius: uiPt(cx, 7),
+											MinHeight:    core.Pt(kit.Pt(cx, 30)),
+											Padding:      kit.EdgesXY(kit.Pt(cx, 8), kit.Pt(cx, 3)),
+											Gap:          kit.Pt(cx, 8),
+											CornerRadius: kit.Pt(cx, 7),
 											Cursor:       core.CursorPointer,
 											Hover:        &core.Style{Background: theme.ColorHover},
 											Active:       &core.Style{Background: theme.ColorActive},
@@ -789,9 +790,9 @@ func (a *App) adwReactionPillContextMenu(
 														func() id.ContentURIString { return itemFn().AvatarMXC },
 														func() string { return itemFn().Abbr },
 														func() int { return itemFn().ColorIndex },
-														uiPt(cx, 20),
-														uiPt(cx, 999),
-														uiPt(cx, 9),
+														kit.Pt(cx, 20),
+														kit.Pt(cx, 999),
+														kit.Pt(cx, 9),
 													),
 												},
 											},
@@ -802,7 +803,7 @@ func (a *App) adwReactionPillContextMenu(
 													FlexGrow:   1,
 													FlexShrink: core.Shrink(1),
 													MinWidth:   core.Pt(0),
-													FontSize:   uiPt(cx, 13),
+													FontSize:   kit.Pt(cx, 13),
 													Color:      theme.ColorText,
 												},
 											},
@@ -931,7 +932,7 @@ func (a *App) adwReactionPillContextMenu(
 					hold.Cancel()
 					return
 				}
-				isTouch := e.Touches[0].Pointer == core.PointerTouch || core.Untracked(cx, func() bool { return touchInput(cx) })
+				isTouch := e.Touches[0].Pointer == core.PointerTouch || core.Untracked(cx, func() bool { return kit.TouchInput(cx) })
 				if !isTouch {
 					hold.Cancel()
 					return
@@ -950,7 +951,7 @@ func (a *App) adwReactionPillContextMenu(
 						openMenu()
 					})
 				case core.TouchMove:
-					if dx, dy := at.X-holdAt.X, at.Y-holdAt.Y; dx*dx+dy*dy > uiPt(cx, reactionMenuSlopSquared) {
+					if dx, dy := at.X-holdAt.X, at.Y-holdAt.Y; dx*dx+dy*dy > kit.Pt(cx, reactionMenuSlopSquared) {
 						hold.Cancel()
 					}
 				default:
@@ -967,8 +968,8 @@ func (a *App) adwReactionPillContextMenu(
 					AnchorContent: true,
 					Placement:     core.PlaceTop,
 					Align:         core.AlignStart,
-					Offset:        uiPt(popCx, 4),
-					Margin:        uiPt(popCx, 8),
+					Offset:        kit.Pt(popCx, 4),
+					Margin:        kit.Pt(popCx, 8),
 					HoldToRoom:    true,
 					Role:          core.RoleMenu,
 					OnPosition: func(p core.OverlayPosition) {
@@ -981,7 +982,7 @@ func (a *App) adwReactionPillContextMenu(
 					StyleFunc:      a.adwMenuPopupStyle,
 					Children:       items,
 				}
-				if !core.Untracked(popCx, func() bool { return touchInput(popCx) }) {
+				if !core.Untracked(popCx, func() bool { return kit.TouchInput(popCx) }) {
 					return popup
 				}
 				backdrop := core.Overlay{

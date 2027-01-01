@@ -12,6 +12,7 @@ import (
 	"crychic/internal/locales"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 const (
@@ -32,7 +33,7 @@ type chatDayPill struct {
 	hovered    bool
 	opened     bool
 	lastActive time.Time
-	timer      *scopeTimer
+	timer      *kit.ScopeTimer
 }
 
 func newChatDayPill(cx *core.Scope) *chatDayPill {
@@ -40,7 +41,7 @@ func newChatDayPill(cx *core.Scope) *chatDayPill {
 		cx:    cx,
 		day:   core.NewSignalFunc(cx, time.Time{}, time.Time.Equal),
 		shown: core.NewSignal(cx, false),
-		timer: newScopeTimer(cx),
+		timer: kit.NewScopeTimer(cx),
 	}
 }
 
@@ -164,7 +165,7 @@ func (a *App) chatDayPillView(cx *core.Scope) core.Node {
 			Position:      core.Absolute,
 			Left:          core.Pt(0),
 			Right:         core.Pt(0),
-			Top:           core.Pt(uiPt(cx, chatDayPillTop)),
+			Top:           core.Pt(kit.Pt(cx, chatDayPillTop)),
 			ZIndex:        10,
 			AlignItems:    core.AlignCenter,
 			PointerEvents: core.PointerEventsBoxNone,
@@ -177,14 +178,14 @@ func (a *App) chatDayPillView(cx *core.Scope) core.Node {
 				StyleFunc: func() core.Style {
 					s := core.Style{
 						Transition: core.Transition{
-							Duration:   motionQuick,
-							Easing:     snappyCurve,
+							Duration:   kit.MotionQuick,
+							Easing:     kit.SnappyCurve,
 							Properties: core.TransitionOpacity | core.TransitionTransform,
 						},
 					}
 					if hidden() {
 						s.Opacity = core.Alpha(0)
-						s.Transform = core.Transform{TranslateY: uiPt(cx, -4)}
+						s.Transform = core.Transform{TranslateY: kit.Pt(cx, -4)}
 					}
 					return s
 				},
@@ -194,8 +195,8 @@ func (a *App) chatDayPillView(cx *core.Scope) core.Node {
 						OnOpenChange:   func(v bool, _ base.Reason) { togglePicker(v) },
 						Placement:      core.PlaceBottom,
 						Align:          core.AlignCenter,
-						Offset:         uiPt(cx, 8),
-						Margin:         uiPt(cx, 8),
+						Offset:         kit.Pt(cx, 8),
+						Margin:         kit.Pt(cx, 8),
 						LabelFunc:      dayText,
 						Tooltip:        a.tooltipFunc(func() string { return locales.ChatJumpToDate(cx) }),
 						StartingStyle:  popoverEnterStyle(cx, motionFromAbove),
@@ -213,16 +214,16 @@ func (a *App) chatDayPillView(cx *core.Scope) core.Node {
 									bg = p.FillStrong
 								}
 								return core.Style{
-									Height:         core.Pt(uiPt(cx, chatDayPillHeight)),
-									Padding:        edgesXY(uiPt(cx, 12), 0),
-									CornerRadius:   uiPt(cx, 999),
+									Height:         core.Pt(kit.Pt(cx, chatDayPillHeight)),
+									Padding:        kit.EdgesXY(kit.Pt(cx, 12), 0),
+									CornerRadius:   kit.Pt(cx, 999),
 									Background:     bg,
 									BorderWidth:    1,
 									BorderColor:    p.Border,
 									AlignItems:     core.AlignCenter,
 									JustifyContent: core.JustifyCenter,
 									Cursor:         core.CursorPointer,
-									Shadows:        []core.BoxShadow{{Offset: core.Point{Y: uiPt(cx, 4)}, Blur: uiPt(cx, 14), Color: p.Shadow}},
+									Shadows:        []core.BoxShadow{{Offset: core.Point{Y: kit.Pt(cx, 4)}, Blur: kit.Pt(cx, 14), Color: p.Shadow}},
 									Hover:          &core.Style{Background: p.Fill},
 									Active:         &core.Style{Background: p.FillStrong},
 								}
@@ -231,7 +232,7 @@ func (a *App) chatDayPillView(cx *core.Scope) core.Node {
 								core.Text{
 									ContentFunc: dayText,
 									MaxLines:    1,
-									Style:       core.Style{FontSize: uiPt(cx, 12.5), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
+									Style:       core.Style{FontSize: kit.Pt(cx, 12.5), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
 								},
 							},
 						},

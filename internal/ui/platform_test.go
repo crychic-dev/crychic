@@ -9,6 +9,8 @@ import (
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
+
+	"crychic/internal/ui/kit"
 )
 
 func TestMacWorkspaceTitleBar(t *testing.T) {
@@ -200,17 +202,17 @@ func TestTouchHitSlop(t *testing.T) {
 	} {
 		t.Run(string(tc.os), func(t *testing.T) {
 			nsgotest.Start(t, func(cx *core.Scope) core.Node {
-				if got := touchTargetSize(cx, 32); got != tc.target {
+				if got := kit.TouchTargetSize(cx, 32); got != tc.target {
 					t.Errorf("32pt target = %v, want %v", got, tc.target)
 				}
-				if got, want := touchTargetSize(cx, 52), 52*tc.scale; got != want {
+				if got, want := kit.TouchTargetSize(cx, 52), 52*tc.scale; got != want {
 					t.Errorf("52pt target = %v, want %v", got, want)
 				}
 				pad := (tc.target - 32*tc.scale) / 2
-				if got := touchHitSlop(cx, 32); got != core.All(pad) {
+				if got := kit.TouchHitSlop(cx, 32); got != core.All(pad) {
 					t.Errorf("hit slop = %+v, want all %v", got, pad)
 				}
-				if got := rowTouchHitSlop(cx, 32, 4); got != edgesXY(min(2*tc.scale, pad), pad) {
+				if got := kit.RowTouchHitSlop(cx, 32, 4); got != kit.EdgesXY(min(2*tc.scale, pad), pad) {
 					t.Errorf("row hit slop = %+v for gap 4, target %v", got, tc.target)
 				}
 				return core.View{}

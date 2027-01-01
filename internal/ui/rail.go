@@ -20,6 +20,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 func (a *App) spaceRail(cx *core.Scope) core.Node {
@@ -78,7 +79,7 @@ func (a *App) spaceRail(cx *core.Scope) core.Node {
 		Children: []core.Node{core.View{
 			StyleFunc: func() core.Style {
 				return core.Style{
-					Width:       core.Pt(core.Insets(cx).Left + uiPt(cx, spaceRailWidth)),
+					Width:       core.Pt(core.Insets(cx).Left + kit.Pt(cx, spaceRailWidth)),
 					Height:      core.Pct(100),
 					Padding:     core.Edges{Top: cx.Env().TitleBar().Top},
 					PaddingEnv:  core.EnvEdges{Top: core.EnvSafeArea, Left: core.EnvSafeArea},
@@ -91,8 +92,8 @@ func (a *App) spaceRail(cx *core.Scope) core.Node {
 				core.View{
 					Ref: railRef,
 					Style: core.Style{
-						Padding:    edgesXY(0, uiPt(cx, 10)),
-						Gap:        uiPt(cx, 8),
+						Padding:    kit.EdgesXY(0, kit.Pt(cx, 10)),
+						Gap:        kit.Pt(cx, 8),
 						AlignItems: core.AlignCenter,
 					},
 					Children: []core.Node{
@@ -105,10 +106,10 @@ func (a *App) spaceRail(cx *core.Scope) core.Node {
 							Then: func(cx *core.Scope) core.Node {
 								return core.View{
 									Style: core.Style{
-										Width:      core.Pt(uiPt(cx, 24)),
+										Width:      core.Pt(kit.Pt(cx, 24)),
 										Height:     core.Pt(1),
 										Background: theme.ColorBorder,
-										Margin:     edgesXY(0, uiPt(cx, 2)),
+										Margin:     kit.EdgesXY(0, kit.Pt(cx, 2)),
 									},
 								}
 							},
@@ -138,21 +139,21 @@ func (a *App) spaceRailActionButtons(cx *core.Scope) core.Node {
 			Tooltip:   a.tooltipFunc(label),
 			OnPress:   func(core.PressEvent) { onPress() },
 			Style: core.Style{
-				Width:          core.Pt(uiPt(cx, 40)),
-				Height:         core.Pt(uiPt(cx, 40)),
-				CornerRadius:   uiPt(cx, 10),
+				Width:          core.Pt(kit.Pt(cx, 40)),
+				Height:         core.Pt(kit.Pt(cx, 40)),
+				CornerRadius:   kit.Pt(cx, 10),
 				Background:     core.Transparent,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
 				Cursor:         core.CursorPointer,
 				Hover:          &core.Style{Background: theme.ColorHover},
 				Active:         &core.Style{Background: theme.ColorActive},
-				Transition:     motionTransitionBg(),
+				Transition:     kit.TransitionBg(),
 			},
 			Children: []core.Node{
 				core.Icon{
 					SVG:   svg(),
-					Style: core.Style{FontSize: uiPt(cx, 18), Color: theme.ColorTextMuted},
+					Style: core.Style{FontSize: kit.Pt(cx, 18), Color: theme.ColorTextMuted},
 				},
 			},
 		}
@@ -181,7 +182,7 @@ func (a *App) spaceRailActionButtons(cx *core.Scope) core.Node {
 
 func spaceRailItemStyle(cx *core.Scope) core.Style {
 	return core.Style{
-		Width:          core.Pt(uiPt(cx, spaceRailWidth)),
+		Width:          core.Pt(kit.Pt(cx, spaceRailWidth)),
 		AlignItems:     core.AlignCenter,
 		JustifyContent: core.JustifyCenter,
 		Position:       core.Relative,
@@ -221,7 +222,7 @@ func (a *App) spaceRailButton(cx *core.Scope, item func() state.Space) core.Node
 				if isSelected() {
 					c = p.OnTonal
 				}
-				return core.Style{FontSize: uiPt(cx, 19), Color: c}
+				return core.Style{FontSize: kit.Pt(cx, 19), Color: c}
 			},
 		}
 	case state.SpaceDMs:
@@ -238,7 +239,7 @@ func (a *App) spaceRailButton(cx *core.Scope, item func() state.Space) core.Node
 				if isSelected() {
 					c = p.OnTonal
 				}
-				return core.Style{FontSize: uiPt(cx, 18), Color: c}
+				return core.Style{FontSize: kit.Pt(cx, 18), Color: c}
 			},
 		}
 	default:
@@ -247,7 +248,7 @@ func (a *App) spaceRailButton(cx *core.Scope, item func() state.Space) core.Node
 			func() id.ContentURIString { return item().AvatarMXC },
 			func() string { return item().Abbr },
 			func() int { return item().ColorIndex },
-			uiPt(cx, 40), uiPt(cx, 10), uiPt(cx, 14),
+			kit.Pt(cx, 40), kit.Pt(cx, 10), kit.Pt(cx, 14),
 		)
 	}
 
@@ -264,9 +265,9 @@ func (a *App) spaceRailButton(cx *core.Scope, item func() state.Space) core.Node
 						Style: core.Style{
 							Position:     core.Absolute,
 							Left:         core.Pt(0),
-							Width:        core.Pt(uiPt(cx, 3)),
-							Height:       core.Pt(uiPt(cx, 22)),
-							CornerRadius: uiPt(cx, 3),
+							Width:        core.Pt(kit.Pt(cx, 3)),
+							Height:       core.Pt(kit.Pt(cx, 22)),
+							CornerRadius: kit.Pt(cx, 3),
 							Background:   theme.ColorAccent,
 						},
 					}
@@ -278,15 +279,15 @@ func (a *App) spaceRailButton(cx *core.Scope, item func() state.Space) core.Node
 				OnPress:   func(core.PressEvent) { a.selectSpace(item().ID) },
 				StyleFunc: func() core.Style {
 					st := core.Style{
-						Width:          core.Pt(uiPt(cx, 40)),
-						Height:         core.Pt(uiPt(cx, 40)),
-						CornerRadius:   uiPt(cx, 10),
+						Width:          core.Pt(kit.Pt(cx, 40)),
+						Height:         core.Pt(kit.Pt(cx, 40)),
+						CornerRadius:   kit.Pt(cx, 10),
 						Background:     core.Transparent,
 						AlignItems:     core.AlignCenter,
 						JustifyContent: core.JustifyCenter,
 						Position:       core.Relative,
 						Cursor:         core.CursorPointer,
-						Transition:     motionTransitionBgOpacity(),
+						Transition:     kit.TransitionBgOpacity(),
 					}
 					if kind == state.SpaceMatrix {
 						if !isSelected() {
@@ -310,13 +311,13 @@ func (a *App) spaceRailButton(cx *core.Scope, item func() state.Space) core.Node
 							return core.View{
 								Style: core.Style{
 									Position:     core.Absolute,
-									Right:        core.Pt(uiPt(cx, -2)),
-									Bottom:       core.Pt(uiPt(cx, -2)),
-									Width:        core.Pt(uiPt(cx, 10)),
-									Height:       core.Pt(uiPt(cx, 10)),
-									CornerRadius: uiPt(cx, 999),
+									Right:        core.Pt(kit.Pt(cx, -2)),
+									Bottom:       core.Pt(kit.Pt(cx, -2)),
+									Width:        core.Pt(kit.Pt(cx, 10)),
+									Height:       core.Pt(kit.Pt(cx, 10)),
+									CornerRadius: kit.Pt(cx, 999),
 									Background:   theme.ColorAccent,
-									BorderWidth:  uiPt(cx, 2),
+									BorderWidth:  kit.Pt(cx, 2),
 									BorderColor:  theme.ColorRail,
 								},
 							}
@@ -330,17 +331,17 @@ func (a *App) spaceRailButton(cx *core.Scope, item func() state.Space) core.Node
 								TestID: "space-read-progress",
 								Style: core.Style{
 									Position:       core.Absolute,
-									Right:          core.Pt(uiPt(cx, -3)),
-									Bottom:         core.Pt(uiPt(cx, -3)),
-									Width:          core.Pt(uiPt(cx, 16)),
-									Height:         core.Pt(uiPt(cx, 16)),
-									CornerRadius:   uiPt(cx, 999),
+									Right:          core.Pt(kit.Pt(cx, -3)),
+									Bottom:         core.Pt(kit.Pt(cx, -3)),
+									Width:          core.Pt(kit.Pt(cx, 16)),
+									Height:         core.Pt(kit.Pt(cx, 16)),
+									CornerRadius:   kit.Pt(cx, 999),
 									Background:     theme.ColorRail,
 									AlignItems:     core.AlignCenter,
 									JustifyContent: core.JustifyCenter,
 								},
 								Children: []core.Node{
-									nsui.Spinner{Size: uiPt(cx, 12), LineWidth: uiPt(cx, 2), Tint: func() core.Color { return a.roles().Accent }},
+									nsui.Spinner{Size: kit.Pt(cx, 12), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return a.roles().Accent }},
 								},
 							}
 						},
@@ -499,7 +500,7 @@ func (r *spaceRailDrag) accept(data any) bool {
 func (r *spaceRailDrag) list(cx *core.Scope) core.Node {
 	return dragdrop.Target{
 		View: core.View{
-			Style: core.Style{Gap: uiPt(cx, 8), AlignItems: core.AlignCenter},
+			Style: core.Style{Gap: kit.Pt(cx, 8), AlignItems: core.AlignCenter},
 			Children: []core.Node{
 				core.Each(r.shown, func(sp state.Space) id.RoomID { return sp.ID }, func(cx *core.Scope, item func() state.Space, index func() int) core.Node {
 					return r.button(cx, item, index)
@@ -605,7 +606,7 @@ func (a *App) spaceRailDragPreview(item func() state.Space) core.Node {
 				func() id.ContentURIString { return item().AvatarMXC },
 				func() string { return item().Abbr },
 				func() int { return item().ColorIndex },
-				uiPt(cx, 40), uiPt(cx, 10), uiPt(cx, 14),
+				kit.Pt(cx, 40), kit.Pt(cx, 10), kit.Pt(cx, 14),
 			)
 		})},
 	}
@@ -624,9 +625,9 @@ func (a *App) spaceInviteRailButton(cx *core.Scope, item func() state.Invite) co
 						Style: core.Style{
 							Position:     core.Absolute,
 							Left:         core.Pt(0),
-							Width:        core.Pt(uiPt(cx, 3)),
-							Height:       core.Pt(uiPt(cx, 22)),
-							CornerRadius: uiPt(cx, 3),
+							Width:        core.Pt(kit.Pt(cx, 3)),
+							Height:       core.Pt(kit.Pt(cx, 22)),
+							CornerRadius: kit.Pt(cx, 3),
 							Background:   theme.ColorAccent,
 						},
 					}
@@ -638,9 +639,9 @@ func (a *App) spaceInviteRailButton(cx *core.Scope, item func() state.Invite) co
 				OnPress:   func(core.PressEvent) { a.selectInvite(item().RoomID) },
 				StyleFunc: func() core.Style {
 					st := core.Style{
-						Width:          core.Pt(uiPt(cx, 40)),
-						Height:         core.Pt(uiPt(cx, 40)),
-						CornerRadius:   uiPt(cx, 10),
+						Width:          core.Pt(kit.Pt(cx, 40)),
+						Height:         core.Pt(kit.Pt(cx, 40)),
+						CornerRadius:   kit.Pt(cx, 10),
 						AlignItems:     core.AlignCenter,
 						JustifyContent: core.JustifyCenter,
 						Position:       core.Relative,
@@ -656,7 +657,7 @@ func (a *App) spaceInviteRailButton(cx *core.Scope, item func() state.Invite) co
 						func() id.ContentURIString { return a.inviteAvatarMXC(item()) },
 						func() string { return item().Abbr },
 						func() int { return item().ColorIndex },
-						uiPt(cx, 40), uiPt(cx, 10), uiPt(cx, 14),
+						kit.Pt(cx, 40), kit.Pt(cx, 10), kit.Pt(cx, 14),
 					),
 					core.Show{
 						When: func() bool { return !isSelected() },
@@ -664,13 +665,13 @@ func (a *App) spaceInviteRailButton(cx *core.Scope, item func() state.Invite) co
 							return core.View{
 								Style: core.Style{
 									Position:     core.Absolute,
-									Right:        core.Pt(uiPt(cx, -2)),
-									Bottom:       core.Pt(uiPt(cx, -2)),
-									Width:        core.Pt(uiPt(cx, 10)),
-									Height:       core.Pt(uiPt(cx, 10)),
-									CornerRadius: uiPt(cx, 999),
+									Right:        core.Pt(kit.Pt(cx, -2)),
+									Bottom:       core.Pt(kit.Pt(cx, -2)),
+									Width:        core.Pt(kit.Pt(cx, 10)),
+									Height:       core.Pt(kit.Pt(cx, 10)),
+									CornerRadius: kit.Pt(cx, 999),
 									Background:   theme.ColorAccent,
-									BorderWidth:  uiPt(cx, 2),
+									BorderWidth:  kit.Pt(cx, 2),
 									BorderColor:  theme.ColorRail,
 								},
 							}

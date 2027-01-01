@@ -19,6 +19,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // richEditorHandle exposes imperative controls over a mounted Crychic rich
@@ -472,8 +473,8 @@ func (a *App) richEditor(cx *core.Scope, opts richEditorOptions) core.Node {
 	if textScale == nil {
 		textScale = func() float32 { return 1 }
 	}
-	fontSizeFn := func() core.Points { return messagePt(uiScale(cx), cmp.Or(opts.BaseFontSize, 13.5), textScale()) }
-	lineHeightFn := func() core.Points { return messagePt(uiScale(cx), cmp.Or(opts.BaseLineHeight, 19), textScale()) }
+	fontSizeFn := func() core.Points { return messagePt(kit.Scale(cx), cmp.Or(opts.BaseFontSize, 13.5), textScale()) }
+	lineHeightFn := func() core.Points { return messagePt(kit.Scale(cx), cmp.Or(opts.BaseLineHeight, 19), textScale()) }
 
 	view := richeditor.View{
 		EditorFunc:        activeSess.Get,
@@ -562,15 +563,15 @@ func (a *App) richEditor(cx *core.Scope, opts richEditorOptions) core.Node {
 		clampRef = handle.boxRef
 	}
 	bubbleTwoRows := func() bool {
-		minWidth := uiPt(cx, 376)
+		minWidth := kit.Pt(cx, 376)
 		if opts.BubbleMenuEmoji {
-			minWidth = uiPt(cx, 406)
+			minWidth = kit.Pt(cx, 406)
 		}
 		if b, ok := clampRef.Bounds(); ok && b.Size.Width > 0 {
 			return b.Size.Width < minWidth
 		}
 		if w := core.Points(a.logicalWidth()); w > 0 {
-			return w < minWidth+uiPt(cx, 24)
+			return w < minWidth+kit.Pt(cx, 24)
 		}
 		return false
 	}
@@ -610,7 +611,7 @@ func (a *App) richEditor(cx *core.Scope, opts richEditorOptions) core.Node {
 
 	if !opts.DisableBubbleMenu {
 		view.BubbleMenu = bubbleContent
-		view.BubbleMenuOffset = uiPt(cx, 6)
+		view.BubbleMenuOffset = kit.Pt(cx, 6)
 		view.BubbleMenuClampRef = clampRef
 	}
 
@@ -1036,7 +1037,7 @@ func (a *App) richEditorDetailsMarker(cx *core.Scope, open func() bool) core.Nod
 			}
 			st := core.Style{Transform: core.Transform{Rotate: deg}}
 			if !env.ReduceMotion() {
-				st.Transition = core.Transition{Duration: motionQuick, Easing: snappyCurve, Properties: core.TransitionTransform}
+				st.Transition = core.Transition{Duration: kit.MotionQuick, Easing: kit.SnappyCurve, Properties: core.TransitionTransform}
 			}
 			return st
 		},
@@ -1048,7 +1049,7 @@ func (a *App) richEditorDetailsMarker(cx *core.Scope, open func() bool) core.Nod
 					}
 					return lucide.ChevronRight()
 				},
-				Style: core.Style{FontSize: uiPt(cx, 14), Color: theme.ColorTextMuted},
+				Style: core.Style{FontSize: kit.Pt(cx, 14), Color: theme.ColorTextMuted},
 			},
 		},
 	}
@@ -1060,7 +1061,7 @@ func (a *App) richEditorTaskCheckbox(cx *core.Scope, checked func() bool) core.N
 		Then: func(*core.Scope) core.Node {
 			return core.Icon{
 				SVG:   lucide.Check(),
-				Style: core.Style{FontSize: uiPt(cx, 11), Color: theme.ColorOnAccent},
+				Style: core.Style{FontSize: kit.Pt(cx, 11), Color: theme.ColorOnAccent},
 			}
 		},
 	}
@@ -1107,11 +1108,11 @@ type compactRichEditorOptions struct {
 func (a *App) compactRichEditor(cx *core.Scope, opts compactRichEditorOptions) core.Node {
 	minH := opts.MinHeight
 	if minH == 0 {
-		minH = uiPt(cx, 42)
+		minH = kit.Pt(cx, 42)
 	}
 	maxH := opts.MaxHeight
 	if maxH == 0 {
-		maxH = uiPt(cx, 112)
+		maxH = kit.Pt(cx, 112)
 	}
 	return a.richEditor(cx, richEditorOptions{
 		Profile:         mxrich.ProfileCompact,
@@ -1123,7 +1124,7 @@ func (a *App) compactRichEditor(cx *core.Scope, opts compactRichEditorOptions) c
 		PlaceholderFunc: opts.PlaceholderFunc,
 		BubbleMenuEmoji: true,
 		ContentPadding: func() core.Edges {
-			return core.Edges{Left: uiPt(cx, 2), Top: uiPt(cx, 2), Right: uiPt(cx, 2), Bottom: uiPt(cx, 2)}
+			return core.Edges{Left: kit.Pt(cx, 2), Top: kit.Pt(cx, 2), Right: kit.Pt(cx, 2), Bottom: kit.Pt(cx, 2)}
 		},
 		StyleFunc: func() core.Style {
 			return core.Style{

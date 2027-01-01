@@ -20,6 +20,7 @@ import (
 
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 // spaceChildTimeout bounds one change to a space's rooms, which may write
@@ -69,7 +70,7 @@ func (a *App) openRemoveSpaceChild(initial spaceChildRemoval) {
 
 		return actionPopupSpec{
 			Title:   func() string { return locales.SpaceRemoveRoomTitle(cx) },
-			Width:   uiPt(cx, 380),
+			Width:   kit.Pt(cx, 380),
 			Timeout: spaceChildTimeout,
 			Body: []core.Node{
 				core.Text{
@@ -77,7 +78,7 @@ func (a *App) openRemoveSpaceChild(initial spaceChildRemoval) {
 						t := ctl.Target()
 						return locales.SpaceRemoveRoomConfirm(cx, t.RoomName, t.SpaceName)
 					},
-					Style: core.Style{FontSize: uiPt(cx, 13.5), Color: theme.ColorText},
+					Style: core.Style{FontSize: kit.Pt(cx, 13.5), Color: theme.ColorText},
 				},
 				core.Show{
 					When: canRevoke.Get,

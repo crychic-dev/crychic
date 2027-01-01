@@ -14,6 +14,7 @@ import (
 	"crychic/internal/matrix/mxerr"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 func (a *App) logoutAll(ctx context.Context, svc *matrix.Service) error {
@@ -52,7 +53,7 @@ func (a *App) openLogoutAllDialog() {
 			Body: []core.Node{
 				core.Text{
 					ContentFunc: func() string { return locales.AccountLogoutAllWarning(cx) },
-					Style:       core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextSecondary},
+					Style:       core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorTextSecondary},
 				},
 				core.Show{
 					When: func() bool {

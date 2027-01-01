@@ -14,6 +14,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 // composerState is the draft of one message composer: its immutable document
@@ -61,7 +62,7 @@ type composerState struct {
 	// editor is the mounted rich editor handle for imperative focus and edits.
 	editor     *richEditorHandle
 	typing     composerTyping
-	typingIdle *scopeTimer
+	typingIdle *kit.ScopeTimer
 }
 
 func (cs *composerState) focusEditor() {
@@ -117,7 +118,7 @@ func (w *commandWarning) sendsAsText(text string) bool {
 
 func newComposerState(cx *core.Scope) *composerState {
 	return &composerState{
-		typingIdle: newScopeTimer(cx),
+		typingIdle: kit.NewScopeTimer(cx),
 		expanded:   core.NewSignal(cx, false),
 		draft:      core.NewSignal(cx, mxrich.Draft{}),
 		replyTo:    core.NewSignal[*state.ReplyRef](cx, nil),

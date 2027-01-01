@@ -11,6 +11,7 @@ import (
 	"crychic/internal/locales"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // serverRow names the server of a user or room and opens its details.
@@ -20,7 +21,7 @@ func (a *App) serverRow(cx *core.Scope, serverName string) core.Node {
 		func() string { return serverName },
 		adwRowTrailingIcon(cx, core.Icon{
 			SVG:   lucide.ChevronRight(),
-			Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
+			Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 		}),
 		func() { a.openServerDetails(serverName) },
 	)
@@ -55,8 +56,8 @@ func (a *App) openServerDetails(serverName string) {
 		})
 		return adwPopupSpec{
 			TitleFunc:        target,
-			Width:            uiPt(cx, 560),
-			Height:           uiPt(cx, 640),
+			Width:            kit.Pt(cx, 560),
+			Height:           kit.Pt(cx, 640),
 			MobileFullScreen: true,
 			HeaderExtra: []core.Node{
 				core.Show{
@@ -64,15 +65,15 @@ func (a *App) openServerDetails(serverName string) {
 					Then: func(cx *core.Scope) core.Node {
 						return core.View{
 							Style: core.Style{
-								Width:          core.Pt(uiPt(cx, 32)),
-								Height:         core.Pt(uiPt(cx, 32)),
+								Width:          core.Pt(kit.Pt(cx, 32)),
+								Height:         core.Pt(kit.Pt(cx, 32)),
 								AlignItems:     core.AlignCenter,
 								JustifyContent: core.JustifyCenter,
 							},
 							Children: []core.Node{
 								nsui.Spinner{
-									Size:      uiPt(cx, 15),
-									LineWidth: uiPt(cx, 2),
+									Size:      kit.Pt(cx, 15),
+									LineWidth: kit.Pt(cx, 2),
 									Tint:      func() core.Color { return a.roles().TextSecondary },
 								},
 							},

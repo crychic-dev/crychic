@@ -16,6 +16,7 @@ import (
 	"crychic/internal/locales"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 const (
@@ -67,7 +68,7 @@ func showVoiceTranscriptBanner(cs *composerState) bool {
 func (a *App) voiceMicButton(cx *core.Scope, cs *composerState) core.Node {
 	return core.View{
 		TestID:    "composer-voice-record",
-		HitSlop:   rowTouchHitSlop(cx, composerButtonSize, composerButtonGap),
+		HitSlop:   kit.RowTouchHitSlop(cx, composerButtonSize, composerButtonGap),
 		LabelFunc: func() string { return locales.ChatVoiceRecord(cx) },
 		Tooltip:   a.tooltipFunc(func() string { return locales.ChatVoiceRecord(cx) }),
 		OnPress:   func(core.PressEvent) { a.startVoice(cx, cs) },
@@ -80,7 +81,7 @@ func (a *App) voiceMicButton(cx *core.Scope, cs *composerState) core.Node {
 		Children: []core.Node{
 			core.Icon{
 				SVG:   lucide.Mic(),
-				Style: core.Style{FontSize: uiPt(cx, 16), Color: theme.ColorTextSecondary},
+				Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorTextSecondary},
 			},
 		},
 	}
@@ -116,8 +117,8 @@ func (a *App) voiceTranscriptBanner(cx *core.Scope, cs *composerState) core.Node
 					Direction:      core.Row,
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifySpaceBetween,
-					Gap:            uiPt(cx, 8),
-					Padding:        edgesXY(uiPt(cx, 12), uiPt(cx, 7)),
+					Gap:            kit.Pt(cx, 8),
+					Padding:        kit.EdgesXY(kit.Pt(cx, 12), kit.Pt(cx, 7)),
 					Background:     theme.ColorSidebar,
 					Borders:        core.Edges{Bottom: 1},
 					BorderColor:    theme.ColorHairline,
@@ -127,7 +128,7 @@ func (a *App) voiceTranscriptBanner(cx *core.Scope, cs *composerState) core.Node
 						Style: core.Style{
 							Direction:  core.Row,
 							AlignItems: core.AlignCenter,
-							Gap:        uiPt(cx, 8),
+							Gap:        kit.Pt(cx, 8),
 							FlexGrow:   1,
 							MinWidth:   core.Pt(0),
 						},
@@ -138,12 +139,12 @@ func (a *App) voiceTranscriptBanner(cx *core.Scope, cs *composerState) core.Node
 									return v.transcriptLoading || v.convertingToText
 								},
 								Then: func(*core.Scope) core.Node {
-									return nsui.Spinner{Size: uiPt(cx, 13), LineWidth: uiPt(cx, 1.75), Tint: func() core.Color { return a.roles().TextSecondary }}
+									return nsui.Spinner{Size: kit.Pt(cx, 13), LineWidth: kit.Pt(cx, 1.75), Tint: func() core.Color { return a.roles().TextSecondary }}
 								},
 								Else: func(*core.Scope) core.Node {
 									return core.Icon{
 										SVG:   lucide.AudioLines(),
-										Style: core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextMuted, FlexShrink: core.NoShrink},
+										Style: core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorTextMuted, FlexShrink: core.NoShrink},
 									}
 								},
 							},
@@ -167,10 +168,10 @@ func (a *App) voiceTranscriptBanner(cx *core.Scope, cs *composerState) core.Node
 											return core.Style{
 												FlexGrow:         1,
 												MinWidth:         core.Pt(0),
-												MinHeight:        core.Pt(a.chatTextPt(uiPt(editCx, 20))),
-												MaxHeight:        core.Pt(uiPt(editCx, 84)),
-												FontSize:         a.chatTextPt(uiPt(editCx, 13)),
-												LineHeight:       a.chatTextPt(uiPt(editCx, 19)),
+												MinHeight:        core.Pt(a.chatTextPt(kit.Pt(editCx, 20))),
+												MaxHeight:        core.Pt(kit.Pt(editCx, 84)),
+												FontSize:         a.chatTextPt(kit.Pt(editCx, 13)),
+												LineHeight:       a.chatTextPt(kit.Pt(editCx, 19)),
 												Color:            p.Text,
 												PlaceholderColor: p.TextMuted,
 												SelectionColor:   p.Selection,
@@ -190,8 +191,8 @@ func (a *App) voiceTranscriptBanner(cx *core.Scope, cs *composerState) core.Node
 													Direction:  core.Row,
 													Wrap:       core.Wrap,
 													AlignItems: core.AlignCenter,
-													ColumnGap:  uiPt(errCx, 8),
-													RowGap:     uiPt(errCx, 4),
+													ColumnGap:  kit.Pt(errCx, 8),
+													RowGap:     kit.Pt(errCx, 4),
 													FlexGrow:   1,
 													MinWidth:   core.Pt(0),
 												},
@@ -199,7 +200,7 @@ func (a *App) voiceTranscriptBanner(cx *core.Scope, cs *composerState) core.Node
 													core.Text{
 														TestID:      "composer-voice-transcript-error",
 														ContentFunc: func() string { return a.transcriptionError(errCx, cs.voiceNow().transcriptErr) },
-														Style:       core.Style{FontSize: uiPt(errCx, 12.5), Color: theme.ColorTextSecondary},
+														Style:       core.Style{FontSize: kit.Pt(errCx, 12.5), Color: theme.ColorTextSecondary},
 													},
 													core.Show{
 														When: func() bool { return isTranscriptionModelRequired(cs.voiceNow().transcriptErr) },
@@ -235,8 +236,8 @@ func (a *App) voiceTranscriptBanner(cx *core.Scope, cs *composerState) core.Node
 													return core.Style{
 														FlexGrow:   1,
 														MinWidth:   core.Pt(0),
-														FontSize:   a.chatTextPt(uiPt(liveCx, 13)),
-														LineHeight: a.chatTextPt(uiPt(liveCx, 19)),
+														FontSize:   a.chatTextPt(kit.Pt(liveCx, 13)),
+														LineHeight: a.chatTextPt(kit.Pt(liveCx, 19)),
 														Color:      c,
 													}
 												},
@@ -251,7 +252,7 @@ func (a *App) voiceTranscriptBanner(cx *core.Scope, cs *composerState) core.Node
 						Style: core.Style{
 							Direction:  core.Row,
 							AlignItems: core.AlignCenter,
-							Gap:        uiPt(cx, 4),
+							Gap:        kit.Pt(cx, 4),
 							FlexShrink: core.NoShrink,
 						},
 						Children: []core.Node{
@@ -285,17 +286,17 @@ func (a *App) voiceTranscriptBanner(cx *core.Scope, cs *composerState) core.Node
 												bg = p.Fill
 											}
 											return core.Style{
-												Width:          core.Pt(uiPt(btnCx, 28)),
-												Height:         core.Pt(uiPt(btnCx, 28)),
+												Width:          core.Pt(kit.Pt(btnCx, 28)),
+												Height:         core.Pt(kit.Pt(btnCx, 28)),
 												FlexShrink:     core.NoShrink,
-												CornerRadius:   uiPt(btnCx, 7),
+												CornerRadius:   kit.Pt(btnCx, 7),
 												Background:     bg,
 												AlignItems:     core.AlignCenter,
 												JustifyContent: core.JustifyCenter,
 												Cursor:         core.CursorPointer,
 												Hover:          &core.Style{Background: p.Hover},
 												Active:         &core.Style{Background: p.Active},
-												Transition:     motionTransitionBg(),
+												Transition:     kit.TransitionBg(),
 											}
 										},
 										Children: []core.Node{
@@ -307,7 +308,7 @@ func (a *App) voiceTranscriptBanner(cx *core.Scope, cs *composerState) core.Node
 													if cs.voiceNow().attachTranscript {
 														c = p.Accent
 													}
-													return core.Style{FontSize: uiPt(btnCx, 14), Color: c}
+													return core.Style{FontSize: kit.Pt(btnCx, 14), Color: c}
 												},
 											},
 										},
@@ -328,25 +329,25 @@ func (a *App) voiceRecordingBar(cx *core.Scope, cs *composerState, onSent func(i
 	phase := func() voicePhase { return cs.voiceNow().phase }
 	busy := func() bool { return !cs.voiceNow().canSendOrConvert() }
 	side, gap := core.Points(8), core.Points(6)
-	if touchInput(cx) {
+	if kit.TouchInput(cx) {
 		side, gap = 2, 2
 	}
 	return core.View{
 		TestID: "composer-voice",
 		StyleFunc: func() core.Style {
-			_, _, minH, _ := composerMetrics(uiScale(cx), a.chatTextScaleFactor())
+			_, _, minH, _ := composerMetrics(kit.Scale(cx), a.chatTextScaleFactor())
 			return core.Style{
 				Direction:  core.Row,
 				AlignItems: core.AlignCenter,
-				Padding:    edgesXY(uiPt(cx, side), uiPt(cx, 6)),
-				Gap:        uiPt(cx, gap),
-				Height:     core.Pt(max(minH, uiPt(cx, composerButtonSize)) + uiPt(cx, 12)),
+				Padding:    kit.EdgesXY(kit.Pt(cx, side), kit.Pt(cx, 6)),
+				Gap:        kit.Pt(cx, gap),
+				Height:     core.Pt(max(minH, kit.Pt(cx, composerButtonSize)) + kit.Pt(cx, 12)),
 			}
 		},
 		Children: []core.Node{
 			core.View{
 				TestID:    "composer-voice-discard",
-				HitSlop:   rowTouchHitSlop(cx, composerButtonSize, gap),
+				HitSlop:   kit.RowTouchHitSlop(cx, composerButtonSize, gap),
 				LabelFunc: func() string { return locales.ChatVoiceDiscard(cx) },
 				Tooltip:   a.tooltipFunc(func() string { return locales.ChatVoiceDiscard(cx) }),
 				OnPress:   func(core.PressEvent) { cs.discardVoice() },
@@ -359,15 +360,15 @@ func (a *App) voiceRecordingBar(cx *core.Scope, cs *composerState, onSent func(i
 				Children: []core.Node{
 					core.Icon{
 						SVG:   lucide.Trash(),
-						Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
+						Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 					},
 				},
 			},
 			core.View{
 				StyleFunc: func() core.Style {
-					st := core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 8), Padding: edgesXY(uiPt(cx, 4), 0), FlexShrink: core.NoShrink}
-					if touchInput(cx) {
-						st.Gap = uiPt(cx, 4)
+					st := core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8), Padding: kit.EdgesXY(kit.Pt(cx, 4), 0), FlexShrink: core.NoShrink}
+					if kit.TouchInput(cx) {
+						st.Gap = kit.Pt(cx, 4)
 						st.Padding = core.Edges{}
 					}
 					return st
@@ -377,10 +378,10 @@ func (a *App) voiceRecordingBar(cx *core.Scope, cs *composerState, onSent func(i
 						TestID: "composer-voice-dot",
 						StyleFunc: func() core.Style {
 							p := a.roles()
-							st := core.Style{Width: core.Pt(uiPt(cx, 8)), Height: core.Pt(uiPt(cx, 8)), CornerRadius: uiPt(cx, 999), Background: p.TextFaint}
+							st := core.Style{Width: core.Pt(kit.Pt(cx, 8)), Height: core.Pt(kit.Pt(cx, 8)), CornerRadius: kit.Pt(cx, 999), Background: p.TextFaint}
 							if phase() == voiceRecording {
 								st.Background = p.Danger
-								st.Animation = core.KeyframeAnimation{Keyframes: core.KeyframesPulse, Duration: 1200 * time.Millisecond, FrameRate: motionPulseFPS}
+								st.Animation = core.KeyframeAnimation{Keyframes: core.KeyframesPulse, Duration: 1200 * time.Millisecond, FrameRate: kit.MotionPulseFPS}
 							}
 							return st
 						},
@@ -395,7 +396,7 @@ func (a *App) voiceRecordingBar(cx *core.Scope, cs *composerState, onSent func(i
 								c = p.Text
 							}
 							return core.Style{
-								FontSize:    a.chatTextPt(uiPt(cx, 13)),
+								FontSize:    a.chatTextPt(kit.Pt(cx, 13)),
 								FontWeight:  core.FontWeightMedium,
 								FontVariant: core.FontTabularNums,
 								Color:       c,
@@ -405,7 +406,7 @@ func (a *App) voiceRecordingBar(cx *core.Scope, cs *composerState, onSent func(i
 				},
 			},
 			core.Canvas{
-				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Height: core.Pt(uiPt(cx, voiceWaveHeight))},
+				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Height: core.Pt(kit.Pt(cx, voiceWaveHeight))},
 				Draw: func(d *core.Drawing, size core.Size) {
 					v := cs.voiceNow()
 					pr := a.roles()
@@ -456,7 +457,7 @@ func (a *App) voiceRecordingBar(cx *core.Scope, cs *composerState, onSent func(i
 				Then: func(stopCx *core.Scope) core.Node {
 					return core.View{
 						TestID:    "composer-voice-stop",
-						HitSlop:   rowTouchHitSlop(cx, composerButtonSize, gap),
+						HitSlop:   kit.RowTouchHitSlop(cx, composerButtonSize, gap),
 						Role:      core.RoleButton,
 						LabelFunc: func() string { return locales.ChatVoiceStop(stopCx) },
 						Tooltip:   a.tooltipFunc(func() string { return locales.ChatVoiceStop(stopCx) }),
@@ -470,7 +471,7 @@ func (a *App) voiceRecordingBar(cx *core.Scope, cs *composerState, onSent func(i
 						Children: []core.Node{
 							core.Icon{
 								SVG:   lucide.Square(),
-								Style: core.Style{FontSize: uiPt(stopCx, 13), Color: theme.ColorTextSecondary},
+								Style: core.Style{FontSize: kit.Pt(stopCx, 13), Color: theme.ColorTextSecondary},
 							},
 						},
 					}
@@ -478,7 +479,7 @@ func (a *App) voiceRecordingBar(cx *core.Scope, cs *composerState, onSent func(i
 			},
 			core.View{
 				TestID:    "composer-voice-send",
-				HitSlop:   rowTouchHitSlop(cx, composerButtonSize, gap),
+				HitSlop:   kit.RowTouchHitSlop(cx, composerButtonSize, gap),
 				Disabled:  busy,
 				LabelFunc: func() string { return locales.ChatVoiceSend(cx) },
 				Tooltip:   a.tooltipFunc(func() string { return locales.ChatVoiceSend(cx) }),
@@ -499,12 +500,12 @@ func (a *App) voiceRecordingBar(cx *core.Scope, cs *composerState, onSent func(i
 					core.Show{
 						When: busy,
 						Then: func(*core.Scope) core.Node {
-							return nsui.Spinner{Size: uiPt(cx, 15), LineWidth: uiPt(cx, 2), Tint: func() core.Color { return a.roles().TextSecondary }}
+							return nsui.Spinner{Size: kit.Pt(cx, 15), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return a.roles().TextSecondary }}
 						},
 						Else: func(*core.Scope) core.Node {
 							return core.Icon{
 								SVG:   lucide.SendHorizontal(),
-								Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorOnAccent},
+								Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorOnAccent},
 							}
 						},
 					},

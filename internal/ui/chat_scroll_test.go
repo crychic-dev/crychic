@@ -21,6 +21,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 func TestClickingSameRoomTwiceKeepsChatVisible(t *testing.T) {
@@ -825,7 +826,7 @@ func TestGoToBottomPillTransitionsToNewMessages(t *testing.T) {
 
 	// Clicking the pill jumps to bottom and hides the pill.
 	app.Press("text:1 new message")
-	app.Advance(motionPopover + 20*time.Millisecond)
+	app.Advance(kit.MotionPopover + 20*time.Millisecond)
 	if got := app.Query("text:1 new message"); len(got) != 0 {
 		t.Fatalf("expected new messages pill hidden after clicking, got %d", len(got))
 	}

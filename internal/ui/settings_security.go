@@ -22,6 +22,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // roomKeysAction is the open room key dialog: an export, or an import of
@@ -77,7 +78,7 @@ func (s *settingsState) securityStatusGroup(cx *core.Scope) core.Node {
 			}
 		}, adwRowTrailingIcon(cx, core.Icon{
 			SVG:   lucide.ChevronRight(),
-			Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
+			Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 		}), func() { s.matrixEncryptionOpen.Set(true) }),
 	)
 }
@@ -127,7 +128,7 @@ func (s *settingsState) localProtectionGroup(cx *core.Scope) core.Node {
 			}
 		}, adwRowTrailingIcon(cx, core.Icon{
 			SVG:   lucide.ChevronRight(),
-			Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
+			Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
 		}), func() { s.pushSubpage(subpageCredentialStorage) }),
 		s.localEncryptionRow(cx),
 	)
@@ -172,12 +173,12 @@ func (a *App) openLocalEncryptionDialog(initial localEncryptionAction) {
 		inCall := func() bool { return a.activeCall != nil && a.activeCall.Get().Active() }
 		disabled := func() bool { return ctl.Busy.Get() || inCall() }
 		textStyle := func() core.Style {
-			return core.Style{FontSize: uiPt(cx, 13.5), LineHeight: uiPt(cx, 20), Color: a.roles().TextSecondary}
+			return core.Style{FontSize: kit.Pt(cx, 13.5), LineHeight: kit.Pt(cx, 20), Color: a.roles().TextSecondary}
 		}
-		status := core.View{Style: core.Style{MinHeight: core.Pt(uiPt(cx, 40)), JustifyContent: core.JustifyCenter}, Children: []core.Node{
+		status := core.View{Style: core.Style{MinHeight: core.Pt(kit.Pt(cx, 40)), JustifyContent: core.JustifyCenter}, Children: []core.Node{
 			core.Show{When: ctl.Busy.Get, Then: func(cx *core.Scope) core.Node {
-				return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 8)}, Children: []core.Node{
-					nsui.Spinner{Size: uiPt(cx, 16), LineWidth: uiPt(cx, 2), Tint: func() core.Color { return a.roles().Accent }},
+				return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8)}, Children: []core.Node{
+					nsui.Spinner{Size: kit.Pt(cx, 16), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return a.roles().Accent }},
 					core.Text{ContentFunc: func() string {
 						if enabling() {
 							return locales.SettingsSecurityLocalEncryptionEnabling(cx)
@@ -198,8 +199,8 @@ func (a *App) openLocalEncryptionDialog(initial localEncryptionAction) {
 				}
 				return locales.SettingsSecurityLocalEncryptionDisableTitle(cx)
 			},
-			Padding:  core.Edges{Left: uiPt(cx, 20), Right: uiPt(cx, 20), Top: uiPt(cx, 16), Bottom: uiPt(cx, 8)},
-			Gap:      uiPt(cx, 12),
+			Padding:  core.Edges{Left: kit.Pt(cx, 20), Right: kit.Pt(cx, 20), Top: kit.Pt(cx, 16), Bottom: kit.Pt(cx, 8)},
+			Gap:      kit.Pt(cx, 12),
 			OwnError: true,
 			Body: []core.Node{
 				core.Text{ContentFunc: func() string {
@@ -275,12 +276,12 @@ func (a *App) openPassphraseVaultDialog(initial passphraseVaultActionKind) {
 		}
 		disabled := func() bool { return ctl.Busy.Get() || inCallBlocked() }
 		textStyle := func() core.Style {
-			return core.Style{FontSize: uiPt(cx, 13.5), LineHeight: uiPt(cx, 20), Color: a.roles().TextSecondary}
+			return core.Style{FontSize: kit.Pt(cx, 13.5), LineHeight: kit.Pt(cx, 20), Color: a.roles().TextSecondary}
 		}
-		status := core.View{Style: core.Style{MinHeight: core.Pt(uiPt(cx, 36)), JustifyContent: core.JustifyCenter}, Children: []core.Node{
+		status := core.View{Style: core.Style{MinHeight: core.Pt(kit.Pt(cx, 36)), JustifyContent: core.JustifyCenter}, Children: []core.Node{
 			core.Show{When: ctl.Busy.Get, Then: func(cx *core.Scope) core.Node {
-				return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 8)}, Children: []core.Node{
-					nsui.Spinner{Size: uiPt(cx, 16), LineWidth: uiPt(cx, 2), Tint: func() core.Color { return a.roles().Accent }},
+				return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8)}, Children: []core.Node{
+					nsui.Spinner{Size: kit.Pt(cx, 16), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return a.roles().Accent }},
 					core.Text{ContentFunc: func() string {
 						switch ctl.Target() {
 						case passphraseActionChange:
@@ -310,9 +311,9 @@ func (a *App) openPassphraseVaultDialog(initial passphraseVaultActionKind) {
 					return locales.SettingsSecurityPassphraseSetupTitle(cx)
 				}
 			},
-			Width:    uiPt(cx, 420),
-			Padding:  core.Edges{Left: uiPt(cx, 20), Right: uiPt(cx, 20), Top: uiPt(cx, 16), Bottom: uiPt(cx, 8)},
-			Gap:      uiPt(cx, 12),
+			Width:    kit.Pt(cx, 420),
+			Padding:  core.Edges{Left: kit.Pt(cx, 20), Right: kit.Pt(cx, 20), Top: kit.Pt(cx, 16), Bottom: kit.Pt(cx, 8)},
+			Gap:      kit.Pt(cx, 12),
 			OwnError: true,
 			Body: []core.Node{
 				core.Text{ContentFunc: func() string {
@@ -435,7 +436,7 @@ func (s *settingsState) roomKeysGroup(cx *core.Scope) core.Node {
 	chevron := func() core.Node {
 		return adwRowTrailingIcon(cx, core.Icon{
 			SVG:   lucide.ChevronRight(),
-			Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSubtle},
+			Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSubtle},
 		})
 	}
 	return s.app.adwPreferencesGroupFunc(cx,
@@ -580,10 +581,10 @@ func (a *App) openRoomKeysDialog(initial roomKeysAction) {
 				}
 				return locales.SettingsSecurityExportKeys(cx)
 			},
-			Width: uiPt(cx, 400),
+			Width: kit.Pt(cx, 400),
 			Body: []core.Node{
 				core.View{
-					Style: core.Style{Padding: core.Edges{Left: uiPt(cx, 20), Right: uiPt(cx, 20), Top: uiPt(cx, 16), Bottom: uiPt(cx, 8)}, Gap: uiPt(cx, 12)},
+					Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 20), Right: kit.Pt(cx, 20), Top: kit.Pt(cx, 16), Bottom: kit.Pt(cx, 8)}, Gap: kit.Pt(cx, 12)},
 					Children: []core.Node{
 						core.Text{
 							ContentFunc: func() string {
@@ -593,7 +594,7 @@ func (a *App) openRoomKeysDialog(initial roomKeysAction) {
 								}
 								return locales.RoomKeysExportDesc(cx)
 							},
-							Style: core.Style{FontSize: uiPt(cx, 13.5), LineHeight: uiPt(cx, 20), Color: theme.ColorTextSecondary},
+							Style: core.Style{FontSize: kit.Pt(cx, 13.5), LineHeight: kit.Pt(cx, 20), Color: theme.ColorTextSecondary},
 						},
 						a.adwBoxedList(cx,
 							a.adwEntryRowFunc(cx, func() string { return locales.RoomKeysPassphrase(cx) }, nil, pass, true, submit),

@@ -11,6 +11,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 	"crychic/internal/uiprof"
 )
 
@@ -23,14 +24,14 @@ const roomOpenHoldMax = 100 * time.Millisecond
 // UI thread only.
 type roomOpenRequest struct {
 	room *core.Signal[id.RoomID]
-	hold *scopeTimer
+	hold *kit.ScopeTimer
 	// loadFn replaces Service.EnsureRoomLoaded in tests.
 	loadFn func(context.Context, id.RoomID)
 }
 
 func (r *roomOpenRequest) init(cx *core.Scope) {
 	r.room = core.NewSignal[id.RoomID](cx, "")
-	r.hold = newScopeTimer(cx)
+	r.hold = kit.NewScopeTimer(cx)
 }
 
 // target returns the room being opened, or "".

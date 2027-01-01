@@ -21,6 +21,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // isGuestAccount reports whether the active account is a Matrix guest session.
@@ -38,8 +39,8 @@ func (a *App) guestBadgePill(cx *core.Scope) core.Node {
 	return core.View{
 		TestID: "guest-badge",
 		Style: core.Style{
-			Padding:      edgesXY(uiPt(cx, 6), 1),
-			CornerRadius: uiPt(cx, 999),
+			Padding:      kit.EdgesXY(kit.Pt(cx, 6), 1),
+			CornerRadius: kit.Pt(cx, 999),
 			Background:   theme.ColorFill,
 			FlexShrink:   core.NoShrink,
 		},
@@ -48,7 +49,7 @@ func (a *App) guestBadgePill(cx *core.Scope) core.Node {
 				ContentFunc: func() string { return locales.GuestBadge(cx) },
 				MaxLines:    1,
 				Style: core.Style{
-					FontSize:   uiPt(cx, 10.5),
+					FontSize:   kit.Pt(cx, 10.5),
 					FontWeight: core.FontWeightSemibold,
 					Color:      theme.ColorTextSecondary,
 				},
@@ -68,8 +69,8 @@ func (a *App) guestUpgradeBanner(cx *core.Scope) core.Node {
 				Style: core.Style{
 					Direction:   core.Row,
 					AlignItems:  core.AlignCenter,
-					Gap:         uiPt(cx, 10),
-					Padding:     edgesXY(uiPt(cx, 14), uiPt(cx, 8)),
+					Gap:         kit.Pt(cx, 10),
+					Padding:     kit.EdgesXY(kit.Pt(cx, 14), kit.Pt(cx, 8)),
 					FlexShrink:  core.NoShrink,
 					Background:  theme.ColorCard,
 					Borders:     core.Edges{Bottom: 1},
@@ -78,11 +79,11 @@ func (a *App) guestUpgradeBanner(cx *core.Scope) core.Node {
 				Children: []core.Node{
 					core.Icon{
 						SVG:   lucide.User(),
-						Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary, FlexShrink: core.NoShrink},
+						Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary, FlexShrink: core.NoShrink},
 					},
 					core.Text{
 						ContentFunc: func() string { return locales.GuestBannerMessage(cx) },
-						Style:       core.Style{FlexGrow: 1, MinWidth: core.Pt(0), FontSize: uiPt(cx, 12.5), Color: theme.ColorText},
+						Style:       core.Style{FlexGrow: 1, MinWidth: core.Pt(0), FontSize: kit.Pt(cx, 12.5), Color: theme.ColorText},
 					},
 					withTestID(
 						a.adwCompactButton(cx, func() string { return locales.GuestUpgradeAction(cx) }, adwButtonSuggested, a.openGuestUpgradeDialog),
@@ -236,7 +237,7 @@ func (a *App) openGuestUpgradeDialog() {
 							stage := prompt.Get()
 							if stage == nil {
 								return core.View{
-									Style: core.Style{Gap: uiPt(cx, 12)},
+									Style: core.Style{Gap: kit.Pt(cx, 12)},
 									Children: []core.Node{
 										core.Text{
 											ContentFunc: func() string { return locales.GuestUpgradeSubtitle(cx, string(a.ownUserID())) },
@@ -253,7 +254,7 @@ func (a *App) openGuestUpgradeDialog() {
 											),
 										),
 										core.View{
-											Style: core.Style{Direction: core.Row, JustifyContent: core.JustifyEnd, Gap: uiPt(cx, 8)},
+											Style: core.Style{Direction: core.Row, JustifyContent: core.JustifyEnd, Gap: kit.Pt(cx, 8)},
 											Children: []core.Node{
 												withTestID(
 													a.adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, closeDialog),
@@ -337,14 +338,14 @@ func (a *App) openGuestUpgradeDialog() {
 								step, total := strconv.Itoa(stage.StageIndex), strconv.Itoa(stage.StageCount)
 								children = append(children, core.Text{
 									ContentFunc: func() string { return locales.RegisterStepProgress(cx, step, total) },
-									Style:       core.Style{FontSize: uiPt(cx, 12), Color: theme.ColorTextMuted},
+									Style:       core.Style{FontSize: kit.Pt(cx, 12), Color: theme.ColorTextMuted},
 								})
 							}
 							if stageBody != nil {
 								children = append(children, stageBody)
 							}
 							children = append(children, core.View{
-								Style: core.Style{Direction: core.Row, JustifyContent: core.JustifyEnd, Gap: uiPt(cx, 8)},
+								Style: core.Style{Direction: core.Row, JustifyContent: core.JustifyEnd, Gap: kit.Pt(cx, 8)},
 								Children: []core.Node{
 									a.adwCompactButton(cx, func() string { return locales.CommonBack(cx) }, adwButtonRegular, func() {
 										if busy.Get() {
@@ -360,7 +361,7 @@ func (a *App) openGuestUpgradeDialog() {
 									),
 								},
 							})
-							return core.View{Style: core.Style{Gap: uiPt(cx, 12)}, Children: children}
+							return core.View{Style: core.Style{Gap: kit.Pt(cx, 12)}, Children: children}
 						}),
 						a.inlineError(errText),
 					},

@@ -19,6 +19,7 @@ import (
 	"crychic/internal/mxhtml"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 func TestParseMatrixHTMLMath(t *testing.T) {
@@ -437,8 +438,8 @@ func TestPreviewThumbReplacesAttachmentWhenRecycledToDifferentImage(t *testing.T
 				return a.replyPreviewDoc(locales.For(cx), rid, replySig.Get(), a.roles().View, a.roles().TextMuted)
 			},
 			1,
-			func() core.Style { return core.Style{FontSize: uiPt(cx, 12), Color: a.roles().TextMuted} },
-			uiPt(cx, 16),
+			func() core.Style { return core.Style{FontSize: kit.Pt(cx, 12), Color: a.roles().TextMuted} },
+			kit.Pt(cx, 16),
 		)
 	}, nsgotest.Size(400, 100), nsgotest.Environment(core.Environment{Locale: "en-US"}))
 	app.Settle()

@@ -8,6 +8,8 @@ import (
 	"math"
 
 	"github.com/nsgo-dev/nsgo/core"
+
+	"crychic/internal/ui/kit"
 )
 
 type transformHandle uint8
@@ -54,7 +56,7 @@ const (
 )
 
 func (v *lightboxViewport) transformScaleFactor() float32 {
-	return uiScale(v.cx) / max(v.scale.Get(), 1)
+	return kit.Scale(v.cx) / max(v.scale.Get(), 1)
 }
 
 func transformHitRadius(handleScale float32, touch bool) core.Points {
@@ -62,11 +64,11 @@ func transformHitRadius(handleScale float32, touch bool) core.Points {
 	if touch {
 		base = transformHitRadiusTouchPt
 	}
-	return scalePt(base, handleScale)
+	return kit.ScalePt(base, handleScale)
 }
 
 func transformRotateStem(handleScale float32) core.Points {
-	return scalePt(transformRotateStemPt, handleScale)
+	return kit.ScalePt(transformRotateStemPt, handleScale)
 }
 
 func (e imageEditor) activeTransformBox(display imageDisplay) (transformBox, bool) {
@@ -344,7 +346,7 @@ func (v *lightboxViewport) transformOverlay(display *core.Memo[imageDisplay]) co
 						if !ok || size.Width <= 0 || size.Height <= 0 {
 							return
 						}
-						drawTransformBox(d, disp.frame, box, v.transformScaleFactor(), uiRoles(cx).Accent)
+						drawTransformBox(d, disp.frame, box, v.transformScaleFactor(), kit.Roles(cx).Accent)
 					},
 				}},
 			}

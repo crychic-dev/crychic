@@ -9,6 +9,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 // MaxCells is shared across all 25 pools, in addition to visible rows.
@@ -76,7 +77,7 @@ func (a *App) chatAvatarAccessory(cx *core.Scope, r core.ListRow) core.Node {
 	avatarTop := func() core.Points {
 		marginTop, defaultPadTop := a.messageRowHeadSpacing()
 		bodyY := a.chatView.headBodyY(headMemo.Get().HeadKey, defaultPadTop)
-		return marginTop + bodyY + uiPt(cx, messageAvatarMarginTop)
+		return marginTop + bodyY + kit.Pt(cx, messageAvatarMarginTop)
 	}
 	return a.messageGroupAvatarGutter(cx, avatarTop, a.chatTimelinePadLeft, true, headMemo.Get)
 }
@@ -113,15 +114,15 @@ func (row *messageRowContent) availableWidth() core.Points {
 	if row.viewportW == nil {
 		return 0
 	}
-	return messageContentWidth(uiScale(row.cx), row.viewportW.Get())
+	return messageContentWidth(kit.Scale(row.cx), row.viewportW.Get())
 }
 
 func (row *messageRowContent) box() chatRowBox {
 	if row.viewportW == nil {
-		p := uiPt(row.cx, messageRowPadLeft)
+		p := kit.Pt(row.cx, messageRowPadLeft)
 		return chatRowBox{padL: p, padR: p}
 	}
-	return chatRowBoxLayout(uiScale(row.cx), row.viewportW.Get())
+	return chatRowBoxLayout(kit.Scale(row.cx), row.viewportW.Get())
 }
 
 func (a *App) structuralRow(cx *core.Scope, row *messageRowContent, toggleGroup func(id.EventID)) core.Node {
@@ -210,7 +211,7 @@ func (a *App) messageDisplayAvatar(cx *core.Scope, top, inset func() core.Points
 	view := core.View{
 		PointerEvents: core.PointerEventsNone,
 		StyleFunc: func() core.Style {
-			left := uiPt(cx, messageRowPadLeft)
+			left := kit.Pt(cx, messageRowPadLeft)
 			if inset != nil {
 				left = inset()
 			}
@@ -218,8 +219,8 @@ func (a *App) messageDisplayAvatar(cx *core.Scope, top, inset func() core.Points
 				Position: core.Absolute,
 				Left:     core.Pt(left),
 				Top:      core.Pt(top()),
-				Width:    core.Pt(uiPt(cx, messageAvatarSize)),
-				Height:   core.Pt(uiPt(cx, messageAvatarSize)),
+				Width:    core.Pt(kit.Pt(cx, messageAvatarSize)),
+				Height:   core.Pt(kit.Pt(cx, messageAvatarSize)),
 			}
 		},
 		Children: []core.Node{a.adwAvatar(
@@ -227,7 +228,7 @@ func (a *App) messageDisplayAvatar(cx *core.Scope, top, inset func() core.Points
 			func() id.ContentURIString { return head.AvatarMXC },
 			func() string { return head.Abbr },
 			func() int { return head.ColorIdx },
-			uiPt(cx, messageAvatarSize), uiPt(cx, 999), uiPt(cx, 14),
+			kit.Pt(cx, messageAvatarSize), kit.Pt(cx, 999), kit.Pt(cx, 14),
 		)},
 	}
 	if head.ProfileBadge {
@@ -237,7 +238,7 @@ func (a *App) messageDisplayAvatar(cx *core.Scope, top, inset func() core.Points
 			func() id.ContentURIString { return head.AccountAvatarMXC },
 			func() string { return head.AccountAbbr },
 			func() int { return head.AccountColorIdx },
-			uiPt(cx, 16), func() core.Color { return a.roles().View }, nil,
+			kit.Pt(cx, 16), func() core.Color { return a.roles().View }, nil,
 		))
 	}
 	return view
@@ -389,7 +390,7 @@ func (a *App) interactiveMessageRow(cx *core.Scope, row *messageRowContent) core
 				style.Cursor = core.CursorPointer
 			}
 			if progress == 0 {
-				style.Transition = motionTransitionBg()
+				style.Transition = kit.TransitionBg()
 			}
 			return style
 		},
@@ -417,13 +418,13 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 		if w := trailingMetaSize.Get().Width; w > 0 {
 			return w
 		}
-		return estimateTrailingMetaWidth(uiScale(cx), msgAt(), row.pool.compact)
+		return estimateTrailingMetaWidth(kit.Scale(cx), msgAt(), row.pool.compact)
 	}
 	trailingMetaHeight := func() core.Points {
 		if h := trailingMetaSize.Get().Height; h > 0 {
 			return h
 		}
-		return max(uiPt(cx, 21), a.chatTextPt(uiPt(cx, 21)))
+		return max(kit.Pt(cx, 21), a.chatTextPt(kit.Pt(cx, 21)))
 	}
 	linkPreviewNode, linkPreviewVisible := a.messageLinkPreview(cx, row)
 	showBodyTrailingMeta := func() bool {
@@ -444,7 +445,7 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 		}
 		avail := availableWidth()
 		natW := a.trailingMetaContentNaturalWidth(m, avail, false)
-		if !trailingMetaFitsBeside(avail, natW, trailingMetaWidth()+uiPt(cx, trailingMetaGap)) {
+		if !trailingMetaFitsBeside(avail, natW, trailingMetaWidth()+kit.Pt(cx, trailingMetaGap)) {
 			return trailingMetaBelow
 		}
 		return trailingMetaBeside
@@ -455,7 +456,7 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 		}
 		avail := availableWidth()
 		natW := a.trailingMetaContentNaturalWidth(msgAt(), avail, true)
-		if !trailingMetaFitsBeside(avail, natW, trailingMetaWidth()+uiPt(cx, trailingMetaGap)) {
+		if !trailingMetaFitsBeside(avail, natW, trailingMetaWidth()+kit.Pt(cx, trailingMetaGap)) {
 			return trailingMetaBelow
 		}
 		return trailingMetaBeside
@@ -464,7 +465,7 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 		PointerEvents: core.PointerEventsNone,
 		StyleFunc: func() core.Style {
 			return core.Style{
-				Width:         core.Pt(trailingMetaWidth() + uiPt(cx, trailingMetaInlineGap)),
+				Width:         core.Pt(trailingMetaWidth() + kit.Pt(cx, trailingMetaInlineGap)),
 				Height:        core.Pt(trailingMetaHeight()),
 				VerticalAlign: core.VerticalAlignMiddle,
 			}
@@ -484,7 +485,7 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 					Direction:     core.Row,
 					AlignItems:    core.AlignEnd,
 					FlexShrink:    core.NoShrink,
-					Gap:           uiPt(tcx, trailingMetaGap),
+					Gap:           kit.Pt(tcx, trailingMetaGap),
 					PointerEvents: row.pointerEvents(),
 				}
 				if modeFn != nil {
@@ -520,19 +521,19 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 						return core.Style{
 							Direction:     core.Column,
 							AlignItems:    core.AlignStretch,
-							Gap:           uiPt(cx, 4),
-							Margin:        core.Edges{Top: uiPt(cx, 2)},
+							Gap:           kit.Pt(cx, 4),
+							Margin:        core.Edges{Top: kit.Pt(cx, 2)},
 							PointerEvents: row.pointerEvents(),
 						}
 					}
 					st := core.Style{
 						Direction:     core.Row,
 						AlignItems:    core.AlignEnd,
-						Margin:        core.Edges{Top: uiPt(cx, 2)},
+						Margin:        core.Edges{Top: kit.Pt(cx, 2)},
 						PointerEvents: row.pointerEvents(),
 					}
 					if showLinkPreviewTrailingMeta() {
-						st.Gap = uiPt(cx, trailingMetaGap)
+						st.Gap = kit.Pt(cx, trailingMetaGap)
 					}
 					return st
 				},
@@ -592,19 +593,19 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 				s := core.Style{
 					Direction:     core.Row,
 					AlignItems:    core.AlignStart,
-					Gap:           uiPt(cx, messageAvatarGap),
+					Gap:           kit.Pt(cx, messageAvatarGap),
 					PointerEvents: pe,
 				}
 				// A headerless emote head row still holds its avatar.
 				if !row.pool.compact && emoteReplacesHeader(msgAt()) {
-					s.MinHeight = core.Pt(uiPt(cx, messageAvatarMarginTop+messageAvatarSize))
+					s.MinHeight = core.Pt(kit.Pt(cx, messageAvatarMarginTop+messageAvatarSize))
 				}
 				return s
 			},
 			Children: []core.Node{
 				core.View{
 					Style: core.Style{
-						Width:      core.Pt(uiPt(cx, messageAvatarSize)),
+						Width:      core.Pt(kit.Pt(cx, messageAvatarSize)),
 						Position:   core.Relative,
 						FlexShrink: core.NoShrink,
 					},
@@ -617,7 +618,7 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 					Children: []core.Node{
 						core.View{
 							Style: core.Style{
-								Gap:      uiPt(cx, 2),
+								Gap:      kit.Pt(cx, 2),
 								Animated: row.swipeStyle,
 							},
 							Children: []core.Node{
@@ -631,7 +632,7 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 												Position:   core.Relative,
 												Direction:  core.Column,
 												AlignItems: core.AlignStretch,
-												Gap:        uiPt(cx, 4),
+												Gap:        kit.Pt(cx, 4),
 											}
 										}
 										st := core.Style{
@@ -640,7 +641,7 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 											AlignItems: core.AlignEnd,
 										}
 										if mode == trailingMetaBeside {
-											st.Gap = uiPt(cx, trailingMetaGap)
+											st.Gap = kit.Pt(cx, trailingMetaGap)
 										}
 										return st
 									},
@@ -651,7 +652,7 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 												Direction: core.Column,
 												FlexGrow:  1,
 												MinWidth:  core.Pt(0),
-												Gap:       uiPt(cx, 2),
+												Gap:       kit.Pt(cx, 2),
 											},
 											Children: []core.Node{
 												a.messageBody(cx, row, mediaWidth),

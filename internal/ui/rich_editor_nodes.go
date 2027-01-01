@@ -19,6 +19,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 func (a *App) richEditorNodeViews(
@@ -68,8 +69,8 @@ func (a *App) richMathInlineNodeView(
 				st := core.Style{
 					Direction:    core.Row,
 					AlignItems:   core.AlignCenter,
-					Padding:      core.Symmetric(uiPt(cx, 1), uiPt(cx, 4)),
-					CornerRadius: uiPt(cx, 5),
+					Padding:      core.Symmetric(kit.Pt(cx, 1), kit.Pt(cx, 4)),
+					CornerRadius: kit.Pt(cx, 5),
 					Background:   p.Fill,
 					FontSize:     fontSize(),
 					Color:        p.Text,
@@ -110,7 +111,7 @@ func (a *App) richMathInlineNodeView(
 								}
 								return core.Style{
 									FontFamily: a.effectiveMonoFontFamily(),
-									FontSize:   scalePt(uiPt(cx, 12.5), textScale()),
+									FontSize:   kit.ScalePt(kit.Pt(cx, 12.5), textScale()),
 									Color:      color,
 								}
 							},
@@ -151,8 +152,8 @@ func (a *App) richMathBlockNodeView(
 				st := core.Style{
 					Direction:    core.Column,
 					AlignItems:   core.AlignStart,
-					Padding:      core.Symmetric(uiPt(cx, 8), uiPt(cx, 12)),
-					CornerRadius: uiPt(cx, 8),
+					Padding:      core.Symmetric(kit.Pt(cx, 8), kit.Pt(cx, 12)),
+					CornerRadius: kit.Pt(cx, 8),
 					Background:   p.Fill,
 					BorderWidth:  1,
 					BorderColor:  p.Hairline,
@@ -193,7 +194,7 @@ func (a *App) richMathBlockNodeView(
 								}
 								return core.Style{
 									FontFamily: a.effectiveMonoFontFamily(),
-									FontSize:   scalePt(uiPt(cx, 12.5), textScale()),
+									FontSize:   kit.ScalePt(kit.Pt(cx, 12.5), textScale()),
 									Color:      color,
 								}
 							},
@@ -235,9 +236,9 @@ func (a *App) richCodeBlockNodeView(textScale func() float32) richeditor.NodeVie
 				Background:   theme.ColorFill,
 				BorderWidth:  1,
 				BorderColor:  theme.ColorHairline,
-				CornerRadius: uiPt(cx, 8),
-				Padding:      core.Symmetric(uiPt(cx, 8), uiPt(cx, 10)),
-				Gap:          uiPt(cx, 6),
+				CornerRadius: kit.Pt(cx, 8),
+				Padding:      core.Symmetric(kit.Pt(cx, 8), kit.Pt(cx, 10)),
+				Gap:          kit.Pt(cx, 6),
 			},
 			Children: []core.Node{
 				core.Show{
@@ -249,7 +250,7 @@ func (a *App) richCodeBlockNodeView(textScale func() float32) richeditor.NodeVie
 							StyleFunc: func() core.Style {
 								return core.Style{
 									FontFamily: a.effectiveMonoFontFamily(),
-									FontSize:   scalePt(uiPt(cx, 11), textScale()),
+									FontSize:   kit.ScalePt(kit.Pt(cx, 11), textScale()),
 									Color:      a.roles().TextMuted,
 								}
 							},
@@ -267,14 +268,14 @@ func (a *App) richCodeBlockNodeView(textScale func() float32) richeditor.NodeVie
 								return core.Style{
 									Borders:      core.Edges{Top: 1},
 									BorderColors: core.EdgeColors{Top: p.Hairline},
-									Padding:      core.Edges{Top: uiPt(cx, 8)},
+									Padding:      core.Edges{Top: kit.Pt(cx, 8)},
 									AlignItems:   core.AlignStart,
 								}
 							},
 							Children: []core.Node{
 								diagram.View{
 									SourceFunc: codeFn,
-									FontSize:   scalePt(uiPt(cx, 12.5), textScale()),
+									FontSize:   kit.ScalePt(kit.Pt(cx, 12.5), textScale()),
 									ThemeFunc:  a.diagramTheme,
 									NoLinks:    true,
 									NoImages:   true,
@@ -352,16 +353,16 @@ func (a *App) richMentionNodeView(roomIDFn func() id.RoomID, textScale func() fl
 				st := core.Style{
 					Direction:    core.Row,
 					AlignItems:   core.AlignCenter,
-					Gap:          uiPt(cx, 5),
+					Gap:          kit.Pt(cx, 5),
 					Height:       core.Pt(entityPillHeight(cx, textScale)),
-					MaxWidth:     core.Pt(uiPt(cx, entityPillMaxWidth)),
-					Padding:      core.Edges{Right: uiPt(cx, 7)},
-					CornerRadius: uiPt(cx, entityPillCapsuleRadius),
+					MaxWidth:     core.Pt(kit.Pt(cx, entityPillMaxWidth)),
+					Padding:      core.Edges{Right: kit.Pt(cx, 7)},
+					CornerRadius: kit.Pt(cx, entityPillCapsuleRadius),
 					Overflow:     core.Hidden,
 					Background:   p.Fill,
 				}
 				if isRoom() {
-					st.Padding.Left = uiPt(cx, 7)
+					st.Padding.Left = kit.Pt(cx, 7)
 				}
 				if props.Selected() {
 					st.Background = p.FillStrong
@@ -399,8 +400,8 @@ func (a *App) richMentionNodeView(roomIDFn func() id.RoomID, textScale func() fl
 						return core.Style{
 							FlexShrink: core.Shrink(1),
 							MinWidth:   core.Pt(0),
-							MaxWidth:   core.Pt(uiPt(cx, entityPillTextMaxWidth)),
-							FontSize:   scalePt(uiPt(cx, 13), textScale()),
+							MaxWidth:   core.Pt(kit.Pt(cx, entityPillTextMaxWidth)),
+							FontSize:   kit.ScalePt(kit.Pt(cx, 13), textScale()),
 							LineHeight: entityPillHeight(cx, textScale),
 							FontWeight: core.FontWeightSemibold,
 							Color:      color,
@@ -429,10 +430,10 @@ func (a *App) richRoomMentionNodeView(textScale func() float32) richeditor.NodeV
 				st := core.Style{
 					Direction:    core.Row,
 					AlignItems:   core.AlignCenter,
-					Gap:          uiPt(cx, 5),
+					Gap:          kit.Pt(cx, 5),
 					Height:       core.Pt(entityPillHeight(cx, textScale)),
-					MaxWidth:     core.Pt(uiPt(cx, entityPillMaxWidth)),
-					Padding:      core.Edges{Right: uiPt(cx, 7)},
+					MaxWidth:     core.Pt(kit.Pt(cx, entityPillMaxWidth)),
+					Padding:      core.Edges{Right: kit.Pt(cx, 7)},
 					CornerRadius: entityPillCornerRadius(cx, textScale, r.known && r.isSpace),
 					Overflow:     core.Hidden,
 					Background:   p.Fill,
@@ -468,8 +469,8 @@ func (a *App) richRoomMentionNodeView(textScale func() float32) richeditor.NodeV
 						return core.Style{
 							FlexShrink: core.Shrink(1),
 							MinWidth:   core.Pt(0),
-							MaxWidth:   core.Pt(uiPt(cx, entityPillTextMaxWidth)),
-							FontSize:   scalePt(uiPt(cx, 13), textScale()),
+							MaxWidth:   core.Pt(kit.Pt(cx, entityPillTextMaxWidth)),
+							FontSize:   kit.ScalePt(kit.Pt(cx, 13), textScale()),
 							LineHeight: entityPillHeight(cx, textScale),
 							FontWeight: core.FontWeightSemibold,
 							Color:      a.roles().Text,
@@ -521,7 +522,7 @@ func (a *App) richCustomEmoteNodeView(textScale func() float32, lineHeight func(
 				MaxLines:    1,
 				StyleFunc: func() core.Style {
 					return core.Style{
-						FontSize: scalePt(uiPt(cx, 12), textScale()),
+						FontSize: kit.ScalePt(kit.Pt(cx, 12), textScale()),
 						Color:    a.roles().TextSecondary,
 					}
 				},
@@ -534,14 +535,14 @@ func (a *App) richCustomEmoteNodeView(textScale func() float32, lineHeight func(
 				p := a.roles()
 				edge := lineHeight()
 				if edge <= 0 {
-					edge = scalePt(uiPt(cx, 20), textScale())
+					edge = kit.ScalePt(kit.Pt(cx, 20), textScale())
 				}
 				st := core.Style{
 					Width:          core.Pt(edge),
 					Height:         core.Pt(edge),
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
-					CornerRadius:   uiPt(cx, 4),
+					CornerRadius:   kit.Pt(cx, 4),
 				}
 				if props.Selected() {
 					st.OutlineWidth = 1.5

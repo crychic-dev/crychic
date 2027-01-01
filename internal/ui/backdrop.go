@@ -11,6 +11,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 // Two-tone communication SVG templates (24x24 viewBox). Each template uses
@@ -183,8 +184,8 @@ func setupBackdrop(cx *core.Scope, roles func() theme.Roles) core.Node {
 						return backdropSVGs(roles())[idx]
 					},
 					Style: core.Style{
-						Width:  core.Pt(uiPt(cx, s.size)),
-						Height: core.Pt(uiPt(cx, s.size)),
+						Width:  core.Pt(kit.Pt(cx, s.size)),
+						Height: core.Pt(kit.Pt(cx, s.size)),
 					},
 				},
 			},

@@ -14,6 +14,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
+	"crychic/internal/ui/kit"
 )
 
 // micMeterWidth is the microphone test meter's length.
@@ -76,7 +77,7 @@ func (s *settingsState) voicePage(cx *core.Scope) core.Node {
 		{LabelFunc: func() string { return locales.SettingsVoicePushToTalk(cx) }, Active: func() bool { return prefs().PushToTalk }, OnPress: func() { s.setPushToTalk(true) }},
 	}
 	return core.View{
-		Style: core.Style{Padding: core.Edges{Left: uiPt(cx, 20), Top: uiPt(cx, 4), Right: uiPt(cx, 20), Bottom: uiPt(cx, 20)}, Gap: uiPt(cx, 18)},
+		Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 20), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 20), Bottom: kit.Pt(cx, 20)}, Gap: kit.Pt(cx, 18)},
 		Children: []core.Node{
 			a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsVoiceDevices(cx) }, nil,
 				choosableRow(func() string { return locales.CallMicrophone(cx) }, "voice-input",
@@ -112,7 +113,7 @@ func (s *settingsState) voicePage(cx *core.Scope) core.Node {
 							Children: []core.Node{
 								a.lockable(cx, "calls.push_to_talk", nil, activeToggleLabel(inputModes),
 									core.View{
-										Style:    core.Style{Padding: edgesXY(uiPt(cx, 14), uiPt(cx, 12))},
+										Style:    core.Style{Padding: kit.EdgesXY(kit.Pt(cx, 14), kit.Pt(cx, 12))},
 										Children: []core.Node{a.adwToggleGroup(cx, inputModes...)},
 									},
 								),

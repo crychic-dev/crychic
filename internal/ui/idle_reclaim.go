@@ -9,6 +9,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 
 	"crychic/internal/memstat"
+	"crychic/internal/ui/kit"
 )
 
 // Idle reclaim gives memory back to the OS in pauses the user does not
@@ -64,7 +65,7 @@ type idleReclaim struct {
 // the preference allows it.
 func (a *App) watchIdleReclaim(cx *core.Scope) {
 	r := &a.reclaim
-	timer := newScopeTimer(cx)
+	timer := kit.NewScopeTimer(cx)
 	var check func()
 	check = func() {
 		lastInput := time.Unix(0, a.activity.last.Load())

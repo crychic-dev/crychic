@@ -16,6 +16,7 @@ import (
 
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 // A preview and its details dialog share one request and one draft reason.
@@ -40,8 +41,8 @@ func (a *App) roomJoinButton(cx *core.Scope, j *roomJoin, details func() *matrix
 	return core.Show{
 		When: func() bool { d := details(); return d != nil && d.Membership == event.MembershipKnock },
 		Then: func(cx *core.Scope) core.Node {
-			return core.View{Style: core.Style{Direction: core.Row, Wrap: core.Wrap, AlignItems: core.AlignCenter, Gap: uiPt(cx, 10)}, Children: []core.Node{
-				core.Text{ContentFunc: func() string { return locales.DetailsKnockSent(cx) }, Style: core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextMuted}},
+			return core.View{Style: core.Style{Direction: core.Row, Wrap: core.Wrap, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 10)}, Children: []core.Node{
+				core.Text{ContentFunc: func() string { return locales.DetailsKnockSent(cx) }, Style: core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorTextMuted}},
 				a.adwCompactButtonBusy(cx, func() string { return locales.DetailsWithdrawKnock(cx) }, adwButtonRegular, nil, j.busy.Get, submit),
 			}}
 		},

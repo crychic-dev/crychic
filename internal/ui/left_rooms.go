@@ -15,6 +15,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 func (a *App) leftActorLabel(lr state.LeftRoom) string {
@@ -89,9 +90,9 @@ func (a *App) leftRoomRow(cx *core.Scope, item func() state.LeftRoom) core.Node 
 	isSelected := func() bool {
 		return a.selectedInvite.Get() == "" && a.listSelectedRoom() == item().ID
 	}
-	avatarRadius := uiPt(cx, core.Points(999))
+	avatarRadius := kit.Pt(cx, core.Points(999))
 	if core.Untracked(cx, func() bool { return item().IsSpace }) {
-		avatarRadius = uiPt(cx, 8)
+		avatarRadius = kit.Pt(cx, 8)
 	}
 	row := core.View{
 		TestID: "left-room-row",
@@ -112,9 +113,9 @@ func (a *App) leftRoomRow(cx *core.Scope, item func() state.LeftRoom) core.Node 
 			return core.Style{
 				Direction:    core.Row,
 				AlignItems:   core.AlignCenter,
-				Gap:          uiPt(cx, 11),
-				Padding:      edgesXY(uiPt(cx, 10), uiPt(cx, 8)),
-				CornerRadius: uiPt(cx, 9),
+				Gap:          kit.Pt(cx, 11),
+				Padding:      kit.EdgesXY(kit.Pt(cx, 10), kit.Pt(cx, 8)),
+				CornerRadius: kit.Pt(cx, 9),
 				Background:   bg,
 				Cursor:       core.CursorPointer,
 				Hover:        &core.Style{Background: p.Hover},
@@ -123,8 +124,8 @@ func (a *App) leftRoomRow(cx *core.Scope, item func() state.LeftRoom) core.Node 
 		Children: []core.Node{
 			core.View{
 				Style: core.Style{
-					Width:      core.Pt(uiPt(cx, 40)),
-					Height:     core.Pt(uiPt(cx, 40)),
+					Width:      core.Pt(kit.Pt(cx, 40)),
+					Height:     core.Pt(kit.Pt(cx, 40)),
 					FlexShrink: core.NoShrink,
 					Opacity:    core.Alpha(0.75),
 				},
@@ -134,7 +135,7 @@ func (a *App) leftRoomRow(cx *core.Scope, item func() state.LeftRoom) core.Node 
 						func() id.ContentURIString { return item().AvatarMXC },
 						func() string { return item().Abbr },
 						func() int { return item().ColorIndex },
-						uiPt(cx, 40), avatarRadius, uiPt(cx, 15),
+						kit.Pt(cx, 40), avatarRadius, kit.Pt(cx, 15),
 					),
 				},
 			},
@@ -143,14 +144,14 @@ func (a *App) leftRoomRow(cx *core.Scope, item func() state.LeftRoom) core.Node 
 					FlexGrow:   1,
 					FlexShrink: core.Shrink(1),
 					MinWidth:   core.Pt(0),
-					Gap:        uiPt(cx, 2),
+					Gap:        kit.Pt(cx, 2),
 				},
 				Children: []core.Node{
 					core.View{
 						Style: core.Style{
 							Direction:  core.Row,
 							AlignItems: core.AlignCenter,
-							Gap:        uiPt(cx, 6),
+							Gap:        kit.Pt(cx, 6),
 						},
 						Children: []core.Node{
 							core.Text{
@@ -293,8 +294,8 @@ func (a *App) leftRoomBanner(cx *core.Scope) core.Node {
 			Wrap:           core.Wrap,
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifySpaceBetween,
-			Gap:            uiPt(cx, 12),
-			Padding:        edgesXY(uiPt(cx, 16), uiPt(cx, 12)),
+			Gap:            kit.Pt(cx, 12),
+			Padding:        kit.EdgesXY(kit.Pt(cx, 16), kit.Pt(cx, 12)),
 			Background:     theme.ColorFill,
 			Borders:        core.Edges{Top: 1},
 			BorderColor:    theme.ColorHairline,
@@ -304,21 +305,21 @@ func (a *App) leftRoomBanner(cx *core.Scope) core.Node {
 				Style: core.Style{
 					FlexGrow:   1,
 					FlexShrink: core.Shrink(1),
-					MinWidth:   core.Pt(uiPt(cx, 180)),
+					MinWidth:   core.Pt(kit.Pt(cx, 180)),
 					Direction:  core.Row,
 					AlignItems: core.AlignCenter,
-					Gap:        uiPt(cx, 10),
+					Gap:        kit.Pt(cx, 10),
 				},
 				Children: []core.Node{
 					core.Dynamic(func(cx *core.Scope) core.Node {
 						lr, _ := currentLeft()
 						return core.Icon{
 							SVG:   a.leftBannerIcon(lr),
-							Style: core.Style{FontSize: uiPt(cx, 16), FlexShrink: core.NoShrink, Color: theme.ColorTextSecondary},
+							Style: core.Style{FontSize: kit.Pt(cx, 16), FlexShrink: core.NoShrink, Color: theme.ColorTextSecondary},
 						}
 					}),
 					core.View{
-						Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: uiPt(cx, 2)},
+						Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: kit.Pt(cx, 2)},
 						Children: []core.Node{
 							core.Text{
 								ContentFunc: func() string {
@@ -328,7 +329,7 @@ func (a *App) leftRoomBanner(cx *core.Scope) core.Node {
 									}
 									return a.leftBannerHeading(cx, lr)
 								},
-								Style: core.Style{FontSize: uiPt(cx, 13.5), FontWeight: core.FontWeightMedium, Color: theme.ColorText},
+								Style: core.Style{FontSize: kit.Pt(cx, 13.5), FontWeight: core.FontWeightMedium, Color: theme.ColorText},
 							},
 							core.Show{
 								When: func() bool {
@@ -341,7 +342,7 @@ func (a *App) leftRoomBanner(cx *core.Scope) core.Node {
 											lr, _ := currentLeft()
 											return locales.LeftBannerReason(cx, strings.TrimSpace(lr.Reason))
 										},
-										Style: core.Style{FontSize: uiPt(cx, 12.5), Color: theme.ColorTextMuted},
+										Style: core.Style{FontSize: kit.Pt(cx, 12.5), Color: theme.ColorTextMuted},
 									}
 								},
 							},
@@ -350,7 +351,7 @@ func (a *App) leftRoomBanner(cx *core.Scope) core.Node {
 				},
 			},
 			core.View{
-				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 8), FlexShrink: core.NoShrink},
+				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8), FlexShrink: core.NoShrink},
 				Children: []core.Node{
 					core.Show{
 						When: func() bool {

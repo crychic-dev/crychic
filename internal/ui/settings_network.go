@@ -24,6 +24,7 @@ import (
 	"crychic/internal/netproxy"
 	"crychic/internal/secretstore"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 // SetProxySecrets binds the protected secret store used for proxy credentials.
@@ -190,14 +191,14 @@ func (a *App) loginProxyDialog(cx *core.Scope, onClosed func()) core.Node {
 			a.loginProxyOpen.Set(open)
 		},
 		TitleFunc: func() string { return locales.NetworkProxyGroup(cx) },
-		Width:     uiPt(cx, 480),
-		Height:    uiPt(cx, 520),
+		Width:     kit.Pt(cx, 480),
+		Height:    kit.Pt(cx, 520),
 		Body: []core.Node{
 			core.Scroll{
 				Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0)},
 				Children: []core.Node{
 					core.View{
-						Style: core.Style{Padding: core.Edges{Left: uiPt(cx, 20), Top: uiPt(cx, 14), Right: uiPt(cx, 20), Bottom: uiPt(cx, 20)}, Gap: uiPt(cx, 18)},
+						Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 20), Top: kit.Pt(cx, 14), Right: kit.Pt(cx, 20), Bottom: kit.Pt(cx, 20)}, Gap: kit.Pt(cx, 18)},
 						Children: []core.Node{
 							core.Dynamic(func(cx *core.Scope) core.Node {
 								_ = formRev.Get()
@@ -607,8 +608,8 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 
 	systemRefreshSlot := core.View{
 		Style: core.Style{
-			Width:          core.Pt(uiPt(cx, 32)),
-			Height:         core.Pt(uiPt(cx, 32)),
+			Width:          core.Pt(kit.Pt(cx, 32)),
+			Height:         core.Pt(kit.Pt(cx, 32)),
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifyCenter,
 			FlexShrink:     core.NoShrink,
@@ -617,7 +618,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 			core.Show{
 				When: refreshingSystem.Get,
 				Then: func(*core.Scope) core.Node {
-					return nsui.Spinner{Size: uiPt(cx, 14), LineWidth: uiPt(cx, 2), Tint: func() core.Color { return a.roles().Accent }}
+					return nsui.Spinner{Size: kit.Pt(cx, 14), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return a.roles().Accent }}
 				},
 				Else: func(btnCx *core.Scope) core.Node {
 					return withTestID(
@@ -676,16 +677,16 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 			Direction:      core.Row,
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifySpaceBetween,
-			Gap:            uiPt(cx, 8),
-			MinHeight:      core.Pt(uiPt(cx, 34)),
-			Padding:        edgesXY(uiPt(cx, 2), uiPt(cx, 2)),
+			Gap:            kit.Pt(cx, 8),
+			MinHeight:      core.Pt(kit.Pt(cx, 34)),
+			Padding:        kit.EdgesXY(kit.Pt(cx, 2), kit.Pt(cx, 2)),
 		},
 		Children: []core.Node{
 			core.View{
 				Style: core.Style{
 					Direction:  core.Row,
 					AlignItems: core.AlignCenter,
-					Gap:        uiPt(cx, 6),
+					Gap:        kit.Pt(cx, 6),
 					FlexGrow:   1,
 					FlexShrink: core.Shrink(1),
 					MinWidth:   core.Pt(0),
@@ -694,7 +695,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 					core.Show{
 						When: testing.Get,
 						Then: func(*core.Scope) core.Node {
-							return nsui.Spinner{Size: uiPt(cx, 13), LineWidth: uiPt(cx, 1.8), Tint: func() core.Color { return a.roles().TextSecondary }}
+							return nsui.Spinner{Size: kit.Pt(cx, 13), LineWidth: kit.Pt(cx, 1.8), Tint: func() core.Color { return a.roles().TextSecondary }}
 						},
 					},
 					core.Text{
@@ -714,7 +715,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 								FlexGrow:   1,
 								FlexShrink: core.Shrink(1),
 								MinWidth:   core.Pt(0),
-								FontSize:   uiPt(cx, 12.5),
+								FontSize:   kit.Pt(cx, 12.5),
 								Color:      c,
 							}
 						},
@@ -722,7 +723,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 				},
 			},
 			core.View{
-				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 8), FlexShrink: core.NoShrink},
+				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8), FlexShrink: core.NoShrink},
 				Children: []core.Node{
 					withTestID(
 						a.adwCompactButtonDisabled(cx, func() string { return locales.NetworkProxyTest(cx) }, adwButtonFlat, busy, runTest),
@@ -745,7 +746,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 	}
 
 	return core.View{
-		Style: core.Style{Gap: uiPt(cx, 10)},
+		Style: core.Style{Gap: kit.Pt(cx, 10)},
 		Children: []core.Node{
 			a.adwPreferencesGroupFunc(cx, groupTitle, nil,
 				core.View{

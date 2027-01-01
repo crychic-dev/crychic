@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
+
+	"crychic/internal/ui/kit"
 )
 
 // The image viewer grows a picture out of the thumbnail it was opened from
@@ -17,7 +19,7 @@ import (
 // the viewer, and hands over to the viewer's own picture once it lands.
 const (
 	lightboxZoomInDuration  = 280 * time.Millisecond
-	lightboxZoomOutDuration = motionPane
+	lightboxZoomOutDuration = kit.MotionPane
 	// lightboxZoomWaitFrames is how many frames the zoom waits for the
 	// stage and its picture before the viewer opens without it.
 	lightboxZoomWaitFrames = 8
@@ -173,7 +175,7 @@ func (z *lightboxZoom) shell() *popupZoom {
 
 func (z *lightboxZoom) timing(out bool) (time.Duration, core.Curve) {
 	if out && z.back.Phase == core.BackGestureFinish {
-		return motionNormal - time.Duration(float64(motionNormal-motionMicro)*float64(z.back.Progress)), core.EaseOut
+		return kit.MotionNormal - time.Duration(float64(kit.MotionNormal-kit.MotionMicro)*float64(z.back.Progress)), core.EaseOut
 	}
 	if out {
 		return lightboxZoomOutDuration, core.EaseOut

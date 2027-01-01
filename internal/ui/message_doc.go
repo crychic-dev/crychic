@@ -25,6 +25,7 @@ import (
 	"crychic/internal/mxhtml"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 // lightboxTarget holds the image currently open in the full-size preview dialog.
@@ -299,7 +300,7 @@ func showMessageBodyText(m *state.Message) bool {
 
 func inlineImageBoxSizeScaled(windowScale float32, w, h int, isSticker bool, imageScale float32, maxAvailW core.Points) (core.Points, core.Points) {
 	bw, bh := inlineImageBoxSize(windowScale, w, h, isSticker)
-	outW, outH := scalePt(bw, imageScale), scalePt(bh, imageScale)
+	outW, outH := kit.ScalePt(bw, imageScale), kit.ScalePt(bh, imageScale)
 	if maxAvailW > 0 && outW > maxAvailW {
 		return maxAvailW, outH * (maxAvailW / outW)
 	}
@@ -310,10 +311,10 @@ func inlineImageBoxSizeScaled(windowScale float32, w, h int, isSticker bool, ima
 // so images reserve their exact space before decoding (zero layout shift).
 func inlineImageBoxSize(factor float32, w, h int, isSticker bool) (core.Points, core.Points) {
 	maxW, maxH := float32(360), float32(300)
-	defW, defH := scalePt(core.Points(240), factor), scalePt(core.Points(160), factor)
+	defW, defH := kit.ScalePt(core.Points(240), factor), kit.ScalePt(core.Points(160), factor)
 	if isSticker {
 		maxW, maxH = 180, 180
-		defW, defH = scalePt(160, factor), scalePt(160, factor)
+		defW, defH = kit.ScalePt(160, factor), kit.ScalePt(160, factor)
 	}
 	if w <= 0 || h <= 0 {
 		return defW, defH
@@ -334,7 +335,7 @@ func inlineImageBoxSize(factor float32, w, h int, isSticker bool) (core.Points, 
 	if outH < 60 {
 		outH = 60
 	}
-	return scalePt(core.Points(outW), factor), scalePt(core.Points(outH), factor)
+	return kit.ScalePt(core.Points(outW), factor), kit.ScalePt(core.Points(outH), factor)
 }
 
 func isFormattedMessage(m *state.Message) bool {
@@ -1002,7 +1003,7 @@ const messageCodeBlockMaxLines = 16
 const messageBodySize core.Points = 14
 
 func messagePt(windowScale float32, base core.Points, textScale float32) core.Points {
-	return scalePt(scalePt(base, windowScale), textScale)
+	return kit.ScalePt(kit.ScalePt(base, windowScale), textScale)
 }
 
 func messageBodyStyle(windowScale float32, m *state.Message, textScale float32, color, selection core.Color) core.Style {
@@ -1082,14 +1083,14 @@ func (a *App) messageTextViewStyle(part textview.Part, m *state.Message, scale f
 	case textview.PartCodeBlockAction:
 		return core.Style{
 			FontSize:     messagePt(a.uiScale(), 11.5, scale),
-			Padding:      edgesXY(a.uiPt(8), a.uiPt(2)),
+			Padding:      kit.EdgesXY(a.uiPt(8), a.uiPt(2)),
 			CornerRadius: a.uiPt(5),
 			Background:   p.Hover,
 			Color:        p.TextSecondary,
 			Hover:        &core.Style{Color: p.Text},
 		}
 	case textview.PartCodeBlockScroll:
-		return core.Style{Padding: edgesXY(a.uiPt(12), a.uiPt(10))}
+		return core.Style{Padding: kit.EdgesXY(a.uiPt(12), a.uiPt(10))}
 	case textview.PartCodeBlockCode, textview.PartMathBlock:
 		return a.messageCodeStyle(scale, textColor)
 	case textview.PartCode, textview.PartMath, textview.PartKeyboard:
@@ -1124,11 +1125,11 @@ func (a *App) messageTextViewStyle(part textview.Part, m *state.Message, scale f
 	case textview.PartTableHead:
 		return core.Style{Background: p.Card, Borders: core.Edges{}}
 	case textview.PartTableCell:
-		return core.Style{Padding: edgesXY(a.uiPt(10), a.uiPt(6))}
+		return core.Style{Padding: kit.EdgesXY(a.uiPt(10), a.uiPt(6))}
 	case textview.PartTableHeaderCell:
 		return core.Style{FontWeight: core.FontWeightSemibold}
 	case textview.PartRule:
-		return core.Style{Height: core.Pt(1), Background: p.Hairline, Margin: edgesXY(0, a.uiPt(6))}
+		return core.Style{Height: core.Pt(1), Background: p.Hairline, Margin: kit.EdgesXY(0, a.uiPt(6))}
 	default:
 		return core.Style{}
 	}

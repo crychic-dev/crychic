@@ -11,6 +11,7 @@ import (
 	"crychic/internal/locales"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 type textInputMenuOptions struct {
@@ -45,10 +46,10 @@ func (a *App) adwInputMenuItem(
 			Content:  shortcut,
 			MaxLines: 1,
 			Style: core.Style{
-				FontSize:   uiPt(cx, 12),
+				FontSize:   kit.Pt(cx, 12),
 				Color:      theme.ColorTextMuted,
 				FlexShrink: core.NoShrink,
-				Margin:     core.Edges{Left: uiPt(cx, 12)},
+				Margin:     core.Edges{Left: kit.Pt(cx, 12)},
 			},
 		})
 	}

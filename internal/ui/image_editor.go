@@ -19,6 +19,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/mediacodec"
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 type editorTool uint8
@@ -417,14 +418,14 @@ func (a *App) editorSwatches(cx *core.Scope, selected func() int, choose func(in
 			Selected:  func() bool { return selected() == index },
 			OnPress:   func(core.PressEvent) { choose(index) },
 			Style: core.Style{
-				Width:        core.Pt(uiPt(cx, 20)),
-				Height:       core.Pt(uiPt(cx, 20)),
-				CornerRadius: uiPt(cx, 999),
+				Width:        core.Pt(kit.Pt(cx, 20)),
+				Height:       core.Pt(kit.Pt(cx, 20)),
+				CornerRadius: kit.Pt(cx, 999),
 				Background:   core.RGB(swatch.Hex),
 				BorderWidth:  1,
 				BorderColor:  theme.ColorBorder,
 				Cursor:       core.CursorPointer,
-				Selected:     &core.Style{BorderWidth: uiPt(cx, 2), BorderColor: theme.ColorText},
+				Selected:     &core.Style{BorderWidth: kit.Pt(cx, 2), BorderColor: theme.ColorText},
 			},
 		})
 	}
@@ -454,20 +455,20 @@ func (a *App) imageEditorToolbar(cx *core.Scope, editor *core.Signal[imageEditor
 			Selected:  func() bool { return editor.Get().tool == spec.tool },
 			OnPress:   press(func(e *imageEditor) { e.selectTool(spec.tool) }),
 			Style: core.Style{
-				Height:       core.Pt(uiPt(cx, 30)),
-				Padding:      edgesXY(uiPt(cx, 10), 0),
-				CornerRadius: uiPt(cx, 7),
+				Height:       core.Pt(kit.Pt(cx, 30)),
+				Padding:      kit.EdgesXY(kit.Pt(cx, 10), 0),
+				CornerRadius: kit.Pt(cx, 7),
 				Direction:    core.Row,
 				AlignItems:   core.AlignCenter,
-				Gap:          uiPt(cx, 6),
+				Gap:          kit.Pt(cx, 6),
 				Color:        theme.ColorTextSecondary,
 				Cursor:       core.CursorPointer,
 				Selected:     &core.Style{Background: theme.ColorActive, Color: theme.ColorText},
 				Hover:        &core.Style{Background: theme.ColorHover},
 			},
 			Children: []core.Node{
-				core.Icon{SVG: spec.icon(), Style: core.Style{FontSize: uiPt(cx, 14)}},
-				core.Text{ContentFunc: label, Style: core.Style{FontSize: uiPt(cx, 12.5), FontWeight: core.FontWeightMedium}},
+				core.Icon{SVG: spec.icon(), Style: core.Style{FontSize: kit.Pt(cx, 14)}},
+				core.Text{ContentFunc: label, Style: core.Style{FontSize: kit.Pt(cx, 12.5), FontWeight: core.FontWeightMedium}},
 			},
 		})
 	}
@@ -481,16 +482,16 @@ func (a *App) imageEditorToolbar(cx *core.Scope, editor *core.Signal[imageEditor
 	swatches = a.editorSwatches(cx, func() int { return editor.Get().color }, func(index int) { apply(func(e *imageEditor) { e.color = index })() })
 	for index, brush := range editorBrushSizes {
 		label := func() string { return brush.label(cx) }
-		dot := core.Pt(uiPt(cx, brush.dot))
+		dot := core.Pt(kit.Pt(cx, brush.dot))
 		brushes = append(brushes, core.View{
 			LabelFunc: label,
 			Tooltip:   a.tooltipFunc(label),
 			Selected:  func() bool { return editor.Get().brush == index },
 			OnPress:   press(func(e *imageEditor) { e.brush = index }),
 			Style: core.Style{
-				Width:          core.Pt(uiPt(cx, 24)),
-				Height:         core.Pt(uiPt(cx, 24)),
-				CornerRadius:   uiPt(cx, 999),
+				Width:          core.Pt(kit.Pt(cx, 24)),
+				Height:         core.Pt(kit.Pt(cx, 24)),
+				CornerRadius:   kit.Pt(cx, 999),
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
 				Cursor:         core.CursorPointer,
@@ -498,7 +499,7 @@ func (a *App) imageEditorToolbar(cx *core.Scope, editor *core.Signal[imageEditor
 				Hover:          &core.Style{Background: theme.ColorHover},
 			},
 			Children: []core.Node{core.View{Style: core.Style{
-				Width: dot, Height: dot, CornerRadius: uiPt(cx, 999), Background: theme.ColorText,
+				Width: dot, Height: dot, CornerRadius: kit.Pt(cx, 999), Background: theme.ColorText,
 			}}},
 		})
 	}
@@ -507,7 +508,7 @@ func (a *App) imageEditorToolbar(cx *core.Scope, editor *core.Signal[imageEditor
 			When: when,
 			Then: func(*core.Scope) core.Node {
 				return core.View{
-					Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 6), Margin: core.Edges{Left: uiPt(cx, 6)}},
+					Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 6), Margin: core.Edges{Left: kit.Pt(cx, 6)}},
 					Children: children,
 				}
 			},
@@ -519,8 +520,8 @@ func (a *App) imageEditorToolbar(cx *core.Scope, editor *core.Signal[imageEditor
 			Direction:   core.Row,
 			Wrap:        core.Wrap,
 			AlignItems:  core.AlignCenter,
-			Padding:     edgesXY(uiPt(cx, 12), uiPt(cx, 8)),
-			Gap:         uiPt(cx, 6),
+			Padding:     kit.EdgesXY(kit.Pt(cx, 12), kit.Pt(cx, 8)),
+			Gap:         kit.Pt(cx, 6),
 			Background:  theme.ColorSidebar,
 			Borders:     core.Edges{Bottom: 1},
 			BorderColor: theme.ColorHairline,
@@ -1047,7 +1048,7 @@ func lightboxPadding(factor float32, editing bool) core.Points {
 	if !editing {
 		return 0
 	}
-	return scalePt(lightboxEditorPad, factor)
+	return kit.ScalePt(lightboxEditorPad, factor)
 }
 
 type imageDisplay struct {

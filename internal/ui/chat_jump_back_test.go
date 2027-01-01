@@ -21,6 +21,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 func newJumpBackTestApp(t *testing.T, count int, width, height core.Points, customize func(s *state.Store, rid id.RoomID, msgs []*state.Message)) (*App, *nsgotest.App, *state.Store, id.RoomID, []*state.Message) {
@@ -189,7 +190,7 @@ func TestJumpBackSingleReplyAndHighlight(t *testing.T) {
 
 	// Click the Back pill to return to B ($jb78).
 	app.Press("id:chat-jump-back-pill")
-	app.Advance(motionPopover + 20*time.Millisecond)
+	app.Advance(kit.MotionPopover + 20*time.Millisecond)
 
 	if got := a.highlightedEvent.Get(); got != msgs[78].EventID {
 		t.Fatalf("highlighted after jump back = %q, want %q", got, msgs[78].EventID)
@@ -551,7 +552,7 @@ func TestJumpBackKeyboardMouseAndEscapePriority(t *testing.T) {
 
 	// 2. The mouse's back button over a message triggers JumpBack.
 	a.jumpToMessageFrom(rid, msgs[5].EventID, msgs[75].EventID)
-	app.Advance(motionNav)
+	app.Advance(kit.MotionNav)
 	app.MouseDown("text:Message number 5", core.MouseButtonBack)
 	app.MouseUp("id:chat-timeline-scroll", core.MouseButtonBack)
 	app.Advance(0)
@@ -620,7 +621,7 @@ func TestJumpBackFromOlderToBottomShowsBackPillAlone(t *testing.T) {
 
 	// Jump down to latest message ($jb79).
 	a.jumpToMessageFrom(rid, msgs[79].EventID, msgs[10].EventID)
-	app.Advance(motionPopover + 20*time.Millisecond)
+	app.Advance(kit.MotionPopover + 20*time.Millisecond)
 
 	if a.chatView.IsAwayFromBottom() {
 		t.Fatal("expected jumping to latest message not to show Go to bottom pill")

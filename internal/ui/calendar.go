@@ -12,6 +12,8 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	nsui "github.com/nsgo-dev/nsgo/ui"
+
+	"crychic/internal/ui/kit"
 )
 
 const (
@@ -50,7 +52,7 @@ func (a *App) adwCalendar(
 	strong := func() core.Style {
 		p := a.roles()
 		return core.Style{
-			CornerRadius:   uiPt(cx, 7),
+			CornerRadius:   kit.Pt(cx, 7),
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifyCenter,
 			Cursor:         core.CursorPointer,
@@ -74,21 +76,21 @@ func (a *App) adwCalendar(
 	cfg := base.CalendarConfig{
 		PreviousLabel: baselocales.CalendarPrevious(cx),
 		NextLabel:     baselocales.CalendarNext(cx),
-		HeaderStyle:   core.Style{Height: core.Pt(uiPt(cx, 32)), Margin: core.Edges{Bottom: uiPt(cx, 8)}},
-		BodyStyle:     core.Style{Height: core.Pt(uiPt(cx, adwCalendarBodyHeight)), Gap: uiPt(cx, 16)},
+		HeaderStyle:   core.Style{Height: core.Pt(kit.Pt(cx, 32)), Margin: core.Edges{Bottom: kit.Pt(cx, 8)}},
+		BodyStyle:     core.Style{Height: core.Pt(kit.Pt(cx, adwCalendarBodyHeight)), Gap: kit.Pt(cx, 16)},
 		ItemStyleOf: func(kind base.CalendarItemKind) core.Style {
 			p := a.roles()
 			switch kind {
 			case base.CalendarWeekday:
-				return core.Style{MinHeight: core.Pt(uiPt(cx, 16)), Margin: core.Edges{Bottom: uiPt(cx, 8)}, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Color: p.TextMuted}
+				return core.Style{MinHeight: core.Pt(kit.Pt(cx, 16)), Margin: core.Edges{Bottom: kit.Pt(cx, 8)}, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Color: p.TextMuted}
 			case base.CalendarPrevious, base.CalendarNext:
-				return strong().Merge(core.Style{Width: core.Pt(uiPt(cx, 28)), Height: core.Pt(uiPt(cx, 32)), Color: p.TextSecondary,
+				return strong().Merge(core.Style{Width: core.Pt(kit.Pt(cx, 28)), Height: core.Pt(kit.Pt(cx, 32)), Color: p.TextSecondary,
 					Disabled: &core.Style{Opacity: core.Alpha(0.4), Cursor: core.CursorDefault}})
 			case base.CalendarMonthToggle, base.CalendarYearToggle:
-				return strong().Merge(core.Style{Height: core.Pt(uiPt(cx, 32)), Padding: edgesXY(uiPt(cx, 8), 0), Color: p.Text})
+				return strong().Merge(core.Style{Height: core.Pt(kit.Pt(cx, 32)), Padding: kit.EdgesXY(kit.Pt(cx, 8), 0), Color: p.Text})
 			case base.CalendarDay:
 				return strong().Merge(core.Style{
-					MinHeight: core.Pt(uiPt(cx, 28)),
+					MinHeight: core.Pt(kit.Pt(cx, 28)),
 					Color:     p.Text,
 					Selected:  selected(),
 					Disabled:  &core.Style{Opacity: core.Alpha(0.35), Cursor: core.CursorDefault, Hover: &core.Style{}, Active: &core.Style{}},
@@ -96,7 +98,7 @@ func (a *App) adwCalendar(
 				})
 			}
 			// Month and year pages.
-			return strong().Merge(core.Style{MinHeight: core.Pt(uiPt(cx, 36)), Color: p.Text, Selected: selected()})
+			return strong().Merge(core.Style{MinHeight: core.Pt(kit.Pt(cx, 36)), Color: p.Text, Selected: selected()})
 		},
 		RenderItem: func(e base.CalendarEntry) core.Node {
 			text := func(s string, size core.Points, weight core.FontWeight) core.Node {
@@ -104,20 +106,20 @@ func (a *App) adwCalendar(
 			}
 			switch e.Kind {
 			case base.CalendarPrevious:
-				return core.Icon{SVG: lucide.ChevronLeft(), Style: core.Style{FontSize: uiPt(cx, 16)}}
+				return core.Icon{SVG: lucide.ChevronLeft(), Style: core.Style{FontSize: kit.Pt(cx, 16)}}
 			case base.CalendarNext:
-				return core.Icon{SVG: lucide.ChevronRight(), Style: core.Style{FontSize: uiPt(cx, 16)}}
+				return core.Icon{SVG: lucide.ChevronRight(), Style: core.Style{FontSize: kit.Pt(cx, 16)}}
 			case base.CalendarMonthToggle:
-				return text(baselocales.CalendarMonthName(cx, month(e.Month)), uiPt(cx, 14), core.FontWeightSemibold)
+				return text(baselocales.CalendarMonthName(cx, month(e.Month)), kit.Pt(cx, 14), core.FontWeightSemibold)
 			case base.CalendarYearToggle:
-				return text(strconv.Itoa(e.Value), uiPt(cx, 14), core.FontWeightSemibold)
+				return text(strconv.Itoa(e.Value), kit.Pt(cx, 14), core.FontWeightSemibold)
 			case base.CalendarWeekday:
 				// 2023-01-01 is a Sunday.
-				return text(baselocales.CalendarWeekday(cx, time.Date(2023, 1, 1+e.Value, 0, 0, 0, 0, time.UTC)), uiPt(cx, 12), core.FontWeightMedium)
+				return text(baselocales.CalendarWeekday(cx, time.Date(2023, 1, 1+e.Value, 0, 0, 0, 0, time.UTC)), kit.Pt(cx, 12), core.FontWeightMedium)
 			case base.CalendarMonth:
-				return text(baselocales.CalendarMonthName(cx, month(e.Value)), uiPt(cx, 13.5), core.FontWeightMedium)
+				return text(baselocales.CalendarMonthName(cx, month(e.Value)), kit.Pt(cx, 13.5), core.FontWeightMedium)
 			case base.CalendarYear:
-				return text(strconv.Itoa(e.Value), uiPt(cx, 13.5), core.FontWeightMedium)
+				return text(strconv.Itoa(e.Value), kit.Pt(cx, 13.5), core.FontWeightMedium)
 			}
 			date := e.Date
 			isSelected := func() bool { return date == selectedISO() }
@@ -128,7 +130,7 @@ func (a *App) adwCalendar(
 						TestID:    testID + "-busy",
 						LabelFunc: busyLabel,
 						Children: []core.Node{
-							nsui.Spinner{Size: uiPt(cx, 14), LineWidth: uiPt(cx, 1.8), Tint: func() core.Color { return a.roles().OnAccent }},
+							nsui.Spinner{Size: kit.Pt(cx, 14), LineWidth: kit.Pt(cx, 1.8), Tint: func() core.Color { return a.roles().OnAccent }},
 						},
 					}
 				},
@@ -138,7 +140,7 @@ func (a *App) adwCalendar(
 						Content:  strconv.Itoa(e.Value),
 						MaxLines: 1,
 						StyleFunc: func() core.Style {
-							st := core.Style{FontSize: uiPt(cx, 13.5), FontWeight: core.FontWeightMedium}
+							st := core.Style{FontSize: kit.Pt(cx, 13.5), FontWeight: core.FontWeightMedium}
 							if today {
 								// Today reads as bold accent text; once selected it
 								// takes the selected fill's foreground instead.
@@ -162,6 +164,6 @@ func (a *App) adwCalendar(
 		OnChange:       onChange,
 		TestID:         testID,
 		CalendarConfig: cfg,
-		Style:          core.Style{Width: core.Pt(uiPt(cx, adwCalendarWidth))},
+		Style:          core.Style{Width: core.Pt(kit.Pt(cx, adwCalendarWidth))},
 	}
 }

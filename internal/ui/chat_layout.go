@@ -7,6 +7,8 @@ import (
 	"math"
 
 	"github.com/nsgo-dev/nsgo/core"
+
+	"crychic/internal/ui/kit"
 )
 
 const (
@@ -56,20 +58,20 @@ type chatRowBox struct {
 // timeline of width viewport. Zero/negative widths fall back to messageRowPadLeft.
 func chatTimelinePad(factor float32, viewport core.Points) (left, right core.Points) {
 	if viewport <= 0 {
-		p := scalePt(messageRowPadLeft, factor)
+		p := kit.ScalePt(messageRowPadLeft, factor)
 		return p, p
 	}
 	switch {
-	case viewport <= scalePt(chatPadXRampStart, factor):
-		return scalePt(chatPadLeftMin, factor), scalePt(chatPadRightMin, factor)
-	case viewport <= scalePt(chatPadXRampEnd, factor):
-		t := (viewport - scalePt(chatPadXRampStart, factor)) / scalePt(chatPadXRampEnd-chatPadXRampStart, factor)
-		l := core.Points(math.Round(float64(scalePt(chatPadLeftMin, factor) + scalePt(chatPadLeftMax-chatPadLeftMin, factor)*t)))
-		r := core.Points(math.Round(float64(scalePt(chatPadRightMin, factor) + scalePt(chatPadRightMax-chatPadRightMin, factor)*t)))
+	case viewport <= kit.ScalePt(chatPadXRampStart, factor):
+		return kit.ScalePt(chatPadLeftMin, factor), kit.ScalePt(chatPadRightMin, factor)
+	case viewport <= kit.ScalePt(chatPadXRampEnd, factor):
+		t := (viewport - kit.ScalePt(chatPadXRampStart, factor)) / kit.ScalePt(chatPadXRampEnd-chatPadXRampStart, factor)
+		l := core.Points(math.Round(float64(kit.ScalePt(chatPadLeftMin, factor) + kit.ScalePt(chatPadLeftMax-chatPadLeftMin, factor)*t)))
+		r := core.Points(math.Round(float64(kit.ScalePt(chatPadRightMin, factor) + kit.ScalePt(chatPadRightMax-chatPadRightMin, factor)*t)))
 		return l, r
 	default:
-		extra := core.Points(math.Round(float64((viewport - scalePt(chatMaxContentW, factor) - scalePt(chatPadLeftMax+chatPadRightMax, factor)) / 2)))
-		return scalePt(chatPadLeftMax, factor) + extra, scalePt(chatPadRightMax, factor) + extra
+		extra := core.Points(math.Round(float64((viewport - kit.ScalePt(chatMaxContentW, factor) - kit.ScalePt(chatPadLeftMax+chatPadRightMax, factor)) / 2)))
+		return kit.ScalePt(chatPadLeftMax, factor) + extra, kit.ScalePt(chatPadRightMax, factor) + extra
 	}
 }
 
@@ -81,16 +83,16 @@ func chatTimelinePad(factor float32, viewport core.Points) (left, right core.Poi
 // to balance the left avatar gutter.
 func chatRowBoxLayout(factor float32, viewport core.Points) chatRowBox {
 	padL, padR := chatTimelinePad(factor, viewport)
-	if viewport <= scalePt(chatPadXRampEnd, factor) {
+	if viewport <= kit.ScalePt(chatPadXRampEnd, factor) {
 		return chatRowBox{padL: padL, padR: padR}
 	}
-	margin := core.Points(math.Round(float64((padL+padR)/2))) - scalePt(20, factor)
+	margin := core.Points(math.Round(float64((padL+padR)/2))) - kit.ScalePt(20, factor)
 	return chatRowBox{
 		marginL: margin,
 		marginR: margin,
 		padL:    padL - margin,
 		padR:    padR - margin,
-		radius:  scalePt(8, factor),
+		radius:  kit.ScalePt(8, factor),
 	}
 }
 
@@ -120,9 +122,9 @@ func (a *App) chatComposerSideInset() core.Points {
 
 func messageContentWidth(factor float32, viewport core.Points) core.Points {
 	padL, padR := chatTimelinePad(factor, viewport)
-	return max(0, viewport-padL-padR-scalePt(messageAvatarSize+messageAvatarGap, factor))
+	return max(0, viewport-padL-padR-kit.ScalePt(messageAvatarSize+messageAvatarGap, factor))
 }
 
 func reactionHeight(windowScale, textScale float32) core.Points {
-	return max(scalePt(24, windowScale), messagePt(windowScale, 18, textScale)+scalePt(6, windowScale))
+	return max(kit.ScalePt(24, windowScale), messagePt(windowScale, 18, textScale)+kit.ScalePt(6, windowScale))
 }
