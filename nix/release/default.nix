@@ -23,6 +23,7 @@ let
     publish-flatpak = pkgs.callPackage ./flatpak/publish.nix { };
     flatpak-release = pkgs.callPackage ./flatpak { inherit distribution publish-flatpak; };
     homebrew-release = pkgs.callPackage ./homebrew.nix { inherit (releaseFiles) cask; };
+    gentoo-release = pkgs.callPackage ./gentoo.nix { overlay = releaseFiles.gentoo; };
     fdroid-release = pkgs.callPackage ./fdroid.nix {
       inherit expired-builds;
       inherit (distribution.aarch64-android) apk;

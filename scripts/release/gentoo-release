@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Commits this build's ebuilds to the Gentoo overlay unless the overlay has a newer build.
+set -euo pipefail
+
+if [[ $# == 1 && $1 == --print-path ]]; then
+  echo "$0"
+  exit 0
+fi
+if [[ $# != 1 || $1 != publish ]]; then
+  echo 'usage: gentoo-release publish' >&2
+  exit 2
+fi
+: "${OVERLAY_FILES:?}" "${RELEASE_VERSION:?}" "${OVERLAY:?Set OVERLAY to OWNER/REPO}"
+if [[ ${BUILD_NUMBER:?} == 0 ]]; then
+  echo 'Cannot publish a development build' >&2
+  exit 1
+fi
+read -r -a targets <<<"${TARGET_BRANCHES:-${BRANCH:?}}"
+
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+head=$(gh api "repos/$OVERLAY/commits/main" --jq .sha)
+gh api "repos/$OVERLAY/git/trees/$head?recursive=1" \
+  --jq '.tree[] | select(.type == "blob") | [.sha, .path] | @tsv' >"$work/tree"
+
+packages=()
+for target in "${targets[@]}"; do
+  package=crychic-bin
+  if [[ $target != stable ]]; then
+    package+=-$target
+  fi
+  dir=net-im/$package
+  if [[ ! -d $OVERLAY_FILES/$dir ]]; then
+    echo "Missing ebuild for $target: $OVERLAY_FILES/$dir" >&2
+    exit 1
+  fi
+  current=$(awk -F '\t' -v prefix="$dir/$package-" '
+    index($2, prefix) == 1 && sub(/\.ebuild$/, "", $2) { print substr($2, length(prefix) + 1) }
+  ' "$work/tree" | sort -V | tail -n1)
+  if [[ -n $current ]] && ! printf '%s\n' "$current" "$BUILD_NUMBER" | sort -VC; then
+    echo "Skipping $package: the overlay has a newer build"
+    continue
+  fi
+  packages+=("$package")
+  (cd "$OVERLAY_FILES" && find "$dir" -type f) >>"$work/files"
+  awk -F '\t' -v prefix="$dir/" 'index($2, prefix) == 1 { print $2 }' "$work/tree" >>"$work/published"
+done
+if ((${#packages[@]} == 0)); then
+  exit 0
+fi
+(cd "$OVERLAY_FILES" && find metadata profiles -type f) >>"$work/files"
+
+while read -r path; do
+  blob=$(git hash-object --no-filters "$OVERLAY_FILES/$path")
+  if ! grep -qxF -- "$blob"$'\t'"$path" "$work/tree"; then
+    base64 -w0 "$OVERLAY_FILES/$path" | jq -R --arg path "$path" '{ $path, contents: . }'
+  fi
+done <"$work/files" | jq -s . >"$work/additions.json"
+{ grep -vxFf "$work/files" "$work/published" || true; } | jq -R '{ path: . }' | jq -s . >"$work/deletions.json"
+if jq -es 'all(length == 0)' "$work/additions.json" "$work/deletions.json" >/dev/null; then
+  echo "${packages[*]} up to date"
+  exit 0
+fi
+
+# One commit keeps every ebuild and its Manifest in step. GitHub refuses it if main moved since it was read.
+# shellcheck disable=SC2016
+query='mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { url } } }'
+jq -n --arg query "$query" --arg repo "$OVERLAY" --arg head "$head" \
+  --arg headline "${packages[*]} $RELEASE_VERSION" \
+  --slurpfile additions "$work/additions.json" --slurpfile deletions "$work/deletions.json" '{
+    $query,
+    variables: { input: {
+      branch: { repositoryNameWithOwner: $repo, branchName: "main" },
+      message: { $headline },
+      expectedHeadOid: $head,
+      fileChanges: { additions: $additions[0], deletions: $deletions[0] }
+    } }
+  }' | gh api graphql --input - --jq .data.createCommitOnBranch.commit.url

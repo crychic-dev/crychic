@@ -3,29 +3,15 @@
   runCommand,
   unwrapped,
   dmg,
+  channels,
+  targetChannels,
 }:
 let
   inherit (unwrapped) version releasePrefix;
   inherit (unwrapped.versionInfo) channel shortVersion buildNumber;
-  allChannels = [
-    ""
-    "beta"
-    "canary"
-  ];
-  targetChannels =
-    if channel == "" then
-      allChannels
-    else if channel == "beta" then
-      [
-        "beta"
-        "canary"
-      ]
-    else
-      [ channel ];
   tokenFor = name: "crychic" + lib.optionalString (name != "") "@${name}";
   conflictsFor =
-    ch:
-    lib.concatMapStringsSep ",\n    " (name: "\"${name}\"") (map tokenFor (lib.remove ch allChannels));
+    ch: lib.concatMapStringsSep ",\n    " (name: "\"${name}\"") (map tokenFor (lib.remove ch channels));
   directory =
     if channel == "canary" then
       "https://updates.crychic.moe/canary/${version}"

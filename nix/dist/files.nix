@@ -7,7 +7,20 @@
 let
   inherit (distribution.x86_64-linux) unwrapped;
   repositories = callPackage ./repositories.nix { inherit distribution; };
-  cask = callPackage ./homebrew.nix { inherit (distribution.aarch64-darwin) unwrapped dmg; };
+  # Most stable first: a release is also promoted to every channel after its own.
+  channels = [
+    ""
+    "beta"
+    "canary"
+  ];
+  targetChannels = lib.drop (lib.lists.findFirstIndex (
+    channel: channel == unwrapped.versionInfo.channel
+  ) null channels) channels;
+  cask = callPackage ./homebrew.nix {
+    inherit (distribution.aarch64-darwin) unwrapped dmg;
+    inherit channels targetChannels;
+  };
+  gentoo = callPackage ./gentoo.nix { inherit distribution channels targetChannels; };
   filesFor =
     target:
     let
@@ -67,33 +80,25 @@ let
   files =
     lib.concatMap filesFor (lib.attrValues distribution)
     ++ lib.optionals (unwrapped.versionInfo.channel == "") (
-      [
-        {
-          name = "crychic-bin-${unwrapped.version}.ebuild";
-          downloadTarget = "linux_any:ebuild";
-          path = "${../../assets/contrib/gentoo/crychic-bin.ebuild}";
-        }
-      ]
-      ++
-        map
-          (name: {
-            inherit name;
-            path = "${repositories}/${name}";
-          })
-          (
-            [
-              "crychic.json"
-              "crychic-${unwrapped.versionInfo.archVersion}-x86_64-1.txz"
-            ]
-            ++ map (arch: "crychic-${unwrapped.versionInfo.archVersion}_1.${arch}.xbps") [
-              "x86_64"
-              "aarch64"
-            ]
-          )
+      map
+        (name: {
+          inherit name;
+          path = "${repositories}/${name}";
+        })
+        (
+          [
+            "crychic.json"
+            "crychic-${unwrapped.versionInfo.archVersion}-x86_64-1.txz"
+          ]
+          ++ map (arch: "crychic-${unwrapped.versionInfo.archVersion}_1.${arch}.xbps") [
+            "x86_64"
+            "aarch64"
+          ]
+        )
     );
 in
 {
-  inherit cask repositories;
+  inherit cask gentoo repositories;
   entries = map (item: { inherit (item) name path; }) files;
   downloads = map (item: {
     file = item.name;

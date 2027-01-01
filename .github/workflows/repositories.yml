@@ -66,6 +66,13 @@ jobs:
           - publisher: homebrew-release
             packages: dist-darwin-*
             targets: crychic-dmg-aarch64-darwin
+            app_repository: homebrew-tap
+          - publisher: gentoo-release
+            packages: dist-linux-*
+            targets: >-
+              crychic-tarball-x86_64-linux
+              crychic-tarball-aarch64-linux
+            app_repository: gentoo-overlay
     # Every channel writes the same repository. A queued build must not be displaced.
     concurrency:
       group: ${{ matrix.publisher }}-repository
@@ -83,14 +90,14 @@ jobs:
       # Build before any credential is in the environment.
       - run: nix run --print-build-logs .#${{ matrix.publisher }} -- --print-path > publisher
       # Commits made with the app's token are the app's own.
-      - if: matrix.publisher == 'homebrew-release'
+      - if: matrix.app_repository
         uses: actions/create-github-app-token@v3
         id: app-token
         with:
           client-id: ${{ vars.APP_CLIENT_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
-          repositories: homebrew-tap
+          repositories: ${{ matrix.app_repository }}
           permission-contents: write
       # Each publisher gets only its own credentials.
       - name: Publish
@@ -98,13 +105,14 @@ jobs:
           TARGET_BRANCHES: ${{ inputs.targets }}
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           TAP: ${{ github.repository_owner }}/homebrew-tap
+          OVERLAY: ${{ github.repository_owner }}/gentoo-overlay
           FDROID_KEYSTORE: ${{ matrix.publisher == 'fdroid-release' && secrets.FDROID_KEYSTORE || '' }}
           FDROID_KEYSTORE_PASSWORD: ${{ matrix.publisher == 'fdroid-release' && secrets.FDROID_KEYSTORE_PASSWORD || '' }}
           GPG_PRIVATE_KEY: ${{ matrix.gpg && secrets.GPG_PRIVATE_KEY || '' }}
           GPG_PASSPHRASE: ${{ matrix.gpg && secrets.GPG_PASSPHRASE || '' }}
           XBPS_PRIVATE_KEY: ${{ matrix.publisher == 'native-release' && secrets.XBPS_PRIVATE_KEY || '' }}
-          AWS_ACCESS_KEY_ID: ${{ matrix.publisher != 'homebrew-release' && secrets.R2_ACCESS_KEY_ID || '' }}
-          AWS_SECRET_ACCESS_KEY: ${{ matrix.publisher != 'homebrew-release' && secrets.R2_SECRET_ACCESS_KEY || '' }}
+          AWS_ACCESS_KEY_ID: ${{ !matrix.app_repository && secrets.R2_ACCESS_KEY_ID || '' }}
+          AWS_SECRET_ACCESS_KEY: ${{ !matrix.app_repository && secrets.R2_SECRET_ACCESS_KEY || '' }}
           AWS_DEFAULT_REGION: auto
           AWS_MAX_ATTEMPTS: 10
           R2_ENDPOINT: ${{ vars.R2_ENDPOINT }}
