@@ -552,21 +552,18 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 		var primarySub core.Node
 		switch {
 		case d.CanonicalAlias != "":
-			primarySub = a.adwMatrixIDHandle(string(d.CanonicalAlias))
-			if !hasAliasList {
-				canonAlias := d.CanonicalAlias
-				canonStr := string(canonAlias)
-				shareName := d.Name
-				primarySub = core.View{
-					Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(2), MinWidth: core.Pt(0)},
-					Children: []core.Node{
-						primarySub,
-						a.shareQRButton(cx, func() *shareQR { return aliasShareQR(canonAlias, shareName, qrAvatar()) }),
-						a.adwCopyButton(cx, func() string { return locales.DetailsCopyAddress(cx) }, func() {
-							copyValue(locales.RoomCopiedAddress(cx), canonStr)
-						}),
-					},
-				}
+			canonAlias := d.CanonicalAlias
+			canonStr := string(canonAlias)
+			shareName := d.Name
+			primarySub = core.View{
+				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(2), MinWidth: core.Pt(0)},
+				Children: []core.Node{
+					a.adwMatrixIDHandle(canonStr),
+					a.shareQRButton(cx, func() *shareQR { return aliasShareQR(canonAlias, shareName, qrAvatar()) }),
+					a.adwCopyButton(cx, func() string { return locales.DetailsCopyAddress(cx) }, func() {
+						copyValue(locales.RoomCopiedAddress(cx), canonStr)
+					}),
+				},
 			}
 		case d.DMUserID != "":
 			primarySub = a.adwMatrixIDHandle(string(d.DMUserID))
