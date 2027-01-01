@@ -1036,3 +1036,21 @@ func TestSidebarRoomContextMenuSubmenus(t *testing.T) {
 	app.Find("label:Copy Room ID")
 	app.Find("label:Report Room")
 }
+
+func TestAndroidDirectMessagesHeaderActionsStayHorizontal(t *testing.T) {
+	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "zh-Hans", FontScale: 1}
+	a, app := newMobileFullScreenTestApp(t, env, 360, 740, func(s *state.Store) {
+		s.Rooms["!dm:example.org"] = &state.Room{ID: "!dm:example.org", Name: "Alice", DMUserID: "@alice:example.org"}
+	})
+	a.selectSpace(state.SpaceIDDMs)
+	app.Settle()
+
+	search := app.Find("id:sidebar-search").WindowFrame()
+	sort := app.Find("id:sidebar-view").WindowFrame()
+	if !near(search.Origin.Y, sort.Origin.Y) {
+		t.Fatalf("DM header actions wrapped vertically: search=%+v sort=%+v", search, sort)
+	}
+	if sort.Origin.X < search.Origin.X+search.Size.Width {
+		t.Fatalf("DM header actions overlap horizontally: search=%+v sort=%+v", search, sort)
+	}
+}
