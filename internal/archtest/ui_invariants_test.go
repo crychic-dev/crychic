@@ -10,6 +10,7 @@ import (
 	"go/token"
 	"io/fs"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -356,6 +357,28 @@ func TestUIPrimitivesStayDomainFree(t *testing.T) {
 				if path == banned || strings.HasPrefix(path, banned+"/") {
 					t.Errorf("UI primitive %s must not import domain package %q", name, path)
 				}
+			}
+		}
+	}
+}
+
+// TestUIFeaturesStayIndependent lets a feature package below internal/ui use
+// only the shared UI packages, so changing one feature never reaches another.
+func TestUIFeaturesStayIndependent(t *testing.T) {
+	shared := []string{mod + "ui/format", mod + "ui/kit"}
+	_, files := parseProductionUIFiles(t)
+	for _, pf := range files {
+		dir, _, ok := strings.Cut(pf.name, "/")
+		if !ok {
+			continue
+		}
+		for _, imp := range pf.file.Imports {
+			path, err := strconv.Unquote(imp.Path.Value)
+			if err != nil || path != mod+"ui" && !strings.HasPrefix(path, mod+"ui/") {
+				continue
+			}
+			if !slices.Contains(shared, path) || slices.Contains(shared, mod+"ui/"+dir) {
+				t.Errorf("%s must not import %s", pf.name, path)
 			}
 		}
 	}

@@ -724,9 +724,7 @@ func (s *settingsState) contentHeader(cx *core.Scope, compact bool) core.Node {
 			},
 			s.refreshControl(func() bool { return s.activeSection() == "account" && !s.showSettingsSubpage() }, s.accountLoading, locales.SettingsAccountRefresh, s.refreshAccountTab),
 			s.refreshControl(s.showDevices, s.app.ownDevices.loading.Get, locales.SettingsDevicesRefresh, s.refreshDevices),
-			s.refreshControl(s.showServer, s.serverView.loading.Get, locales.SettingsServerRefresh, func() {
-				s.app.refreshServerInfo(s.cx, s.serverView)
-			}),
+			s.refreshControl(s.showServer, s.serverView.Loading, locales.SettingsServerRefresh, s.serverView.Refresh),
 			s.refreshControl(s.showLocalSecuritySubpage, s.localSecurity.loading.Get, locales.SettingsSecurityRefresh, s.refreshLocalSecurity),
 			core.Show{
 				When: func() bool { return s.activeSection() == "development" },

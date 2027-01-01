@@ -12,6 +12,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/serverinfo"
 )
 
 // openSettings opens the settings dialog on the default overview (or General
@@ -66,7 +67,7 @@ type settingsState struct {
 	fonts               *fontPickerState
 	savingBlockInvites  *core.Signal[bool]
 	pendingBlockInvites *core.Signal[*bool]
-	serverView          *serverInfoView
+	serverView          *serverinfo.View
 	localSecurity       *localSecurityView
 	stickersTab         *core.Signal[string]
 	stickersQuery       *core.Signal[string]
@@ -89,7 +90,7 @@ func newSettingsState(cx *core.Scope, a *App) *settingsState {
 		fonts:                  newFontPickerState(cx),
 		savingBlockInvites:     core.NewSignal(cx, false),
 		pendingBlockInvites:    core.NewSignal[*bool](cx, nil),
-		serverView:             newServerInfoView(cx),
+		serverView:             a.newServerInfoView(cx),
 		localSecurity:          newLocalSecurityView(cx),
 		stickersTab:            core.NewSignal(cx, "subscribed"),
 		stickersQuery:          core.NewSignal(cx, ""),
@@ -227,7 +228,7 @@ func (s *settingsState) subpageContent(cx *core.Scope, key string) core.Node {
 	case "devices":
 		return scroll(s.devicesPage(cx))
 	case "server":
-		return scroll(s.app.serverInfoPage(cx, s.serverView))
+		return scroll(s.serverView.Page(cx))
 	case subpagePackPreview:
 		return s.packPreviewPage(cx)
 	case "licenses":

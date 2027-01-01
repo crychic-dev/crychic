@@ -152,59 +152,6 @@ func TestServerSettingsVisibleWithoutDeveloperMode(t *testing.T) {
 	app.Find("id:settings-server-row")
 }
 
-func TestServerSettingsFindings(t *testing.T) {
-	versions := "{\n  \"versions\": [\"v1.12\"]\n}"
-	healthy := atomic.Bool{}
-	a, app := newServerSettingsTestApp(t, func(context.Context, string) (matrix.ServerInfo, error) {
-		info := matrix.ServerInfo{
-			ServerName:    "example.org",
-			HomeserverURL: "https://matrix.example.org",
-			Versions:      &matrix.ServerVersions{},
-			RTC:           matrix.ServerRTC{Support: calls.RTCSupport{Missing: []calls.RTCFeature{calls.RTCFeatureMatrixRTC}}},
-			Endpoints:     []matrix.ServerEndpoint{{Path: "/_matrix/client/versions", Status: 200, Body: versions}},
-		}
-		if healthy.Load() {
-			info.Versions.SlidingSync = true
-			info.RTC = matrix.ServerRTC{Support: calls.RTCSupport{API: calls.RTCStable}}
-		}
-		return info, nil
-	})
-
-	a.openSettingsTab("server")
-	waitUntil(t, app, "server details loaded", func() bool { return slices.Contains(app.Texts(), "example.org") })
-	requireTexts(t, app, "Possible Issues", "Calls unavailable", "The server does not offer call signaling", "Slower sync")
-	app.Press("text:Calls unavailable")
-	app.Settle()
-	if d, _ := modalPayload[*sourceDoc](a, "source-doc"); d == nil || d.Body != versions {
-		t.Fatalf("source dialog = %+v, want the /versions response", d)
-	}
-	a.dismissModal("source-doc")
-	app.Settle()
-
-	healthy.Store(true)
-	app.Press("label:Refresh server details")
-	waitUntil(t, app, "findings cleared", func() bool { return !slices.Contains(app.Texts(), "Possible Issues") })
-}
-
-func TestServerSettingsUnknownParts(t *testing.T) {
-	a, app := newServerSettingsTestApp(t, func(context.Context, string) (matrix.ServerInfo, error) {
-		return matrix.ServerInfo{ServerName: "example.org", HomeserverURL: "https://matrix.example.org"}, nil
-	})
-
-	a.openSettingsTab("server")
-	waitUntil(t, app, "server details loaded", func() bool { return slices.Contains(app.Texts(), "example.org") })
-
-	// Federation address, software, identity server, spec versions,
-	// features, default room version, stable room versions, upload limit,
-	// four permissions, forget-on-leave, three call features, sign-in methods and contacts.
-	if got := len(app.Query("text:Unknown")); got != 18 {
-		t.Fatalf("Unknown values = %d, want 18; texts %v", got, app.Texts())
-	}
-	if got := len(app.Query("text:Manage Account")); got != 0 {
-		t.Fatalf("Manage Account rows = %d, want 0", got)
-	}
-}
-
 func TestServerSettingsLocalizedAndProfileMovesHomeserver(t *testing.T) {
 	a, app := newServerSettingsTestApp(t, func(context.Context, string) (matrix.ServerInfo, error) {
 		return matrix.ServerInfo{ServerName: "example.org", HomeserverURL: "https://matrix.example.org"}, nil

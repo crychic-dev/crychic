@@ -4,15 +4,57 @@
 package ui
 
 import (
+	"context"
+
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	nsui "github.com/nsgo-dev/nsgo/ui"
+	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-
+	"crychic/internal/matrix"
+	"crychic/internal/matrix/conn"
+	"crychic/internal/matrix/mxerr"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/serverinfo"
 )
+
+func (a *App) newServerInfoView(cx *core.Scope) *serverinfo.View {
+	return serverinfo.New(cx, serverinfo.Host{
+		Fetcher: a.serverInfoFetcher,
+		ConnectionStatus: func(homeserverURL string) conn.HomeserverTLSStatus {
+			a.observeService()
+			return a.matrix.Conn().HomeserverConnectionStatus(homeserverURL)
+		},
+		ErrorText:  func(err error) string { return a.inlineMatrixError(locales.For(cx), err) },
+		Toast:      a.showToast,
+		OpenSource: a.openSource,
+		UserPill: func(cx *core.Scope, user id.UserID) core.Node {
+			return a.adwUserPill(cx, adwUserPillOptions{
+				UserID: func() id.UserID { return user },
+				RoomID: func() id.RoomID { return "" },
+				TestID: "server-contact-pill",
+			})
+		},
+	})
+}
+
+func (a *App) serverInfoFetcher() serverinfo.FetchFunc {
+	if a.fetchServerInfoFn != nil {
+		return a.fetchServerInfoFn
+	}
+	svc := a.matrix
+	return func(ctx context.Context, serverName string) (matrix.ServerInfo, error) {
+		if svc == nil {
+			return matrix.ServerInfo{}, mxerr.ErrClientUnavailable
+		}
+		if serverName == "" {
+			return svc.FetchServerInfo(ctx)
+		}
+		return svc.FetchRemoteServerInfo(ctx, serverName)
+	}
+}
 
 // serverRow names the server of a user or room and opens its details.
 func (a *App) serverRow(cx *core.Scope, serverName string) core.Node {
@@ -44,13 +86,13 @@ func (a *App) openServerDetails(serverName string) {
 		return
 	}
 	presentPopup(a, "server-details", serverName, func(cx *core.Scope, target func() string, _ func()) adwPopupSpec {
-		v := newServerInfoView(cx)
+		v := a.newServerInfoView(cx)
 		cx.Effect(func() {
 			name := target()
 			cx.Untrack(func() {
-				v.reset(name)
+				v.Reset(name)
 				if name != "" {
-					a.refreshServerInfo(cx, v)
+					v.Refresh()
 				}
 			})
 		})
@@ -61,7 +103,7 @@ func (a *App) openServerDetails(serverName string) {
 			MobileFullScreen: true,
 			HeaderExtra: []core.Node{
 				core.Show{
-					When: v.loading.Get,
+					When: v.Loading,
 					Then: func(cx *core.Scope) core.Node {
 						return core.View{
 							Style: core.Style{
@@ -80,16 +122,14 @@ func (a *App) openServerDetails(serverName string) {
 						}
 					},
 					Else: func(cx *core.Scope) core.Node {
-						return kit.IconButton(cx, lucide.RefreshCw, func() string { return locales.SettingsServerRefresh(cx) }, nil, func() {
-							a.refreshServerInfo(cx, v)
-						})
+						return kit.IconButton(cx, lucide.RefreshCw, func() string { return locales.SettingsServerRefresh(cx) }, nil, v.Refresh)
 					},
 				},
 			},
 			Body: []core.Node{
 				core.Scroll{
 					Style:    core.Style{FlexGrow: 1, MinHeight: core.Pt(0)},
-					Children: []core.Node{a.serverInfoPage(cx, v)},
+					Children: []core.Node{v.Page(cx)},
 				},
 			},
 		}

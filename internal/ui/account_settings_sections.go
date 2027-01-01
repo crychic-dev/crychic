@@ -59,7 +59,7 @@ func (s *settingsState) installSectionEffects() {
 
 	s.cx.Effect(func() {
 		if s.app.settingsOpen.Get() && s.showServer() {
-			s.app.refreshServerInfo(s.cx, s.serverView)
+			s.serverView.Refresh()
 		}
 	})
 
