@@ -113,6 +113,7 @@ func (v *chatView) focusAsync(cx *core.Scope, gen uint64, rid id.RoomID, focus c
 	}
 	v.cancelJumpLocked()
 	v.pendingFocus = focus
+	v.pendingRestore = false
 	seq := v.jumpSeq
 	v.mu.Unlock()
 	if focus.kind != focusSavedAnchor {
@@ -121,7 +122,9 @@ func (v *chatView) focusAsync(cx *core.Scope, gen uint64, rid id.RoomID, focus c
 	v.loadJump(postCx, seq, jumpSourceNone, func(ctx context.Context) func() {
 		resolved, found := loader(ctx, rid, focus.target)
 		return func() {
-			// A store notification can install the focused model before this Post.
+			// Whichever arrives first, the notification or this callback, consumes
+			// the target through ApplyModel using the pane's current Store snapshot.
+			v.SyncFromStore(postCx)
 			v.mu.Lock()
 			if v.roomGen != gen || v.pendingFocus != focus {
 				v.mu.Unlock()
@@ -134,17 +137,20 @@ func (v *chatView) focusAsync(cx *core.Scope, gen uint64, rid id.RoomID, focus c
 			}
 			v.mu.Unlock()
 			switch {
-			case focus.kind == focusSavedAnchor:
-				v.finishAnchorRestore(postCx, gen, rid, found)
 			case model == nil:
 				return
+			case focus.kind == focusSavedAnchor:
+				var read chatReadState
+				v.host.chatStore().WithRLock(func(st *state.Store) { read = v.readStateLocked(st, rid) })
+				read.pos.ScrollAnchorID = resolved
+				v.restoreTimeline(postCx, gen, rid, model, read, true)
 			case found:
 				v.landAtMarker(model, focus, resolved)
 			default:
 				if focus.kind == focusFirstUnread {
 					v.landAtUnread(model, 0, false)
 				} else {
-					v.ScrollToIndexAt(0, 0, 0, false, false)
+					v.installModelWith(model, chatInstallOpts{initialPin: &chatPinTarget{rowIndex: 0}})
 				}
 				if v.host != nil {
 					v.host.showToast(locales.ChatUnreadLoadFailed(postCx))
@@ -153,25 +159,6 @@ func (v *chatView) focusAsync(cx *core.Scope, gen uint64, rid id.RoomID, focus c
 		}
 	})
 	return true
-}
-
-func (v *chatView) finishAnchorRestore(cx *core.Scope, gen uint64, rid id.RoomID, found bool) {
-	v.mu.Lock()
-	waiting := v.roomGen == gen && !v.restored && v.motion == 0
-	v.mu.Unlock()
-	if !waiting || v.host == nil || v.host.chatStore() == nil {
-		return
-	}
-	var read chatReadState
-	var src chatTimelineSource
-	v.host.chatStore().WithRLock(func(st *state.Store) {
-		read = v.readStateLocked(st, rid)
-		src = liveSourceLocked(st, rid)
-	})
-	if !found {
-		read.pos.ScrollAnchorID = ""
-	}
-	v.restoreTimeline(cx, gen, rid, v.buildModel(src), read, true)
 }
 
 func (v *chatView) landAtMarker(model *chatTimelineModel, focus chatFocusTarget, resolved id.EventID) {
@@ -183,12 +170,7 @@ func (v *chatView) landAtMarker(model *chatTimelineModel, focus chatFocusTarget,
 	v.installModelWith(model, chatInstallOpts{initialPin: dividerPinTarget(model, resolved)})
 }
 
-func (v *chatView) applyFocusedModel(model *chatTimelineModel, focus chatFocusTarget, switched, sameRoom bool) {
-	if !switched {
-		v.installModel(model, false)
-		return
-	}
-	target := model.Source.FocusTargetID
+func (v *chatView) applyFocusTarget(model *chatTimelineModel, focus chatFocusTarget, target id.EventID, sameRoom bool) {
 	if focus.kind == focusReadMarker || focus.kind == focusFirstUnread {
 		v.cancelJumpSlide()
 		v.landAtMarker(model, focus, target)
@@ -295,6 +277,8 @@ func (v *chatView) executeScroll(cmd chatScrollCommand) bool {
 		v.mu.Unlock()
 		return false
 	}
+	interrupted := cmd.pin == nil && v.pendingFocus.kind != focusNone && v.focusedSession == 0
+	rid := v.roomID
 	v.restored = true
 	var ghost chatGhostSnapshot
 	var target core.Points
@@ -327,6 +311,9 @@ func (v *chatView) executeScroll(cmd chatScrollCommand) bool {
 	}
 	v.mu.Unlock()
 
+	if interrupted {
+		v.cancelStoreFocus(rid)
+	}
 	if cmd.pin == nil {
 		v.syncJumpLoading()
 	}
@@ -488,6 +475,13 @@ func (v *chatView) returnToLive(cx *core.Scope, rid id.RoomID, anchor *chatLiveA
 		v.markRoomReadUpTo(rid, latest, true)
 	}
 	return true
+}
+
+// The worker can already have installed a context whose notification is
+// still queued. Discard it before exposing the live rows the user scrolled.
+func (v *chatView) cancelStoreFocus(rid id.RoomID) {
+	v.clearFocusedTimeline(rid)
+	v.publishSignals()
 }
 
 func (v *chatView) clearFocusedTimeline(roomID id.RoomID) bool {

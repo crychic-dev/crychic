@@ -694,20 +694,37 @@ func (v *chatView) ApplyModel(cx *core.Scope, model *chatTimelineModel) {
 		v.installModel(model, false)
 		return
 	}
-	if session != 0 {
-		switched := v.focusedSession != session
+	focus := v.pendingFocus
+	if session != 0 || focus.kind != focusNone {
+		target := model.Source.FocusTargetID
+		if session == 0 {
+			// Backfill can reach the requested event before /context returns.
+			// Keep partial pages hidden until the target is available.
+			target = focus.target
+			if model.IndexByEventID(target) < 0 {
+				v.mu.Unlock()
+				v.installModel(model, false)
+				return
+			}
+			if model.LatestReal != nil {
+				v.lastSeenTailID = model.LatestReal.EventID
+			}
+		} else if v.focusedSession == session {
+			v.mu.Unlock()
+			v.installModel(model, false)
+			return
+		}
+		if focus.kind != focusNone {
+			v.cancelJumpLocked()
+		}
 		v.focusedSession = session
 		v.restored, v.pendingRestore = true, false
-		var focus chatFocusTarget
-		if switched {
-			v.mode = chatModeFreeScroll
-			focus, v.pendingFocus = v.pendingFocus, chatFocusTarget{}
-		}
+		v.mode = chatModeFreeScroll
 		v.mu.Unlock()
 		if resetRoom {
 			v.clearHeadBodyY()
 		}
-		v.applyFocusedModel(model, focus, switched, sameRoom)
+		v.applyFocusTarget(model, focus, target, sameRoom)
 		return
 	}
 	if v.focusedSession != 0 {
@@ -1020,6 +1037,12 @@ func (v *chatView) setMotion(kind chatMotionMask, active bool) {
 		v.mu.Unlock()
 		return
 	}
+	interrupted := active && v.pendingFocus.kind != focusNone && v.focusedSession == 0
+	if interrupted {
+		v.cancelJumpLocked()
+		v.restored, v.pendingRestore = true, false
+		v.mode = chatModeFreeScroll
+	}
 	switch {
 	case active:
 		if v.mode == chatModeUnreadDivider {
@@ -1034,6 +1057,9 @@ func (v *chatView) setMotion(kind chatMotionMask, active bool) {
 	v.motionSeq++
 	seq, held, cx, rid := v.motionSeq, v.motion != 0, v.bindCx, v.roomID
 	v.mu.Unlock()
+	if interrupted {
+		v.cancelStoreFocus(rid)
+	}
 	if active && kind == motionDragging {
 		v.cancelJumpSlide()
 	}

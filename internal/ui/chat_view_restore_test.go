@@ -39,6 +39,14 @@ func testChatRestoreHistory(t *testing.T, focused, anchor bool, order string) {
 	a, st, rid, t0 := newMarkerOutsideWindowApp(t)
 	v := a.chatView
 	const target = id.EventID("$f9")
+	if !anchor {
+		a.paneID = "split"
+		st.WithLock(func(s *state.Store) {
+			s.SetFocusedTimelineLocked(rid, matrix.MainPaneID, &state.FocusedTimeline{
+				TargetEventID: "$other5", Messages: unreadTestMessages(rid, "other", t0, 0, 30),
+			})
+		})
+	}
 	if anchor {
 		st.WithLock(func(s *state.Store) {
 			pos := s.ReadPositions[rid]
@@ -46,39 +54,21 @@ func testChatRestoreHistory(t *testing.T, focused, anchor bool, order string) {
 			s.ReadPositions[rid] = pos
 		})
 	}
-	// Drive Store notifications manually so they cannot race the UI Post.
-	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-		a.selectedRoom = core.NewSignal(cx, rid)
-		a.highlightedEvent = core.NewSignal[id.EventID](cx, "")
-		v.BindSignals(cx)
-		v.OnLayout(cx, core.Bounds{Size: core.Size{Width: 800, Height: 600}})
-		return core.View{}
+	app := startPendingRestore(t, a, rid)
+	st.WithLock(func(s *state.Store) {
+		partial := unreadTestMessages(rid, "p", t0.Add(time.Hour), 0, 20)
+		s.Timelines[rid] = append(partial, s.Timelines[rid]...)
+		s.TimelineRev[rid]++
 	})
-	loaded := make(chan context.Context, 1)
-	v.focusReadMarkerFn = func(ctx context.Context, room id.RoomID, marker id.EventID) (id.EventID, bool) {
-		loaded <- ctx
-		return marker, true
-	}
 	v.SyncFromStore(nil)
-	if v.IsRestoredSig() || v.pendingFocus.target != target {
-		t.Fatalf("exposed the 30-message tail or lost the target: restored=%v focus=%+v", v.IsRestoredSig(), v.pendingFocus)
-	}
-	// loadJump cancels its context after queueing the callback.
-	select {
-	case ctx := <-loaded:
-		select {
-		case <-ctx.Done():
-		case <-time.After(uiWaitLimit):
-			t.Fatal("focus callback not queued")
-		}
-	case <-time.After(uiWaitLimit):
-		t.Fatal("focus loader not called")
+	if v.IsRestoredSig() || v.model.IndexByEventID("$p0") < 0 {
+		t.Fatal("partial backfill must update the hidden timeline without landing")
 	}
 	var session uint64
 	st.WithLock(func(s *state.Store) {
 		older := unreadTestMessages(rid, "f", t0, 0, 40)
 		if focused {
-			session = s.SetFocusedTimelineLocked(rid, matrix.MainPaneID, &state.FocusedTimeline{
+			session = s.SetFocusedTimelineLocked(rid, a.paneID, &state.FocusedTimeline{
 				TargetEventID: target, Messages: older, HistoryEnd: state.HistoryMore,
 			})
 		} else {
@@ -115,4 +105,74 @@ func testChatRestoreHistory(t *testing.T, focused, anchor bool, order string) {
 	checkLanding()
 	v.SyncFromStore(nil)
 	checkLanding()
+	st.WithRLock(func(s *state.Store) {
+		if pos := s.ReadPositions[rid]; pos.EventID != target {
+			t.Fatalf("restore advanced the read marker to %q", pos.EventID)
+		}
+	})
+}
+
+func startPendingRestore(t *testing.T, a *App, rid id.RoomID) *nsgotest.App {
+	t.Helper()
+	v := a.chatView
+	// Drive Store notifications manually so they cannot race the UI Post.
+	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
+		a.selectedRoom = core.NewSignal(cx, rid)
+		a.highlightedEvent = core.NewSignal[id.EventID](cx, "")
+		v.BindSignals(cx)
+		v.OnLayout(cx, core.Bounds{Size: core.Size{Width: 800, Height: 600}})
+		return core.View{}
+	})
+	loaded := make(chan context.Context, 1)
+	v.focusReadMarkerFn = func(ctx context.Context, room id.RoomID, marker id.EventID) (id.EventID, bool) {
+		loaded <- ctx
+		return marker, true
+	}
+	v.SyncFromStore(nil)
+	if v.IsRestoredSig() || v.pendingFocus.target != "$f9" {
+		t.Fatalf("exposed the 30-message tail or lost the target: restored=%v focus=%+v", v.IsRestoredSig(), v.pendingFocus)
+	}
+	// loadJump cancels its context after queueing the callback.
+	select {
+	case ctx := <-loaded:
+		select {
+		case <-ctx.Done():
+		case <-time.After(uiWaitLimit):
+			t.Fatal("focus callback not queued")
+		}
+	case <-time.After(uiWaitLimit):
+		t.Fatal("focus loader not called")
+	}
+	return app
+}
+
+func TestChatRestoreInterruptedBeforeNotification(t *testing.T) {
+	for _, action := range []string{"drag", "page", "switch"} {
+		t.Run(action, func(t *testing.T) {
+			a, st, rid, t0 := newMarkerOutsideWindowApp(t)
+			v := a.chatView
+			app := startPendingRestore(t, a, rid)
+			st.WithLock(func(s *state.Store) {
+				s.SetFocusedTimelineLocked(rid, matrix.MainPaneID, &state.FocusedTimeline{
+					TargetEventID: "$f9", Messages: unreadTestMessages(rid, "f", t0, 0, 40),
+				})
+			})
+			switch action {
+			case "drag":
+				v.OnDragStart(rid)
+				v.OnDragEnd(rid, core.ScrollEvent{})
+			case "page":
+				v.PageScroll(nil, -1)
+			case "switch":
+				rid = "!other:example.org"
+				a.selectedRoom.Set(rid)
+				v.ResetForRoom(rid)
+			}
+			app.Advance(0)
+			v.SyncFromStore(nil)
+			if v.roomID != rid || !v.IsRestoredSig() || v.IsFocused() || v.lastPin != nil || a.highlightedEvent.GetUntracked() != "" {
+				t.Fatalf("late restore after %s: room=%s restored=%v focused=%v pin=%+v", action, v.roomID, v.IsRestoredSig(), v.IsFocused(), v.lastPin)
+			}
+		})
+	}
 }

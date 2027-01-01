@@ -206,7 +206,7 @@ func (v *chatView) restoreTimeline(cx *core.Scope, gen uint64, rid id.RoomID, mo
 
 func (v *chatView) commitRestore(gen uint64, rid id.RoomID, model *chatTimelineModel, plan chatRestorePlan, unread int) {
 	v.mu.Lock()
-	if v.roomGen != gen || v.restored || v.motion != 0 || v.pendingFocus.kind == focusReadMarker {
+	if v.roomGen != gen || v.restored || v.motion != 0 {
 		v.mu.Unlock()
 		return
 	}
