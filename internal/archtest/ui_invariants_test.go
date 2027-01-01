@@ -8,7 +8,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"os"
+	"io/fs"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -21,26 +21,39 @@ type parsedUIFile struct {
 	file *ast.File
 }
 
+// parseProductionUIFiles parses internal/ui and its subpackages. Files are
+// named by their slash-separated path below internal/ui.
 func parseProductionUIFiles(t *testing.T) (*token.FileSet, []parsedUIFile) {
 	t.Helper()
 	uiDir := filepath.Join("..", "ui")
-	entries, err := os.ReadDir(uiDir)
-	if err != nil {
-		t.Fatalf("read %s: %v", uiDir, err)
-	}
 	fset := token.NewFileSet()
 	var files []parsedUIFile
-	for _, entry := range entries {
-		name := entry.Name()
-		if entry.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
-			continue
+	err := filepath.WalkDir(uiDir, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
 		}
-		path := filepath.Join(uiDir, name)
+		if entry.IsDir() {
+			if entry.Name() == "testdata" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
 		f, err := parser.ParseFile(fset, path, nil, 0)
 		if err != nil {
-			t.Fatalf("parse %s: %v", path, err)
+			return err
 		}
-		files = append(files, parsedUIFile{name: name, file: f})
+		name, err := filepath.Rel(uiDir, path)
+		if err != nil {
+			return err
+		}
+		files = append(files, parsedUIFile{name: filepath.ToSlash(name), file: f})
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("parse %s: %v", uiDir, err)
 	}
 	if len(files) == 0 {
 		t.Fatal("no production Go files found in internal/ui")

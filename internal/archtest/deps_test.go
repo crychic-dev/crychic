@@ -56,8 +56,9 @@ var mediaCodecImports = []string{
 	"golang.org/x/image/webp",
 }
 
-// forbiddenDirect lists exact packages or prefixes (ending in "/") that a
-// package's production and test code must never import directly.
+// forbiddenDirect lists exact packages or prefixes (ending in "/") that the
+// production and test code of a package and its subpackages must never import
+// directly.
 var forbiddenDirect = map[string][]string{
 	"matrix": {
 		"github.com/nsgo-dev/nsgo/base/richeditor",
@@ -165,20 +166,20 @@ func TestDirectImportBoundaries(t *testing.T) {
 		t.Skip("go tool not found")
 	}
 	tags := buildTags()
-	const tmpl = "{{range .Imports}}{{.}}\n{{end}}{{range .TestImports}}{{.}}\n{{end}}{{range .XTestImports}}{{.}}\n{{end}}"
+	const tmpl = "{{$p := .ImportPath}}{{range .Imports}}{{$p}} {{.}}\n{{end}}{{range .TestImports}}{{$p}} {{.}}\n{{end}}{{range .XTestImports}}{{$p}} {{.}}\n{{end}}"
 	for pkg, banned := range forbiddenDirect {
-		out, err := exec.Command(goBin, "list", "-tags", tags, "-f", tmpl, mod+pkg).Output()
+		out, err := exec.Command(goBin, "list", "-tags", tags, "-f", tmpl, mod+pkg+"/...").Output()
 		if err != nil {
 			t.Fatalf("go list %s: %v", pkg, err)
 		}
 		for _, line := range strings.Split(string(out), "\n") {
-			imp := strings.TrimSpace(line)
-			if imp == "" {
+			importer, imp, ok := strings.Cut(strings.TrimSpace(line), " ")
+			if !ok {
 				continue
 			}
 			for _, rule := range banned {
 				if strings.HasSuffix(rule, "/") && strings.HasPrefix(imp, rule) || imp == rule {
-					t.Errorf("%s directly imports forbidden package %s", pkg, imp)
+					t.Errorf("%s directly imports forbidden package %s", importer, imp)
 				}
 			}
 		}
