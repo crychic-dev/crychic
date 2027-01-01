@@ -23,7 +23,8 @@ import (
 
 func (a *App) messageRowContextMenu(
 	cx *core.Scope, row *messageRowContent, trigger core.Node,
-	selectedText *core.LinkedSignal[string], contextMenuOpen *core.Signal[bool], opener *messageMenuOpener,
+	selectedText *core.LinkedSignal[string], selectionBounds *core.LinkedSignal[core.Bounds],
+	selectionTranslation *core.Signal[*selectedTextTranslation], contextMenuOpen *core.Signal[bool], opener *messageMenuOpener,
 ) core.Node {
 	msgAt := row.message
 	stickerDetailsSig := core.NewSignal[*matrix.ReactionDetails](cx, nil)
@@ -54,6 +55,8 @@ func (a *App) messageRowContextMenu(
 	// text selection before OnSelect, so snapshot both when the menu opens.
 	menuLink := core.NewSignal(cx, "")
 	menuSelection := core.NewSignal(cx, "")
+	// shortcut: selected-text popups keep the bounds captured at menu open and do not follow scrolling.
+	menuSelectionBounds := core.NewSignal(cx, core.Bounds{})
 
 	return a.adwUnifiedMessageContextMenu(
 		cx,
@@ -62,6 +65,7 @@ func (a *App) messageRowContextMenu(
 			contextMenuOpen.Set(open)
 			if open {
 				menuSelection.Set(selectedText.Get())
+				menuSelectionBounds.Set(selectionBounds.Get())
 				menuLink.Set(row.hoveredLink.Get())
 				refreshStickerDetails()
 			}
@@ -76,6 +80,9 @@ func (a *App) messageRowContextMenu(
 					return sel
 				}
 				return selectedText.Get()
+			},
+			OnTranslateSelected: func(menuCx *core.Scope, text string) {
+				a.translateSelectedText(cx, msgAt(), text, menuSelectionBounds.Get(), selectionTranslation)
 			},
 			HoveredLink:       menuLink.Get,
 			ActiveReplacement: row.activeReplacement,
@@ -279,6 +286,86 @@ func (a *App) messageSelectionIndicator(row *messageRowContent) core.Node {
 						CornerRadius: a.uiPt(999),
 						Background:   a.roles().Accent,
 					}
+				},
+			}
+		},
+	}
+}
+
+func (a *App) messageSelectedTranslationPopup(cx *core.Scope, signal *core.Signal[*selectedTextTranslation]) core.Node {
+	return core.Show{
+		When: func() bool { return signal.Get() != nil },
+		Then: func(overlayCx *core.Scope) core.Node {
+			return core.Overlay{
+				TestID: "selected-text-translation",
+				AnchorBounds: func() core.Bounds {
+					if st := signal.Get(); st != nil {
+						return st.Bounds
+					}
+					return core.Bounds{}
+				},
+				Placement: core.PlaceBottom,
+				Align:     core.AlignStart,
+				Offset:    uiPt(overlayCx, 8),
+				Margin:    uiPt(overlayCx, 8),
+				OnPressOutside: func(core.Point) {
+					dismissSelectedTextTranslation(signal)
+				},
+				OnCancel: func() {
+					dismissSelectedTextTranslation(signal)
+				},
+				StyleFunc: func() core.Style {
+					p := a.roles()
+					return core.Style{
+						Direction:    core.Column,
+						Gap:          uiPt(overlayCx, 6),
+						Padding:      edgesXY(uiPt(overlayCx, 12), uiPt(overlayCx, 10)),
+						MinWidth:     core.Pt(uiPt(overlayCx, 120)),
+						MaxWidth:     core.Pt(uiPt(overlayCx, 360)),
+						CornerRadius: uiPt(overlayCx, 10),
+						Background:   p.Popover,
+						BorderWidth:  1,
+						BorderColor:  p.Border,
+						Shadows:      []core.BoxShadow{{Offset: core.Point{Y: uiPt(overlayCx, 4)}, Blur: uiPt(overlayCx, 14), Color: p.Shadow}},
+					}
+				},
+				Children: []core.Node{
+					core.Show{
+						When: func() bool {
+							st := signal.Get()
+							return st != nil && st.Loading
+						},
+						Then: func(cx *core.Scope) core.Node {
+							return core.View{
+								Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: uiPt(cx, 8)},
+								Children: []core.Node{
+									nsui.Spinner{Size: uiPt(cx, 14), LineWidth: uiPt(cx, 1.8), Tint: func() core.Color { return a.roles().TextMuted }},
+									core.Text{Content: locales.TranslationLoading(cx), Style: core.Style{FontSize: uiPt(cx, 13), Color: theme.ColorTextMuted}},
+								},
+							}
+						},
+						Else: func(cx *core.Scope) core.Node {
+							return core.Scroll{
+								Style: core.Style{MaxHeight: core.Pt(uiPt(cx, 220))},
+								Children: []core.Node{
+									core.Text{
+										ContentFunc: func() string {
+											if st := signal.Get(); st != nil {
+												return st.Result
+											}
+											return ""
+										},
+										Selectable: core.SelectableOn,
+										Style: core.Style{
+											FontSize:       uiPt(cx, 13.5),
+											Color:          theme.ColorText,
+											SelectionColor: a.roles().Selection,
+										},
+									},
+								},
+							}
+						},
+					},
 				},
 			}
 		},

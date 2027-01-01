@@ -2484,8 +2484,10 @@ msgJumpToMessage: Jump to Message
 msgMenuMore: More
 msgMenuStickerPack: Sticker Pack
 msgReply: Reply
+msgQuoteReply: Quote & Reply
 msgEdit: Edit
 msgCopyText: Copy Text
+msgCopySelectedText: Copy Selected Text
 msgCopied: Copied
 msgCopiedMessage: Copied message
 msgCopyMessageLink: Copy Message Link
@@ -2545,6 +2547,7 @@ threadBack: Back to chat
 threadOpen: Open thread
 threadReplyPlaceholder: Reply in thread
 msgReplyInThread: Reply in Thread
+msgQuoteReplyInThread: Quote & Reply in Thread
 msgForward: Forward
 threadsTitle: Threads
 threadsFilterAll: All
@@ -3095,6 +3098,7 @@ stickerIncomingPreview: "Incoming: {name}"
 translationTitle: "Translation"
 translationStatusOff: "Off"
 translationTranslate: "Translate"
+translationTranslateSelected: "Translate Selected Text"
 translationHide: "Hide translation"
 translationShowOriginal: "Show original"
 translationShowTranslation: "Show translation"

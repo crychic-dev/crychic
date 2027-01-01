@@ -2213,8 +2213,10 @@ msgJumpToMessage: 跳转到消息
 msgMenuMore: 更多
 msgMenuStickerPack: 贴纸包
 msgReply: 回复
+msgQuoteReply: 引用并回复
 msgEdit: 编辑
 msgCopyText: 复制文本
+msgCopySelectedText: 复制所选文本
 msgCopied: 已复制
 msgCopiedMessage: 已复制消息
 msgCopyMessageLink: 复制消息链接
@@ -2268,6 +2270,7 @@ threadBack: 返回聊天
 threadOpen: 打开话题
 threadReplyPlaceholder: 在话题中回复
 msgReplyInThread: 在话题中回复
+msgQuoteReplyInThread: 在话题中引用回复
 msgForward: 转发
 threadsTitle: 话题
 threadsFilterAll: 全部
@@ -2774,6 +2777,7 @@ stickerIncomingPreview: "新图：{name}"
 translationTitle: "翻译"
 translationStatusOff: "已关闭"
 translationTranslate: "翻译"
+translationTranslateSelected: "翻译所选文本"
 translationHide: "收起译文"
 translationShowOriginal: "显示原文"
 translationShowTranslation: "显示译文"

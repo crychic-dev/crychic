@@ -256,9 +256,13 @@ func (a *App) interactiveMessageRow(cx *core.Scope, row *messageRowContent) core
 		return ""
 	})
 	selectionBounds := core.NewLinkedSignal(cx, func() core.Bounds { _ = snapAt().Key; return core.Bounds{} })
+	selectionTranslation := core.NewSignal(cx, (*selectedTextTranslation)(nil))
 	cx.Cleanup(func() {
 		a.selection.noteTextSelection(bodySelectionRef, "")
 		a.selection.noteTextSelection(senderSelectionRef, "")
+		if cur := selectionTranslation.GetUntracked(); cur != nil && cur.Cancel != nil {
+			cur.Cancel()
+		}
 	})
 	updateTextSelectionFor := func(ref *core.Ref) func(core.TextSelection) {
 		return func(sel core.TextSelection) {
@@ -399,11 +403,12 @@ func (a *App) interactiveMessageRow(cx *core.Scope, row *messageRowContent) core
 			a.messageSwipeIndicator(row, swipe, swipeDirLeft, a.swipeLeft.Get),
 			a.messageSwipeIndicator(row, swipe, swipeDirRight, a.swipeRight.Get),
 			a.messageRowSelectionBar(cx, row, selectedText, selectionBounds),
+			a.messageSelectedTranslationPopup(cx, selectionTranslation),
 		},
 	}
 
 	swipe.Apply(&rowView)
-	return a.messageRowContextMenu(cx, row, rowView, selectedText, contextMenuOpen, &opener)
+	return a.messageRowContextMenu(cx, row, rowView, selectedText, selectionBounds, selectionTranslation, contextMenuOpen, &opener)
 }
 
 func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node {

@@ -111,6 +111,56 @@ func settleTranslation(t *testing.T, ui *nsgotest.App, selector string) {
 	waitUntil(t, ui, selector, func() bool { return ui.Exists(selector) })
 }
 
+func TestTranslateSelectedTextShowsPopup(t *testing.T) {
+	room := id.RoomID("!seltranslation:example.org")
+	const body = "Hello selected world"
+	message := &state.Message{RoomID: room, EventID: "$seltranslate", Sender: "@alice:example.org", SenderName: "Alice", MsgType: "m.text", Body: body, FormattedBody: "<p>" + body + "</p>", Timestamp: time.Now()}
+	store := state.NewStore()
+	store.WithLock(func(st *state.Store) {
+		st.Account.LoggedIn = true
+		st.Account.Verified = true
+		st.Account.UserID = "@me:example.org"
+		st.Rooms[room] = &state.Room{ID: room, Name: "Selected translation"}
+		st.UpsertMessageLocked(room, message)
+	})
+	prefs := config.DefaultPreferences()
+	prefs.Translation.Enabled = true
+	prefs.Translation.TargetLanguage = "fr"
+	app := NewApp(config.Dirs{}, config.NewPrefsStore(nil, prefs), store)
+	translator := newTestMessageTranslator()
+	app.translator = translator
+	app.SetInitialRoom(room)
+	ui := nsgotest.Start(t, app.Root, nsgotest.Size(1000, 700))
+	ui.Settle()
+
+	ui.SelectText("id:message-body", core.Bounds{Size: ui.Find("id:message-body").Bounds().Size})
+	ui.Advance(0)
+	ui.RightClick("id:message-body")
+	ui.Advance(0)
+	ui.Find("role:menu >> label:Translate Selected Text")
+	ui.Press("role:menu >> label:Translate Selected Text")
+	ui.Settle()
+	call := translator.nextCall(t)
+	if call.message != (translation.MessageRef{}) || call.request.Languages.Target != "fr" || len(call.request.Segments) != 1 || call.request.Segments[0].Text != body {
+		t.Fatalf("selected translation request = %+v, want only %q to fr without a message ref", call, body)
+	}
+	ui.Find("id:selected-text-translation")
+	translator.results <- "Bonjour le monde"
+	waitUntil(t, ui, "selected translation popup", func() bool {
+		return ui.Exists("id:selected-text-translation >> text:Bonjour le monde")
+	})
+	if got := app.translationFor(message).Get().Text; got != "" {
+		t.Fatalf("whole-message translation changed to %q", got)
+	}
+	ui.Key("escape")
+	ui.Advance(0)
+	ui.Key("escape")
+	ui.Settle()
+	if ui.Exists("id:selected-text-translation") {
+		t.Fatal("selected translation popup stayed open after escape")
+	}
+}
+
 func TestMessageTranslationSingleMenuToggleAndDraft(t *testing.T) {
 	app, ui, translator, message := newTranslationTestApp(t)
 	app.composer.setText("unsent draft")

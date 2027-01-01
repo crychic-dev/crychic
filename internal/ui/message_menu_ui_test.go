@@ -4,14 +4,17 @@
 package ui
 
 import (
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
+	"crychic/internal/mxrich"
 	"crychic/internal/state"
 )
 
@@ -103,6 +106,81 @@ func TestMessageContextMenuSplitRowsAndAdaptiveSubmenu(t *testing.T) {
 	}
 	app.Find("role:menu >> label:Retry Send")
 	app.Find("role:menu >> label:Cancel Send")
+}
+
+func TestMessageContextMenuQuotesSelectedText(t *testing.T) {
+	t0 := time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC)
+	rid := id.RoomID("!quotemenu:example.org")
+	const body = "Hello selected world"
+	st := state.NewStore()
+	st.WithLock(func(s *state.Store) {
+		s.Account.LoggedIn = true
+		s.Account.Verified = true
+		s.Account.UserID = "@me:example.org"
+		s.Rooms[rid] = &state.Room{ID: rid, Name: "QuoteRoom"}
+		s.UpsertMessageLocked(rid, &state.Message{
+			EventID:       "$q1",
+			RoomID:        rid,
+			Sender:        "@alice:example.org",
+			SenderName:    "Alice",
+			MsgType:       string(event.MsgText),
+			Body:          body,
+			FormattedBody: "<p>" + body + "</p>",
+			Timestamp:     t0,
+		})
+	})
+	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
+	a.SetInitialRoom(rid)
+	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 640))
+	app.Settle()
+
+	selectText := func() {
+		t.Helper()
+		b := app.Find("id:message-body").Bounds()
+		app.SelectText("id:message-body", core.Bounds{Size: b.Size})
+		app.Advance(0)
+	}
+	selectText()
+	app.RightClick("id:message-body")
+	app.Advance(0)
+	app.Find("role:menu >> text:👍")
+	app.Find("role:menu >> label:Quote & Reply")
+	app.Find("role:menu >> label:Copy Selected Text")
+	app.Press("role:menu >> label:Copy Selected Text")
+	app.Advance(0)
+	if app.Clipboard != body {
+		t.Fatalf("clipboard = %q, want %q", app.Clipboard, body)
+	}
+
+	selectText()
+	app.RightClick("id:message-body")
+	app.Advance(0)
+	app.Press("role:menu >> label:Quote & Reply")
+	app.Advance(0)
+	if got := a.composer.replyTo.Get(); got == nil || got.EventID != "$q1" {
+		t.Fatalf("reply target = %+v, want $q1", got)
+	}
+	if got := strings.TrimSpace(a.composer.markdown()); got != "> "+body {
+		t.Fatalf("composer draft = %q, want quoted selection", got)
+	}
+
+	a.composer.replyTo.Set(nil)
+	a.composer.setDraft(mxrich.Draft{})
+	app.Settle()
+	selectText()
+	app.RightClick("id:message-body")
+	app.Advance(0)
+	app.Press("role:menu >> label:Quote & Reply in Thread")
+	app.Advance(0)
+	if got := a.threadRoot.Get(); got != "$q1" {
+		t.Fatalf("thread root = %q, want $q1", got)
+	}
+	if got := a.threadComposer.replyTo.Get(); got == nil || got.EventID != "$q1" {
+		t.Fatalf("thread reply target = %+v, want $q1", got)
+	}
+	if got := strings.TrimSpace(a.threadComposer.markdown()); got != "> "+body {
+		t.Fatalf("thread composer draft = %q, want quoted selection", got)
+	}
 }
 
 func TestGalleryAndAttachmentPaneUnifiedContextMenus(t *testing.T) {

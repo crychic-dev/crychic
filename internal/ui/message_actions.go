@@ -188,11 +188,18 @@ func (a *App) canDeleteMessage(m *state.Message) bool {
 }
 
 func (a *App) startReplyToMessage(cs *composerState, m *state.Message) {
+	a.startReplyToMessageWithQuote(cs, m, "")
+}
+
+func (a *App) startReplyToMessageWithQuote(cs *composerState, m *state.Message, quote string) {
 	if m == nil || m.IsIgnored || !cs.claim() {
 		return
 	}
 	cs.editing.Set(nil)
 	cs.replyTo.Set(state.ReplyRefFromMessage(m))
+	if strings.TrimSpace(quote) != "" {
+		cs.setDraft(mxrich.QuoteDraft(quote, cs.draft.GetUntracked()))
+	}
 }
 
 func (a *App) startEditMessage(cs *composerState, m *state.Message) {
