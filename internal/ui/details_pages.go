@@ -203,7 +203,7 @@ func (a *App) detailsList(cx *core.Scope, title func() string, back func(), sect
 
 // detailsNavRow is a main page row that opens a subpage.
 func (a *App) detailsNavRow(cx *core.Scope, page detailsPage, subtitle func() string) core.Node {
-	return a.adwActionRowFunc(cx, func() string { return page.title(cx, false) }, subtitle, a.adwChevronIcon(), func() {
+	return a.adwActionRowFunc(cx, func() string { return page.title(cx, false) }, subtitle, a.adwChevronIcon(cx), func() {
 		a.pushDetailsPage(page)
 	})
 }

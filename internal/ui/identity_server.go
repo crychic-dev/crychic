@@ -225,7 +225,7 @@ func (a *App) identityServerGroup(cx *core.Scope) core.Node {
 							cx,
 							func() string { return locales.AccountIdentityConnectTitle(cx) },
 							nil,
-							a.adwChevronIcon(),
+							a.adwChevronIcon(cx),
 							func() {
 								st.err.Set("")
 								a.openIdentityConnectDialog()
@@ -340,7 +340,7 @@ func (a *App) presentIdentityTermsDialog(initial identityTermsPrompt) {
 							cx,
 							func() string { return name },
 							func() string { return policyURL },
-							a.adwExternalLinkIcon(),
+							a.adwExternalLinkIcon(cx),
 							func() { cx.OpenURL(policyURL, nil) },
 						))
 					}

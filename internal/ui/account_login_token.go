@@ -46,7 +46,7 @@ func (a *App) loginTokenGroup(cx *core.Scope) core.Node {
 				withTestID(a.adwActionRowFunc(cx,
 					func() string { return locales.LoginTokenAction(cx) },
 					func() string { return locales.LoginTokenActionDesc(cx) },
-					a.adwChevronIcon(), a.openLoginTokenDialog), "devices-login-token"))
+					a.adwChevronIcon(cx), a.openLoginTokenDialog), "devices-login-token"))
 		},
 	}
 }

@@ -303,7 +303,7 @@ func (a *App) adwMonoActionRowFunc(cx *core.Scope, title func() string, subtitle
 					Selectable:  core.SelectableOn,
 					MaxLines:    1,
 					Style:       core.Style{FontSize: uiPt(cx, 12), Color: theme.ColorTextMuted},
-					StyleFunc:   func() core.Style { return core.Style{FontFamily: a.effectiveMonoFontFamily()} },
+					StyleFunc:   func() core.Style { return core.Style{FontFamily: uiMonoFontFamily(cx)} },
 				}
 			},
 		},
@@ -452,18 +452,18 @@ func adwRowSpinner(cx *core.Scope) core.Node {
 	return nsui.Spinner{Size: uiPt(cx, 15), LineWidth: uiPt(cx, 2), Tint: func() core.Color { return uiRoles(cx).Accent }}
 }
 
-func (a *App) adwExternalLinkIcon() core.Node {
-	return adwRowTrailingIcon(a.chatRootScope(), core.Icon{
+func (a *App) adwExternalLinkIcon(cx *core.Scope) core.Node {
+	return adwRowTrailingIcon(cx, core.Icon{
 		SVG:   lucide.ExternalLink(),
-		Style: core.Style{FontSize: a.uiPt(15), Color: theme.ColorTextSecondary},
+		Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSecondary},
 	})
 }
 
 // adwChevronIcon is the trailing chevron of a row that opens a dialog or page.
-func (a *App) adwChevronIcon() core.Node {
-	return adwRowTrailingIcon(a.chatRootScope(), core.Icon{
+func (a *App) adwChevronIcon(cx *core.Scope) core.Node {
+	return adwRowTrailingIcon(cx, core.Icon{
 		SVG:   lucide.ChevronRight(),
-		Style: core.Style{FontSize: a.uiPt(15), Color: theme.ColorTextSubtle},
+		Style: core.Style{FontSize: uiPt(cx, 15), Color: theme.ColorTextSubtle},
 	})
 }
 

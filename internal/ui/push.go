@@ -516,7 +516,7 @@ func (a *App) backgroundDeliveryGroup(
 func (a *App) pushAppRow(cx *core.Scope, installed []mobile.PushDistributor, disabled func() bool) core.Node {
 	if len(installed) == 0 {
 		return a.adwActionRowFunc(cx, func() string { return locales.SettingsNotifPushGet(cx) }, nil,
-			a.adwExternalLinkIcon(), func() { cx.OpenURL(pushAppsPage, nil) })
+			a.adwExternalLinkIcon(cx), func() { cx.OpenURL(pushAppsPage, nil) })
 	}
 	// One that was removed since counts as off.
 	chosen := func() (app mobile.PushDistributor) {

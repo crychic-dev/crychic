@@ -96,7 +96,7 @@ func (s *settingsState) updatesGroup(cx *core.Scope) core.Node {
 					return group(withTestID(s.app.adwActionRowFunc(cx,
 						func() string { return locales.SettingsUpdateUnavailable(cx) },
 						func() string { return locales.SettingsUpdateUnavailableDesc(cx) },
-						s.app.adwExternalLinkIcon(),
+						s.app.adwExternalLinkIcon(cx),
 						func() { cx.OpenURL(releasesURL, nil) },
 					), "settings-update-unavailable"))
 				},
@@ -189,7 +189,7 @@ func (s *settingsState) updateChannelGroup(cx *core.Scope) core.Node {
 					}
 				}
 				if a.updateListed() {
-					return a.adwChevronIcon()
+					return a.adwChevronIcon(cx)
 				}
 				return adwRowTrailingIcon(cx, core.Icon{
 					SVG:   lucide.RotateCw(),

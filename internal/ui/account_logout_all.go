@@ -37,7 +37,7 @@ func (a *App) logoutAllGroup(cx *core.Scope) core.Node {
 				withTestID(a.adwActionRowFunc(cx,
 					func() string { return locales.AccountLogoutAll(cx) },
 					func() string { return locales.AccountLogoutAllDesc(cx) },
-					a.adwChevronIcon(), a.openLogoutAllDialog), "account-logout-all"))
+					a.adwChevronIcon(cx), a.openLogoutAllDialog), "account-logout-all"))
 		},
 	}
 }

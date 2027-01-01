@@ -663,7 +663,7 @@ func (s settingsSidebar) row(item settingsSection) core.Node {
 }
 
 func (s *settingsState) buildContentPane(cx *core.Scope, compact bool) core.Node {
-	settingsAnchorsKey.Provide(cx, &settingsAnchors{reveal: s.app.settingsReveal, flash: s.flash})
+	settingsAnchorsKey.Provide(cx, &settingsAnchors{Reveal: s.app.settingsReveal, Flash: s.flash})
 	return core.View{
 		Style: core.Style{
 			FlexGrow:   1,

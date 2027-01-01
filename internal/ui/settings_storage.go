@@ -365,7 +365,7 @@ func (s *settingsState) storagePage(cx *core.Scope) core.Node {
 						}
 						return locales.SettingsStorageChatCount(cx, len(usage.usage.Rooms))
 					},
-					s.app.adwChevronIcon(),
+					s.app.adwChevronIcon(cx),
 					func() { s.pushSubpage("storage-chats") },
 				), "storage-chats-row"),
 			),
@@ -846,7 +846,7 @@ func (s *settingsState) historyStorageGroup(cx *core.Scope) core.Node {
 				}
 				return locales.SettingsStorageChatCount(cx, len(h.usage.Rooms))
 			},
-			s.app.adwChevronIcon(),
+			s.app.adwChevronIcon(cx),
 			func() { s.pushSubpage("storage-history-chats") },
 		), "storage-history-chats-row"),
 	)

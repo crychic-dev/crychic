@@ -19,10 +19,10 @@ const settingsFlashTime = 1500 * time.Millisecond
 // settingsAnchors lets a search reveal a row or group of the settings by its
 // title.
 type settingsAnchors struct {
-	// reveal is the title to reveal, "" when none is asked for.
-	reveal *core.Signal[string]
-	// flash is the title of the row marked as found.
-	flash *core.Signal[string]
+	// Reveal is the title to reveal, "" when none is asked for.
+	Reveal *core.Signal[string]
+	// Flash is the title of the row marked as found.
+	Flash *core.Signal[string]
 }
 
 var settingsAnchorsKey = core.NewKey[*settingsAnchors]("crychic.settings-anchors", nil)
@@ -44,22 +44,22 @@ func (a *App) settingsAnchor(cx *core.Scope, title func() string, node core.Node
 	ref := v.Ref
 	var flashTimer *scopeTimer
 	cx.Effect(func() {
-		t := anchors.reveal.Get()
+		t := anchors.Reveal.Get()
 		if t == "" || title() != t {
 			return
 		}
 		cx.Untrack(func() {
-			anchors.reveal.Set("")
+			anchors.Reveal.Set("")
 			// The page that holds the row lays out in the same turn.
 			cx.Post(func() { ref.Reveal(core.RevealOptions{Vertical: core.ScrollAlignCenter, Animated: true}) })
 			if mark {
-				anchors.flash.Set(t)
+				anchors.Flash.Set(t)
 				if flashTimer == nil {
 					flashTimer = newScopeTimer(cx)
 				}
 				flashTimer.After(settingsFlashTime, func() {
-					if anchors.flash.GetUntracked() == t {
-						anchors.flash.Set("")
+					if anchors.Flash.GetUntracked() == t {
+						anchors.Flash.Set("")
 					}
 				})
 			}
@@ -75,8 +75,8 @@ func (a *App) settingsAnchor(cx *core.Scope, title func() string, node core.Node
 			s = rowStyle()
 		}
 		s.Transition = core.Transition{Duration: motionPane, Easing: snappyCurve, Properties: core.TransitionBackground}
-		if f := anchors.flash.Get(); f != "" && f == title() {
-			s.Background = a.roles().Active
+		if f := anchors.Flash.Get(); f != "" && f == title() {
+			s.Background = uiRoles(cx).Active
 		}
 		return s
 	}

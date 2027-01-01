@@ -136,7 +136,7 @@ func (a *App) powerLevelChangeGroups(cx *core.Scope, m *state.Message, dismiss f
 			if name == "" {
 				name = string(u.UserID)
 			}
-			rows[i] = a.adwActionRowFunc(cx, func() string { return name }, level(u.Old, u.New), a.adwChevronIcon(), func() {
+			rows[i] = a.adwActionRowFunc(cx, func() string { return name }, level(u.Old, u.New), a.adwChevronIcon(cx), func() {
 				dismiss()
 				a.openUserDetails(cx, u.UserID, m.RoomID)
 			})

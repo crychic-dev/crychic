@@ -519,7 +519,7 @@ func (a *App) userModerationGroup(cx *core.Scope, user func() matrix.UserDetails
 			return a.adwActionRowFunc(cx,
 				func() string { return locales.DetailsPowerLevelLabel(cx) },
 				func() string { return strconv.Itoa(permissions.Get().level) },
-				a.adwChevronIcon(),
+				a.adwChevronIcon(cx),
 				func() { actions().permissions.OnSelect(cx) },
 			)
 		}},
@@ -724,7 +724,7 @@ func (a *App) userProfileGroup(cx *core.Scope, user func() matrix.UserDetails, z
 					cx,
 					func() string { return properties.Label(cx) },
 					nil,
-					a.adwChevronIcon(),
+					a.adwChevronIcon(cx),
 					func() {
 						closePopup()
 						properties.OnSelect(cx)
@@ -1038,7 +1038,7 @@ func (a *App) userEncryptionGroup(cx *core.Scope, uid id.UserID, security userDe
 						}
 					}
 					return locales.DetailsDevicesVerifiedSummary(cx, len(devices), strconv.Itoa(verified))
-				}, a.adwChevronIcon(), openDevices)
+				}, a.adwChevronIcon(cx), openDevices)
 			},
 		},
 	)
@@ -1348,7 +1348,7 @@ func (a *App) userDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 						a.adwActionRowFunc(cx,
 							func() string { return locales.DetailsManageRoomWith(cx, name()) },
 							nil,
-							a.adwChevronIcon(),
+							a.adwChevronIcon(cx),
 							func() {
 								details := a.roomDetailsAction(manageDMRoom.Get(), false)
 								closePopup()

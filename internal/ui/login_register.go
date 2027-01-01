@@ -576,7 +576,7 @@ func (a *App) registerUIAView(
 						return policy.ID
 					},
 					func() string { return policy.DocFor(i18n.Language(cx)).URL },
-					a.adwExternalLinkIcon(),
+					a.adwExternalLinkIcon(cx),
 					func() {
 						if u := policy.DocFor(i18n.Language(cx)).URL; u != "" {
 							cx.OpenURL(u, nil)
@@ -597,7 +597,7 @@ func (a *App) registerUIAView(
 					cx,
 					func() string { return locales.RegisterOpenVerification(cx) },
 					func() string { return locales.RegisterOpenVerificationDesc(cx) },
-					a.adwExternalLinkIcon(),
+					a.adwExternalLinkIcon(cx),
 					func() {
 						if fallbackURL != "" {
 							cx.OpenURL(fallbackURL, nil)

@@ -36,10 +36,10 @@ func (s *settingsState) recoveryGroup(cx *core.Scope) core.Node {
 				return locales.SettingsSecurityChangeRecoveryKey(cx)
 			}
 			return locales.SettingsSecuritySetUpRecoveryKey(cx)
-		}, nil, s.app.adwChevronIcon(), func() {
+		}, nil, s.app.adwChevronIcon(cx), func() {
 			s.app.openRecoveryDialog(recoveryActionChange)
 		}),
-		s.app.adwActionRowFunc(cx, func() string { return locales.SettingsSecurityResetEncryption(cx) }, nil, s.app.adwChevronIcon(), func() {
+		s.app.adwActionRowFunc(cx, func() string { return locales.SettingsSecurityResetEncryption(cx) }, nil, s.app.adwChevronIcon(cx), func() {
 			s.app.openRecoveryDialog(recoveryActionReset)
 		}),
 	)

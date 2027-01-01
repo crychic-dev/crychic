@@ -65,7 +65,7 @@ func (a *App) accountPageGroup(cx *core.Scope) core.Node {
 								}
 								return ""
 							},
-							a.adwExternalLinkIcon(),
+							a.adwExternalLinkIcon(cx),
 							func() { open(matrix.AccountManagementActionProfile) }), "account-manage"),
 						core.Show{
 							When: func() bool {
@@ -75,7 +75,7 @@ func (a *App) accountPageGroup(cx *core.Scope) core.Node {
 							Then: func(cx *core.Scope) core.Node {
 								return withTestID(a.adwActionRowFunc(cx,
 									func() string { return locales.AccountDeactivate(cx) }, nil,
-									a.adwExternalLinkIcon(),
+									a.adwExternalLinkIcon(cx),
 									func() { open(matrix.AccountManagementActionAccountDeactivate) }), "account-deactivate-page")
 							},
 						})

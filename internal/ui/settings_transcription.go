@@ -332,7 +332,7 @@ func (s *settingsState) transcriptionPage(cx *core.Scope) core.Node {
 												}
 												return transcriptionModelsSummary(optCx, cat, transcriptionModelPacks(cat.Packs()))
 											},
-											a.adwChevronIcon(),
+											a.adwChevronIcon(cx),
 											func() { s.pushSubpage("transcription-models") },
 										),
 										"transcription-models-row",
@@ -460,7 +460,7 @@ func (s *settingsState) transcriptionModelSourceGroup(cx *core.Scope) core.Node 
 									detailCx,
 									func() string { return locales.SettingsModelProject(detailCx) },
 									func() string { return "TelegramMessenger/TinyASR" },
-									a.adwExternalLinkIcon(),
+									a.adwExternalLinkIcon(cx),
 									func() { detailCx.OpenURL(tinyasrProjectURL, nil) },
 								),
 								"transcription-model-source-project",
@@ -471,7 +471,7 @@ func (s *settingsState) transcriptionModelSourceGroup(cx *core.Scope) core.Node 
 									detailCx,
 									func() string { return locales.SettingsModelLicense(detailCx) },
 									func() string { return tinyasrLicenseID },
-									a.adwExternalLinkIcon(),
+									a.adwExternalLinkIcon(cx),
 									func() { detailCx.OpenURL(tinyasrLicenseURL, nil) },
 								),
 								"transcription-model-source-license",

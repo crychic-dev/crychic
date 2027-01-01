@@ -41,7 +41,7 @@ func (a *App) passwordGroup(cx *core.Scope) core.Node {
 			return a.adwPreferencesGroupFunc(cx, func() string { return locales.AccountGroupPassword(cx) }, nil,
 				withTestID(a.adwActionRowFunc(cx,
 					func() string { return locales.AccountChangePassword(cx) }, nil,
-					a.adwChevronIcon(), a.openChangePasswordDialog), "account-change-password"))
+					a.adwChevronIcon(cx), a.openChangePasswordDialog), "account-change-password"))
 		},
 	}
 }

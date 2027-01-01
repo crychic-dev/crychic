@@ -108,10 +108,6 @@ func (a *App) languageDisplayName(cx *core.Scope, lang string) string {
 	return locales.In(lang).LanguageName()
 }
 
-func (a *App) tooltip(text string) core.Node {
-	return tooltipBubble(text, nil)
-}
-
 func (a *App) tooltipFunc(text func() string) core.Node {
 	return tooltipBubble("", text)
 }

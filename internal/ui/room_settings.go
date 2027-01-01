@@ -789,7 +789,7 @@ func (a *App) buildRoomSettingsSections(
 			serverSuffix := ":" + ownServer
 			fieldChildren = append(fieldChildren, core.View{
 				TestID:  "room-alias-server-suffix",
-				Tooltip: a.tooltip(serverSuffix),
+				Tooltip: tooltipBubble(serverSuffix, nil),
 				Style: core.Style{
 					FlexShrink:   core.Shrink(1),
 					MinWidth:     core.Pt(0),

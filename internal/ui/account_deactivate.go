@@ -38,7 +38,7 @@ func (a *App) deactivateGroup(cx *core.Scope) core.Node {
 				withTestID(a.adwActionRowFunc(cx,
 					func() string { return locales.AccountDeactivate(cx) },
 					func() string { return locales.AccountDeactivateDesc(cx) },
-					a.adwChevronIcon(), a.openDeactivateDialog), "account-deactivate"))
+					a.adwChevronIcon(cx), a.openDeactivateDialog), "account-deactivate"))
 		},
 	}
 }

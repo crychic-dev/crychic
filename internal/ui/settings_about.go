@@ -383,7 +383,7 @@ func (s *settingsState) aboutPage(pageCx *core.Scope) core.Node {
 		var suffix core.Node
 		var onPress func()
 		if commitURL := crychic.CommitURL(commit); commitURL != "" {
-			suffix = s.app.adwExternalLinkIcon()
+			suffix = s.app.adwExternalLinkIcon(pageCx)
 			onPress = func() { pageCx.OpenURL(commitURL, nil) }
 		}
 		commitRow = s.app.adwMonoActionRowFunc(

@@ -1217,7 +1217,7 @@ func (a *App) inlineImageSpan(cx *core.Scope, c textview.Custom, msgAt func() *s
 			}
 			return alt
 		},
-		Tooltip: a.tooltip(tip),
+		Tooltip: tooltipBubble(tip, nil),
 		OnPress: func(core.PressEvent) {
 			if !shown() {
 				a.revealMedia(msgAt())

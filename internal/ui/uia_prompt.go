@@ -108,7 +108,7 @@ func (a *App) uiaPromptView(cx *core.Scope, p uiaPrompt, passwordLabel func() st
 				return a.adwBoxedList(cx, a.adwActionRowFunc(cx,
 					func() string { return locales.AuthBrowser(cx) },
 					func() string { return locales.AuthBrowserDesc(cx) },
-					a.adwExternalLinkIcon(), openFallback))
+					a.adwExternalLinkIcon(cx), openFallback))
 			},
 		},
 	}

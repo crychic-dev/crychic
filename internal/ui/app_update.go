@@ -266,7 +266,7 @@ func (a *App) updateRow(cx *core.Scope) core.Node {
 						return a.adwCompactButton(cx, func() string { return locales.UpdateDownload(cx) }, adwButtonRegular, a.downloadUpdate)
 					}
 				}
-				return a.adwChevronIcon()
+				return a.adwChevronIcon(cx)
 			}),
 		},
 	}, "downloads-update")

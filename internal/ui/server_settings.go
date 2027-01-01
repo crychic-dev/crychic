@@ -576,7 +576,7 @@ func (a *App) serverAuthGroup(cx *core.Scope, v *serverInfoView) core.Node {
 	return a.adwPreferencesGroupFunc(cx, func() string { return locales.SettingsServerGroupAuth(cx) }, nil,
 		a.serverRowWithExtra(login, func() bool { return manageURL() != "" }, func(cx *core.Scope) core.Node {
 			return a.adwMonoActionRowFunc(cx, func() string { return locales.SettingsServerManageAccount(cx) },
-				manageURL, a.adwExternalLinkIcon(), func() { cx.OpenURL(manageURL(), nil) })
+				manageURL, a.adwExternalLinkIcon(cx), func() { cx.OpenURL(manageURL(), nil) })
 		}),
 	)
 }
@@ -638,7 +638,7 @@ func (a *App) serverSupportGroup(cx *core.Scope, v *serverInfoView) core.Node {
 				func() { cx.OpenURL("mailto:"+e.email, nil) })
 		default:
 			action = a.adwMonoActionRowFunc(cx, func() string { return locales.SettingsServerSupportPage(cx) },
-				func() string { return e.page }, a.adwExternalLinkIcon(), func() { cx.OpenURL(e.page, nil) })
+				func() string { return e.page }, a.adwExternalLinkIcon(cx), func() { cx.OpenURL(e.page, nil) })
 		}
 		if e.index == 0 {
 			return action

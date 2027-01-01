@@ -15,6 +15,7 @@ type uiEnv struct {
 	FontFamily        func() string
 	Roles             func() theme.Roles
 	OverlayFontFamily func() string
+	MonoFontFamily    func() string
 }
 
 func (a *App) bindUIEnv(cx *core.Scope, bar *verticalBar) uiEnv {
@@ -33,6 +34,7 @@ func (a *App) bindUIEnv(cx *core.Scope, bar *verticalBar) uiEnv {
 		Roles:             roles.Get,
 		FontFamily:        a.effectiveUIFontFamily,
 		OverlayFontFamily: a.effectiveUIFontFamilyOverride,
+		MonoFontFamily:    a.effectiveMonoFontFamily,
 	}
 	provideUIEnv(cx, ui)
 	return ui
@@ -79,4 +81,11 @@ func uiOverlayFontFamily(cx *core.Scope) string {
 		return family()
 	}
 	return ""
+}
+
+func uiMonoFontFamily(cx *core.Scope) string {
+	if family := uiEnvFor(cx).MonoFontFamily; family != nil {
+		return family()
+	}
+	return "monospace"
 }

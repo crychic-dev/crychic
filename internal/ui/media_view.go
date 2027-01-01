@@ -205,10 +205,9 @@ type mediaViewSpec struct {
 	Failed      func(*core.Scope) core.Node
 }
 
-const (
-	indicatorDelay      = 150 * time.Millisecond
-	pictureFadeDuration = 180 * time.Millisecond
-)
+const pictureFadeDuration = 180 * time.Millisecond
+
+const indicatorDelay = 150 * time.Millisecond
 
 func delayedIndicator(cx *core.Scope, pending func() bool) func() bool {
 	visible := core.NewSignal(cx, false)

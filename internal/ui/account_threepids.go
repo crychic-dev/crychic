@@ -337,7 +337,7 @@ func (a *App) threePIDGroup(cx *core.Scope, medium identity.ThreePIDMedium) core
 				}
 				if canChange {
 					rows = append(rows, withTestID(a.adwActionRowFunc(cx, func() string { return addLabel(cx) }, nil,
-						a.adwChevronIcon(), func() { a.openAddThreePIDDialog(medium) }), testID))
+						a.adwChevronIcon(cx), func() { a.openAddThreePIDDialog(medium) }), testID))
 				}
 				return a.adwPreferencesGroupFunc(cx, func() string { return title(cx) }, nil, rows...)
 			})
