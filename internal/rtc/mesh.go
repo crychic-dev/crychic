@@ -94,7 +94,7 @@ type meshConn struct {
 	screenAudioInUse bool
 
 	video       [2]*webrtc.RTPTransceiver
-	remoteVideo map[string]*webrtc.TrackRemote
+	remoteVideo map[string]*videoFeed
 	// Subscriber side.
 	tracks  rtcwire.TrackMetadata
 	playing map[string]bool
@@ -938,6 +938,14 @@ func (m *mesh) sendConsumption(c *meshConn) {
 	for mid, info := range c.tracks {
 		if info.Purpose != rtcwire.PurposeUserMedia && info.Purpose != rtcwire.PurposeScreenshare {
 			meta[mid] = rtcwire.Consumption{InUse: &unused}
+		} else if v := c.remoteVideo[mid]; v != nil {
+			// Before the first RTP packet we need the default subscription
+			// for OnTrack to discover the video. Audio MIDs stay independent.
+			if d := v.demand.Load(); d != nil {
+				meta[mid] = rtcwire.Consumption{MaxWidth: d.MaxWidth, MaxHeight: d.MaxHeight}
+			} else {
+				meta[mid] = rtcwire.Consumption{InUse: &unused}
+			}
 		}
 	}
 	m.sendControl(c, rtcwire.ControlMessage{Type: rtcwire.ControlConsumptionMetadata, ConsumptionMetadata: meta})
@@ -965,10 +973,10 @@ func (m *mesh) control(c *meshConn, raw []byte) {
 	case rtcwire.ControlTrackMetadata:
 		if c.role == meshSubscriber {
 			c.tracks = msg.TrackMetadata
-			for mid, t := range c.remoteVideo {
+			for mid, v := range c.remoteVideo {
 				if m.muteVideo != nil {
 					info, ok := c.tracks[mid]
-					m.muteVideo(t, !ok || info.Muted)
+					m.muteVideo(v.track, !ok || info.Muted)
 				}
 			}
 			m.sendConsumption(c)

@@ -177,12 +177,22 @@ func (m *mesh) remoteVideo(c *meshConn, mid string, t *webrtc.TrackRemote) {
 		return
 	}
 	if c.remoteVideo == nil {
-		c.remoteVideo = make(map[string]*webrtc.TrackRemote)
+		c.remoteVideo = make(map[string]*videoFeed)
 	}
-	if c.remoteVideo[mid] == t {
+	if old := c.remoteVideo[mid]; old != nil && old.track == t {
 		return
 	}
-	c.remoteVideo[mid] = t
-	feed := &videoFeed{identity: meshIdentity(c.peer.MemberID), track: t, CallStream: state.CallStream{MemberID: c.peer.MemberID, Kind: kind, Muted: info.Muted, Encrypted: true}}
+	feed := &videoFeed{identity: meshIdentity(c.peer.MemberID), track: t, CallStream: state.CallStream{Kind: kind, Muted: info.Muted, Encrypted: true}}
+	c.remoteVideo[mid] = feed
+	feed.onDemand = func() {
+		m.do(func() {
+			if !c.closed && c.switched && c.remoteVideo[mid] == feed {
+				m.sendConsumption(c)
+			}
+		})
+	}
 	m.onVideo(feed, func() { _ = c.pc.WriteRTCP([]rtcp.Packet{&rtcp.PictureLossIndication{MediaSSRC: uint32(t.SSRC())}}) })
+	if c.switched {
+		m.sendConsumption(c)
+	}
 }

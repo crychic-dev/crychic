@@ -14,6 +14,7 @@ import (
 	"github.com/rs/zerolog"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -51,8 +52,12 @@ func testMeshVideo(t *testing.T, vp9 bool) {
 	var recvLogs syncLogBuffer
 	sender, receiver := local("a", a.m, zerolog.Nop()), local("b", b.m, zerolog.New(&recvLogs))
 	sender.testVP9 = vp9
+	receiver.video.grace = 100 * time.Millisecond
+	var requests [2]atomic.Int32
 	inspect(t, b.m, func() {
-		b.m.onVideo = receiver.meshVideoTrack
+		b.m.onVideo = func(v *videoFeed, pli func()) {
+			receiver.meshVideoTrack(v, func() { requests[v.Kind].Add(1); pli() })
+		}
 		b.m.muteVideo = receiver.muteVideo
 	})
 	b.m.sync()
@@ -90,7 +95,35 @@ func testMeshVideo(t *testing.T, vp9 bool) {
 	}
 	camera := start(state.CallStreamCamera, 2, VideoOptions{Height: 540, FPS: 15})
 	screen := start(state.CallStreamScreen, 0, VideoOptions{Height: 360, FPS: 30})
-	waitFor(t, "both decoded tracks", func() bool { return len(receiver.ctl.State().Streams) == 2 })
+	waitFor(t, "both tracks discovered", func() bool { return len(receiver.ctl.State().Streams) == 2 })
+	consuming := func(camera, screen bool) bool {
+		var ok bool
+		inspect(t, a.m, func() {
+			c := a.m.pubs["b"]
+			ok = c != nil && c.sender.Track() != nil && c.screenAudio.Sender().Track() != nil &&
+				(c.video[state.CallStreamCamera].Sender().Track() != nil) == camera &&
+				(c.video[state.CallStreamScreen].Sender().Track() != nil) == screen
+		})
+		return ok
+	}
+	waitFor(t, "unobserved tracks paused with audio live", func() bool { return consuming(false, false) })
+	if strings.Contains(recvLogs.String(), "Video decoder opened") {
+		t.Fatal("decoder opened without demand")
+	}
+	var watches [2]*VideoWatch
+	stage := VideoDemand{Visible: true, MaxWidth: 1920, MaxHeight: 1080}
+	for _, s := range receiver.ctl.State().Streams {
+		watches[s.Kind] = receiver.ctl.WatchVideo(receiver.instanceID, s.ID, "stage", stage)
+		defer watches[s.Kind].Close()
+	}
+	cam := watches[state.CallStreamCamera]
+	dock := receiver.ctl.WatchVideo(receiver.instanceID, cam.stream, "dock", VideoDemand{Visible: true, Kind: VideoPresentationDock})
+	waitFor(t, "both decoded tracks", func() bool {
+		return cam.Frame() != nil && dock.Frame() != nil && watches[state.CallStreamScreen].Frame() != nil
+	})
+	if n := strings.Count(recvLogs.String(), "Video decoder opened"); n != 2 {
+		t.Fatalf("decoder opens for two tracks with three consumers = %d", n)
+	}
 	var subscribed, decoded int
 	for line := range strings.SplitSeq(strings.TrimSpace(recvLogs.String()), "\n") {
 		var entry struct {
@@ -121,12 +154,7 @@ func testMeshVideo(t *testing.T, vp9 bool) {
 		checkHardwareTracks(t, receiver)
 	}
 	for _, s := range receiver.ctl.State().Streams {
-		read, release := receiver.ctl.WatchVideo(s.ID, make(chan struct{}, 1))
-		if read == nil {
-			t.Fatal("missing video")
-		}
-		frame := read()
-		release()
+		frame := watches[s.Kind].Frame()
 		wantHeight := 540
 		if s.Kind == state.CallStreamScreen {
 			wantHeight = 360
@@ -138,6 +166,21 @@ func testMeshVideo(t *testing.T, vp9 bool) {
 		if s.Kind == state.CallStreamCamera && color.R < 230 || s.Kind == state.CallStreamScreen && color.B < 230 {
 			t.Fatalf("wrong source %v: %v", s, color)
 		}
+	}
+	cam.SetDemand(VideoDemand{})
+	waitFor(t, "dock keeps camera live", func() bool { return consuming(true, true) })
+	dock.Close()
+	waitFor(t, "only camera paused", func() bool { return consuming(false, true) })
+	if len(receiver.ctl.State().Streams) != 2 {
+		t.Fatal("paused camera disappeared from streams")
+	}
+	before := requests[state.CallStreamCamera].Load()
+	cam.SetDemand(stage)
+	waitFor(t, "camera resumes with a keyframe", func() bool {
+		return requests[state.CallStreamCamera].Load() > before && cam.Frame() != nil && consuming(true, true)
+	})
+	if n := strings.Count(recvLogs.String(), "Video decoder opened"); n != 3 {
+		t.Fatalf("decoder opens after resuming only camera = %d, want 3", n)
 	}
 	// A late VP8-only subscriber forces the existing receiver to change decoder on the same track.
 	sender.video.Lock()

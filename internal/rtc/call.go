@@ -884,6 +884,7 @@ func (k *call) connectPublish(onToken func()) error {
 	k.conns[conn.url] = conn
 	delete(k.connecting, pubKey)
 	k.mu.Unlock()
+	k.resolvePendingVideo()
 	k.log().Info().Str("sfu", pubKey).Dur("token", tokenDur).Dur("connect", connectDur).Dur("publish", time.Since(mark)).Msg("Published call audio")
 	pub.SetMuted(k.muted)
 	if first := k.sendStarted.CompareAndSwap(false, true); first {
@@ -961,6 +962,7 @@ func (k *call) syncState(full bool) {
 	k.mu.Unlock()
 	// Leave pending SFU tracks alive until their member event arrives.
 	k.removeVideo(func(v *videoFeed) bool { return v.MemberID != "" && v.track != nil && k.videoMember(v) == "" })
+	k.resolvePendingVideo()
 	if endAlone {
 		k.log().Info().Stringer("room_id", k.roomID).Msg("Leaving the direct call: everyone else left")
 		go k.end(event.RTCLeaveCodeLeave, nil)
@@ -1263,6 +1265,7 @@ func (k *call) connectSubscriber(sfu calls.CallSFU) {
 	}
 	k.conns[key] = conn
 	k.mu.Unlock()
+	k.resolvePendingVideo()
 	k.countUnknown()
 }
 

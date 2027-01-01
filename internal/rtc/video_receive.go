@@ -17,8 +17,8 @@ import (
 	"github.com/pion/webrtc/v4/pkg/media/samplebuilder"
 	"image"
 	"slices"
-
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -26,6 +26,8 @@ import (
 type videoFeeds struct {
 	sync.Mutex
 	feeds     []*videoFeed
+	watchers  map[string]map[string]*VideoWatch
+	grace     time.Duration
 	receivers map[*webrtc.TrackRemote]*videoFeed
 	local     [2]*videoCapture
 	active    bool
@@ -33,19 +35,22 @@ type videoFeeds struct {
 }
 type videoFeed struct {
 	state.CallStream
-	track     *webrtc.TrackRemote
-	identity  string
-	conn      *sfuConn
-	frame     *image.RGBA
-	listeners map[chan struct{}]bool
-	ctx       context.Context
-	cancel    context.CancelFunc
+	track    *webrtc.TrackRemote
+	identity string
+	conn     *sfuConn
+	frame    *image.RGBA
+	demand   atomic.Pointer[VideoDemand]
+	idle     *time.Timer
+	wake     chan struct{}
+	onDemand func()
+	ctx      context.Context
+	cancel   context.CancelFunc
 }
 
 func (k *call) videoStateLocked() {
 	var streams []state.CallStream
 	for _, v := range k.video.feeds {
-		if v.frame != nil {
+		if !v.Muted {
 			streams = append(streams, v.CallStream)
 		}
 	}
@@ -54,31 +59,34 @@ func (k *call) videoStateLocked() {
 func (k *call) showFrame(v *videoFeed, frame *image.RGBA) {
 	k.video.Lock()
 	defer k.video.Unlock()
-	if !slices.Contains(k.video.feeds, v) || v.Muted || k.ctx.Err() != nil {
+	if !slices.Contains(k.video.feeds, v) || v.demand.Load() == nil || k.ctx.Err() != nil {
 		return
 	}
 	size := frame.Bounds().Size()
-	changed := v.frame == nil || v.Width != size.X || v.Height != size.Y
+	changed := v.Width != size.X || v.Height != size.Y
 	v.frame = frame
 	v.Width, v.Height = size.X, size.Y
 	if changed {
 		k.videoStateLocked()
 	}
-	for ch := range v.listeners {
-		select {
-		case ch <- struct{}{}:
-		default:
+	for _, w := range k.video.watchers[v.ID] {
+		if w.demand.Visible {
+			w.notify()
 		}
 	}
 }
 func (k *call) registerVideoLocked(v *videoFeed) {
 	v.ctx, v.cancel = context.WithCancel(k.ctx)
+	v.wake = make(chan struct{}, 1)
 	if k.video.receivers == nil {
 		k.video.receivers = make(map[*webrtc.TrackRemote]*videoFeed)
 	}
 	k.video.receivers[v.track] = v
+	k.identifyVideoLocked(v)
 }
 func (k *call) stopVideoLocked(v *videoFeed) {
+	v.stopIdleLocked()
+	v.applyDemandLocked(nil)
 	if v.cancel != nil {
 		v.cancel()
 	}
@@ -100,16 +108,14 @@ func (k *call) addVideoLocked(v *videoFeed) {
 		if old.ID != v.ID {
 			return false
 		}
-		v.listeners = old.listeners
 		if old != v {
 			k.stopVideoLocked(old)
 		}
 		return true
 	})
-	if v.listeners == nil {
-		v.listeners = make(map[chan struct{}]bool)
-	}
 	k.video.feeds = append(k.video.feeds, v)
+	k.updateVideoDemandLocked(v)
+	k.videoStateLocked()
 }
 func (k *call) removeVideo(match func(*videoFeed) bool) {
 	k.video.Lock()
@@ -134,45 +140,37 @@ func (k *call) removeVideo(match func(*videoFeed) bool) {
 func (k *call) muteVideo(track *webrtc.TrackRemote, muted bool) {
 	k.video.Lock()
 	defer k.video.Unlock()
-	// An SFU receiver can unmute before its first sample identifies the member.
+	// An SFU receiver can unmute before its member event arrives.
 	v := k.video.receivers[track]
 	if v == nil || v.Muted == muted {
 		return
 	}
 	v.Muted = muted
-	if muted && v.frame != nil {
-		v.frame = nil
+	if v.ID != "" {
+		k.updateVideoDemandLocked(v)
 		k.videoStateLocked()
 	}
 }
 
-// WatchVideo coalesces notifications while a view is busy. The returned reader
-// resolves replacements by logical stream ID rather than publication SID.
-func (c *Controller) WatchVideo(id string, notify chan struct{}) (func() *image.RGBA, func()) {
-	k := c.current()
-	if k == nil {
-		return nil, nil
-	}
+// Subscriptions can race both SFU connection setup and Matrix membership.
+// Resolve them on those events, without waiting for a video sample.
+func (k *call) resolvePendingVideo() {
 	k.video.Lock()
 	defer k.video.Unlock()
-	for _, v := range k.video.feeds {
-		if v.ID == id {
-			listeners := v.listeners
-			listeners[notify] = true
-			return func() *image.RGBA {
-				k.video.Lock()
-				defer k.video.Unlock()
-				for _, f := range k.video.feeds {
-					if f.ID == id {
-						return f.frame
-					}
-				}
-				return nil
-			}, func() { k.video.Lock(); delete(listeners, notify); k.video.Unlock() }
+	for _, v := range k.video.receivers {
+		if v.MemberID == "" {
+			k.identifyVideoLocked(v)
 		}
 	}
-	return nil, nil
 }
+
+func (k *call) identifyVideoLocked(v *videoFeed) {
+	if member := k.videoMember(v); member != "" {
+		v.MemberID = member
+		k.addVideoLocked(v)
+	}
+}
+
 func (k *call) sfuVideo(conn *sfuConn, track *webrtc.TrackRemote, pub *lksdk.RemoteTrackPublication, rp *lksdk.RemoteParticipant) {
 	var kind state.CallStreamKind
 	switch pub.Source() {
@@ -238,7 +236,6 @@ func (k *call) meshVideoTrack(v *videoFeed, pli func()) {
 	k.log().Info().Str("source", source).Str("codec", v.track.Codec().MimeType).Uint32("ssrc", uint32(v.track.SSRC())).Bool("encrypted", v.Encrypted).Bool("muted", v.Muted).Msg("Video track subscribed")
 	k.video.Lock()
 	k.registerVideoLocked(v)
-	k.addVideoLocked(v)
 	k.video.Unlock()
 	go k.receiveVideo(v, nil, pli)
 }
@@ -391,7 +388,7 @@ func (k *call) receiveVideo(v *videoFeed, decrypt frameDecryptor, pli func()) {
 	ctx := v.ctx
 	samples := make(chan videoSample, 64)
 	readErr := make(chan error, 1)
-	go func() { readErr <- readVideoSamples(ctx, v.track, samples) }()
+	go func() { readErr <- readVideoSamples(ctx, v, samples) }()
 	var dec *videoDecoder
 	var mime string
 	var codec videoCodec
@@ -439,6 +436,15 @@ loop:
 		select {
 		case <-ctx.Done():
 			return
+		case <-v.wake:
+			if v.demand.Load() == nil {
+				closeDecoder()
+			} else {
+				needKey = true
+				last = time.Now()
+				pli()
+			}
+			continue
 		case sample, ok = <-samples:
 			if !ok {
 				break loop
@@ -446,6 +452,9 @@ loop:
 		}
 		if ctx.Err() != nil {
 			return
+		}
+		if v.demand.Load() == nil {
+			continue
 		}
 		if dec == nil || sample.mime != mime {
 			closeDecoder()
@@ -463,24 +472,6 @@ loop:
 				return
 			}
 			k.log().Info().Interface("backend", dec.Backend()).Str("codec", mime).Msg("Video decoder opened")
-		}
-		member := k.videoMember(v)
-		if member == "" {
-			needKey = true
-			continue
-		}
-		if v.MemberID == "" {
-			k.video.Lock()
-			if ctx.Err() != nil {
-				k.video.Unlock()
-				return
-			}
-			v.MemberID = member
-			k.addVideoLocked(v)
-			k.video.Unlock()
-		}
-		if ctx.Err() != nil {
-			return
 		}
 		if sample.dropped {
 			needKey = true
@@ -529,7 +520,8 @@ loop:
 
 // readVideoSamples never blocks on the decoder; a full queue drops the frame
 // and flags the next one so the decoder waits for a keyframe.
-func readVideoSamples(ctx context.Context, track *webrtc.TrackRemote, out chan<- videoSample) error {
+func readVideoSamples(ctx context.Context, v *videoFeed, out chan<- videoSample) error {
+	track := v.track
 	defer close(out)
 	var sb *samplebuilder.SampleBuilder
 	var mime string
@@ -539,7 +531,11 @@ func readVideoSamples(ctx context.Context, track *webrtc.TrackRemote, out chan<-
 		if err != nil {
 			return err
 		}
-		if current := track.Codec().MimeType; current != mime {
+		if v.demand.Load() == nil {
+			sb = nil
+			continue
+		}
+		if current := track.Codec().MimeType; sb == nil || current != mime {
 			codec, ok := parseVideoCodec(current)
 			if !ok {
 				return nil

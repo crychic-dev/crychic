@@ -15,8 +15,8 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
+	"crychic/internal/rtc"
 	"crychic/internal/state"
-
 	"crychic/internal/theme"
 )
 
@@ -282,22 +282,30 @@ func (a *App) activeRoomCallTiles(roomID id.RoomID) []callTile {
 	return buildCallTiles(rc, st, selfUser, selfName, selfAvatar)
 }
 
-func (a *App) renderCallStreamSurface(cx *core.Scope, stream callStreamKey) core.Node {
+func (a *App) renderCallStreamSurface(cx *core.Scope, stream callStreamKey, consumer string, demand rtc.VideoDemand) core.Node {
 	if a.calls != nil {
-		notify := make(chan struct{}, 1)
-		read, release := a.calls.WatchVideo(stream.ID, notify)
-		if read != nil {
-			frame := core.NewSignal[*image.RGBA](cx, read())
+		id := fmt.Sprintf("%d:%s", a.windowID, consumer)
+		watch := a.calls.WatchVideo(stream.instance, stream.ID, id, demand)
+		if watch != nil {
+			cx.Effect(func() {
+				demand.Visible = a.visible() && !a.minimized() && cx.Env().Lifecycle() != core.LifecycleBackground
+				// A folded-away stage stays mounted even when the dock takes over.
+				if demand.Kind == rtc.VideoPresentationStage || demand.Kind == rtc.VideoPresentationThumbnail {
+					demand.Visible = demand.Visible && a.stagePane() != nil && (!a.isSinglePane() || a.activePane.Get() == paneChat)
+				}
+				watch.SetDemand(demand)
+			})
+			frame := core.NewSignal[*image.RGBA](cx, watch.Frame())
 			done := make(chan struct{})
-			cx.Cleanup(func() { close(done); release() })
+			cx.Cleanup(func() { close(done); watch.Close() })
 			go func() {
 				for {
 					select {
 					case <-done:
 						return
-					case <-notify:
+					case <-watch.Changed():
 						posted := make(chan struct{})
-						cx.Post(func() { defer close(posted); frame.Set(read()) })
+						cx.Post(func() { defer close(posted); frame.Set(watch.Frame()) })
 						select {
 						case <-done:
 							return
@@ -642,7 +650,10 @@ func (a *App) callMediaTileView(cx *core.Scope, overlay *callStageOverlay, item 
 			// keeps watching the previous stream.
 			core.Dynamic(func(cx *core.Scope) core.Node {
 				if key := stream.Get(); key.ID != "" {
-					return a.renderCallStreamSurface(cx, key)
+					if filmstrip {
+						return a.renderCallStreamSurface(cx, key, "thumbnail", rtc.VideoDemand{Kind: rtc.VideoPresentationThumbnail, MaxWidth: 320, MaxHeight: 180})
+					}
+					return a.renderCallStreamSurface(cx, key, "stage", rtc.VideoDemand{Kind: rtc.VideoPresentationStage, MaxWidth: 1920, MaxHeight: 1080})
 				}
 				return core.View{
 					StyleFunc: func() core.Style {

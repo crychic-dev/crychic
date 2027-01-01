@@ -69,9 +69,13 @@ func TestLiveKitVideo(t *testing.T) {
 					t.Fatal(err)
 				}
 				t.Cleanup(conn.room.Disconnect)
+				k.mu.Lock()
+				k.conns = map[string]*sfuConn{url: conn}
+				k.mu.Unlock()
+				k.resolvePendingVideo()
 				return conn
 			}
-			r.conns = map[string]*sfuConn{url: join("b", r)}
+			join("b", r)
 			sender.publish = join("a", sender)
 			defer sender.cancel()
 			failed := func() { t.Error("capture or publish failed") }
@@ -89,6 +93,11 @@ func TestLiveKitVideo(t *testing.T) {
 				app.EmitScreenFrame(screencapture.Frame{Width: w, Height: h, Stride: w * 4, Pixels: pixels})
 				return len(c.State().Streams) == 2
 			})
+			for _, stream := range c.State().Streams {
+				watch := c.WatchVideo(r.instanceID, stream.ID, "stage", VideoDemand{Visible: true})
+				defer watch.Close()
+				waitFor(t, "decoded remote video", func() bool { return watch.Frame() != nil })
+			}
 			if scenario == "vp8-only" {
 				r.video.Lock()
 				for _, f := range r.video.feeds {
@@ -119,7 +128,10 @@ func TestLiveKitVideo(t *testing.T) {
 				lateCtl := NewController(zerolog.Nop())
 				late := &call{ctx: t.Context(), ctl: lateCtl, session: &calls.CallSession{}, members: map[string]calls.CallMember{"a": {MemberID: "a", SFU: calls.CallSFU{URL: url}}}}
 				lateCtl.call = late
-				late.conns = map[string]*sfuConn{url: join("late", late)}
+				for _, stream := range c.State().Streams {
+					defer lateCtl.WatchVideo(late.instanceID, stream.ID, "stage", VideoDemand{Visible: true}).Close()
+				}
+				join("late", late)
 				blue := make([]byte, len(pixels))
 				for i := 0; i < len(blue); i += 4 {
 					blue[i] = 255

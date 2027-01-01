@@ -7,6 +7,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 
 	"crychic/internal/locales"
+	"crychic/internal/rtc"
 	"crychic/internal/state"
 	"crychic/internal/theme"
 )
@@ -139,7 +140,7 @@ func (a *App) sidebarCallDock(cx *core.Scope, failed func() bool) core.Node {
 						},
 						Children: []core.Node{
 							core.Dynamic(func(cx *core.Scope) core.Node {
-								return a.renderCallStreamSurface(cx, a.callPrimaryStream.Get())
+								return a.renderCallStreamSurface(cx, a.callPrimaryStream.Get(), "dock", rtc.VideoDemand{Kind: rtc.VideoPresentationDock, MaxWidth: 480, MaxHeight: 270})
 							}),
 						},
 					}

@@ -606,8 +606,14 @@ func (k *call) sendVideo(v *videoCapture) error {
 					k.log().Warn().Err(err).Msg("Failed to send mesh video")
 				}
 			}
-			k.showFrame(feed, raw.preview())
+			k.showPreview(feed, raw)
 		}
+	}
+}
+
+func (k *call) showPreview(feed *videoFeed, raw videoFrame) {
+	if feed.demand.Load() != nil {
+		k.showFrame(feed, raw.preview())
 	}
 }
 

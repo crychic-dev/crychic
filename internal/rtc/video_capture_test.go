@@ -32,6 +32,32 @@ func captureTestCall(t *testing.T) (*nsgotest.App, *call) {
 	t.Cleanup(cancel)
 	return app, k
 }
+func TestPreviewOnlyWhenVisible(t *testing.T) {
+	for _, kind := range []state.CallStreamKind{state.CallStreamCamera, state.CallStreamScreen} {
+		c := NewController(zerolog.Nop())
+		k := &call{ctl: c, ctx: t.Context()}
+		c.call = k
+		v := &videoFeed{CallStream: state.CallStream{Kind: kind, MemberID: "alice"}}
+		k.addVideo(v)
+		raw := newBGRAFrame(make([]byte, 320*180*4), 320, 180, 320*4)
+		checkHidden := func() {
+			t.Helper()
+			if n := testing.AllocsPerRun(10, func() { k.showPreview(v, raw) }); n != 0 || v.frame != nil {
+				t.Fatalf("hidden %v preview: %v allocations, frame present=%v", kind, n, v.frame != nil)
+			}
+		}
+		checkHidden()
+		watch := c.WatchVideo(k.instanceID, v.ID, "stage", VideoDemand{Visible: true})
+		k.showPreview(v, raw)
+		if frame := watch.Frame(); frame == nil || frame.Bounds().Dx() != 320 {
+			t.Fatalf("missing first %v preview frame", kind)
+		}
+		watch.SetDemand(VideoDemand{})
+		checkHidden()
+		watch.Close()
+	}
+}
+
 func TestScreenCaptureOptions(t *testing.T) {
 	app, k := captureTestCall(t)
 	opts := VideoOptions{Height: 360, FPS: 30, Audio: true}
