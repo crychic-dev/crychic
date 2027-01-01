@@ -264,7 +264,7 @@ func (s *Service) SendMedia(
 
 // ToggleReaction sends or redacts an emoji reaction on an event, updating the
 // local timeline state immediately so own reactions appear and disappear live.
-func (s *Service) ToggleReaction(ctx context.Context, roomID id.RoomID, paneID string, eventID id.EventID, emoji string) error {
+func (s *Service) ToggleReaction(ctx context.Context, roomID id.RoomID, paneID string, thread, eventID id.EventID, emoji string) error {
 	if roomID == "" || eventID == "" || emoji == "" {
 		return nil
 	}
@@ -284,7 +284,11 @@ func (s *Service) ToggleReaction(ctx context.Context, roomID id.RoomID, paneID s
 				}
 			}
 		}
-		check(st.ActiveTimelineLocked(roomID, paneID))
+		if tt := st.ThreadTimelines[roomID][thread]; tt != nil {
+			check(tt.Messages)
+		} else {
+			check(st.ActiveTimelineLocked(roomID, paneID))
+		}
 		if !reacted && st.FocusedTimelines[roomID][paneID] != nil {
 			check(st.Timelines[roomID])
 		}

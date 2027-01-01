@@ -262,7 +262,7 @@ func TestIngestDecryptedEventRemovesHiddenFromAllTimelines(t *testing.T) {
 			TargetEventID: "$resp1",
 			Messages:      []*state.Message{placeholder()},
 		})
-		tt := store.OpenThreadLocked(rid, "$root")
+		tt := store.OpenThreadLocked(rid, MainPaneID, "$root")
 		tt.Messages = []*state.Message{placeholder()}
 	})
 
@@ -283,8 +283,8 @@ func TestIngestDecryptedEventRemovesHiddenFromAllTimelines(t *testing.T) {
 		if len(store.FocusedTimelines[rid][MainPaneID].Messages) != 0 {
 			t.Fatalf("focused timeline still holds hidden decrypted event: %+v", store.FocusedTimelines[rid][MainPaneID].Messages)
 		}
-		if len(store.ThreadTimelines[rid].Messages) != 0 {
-			t.Fatalf("thread timeline still holds hidden decrypted event: %+v", store.ThreadTimelines[rid].Messages)
+		if len(store.ThreadTimelines[rid]["$root"].Messages) != 0 {
+			t.Fatalf("thread timeline still holds hidden decrypted event: %+v", store.ThreadTimelines[rid]["$root"].Messages)
 		}
 	})
 }

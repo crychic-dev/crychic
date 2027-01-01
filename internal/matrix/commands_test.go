@@ -51,7 +51,8 @@ func TestRelatesTo(t *testing.T) {
 
 	// A plain thread message falls back to a reply to the thread's latest event.
 	s.store.WithLock(func(st *state.Store) {
-		st.OpenThreadLocked(rid, "$root")
+		st.OpenThreadLocked(rid, MainPaneID, "$root")
+		st.OpenThreadLocked(rid, "second", "$other")
 		st.UpsertMessageLocked(rid, &state.Message{EventID: "$a", RoomID: rid, ThreadRoot: "$root", Timestamp: time.Unix(1, 0)})
 		st.UpsertMessageLocked(rid, &state.Message{EventID: "~pending", RoomID: rid, ThreadRoot: "$root", Timestamp: time.Unix(2, 0), IsPending: true})
 	})

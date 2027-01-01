@@ -86,7 +86,7 @@ type Store struct {
 	FocusedTimelines map[id.RoomID]map[string]*FocusedTimeline
 	focusedSeq       uint64
 	focusRequests    map[id.RoomID]map[string]uint64
-	ThreadTimelines  map[id.RoomID]*ThreadTimeline
+	ThreadTimelines  map[id.RoomID]map[id.EventID]*ThreadTimeline
 	threadSeq        uint64
 	Members          map[id.RoomID][]Member
 	MembersRev       map[id.RoomID]uint64
@@ -152,7 +152,7 @@ func NewStore() *Store {
 		Timelines:        make(map[id.RoomID][]*Message),
 		TimelineRev:      make(map[id.RoomID]uint64),
 		FocusedTimelines: make(map[id.RoomID]map[string]*FocusedTimeline),
-		ThreadTimelines:  make(map[id.RoomID]*ThreadTimeline),
+		ThreadTimelines:  make(map[id.RoomID]map[id.EventID]*ThreadTimeline),
 		Members:          make(map[id.RoomID][]Member),
 		MembersRev:       make(map[id.RoomID]uint64),
 		Typing:           make(map[id.RoomID][]string),
@@ -533,7 +533,7 @@ func (s *Store) Clear() {
 	s.TimelineRev = make(map[id.RoomID]uint64)
 	s.focusRequests = nil
 	s.FocusedTimelines = make(map[id.RoomID]map[string]*FocusedTimeline)
-	s.ThreadTimelines = make(map[id.RoomID]*ThreadTimeline)
+	s.ThreadTimelines = make(map[id.RoomID]map[id.EventID]*ThreadTimeline)
 	s.Members = make(map[id.RoomID][]Member)
 	s.MembersRev = make(map[id.RoomID]uint64)
 	s.Typing = make(map[id.RoomID][]string)
@@ -1218,9 +1218,7 @@ func (s *Store) UpsertMessageLocked(roomID id.RoomID, msg *Message) {
 // UpsertDetachedMessageLocked updates existing history windows and the matching
 // open thread without inserting detached context events in the live timeline.
 func (s *Store) UpsertDetachedMessageLocked(roomID id.RoomID, msg *Message) {
-	if tt := s.ThreadTimelines[roomID]; tt != nil && (msg.ThreadRoot == tt.RootID || (msg.ThreadRoot == "" && msg.EventID == tt.RootID)) {
-		s.UpsertThreadMessageLocked(roomID, msg)
-	}
+	s.UpsertThreadMessageLocked(roomID, msg)
 	for _, ft := range s.FocusedTimelines[roomID] {
 		if i := MessageIndexInSlice(ft.Messages, msg.EventID); i >= 0 {
 			if msg.ThreadRoot != "" {
@@ -1252,7 +1250,10 @@ func (s *Store) RemoveLocalEchoLocked(roomID id.RoomID, txnID string) {
 			s.MarkRoomDirtyLocked(roomID, DomainTimeline)
 		}
 	}
-	if tt := s.ThreadTimelines[roomID]; tt != nil && slices.ContainsFunc(tt.Messages, isEcho) {
+	for _, tt := range s.ThreadTimelines[roomID] {
+		if !slices.ContainsFunc(tt.Messages, isEcho) {
+			continue
+		}
 		tt.Messages = slices.DeleteFunc(slices.Clone(tt.Messages), isEcho)
 		tt.Rev++
 		s.MarkRoomDirtyLocked(roomID, DomainThreads)
@@ -1325,25 +1326,29 @@ func compareThreadMessages(a, b *Message) int {
 	return cmp.Compare(string(a.EventID), string(b.EventID))
 }
 
-// OpenThreadLocked installs an empty thread timeline for rootID in roomID
-// with a fresh session ID, seeded with the root when it is loaded.
-func (s *Store) OpenThreadLocked(roomID id.RoomID, rootID id.EventID) *ThreadTimeline {
+// OpenThreadLocked attaches one pane to a shared root without resetting pagination.
+func (s *Store) OpenThreadLocked(roomID id.RoomID, paneID string, rootID id.EventID) *ThreadTimeline {
+	for root, tt := range s.ThreadTimelines[roomID] {
+		if root != rootID && tt.panes[paneID] {
+			s.CloseThreadLocked(roomID, paneID, root)
+		}
+	}
+	if tt := s.ThreadTimelines[roomID][rootID]; tt != nil {
+		tt.panes[paneID] = true
+		return tt
+	}
 	s.threadSeq++
-	tt := &ThreadTimeline{Session: s.threadSeq, RootID: rootID, Rev: 1}
-	if msgs := s.Timelines[roomID]; len(msgs) > 0 {
+	tt := &ThreadTimeline{Session: s.threadSeq, RootID: rootID, Rev: 1, panes: map[string]bool{paneID: true}}
+	for _, msgs := range [][]*Message{s.Timelines[roomID], s.ActiveTimelineLocked(roomID, paneID)} {
 		if idx := MessageIndexInSlice(msgs, rootID); idx >= 0 {
 			tt.Messages = []*Message{detachedCopy(msgs[idx])}
+			break
 		}
 	}
-	if len(tt.Messages) == 0 {
-		for _, ft := range s.FocusedTimelines[roomID] {
-			if idx := MessageIndexInSlice(ft.Messages, rootID); idx >= 0 {
-				tt.Messages = []*Message{detachedCopy(ft.Messages[idx])}
-				break
-			}
-		}
+	if s.ThreadTimelines[roomID] == nil {
+		s.ThreadTimelines[roomID] = make(map[id.EventID]*ThreadTimeline)
 	}
-	s.ThreadTimelines[roomID] = tt
+	s.ThreadTimelines[roomID][rootID] = tt
 	s.MarkRoomDirtyLocked(roomID, DomainThreads)
 	return tt
 }
@@ -1351,7 +1356,11 @@ func (s *Store) OpenThreadLocked(roomID id.RoomID, rootID id.EventID) *ThreadTim
 // UpsertThreadMessageLocked inserts or updates msg in roomID's open thread
 // only, for replies and roots fetched outside the main timeline.
 func (s *Store) UpsertThreadMessageLocked(roomID id.RoomID, msg *Message) {
-	tt := s.ThreadTimelines[roomID]
+	root := msg.ThreadRoot
+	if root == "" {
+		root = msg.EventID
+	}
+	tt := s.ThreadTimelines[roomID][root]
 	if tt == nil {
 		return
 	}
@@ -1360,18 +1369,29 @@ func (s *Store) UpsertThreadMessageLocked(roomID id.RoomID, msg *Message) {
 	s.MarkRoomDirtyLocked(roomID, DomainThreads)
 }
 
-// CloseThreadLocked drops roomID's open thread, returning true if one was open.
-func (s *Store) CloseThreadLocked(roomID id.RoomID) bool {
-	if _, ok := s.ThreadTimelines[roomID]; !ok {
+// CloseThreadLocked releases just this pane's ownership of the requested root.
+func (s *Store) CloseThreadLocked(roomID id.RoomID, paneID string, rootID id.EventID) bool {
+	threads := s.ThreadTimelines[roomID]
+	tt := threads[rootID]
+	if tt == nil || !tt.panes[paneID] {
 		return false
 	}
-	delete(s.ThreadTimelines, roomID)
-	s.MarkRoomDirtyLocked(roomID, DomainThreads)
+	delete(tt.panes, paneID)
+	if len(tt.panes) == 0 {
+		delete(threads, rootID)
+		if len(threads) == 0 {
+			delete(s.ThreadTimelines, roomID)
+		}
+		s.MarkRoomDirtyLocked(roomID, DomainThreads)
+	}
 	return true
 }
 
 func (s *Store) ClosePaneLocked(roomID id.RoomID, paneID string) {
 	s.ClearFocusedTimelineLocked(roomID, paneID)
+	for root := range s.ThreadTimelines[roomID] {
+		s.CloseThreadLocked(roomID, paneID, root)
+	}
 }
 
 // SetThreadSummariesLocked replaces the summaries of roots in roomID with
@@ -1667,7 +1687,10 @@ func (s *Store) ForEachRoomTimelineLocked(roomID id.RoomID, fn func([]*Message) 
 		s.MarkRoomDirtyLocked(roomID, DomainTimeline)
 		anyChanged = true
 	}
-	if tt := s.ThreadTimelines[roomID]; tt != nil && len(tt.Messages) > 0 && fn(tt.Messages) {
+	for _, tt := range s.ThreadTimelines[roomID] {
+		if len(tt.Messages) == 0 || !fn(tt.Messages) {
+			continue
+		}
 		tt.Rev++
 		s.MarkRoomDirtyLocked(roomID, DomainThreads)
 		anyChanged = true

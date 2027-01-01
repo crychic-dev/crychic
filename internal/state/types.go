@@ -267,9 +267,10 @@ type FocusedTimeline struct {
 	Rev           uint64
 }
 
-// ThreadTimeline is a room's open thread: its root, when loaded, followed by
-// its replies in chronological order.
+// ThreadTimeline holds the root and its replies in chronological order.
+// Panes showing the same root share its messages and pagination.
 type ThreadTimeline struct {
+	panes        map[string]bool
 	Session      uint64
 	RootID       id.EventID
 	Messages     []*Message

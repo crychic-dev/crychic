@@ -166,6 +166,11 @@ func (s *Trust) RefreshSenders(ctx context.Context, users []id.UserID) {
 				collect(roomID, ft.Messages)
 			}
 		}
+		for roomID, roots := range st.ThreadTimelines {
+			for _, tt := range roots {
+				collect(roomID, tt.Messages)
+			}
+		}
 	})
 	if len(rowIDs) == 0 {
 		return

@@ -66,7 +66,7 @@ func TestFuduSelectsLastEvent(t *testing.T) {
 	// In a thread, the thread timeline is searched instead of the main timeline.
 	root := id.EventID("$root")
 	svc.store.WithLock(func(st *state.Store) {
-		st.OpenThreadLocked(roomID, root)
+		st.OpenThreadLocked(roomID, MainPaneID, root)
 		st.UpsertThreadMessageLocked(roomID, &state.Message{EventID: root, RoomID: roomID, Sender: alice, MsgType: string(event.MsgText), Body: "root", Timestamp: time.Unix(1, 0)})
 		st.UpsertThreadMessageLocked(roomID, &state.Message{EventID: "$reply", RoomID: roomID, Sender: bob, MsgType: string(event.MsgText), Body: "waves", ThreadRoot: root, Timestamp: time.Unix(2, 0)})
 		st.UpsertThreadMessageLocked(roomID, &state.Message{EventID: "$emote", RoomID: roomID, Sender: bob, MsgType: string(event.MsgEmote), Body: "dances", ThreadRoot: root, Timestamp: time.Unix(3, 0)})
@@ -80,7 +80,7 @@ func TestFuduSelectsLastEvent(t *testing.T) {
 		t.Fatalf("unloaded thread event = %q, ok=%v; want none", eventID, ok)
 	}
 	svc.store.WithLock(func(st *state.Store) {
-		st.OpenThreadLocked(roomID, "$empty-thread")
+		st.OpenThreadLocked(roomID, MainPaneID, "$empty-thread")
 	})
 	if eventID, ok := svc.lastFuduEvent(roomID, MainPaneID, "$empty-thread"); ok || eventID != "" {
 		t.Fatalf("empty thread event = %q, ok=%v; want none", eventID, ok)

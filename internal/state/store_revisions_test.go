@@ -97,7 +97,7 @@ func TestRoomRevisionsIsolateDomains(t *testing.T) {
 			})
 		}, state.RoomChanges{Threads: true}},
 		{"open thread", func(st *state.Store) {
-			st.WithTrackedLock(func(st *state.Store) { st.OpenThreadLocked(revActive, "$root") })
+			st.WithTrackedLock(func(st *state.Store) { st.OpenThreadLocked(revActive, "a", "$root") })
 		}, state.RoomChanges{Threads: true, ActiveTimeline: true}},
 
 		{"second pane focused", func(st *state.Store) {

@@ -16,6 +16,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
+	"crychic/internal/matrix"
 	"crychic/internal/state"
 )
 
@@ -139,7 +140,7 @@ func TestThreadTimelineListRecyclesWithoutChurn(t *testing.T) {
 			Timestamp:  t0,
 			Body:       "Thread root",
 		}}
-		s.OpenThreadLocked(rid, rootID)
+		s.OpenThreadLocked(rid, matrix.MainPaneID, rootID)
 		for i := range 60 {
 			sender := id.UserID("@bob:example.org")
 			name, abbr := "Bob", "B"

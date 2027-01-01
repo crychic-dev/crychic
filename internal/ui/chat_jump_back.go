@@ -652,7 +652,7 @@ func (a *App) jumpToMessageFromWithSource(roomID id.RoomID, eventID, fromEventID
 	}
 	var inOpenThread bool
 	a.store.WithRLock(func(st *state.Store) {
-		if tt := st.ThreadTimelines[roomID]; tt != nil {
+		if tt := st.ThreadTimelines[roomID][a.threadRoot.GetUntracked()]; tt != nil {
 			idx := state.MessageIndexInSlice(tt.Messages, eventID)
 			inOpenThread = idx >= 0 && tt.Messages[idx].ThreadRoot != ""
 		}

@@ -162,7 +162,7 @@ func (a *App) lastEditableMessage(roomID id.RoomID, thread id.EventID) *state.Me
 		tl := st.Timelines[roomID]
 		if thread != "" {
 			tl = nil
-			if tt := st.ThreadTimelines[roomID]; tt != nil && tt.RootID == thread {
+			if tt := st.ThreadTimelines[roomID][thread]; tt != nil {
 				tl = tt.Messages
 			}
 		}
@@ -334,11 +334,11 @@ func (a *App) toggleMessageReaction(m *state.Message, key string) {
 		a.recordEmojiUse(key)
 	}
 	if a.matrix != nil {
-		roomID, evtID := m.RoomID, m.EventID
+		roomID, evtID, thread := m.RoomID, m.EventID, m.ThreadRoot
 		end := a.beginMessageOp(reactionOp(evtID, key))
 		svc := a.matrix
 		go func() {
-			err := svc.ToggleReaction(context.Background(), roomID, matrix.MainPaneID, evtID, key)
+			err := svc.ToggleReaction(context.Background(), roomID, matrix.MainPaneID, thread, evtID, key)
 			a.postToRoot(func(rootCx *core.Scope) {
 				end()
 				if svc != a.matrix {

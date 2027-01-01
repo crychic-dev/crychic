@@ -76,13 +76,13 @@ func TestOpenThreadLoadsRootAndReplies(t *testing.T) {
 	svc := newFocusedTestService(t, hs)
 	ctx := context.Background()
 
-	if err := svc.OpenThread(ctx, paginateRoom, "$troot"); err != nil {
+	if err := svc.OpenThread(ctx, paginateRoom, MainPaneID, "$troot"); err != nil {
 		t.Fatalf("OpenThread: %v", err)
 	}
 	var got []id.EventID
 	var reactions []state.Reaction
 	svc.store.WithRLock(func(st *state.Store) {
-		tt := st.ThreadTimelines[paginateRoom]
+		tt := st.ThreadTimelines[paginateRoom]["$troot"]
 		if tt == nil {
 			t.Fatal("no open thread")
 		}
@@ -131,6 +131,42 @@ func TestListThreadsUsesServerAggregation(t *testing.T) {
 	svc.store.WithRLock(func(st *state.Store) {
 		if sum := st.Threads[paginateRoom]["$troot"]; sum.Count != 7 {
 			t.Errorf("stored summary = %+v, want the server's 7 replies", sum)
+		}
+	})
+}
+
+func TestThreadSharedLoadAndLatePage(t *testing.T) {
+	t.Parallel()
+	hs := &threadHomeserver{}
+	svc := newFocusedTestService(t, hs)
+	for _, pane := range []string{"a", "b"} {
+		if err := svc.OpenThread(t.Context(), paginateRoom, pane, "$troot"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	hs.mu.Lock()
+	requests := len(hs.relations)
+	hs.mu.Unlock()
+	if requests != 1 {
+		t.Fatalf("same root loaded %d times", requests)
+	}
+	svc.CloseThread(paginateRoom, "a", "$troot")
+	var session uint64
+	svc.store.WithTrackedLock(func(st *state.Store) {
+		tt := st.ThreadTimelines[paginateRoom]["$troot"]
+		if tt == nil || len(tt.Messages) != 3 {
+			t.Fatal("other pane lost replies")
+		}
+		session = tt.Session
+		st.OpenThreadLocked(paginateRoom, "a", "$another")
+	})
+	svc.CloseThread(paginateRoom, "b", "$troot")
+	svc.store.WithTrackedLock(func(st *state.Store) { st.OpenThreadLocked(paginateRoom, "b", "$troot") })
+	svc.applyThreadPage(paginateRoom, "$troot", session, nil, "stale", true)
+	svc.store.WithRLock(func(st *state.Store) {
+		threads := st.ThreadTimelines[paginateRoom]
+		if len(threads) != 2 || threads["$troot"].NextBatch != "" || threads["$another"].NextBatch != "" {
+			t.Fatal("late page updated another session")
 		}
 	})
 }

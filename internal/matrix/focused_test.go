@@ -283,7 +283,7 @@ func TestFocusedTimelineDecryptionAndReactionIsolation(t *testing.T) {
 			HistoryEnd:   state.HistoryMore,
 		})
 		st.SetFocusedTimelineLocked(paginateRoom, "other", &state.FocusedTimeline{Messages: []*state.Message{cloneMessage(st.FocusedTimelines[paginateRoom][MainPaneID].Messages[0])}})
-		st.OpenThreadLocked(paginateRoom, "$enc1")
+		st.OpenThreadLocked(paginateRoom, MainPaneID, "$enc1")
 	})
 
 	svc.ingestDecryptedEvent(paginateRoom, &database.Event{
@@ -316,7 +316,7 @@ func TestFocusedTimelineDecryptionAndReactionIsolation(t *testing.T) {
 				t.Fatalf("focused message reaction missing: %+v", ft.Messages[0].Reactions)
 			}
 		}
-		tt := st.ThreadTimelines[paginateRoom]
+		tt := st.ThreadTimelines[paginateRoom]["$enc1"]
 		if len(st.FocusedTimelines[paginateRoom]) != 2 || len(tt.Messages) != 1 || tt.Messages[0].Body != "decrypted secret" || len(tt.Messages[0].Reactions) != 1 {
 			t.Fatal("detached copies did not all receive decryption and reaction")
 		}
@@ -335,7 +335,7 @@ func TestFocusedTimelineDecryptionAndReactionIsolation(t *testing.T) {
 			for _, msg := range []*state.Message{
 				st.FocusedTimelines[paginateRoom][MainPaneID].Messages[0],
 				st.FocusedTimelines[paginateRoom]["other"].Messages[0],
-				st.ThreadTimelines[paginateRoom].Messages[0],
+				st.ThreadTimelines[paginateRoom]["$enc1"].Messages[0],
 			} {
 				if msg.IsRedacted != redacted || (!redacted && msg.Body != "edited") {
 					t.Fatalf("detached sync: redacted=%v body=%q", msg.IsRedacted, msg.Body)

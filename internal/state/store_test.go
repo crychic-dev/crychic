@@ -63,7 +63,7 @@ func TestThreadTimelineRouting(t *testing.T) {
 	rid := id.RoomID("!r:example.org")
 	st.WithLock(func(s *state.Store) {
 		s.UpsertMessageLocked(rid, &state.Message{EventID: "$root", RoomID: rid, Body: "root", Timestamp: time.Unix(1, 0)})
-		tt := s.OpenThreadLocked(rid, "$root")
+		tt := s.OpenThreadLocked(rid, "a", "$root")
 		s.UpsertMessageLocked(rid, &state.Message{EventID: "$b", RoomID: rid, ThreadRoot: "$root", Timestamp: time.Unix(3, 0)})
 		s.UpsertThreadMessageLocked(rid, &state.Message{EventID: "$a", RoomID: rid, ThreadRoot: "$root", Timestamp: time.Unix(2, 0)})
 		s.UpsertMessageLocked(rid, &state.Message{EventID: "$other", RoomID: rid, ThreadRoot: "$elsewhere", Timestamp: time.Unix(4, 0)})
@@ -1083,6 +1083,45 @@ func TestFocusedPanesKeepSeparateWindowsAndSharedLiveTimeline(t *testing.T) {
 		s.ClosePaneLocked(rid, "b")
 		if s.FocusedTimelines[rid] != nil || len(s.Timelines[rid]) != 2 {
 			t.Fatal("closing the last focus disturbed live messages")
+		}
+	})
+}
+
+func TestThreadPanesShareOnlyMatchingRoots(t *testing.T) {
+	t.Parallel()
+	st := state.NewStore()
+	const rid id.RoomID = "!room:example.org"
+	st.WithTrackedLock(func(s *state.Store) {
+		x := s.OpenThreadLocked(rid, "a", "$x")
+		y := s.OpenThreadLocked(rid, "b", "$y")
+		x.NextBatch = "older"
+		if shared := s.OpenThreadLocked(rid, "c", "$x"); shared != x || shared.NextBatch != "older" {
+			t.Fatal("second holder reset pagination")
+		}
+		for _, tt := range []*state.ThreadTimeline{x, y} {
+			s.UpsertMessageLocked(rid, &state.Message{EventID: tt.RootID + "-reply", ThreadRoot: tt.RootID})
+		}
+		s.ForEachRoomTimelineLocked(rid, func(msgs []*state.Message) bool { msgs[0].Body = "edited"; return true })
+		for _, tt := range []*state.ThreadTimeline{x, y} {
+			if len(tt.Messages) != 1 || tt.Messages[0].ThreadRoot != tt.RootID || tt.Messages[0].Body != "edited" || tt.Rev != 3 {
+				t.Fatalf("thread after edit: %+v", tt)
+			}
+		}
+		s.ForEachRoomTimelineLocked(rid, func(msgs []*state.Message) bool { msgs[0].MarkRedacted("@alice:example.org", "Alice", ""); return true })
+		if !x.Messages[0].IsRedacted || !y.Messages[0].IsRedacted || len(s.Timelines[rid]) != 0 {
+			t.Fatal("thread redaction routing")
+		}
+		s.ClosePaneLocked(rid, "a")
+		if s.CloseThreadLocked(rid, "a", "$x") || s.ThreadTimelines[rid]["$x"] != x {
+			t.Fatal("duplicate release dropped a shared thread")
+		}
+		s.ClosePaneLocked(rid, "c")
+		if s.ThreadTimelines[rid]["$x"] != nil || s.ThreadTimelines[rid]["$y"] != y {
+			t.Fatal("closing x disturbed y")
+		}
+		s.ClosePaneLocked(rid, "b")
+		if s.ThreadTimelines[rid] != nil {
+			t.Fatal("room retained without holders")
 		}
 	})
 }

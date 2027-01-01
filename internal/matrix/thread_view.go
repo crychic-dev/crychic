@@ -57,7 +57,7 @@ func (s *Service) relatesTo(roomID id.RoomID, rel Relation) (*event.RelatesTo, *
 func (s *Service) threadFallbackTarget(roomID id.RoomID, root id.EventID) id.EventID {
 	target := root
 	s.store.WithRLock(func(st *state.Store) {
-		if tt := st.ThreadTimelines[roomID]; tt != nil && tt.RootID == root {
+		if tt := st.ThreadTimelines[roomID][root]; tt != nil {
 			for i := len(tt.Messages) - 1; i >= 0; i-- {
 				m := tt.Messages[i]
 				if m != nil && m.ThreadRoot == root && !m.IsPending && !strings.HasPrefix(string(m.EventID), "~") {
@@ -75,20 +75,27 @@ func (s *Service) threadFallbackTarget(roomID id.RoomID, root id.EventID) id.Eve
 
 // OpenThread shows the thread at rootID in roomID: the root and locally known
 // replies at once, then the newest page from the server.
-func (s *Service) OpenThread(ctx context.Context, roomID id.RoomID, rootID id.EventID) error {
+func (s *Service) OpenThread(ctx context.Context, roomID id.RoomID, paneID string, rootID id.EventID) error {
 	if s == nil || s.client == nil || roomID == "" || rootID == "" {
 		return mxerr.ErrClientUnavailable
 	}
 	var session uint64
 	s.store.WithTrackedLock(func(st *state.Store) {
-		tt := st.OpenThreadLocked(roomID, rootID)
+		existing := st.ThreadTimelines[roomID][rootID] != nil
+		tt := st.OpenThreadLocked(roomID, paneID, rootID)
+		if existing {
+			return
+		}
 		tt.LoadingOlder = true
 		session = tt.Session
 	})
+	if session == 0 {
+		return nil
+	}
 	s.notify()
 	defer func() {
 		s.store.WithTrackedLock(func(st *state.Store) {
-			if tt := st.ThreadTimelines[roomID]; tt != nil && tt.Session == session {
+			if tt := st.ThreadTimelines[roomID][rootID]; tt != nil && tt.Session == session {
 				tt.LoadingOlder = false
 				st.MarkRoomDirtyLocked(roomID, state.DomainThreads)
 			}
@@ -107,7 +114,7 @@ func (s *Service) OpenThread(ctx context.Context, roomID id.RoomID, rootID id.Ev
 		}
 	}
 	s.timeline.putEvents(local)
-	s.applyThreadPage(roomID, session, local, "", false)
+	s.applyThreadPage(roomID, rootID, session, local, "", false)
 	s.notify()
 
 	if !s.client.IsLoggedIn() {
@@ -121,20 +128,19 @@ func (s *Service) OpenThread(ctx context.Context, roomID id.RoomID, rootID id.Ev
 }
 
 // PaginateThreadOlder loads the next older page of roomID's open thread.
-func (s *Service) PaginateThreadOlder(ctx context.Context, roomID id.RoomID) error {
+func (s *Service) PaginateThreadOlder(ctx context.Context, roomID id.RoomID, rootID id.EventID) error {
 	if s == nil || s.client == nil || !s.client.IsLoggedIn() || roomID == "" {
 		return nil
 	}
 	var session uint64
-	var rootID id.EventID
 	var token string
 	s.store.WithTrackedLock(func(st *state.Store) {
-		tt := st.ThreadTimelines[roomID]
+		tt := st.ThreadTimelines[roomID][rootID]
 		if tt == nil || tt.LoadingOlder || tt.HistoryStart == state.HistoryReached || tt.NextBatch == "" {
 			return
 		}
 		tt.LoadingOlder = true
-		session, rootID, token = tt.Session, tt.RootID, tt.NextBatch
+		session, token = tt.Session, tt.NextBatch
 		st.MarkRoomDirtyLocked(roomID, state.DomainThreads)
 	})
 	if session == 0 {
@@ -143,7 +149,7 @@ func (s *Service) PaginateThreadOlder(ctx context.Context, roomID id.RoomID) err
 	s.notify()
 	defer func() {
 		s.store.WithTrackedLock(func(st *state.Store) {
-			if tt := st.ThreadTimelines[roomID]; tt != nil && tt.Session == session {
+			if tt := st.ThreadTimelines[roomID][rootID]; tt != nil && tt.Session == session {
 				tt.LoadingOlder = false
 				st.MarkRoomDirtyLocked(roomID, state.DomainThreads)
 			}
@@ -154,20 +160,33 @@ func (s *Service) PaginateThreadOlder(ctx context.Context, roomID id.RoomID) err
 }
 
 func (s *Service) paginateThread(ctx context.Context, roomID id.RoomID, session uint64, rootID id.EventID, token string) error {
+	release, err := s.timeline.acquireTurn(ctx, roomID, true)
+	if err != nil {
+		return err
+	}
+	defer release()
+	var current bool
+	s.store.WithRLock(func(st *state.Store) {
+		tt := st.ThreadTimelines[roomID][rootID]
+		current = tt != nil && tt.Session == session
+	})
+	if !current {
+		return nil
+	}
 	resp, err := s.client.PaginateManual(ctx, roomID, rootID, token, mautrix.DirectionBackward, threadPageLimit)
 	if err != nil {
 		s.log.Debug().Err(err).Stringer("room_id", roomID).Stringer("thread_root", rootID).Msg("Thread pagination failed")
 		return err
 	}
 	s.timeline.putEvents(resp.RelatedEvents, resp.Events)
-	s.applyThreadPage(roomID, session, resp.Events, resp.NextBatch, true)
+	s.applyThreadPage(roomID, rootID, session, resp.Events, resp.NextBatch, true)
 	s.refreshThreadSummaries(ctx, roomID, []id.EventID{rootID})
 	return nil
 }
 
 // applyThreadPage merges evts into roomID's open thread if it is still
 // session. With paged set, nextBatch is the server token for older replies.
-func (s *Service) applyThreadPage(roomID id.RoomID, session uint64, evts []*database.Event, nextBatch string, paged bool) {
+func (s *Service) applyThreadPage(roomID id.RoomID, rootID id.EventID, session uint64, evts []*database.Event, nextBatch string, paged bool) {
 	msgs := make([]*state.Message, 0, len(evts))
 	for _, ev := range evts {
 		if msg := s.convertEvent(ev); msg != nil {
@@ -176,7 +195,7 @@ func (s *Service) applyThreadPage(roomID id.RoomID, session uint64, evts []*data
 	}
 	var missing []id.EventID
 	s.store.WithTrackedLock(func(st *state.Store) {
-		tt := st.ThreadTimelines[roomID]
+		tt := st.ThreadTimelines[roomID][rootID]
 		if tt == nil || tt.Session != session {
 			return
 		}
@@ -212,14 +231,14 @@ func (s *Service) ThreadRootOf(ctx context.Context, roomID id.RoomID, evtID id.E
 	return threadRootOf(ev), nil
 }
 
-// CloseThread drops roomID's open thread.
-func (s *Service) CloseThread(roomID id.RoomID) {
+// CloseThread releases this pane's hold on the thread.
+func (s *Service) CloseThread(roomID id.RoomID, paneID string, rootID id.EventID) {
 	if s == nil {
 		return
 	}
 	var closed bool
 	s.store.WithTrackedLock(func(st *state.Store) {
-		closed = st.CloseThreadLocked(roomID)
+		closed = st.CloseThreadLocked(roomID, paneID, rootID)
 	})
 	if closed {
 		s.notify()

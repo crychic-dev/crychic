@@ -1054,7 +1054,7 @@ func (s *Service) ingestDecryptedEvent(roomID id.RoomID, ev *database.Event) {
 					st.MarkRoomDirtyLocked(roomID, state.DomainTimeline)
 				}
 			}
-			if tt := st.ThreadTimelines[roomID]; tt != nil {
+			for _, tt := range st.ThreadTimelines[roomID] {
 				if idx := state.MessageIndexInSlice(tt.Messages, ev.ID); idx >= 0 {
 					tt.Messages = append(tt.Messages[:idx], tt.Messages[idx+1:]...)
 					tt.Rev++

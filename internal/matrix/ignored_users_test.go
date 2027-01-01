@@ -189,7 +189,7 @@ func TestIgnoreUserHidesMessagesAndUnignoreRestoresThem(t *testing.T) {
 		bob := st.Timelines[ignoreRoom][1]
 		reply := &state.Message{EventID: "$reply", ReplyTo: state.ReplyRefFromMessage(bob)}
 		st.SetFocusedTimelineLocked(ignoreRoom, MainPaneID, &state.FocusedTimeline{Messages: []*state.Message{bob, reply}})
-		st.OpenThreadLocked(ignoreRoom, bob.EventID)
+		st.OpenThreadLocked(ignoreRoom, MainPaneID, bob.EventID)
 		st.SetFocusedTimelineLocked(ignoreRoom, "second", &state.FocusedTimeline{Messages: []*state.Message{cloneMessage(bob)}})
 	})
 	if err := svc.IgnoreUser(context.Background(), "@bob:example.org"); err != nil {
@@ -209,7 +209,7 @@ func TestIgnoreUserHidesMessagesAndUnignoreRestoresThem(t *testing.T) {
 		if !slices.Equal(st.Account.IgnoredUsers, []id.UserID{"@bob:example.org", "@spam:example.org"}) {
 			t.Fatalf("store ignored = %v", st.Account.IgnoredUsers)
 		}
-		for _, m := range []*state.Message{st.Timelines[ignoreRoom][1], st.FocusedTimelines[ignoreRoom][MainPaneID].Messages[0], st.FocusedTimelines[ignoreRoom]["second"].Messages[0], st.ThreadTimelines[ignoreRoom].Messages[0]} {
+		for _, m := range []*state.Message{st.Timelines[ignoreRoom][1], st.FocusedTimelines[ignoreRoom][MainPaneID].Messages[0], st.FocusedTimelines[ignoreRoom]["second"].Messages[0], st.ThreadTimelines[ignoreRoom]["$bobmsg"].Messages[0]} {
 			if !m.IsIgnored || m.Body != "" || m.EventID != "$bobmsg" || m.SenderName == "" || m.SenderAbbr == "" {
 				t.Fatalf("not masked: %+v", m)
 			}
@@ -236,7 +236,7 @@ func TestIgnoreUserHidesMessagesAndUnignoreRestoresThem(t *testing.T) {
 		t.Fatalf("timeline after unignore = %v, want %v", got, all)
 	}
 	svc.store.WithRLock(func(st *state.Store) {
-		if st.FocusedTimelines[ignoreRoom]["second"].Messages[0].Body != "hi" || st.ThreadTimelines[ignoreRoom].Messages[0].Body != "hi" || st.FocusedTimelines[ignoreRoom][MainPaneID].Messages[1].ReplyTo.Snippet != "hi" {
+		if st.FocusedTimelines[ignoreRoom]["second"].Messages[0].Body != "hi" || st.ThreadTimelines[ignoreRoom]["$bobmsg"].Messages[0].Body != "hi" || st.FocusedTimelines[ignoreRoom][MainPaneID].Messages[1].ReplyTo.Snippet != "hi" {
 			t.Fatal("detached messages not restored")
 		}
 	})

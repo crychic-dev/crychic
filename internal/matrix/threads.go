@@ -202,7 +202,7 @@ func (s *Service) refreshTouchedThreads(ctx context.Context, roots map[id.RoomID
 	for roomID, set := range roots {
 		tracked := false
 		s.store.WithRLock(func(st *state.Store) {
-			tracked = len(st.Timelines[roomID]) > 0 || len(st.FocusedTimelines[roomID]) > 0
+			tracked = len(st.Timelines[roomID]) > 0 || len(st.FocusedTimelines[roomID]) > 0 || len(st.ThreadTimelines[roomID]) > 0
 		})
 		if !tracked || len(set) == 0 {
 			continue

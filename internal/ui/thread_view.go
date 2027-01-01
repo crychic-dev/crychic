@@ -15,6 +15,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
+	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/state"
 
@@ -42,7 +43,7 @@ func (a *App) openThread(roomID id.RoomID, root id.EventID) {
 	if a.matrix != nil {
 		svc := a.matrix
 		go func() {
-			if _, ignored := mxerr.IgnoredSender(svc.OpenThread(context.Background(), roomID, root)); ignored {
+			if _, ignored := mxerr.IgnoredSender(svc.OpenThread(context.Background(), roomID, matrix.MainPaneID, root)); ignored {
 				a.postToRoot(func(cx *core.Scope) {
 					if a.matrix == svc && a.threadRoot.Get() == root {
 						a.showToast(locales.MsgIgnored(cx))
@@ -68,7 +69,7 @@ func (a *App) closeThread() {
 		a.rightPane.Set("")
 	}
 	if a.matrix != nil {
-		a.matrix.CloseThread(rid)
+		a.matrix.CloseThread(rid, matrix.MainPaneID, root)
 	}
 }
 
@@ -148,8 +149,8 @@ type threadStatus struct {
 func (a *App) openThreadStatus() threadStatus {
 	rid, root := a.selectedRoom.Get(), a.threadRoot.Get()
 	return readThreads(a, func(st *state.Store) threadStatus {
-		tt := st.ThreadTimelines[rid]
-		if tt == nil || tt.RootID != root {
+		tt := st.ThreadTimelines[rid][root]
+		if tt == nil {
 			return threadStatus{}
 		}
 		return threadStatus{session: tt.Session, rev: tt.Rev, loadingOlder: tt.LoadingOlder, hasOlder: tt.HistoryStart != state.HistoryReached}
@@ -236,7 +237,7 @@ func (a *App) threadPaneBody(cx *core.Scope) core.Node {
 		rid, root := a.selectedRoom.GetUntracked(), a.threadRoot.GetUntracked()
 		prev := timeline.GetUntracked()
 		msgs := readThreads(a, func(st *state.Store) []*state.Message {
-			if tt := st.ThreadTimelines[rid]; tt != nil && tt.RootID == root {
+			if tt := st.ThreadTimelines[rid][root]; tt != nil {
 				return snapshotMessagesLocked(tt.Messages, prev)
 			}
 			return nil
@@ -267,7 +268,7 @@ func (a *App) threadPaneBody(cx *core.Scope) core.Node {
 			return
 		}
 		rid := a.selectedRoom.GetUntracked()
-		go a.matrix.PaginateThreadOlder(context.Background(), rid)
+		go a.matrix.PaginateThreadOlder(context.Background(), rid, a.threadRoot.GetUntracked())
 	}
 
 	onSent := func(rid id.RoomID) {

@@ -29,7 +29,7 @@ func (s *Service) lastFuduEvent(roomID id.RoomID, paneID string, thread id.Event
 	s.store.WithRLock(func(st *state.Store) {
 		var messages []*state.Message
 		if thread != "" {
-			if tt := st.ThreadTimelines[roomID]; tt != nil && tt.RootID == thread {
+			if tt := st.ThreadTimelines[roomID][thread]; tt != nil {
 				messages = tt.Messages
 			}
 		} else {
