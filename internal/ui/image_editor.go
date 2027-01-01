@@ -54,7 +54,7 @@ const (
 
 type imageEditor struct {
 	original, pixels *image.RGBA
-	tool             editorTool
+	tool, prevTool   editorTool
 	color, brush     int
 	version          uint64
 	cropAnchor       image.Point
@@ -100,14 +100,62 @@ func newImageEditor(original *image.RGBA) imageEditor {
 	}
 }
 
+func (e imageEditor) cropping() bool {
+	return e.pixels != nil && e.tool == editorToolCrop
+}
+
+func (e imageEditor) canApplyCrop() bool {
+	if !e.cropping() {
+		return false
+	}
+	bounds := e.pixels.Bounds()
+	crop := e.crop.Intersect(bounds)
+	return crop.Dx() >= 4 && crop.Dy() >= 4 && crop != bounds
+}
+
+func (e imageEditor) returnTool() editorTool {
+	if e.prevTool == editorToolCrop || e.prevTool == editorToolLayer {
+		return editorToolDraw
+	}
+	return e.prevTool
+}
+
 func (e *imageEditor) selectTool(tool editorTool) {
+	if tool == editorToolCrop && e.tool != editorToolCrop {
+		e.prevTool = e.tool
+	}
 	e.tool = tool
 	e.drag = nil
 	e.selected = -1
 	e.stroke = nil
-	if tool != editorToolCrop {
-		e.crop = image.Rectangle{}
+	if tool == editorToolCrop {
+		if e.pixels != nil && e.crop.Empty() {
+			e.crop = e.pixels.Bounds()
+		}
+		return
 	}
+	e.crop = image.Rectangle{}
+}
+
+func (e *imageEditor) resetCrop() {
+	if e.pixels != nil {
+		e.crop = e.pixels.Bounds()
+	}
+}
+
+func (e *imageEditor) cancelCrop() {
+	if !e.cropping() {
+		return
+	}
+	e.selectTool(e.returnTool())
+}
+
+func (e *imageEditor) confirmCrop() {
+	if !e.cropping() {
+		return
+	}
+	e.applyCrop()
+	e.selectTool(e.returnTool())
 }
 
 func (e *imageEditor) beginChange(step editorUndo) {
@@ -184,6 +232,9 @@ func (e *imageEditor) undo() {
 	for _, patch := range step.patches {
 		draw.Draw(e.pixels, patch.Rect, patch, patch.Rect.Min, draw.Src)
 	}
+	if e.tool == editorToolCrop && e.pixels != nil {
+		e.crop = e.pixels.Bounds()
+	}
 }
 
 func (e *imageEditor) rotateSelection(clockwise bool) {
@@ -215,6 +266,9 @@ func (e *imageEditor) rotate(clockwise bool) {
 		}
 	}
 	e.pixels = rotate(e.pixels)
+	if e.tool == editorToolCrop && e.pixels != nil {
+		e.crop = e.pixels.Bounds()
+	}
 }
 
 func (e *imageEditor) applyCrop() {
@@ -470,7 +524,10 @@ func (a *App) imageEditorToolbar(cx *core.Scope, editor *core.Signal[imageEditor
 			BorderColor: theme.ColorHairline,
 		},
 		Children: []core.Node{
-			buttons,
+			core.Show{
+				When: func() bool { return !editor.Get().cropping() },
+				Then: func(*core.Scope) core.Node { return buttons },
+			},
 			a.adwIconButtonFunc(cx, lucide.RotateCcw, func() string { return locales.EditorRotateLeft(cx) }, nil, apply(func(e *imageEditor) { e.rotateSelection(false) })),
 			a.adwIconButtonFunc(cx, lucide.RotateCw, func() string { return locales.EditorRotateRight(cx) }, nil, apply(func(e *imageEditor) { e.rotateSelection(true) })),
 			core.Show{
@@ -486,9 +543,8 @@ func (a *App) imageEditorToolbar(cx *core.Scope, editor *core.Signal[imageEditor
 				a.adwIconButtonFunc(cx, lucide.Plus, func() string { return locales.EditorEnlarge(cx) }, nil, apply(func(e *imageEditor) { e.transformLayer(1.2, 0) })),
 				a.adwIconButtonFunc(cx, lucide.Trash, func() string { return locales.InputMenuDelete(cx) }, nil, apply((*imageEditor).removeLayer)),
 			}),
-			group(func() bool { return !editor.Get().crop.Empty() }, core.Group{
-				a.adwCompactButton(cx, func() string { return locales.EditorApplyCrop(cx) }, adwButtonSuggested, apply((*imageEditor).applyCrop)),
-				a.adwCompactButton(cx, func() string { return locales.CommonClear(cx) }, adwButtonRegular, apply(func(e *imageEditor) { e.crop = image.Rectangle{} })),
+			group(func() bool { return editor.Get().canApplyCrop() }, core.Group{
+				a.adwCompactButton(cx, func() string { return locales.CommonClear(cx) }, adwButtonRegular, apply((*imageEditor).resetCrop)),
 			}),
 		},
 	}
@@ -876,7 +932,7 @@ func (e *imageEditor) pan(phase core.GesturePhase, point core.Point, display ima
 		case core.GestureChanged, core.GestureEnded:
 			e.crop = image.Rectangle{Min: e.cropAnchor, Max: at}.Canon()
 		case core.GestureCancelled:
-			e.crop = image.Rectangle{}
+			e.resetCrop()
 		}
 		return
 	}

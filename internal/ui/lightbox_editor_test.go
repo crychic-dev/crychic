@@ -155,3 +155,54 @@ func TestLightboxUndoBudget(t *testing.T) {
 		t.Fatal("oversized stroke left a partial undo step")
 	}
 }
+
+func TestLightboxCropSubmodeHeaderAndBack(t *testing.T) {
+	a, app := startLayerEditor(t)
+
+	// Main edit mode shows Cancel + Done and the Crop tool button.
+	app.Find("text:Done")
+	app.Press("label:Crop")
+	app.Advance(0)
+
+	// Crop sub-mode replaces Done with Apply Crop (disabled while crop covers
+	// the full image) and hides the other tool buttons.
+	if app.Exists("text:Done") {
+		t.Fatal("outer Done remained visible during Crop sub-mode")
+	}
+	if app.Exists("label:Draw") {
+		t.Fatal("other tool buttons remained visible during Crop sub-mode")
+	}
+	// Apply Crop is disabled while crop matches the full image.
+	if !app.Find("text:Apply Crop").Parent.Parent.Props.Disabled {
+		t.Fatal("Apply Crop should be disabled while crop matches full image")
+	}
+
+	// Cancel exits Crop sub-mode and returns to the main editor (not closing edit mode).
+	app.Press("text:Cancel")
+	app.Advance(0)
+	app.Find("text:Done")
+	app.Find("label:Crop")
+
+	// Enter Crop again, drag a sub-rectangle, then apply crop and finish with Done.
+	app.Press("label:Crop")
+	app.Advance(0)
+	pic := app.Find("id:lightbox-picture").Frame
+	app.Pan("id:image-editor-viewport",
+		core.Point{X: -pic.Size.Width * 0.25, Y: -pic.Size.Height * 0.25},
+		core.Point{X: pic.Size.Width * 0.25, Y: pic.Size.Height * 0.25},
+	)
+	app.Advance(0)
+	app.Press("text:Apply Crop")
+	app.Advance(0)
+	app.Find("text:Done")
+	app.Press("text:Done")
+	app.Advance(0)
+
+	cfg, err := png.DecodeConfig(bytes.NewReader(a.lightbox.Get().Data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Width >= 400 || cfg.Height >= 300 || cfg.Width < 180 || cfg.Height < 130 {
+		t.Fatalf("cropped export size = %dx%d, want ~200x150", cfg.Width, cfg.Height)
+	}
+}

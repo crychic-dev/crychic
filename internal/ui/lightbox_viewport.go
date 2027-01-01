@@ -163,6 +163,24 @@ func (v *lightboxViewport) resetEditor() {
 	v.editor.Set(imageEditor{color: e.color, brush: e.brush, version: e.version})
 }
 
+func (v *lightboxViewport) cancelCrop() {
+	e := v.editor.GetUntracked()
+	if !e.cropping() {
+		return
+	}
+	e.cancelCrop()
+	v.editor.Set(e)
+}
+
+func (v *lightboxViewport) confirmCrop() {
+	e := v.editor.GetUntracked()
+	if !e.cropping() {
+		return
+	}
+	e.confirmCrop()
+	v.editor.Set(e)
+}
+
 func (v *lightboxViewport) canShrink() bool {
 	return !v.editing.GetUntracked() && !v.fullscreen.GetUntracked() && v.scale.GetUntracked() <= 1.001 && v.pan == (core.Point{})
 }

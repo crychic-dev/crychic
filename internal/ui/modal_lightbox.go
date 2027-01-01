@@ -430,6 +430,9 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 		if e.pixels == nil || t == nil {
 			return
 		}
+		if e.canApplyCrop() {
+			e.applyCrop()
+		}
 		e.pixels, e.layers = e.flatten(), nil
 		var next *lightboxTarget
 		if t.UploadID > 0 {
@@ -931,6 +934,9 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 			if fullscreen.GetUntracked() {
 				return exitFullscreen
 			}
+			if viewport.editor.GetUntracked().cropping() {
+				return viewport.cancelCrop
+			}
 			if viewport.editing.GetUntracked() {
 				return viewport.resetEditor
 			}
@@ -1192,16 +1198,35 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 			core.Show{
 				When: viewport.editing.Get,
 				Then: func(cx *core.Scope) core.Node {
-					return core.View{
-						Style: core.Style{
-							Direction:  core.Row,
-							AlignItems: core.AlignCenter,
-							Gap:        uiPt(6),
-							Margin:     core.Edges{Left: uiPt(6)},
+					return core.Show{
+						When: func() bool { return viewport.editor.Get().cropping() },
+						Then: func(cx *core.Scope) core.Node {
+							return core.View{
+								Style: core.Style{
+									Direction:  core.Row,
+									AlignItems: core.AlignCenter,
+									Gap:        uiPt(6),
+									Margin:     core.Edges{Left: uiPt(6)},
+								},
+								Children: []core.Node{
+									a.adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, viewport.cancelCrop),
+									a.adwCompactButtonDisabled(cx, func() string { return locales.EditorApplyCrop(cx) }, adwButtonSuggested, func() bool { return !viewport.editor.Get().canApplyCrop() }, viewport.confirmCrop),
+								},
+							}
 						},
-						Children: []core.Node{
-							a.adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, viewport.resetEditor),
-							a.adwCompactButton(cx, func() string { return locales.EditorDone(cx) }, adwButtonSuggested, saveEditedImage),
+						Else: func(cx *core.Scope) core.Node {
+							return core.View{
+								Style: core.Style{
+									Direction:  core.Row,
+									AlignItems: core.AlignCenter,
+									Gap:        uiPt(6),
+									Margin:     core.Edges{Left: uiPt(6)},
+								},
+								Children: []core.Node{
+									a.adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, viewport.resetEditor),
+									a.adwCompactButton(cx, func() string { return locales.EditorDone(cx) }, adwButtonSuggested, saveEditedImage),
+								},
+							}
 						},
 					}
 				},
