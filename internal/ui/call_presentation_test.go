@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/nsgo-dev/nsgo"
+	"github.com/nsgo-dev/nsgo/audio/voice"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
@@ -20,22 +21,52 @@ const remoteSurface = "id:call-stream-surface-remote"
 
 type presentationMedia struct {
 	muted, left           chan uint64
+	mutedVal              chan bool
+	cameraToggles         chan uint64
 	stops, watches, opens int
 	frame                 *image.RGBA
 	changed               chan struct{}
 	demand                rtc.VideoDemand
+	lastNotif             *voice.Notification
+	notifInstance         uint64
 }
 
 func (m *presentationMedia) SetMuted(instance uint64, muted bool) {
+	if m.mutedVal != nil {
+		select {
+		case m.mutedVal <- muted:
+		default:
+		}
+	}
 	if muted {
-		m.muted <- instance
+		select {
+		case m.muted <- instance:
+		default:
+		}
 	}
 }
-func (m *presentationMedia) LeaveInstance(instance uint64) { m.left <- instance }
+func (m *presentationMedia) LeaveInstance(instance uint64) {
+	select {
+	case m.left <- instance:
+	default:
+	}
+}
 func (m *presentationMedia) StopVideo(instance uint64, kind state.CallStreamKind) {
 	if instance == 41 && kind == state.CallStreamScreen {
 		m.stops++
 	}
+}
+func (m *presentationMedia) ToggleVideo(instance uint64, kind state.CallStreamKind, _ rtc.VideoOptions, _ func()) {
+	if kind == state.CallStreamCamera && m.cameraToggles != nil {
+		select {
+		case m.cameraToggles <- instance:
+		default:
+		}
+	}
+}
+func (m *presentationMedia) SetCallNotification(instance uint64, n *voice.Notification) {
+	m.notifInstance = instance
+	m.lastNotif = n
 }
 func (m *presentationMedia) Frame() *image.RGBA          { return m.frame }
 func (m *presentationMedia) Changed() <-chan struct{}    { return m.changed }
@@ -57,7 +88,7 @@ func desktopCall(t *testing.T) *desktopCallTest {
 
 func presentationCall(t *testing.T, a *App, app *nsgotest.App) *desktopCallTest {
 	t.Helper()
-	m := &presentationMedia{muted: make(chan uint64, 1), left: make(chan uint64, 1), frame: image.NewRGBA(image.Rect(0, 0, 8, 4)), changed: make(chan struct{}, 1)}
+	m := &presentationMedia{muted: make(chan uint64, 2), mutedVal: make(chan bool, 4), cameraToggles: make(chan uint64, 2), left: make(chan uint64, 2), frame: image.NewRGBA(image.Rect(0, 0, 8, 4)), changed: make(chan struct{}, 1)}
 	h := &desktopCallTest{a, app, app.Surface("index:0"), m}
 	h.post(func() {
 		p := a.presentation

@@ -38,7 +38,10 @@ func (a *App) returnToCall(instance uint64) {
 		w.Focus()
 		return
 	}
-	a.routeCallRoom(instance)
+	if a.routeCallRoom(instance) {
+		a.presentation.clearSystemPiPDismissal()
+		a.presentation.stopSystemPiP()
+	}
 }
 
 func (a *App) routeCallRoom(instance uint64) bool {

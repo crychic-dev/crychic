@@ -283,18 +283,30 @@ func (a *App) activeRoomCallTiles(roomID id.RoomID) []callTile {
 }
 
 func (a *App) renderCallStreamSurface(cx *core.Scope, stream callStreamKey, target callVideoTarget, demand rtc.VideoDemand) core.Node {
-	if a.presentation.target.Get() != target || cx.Env().Lifecycle() == core.LifecycleBackground {
+	if a.presentation.target.Get() != target || (target != systemPiP && cx.Env().Lifecycle() == core.LifecycleBackground) {
 		return nil
 	}
 	if frame := a.presentation.bindVideo(cx, stream, target, demand); frame != nil {
-		return core.Image{
+		img := core.Image{
 			TestID:     "call-stream-surface-" + stream.ID,
 			SourceFunc: func() core.ImageSource { return core.ImageSource{Pixels: frame.Get(), Frozen: true} },
 			ResizeMode: core.Contain,
 			Style:      core.Style{Width: core.Pct(100), Height: core.Pct(100)},
 		}
+		if isMobilePlatform(cx) && target != systemPiP && stream.ID == a.callPrimaryStream.GetUntracked().ID {
+			var ref core.Ref
+			cx.WatchBounds(func() *core.Ref { return &ref }, func(e core.BoundsEvent) {
+				a.presentation.sysPiPSourceRect.Set(e.Frame)
+			})
+			return core.View{
+				Ref:      &ref,
+				Style:    core.Style{Width: core.Pct(100), Height: core.Pct(100)},
+				Children: []core.Node{img},
+			}
+		}
+		return img
 	}
-	if target == floatingPiP {
+	if target == floatingPiP || target == systemPiP {
 		return nil
 	}
 	var width, height int

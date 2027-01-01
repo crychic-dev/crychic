@@ -85,11 +85,12 @@ var opusCapability = webrtc.RTPCodecCapability{
 type Controller struct {
 	log zerolog.Logger
 
-	mu             sync.Mutex
-	nextInstanceID uint64
-	call           *call
-	st             state.ActiveCall
-	onChange       func(state.ActiveCall)
+	mu                   sync.Mutex
+	nextInstanceID       uint64
+	call                 *call
+	st                   state.ActiveCall
+	onChange             func(state.ActiveCall)
+	onNotificationAction func(uint64, string)
 	// leaving is closed once every call being torn down has sent its leave.
 	leaving            chan struct{}
 	leavers            int
@@ -147,6 +148,51 @@ func (c *Controller) OnChange(fn func(state.ActiveCall)) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.onChange = fn
+}
+
+// OnNotificationAction sets the handler for ongoing call notification actions
+// (such as "return", "mic", or "hangup") on platforms that display one.
+func (c *Controller) OnNotificationAction(fn func(instanceID uint64, actionID string)) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.onNotificationAction = fn
+}
+
+func (c *Controller) handleNotificationAction(instanceID uint64, actionID string) {
+	if actionID == "" {
+		return
+	}
+	c.mu.Lock()
+	match := c.call != nil && c.call.instanceID == instanceID
+	cb := c.onNotificationAction
+	c.mu.Unlock()
+	if match && cb != nil {
+		cb(instanceID, actionID)
+	}
+}
+
+// SetCallNotification updates the ongoing foreground call notification on
+// platforms that show one (Android). Preserved across audio session reopens.
+func (c *Controller) SetCallNotification(instanceID uint64, n *voice.Notification) {
+	k := c.currentInstance(instanceID)
+	if k == nil {
+		return
+	}
+	var cp *voice.Notification
+	if n != nil {
+		v := *n
+		if len(n.Actions) > 0 {
+			v.Actions = slices.Clone(n.Actions)
+		}
+		cp = &v
+	}
+	k.audioMu.Lock()
+	k.notification = cp
+	sess := k.voice
+	k.audioMu.Unlock()
+	if sess != nil {
+		sess.SetNotification(cp)
+	}
 }
 
 // State returns the current call state.
@@ -361,13 +407,14 @@ type call struct {
 
 	audioMu sync.Mutex
 	// outputRoute is where the call plays on a phone, kept under audioMu for each session it opens.
-	outputRoute voice.OutputRoute
-	cx          *core.Scope
-	voice       *voice.Session
-	eng         *engine
-	muted       bool
-	out         chan []byte
-	invited     bool
+	outputRoute  voice.OutputRoute
+	cx           *core.Scope
+	voice        *voice.Session
+	notification *voice.Notification
+	eng          *engine
+	muted        bool
+	out          chan []byte
+	invited      bool
 
 	track   *lksdk.LocalTrack
 	pub     *lksdk.LocalTrackPublication
@@ -677,6 +724,10 @@ func (k *call) openAudioLocked(cx *core.Scope, prefs AudioPrefs) error {
 				return 0
 			}
 			return eng.onRender(buf)
+		},
+		Notification: k.notification,
+		OnNotificationAction: func(action string) {
+			k.ctl.handleNotificationAction(k.instanceID, action)
 		},
 		OnInterrupt: func(err error) {
 			k.log().Warn().Err(err).Msg("Call audio interrupted")

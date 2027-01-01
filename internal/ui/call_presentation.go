@@ -7,8 +7,10 @@ import (
 	"image"
 	"time"
 
+	"github.com/nsgo-dev/nsgo/audio/voice"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/desktop"
+	"github.com/nsgo-dev/nsgo/mobile"
 
 	"crychic/internal/rtc"
 	"crychic/internal/state"
@@ -23,6 +25,7 @@ const (
 	detachedStage
 	floatingPiP
 	inAppPiP
+	systemPiP
 )
 
 type shareProtection uint8
@@ -53,6 +56,8 @@ type callMediaControls interface {
 	SetMuted(uint64, bool)
 	LeaveInstance(uint64)
 	StopVideo(uint64, state.CallStreamKind)
+	ToggleVideo(uint64, state.CallStreamKind, rtc.VideoOptions, func())
+	SetCallNotification(uint64, *voice.Notification)
 }
 
 // CallPresentationCoordinator lives on the app scope. A surface can disappear
@@ -66,6 +71,10 @@ type CallPresentationCoordinator struct {
 	inAppCorner               callPiPCorner
 	detached, pip             *core.Signal[*desktop.Window]
 	share                     *desktop.Window
+	sysPiP                    *core.Signal[systemPiPPhase]
+	sysPiPState               *core.Signal[mobile.PictureInPictureState]
+	sysPiPSourceRect          *core.Signal[core.Bounds]
+	sysPiPHost                systemPiPHost
 	instance                  uint64
 	protection                shareProtection
 	pipDismissed, shareHidden bool
@@ -83,7 +92,10 @@ func (a *App) initCallPresentation(cx *core.Scope) {
 		mainMounted: core.NewSignal(cx, false), minimized: core.NewSignal(cx, false),
 		inAppDismissed: core.NewSignal(cx, false),
 		detached:       core.NewSignal[*desktop.Window](cx, nil), pip: core.NewSignal[*desktop.Window](cx, nil),
-		canDock: desktop.CanDockPanels, videos: make(map[callStreamKey]*callVideoBinding),
+		sysPiP:           core.NewSignal(cx, systemPiPIdle),
+		sysPiPState:      core.NewSignal(cx, mobile.PictureInPictureState{}),
+		sysPiPSourceRect: core.NewSignal(cx, core.Bounds{}),
+		canDock:          desktop.CanDockPanels, videos: make(map[callStreamKey]*callVideoBinding),
 		subscribe: func(key callStreamKey, d rtc.VideoDemand) callVideoWatch {
 			if watch := a.calls.WatchVideo(key.instance, key.ID, "presentation", d); watch != nil {
 				return watch
@@ -96,7 +108,8 @@ func (a *App) initCallPresentation(cx *core.Scope) {
 	core.Watch(cx, func() presentationState {
 		st := a.activeCall.Get()
 		return presentationState{instance: st.InstanceID, active: st.Active(), pending: st.ScreenPending, sharing: st.ScreenSharing,
-			minimized: p.minimized.Get(), detached: p.detachedVisible(), remote: a.callPrimaryStream.Get().ID != "", desktop: desktop.IsAvailable(cx)}
+			minimized: p.minimized.Get(), detached: p.detachedVisible(), remote: a.callPrimaryStream.Get().ID != "",
+			desktop: desktop.IsAvailable(cx), mobile: isMobilePlatform(cx), sysPiP: p.sysPiP.Get()}
 	}, p.sync)
 }
 
@@ -110,6 +123,16 @@ func (p *CallPresentationCoordinator) bindMain(cx *core.Scope) {
 		here := a.activePane.Get() == paneChat && a.selectedInvite.Get() == "" && a.inCallHere(a.selectedRoom.Get())
 		return navigation{here, a.callStage.Get() == callStageCollapsed}
 	}, func(navigation) { p.inAppDismissed.Set(false) })
+	if isMobilePlatform(cx) {
+		core.Watch(cx, func() bool {
+			return cx.Env().Lifecycle() == core.LifecycleActive && p.target.Get() == embeddedStage
+		}, func(onStage bool) {
+			if onStage {
+				p.clearSystemPiPDismissal()
+			}
+		})
+		p.bindCallNotification(cx)
+	}
 	p.mainMounted.Set(true)
 	cx.Cleanup(func() { p.mainMounted.Set(false) })
 }
@@ -135,6 +158,9 @@ func (p *CallPresentationCoordinator) videoTarget() callVideoTarget {
 	if p.pip.Get() != nil {
 		return floatingPiP
 	}
+	if p.systemPiPVisible() && a.callPrimaryStream.Get().ID != "" {
+		return systemPiP
+	}
 	if !p.mainMounted.Get() || p.minimized.Get() || !a.visible() {
 		return noCallVideo
 	}
@@ -154,12 +180,16 @@ func (p *CallPresentationCoordinator) videoTarget() callVideoTarget {
 }
 
 type presentationState struct {
-	instance                                                       uint64
-	active, pending, sharing, minimized, detached, remote, desktop bool
+	instance                                                               uint64
+	active, pending, sharing, minimized, detached, remote, desktop, mobile bool
+	sysPiP                                                                 systemPiPPhase
 }
 
 func (p *CallPresentationCoordinator) sync(s presentationState) {
 	if !s.active || s.instance != p.instance {
+		if p.systemPiPVisibleUntracked() {
+			p.dismissSystemPiP()
+		}
 		for key, b := range p.videos {
 			if key.instance != s.instance || !s.active {
 				b.scope.Dispose()
@@ -168,6 +198,8 @@ func (p *CallPresentationCoordinator) sync(s presentationState) {
 		p.instance = s.instance
 		p.inAppCorner = callPiPCorner{}
 		p.inAppDismissed.Set(false)
+		p.sysPiP.Set(systemPiPIdle)
+		p.sysPiPSourceRect.Set(core.Bounds{})
 		p.protection = unshared
 		p.pipDismissed, p.shareHidden = false, false
 		p.closePiP()
@@ -176,6 +208,9 @@ func (p *CallPresentationCoordinator) sync(s presentationState) {
 			p.detached.Set(nil)
 			w.Close()
 		}
+	}
+	if s.active && s.mobile && !p.app.quitting && p.systemPiPVisibleUntracked() && (!s.remote || s.pending || s.sharing) {
+		p.dismissSystemPiP()
 	}
 	if !s.active || !s.desktop || p.app.quitting {
 		return
@@ -280,7 +315,7 @@ func (p *CallPresentationCoordinator) bindVideo(cx *core.Scope, key callStreamKe
 			// A stage can mount in a later layout pass. Drop demand now so even
 			// a suspended window cannot keep a decoder busy waiting for a frame.
 			target := p.target.Get()
-			if target != source && (target == embeddedStage || target == detachedStage) && p.app.currentCall(key.instance) {
+			if target != source && (target == embeddedStage || target == detachedStage || target == systemPiP) && p.app.currentCall(key.instance) {
 				b.watch.SetDemand(rtc.VideoDemand{})
 				b.scope.RequestAnimationFrame(func(time.Time) {
 					if b.owner == nil {

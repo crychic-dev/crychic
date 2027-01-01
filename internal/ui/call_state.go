@@ -106,6 +106,9 @@ func (a *App) initCalls(cx *core.Scope) {
 		// Background notifications can reach the UI out of order.
 		cx.Post(func() { a.activeCall.Set(a.calls.State()) })
 	})
+	a.calls.OnNotificationAction(func(instance uint64, action string) {
+		cx.Post(func() { a.presentation.handleCallNotificationAction(instance, action) })
+	})
 	type callSession struct {
 		instanceID uint64
 		active     bool
@@ -146,6 +149,7 @@ func (a *App) initCalls(cx *core.Scope) {
 	cx.Cleanup(func() {
 		a.syncRinger(cx, false)
 		a.calls.OnChange(nil)
+		a.calls.OnNotificationAction(nil)
 		if !a.quitting {
 			a.calls.Leave()
 		}

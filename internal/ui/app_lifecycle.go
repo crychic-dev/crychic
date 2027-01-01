@@ -374,6 +374,12 @@ func (a *App) windowSurface(cx *core.Scope, content func(*core.Scope) core.Node)
 						_ = kit.Scale(cx)
 						return core.Untracked(cx, func() core.Node { return content(cx) })
 					}),
+					func() core.Node {
+						if a.role != mainWindow {
+							return nil
+						}
+						return a.callSystemPiP(cx)
+					}(),
 				},
 			},
 		},
