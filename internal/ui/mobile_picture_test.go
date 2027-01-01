@@ -29,7 +29,7 @@ func TestMobileLightboxRefitsPictureOnRotation(t *testing.T) {
 		}
 		gapX := stage.Size.Width - picture.Size.Width
 		gapY := stage.Size.Height - picture.Size.Height
-		if min(gapX, gapY) < 0 || min(gapX, gapY) > 2*lightboxPadding(false)+1 {
+		if min(gapX, gapY) < 0 || min(gapX, gapY) > 1 {
 			t.Fatalf("picture %+v did not fill the available stage %+v", picture, stage)
 		}
 	}

@@ -816,11 +816,11 @@ func drawMosaicSegment(dst, src *image.RGBA, x0, y0, x1, y1, radius, blockSize i
 	}
 }
 
-func lightboxPadding(fullscreen bool) core.Points {
-	if fullscreen {
+func lightboxPadding(editing bool) core.Points {
+	if !editing {
 		return 0
 	}
-	return uiPt(lightboxStagePad)
+	return uiPt(lightboxEditorPad)
 }
 
 type imageDisplay struct {
@@ -828,8 +828,8 @@ type imageDisplay struct {
 	size  image.Point
 }
 
-func lightboxDisplay(stage core.Size, size image.Point, fullscreen bool) imageDisplay {
-	box := insetBounds(core.Bounds{Size: stage}, lightboxPadding(fullscreen))
+func lightboxDisplay(stage core.Size, size image.Point, editing bool) imageDisplay {
+	box := insetBounds(core.Bounds{Size: stage}, lightboxPadding(editing))
 	return imageDisplay{frame: containBounds(size.X, size.Y, box), size: size}
 }
 

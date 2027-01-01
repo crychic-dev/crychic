@@ -416,7 +416,6 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 	currentVector := func() *core.SVG { return current.Get().vector }
 	zoom := viewer.newLightboxZoom(cx, &viewport.stage,
 		func() (*image.RGBA, uint64) { return current.Get().pixels() },
-		func() core.Points { return lightboxPadding(fullscreen.GetUntracked()) },
 		viewport.canShrink,
 	)
 

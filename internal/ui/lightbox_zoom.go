@@ -85,7 +85,6 @@ type lightboxZoom struct {
 	viewer    *lightboxSession
 	stage     *core.Ref
 	pixels    func() (*image.RGBA, uint64)
-	pad       func() core.Points
 	canShrink func() bool
 
 	layer   core.Ref
@@ -96,16 +95,14 @@ type lightboxZoom struct {
 }
 
 // newLightboxZoom follows the viewer as it opens: stage is the stage's
-// view, pixels the picture it shows, pad the padding around it, and
-// canShrink whether the picture still fits the stage as it opened, so it
-// can fly back on close.
-func (viewer *lightboxSession) newLightboxZoom(cx *core.Scope, stage *core.Ref, pixels func() (*image.RGBA, uint64), pad func() core.Points, canShrink func() bool) *lightboxZoom {
+// view, pixels the picture it shows, and canShrink whether the picture
+// still fits the stage as it opened, so it can fly back on close.
+func (viewer *lightboxSession) newLightboxZoom(cx *core.Scope, stage *core.Ref, pixels func() (*image.RGBA, uint64), canShrink func() bool) *lightboxZoom {
 	z := &lightboxZoom{
 		popupZoom: popupZoom{progress: core.NewAnimatedValue(cx, 0), closing: core.NewSignal(cx, false)},
 		viewer:    viewer,
 		stage:     stage,
 		pixels:    pixels,
-		pad:       pad,
 		canShrink: canShrink,
 		flight:    core.NewSignal[*lightboxFlight](cx, nil),
 	}
@@ -227,7 +224,7 @@ func (z *lightboxZoom) plan(o *lightboxOrigin, stage core.Bounds, out bool) (*li
 	if o.fit == core.Contain {
 		thumb = containBounds(size.X, size.Y, thumb)
 	}
-	img := containBounds(size.X, size.Y, insetBounds(stage, z.pad()))
+	img := containBounds(size.X, size.Y, stage)
 	if img.Size.Width <= 0 || img.Size.Height <= 0 {
 		return nil, false
 	}

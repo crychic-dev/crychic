@@ -15,8 +15,8 @@ import (
 )
 
 const (
-	lightboxStagePad = core.Points(12)
-	lightboxZoomStep = 1.35
+	lightboxEditorPad = core.Points(12)
+	lightboxZoomStep  = 1.35
 )
 
 type lightboxZone uint8
@@ -317,7 +317,7 @@ func (v *lightboxViewport) layout(cx *core.Scope, size func() core.Size, source 
 		if pixels == nil {
 			return imageDisplay{}
 		}
-		return lightboxDisplay(size(), pixels.Bounds().Size(), v.fullscreen.Get())
+		return lightboxDisplay(size(), pixels.Bounds().Size(), v.editing.Get())
 	})
 	// Re-clamp when a crop or rotation changes the fitted frame, too.
 	cx.Effect(func() {
@@ -375,17 +375,12 @@ func (v *lightboxViewport) view(chrome *lightboxChrome, editText func(int), disp
 		},
 		Children: []core.Node{core.View{
 			StyleFunc: func() core.Style {
-				pad := core.All(lightboxPadding(v.fullscreen.Get()))
-				if display.Get().frame.Size.Width > 0 {
-					pad = core.All(0)
-				}
 				opacity, fade := stageOpacity()
 				return core.Style{
 					Opacity:        opacity,
 					Width:          core.Pct(100),
 					Height:         core.Pct(100),
 					Position:       core.Relative,
-					Padding:        pad,
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
 					Animated: &core.AnimatedStyle{
