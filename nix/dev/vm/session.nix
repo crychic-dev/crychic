@@ -21,12 +21,16 @@ let
     ];
   };
 
-  swayConfig = pkgs.writeText "crychic-sway.conf" ''
-    xwayland disable
-    default_border none
-    output HEADLESS-1 mode ${toString (1280 * scale)}x${toString (800 * scale)} scale ${toString scale}
-    ${lib.optionalString vnc "exec ${lib.getExe pkgs.wayvnc} 127.0.0.1 5900"}
-  '';
+  swayConfig = pkgs.writeText "crychic-sway.conf" (
+    ''
+      xwayland disable
+      default_border none
+      output HEADLESS-1 mode ${toString (1280 * scale)}x${toString (800 * scale)} scale ${toString scale}
+    ''
+    + lib.optionalString vnc ''
+      exec ${lib.getExe pkgs.wayvnc} 127.0.0.1 5900
+    ''
+  );
 
   # The session, the libraries the package wraps crychic with, and the data
   # directory in place of the XDG ones.

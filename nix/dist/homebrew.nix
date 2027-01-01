@@ -1,5 +1,6 @@
 {
   lib,
+  replaceVars,
   runCommand,
   unwrapped,
   dmg,
@@ -12,33 +13,36 @@ let
   tokenFor = name: "crychic" + lib.optionalString (name != "") "@${name}";
   conflictsFor =
     ch: lib.concatMapStringsSep ",\n    " (name: "\"${name}\"") (map tokenFor (lib.remove ch channels));
-  directory =
+  url =
     if channel == "canary" then
-      "https://updates.crychic.moe/canary/${version}"
+      "https://updates.crychic.moe/canary/${version}/${releasePrefix}.dmg"
     else
-      "https://updates.crychic.moe/m/https://github.com/crychic-dev/crychic/releases/download/v${version}";
+      "https://updates.crychic.moe/m/https://github.com/crychic-dev/crychic/releases/download/v${version}/${releasePrefix}.dmg";
   renderCask =
     ch:
     let
       token = tokenFor ch;
-      conflicts = conflictsFor ch;
+      cask = replaceVars ../../assets/contrib/homebrew/crychic.rb.in {
+        inherit
+          token
+          shortVersion
+          buildNumber
+          url
+          ;
+        conflicts = conflictsFor ch;
+        # Computed at build time.
+        hash = null;
+      };
     in
     ''
-      substitute ${../../assets/contrib/homebrew/crychic.rb.in} "$out/${token}.rb" \
-        --subst-var-by token ${lib.escapeShellArg token} \
-        --subst-var shortVersion --subst-var buildNumber \
-        --subst-var hash --subst-var url \
-        --subst-var-by conflicts ${lib.escapeShellArg conflicts}
+      substitute ${cask} "$out/${token}.rb" --subst-var hash
     '';
 in
-runCommand "crychic-${version}-cask"
-  {
-    inherit shortVersion buildNumber;
-    url = "${directory}/${releasePrefix}.dmg";
-  }
+runCommand "crychic-${version}-cask" { } (
   ''
     hash=$(sha256sum ${dmg}/Crychic.dmg | cut -d' ' -f1)
     export hash
     mkdir $out
-    ${lib.concatMapStringsSep "\n" renderCask targetChannels}
   ''
+  + lib.concatMapStrings renderCask targetChannels
+)

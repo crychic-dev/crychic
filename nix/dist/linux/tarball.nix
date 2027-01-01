@@ -23,13 +23,14 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
   buildCommand = ''
     root=${finalAttrs.passthru.tarballRoot}
-    ${(crychic-unwrapped.linuxFiles crychic-unwrapped.appID).install}
-    ${portableFFmpeg.installBesideLinuxFiles "$root"}
-    ${portableTinyASR.install {
-      dir = "$root/lib/crychic";
-      licenses = "$root/share/licenses/crychic-tinyasr";
-    }}
-
+  ''
+  + (crychic-unwrapped.linuxFiles crychic-unwrapped.appID).install
+  + portableFFmpeg.installBesideLinuxFiles "$root"
+  + portableTinyASR.install {
+    dir = "$root/lib/crychic";
+    licenses = "$root/share/licenses/crychic-tinyasr";
+  }
+  + ''
     mkdir $out
     TZ=UTC tar --sort=name \
       --mtime="@$SOURCE_DATE_EPOCH" \

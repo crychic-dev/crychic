@@ -34,12 +34,14 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   };
   buildCommand = ''
     root="$out/files"
-    ${(crychic-unwrapped.linuxFiles finalAttrs.passthru.appID).install}
-    ${portableFFmpeg.installBesideLinuxFiles "$root"}
-    ${portableTinyASR.install {
-      dir = "$root/lib/crychic";
-      licenses = "$root/share/licenses/crychic-tinyasr";
-    }}
+  ''
+  + (crychic-unwrapped.linuxFiles finalAttrs.passthru.appID).install
+  + portableFFmpeg.installBesideLinuxFiles "$root"
+  + portableTinyASR.install {
+    dir = "$root/lib/crychic";
+    licenses = "$root/share/licenses/crychic-tinyasr";
+  }
+  + ''
     info="$root/share/app-info"
     appstreamcli compose --prefix=/ --origin=${finalAttrs.passthru.appID} --image-format=png       --data-dir="$info/xmls" --icons-dir="$info/icons" "$root"
     test -s "$info/xmls/${finalAttrs.passthru.appID}.xml.gz"

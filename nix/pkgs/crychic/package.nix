@@ -67,11 +67,13 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     install -Dm644 ${finalAttrs.passthru.unwrapped}/share/licenses/crychic/THIRD_PARTY_NOTICES.txt \
       $out/share/licenses/crychic/THIRD_PARTY_NOTICES.txt
   ''
-  + lib.optionalString stdenvNoCC.hostPlatform.isLinux ''
-    ${(finalAttrs.passthru.unwrapped.linuxFiles finalAttrs.passthru.unwrapped.appID).installDesktopFiles "$out"}
-    mkdir -p $out/bin
-    ln -s ${lib.getExe finalAttrs.passthru.unwrapped} $out/bin/crychic
-  ''
+  + lib.optionalString stdenvNoCC.hostPlatform.isLinux (
+    (finalAttrs.passthru.unwrapped.linuxFiles finalAttrs.passthru.unwrapped.appID).installDesktopFiles "$out"
+    + ''
+      mkdir -p $out/bin
+      ln -s ${lib.getExe finalAttrs.passthru.unwrapped} $out/bin/crychic
+    ''
+  )
   + lib.optionalString stdenvNoCC.hostPlatform.isDarwin ''
     mkdir -p $out/Applications $out/bin
     cp -a ${crychic-app}/Applications/Crychic.app $out/Applications/Crychic.app

@@ -35,20 +35,24 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
   buildCommand = ''
     root=AppDir/usr
-    ${(finalAttrs.passthru.unwrapped.linuxFiles finalAttrs.passthru.unwrapped.appID).install}
+  ''
+  + (finalAttrs.passthru.unwrapped.linuxFiles finalAttrs.passthru.unwrapped.appID).install
+  + ''
     libdir=$root/lib
     plugins=$libdir/gstreamer-1.0
     mkdir -p "$plugins"
-    # AppRun starts crychic through the bundled ld.so, which the kernel then
-    # reports as the executable, so nsgo-media looks for FFmpeg beside it.
-    ${portableFFmpeg.install {
-      dir = "$libdir";
-      licenses = "$root/share/licenses/crychic-ffmpeg";
-    }}
-    ${portableTinyASR.install {
-      dir = "$libdir";
-      licenses = "$root/share/licenses/crychic-tinyasr";
-    }}
+  ''
+  # AppRun starts crychic through the bundled ld.so, which the kernel then
+  # reports as the executable, so nsgo-media looks for FFmpeg beside it.
+  + portableFFmpeg.install {
+    dir = "$libdir";
+    licenses = "$root/share/licenses/crychic-ffmpeg";
+  }
+  + portableTinyASR.install {
+    dir = "$libdir";
+    licenses = "$root/share/licenses/crychic-tinyasr";
+  }
+  + ''
     cp -rL ${buildPackages.xkeyboard-config}/share/X11 "$root/share/"
     cp -rL ${crychic.gsettingsPath}/glib-2.0 "$root/share/"
     # Keep only the voice 3A, camera, and screen capture plug-ins; media

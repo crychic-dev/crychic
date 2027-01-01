@@ -30,9 +30,13 @@ let
     Hash of the source tree (Nix, SHA-256): ${src.outputHash}
 
     Changed by these patches, which NOTICE-ffmpeg.patch holds:
-    ${lib.concatMapStrings (patch: "  ${patch.name or (baseNameOf patch)}\n") ffmpeg.patches}
+  ''
+  + lib.concatMapStrings (patch: "  ${patch.name or (baseNameOf patch)}\n") ffmpeg.patches
+  + ''
+
     Configured with:
-    ${lib.concatMapStrings (flag: "  ${flag}\n") flags}'';
+  ''
+  + lib.concatMapStrings (flag: "  ${flag}\n") flags;
 in
 ''
   licenses=$out/share/licenses/crychic-ffmpeg
