@@ -4,7 +4,7 @@
 package calls
 
 import (
-	"crychic/internal/matrix/delayed"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/rtcwire"
 	"crychic/internal/matrix/sticky"
 
@@ -118,7 +118,7 @@ func TestCallMembershipRemoteSFUAndRejoin(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The leave already went out, so the session joins again.
-	sig.restartErr = delayed.ErrNotFound
+	sig.restartErr = mxmodel.ErrDelayNotFound
 	c.tickLocked(t.Context())
 	want := []string{"schedule delayed_leave 20s", "member join", "restart d1", "schedule delayed_leave 20s", "member join"}
 	if !slices.Equal(sig.log, want) {

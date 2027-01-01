@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"maunium.net/go/mautrix"
+
+	"crychic/internal/matrix/mxmodel"
 )
 
 func TestParseSupport(t *testing.T) {
@@ -29,19 +31,19 @@ func TestParseSupport(t *testing.T) {
 		name     string
 		caps     string
 		versions *mautrix.RespVersions
-		want     Support
+		want     mxmodel.DelayedSupport
 	}{
-		{"nothing advertised", `{}`, nil, Support{}},
-		{"bare unstable flag is the draft", `{}`, flags("org.matrix.msc4140"), Support{API: Legacy}},
-		{"stable flag without capability is off", `{}`, flags("org.matrix.msc4140", "org.matrix.msc4140.stable"), Support{}},
-		{"stable capability", `{` + stableCap + `}`, nil, Support{API: Stable, MaxDelay: day, MaxScheduled: 10}},
-		{"stable capability wins", `{` + stableCap + `,` + unstableCap + `}`, flags("org.matrix.msc4140"), Support{API: Stable, MaxDelay: day, MaxScheduled: 10}},
-		{"unstable capability", `{` + unstableCap + `}`, flags("org.matrix.msc4140"), Support{API: Unstable, MaxDelay: time.Hour, MaxScheduled: 2}},
-		{"unstable capability with stable flag", `{` + unstableCap + `}`, flags("org.matrix.msc4140.stable"), Support{API: Stable, MaxDelay: time.Hour, MaxScheduled: 2}},
-		{"zero delay turns it off", `{"m.delayed_events":{"max_delay_ms":0,"max_scheduled":10}}`, flags("org.matrix.msc4140"), Support{}},
-		{"zero count turns it off", `{"m.delayed_events":{"max_delay_ms":1000,"max_scheduled":0}}`, nil, Support{}},
-		{"missing limit turns it off", `{"m.delayed_events":{"max_delay_ms":1000}}`, nil, Support{}},
-		{"malformed capability is off", `{"m.delayed_events":{"max_delay_ms":"soon","max_scheduled":1}}`, nil, Support{}},
+		{"nothing advertised", `{}`, nil, mxmodel.DelayedSupport{}},
+		{"bare unstable flag is the draft", `{}`, flags("org.matrix.msc4140"), mxmodel.DelayedSupport{API: mxmodel.DelayedLegacy}},
+		{"stable flag without capability is off", `{}`, flags("org.matrix.msc4140", "org.matrix.msc4140.stable"), mxmodel.DelayedSupport{}},
+		{"stable capability", `{` + stableCap + `}`, nil, mxmodel.DelayedSupport{API: mxmodel.DelayedStable, MaxDelay: day, MaxScheduled: 10}},
+		{"stable capability wins", `{` + stableCap + `,` + unstableCap + `}`, flags("org.matrix.msc4140"), mxmodel.DelayedSupport{API: mxmodel.DelayedStable, MaxDelay: day, MaxScheduled: 10}},
+		{"unstable capability", `{` + unstableCap + `}`, flags("org.matrix.msc4140"), mxmodel.DelayedSupport{API: mxmodel.DelayedUnstable, MaxDelay: time.Hour, MaxScheduled: 2}},
+		{"unstable capability with stable flag", `{` + unstableCap + `}`, flags("org.matrix.msc4140.stable"), mxmodel.DelayedSupport{API: mxmodel.DelayedStable, MaxDelay: time.Hour, MaxScheduled: 2}},
+		{"zero delay turns it off", `{"m.delayed_events":{"max_delay_ms":0,"max_scheduled":10}}`, flags("org.matrix.msc4140"), mxmodel.DelayedSupport{}},
+		{"zero count turns it off", `{"m.delayed_events":{"max_delay_ms":1000,"max_scheduled":0}}`, nil, mxmodel.DelayedSupport{}},
+		{"missing limit turns it off", `{"m.delayed_events":{"max_delay_ms":1000}}`, nil, mxmodel.DelayedSupport{}},
+		{"malformed capability is off", `{"m.delayed_events":{"max_delay_ms":"soon","max_scheduled":1}}`, nil, mxmodel.DelayedSupport{}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -53,29 +55,5 @@ func TestParseSupport(t *testing.T) {
 				t.Fatalf("got %+v, want %+v", got, tt.want)
 			}
 		})
-	}
-}
-
-func TestSupportAllowsDelay(t *testing.T) {
-	t.Parallel()
-	limited := Support{API: Stable, MaxDelay: time.Hour, MaxScheduled: 1}
-	legacy := Support{API: Legacy}
-	tests := []struct {
-		name  string
-		s     Support
-		delay time.Duration
-		want  bool
-	}{
-		{"unsupported", Support{}, time.Minute, false},
-		{"within limit", limited, time.Hour, true},
-		{"over limit", limited, time.Hour + time.Millisecond, false},
-		{"zero delay", limited, 0, false},
-		{"negative delay", limited, -time.Minute, false},
-		{"legacy has no known limit", legacy, 30 * 24 * time.Hour, true},
-	}
-	for _, tt := range tests {
-		if got := tt.s.AllowsDelay(tt.delay); got != tt.want {
-			t.Errorf("%s: AllowsDelay(%v) = %v, want %v", tt.name, tt.delay, got, tt.want)
-		}
 	}
 }

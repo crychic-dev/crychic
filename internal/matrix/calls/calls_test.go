@@ -22,7 +22,7 @@ import (
 	"crychic/internal/hicli"
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/hiclitest"
-	"crychic/internal/matrix/delayed"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/roomstate"
 	"crychic/internal/matrix/rtcwire"
 	"crychic/internal/matrix/sticky"
@@ -30,14 +30,14 @@ import (
 )
 
 type testHost struct {
-	delayed  delayed.Support
+	delayed  mxmodel.DelayedSupport
 	incoming []state.IncomingCall
 	ended    []id.RoomID
 }
 
 func (*testHost) IsIgnored(id.UserID) bool { return false }
 
-func (h *testHost) DelayedEvents() delayed.Support { return h.delayed }
+func (h *testHost) DelayedEvents() mxmodel.DelayedSupport { return h.delayed }
 
 func (*testHost) Notify() {}
 
@@ -87,7 +87,7 @@ func TestBeginCallWithoutCallServer(t *testing.T) {
 			s.client().Client.Client = srv.Client()
 			s.client().Client.HomeserverURL = hsURL
 			s.client().Client.SpecVersions = stableRTCVersions()
-			host.delayed = delayed.Support{API: delayed.Stable, MaxDelay: time.Hour}
+			host.delayed = mxmodel.DelayedSupport{API: mxmodel.DelayedStable, MaxDelay: time.Hour}
 			self := id.UserID("@me:" + strings.TrimPrefix(srv.URL, "https://"))
 			const room = id.RoomID("!r:x")
 			s.client().Client.UserID = self

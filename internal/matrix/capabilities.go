@@ -17,6 +17,7 @@ import (
 
 	"crychic/internal/hicli"
 	"crychic/internal/matrix/delayed"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/msc"
 )
 
@@ -52,7 +53,7 @@ type ServerCapabilities struct {
 	// advertise it are assumed to serve previews.
 	PreviewURLEnabled bool
 	// DelayedEvents is MSC4140 support for sending events later.
-	DelayedEvents delayed.Support
+	DelayedEvents mxmodel.DelayedSupport
 }
 
 func defaultServerCapabilities() ServerCapabilities {

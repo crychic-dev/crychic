@@ -32,7 +32,6 @@ import (
 	"crychic/internal/custody"
 	"crychic/internal/dbguard"
 	"crychic/internal/matrix/calls"
-	"crychic/internal/matrix/delayed"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/sticky"
 	"crychic/internal/netfault"
@@ -296,7 +295,9 @@ type callHost struct{ s *Service }
 
 func (h callHost) IsIgnored(userID id.UserID) bool { return h.s.ignored.has(userID) }
 
-func (h callHost) DelayedEvents() delayed.Support { return h.s.ServerCapabilities().DelayedEvents }
+func (h callHost) DelayedEvents() mxmodel.DelayedSupport {
+	return h.s.ServerCapabilities().DelayedEvents
+}
 
 func (h callHost) Notify() { h.s.notify() }
 

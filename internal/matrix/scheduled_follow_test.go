@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"crychic/internal/matrix/delayed"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -42,7 +42,7 @@ func TestCheckScheduled(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			support := delayed.Support{API: delayed.Stable, MaxScheduled: 1}
+			support := mxmodel.DelayedSupport{API: mxmodel.DelayedStable, MaxScheduled: 1}
 			svc, reqs := newScheduledTestService(t, support, func(w http.ResponseWriter, _ delayedRequest) {
 				w.WriteHeader(tt.status)
 				_, _ = io.WriteString(w, tt.resp)
@@ -92,7 +92,7 @@ func TestCheckScheduled(t *testing.T) {
 
 func TestCheckScheduledWaitsForCapabilities(t *testing.T) {
 	t.Parallel()
-	svc, reqs := newScheduledTestService(t, delayed.Support{}, func(w http.ResponseWriter, _ delayedRequest) {
+	svc, reqs := newScheduledTestService(t, mxmodel.DelayedSupport{}, func(w http.ResponseWriter, _ delayedRequest) {
 		t.Error("unexpected request")
 	})
 	seedScheduled(t, svc, state.ScheduledMessage{DelayID: "syd_a", RoomID: "!r:x", SendAt: time.Now().Add(-time.Minute)})
@@ -116,7 +116,7 @@ func TestCheckScheduledWaitsForCapabilities(t *testing.T) {
 
 func TestArmScheduledCheck(t *testing.T) {
 	t.Parallel()
-	svc, _ := newScheduledTestService(t, delayed.Support{}, func(w http.ResponseWriter, _ delayedRequest) {})
+	svc, _ := newScheduledTestService(t, mxmodel.DelayedSupport{}, func(w http.ResponseWriter, _ delayedRequest) {})
 	armed := func() bool {
 		svc.scheduled.mu.Lock()
 		defer svc.scheduled.mu.Unlock()

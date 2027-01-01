@@ -7,6 +7,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/hicli"
 	"crychic/internal/matrix/delayed"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/rtcwire"
 
 	"context"
@@ -242,7 +243,7 @@ func (c *CallSession) keepAlive(stop, done chan struct{}) {
 func (c *CallSession) tickLocked(ctx context.Context) {
 	if !c.delegated && c.delayID != "" {
 		err := c.sig.updateLeave(ctx, c.delayID, event.DelayActionRestart)
-		if errors.Is(err, delayed.ErrNotFound) || errors.Is(err, delayed.ErrFinalised) {
+		if errors.Is(err, mxmodel.ErrDelayNotFound) || errors.Is(err, mxmodel.ErrDelayFinalised) {
 			_ = c.announceLocked(ctx)
 			return
 		}
@@ -685,7 +686,7 @@ type serviceSignaler struct {
 	// client is the one the call began with. Logout replaces the current one
 	// with a client that has no homeserver to send to.
 	client  *hicli.HiClient
-	delayed delayed.API
+	delayed mxmodel.DelayedAPI
 }
 
 func (g serviceSignaler) sendMember(ctx context.Context, roomID id.RoomID, content rtcwire.Membership) error {

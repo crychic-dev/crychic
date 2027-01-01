@@ -15,10 +15,10 @@ import (
 
 	"crychic/internal/hicli"
 	"crychic/internal/hicli/jsoncmd"
-	"crychic/internal/matrix/delayed"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/matrix/rtcwire"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/msc"
 )
 
@@ -44,7 +44,7 @@ const (
 // RTCSupport says whether calls work on this account and what is missing.
 type RTCSupport struct {
 	API     RTCAPI
-	Delayed delayed.Support
+	Delayed mxmodel.DelayedSupport
 	// Missing lists the absent features, in RTCFeature order.
 	Missing []RTCFeature
 }
@@ -55,7 +55,7 @@ func (r RTCSupport) Available() bool { return len(r.Missing) == 0 }
 // ParseRTCSupport reads calling support from /versions and the delayed events
 // support. Calls need no delayed events, which only make a crashed device
 // leave sooner.
-func ParseRTCSupport(versions *mautrix.RespVersions, support delayed.Support) RTCSupport {
+func ParseRTCSupport(versions *mautrix.RespVersions, support mxmodel.DelayedSupport) RTCSupport {
 	out := RTCSupport{Delayed: support}
 	switch {
 	case versions.Supports(msc.MatrixRTCStableFeature):

@@ -13,6 +13,7 @@ import (
 
 	"crychic/internal/matrix/delayed"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -40,7 +41,7 @@ func (s *Service) finishScheduled(ctx context.Context, roomID id.RoomID, delayID
 	}
 	api := s.ServerCapabilities().DelayedEvents.API
 	err := delayed.Update(ctx, s.client.Client, api, delayID, action)
-	if err != nil && !errors.Is(err, delayed.ErrNotFound) && !errors.Is(err, delayed.ErrFinalised) {
+	if err != nil && !errors.Is(err, mxmodel.ErrDelayNotFound) && !errors.Is(err, mxmodel.ErrDelayFinalised) {
 		// The message may still be scheduled, so keep it.
 		return err
 	}
@@ -75,7 +76,7 @@ func (s *Service) cancelLeftScheduled(msg state.ScheduledMessage) {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		err := delayed.Update(ctx, cli, api, msg.DelayID, event.DelayActionCancel)
-		if err != nil && !errors.Is(err, delayed.ErrNotFound) && !errors.Is(err, delayed.ErrFinalised) {
+		if err != nil && !errors.Is(err, mxmodel.ErrDelayNotFound) && !errors.Is(err, mxmodel.ErrDelayFinalised) {
 			s.log.Warn().Err(err).Msg("Failed to cancel delayed event after leaving")
 		}
 	}()

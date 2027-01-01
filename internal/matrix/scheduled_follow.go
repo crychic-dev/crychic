@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"crychic/internal/matrix/delayed"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -109,7 +110,7 @@ func (s *Service) checkScheduled() {
 		status, err := delayed.Lookup(ctx, s.client.Client, caps.DelayedEvents.API, msg.DelayID)
 		cancel()
 		switch {
-		case errors.Is(err, delayed.ErrNotFound):
+		case errors.Is(err, mxmodel.ErrDelayNotFound):
 			// The homeserver keeps finished events only for a while, so this
 			// one was sent or dropped long ago.
 			s.forgetScheduled(context.Background(), msg.RoomID, msg.DelayID)

@@ -17,6 +17,8 @@ import (
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
+
+	"crychic/internal/matrix/mxmodel"
 )
 
 type request struct {
@@ -60,26 +62,26 @@ func TestSchedulePaths(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
 		name      string
-		api       API
+		api       mxmodel.DelayedAPI
 		wantPath  string
 		wantQuery string
 		wantBody  map[string]any
 	}{
 		{
 			name:     "stable",
-			api:      Stable,
+			api:      mxmodel.DelayedStable,
 			wantPath: "/_matrix/client/v3/rooms/%21room:example.org/delayed_event/m.room.message/txn1",
 			wantBody: map[string]any{"delay_ms": float64(90000), "content": map[string]any{"body": "hi"}},
 		},
 		{
 			name:     "unstable",
-			api:      Unstable,
+			api:      mxmodel.DelayedUnstable,
 			wantPath: "/_matrix/client/unstable/org.matrix.msc4140/rooms/%21room:example.org/delayed_event/m.room.message/txn1",
 			wantBody: map[string]any{"delay_ms": float64(90000), "content": map[string]any{"body": "hi"}},
 		},
 		{
 			name:      "legacy",
-			api:       Legacy,
+			api:       mxmodel.DelayedLegacy,
 			wantPath:  "/_matrix/client/v3/rooms/%21room:example.org/send/m.room.message/txn1",
 			wantQuery: "org.matrix.msc4140.delay=90000",
 			wantBody:  map[string]any{"body": "hi"},
@@ -120,10 +122,10 @@ func TestScheduleRejectsWithoutCalling(t *testing.T) {
 		t.Error("unexpected request")
 	})
 	ctx := context.Background()
-	if _, err := Schedule(ctx, cli, Unsupported, "!r:x", event.EventMessage, map[string]any{}, time.Minute, 0, "t"); !errors.Is(err, ErrUnsupported) {
+	if _, err := Schedule(ctx, cli, mxmodel.DelayedUnsupported, "!r:x", event.EventMessage, map[string]any{}, time.Minute, 0, "t"); !errors.Is(err, mxmodel.ErrDelayUnsupported) {
 		t.Errorf("unsupported: err = %v", err)
 	}
-	if _, err := Schedule(ctx, cli, Stable, "!r:x", event.EventMessage, map[string]any{}, 0, 0, "t"); !errors.Is(err, ErrDelayTooLarge) {
+	if _, err := Schedule(ctx, cli, mxmodel.DelayedStable, "!r:x", event.EventMessage, map[string]any{}, 0, 0, "t"); !errors.Is(err, mxmodel.ErrDelayTooLarge) {
 		t.Errorf("zero delay: err = %v", err)
 	}
 	if len(*reqs) != 0 {
@@ -139,11 +141,11 @@ func TestScheduleErrors(t *testing.T) {
 		code   string
 		want   error
 	}{
-		{"stable too large", http.StatusBadRequest, "M_DELAY_TOO_LARGE", ErrDelayTooLarge},
-		{"unstable too large", http.StatusBadRequest, "ORG.MATRIX.MSC4140_DELAY_TOO_LARGE", ErrDelayTooLarge},
-		{"legacy too large", http.StatusBadRequest, "M_MAX_DELAY_EXCEEDED", ErrDelayTooLarge},
-		{"too many", http.StatusTooManyRequests, "M_LIMIT_EXCEEDED", ErrTooManyScheduled},
-		{"unrecognized", http.StatusNotFound, "M_UNRECOGNIZED", ErrUnsupported},
+		{"stable too large", http.StatusBadRequest, "M_DELAY_TOO_LARGE", mxmodel.ErrDelayTooLarge},
+		{"unstable too large", http.StatusBadRequest, "ORG.MATRIX.MSC4140_DELAY_TOO_LARGE", mxmodel.ErrDelayTooLarge},
+		{"legacy too large", http.StatusBadRequest, "M_MAX_DELAY_EXCEEDED", mxmodel.ErrDelayTooLarge},
+		{"too many", http.StatusTooManyRequests, "M_LIMIT_EXCEEDED", mxmodel.ErrTooManyScheduled},
+		{"unrecognized", http.StatusNotFound, "M_UNRECOGNIZED", mxmodel.ErrDelayUnsupported},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -153,7 +155,7 @@ func TestScheduleErrors(t *testing.T) {
 				}
 				writeMatrixError(w, tt.status, tt.code, "no")
 			})
-			_, err := Schedule(context.Background(), cli, Stable, "!r:x", event.EventMessage, map[string]any{}, time.Minute, 0, "t")
+			_, err := Schedule(context.Background(), cli, mxmodel.DelayedStable, "!r:x", event.EventMessage, map[string]any{}, time.Minute, 0, "t")
 			if !errors.Is(err, tt.want) {
 				t.Errorf("err = %v, want %v", err, tt.want)
 			}
@@ -170,7 +172,7 @@ func TestScheduleMissingDelayID(t *testing.T) {
 	cli, _ := newTestClient(t, func(w http.ResponseWriter, _ request) {
 		_, _ = io.WriteString(w, `{}`)
 	})
-	if _, err := Schedule(context.Background(), cli, Stable, "!r:x", event.EventMessage, map[string]any{}, time.Minute, 0, "t"); err == nil {
+	if _, err := Schedule(context.Background(), cli, mxmodel.DelayedStable, "!r:x", event.EventMessage, map[string]any{}, time.Minute, 0, "t"); err == nil {
 		t.Error("expected an error when the server returns no delay ID")
 	}
 }
@@ -178,19 +180,19 @@ func TestScheduleMissingDelayID(t *testing.T) {
 func TestUpdatePaths(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
-		api      API
+		api      mxmodel.DelayedAPI
 		wantPath string
 		wantBody string
 	}{
-		{Stable, "/_matrix/client/v1/delayed_events/syd_abc/cancel", `{}`},
-		{Unstable, "/_matrix/client/unstable/org.matrix.msc4140/delayed_events/syd_abc/cancel", `{}`},
-		{Legacy, "/_matrix/client/unstable/org.matrix.msc4140/delayed_events/syd_abc", `{"action":"cancel"}`},
+		{mxmodel.DelayedStable, "/_matrix/client/v1/delayed_events/syd_abc/cancel", `{}`},
+		{mxmodel.DelayedUnstable, "/_matrix/client/unstable/org.matrix.msc4140/delayed_events/syd_abc/cancel", `{}`},
+		{mxmodel.DelayedLegacy, "/_matrix/client/unstable/org.matrix.msc4140/delayed_events/syd_abc", `{"action":"cancel"}`},
 	}
 	for _, tt := range tests {
 		cli, reqs := newTestClient(t, func(w http.ResponseWriter, _ request) {
 			_, _ = io.WriteString(w, `{}`)
 		})
-		if tt.api == Legacy {
+		if tt.api == mxmodel.DelayedLegacy {
 			cli.SpecVersions = &mautrix.RespVersions{UnstableFeatures: map[string]bool{"org.matrix.msc4140": true}}
 		}
 		if err := Update(context.Background(), cli, tt.api, "syd_abc", event.DelayActionCancel); err != nil {
@@ -212,9 +214,9 @@ func TestUpdateErrors(t *testing.T) {
 		code   string
 		want   error
 	}{
-		{"not found", http.StatusNotFound, "M_NOT_FOUND", ErrNotFound},
-		{"conflict", http.StatusConflict, "M_UNKNOWN", ErrFinalised},
-		{"bare 404", http.StatusNotFound, "", ErrUnsupported},
+		{"not found", http.StatusNotFound, "M_NOT_FOUND", mxmodel.ErrDelayNotFound},
+		{"conflict", http.StatusConflict, "M_UNKNOWN", mxmodel.ErrDelayFinalised},
+		{"bare 404", http.StatusNotFound, "", mxmodel.ErrDelayUnsupported},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -225,7 +227,7 @@ func TestUpdateErrors(t *testing.T) {
 				}
 				writeMatrixError(w, tt.status, tt.code, "no")
 			})
-			err := Update(context.Background(), cli, Stable, "syd_abc", event.DelayActionSend)
+			err := Update(context.Background(), cli, mxmodel.DelayedStable, "syd_abc", event.DelayActionSend)
 			if !errors.Is(err, tt.want) {
 				t.Errorf("err = %v, want %v", err, tt.want)
 			}
@@ -261,7 +263,7 @@ func TestLookup(t *testing.T) {
 			cli, reqs := newTestClient(t, func(w http.ResponseWriter, _ request) {
 				_, _ = io.WriteString(w, tt.resp)
 			})
-			got, err := Lookup(context.Background(), cli, Stable, "syd_abc")
+			got, err := Lookup(context.Background(), cli, mxmodel.DelayedStable, "syd_abc")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -280,7 +282,7 @@ func TestLookupFailed(t *testing.T) {
 	cli, _ := newTestClient(t, func(w http.ResponseWriter, _ request) {
 		_, _ = io.WriteString(w, `{"delay_id":"syd_abc","finalised":{"error":{"errcode":"M_FORBIDDEN","error":"no power"},"finalised_ts":5}}`)
 	})
-	got, err := Lookup(context.Background(), cli, Unstable, "syd_abc")
+	got, err := Lookup(context.Background(), cli, mxmodel.DelayedUnstable, "syd_abc")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -302,14 +304,14 @@ func TestLookupLegacy(t *testing.T) {
 		{"cancelled", `{"finalised":[{"scheduled_event":{"delay_id":"syd_abc"},"outcome":"cancel","reason":"action"}]}`, Cancelled, nil},
 		{"failed", `{"finalised":[{"scheduled_event":{"delay_id":"syd_abc"},"outcome":"cancel","reason":"error","error":{"errcode":"M_FORBIDDEN"}}]}`, Failed, nil},
 		{"deprecated keys", `{"delayed_events":[{"delay_id":"syd_abc","delay":1,"running_since":1}]}`, Scheduled, nil},
-		{"other events only", `{"scheduled":[{"delay_id":"syd_other"}]}`, 0, ErrNotFound},
+		{"other events only", `{"scheduled":[{"delay_id":"syd_other"}]}`, 0, mxmodel.ErrDelayNotFound},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			cli, reqs := newTestClient(t, func(w http.ResponseWriter, _ request) {
 				_, _ = io.WriteString(w, tt.resp)
 			})
-			got, err := Lookup(context.Background(), cli, Legacy, "syd_abc")
+			got, err := Lookup(context.Background(), cli, mxmodel.DelayedLegacy, "syd_abc")
 			if tt.wantErr != nil {
 				if !errors.Is(err, tt.wantErr) {
 					t.Errorf("err = %v, want %v", err, tt.wantErr)
@@ -335,10 +337,10 @@ func TestCallsNeedDelayID(t *testing.T) {
 		t.Error("unexpected request")
 	})
 	var empty id.DelayID
-	if err := Update(context.Background(), cli, Stable, empty, event.DelayActionSend); !errors.Is(err, ErrNotFound) {
+	if err := Update(context.Background(), cli, mxmodel.DelayedStable, empty, event.DelayActionSend); !errors.Is(err, mxmodel.ErrDelayNotFound) {
 		t.Errorf("update: err = %v", err)
 	}
-	if _, err := Lookup(context.Background(), cli, Stable, empty); !errors.Is(err, ErrNotFound) {
+	if _, err := Lookup(context.Background(), cli, mxmodel.DelayedStable, empty); !errors.Is(err, mxmodel.ErrDelayNotFound) {
 		t.Errorf("lookup: err = %v", err)
 	}
 }
@@ -348,7 +350,7 @@ func TestScheduleSticky(t *testing.T) {
 	cli, reqs := newTestClient(t, func(w http.ResponseWriter, _ request) {
 		_ = json.MarshalEncode(jsontext.NewEncoder(w), map[string]string{"delay_id": "d"})
 	})
-	for i, api := range []API{Stable, Unstable} {
+	for i, api := range []mxmodel.DelayedAPI{mxmodel.DelayedStable, mxmodel.DelayedUnstable} {
 		if _, err := Schedule(t.Context(), cli, api, "!r:x", event.Type{Type: "m.rtc.member", Class: event.MessageEventType}, map[string]any{}, time.Minute, 2*time.Hour, "t"); err != nil {
 			t.Fatal(err)
 		}
@@ -358,14 +360,14 @@ func TestScheduleSticky(t *testing.T) {
 		}
 	}
 	cli.SpecVersions = &mautrix.RespVersions{Versions: []mautrix.SpecVersion{mautrix.MustParseSpecVersion("v1.20")}}
-	if _, err := Schedule(t.Context(), cli, Stable, "!r:x", event.Type{Type: "m.rtc.member", Class: event.MessageEventType}, map[string]any{}, time.Minute, time.Hour, "t"); err != nil {
+	if _, err := Schedule(t.Context(), cli, mxmodel.DelayedStable, "!r:x", event.Type{Type: "m.rtc.member", Class: event.MessageEventType}, map[string]any{}, time.Minute, time.Hour, "t"); err != nil {
 		t.Fatal(err)
 	}
 	if req := (*reqs)[2]; req.query != "" || req.body["sticky_duration_ms"] != float64(3600000) || len(req.body) != 3 {
 		t.Errorf("v1.20: query %q, body %v, want only the stable name", req.query, req.body)
 	}
 	cli.SpecVersions = nil
-	if _, err := Schedule(t.Context(), cli, Legacy, "!r:x", event.Type{Type: "m.rtc.member", Class: event.MessageEventType}, map[string]any{}, time.Minute, time.Hour, "t"); err != nil {
+	if _, err := Schedule(t.Context(), cli, mxmodel.DelayedLegacy, "!r:x", event.Type{Type: "m.rtc.member", Class: event.MessageEventType}, map[string]any{}, time.Minute, time.Hour, "t"); err != nil {
 		t.Fatal(err)
 	}
 	if got := (*reqs)[3].query; got != "org.matrix.msc4140.delay=60000&org.matrix.msc4354.sticky_duration_ms=3600000" {

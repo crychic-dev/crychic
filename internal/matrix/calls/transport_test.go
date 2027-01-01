@@ -13,7 +13,7 @@ import (
 	"testing"
 
 	"crychic/internal/hicli"
-	"crychic/internal/matrix/delayed"
+	"crychic/internal/matrix/mxmodel"
 
 	"maunium.net/go/mautrix"
 )
@@ -31,7 +31,7 @@ func newTransportTestCalls(t *testing.T, url string, versions *mautrix.RespVersi
 	return s
 }
 
-var delayedOK = delayed.Support{API: delayed.Stable, MaxDelay: 1 << 40, MaxScheduled: 10}
+var delayedOK = mxmodel.DelayedSupport{API: mxmodel.DelayedStable, MaxDelay: 1 << 40, MaxScheduled: 10}
 
 // stableRTCVersions advertises MatrixRTC, LiveKit and sticky events under
 // the flags servers use before a spec release includes them.
@@ -61,16 +61,16 @@ func TestParseRTCSupport(t *testing.T) {
 	tests := []struct {
 		name     string
 		versions *mautrix.RespVersions
-		delayed  delayed.Support
+		delayed  mxmodel.DelayedSupport
 		api      RTCAPI
 		missing  []RTCFeature
 	}{
 		{"unstable", unstable, delayedOK, RTCUnstable, nil},
 		{"stable flags", unstableLK, delayedOK, RTCStable, nil},
 		{"v1.20 without flags", v120, delayedOK, RTCStable, nil},
-		{"no delayed events", v120, delayed.Support{}, RTCStable, nil},
-		{"partial", partial, delayed.Support{}, RTCUnstable, []RTCFeature{RTCFeatureStickyEvents}},
-		{"none", none, delayed.Support{}, RTCUnsupported, []RTCFeature{RTCFeatureMatrixRTC, RTCFeatureStickyEvents}},
+		{"no delayed events", v120, mxmodel.DelayedSupport{}, RTCStable, nil},
+		{"partial", partial, mxmodel.DelayedSupport{}, RTCUnstable, []RTCFeature{RTCFeatureStickyEvents}},
+		{"none", none, mxmodel.DelayedSupport{}, RTCUnsupported, []RTCFeature{RTCFeatureMatrixRTC, RTCFeatureStickyEvents}},
 	}
 	for _, tc := range tests {
 		got := ParseRTCSupport(tc.versions, tc.delayed)

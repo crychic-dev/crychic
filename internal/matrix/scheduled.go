@@ -113,14 +113,14 @@ func (s *Service) ScheduleText(ctx context.Context, roomID id.RoomID, draft mxri
 	}
 	support := s.ServerCapabilities().DelayedEvents
 	if !support.Available() {
-		return delayed.ErrUnsupported
+		return mxmodel.ErrDelayUnsupported
 	}
 	delay := time.Until(sendAt)
 	if delay <= 0 {
 		return mxmodel.ErrScheduleTimePassed
 	}
 	if !support.AllowsDelay(delay) {
-		return delayed.ErrDelayTooLarge
+		return mxmodel.ErrDelayTooLarge
 	}
 	base, relatesTo, mentions := s.buildMessage(ctx, roomID, draft, rel, formatted)
 	if base == nil {
@@ -146,7 +146,7 @@ func (s *Service) ScheduleText(ctx context.Context, roomID id.RoomID, draft mxri
 
 // scheduleMessage schedules payload as evtType after delay and records msg,
 // which describes it, under the delay ID the homeserver returns.
-func (s *Service) scheduleMessage(ctx context.Context, api delayed.API, msg state.ScheduledMessage, evtType event.Type, payload any, delay time.Duration) error {
+func (s *Service) scheduleMessage(ctx context.Context, api mxmodel.DelayedAPI, msg state.ScheduledMessage, evtType event.Type, payload any, delay time.Duration) error {
 	txnID := "crychic-delay-" + s.client.Client.TxnID()
 	delayID, err := delayed.Schedule(ctx, s.client.Client, api, msg.RoomID, evtType, payload, delay, 0, txnID)
 	if err != nil {

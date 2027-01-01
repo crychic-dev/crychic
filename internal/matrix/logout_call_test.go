@@ -22,7 +22,7 @@ import (
 
 	"crychic/internal/hicli/database"
 	"crychic/internal/matrix/calls"
-	"crychic/internal/matrix/delayed"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/rtcwire"
 	"crychic/internal/matrix/uia"
 	"crychic/internal/state"
@@ -112,7 +112,7 @@ func joinTestCall(t *testing.T, s *Service, server string) *calls.CallSession {
 		UnstableFeatures: map[string]bool{"org.matrix.msc4143.stable": true, "org.matrix.msc4195.stable": true, "org.matrix.msc4354": true},
 	}
 	s.caps.mu.Lock()
-	s.caps.value.DelayedEvents = delayed.Support{API: delayed.Stable, MaxDelay: time.Hour}
+	s.caps.value.DelayedEvents = mxmodel.DelayedSupport{API: mxmodel.DelayedStable, MaxDelay: time.Hour}
 	s.caps.mu.Unlock()
 	s.store.WithLock(func(st *state.Store) { st.Rooms[room] = &state.Room{ID: room} })
 	if err := db.Room.Exec(ctx, "INSERT INTO room (room_id) VALUES ($1)", room); err != nil {

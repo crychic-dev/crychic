@@ -10,7 +10,7 @@ import (
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix/delayed"
+	"crychic/internal/matrix/mxmodel"
 )
 
 func parseCapsJSON(t *testing.T, raw string) *mautrix.RespCapabilities {
@@ -183,7 +183,7 @@ func TestRoomUpgradeTarget(t *testing.T) {
 func TestParseDelayedEventsSupportWithoutCapabilities(t *testing.T) {
 	t.Parallel()
 	versions := &mautrix.RespVersions{UnstableFeatures: map[string]bool{"org.matrix.msc4140": true}}
-	if got := parseServerCapabilities(nil, nil, versions).DelayedEvents; got.API != delayed.Legacy {
+	if got := parseServerCapabilities(nil, nil, versions).DelayedEvents; got.API != mxmodel.DelayedLegacy {
 		t.Fatalf("API = %v, want legacy", got.API)
 	}
 	if defaultServerCapabilities().DelayedEvents.Available() {

@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"crychic/internal/hicli"
-	"crychic/internal/matrix/delayed"
 
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/event"
@@ -65,7 +64,7 @@ func writeMatrixError(w http.ResponseWriter, status int, code, msg string) {
 
 // newScheduledTestService returns a service whose homeserver answers with
 // respond and which keeps scheduled messages in a fresh database.
-func newScheduledTestService(t *testing.T, support delayed.Support, respond func(w http.ResponseWriter, r delayedRequest)) (*Service, *[]delayedRequest) {
+func newScheduledTestService(t *testing.T, support mxmodel.DelayedSupport, respond func(w http.ResponseWriter, r delayedRequest)) (*Service, *[]delayedRequest) {
 	t.Helper()
 	cli, reqs := newDelayedEventsTestClient(t, respond)
 	caps := defaultServerCapabilities()
@@ -175,16 +174,16 @@ func TestComposeMessageContent(t *testing.T) {
 
 func TestScheduleTextChecksBeforeSending(t *testing.T) {
 	t.Parallel()
-	limited := delayed.Support{API: delayed.Stable, MaxDelay: time.Hour, MaxScheduled: 10}
+	limited := mxmodel.DelayedSupport{API: mxmodel.DelayedStable, MaxDelay: time.Hour, MaxScheduled: 10}
 	tests := []struct {
 		name    string
-		support delayed.Support
+		support mxmodel.DelayedSupport
 		sendAt  time.Time
 		want    error
 	}{
-		{"unsupported", delayed.Support{}, time.Now().Add(time.Minute), delayed.ErrUnsupported},
+		{"unsupported", mxmodel.DelayedSupport{}, time.Now().Add(time.Minute), mxmodel.ErrDelayUnsupported},
 		{"in the past", limited, time.Now().Add(-time.Minute), mxmodel.ErrScheduleTimePassed},
-		{"too far ahead", limited, time.Now().Add(2 * time.Hour), delayed.ErrDelayTooLarge},
+		{"too far ahead", limited, time.Now().Add(2 * time.Hour), mxmodel.ErrDelayTooLarge},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -204,13 +203,13 @@ func TestScheduleTextChecksBeforeSending(t *testing.T) {
 
 func TestScheduleMessageRecordsIt(t *testing.T) {
 	t.Parallel()
-	support := delayed.Support{API: delayed.Stable, MaxDelay: time.Hour, MaxScheduled: 10}
+	support := mxmodel.DelayedSupport{API: mxmodel.DelayedStable, MaxDelay: time.Hour, MaxScheduled: 10}
 	svc, reqs := newScheduledTestService(t, support, func(w http.ResponseWriter, _ delayedRequest) {
 		_ = json.MarshalEncode(jsontext.NewEncoder(w), map[string]string{"delay_id": "syd_new"})
 	})
 	msg := state.ScheduledMessage{RoomID: "!r:x", Text: "later", Formatted: true, ReplyTo: "$e", ReplySender: "@bob:x"}
 	before := time.Now()
-	err := svc.scheduleMessage(context.Background(), delayed.Stable, msg, event.EventMessage,
+	err := svc.scheduleMessage(context.Background(), mxmodel.DelayedStable, msg, event.EventMessage,
 		map[string]any{"msgtype": "m.text", "body": "later"}, 10*time.Minute)
 	if err != nil {
 		t.Fatal(err)
@@ -244,14 +243,14 @@ func TestScheduleMessageRecordsIt(t *testing.T) {
 
 func TestScheduleMessageFailureRecordsNothing(t *testing.T) {
 	t.Parallel()
-	support := delayed.Support{API: delayed.Stable, MaxDelay: time.Hour, MaxScheduled: 10}
+	support := mxmodel.DelayedSupport{API: mxmodel.DelayedStable, MaxDelay: time.Hour, MaxScheduled: 10}
 	svc, _ := newScheduledTestService(t, support, func(w http.ResponseWriter, _ delayedRequest) {
 		w.Header().Set("Retry-After", "60")
 		writeMatrixError(w, http.StatusTooManyRequests, "M_LIMIT_EXCEEDED", "limit")
 	})
-	err := svc.scheduleMessage(context.Background(), delayed.Stable, state.ScheduledMessage{RoomID: "!r:x"},
+	err := svc.scheduleMessage(context.Background(), mxmodel.DelayedStable, state.ScheduledMessage{RoomID: "!r:x"},
 		event.EventMessage, map[string]any{}, time.Minute)
-	if !errors.Is(err, delayed.ErrTooManyScheduled) {
+	if !errors.Is(err, mxmodel.ErrTooManyScheduled) {
 		t.Errorf("err = %v", err)
 	}
 	if len(svc.store.Scheduled) != 0 {

@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"crychic/internal/matrix/calls"
-	"crychic/internal/matrix/delayed"
 	"crychic/internal/matrix/mxmodel"
 )
 
@@ -20,7 +19,7 @@ func TestDiagnoseServer(t *testing.T) {
 		{Path: "/_matrix/client/unstable/org.matrix.msc4143/rtc/transports"},
 	}
 	healthyRTC := ServerRTC{
-		Support:      calls.RTCSupport{API: calls.RTCStable, Delayed: delayed.Support{API: delayed.Stable}},
+		Support:      calls.RTCSupport{API: calls.RTCStable, Delayed: mxmodel.DelayedSupport{API: mxmodel.DelayedStable}},
 		Media:        []string{"wss://sfu"},
 		MediaChecked: true,
 	}

@@ -18,24 +18,8 @@ import (
 
 	"crychic/internal/hicli"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/msc"
-)
-
-var (
-	// ErrUnsupported means the homeserver cannot schedule events.
-	ErrUnsupported = errors.New("this homeserver does not support sending messages later")
-	// ErrDelayTooLarge means the delay is over the homeserver's limit.
-	ErrDelayTooLarge = errors.New("this homeserver does not allow sending that far ahead")
-	// ErrTooManyScheduled means the account already has as many scheduled
-	// events as the homeserver allows.
-	ErrTooManyScheduled = errors.New("too many messages are already scheduled")
-	// ErrNotFound means the homeserver no longer knows the
-	// delayed event: it was never scheduled by this account, or its record
-	// has expired.
-	ErrNotFound = errors.New("the scheduled message no longer exists")
-	// ErrFinalised means the delayed event was already sent or
-	// cancelled, so the action conflicts with what happened to it.
-	ErrFinalised = errors.New("the scheduled message was already sent or cancelled")
 )
 
 var (
@@ -72,9 +56,9 @@ type Status struct {
 
 // endpointPrefix is the path in front of the endpoints of api. The
 // scheduling endpoint is under v3 and the others under v1 once stable.
-func endpointPrefix(api API, scheduling bool) []any {
+func endpointPrefix(api mxmodel.DelayedAPI, scheduling bool) []any {
 	switch {
-	case api == Unstable:
+	case api == mxmodel.DelayedUnstable:
 		return []any{"unstable", msc.DelayedEventsEndpoint.Unstable}
 	case scheduling:
 		return []any{"v3"}
@@ -103,7 +87,7 @@ func scheduleBody(versions *mautrix.RespVersions, content any, delay, sticky tim
 func Schedule(
 	ctx context.Context,
 	cli *mautrix.Client,
-	api API,
+	api mxmodel.DelayedAPI,
 	roomID id.RoomID,
 	evtType event.Type,
 	content any,
@@ -111,7 +95,7 @@ func Schedule(
 	txnID string,
 ) (id.DelayID, error) {
 	if delay <= 0 {
-		return "", ErrDelayTooLarge
+		return "", mxmodel.ErrDelayTooLarge
 	}
 	// A 429 here usually means the scheduled-event limit, whose Retry-After
 	// is the next scheduled send time; waiting that out would freeze the send.
@@ -119,19 +103,19 @@ func Schedule(
 	var delayID id.DelayID
 	var err error
 	switch api {
-	case Legacy:
+	case mxmodel.DelayedLegacy:
 		// mautrix's sender always sends MSC4354's parameter, so the query is built here.
 		var resp mautrix.RespSendEvent
 		url := cli.BuildURLWithQuery(mautrix.ClientURLPath{"v3", "rooms", roomID, "send", evtType.String(), txnID}, hicli.StickyQuery(cli.SpecVersions, sticky, delay))
 		_, err = cli.MakeRequest(ctx, http.MethodPut, url, content, &resp)
 		delayID = resp.UnstableDelayID
-	case Unstable, Stable:
+	case mxmodel.DelayedUnstable, mxmodel.DelayedStable:
 		path := append(endpointPrefix(api, true), "rooms", roomID, "delayed_event", evtType.String(), txnID)
 		var resp respSchedule
 		_, err = cli.MakeRequest(ctx, http.MethodPut, cli.BuildClientURL(path...), scheduleBody(cli.SpecVersions, content, delay, sticky), &resp)
 		delayID = resp.DelayID
 	default:
-		return "", ErrUnsupported
+		return "", mxmodel.ErrDelayUnsupported
 	}
 	if err != nil {
 		return "", classifyError(err)
@@ -144,19 +128,19 @@ func Schedule(
 
 // Update sends, cancels or restarts a scheduled delayed event.
 // Repeating an action that already happened succeeds, per MSC4140.
-func Update(ctx context.Context, cli *mautrix.Client, api API, delayID id.DelayID, action event.DelayAction) error {
+func Update(ctx context.Context, cli *mautrix.Client, api mxmodel.DelayedAPI, delayID id.DelayID, action event.DelayAction) error {
 	if delayID == "" {
-		return ErrNotFound
+		return mxmodel.ErrDelayNotFound
 	}
 	var err error
 	switch api {
-	case Legacy:
+	case mxmodel.DelayedLegacy:
 		_, err = cli.UpdateDelayedEvent(ctx, &mautrix.ReqUpdateDelayedEvent{DelayID: delayID, Action: action})
-	case Unstable, Stable:
+	case mxmodel.DelayedUnstable, mxmodel.DelayedStable:
 		path := append(endpointPrefix(api, false), "delayed_events", delayID, string(action))
 		_, err = cli.MakeRequest(ctx, http.MethodPost, cli.BuildClientURL(path...), struct{}{}, nil)
 	default:
-		return ErrUnsupported
+		return mxmodel.ErrDelayUnsupported
 	}
 	if err != nil {
 		return classifyError(err)
@@ -179,18 +163,18 @@ type respLookup struct {
 }
 
 // Lookup reports what has become of a delayed event.
-func Lookup(ctx context.Context, cli *mautrix.Client, api API, delayID id.DelayID) (Status, error) {
+func Lookup(ctx context.Context, cli *mautrix.Client, api mxmodel.DelayedAPI, delayID id.DelayID) (Status, error) {
 	if delayID == "" {
-		return Status{}, ErrNotFound
+		return Status{}, mxmodel.ErrDelayNotFound
 	}
 	switch api {
-	case Legacy:
+	case mxmodel.DelayedLegacy:
 		resp, err := cli.DelayedEvents(ctx, &mautrix.ReqDelayedEvents{DelayID: delayID})
 		if err != nil {
 			return Status{}, classifyError(err)
 		}
 		return legacyStatus(resp, delayID)
-	case Unstable, Stable:
+	case mxmodel.DelayedUnstable, mxmodel.DelayedStable:
 		path := append(endpointPrefix(api, false), "delayed_events", delayID)
 		var resp respLookup
 		if _, err := cli.MakeRequest(ctx, http.MethodGet, cli.BuildClientURL(path...), nil, &resp); err != nil {
@@ -198,7 +182,7 @@ func Lookup(ctx context.Context, cli *mautrix.Client, api API, delayID id.DelayI
 		}
 		return resp.status(), nil
 	default:
-		return Status{}, ErrUnsupported
+		return Status{}, mxmodel.ErrDelayUnsupported
 	}
 }
 
@@ -222,7 +206,7 @@ func (r respLookup) status() Status {
 
 func legacyStatus(resp *mautrix.RespDelayedEvents, delayID id.DelayID) (Status, error) {
 	if resp == nil {
-		return Status{}, ErrNotFound
+		return Status{}, mxmodel.ErrDelayNotFound
 	}
 	for _, e := range resp.Scheduled {
 		if e != nil && e.DelayID == delayID {
@@ -250,7 +234,7 @@ func legacyStatus(resp *mautrix.RespDelayedEvents, delayID id.DelayID) (Status, 
 			return Status{Outcome: Cancelled}, nil
 		}
 	}
-	return Status{}, ErrNotFound
+	return Status{}, mxmodel.ErrDelayNotFound
 }
 
 // classifyError maps MSC4140's error responses to sentinels the
@@ -259,15 +243,15 @@ func classifyError(err error) error {
 	var sentinel error
 	switch {
 	case errors.Is(err, mDelayTooLarge), errors.Is(err, mDelayTooLargeUnstable), errors.Is(err, mMaxDelayExceeded):
-		sentinel = ErrDelayTooLarge
+		sentinel = mxmodel.ErrDelayTooLarge
 	case errors.Is(err, mautrix.MLimitExceeded):
-		sentinel = ErrTooManyScheduled
+		sentinel = mxmodel.ErrTooManyScheduled
 	case errors.Is(err, mautrix.MNotFound):
-		sentinel = ErrNotFound
+		sentinel = mxmodel.ErrDelayNotFound
 	case mxerr.IsHTTPStatus(err, http.StatusConflict):
-		sentinel = ErrFinalised
+		sentinel = mxmodel.ErrDelayFinalised
 	case mxerr.IsEndpointUnsupported(err):
-		sentinel = ErrUnsupported
+		sentinel = mxmodel.ErrDelayUnsupported
 	default:
 		return err
 	}

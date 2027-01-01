@@ -13,7 +13,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/hicli"
-	"crychic/internal/matrix/delayed"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/roomstate"
 	"crychic/internal/matrix/sticky"
 	"crychic/internal/state"
@@ -22,7 +22,7 @@ import (
 // Host is what calls need from the account service around them.
 type Host interface {
 	IsIgnored(userID id.UserID) bool
-	DelayedEvents() delayed.Support
+	DelayedEvents() mxmodel.DelayedSupport
 	// Notify tells the UI that the store changed.
 	Notify()
 	// IncomingCall announces a new invite, and IncomingCallEnded takes the
