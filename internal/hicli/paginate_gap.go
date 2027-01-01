@@ -16,18 +16,23 @@ import (
 	"crychic/internal/hicli/jsoncmd"
 )
 
+// GapBridgeBudget is shared by the rooms bridged in one sync, in priority order.
+type GapBridgeBudget struct {
+	PagesLeft int
+	PageSize  int
+	MaxSpan   int
+}
+
 // BridgeLatestGap tries to close the newest gap strictly between after and
-// before using at most maxPages backward /messages calls of pageSize events
-// each. When the gap closes and at most maxSpan stored events lie between after
-// and before, it returns those events (oldest first) along with related events
-// and receipts, any composed chunk rank remap, and bridged=true.
+// before. When the gap closes within MaxSpan, it returns the intervening events
+// (oldest first), related events, receipts and any composed chunk rank remap.
 func (h *HiClient) BridgeLatestGap(
 	ctx context.Context,
 	roomID id.RoomID,
 	after, before database.TimelinePos,
-	maxPages, pageSize, maxSpan int,
+	budget *GapBridgeBudget,
 ) (*jsoncmd.PaginationResponse, map[int64]int64, bool, error) {
-	if after.IsZero() || before.IsZero() || maxPages <= 0 || pageSize <= 0 || maxSpan <= 0 {
+	if after.IsZero() || before.IsZero() || budget.PagesLeft <= 0 || budget.PageSize <= 0 || budget.MaxSpan <= 0 {
 		return nil, nil, false, nil
 	}
 	gap, err := h.DB.Timeline.GetGapBefore(ctx, roomID, before)
@@ -39,8 +44,9 @@ func (h *HiClient) BridgeLatestGap(
 	}
 
 	var rankMap map[int64]int64
-	for page := 0; page < maxPages; page++ {
-		resp, err := h.PaginateServer(ctx, roomID, before, pageSize, false)
+	for budget.PagesLeft > 0 {
+		budget.PagesLeft--
+		resp, err := h.PaginateServer(ctx, roomID, before, budget.PageSize, false)
 		if resp != nil && len(resp.RebalancedRanks) > 0 {
 			rankMap = database.ComposeRankMaps(rankMap, resp.RebalancedRanks)
 			after = database.RemapTimelinePos(after, resp.RebalancedRanks)
@@ -62,11 +68,11 @@ func (h *HiClient) BridgeLatestGap(
 			if otherGap != nil && otherGap.SortRank > after.Rank {
 				return nil, rankMap, false, nil
 			}
-			span, err := h.DB.Timeline.GetRange(ctx, roomID, after, before, maxSpan+1)
+			span, err := h.DB.Timeline.GetRange(ctx, roomID, after, before, budget.MaxSpan+1)
 			if err != nil {
 				return nil, rankMap, false, err
 			}
-			if len(span) > maxSpan {
+			if len(span) > budget.MaxSpan {
 				return nil, rankMap, false, nil
 			}
 			for _, evt := range span {

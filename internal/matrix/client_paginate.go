@@ -34,19 +34,25 @@ func (s *Service) paginateForwardPage(ctx context.Context, roomID id.RoomID, cur
 	return s.client.PaginateForward(ctx, roomID, cursor, limit)
 }
 
-func (s *Service) evictInactiveRooms(roomIDs []id.RoomID) {
+// Keep view changes and reopens out until all three caches agree on the eviction.
+func (s *Service) openRoom(roomID id.RoomID) bool {
+	s.view.mu.Lock()
+	defer s.view.mu.Unlock()
+	evicted, already := s.timeline.open(roomID, s.view.rooms.openRooms)
+	s.evictInactiveRoomsLocked(evicted)
+	return already
+}
+
+func (s *Service) evictInactiveRoomsLocked(roomIDs []id.RoomID) {
+	roomIDs = slices.DeleteFunc(roomIDs, func(rid id.RoomID) bool { return s.view.rooms.openRooms[rid] })
 	if len(roomIDs) == 0 {
 		return
 	}
 	s.timeline.unload(roomIDs...)
 	s.roomState.Evict(roomIDs)
 
-	active := s.ActiveRoom()
 	s.store.WithTrackedLock(func(st *state.Store) {
 		for _, rid := range roomIDs {
-			if rid == active {
-				continue
-			}
 			if _, had := st.Members[rid]; had {
 				delete(st.Members, rid)
 				st.MembersRev[rid]++
@@ -108,10 +114,7 @@ func (s *Service) EnsureRoomLoaded(ctx context.Context, roomID id.RoomID) {
 	if roomID == "" || !s.client.IsLoggedIn() {
 		return
 	}
-	evicted, already := s.timeline.open(roomID, s.ActiveRoom())
-	if len(evicted) > 0 {
-		s.evictInactiveRooms(evicted)
-	}
+	already := s.openRoom(roomID)
 	left := s.store.IsLeftRoom(roomID)
 	targetID := s.restoreAnchorTarget(roomID)
 	if already {
@@ -124,7 +127,7 @@ func (s *Service) EnsureRoomLoaded(ctx context.Context, roomID id.RoomID) {
 				release()
 			}
 		}
-		if !left {
+		if !left && slices.Contains(s.roomViews().visibleRooms, roomID) {
 			go s.presence.FetchRoom(context.Background(), roomID)
 		}
 		return
@@ -198,7 +201,9 @@ func (s *Service) EnsureRoomLoaded(ctx context.Context, roomID id.RoomID) {
 	}
 
 	wg.Wait()
-	go s.presence.FetchRoom(context.Background(), roomID)
+	if slices.Contains(s.roomViews().visibleRooms, roomID) {
+		go s.presence.FetchRoom(context.Background(), roomID)
+	}
 }
 
 // unsentMessages returns the local echoes of roomID that were never sent,

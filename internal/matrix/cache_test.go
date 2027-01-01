@@ -4,6 +4,7 @@
 package matrix
 
 import (
+	"fmt"
 	"testing"
 
 	"maunium.net/go/mautrix/id"
@@ -52,14 +53,15 @@ func TestRoomLRUPinnedProtection(t *testing.T) {
 	r2 := id.RoomID("!r2:example.org")
 	r3 := id.RoomID("!r3:example.org")
 
-	if ev := r.Touch(r1, r1); len(ev) != 0 {
+	pinned := map[id.RoomID]bool{r1: true}
+	if ev := r.Touch(r1, pinned); len(ev) != 0 {
 		t.Fatalf("unexpected eviction: %v", ev)
 	}
-	if ev := r.Touch(r2, r1); len(ev) != 0 {
+	if ev := r.Touch(r2, pinned); len(ev) != 0 {
 		t.Fatalf("unexpected eviction: %v", ev)
 	}
 	// Touch r3 while r1 (oldest) is pinned: r2 must be evicted instead of r1.
-	ev := r.Touch(r3, r1)
+	ev := r.Touch(r3, pinned)
 	if len(ev) != 1 || ev[0] != r2 {
 		t.Fatalf("evicted = %v, want [%s]", ev, r2)
 	}
@@ -70,18 +72,26 @@ func TestEvictInactiveRoomsRespectsExplicitActiveRoom(t *testing.T) {
 	st := state.NewStore()
 	active := id.RoomID("!active:example.org")
 	inactive := id.RoomID("!inactive:example.org")
-	st.WithLock(func(s *state.Store) {
-		s.Members[active] = []state.Member{{UserID: "@a:example.org"}}
-		s.Members[inactive] = []state.Member{{UserID: "@b:example.org"}}
-	})
 	svc := &Service{
 		store:     st,
 		roomState: testRoomState(nil),
 	}
+	const alice = id.UserID("@alice:example.org")
+	for _, rid := range []id.RoomID{active, inactive} {
+		ingestMembers(svc, rid, memberEvent(alice, 1, `{"membership":"join","displayname":"Alice"}`))
+	}
 	svc.SetActiveRoom(active)
-	svc.timeline.open(active, active)
-	svc.timeline.open(inactive, active)
-	svc.evictInactiveRooms([]id.RoomID{active, inactive})
+	svc.openRoom(active)
+	svc.openRoom(inactive)
+	svc.view.mu.Lock()
+	svc.evictInactiveRoomsLocked([]id.RoomID{active, inactive})
+	svc.view.mu.Unlock()
+	if !timelineLoaded(svc, active) || svc.roomState.MemberName(active, alice) != "Alice" {
+		t.Fatal("open room lost its timeline or cached member profile")
+	}
+	if svc.roomState.MemberName(inactive, alice) != string(alice) {
+		t.Fatal("inactive room kept its cached member profile")
+	}
 
 	st.WithRLock(func(s *state.Store) {
 		if len(s.Members[active]) != 1 {
@@ -91,8 +101,33 @@ func TestEvictInactiveRoomsRespectsExplicitActiveRoom(t *testing.T) {
 			t.Fatalf("inactive room members not evicted")
 		}
 	})
-	if _, already := svc.timeline.open(inactive, active); already {
+	if svc.openRoom(inactive) {
 		t.Fatal("an evicted room does not load again")
+	}
+}
+
+func TestOpenRoomsOverCacheLimit(t *testing.T) {
+	t.Parallel()
+	s := NewLocalService(state.NewStore())
+	var rooms []id.RoomID
+	for i := range maxLoadedRoomsInMemory + 2 {
+		rid := id.RoomID(fmt.Sprintf("!%d:x", i))
+		rooms = append(rooms, rid)
+		s.SetRoomView(RoomView{PaneID: string(rid), RoomID: rid, Visible: i%2 == 0})
+		s.store.Members[rid] = []state.Member{{UserID: "@alice:x"}}
+		s.openRoom(rid)
+	}
+	s.SetRoomView(RoomView{PaneID: "duplicate", RoomID: rooms[0]})
+	s.ClearRoomView(string(rooms[0]))
+	for _, rid := range rooms {
+		if !timelineLoaded(s, rid) || len(s.store.Members[rid]) == 0 {
+			t.Fatalf("open room %s evicted", rid)
+		}
+	}
+	s.ClearRoomView("duplicate")
+	s.ClearRoomView(string(rooms[1]))
+	if len(s.store.Members) != maxLoadedRoomsInMemory || timelineLoaded(s, rooms[0]) || timelineLoaded(s, rooms[1]) {
+		t.Fatal("closing panes did not trim the cache immediately")
 	}
 }
 

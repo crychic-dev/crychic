@@ -31,7 +31,8 @@ func timelineLoaded(svc *Service, roomID id.RoomID) bool {
 func TestTimelineOpenEvictsOldestButPinned(t *testing.T) {
 	t.Parallel()
 	var tl timeline
-	pinned := id.RoomID("!0:example.org")
+	const first = id.RoomID("!0:example.org")
+	pinned := map[id.RoomID]bool{first: true}
 	for i := range maxLoadedRoomsInMemory {
 		if evicted, already := tl.open(id.RoomID(fmt.Sprintf("!%d:example.org", i)), pinned); len(evicted) != 0 || already {
 			t.Fatalf("room %d: evicted %v, already %v", i, evicted, already)
@@ -45,7 +46,7 @@ func TestTimelineOpenEvictsOldestButPinned(t *testing.T) {
 	if _, already = tl.open(evicted[0], pinned); already {
 		t.Error("an unloaded room still counts as loaded")
 	}
-	if _, already = tl.open(pinned, pinned); !already {
+	if _, already = tl.open(first, pinned); !already {
 		t.Error("the pinned room has to load again")
 	}
 }
@@ -58,7 +59,7 @@ func TestSyncUnloadsResetAndLeftRooms(t *testing.T) {
 		for i, rid := range []id.RoomID{kept, reset, left, forgotten} {
 			st.Rooms[rid] = &state.Room{ID: rid}
 			cacheTestEvent(svc, database.EventRowID(i+1), &database.Event{RowID: database.EventRowID(i + 1), RoomID: rid, ID: id.EventID("$" + rid)})
-			svc.timeline.open(rid, "")
+			svc.timeline.open(rid, nil)
 			svc.timeline.claimReceipt(receiptKey{room: rid}, "$read")
 		}
 	})
@@ -99,7 +100,7 @@ func TestClearHistoryUnloadsRooms(t *testing.T) {
 		}
 		ev.RowID = insertTestRoomEvent(t, svc, ev, true)
 		svc.timeline.putEvents([]*database.Event{ev})
-		svc.timeline.open(rid, "")
+		svc.timeline.open(rid, nil)
 	}
 	check := func(rid id.RoomID, want bool) {
 		t.Helper()

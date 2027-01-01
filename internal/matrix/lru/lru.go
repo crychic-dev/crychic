@@ -163,8 +163,8 @@ func (c *Cache[K, V]) Clear() {
 
 // Touch promotes key, inserting it with the zero value when absent, then
 // evicts least-recently-used keys while over the item bound, never
-// evicting keep or pinned. It returns the evicted keys.
-func (c *Cache[K, V]) Touch(key, pinned K) []K {
+// evicting key or a pinned entry. It returns the evicted keys.
+func (c *Cache[K, V]) Touch(key K, pinned map[K]bool) []K {
 	if el, ok := c.items[key]; ok {
 		c.order.MoveToFront(el)
 	} else {
@@ -172,24 +172,27 @@ func (c *Cache[K, V]) Touch(key, pinned K) []K {
 		entry := &node[K, V]{key: key, value: zero}
 		c.items[key] = c.order.PushFront(entry)
 	}
+	return c.trim(pinned, c.order.Front())
+}
+
+// Trim enforces the item limit again after pins are released.
+func (c *Cache[K, V]) Trim(pinned map[K]bool) []K {
+	return c.trim(pinned, nil)
+}
+
+func (c *Cache[K, V]) trim(pinned map[K]bool, keep *list.Element) []K {
 	if c.maxItems <= 0 {
 		return nil
 	}
 	var evicted []K
-	for c.order.Len() > c.maxItems {
-		var victim *list.Element
-		for el := c.order.Back(); el != nil; el = el.Prev() {
-			k := c.entryOf(el).key
-			if k != pinned && k != key {
-				victim = el
-				break
-			}
+	for el := c.order.Back(); el != nil && c.order.Len() > c.maxItems; {
+		prev := el.Prev()
+		key := c.entryOf(el).key
+		if el != keep && !pinned[key] {
+			evicted = append(evicted, key)
+			c.removeElement(el)
 		}
-		if victim == nil {
-			break
-		}
-		evicted = append(evicted, c.entryOf(victim).key)
-		c.removeElement(victim)
+		el = prev
 	}
 	return evicted
 }

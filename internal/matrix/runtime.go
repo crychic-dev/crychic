@@ -6,6 +6,7 @@ package matrix
 import (
 	"context"
 	"crychic/internal/hicli/database"
+	"slices"
 	"sync"
 	"sync/atomic"
 
@@ -16,16 +17,19 @@ import (
 
 // viewState is what the UI shows, which background work reads back.
 type viewState struct {
-	mu        sync.Mutex
-	room      id.RoomID
-	space     id.RoomID
-	preferred id.RoomID
-	onTyping  func(id.RoomID)
+	mu         sync.Mutex
+	panes      []RoomView
+	rooms      roomViews
+	subscribed []id.RoomID
+	space      id.RoomID
+	preferred  id.RoomID
+	onTyping   func(id.RoomID)
 }
 
 func (v *viewState) clear() {
 	v.mu.Lock()
-	v.room, v.space, v.preferred = "", "", ""
+	v.panes, v.rooms, v.subscribed = nil, roomViews{}, nil
+	v.space, v.preferred = "", ""
 	v.mu.Unlock()
 }
 
@@ -83,22 +87,22 @@ func (s *Service) storeLocalAccount(acc *database.Account) {
 
 func (s *Service) IsGuest() bool { return s != nil && s.client.IsGuest() }
 
-// SetActiveRoom records the room currently shown by the UI so background
-// sync, avatar prewarming, presence fetches, and LRU eviction pin it without
-// reading UI navigation state back from state.Store.
+// SetActiveRoom updates the main pane without affecting other windows.
 func (s *Service) SetActiveRoom(roomID id.RoomID) {
-	if s == nil {
+	s.SetRoomView(RoomView{PaneID: "main", RoomID: roomID, Visible: true, Reading: true})
+}
+
+func (s *Service) updateSubscriptionsLocked() {
+	if s.client == nil || s.unattended {
 		return
 	}
-	s.view.mu.Lock()
-	s.view.room = roomID
-	s.view.mu.Unlock()
-	if cli := s.client; cli != nil {
-		var subscriptions []id.RoomID
-		if roomID != "" && (s.store == nil || !s.store.IsLeftRoom(roomID)) {
-			subscriptions = []id.RoomID{roomID}
-		}
-		cli.SetSlidingSubscriptions(subscriptions)
+	rooms := s.view.rooms.visibleRooms
+	if s.store != nil {
+		rooms = slices.DeleteFunc(slices.Clone(rooms), s.store.IsLeftRoom)
+	}
+	if !slices.Equal(s.view.subscribed, rooms) {
+		s.view.subscribed = rooms
+		s.client.SetSlidingSubscriptions(rooms)
 	}
 }
 
@@ -116,14 +120,12 @@ func (s *Service) RoomListProgress() (loaded, total int, loading bool) {
 	return p.Covered, p.Total, true
 }
 
-// ActiveRoom returns the room currently pinned as active.
+// ActiveRoom returns the room currently being read.
 func (s *Service) ActiveRoom() id.RoomID {
 	if s == nil {
 		return ""
 	}
-	s.view.mu.Lock()
-	defer s.view.mu.Unlock()
-	return s.view.room
+	return s.roomViews().readingRoom
 }
 
 // SetActiveSpace records the rail space currently shown by the UI.

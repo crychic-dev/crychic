@@ -356,7 +356,8 @@ func TestBridgeLatestGapClosesAcrossTwoPages(t *testing.T) {
 	h.Client.HomeserverURL = u
 	h.Client.Client = srv.Client()
 
-	resp, _, bridged, err := h.BridgeLatestGap(ctx, sendTestRoom, after, before, 2, 10, 50)
+	budget := GapBridgeBudget{PagesLeft: 2, PageSize: 10, MaxSpan: 50}
+	resp, _, bridged, err := h.BridgeLatestGap(ctx, sendTestRoom, after, before, &budget)
 	if err != nil {
 		t.Fatalf("BridgeLatestGap: %v", err)
 	}
@@ -417,7 +418,8 @@ func TestBridgeLatestGapFallsBackWhenOverBudget(t *testing.T) {
 	h.Client.HomeserverURL = u
 	h.Client.Client = srv.Client()
 
-	resp, _, bridged, err := h.BridgeLatestGap(ctx, sendTestRoom, after, before, 2, 10, 50)
+	budget := GapBridgeBudget{PagesLeft: 2, PageSize: 10, MaxSpan: 50}
+	resp, _, bridged, err := h.BridgeLatestGap(ctx, sendTestRoom, after, before, &budget)
 	if err != nil {
 		t.Fatalf("BridgeLatestGap: %v", err)
 	}

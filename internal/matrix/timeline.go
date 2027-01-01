@@ -137,13 +137,22 @@ func (t *timeline) markRedacted(eventID, redactionID id.EventID) {
 
 // open marks roomID loaded and most recently used. It returns the rooms to
 // evict, never pinned, and whether roomID was loaded before.
-func (t *timeline) open(roomID, pinned id.RoomID) (evicted []id.RoomID, already bool) {
+func (t *timeline) open(roomID id.RoomID, pinned map[id.RoomID]bool) (evicted []id.RoomID, already bool) {
 	t.lock()
 	defer t.mu.Unlock()
 	evicted = t.recent.Touch(roomID, pinned)
 	already = t.loaded[roomID]
 	t.loaded[roomID] = true
 	return evicted, already
+}
+
+func (t *timeline) trim(pinned map[id.RoomID]bool) []id.RoomID {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.recent == nil {
+		return nil
+	}
+	return t.recent.cache.Trim(pinned)
 }
 
 // unload makes rooms load again when they are next opened.

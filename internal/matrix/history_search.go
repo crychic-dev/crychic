@@ -28,7 +28,7 @@ const (
 
 // historySearch fetches older history for rooms whose read position or latest
 // message is not stored, so their unread messages can be counted and their
-// preview shown. The active room goes first, then rooms in room list order.
+// preview shown. The room being read goes first, then rooms in room list order.
 type historySearch struct {
 	mu       sync.Mutex
 	queue    []id.RoomID
@@ -126,7 +126,7 @@ func (s *Service) runHistorySearch(ctx context.Context) {
 // nextHistorySearch pops the next room, or stops the calling worker when none
 // is left or its session ended.
 func (s *Service) nextHistorySearch(ctx context.Context) (id.RoomID, bool) {
-	active := s.ActiveRoom()
+	reading := s.roomViews().readingRoom
 	sorting := make(map[id.RoomID]time.Time)
 	s.store.WithRLock(func(st *state.Store) {
 		for _, r := range st.Rooms {
@@ -146,7 +146,7 @@ func (s *Service) nextHistorySearch(ctx context.Context) (id.RoomID, bool) {
 	}
 	best := 0
 	for i, roomID := range u.queue {
-		if roomID == active {
+		if roomID == reading {
 			best = i
 			break
 		}
@@ -188,7 +188,7 @@ func (s *Service) searchHistory(ctx context.Context, roomID id.RoomID) (finished
 			}
 			return true
 		}
-		if roomID == s.ActiveRoom() && s.canIngestHistorySearchPage(ctx, roomID, resp) && s.ingestPagination(roomID, resp) {
+		if s.roomViews().openRooms[roomID] && s.canIngestHistorySearchPage(ctx, roomID, resp) && s.ingestPagination(roomID, resp) {
 			s.notify()
 		}
 		fetched += len(resp.Events)

@@ -272,7 +272,6 @@ func (s *Service) ClearRoomHistory(ctx context.Context, roomID id.RoomID) (int64
 	}
 
 	s.timeline.clearRoom(roomID)
-	active := s.ActiveRoom()
 
 	if s.store != nil {
 		s.store.WithRoomLock(roomID, state.DomainTimeline|state.DomainRoomList, func(st *state.Store) {
@@ -287,9 +286,7 @@ func (s *Service) ClearRoomHistory(ctx context.Context, roomID id.RoomID) (int64
 		})
 	}
 	s.notify()
-	if roomID == active && s.client != nil && s.client.IsLoggedIn() {
-		go s.EnsureRoomLoaded(context.Background(), roomID)
-	}
+	s.restoreOpenRooms([]id.RoomID{roomID})
 	return freed, nil
 }
 
@@ -341,7 +338,6 @@ func (s *Service) ClearAllHistory(ctx context.Context) (int64, error) {
 	}
 
 	s.timeline.clearRooms()
-	active := s.ActiveRoom()
 
 	if s.store != nil {
 		s.store.WithDomainLock(state.DomainTimeline|state.DomainRoomList, func(st *state.Store) {
@@ -362,10 +358,21 @@ func (s *Service) ClearAllHistory(ctx context.Context) (int64, error) {
 		})
 	}
 	s.notify()
-	if active != "" && s.client != nil && s.client.IsLoggedIn() {
-		go s.EnsureRoomLoaded(context.Background(), active)
-	}
+	s.restoreOpenRooms(s.roomViews().openByPriority())
 	return freed, nil
+}
+
+func (s *Service) restoreOpenRooms(rooms []id.RoomID) {
+	if len(rooms) == 0 || s.client == nil || !s.client.IsLoggedIn() {
+		return
+	}
+	go func() {
+		for _, rid := range rooms {
+			if s.roomViews().openRooms[rid] {
+				s.EnsureRoomLoaded(context.Background(), rid)
+			}
+		}
+	}()
 }
 
 type pruneCandidate struct {

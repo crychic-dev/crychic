@@ -5,6 +5,7 @@ package matrix
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/hicli"
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
 	"crychic/internal/matrix/mxerr"
@@ -632,12 +634,40 @@ func (s *Service) applyTimelineRebalanced(evt *jsoncmd.TimelineRebalanced) {
 	}
 }
 
-// bridgeActiveRoomSyncRoom attempts to close a true sync gap for the currently
-// open room before applySyncComplete resets its in-memory timeline. When the
-// gap closes within the page and time budget, it returns a shallow SyncRoom
-// copy with Reset cleared and the bridged events prepended ahead of sr.Timeline.
-func (s *Service) bridgeActiveRoomSyncRoom(roomID id.RoomID, sr *jsoncmd.SyncRoom) *jsoncmd.SyncRoom {
-	if sr == nil || !sr.Reset || len(sr.Timeline) == 0 || s.client == nil || s.client.DB == nil || !s.client.IsLoggedIn() {
+// Only clone the sync map if a bridge actually changes a timeline.
+func (s *Service) bridgeOpenRoomGaps(rooms map[id.RoomID]*jsoncmd.SyncRoom) map[id.RoomID]*jsoncmd.SyncRoom {
+	views := s.roomViews()
+	var changed map[id.RoomID]*jsoncmd.SyncRoom
+	var ctx context.Context
+	budget := hicli.GapBridgeBudget{PagesLeft: activeGapBridgeMaxPages, PageSize: activeGapBridgePageSize, MaxSpan: activeGapBridgeMaxSpan}
+	for _, rid := range views.openByPriority() {
+		sr := rooms[rid]
+		if sr == nil || !sr.Reset || len(sr.Timeline) == 0 {
+			continue
+		}
+		if ctx == nil {
+			var cancel context.CancelFunc
+			ctx, cancel = context.WithTimeout(context.Background(), activeGapBridgeTimeout)
+			defer cancel()
+		}
+		if ctx.Err() != nil || budget.PagesLeft == 0 {
+			break
+		}
+		if bridged := s.bridgeRoomGap(ctx, rid, sr, &budget); bridged != sr {
+			if changed == nil {
+				changed = maps.Clone(rooms)
+			}
+			changed[rid] = bridged
+		}
+	}
+	if changed != nil {
+		return changed
+	}
+	return rooms
+}
+
+func (s *Service) bridgeRoomGap(ctx context.Context, roomID id.RoomID, sr *jsoncmd.SyncRoom, budget *hicli.GapBridgeBudget) *jsoncmd.SyncRoom {
+	if s.client == nil || s.client.DB == nil || !s.client.IsLoggedIn() {
 		return sr
 	}
 	var memLatest database.TimelinePos
@@ -658,24 +688,14 @@ func (s *Service) bridgeActiveRoomSyncRoom(roomID id.RoomID, sr *jsoncmd.SyncRoo
 		return sr
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), activeGapBridgeTimeout)
-	defer cancel()
 	release, err := s.timeline.acquireTurn(ctx, roomID, true)
 	if err != nil {
 		return sr
 	}
-	bridgePage, rankMap, bridged, err := s.client.BridgeLatestGap(
-		ctx,
-		roomID,
-		memLatest,
-		firstSyncPos,
-		activeGapBridgeMaxPages,
-		activeGapBridgePageSize,
-		activeGapBridgeMaxSpan,
-	)
+	bridgePage, rankMap, bridged, err := s.client.BridgeLatestGap(ctx, roomID, memLatest, firstSyncPos, budget)
 	release()
 	if err != nil {
-		s.log.Debug().Err(err).Stringer("room_id", roomID).Msg("Active room gap bridge fell back to reset")
+		s.log.Debug().Err(err).Stringer("room_id", roomID).Msg("Open room gap bridge fell back to reset")
 	}
 
 	remapTuples := func(in []database.TimelineRowTuple) []database.TimelineRowTuple {

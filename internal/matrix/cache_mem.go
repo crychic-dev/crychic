@@ -125,7 +125,7 @@ func (c *eventLRU) Clear() {
 }
 
 // roomLRU tracks recently hydrated rooms so inactive rooms can be evicted
-// from RAM while keeping the active room pinned. timeline.mu guards it.
+// from RAM while keeping every open room pinned. timeline.mu guards it.
 type roomLRU struct {
 	cache *lru.Cache[id.RoomID, struct{}]
 }
@@ -136,7 +136,7 @@ func newRoomLRU(capacity int) *roomLRU {
 
 // Touch marks roomID as most recently used and returns any rooms that should
 // be evicted to stay within capacity (never evicting pinned).
-func (r *roomLRU) Touch(roomID, pinned id.RoomID) []id.RoomID {
+func (r *roomLRU) Touch(roomID id.RoomID, pinned map[id.RoomID]bool) []id.RoomID {
 	if roomID == "" {
 		return nil
 	}

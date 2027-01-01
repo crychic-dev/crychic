@@ -92,7 +92,7 @@ func TestEndedSessionPausesPresence(t *testing.T) {
 		s.store.WithLock(func(st *state.Store) {
 			st.Rooms["!dm:example.org"] = &state.Room{ID: "!dm:example.org", DMUserID: dmPeer}
 		})
-		s.view.room = "!dm:example.org"
+		s.SetActiveRoom("!dm:example.org")
 		s.SetSessionExpiredHandler(func(context.Context, id.UserID) error { return nil })
 		s.presence.Start(t.Context())
 

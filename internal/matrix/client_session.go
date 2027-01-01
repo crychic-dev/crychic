@@ -117,47 +117,67 @@ func (s *Service) LoadLocal(ctx context.Context) error {
 	return nil
 }
 
-// prewarmVisibleAvatars decodes already-cached account, space, visible room,
-// and active room sender avatars from local cache.db into L1 RAM before frame 0 (zero network I/O).
+const maxAvatarCandidates = 96
+
+// State reads and avatar decoding share one startup deadline across all panes.
 func (s *Service) prewarmVisibleAvatars(ctx context.Context) {
-	var mxcs []id.ContentURIString
-	firstRoom := s.ActiveRoom()
-	s.store.WithRLock(func(st *state.Store) {
-		if st.Account.AvatarMXC != "" {
-			mxcs = append(mxcs, st.Account.AvatarMXC)
+	ctx, cancel := context.WithTimeout(ctx, 250*time.Millisecond)
+	defer cancel()
+	views := s.roomViews()
+	visible := views.readingFirst(views.visibleRooms)
+	visible = visible[:min(len(visible), maxAvatarCandidates)]
+	for _, roomID := range visible {
+		if ctx.Err() != nil {
+			return
 		}
+		if evts, err := s.client.GetRoomState(ctx, roomID, true, false, false); err == nil && len(evts) > 0 {
+			s.ingestRoomState(roomID, evts)
+		}
+	}
+	if ctx.Err() == nil {
+		s.media.PrewarmFromDisk(ctx, s.visibleAvatarMXCs(visible), 96)
+	}
+}
+
+func (s *Service) visibleAvatarMXCs(visible []id.RoomID) []id.ContentURIString {
+	var mxcs []id.ContentURIString
+	seen := make(map[id.ContentURIString]bool)
+	add := func(mxc id.ContentURIString) {
+		if mxc != "" && !seen[mxc] && len(mxcs) < maxAvatarCandidates {
+			seen[mxc] = true
+			mxcs = append(mxcs, mxc)
+		}
+	}
+	s.store.WithRLock(func(st *state.Store) {
+		add(st.Account.AvatarMXC)
 		for _, sp := range st.Spaces {
-			if sp.AvatarMXC != "" {
-				mxcs = append(mxcs, sp.AvatarMXC)
+			add(sp.AvatarMXC)
+		}
+		// Walk newest senders round-robin so one busy room cannot fill the batch.
+		for offset := 1; len(mxcs) < maxAvatarCandidates; offset++ {
+			more := false
+			for _, rid := range visible {
+				tl := st.Timelines[rid]
+				if len(tl) >= offset {
+					more = true
+					add(tl[len(tl)-offset].SenderAvatarMXC)
+				}
+			}
+			if !more {
+				break
 			}
 		}
 	})
-	if firstRoom != "" {
-		if evts, err := s.client.GetRoomState(ctx, firstRoom, true, false, false); err == nil && len(evts) > 0 {
-			s.ingestRoomState(firstRoom, evts)
+	if len(mxcs) < maxAvatarCandidates {
+		favs, rooms := s.store.RoomsForSpace(s.ActiveSpace())
+		for _, r := range favs {
+			add(r.AvatarMXC)
 		}
-		s.store.WithRLock(func(st *state.Store) {
-			for _, m := range st.Timelines[firstRoom] {
-				if m.SenderAvatarMXC != "" {
-					mxcs = append(mxcs, m.SenderAvatarMXC)
-				}
-			}
-		})
-	}
-	favs, rooms := s.store.RoomsForSpace(s.ActiveSpace())
-	for _, r := range favs {
-		if r.AvatarMXC != "" {
-			mxcs = append(mxcs, r.AvatarMXC)
+		for _, r := range rooms {
+			add(r.AvatarMXC)
 		}
 	}
-	for _, r := range rooms {
-		if r.AvatarMXC != "" {
-			mxcs = append(mxcs, r.AvatarMXC)
-		}
-	}
-	prewarmCtx, cancel := context.WithTimeout(ctx, 250*time.Millisecond)
-	defer cancel()
-	s.media.PrewarmFromDisk(prewarmCtx, mxcs, 96)
+	return mxcs
 }
 
 // Start begins network operations (server version check, verification check, live sync).

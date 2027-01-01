@@ -43,3 +43,18 @@ func TestAllAllowsRemoval(t *testing.T) {
 		t.Fatal("bob was removed")
 	}
 }
+
+func TestTrimAfterUnpin(t *testing.T) {
+	t.Parallel()
+	c := New[int, struct{}](2)
+	pins := map[int]bool{1: true, 2: true, 3: true}
+	for _, key := range []int{1, 2, 3, 4} {
+		if got := c.Touch(key, pins); len(got) != 0 {
+			t.Fatalf("evicted pinned or newest key %v", got)
+		}
+	}
+	delete(pins, 2)
+	if got := c.Trim(pins); len(got) != 2 || got[0] != 2 || got[1] != 4 {
+		t.Fatalf("trim = %v, want [2 4]", got)
+	}
+}

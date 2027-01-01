@@ -781,3 +781,49 @@ func TestTimelineRebalancedRefreshesInMemoryPositions(t *testing.T) {
 		t.Fatalf("cached event pos = %+v, want rank 1048576", cached)
 	}
 }
+
+func TestSharedGapBudgetReadsFirst(t *testing.T) {
+	t.Parallel()
+	const a, b, reading = id.RoomID("!a:x"), id.RoomID("!b:x"), id.RoomID("!z:x")
+	var mu sync.Mutex
+	var froms []string
+	s := newHicliTestService(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		from := r.URL.Query().Get("from")
+		mu.Lock()
+		froms = append(froms, from)
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = fmt.Fprintf(w, `{"start":%q,"end":"","chunk":[]}`, from)
+	}))
+	ctx, db := t.Context(), s.client.DB
+	rooms := make(map[id.RoomID]*jsoncmd.SyncRoom)
+	for _, rid := range []id.RoomID{a, b, reading} {
+		s.SetRoomView(RoomView{PaneID: string(rid), RoomID: rid, Visible: rid != a, Reading: rid == reading})
+		if err := db.Room.CreateRow(ctx, rid); err != nil {
+			t.Fatal(err)
+		}
+		message := func(prefix string) *database.Event {
+			ev := &database.Event{RoomID: rid, ID: id.EventID(prefix + string(rid)), Sender: inviteSelf, Type: event.EventMessage.Type,
+				Timestamp: jsontime.UnixMilliNow(), Content: jsontext.Value(`{"msgtype":"m.text","body":"hi"}`), Unsigned: jsontext.Value("{}")}
+			ev.RowID = insertTestRoomEvent(t, s, ev, false)
+			return ev
+		}
+		old, next := message("$old"), message("$next")
+		prev, err := db.Timeline.Append(ctx, rid, []database.EventRowID{old.RowID})
+		if err != nil {
+			t.Fatal(err)
+		}
+		s.store.Timelines[rid] = []*state.Message{{EventID: old.ID, RoomID: rid, TimelinePos: state.TimelinePos(prev[0].Timeline)}}
+		tuples, err := db.Timeline.AppendWithGap(ctx, rid, string(rid), []database.EventRowID{next.RowID})
+		if err != nil {
+			t.Fatal(err)
+		}
+		rooms[rid] = &jsoncmd.SyncRoom{Reset: true, Events: []*database.Event{next}, Timeline: tuples}
+	}
+	s.applySyncComplete(&jsoncmd.SyncComplete{Rooms: rooms})
+	mu.Lock()
+	defer mu.Unlock()
+	if !slices.Equal(froms, []string{string(reading), string(a)}) {
+		t.Fatalf("gap requests %v, want reading then one other open room", froms)
+	}
+}

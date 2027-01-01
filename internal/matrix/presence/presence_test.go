@@ -75,14 +75,14 @@ func TestApplyPresenceLocked(t *testing.T) {
 }
 
 type testHost struct {
-	room    id.RoomID
+	rooms   []id.RoomID
 	offline func() bool
 }
 
-func (*testHost) Notify()                 {}
-func (*testHost) SessionEnded() bool      { return false }
-func (h *testHost) ActiveRoom() id.RoomID { return h.room }
-func (h *testHost) Offline() bool         { return h.offline != nil && h.offline() }
+func (*testHost) Notify()                     {}
+func (*testHost) SessionEnded() bool          { return false }
+func (h *testHost) VisibleRooms() []id.RoomID { return h.rooms }
+func (h *testHost) Offline() bool             { return h.offline != nil && h.offline() }
 
 func newTestPresence(t *testing.T, serverURL string, self id.UserID, mode config.PresenceMode, sliding bool) *Presence {
 	t.Helper()
@@ -299,7 +299,7 @@ func TestSlidingPresenceLoop(t *testing.T) {
 	s.store.WithLock(func(st *state.Store) {
 		st.Rooms["!dm:example.org"] = &state.Room{ID: "!dm:example.org", DMUserID: dmPeer}
 	})
-	s.host.(*testHost).room = "!dm:example.org"
+	s.host.(*testHost).rooms = []id.RoomID{"!dm:example.org"}
 
 	// While system network is offline, pollSliding does no I/O.
 	s.host.(*testHost).offline = func() bool { return true }
@@ -537,4 +537,32 @@ func TestPauseDoesNotWaitForPollButStopDoes(t *testing.T) {
 			t.Fatal("Stop did not return after the poll ended")
 		}
 	})
+}
+
+func TestVisibleRoomPresenceSharedUsers(t *testing.T) {
+	t.Parallel()
+	const a, b = id.RoomID("!a:x"), id.RoomID("!b:x")
+	const alice, bob, carol = id.UserID("@alice:x"), id.UserID("@bob:x"), id.UserID("@carol:x")
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"presence":"online"}`))
+	}))
+	defer srv.Close()
+	s := newTestPresence(t, srv.URL, "@self:x", config.PresenceAutomatic, true)
+	s.host.(*testHost).rooms = []id.RoomID{a, b}
+	s.store.Rooms[a] = &state.Room{ID: a, DMUserID: alice}
+	s.store.Rooms[b] = &state.Room{ID: b, DMUserID: bob}
+	s.store.Members[a] = []state.Member{{UserID: carol}}
+	s.store.Timelines[b] = []*state.Message{{Sender: carol}}
+	s.pollSliding(t.Context())
+	if s.store.Presence[alice] != state.PresenceOnline || s.store.Presence[bob] != state.PresenceOnline || calls.Load() != 3 {
+		t.Fatalf("visible DM poll: presence %v, requests %d", s.store.Presence, calls.Load())
+	}
+	s.fetchInitial(t.Context())
+	s.FetchRoom(t.Context(), b)
+	if s.store.Presence[carol] != state.PresenceOnline || calls.Load() != 4 {
+		t.Fatalf("shared member: presence %v, requests %d", s.store.Presence, calls.Load())
+	}
 }

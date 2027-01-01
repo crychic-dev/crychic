@@ -101,7 +101,7 @@ func (s *Presence) fetchInitial(ctx context.Context) {
 		return
 	}
 	var users []id.UserID
-	selected := s.host.ActiveRoom()
+	visible := s.host.VisibleRooms()
 	s.store.WithRLock(func(st *state.Store) {
 		if st.Account.UserID != "" {
 			users = append(users, st.Account.UserID)
@@ -113,11 +113,12 @@ func (s *Presence) fetchInitial(ctx context.Context) {
 				dmCount++
 			}
 		}
+		for _, roomID := range visible {
+			_, active := roomUsersLocked(st, roomID)
+			users = append(users, active...)
+		}
 	})
 	s.fetchUsers(ctx, users)
-	if selected != "" {
-		s.FetchRoom(ctx, selected)
-	}
 }
 
 // FetchRoom refreshes the presence of the people active in roomID.
@@ -125,6 +126,20 @@ func (s *Presence) FetchRoom(ctx context.Context, roomID id.RoomID) {
 	if roomID == "" || !s.client().IsLoggedIn() {
 		return
 	}
+	var dmUser id.UserID
+	var users []id.UserID
+	s.store.WithRLock(func(st *state.Store) {
+		dmUser, users = roomUsersLocked(st, roomID)
+	})
+	if dmUser != "" && users != nil && len(users) > 0 && s.usesSlidingSync() {
+		s.fetchUsersWithTTL(ctx, users[:1], s.interval())
+		users = users[1:]
+	}
+	s.fetchUsers(ctx, users)
+}
+
+// The DM peer, if present, comes first so sliding sync can refresh it more often.
+func roomUsersLocked(st *state.Store, roomID id.RoomID) (id.UserID, []id.UserID) {
 	const maxPerRoom = 24
 	var dmUser id.UserID
 	seen := make(map[id.UserID]struct{}, maxPerRoom)
@@ -139,26 +154,22 @@ func (s *Presence) FetchRoom(ctx context.Context, roomID id.RoomID) {
 		seen[uid] = struct{}{}
 		users = append(users, uid)
 	}
-	s.store.WithRLock(func(st *state.Store) {
-		if r, ok := st.Rooms[roomID]; ok && r.DMUserID != "" {
-			dmUser = r.DMUserID
-			add(dmUser)
-		}
-		tl := st.Timelines[roomID]
+	if r := st.Rooms[roomID]; r != nil && r.DMUserID != "" {
+		dmUser = r.DMUserID
+		add(dmUser)
+	}
+	if tl := st.Timelines[roomID]; tl != nil {
 		for i := len(tl) - 1; i >= 0 && len(users) < maxPerRoom; i-- {
 			add(tl[i].Sender)
 		}
-		for _, m := range st.Members[roomID] {
-			if len(users) >= maxPerRoom {
-				break
-			}
-			add(m.UserID)
-		}
-	})
-	if dmUser != "" && s.usesSlidingSync() {
-		s.fetchUsersWithTTL(ctx, []id.UserID{dmUser}, s.interval())
 	}
-	s.fetchUsers(ctx, users)
+	for _, m := range st.Members[roomID] {
+		if len(users) >= maxPerRoom {
+			break
+		}
+		add(m.UserID)
+	}
+	return dmUser, users
 }
 
 // FetchUser refreshes presence for a single user, such as when opening
@@ -202,7 +213,6 @@ func (s *Presence) fetchUsersWithTTL(ctx context.Context, users []id.UserID, ttl
 		return
 	}
 
-	sem := make(chan struct{}, 4)
 	var wg sync.WaitGroup
 	var resMu sync.Mutex
 	updates := make(map[id.UserID]*mautrix.RespPresence, len(todo))
@@ -222,8 +232,8 @@ func (s *Presence) fetchUsersWithTTL(ctx context.Context, users []id.UserID, ttl
 			}()
 
 			select {
-			case sem <- struct{}{}:
-				defer func() { <-sem }()
+			case s.fetchSlots <- struct{}{}:
+				defer func() { <-s.fetchSlots }()
 			case <-ctx.Done():
 				return
 			}

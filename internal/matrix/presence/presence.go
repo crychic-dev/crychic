@@ -31,8 +31,8 @@ type Host interface {
 	Offline() bool
 	// SessionEnded reports whether the server stopped accepting the token.
 	SessionEnded() bool
-	// ActiveRoom is the room the UI shows.
-	ActiveRoom() id.RoomID
+	// VisibleRooms returns the rooms shown by this account, without duplicates.
+	VisibleRooms() []id.RoomID
 }
 
 // Presence publishes this device's presence and typing, and fetches the
@@ -58,9 +58,10 @@ type Presence struct {
 	// mode holds the config.PresenceMode the homeserver was last told about.
 	mode atomic.Value
 
-	fetchMu  sync.Mutex
-	fetched  map[id.UserID]time.Time
-	inflight map[id.UserID]bool
+	fetchMu    sync.Mutex
+	fetched    map[id.UserID]time.Time
+	inflight   map[id.UserID]bool
+	fetchSlots chan struct{}
 
 	typingMu    sync.Mutex
 	typingRoom  id.RoomID
@@ -72,8 +73,9 @@ type Presence struct {
 func New(host Host, client func() *hicli.HiClient, store *state.Store, prefs func() *config.AccountPrefsStore, log zerolog.Logger) *Presence {
 	return &Presence{
 		host: host, client: client, store: store, prefs: prefs, log: log,
-		fetched:  make(map[id.UserID]time.Time),
-		inflight: make(map[id.UserID]bool),
+		fetched:    make(map[id.UserID]time.Time),
+		inflight:   make(map[id.UserID]bool),
+		fetchSlots: make(chan struct{}, 4),
 	}
 }
 
@@ -155,7 +157,7 @@ func (s *Presence) interval() time.Duration {
 }
 
 // Start fetches initial presence and, under sliding sync, polls the
-// active DM peer's presence because Synapse's sliding sync endpoint does not
+// visible DM peers' presence because Synapse's sliding sync endpoint does not
 // deliver m.presence events. It polls the user's own too, for a status message
 // set on another device.
 // compat(synapse)
@@ -180,18 +182,17 @@ func (s *Presence) pollSliding(ctx context.Context) {
 		return
 	}
 	var users []id.UserID
+	rooms := s.host.VisibleRooms()
 	s.store.WithRLock(func(st *state.Store) {
 		if st.Account.UserID != "" {
 			users = append(users, st.Account.UserID)
 		}
-	})
-	if roomID := s.host.ActiveRoom(); roomID != "" {
-		s.store.WithRLock(func(st *state.Store) {
+		for _, roomID := range rooms {
 			if r := st.Rooms[roomID]; r != nil && r.DMUserID != "" {
 				users = append(users, r.DMUserID)
 			}
-		})
-	}
+		}
+	})
 	s.fetchUsersWithTTL(ctx, users, s.interval())
 }
 

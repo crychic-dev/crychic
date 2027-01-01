@@ -186,16 +186,7 @@ func (s *Service) applySyncComplete(syncEvt *jsoncmd.SyncComplete) (addedInvites
 
 	globalPreview, hasGlobalPreview := s.syncedMediaPreview("", syncEvt.AccountData)
 	roomPreviews := make(map[id.RoomID]state.MediaPreviewConfig)
-	activeRoom := s.ActiveRoom()
-	rooms := syncEvt.Rooms
-	if activeRoom != "" {
-		if sr := syncEvt.Rooms[activeRoom]; sr != nil && sr.Reset {
-			if bridgedSR := s.bridgeActiveRoomSyncRoom(activeRoom, sr); bridgedSR != sr {
-				rooms = maps.Clone(syncEvt.Rooms)
-				rooms[activeRoom] = bridgedSR
-			}
-		}
-	}
+	rooms := s.bridgeOpenRoomGaps(syncEvt.Rooms)
 	decoders := make(map[id.RoomID]eventDecoder, len(rooms))
 	for roomID, sr := range rooms {
 		if sr != nil {
@@ -207,8 +198,11 @@ func (s *Service) applySyncComplete(syncEvt *jsoncmd.SyncComplete) (addedInvites
 	}
 	var forgotten []id.RoomID
 	var scheduled []state.ScheduledMessage
+	open := s.roomViews().openRooms
+	membershipChanged := len(syncEvt.LeftRooms) > 0 || len(syncEvt.ArchivedRooms) > 0
 	s.store.WithTrackedLock(func(st *state.Store) {
 		roomListDirty := false
+		bumpRoomList := len(rooms) > 1
 		unignored = applyIgnoredUserListLocked(s, st, syncEvt.AccountData)
 		scheduled = s.applyArchivedRoomsLocked(st, syncEvt.ArchivedRooms)
 		if len(syncEvt.ArchivedRooms) > 0 {
@@ -239,6 +233,7 @@ func (s *Service) applySyncComplete(syncEvt *jsoncmd.SyncComplete) (addedInvites
 			}
 		}
 		for roomID, sr := range rooms {
+			bumpRoomList = bumpRoomList || !open[roomID]
 			if sr == nil {
 				continue
 			}
@@ -251,6 +246,7 @@ func (s *Service) applySyncComplete(syncEvt *jsoncmd.SyncComplete) (addedInvites
 			if sr.Meta != nil {
 				if _, wasLeft := st.LeftRooms[roomID]; wasLeft {
 					delete(st.LeftRooms, roomID)
+					membershipChanged = true
 					st.MarkDirtyLocked(state.DomainInvites | state.DomainRoomList)
 					roomListDirty = true
 				}
@@ -305,7 +301,7 @@ func (s *Service) applySyncComplete(syncEvt *jsoncmd.SyncComplete) (addedInvites
 			}
 
 			limit := maxInactiveTimelineMsgs
-			if roomID == activeRoom || isLoaded {
+			if open[roomID] || isLoaded {
 				limit = maxActiveTimelineMsgs
 			}
 			s.applySyncTimelineLocked(st, roomID, sr, decoders[roomID], limit, timelines)
@@ -342,7 +338,7 @@ func (s *Service) applySyncComplete(syncEvt *jsoncmd.SyncComplete) (addedInvites
 			roomListDirty = true
 			st.MarkDirtyLocked(state.DomainRoomList)
 		}
-		if len(rooms) > 1 || (len(rooms) == 1 && rooms[activeRoom] == nil) ||
+		if bumpRoomList ||
 			len(syncEvt.SpaceEdges) > 0 || len(syncEvt.LeftRooms) > 0 || len(syncEvt.ArchivedRooms) > 0 ||
 			len(syncEvt.InvitedRooms) > 0 || len(removedInvites) > 0 || pushRules {
 			st.RoomListRev++
@@ -353,6 +349,11 @@ func (s *Service) applySyncComplete(syncEvt *jsoncmd.SyncComplete) (addedInvites
 		}
 	})
 
+	if membershipChanged {
+		s.view.mu.Lock()
+		s.updateSubscriptionsLocked()
+		s.view.mu.Unlock()
+	}
 	if len(syncEvt.LeftRooms) > 0 {
 		s.presence.LeaveRooms(syncEvt.LeftRooms)
 	}

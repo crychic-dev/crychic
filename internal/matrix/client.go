@@ -251,10 +251,10 @@ func (s *Service) Presence() *presence.Presence {
 
 type presenceHost struct{ s *Service }
 
-func (h presenceHost) Notify()               { h.s.notify() }
-func (h presenceHost) Offline() bool         { return h.s.conn.Offline() }
-func (h presenceHost) SessionEnded() bool    { return h.s.sessionEnded.Load() }
-func (h presenceHost) ActiveRoom() id.RoomID { return h.s.ActiveRoom() }
+func (h presenceHost) Notify()                   { h.s.notify() }
+func (h presenceHost) Offline() bool             { return h.s.conn.Offline() }
+func (h presenceHost) SessionEnded() bool        { return h.s.sessionEnded.Load() }
+func (h presenceHost) VisibleRooms() []id.RoomID { return h.s.roomViews().visibleRooms }
 
 type trustHost struct{ s *Service }
 
