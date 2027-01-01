@@ -48,16 +48,15 @@ func (a *App) currentLogoutAccount() logoutAccountInfo {
 // It is created directly rather than through adwUserPill so the inline
 // attachment keeps the plain View layout that the surrounding sentence uses.
 func (a *App) logoutAccountPill(cx *core.Scope) core.Node {
-	leading := a.adwAvatar(
+	leading := a.adwPillAvatar(
 		cx,
 		func() id.ContentURIString { return a.currentLogoutAccount().avatarMXC },
 		func() string { return a.currentLogoutAccount().abbr },
 		func() int { return a.currentLogoutAccount().colorIdx },
-		uiPt(cx, entityPillAvatarSize),
-		uiPt(cx, entityPillCapsuleRadius),
-		uiPt(cx, 8),
+		nil,
+		nil,
 	)
-	return a.adwEntityPill(adwEntityPillOptions{
+	return a.adwEntityPill(cx, adwEntityPillOptions{
 		TestID: "logout-account-pill",
 		LabelFunc: func() string {
 			return a.currentLogoutAccount().name

@@ -197,7 +197,7 @@ func (a *App) trackExternalMedia(cx *core.Scope, rawURL string) func() *media.Im
 func (a *App) aboutEntityPill(cx *core.Scope, ent aboutEntity) core.Node {
 	avatarRadius := uiPt(cx, entityPillCapsuleRadius)
 	if ent.roundedRect {
-		avatarRadius = uiPt(cx, spacePillAvatarRadius)
+		avatarRadius = uiPt(cx, entityPillSpaceRadius)
 	}
 	abbr := state.AbbrFor(ent.label)
 	colorIdx := state.ColorIndexFor(ent.label)
@@ -245,7 +245,7 @@ func (a *App) aboutEntityPill(cx *core.Scope, ent aboutEntity) core.Node {
 		},
 	}
 
-	return a.adwEntityPill(adwEntityPillOptions{
+	return a.adwEntityPill(cx, adwEntityPillOptions{
 		TestID:      "about-pill-" + ent.id,
 		LabelFunc:   func() string { return ent.label },
 		Tooltip:     func() string { return ent.targetURL },
@@ -347,16 +347,15 @@ func (s *settingsState) currentUser(roomID id.RoomID) aboutUser {
 // adwUserPill so the inline attachment keeps the plain View layout that the
 // surrounding acknowledgment paragraphs use.
 func (s *settingsState) aboutUserPill(cx *core.Scope, testID string, resolve func() aboutUser) core.Node {
-	leading := s.app.adwAvatar(
+	leading := s.app.adwPillAvatar(
 		cx,
 		func() id.ContentURIString { return resolve().avatarMXC },
 		func() string { return resolve().abbr },
 		func() int { return resolve().colorIdx },
-		uiPt(cx, entityPillAvatarSize),
-		uiPt(cx, entityPillCapsuleRadius),
-		uiPt(cx, 8),
+		nil,
+		nil,
 	)
-	return s.app.adwEntityPill(adwEntityPillOptions{
+	return s.app.adwEntityPill(cx, adwEntityPillOptions{
 		TestID:    testID,
 		LabelFunc: func() string { return resolve().name },
 		Tooltip: func() string {

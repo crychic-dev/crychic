@@ -11,7 +11,6 @@ import (
 	"github.com/nsgo-dev/nsgo-rich/formula"
 	"github.com/nsgo-dev/nsgo/base/richeditor"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
@@ -353,9 +352,10 @@ func (a *App) richMentionNodeView(roomIDFn func() id.RoomID, textScale func() fl
 				st := core.Style{
 					Direction:    core.Row,
 					AlignItems:   core.AlignCenter,
-					Gap:          uiPt(cx, 4),
+					Gap:          uiPt(cx, 5),
+					Height:       core.Pt(entityPillHeight(cx, textScale)),
 					MaxWidth:     core.Pt(uiPt(cx, entityPillMaxWidth)),
-					Padding:      core.Edges{Left: uiPt(cx, 3), Top: 1, Right: uiPt(cx, 7), Bottom: 1},
+					Padding:      core.Edges{Right: uiPt(cx, 7)},
 					CornerRadius: uiPt(cx, entityPillCapsuleRadius),
 					Overflow:     core.Hidden,
 					Background:   p.Fill,
@@ -374,14 +374,13 @@ func (a *App) richMentionNodeView(roomIDFn func() id.RoomID, textScale func() fl
 				core.Show{
 					When: func() bool { return !isRoom() },
 					Then: func(avCx *core.Scope) core.Node {
-						return a.adwAvatar(
+						return a.adwPillAvatar(
 							avCx,
 							func() id.ContentURIString { _, _, _, mxc, _ := resolve(); return mxc },
 							func() string { _, _, abbr, _, _ := resolve(); return abbr },
 							func() int { _, _, _, _, idx := resolve(); return idx },
-							uiPt(avCx, entityPillAvatarSize),
-							uiPt(avCx, entityPillCapsuleRadius),
-							uiPt(avCx, 8),
+							textScale,
+							nil,
 						)
 					},
 				},
@@ -402,7 +401,7 @@ func (a *App) richMentionNodeView(roomIDFn func() id.RoomID, textScale func() fl
 							MinWidth:   core.Pt(0),
 							MaxWidth:   core.Pt(uiPt(cx, entityPillTextMaxWidth)),
 							FontSize:   scalePt(uiPt(cx, 13), textScale()),
-							LineHeight: max(uiPt(cx, 16), scalePt(uiPt(cx, 16), textScale())),
+							LineHeight: entityPillHeight(cx, textScale),
 							FontWeight: core.FontWeightSemibold,
 							Color:      color,
 						}
@@ -427,17 +426,14 @@ func (a *App) richRoomMentionNodeView(textScale func() float32) richeditor.NodeV
 			StyleFunc: func() core.Style {
 				p := a.roles()
 				r := resolve()
-				radius := uiPt(cx, entityPillCapsuleRadius)
-				if r.isSpace {
-					radius = uiPt(cx, entityPillSpaceRadius)
-				}
 				st := core.Style{
 					Direction:    core.Row,
 					AlignItems:   core.AlignCenter,
-					Gap:          uiPt(cx, 4),
+					Gap:          uiPt(cx, 5),
+					Height:       core.Pt(entityPillHeight(cx, textScale)),
 					MaxWidth:     core.Pt(uiPt(cx, entityPillMaxWidth)),
-					Padding:      core.Edges{Left: uiPt(cx, 3), Top: 1, Right: uiPt(cx, 7), Bottom: 1},
-					CornerRadius: radius,
+					Padding:      core.Edges{Right: uiPt(cx, 7)},
+					CornerRadius: entityPillCornerRadius(cx, textScale, r.known && r.isSpace),
 					Overflow:     core.Hidden,
 					Background:   p.Fill,
 				}
@@ -452,38 +448,17 @@ func (a *App) richRoomMentionNodeView(textScale func() float32) richeditor.NodeV
 				core.Show{
 					When: func() bool { return resolve().known },
 					Then: func(avCx *core.Scope) core.Node {
-						r := resolve()
-						radius := uiPt(avCx, entityPillCapsuleRadius)
-						if r.isSpace {
-							radius = uiPt(avCx, spacePillAvatarRadius)
-						}
-						return a.adwAvatar(
+						return a.adwPillAvatar(
 							avCx,
 							func() id.ContentURIString { return resolve().mxc },
 							func() string { return resolve().abbr },
 							func() int { return resolve().colorIdx },
-							uiPt(avCx, entityPillAvatarSize),
-							radius,
-							uiPt(avCx, 8),
+							textScale,
+							func() bool { return resolve().isSpace },
 						)
 					},
-					Else: func(*core.Scope) core.Node {
-						return core.View{
-							Style: core.Style{
-								Width:          core.Pt(uiPt(cx, entityPillAvatarSize)),
-								Height:         core.Pt(uiPt(cx, entityPillAvatarSize)),
-								CornerRadius:   uiPt(cx, entityPillCapsuleRadius),
-								Background:     theme.ColorFillStrong,
-								AlignItems:     core.AlignCenter,
-								JustifyContent: core.JustifyCenter,
-							},
-							Children: []core.Node{
-								core.Icon{
-									SVG:   lucide.Hash(),
-									Style: core.Style{FontSize: uiPt(cx, 10), Color: theme.ColorTextSecondary},
-								},
-							},
-						}
+					Else: func(avCx *core.Scope) core.Node {
+						return a.adwUnknownRoomPillBadge(avCx, textScale)
 					},
 				},
 				core.Text{
@@ -495,7 +470,7 @@ func (a *App) richRoomMentionNodeView(textScale func() float32) richeditor.NodeV
 							MinWidth:   core.Pt(0),
 							MaxWidth:   core.Pt(uiPt(cx, entityPillTextMaxWidth)),
 							FontSize:   scalePt(uiPt(cx, 13), textScale()),
-							LineHeight: max(uiPt(cx, 16), scalePt(uiPt(cx, 16), textScale())),
+							LineHeight: entityPillHeight(cx, textScale),
 							FontWeight: core.FontWeightSemibold,
 							Color:      a.roles().Text,
 						}

@@ -39,6 +39,48 @@ func TestRoomPillLeftRoomAndRemoval(t *testing.T) {
 	}
 }
 
+func TestEntityPillsAlignLeadingAvatarFlushWithPillRadius(t *testing.T) {
+	const (
+		userID  = id.UserID("@alice:example.org")
+		roomID  = id.RoomID("!room:example.org")
+		spaceID = id.RoomID("!space:example.org")
+	)
+	st := state.NewStore()
+	st.Rooms[roomID] = &state.Room{ID: roomID, Name: "Lounge"}
+	st.Rooms[spaceID] = &state.Room{ID: spaceID, Name: "Team", IsSpace: true}
+	st.Members[roomID] = []state.Member{{UserID: userID, DisplayName: "Alice"}}
+	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
+	textScale := float32(1)
+	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
+		scaleFn := func() float32 { return textScale }
+		return core.View{
+			Style: core.Style{Direction: core.Column, AlignItems: core.AlignStart, Gap: 8},
+			Children: []core.Node{
+				a.adwUserPill(cx, adwUserPillOptions{UserID: func() id.UserID { return userID }, RoomID: func() id.RoomID { return roomID }, TextScale: scaleFn, TestID: "user-pill"}),
+				a.adwRoomPill(cx, adwRoomPillOptions{Target: func() string { return string(roomID) }, TextScale: scaleFn, TestID: "room-pill"}),
+				a.adwRoomPill(cx, adwRoomPillOptions{Target: func() string { return string(spaceID) }, TextScale: scaleFn, TestID: "space-pill"}),
+			},
+		}
+	}, nsgotest.Size(320, 200))
+
+	checkPill := func(id string, wantRadius core.Points) {
+		t.Helper()
+		pill := app.Find("id:" + id)
+		avatarWrap := pill.Children[0]
+		avatar := avatarWrap.Children[0]
+		pb, ab := pill.WindowFrame(), avatar.WindowFrame()
+		if !near(ab.Origin.X, pb.Origin.X) || !near(ab.Origin.Y, pb.Origin.Y) || !near(ab.Size.Height, pb.Size.Height) || !near(ab.Size.Width, ab.Size.Height) {
+			t.Fatalf("%s: avatar %+v is not flush with pill %+v", id, ab, pb)
+		}
+		if !near(pill.Style.CornerRadius, wantRadius) || !near(avatar.Style.CornerRadius, wantRadius) {
+			t.Fatalf("%s: radii pill=%v avatar=%v, want %v", id, pill.Style.CornerRadius, avatar.Style.CornerRadius, wantRadius)
+		}
+	}
+	checkPill("user-pill", entityPillCapsuleRadius)
+	checkPill("room-pill", entityPillCapsuleRadius)
+	checkPill("space-pill", entityPillSpaceRadius)
+}
+
 func TestAdwStandaloneColors(t *testing.T) {
 	nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		a := &App{rootCx: cx}

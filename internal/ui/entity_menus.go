@@ -420,12 +420,122 @@ type adwUserPillOptions struct {
 const (
 	entityPillMaxWidth      = core.Points(160)
 	entityPillTextMaxWidth  = core.Points(130)
-	entityPillAvatarSize    = core.Points(16)
+	entityPillAvatarSize    = core.Points(18)
 	entityPillCapsuleRadius = core.Points(999)
-	entityPillSpaceRadius   = core.Points(6) // concentric with 16pt space icon (radius 4)
-	spacePillAvatarRadius   = core.Points(4)
+	entityPillSpaceRadius   = core.Points(5) // shared by flush space avatar and pill ends
 	replyUserPillOpacity    = float32(0.85)
 )
+
+func entityPillHeight(cx *core.Scope, textScale func() float32) core.Points {
+	base := uiPt(cx, entityPillAvatarSize)
+	if textScale == nil {
+		return base
+	}
+	return max(base, scalePt(base, textScale()))
+}
+
+func entityPillCornerRadius(cx *core.Scope, textScale func() float32, roundedRect bool) core.Points {
+	if !roundedRect {
+		return uiPt(cx, entityPillCapsuleRadius)
+	}
+	base := uiPt(cx, entityPillSpaceRadius)
+	if textScale == nil {
+		return base
+	}
+	return max(base, scalePt(base, textScale()))
+}
+
+// adwPillAvatar renders a leading entity-pill avatar sized to match the pill's
+// height and corner radius so it sits flush with the pill's left edge.
+func (a *App) adwPillAvatar(
+	cx *core.Scope,
+	mxc func() id.ContentURIString,
+	abbr func() string,
+	colorIdx func() int,
+	textScale func() float32,
+	roundedRect func() bool,
+) core.Node {
+	ref := core.NewMemo(cx, func() media.Ref { return avatarMediaRef(mxc()) })
+	avatar := a.trackMediaFor(cx, nil, ref.Get, nil)
+	return core.View{
+		StyleFunc: func() core.Style {
+			h := entityPillHeight(cx, textScale)
+			rounded := roundedRect != nil && roundedRect()
+			return core.Style{
+				Width:          core.Pt(h),
+				Height:         core.Pt(h),
+				CornerRadius:   entityPillCornerRadius(cx, textScale, rounded),
+				Overflow:       core.Hidden,
+				AlignItems:     core.AlignCenter,
+				JustifyContent: core.JustifyCenter,
+			}
+		},
+		Children: []core.Node{
+			avatar.View(mediaViewSpec{
+				FadeKey: avatar.request,
+				Fit:     core.Cover,
+				Style:   core.Style{Width: core.Pct(100), Height: core.Pct(100)},
+				Placeholder: func(*core.Scope) core.Node {
+					return core.View{
+						StyleFunc: func() core.Style {
+							return core.Style{
+								Width:          core.Pct(100),
+								Height:         core.Pct(100),
+								Background:     a.roles().IdentityColor(colorIdx()),
+								AlignItems:     core.AlignCenter,
+								JustifyContent: core.JustifyCenter,
+							}
+						},
+						Children: []core.Node{
+							core.Text{
+								ContentFunc: abbr,
+								StyleFunc: func() core.Style {
+									fontSize := uiPt(cx, 9)
+									if textScale != nil {
+										fontSize = max(fontSize, scalePt(fontSize, textScale()))
+									}
+									return core.Style{
+										Color:      theme.ColorOnIdentity,
+										FontSize:   fontSize,
+										FontWeight: core.FontWeightBold,
+									}
+								},
+							},
+						},
+					}
+				},
+			}),
+		},
+	}
+}
+
+func (a *App) adwUnknownRoomPillBadge(cx *core.Scope, textScale func() float32) core.Node {
+	return core.View{
+		StyleFunc: func() core.Style {
+			h := entityPillHeight(cx, textScale)
+			return core.Style{
+				Width:          core.Pt(h),
+				Height:         core.Pt(h),
+				CornerRadius:   uiPt(cx, entityPillCapsuleRadius),
+				Background:     theme.ColorFillStrong,
+				AlignItems:     core.AlignCenter,
+				JustifyContent: core.JustifyCenter,
+			}
+		},
+		Children: []core.Node{
+			core.Icon{
+				SVG: lucide.Hash(),
+				StyleFunc: func() core.Style {
+					iconSize := uiPt(cx, 10)
+					if textScale != nil {
+						iconSize = max(iconSize, scalePt(iconSize, textScale()))
+					}
+					return core.Style{FontSize: iconSize, Color: theme.ColorTextSecondary}
+				},
+			},
+		},
+	}
+}
 
 type adwEntityPillOptions struct {
 	TextScale   func() float32
@@ -442,8 +552,8 @@ type adwEntityPillOptions struct {
 }
 
 // adwEntityPill renders the shared interactive pill chrome used by user, room,
-// and space pills (16pt leading avatar/icon + truncated label, 160pt max).
-func (a *App) adwEntityPill(opts adwEntityPillOptions) core.Node {
+// and space pills (flush leading avatar/icon + truncated label, 160pt max).
+func (a *App) adwEntityPill(cx *core.Scope, opts adwEntityPillOptions) core.Node {
 	return core.View{
 		TestID:    opts.TestID,
 		LabelFunc: opts.LabelFunc,
@@ -455,9 +565,12 @@ func (a *App) adwEntityPill(opts adwEntityPillOptions) core.Node {
 			}
 		},
 		StyleFunc: func() core.Style {
-			radius := a.uiPt(entityPillCapsuleRadius)
-			if opts.RoundedRect != nil && opts.RoundedRect() {
-				radius = a.uiPt(entityPillSpaceRadius)
+			rounded := opts.RoundedRect != nil && opts.RoundedRect()
+			radius := entityPillCornerRadius(cx, opts.TextScale, rounded)
+			h := entityPillHeight(cx, opts.TextScale)
+			rightPad := uiPt(cx, 7)
+			if opts.Trailing != nil {
+				rightPad = uiPt(cx, 1)
 			}
 			active := opts.Active != nil && opts.Active()
 			bg := theme.ColorFill
@@ -468,9 +581,10 @@ func (a *App) adwEntityPill(opts adwEntityPillOptions) core.Node {
 			st := core.Style{
 				Direction:    core.Row,
 				AlignItems:   core.AlignCenter,
-				Gap:          a.uiPt(4),
-				MaxWidth:     core.Pt(a.uiPt(entityPillMaxWidth)),
-				Padding:      core.Edges{Left: a.uiPt(3), Top: 1, Right: a.uiPt(7), Bottom: 1},
+				Gap:          uiPt(cx, 5),
+				Height:       core.Pt(h),
+				MaxWidth:     core.Pt(uiPt(cx, entityPillMaxWidth)),
+				Padding:      core.Edges{Right: rightPad},
 				CornerRadius: radius,
 				Overflow:     core.Hidden,
 				Background:   bg,
@@ -503,9 +617,9 @@ func (a *App) adwEntityPill(opts adwEntityPillOptions) core.Node {
 					return core.Style{
 						FlexShrink: core.Shrink(1),
 						MinWidth:   core.Pt(0),
-						MaxWidth:   core.Pt(a.uiPt(entityPillTextMaxWidth)),
-						FontSize:   scalePt(a.uiPt(13), scale),
-						LineHeight: max(a.uiPt(16), scalePt(a.uiPt(16), scale)),
+						MaxWidth:   core.Pt(uiPt(cx, entityPillTextMaxWidth)),
+						FontSize:   scalePt(uiPt(cx, 13), scale),
+						LineHeight: entityPillHeight(cx, opts.TextScale),
 						FontWeight: core.FontWeightSemibold,
 						Color:      theme.ColorText,
 					}
@@ -618,7 +732,7 @@ func (user *resolvedUserPill) resolveLocked(st *state.Store) {
 func (a *App) adwUserPill(cx *core.Scope, opts adwUserPillOptions) core.Node {
 	display := a.userPillDisplay(cx, opts)
 	menuOpen := core.NewSignal(cx, false)
-	pill := a.adwEntityPill(adwEntityPillOptions{
+	pill := a.adwEntityPill(cx, adwEntityPillOptions{
 		TextScale: opts.TextScale,
 		TestID:    opts.TestID,
 		Opacity:   opts.Opacity,
@@ -642,14 +756,13 @@ func (a *App) adwUserPill(cx *core.Scope, opts adwUserPillOptions) core.Node {
 			a.openUserDetails(cx, user.userID, user.roomID)
 		},
 		TextFunc: func() string { return display.Get().name },
-		Leading: a.adwAvatar(
+		Leading: a.adwPillAvatar(
 			cx,
 			func() id.ContentURIString { return display.Get().mxc },
 			func() string { return display.Get().abbr },
 			func() int { return display.Get().colorIdx },
-			uiPt(cx, entityPillAvatarSize),
-			uiPt(cx, entityPillCapsuleRadius),
-			uiPt(cx, 8),
+			opts.TextScale,
+			nil,
 		),
 	})
 	return a.adwUserContextMenuWithOpen(
@@ -804,16 +917,6 @@ func (a *App) adwRoomPill(cx *core.Scope, opts adwRoomPillOptions) core.Node {
 		}
 		a.openResolvedRoomTarget(cx, room, eventID, opts.Via)
 	}
-	avatar := func(cx *core.Scope, radius core.Points) core.Node {
-		return a.adwAvatar(
-			cx,
-			func() id.ContentURIString { return display.Get().mxc },
-			func() string { return display.Get().abbr },
-			func() int { return display.Get().colorIdx },
-			uiPt(cx, entityPillAvatarSize), uiPt(cx, radius), uiPt(cx, 8),
-		)
-	}
-
 	// displayName is the visible pill text: an explicit LabelFormat wins,
 	// otherwise the room name, or "Message in <room>" for message links.
 	displayName := func(r resolvedRoomPill) string {
@@ -834,10 +937,17 @@ func (a *App) adwRoomPill(cx *core.Scope, opts adwRoomPillOptions) core.Node {
 			LabelFunc: label,
 			Tooltip:   a.tooltipFunc(label),
 			OnPress:   func(core.PressEvent) { opts.OnRemove() },
-			Style: core.Style{
-				Width: core.Pt(uiPt(cx, 16)), Height: core.Pt(uiPt(cx, 16)), FlexShrink: core.NoShrink,
-				CornerRadius: uiPt(cx, entityPillCapsuleRadius), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
-				Hover: &core.Style{Background: theme.ColorHover},
+			StyleFunc: func() core.Style {
+				r := display.Get()
+				radius := uiPt(cx, entityPillCapsuleRadius)
+				if r.known && r.isSpace {
+					radius = max(0, entityPillCornerRadius(cx, opts.TextScale, true)-uiPt(cx, 1))
+				}
+				return core.Style{
+					Width: core.Pt(uiPt(cx, 16)), Height: core.Pt(uiPt(cx, 16)), FlexShrink: core.NoShrink,
+					CornerRadius: radius, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
+					Hover: &core.Style{Background: theme.ColorHover},
+				}
 			},
 			Children: []core.Node{core.Icon{
 				SVG:   lucide.X(),
@@ -845,7 +955,7 @@ func (a *App) adwRoomPill(cx *core.Scope, opts adwRoomPillOptions) core.Node {
 			}},
 		}
 	}
-	pill := a.adwEntityPill(adwEntityPillOptions{
+	pill := a.adwEntityPill(cx, adwEntityPillOptions{
 		Trailing:  trailing,
 		TextScale: opts.TextScale,
 		TestID:    opts.TestID,
@@ -892,29 +1002,17 @@ func (a *App) adwRoomPill(cx *core.Scope, opts adwRoomPillOptions) core.Node {
 		Leading: core.Show{
 			When: func() bool { return display.Get().known },
 			Then: func(cx *core.Scope) core.Node {
-				return core.Show{
-					When: func() bool { return display.Get().isSpace },
-					Then: func(cx *core.Scope) core.Node { return avatar(cx, spacePillAvatarRadius) },
-					Else: func(cx *core.Scope) core.Node { return avatar(cx, entityPillCapsuleRadius) },
-				}
+				return a.adwPillAvatar(
+					cx,
+					func() id.ContentURIString { return display.Get().mxc },
+					func() string { return display.Get().abbr },
+					func() int { return display.Get().colorIdx },
+					opts.TextScale,
+					func() bool { return display.Get().isSpace },
+				)
 			},
-			Else: func(*core.Scope) core.Node {
-				return core.View{
-					Style: core.Style{
-						Width:          core.Pt(uiPt(cx, entityPillAvatarSize)),
-						Height:         core.Pt(uiPt(cx, entityPillAvatarSize)),
-						CornerRadius:   uiPt(cx, entityPillCapsuleRadius),
-						Background:     theme.ColorFillStrong,
-						AlignItems:     core.AlignCenter,
-						JustifyContent: core.JustifyCenter,
-					},
-					Children: []core.Node{
-						core.Icon{
-							SVG:   lucide.Hash(),
-							Style: core.Style{FontSize: uiPt(cx, 10), Color: theme.ColorTextSecondary},
-						},
-					},
-				}
+			Else: func(cx *core.Scope) core.Node {
+				return a.adwUnknownRoomPillBadge(cx, opts.TextScale)
 			},
 		},
 	})
