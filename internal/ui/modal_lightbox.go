@@ -1259,7 +1259,11 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 					FlexGrow:  1,
 					MinHeight: core.Pt(0),
 				},
-				nil,
+				func(open bool, reason base.Reason) {
+					if open && reason == base.ReasonLongPress && viewport.editing.GetUntracked() {
+						viewport.prepareTouchContextMenu()
+					}
+				},
 				core.LayoutBuilder{
 					Style: core.Style{
 						FlexGrow:  1,
@@ -1378,54 +1382,68 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 					},
 				},
 				core.Show{
-					When: func() bool { return actions.Get().fullscreen },
+					When: viewport.editing.Get,
 					Then: func(cx *core.Scope) core.Node {
-						return core.Show{
-							When: fullscreen.Get,
-							Then: func(cx *core.Scope) core.Node {
-								return a.adwContextMenuItemFunc(lucide.Minimize2, func() string { return locales.ModalExitFullscreen(cx) }, exitFullscreen)
-							},
-							Else: func(cx *core.Scope) core.Node {
-								return a.adwContextMenuItemFunc(lucide.Maximize2, func() string { return locales.ModalEnterFullscreen(cx) }, enterFullscreen)
-							},
-						}
-					},
-				},
-				core.Show{
-					When: func() bool { return actions.Get().copyImage },
-					Then: func(cx *core.Scope) core.Node {
-						return a.adwContextMenuItemDisabledFunc(lucide.Copy, func() string { return locales.AttachCopyImage(cx) }, copyingImage.Get, copyImage)
-					},
-				},
-				core.Show{
-					When: func() bool { return actions.Get().save },
-					Then: func(cx *core.Scope) core.Node {
-						return core.Show{
-							When: func() bool { return current.Get().source == lightboxMXC },
-							Then: func(cx *core.Scope) core.Node { return a.attachmentMenuItems(cx, lightboxMsg) },
-							Else: func(cx *core.Scope) core.Node {
-								return a.adwContextMenuItemFunc(lucide.Download, saveLabel, saveOrReveal)
-							},
-						}
-					},
-				},
-				core.Show{
-					When: func() bool { return actions.Get().zoom && viewport.zoomed() },
-					Then: func(cx *core.Scope) core.Node {
-						return a.adwContextMenuItemFunc(lucide.RotateCcw, func() string { return locales.ModalResetZoomTitle(cx) }, func() {
-							viewport.resetZoom(true)
-						})
-					},
-				},
-				core.Show{
-					When: func() bool { return actions.Get().copyName != "" },
-					Then: func(cx *core.Scope) core.Node {
-						return a.adwContextMenuItemFunc(lucide.Copy, func() string { return locales.AttachCopyFileName(cx) }, func() {
-							if name := actions.Get().copyName; name != "" {
-								cx.SetClipboard(name)
-								a.showToast(locales.AttachCopiedFileName(cx))
+						return a.editorContextMenuItems(cx, viewport, func() {
+							if t := viewer.GetUntracked(); t != nil {
+								a.pickImageSticker(viewport.editor, t.RoomID)
 							}
 						})
+					},
+					Else: func(cx *core.Scope) core.Node {
+						return core.Group{
+							core.Show{
+								When: func() bool { return actions.Get().fullscreen },
+								Then: func(cx *core.Scope) core.Node {
+									return core.Show{
+										When: fullscreen.Get,
+										Then: func(cx *core.Scope) core.Node {
+											return a.adwContextMenuItemFunc(lucide.Minimize2, func() string { return locales.ModalExitFullscreen(cx) }, exitFullscreen)
+										},
+										Else: func(cx *core.Scope) core.Node {
+											return a.adwContextMenuItemFunc(lucide.Maximize2, func() string { return locales.ModalEnterFullscreen(cx) }, enterFullscreen)
+										},
+									}
+								},
+							},
+							core.Show{
+								When: func() bool { return actions.Get().copyImage },
+								Then: func(cx *core.Scope) core.Node {
+									return a.adwContextMenuItemDisabledFunc(lucide.Copy, func() string { return locales.AttachCopyImage(cx) }, copyingImage.Get, copyImage)
+								},
+							},
+							core.Show{
+								When: func() bool { return actions.Get().save },
+								Then: func(cx *core.Scope) core.Node {
+									return core.Show{
+										When: func() bool { return current.Get().source == lightboxMXC },
+										Then: func(cx *core.Scope) core.Node { return a.attachmentMenuItems(cx, lightboxMsg) },
+										Else: func(cx *core.Scope) core.Node {
+											return a.adwContextMenuItemFunc(lucide.Download, saveLabel, saveOrReveal)
+										},
+									}
+								},
+							},
+							core.Show{
+								When: func() bool { return actions.Get().zoom && viewport.zoomed() },
+								Then: func(cx *core.Scope) core.Node {
+									return a.adwContextMenuItemFunc(lucide.RotateCcw, func() string { return locales.ModalResetZoomTitle(cx) }, func() {
+										viewport.resetZoom(true)
+									})
+								},
+							},
+							core.Show{
+								When: func() bool { return actions.Get().copyName != "" },
+								Then: func(cx *core.Scope) core.Node {
+									return a.adwContextMenuItemFunc(lucide.Copy, func() string { return locales.AttachCopyFileName(cx) }, func() {
+										if name := actions.Get().copyName; name != "" {
+											cx.SetClipboard(name)
+											a.showToast(locales.AttachCopiedFileName(cx))
+										}
+									})
+								},
+							},
+						}
 					},
 				},
 			),

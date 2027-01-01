@@ -123,11 +123,14 @@ type lightboxViewport struct {
 	cursor     *core.Memo[core.Cursor]
 
 	stageSize, displaySize        core.Size
+	lastDisplay                   imageDisplay
+	lastTouchPoint                core.Point
 	scale                         *core.Signal[float32]
 	pan                           core.Point
 	panning                       *core.Signal[bool]
 	hoverHandle                   *core.Signal[transformHandle]
 	hoverAngle                    *core.Signal[float64]
+	contextOnLayer                *core.Signal[bool]
 	panStart, pinchStart          core.Point
 	pinchScale                    float32
 	animScale, animPanX, animPanY *core.AnimatedValue
@@ -135,17 +138,18 @@ type lightboxViewport struct {
 
 func newLightboxViewport(cx *core.Scope, fullscreen *core.Signal[bool]) *lightboxViewport {
 	v := &lightboxViewport{
-		cx:          cx,
-		fullscreen:  fullscreen,
-		editor:      core.NewSignalFunc(cx, imageEditor{brush: 1, version: 100}, nil),
-		scale:       core.NewSignal[float32](cx, 1),
-		panning:     core.NewSignal(cx, false),
-		hoverHandle: core.NewSignal(cx, handleNone),
-		hoverAngle:  core.NewSignal[float64](cx, 0),
-		pinchScale:  1,
-		animScale:   core.NewAnimatedValue(cx, 1),
-		animPanX:    core.NewAnimatedValue(cx, 0),
-		animPanY:    core.NewAnimatedValue(cx, 0),
+		cx:             cx,
+		fullscreen:     fullscreen,
+		editor:         core.NewSignalFunc(cx, imageEditor{brush: 1, version: 100}, nil),
+		scale:          core.NewSignal[float32](cx, 1),
+		panning:        core.NewSignal(cx, false),
+		hoverHandle:    core.NewSignal(cx, handleNone),
+		hoverAngle:     core.NewSignal[float64](cx, 0),
+		contextOnLayer: core.NewSignal(cx, false),
+		pinchScale:     1,
+		animScale:      core.NewAnimatedValue(cx, 1),
+		animPanX:       core.NewAnimatedValue(cx, 0),
+		animPanY:       core.NewAnimatedValue(cx, 0),
 	}
 	v.editing = core.NewMemo(cx, func() bool { return v.editor.Get().pixels != nil })
 	v.cursor = core.NewMemo(cx, func() core.Cursor {
@@ -180,6 +184,7 @@ func newLightboxViewport(cx *core.Scope, fullscreen *core.Signal[bool]) *lightbo
 func (v *lightboxViewport) startEdit(original *image.RGBA) {
 	v.resetZoom(false)
 	v.hoverHandle.Set(handleNone)
+	v.contextOnLayer.Set(false)
 	previous := v.editor.GetUntracked()
 	e := newImageEditor(original)
 	e.color, e.brush, e.version = previous.color, previous.brush, previous.version+1
@@ -188,8 +193,59 @@ func (v *lightboxViewport) startEdit(original *image.RGBA) {
 
 func (v *lightboxViewport) resetEditor() {
 	v.hoverHandle.Set(handleNone)
+	v.contextOnLayer.Set(false)
 	e := v.editor.GetUntracked()
 	v.editor.Set(imageEditor{color: e.color, brush: e.brush, version: e.version})
+}
+
+func (v *lightboxViewport) applyEdit(change func(*imageEditor)) {
+	e := v.editor.GetUntracked()
+	if e.pixels == nil {
+		return
+	}
+	change(&e)
+	v.editor.Set(e)
+}
+
+func (v *lightboxViewport) prepareContextMenu(pos core.Point, disp imageDisplay, keyboard bool) {
+	e := v.editor.GetUntracked()
+	if e.pixels == nil || e.cropping() {
+		v.contextOnLayer.Set(false)
+		return
+	}
+	if keyboard {
+		v.contextOnLayer.Set(e.selected >= 0 && e.selected < len(e.layers))
+		return
+	}
+	unzoomed := v.unzoom(pos)
+	hit := -1
+	if e.selected >= 0 && e.selected < len(e.layers) {
+		if box, ok := e.activeTransformBox(disp); ok && box.hitTest(unzoomed, v.scale.GetUntracked(), touchInput(v.cx)) != handleNone {
+			hit = e.selected
+		}
+	}
+	if hit < 0 && disp.frame.Size.Width > 0 && disp.frame.Size.Height > 0 {
+		imgX, imgY := disp.stageToImage(unzoomed)
+		hit = e.layerAt(imgX, imgY)
+	}
+	if hit >= 0 {
+		if e.tool != editorToolLayer || e.selected != hit {
+			e.selectTool(editorToolLayer)
+			e.selected = hit
+			v.editor.Set(e)
+		}
+		v.contextOnLayer.Set(true)
+		return
+	}
+	if e.selected >= 0 {
+		e.selected = -1
+		v.editor.Set(e)
+	}
+	v.contextOnLayer.Set(false)
+}
+
+func (v *lightboxViewport) prepareTouchContextMenu() {
+	v.prepareContextMenu(v.lastTouchPoint, v.lastDisplay, false)
 }
 
 func (v *lightboxViewport) cancelCrop() {
@@ -393,7 +449,9 @@ func (v *lightboxViewport) layout(cx *core.Scope, size func() core.Size, source 
 			return
 		}
 		v.stageSize = sz
-		v.displaySize = display.Get().frame.Size
+		d := display.Get()
+		v.lastDisplay = d
+		v.displaySize = d.frame.Size
 		if v.displaySize.Width <= 0 || v.displaySize.Height <= 0 {
 			v.displaySize = sz
 		}
@@ -427,7 +485,31 @@ func (v *lightboxViewport) view(chrome *lightboxChrome, editText func(int), disp
 			}
 			v.onPinch(ev)
 		},
-		OnWheel: v.onWheel,
+		OnWheel:      v.onWheel,
+		TouchPassive: true,
+		OnTouch: func(ev core.TouchEvent) {
+			if ev.Phase == core.TouchStart && len(ev.Touches) == 1 {
+				pt := ev.Touches[0].Position
+				if frame, ok := v.stage.Bounds(); ok && frame.Size.Width > 0 && frame.Size.Height > 0 {
+					pt.X = ev.Touches[0].PagePosition.X - frame.Origin.X
+					pt.Y = ev.Touches[0].PagePosition.Y - frame.Origin.Y
+				}
+				v.lastTouchPoint = pt
+			}
+		},
+		OnContextMenu: func(ev core.ContextMenuEvent) {
+			if v.editing.GetUntracked() {
+				pt := ev.Position
+				if !ev.Keyboard {
+					if frame, ok := v.stage.Bounds(); ok && frame.Size.Width > 0 && frame.Size.Height > 0 {
+						pt.X = ev.PagePosition.X - frame.Origin.X
+						pt.Y = ev.PagePosition.Y - frame.Origin.Y
+					}
+				}
+				v.prepareContextMenu(pt, display.Get(), ev.Keyboard)
+			}
+			ev.Decline()
+		},
 		OnMouseMove: func(ev core.MouseEvent) {
 			if ev.PressedButton != core.MouseButtonNone || !v.editing.GetUntracked() {
 				return
