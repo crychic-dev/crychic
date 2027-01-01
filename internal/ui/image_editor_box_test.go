@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/nsgo-dev/nsgo/core"
+	"github.com/nsgo-dev/nsgo/nsgotest"
 )
 
 func TestTransformBoxCropHandlesAndMove(t *testing.T) {
@@ -185,5 +186,62 @@ func TestTransformHandleCursorsFollowRotation(t *testing.T) {
 	}
 	if got := handleE.cursor(3*math.Pi/4, false); got != core.CursorNeswResize {
 		t.Fatalf("135° E cursor = %v, want CursorNeswResize", got)
+	}
+}
+
+func TestTransformBoxRotateHandleRecoversPressOriginAfterMouseDragThreshold(t *testing.T) {
+	resetUIScale(t)
+	setEffectiveUIScale(1)
+
+	var v *lightboxViewport
+	var disp *core.Memo[imageDisplay]
+	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
+		v = newLightboxViewport(cx, core.NewSignal(cx, false))
+		v.stageSize = core.Size{Width: 500, Height: 500}
+		v.startEdit(image.NewRGBA(image.Rect(0, 0, 200, 200)))
+		e := v.editor.GetUntracked()
+		e.putLayer(-1, editorLayer{pixels: image.NewRGBA(image.Rect(0, 0, 40, 40)), scale: 1})
+		v.editor.Set(e)
+		disp = core.NewMemo(cx, func() imageDisplay {
+			return imageDisplay{
+				size:  image.Pt(200, 200),
+				frame: core.Bounds{Origin: core.Point{X: 50, Y: 50}, Size: core.Size{Width: 400, Height: 400}},
+			}
+		})
+		return core.View{Style: fillBox}
+	}, nsgotest.Size(500, 500))
+	app.Advance(0)
+
+	box, ok := v.editor.GetUntracked().activeTransformBox(disp.Get())
+	if !ok {
+		t.Fatal("missing transform box")
+	}
+	// Press down directly on the rotate knob, but GestureBegan fires only after
+	// moving 24pt horizontally past the mouse drag threshold (outside hitRadius).
+	knob := core.Point{X: box.center.X, Y: box.center.Y - box.height/2 - transformRotateStem(1)}
+	drag := core.Point{X: 24, Y: 0}
+	beganAt := core.Point{X: knob.X + drag.X, Y: knob.Y + drag.Y}
+	app.Post(func() {
+		v.onPan(core.PanEvent{
+			Phase:       core.GestureBegan,
+			Pointer:     core.PointerMouse,
+			Position:    beganAt,
+			Translation: drag,
+		}, disp)
+		v.onPan(core.PanEvent{
+			Phase:       core.GestureEnded,
+			Pointer:     core.PointerMouse,
+			Position:    core.Point{X: box.center.X + 120, Y: box.center.Y},
+			Translation: core.Point{X: box.center.X + 120 - knob.X, Y: box.center.Y - knob.Y},
+		}, disp)
+	})
+	app.Advance(0)
+
+	got := v.editor.GetUntracked()
+	if got.selected != 0 {
+		t.Fatalf("layer deselected on brisk mouse rotate drag: selected = %d", got.selected)
+	}
+	if math.Abs(got.layers[0].angle-math.Pi/2) > 1e-6 {
+		t.Fatalf("rotated angle = %.4f, want pi/2", got.layers[0].angle)
 	}
 }

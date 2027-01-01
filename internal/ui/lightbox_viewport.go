@@ -326,7 +326,19 @@ func (v *lightboxViewport) onPan(ev core.PanEvent, display *core.Memo[imageDispl
 			point.X = ev.PagePosition.X - frame.Origin.X
 			point.Y = ev.PagePosition.Y - frame.Origin.Y
 		}
-		e.panWith(ev.Phase, v.unzoom(point), display.Get(), v.scale.GetUntracked(), ev.Pointer == core.PointerTouch || touchInput(v.cx))
+		zoom := v.scale.GetUntracked()
+		touch := ev.Pointer == core.PointerTouch || touchInput(v.cx)
+		disp := display.Get()
+		if ev.Phase == core.GestureBegan && ev.Translation != (core.Point{}) {
+			// Native pan gestures fire GestureBegan only after the drag threshold
+			// is crossed, so hit-test handles at the actual press-down origin
+			// before advancing to the current pointer position.
+			start := core.Point{X: point.X - ev.Translation.X, Y: point.Y - ev.Translation.Y}
+			e.panWith(core.GestureBegan, v.unzoom(start), disp, zoom, touch)
+			e.panWith(core.GestureChanged, v.unzoom(point), disp, zoom, touch)
+		} else {
+			e.panWith(ev.Phase, v.unzoom(point), disp, zoom, touch)
+		}
 		v.editor.Set(e)
 		return
 	}

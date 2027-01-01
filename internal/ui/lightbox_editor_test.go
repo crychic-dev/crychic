@@ -192,8 +192,8 @@ func TestLightboxCropSubmodeHeaderAndBack(t *testing.T) {
 	picBefore := app.Find("id:lightbox-picture").WindowFrame()
 	pic := app.Find("id:lightbox-picture").Frame
 	app.Pan("id:image-editor-viewport",
-		core.Point{X: -pic.Size.Width * 0.25, Y: -pic.Size.Height * 0.25},
-		core.Point{X: pic.Size.Width * 0.25, Y: pic.Size.Height * 0.25},
+		core.Point{},
+		core.Point{X: pic.Size.Width * 0.5, Y: pic.Size.Height * 0.5},
 	)
 	app.Advance(0)
 	if got := app.Find("id:image-editor-toolbar").WindowFrame(); got != toolbarBefore {

@@ -46,8 +46,8 @@ type transformBox struct {
 const (
 	transformRotateStemPt     core.Points = 22
 	transformCornerRadiusPt   core.Points = 5.5
-	transformRotateRadiusPt   core.Points = 7
-	transformHitRadiusMousePt core.Points = 12
+	transformRotateRadiusPt   core.Points = 7.5
+	transformHitRadiusMousePt core.Points = 14
 	transformHitRadiusTouchPt core.Points = 18
 	transformCropMinPx                    = 4
 	transformSnapRadians                  = 3 * math.Pi / 180
@@ -130,7 +130,7 @@ func (b transformBox) hitTest(p core.Point, zoom float32, touch bool) transformH
 
 	if b.caps.rotate {
 		stem := transformRotateStem(zoom)
-		if math.Hypot(float64(lx), float64(ly+hh+stem)) <= r {
+		if math.Hypot(float64(lx), float64(ly+hh+stem)) <= r*1.25 {
 			return handleRotate
 		}
 	}
