@@ -151,6 +151,14 @@ func (a *App) chatDayPillView(cx *core.Scope) core.Node {
 		}
 		return formatDayPill(locales.For(cx), day, cx.WallTime())
 	}
+	togglePicker := func(v bool) {
+		if v {
+			pill.SetOpened(true)
+			picker.SetOpen(true, pill.selected())
+			return
+		}
+		picker.SetOpen(false, base.DateValue{})
+	}
 	return core.View{
 		Style: core.Style{
 			Position:      core.Absolute,
@@ -182,50 +190,50 @@ func (a *App) chatDayPillView(cx *core.Scope) core.Node {
 				},
 				Children: []core.Node{
 					base.Popover{
-						Open: picker.open.Get,
-						OnOpenChange: func(v bool, _ base.Reason) {
-							if v {
-								pill.SetOpened(true)
-								picker.SetOpen(true, pill.selected())
-								return
-							}
-							picker.SetOpen(false, base.DateValue{})
-						},
+						Open:           picker.open.Get,
+						OnOpenChange:   func(v bool, _ base.Reason) { togglePicker(v) },
 						Placement:      core.PlaceBottom,
 						Align:          core.AlignCenter,
 						Offset:         uiPt(cx, 8),
 						Margin:         uiPt(cx, 8),
 						LabelFunc:      dayText,
-						TestID:         "chat-day-pill",
 						Tooltip:        a.tooltipFunc(func() string { return locales.ChatJumpToDate(cx) }),
 						StartingStyle:  popoverEnterStyle(cx, motionFromAbove),
 						EndingStyle:    popoverExitStyle(),
 						PopupStyleFunc: picker.popupStyle,
-						StyleFunc: func() core.Style {
-							p := a.roles()
-							bg := p.Popover
-							if picker.open.Get() {
-								bg = p.FillStrong
-							}
-							return core.Style{
-								Height:         core.Pt(uiPt(cx, chatDayPillHeight)),
-								Padding:        edgesXY(uiPt(cx, 12), 0),
-								CornerRadius:   uiPt(cx, 999),
-								Background:     bg,
-								BorderWidth:    1,
-								BorderColor:    p.Border,
-								AlignItems:     core.AlignCenter,
-								JustifyContent: core.JustifyCenter,
-								Cursor:         core.CursorPointer,
-								Shadows:        []core.BoxShadow{{Offset: core.Point{Y: uiPt(cx, 4)}, Blur: uiPt(cx, 14), Color: p.Shadow}},
-								Hover:          &core.Style{Background: p.Fill},
-								Active:         &core.Style{Background: p.FillStrong},
-							}
-						},
-						Trigger: core.Text{
-							ContentFunc: dayText,
-							MaxLines:    1,
-							Style:       core.Style{FontSize: uiPt(cx, 12.5), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
+						Trigger: core.View{
+							TestID:      "chat-day-pill",
+							NoFocus:     true,
+							OnPress:     func(core.PressEvent) { togglePicker(!picker.open.GetUntracked()) },
+							OnLongPress: func(core.PressEvent) {},
+							StyleFunc: func() core.Style {
+								p := a.roles()
+								bg := p.Popover
+								if picker.open.Get() {
+									bg = p.FillStrong
+								}
+								return core.Style{
+									Height:         core.Pt(uiPt(cx, chatDayPillHeight)),
+									Padding:        edgesXY(uiPt(cx, 12), 0),
+									CornerRadius:   uiPt(cx, 999),
+									Background:     bg,
+									BorderWidth:    1,
+									BorderColor:    p.Border,
+									AlignItems:     core.AlignCenter,
+									JustifyContent: core.JustifyCenter,
+									Cursor:         core.CursorPointer,
+									Shadows:        []core.BoxShadow{{Offset: core.Point{Y: uiPt(cx, 4)}, Blur: uiPt(cx, 14), Color: p.Shadow}},
+									Hover:          &core.Style{Background: p.Fill},
+									Active:         &core.Style{Background: p.FillStrong},
+								}
+							},
+							Children: []core.Node{
+								core.Text{
+									ContentFunc: dayText,
+									MaxLines:    1,
+									Style:       core.Style{FontSize: uiPt(cx, 12.5), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
+								},
+							},
 						},
 						Children: []core.Node{picker.content("chat-day-pill")},
 					},

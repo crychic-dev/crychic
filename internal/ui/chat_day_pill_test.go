@@ -145,6 +145,66 @@ func TestChatDayPillOpensCalendarOnItsDay(t *testing.T) {
 	}
 }
 
+func TestFloatingTimelinePillsAbsorbLongPress(t *testing.T) {
+	rid := id.RoomID("!days:example.org")
+	t0 := dayPillFirstDay.Add(9 * time.Hour)
+	st := state.NewStore()
+	st.WithLock(func(s *state.Store) {
+		s.Account = state.AccountState{Initialized: true, LoggedIn: true, Verified: true, UserID: "@me:example.org"}
+		s.Rooms[rid] = &state.Room{ID: rid, Name: "Days"}
+		for i := range 48 {
+			s.UpsertMessageLocked(rid, &state.Message{
+				EventID:    id.EventID(fmt.Sprintf("$day%d", i)),
+				RoomID:     rid,
+				Sender:     "@alice:example.org",
+				SenderName: "Alice",
+				Body:       fmt.Sprintf("Line %d", i),
+				Timestamp:  t0.Add(time.Duration(i) * 3 * time.Hour),
+			})
+		}
+	})
+	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
+	app := nsgotest.Start(t, a.Root, nsgotest.Size(390, 740), nsgotest.Environment(core.Environment{
+		Locale: "en-US",
+		OS:     core.OSAndroid,
+		Idiom:  core.IdiomPhone,
+	}))
+	app.Clock.SetWallTime(jumpDateWallTime)
+	a.selectRoom(rid)
+	app.Settle()
+
+	// Scroll away from bottom so both the date pill and go-to-bottom pill show over messages.
+	app.ScrollTo("id:chat-timeline-scroll", core.Point{Y: 0})
+	app.Advance(0)
+	if !a.chatView.dayPill.shown.GetUntracked() {
+		t.Fatal("date pill not shown after scroll")
+	}
+	if !a.chatView.IsAwayFromBottom() {
+		t.Fatal("timeline should be away from bottom")
+	}
+
+	// Long-pressing the date pill absorbs the press without opening the calendar or selecting messages behind it.
+	app.LongPress("id:chat-day-pill")
+	app.Advance(0)
+	if app.Exists("id:chat-day-pill-calendar") {
+		t.Fatal("long press on date pill opened calendar")
+	}
+	if a.hasSelectedMessagesUntracked() {
+		t.Fatal("long press on date pill selected messages behind it")
+	}
+
+	// Long-pressing the go-to-bottom pill absorbs the press without scrolling to bottom or selecting messages behind it.
+	app.Find("id:chat-new-messages-pill")
+	app.LongPress("id:chat-new-messages-pill")
+	app.Advance(0)
+	if !a.chatView.IsAwayFromBottom() {
+		t.Fatal("long press on go-to-bottom pill jumped to bottom")
+	}
+	if a.hasSelectedMessagesUntracked() {
+		t.Fatal("long press on go-to-bottom pill selected messages behind it")
+	}
+}
+
 func TestFormatDayPill(t *testing.T) {
 	loc := jumpDateWallTime.Location()
 	now := jumpDateWallTime

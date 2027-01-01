@@ -282,6 +282,7 @@ func (a *App) chatNewMessagesPill(cx *core.Scope, isFocused func() bool, unread 
 					OnPress: func(core.PressEvent) {
 						a.chatView.JumpBack()
 					},
+					OnLongPress: func(core.PressEvent) {},
 					StyleFunc: func() core.Style {
 						st := a.chatJumpPillStyle(backCx, animated, false)
 						st.Gap = uiPt(backCx, 7)
@@ -338,6 +339,7 @@ func (a *App) chatNewMessagesPill(cx *core.Scope, isFocused func() bool, unread 
 							a.jumpToNextUnreadMention(rid, unreadMentions())
 						}
 					},
+					OnLongPress: func(core.PressEvent) {},
 					Style: core.Style{
 						Height:         core.Pt(uiPt(mentionCx, 36)),
 						Padding:        edgesXY(uiPt(mentionCx, 13), 0),
@@ -437,6 +439,7 @@ func (a *App) chatNewMessagesPill(cx *core.Scope, isFocused func() bool, unread 
 							}
 						}
 					},
+					OnLongPress: func(core.PressEvent) {},
 					StyleFunc: func() core.Style {
 						st := a.chatJumpPillStyle(bottomCx, animated, snap().accent)
 						st.Gap = uiPt(bottomCx, 8)

@@ -350,9 +350,7 @@ func (a *App) chatTimeline(
 		return m.Rows[i].Key
 	}
 	return core.View{
-		Ref:       &a.chatView.boxRef,
-		Responder: a.timelineSelectionResponder(cx),
-		OnTouch:   func(e core.TouchEvent) { a.handleTimelineTouch(cx, e) },
+		Ref: &a.chatView.boxRef,
 		OnMouseDown: func(e core.MouseButtonEvent) {
 			if !a.backMouseButton(cx, e) {
 				a.activate()
@@ -369,6 +367,8 @@ func (a *App) chatTimeline(
 		},
 		Children: []core.Node{
 			core.View{
+				Responder: a.timelineSelectionResponder(cx),
+				OnTouch:   func(e core.TouchEvent) { a.handleTimelineTouch(cx, e) },
 				StyleFunc: func() core.Style {
 					return core.Style{
 						FlexGrow:   1,
