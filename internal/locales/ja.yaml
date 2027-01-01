@@ -3059,6 +3059,9 @@ callPanelSize: ウィンドウのサイズを変更
 callPanelCollapse: 映像を隠す
 callPanelExpand: 映像を表示
 callPanelHide: フローティングウィンドウを隠す
+callSharing: 画面を共有中
+callSharePending: 画面共有を開始中
+callHideShareBar: 共有コントロールを隠す
 callResizeStage: 通話エリアのサイズを変更
 callLayoutGrid: グリッド表示
 callLayoutSpotlight: スポットライト表示

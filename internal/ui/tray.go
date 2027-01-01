@@ -27,18 +27,26 @@ func (a *App) InstallTray(cx *core.Scope) {
 				}
 			}
 			enabled := a.notifyPrefs.GetUntracked().Enabled
-			return []desktop.MenuItem{
-				{Label: locales.TrayShowApp(cx), OnSelect: mainWindow.Focus},
-				{
+			items := []desktop.MenuItem{{Label: locales.TrayShowApp(cx), OnSelect: mainWindow.Focus}}
+			st := a.activeCall.GetUntracked()
+			if st.ScreenSharing || st.ScreenPending {
+				items = append(items, desktop.MenuItem{Label: locales.CallScreenShareStop(cx), OnSelect: func() {
+					if a.currentCall(st.InstanceID) {
+						a.stopSharing()
+					}
+				}})
+			}
+			return append(items,
+				desktop.MenuItem{
 					Label:     locales.SettingsNotifShow(cx),
 					Checkable: true,
 					Checked:   enabled && !a.notificationsBlocked(),
 					Disabled:  a.notificationsBlocked(),
 					OnSelect:  func() { a.switchNotifications(cx, !enabled) },
 				},
-				{Separator: true},
-				{Label: locales.TrayQuit(cx), Role: desktop.MenuQuit},
-			}
+				desktop.MenuItem{Separator: true},
+				desktop.MenuItem{Label: locales.TrayQuit(cx), Role: desktop.MenuQuit},
+			)
 		},
 	}
 	// A tray host looks an icon name up in its own theme, which lacks the

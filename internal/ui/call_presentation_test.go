@@ -57,6 +57,7 @@ func desktopCall(t *testing.T) *desktopCallTest {
 	h.post(func() {
 		p := a.presentation
 		p.media = m
+		p.canDock = func(*core.Scope) bool { return true }
 		p.subscribe = func(key callStreamKey, d rtc.VideoDemand) callVideoWatch {
 			if key.ID != "remote" {
 				return nil

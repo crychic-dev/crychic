@@ -3384,6 +3384,9 @@ callPanelSize: Change window size
 callPanelCollapse: Hide video
 callPanelExpand: Show video
 callPanelHide: Hide floating window
+callSharing: Sharing screen
+callSharePending: Starting screen share
+callHideShareBar: Hide sharing controls
 callResizeStage: Resize call area
 callLayoutGrid: Grid view
 callLayoutSpotlight: Spotlight view

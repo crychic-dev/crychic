@@ -57,17 +57,19 @@ type callMediaControls interface {
 // CallPresentationCoordinator lives on the app scope. A surface can disappear
 // without ending either the call or the user's current minimize cycle.
 type CallPresentationCoordinator struct {
-	app                    *App
-	media                  callMediaControls
-	target                 *core.Memo[callVideoTarget]
-	mainMounted, minimized *core.Signal[bool]
-	detached, pip          *core.Signal[*desktop.Window]
-	instance               uint64
-	protection             shareProtection
-	pipDismissed           bool
+	app                       *App
+	media                     callMediaControls
+	target                    *core.Memo[callVideoTarget]
+	mainMounted, minimized    *core.Signal[bool]
+	detached, pip             *core.Signal[*desktop.Window]
+	share                     *desktop.Window
+	instance                  uint64
+	protection                shareProtection
+	pipDismissed, shareHidden bool
 	// ExcludeFromCapture is only a request. No current backend confirms it
 	// for the actual capture session and floating window.
 	captureExcluded func(uint64) bool
+	canDock         func(*core.Scope) bool
 	subscribe       func(callStreamKey, rtc.VideoDemand) callVideoWatch
 	videos          map[callStreamKey]*callVideoBinding
 }
@@ -77,7 +79,7 @@ func (a *App) initCallPresentation(cx *core.Scope) {
 		app: a, media: a.calls,
 		mainMounted: core.NewSignal(cx, false), minimized: core.NewSignal(cx, false),
 		detached: core.NewSignal[*desktop.Window](cx, nil), pip: core.NewSignal[*desktop.Window](cx, nil),
-		videos: make(map[callStreamKey]*callVideoBinding),
+		canDock: desktop.CanDockPanels, videos: make(map[callStreamKey]*callVideoBinding),
 		subscribe: func(key callStreamKey, d rtc.VideoDemand) callVideoWatch {
 			if watch := a.calls.WatchVideo(key.instance, key.ID, "presentation", d); watch != nil {
 				return watch
@@ -147,8 +149,9 @@ func (p *CallPresentationCoordinator) sync(s presentationState) {
 		}
 		p.instance = s.instance
 		p.protection = unshared
-		p.pipDismissed = false
+		p.pipDismissed, p.shareHidden = false, false
 		p.closePiP()
+		p.closeShare()
 		if w := p.detached.GetUntracked(); w != nil {
 			p.detached.Set(nil)
 			w.Close()
@@ -175,6 +178,12 @@ func (p *CallPresentationCoordinator) sync(s presentationState) {
 		p.closePiP()
 	} else if p.pip.GetUntracked() == nil {
 		p.openPiP(s.instance)
+	}
+	if !s.pending && !s.sharing {
+		p.shareHidden = false
+		p.closeShare()
+	} else if p.share == nil && !p.shareHidden {
+		p.openShareControls(s.instance, p.canDock(p.app.appScope()))
 	}
 }
 

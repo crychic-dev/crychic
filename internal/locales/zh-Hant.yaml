@@ -3061,6 +3061,9 @@ callPanelSize: 調整視窗大小
 callPanelCollapse: 收合視訊
 callPanelExpand: 展開視訊
 callPanelHide: 隱藏浮動視窗
+callSharing: 正在共享螢幕
+callSharePending: 正在啟動螢幕共享
+callHideShareBar: 隱藏共享控制列
 callResizeStage: 調整通話區域高度
 callLayoutGrid: 網格檢視
 callLayoutSpotlight: 聚焦檢視

@@ -33,8 +33,9 @@ func TestCallWindowIndependentStage(t *testing.T) {
 		t.Fatal("missing independent call window environment")
 	}
 	h.change(func(s *state.ActiveCall) { s.ScreenSharing = true })
+	bar := a.presentation.share
 	h.unmount()
-	if wc.cx.Disposed() {
+	if wc.cx.Disposed() || bar == nil || bar.Closed() {
 		t.Fatal("main unmount disposed secondary surfaces")
 	}
 	h.checkVideo(t, stage, detachedStage, rtc.VideoPresentationStage)
@@ -49,7 +50,7 @@ func TestCallWindowIndependentStage(t *testing.T) {
 	h.post(a.deselectRoom)
 	stage.Close()
 	h.app.Settle()
-	if !wc.cx.Disposed() || !a.activeCall.Get().ScreenSharing || !h.main.Exists("id:call-dock-preview") {
+	if !wc.cx.Disposed() || !a.activeCall.Get().ScreenSharing || bar.Closed() || !h.main.Exists("id:call-dock-preview") {
 		t.Fatal("close did not return the live share to the dock")
 	}
 	h.main.Press("id:call-dock-preview")
@@ -62,7 +63,7 @@ func TestCallWindowIndependentStage(t *testing.T) {
 	h.main.Press("id:call-stage-detach")
 	detached := a.presentation.detached.Get()
 	h.change(func(s *state.ActiveCall) { *s = state.ActiveCall{} })
-	if !detached.Closed() || h.media.watches != 0 {
+	if !detached.Closed() || !bar.Closed() || h.media.watches != 0 {
 		t.Fatal("end left call surfaces or demand")
 	}
 }
