@@ -10,7 +10,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/gomukscmd"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
@@ -35,7 +35,7 @@ func conflictsWithBuiltinCommand(cmd mxmodel.BotCommand) bool {
 	}) {
 		return true
 	}
-	for _, local := range matrix.GomuksCommands() {
+	for _, local := range gomukscmd.GomuksCommands() {
 		if (!strings.Contains(local.Command, " ") && strings.EqualFold(local.Command, first)) ||
 			strings.EqualFold(local.Command, cmd.Command) ||
 			slices.ContainsFunc(local.Aliases, func(a string) bool { return strings.EqualFold(a, cmd.Command) }) {

@@ -24,6 +24,7 @@ import (
 	"crychic/internal/hicli/slidingsync"
 	"crychic/internal/localsecurity"
 	"crychic/internal/matrix/mxmedia"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -267,22 +268,16 @@ func (s *Service) applyHomeHidesSpaceRooms(hide bool) {
 	}
 }
 
-// MediaCacheStats summarizes disk media cache usage.
-type MediaCacheStats struct {
-	MediaCount int64
-	MediaBytes int64
-}
-
 // MediaCacheStats returns the current disk media cache entry count and size.
-func (s *Service) MediaCacheStats(ctx context.Context) (MediaCacheStats, error) {
+func (s *Service) MediaCacheStats(ctx context.Context) (mxmodel.MediaCacheStats, error) {
 	if s == nil || s.cache == nil {
-		return MediaCacheStats{}, nil
+		return mxmodel.MediaCacheStats{}, nil
 	}
 	st, err := s.cache.Stats(ctx)
 	if err != nil {
-		return MediaCacheStats{}, err
+		return mxmodel.MediaCacheStats{}, err
 	}
-	return MediaCacheStats{MediaCount: st.MediaCount, MediaBytes: st.MediaBytes}, nil
+	return mxmodel.MediaCacheStats{MediaCount: st.MediaCount, MediaBytes: st.MediaBytes}, nil
 }
 
 // MediaMemoryStats returns current L1 in-memory media cache usage and limits.

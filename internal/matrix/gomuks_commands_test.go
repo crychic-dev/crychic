@@ -22,21 +22,10 @@ import (
 	"maunium.net/go/mautrix/event/cmdschema"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/gomukscmd"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
-
-func TestGomuksCommandCatalog(t *testing.T) {
-	t.Parallel()
-	if len(GomuksCommands()) == 0 {
-		t.Fatal("no local commands")
-	}
-	for _, cmd := range GomuksCommands() {
-		if !cmd.Builtin || cmd.Bot != cmdspec.FakeGomuksSender {
-			t.Fatalf("%s not marked local", cmd.Command)
-		}
-	}
-}
 
 func TestGomuksArguments(t *testing.T) {
 	t.Parallel()
@@ -58,7 +47,7 @@ func TestGomuksArguments(t *testing.T) {
 		{"/redact https://matrix.to/#/!r:example.org/$id", "redact", "event_id", "https://matrix.to/#/!r:example.org/$id"},
 		{"/unencryptedraw example.test {}", "unencryptedraw", "event_type", "example.test"},
 	} {
-		content, err := matchBotCommand(GomuksCommands(), tc.input)
+		content, err := matchBotCommand(gomukscmd.GomuksCommands(), tc.input)
 		if err != nil || content == nil || content.MSC4391BotCommand.Command != tc.name {
 			t.Fatalf("%s: %+v, %v", tc.input, content, err)
 		}

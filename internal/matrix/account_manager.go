@@ -1003,8 +1003,8 @@ func (m *AccountManager) Resumed() {
 	}
 }
 
-func (m *AccountManager) TotalMediaCacheStats(ctx context.Context) (MediaCacheStats, error) {
-	var total MediaCacheStats
+func (m *AccountManager) TotalMediaCacheStats(ctx context.Context) (mxmodel.MediaCacheStats, error) {
+	var total mxmodel.MediaCacheStats
 	for _, s := range m.Sessions() {
 		v, err := s.Service.MediaCacheStats(ctx)
 		if err != nil {

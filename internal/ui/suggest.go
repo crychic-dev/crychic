@@ -14,9 +14,9 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/gomukscmd"
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
@@ -82,7 +82,7 @@ func builtinSlashSuggestItems(cx *core.Scope, q string) (prefix, other []compose
 			other = append(other, item)
 		}
 	}
-	for _, cmd := range matrix.GomuksCommands() {
+	for _, cmd := range gomukscmd.GomuksCommands() {
 		desc := format.GomuksCommandDesc(msgs, cmd)
 		item := composerSuggestItem{
 			ID:          "cmd:" + cmd.Command,

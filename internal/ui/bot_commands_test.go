@@ -15,7 +15,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/gomukscmd"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
@@ -159,7 +159,7 @@ func TestBotCommandSuggestions(t *testing.T) {
 func TestLocalGomuksCommandsInAutocompleteAndErrors(t *testing.T) {
 	t.Parallel()
 	en := locales.In("en")
-	for _, cmd := range matrix.GomuksCommands() {
+	for _, cmd := range gomukscmd.GomuksCommands() {
 		msg := format.MatrixError(en, &mxmodel.BotCommandError{Kind: mxmodel.BotCmdErrArgs, Command: cmd, Err: errors.New("bad args")})
 		for _, text := range []string{botCommandInsert(cmd, false), msg} {
 			if strings.Contains(text, string(cmd.Bot)) {

@@ -16,7 +16,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/gomukscmd"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
@@ -248,7 +248,7 @@ func TestLocalizedSlashCommandsAndErrors(t *testing.T) {
 		}
 	}
 
-	for _, cmd := range matrix.GomuksCommands() {
+	for _, cmd := range gomukscmd.GomuksCommands() {
 		enDesc := GomuksCommandDesc(en, cmd)
 		zhDesc := GomuksCommandDesc(zh, cmd)
 		if enDesc == "" || zhDesc == "" || zhDesc == enDesc {

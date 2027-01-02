@@ -33,6 +33,7 @@ var forbidden = map[string][]string{
 	"matrix":           {"translation", "transcription", "ui"},
 	"matrix/mxmodel":   {"config", "cache", "custody", "dbguard", "hicli", "rtc", "ui"},
 	"matrix/mxmedia":   {"config", "cache", "custody", "dbguard", "hicli", "rtc", "ui"},
+	"matrix/gomukscmd": {"config", "cache", "custody", "dbguard", "hicli/database", "hicli/jsoncmd", "rtc", "ui"},
 	"transcription":    {"config", "cache", "state", "hicli", "matrix", "ui"},
 	"mediacodec":       {"config", "cache", "state", "hicli", "matrix", "ui", "rtc", "voicemsg"},
 	"mediacodec/pixel": {"config", "cache", "state", "hicli", "matrix", "ui", "rtc", "voicemsg"},
