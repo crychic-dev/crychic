@@ -25,6 +25,7 @@ import (
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/imagepacks"
 	"crychic/internal/ui/kit"
 	"crychic/internal/ui/mediaview"
 )
@@ -1400,6 +1401,6 @@ func (a *App) detailsPackRow(cx *core.Scope, d *mxmodel.RoomDetails, pack func()
 		}
 		return sub
 	}, controls, func() {
-		a.openImagePackPreviewDialog(imagePackPreviewTarget{roomID: roomID, stateKey: stateKey, name: name()})
+		a.openImagePackPreviewDialog(imagepacks.Target{RoomID: roomID, StateKey: stateKey, Name: name()})
 	})
 }

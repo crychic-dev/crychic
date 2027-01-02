@@ -172,7 +172,7 @@ var settingsSections = []settingsSection{
 	{key: "general", label: locales.Messages.SettingsTabGeneral, icon: lucide.SlidersHorizontal, page: (*settingsState).generalPage},
 	{key: "interface", label: locales.Messages.SettingsTabInterface, icon: lucide.Palette, page: (*settingsState).interfacePage},
 	{key: "account", label: locales.Messages.SettingsTabAccount, icon: lucide.UserCog, page: (*settingsState).accountPage},
-	{key: "stickers", label: locales.Messages.SettingsTabStickers, icon: lucide.Sticker, page: (*settingsState).stickersPage},
+	{key: "stickers", label: locales.Messages.SettingsTabStickers, icon: lucide.Sticker, page: func(s *settingsState, cx *core.Scope) core.Node { return s.packHost().View(cx, s.packPage()) }},
 	{key: "voice", label: locales.Messages.SettingsTabVoice, icon: lucide.Mic, page: (*settingsState).voicePage},
 	{key: "notifications", label: locales.Messages.SettingsTabNotifications, icon: lucide.Bell, page: (*settingsState).notificationsPage},
 	{key: "privacy", label: locales.Messages.SettingsTabPrivacy, icon: lucide.Shield, page: (*settingsState).privacyPage},
@@ -231,7 +231,7 @@ func (s *settingsState) subpageContent(cx *core.Scope, key string) core.Node {
 	case "server":
 		return scroll(s.serverView.Page(cx))
 	case subpagePackPreview:
-		return s.packPreviewPage(cx)
+		return s.packHost().PreviewPage(cx, s.previewPack)
 	case "licenses":
 		return scroll(licenses.Page(cx, s.openLicenseDetail))
 	case subpageFontInterface, subpageFontChat, subpageFontMonospace:

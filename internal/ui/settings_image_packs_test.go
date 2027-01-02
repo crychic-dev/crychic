@@ -19,6 +19,7 @@ import (
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/imagepacks"
 	"crychic/internal/ui/kit"
 )
 
@@ -60,7 +61,7 @@ func TestPersonalStickerCollectionSearchAndRemove(t *testing.T) {
 	initial[1199].Body = "Waving cat"
 	driver := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		items = core.NewSignalFunc(cx, initial, slices.Equal)
-		return app.imagePackItemsView(cx, "personal-sticker-list", func() string { return locales.ImagePackPersonalEmpty(cx) }, items.Get, func(item state.CustomEmoji, done func(error)) {
+		return app.packHost().Items(cx, "personal-sticker-list", func() string { return locales.ImagePackPersonalEmpty(cx) }, items.Get, func(item state.CustomEmoji, done func(error)) {
 			items.Set(slices.DeleteFunc(slices.Clone(items.Get()), func(current state.CustomEmoji) bool { return item.Shortcode == current.Shortcode }))
 			done(nil)
 		})
@@ -99,7 +100,7 @@ func TestSubscribedPackRowClickAndHideIsolation(t *testing.T) {
 	}
 	driver := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		a.rev = core.NewSignal[uint64](cx, 0)
-		return kit.BoxedList(cx, a.subscribedPackRow(cx, pack, func() { opened++ }))
+		return kit.BoxedList(cx, a.packHost().SubscribedPackRow(cx, pack, func() { opened++ }))
 	}, nsgotest.Size(600, 300))
 	driver.Settle()
 	driver.Press("label:Hide from picker")
@@ -184,40 +185,21 @@ func TestPersonalCollectionAddImageFromFileAndErrorFormatting(t *testing.T) {
 	}
 }
 
-func TestFilterDiscoveredPacks(t *testing.T) {
-	t.Parallel()
-	packs := []mxmodel.DiscoverableImagePack{
-		{ImagePackSubscription: mxmodel.ImagePackSubscription{Name: "Cats", RoomName: "Art"}},
-		{ImagePackSubscription: mxmodel.ImagePackSubscription{Name: "Dogs", RoomName: "Cat Lovers"}, Watched: true},
-		{ImagePackSubscription: mxmodel.ImagePackSubscription{Name: "Birds", RoomName: "Nature"}},
-	}
-	for _, tc := range []struct {
-		query string
-		count int
-	}{
-		{"", 3}, {"  CAT  ", 2}, {"nature", 1}, {"nothing", 0},
-	} {
-		if got := filterDiscoveredPacks(packs, tc.query); len(got) != tc.count {
-			t.Errorf("filter %q: %+v", tc.query, got)
-		}
-	}
-}
-
 func TestDiscoveredPackPendingShared(t *testing.T) {
 	t.Parallel()
 	a, _, _ := newInviteTestApp(t, 600, 300, nil)
 	first, second := &settingsState{app: a}, &settingsState{app: a}
 	pack := mxmodel.ImagePackSubscription{RoomID: "!cats:example.org", StateKey: "cats"}
-	key := imagePackPendingKey{a.matrix, pack.RoomID, pack.StateKey}
+	key := imagepacks.Key{Service: a.matrix, RoomID: pack.RoomID, StateKey: pack.StateKey}
 	a.imagePackSubscriptionsPending.Set(key, true)
-	if !first.discoveredPackBusy(pack) || !second.discoveredPackBusy(pack) {
+	if !first.packHost().Busy(pack) || !second.packHost().Busy(pack) {
 		t.Fatal("pending subscription not shared across settings views")
 	}
-	if second.discoveredPackBusy(mxmodel.ImagePackSubscription{RoomID: pack.RoomID, StateKey: "other"}) {
+	if second.packHost().Busy(mxmodel.ImagePackSubscription{RoomID: pack.RoomID, StateKey: "other"}) {
 		t.Fatal("unrelated pack marked pending")
 	}
 	a.imagePackSubscriptionsPending.Set(key, false)
-	if first.discoveredPackBusy(pack) {
+	if first.packHost().Busy(pack) {
 		t.Fatal("completed subscription still marked pending")
 	}
 }

@@ -1,18 +1,12 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package imagepacks
 
 import (
-	"cmp"
 	"context"
-	"errors"
-	"io"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
@@ -21,89 +15,88 @@ import (
 
 	"crychic/internal/backend"
 	"crychic/internal/locales"
-	"crychic/internal/matrix/mxerr"
 	"crychic/internal/state"
 
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
-	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
-	"crychic/internal/ui/lightbox"
 	"crychic/internal/ui/mediaview"
 )
 
-const imagePackActionTimeout = 30 * time.Second
-
-type imagePackPendingKey struct {
-	service  backend.Service
-	roomID   id.RoomID
-	stateKey string
+type Key struct {
+	Service  backend.Service
+	RoomID   id.RoomID
+	StateKey string
 }
 
-func (s *settingsState) discoveredPackBusy(pack mxmodel.ImagePackSubscription) bool {
-	return s.app.imagePackSubscriptionBusy(pack)
+type Target struct {
+	RoomID   id.RoomID
+	StateKey string
+	Name     string
 }
 
-func (a *App) imagePackSubscriptionBusy(pack mxmodel.ImagePackSubscription) bool {
-	pending := a.imagePackSubscriptionsPending
-	return pending != nil && pending.Get(imagePackPendingKey{a.matrix, pack.RoomID, pack.StateKey})
+type Source struct {
+	Service  backend.Service
+	Revision uint64
 }
 
-type imagePackPreviewTarget struct {
-	roomID   id.RoomID
-	stateKey string
-	name     string
-}
-
-func (s *settingsState) showPackPreview() bool {
-	return s.activeSection() == "stickers" && s.previewPack.Get() != nil
-}
-
-type imagePackSource struct {
-	service  backend.Service
-	revision uint64
-}
-
-func (a *App) imagePackSource() imagePackSource {
-	a.observeService()
-	if a.matrix == nil {
-		return imagePackSource{}
-	}
-	return imagePackSource{a.matrix, a.matrix.ImagePackDiscoveryRevision()}
-}
-
-func imagePackList[T comparable](cx *core.Scope, source func() imagePackSource, load func(backend.Service, context.Context) []T) func() []T {
+func packList[T comparable](cx *core.Scope, source func() Source, load func(backend.Service, context.Context) []T) func() []T {
 	key := core.NewMemo(cx, source)
 	type result struct {
 		service backend.Service
 		items   []T
 	}
-	list := core.NewResource(cx, func() (imagePackSource, bool) {
+	list := core.NewResource(cx, func() (Source, bool) {
 		k := key.Get()
-		return k, k.service != nil
-	}, func(ctx context.Context, k imagePackSource, _ core.ResourceInfo) (result, error) {
-		return result{k.service, load(k.service, ctx)}, nil
+		return k, k.Service != nil
+	}, func(ctx context.Context, k Source, _ core.ResourceInfo) (result, error) {
+		return result{k.Service, load(k.Service, ctx)}, nil
 	})
 	return core.NewMemoFunc(cx, func() []T {
 		r, ok := list.Get()
-		if !ok || r.service != key.Get().service {
+		if !ok || r.service != key.Get().Service {
 			return nil
 		}
 		return r.items
 	}, slices.Equal).Get
 }
 
-func (a *App) personalImageSource() imagePackSource {
-	// Personal account data can change without a room pack discovery revision.
-	if a.serviceRev == nil {
-		return a.imagePackSource()
-	}
-	return imagePackSource{a.matrix, a.serviceRev.Get()}
+// Host is what the image packs need from the window.
+type Host struct {
+	Media mediaview.Source
+	// Discovery and Personal subscribe the caller to changes of the packs on
+	// offer and of the user's own.
+	Discovery func() Source
+	Personal  func() Source
+
+	// Busy reports whether pack is being subscribed to or left.
+	Busy func(pack mxmodel.ImagePackSubscription) bool
+	// Subscribe calls onOK, which may be nil, once the account follows pack or,
+	// unless watched, no longer does.
+	Subscribe func(pack mxmodel.ImagePackSubscription, watched bool, onOK func())
+	// Hidden packs are left out of the picker.
+	Hidden    func(roomID id.RoomID, stateKey string) bool
+	SetHidden func(roomID id.RoomID, stateKey string, hidden bool)
+
+	AddPersonal    func()
+	RemovePersonal func(cx *core.Scope, shortcode string, done func(error))
+	Export         func(roomID id.RoomID, pack mxmodel.RoomEmotePackStatus)
+	OpenRoomPacks  func(cx *core.Scope, roomID id.RoomID)
+	ShowGallery    func(items []state.CustomEmoji, index int)
+	ShowError      func(cx *core.Scope, err error)
 }
 
-func (s *settingsState) stickersPage(cx *core.Scope) core.Node {
-	tab := s.stickersTab
+// Page is what the page keeps while the settings are open.
+type Page struct {
+	Tab   *core.Signal[string]
+	Query *core.Signal[string]
+	// Preview is the pack being looked at, or nil.
+	Preview *core.Signal[*mxmodel.ImagePackSubscription]
+}
+
+func (host Host) View(cx *core.Scope, page Page) core.Node {
+	tab := page.Tab
 	return core.View{
 		Style: core.Style{
 			FlexGrow:  1,
@@ -135,7 +128,7 @@ func (s *settingsState) stickersPage(cx *core.Scope) core.Node {
 			core.Show{
 				When: func() bool { return tab.Get() == "subscribed" },
 				Then: func(cx *core.Scope) core.Node {
-					subs := imagePackList(cx, s.app.imagePackSource, backend.Service.ImagePackSubscriptions)
+					subs := packList(cx, host.Discovery, backend.Service.ImagePackSubscriptions)
 					return core.Scroll{
 						TestID: "settings-scroll-stickers-subscribed",
 						Style:  core.Style{FlexGrow: 1, MinHeight: core.Pt(0)},
@@ -148,9 +141,9 @@ func (s *settingsState) stickersPage(cx *core.Scope) core.Node {
 								rows := make([]core.Node, 0, len(packs))
 								for _, pk := range packs {
 									pack := pk
-									rows = append(rows, s.app.subscribedPackRow(cx, pack, func() {
+									rows = append(rows, host.SubscribedPackRow(cx, pack, func() {
 										cp := pack
-										s.previewPack.Set(&cp)
+										page.Preview.Set(&cp)
 									}))
 								}
 								return kit.BoxedList(cx, rows...)
@@ -161,7 +154,7 @@ func (s *settingsState) stickersPage(cx *core.Scope) core.Node {
 			},
 			core.Show{
 				When: func() bool { return tab.Get() == "discover" },
-				Then: s.discoverPacksPage,
+				Then: func(cx *core.Scope) core.Node { return host.discoverPacksPage(cx, page) },
 			},
 			core.Show{
 				When: func() bool { return tab.Get() == "personal" },
@@ -178,16 +171,16 @@ func (s *settingsState) stickersPage(cx *core.Scope) core.Node {
 										SVG:   lucide.Plus(),
 										Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorTextSecondary},
 									}),
-									s.pickPersonalImage,
+									host.AddPersonal,
 								),
 							),
-							s.app.imagePackItemsView(
+							host.Items(
 								cx,
 								"personal-sticker-list",
 								func() string { return locales.ImagePackPersonalEmpty(cx) },
-								imagePackList(cx, s.app.personalImageSource, backend.Service.PersonalImages),
+								packList(cx, host.Personal, backend.Service.PersonalImages),
 								func(item state.CustomEmoji, done func(error)) {
-									s.app.removePersonalImage(cx, item.Shortcode, done)
+									host.RemovePersonal(cx, item.Shortcode, done)
 								},
 							),
 						},
@@ -198,92 +191,8 @@ func (s *settingsState) stickersPage(cx *core.Scope) core.Node {
 	}
 }
 
-func (a *App) removePersonalImage(cx *core.Scope, code string, done func(error)) {
-	if done == nil || cx == nil || cx.Disposed() {
-		return
-	}
-	svc := a.matrix
-	if svc == nil {
-		done(mxerr.ErrClientUnavailable)
-		return
-	}
-	a.runMatrixOp(cx, matrixOp{
-		Timeout: imagePackActionTimeout,
-		Work: func(ctx context.Context, svc backend.Service) error {
-			return svc.RemovePersonalImage(ctx, code)
-		},
-		Finally: func() {
-			if a.matrix != svc {
-				done(nil)
-			}
-		},
-		OnDone: done,
-	})
-}
-
-func stagePickedImageFile(file core.File) (string, func(), error) {
-	if file.Path != "" {
-		var cleanup func()
-		if file.Temporary {
-			path := file.Path
-			cleanup = func() { _ = os.Remove(path) }
-		}
-		return file.Path, cleanup, nil
-	}
-	src, err := file.Open()
-	if err != nil {
-		return "", nil, err
-	}
-	defer src.Close()
-	tmp, err := os.CreateTemp("", "crychic-personal-image-*")
-	if err != nil {
-		return "", nil, err
-	}
-	path := tmp.Name()
-	_, copyErr := io.Copy(tmp, src)
-	closeErr := tmp.Close()
-	if err := errors.Join(copyErr, closeErr); err != nil {
-		_ = os.Remove(path)
-		return "", nil, err
-	}
-	return path, func() { _ = os.Remove(path) }, nil
-}
-
-func (s *settingsState) pickPersonalImage() {
-	if s.app.matrix == nil {
-		return
-	}
-	pickImageFiles(s.cx, locales.PersonalImagePickTitle(s.cx), locales.CommonSelect(s.cx), func(files []core.File, err error) {
-		if err != nil {
-			s.app.showToast(locales.PersonalImagePickFailed(s.cx, err.Error()))
-			return
-		}
-		if len(files) == 0 {
-			return
-		}
-		f := files[0]
-		localPath, cleanup, stageErr := stagePickedImageFile(f)
-		if stageErr != nil {
-			s.app.showToast(locales.PersonalImagePickFailed(s.cx, stageErr.Error()))
-			return
-		}
-		name := cmp.Or(f.Name, filepath.Base(localPath))
-		baseName := strings.TrimSuffix(name, filepath.Ext(name))
-		s.app.openSaveCustomEmojiDialog(&saveEmojiTarget{
-			LocalPath:          localPath,
-			LocalCleanup:       cleanup,
-			Filename:           name,
-			MIME:               f.MIME,
-			SuggestedShortcode: mxmodel.SuggestImagePackShortcode(baseName),
-			Body:               baseName,
-			IsSticker:          true,
-			SelectableUsage:    true,
-		})
-	})
-}
-
-func (a *App) imagePackRowThumb(cx *core.Scope, pack mxmodel.ImagePackSubscription) core.Node {
-	preview := a.mediaSource().Track(cx, func() mxmedia.Ref {
+func (host Host) imagePackRowThumb(cx *core.Scope, pack mxmodel.ImagePackSubscription) core.Node {
+	preview := host.Media.Track(cx, func() mxmedia.Ref {
 		return mxmedia.Ref{MXC: pack.AvatarMXC, Use: mxmedia.Inline, Size: kit.StickerThumbEdge}
 	}, nil)
 	return core.View{
@@ -332,10 +241,9 @@ func filterDiscoveredPacks(packs []mxmodel.DiscoverableImagePack, query string) 
 	return matches
 }
 
-func (s *settingsState) discoverPacksPage(cx *core.Scope) core.Node {
-	a := s.app
-	query := s.stickersQuery
-	packs := imagePackList(cx, a.imagePackSource, backend.Service.DiscoverImagePacks)
+func (host Host) discoverPacksPage(cx *core.Scope, page Page) core.Node {
+	query := page.Query
+	packs := packList(cx, host.Discovery, backend.Service.DiscoverImagePacks)
 	return core.View{
 		Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Gap: kit.Pt(cx, 10)},
 		Children: []core.Node{
@@ -357,7 +265,7 @@ func (s *settingsState) discoverPacksPage(cx *core.Scope) core.Node {
 						rows := make([]core.Node, 0, len(matches))
 						for _, pack := range matches {
 							p := pack.ImagePackSubscription
-							busy := func() bool { return s.discoveredPackBusy(p) }
+							busy := func() bool { return host.Busy(p) }
 							rows = append(rows, kit.PrefixedActionRow(cx,
 								core.Icon{SVG: lucide.Sticker(), Style: core.Style{FontSize: kit.Pt(cx, 24), Color: theme.ColorTextMuted, FlexShrink: core.NoShrink}},
 								func() string { return p.Name },
@@ -370,9 +278,9 @@ func (s *settingsState) discoverPacksPage(cx *core.Scope) core.Node {
 									}
 									return locales.DetailsPackLoad(cx)
 								}, kit.ButtonRegular, func() bool { return pack.Watched }, busy, func() {
-									a.setImagePackSubscription(p, true, nil)
+									host.Subscribe(p, true, nil)
 								}),
-								func() { s.previewPack.Set(&p) },
+								func() { page.Preview.Set(&p) },
 							))
 						}
 						return kit.BoxedList(cx, rows...)
@@ -383,55 +291,11 @@ func (s *settingsState) discoverPacksPage(cx *core.Scope) core.Node {
 	}
 }
 
-func (a *App) setImagePackSubscription(pack mxmodel.ImagePackSubscription, watched bool, onOK func()) {
-	key := imagePackPendingKey{a.matrix, pack.RoomID, pack.StateKey}
-	pending := a.imagePackSubscriptionsPending
-	if key.service == nil || pending == nil || pending.GetUntracked(key) {
-		return
-	}
-	root := a.chatRootScope()
-	if runMatrixOpResult(a, root, matrixOpResult[bool]{
-		Timeout: imagePackActionTimeout,
-		Work: func(ctx context.Context, svc backend.Service) (bool, error) {
-			if !watched {
-				return true, svc.SetRoomPackWatched(ctx, pack.RoomID, pack.StateKey, false)
-			}
-			if svc.IsImagePackWatched(ctx, pack.RoomID, pack.StateKey) {
-				return false, nil
-			}
-			return true, svc.SubscribeToDiscoveredPack(ctx, pack.RoomID, pack.StateKey)
-		},
-		Finally:  func() { pending.Set(key, false) },
-		ErrToast: func(_ *core.Scope, reason string) string { return reason },
-		OnOK: func(changed bool) {
-			if !changed {
-				return
-			}
-			if watched {
-				a.showToast(locales.DetailsPackLoadedToast(root, pack.Name))
-			} else {
-				a.setStickerPackHidden(pack.RoomID, pack.StateKey, false)
-				a.showToast(locales.DetailsPackUnloadedToast(root, pack.Name))
-			}
-			if onOK != nil {
-				onOK()
-			}
-		},
-	}) {
-		pending.Set(key, true)
-	}
-}
-
-func (a *App) subscribedPackRow(cx *core.Scope, pack mxmodel.ImagePackSubscription, onOpen func()) core.Node {
-	busy := func() bool { return a.imagePackSubscriptionBusy(pack) }
-	hidden := func() bool {
-		if a.accountSnapshot == nil {
-			return false
-		}
-		return isStickerPackHidden(a.accountSnapshot.Get().HiddenStickerPacks, pack.RoomID, pack.StateKey)
-	}
-	thumb := a.imagePackRowThumb(cx, pack)
-	unsubscribe := func() { a.setImagePackSubscription(pack, false, nil) }
+func (host Host) SubscribedPackRow(cx *core.Scope, pack mxmodel.ImagePackSubscription, onOpen func()) core.Node {
+	busy := func() bool { return host.Busy(pack) }
+	hidden := func() bool { return host.Hidden(pack.RoomID, pack.StateKey) }
+	thumb := host.imagePackRowThumb(cx, pack)
+	unsubscribe := func() { host.Subscribe(pack, false, nil) }
 	visLabel := func() string {
 		if hidden() {
 			return locales.ImagePackShow(cx)
@@ -443,7 +307,7 @@ func (a *App) subscribedPackRow(cx *core.Scope, pack mxmodel.ImagePackSubscripti
 		Tooltip:   kit.Tooltip(visLabel),
 		Role:      core.RoleButton,
 		Disabled:  busy,
-		OnPress:   func(core.PressEvent) { a.setStickerPackHidden(pack.RoomID, pack.StateKey, !hidden()) },
+		OnPress:   func(core.PressEvent) { host.SetHidden(pack.RoomID, pack.StateKey, !hidden()) },
 		Style: core.Style{
 			Width:          core.Pt(kit.Pt(cx, 32)),
 			Height:         core.Pt(kit.Pt(cx, 32)),
@@ -504,70 +368,63 @@ func (a *App) subscribedPackRow(cx *core.Scope, pack mxmodel.ImagePackSubscripti
 	)
 }
 
-type imagePackPreview struct {
-	key     imagePackPendingKey
+type Preview struct {
+	key     Key
 	items   []state.CustomEmoji
 	watched bool
 }
 
-func (a *App) imagePackPreview(cx *core.Scope, current func() imagePackPreviewTarget, checkWatched bool) func() imagePackPreview {
+func (host Host) imagePackPreview(cx *core.Scope, current func() Target, checkWatched bool) func() Preview {
 	type source struct {
-		key      imagePackPendingKey
+		key      Key
 		revision uint64
 	}
 	key := core.NewMemo(cx, func() source {
-		packs, target := a.imagePackSource(), current()
-		return source{imagePackPendingKey{packs.service, target.roomID, target.stateKey}, packs.revision}
+		packs, target := host.Discovery(), current()
+		return source{Key{packs.Service, target.RoomID, target.StateKey}, packs.Revision}
 	})
 	preview := core.NewResource(cx, func() (source, bool) {
 		s := key.Get()
-		return s, s.key.service != nil && s.key.roomID != ""
-	}, func(ctx context.Context, s source, _ core.ResourceInfo) (imagePackPreview, error) {
+		return s, s.key.Service != nil && s.key.RoomID != ""
+	}, func(ctx context.Context, s source, _ core.ResourceInfo) (Preview, error) {
 		k := s.key
-		return imagePackPreview{
+		return Preview{
 			key:     k,
-			items:   k.service.GetRoomImagePackItems(ctx, k.roomID, k.stateKey),
-			watched: checkWatched && k.service.IsImagePackWatched(ctx, k.roomID, k.stateKey),
+			items:   k.Service.GetRoomImagePackItems(ctx, k.RoomID, k.StateKey),
+			watched: checkWatched && k.Service.IsImagePackWatched(ctx, k.RoomID, k.StateKey),
 		}, nil
 	})
-	return func() imagePackPreview {
+	return func() Preview {
 		p, ok := preview.Get()
 		if !ok || p.key != key.Get().key {
-			return imagePackPreview{}
+			return Preview{}
 		}
 		return p
 	}
 }
 
-func (s *settingsState) packPreviewPage(cx *core.Scope) core.Node {
-	a := s.app
-	current := func() *mxmodel.ImagePackSubscription { return s.previewPack.Get() }
+func (host Host) PreviewPage(cx *core.Scope, selected *core.Signal[*mxmodel.ImagePackSubscription]) core.Node {
+	current := func() *mxmodel.ImagePackSubscription { return selected.Get() }
 	busy := func() bool {
 		p := current()
-		return p != nil && s.discoveredPackBusy(*p)
+		return p != nil && host.Busy(*p)
 	}
-	preview := a.imagePackPreview(cx, func() imagePackPreviewTarget {
+	preview := host.imagePackPreview(cx, func() Target {
 		if p := current(); p != nil {
-			return imagePackPreviewTarget{roomID: p.RoomID, stateKey: p.StateKey}
+			return Target{RoomID: p.RoomID, StateKey: p.StateKey}
 		}
-		return imagePackPreviewTarget{}
+		return Target{}
 	}, true)
 	watched := core.NewMemo(cx, func() bool { return preview().watched })
 	hidden := func() bool {
 		p := current()
-		if p == nil {
-			return false
-		}
-		if a.accountSnapshot == nil {
-			return false
-		}
-		return isStickerPackHidden(a.accountSnapshot.Get().HiddenStickerPacks, p.RoomID, p.StateKey)
+		return p != nil && host.Hidden(p.RoomID, p.StateKey)
 	}
 	unsubscribe := func() {
 		if p := current(); p != nil {
-			a.setImagePackSubscription(*p, false, func() {
-				if !cx.Disposed() && s.previewPack.GetUntracked() == p {
-					s.previewPack.Set(nil)
+			host.Subscribe(*p, false, func() {
+				if !cx.Disposed() && selected.GetUntracked() == p {
+					selected.Set(nil)
 				}
 			})
 		}
@@ -596,7 +453,7 @@ func (s *settingsState) packPreviewPage(cx *core.Scope) core.Node {
 					kit.ExternalLinkIcon(cx),
 					func() {
 						if p := current(); p != nil && p.RoomID != "" {
-							a.openDetailsPage(cx, p.RoomID, detailsPageStickers)
+							host.OpenRoomPacks(cx, p.RoomID)
 						}
 					},
 				),
@@ -620,13 +477,13 @@ func (s *settingsState) packPreviewPage(cx *core.Scope) core.Node {
 										return locales.ImagePackHide(cx)
 									}, kit.ButtonRegular, func() {
 										if p := current(); p != nil {
-											a.setStickerPackHidden(p.RoomID, p.StateKey, !hidden())
+											host.SetHidden(p.RoomID, p.StateKey, !hidden())
 										}
 									})
 								}},
 								kit.CompactButton(cx, func() string { return locales.ImagePackExportAction(cx) }, kit.ButtonRegular, func() {
 									if p := current(); p != nil {
-										a.exportRoomImagePack(p.RoomID, mxmodel.RoomEmotePackStatus{StateKey: p.StateKey, Name: p.Name})
+										host.Export(p.RoomID, mxmodel.RoomEmotePackStatus{StateKey: p.StateKey, Name: p.Name})
 									}
 								}),
 							},
@@ -636,9 +493,9 @@ func (s *settingsState) packPreviewPage(cx *core.Scope) core.Node {
 								return kit.CompactButtonBusy(cx, func() string { return locales.DetailsPackUnload(cx) }, kit.ButtonDestructive, nil, busy, unsubscribe)
 							},
 							Else: func(cx *core.Scope) core.Node {
-								return kit.CompactButtonBusy(cx, func() string { return locales.DetailsPackLoad(cx) }, kit.ButtonRegular, func() bool { return preview().key.service == nil }, busy, func() {
+								return kit.CompactButtonBusy(cx, func() string { return locales.DetailsPackLoad(cx) }, kit.ButtonRegular, func() bool { return preview().key.Service == nil }, busy, func() {
 									if p := current(); p != nil {
-										a.setImagePackSubscription(*p, true, nil)
+										host.Subscribe(*p, true, nil)
 									}
 								})
 							},
@@ -646,7 +503,7 @@ func (s *settingsState) packPreviewPage(cx *core.Scope) core.Node {
 					},
 				},
 			),
-			a.imagePackItemsView(
+			host.Items(
 				cx,
 				"pack-preview-list",
 				func() string { return locales.ImagePackEmpty(cx) },
@@ -657,35 +514,33 @@ func (s *settingsState) packPreviewPage(cx *core.Scope) core.Node {
 	}
 }
 
-func (a *App) openImagePackPreviewDialog(initial imagePackPreviewTarget) {
-	presentPopup(a, "image-pack-preview", initial, func(cx *core.Scope, current func() imagePackPreviewTarget, _ func()) kit.PopupSpec {
-		preview := a.imagePackPreview(cx, current, false)
-		return kit.PopupSpec{
-			TitleFunc: func() string {
-				if t := current(); t.name != "" {
-					return t.name
-				}
-				return locales.PickerPackFallback(cx)
-			},
-			Width:            kit.Pt(cx, 460),
-			Height:           kit.Pt(cx, 540),
-			MobileFullScreen: true,
-			Body: []core.Node{
-				core.View{
-					Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Padding: core.Edges{Left: kit.Pt(cx, 16), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 16), Bottom: kit.Pt(cx, 16)}},
-					Children: []core.Node{
-						a.imagePackItemsView(
-							cx,
-							"room-pack-preview-list",
-							func() string { return locales.ImagePackEmpty(cx) },
-							func() []state.CustomEmoji { return preview().items },
-							nil,
-						),
-					},
+func (host Host) PreviewPopup(cx *core.Scope, current func() Target) kit.PopupSpec {
+	preview := host.imagePackPreview(cx, current, false)
+	return kit.PopupSpec{
+		TitleFunc: func() string {
+			if t := current(); t.Name != "" {
+				return t.Name
+			}
+			return locales.PickerPackFallback(cx)
+		},
+		Width:            kit.Pt(cx, 460),
+		Height:           kit.Pt(cx, 540),
+		MobileFullScreen: true,
+		Body: []core.Node{
+			core.View{
+				Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Padding: core.Edges{Left: kit.Pt(cx, 16), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 16), Bottom: kit.Pt(cx, 16)}},
+				Children: []core.Node{
+					host.Items(
+						cx,
+						"room-pack-preview-list",
+						func() string { return locales.ImagePackEmpty(cx) },
+						func() []state.CustomEmoji { return preview().items },
+						nil,
+					),
 				},
 			},
-		}
-	})
+		},
+	}
 }
 
 const (
@@ -702,7 +557,7 @@ func packGridFor(factor float32, width core.Points) kit.PickerGrid {
 	return metrics.Fit(width)
 }
 
-func (a *App) imagePackItemsView(
+func (host Host) Items(
 	cx *core.Scope,
 	testID string,
 	emptyText func() string,
@@ -729,39 +584,10 @@ func (a *App) imagePackItemsView(
 	}, slices.Equal)
 	openGalleryAt := func(index int) {
 		items := filtered.GetUntracked()
-		if index < 0 || index >= len(items) || a.lightbox == nil {
+		if index < 0 || index >= len(items) {
 			return
 		}
-		gallery := make([]*lightbox.Target, 0, len(items))
-		selectedIdx := -1
-		for i, em := range items {
-			if em.URL == "" {
-				continue
-			}
-			caption := em.Body
-			if caption == "" {
-				caption = ":" + em.Shortcode + ":"
-			}
-			if i == index {
-				selectedIdx = len(gallery)
-			}
-			gallery = append(gallery, &lightbox.Target{
-				MXC:          em.URL,
-				Caption:      caption,
-				MIME:         em.MIME,
-				IsSticker:    true,
-				ReadOnly:     true,
-				GalleryIndex: len(gallery),
-				Thumb:        mxmedia.Ref{MXC: em.URL, Use: mxmedia.Inline, Size: kit.StickerThumbEdge},
-			})
-		}
-		if selectedIdx < 0 {
-			return
-		}
-		for _, g := range gallery {
-			g.Gallery = gallery
-		}
-		a.lightbox.Set(gallery[selectedIdx])
+		host.ShowGallery(items, index)
 	}
 	deleting := kit.NewKeyedValues[string, bool](cx)
 	var removeItem func(state.CustomEmoji)
@@ -775,7 +601,7 @@ func (a *App) imagePackItemsView(
 			remove(item, func(err error) {
 				deleting.Set(code, false)
 				if err != nil {
-					a.showErrorToast(err, format.MatrixError(locales.For(cx), err))
+					host.ShowError(cx, err)
 				}
 			})
 		}
@@ -837,7 +663,7 @@ func (a *App) imagePackItemsView(
 								}
 								return items[index], index, true
 							}
-							return a.imagePackGridTile(cx, tileEdge, itemAt, openGalleryAt, removeItem, deleting.Get)
+							return host.imagePackGridTile(cx, tileEdge, itemAt, openGalleryAt, removeItem, deleting.Get)
 						},
 					}
 				},
@@ -846,7 +672,7 @@ func (a *App) imagePackItemsView(
 	}
 }
 
-func (a *App) imagePackGridTile(
+func (host Host) imagePackGridTile(
 	cx *core.Scope,
 	tileEdge func() core.Points,
 	itemAt func() (state.CustomEmoji, int, bool),
@@ -854,7 +680,7 @@ func (a *App) imagePackGridTile(
 	remove func(state.CustomEmoji),
 	deleting func(string) bool,
 ) core.Node {
-	picture := a.mediaSource().Track(cx, func() mxmedia.Ref {
+	picture := host.Media.Track(cx, func() mxmedia.Ref {
 		em, _, ok := itemAt()
 		if !ok {
 			return mxmedia.Ref{}
@@ -1020,7 +846,7 @@ func (a *App) imagePackGridTile(
 							core.Show{
 								When: busy,
 								Then: func(*core.Scope) core.Node {
-									return nsui.Spinner{Size: kit.Pt(cx, 12), LineWidth: kit.Pt(cx, 1.8), Tint: func() core.Color { return a.roles().Accent }}
+									return nsui.Spinner{Size: kit.Pt(cx, 12), LineWidth: kit.Pt(cx, 1.8), Tint: func() core.Color { return kit.Roles(cx).Accent }}
 								},
 								Else: func(*core.Scope) core.Node {
 									return core.Icon{

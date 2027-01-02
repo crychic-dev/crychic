@@ -14,6 +14,7 @@ import (
 	"crychic/internal/localsecurity"
 	"crychic/internal/netfault"
 	"crychic/internal/state"
+	"crychic/internal/ui/imagepacks"
 	"crychic/internal/ui/kit"
 	"crychic/internal/ui/schemes"
 	"crychic/internal/uiprof"
@@ -229,7 +230,7 @@ func (a *App) initApp(cx *core.Scope) {
 	a.schemeImports = core.NewSignalFunc[map[id.ContentURIString]bool](cx, nil, nil)
 	a.exportJob = core.NewSignal[*messageExportJob](cx, nil)
 	a.imagePackUploads = core.NewSignalFunc[map[imagePackUploadKey]*imagePackUpload](cx, nil, nil)
-	a.imagePackSubscriptionsPending = kit.NewKeyedValues[imagePackPendingKey, bool](cx)
+	a.imagePackSubscriptionsPending = kit.NewKeyedValues[imagepacks.Key, bool](cx)
 
 	a.bindTranslationAccount(cx)
 	a.bindTranscriptionAccount(cx)

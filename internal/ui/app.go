@@ -22,6 +22,7 @@ import (
 	"crychic/internal/secretstore"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/imagepacks"
 	"crychic/internal/ui/kit"
 	"crychic/internal/ui/mediaview"
 	"crychic/internal/uiprof"
@@ -101,7 +102,7 @@ type App struct {
 	downloadsOpen    *core.Signal[bool]
 	imagePackUploads *core.Signal[map[imagePackUploadKey]*imagePackUpload]
 
-	imagePackSubscriptionsPending *kit.KeyedValues[imagePackPendingKey, bool]
+	imagePackSubscriptionsPending *kit.KeyedValues[imagepacks.Key, bool]
 
 	modalState
 	modalRev *core.Signal[uint64]

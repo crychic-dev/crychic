@@ -22,7 +22,7 @@ func TestImagePackGridResize(t *testing.T) {
 		items[index].Shortcode = fmt.Sprintf("cat_%02d", index)
 	}
 	driver := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-		return app.imagePackItemsView(cx, "pack-preview-list", func() string { return "Empty" }, func() []state.CustomEmoji { return items }, nil)
+		return app.packHost().Items(cx, "pack-preview-list", func() string { return "Empty" }, func() []state.CustomEmoji { return items }, nil)
 	}, nsgotest.Size(278, 800))
 
 	// The card has a one-point border on each side of the list.
@@ -64,7 +64,7 @@ func TestImagePackGridActionsAfterResize(t *testing.T) {
 	var removed state.CustomEmoji
 	driver := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		app.lightbox = lightbox.NewSession(cx)
-		return app.imagePackItemsView(cx, "personal-sticker-list", func() string { return "Empty" }, func() []state.CustomEmoji { return items }, func(item state.CustomEmoji, done func(error)) {
+		return app.packHost().Items(cx, "personal-sticker-list", func() string { return "Empty" }, func() []state.CustomEmoji { return items }, func(item state.CustomEmoji, done func(error)) {
 			removed = item
 			done(nil)
 		})

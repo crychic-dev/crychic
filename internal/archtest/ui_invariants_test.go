@@ -363,8 +363,10 @@ func TestUIPrimitivesStayDomainFree(t *testing.T) {
 
 // TestUIFeaturesStayIndependent lets a feature package below internal/ui use
 // only the shared UI packages, so changing one feature never reaches another.
+// Pictures are shared too, but are themselves built from the other shared ones.
 func TestUIFeaturesStayIndependent(t *testing.T) {
 	shared := []string{mod + "ui/format", mod + "ui/kit"}
+	const pictures = mod + "ui/mediaview"
 	_, files := parseProductionUIFiles(t)
 	for _, pf := range files {
 		dir, _, ok := strings.Cut(pf.name, "/")
@@ -376,7 +378,8 @@ func TestUIFeaturesStayIndependent(t *testing.T) {
 			if err != nil || path != mod+"ui" && !strings.HasPrefix(path, mod+"ui/") {
 				continue
 			}
-			if !slices.Contains(shared, path) || slices.Contains(shared, mod+"ui/"+dir) {
+			allowed := slices.Contains(shared, path) || path == pictures && dir != "mediaview"
+			if !allowed || slices.Contains(shared, mod+"ui/"+dir) {
 				t.Errorf("%s must not import %s", pf.name, path)
 			}
 		}
@@ -753,7 +756,7 @@ func TestUITestsRunInParallel(t *testing.T) {
 
 // maxAppMethods only goes down. A new feature belongs in a package under
 // internal/ui that takes a Host, as serverinfo does.
-const maxAppMethods = 1643
+const maxAppMethods = 1640
 
 func TestUIAppStopsGrowing(t *testing.T) {
 	t.Parallel()
