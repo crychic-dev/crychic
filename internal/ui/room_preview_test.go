@@ -128,7 +128,7 @@ func TestRoomPreviewRetryAndJoin(t *testing.T) {
 	app.Advance(0)
 	requireRoomPreview(t, a, previewID)
 	a.store.WithLock(func(st *state.Store) {
-		st.Rooms[previewID] = &state.Room{ID: previewID, Name: "Joined"}
+		st.Rooms[previewID] = &state.Room{ID: previewID, Name: "Joined", TimelineHydrated: true}
 		st.UpsertMessageLocked(previewID, previewMessage("$joined", "live message"))
 	})
 	a.NotifyStateChanged()

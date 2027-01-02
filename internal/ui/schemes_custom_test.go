@@ -38,7 +38,10 @@ func TestSchemeImportAfterAttachmentUnmount(t *testing.T) {
 					EventID: "$theme", RoomID: "!alpha:example.org", Sender: "@bob:example.org", SenderName: "Bob",
 					MsgType: string(event.MsgFile), Body: "harbor.crychic_theme.yaml", MediaMXC: mxc, Timestamp: time.Now(),
 				}
-				alice.Store.WithLock(func(st *state.Store) { st.UpsertMessageLocked(msg.RoomID, &msg) })
+				alice.Store.WithLock(func(st *state.Store) {
+					st.Rooms[msg.RoomID].TimelineHydrated = true
+					st.UpsertMessageLocked(msg.RoomID, &msg)
+				})
 				a.NotifyStateChanged()
 				mocha := theme.Builtin.Lookup("catppuccin-mocha", true).Ramp
 				data, err := theme.FormatFile("Harbor", nil, &mocha)
@@ -57,7 +60,7 @@ func TestSchemeImportAfterAttachmentUnmount(t *testing.T) {
 					return data, nil
 				}
 				a.selectRoom(msg.RoomID)
-				app.Advance(roomOpenHoldMax)
+				app.Settle()
 				const button = "label:Import Scheme"
 				app.Press(button)
 				synctest.Wait()
