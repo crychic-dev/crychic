@@ -701,7 +701,7 @@ func (a *App) workspaceView(cx *core.Scope) core.Node {
 									},
 								}
 							},
-							Children: []core.Node{a.spaceRail(cx)},
+							Children: []core.Node{a.railHost().View(cx)},
 						},
 						a.roomSidebar(cx),
 						a.userDeckScrim(cx),

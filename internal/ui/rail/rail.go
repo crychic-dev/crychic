@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package rail
 
 import (
 	"cmp"
@@ -23,19 +23,34 @@ import (
 	"crychic/internal/ui/kit"
 )
 
-func (a *App) spaceRail(cx *core.Scope) core.Node {
-	spaces := core.NewMemoFunc(cx, func() []state.Space {
-		return readRoomList(a, func(st *state.Store) []state.Space {
-			return slices.Clone(st.Spaces)
-		})
-	}, slices.Equal)
-	spaceInvites := core.NewMemoFunc(cx, func() []state.Invite {
-		a.observeInvites()
-		if a.store == nil {
-			return nil
-		}
-		return a.store.SpaceInvites()
-	}, slices.Equal)
+// Host is what the rail needs from the window.
+type Host struct {
+	// Spaces and Invites subscribe the caller. Home and direct chats come first.
+	Spaces         func() []state.Space
+	Invites        func() []state.Invite
+	Selected       *core.Signal[id.RoomID]
+	SelectedInvite *core.Signal[id.RoomID]
+	Select         func(spaceID id.RoomID)
+	SelectInvite   func(roomID id.RoomID)
+	// Reorder calls done once the space is at index to, or could not move.
+	Reorder func(spaceID id.RoomID, to int, done func())
+
+	CanCreate    func() bool
+	Create       func()
+	Join         func()
+	OpenDetails  func(cx *core.Scope, spaceID id.RoomID)
+	Report       func(spaceID id.RoomID)
+	ReadBusy     func(spaceID id.RoomID) bool
+	MarkReadMenu func(cx *core.Scope, spaceID id.RoomID, separator bool) core.Node
+	DisplayName  func(cx *core.Scope, space state.Space) string
+	InviteAvatar func(invite state.Invite) id.ContentURIString
+	Avatar       func(cx *core.Scope, mxc func() id.ContentURIString, abbr func() string, colorIdx func() int, size, radius, fontSize core.Points) core.Node
+	Toast        func(text string)
+}
+
+func (host Host) View(cx *core.Scope) core.Node {
+	spaces := core.NewMemoFunc(cx, host.Spaces, slices.Equal)
+	spaceInvites := core.NewMemoFunc(cx, host.Invites, slices.Equal)
 	virtualSpacesFn := func() []state.Space {
 		sp := spaces.Get()
 		if len(sp) > 2 {
@@ -44,8 +59,8 @@ func (a *App) spaceRail(cx *core.Scope) core.Node {
 		return sp
 	}
 	drag := &spaceRailDrag{
-		a:  a,
-		cx: cx,
+		host: host,
+		cx:   cx,
 		spaces: func() []state.Space {
 			sp := spaces.Get()
 			if len(sp) > 2 {
@@ -60,9 +75,9 @@ func (a *App) spaceRail(cx *core.Scope) core.Node {
 	}
 	matrixSpacesFn := drag.shown
 	railRef := new(core.Ref)
-	prevSpace := core.Untracked(cx, a.selectedSpace.Get)
+	prevSpace := core.Untracked(cx, host.Selected.Get)
 	cx.Effect(func() {
-		cur := a.selectedSpace.Get()
+		cur := host.Selected.Get()
 		cx.Untrack(func() {
 			if cur == prevSpace {
 				return
@@ -98,7 +113,7 @@ func (a *App) spaceRail(cx *core.Scope) core.Node {
 					},
 					Children: []core.Node{
 						core.Each(virtualSpacesFn, func(sp state.Space) id.RoomID { return sp.ID }, func(cx *core.Scope, item func() state.Space, _ func() int) core.Node {
-							return a.virtualSpaceRailButton(cx, item)
+							return host.virtualSpaceRailButton(cx, item)
 						}),
 						// Subtle divider after Home + DMs when spaces or space invites follow
 						core.Show{
@@ -115,13 +130,13 @@ func (a *App) spaceRail(cx *core.Scope) core.Node {
 							},
 						},
 						core.Each(spaceInvites.Get, func(inv state.Invite) id.RoomID { return inv.RoomID }, func(cx *core.Scope, item func() state.Invite, _ func() int) core.Node {
-							return a.spaceInviteRailButton(cx, item)
+							return host.spaceInviteRailButton(cx, item)
 						}),
 						core.Show{
 							When: func() bool { return len(matrixSpacesFn()) > 0 },
 							Then: drag.list,
 						},
-						a.spaceRailActionButtons(cx),
+						host.spaceRailActionButtons(cx),
 					},
 				},
 			}}},
@@ -130,7 +145,7 @@ func (a *App) spaceRail(cx *core.Scope) core.Node {
 
 // spaceRailActionButtons places direct Create Space and Join Room or Space
 // buttons at the bottom of the space rail.
-func (a *App) spaceRailActionButtons(cx *core.Scope) core.Node {
+func (host Host) spaceRailActionButtons(cx *core.Scope) core.Node {
 	railBtn := func(testID string, svg func() *core.SVG, label func() string, onPress func()) core.Node {
 		return core.View{
 			TestID:    testID,
@@ -161,13 +176,13 @@ func (a *App) spaceRailActionButtons(cx *core.Scope) core.Node {
 
 	return core.Group{
 		core.Show{
-			When: func() bool { return !a.isGuestAccount() },
+			When: host.CanCreate,
 			Then: func(cx *core.Scope) core.Node {
 				return railBtn(
 					"space-rail-create",
 					lucide.FolderPlus,
 					func() string { return locales.CreateSpaceTitle(cx) },
-					func() { a.openCreateRoom(createRoomTarget{Space: true}) },
+					host.Create,
 				)
 			},
 		},
@@ -175,7 +190,7 @@ func (a *App) spaceRailActionButtons(cx *core.Scope) core.Node {
 			"space-rail-join",
 			lucide.Compass,
 			func() string { return locales.SpaceRailJoin(cx) },
-			a.openRoomDirectory,
+			host.Join,
 		),
 	}
 }
@@ -190,18 +205,18 @@ func spaceRailItemStyle(cx *core.Scope) core.Style {
 }
 
 // virtualSpaceRailButton wraps Home or DMs with its rail menu.
-func (a *App) virtualSpaceRailButton(cx *core.Scope, item func() state.Space) core.Node {
+func (host Host) virtualSpaceRailButton(cx *core.Scope, item func() state.Space) core.Node {
 	sid := core.Untracked(cx, func() id.RoomID { return item().ID })
 	return kit.ContextMenu(cx,
 		core.Style{},
 		nil,
-		a.spaceRailButton(cx, item),
-		a.spaceMarkReadMenu(cx, sid, false),
+		host.spaceRailButton(cx, item),
+		host.MarkReadMenu(cx, sid, false),
 	)
 }
 
-func (a *App) spaceRailButton(cx *core.Scope, item func() state.Space) core.Node {
-	isSelected := func() bool { return a.selectedSpace.Get() == item().ID }
+func (host Host) spaceRailButton(cx *core.Scope, item func() state.Space) core.Node {
+	isSelected := func() bool { return host.Selected.Get() == item().ID }
 
 	// Read the stable space kind once when mounting this rail button so switching
 	// spaces or receiving sync updates never tears down the button's icon/avatar.
@@ -217,7 +232,7 @@ func (a *App) spaceRailButton(cx *core.Scope, item func() state.Space) core.Node
 				return lucide.House()
 			},
 			StyleFunc: func() core.Style {
-				p := a.roles()
+				p := kit.Roles(cx)
 				c := p.TextMuted
 				if isSelected() {
 					c = p.OnTonal
@@ -234,7 +249,7 @@ func (a *App) spaceRailButton(cx *core.Scope, item func() state.Space) core.Node
 				return lucide.Users()
 			},
 			StyleFunc: func() core.Style {
-				p := a.roles()
+				p := kit.Roles(cx)
 				c := p.TextMuted
 				if isSelected() {
 					c = p.OnTonal
@@ -243,7 +258,7 @@ func (a *App) spaceRailButton(cx *core.Scope, item func() state.Space) core.Node
 			},
 		}
 	default:
-		contentNode = a.adwAvatar(
+		contentNode = host.Avatar(
 			cx,
 			func() id.ContentURIString { return item().AvatarMXC },
 			func() string { return item().Abbr },
@@ -274,9 +289,9 @@ func (a *App) spaceRailButton(cx *core.Scope, item func() state.Space) core.Node
 				},
 			},
 			core.View{
-				LabelFunc: func() string { return a.spaceDisplayName(cx, item()) },
-				Tooltip:   kit.Tooltip(func() string { return a.spaceDisplayName(cx, item()) }),
-				OnPress:   func(core.PressEvent) { a.selectSpace(item().ID) },
+				LabelFunc: func() string { return host.DisplayName(cx, item()) },
+				Tooltip:   kit.Tooltip(func() string { return host.DisplayName(cx, item()) }),
+				OnPress:   func(core.PressEvent) { host.Select(item().ID) },
 				StyleFunc: func() core.Style {
 					st := core.Style{
 						Width:          core.Pt(kit.Pt(cx, 40)),
@@ -306,7 +321,7 @@ func (a *App) spaceRailButton(cx *core.Scope, item func() state.Space) core.Node
 					contentNode,
 					// Unread dot
 					core.Show{
-						When: func() bool { return item().HasUnread && !isSelected() && !a.spaceReadBusy(item().ID) },
+						When: func() bool { return item().HasUnread && !isSelected() && !host.ReadBusy(item().ID) },
 						Then: func(cx *core.Scope) core.Node {
 							return core.View{
 								Style: core.Style{
@@ -325,7 +340,7 @@ func (a *App) spaceRailButton(cx *core.Scope, item func() state.Space) core.Node
 					},
 					// Mark as Read progress takes the unread dot's place.
 					core.Show{
-						When: func() bool { return a.spaceReadBusy(item().ID) },
+						When: func() bool { return host.ReadBusy(item().ID) },
 						Then: func(cx *core.Scope) core.Node {
 							return core.View{
 								TestID: "space-read-progress",
@@ -341,7 +356,7 @@ func (a *App) spaceRailButton(cx *core.Scope, item func() state.Space) core.Node
 									JustifyContent: core.JustifyCenter,
 								},
 								Children: []core.Node{
-									nsui.Spinner{Size: kit.Pt(cx, 12), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return a.roles().Accent }},
+									nsui.Spinner{Size: kit.Pt(cx, 12), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return kit.Roles(cx).Accent }},
 								},
 							}
 						},
@@ -357,7 +372,7 @@ func (a *App) spaceRailButton(cx *core.Scope, item func() state.Space) core.Node
 // the order the rail shows while a drag runs or a move is being saved, and
 // nil otherwise.
 type spaceRailDrag struct {
-	a        *App
+	host     Host
 	cx       *core.Scope
 	spaces   func() []state.Space
 	order    *core.Signal[[]id.RoomID]
@@ -478,7 +493,7 @@ func (r *spaceRailDrag) move(sid id.RoomID, by int) {
 // flash back before the store has the new orders.
 func (r *spaceRailDrag) save(sid id.RoomID, to int) {
 	r.saving++
-	r.a.reorderTopLevelSpaceThen(sid, to, func() {
+	r.host.Reorder(sid, to, func() {
 		r.saving--
 		r.settle()
 	})
@@ -513,23 +528,23 @@ func (r *spaceRailDrag) list(cx *core.Scope) core.Node {
 }
 
 func (r *spaceRailDrag) button(cx *core.Scope, item func() state.Space, index func() int) core.Node {
-	a := r.a
+	host := r.host
 	sid := core.Untracked(cx, func() id.RoomID { return item().ID })
 	menuOpen := core.NewSignal(cx, false)
 	menu := kit.ContextMenu(cx,
 		core.Style{},
 		func(open bool, _ base.Reason) { menuOpen.Set(open) },
-		a.spaceRailButton(cx, item),
-		a.spaceMarkReadMenu(cx, sid, true),
+		host.spaceRailButton(cx, item),
+		host.MarkReadMenu(cx, sid, true),
 		kit.MenuItem(cx, lucide.Info, func() string { return locales.SpaceDetails(cx) }, func() {
-			a.openDetails(cx, sid)
+			host.OpenDetails(cx, sid)
 		}),
 		kit.MenuItem(cx, lucide.Copy, func() string { return locales.SpaceCopyID(cx) }, func() {
 			cx.SetClipboard(string(sid))
-			a.showToast(locales.SpaceCopiedID(cx))
+			host.Toast(locales.SpaceCopiedID(cx))
 		}),
 		kit.MenuItem(cx, lucide.Flag, func() string { return locales.ReportSpace(cx) }, func() {
-			a.openReportRoom(sid, true)
+			host.Report(sid)
 		}),
 		core.Show{
 			When: func() bool { return len(r.shown()) > 1 },
@@ -577,7 +592,7 @@ func (r *spaceRailDrag) button(cx *core.Scope, item func() state.Space, index fu
 					}},
 				},
 				Data:    func() any { return railSpaceData(sid) },
-				Preview: func(any) core.Node { return a.spaceRailDragPreview(item) },
+				Preview: func(any) core.Node { return host.spaceRailDragPreview(cx, item) },
 				OnStart: func(any) {
 					menuOpen.Set(false)
 					r.start(sid)
@@ -592,16 +607,16 @@ func (r *spaceRailDrag) button(cx *core.Scope, item func() state.Space, index fu
 }
 
 // spaceRailDragPreview is the space's avatar following the pointer in a drag.
-func (a *App) spaceRailDragPreview(item func() state.Space) core.Node {
+func (host Host) spaceRailDragPreview(cx *core.Scope, item func() state.Space) core.Node {
 	return core.View{
 		TestID: "space-rail-drag-preview",
 		Style: core.Style{
-			Width:        core.Pt(a.uiPt(40)),
-			Height:       core.Pt(a.uiPt(40)),
-			CornerRadius: a.uiPt(10),
+			Width:        core.Pt(kit.Pt(cx, 40)),
+			Height:       core.Pt(kit.Pt(cx, 40)),
+			CornerRadius: kit.Pt(cx, 10),
 		},
 		Children: []core.Node{core.Dynamic(func(cx *core.Scope) core.Node {
-			return a.adwAvatar(
+			return host.Avatar(
 				cx,
 				func() id.ContentURIString { return item().AvatarMXC },
 				func() string { return item().Abbr },
@@ -612,8 +627,8 @@ func (a *App) spaceRailDragPreview(item func() state.Space) core.Node {
 	}
 }
 
-func (a *App) spaceInviteRailButton(cx *core.Scope, item func() state.Invite) core.Node {
-	isSelected := func() bool { return a.selectedInvite.Get() == item().RoomID }
+func (host Host) spaceInviteRailButton(cx *core.Scope, item func() state.Invite) core.Node {
+	isSelected := func() bool { return host.SelectedInvite.Get() == item().RoomID }
 
 	return core.View{
 		Style: spaceRailItemStyle(cx),
@@ -636,7 +651,7 @@ func (a *App) spaceInviteRailButton(cx *core.Scope, item func() state.Invite) co
 			core.View{
 				LabelFunc: func() string { return locales.SpaceInviteLabel(cx, item().Name) },
 				Tooltip:   kit.Tooltip(func() string { return locales.SpaceInviteTooltip(cx, item().Name) }),
-				OnPress:   func(core.PressEvent) { a.selectInvite(item().RoomID) },
+				OnPress:   func(core.PressEvent) { host.SelectInvite(item().RoomID) },
 				StyleFunc: func() core.Style {
 					st := core.Style{
 						Width:          core.Pt(kit.Pt(cx, 40)),
@@ -652,9 +667,9 @@ func (a *App) spaceInviteRailButton(cx *core.Scope, item func() state.Invite) co
 					return st
 				},
 				Children: []core.Node{
-					a.adwAvatar(
+					host.Avatar(
 						cx,
-						func() id.ContentURIString { return a.inviteAvatarMXC(item()) },
+						func() id.ContentURIString { return host.InviteAvatar(item()) },
 						func() string { return item().Abbr },
 						func() int { return item().ColorIndex },
 						kit.Pt(cx, 40), kit.Pt(cx, 10), kit.Pt(cx, 14),
