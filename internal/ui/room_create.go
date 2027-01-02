@@ -292,7 +292,7 @@ func (a *App) presentCreateRoom(s *createRoomSession) {
 																Color:      theme.ColorTextMuted,
 															},
 														},
-														a.compactRichEditor(cx, compactRichEditorOptions{
+														a.richEditorHost().compactRichEditor(cx, compactRichEditorOptions{
 															TestID:        "room-create-topic-input",
 															Handle:        topicHandle,
 															Draft:         s.topic.Get,

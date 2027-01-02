@@ -30,7 +30,7 @@ type mathPopoverState struct {
 	Anchor  core.Bounds
 }
 
-func (a *App) richEditorBubbleMenu(
+func (host richEditorHost) richEditorBubbleMenu(
 	cx *core.Scope,
 	handle *richEditorHandle,
 	leading core.Node,
@@ -49,7 +49,7 @@ func (a *App) richEditorBubbleMenu(
 				onPress()
 			},
 			StyleFunc: func() core.Style {
-				p := a.roles()
+				p := kit.Roles(cx)
 				st := core.Style{
 					Width:          core.Pt(kit.Pt(cx, 28)),
 					Height:         core.Pt(kit.Pt(cx, 28)),
@@ -68,7 +68,7 @@ func (a *App) richEditorBubbleMenu(
 				core.Icon{
 					SVG: icon(),
 					StyleFunc: func() core.Style {
-						p := a.roles()
+						p := kit.Roles(cx)
 						color := p.TextSecondary
 						if active != nil && active() {
 							color = p.Accent
@@ -184,7 +184,7 @@ func (a *App) richEditorBubbleMenu(
 	}
 }
 
-func (a *App) composerModeToggle(
+func (host richEditorHost) composerModeToggle(
 	cx *core.Scope,
 	markdownMode func() bool,
 	setMarkdownMode func(bool),
@@ -200,7 +200,7 @@ func (a *App) composerModeToggle(
 				onPress()
 			},
 			StyleFunc: func() core.Style {
-				p := a.roles()
+				p := kit.Roles(cx)
 				st := core.Style{
 					Width:          core.Pt(kit.Pt(cx, 26)),
 					Height:         core.Pt(kit.Pt(cx, 24)),
@@ -220,7 +220,7 @@ func (a *App) composerModeToggle(
 				core.Icon{
 					SVG: icon(),
 					StyleFunc: func() core.Style {
-						p := a.roles()
+						p := kit.Roles(cx)
 						color := p.TextMuted
 						if active() {
 							color = p.Text
@@ -261,7 +261,7 @@ func (a *App) composerModeToggle(
 	}
 }
 
-func (a *App) adwRichEditorContextMenu(
+func (host richEditorHost) adwRichEditorContextMenu(
 	cx *core.Scope,
 	style core.Style,
 	openSig *core.Signal[bool],
@@ -335,7 +335,7 @@ func (a *App) adwRichEditorContextMenu(
 	return menu
 }
 
-func (a *App) richEditorLinkPopover(
+func (host richEditorHost) richEditorLinkPopover(
 	cx *core.Scope,
 	handle *richEditorHandle,
 	open *core.Signal[bool],
@@ -413,7 +413,7 @@ func (a *App) richEditorLinkPopover(
 						},
 						OnSubmit: func(string) { applyLink() },
 						StyleFunc: func() core.Style {
-							p := a.roles()
+							p := kit.Roles(cx)
 							bc := p.Border
 							if invalid.Get() {
 								bc = p.Danger
@@ -466,7 +466,7 @@ func (a *App) richEditorLinkPopover(
 	}
 }
 
-func (a *App) richEditorMathPopover(
+func (host richEditorHost) richEditorMathPopover(
 	cx *core.Scope,
 	handle *richEditorHandle,
 	stateSig *core.Signal[*mathPopoverState],
@@ -550,7 +550,7 @@ func (a *App) richEditorMathPopover(
 						OnChange:        src.Set,
 						OnSubmit:        func(string) { applyMath() },
 						StyleFunc: func() core.Style {
-							p := a.roles()
+							p := kit.Roles(cx)
 							h := kit.Pt(popCx, 32)
 							if init.Display {
 								h = kit.Pt(popCx, 68)
@@ -562,7 +562,7 @@ func (a *App) richEditorMathPopover(
 								Background:   p.Field,
 								BorderWidth:  1,
 								BorderColor:  p.Border,
-								FontFamily:   a.effectiveMonoFontFamily(),
+								FontFamily:   kit.EnvFor(cx).MonoFontFamily(),
 								FontSize:     kit.Pt(popCx, 13),
 								Color:        p.Text,
 							}
@@ -588,7 +588,7 @@ func (a *App) richEditorMathPopover(
 												SourceFunc: func() string { return strings.TrimSpace(src.Get()) },
 												Display:    init.Display,
 												Streaming:  true,
-												ErrorStyle: core.Style{FontFamily: a.effectiveMonoFontFamily()},
+												ErrorStyle: core.Style{FontFamily: kit.EnvFor(cx).MonoFontFamily()},
 											}
 										},
 										Else: func(*core.Scope) core.Node {
@@ -615,7 +615,7 @@ func (a *App) richEditorMathPopover(
 	}
 }
 
-func (a *App) richEditorEmojiPopover(
+func (host richEditorHost) richEditorEmojiPopover(
 	cx *core.Scope,
 	handle *richEditorHandle,
 	roomIDFn func() id.RoomID,
@@ -636,7 +636,7 @@ func (a *App) richEditorEmojiPopover(
 		When: open.Get,
 		Then: func(popCx *core.Scope) core.Node {
 			w := kit.EmojiPickerWidth
-			if vw := core.Points(a.logicalWidth()); vw > 0 {
+			if vw := core.Points(host.WindowWidth()); vw > 0 {
 				w = min(w, max(vw-kit.Pt(popCx, 16), kit.Pt(popCx, 240)))
 			}
 			h := kit.EmojiPickerHeight
@@ -659,13 +659,11 @@ func (a *App) richEditorEmojiPopover(
 					Shadows:      []core.BoxShadow{{Offset: core.Point{Y: kit.Pt(popCx, 6)}, Blur: kit.Pt(popCx, 18), Color: theme.ColorShadow}},
 				},
 				Children: []core.Node{
-					a.emojiPickerPanel(popCx, emojiPickerOptions{
-						RoomID:           roomID,
-						AllowCustomPacks: true,
-						AllowStickers:    false,
-						Width:            w,
-						Height:           h,
-						OnCancel:         closePopover,
+					host.EmojiPicker(popCx, richEmojiPicker{
+						RoomID:   roomID,
+						Width:    w,
+						Height:   h,
+						OnCancel: closePopover,
 						OnBackspace: func() {
 							handle.DeleteBackward()
 						},
@@ -674,7 +672,7 @@ func (a *App) richEditorEmojiPopover(
 							closePopover()
 						},
 						OnSelectCustom: func(pack state.CustomEmojiPack, em state.CustomEmoji) {
-							token := mxmodel.NewEmoteIndex(a.customEmojiPacks(roomID())).TokenFor(pack, em)
+							token := mxmodel.NewEmoteIndex(host.EmojiPacks(roomID())).TokenFor(pack, em)
 							if token == "" {
 								token = mxmodel.SanitizeEmojiShortcode(em.Shortcode)
 							}

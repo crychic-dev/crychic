@@ -415,7 +415,7 @@ func (a *App) buildRoomSettingsSections(
 						Gap:        kit.Pt(cx, 8),
 					},
 					Children: []core.Node{
-						a.compactRichEditor(cx, compactRichEditorOptions{
+						a.richEditorHost().compactRichEditor(cx, compactRichEditorOptions{
 							TestID:        "room-settings-topic-input",
 							Handle:        topicHandle,
 							RoomID:        func() id.RoomID { return d.ID },

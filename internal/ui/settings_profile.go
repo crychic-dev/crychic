@@ -364,7 +364,7 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 									Gap:        kit.Pt(cx, 8),
 								},
 								Children: []core.Node{
-									s.app.compactRichEditor(cx, compactRichEditorOptions{
+									s.app.richEditorHost().compactRichEditor(cx, compactRichEditorOptions{
 										TestID:          "settings-bio-input",
 										Handle:          bioHandle,
 										Draft:           s.bioInput.Get,

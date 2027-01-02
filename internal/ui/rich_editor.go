@@ -7,6 +7,7 @@ import (
 	"cmp"
 	"strings"
 
+	"github.com/nsgo-dev/nsgo-rich/diagram"
 	"github.com/nsgo-dev/nsgo/base"
 	"github.com/nsgo-dev/nsgo/base/richeditor"
 	"github.com/nsgo-dev/nsgo/core"
@@ -17,10 +18,62 @@ import (
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
+
+// richPill is how a mention of a user or room looks.
+type richPill struct {
+	// Known says that the room is one the account knows.
+	Known      bool
+	IsSpace    bool
+	Name, Abbr string
+	MXC        id.ContentURIString
+	ColorIndex int
+}
+
+// richEmojiPicker asks for a picker of emoji and custom emotes.
+type richEmojiPicker struct {
+	RoomID         func() id.RoomID
+	Width, Height  core.Points
+	OnCancel       func()
+	OnBackspace    func()
+	OnSelect       func(emoji string)
+	OnSelectCustom func(pack state.CustomEmojiPack, em state.CustomEmoji)
+}
+
+// richEditorHost is what the editor needs from the window.
+type richEditorHost struct {
+	// UserName and User subscribe the caller to the members of the room. User
+	// falls back to label for the name.
+	UserName func(uid id.UserID, roomID id.RoomID) string
+	User     func(uid id.UserID, roomID id.RoomID, label string) richPill
+	Room     func(target, label string) richPill
+	// EmojiPacks are the custom emotes the user can send in the room.
+	EmojiPacks  func(roomID id.RoomID) []state.CustomEmojiPack
+	EmojiPicker func(cx *core.Scope, opts richEmojiPicker) core.Node
+
+	// MarkdownMode is the mode every editor shares. When nil, each has its own.
+	MarkdownMode    func() bool
+	SetMarkdownMode func(markdown bool)
+
+	PillAvatar func(
+		cx *core.Scope,
+		mxc func() id.ContentURIString,
+		abbr func() string,
+		colorIdx func() int,
+		textScale func() float32,
+		roundedRect func() bool,
+	) core.Node
+	UnknownRoomBadge func(cx *core.Scope, textScale func() float32) core.Node
+	// Picture fills its parent with ref, or shows fallback until it loads.
+	Picture      func(cx *core.Scope, ref func() mxmedia.Ref, fallback func(*core.Scope) core.Node) core.Node
+	CodeStyle    func(scale float32, color core.Color) core.Style
+	DiagramTheme func() *diagram.Theme
+	WindowWidth  func() float32
+}
 
 // richEditorHandle exposes imperative controls over a mounted Crychic rich
 // editor without leaking ProseMirror transaction plumbing to callers.
@@ -170,7 +223,7 @@ type richEditorOptions struct {
 }
 
 // richEditorDecodeOptions resolves Matrix mentions and custom emotes for roomID.
-func (a *App) richEditorDecodeOptions(roomIDFn func() id.RoomID) mxrich.DecodeOptions {
+func (host richEditorHost) richEditorDecodeOptions(roomIDFn func() id.RoomID) mxrich.DecodeOptions {
 	return mxrich.DecodeOptions{
 		PreserveSlashCommand: true,
 		ResolveUserDisplayName: func(uid id.UserID) string {
@@ -178,14 +231,14 @@ func (a *App) richEditorDecodeOptions(roomIDFn func() id.RoomID) mxrich.DecodeOp
 			if roomIDFn != nil {
 				rid = roomIDFn()
 			}
-			return a.resolveRichUserName(uid, rid)
+			return host.UserName(uid, rid)
 		},
 		ResolveEmote: func(shortcode string) (mxrich.EmoteInfo, bool) {
 			var rid id.RoomID
 			if roomIDFn != nil {
 				rid = roomIDFn()
 			}
-			packs := a.customEmojiPacks(rid)
+			packs := host.EmojiPacks(rid)
 			if len(packs) == 0 {
 				return mxrich.EmoteInfo{}, false
 			}
@@ -207,32 +260,12 @@ func (a *App) richEditorDecodeOptions(roomIDFn func() id.RoomID) mxrich.DecodeOp
 	}
 }
 
-func (a *App) resolveRichUserName(uid id.UserID, rid id.RoomID) string {
-	if uid == "" {
-		return ""
-	}
-	a.observeAccountState()
-	return readMembers(a, func(st *state.Store) string {
-		if rid != "" {
-			for _, m := range st.Members[rid] {
-				if m.UserID == uid && m.DisplayName != "" {
-					return m.DisplayName
-				}
-			}
-		}
-		if st.Account.UserID == uid {
-			return st.Account.DisplayName
-		}
-		return ""
-	})
-}
-
 // richEditor renders Crychic's unified Matrix rich-text editor over
 // nsgo/base/richeditor with Libadwaita styling, live nsgo-rich formula and
 // Mermaid diagram NodeViews, Matrix pills, floating caret/selection BubbleMenu
 // with [Rich text | Markdown] mode toggle, link/formula popovers, and desktop
 // right-click edit menu.
-func (a *App) richEditor(cx *core.Scope, opts richEditorOptions) core.Node {
+func (host richEditorHost) richEditor(cx *core.Scope, opts richEditorOptions) core.Node {
 	handle := opts.Handle
 	if handle == nil {
 		handle = newRichEditorHandle()
@@ -250,8 +283,8 @@ func (a *App) richEditor(cx *core.Scope, opts richEditorOptions) core.Node {
 		if opts.Profile == mxrich.ProfilePlain {
 			return true
 		}
-		if a.composerMarkdownMode != nil {
-			return a.composerMarkdownMode.Get()
+		if host.MarkdownMode != nil {
+			return host.MarkdownMode()
 		}
 		return localMarkdown.Get()
 	}
@@ -259,8 +292,8 @@ func (a *App) richEditor(cx *core.Scope, opts richEditorOptions) core.Node {
 		if opts.Profile == mxrich.ProfilePlain || isMarkdown() == markdown {
 			return
 		}
-		if a.composerMarkdownMode != nil {
-			a.setComposerMarkdownMode(markdown)
+		if host.MarkdownMode != nil {
+			host.SetMarkdownMode(markdown)
 		} else {
 			localMarkdown.Set(markdown)
 		}
@@ -342,7 +375,7 @@ func (a *App) richEditor(cx *core.Scope, opts richEditorOptions) core.Node {
 		})
 	}
 
-	decodeOpts := a.richEditorDecodeOptions(opts.RoomID)
+	decodeOpts := host.richEditorDecodeOptions(opts.RoomID)
 	buildSession := func(profile mxrich.Profile) *richeditor.Session {
 		profOpts := opts
 		profOpts.Profile = profile
@@ -483,12 +516,12 @@ func (a *App) richEditor(cx *core.Scope, opts richEditorOptions) core.Node {
 		TestID:            opts.TestID,
 		PlaceholderFunc:   opts.PlaceholderFunc,
 		ReturnKeyTypeFunc: opts.ReturnKeyTypeFunc,
-		NodeViews:         a.richEditorNodeViews(cx, opts, textScale, fontSizeFn, lineHeightFn, openMathEditor),
-		DetailsMarker:     a.richEditorDetailsMarker,
-		TaskCheckbox:      a.richEditorTaskCheckbox,
-		LinkHint:          a.richEditorLinkHint,
+		NodeViews:         host.richEditorNodeViews(cx, opts, textScale, fontSizeFn, lineHeightFn, openMathEditor),
+		DetailsMarker:     host.richEditorDetailsMarker,
+		TaskCheckbox:      host.richEditorTaskCheckbox,
+		LinkHint:          func(h base.LinkHint) core.Node { return host.richEditorLinkHint(cx, h) },
 		StylesFunc: func() richeditor.Styles {
-			return a.richEditorStyles(opts, textScale(), fontSizeFn(), lineHeightFn())
+			return host.richEditorStyles(cx, opts, textScale(), fontSizeFn(), lineHeightFn())
 		},
 		StyleFunc: func() core.Style {
 			st := core.Style{
@@ -570,14 +603,14 @@ func (a *App) richEditor(cx *core.Scope, opts richEditorOptions) core.Node {
 		if b, ok := clampRef.Bounds(); ok && b.Size.Width > 0 {
 			return b.Size.Width < minWidth
 		}
-		if w := core.Points(a.logicalWidth()); w > 0 {
+		if w := core.Points(host.WindowWidth()); w > 0 {
 			return w < minWidth+kit.Pt(cx, 24)
 		}
 		return false
 	}
 	formatMenu := func(twoRows bool) core.Node {
-		leading := a.composerModeToggle(cx, isMarkdown, setMarkdownMode)
-		return a.richEditorBubbleMenu(cx, handle, leading, twoRows, openLinkEditor, func() { openMathFromSelection(handle.Session(), openMathEditor) }, openEmojiPicker)
+		leading := host.composerModeToggle(cx, isMarkdown, setMarkdownMode)
+		return host.richEditorBubbleMenu(cx, handle, leading, twoRows, openLinkEditor, func() { openMathFromSelection(handle.Session(), openMathEditor) }, openEmojiPicker)
 	}
 	var toolbar core.Node
 	if opts.Toolbar != nil {
@@ -617,7 +650,7 @@ func (a *App) richEditor(cx *core.Scope, opts richEditorOptions) core.Node {
 
 	var editorNode core.Node = view
 	if !opts.DisableContextMenu {
-		editorNode = a.adwRichEditorContextMenu(cx, opts.ContextMenuStyle, contextMenuOpen, handle, view)
+		editorNode = host.adwRichEditorContextMenu(cx, opts.ContextMenuStyle, contextMenuOpen, handle, view)
 	}
 
 	var (
@@ -670,9 +703,9 @@ func (a *App) richEditor(cx *core.Scope, opts richEditorOptions) core.Node {
 		Children: []core.Node{
 			toolbar,
 			editorNode,
-			a.richEditorLinkPopover(cx, handle, linkPopoverOpen, linkPopoverAnchor, linkPopoverHref, linkPopoverErr),
-			a.richEditorMathPopover(cx, handle, mathPopover),
-			a.richEditorEmojiPopover(cx, handle, opts.RoomID, emojiPopoverOpen, emojiPopoverAnchor),
+			host.richEditorLinkPopover(cx, handle, linkPopoverOpen, linkPopoverAnchor, linkPopoverHref, linkPopoverErr),
+			host.richEditorMathPopover(cx, handle, mathPopover),
+			host.richEditorEmojiPopover(cx, handle, opts.RoomID, emojiPopoverOpen, emojiPopoverAnchor),
 		},
 	}
 }
@@ -896,36 +929,36 @@ func openMathFromSelection(sess *richeditor.Session, open func(pos int, display 
 	open(-1, false, selected)
 }
 
-func (a *App) richEditorStyles(opts richEditorOptions, scale float32, fontSize, lineHeight core.Points) richeditor.Styles {
-	p := a.roles()
+func (host richEditorHost) richEditorStyles(cx *core.Scope, opts richEditorOptions, scale float32, fontSize, lineHeight core.Points) richeditor.Styles {
+	p := kit.Roles(cx)
 	fontFamily := ""
 	if opts.FontFamily != nil {
 		fontFamily = opts.FontFamily()
 	}
-	pad := core.Edges{Left: a.uiPt(4), Top: a.uiPt(4), Right: a.uiPt(4), Bottom: a.uiPt(4)}
+	pad := core.Edges{Left: kit.Pt(cx, 4), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 4), Bottom: kit.Pt(cx, 4)}
 	if opts.ContentPadding != nil {
 		pad = opts.ContentPadding()
 	}
-	gap := a.uiPt(4)
+	gap := kit.Pt(cx, 4)
 	if opts.ContentGap != nil {
 		gap = opts.ContentGap()
 	}
 	heading := func(level int, top core.Points) core.Style {
-		style := kit.HeadingStyle(a.uiScale(), level, scale, p.TextMuted)
-		style.Margin.Top = a.uiPt(top)
+		style := kit.HeadingStyle(kit.Scale(cx), level, scale, p.TextMuted)
+		style.Margin.Top = kit.Pt(cx, top)
 		return style
 	}
-	code := a.messageCodeStyle(scale, p.Text)
+	code := host.CodeStyle(scale, p.Text)
 	inlineCode := code
-	inlineCode.Background, inlineCode.CornerRadius = p.FillStrong, a.uiPt(4)
+	inlineCode.Background, inlineCode.CornerRadius = p.FillStrong, kit.Pt(cx, 4)
 	cellBorders := core.Style{
 		Borders:     core.Edges{Right: 1, Bottom: 1},
 		BorderColor: p.Border,
-		Padding:     core.Symmetric(a.uiPt(4), a.uiPt(8)),
-		Gap:         a.uiPt(4),
+		Padding:     core.Symmetric(kit.Pt(cx, 4), kit.Pt(cx, 8)),
+		Gap:         kit.Pt(cx, 4),
 		MinWidth:    core.Pt(0),
 	}
-	listStyle := core.Style{Padding: core.Edges{Left: a.uiPt(20)}, Gap: a.uiPt(2)}
+	listStyle := core.Style{Padding: core.Edges{Left: kit.Pt(cx, 20)}, Gap: kit.Pt(cx, 2)}
 	return richeditor.Styles{
 		Content: core.Style{
 			FontFamily: fontFamily,
@@ -943,22 +976,22 @@ func (a *App) richEditorStyles(opts richEditorOptions, scale float32, fontSize, 
 			"heading[level=5]": heading(5, 0),
 			"heading[level=6]": heading(6, 0),
 			"blockquote": {
-				Borders:      core.Edges{Left: a.uiPt(3)},
+				Borders:      core.Edges{Left: kit.Pt(cx, 3)},
 				BorderColors: core.EdgeColors{Left: p.FillStrong},
-				Padding:      core.Edges{Left: a.uiPt(10)},
-				Gap:          a.uiPt(4),
+				Padding:      core.Edges{Left: kit.Pt(cx, 10)},
+				Gap:          kit.Pt(cx, 4),
 				Color:        p.TextSecondary,
 			},
 			"codeBlock":      code,
 			"bulletList":     listStyle,
 			"orderedList":    listStyle,
 			"taskList":       listStyle,
-			"listItem":       {Gap: a.uiPt(2)},
-			"taskItem":       {Gap: a.uiPt(2)},
-			"details":        {Gap: a.uiPt(4)},
+			"listItem":       {Gap: kit.Pt(cx, 2)},
+			"taskItem":       {Gap: kit.Pt(cx, 2)},
+			"details":        {Gap: kit.Pt(cx, 4)},
 			"detailsSummary": {FontWeight: core.FontWeightMedium},
-			"detailsContent": {Padding: core.Edges{Left: a.uiPt(20)}, Gap: a.uiPt(4)},
-			"horizontalRule": {Height: core.Pt(1), Background: p.Hairline, Margin: core.Symmetric(a.uiPt(4), 0)},
+			"detailsContent": {Padding: core.Edges{Left: kit.Pt(cx, 20)}, Gap: kit.Pt(cx, 4)},
+			"horizontalRule": {Height: core.Pt(1), Background: p.Hairline, Margin: core.Symmetric(kit.Pt(cx, 4), 0)},
 			"table":          {Borders: core.Edges{Top: 1, Left: 1}, BorderColor: p.Border},
 			"tableCell":      cellBorders,
 			"tableHeader":    cellBorders.Merge(core.Style{Background: p.Fill, FontWeight: core.FontWeightSemibold}),
@@ -970,11 +1003,11 @@ func (a *App) richEditorStyles(opts richEditorOptions, scale float32, fontSize, 
 			"underline":   {TextDecoration: core.TextDecorationUnderline},
 			"code":        inlineCode,
 			"link":        {Color: p.Accent, TextDecoration: core.TextDecorationUnderline},
-			"subscript":   {FontSize: kit.TextPt(a.uiScale(), 11, scale)},
-			"superscript": {FontSize: kit.TextPt(a.uiScale(), 11, scale)},
+			"subscript":   {FontSize: kit.TextPt(kit.Scale(cx), 11, scale)},
+			"superscript": {FontSize: kit.TextPt(kit.Scale(cx), 11, scale)},
 			mxrich.MarkSpoiler: {
 				Background:          p.FillStrong,
-				CornerRadius:        a.uiPt(4),
+				CornerRadius:        kit.Pt(cx, 4),
 				Color:               p.TextSecondary,
 				TextDecoration:      core.TextDecorationUnderline,
 				TextDecorationStyle: core.DecorationDotted,
@@ -992,15 +1025,15 @@ func (a *App) richEditorStyles(opts richEditorOptions, scale float32, fontSize, 
 		GapCursor:       core.Style{Background: p.Text},
 		DropCursor:      core.Style{Background: p.Accent},
 		DragSource:      core.Style{Opacity: core.Alpha(0.4)},
-		SelectedNode:    core.Style{OutlineWidth: 2, OutlineColor: p.Accent, CornerRadius: a.uiPt(6)},
+		SelectedNode:    core.Style{OutlineWidth: 2, OutlineColor: p.Accent, CornerRadius: kit.Pt(cx, 6)},
 		SelectedCell:    core.Style{Background: p.Selection},
-		SelectionHandle: core.Style{CornerRadius: a.uiPt(5), Background: p.Accent},
+		SelectionHandle: core.Style{CornerRadius: kit.Pt(cx, 5), Background: p.Accent},
 		ListMarker:      core.Style{Color: p.TextMuted},
 		TaskCheckbox: core.Style{
-			Left:           core.Pt(-a.uiPt(20)),
-			Width:          core.Pt(a.uiPt(16)),
-			Height:         core.Pt(a.uiPt(16)),
-			CornerRadius:   a.uiPt(4),
+			Left:           core.Pt(-kit.Pt(cx, 20)),
+			Width:          core.Pt(kit.Pt(cx, 16)),
+			Height:         core.Pt(kit.Pt(cx, 16)),
+			CornerRadius:   kit.Pt(cx, 4),
 			BorderWidth:    1,
 			BorderColor:    p.Border,
 			Background:     p.Field,
@@ -1008,23 +1041,23 @@ func (a *App) richEditorStyles(opts richEditorOptions, scale float32, fontSize, 
 			JustifyContent: core.JustifyCenter,
 			Selected:       &core.Style{Background: p.Accent, BorderColor: p.Accent},
 		},
-		DetailsMarker:      core.Style{Width: core.Pt(a.uiPt(20)), Height: core.Pt(lineHeight), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
+		DetailsMarker:      core.Style{Width: core.Pt(kit.Pt(cx, 20)), Height: core.Pt(lineHeight), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 		TableResizeHandle:  core.Style{Background: p.Accent},
-		TableGrip:          core.Style{Background: p.TextMuted, CornerRadius: a.uiPt(3)},
+		TableGrip:          core.Style{Background: p.TextMuted, CornerRadius: kit.Pt(cx, 3)},
 		TableDropIndicator: core.Style{Background: p.Accent},
 		BubbleMenu: core.Style{
-			Padding:      core.All(a.uiPt(4)),
-			CornerRadius: a.uiPt(10),
+			Padding:      core.All(kit.Pt(cx, 4)),
+			CornerRadius: kit.Pt(cx, 10),
 			Background:   theme.ColorPopover,
 			BorderWidth:  1,
 			BorderColor:  theme.ColorBorder,
 			Color:        theme.ColorText,
-			Shadows:      []core.BoxShadow{{Offset: core.Point{Y: a.uiPt(6)}, Blur: a.uiPt(18), Color: theme.ColorShadow}},
+			Shadows:      []core.BoxShadow{{Offset: core.Point{Y: kit.Pt(cx, 6)}, Blur: kit.Pt(cx, 18), Color: theme.ColorShadow}},
 		},
 	}
 }
 
-func (a *App) richEditorDetailsMarker(cx *core.Scope, open func() bool) core.Node {
+func (host richEditorHost) richEditorDetailsMarker(cx *core.Scope, open func() bool) core.Node {
 	env := cx.Env()
 	return core.View{
 		StyleFunc: func() core.Style {
@@ -1055,7 +1088,7 @@ func (a *App) richEditorDetailsMarker(cx *core.Scope, open func() bool) core.Nod
 	}
 }
 
-func (a *App) richEditorTaskCheckbox(cx *core.Scope, checked func() bool) core.Node {
+func (host richEditorHost) richEditorTaskCheckbox(cx *core.Scope, checked func() bool) core.Node {
 	return core.Show{
 		When: checked,
 		Then: func(*core.Scope) core.Node {
@@ -1067,26 +1100,26 @@ func (a *App) richEditorTaskCheckbox(cx *core.Scope, checked func() bool) core.N
 	}
 }
 
-func (a *App) richEditorLinkHint(h base.LinkHint) core.Node {
+func (host richEditorHost) richEditorLinkHint(cx *core.Scope, h base.LinkHint) core.Node {
 	label := h.Head + h.Rest
 	if label == "" {
 		return nil
 	}
 	return core.View{
 		Style: core.Style{
-			Padding:      core.Symmetric(a.uiPt(4), a.uiPt(8)),
-			CornerRadius: a.uiPt(6),
+			Padding:      core.Symmetric(kit.Pt(cx, 4), kit.Pt(cx, 8)),
+			CornerRadius: kit.Pt(cx, 6),
 			Background:   theme.ColorPopover,
 			BorderWidth:  1,
 			BorderColor:  theme.ColorBorder,
-			MaxWidth:     core.Pt(a.uiPt(320)),
-			Shadows:      []core.BoxShadow{{Offset: core.Point{Y: a.uiPt(4)}, Blur: a.uiPt(12), Color: theme.ColorShadow}},
+			MaxWidth:     core.Pt(kit.Pt(cx, 320)),
+			Shadows:      []core.BoxShadow{{Offset: core.Point{Y: kit.Pt(cx, 4)}, Blur: kit.Pt(cx, 12), Color: theme.ColorShadow}},
 		},
 		Children: []core.Node{
 			core.Text{
 				Content:  label,
 				MaxLines: 1,
-				Style:    core.Style{FontSize: a.uiPt(11.5), Color: theme.ColorTextSecondary},
+				Style:    core.Style{FontSize: kit.Pt(cx, 11.5), Color: theme.ColorTextSecondary},
 			},
 		},
 	}
@@ -1105,7 +1138,7 @@ type compactRichEditorOptions struct {
 	MaxHeight       core.Points
 }
 
-func (a *App) compactRichEditor(cx *core.Scope, opts compactRichEditorOptions) core.Node {
+func (host richEditorHost) compactRichEditor(cx *core.Scope, opts compactRichEditorOptions) core.Node {
 	minH := opts.MinHeight
 	if minH == 0 {
 		minH = kit.Pt(cx, 42)
@@ -1114,7 +1147,7 @@ func (a *App) compactRichEditor(cx *core.Scope, opts compactRichEditorOptions) c
 	if maxH == 0 {
 		maxH = kit.Pt(cx, 112)
 	}
-	return a.richEditor(cx, richEditorOptions{
+	return host.richEditor(cx, richEditorOptions{
 		Profile:         mxrich.ProfileCompact,
 		TestID:          opts.TestID,
 		Handle:          opts.Handle,

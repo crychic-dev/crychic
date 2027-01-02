@@ -55,7 +55,7 @@ func newRichEditorTestApp(t *testing.T, profile mxrich.Profile, initial string, 
 		return core.View{
 			Style: core.Style{Width: core.Pt(600), Height: core.Pt(400), Padding: core.All(16)},
 			Children: []core.Node{
-				a.richEditor(cx, richEditorOptions{
+				a.richEditorHost().richEditor(cx, richEditorOptions{
 					Profile:         profile,
 					TestID:          "test-rich-editor",
 					Handle:          handle,
@@ -681,7 +681,7 @@ func TestCompactRichEditorBubbleMenuEmojiHelperExcludedFromComposer(t *testing.T
 		return core.View{
 			Style: core.Style{Width: core.Pt(560), Height: core.Pt(540), Padding: core.All(16)},
 			Children: []core.Node{
-				a.compactRichEditor(cx, compactRichEditorOptions{
+				a.richEditorHost().compactRichEditor(cx, compactRichEditorOptions{
 					TestID:        "test-compact-editor",
 					Handle:        handle,
 					Draft:         val.Get,

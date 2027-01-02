@@ -74,7 +74,7 @@ func (a *App) composerRichSuggest(
 		_ = cx.Env().Window()
 		handle.boxRef.Measure(func(_, _ core.Bounds, ok bool) {
 			if ok && shown() {
-				handle.reanchorSuggestions()
+				reanchorSuggestions(handle)
 			}
 		})
 	})
@@ -150,7 +150,7 @@ func (a *App) composerRichSuggest(
 	return plugins, core.Group{list, escape}, shown
 }
 
-func (h *richEditorHandle) reanchorSuggestions() {
+func reanchorSuggestions(h *richEditorHandle) {
 	suggest := h.suggest.Suggest
 	for _, spec := range composerRichSuggestSpecs {
 		if spec.trigger != suggest.Trigger() {

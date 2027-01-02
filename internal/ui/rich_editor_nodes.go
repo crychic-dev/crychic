@@ -22,7 +22,7 @@ import (
 	"crychic/internal/ui/kit"
 )
 
-func (a *App) richEditorNodeViews(
+func (host richEditorHost) richEditorNodeViews(
 	cx *core.Scope,
 	opts richEditorOptions,
 	textScale func() float32,
@@ -31,16 +31,16 @@ func (a *App) richEditorNodeViews(
 	openMath func(pos int, display bool, initial string),
 ) map[string]richeditor.NodeView {
 	return map[string]richeditor.NodeView{
-		mxrich.NodeMathInline:  a.richMathInlineNodeView(textScale, fontSize, openMath),
-		mxrich.NodeMathBlock:   a.richMathBlockNodeView(textScale, fontSize, openMath),
-		"codeBlock":            a.richCodeBlockNodeView(textScale),
-		mxrich.NodeMention:     a.richMentionNodeView(opts.RoomID, textScale),
-		mxrich.NodeRoomMention: a.richRoomMentionNodeView(textScale),
-		mxrich.NodeCustomEmote: a.richCustomEmoteNodeView(textScale, lineHeight),
+		mxrich.NodeMathInline:  host.richMathInlineNodeView(textScale, fontSize, openMath),
+		mxrich.NodeMathBlock:   host.richMathBlockNodeView(textScale, fontSize, openMath),
+		"codeBlock":            host.richCodeBlockNodeView(textScale),
+		mxrich.NodeMention:     host.richMentionNodeView(opts.RoomID, textScale),
+		mxrich.NodeRoomMention: host.richRoomMentionNodeView(textScale),
+		mxrich.NodeCustomEmote: host.richCustomEmoteNodeView(textScale, lineHeight),
 	}
 }
 
-func (a *App) richMathInlineNodeView(
+func (host richEditorHost) richMathInlineNodeView(
 	textScale func() float32,
 	fontSize func() core.Points,
 	openMath func(pos int, display bool, initial string),
@@ -65,7 +65,7 @@ func (a *App) richMathInlineNodeView(
 				}
 			},
 			StyleFunc: func() core.Style {
-				p := a.roles()
+				p := kit.Roles(cx)
 				st := core.Style{
 					Direction:    core.Row,
 					AlignItems:   core.AlignCenter,
@@ -90,7 +90,7 @@ func (a *App) richMathInlineNodeView(
 						return formula.View{
 							SourceFunc: texFn,
 							Display:    false,
-							ErrorStyle: core.Style{FontFamily: a.effectiveMonoFontFamily()},
+							ErrorStyle: core.Style{FontFamily: kit.EnvFor(cx).MonoFontFamily()},
 							TestID:     "formula",
 						}
 					},
@@ -104,13 +104,13 @@ func (a *App) richMathInlineNodeView(
 							},
 							MaxLines: 1,
 							StyleFunc: func() core.Style {
-								p := a.roles()
+								p := kit.Roles(cx)
 								color := p.Danger
 								if texFn() == "" {
 									color = p.TextMuted
 								}
 								return core.Style{
-									FontFamily: a.effectiveMonoFontFamily(),
+									FontFamily: kit.EnvFor(cx).MonoFontFamily(),
 									FontSize:   kit.ScalePt(kit.Pt(cx, 12.5), textScale()),
 									Color:      color,
 								}
@@ -123,7 +123,7 @@ func (a *App) richMathInlineNodeView(
 	}
 }
 
-func (a *App) richMathBlockNodeView(
+func (host richEditorHost) richMathBlockNodeView(
 	textScale func() float32,
 	fontSize func() core.Points,
 	openMath func(pos int, display bool, initial string),
@@ -148,7 +148,7 @@ func (a *App) richMathBlockNodeView(
 				}
 			},
 			StyleFunc: func() core.Style {
-				p := a.roles()
+				p := kit.Roles(cx)
 				st := core.Style{
 					Direction:    core.Column,
 					AlignItems:   core.AlignStart,
@@ -174,7 +174,7 @@ func (a *App) richMathBlockNodeView(
 						return formula.View{
 							SourceFunc: texFn,
 							Display:    true,
-							ErrorStyle: core.Style{FontFamily: a.effectiveMonoFontFamily()},
+							ErrorStyle: core.Style{FontFamily: kit.EnvFor(cx).MonoFontFamily()},
 							TestID:     "formula",
 						}
 					},
@@ -187,13 +187,13 @@ func (a *App) richMathBlockNodeView(
 								return locales.InputMenuMathPlaceholder(cx)
 							},
 							StyleFunc: func() core.Style {
-								p := a.roles()
+								p := kit.Roles(cx)
 								color := p.Danger
 								if texFn() == "" {
 									color = p.TextMuted
 								}
 								return core.Style{
-									FontFamily: a.effectiveMonoFontFamily(),
+									FontFamily: kit.EnvFor(cx).MonoFontFamily(),
 									FontSize:   kit.ScalePt(kit.Pt(cx, 12.5), textScale()),
 									Color:      color,
 								}
@@ -206,7 +206,7 @@ func (a *App) richMathBlockNodeView(
 	}
 }
 
-func (a *App) richCodeBlockNodeView(textScale func() float32) richeditor.NodeView {
+func (host richEditorHost) richCodeBlockNodeView(textScale func() float32) richeditor.NodeView {
 	return func(cx *core.Scope, props richeditor.NodeProps) core.Node {
 		langFn := func() string {
 			if n := props.Node(); n != nil {
@@ -249,9 +249,9 @@ func (a *App) richCodeBlockNodeView(textScale func() float32) richeditor.NodeVie
 							MaxLines:    1,
 							StyleFunc: func() core.Style {
 								return core.Style{
-									FontFamily: a.effectiveMonoFontFamily(),
+									FontFamily: kit.EnvFor(cx).MonoFontFamily(),
 									FontSize:   kit.ScalePt(kit.Pt(cx, 11), textScale()),
-									Color:      a.roles().TextMuted,
+									Color:      kit.Roles(cx).TextMuted,
 								}
 							},
 						}
@@ -264,7 +264,7 @@ func (a *App) richCodeBlockNodeView(textScale func() float32) richeditor.NodeVie
 						return core.View{
 							PointerEvents: core.PointerEventsNone,
 							StyleFunc: func() core.Style {
-								p := a.roles()
+								p := kit.Roles(cx)
 								return core.Style{
 									Borders:      core.Edges{Top: 1},
 									BorderColors: core.EdgeColors{Top: p.Hairline},
@@ -276,10 +276,10 @@ func (a *App) richCodeBlockNodeView(textScale func() float32) richeditor.NodeVie
 								diagram.View{
 									SourceFunc: codeFn,
 									FontSize:   kit.ScalePt(kit.Pt(cx, 12.5), textScale()),
-									ThemeFunc:  a.diagramTheme,
+									ThemeFunc:  host.DiagramTheme,
 									NoLinks:    true,
 									NoImages:   true,
-									ErrorStyle: core.Style{FontFamily: a.effectiveMonoFontFamily()},
+									ErrorStyle: core.Style{FontFamily: kit.EnvFor(cx).MonoFontFamily()},
 									TestID:     "diagram",
 								},
 							},
@@ -291,7 +291,7 @@ func (a *App) richCodeBlockNodeView(textScale func() float32) richeditor.NodeVie
 	}
 }
 
-func (a *App) richMentionNodeView(roomIDFn func() id.RoomID, textScale func() float32) richeditor.NodeView {
+func (host richEditorHost) richMentionNodeView(roomIDFn func() id.RoomID, textScale func() float32) richeditor.NodeView {
 	return func(cx *core.Scope, props richeditor.NodeProps) core.Node {
 		resolve := func() (uid id.UserID, name, abbr string, mxc id.ContentURIString, colorIdx int) {
 			n := props.Node()
@@ -309,28 +309,8 @@ func (a *App) richMentionNodeView(roomIDFn func() id.RoomID, textScale func() fl
 				rid = roomIDFn()
 			}
 			if uid != "" {
-				a.observeAccountState()
-				withMembersStore(a, func(st *state.Store) {
-					if rid != "" {
-						for _, m := range st.Members[rid] {
-							if m.UserID == uid {
-								if m.DisplayName != "" {
-									name = m.DisplayName
-								}
-								mxc = m.AvatarMXC
-								colorIdx = m.ColorIndex
-								abbr = m.Abbr
-								return
-							}
-						}
-					}
-					if st.Account.UserID == uid {
-						if name == "" && st.Account.DisplayName != "" {
-							name = st.Account.DisplayName
-						}
-						mxc = st.Account.AvatarMXC
-					}
-				})
+				user := host.User(uid, rid, name)
+				name, abbr, mxc, colorIdx = user.Name, user.Abbr, user.MXC, user.ColorIndex
 			}
 			if name == "" {
 				name = rawID
@@ -349,7 +329,7 @@ func (a *App) richMentionNodeView(roomIDFn func() id.RoomID, textScale func() fl
 		return core.View{
 			TestID: "rich-editor-mention",
 			StyleFunc: func() core.Style {
-				p := a.roles()
+				p := kit.Roles(cx)
 				st := core.Style{
 					Direction:    core.Row,
 					AlignItems:   core.AlignCenter,
@@ -375,7 +355,7 @@ func (a *App) richMentionNodeView(roomIDFn func() id.RoomID, textScale func() fl
 				core.Show{
 					When: func() bool { return !isRoom() },
 					Then: func(avCx *core.Scope) core.Node {
-						return a.adwPillAvatar(
+						return host.PillAvatar(
 							avCx,
 							func() id.ContentURIString { _, _, _, mxc, _ := resolve(); return mxc },
 							func() string { _, _, abbr, _, _ := resolve(); return abbr },
@@ -392,7 +372,7 @@ func (a *App) richMentionNodeView(roomIDFn func() id.RoomID, textScale func() fl
 					},
 					MaxLines: 1,
 					StyleFunc: func() core.Style {
-						p := a.roles()
+						p := kit.Roles(cx)
 						color := p.Text
 						if isRoom() {
 							color = p.Accent
@@ -413,19 +393,19 @@ func (a *App) richMentionNodeView(roomIDFn func() id.RoomID, textScale func() fl
 	}
 }
 
-func (a *App) richRoomMentionNodeView(textScale func() float32) richeditor.NodeView {
+func (host richEditorHost) richRoomMentionNodeView(textScale func() float32) richeditor.NodeView {
 	return func(cx *core.Scope, props richeditor.NodeProps) core.Node {
-		resolve := func() resolvedRoomPill {
+		resolve := func() richPill {
 			n := props.Node()
 			if n == nil {
-				return resolvedRoomPill{}
+				return richPill{}
 			}
-			return a.resolveRoomTarget(n.AttrStr("target"), n.AttrStr("label"))
+			return host.Room(n.AttrStr("target"), n.AttrStr("label"))
 		}
 		return core.View{
 			TestID: "rich-editor-room-mention",
 			StyleFunc: func() core.Style {
-				p := a.roles()
+				p := kit.Roles(cx)
 				r := resolve()
 				st := core.Style{
 					Direction:    core.Row,
@@ -434,7 +414,7 @@ func (a *App) richRoomMentionNodeView(textScale func() float32) richeditor.NodeV
 					Height:       core.Pt(kit.EntityPillHeight(cx, textScale)),
 					MaxWidth:     core.Pt(kit.Pt(cx, kit.EntityPillMaxWidth)),
 					Padding:      core.Edges{Right: kit.Pt(cx, 7)},
-					CornerRadius: kit.EntityPillCornerRadius(cx, textScale, r.known && r.isSpace),
+					CornerRadius: kit.EntityPillCornerRadius(cx, textScale, r.Known && r.IsSpace),
 					Overflow:     core.Hidden,
 					Background:   p.Fill,
 				}
@@ -447,23 +427,23 @@ func (a *App) richRoomMentionNodeView(textScale func() float32) richeditor.NodeV
 			},
 			Children: []core.Node{
 				core.Show{
-					When: func() bool { return resolve().known },
+					When: func() bool { return resolve().Known },
 					Then: func(avCx *core.Scope) core.Node {
-						return a.adwPillAvatar(
+						return host.PillAvatar(
 							avCx,
-							func() id.ContentURIString { return resolve().mxc },
-							func() string { return resolve().abbr },
-							func() int { return resolve().colorIdx },
+							func() id.ContentURIString { return resolve().MXC },
+							func() string { return resolve().Abbr },
+							func() int { return resolve().ColorIndex },
 							textScale,
-							func() bool { return resolve().isSpace },
+							func() bool { return resolve().IsSpace },
 						)
 					},
 					Else: func(avCx *core.Scope) core.Node {
-						return a.adwUnknownRoomPillBadge(avCx, textScale)
+						return host.UnknownRoomBadge(avCx, textScale)
 					},
 				},
 				core.Text{
-					ContentFunc: func() string { return resolve().name },
+					ContentFunc: func() string { return resolve().Name },
 					MaxLines:    1,
 					StyleFunc: func() core.Style {
 						return core.Style{
@@ -473,7 +453,7 @@ func (a *App) richRoomMentionNodeView(textScale func() float32) richeditor.NodeV
 							FontSize:   kit.ScalePt(kit.Pt(cx, 13), textScale()),
 							LineHeight: kit.EntityPillHeight(cx, textScale),
 							FontWeight: core.FontWeightSemibold,
-							Color:      a.roles().Text,
+							Color:      kit.Roles(cx).Text,
 						}
 					},
 				},
@@ -482,7 +462,7 @@ func (a *App) richRoomMentionNodeView(textScale func() float32) richeditor.NodeV
 	}
 }
 
-func (a *App) richCustomEmoteNodeView(textScale func() float32, lineHeight func() core.Points) richeditor.NodeView {
+func (host richEditorHost) richCustomEmoteNodeView(textScale func() float32, lineHeight func() core.Points) richeditor.NodeView {
 	return func(cx *core.Scope, props richeditor.NodeProps) core.Node {
 		srcFn := func() id.ContentURIString {
 			n := props.Node()
@@ -509,13 +489,13 @@ func (a *App) richCustomEmoteNodeView(textScale func() float32, lineHeight func(
 			}
 			return ":" + sc + ":"
 		}
-		picture := a.trackMedia(cx, func() mxmedia.Ref {
+		picture := func() mxmedia.Ref {
 			mxc := srcFn()
 			if mxc == "" {
 				return mxmedia.Ref{}
 			}
 			return mxmedia.Ref{MXC: mxc, Use: mxmedia.Emoji, Size: kit.EmoteThumbEdge}
-		}, nil)
+		}
 		fallback := func(*core.Scope) core.Node {
 			return core.Text{
 				ContentFunc: shortcodeFn,
@@ -523,7 +503,7 @@ func (a *App) richCustomEmoteNodeView(textScale func() float32, lineHeight func(
 				StyleFunc: func() core.Style {
 					return core.Style{
 						FontSize: kit.ScalePt(kit.Pt(cx, 12), textScale()),
-						Color:    a.roles().TextSecondary,
+						Color:    kit.Roles(cx).TextSecondary,
 					}
 				},
 			}
@@ -532,7 +512,7 @@ func (a *App) richCustomEmoteNodeView(textScale func() float32, lineHeight func(
 			TestID:  "rich-editor-emote",
 			Tooltip: kit.Tooltip(shortcodeFn),
 			StyleFunc: func() core.Style {
-				p := a.roles()
+				p := kit.Roles(cx)
 				edge := lineHeight()
 				if edge <= 0 {
 					edge = kit.ScalePt(kit.Pt(cx, 20), textScale())
@@ -551,12 +531,7 @@ func (a *App) richCustomEmoteNodeView(textScale func() float32, lineHeight func(
 				return st
 			},
 			Children: []core.Node{
-				picture.View(mediaViewSpec{
-					Fit:         core.Contain,
-					Style:       kit.FillBox,
-					Failed:      fallback,
-					Placeholder: fallback,
-				}),
+				host.Picture(cx, picture, fallback),
 			},
 		}
 	}

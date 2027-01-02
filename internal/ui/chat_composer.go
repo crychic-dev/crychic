@@ -629,7 +629,7 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, layout composerLay
 						Else: func(*core.Scope) core.Node {
 							return a.composerBar(cs, composerHandle, composing, contentAtBase, barStacked,
 								a.composerAttachButton(cx, cs),
-								a.richEditor(cx, richEditorOptions{
+								a.richEditorHost().richEditor(cx, richEditorOptions{
 									Profile:              mxrich.ProfileMessage,
 									TestID:               composerEditorTestID(cs),
 									Handle:               composerHandle,
