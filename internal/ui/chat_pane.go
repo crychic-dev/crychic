@@ -304,7 +304,8 @@ func (a *App) refreshPanes(accountID string) {
 func (p *ChatPane) chatAnchor(room id.RoomID) paneAnchor { return p.anchors[room] }
 func (p *ChatPane) chatSetAnchor(room id.RoomID, next paneAnchor, immediate bool) bool {
 	if p.paneID == mxmodel.MainPaneID {
-		return p.chatLocalMatrix().SetScrollAnchor(room, p.paneID, next.event, next.offset, immediate)
+		svc := p.chatLocalMatrix()
+		return svc != nil && svc.SetScrollAnchor(room, p.paneID, next.event, next.offset, immediate)
 	}
 	if next == p.anchors[room] {
 		return false
