@@ -242,7 +242,7 @@ func TestChatJumpSlideFocusedContextLoad(t *testing.T) {
 
 	var app *nsgotest.App
 	a, app, st, rid, _ = newJumpBackTestApp(t, 80, 600, 600, nil)
-	a.chatView.openTimelineFn = openFocusedFn(st, focusFn)
+	serviceFor(a).OpenTimelineFn = openFocusedFn(st, focusFn)
 	beforeSeq := a.chatView.jumpSlide.seq
 
 	a.chatView.JumpToMessage(rid, "$pinned-old")

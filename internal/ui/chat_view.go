@@ -169,10 +169,6 @@ type chatView struct {
 	// before the room switch or by the switch itself. UI thread only.
 	entry   *chatEntryOpen
 	entryOp *kit.ScopedOp
-
-	// openTimelineFn and warmRoomFn replace the service in tests.
-	openTimelineFn func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult
-	warmRoomFn     func(ctx context.Context, roomID id.RoomID)
 }
 
 type chatRoomSession struct {

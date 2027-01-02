@@ -7,6 +7,7 @@ import (
 	"context"
 	"crychic/internal/backend"
 	"crychic/internal/connstate"
+	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
@@ -122,6 +123,8 @@ type serviceFake struct {
 	GetRoomModerationCapsFn        func(ctx context.Context, roomID id.RoomID) mxmodel.RoomModerationCaps
 	RevokeThirdPartyInviteFn       func(ctx context.Context, roomID id.RoomID, token string) error
 	SetRoomMarkedUnreadFn          func(ctx context.Context, roomID id.RoomID, unread bool) error
+	OpenTimelineFn                 func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult
+	WarmRoomBackgroundFn           func(ctx context.Context, roomID id.RoomID)
 	RerequestSessionFn             func(ctx context.Context, roomID id.RoomID, sessionID id.SessionID, sender id.UserID) error
 	StartSelfVerificationFn        func(ctx context.Context) error
 	RTCSupportFn                   func() mxmodel.RTCSupport
@@ -165,7 +168,7 @@ func serviceFor(a *App) *serviceFake {
 	}
 	base := a.matrix
 	if base == nil {
-		base = offlineService{}
+		base = offlineService{matrix.NewLocalService(a.store).Backend()}
 	}
 	f := newServiceFake(base)
 	a.matrix = f
@@ -671,6 +674,13 @@ func (x *serviceFake) MoveSpaceChild(ctx context.Context, spaceID id.RoomID, chi
 	return x.Service.MoveSpaceChild(ctx, spaceID, childID, delta)
 }
 
+func (x *serviceFake) OpenTimeline(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
+	if x.OpenTimelineFn != nil {
+		return x.OpenTimelineFn(ctx, req)
+	}
+	return x.Service.OpenTimeline(ctx, req)
+}
+
 func (x *serviceFake) PeekURLPreview(rawURL string) *state.LinkPreview {
 	if x.URLPreviewAPI != nil {
 		return x.URLPreviewAPI.PeekURLPreview(rawURL)
@@ -1167,6 +1177,14 @@ func (x *serviceFake) Verify(ctx context.Context, recoveryKey string) error {
 		return x.LoginAPI.Verify(ctx, recoveryKey)
 	}
 	return x.Service.Verify(ctx, recoveryKey)
+}
+
+func (x *serviceFake) WarmRoomBackground(ctx context.Context, roomID id.RoomID) {
+	if x.WarmRoomBackgroundFn != nil {
+		x.WarmRoomBackgroundFn(ctx, roomID)
+		return
+	}
+	x.Service.WarmRoomBackground(ctx, roomID)
 }
 
 func (x *trustFake) CanChangeRecoveryKey() bool {

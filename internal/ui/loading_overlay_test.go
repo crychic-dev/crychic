@@ -17,7 +17,7 @@ import (
 
 func startPendingJump(t *testing.T, a *App) {
 	t.Helper()
-	a.chatView.openTimelineFn = openFocusedFn(a.store, func(ctx context.Context, _ id.RoomID, _ id.EventID) (id.EventID, error) {
+	serviceFor(a).OpenTimelineFn = openFocusedFn(a.store, func(ctx context.Context, _ id.RoomID, _ id.EventID) (id.EventID, error) {
 		select {
 		case <-ctx.Done():
 		case <-t.Context().Done():
@@ -35,7 +35,7 @@ func TestFloatingJumpLoadingOverlayCancelAndBackdrop(t *testing.T) {
 	a, app, _, rid, _ := newJumpBackTestApp(t, 80, 600, 600, nil)
 
 	cancelled := make(chan struct{}, 2)
-	a.chatView.openTimelineFn = openFocusedFn(a.store, func(ctx context.Context, _ id.RoomID, target id.EventID) (id.EventID, error) {
+	serviceFor(a).OpenTimelineFn = openFocusedFn(a.store, func(ctx context.Context, _ id.RoomID, target id.EventID) (id.EventID, error) {
 		<-ctx.Done()
 		cancelled <- struct{}{}
 		return "", ctx.Err()
@@ -169,7 +169,7 @@ func blockTimelineOpen(t *testing.T, a *App, st *state.Store, rid id.RoomID) cha
 	t.Helper()
 	release := make(chan struct{})
 	st.WithLock(func(s *state.Store) { s.Rooms[rid].LoadingOlder = true })
-	a.chatView.openTimelineFn = func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
+	serviceFor(a).OpenTimelineFn = func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
 		select {
 		case <-release:
 		case <-ctx.Done():

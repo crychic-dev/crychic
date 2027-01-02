@@ -23,12 +23,13 @@ import (
 	"maunium.net/go/mautrix/id"
 )
 
-// offlineService is the service under a serviceFake when the test has no other:
-// it knows nothing, every request fails with mxerr.ErrClientUnavailable, and
-// sending, pinning and media are not blocked. Loading older messages finds none, as a failure would
-// be tried again.
+// offlineService is the service under a serviceFake when the test has no other.
+// It keeps read positions and timelines in the store, as a service without an
+// account does. Every request fails with mxerr.ErrClientUnavailable, and neither
+// sending, pinning nor media is blocked. Loading older messages finds none, as a
+// failure would be tried again.
 type (
-	offlineService    struct{}
+	offlineService    struct{ local backend.Service }
 	offlineCalls      struct{ backend.Calls }
 	offlineConnection struct{}
 	offlineIdentity   struct{}
@@ -61,8 +62,8 @@ func (offlineService) AddSpaceChild(context.Context, id.RoomID, id.RoomID, bool)
 func (offlineService) AdminWhois(context.Context, id.UserID) ([]mxmodel.WhoisSession, bool, error) {
 	return nil, false, mxerr.ErrClientUnavailable
 }
-func (offlineService) AdvanceReadPosition(context.Context, id.RoomID, string, *state.Message, bool) bool {
-	return false
+func (s offlineService) AdvanceReadPosition(ctx context.Context, roomID id.RoomID, paneID string, msg *state.Message, atBottom bool) bool {
+	return s.local.AdvanceReadPosition(ctx, roomID, paneID, msg, atBottom)
 }
 func (offlineService) ApplyNetworkProxy() {}
 func (offlineService) BanUserWithOptions(context.Context, id.RoomID, id.UserID, string, bool) error {
@@ -104,11 +105,13 @@ func (offlineService) ClearAllHistory(context.Context) (int64, error) {
 func (offlineService) ClearCachedMediaKind(context.Context, mxmodel.CachedMediaKind) (int64, error) {
 	return 0, mxerr.ErrClientUnavailable
 }
-func (offlineService) ClearFocusedTimeline(id.RoomID, string) bool { return false }
-func (offlineService) ClearMediaCache(context.Context) error       { return mxerr.ErrClientUnavailable }
-func (offlineService) ClearMediaMemoryCache()                      {}
-func (offlineService) ClearOwnAvatar(context.Context) error        { return mxerr.ErrClientUnavailable }
-func (offlineService) ClearOwnBanner(context.Context) error        { return mxerr.ErrClientUnavailable }
+func (s offlineService) ClearFocusedTimeline(roomID id.RoomID, paneID string) bool {
+	return s.local.ClearFocusedTimeline(roomID, paneID)
+}
+func (offlineService) ClearMediaCache(context.Context) error { return mxerr.ErrClientUnavailable }
+func (offlineService) ClearMediaMemoryCache()                {}
+func (offlineService) ClearOwnAvatar(context.Context) error  { return mxerr.ErrClientUnavailable }
+func (offlineService) ClearOwnBanner(context.Context) error  { return mxerr.ErrClientUnavailable }
 func (offlineService) ClearOwnRoomAvatar(context.Context, id.RoomID) error {
 	return mxerr.ErrClientUnavailable
 }
@@ -179,7 +182,9 @@ func (offlineService) FetchRemoteServerInfo(context.Context, string) (r0 mxmodel
 func (offlineService) FetchServerInfo(context.Context) (r0 mxmodel.ServerInfo, r1 error) {
 	return r0, mxerr.ErrClientUnavailable
 }
-func (offlineService) FlushReadPositions()                         {}
+func (s offlineService) FlushReadPositions() {
+	s.local.FlushReadPositions()
+}
 func (offlineService) FlushRecentEmoji(context.Context) error      { return mxerr.ErrClientUnavailable }
 func (offlineService) ForgetRoom(context.Context, id.RoomID) error { return mxerr.ErrClientUnavailable }
 func (offlineService) ForwardMessages(context.Context, id.RoomID, id.RoomID, []id.EventID) error {
@@ -363,8 +368,8 @@ func (offlineService) OpenOrCreateDM(context.Context, id.UserID) (id.RoomID, err
 func (offlineService) OpenThread(context.Context, id.RoomID, string, id.EventID) error {
 	return mxerr.ErrClientUnavailable
 }
-func (offlineService) OpenTimeline(context.Context, mxmodel.TimelineOpenRequest) (r0 mxmodel.TimelineOpenResult) {
-	return r0
+func (offlineService) OpenTimeline(_ context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
+	return mxmodel.TimelineOpenResult{RoomID: req.RoomID, Branch: mxmodel.TimelineLandBottom}
 }
 func (offlineService) PaginateFocusedNewer(context.Context, id.RoomID, string) error    { return nil }
 func (offlineService) PaginateFocusedOlder(context.Context, id.RoomID, string) error    { return nil }
@@ -385,8 +390,8 @@ func (offlineService) PreviewRoomEventContext(context.Context, id.RoomID, id.Eve
 func (offlineService) PreviewRoomHistory(context.Context, id.RoomID, string) (*mxmodel.HistoryPreview, error) {
 	return nil, mxerr.ErrClientUnavailable
 }
-func (offlineService) PromoteFocusedToLive(id.RoomID, string, id.EventID) (bool, bool) {
-	return false, false
+func (s offlineService) PromoteFocusedToLive(roomID id.RoomID, paneID string, topID id.EventID) (switched bool, caughtUp bool) {
+	return s.local.PromoteFocusedToLive(roomID, paneID, topID)
 }
 func (offlineService) RecordEmojiUse(...string) {}
 func (offlineService) RedactMessage(context.Context, id.RoomID, id.EventID, string) error {
@@ -618,8 +623,8 @@ func (offlineService) SetRoomTopic(context.Context, id.RoomID, mxrich.Draft) err
 	return mxerr.ErrClientUnavailable
 }
 func (offlineService) SetRoomView(mxmodel.RoomView) {}
-func (offlineService) SetScrollAnchor(id.RoomID, string, id.EventID, float32, bool) bool {
-	return false
+func (s offlineService) SetScrollAnchor(roomID id.RoomID, paneID string, anchorID id.EventID, offset float32, immediate bool) bool {
+	return s.local.SetScrollAnchor(roomID, paneID, anchorID, offset, immediate)
 }
 func (offlineService) ShouldShowInviteAvatars() bool              { return true }
 func (offlineService) ShouldShowMedia(id.RoomID, id.EventID) bool { return true }

@@ -28,13 +28,10 @@ type chatEntryOpen struct {
 }
 
 func (v *chatView) canOpenTimeline() bool {
-	return v.openTimelineFn != nil || (v.host != nil && v.host.chatMatrix() != nil)
+	return v.host != nil && v.host.chatMatrix() != nil
 }
 
 func (v *chatView) openTimeline(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
-	if v.openTimelineFn != nil {
-		return v.openTimelineFn(ctx, req)
-	}
 	return v.host.chatMatrix().OpenTimeline(ctx, req)
 }
 
@@ -528,13 +525,9 @@ func (v *chatView) warmRoom() {
 	if started || v.host.previewFor(rid) != nil {
 		return
 	}
-	fn := v.warmRoomFn
-	if fn == nil {
-		svc := v.host.chatMatrix()
-		if svc == nil {
-			return
-		}
-		fn = svc.WarmRoomBackground
+	svc := v.host.chatMatrix()
+	if svc == nil {
+		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	v.mu.Lock()
@@ -545,7 +538,7 @@ func (v *chatView) warmRoom() {
 	}
 	v.warmCancel = cancel
 	v.mu.Unlock()
-	go fn(ctx, rid)
+	go svc.WarmRoomBackground(ctx, rid)
 }
 
 func (v *chatView) messages(cx *core.Scope) locales.Messages {

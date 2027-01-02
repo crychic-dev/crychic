@@ -170,7 +170,7 @@ func TestCreateSubspace(t *testing.T) {
 	syncCreatedChild(app, store, &state.Room{ID: "!sub:example.org", Name: "Design", IsSpace: true})
 	driver.Settle()
 	driver.Press("id:create-room-submit")
-	driver.Settle()
+	waitUntil(t, driver, "subspace details", func() bool { return app.detailsRoom.Get() != "" })
 	if app.selectedSpace.Get() != testSpaceID || app.detailsRoom.Get() != "!sub:example.org" {
 		t.Fatalf("space=%q details=%q", app.selectedSpace.Get(), app.detailsRoom.Get())
 	}

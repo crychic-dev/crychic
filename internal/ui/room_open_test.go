@@ -61,7 +61,7 @@ func newRoomOpenTestAppWith(t *testing.T, opts ...nsgotest.Option) (*App, *state
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetInitialRoom(openTestOpen)
 	loads := make(chan id.RoomID, 8)
-	a.chatView.openTimelineFn = func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
+	serviceFor(a).OpenTimelineFn = func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
 		loads <- req.RoomID
 		return awaitHydrated(ctx, st, req)
 	}
@@ -272,10 +272,12 @@ func TestOpenColdRoomOfLeftAccountNeverOpens(t *testing.T) {
 	t.Parallel()
 	const alpha, beta = id.RoomID("!alpha:example.org"), id.RoomID("!beta:example.org")
 	a, _, alice, bob, drv := newMultiAccountTestApp(t)
-	a.chatView.openTimelineFn = func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
+	hang := func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
 		<-ctx.Done()
 		return mxmodel.TimelineOpenResult{RoomID: req.RoomID, Err: ctx.Err()}
 	}
+	serviceFor(a).OpenTimelineFn = hang
+	sessionServiceFor(bob).OpenTimelineFn = hang
 	// Opened from the root, as a notification does, so the timeout outlives
 	// Alice's room list.
 	drv.Post(func() { a.openRoom(alpha) })

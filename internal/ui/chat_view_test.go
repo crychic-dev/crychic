@@ -214,7 +214,7 @@ func TestChatViewFocusedReadOnlyAdvancesToReportedRows(t *testing.T) {
 		})
 	})
 	// OpenTimeline lands the entry in the window around the read marker.
-	a.chatView.openTimelineFn = openMarkerFn(st, func(context.Context, id.RoomID, id.EventID) (id.EventID, bool) { return "$f9", true })
+	serviceFor(a).OpenTimelineFn = openMarkerFn(st, func(context.Context, id.RoomID, id.EventID) (id.EventID, bool) { return "$f9", true })
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
 	cv := a.chatView
 	waitRestored(t, app, cv)
@@ -273,7 +273,7 @@ func TestChatViewAsyncAnchorRestoreWithCollapsedStatusGroupStaysAligned(t *testi
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
 	cv := newChatView(a)
-	cv.openTimelineFn = openMarkerFn(st, func(_ context.Context, roomID id.RoomID, target id.EventID) (id.EventID, bool) {
+	serviceFor(a).OpenTimelineFn = openMarkerFn(st, func(_ context.Context, roomID id.RoomID, target id.EventID) (id.EventID, bool) {
 		if target != "$target" {
 			return "", false
 		}
@@ -448,7 +448,7 @@ func TestChatViewLegacySyntheticAnchorNormalizesAndReadWatermarkUsesRealEventID(
 	a.SetInitialRoom(rid)
 	cv := newChatView(a)
 	var requestedTarget id.EventID
-	cv.openTimelineFn = openMarkerFn(st, func(_ context.Context, roomID id.RoomID, target id.EventID) (id.EventID, bool) {
+	serviceFor(a).OpenTimelineFn = openMarkerFn(st, func(_ context.Context, roomID id.RoomID, target id.EventID) (id.EventID, bool) {
 		requestedTarget = target
 		st.WithLock(func(s *state.Store) {
 			older := []*state.Message{
@@ -554,7 +554,7 @@ func TestChatViewEndToEndAsyncAnchorWithCollapsedStatusGroupAvatarAlignment(t *t
 
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
-	a.chatView.openTimelineFn = openMarkerFn(st, func(_ context.Context, roomID id.RoomID, target id.EventID) (id.EventID, bool) {
+	serviceFor(a).OpenTimelineFn = openMarkerFn(st, func(_ context.Context, roomID id.RoomID, target id.EventID) (id.EventID, bool) {
 		if target != "$aleksana0" {
 			return "", false
 		}
@@ -930,7 +930,7 @@ func TestChatViewOutOfWindowAnchorUsesContextFocusAndHidesScrollbar(t *testing.T
 	a.SetInitialRoom(rid)
 	release := make(chan struct{})
 	var requested id.EventID
-	a.chatView.openTimelineFn = openMarkerFn(st, func(_ context.Context, roomID id.RoomID, target id.EventID) (id.EventID, bool) {
+	serviceFor(a).OpenTimelineFn = openMarkerFn(st, func(_ context.Context, roomID id.RoomID, target id.EventID) (id.EventID, bool) {
 		requested = target
 		<-release
 		var msgs []*state.Message
