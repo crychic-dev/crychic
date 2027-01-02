@@ -104,7 +104,7 @@ func TestRTCTransportsAndToken(t *testing.T) {
 	}
 
 	s = newTransportTestCalls(t, srv.URL, &mautrix.RespVersions{Versions: []mautrix.SpecVersion{mautrix.SpecV119}})
-	if _, err := s.RTCTransports(t.Context()); !errors.Is(err, ErrRTCUnsupported) {
+	if _, err := s.RTCTransports(t.Context()); !errors.Is(err, mxmodel.ErrRTCUnsupported) {
 		t.Fatalf("no MatrixRTC: %v", err)
 	}
 }

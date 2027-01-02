@@ -37,32 +37,6 @@ const (
 	callMemberIDLength      = 20
 )
 
-var (
-	// ErrCallsNotEnabled means the room has no open call slot and this user may not open one.
-	ErrCallsNotEnabled = errors.New("calls are not turned on in this room")
-	// ErrAlreadyInCall means this account is already in a call.
-	ErrAlreadyInCall = errors.New("already in a call")
-	// ErrDirectCallsDisabled means no call server is available and peer-to-peer calls are disallowed for this room.
-	ErrDirectCallsDisabled = errors.New("direct calls are disabled for this room")
-	// ErrDirectCallRelayUnavailable means relay-only direct calls are enabled, but the homeserver returned no TURN servers.
-	ErrDirectCallRelayUnavailable = errors.New("homeserver offers no relay server for direct calls")
-)
-
-// RTCUnavailableError says which homeserver features calls are missing.
-type RTCUnavailableError struct{ Missing []mxmodel.RTCFeature }
-
-func (e *RTCUnavailableError) Error() string {
-	return fmt.Sprintf("this homeserver does not support calls (missing %v)", e.Missing)
-}
-
-func (e *RTCUnavailableError) Unwrap() error { return ErrRTCUnsupported }
-
-// CallSFU is a LiveKit SFU and the homeserver that issues tokens for it.
-type CallSFU struct {
-	URL        string
-	ServerName string
-}
-
 // callSignaler is the homeserver API a call membership needs, faked in tests.
 type callSignaler interface {
 	sendMember(ctx context.Context, roomID id.RoomID, content rtcwire.Membership) error
@@ -73,23 +47,10 @@ type callSignaler interface {
 
 // CallSession is this device's membership in a room's call.
 type CallSession struct {
-	SlotClosed chan struct{}
+	mxmodel.JoinedCall
 	closedOnce sync.Once
-	// LoggedOut is closed when the account logs out, which ends the call.
-	LoggedOut  chan struct{}
 	logoutOnce sync.Once
 	slot       callSlotState
-	RoomID     id.RoomID
-	MemberID   string
-	UserID     id.UserID
-	DeviceID   id.DeviceID
-	SFU        CallSFU
-	// FullMesh is set when this device publishes over MSC4575 full mesh.
-	FullMesh bool
-	// FullMeshRelayOnly forces full mesh peer connections through TURN relays.
-	FullMeshRelayOnly bool
-	// InitialTurn holds TURN credentials prefetched during BeginCall when relay-only is enabled.
-	InitialTurn *mautrix.RespTurnServer
 
 	sig callSignaler
 	// delayedLeave is whether the homeserver can schedule the leave.
@@ -111,12 +72,6 @@ type CallSession struct {
 	stop         chan struct{}
 	done         chan struct{}
 }
-
-// Leave reason codes from MSC4196, beside MatrixRTC's event.RTCLeaveCode*.
-const (
-	LeaveReasonTransportError = "transport_error"
-	LeaveReasonMediaError     = "media_error"
-)
 
 func (c *CallSession) joinContent() rtcwire.Membership {
 	m := rtcwire.Join(c.slot.id, c.MemberID, c.DeviceID, c.SFU.URL, c.SFU.ServerName, c.FullMesh)
@@ -296,13 +251,13 @@ func (s *Calls) BeginCall(ctx context.Context, roomID id.RoomID) (*CallSession, 
 func (s *Calls) BeginCallWithRoute(ctx context.Context, roomID id.RoomID, route mxmodel.CallRoute) (*CallSession, error) {
 	sup := s.RTCSupport()
 	if !sup.Available() {
-		return nil, &RTCUnavailableError{Missing: sup.Missing}
+		return nil, &mxmodel.RTCUnavailableError{Missing: sup.Missing}
 	}
 	s.callMu.Lock()
 	busy := s.call != nil
 	s.callMu.Unlock()
 	if busy {
-		return nil, ErrAlreadyInCall
+		return nil, mxmodel.ErrAlreadyInCall
 	}
 	encrypted := s.RoomIsEncrypted(roomID)
 	evts, err := s.sticky.Events(ctx, roomID)
@@ -311,12 +266,12 @@ func (s *Calls) BeginCallWithRoute(ctx context.Context, roomID id.RoomID, route 
 	}
 	slot, members := s.roomCallSlot(ctx, roomID, encrypted, evts)
 	if slot.exists && !slot.open {
-		return nil, ErrCallsNotEnabled
+		return nil, mxmodel.ErrCallsNotEnabled
 	}
 
 	var (
-		sfu               CallSFU
-		sfuCandidates     []CallSFU
+		sfu               mxmodel.CallSFU
+		sfuCandidates     []mxmodel.CallSFU
 		fullMesh          bool
 		fullMeshRelayOnly bool
 		initialTurn       *mautrix.RespTurnServer
@@ -342,7 +297,7 @@ func (s *Calls) BeginCallWithRoute(ctx context.Context, roomID id.RoomID, route 
 		turnResp, turnErr := s.TurnServers(ctx)
 		if turnErr != nil || turnResp == nil || len(turnResp.URIs) == 0 {
 			s.log.Warn().Err(turnErr).Stringer("room_id", roomID).Msg("Relay-only direct calls enabled, but homeserver returned no TURN servers")
-			return ErrDirectCallRelayUnavailable
+			return mxmodel.ErrDirectCallRelayUnavailable
 		}
 		initialTurn = turnResp
 		fullMeshRelayOnly = true
@@ -361,19 +316,19 @@ func (s *Calls) BeginCallWithRoute(ctx context.Context, roomID id.RoomID, route 
 		if len(sfuCandidates) > 0 {
 			sfu = sfuCandidates[0]
 		}
-		if errors.Is(err, ErrNoRTCTransport) {
+		if errors.Is(err, mxmodel.ErrNoRTCTransport) {
 			if route == mxmodel.CallRouteServer {
-				return nil, ErrNoRTCTransport
+				return nil, mxmodel.ErrNoRTCTransport
 			}
 			if !allowDirect {
-				return nil, ErrDirectCallsDisabled
+				return nil, mxmodel.ErrDirectCallsDisabled
 			}
 			if err := requireTurn(); err != nil {
 				return nil, err
 			}
 			// MSC4575 needs no call server: publish only over full mesh.
 			s.log.Info().Stringer("room_id", roomID).Str("slot_id", slot.id).Bool("slot_exists", slot.exists).Int("members", len(members)).Bool("relay_only", fullMeshRelayOnly).Msg("No call server, joining over full mesh only")
-			sfu, err = CallSFU{}, nil
+			sfu, err = mxmodel.CallSFU{}, nil
 			fullMesh = true
 		} else if err == nil && allowDirect {
 			dmPeerMeshOnly := isDM && hasMeshOnlyMember(members)
@@ -411,7 +366,7 @@ func (s *Calls) BeginCallWithRoute(ctx context.Context, roomID id.RoomID, route 
 	memberID := random.String(callMemberIDLength)
 	var borrowedToken string
 	if sfu.ServerName != "" {
-		sfu, borrowedToken, err = firstUsableSFU(ctx, sfuCandidates, func(cand CallSFU) (string, error) {
+		sfu, borrowedToken, err = firstUsableSFU(ctx, sfuCandidates, func(cand mxmodel.CallSFU) (string, error) {
 			token, err := s.LiveKitToken(ctx, &mautrix.ReqRTCLivekitGetToken{ServerName: cand.ServerName, URL: cand.URL, RoomID: roomID, SlotID: slot.id, MemberID: memberID})
 			if err != nil {
 				s.log.Warn().Err(err).Str("sfu", cand.URL).Str("server_name", cand.ServerName).Msg("Homeserver refused a token for a borrowed call server")
@@ -419,23 +374,24 @@ func (s *Calls) BeginCallWithRoute(ctx context.Context, roomID id.RoomID, route 
 			return token, err
 		})
 		if err != nil {
-			return nil, &CallTokenError{Issuer: s.SelfUserID().Homeserver(), Err: err}
+			return nil, &mxmodel.CallTokenError{Issuer: s.SelfUserID().Homeserver(), Err: err}
 		}
 	}
 
 	c := &CallSession{
-		SlotClosed:        make(chan struct{}),
-		LoggedOut:         make(chan struct{}),
-		slot:              slot,
-		RoomID:            roomID,
-		MemberID:          memberID,
-		UserID:            s.SelfUserID(),
-		DeviceID:          s.client().Client.DeviceID,
-		SFU:               sfu,
-		FullMesh:          fullMesh,
-		FullMeshRelayOnly: fullMeshRelayOnly,
-		InitialTurn:       initialTurn,
-
+		JoinedCall: mxmodel.JoinedCall{
+			SlotClosed:        make(chan struct{}),
+			LoggedOut:         make(chan struct{}),
+			RoomID:            roomID,
+			MemberID:          memberID,
+			UserID:            s.SelfUserID(),
+			DeviceID:          s.client().Client.DeviceID,
+			SFU:               sfu,
+			FullMesh:          fullMesh,
+			FullMeshRelayOnly: fullMeshRelayOnly,
+			InitialTurn:       initialTurn,
+		},
+		slot:         slot,
 		superseded:   s.ownDeviceMembers(ctx, roomID, members),
 		delayedLeave: sup.Delayed.Available(),
 		maxDelay:     sup.Delayed.MaxDelay,
@@ -448,7 +404,7 @@ func (s *Calls) BeginCallWithRoute(ctx context.Context, roomID id.RoomID, route 
 	s.callMu.Lock()
 	defer s.callMu.Unlock()
 	if s.call != nil {
-		return nil, ErrAlreadyInCall
+		return nil, mxmodel.ErrAlreadyInCall
 	}
 	s.call = c
 	return c, nil
@@ -569,7 +525,7 @@ func (s *Calls) openCallSlot(ctx context.Context, roomID id.RoomID, encrypted bo
 	types := rtcwire.Stable
 	slotType := event.Type{Type: types.Slot, Class: event.StateEventType}
 	if !s.rooms.CanSend(ctx, roomID, s.SelfUserID(), slotType) {
-		return ErrCallsNotEnabled
+		return mxmodel.ErrCallsNotEnabled
 	}
 	content := event.RTCSlotEventContent{Status: event.RTCSlotOpen, Application: &event.RTCApplication{Type: event.RTCApplicationCall}}
 	if encrypted {
@@ -581,15 +537,15 @@ func (s *Calls) openCallSlot(ctx context.Context, roomID id.RoomID, encrypted bo
 
 // callSFUCandidates returns the homeserver's own SFU, else every distinct SFU
 // the members publish on, which MSC4195 lets this device borrow.
-func (s *Calls) callSFUCandidates(ctx context.Context, members []rtcMember) ([]CallSFU, error) {
+func (s *Calls) callSFUCandidates(ctx context.Context, members []rtcMember) ([]mxmodel.CallSFU, error) {
 	transports, err := s.RTCTransports(ctx)
 	if err == nil {
-		return []CallSFU{{URL: transports[0]}}, nil
+		return []mxmodel.CallSFU{{URL: transports[0]}}, nil
 	}
-	if !errors.Is(err, ErrNoRTCTransport) {
+	if !errors.Is(err, mxmodel.ErrNoRTCTransport) {
 		return nil, err
 	}
-	var out []CallSFU
+	var out []mxmodel.CallSFU
 	seen := map[string]bool{}
 	for _, m := range members {
 		t, ok := m.Content.LiveKitTransport()
@@ -603,14 +559,14 @@ func (s *Calls) callSFUCandidates(ctx context.Context, members []rtcMember) ([]C
 		}
 	}
 	if len(out) == 0 {
-		return nil, ErrNoRTCTransport
+		return nil, mxmodel.ErrNoRTCTransport
 	}
 	return out, nil
 }
 
 // firstUsableSFU returns the first borrowed SFU whose homeserver issues a token,
 // since a remote homeserver may refuse to let other servers' users publish.
-func firstUsableSFU(ctx context.Context, cands []CallSFU, token func(CallSFU) (string, error)) (CallSFU, string, error) {
+func firstUsableSFU(ctx context.Context, cands []mxmodel.CallSFU, token func(mxmodel.CallSFU) (string, error)) (mxmodel.CallSFU, string, error) {
 	var errs []error
 	for _, cand := range cands {
 		t, err := token(cand)
@@ -618,40 +574,24 @@ func firstUsableSFU(ctx context.Context, cands []CallSFU, token func(CallSFU) (s
 			return cand, t, nil
 		}
 		if ctx.Err() != nil {
-			return CallSFU{}, "", err
+			return mxmodel.CallSFU{}, "", err
 		}
 		errs = append(errs, err)
 	}
-	return CallSFU{}, "", errors.Join(errs...)
+	return mxmodel.CallSFU{}, "", errors.Join(errs...)
 }
 
 // memberSFU is the SFU a member publishes on and the homeserver that issues its tokens.
-func memberSFU(sender id.UserID, t rtcwire.PublishedTransport) CallSFU {
+func memberSFU(sender id.UserID, t rtcwire.PublishedTransport) mxmodel.CallSFU {
 	server := t.ServerName
 	if server == "" {
 		server = sender.Homeserver()
 	}
-	return CallSFU{URL: t.URL, ServerName: server}
+	return mxmodel.CallSFU{URL: t.URL, ServerName: server}
 }
-
-// HasSFU reports whether this device publishes on a LiveKit SFU.
-func (c *CallSession) HasSFU() bool { return c.SFU.URL != "" }
-
-// SFUKey identifies an SFU by its URL.
-func (c *CallSession) SFUKey(sfu CallSFU) string { return strings.TrimRight(sfu.URL, "/") }
-
-// CallTokenError is a failed request for a call server token.
-type CallTokenError struct {
-	// Issuer is the homeserver asked for the token.
-	Issuer string
-	Err    error
-}
-
-func (e *CallTokenError) Error() string { return "call token from " + e.Issuer + ": " + e.Err.Error() }
-func (e *CallTokenError) Unwrap() error { return e.Err }
 
 // CallToken asks the homeserver for a LiveKit token for sfu.
-func (s *Calls) CallToken(ctx context.Context, c *CallSession, sfu CallSFU) (string, error) {
+func (s *Calls) CallToken(ctx context.Context, c *CallSession, sfu mxmodel.CallSFU) (string, error) {
 	if sfu == c.SFU {
 		if t := c.pendingToken.Swap(nil); t != nil {
 			return *t, nil
@@ -663,7 +603,7 @@ func (s *Calls) CallToken(ctx context.Context, c *CallSession, sfu CallSFU) (str
 	}
 	token, err := s.LiveKitToken(ctx, &mautrix.ReqRTCLivekitGetToken{ServerName: server, URL: sfu.URL, RoomID: c.RoomID, SlotID: c.slot.id, MemberID: c.MemberID})
 	if err != nil {
-		return "", &CallTokenError{Issuer: c.UserID.Homeserver(), Err: err}
+		return "", &mxmodel.CallTokenError{Issuer: c.UserID.Homeserver(), Err: err}
 	}
 	return token, nil
 }

@@ -7,18 +7,45 @@ import (
 	"context"
 	"crychic/internal/connstate"
 
+	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/mxmodel"
+	"crychic/internal/matrix/rtcwire"
 	"crychic/internal/matrix/uia"
 	"crychic/internal/state"
 )
 
-// Calls is the account's calls, apart from the media of one in progress.
+// Calls is the account's calls.
 type Calls interface {
+	CallKeys(ctx context.Context, roomID id.RoomID) []mxmodel.CallKey
+	CallMembers(roomID id.RoomID) []mxmodel.CallMember
+	// JoinCall takes this device's place in the room's call. Others see it
+	// after CallMembership.Announce.
+	JoinCall(ctx context.Context, roomID id.RoomID, route mxmodel.CallRoute) (CallMembership, error)
+	RoomDMUser(roomID id.RoomID) id.UserID
+	RoomIsEncrypted(roomID id.RoomID) bool
+	SelfUserID() id.UserID
+	SetCallObserver(fn mxmodel.CallObserver)
+	SetMeshHandler(fn mxmodel.MeshHandler)
+	TurnServers(ctx context.Context) (*mautrix.RespTurnServer, error)
 	DeclineCall(ctx context.Context, roomID id.RoomID, inviteID id.EventID) error
 	MemberDisplayName(roomID id.RoomID, userID id.UserID) string
 	RTCSupport() mxmodel.RTCSupport
+}
+
+// CallMembership is this device's place in a call, for the media of the call.
+type CallMembership interface {
+	Call() *mxmodel.JoinedCall
+	Announce(ctx context.Context) error
+	SetVideoIntent(ctx context.Context, on bool) error
+	Leave(ctx context.Context, code string) error
+	Invite(ctx context.Context) error
+	WithdrawInvite(ctx context.Context) error
+	Token(ctx context.Context, sfu mxmodel.CallSFU) (string, error)
+	SendKey(ctx context.Context, key []byte, index int) error
+	MeshPeer(ctx context.Context, memberID string) (mxmodel.MeshPeer, error)
+	SendMesh(ctx context.Context, peer mxmodel.MeshPeer, kind rtcwire.MeshKind, msg rtcwire.MeshMessage) error
 }
 
 // Connection is how the account reaches its homeserver.

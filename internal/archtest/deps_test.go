@@ -32,6 +32,7 @@ var forbidden = map[string][]string{
 	"clienterr":        {"config", "cache", "custody", "dbguard", "state", "hicli", "matrix", "ui"},
 	"matrix":           {"translation", "transcription", "ui"},
 	"backend":          {"cache", "custody", "hicli", "matrix/media", "matrix/trust", "matrix/calls", "matrix/conn", "matrix/identity", "matrix/presence", "matrix/roomstate", "rtc", "ui"},
+	"rtc":              {"cache", "custody", "hicli", "matrix/media", "matrix/trust", "matrix/calls", "ui"},
 	"matrix/mxmodel":   {"config", "cache", "custody", "dbguard", "hicli", "rtc", "ui"},
 	"matrix/mxmedia":   {"config", "cache", "custody", "dbguard", "hicli", "rtc", "ui"},
 	"matrix/gomukscmd": {"config", "cache", "custody", "dbguard", "hicli/database", "hicli/jsoncmd", "rtc", "ui"},

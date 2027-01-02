@@ -12,7 +12,7 @@ import (
 	"github.com/pion/webrtc/v4"
 	"github.com/rs/zerolog"
 
-	"crychic/internal/matrix/calls"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -81,14 +81,14 @@ func TestVideoDemandHandoff(t *testing.T) {
 
 func TestVideoDemandPendingSFU(t *testing.T) {
 	c := NewController(zerolog.Nop())
-	k := &call{ctl: c, ctx: t.Context(), session: &calls.CallSession{}}
+	k := &call{ctl: c, ctx: t.Context(), session: &mxmodel.JoinedCall{}}
 	c.call = k
 	conn := &sfuConn{url: "wss://sfu.example.org"}
 	v := &videoFeed{track: new(webrtc.TrackRemote), identity: "alice", conn: conn}
 	k.video.Lock()
 	k.registerVideoLocked(v)
 	k.video.Unlock()
-	k.members = map[string]calls.CallMember{"alice": {MemberID: "alice", SFU: calls.CallSFU{URL: conn.url}}}
+	k.members = map[string]mxmodel.CallMember{"alice": {MemberID: "alice", SFU: mxmodel.CallSFU{URL: conn.url}}}
 	k.resolvePendingVideo()
 	if c.State().HasVideoStreams() {
 		t.Fatal("unconfirmed SFU appeared in streams")

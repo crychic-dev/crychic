@@ -5,7 +5,6 @@ package calls
 
 import (
 	"context"
-	"errors"
 	"slices"
 	"sync"
 	"time"
@@ -16,6 +15,7 @@ import (
 
 	"crychic/internal/hicli/jsoncmd"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/rtcwire"
 )
 
@@ -24,28 +24,6 @@ const (
 	meshSubscribeGrace = 10 * time.Second
 	meshPendingMax     = 32
 )
-
-// MeshPeer is the authenticated device of a call member on the other end of a
-// full mesh connection.
-type MeshPeer struct {
-	UserID   id.UserID
-	DeviceID id.DeviceID
-	MemberID string
-}
-
-// MeshSignal is a full mesh to-device message whose sender passed every
-// MSC4575 check apart from seq ordering and the current connection.
-type MeshSignal struct {
-	Kind rtcwire.MeshKind
-	From MeshPeer
-	Msg  rtcwire.MeshMessage
-}
-
-// MeshHandler receives full mesh signals on the sync goroutine; it must not block.
-type MeshHandler func(MeshSignal)
-
-// ErrMeshPeerUnavailable means a member's full mesh device could not be authenticated.
-var ErrMeshPeerUnavailable = errors.New("call member's device cannot be verified")
 
 type pendingMesh struct {
 	sender    id.UserID
@@ -57,19 +35,19 @@ type pendingMesh struct {
 
 type meshState struct {
 	mu      sync.Mutex
-	handler MeshHandler
+	handler mxmodel.MeshHandler
 	pending []pendingMesh
 }
 
 // SetMeshHandler sets who receives this account's full mesh signals.
-func (s *Calls) SetMeshHandler(fn MeshHandler) {
+func (s *Calls) SetMeshHandler(fn mxmodel.MeshHandler) {
 	s.mesh.mu.Lock()
 	defer s.mesh.mu.Unlock()
 	s.mesh.handler = fn
 	s.mesh.pending = nil
 }
 
-func (s *Calls) deliverMesh(sig MeshSignal) {
+func (s *Calls) deliverMesh(sig mxmodel.MeshSignal) {
 	s.mesh.mu.Lock()
 	fn := s.mesh.handler
 	s.mesh.mu.Unlock()
@@ -141,25 +119,25 @@ func (s *Calls) sessionMember(c *CallSession, memberID string) (rtcMember, bool)
 }
 
 // MeshPeerFor authenticates the device a joined member publishes full mesh from.
-func (s *Calls) MeshPeerFor(ctx context.Context, c *CallSession, memberID string) (MeshPeer, error) {
+func (s *Calls) MeshPeerFor(ctx context.Context, c *CallSession, memberID string) (mxmodel.MeshPeer, error) {
 	m, ok := s.sessionMember(c, memberID)
 	if !ok {
-		return MeshPeer{}, ErrMeshPeerUnavailable
+		return mxmodel.MeshPeer{}, mxmodel.ErrMeshPeerUnavailable
 	}
 	device, mesh := m.Content.FullMeshDevice()
 	if !mesh {
-		return MeshPeer{}, ErrMeshPeerUnavailable
+		return mxmodel.MeshPeer{}, mxmodel.ErrMeshPeerUnavailable
 	}
 	d, reason := s.memberDevice(ctx, c.RoomID, m, device, true)
 	if d == nil {
 		s.log.Warn().Stringer("room_id", c.RoomID).Stringer("user_id", m.Event.Sender).Str("member_id", memberID).Str("reason", reason).Msg("Ignoring a member's full mesh transport")
-		return MeshPeer{}, ErrMeshPeerUnavailable
+		return mxmodel.MeshPeer{}, mxmodel.ErrMeshPeerUnavailable
 	}
-	return MeshPeer{UserID: m.Event.Sender, DeviceID: d.DeviceID, MemberID: memberID}, nil
+	return mxmodel.MeshPeer{UserID: m.Event.Sender, DeviceID: d.DeviceID, MemberID: memberID}, nil
 }
 
 // SendMesh fills in the common properties of msg and sends it, Olm-encrypted, to peer.
-func (s *Calls) SendMesh(ctx context.Context, c *CallSession, peer MeshPeer, kind rtcwire.MeshKind, msg rtcwire.MeshMessage) error {
+func (s *Calls) SendMesh(ctx context.Context, c *CallSession, peer mxmodel.MeshPeer, kind rtcwire.MeshKind, msg rtcwire.MeshMessage) error {
 	if s.client() == nil || s.client().Client == nil {
 		return mxerr.ErrClientUnavailable
 	}
@@ -219,28 +197,28 @@ func (s *Calls) routeMesh(ctx context.Context, p pendingMesh) {
 }
 
 // acceptMesh applies MSC4575's checks against the current call and memberships.
-func (s *Calls) acceptMesh(ctx context.Context, p pendingMesh, refresh bool) (MeshSignal, string) {
+func (s *Calls) acceptMesh(ctx context.Context, p pendingMesh, refresh bool) (mxmodel.MeshSignal, string) {
 	c := s.ActiveCall()
 	if c == nil || !c.FullMesh || p.msg.RoomID != c.RoomID || p.msg.SlotID != c.slot.id || p.msg.TargetMemberID != c.MemberID {
-		return MeshSignal{}, "not_in_session"
+		return mxmodel.MeshSignal{}, "not_in_session"
 	}
 	m, ok := s.sessionMember(c, p.msg.MemberID)
 	if !ok {
-		return MeshSignal{}, "no_member"
+		return mxmodel.MeshSignal{}, "no_member"
 	}
 	if m.Event.Sender != p.sender {
-		return MeshSignal{}, "sender_mismatch"
+		return mxmodel.MeshSignal{}, "sender_mismatch"
 	}
 	d, reason := s.memberDevice(ctx, c.RoomID, m, eventDevice(m.Content), refresh)
 	switch {
 	case d == nil:
-		return MeshSignal{}, reason
+		return mxmodel.MeshSignal{}, reason
 	case d.DeviceID != p.msg.ClaimedDeviceID:
-		return MeshSignal{}, "claimed_device_mismatch"
+		return mxmodel.MeshSignal{}, "claimed_device_mismatch"
 	case d.IdentityKey != p.senderKey:
-		return MeshSignal{}, "olm_device_mismatch"
+		return mxmodel.MeshSignal{}, "olm_device_mismatch"
 	}
-	return MeshSignal{Kind: p.kind, From: MeshPeer{UserID: p.sender, DeviceID: d.DeviceID, MemberID: p.msg.MemberID}, Msg: p.msg}, ""
+	return mxmodel.MeshSignal{Kind: p.kind, From: mxmodel.MeshPeer{UserID: p.sender, DeviceID: d.DeviceID, MemberID: p.msg.MemberID}, Msg: p.msg}, ""
 }
 
 // holdMesh keeps a subscribe until its sender's membership arrives.

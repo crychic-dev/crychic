@@ -114,7 +114,7 @@ func TestBeginCallWithoutCallServer(t *testing.T) {
 				}
 			}
 
-			if _, err := s.BeginCall(ctx, room); !errors.Is(err, ErrDirectCallsDisabled) {
+			if _, err := s.BeginCall(ctx, room); !errors.Is(err, mxmodel.ErrDirectCallsDisabled) {
 				t.Fatalf("BeginCall: err = %v, want ErrDirectCallsDisabled", err)
 			}
 			if slotPut {

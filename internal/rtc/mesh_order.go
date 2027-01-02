@@ -7,7 +7,7 @@ import (
 	"slices"
 	"time"
 
-	"crychic/internal/matrix/calls"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/rtcwire"
 )
 
@@ -21,12 +21,12 @@ const (
 // meshInbox puts one member's to-device messages back into seq order.
 type meshInbox struct {
 	next     int64
-	held     map[int64]calls.MeshSignal
+	held     map[int64]mxmodel.MeshSignal
 	gapSince time.Time
 }
 
 // add returns the messages that are now in order, starting with sig if it is next.
-func (in *meshInbox) add(sig calls.MeshSignal, now time.Time) []calls.MeshSignal {
+func (in *meshInbox) add(sig mxmodel.MeshSignal, now time.Time) []mxmodel.MeshSignal {
 	seq := sig.Msg.Seq
 	// A fresh subscribe means the sender's counter for this pair started over.
 	if seq == 0 && sig.Kind == rtcwire.MeshSubscribe && in.next > 0 {
@@ -36,7 +36,7 @@ func (in *meshInbox) add(sig calls.MeshSignal, now time.Time) []calls.MeshSignal
 		return nil
 	}
 	if in.held == nil {
-		in.held = map[int64]calls.MeshSignal{}
+		in.held = map[int64]mxmodel.MeshSignal{}
 	}
 	if _, dup := in.held[seq]; !dup {
 		in.held[seq] = sig
@@ -54,7 +54,7 @@ func (in *meshInbox) add(sig calls.MeshSignal, now time.Time) []calls.MeshSignal
 }
 
 // expire skips a gap that has lasted meshGapTimeout, returning what that releases.
-func (in *meshInbox) expire(now time.Time) []calls.MeshSignal {
+func (in *meshInbox) expire(now time.Time) []mxmodel.MeshSignal {
 	if len(in.held) == 0 || now.Sub(in.gapSince) < meshGapTimeout {
 		return nil
 	}
@@ -64,7 +64,7 @@ func (in *meshInbox) expire(now time.Time) []calls.MeshSignal {
 // waiting reports whether messages are held behind a gap.
 func (in *meshInbox) waiting() bool { return len(in.held) > 0 }
 
-func (in *meshInbox) skip(now time.Time) []calls.MeshSignal {
+func (in *meshInbox) skip(now time.Time) []mxmodel.MeshSignal {
 	seqs := make([]int64, 0, len(in.held))
 	for seq := range in.held {
 		seqs = append(seqs, seq)
@@ -78,8 +78,8 @@ func (in *meshInbox) skip(now time.Time) []calls.MeshSignal {
 	return out
 }
 
-func (in *meshInbox) drain() []calls.MeshSignal {
-	var out []calls.MeshSignal
+func (in *meshInbox) drain() []mxmodel.MeshSignal {
+	var out []mxmodel.MeshSignal
 	for {
 		sig, ok := in.held[in.next]
 		if !ok {

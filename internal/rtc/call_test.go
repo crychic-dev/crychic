@@ -19,6 +19,7 @@ import (
 
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/calls"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -171,7 +172,7 @@ func TestRetainStreamPreservesKeyRingAcrossSync(t *testing.T) {
 	k := &call{
 		rings:       map[string]*keyRing{},
 		streamCount: map[string]int{},
-		members:     map[string]calls.CallMember{},
+		members:     map[string]mxmodel.CallMember{},
 	}
 	const peerID = "peer-identity"
 	r := k.retainStream(peerID, true)
@@ -181,7 +182,7 @@ func TestRetainStreamPreservesKeyRingAcrossSync(t *testing.T) {
 
 	// Simulate sync() running before peerID is present in k.members.
 	k.mu.Lock()
-	k.pruneRingsLocked(map[string]calls.CallMember{})
+	k.pruneRingsLocked(map[string]mxmodel.CallMember{})
 	k.mu.Unlock()
 
 	if got := k.ring(peerID); got != r {
@@ -235,7 +236,7 @@ func TestShareKeyStops(t *testing.T) {
 		err   error
 		after func(k *call)
 	}{
-		"no recipients": {err: calls.ErrNoCallKeyRecipients},
+		"no recipients": {err: mxmodel.ErrNoCallKeyRecipients},
 		"superseded":    {err: context.DeadlineExceeded, after: func(k *call) { k.ownIndex = 1 }},
 		"call ended":    {err: context.DeadlineExceeded, after: func(k *call) { k.cancel() }},
 	} {
@@ -346,14 +347,14 @@ func TestConcurrentJoinRejectsSecondRoom(t *testing.T) {
 	err := c.Join(scope, svc, "alice", second, "Second", AudioPrefs{})
 	st := c.State()
 	close(resume)
-	if !errors.Is(err, calls.ErrAlreadyInCall) {
-		t.Errorf("second join = %v, want %v", err, calls.ErrAlreadyInCall)
+	if !errors.Is(err, mxmodel.ErrAlreadyInCall) {
+		t.Errorf("second join = %v, want %v", err, mxmodel.ErrAlreadyInCall)
 	}
 	if st.RoomID != first || st.Phase != state.CallConnecting {
 		t.Errorf("during the first join: room = %s, phase = %v", st.RoomID, st.Phase)
 	}
-	if err := <-done; !errors.Is(err, calls.ErrRTCUnsupported) {
-		t.Fatalf("first join = %v, want %v", err, calls.ErrRTCUnsupported)
+	if err := <-done; !errors.Is(err, mxmodel.ErrRTCUnsupported) {
+		t.Fatalf("first join = %v, want %v", err, mxmodel.ErrRTCUnsupported)
 	}
 }
 
@@ -382,14 +383,14 @@ func TestWaitLeaves(t *testing.T) {
 
 func TestDirectCallEndsWhenOthersLeave(t *testing.T) {
 	const self, peer = id.UserID("@me:example.org"), id.UserID("@peer:example.org")
-	members := func(users ...id.UserID) map[string]calls.CallMember {
-		out := map[string]calls.CallMember{}
+	members := func(users ...id.UserID) map[string]mxmodel.CallMember {
+		out := map[string]mxmodel.CallMember{}
 		for i, u := range users {
-			out[string(rune('a'+i))] = calls.CallMember{UserID: u}
+			out[string(rune('a'+i))] = mxmodel.CallMember{UserID: u}
 		}
 		return out
 	}
-	steps := func(dm bool, seq ...map[string]calls.CallMember) []bool {
+	steps := func(dm bool, seq ...map[string]mxmodel.CallMember) []bool {
 		k := &call{self: self, dm: dm}
 		var got []bool
 		for _, m := range seq {
@@ -452,7 +453,7 @@ func TestLogoutEndsCall(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	svc := calls.New(nil, nil, state.NewStore(), nil, zerolog.Nop(), nil, nil)
-	k := &call{ctl: c, svc: svc, ctx: ctx, cancel: cancel, session: &calls.CallSession{LoggedOut: make(chan struct{})}}
+	k := &call{ctl: c, svc: svc, ctx: ctx, cancel: cancel, session: &mxmodel.JoinedCall{LoggedOut: make(chan struct{})}}
 	c.call = k
 	c.st = state.ActiveCall{RoomID: "!r:x", Phase: state.CallConnected}
 	done := make(chan struct{})

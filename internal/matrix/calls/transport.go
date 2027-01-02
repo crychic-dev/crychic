@@ -51,12 +51,6 @@ func (s *Calls) RTCSupport() mxmodel.RTCSupport {
 	return ParseRTCSupport(versions, delayedEvents)
 }
 
-// ErrRTCUnsupported means the homeserver lacks a feature calls need.
-var ErrRTCUnsupported = errors.New("this homeserver does not support calls")
-
-// ErrNoRTCTransport means the homeserver offers no SFU to publish on.
-var ErrNoRTCTransport = errors.New("this homeserver does not offer a call server")
-
 // LiveKitURLs lists the WebSocket URLs of the m.livekit transports.
 func LiveKitURLs(transports []jsoncmd.RTCTransport) []string {
 	var out []string
@@ -81,15 +75,15 @@ func (s *Calls) RTCTransports(ctx context.Context) ([]string, error) {
 	resp, err := s.client().API.GetRTCTransports(ctx)
 	switch {
 	case errors.Is(err, hicli.ErrMatrixRTCUnsupported):
-		return nil, ErrRTCUnsupported
+		return nil, mxmodel.ErrRTCUnsupported
 	case errors.Is(err, mautrix.MUnrecognized) || mxerr.IsHTTPStatus(err, http.StatusNotFound):
-		return nil, ErrNoRTCTransport
+		return nil, mxmodel.ErrNoRTCTransport
 	case err != nil:
 		return nil, err
 	}
 	urls := LiveKitURLs(resp.Transports)
 	if len(urls) == 0 {
-		return nil, ErrNoRTCTransport
+		return nil, mxmodel.ErrNoRTCTransport
 	}
 	return urls, nil
 }
@@ -101,7 +95,7 @@ func (s *Calls) LiveKitToken(ctx context.Context, req *mautrix.ReqRTCLivekitGetT
 	}
 	resp, err := s.client().API.RTCLivekitGetToken(ctx, req)
 	if errors.Is(err, hicli.ErrMatrixRTCUnsupported) {
-		return "", ErrRTCUnsupported
+		return "", mxmodel.ErrRTCUnsupported
 	} else if err != nil {
 		return "", err
 	}

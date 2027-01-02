@@ -15,7 +15,7 @@ import (
 	"github.com/nsgo-dev/nsgo/screencapture"
 	"github.com/rs/zerolog"
 
-	"crychic/internal/matrix/calls"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mediacodec/opus"
 	"crychic/internal/state"
 )
@@ -26,7 +26,7 @@ func captureTestCall(t *testing.T) (*nsgotest.App, *call) {
 	app.SetCameraDevices(camera.Device{ID: "front", Default: true})
 	ctx, cancel := context.WithCancel(t.Context())
 	c := NewController(zerolog.Nop())
-	k := &call{cx: scope, ctx: ctx, cancel: cancel, session: &calls.CallSession{MemberID: "a"}, ctl: c}
+	k := &call{cx: scope, ctx: ctx, cancel: cancel, session: &mxmodel.JoinedCall{MemberID: "a"}, ctl: c}
 	c.call = k
 	c.st.Phase = state.CallConnected
 	t.Cleanup(cancel)
@@ -379,7 +379,7 @@ func TestSetCameraSurvivesTransientMenuScopeDisposal(t *testing.T) {
 	)
 	ctx, cancel := context.WithCancel(t.Context())
 	c := NewController(zerolog.Nop())
-	k := &call{cx: rootScope, ctx: ctx, cancel: cancel, session: &calls.CallSession{MemberID: "a"}, ctl: c}
+	k := &call{cx: rootScope, ctx: ctx, cancel: cancel, session: &mxmodel.JoinedCall{MemberID: "a"}, ctl: c}
 	c.call = k
 	c.st.Phase = state.CallConnected
 	t.Cleanup(cancel)
@@ -418,7 +418,7 @@ func TestCameraTemporaryInterruptionKeepsCaptureAlive(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(t.Context())
 	c := NewController(zerolog.Nop())
-	k := &call{cx: rootScope, ctx: ctx, cancel: cancel, session: &calls.CallSession{MemberID: "a"}, ctl: c}
+	k := &call{cx: rootScope, ctx: ctx, cancel: cancel, session: &mxmodel.JoinedCall{MemberID: "a"}, ctl: c}
 	c.call = k
 	c.st.Phase = state.CallConnected
 	t.Cleanup(cancel)

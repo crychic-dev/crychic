@@ -14,7 +14,7 @@ import (
 	"maunium.net/go/mautrix/event"
 
 	"crychic/internal/matrix"
-	"crychic/internal/matrix/calls"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -75,7 +75,7 @@ func TestLeaveDuringJoinIsInstanceIsolated(t *testing.T) {
 	// Both blocked joins can now finish in either order.
 	resume <- struct{}{}
 	resume <- struct{}{}
-	for done, want := range map[<-chan error]error{firstDone: context.Canceled, secondDone: calls.ErrRTCUnsupported} {
+	for done, want := range map[<-chan error]error{firstDone: context.Canceled, secondDone: mxmodel.ErrRTCUnsupported} {
 		select {
 		case err := <-done:
 			if !errors.Is(err, want) {

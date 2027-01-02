@@ -15,7 +15,7 @@ import (
 
 	"crychic/internal/connfail"
 	"crychic/internal/connstate"
-	"crychic/internal/matrix/calls"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -58,7 +58,7 @@ func setFailure(st *state.ActiveCall, err error) {
 	st.Phase = state.CallFailed
 	st.Failure, st.FailureCause, st.FailureHost = failureOf(err)
 	st.Missing = nil
-	var unavailable *calls.RTCUnavailableError
+	var unavailable *mxmodel.RTCUnavailableError
 	if errors.As(err, &unavailable) {
 		for _, f := range unavailable.Missing {
 			st.Missing = append(st.Missing, FeatureKey(f))
@@ -67,19 +67,19 @@ func setFailure(st *state.ActiveCall, err error) {
 }
 
 func failureOf(err error) (state.CallFailure, state.CallCause, string) {
-	var unavailable *calls.RTCUnavailableError
-	var token *calls.CallTokenError
+	var unavailable *mxmodel.RTCUnavailableError
+	var token *mxmodel.CallTokenError
 	var step *stepError
 	switch {
 	case errors.As(err, &unavailable):
 		return state.CallFailureServer, state.CallCauseUnknown, ""
-	case errors.Is(err, calls.ErrNoRTCTransport):
+	case errors.Is(err, mxmodel.ErrNoRTCTransport):
 		return state.CallFailureNoSFU, state.CallCauseUnknown, ""
-	case errors.Is(err, calls.ErrDirectCallsDisabled):
+	case errors.Is(err, mxmodel.ErrDirectCallsDisabled):
 		return state.CallFailureDirectDisabled, state.CallCauseUnknown, ""
-	case errors.Is(err, calls.ErrDirectCallRelayUnavailable):
+	case errors.Is(err, mxmodel.ErrDirectCallRelayUnavailable):
 		return state.CallFailureNoRelay, state.CallCauseUnknown, ""
-	case errors.Is(err, calls.ErrCallsNotEnabled):
+	case errors.Is(err, mxmodel.ErrCallsNotEnabled):
 		return state.CallFailureNotEnabled, state.CallCauseUnknown, ""
 	case errors.Is(err, voice.ErrBusy):
 		return state.CallFailureAudioBusy, state.CallCauseUnknown, ""

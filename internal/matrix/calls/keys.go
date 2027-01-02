@@ -8,7 +8,6 @@ import (
 
 	"context"
 	"encoding/base64"
-	"errors"
 	"slices"
 	"sync"
 	"time"
@@ -18,10 +17,8 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/hicli/jsoncmd"
+	"crychic/internal/matrix/mxmodel"
 )
-
-// CallKeyLength is the m.per_member key size; MSC4195 asks for at least 32 bytes.
-const CallKeyLength = 32
 
 // callKeyMaxAge drops received keys no member claimed, so the map stays bounded.
 const (
@@ -29,15 +26,6 @@ const (
 	callKeyFetchTimeout  = 10 * time.Second
 	callKeyFetchCooldown = 30 * time.Second
 )
-
-// CallKey is a media key a member shared, verified against its membership.
-type CallKey struct {
-	UserID   id.UserID
-	DeviceID id.DeviceID
-	MemberID string
-	Index    int
-	Key      []byte
-}
 
 type receivedCallKey struct {
 	sender    id.UserID
@@ -86,11 +74,8 @@ func (st *callKeyStore) clear() {
 	st.keyFetched = nil
 }
 
-// CallObserver hears about changes to a room's call members or keys.
-type CallObserver func(roomID id.RoomID)
-
 // SetCallObserver sets who hears about call changes; it runs on sync and decryption.
-func (s *Calls) SetCallObserver(fn CallObserver) {
+func (s *Calls) SetCallObserver(fn mxmodel.CallObserver) {
 	s.callMu.Lock()
 	defer s.callMu.Unlock()
 	s.callObserver = fn
@@ -249,14 +234,14 @@ func (s *Calls) memberSenderKey(ctx context.Context, roomID id.RoomID, m rtcMemb
 }
 
 // CallKeys returns the received keys whose sender and device match a joined member.
-func (s *Calls) CallKeys(ctx context.Context, roomID id.RoomID) []CallKey {
+func (s *Calls) CallKeys(ctx context.Context, roomID id.RoomID) []mxmodel.CallKey {
 	return verifiedCallKeys(s.callKeys.forRoom(roomID), s.rtc.get(roomID), func(m rtcMember) id.SenderKey {
 		return s.memberSenderKey(ctx, roomID, m)
 	})
 }
 
-func verifiedCallKeys(received []receivedCallKey, members []rtcMember, senderKeyOf func(rtcMember) id.SenderKey) []CallKey {
-	var out []CallKey
+func verifiedCallKeys(received []receivedCallKey, members []rtcMember, senderKeyOf func(rtcMember) id.SenderKey) []mxmodel.CallKey {
+	var out []mxmodel.CallKey
 	for _, k := range received {
 		if k.senderKey == "" {
 			continue
@@ -268,13 +253,10 @@ func verifiedCallKeys(received []receivedCallKey, members []rtcMember, senderKey
 		if sk := senderKeyOf(members[i]); sk == "" || sk != k.senderKey {
 			continue
 		}
-		out = append(out, CallKey{UserID: k.sender, DeviceID: members[i].Content.Member.DeviceID, MemberID: members[i].Content.Member.ID, Index: k.index, Key: k.key})
+		out = append(out, mxmodel.CallKey{UserID: k.sender, DeviceID: members[i].Content.Member.DeviceID, MemberID: members[i].Content.Member.ID, Index: k.index, Key: k.key})
 	}
 	return out
 }
-
-// ErrNoCallKeyRecipients means no other member's device could be found.
-var ErrNoCallKeyRecipients = errors.New("no call member devices to share the key with")
 
 // SendCallKey sends only to authenticated devices of this session's members.
 func (s *Calls) SendCallKey(ctx context.Context, c *CallSession, key []byte, index int) error {
@@ -310,7 +292,7 @@ func (s *Calls) SendCallKey(ctx context.Context, c *CallSession, key []byte, ind
 		recipients++
 	}
 	if recipients == 0 {
-		return ErrNoCallKeyRecipients
+		return mxmodel.ErrNoCallKeyRecipients
 	}
 	_, err := s.client().SendToDevice(ctx, event.Type{Type: rtcwire.Stable.EncryptionKey, Class: event.ToDeviceEventType}, batch, true)
 	if err != nil {

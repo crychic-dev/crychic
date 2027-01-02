@@ -6,17 +6,18 @@ package rtc
 import (
 	"bytes"
 	"context"
-	"crychic/internal/matrix/calls"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/rtcwire"
 	"crychic/internal/state"
 	"encoding/json/v2"
-	"github.com/pion/webrtc/v4"
-	"github.com/rs/zerolog"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/pion/webrtc/v4"
+	"github.com/rs/zerolog"
 )
 
 type syncLogBuffer struct {
@@ -45,7 +46,7 @@ func testMeshVideo(t *testing.T, vp9 bool) {
 	a, b := newMeshTestPeer(t, n, "a"), newMeshTestPeer(t, n, "b")
 	local := func(id string, m *mesh, log zerolog.Logger) *call {
 		c := NewController(log)
-		k := &call{ctx: t.Context(), mesh: m, ctl: c, session: &calls.CallSession{MemberID: id, FullMesh: true}, members: map[string]calls.CallMember{meshIdentity("a"): {MemberID: "a"}}}
+		k := &call{ctx: t.Context(), mesh: m, ctl: c, session: &mxmodel.JoinedCall{MemberID: id, FullMesh: true}, members: map[string]mxmodel.CallMember{meshIdentity("a"): {MemberID: "a"}}}
 		c.call = k
 		return k
 	}

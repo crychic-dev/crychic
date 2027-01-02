@@ -8,6 +8,10 @@ import (
 	"crychic/internal/mediacodec/pixel"
 	"crychic/internal/state"
 	"errors"
+	"sync"
+	"sync/atomic"
+	"time"
+
 	"github.com/livekit/protocol/livekit"
 	lksdk "github.com/livekit/server-sdk-go/v2"
 	"github.com/livekit/server-sdk-go/v2/e2ee"
@@ -18,9 +22,6 @@ import (
 	"github.com/pion/rtp"
 	"github.com/pion/rtp/codecs"
 	"github.com/pion/webrtc/v4/pkg/media"
-	"sync"
-	"sync/atomic"
-	"time"
 )
 
 type VideoOptions struct {
@@ -316,7 +317,7 @@ func (k *call) updateIntent() {
 	k.video.Unlock()
 	ctx, cancel := context.WithTimeout(k.ctx, 5*time.Second)
 	defer cancel()
-	if err := k.session.SetVideoIntent(ctx, active); err != nil && ctx.Err() == nil {
+	if err := k.membership.SetVideoIntent(ctx, active); err != nil && ctx.Err() == nil {
 		k.log().Warn().Err(err).Msg("Cannot announce video intent")
 	}
 }

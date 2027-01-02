@@ -21,7 +21,6 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
-	"crychic/internal/matrix/calls"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/rtcwire"
 	"crychic/internal/msc"
@@ -113,7 +112,7 @@ func TestSyncAcceptsCallKeyWithItsMembership(t *testing.T) {
 	}
 
 	join := callMemberEvent("$call", alice, "a1", event.RTCMembershipJoin, now, true)
-	keyContent, err := json.Marshal(rtcwire.NewEncryptionKey(room, "a1", rtcwire.MediaKey{Key: base64.RawStdEncoding.EncodeToString(make([]byte, calls.CallKeyLength))}))
+	keyContent, err := json.Marshal(rtcwire.NewEncryptionKey(room, "a1", rtcwire.MediaKey{Key: base64.RawStdEncoding.EncodeToString(make([]byte, mxmodel.CallKeyLength))}))
 	if err != nil {
 		t.Fatal(err)
 	}

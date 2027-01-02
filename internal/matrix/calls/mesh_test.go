@@ -148,11 +148,11 @@ func TestBeginCallJoinsOverFullMeshWithoutCallServer(t *testing.T) {
 func TestBeginCallDirectCallPolicies(t *testing.T) {
 	t.Parallel()
 	// Group room with default policy (direct chats only) refuses full mesh fallback.
-	if _, err := runBeginCallMeshFixture(t, beginCallMeshFixture{isDM: false}); !errors.Is(err, ErrDirectCallsDisabled) {
+	if _, err := runBeginCallMeshFixture(t, beginCallMeshFixture{isDM: false}); !errors.Is(err, mxmodel.ErrDirectCallsDisabled) {
 		t.Fatalf("group default: err = %v, want ErrDirectCallsDisabled", err)
 	}
 	// Policy off refuses even in direct chats.
-	if _, err := runBeginCallMeshFixture(t, beginCallMeshFixture{isDM: true, prefs: config.DirectCallPrefs{Policy: config.DirectCallOff}}); !errors.Is(err, ErrDirectCallsDisabled) {
+	if _, err := runBeginCallMeshFixture(t, beginCallMeshFixture{isDM: true, prefs: config.DirectCallPrefs{Policy: config.DirectCallOff}}); !errors.Is(err, mxmodel.ErrDirectCallsDisabled) {
 		t.Fatalf("dm off: err = %v, want ErrDirectCallsDisabled", err)
 	}
 	// Policy all allows full mesh in group rooms.
@@ -160,7 +160,7 @@ func TestBeginCallDirectCallPolicies(t *testing.T) {
 		t.Fatalf("group all: c=%+v err=%v", c, err)
 	}
 	// Relay-only without TURN refuses instead of falling back to direct ICE.
-	if _, err := runBeginCallMeshFixture(t, beginCallMeshFixture{isDM: true, prefs: config.DirectCallPrefs{RelayOnly: true}}); !errors.Is(err, ErrDirectCallRelayUnavailable) {
+	if _, err := runBeginCallMeshFixture(t, beginCallMeshFixture{isDM: true, prefs: config.DirectCallPrefs{RelayOnly: true}}); !errors.Is(err, mxmodel.ErrDirectCallRelayUnavailable) {
 		t.Fatalf("relay without turn: err = %v, want ErrDirectCallRelayUnavailable", err)
 	}
 	// Relay-only with TURN prefetches credentials and marks session relay-only.
@@ -204,7 +204,7 @@ func TestBeginCallDirectCallPolicies(t *testing.T) {
 		t.Fatalf("route direct override: c=%+v err=%v", c, err)
 	}
 	// Explicit CallRouteRelayed requires TURN even when RelayOnly is off in prefs.
-	if _, err := runBeginCallMeshFixture(t, beginCallMeshFixture{isDM: true, withSFU: true, route: mxmodel.CallRouteRelayed}); !errors.Is(err, ErrDirectCallRelayUnavailable) {
+	if _, err := runBeginCallMeshFixture(t, beginCallMeshFixture{isDM: true, withSFU: true, route: mxmodel.CallRouteRelayed}); !errors.Is(err, mxmodel.ErrDirectCallRelayUnavailable) {
 		t.Fatalf("route relayed without turn: err = %v, want ErrDirectCallRelayUnavailable", err)
 	}
 	c, err = runBeginCallMeshFixture(t, beginCallMeshFixture{isDM: true, withSFU: true, withTurn: true, route: mxmodel.CallRouteRelayed})
@@ -212,7 +212,7 @@ func TestBeginCallDirectCallPolicies(t *testing.T) {
 		t.Fatalf("route relayed with turn: c=%+v err=%v", c, err)
 	}
 	// Explicit CallRouteServer forces SFU only and fails with ErrNoRTCTransport when no SFU exists.
-	if _, err := runBeginCallMeshFixture(t, beginCallMeshFixture{isDM: true, route: mxmodel.CallRouteServer}); !errors.Is(err, ErrNoRTCTransport) {
+	if _, err := runBeginCallMeshFixture(t, beginCallMeshFixture{isDM: true, route: mxmodel.CallRouteServer}); !errors.Is(err, mxmodel.ErrNoRTCTransport) {
 		t.Fatalf("route server without sfu: err = %v, want ErrNoRTCTransport", err)
 	}
 	c, err = runBeginCallMeshFixture(t, beginCallMeshFixture{isDM: true, withSFU: true, route: mxmodel.CallRouteServer, prefs: config.DirectCallPrefs{PreferDirect: true, AllowAlongside: true}})
@@ -224,7 +224,7 @@ func TestBeginCallDirectCallPolicies(t *testing.T) {
 func meshTestCalls(t *testing.T) (*Calls, *CallSession) {
 	t.Helper()
 	s, _ := newTestCalls(t)
-	c := &CallSession{RoomID: "!room:x", MemberID: "me", UserID: "@me:x", DeviceID: "ME", FullMesh: true, slot: callSlotState{id: rtcwire.ElementSlot, eventType: rtcwire.Unstable.Member, exists: true, open: true}}
+	c := &CallSession{JoinedCall: mxmodel.JoinedCall{RoomID: "!room:x", MemberID: "me", UserID: "@me:x", DeviceID: "ME", FullMesh: true}, slot: callSlotState{id: rtcwire.ElementSlot, eventType: rtcwire.Unstable.Member, exists: true, open: true}}
 	s.call = c
 	return s, c
 }
@@ -277,8 +277,8 @@ func TestAcceptMeshChecksSession(t *testing.T) {
 func TestMeshSignalsMustBeEncrypted(t *testing.T) {
 	t.Parallel()
 	s, c := meshTestCalls(t)
-	var got []MeshSignal
-	s.SetMeshHandler(func(sig MeshSignal) { got = append(got, sig) })
+	var got []mxmodel.MeshSignal
+	s.SetMeshHandler(func(sig mxmodel.MeshSignal) { got = append(got, sig) })
 	msg := meshMessage(c, "ghost")
 	content, _ := json.Marshal(msg)
 	td := &jsoncmd.SyncToDevice{Sender: "@bob:x", Type: event.Type{Type: rtcwire.MeshSubscribe.Type(), Class: event.ToDeviceEventType}, Content: content}

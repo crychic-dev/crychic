@@ -46,7 +46,7 @@ type Calls struct {
 	// call is this device's call membership, nil outside a call.
 	callMu       sync.Mutex
 	call         *CallSession
-	callObserver CallObserver
+	callObserver mxmodel.CallObserver
 	callKeys     callKeyStore
 	// mesh routes MSC4575 full mesh signals to the call.
 	mesh meshState

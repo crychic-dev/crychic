@@ -10,7 +10,7 @@ import (
 	"github.com/pion/webrtc/v4"
 	"maunium.net/go/mautrix"
 
-	"crychic/internal/matrix/calls"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/rtcwire"
 	"crychic/internal/state"
 )
@@ -21,14 +21,14 @@ const meshLeaveWait = time.Second
 // callMeshSignaler signals a call's full mesh connections over Matrix.
 type callMeshSignaler struct{ k *call }
 
-func (s callMeshSignaler) members() []calls.CallMember { return s.k.svc.CallMembers(s.k.roomID) }
+func (s callMeshSignaler) members() []mxmodel.CallMember { return s.k.svc.CallMembers(s.k.roomID) }
 
-func (s callMeshSignaler) peerFor(ctx context.Context, memberID string) (calls.MeshPeer, error) {
-	return s.k.svc.MeshPeerFor(ctx, s.k.session, memberID)
+func (s callMeshSignaler) peerFor(ctx context.Context, memberID string) (mxmodel.MeshPeer, error) {
+	return s.k.membership.MeshPeer(ctx, memberID)
 }
 
-func (s callMeshSignaler) send(ctx context.Context, peer calls.MeshPeer, kind rtcwire.MeshKind, msg rtcwire.MeshMessage) error {
-	return s.k.svc.SendMesh(ctx, s.k.session, peer, kind, msg)
+func (s callMeshSignaler) send(ctx context.Context, peer mxmodel.MeshPeer, kind rtcwire.MeshKind, msg rtcwire.MeshMessage) error {
+	return s.k.membership.SendMesh(ctx, peer, kind, msg)
 }
 
 func (s callMeshSignaler) turn(ctx context.Context) (*mautrix.RespTurnServer, error) {
@@ -38,7 +38,7 @@ func (s callMeshSignaler) turn(ctx context.Context) (*mautrix.RespTurnServer, er
 // wantMesh reports whether to receive m over full mesh: only when it publishes
 // full mesh and its audio cannot come from the SFU this device is on, so that
 // no member is heard twice.
-func (k *call) wantMesh(m calls.CallMember) bool {
+func (k *call) wantMesh(m mxmodel.CallMember) bool {
 	return k.mesh != nil && m.FullMesh && (!k.session.HasSFU() || k.session.SFUKey(m.SFU) == "")
 }
 

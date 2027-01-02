@@ -6,7 +6,6 @@ package rtc
 import (
 	"context"
 	"errors"
-	"fmt"
 	"runtime"
 	"slices"
 	"sync"
@@ -27,7 +26,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/backend"
-	"crychic/internal/matrix/calls"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mediacodec/opus"
 	"crychic/internal/state"
@@ -234,15 +232,11 @@ func Availability(cx *core.Scope, svc backend.Calls) (state.CallFailure, []mxmod
 }
 
 // Join starts this device's call in roomID; it blocks, so run it off the UI thread.
-func (c *Controller) Join(cx *core.Scope, account backend.Calls, accountKey string, roomID id.RoomID, roomName string, prefs AudioPrefs) error {
-	svc, ok := account.(*calls.Calls)
-	if !ok {
-		return fmt.Errorf("calls of %T cannot carry media", account)
-	}
+func (c *Controller) Join(cx *core.Scope, svc backend.Calls, accountKey string, roomID id.RoomID, roomName string, prefs AudioPrefs) error {
 	c.mu.Lock()
 	if c.call != nil {
 		c.mu.Unlock()
-		return calls.ErrAlreadyInCall
+		return mxmodel.ErrAlreadyInCall
 	}
 	c.nextInstanceID++
 	c.st = state.ActiveCall{
@@ -259,7 +253,7 @@ func (c *Controller) Join(cx *core.Scope, account backend.Calls, accountKey stri
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	k := &call{instanceID: c.st.InstanceID, ctl: c, svc: svc, roomID: roomID, ctx: ctx, cancel: cancel, conns: map[string]*sfuConn{}, connecting: map[string]bool{}, out: make(chan []byte, sendQueue),
-		rings: map[string]*keyRing{}, streamCount: map[string]int{}, members: map[string]calls.CallMember{}, speaking: map[string]time.Time{}}
+		rings: map[string]*keyRing{}, streamCount: map[string]int{}, members: map[string]mxmodel.CallMember{}, speaking: map[string]time.Time{}}
 	c.call = k
 	c.unlockAndNotify()
 	if !c.waitLeaves(leaveWait) {
@@ -267,7 +261,7 @@ func (c *Controller) Join(cx *core.Scope, account backend.Calls, accountKey stri
 	}
 	err := k.start(cx, prefs)
 	if err != nil {
-		k.end(calls.LeaveReasonTransportError, err)
+		k.end(mxmodel.LeaveReasonTransportError, err)
 	}
 	return err
 }
@@ -390,12 +384,14 @@ type call struct {
 	stats      callStatsCollector
 	audioPrefs AudioPrefs
 	ctl        *Controller
-	svc        *calls.Calls
+	svc        backend.Calls
 	roomID     id.RoomID
 	ctx        context.Context
 	cancel     context.CancelFunc
 
-	session   *calls.CallSession
+	membership backend.CallMembership
+	// session describes membership.
+	session   *mxmodel.JoinedCall
 	self      id.UserID
 	encrypted bool
 	// dm calls end once everyone else has left, as compat(element-call) does for direct chats.
@@ -438,7 +434,7 @@ type call struct {
 	connecting  map[string]bool
 	rings       map[string]*keyRing
 	streamCount map[string]int
-	members     map[string]calls.CallMember
+	members     map[string]mxmodel.CallMember
 	cues        memberCues
 	own         keyRing
 	ownIndex    int
@@ -461,11 +457,12 @@ func (k *call) start(cx *core.Scope, prefs AudioPrefs) error {
 	k.self = k.svc.SelfUserID()
 	k.dm = k.svc.RoomDMUser(k.roomID) != ""
 	began := time.Now()
-	sess, err := k.svc.BeginCallWithRoute(k.ctx, k.roomID, prefs.Route)
+	membership, err := k.svc.JoinCall(k.ctx, k.roomID, prefs.Route)
 	if err != nil {
 		return failAt(state.CallFailureHomeserver, "", err)
 	}
-	k.session = sess
+	sess := membership.Call()
+	k.membership, k.session = membership, sess
 	k.ctl.update(k, func(st *state.ActiveCall) { st.LocalMemberID = sess.MemberID })
 	if sess.FullMesh {
 		m, err := newMesh(k.ctx, k.log(), callMeshSignaler{k}, sess.MemberID, k.wantMesh, k.meshTrack, k.meshGone, meshOptions{
@@ -499,7 +496,7 @@ func (k *call) start(cx *core.Scope, prefs AudioPrefs) error {
 	var ownKey0 []byte
 	// Full mesh media needs no keys of its own: DTLS encrypts it end to end.
 	if k.encrypted && sess.HasSFU() {
-		ownKey0 = newMediaKey(calls.CallKeyLength)
+		ownKey0 = newMediaKey(mxmodel.CallKeyLength)
 		_ = k.own.set(0, ownKey0)
 		k.own.use(0)
 	}
@@ -523,7 +520,7 @@ func (k *call) start(cx *core.Scope, prefs AudioPrefs) error {
 		announceDur, connectDur, err = k.connectAndAnnounce(ownKey0)
 	} else {
 		mark = time.Now()
-		err = failAt(state.CallFailureAnnounce, "", sess.Announce(k.ctx))
+		err = failAt(state.CallFailureAnnounce, "", membership.Announce(k.ctx))
 		announceDur = time.Since(mark)
 		if err == nil && k.sendStarted.CompareAndSwap(false, true) {
 			go k.sendLoop()
@@ -541,7 +538,7 @@ func (k *call) start(cx *core.Scope, prefs AudioPrefs) error {
 		st.Phase, st.StartedAt, st.Encrypted, st.DirectCall = state.CallConnected, time.Now(), k.encrypted, k.directCallMode(k.meshActive.Load())
 	})
 	if len(k.svc.CallMembers(k.roomID)) <= 1 {
-		if err := k.svc.InviteToCall(k.ctx, k.session); err != nil {
+		if err := k.membership.Invite(k.ctx); err != nil {
 			k.log().Warn().Err(err).Msg("Failed to send call invite")
 		} else {
 			k.invited = true
@@ -567,7 +564,7 @@ func (k *call) connectAndAnnounce(ownKey0 []byte) (announceDur, connectDur time.
 		announcing = true
 		go func() {
 			began := time.Now()
-			err := k.session.Announce(k.ctx)
+			err := k.membership.Announce(k.ctx)
 			announceDur = time.Since(began)
 			if err == nil && k.encrypted && len(ownKey0) > 0 {
 				k.sendInitialKey(ownKey0)
@@ -941,7 +938,7 @@ func (k *call) connectPublish(onToken func()) error {
 		k.mu.Unlock()
 	}()
 	began := time.Now()
-	token, err := k.svc.CallToken(k.ctx, k.session, k.session.SFU)
+	token, err := k.membership.Token(k.ctx, k.session.SFU)
 	if err != nil {
 		return err
 	}
@@ -1024,7 +1021,7 @@ func (k *call) syncState(full bool) {
 	if k.ctx.Err() != nil {
 		return
 	}
-	members := map[string]calls.CallMember{}
+	members := map[string]mxmodel.CallMember{}
 	for _, m := range k.svc.CallMembers(k.roomID) {
 		if m.MemberID == k.session.MemberID {
 			continue
@@ -1047,7 +1044,7 @@ func (k *call) syncState(full bool) {
 		joined = k.cues.update(users, time.Now())
 		leaving = k.cues.leaving()
 	}
-	var connect []calls.CallSFU
+	var connect []mxmodel.CallSFU
 	if full {
 		for _, m := range members {
 			key := k.session.SFUKey(m.SFU)
@@ -1201,7 +1198,7 @@ func (k *call) end(code string, failure error) {
 	k.teardown(code)
 }
 
-func (k *call) pruneRingsLocked(members map[string]calls.CallMember) {
+func (k *call) pruneRingsLocked(members map[string]mxmodel.CallMember) {
 	for identity := range k.rings {
 		if _, ok := members[identity]; !ok && k.streamCount[identity] == 0 {
 			delete(k.rings, identity)
@@ -1241,7 +1238,7 @@ func (k *call) sendKey(ctx context.Context, key []byte, index int) error {
 	if k.sendKeyFn != nil {
 		return k.sendKeyFn(ctx, key, index)
 	}
-	return k.svc.SendCallKey(ctx, k.session, key, index)
+	return k.membership.SendKey(ctx, key, index)
 }
 
 // shareKey sends key to the current members, retrying until it is delivered, nobody
@@ -1256,7 +1253,7 @@ func (k *call) shareKey(key []byte, index int) {
 		case err == nil:
 			k.log().Info().Stringer("room_id", k.roomID).Int("key_index", index).Int("attempts", attempt+1).Dur("duration", time.Since(began)).Msg("Shared call media key")
 			return
-		case errors.Is(err, calls.ErrNoCallKeyRecipients):
+		case errors.Is(err, mxmodel.ErrNoCallKeyRecipients):
 			// Whoever joins later triggers a rotation, which shares a fresh key.
 			k.log().Info().Stringer("room_id", k.roomID).Int("key_index", index).Msg("No call key recipients yet")
 			return
@@ -1342,14 +1339,14 @@ func (k *call) releaseStream(identity string) {
 	}
 }
 
-func (k *call) connectSubscriber(sfu calls.CallSFU) {
+func (k *call) connectSubscriber(sfu mxmodel.CallSFU) {
 	key := k.session.SFUKey(sfu)
 	defer func() {
 		k.mu.Lock()
 		delete(k.connecting, key)
 		k.mu.Unlock()
 	}()
-	token, err := k.svc.CallToken(k.ctx, k.session, sfu)
+	token, err := k.membership.Token(k.ctx, sfu)
 	if err != nil {
 		k.log().Warn().Err(err).Str("sfu", key).Msg("No token for a member's call server")
 		return
@@ -1390,7 +1387,7 @@ func (k *call) rotateKey() {
 	index := k.ownIndex
 	k.rotate = time.AfterFunc(keyRotationPeriod, k.rotateKey)
 	k.mu.Unlock()
-	key := newMediaKey(calls.CallKeyLength)
+	key := newMediaKey(mxmodel.CallKeyLength)
 	_ = k.own.set(index, key)
 	go k.shareKey(key, index)
 	time.AfterFunc(keyRotationDelay, func() { k.own.use(index) })
@@ -1604,7 +1601,7 @@ func (k *call) reconnect() {
 			return
 		}
 	}
-	k.end(calls.LeaveReasonTransportError, failAt(state.CallFailureConnection, "", err))
+	k.end(mxmodel.LeaveReasonTransportError, failAt(state.CallFailureConnection, "", err))
 }
 
 func (k *call) statusLoop() {
@@ -1723,11 +1720,11 @@ func (k *call) teardown(code string) {
 	ctx, cancel := context.WithTimeout(context.Background(), leaveTimeout)
 	defer cancel()
 	alone := len(k.svc.CallMembers(k.roomID)) <= 1
-	if err := k.svc.LeaveCall(ctx, k.session, code); err != nil {
+	if err := k.membership.Leave(ctx, code); err != nil {
 		k.log().Warn().Err(err).Msg("Failed to leave the call")
 	}
 	if alone && k.invited {
-		if err := k.svc.WithdrawCallInvite(ctx, k.session); err != nil {
+		if err := k.membership.WithdrawInvite(ctx); err != nil {
 			k.log().Debug().Err(err).Msg("Failed to withdraw the call invite")
 		}
 	}

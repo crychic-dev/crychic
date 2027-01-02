@@ -64,15 +64,15 @@ func (f *fakeSignaler) delegateLeave(_ context.Context, req *mautrix.ReqRTCLivek
 	return f.delegateErr
 }
 
-func newTestCall(sig *fakeSignaler, sfu CallSFU, now *time.Time) *CallSession {
-	return &CallSession{slot: callSlotState{id: rtcwire.ElementSlot}, RoomID: "!r:x", MemberID: "m1", SFU: sfu, sig: sig, delayedLeave: true, now: func() time.Time { return *now }}
+func newTestCall(sig *fakeSignaler, sfu mxmodel.CallSFU, now *time.Time) *CallSession {
+	return &CallSession{JoinedCall: mxmodel.JoinedCall{RoomID: "!r:x", MemberID: "m1", SFU: sfu}, slot: callSlotState{id: rtcwire.ElementSlot}, sig: sig, delayedLeave: true, now: func() time.Time { return *now }}
 }
 
 func TestCallMembershipDelegated(t *testing.T) {
 	t.Parallel()
 	now := stickyNow
 	sig := &fakeSignaler{}
-	c := newTestCall(sig, CallSFU{URL: "wss://own"}, &now)
+	c := newTestCall(sig, mxmodel.CallSFU{URL: "wss://own"}, &now)
 	if err := c.announceLocked(t.Context()); err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +90,7 @@ func TestCallMembershipClientRestarts(t *testing.T) {
 	t.Parallel()
 	now := stickyNow
 	sig := &fakeSignaler{delegateErr: errors.New("M_UNRECOGNIZED")}
-	c := newTestCall(sig, CallSFU{URL: "wss://own"}, &now)
+	c := newTestCall(sig, mxmodel.CallSFU{URL: "wss://own"}, &now)
 	if err := c.announceLocked(t.Context()); err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +112,7 @@ func TestCallMembershipRemoteSFUAndRejoin(t *testing.T) {
 	t.Parallel()
 	now := stickyNow
 	sig := &fakeSignaler{}
-	c := newTestCall(sig, CallSFU{URL: "wss://remote", ServerName: "other.example"}, &now)
+	c := newTestCall(sig, mxmodel.CallSFU{URL: "wss://remote", ServerName: "other.example"}, &now)
 	if err := c.announceLocked(t.Context()); err != nil {
 		t.Fatal(err)
 	}
@@ -129,7 +129,7 @@ func TestCallMembershipWithoutDelayedEvents(t *testing.T) {
 	t.Parallel()
 	now := stickyNow
 	sig := &fakeSignaler{}
-	c := newTestCall(sig, CallSFU{URL: "wss://own"}, &now)
+	c := newTestCall(sig, mxmodel.CallSFU{URL: "wss://own"}, &now)
 	c.delayedLeave = false
 	if err := c.announceLocked(t.Context()); err != nil {
 		t.Fatal(err)
@@ -150,7 +150,7 @@ func TestCallLeaveFallsBackToDelayedLeave(t *testing.T) {
 	t.Parallel()
 	now := stickyNow
 	sig := &fakeSignaler{sendErr: errors.New("offline")}
-	c := newTestCall(sig, CallSFU{URL: "wss://remote", ServerName: "o"}, &now)
+	c := newTestCall(sig, mxmodel.CallSFU{URL: "wss://remote", ServerName: "o"}, &now)
 	_ = c.announceLocked(t.Context())
 	if err := c.Leave(t.Context(), event.RTCLeaveCodeLeave); err == nil {
 		t.Fatal("leave error swallowed")
@@ -164,7 +164,7 @@ func TestCallLeavesSupersededMembers(t *testing.T) {
 	t.Parallel()
 	now := stickyNow
 	sig := &fakeSignaler{leaveFails: map[string]bool{"old2": true}}
-	c := newTestCall(sig, CallSFU{URL: "wss://remote", ServerName: "o"}, &now)
+	c := newTestCall(sig, mxmodel.CallSFU{URL: "wss://remote", ServerName: "o"}, &now)
 	c.superseded = []string{"old1", "old2"}
 	if err := c.announceLocked(t.Context()); err != nil {
 		t.Fatal(err)
@@ -215,7 +215,7 @@ func mustJSON(t *testing.T, v any) []byte {
 
 func TestCallMemberContent(t *testing.T) {
 	t.Parallel()
-	c := &CallSession{slot: callSlotState{id: event.RTCCallSlotID}, MemberID: "m1", SFU: CallSFU{URL: "wss://sfu", ServerName: "o.example"}}
+	c := &CallSession{JoinedCall: mxmodel.JoinedCall{MemberID: "m1", SFU: mxmodel.CallSFU{URL: "wss://sfu", ServerName: "o.example"}}, slot: callSlotState{id: event.RTCCallSlotID}}
 	j := c.joinContent()
 	if _, ok := rtcwire.ParseMember(mustJSON(t, j)); !ok || j.SlotID != event.RTCCallSlotID || j.Transports.Published[0].ServerName != "o.example" {
 		t.Fatalf("join content invalid: %+v", j)
@@ -231,9 +231,9 @@ func TestCallMemberContent(t *testing.T) {
 
 func TestFirstUsableSFUSkipsRefusingServers(t *testing.T) {
 	t.Parallel()
-	cands := []CallSFU{{URL: "wss://a", ServerName: "a.example"}, {URL: "wss://b", ServerName: "b.example"}}
+	cands := []mxmodel.CallSFU{{URL: "wss://a", ServerName: "a.example"}, {URL: "wss://b", ServerName: "b.example"}}
 	var asked []string
-	sfu, token, err := firstUsableSFU(t.Context(), cands, func(c CallSFU) (string, error) {
+	sfu, token, err := firstUsableSFU(t.Context(), cands, func(c mxmodel.CallSFU) (string, error) {
 		asked = append(asked, c.ServerName)
 		if c.ServerName == "a.example" {
 			return "", mautrix.MForbidden
@@ -248,9 +248,9 @@ func TestFirstUsableSFUSkipsRefusingServers(t *testing.T) {
 func TestFirstUsableSFUStopsWhenCanceled(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithCancel(t.Context())
-	cands := []CallSFU{{URL: "wss://a", ServerName: "a.example"}, {URL: "wss://b", ServerName: "b.example"}}
+	cands := []mxmodel.CallSFU{{URL: "wss://a", ServerName: "a.example"}, {URL: "wss://b", ServerName: "b.example"}}
 	calls := 0
-	_, _, err := firstUsableSFU(ctx, cands, func(CallSFU) (string, error) {
+	_, _, err := firstUsableSFU(ctx, cands, func(mxmodel.CallSFU) (string, error) {
 		calls++
 		cancel()
 		return "", context.Canceled
@@ -275,7 +275,7 @@ func TestLeaveOnLogoutIsBounded(t *testing.T) {
 	s, _ := newTestCalls(t)
 	now := stickyNow
 	sig := &stalledSignaler{release: make(chan struct{})}
-	c := newTestCall(&sig.fakeSignaler, CallSFU{}, &now)
+	c := newTestCall(&sig.fakeSignaler, mxmodel.CallSFU{}, &now)
 	c.sig, c.announced, c.LoggedOut = sig, true, make(chan struct{})
 	s.call = c
 	began := time.Now()

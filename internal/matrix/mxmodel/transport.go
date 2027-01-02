@@ -3,6 +3,8 @@
 
 package mxmodel
 
+import "errors"
+
 // RTCAPI is the MatrixRTC dialect the homeserver speaks.
 type RTCAPI uint8
 
@@ -32,3 +34,9 @@ type RTCSupport struct {
 
 // Available reports whether nothing a call needs is missing, apart from an SFU.
 func (r RTCSupport) Available() bool { return len(r.Missing) == 0 }
+
+// ErrRTCUnsupported means the homeserver lacks a feature calls need.
+var ErrRTCUnsupported = errors.New("this homeserver does not support calls")
+
+// ErrNoRTCTransport means the homeserver offers no SFU to publish on.
+var ErrNoRTCTransport = errors.New("this homeserver does not offer a call server")

@@ -5,9 +5,14 @@ package rtc
 
 import (
 	"bytes"
-	"crychic/internal/matrix/calls"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"fmt"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
 	"github.com/livekit/protocol/auth"
 	"github.com/livekit/protocol/livekit"
 	"github.com/nsgo-dev/nsgo/camera"
@@ -15,10 +20,6 @@ import (
 	"github.com/pion/rtcp"
 	"github.com/pion/webrtc/v4"
 	"github.com/rs/zerolog"
-	"os"
-	"strings"
-	"testing"
-	"time"
 )
 
 func checkVP9Tracks(t *testing.T, k *call) {
@@ -50,7 +51,7 @@ func TestLiveKitVideo(t *testing.T) {
 			sender.testVP9 = vp9
 			sender.encrypted = encrypted
 			c := NewController(zerolog.Nop())
-			r := &call{ctx: t.Context(), ctl: c, session: &calls.CallSession{}, encrypted: encrypted, members: map[string]calls.CallMember{"a": {MemberID: "a", SFU: calls.CallSFU{URL: url}}}, rings: map[string]*keyRing{"a": {}}}
+			r := &call{ctx: t.Context(), ctl: c, session: &mxmodel.JoinedCall{}, encrypted: encrypted, members: map[string]mxmodel.CallMember{"a": {MemberID: "a", SFU: mxmodel.CallSFU{URL: url}}}, rings: map[string]*keyRing{"a": {}}}
 			c.call = r
 			for _, ring := range []*keyRing{&sender.own, r.rings["a"]} {
 				ring.keys[0] = bytes.Repeat([]byte{5}, 16)
@@ -126,7 +127,7 @@ func TestLiveKitVideo(t *testing.T) {
 			}
 			if scenario == "late-vp8" {
 				lateCtl := NewController(zerolog.Nop())
-				late := &call{ctx: t.Context(), ctl: lateCtl, session: &calls.CallSession{}, members: map[string]calls.CallMember{"a": {MemberID: "a", SFU: calls.CallSFU{URL: url}}}}
+				late := &call{ctx: t.Context(), ctl: lateCtl, session: &mxmodel.JoinedCall{}, members: map[string]mxmodel.CallMember{"a": {MemberID: "a", SFU: mxmodel.CallSFU{URL: url}}}}
 				lateCtl.call = late
 				for _, stream := range c.State().Streams {
 					defer lateCtl.WatchVideo(late.instanceID, stream.ID, "stage", VideoDemand{Visible: true}).Close()
