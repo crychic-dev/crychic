@@ -94,12 +94,12 @@ func (a *App) openSpaceLinkDialog(initial spaceLinkTarget) {
 	if !initial.open() {
 		return
 	}
-	presentPopup(a, "space-link", initial, func(cx *core.Scope, currentTarget func() spaceLinkTarget, dismiss func()) adwPopupSpec {
+	presentPopup(a, "space-link", initial, func(cx *core.Scope, currentTarget func() spaceLinkTarget, dismiss func()) kit.PopupSpec {
 		return a.buildSpaceLinkPopup(cx, currentTarget, dismiss)
 	})
 }
 
-func (a *App) buildSpaceLinkPopup(cx *core.Scope, currentTarget func() spaceLinkTarget, dismiss func()) adwPopupSpec {
+func (a *App) buildSpaceLinkPopup(cx *core.Scope, currentTarget func() spaceLinkTarget, dismiss func()) kit.PopupSpec {
 	query := core.NewSignal(cx, "")
 	// listed holds the candidates already linked when the dialog opened.
 	// Those added while it is open stay in the list, marked as added.
@@ -346,7 +346,7 @@ func (a *App) buildSpaceLinkPopup(cx *core.Scope, currentTarget func() spaceLink
 		Else: func(cx *core.Scope) core.Node { return list },
 	}
 
-	return adwPopupSpec{
+	return kit.PopupSpec{
 		TitleFunc: func() string {
 			if currentTarget().Space != "" {
 				return locales.SpaceAddRoomsTitle(cx)

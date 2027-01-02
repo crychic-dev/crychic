@@ -19,7 +19,7 @@ type sourceDoc struct {
 }
 
 func (a *App) openSource(title, body string) {
-	presentPopup(a, "source-doc", &sourceDoc{Title: title, Body: body}, func(cx *core.Scope, doc func() *sourceDoc, dismiss func()) adwPopupSpec {
+	presentPopup(a, "source-doc", &sourceDoc{Title: title, Body: body}, func(cx *core.Scope, doc func() *sourceDoc, dismiss func()) kit.PopupSpec {
 		field := func(get func(*sourceDoc) string) func() string {
 			return func() string {
 				if d := doc(); d != nil {
@@ -30,7 +30,7 @@ func (a *App) openSource(title, body string) {
 		}
 		titleFn := field(func(d *sourceDoc) string { return d.Title })
 		bodyFn := field(func(d *sourceDoc) string { return d.Body })
-		return adwPopupSpec{
+		return kit.PopupSpec{
 			TitleFunc:        titleFn,
 			Width:            kit.Pt(cx, 580),
 			Height:           kit.Pt(cx, 560),

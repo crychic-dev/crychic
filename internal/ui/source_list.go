@@ -45,7 +45,7 @@ func presentSourceList[T any, D any](a *App, key string, initial *T, spec source
 	if initial == nil {
 		return
 	}
-	presentPopupWithLoading(a, key, initial, func(cx *core.Scope, open func() bool, targetFn func() *T, dismiss func()) (adwPopupSpec, loadingOverlaySpec) {
+	presentPopupWithLoading(a, key, initial, func(cx *core.Scope, open func() bool, targetFn func() *T, dismiss func()) (kit.PopupSpec, loadingOverlaySpec) {
 		data := core.NewSignal[*D](cx, nil)
 		loadErr := core.NewSignal(cx, "")
 		cx.Effect(func() {
@@ -92,7 +92,7 @@ func presentSourceList[T any, D any](a *App, key string, initial *T, spec source
 			testID = "source-list"
 		}
 		loading := func() bool { return open() && targetFn() != nil && data.Get() == nil && loadErr.Get() == "" }
-		popup := adwPopupSpec{
+		popup := kit.PopupSpec{
 			TitleFunc: func() string {
 				if target := targetFn(); target != nil {
 					return spec.Title(cx, target)

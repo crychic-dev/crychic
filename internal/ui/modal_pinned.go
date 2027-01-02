@@ -18,8 +18,8 @@ import (
 )
 
 func (a *App) openPinnedMessages() {
-	presentPopup(a, "pinned-messages", struct{}{}, func(cx *core.Scope, _ func() struct{}, dismiss func()) adwPopupSpec {
-		return adwPopupSpec{
+	presentPopup(a, "pinned-messages", struct{}{}, func(cx *core.Scope, _ func() struct{}, dismiss func()) kit.PopupSpec {
+		return kit.PopupSpec{
 			TitleFunc:        func() string { return locales.ModalPinnedTitle(cx) },
 			Width:            a.uiPt(460),
 			Height:           a.uiPt(480),

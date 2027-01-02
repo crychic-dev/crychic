@@ -158,7 +158,7 @@ func (a *App) sidebarAddButton(cx *core.Scope) core.Node {
 }
 
 func (a *App) presentCreateRoom(s *createRoomSession) {
-	presentPopup(a, "create-room", s, func(cx *core.Scope, _ func() *createRoomSession, dismiss func()) adwPopupSpec {
+	presentPopup(a, "create-room", s, func(cx *core.Scope, _ func() *createRoomSession, dismiss func()) kit.PopupSpec {
 		isSpace := func() bool { return s.target.Get().Space }
 		parent := func() id.RoomID { return s.target.Get().Parent }
 		parentName := func() string { return a.roomName(parent()) }
@@ -246,7 +246,7 @@ func (a *App) presentCreateRoom(s *createRoomSession) {
 			spinnerInset = 16
 			spinnerGap   = 8
 		)
-		return adwPopupSpec{
+		return kit.PopupSpec{
 			TitleFunc:        titleText,
 			Width:            kit.Pt(cx, 420),
 			MobileFullScreen: true,

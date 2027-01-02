@@ -84,7 +84,7 @@ func (a *App) openServerDetails(serverName string) {
 		a.openSettingsTab("server")
 		return
 	}
-	presentPopup(a, "server-details", serverName, func(cx *core.Scope, target func() string, _ func()) adwPopupSpec {
+	presentPopup(a, "server-details", serverName, func(cx *core.Scope, target func() string, _ func()) kit.PopupSpec {
 		v := a.newServerInfoView(cx)
 		cx.Effect(func() {
 			name := target()
@@ -95,7 +95,7 @@ func (a *App) openServerDetails(serverName string) {
 				}
 			})
 		})
-		return adwPopupSpec{
+		return kit.PopupSpec{
 			TitleFunc:        target,
 			Width:            kit.Pt(cx, 560),
 			Height:           kit.Pt(cx, 640),

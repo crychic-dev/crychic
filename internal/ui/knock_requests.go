@@ -25,7 +25,7 @@ func (a *App) openKnockRequestsDialog(roomID id.RoomID) {
 	if roomID == "" {
 		return
 	}
-	presentPopup(a, "knock-requests", roomID, func(cx *core.Scope, currentRoom func() id.RoomID, _ func()) adwPopupSpec {
+	presentPopup(a, "knock-requests", roomID, func(cx *core.Scope, currentRoom func() id.RoomID, _ func()) kit.PopupSpec {
 		return a.buildKnockRequestsPopup(cx, currentRoom)
 	})
 }
@@ -121,7 +121,7 @@ func (a *App) knockRequestsBanner(cx *core.Scope) core.Node {
 
 // buildKnockRequestsPopup lists the pending requests to join a room, each with
 // the buttons the user's power level allows.
-func (a *App) buildKnockRequestsPopup(cx *core.Scope, currentRoom func() id.RoomID) adwPopupSpec {
+func (a *App) buildKnockRequestsPopup(cx *core.Scope, currentRoom func() id.RoomID) kit.PopupSpec {
 	// answering holds the user whose request is being answered.
 	answering := core.NewSignal[id.UserID](cx, "")
 
@@ -149,7 +149,7 @@ func (a *App) buildKnockRequestsPopup(cx *core.Scope, currentRoom func() id.Room
 		}()
 	}
 
-	return adwPopupSpec{
+	return kit.PopupSpec{
 		TitleFunc:        func() string { return locales.ModKnockRequestsTitle(cx) },
 		Width:            kit.Pt(cx, 460),
 		Height:           kit.Pt(cx, 460),

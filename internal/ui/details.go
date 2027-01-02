@@ -1209,7 +1209,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 		})
 	}
 
-	return a.adwPopup(cx, adwPopupSpec{
+	return a.adwPopup(cx, kit.PopupSpec{
 		Open:             func() bool { return a.detailsRoom.Get() != "" },
 		OnOpenChange:     nav.OnOpenChange(closePopup),
 		OnClosed:         onClosed,

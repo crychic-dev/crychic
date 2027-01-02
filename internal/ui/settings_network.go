@@ -185,7 +185,7 @@ func (a *App) loginProxyDialog(cx *core.Scope, onClosed func()) core.Node {
 			formRev.Update(func(n uint64) uint64 { return n + 1 })
 		}
 	})
-	return a.adwPopup(cx, adwPopupSpec{
+	return a.adwPopup(cx, kit.PopupSpec{
 		Open:     a.loginProxyOpen.Get,
 		OnClosed: onClosed,
 		OnOpenChange: func(open bool, _ base.Reason) {

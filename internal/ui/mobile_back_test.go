@@ -608,7 +608,7 @@ func TestMobilePopupPredictiveBackContinuesDownwardOnClose(t *testing.T) {
 		return core.View{
 			Style: core.Style{FlexGrow: 1},
 			Children: []core.Node{
-				a.adwPopup(cx, adwPopupSpec{
+				a.adwPopup(cx, kit.PopupSpec{
 					Open:         open.Get,
 					OnOpenChange: func(v bool, _ base.Reason) { open.Set(v) },
 					Title:        "Confirm",

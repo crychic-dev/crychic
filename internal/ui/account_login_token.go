@@ -61,7 +61,7 @@ func loginTokenCountdown(left time.Duration) string {
 // or a browser step it asks for each time, and shows the code with the time
 // left until the server stops accepting it.
 func (a *App) openLoginTokenDialog() {
-	presentPopup(a, "login-token", struct{}{}, func(cx *core.Scope, _ func() struct{}, dismiss func()) adwPopupSpec {
+	presentPopup(a, "login-token", struct{}{}, func(cx *core.Scope, _ func() struct{}, dismiss func()) kit.PopupSpec {
 		busy := core.NewSignal(cx, false)
 		errText := core.NewSignal(cx, "")
 		token := core.NewSignal[*mxmodel.LoginToken](cx, nil)
@@ -195,7 +195,7 @@ func (a *App) openLoginTokenDialog() {
 			}
 		}
 
-		return adwPopupSpec{
+		return kit.PopupSpec{
 			OnOpenChange: func(open bool, _ base.Reason) {
 				if !open {
 					closeDialog()

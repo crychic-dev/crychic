@@ -531,7 +531,7 @@ func (a *App) callSwitchDialog(cx *core.Scope, onClosed func()) core.Node {
 		a.callSwitchService = nil
 		a.callSwitch.Set("")
 	}
-	return a.adwPopup(cx, adwPopupSpec{
+	return a.adwPopup(cx, kit.PopupSpec{
 		Open:     a.callSwitchOpen,
 		OnClosed: onClosed,
 		OnOpenChange: func(open bool, _ base.Reason) {

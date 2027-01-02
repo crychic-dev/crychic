@@ -52,7 +52,7 @@ func (a *App) reloginErrorText(cx *core.Scope, err error) string {
 // openReloginDialog signs the active account in again on the device it already
 // has, with its password or in the browser, whichever the server offers.
 func (a *App) openReloginDialog() {
-	presentPopup(a, "relogin", struct{}{}, func(cx *core.Scope, _ func() struct{}, dismiss func()) adwPopupSpec {
+	presentPopup(a, "relogin", struct{}{}, func(cx *core.Scope, _ func() struct{}, dismiss func()) kit.PopupSpec {
 		svc := a.reloginService()
 		sameAccount := a.sameMatrix(a.matrix)
 		op := kit.NewScopedOp(cx)
@@ -145,7 +145,7 @@ func (a *App) openReloginDialog() {
 		}
 		secondary := func() core.Style { return core.Style{FontSize: a.uiPt(13), Color: a.roles().TextSecondary} }
 
-		return adwPopupSpec{
+		return kit.PopupSpec{
 			OnOpenChange: func(open bool, _ base.Reason) {
 				if !open {
 					closeDialog()

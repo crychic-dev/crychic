@@ -161,7 +161,7 @@ func (a *App) openForwardDialog(initial *forwardRequest) {
 	if initial == nil {
 		return
 	}
-	presentPopup(a, "forward", initial, func(cx *core.Scope, current func() *forwardRequest, dismiss func()) adwPopupSpec {
+	presentPopup(a, "forward", initial, func(cx *core.Scope, current func() *forwardRequest, dismiss func()) kit.PopupSpec {
 		preview := core.Show{
 			When: func() bool {
 				req := current()

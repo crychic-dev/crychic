@@ -134,7 +134,7 @@ func presentModalOn[T any](h *modalHost, key string, initial T, build func(cx *c
 	h.entries.Set(slices.Concat(cur, []*presentedModal{entry}))
 }
 
-func presentPopup[T any](a *App, key string, initial T, build func(cx *core.Scope, value func() T, dismiss func()) adwPopupSpec) {
+func presentPopup[T any](a *App, key string, initial T, build func(cx *core.Scope, value func() T, dismiss func()) kit.PopupSpec) {
 	presentModal(a, key, initial, func(cx *core.Scope, open func() bool, value func() T, dismiss func(), onClosed func()) core.Node {
 		spec := build(cx, value, dismiss)
 		spec.Open = open
@@ -163,7 +163,7 @@ func presentPopupWithLoading[T any](
 	a *App,
 	key string,
 	initial T,
-	build func(cx *core.Scope, open func() bool, value func() T, dismiss func()) (adwPopupSpec, loadingOverlaySpec),
+	build func(cx *core.Scope, open func() bool, value func() T, dismiss func()) (kit.PopupSpec, loadingOverlaySpec),
 ) {
 	presentModal(a, key, initial, func(cx *core.Scope, open func() bool, value func() T, dismiss func(), onClosed func()) core.Node {
 		spec, loadSpec := build(cx, open, value, dismiss)
@@ -301,7 +301,7 @@ func presentActionPopup[T any](
 	initial T,
 	build func(ctl *actionPopupCtl[T]) actionPopupSpec,
 ) {
-	presentPopup(a, key, initial, func(cx *core.Scope, target func() T, dismiss func()) adwPopupSpec {
+	presentPopup(a, key, initial, func(cx *core.Scope, target func() T, dismiss func()) kit.PopupSpec {
 		busy := core.NewSignal(cx, false)
 		errText := core.NewSignal(cx, "")
 		var reqSeq uint64
@@ -437,7 +437,7 @@ func presentActionPopup[T any](
 			footer = []core.Node{cancelBtn, confirmBtn}
 		}
 
-		return adwPopupSpec{
+		return kit.PopupSpec{
 			OnOpenChange: func(open bool, _ base.Reason) {
 				if !open {
 					closeDialog()

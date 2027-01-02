@@ -24,7 +24,7 @@ func (a *App) openPendingInvitesDialog(roomID id.RoomID) {
 	if roomID == "" {
 		return
 	}
-	presentPopup(a, "pending-invites", roomID, func(cx *core.Scope, currentRoom func() id.RoomID, _ func()) adwPopupSpec {
+	presentPopup(a, "pending-invites", roomID, func(cx *core.Scope, currentRoom func() id.RoomID, _ func()) kit.PopupSpec {
 		return a.buildPendingInvitesPopup(cx, currentRoom)
 	})
 }
@@ -66,7 +66,7 @@ func (a *App) revokeThirdPartyInvite(ctx context.Context, svc backend.Service, r
 
 // buildPendingInvitesPopup lists active third-party invitations in a room and
 // allows users with invite permission to revoke them.
-func (a *App) buildPendingInvitesPopup(cx *core.Scope, currentRoom func() id.RoomID) adwPopupSpec {
+func (a *App) buildPendingInvitesPopup(cx *core.Scope, currentRoom func() id.RoomID) kit.PopupSpec {
 	revoking := core.NewSignal(cx, "")
 
 	revoke := func(rid id.RoomID, inv mxmodel.ThirdPartyInvite, label string) {
@@ -89,7 +89,7 @@ func (a *App) buildPendingInvitesPopup(cx *core.Scope, currentRoom func() id.Roo
 		}()
 	}
 
-	return adwPopupSpec{
+	return kit.PopupSpec{
 		TitleFunc:        func() string { return locales.ModPendingInvitesTitle(cx) },
 		Width:            kit.Pt(cx, 460),
 		Height:           kit.Pt(cx, 460),

@@ -24,8 +24,8 @@ func (a *App) openStateChange(msg *state.Message) {
 	if msg == nil {
 		return
 	}
-	presentPopup(a, "state-change", msg, func(cx *core.Scope, target func() *state.Message, dismiss func()) adwPopupSpec {
-		return adwPopupSpec{
+	presentPopup(a, "state-change", msg, func(cx *core.Scope, target func() *state.Message, dismiss func()) kit.PopupSpec {
+		return kit.PopupSpec{
 			TitleFunc: func() string {
 				if m := target(); m != nil && m.PowerLevelChange != nil {
 					return locales.StateChangePowerLevelsTitle(cx)

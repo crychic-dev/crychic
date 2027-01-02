@@ -53,7 +53,7 @@ func (a *App) openRecoveryDialog(action recoveryAction) {
 	if action == recoveryActionNone {
 		return
 	}
-	presentPopup(a, "recovery", action, func(cx *core.Scope, current func() recoveryAction, dismiss func()) adwPopupSpec {
+	presentPopup(a, "recovery", action, func(cx *core.Scope, current func() recoveryAction, dismiss func()) kit.PopupSpec {
 		busy := core.NewSignal(cx, false)
 		errMsg := core.NewSignal(cx, "")
 
@@ -91,7 +91,7 @@ func (a *App) openRecoveryDialog(action recoveryAction) {
 			return panel(cx, resetIntro(cx, desc), a.resetEncryptionPlan, func() { finish(locales.RecoveryResetToast(cx)) })
 		}
 
-		return adwPopupSpec{
+		return kit.PopupSpec{
 			OnOpenChange: func(open bool, _ base.Reason) {
 				if !open {
 					closeDialog()

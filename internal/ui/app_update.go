@@ -441,7 +441,7 @@ func (a *App) updateDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 	hoveredLink := core.NewSignal(cx, "")
 	notesHighlighter := highlight.New(cx)
 
-	return a.adwPopup(cx, adwPopupSpec{
+	return a.adwPopup(cx, kit.PopupSpec{
 		Open:     a.update.detailOpen.Get,
 		OnClosed: onClosed,
 		OnOpenChange: func(open bool, _ base.Reason) {

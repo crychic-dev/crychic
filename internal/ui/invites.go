@@ -563,12 +563,12 @@ func (a *App) inviteRow(cx *core.Scope, item func() state.Invite) core.Node {
 // openInviteListDialog lists all pending invites for the sidebar view so many
 // can be handled from one place.
 func (a *App) openInviteListDialog() {
-	presentPopup(a, "invite-list", struct{}{}, func(cx *core.Scope, _ func() struct{}, dismiss func()) adwPopupSpec {
+	presentPopup(a, "invite-list", struct{}{}, func(cx *core.Scope, _ func() struct{}, dismiss func()) kit.PopupSpec {
 		return a.buildInviteListPopup(cx, dismiss)
 	})
 }
 
-func (a *App) buildInviteListPopup(cx *core.Scope, dismiss func()) adwPopupSpec {
+func (a *App) buildInviteListPopup(cx *core.Scope, dismiss func()) kit.PopupSpec {
 	pending := core.NewSignalFunc(cx, map[id.RoomID]bool{}, maps.Equal)
 	closePopup := dismiss
 	isPending := func(rid id.RoomID) bool { return pending.Get()[rid] }
@@ -723,7 +723,7 @@ func (a *App) buildInviteListPopup(cx *core.Scope, dismiss func()) adwPopupSpec 
 		}
 	}
 
-	return adwPopupSpec{
+	return kit.PopupSpec{
 		TitleFunc:        func() string { return locales.InviteListTitle(cx) },
 		Width:            kit.Pt(cx, 460),
 		MobileFullScreen: true,

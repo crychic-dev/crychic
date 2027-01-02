@@ -1412,7 +1412,7 @@ func (a *App) userDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 		}
 	}
 
-	return a.adwPopup(cx, adwPopupSpec{
+	return a.adwPopup(cx, kit.PopupSpec{
 		Open:             func() bool { return a.userDetailsID.Get() != "" },
 		CanPop:           nav.CanPop,
 		NativeHeader:     func() bool { return nativeHeaders && nav.Current() == userDetailsDevices },

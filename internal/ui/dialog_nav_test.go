@@ -10,6 +10,8 @@ import (
 	"github.com/nsgo-dev/nsgo/base"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
+
+	"crychic/internal/ui/kit"
 )
 
 func TestDialogNavStack(t *testing.T) {
@@ -148,7 +150,7 @@ func TestDialogNavPopupBack(t *testing.T) {
 				open = core.NewSignal(cx, true)
 				nav = newDialogNav(cx, "root")
 				nav.ResetTo("root", "list", "item")
-				return a.adwPopup(cx, adwPopupSpec{
+				return a.adwPopup(cx, kit.PopupSpec{
 					Open:             open.Get,
 					CanPop:           nav.CanPop,
 					OnOpenChange:     nav.OnOpenChange(func() { open.Set(false) }),

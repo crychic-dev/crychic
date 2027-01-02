@@ -112,7 +112,7 @@ func (a *App) openMessageSource(src *mxmodel.MessageSource) {
 	if src == nil {
 		return
 	}
-	presentPopup(a, "message-props", src, func(cx *core.Scope, data func() *mxmodel.MessageSource, dismiss func()) adwPopupSpec {
+	presentPopup(a, "message-props", src, func(cx *core.Scope, data func() *mxmodel.MessageSource, dismiss func()) kit.PopupSpec {
 		sourceTab := core.NewSignal(cx, "decrypted") // "decrypted" or "original"
 		core.Watch(cx, data, func(*mxmodel.MessageSource) {
 			sourceTab.Set("decrypted")
@@ -168,7 +168,7 @@ func (a *App) openMessageSource(src *mxmodel.MessageSource) {
 			}
 		}
 
-		return adwPopupSpec{
+		return kit.PopupSpec{
 			TitleFunc:        func() string { return locales.ModalMsgPropsTitle(cx) },
 			Width:            kit.Pt(cx, 580),
 			Height:           kit.Pt(cx, 560),

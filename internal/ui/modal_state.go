@@ -8,6 +8,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix/mxmodel"
+	"crychic/internal/ui/kit"
 
 	"github.com/nsgo-dev/nsgo/base"
 	"github.com/nsgo-dev/nsgo/core"
@@ -147,8 +148,8 @@ func (a *App) bindRightPanePopups(cx *core.Scope) {
 
 func (a *App) presentRightPanePopup(pane string) {
 	key := "right-pane-" + pane
-	presentPopup(a, key, struct{}{}, func(cx *core.Scope, _ func() struct{}, dismiss func()) adwPopupSpec {
-		spec := adwPopupSpec{
+	presentPopup(a, key, struct{}{}, func(cx *core.Scope, _ func() struct{}, dismiss func()) kit.PopupSpec {
+		spec := kit.PopupSpec{
 			OnOpenChange: func(open bool, _ base.Reason) {
 				if !open {
 					if a.rightPopup != nil && a.rightPopup.GetUntracked() == pane {

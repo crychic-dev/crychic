@@ -794,7 +794,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 
 	// Restore OS fullscreen and release cached caption doc when lightbox closes.
 	cx.Effect(func() {
-		if viewer.Get() == nil && !zoom.closing.Get() {
+		if viewer.Get() == nil && !zoom.Closing.Get() {
 			exitFullscreenAnimated(false)
 			a.modalHost.dismiss("lightbox-details")
 			captionCachedReady = false
@@ -925,7 +925,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 		}
 	}
 
-	popup := a.adwPopup(cx, adwPopupSpec{
+	popup := a.adwPopup(cx, kit.PopupSpec{
 		Open: func() bool { return viewer.Get() != nil },
 		OnOpenChange: func(open bool, _ base.Reason) {
 			if !open {
@@ -1681,7 +1681,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 			},
 		},
 	})
-	return withLightboxDialogRef(popup, dialogRef, zoom.closing.Get)
+	return withLightboxDialogRef(popup, dialogRef, zoom.Closing.Get)
 }
 
 func (a *App) lightboxFullscreenControls(shown func() bool, exitFullscreen, closeLightbox func()) core.Node {

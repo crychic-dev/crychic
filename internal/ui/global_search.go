@@ -147,7 +147,7 @@ func (a *App) globalSearchDialog(cx *core.Scope, onClosed func()) core.Node {
 	mode := a.globalSearchMode
 	query := a.globalSearchQuery
 
-	back := core.NewSignal(cx, popupCardBack{})
+	back := core.NewSignal(cx, kit.PopupCardBack{})
 	highlightedID := core.NewSignal(cx, "")
 	armedBlock := core.NewSignal(cx, false)
 	caretAtEnd := core.NewSignal(cx, true)
@@ -352,8 +352,8 @@ func (a *App) globalSearchDialog(cx *core.Scope, onClosed func()) core.Node {
 				BorderColor: theme.ColorHairline,
 			}
 			if a.isMobileLayout() {
-				style.Transform = core.Transform{TranslateY: -kit.Pt(cx, 12) * core.Points(gesture.progress), Scale: 1 - 0.06*gesture.progress}
-				if !gesture.dragging {
+				style.Transform = core.Transform{TranslateY: -kit.Pt(cx, 12) * core.Points(gesture.Progress), Scale: 1 - 0.06*gesture.Progress}
+				if !gesture.Dragging {
 					style.Transition = kit.TransitionMedia(core.TransitionTransform)
 				}
 			}
@@ -526,7 +526,7 @@ func (a *App) globalSearchDialog(cx *core.Scope, onClosed func()) core.Node {
 		}
 		s.OnKeyWith("mod+f", core.KeyOptions{When: core.KeyAlways}, toggleMessageSearch)
 	}
-	return a.adwPopup(cx, adwPopupSpec{
+	return a.adwPopup(cx, kit.PopupSpec{
 		Open: open.Get,
 		OnOpenChange: func(isOpen bool, _ base.Reason) {
 			if !isOpen {

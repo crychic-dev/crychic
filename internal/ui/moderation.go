@@ -145,7 +145,7 @@ func (a *App) openInviteDialog(roomID id.RoomID) {
 	if roomID == "" {
 		return
 	}
-	presentPopup(a, "invite-user", roomID, func(cx *core.Scope, currentRoom func() id.RoomID, dismiss func()) adwPopupSpec {
+	presentPopup(a, "invite-user", roomID, func(cx *core.Scope, currentRoom func() id.RoomID, dismiss func()) kit.PopupSpec {
 		return a.buildInviteUserPopup(cx, currentRoom, dismiss)
 	})
 }
@@ -169,7 +169,7 @@ func (a *App) openBannedMembersDialog(roomID id.RoomID) {
 	if roomID == "" {
 		return
 	}
-	presentPopup(a, "banned-members", roomID, func(cx *core.Scope, currentRoom func() id.RoomID, _ func()) adwPopupSpec {
+	presentPopup(a, "banned-members", roomID, func(cx *core.Scope, currentRoom func() id.RoomID, _ func()) kit.PopupSpec {
 		return a.buildBannedMembersPopup(cx, currentRoom)
 	})
 }
@@ -179,7 +179,7 @@ type inviteLookupPreview struct {
 	done   bool
 }
 
-func (a *App) buildInviteUserPopup(cx *core.Scope, currentRoom func() id.RoomID, dismiss func()) adwPopupSpec {
+func (a *App) buildInviteUserPopup(cx *core.Scope, currentRoom func() id.RoomID, dismiss func()) kit.PopupSpec {
 	userInput := core.NewSignal(cx, "")
 	busy := core.NewSignal(cx, false)
 	errMsg := core.NewSignal(cx, "")
@@ -285,7 +285,7 @@ func (a *App) buildInviteUserPopup(cx *core.Scope, currentRoom func() id.RoomID,
 	}
 	matchedID := func() id.UserID { return lookupPreview.Get().userID }
 
-	return adwPopupSpec{
+	return kit.PopupSpec{
 		TitleFunc: func() string { return locales.ModInviteTitle(cx) },
 		Width:     kit.Pt(cx, 420),
 		Body: []core.Node{
@@ -633,7 +633,7 @@ func (a *App) buildPowerLevelPopup(ctl *actionPopupCtl[*powerLevelEditTarget]) a
 	}
 }
 
-func (a *App) buildBannedMembersPopup(cx *core.Scope, currentRoom func() id.RoomID) adwPopupSpec {
+func (a *App) buildBannedMembersPopup(cx *core.Scope, currentRoom func() id.RoomID) kit.PopupSpec {
 	unbanning := core.NewSignal[id.UserID](cx, "")
 	unban := func(rid id.RoomID, member mxmodel.BannedMember) {
 		if unbanning.GetUntracked() != "" {
@@ -719,7 +719,7 @@ func (a *App) buildBannedMembersPopup(cx *core.Scope, currentRoom func() id.Room
 		}
 	}
 
-	return adwPopupSpec{
+	return kit.PopupSpec{
 		TitleFunc:        func() string { return locales.ModBannedUsersTitle(cx) },
 		Width:            kit.Pt(cx, 420),
 		Height:           kit.Pt(cx, 460),

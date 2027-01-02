@@ -22,7 +22,7 @@ func (a *App) editImageText(editor *core.Signal[imageEditor], index int) {
 	if index >= 0 {
 		initial = e.layers[index]
 	}
-	presentPopup(a, "image-editor-text", initial, func(cx *core.Scope, value func() editorLayer, dismiss func()) adwPopupSpec {
+	presentPopup(a, "image-editor-text", initial, func(cx *core.Scope, value func() editorLayer, dismiss func()) kit.PopupSpec {
 		text := core.NewSignal(cx, value().text)
 		ink := core.NewSignal(cx, value().color)
 		busy := core.NewSignal(cx, false)
@@ -72,7 +72,7 @@ func (a *App) editImageText(editor *core.Signal[imageEditor], index int) {
 				Background: theme.ColorField, FontSize: kit.Pt(cx, 14), Color: theme.ColorText,
 			},
 		}
-		return adwPopupSpec{
+		return kit.PopupSpec{
 			TitleFunc: label, Width: kit.Pt(cx, 400),
 			OnOpenChange: func(open bool, _ base.Reason) {
 				if !open {

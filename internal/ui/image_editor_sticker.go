@@ -22,7 +22,7 @@ import (
 
 func (a *App) pickImageSticker(editor *core.Signal[imageEditor], room id.RoomID) {
 	initial := editor.GetUntracked()
-	presentPopup(a, "image-editor-sticker", room, func(cx *core.Scope, roomID func() id.RoomID, dismiss func()) adwPopupSpec {
+	presentPopup(a, "image-editor-sticker", room, func(cx *core.Scope, roomID func() id.RoomID, dismiss func()) kit.PopupSpec {
 		op := kit.NewScopedOp(cx)
 		busy := core.NewSignal(cx, false)
 		errText := core.NewSignal(cx, "")
@@ -56,7 +56,7 @@ func (a *App) pickImageSticker(editor *core.Signal[imageEditor], room id.RoomID)
 			})
 		}
 		picker := a.newEmojiPickerState(cx, emojiPickerOptions{RoomID: roomID, AllowStickers: true, OnSelectSticker: pick})
-		return adwPopupSpec{
+		return kit.PopupSpec{
 			TitleFunc: func() string { return locales.PickerTabSticker(cx) },
 			Width:     kit.Pt(cx, emojiPickerDefaultW), Height: kit.Pt(cx, emojiPickerDefaultH),
 			OnOpenChange: func(open bool, _ base.Reason) {

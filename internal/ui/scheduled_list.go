@@ -249,7 +249,7 @@ func (a *App) openScheduledListDialog(initial *scheduledListRequest) {
 	if initial == nil {
 		return
 	}
-	presentPopup(a, "scheduled-list", initial, func(cx *core.Scope, current func() *scheduledListRequest, dismiss func()) adwPopupSpec {
+	presentPopup(a, "scheduled-list", initial, func(cx *core.Scope, current func() *scheduledListRequest, dismiss func()) kit.PopupSpec {
 		busy := core.NewSignal[id.DelayID](cx, "")
 		msgs := func() []state.ScheduledMessage {
 			req := current()
@@ -348,7 +348,7 @@ func (a *App) openScheduledListDialog(initial *scheduledListRequest) {
 			}
 		}
 
-		return adwPopupSpec{
+		return kit.PopupSpec{
 			TitleFunc:        func() string { return locales.ScheduledTitle(cx) },
 			Width:            kit.Pt(cx, 420),
 			MobileFullScreen: true,

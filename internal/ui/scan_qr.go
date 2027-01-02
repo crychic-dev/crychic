@@ -79,8 +79,8 @@ func (a *App) showScannedText(initial string) {
 	if initial == "" {
 		return
 	}
-	presentPopup(a, "scanned-text", initial, func(cx *core.Scope, text func() string, dismiss func()) adwPopupSpec {
-		return adwPopupSpec{
+	presentPopup(a, "scanned-text", initial, func(cx *core.Scope, text func() string, dismiss func()) kit.PopupSpec {
+		return kit.PopupSpec{
 			TitleFunc: func() string { return locales.ScanQRNotMatrix(cx) },
 			Width:     kit.Pt(cx, 360),
 			Body: []core.Node{

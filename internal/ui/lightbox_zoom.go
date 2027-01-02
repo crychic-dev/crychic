@@ -83,7 +83,7 @@ type lightboxFlight struct {
 
 // lightboxZoom runs the viewer's zoom from and back into its thumbnail.
 type lightboxZoom struct {
-	popupZoom
+	kit.PopupZoom
 	viewer    *lightboxSession
 	stage     *core.Ref
 	pixels    func() (*image.RGBA, uint64)
@@ -101,14 +101,14 @@ type lightboxZoom struct {
 // still fits the stage as it opened, so it can fly back on close.
 func (viewer *lightboxSession) newLightboxZoom(cx *core.Scope, stage *core.Ref, pixels func() (*image.RGBA, uint64), canShrink func() bool) *lightboxZoom {
 	z := &lightboxZoom{
-		popupZoom: popupZoom{progress: core.NewAnimatedValue(cx, 0), closing: core.NewSignal(cx, false)},
+		PopupZoom: kit.PopupZoom{Progress: core.NewAnimatedValue(cx, 0), Closing: core.NewSignal(cx, false)},
 		viewer:    viewer,
 		stage:     stage,
 		pixels:    pixels,
 		canShrink: canShrink,
 		flight:    core.NewSignal[*lightboxFlight](cx, nil),
 	}
-	z.onBackProgress = func(event core.BackProgress) { z.previewBack(cx, event) }
+	z.OnBackProgress = func(event core.BackProgress) { z.previewBack(cx, event) }
 	cx.Effect(func() {
 		o := viewer.origin.Get()
 		t := viewer.Get()
@@ -116,11 +116,11 @@ func (viewer *lightboxSession) newLightboxZoom(cx *core.Scope, stage *core.Ref, 
 			if t == nil {
 				return
 			}
-			z.closing.Set(false)
+			z.Closing.Set(false)
 			switch {
 			case o == nil || o.target != t:
 				// The viewer opened or moved on to a picture without this origin.
-				z.progress.Set(1)
+				z.Progress.Set(1)
 				z.land()
 				return
 			case z.started == o:
@@ -128,7 +128,7 @@ func (viewer *lightboxSession) newLightboxZoom(cx *core.Scope, stage *core.Ref, 
 			}
 			z.started = o
 			z.back = core.BackProgress{}
-			z.progress.Set(0)
+			z.Progress.Set(0)
 			z.flight.Set(nil)
 			z.waiting = true
 			// The stage is laid out a frame after the viewer mounts, and the
@@ -158,19 +158,19 @@ func (viewer *lightboxSession) newLightboxZoom(cx *core.Scope, stage *core.Ref, 
 		})
 	})
 	cx.Effect(func() {
-		if !z.closing.Get() {
+		if !z.Closing.Get() {
 			return
 		}
-		z.animate(cx, true, func() { z.closing.Set(false) })
+		z.animate(cx, true, func() { z.Closing.Set(false) })
 	})
 	return z
 }
 
-func (z *lightboxZoom) shell() *popupZoom {
+func (z *lightboxZoom) shell() *kit.PopupZoom {
 	if z.viewer.origin.Get() == nil {
 		return nil
 	}
-	return &z.popupZoom
+	return &z.PopupZoom
 }
 
 func (z *lightboxZoom) timing(out bool) (time.Duration, core.Curve) {
@@ -189,12 +189,12 @@ func (z *lightboxZoom) animate(cx *core.Scope, out bool, done func()) {
 		end = 0
 	}
 	if core.Untracked(cx, cx.Env().ReduceMotion) {
-		z.progress.Set(end)
+		z.Progress.Set(end)
 		done()
 		return
 	}
 	duration, curve := z.timing(out)
-	cx.StartAnimation(core.Timing(z.progress, end, core.TimingConfig{Duration: duration, Easing: core.BezierEasing(curve)}), func(finished bool) {
+	cx.StartAnimation(core.Timing(z.Progress, end, core.TimingConfig{Duration: duration, Easing: core.BezierEasing(curve)}), func(finished bool) {
 		if finished {
 			done()
 		}
@@ -264,7 +264,7 @@ func (z *lightboxZoom) stageOpacity() (core.Opacity, core.AnimatedNode) {
 	if !z.replacingPreview(f) {
 		return core.Alpha(0), nil
 	}
-	return core.Alpha(1), core.Interpolate(z.progress, core.Interpolation{
+	return core.Alpha(1), core.Interpolate(z.Progress, core.Interpolation{
 		Input: []float64{0, originalRevealStart, previewFadeStart, 1}, Output: []float64{0, 0, 1, 1},
 	})
 }
@@ -290,12 +290,12 @@ func (z *lightboxZoom) prepareReturn(o *lightboxOrigin) {
 }
 
 func (z *lightboxZoom) previewBack(cx *core.Scope, event core.BackProgress) {
-	if z.closing.GetUntracked() || z.waiting {
+	if z.Closing.GetUntracked() || z.waiting {
 		return
 	}
 	if cx.Env().ReduceMotion() {
 		if z.back.Phase != 0 {
-			z.progress.Set(1)
+			z.Progress.Set(1)
 			z.land()
 		}
 		return
@@ -314,12 +314,12 @@ func (z *lightboxZoom) previewBack(cx *core.Scope, event core.BackProgress) {
 	case core.BackGestureMove:
 		if event.Phase == core.BackGestureStart || z.back.Phase != 0 {
 			z.back = event
-			z.progress.Set(1 - float64(event.Progress))
+			z.Progress.Set(1 - float64(event.Progress))
 		}
 	case core.BackGestureCancel:
 		if z.back.Phase != 0 {
 			z.back = core.BackProgress{}
-			cx.StartAnimation(core.Spring(z.progress, 1, kit.MotionZoomSpring()), func(finished bool) {
+			cx.StartAnimation(core.Spring(z.Progress, 1, kit.MotionZoomSpring()), func(finished bool) {
 				if finished {
 					z.land()
 				}
@@ -336,11 +336,11 @@ func (z *lightboxZoom) previewBack(cx *core.Scope, event core.BackProgress) {
 // The modal owns the exit, even if the thumbnail is no longer available.
 func (z *lightboxZoom) shrink(cx *core.Scope) {
 	o := z.viewer.origin.GetUntracked()
-	if o == nil || z.waiting || z.closing.GetUntracked() || core.Untracked(cx, cx.Env().ReduceMotion) {
+	if o == nil || z.waiting || z.Closing.GetUntracked() || core.Untracked(cx, cx.Env().ReduceMotion) {
 		return
 	}
 	z.prepareReturn(o)
-	z.closing.Set(true)
+	z.Closing.Set(true)
 }
 
 // closed forgets the zoom once the viewer has finished closing.
@@ -388,7 +388,7 @@ func (z *lightboxZoom) flightView(cx *core.Scope, f *lightboxFlight) core.Node {
 	// thumbnail's radius is divided by the smaller scale to round it fully.
 	thumbRadius := f.radius / core.Points(math.Max(math.Min(sx, sy), 1e-3))
 
-	t := z.progress
+	t := z.Progress
 	lerp := func(from, to float64) core.AnimatedNode {
 		return core.Interpolate(t, core.Interpolation{Input: []float64{0, 1}, Output: []float64{from, to}})
 	}
@@ -413,7 +413,7 @@ func (z *lightboxZoom) flightView(cx *core.Scope, f *lightboxFlight) core.Node {
 				st.Animated.Opacity = core.Interpolate(t, core.Interpolation{Input: []float64{0, previewFadeStart, 1}, Output: []float64{1, 1, 0}})
 			}
 			if moving.Get() {
-				out := z.closing.Get()
+				out := z.Closing.Get()
 				duration, curve := z.timing(out)
 				if out {
 					st.CornerRadius = thumbRadius

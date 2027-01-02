@@ -24,7 +24,7 @@ func (a *App) openDeviceDetailsDialog(deviceID id.DeviceID) {
 	if deviceID == "" {
 		return
 	}
-	presentPopup(a, "device-details", deviceID, func(cx *core.Scope, currentID func() id.DeviceID, dismiss func()) adwPopupSpec {
+	presentPopup(a, "device-details", deviceID, func(cx *core.Scope, currentID func() id.DeviceID, dismiss func()) kit.PopupSpec {
 		d := a.ownDevices
 		device := core.NewMemo(cx, func() *mxmodel.OwnDeviceInfo {
 			dev, ok := d.ownDevice(currentID())
@@ -38,7 +38,7 @@ func (a *App) openDeviceDetailsDialog(deviceID id.DeviceID) {
 				dismiss()
 			}
 		})
-		return adwPopupSpec{
+		return kit.PopupSpec{
 			TitleFunc: func() string {
 				if dev := device.Get(); dev != nil {
 					return dev.DisplayName

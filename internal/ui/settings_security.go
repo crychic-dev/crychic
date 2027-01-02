@@ -462,7 +462,7 @@ func (s *settingsState) pickRoomKeyFile() {
 }
 
 func (a *App) openRoomKeysDialog(initial roomKeysAction) {
-	presentPopup(a, "room-keys", initial, func(cx *core.Scope, current func() roomKeysAction, dismiss func()) adwPopupSpec {
+	presentPopup(a, "room-keys", initial, func(cx *core.Scope, current func() roomKeysAction, dismiss func()) kit.PopupSpec {
 		pass := core.NewSignal(cx, "")
 		confirm := core.NewSignal(cx, "")
 		busy := core.NewSignal(cx, false)
@@ -569,7 +569,7 @@ func (a *App) openRoomKeysDialog(initial roomKeysAction) {
 			})
 		}
 
-		return adwPopupSpec{
+		return kit.PopupSpec{
 			OnOpenChange: func(open bool, _ base.Reason) {
 				if !open {
 					closeDialog()

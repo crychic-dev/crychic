@@ -205,7 +205,7 @@ func (a *App) openLightboxDetailsDialog(details mediaDetails, video bool) {
 		details mediaDetails
 		video   bool
 	}
-	presentPopup(a, "lightbox-details", payload{details: details, video: video}, func(cx *core.Scope, value func() payload, _ func()) adwPopupSpec {
+	presentPopup(a, "lightbox-details", payload{details: details, video: video}, func(cx *core.Scope, value func() payload, _ func()) kit.PopupSpec {
 		curDetails := func() mediaDetails { return value().details }
 		title := func() string {
 			if value().video {
@@ -213,7 +213,7 @@ func (a *App) openLightboxDetailsDialog(details mediaDetails, video bool) {
 			}
 			return locales.ModalImageDetails(cx)
 		}
-		return adwPopupSpec{
+		return kit.PopupSpec{
 			TitleFunc: title,
 			Width:     kit.Pt(cx, 320),
 			Body: []core.Node{

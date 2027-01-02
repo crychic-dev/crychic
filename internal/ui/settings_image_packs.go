@@ -656,9 +656,9 @@ func (s *settingsState) packPreviewPage(cx *core.Scope) core.Node {
 }
 
 func (a *App) openImagePackPreviewDialog(initial imagePackPreviewTarget) {
-	presentPopup(a, "image-pack-preview", initial, func(cx *core.Scope, current func() imagePackPreviewTarget, _ func()) adwPopupSpec {
+	presentPopup(a, "image-pack-preview", initial, func(cx *core.Scope, current func() imagePackPreviewTarget, _ func()) kit.PopupSpec {
 		preview := a.imagePackPreview(cx, current, false)
-		return adwPopupSpec{
+		return kit.PopupSpec{
 			TitleFunc: func() string {
 				if t := current(); t.name != "" {
 					return t.name

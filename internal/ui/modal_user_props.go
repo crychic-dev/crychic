@@ -19,7 +19,7 @@ func (a *App) openUserProperties(userID id.UserID) {
 	if userID == "" {
 		return
 	}
-	presentPopupWithLoading(a, "user-props", userID, func(cx *core.Scope, open func() bool, target func() id.UserID, dismiss func()) (adwPopupSpec, loadingOverlaySpec) {
+	presentPopupWithLoading(a, "user-props", userID, func(cx *core.Scope, open func() bool, target func() id.UserID, dismiss func()) (kit.PopupSpec, loadingOverlaySpec) {
 		source := core.NewSignal(cx, "")
 		loadErr := core.NewSignal(cx, "")
 		cx.Effect(func() {
@@ -48,7 +48,7 @@ func (a *App) openUserProperties(userID id.UserID) {
 			})
 		})
 		loading := func() bool { return open() && target() != "" && source.Get() == "" && loadErr.Get() == "" }
-		popup := adwPopupSpec{
+		popup := kit.PopupSpec{
 			TitleFunc:        func() string { return locales.ModalUserPropsTitle(cx) },
 			Width:            kit.Pt(cx, 580),
 			MaxHeight:        kit.Pt(cx, 560),

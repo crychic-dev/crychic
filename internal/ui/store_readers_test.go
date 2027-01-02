@@ -141,7 +141,7 @@ func TestLazyRootModal(t *testing.T) {
 			if modalHostKey.Use(cx) != a.rootModalHost {
 				t.Error("root dialog inherited the account host")
 			}
-			return a.adwPopup(cx, adwPopupSpec{
+			return a.adwPopup(cx, kit.PopupSpec{
 				Open:     open.Get,
 				OnClosed: onClosed,
 				Width:    kit.Pt(cx, 320),

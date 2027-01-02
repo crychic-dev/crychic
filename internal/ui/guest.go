@@ -99,7 +99,7 @@ func (a *App) guestUpgradeBanner(cx *core.Scope) core.Node {
 // account on the same homeserver, handling UIAA stages when required.
 func (a *App) openGuestUpgradeDialog() {
 	const key = "guest-upgrade"
-	presentPopup(a, key, struct{}{}, func(cx *core.Scope, _ func() struct{}, dismiss func()) adwPopupSpec {
+	presentPopup(a, key, struct{}{}, func(cx *core.Scope, _ func() struct{}, dismiss func()) kit.PopupSpec {
 		password := core.NewSignal(cx, "")
 		confirmPassword := core.NewSignal(cx, "")
 		token := core.NewSignal(cx, "")
@@ -206,7 +206,7 @@ func (a *App) openGuestUpgradeDialog() {
 			return core.Style{FontSize: a.uiPt(13), LineHeight: a.uiPt(19), Color: a.roles().TextSecondary}
 		}
 
-		return adwPopupSpec{
+		return kit.PopupSpec{
 			OnOpenChange: func(open bool, _ base.Reason) {
 				if !open {
 					closeDialog()

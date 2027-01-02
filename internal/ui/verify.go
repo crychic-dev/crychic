@@ -569,7 +569,7 @@ func (a *App) verificationDialogOpen() bool {
 func (a *App) verificationDialog(cx *core.Scope, onClosed func()) core.Node {
 	verification := a.verificationMemo(cx)
 	errMsg := core.NewSignal(cx, "")
-	return a.adwPopup(cx, adwPopupSpec{
+	return a.adwPopup(cx, kit.PopupSpec{
 		Open:     a.verificationDialogOpen,
 		OnClosed: onClosed,
 		OnOpenChange: func(open bool, _ base.Reason) {

@@ -126,7 +126,7 @@ func (a *App) settingsDialog(cx *core.Scope, onClosed func()) core.Node {
 	s.installEffects()
 	singlePane := core.NewMemo(cx, s.singlePaneLayout)
 
-	return a.adwPopup(cx, adwPopupSpec{
+	return a.adwPopup(cx, kit.PopupSpec{
 		Open: a.settingsOpen.Get,
 		OnOpenChange: func(open bool, reason base.Reason) {
 			if open {

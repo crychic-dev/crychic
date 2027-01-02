@@ -46,7 +46,7 @@ func (a *App) nfcSupported(cx *core.Scope) bool {
 }
 
 func (a *App) openNFCTap() {
-	presentPopup(a, "nfc-tap", struct{}{}, func(cx *core.Scope, _ func() struct{}, dismiss func()) adwPopupSpec {
+	presentPopup(a, "nfc-tap", struct{}{}, func(cx *core.Scope, _ func() struct{}, dismiss func()) kit.PopupSpec {
 		return a.buildNFCTapPopup(cx, dismiss)
 	})
 }
@@ -112,7 +112,7 @@ func (a *App) handleNFCTapResult(cx *core.Scope, res nfcverify.ExchangeResult) {
 	})
 }
 
-func (a *App) buildNFCTapPopup(cx *core.Scope, dismiss func()) adwPopupSpec {
+func (a *App) buildNFCTapPopup(cx *core.Scope, dismiss func()) kit.PopupSpec {
 	phase := core.NewSignal(cx, nfcPhaseReady)
 	retryTick := core.NewSignal(cx, uint64(0))
 
@@ -219,7 +219,7 @@ func (a *App) buildNFCTapPopup(cx *core.Scope, dismiss func()) adwPopupSpec {
 		dismiss()
 	}
 
-	return adwPopupSpec{
+	return kit.PopupSpec{
 		OnOpenChange: func(open bool, _ base.Reason) {
 			if !open {
 				closeDialog()

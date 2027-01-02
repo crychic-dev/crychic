@@ -165,7 +165,7 @@ func (a *App) openLinkConfirm(initial linkConfirm) {
 	if initial.URL == "" {
 		return
 	}
-	presentPopup(a, "link-confirm", initial, func(cx *core.Scope, target func() linkConfirm, dismiss func()) adwPopupSpec {
+	presentPopup(a, "link-confirm", initial, func(cx *core.Scope, target func() linkConfirm, dismiss func()) kit.PopupSpec {
 		open := func() {
 			t := target()
 			dismiss()
@@ -173,7 +173,7 @@ func (a *App) openLinkConfirm(initial linkConfirm) {
 				cx.OpenURL(t.URL, nil)
 			}
 		}
-		return adwPopupSpec{
+		return kit.PopupSpec{
 			TitleFunc: func() string { return locales.LinkConfirmTitle(cx) },
 			Width:     kit.Pt(cx, 380),
 			Body: []core.Node{

@@ -87,7 +87,7 @@ func (a *App) openImagePackImportDialog(initial *imagePackImportRequest) {
 	if initial == nil {
 		return
 	}
-	presentPopup(a, "image-pack-import", initial, func(cx *core.Scope, currentReq func() *imagePackImportRequest, dismiss func()) adwPopupSpec {
+	presentPopup(a, "image-pack-import", initial, func(cx *core.Scope, currentReq func() *imagePackImportRequest, dismiss func()) kit.PopupSpec {
 		staged := core.NewSignal[*mxmodel.ImagePackImport](cx, nil)
 		busy := core.NewSignal(cx, false)
 		problem := core.NewSignal(cx, "")
@@ -129,7 +129,7 @@ func (a *App) openImagePackImportDialog(initial *imagePackImportRequest) {
 			}
 		}
 
-		return adwPopupSpec{
+		return kit.PopupSpec{
 			TitleFunc: title,
 			Width:     kit.Pt(cx, 460),
 			Height:    kit.Pt(cx, 540),

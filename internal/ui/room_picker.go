@@ -129,7 +129,7 @@ func (a *App) forwardSendable(ctx context.Context, svc backend.Service, rooms []
 	return ok
 }
 
-func (a *App) roomPickerPopupSpec(cx *core.Scope, spec roomPickerSpec) adwPopupSpec {
+func (a *App) roomPickerPopupSpec(cx *core.Scope, spec roomPickerSpec) kit.PopupSpec {
 	searchTestID := cmp.Or(spec.SearchTestID, "room-picker-search")
 	listTestID := cmp.Or(spec.ListTestID, "room-picker-list")
 	errorTestID := cmp.Or(spec.ErrorTestID, "room-picker-error")
@@ -444,7 +444,7 @@ func (a *App) roomPickerPopupSpec(cx *core.Scope, spec roomPickerSpec) adwPopupS
 	confirmButton := kit.CompactButtonBusy(cx, spec.ButtonFunc, kit.ButtonSuggested,
 		func() bool { return selected.Get() == "" }, busy.Get, submit)
 
-	return adwPopupSpec{
+	return kit.PopupSpec{
 		OnOpenChange: func(open bool, _ base.Reason) {
 			if !open {
 				closeDialog()

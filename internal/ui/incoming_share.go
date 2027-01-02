@@ -200,7 +200,7 @@ func (a *App) openIncomingShareDialog(initial *incomingShareRequest) {
 	if initial == nil {
 		return
 	}
-	presentPopup(a, "incoming-share", initial, func(cx *core.Scope, inc func() *incomingShareRequest, dismiss func()) adwPopupSpec {
+	presentPopup(a, "incoming-share", initial, func(cx *core.Scope, inc func() *incomingShareRequest, dismiss func()) kit.PopupSpec {
 		applied := false
 		cx.Cleanup(func() {
 			if !applied {

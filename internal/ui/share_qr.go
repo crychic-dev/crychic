@@ -63,8 +63,8 @@ func (a *App) showShareQR(initial *shareQR) {
 	if initial == nil || initial.Link == "" {
 		return
 	}
-	presentPopup(a, "share-qr", initial, func(cx *core.Scope, target func() *shareQR, _ func()) adwPopupSpec {
-		return adwPopupSpec{
+	presentPopup(a, "share-qr", initial, func(cx *core.Scope, target func() *shareQR, _ func()) kit.PopupSpec {
+		return kit.PopupSpec{
 			TitleFunc: func() string {
 				if t := target(); t != nil {
 					return t.Name

@@ -110,7 +110,7 @@ func (a *App) openCreatePollDialog(initial *createPollRequest) {
 	if initial == nil {
 		return
 	}
-	presentPopup(a, "create-poll", initial, func(cx *core.Scope, current func() *createPollRequest, dismiss func()) adwPopupSpec {
+	presentPopup(a, "create-poll", initial, func(cx *core.Scope, current func() *createPollRequest, dismiss func()) kit.PopupSpec {
 		question := core.NewSignal(cx, "")
 		nextKey := 0
 		newAnswer := func() pollAnswerField {
@@ -236,7 +236,7 @@ func (a *App) openCreatePollDialog(initial *createPollRequest) {
 			},
 		}
 
-		return adwPopupSpec{
+		return kit.PopupSpec{
 			OnOpenChange: func(open bool, _ base.Reason) {
 				if !open {
 					closeDialog()

@@ -243,7 +243,7 @@ func (a *App) identityServerGroup(cx *core.Scope) core.Node {
 }
 
 func (a *App) openIdentityConnectDialog() {
-	presentPopup(a, "identity-connect", struct{}{}, func(cx *core.Scope, _ func() struct{}, dismiss func()) adwPopupSpec {
+	presentPopup(a, "identity-connect", struct{}{}, func(cx *core.Scope, _ func() struct{}, dismiss func()) kit.PopupSpec {
 		st := a.identityServer
 
 		closePopup := func() {
@@ -258,7 +258,7 @@ func (a *App) openIdentityConnectDialog() {
 			a.connectIdentityServer(cx, st.serverInput.GetUntracked())
 		}
 
-		return adwPopupSpec{
+		return kit.PopupSpec{
 			OnOpenChange: func(open bool, _ base.Reason) {
 				if !open {
 					closePopup()

@@ -15,59 +15,9 @@ import (
 	"crychic/internal/ui/kit"
 )
 
-type adwPopupSpec struct {
-	Open         func() bool
-	OnOpenChange func(open bool, reason base.Reason)
-	// CanPop yields platform Back to the enclosed nsgo stack.
-	CanPop func() bool
-	// LocalBack leaves a temporary mode without moving the dialog.
-	LocalBack  func() func()
-	Title      string
-	TitleFunc  func() string
-	Label      string
-	LabelFunc  func() string
-	Width      core.Points
-	Height     core.Points
-	MaxHeight  core.Points
-	SizeFunc   func(win core.Size) (core.Points, core.Points)
-	FullScreen func() bool
-	// MobileFullScreen lets the dialog cover the whole window in mobile
-	// layout mode (when the window is narrow enough that the room header
-	// fits at most one tool). It keeps the dialog's header and footer and
-	// clears the safe area and software keyboard; wider windows keep the
-	// centered card.
-	MobileFullScreen bool
-	Immersive        bool
-	// NativeHeader lets an immersive subpage own Back and Close while it is on top.
-	NativeHeader func() bool
-	// CustomMobileBack suppresses adwPopup's floating mobile back button on
-	// Immersive dialogs that render their own inline back button (such as
-	// global search and settings).
-	CustomMobileBack bool
-	SearchBack       *core.Signal[popupCardBack]
-	HeaderExtra      []core.Node
-	Overlay          []core.Node
-	Body             []core.Node
-	Footer           []core.Node
-	FooterVisible    func() bool
-	Zoom             func() *popupZoom
-	// Layer lies over the dialog in the layer that holds it, as a picture
-	// growing into it does.
-	Layer []core.Node
-	// OnClosed runs once the dialog has finished closing.
-	OnClosed func()
-}
-
-// A shared picture transition owns both the opacity and the exit lifetime.
-type popupZoom struct {
-	progress       *core.AnimatedValue
-	closing        *core.Signal[bool]
-	onBackProgress func(core.BackProgress)
-}
-
 // Keep the dialog mounted through its exit. Only the open predicate is watched
 // while closed; the next mount samples the layout and owns its gesture state.
-func (a *App) adwPopup(cx *core.Scope, spec adwPopupSpec) core.Node {
+func (a *App) adwPopup(cx *core.Scope, spec kit.PopupSpec) core.Node {
 	if spec.Open == nil {
 		return nil
 	}
@@ -115,7 +65,7 @@ func (a *App) adwPopup(cx *core.Scope, spec adwPopupSpec) core.Node {
 type popupShell struct {
 	app  *App
 	cx   *core.Scope
-	spec adwPopupSpec
+	spec kit.PopupSpec
 }
 
 func (p *popupShell) mobile() bool {
@@ -158,7 +108,7 @@ func (p *popupShell) canDismiss() bool {
 	return p.spec.CanPop == nil || !p.spec.CanPop()
 }
 
-func (p *popupShell) dialog(finish func(), zoom *popupZoom) core.Node {
+func (p *popupShell) dialog(finish func(), zoom *kit.PopupZoom) core.Node {
 	spec := p.spec
 	label := spec.Label
 	labelFunc := spec.LabelFunc
@@ -433,12 +383,12 @@ func (p *popupShell) transition(duration time.Duration) core.Transition {
 }
 
 // The thumbnail carries the movement. The dialog and its contents only fade.
-func (p *popupShell) popupZoomShell(dialog *base.Dialog, zoom *popupZoom) {
+func (p *popupShell) popupZoomShell(dialog *base.Dialog, zoom *kit.PopupZoom) {
 	// Route backdrop presses through cancel so Dialog doesn't unmount its
 	// layer until the shared animation reaches the thumbnail.
 	dialog.NoCloseOnBackdropPress = true
-	dialog.Open = func() bool { return p.spec.Open() || zoom.closing.Get() }
-	fade := &core.AnimatedStyle{Opacity: zoom.progress}
+	dialog.Open = func() bool { return p.spec.Open() || zoom.Closing.Get() }
+	fade := &core.AnimatedStyle{Opacity: zoom.Progress}
 	dialog.TestID = "zoom-panel"
 	dialog.BackdropTestID = "zoom-backdrop"
 	dialog.BackdropStyle.Transition = core.Transition{}
@@ -453,7 +403,7 @@ func (p *popupShell) popupZoomShell(dialog *base.Dialog, zoom *popupZoom) {
 			return true
 		}, core.BackOptions{
 			Takes:      p.canDismiss,
-			OnProgress: zoom.onBackProgress,
+			OnProgress: zoom.OnBackProgress,
 		})
 		return p.content(cx, nil)
 	})}
@@ -515,12 +465,7 @@ func (p *popupShell) slideWidth() core.Points {
 	return kit.Pt(p.cx, 480)
 }
 
-type popupCardBack struct {
-	dragging bool
-	progress float32
-}
-
-func (p *popupShell) searchShell(dialog *base.Dialog, back *core.Signal[popupCardBack]) {
+func (p *popupShell) searchShell(dialog *base.Dialog, back *core.Signal[kit.PopupCardBack]) {
 	dialog.Android.StatusBarTranslucent = true
 	dialog.TestID = "search-panel"
 	dialog.StartingStyle = core.Style{Opacity: core.Alpha(0), Transform: core.Transform{TranslateY: -kit.Pt(p.cx, 12)}}
@@ -529,8 +474,8 @@ func (p *popupShell) searchShell(dialog *base.Dialog, back *core.Signal[popupCar
 	dialog.BackdropStyle.Transition = core.Transition{}
 	fade := func() core.Style {
 		gesture := back.Get()
-		style := core.Style{Opacity: core.Alpha(1 - gesture.progress)}
-		if !gesture.dragging {
+		style := core.Style{Opacity: core.Alpha(1 - gesture.Progress)}
+		if !gesture.Dragging {
 			style.Transition = transition
 		}
 		return style
@@ -559,34 +504,34 @@ func (p *popupShell) popupDesktopShell(dialog *base.Dialog) {
 		dialog.EndingStyle.Transform = core.Transform{Scale: 0.90, TranslateY: kit.Pt(p.cx, 48)}
 	}
 	transition := p.transition(kit.MotionNormal)
-	back := core.NewSignal(p.cx, popupCardBack{})
+	back := core.NewSignal(p.cx, kit.PopupCardBack{})
 	dialog.PopupStyleFunc = func() core.Style { return p.frameStyle(transition, back) }
 	dialog.Children = p.cardContent(back)
 }
 
-func (p *popupShell) cardContent(back *core.Signal[popupCardBack]) []core.Node {
+func (p *popupShell) cardContent(back *core.Signal[kit.PopupCardBack]) []core.Node {
 	return []core.Node{core.Func(func(cx *core.Scope) core.Node {
-		cx.Cleanup(func() { back.Set(popupCardBack{}) })
+		cx.Cleanup(func() { back.Set(kit.PopupCardBack{}) })
 		cx.OnBackPressWith(func() bool {
 			p.close()
 			if core.Untracked(cx, p.spec.Open) {
-				back.Set(popupCardBack{})
+				back.Set(kit.PopupCardBack{})
 			}
 			return true
 		}, core.BackOptions{
 			Takes: p.canDismiss,
 			OnProgress: func(event core.BackProgress) {
 				if cx.Env().ReduceMotion() {
-					back.Set(popupCardBack{})
+					back.Set(kit.PopupCardBack{})
 					return
 				}
 				switch event.Phase {
 				case core.BackGestureStart, core.BackGestureMove:
-					back.Set(popupCardBack{dragging: true, progress: event.Progress})
+					back.Set(kit.PopupCardBack{Dragging: true, Progress: event.Progress})
 				case core.BackGestureCancel:
-					back.Set(popupCardBack{})
+					back.Set(kit.PopupCardBack{})
 				case core.BackGestureFinish:
-					back.Set(popupCardBack{progress: back.GetUntracked().progress})
+					back.Set(kit.PopupCardBack{Progress: back.GetUntracked().Progress})
 				}
 			},
 		})
@@ -594,7 +539,7 @@ func (p *popupShell) cardContent(back *core.Signal[popupCardBack]) []core.Node {
 	})}
 }
 
-func (p *popupShell) frameStyle(transition core.Transition, back *core.Signal[popupCardBack]) core.Style {
+func (p *popupShell) frameStyle(transition core.Transition, back *core.Signal[kit.PopupCardBack]) core.Style {
 	fullScreen := p.spec.FullScreen != nil && p.spec.FullScreen()
 	if fullScreen || p.mobile() {
 		background := theme.ColorRail
@@ -616,15 +561,15 @@ func (p *popupShell) frameStyle(transition core.Transition, back *core.Signal[po
 	}
 
 	style := p.cardStyle()
-	var gesture popupCardBack
+	var gesture kit.PopupCardBack
 	if back != nil {
 		gesture = back.Get()
 	}
-	if !gesture.dragging {
+	if !gesture.Dragging {
 		style.Transition = transition
 	}
-	if gesture.progress > 0 {
-		eased := float32(math.Sqrt(float64(gesture.progress)))
+	if gesture.Progress > 0 {
+		eased := float32(math.Sqrt(float64(gesture.Progress)))
 		style.Transform = core.Transform{Scale: 1 - 0.05*eased, TranslateY: kit.Pt(p.cx, 24) * core.Points(eased)}
 		style.Opacity = core.Alpha(1 - 0.15*eased)
 	}

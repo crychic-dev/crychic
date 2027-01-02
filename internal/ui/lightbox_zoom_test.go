@@ -159,7 +159,7 @@ func TestLightboxOriginalArrivingInFlight(t *testing.T) {
 			image: core.Bounds{Size: core.Size{Width: 400, Height: 200}},
 		}
 		z := &lightboxZoom{
-			popupZoom: popupZoom{progress: progress, closing: core.NewSignal(cx, false)},
+			PopupZoom: kit.PopupZoom{Progress: progress, Closing: core.NewSignal(cx, false)},
 			flight:    core.NewSignal(cx, f),
 			pixels:    func() (*image.RGBA, uint64) { return pixels.Get(), 1 },
 		}

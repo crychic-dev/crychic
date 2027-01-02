@@ -112,8 +112,8 @@ func callAudioDevicesDetail(cx *core.Scope, audio rtc.CallAudioStats) string {
 }
 
 func (a *App) openCallStats() {
-	presentPopup(a, "call-stats", struct{}{}, func(cx *core.Scope, _ func() struct{}, _ func()) adwPopupSpec {
-		return adwPopupSpec{
+	presentPopup(a, "call-stats", struct{}{}, func(cx *core.Scope, _ func() struct{}, _ func()) kit.PopupSpec {
+		return kit.PopupSpec{
 			TitleFunc: func() string { return locales.CallStatsDialogTitle(cx) },
 			Width:     a.uiPt(560),
 			Height:    a.uiPt(600),

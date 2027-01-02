@@ -839,7 +839,7 @@ func (a *App) downloadsDialog(cx *core.Scope, onClosed func()) core.Node {
 		return slices.ContainsFunc(a.downloads.Items(), func(it downloadItem) bool { return it.Status.finished() })
 	}
 
-	return a.adwPopup(cx, adwPopupSpec{
+	return a.adwPopup(cx, kit.PopupSpec{
 		Open:     a.downloadsOpen.Get,
 		OnClosed: onClosed,
 		OnOpenChange: func(open bool, _ base.Reason) {
