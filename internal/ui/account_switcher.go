@@ -271,8 +271,8 @@ func (a *App) userAccountChip(cx *core.Scope) core.Node {
 				return kit.Tooltip(func() string { return locales.AccountSwitch(tcx) })
 			},
 		},
-		StartingStyle: popoverEnterStyle(cx, motionFromBelow),
-		EndingStyle:   popoverExitStyle(),
+		StartingStyle: kit.PopoverEnterStyle(cx, kit.MotionFromBelow),
+		EndingStyle:   kit.PopoverExitStyle(),
 		StyleFunc: func() core.Style {
 			p := a.roles()
 			bg := core.Transparent
@@ -716,9 +716,9 @@ func (a *App) lockedAccountsView(cx *core.Scope) core.Node {
 				Style: core.Style{Width: core.Pct(100), Gap: kit.Pt(cx, 8)},
 				Children: []core.Node{
 					kit.BoxedList(cx,
-						adwEntryRowFunc(cx, func() string { return locales.SettingsSecurityPassphraseField(cx) }, nil, pass, true, unlockPassphrase),
+						kit.EntryRow(cx, func() string { return locales.SettingsSecurityPassphraseField(cx) }, nil, pass, true, unlockPassphrase),
 					),
-					inlineError(cx, errMsg),
+					kit.InlineError(cx, errMsg),
 				},
 			}
 		},
@@ -742,16 +742,16 @@ func (a *App) lockedAccountsView(cx *core.Scope) core.Node {
 			core.Show{
 				When: func() bool { return canQuit(cx) },
 				Then: func(cx *core.Scope) core.Node {
-					return adwCompactButton(cx, func() string { return locales.CommonQuit(cx) }, adwButtonRegular, cx.Quit)
+					return kit.CompactButton(cx, func() string { return locales.CommonQuit(cx) }, kit.ButtonRegular, cx.Quit)
 				},
 			},
 			core.Show{
 				When: a.passphraseLocked,
 				Then: func(cx *core.Scope) core.Node {
-					return adwCompactButtonBusy(cx, func() string { return locales.StartupUnlockPassphraseAction(cx) }, adwButtonSuggested, unlockingAny, unlockingAny, unlockPassphrase)
+					return kit.CompactButtonBusy(cx, func() string { return locales.StartupUnlockPassphraseAction(cx) }, kit.ButtonSuggested, unlockingAny, unlockingAny, unlockPassphrase)
 				},
 				Else: func(cx *core.Scope) core.Node {
-					return adwCompactButtonBusy(cx, func() string { return locales.StartupUnlockRetryAll(cx) }, adwButtonSuggested, unlockingAny, unlockingAny, retryAll)
+					return kit.CompactButtonBusy(cx, func() string { return locales.StartupUnlockRetryAll(cx) }, kit.ButtonSuggested, unlockingAny, unlockingAny, retryAll)
 				},
 			},
 		},
@@ -799,7 +799,7 @@ func (a *App) openRemoveLockedAccountDialog(target removeLockedTarget) {
 				},
 			},
 			ConfirmLabel: func() string { return locales.LockedAccountRemoveConfirm(cx) },
-			ConfirmStyle: adwButtonDestructive,
+			ConfirmStyle: kit.ButtonDestructive,
 			Prepare: func() (func(context.Context) error, func()) {
 				t, mgr := ctl.Target(), a.accounts
 				return func(ctx context.Context) error {

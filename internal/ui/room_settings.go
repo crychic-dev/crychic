@@ -412,7 +412,7 @@ func (a *App) buildRoomSettingsSections(
 		))
 	}
 	if caps.CanEditName {
-		res.editRows = append(res.editRows, adwEntryRowWithSuffixFunc(
+		res.editRows = append(res.editRows, kit.EntryRowWithSuffix(
 			cx,
 			func() string { return locales.RoomSettingsNameLabel(cx) },
 			func() string {
@@ -422,7 +422,7 @@ func (a *App) buildRoomSettingsSections(
 				return locales.RoomSettingsRoomNamePlaceholder(cx)
 			},
 			nameInput, false, saveName,
-			adwEntrySaveSuffix(cx, "room-settings-save-name", hasNameChanges, savingName.Get, saveName),
+			kit.EntrySaveSuffix(cx, "room-settings-save-name", hasNameChanges, savingName.Get, saveName),
 		))
 	}
 	if caps.CanEditTopic {
@@ -477,7 +477,7 @@ func (a *App) buildRoomSettingsSections(
 										core.Show{
 											When: hasTopicChanges,
 											Then: func(cx *core.Scope) core.Node {
-												return withTestID(
+												return kit.WithTestID(
 													kit.IconButton(
 														cx,
 														lucide.Check,
@@ -492,7 +492,7 @@ func (a *App) buildRoomSettingsSections(
 										core.Show{
 											When: func() bool { return !savedTopic.Get().IsBlank() },
 											Then: func(cx *core.Scope) core.Node {
-												return withTestID(
+												return kit.WithTestID(
 													kit.IconButton(
 														cx,
 														lucide.X,
@@ -525,10 +525,10 @@ func (a *App) buildRoomSettingsSections(
 			{label: locales.RoomSettingsJoinPublic, rule: event.JoinRulePublic},
 			{label: locales.RoomSettingsJoinRestricted, rule: event.JoinRuleRestricted},
 		}
-		opts := make([]adwToggleOption, 0, len(choices))
+		opts := make([]kit.ToggleOption, 0, len(choices))
 		for _, ch := range choices {
 			choice := ch
-			opts = append(opts, adwToggleOption{
+			opts = append(opts, kit.ToggleOption{
 				LabelFunc: func() string { return choice.label(cx) },
 				Active:    func() bool { return joinRule.Get() == choice.rule },
 				OnPress: func() {
@@ -572,7 +572,7 @@ func (a *App) buildRoomSettingsSections(
 						},
 					},
 				},
-				adwToggleGroup(cx, opts...),
+				kit.ToggleGroup(cx, opts...),
 			},
 		}
 	}
@@ -586,10 +586,10 @@ func (a *App) buildRoomSettingsSections(
 			{label: locales.GuestAccessAllowed, access: event.GuestAccessCanJoin},
 			{label: locales.GuestAccessForbidden, access: event.GuestAccessForbidden},
 		}
-		opts := make([]adwToggleOption, 0, len(choices))
+		opts := make([]kit.ToggleOption, 0, len(choices))
 		for _, ch := range choices {
 			choice := ch
-			opts = append(opts, adwToggleOption{
+			opts = append(opts, kit.ToggleOption{
 				LabelFunc: func() string { return choice.label(cx) },
 				Active:    func() bool { return guestAccess.Get() == choice.access },
 				OnPress: func() {
@@ -641,7 +641,7 @@ func (a *App) buildRoomSettingsSections(
 						},
 					},
 				},
-				adwToggleGroup(cx, opts...),
+				kit.ToggleGroup(cx, opts...),
 			},
 		}
 	}
@@ -660,12 +660,12 @@ func (a *App) buildRoomSettingsSections(
 				}
 				return locales.RoomSettingsDirNotListed(cx)
 			},
-			adwCompactButtonBusy(cx, func() string {
+			kit.CompactButtonBusy(cx, func() string {
 				if dirPublic.Get() {
 					return locales.RoomSettingsUnpublish(cx)
 				}
 				return locales.RoomSettingsPublish(cx)
-			}, adwButtonRegular, nil, func() bool { return savingDir.Get() || !dirLoaded.Get() }, func() {
+			}, kit.ButtonRegular, nil, func() bool { return savingDir.Get() || !dirLoaded.Get() }, func() {
 				if !dirLoaded.Get() {
 					return
 				}
@@ -753,7 +753,7 @@ func (a *App) buildRoomSettingsSections(
 				placeholder = "room"
 			}
 		}
-		fieldChildren = append(fieldChildren, adwTextInputMenu(cx, textInputMenuOptions{
+		fieldChildren = append(fieldChildren, kit.TextInputMenu(cx, kit.TextInputMenuOptions{
 			Ref: aliasInputRef,
 			Style: core.Style{
 				FlexGrow:   1,
@@ -833,7 +833,7 @@ func (a *App) buildRoomSettingsSections(
 				core.View{
 					Style: core.Style{FlexShrink: core.NoShrink},
 					Children: []core.Node{
-						adwCompactButtonBusy(cx, func() string { return locales.RoomSettingsAdd(cx) }, adwButtonRegular, nil, aliasBusy.Get, addAlias),
+						kit.CompactButtonBusy(cx, func() string { return locales.RoomSettingsAdd(cx) }, kit.ButtonRegular, nil, aliasBusy.Get, addAlias),
 					},
 				},
 			},
@@ -848,8 +848,8 @@ func (a *App) buildRoomSettingsSections(
 				isSpace:       isSpace,
 				targetVersion: targetVersion,
 			}
-			res.upgradeButton = withTestID(
-				adwCompactButton(cx, func() string { return locales.RoomSettingsUpgradeTo(cx, string(targetVersion)) }, adwButtonRegular, func() {
+			res.upgradeButton = kit.WithTestID(
+				kit.CompactButton(cx, func() string { return locales.RoomSettingsUpgradeTo(cx, string(targetVersion)) }, kit.ButtonRegular, func() {
 					a.openRoomUpgrade(req)
 				}),
 				"room-upgrade-open",
@@ -891,7 +891,7 @@ func (a *App) openRoomUpgrade(initial *roomUpgradeRequest) {
 			},
 			CancelTestID:  "room-upgrade-cancel",
 			ConfirmLabel:  func() string { return locales.RoomSettingsUpgradeConfirm(cx) },
-			ConfirmStyle:  adwButtonDestructive,
+			ConfirmStyle:  kit.ButtonDestructive,
 			ConfirmTestID: "room-upgrade-confirm",
 			Prepare: func() (func(context.Context) error, func()) {
 				req := ctl.Target()

@@ -153,13 +153,13 @@ func (a *App) policyServerRow(cx *core.Scope, d *mxmodel.RoomDetails, canSet boo
 					return core.Show{
 						When: hasChanges,
 						Then: func(cx *core.Scope) core.Node {
-							return withTestID(kit.IconButton(cx, lucide.Check, func() string { return locales.DetailsSaveChanges(cx) }, nil, save), "policy-server-save")
+							return kit.WithTestID(kit.IconButton(cx, lucide.Check, func() string { return locales.DetailsSaveChanges(cx) }, nil, save), "policy-server-save")
 						},
 						Else: func(cx *core.Scope) core.Node {
 							return core.Show{
 								When: func() bool { return saved.Get() != "" },
 								Then: func(cx *core.Scope) core.Node {
-									return withTestID(kit.IconButton(cx, lucide.Trash, func() string { return locales.PolicyServerTurnOff(cx) }, nil, remove), "policy-server-remove")
+									return kit.WithTestID(kit.IconButton(cx, lucide.Trash, func() string { return locales.PolicyServerTurnOff(cx) }, nil, remove), "policy-server-remove")
 								},
 							}
 						},
@@ -168,7 +168,7 @@ func (a *App) policyServerRow(cx *core.Scope, d *mxmodel.RoomDetails, canSet boo
 			},
 		},
 	}
-	return adwEntryRowWithSuffixFunc(
+	return kit.EntryRowWithSuffix(
 		cx,
 		func() string { return locales.DetailsPolicyServer(cx) },
 		func() string { return locales.PolicyServerPlaceholder(cx) },

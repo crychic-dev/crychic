@@ -142,7 +142,7 @@ func (s *settingsState) translationPage(cx *core.Scope) core.Node {
 	modeItems := make([]core.Node, 0, len(modeChoices))
 	for _, choice := range modeChoices {
 		c := choice
-		modeItems = append(modeItems, adwContextMenuRadioItemFunc(cx,
+		modeItems = append(modeItems, kit.MenuRadioItem(cx,
 			nil,
 			func() string { return c.label(cx) },
 			func() bool { return a.translationDisplayMode() == c.mode },
@@ -156,8 +156,8 @@ func (s *settingsState) translationPage(cx *core.Scope) core.Node {
 			kit.PreferencesGroup(cx, nil, nil,
 				core.View{
 					Children: []core.Node{
-						withTestID(
-							a.lockableSwitch(cx, "translation.enabled", adwSwitchRowFunc(cx, func() string { return locales.TranslationEnable(cx) }, nil,
+						kit.WithTestID(
+							a.lockableSwitch(cx, "translation.enabled", kit.SwitchRow(cx, func() string { return locales.TranslationEnable(cx) }, nil,
 								func() bool { return a.translationPrefs.Get().Enabled },
 								nil,
 								func(on bool) { a.saveTranslationPrefs(func(prefs *config.TranslationPrefs) { prefs.Enabled = on }) },
@@ -195,7 +195,7 @@ func (s *settingsState) translationPage(cx *core.Scope) core.Node {
 										targetItems...,
 									),
 									hairline(),
-									withTestID(
+									kit.WithTestID(
 										kit.ActionRow(optCx,
 											func() string { return locales.TranslationService(optCx) },
 											func() string { return a.translationServiceSummary(optCx) },
@@ -236,11 +236,11 @@ func (s *settingsState) translationServicePage(cx *core.Scope) core.Node {
 	providerItems := make([]core.Node, 0, 12)
 	for groupIdx, group := range availableTranslationProviderGroups() {
 		if groupIdx > 0 {
-			providerItems = append(providerItems, adwContextMenuSeparator(cx))
+			providerItems = append(providerItems, kit.MenuSeparator(cx))
 		}
 		for _, id := range group {
 			providerID := id
-			providerItems = append(providerItems, adwContextMenuRadioItemFunc(cx,
+			providerItems = append(providerItems, kit.MenuRadioItem(cx,
 				nil,
 				func() string { return a.translationProviderName(cx, providerID) },
 				func() bool { return activeProvider.Get() == providerID },
@@ -258,7 +258,7 @@ func (s *settingsState) translationServicePage(cx *core.Scope) core.Node {
 					kit.PreferencesGroup(cx, func() string { return locales.TranslationService(cx) }, nil,
 						core.View{
 							Children: []core.Node{
-								adwDropdownMenu(cx,
+								kit.DropdownMenu(cx,
 									core.Style{Width: core.Pct(100)},
 									core.AlignEnd,
 									func() string { return locales.TranslationService(cx) },
@@ -387,7 +387,7 @@ func (s *settingsState) translationServiceInfoRows(cx *core.Scope, kind string) 
 
 	return core.Group{
 		hairline(),
-		withTestID(
+		kit.WithTestID(
 			kit.ActionRow(
 				cx,
 				func() string { return locales.TranslationServiceInfo(cx) },
@@ -420,7 +420,7 @@ func (s *settingsState) translationServiceInfoRows(cx *core.Scope, kind string) 
 					docsURL := info.DocsURL
 					rows = append(rows,
 						hairline(),
-						withTestID(
+						kit.WithTestID(
 							kit.ActionRow(
 								detailCx,
 								func() string { return locales.TranslationServiceDocumentation(detailCx) },
@@ -436,7 +436,7 @@ func (s *settingsState) translationServiceInfoRows(cx *core.Scope, kind string) 
 					eulaURL := info.EULAURL
 					rows = append(rows,
 						hairline(),
-						withTestID(
+						kit.WithTestID(
 							kit.ActionRow(
 								detailCx,
 								func() string { return locales.TranslationServiceEULA(detailCx) },
@@ -771,7 +771,7 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 	}
 
 	langChip := func(testID string, a11yLabel, valueLabel func() string, items ...core.Node) core.Node {
-		return adwDropdownMenu(cx,
+		return kit.DropdownMenu(cx,
 			core.Style{FlexShrink: core.Shrink(1)},
 			core.AlignStart,
 			a11yLabel,
@@ -827,7 +827,7 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 		items := func(selected func() string, selectCode func(string)) []core.Node {
 			return []core.Node{core.Each(installed.Get, func(code string) string { return code },
 				func(_ *core.Scope, code func() string, _ func() int) core.Node {
-					return adwContextMenuRadioItemFunc(cx, nil,
+					return kit.MenuRadioItem(cx, nil,
 						func() string { return offlineLanguageLabel(code()) },
 						func() bool { return selected() == code() },
 						func() { selectCode(code()) },
@@ -841,7 +841,7 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 		sourceItems = a.translationLanguageMenuItems(cx, source, func() string { return locales.TranslationAutoDetect(cx) }, sourceSig.Set)
 		list := make([]core.Node, 0, len(translationLanguageOptions))
 		for _, opt := range translationLanguageOptions {
-			list = append(list, adwContextMenuRadioItemFunc(cx, nil,
+			list = append(list, kit.MenuRadioItem(cx, nil,
 				func() string { return opt.Label },
 				func() bool { return target() == opt.Code },
 				func() { targetSig.Set(opt.Code) },
@@ -896,7 +896,7 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 						},
 						sourceItems...,
 					),
-					withTestID(swapBtn, "translation-test-swap"),
+					kit.WithTestID(swapBtn, "translation-test-swap"),
 					langChip(
 						"translation-test-target",
 						func() string { return locales.TranslationTarget(cx) },
@@ -919,7 +919,7 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 				Children: []core.Node{
 					func() core.Node {
 						inputRef := new(core.Ref)
-						return adwTextInputMenu(cx, textInputMenuOptions{
+						return kit.TextInputMenu(cx, kit.TextInputMenuOptions{
 							Ref: inputRef,
 							Style: core.Style{
 								FlexGrow:   1,
@@ -1091,7 +1091,7 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 													}
 												},
 											},
-											withTestID(
+											kit.WithTestID(
 												kit.CopyButton(copyCx, func() string { return locales.TranslationOfflineCopyResult(copyCx) }, func() {
 													copyCx.SetClipboard(resultSig.GetUntracked())
 													a.showToast(locales.TranslationOfflineCopiedResult(copyCx))
@@ -1218,8 +1218,8 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 											}
 										},
 										Else: func(btnCx *core.Scope) core.Node {
-											return withTestID(
-												adwCompactButton(btnCx, func() string { return locales.TranslationFormatCheckRun(btnCx) }, adwButtonRegular, runFormattingCheck),
+											return kit.WithTestID(
+												kit.CompactButton(btnCx, func() string { return locales.TranslationFormatCheckRun(btnCx) }, kit.ButtonRegular, runFormattingCheck),
 												"translation-format-check-run",
 											)
 										},
@@ -1406,7 +1406,7 @@ func (s *settingsState) translationCacheGroup(cx *core.Scope) core.Node {
 	retentionItems := make([]core.Node, 0, len(retentionChoices))
 	for _, choice := range retentionChoices {
 		c := choice
-		retentionItems = append(retentionItems, adwContextMenuRadioItemFunc(cx,
+		retentionItems = append(retentionItems, kit.MenuRadioItem(cx,
 			nil,
 			func() string { return c.label(cx) },
 			func() bool {
@@ -1423,7 +1423,7 @@ func (s *settingsState) translationCacheGroup(cx *core.Scope) core.Node {
 	}
 
 	return kit.PreferencesGroup(cx, func() string { return locales.TranslationCacheGroup(cx) }, nil,
-		a.lockableSwitch(cx, "translation.cache", adwSwitchRowFunc(cx, func() string { return locales.TranslationCache(cx) }, nil,
+		a.lockableSwitch(cx, "translation.cache", kit.SwitchRow(cx, func() string { return locales.TranslationCache(cx) }, nil,
 			func() bool { return a.translationPrefs.Get().CacheEnabled },
 			nil,
 			func(on bool) {
@@ -1455,8 +1455,8 @@ func (s *settingsState) translationCacheGroup(cx *core.Scope) core.Node {
 		kit.ActionRow(cx,
 			func() string { return locales.TranslationCacheClear(cx) },
 			nil,
-			withTestID(
-				adwCompactButton(cx, func() string { return locales.CommonClear(cx) }, adwButtonDestructive, func() {
+			kit.WithTestID(
+				kit.CompactButton(cx, func() string { return locales.CommonClear(cx) }, kit.ButtonDestructive, func() {
 					a.clearTranslationCache()
 					a.showToast(locales.TranslationCacheCleared(cx))
 				}),

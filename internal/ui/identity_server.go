@@ -187,11 +187,11 @@ func (a *App) identityServerGroup(cx *core.Scope) core.Node {
 						cx,
 						func() string { return locales.AccountIdentityConnectedLabel(cx) },
 						func() string { return baseURL },
-						withTestID(
-							adwCompactButtonBusy(
+						kit.WithTestID(
+							kit.CompactButtonBusy(
 								cx,
 								func() string { return locales.AccountIdentityDisconnect(cx) },
-								adwButtonDestructive,
+								kit.ButtonDestructive,
 								nil,
 								st.busy.Get,
 								func() { a.disconnectIdentityServer(cx) },
@@ -207,11 +207,11 @@ func (a *App) identityServerGroup(cx *core.Scope) core.Node {
 							cx,
 							func() string { return locales.AccountIdentitySuggested(cx) },
 							func() string { return suggested },
-							withTestID(
-								adwCompactButtonBusy(
+							kit.WithTestID(
+								kit.CompactButtonBusy(
 									cx,
 									func() string { return locales.AccountIdentityUseSuggested(cx) },
-									adwButtonRegular,
+									kit.ButtonRegular,
 									st.busy.Get,
 									func() bool { return false },
 									func() { a.connectIdentityServer(cx, suggested) },
@@ -221,7 +221,7 @@ func (a *App) identityServerGroup(cx *core.Scope) core.Node {
 							nil,
 						))
 					}
-					rows = append(rows, withTestID(
+					rows = append(rows, kit.WithTestID(
 						kit.ActionRow(
 							cx,
 							func() string { return locales.AccountIdentityConnectTitle(cx) },
@@ -244,7 +244,7 @@ func (a *App) identityServerGroup(cx *core.Scope) core.Node {
 			}),
 			core.Show{
 				When: func() bool { return !a.hasModal("identity-connect") && st.err.Get() != "" },
-				Then: func(cx *core.Scope) core.Node { return inlineError(cx, st.err) },
+				Then: func(cx *core.Scope) core.Node { return kit.InlineError(cx, st.err) },
 			},
 		},
 	}
@@ -283,8 +283,8 @@ func (a *App) openIdentityConnectDialog() {
 							Style:       core.Style{FontSize: a.uiPt(13), Color: theme.ColorTextMuted},
 						},
 						kit.BoxedList(cx,
-							withTestID(
-								adwEntryRowFunc(
+							kit.WithTestID(
+								kit.EntryRow(
 									cx,
 									func() string { return locales.AccountIdentityAddress(cx) },
 									func() string { return "vector.im" },
@@ -295,17 +295,17 @@ func (a *App) openIdentityConnectDialog() {
 								"identity-server-entry",
 							),
 						),
-						inlineError(cx, st.err),
+						kit.InlineError(cx, st.err),
 					},
 				},
 			},
 			Footer: []core.Node{
-				adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, closePopup),
-				withTestID(
-					adwCompactButtonBusy(
+				kit.CompactButton(cx, func() string { return locales.CommonCancel(cx) }, kit.ButtonRegular, closePopup),
+				kit.WithTestID(
+					kit.CompactButtonBusy(
 						cx,
 						func() string { return locales.AccountIdentityConnect(cx) },
-						adwButtonSuggested,
+						kit.ButtonSuggested,
 						func() bool { return strings.TrimSpace(st.serverInput.Get()) == "" },
 						st.busy.Get,
 						submit,
@@ -358,7 +358,7 @@ func (a *App) presentIdentityTermsDialog(initial identityTermsPrompt) {
 				}),
 			},
 			ConfirmLabel:  func() string { return locales.IdentityTermsAgree(cx) },
-			ConfirmStyle:  adwButtonSuggested,
+			ConfirmStyle:  kit.ButtonSuggested,
 			ConfirmTestID: "identity-terms-agree",
 			Prepare: func() (func(context.Context) error, func()) {
 				prompt, backend := ctl.Target(), a.identityServerBackend()

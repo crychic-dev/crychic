@@ -111,7 +111,7 @@ func (a *App) roomSidebar(cx *core.Scope) core.Node {
 					core.Show{
 						When: showRailToggle,
 						Then: func(cx *core.Scope) core.Node {
-							return withTestID(
+							return kit.WithTestID(
 								kit.IconButton(
 									cx,
 									lucide.PanelLeft,
@@ -169,7 +169,7 @@ func (a *App) roomSidebar(cx *core.Scope) core.Node {
 						Style: actions,
 						Children: []core.Node{
 							a.sidebarAddButton(cx),
-							withTestID(
+							kit.WithTestID(
 								kit.IconButton(cx, lucide.Search, func() string { return locales.SidebarSearch(cx) }, nil, a.openGlobalSearch),
 								"sidebar-search",
 							),
@@ -506,7 +506,7 @@ func (a *App) sidebarCell(cx *core.Scope, kind sidebarRowKind, row func() sideba
 		return a.sectionHeader(cx, func() string { return locales.SidebarLowPriority(cx) }, a.lowPrioCollapsed.Get, a.setLowPriorityCollapsed)
 	case sidebarLeftHeader:
 		header := a.sectionHeader(cx, func() string { return locales.SidebarLeftRooms(cx) }, a.leftRoomsCollapsed.Get, a.setLeftRoomsCollapsed)
-		return withTestID(header, "sidebar-left-rooms")
+		return kit.WithTestID(header, "sidebar-left-rooms")
 	case sidebarLeftRoom, sidebarLeftSpace:
 		return a.leftRoomRow(cx, func() state.LeftRoom { return sidebarValue(row().left) })
 	}
@@ -516,8 +516,8 @@ func (a *App) sidebarCell(cx *core.Scope, kind sidebarRowKind, row func() sideba
 // sidebarViewMenu holds the room sort order options.
 func (a *App) sidebarViewMenu(cx *core.Scope) core.Node {
 	label := func() string { return locales.SidebarSort(cx) }
-	return adwDropdownMenu(cx, core.Style{}, core.AlignEnd, label, "sidebar-view", a.sidebarMenuTrigger(lucide.ListFilter, label),
-		adwContextMenuHeading(cx, func() string { return locales.SidebarSort(cx) }),
+	return kit.DropdownMenu(cx, core.Style{}, core.AlignEnd, label, "sidebar-view", a.sidebarMenuTrigger(lucide.ListFilter, label),
+		kit.MenuHeading(cx, func() string { return locales.SidebarSort(cx) }),
 		a.roomSortItem(cx, config.RoomSortActivity, func() string { return locales.SidebarSortActivity(cx) }),
 		a.roomSortItem(cx, config.RoomSortUnreadFirst, func() string { return locales.SidebarSortUnreadFirst(cx) }),
 		a.roomSortItem(cx, config.RoomSortName, func() string { return locales.SidebarSortName(cx) }),
@@ -899,7 +899,7 @@ func (a *App) sidebarMenuTrigger(svg func() *core.SVG, label func() string) core
 }
 
 func (a *App) roomSortItem(cx *core.Scope, sort config.RoomSort, label func() string) core.Node {
-	return adwContextMenuRadioItemFunc(cx, nil, label, func() bool { return a.roomSort.Get() == sort }, func() { a.setRoomSort(sort) })
+	return kit.MenuRadioItem(cx, nil, label, func() bool { return a.roomSort.Get() == sort }, func() { a.setRoomSort(sort) })
 }
 
 func (a *App) setRoomSort(sort config.RoomSort) {
@@ -936,19 +936,19 @@ func roomOrder(sort config.RoomSort) state.RoomOrder {
 // subSpaceHeader folds a sub-space group, and its context menu opens or
 // leaves the sub-space.
 func (a *App) subSpaceHeader(cx *core.Scope, space func() state.Room, collapsed func() bool) core.Node {
-	return adwContextMenu(cx,
+	return kit.ContextMenu(cx,
 		core.Style{},
 		nil,
 		a.sectionHeader(cx, func() string { return space().Name }, collapsed, func(c bool) { a.setSubSpaceCollapsed(space().ID, c) }),
-		adwContextMenuItemFunc(cx, lucide.Info, func() string { return locales.SpaceDetails(cx) }, func() {
+		kit.MenuItem(cx, lucide.Info, func() string { return locales.SpaceDetails(cx) }, func() {
 			a.openDetails(cx, space().ID)
 		}),
-		adwContextMenuItemFunc(cx, lucide.Copy, func() string { return locales.SpaceCopyID(cx) }, func() {
+		kit.MenuItem(cx, lucide.Copy, func() string { return locales.SpaceCopyID(cx) }, func() {
 			cx.SetClipboard(string(space().ID))
 			a.showToast(locales.SpaceCopiedID(cx))
 		}),
-		adwContextMenuSeparator(cx),
-		adwContextMenuDestructiveItemFunc(cx, lucide.LogOut, func() string { return locales.DetailsLeaveSpace(cx) }, func() {
+		kit.MenuSeparator(cx),
+		kit.MenuDestructiveItem(cx, lucide.LogOut, func() string { return locales.DetailsLeaveSpace(cx) }, func() {
 			a.openLeaveRoom(space().ID)
 		}),
 		a.spaceChildMenuItems(func() id.RoomID { return space().ID }, func() string { return space().Name }),
@@ -975,14 +975,14 @@ func (a *App) unjoinedSubSpaceHeader(cx *core.Scope, space func() state.SpaceChi
 			return core.Icon{SVG: lucide.LogIn(), Style: core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorTextSubtle}}
 		})},
 	}
-	return adwContextMenu(cx,
+	return kit.ContextMenu(cx,
 		core.Style{},
 		nil,
 		a.sectionHeaderWith(cx, func() string { return space().Name }, collapsed, func(c bool) { a.setSubSpaceCollapsed(space().ID, c) }, join),
-		adwContextMenuItemFunc(cx, lucide.Info, func() string { return locales.SpaceDetails(cx) }, func() {
+		kit.MenuItem(cx, lucide.Info, func() string { return locales.SpaceDetails(cx) }, func() {
 			a.openUnjoinedRoom(cx, space())
 		}),
-		adwContextMenuItemFunc(cx, lucide.Copy, func() string { return locales.SpaceCopyID(cx) }, func() {
+		kit.MenuItem(cx, lucide.Copy, func() string { return locales.SpaceCopyID(cx) }, func() {
 			cx.SetClipboard(string(space().ID))
 			a.showToast(locales.SpaceCopiedID(cx))
 		}),
@@ -1092,21 +1092,21 @@ func (a *App) unjoinedRoomRow(cx *core.Scope, item func() state.SpaceChildRoom, 
 		},
 	}
 
-	return adwContextMenu(cx,
+	return kit.ContextMenu(cx,
 		core.Style{},
 		nil,
 		row,
-		adwContextMenuItemFunc(cx, lucide.ArrowUpRight, func() string {
+		kit.MenuItem(cx, lucide.ArrowUpRight, func() string {
 			if isSpace {
 				return locales.SpaceOpen(cx)
 			}
 			return locales.RoomOpen(cx)
 		}, openPreview),
-		adwContextMenuSeparator(cx),
+		kit.MenuSeparator(cx),
 		core.Show{
 			When: func() bool { return item().CanonicalAlias != "" },
 			Then: func(menuCx *core.Scope) core.Node {
-				return adwContextMenuItemFunc(cx, lucide.Copy, func() string { return locales.RoomCopyAddress(menuCx) }, func() {
+				return kit.MenuItem(cx, lucide.Copy, func() string { return locales.RoomCopyAddress(menuCx) }, func() {
 					if alias := item().CanonicalAlias; alias != "" {
 						menuCx.SetClipboard(string(alias))
 						a.showToast(locales.RoomCopiedAddress(menuCx))
@@ -1114,7 +1114,7 @@ func (a *App) unjoinedRoomRow(cx *core.Scope, item func() state.SpaceChildRoom, 
 				})
 			},
 		},
-		adwContextMenuItemFunc(cx, lucide.Copy, func() string {
+		kit.MenuItem(cx, lucide.Copy, func() string {
 			if isSpace {
 				return locales.SpaceCopyID(cx)
 			}
@@ -1449,19 +1449,19 @@ func (a *App) roomRow(cx *core.Scope, item func() state.Room, menuOpen func() bo
 	}
 
 	roomIDFn := func() id.RoomID { return item().ID }
-	return adwContextMenu(cx,
+	return kit.ContextMenu(cx,
 		core.Style{},
 		nil,
 		row,
 		a.adwRoomToggleMenuItem(cx, roomIDFn, roomUnreadToggle),
 		a.adwRoomToggleMenuItem(cx, roomIDFn, roomFavouriteToggle),
-		adwContextMenuSubmenuFunc(
+		kit.Submenu(
 			cx,
 			"room-organize",
 			lucide.SlidersHorizontal,
 			func() string { return locales.RoomOrganizeMenu(cx) },
 			a.adwRoomToggleMenuItem(cx, roomIDFn, roomLowPriorityToggle),
-			adwContextMenuItemFunc(cx, lucide.Tag, func() string { return locales.RoomTagsMenu(cx) }, func() {
+			kit.MenuItem(cx, lucide.Tag, func() string { return locales.RoomTagsMenu(cx) }, func() {
 				if rid := item().ID; rid != "" {
 					a.openDetails(cx, rid)
 				}
@@ -1470,10 +1470,10 @@ func (a *App) roomRow(cx *core.Scope, item func() state.Room, menuOpen func() bo
 			a.spaceChildMenuItems(func() id.RoomID { return item().ID }, func() string { return item().Name }),
 		),
 		a.adwRoomNotifySubmenu(cx, roomIDFn),
-		adwContextMenuSeparator(cx),
+		kit.MenuSeparator(cx),
 		a.roomSplitMenuItem(cx, roomIDFn),
 		a.roomWindowMenuItem(cx, roomIDFn),
-		adwContextMenuItemFunc(cx, lucide.Info, func() string { return locales.RoomDetails(cx) }, func() {
+		kit.MenuItem(cx, lucide.Info, func() string { return locales.RoomDetails(cx) }, func() {
 			if rid := item().ID; rid != "" {
 				a.openDetails(cx, rid)
 			}
@@ -1481,7 +1481,7 @@ func (a *App) roomRow(cx *core.Scope, item func() state.Room, menuOpen func() bo
 		core.Show{
 			When: func() bool { return item().DMUserID != "" },
 			Then: func(cx *core.Scope) core.Node {
-				return adwContextMenuItemFunc(cx, lucide.User, func() string { return locales.UserDetails(cx) }, func() {
+				return kit.MenuItem(cx, lucide.User, func() string { return locales.UserDetails(cx) }, func() {
 					it := item()
 					if it.DMUserID != "" {
 						a.openUserDetails(cx, it.DMUserID, it.ID)
@@ -1489,23 +1489,23 @@ func (a *App) roomRow(cx *core.Scope, item func() state.Room, menuOpen func() bo
 				})
 			},
 		},
-		adwContextMenuSubmenuFunc(
+		kit.Submenu(
 			cx,
 			"room-more",
 			lucide.Ellipsis,
 			func() string { return locales.RoomMoreMenu(cx) },
-			adwContextMenuItemFunc(cx, lucide.Copy, func() string { return locales.RoomCopyID(cx) }, func() {
+			kit.MenuItem(cx, lucide.Copy, func() string { return locales.RoomCopyID(cx) }, func() {
 				if rid := item().ID; rid != "" {
 					cx.SetClipboard(string(rid))
 					a.showToast(locales.RoomCopiedID(cx))
 				}
 			}),
-			adwContextMenuItemFunc(cx, lucide.Flag, func() string { return locales.ReportRoom(cx) }, func() {
+			kit.MenuItem(cx, lucide.Flag, func() string { return locales.ReportRoom(cx) }, func() {
 				a.openReportRoom(item().ID, false)
 			}),
 		),
-		adwContextMenuSeparator(cx),
-		adwContextMenuDestructiveItemFunc(cx, lucide.LogOut, func() string { return locales.RoomLeave(cx) }, func() {
+		kit.MenuSeparator(cx),
+		kit.MenuDestructiveItem(cx, lucide.LogOut, func() string { return locales.RoomLeave(cx) }, func() {
 			if rid := item().ID; rid != "" {
 				a.openLeaveRoom(rid)
 			}
@@ -1567,36 +1567,36 @@ func (a *App) userBar(cx *core.Scope) core.Node {
 		},
 		Children: []core.Node{
 			// Account switcher chip (left-click) with quick context menu (right-click)
-			adwContextMenu(cx,
+			kit.ContextMenu(cx,
 				core.Style{FlexGrow: 1, MinWidth: core.Pt(0)},
 				nil,
 				a.userAccountChip(cx),
-				adwContextMenuItemFunc(cx, lucide.User, func() string { return locales.SidebarEditProfile(cx) }, func() {
+				kit.MenuItem(cx, lucide.User, func() string { return locales.SidebarEditProfile(cx) }, func() {
 					a.openSettingsTab("profile")
 				}),
-				adwContextMenuItemFunc(cx, lucide.Shield, func() string { return locales.SidebarDevicesSecurity(cx) }, func() {
+				kit.MenuItem(cx, lucide.Shield, func() string { return locales.SidebarDevicesSecurity(cx) }, func() {
 					a.openSettingsTab("devices")
 				}),
-				adwContextMenuItemFunc(cx, lucide.Settings, func() string { return locales.SidebarPreferences(cx) }, func() {
+				kit.MenuItem(cx, lucide.Settings, func() string { return locales.SidebarPreferences(cx) }, func() {
 					a.openSettings()
 				}),
-				adwContextMenuSeparator(cx),
-				adwContextMenuItemFunc(cx, lucide.SunMoon, func() string { return locales.ThemeSwitchMenu(cx) }, func() {
+				kit.MenuSeparator(cx),
+				kit.MenuItem(cx, lucide.SunMoon, func() string { return locales.ThemeSwitchMenu(cx) }, func() {
 					a.toggleTheme(cx)
 				}),
-				adwContextMenuItemFunc(cx, lucide.Copy, func() string { return locales.SidebarCopyMatrixID(cx) }, func() {
+				kit.MenuItem(cx, lucide.Copy, func() string { return locales.SidebarCopyMatrixID(cx) }, func() {
 					if uid := userID(); uid != "" {
 						cx.SetClipboard(uid)
 						a.showToast(locales.SidebarCopiedMatrixID(cx))
 					}
 				}),
-				adwContextMenuItemFunc(cx, lucide.QrCode, func() string { return locales.ShareQRShow(cx) }, func() {
+				kit.MenuItem(cx, lucide.QrCode, func() string { return locales.ShareQRShow(cx) }, func() {
 					a.showShareQR(a.ownShareQR())
 				}),
 				core.Show{
 					When: cx.Env().CanScanCode,
 					Then: func(menuCx *core.Scope) core.Node {
-						return adwContextMenuItemFunc(cx, lucide.ScanQrCode, func() string { return locales.ScanQRCode(menuCx) }, func() {
+						return kit.MenuItem(cx, lucide.ScanQrCode, func() string { return locales.ScanQRCode(menuCx) }, func() {
 							a.scanQR(cx)
 						})
 					},
@@ -1604,13 +1604,13 @@ func (a *App) userBar(cx *core.Scope) core.Node {
 				core.Show{
 					When: func() bool { return a.nfcSupported(cx) },
 					Then: func(menuCx *core.Scope) core.Node {
-						return adwContextMenuItemFunc(cx, lucide.Nfc, func() string { return locales.NfcTapMenu(menuCx) }, func() {
+						return kit.MenuItem(cx, lucide.Nfc, func() string { return locales.NfcTapMenu(menuCx) }, func() {
 							a.openNFCTap()
 						})
 					},
 				},
-				adwContextMenuSeparator(cx),
-				adwContextMenuDestructiveItemFunc(cx, lucide.LogOut, func() string { return locales.CommonLogOut(cx) }, a.openLogoutDialog),
+				kit.MenuSeparator(cx),
+				kit.MenuDestructiveItem(cx, lucide.LogOut, func() string { return locales.CommonLogOut(cx) }, a.openLogoutDialog),
 			),
 			// Action buttons: Transfers manager, Settings
 			core.View{
@@ -1702,7 +1702,7 @@ func (a *App) userBar(cx *core.Scope) core.Node {
 									return active == 0 && !a.update.detailOpen.Get() && a.updateWaiting()
 								},
 								Then: func(cx *core.Scope) core.Node {
-									return withTestID(core.View{
+									return kit.WithTestID(core.View{
 										Style: core.Style{
 											Position:      core.Absolute,
 											Top:           core.Pt(kit.Pt(cx, 4)),

@@ -390,7 +390,7 @@ func (a *App) globalSearchDialog(cx *core.Scope, onClosed func()) core.Node {
 		SearchSuffix: core.Show{
 			When: a.isMobileLayout,
 			Then: func(cx *core.Scope) core.Node {
-				return withTestID(kit.IconButton(cx, lucide.Search, func() string { return locales.GlobalSearchTitle(cx) }, nil, func() {
+				return kit.WithTestID(kit.IconButton(cx, lucide.Search, func() string { return locales.GlobalSearchTitle(cx) }, nil, func() {
 					if hid := highlightedID.GetUntracked(); hid != "" {
 						onSelect(hid)
 						return
@@ -973,8 +973,8 @@ func (a *App) paletteFooterBar(
 												}
 												return newest()
 											},
-											adwContextMenuRadioItemFunc(cx, nil, newest, is(mxmodel.SearchNewest), func() { msgOrder.Set(mxmodel.SearchNewest) }),
-											adwContextMenuRadioItemFunc(cx, nil, relevant, is(mxmodel.SearchRelevance), func() { msgOrder.Set(mxmodel.SearchRelevance) }),
+											kit.MenuRadioItem(cx, nil, newest, is(mxmodel.SearchNewest), func() { msgOrder.Set(mxmodel.SearchNewest) }),
+											kit.MenuRadioItem(cx, nil, relevant, is(mxmodel.SearchRelevance), func() { msgOrder.Set(mxmodel.SearchRelevance) }),
 										)
 									},
 								},
@@ -993,8 +993,8 @@ func (a *App) paletteFooterBar(
 												}
 												return local()
 											},
-											adwContextMenuRadioItemFunc(cx, nil, server, onServer, func() { a.setPublicRoomSearchOverride(roomID(), true) }),
-											adwContextMenuRadioItemFunc(cx, nil, local, func() bool { return !onServer() }, func() { a.setPublicRoomSearchOverride(roomID(), false) }),
+											kit.MenuRadioItem(cx, nil, server, onServer, func() { a.setPublicRoomSearchOverride(roomID(), true) }),
+											kit.MenuRadioItem(cx, nil, local, func() bool { return !onServer() }, func() { a.setPublicRoomSearchOverride(roomID(), false) }),
 										)
 									},
 								},
@@ -1054,7 +1054,7 @@ func (a *App) paletteFooterSelect(cx *core.Scope, testID string, label, current 
 				MaxLines:    1,
 				Style:       core.Style{FontSize: a.uiPt(12.5), Color: theme.ColorTextMuted},
 			},
-			adwDropdownMenu(cx, core.Style{}, core.AlignEnd, label, testID+"-select", trigger, choices...),
+			kit.DropdownMenu(cx, core.Style{}, core.AlignEnd, label, testID+"-select", trigger, choices...),
 		},
 	}
 }

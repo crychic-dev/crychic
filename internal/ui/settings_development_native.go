@@ -60,7 +60,7 @@ func (s *settingsState) nativeComponentsGroup(cx *core.Scope) core.Node {
 				}),
 				func() { s.nativePassedOpen.Set(!s.nativePassedOpen.GetUntracked()) },
 			)
-			rows = append(rows, withTestID(toggle, "settings-native-passed-toggle"))
+			rows = append(rows, kit.WithTestID(toggle, "settings-native-passed-toggle"))
 			if expanded {
 				for _, c := range passed {
 					rows = append(rows, s.nativeComponentRow(cx, c))
@@ -96,7 +96,7 @@ func (s *settingsState) nativeComponentRow(cx *core.Scope, c nativecomponents.Co
 		}),
 		nil,
 	)
-	return withTestID(row, "settings-native-"+string(c.ID))
+	return kit.WithTestID(row, "settings-native-"+string(c.ID))
 }
 
 func nativeComponentTitle(cx *core.Scope, id nativecomponents.ID) string {

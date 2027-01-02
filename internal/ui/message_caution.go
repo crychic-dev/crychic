@@ -198,10 +198,10 @@ func (a *App) openLinkConfirm(initial linkConfirm) {
 				},
 			},
 			Footer: []core.Node{
-				adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, dismiss),
-				adwCompactButton(cx, func() string {
+				kit.CompactButton(cx, func() string { return locales.CommonCancel(cx) }, kit.ButtonRegular, dismiss),
+				kit.CompactButton(cx, func() string {
 					return locales.MsgOpenTarget(cx, linkDestination(target().URL))
-				}, adwButtonRegular, open),
+				}, kit.ButtonRegular, open),
 			},
 		}
 	})

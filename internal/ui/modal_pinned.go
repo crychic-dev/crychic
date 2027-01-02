@@ -133,7 +133,7 @@ func (a *App) openPinnedMessages() {
 				},
 			},
 			Footer: []core.Node{
-				adwCompactButton(cx, func() string { return locales.CommonClose(cx) }, adwButtonRegular, dismiss),
+				kit.CompactButton(cx, func() string { return locales.CommonClose(cx) }, kit.ButtonRegular, dismiss),
 			},
 		}
 	})

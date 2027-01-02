@@ -73,7 +73,7 @@ func (a *App) openCreatePoll(cs *composerState) {
 // videos from the library.
 func (a *App) attachMenu(cx *core.Scope, cs *composerState, button core.Node) core.Node {
 	label := func() string { return locales.ChatAttachTooltip(cx) }
-	return adwDropdownMenu(cx,
+	return kit.DropdownMenu(cx,
 		core.Style{FlexShrink: core.NoShrink},
 		core.AlignStart,
 		label,
@@ -82,23 +82,23 @@ func (a *App) attachMenu(cx *core.Scope, cs *composerState, button core.Node) co
 		core.Show{
 			When: func() bool { return canTakeComposerPhoto(cx) },
 			Then: func(menuCx *core.Scope) core.Node {
-				return adwContextMenuItemFunc(cx, lucide.Camera, func() string { return locales.ComposerTakePhoto(menuCx) }, func() {
+				return kit.MenuItem(cx, lucide.Camera, func() string { return locales.ComposerTakePhoto(menuCx) }, func() {
 					a.takePhotoAndUpload(cx, cs)
 				})
 			},
 		},
 		core.Show{
-			When: func() bool { return isMobilePlatform(cx) },
+			When: func() bool { return kit.IsMobilePlatform(cx) },
 			Then: func(menuCx *core.Scope) core.Node {
-				return adwContextMenuItemFunc(cx, lucide.Image, func() string { return locales.ComposerPhotoLibrary(menuCx) }, func() {
+				return kit.MenuItem(cx, lucide.Image, func() string { return locales.ComposerPhotoLibrary(menuCx) }, func() {
 					a.pickMediaAndUpload(cx, cs)
 				})
 			},
 		},
-		adwContextMenuItemFunc(cx, lucide.Paperclip, func() string { return locales.UploadPickerButton(cx) }, func() {
+		kit.MenuItem(cx, lucide.Paperclip, func() string { return locales.UploadPickerButton(cx) }, func() {
 			a.pickAndUploadFiles(cx, cs)
 		}),
-		adwContextMenuItemDisabledFunc(cx, lucide.ChartBar, func() string { return locales.PollCreate(cx) }, func() bool {
+		kit.MenuItemDisabled(cx, lucide.ChartBar, func() string { return locales.PollCreate(cx) }, func() bool {
 			return !a.canCreatePoll(cs)
 		}, func() {
 			a.openCreatePoll(cs)
@@ -106,7 +106,7 @@ func (a *App) attachMenu(cx *core.Scope, cs *composerState, button core.Node) co
 		core.Show{
 			When: func() bool { return !cs.expanded.Get() },
 			Then: func(menuCx *core.Scope) core.Node {
-				return adwContextMenuItemFunc(cx, lucide.Maximize2, func() string { return locales.ChatEditorExpand(menuCx) }, cs.expand)
+				return kit.MenuItem(cx, lucide.Maximize2, func() string { return locales.ChatEditorExpand(menuCx) }, cs.expand)
 			},
 		},
 	)
@@ -218,7 +218,7 @@ func (a *App) openCreatePollDialog(initial *createPollRequest) {
 			return core.View{
 				Children: []core.Node{
 					core.Show{When: func() bool { return index() > 0 }, Then: func(*core.Scope) core.Node { return hairline() }},
-					adwEntryRowWithSuffixFunc(cx,
+					kit.EntryRowWithSuffix(cx,
 						func() string { return locales.PollAnswerNumber(cx, strconv.Itoa(index()+1)) },
 						nil, item().text, false, func() {}, remove),
 				},
@@ -261,7 +261,7 @@ func (a *App) openCreatePollDialog(initial *createPollRequest) {
 							Style: core.Style{Direction: core.Column, Padding: core.All(kit.Pt(cx, 16)), Gap: kit.Pt(cx, 18)},
 							Children: []core.Node{
 								kit.BoxedList(cx,
-									adwEntryRowFunc(cx, func() string { return locales.PollQuestion(cx) }, nil, question, false, func() {}),
+									kit.EntryRow(cx, func() string { return locales.PollQuestion(cx) }, nil, question, false, func() {}),
 								),
 								core.View{
 									Style: core.Style{Gap: kit.Pt(cx, 6)},
@@ -280,11 +280,11 @@ func (a *App) openCreatePollDialog(initial *createPollRequest) {
 									},
 								},
 								kit.BoxedList(cx,
-									adwSwitchRowFunc(cx,
+									kit.SwitchRow(cx,
 										func() string { return locales.PollShowResults(cx) },
 										func() string { return locales.PollShowResultsDesc(cx) },
 										disclosed.Get, nil, disclosed.Set),
-									adwSwitchRowFunc(cx,
+									kit.SwitchRow(cx,
 										func() string { return locales.PollSeveralAnswers(cx) },
 										nil,
 										several.Get, nil, several.Set),
@@ -304,8 +304,8 @@ func (a *App) openCreatePollDialog(initial *createPollRequest) {
 				},
 			},
 			Footer: []core.Node{
-				adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, closeDialog),
-				withTestID(adwCompactButtonDisabled(cx, func() string { return locales.PollCreateButton(cx) }, adwButtonSuggested,
+				kit.CompactButton(cx, func() string { return locales.CommonCancel(cx) }, kit.ButtonRegular, closeDialog),
+				kit.WithTestID(kit.CompactButtonDisabled(cx, func() string { return locales.PollCreateButton(cx) }, kit.ButtonSuggested,
 					func() bool { return !ready() }, confirm), "create-poll-confirm"),
 			},
 		}

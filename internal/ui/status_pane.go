@@ -207,8 +207,8 @@ func (a *App) connStatusButton(cx *core.Scope) core.Node {
 			When: func() bool { return !isActive() },
 			Then: func(tcx *core.Scope) core.Node { return kit.Tooltip(title) },
 		},
-		StartingStyle: popoverEnterStyle(cx, motionFromBelow),
-		EndingStyle:   popoverExitStyle(),
+		StartingStyle: kit.PopoverEnterStyle(cx, kit.MotionFromBelow),
+		EndingStyle:   kit.PopoverExitStyle(),
 		PopupStyleFunc: func() core.Style {
 			p := a.roles()
 			return core.Style{
@@ -324,7 +324,7 @@ func (a *App) connPanel(cx *core.Scope, open *core.Signal[bool], shownState func
 			core.Show{
 				When: func() bool { return shownState() == connstate.AccountError && !a.sessionEnded() },
 				Then: func(cx *core.Scope) core.Node {
-					return adwCompactButton(cx, func() string { return locales.ConnOpenAccount(cx) }, adwButtonRegular, func() {
+					return kit.CompactButton(cx, func() string { return locales.ConnOpenAccount(cx) }, kit.ButtonRegular, func() {
 						open.Set(false)
 						a.openSettingsTab("profile")
 					})
@@ -333,7 +333,7 @@ func (a *App) connPanel(cx *core.Scope, open *core.Signal[bool], shownState func
 			core.Show{
 				When: a.sessionEnded,
 				Then: func(cx *core.Scope) core.Node {
-					return withTestID(adwCompactButton(cx, func() string { return locales.ConnSignInAgain(cx) }, adwButtonSuggested, func() {
+					return kit.WithTestID(kit.CompactButton(cx, func() string { return locales.ConnSignInAgain(cx) }, kit.ButtonSuggested, func() {
 						open.Set(false)
 						a.openReloginDialog()
 					}), "conn-sign-in-again")
@@ -427,7 +427,7 @@ func (a *App) connPanel(cx *core.Scope, open *core.Signal[bool], shownState func
 		},
 	)
 
-	proxyRow := withTestID(
+	proxyRow := kit.WithTestID(
 		kit.PrefixedActionRow(cx,
 			core.Icon{
 				SVG: lucide.Globe(),

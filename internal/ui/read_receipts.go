@@ -164,8 +164,8 @@ func (a *App) readReceiptsPopover(cx *core.Scope, msgAt func() *state.Message, r
 			LabelFunc:     title,
 			TestID:        "read-receipts",
 			Tooltip:       kit.Tooltip(title),
-			StartingStyle: popoverEnterStyle(cx, motionFromBelow),
-			EndingStyle:   popoverExitStyle(),
+			StartingStyle: kit.PopoverEnterStyle(cx, kit.MotionFromBelow),
+			EndingStyle:   kit.PopoverExitStyle(),
 			PopupStyleFunc: func() core.Style {
 				p := a.roles()
 				return core.Style{

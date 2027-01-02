@@ -350,7 +350,7 @@ func (a *App) userDetailsButtons(user func() mxmodel.UserDetails, actions userAc
 		core.Show{
 			When: actions.mention.When,
 			Then: func(cx *core.Scope) core.Node {
-				return adwCompactButton(cx, func() string { return actions.mention.Label(cx) }, adwButtonRegular, func() {
+				return kit.CompactButton(cx, func() string { return actions.mention.Label(cx) }, kit.ButtonRegular, func() {
 					actions.mention.OnSelect(cx)
 				})
 			},
@@ -358,12 +358,12 @@ func (a *App) userDetailsButtons(user func() mxmodel.UserDetails, actions userAc
 		core.Show{
 			When: actions.directChat.When,
 			Then: func(cx *core.Scope) core.Node {
-				return adwCompactButtonBusy(cx, func() string {
+				return kit.CompactButtonBusy(cx, func() string {
 					if user().ExistingDM != "" {
 						return locales.DetailsDirectMessage(cx)
 					}
 					return locales.DetailsStartDirectChat(cx)
-				}, adwButtonSuggested, nil, startingDM.Get, func() {
+				}, kit.ButtonSuggested, nil, startingDM.Get, func() {
 					if !startingDM.Get() {
 						actions.directChat.OnSelect(cx)
 					}
@@ -479,15 +479,15 @@ func (a *App) userRoleRow(cx *core.Scope, user func() mxmodel.UserDetails, permi
 	// Only a change to the set of allowed levels replaces the toggle group.
 	toggles := core.Dynamic(func(cx *core.Scope) core.Node {
 		count := available.Get()
-		opts := make([]adwToggleOption, 0, count)
+		opts := make([]kit.ToggleOption, 0, count)
 		for _, choice := range choices[:count] {
-			opts = append(opts, adwToggleOption{
+			opts = append(opts, kit.ToggleOption{
 				LabelFunc: func() string { return choice.label(cx) },
 				Active:    func() bool { return permissions().level == choice.level },
 				OnPress:   func() { applyLevel(choice.level, choice.label(cx)) },
 			})
 		}
-		return adwInlineToggleGroup(cx, label, opts...)
+		return kit.InlineToggleGroup(cx, label, opts...)
 	})
 	return kit.ActionRow(cx, label, nil, toggles, nil)
 }
@@ -940,12 +940,12 @@ func (a *App) userKeyChangedBanner(uid id.UserID, name func() string, security u
 		Then: func(cx *core.Scope) core.Node {
 			actions := make([]core.Node, 0, 2)
 			if !a.isSelfUser(uid) && a.matrix != nil {
-				actions = append(actions, adwCompactButtonBusy(cx, func() string { return locales.DetailsVerifyUser(cx) }, adwButtonRegular, nil, security.verifying, func() {
+				actions = append(actions, kit.CompactButtonBusy(cx, func() string { return locales.DetailsVerifyUser(cx) }, kit.ButtonRegular, nil, security.verifying, func() {
 					security.verify(uid)
 				}))
 			}
-			actions = append(actions, withTestID(
-				adwCompactButton(cx, func() string { return locales.DetailsTrustNewKey(cx) }, adwButtonDestructive, func() {
+			actions = append(actions, kit.WithTestID(
+				kit.CompactButton(cx, func() string { return locales.DetailsTrustNewKey(cx) }, kit.ButtonDestructive, func() {
 					enc := security.info.GetUntracked()
 					if enc == nil {
 						return
@@ -1025,7 +1025,7 @@ func (a *App) userEncryptionGroup(cx *core.Scope, uid id.UserID, security userDe
 					cx,
 					func() string { return locales.DetailsVerifyUser(cx) },
 					func() string { return locales.DetailsVerifyUserDesc(cx) },
-					adwCompactButtonBusy(cx, func() string { return locales.VerifyAction(cx) }, adwButtonRegular, nil, security.verifying, func() { security.verify(uid) }),
+					kit.CompactButtonBusy(cx, func() string { return locales.VerifyAction(cx) }, kit.ButtonRegular, nil, security.verifying, func() { security.verify(uid) }),
 					nil,
 				)
 			},
@@ -1361,7 +1361,7 @@ func (a *App) userDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			core.Show{
 				When: func() bool { return manageDMRoom.Get() != "" },
 				Then: func(cx *core.Scope) core.Node {
-					manageRow := withTestID(
+					manageRow := kit.WithTestID(
 						kit.ActionRow(cx,
 							func() string { return locales.DetailsManageRoomWith(cx, name()) },
 							nil,
@@ -1548,7 +1548,7 @@ func (a *App) openTrustNewKey(initial *trustNewKeyRequest) {
 			},
 			CancelTestID:  "trust-new-key-cancel",
 			ConfirmLabel:  func() string { return locales.DetailsTrustNewKey(cx) },
-			ConfirmStyle:  adwButtonDestructive,
+			ConfirmStyle:  kit.ButtonDestructive,
 			ConfirmTestID: "trust-new-key-confirm",
 			Prepare: func() (func(context.Context) error, func()) {
 				req := ctl.Target()

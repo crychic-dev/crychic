@@ -43,7 +43,7 @@ func (a *App) accountPageGroup(cx *core.Scope) core.Node {
 					return mgmt != nil && mgmt.URI == ""
 				},
 				Then: func(cx *core.Scope) core.Node {
-					return adwStatusPageFunc(cx, lucide.UserCog,
+					return kit.StatusPage(cx, lucide.UserCog,
 						func() string { return locales.AccountManagedByServer(cx) },
 						func() string { return locales.AccountManagedByServerDesc(cx) })
 				},
@@ -55,7 +55,7 @@ func (a *App) accountPageGroup(cx *core.Scope) core.Node {
 				},
 				Then: func(cx *core.Scope) core.Node {
 					return kit.PreferencesGroup(cx, nil, nil,
-						withTestID(kit.MonoActionRow(cx,
+						kit.WithTestID(kit.MonoActionRow(cx,
 							func() string { return locales.SettingsServerManageAccount(cx) },
 							func() string {
 								if mgmt := a.accountPageMgmt(); mgmt != nil {
@@ -74,7 +74,7 @@ func (a *App) accountPageGroup(cx *core.Scope) core.Node {
 								return mgmt != nil && mgmt.Supports(mxmodel.AccountManagementActionAccountDeactivate)
 							},
 							Then: func(cx *core.Scope) core.Node {
-								return withTestID(kit.ActionRow(cx,
+								return kit.WithTestID(kit.ActionRow(cx,
 									func() string { return locales.AccountDeactivate(cx) }, nil,
 									kit.ExternalLinkIcon(cx),
 									func() { open(mxmodel.AccountManagementActionAccountDeactivate) }), "account-deactivate-page")

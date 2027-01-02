@@ -141,11 +141,11 @@ func (a *App) sidebarAddButton(cx *core.Scope) core.Node {
 							a.openCreateRoom(target)
 						}
 					}
-					return adwDropdownMenu(cx, core.Style{}, core.AlignEnd, label, "sidebar-add", a.sidebarMenuTrigger(lucide.Plus, label),
-						adwContextMenuItemFunc(cx, lucide.MessageSquarePlus, func() string { return locales.CreateRoomTitle(cx) }, in(createRoomTarget{})),
-						adwContextMenuItemFunc(cx, lucide.FolderPlus, func() string { return locales.CreateSubspaceTitle(cx) }, in(createRoomTarget{Space: true})),
-						adwContextMenuSeparator(cx),
-						adwContextMenuItemFunc(cx, lucide.ListPlus, func() string { return locales.SpaceAddRoomsTitle(cx) }, func() {
+					return kit.DropdownMenu(cx, core.Style{}, core.AlignEnd, label, "sidebar-add", a.sidebarMenuTrigger(lucide.Plus, label),
+						kit.MenuItem(cx, lucide.MessageSquarePlus, func() string { return locales.CreateRoomTitle(cx) }, in(createRoomTarget{})),
+						kit.MenuItem(cx, lucide.FolderPlus, func() string { return locales.CreateSubspaceTitle(cx) }, in(createRoomTarget{Space: true})),
+						kit.MenuSeparator(cx),
+						kit.MenuItem(cx, lucide.ListPlus, func() string { return locales.SpaceAddRoomsTitle(cx) }, func() {
 							a.openSpaceLinkDialog(spaceLinkTarget{Space: core.Untracked(cx, a.selectedSpace.Get)})
 						}),
 					)
@@ -277,7 +277,7 @@ func (a *App) presentCreateRoom(s *createRoomSession) {
 													}, nil)
 												},
 											},
-											adwEntryRowFunc(cx, func() string { return locales.RoomSettingsNameLabel(cx) }, nil, s.name, false, submit),
+											kit.EntryRow(cx, func() string { return locales.RoomSettingsNameLabel(cx) }, nil, s.name, false, submit),
 											func() core.Node {
 												topicHandle := newRichEditorHandle()
 												return core.View{
@@ -309,7 +309,7 @@ func (a *App) presentCreateRoom(s *createRoomSession) {
 													},
 												}
 											}(),
-											adwSwitchRowFunc(cx, func() string { return locales.CreateRoomPublic(cx) }, func() string {
+											kit.SwitchRow(cx, func() string { return locales.CreateRoomPublic(cx) }, func() string {
 												if parent() == "" {
 													return ""
 												}
@@ -318,7 +318,7 @@ func (a *App) presentCreateRoom(s *createRoomSession) {
 											core.Show{
 												When: func() bool { return !isSpace() },
 												Then: func(cx *core.Scope) core.Node {
-													return adwSwitchRowFunc(
+													return kit.SwitchRow(
 														cx,
 														func() string { return locales.CreateRoomEncrypted(cx) },
 														func() string { return locales.CreateRoomEncryptedDesc(cx) },
@@ -357,7 +357,7 @@ func (a *App) presentCreateRoom(s *createRoomSession) {
 				},
 			},
 			Footer: []core.Node{
-				adwCompactButton(cx, func() string { return locales.CommonClose(cx) }, adwButtonRegular, dismiss),
+				kit.CompactButton(cx, func() string { return locales.CommonClose(cx) }, kit.ButtonRegular, dismiss),
 				core.View{
 					TestID: "create-room-submit",
 					LabelFunc: func() string {

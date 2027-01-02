@@ -8,6 +8,8 @@ import (
 
 	"github.com/nsgo-dev/nsgo/base"
 	"github.com/nsgo-dev/nsgo/core"
+
+	"crychic/internal/ui/kit"
 )
 
 // HeaderHidden is fixed at mount. Keep the same header owner across rotation
@@ -24,7 +26,7 @@ func (a *App) useNativeDialogHeader(screen *base.NavPage, closePopup func()) {
 	screen.HeaderHidden = false
 	screen.HeaderRight = core.Show{
 		When: func() bool { return !a.isMobileLayout() },
-		Then: func(cx *core.Scope) core.Node { return adwCloseButton(cx, closePopup) },
+		Then: func(cx *core.Scope) core.Node { return kit.CloseButton(cx, closePopup) },
 	}
 }
 

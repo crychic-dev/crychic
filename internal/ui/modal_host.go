@@ -280,7 +280,7 @@ type actionPopupSpec struct {
 	CancelTestID    string
 	DisableCancel   bool
 	ConfirmLabel    func() string
-	ConfirmStyle    adwButtonKind
+	ConfirmStyle    kit.ButtonKind
 	ConfirmTestID   string
 	ConfirmDisabled func() bool
 	ConfirmBusy     func() bool
@@ -293,7 +293,7 @@ type actionPopupSpec struct {
 
 // presentActionPopup mounts a standard confirmation or async-action dialog on
 // modalHost, owning busy/errText signals, busy-guarded dismissal, padded body +
-// inlineError chrome, async execution with cx.Post/Disposed safety, and the
+// kit.InlineError chrome, async execution with cx.Post/Disposed safety, and the
 // Cancel + Confirm footer buttons.
 func presentActionPopup[T any](
 	a *App,
@@ -412,7 +412,7 @@ func presentActionPopup[T any](
 		bodyChildren := make([]core.Node, 0, len(spec.Body)+1)
 		bodyChildren = append(bodyChildren, spec.Body...)
 		if !spec.OwnError {
-			bodyChildren = append(bodyChildren, inlineError(cx, errText))
+			bodyChildren = append(bodyChildren, kit.InlineError(cx, errText))
 		}
 
 		footer := spec.Footer
@@ -423,16 +423,16 @@ func presentActionPopup[T any](
 			}
 			var cancelBtn core.Node
 			if spec.DisableCancel {
-				cancelBtn = adwCompactButtonDisabled(cx, cancelLabel, adwButtonRegular, busyFn, closeDialog)
+				cancelBtn = kit.CompactButtonDisabled(cx, cancelLabel, kit.ButtonRegular, busyFn, closeDialog)
 			} else {
-				cancelBtn = adwCompactButton(cx, cancelLabel, adwButtonRegular, closeDialog)
+				cancelBtn = kit.CompactButton(cx, cancelLabel, kit.ButtonRegular, closeDialog)
 			}
 			if spec.CancelTestID != "" {
-				cancelBtn = withTestID(cancelBtn, spec.CancelTestID)
+				cancelBtn = kit.WithTestID(cancelBtn, spec.CancelTestID)
 			}
-			confirmBtn := adwCompactButtonBusy(cx, spec.ConfirmLabel, spec.ConfirmStyle, spec.ConfirmDisabled, busyFn, submit)
+			confirmBtn := kit.CompactButtonBusy(cx, spec.ConfirmLabel, spec.ConfirmStyle, spec.ConfirmDisabled, busyFn, submit)
 			if spec.ConfirmTestID != "" {
-				confirmBtn = withTestID(confirmBtn, spec.ConfirmTestID)
+				confirmBtn = kit.WithTestID(confirmBtn, spec.ConfirmTestID)
 			}
 			footer = []core.Node{cancelBtn, confirmBtn}
 		}

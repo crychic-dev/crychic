@@ -73,7 +73,7 @@ func (a *App) resetDevelopmentSettings() {
 func (s *settingsState) developmentPage(pageCx *core.Scope) core.Node {
 	levelItems := make([]core.Node, 0, len(logLevelChoices))
 	for _, level := range logLevelChoices {
-		levelItems = append(levelItems, adwContextMenuRadioItemFunc(pageCx,
+		levelItems = append(levelItems, kit.MenuRadioItem(pageCx,
 			nil,
 			level.String,
 			func() bool { return s.app.logLevel.Get() == level },
@@ -93,7 +93,7 @@ func (s *settingsState) developmentPage(pageCx *core.Scope) core.Node {
 			s.app.lockable(pageCx, "developer.properties",
 				func() string { return locales.SettingsDevShowProperties(pageCx) },
 				func() string { return s.app.settingText(pageCx, "developer.properties") },
-				adwSwitchRowFunc(
+				kit.SwitchRow(
 					pageCx,
 					func() string { return locales.SettingsDevShowProperties(pageCx) },
 					func() string { return locales.SettingsDevShowPropertiesDesc(pageCx) },
@@ -102,7 +102,7 @@ func (s *settingsState) developmentPage(pageCx *core.Scope) core.Node {
 					s.app.setShowProperties,
 				),
 			),
-			withTestID(kit.ActionRow(
+			kit.WithTestID(kit.ActionRow(
 				pageCx,
 				func() string { return locales.SettingsDevAccountData(pageCx) },
 				func() string { return locales.SettingsDevAccountDataDesc(pageCx) },
@@ -112,7 +112,7 @@ func (s *settingsState) developmentPage(pageCx *core.Scope) core.Node {
 				}),
 				func() { s.app.openAccountDataSource() },
 			), "settings-dev-account-data"),
-			withTestID(kit.ActionRow(
+			kit.WithTestID(kit.ActionRow(
 				pageCx,
 				func() string { return locales.SettingsDevAccessToken(pageCx) },
 				func() string { return locales.SettingsDevAccessTokenDesc(pageCx) },
@@ -284,7 +284,7 @@ func (s *settingsState) simulationGroup(cx *core.Scope) core.Node {
 	rows := func(choices int, label func(int) string, active func(int) bool, selectChoice func(int)) []core.Node {
 		items := make([]core.Node, 0, choices)
 		for i := range choices {
-			items = append(items, adwContextMenuRadioItemFunc(cx,
+			items = append(items, kit.MenuRadioItem(cx,
 				nil,
 				func() string { return label(i) },
 				func() bool { return active(i) },
@@ -308,14 +308,14 @@ func (s *settingsState) simulationGroup(cx *core.Scope) core.Node {
 		},
 	)
 	return kit.PreferencesGroup(cx, func() string { return locales.SettingsDevGroupSimulation(cx) }, nil,
-		adwComboRowFunc(cx,
+		kit.ComboRow(cx,
 			func() string { return locales.SettingsDevSimConnection(cx) },
 			func() string { return connectionSimLabel(cx, s.app.netFault.Get().Connection) },
 			nil,
 			"settings-sim-connection",
 			connItems...,
 		),
-		adwComboRowFunc(cx,
+		kit.ComboRow(cx,
 			func() string { return locales.SettingsDevSimServer(cx) },
 			func() string { return serverSimLabel(cx, s.app.netFault.Get().Server) },
 			nil,
@@ -325,7 +325,7 @@ func (s *settingsState) simulationGroup(cx *core.Scope) core.Node {
 		core.Show{
 			When: func() bool { return desktop.CanUseMouseAsTouch(cx) },
 			Then: func(cx *core.Scope) core.Node {
-				return withTestID(adwSwitchRowFunc(
+				return kit.WithTestID(kit.SwitchRow(
 					cx,
 					func() string { return locales.SettingsDevMouseAsTouch(cx) },
 					func() string { return locales.SettingsDevMouseAsTouchDesc(cx) },
@@ -466,10 +466,10 @@ func (s *settingsState) memoryLimitRow(cx *core.Scope) core.Node {
 // memory budget.
 func (s *settingsState) mediaMemoryGroup(cx *core.Scope) core.Node {
 	limit := func(key string, label, value func() string, presets []int, current func() int, set func(int), format func(int) string, disabled func() bool) core.Node {
-		opts := make([]adwToggleOption, 0, len(presets))
+		opts := make([]kit.ToggleOption, 0, len(presets))
 		for _, preset := range presets {
 			n := preset
-			opts = append(opts, adwToggleOption{
+			opts = append(opts, kit.ToggleOption{
 				Label:    format(n),
 				Active:   func() bool { return current() == n },
 				Disabled: disabled,
@@ -507,7 +507,7 @@ func (s *settingsState) mediaMemoryGroup(cx *core.Scope) core.Node {
 						},
 					},
 				},
-				adwToggleGroupNode(cx, label, false, opts),
+				kit.ToggleGroupNode(cx, label, false, opts),
 			},
 		})
 	}
@@ -521,7 +521,7 @@ func (s *settingsState) mediaMemoryGroup(cx *core.Scope) core.Node {
 	return kit.PreferencesGroup(cx, func() string { return locales.SettingsDevGroupMediaMemory(cx) }, nil,
 		s.memoryOverviewRow(cx, mon),
 		s.memoryDetailsRow(cx, mon),
-		s.app.lockableSwitch(cx, "developer.memory.idle_reclaim", adwSwitchRowFunc(
+		s.app.lockableSwitch(cx, "developer.memory.idle_reclaim", kit.SwitchRow(
 			cx,
 			func() string { return locales.SettingsDevIdleReclaim(cx) },
 			func() string { return locales.SettingsDevIdleReclaimDesc(cx) },
@@ -529,7 +529,7 @@ func (s *settingsState) mediaMemoryGroup(cx *core.Scope) core.Node {
 			nil,
 			s.app.setIdleReclaim,
 		), func() string { return locales.SettingsDevIdleReclaim(cx) }),
-		s.app.lockableSwitch(cx, "developer.memory.limit", adwSwitchRowFunc(
+		s.app.lockableSwitch(cx, "developer.memory.limit", kit.SwitchRow(
 			cx,
 			func() string { return locales.SettingsDevEnableMemoryLimit(cx) },
 			func() string { return locales.SettingsDevMemoryLimitDesc(cx) },

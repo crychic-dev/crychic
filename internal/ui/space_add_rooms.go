@@ -59,7 +59,7 @@ func (a *App) addToSpaceMenuItem(room func() state.Room) core.Node {
 		return core.Show{
 			When: can.Get,
 			Then: func(cx *core.Scope) core.Node {
-				return adwContextMenuItemFunc(cx, lucide.FolderPlus, func() string { return locales.RoomAddToSpace(cx) }, func() {
+				return kit.MenuItem(cx, lucide.FolderPlus, func() string { return locales.RoomAddToSpace(cx) }, func() {
 					a.openSpaceLinkDialog(spaceLinkTarget{Room: core.Untracked(cx, room).ID})
 				})
 			},
@@ -229,7 +229,7 @@ func (a *App) buildSpaceLinkPopup(cx *core.Scope, currentTarget func() spaceLink
 				SVG:   lucide.Search(),
 				Style: core.Style{FontSize: kit.Pt(cx, 13.5), Color: theme.ColorTextFaint},
 			},
-			adwTextInputMenu(cx, textInputMenuOptions{
+			kit.TextInputMenu(cx, kit.TextInputMenuOptions{
 				Ref:   searchRef,
 				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0)},
 			}, core.Input{
@@ -316,7 +316,7 @@ func (a *App) buildSpaceLinkPopup(cx *core.Scope, currentTarget func() spaceLink
 									return core.View{
 										TestID: "space-add-room",
 										Children: []core.Node{
-											adwCompactButtonBusy(cx, func() string { return locales.SpaceAddRoomsAdd(cx) }, adwButtonRegular, nil, busy, func() { add(item()) }),
+											kit.CompactButtonBusy(cx, func() string { return locales.SpaceAddRoomsAdd(cx) }, kit.ButtonRegular, nil, busy, func() { add(item()) }),
 										},
 									}
 								},
@@ -366,7 +366,7 @@ func (a *App) buildSpaceLinkPopup(cx *core.Scope, currentTarget func() spaceLink
 					core.View{
 						Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 16), Top: kit.Pt(cx, 12), Right: kit.Pt(cx, 16), Bottom: kit.Pt(cx, 6)}, Gap: kit.Pt(cx, 10)},
 						Children: []core.Node{
-							kit.BoxedList(cx, adwSwitchRowFunc(cx, func() string { return locales.SpaceLinkAdmitMembers(cx) }, nil, admitMembers.Get, nil, admitMembers.Set)),
+							kit.BoxedList(cx, kit.SwitchRow(cx, func() string { return locales.SpaceLinkAdmitMembers(cx) }, nil, admitMembers.Get, nil, admitMembers.Set)),
 							searchBox,
 						},
 					},
@@ -375,7 +375,7 @@ func (a *App) buildSpaceLinkPopup(cx *core.Scope, currentTarget func() spaceLink
 			},
 		},
 		Footer: []core.Node{
-			adwCompactButton(cx, func() string { return locales.CommonClose(cx) }, adwButtonRegular, dismiss),
+			kit.CompactButton(cx, func() string { return locales.CommonClose(cx) }, kit.ButtonRegular, dismiss),
 		},
 	}
 }

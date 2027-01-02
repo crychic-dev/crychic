@@ -227,7 +227,7 @@ func (a *App) updateRow(cx *core.Scope) core.Node {
 		}
 		return locales.UpdateDetailsTitle(cx)
 	}
-	return withTestID(core.View{
+	return kit.WithTestID(core.View{
 		OnPress: func(core.PressEvent) { a.openUpdateDetails() },
 		Style: core.Style{
 			Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 10),
@@ -264,7 +264,7 @@ func (a *App) updateRow(cx *core.Scope) core.Node {
 					return kit.RowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 16), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return a.roles().Accent }})
 				case updater.PhaseIdle:
 					if u := a.update.offer.Get(); u != nil && (u.Size > 0 || u.Page != "") {
-						return adwCompactButton(cx, func() string { return locales.UpdateDownload(cx) }, adwButtonRegular, a.downloadUpdate)
+						return kit.CompactButton(cx, func() string { return locales.UpdateDownload(cx) }, kit.ButtonRegular, a.downloadUpdate)
 					}
 				}
 				return kit.ChevronIcon(cx)
@@ -597,15 +597,15 @@ func (a *App) updateDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 							ContentFunc: func() string { return updateProgressText(cx, updater.Status(cx)) },
 							Style:       core.Style{FlexGrow: 1, MinWidth: core.Pt(0), FontSize: kit.Pt(cx, 12), Color: theme.ColorTextSecondary, FontVariant: core.FontTabularNums},
 						},
-						adwCompactButton(cx, func() string { return locales.UpdateBackground(cx) }, adwButtonRegular, closeDialog),
+						kit.CompactButton(cx, func() string { return locales.UpdateBackground(cx) }, kit.ButtonRegular, closeDialog),
 					}
 				case updater.PhaseReady:
 					row.Children = []core.Node{
-						adwCompactButton(cx, func() string { return locales.UpdateInstallOnQuit(cx) }, adwButtonRegular, func() {
+						kit.CompactButton(cx, func() string { return locales.UpdateInstallOnQuit(cx) }, kit.ButtonRegular, func() {
 							updater.InstallOnQuit(a.appScope())
 							closeDialog()
 						}),
-						adwCompactButtonDisabled(cx, func() string { return locales.UpdateRestartNow(cx) }, adwButtonSuggested,
+						kit.CompactButtonDisabled(cx, func() string { return locales.UpdateRestartNow(cx) }, kit.ButtonSuggested,
 							func() bool { return a.activeCall.Get().Active() }, a.restartToUpdate),
 					}
 				case updater.PhaseInstalling:
@@ -615,8 +615,8 @@ func (a *App) updateDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 					}
 				default:
 					row.Children = []core.Node{
-						adwCompactButton(cx, func() string { return locales.UpdateLater(cx) }, adwButtonRegular, closeDialog),
-						adwCompactButtonDisabled(cx, func() string { return locales.UpdateDownload(cx) }, adwButtonSuggested, func() bool {
+						kit.CompactButton(cx, func() string { return locales.UpdateLater(cx) }, kit.ButtonRegular, closeDialog),
+						kit.CompactButtonDisabled(cx, func() string { return locales.UpdateDownload(cx) }, kit.ButtonSuggested, func() bool {
 							u := offer()
 							return u.Size <= 0 && u.Page == ""
 						}, a.downloadUpdate),

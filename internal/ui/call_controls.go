@@ -179,8 +179,8 @@ func (a *App) callNoticesButton(cx *core.Scope, testID string) core.Node {
 				Offset:        kit.Pt(cx, 6),
 				Margin:        kit.Pt(cx, 8),
 				LabelFunc:     label,
-				StartingStyle: popoverEnterStyle(cx, motionFromBelow),
-				EndingStyle:   popoverExitStyle(),
+				StartingStyle: kit.PopoverEnterStyle(cx, kit.MotionFromBelow),
+				EndingStyle:   kit.PopoverExitStyle(),
 				PopupStyleFunc: func() core.Style {
 					p := a.roles()
 					return core.Style{
@@ -242,7 +242,7 @@ func (a *App) callNoticesButton(cx *core.Scope, testID string) core.Node {
 					core.View{
 						Style: core.Style{Direction: core.Row, JustifyContent: core.JustifyEnd, Padding: core.Edges{Top: kit.Pt(cx, 2)}},
 						Children: []core.Node{
-							adwCompactButton(cx, func() string { return locales.CallSettings(cx) }, adwButtonRegular, a.callAction(cx, func() {
+							kit.CompactButton(cx, func() string { return locales.CallSettings(cx) }, kit.ButtonRegular, a.callAction(cx, func() {
 								open.Set(false)
 								a.openCallSettings()
 							})),

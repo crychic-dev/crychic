@@ -230,13 +230,13 @@ func (a *App) composerTranslationBanner(cx *core.Scope, cs *composerState) core.
 							FlexShrink: core.NoShrink,
 						},
 						Children: []core.Node{
-							withTestID(
-								adwCompactButton(cx, func() string { return locales.TranslationDraftRestore(cx) }, adwButtonFlat, func() {
+							kit.WithTestID(
+								kit.CompactButton(cx, func() string { return locales.TranslationDraftRestore(cx) }, kit.ButtonFlat, func() {
 									a.restoreComposerOriginal(cs)
 								}),
 								"composer-translate-restore",
 							),
-							withTestID(a.composerDismissButton(cx, dismiss, dismiss, func() {
+							kit.WithTestID(a.composerDismissButton(cx, dismiss, dismiss, func() {
 								cs.translationOriginal.Set(mxrich.Draft{})
 								cs.translationResult.Set(mxrich.Draft{})
 							}), "composer-translate-dismiss"),
@@ -276,7 +276,7 @@ func (a *App) composerTranslateButton(cx *core.Scope, cs *composerState, menuOpe
 		for _, opt := range translationLanguageOptions {
 			code := opt.Code
 			label := opt.Label
-			list = append(list, adwContextMenuRadioItemFunc(cx,
+			list = append(list, kit.MenuRadioItem(cx,
 				nil,
 				func() string { return label },
 				func() bool { return selected() == code },
@@ -287,7 +287,7 @@ func (a *App) composerTranslateButton(cx *core.Scope, cs *composerState, menuOpe
 			))
 		}
 		return []core.Node{
-			adwContextMenuHeading(cx, func() string { return locales.TranslationDraftTarget(menuCx) }),
+			kit.MenuHeading(cx, func() string { return locales.TranslationDraftTarget(menuCx) }),
 			core.Show{
 				When: func() bool {
 					_, _, src := a.sendTranslationTarget(rid())
@@ -295,7 +295,7 @@ func (a *App) composerTranslateButton(cx *core.Scope, cs *composerState, menuOpe
 				},
 				Then: func(followCx *core.Scope) core.Node {
 					return core.Group{
-						adwContextMenuRadioItemFunc(cx,
+						kit.MenuRadioItem(cx,
 							nil,
 							func() string {
 								_, _, src := a.sendTranslationTarget(rid())
@@ -312,7 +312,7 @@ func (a *App) composerTranslateButton(cx *core.Scope, cs *composerState, menuOpe
 								a.translateComposerDraft(followCx, cs, src)
 							},
 						),
-						adwContextMenuSeparator(cx),
+						kit.MenuSeparator(cx),
 					}
 				},
 			},
@@ -336,7 +336,7 @@ func (a *App) composerTranslateButton(cx *core.Scope, cs *composerState, menuOpe
 	return core.Show{
 		When: a.composerTranslateShown,
 		Then: func(btnCx *core.Scope) core.Node {
-			menu := adwDropdownMenu(cx,
+			menu := kit.DropdownMenu(cx,
 				core.Style{FlexShrink: core.NoShrink},
 				core.AlignEnd,
 				labelFunc,
@@ -386,7 +386,7 @@ func (a *App) composerTranslateButton(cx *core.Scope, cs *composerState, menuOpe
 				st.Hover = &core.Style{Background: p.Hover}
 				return st
 			}
-			return adwContextMenu(cx,
+			return kit.ContextMenu(cx,
 				core.Style{FlexShrink: core.NoShrink},
 				nil,
 				menu,

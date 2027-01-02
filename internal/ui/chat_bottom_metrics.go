@@ -28,7 +28,7 @@ const (
 )
 
 func composerBottomGap(cx *core.Scope, panelOpen bool) core.Points {
-	if panelOpen || isMobilePlatform(cx) || cx.Env().KeyboardHeight() > 0 {
+	if panelOpen || kit.IsMobilePlatform(cx) || cx.Env().KeyboardHeight() > 0 {
 		return kit.Pt(cx, composerKeyboardGap)
 	}
 	return kit.Pt(cx, composerRestGap)

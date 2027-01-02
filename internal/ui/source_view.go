@@ -47,11 +47,11 @@ func (a *App) openSource(title, body string) {
 				},
 			},
 			Footer: []core.Node{
-				adwCompactButton(cx, func() string { return locales.ModalCopySource(cx) }, adwButtonRegular, func() {
+				kit.CompactButton(cx, func() string { return locales.ModalCopySource(cx) }, kit.ButtonRegular, func() {
 					cx.SetClipboard(bodyFn())
 					a.showToast(locales.SourceCopied(cx))
 				}),
-				adwCompactButton(cx, func() string { return locales.CommonClose(cx) }, adwButtonSuggested, dismiss),
+				kit.CompactButton(cx, func() string { return locales.CommonClose(cx) }, kit.ButtonSuggested, dismiss),
 			},
 		}
 	})

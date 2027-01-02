@@ -68,7 +68,7 @@ func (a *App) pickImageSticker(editor *core.Signal[imageEditor], room id.RoomID)
 			Body: []core.Node{
 				picker.stickerTab(cx),
 				core.Show{When: busy.Get, Then: kit.RowSpinner},
-				inlineError(cx, errText),
+				kit.InlineError(cx, errText),
 			},
 		}
 	})

@@ -538,28 +538,28 @@ func (a *App) inviteRow(cx *core.Scope, item func() state.Invite) core.Node {
 		},
 	}
 
-	return adwContextMenu(cx,
+	return kit.ContextMenu(cx,
 		core.Style{},
 		nil,
 		row,
-		adwContextMenuItemFunc(cx, lucide.Check, func() string { return locales.InviteAccept(cx) }, func() {
+		kit.MenuItem(cx, lucide.Check, func() string { return locales.InviteAccept(cx) }, func() {
 			if rid := item().RoomID; rid != "" {
 				a.runInviteAction(rid, a.acceptInviteFunc(), nil)
 			}
 		}),
-		adwContextMenuItemFunc(cx, lucide.X, func() string { return locales.InviteDecline(cx) }, func() {
+		kit.MenuItem(cx, lucide.X, func() string { return locales.InviteDecline(cx) }, func() {
 			if rid := item().RoomID; rid != "" {
 				a.runInviteAction(rid, a.rejectInviteFunc(), nil)
 			}
 		}),
 		core.Show{
 			When: func() bool { return item().Inviter != "" },
-			Then: func(*core.Scope) core.Node { return adwContextMenuSeparator(cx) },
+			Then: func(*core.Scope) core.Node { return kit.MenuSeparator(cx) },
 		},
 		core.Show{
 			When: func() bool { return item().Inviter != "" },
 			Then: func(menuCx *core.Scope) core.Node {
-				return adwContextMenuDestructiveItemFunc(cx, lucide.UserX, func() string { return locales.InviteDeclineAndIgnore(menuCx) }, func() {
+				return kit.MenuDestructiveItem(cx, lucide.UserX, func() string { return locales.InviteDeclineAndIgnore(menuCx) }, func() {
 					if rid := item().RoomID; rid != "" {
 						a.openBlockInviter(rid)
 					}
@@ -776,7 +776,7 @@ func (a *App) buildInviteListPopup(cx *core.Scope, dismiss func()) adwPopupSpec 
 			},
 		},
 		Footer: []core.Node{
-			adwCompactButton(cx, func() string { return locales.CommonClose(cx) }, adwButtonRegular, closePopup),
+			kit.CompactButton(cx, func() string { return locales.CommonClose(cx) }, kit.ButtonRegular, closePopup),
 		},
 	}
 }
@@ -958,16 +958,16 @@ func (a *App) invitePane(cx *core.Scope, rid id.RoomID) core.Node {
 									core.View{
 										Style: core.Style{AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8)},
 										Children: []core.Node{
-											adwPillButtonBusy(cx, func() string { return locales.InviteAccept(cx) }, adwButtonSuggested, func() bool { return busy.Get() == inviteAccepting }, func() {
+											kit.PillButtonBusy(cx, func() string { return locales.InviteAccept(cx) }, kit.ButtonSuggested, func() bool { return busy.Get() == inviteAccepting }, func() {
 												run(inviteAccepting, a.acceptInviteFunc())
 											}),
-											adwPillButtonBusy(cx, func() string { return locales.InviteDecline(cx) }, adwButtonFlat, func() bool { return busy.Get() == inviteDeclining }, func() {
+											kit.PillButtonBusy(cx, func() string { return locales.InviteDecline(cx) }, kit.ButtonFlat, func() bool { return busy.Get() == inviteDeclining }, func() {
 												run(inviteDeclining, a.rejectInviteFunc())
 											}),
 											core.Show{
 												When: func() bool { return invite().Inviter != "" },
 												Then: func(cx *core.Scope) core.Node {
-													return adwPillButton(cx, func() string { return locales.InviteDeclineAndIgnore(cx) }, adwButtonDestructive, func() {
+													return kit.PillButton(cx, func() string { return locales.InviteDeclineAndIgnore(cx) }, kit.ButtonDestructive, func() {
 														if busy.Get() == inviteIdle {
 															a.openBlockInviter(rid)
 														}
@@ -1067,7 +1067,7 @@ func (a *App) openBlockInviter(initial id.RoomID) {
 				},
 			},
 			ConfirmLabel: func() string { return locales.InviteDeclineAndIgnore(cx) },
-			ConfirmStyle: adwButtonDestructive,
+			ConfirmStyle: kit.ButtonDestructive,
 			Prepare: func() (func(context.Context) error, func()) {
 				rid, do := ctl.Target(), a.rejectInviteAndBlockFunc()
 				if rid == "" || do == nil {

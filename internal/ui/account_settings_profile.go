@@ -17,6 +17,7 @@ import (
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 // timeZoneStatusWidth fits the widest 12-hour preview, "12:30 PM (UTC+12:45)",
@@ -451,8 +452,8 @@ func (s *settingsProfile) useSystemTimeZone() {
 	s.saveTimeZone(sysTZ)
 }
 
-func (s *settingsProfile) presenceModeOption(label func() string, mode config.PresenceMode) adwToggleOption {
-	return adwToggleOption{
+func (s *settingsProfile) presenceModeOption(label func() string, mode config.PresenceMode) kit.ToggleOption {
+	return kit.ToggleOption{
 		LabelFunc: label,
 		Active:    func() bool { return s.app.presenceMode.Get() == mode },
 		OnPress:   func() { s.app.setPresencePrefs(mode, s.app.autoAwayMinutes.Get()) },

@@ -694,14 +694,14 @@ func (a *App) messageTranslationStatusRow(cx *core.Scope, msgAt func() *state.Me
 												return core.Style{FontSize: a.chatTextPt(kit.Pt(rowCx, 13)), LineHeight: a.chatTextPt(kit.Pt(rowCx, 20)), Color: a.roles().TextSecondary}
 											},
 										},
-										adwCompactButton(rowCx, func() string { return locales.MsgRetry(rowCx) }, adwButtonFlat, func() {
+										kit.CompactButton(rowCx, func() string { return locales.MsgRetry(rowCx) }, kit.ButtonFlat, func() {
 											a.translateMessage(rowCx, msgAt(), true)
 										}),
 										core.Show{
 											When: func() bool { return isTranslationModelRequired(value().Err) },
 											Then: func(btnCx *core.Scope) core.Node {
-												return withTestID(
-													adwCompactButton(btnCx, func() string { return locales.TranslationOpenSettings(btnCx) }, adwButtonFlat, func() {
+												return kit.WithTestID(
+													kit.CompactButton(btnCx, func() string { return locales.TranslationOpenSettings(btnCx) }, kit.ButtonFlat, func() {
 														a.openSettingsTab("translation-service")
 													}),
 													"translation-error-open-settings",

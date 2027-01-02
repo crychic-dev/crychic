@@ -293,7 +293,7 @@ func (a *App) roomPickerPopupSpec(cx *core.Scope, spec roomPickerSpec) adwPopupS
 				SVG:   lucide.Search(),
 				Style: core.Style{FontSize: kit.Pt(cx, 13.5), Color: theme.ColorTextFaint},
 			},
-			adwTextInputMenu(cx, textInputMenuOptions{
+			kit.TextInputMenu(cx, kit.TextInputMenuOptions{
 				Ref:   searchRef,
 				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0)},
 			}, core.Input{
@@ -445,7 +445,7 @@ func (a *App) roomPickerPopupSpec(cx *core.Scope, spec roomPickerSpec) adwPopupS
 	}
 	topChildren = append(topChildren, searchBox, keys)
 
-	confirmButton := adwCompactButtonBusy(cx, spec.ButtonFunc, adwButtonSuggested,
+	confirmButton := kit.CompactButtonBusy(cx, spec.ButtonFunc, kit.ButtonSuggested,
 		func() bool { return selected.Get() == "" }, busy.Get, submit)
 
 	return adwPopupSpec{
@@ -470,7 +470,7 @@ func (a *App) roomPickerPopupSpec(cx *core.Scope, spec roomPickerSpec) adwPopupS
 			},
 		},
 		Footer: []core.Node{
-			adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, closeDialog),
+			kit.CompactButton(cx, func() string { return locales.CommonCancel(cx) }, kit.ButtonRegular, closeDialog),
 			confirmButton,
 		},
 	}

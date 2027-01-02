@@ -43,22 +43,22 @@ func (a *App) roomJoinButton(cx *core.Scope, j *roomJoin, details func() *mxmode
 		Then: func(cx *core.Scope) core.Node {
 			return core.View{Style: core.Style{Direction: core.Row, Wrap: core.Wrap, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 10)}, Children: []core.Node{
 				core.Text{ContentFunc: func() string { return locales.DetailsKnockSent(cx) }, Style: core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorTextMuted}},
-				adwCompactButtonBusy(cx, func() string { return locales.DetailsWithdrawKnock(cx) }, adwButtonRegular, nil, j.busy.Get, submit),
+				kit.CompactButtonBusy(cx, func() string { return locales.DetailsWithdrawKnock(cx) }, kit.ButtonRegular, nil, j.busy.Get, submit),
 			}}
 		},
 		Else: func(cx *core.Scope) core.Node {
-			return adwCompactButtonBusy(cx, func() string {
+			return kit.CompactButtonBusy(cx, func() string {
 				if j.knockMode(details()) {
 					return locales.DetailsRequestToJoin(cx)
 				}
 				return locales.ModalJoinButton(cx)
-			}, adwButtonSuggested, nil, func() bool { d := details(); return j.busy.Get() || d != nil && d.Membership == event.MembershipJoin }, submit)
+			}, kit.ButtonSuggested, nil, func() bool { d := details(); return j.busy.Get() || d != nil && d.Membership == event.MembershipJoin }, submit)
 		},
 	}
 }
 
 func (a *App) knockEntry(cx *core.Scope, j *roomJoin, details func() *mxmodel.RoomDetails) core.Node {
-	return kit.PreferencesGroup(cx, nil, nil, adwEntryRowFunc(cx, func() string { return locales.DetailsKnockMessage(cx) }, func() string { return locales.DetailsKnockMessagePlaceholder(cx) }, j.reason, false, func() {
+	return kit.PreferencesGroup(cx, nil, nil, kit.EntryRow(cx, func() string { return locales.DetailsKnockMessage(cx) }, func() string { return locales.DetailsKnockMessagePlaceholder(cx) }, j.reason, false, func() {
 		if d := details(); j.knockMode(d) {
 			a.submitRoomJoin(j, d)
 		}

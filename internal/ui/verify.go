@@ -125,7 +125,7 @@ func (a *App) verificationPanelFor(cx *core.Scope, svcFn func() backend.Service,
 	}
 	emojiInstead := func(cx *core.Scope) core.Node {
 		return core.Show{When: func() bool { return verification.Get().EmojiAvailable }, Then: func(cx *core.Scope) core.Node {
-			return adwCompactButton(cx, func() string { return locales.VerifyCompareEmojiInstead(cx) }, adwButtonRegular, func() {
+			return kit.CompactButton(cx, func() string { return locales.VerifyCompareEmojiInstead(cx) }, kit.ButtonRegular, func() {
 				run(func(ctx context.Context, svc backend.Service) error { return svc.Trust().StartEmojiVerification(ctx) })
 			})
 		}}
@@ -139,10 +139,10 @@ func (a *App) verificationPanelFor(cx *core.Scope, svcFn func() backend.Service,
 			return a.verificationStep(cx, func() string { return locales.VerifyRequestTitle(cx) }, headingSize,
 				perPeer(cx, locales.VerifyUserRequestDesc, locales.VerifyRequestDesc),
 				nil,
-				adwPillButton(cx, func() string { return locales.VerifyAccept(cx) }, adwButtonSuggested, func() {
+				kit.PillButton(cx, func() string { return locales.VerifyAccept(cx) }, kit.ButtonSuggested, func() {
 					run(func(ctx context.Context, svc backend.Service) error { return svc.Trust().AcceptVerification(ctx) })
 				}),
-				adwCompactButton(cx, func() string { return locales.VerifyDecline(cx) }, adwButtonFlat, cancel(false)),
+				kit.CompactButton(cx, func() string { return locales.VerifyDecline(cx) }, kit.ButtonFlat, cancel(false)),
 			)
 		}),
 		showPhase(state.VerificationWaiting, func(cx *core.Scope) core.Node {
@@ -161,7 +161,7 @@ func (a *App) verificationPanelFor(cx *core.Scope, svcFn func() backend.Service,
 					return locales.VerifyWaitingDeviceDesc(cx, otherDevice())
 				},
 				a.verificationSpinner(),
-				adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonFlat, cancel(false)),
+				kit.CompactButton(cx, func() string { return locales.CommonCancel(cx) }, kit.ButtonFlat, cancel(false)),
 			)
 		}),
 		showPhase(state.VerificationShowQR, func(cx *core.Scope) core.Node {
@@ -175,10 +175,10 @@ func (a *App) verificationPanelFor(cx *core.Scope, svcFn func() backend.Service,
 					},
 				),
 				core.Show{When: canScan, Then: func(cx *core.Scope) core.Node {
-					return adwCompactButton(cx, func() string { return locales.VerifyScanOtherTitle(cx) }, adwButtonRegular, scan)
+					return kit.CompactButton(cx, func() string { return locales.VerifyScanOtherTitle(cx) }, kit.ButtonRegular, scan)
 				}},
 				emojiInstead(cx),
-				adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonFlat, cancel(false)),
+				kit.CompactButton(cx, func() string { return locales.CommonCancel(cx) }, kit.ButtonFlat, cancel(false)),
 			)
 		}),
 		showPhase(state.VerificationScanQR, func(cx *core.Scope) core.Node {
@@ -186,27 +186,27 @@ func (a *App) verificationPanelFor(cx *core.Scope, svcFn func() backend.Service,
 				perPeer(cx, locales.VerifyUserScanOtherDesc, locales.VerifyScanOtherDesc),
 				nil,
 				core.Show{When: canScan, Then: func(cx *core.Scope) core.Node {
-					return adwPillButton(cx, func() string { return locales.VerifyScanCode(cx) }, adwButtonSuggested, scan)
+					return kit.PillButton(cx, func() string { return locales.VerifyScanCode(cx) }, kit.ButtonSuggested, scan)
 				}},
 				emojiInstead(cx),
-				adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonFlat, cancel(false)),
+				kit.CompactButton(cx, func() string { return locales.CommonCancel(cx) }, kit.ButtonFlat, cancel(false)),
 			)
 		}),
 		showPhase(state.VerificationScanned, func(cx *core.Scope) core.Node {
 			return a.verificationStep(cx, waitingTitle(cx), headingSize,
 				perPeer(cx, locales.VerifyUserScannedDesc, locales.VerifyScannedDesc),
 				a.verificationSpinner(),
-				adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonFlat, cancel(false)),
+				kit.CompactButton(cx, func() string { return locales.CommonCancel(cx) }, kit.ButtonFlat, cancel(false)),
 			)
 		}),
 		showPhase(state.VerificationConfirmScan, func(cx *core.Scope) core.Node {
 			return a.verificationStep(cx, func() string { return locales.VerifyConfirmScanTitle(cx) }, headingSize,
 				perPeer(cx, locales.VerifyUserConfirmScanDesc, locales.VerifyConfirmScanDesc),
 				nil,
-				adwPillButton(cx, func() string { return locales.CommonYes(cx) }, adwButtonSuggested, func() {
+				kit.PillButton(cx, func() string { return locales.CommonYes(cx) }, kit.ButtonSuggested, func() {
 					run(func(ctx context.Context, svc backend.Service) error { return svc.Trust().ConfirmQRScan(ctx) })
 				}),
-				adwCompactButton(cx, func() string { return locales.CommonNo(cx) }, adwButtonFlat, cancel(true)),
+				kit.CompactButton(cx, func() string { return locales.CommonNo(cx) }, kit.ButtonFlat, cancel(true)),
 			)
 		}),
 		showPhase(state.VerificationCompare, func(cx *core.Scope) core.Node {
@@ -218,17 +218,17 @@ func (a *App) verificationPanelFor(cx *core.Scope, svcFn func() backend.Service,
 					return perPeer(cx, locales.VerifyUserCompareEmojiDesc, locales.VerifyCompareEmojiDesc)()
 				},
 				a.sasView(cx, verification),
-				adwPillButton(cx, func() string { return locales.VerifyTheyMatch(cx) }, adwButtonSuggested, func() {
+				kit.PillButton(cx, func() string { return locales.VerifyTheyMatch(cx) }, kit.ButtonSuggested, func() {
 					run(func(ctx context.Context, svc backend.Service) error { return svc.Trust().ConfirmVerification(ctx) })
 				}),
-				adwCompactButton(cx, func() string { return locales.VerifyTheyDontMatch(cx) }, adwButtonFlat, cancel(true)),
+				kit.CompactButton(cx, func() string { return locales.VerifyTheyDontMatch(cx) }, kit.ButtonFlat, cancel(true)),
 			)
 		}),
 		showPhase(state.VerificationConfirmed, func(cx *core.Scope) core.Node {
 			return a.verificationStep(cx, waitingTitle(cx), headingSize,
 				perPeer(cx, locales.VerifyUserConfirmMatchDesc, locales.VerifyConfirmMatchDesc),
 				a.verificationSpinner(),
-				adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonFlat, cancel(false)),
+				kit.CompactButton(cx, func() string { return locales.CommonCancel(cx) }, kit.ButtonFlat, cancel(false)),
 			)
 		}),
 		showPhase(state.VerificationFinishing, func(cx *core.Scope) core.Node {
@@ -246,14 +246,14 @@ func (a *App) verificationPanelFor(cx *core.Scope, svcFn func() backend.Service,
 			return a.verificationStep(cx, func() string { return locales.VerifyCancelledTitle(cx) }, headingSize,
 				func() string { return format.VerificationCancelReason(locales.For(cx), verification.Get().CancelKind) },
 				nil,
-				adwPillButton(cx, dismissLabel, adwButtonRegular, dismiss),
+				kit.PillButton(cx, dismissLabel, kit.ButtonRegular, dismiss),
 			)
 		}),
 		showPhase(state.VerificationVerified, func(cx *core.Scope) core.Node {
 			return a.verificationStep(cx, func() string { return locales.VerifyUserDoneTitle(cx) }, headingSize,
 				func() string { return locales.VerifyUserDoneDesc(cx, userName()) },
 				nil,
-				adwPillButton(cx, dismissLabel, adwButtonSuggested, dismiss),
+				kit.PillButton(cx, dismissLabel, kit.ButtonSuggested, dismiss),
 			)
 		}),
 	}
@@ -470,9 +470,9 @@ func (a *App) verifyDeviceStep(
 		return a.verificationStep(cx, func() string { return locales.VerifyEnterRecoveryTitle(cx) }, kit.Pt(cx, 24),
 			func() string { return locales.VerifyEnterRecoveryDesc(cx) },
 			kit.BoxedList(cx,
-				adwEntryRowFunc(cx, func() string { return locales.VerifyRecoveryKeyLabel(cx) }, func() string { return "EsT..." }, recoveryKey, false, submitRecoveryKey),
+				kit.EntryRow(cx, func() string { return locales.VerifyRecoveryKeyLabel(cx) }, func() string { return "EsT..." }, recoveryKey, false, submitRecoveryKey),
 			),
-			adwPillButtonBusy(cx, func() string { return locales.VerifyAction(cx) }, adwButtonSuggested, busy.Get, submitRecoveryKey),
+			kit.PillButtonBusy(cx, func() string { return locales.VerifyAction(cx) }, kit.ButtonSuggested, busy.Get, submitRecoveryKey),
 		)
 	}
 	choose := func(cx *core.Scope) core.Node {
@@ -504,7 +504,7 @@ func (a *App) verifyDeviceStep(
 		return a.verificationStep(cx, func() string { return locales.VerifyThisDeviceTitle(cx) }, kit.Pt(cx, 24),
 			func() string { return locales.VerifyThisDeviceDesc(cx) },
 			kit.BoxedList(cx, devices, resetRow),
-			adwCompactButtonBusy(cx, exitLabel, adwButtonFlat, nil, a.loggingOut.Get, logOut),
+			kit.CompactButtonBusy(cx, exitLabel, kit.ButtonFlat, nil, a.loggingOut.Get, logOut),
 		)
 	}
 	selectMode := func(cx *core.Scope) core.Node {
@@ -545,7 +545,7 @@ func (a *App) verificationRequestRow(cx *core.Scope, row core.View, eventID id.E
 	row.Children = append(row.Children, core.Show{
 		When: canAnswer.Get,
 		Then: func(cx *core.Scope) core.Node {
-			return adwCompactButton(cx, func() string { return locales.VerifyUserRespond(cx) }, adwButtonRegular, func() {
+			return kit.CompactButton(cx, func() string { return locales.VerifyUserRespond(cx) }, kit.ButtonRegular, func() {
 				svc := a.matrix
 				go func() {
 					if err := svc.Trust().OpenRequest(context.Background(), eventID); err != nil {
@@ -595,7 +595,7 @@ func (a *App) verificationDialog(cx *core.Scope, onClosed func()) core.Node {
 				Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 24), Right: kit.Pt(cx, 24), Top: kit.Pt(cx, 20), Bottom: kit.Pt(cx, 12)}, Gap: kit.Pt(cx, 12)},
 				Children: []core.Node{
 					a.verificationPanel(cx, verification, func() string { return locales.CommonClose(cx) }, kit.Pt(cx, 18), errMsg),
-					inlineError(cx, errMsg),
+					kit.InlineError(cx, errMsg),
 				},
 			},
 		},

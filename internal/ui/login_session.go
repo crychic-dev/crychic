@@ -83,15 +83,15 @@ func (a *App) loginUnavailableView(cx *core.Scope) core.Node {
 				},
 				Style: core.Style{FontSize: kit.Pt(cx, 13.5), LineHeight: kit.Pt(cx, 20), TextAlign: core.TextAlignCenter, Color: theme.ColorTextSecondary},
 			},
-			inlineError(cx, errMsg),
-			adwPillButtonBusy(cx, func() string { return locales.CommonRetry(cx) }, adwButtonSuggested, retrying.Get, func() {
+			kit.InlineError(cx, errMsg),
+			kit.PillButtonBusy(cx, func() string { return locales.CommonRetry(cx) }, kit.ButtonSuggested, retrying.Get, func() {
 				prepare(retrying, func() error { return nil })
 			}),
 			core.Show{
 				// With accounts left, turning encryption off would decrypt them.
 				When: func() bool { return needsStorage() && a.accounts.AccountCount() == 0 },
 				Then: func(cx *core.Scope) core.Node {
-					return adwPillButtonBusy(cx, func() string { return locales.LoginTurnOffEncryption(cx) }, adwButtonRegular, turningOff.Get, func() {
+					return kit.PillButtonBusy(cx, func() string { return locales.LoginTurnOffEncryption(cx) }, kit.ButtonRegular, turningOff.Get, func() {
 						prepare(turningOff, func() error { return a.accounts.SetDatabaseEncryption(context.Background(), false) })
 					})
 				},

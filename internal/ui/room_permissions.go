@@ -337,7 +337,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 		}
 		presetItems := make([]core.Node, 0, 4)
 		if allowMutePresets {
-			presetItems = append(presetItems, adwContextMenuItemFunc(cx, lucide.MessageSquareOff, func() string { return locales.RoleMuted(cx) }, func() {
+			presetItems = append(presetItems, kit.MenuItem(cx, lucide.MessageSquareOff, func() string { return locales.RoleMuted(cx) }, func() {
 				sig.Set(strconv.Itoa(effectiveSendThreshold() - 1))
 				bumpDraft()
 			}))
@@ -354,7 +354,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 			if !snap.OwnIsCreator && p.level > snap.OwnPowerLevel {
 				continue
 			}
-			presetItems = append(presetItems, adwContextMenuItemFunc(cx, nil, func() string {
+			presetItems = append(presetItems, kit.MenuItem(cx, nil, func() string {
 				return p.label(cx) + " (" + strconv.Itoa(p.level) + ")"
 			}, func() {
 				sig.Set(strconv.Itoa(p.level))
@@ -376,7 +376,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 			Children: []core.Node{
 				func() core.Node {
 					inputRef := new(core.Ref)
-					return adwTextInputMenu(cx, textInputMenuOptions{
+					return kit.TextInputMenu(cx, kit.TextInputMenuOptions{
 						Ref: inputRef,
 					}, core.Input{
 						Ref:    inputRef,
@@ -395,7 +395,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 						},
 					})
 				}(),
-				adwDropdownMenu(cx,
+				kit.DropdownMenu(cx,
 					core.Style{FlexShrink: core.NoShrink},
 					core.AlignEnd,
 					func() string { return locales.PermPresets(cx) },
@@ -633,7 +633,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 			})
 			memberItems := make([]core.Node, 0, len(candidates))
 			for _, m := range candidates {
-				memberItems = append(memberItems, adwContextMenuItemFunc(cx, nil, func() string {
+				memberItems = append(memberItems, kit.MenuItem(cx, nil, func() string {
 					if name := state.NameBesideUserID(m.DisplayName, m.UserID); name != "" && name != string(m.UserID) {
 						return name + " (" + string(m.UserID) + ")"
 					}
@@ -643,7 +643,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 			if len(memberItems) == 0 {
 				return nil
 			}
-			return adwDropdownMenu(cx,
+			return kit.DropdownMenu(cx,
 				core.Style{FlexShrink: core.NoShrink},
 				core.AlignEnd,
 				func() string { return locales.PermPickMember(cx) },
@@ -658,7 +658,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 				When: func() bool { return len(snap.Creators) > 0 || len(userKeys.Get()) > 0 },
 				Then: func(*core.Scope) core.Node { return kit.Hairline() },
 			},
-			adwEntryRowWithSuffixFunc(
+			kit.EntryRowWithSuffix(
 				cx,
 				func() string { return locales.PermAddUser(cx) },
 				func() string { return locales.PermUserIDPlaceholder(cx) },
@@ -667,7 +667,7 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 					Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 4), FlexShrink: core.NoShrink},
 					Children: []core.Node{
 						memberPicker,
-						withTestID(adwCompactButton(cx, func() string { return locales.PermAdd(cx) }, adwButtonRegular, add), "perm-add-user-btn"),
+						kit.WithTestID(kit.CompactButton(cx, func() string { return locales.PermAdd(cx) }, kit.ButtonRegular, add), "perm-add-user-btn"),
 					},
 				},
 			),
@@ -738,14 +738,14 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 						continue
 					}
 					et := evType
-					commonItems = append(commonItems, adwContextMenuItemFunc(cx, nil, func() string {
+					commonItems = append(commonItems, kit.MenuItem(cx, nil, func() string {
 						t, _ := formatEventOverrideLabel(locales.For(cx), et)
 						return t
 					}, func() { addEventType(et) }))
 				}
 				var suffixChildren []core.Node
 				if len(commonItems) > 0 {
-					suffixChildren = append(suffixChildren, adwDropdownMenu(cx,
+					suffixChildren = append(suffixChildren, kit.DropdownMenu(cx,
 						core.Style{FlexShrink: core.NoShrink},
 						core.AlignEnd,
 						func() string { return locales.PermPickCommonEvent(cx) },
@@ -754,13 +754,13 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 						commonItems...,
 					))
 				}
-				suffixChildren = append(suffixChildren, withTestID(
-					adwCompactButton(cx, func() string { return locales.PermAdd(cx) }, adwButtonRegular, func() {
+				suffixChildren = append(suffixChildren, kit.WithTestID(
+					kit.CompactButton(cx, func() string { return locales.PermAdd(cx) }, kit.ButtonRegular, func() {
 						addEventType(newEventInput.GetUntracked())
 					}),
 					"perm-add-event-btn",
 				))
-				rows = append(rows, adwEntryRowWithSuffixFunc(
+				rows = append(rows, kit.EntryRowWithSuffix(
 					cx,
 					func() string { return locales.PermAddEvent(cx) },
 					func() string { return locales.PermEventTypePlaceholder(cx) },
@@ -822,21 +822,21 @@ func (a *App) roomPermissionsSubpage(cx *core.Scope, roomID id.RoomID, isSpace b
 						Gap:            kit.Pt(cx, 8),
 					},
 					Children: []core.Node{
-						withTestID(
-							adwCompactButtonDisabled(
+						kit.WithTestID(
+							kit.CompactButtonDisabled(
 								cx,
 								func() string { return locales.PermDiscard(cx) },
-								adwButtonRegular,
+								kit.ButtonRegular,
 								func() bool { return saving.Get() || !isDirty() },
 								func() { resetFromSnap(snap) },
 							),
 							"perm-discard-btn",
 						),
-						withTestID(
-							adwCompactButtonBusy(
+						kit.WithTestID(
+							kit.CompactButtonBusy(
 								cx,
 								func() string { return locales.PermSave(cx) },
-								adwButtonSuggested,
+								kit.ButtonSuggested,
 								func() bool { return saving.Get() || !isDirty() },
 								saving.Get,
 								saveDraft,

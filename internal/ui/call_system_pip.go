@@ -12,6 +12,7 @@ import (
 	"crychic/internal/rtc"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 )
 
 const (
@@ -68,7 +69,7 @@ func (p *CallPresentationCoordinator) detachSystemPiPHost(h systemPiPHost) {
 }
 
 func (p *CallPresentationCoordinator) systemPiPAutoEligible(cx *core.Scope) bool {
-	if !isMobilePlatform(cx) || p.app.quitting {
+	if !kit.IsMobilePlatform(cx) || p.app.quitting {
 		return false
 	}
 	st := p.app.activeCall.Get()
@@ -281,7 +282,7 @@ func (a *App) systemPiPActions(cx *core.Scope) []mobile.PictureInPictureAction {
 }
 
 func (a *App) callSystemPiP(cx *core.Scope) core.Node {
-	if !isMobilePlatform(cx) {
+	if !kit.IsMobilePlatform(cx) {
 		return nil
 	}
 	return core.Show{

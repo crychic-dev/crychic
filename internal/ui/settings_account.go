@@ -41,17 +41,17 @@ func (s *settingsState) accountPage(cx *core.Scope) core.Node {
 				Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 20), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 20), Bottom: kit.Pt(cx, 20)}, Gap: kit.Pt(cx, 18)},
 				Children: []core.Node{
 					kit.PreferencesGroup(cx, nil, nil,
-						withTestID(
+						kit.WithTestID(
 							kit.ActionRow(
 								cx,
 								func() string { return locales.GuestUpgradeTitle(cx) },
 								func() string { return locales.GuestAccountRowSubtitle(cx) },
-								adwCompactButton(cx, func() string { return locales.GuestUpgradeAction(cx) }, adwButtonSuggested, a.openGuestUpgradeDialog),
+								kit.CompactButton(cx, func() string { return locales.GuestUpgradeAction(cx) }, kit.ButtonSuggested, a.openGuestUpgradeDialog),
 								a.openGuestUpgradeDialog,
 							),
 							"settings-guest-upgrade-row",
 						),
-						withTestID(
+						kit.WithTestID(
 							kit.ActionRow(
 								cx,
 								func() string { return locales.SettingsTabServer(cx) },
@@ -94,7 +94,7 @@ func (s *settingsState) accountPage(cx *core.Scope) core.Node {
 						},
 					},
 					kit.PreferencesGroup(cx, nil, nil,
-						withTestID(
+						kit.WithTestID(
 							kit.ActionRow(
 								cx,
 								func() string { return locales.SettingsTabDevices(cx) },
@@ -112,7 +112,7 @@ func (s *settingsState) accountPage(cx *core.Scope) core.Node {
 							),
 							"settings-devices-row",
 						),
-						withTestID(
+						kit.WithTestID(
 							kit.ActionRow(
 								cx,
 								func() string { return locales.SettingsTabServer(cx) },

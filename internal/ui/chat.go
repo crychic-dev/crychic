@@ -245,7 +245,7 @@ func (a *App) chatHistoryEdge(cx *core.Scope, older bool) core.Node {
 			retry = core.Show{
 				When: failed,
 				Then: func(cx *core.Scope) core.Node {
-					return adwCompactButton(cx, func() string { return locales.PreviewHistoryRetryEarlier(cx) }, adwButtonRegular, func() {
+					return kit.CompactButton(cx, func() string { return locales.PreviewHistoryRetryEarlier(cx) }, kit.ButtonRegular, func() {
 						if p := a.previewFor(a.selectedRoom.Get()); p != nil {
 							a.loadPreviewPage(p)
 						}
@@ -454,7 +454,7 @@ func (a *App) chatTimeline(
 								Empty: core.Show{
 									When: func() bool { return !a.isSelectedRoomPreview() && showEmpty() },
 									Then: func(emptyCx *core.Scope) core.Node {
-										return adwStatusPageFunc(emptyCx, lucide.MessageCircle, func() string { return locales.ChatNoMessagesTitle(emptyCx) }, func() string { return locales.ChatNoMessagesDesc(emptyCx) })
+										return kit.StatusPage(emptyCx, lucide.MessageCircle, func() string { return locales.ChatNoMessagesTitle(emptyCx) }, func() string { return locales.ChatNoMessagesDesc(emptyCx) })
 									},
 								},
 								OnLayout: func(b core.Bounds) {

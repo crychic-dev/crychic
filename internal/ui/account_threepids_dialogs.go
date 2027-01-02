@@ -49,7 +49,7 @@ func (a *App) openAddThreePIDDialog(initial mxmodel.ThreePIDMedium) {
 					When: func() bool { return !sent() },
 					Then: func(cx *core.Scope) core.Node {
 						return kit.BoxedList(cx,
-							adwEntryRowFunc(cx,
+							kit.EntryRow(cx,
 								func() string {
 									if phone() {
 										return locales.AccountPhoneNumber(cx)
@@ -84,7 +84,7 @@ func (a *App) openAddThreePIDDialog(initial mxmodel.ThreePIDMedium) {
 					When: func() bool { return sent() && phone() && !codeAccepted.Get() },
 					Then: func(cx *core.Scope) core.Node {
 						return kit.BoxedList(cx,
-							adwEntryRowFunc(cx, func() string { return locales.AccountCode(cx) }, nil, code, false, ctl.Submit))
+							kit.EntryRow(cx, func() string { return locales.AccountCode(cx) }, nil, code, false, ctl.Submit))
 					},
 				},
 				a.uiaPromptView(cx, uia, nil, ctl.Submit),
@@ -101,7 +101,7 @@ func (a *App) openAddThreePIDDialog(initial mxmodel.ThreePIDMedium) {
 					return locales.CommonContinue(cx)
 				}
 			},
-			ConfirmStyle:  adwButtonSuggested,
+			ConfirmStyle:  kit.ButtonSuggested,
 			ConfirmTestID: "account-add-threepid-confirm",
 			Prepare: func() (func(context.Context) error, func()) {
 				backend := a.threePIDBackend()
@@ -181,7 +181,7 @@ func (a *App) openRemoveThreePIDDialog(initial mxmodel.ThreePID) {
 				},
 			},
 			ConfirmLabel:  func() string { return locales.AccountRemove(cx) },
-			ConfirmStyle:  adwButtonDestructive,
+			ConfirmStyle:  kit.ButtonDestructive,
 			ConfirmTestID: "account-remove-threepid-confirm",
 			Prepare: func() (func(context.Context) error, func()) {
 				backend := a.threePIDBackend()
@@ -255,7 +255,7 @@ func (a *App) openBindThreePIDDialog(initial mxmodel.ThreePID) {
 					When: func() bool { return sent() && phone() && !codeAccepted.Get() },
 					Then: func(cx *core.Scope) core.Node {
 						return kit.BoxedList(cx,
-							adwEntryRowFunc(cx, func() string { return locales.AccountCode(cx) }, nil, code, false, ctl.Submit))
+							kit.EntryRow(cx, func() string { return locales.AccountCode(cx) }, nil, code, false, ctl.Submit))
 					},
 				},
 			},
@@ -271,7 +271,7 @@ func (a *App) openBindThreePIDDialog(initial mxmodel.ThreePID) {
 					return locales.CommonContinue(cx)
 				}
 			},
-			ConfirmStyle:  adwButtonSuggested,
+			ConfirmStyle:  kit.ButtonSuggested,
 			ConfirmTestID: "account-bind-threepid-confirm",
 			Prepare: func() (func(context.Context) error, func()) {
 				backend := a.identityDiscoveryBackend()

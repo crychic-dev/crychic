@@ -376,12 +376,12 @@ func (a *App) registerStepView(
 
 		if info.SupportsOAuthRegister {
 			methods := []core.Node{
-				withTestID(
+				kit.WithTestID(
 					a.loginMethodButton(
 						func() string { return locales.RegisterContinueInBrowser(cx) },
 						func() string { return locales.LoginWaitingForBrowser(cx) },
 						waitingBrowser.Get,
-						adwButtonSuggested,
+						kit.ButtonSuggested,
 						doBrowserRegister,
 					),
 					"register-browser-button",
@@ -397,7 +397,7 @@ func (a *App) registerStepView(
 						core.Show{
 							When: isWaiting,
 							Then: func(cx *core.Scope) core.Node {
-								return adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonFlat, stopLoginWait)
+								return kit.CompactButton(cx, func() string { return locales.CommonCancel(cx) }, kit.ButtonFlat, stopLoginWait)
 							},
 						},
 					},
@@ -428,14 +428,14 @@ func (a *App) registerStepView(
 		}
 
 		if info.SupportsRegister {
-			btnKind := adwButtonSuggested
+			btnKind := kit.ButtonSuggested
 			if info.SupportsOAuthRegister {
-				btnKind = adwButtonRegular
+				btnKind = kit.ButtonRegular
 			}
 			children = append(children,
 				kit.BoxedList(cx,
-					withTestID(
-						adwEntryRowWithSuffixFunc(
+					kit.WithTestID(
+						kit.EntryRowWithSuffix(
 							cx,
 							func() string { return locales.LoginUsername(cx) },
 							func() string { return "alice" },
@@ -446,20 +446,20 @@ func (a *App) registerStepView(
 						),
 						"register-username",
 					),
-					withTestID(
-						adwEntryRowFunc(cx, func() string { return locales.LoginPassword(cx) }, nil, rc.password, true, submit),
+					kit.WithTestID(
+						kit.EntryRow(cx, func() string { return locales.LoginPassword(cx) }, nil, rc.password, true, submit),
 						"register-password",
 					),
-					withTestID(
-						adwEntryRowFunc(cx, func() string { return locales.AccountConfirmPassword(cx) }, nil, rc.confirmPassword, true, submit),
+					kit.WithTestID(
+						kit.EntryRow(cx, func() string { return locales.AccountConfirmPassword(cx) }, nil, rc.confirmPassword, true, submit),
 						"register-confirm-password",
 					),
 				),
 				core.View{
 					Style: core.Style{AlignItems: core.AlignCenter},
 					Children: []core.Node{
-						withTestID(
-							adwPillButtonBusy(cx, func() string { return locales.LoginCreateAccount(cx) }, btnKind, rc.busy.Get, submit),
+						kit.WithTestID(
+							kit.PillButtonBusy(cx, func() string { return locales.LoginCreateAccount(cx) }, btnKind, rc.busy.Get, submit),
 							"register-submit",
 						),
 					},
@@ -470,8 +470,8 @@ func (a *App) registerStepView(
 		children = append(children, core.View{
 			Style: core.Style{AlignItems: core.AlignCenter},
 			Children: []core.Node{
-				withTestID(
-					adwCompactButton(cx, func() string { return locales.LoginLogInInstead(cx) }, adwButtonFlat, onBackToLogin),
+				kit.WithTestID(
+					kit.CompactButton(cx, func() string { return locales.LoginLogInInstead(cx) }, kit.ButtonFlat, onBackToLogin),
 					"register-back-to-login",
 				),
 			},
@@ -554,8 +554,8 @@ func (a *App) registerUIAView(
 		descFn = func() string { return locales.RegisterTokenDesc(cx, info.ServerName) }
 		actionFn = func() string { return locales.CommonContinue(cx) }
 		body = kit.BoxedList(cx,
-			withTestID(
-				adwEntryRowFunc(cx, func() string { return locales.RegisterTokenLabel(cx) }, nil, rc.token, false, submit),
+			kit.WithTestID(
+				kit.EntryRow(cx, func() string { return locales.RegisterTokenLabel(cx) }, nil, rc.token, false, submit),
 				"register-token-entry",
 			),
 		)
@@ -593,7 +593,7 @@ func (a *App) registerUIAView(
 		actionFn = func() string { return locales.CommonContinue(cx) }
 		fallbackURL := stage.FallbackURL
 		body = kit.BoxedList(cx,
-			withTestID(
+			kit.WithTestID(
 				kit.ActionRow(
 					cx,
 					func() string { return locales.RegisterOpenVerification(cx) },
@@ -653,12 +653,12 @@ func (a *App) registerUIAView(
 	children = append(children, core.View{
 		Style: core.Style{AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8)},
 		Children: []core.Node{
-			withTestID(
-				adwPillButtonBusy(cx, actionFn, adwButtonSuggested, rc.busy.Get, submit),
+			kit.WithTestID(
+				kit.PillButtonBusy(cx, actionFn, kit.ButtonSuggested, rc.busy.Get, submit),
 				"register-uia-submit",
 			),
-			withTestID(
-				adwCompactButton(cx, func() string { return locales.CommonBack(cx) }, adwButtonFlat, rc.leaveStage),
+			kit.WithTestID(
+				kit.CompactButton(cx, func() string { return locales.CommonBack(cx) }, kit.ButtonFlat, rc.leaveStage),
 				"register-uia-back",
 			),
 		},

@@ -104,7 +104,7 @@ func (a *App) memberListChildren(cx *core.Scope, inPopup bool) []core.Node {
 				SVG:   lucide.Search(),
 				Style: core.Style{FontSize: kit.Pt(cx, 13.5), Color: theme.ColorTextFaint},
 			},
-			adwTextInputMenu(cx, textInputMenuOptions{
+			kit.TextInputMenu(cx, kit.TextInputMenuOptions{
 				Ref:   memberSearchRef,
 				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0)},
 			}, core.Input{
@@ -292,7 +292,7 @@ func (a *App) memberListChildren(cx *core.Scope, inPopup bool) []core.Node {
 											}
 											return level
 										}),
-										adwMutedBadge(cx, func() bool {
+										kit.MutedBadge(cx, func() bool {
 											if !member().IsMuted {
 												return false
 											}

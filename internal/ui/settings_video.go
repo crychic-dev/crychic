@@ -44,7 +44,7 @@ func (s *settingsState) videoSetting(cx *core.Scope, key string, label func(*cor
 	var items []core.Node
 	for _, i := range setting.Allowed {
 		n := int(i)
-		items = append(items, adwContextMenuRadioItemFunc(cx, nil,
+		items = append(items, kit.MenuRadioItem(cx, nil,
 			func() string { return format(n) },
 			func() bool { return current() == n },
 			func() {
@@ -70,12 +70,12 @@ func (s *settingsState) cameraPreview(cx *core.Scope) core.Node {
 	options := core.NewMemo(cx, a.cameraVideoOptions)
 	return core.View{Children: []core.Node{
 		kit.ActionRow(cx, func() string { return locales.SettingsCameraPreview(cx) }, nil,
-			adwCompactButtonDisabled(cx, func() string {
+			kit.CompactButtonDisabled(cx, func() string {
 				if on.Get() {
 					return locales.SettingsCameraPreviewStop(cx)
 				}
 				return locales.SettingsCameraPreview(cx)
-			}, adwButtonRegular, busy, func() { on.Set(!on.Get()) }), nil),
+			}, kit.ButtonRegular, busy, func() { on.Set(!on.Get()) }), nil),
 		core.Show{When: on.Get, Then: func(cx *core.Scope) core.Node {
 			return core.Dynamic(func(cx *core.Scope) core.Node {
 				opts := options.Get().CameraOptions()

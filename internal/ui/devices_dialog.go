@@ -96,11 +96,11 @@ func (a *App) deviceDetailsGroups(cx *core.Scope, dev mxmodel.OwnDeviceInfo) []c
 			})
 		}()
 	}
-	nameRow := adwEntryRowWithSuffixFunc(cx,
+	nameRow := kit.EntryRowWithSuffix(cx,
 		func() string { return locales.DeviceName(cx) },
 		nil,
 		nameInput, false, saveName,
-		adwEntrySaveSuffix(cx, "device-save-name", hasNameChanges, saving.Get, saveName),
+		kit.EntrySaveSuffix(cx, "device-save-name", hasNameChanges, saving.Get, saveName),
 	)
 	rows := []core.Node{
 		kit.MonoActionRow(cx,
@@ -146,7 +146,7 @@ func (a *App) deviceDetailsGroups(cx *core.Scope, dev mxmodel.OwnDeviceInfo) []c
 	}
 	var actions []core.Node
 	if canVerifyOwnDevice(dev) {
-		actions = append(actions, adwPillButton(cx, func() string { return locales.DeviceVerify(cx) }, adwButtonSuggested, func() {
+		actions = append(actions, kit.PillButton(cx, func() string { return locales.DeviceVerify(cx) }, kit.ButtonSuggested, func() {
 			a.dismissModal("device-details")
 			svc := a.matrix
 			go func() {
@@ -162,7 +162,7 @@ func (a *App) deviceDetailsGroups(cx *core.Scope, dev mxmodel.OwnDeviceInfo) []c
 		actions = append(actions, core.Show{
 			When: func() bool { return a.ownDevices.signOutVia.Get().available() },
 			Then: func(cx *core.Scope) core.Node {
-				return withTestID(adwPillButton(cx, func() string { return locales.DeviceSignOut(cx) }, adwButtonDestructive, func() {
+				return kit.WithTestID(kit.PillButton(cx, func() string { return locales.DeviceSignOut(cx) }, kit.ButtonDestructive, func() {
 					a.beginDeviceSignOut(cx, []id.DeviceID{dev.DeviceID})
 				}), "device-sign-out")
 			},

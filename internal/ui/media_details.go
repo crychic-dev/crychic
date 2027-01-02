@@ -152,8 +152,8 @@ func (a *App) lightboxDetailsButton(cx *core.Scope, details func() mediaDetails,
 		Offset:        kit.Pt(cx, 6),
 		Margin:        kit.Pt(cx, 8),
 		LabelFunc:     title,
-		StartingStyle: popoverEnterStyle(cx, motionFromAbove),
-		EndingStyle:   popoverExitStyle(),
+		StartingStyle: kit.PopoverEnterStyle(cx, kit.MotionFromAbove),
+		EndingStyle:   kit.PopoverExitStyle(),
 		PopupStyleFunc: func() core.Style {
 			return core.Style{
 				Width:        core.Pt(kit.Pt(cx, 280)),

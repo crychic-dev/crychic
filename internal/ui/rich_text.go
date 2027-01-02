@@ -210,12 +210,12 @@ func (a *App) renderDiagram(cx *core.Scope, code textview.CodeBlock) core.Node {
 				}},
 			},
 			core.Show{When: tall.Get, Then: func(cx *core.Scope) core.Node {
-				return adwCompactButton(cx, func() string {
+				return kit.CompactButton(cx, func() string {
 					if expanded.Get() {
 						return locales.MsgDiagramShowLess(cx)
 					}
 					return locales.MsgDiagramShowAll(cx)
-				}, adwButtonFlat, func() { expanded.Set(!expanded.GetUntracked()) })
+				}, kit.ButtonFlat, func() { expanded.Set(!expanded.GetUntracked()) })
 			}},
 		},
 	})

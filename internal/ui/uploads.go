@@ -184,7 +184,7 @@ func (a *App) pickAndUploadFiles(cx *core.Scope, cs *composerState) {
 // canTakeComposerPhoto reports whether the composer's add menu offers
 // taking a photo: on phones and tablets whose system camera TakePhoto can show.
 func canTakeComposerPhoto(cx *core.Scope) bool {
-	return isMobilePlatform(cx) && cx.Env().CanTakePhoto()
+	return kit.IsMobilePlatform(cx) && cx.Env().CanTakePhoto()
 }
 
 // takePhotoAndUpload shows the system camera and uploads the photo taken
@@ -714,7 +714,7 @@ func (a *App) composerUploadsTray(cx *core.Scope, cs *composerState) core.Node {
 						When: func() bool { return len(idsMemo.Get()) >= 2 && cs.editing.Get() == nil },
 						Then: func(cx *core.Scope) core.Node {
 							mode := func() galleryMode { return a.galleryMode(a.composerTargetOf(cs)) }
-							return adwSwitchRowFunc(cx, func() string { return locales.ChatSendAsGallery(cx) }, nil,
+							return kit.SwitchRow(cx, func() string { return locales.ChatSendAsGallery(cx) }, nil,
 								func() bool { return mode() != galleryOff }, func() bool { return mode() == gallerySending },
 								func(on bool) {
 									target := a.composerTargetOf(cs)

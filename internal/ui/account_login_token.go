@@ -45,7 +45,7 @@ func (a *App) loginTokenGroup(cx *core.Scope) core.Node {
 		When: a.canGetLoginToken,
 		Then: func(cx *core.Scope) core.Node {
 			return kit.PreferencesGroup(cx, nil, nil,
-				withTestID(kit.ActionRow(cx,
+				kit.WithTestID(kit.ActionRow(cx,
 					func() string { return locales.LoginTokenAction(cx) },
 					func() string { return locales.LoginTokenActionDesc(cx) },
 					kit.ChevronIcon(cx), a.openLoginTokenDialog), "devices-login-token"))
@@ -158,7 +158,7 @@ func (a *App) openLoginTokenDialog() {
 					core.View{
 						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 6)},
 						Children: []core.Node{
-							withTestID(core.Text{
+							kit.WithTestID(core.Text{
 								ContentFunc: code,
 								Selectable:  core.SelectableOn,
 								StyleFunc: func() core.Style {
@@ -180,7 +180,7 @@ func (a *App) openLoginTokenDialog() {
 							},
 						},
 					},
-					withTestID(core.Text{
+					kit.WithTestID(core.Text{
 						ContentFunc: func() string {
 							tok := token.Get()
 							if tok == nil {
@@ -216,7 +216,7 @@ func (a *App) openLoginTokenDialog() {
 						},
 						core.Show{When: showing, Then: codeView},
 						a.uiaPromptView(cx, prompt, nil, request),
-						inlineError(cx, errText),
+						kit.InlineError(cx, errText),
 					},
 				},
 			},
@@ -224,12 +224,12 @@ func (a *App) openLoginTokenDialog() {
 				core.Show{
 					When: func() bool { return showing() && !expired() },
 					Then: func(cx *core.Scope) core.Node {
-						return withTestID(adwCompactButton(cx, func() string { return locales.CommonClose(cx) }, adwButtonSuggested, closeDialog), "login-token-close")
+						return kit.WithTestID(kit.CompactButton(cx, func() string { return locales.CommonClose(cx) }, kit.ButtonSuggested, closeDialog), "login-token-close")
 					},
 					Else: func(cx *core.Scope) core.Node {
 						return core.Group{
-							adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, closeDialog),
-							withTestID(adwCompactButtonBusy(cx, func() string {
+							kit.CompactButton(cx, func() string { return locales.CommonCancel(cx) }, kit.ButtonRegular, closeDialog),
+							kit.WithTestID(kit.CompactButtonBusy(cx, func() string {
 								switch {
 								case prompt.usesBrowser():
 									return locales.CommonContinue(cx)
@@ -237,7 +237,7 @@ func (a *App) openLoginTokenDialog() {
 									return locales.LoginTokenGetNew(cx)
 								}
 								return locales.LoginTokenGet(cx)
-							}, adwButtonSuggested, nil, busy.Get, request), "login-token-get"),
+							}, kit.ButtonSuggested, nil, busy.Get, request), "login-token-get"),
 						}
 					},
 				},

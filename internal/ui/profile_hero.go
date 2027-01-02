@@ -820,7 +820,7 @@ func (noScrollbarMaker) Scrollbar(*core.Scope, *core.Ref, bool) core.Node {
 // appScrollbarMaker returns the app's scrollbar maker: disabled on Android and
 // iOS, and styled with appScrollbarTheme on desktop platforms.
 func appScrollbarMaker(cx *core.Scope, top core.Points) core.ScrollbarMaker {
-	if isMobilePlatform(cx) {
+	if kit.IsMobilePlatform(cx) {
 		return noScrollbarMaker{}
 	}
 	return appScrollbarTheme(cx, top)

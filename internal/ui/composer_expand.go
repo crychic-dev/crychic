@@ -56,7 +56,7 @@ func (a *App) composerExpandButton(cx *core.Scope, cs *composerState) core.Node 
 	btn := kit.IconButton(cx, lucide.Maximize2, func() string { return locales.ChatEditorExpand(cx) }, nil, cs.expand)
 	btn.NoFocus = true
 	btn.TestID = "composer-expand"
-	btn.Tooltip = kit.Tooltip(func() string { return locales.ChatEditorExpandTooltip(cx, inputMenuShortcut(cx, true, "E")) })
+	btn.Tooltip = kit.Tooltip(func() string { return locales.ChatEditorExpandTooltip(cx, kit.InputMenuShortcut(cx, true, "E")) })
 	btn.Style.Position = core.Absolute
 	btn.Style.Top, btn.Style.Right = core.Pt(kit.Pt(cx, 6)), core.Pt(kit.Pt(cx, 8))
 	return btn

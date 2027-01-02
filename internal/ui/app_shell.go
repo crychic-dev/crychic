@@ -992,7 +992,7 @@ func (a *App) rightSidebar(cx *core.Scope, activePane *core.Signal[string]) core
 							return locales.MembersTitle(cx)
 						}
 					}),
-					adwCloseButton(cx, func() {
+					kit.CloseButton(cx, func() {
 						if paneKind() == "thread" {
 							a.closeThread()
 							return
@@ -1124,12 +1124,12 @@ func (a *App) toastOverlay(root *core.Scope) core.Node {
 							if !mxmodel.IsWebURL(limit.InfoURI) {
 								return pill(core.PointerEventsNone, kit.EdgesXY(kit.Pt(cx, 18), kit.Pt(cx, 8)), children)
 							}
-							children = append(children, adwCompactButton(cx, func() string {
+							children = append(children, kit.CompactButton(cx, func() string {
 								if limit.CanUpgrade {
 									return locales.UserLimitUpgrade(cx)
 								}
 								return locales.UserLimitLearnMore(cx)
-							}, adwButtonRegular, func() { cx.OpenURL(limit.InfoURI, nil) }))
+							}, kit.ButtonRegular, func() { cx.OpenURL(limit.InfoURI, nil) }))
 							return pill(core.PointerEventsOn, kit.EdgesXY(kit.Pt(cx, 12), kit.Pt(cx, 6)), children)
 						})
 					},

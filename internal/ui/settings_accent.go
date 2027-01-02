@@ -166,10 +166,10 @@ func (s *settingsState) customAccentSwatch(cx *core.Scope, accentOf func(config.
 		LabelFunc:     label,
 		TestID:        "accent-custom",
 		Tooltip:       kit.Tooltip(label),
-		StartingStyle: popoverEnterStyle(cx, motionFromAbove),
-		EndingStyle:   popoverExitStyle(),
+		StartingStyle: kit.PopoverEnterStyle(cx, kit.MotionFromAbove),
+		EndingStyle:   kit.PopoverExitStyle(),
 		PopupStyleFunc: func() core.Style {
-			st := adwMenuPopupStyle(cx)
+			st := kit.MenuPopupStyle(cx)
 			st.Padding = core.All(kit.Pt(cx, 12))
 			return st
 		},

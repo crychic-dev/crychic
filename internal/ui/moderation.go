@@ -304,8 +304,8 @@ func (a *App) buildInviteUserPopup(cx *core.Scope, currentRoom func() id.RoomID,
 						Style:       core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorTextMuted},
 					},
 					kit.BoxedList(cx,
-						withTestID(
-							adwEntryRowWithSuffixFunc(
+						kit.WithTestID(
+							kit.EntryRowWithSuffix(
 								cx,
 								func() string { return locales.ModInviteTargetLabel(cx) },
 								func() string { return "@alice:example.org" },
@@ -315,8 +315,8 @@ func (a *App) buildInviteUserPopup(cx *core.Scope, currentRoom func() id.RoomID,
 								core.Show{
 									When: canLookupEmail,
 									Then: func(cx *core.Scope) core.Node {
-										return withTestID(
-											adwCompactButtonBusy(cx, func() string { return locales.ModInviteLookup(cx) }, adwButtonRegular, busy.Get, lookupBusy.Get, doLookup),
+										return kit.WithTestID(
+											kit.CompactButtonBusy(cx, func() string { return locales.ModInviteLookup(cx) }, kit.ButtonRegular, busy.Get, lookupBusy.Get, doLookup),
 											"invite-lookup-btn",
 										)
 									},
@@ -390,8 +390,8 @@ func (a *App) buildInviteUserPopup(cx *core.Scope, currentRoom func() id.RoomID,
 										ContentFunc: func() string { return locales.ModInviteNeedsIdentityServer(cx) },
 										Style:       core.Style{FlexGrow: 1, MinWidth: core.Pt(0), FontSize: kit.Pt(cx, 12.5), Color: theme.ColorTextMuted},
 									},
-									withTestID(
-										adwCompactButton(cx, func() string { return locales.ModInviteOpenAccount(cx) }, adwButtonRegular, func() {
+									kit.WithTestID(
+										kit.CompactButton(cx, func() string { return locales.ModInviteOpenAccount(cx) }, kit.ButtonRegular, func() {
 											a.openIdentityServerSettings(cx)
 										}),
 										"invite-open-account",
@@ -400,14 +400,14 @@ func (a *App) buildInviteUserPopup(cx *core.Scope, currentRoom func() id.RoomID,
 							}
 						},
 					},
-					inlineError(cx, errMsg),
+					kit.InlineError(cx, errMsg),
 				},
 			},
 		},
 		Footer: []core.Node{
-			adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, closePopup),
-			withTestID(
-				adwCompactButtonBusy(cx, func() string { return locales.ModInviteButton(cx) }, adwButtonSuggested, nil, busy.Get, submit),
+			kit.CompactButton(cx, func() string { return locales.CommonCancel(cx) }, kit.ButtonRegular, closePopup),
+			kit.WithTestID(
+				kit.CompactButtonBusy(cx, func() string { return locales.ModInviteButton(cx) }, kit.ButtonSuggested, nil, busy.Get, submit),
 				"invite-submit",
 			),
 		},
@@ -451,13 +451,13 @@ func (a *App) buildModerationConfirmPopup(ctl *actionPopupCtl[*moderationTarget]
 				Style: core.Style{FontSize: kit.Pt(cx, 13.5), LineHeight: kit.Pt(cx, 20), Color: theme.ColorTextSecondary},
 			},
 			kit.BoxedList(cx,
-				adwEntryRowFunc(cx, func() string { return locales.ModReasonLabel(cx) }, func() string { return locales.ModReasonPlaceholder(cx) }, reason, false, ctl.Submit),
+				kit.EntryRow(cx, func() string { return locales.ModReasonLabel(cx) }, func() string { return locales.ModReasonPlaceholder(cx) }, reason, false, ctl.Submit),
 			),
 			core.Show{
 				When: func() bool { return canRedact(ctl.Target()) },
 				Then: func(cx *core.Scope) core.Node {
 					return kit.BoxedList(cx,
-						adwSwitchRowFunc(
+						kit.SwitchRow(
 							cx,
 							func() string { return locales.ModHideMessages(cx) },
 							func() string { return locales.ModHideMessagesDesc(cx) },
@@ -475,7 +475,7 @@ func (a *App) buildModerationConfirmPopup(ctl *actionPopupCtl[*moderationTarget]
 			}
 			return locales.ModKick(cx)
 		},
-		ConfirmStyle: adwButtonDestructive,
+		ConfirmStyle: kit.ButtonDestructive,
 		Prepare: func() (func(context.Context) error, func()) {
 			target := ctl.Target()
 			remove := a.kickUserFn
@@ -543,12 +543,12 @@ func (a *App) buildPowerLevelPopup(ctl *actionPopupCtl[*powerLevelEditTarget]) a
 	}
 	presetGroup := func(cx *core.Scope, item func() presetSet, _ func() int) core.Node {
 		visible := core.Untracked(cx, item)
-		opts := make([]adwToggleOption, 0, len(presets))
+		opts := make([]kit.ToggleOption, 0, len(presets))
 		for i, p := range presets {
 			if !visible[i] {
 				continue
 			}
-			opts = append(opts, adwToggleOption{
+			opts = append(opts, kit.ToggleOption{
 				LabelFunc: func() string { return p.label(cx) },
 				Active: func() bool {
 					v, ok := parseLevel()
@@ -560,7 +560,7 @@ func (a *App) buildPowerLevelPopup(ctl *actionPopupCtl[*powerLevelEditTarget]) a
 				},
 			})
 		}
-		return adwToggleGroup(cx, opts...)
+		return kit.ToggleGroup(cx, opts...)
 	}
 	targetPill := a.adwUserPill(cx, adwUserPillOptions{
 		UserID:       func() id.UserID { return ctl.Target().UserID },
@@ -586,7 +586,7 @@ func (a *App) buildPowerLevelPopup(ctl *actionPopupCtl[*powerLevelEditTarget]) a
 			},
 			core.Each(visiblePresets, func(set presetSet) presetSet { return set }, presetGroup),
 			kit.BoxedList(cx,
-				adwEntryRowFunc(cx, func() string { return locales.DetailsPowerLevelLabel(cx) }, func() string { return locales.DetailsPowerLevelPlaceholder(cx) }, levelInput, false, ctl.Submit),
+				kit.EntryRow(cx, func() string { return locales.DetailsPowerLevelLabel(cx) }, func() string { return locales.DetailsPowerLevelPlaceholder(cx) }, levelInput, false, ctl.Submit),
 			),
 			core.View{
 				Style: core.Style{MinHeight: core.Pt(kit.Pt(cx, 36)), JustifyContent: core.JustifyCenter},
@@ -625,7 +625,7 @@ func (a *App) buildPowerLevelPopup(ctl *actionPopupCtl[*powerLevelEditTarget]) a
 			},
 		},
 		ConfirmLabel: func() string { return locales.ModPowerLevelApply(cx) },
-		ConfirmStyle: adwButtonSuggested,
+		ConfirmStyle: kit.ButtonSuggested,
 		Prepare: func() (func(context.Context) error, func()) {
 			t, svc := ctl.Target(), a.matrix
 			if svc == nil {
@@ -724,7 +724,7 @@ func (a *App) buildBannedMembersPopup(cx *core.Scope, currentRoom func() id.Room
 							},
 						},
 					},
-					adwCompactButtonBusy(cx, func() string { return locales.ModUnban(cx) }, adwButtonRegular, nil, func() bool { return unbanning.Get() == member().UserID }, func() {
+					kit.CompactButtonBusy(cx, func() string { return locales.ModUnban(cx) }, kit.ButtonRegular, nil, func() bool { return unbanning.Get() == member().UserID }, func() {
 						unban(currentRoom(), member())
 					}),
 				},

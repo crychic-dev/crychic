@@ -240,7 +240,7 @@ func (a *App) handleTimelineTouch(cx *core.Scope, e core.TouchEvent) {
 		wasSel := inSel && a.isMessageSelected(evID)
 		isTouch := t.Pointer == core.PointerTouch
 		delay := touchSelectHold
-		if isMobilePlatform(cx) {
+		if kit.IsMobilePlatform(cx) {
 			delay = touchSelectHoldMobile
 		}
 		s.touch = selectionTouchState{
@@ -916,10 +916,10 @@ func (a *App) selectionButtons(cx *core.Scope, actions []selectionAction, shown 
 	if shown < len(actions) {
 		var items []core.Node
 		for _, action := range actions[shown:] {
-			items = append(items, adwContextMenuItemFunc(cx, action.icon, func() string { return action.label(cx) }, action.run))
+			items = append(items, kit.MenuItem(cx, action.icon, func() string { return action.label(cx) }, action.run))
 		}
 		label := func() string { return locales.ChatMoreActions(cx) }
-		menu := adwDropdownMenu(cx,
+		menu := kit.DropdownMenu(cx,
 			core.Style{
 				Group:          "selection-more",
 				Width:          core.Pt(kit.Pt(cx, 44)),
@@ -956,7 +956,7 @@ func (a *App) selectionButtons(cx *core.Scope, actions []selectionAction, shown 
 		)
 		menu.Tooltip = kit.Tooltip(label)
 		menu.Placement = core.PlaceTop
-		menu.StartingStyle = menuEnterStyle(cx, motionFromBelow)
+		menu.StartingStyle = kit.MenuEnterStyle(cx, kit.MotionFromBelow)
 		buttons = append(buttons, menu)
 	}
 	return buttons

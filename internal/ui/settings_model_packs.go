@@ -269,7 +269,7 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 	removeButton := func(btnCx *core.Scope, id string) core.Node {
 		button := kit.IconButton(btnCx, lucide.Trash, func() string { return locales.SettingsModelRemove(btnCx) }, nil, func() { removePack(id) })
 		button.Disabled = func() bool { return removing.Get(id) }
-		return withTestID(button, modelTestID("remove", id))
+		return kit.WithTestID(button, modelTestID("remove", id))
 	}
 
 	downloadingLabel := func(rowCx *core.Scope, id string) string {
@@ -316,7 +316,7 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 							},
 							LabelFunc: func() string { return downloadingLabel(dlCx, id) },
 						},
-						withTestID(
+						kit.WithTestID(
 							kit.IconButton(dlCx, lucide.X, func() string { return locales.SettingsModelCancelDownload(dlCx) }, nil, func() { cancelInstall(id) }),
 							modelTestID("cancel", id),
 						),
@@ -331,22 +331,22 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 					return core.View{
 						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(idleCx, 4), FlexShrink: core.NoShrink},
 						Children: []core.Node{
-							withTestID(
-								adwCompactButtonDisabled(idleCx, func() string { return locales.SettingsModelRepair(idleCx) }, adwButtonFlat, func() bool { return removing.Get(id) }, func() { startInstall(id) }),
+							kit.WithTestID(
+								kit.CompactButtonDisabled(idleCx, func() string { return locales.SettingsModelRepair(idleCx) }, kit.ButtonFlat, func() bool { return removing.Get(id) }, func() { startInstall(id) }),
 								modelTestID("repair", id),
 							),
 							removeButton(idleCx, id),
 						},
 					}
 				}
-				return withTestID(
+				return kit.WithTestID(
 					kit.IconButton(idleCx, lucide.Download, func() string { return locales.SettingsModelDownload(idleCx) }, nil, func() { startInstall(id) }),
 					modelTestID("download", id),
 				)
 			},
 		}
 
-		return withTestID(
+		return kit.WithTestID(
 			kit.ActionRow(rowCx, func() string { return p.Title }, subtitle, suffix, nil),
 			modelTestID("row", id),
 		)
@@ -364,7 +364,7 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 				})
 			},
 			Else: func(btnCx *core.Scope) core.Node {
-				return withTestID(
+				return kit.WithTestID(
 					kit.IconButton(btnCx, lucide.RefreshCw, func() string { return refresh.Label(btnCx) }, nil, triggerRefresh),
 					listTestID("refresh"),
 				)
@@ -378,7 +378,7 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 		func() string { return cfg.Description(cx) },
 		core.View{
 			Children: []core.Node{
-				withTestID(
+				kit.WithTestID(
 					kit.ActionRow(cx, func() string { return cfg.Summary(cx, packsSig.Get()) }, refreshErrSig.Get, summarySuffix, nil),
 					listTestID("summary"),
 				),
@@ -387,8 +387,8 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 					Then: func(searchCx *core.Scope) core.Node {
 						return core.Group{
 							hairline(a),
-							withTestID(
-								adwSearchField(
+							kit.WithTestID(
+								kit.SearchField(
 									searchCx,
 									searchSig,
 									func() string { return locales.SettingsModelSearchLanguages(searchCx) },
@@ -427,7 +427,7 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 					Then: func(toggleCx *core.Scope) core.Node {
 						return core.Group{
 							hairline(a),
-							withTestID(
+							kit.WithTestID(
 								kit.ActionRow(
 									toggleCx,
 									func() string {

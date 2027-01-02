@@ -40,7 +40,7 @@ func (a *App) passwordGroup(cx *core.Scope) core.Node {
 		When: a.canChangePassword,
 		Then: func(cx *core.Scope) core.Node {
 			return kit.PreferencesGroup(cx, func() string { return locales.AccountGroupPassword(cx) }, nil,
-				withTestID(kit.ActionRow(cx,
+				kit.WithTestID(kit.ActionRow(cx,
 					func() string { return locales.AccountChangePassword(cx) }, nil,
 					kit.ChevronIcon(cx), a.openChangePasswordDialog), "account-change-password"))
 		},
@@ -68,11 +68,11 @@ func (a *App) openChangePasswordDialog() {
 			Title: func() string { return locales.AccountChangePassword(cx) },
 			Body: []core.Node{
 				kit.BoxedList(cx,
-					adwEntryRowFunc(cx, func() string { return locales.AccountNewPassword(cx) }, nil, newPassword, true, ctl.Submit),
-					adwEntryRowFunc(cx, func() string { return locales.AccountConfirmPassword(cx) }, nil, confirmPassword, true, ctl.Submit),
+					kit.EntryRow(cx, func() string { return locales.AccountNewPassword(cx) }, nil, newPassword, true, ctl.Submit),
+					kit.EntryRow(cx, func() string { return locales.AccountConfirmPassword(cx) }, nil, confirmPassword, true, ctl.Submit),
 				),
 				kit.BoxedList(cx,
-					adwSwitchRowFunc(cx, func() string { return locales.AccountSignOutOtherDevices(cx) }, nil,
+					kit.SwitchRow(cx, func() string { return locales.AccountSignOutOtherDevices(cx) }, nil,
 						logoutDevices.Get, ctl.Busy.Get, logoutDevices.Set),
 				),
 				a.uiaPromptView(cx, prompt, func() string { return locales.AccountCurrentPassword(cx) }, ctl.Submit),
@@ -83,7 +83,7 @@ func (a *App) openChangePasswordDialog() {
 				}
 				return locales.AccountChangePassword(cx)
 			},
-			ConfirmStyle:  adwButtonSuggested,
+			ConfirmStyle:  kit.ButtonSuggested,
 			ConfirmTestID: "account-change-password-confirm",
 			Prepare: func() (func(context.Context) error, func()) {
 				next := newPassword.Get()

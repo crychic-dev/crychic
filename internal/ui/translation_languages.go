@@ -3,7 +3,11 @@
 
 package ui
 
-import "github.com/nsgo-dev/nsgo/core"
+import (
+	"github.com/nsgo-dev/nsgo/core"
+
+	"crychic/internal/ui/kit"
+)
 
 type translationLanguageOption struct {
 	Code  string
@@ -54,7 +58,7 @@ func (a *App) translationLanguageMenuItems(
 	for _, opt := range translationLanguageOptions {
 		code := opt.Code
 		label := opt.Label
-		list = append(list, adwContextMenuRadioItemFunc(cx,
+		list = append(list, kit.MenuRadioItem(cx,
 			nil,
 			func() string { return label },
 			func() bool { return selected() == code },
@@ -62,13 +66,13 @@ func (a *App) translationLanguageMenuItems(
 		))
 	}
 	return []core.Node{
-		adwContextMenuRadioItemFunc(cx,
+		kit.MenuRadioItem(cx,
 			nil,
 			emptyLabel,
 			func() bool { return selected() == "" },
 			func() { onSelect("") },
 		),
-		adwContextMenuSeparator(cx),
+		kit.MenuSeparator(cx),
 		core.Scroll{
 			Style:    core.Style{MaxHeight: core.Pt(a.uiPt(240))},
 			Children: list,

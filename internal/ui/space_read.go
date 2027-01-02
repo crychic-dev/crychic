@@ -14,6 +14,7 @@ import (
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 // spaceReadBusy reports whether spaceID is running Mark as Read in the
@@ -37,7 +38,7 @@ func (a *App) spaceHasUnread(spaceID id.RoomID) bool {
 // spaceMarkReadMenu renders Mark as Read for a rail entry. It stays visible
 // but disabled when the entry has no unread rooms or an action is running.
 func (a *App) spaceMarkReadMenu(cx *core.Scope, spaceID id.RoomID, separator bool) core.Node {
-	item := adwContextMenuItemDisabledFunc(cx, lucide.CheckCheck, func() string { return locales.RoomMarkRead(cx) }, func() bool {
+	item := kit.MenuItemDisabled(cx, lucide.CheckCheck, func() string { return locales.RoomMarkRead(cx) }, func() bool {
 		return !a.spaceHasUnread(spaceID) || a.spaceReadBusy(spaceID)
 	}, func() {
 		a.markSpaceRead(spaceID)
@@ -45,7 +46,7 @@ func (a *App) spaceMarkReadMenu(cx *core.Scope, spaceID id.RoomID, separator boo
 	if !separator {
 		return item
 	}
-	return core.Group{item, adwContextMenuSeparator(cx)}
+	return core.Group{item, kit.MenuSeparator(cx)}
 }
 
 // markSpaceRead starts marking every unread room of spaceID read. The rail

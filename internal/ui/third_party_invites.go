@@ -192,10 +192,10 @@ func (a *App) buildPendingInvitesPopup(cx *core.Scope, currentRoom func() id.Roo
 								},
 							}
 							if canRevoke {
-								rowChildren = append(rowChildren, adwCompactButtonBusy(
+								rowChildren = append(rowChildren, kit.CompactButtonBusy(
 									cx,
 									func() string { return locales.ModRevokeInvite(cx) },
-									adwButtonDestructive,
+									kit.ButtonDestructive,
 									func() bool { return revoking.Get() != "" && revoking.Get() != inv.Token },
 									func() bool { return revoking.Get() == inv.Token },
 									func() { revoke(rid, inv, label()) },

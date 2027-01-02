@@ -73,7 +73,7 @@ func (ep *emojiPanel) close() {
 
 // yieldToKeyboard gives the panel's place to the keyboard the composer raises.
 func (ep *emojiPanel) yieldToKeyboard(cx *core.Scope) {
-	if !ep.open.GetUntracked() || !isMobilePlatform(cx) {
+	if !ep.open.GetUntracked() || !kit.IsMobilePlatform(cx) {
 		return
 	}
 	ep.expanded.Set(false)
@@ -123,7 +123,7 @@ func (ep *emojiPanel) followKeyboard(cx *core.Scope) {
 			case search:
 				ep.searchKeyboard.Set(true)
 			case !searchKeyboard:
-				if keyboard < peek && isMobilePlatform(cx) {
+				if keyboard < peek && kit.IsMobilePlatform(cx) {
 					ep.yielding.Set(true)
 					yieldTimer.After(keyboardYieldLimit, func() {
 						ep.yielding.Set(false)
@@ -216,7 +216,7 @@ func (a *App) openEmojiPanel(cx *core.Scope, ep *emojiPanel) {
 	ep.yielding.Set(false)
 	ep.swap.Set(core.Untracked(cx, cx.Env().KeyboardHeight) > 0)
 	ep.open.Set(true)
-	if isMobilePlatform(cx) {
+	if kit.IsMobilePlatform(cx) {
 		cx.DismissKeyboard()
 	}
 }
@@ -256,7 +256,7 @@ func (a *App) trackKeyboardHeight(cx *core.Scope) {
 
 func (a *App) composerEmojiPanelButton(cx *core.Scope, cs *composerState) core.Node {
 	ep := cs.emojiPanel
-	swaps := func() bool { return isMobilePlatform(cx) }
+	swaps := func() bool { return kit.IsMobilePlatform(cx) }
 	keyboardIcon := func() bool { return ep.open.Get() && swaps() }
 	return core.View{
 		LabelFunc: func() string {
@@ -328,7 +328,7 @@ func (a *App) composerDock(cx *core.Scope, cs *composerState, column *core.Ref, 
 
 	searching := func() bool { return ep.searching(cx) }
 	bottomInset := func() core.Points {
-		if !isMobilePlatform(cx) || searching() {
+		if !kit.IsMobilePlatform(cx) || searching() {
 			return 0
 		}
 		return cx.Env().SafeArea().Bottom

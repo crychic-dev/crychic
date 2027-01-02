@@ -30,8 +30,8 @@ func (s *settingsState) schemeSection(cx *core.Scope) core.Node {
 
 	// The system's request for more contrast holds the backgrounds hard.
 	forced := func() bool { return a.look(cx).HighContrast }
-	level := func(c config.Contrast, label func(*core.Scope) string) adwToggleOption {
-		return adwToggleOption{
+	level := func(c config.Contrast, label func(*core.Scope) string) kit.ToggleOption {
+		return kit.ToggleOption{
 			LabelFunc: func() string { return label(cx) },
 			Active: func() bool {
 				if forced() {
@@ -62,7 +62,7 @@ func (s *settingsState) schemeSection(cx *core.Scope) core.Node {
 			Children: append(cards, s.importSchemeCard(cx, dark)),
 		}
 	})
-	levels := []adwToggleOption{
+	levels := []kit.ToggleOption{
 		level(config.ContrastSoft, locales.AppearanceContrastSoft),
 		level(config.ContrastStandard, locales.AppearanceContrastMedium),
 		level(config.ContrastHard, locales.AppearanceContrastHard),
@@ -77,13 +77,13 @@ func (s *settingsState) schemeSection(cx *core.Scope) core.Node {
 						ContentFunc: title,
 						Style:       core.Style{FlexGrow: 1, FontSize: kit.Pt(cx, 13), FontWeight: core.FontWeightSemibold, Color: theme.ColorOnAccentContainer},
 					},
-					withTestID(adwInlineToggleGroup(cx, func() string { return locales.AppearanceSchemeFor(cx) },
-						adwToggleOption{
+					kit.WithTestID(kit.InlineToggleGroup(cx, func() string { return locales.AppearanceSchemeFor(cx) },
+						kit.ToggleOption{
 							LabelFunc: func() string { return locales.AppearanceLight(cx) },
 							Active:    func() bool { return !editDark.Get() },
 							OnPress:   func() { editDark.Set(false) },
 						},
-						adwToggleOption{
+						kit.ToggleOption{
 							LabelFunc: func() string { return locales.AppearanceDark(cx) },
 							Active:    editDark.Get,
 							OnPress:   func() { editDark.Set(true) },
@@ -106,7 +106,7 @@ func (s *settingsState) schemeSection(cx *core.Scope) core.Node {
 			},
 			s.schemeExampleHint(cx),
 			kit.BoxedList(cx, a.lockable(cx, "appearance.contrast", func() string { return locales.AppearanceContrast(cx) }, activeToggleLabel(levels),
-				withTestID(adwInlineToggleRow(cx, func() string { return locales.AppearanceContrast(cx) }, levels), "settings-contrast"))),
+				kit.WithTestID(kit.InlineToggleRow(cx, func() string { return locales.AppearanceContrast(cx) }, levels), "settings-contrast"))),
 		},
 	}, false)
 }
@@ -173,14 +173,14 @@ func (s *settingsState) schemeCard(cx *core.Scope, family string, dark bool) cor
 			s.schemeCardLabel(cx, family, members, name, variant, hovered.Get),
 		},
 	}
-	return adwContextMenu(cx,
+	return kit.ContextMenu(cx,
 		core.Style{MinWidth: core.Pt(0)},
 		nil,
 		card,
-		adwContextMenuItemFunc(cx, lucide.Download, func() string { return locales.AppearanceExportScheme(cx) }, func() {
+		kit.MenuItem(cx, lucide.Download, func() string { return locales.AppearanceExportScheme(cx) }, func() {
 			a.exportScheme(cx, family, variant())
 		}),
-		adwContextMenuItemFunc(cx, lucide.Send, func() string { return locales.AppearanceShareScheme(cx) }, func() {
+		kit.MenuItem(cx, lucide.Send, func() string { return locales.AppearanceShareScheme(cx) }, func() {
 			a.openShareScheme(cx, family, variant())
 		}),
 	)
@@ -264,7 +264,7 @@ func (s *settingsState) schemeCardLabel(cx *core.Scope, family string, members [
 	}
 	items := make([]core.Node, 0, len(members))
 	for _, m := range members {
-		items = append(items, adwContextMenuRadioItemFunc(cx,
+		items = append(items, kit.MenuRadioItem(cx,
 			nil,
 			func() string { return flavorLabel(m) },
 			func() bool { return a.variant(cx, m.Dark).ID == m.ID },
@@ -300,7 +300,7 @@ func (s *settingsState) schemeCardLabel(cx *core.Scope, family string, members [
 			row,
 			core.View{
 				Style:    core.Style{Padding: core.Edges{Left: kit.Pt(cx, 2)}},
-				Children: []core.Node{adwDropdownMenu(cx, core.Style{}, core.AlignStart, func() string { return locales.AppearanceVariant(cx) }, id, trigger, items...)},
+				Children: []core.Node{kit.DropdownMenu(cx, core.Style{}, core.AlignStart, func() string { return locales.AppearanceVariant(cx) }, id, trigger, items...)},
 			},
 		},
 	}

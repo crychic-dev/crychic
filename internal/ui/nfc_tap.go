@@ -283,10 +283,10 @@ func (a *App) buildNFCTapPopup(cx *core.Scope, dismiss func()) adwPopupSpec {
 											Padding:   core.Edges{Top: kit.Pt(bodyCx, 6)},
 										},
 										Children: []core.Node{
-											withTestID(adwCompactButton(bodyCx, func() string { return locales.NfcTapOpenSettings(bodyCx) }, adwButtonSuggested, func() {
+											kit.WithTestID(kit.CompactButton(bodyCx, func() string { return locales.NfcTapOpenSettings(bodyCx) }, kit.ButtonSuggested, func() {
 												nfc.OpenSettings(cx, nil)
 											}), "nfc-tap-open-settings"),
-											withTestID(adwCompactButton(bodyCx, func() string { return locales.NfcTapRetry(bodyCx) }, adwButtonRegular, func() {
+											kit.WithTestID(kit.CompactButton(bodyCx, func() string { return locales.NfcTapRetry(bodyCx) }, kit.ButtonRegular, func() {
 												retryTick.Set(retryTick.GetUntracked() + 1)
 											}), "nfc-tap-retry"),
 										},

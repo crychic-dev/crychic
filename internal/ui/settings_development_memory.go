@@ -253,19 +253,19 @@ func (s *settingsState) memoryOverviewRow(cx *core.Scope, mon *memoryMonitor) co
 	p := a.roles
 	title := func() string { return locales.SettingsDevMemoryUsage(cx) }
 
-	clearBtn := withTestID(adwCompactButtonBusy(
+	clearBtn := kit.WithTestID(kit.CompactButtonBusy(
 		cx,
 		func() string { return locales.SettingsDevMemoryClearCache(cx) },
-		adwButtonRegular,
+		kit.ButtonRegular,
 		mon.freeing.Get,
 		func() bool { return false },
 		mon.clearMediaCache,
 	), "dev-memory-clear-cache")
 
-	freeBtn := withTestID(adwCompactButtonBusy(
+	freeBtn := kit.WithTestID(kit.CompactButtonBusy(
 		cx,
 		func() string { return locales.SettingsDevMemoryFree(cx) },
-		adwButtonRegular,
+		kit.ButtonRegular,
 		mon.freeing.Get,
 		mon.freeing.Get,
 		mon.freeMemory,
@@ -654,7 +654,7 @@ func (s *settingsState) memoryDetailsRow(cx *core.Scope, mon *memoryMonitor) cor
 		}
 	}
 
-	toggle := withTestID(kit.ActionRow(
+	toggle := kit.WithTestID(kit.ActionRow(
 		cx,
 		func() string { return locales.SettingsDevMemoryDetails(cx) },
 		nil,

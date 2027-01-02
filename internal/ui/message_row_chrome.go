@@ -294,7 +294,7 @@ func (a *App) messageSelectionIndicator(row *messageRowContent) core.Node {
 func (a *App) messageRowSelectionBar(cx *core.Scope, row *messageRowContent, selectedText *core.LinkedSignal[string], selectionBounds *core.LinkedSignal[core.Bounds]) core.Node {
 	return core.Show{
 		When: func() bool {
-			return !isMobilePlatform(cx) && a.hasSelectedMessages() && row.selected() && selectedText.Get() != "" && selectionBounds.Get().Size.Height > 0
+			return !kit.IsMobilePlatform(cx) && a.hasSelectedMessages() && row.selected() && selectedText.Get() != "" && selectionBounds.Get().Size.Height > 0
 		},
 		Then: func(barCx *core.Scope) core.Node {
 			return core.Overlay{

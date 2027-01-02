@@ -88,11 +88,11 @@ func (a *App) openDeleteMessage(initial *state.Message) {
 					},
 				},
 				kit.BoxedList(cx,
-					adwEntryRowFunc(cx, func() string { return locales.ModReasonLabel(cx) }, func() string { return locales.ModalDeleteReasonPlaceholder(cx) }, reason, false, ctl.Submit),
+					kit.EntryRow(cx, func() string { return locales.ModReasonLabel(cx) }, func() string { return locales.ModalDeleteReasonPlaceholder(cx) }, reason, false, ctl.Submit),
 				),
 			},
 			ConfirmLabel: func() string { return locales.MsgDelete(cx) },
-			ConfirmStyle: adwButtonDestructive,
+			ConfirmStyle: kit.ButtonDestructive,
 			Prepare: func() (func(context.Context) error, func()) {
 				m, svc := ctl.Target(), a.matrix
 				if m == nil || svc == nil {

@@ -217,8 +217,8 @@ func (a *App) jumpDatePopover(cx *core.Scope, j *jumpDatePicker) base.Popover {
 		Margin:         kit.Pt(cx, 8),
 		LabelFunc:      func() string { return locales.ChatJumpToDate(cx) },
 		TestID:         "chat-jump-date",
-		StartingStyle:  popoverEnterStyle(cx, motionFromAbove),
-		EndingStyle:    popoverExitStyle(),
+		StartingStyle:  kit.PopoverEnterStyle(cx, kit.MotionFromAbove),
+		EndingStyle:    kit.PopoverExitStyle(),
 		PopupStyleFunc: j.popupStyle,
 		Children:       []core.Node{j.content("chat-jump-date")},
 	}

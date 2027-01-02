@@ -358,7 +358,7 @@ func (a *App) pushGroup(cx *core.Scope, disabled func() bool) core.Node {
 					rows = append(rows, a.pushStatusRow(cx, chosenID, chosen))
 				}
 				children := []core.Node{
-					withTestID(kit.PreferencesGroup(cx,
+					kit.WithTestID(kit.PreferencesGroup(cx,
 						func() string { return locales.SettingsNotifGroupPush(cx) },
 						func() string { return locales.SettingsNotifGroupPushDesc(cx) },
 						rows...), "settings-push"),
@@ -398,14 +398,14 @@ func (a *App) pushStatusRow(cx *core.Scope, chosenID string, chosen mobile.PushD
 	}
 	var suffix core.Node
 	if !active && chosen.ID != "" {
-		suffix = withTestID(
-			adwCompactButton(cx, func() string { return locales.SettingsNotifPushRetry(cx) }, adwButtonRegular, func() {
+		suffix = kit.WithTestID(
+			kit.CompactButton(cx, func() string { return locales.SettingsNotifPushRetry(cx) }, kit.ButtonRegular, func() {
 				a.retryPush()
 			}),
 			"settings-push-retry",
 		)
 	}
-	return withTestID(
+	return kit.WithTestID(
 		kit.ActionRow(cx,
 			func() string { return locales.SettingsNotifPushStatus(cx) },
 			subtitle,
@@ -456,12 +456,12 @@ func (a *App) backgroundDeliveryGroup(
 		return locales.SettingsNotifBgAllow(cx)
 	}
 	rows := []core.Node{
-		withTestID(
+		kit.WithTestID(
 			kit.ActionRow(cx,
 				func() string { return locales.SettingsNotifBgBattery(cx) },
 				batterySubtitle,
-				withTestID(
-					adwCompactButton(cx, batteryBtnLabel, adwButtonRegular, func() {
+				kit.WithTestID(
+					kit.CompactButton(cx, batteryBtnLabel, kit.ButtonRegular, func() {
 						openTarget(nsgoandroid.BackgroundSettingsBattery, "")
 					}),
 					"settings-bg-battery-btn",
@@ -470,12 +470,12 @@ func (a *App) backgroundDeliveryGroup(
 			),
 			"settings-bg-battery",
 		),
-		withTestID(
+		kit.WithTestID(
 			kit.ActionRow(cx,
 				func() string { return locales.SettingsNotifBgAutoStart(cx) },
 				func() string { return locales.SettingsNotifBgAutoStartDesc(cx) },
-				withTestID(
-					adwCompactButton(cx, func() string { return locales.SettingsNotifOpenSettings(cx) }, adwButtonRegular, func() {
+				kit.WithTestID(
+					kit.CompactButton(cx, func() string { return locales.SettingsNotifOpenSettings(cx) }, kit.ButtonRegular, func() {
 						openTarget(nsgoandroid.BackgroundSettingsAutoStart, "")
 					}),
 					"settings-bg-autostart-btn",
@@ -493,12 +493,12 @@ func (a *App) backgroundDeliveryGroup(
 			}
 			return locales.SettingsNotifBgDistOptimized(cx)
 		}
-		rows = append(rows, withTestID(
+		rows = append(rows, kit.WithTestID(
 			kit.ActionRow(cx,
 				func() string { return locales.SettingsNotifBgDistributor(cx, chosen.Name) },
 				distSubtitle,
-				withTestID(
-					adwCompactButton(cx, func() string { return locales.SettingsNotifOpenSettings(cx) }, adwButtonRegular, func() {
+				kit.WithTestID(
+					kit.CompactButton(cx, func() string { return locales.SettingsNotifOpenSettings(cx) }, kit.ButtonRegular, func() {
 						openTarget(nsgoandroid.BackgroundSettingsApp, chosen.ID)
 					}),
 					"settings-bg-distributor-btn",
@@ -508,7 +508,7 @@ func (a *App) backgroundDeliveryGroup(
 			"settings-bg-distributor",
 		))
 	}
-	return withTestID(kit.PreferencesGroup(cx,
+	return kit.WithTestID(kit.PreferencesGroup(cx,
 		func() string { return locales.SettingsNotifGroupBackground(cx) },
 		func() string { return locales.SettingsNotifGroupBackgroundDesc(cx) },
 		rows...), "settings-push-background")
@@ -529,7 +529,7 @@ func (a *App) pushAppRow(cx *core.Scope, installed []mobile.PushDistributor, dis
 	}
 	off := func() string { return locales.SettingsNotifPushOff(cx) }
 	option := func(id string, label func() string) core.Node {
-		return adwContextMenuRadioItemFunc(cx, nil, label, func() bool { return chosen().ID == id }, func() {
+		return kit.MenuRadioItem(cx, nil, label, func() bool { return chosen().ID == id }, func() {
 			a.savePrefs(func(p *config.Preferences) { p.PushDistributor = id })
 		})
 	}
@@ -537,7 +537,7 @@ func (a *App) pushAppRow(cx *core.Scope, installed []mobile.PushDistributor, dis
 	for _, d := range installed {
 		items = append(items, option(d.ID, func() string { return d.Name }))
 	}
-	return adwComboRowFunc(cx,
+	return kit.ComboRow(cx,
 		func() string { return locales.SettingsNotifPushApp(cx) },
 		func() string {
 			if app := chosen(); app.ID != "" {

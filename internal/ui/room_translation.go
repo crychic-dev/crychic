@@ -95,7 +95,7 @@ func (p *roomTranslationPopover) content() core.Node {
 						Style: core.Style{Gap: kit.Pt(bodyCx, 10)},
 						Children: []core.Node{
 							kit.BoxedList(bodyCx,
-								adwComboRowFunc(bodyCx,
+								kit.ComboRow(bodyCx,
 									func() string { return locales.TranslationSource(bodyCx) },
 									func() string {
 										if _, src, _, _ := roomPrefs(); src != "" {
@@ -107,7 +107,7 @@ func (p *roomTranslationPopover) content() core.Node {
 									"room-translation-source",
 									sourceItems...,
 								),
-								adwComboRowFunc(bodyCx,
+								kit.ComboRow(bodyCx,
 									func() string { return locales.TranslationTarget(bodyCx) },
 									func() string {
 										if _, _, dst, _ := roomPrefs(); dst != "" {
@@ -119,7 +119,7 @@ func (p *roomTranslationPopover) content() core.Node {
 									"room-translation-target",
 									targetItems...,
 								),
-								adwSwitchRowFunc(bodyCx,
+								kit.SwitchRow(bodyCx,
 									func() string { return locales.TranslationAutoRoom(bodyCx) },
 									nil,
 									func() bool { _, _, _, auto := roomPrefs(); return auto },
@@ -127,8 +127,8 @@ func (p *roomTranslationPopover) content() core.Node {
 									func(on bool) { a.setRoomAutoTranslate(roomID(), on) },
 								),
 							),
-							withTestID(
-								adwCompactButtonToggle(
+							kit.WithTestID(
+								kit.CompactButtonToggle(
 									bodyCx,
 									func() string {
 										if active() {
@@ -136,7 +136,7 @@ func (p *roomTranslationPopover) content() core.Node {
 										}
 										return locales.TranslationRoomStart(bodyCx)
 									},
-									active, adwButtonRegular, adwButtonSuggested,
+									active, kit.ButtonRegular, kit.ButtonSuggested,
 									nil, nil,
 									func() {
 										rid := roomID()
@@ -161,8 +161,8 @@ func (p *roomTranslationPopover) content() core.Node {
 								ContentFunc: func() string { return locales.TranslationDisabledHint(offCx) },
 								Style:       core.Style{FontSize: kit.Pt(offCx, 13), LineHeight: kit.Pt(offCx, 19), Color: theme.ColorTextMuted},
 							},
-							withTestID(
-								adwCompactButton(offCx, func() string { return locales.TranslationOpenSettings(offCx) }, adwButtonSuggested, func() {
+							kit.WithTestID(
+								kit.CompactButton(offCx, func() string { return locales.TranslationOpenSettings(offCx) }, kit.ButtonSuggested, func() {
 									p.SetOpen(false)
 									a.openSettingsTab("translation")
 								}),
@@ -238,8 +238,8 @@ func (a *App) roomTranslationPopoverNode(cx *core.Scope, p *roomTranslationPopov
 		Margin:         kit.Pt(cx, 8),
 		LabelFunc:      func() string { return locales.TranslationRoomAction(cx) },
 		TestID:         "chat-room-translate",
-		StartingStyle:  popoverEnterStyle(cx, motionFromAbove),
-		EndingStyle:    popoverExitStyle(),
+		StartingStyle:  kit.PopoverEnterStyle(cx, kit.MotionFromAbove),
+		EndingStyle:    kit.PopoverExitStyle(),
 		PopupStyleFunc: p.popupStyle,
 		Children:       []core.Node{p.content()},
 	}

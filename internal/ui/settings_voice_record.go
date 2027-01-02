@@ -240,19 +240,19 @@ func (s *settingsState) micRecordingTestRow(cx *core.Scope) core.Node {
 		core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 12)}, Children: []core.Node{
 			core.Show{When: testing.Get, Then: func(*core.Scope) core.Node { return meter }},
 			core.Show{When: func() bool { return recorded.Get() && !testing.Get() }, Then: func(*core.Scope) core.Node {
-				return adwCompactButton(cx, func() string {
+				return kit.CompactButton(cx, func() string {
 					if playing.Get() {
 						return locales.MsgVoicePause(cx)
 					}
 					return locales.MsgVoicePlay(cx)
-				}, adwButtonRegular, play)
+				}, kit.ButtonRegular, play)
 			}},
-			adwCompactButton(cx, func() string {
+			kit.CompactButton(cx, func() string {
 				if testing.Get() {
 					return locales.SettingsVoiceMicTestStop(cx)
 				}
 				return locales.SettingsVoiceMicTest(cx)
-			}, adwButtonRegular, func() {
+			}, kit.ButtonRegular, func() {
 				if testing.Get() {
 					stop()
 				} else {

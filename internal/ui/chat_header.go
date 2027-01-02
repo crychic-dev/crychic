@@ -642,8 +642,8 @@ func (t *headerToolbar) slot(cx *core.Scope, act headerAction, inMenu bool) core
 		}
 	}
 	menuItems := []core.Node{
-		adwContextMenuItemFunc(cx, lucide.ArrowLeftToLine, func() string { return locales.ChatHeaderMoveToStart(cx) }, func() { t.moveToEdge(act, false) }),
-		adwContextMenuItemFunc(cx, lucide.ArrowRightToLine, func() string { return locales.ChatHeaderMoveToEnd(cx) }, func() { t.moveToEdge(act, true) }),
+		kit.MenuItem(cx, lucide.ArrowLeftToLine, func() string { return locales.ChatHeaderMoveToStart(cx) }, func() { t.moveToEdge(act, false) }),
+		kit.MenuItem(cx, lucide.ArrowRightToLine, func() string { return locales.ChatHeaderMoveToEnd(cx) }, func() { t.moveToEdge(act, true) }),
 	}
 	if act == headerCall {
 		menuItems = append([]core.Node{
@@ -651,23 +651,23 @@ func (t *headerToolbar) slot(cx *core.Scope, act headerAction, inMenu bool) core
 				When: func() bool { return !a.inCallHere(a.selectedRoom.Get()) },
 				Then: func(cx *core.Scope) core.Node {
 					return core.Group{
-						adwContextMenuItemFunc(cx, lucide.Server, func() string { return locales.CallRouteServer(cx) }, func() {
+						kit.MenuItem(cx, lucide.Server, func() string { return locales.CallRouteServer(cx) }, func() {
 							a.startCallWithRoute(cx, a.selectedRoom.Get(), mxmodel.CallRouteServer)
 						}),
-						adwContextMenuItemFunc(cx, lucide.Globe, func() string { return locales.CallRouteDirect(cx) }, func() {
+						kit.MenuItem(cx, lucide.Globe, func() string { return locales.CallRouteDirect(cx) }, func() {
 							a.startCallWithRoute(cx, a.selectedRoom.Get(), mxmodel.CallRouteDirect)
 						}),
-						adwContextMenuItemFunc(cx, lucide.Shield, func() string { return locales.CallRouteRelayed(cx) }, func() {
+						kit.MenuItem(cx, lucide.Shield, func() string { return locales.CallRouteRelayed(cx) }, func() {
 							a.startCallWithRoute(cx, a.selectedRoom.Get(), mxmodel.CallRouteRelayed)
 						}),
-						adwContextMenuSeparator(cx),
+						kit.MenuSeparator(cx),
 					}
 				},
 			},
 		}, menuItems...)
 	}
 	itemMenuOpen := core.NewSignal(cx, false)
-	itemMenu := adwContextMenu(cx, core.Style{}, func(open bool, _ base.Reason) {
+	itemMenu := kit.ContextMenu(cx, core.Style{}, func(open bool, _ base.Reason) {
 		itemMenuOpen.Set(open)
 	}, content, menuItems...)
 	itemMenu.Open = itemMenuOpen.Get
@@ -748,21 +748,21 @@ func (t *headerToolbar) menuItem(cx *core.Scope, act headerAction) core.Node {
 	icon := func() *core.SVG { return act.icon() }
 	text := func() string { return act.label(cx) }
 	if act == headerJumpDate {
-		return adwContextMenuItemFunc(cx, icon, text, func() { t.jump.SetOpen(true, base.DateValue{}) })
+		return kit.MenuItem(cx, icon, text, func() { t.jump.SetOpen(true, base.DateValue{}) })
 	}
 	if act == headerSearch {
-		return adwContextMenuItemFunc(cx, icon, text, func() { a.openRoomMessageSearch(a.selectedRoom.Get()) })
+		return kit.MenuItem(cx, icon, text, func() { a.openRoomMessageSearch(a.selectedRoom.Get()) })
 	}
 	if act == headerCall {
-		return adwContextMenuItemFunc(cx, icon, func() string { return a.callActionLabel(cx) }, func() { a.handleHeaderCallAction(cx, a.selectedRoom.Get()) })
+		return kit.MenuItem(cx, icon, func() string { return a.callActionLabel(cx) }, func() { a.handleHeaderCallAction(cx, a.selectedRoom.Get()) })
 	}
 	if act == headerTranslate {
-		return adwContextMenuCheckedItemFunc(cx, core.RoleMenuItemCheckbox, icon, text,
+		return kit.MenuCheckedItem(cx, core.RoleMenuItemCheckbox, icon, text,
 			func() bool { return a.isRoomTranslationActive(a.selectedRoom.Get()) },
 			func() { t.translate.SetOpen(true) })
 	}
 	pane := string(act)
-	return adwContextMenuCheckedItemFunc(cx, core.RoleMenuItemCheckbox, icon, text,
+	return kit.MenuCheckedItem(cx, core.RoleMenuItemCheckbox, icon, text,
 		func() bool { return a.isRightPaneActive(pane) },
 		func() { a.toggleRightPane(pane) })
 }
@@ -812,7 +812,7 @@ func (t *headerToolbar) overflow(cx *core.Scope) core.Node {
 			},
 		}},
 	}
-	menu := adwDropdownMenu(cx, core.Style{}, core.AlignEnd, label, "chat-header-more", a.withUnreadDot(trigger, func() state.UnreadCounts {
+	menu := kit.DropdownMenu(cx, core.Style{}, core.AlignEnd, label, "chat-header-more", a.withUnreadDot(trigger, func() state.UnreadCounts {
 		if !slices.Contains(t.folded(), headerThreads) {
 			return state.UnreadCounts{}
 		}
@@ -823,7 +823,7 @@ func (t *headerToolbar) overflow(cx *core.Scope) core.Node {
 		}), core.Show{
 			When: func() bool { return a.splitPane() != nil },
 			Then: func(cx *core.Scope) core.Node {
-				return adwContextMenuItemFunc(cx, lucide.Columns2, func() string { return locales.RoomCloseSplit(cx) }, a.closeSplitChat)
+				return kit.MenuItem(cx, lucide.Columns2, func() string { return locales.RoomCloseSplit(cx) }, a.closeSplitChat)
 			},
 			Else: func(cx *core.Scope) core.Node { return a.roomSplitMenuItem(cx, a.selectedRoom.Get) },
 		}, a.roomWindowMenuItem(cx, a.selectedRoom.Get))

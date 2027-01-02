@@ -288,7 +288,7 @@ func (a *App) adwMessageContextMenu(
 						showPicker.Set(true)
 						menuOpen.Set(false)
 					}),
-					adwContextMenuSeparator(cx),
+					kit.MenuSeparator(cx),
 				}
 			},
 		},
@@ -332,8 +332,8 @@ func (a *App) adwMessageContextMenu(
 			Style:         menuStyle,
 			Offset:        kit.Pt(cx, 4),
 			Margin:        kit.Pt(cx, 8),
-			StartingStyle: menuEnterStyle(cx, motionFromAbove),
-			EndingStyle:   menuExitStyle(),
+			StartingStyle: kit.MenuEnterStyle(cx, kit.MotionFromAbove),
+			EndingStyle:   kit.MenuExitStyle(),
 			PopupStyleFunc: func() core.Style {
 				p := a.roles()
 				return core.Style{
@@ -358,25 +358,25 @@ func (a *App) adwMessageContextMenu(
 					When: selectionMenu.Get,
 					Then: func(selCx *core.Scope) core.Node {
 						return core.Group{
-							adwContextMenuItemFunc(cx, lucide.Copy, func() string { return locales.MsgSelectCopyConversation(selCx) }, func() {
+							kit.MenuItem(cx, lucide.Copy, func() string { return locales.MsgSelectCopyConversation(selCx) }, func() {
 								closeMenu()
 								a.copySelectedConversation(selCx)
 							}),
-							adwContextMenuItemFunc(cx, lucide.Image, func() string { return locales.MsgSelectGenerateImage(selCx) }, func() {
+							kit.MenuItem(cx, lucide.Image, func() string { return locales.MsgSelectGenerateImage(selCx) }, func() {
 								closeMenu()
 								a.startExportSelectedMessagesImage(selCx)
 							}),
 							core.Show{
 								When: a.canForwardSelectedMessages,
 								Then: func(fwdCx *core.Scope) core.Node {
-									return adwContextMenuItemFunc(cx, lucide.Forward, func() string { return locales.MsgForward(fwdCx) }, func() {
+									return kit.MenuItem(cx, lucide.Forward, func() string { return locales.MsgForward(fwdCx) }, func() {
 										closeMenu()
 										a.forwardSelectedMessages()
 									})
 								},
 							},
-							adwContextMenuSeparator(cx),
-							adwContextMenuItemFunc(cx, lucide.X, func() string { return locales.MsgSelectCancel(selCx) }, func() {
+							kit.MenuSeparator(cx),
+							kit.MenuItem(cx, lucide.X, func() string { return locales.MsgSelectCancel(selCx) }, func() {
 								closeMenu()
 								a.clearMessageSelection()
 							}),
@@ -384,8 +384,8 @@ func (a *App) adwMessageContextMenu(
 								When: a.canDeleteSelectedMessages,
 								Then: func(delCx *core.Scope) core.Node {
 									return core.Group{
-										adwContextMenuSeparator(cx),
-										adwContextMenuDestructiveItemFunc(cx, lucide.Trash, func() string { return locales.MsgDelete(delCx) }, func() {
+										kit.MenuSeparator(cx),
+										kit.MenuDestructiveItem(cx, lucide.Trash, func() string { return locales.MsgDelete(delCx) }, func() {
 											closeMenu()
 											a.deleteSelectedMessages(delCx)
 										}),
@@ -432,7 +432,7 @@ func (a *App) adwMessageContextMenu(
 					Children: []core.Node{
 						func() core.Node {
 							rw, rh := core.Points(328), core.Points(380)
-							if isMobilePlatform(pickerCx) {
+							if kit.IsMobilePlatform(pickerCx) {
 								rw, rh = 312, 320
 								if win := core.Untracked(pickerCx, pickerCx.Env().Window); win.Width > 0 && win.Height > 0 {
 									if maxW := win.Width - kit.Pt(pickerCx, 24); maxW > 0 && rw > maxW {
@@ -499,9 +499,9 @@ func (a *App) renderMessageMenuAction(cx *core.Scope, action messageMenuAction) 
 		}
 	}
 	if action.Destructive {
-		return adwContextMenuDestructiveItemFunc(cx, action.Icon, label, onSelect)
+		return kit.MenuDestructiveItem(cx, action.Icon, label, onSelect)
 	}
-	return adwContextMenuItemFunc(cx, action.Icon, label, onSelect)
+	return kit.MenuItem(cx, action.Icon, label, onSelect)
 }
 
 func (a *App) renderMessageMenuEntry(cx *core.Scope, entry messageMenuEntry) core.Node {
@@ -512,7 +512,7 @@ func (a *App) renderMessageMenuEntry(cx *core.Scope, entry messageMenuEntry) cor
 			core.Show{
 				When: func() bool { return actionVisible(primary) && actionVisible(secondary) },
 				Then: func(rowCx *core.Scope) core.Node {
-					return adwContextMenuSplitRow(
+					return kit.MenuSplitRow(
 						rowCx,
 						primary.Icon,
 						func() string { return primary.Label(rowCx) },
@@ -572,7 +572,7 @@ func (a *App) renderMessageMenuEntry(cx *core.Scope, entry messageMenuEntry) cor
 			core.Show{
 				When: func() bool { return visibleCount() >= 2 },
 				Then: func(subCx *core.Scope) core.Node {
-					return adwContextMenuSubmenuFunc(
+					return kit.Submenu(
 						subCx,
 						entry.Key,
 						entry.Icon,
@@ -608,7 +608,7 @@ func (a *App) renderMessageMenuSections(cx *core.Scope, sections []messageMenuSe
 					}
 					return false
 				},
-				Then: func(*core.Scope) core.Node { return adwContextMenuSeparator(cx) },
+				Then: func(*core.Scope) core.Node { return kit.MenuSeparator(cx) },
 			})
 		}
 		for _, entry := range sections[idx].Entries {
@@ -648,7 +648,7 @@ func (a *App) adwAttachmentPaneContextMenu(
 	trigger core.Node,
 	target messageMenuTarget,
 ) core.Node {
-	return adwContextMenu(cx,
+	return kit.ContextMenu(cx,
 		style,
 		onOpenChange,
 		trigger,
@@ -817,12 +817,12 @@ func (a *App) adwReactionPillContextMenu(
 							),
 						},
 					},
-					adwContextMenuSeparator(cx),
+					kit.MenuSeparator(cx),
 				}
 			},
 		},
 		// Toggle own reaction
-		adwAnchoredMenuItemFunc(cx,
+		kit.AnchoredMenuItem(cx,
 			open,
 			lucide.FaceSlightlySmiling,
 			func() string {
@@ -842,7 +842,7 @@ func (a *App) adwReactionPillContextMenu(
 				return isMXCReactionKey(r.Key) && !getDetails().InPersonal
 			},
 			Then: func(*core.Scope) core.Node {
-				return adwAnchoredMenuItemFunc(cx, open, lucide.Plus, func() string { return locales.ReactionSavePersonalPack(cx) }, func() {
+				return kit.AnchoredMenuItem(cx, open, lucide.Plus, func() string { return locales.ReactionSavePersonalPack(cx) }, func() {
 					r := reactionAt()
 					if !isMXCReactionKey(r.Key) {
 						return
@@ -865,7 +865,7 @@ func (a *App) adwReactionPillContextMenu(
 				return isMXCReactionKey(r.Key) && d.SourcePack != nil && d.SourcePack.RoomID != "" && !d.Subscribed
 			},
 			Then: func(*core.Scope) core.Node {
-				return adwAnchoredMenuItemFunc(cx, open, lucide.Layers, func() string { return locales.ReactionAddPack(cx) }, func() {
+				return kit.AnchoredMenuItem(cx, open, lucide.Layers, func() string { return locales.ReactionAddPack(cx) }, func() {
 					d := getDetails()
 					if d.SourcePack == nil || d.SourcePack.RoomID == "" || a.matrix == nil {
 						return
@@ -893,13 +893,13 @@ func (a *App) adwReactionPillContextMenu(
 				return isMXCReactionKey(r.Key) && d.SourcePack != nil && d.SourcePack.RoomID != ""
 			},
 			Then: func(*core.Scope) core.Node {
-				return adwAnchoredMenuItemFunc(cx, open, lucide.ArrowUpRight, func() string { return locales.ReactionOpenPackRoom(cx) }, func() {
+				return kit.AnchoredMenuItem(cx, open, lucide.ArrowUpRight, func() string { return locales.ReactionOpenPackRoom(cx) }, func() {
 					a.openPackRoom(cx, getDetails().SourcePack)
 				})
 			},
 		},
-		adwContextMenuSeparator(cx),
-		adwAnchoredMenuItemFunc(cx,
+		kit.MenuSeparator(cx),
+		kit.AnchoredMenuItem(cx,
 			open,
 			lucide.Copy,
 			func() string {
@@ -983,7 +983,7 @@ func (a *App) adwReactionPillContextMenu(
 					},
 					OnPressOutside: func(core.Point) { open.Set(false) },
 					OnCancel:       func() { open.Set(false) },
-					StyleFunc:      func() core.Style { return adwMenuPopupStyle(cx) },
+					StyleFunc:      func() core.Style { return kit.MenuPopupStyle(cx) },
 					Children:       items,
 				}
 				if !core.Untracked(popCx, func() bool { return kit.TouchInput(popCx) }) {

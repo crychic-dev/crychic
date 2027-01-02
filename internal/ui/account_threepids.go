@@ -304,7 +304,7 @@ func (a *App) threePIDGroups(cx *core.Scope) core.Node {
 			a.threePIDGroup(cx, mxmodel.ThreePIDPhone),
 			core.Show{
 				When: func() bool { return a.accountVia().clientServer() && a.threePID.err.Get() != "" },
-				Then: func(cx *core.Scope) core.Node { return inlineError(cx, a.threePID.err) },
+				Then: func(cx *core.Scope) core.Node { return kit.InlineError(cx, a.threePID.err) },
 			},
 		},
 	}
@@ -337,7 +337,7 @@ func (a *App) threePIDGroup(cx *core.Scope, medium mxmodel.ThreePIDMedium) core.
 					rows = append(rows, a.threePIDRow(cx, p, canChange))
 				}
 				if canChange {
-					rows = append(rows, withTestID(kit.ActionRow(cx, func() string { return addLabel(cx) }, nil,
+					rows = append(rows, kit.WithTestID(kit.ActionRow(cx, func() string { return addLabel(cx) }, nil,
 						kit.ChevronIcon(cx), func() { a.openAddThreePIDDialog(medium) }), testID))
 				}
 				return kit.PreferencesGroup(cx, func() string { return title(cx) }, nil, rows...)
@@ -353,7 +353,7 @@ func (a *App) threePIDRow(cx *core.Scope, p mxmodel.ThreePID, canRemove bool) co
 		if p.Medium == mxmodel.ThreePIDPhone {
 			label = locales.AccountRemovePhone
 		}
-		remove = withTestID(kit.IconButton(cx, lucide.Trash, func() string { return label(cx) }, nil, func() {
+		remove = kit.WithTestID(kit.IconButton(cx, lucide.Trash, func() string { return label(cx) }, nil, func() {
 			a.openRemoveThreePIDDialog(p)
 		}), "account-remove-"+p.Address)
 	}
@@ -400,7 +400,7 @@ func (a *App) threePIDRow(cx *core.Scope, p mxmodel.ThreePID, canRemove bool) co
 				},
 			},
 		},
-		adwSwitch(
+		kit.Switch(
 			cx,
 			func() string { return locales.AccountDiscoverySwitch(cx, threePIDDisplay(p)) },
 			checked,

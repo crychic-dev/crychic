@@ -35,7 +35,7 @@ func (a *App) messageSenderAvatar(cx *core.Scope, headFn func() chatHeadSnapshot
 				core.Show{
 					When: func() bool { return headFn().ProfileBadge },
 					Then: func(badgeCx *core.Scope) core.Node {
-						return withTestID(core.View{
+						return kit.WithTestID(core.View{
 							Style: core.Style{
 								Width:      core.Pt(kit.Pt(badgeCx, messageAvatarSize)),
 								Height:     core.Pt(kit.Pt(badgeCx, messageAvatarSize)),

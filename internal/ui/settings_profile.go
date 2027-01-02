@@ -22,7 +22,7 @@ import (
 )
 
 func (s *settingsState) profilePage(cx *core.Scope) core.Node {
-	presenceOptions := []adwToggleOption{
+	presenceOptions := []kit.ToggleOption{
 		s.presenceModeOption(func() string { return locales.SettingsPresenceAutomatic(cx) }, config.PresenceAutomatic),
 		s.presenceModeOption(func() string { return locales.DetailsPresenceOnline(cx) }, config.PresenceOnline),
 		s.presenceModeOption(func() string { return locales.SettingsPresenceAway(cx) }, config.PresenceAway),
@@ -118,18 +118,18 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 						snap := s.accountSnapshot()
 						var items []core.Node
 						if caps.CanSetAvatar {
-							items = append(items, adwContextMenuItemFunc(cx, lucide.Upload, func() string { return locales.SettingsChangeAvatar(cx) }, s.pickAvatar))
+							items = append(items, kit.MenuItem(cx, lucide.Upload, func() string { return locales.SettingsChangeAvatar(cx) }, s.pickAvatar))
 							if snap.AvatarMXC != "" {
-								items = append(items, adwContextMenuDestructiveItemFunc(cx, lucide.Trash, func() string { return locales.SettingsRemoveAvatar(cx) }, s.clearAvatar))
+								items = append(items, kit.MenuDestructiveItem(cx, lucide.Trash, func() string { return locales.SettingsRemoveAvatar(cx) }, s.clearAvatar))
 							}
 						}
 						if caps.CanSetAvatar && caps.CanSetBanner {
-							items = append(items, adwContextMenuSeparator(cx))
+							items = append(items, kit.MenuSeparator(cx))
 						}
 						if caps.CanSetBanner {
-							items = append(items, adwContextMenuItemFunc(cx, lucide.Upload, func() string { return locales.SettingsChangeBanner(cx) }, s.pickBanner))
+							items = append(items, kit.MenuItem(cx, lucide.Upload, func() string { return locales.SettingsChangeBanner(cx) }, s.pickBanner))
 							if snap.BannerMXC != "" {
-								items = append(items, adwContextMenuDestructiveItemFunc(cx, lucide.Trash, func() string { return locales.SettingsRemoveBanner(cx) }, s.clearBanner))
+								items = append(items, kit.MenuDestructiveItem(cx, lucide.Trash, func() string { return locales.SettingsRemoveBanner(cx) }, s.clearBanner))
 							}
 						}
 						trigger := core.View{
@@ -149,7 +149,7 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 								},
 							},
 						}
-						return adwDropdownMenu(cx,
+						return kit.DropdownMenu(cx,
 							core.Style{FlexShrink: core.NoShrink},
 							core.AlignEnd,
 							func() string { return locales.SidebarEditProfile(cx) },
@@ -185,7 +185,7 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 												JustifyContent: core.JustifyCenter,
 											},
 											Children: []core.Node{
-												adwTextInputMenu(cx, textInputMenuOptions{
+												kit.TextInputMenu(cx, kit.TextInputMenuOptions{
 													Ref: nameInputRef,
 												}, core.Input{
 													Ref:             nameInputRef,
@@ -476,7 +476,7 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 									Gap:        kit.Pt(cx, 8),
 								},
 								Children: []core.Node{
-									adwTextInputMenu(cx, textInputMenuOptions{
+									kit.TextInputMenu(cx, kit.TextInputMenuOptions{
 										Ref: inputRef,
 										Style: core.Style{
 											FlexGrow:   1,
@@ -590,7 +590,7 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 				})
 			}),
 			kit.PreferencesGroup(cx, func() string { return locales.SettingsGroupPresence(cx) }, nil,
-				adwEntryRowWithSuffixFunc(
+				kit.EntryRowWithSuffix(
 					cx,
 					func() string { return locales.SettingsStatusMessage(cx) },
 					func() string { return locales.SettingsStatusPlaceholder(cx) },
@@ -621,7 +621,7 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 				),
 				core.View{
 					Children: []core.Node{
-						s.app.lockable(cx, "presence.mode", func() string { return locales.SettingsPresenceMode(cx) }, activeToggleLabel(presenceOptions), adwTitledToggleRow(cx, func() string { return locales.SettingsPresenceMode(cx) }, presenceOptions)),
+						s.app.lockable(cx, "presence.mode", func() string { return locales.SettingsPresenceMode(cx) }, activeToggleLabel(presenceOptions), kit.TitledToggleRow(cx, func() string { return locales.SettingsPresenceMode(cx) }, presenceOptions)),
 						core.Show{
 							When: func() bool { return s.app.presenceMode.Get() == config.PresenceAutomatic },
 							Then: func(cx *core.Scope) core.Node {
@@ -633,7 +633,7 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 								}
 								items := make([]core.Node, 0, len(config.AutoAwayChoices))
 								for _, minutes := range config.AutoAwayChoices {
-									items = append(items, adwContextMenuRadioItemFunc(cx,
+									items = append(items, kit.MenuRadioItem(cx,
 										nil,
 										func() string { return choiceLabel(minutes) },
 										func() bool { return s.app.autoAwayMinutes.Get() == minutes },
@@ -679,7 +679,7 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 									},
 									s.app.lockable(cx, "presence.auto_away_minutes", func() string { return locales.SettingsAutoAway(cx) },
 										func() string { return choiceLabel(s.app.autoAwayMinutes.Get()) },
-										adwDropdownMenu(cx,
+										kit.DropdownMenu(cx,
 											core.Style{Width: core.Pct(100)},
 											core.AlignEnd,
 											func() string { return locales.SettingsAutoAway(cx) },

@@ -14,6 +14,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 func (a *App) detachedChat() bool {
@@ -113,12 +114,12 @@ func (a *App) roomWindowMenuItem(cx *core.Scope, room func() id.RoomID) core.Nod
 		return nil
 	}
 	if !a.detachedChat() {
-		return adwContextMenuItemFunc(cx, lucide.ExternalLink, func() string { return locales.RoomOpenWindow(cx) }, func() { a.openChatWindow(room()) })
+		return kit.MenuItem(cx, lucide.ExternalLink, func() string { return locales.RoomOpenWindow(cx) }, func() { a.openChatWindow(room()) })
 	}
 	if !desktop.CanSetWindowLevel(cx) {
 		return nil
 	}
-	return adwContextMenuCheckedItemFunc(cx, core.RoleMenuItemCheckbox, lucide.Pin, func() string { return locales.RoomKeepOnTop(cx) }, a.floating.Get, func() {
+	return kit.MenuCheckedItem(cx, core.RoleMenuItemCheckbox, lucide.Pin, func() string { return locales.RoomKeepOnTop(cx) }, a.floating.Get, func() {
 		on := !a.floating.GetUntracked()
 		level := desktop.WindowLevelNormal
 		if on {

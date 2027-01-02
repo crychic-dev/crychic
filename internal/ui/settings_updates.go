@@ -59,14 +59,14 @@ func updateManagerGuide(cx *core.Scope, manager string) string {
 func (s *settingsState) updatesGroup(cx *core.Scope) core.Node {
 	// Mobile copies update through their store or installer, so main
 	// configures no updater there.
-	if isMobilePlatform(cx) {
+	if kit.IsMobilePlatform(cx) {
 		return nil
 	}
 	group := func(rows ...core.Node) core.Node {
 		return kit.PreferencesGroup(cx, func() string { return locales.SettingsUpdates(cx) }, nil, rows...)
 	}
 	if crychic.Channel == "" {
-		return group(withTestID(kit.ActionRow(cx,
+		return group(kit.WithTestID(kit.ActionRow(cx,
 			func() string { return locales.SettingsUpdateDevelopment(cx) },
 			func() string { return locales.SettingsUpdateDevelopmentDesc(cx) },
 			nil, nil,
@@ -82,7 +82,7 @@ func (s *settingsState) updatesGroup(cx *core.Scope) core.Node {
 					return m == updater.ManagedStore || m == updater.ManagedChannel
 				},
 				Then: func(cx *core.Scope) core.Node {
-					return group(withTestID(kit.ActionRow(cx,
+					return group(kit.WithTestID(kit.ActionRow(cx,
 						func() string {
 							if manager := updater.Status(cx).Capability.Store; manager != "" {
 								return locales.SettingsUpdateManagedBy(cx, manager)
@@ -94,7 +94,7 @@ func (s *settingsState) updatesGroup(cx *core.Scope) core.Node {
 					), "settings-update-managed"))
 				},
 				Else: func(cx *core.Scope) core.Node {
-					return group(withTestID(kit.ActionRow(cx,
+					return group(kit.WithTestID(kit.ActionRow(cx,
 						func() string { return locales.SettingsUpdateUnavailable(cx) },
 						func() string { return locales.SettingsUpdateUnavailableDesc(cx) },
 						kit.ExternalLinkIcon(cx),
@@ -112,7 +112,7 @@ func (s *settingsState) updateChannelGroup(cx *core.Scope) core.Node {
 	items := make([]core.Node, 0, len(updateChannels))
 	for _, channel := range updateChannels {
 		ch := channel
-		items = append(items, adwContextMenuRadioItemFunc(cx,
+		items = append(items, kit.MenuRadioItem(cx,
 			nil,
 			func() string { return updateChannelLabel(cx, ch) },
 			func() bool { return updater.Status(cx).Channel == ch },
@@ -120,21 +120,21 @@ func (s *settingsState) updateChannelGroup(cx *core.Scope) core.Node {
 		))
 	}
 	return kit.PreferencesGroup(cx, func() string { return locales.SettingsUpdates(cx) }, nil,
-		adwComboRowFunc(cx,
+		kit.ComboRow(cx,
 			func() string { return locales.SettingsUpdateChannel(cx) },
 			func() string { return updateChannelLabel(cx, updater.Status(cx).Channel) },
 			nil,
 			"settings-update-channel",
 			items...,
 		),
-		s.app.lockableSwitch(cx, "updates.check", adwSwitchRowFunc(cx,
+		s.app.lockableSwitch(cx, "updates.check", kit.SwitchRow(cx,
 			func() string { return locales.SettingsUpdateAutomatic(cx) },
 			nil,
 			a.update.autoCheck.Get,
 			nil,
 			a.setUpdateAutoCheck,
 		), func() string { return locales.SettingsUpdateAutomatic(cx) }),
-		withTestID(kit.ActionRow(cx,
+		kit.WithTestID(kit.ActionRow(cx,
 			func() string {
 				switch a.update.phase.Get() {
 				case updater.PhaseDownloading:

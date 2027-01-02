@@ -8,7 +8,6 @@ import (
 
 	"maunium.net/go/mautrix/id"
 
-	"github.com/nsgo-dev/nsgo/base"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/nsgotest"
@@ -84,28 +83,6 @@ func TestEntityPillsAlignLeadingAvatarFlushWithPillRadius(t *testing.T) {
 	checkPill("space-pill", entityPillSpaceRadius)
 }
 
-func TestAdwStandaloneColors(t *testing.T) {
-	t.Parallel()
-	nsgotest.Start(t, func(cx *core.Scope) core.Node {
-		roles := kit.Roles(cx)
-		button := kit.IconButton(cx, lucide.Copy, nil, nil, nil)
-		row := adwContextMenuSplitRow(cx, lucide.Copy, nil, false, nil, lucide.Plus, nil, false, nil).(core.View)
-		secondary := row.Children[2].(base.MenuItem).Children[0].(core.Icon)
-		sw := adwSwitch(cx, nil, nil, nil, nil).(base.Switch)
-		check := func(name string, color, want core.Color) {
-			t.Helper()
-			if got := cx.ResolveColor(color); got != want {
-				t.Errorf("%s = %#x, want %#x", name, got, want)
-			}
-		}
-		check("idle button icon", button.Style.Color, roles.TextSecondary)
-		check("secondary action icon", secondary.Style.Color, roles.TextSecondary)
-		check("popup shadow", adwMenuPopupStyle(cx).Shadows[0].Color, roles.Shadow)
-		check("switch thumb shadow", sw.ThumbStyleFunc().Shadows[0].Color, roles.Shadow)
-		return core.Group{button, row, sw}
-	})
-}
-
 func TestAdwToolbarKeyboardFocus(t *testing.T) {
 	t.Parallel()
 	for _, os := range []core.OS{core.OSLinux, core.OSWindows} {
@@ -114,11 +91,11 @@ func TestAdwToolbarKeyboardFocus(t *testing.T) {
 				copyButton := kit.IconButton(cx, lucide.Copy, func() string { return "Copy" }, nil, func() {})
 				return core.Group{
 					copyButton,
-					adwDropdownMenu(cx, core.Style{}, core.AlignEnd, func() string { return "Options" }, "options",
+					kit.DropdownMenu(cx, core.Style{}, core.AlignEnd, func() string { return "Options" }, "options",
 						kit.IconButton(cx, lucide.Settings, nil, nil, nil),
-						adwContextMenuItemFunc(cx, nil, func() string { return "Open" }, func() {}),
+						kit.MenuItem(cx, nil, func() string { return "Open" }, func() {}),
 					),
-					adwCloseButton(cx, func() {}),
+					kit.CloseButton(cx, func() {}),
 				}
 			}, desktopEnv(os))
 			check := func(selector string, visible bool) {
@@ -141,48 +118,6 @@ func TestAdwToolbarKeyboardFocus(t *testing.T) {
 			app.Press("label:Copy")
 			check("label:Copy", false)
 		})
-	}
-}
-
-func TestAdwCloseButtonNeutral(t *testing.T) {
-	t.Parallel()
-	var roles theme.Roles
-	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-		roles = kit.Roles(cx)
-		return adwCloseButton(cx, func() {})
-	}, nsgotest.Environment(core.Environment{OS: core.OSLinux, Locale: "en-US"}))
-	const closeButton = "label:Close"
-	check := func(want core.Color) {
-		t.Helper()
-		app.Advance(kit.MotionMicro)
-		if got := app.Find(closeButton).Style.Background; got != want {
-			t.Fatalf("close background = %#x, want %#x", got, want)
-		}
-	}
-	check(roles.Fill)
-	app.Hover(closeButton)
-	check(roles.Hover.Over(roles.Fill))
-	app.PressDown(closeButton)
-	check(roles.Active.Over(roles.Fill))
-	app.PressUp(closeButton)
-}
-
-func TestAdwColorsFollowInstalledTheme(t *testing.T) {
-	t.Parallel()
-	cx := core.NewRoot(core.RootOptions{})
-	defer cx.Dispose()
-	roles := kit.Roles(cx)
-	cx.SetTheme(theme.Theme(roles, roles))
-	button := kit.IconButton(cx, lucide.Copy, nil, nil, nil)
-	popup := adwMenuPopupStyle(cx)
-
-	roles.TextSecondary, roles.Shadow = core.RGB(0x123456), core.Transparent
-	cx.SetTheme(theme.Theme(roles, roles))
-	if got := cx.ResolveColor(button.Style.Color); got != roles.TextSecondary {
-		t.Errorf("icon after theme change = %#x, want %#x", got, roles.TextSecondary)
-	}
-	if got := cx.ResolveColor(popup.Shadows[0].Color); got != roles.Shadow {
-		t.Errorf("shadow after theme change = %#x, want %#x", got, roles.Shadow)
 	}
 }
 
@@ -212,41 +147,6 @@ func TestThreadFilterToggleGroupFitsDefaultSidebar(t *testing.T) {
 	}
 }
 
-func TestAdwButtonsFaceFillsBounds(t *testing.T) {
-	t.Parallel()
-	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-		return core.View{
-			Style: core.Style{Direction: core.Column, AlignItems: core.AlignStart, Gap: 12},
-			Children: []core.Node{
-				core.View{
-					Style: core.Style{Direction: core.Row, Gap: 8},
-					Children: []core.Node{
-						withTestID(adwCompactButton(cx, func() string { return "Mention" }, adwButtonRegular, func() {}), "compact-a"),
-						withTestID(adwCompactButton(cx, func() string { return "Direct Message" }, adwButtonSuggested, func() {}), "compact-b"),
-					},
-				},
-				withTestID(adwPillButton(cx, func() string { return "Accept" }, adwButtonSuggested, func() {}), "pill"),
-			},
-		}
-	}, nsgotest.Size(480, 200))
-
-	for _, id := range []string{"id:compact-a", "id:compact-b", "id:pill"} {
-		btn := app.Find(id)
-		if len(btn.Children) != 1 {
-			t.Fatalf("%s children = %d, want 1 face", id, len(btn.Children))
-		}
-		face := btn.Children[0]
-		if face.Frame.Origin.X != 0 || face.Frame.Origin.Y != 0 || face.Frame.Size != btn.Frame.Size {
-			t.Fatalf("%s face = %+v, want origin (0,0) and size %+v", id, face.Frame, btn.Frame.Size)
-		}
-	}
-	aBtn := app.Find("id:compact-a")
-	bBtn := app.Find("id:compact-b")
-	if gap := bBtn.Frame.Origin.X - (aBtn.Frame.Origin.X + aBtn.Frame.Size.Width); gap != 8 {
-		t.Fatalf("gap between compact buttons = %v, want 8", gap)
-	}
-}
-
 func TestPasswordRevealKeepsTheField(t *testing.T) {
 	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), state.NewStore())
@@ -254,7 +154,7 @@ func TestPasswordRevealKeepsTheField(t *testing.T) {
 		a.env.Roles = func() theme.Roles { return theme.Roles{} }
 		a.modalState = newModalState(cx)
 		return core.View{TestID: "row", Children: []core.Node{
-			adwEntryRowFunc(cx, func() string { return "Password" }, nil, core.NewSignal(cx, ""), true, func() {}),
+			kit.EntryRow(cx, func() string { return "Password" }, nil, core.NewSignal(cx, ""), true, func() {}),
 		}}
 	}, nsgotest.Size(400, 120))
 	app.Type("role:textbox", "secret")

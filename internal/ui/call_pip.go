@@ -15,7 +15,7 @@ import (
 	"crychic/internal/ui/kit"
 )
 
-func (a *App) usesInAppPiP() bool { return a.isSinglePane() || isMobilePlatform(a.cx) }
+func (a *App) usesInAppPiP() bool { return a.isSinglePane() || kit.IsMobilePlatform(a.cx) }
 
 type callPiPCorner struct{ left, bottom bool }
 

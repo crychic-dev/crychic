@@ -168,7 +168,7 @@ func (s *settingsState) fontsSection(cx *core.Scope) core.Node {
 		})
 	}
 	row := func(testID, target string, title func(*core.Scope) string) core.Node {
-		return a.lockable(cx, fontSettingKeys[target], func() string { return title(cx) }, func() string { return s.fontTargetSummary(cx, target) }, withTestID(
+		return a.lockable(cx, fontSettingKeys[target], func() string { return title(cx) }, func() string { return s.fontTargetSummary(cx, target) }, kit.WithTestID(
 			kit.ActionRow(
 				cx,
 				func() string { return title(cx) },
@@ -342,8 +342,8 @@ func (s *settingsState) fontPickerPage(cx *core.Scope) core.Node {
 			core.View{
 				Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(kit.Pt(cx, 160))},
 				Children: []core.Node{
-					withTestID(
-						adwSearchField(
+					kit.WithTestID(
+						kit.SearchField(
 							cx,
 							st.query,
 							func() string { return locales.SettingsFontSearch(cx) },
@@ -360,16 +360,16 @@ func (s *settingsState) fontPickerPage(cx *core.Scope) core.Node {
 			core.Show{
 				When: func() bool { return s.activeFontTarget() == subpageFontMonospace },
 				Then: func(cx *core.Scope) core.Node {
-					return withTestID(
-						adwInlineToggleGroup(
+					return kit.WithTestID(
+						kit.InlineToggleGroup(
 							cx,
 							func() string { return locales.SettingsFontMonospace(cx) },
-							adwToggleOption{
+							kit.ToggleOption{
 								LabelFunc: func() string { return locales.SettingsFontFilterMonospace(cx) },
 								Active:    func() bool { return !st.monoAll.Get() },
 								OnPress:   func() { st.monoAll.Set(false) },
 							},
-							adwToggleOption{
+							kit.ToggleOption{
 								LabelFunc: func() string { return locales.SettingsFontFilterAll(cx) },
 								Active:    st.monoAll.Get,
 								OnPress:   func() { st.monoAll.Set(true) },
@@ -544,7 +544,7 @@ func (s *settingsState) fontPickerPage(cx *core.Scope) core.Node {
 							return core.View{
 								Style: core.Style{FlexGrow: 1, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 								Children: []core.Node{
-									adwStatusPageFunc(cx, lucide.Search, func() string { return locales.SettingsFontNoMatches(cx) }, nil),
+									kit.StatusPage(cx, lucide.Search, func() string { return locales.SettingsFontNoMatches(cx) }, nil),
 								},
 							}
 						},

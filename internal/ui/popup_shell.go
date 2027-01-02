@@ -311,7 +311,7 @@ func (p *popupShell) immersiveStage(body core.Node) core.Node {
 					Top:      core.Pt(kit.Pt(cx, headerBackInset)),
 					Right:    core.Pt(kit.Pt(cx, headerBackInset)),
 				},
-				Children: []core.Node{adwCloseButton(cx, p.close)},
+				Children: []core.Node{kit.CloseButton(cx, p.close)},
 			}
 		},
 	})
@@ -325,7 +325,7 @@ func (p *popupShell) immersiveStage(body core.Node) core.Node {
 						Top:      core.Pt(kit.Pt(cx, headerBackInset)),
 						Left:     core.Pt(kit.Pt(cx, headerBackInset)),
 					},
-					Children: []core.Node{adwFloatingBackButton(cx, p.back)},
+					Children: []core.Node{kit.FloatingBackButton(cx, p.back)},
 				}
 			},
 		})
@@ -349,7 +349,7 @@ func (p *popupShell) headerBar() core.Node {
 	headerRight = append(headerRight, spec.HeaderExtra...)
 	headerRight = append(headerRight, core.Show{
 		When: func() bool { return !p.mobile() },
-		Then: func(cx *core.Scope) core.Node { return adwCloseButton(cx, p.close) },
+		Then: func(cx *core.Scope) core.Node { return kit.CloseButton(cx, p.close) },
 	})
 
 	title := paneTitle(p.cx, spec.TitleFunc)
@@ -554,7 +554,7 @@ func (p *popupShell) popupDesktopShell(dialog *base.Dialog) {
 		Opacity:   core.Alpha(0),
 		Transform: core.Transform{Scale: 0.96, TranslateY: kit.Pt(p.cx, 6)},
 	}
-	if isMobilePlatform(p.cx) {
+	if kit.IsMobilePlatform(p.cx) {
 		// Continue down past the predictive preview's 24pt, 0.95-scale pose.
 		dialog.EndingStyle.Transform = core.Transform{Scale: 0.90, TranslateY: kit.Pt(p.cx, 48)}
 	}

@@ -12,6 +12,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 func TestComposerInputContextMenu(t *testing.T) {
@@ -84,7 +85,7 @@ func startPlainInputMenu(t *testing.T, env core.Environment, testID string) *nsg
 		val := core.NewSignal(cx, "hello")
 		ref := new(core.Ref)
 		return core.View{Children: []core.Node{
-			adwTextInputMenu(cx, textInputMenuOptions{
+			kit.TextInputMenu(cx, kit.TextInputMenuOptions{
 				Ref: ref, Style: core.Style{Width: core.Pt(240)},
 			}, core.Input{
 				Ref:      ref,

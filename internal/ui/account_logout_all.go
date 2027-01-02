@@ -35,7 +35,7 @@ func (a *App) logoutAllGroup(cx *core.Scope) core.Node {
 		When: func() bool { return a.accountVia().clientServer() },
 		Then: func(cx *core.Scope) core.Node {
 			return kit.PreferencesGroup(cx, nil, nil,
-				withTestID(kit.ActionRow(cx,
+				kit.WithTestID(kit.ActionRow(cx,
 					func() string { return locales.AccountLogoutAll(cx) },
 					func() string { return locales.AccountLogoutAllDesc(cx) },
 					kit.ChevronIcon(cx), a.openLogoutAllDialog), "account-logout-all"))
@@ -80,7 +80,7 @@ func (a *App) openLogoutAllDialog() {
 				},
 			},
 			ConfirmLabel:  func() string { return locales.AccountLogoutAllConfirm(cx) },
-			ConfirmStyle:  adwButtonDestructive,
+			ConfirmStyle:  kit.ButtonDestructive,
 			ConfirmTestID: "account-logout-all-confirm",
 			Prepare: func() (func(context.Context) error, func()) {
 				svc := a.matrix

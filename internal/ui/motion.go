@@ -5,8 +5,6 @@ package ui
 
 import (
 	"math"
-	"strconv"
-	"sync/atomic"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -18,17 +16,6 @@ import (
 // of that distance in the first few frames, especially for edge taps.
 var spoilerCurve = core.Curve{X1: 0.28, Y1: 0.05, X2: 0.3, Y2: 1}
 
-type motionDirection int8
-
-const (
-	// motionFromAbove starts slightly above its resting position (menus and
-	// popovers opening downward from a trigger).
-	motionFromAbove motionDirection = -1
-	// motionFromBelow starts slightly below its resting position (popovers
-	// opening upward from a bottom trigger).
-	motionFromBelow motionDirection = 1
-)
-
 func motionSwipeSpring() core.SpringConfig {
 	const stiffness = 340
 	return core.SpringConfig{Stiffness: stiffness, Damping: 2 * kit.MotionDampingRatio * math.Sqrt(stiffness), Mass: 1}
@@ -37,26 +24,6 @@ func motionSwipeSpring() core.SpringConfig {
 // zeta ≈ 0.975 avoids overshoot on image zoom.
 func motionZoomSpring() core.SpringConfig {
 	return core.SpringConfig{Stiffness: 380, Damping: 38, Mass: 1}
-}
-
-var motionMatchSeq atomic.Uint64
-
-// nextMotionMatchID scopes per-instance MatchIDs so sibling controls do not collide.
-func nextMotionMatchID(prefix string) string {
-	return prefix + "-" + strconv.FormatUint(motionMatchSeq.Add(1), 10)
-}
-
-func motionLayoutSpring(response time.Duration) core.LayoutTransition {
-	return core.LayoutTransition{
-		Curve:        core.LayoutSpring,
-		Response:     response,
-		DampingRatio: kit.MotionDampingRatio,
-	}
-}
-
-func motionIndicatorLayoutAnim() core.LayoutAnimation {
-	tr := motionLayoutSpring(160 * time.Millisecond)
-	return core.LayoutAnimation{Update: &tr}
 }
 
 func motionPaneLayoutAnim() core.LayoutAnimation {
@@ -74,7 +41,7 @@ func motionSurfaceLayoutAnim() core.LayoutAnimation {
 		Property: core.LayoutOpacity,
 		Duration: kit.MotionQuick,
 	}
-	update := motionLayoutSpring(180 * time.Millisecond)
+	update := kit.MotionLayoutSpring(180 * time.Millisecond)
 	del := core.LayoutTransition{
 		Curve:    core.LayoutEaseOut,
 		Property: core.LayoutOpacity,
@@ -130,34 +97,6 @@ func retainedPresence(when func() bool, hold time.Duration, content func(*core.S
 			retainOnExit(cx, hold)
 			return content(cx)
 		},
-	}
-}
-
-func menuEnterStyle(cx *core.Scope, dir motionDirection) core.Style {
-	return core.Style{
-		Opacity:   core.Alpha(0),
-		Transform: core.Transform{Scale: 0.94, TranslateY: kit.Pt(cx, core.Points(4*dir))},
-	}
-}
-
-func menuExitStyle() core.Style {
-	return core.Style{
-		Opacity:   core.Alpha(0),
-		Transform: core.Transform{Scale: 0.97},
-	}
-}
-
-func popoverEnterStyle(cx *core.Scope, dir motionDirection) core.Style {
-	return core.Style{
-		Opacity:   core.Alpha(0),
-		Transform: core.Transform{Scale: 0.96, TranslateY: kit.Pt(cx, core.Points(6*dir))},
-	}
-}
-
-func popoverExitStyle() core.Style {
-	return core.Style{
-		Opacity:   core.Alpha(0),
-		Transform: core.Transform{Scale: 0.97},
 	}
 }
 

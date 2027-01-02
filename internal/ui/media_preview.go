@@ -138,10 +138,10 @@ func (a *App) mediaPreviewSettingRows(cx *core.Scope, account func() state.Accou
 		{locales.SettingsMediaPreviewPrivate, state.MediaPreviewPrivate},
 		{locales.SettingsMediaPreviewOff, state.MediaPreviewOff},
 	}
-	opts := make([]adwToggleOption, 0, len(choices))
+	opts := make([]kit.ToggleOption, 0, len(choices))
 	for _, c := range choices {
 		ch := c
-		opts = append(opts, adwToggleOption{
+		opts = append(opts, kit.ToggleOption{
 			LabelFunc: func() string { return ch.label(cx) },
 			Active:    func() bool { return previews() == ch.value },
 			OnPress: func() {
@@ -157,8 +157,8 @@ func (a *App) mediaPreviewSettingRows(cx *core.Scope, account func() state.Accou
 		})
 	}
 	return []core.Node{
-		adwTitledToggleRow(cx, func() string { return locales.SettingsMediaPreviews(cx) }, opts),
-		adwSwitchRowFunc(
+		kit.TitledToggleRow(cx, func() string { return locales.SettingsMediaPreviews(cx) }, opts),
+		kit.SwitchRow(
 			cx,
 			func() string { return locales.SettingsInviteAvatars(cx) },
 			func() string { return locales.SettingsInviteAvatarsDesc(cx) },
@@ -201,10 +201,10 @@ func (a *App) roomMediaPreviewRow(cx *core.Scope, roomID id.RoomID) core.Node {
 		{locales.RoomMediaPreviewShow, state.MediaPreviewOn},
 		{locales.RoomMediaPreviewHide, state.MediaPreviewOff},
 	}
-	opts := make([]adwToggleOption, 0, len(choices))
+	opts := make([]kit.ToggleOption, 0, len(choices))
 	for _, c := range choices {
 		ch := c
-		opts = append(opts, adwToggleOption{
+		opts = append(opts, kit.ToggleOption{
 			LabelFunc: func() string { return ch.label(cx) },
 			Active:    func() bool { return current() == ch.value },
 			OnPress: func() {
@@ -228,5 +228,5 @@ func (a *App) roomMediaPreviewRow(cx *core.Scope, roomID id.RoomID) core.Node {
 			},
 		})
 	}
-	return adwInlineToggleRow(cx, func() string { return locales.SettingsMediaPreviews(cx) }, opts)
+	return kit.InlineToggleRow(cx, func() string { return locales.SettingsMediaPreviews(cx) }, opts)
 }

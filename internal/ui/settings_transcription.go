@@ -224,7 +224,7 @@ func transcriptionLanguageChoices(cat *transcription.Catalog) (downloaded, other
 
 func (a *App) transcriptionLanguageMenuItems(cx *core.Scope) []core.Node {
 	item := func(code string) core.Node {
-		return adwContextMenuRadioItemFunc(cx,
+		return kit.MenuRadioItem(cx,
 			nil,
 			func() string { return transcriptionLanguageLabel(code) },
 			func() bool { return a.transcriptionPrefs.Get().Language == code },
@@ -236,7 +236,7 @@ func (a *App) transcriptionLanguageMenuItems(cx *core.Scope) []core.Node {
 		if len(codes) == 0 {
 			return
 		}
-		list = append(list, adwContextMenuHeading(cx, func() string { return heading(cx) }))
+		list = append(list, kit.MenuHeading(cx, func() string { return heading(cx) }))
 		for _, code := range codes {
 			list = append(list, item(code))
 		}
@@ -245,13 +245,13 @@ func (a *App) transcriptionLanguageMenuItems(cx *core.Scope) []core.Node {
 	section(locales.TranscriptionLanguagesDownloaded, downloaded)
 	section(locales.TranscriptionLanguagesNotDownloaded, other)
 	return []core.Node{
-		adwContextMenuRadioItemFunc(cx,
+		kit.MenuRadioItem(cx,
 			nil,
 			func() string { return locales.TranscriptionLanguageAuto(cx) },
 			func() bool { return a.transcriptionPrefs.Get().Language == "" },
 			func() { a.saveTranscriptionPrefs(func(p *config.TranscriptionPrefs) { p.Language = "" }) },
 		),
-		adwContextMenuSeparator(cx),
+		kit.MenuSeparator(cx),
 		core.Scroll{
 			Style:    core.Style{MaxHeight: core.Pt(kit.Pt(cx, 280))},
 			Children: list,
@@ -280,8 +280,8 @@ func (s *settingsState) transcriptionPage(cx *core.Scope) core.Node {
 			kit.PreferencesGroup(cx, nil, nil,
 				core.View{
 					Children: []core.Node{
-						withTestID(
-							a.lockableSwitch(cx, "transcription.enabled", adwSwitchRowFunc(cx,
+						kit.WithTestID(
+							a.lockableSwitch(cx, "transcription.enabled", kit.SwitchRow(cx,
 								func() string { return locales.TranscriptionEnable(cx) },
 								func() string { return locales.TranscriptionEnableDescription(cx) },
 								func() bool { return a.transcriptionPrefs.Get().Enabled },
@@ -311,8 +311,8 @@ func (s *settingsState) transcriptionPage(cx *core.Scope) core.Node {
 										}),
 									),
 									hairline(a),
-									withTestID(
-										a.lockableSwitch(optCx, "transcription.attach_on_send", adwSwitchRowFunc(optCx,
+									kit.WithTestID(
+										a.lockableSwitch(optCx, "transcription.attach_on_send", kit.SwitchRow(optCx,
 											func() string { return locales.TranscriptionAttachOnSend(optCx) },
 											func() string { return locales.TranscriptionAttachOnSendDescription(optCx) },
 											func() bool { return a.transcriptionPrefs.Get().AttachOnSend },
@@ -322,7 +322,7 @@ func (s *settingsState) transcriptionPage(cx *core.Scope) core.Node {
 										"transcription-attach-on-send-row",
 									),
 									hairline(a),
-									withTestID(
+									kit.WithTestID(
 										kit.ActionRow(optCx,
 											func() string { return locales.TranscriptionModels(optCx) },
 											func() string {
@@ -433,7 +433,7 @@ func (s *settingsState) transcriptionModelSourceGroup(cx *core.Scope) core.Node 
 	return kit.PreferencesGroup(cx, nil, nil,
 		core.View{
 			Children: []core.Node{
-				withTestID(
+				kit.WithTestID(
 					kit.ActionRow(
 						cx,
 						func() string { return locales.TranscriptionModelInfo(cx) },
@@ -456,7 +456,7 @@ func (s *settingsState) transcriptionModelSourceGroup(cx *core.Scope) core.Node 
 					Then: func(detailCx *core.Scope) core.Node {
 						return core.Group{
 							hairline(a),
-							withTestID(
+							kit.WithTestID(
 								kit.ActionRow(
 									detailCx,
 									func() string { return locales.SettingsModelProject(detailCx) },
@@ -467,7 +467,7 @@ func (s *settingsState) transcriptionModelSourceGroup(cx *core.Scope) core.Node 
 								"transcription-model-source-project",
 							),
 							hairline(a),
-							withTestID(
+							kit.WithTestID(
 								kit.ActionRow(
 									detailCx,
 									func() string { return locales.SettingsModelLicense(detailCx) },
@@ -478,12 +478,12 @@ func (s *settingsState) transcriptionModelSourceGroup(cx *core.Scope) core.Node 
 								"transcription-model-source-license",
 							),
 							hairline(a),
-							withTestID(
+							kit.WithTestID(
 								kit.MonoActionRow(
 									detailCx,
 									func() string { return locales.SettingsModelServer(detailCx) },
 									func() string { return modelHost },
-									withTestID(
+									kit.WithTestID(
 										kit.CopyButton(detailCx, func() string { return locales.SettingsModelCopyServer(detailCx) }, func() {
 											detailCx.SetClipboard(modelHost)
 											a.showToast(locales.SettingsModelCopiedServer(detailCx))
@@ -520,7 +520,7 @@ func (s *settingsState) transcriptionCacheGroup(cx *core.Scope) core.Node {
 	retentionItems := make([]core.Node, 0, len(retentionChoices))
 	for _, choice := range retentionChoices {
 		c := choice
-		retentionItems = append(retentionItems, adwContextMenuRadioItemFunc(cx,
+		retentionItems = append(retentionItems, kit.MenuRadioItem(cx,
 			nil,
 			func() string { return c.label(cx) },
 			func() bool {
@@ -537,7 +537,7 @@ func (s *settingsState) transcriptionCacheGroup(cx *core.Scope) core.Node {
 	}
 
 	return kit.PreferencesGroup(cx, func() string { return locales.TranscriptionCacheGroup(cx) }, nil,
-		a.lockableSwitch(cx, "transcription.cache", adwSwitchRowFunc(cx,
+		a.lockableSwitch(cx, "transcription.cache", kit.SwitchRow(cx,
 			func() string { return locales.TranscriptionCache(cx) },
 			func() string { return locales.TranscriptionCacheDescription(cx) },
 			func() bool { return a.transcriptionPrefs.Get().CacheEnabled },
@@ -565,8 +565,8 @@ func (s *settingsState) transcriptionCacheGroup(cx *core.Scope) core.Node {
 		kit.ActionRow(cx,
 			func() string { return locales.TranscriptionCacheClear(cx) },
 			nil,
-			withTestID(
-				adwCompactButton(cx, func() string { return locales.CommonClear(cx) }, adwButtonDestructive, func() {
+			kit.WithTestID(
+				kit.CompactButton(cx, func() string { return locales.CommonClear(cx) }, kit.ButtonDestructive, func() {
 					a.clearTranscriptionCache()
 					a.showToast(locales.TranscriptionCacheCleared(cx))
 				}),

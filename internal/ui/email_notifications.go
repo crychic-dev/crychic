@@ -90,14 +90,14 @@ func (a *App) emailNotifyGroup(cx *core.Scope) core.Node {
 			return core.Dynamic(func(cx *core.Scope) core.Node {
 				var rows []core.Node
 				for _, address := range emails() {
-					rows = append(rows, adwSwitchRowFunc(cx,
+					rows = append(rows, kit.SwitchRow(cx,
 						func() string { return address },
 						nil,
 						func() bool { return slices.Contains(*enabled.Get(), address) },
 						func() bool { return busy.Get() != "" },
 						func(on bool) { set(address, on) }))
 				}
-				return withTestID(kit.PreferencesGroup(cx,
+				return kit.WithTestID(kit.PreferencesGroup(cx,
 					func() string { return locales.SettingsNotifGroupEmail(cx) },
 					func() string { return locales.SettingsNotifGroupEmailDesc(cx) },
 					rows...), "settings-email-notifications")

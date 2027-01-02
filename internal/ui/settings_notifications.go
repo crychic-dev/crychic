@@ -24,10 +24,10 @@ func (s *settingsState) notificationsPage(cx *core.Scope) core.Node {
 		s.app.setNotificationPrefs(next)
 	}
 	notificationSwitch := func(title func() string, checked func() bool, isDisabled func() bool, onChange func(bool)) core.Node {
-		return adwSwitch(cx, title, checked, isDisabled, onChange)
+		return kit.Switch(cx, title, checked, isDisabled, onChange)
 	}
 	switchRow := func(key string, title func() string, subtitle func() string, checked func() bool, isDisabled func() bool, onChange func(bool)) core.Node {
-		return s.app.lockableSwitch(cx, key, adwSwitchRowFunc(cx, title, subtitle, checked, isDisabled, onChange), title)
+		return s.app.lockableSwitch(cx, key, kit.SwitchRow(cx, title, subtitle, checked, isDisabled, onChange), title)
 	}
 	openSystemSettings := func() {
 		cx.OpenPermissionSettings(core.PermissionNotifications, func(opened bool) {
@@ -58,7 +58,7 @@ func (s *settingsState) notificationsPage(cx *core.Scope) core.Node {
 							core.Show{
 								When: func() bool { return permission.Get() == core.NotificationsDenied },
 								Then: func(cx *core.Scope) core.Node {
-									return adwCompactButton(cx, func() string { return locales.SettingsNotifOpenSettings(cx) }, adwButtonRegular, openSystemSettings)
+									return kit.CompactButton(cx, func() string { return locales.SettingsNotifOpenSettings(cx) }, kit.ButtonRegular, openSystemSettings)
 								},
 							},
 							notificationSwitch(showNotifTitle, enabled, blocked, func(on bool) {

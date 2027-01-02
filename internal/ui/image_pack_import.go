@@ -153,7 +153,7 @@ func (a *App) openImagePackImportDialog(initial *imagePackImportRequest) {
 							return core.View{
 								Style: core.Style{FlexGrow: 1, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Padding: core.All(kit.Pt(cx, 16))},
 								Children: []core.Node{
-									inlineError(cx, problem),
+									kit.InlineError(cx, problem),
 								},
 							}
 						}),
@@ -161,8 +161,8 @@ func (a *App) openImagePackImportDialog(initial *imagePackImportRequest) {
 				},
 			},
 			Footer: []core.Node{
-				adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, dismiss),
-				adwCompactButtonDisabled(cx, title, adwButtonSuggested, func() bool { return busy.Get() || staged.Get() == nil }, confirm),
+				kit.CompactButton(cx, func() string { return locales.CommonCancel(cx) }, kit.ButtonRegular, dismiss),
+				kit.CompactButtonDisabled(cx, title, kit.ButtonSuggested, func() bool { return busy.Get() || staged.Get() == nil }, confirm),
 			},
 		}
 	})

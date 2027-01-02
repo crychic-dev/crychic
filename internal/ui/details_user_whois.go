@@ -60,7 +60,7 @@ func (a *App) adminSessionsGroup(cx *core.Scope, userID id.UserID) core.Node {
 			if len(rows) == 0 {
 				rows = append(rows, kit.ActionRow(cx, func() string { return locales.DetailsAdminSessionsEmpty(cx) }, nil, nil, nil))
 			}
-			return withTestID(kit.PreferencesGroup(cx, func() string { return locales.DetailsAdminSessions(cx) }, nil, rows...), "user-details-admin-sessions")
+			return kit.WithTestID(kit.PreferencesGroup(cx, func() string { return locales.DetailsAdminSessions(cx) }, nil, rows...), "user-details-admin-sessions")
 		},
 	}
 }

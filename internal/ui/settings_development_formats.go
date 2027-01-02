@@ -77,7 +77,7 @@ func probeMediaFormats() mediaFormatReport {
 
 // mediaFormatsRow opens the media formats page.
 func (s *settingsState) mediaFormatsRow(cx *core.Scope) core.Node {
-	return withTestID(kit.ActionRow(
+	return kit.WithTestID(kit.ActionRow(
 		cx,
 		func() string { return locales.SettingsDevMediaFormats(cx) },
 		nil,
@@ -177,5 +177,5 @@ func (s *settingsState) mediaFormatRow(cx *core.Scope, f mediaFormat, report *co
 		},
 		nil,
 	)
-	return withTestID(row, "settings-format-"+f.id)
+	return kit.WithTestID(row, "settings-format-"+f.id)
 }

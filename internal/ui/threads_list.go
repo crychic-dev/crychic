@@ -155,18 +155,18 @@ func (a *App) threadsPaneBody(cx *core.Scope) core.Node {
 					core.View{
 						Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0)},
 						Children: []core.Node{
-							adwToggleGroup(cx,
-								adwToggleOption{
+							kit.ToggleGroup(cx,
+								kit.ToggleOption{
 									LabelFunc: func() string { return locales.ThreadsFilterAll(cx) },
 									Active:    func() bool { return !participated.Get() && !unreadOnly.Get() },
 									OnPress:   func() { participated.Set(false); unreadOnly.Set(false) },
 								},
-								adwToggleOption{
+								kit.ToggleOption{
 									LabelFunc: func() string { return locales.ThreadsFilterUnread(cx) },
 									Active:    unreadOnly.Get,
 									OnPress:   func() { participated.Set(false); unreadOnly.Set(true) },
 								},
-								adwToggleOption{
+								kit.ToggleOption{
 									LabelFunc: func() string { return locales.ThreadsFilterMine(cx) },
 									Active:    participated.Get,
 									OnPress:   func() { participated.Set(true); unreadOnly.Set(false) },
@@ -216,7 +216,7 @@ func (a *App) threadsPaneBody(cx *core.Scope) core.Node {
 										Style: core.Style{AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8), Padding: kit.EdgesXY(kit.Pt(cx, 16), kit.Pt(cx, 24))},
 										Children: []core.Node{
 											statusText(func() string { return locales.ThreadsLoadFailed(cx) }),
-											adwPillButton(cx, func() string { return locales.ThreadsRetry(cx) }, adwButtonRegular, func() {
+											kit.PillButton(cx, func() string { return locales.ThreadsRetry(cx) }, kit.ButtonRegular, func() {
 												load(a.selectedRoom.GetUntracked(), participated.GetUntracked(), nextBatch)
 											}),
 										},

@@ -15,10 +15,11 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/mediacodec"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 func (a *App) mobilePlatform() bool {
-	return isMobilePlatform(a.chatRootScope())
+	return kit.IsMobilePlatform(a.chatRootScope())
 }
 
 // savedToastName names a saved file in a toast. Platforms whose save
@@ -64,7 +65,7 @@ func photoSaveMIME(mimeHint, name string) (string, bool) {
 // stages the picked bytes in a temporary file for upload; desktop keeps
 // the file picker.
 func pickImageFiles(cx *core.Scope, title, button string, done func([]core.File, error)) {
-	if !isMobilePlatform(cx) {
+	if !kit.IsMobilePlatform(cx) {
 		cx.PickFiles(core.PickFilesOptions{Multiple: false, Title: title, Button: button}, done)
 		return
 	}

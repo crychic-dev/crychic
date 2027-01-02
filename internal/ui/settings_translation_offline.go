@@ -325,7 +325,7 @@ func (s *settingsState) translationOfflineServiceInfoDetails(detailCx *core.Scop
 
 	return core.Group{
 		hairline(a),
-		withTestID(
+		kit.WithTestID(
 			kit.ActionRow(
 				detailCx,
 				func() string { return locales.SettingsModelProject(detailCx) },
@@ -336,7 +336,7 @@ func (s *settingsState) translationOfflineServiceInfoDetails(detailCx *core.Scop
 			"offline-model-source-project",
 		),
 		hairline(a),
-		withTestID(
+		kit.WithTestID(
 			kit.ActionRow(
 				detailCx,
 				func() string { return locales.SettingsModelLicense(detailCx) },
@@ -347,12 +347,12 @@ func (s *settingsState) translationOfflineServiceInfoDetails(detailCx *core.Scop
 			"offline-model-source-license",
 		),
 		hairline(a),
-		withTestID(
+		kit.WithTestID(
 			kit.MonoActionRow(
 				detailCx,
 				func() string { return locales.SettingsModelServer(detailCx) },
 				func() string { return modelHost },
-				withTestID(
+				kit.WithTestID(
 					kit.CopyButton(detailCx, func() string { return locales.SettingsModelCopyServer(detailCx) }, func() { copyHost(detailCx, modelHost) }),
 					"offline-model-source-copy-model-server",
 				),
@@ -361,12 +361,12 @@ func (s *settingsState) translationOfflineServiceInfoDetails(detailCx *core.Scop
 			"offline-model-source-model-server",
 		),
 		hairline(a),
-		withTestID(
+		kit.WithTestID(
 			kit.MonoActionRow(
 				detailCx,
 				func() string { return locales.TranslationOfflineCatalogServer(detailCx) },
 				func() string { return catalogHost },
-				withTestID(
+				kit.WithTestID(
 					kit.CopyButton(detailCx, func() string { return locales.SettingsModelCopyServer(detailCx) }, func() { copyHost(detailCx, catalogHost) }),
 					"offline-model-source-copy-catalog-server",
 				),

@@ -28,7 +28,7 @@ import (
 
 func (a *App) roomSplitMenuItem(cx *core.Scope, room func() id.RoomID) core.Node {
 	return core.Show{When: a.canSplitChat, Then: func(cx *core.Scope) core.Node {
-		return adwContextMenuItemFunc(cx, lucide.Columns2, func() string { return locales.RoomOpenSplit(cx) }, func() { a.openSplitChat(room()) })
+		return kit.MenuItem(cx, lucide.Columns2, func() string { return locales.RoomOpenSplit(cx) }, func() { a.openSplitChat(room()) })
 	}}
 }
 
@@ -284,7 +284,7 @@ func (a *App) currentRoomNotifyChoice(roomID id.RoomID) roomNotifyChoice {
 // adwRoomNotifySubmenu renders the room notification levels inside a cascading
 // submenu whose trigger icon reflects the room's current notification level.
 func (a *App) adwRoomNotifySubmenu(cx *core.Scope, roomID func() id.RoomID) core.Node {
-	return adwContextMenuSubmenuFunc(
+	return kit.Submenu(
 		cx,
 		"room-notify",
 		func() *core.SVG { return a.currentRoomNotifyChoice(roomID()).icon() },
@@ -298,7 +298,7 @@ func (a *App) adwRoomNotifyMenuItems(cx *core.Scope, roomID func() id.RoomID) co
 	items := make([]core.Node, 0, len(roomNotifyChoices))
 	for _, c := range roomNotifyChoices {
 		choice := c
-		items = append(items, adwContextMenuRadioItemFunc(cx,
+		items = append(items, kit.MenuRadioItem(cx,
 			choice.icon,
 			func() string { return choice.menu(cx) },
 			func() bool { return a.roomNotifyLevel(roomID()) == choice.level },
@@ -320,27 +320,27 @@ var roomNotifyOverrideChoices = []struct {
 // adwRoomNotifyRows renders a room's notification settings as segmented
 // toggles: the level every device shares, then this device's narrowing.
 func (a *App) adwRoomNotifyRows(cx *core.Scope, roomID id.RoomID) []core.Node {
-	shared := make([]adwToggleOption, 0, len(roomNotifyChoices))
+	shared := make([]kit.ToggleOption, 0, len(roomNotifyChoices))
 	for _, c := range roomNotifyChoices {
 		choice := c
-		shared = append(shared, adwToggleOption{
+		shared = append(shared, kit.ToggleOption{
 			LabelFunc: func() string { return choice.short(cx) },
 			Active:    func() bool { return a.roomNotifyLevel(roomID) == choice.level },
 			OnPress:   func() { a.setRoomNotifyLevel(cx, roomID, choice) },
 		})
 	}
-	local := make([]adwToggleOption, 0, len(roomNotifyOverrideChoices))
+	local := make([]kit.ToggleOption, 0, len(roomNotifyOverrideChoices))
 	for _, c := range roomNotifyOverrideChoices {
 		choice := c
-		local = append(local, adwToggleOption{
+		local = append(local, kit.ToggleOption{
 			LabelFunc: func() string { return choice.label(cx) },
 			Active:    func() bool { return a.roomNotifyOverride(roomID) == choice.override },
 			OnPress:   func() { a.setRoomNotifyOverride(roomID, choice.override) },
 		})
 	}
 	return []core.Node{
-		adwInlineToggleRow(cx, func() string { return locales.RoomNotifyAllDevices(cx) }, shared),
-		adwInlineToggleRow(cx, func() string { return locales.RoomNotifyThisDevice(cx) }, local),
+		kit.InlineToggleRow(cx, func() string { return locales.RoomNotifyAllDevices(cx) }, shared),
+		kit.InlineToggleRow(cx, func() string { return locales.RoomNotifyThisDevice(cx) }, local),
 	}
 }
 
@@ -349,7 +349,7 @@ func (a *App) adwUserContextMenu(cx *core.Scope, style core.Style, userID func()
 }
 
 func (a *App) adwUserContextMenuWithOpen(cx *core.Scope, style core.Style, onOpenChange func(bool, base.Reason), userID func() id.UserID, roomID func() id.RoomID, trigger core.Node) core.Node {
-	return a.isolateContextMenuTouchHold(cx, style, adwContextMenu(cx, core.Style{MaxWidth: core.Pct(100)}, onOpenChange, trigger, core.Dynamic(func(menuCx *core.Scope) core.Node {
+	return a.isolateContextMenuTouchHold(cx, style, kit.ContextMenu(cx, core.Style{MaxWidth: core.Pct(100)}, onOpenChange, trigger, core.Dynamic(func(menuCx *core.Scope) core.Node {
 		uid := userID()
 		if uid == "" {
 			return core.Group{}
@@ -389,18 +389,18 @@ func (a *App) adwUserModerationMenuItems(
 	var items []core.Node
 	for _, section := range resolveMessageMenuSections(actions.sections()) {
 		if len(items) > 0 {
-			items = append(items, adwContextMenuSeparator(cx))
+			items = append(items, kit.MenuSeparator(cx))
 		}
 		for _, entry := range section.Entries {
 			items = append(items, a.renderMessageMenuAction(cx, entry.Action))
 		}
 	}
 	if len(items) == 1 {
-		return core.Group{adwContextMenuSeparator(cx), items[0]}
+		return core.Group{kit.MenuSeparator(cx), items[0]}
 	}
 	return core.Group{
-		adwContextMenuSeparator(cx),
-		adwContextMenuSubmenuFunc(cx, "user-manage", lucide.Shield, func() string { return locales.UserManageMenu(cx) }, items...),
+		kit.MenuSeparator(cx),
+		kit.Submenu(cx, "user-manage", lucide.Shield, func() string { return locales.UserManageMenu(cx) }, items...),
 	}
 }
 
@@ -1021,7 +1021,7 @@ func (a *App) adwRoomPill(cx *core.Scope, opts adwRoomPillOptions) core.Node {
 	return a.isolateContextMenuTouchHold(
 		cx,
 		core.Style{MaxWidth: core.Pt(kit.Pt(cx, entityPillMaxWidth)), FlexShrink: core.NoShrink},
-		adwContextMenu(cx,
+		kit.ContextMenu(cx,
 			core.Style{MaxWidth: core.Pct(100)},
 			nil,
 			pill,
@@ -1284,7 +1284,7 @@ func (a *App) linkMenuItems(url func() string) []core.Node {
 		core.Show{
 			When: func() bool { return isSafeExternalURL(url()) },
 			Then: func(menuCx *core.Scope) core.Node {
-				return adwContextMenuItemFunc(menuCx, lucide.ExternalLink, func() string { return formatLinkMenuOpenLabel(locales.For(menuCx), url()) }, func() {
+				return kit.MenuItem(menuCx, lucide.ExternalLink, func() string { return formatLinkMenuOpenLabel(locales.For(menuCx), url()) }, func() {
 					menuCx.OpenURL(url(), nil)
 				})
 			},
@@ -1292,7 +1292,7 @@ func (a *App) linkMenuItems(url func() string) []core.Node {
 		core.Show{
 			When: func() bool { return url() != "" },
 			Then: func(menuCx *core.Scope) core.Node {
-				return adwContextMenuItemFunc(menuCx, lucide.Copy, func() string { return locales.MsgCopyLink(menuCx) }, func() {
+				return kit.MenuItem(menuCx, lucide.Copy, func() string { return locales.MsgCopyLink(menuCx) }, func() {
 					menuCx.SetClipboard(url())
 					a.showToast(locales.MsgCopiedLink(menuCx))
 				})
@@ -1307,7 +1307,7 @@ func (a *App) linkMenuItems(url func() string) []core.Node {
 func (a *App) adwLinkContextMenu(cx *core.Scope, trigger core.Node, hoveredLink *core.Signal[string]) core.Node {
 	open := core.NewSignal(cx, false)
 	menuLink := core.NewSignal(cx, "")
-	menu := adwContextMenu(cx, core.Style{}, func(o bool, _ base.Reason) {
+	menu := kit.ContextMenu(cx, core.Style{}, func(o bool, _ base.Reason) {
 		if o {
 			link := hoveredLink.Get()
 			if link == "" {

@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
+
+	"crychic/internal/ui/kit"
 )
 
 const (
@@ -17,7 +19,7 @@ const (
 )
 
 func dockedSheetSpring() core.LayoutAnimation {
-	tr := motionLayoutSpring(320 * time.Millisecond)
+	tr := kit.MotionLayoutSpring(320 * time.Millisecond)
 	return core.LayoutAnimation{Update: &tr}
 }
 

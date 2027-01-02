@@ -34,7 +34,7 @@ func (a *App) openImagePackActionDialog(initial imagePackAction) {
 				}, false),
 			},
 			ConfirmLabel: title,
-			ConfirmStyle: adwButtonDestructive,
+			ConfirmStyle: kit.ButtonDestructive,
 			Prepare: func() (func(context.Context) error, func()) {
 				item, service := ctl.Target(), a.matrix
 				if service == nil {

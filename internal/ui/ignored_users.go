@@ -72,7 +72,7 @@ func (a *App) openIgnoreUserConfirm(uid id.UserID) {
 				},
 			},
 			ConfirmLabel: func() string { return locales.UserIgnore(cx) },
-			ConfirmStyle: adwButtonDestructive,
+			ConfirmStyle: kit.ButtonDestructive,
 			Prepare: func() (func(context.Context) error, func()) {
 				u, do := ctl.Target(), a.ignoreUserFunc()
 				if u == "" || do == nil {
@@ -159,7 +159,7 @@ func (a *App) ignoredUsersGroup(cx *core.Scope) core.Node {
 			return slices.Clone(st.Account.IgnoredUsers)
 		})
 		title := func() string { return locales.SettingsPrivacyGroupIgnored(cx) }
-		ignoredOptions := []adwToggleOption{
+		ignoredOptions := []kit.ToggleOption{
 			{
 				LabelFunc: func() string { return locales.SettingsPrivacyIgnoredMessagesHide(cx) },
 				Active:    func() bool { return a.chatIgnoredMessagesMode() == config.IgnoredMessagesHide },
@@ -182,7 +182,7 @@ func (a *App) ignoredUsersGroup(cx *core.Scope) core.Node {
 				},
 			},
 		}
-		rows := []core.Node{a.lockable(cx, "privacy.ignored_messages", func() string { return locales.SettingsPrivacyIgnoredMessages(cx) }, activeToggleLabel(ignoredOptions), adwTitledToggleRow(cx, func() string { return locales.SettingsPrivacyIgnoredMessages(cx) }, ignoredOptions))}
+		rows := []core.Node{a.lockable(cx, "privacy.ignored_messages", func() string { return locales.SettingsPrivacyIgnoredMessages(cx) }, activeToggleLabel(ignoredOptions), kit.TitledToggleRow(cx, func() string { return locales.SettingsPrivacyIgnoredMessages(cx) }, ignoredOptions))}
 		if len(users) == 0 {
 			rows = append(rows, kit.ActionRow(cx, func() string { return locales.SettingsPrivacyNoIgnored(cx) }, nil, nil, nil))
 		}
@@ -241,7 +241,7 @@ func (a *App) ignoredUserRow(cx *core.Scope, uid id.UserID) core.Node {
 						},
 					},
 				},
-				adwCompactButton(cx, func() string { return locales.UserUnignore(cx) }, adwButtonRegular, func() {
+				kit.CompactButton(cx, func() string { return locales.UserUnignore(cx) }, kit.ButtonRegular, func() {
 					a.unignoreUser(cx, uid)
 				}),
 			},

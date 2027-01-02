@@ -151,18 +151,18 @@ func (a *App) openSaveCustomEmojiDialog(initial *saveEmojiTarget) {
 				core.Show{
 					When: func() bool { return ctl.Target().SelectableUsage },
 					Then: func(cx *core.Scope) core.Node {
-						return adwToggleGroup(cx,
-							adwToggleOption{
+						return kit.ToggleGroup(cx,
+							kit.ToggleOption{
 								LabelFunc: func() string { return locales.ModalSaveUsageSticker(cx) },
 								Active:    func() bool { return usageMode.Get() == personalUsageSticker },
 								OnPress:   func() { usageMode.Set(personalUsageSticker) },
 							},
-							adwToggleOption{
+							kit.ToggleOption{
 								LabelFunc: func() string { return locales.ModalSaveUsageEmoji(cx) },
 								Active:    func() bool { return usageMode.Get() == personalUsageEmoji },
 								OnPress:   func() { usageMode.Set(personalUsageEmoji) },
 							},
-							adwToggleOption{
+							kit.ToggleOption{
 								LabelFunc: func() string { return locales.ModalSaveUsageBoth(cx) },
 								Active:    func() bool { return usageMode.Get() == personalUsageBoth },
 								OnPress:   func() { usageMode.Set(personalUsageBoth) },
@@ -171,8 +171,8 @@ func (a *App) openSaveCustomEmojiDialog(initial *saveEmojiTarget) {
 					},
 				},
 				kit.BoxedList(cx,
-					adwEntryRowFunc(cx, func() string { return locales.ModalShortcodeLabel(cx) }, nil, shortcode, false, ctl.Submit),
-					adwEntryRowFunc(cx, func() string { return locales.ModalDescriptionLabel(cx) }, nil, description, false, ctl.Submit),
+					kit.EntryRow(cx, func() string { return locales.ModalShortcodeLabel(cx) }, nil, shortcode, false, ctl.Submit),
+					kit.EntryRow(cx, func() string { return locales.ModalDescriptionLabel(cx) }, nil, description, false, ctl.Submit),
 				),
 				core.View{
 					Style: core.Style{MinHeight: core.Pt(kit.Pt(cx, 18))},
@@ -187,7 +187,7 @@ func (a *App) openSaveCustomEmojiDialog(initial *saveEmojiTarget) {
 				},
 			},
 			ConfirmLabel: func() string { return locales.ModalSave(cx) },
-			ConfirmStyle: adwButtonSuggested,
+			ConfirmStyle: kit.ButtonSuggested,
 			Prepare: func() (func(context.Context) error, func()) {
 				t := ctl.Target()
 				if t.MXC == "" && t.LocalPath == "" {

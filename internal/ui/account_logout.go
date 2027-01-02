@@ -160,7 +160,7 @@ func (a *App) openLogoutDialog() {
 			OwnError:      true,
 			CancelTestID:  "logout-cancel",
 			ConfirmLabel:  func() string { return locales.CommonLogOut(cx) },
-			ConfirmStyle:  adwButtonDestructive,
+			ConfirmStyle:  kit.ButtonDestructive,
 			ConfirmTestID: "logout-confirm",
 			ConfirmBusy:   a.loggingOut.Get,
 			Body: []core.Node{

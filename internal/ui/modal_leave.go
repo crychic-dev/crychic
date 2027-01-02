@@ -104,7 +104,7 @@ func (a *App) openLeaveRoom(initial id.RoomID) {
 						}
 					},
 					Else: func(cx *core.Scope) core.Node {
-						return kit.BoxedList(cx, adwSwitchRowFunc(
+						return kit.BoxedList(cx, kit.SwitchRow(
 							cx,
 							func() string {
 								if isSpace() {
@@ -126,7 +126,7 @@ func (a *App) openLeaveRoom(initial id.RoomID) {
 				}
 				return locales.RoomLeave(cx)
 			},
-			ConfirmStyle: adwButtonDestructive,
+			ConfirmStyle: kit.ButtonDestructive,
 			Prepare: func() (func(context.Context) error, func()) {
 				rid, name := ctl.Target(), roomName()
 				forced := autoForget()
@@ -195,7 +195,7 @@ func (a *App) openForgetRoom(initial id.RoomID) {
 				}
 				return locales.RoomForget(cx)
 			},
-			ConfirmStyle: adwButtonDestructive,
+			ConfirmStyle: kit.ButtonDestructive,
 			Prepare: func() (func(context.Context) error, func()) {
 				rid, name := ctl.Target(), roomName()
 				var run func(context.Context, id.RoomID) error

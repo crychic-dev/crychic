@@ -47,7 +47,7 @@ func (a *App) openDeviceSignOutDialog(deviceIDs []id.DeviceID) {
 				}
 				return locales.DeviceSignOut(cx)
 			},
-			ConfirmStyle:  adwButtonDestructive,
+			ConfirmStyle:  kit.ButtonDestructive,
 			ConfirmTestID: "device-sign-out-confirm",
 			Prepare: func() (func(context.Context) error, func()) {
 				ids := ctl.Target()

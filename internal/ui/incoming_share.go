@@ -175,7 +175,7 @@ func (a *App) applyIncomingShare(cx *core.Scope, to id.RoomID, req *incomingShar
 	if len(req.Files) > 0 {
 		a.enqueueUploads(composerTarget{Room: to}, req.Files)
 	}
-	if !isMobilePlatform(cx) && a.composerFocus != nil {
+	if !kit.IsMobilePlatform(cx) && a.composerFocus != nil {
 		a.composerFocus.Update(func(n uint64) uint64 { return n + 1 })
 	}
 }

@@ -220,7 +220,7 @@ func (a *App) openDownload(_ *core.Scope, it downloadItem) {
 		openable := safeToOpen(it.Path)
 		a.postToRoot(func(cx *core.Scope) {
 			if !openable {
-				if isMobilePlatform(cx) {
+				if kit.IsMobilePlatform(cx) {
 					a.shareDownload(cx, it)
 				} else {
 					a.revealSavedFile(cx, it.Path)
@@ -239,7 +239,7 @@ func (a *App) openDownload(_ *core.Scope, it downloadItem) {
 }
 
 func (a *App) revealSavedFile(cx *core.Scope, path string) {
-	if isMobilePlatform(cx) {
+	if kit.IsMobilePlatform(cx) {
 		a.shareFile(cx, path, filepath.Base(path), "")
 		return
 	}
@@ -284,7 +284,7 @@ func (a *App) shareDownload(cx *core.Scope, it downloadItem) {
 // activateSavedDownload opens or shares a finished download on mobile, and
 // reveals it in the file manager on desktop.
 func (a *App) activateSavedDownload(cx *core.Scope, it downloadItem) {
-	if isMobilePlatform(cx) {
+	if kit.IsMobilePlatform(cx) {
 		if it.Openable {
 			a.openDownload(cx, it)
 		} else {
@@ -296,7 +296,7 @@ func (a *App) activateSavedDownload(cx *core.Scope, it downloadItem) {
 }
 
 func (a *App) savedDownloadIcon(cx *core.Scope, it downloadItem) *core.SVG {
-	if isMobilePlatform(cx) {
+	if kit.IsMobilePlatform(cx) {
 		if it.Openable {
 			return lucide.ExternalLink()
 		}
@@ -306,7 +306,7 @@ func (a *App) savedDownloadIcon(cx *core.Scope, it downloadItem) *core.SVG {
 }
 
 func (a *App) savedDownloadLabel(cx *core.Scope, it downloadItem) string {
-	if isMobilePlatform(cx) {
+	if kit.IsMobilePlatform(cx) {
 		if it.Openable {
 			return locales.AttachOpenInAppLower(cx)
 		}
@@ -316,7 +316,7 @@ func (a *App) savedDownloadLabel(cx *core.Scope, it downloadItem) string {
 }
 
 func (a *App) savedDownloadMenuLabel(cx *core.Scope, it downloadItem) string {
-	if isMobilePlatform(cx) {
+	if kit.IsMobilePlatform(cx) {
 		if it.Openable {
 			return locales.AttachOpenInApp(cx)
 		}
@@ -360,7 +360,7 @@ func (a *App) saveAttachmentAs(cx *core.Scope, m *state.Message) {
 		return
 	}
 	name := mxmedia.SanitizeFilename(attachmentTitle(locales.For(cx), m))
-	if isMobilePlatform(cx) {
+	if kit.IsMobilePlatform(cx) {
 		a.downloadAttachmentForSave(cx, m, func(cx *core.Scope, dl downloadItem) {
 			a.saveDownload(cx, dl, name, false)
 		})
@@ -521,7 +521,7 @@ func (a *App) attachmentMenuActions(msgAt func() *state.Message) (download, save
 func (a *App) attachmentMenuItems(cx *core.Scope, msgAt func() *state.Message) core.Node {
 	download, saveAs, open, share := a.attachmentMenuActions(msgAt)
 	item := func(cx *core.Scope, action messageMenuAction) core.Node {
-		return adwContextMenuItemFunc(cx, action.Icon, func() string { return action.Label(cx) }, func() { action.OnSelect(cx) })
+		return kit.MenuItem(cx, action.Icon, func() string { return action.Label(cx) }, func() { action.OnSelect(cx) })
 	}
 	return core.Show{
 		When: func() bool { _, ok := a.savedAttachment(msgAt()); return ok },
@@ -799,7 +799,7 @@ func (a *App) deleteDownloadedFile(_ *core.Scope, it downloadItem) {
 			a.downloads.Delete(key)
 		}
 	}
-	if isMobilePlatform(cx) {
+	if kit.IsMobilePlatform(cx) {
 		go func() {
 			err := os.Remove(path)
 			cx.Post(func() {
@@ -828,7 +828,7 @@ func (a *App) deleteDownloadedFile(_ *core.Scope, it downloadItem) {
 }
 
 func (a *App) deleteDownloadLabel(cx *core.Scope) string {
-	if isMobilePlatform(cx) {
+	if kit.IsMobilePlatform(cx) {
 		return locales.DlDeleteFile(cx)
 	}
 	return locales.DlMoveToTrash(cx)
@@ -853,7 +853,7 @@ func (a *App) downloadsDialog(cx *core.Scope, onClosed func()) core.Node {
 			core.Show{
 				When: hasFinished,
 				Then: func(cx *core.Scope) core.Node {
-					return adwCompactButton(cx, func() string { return locales.CommonClear(cx) }, adwButtonRegular, func() {
+					return kit.CompactButton(cx, func() string { return locales.CommonClear(cx) }, kit.ButtonRegular, func() {
 						a.clearFinishedDownloads()
 					})
 				},
@@ -891,7 +891,7 @@ func (a *App) downloadsListBody(cx *core.Scope) core.Node {
 			return core.View{
 				Style: core.Style{FlexGrow: 1, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 				Children: []core.Node{
-					adwStatusPageFunc(cx, lucide.ArrowDownUp, func() string { return locales.DlNoTransfersTitle(cx) }, func() string { return locales.DlNoTransfersDesc(cx) }),
+					kit.StatusPage(cx, lucide.ArrowDownUp, func() string { return locales.DlNoTransfersTitle(cx) }, func() string { return locales.DlNoTransfersDesc(cx) }),
 				},
 			}
 		},
@@ -1112,7 +1112,7 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 									},
 								},
 								core.Show{
-									When: func() bool { return isMobilePlatform(cx) },
+									When: func() bool { return kit.IsMobilePlatform(cx) },
 									Then: func(cx *core.Scope) core.Node {
 										return kit.IconButton(cx, lucide.Share2, func() string { return locales.DlShare(cx) }, nil, func() {
 											a.shareDownload(cx, item())
@@ -1132,7 +1132,7 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 		},
 	}
 
-	return adwContextMenu(cx,
+	return kit.ContextMenu(cx,
 		core.Style{},
 		nil,
 		row,
@@ -1146,7 +1146,7 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 					core.Show{
 						When: func() bool { return a.canPauseDownload(item()) },
 						Then: func(cx *core.Scope) core.Node {
-							return adwContextMenuItemFunc(cx, lucide.Pause, func() string { return locales.DlPause(cx) }, func() {
+							return kit.MenuItem(cx, lucide.Pause, func() string { return locales.DlPause(cx) }, func() {
 								a.pauseDownload(item().key())
 							})
 						},
@@ -1154,7 +1154,7 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 					core.Show{
 						When: func() bool { return item().Status == downloadPaused },
 						Then: func(cx *core.Scope) core.Node {
-							return adwContextMenuItemFunc(cx, lucide.Play, func() string { return locales.DlResume(cx) }, func() {
+							return kit.MenuItem(cx, lucide.Play, func() string { return locales.DlResume(cx) }, func() {
 								a.resumeDownload(item().key())
 							})
 						},
@@ -1162,7 +1162,7 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 					core.Show{
 						When: func() bool { return a.canRetryTransfer(item()) },
 						Then: func(cx *core.Scope) core.Node {
-							return adwContextMenuItemFunc(cx, lucide.RotateCw, func() string { return locales.CommonRetry(cx) }, func() {
+							return kit.MenuItem(cx, lucide.RotateCw, func() string { return locales.CommonRetry(cx) }, func() {
 								a.retryTransfer(item().key())
 							})
 						},
@@ -1170,12 +1170,12 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 					core.Show{
 						When: func() bool { return a.canCancelTransfer(item()) },
 						Then: func(cx *core.Scope) core.Node {
-							return adwContextMenuItemFunc(cx, lucide.X, func() string { return locales.CommonCancel(cx) }, func() {
+							return kit.MenuItem(cx, lucide.X, func() string { return locales.CommonCancel(cx) }, func() {
 								a.cancelTransfer(item().key())
 							})
 						},
 					},
-					adwContextMenuSeparator(cx),
+					kit.MenuSeparator(cx),
 				}
 			},
 		},
@@ -1186,34 +1186,34 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 					core.Show{
 						When: func() bool { return item().Openable },
 						Then: func(cx *core.Scope) core.Node {
-							return adwContextMenuItemFunc(cx, lucide.ExternalLink, func() string { return locales.AttachOpenInApp(cx) }, func() {
+							return kit.MenuItem(cx, lucide.ExternalLink, func() string { return locales.AttachOpenInApp(cx) }, func() {
 								a.openDownload(cx, item())
 							})
 						},
 					},
 					core.Show{
-						When: func() bool { return isMobilePlatform(cx) },
+						When: func() bool { return kit.IsMobilePlatform(cx) },
 						Then: func(cx *core.Scope) core.Node {
 							return core.Group{
-								adwContextMenuItemFunc(cx, lucide.Share2, func() string { return locales.DlShare(cx) }, func() {
+								kit.MenuItem(cx, lucide.Share2, func() string { return locales.DlShare(cx) }, func() {
 									a.shareDownload(cx, item())
 								}),
-								adwContextMenuItemFunc(cx, lucide.Save, func() string { return locales.AttachSaveAs(cx) }, func() {
+								kit.MenuItem(cx, lucide.Save, func() string { return locales.AttachSaveAs(cx) }, func() {
 									a.saveDownloadAs(cx, item())
 								}),
 							}
 						},
 						Else: func(cx *core.Scope) core.Node {
-							return adwContextMenuItemFunc(cx, lucide.FolderOpen, func() string { return locales.DlShowInFolder(cx) }, func() {
+							return kit.MenuItem(cx, lucide.FolderOpen, func() string { return locales.DlShowInFolder(cx) }, func() {
 								a.revealSavedFile(cx, item().Path)
 							})
 						},
 					},
-					adwContextMenuSeparator(cx),
+					kit.MenuSeparator(cx),
 				}
 			},
 		},
-		adwContextMenuItemFunc(cx, lucide.Copy, func() string { return locales.AttachCopyFileName(cx) }, func() {
+		kit.MenuItem(cx, lucide.Copy, func() string { return locales.AttachCopyFileName(cx) }, func() {
 			if name := item().Filename; name != "" {
 				cx.SetClipboard(name)
 				a.showToast(locales.AttachCopiedFileName(cx))
@@ -1222,7 +1222,7 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 		core.Show{
 			When: func() bool { return item().Status != downloadActive },
 			Then: func(cx *core.Scope) core.Node {
-				return adwContextMenuItemFunc(cx, lucide.ListX, func() string { return locales.DlRemoveFromList(cx) }, func() {
+				return kit.MenuItem(cx, lucide.ListX, func() string { return locales.DlRemoveFromList(cx) }, func() {
 					a.removeTransferRow(item().key())
 				})
 			},
@@ -1231,8 +1231,8 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 			When: func() bool { it := item(); return it.UploadID == 0 && it.Status == downloadDone && it.Path != "" },
 			Then: func(cx *core.Scope) core.Node {
 				return core.Group{
-					adwContextMenuSeparator(cx),
-					adwContextMenuDestructiveItemFunc(cx, lucide.Trash, func() string { return a.deleteDownloadLabel(cx) }, func() {
+					kit.MenuSeparator(cx),
+					kit.MenuDestructiveItem(cx, lucide.Trash, func() string { return a.deleteDownloadLabel(cx) }, func() {
 						a.deleteDownloadedFile(cx, item())
 					}),
 				}
@@ -1270,7 +1270,7 @@ func (a *App) downloadsDir() string {
 	if cx == nil {
 		return ""
 	}
-	if isMobilePlatform(cx) {
+	if kit.IsMobilePlatform(cx) {
 		if base := cmp.Or(a.dirs.Cache, cx.CacheDir(), os.TempDir()); base != "" {
 			return filepath.Join(base, "downloads")
 		}

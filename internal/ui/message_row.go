@@ -320,7 +320,7 @@ func (a *App) interactiveMessageRow(cx *core.Scope, row *messageRowContent) core
 				}
 				return
 			}
-			if e.Pointer == core.PointerTouch || isMobilePlatform(cx) {
+			if e.Pointer == core.PointerTouch || kit.IsMobilePlatform(cx) {
 				a.noteInput()
 				if opener.menuAt != nil {
 					opener.menuAt(e.PagePosition)

@@ -82,14 +82,14 @@ func (a *App) editImageText(editor *core.Signal[imageEditor], index int) {
 			Body: []core.Node{core.View{
 				Style: core.Style{Padding: core.All(kit.Pt(cx, 16)), Gap: kit.Pt(cx, 12)},
 				Children: []core.Node{
-					adwTextInputMenu(cx, textInputMenuOptions{Ref: ref}, input),
+					kit.TextInputMenu(cx, kit.TextInputMenuOptions{Ref: ref}, input),
 					core.View{Style: core.Style{Direction: core.Row, Gap: kit.Pt(cx, 8)}, Children: a.editorSwatches(cx, ink.Get, ink.Set)},
-					inlineError(cx, errText),
+					kit.InlineError(cx, errText),
 				},
 			}},
 			Footer: []core.Node{
-				adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, cancel),
-				withTestID(adwCompactButtonBusy(cx, func() string { return locales.ModalSave(cx) }, adwButtonSuggested, empty, busy.Get, submit), "image-editor-apply"),
+				kit.CompactButton(cx, func() string { return locales.CommonCancel(cx) }, kit.ButtonRegular, cancel),
+				kit.WithTestID(kit.CompactButtonBusy(cx, func() string { return locales.ModalSave(cx) }, kit.ButtonSuggested, empty, busy.Get, submit), "image-editor-apply"),
 			},
 		}
 	})

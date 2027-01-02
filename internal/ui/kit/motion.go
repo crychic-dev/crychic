@@ -4,6 +4,8 @@
 package kit
 
 import (
+	"strconv"
+	"sync/atomic"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -76,5 +78,64 @@ func TransitionFloatingPill() core.Transition {
 		Duration:   MotionQuick,
 		Easing:     SnappyCurve,
 		Properties: core.TransitionBackground | core.TransitionBorder,
+	}
+}
+
+type MotionDirection int8
+
+const (
+	// MotionFromAbove starts slightly above its resting position (menus and
+	// popovers opening downward from a trigger).
+	MotionFromAbove MotionDirection = -1
+	// MotionFromBelow starts slightly below its resting position (popovers
+	// opening upward from a bottom trigger).
+	MotionFromBelow MotionDirection = 1
+)
+
+var motionMatchSeq atomic.Uint64
+
+// NextMotionMatchID scopes per-instance MatchIDs so sibling controls do not collide.
+func NextMotionMatchID(prefix string) string {
+	return prefix + "-" + strconv.FormatUint(motionMatchSeq.Add(1), 10)
+}
+
+func MotionLayoutSpring(response time.Duration) core.LayoutTransition {
+	return core.LayoutTransition{
+		Curve:        core.LayoutSpring,
+		Response:     response,
+		DampingRatio: MotionDampingRatio,
+	}
+}
+
+func MotionIndicatorLayoutAnim() core.LayoutAnimation {
+	tr := MotionLayoutSpring(160 * time.Millisecond)
+	return core.LayoutAnimation{Update: &tr}
+}
+
+func MenuEnterStyle(cx *core.Scope, dir MotionDirection) core.Style {
+	return core.Style{
+		Opacity:   core.Alpha(0),
+		Transform: core.Transform{Scale: 0.94, TranslateY: Pt(cx, core.Points(4*dir))},
+	}
+}
+
+func MenuExitStyle() core.Style {
+	return core.Style{
+		Opacity:   core.Alpha(0),
+		Transform: core.Transform{Scale: 0.97},
+	}
+}
+
+func PopoverEnterStyle(cx *core.Scope, dir MotionDirection) core.Style {
+	return core.Style{
+		Opacity:   core.Alpha(0),
+		Transform: core.Transform{Scale: 0.96, TranslateY: Pt(cx, core.Points(6*dir))},
+	}
+}
+
+func PopoverExitStyle() core.Style {
+	return core.Style{
+		Opacity:   core.Alpha(0),
+		Transform: core.Transform{Scale: 0.97},
 	}
 }

@@ -118,11 +118,11 @@ func (a *App) openReportDialog(initial reportTarget) {
 					Style: core.Style{FontSize: kit.Pt(cx, 13.5), LineHeight: kit.Pt(cx, 20), Color: theme.ColorTextSecondary},
 				},
 				kit.BoxedList(cx,
-					adwEntryRowFunc(cx, func() string { return locales.ModReasonLabel(cx) }, nil, reason, false, ctl.Submit),
+					kit.EntryRow(cx, func() string { return locales.ModReasonLabel(cx) }, nil, reason, false, ctl.Submit),
 				),
 			},
 			ConfirmLabel: func() string { return locales.ReportButton(cx) },
-			ConfirmStyle: adwButtonDestructive,
+			ConfirmStyle: kit.ButtonDestructive,
 			Prepare: func() (func(context.Context) error, func()) {
 				t, svc := ctl.Target(), a.matrix
 				if svc == nil {

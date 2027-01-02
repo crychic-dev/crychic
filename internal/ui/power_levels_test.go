@@ -19,6 +19,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 func TestPowerLevelDialogReopenedDuringExit(t *testing.T) {
@@ -449,7 +450,7 @@ func TestUserContextMenuFoldsModerationIntoManage(t *testing.T) {
 		return core.View{
 			Style: core.Style{Width: core.Pt(600), Height: core.Pt(400), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 			Children: []core.Node{
-				adwContextMenu(cx,
+				kit.ContextMenu(cx,
 					core.Style{},
 					nil,
 					core.View{
@@ -457,7 +458,7 @@ func TestUserContextMenuFoldsModerationIntoManage(t *testing.T) {
 						Style:    core.Style{Width: core.Pt(120), Height: core.Pt(36)},
 						Children: []core.Node{core.Text{Content: "Alice"}},
 					},
-					adwContextMenuItemFunc(cx, nil, func() string { return locales.UserDetails(cx) }, func() {}),
+					kit.MenuItem(cx, nil, func() string { return locales.UserDetails(cx) }, func() {}),
 					core.Dynamic(func(cx *core.Scope) core.Node {
 						_ = sig.Get()
 						return a.adwUserModerationMenuItems(cx, room, alice, canEditPL, canKick, canBan, false, func() string { return "Alice" })

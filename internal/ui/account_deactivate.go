@@ -36,7 +36,7 @@ func (a *App) deactivateGroup(cx *core.Scope) core.Node {
 		When: func() bool { return a.accountVia().clientServer() },
 		Then: func(cx *core.Scope) core.Node {
 			return kit.PreferencesGroup(cx, nil, nil,
-				withTestID(kit.ActionRow(cx,
+				kit.WithTestID(kit.ActionRow(cx,
 					func() string { return locales.AccountDeactivate(cx) },
 					func() string { return locales.AccountDeactivateDesc(cx) },
 					kit.ChevronIcon(cx), a.openDeactivateDialog), "account-deactivate"))
@@ -67,7 +67,7 @@ func (a *App) openDeactivateDialog() {
 					Style:       core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorTextSecondary},
 				},
 				kit.BoxedList(cx,
-					adwSwitchRowFunc(cx,
+					kit.SwitchRow(cx,
 						func() string { return locales.AccountDeactivateErase(cx) },
 						func() string { return locales.AccountDeactivateEraseDesc(cx) },
 						erase.Get, ctl.Busy.Get, erase.Set),
@@ -80,7 +80,7 @@ func (a *App) openDeactivateDialog() {
 				}
 				return locales.AccountDeactivateConfirm(cx)
 			},
-			ConfirmStyle:  adwButtonDestructive,
+			ConfirmStyle:  kit.ButtonDestructive,
 			ConfirmTestID: "account-deactivate-confirm",
 			Prepare: func() (func(context.Context) error, func()) {
 				auth, ok := prompt.auth()

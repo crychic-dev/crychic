@@ -14,6 +14,7 @@ import (
 
 	"crychic/internal/rtc"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 type callVideoTarget uint8
@@ -109,7 +110,7 @@ func (a *App) initCallPresentation(cx *core.Scope) {
 		st := a.activeCall.Get()
 		return presentationState{instance: st.InstanceID, active: st.Active(), pending: st.ScreenPending, sharing: st.ScreenSharing,
 			minimized: p.minimized.Get(), detached: p.detachedVisible(), remote: a.callPrimaryStream.Get().ID != "",
-			desktop: desktop.IsAvailable(cx), mobile: isMobilePlatform(cx), sysPiP: p.sysPiP.Get()}
+			desktop: desktop.IsAvailable(cx), mobile: kit.IsMobilePlatform(cx), sysPiP: p.sysPiP.Get()}
 	}, p.sync)
 }
 
@@ -123,7 +124,7 @@ func (p *CallPresentationCoordinator) bindMain(cx *core.Scope) {
 		here := a.activePane.Get() == paneChat && a.selectedInvite.Get() == "" && a.inCallHere(a.selectedRoom.Get())
 		return navigation{here, a.callStage.Get() == callStageCollapsed}
 	}, func(navigation) { p.inAppDismissed.Set(false) })
-	if isMobilePlatform(cx) {
+	if kit.IsMobilePlatform(cx) {
 		core.Watch(cx, func() bool {
 			return cx.Env().Lifecycle() == core.LifecycleActive && p.target.Get() == embeddedStage
 		}, func(onStage bool) {

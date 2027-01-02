@@ -539,7 +539,7 @@ func (a *App) richEditor(cx *core.Scope, opts richEditorOptions) core.Node {
 			}
 		},
 		EditMenuActionsFunc: func() []core.SelectionAction {
-			if !isMobilePlatform(cx) || opts.DisableBubbleMenu {
+			if !kit.IsMobilePlatform(cx) || opts.DisableBubbleMenu {
 				return nil
 			}
 			if opts.BubbleMenuSuppressed != nil && opts.BubbleMenuSuppressed() {
@@ -599,7 +599,7 @@ func (a *App) richEditor(cx *core.Scope, opts richEditorOptions) core.Node {
 		if !takesFormat(st) {
 			return nil
 		}
-		if isMobilePlatform(cx) {
+		if kit.IsMobilePlatform(cx) {
 			if !focused.Get() || !bubbleOpen.Get() {
 				return nil
 			}
@@ -639,7 +639,7 @@ func (a *App) richEditor(cx *core.Scope, opts richEditorOptions) core.Node {
 				if len(e.Touches) > 0 {
 					tapDownPos = e.Touches[0].PagePosition
 				}
-				if isMobilePlatform(cx) && bubbleOpen.GetUntracked() {
+				if kit.IsMobilePlatform(cx) && bubbleOpen.GetUntracked() {
 					bubbleOpen.Set(false)
 				}
 			case core.TouchMove:
@@ -651,7 +651,7 @@ func (a *App) richEditor(cx *core.Scope, opts richEditorOptions) core.Node {
 					}
 				}
 			case core.TouchEnd:
-				if !isMobilePlatform(cx) && tapDownFocused && !tapMoved {
+				if !kit.IsMobilePlatform(cx) && tapDownFocused && !tapMoved {
 					bubbleOpen.Set(!bubbleOpen.GetUntracked())
 				}
 				tapDownFocused = false

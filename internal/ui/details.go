@@ -497,12 +497,12 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 				return d != nil && !d.Unjoined && !left.Get()
 			},
 			Then: func(cx *core.Scope) core.Node {
-				return adwCompactButton(cx, func() string {
+				return kit.CompactButton(cx, func() string {
 					if d := getDetails(); d != nil && d.IsSpace {
 						return locales.DetailsLeaveSpace(cx)
 					}
 					return locales.RoomLeave(cx)
-				}, adwButtonDestructive, openLeave)
+				}, kit.ButtonDestructive, openLeave)
 			},
 		},
 		core.Show{
@@ -511,12 +511,12 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 				return d != nil && !d.Unjoined && left.Get()
 			},
 			Then: func(cx *core.Scope) core.Node {
-				return adwCompactButton(cx, func() string {
+				return kit.CompactButton(cx, func() string {
 					if d := getDetails(); d != nil && d.IsSpace {
 						return locales.SpaceForget(cx)
 					}
 					return locales.RoomForget(cx)
-				}, adwButtonDestructive, openForget)
+				}, kit.ButtonDestructive, openForget)
 			},
 		},
 		core.Show{
@@ -529,7 +529,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 				return ok && lr.Membership != event.MembershipBan
 			},
 			Then: func(cx *core.Scope) core.Node {
-				return adwCompactButtonBusy(cx, func() string { return locales.RoomRejoin(cx) }, adwButtonRegular, nil, rejoining.Get, doRejoin)
+				return kit.CompactButtonBusy(cx, func() string { return locales.RoomRejoin(cx) }, kit.ButtonRegular, nil, rejoining.Get, doRejoin)
 			},
 		},
 	}
@@ -716,7 +716,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			if d.TombstoneReplacement != "" {
 				rep := d.TombstoneReplacement
 				via := slices.Clone(d.TombstoneVia)
-				tombChildren = append(tombChildren, adwCompactButton(cx, func() string { return locales.DetailsOpenNewRoom(cx) }, adwButtonRegular, func() {
+				tombChildren = append(tombChildren, kit.CompactButton(cx, func() string { return locales.DetailsOpenNewRoom(cx) }, kit.ButtonRegular, func() {
 					closePopup()
 					a.openUpgradeRoom(dialogCx, rep, via)
 				}))
@@ -752,7 +752,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 						ContentFunc: func() string { return locales.DetailsRoomContinues(cx) },
 						Style:       core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorText},
 					},
-					adwCompactButton(cx, func() string { return locales.DetailsOpenPreviousRoom(cx) }, adwButtonRegular, func() {
+					kit.CompactButton(cx, func() string { return locales.DetailsOpenPreviousRoom(cx) }, kit.ButtonRegular, func() {
 						closePopup()
 						a.openUpgradeRoom(dialogCx, pred, via)
 					}),
@@ -1366,33 +1366,33 @@ func (a *App) detailsPackRow(cx *core.Scope, d *mxmodel.RoomDetails, pack func()
 				Then: func(cx *core.Scope) core.Node {
 					target := mxmodel.ImagePackImportTarget{RoomID: roomID, ReplaceKey: &stateKey}
 					return a.imagePackUploadIndicator(cx, target, func(cx *core.Scope) core.Node {
-						return adwDropdownMenu(cx,
+						return kit.DropdownMenu(cx,
 							core.Style{FlexShrink: core.NoShrink},
 							core.AlignEnd,
 							name,
 							"",
 							a.sidebarMenuTrigger(lucide.Ellipsis, nil),
-							adwContextMenuItemFunc(cx, lucide.Upload, func() string { return locales.ImagePackReplaceNamed(cx, name()) }, func() {
+							kit.MenuItem(cx, lucide.Upload, func() string { return locales.ImagePackReplaceNamed(cx, name()) }, func() {
 								a.pickImagePackImport(cx, imagePackImportRequest{
 									target:   target,
 									roomName: d.Name,
 									packName: name(),
 								})
 							}),
-							adwContextMenuSeparator(cx),
-							adwContextMenuDestructiveItemFunc(cx, lucide.Trash, func() string { return locales.ImagePackDeleteNamed(cx, name()) }, func() {
+							kit.MenuSeparator(cx),
+							kit.MenuDestructiveItem(cx, lucide.Trash, func() string { return locales.ImagePackDeleteNamed(cx, name()) }, func() {
 								a.openImagePackActionDialog(imagePackAction{room: roomID, pack: pack()})
 							}),
 						)
 					})
 				},
 			},
-			adwCompactButtonToggle(cx, func() string {
+			kit.CompactButtonToggle(cx, func() string {
 				if watched.Get() {
 					return locales.DetailsPackUnload(cx)
 				}
 				return locales.DetailsPackLoad(cx)
-			}, watched.Get, adwButtonDestructive, adwButtonRegular, nil, toggling.Get, togglePack),
+			}, watched.Get, kit.ButtonDestructive, kit.ButtonRegular, nil, toggling.Get, togglePack),
 		},
 	}
 	return kit.PrefixedActionRow(cx, packPreview, name, func() string {

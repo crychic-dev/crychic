@@ -113,18 +113,18 @@ func (s *settingsState) stickersPage(cx *core.Scope) core.Node {
 			Gap:       kit.Pt(cx, 12),
 		},
 		Children: []core.Node{
-			adwToggleGroup(cx,
-				adwToggleOption{
+			kit.ToggleGroup(cx,
+				kit.ToggleOption{
 					LabelFunc: func() string { return locales.ImagePackTabSubscribed(cx) },
 					Active:    func() bool { return tab.Get() == "subscribed" },
 					OnPress:   func() { tab.Set("subscribed") },
 				},
-				adwToggleOption{
+				kit.ToggleOption{
 					LabelFunc: func() string { return locales.ImagePackTabDiscover(cx) },
 					Active:    func() bool { return tab.Get() == "discover" },
 					OnPress:   func() { tab.Set("discover") },
 				},
-				adwToggleOption{
+				kit.ToggleOption{
 					LabelFunc: func() string { return locales.ImagePackTabPersonal(cx) },
 					Active:    func() bool { return tab.Get() == "personal" },
 					OnPress:   func() { tab.Set("personal") },
@@ -141,7 +141,7 @@ func (s *settingsState) stickersPage(cx *core.Scope) core.Node {
 							core.Dynamic(func(cx *core.Scope) core.Node {
 								packs := subs()
 								if len(packs) == 0 {
-									return adwStatusPageFunc(cx, lucide.Sticker, func() string { return locales.StickerSubscriptionsEmpty(cx) }, func() string { return locales.StickerSubscriptionsHint(cx) })
+									return kit.StatusPage(cx, lucide.Sticker, func() string { return locales.StickerSubscriptionsEmpty(cx) }, func() string { return locales.StickerSubscriptionsHint(cx) })
 								}
 								rows := make([]core.Node, 0, len(packs))
 								for _, pk := range packs {
@@ -337,7 +337,7 @@ func (s *settingsState) discoverPacksPage(cx *core.Scope) core.Node {
 	return core.View{
 		Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Gap: kit.Pt(cx, 10)},
 		Children: []core.Node{
-			adwSearchField(cx, query, func() string { return locales.ImagePackSearchPacks(cx) },
+			kit.SearchField(cx, query, func() string { return locales.ImagePackSearchPacks(cx) },
 				func() string { return locales.ImagePackSearchPacks(cx) }, false, nil, func(value string) { query.Set(value) }, core.Edges{}),
 			core.Scroll{
 				TestID: "settings-scroll-stickers-discover",
@@ -346,11 +346,11 @@ func (s *settingsState) discoverPacksPage(cx *core.Scope) core.Node {
 					core.Dynamic(func(cx *core.Scope) core.Node {
 						all := packs()
 						if len(all) == 0 {
-							return adwStatusPageFunc(cx, lucide.Sticker, func() string { return locales.ImagePackDiscoveryEmpty(cx) }, func() string { return locales.ImagePackDiscoveryEmptyHint(cx) })
+							return kit.StatusPage(cx, lucide.Sticker, func() string { return locales.ImagePackDiscoveryEmpty(cx) }, func() string { return locales.ImagePackDiscoveryEmptyHint(cx) })
 						}
 						matches := filterDiscoveredPacks(all, query.Get())
 						if len(matches) == 0 {
-							return adwStatusPageFunc(cx, lucide.Search, func() string { return locales.ImagePackNoMatchingPacks(cx) }, nil)
+							return kit.StatusPage(cx, lucide.Search, func() string { return locales.ImagePackNoMatchingPacks(cx) }, nil)
 						}
 						rows := make([]core.Node, 0, len(matches))
 						for _, pack := range matches {
@@ -362,12 +362,12 @@ func (s *settingsState) discoverPacksPage(cx *core.Scope) core.Node {
 								func() string {
 									return locales.DetailsPackRoomItems(cx, p.RoomName, locales.DetailsPackItems(cx, p.Count))
 								},
-								adwCompactButtonBusy(cx, func() string {
+								kit.CompactButtonBusy(cx, func() string {
 									if pack.Watched {
 										return locales.ImagePackTabSubscribed(cx)
 									}
 									return locales.DetailsPackLoad(cx)
-								}, adwButtonRegular, func() bool { return pack.Watched }, busy, func() {
+								}, kit.ButtonRegular, func() bool { return pack.Watched }, busy, func() {
 									a.setImagePackSubscription(p, true, nil)
 								}),
 								func() { s.previewPack.Set(&p) },
@@ -471,7 +471,7 @@ func (a *App) subscribedPackRow(cx *core.Scope, pack mxmodel.ImagePackSubscripti
 			},
 		},
 	}
-	unsubBtn := adwCompactButtonBusy(cx, func() string { return locales.DetailsPackUnload(cx) }, adwButtonDestructive, nil, busy, unsubscribe)
+	unsubBtn := kit.CompactButtonBusy(cx, func() string { return locales.DetailsPackUnload(cx) }, kit.ButtonDestructive, nil, busy, unsubscribe)
 	subtitle := func() string {
 		if !pack.Available {
 			return locales.StickerSubscriptionUnavailable(cx, pack.RoomName)
@@ -611,18 +611,18 @@ func (s *settingsState) packPreviewPage(cx *core.Scope) core.Node {
 							Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 6)},
 							Children: []core.Node{
 								core.Show{When: watched.Get, Then: func(cx *core.Scope) core.Node {
-									return adwCompactButton(cx, func() string {
+									return kit.CompactButton(cx, func() string {
 										if hidden() {
 											return locales.ImagePackShow(cx)
 										}
 										return locales.ImagePackHide(cx)
-									}, adwButtonRegular, func() {
+									}, kit.ButtonRegular, func() {
 										if p := current(); p != nil {
 											a.setStickerPackHidden(p.RoomID, p.StateKey, !hidden())
 										}
 									})
 								}},
-								adwCompactButton(cx, func() string { return locales.ImagePackExportAction(cx) }, adwButtonRegular, func() {
+								kit.CompactButton(cx, func() string { return locales.ImagePackExportAction(cx) }, kit.ButtonRegular, func() {
 									if p := current(); p != nil {
 										a.exportRoomImagePack(p.RoomID, mxmodel.RoomEmotePackStatus{StateKey: p.StateKey, Name: p.Name})
 									}
@@ -631,10 +631,10 @@ func (s *settingsState) packPreviewPage(cx *core.Scope) core.Node {
 						},
 						core.Show{When: watched.Get,
 							Then: func(cx *core.Scope) core.Node {
-								return adwCompactButtonBusy(cx, func() string { return locales.DetailsPackUnload(cx) }, adwButtonDestructive, nil, busy, unsubscribe)
+								return kit.CompactButtonBusy(cx, func() string { return locales.DetailsPackUnload(cx) }, kit.ButtonDestructive, nil, busy, unsubscribe)
 							},
 							Else: func(cx *core.Scope) core.Node {
-								return adwCompactButtonBusy(cx, func() string { return locales.DetailsPackLoad(cx) }, adwButtonRegular, func() bool { return preview().key.service == nil }, busy, func() {
+								return kit.CompactButtonBusy(cx, func() string { return locales.DetailsPackLoad(cx) }, kit.ButtonRegular, func() bool { return preview().key.service == nil }, busy, func() {
 									if p := current(); p != nil {
 										a.setImagePackSubscription(*p, true, nil)
 									}
@@ -786,7 +786,7 @@ func (a *App) imagePackItemsView(
 			Gap:       kit.Pt(cx, 10),
 		},
 		Children: []core.Node{
-			adwSearchField(cx, query, func() string { return locales.PickerSearchStickers(cx) }, func() string { return locales.PickerSearchStickers(cx) }, false, nil, func(value string) {
+			kit.SearchField(cx, query, func() string { return locales.PickerSearchStickers(cx) }, func() string { return locales.PickerSearchStickers(cx) }, false, nil, func(value string) {
 				query.Set(value)
 				list.ScrollTo(core.Point{}, false)
 			}, core.Edges{}),
@@ -821,7 +821,7 @@ func (a *App) imagePackItemsView(
 							MinHeight: core.Pt(0),
 							Padding:   kit.EdgesXY(kit.Pt(cx, packGridPadding), kit.Pt(cx, packGridPadding)),
 						},
-						Empty: adwStatusPageFunc(cx, lucide.Sticker, func() string {
+						Empty: kit.StatusPage(cx, lucide.Sticker, func() string {
 							if len(all.Get()) == 0 {
 								return emptyText()
 							}
@@ -1034,10 +1034,10 @@ func (a *App) imagePackGridTile(
 		},
 	}
 
-	return adwContextMenu(cx,
+	return kit.ContextMenu(cx,
 		core.Style{FlexShrink: core.NoShrink},
 		nil,
 		tileWithOverlay,
-		adwContextMenuDestructiveItemFunc(cx, lucide.Trash, removeLabel, doRemove),
+		kit.MenuDestructiveItem(cx, lucide.Trash, removeLabel, doRemove),
 	)
 }

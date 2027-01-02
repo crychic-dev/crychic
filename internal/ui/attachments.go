@@ -284,7 +284,7 @@ func (a *App) attachmentsPaneBody(cx *core.Scope, tileHeight func() core.Points)
 									When: func() bool { return current() == &empty && index.Loading() },
 									Then: kit.RowSpinner,
 									Else: func(cx *core.Scope) core.Node {
-										return adwStatusPageFunc(cx, emptyIcon, func() string { return emptyTitle(cx) }, func() string { return emptyDesc(cx) })
+										return kit.StatusPage(cx, emptyIcon, func() string { return emptyTitle(cx) }, func() string { return emptyDesc(cx) })
 									},
 								},
 							},

@@ -157,7 +157,7 @@ func (a *App) sidebarCallDock(cx *core.Scope, failed func() bool) core.Node {
 					return core.View{
 						Style: core.Style{Direction: core.Row, JustifyContent: core.JustifyEnd},
 						Children: []core.Node{
-							adwCompactButton(cx, func() string { return locales.CallDismiss(cx) }, adwButtonRegular, func() { a.calls.Dismiss(instance) }),
+							kit.CompactButton(cx, func() string { return locales.CallDismiss(cx) }, kit.ButtonRegular, func() { a.calls.Dismiss(instance) }),
 						},
 					}
 				},
@@ -221,7 +221,7 @@ func (a *App) compactCallStrip(cx *core.Scope, failed func() bool) core.Node {
 				When: failed,
 				Then: func(cx *core.Scope) core.Node {
 					instance := a.activeCall.GetUntracked().InstanceID
-					return adwCompactButton(cx, func() string { return locales.CallDismiss(cx) }, adwButtonRegular, func() { a.calls.Dismiss(instance) })
+					return kit.CompactButton(cx, func() string { return locales.CallDismiss(cx) }, kit.ButtonRegular, func() { a.calls.Dismiss(instance) })
 				},
 				Else: func(cx *core.Scope) core.Node {
 					return core.View{

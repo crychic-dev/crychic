@@ -56,11 +56,11 @@ func (a *App) accountNotifyGroups(cx *core.Scope) []core.Node {
 		}
 	}
 	switchRow := func(title func() string, checked func() bool, disabled func() bool, onChange func(bool)) core.Node {
-		return adwSwitchRowFunc(cx, title, nil, checked, disabled, onChange)
+		return kit.SwitchRow(cx, title, nil, checked, disabled, onChange)
 	}
 	levelRow := func(title func() string, all func(mxmodel.AccountNotifySettings) bool, set func(*mxmodel.AccountNotifySettings, bool)) core.Node {
-		option := func(label func() string, wantAll bool) adwToggleOption {
-			return adwToggleOption{
+		option := func(label func() string, wantAll bool) kit.ToggleOption {
+			return kit.ToggleOption{
 				LabelFunc: label,
 				Active:    func() bool { return all(current()) == wantAll },
 				OnPress: func() {
@@ -79,7 +79,7 @@ func (a *App) accountNotifyGroups(cx *core.Scope) []core.Node {
 				return st
 			},
 			Children: []core.Node{
-				adwTitledToggleRow(cx, title, []adwToggleOption{
+				kit.TitledToggleRow(cx, title, []kit.ToggleOption{
 					option(func() string { return locales.RoomNotifyAll(cx) }, true),
 					option(func() string { return locales.RoomNotifyMentions(cx) }, false),
 				}),
@@ -160,7 +160,7 @@ func (a *App) accountNotifyGroups(cx *core.Scope) []core.Node {
 					kit.IconButton(cx, lucide.Trash, func() string { return locales.SettingsNotifKeywordRemove(cx) }, nil, func() { removeKeyword(kw) }), nil))
 			}
 		}
-		rows = append(rows, adwEntryRowFunc(cx, func() string { return locales.SettingsNotifKeywordAdd(cx) }, nil, newKeyword, false, addKeyword))
+		rows = append(rows, kit.EntryRow(cx, func() string { return locales.SettingsNotifKeywordAdd(cx) }, nil, newKeyword, false, addKeyword))
 		return kit.PreferencesGroup(cx, func() string { return locales.SettingsNotifKeywords(cx) }, nil, rows...)
 	})
 	return []core.Node{shared, keywords}

@@ -137,7 +137,7 @@ func (a *App) knockRequestsBanner(cx *core.Scope) core.Node {
 						MaxLines:    1,
 						Style:       core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontSize: kit.Pt(cx, 13), FontWeight: core.FontWeightSemibold, Color: theme.ColorText},
 					},
-					adwCompactButton(cx, func() string { return locales.ChatReviewKnockRequests(cx) }, adwButtonRegular, review),
+					kit.CompactButton(cx, func() string { return locales.ChatReviewKnockRequests(cx) }, kit.ButtonRegular, review),
 				},
 			}
 		},
@@ -215,10 +215,10 @@ func (a *App) buildKnockRequestsPopup(cx *core.Scope, currentRoom func() id.Room
 							}
 							buttons := []core.Node{}
 							if caps.CanKickUser(a.memberPowerLevel(rid, req.UserID)) {
-								buttons = append(buttons, adwCompactButtonBusy(cx, func() string { return locales.ModDenyKnock(cx) }, adwButtonRegular, nil, func() bool { return answering.Get() == req.UserID }, func() { answer(rid, req, false) }))
+								buttons = append(buttons, kit.CompactButtonBusy(cx, func() string { return locales.ModDenyKnock(cx) }, kit.ButtonRegular, nil, func() bool { return answering.Get() == req.UserID }, func() { answer(rid, req, false) }))
 							}
 							if caps.CanInvite {
-								buttons = append(buttons, adwCompactButtonBusy(cx, func() string { return locales.ModApproveKnock(cx) }, adwButtonRegular, nil, func() bool { return answering.Get() == req.UserID }, func() { answer(rid, req, true) }))
+								buttons = append(buttons, kit.CompactButtonBusy(cx, func() string { return locales.ModApproveKnock(cx) }, kit.ButtonRegular, nil, func() bool { return answering.Get() == req.UserID }, func() { answer(rid, req, true) }))
 							}
 							rows = append(rows, core.View{
 								TestID: "knock-request-" + req.UserID.Localpart(),

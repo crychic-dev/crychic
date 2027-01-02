@@ -84,7 +84,7 @@ func (s *settingsState) devicesPage(cx *core.Scope) core.Node {
 							return core.View{
 								Style: core.Style{AlignItems: core.AlignStart},
 								Children: []core.Node{
-									adwCompactButton(cx, func() string { return locales.DeviceSignOutOthers(cx) }, adwButtonDestructive, func() {
+									kit.CompactButton(cx, func() string { return locales.DeviceSignOutOthers(cx) }, kit.ButtonDestructive, func() {
 										a.beginDeviceSignOut(cx, nil)
 									}),
 								},

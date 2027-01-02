@@ -234,7 +234,7 @@ func (s *horizontalSwipe) OnPan(ev core.PanEvent) {
 			return
 		}
 		// Reserve both physical edges for system back, regardless of layout direction.
-		if isMobilePlatform(s.cx) {
+		if kit.IsMobilePlatform(s.cx) {
 			const backEdge = 24
 			start := ev.PagePosition.X - ev.Translation.X
 			if start < backEdge || start > s.cx.Env().Window().Width-backEdge {

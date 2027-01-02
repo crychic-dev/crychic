@@ -37,7 +37,7 @@ func (s *settingsState) voicePage(cx *core.Scope) core.Node {
 		return locales.CommonUnavailable(cx)
 	}
 	inputs := core.NewSignalFunc(cx, []microphone.Device(nil), slices.Equal[[]microphone.Device])
-	if !isMobilePlatform(cx) {
+	if !kit.IsMobilePlatform(cx) {
 		refresh := func() { inputs.Set(microphone.Devices()) }
 		cx.Cleanup(microphone.WatchDevices(func() { cx.Post(refresh) }))
 		refresh()
@@ -48,20 +48,20 @@ func (s *settingsState) voicePage(cx *core.Scope) core.Node {
 	deviceRow := func(title func() string, testID string, devices func(*core.Scope) []deviceOption, current func() string, set func(string)) core.Node {
 		return core.Dynamic(func(cx *core.Scope) core.Node {
 			opts := devices(cx)
-			items := []core.Node{adwContextMenuRadioItemFunc(cx, nil, func() string { return locales.CallSystemDefault(cx) },
+			items := []core.Node{kit.MenuRadioItem(cx, nil, func() string { return locales.CallSystemDefault(cx) },
 				func() bool { return current() == "" }, func() { set("") })}
 			for _, o := range opts {
-				items = append(items, adwContextMenuRadioItemFunc(cx, nil, func() string { return o.Name },
+				items = append(items, kit.MenuRadioItem(cx, nil, func() string { return o.Name },
 					func() bool { return current() == o.ID }, func() { set(o.ID) }))
 			}
-			return adwComboRowFunc(cx, title, func() string { return deviceName(current(), opts) }, nil, testID, items...)
+			return kit.ComboRow(cx, title, func() string { return deviceName(current(), opts) }, nil, testID, items...)
 		})
 	}
 	// choosableRow is a device row where the platform lists devices to pick,
 	// or a saved pick remains to clear; nil elsewhere, and on phones, where a
 	// call picks its route instead.
 	choosableRow := func(title func() string, testID string, devices func(*core.Scope) []deviceOption, current func() string, set func(string)) core.Node {
-		if isMobilePlatform(cx) || len(core.Untracked(cx, func() []deviceOption { return devices(cx) })) == 0 && core.Untracked(cx, current) == "" {
+		if kit.IsMobilePlatform(cx) || len(core.Untracked(cx, func() []deviceOption { return devices(cx) })) == 0 && core.Untracked(cx, current) == "" {
 			return nil
 		}
 		return deviceRow(title, testID, devices, current, set)
@@ -72,7 +72,7 @@ func (s *settingsState) voicePage(cx *core.Scope) core.Node {
 			cameras.Set(devices)
 		}
 	})
-	inputModes := []adwToggleOption{
+	inputModes := []kit.ToggleOption{
 		{LabelFunc: func() string { return locales.SettingsVoiceActivity(cx) }, Active: func() bool { return !prefs().PushToTalk }, OnPress: func() { s.setPushToTalk(false) }},
 		{LabelFunc: func() string { return locales.SettingsVoicePushToTalk(cx) }, Active: func() bool { return prefs().PushToTalk }, OnPress: func() { s.setPushToTalk(true) }},
 	}
@@ -92,16 +92,16 @@ func (s *settingsState) voicePage(cx *core.Scope) core.Node {
 				s.micRecordingTestRow(cx),
 			),
 			kit.PreferencesGroup(cx, func() string { return locales.SettingsVoiceProcessing(cx) }, nil,
-				a.lockableSwitch(cx, "calls.echo_cancellation", adwSwitchRowFunc(cx, func() string { return locales.SettingsVoiceEcho(cx) }, nil,
+				a.lockableSwitch(cx, "calls.echo_cancellation", kit.SwitchRow(cx, func() string { return locales.SettingsVoiceEcho(cx) }, nil,
 					func() bool { return !prefs().NoEchoCancellation }, nil,
 					func(on bool) { update(func(p *config.CallPrefs) { p.NoEchoCancellation = !on }) }), func() string { return locales.SettingsVoiceEcho(cx) }),
-				a.lockableSwitch(cx, "calls.noise_suppression", adwSwitchRowFunc(cx, func() string { return locales.SettingsVoiceNoise(cx) }, nil,
+				a.lockableSwitch(cx, "calls.noise_suppression", kit.SwitchRow(cx, func() string { return locales.SettingsVoiceNoise(cx) }, nil,
 					func() bool { return !prefs().NoNoiseSuppression }, nil,
 					func(on bool) { update(func(p *config.CallPrefs) { p.NoNoiseSuppression = !on }) }), func() string { return locales.SettingsVoiceNoise(cx) }),
-				a.lockableSwitch(cx, "calls.auto_gain", adwSwitchRowFunc(cx, func() string { return locales.SettingsVoiceGain(cx) }, nil,
+				a.lockableSwitch(cx, "calls.auto_gain", kit.SwitchRow(cx, func() string { return locales.SettingsVoiceGain(cx) }, nil,
 					func() bool { return !prefs().NoAutoGain }, nil,
 					func(on bool) { update(func(p *config.CallPrefs) { p.NoAutoGain = !on }) }), func() string { return locales.SettingsVoiceGain(cx) }),
-				a.lockableSwitch(cx, "calls.peer_levelling", adwSwitchRowFunc(cx, func() string { return locales.SettingsVoicePeerLevel(cx) }, nil,
+				a.lockableSwitch(cx, "calls.peer_levelling", kit.SwitchRow(cx, func() string { return locales.SettingsVoicePeerLevel(cx) }, nil,
 					func() bool { return !prefs().NoPeerLevelling }, nil,
 					func(on bool) { update(func(p *config.CallPrefs) { p.NoPeerLevelling = !on }) }), func() string { return locales.SettingsVoicePeerLevel(cx) }),
 			),
@@ -114,7 +114,7 @@ func (s *settingsState) voicePage(cx *core.Scope) core.Node {
 								a.lockable(cx, "calls.push_to_talk", nil, activeToggleLabel(inputModes),
 									core.View{
 										Style:    core.Style{Padding: kit.EdgesXY(kit.Pt(cx, 14), kit.Pt(cx, 12))},
-										Children: []core.Node{adwToggleGroup(cx, inputModes...)},
+										Children: []core.Node{kit.ToggleGroup(cx, inputModes...)},
 									},
 								),
 								core.Show{
@@ -150,7 +150,7 @@ func (s *settingsState) voicePage(cx *core.Scope) core.Node {
 						core.Show{
 							When: func() bool { return screenAudioSettingShown(cx) },
 							Then: func(cx *core.Scope) core.Node {
-								return a.lockableSwitch(cx, "calls.screen_audio", adwSwitchRowFunc(cx, func() string { return locales.SettingsScreenAudio(cx) }, nil,
+								return a.lockableSwitch(cx, "calls.screen_audio", kit.SwitchRow(cx, func() string { return locales.SettingsScreenAudio(cx) }, nil,
 									func() bool { return prefs().ScreenAudio }, nil,
 									func(on bool) { update(func(p *config.CallPrefs) { p.ScreenAudio = on }) }), func() string { return locales.SettingsScreenAudio(cx) })
 							},
@@ -159,10 +159,10 @@ func (s *settingsState) voicePage(cx *core.Scope) core.Node {
 				},
 			},
 			kit.PreferencesGroup(cx, func() string { return locales.SettingsTabNotifications(cx) }, nil,
-				a.lockableSwitch(cx, "calls.ringtone", adwSwitchRowFunc(cx, func() string { return locales.SettingsVoiceRingtone(cx) }, nil,
+				a.lockableSwitch(cx, "calls.ringtone", kit.SwitchRow(cx, func() string { return locales.SettingsVoiceRingtone(cx) }, nil,
 					func() bool { return !prefs().SilentRingtone }, nil,
 					func(on bool) { update(func(p *config.CallPrefs) { p.SilentRingtone = !on }) }), func() string { return locales.SettingsVoiceRingtone(cx) }),
-				a.lockableSwitch(cx, "calls.cues", adwSwitchRowFunc(cx, func() string { return locales.SettingsVoiceCues(cx) }, nil,
+				a.lockableSwitch(cx, "calls.cues", kit.SwitchRow(cx, func() string { return locales.SettingsVoiceCues(cx) }, nil,
 					func() bool { return !prefs().SilentCallCues }, nil,
 					func(on bool) { update(func(p *config.CallPrefs) { p.SilentCallCues = !on }) }), func() string { return locales.SettingsVoiceCues(cx) }),
 			),
@@ -201,10 +201,10 @@ func (s *settingsState) pushToTalkKeyRow(cx *core.Scope) core.Node {
 		}
 	})
 	return kit.ActionRow(cx, func() string { return locales.SettingsVoicePTTKey(cx) }, nil,
-		adwCompactButton(cx, func() string {
+		kit.CompactButton(cx, func() string {
 			if recording.Get() {
 				return locales.SettingsVoicePTTKeyPress(cx)
 			}
 			return keyLabel(a.pushToTalkKey())
-		}, adwButtonRegular, func() { recording.Set(!recording.Get()) }), nil)
+		}, kit.ButtonRegular, func() { recording.Set(!recording.Get()) }), nil)
 }

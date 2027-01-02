@@ -332,8 +332,8 @@ func (a *App) callStatsButton(cx *core.Scope, placement core.Placement, align co
 		Offset:        kit.Pt(cx, 6),
 		Margin:        kit.Pt(cx, 8),
 		LabelFunc:     func() string { return locales.CallStatsTitle(cx) },
-		StartingStyle: popoverEnterStyle(cx, motionFromBelow),
-		EndingStyle:   popoverExitStyle(),
+		StartingStyle: kit.PopoverEnterStyle(cx, kit.MotionFromBelow),
+		EndingStyle:   kit.PopoverExitStyle(),
 		PopupStyleFunc: func() core.Style {
 			p := a.roles()
 			return core.Style{
@@ -569,7 +569,7 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 		func() string { return callAudioSummarySubtitle(cx, stats().Audio) },
 	)
 
-	detailsRow := withTestID(
+	detailsRow := kit.WithTestID(
 		kit.ActionRow(cx,
 			func() string { return locales.CallStatsDetails(cx) },
 			nil,

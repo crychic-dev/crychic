@@ -66,18 +66,6 @@ func (a *App) sidebarTitleInset(cx *core.Scope) core.Edges {
 // bound to a key need.
 func hardwareKeyboard(cx *core.Scope) bool { return cx.Env().HardwareKeyboard() }
 
-// isMobilePlatform reports whether cx is running on Android or iOS.
-func isMobilePlatform(cx *core.Scope) bool {
-	if cx == nil {
-		return false
-	}
-	switch cx.Env().OS() {
-	case core.OSAndroid, core.OSIOS:
-		return true
-	}
-	return false
-}
-
 // canQuit reports whether the app can end itself. On iOS only the user closes
 // an app, so a Quit button there would do nothing.
 func canQuit(cx *core.Scope) bool { return cx.Env().OS() != core.OSIOS }

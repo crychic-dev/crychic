@@ -485,7 +485,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 	}
 	canReveal := func() bool {
 		dl, ok := dlState()
-		return ok && dl.Status == downloadDone && dl.Path != "" && !isMobilePlatform(cx)
+		return ok && dl.Status == downloadDone && dl.Path != "" && !kit.IsMobilePlatform(cx)
 	}
 	saveLabel := func() string {
 		if canReveal() {
@@ -614,7 +614,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 			return
 		}
 		name := lightboxTargetName(t)
-		if isMobilePlatform(cx) {
+		if kit.IsMobilePlatform(cx) {
 			a.saveLightboxMobile(cx, t, name)
 			return
 		}
@@ -634,7 +634,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 	}
 
 	canSaveAs := func() bool {
-		return actions.Get().save && (current.Get().source == lightboxMXC || isMobilePlatform(cx))
+		return actions.Get().save && (current.Get().source == lightboxMXC || kit.IsMobilePlatform(cx))
 	}
 
 	saveAs := func() {
@@ -663,13 +663,13 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 	}
 
 	canShare := func() bool {
-		return actions.Get().save && isMobilePlatform(cx)
+		return actions.Get().save && kit.IsMobilePlatform(cx)
 	}
 
 	shareMedia := func() {
 		m := current.GetUntracked()
 		t := m.target
-		if !actions.GetUntracked().save || !isMobilePlatform(cx) {
+		if !actions.GetUntracked().save || !kit.IsMobilePlatform(cx) {
 			return
 		}
 		name := lightboxTargetName(t)
@@ -1142,7 +1142,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 						return lucide.Download()
 					}
 					moreLabel := func() string { return locales.ChatMoreActions(cx) }
-					return adwDropdownMenu(cx,
+					return kit.DropdownMenu(cx,
 						core.Style{},
 						core.AlignEnd,
 						moreLabel,
@@ -1151,45 +1151,45 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 						core.Show{
 							When: func() bool { return actions.Get().sendTo != "" },
 							Then: func(cx *core.Scope) core.Node {
-								return adwContextMenuItemDisabledFunc(cx, lucide.Send, func() string { return locales.ModalSendImage(cx) }, sendingImage.Get, sendImageToComposer)
+								return kit.MenuItemDisabled(cx, lucide.Send, func() string { return locales.ModalSendImage(cx) }, sendingImage.Get, sendImageToComposer)
 							},
 						},
 						core.Show{
 							When: canShare,
 							Then: func(cx *core.Scope) core.Node {
-								return adwContextMenuItemDisabledFunc(cx, lucide.Share2, func() string { return locales.DlShare(cx) }, saving, shareMedia)
+								return kit.MenuItemDisabled(cx, lucide.Share2, func() string { return locales.DlShare(cx) }, saving, shareMedia)
 							},
 						},
 						core.Show{
 							When: func() bool { return actions.Get().copyImage },
 							Then: func(cx *core.Scope) core.Node {
-								return adwContextMenuItemDisabledFunc(cx, lucide.Copy, func() string { return locales.AttachCopyImage(cx) }, copyingImage.Get, copyImage)
+								return kit.MenuItemDisabled(cx, lucide.Copy, func() string { return locales.AttachCopyImage(cx) }, copyingImage.Get, copyImage)
 							},
 						},
 						core.Show{
 							When: func() bool { return hasTransferGroup() && hasSaveGroup() },
-							Then: func(*core.Scope) core.Node { return adwContextMenuSeparator(cx) },
+							Then: func(*core.Scope) core.Node { return kit.MenuSeparator(cx) },
 						},
 						core.Show{
 							When: hasSaveGroup,
 							Then: func(cx *core.Scope) core.Node {
-								return adwContextMenuItemDisabledFunc(cx, saveMenuIcon, saveLabel, saving, saveOrReveal)
+								return kit.MenuItemDisabled(cx, saveMenuIcon, saveLabel, saving, saveOrReveal)
 							},
 						},
 						core.Show{
 							When: canSaveAs,
 							Then: func(cx *core.Scope) core.Node {
-								return adwContextMenuItemDisabledFunc(cx, lucide.Save, func() string { return locales.AttachSaveAs(cx) }, saving, saveAs)
+								return kit.MenuItemDisabled(cx, lucide.Save, func() string { return locales.AttachSaveAs(cx) }, saving, saveAs)
 							},
 						},
 						core.Show{
 							When: func() bool { return (hasTransferGroup() || hasSaveGroup()) && hasDetails() },
-							Then: func(*core.Scope) core.Node { return adwContextMenuSeparator(cx) },
+							Then: func(*core.Scope) core.Node { return kit.MenuSeparator(cx) },
 						},
 						core.Show{
 							When: hasDetails,
 							Then: func(cx *core.Scope) core.Node {
-								return adwContextMenuItemFunc(cx, lucide.Info, detailsTitle, func() {
+								return kit.MenuItem(cx, lucide.Info, detailsTitle, func() {
 									a.openLightboxDetailsDialog(actions.GetUntracked().details, isVideo())
 								})
 							},
@@ -1211,8 +1211,8 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 									Margin:     core.Edges{Left: kit.Pt(cx, 6)},
 								},
 								Children: []core.Node{
-									adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, viewport.cancelCrop),
-									adwCompactButtonDisabled(cx, func() string { return locales.EditorApplyCrop(cx) }, adwButtonSuggested, func() bool { return !viewport.editor.Get().canApplyCrop() }, viewport.confirmCrop),
+									kit.CompactButton(cx, func() string { return locales.CommonCancel(cx) }, kit.ButtonRegular, viewport.cancelCrop),
+									kit.CompactButtonDisabled(cx, func() string { return locales.EditorApplyCrop(cx) }, kit.ButtonSuggested, func() bool { return !viewport.editor.Get().canApplyCrop() }, viewport.confirmCrop),
 								},
 							}
 						},
@@ -1225,8 +1225,8 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 									Margin:     core.Edges{Left: kit.Pt(cx, 6)},
 								},
 								Children: []core.Node{
-									adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, viewport.resetEditor),
-									adwCompactButton(cx, func() string { return locales.EditorDone(cx) }, adwButtonSuggested, saveEditedImage),
+									kit.CompactButton(cx, func() string { return locales.CommonCancel(cx) }, kit.ButtonRegular, viewport.resetEditor),
+									kit.CompactButton(cx, func() string { return locales.EditorDone(cx) }, kit.ButtonSuggested, saveEditedImage),
 								},
 							}
 						},
@@ -1256,7 +1256,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 					})
 				},
 			},
-			adwContextMenu(cx,
+			kit.ContextMenu(cx,
 				core.Style{
 					FlexGrow:  1,
 					MinHeight: core.Pt(0),
@@ -1326,10 +1326,10 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 																return core.View{
 																	Style: core.Style{AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 12), Padding: core.All(kit.Pt(cx, 24))},
 																	Children: []core.Node{
-																		adwStatusPageFunc(cx, lucide.ImageOff, func() string { return locales.ModalImageFailed(cx) }, func() string {
+																		kit.StatusPage(cx, lucide.ImageOff, func() string { return locales.ModalImageFailed(cx) }, func() string {
 																			return format.MatrixError(locales.For(cx), current.Get().err)
 																		}),
-																		adwCompactButton(cx, func() string { return locales.CommonRetry(cx) }, adwButtonRegular, refreshMedia),
+																		kit.CompactButton(cx, func() string { return locales.CommonRetry(cx) }, kit.ButtonRegular, refreshMedia),
 																	},
 																}
 															},
@@ -1400,10 +1400,10 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 									return core.Show{
 										When: fullscreen.Get,
 										Then: func(cx *core.Scope) core.Node {
-											return adwContextMenuItemFunc(cx, lucide.Minimize2, func() string { return locales.ModalExitFullscreen(cx) }, exitFullscreen)
+											return kit.MenuItem(cx, lucide.Minimize2, func() string { return locales.ModalExitFullscreen(cx) }, exitFullscreen)
 										},
 										Else: func(cx *core.Scope) core.Node {
-											return adwContextMenuItemFunc(cx, lucide.Maximize2, func() string { return locales.ModalEnterFullscreen(cx) }, enterFullscreen)
+											return kit.MenuItem(cx, lucide.Maximize2, func() string { return locales.ModalEnterFullscreen(cx) }, enterFullscreen)
 										},
 									}
 								},
@@ -1411,7 +1411,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 							core.Show{
 								When: func() bool { return actions.Get().copyImage },
 								Then: func(cx *core.Scope) core.Node {
-									return adwContextMenuItemDisabledFunc(cx, lucide.Copy, func() string { return locales.AttachCopyImage(cx) }, copyingImage.Get, copyImage)
+									return kit.MenuItemDisabled(cx, lucide.Copy, func() string { return locales.AttachCopyImage(cx) }, copyingImage.Get, copyImage)
 								},
 							},
 							core.Show{
@@ -1421,7 +1421,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 										When: func() bool { return current.Get().source == lightboxMXC },
 										Then: func(cx *core.Scope) core.Node { return a.attachmentMenuItems(cx, lightboxMsg) },
 										Else: func(cx *core.Scope) core.Node {
-											return adwContextMenuItemFunc(cx, lucide.Download, saveLabel, saveOrReveal)
+											return kit.MenuItem(cx, lucide.Download, saveLabel, saveOrReveal)
 										},
 									}
 								},
@@ -1429,7 +1429,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 							core.Show{
 								When: func() bool { return actions.Get().zoom && viewport.zoomed() },
 								Then: func(cx *core.Scope) core.Node {
-									return adwContextMenuItemFunc(cx, lucide.RotateCcw, func() string { return locales.ModalResetZoomTitle(cx) }, func() {
+									return kit.MenuItem(cx, lucide.RotateCcw, func() string { return locales.ModalResetZoomTitle(cx) }, func() {
 										viewport.resetZoom(true)
 									})
 								},
@@ -1437,7 +1437,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 							core.Show{
 								When: func() bool { return actions.Get().copyName != "" },
 								Then: func(cx *core.Scope) core.Node {
-									return adwContextMenuItemFunc(cx, lucide.Copy, func() string { return locales.AttachCopyFileName(cx) }, func() {
+									return kit.MenuItem(cx, lucide.Copy, func() string { return locales.AttachCopyFileName(cx) }, func() {
 										if name := actions.Get().copyName; name != "" {
 											cx.SetClipboard(name)
 											a.showToast(locales.AttachCopiedFileName(cx))

@@ -32,7 +32,7 @@ type routeOption struct {
 // deviceChoice returns the input and output devices p picks. Phones pick
 // none: a call picks its route there, and the system its devices.
 func (a *App) deviceChoice(p config.CallPrefs) (input, output string) {
-	if isMobilePlatform(a.rootCx) {
+	if kit.IsMobilePlatform(a.rootCx) {
 		return "", ""
 	}
 	return p.InputDevice, p.OutputDevice
@@ -192,16 +192,16 @@ func (a *App) openCallSettings() {
 
 func (a *App) callMicMenu(cx *core.Scope, mic core.Node, onOpenChange func(bool)) core.Node {
 	inputs := core.NewSignalFunc(cx, []microphone.Device(nil), slices.Equal[[]microphone.Device])
-	return adwContextMenu(cx, core.Style{}, func(open bool, _ base.Reason) {
-		if open && !isMobilePlatform(cx) {
+	return kit.ContextMenu(cx, core.Style{}, func(open bool, _ base.Reason) {
+		if open && !kit.IsMobilePlatform(cx) {
 			inputs.Set(microphone.Devices())
 		}
 		if onOpenChange != nil {
 			onOpenChange(open)
 		}
 	}, mic, append(a.callAudioItems(cx, inputs.Get, false),
-		adwContextMenuSeparator(cx),
-		adwContextMenuItemFunc(cx, lucide.Settings, func() string { return locales.CallSettings(cx) }, a.callAction(cx, a.openCallSettings)),
+		kit.MenuSeparator(cx),
+		kit.MenuItem(cx, lucide.Settings, func() string { return locales.CallSettings(cx) }, a.callAction(cx, a.openCallSettings)),
 	)...)
 }
 
@@ -220,14 +220,14 @@ func (a *App) callDevicesDropdown(cx *core.Scope, stage bool, onOpenChange func(
 		When: video.Get,
 		Then: func(cx *core.Scope) core.Node {
 			return core.Group{
-				adwContextMenuSeparator(cx),
-				adwContextMenuHeading(cx, func() string { return locales.SettingsCamera(cx) }),
-				adwContextMenuRadioItemFunc(cx, nil, func() string { return locales.CallSystemDefault(cx) },
+				kit.MenuSeparator(cx),
+				kit.MenuHeading(cx, func() string { return locales.SettingsCamera(cx) }),
+				kit.MenuRadioItem(cx, nil, func() string { return locales.CallSystemDefault(cx) },
 					func() bool { return a.callPrefs.Get().CameraDevice == "" },
 					a.callAction(cx, func() { a.applyCallCamera(cx, func(p *config.CallPrefs) { p.CameraDevice = "" }) })),
 				core.Each(func() []deviceOption { return cameraOptions(cx, cameras.Get()) }, func(o deviceOption) string { return o.ID },
 					func(cx *core.Scope, item func() deviceOption, _ func() int) core.Node {
-						return adwContextMenuRadioItemFunc(cx, nil, func() string { return item().Name },
+						return kit.MenuRadioItem(cx, nil, func() string { return item().Name },
 							func() bool { return a.callPrefs.Get().CameraDevice == item().ID },
 							a.callAction(cx, func() {
 								devID := item().ID
@@ -238,15 +238,15 @@ func (a *App) callDevicesDropdown(cx *core.Scope, stage bool, onOpenChange func(
 		},
 	})
 	children = append(children,
-		adwContextMenuSeparator(cx),
-		adwContextMenuItemFunc(cx, lucide.Settings, func() string { return locales.CallSettings(cx) }, a.callAction(cx, a.openCallSettings)),
+		kit.MenuSeparator(cx),
+		kit.MenuItem(cx, lucide.Settings, func() string { return locales.CallSettings(cx) }, a.callAction(cx, a.openCallSettings)),
 	)
 
-	menu := adwDropdownMenu(cx, core.Style{}, align, label, testID, trigger, children...)
+	menu := kit.DropdownMenu(cx, core.Style{}, align, label, testID, trigger, children...)
 	var refresh int
 	menu.OnOpenChange = func(open bool, _ base.Reason) {
 		refresh++
-		if open && !isMobilePlatform(cx) {
+		if open && !kit.IsMobilePlatform(cx) {
 			inputs.Set(microphone.Devices())
 		}
 		if open && video.Get() {
@@ -267,13 +267,13 @@ func (a *App) callDevicesDropdown(cx *core.Scope, stage bool, onOpenChange func(
 // callAudioItems are the menu items that pick a call's audio: on a desktop
 // its microphone, and its speaker withOutput; on a phone where it plays.
 func (a *App) callAudioItems(cx *core.Scope, inputs func() []microphone.Device, withOutput bool) []core.Node {
-	if isMobilePlatform(cx) {
+	if kit.IsMobilePlatform(cx) {
 		return []core.Node{
-			adwContextMenuHeading(cx, func() string { return locales.CallAudio(cx) }),
+			kit.MenuHeading(cx, func() string { return locales.CallAudio(cx) }),
 			core.Each(func() []routeOption { return routeOptions(cx, audio.OutputDevices(cx)) },
 				func(o routeOption) audio.OutputRoute { return o.Route },
 				func(cx *core.Scope, item func() routeOption, _ func() int) core.Node {
-					return adwContextMenuRadioItemFunc(cx, nil, func() string { return item().Name },
+					return kit.MenuRadioItem(cx, nil, func() string { return item().Name },
 						func() bool { return a.activeCall.Get().OutputRoute == item().Route },
 						a.callAction(cx, func() {
 							instance := a.activeCall.GetUntracked().InstanceID
@@ -288,13 +288,13 @@ func (a *App) callAudioItems(cx *core.Scope, inputs func() []microphone.Device, 
 		}
 	}
 	items := []core.Node{
-		adwContextMenuHeading(cx, func() string { return locales.CallMicrophone(cx) }),
-		adwContextMenuRadioItemFunc(cx, nil, func() string { return locales.CallSystemDefault(cx) },
+		kit.MenuHeading(cx, func() string { return locales.CallMicrophone(cx) }),
+		kit.MenuRadioItem(cx, nil, func() string { return locales.CallSystemDefault(cx) },
 			func() bool { return a.activeCall.Get().InputDevice == "" },
 			a.callAction(cx, func() { a.applyCallDevices(cx, func(p *config.CallPrefs) { p.InputDevice = "" }) })),
 		core.Each(func() []deviceOption { return inputOptions(cx, inputs()) }, func(o deviceOption) string { return o.ID },
 			func(cx *core.Scope, item func() deviceOption, _ func() int) core.Node {
-				return adwContextMenuRadioItemFunc(cx, nil, func() string { return item().Name },
+				return kit.MenuRadioItem(cx, nil, func() string { return item().Name },
 					func() bool { return a.activeCall.Get().InputDevice == item().ID },
 					a.callAction(cx, func() {
 						devID := item().ID
@@ -306,14 +306,14 @@ func (a *App) callAudioItems(cx *core.Scope, inputs func() []microphone.Device, 
 		return items
 	}
 	return append(items,
-		adwContextMenuSeparator(cx),
-		adwContextMenuHeading(cx, func() string { return locales.CallSpeaker(cx) }),
-		adwContextMenuRadioItemFunc(cx, nil, func() string { return locales.CallSystemDefault(cx) },
+		kit.MenuSeparator(cx),
+		kit.MenuHeading(cx, func() string { return locales.CallSpeaker(cx) }),
+		kit.MenuRadioItem(cx, nil, func() string { return locales.CallSystemDefault(cx) },
 			func() bool { return a.activeCall.Get().OutputDevice == "" },
 			a.callAction(cx, func() { a.applyCallDevices(cx, func(p *config.CallPrefs) { p.OutputDevice = "" }) })),
 		core.Each(func() []deviceOption { return outputOptions(cx, audio.OutputDevices(cx)) }, func(o deviceOption) string { return o.ID },
 			func(cx *core.Scope, item func() deviceOption, _ func() int) core.Node {
-				return adwContextMenuRadioItemFunc(cx, nil, func() string { return item().Name },
+				return kit.MenuRadioItem(cx, nil, func() string { return item().Name },
 					func() bool { return a.activeCall.Get().OutputDevice == item().ID },
 					a.callAction(cx, func() {
 						devID := item().ID

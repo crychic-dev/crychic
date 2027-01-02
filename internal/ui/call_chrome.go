@@ -132,8 +132,8 @@ func (a *App) callParticipantsPopover(cx *core.Scope, roomID func() id.RoomID, t
 		Margin:        kit.Pt(cx, 8),
 		LabelFunc:     func() string { return locales.CallParticipantsTitle(cx) },
 		TestID:        "call-banner-participants",
-		StartingStyle: popoverEnterStyle(cx, motionFromAbove),
-		EndingStyle:   popoverExitStyle(),
+		StartingStyle: kit.PopoverEnterStyle(cx, kit.MotionFromAbove),
+		EndingStyle:   kit.PopoverExitStyle(),
 		PopupStyleFunc: func() core.Style {
 			p := a.roles()
 			return core.Style{
@@ -299,10 +299,10 @@ func (a *App) roomCallBanner(cx *core.Scope) core.Node {
 						When: func() bool { return a.inCallHere(roomID()) },
 						Then: a.callContent(func(cx *core.Scope) core.Node {
 							instance := a.activeCall.GetUntracked().InstanceID
-							return adwCompactButton(cx, func() string { return locales.CallShowStage(cx) }, adwButtonRegular, a.callAction(cx, func() { a.returnToCall(instance) }))
+							return kit.CompactButton(cx, func() string { return locales.CallShowStage(cx) }, kit.ButtonRegular, a.callAction(cx, func() { a.returnToCall(instance) }))
 						}),
 						Else: func(cx *core.Scope) core.Node {
-							return adwCompactButton(cx, func() string { return locales.CallJoin(cx) }, adwButtonRegular, func() { a.startCall(cx, roomID()) })
+							return kit.CompactButton(cx, func() string { return locales.CallJoin(cx) }, kit.ButtonRegular, func() { a.startCall(cx, roomID()) })
 						},
 					},
 				},
@@ -500,13 +500,13 @@ func (a *App) incomingCallCard(cx *core.Scope, item func() state.IncomingCall, _
 			core.View{
 				Style: core.Style{Direction: core.Row, Gap: kit.Pt(cx, 8), JustifyContent: core.JustifyEnd},
 				Children: []core.Node{
-					adwCompactButton(cx, func() string { return locales.CallDecline(cx) }, adwButtonDestructive, decline),
-					adwCompactButton(cx, func() string {
+					kit.CompactButton(cx, func() string { return locales.CallDecline(cx) }, kit.ButtonDestructive, decline),
+					kit.CompactButton(cx, func() string {
 						if inAnotherCall() {
 							return locales.CallSwitchAndAnswer(cx)
 						}
 						return locales.CallAnswer(cx)
-					}, adwButtonSuggested, func() {
+					}, kit.ButtonSuggested, func() {
 						c := item()
 						a.selectRoom(c.RoomID)
 						if inAnotherCall() {
@@ -553,8 +553,8 @@ func (a *App) callSwitchDialog(cx *core.Scope, onClosed func()) core.Node {
 			},
 		},
 		Footer: []core.Node{
-			adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, closeDialog),
-			adwCompactButton(cx, func() string { return locales.CallSwitchConfirm(cx) }, adwButtonSuggested, a.callAction(cx, func() {
+			kit.CompactButton(cx, func() string { return locales.CommonCancel(cx) }, kit.ButtonRegular, closeDialog),
+			kit.CompactButton(cx, func() string { return locales.CallSwitchConfirm(cx) }, kit.ButtonSuggested, a.callAction(cx, func() {
 				svc, target, route := a.callSwitchService, a.callSwitch.Get(), a.callSwitchRoute
 				closeDialog()
 				a.switchCallWithRouteNow(cx, svc, target, route)

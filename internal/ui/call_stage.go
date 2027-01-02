@@ -293,7 +293,7 @@ func (a *App) renderCallStreamSurface(cx *core.Scope, stream callStreamKey, targ
 			ResizeMode: core.Contain,
 			Style:      core.Style{Width: core.Pct(100), Height: core.Pct(100)},
 		}
-		if isMobilePlatform(cx) && target != systemPiP && stream.ID == a.callPrimaryStream.GetUntracked().ID {
+		if kit.IsMobilePlatform(cx) && target != systemPiP && stream.ID == a.callPrimaryStream.GetUntracked().ID {
 			var ref core.Ref
 			cx.WatchBounds(func() *core.Ref { return &ref }, func(e core.BoundsEvent) {
 				a.presentation.sysPiPSourceRect.Set(e.Frame)

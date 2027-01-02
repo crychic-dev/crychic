@@ -106,11 +106,11 @@ func (a *App) httpLoginWarning(cx *core.Scope, target string, cancel, connect fu
 	return core.View{
 		Style: core.Style{Gap: kit.Pt(cx, 12)},
 		Children: []core.Node{
-			adwStatusPageFunc(cx, lucide.LockOpen, func() string { return locales.LoginHTTPTitle(cx) }, func() string {
+			kit.StatusPage(cx, lucide.LockOpen, func() string { return locales.LoginHTTPTitle(cx) }, func() string {
 				return target + "\n\n" + locales.LoginHTTPWarning(cx)
 			}),
-			adwPillButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, cancel),
-			adwPillButton(cx, func() string { return locales.LoginHTTPConnect(cx) }, adwButtonDestructive, connect),
+			kit.PillButton(cx, func() string { return locales.CommonCancel(cx) }, kit.ButtonRegular, cancel),
+			kit.PillButton(cx, func() string { return locales.LoginHTTPConnect(cx) }, kit.ButtonDestructive, connect),
 		},
 	}
 }
@@ -466,7 +466,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 	// Android and iOS scroll the focused field above the keyboard using its
 	// pre-layout position. Shrinking the viewport would also recenter the form.
 	bodyStyle := core.Style{FlexGrow: 1, MinHeight: core.Pt(0)}
-	if !isMobilePlatform(cx) {
+	if !kit.IsMobilePlatform(cx) {
 		bodyStyle.MarginEnv.Bottom = core.EnvKeyboard
 	}
 	return core.View{
@@ -481,7 +481,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 				PaddingEnv: core.EnvAll(core.EnvSafeArea),
 				Background: a.roles().View,
 			}
-			if isMobilePlatform(cx) {
+			if kit.IsMobilePlatform(cx) {
 				style.PaddingEnv.Bottom = core.EnvNone
 				style.Padding.Bottom = cx.Env().SafeArea().Bottom
 			}
@@ -516,7 +516,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 							core.Show{
 								When: func() bool { return canGoBack() && !a.verticalBar.holdsBack() },
 								Then: func(cx *core.Scope) core.Node {
-									return withTestID(
+									return kit.WithTestID(
 										kit.BackButton(cx, func() string { return locales.CommonBack(cx) }, goBack),
 										"login-back-button",
 									)
@@ -536,7 +536,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 					core.View{
 						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 4)},
 						Children: []core.Node{
-							withTestID(
+							kit.WithTestID(
 								kit.IconButton(cx, lucide.Globe, func() string { return locales.LoginProxyAction(cx) }, nil, func() {
 									target := customServer.GetUntracked()
 									if info := loginInfo.GetUntracked(); info != nil && info.HomeserverURL != "" {
@@ -622,7 +622,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 												}
 
 												// Last row: Custom homeserver entry with in-place spinner
-												rows = append(rows, adwEntryRowWithSuffixFunc(
+												rows = append(rows, kit.EntryRowWithSuffix(
 													cx,
 													func() string { return locales.LoginCustomHomeserver(cx) },
 													func() string { return "example.org" },
@@ -791,10 +791,10 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 
 													if info.SupportsBrowser() {
 														methods := []core.Node{
-															a.loginMethodButton(func() string { return locales.LoginContinueInBrowser(cx) }, func() string { return locales.LoginWaitingForBrowser(cx) }, waitingBrowser.Get, adwButtonSuggested, doBrowserLogin),
+															a.loginMethodButton(func() string { return locales.LoginContinueInBrowser(cx) }, func() string { return locales.LoginWaitingForBrowser(cx) }, waitingBrowser.Get, kit.ButtonSuggested, doBrowserLogin),
 														}
 														if info.SupportsDeviceCode {
-															methods = append(methods, a.loginMethodButton(func() string { return locales.LoginWithAnotherDevice(cx) }, func() string { return locales.LoginRequestingCode(cx) }, waitingDevice.Get, adwButtonRegular, doDeviceLogin))
+															methods = append(methods, a.loginMethodButton(func() string { return locales.LoginWithAnotherDevice(cx) }, func() string { return locales.LoginRequestingCode(cx) }, waitingDevice.Get, kit.ButtonRegular, doDeviceLogin))
 														}
 														// Fixed-height slot for Cancel so the buttons never shift layout
 														methods = append(methods, core.View{
@@ -807,7 +807,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 																core.Show{
 																	When: isWaiting,
 																	Then: func(cx *core.Scope) core.Node {
-																		return adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonFlat, stopLoginWait)
+																		return kit.CompactButton(cx, func() string { return locales.CommonCancel(cx) }, kit.ButtonFlat, stopLoginWait)
 																	},
 																},
 															},
@@ -837,19 +837,19 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 													}
 
 													if info.SupportsPassword {
-														btnKind := adwButtonSuggested
+														btnKind := kit.ButtonSuggested
 														if info.SupportsBrowser() {
-															btnKind = adwButtonRegular
+															btnKind = kit.ButtonRegular
 														}
 														children = append(children,
 															kit.BoxedList(cx,
-																adwEntryRowFunc(cx, func() string { return locales.LoginUsername(cx) }, func() string { return "alice" }, username, false, doPasswordLogin),
-																adwEntryRowFunc(cx, func() string { return locales.LoginPassword(cx) }, nil, password, true, doPasswordLogin),
+																kit.EntryRow(cx, func() string { return locales.LoginUsername(cx) }, func() string { return "alice" }, username, false, doPasswordLogin),
+																kit.EntryRow(cx, func() string { return locales.LoginPassword(cx) }, nil, password, true, doPasswordLogin),
 															),
 															core.View{
 																Style: core.Style{AlignItems: core.AlignCenter},
 																Children: []core.Node{
-																	adwPillButtonBusy(cx, func() string { return locales.LoginLogIn(cx) }, btnKind, busy.Get, doPasswordLogin),
+																	kit.PillButtonBusy(cx, func() string { return locales.LoginLogIn(cx) }, btnKind, busy.Get, doPasswordLogin),
 																},
 															},
 														)
@@ -859,8 +859,8 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 														children = append(children, core.View{
 															Style: core.Style{AlignItems: core.AlignCenter},
 															Children: []core.Node{
-																withTestID(
-																	adwCompactButton(cx, func() string { return locales.LoginUseToken(cx) }, adwButtonFlat, func() {
+																kit.WithTestID(
+																	kit.CompactButton(cx, func() string { return locales.LoginUseToken(cx) }, kit.ButtonFlat, func() {
 																		stopLoginWait()
 																		errMsg.Set("")
 																		tokenMode.Set(true)
@@ -875,8 +875,8 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 														children = append(children, core.View{
 															Style: core.Style{AlignItems: core.AlignCenter},
 															Children: []core.Node{
-																withTestID(
-																	adwCompactButton(cx, func() string { return locales.LoginCreateAccount(cx) }, adwButtonFlat, func() {
+																kit.WithTestID(
+																	kit.CompactButton(cx, func() string { return locales.LoginCreateAccount(cx) }, kit.ButtonFlat, func() {
 																		stopLoginWait()
 																		reg.open(info.PrefillUser)
 																		errMsg.Set("")
@@ -891,8 +891,8 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 													children = append(children, core.View{
 														Style: core.Style{AlignItems: core.AlignCenter},
 														Children: []core.Node{
-															withTestID(
-																adwCompactButton(cx, func() string { return locales.LoginContinueAsGuest(cx) }, adwButtonFlat, doGuestLogin),
+															kit.WithTestID(
+																kit.CompactButton(cx, func() string { return locales.LoginContinueAsGuest(cx) }, kit.ButtonFlat, doGuestLogin),
 																"login-continue-guest",
 															),
 														},
@@ -908,7 +908,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 									},
 								},
 
-								inlineError(cx, errMsg),
+								kit.InlineError(cx, errMsg),
 							},
 						},
 					},
@@ -920,9 +920,9 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 
 // loginMethodButton is a pill button that shows an in-place spinner and a
 // waiting label while its login method runs.
-func (a *App) loginMethodButton(label, waitingLabel func() string, waiting func() bool, kind adwButtonKind, onPress func()) core.Node {
+func (a *App) loginMethodButton(label, waitingLabel func() string, waiting func() bool, kind kit.ButtonKind, onPress func()) core.Node {
 	foreground := func() core.Color {
-		if kind == adwButtonSuggested {
+		if kind == kit.ButtonSuggested {
 			return a.roles().OnAccent
 		}
 		return a.roles().Text
@@ -941,7 +941,7 @@ func (a *App) loginMethodButton(label, waitingLabel func() string, waiting func(
 				JustifyContent: core.JustifyCenter,
 				Gap:            a.uiPt(8),
 			}
-			if kind == adwButtonSuggested {
+			if kind == kit.ButtonSuggested {
 				st.Background = p.Accent
 				st.Hover = &core.Style{Opacity: core.Alpha(0.9)}
 			} else {

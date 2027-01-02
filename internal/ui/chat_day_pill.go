@@ -199,8 +199,8 @@ func (a *App) chatDayPillView(cx *core.Scope) core.Node {
 						Margin:         kit.Pt(cx, 8),
 						LabelFunc:      dayText,
 						Tooltip:        kit.Tooltip(func() string { return locales.ChatJumpToDate(cx) }),
-						StartingStyle:  popoverEnterStyle(cx, motionFromAbove),
-						EndingStyle:    popoverExitStyle(),
+						StartingStyle:  kit.PopoverEnterStyle(cx, kit.MotionFromAbove),
+						EndingStyle:    kit.PopoverExitStyle(),
 						PopupStyleFunc: picker.popupStyle,
 						Trigger: core.View{
 							TestID:      "chat-day-pill",

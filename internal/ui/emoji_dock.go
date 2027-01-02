@@ -67,8 +67,8 @@ func (a *App) composerEmojiCardButton(cx *core.Scope, cs *composerState, open *c
 		Offset:        kit.Pt(cx, 14),
 		Margin:        kit.Pt(cx, kit.PopoverMargin),
 		TestID:        "composer-emoji-hover",
-		StartingStyle: popoverEnterStyle(cx, motionFromBelow),
-		EndingStyle:   popoverExitStyle(),
+		StartingStyle: kit.PopoverEnterStyle(cx, kit.MotionFromBelow),
+		EndingStyle:   kit.PopoverExitStyle(),
 		PopupStyleFunc: func() core.Style {
 			p := a.roles()
 			return core.Style{

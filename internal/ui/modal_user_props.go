@@ -81,13 +81,13 @@ func (a *App) openUserProperties(userID id.UserID) {
 				},
 			},
 			Footer: []core.Node{
-				adwCompactButton(cx, func() string { return locales.ModalCopySource(cx) }, adwButtonRegular, func() {
+				kit.CompactButton(cx, func() string { return locales.ModalCopySource(cx) }, kit.ButtonRegular, func() {
 					if j := source.Get(); j != "" {
 						cx.SetClipboard(j)
 						a.showToast(locales.SourceCopied(cx))
 					}
 				}),
-				adwCompactButton(cx, func() string { return locales.CommonClose(cx) }, adwButtonSuggested, dismiss),
+				kit.CompactButton(cx, func() string { return locales.CommonClose(cx) }, kit.ButtonSuggested, dismiss),
 			},
 		}
 		return popup, loadingOverlaySpec{
