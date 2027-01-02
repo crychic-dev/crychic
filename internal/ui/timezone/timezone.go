@@ -1,7 +1,8 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+// Package timezone is the row that searches for and sets the profile's time zone.
+package timezone
 
 import (
 	"strings"
@@ -24,6 +25,43 @@ const (
 	timeZoneSearchMaxHeight    core.Points = 280
 	timeZoneCompactRowCutWidth core.Points = 460
 )
+
+// StatusWidth fits the widest 12-hour preview, "12:30 PM (UTC+12:45)",
+// so that the input beside it keeps its width.
+const StatusWidth = 140
+
+// Field is what the user is typing and how saving it goes. The page that shows
+// the row owns it.
+type Field struct {
+	Input  *core.Signal[string]
+	Saving *core.Signal[bool]
+	Err    *core.Signal[string]
+	// MenuReopen opens the suggestions again when it changes.
+	MenuReopen *core.Signal[uint64]
+	// Dirty says the user changed Input since it was last saved.
+	Dirty bool
+}
+
+func NewField(cx *core.Scope) *Field {
+	return &Field{
+		Input:      core.NewSignal(cx, ""),
+		Saving:     core.NewSignal(cx, false),
+		Err:        core.NewSignal(cx, ""),
+		MenuReopen: core.NewSignal(cx, uint64(0)),
+	}
+}
+
+// Host is what the row needs from the page that shows it.
+type Host struct {
+	Now func() time.Time
+	// SystemZone is the time zone of this device, "" when unknown.
+	SystemZone string
+	// Saved returns the time zone in the profile and subscribes the caller to it.
+	Saved func() string
+	Save  func(zone string)
+	// UseSystem fills in and saves SystemZone.
+	UseSystem func()
+}
 
 type tzMenuModel struct {
 	open       bool
@@ -140,11 +178,12 @@ func buildBrowseTimeZones(now time.Time, region mxmodel.TimeZoneRegion, sysTZ st
 	return out
 }
 
-func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
+// Row shows field with its suggestions and actions.
+func Row(cx *core.Scope, field *Field, host Host) core.Node {
 	rowRef := new(core.Ref)
 	inputRef := new(core.Ref)
 	listRef := new(core.Ref)
-	sysTZ := s.app.detectSystemTimeZone()
+	sysTZ := host.SystemZone
 	placeholder := func() string {
 		if sysTZ != "" {
 			return sysTZ
@@ -166,9 +205,9 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 		tzBrowseAll.Set(false)
 	}
 
-	lastReopen := s.timeZoneMenuReopen.GetUntracked()
+	lastReopen := field.MenuReopen.GetUntracked()
 	cx.Effect(func() {
-		rev := s.timeZoneMenuReopen.Get()
+		rev := field.MenuReopen.Get()
 		if rev == lastReopen {
 			return
 		}
@@ -185,8 +224,8 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 		if (!tzFocused.Get() && !tzMenuPinned.Get()) || tzDismissed.Get() {
 			return tzMenuModel{}
 		}
-		q := strings.TrimSpace(s.timeZoneInput.Get())
-		now := s.app.now()
+		q := strings.TrimSpace(field.Input.Get())
+		now := host.Now()
 		if q == "" || tzBrowseAll.Get() {
 			return tzMenuModel{
 				open:       true,
@@ -218,7 +257,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 		cx.Untrack(func() {
 			nextIdx := 0
 			if m.browseMode {
-				cur := strings.TrimSpace(s.timeZoneInput.GetUntracked())
+				cur := strings.TrimSpace(field.Input.GetUntracked())
 				if cur != "" {
 					for i, opt := range m.options {
 						if opt.Name == cur {
@@ -255,9 +294,9 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 		if idx < 0 || idx >= len(opts) {
 			return
 		}
-		s.timeZoneDirty = true
-		s.timeZoneErr.Set("")
-		s.timeZoneInput.Set(opts[idx].Name)
+		field.Dirty = true
+		field.Err.Set("")
+		field.Input.Set(opts[idx].Name)
 		closeTZMenu()
 		inputRef.Focus()
 	}
@@ -402,7 +441,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 								},
 								core.Show{
 									When: func() bool {
-										cur := strings.TrimSpace(s.timeZoneInput.Get())
+										cur := strings.TrimSpace(field.Input.Get())
 										return browse && cur != "" && itemFn().Name == cur
 									},
 									Then: func(*core.Scope) core.Node {
@@ -708,7 +747,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 							}, core.Input{
 								Ref:             inputRef,
 								TestID:          "settings-timezone-input",
-								Value:           s.timeZoneInput.Get,
+								Value:           field.Input.Get,
 								PlaceholderFunc: placeholder,
 								OnFocus: func() {
 									tzFocused.Set(true)
@@ -723,14 +762,14 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 									tzComposing.Set(c.Composing)
 								},
 								OnChange: func(v string) {
-									s.timeZoneDirty = true
-									s.timeZoneErr.Set("")
+									field.Dirty = true
+									field.Err.Set("")
 									tzDismissed.Set(false)
 									tzMenuPinned.Set(false)
 									tzBrowseAll.Set(false)
-									s.timeZoneInput.Set(v)
+									field.Input.Set(v)
 								},
-								OnSubmit: func(string) { s.saveTimeZone(s.timeZoneInput.Get()) },
+								OnSubmit: func(string) { host.Save(field.Input.Get()) },
 								Style: core.Style{
 									Height:   core.Pt(kit.Pt(cx, 24)),
 									FontSize: kit.Pt(cx, 14),
@@ -744,20 +783,20 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 						Style: core.Style{
 							Direction:      core.Row,
 							JustifyContent: core.JustifyEnd,
-							Width:          core.Pt(kit.Pt(cx, timeZoneStatusWidth)),
+							Width:          core.Pt(kit.Pt(cx, StatusWidth)),
 							FlexShrink:     core.NoShrink,
 						},
 						Children: []core.Node{
 							core.Show{
-								When: func() bool { return s.timeZoneErr.Get() != "" },
+								When: func() bool { return field.Err.Get() != "" },
 								Then: func(cx *core.Scope) core.Node {
 									return core.View{
-										Tooltip: kit.Tooltip(s.timeZoneErr.Get),
+										Tooltip: kit.Tooltip(field.Err.Get),
 										Style:   core.Style{FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)},
 										Children: []core.Node{
 											core.Text{
 												TestID:      "settings-timezone-error",
-												ContentFunc: s.timeZoneErr.Get,
+												ContentFunc: field.Err.Get,
 												MaxLines:    1,
 												Style: core.Style{
 													FontSize:   kit.Pt(cx, 11.5),
@@ -771,18 +810,18 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 								Else: func(cx *core.Scope) core.Node {
 									return core.Show{
 										When: func() bool {
-											_, ok := mxmodel.ParseTimeZone(strings.TrimSpace(s.timeZoneInput.Get()))
+											_, ok := mxmodel.ParseTimeZone(strings.TrimSpace(field.Input.Get()))
 											return ok
 										},
 										Then: func(cx *core.Scope) core.Node {
 											return core.Text{
 												TestID: "settings-timezone-preview",
 												ContentFunc: func() string {
-													loc, ok := mxmodel.ParseTimeZone(strings.TrimSpace(s.timeZoneInput.Get()))
+													loc, ok := mxmodel.ParseTimeZone(strings.TrimSpace(field.Input.Get()))
 													if !ok {
 														return ""
 													}
-													nowInLoc := s.app.now().In(loc)
+													nowInLoc := host.Now().In(loc)
 													_, offsetSec := nowInLoc.Zone()
 													return locales.SettingsTimeZonePreview(
 														cx,
@@ -805,9 +844,9 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 						},
 					},
 					core.Show{
-						When: s.savingTimeZone.Get,
+						When: field.Saving.Get,
 						Then: func(cx *core.Scope) core.Node {
-							return kit.RowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 15), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return s.app.roles().Accent }})
+							return kit.RowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 15), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return kit.Roles(cx).Accent }})
 						},
 						Else: func(cx *core.Scope) core.Node {
 							return core.View{
@@ -815,7 +854,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 								Children: []core.Node{
 									core.Show{
 										When: func() bool {
-											if sysTZ == "" || strings.TrimSpace(s.timeZoneInput.Get()) == sysTZ {
+											if sysTZ == "" || strings.TrimSpace(field.Input.Get()) == sysTZ {
 												return false
 											}
 											if winW := cx.Env().Window().Width; winW > 0 && winW < kit.Pt(cx, timeZoneCompactRowCutWidth) {
@@ -829,31 +868,31 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 												lucide.LocateFixed,
 												func() string { return locales.SettingsUseSystemTimeZoneNamed(cx, sysTZ) },
 												nil,
-												s.useSystemTimeZone,
+												host.UseSystem,
 											)
 										},
 									},
 									core.Show{
-										When: func() bool { return strings.TrimSpace(s.timeZoneInput.Get()) != s.ownTimeZone() },
+										When: func() bool { return strings.TrimSpace(field.Input.Get()) != host.Saved() },
 										Then: func(cx *core.Scope) core.Node {
 											return kit.IconButton(
 												cx,
 												lucide.Check,
 												func() string { return locales.SettingsSaveTimeZone(cx) },
 												nil,
-												func() { s.saveTimeZone(s.timeZoneInput.Get()) },
+												func() { host.Save(field.Input.Get()) },
 											)
 										},
 									},
 									core.Show{
-										When: func() bool { return s.ownTimeZone() != "" },
+										When: func() bool { return host.Saved() != "" },
 										Then: func(cx *core.Scope) core.Node {
 											return kit.IconButton(
 												cx,
 												lucide.X,
 												func() string { return locales.SettingsClearTimeZone(cx) },
 												nil,
-												func() { s.saveTimeZone("") },
+												func() { host.Save("") },
 											)
 										},
 									},

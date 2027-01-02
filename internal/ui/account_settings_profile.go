@@ -6,6 +6,7 @@ package ui
 import (
 	"context"
 	"crychic/internal/backend"
+	"crychic/internal/ui/timezone"
 	"strings"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -20,65 +21,54 @@ import (
 	"crychic/internal/ui/kit"
 )
 
-// timeZoneStatusWidth fits the widest 12-hour preview, "12:30 PM (UTC+12:45)",
-// at 11.5pt, and stays fixed so errors replacing the preview never resize the input.
-const timeZoneStatusWidth = 140
-
 // Profile drafts and pending requests belong to the dialog, so switching
 // sections can unmount the profile view without losing edits.
 type settingsProfile struct {
 	app *App
 	cx  *core.Scope
 
-	editingName        *core.Signal[bool]
-	displayNameInput   *core.Signal[string]
-	savingName         *core.Signal[bool]
-	statusInput        *core.Signal[string]
-	savingStatus       *core.Signal[bool]
-	timeZoneInput      *core.Signal[string]
-	savingTimeZone     *core.Signal[bool]
-	timeZoneErr        *core.Signal[string]
-	timeZoneMenuReopen *core.Signal[uint64]
-	timeZoneDirty      bool
-	timeZoneRefresh    *scopedOp
-	bioInput           *core.Signal[mxrich.Draft]
-	savingBio          *core.Signal[bool]
-	bioErr             *core.Signal[string]
-	bioDirty           bool
-	bioRefresh         *scopedOp
-	pronounsInput      *core.Signal[string]
-	savingPronouns     *core.Signal[bool]
-	pronounsErr        *core.Signal[string]
-	pronounsDirty      bool
-	pronounsRefresh    *scopedOp
-	uploadingAvatar    *core.Signal[bool]
-	uploadingBanner    *core.Signal[bool]
+	editingName      *core.Signal[bool]
+	displayNameInput *core.Signal[string]
+	savingName       *core.Signal[bool]
+	statusInput      *core.Signal[string]
+	savingStatus     *core.Signal[bool]
+	timeZone         *timezone.Field
+	timeZoneRefresh  *scopedOp
+	bioInput         *core.Signal[mxrich.Draft]
+	savingBio        *core.Signal[bool]
+	bioErr           *core.Signal[string]
+	bioDirty         bool
+	bioRefresh       *scopedOp
+	pronounsInput    *core.Signal[string]
+	savingPronouns   *core.Signal[bool]
+	pronounsErr      *core.Signal[string]
+	pronounsDirty    bool
+	pronounsRefresh  *scopedOp
+	uploadingAvatar  *core.Signal[bool]
+	uploadingBanner  *core.Signal[bool]
 }
 
 func newSettingsProfile(cx *core.Scope, a *App) settingsProfile {
 	return settingsProfile{
-		app:                a,
-		cx:                 cx,
-		editingName:        core.NewSignal(cx, false),
-		displayNameInput:   core.NewSignal(cx, ""),
-		savingName:         core.NewSignal(cx, false),
-		statusInput:        core.NewSignal(cx, ""),
-		savingStatus:       core.NewSignal(cx, false),
-		timeZoneInput:      core.NewSignal(cx, ""),
-		savingTimeZone:     core.NewSignal(cx, false),
-		timeZoneErr:        core.NewSignal(cx, ""),
-		timeZoneMenuReopen: core.NewSignal(cx, uint64(0)),
-		timeZoneRefresh:    newScopedOp(cx),
-		bioInput:           core.NewSignal(cx, mxrich.Draft{}),
-		savingBio:          core.NewSignal(cx, false),
-		bioErr:             core.NewSignal(cx, ""),
-		bioRefresh:         newScopedOp(cx),
-		pronounsInput:      core.NewSignal(cx, ""),
-		savingPronouns:     core.NewSignal(cx, false),
-		pronounsErr:        core.NewSignal(cx, ""),
-		pronounsRefresh:    newScopedOp(cx),
-		uploadingAvatar:    core.NewSignal(cx, false),
-		uploadingBanner:    core.NewSignal(cx, false),
+		app:              a,
+		cx:               cx,
+		editingName:      core.NewSignal(cx, false),
+		displayNameInput: core.NewSignal(cx, ""),
+		savingName:       core.NewSignal(cx, false),
+		statusInput:      core.NewSignal(cx, ""),
+		savingStatus:     core.NewSignal(cx, false),
+		timeZone:         timezone.NewField(cx),
+		timeZoneRefresh:  newScopedOp(cx),
+		bioInput:         core.NewSignal(cx, mxrich.Draft{}),
+		savingBio:        core.NewSignal(cx, false),
+		bioErr:           core.NewSignal(cx, ""),
+		bioRefresh:       newScopedOp(cx),
+		pronounsInput:    core.NewSignal(cx, ""),
+		savingPronouns:   core.NewSignal(cx, false),
+		pronounsErr:      core.NewSignal(cx, ""),
+		pronounsRefresh:  newScopedOp(cx),
+		uploadingAvatar:  core.NewSignal(cx, false),
+		uploadingBanner:  core.NewSignal(cx, false),
 	}
 }
 
@@ -93,8 +83,8 @@ func (s *settingsProfile) openProfile() {
 
 func (s *settingsProfile) closeProfile() {
 	s.editingName.Set(false)
-	s.timeZoneErr.Set("")
-	s.timeZoneDirty = false
+	s.timeZone.Err.Set("")
+	s.timeZone.Dirty = false
 	s.pronounsErr.Set("")
 	s.pronounsDirty = false
 }
@@ -173,9 +163,9 @@ func (s *settingsProfile) syncProfileInputs() {
 	})
 	s.displayNameInput.Set(name)
 	s.statusInput.Set(status)
-	s.timeZoneInput.Set(tz)
-	s.timeZoneErr.Set("")
-	s.timeZoneDirty = false
+	s.timeZone.Input.Set(tz)
+	s.timeZone.Err.Set("")
+	s.timeZone.Dirty = false
 	s.bioInput.Set(mxrich.MarkdownDraft(bio))
 	s.bioErr.Set("")
 	s.bioDirty = false
@@ -192,13 +182,13 @@ func (s *settingsProfile) refreshOwnTimeZone() {
 	}
 	current := s.app.sameMatrix(svc)
 	startScopedOp(s.timeZoneRefresh, 0, get, func(tz string, err error) {
-		if err != nil || !current() || !s.app.settingsOpen.GetUntracked() || s.timeZoneDirty || s.savingTimeZone.GetUntracked() {
+		if err != nil || !current() || !s.app.settingsOpen.GetUntracked() || s.timeZone.Dirty || s.timeZone.Saving.GetUntracked() {
 			return
 		}
 		if _, ok := mxmodel.ParseTimeZone(tz); !ok {
 			tz = ""
 		}
-		s.timeZoneInput.Set(tz)
+		s.timeZone.Input.Set(tz)
 	})
 }
 
@@ -317,39 +307,39 @@ func (s *settingsProfile) saveTimeZone(raw string) {
 	if set == nil && svc != nil {
 		set = svc.SetOwnTimeZone
 	}
-	if set == nil || s.savingTimeZone.GetUntracked() {
+	if set == nil || s.timeZone.Saving.GetUntracked() {
 		return
 	}
 	next := strings.TrimSpace(raw)
 	if next != "" {
 		if _, ok := mxmodel.ParseTimeZone(next); !ok {
-			s.timeZoneErr.Set(locales.ErrInvalidTimeZone(s.cx))
+			s.timeZone.Err.Set(locales.ErrInvalidTimeZone(s.cx))
 			res := mxmodel.SearchTimeZonesRich(next, s.app.now(), 1)
 			if len(res.Options) > 0 || res.EmptyNote != mxmodel.TimeZoneNoteNone {
-				s.timeZoneMenuReopen.Set(s.timeZoneMenuReopen.GetUntracked() + 1)
+				s.timeZone.MenuReopen.Set(s.timeZone.MenuReopen.GetUntracked() + 1)
 			}
 			return
 		}
 	}
-	s.timeZoneErr.Set("")
+	s.timeZone.Err.Set("")
 	if next == s.ownTimeZone() {
-		s.timeZoneInput.Set(next)
-		s.timeZoneDirty = false
+		s.timeZone.Input.Set(next)
+		s.timeZone.Dirty = false
 		return
 	}
 	runScopedOp(s.cx, scopedOpOptions{
-		Busy:  s.savingTimeZone,
+		Busy:  s.timeZone.Saving,
 		Guard: s.app.sameMatrix(svc),
 		Work:  func(ctx context.Context) error { return set(ctx, next) },
 		OnDone: func(err error) {
 			if err != nil {
-				s.timeZoneErr.Set(s.app.inlineMatrixError(locales.For(s.cx), err))
+				s.timeZone.Err.Set(s.app.inlineMatrixError(locales.For(s.cx), err))
 				return
 			}
 			s.timeZoneRefresh.Cancel()
-			s.timeZoneInput.Set(next)
-			s.timeZoneErr.Set("")
-			s.timeZoneDirty = false
+			s.timeZone.Input.Set(next)
+			s.timeZone.Err.Set("")
+			s.timeZone.Dirty = false
 			if next == "" {
 				s.app.showToast(locales.SettingsTimeZoneCleared(s.cx))
 			} else {
@@ -447,8 +437,8 @@ func (s *settingsProfile) useSystemTimeZone() {
 	if sysTZ == "" {
 		return
 	}
-	s.timeZoneDirty = true
-	s.timeZoneInput.Set(sysTZ)
+	s.timeZone.Dirty = true
+	s.timeZone.Input.Set(sysTZ)
 	s.saveTimeZone(sysTZ)
 }
 
@@ -536,5 +526,15 @@ func (s *settingsProfile) clearBanner() {
 		Work:     func(ctx context.Context, svc backend.Service) error { return svc.ClearOwnBanner(ctx) },
 		ErrToast: locales.SettingsRemoveBannerFailed,
 		OnOK:     func() { s.app.showToast(locales.SettingsBannerRemoved(s.cx)) },
+	})
+}
+
+func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
+	return timezone.Row(cx, s.timeZone, timezone.Host{
+		Now:        s.app.now,
+		SystemZone: s.app.detectSystemTimeZone(),
+		Saved:      s.ownTimeZone,
+		Save:       s.saveTimeZone,
+		UseSystem:  s.useSystemTimeZone,
 	})
 }

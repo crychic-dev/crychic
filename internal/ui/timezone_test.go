@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/ui/timezone"
 	"slices"
 	"strings"
 	"sync"
@@ -220,8 +221,8 @@ func assertTimeZoneStatusInline(t *testing.T, app *nsgotest.App, selector string
 	t.Helper()
 	input := app.Find("id:settings-timezone-input").WindowFrame()
 	slotView := app.Find("id:settings-timezone-status")
-	if w := slotView.Frame.Size.Width; w != timeZoneStatusWidth {
-		t.Fatalf("timezone status slot width = %.1f, want %d", w, timeZoneStatusWidth)
+	if w := slotView.Frame.Size.Width; w != timezone.StatusWidth {
+		t.Fatalf("timezone status slot width = %.1f, want %d", w, timezone.StatusWidth)
 	}
 	slot := slotView.WindowFrame()
 	status := app.Find(selector).WindowFrame()
