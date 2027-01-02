@@ -80,12 +80,11 @@ func TestComposerInputContextMenu(t *testing.T) {
 
 func startPlainInputMenu(t *testing.T, env core.Environment, testID string) *nsgotest.App {
 	t.Helper()
-	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), state.NewStore())
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		val := core.NewSignal(cx, "hello")
 		ref := new(core.Ref)
 		return core.View{Children: []core.Node{
-			a.adwTextInputMenu(cx, textInputMenuOptions{
+			adwTextInputMenu(cx, textInputMenuOptions{
 				Ref: ref, Style: core.Style{Width: core.Pt(240)},
 			}, core.Input{
 				Ref:      ref,

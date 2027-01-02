@@ -231,7 +231,7 @@ func (a *App) composerTranslationBanner(cx *core.Scope, cs *composerState) core.
 						},
 						Children: []core.Node{
 							withTestID(
-								a.adwCompactButton(cx, func() string { return locales.TranslationDraftRestore(cx) }, adwButtonFlat, func() {
+								adwCompactButton(cx, func() string { return locales.TranslationDraftRestore(cx) }, adwButtonFlat, func() {
 									a.restoreComposerOriginal(cs)
 								}),
 								"composer-translate-restore",
@@ -276,7 +276,7 @@ func (a *App) composerTranslateButton(cx *core.Scope, cs *composerState, menuOpe
 		for _, opt := range translationLanguageOptions {
 			code := opt.Code
 			label := opt.Label
-			list = append(list, a.adwContextMenuRadioItemFunc(
+			list = append(list, adwContextMenuRadioItemFunc(cx,
 				nil,
 				func() string { return label },
 				func() bool { return selected() == code },
@@ -287,7 +287,7 @@ func (a *App) composerTranslateButton(cx *core.Scope, cs *composerState, menuOpe
 			))
 		}
 		return []core.Node{
-			a.adwContextMenuHeading(func() string { return locales.TranslationDraftTarget(menuCx) }),
+			adwContextMenuHeading(cx, func() string { return locales.TranslationDraftTarget(menuCx) }),
 			core.Show{
 				When: func() bool {
 					_, _, src := a.sendTranslationTarget(rid())
@@ -295,7 +295,7 @@ func (a *App) composerTranslateButton(cx *core.Scope, cs *composerState, menuOpe
 				},
 				Then: func(followCx *core.Scope) core.Node {
 					return core.Group{
-						a.adwContextMenuRadioItemFunc(
+						adwContextMenuRadioItemFunc(cx,
 							nil,
 							func() string {
 								_, _, src := a.sendTranslationTarget(rid())
@@ -312,7 +312,7 @@ func (a *App) composerTranslateButton(cx *core.Scope, cs *composerState, menuOpe
 								a.translateComposerDraft(followCx, cs, src)
 							},
 						),
-						a.adwContextMenuSeparator(),
+						adwContextMenuSeparator(cx),
 					}
 				},
 			},
@@ -336,7 +336,7 @@ func (a *App) composerTranslateButton(cx *core.Scope, cs *composerState, menuOpe
 	return core.Show{
 		When: a.composerTranslateShown,
 		Then: func(btnCx *core.Scope) core.Node {
-			menu := a.adwDropdownMenu(
+			menu := adwDropdownMenu(cx,
 				core.Style{FlexShrink: core.NoShrink},
 				core.AlignEnd,
 				labelFunc,
@@ -386,7 +386,7 @@ func (a *App) composerTranslateButton(cx *core.Scope, cs *composerState, menuOpe
 				st.Hover = &core.Style{Background: p.Hover}
 				return st
 			}
-			return a.adwContextMenu(
+			return adwContextMenu(cx,
 				core.Style{FlexShrink: core.NoShrink},
 				nil,
 				menu,

@@ -32,7 +32,7 @@ func inputMenuShortcut(cx *core.Scope, shift bool, key string) string {
 	return "Ctrl+" + key
 }
 
-func (a *App) adwInputMenuItem(
+func adwInputMenuItem(
 	cx *core.Scope,
 	icon func() *core.SVG,
 	textFunc func() string,
@@ -40,7 +40,7 @@ func (a *App) adwInputMenuItem(
 	disabled func() bool,
 	onSelect func(),
 ) core.Node {
-	children := a.adwContextMenuItemChildren(icon, textFunc)
+	children := adwContextMenuItemChildren(cx, icon, textFunc)
 	if shortcut != "" {
 		children = append(children, core.Text{
 			Content:  shortcut,
@@ -57,12 +57,12 @@ func (a *App) adwInputMenuItem(
 		LabelFunc: textFunc,
 		Disabled:  disabled,
 		OnSelect:  onSelect,
-		StyleFunc: a.adwContextMenuItemStyle,
+		StyleFunc: func() core.Style { return adwContextMenuItemStyle(cx) },
 		Children:  children,
 	}
 }
 
-func (a *App) adwTextInputMenu(cx *core.Scope, opts textInputMenuOptions, trigger core.Node) core.Node {
+func adwTextInputMenu(cx *core.Scope, opts textInputMenuOptions, trigger core.Node) core.Node {
 	if isMobilePlatform(cx) {
 		return core.View{Style: opts.Style, Children: []core.Node{trigger}}
 	}
@@ -74,16 +74,16 @@ func (a *App) adwTextInputMenu(cx *core.Scope, opts textInputMenuOptions, trigge
 	}
 
 	items := []core.Node{
-		a.adwInputMenuItem(cx, lucide.Undo2, func() string { return locales.InputMenuUndo(cx) }, inputMenuShortcut(cx, false, "Z"), hasAction(core.EditUndo), func() { ref.Undo() }),
-		a.adwInputMenuItem(cx, lucide.Redo2, func() string { return locales.InputMenuRedo(cx) }, inputMenuShortcut(cx, true, "Z"), hasAction(core.EditRedo), func() { ref.Redo() }),
-		a.adwContextMenuSeparator(),
-		a.adwInputMenuItem(cx, lucide.Scissors, func() string { return locales.InputMenuCut(cx) }, inputMenuShortcut(cx, false, "X"), hasAction(core.EditCut), func() { ref.Cut() }),
-		a.adwInputMenuItem(cx, lucide.Copy, func() string { return locales.InputMenuCopy(cx) }, inputMenuShortcut(cx, false, "C"), hasAction(core.EditCopy), func() { ref.Copy() }),
-		a.adwInputMenuItem(cx, lucide.ClipboardPaste, func() string { return locales.InputMenuPaste(cx) }, inputMenuShortcut(cx, false, "V"), hasAction(core.EditPaste), func() { ref.Paste() }),
-		a.adwInputMenuItem(cx, lucide.Trash, func() string { return locales.InputMenuDelete(cx) }, "", hasAction(core.EditCut), func() { ref.InsertText("") }),
-		a.adwContextMenuSeparator(),
-		a.adwInputMenuItem(cx, lucide.TextCursorInput, func() string { return locales.InputMenuSelectAll(cx) }, inputMenuShortcut(cx, false, "A"), hasAction(core.EditSelectAll), func() { ref.SelectAll() }),
+		adwInputMenuItem(cx, lucide.Undo2, func() string { return locales.InputMenuUndo(cx) }, inputMenuShortcut(cx, false, "Z"), hasAction(core.EditUndo), func() { ref.Undo() }),
+		adwInputMenuItem(cx, lucide.Redo2, func() string { return locales.InputMenuRedo(cx) }, inputMenuShortcut(cx, true, "Z"), hasAction(core.EditRedo), func() { ref.Redo() }),
+		adwContextMenuSeparator(cx),
+		adwInputMenuItem(cx, lucide.Scissors, func() string { return locales.InputMenuCut(cx) }, inputMenuShortcut(cx, false, "X"), hasAction(core.EditCut), func() { ref.Cut() }),
+		adwInputMenuItem(cx, lucide.Copy, func() string { return locales.InputMenuCopy(cx) }, inputMenuShortcut(cx, false, "C"), hasAction(core.EditCopy), func() { ref.Copy() }),
+		adwInputMenuItem(cx, lucide.ClipboardPaste, func() string { return locales.InputMenuPaste(cx) }, inputMenuShortcut(cx, false, "V"), hasAction(core.EditPaste), func() { ref.Paste() }),
+		adwInputMenuItem(cx, lucide.Trash, func() string { return locales.InputMenuDelete(cx) }, "", hasAction(core.EditCut), func() { ref.InsertText("") }),
+		adwContextMenuSeparator(cx),
+		adwInputMenuItem(cx, lucide.TextCursorInput, func() string { return locales.InputMenuSelectAll(cx) }, inputMenuShortcut(cx, false, "A"), hasAction(core.EditSelectAll), func() { ref.SelectAll() }),
 	}
 
-	return a.adwContextMenu(opts.Style, nil, trigger, items...)
+	return adwContextMenu(cx, opts.Style, nil, trigger, items...)
 }

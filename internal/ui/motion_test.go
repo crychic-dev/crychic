@@ -244,7 +244,7 @@ func TestMobileSelectionHapticsForSwitchAndReaction(t *testing.T) {
 		a.rootCx = cx
 		a.scopeMu.Unlock()
 		checked := core.NewSignal(cx, false)
-		return a.adwSwitch(cx, func() string { return "Demo toggle" }, checked.Get, nil, func(v bool) {
+		return adwSwitch(cx, func() string { return "Demo toggle" }, checked.Get, nil, func(v bool) {
 			toggled = v
 			checked.Set(v)
 		})
@@ -520,12 +520,10 @@ func TestPaneToggleAnimationsStayInTheirPane(t *testing.T) {
 
 func TestToggleGroupThumbMatchIDAndMobileHaptic(t *testing.T) {
 	t.Parallel()
-	st := loggedInStoreForI18nTest()
-	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		src := core.NewSignal(cx, 0)
 		return core.Group{
-			a.adwToggleGroup(cx,
+			adwToggleGroup(cx,
 				adwToggleOption{Label: "First", Active: func() bool { return src.Get() == 0 }, OnPress: func() { src.Set(0) }},
 				adwToggleOption{Label: "Second", Active: func() bool { return src.Get() == 1 }, OnPress: func() { src.Set(1) }},
 			),

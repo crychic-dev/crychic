@@ -99,7 +99,7 @@ func (a *App) uiaPromptView(cx *core.Scope, p uiaPrompt, passwordLabel func() st
 		core.Show{
 			When: p.usesPassword,
 			Then: func(cx *core.Scope) core.Node {
-				return kit.BoxedList(cx, a.adwEntryRowFunc(cx,
+				return kit.BoxedList(cx, adwEntryRowFunc(cx,
 					passwordLabel, nil, p.password, true, submit))
 			},
 		},

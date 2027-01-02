@@ -332,7 +332,7 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(idleCx, 4), FlexShrink: core.NoShrink},
 						Children: []core.Node{
 							withTestID(
-								a.adwCompactButtonDisabled(idleCx, func() string { return locales.SettingsModelRepair(idleCx) }, adwButtonFlat, func() bool { return removing.Get(id) }, func() { startInstall(id) }),
+								adwCompactButtonDisabled(idleCx, func() string { return locales.SettingsModelRepair(idleCx) }, adwButtonFlat, func() bool { return removing.Get(id) }, func() { startInstall(id) }),
 								modelTestID("repair", id),
 							),
 							removeButton(idleCx, id),
@@ -388,7 +388,7 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 						return core.Group{
 							hairline(a),
 							withTestID(
-								a.adwSearchField(
+								adwSearchField(
 									searchCx,
 									searchSig,
 									func() string { return locales.SettingsModelSearchLanguages(searchCx) },

@@ -214,7 +214,7 @@ func (a *App) recoverySetupPanel(cx *core.Scope, spec recoverySetupSpec) core.No
 		if spec.CancelLabel == nil {
 			return actions
 		}
-		return append(actions, a.adwCompactButton(cx, spec.CancelLabel, adwButtonFlat, func() {
+		return append(actions, adwCompactButton(cx, spec.CancelLabel, adwButtonFlat, func() {
 			if !busy.Get() && spec.OnCancel != nil {
 				spec.OnCancel()
 			}
@@ -228,7 +228,7 @@ func (a *App) recoverySetupPanel(cx *core.Scope, spec recoverySetupSpec) core.No
 				func() string { return locales.RecoveryKeyDesc(cx) },
 				a.recoveryKeyView(cx, plan.GetUntracked().Key, copyKey, saveKey),
 				cancel([]core.Node{
-					withTestID(a.adwPillButton(cx, func() string { return locales.CommonContinue(cx) }, adwButtonSuggested, apply), "recovery-continue"),
+					withTestID(adwPillButton(cx, func() string { return locales.CommonContinue(cx) }, adwButtonSuggested, apply), "recovery-continue"),
 				})...,
 			)
 		case recoveryStepApply:
@@ -239,7 +239,7 @@ func (a *App) recoverySetupPanel(cx *core.Scope, spec recoverySetupSpec) core.No
 						func() string { return locales.RecoveryConfirmDesc(cx) },
 						a.uiaPromptView(cx, prompt, nil, apply),
 						cancel([]core.Node{
-							withTestID(a.adwPillButton(cx, func() string { return locales.CommonContinue(cx) }, adwButtonSuggested, apply), "recovery-continue"),
+							withTestID(adwPillButton(cx, func() string { return locales.CommonContinue(cx) }, adwButtonSuggested, apply), "recovery-continue"),
 						})...,
 					)
 				case busy.Get():
@@ -252,7 +252,7 @@ func (a *App) recoverySetupPanel(cx *core.Scope, spec recoverySetupSpec) core.No
 					func() string { return locales.RecoveryFailedDesc(cx) },
 					nil,
 					cancel([]core.Node{
-						withTestID(a.adwPillButton(cx, func() string { return locales.RecoveryTryAgain(cx) }, adwButtonSuggested, apply), "recovery-continue"),
+						withTestID(adwPillButton(cx, func() string { return locales.RecoveryTryAgain(cx) }, adwButtonSuggested, apply), "recovery-continue"),
 					})...,
 				)
 			})
@@ -263,7 +263,7 @@ func (a *App) recoverySetupPanel(cx *core.Scope, spec recoverySetupSpec) core.No
 		}
 		return a.verificationStep(cx, spec.Intro.Title, spec.HeadingSize, spec.Intro.Description, nil,
 			cancel([]core.Node{
-				withTestID(a.adwPillButton(cx, spec.Intro.Action, kind, begin), "recovery-begin"),
+				withTestID(adwPillButton(cx, spec.Intro.Action, kind, begin), "recovery-begin"),
 			})...,
 		)
 	})
@@ -314,8 +314,8 @@ func (a *App) recoveryKeyView(cx *core.Scope, key string, copyKey, saveKey func(
 			core.View{
 				Style: core.Style{Direction: core.Row, JustifyContent: core.JustifyCenter, Gap: kit.Pt(cx, 8)},
 				Children: []core.Node{
-					a.adwCompactButton(cx, func() string { return locales.RecoveryKeyCopy(cx) }, adwButtonRegular, copyKey),
-					a.adwCompactButton(cx, func() string { return locales.RecoveryKeySave(cx) }, adwButtonRegular, saveKey),
+					adwCompactButton(cx, func() string { return locales.RecoveryKeyCopy(cx) }, adwButtonRegular, copyKey),
+					adwCompactButton(cx, func() string { return locales.RecoveryKeySave(cx) }, adwButtonRegular, saveKey),
 				},
 			},
 		},

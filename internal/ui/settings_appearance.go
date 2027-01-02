@@ -47,7 +47,7 @@ func (s *settingsState) interfacePage(cx *core.Scope) core.Node {
 				s.app.lockable(cx, "appearance.style", nil, activeToggleLabel(styleOptions),
 					core.View{
 						Style:    core.Style{Padding: kit.EdgesXY(kit.Pt(cx, 14), kit.Pt(cx, 12))},
-						Children: []core.Node{s.app.adwToggleGroup(cx, styleOptions...)},
+						Children: []core.Node{adwToggleGroup(cx, styleOptions...)},
 					},
 				),
 			),
@@ -74,7 +74,7 @@ func (s *settingsState) interfacePage(cx *core.Scope) core.Node {
 			),
 			kit.PreferencesGroup(cx, func() string { return locales.SettingsSidebar(cx) }, nil,
 				s.app.lockableSwitch(cx, "accounts.background_unread_badge", withTestID(
-					s.app.adwSwitchRowFunc(
+					adwSwitchRowFunc(
 						cx,
 						func() string { return locales.SettingsBackgroundAccountUnreadBadge(cx) },
 						func() string { return locales.SettingsBackgroundAccountUnreadBadgeDesc(cx) },
@@ -96,7 +96,7 @@ func (s *settingsState) interfaceScaleSection(cx *core.Scope) core.Node {
 	label := func(pct int) string { return fmt.Sprintf("%d%%", pct) }
 	var items []core.Node
 	for pct := config.MinInterfaceScale; pct <= config.MaxInterfaceScale; pct += config.InterfaceScaleStep {
-		items = append(items, a.adwContextMenuRadioItemFunc(
+		items = append(items, adwContextMenuRadioItemFunc(cx,
 			nil,
 			func() string { return label(pct) },
 			func() bool { return a.interfaceScalePct() == pct },
@@ -131,7 +131,7 @@ func (s *settingsState) interfaceScaleSection(cx *core.Scope) core.Node {
 	}
 	return kit.PreferencesGroup(cx, title, nil,
 		a.lockable(cx, "appearance.interface_scale", nil, value,
-			a.adwDropdownMenu(core.Style{Width: core.Pct(100)}, core.AlignEnd, title, "settings-interface-scale", trigger, items...),
+			adwDropdownMenu(cx, core.Style{Width: core.Pct(100)}, core.AlignEnd, title, "settings-interface-scale", trigger, items...),
 		),
 	)
 }
@@ -153,19 +153,19 @@ func (s *settingsState) swipeSetting(
 		option(config.SwipeReact, locales.SettingsSwipeReact),
 		option(config.SwipeDisabled, locales.SettingsSwipeOff),
 	}
-	return s.app.lockable(cx, key, title, activeToggleLabel(opts), withTestID(s.app.adwInlineToggleRow(cx, title, opts), testID))
+	return s.app.lockable(cx, key, title, activeToggleLabel(opts), withTestID(adwInlineToggleRow(cx, title, opts), testID))
 }
 
 func (s *settingsState) generalPage(cx *core.Scope) core.Node {
 	langItem := func(lang string) core.Node {
-		return s.app.adwContextMenuRadioItemFunc(
+		return adwContextMenuRadioItemFunc(cx,
 			nil,
 			func() string { return s.app.languageDisplayName(cx, lang) },
 			func() bool { return s.app.language.Get() == lang },
 			func() { s.app.setLanguage(lang) },
 		)
 	}
-	langItems := []core.Node{langItem(""), s.app.adwContextMenuSeparator()}
+	langItems := []core.Node{langItem(""), adwContextMenuSeparator(cx)}
 	for _, lang := range locales.Catalog.Languages() {
 		langItems = append(langItems, langItem(lang))
 	}
@@ -255,7 +255,7 @@ func (s *settingsState) generalPage(cx *core.Scope) core.Node {
 			kit.PreferencesGroup(cx, func() string { return locales.Language(cx) }, nil,
 				s.app.lockable(cx, "appearance.language", nil,
 					func() string { return s.app.languageDisplayName(cx, s.app.language.Get()) },
-					s.app.adwDropdownMenu(
+					adwDropdownMenu(cx,
 						core.Style{Width: core.Pct(100)},
 						core.AlignEnd,
 						func() string { return locales.Language(cx) },
@@ -294,7 +294,7 @@ func (s *settingsState) generalPage(cx *core.Scope) core.Node {
 			kit.PreferencesGroup(cx, func() string { return locales.SettingsGroupChat(cx) }, nil,
 				s.app.lockable(cx, "chat.send_key", sendKeyTitle, sendKeyValue,
 					core.Dynamic(func(cx *core.Scope) core.Node {
-						return withTestID(s.app.adwInlineToggleRow(cx, sendKeyTitle, sendKeyOptions()), "settings-send-key")
+						return withTestID(adwInlineToggleRow(cx, sendKeyTitle, sendKeyOptions()), "settings-send-key")
 					}),
 				),
 				s.swipeSetting(cx, "chat.swipe_left", "settings-swipe-left", locales.SettingsSwipeLeft,
@@ -302,10 +302,10 @@ func (s *settingsState) generalPage(cx *core.Scope) core.Node {
 				s.swipeSetting(cx, "chat.swipe_right", "settings-swipe-right", locales.SettingsSwipeRight,
 					s.app.swipeRight.Get, func(p *config.Preferences, v config.MessageSwipeAction) { p.SwipeRight = v }),
 				s.app.lockable(cx, "chat.public_room_search", func() string { return locales.SettingsPublicRoomSearch(cx) }, activeToggleLabel(publicSearchOptions),
-					withTestID(s.app.adwInlineToggleRow(cx, func() string { return locales.SettingsPublicRoomSearch(cx) }, publicSearchOptions), "settings-public-room-search"),
+					withTestID(adwInlineToggleRow(cx, func() string { return locales.SettingsPublicRoomSearch(cx) }, publicSearchOptions), "settings-public-room-search"),
 				),
 				s.app.lockableSwitch(cx, "chat.name_disambiguation", withTestID(
-					s.app.adwSwitchRowFunc(
+					adwSwitchRowFunc(
 						cx,
 						func() string { return locales.SettingsNameDisambiguation(cx) },
 						func() string { return locales.SettingsNameDisambiguationDesc(cx) },
@@ -316,7 +316,7 @@ func (s *settingsState) generalPage(cx *core.Scope) core.Node {
 					"settings-name-disambiguation",
 				), func() string { return locales.SettingsNameDisambiguation(cx) }),
 				s.app.lockableSwitch(cx, "chat.auto_spacing", withTestID(
-					s.app.adwSwitchRowFunc(
+					adwSwitchRowFunc(
 						cx,
 						func() string { return locales.SettingsAutoSpacing(cx) },
 						func() string { return locales.SettingsAutoSpacingDesc(cx) },
@@ -327,7 +327,7 @@ func (s *settingsState) generalPage(cx *core.Scope) core.Node {
 					"settings-auto-spacing",
 				), func() string { return locales.SettingsAutoSpacing(cx) }),
 				s.app.lockableSwitch(cx, "chat.join_leaves", withTestID(
-					s.app.adwSwitchRowFunc(
+					adwSwitchRowFunc(
 						cx,
 						func() string { return locales.SettingsShowJoinLeaves(cx) },
 						func() string { return locales.SettingsShowJoinLeavesDesc(cx) },
@@ -338,7 +338,7 @@ func (s *settingsState) generalPage(cx *core.Scope) core.Node {
 					"settings-show-join-leaves",
 				), func() string { return locales.SettingsShowJoinLeaves(cx) }),
 				s.app.lockableSwitch(cx, "chat.deleted_messages", withTestID(
-					s.app.adwSwitchRowFunc(
+					adwSwitchRowFunc(
 						cx,
 						func() string { return locales.SettingsShowDeletedMessages(cx) },
 						func() string { return locales.SettingsShowDeletedMessagesDesc(cx) },
@@ -475,7 +475,7 @@ func (s *settingsState) searchServersGroup(cx *core.Scope) core.Node {
 				}
 				if len(servers) < maxDirectoryServers {
 					rows = append(rows, withTestID(
-						a.adwEntryRowFunc(
+						adwEntryRowFunc(
 							grpCx,
 							func() string { return locales.SettingsSearchServersAdd(grpCx) },
 							func() string { return "matrix.org" },
@@ -488,7 +488,7 @@ func (s *settingsState) searchServersGroup(cx *core.Scope) core.Node {
 				}
 				return kit.PreferencesGroup(grpCx, func() string { return locales.SettingsSearchServers(grpCx) }, nil, rows...)
 			}),
-			a.inlineError(errMsg),
+			inlineError(cx, errMsg),
 		},
 	}
 }

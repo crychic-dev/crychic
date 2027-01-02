@@ -399,7 +399,7 @@ func (a *App) pushStatusRow(cx *core.Scope, chosenID string, chosen mobile.PushD
 	var suffix core.Node
 	if !active && chosen.ID != "" {
 		suffix = withTestID(
-			a.adwCompactButton(cx, func() string { return locales.SettingsNotifPushRetry(cx) }, adwButtonRegular, func() {
+			adwCompactButton(cx, func() string { return locales.SettingsNotifPushRetry(cx) }, adwButtonRegular, func() {
 				a.retryPush()
 			}),
 			"settings-push-retry",
@@ -461,7 +461,7 @@ func (a *App) backgroundDeliveryGroup(
 				func() string { return locales.SettingsNotifBgBattery(cx) },
 				batterySubtitle,
 				withTestID(
-					a.adwCompactButton(cx, batteryBtnLabel, adwButtonRegular, func() {
+					adwCompactButton(cx, batteryBtnLabel, adwButtonRegular, func() {
 						openTarget(nsgoandroid.BackgroundSettingsBattery, "")
 					}),
 					"settings-bg-battery-btn",
@@ -475,7 +475,7 @@ func (a *App) backgroundDeliveryGroup(
 				func() string { return locales.SettingsNotifBgAutoStart(cx) },
 				func() string { return locales.SettingsNotifBgAutoStartDesc(cx) },
 				withTestID(
-					a.adwCompactButton(cx, func() string { return locales.SettingsNotifOpenSettings(cx) }, adwButtonRegular, func() {
+					adwCompactButton(cx, func() string { return locales.SettingsNotifOpenSettings(cx) }, adwButtonRegular, func() {
 						openTarget(nsgoandroid.BackgroundSettingsAutoStart, "")
 					}),
 					"settings-bg-autostart-btn",
@@ -498,7 +498,7 @@ func (a *App) backgroundDeliveryGroup(
 				func() string { return locales.SettingsNotifBgDistributor(cx, chosen.Name) },
 				distSubtitle,
 				withTestID(
-					a.adwCompactButton(cx, func() string { return locales.SettingsNotifOpenSettings(cx) }, adwButtonRegular, func() {
+					adwCompactButton(cx, func() string { return locales.SettingsNotifOpenSettings(cx) }, adwButtonRegular, func() {
 						openTarget(nsgoandroid.BackgroundSettingsApp, chosen.ID)
 					}),
 					"settings-bg-distributor-btn",
@@ -529,7 +529,7 @@ func (a *App) pushAppRow(cx *core.Scope, installed []mobile.PushDistributor, dis
 	}
 	off := func() string { return locales.SettingsNotifPushOff(cx) }
 	option := func(id string, label func() string) core.Node {
-		return a.adwContextMenuRadioItemFunc(nil, label, func() bool { return chosen().ID == id }, func() {
+		return adwContextMenuRadioItemFunc(cx, nil, label, func() bool { return chosen().ID == id }, func() {
 			a.savePrefs(func(p *config.Preferences) { p.PushDistributor = id })
 		})
 	}
@@ -537,7 +537,7 @@ func (a *App) pushAppRow(cx *core.Scope, installed []mobile.PushDistributor, dis
 	for _, d := range installed {
 		items = append(items, option(d.ID, func() string { return d.Name }))
 	}
-	return a.adwComboRowFunc(cx,
+	return adwComboRowFunc(cx,
 		func() string { return locales.SettingsNotifPushApp(cx) },
 		func() string {
 			if app := chosen(); app.ID != "" {

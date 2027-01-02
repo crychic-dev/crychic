@@ -113,12 +113,12 @@ func (a *App) roomWindowMenuItem(cx *core.Scope, room func() id.RoomID) core.Nod
 		return nil
 	}
 	if !a.detachedChat() {
-		return a.adwContextMenuItemFunc(lucide.ExternalLink, func() string { return locales.RoomOpenWindow(cx) }, func() { a.openChatWindow(room()) })
+		return adwContextMenuItemFunc(cx, lucide.ExternalLink, func() string { return locales.RoomOpenWindow(cx) }, func() { a.openChatWindow(room()) })
 	}
 	if !desktop.CanSetWindowLevel(cx) {
 		return nil
 	}
-	return a.adwContextMenuCheckedItemFunc(core.RoleMenuItemCheckbox, lucide.Pin, func() string { return locales.RoomKeepOnTop(cx) }, a.floating.Get, func() {
+	return adwContextMenuCheckedItemFunc(cx, core.RoleMenuItemCheckbox, lucide.Pin, func() string { return locales.RoomKeepOnTop(cx) }, a.floating.Get, func() {
 		on := !a.floating.GetUntracked()
 		level := desktop.WindowLevelNormal
 		if on {

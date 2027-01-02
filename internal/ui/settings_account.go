@@ -46,7 +46,7 @@ func (s *settingsState) accountPage(cx *core.Scope) core.Node {
 								cx,
 								func() string { return locales.GuestUpgradeTitle(cx) },
 								func() string { return locales.GuestAccountRowSubtitle(cx) },
-								a.adwCompactButton(cx, func() string { return locales.GuestUpgradeAction(cx) }, adwButtonSuggested, a.openGuestUpgradeDialog),
+								adwCompactButton(cx, func() string { return locales.GuestUpgradeAction(cx) }, adwButtonSuggested, a.openGuestUpgradeDialog),
 								a.openGuestUpgradeDialog,
 							),
 							"settings-guest-upgrade-row",

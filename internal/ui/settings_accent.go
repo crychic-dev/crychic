@@ -169,7 +169,7 @@ func (s *settingsState) customAccentSwatch(cx *core.Scope, accentOf func(config.
 		StartingStyle: popoverEnterStyle(cx, motionFromAbove),
 		EndingStyle:   popoverExitStyle(),
 		PopupStyleFunc: func() core.Style {
-			st := a.adwMenuPopupStyle()
+			st := adwMenuPopupStyle(cx)
 			st.Padding = core.All(kit.Pt(cx, 12))
 			return st
 		},

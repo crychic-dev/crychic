@@ -90,7 +90,7 @@ func (a *App) emailNotifyGroup(cx *core.Scope) core.Node {
 			return core.Dynamic(func(cx *core.Scope) core.Node {
 				var rows []core.Node
 				for _, address := range emails() {
-					rows = append(rows, a.adwSwitchRowFunc(cx,
+					rows = append(rows, adwSwitchRowFunc(cx,
 						func() string { return address },
 						nil,
 						func() bool { return slices.Contains(*enabled.Get(), address) },

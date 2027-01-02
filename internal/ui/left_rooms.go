@@ -216,7 +216,7 @@ func (a *App) leftRoomRow(cx *core.Scope, item func() state.LeftRoom) core.Node 
 		},
 	}
 
-	return a.adwContextMenu(
+	return adwContextMenu(cx,
 		core.Style{},
 		nil,
 		row,
@@ -227,7 +227,7 @@ func (a *App) leftRoomRow(cx *core.Scope, item func() state.LeftRoom) core.Node 
 				return core.Group{a.roomSplitMenuItem(cx, room), a.roomWindowMenuItem(cx, room)}
 			},
 		},
-		a.adwContextMenuItemFunc(lucide.Info, func() string {
+		adwContextMenuItemFunc(cx, lucide.Info, func() string {
 			if item().IsSpace {
 				return locales.SpaceDetails(cx)
 			}
@@ -237,7 +237,7 @@ func (a *App) leftRoomRow(cx *core.Scope, item func() state.LeftRoom) core.Node 
 				a.openDetails(cx, rid)
 			}
 		}),
-		a.adwContextMenuItemFunc(lucide.Copy, func() string {
+		adwContextMenuItemFunc(cx, lucide.Copy, func() string {
 			if item().IsSpace {
 				return locales.SpaceCopyID(cx)
 			}
@@ -257,14 +257,14 @@ func (a *App) leftRoomRow(cx *core.Scope, item func() state.LeftRoom) core.Node 
 		core.Show{
 			When: func() bool { return item().Membership != event.MembershipBan },
 			Then: func(cx *core.Scope) core.Node {
-				return a.adwContextMenuItemFunc(lucide.LogIn, func() string { return locales.RoomRejoin(cx) }, func() {
+				return adwContextMenuItemFunc(cx, lucide.LogIn, func() string { return locales.RoomRejoin(cx) }, func() {
 					lr := item()
 					a.rejoinLeftRoom(cx, lr.ID, lr.Name, lr.IsSpace, nil, nil)
 				})
 			},
 		},
-		a.adwContextMenuSeparator(),
-		a.adwContextMenuDestructiveItemFunc(lucide.Trash, func() string {
+		adwContextMenuSeparator(cx),
+		adwContextMenuDestructiveItemFunc(cx, lucide.Trash, func() string {
 			if item().IsSpace {
 				return locales.SpaceForget(cx)
 			}
@@ -359,7 +359,7 @@ func (a *App) leftRoomBanner(cx *core.Scope) core.Node {
 							return ok && lr.Membership != event.MembershipBan
 						},
 						Then: func(cx *core.Scope) core.Node {
-							return a.adwCompactButtonBusy(cx, func() string { return locales.RoomRejoin(cx) }, adwButtonRegular, nil, rejoining.Get, func() {
+							return adwCompactButtonBusy(cx, func() string { return locales.RoomRejoin(cx) }, adwButtonRegular, nil, rejoining.Get, func() {
 								lr, ok := currentLeft()
 								if ok {
 									a.rejoinLeftRoom(cx, lr.ID, lr.Name, lr.IsSpace, rejoining, nil)
@@ -367,7 +367,7 @@ func (a *App) leftRoomBanner(cx *core.Scope) core.Node {
 							})
 						},
 					},
-					a.adwCompactButton(cx, func() string { return locales.RoomForget(cx) }, adwButtonDestructive, func() {
+					adwCompactButton(cx, func() string { return locales.RoomForget(cx) }, adwButtonDestructive, func() {
 						if rid := a.selectedRoom.Get(); rid != "" {
 							a.openForgetRoom(rid)
 						}

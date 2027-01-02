@@ -284,7 +284,7 @@ func (a *App) attachmentsPaneBody(cx *core.Scope, tileHeight func() core.Points)
 									When: func() bool { return current() == &empty && index.Loading() },
 									Then: kit.RowSpinner,
 									Else: func(cx *core.Scope) core.Node {
-										return a.adwStatusPageFunc(cx, emptyIcon, func() string { return emptyTitle(cx) }, func() string { return emptyDesc(cx) })
+										return adwStatusPageFunc(cx, emptyIcon, func() string { return emptyTitle(cx) }, func() string { return emptyDesc(cx) })
 									},
 								},
 							},
@@ -434,7 +434,7 @@ func (a *App) attachmentPictureTile(cx *core.Scope, itemAt func() attachment, ti
 					OpenLightbox: openLightbox,
 				})
 			}
-			return a.adwAttachmentPaneContextMenu(style, nil, tile, messageMenuTarget{
+			return a.adwAttachmentPaneContextMenu(cx, style, nil, tile, messageMenuTarget{
 				Kind:            messageMenuAttachmentPane,
 				Message:         parentAt,
 				Media:           itemAt,
@@ -667,7 +667,7 @@ func (a *App) attachmentFileRow(cx *core.Scope, itemAt func() attachment, inMess
 			InThread: inThread,
 		})
 	}
-	return a.adwAttachmentPaneContextMenu(core.Style{}, nil, trigger, messageMenuTarget{
+	return a.adwAttachmentPaneContextMenu(cx, core.Style{}, nil, trigger, messageMenuTarget{
 		Kind:            messageMenuAttachmentPane,
 		Message:         parentAt,
 		Media:           itemAt,
@@ -1052,7 +1052,7 @@ func (a *App) attachmentLinkRow(cx *core.Scope, itemAt func() linkAttachment) co
 			},
 		},
 	}
-	return a.adwAttachmentPaneContextMenu(core.Style{}, nil, row, messageMenuTarget{
+	return a.adwAttachmentPaneContextMenu(cx, core.Style{}, nil, row, messageMenuTarget{
 		Kind:            messageMenuAttachmentPane,
 		Message:         parentAt,
 		HoveredLink:     urlAt,

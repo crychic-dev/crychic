@@ -188,7 +188,7 @@ func (a *App) identityServerGroup(cx *core.Scope) core.Node {
 						func() string { return locales.AccountIdentityConnectedLabel(cx) },
 						func() string { return baseURL },
 						withTestID(
-							a.adwCompactButtonBusy(
+							adwCompactButtonBusy(
 								cx,
 								func() string { return locales.AccountIdentityDisconnect(cx) },
 								adwButtonDestructive,
@@ -208,7 +208,7 @@ func (a *App) identityServerGroup(cx *core.Scope) core.Node {
 							func() string { return locales.AccountIdentitySuggested(cx) },
 							func() string { return suggested },
 							withTestID(
-								a.adwCompactButtonBusy(
+								adwCompactButtonBusy(
 									cx,
 									func() string { return locales.AccountIdentityUseSuggested(cx) },
 									adwButtonRegular,
@@ -244,7 +244,7 @@ func (a *App) identityServerGroup(cx *core.Scope) core.Node {
 			}),
 			core.Show{
 				When: func() bool { return !a.hasModal("identity-connect") && st.err.Get() != "" },
-				Then: func(cx *core.Scope) core.Node { return a.inlineError(st.err) },
+				Then: func(cx *core.Scope) core.Node { return inlineError(cx, st.err) },
 			},
 		},
 	}
@@ -284,7 +284,7 @@ func (a *App) openIdentityConnectDialog() {
 						},
 						kit.BoxedList(cx,
 							withTestID(
-								a.adwEntryRowFunc(
+								adwEntryRowFunc(
 									cx,
 									func() string { return locales.AccountIdentityAddress(cx) },
 									func() string { return "vector.im" },
@@ -295,14 +295,14 @@ func (a *App) openIdentityConnectDialog() {
 								"identity-server-entry",
 							),
 						),
-						a.inlineError(st.err),
+						inlineError(cx, st.err),
 					},
 				},
 			},
 			Footer: []core.Node{
-				a.adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, closePopup),
+				adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, closePopup),
 				withTestID(
-					a.adwCompactButtonBusy(
+					adwCompactButtonBusy(
 						cx,
 						func() string { return locales.AccountIdentityConnect(cx) },
 						adwButtonSuggested,

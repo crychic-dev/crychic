@@ -716,9 +716,9 @@ func (a *App) lockedAccountsView(cx *core.Scope) core.Node {
 				Style: core.Style{Width: core.Pct(100), Gap: kit.Pt(cx, 8)},
 				Children: []core.Node{
 					kit.BoxedList(cx,
-						a.adwEntryRowFunc(cx, func() string { return locales.SettingsSecurityPassphraseField(cx) }, nil, pass, true, unlockPassphrase),
+						adwEntryRowFunc(cx, func() string { return locales.SettingsSecurityPassphraseField(cx) }, nil, pass, true, unlockPassphrase),
 					),
-					a.inlineError(errMsg),
+					inlineError(cx, errMsg),
 				},
 			}
 		},
@@ -742,16 +742,16 @@ func (a *App) lockedAccountsView(cx *core.Scope) core.Node {
 			core.Show{
 				When: func() bool { return canQuit(cx) },
 				Then: func(cx *core.Scope) core.Node {
-					return a.adwCompactButton(cx, func() string { return locales.CommonQuit(cx) }, adwButtonRegular, cx.Quit)
+					return adwCompactButton(cx, func() string { return locales.CommonQuit(cx) }, adwButtonRegular, cx.Quit)
 				},
 			},
 			core.Show{
 				When: a.passphraseLocked,
 				Then: func(cx *core.Scope) core.Node {
-					return a.adwCompactButtonBusy(cx, func() string { return locales.StartupUnlockPassphraseAction(cx) }, adwButtonSuggested, unlockingAny, unlockingAny, unlockPassphrase)
+					return adwCompactButtonBusy(cx, func() string { return locales.StartupUnlockPassphraseAction(cx) }, adwButtonSuggested, unlockingAny, unlockingAny, unlockPassphrase)
 				},
 				Else: func(cx *core.Scope) core.Node {
-					return a.adwCompactButtonBusy(cx, func() string { return locales.StartupUnlockRetryAll(cx) }, adwButtonSuggested, unlockingAny, unlockingAny, retryAll)
+					return adwCompactButtonBusy(cx, func() string { return locales.StartupUnlockRetryAll(cx) }, adwButtonSuggested, unlockingAny, unlockingAny, retryAll)
 				},
 			},
 		},

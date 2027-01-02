@@ -449,7 +449,7 @@ func TestUserContextMenuFoldsModerationIntoManage(t *testing.T) {
 		return core.View{
 			Style: core.Style{Width: core.Pt(600), Height: core.Pt(400), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 			Children: []core.Node{
-				a.adwContextMenu(
+				adwContextMenu(cx,
 					core.Style{},
 					nil,
 					core.View{
@@ -457,7 +457,7 @@ func TestUserContextMenuFoldsModerationIntoManage(t *testing.T) {
 						Style:    core.Style{Width: core.Pt(120), Height: core.Pt(36)},
 						Children: []core.Node{core.Text{Content: "Alice"}},
 					},
-					a.adwContextMenuItemFunc(nil, func() string { return locales.UserDetails(cx) }, func() {}),
+					adwContextMenuItemFunc(cx, nil, func() string { return locales.UserDetails(cx) }, func() {}),
 					core.Dynamic(func(cx *core.Scope) core.Node {
 						_ = sig.Get()
 						return a.adwUserModerationMenuItems(cx, room, alice, canEditPL, canKick, canBan, false, func() string { return "Alice" })

@@ -965,7 +965,7 @@ func (a *App) paletteFooterBar(
 										newest := func() string { return locales.GlobalSearchSortNewest(cx) }
 										relevant := func() string { return locales.GlobalSearchSortRelevant(cx) }
 										is := func(o mxmodel.SearchOrder) func() bool { return func() bool { return msgOrder.Get() == o } }
-										return a.paletteFooterSelect("global-search-sort",
+										return a.paletteFooterSelect(cx, "global-search-sort",
 											func() string { return locales.GlobalSearchSort(cx) },
 											func() string {
 												if msgOrder.Get() == mxmodel.SearchRelevance {
@@ -973,8 +973,8 @@ func (a *App) paletteFooterBar(
 												}
 												return newest()
 											},
-											a.adwContextMenuRadioItemFunc(nil, newest, is(mxmodel.SearchNewest), func() { msgOrder.Set(mxmodel.SearchNewest) }),
-											a.adwContextMenuRadioItemFunc(nil, relevant, is(mxmodel.SearchRelevance), func() { msgOrder.Set(mxmodel.SearchRelevance) }),
+											adwContextMenuRadioItemFunc(cx, nil, newest, is(mxmodel.SearchNewest), func() { msgOrder.Set(mxmodel.SearchNewest) }),
+											adwContextMenuRadioItemFunc(cx, nil, relevant, is(mxmodel.SearchRelevance), func() { msgOrder.Set(mxmodel.SearchRelevance) }),
 										)
 									},
 								},
@@ -985,7 +985,7 @@ func (a *App) paletteFooterBar(
 										onServer := func() bool { return a.publicRoomSearchOnServer(roomID()) }
 										server := func() string { return locales.SettingsPublicRoomSearchServer(cx) }
 										local := func() string { return locales.SettingsPublicRoomSearchLocal(cx) }
-										return a.paletteFooterSelect("global-search-source",
+										return a.paletteFooterSelect(cx, "global-search-source",
 											func() string { return locales.GlobalSearchSource(cx) },
 											func() string {
 												if onServer() {
@@ -993,8 +993,8 @@ func (a *App) paletteFooterBar(
 												}
 												return local()
 											},
-											a.adwContextMenuRadioItemFunc(nil, server, onServer, func() { a.setPublicRoomSearchOverride(roomID(), true) }),
-											a.adwContextMenuRadioItemFunc(nil, local, func() bool { return !onServer() }, func() { a.setPublicRoomSearchOverride(roomID(), false) }),
+											adwContextMenuRadioItemFunc(cx, nil, server, onServer, func() { a.setPublicRoomSearchOverride(roomID(), true) }),
+											adwContextMenuRadioItemFunc(cx, nil, local, func() bool { return !onServer() }, func() { a.setPublicRoomSearchOverride(roomID(), false) }),
 										)
 									},
 								},
@@ -1010,7 +1010,7 @@ func (a *App) paletteFooterBar(
 // paletteFooterSelect is a setting of the search in the footer: its label, and
 // a dropdown of choices that shows the current one. testID names the setting,
 // and testID-select its dropdown.
-func (a *App) paletteFooterSelect(testID string, label, current func() string, choices ...core.Node) core.Node {
+func (a *App) paletteFooterSelect(cx *core.Scope, testID string, label, current func() string, choices ...core.Node) core.Node {
 	trigger := core.View{
 		NoFocus: true,
 		Style: core.Style{
@@ -1054,7 +1054,7 @@ func (a *App) paletteFooterSelect(testID string, label, current func() string, c
 				MaxLines:    1,
 				Style:       core.Style{FontSize: a.uiPt(12.5), Color: theme.ColorTextMuted},
 			},
-			a.adwDropdownMenu(core.Style{}, core.AlignEnd, label, testID+"-select", trigger, choices...),
+			adwDropdownMenu(cx, core.Style{}, core.AlignEnd, label, testID+"-select", trigger, choices...),
 		},
 	}
 }

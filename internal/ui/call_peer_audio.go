@@ -85,11 +85,11 @@ func (a *App) callPeerAudioMenu(cx *core.Scope, user func() id.UserID, own bool,
 	instance := a.activeCall.GetUntracked().InstanceID
 	audio := func() config.PeerAudio { return a.peerAudio(user()) }
 	percent := func(v float64) string { return fmt.Sprintf("%d%%", int(math.Round(v))) }
-	menu := a.adwContextMenu(core.Style{}, nil, trigger,
-		a.adwContextMenuCheckItemFunc(func() string { return locales.CallPeerMute(cx) },
+	menu := adwContextMenu(cx, core.Style{}, nil, trigger,
+		adwContextMenuCheckItemFunc(cx, func() string { return locales.CallPeerMute(cx) },
 			func() bool { return audio().Muted },
 			a.callAction(cx, func() { a.setPeerAudio(user(), func(p *config.PeerAudio) { p.Muted = !p.Muted }) })),
-		a.adwContextMenuSeparator(),
+		adwContextMenuSeparator(cx),
 		core.View{
 			Style: core.Style{Padding: kit.EdgesXY(kit.Pt(cx, 10), kit.Pt(cx, 6)), Gap: kit.Pt(cx, 4), MinWidth: core.Pt(kit.Pt(cx, 220))},
 			Children: []core.Node{

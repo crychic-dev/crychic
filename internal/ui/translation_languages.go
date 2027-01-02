@@ -45,6 +45,7 @@ func translationLanguageLabel(code string) string {
 }
 
 func (a *App) translationLanguageMenuItems(
+	cx *core.Scope,
 	selected func() string,
 	emptyLabel func() string,
 	onSelect func(string),
@@ -53,7 +54,7 @@ func (a *App) translationLanguageMenuItems(
 	for _, opt := range translationLanguageOptions {
 		code := opt.Code
 		label := opt.Label
-		list = append(list, a.adwContextMenuRadioItemFunc(
+		list = append(list, adwContextMenuRadioItemFunc(cx,
 			nil,
 			func() string { return label },
 			func() bool { return selected() == code },
@@ -61,13 +62,13 @@ func (a *App) translationLanguageMenuItems(
 		))
 	}
 	return []core.Node{
-		a.adwContextMenuRadioItemFunc(
+		adwContextMenuRadioItemFunc(cx,
 			nil,
 			emptyLabel,
 			func() bool { return selected() == "" },
 			func() { onSelect("") },
 		),
-		a.adwContextMenuSeparator(),
+		adwContextMenuSeparator(cx),
 		core.Scroll{
 			Style:    core.Style{MaxHeight: core.Pt(a.uiPt(240))},
 			Children: list,

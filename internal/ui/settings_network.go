@@ -570,7 +570,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 	modeItems := make([]core.Node, 0, len(modeChoices))
 	for _, choice := range modeChoices {
 		c := choice
-		modeItems = append(modeItems, a.adwContextMenuRadioItemFunc(
+		modeItems = append(modeItems, adwContextMenuRadioItemFunc(cx,
 			nil,
 			func() string { return proxyModeLabel(cx, c) },
 			func() bool { return shownMode() == c },
@@ -586,7 +586,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 	schemeItems := make([]core.Node, 0, len(schemeChoices))
 	for _, choice := range schemeChoices {
 		c := choice
-		schemeItems = append(schemeItems, a.adwContextMenuRadioItemFunc(
+		schemeItems = append(schemeItems, adwContextMenuRadioItemFunc(cx,
 			nil,
 			func() string { return proxySchemeLabel(c) },
 			func() bool { return scheme.Get() == c },
@@ -726,11 +726,11 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8), FlexShrink: core.NoShrink},
 				Children: []core.Node{
 					withTestID(
-						a.adwCompactButtonDisabled(cx, func() string { return locales.NetworkProxyTest(cx) }, adwButtonFlat, busy, runTest),
+						adwCompactButtonDisabled(cx, func() string { return locales.NetworkProxyTest(cx) }, adwButtonFlat, busy, runTest),
 						"network-proxy-test",
 					),
 					withTestID(
-						a.adwCompactButtonDisabled(cx, func() string { return locales.NetworkProxyApply(cx) }, adwButtonSuggested, func() bool {
+						adwCompactButtonDisabled(cx, func() string { return locales.NetworkProxyApply(cx) }, adwButtonSuggested, func() bool {
 							return busy() || !hasChanges()
 						}, apply),
 						"network-proxy-apply",
@@ -751,7 +751,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 			kit.PreferencesGroup(cx, groupTitle, nil,
 				core.View{
 					Children: []core.Node{
-						a.adwComboRowFunc(cx,
+						adwComboRowFunc(cx,
 							func() string { return locales.NetworkProxyMode(cx) },
 							func() string { return proxyModeLabel(cx, shownMode()) },
 							nil,
@@ -780,7 +780,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 							Then: func(manCx *core.Scope) core.Node {
 								return core.Group{
 									hairline(a),
-									a.adwComboRowFunc(manCx,
+									adwComboRowFunc(manCx,
 										func() string { return locales.NetworkProxyScheme(manCx) },
 										func() string { return proxySchemeLabel(scheme.Get()) },
 										nil,
@@ -789,7 +789,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 									),
 									hairline(a),
 									withTestID(
-										a.adwEntryRowFunc(manCx,
+										adwEntryRowFunc(manCx,
 											func() string { return locales.NetworkProxyHost(manCx) },
 											func() string { return "127.0.0.1" },
 											host,
@@ -800,7 +800,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 									),
 									hairline(a),
 									withTestID(
-										a.adwEntryRowFunc(manCx,
+										adwEntryRowFunc(manCx,
 											func() string { return locales.NetworkProxyPort(manCx) },
 											func() string {
 												if scheme.Get() == config.ProxySchemeSOCKS5 {
@@ -816,7 +816,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 									),
 									hairline(a),
 									withTestID(
-										a.adwEntryRowFunc(manCx,
+										adwEntryRowFunc(manCx,
 											func() string { return locales.NetworkProxyUsername(manCx) },
 											func() string { return locales.TranslationOptionalPlaceholder(manCx) },
 											username,
@@ -827,7 +827,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 									),
 									hairline(a),
 									withTestID(
-										a.adwEntryRowWithSuffixFunc(manCx,
+										adwEntryRowWithSuffixFunc(manCx,
 											func() string { return locales.NetworkProxyPassword(manCx) },
 											func() string {
 												if hasSavedPassword.Get() && !clearSavedPassword.Get() {
@@ -844,7 +844,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 									),
 									hairline(a),
 									withTestID(
-										a.adwEntryRowFunc(manCx,
+										adwEntryRowFunc(manCx,
 											func() string { return locales.NetworkProxyBypass(manCx) },
 											func() string { return locales.NetworkProxyBypassPlaceholder(manCx) },
 											bypass,

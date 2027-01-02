@@ -27,6 +27,8 @@ func (a *App) bindUIEnv(cx *core.Scope, bar *verticalBar) kit.Env {
 		FontFamily:        a.effectiveUIFontFamily,
 		OverlayFontFamily: a.effectiveUIFontFamilyOverride,
 		MonoFontFamily:    a.effectiveMonoFontFamily,
+		// The main pane; mountChatPane names the others.
+		ContextMenuOpened: a.selection.cancelHold,
 	}
 	kit.ProvideEnv(cx, ui)
 	return ui

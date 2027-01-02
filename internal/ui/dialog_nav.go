@@ -24,7 +24,7 @@ func (a *App) useNativeDialogHeader(screen *base.NavPage, closePopup func()) {
 	screen.HeaderHidden = false
 	screen.HeaderRight = core.Show{
 		When: func() bool { return !a.isMobileLayout() },
-		Then: func(cx *core.Scope) core.Node { return a.adwCloseButton(cx, closePopup) },
+		Then: func(cx *core.Scope) core.Node { return adwCloseButton(cx, closePopup) },
 	}
 }
 

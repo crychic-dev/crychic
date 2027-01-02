@@ -103,13 +103,13 @@ func (a *App) showScannedText(initial string) {
 				},
 			},
 			Footer: []core.Node{
-				withTestID(a.adwCompactButton(cx, func() string { return locales.MsgCopyText(cx) }, adwButtonRegular, func() {
+				withTestID(adwCompactButton(cx, func() string { return locales.MsgCopyText(cx) }, adwButtonRegular, func() {
 					if t := text(); t != "" {
 						cx.SetClipboard(t)
 						a.showToast(locales.MsgCopied(cx))
 					}
 				}), "scanned-text-copy"),
-				withTestID(a.adwCompactButton(cx, func() string { return locales.CommonClose(cx) }, adwButtonSuggested, dismiss), "scanned-text-close"),
+				withTestID(adwCompactButton(cx, func() string { return locales.CommonClose(cx) }, adwButtonSuggested, dismiss), "scanned-text-close"),
 			},
 		}
 	})

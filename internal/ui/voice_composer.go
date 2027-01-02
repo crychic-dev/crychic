@@ -206,7 +206,7 @@ func (a *App) voiceTranscriptBanner(cx *core.Scope, cs *composerState) core.Node
 														When: func() bool { return isTranscriptionModelRequired(cs.voiceNow().transcriptErr) },
 														Then: func(btnCx *core.Scope) core.Node {
 															return withTestID(
-																a.adwCompactButton(btnCx, func() string { return locales.TranslationOpenSettings(btnCx) }, adwButtonFlat, func() {
+																adwCompactButton(btnCx, func() string { return locales.TranslationOpenSettings(btnCx) }, adwButtonFlat, func() {
 																	a.openSettingsTab("transcription-models")
 																}),
 																"composer-voice-transcript-settings",
@@ -260,7 +260,7 @@ func (a *App) voiceTranscriptBanner(cx *core.Scope, cs *composerState) core.Node
 								When: hasUsableText,
 								Then: func(btnCx *core.Scope) core.Node {
 									return withTestID(
-										a.adwCompactButton(btnCx, func() string { return locales.ChatVoiceUseText(btnCx) }, adwButtonFlat, func() {
+										adwCompactButton(btnCx, func() string { return locales.ChatVoiceUseText(btnCx) }, adwButtonFlat, func() {
 											a.convertVoiceToText(cx, cs)
 										}),
 										"composer-voice-to-text",

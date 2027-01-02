@@ -112,7 +112,7 @@ func (s *settingsState) updateChannelGroup(cx *core.Scope) core.Node {
 	items := make([]core.Node, 0, len(updateChannels))
 	for _, channel := range updateChannels {
 		ch := channel
-		items = append(items, s.app.adwContextMenuRadioItemFunc(
+		items = append(items, adwContextMenuRadioItemFunc(cx,
 			nil,
 			func() string { return updateChannelLabel(cx, ch) },
 			func() bool { return updater.Status(cx).Channel == ch },
@@ -120,14 +120,14 @@ func (s *settingsState) updateChannelGroup(cx *core.Scope) core.Node {
 		))
 	}
 	return kit.PreferencesGroup(cx, func() string { return locales.SettingsUpdates(cx) }, nil,
-		s.app.adwComboRowFunc(cx,
+		adwComboRowFunc(cx,
 			func() string { return locales.SettingsUpdateChannel(cx) },
 			func() string { return updateChannelLabel(cx, updater.Status(cx).Channel) },
 			nil,
 			"settings-update-channel",
 			items...,
 		),
-		s.app.lockableSwitch(cx, "updates.check", s.app.adwSwitchRowFunc(cx,
+		s.app.lockableSwitch(cx, "updates.check", adwSwitchRowFunc(cx,
 			func() string { return locales.SettingsUpdateAutomatic(cx) },
 			nil,
 			a.update.autoCheck.Get,

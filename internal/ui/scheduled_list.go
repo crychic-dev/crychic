@@ -375,7 +375,7 @@ func (a *App) openScheduledListDialog(initial *scheduledListRequest) {
 				},
 			},
 			Footer: []core.Node{
-				a.adwCompactButton(cx, func() string { return locales.CommonClose(cx) }, adwButtonRegular, dismiss),
+				adwCompactButton(cx, func() string { return locales.CommonClose(cx) }, adwButtonRegular, dismiss),
 			},
 		}
 	})

@@ -192,7 +192,7 @@ func spaceRailItemStyle(cx *core.Scope) core.Style {
 // virtualSpaceRailButton wraps Home or DMs with its rail menu.
 func (a *App) virtualSpaceRailButton(cx *core.Scope, item func() state.Space) core.Node {
 	sid := core.Untracked(cx, func() id.RoomID { return item().ID })
-	return a.adwContextMenu(
+	return adwContextMenu(cx,
 		core.Style{},
 		nil,
 		a.spaceRailButton(cx, item),
@@ -516,36 +516,36 @@ func (r *spaceRailDrag) button(cx *core.Scope, item func() state.Space, index fu
 	a := r.a
 	sid := core.Untracked(cx, func() id.RoomID { return item().ID })
 	menuOpen := core.NewSignal(cx, false)
-	menu := a.adwContextMenu(
+	menu := adwContextMenu(cx,
 		core.Style{},
 		func(open bool, _ base.Reason) { menuOpen.Set(open) },
 		a.spaceRailButton(cx, item),
 		a.spaceMarkReadMenu(cx, sid, true),
-		a.adwContextMenuItemFunc(lucide.Info, func() string { return locales.SpaceDetails(cx) }, func() {
+		adwContextMenuItemFunc(cx, lucide.Info, func() string { return locales.SpaceDetails(cx) }, func() {
 			a.openDetails(cx, sid)
 		}),
-		a.adwContextMenuItemFunc(lucide.Copy, func() string { return locales.SpaceCopyID(cx) }, func() {
+		adwContextMenuItemFunc(cx, lucide.Copy, func() string { return locales.SpaceCopyID(cx) }, func() {
 			cx.SetClipboard(string(sid))
 			a.showToast(locales.SpaceCopiedID(cx))
 		}),
-		a.adwContextMenuItemFunc(lucide.Flag, func() string { return locales.ReportSpace(cx) }, func() {
+		adwContextMenuItemFunc(cx, lucide.Flag, func() string { return locales.ReportSpace(cx) }, func() {
 			a.openReportRoom(sid, true)
 		}),
 		core.Show{
 			When: func() bool { return len(r.shown()) > 1 },
 			Then: func(cx *core.Scope) core.Node {
 				return core.Group{
-					a.adwContextMenuSeparator(),
+					adwContextMenuSeparator(cx),
 					core.Show{
 						When: func() bool { return index() > 0 },
 						Then: func(cx *core.Scope) core.Node {
-							return a.adwContextMenuItemFunc(lucide.ArrowUp, func() string { return locales.SpaceMoveUp(cx) }, func() { r.move(sid, -1) })
+							return adwContextMenuItemFunc(cx, lucide.ArrowUp, func() string { return locales.SpaceMoveUp(cx) }, func() { r.move(sid, -1) })
 						},
 					},
 					core.Show{
 						When: func() bool { return index() < len(r.shown())-1 },
 						Then: func(cx *core.Scope) core.Node {
-							return a.adwContextMenuItemFunc(lucide.ArrowDown, func() string { return locales.SpaceMoveDown(cx) }, func() { r.move(sid, 1) })
+							return adwContextMenuItemFunc(cx, lucide.ArrowDown, func() string { return locales.SpaceMoveDown(cx) }, func() { r.move(sid, 1) })
 						},
 					},
 				}

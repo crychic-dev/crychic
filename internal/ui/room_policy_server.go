@@ -168,7 +168,7 @@ func (a *App) policyServerRow(cx *core.Scope, d *mxmodel.RoomDetails, canSet boo
 			},
 		},
 	}
-	return a.adwEntryRowWithSuffixFunc(
+	return adwEntryRowWithSuffixFunc(
 		cx,
 		func() string { return locales.DetailsPolicyServer(cx) },
 		func() string { return locales.PolicyServerPlaceholder(cx) },

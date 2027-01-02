@@ -703,7 +703,7 @@ func (s *settingsProfile) timeZoneRow(cx *core.Scope) core.Node {
 									Color:      theme.ColorTextMuted,
 								},
 							},
-							s.app.adwTextInputMenu(cx, textInputMenuOptions{
+							adwTextInputMenu(cx, textInputMenuOptions{
 								Ref: inputRef,
 							}, core.Input{
 								Ref:             inputRef,

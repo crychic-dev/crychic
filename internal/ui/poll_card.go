@@ -382,7 +382,7 @@ func (a *App) pollCard(msgAt func() *state.Message) core.Node {
 							core.Show{
 								When: canEnd.Get,
 								Then: func(cx *core.Scope) core.Node {
-									return a.adwCompactButton(cx, func() string { return locales.MsgPollEnd(cx) }, adwButtonFlat, func() {
+									return adwCompactButton(cx, func() string { return locales.MsgPollEnd(cx) }, adwButtonFlat, func() {
 										if m := msgAt(); isPollMessage(m) {
 											cp := *m
 											a.openEndPollConfirm(&cp)

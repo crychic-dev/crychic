@@ -49,7 +49,7 @@ func (a *App) openAddThreePIDDialog(initial mxmodel.ThreePIDMedium) {
 					When: func() bool { return !sent() },
 					Then: func(cx *core.Scope) core.Node {
 						return kit.BoxedList(cx,
-							a.adwEntryRowFunc(cx,
+							adwEntryRowFunc(cx,
 								func() string {
 									if phone() {
 										return locales.AccountPhoneNumber(cx)
@@ -84,7 +84,7 @@ func (a *App) openAddThreePIDDialog(initial mxmodel.ThreePIDMedium) {
 					When: func() bool { return sent() && phone() && !codeAccepted.Get() },
 					Then: func(cx *core.Scope) core.Node {
 						return kit.BoxedList(cx,
-							a.adwEntryRowFunc(cx, func() string { return locales.AccountCode(cx) }, nil, code, false, ctl.Submit))
+							adwEntryRowFunc(cx, func() string { return locales.AccountCode(cx) }, nil, code, false, ctl.Submit))
 					},
 				},
 				a.uiaPromptView(cx, uia, nil, ctl.Submit),
@@ -255,7 +255,7 @@ func (a *App) openBindThreePIDDialog(initial mxmodel.ThreePID) {
 					When: func() bool { return sent() && phone() && !codeAccepted.Get() },
 					Then: func(cx *core.Scope) core.Node {
 						return kit.BoxedList(cx,
-							a.adwEntryRowFunc(cx, func() string { return locales.AccountCode(cx) }, nil, code, false, ctl.Submit))
+							adwEntryRowFunc(cx, func() string { return locales.AccountCode(cx) }, nil, code, false, ctl.Submit))
 					},
 				},
 			},

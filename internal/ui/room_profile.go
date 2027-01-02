@@ -274,7 +274,7 @@ func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool)
 		nil,
 	)
 
-	nameRow := a.adwEntryRowWithSuffixFunc(
+	nameRow := adwEntryRowWithSuffixFunc(
 		cx,
 		func() string { return locales.SettingsDisplayName(cx) },
 		func() string {
@@ -284,7 +284,7 @@ func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool)
 			return locales.SettingsDisplayName(cx)
 		},
 		nameInput, false, saveName,
-		a.adwEntrySaveSuffix("room-profile-save-name", hasNameChanges, savingName.Get, saveName),
+		adwEntrySaveSuffix(cx, "room-profile-save-name", hasNameChanges, savingName.Get, saveName),
 	)
 
 	accountRow := kit.ActionRow(
@@ -303,7 +303,7 @@ func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool)
 		core.Show{
 			When: func() bool { return !profile.Get().MatchesAccount() },
 			Then: func(cx *core.Scope) core.Node {
-				return a.adwCompactButtonBusy(
+				return adwCompactButtonBusy(
 					cx,
 					func() string { return locales.RoomProfileApply(cx) },
 					adwButtonRegular,

@@ -264,7 +264,7 @@ func (a *App) updateRow(cx *core.Scope) core.Node {
 					return kit.RowTrailingIcon(cx, nsui.Spinner{Size: kit.Pt(cx, 16), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return a.roles().Accent }})
 				case updater.PhaseIdle:
 					if u := a.update.offer.Get(); u != nil && (u.Size > 0 || u.Page != "") {
-						return a.adwCompactButton(cx, func() string { return locales.UpdateDownload(cx) }, adwButtonRegular, a.downloadUpdate)
+						return adwCompactButton(cx, func() string { return locales.UpdateDownload(cx) }, adwButtonRegular, a.downloadUpdate)
 					}
 				}
 				return kit.ChevronIcon(cx)
@@ -597,15 +597,15 @@ func (a *App) updateDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 							ContentFunc: func() string { return updateProgressText(cx, updater.Status(cx)) },
 							Style:       core.Style{FlexGrow: 1, MinWidth: core.Pt(0), FontSize: kit.Pt(cx, 12), Color: theme.ColorTextSecondary, FontVariant: core.FontTabularNums},
 						},
-						a.adwCompactButton(cx, func() string { return locales.UpdateBackground(cx) }, adwButtonRegular, closeDialog),
+						adwCompactButton(cx, func() string { return locales.UpdateBackground(cx) }, adwButtonRegular, closeDialog),
 					}
 				case updater.PhaseReady:
 					row.Children = []core.Node{
-						a.adwCompactButton(cx, func() string { return locales.UpdateInstallOnQuit(cx) }, adwButtonRegular, func() {
+						adwCompactButton(cx, func() string { return locales.UpdateInstallOnQuit(cx) }, adwButtonRegular, func() {
 							updater.InstallOnQuit(a.appScope())
 							closeDialog()
 						}),
-						a.adwCompactButtonDisabled(cx, func() string { return locales.UpdateRestartNow(cx) }, adwButtonSuggested,
+						adwCompactButtonDisabled(cx, func() string { return locales.UpdateRestartNow(cx) }, adwButtonSuggested,
 							func() bool { return a.activeCall.Get().Active() }, a.restartToUpdate),
 					}
 				case updater.PhaseInstalling:
@@ -615,8 +615,8 @@ func (a *App) updateDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 					}
 				default:
 					row.Children = []core.Node{
-						a.adwCompactButton(cx, func() string { return locales.UpdateLater(cx) }, adwButtonRegular, closeDialog),
-						a.adwCompactButtonDisabled(cx, func() string { return locales.UpdateDownload(cx) }, adwButtonSuggested, func() bool {
+						adwCompactButton(cx, func() string { return locales.UpdateLater(cx) }, adwButtonRegular, closeDialog),
+						adwCompactButtonDisabled(cx, func() string { return locales.UpdateDownload(cx) }, adwButtonSuggested, func() bool {
 							u := offer()
 							return u.Size <= 0 && u.Page == ""
 						}, a.downloadUpdate),

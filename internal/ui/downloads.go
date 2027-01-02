@@ -521,7 +521,7 @@ func (a *App) attachmentMenuActions(msgAt func() *state.Message) (download, save
 func (a *App) attachmentMenuItems(cx *core.Scope, msgAt func() *state.Message) core.Node {
 	download, saveAs, open, share := a.attachmentMenuActions(msgAt)
 	item := func(cx *core.Scope, action messageMenuAction) core.Node {
-		return a.adwContextMenuItemFunc(action.Icon, func() string { return action.Label(cx) }, func() { action.OnSelect(cx) })
+		return adwContextMenuItemFunc(cx, action.Icon, func() string { return action.Label(cx) }, func() { action.OnSelect(cx) })
 	}
 	return core.Show{
 		When: func() bool { _, ok := a.savedAttachment(msgAt()); return ok },
@@ -853,7 +853,7 @@ func (a *App) downloadsDialog(cx *core.Scope, onClosed func()) core.Node {
 			core.Show{
 				When: hasFinished,
 				Then: func(cx *core.Scope) core.Node {
-					return a.adwCompactButton(cx, func() string { return locales.CommonClear(cx) }, adwButtonRegular, func() {
+					return adwCompactButton(cx, func() string { return locales.CommonClear(cx) }, adwButtonRegular, func() {
 						a.clearFinishedDownloads()
 					})
 				},
@@ -891,7 +891,7 @@ func (a *App) downloadsListBody(cx *core.Scope) core.Node {
 			return core.View{
 				Style: core.Style{FlexGrow: 1, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 				Children: []core.Node{
-					a.adwStatusPageFunc(cx, lucide.ArrowDownUp, func() string { return locales.DlNoTransfersTitle(cx) }, func() string { return locales.DlNoTransfersDesc(cx) }),
+					adwStatusPageFunc(cx, lucide.ArrowDownUp, func() string { return locales.DlNoTransfersTitle(cx) }, func() string { return locales.DlNoTransfersDesc(cx) }),
 				},
 			}
 		},
@@ -1132,7 +1132,7 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 		},
 	}
 
-	return a.adwContextMenu(
+	return adwContextMenu(cx,
 		core.Style{},
 		nil,
 		row,
@@ -1146,7 +1146,7 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 					core.Show{
 						When: func() bool { return a.canPauseDownload(item()) },
 						Then: func(cx *core.Scope) core.Node {
-							return a.adwContextMenuItemFunc(lucide.Pause, func() string { return locales.DlPause(cx) }, func() {
+							return adwContextMenuItemFunc(cx, lucide.Pause, func() string { return locales.DlPause(cx) }, func() {
 								a.pauseDownload(item().key())
 							})
 						},
@@ -1154,7 +1154,7 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 					core.Show{
 						When: func() bool { return item().Status == downloadPaused },
 						Then: func(cx *core.Scope) core.Node {
-							return a.adwContextMenuItemFunc(lucide.Play, func() string { return locales.DlResume(cx) }, func() {
+							return adwContextMenuItemFunc(cx, lucide.Play, func() string { return locales.DlResume(cx) }, func() {
 								a.resumeDownload(item().key())
 							})
 						},
@@ -1162,7 +1162,7 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 					core.Show{
 						When: func() bool { return a.canRetryTransfer(item()) },
 						Then: func(cx *core.Scope) core.Node {
-							return a.adwContextMenuItemFunc(lucide.RotateCw, func() string { return locales.CommonRetry(cx) }, func() {
+							return adwContextMenuItemFunc(cx, lucide.RotateCw, func() string { return locales.CommonRetry(cx) }, func() {
 								a.retryTransfer(item().key())
 							})
 						},
@@ -1170,12 +1170,12 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 					core.Show{
 						When: func() bool { return a.canCancelTransfer(item()) },
 						Then: func(cx *core.Scope) core.Node {
-							return a.adwContextMenuItemFunc(lucide.X, func() string { return locales.CommonCancel(cx) }, func() {
+							return adwContextMenuItemFunc(cx, lucide.X, func() string { return locales.CommonCancel(cx) }, func() {
 								a.cancelTransfer(item().key())
 							})
 						},
 					},
-					a.adwContextMenuSeparator(),
+					adwContextMenuSeparator(cx),
 				}
 			},
 		},
@@ -1186,7 +1186,7 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 					core.Show{
 						When: func() bool { return item().Openable },
 						Then: func(cx *core.Scope) core.Node {
-							return a.adwContextMenuItemFunc(lucide.ExternalLink, func() string { return locales.AttachOpenInApp(cx) }, func() {
+							return adwContextMenuItemFunc(cx, lucide.ExternalLink, func() string { return locales.AttachOpenInApp(cx) }, func() {
 								a.openDownload(cx, item())
 							})
 						},
@@ -1195,25 +1195,25 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 						When: func() bool { return isMobilePlatform(cx) },
 						Then: func(cx *core.Scope) core.Node {
 							return core.Group{
-								a.adwContextMenuItemFunc(lucide.Share2, func() string { return locales.DlShare(cx) }, func() {
+								adwContextMenuItemFunc(cx, lucide.Share2, func() string { return locales.DlShare(cx) }, func() {
 									a.shareDownload(cx, item())
 								}),
-								a.adwContextMenuItemFunc(lucide.Save, func() string { return locales.AttachSaveAs(cx) }, func() {
+								adwContextMenuItemFunc(cx, lucide.Save, func() string { return locales.AttachSaveAs(cx) }, func() {
 									a.saveDownloadAs(cx, item())
 								}),
 							}
 						},
 						Else: func(cx *core.Scope) core.Node {
-							return a.adwContextMenuItemFunc(lucide.FolderOpen, func() string { return locales.DlShowInFolder(cx) }, func() {
+							return adwContextMenuItemFunc(cx, lucide.FolderOpen, func() string { return locales.DlShowInFolder(cx) }, func() {
 								a.revealSavedFile(cx, item().Path)
 							})
 						},
 					},
-					a.adwContextMenuSeparator(),
+					adwContextMenuSeparator(cx),
 				}
 			},
 		},
-		a.adwContextMenuItemFunc(lucide.Copy, func() string { return locales.AttachCopyFileName(cx) }, func() {
+		adwContextMenuItemFunc(cx, lucide.Copy, func() string { return locales.AttachCopyFileName(cx) }, func() {
 			if name := item().Filename; name != "" {
 				cx.SetClipboard(name)
 				a.showToast(locales.AttachCopiedFileName(cx))
@@ -1222,7 +1222,7 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 		core.Show{
 			When: func() bool { return item().Status != downloadActive },
 			Then: func(cx *core.Scope) core.Node {
-				return a.adwContextMenuItemFunc(lucide.ListX, func() string { return locales.DlRemoveFromList(cx) }, func() {
+				return adwContextMenuItemFunc(cx, lucide.ListX, func() string { return locales.DlRemoveFromList(cx) }, func() {
 					a.removeTransferRow(item().key())
 				})
 			},
@@ -1231,8 +1231,8 @@ func (a *App) downloadRow(cx *core.Scope, item func() downloadItem) core.Node {
 			When: func() bool { it := item(); return it.UploadID == 0 && it.Status == downloadDone && it.Path != "" },
 			Then: func(cx *core.Scope) core.Node {
 				return core.Group{
-					a.adwContextMenuSeparator(),
-					a.adwContextMenuDestructiveItemFunc(lucide.Trash, func() string { return a.deleteDownloadLabel(cx) }, func() {
+					adwContextMenuSeparator(cx),
+					adwContextMenuDestructiveItemFunc(cx, lucide.Trash, func() string { return a.deleteDownloadLabel(cx) }, func() {
 						a.deleteDownloadedFile(cx, item())
 					}),
 				}

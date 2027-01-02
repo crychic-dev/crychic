@@ -104,7 +104,7 @@ func (a *App) openLeaveRoom(initial id.RoomID) {
 						}
 					},
 					Else: func(cx *core.Scope) core.Node {
-						return kit.BoxedList(cx, a.adwSwitchRowFunc(
+						return kit.BoxedList(cx, adwSwitchRowFunc(
 							cx,
 							func() string {
 								if isSpace() {

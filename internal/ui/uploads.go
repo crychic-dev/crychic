@@ -714,7 +714,7 @@ func (a *App) composerUploadsTray(cx *core.Scope, cs *composerState) core.Node {
 						When: func() bool { return len(idsMemo.Get()) >= 2 && cs.editing.Get() == nil },
 						Then: func(cx *core.Scope) core.Node {
 							mode := func() galleryMode { return a.galleryMode(a.composerTargetOf(cs)) }
-							return a.adwSwitchRowFunc(cx, func() string { return locales.ChatSendAsGallery(cx) }, nil,
+							return adwSwitchRowFunc(cx, func() string { return locales.ChatSendAsGallery(cx) }, nil,
 								func() bool { return mode() != galleryOff }, func() bool { return mode() == gallerySending },
 								func(on bool) {
 									target := a.composerTargetOf(cs)

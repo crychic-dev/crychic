@@ -139,7 +139,7 @@ func (a *App) openRecoveryDialog(action recoveryAction) {
 							}
 							return core.View{}
 						}),
-						a.inlineError(errMsg),
+						inlineError(cx, errMsg),
 					},
 				},
 			},

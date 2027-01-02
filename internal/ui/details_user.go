@@ -350,7 +350,7 @@ func (a *App) userDetailsButtons(user func() mxmodel.UserDetails, actions userAc
 		core.Show{
 			When: actions.mention.When,
 			Then: func(cx *core.Scope) core.Node {
-				return a.adwCompactButton(cx, func() string { return actions.mention.Label(cx) }, adwButtonRegular, func() {
+				return adwCompactButton(cx, func() string { return actions.mention.Label(cx) }, adwButtonRegular, func() {
 					actions.mention.OnSelect(cx)
 				})
 			},
@@ -358,7 +358,7 @@ func (a *App) userDetailsButtons(user func() mxmodel.UserDetails, actions userAc
 		core.Show{
 			When: actions.directChat.When,
 			Then: func(cx *core.Scope) core.Node {
-				return a.adwCompactButtonBusy(cx, func() string {
+				return adwCompactButtonBusy(cx, func() string {
 					if user().ExistingDM != "" {
 						return locales.DetailsDirectMessage(cx)
 					}
@@ -487,7 +487,7 @@ func (a *App) userRoleRow(cx *core.Scope, user func() mxmodel.UserDetails, permi
 				OnPress:   func() { applyLevel(choice.level, choice.label(cx)) },
 			})
 		}
-		return a.adwInlineToggleGroup(cx, label, opts...)
+		return adwInlineToggleGroup(cx, label, opts...)
 	})
 	return kit.ActionRow(cx, label, nil, toggles, nil)
 }
@@ -940,12 +940,12 @@ func (a *App) userKeyChangedBanner(uid id.UserID, name func() string, security u
 		Then: func(cx *core.Scope) core.Node {
 			actions := make([]core.Node, 0, 2)
 			if !a.isSelfUser(uid) && a.matrix != nil {
-				actions = append(actions, a.adwCompactButtonBusy(cx, func() string { return locales.DetailsVerifyUser(cx) }, adwButtonRegular, nil, security.verifying, func() {
+				actions = append(actions, adwCompactButtonBusy(cx, func() string { return locales.DetailsVerifyUser(cx) }, adwButtonRegular, nil, security.verifying, func() {
 					security.verify(uid)
 				}))
 			}
 			actions = append(actions, withTestID(
-				a.adwCompactButton(cx, func() string { return locales.DetailsTrustNewKey(cx) }, adwButtonDestructive, func() {
+				adwCompactButton(cx, func() string { return locales.DetailsTrustNewKey(cx) }, adwButtonDestructive, func() {
 					enc := security.info.GetUntracked()
 					if enc == nil {
 						return
@@ -1025,7 +1025,7 @@ func (a *App) userEncryptionGroup(cx *core.Scope, uid id.UserID, security userDe
 					cx,
 					func() string { return locales.DetailsVerifyUser(cx) },
 					func() string { return locales.DetailsVerifyUserDesc(cx) },
-					a.adwCompactButtonBusy(cx, func() string { return locales.VerifyAction(cx) }, adwButtonRegular, nil, security.verifying, func() { security.verify(uid) }),
+					adwCompactButtonBusy(cx, func() string { return locales.VerifyAction(cx) }, adwButtonRegular, nil, security.verifying, func() { security.verify(uid) }),
 					nil,
 				)
 			},

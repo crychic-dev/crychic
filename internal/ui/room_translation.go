@@ -69,6 +69,7 @@ func (p *roomTranslationPopover) content() core.Node {
 				When: func() bool { return a.translationPrefs.Get().Enabled },
 				Then: func(bodyCx *core.Scope) core.Node {
 					sourceItems := a.translationLanguageMenuItems(
+						bodyCx,
 						func() string { _, src, _, _ := roomPrefs(); return src },
 						func() string { return locales.TranslationAutoDetect(bodyCx) },
 						func(code string) {
@@ -79,6 +80,7 @@ func (p *roomTranslationPopover) content() core.Node {
 						},
 					)
 					targetItems := a.translationLanguageMenuItems(
+						bodyCx,
 						func() string { _, _, dst, _ := roomPrefs(); return dst },
 						func() string { return locales.TranslationFollowDefault(bodyCx) },
 						func(code string) {
@@ -93,7 +95,7 @@ func (p *roomTranslationPopover) content() core.Node {
 						Style: core.Style{Gap: kit.Pt(bodyCx, 10)},
 						Children: []core.Node{
 							kit.BoxedList(bodyCx,
-								a.adwComboRowFunc(bodyCx,
+								adwComboRowFunc(bodyCx,
 									func() string { return locales.TranslationSource(bodyCx) },
 									func() string {
 										if _, src, _, _ := roomPrefs(); src != "" {
@@ -105,7 +107,7 @@ func (p *roomTranslationPopover) content() core.Node {
 									"room-translation-source",
 									sourceItems...,
 								),
-								a.adwComboRowFunc(bodyCx,
+								adwComboRowFunc(bodyCx,
 									func() string { return locales.TranslationTarget(bodyCx) },
 									func() string {
 										if _, _, dst, _ := roomPrefs(); dst != "" {
@@ -117,7 +119,7 @@ func (p *roomTranslationPopover) content() core.Node {
 									"room-translation-target",
 									targetItems...,
 								),
-								a.adwSwitchRowFunc(bodyCx,
+								adwSwitchRowFunc(bodyCx,
 									func() string { return locales.TranslationAutoRoom(bodyCx) },
 									nil,
 									func() bool { _, _, _, auto := roomPrefs(); return auto },
@@ -126,7 +128,7 @@ func (p *roomTranslationPopover) content() core.Node {
 								),
 							),
 							withTestID(
-								a.adwCompactButtonToggle(
+								adwCompactButtonToggle(
 									bodyCx,
 									func() string {
 										if active() {
@@ -160,7 +162,7 @@ func (p *roomTranslationPopover) content() core.Node {
 								Style:       core.Style{FontSize: kit.Pt(offCx, 13), LineHeight: kit.Pt(offCx, 19), Color: theme.ColorTextMuted},
 							},
 							withTestID(
-								a.adwCompactButton(offCx, func() string { return locales.TranslationOpenSettings(offCx) }, adwButtonSuggested, func() {
+								adwCompactButton(offCx, func() string { return locales.TranslationOpenSettings(offCx) }, adwButtonSuggested, func() {
 									p.SetOpen(false)
 									a.openSettingsTab("translation")
 								}),

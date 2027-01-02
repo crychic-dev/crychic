@@ -157,8 +157,8 @@ func (a *App) mediaPreviewSettingRows(cx *core.Scope, account func() state.Accou
 		})
 	}
 	return []core.Node{
-		a.adwTitledToggleRow(cx, func() string { return locales.SettingsMediaPreviews(cx) }, opts),
-		a.adwSwitchRowFunc(
+		adwTitledToggleRow(cx, func() string { return locales.SettingsMediaPreviews(cx) }, opts),
+		adwSwitchRowFunc(
 			cx,
 			func() string { return locales.SettingsInviteAvatars(cx) },
 			func() string { return locales.SettingsInviteAvatarsDesc(cx) },
@@ -228,5 +228,5 @@ func (a *App) roomMediaPreviewRow(cx *core.Scope, roomID id.RoomID) core.Node {
 			},
 		})
 	}
-	return a.adwInlineToggleRow(cx, func() string { return locales.SettingsMediaPreviews(cx) }, opts)
+	return adwInlineToggleRow(cx, func() string { return locales.SettingsMediaPreviews(cx) }, opts)
 }

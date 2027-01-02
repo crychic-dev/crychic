@@ -311,7 +311,7 @@ func (p *popupShell) immersiveStage(body core.Node) core.Node {
 					Top:      core.Pt(kit.Pt(cx, headerBackInset)),
 					Right:    core.Pt(kit.Pt(cx, headerBackInset)),
 				},
-				Children: []core.Node{p.app.adwCloseButton(cx, p.close)},
+				Children: []core.Node{adwCloseButton(cx, p.close)},
 			}
 		},
 	})
@@ -325,7 +325,7 @@ func (p *popupShell) immersiveStage(body core.Node) core.Node {
 						Top:      core.Pt(kit.Pt(cx, headerBackInset)),
 						Left:     core.Pt(kit.Pt(cx, headerBackInset)),
 					},
-					Children: []core.Node{p.app.adwFloatingBackButton(cx, p.back)},
+					Children: []core.Node{adwFloatingBackButton(cx, p.back)},
 				}
 			},
 		})
@@ -349,7 +349,7 @@ func (p *popupShell) headerBar() core.Node {
 	headerRight = append(headerRight, spec.HeaderExtra...)
 	headerRight = append(headerRight, core.Show{
 		When: func() bool { return !p.mobile() },
-		Then: func(cx *core.Scope) core.Node { return p.app.adwCloseButton(cx, p.close) },
+		Then: func(cx *core.Scope) core.Node { return adwCloseButton(cx, p.close) },
 	})
 
 	title := paneTitle(p.cx, spec.TitleFunc)

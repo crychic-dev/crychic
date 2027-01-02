@@ -145,7 +145,7 @@ func (a *App) adwSwitchDetailRow(cx *core.Scope, title, subtitle func() string, 
 			FlexShrink: core.NoShrink,
 		},
 		Children: []core.Node{
-			a.adwSwitch(cx, title, checked, disabled, onChange),
+			adwSwitch(cx, title, checked, disabled, onChange),
 		},
 	}
 	row := core.View{

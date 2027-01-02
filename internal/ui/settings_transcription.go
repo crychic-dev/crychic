@@ -224,7 +224,7 @@ func transcriptionLanguageChoices(cat *transcription.Catalog) (downloaded, other
 
 func (a *App) transcriptionLanguageMenuItems(cx *core.Scope) []core.Node {
 	item := func(code string) core.Node {
-		return a.adwContextMenuRadioItemFunc(
+		return adwContextMenuRadioItemFunc(cx,
 			nil,
 			func() string { return transcriptionLanguageLabel(code) },
 			func() bool { return a.transcriptionPrefs.Get().Language == code },
@@ -236,7 +236,7 @@ func (a *App) transcriptionLanguageMenuItems(cx *core.Scope) []core.Node {
 		if len(codes) == 0 {
 			return
 		}
-		list = append(list, a.adwContextMenuHeading(func() string { return heading(cx) }))
+		list = append(list, adwContextMenuHeading(cx, func() string { return heading(cx) }))
 		for _, code := range codes {
 			list = append(list, item(code))
 		}
@@ -245,13 +245,13 @@ func (a *App) transcriptionLanguageMenuItems(cx *core.Scope) []core.Node {
 	section(locales.TranscriptionLanguagesDownloaded, downloaded)
 	section(locales.TranscriptionLanguagesNotDownloaded, other)
 	return []core.Node{
-		a.adwContextMenuRadioItemFunc(
+		adwContextMenuRadioItemFunc(cx,
 			nil,
 			func() string { return locales.TranscriptionLanguageAuto(cx) },
 			func() bool { return a.transcriptionPrefs.Get().Language == "" },
 			func() { a.saveTranscriptionPrefs(func(p *config.TranscriptionPrefs) { p.Language = "" }) },
 		),
-		a.adwContextMenuSeparator(),
+		adwContextMenuSeparator(cx),
 		core.Scroll{
 			Style:    core.Style{MaxHeight: core.Pt(kit.Pt(cx, 280))},
 			Children: list,
@@ -281,7 +281,7 @@ func (s *settingsState) transcriptionPage(cx *core.Scope) core.Node {
 				core.View{
 					Children: []core.Node{
 						withTestID(
-							a.lockableSwitch(cx, "transcription.enabled", a.adwSwitchRowFunc(cx,
+							a.lockableSwitch(cx, "transcription.enabled", adwSwitchRowFunc(cx,
 								func() string { return locales.TranscriptionEnable(cx) },
 								func() string { return locales.TranscriptionEnableDescription(cx) },
 								func() bool { return a.transcriptionPrefs.Get().Enabled },
@@ -312,7 +312,7 @@ func (s *settingsState) transcriptionPage(cx *core.Scope) core.Node {
 									),
 									hairline(a),
 									withTestID(
-										a.lockableSwitch(optCx, "transcription.attach_on_send", a.adwSwitchRowFunc(optCx,
+										a.lockableSwitch(optCx, "transcription.attach_on_send", adwSwitchRowFunc(optCx,
 											func() string { return locales.TranscriptionAttachOnSend(optCx) },
 											func() string { return locales.TranscriptionAttachOnSendDescription(optCx) },
 											func() bool { return a.transcriptionPrefs.Get().AttachOnSend },
@@ -520,7 +520,7 @@ func (s *settingsState) transcriptionCacheGroup(cx *core.Scope) core.Node {
 	retentionItems := make([]core.Node, 0, len(retentionChoices))
 	for _, choice := range retentionChoices {
 		c := choice
-		retentionItems = append(retentionItems, a.adwContextMenuRadioItemFunc(
+		retentionItems = append(retentionItems, adwContextMenuRadioItemFunc(cx,
 			nil,
 			func() string { return c.label(cx) },
 			func() bool {
@@ -537,7 +537,7 @@ func (s *settingsState) transcriptionCacheGroup(cx *core.Scope) core.Node {
 	}
 
 	return kit.PreferencesGroup(cx, func() string { return locales.TranscriptionCacheGroup(cx) }, nil,
-		a.lockableSwitch(cx, "transcription.cache", a.adwSwitchRowFunc(cx,
+		a.lockableSwitch(cx, "transcription.cache", adwSwitchRowFunc(cx,
 			func() string { return locales.TranscriptionCache(cx) },
 			func() string { return locales.TranscriptionCacheDescription(cx) },
 			func() bool { return a.transcriptionPrefs.Get().CacheEnabled },
@@ -566,7 +566,7 @@ func (s *settingsState) transcriptionCacheGroup(cx *core.Scope) core.Node {
 			func() string { return locales.TranscriptionCacheClear(cx) },
 			nil,
 			withTestID(
-				a.adwCompactButton(cx, func() string { return locales.CommonClear(cx) }, adwButtonDestructive, func() {
+				adwCompactButton(cx, func() string { return locales.CommonClear(cx) }, adwButtonDestructive, func() {
 					a.clearTranscriptionCache()
 					a.showToast(locales.TranscriptionCacheCleared(cx))
 				}),

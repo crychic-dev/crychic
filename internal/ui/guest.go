@@ -86,7 +86,7 @@ func (a *App) guestUpgradeBanner(cx *core.Scope) core.Node {
 						Style:       core.Style{FlexGrow: 1, MinWidth: core.Pt(0), FontSize: kit.Pt(cx, 12.5), Color: theme.ColorText},
 					},
 					withTestID(
-						a.adwCompactButton(cx, func() string { return locales.GuestUpgradeAction(cx) }, adwButtonSuggested, a.openGuestUpgradeDialog),
+						adwCompactButton(cx, func() string { return locales.GuestUpgradeAction(cx) }, adwButtonSuggested, a.openGuestUpgradeDialog),
 						"guest-banner-upgrade",
 					),
 				},
@@ -245,11 +245,11 @@ func (a *App) openGuestUpgradeDialog() {
 										},
 										kit.BoxedList(cx,
 											withTestID(
-												a.adwEntryRowFunc(cx, func() string { return locales.LoginPassword(cx) }, nil, password, true, submit),
+												adwEntryRowFunc(cx, func() string { return locales.LoginPassword(cx) }, nil, password, true, submit),
 												"guest-upgrade-password",
 											),
 											withTestID(
-												a.adwEntryRowFunc(cx, func() string { return locales.GuestUpgradeConfirmPassword(cx) }, nil, confirmPassword, true, submit),
+												adwEntryRowFunc(cx, func() string { return locales.GuestUpgradeConfirmPassword(cx) }, nil, confirmPassword, true, submit),
 												"guest-upgrade-confirm",
 											),
 										),
@@ -257,11 +257,11 @@ func (a *App) openGuestUpgradeDialog() {
 											Style: core.Style{Direction: core.Row, JustifyContent: core.JustifyEnd, Gap: kit.Pt(cx, 8)},
 											Children: []core.Node{
 												withTestID(
-													a.adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, closeDialog),
+													adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, closeDialog),
 													"guest-upgrade-cancel",
 												),
 												withTestID(
-													a.adwCompactButtonBusy(cx, func() string { return locales.GuestUpgradeAction(cx) }, adwButtonSuggested, nil, busy.Get, submit),
+													adwCompactButtonBusy(cx, func() string { return locales.GuestUpgradeAction(cx) }, adwButtonSuggested, nil, busy.Get, submit),
 													"guest-upgrade-submit",
 												),
 											},
@@ -278,7 +278,7 @@ func (a *App) openGuestUpgradeDialog() {
 								actionFn = func() string { return locales.CommonContinue(cx) }
 								stageBody = kit.BoxedList(cx,
 									withTestID(
-										a.adwEntryRowFunc(cx, func() string { return locales.RegisterTokenLabel(cx) }, nil, token, false, submit),
+										adwEntryRowFunc(cx, func() string { return locales.RegisterTokenLabel(cx) }, nil, token, false, submit),
 										"guest-upgrade-token",
 									),
 								)
@@ -347,7 +347,7 @@ func (a *App) openGuestUpgradeDialog() {
 							children = append(children, core.View{
 								Style: core.Style{Direction: core.Row, JustifyContent: core.JustifyEnd, Gap: kit.Pt(cx, 8)},
 								Children: []core.Node{
-									a.adwCompactButton(cx, func() string { return locales.CommonBack(cx) }, adwButtonRegular, func() {
+									adwCompactButton(cx, func() string { return locales.CommonBack(cx) }, adwButtonRegular, func() {
 										if busy.Get() {
 											return
 										}
@@ -356,14 +356,14 @@ func (a *App) openGuestUpgradeDialog() {
 										errText.Set("")
 									}),
 									withTestID(
-										a.adwCompactButtonBusy(cx, actionFn, adwButtonSuggested, nil, busy.Get, submit),
+										adwCompactButtonBusy(cx, actionFn, adwButtonSuggested, nil, busy.Get, submit),
 										"guest-upgrade-continue",
 									),
 								},
 							})
 							return core.View{Style: core.Style{Gap: kit.Pt(cx, 12)}, Children: children}
 						}),
-						a.inlineError(errText),
+						inlineError(cx, errText),
 					},
 				},
 			},

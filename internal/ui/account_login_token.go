@@ -216,7 +216,7 @@ func (a *App) openLoginTokenDialog() {
 						},
 						core.Show{When: showing, Then: codeView},
 						a.uiaPromptView(cx, prompt, nil, request),
-						a.inlineError(errText),
+						inlineError(cx, errText),
 					},
 				},
 			},
@@ -224,12 +224,12 @@ func (a *App) openLoginTokenDialog() {
 				core.Show{
 					When: func() bool { return showing() && !expired() },
 					Then: func(cx *core.Scope) core.Node {
-						return withTestID(a.adwCompactButton(cx, func() string { return locales.CommonClose(cx) }, adwButtonSuggested, closeDialog), "login-token-close")
+						return withTestID(adwCompactButton(cx, func() string { return locales.CommonClose(cx) }, adwButtonSuggested, closeDialog), "login-token-close")
 					},
 					Else: func(cx *core.Scope) core.Node {
 						return core.Group{
-							a.adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, closeDialog),
-							withTestID(a.adwCompactButtonBusy(cx, func() string {
+							adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, closeDialog),
+							withTestID(adwCompactButtonBusy(cx, func() string {
 								switch {
 								case prompt.usesBrowser():
 									return locales.CommonContinue(cx)

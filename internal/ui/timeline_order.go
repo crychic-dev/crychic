@@ -133,7 +133,7 @@ func (a *App) timelineOrderBanner(cx *core.Scope) core.Node {
 					core.View{
 						Style: core.Style{FlexShrink: core.NoShrink, Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 6)},
 						Children: []core.Node{
-							a.adwCompactButtonBusy(cx, func() string { return locales.ChatTimelineOrderReload(cx) }, adwButtonRegular, isBusy, isBusy, reloadCurrent),
+							adwCompactButtonBusy(cx, func() string { return locales.ChatTimelineOrderReload(cx) }, adwButtonRegular, isBusy, isBusy, reloadCurrent),
 							dismissBtn,
 						},
 					},

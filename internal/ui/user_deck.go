@@ -530,7 +530,7 @@ func (a *App) userDeckTransfersBody(cx *core.Scope) core.Node {
 					core.Show{
 						When: hasFinished,
 						Then: func(btnCx *core.Scope) core.Node {
-							return a.adwCompactButton(btnCx, func() string { return locales.CommonClear(btnCx) }, adwButtonRegular, func() {
+							return adwCompactButton(btnCx, func() string { return locales.CommonClear(btnCx) }, adwButtonRegular, func() {
 								a.clearFinishedDownloads()
 							})
 						},

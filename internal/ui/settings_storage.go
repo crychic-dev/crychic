@@ -313,7 +313,7 @@ func (s *settingsState) cacheRetentionRow(cx *core.Scope) core.Node {
 	items := make([]core.Node, 0, len(mediaCacheMaxAges))
 	for _, days := range mediaCacheMaxAges {
 		d := days
-		items = append(items, a.adwContextMenuRadioItemFunc(
+		items = append(items, adwContextMenuRadioItemFunc(cx,
 			nil,
 			func() string { return formatCacheRetention(cx, d) },
 			func() bool { return a.mediaCacheMaxAgeDays.Get() == d },
@@ -329,7 +329,7 @@ func (s *settingsState) cacheRetentionRow(cx *core.Scope) core.Node {
 	title := func() string { return locales.SettingsStorageCacheRetention(cx) }
 	value := func() string { return formatCacheRetention(cx, a.mediaCacheMaxAgeDays.Get()) }
 	return a.lockable(cx, "storage.media_cache_max_age_days", title, value,
-		a.adwComboRowFunc(cx, title, value, nil, "storage-cache-retention", items...))
+		adwComboRowFunc(cx, title, value, nil, "storage-cache-retention", items...))
 }
 
 func (s *settingsState) storagePage(cx *core.Scope) core.Node {
@@ -348,7 +348,7 @@ func (s *settingsState) storagePage(cx *core.Scope) core.Node {
 				s.cacheLimitRow(cx),
 				s.cacheRetentionRow(cx),
 				s.app.lockableSwitch(cx, "storage.keep_sent_media",
-					s.app.adwSwitchRowFunc(cx, func() string { return locales.SettingsStorageKeepSentMedia(cx) }, nil,
+					adwSwitchRowFunc(cx, func() string { return locales.SettingsStorageKeepSentMedia(cx) }, nil,
 						s.app.keepSentMedia.Get, nil, s.app.setKeepSentMedia),
 					func() string { return locales.SettingsStorageKeepSentMedia(cx) }),
 			),
@@ -403,7 +403,7 @@ func (s *settingsState) storageOverviewRow(cx *core.Scope) core.Node {
 		}
 		return locales.SettingsStorageOfLimit(cx, size, limit)
 	}
-	clearAll := s.app.adwCompactButtonBusy(cx,
+	clearAll := adwCompactButtonBusy(cx,
 		func() string { return locales.SettingsStorageClearAll(cx) },
 		adwButtonDestructive,
 		func() bool {
@@ -715,7 +715,7 @@ func (s *settingsState) storageChatsPage(cx *core.Scope) core.Node {
 									return nsui.Spinner{Size: kit.Pt(cx, 22), LineWidth: kit.Pt(cx, 2.2), Tint: func() core.Color { return s.app.roles().TextSubtle }}
 								},
 								Else: func(cx *core.Scope) core.Node {
-									return s.app.adwStatusPageFunc(cx, lucide.HardDrive, func() string {
+									return adwStatusPageFunc(cx, lucide.HardDrive, func() string {
 										if st.usage.Get().status == storageUnavailable {
 											return locales.CommonUnavailable(cx)
 										}
@@ -758,7 +758,7 @@ func (s *settingsState) historyRetentionRow(cx *core.Scope) core.Node {
 	items := make([]core.Node, 0, len(historyMaxAges))
 	for _, days := range historyMaxAges {
 		d := days
-		items = append(items, a.adwContextMenuRadioItemFunc(
+		items = append(items, adwContextMenuRadioItemFunc(cx,
 			nil,
 			func() string { return formatHistoryRetention(cx, d) },
 			func() bool { return a.historyMaxAgeDays.Get() == d },
@@ -776,7 +776,7 @@ func (s *settingsState) historyRetentionRow(cx *core.Scope) core.Node {
 	title := func() string { return locales.SettingsStorageHistoryRetention(cx) }
 	value := func() string { return formatHistoryRetention(cx, a.historyMaxAgeDays.Get()) }
 	return a.lockable(cx, "storage.history_max_age_days", title, value,
-		a.adwComboRowFunc(cx, title, value, nil, "storage-history-retention", items...))
+		adwComboRowFunc(cx, title, value, nil, "storage-history-retention", items...))
 }
 
 func (s *settingsState) historyOverviewRow(cx *core.Scope) core.Node {
@@ -796,7 +796,7 @@ func (s *settingsState) historyOverviewRow(cx *core.Scope) core.Node {
 		}
 		return locales.SettingsStorageHistoryUsage(cx, size, h.usage.Total.Count)
 	}
-	clearAll := s.app.adwCompactButtonBusy(cx,
+	clearAll := adwCompactButtonBusy(cx,
 		func() string { return locales.SettingsStorageClearAll(cx) },
 		adwButtonDestructive,
 		func() bool {
@@ -951,7 +951,7 @@ func (s *settingsState) storageHistoryChatsPage(cx *core.Scope) core.Node {
 									return nsui.Spinner{Size: kit.Pt(cx, 22), LineWidth: kit.Pt(cx, 2.2), Tint: func() core.Color { return s.app.roles().TextSubtle }}
 								},
 								Else: func(cx *core.Scope) core.Node {
-									return s.app.adwStatusPageFunc(cx, lucide.MessageSquare, func() string {
+									return adwStatusPageFunc(cx, lucide.MessageSquare, func() string {
 										if st.history.Get().status == storageUnavailable {
 											return locales.CommonUnavailable(cx)
 										}

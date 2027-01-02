@@ -84,7 +84,7 @@ func (a *App) openRemoveSpaceChild(initial spaceChildRemoval) {
 				core.Show{
 					When: canRevoke.Get,
 					Then: func(cx *core.Scope) core.Node {
-						return kit.BoxedList(cx, a.adwSwitchRowFunc(cx, func() string { return locales.SpaceRemoveRevokeMembers(cx) }, nil, revoke.Get, ctl.Busy.Get, revoke.Set))
+						return kit.BoxedList(cx, adwSwitchRowFunc(cx, func() string { return locales.SpaceRemoveRevokeMembers(cx) }, nil, revoke.Get, ctl.Busy.Get, revoke.Set))
 					},
 				},
 			},
@@ -188,20 +188,20 @@ func (a *App) spaceChildMenuItems(roomID func() id.RoomID, roomName func() strin
 			When: func() bool { return parent.Get() != "" },
 			Then: func(cx *core.Scope) core.Node {
 				return core.Group{
-					a.adwContextMenuSeparator(),
+					adwContextMenuSeparator(cx),
 					core.Show{
 						When: func() bool { return position.Get()[0] > 0 },
 						Then: func(cx *core.Scope) core.Node {
-							return a.adwContextMenuItemFunc(lucide.ArrowUp, func() string { return locales.SpaceMoveUp(cx) }, move(-1))
+							return adwContextMenuItemFunc(cx, lucide.ArrowUp, func() string { return locales.SpaceMoveUp(cx) }, move(-1))
 						},
 					},
 					core.Show{
 						When: func() bool { p := position.Get(); return p[0] >= 0 && p[0] < p[1]-1 },
 						Then: func(cx *core.Scope) core.Node {
-							return a.adwContextMenuItemFunc(lucide.ArrowDown, func() string { return locales.SpaceMoveDown(cx) }, move(1))
+							return adwContextMenuItemFunc(cx, lucide.ArrowDown, func() string { return locales.SpaceMoveDown(cx) }, move(1))
 						},
 					},
-					a.adwContextMenuDestructiveItemFunc(lucide.FolderMinus, func() string { return locales.SpaceRemoveRoom(cx, parentName()) }, remove),
+					adwContextMenuDestructiveItemFunc(cx, lucide.FolderMinus, func() string { return locales.SpaceRemoveRoom(cx, parentName()) }, remove),
 				}
 			},
 		}

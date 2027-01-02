@@ -384,7 +384,7 @@ func (s settingsSidebar) view(cx *core.Scope) core.Node {
 							core.View{
 								Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0)},
 								Children: []core.Node{
-									s.app.adwCompactButtonBusy(cx, func() string { return locales.CommonLogOut(cx) }, adwButtonDestructive, nil, s.app.loggingOut.Get, s.app.openLogoutDialog),
+									adwCompactButtonBusy(cx, func() string { return locales.CommonLogOut(cx) }, adwButtonDestructive, nil, s.app.loggingOut.Get, s.app.openLogoutDialog),
 								},
 							},
 						},

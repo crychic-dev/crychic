@@ -547,7 +547,7 @@ func (a *App) imageEditorToolbar(cx *core.Scope, editor *core.Signal[imageEditor
 				kit.IconButton(cx, lucide.Trash, func() string { return locales.InputMenuDelete(cx) }, nil, apply((*imageEditor).removeLayer)),
 			}),
 			group(func() bool { return editor.Get().cropping() }, core.Group{
-				a.adwCompactButtonDisabled(cx, func() string { return locales.CommonClear(cx) }, adwButtonRegular, func() bool { return !editor.Get().canApplyCrop() }, apply((*imageEditor).resetCrop)),
+				adwCompactButtonDisabled(cx, func() string { return locales.CommonClear(cx) }, adwButtonRegular, func() bool { return !editor.Get().canApplyCrop() }, apply((*imageEditor).resetCrop)),
 			}),
 		},
 	}
@@ -577,46 +577,46 @@ func (a *App) editorContextMenuItems(cx *core.Scope, viewport *lightboxViewport,
 					When: onTextLayer,
 					Then: func(cx *core.Scope) core.Node {
 						return core.Group{
-							a.adwContextMenuItemFunc(lucide.Pencil, func() string { return locales.MsgEdit(cx) }, func() {
+							adwContextMenuItemFunc(cx, lucide.Pencil, func() string { return locales.MsgEdit(cx) }, func() {
 								e := viewport.editor.GetUntracked()
 								if e.selected >= 0 && e.selected < len(e.layers) && e.layers[e.selected].text != "" {
 									a.editImageText(viewport.editor, e.selected)
 								}
 							}),
-							a.adwContextMenuSeparator(),
+							adwContextMenuSeparator(cx),
 						}
 					},
 				},
-				a.adwContextMenuItemFunc(lucide.Plus, func() string { return locales.EditorEnlarge(cx) }, func() {
+				adwContextMenuItemFunc(cx, lucide.Plus, func() string { return locales.EditorEnlarge(cx) }, func() {
 					viewport.applyEdit(func(e *imageEditor) {
 						if e.selected >= 0 && e.selected < len(e.layers) {
 							e.transformLayer(1.2, 0)
 						}
 					})
 				}),
-				a.adwContextMenuItemFunc(lucide.Minus, func() string { return locales.EditorShrink(cx) }, func() {
+				adwContextMenuItemFunc(cx, lucide.Minus, func() string { return locales.EditorShrink(cx) }, func() {
 					viewport.applyEdit(func(e *imageEditor) {
 						if e.selected >= 0 && e.selected < len(e.layers) {
 							e.transformLayer(1/1.2, 0)
 						}
 					})
 				}),
-				a.adwContextMenuItemFunc(lucide.RotateCcw, func() string { return locales.EditorRotateLeft(cx) }, func() {
+				adwContextMenuItemFunc(cx, lucide.RotateCcw, func() string { return locales.EditorRotateLeft(cx) }, func() {
 					viewport.applyEdit(func(e *imageEditor) {
 						if e.selected >= 0 && e.selected < len(e.layers) {
 							e.rotateSelection(false)
 						}
 					})
 				}),
-				a.adwContextMenuItemFunc(lucide.RotateCw, func() string { return locales.EditorRotateRight(cx) }, func() {
+				adwContextMenuItemFunc(cx, lucide.RotateCw, func() string { return locales.EditorRotateRight(cx) }, func() {
 					viewport.applyEdit(func(e *imageEditor) {
 						if e.selected >= 0 && e.selected < len(e.layers) {
 							e.rotateSelection(true)
 						}
 					})
 				}),
-				a.adwContextMenuSeparator(),
-				a.adwContextMenuDestructiveItemFunc(lucide.Trash, func() string { return locales.InputMenuDelete(cx) }, func() {
+				adwContextMenuSeparator(cx),
+				adwContextMenuDestructiveItemFunc(cx, lucide.Trash, func() string { return locales.InputMenuDelete(cx) }, func() {
 					viewport.applyEdit(func(e *imageEditor) {
 						if e.selected >= 0 && e.selected < len(e.layers) {
 							e.removeLayer()
@@ -636,24 +636,24 @@ func (a *App) editorContextMenuItems(cx *core.Scope, viewport *lightboxViewport,
 							When: canApply,
 							Then: func(cx *core.Scope) core.Node {
 								return core.Group{
-									a.adwContextMenuItemFunc(lucide.Check, func() string { return locales.EditorApplyCrop(cx) }, viewport.confirmCrop),
-									a.adwContextMenuItemFunc(lucide.X, func() string { return locales.CommonClear(cx) }, func() {
+									adwContextMenuItemFunc(cx, lucide.Check, func() string { return locales.EditorApplyCrop(cx) }, viewport.confirmCrop),
+									adwContextMenuItemFunc(cx, lucide.X, func() string { return locales.CommonClear(cx) }, func() {
 										viewport.applyEdit((*imageEditor).resetCrop)
 									}),
-									a.adwContextMenuSeparator(),
+									adwContextMenuSeparator(cx),
 								}
 							},
 						},
-						a.adwContextMenuItemFunc(lucide.RotateCcw, func() string { return locales.EditorRotateLeft(cx) }, func() {
+						adwContextMenuItemFunc(cx, lucide.RotateCcw, func() string { return locales.EditorRotateLeft(cx) }, func() {
 							viewport.applyEdit(func(e *imageEditor) { e.rotateSelection(false) })
 						}),
-						a.adwContextMenuItemFunc(lucide.RotateCw, func() string { return locales.EditorRotateRight(cx) }, func() {
+						adwContextMenuItemFunc(cx, lucide.RotateCw, func() string { return locales.EditorRotateRight(cx) }, func() {
 							viewport.applyEdit(func(e *imageEditor) { e.rotateSelection(true) })
 						}),
 						core.Show{
 							When: func() bool { return len(viewport.editor.Get().history) > 0 },
 							Then: func(cx *core.Scope) core.Node {
-								return a.adwContextMenuItemFunc(lucide.Undo2, func() string { return locales.EditorUndo(cx) }, func() {
+								return adwContextMenuItemFunc(cx, lucide.Undo2, func() string { return locales.EditorUndo(cx) }, func() {
 									viewport.applyEdit((*imageEditor).undo)
 								})
 							},
@@ -662,8 +662,8 @@ func (a *App) editorContextMenuItems(cx *core.Scope, viewport *lightboxViewport,
 							When: viewport.zoomed,
 							Then: func(cx *core.Scope) core.Node {
 								return core.Group{
-									a.adwContextMenuSeparator(),
-									a.adwContextMenuItemFunc(lucide.RotateCcw, func() string { return locales.ModalResetZoomTitle(cx) }, func() {
+									adwContextMenuSeparator(cx),
+									adwContextMenuItemFunc(cx, lucide.RotateCcw, func() string { return locales.ModalResetZoomTitle(cx) }, func() {
 										viewport.resetZoom(true)
 									}),
 								}
@@ -678,38 +678,38 @@ func (a *App) editorContextMenuItems(cx *core.Scope, viewport *lightboxViewport,
 							When: hasHistory,
 							Then: func(cx *core.Scope) core.Node {
 								return core.Group{
-									a.adwContextMenuItemFunc(lucide.Undo2, func() string { return locales.EditorUndo(cx) }, func() {
+									adwContextMenuItemFunc(cx, lucide.Undo2, func() string { return locales.EditorUndo(cx) }, func() {
 										viewport.applyEdit((*imageEditor).undo)
 									}),
-									a.adwContextMenuSeparator(),
+									adwContextMenuSeparator(cx),
 								}
 							},
 						},
 						core.Show{
 							When: cx.Env().CanRenderDrawings,
 							Then: func(cx *core.Scope) core.Node {
-								return a.adwContextMenuItemFunc(lucide.Type, func() string { return locales.EditorToolText(cx) }, func() {
+								return adwContextMenuItemFunc(cx, lucide.Type, func() string { return locales.EditorToolText(cx) }, func() {
 									a.editImageText(viewport.editor, -1)
 								})
 							},
 						},
-						a.adwContextMenuItemFunc(lucide.Sticker, func() string { return locales.PickerTabSticker(cx) }, pickSticker),
-						a.adwContextMenuItemFunc(lucide.Crop, func() string { return locales.EditorToolCrop(cx) }, func() {
+						adwContextMenuItemFunc(cx, lucide.Sticker, func() string { return locales.PickerTabSticker(cx) }, pickSticker),
+						adwContextMenuItemFunc(cx, lucide.Crop, func() string { return locales.EditorToolCrop(cx) }, func() {
 							viewport.applyEdit(func(e *imageEditor) { e.selectTool(editorToolCrop) })
 						}),
-						a.adwContextMenuSeparator(),
-						a.adwContextMenuItemFunc(lucide.RotateCcw, func() string { return locales.EditorRotateLeft(cx) }, func() {
+						adwContextMenuSeparator(cx),
+						adwContextMenuItemFunc(cx, lucide.RotateCcw, func() string { return locales.EditorRotateLeft(cx) }, func() {
 							viewport.applyEdit(func(e *imageEditor) { e.rotateSelection(false) })
 						}),
-						a.adwContextMenuItemFunc(lucide.RotateCw, func() string { return locales.EditorRotateRight(cx) }, func() {
+						adwContextMenuItemFunc(cx, lucide.RotateCw, func() string { return locales.EditorRotateRight(cx) }, func() {
 							viewport.applyEdit(func(e *imageEditor) { e.rotateSelection(true) })
 						}),
 						core.Show{
 							When: viewport.zoomed,
 							Then: func(cx *core.Scope) core.Node {
 								return core.Group{
-									a.adwContextMenuSeparator(),
-									a.adwContextMenuItemFunc(lucide.RotateCcw, func() string { return locales.ModalResetZoomTitle(cx) }, func() {
+									adwContextMenuSeparator(cx),
+									adwContextMenuItemFunc(cx, lucide.RotateCcw, func() string { return locales.ModalResetZoomTitle(cx) }, func() {
 										viewport.resetZoom(true)
 									}),
 								}

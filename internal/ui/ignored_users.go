@@ -182,7 +182,7 @@ func (a *App) ignoredUsersGroup(cx *core.Scope) core.Node {
 				},
 			},
 		}
-		rows := []core.Node{a.lockable(cx, "privacy.ignored_messages", func() string { return locales.SettingsPrivacyIgnoredMessages(cx) }, activeToggleLabel(ignoredOptions), a.adwTitledToggleRow(cx, func() string { return locales.SettingsPrivacyIgnoredMessages(cx) }, ignoredOptions))}
+		rows := []core.Node{a.lockable(cx, "privacy.ignored_messages", func() string { return locales.SettingsPrivacyIgnoredMessages(cx) }, activeToggleLabel(ignoredOptions), adwTitledToggleRow(cx, func() string { return locales.SettingsPrivacyIgnoredMessages(cx) }, ignoredOptions))}
 		if len(users) == 0 {
 			rows = append(rows, kit.ActionRow(cx, func() string { return locales.SettingsPrivacyNoIgnored(cx) }, nil, nil, nil))
 		}
@@ -241,7 +241,7 @@ func (a *App) ignoredUserRow(cx *core.Scope, uid id.UserID) core.Node {
 						},
 					},
 				},
-				a.adwCompactButton(cx, func() string { return locales.UserUnignore(cx) }, adwButtonRegular, func() {
+				adwCompactButton(cx, func() string { return locales.UserUnignore(cx) }, adwButtonRegular, func() {
 					a.unignoreUser(cx, uid)
 				}),
 			},

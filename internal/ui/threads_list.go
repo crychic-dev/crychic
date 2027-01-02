@@ -155,7 +155,7 @@ func (a *App) threadsPaneBody(cx *core.Scope) core.Node {
 					core.View{
 						Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0)},
 						Children: []core.Node{
-							a.adwToggleGroup(cx,
+							adwToggleGroup(cx,
 								adwToggleOption{
 									LabelFunc: func() string { return locales.ThreadsFilterAll(cx) },
 									Active:    func() bool { return !participated.Get() && !unreadOnly.Get() },
@@ -216,7 +216,7 @@ func (a *App) threadsPaneBody(cx *core.Scope) core.Node {
 										Style: core.Style{AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8), Padding: kit.EdgesXY(kit.Pt(cx, 16), kit.Pt(cx, 24))},
 										Children: []core.Node{
 											statusText(func() string { return locales.ThreadsLoadFailed(cx) }),
-											a.adwPillButton(cx, func() string { return locales.ThreadsRetry(cx) }, adwButtonRegular, func() {
+											adwPillButton(cx, func() string { return locales.ThreadsRetry(cx) }, adwButtonRegular, func() {
 												load(a.selectedRoom.GetUntracked(), participated.GetUntracked(), nextBatch)
 											}),
 										},

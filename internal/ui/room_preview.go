@@ -469,11 +469,11 @@ func (a *App) previewTimelineStatus(cx *core.Scope) core.Node {
 		blank := func() string { return "" }
 		switch {
 		case errors.Is(h.err, mxmodel.ErrHistoryPreviewDenied):
-			return a.adwStatusPageFunc(cx, lucide.Lock, func() string { return locales.PreviewHistoryMembersOnly(cx) }, blank)
+			return adwStatusPageFunc(cx, lucide.Lock, func() string { return locales.PreviewHistoryMembersOnly(cx) }, blank)
 		case h.err != nil:
 			return core.View{Style: core.Style{FlexGrow: 1, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Gap: kit.Pt(cx, 12)}, Children: []core.Node{
 				core.Text{ContentFunc: func() string { return locales.PreviewHistoryLoadFailed(cx) }, Style: core.Style{FontSize: kit.Pt(cx, 18), FontWeight: core.FontWeightBold, Color: theme.ColorText}},
-				a.adwCompactButton(cx, func() string { return locales.CommonRetry(cx) }, adwButtonRegular, func() {
+				adwCompactButton(cx, func() string { return locales.CommonRetry(cx) }, adwButtonRegular, func() {
 					if p.details.GetUntracked().ID == "" {
 						a.resolvePreview(p, "")
 					} else {
@@ -489,7 +489,7 @@ func (a *App) previewTimelineStatus(cx *core.Scope) core.Node {
 				},
 			}
 		default:
-			return a.adwStatusPageFunc(cx, lucide.MessageCircle, func() string { return locales.PreviewHistoryEmpty(cx) }, blank)
+			return adwStatusPageFunc(cx, lucide.MessageCircle, func() string { return locales.PreviewHistoryEmpty(cx) }, blank)
 		}
 	})
 }

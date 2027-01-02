@@ -221,11 +221,11 @@ func (a *App) statusLineNode(cx *core.Scope, kind chatRowPoolKind, msgFn func() 
 		When: func() bool { return eventID() != "" },
 		Else: func(*core.Scope) core.Node { return trigger },
 		Then: func(dCx *core.Scope) core.Node {
-			return a.adwContextMenu(
+			return adwContextMenu(cx,
 				core.Style{Width: core.Pct(100)},
 				nil,
 				trigger,
-				a.adwContextMenuItemFunc(lucide.Copy, func() string { return locales.MsgCopyText(dCx) }, func() {
+				adwContextMenuItemFunc(cx, lucide.Copy, func() string { return locales.MsgCopyText(dCx) }, func() {
 					cur := msgFn()
 					if cur == nil {
 						return
@@ -248,7 +248,7 @@ func (a *App) statusLineNode(cx *core.Scope, kind chatRowPoolKind, msgFn func() 
 						return a.messageLink(rid, cur.EventID, cur.Sender) != ""
 					},
 					Then: func(menuCx *core.Scope) core.Node {
-						return a.adwContextMenuItemFunc(lucide.Link, func() string { return locales.MsgCopyMessageLink(menuCx) }, func() {
+						return adwContextMenuItemFunc(cx, lucide.Link, func() string { return locales.MsgCopyMessageLink(menuCx) }, func() {
 							cur := msgFn()
 							if cur == nil || cur.EventID == "" {
 								return
@@ -270,7 +270,7 @@ func (a *App) statusLineNode(cx *core.Scope, kind chatRowPoolKind, msgFn func() 
 						return a.canShowProperties() && cur != nil && cur.EventID != ""
 					},
 					Then: func(menuCx *core.Scope) core.Node {
-						return a.adwContextMenuItemFunc(lucide.Info, func() string { return locales.MsgProperties(menuCx) }, func() {
+						return adwContextMenuItemFunc(cx, lucide.Info, func() string { return locales.MsgProperties(menuCx) }, func() {
 							cur := msgFn()
 							if cur == nil || cur.EventID == "" {
 								return

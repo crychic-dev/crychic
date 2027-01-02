@@ -299,10 +299,10 @@ func (a *App) roomCallBanner(cx *core.Scope) core.Node {
 						When: func() bool { return a.inCallHere(roomID()) },
 						Then: a.callContent(func(cx *core.Scope) core.Node {
 							instance := a.activeCall.GetUntracked().InstanceID
-							return a.adwCompactButton(cx, func() string { return locales.CallShowStage(cx) }, adwButtonRegular, a.callAction(cx, func() { a.returnToCall(instance) }))
+							return adwCompactButton(cx, func() string { return locales.CallShowStage(cx) }, adwButtonRegular, a.callAction(cx, func() { a.returnToCall(instance) }))
 						}),
 						Else: func(cx *core.Scope) core.Node {
-							return a.adwCompactButton(cx, func() string { return locales.CallJoin(cx) }, adwButtonRegular, func() { a.startCall(cx, roomID()) })
+							return adwCompactButton(cx, func() string { return locales.CallJoin(cx) }, adwButtonRegular, func() { a.startCall(cx, roomID()) })
 						},
 					},
 				},
@@ -500,8 +500,8 @@ func (a *App) incomingCallCard(cx *core.Scope, item func() state.IncomingCall, _
 			core.View{
 				Style: core.Style{Direction: core.Row, Gap: kit.Pt(cx, 8), JustifyContent: core.JustifyEnd},
 				Children: []core.Node{
-					a.adwCompactButton(cx, func() string { return locales.CallDecline(cx) }, adwButtonDestructive, decline),
-					a.adwCompactButton(cx, func() string {
+					adwCompactButton(cx, func() string { return locales.CallDecline(cx) }, adwButtonDestructive, decline),
+					adwCompactButton(cx, func() string {
 						if inAnotherCall() {
 							return locales.CallSwitchAndAnswer(cx)
 						}
@@ -553,8 +553,8 @@ func (a *App) callSwitchDialog(cx *core.Scope, onClosed func()) core.Node {
 			},
 		},
 		Footer: []core.Node{
-			a.adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, closeDialog),
-			a.adwCompactButton(cx, func() string { return locales.CallSwitchConfirm(cx) }, adwButtonSuggested, a.callAction(cx, func() {
+			adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, closeDialog),
+			adwCompactButton(cx, func() string { return locales.CallSwitchConfirm(cx) }, adwButtonSuggested, a.callAction(cx, func() {
 				svc, target, route := a.callSwitchService, a.callSwitch.Get(), a.callSwitchRoute
 				closeDialog()
 				a.switchCallWithRouteNow(cx, svc, target, route)

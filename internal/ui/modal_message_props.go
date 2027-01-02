@@ -382,7 +382,7 @@ func (a *App) openMessageSource(src *mxmodel.MessageSource) {
 						return s != nil && s.MatrixToLink != ""
 					},
 					Then: func(*core.Scope) core.Node {
-						return a.adwCompactButton(cx, func() string { return locales.MsgCopyLink(cx) }, adwButtonRegular, func() {
+						return adwCompactButton(cx, func() string { return locales.MsgCopyLink(cx) }, adwButtonRegular, func() {
 							if s := data(); s != nil && s.MatrixToLink != "" {
 								cx.SetClipboard(s.MatrixToLink)
 								a.showToast(locales.MsgCopiedMessageLink(cx))
@@ -390,13 +390,13 @@ func (a *App) openMessageSource(src *mxmodel.MessageSource) {
 						})
 					},
 				},
-				a.adwCompactButton(cx, func() string { return locales.ModalCopySource(cx) }, adwButtonRegular, func() {
+				adwCompactButton(cx, func() string { return locales.ModalCopySource(cx) }, adwButtonRegular, func() {
 					if j := activeJSON(); j != "" {
 						cx.SetClipboard(j)
 						a.showToast(locales.ModalCopiedSource(cx))
 					}
 				}),
-				a.adwCompactButton(cx, func() string { return locales.CommonClose(cx) }, adwButtonSuggested, dismiss),
+				adwCompactButton(cx, func() string { return locales.CommonClose(cx) }, adwButtonSuggested, dismiss),
 			},
 		}
 	})

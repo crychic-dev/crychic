@@ -412,7 +412,7 @@ func presentActionPopup[T any](
 		bodyChildren := make([]core.Node, 0, len(spec.Body)+1)
 		bodyChildren = append(bodyChildren, spec.Body...)
 		if !spec.OwnError {
-			bodyChildren = append(bodyChildren, a.inlineError(errText))
+			bodyChildren = append(bodyChildren, inlineError(cx, errText))
 		}
 
 		footer := spec.Footer
@@ -423,14 +423,14 @@ func presentActionPopup[T any](
 			}
 			var cancelBtn core.Node
 			if spec.DisableCancel {
-				cancelBtn = a.adwCompactButtonDisabled(cx, cancelLabel, adwButtonRegular, busyFn, closeDialog)
+				cancelBtn = adwCompactButtonDisabled(cx, cancelLabel, adwButtonRegular, busyFn, closeDialog)
 			} else {
-				cancelBtn = a.adwCompactButton(cx, cancelLabel, adwButtonRegular, closeDialog)
+				cancelBtn = adwCompactButton(cx, cancelLabel, adwButtonRegular, closeDialog)
 			}
 			if spec.CancelTestID != "" {
 				cancelBtn = withTestID(cancelBtn, spec.CancelTestID)
 			}
-			confirmBtn := a.adwCompactButtonBusy(cx, spec.ConfirmLabel, spec.ConfirmStyle, spec.ConfirmDisabled, busyFn, submit)
+			confirmBtn := adwCompactButtonBusy(cx, spec.ConfirmLabel, spec.ConfirmStyle, spec.ConfirmDisabled, busyFn, submit)
 			if spec.ConfirmTestID != "" {
 				confirmBtn = withTestID(confirmBtn, spec.ConfirmTestID)
 			}

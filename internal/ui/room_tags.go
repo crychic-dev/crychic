@@ -64,13 +64,13 @@ func (a *App) roomTagsGroup(cx *core.Scope, roomID id.RoomID) core.Node {
 		rows := make([]core.Node, 0, len(tags)+1)
 		for _, t := range tags {
 			tag := t
-			rows = append(rows, a.adwSwitchRowFunc(cx, tag.Name, nil,
+			rows = append(rows, adwSwitchRowFunc(cx, tag.Name, nil,
 				func() bool {
 					return readRoom(a, roomID, func(r *state.Room) bool { return r.HasTag(tag) })
 				}, nil,
 				func(on bool) { a.setRoomTag(cx, roomID, tag, on) }))
 		}
-		rows = append(rows, a.adwEntryRowWithSuffixFunc(cx,
+		rows = append(rows, adwEntryRowWithSuffixFunc(cx,
 			func() string { return locales.DetailsNewTag(cx) }, nil, newTag, false, add,
 			kit.IconButton(cx, lucide.Plus, func() string { return locales.DetailsAddTag(cx) }, nil, add),
 		))

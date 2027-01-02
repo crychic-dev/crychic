@@ -549,7 +549,7 @@ func (a *App) messageTranscriptionStatusRow(cx *core.Scope, msgAt func() *state.
 											},
 										},
 										withTestID(
-											a.adwCompactButton(loadCx, func() string { return locales.TranscriptionCancel(loadCx) }, adwButtonFlat, func() {
+											adwCompactButton(loadCx, func() string { return locales.TranscriptionCancel(loadCx) }, adwButtonFlat, func() {
 												a.toggleMessageTranscription(loadCx, msgAt())
 											}),
 											"transcription-cancel",
@@ -579,14 +579,14 @@ func (a *App) messageTranscriptionStatusRow(cx *core.Scope, msgAt func() *state.
 												return core.Style{FontSize: a.chatTextPt(kit.Pt(errCx, 13)), LineHeight: a.chatTextPt(kit.Pt(errCx, 20)), Color: a.roles().TextSecondary}
 											},
 										},
-										a.adwCompactButton(errCx, func() string { return locales.MsgRetry(errCx) }, adwButtonFlat, func() {
+										adwCompactButton(errCx, func() string { return locales.MsgRetry(errCx) }, adwButtonFlat, func() {
 											a.transcribeMessage(errCx, msgAt(), true)
 										}),
 										core.Show{
 											When: func() bool { return isTranscriptionModelRequired(value().Err) },
 											Then: func(btnCx *core.Scope) core.Node {
 												return withTestID(
-													a.adwCompactButton(btnCx, func() string { return locales.TranslationOpenSettings(btnCx) }, adwButtonFlat, func() {
+													adwCompactButton(btnCx, func() string { return locales.TranslationOpenSettings(btnCx) }, adwButtonFlat, func() {
 														a.openSettingsTab("transcription-models")
 													}),
 													"transcription-error-open-settings",

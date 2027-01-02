@@ -412,7 +412,7 @@ func (a *App) buildRoomSettingsSections(
 		))
 	}
 	if caps.CanEditName {
-		res.editRows = append(res.editRows, a.adwEntryRowWithSuffixFunc(
+		res.editRows = append(res.editRows, adwEntryRowWithSuffixFunc(
 			cx,
 			func() string { return locales.RoomSettingsNameLabel(cx) },
 			func() string {
@@ -422,7 +422,7 @@ func (a *App) buildRoomSettingsSections(
 				return locales.RoomSettingsRoomNamePlaceholder(cx)
 			},
 			nameInput, false, saveName,
-			a.adwEntrySaveSuffix("room-settings-save-name", hasNameChanges, savingName.Get, saveName),
+			adwEntrySaveSuffix(cx, "room-settings-save-name", hasNameChanges, savingName.Get, saveName),
 		))
 	}
 	if caps.CanEditTopic {
@@ -572,7 +572,7 @@ func (a *App) buildRoomSettingsSections(
 						},
 					},
 				},
-				a.adwToggleGroup(cx, opts...),
+				adwToggleGroup(cx, opts...),
 			},
 		}
 	}
@@ -641,7 +641,7 @@ func (a *App) buildRoomSettingsSections(
 						},
 					},
 				},
-				a.adwToggleGroup(cx, opts...),
+				adwToggleGroup(cx, opts...),
 			},
 		}
 	}
@@ -660,7 +660,7 @@ func (a *App) buildRoomSettingsSections(
 				}
 				return locales.RoomSettingsDirNotListed(cx)
 			},
-			a.adwCompactButtonBusy(cx, func() string {
+			adwCompactButtonBusy(cx, func() string {
 				if dirPublic.Get() {
 					return locales.RoomSettingsUnpublish(cx)
 				}
@@ -753,7 +753,7 @@ func (a *App) buildRoomSettingsSections(
 				placeholder = "room"
 			}
 		}
-		fieldChildren = append(fieldChildren, a.adwTextInputMenu(cx, textInputMenuOptions{
+		fieldChildren = append(fieldChildren, adwTextInputMenu(cx, textInputMenuOptions{
 			Ref: aliasInputRef,
 			Style: core.Style{
 				FlexGrow:   1,
@@ -833,7 +833,7 @@ func (a *App) buildRoomSettingsSections(
 				core.View{
 					Style: core.Style{FlexShrink: core.NoShrink},
 					Children: []core.Node{
-						a.adwCompactButtonBusy(cx, func() string { return locales.RoomSettingsAdd(cx) }, adwButtonRegular, nil, aliasBusy.Get, addAlias),
+						adwCompactButtonBusy(cx, func() string { return locales.RoomSettingsAdd(cx) }, adwButtonRegular, nil, aliasBusy.Get, addAlias),
 					},
 				},
 			},
@@ -849,7 +849,7 @@ func (a *App) buildRoomSettingsSections(
 				targetVersion: targetVersion,
 			}
 			res.upgradeButton = withTestID(
-				a.adwCompactButton(cx, func() string { return locales.RoomSettingsUpgradeTo(cx, string(targetVersion)) }, adwButtonRegular, func() {
+				adwCompactButton(cx, func() string { return locales.RoomSettingsUpgradeTo(cx, string(targetVersion)) }, adwButtonRegular, func() {
 					a.openRoomUpgrade(req)
 				}),
 				"room-upgrade-open",

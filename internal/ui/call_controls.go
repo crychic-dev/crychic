@@ -242,7 +242,7 @@ func (a *App) callNoticesButton(cx *core.Scope, testID string) core.Node {
 					core.View{
 						Style: core.Style{Direction: core.Row, JustifyContent: core.JustifyEnd, Padding: core.Edges{Top: kit.Pt(cx, 2)}},
 						Children: []core.Node{
-							a.adwCompactButton(cx, func() string { return locales.CallSettings(cx) }, adwButtonRegular, a.callAction(cx, func() {
+							adwCompactButton(cx, func() string { return locales.CallSettings(cx) }, adwButtonRegular, a.callAction(cx, func() {
 								open.Set(false)
 								a.openCallSettings()
 							})),

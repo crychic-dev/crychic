@@ -304,7 +304,7 @@ func (a *App) threePIDGroups(cx *core.Scope) core.Node {
 			a.threePIDGroup(cx, mxmodel.ThreePIDPhone),
 			core.Show{
 				When: func() bool { return a.accountVia().clientServer() && a.threePID.err.Get() != "" },
-				Then: func(cx *core.Scope) core.Node { return a.inlineError(a.threePID.err) },
+				Then: func(cx *core.Scope) core.Node { return inlineError(cx, a.threePID.err) },
 			},
 		},
 	}
@@ -400,7 +400,7 @@ func (a *App) threePIDRow(cx *core.Scope, p mxmodel.ThreePID, canRemove bool) co
 				},
 			},
 		},
-		a.adwSwitch(
+		adwSwitch(
 			cx,
 			func() string { return locales.AccountDiscoverySwitch(cx, threePIDDisplay(p)) },
 			checked,

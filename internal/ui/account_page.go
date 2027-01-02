@@ -43,7 +43,7 @@ func (a *App) accountPageGroup(cx *core.Scope) core.Node {
 					return mgmt != nil && mgmt.URI == ""
 				},
 				Then: func(cx *core.Scope) core.Node {
-					return a.adwStatusPageFunc(cx, lucide.UserCog,
+					return adwStatusPageFunc(cx, lucide.UserCog,
 						func() string { return locales.AccountManagedByServer(cx) },
 						func() string { return locales.AccountManagedByServerDesc(cx) })
 				},

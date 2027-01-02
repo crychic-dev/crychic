@@ -324,7 +324,7 @@ func (a *App) connPanel(cx *core.Scope, open *core.Signal[bool], shownState func
 			core.Show{
 				When: func() bool { return shownState() == connstate.AccountError && !a.sessionEnded() },
 				Then: func(cx *core.Scope) core.Node {
-					return a.adwCompactButton(cx, func() string { return locales.ConnOpenAccount(cx) }, adwButtonRegular, func() {
+					return adwCompactButton(cx, func() string { return locales.ConnOpenAccount(cx) }, adwButtonRegular, func() {
 						open.Set(false)
 						a.openSettingsTab("profile")
 					})
@@ -333,7 +333,7 @@ func (a *App) connPanel(cx *core.Scope, open *core.Signal[bool], shownState func
 			core.Show{
 				When: a.sessionEnded,
 				Then: func(cx *core.Scope) core.Node {
-					return withTestID(a.adwCompactButton(cx, func() string { return locales.ConnSignInAgain(cx) }, adwButtonSuggested, func() {
+					return withTestID(adwCompactButton(cx, func() string { return locales.ConnSignInAgain(cx) }, adwButtonSuggested, func() {
 						open.Set(false)
 						a.openReloginDialog()
 					}), "conn-sign-in-again")

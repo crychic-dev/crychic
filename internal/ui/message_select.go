@@ -916,10 +916,10 @@ func (a *App) selectionButtons(cx *core.Scope, actions []selectionAction, shown 
 	if shown < len(actions) {
 		var items []core.Node
 		for _, action := range actions[shown:] {
-			items = append(items, a.adwContextMenuItemFunc(action.icon, func() string { return action.label(cx) }, action.run))
+			items = append(items, adwContextMenuItemFunc(cx, action.icon, func() string { return action.label(cx) }, action.run))
 		}
 		label := func() string { return locales.ChatMoreActions(cx) }
-		menu := a.adwDropdownMenu(
+		menu := adwDropdownMenu(cx,
 			core.Style{
 				Group:          "selection-more",
 				Width:          core.Pt(kit.Pt(cx, 44)),

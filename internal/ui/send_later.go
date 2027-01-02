@@ -82,7 +82,7 @@ func (a *App) sendButtonMenu(cx *core.Scope, cs *composerState, canSend func() b
 		return canSend() && !cs.draft.Get().IsBlank()
 	}
 	open := core.NewSignal(cx, false)
-	menu := a.adwContextMenu(
+	menu := adwContextMenu(cx,
 		core.Style{FlexShrink: core.NoShrink},
 		func(want bool, _ base.Reason) {
 			if want && !canPlain() && !a.canSendLater(cs) {
@@ -94,7 +94,7 @@ func (a *App) sendButtonMenu(cx *core.Scope, cs *composerState, canSend func() b
 		core.Show{
 			When: canPlain,
 			Then: func(cx *core.Scope) core.Node {
-				return a.adwContextMenuItemFunc(lucide.Type, func() string { return locales.ChatEmoteChoiceSendPlain(cx) }, func() {
+				return adwContextMenuItemFunc(cx, lucide.Type, func() string { return locales.ChatEmoteChoiceSendPlain(cx) }, func() {
 					sendCurrent(false)
 				})
 			},
@@ -102,7 +102,7 @@ func (a *App) sendButtonMenu(cx *core.Scope, cs *composerState, canSend func() b
 		core.Show{
 			When: func() bool { return a.canSendLater(cs) },
 			Then: func(cx *core.Scope) core.Node {
-				return a.adwContextMenuItemFunc(lucide.Clock, func() string { return locales.ChatSendLater(cx) }, func() {
+				return adwContextMenuItemFunc(cx, lucide.Clock, func() string { return locales.ChatSendLater(cx) }, func() {
 					a.openSendLater(cs)
 				})
 			},

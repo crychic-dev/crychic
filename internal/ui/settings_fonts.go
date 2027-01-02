@@ -343,7 +343,7 @@ func (s *settingsState) fontPickerPage(cx *core.Scope) core.Node {
 				Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(kit.Pt(cx, 160))},
 				Children: []core.Node{
 					withTestID(
-						a.adwSearchField(
+						adwSearchField(
 							cx,
 							st.query,
 							func() string { return locales.SettingsFontSearch(cx) },
@@ -361,7 +361,7 @@ func (s *settingsState) fontPickerPage(cx *core.Scope) core.Node {
 				When: func() bool { return s.activeFontTarget() == subpageFontMonospace },
 				Then: func(cx *core.Scope) core.Node {
 					return withTestID(
-						a.adwInlineToggleGroup(
+						adwInlineToggleGroup(
 							cx,
 							func() string { return locales.SettingsFontMonospace(cx) },
 							adwToggleOption{
@@ -544,7 +544,7 @@ func (s *settingsState) fontPickerPage(cx *core.Scope) core.Node {
 							return core.View{
 								Style: core.Style{FlexGrow: 1, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 								Children: []core.Node{
-									a.adwStatusPageFunc(cx, lucide.Search, func() string { return locales.SettingsFontNoMatches(cx) }, nil),
+									adwStatusPageFunc(cx, lucide.Search, func() string { return locales.SettingsFontNoMatches(cx) }, nil),
 								},
 							}
 						},

@@ -151,7 +151,7 @@ func (a *App) openSaveCustomEmojiDialog(initial *saveEmojiTarget) {
 				core.Show{
 					When: func() bool { return ctl.Target().SelectableUsage },
 					Then: func(cx *core.Scope) core.Node {
-						return a.adwToggleGroup(cx,
+						return adwToggleGroup(cx,
 							adwToggleOption{
 								LabelFunc: func() string { return locales.ModalSaveUsageSticker(cx) },
 								Active:    func() bool { return usageMode.Get() == personalUsageSticker },
@@ -171,8 +171,8 @@ func (a *App) openSaveCustomEmojiDialog(initial *saveEmojiTarget) {
 					},
 				},
 				kit.BoxedList(cx,
-					a.adwEntryRowFunc(cx, func() string { return locales.ModalShortcodeLabel(cx) }, nil, shortcode, false, ctl.Submit),
-					a.adwEntryRowFunc(cx, func() string { return locales.ModalDescriptionLabel(cx) }, nil, description, false, ctl.Submit),
+					adwEntryRowFunc(cx, func() string { return locales.ModalShortcodeLabel(cx) }, nil, shortcode, false, ctl.Submit),
+					adwEntryRowFunc(cx, func() string { return locales.ModalDescriptionLabel(cx) }, nil, description, false, ctl.Submit),
 				),
 				core.View{
 					Style: core.Style{MinHeight: core.Pt(kit.Pt(cx, 18))},

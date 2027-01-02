@@ -67,7 +67,7 @@ func (a *App) openDeactivateDialog() {
 					Style:       core.Style{FontSize: kit.Pt(cx, 13), Color: theme.ColorTextSecondary},
 				},
 				kit.BoxedList(cx,
-					a.adwSwitchRowFunc(cx,
+					adwSwitchRowFunc(cx,
 						func() string { return locales.AccountDeactivateErase(cx) },
 						func() string { return locales.AccountDeactivateEraseDesc(cx) },
 						erase.Get, ctl.Busy.Get, erase.Set),

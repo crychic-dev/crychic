@@ -16,6 +16,9 @@ type Env struct {
 	Roles             func() theme.Roles
 	OverlayFontFamily func() string
 	MonoFontFamily    func() string
+	// ContextMenuOpened, when set, runs as a context menu opens, so that a
+	// pending long press under it can end.
+	ContextMenuOpened func()
 }
 
 var envKey = core.NewKey("crychic.ui-env", Env{})

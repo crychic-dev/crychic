@@ -23,7 +23,7 @@ import (
 
 // adwTitledToggleRow renders a boxed-list row with a title above a
 // full-width toggle group. Use it when titles or option labels are long.
-func (a *App) adwTitledToggleRow(cx *core.Scope, title func() string, opts []adwToggleOption) core.Node {
+func adwTitledToggleRow(cx *core.Scope, title func() string, opts []adwToggleOption) core.Node {
 	return kit.Anchor(cx, title, core.View{
 		LabelFunc: title,
 		Style:     core.Style{Padding: kit.EdgesXY(kit.Pt(cx, kit.FormRowInset), kit.Pt(cx, 12)), Gap: kit.Pt(cx, kit.ControlGap)},
@@ -32,7 +32,7 @@ func (a *App) adwTitledToggleRow(cx *core.Scope, title func() string, opts []adw
 				ContentFunc: title,
 				Style:       core.Style{FontSize: kit.Pt(cx, 13.5), FontWeight: core.FontWeightMedium, Color: theme.ColorText},
 			},
-			a.adwToggleGroup(cx, opts...),
+			adwToggleGroup(cx, opts...),
 		},
 	}, true)
 }
@@ -41,7 +41,7 @@ func (a *App) adwTitledToggleRow(cx *core.Scope, title func() string, opts []adw
 // toggle group at its end. Use it only for groups whose rows all fit on one
 // line at the usual container width, so sibling rows share one layout; on
 // narrower containers the toggle group wraps under the title.
-func (a *App) adwInlineToggleRow(cx *core.Scope, title func() string, opts []adwToggleOption) core.Node {
+func adwInlineToggleRow(cx *core.Scope, title func() string, opts []adwToggleOption) core.Node {
 	return kit.Anchor(cx, title, core.View{
 		LabelFunc: title,
 		Style: core.Style{
@@ -59,7 +59,7 @@ func (a *App) adwInlineToggleRow(cx *core.Scope, title func() string, opts []adw
 				ContentFunc: title,
 				Style:       core.Style{FontSize: kit.Pt(cx, 14), FontWeight: core.FontWeightMedium, Color: theme.ColorText},
 			},
-			a.adwInlineToggleGroup(cx, title, opts...),
+			adwInlineToggleGroup(cx, title, opts...),
 		},
 	}, true)
 }
@@ -92,14 +92,14 @@ type entryValue interface {
 }
 
 // adwEntryRowFunc renders an AdwEntryRow with reactive title and placeholder.
-func (a *App) adwEntryRowFunc(cx *core.Scope, title, placeholder func() string, sig entryValue, password bool, onSubmit func()) core.Node {
-	return a.adwEntryRowWithSuffixFunc(cx, title, placeholder, sig, password, onSubmit, nil)
+func adwEntryRowFunc(cx *core.Scope, title, placeholder func() string, sig entryValue, password bool, onSubmit func()) core.Node {
+	return adwEntryRowWithSuffixFunc(cx, title, placeholder, sig, password, onSubmit, nil)
 }
 
 // adwEntryRowWithSuffixFunc renders a GNOME HIG AdwEntryRow with reactive title,
 // placeholder, and an optional trailing widget (such as a submit button or
 // in-place spinner). Clicking anywhere on the row focuses the input.
-func (a *App) adwEntryRowWithSuffixFunc(cx *core.Scope, title, placeholder func() string, sig entryValue, password bool, onSubmit func(), suffix core.Node) core.Node {
+func adwEntryRowWithSuffixFunc(cx *core.Scope, title, placeholder func() string, sig entryValue, password bool, onSubmit func(), suffix core.Node) core.Node {
 	inputRef := new(core.Ref)
 	input := core.Input{
 		Ref:             inputRef,
@@ -154,7 +154,7 @@ func (a *App) adwEntryRowWithSuffixFunc(cx *core.Scope, title, placeholder func(
 						Color:      theme.ColorTextMuted,
 					},
 				},
-				a.adwTextInputMenu(cx, textInputMenuOptions{Ref: inputRef}, input),
+				adwTextInputMenu(cx, textInputMenuOptions{Ref: inputRef}, input),
 			},
 		},
 	}
@@ -187,13 +187,13 @@ func (a *App) adwActionRow(cx *core.Scope, title string, subtitle func() string,
 }
 
 // adwPillButton renders a GNOME HIG .pill button sized to its label.
-func (a *App) adwPillButton(cx *core.Scope, label func() string, kind adwButtonKind, onPress func()) core.Node {
-	return a.adwPillButtonBusy(cx, label, kind, nil, onPress)
+func adwPillButton(cx *core.Scope, label func() string, kind adwButtonKind, onPress func()) core.Node {
+	return adwPillButtonBusy(cx, label, kind, nil, onPress)
 }
 
 // adwPillButtonBusy is adwPillButton showing a spinner in place of a
 // second press while busy returns true.
-func (a *App) adwPillButtonBusy(cx *core.Scope, label func() string, kind adwButtonKind, busy func() bool, onPress func()) core.Node {
+func adwPillButtonBusy(cx *core.Scope, label func() string, kind adwButtonKind, busy func() bool, onPress func()) core.Node {
 	return nsui.Button{
 		TextFunc:  label,
 		TextStyle: core.Style{FontSize: kit.Pt(cx, 14), FontWeight: core.FontWeightBold},
@@ -206,17 +206,17 @@ func (a *App) adwPillButtonBusy(cx *core.Scope, label func() string, kind adwBut
 }
 
 // adwCompactButton renders a standard inline Libadwaita button for action rows & dialog footers.
-func (a *App) adwCompactButton(cx *core.Scope, label func() string, kind adwButtonKind, onPress func()) core.Node {
-	return a.adwCompactButtonBusy(cx, label, kind, nil, nil, onPress)
+func adwCompactButton(cx *core.Scope, label func() string, kind adwButtonKind, onPress func()) core.Node {
+	return adwCompactButtonBusy(cx, label, kind, nil, nil, onPress)
 }
 
-func (a *App) adwCompactButtonDisabled(cx *core.Scope, label func() string, kind adwButtonKind, disabled func() bool, onPress func()) core.Node {
-	return a.adwCompactButtonBusy(cx, label, kind, disabled, nil, onPress)
+func adwCompactButtonDisabled(cx *core.Scope, label func() string, kind adwButtonKind, disabled func() bool, onPress func()) core.Node {
+	return adwCompactButtonBusy(cx, label, kind, disabled, nil, onPress)
 }
 
 // adwCompactButtonBusy is adwCompactButton showing a spinner in place of a
 // second press while busy returns true.
-func (a *App) adwCompactButtonBusy(cx *core.Scope, label func() string, kind adwButtonKind, disabled, busy func() bool, onPress func()) core.Node {
+func adwCompactButtonBusy(cx *core.Scope, label func() string, kind adwButtonKind, disabled, busy func() bool, onPress func()) core.Node {
 	return nsui.Button{
 		TextFunc:  label,
 		TextStyle: core.Style{FontSize: kit.Pt(cx, 13), FontWeight: core.FontWeightSemibold},
@@ -230,28 +230,28 @@ func (a *App) adwCompactButtonBusy(cx *core.Scope, label func() string, kind adw
 
 // adwCompactButtonToggle switches between two kinds of adwCompactButtonBusy,
 // as nsui.Button's variant is fixed once built.
-func (a *App) adwCompactButtonToggle(cx *core.Scope, label func() string, on func() bool, onKind, offKind adwButtonKind, disabled, busy func() bool, onPress func()) core.Node {
+func adwCompactButtonToggle(cx *core.Scope, label func() string, on func() bool, onKind, offKind adwButtonKind, disabled, busy func() bool, onPress func()) core.Node {
 	return core.Show{
 		When: on,
 		Then: func(cx *core.Scope) core.Node {
-			return a.adwCompactButtonBusy(cx, label, onKind, disabled, busy, onPress)
+			return adwCompactButtonBusy(cx, label, onKind, disabled, busy, onPress)
 		},
 		Else: func(cx *core.Scope) core.Node {
-			return a.adwCompactButtonBusy(cx, label, offKind, disabled, busy, onPress)
+			return adwCompactButtonBusy(cx, label, offKind, disabled, busy, onPress)
 		},
 	}
 }
 
-func (a *App) adwCloseButton(cx *core.Scope, onPress func()) core.Node {
-	return a.adwFloatingIconButton(cx, "xmark", lucide.X, func() string { return locales.CommonClose(cx) }, onPress)
+func adwCloseButton(cx *core.Scope, onPress func()) core.Node {
+	return adwFloatingIconButton(cx, "xmark", lucide.X, func() string { return locales.CommonClose(cx) }, onPress)
 }
 
-func (a *App) adwFloatingBackButton(cx *core.Scope, onPress func()) core.Node {
-	return a.adwFloatingIconButton(cx, "chevron.backward", lucide.ArrowLeft, func() string { return locales.CommonBack(cx) }, onPress)
+func adwFloatingBackButton(cx *core.Scope, onPress func()) core.Node {
+	return adwFloatingIconButton(cx, "chevron.backward", lucide.ArrowLeft, func() string { return locales.CommonBack(cx) }, onPress)
 }
 
 // Leave mouse buttons to the dialog or root so MouseBack follows normal navigation.
-func (a *App) adwFloatingIconButton(cx *core.Scope, symbol string, icon func() *core.SVG, label func() string, onPress func()) base.Button {
+func adwFloatingIconButton(cx *core.Scope, symbol string, icon func() *core.SVG, label func() string, onPress func()) base.Button {
 	return base.Button{
 		LabelFunc: label,
 		Tooltip:   kit.Tooltip(label),
@@ -315,18 +315,18 @@ func (track adwToggleTrack) Render(cx *core.Scope) core.Node {
 // adwToggleGroup renders a Libadwaita-style exclusive segmented toggle group
 // (borderless translucent Active track with a Raised selected segment) whose
 // segments share the full available width.
-func (a *App) adwToggleGroup(cx *core.Scope, options ...adwToggleOption) core.Node {
-	return a.adwToggleGroupNode(cx, nil, false, options)
+func adwToggleGroup(cx *core.Scope, options ...adwToggleOption) core.Node {
+	return adwToggleGroupNode(cx, nil, false, options)
 }
 
 // adwInlineToggleGroup renders a compact, content-sized toggle group for use
 // inside a row (the inline AdwToggleGroup appearance), e.g. a variant picker
 // in an AdwActionRow suffix.
-func (a *App) adwInlineToggleGroup(cx *core.Scope, label func() string, options ...adwToggleOption) core.Node {
-	return a.adwToggleGroupNode(cx, label, true, options)
+func adwInlineToggleGroup(cx *core.Scope, label func() string, options ...adwToggleOption) core.Node {
+	return adwToggleGroupNode(cx, label, true, options)
 }
 
-func (a *App) adwToggleGroupNode(cx *core.Scope, label func() string, inline bool, options []adwToggleOption) core.Node {
+func adwToggleGroupNode(cx *core.Scope, label func() string, inline bool, options []adwToggleOption) core.Node {
 	activeIndex := func() int {
 		for i, option := range options {
 			if option.Active != nil && option.Active() {
@@ -447,7 +447,7 @@ func (a *App) adwToggleGroupNode(cx *core.Scope, label func() string, inline boo
 }
 
 // adwStatusPageFunc renders an AdwStatusPage with reactive title and description.
-func (a *App) adwStatusPageFunc(cx *core.Scope, icon func() *core.SVG, title, description func() string) core.Node {
+func adwStatusPageFunc(cx *core.Scope, icon func() *core.SVG, title, description func() string) core.Node {
 	return core.View{
 		Style: core.Style{
 			FlexGrow:       1,
@@ -491,20 +491,19 @@ func adwMenuItemPadding(cx *core.Scope) core.Edges {
 	return kit.EdgesXY(kit.Pt(cx, 10), kit.Pt(cx, 4))
 }
 
-func (a *App) adwMenuPopupStyle() core.Style {
-	cx := a.chatRootScope()
+func adwMenuPopupStyle(cx *core.Scope) core.Style {
 	return core.Style{
-		MinWidth:     core.Pt(a.uiPt(184)),
-		Padding:      core.All(a.uiPt(kit.PopoverRadius - kit.InnerRadius)),
-		CornerRadius: a.uiPt(kit.PopoverRadius),
+		MinWidth:     core.Pt(kit.Pt(cx, 184)),
+		Padding:      core.All(kit.Pt(cx, kit.PopoverRadius-kit.InnerRadius)),
+		CornerRadius: kit.Pt(cx, kit.PopoverRadius),
 		Background:   theme.ColorPopover,
 		BorderWidth:  1,
 		BorderColor:  theme.ColorBorder,
 		Color:        theme.ColorText,
 		TextAlign:    core.TextAlignStart,
 		FontFamily:   kit.OverlayFontFamily(cx),
-		Gap:          a.uiPt(adwMenuGap),
-		Shadows:      []core.BoxShadow{{Offset: core.Point{Y: a.uiPt(6)}, Blur: a.uiPt(18), Color: kit.NamedColor(cx, theme.RoleShadow)}},
+		Gap:          kit.Pt(cx, adwMenuGap),
+		Shadows:      []core.BoxShadow{{Offset: core.Point{Y: kit.Pt(cx, 6)}, Blur: kit.Pt(cx, 18), Color: kit.NamedColor(cx, theme.RoleShadow)}},
 		Transition:   kit.TransitionPopover(),
 	}
 }
@@ -520,17 +519,17 @@ func menuTriggerStyle(style core.Style) core.Style {
 }
 
 // adwDropdownMenu renders a Libadwaita-styled press-triggered popover menu.
-func (a *App) adwDropdownMenu(style core.Style, align core.Align, labelFunc func() string, testID string, trigger core.Node, items ...core.Node) base.Menu {
+func adwDropdownMenu(cx *core.Scope, style core.Style, align core.Align, labelFunc func() string, testID string, trigger core.Node, items ...core.Node) base.Menu {
 	return base.Menu{
 		Style:          menuTriggerStyle(style),
 		Align:          align,
-		Offset:         a.uiPt(adwMenuOffset),
-		Margin:         a.uiPt(kit.PopoverMargin),
+		Offset:         kit.Pt(cx, adwMenuOffset),
+		Margin:         kit.Pt(cx, kit.PopoverMargin),
 		LabelFunc:      labelFunc,
 		TestID:         testID,
-		StartingStyle:  menuEnterStyle(a.chatRootScope(), motionFromAbove),
+		StartingStyle:  menuEnterStyle(cx, motionFromAbove),
 		EndingStyle:    menuExitStyle(),
-		PopupStyleFunc: a.adwMenuPopupStyle,
+		PopupStyleFunc: func() core.Style { return adwMenuPopupStyle(cx) },
 		Trigger:        trigger,
 		Children:       items,
 	}
@@ -539,7 +538,7 @@ func (a *App) adwDropdownMenu(style core.Style, align core.Align, labelFunc func
 // adwComboRowFunc renders a GNOME HIG AdwComboRow inside a boxed list:
 // a full-width press-triggered dropdown row showing the title on the left and
 // the current selection plus a chevron on the right.
-func (a *App) adwComboRowFunc(
+func adwComboRowFunc(
 	cx *core.Scope,
 	title func() string,
 	value func() string,
@@ -607,7 +606,7 @@ func (a *App) adwComboRowFunc(
 			},
 		},
 	}
-	menu := a.adwDropdownMenu(core.Style{Width: core.Pct(100)}, core.AlignEnd, title, testID, trigger, items...)
+	menu := adwDropdownMenu(cx, core.Style{Width: core.Pct(100)}, core.AlignEnd, title, testID, trigger, items...)
 	if disabled != nil {
 		open := core.NewSignal(cx, false)
 		menu.Open = func() bool { return !disabled() && open.Get() }
@@ -672,28 +671,28 @@ func attachTouchDragArmHaptic(cx *core.Scope, view *core.View, delay time.Durati
 }
 
 // adwContextMenu renders a Libadwaita-styled context menu.
-func (a *App) adwContextMenu(style core.Style, onOpenChange func(bool, base.Reason), trigger core.Node, items ...core.Node) base.ContextMenu {
+func adwContextMenu(cx *core.Scope, style core.Style, onOpenChange func(bool, base.Reason), trigger core.Node, items ...core.Node) base.ContextMenu {
 	var consumeOutside bool
 	return base.ContextMenu{
 		Style:               style,
-		Offset:              a.uiPt(adwMenuOffset),
-		Margin:              a.uiPt(kit.PopoverMargin),
+		Offset:              kit.Pt(cx, adwMenuOffset),
+		Margin:              kit.Pt(cx, kit.PopoverMargin),
 		ConsumeOutsidePress: func() bool { return consumeOutside },
 		OnOpenChange: func(open bool, reason base.Reason) {
 			consumeOutside = open && reason == base.ReasonLongPress
 			if open {
-				a.selection.cancelHold()
-				if rcx := a.chatRootScope(); rcx != nil {
-					mobile.PlayHaptic(rcx, mobile.HapticHeavy)
+				if opened := kit.EnvFor(cx).ContextMenuOpened; opened != nil {
+					opened()
 				}
+				mobile.PlayHaptic(cx, mobile.HapticHeavy)
 			}
 			if onOpenChange != nil {
 				onOpenChange(open, reason)
 			}
 		},
-		StartingStyle:  menuEnterStyle(a.chatRootScope(), motionFromAbove),
+		StartingStyle:  menuEnterStyle(cx, motionFromAbove),
 		EndingStyle:    menuExitStyle(),
-		PopupStyleFunc: a.adwMenuPopupStyle,
+		PopupStyleFunc: func() core.Style { return adwMenuPopupStyle(cx) },
 		Trigger:        trigger,
 		Children:       items,
 	}
@@ -701,21 +700,21 @@ func (a *App) adwContextMenu(style core.Style, onOpenChange func(bool, base.Reas
 
 // adwContextMenuRadioItemFunc renders a radio menu item with a reactive label.
 // icon may be nil when items do not need a leading glyph.
-func (a *App) adwContextMenuRadioItemFunc(icon func() *core.SVG, textFunc func() string, checked func() bool, onSelect func()) core.Node {
-	return a.adwContextMenuCheckedItemFunc(core.RoleMenuItemRadio, icon, textFunc, checked, onSelect)
+func adwContextMenuRadioItemFunc(cx *core.Scope, icon func() *core.SVG, textFunc func() string, checked func() bool, onSelect func()) core.Node {
+	return adwContextMenuCheckedItemFunc(cx, core.RoleMenuItemRadio, icon, textFunc, checked, onSelect)
 }
 
 // adwContextMenuCheckItemFunc renders a checkbox menu item with a reactive label.
-func (a *App) adwContextMenuCheckItemFunc(textFunc func() string, checked func() bool, onSelect func()) core.Node {
-	return a.adwContextMenuCheckedItemFunc(core.RoleMenuItemCheckbox, nil, textFunc, checked, onSelect)
+func adwContextMenuCheckItemFunc(cx *core.Scope, textFunc func() string, checked func() bool, onSelect func()) core.Node {
+	return adwContextMenuCheckedItemFunc(cx, core.RoleMenuItemCheckbox, nil, textFunc, checked, onSelect)
 }
 
-func (a *App) adwContextMenuCheckedItemFunc(role core.Role, icon func() *core.SVG, textFunc func() string, checked func() bool, onSelect func()) core.Node {
+func adwContextMenuCheckedItemFunc(cx *core.Scope, role core.Role, icon func() *core.SVG, textFunc func() string, checked func() bool, onSelect func()) core.Node {
 	// nsui.MenuItem draws a leading check but omits Checked and Role from
 	// the accessible item. Keep the check at the trailing edge here.
 	check := core.Icon{
 		SVG:   lucide.Check(),
-		Style: core.Style{FontSize: a.uiPt(14), Color: theme.ColorText, FlexShrink: core.NoShrink},
+		Style: core.Style{FontSize: kit.Pt(cx, 14), Color: theme.ColorText, FlexShrink: core.NoShrink},
 		StyleFunc: func() core.Style {
 			if !checked() {
 				return core.Style{Opacity: core.Alpha(0)}
@@ -728,19 +727,19 @@ func (a *App) adwContextMenuCheckedItemFunc(role core.Role, icon func() *core.SV
 		OnSelect:  onSelect,
 		Checked:   checked,
 		Role:      role,
-		Style:     a.adwContextMenuItemStyle(),
-		Children:  append(a.adwContextMenuItemChildren(icon, textFunc), check),
+		Style:     adwContextMenuItemStyle(cx),
+		Children:  append(adwContextMenuItemChildren(cx, icon, textFunc), check),
 	}
 }
 
-func (a *App) adwContextMenuItemStyle() core.Style {
+func adwContextMenuItemStyle(cx *core.Scope) core.Style {
 	return core.Style{
 		Direction:    core.Row,
 		AlignItems:   core.AlignCenter,
-		MinHeight:    core.Pt(a.uiPt(adwMenuItemHeight)),
-		Padding:      adwMenuItemPadding(a.chatRootScope()),
-		Gap:          a.uiPt(kit.ControlGap),
-		CornerRadius: a.uiPt(kit.InnerRadius),
+		MinHeight:    core.Pt(kit.Pt(cx, adwMenuItemHeight)),
+		Padding:      adwMenuItemPadding(cx),
+		Gap:          kit.Pt(cx, kit.ControlGap),
+		CornerRadius: kit.Pt(cx, kit.InnerRadius),
 		Cursor:       core.CursorPointer,
 		Hover:        &core.Style{Background: theme.ColorHover},
 		Active:       &core.Style{Background: theme.ColorActive},
@@ -758,7 +757,7 @@ func adwMenuIconStyle(cx *core.Scope, destructive bool) core.Style {
 
 // MenuItem has no style slots. Apply the scaled menu metrics to its row
 // and reuse the same content when a custom control owns the action.
-func (a *App) adwMenuRow(item nsui.MenuItem, contentOnly bool) core.Node {
+func adwMenuRow(cx *core.Scope, item nsui.MenuItem, contentOnly bool) core.Node {
 	return core.Func(func(cx *core.Scope) core.Node {
 		rendered := item.Render(cx)
 		row, ok := rendered.(base.MenuItem)
@@ -780,60 +779,60 @@ func (a *App) adwMenuRow(item nsui.MenuItem, contentOnly bool) core.Node {
 		if contentOnly {
 			return core.Group(row.Children)
 		}
-		row.Style, row.StyleFunc = a.adwContextMenuItemStyle(), nil
+		row.Style, row.StyleFunc = adwContextMenuItemStyle(cx), nil
 		return row
 	})
 }
 
-func (a *App) adwContextMenuStyledChildren(icon func() *core.SVG, textFunc func() string, destructive bool) []core.Node {
+func adwContextMenuStyledChildren(cx *core.Scope, icon func() *core.SVG, textFunc func() string, destructive bool) []core.Node {
 	item := nsui.MenuItem{Icon: icon, TextFunc: textFunc}
 	if destructive {
 		item.Variant = nsui.MenuItemDanger
 	}
-	return []core.Node{a.adwMenuRow(item, true)}
+	return []core.Node{adwMenuRow(cx, item, true)}
 }
 
-func (a *App) adwContextMenuItemChildren(icon func() *core.SVG, textFunc func() string) []core.Node {
-	return a.adwContextMenuStyledChildren(icon, textFunc, false)
+func adwContextMenuItemChildren(cx *core.Scope, icon func() *core.SVG, textFunc func() string) []core.Node {
+	return adwContextMenuStyledChildren(cx, icon, textFunc, false)
 }
 
-func (a *App) adwContextMenuDestructiveItemFunc(icon func() *core.SVG, textFunc func() string, onSelect func()) core.Node {
-	return a.adwMenuRow(nsui.MenuItem{Icon: icon, TextFunc: textFunc, Variant: nsui.MenuItemDanger, OnSelect: onSelect}, false)
+func adwContextMenuDestructiveItemFunc(cx *core.Scope, icon func() *core.SVG, textFunc func() string, onSelect func()) core.Node {
+	return adwMenuRow(cx, nsui.MenuItem{Icon: icon, TextFunc: textFunc, Variant: nsui.MenuItemDanger, OnSelect: onSelect}, false)
 }
 
-func (a *App) adwContextMenuItemFunc(icon func() *core.SVG, textFunc func() string, onSelect func()) core.Node {
-	return a.adwContextMenuItemDisabledFunc(icon, textFunc, nil, onSelect)
+func adwContextMenuItemFunc(cx *core.Scope, icon func() *core.SVG, textFunc func() string, onSelect func()) core.Node {
+	return adwContextMenuItemDisabledFunc(cx, icon, textFunc, nil, onSelect)
 }
 
-func (a *App) adwContextMenuItemDisabledFunc(icon func() *core.SVG, textFunc func() string, disabled func() bool, onSelect func()) core.Node {
-	return a.adwMenuRow(nsui.MenuItem{Icon: icon, TextFunc: textFunc, Disabled: disabled, OnSelect: onSelect}, false)
+func adwContextMenuItemDisabledFunc(cx *core.Scope, icon func() *core.SVG, textFunc func() string, disabled func() bool, onSelect func()) core.Node {
+	return adwMenuRow(cx, nsui.MenuItem{Icon: icon, TextFunc: textFunc, Disabled: disabled, OnSelect: onSelect}, false)
 }
 
 // adwContextMenuSubmenuFunc renders a Libadwaita cascading submenu trigger item
 // with a trailing chevron and a matching sheet Back row for touch presentations.
-func (a *App) adwContextMenuSubmenuFunc(
+func adwContextMenuSubmenuFunc(
 	cx *core.Scope,
 	key string,
 	icon func() *core.SVG,
 	textFunc func() string,
 	items ...core.Node,
 ) core.Node {
-	trigger := append(a.adwContextMenuItemChildren(icon, textFunc), core.Icon{
+	trigger := append(adwContextMenuItemChildren(cx, icon, textFunc), core.Icon{
 		SVG:   lucide.ChevronRight(),
 		Style: adwMenuIconStyle(cx, false),
 	})
-	backStyle := a.adwContextMenuItemStyle()
+	backStyle := adwContextMenuItemStyle(cx)
 	backStyle.FontWeight = core.FontWeightMedium
 	return base.Submenu{
 		Key:            key,
 		LabelFunc:      textFunc,
-		StyleFunc:      a.adwContextMenuItemStyle,
-		PopupStyleFunc: a.adwMenuPopupStyle,
+		StyleFunc:      func() core.Style { return adwContextMenuItemStyle(cx) },
+		PopupStyleFunc: func() core.Style { return adwMenuPopupStyle(cx) },
 		Trigger:        core.Group(trigger),
 		BackStyle:      core.Style{Width: core.Pct(100)},
 		Back: core.View{
 			Style:    backStyle,
-			Children: a.adwContextMenuItemChildren(lucide.ChevronLeft, func() string { return locales.CommonBack(cx) }),
+			Children: adwContextMenuItemChildren(cx, lucide.ChevronLeft, func() string { return locales.CommonBack(cx) }),
 		},
 		Children: items,
 	}
@@ -841,7 +840,7 @@ func (a *App) adwContextMenuSubmenuFunc(
 
 // adwContextMenuSplitRow places a primary menu item beside a compact secondary
 // icon action separated by a subtle vertical hairline.
-func (a *App) adwContextMenuSplitRow(
+func adwContextMenuSplitRow(
 	cx *core.Scope,
 	primaryIcon func() *core.SVG,
 	primaryText func() string,
@@ -852,7 +851,7 @@ func (a *App) adwContextMenuSplitRow(
 	secondaryDestructive bool,
 	onSecondary func(),
 ) core.Node {
-	primaryStyle := a.adwContextMenuItemStyle()
+	primaryStyle := adwContextMenuItemStyle(cx)
 	primaryStyle.FlexGrow = 1
 	primaryStyle.FlexShrink = core.Shrink(1)
 	primaryStyle.MinWidth = core.Pt(0)
@@ -860,7 +859,7 @@ func (a *App) adwContextMenuSplitRow(
 		LabelFunc: primaryText,
 		OnSelect:  onPrimary,
 		Style:     primaryStyle,
-		Children:  a.adwContextMenuStyledChildren(primaryIcon, primaryText, primaryDestructive),
+		Children:  adwContextMenuStyledChildren(cx, primaryIcon, primaryText, primaryDestructive),
 	}
 	divider := core.View{
 		NoFocus: true,
@@ -900,7 +899,7 @@ func (a *App) adwContextMenuSplitRow(
 
 // adwAnchoredMenuItemFunc renders a menu item inside an anchored overlay menu
 // that closes the given open signal before running onSelect.
-func (a *App) adwAnchoredMenuItemFunc(open *core.Signal[bool], icon func() *core.SVG, textFunc func() string, onSelect func()) core.Node {
+func adwAnchoredMenuItemFunc(cx *core.Scope, open *core.Signal[bool], icon func() *core.SVG, textFunc func() string, onSelect func()) core.Node {
 	return core.View{
 		Role:      core.RoleMenuItem,
 		LabelFunc: textFunc,
@@ -910,36 +909,36 @@ func (a *App) adwAnchoredMenuItemFunc(open *core.Signal[bool], icon func() *core
 				onSelect()
 			}
 		},
-		Style:    a.adwContextMenuItemStyle(),
-		Children: a.adwContextMenuItemChildren(icon, textFunc),
+		Style:    adwContextMenuItemStyle(cx),
+		Children: adwContextMenuItemChildren(cx, icon, textFunc),
 	}
 }
 
-func (a *App) adwContextMenuHeading(textFunc func() string) core.Node {
+func adwContextMenuHeading(cx *core.Scope, textFunc func() string) core.Node {
 	return core.Text{
 		ContentFunc: textFunc,
 		MaxLines:    1,
 		Role:        core.RoleHeader,
 		Style: core.Style{
-			FontSize:   a.uiPt(12),
+			FontSize:   kit.Pt(cx, 12),
 			FontWeight: core.FontWeightBold,
 			Color:      theme.ColorTextSecondary,
-			Padding:    adwMenuItemPadding(a.chatRootScope()),
+			Padding:    adwMenuItemPadding(cx),
 		},
 	}
 }
 
-func (a *App) adwContextMenuSeparator() core.Node {
+func adwContextMenuSeparator(cx *core.Scope) core.Node {
 	return base.MenuSeparator{
-		Style: core.Style{Height: core.Pt(1), Margin: kit.EdgesXY(a.uiPt(8), a.uiPt(3)), Background: nsui.ColorLine},
+		Style: core.Style{Height: core.Pt(1), Margin: kit.EdgesXY(kit.Pt(cx, 8), kit.Pt(cx, 3)), Background: nsui.ColorLine},
 	}
 }
 
 // inlineError reserves a fixed-height slot so appearing errors never shift the layout.
-func (a *App) inlineError(errMsg *core.Signal[string]) core.Node {
+func inlineError(cx *core.Scope, errMsg *core.Signal[string]) core.Node {
 	return core.View{
 		Style: core.Style{
-			MinHeight:      core.Pt(a.uiPt(20)),
+			MinHeight:      core.Pt(kit.Pt(cx, 20)),
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifyCenter,
 		},
@@ -1060,7 +1059,7 @@ const (
 
 // SwitchLook owns the animation. Keep Crychic's scaled track, circular thumb
 // and hit target even where nsui.Switch would use a system control.
-func (a *App) adwSwitch(cx *core.Scope, label func() string, checked, disabled func() bool, onChange func(bool)) core.Node {
+func adwSwitch(cx *core.Scope, label func() string, checked, disabled func() bool, onChange func(bool)) core.Node {
 	if checked == nil {
 		checked = func() bool { return false }
 	}
@@ -1113,8 +1112,8 @@ func (a *App) adwSwitch(cx *core.Scope, label func() string, checked, disabled f
 }
 
 // adwSwitchRowFunc renders a GNOME HIG AdwSwitchRow inside a boxed list.
-func (a *App) adwSwitchRowFunc(cx *core.Scope, title, subtitle func() string, checked, disabled func() bool, onChange func(bool)) core.Node {
-	return kit.ActionRow(cx, title, subtitle, a.adwSwitch(cx, title, checked, disabled, onChange), nil)
+func adwSwitchRowFunc(cx *core.Scope, title, subtitle func() string, checked, disabled func() bool, onChange func(bool)) core.Node {
+	return kit.ActionRow(cx, title, subtitle, adwSwitch(cx, title, checked, disabled, onChange), nil)
 }
 
 // adwRoleShieldBadge renders a compact monochrome shield icon for room admins
@@ -1157,7 +1156,7 @@ func inlineBadgeStyle(visible bool) core.Style {
 
 // adwMutedBadge renders a compact monochrome muted-message icon for members
 // below the room's message send threshold.
-func (a *App) adwMutedBadge(cx *core.Scope, mutedFn func() bool) core.Node {
+func adwMutedBadge(cx *core.Scope, mutedFn func() bool) core.Node {
 	mutedLabel := func() string { return locales.RoleMuted(cx) }
 	return core.View{
 		LabelFunc: mutedLabel,
@@ -1215,8 +1214,8 @@ func scopedTestID(build func(*core.Scope) core.Node, testID string) func(*core.S
 
 // adwEntrySaveSuffix is the trailing save button of an entry row. It shows a
 // spinner while saving and appears only when the entry has unsaved changes.
-func (a *App) adwEntrySaveSuffix(testID string, hasChanges, saving func() bool, onSave func()) core.Node {
-	return kit.RowTrailingIcon(a.chatRootScope(), core.Show{
+func adwEntrySaveSuffix(cx *core.Scope, testID string, hasChanges, saving func() bool, onSave func()) core.Node {
+	return kit.RowTrailingIcon(cx, core.Show{
 		When: saving,
 		Then: kit.RowSpinner,
 		Else: func(*core.Scope) core.Node {
@@ -1230,7 +1229,7 @@ func (a *App) adwEntrySaveSuffix(testID string, hasChanges, saving func() bool, 
 	})
 }
 
-func (a *App) adwSearchField(barCx *core.Scope, query *core.Signal[string], label, placeholder func() string, autofocus bool, onSubmit func(), setQuery func(string), padding core.Edges) core.Node {
+func adwSearchField(barCx *core.Scope, query *core.Signal[string], label, placeholder func() string, autofocus bool, onSubmit func(), setQuery func(string), padding core.Edges) core.Node {
 	colors := nsui.ColorsOf(barCx)
 	focused := core.NewSignal(barCx, false)
 	inputRef := new(core.Ref)
@@ -1292,7 +1291,7 @@ func (a *App) adwSearchField(barCx *core.Scope, query *core.Signal[string], labe
 			SelectionColor:   colors.Now().Selection,
 		}
 	}
-	return a.adwTextInputMenu(barCx, textInputMenuOptions{
+	return adwTextInputMenu(barCx, textInputMenuOptions{
 		Ref:   inputRef,
 		Style: core.Style{FlexShrink: core.NoShrink},
 	}, core.View{

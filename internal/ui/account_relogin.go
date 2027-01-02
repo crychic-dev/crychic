@@ -174,14 +174,14 @@ func (a *App) openReloginDialog() {
 							When: supportsPassword,
 							Then: func(cx *core.Scope) core.Node {
 								return kit.BoxedList(cx,
-									a.adwEntryRowFunc(cx, func() string { return locales.LoginPassword(cx) }, nil, password, true, signInPassword),
+									adwEntryRowFunc(cx, func() string { return locales.LoginPassword(cx) }, nil, password, true, signInPassword),
 								)
 							},
 						},
 						core.Show{
 							When: supportsBrowser,
 							Then: func(cx *core.Scope) core.Node {
-								return withTestID(a.adwCompactButtonBusy(cx, func() string {
+								return withTestID(adwCompactButtonBusy(cx, func() string {
 									if waitingBrowser.Get() {
 										return locales.LoginWaitingForBrowser(cx)
 									}
@@ -189,16 +189,16 @@ func (a *App) openReloginDialog() {
 								}, adwButtonRegular, busy.Get, waitingBrowser.Get, signInBrowser), "relogin-browser")
 							},
 						},
-						a.inlineError(errText),
+						inlineError(cx, errText),
 					},
 				},
 			},
 			Footer: []core.Node{
-				a.adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, closeDialog),
+				adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, closeDialog),
 				core.Show{
 					When: supportsPassword,
 					Then: func(cx *core.Scope) core.Node {
-						return withTestID(a.adwCompactButtonBusy(cx, func() string { return locales.ReloginSignIn(cx) }, adwButtonSuggested,
+						return withTestID(adwCompactButtonBusy(cx, func() string { return locales.ReloginSignIn(cx) }, adwButtonSuggested,
 							func() bool { return password.Get() == "" || waitingBrowser.Get() }, busy.Get, signInPassword), "relogin-password")
 					},
 				},

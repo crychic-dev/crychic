@@ -41,7 +41,7 @@ func (a *App) catchBoundary(name string, key func() any, build func(*core.Scope)
 						ContentFunc: func() string { return locales.CommonUnavailable(cx) },
 						Style:       core.Style{Color: theme.ColorTextSecondary, FontSize: kit.Pt(cx, 13)},
 					},
-					a.adwCompactButton(cx, func() string { return locales.CommonRetry(cx) }, adwButtonRegular, reset),
+					adwCompactButton(cx, func() string { return locales.CommonRetry(cx) }, adwButtonRegular, reset),
 				},
 			}
 		},

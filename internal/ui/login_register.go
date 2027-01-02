@@ -397,7 +397,7 @@ func (a *App) registerStepView(
 						core.Show{
 							When: isWaiting,
 							Then: func(cx *core.Scope) core.Node {
-								return a.adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonFlat, stopLoginWait)
+								return adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonFlat, stopLoginWait)
 							},
 						},
 					},
@@ -435,7 +435,7 @@ func (a *App) registerStepView(
 			children = append(children,
 				kit.BoxedList(cx,
 					withTestID(
-						a.adwEntryRowWithSuffixFunc(
+						adwEntryRowWithSuffixFunc(
 							cx,
 							func() string { return locales.LoginUsername(cx) },
 							func() string { return "alice" },
@@ -447,11 +447,11 @@ func (a *App) registerStepView(
 						"register-username",
 					),
 					withTestID(
-						a.adwEntryRowFunc(cx, func() string { return locales.LoginPassword(cx) }, nil, rc.password, true, submit),
+						adwEntryRowFunc(cx, func() string { return locales.LoginPassword(cx) }, nil, rc.password, true, submit),
 						"register-password",
 					),
 					withTestID(
-						a.adwEntryRowFunc(cx, func() string { return locales.AccountConfirmPassword(cx) }, nil, rc.confirmPassword, true, submit),
+						adwEntryRowFunc(cx, func() string { return locales.AccountConfirmPassword(cx) }, nil, rc.confirmPassword, true, submit),
 						"register-confirm-password",
 					),
 				),
@@ -459,7 +459,7 @@ func (a *App) registerStepView(
 					Style: core.Style{AlignItems: core.AlignCenter},
 					Children: []core.Node{
 						withTestID(
-							a.adwPillButtonBusy(cx, func() string { return locales.LoginCreateAccount(cx) }, btnKind, rc.busy.Get, submit),
+							adwPillButtonBusy(cx, func() string { return locales.LoginCreateAccount(cx) }, btnKind, rc.busy.Get, submit),
 							"register-submit",
 						),
 					},
@@ -471,7 +471,7 @@ func (a *App) registerStepView(
 			Style: core.Style{AlignItems: core.AlignCenter},
 			Children: []core.Node{
 				withTestID(
-					a.adwCompactButton(cx, func() string { return locales.LoginLogInInstead(cx) }, adwButtonFlat, onBackToLogin),
+					adwCompactButton(cx, func() string { return locales.LoginLogInInstead(cx) }, adwButtonFlat, onBackToLogin),
 					"register-back-to-login",
 				),
 			},
@@ -555,7 +555,7 @@ func (a *App) registerUIAView(
 		actionFn = func() string { return locales.CommonContinue(cx) }
 		body = kit.BoxedList(cx,
 			withTestID(
-				a.adwEntryRowFunc(cx, func() string { return locales.RegisterTokenLabel(cx) }, nil, rc.token, false, submit),
+				adwEntryRowFunc(cx, func() string { return locales.RegisterTokenLabel(cx) }, nil, rc.token, false, submit),
 				"register-token-entry",
 			),
 		)
@@ -654,11 +654,11 @@ func (a *App) registerUIAView(
 		Style: core.Style{AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8)},
 		Children: []core.Node{
 			withTestID(
-				a.adwPillButtonBusy(cx, actionFn, adwButtonSuggested, rc.busy.Get, submit),
+				adwPillButtonBusy(cx, actionFn, adwButtonSuggested, rc.busy.Get, submit),
 				"register-uia-submit",
 			),
 			withTestID(
-				a.adwCompactButton(cx, func() string { return locales.CommonBack(cx) }, adwButtonFlat, rc.leaveStage),
+				adwCompactButton(cx, func() string { return locales.CommonBack(cx) }, adwButtonFlat, rc.leaveStage),
 				"register-uia-back",
 			),
 		},

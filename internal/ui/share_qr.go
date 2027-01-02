@@ -87,7 +87,7 @@ func (a *App) showShareQR(initial *shareQR) {
 						handle.Style.TextAlign = core.TextAlignCenter
 						children = append(children, handle)
 					}
-					children = append(children, withTestID(a.adwPillButton(cx, func() string {
+					children = append(children, withTestID(adwPillButton(cx, func() string {
 						return locales.MsgCopyLink(cx)
 					}, adwButtonSuggested, func() {
 						cx.SetClipboard(t.Link)

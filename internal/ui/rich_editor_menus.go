@@ -282,51 +282,51 @@ func (a *App) adwRichEditorContextMenu(
 	}
 	noSel := func() bool { return !hasSelection() }
 	items := []core.Node{
-		a.adwInputMenuItem(cx, lucide.Undo2, func() string { return locales.InputMenuUndo(cx) }, inputMenuShortcut(cx, false, "Z"), canNamed("undo"), func() {
+		adwInputMenuItem(cx, lucide.Undo2, func() string { return locales.InputMenuUndo(cx) }, inputMenuShortcut(cx, false, "Z"), canNamed("undo"), func() {
 			if sess := handle.Session(); sess != nil {
 				sess.RunNamed("undo", nil)
 			}
 		}),
-		a.adwInputMenuItem(cx, lucide.Redo2, func() string { return locales.InputMenuRedo(cx) }, inputMenuShortcut(cx, true, "Z"), canNamed("redo"), func() {
+		adwInputMenuItem(cx, lucide.Redo2, func() string { return locales.InputMenuRedo(cx) }, inputMenuShortcut(cx, true, "Z"), canNamed("redo"), func() {
 			if sess := handle.Session(); sess != nil {
 				sess.RunNamed("redo", nil)
 			}
 		}),
-		a.adwContextMenuSeparator(),
-		a.adwInputMenuItem(cx, lucide.Scissors, func() string { return locales.InputMenuCut(cx) }, inputMenuShortcut(cx, false, "X"), noSel, func() {
+		adwContextMenuSeparator(cx),
+		adwInputMenuItem(cx, lucide.Scissors, func() string { return locales.InputMenuCut(cx) }, inputMenuShortcut(cx, false, "X"), noSel, func() {
 			if sess := handle.Session(); sess != nil {
 				if text, html := sess.Cut(); text != "" || html != "" {
 					cx.SetClipboard(text)
 				}
 			}
 		}),
-		a.adwInputMenuItem(cx, lucide.Copy, func() string { return locales.InputMenuCopy(cx) }, inputMenuShortcut(cx, false, "C"), noSel, func() {
+		adwInputMenuItem(cx, lucide.Copy, func() string { return locales.InputMenuCopy(cx) }, inputMenuShortcut(cx, false, "C"), noSel, func() {
 			if sess := handle.Session(); sess != nil {
 				if text, _ := sess.Copy(); text != "" {
 					cx.SetClipboard(text)
 				}
 			}
 		}),
-		a.adwInputMenuItem(cx, lucide.ClipboardPaste, func() string { return locales.InputMenuPaste(cx) }, inputMenuShortcut(cx, false, "V"), nil, func() {
+		adwInputMenuItem(cx, lucide.ClipboardPaste, func() string { return locales.InputMenuPaste(cx) }, inputMenuShortcut(cx, false, "V"), nil, func() {
 			cx.ReadClipboard(func(text string) {
 				if sess := handle.Session(); sess != nil && text != "" {
 					sess.Paste(text, "")
 				}
 			})
 		}),
-		a.adwInputMenuItem(cx, lucide.Trash, func() string { return locales.InputMenuDelete(cx) }, "", noSel, func() {
+		adwInputMenuItem(cx, lucide.Trash, func() string { return locales.InputMenuDelete(cx) }, "", noSel, func() {
 			if sess := handle.Session(); sess != nil {
 				sess.HandleKey("Backspace")
 			}
 		}),
-		a.adwContextMenuSeparator(),
-		a.adwInputMenuItem(cx, lucide.TextCursorInput, func() string { return locales.InputMenuSelectAll(cx) }, inputMenuShortcut(cx, false, "A"), nil, func() {
+		adwContextMenuSeparator(cx),
+		adwInputMenuItem(cx, lucide.TextCursorInput, func() string { return locales.InputMenuSelectAll(cx) }, inputMenuShortcut(cx, false, "A"), nil, func() {
 			if sess := handle.Session(); sess != nil {
 				sess.RunNamed("selectAll", nil)
 			}
 		}),
 	}
-	menu := a.adwContextMenu(style, func(open bool, _ base.Reason) {
+	menu := adwContextMenu(cx, style, func(open bool, _ base.Reason) {
 		if openSig != nil {
 			openSig.Set(open)
 		}
@@ -448,7 +448,7 @@ func (a *App) richEditorLinkPopover(
 									return sess != nil && sess.IsActive("link", nil)
 								},
 								Then: func(*core.Scope) core.Node {
-									return a.adwCompactButton(popCx, func() string { return locales.InputMenuLinkRemove(popCx) }, adwButtonFlat, func() {
+									return adwCompactButton(popCx, func() string { return locales.InputMenuLinkRemove(popCx) }, adwButtonFlat, func() {
 										if sess := handle.Session(); sess != nil {
 											sess.RunNamed("unsetLink", nil)
 										}
@@ -456,8 +456,8 @@ func (a *App) richEditorLinkPopover(
 									})
 								},
 							},
-							a.adwCompactButton(popCx, func() string { return locales.CommonCancel(popCx) }, adwButtonFlat, closePopover),
-							a.adwCompactButton(popCx, func() string { return locales.InputMenuLinkApply(popCx) }, adwButtonSuggested, applyLink),
+							adwCompactButton(popCx, func() string { return locales.CommonCancel(popCx) }, adwButtonFlat, closePopover),
+							adwCompactButton(popCx, func() string { return locales.InputMenuLinkApply(popCx) }, adwButtonSuggested, applyLink),
 						},
 					},
 				},
@@ -605,8 +605,8 @@ func (a *App) richEditorMathPopover(
 					core.View{
 						Style: core.Style{Direction: core.Row, JustifyContent: core.JustifyEnd, Gap: kit.Pt(popCx, 6)},
 						Children: []core.Node{
-							a.adwCompactButton(popCx, func() string { return locales.CommonCancel(popCx) }, adwButtonFlat, closePopover),
-							a.adwCompactButton(popCx, func() string { return locales.InputMenuLinkApply(popCx) }, adwButtonSuggested, applyMath),
+							adwCompactButton(popCx, func() string { return locales.CommonCancel(popCx) }, adwButtonFlat, closePopover),
+							adwCompactButton(popCx, func() string { return locales.InputMenuLinkApply(popCx) }, adwButtonSuggested, applyMath),
 						},
 					},
 				},

@@ -106,11 +106,11 @@ func (a *App) httpLoginWarning(cx *core.Scope, target string, cancel, connect fu
 	return core.View{
 		Style: core.Style{Gap: kit.Pt(cx, 12)},
 		Children: []core.Node{
-			a.adwStatusPageFunc(cx, lucide.LockOpen, func() string { return locales.LoginHTTPTitle(cx) }, func() string {
+			adwStatusPageFunc(cx, lucide.LockOpen, func() string { return locales.LoginHTTPTitle(cx) }, func() string {
 				return target + "\n\n" + locales.LoginHTTPWarning(cx)
 			}),
-			a.adwPillButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, cancel),
-			a.adwPillButton(cx, func() string { return locales.LoginHTTPConnect(cx) }, adwButtonDestructive, connect),
+			adwPillButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, cancel),
+			adwPillButton(cx, func() string { return locales.LoginHTTPConnect(cx) }, adwButtonDestructive, connect),
 		},
 	}
 }
@@ -622,7 +622,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 												}
 
 												// Last row: Custom homeserver entry with in-place spinner
-												rows = append(rows, a.adwEntryRowWithSuffixFunc(
+												rows = append(rows, adwEntryRowWithSuffixFunc(
 													cx,
 													func() string { return locales.LoginCustomHomeserver(cx) },
 													func() string { return "example.org" },
@@ -807,7 +807,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 																core.Show{
 																	When: isWaiting,
 																	Then: func(cx *core.Scope) core.Node {
-																		return a.adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonFlat, stopLoginWait)
+																		return adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonFlat, stopLoginWait)
 																	},
 																},
 															},
@@ -843,13 +843,13 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 														}
 														children = append(children,
 															kit.BoxedList(cx,
-																a.adwEntryRowFunc(cx, func() string { return locales.LoginUsername(cx) }, func() string { return "alice" }, username, false, doPasswordLogin),
-																a.adwEntryRowFunc(cx, func() string { return locales.LoginPassword(cx) }, nil, password, true, doPasswordLogin),
+																adwEntryRowFunc(cx, func() string { return locales.LoginUsername(cx) }, func() string { return "alice" }, username, false, doPasswordLogin),
+																adwEntryRowFunc(cx, func() string { return locales.LoginPassword(cx) }, nil, password, true, doPasswordLogin),
 															),
 															core.View{
 																Style: core.Style{AlignItems: core.AlignCenter},
 																Children: []core.Node{
-																	a.adwPillButtonBusy(cx, func() string { return locales.LoginLogIn(cx) }, btnKind, busy.Get, doPasswordLogin),
+																	adwPillButtonBusy(cx, func() string { return locales.LoginLogIn(cx) }, btnKind, busy.Get, doPasswordLogin),
 																},
 															},
 														)
@@ -860,7 +860,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 															Style: core.Style{AlignItems: core.AlignCenter},
 															Children: []core.Node{
 																withTestID(
-																	a.adwCompactButton(cx, func() string { return locales.LoginUseToken(cx) }, adwButtonFlat, func() {
+																	adwCompactButton(cx, func() string { return locales.LoginUseToken(cx) }, adwButtonFlat, func() {
 																		stopLoginWait()
 																		errMsg.Set("")
 																		tokenMode.Set(true)
@@ -876,7 +876,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 															Style: core.Style{AlignItems: core.AlignCenter},
 															Children: []core.Node{
 																withTestID(
-																	a.adwCompactButton(cx, func() string { return locales.LoginCreateAccount(cx) }, adwButtonFlat, func() {
+																	adwCompactButton(cx, func() string { return locales.LoginCreateAccount(cx) }, adwButtonFlat, func() {
 																		stopLoginWait()
 																		reg.open(info.PrefillUser)
 																		errMsg.Set("")
@@ -892,7 +892,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 														Style: core.Style{AlignItems: core.AlignCenter},
 														Children: []core.Node{
 															withTestID(
-																a.adwCompactButton(cx, func() string { return locales.LoginContinueAsGuest(cx) }, adwButtonFlat, doGuestLogin),
+																adwCompactButton(cx, func() string { return locales.LoginContinueAsGuest(cx) }, adwButtonFlat, doGuestLogin),
 																"login-continue-guest",
 															),
 														},
@@ -908,7 +908,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 									},
 								},
 
-								a.inlineError(errMsg),
+								inlineError(cx, errMsg),
 							},
 						},
 					},

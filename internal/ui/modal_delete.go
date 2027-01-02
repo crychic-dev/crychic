@@ -88,7 +88,7 @@ func (a *App) openDeleteMessage(initial *state.Message) {
 					},
 				},
 				kit.BoxedList(cx,
-					a.adwEntryRowFunc(cx, func() string { return locales.ModReasonLabel(cx) }, func() string { return locales.ModalDeleteReasonPlaceholder(cx) }, reason, false, ctl.Submit),
+					adwEntryRowFunc(cx, func() string { return locales.ModReasonLabel(cx) }, func() string { return locales.ModalDeleteReasonPlaceholder(cx) }, reason, false, ctl.Submit),
 				),
 			},
 			ConfirmLabel: func() string { return locales.MsgDelete(cx) },

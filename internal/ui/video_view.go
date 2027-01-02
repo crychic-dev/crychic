@@ -408,14 +408,14 @@ func (a *App) videoStage(cx *core.Scope, viewer *lightboxSession, stageBox func(
 							return core.View{
 								Style: core.Style{AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 12), Padding: core.All(kit.Pt(cx, 24))},
 								Children: []core.Node{
-									a.adwStatusPageFunc(cx, lucide.VideoOff, func() string { return locales.ModalVideoFailed(cx) }, func() string {
+									adwStatusPageFunc(cx, lucide.VideoOff, func() string { return locales.ModalVideoFailed(cx) }, func() string {
 										return format.MatrixError(locales.For(cx), downloadErr())
 									}),
 									core.View{
 										Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8)},
 										Children: []core.Node{
-											a.adwCompactButton(cx, func() string { return locales.CommonRetry(cx) }, adwButtonRegular, refreshVideo),
-											a.adwCompactButton(cx, func() string { return locales.AttachOpenInAppLower(cx) }, adwButtonRegular, openExternally),
+											adwCompactButton(cx, func() string { return locales.CommonRetry(cx) }, adwButtonRegular, refreshVideo),
+											adwCompactButton(cx, func() string { return locales.AttachOpenInAppLower(cx) }, adwButtonRegular, openExternally),
 										},
 									},
 								},
@@ -1235,9 +1235,9 @@ func (hud *videoHUD) trackOptions() core.Node {
 		}
 		var items core.Group
 		addGroup := func(list []player.Track, heading, off func() string, selected func() int, choose func(int) error) {
-			items = append(items, hud.app.adwContextMenuSeparator(), hud.app.adwContextMenuHeading(heading))
+			items = append(items, adwContextMenuSeparator(cx), adwContextMenuHeading(cx, heading))
 			addItem := func(trackID int, label func() string) {
-				items = append(items, hud.app.adwContextMenuRadioItemFunc(nil, label, func() bool {
+				items = append(items, adwContextMenuRadioItemFunc(cx, nil, label, func() bool {
 					if trackID < 0 {
 						return selected() < 0
 					}
@@ -1268,10 +1268,10 @@ func (hud *videoHUD) trackOptions() core.Node {
 }
 
 func (hud *videoHUD) optionsMenu() core.Node {
-	a, cx := hud.app, hud.cx
-	items := []core.Node{a.adwContextMenuHeading(func() string { return locales.MediaPlaybackSpeed(cx) })}
+	cx := hud.cx
+	items := []core.Node{adwContextMenuHeading(cx, func() string { return locales.MediaPlaybackSpeed(cx) })}
 	for _, rate := range videoPlaybackRates {
-		items = append(items, a.adwContextMenuRadioItemFunc(
+		items = append(items, adwContextMenuRadioItemFunc(cx,
 			nil,
 			func() string { return formatPlaybackRate(rate) },
 			func() bool { return math.Abs(hud.settings().rate-rate) < 0.01 },
@@ -1282,8 +1282,8 @@ func (hud *videoHUD) optionsMenu() core.Node {
 		))
 	}
 	items = append(items,
-		a.adwContextMenuSeparator(),
-		a.adwContextMenuCheckItemFunc(
+		adwContextMenuSeparator(cx),
+		adwContextMenuCheckItemFunc(cx,
 			func() string { return locales.ModalVideoLoop(cx) },
 			func() bool { return hud.settings().loop },
 			func() {
@@ -1295,7 +1295,7 @@ func (hud *videoHUD) optionsMenu() core.Node {
 	)
 	label := func() string { return locales.ModalVideoOptions(cx) }
 	showRate := func() bool { return math.Abs(hud.settings().rate-1) >= 0.01 }
-	menu := a.adwDropdownMenu(core.Style{}, core.AlignEnd, label, "video-options-toggle", core.View{
+	menu := adwDropdownMenu(cx, core.Style{}, core.AlignEnd, label, "video-options-toggle", core.View{
 		StyleFunc: func() core.Style {
 			st := videoHUDButtonStyle(hud.cx, false, hud.menuOpen.Get())
 			if showRate() {

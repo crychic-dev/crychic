@@ -187,6 +187,9 @@ func (a *App) mountChatPane(cx *core.Scope, w *WindowController, paneID string, 
 	b.initTranslation(cx, b.effectiveTranslationPrefs())
 	b.initTranscription(cx, a.transcriptionPrefs.GetUntracked())
 	b.initChatPane(cx, sess.ID, state.SpaceIDHome, room)
+	env := kit.EnvFor(cx)
+	env.ContextMenuOpened = b.selection.cancelHold
+	kit.ProvideEnv(cx, env)
 	if w == a.WindowController {
 		b.activePane, b.addingAccount, b.loggingOut = a.activePane, a.addingAccount, a.loggingOut
 	}

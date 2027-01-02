@@ -87,7 +87,7 @@ func (a *App) accountModerationGroup(cx *core.Scope, userID id.UserID) core.Node
 		When: func() bool { return status.Get().allowed },
 		Then: func(cx *core.Scope) core.Node {
 			return kit.PreferencesGroup(cx, func() string { return locales.DetailsServerAdmin(cx) }, nil,
-				withTestID(a.adwSwitchRowFunc(cx,
+				withTestID(adwSwitchRowFunc(cx,
 					func() string { return locales.DetailsLockAccount(cx) },
 					func() string { return locales.DetailsLockAccountDesc(cx) },
 					func() bool { return status.Get().Locked }, busy.Get,
@@ -101,7 +101,7 @@ func (a *App) accountModerationGroup(cx *core.Scope, userID id.UserID) core.Node
 								return locales.DetailsAccountUnlocked(cx)
 							})
 					}), "user-details-lock-account"),
-				withTestID(a.adwSwitchRowFunc(cx,
+				withTestID(adwSwitchRowFunc(cx,
 					func() string { return locales.DetailsSuspendAccount(cx) },
 					func() string { return locales.DetailsSuspendAccountDesc(cx) },
 					func() bool { return status.Get().Suspended }, busy.Get,

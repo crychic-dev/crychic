@@ -188,8 +188,8 @@ func (a *App) openLocalEncryptionDialog(initial localEncryptionAction) {
 				}}
 			}, Else: func(cx *core.Scope) core.Node {
 				return core.Show{When: inCall, Then: func(cx *core.Scope) core.Node {
-					return a.inlineError(core.NewSignal(cx, locales.SettingsSecurityLocalEncryptionInCall(cx)))
-				}, Else: func(*core.Scope) core.Node { return a.inlineError(ctl.ErrText) }}
+					return inlineError(cx, core.NewSignal(cx, locales.SettingsSecurityLocalEncryptionInCall(cx)))
+				}, Else: func(*core.Scope) core.Node { return inlineError(cx, ctl.ErrText) }}
 			}},
 		}}
 		return actionPopupSpec{
@@ -215,8 +215,8 @@ func (a *App) openLocalEncryptionDialog(initial localEncryptionAction) {
 				status,
 			},
 			Footer: []core.Node{
-				a.adwCompactButtonDisabled(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, ctl.Busy.Get, ctl.Dismiss),
-				a.adwCompactButtonToggle(cx, func() string {
+				adwCompactButtonDisabled(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, ctl.Busy.Get, ctl.Dismiss),
+				adwCompactButtonToggle(cx, func() string {
 					if enabling() {
 						return locales.SettingsSecurityLocalEncryptionEnableAction(cx)
 					}
@@ -295,8 +295,8 @@ func (a *App) openPassphraseVaultDialog(initial passphraseVaultActionKind) {
 				}}
 			}, Else: func(cx *core.Scope) core.Node {
 				return core.Show{When: inCallBlocked, Then: func(cx *core.Scope) core.Node {
-					return a.inlineError(core.NewSignal(cx, locales.SettingsSecurityPassphraseInCall(cx)))
-				}, Else: func(*core.Scope) core.Node { return a.inlineError(ctl.ErrText) }}
+					return inlineError(cx, core.NewSignal(cx, locales.SettingsSecurityPassphraseInCall(cx)))
+				}, Else: func(*core.Scope) core.Node { return inlineError(cx, ctl.ErrText) }}
 			}},
 		}}
 
@@ -331,18 +331,18 @@ func (a *App) openPassphraseVaultDialog(initial passphraseVaultActionKind) {
 					switch ctl.Target() {
 					case passphraseActionEnable:
 						fields = []core.Node{
-							withTestID(a.adwEntryRowFunc(cx, func() string { return locales.SettingsSecurityPassphraseField(cx) }, nil, pass, true, ctl.Submit), "passphrase-new"),
-							withTestID(a.adwEntryRowFunc(cx, func() string { return locales.SettingsSecurityPassphraseConfirm(cx) }, nil, confirm, true, ctl.Submit), "passphrase-confirm"),
+							withTestID(adwEntryRowFunc(cx, func() string { return locales.SettingsSecurityPassphraseField(cx) }, nil, pass, true, ctl.Submit), "passphrase-new"),
+							withTestID(adwEntryRowFunc(cx, func() string { return locales.SettingsSecurityPassphraseConfirm(cx) }, nil, confirm, true, ctl.Submit), "passphrase-confirm"),
 						}
 					case passphraseActionChange:
 						fields = []core.Node{
-							withTestID(a.adwEntryRowFunc(cx, func() string { return locales.SettingsSecurityPassphraseCurrent(cx) }, nil, current, true, ctl.Submit), "passphrase-current"),
-							withTestID(a.adwEntryRowFunc(cx, func() string { return locales.SettingsSecurityPassphraseNew(cx) }, nil, pass, true, ctl.Submit), "passphrase-new"),
-							withTestID(a.adwEntryRowFunc(cx, func() string { return locales.SettingsSecurityPassphraseConfirm(cx) }, nil, confirm, true, ctl.Submit), "passphrase-confirm"),
+							withTestID(adwEntryRowFunc(cx, func() string { return locales.SettingsSecurityPassphraseCurrent(cx) }, nil, current, true, ctl.Submit), "passphrase-current"),
+							withTestID(adwEntryRowFunc(cx, func() string { return locales.SettingsSecurityPassphraseNew(cx) }, nil, pass, true, ctl.Submit), "passphrase-new"),
+							withTestID(adwEntryRowFunc(cx, func() string { return locales.SettingsSecurityPassphraseConfirm(cx) }, nil, confirm, true, ctl.Submit), "passphrase-confirm"),
 						}
 					case passphraseActionDisable:
 						fields = []core.Node{
-							withTestID(a.adwEntryRowFunc(cx, func() string { return locales.SettingsSecurityPassphraseCurrent(cx) }, nil, current, true, ctl.Submit), "passphrase-current"),
+							withTestID(adwEntryRowFunc(cx, func() string { return locales.SettingsSecurityPassphraseCurrent(cx) }, nil, current, true, ctl.Submit), "passphrase-current"),
 						}
 					default:
 						return core.Group{}
@@ -352,8 +352,8 @@ func (a *App) openPassphraseVaultDialog(initial passphraseVaultActionKind) {
 				status,
 			},
 			Footer: []core.Node{
-				a.adwCompactButtonDisabled(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, ctl.Busy.Get, ctl.Dismiss),
-				withTestID(a.adwCompactButtonToggle(cx, func() string {
+				adwCompactButtonDisabled(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, ctl.Busy.Get, ctl.Dismiss),
+				withTestID(adwCompactButtonToggle(cx, func() string {
 					switch ctl.Target() {
 					case passphraseActionDisable:
 						return locales.SettingsSecurityPassphraseDisableAction(cx)
@@ -597,21 +597,21 @@ func (a *App) openRoomKeysDialog(initial roomKeysAction) {
 							Style: core.Style{FontSize: kit.Pt(cx, 13.5), LineHeight: kit.Pt(cx, 20), Color: theme.ColorTextSecondary},
 						},
 						kit.BoxedList(cx,
-							a.adwEntryRowFunc(cx, func() string { return locales.RoomKeysPassphrase(cx) }, nil, pass, true, submit),
+							adwEntryRowFunc(cx, func() string { return locales.RoomKeysPassphrase(cx) }, nil, pass, true, submit),
 							core.Show{
 								When: func() bool { return !isImport() },
 								Then: func(cx *core.Scope) core.Node {
-									return a.adwEntryRowFunc(cx, func() string { return locales.RoomKeysConfirmPassphrase(cx) }, nil, confirm, true, submit)
+									return adwEntryRowFunc(cx, func() string { return locales.RoomKeysConfirmPassphrase(cx) }, nil, confirm, true, submit)
 								},
 							},
 						),
-						a.inlineError(errMsg),
+						inlineError(cx, errMsg),
 					},
 				},
 			},
 			Footer: []core.Node{
-				a.adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, closeDialog),
-				a.adwCompactButtonBusy(cx, func() string {
+				adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonRegular, closeDialog),
+				adwCompactButtonBusy(cx, func() string {
 					if isImport() {
 						return locales.RoomKeysImport(cx)
 					}

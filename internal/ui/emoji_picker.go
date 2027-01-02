@@ -254,7 +254,7 @@ func (p *emojiPickerState) filterBar(query *core.Signal[string], placeholder, la
 	return core.Show{
 		When: func() bool { return !p.opts.OnDemandSearch || p.searchOpen.Get() },
 		Then: func(searchCx *core.Scope) core.Node {
-			return p.a.adwSearchField(
+			return adwSearchField(
 				searchCx,
 				query,
 				label,

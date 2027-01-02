@@ -338,7 +338,7 @@ func (s *settingsState) translationProviderConfig(cx *core.Scope, initial config
 	switch kind {
 	case providers.GoogleCloudID:
 		rows = []core.Node{
-			a.adwInlineToggleRow(cx, func() string { return locales.TranslationAPIVersion(cx) }, []adwToggleOption{
+			adwInlineToggleRow(cx, func() string { return locales.TranslationAPIVersion(cx) }, []adwToggleOption{
 				{
 					LabelFunc: func() string { return "v2" },
 					Active:    func() bool { return apiVersion.Get() != "v3" },
@@ -352,7 +352,7 @@ func (s *settingsState) translationProviderConfig(cx *core.Scope, initial config
 			}),
 			core.View{
 				Children: []core.Node{
-					a.adwEntryRowWithSuffixFunc(cx, func() string {
+					adwEntryRowWithSuffixFunc(cx, func() string {
 						if apiVersion.Get() == "v3" {
 							return locales.TranslationBearerToken(cx)
 						}
@@ -363,9 +363,9 @@ func (s *settingsState) translationProviderConfig(cx *core.Scope, initial config
 						Then: func(v3Cx *core.Scope) core.Node {
 							return core.Group{
 								core.View{Style: core.Style{Height: core.Pt(1), Background: theme.ColorHairline}},
-								a.adwEntryRowFunc(v3Cx, func() string { return locales.TranslationProjectID(v3Cx) }, nil, projectID, false, save),
+								adwEntryRowFunc(v3Cx, func() string { return locales.TranslationProjectID(v3Cx) }, nil, projectID, false, save),
 								core.View{Style: core.Style{Height: core.Pt(1), Background: theme.ColorHairline}},
-								a.adwEntryRowFunc(v3Cx, func() string { return locales.TranslationRegion(v3Cx) }, func() string { return "global" }, region, false, save),
+								adwEntryRowFunc(v3Cx, func() string { return locales.TranslationRegion(v3Cx) }, func() string { return "global" }, region, false, save),
 							}
 						},
 					},
@@ -374,20 +374,20 @@ func (s *settingsState) translationProviderConfig(cx *core.Scope, initial config
 		}
 	case providers.AzureTranslatorID:
 		rows = []core.Node{
-			a.adwEntryRowWithSuffixFunc(cx, func() string { return locales.TranslationCredential(cx) }, keyPlaceholder(false), key, true, save, nil),
-			a.adwEntryRowFunc(cx, func() string { return locales.TranslationRegion(cx) }, func() string { return locales.TranslationOptionalPlaceholder(cx) }, region, false, save),
-			a.adwEntryRowFunc(cx, func() string { return locales.TranslationResourceID(cx) }, func() string { return locales.TranslationOptionalPlaceholder(cx) }, resourceID, false, save),
+			adwEntryRowWithSuffixFunc(cx, func() string { return locales.TranslationCredential(cx) }, keyPlaceholder(false), key, true, save, nil),
+			adwEntryRowFunc(cx, func() string { return locales.TranslationRegion(cx) }, func() string { return locales.TranslationOptionalPlaceholder(cx) }, region, false, save),
+			adwEntryRowFunc(cx, func() string { return locales.TranslationResourceID(cx) }, func() string { return locales.TranslationOptionalPlaceholder(cx) }, resourceID, false, save),
 		}
 	case providers.DeepLID:
 		rows = []core.Node{
-			a.adwEntryRowWithSuffixFunc(cx, func() string { return locales.TranslationCredential(cx) }, keyPlaceholder(false), key, true, save, nil),
-			a.adwEntryRowFunc(cx, func() string { return locales.TranslationServiceAddress(cx) }, func() string { return "https://api.deepl.com" }, endpoint, false, save),
+			adwEntryRowWithSuffixFunc(cx, func() string { return locales.TranslationCredential(cx) }, keyPlaceholder(false), key, true, save, nil),
+			adwEntryRowFunc(cx, func() string { return locales.TranslationServiceAddress(cx) }, func() string { return "https://api.deepl.com" }, endpoint, false, save),
 		}
 	case providers.DeepLXID:
 		rows = []core.Node{
-			a.adwEntryRowFunc(cx, func() string { return locales.TranslationServiceAddress(cx) }, func() string { return "http://localhost:1188" }, endpoint, false, save),
-			a.adwEntryRowWithSuffixFunc(cx, func() string { return locales.TranslationCredential(cx) }, keyPlaceholder(true), key, true, save, nil),
-			a.adwEntryRowWithSuffixFunc(cx, func() string { return locales.TranslationQueryToken(cx) }, func() string {
+			adwEntryRowFunc(cx, func() string { return locales.TranslationServiceAddress(cx) }, func() string { return "http://localhost:1188" }, endpoint, false, save),
+			adwEntryRowWithSuffixFunc(cx, func() string { return locales.TranslationCredential(cx) }, keyPlaceholder(true), key, true, save, nil),
+			adwEntryRowWithSuffixFunc(cx, func() string { return locales.TranslationQueryToken(cx) }, func() string {
 				if saved.Get().QueryTokenID != "" {
 					return locales.TranslationKeySavedPlaceholder(cx)
 				}
@@ -422,7 +422,7 @@ func (s *settingsState) translationProviderConfig(cx *core.Scope, initial config
 							},
 						},
 					}
-					return a.adwDropdownMenu(
+					return adwDropdownMenu(cx,
 						core.Style{},
 						core.AlignEnd,
 						func() string { return locales.TranslationSelectModel(dropCx) },
@@ -436,7 +436,7 @@ func (s *settingsState) translationProviderConfig(cx *core.Scope, initial config
 									core.View{
 										TestID: "translation-model-search-" + initial.ID,
 										Children: []core.Node{
-											a.adwSearchField(menuCx, query,
+											adwSearchField(menuCx, query,
 												func() string { return locales.TranslationSearchModels(menuCx) },
 												func() string { return locales.TranslationSearchModels(menuCx) },
 												true, nil, query.Set, core.Edges{}),
@@ -453,7 +453,7 @@ func (s *settingsState) translationProviderConfig(cx *core.Scope, initial config
 														continue
 													}
 													modelID := id
-													items = append(items, a.adwContextMenuRadioItemFunc(
+													items = append(items, adwContextMenuRadioItemFunc(cx,
 														nil,
 														func() string { return modelID },
 														func() bool { return model.Get() == modelID },
@@ -505,10 +505,10 @@ func (s *settingsState) translationProviderConfig(cx *core.Scope, initial config
 			},
 		}
 		rows = []core.Node{
-			a.adwEntryRowFunc(cx, func() string { return locales.TranslationServiceAddress(cx) }, nil, endpoint, false, save),
-			a.adwEntryRowWithSuffixFunc(cx, func() string { return locales.TranslationCredential(cx) }, keyPlaceholder(kind != providers.OpenAICompatibleID), key, true, save, nil),
-			a.adwEntryRowWithSuffixFunc(cx, func() string { return locales.TranslationModelChoice(cx) }, nil, model, false, save, modelSuffix),
-			a.adwSwitchRowFunc(cx, func() string { return locales.TranslationStream(cx) }, nil, stream.Get, nil, stream.Set),
+			adwEntryRowFunc(cx, func() string { return locales.TranslationServiceAddress(cx) }, nil, endpoint, false, save),
+			adwEntryRowWithSuffixFunc(cx, func() string { return locales.TranslationCredential(cx) }, keyPlaceholder(kind != providers.OpenAICompatibleID), key, true, save, nil),
+			adwEntryRowWithSuffixFunc(cx, func() string { return locales.TranslationModelChoice(cx) }, nil, model, false, save, modelSuffix),
+			adwSwitchRowFunc(cx, func() string { return locales.TranslationStream(cx) }, nil, stream.Get, nil, stream.Set),
 		}
 	}
 
@@ -575,7 +575,7 @@ func (s *settingsState) translationProviderConfig(cx *core.Scope, initial config
 				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8), FlexShrink: core.NoShrink},
 				Children: []core.Node{
 					withTestID(
-						a.adwCompactButtonDisabled(cx, func() string { return locales.TranslationTestConnection(cx) }, adwButtonFlat, busy, func() {
+						adwCompactButtonDisabled(cx, func() string { return locales.TranslationTestConnection(cx) }, adwButtonFlat, busy, func() {
 							if !busy() {
 								probe(true)
 							}
@@ -583,7 +583,7 @@ func (s *settingsState) translationProviderConfig(cx *core.Scope, initial config
 						"translation-test-connection",
 					),
 					withTestID(
-						a.adwCompactButtonDisabled(cx, func() string { return locales.TranslationSave(cx) }, adwButtonSuggested, func() bool {
+						adwCompactButtonDisabled(cx, func() string { return locales.TranslationSave(cx) }, adwButtonSuggested, func() bool {
 							return busy() || !hasChanges()
 						}, save),
 						"translation-save-service",

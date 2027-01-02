@@ -62,9 +62,9 @@ func (a *App) deviceCodeStep(cx *core.Scope, code mxmodel.DeviceCode, onCancel f
 				},
 			},
 		},
-		a.adwPillButton(cx, func() string { return locales.LoginOpenOnThisDevice(cx) }, adwButtonRegular, func() {
+		adwPillButton(cx, func() string { return locales.LoginOpenOnThisDevice(cx) }, adwButtonRegular, func() {
 			cx.OpenURL(code.ApprovalURL, nil)
 		}),
-		a.adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonFlat, onCancel),
+		adwCompactButton(cx, func() string { return locales.CommonCancel(cx) }, adwButtonFlat, onCancel),
 	)
 }
