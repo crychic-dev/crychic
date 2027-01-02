@@ -51,7 +51,7 @@ func TestLiveKitVideo(t *testing.T) {
 			sender.testVP9 = vp9
 			sender.encrypted = encrypted
 			c := NewController(zerolog.Nop())
-			r := &call{ctx: t.Context(), ctl: c, session: &mxmodel.JoinedCall{}, encrypted: encrypted, members: map[string]mxmodel.CallMember{"a": {MemberID: "a", SFU: mxmodel.CallSFU{URL: url}}}, rings: map[string]*keyRing{"a": {}}}
+			r := &call{ctx: t.Context(), ctl: c, membership: unannounced{}, session: &mxmodel.JoinedCall{}, encrypted: encrypted, members: map[string]mxmodel.CallMember{"a": {MemberID: "a", SFU: mxmodel.CallSFU{URL: url}}}, rings: map[string]*keyRing{"a": {}}}
 			c.call = r
 			for _, ring := range []*keyRing{&sender.own, r.rings["a"]} {
 				ring.keys[0] = bytes.Repeat([]byte{5}, 16)
@@ -127,7 +127,7 @@ func TestLiveKitVideo(t *testing.T) {
 			}
 			if scenario == "late-vp8" {
 				lateCtl := NewController(zerolog.Nop())
-				late := &call{ctx: t.Context(), ctl: lateCtl, session: &mxmodel.JoinedCall{}, members: map[string]mxmodel.CallMember{"a": {MemberID: "a", SFU: mxmodel.CallSFU{URL: url}}}}
+				late := &call{ctx: t.Context(), ctl: lateCtl, membership: unannounced{}, session: &mxmodel.JoinedCall{}, members: map[string]mxmodel.CallMember{"a": {MemberID: "a", SFU: mxmodel.CallSFU{URL: url}}}}
 				lateCtl.call = late
 				for _, stream := range c.State().Streams {
 					defer lateCtl.WatchVideo(late.instanceID, stream.ID, "stage", VideoDemand{Visible: true}).Close()

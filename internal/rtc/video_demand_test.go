@@ -81,7 +81,7 @@ func TestVideoDemandHandoff(t *testing.T) {
 
 func TestVideoDemandPendingSFU(t *testing.T) {
 	c := NewController(zerolog.Nop())
-	k := &call{ctl: c, ctx: t.Context(), session: &mxmodel.JoinedCall{}}
+	k := &call{ctl: c, ctx: t.Context(), membership: unannounced{}, session: &mxmodel.JoinedCall{}}
 	c.call = k
 	conn := &sfuConn{url: "wss://sfu.example.org"}
 	v := &videoFeed{track: new(webrtc.TrackRemote), identity: "alice", conn: conn}

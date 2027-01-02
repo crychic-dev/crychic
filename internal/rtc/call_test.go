@@ -453,7 +453,7 @@ func TestLogoutEndsCall(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	svc := calls.New(nil, nil, state.NewStore(), nil, zerolog.Nop(), nil, nil)
-	k := &call{ctl: c, svc: svc, ctx: ctx, cancel: cancel, session: &mxmodel.JoinedCall{LoggedOut: make(chan struct{})}}
+	k := &call{ctl: c, svc: svc, ctx: ctx, cancel: cancel, membership: unannounced{}, session: &mxmodel.JoinedCall{LoggedOut: make(chan struct{})}}
 	c.call = k
 	c.st = state.ActiveCall{RoomID: "!r:x", Phase: state.CallConnected}
 	done := make(chan struct{})

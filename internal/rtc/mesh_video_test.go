@@ -46,7 +46,7 @@ func testMeshVideo(t *testing.T, vp9 bool) {
 	a, b := newMeshTestPeer(t, n, "a"), newMeshTestPeer(t, n, "b")
 	local := func(id string, m *mesh, log zerolog.Logger) *call {
 		c := NewController(log)
-		k := &call{ctx: t.Context(), mesh: m, ctl: c, session: &mxmodel.JoinedCall{MemberID: id, FullMesh: true}, members: map[string]mxmodel.CallMember{meshIdentity("a"): {MemberID: "a"}}}
+		k := &call{ctx: t.Context(), mesh: m, ctl: c, membership: unannounced{}, session: &mxmodel.JoinedCall{MemberID: id, FullMesh: true}, members: map[string]mxmodel.CallMember{meshIdentity("a"): {MemberID: "a"}}}
 		c.call = k
 		return k
 	}
