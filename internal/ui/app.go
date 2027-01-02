@@ -107,7 +107,7 @@ type App struct {
 	diagState
 	translationState
 	transcriptionState
-	mediaState
+	pictures mediaState
 
 	platformOverrides
 }

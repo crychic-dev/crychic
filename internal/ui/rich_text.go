@@ -449,11 +449,11 @@ func (e inlinePreviewThumb) Render(cx *core.Scope) core.Node {
 		}
 	} else {
 		ref, _ := previewThumbMediaRef(e.thumb)
-		picture := e.app.trackMedia(cx, func() mxmedia.Ref { return ref }, nil)
+		picture := e.app.mediaSource().trackMedia(cx, func() mxmedia.Ref { return ref }, nil)
 		content = picture.View(mediaViewSpec{
 			Fit:         fit,
 			Style:       kit.FillBox,
-			Failed:      e.app.mediaFailedIconFunc(iconSize),
+			Failed:      mediaFailedIconFunc(iconSize),
 			Placeholder: placeholder,
 		})
 	}
@@ -529,7 +529,7 @@ type inlinePreviewEmoji struct {
 }
 
 func (e inlinePreviewEmoji) Render(cx *core.Scope) core.Node {
-	picture := e.app.trackMedia(cx, func() mxmedia.Ref {
+	picture := e.app.mediaSource().trackMedia(cx, func() mxmedia.Ref {
 		return mxmedia.Ref{MXC: e.mxc, Use: mxmedia.Emoji, Size: kit.EmoteThumbEdge}
 	}, nil)
 	iconSize := func() core.Points { return e.edge * 0.75 }
@@ -553,7 +553,7 @@ func (e inlinePreviewEmoji) Render(cx *core.Scope) core.Node {
 			picture.View(mediaViewSpec{
 				Fit:         core.Contain,
 				Style:       kit.FillBox,
-				Failed:      e.app.mediaFailedIconFunc(iconSize),
+				Failed:      mediaFailedIconFunc(iconSize),
 				Placeholder: placeholder,
 			}),
 		},

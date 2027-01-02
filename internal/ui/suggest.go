@@ -465,14 +465,14 @@ func (a *App) composerSuggestLeading(itemFn func() composerSuggestItem) core.Nod
 		core.Show{
 			When: func() bool { return !itemFn().HasAvatar && itemFn().EmojiGlyph == "" && itemFn().EmoteMXC != "" },
 			Then: func(emCx *core.Scope) core.Node {
-				image := a.trackMedia(emCx, func() mxmedia.Ref {
+				image := a.mediaSource().trackMedia(emCx, func() mxmedia.Ref {
 					it := itemFn()
 					return mxmedia.Ref{MXC: it.EmoteMXC, MIME: it.EmoteMIME, Use: mxmedia.Emoji, Size: kit.EmoteThumbEdge}
 				}, nil)
 				return image.View(mediaViewSpec{
 					Fit:    core.Contain,
 					Style:  core.Style{Width: core.Pt(kit.Pt(emCx, 24)), Height: core.Pt(kit.Pt(emCx, 24)), FlexShrink: core.NoShrink},
-					Failed: a.mediaFailedIcon(kit.Pt(emCx, 14)),
+					Failed: mediaFailedIcon(kit.Pt(emCx, 14)),
 					Placeholder: func(*core.Scope) core.Node {
 						return core.Icon{
 							SVG:   lucide.Image(),

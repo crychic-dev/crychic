@@ -841,7 +841,7 @@ func (p *emojiPickerState) packTabBar(
 						},
 						core.Each(packs, pickerPackKey, func(cx *core.Scope, pack func() state.CustomEmojiPack, _ func() int) core.Node {
 							pk := pickerPackKey(pack())
-							icon := a.trackMedia(cx, func() mxmedia.Ref {
+							icon := a.mediaSource().trackMedia(cx, func() mxmedia.Ref {
 								return mxmedia.Ref{MXC: pickerPackIconURL(pack()), Use: mxmedia.Inline, Size: kit.EmoteThumbEdge}
 							}, nil)
 							return makeTab(
@@ -856,7 +856,7 @@ func (p *emojiPickerState) packTabBar(
 								icon.View(mediaViewSpec{
 									Fit:    core.Contain,
 									Style:  core.Style{Width: core.Pt(kit.Pt(cx, 24)), Height: core.Pt(kit.Pt(cx, 24))},
-									Failed: a.mediaFailedIcon(kit.Pt(cx, 16)),
+									Failed: mediaFailedIcon(kit.Pt(cx, 16)),
 									Placeholder: func(*core.Scope) core.Node {
 										return core.Icon{SVG: lucide.Image(), Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorTextMuted}}
 									},
@@ -893,7 +893,7 @@ func (p *emojiPickerState) packTabBar(
 
 func (p *emojiPickerState) customEmojiTile(tileCx *core.Scope, edge func() core.Points, itemAt func() (state.CustomEmojiPack, state.CustomEmoji, bool)) core.Node {
 	a := p.a
-	emoji := a.trackMedia(tileCx, func() mxmedia.Ref {
+	emoji := a.mediaSource().trackMedia(tileCx, func() mxmedia.Ref {
 		_, em, ok := itemAt()
 		if !ok {
 			return mxmedia.Ref{}
@@ -943,7 +943,7 @@ func (p *emojiPickerState) customEmojiTile(tileCx *core.Scope, edge func() core.
 			emoji.View(mediaViewSpec{
 				Fit:    core.Contain,
 				Style:  core.Style{Width: core.Pct(emojiPickerCustomImgPct), Height: core.Pct(emojiPickerCustomImgPct)},
-				Failed: a.mediaFailedIcon(kit.Pt(tileCx, 16)),
+				Failed: mediaFailedIcon(kit.Pt(tileCx, 16)),
 				Placeholder: func(*core.Scope) core.Node {
 					return core.Icon{SVG: lucide.Image(), Style: core.Style{FontSize: kit.Pt(tileCx, 16), Color: theme.ColorTextMuted}}
 				},
@@ -954,7 +954,7 @@ func (p *emojiPickerState) customEmojiTile(tileCx *core.Scope, edge func() core.
 
 func (p *emojiPickerState) stickerTile(tileCx *core.Scope, edge func() core.Points, itemAt func() (state.CustomEmojiPack, state.CustomEmoji, bool)) core.Node {
 	a := p.a
-	sticker := a.trackMedia(tileCx, func() mxmedia.Ref {
+	sticker := a.mediaSource().trackMedia(tileCx, func() mxmedia.Ref {
 		_, em, ok := itemAt()
 		if !ok {
 			return mxmedia.Ref{}

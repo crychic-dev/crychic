@@ -135,7 +135,7 @@ func (a *App) lightboxPicture(cx *core.Scope, viewer *lightbox.Session, progress
 			return m, err
 		}
 		if picture.SVG != nil {
-			m.vector = a.vectors.parse(picture)
+			m.vector = a.pictures.vectors.parse(picture)
 		} else {
 			m.original, m.animated = picture.RGBA, picture.Animated
 		}
@@ -178,7 +178,7 @@ func (a *App) displayedMedia(viewer *lightbox.Session, res *core.Resource[lightb
 			if m.original == nil && m.vector == nil {
 				m.preview = thumb.RGBA
 				if thumb.SVG != nil {
-					m.vector, _ = a.vectors.peek(thumb)
+					m.vector, _ = a.pictures.vectors.peek(thumb)
 				}
 			}
 		}
@@ -1286,7 +1286,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightbox.Session, onCl
 										core.Show{
 											When: func() bool { return currentVector() != nil },
 											Then: func(cx *core.Scope) core.Node {
-												return a.vectorView(currentVector, mediaViewSpec{
+												return vectorView(cx, currentVector, mediaViewSpec{
 													Fit:   core.Contain,
 													Style: kit.FillBox,
 													Backdrop: func() bool {
@@ -1321,7 +1321,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightbox.Session, onCl
 																}
 															},
 															Else: func(*core.Scope) core.Node {
-																return a.mediaProgressRing(origProgress.Get, kit.Pt(cx, 28), kit.Pt(cx, 2.5), func() core.Color { return a.roles().Accent })
+																return mediaProgressRing(origProgress.Get, kit.Pt(cx, 28), kit.Pt(cx, 2.5), func() core.Color { return a.roles().Accent })
 															},
 														}
 													},
@@ -1351,7 +1351,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightbox.Session, onCl
 														PointerEvents:  core.PointerEventsNone,
 													},
 													Children: []core.Node{
-														a.mediaProgressRing(origProgress.Get, kit.Pt(cx, 24), kit.Pt(cx, 2.5), func() core.Color { return a.roles().Accent }),
+														mediaProgressRing(origProgress.Get, kit.Pt(cx, 24), kit.Pt(cx, 2.5), func() core.Color { return a.roles().Accent }),
 													},
 												}
 											},

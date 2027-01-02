@@ -282,7 +282,7 @@ func (s *settingsState) pickPersonalImage() {
 }
 
 func (a *App) imagePackRowThumb(cx *core.Scope, pack mxmodel.ImagePackSubscription) core.Node {
-	preview := a.trackMedia(cx, func() mxmedia.Ref {
+	preview := a.mediaSource().trackMedia(cx, func() mxmedia.Ref {
 		return mxmedia.Ref{MXC: pack.AvatarMXC, Use: mxmedia.Inline, Size: stickerThumbMaxEdge}
 	}, nil)
 	return core.View{
@@ -305,7 +305,7 @@ func (a *App) imagePackRowThumb(cx *core.Scope, pack mxmodel.ImagePackSubscripti
 			preview.View(mediaViewSpec{
 				Fit:    core.Contain,
 				Style:  core.Style{Width: core.Pt(kit.Pt(cx, 36)), Height: core.Pt(kit.Pt(cx, 36))},
-				Failed: a.mediaFailedIcon(kit.Pt(cx, 18)),
+				Failed: mediaFailedIcon(kit.Pt(cx, 18)),
 				Placeholder: func(*core.Scope) core.Node {
 					return core.Icon{
 						SVG:   lucide.Sticker(),
@@ -853,7 +853,7 @@ func (a *App) imagePackGridTile(
 	remove func(state.CustomEmoji),
 	deleting func(string) bool,
 ) core.Node {
-	picture := a.trackMedia(cx, func() mxmedia.Ref {
+	picture := a.mediaSource().trackMedia(cx, func() mxmedia.Ref {
 		em, _, ok := itemAt()
 		if !ok {
 			return mxmedia.Ref{}
@@ -923,7 +923,7 @@ func (a *App) imagePackGridTile(
 							picture.View(mediaViewSpec{
 								Fit:    core.Contain,
 								Style:  core.Style{Width: core.Pct(100), Height: core.Pct(100)},
-								Failed: a.mediaFailedIcon(kit.Pt(cx, 22)),
+								Failed: mediaFailedIcon(kit.Pt(cx, 22)),
 								Placeholder: func(*core.Scope) core.Node {
 									return core.Icon{
 										SVG:   lucide.Sticker(),

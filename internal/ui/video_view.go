@@ -369,7 +369,7 @@ func (a *App) videoStage(cx *core.Scope, viewer *lightbox.Session, stageBox func
 		})
 	}
 
-	thumb := a.trackMedia(cx, func() mxmedia.Ref {
+	thumb := a.mediaSource().trackMedia(cx, func() mxmedia.Ref {
 		if t := request().target; t != nil {
 			return t.Thumb
 		}

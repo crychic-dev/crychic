@@ -1295,7 +1295,7 @@ func (a *App) detailsPackRow(cx *core.Scope, d *mxmodel.RoomDetails, pack func()
 	watched := core.NewSignal(cx, core.Untracked(cx, remoteWatched.Get))
 	cx.Effect(func() { watched.Set(remoteWatched.Get()) })
 	toggling := core.NewSignal(cx, false)
-	preview := a.trackMedia(cx, func() mxmedia.Ref {
+	preview := a.mediaSource().trackMedia(cx, func() mxmedia.Ref {
 		return mxmedia.Ref{MXC: pack().AvatarMXC, Use: mxmedia.Inline, Size: stickerThumbMaxEdge}
 	}, nil)
 	packPreview := core.View{
@@ -1324,7 +1324,7 @@ func (a *App) detailsPackRow(cx *core.Scope, d *mxmodel.RoomDetails, pack func()
 						Tint:      func() core.Color { return a.roles().TextSubtle },
 					}
 				},
-				Failed: a.mediaFailedIcon(kit.Pt(cx, 18)),
+				Failed: mediaFailedIcon(kit.Pt(cx, 18)),
 				Placeholder: func(*core.Scope) core.Node {
 					return core.Icon{
 						SVG:   lucide.Sticker(),

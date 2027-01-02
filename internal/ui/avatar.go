@@ -48,7 +48,7 @@ func (a *App) adwAvatarForService(
 ) core.Node {
 	// Room read markers and previews change independently of the avatar.
 	ref := core.NewMemo(cx, func() mxmedia.Ref { return avatarMediaRef(mxc()) })
-	avatar := a.trackMediaFor(cx, svc, ref.Get, nil)
+	avatar := a.mediaSource().trackMediaFor(cx, svc, ref.Get, nil)
 
 	return core.View{
 		Style: core.Style{

@@ -82,7 +82,7 @@ func (a *App) messageReactionPill(cx *core.Scope, msgAt func() *state.Message, i
 		reactionPillMaxWidth  = core.Points(180)
 	)
 	isCustom := func() bool { return isMXCReactionKey(item().Key) }
-	emoji := a.trackMedia(cx, func() mxmedia.Ref {
+	emoji := a.mediaSource().trackMedia(cx, func() mxmedia.Ref {
 		r := item()
 		if !isMXCReactionKey(r.Key) {
 			return mxmedia.Ref{}
@@ -170,7 +170,7 @@ func (a *App) messageReactionPill(cx *core.Scope, msgAt func() *state.Message, i
 										Tint:      func() core.Color { return a.roles().TextSubtle },
 									}
 								},
-								Failed: a.mediaFailedIcon(kit.Pt(cx, 13)),
+								Failed: mediaFailedIcon(kit.Pt(cx, 13)),
 								Placeholder: func(*core.Scope) core.Node {
 									return core.Icon{
 										SVG: lucide.Image(),

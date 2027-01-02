@@ -55,7 +55,7 @@ func (a *App) clearMediaMemoryCaches() {
 
 func (a *App) clearRebuildableCaches() {
 	a.clearMediaMemoryCaches()
-	a.mediaState.clear()
+	a.pictures.clear()
 }
 
 // flushPlatformImageCache evicts unkept entries from nsgo's platform image

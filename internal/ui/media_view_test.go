@@ -38,12 +38,12 @@ func TestPictureViewDrawsSVGAsPixels(t *testing.T) {
 	t.Parallel()
 	a := newUnmountedTestApp()
 	doc := &mxmedia.Image{SVG: []byte(testVectorSVG)}
-	if a.vectors.parse(doc) == nil {
+	if a.pictures.vectors.parse(doc) == nil {
 		t.Fatal("parse of a valid SVG failed")
 	}
 	bitmap := &mxmedia.Image{RGBA: image.NewRGBA(image.Rect(0, 0, 4, 4))}
 	broken := &mxmedia.Image{SVG: []byte("<svg><path d=")}
-	a.vectors.parse(broken)
+	a.pictures.vectors.parse(broken)
 
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		a.initPrefs(cx)
@@ -56,7 +56,7 @@ func TestPictureViewDrawsSVGAsPixels(t *testing.T) {
 			}
 			placeholder := func(*core.Scope) core.Node { return core.Text{Content: "missing " + label} }
 			return core.View{Label: label, Children: []core.Node{
-				a.pictureView(func() *mxmedia.Image { return mi }, spec, placeholder),
+				a.mediaSource().pictureView(func() *mxmedia.Image { return mi }, spec, placeholder),
 			}}
 		}
 		return core.View{Children: []core.Node{
@@ -113,7 +113,7 @@ func TestPictureViewKeepsItsImageAcrossPictures(t *testing.T) {
 		current = core.NewSignal(cx, first)
 		spec := mediaViewSpec{Style: core.Style{Width: core.Pt(40), Height: core.Pt(40)}}
 		placeholder := func(*core.Scope) core.Node { return core.Text{Content: "placeholder"} }
-		return core.View{Label: "cell", Children: []core.Node{a.pictureView(current.Get, spec, placeholder)}}
+		return core.View{Label: "cell", Children: []core.Node{a.mediaSource().pictureView(current.Get, spec, placeholder)}}
 	}, nsgotest.Size(200, 200))
 
 	imageView := func() *nsgotest.View {
@@ -362,7 +362,7 @@ func TestMediaHandleSwitchAccountDuringDownload(t *testing.T) {
 		a.initPrefs(cx)
 		a.initThemeSignals(cx)
 		serviceFor(a).MediaFn = active.Get
-		handle = a.trackMedia(cx, func() mxmedia.Ref { return ref }, nil)
+		handle = a.mediaSource().trackMedia(cx, func() mxmedia.Ref { return ref }, nil)
 		return handle.View(mediaViewSpec{
 			Style:   core.Style{Width: core.Pt(40), Height: core.Pt(40)},
 			Loading: func(*core.Scope) core.Node { return handle.LoadingRing(24, 2, nil) },
@@ -417,7 +417,7 @@ func TestMediaHandleAutoRetriesTransientFailure(t *testing.T) {
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		a.initPrefs(cx)
 		a.initThemeSignals(cx)
-		handle = a.trackMedia(cx, func() mxmedia.Ref { return ref }, nil)
+		handle = a.mediaSource().trackMedia(cx, func() mxmedia.Ref { return ref }, nil)
 		return handle.View(mediaViewSpec{
 			Style:  core.Style{Width: core.Pt(40), Height: core.Pt(40)},
 			Failed: func(*core.Scope) core.Node { return core.Text{Content: "failed"} },
@@ -470,7 +470,7 @@ func TestMediaHandleHealsWhenOriginalCachesLocally(t *testing.T) {
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
 	var handle *mediaHandle
 	a.postToRoot(func(cx *core.Scope) {
-		handle = a.trackMedia(cx, func() mxmedia.Ref { return inlineRef }, nil)
+		handle = a.mediaSource().trackMedia(cx, func() mxmedia.Ref { return inlineRef }, nil)
 	})
 	app.Settle()
 	waitUntilUI(t, app, 20*time.Millisecond, 3*time.Second, func() bool {

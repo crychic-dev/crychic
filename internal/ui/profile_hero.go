@@ -396,7 +396,7 @@ func (a *App) profileBannerImage(cx *core.Scope, banner func() id.ContentURIStri
 	if bottom {
 		pos.ObjectPosition = core.ObjectPosition{Y: core.PositionAxis{Offset: core.Pct(100)}}
 	}
-	img := a.trackMediaFor(cx, nil, func() mxmedia.Ref {
+	img := a.mediaSource().trackMediaFor(cx, nil, func() mxmedia.Ref {
 		return mxmedia.Ref{MXC: banner(), Use: mxmedia.Inline, Size: 1024}
 	}, nil)
 	// Keep the logo wall mounted underneath while an async banner fades in so

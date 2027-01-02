@@ -152,7 +152,7 @@ func (a *App) trackExternalMedia(cx *core.Scope, rawURL string) func() *mxmedia.
 			if rawURL == "" || mgr == nil {
 				return externalMediaKey{}, false
 			}
-			if mi := mgr.PeekExternal(rawURL); a.vectors.ready(mi) {
+			if mi := mgr.PeekExternal(rawURL); a.pictures.vectors.ready(mi) {
 				return externalMediaKey{}, false
 			}
 			return externalMediaKey{url: rawURL, tick: tick}, true
@@ -165,7 +165,7 @@ func (a *App) trackExternalMedia(cx *core.Scope, rawURL string) func() *mxmedia.
 			mi, err := mgr.FetchExternal(ctx, k.url)
 			if err == nil && mi != nil {
 				if mi.SVG != nil {
-					a.vectors.parse(mi)
+					a.pictures.vectors.parse(mi)
 				}
 				return mi, nil
 			}
@@ -186,11 +186,11 @@ func (a *App) trackExternalMedia(cx *core.Scope, rawURL string) func() *mxmedia.
 
 	return func() *mxmedia.Image {
 		if mgr := a.mediaManager(); mgr != nil {
-			if mi := mgr.PeekExternal(rawURL); a.vectors.ready(mi) {
+			if mi := mgr.PeekExternal(rawURL); a.pictures.vectors.ready(mi) {
 				return mi
 			}
 		}
-		if mi, ok := res.Get(); ok && mi != nil && a.vectors.ready(mi) {
+		if mi, ok := res.Get(); ok && mi != nil && a.pictures.vectors.ready(mi) {
 			return mi
 		}
 		return nil
@@ -244,7 +244,7 @@ func (a *App) aboutEntityPill(cx *core.Scope, ent aboutEntity) core.Node {
 			JustifyContent: core.JustifyCenter,
 		},
 		Children: []core.Node{
-			a.pictureView(current, mediaViewSpec{
+			a.mediaSource().pictureView(current, mediaViewSpec{
 				Fit:   core.Contain,
 				Style: core.Style{Width: core.Pt(kit.Pt(cx, kit.EntityPillAvatarSize)), Height: core.Pt(kit.Pt(cx, kit.EntityPillAvatarSize))},
 			}, placeholder),

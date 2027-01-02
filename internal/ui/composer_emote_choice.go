@@ -173,7 +173,7 @@ func (a *App) composerEmoteChoiceBar(cx *core.Scope, cs *composerState) core.Nod
 }
 
 func (a *App) emoteChoiceButton(cx *core.Scope, cs *composerState, itemAt func() emoteChoiceItem) core.Node {
-	image := a.trackMedia(cx, func() mxmedia.Ref {
+	image := a.mediaSource().trackMedia(cx, func() mxmedia.Ref {
 		c := itemAt().cand
 		if c.Unicode != "" {
 			return mxmedia.Ref{}
@@ -231,7 +231,7 @@ func (a *App) emoteChoiceButton(cx *core.Scope, cs *composerState, itemAt func()
 					return image.View(mediaViewSpec{
 						Fit:    core.Contain,
 						Style:  core.Style{Width: core.Pt(kit.Pt(cx, 24)), Height: core.Pt(kit.Pt(cx, 24)), FlexShrink: core.NoShrink},
-						Failed: a.mediaFailedIcon(kit.Pt(cx, 14)),
+						Failed: mediaFailedIcon(kit.Pt(cx, 14)),
 						Placeholder: func(*core.Scope) core.Node {
 							return core.Icon{
 								SVG:   lucide.Image(),

@@ -151,7 +151,7 @@ func uploadTransferSubtitle(cx *core.Scope, it downloadItem) string {
 // run it off the UI thread.
 func (a *App) localThumbnail(path string) *mxmedia.Image {
 	mi, err := mxmedia.DecodeLocalMedia(path, 88)
-	if err != nil || mi.SVG != nil && a.vectors.parse(mi) == nil {
+	if err != nil || mi.SVG != nil && a.pictures.vectors.parse(mi) == nil {
 		return nil
 	}
 	return mi
@@ -816,7 +816,7 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 							JustifyContent: core.JustifyCenter,
 						},
 						Children: []core.Node{
-							a.pictureView(func() *mxmedia.Image { return snap().Thumb }, mediaViewSpec{
+							a.mediaSource().pictureView(func() *mxmedia.Image { return snap().Thumb }, mediaViewSpec{
 								Fit: core.Cover,
 								Style: core.Style{
 									Position: core.Absolute,

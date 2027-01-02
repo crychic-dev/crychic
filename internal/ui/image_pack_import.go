@@ -409,7 +409,7 @@ func (a *App) imagePackPreviewListRow(cx *core.Scope, kind packPreviewRowKind, g
 }
 
 func (a *App) imagePackPreviewThumb(cx *core.Scope, label func() string, getPic func() mxmodel.ImagePackPreviewImage, onPress func()) core.Node {
-	handle := a.trackMedia(cx, func() mxmedia.Ref {
+	handle := a.mediaSource().trackMedia(cx, func() mxmedia.Ref {
 		return mxmedia.Ref{MXC: getPic().MXC, Use: mxmedia.Inline, Size: stickerThumbMaxEdge}
 	}, nil)
 	svgRes := core.NewResource(cx, func() (*mxmedia.Image, bool) {
@@ -419,7 +419,7 @@ func (a *App) imagePackPreviewThumb(cx *core.Scope, label func() string, getPic 
 		}
 		return &mxmedia.Image{SVG: pic.Data}, true
 	}, func(_ context.Context, m *mxmedia.Image, _ core.ResourceInfo) (*mxmedia.Image, error) {
-		a.vectors.parse(m)
+		a.pictures.vectors.parse(m)
 		return m, nil
 	})
 	placeholder := func(*core.Scope) core.Node {
@@ -462,7 +462,7 @@ func (a *App) imagePackPreviewThumb(cx *core.Scope, label func() string, getPic 
 							return len(pic.Data) > 0 && pic.MIME == "image/svg+xml"
 						},
 						Then: func(*core.Scope) core.Node {
-							return a.pictureView(func() *mxmedia.Image { m, _ := svgRes.Get(); return m }, mediaViewSpec{Fit: core.Contain, Style: core.Style{Width: core.Pt(kit.Pt(cx, 40)), Height: core.Pt(kit.Pt(cx, 40))}, Placeholder: placeholder}, nil)
+							return a.mediaSource().pictureView(func() *mxmedia.Image { m, _ := svgRes.Get(); return m }, mediaViewSpec{Fit: core.Contain, Style: core.Style{Width: core.Pt(kit.Pt(cx, 40)), Height: core.Pt(kit.Pt(cx, 40))}, Placeholder: placeholder}, nil)
 						},
 						Else: func(*core.Scope) core.Node {
 							return handle.View(mediaViewSpec{

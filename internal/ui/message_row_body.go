@@ -552,7 +552,7 @@ func (a *App) messageLocation(cx *core.Scope, row *messageRowContent, mediaWidth
 			return isLocationMessage(m) && m.Location.ThumbMXC != ""
 		},
 		Then: func(cx *core.Scope) core.Node {
-			picture := a.trackMedia(cx, func() mxmedia.Ref {
+			picture := a.mediaSource().trackMedia(cx, func() mxmedia.Ref {
 				m := msgAt()
 				if !isLocationMessage(m) || m.Location.ThumbMXC == "" || !a.mediaShown(m) {
 					return mxmedia.Ref{}

@@ -6,30 +6,28 @@ package ui
 import (
 	"container/list"
 	"context"
-	"os"
-	"strings"
 	"sync"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	nsui "github.com/nsgo-dev/nsgo/ui"
-	"maunium.net/go/mautrix/event"
-	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/backend"
 	"crychic/internal/locales"
-	"crychic/internal/matrix/mxerr"
 	"crychic/internal/matrix/mxmedia"
-	"crychic/internal/mediacodec"
-	"crychic/internal/state"
-	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
 )
 
-// inlineImageMaxEdge bounds timeline pictures. Attachment tiles and the
-// lightbox reuse these pixels while their own size loads.
-const inlineImageMaxEdge = mxmedia.InlineImageMaxEdge
+// mediaSource is where pictures come from and what their views share.
+type mediaSource struct {
+	State *mediaState
+	// Media is the cache of the account shown, nil without one. It subscribes
+	// the caller to account switches.
+	Media func() backend.Media
+	// RetryGen changes when failed fetches are worth another try.
+	RetryGen *core.Signal[uint64]
+}
 
 type mediaRequest struct {
 	mgr backend.Media
@@ -47,7 +45,7 @@ const maxMediaAutoRetries = 3
 // mediaHandle tracks one picture through the shared media cache: the cached
 // picture at once on the first frame, else a fetch.
 type mediaHandle struct {
-	a        *App
+	src      mediaSource
 	svc      func() backend.Service
 	ref      func() mxmedia.Ref
 	fallback func() mxmedia.Ref
@@ -59,13 +57,6 @@ type mediaHandle struct {
 
 type mediaProgress struct{ done, total int64 }
 
-func (a *App) mediaManager() backend.Media {
-	if a.matrix != nil {
-		return a.matrix.Media()
-	}
-	return nil
-}
-
 func (h *mediaHandle) mediaManager() backend.Media {
 	if h.svc != nil {
 		if s := h.svc(); s != nil {
@@ -73,8 +64,7 @@ func (h *mediaHandle) mediaManager() backend.Media {
 		}
 		return nil
 	}
-	_ = h.a.trackedAccountKey()
-	return h.a.mediaManager()
+	return h.src.Media()
 }
 
 func (h *mediaHandle) request() mediaRequest {
@@ -84,16 +74,16 @@ func (h *mediaHandle) request() mediaRequest {
 // trackMedia tracks the picture ref names. fallback, when set, names an
 // already-cached picture good enough to show instead, so ref is not fetched
 // while it is cached.
-func (a *App) trackMedia(cx *core.Scope, ref, fallback func() mxmedia.Ref) *mediaHandle {
-	return a.trackMediaFor(cx, nil, ref, fallback)
+func (src mediaSource) trackMedia(cx *core.Scope, ref, fallback func() mxmedia.Ref) *mediaHandle {
+	return src.trackMediaFor(cx, nil, ref, fallback)
 }
 
-func (a *App) trackMediaFor(cx *core.Scope, svc func() backend.Service, ref, fallback func() mxmedia.Ref) *mediaHandle {
-	h := &mediaHandle{a: a, svc: svc, ref: ref, fallback: fallback, progress: core.NewSignal(cx, mediaProgress{})}
+func (src mediaSource) trackMediaFor(cx *core.Scope, svc func() backend.Service, ref, fallback func() mxmedia.Ref) *mediaHandle {
+	h := &mediaHandle{src: src, svc: svc, ref: ref, fallback: fallback, progress: core.NewSignal(cx, mediaProgress{})}
 	request := core.NewMemo(cx, h.request)
 	key := func() (mediaRequest, bool) {
 		r := request.Get()
-		return r, r.ref.MXC != "" && r.mgr != nil && !a.vectors.ready(h.cached(r))
+		return r, r.ref.MXC != "" && r.mgr != nil && !src.State.vectors.ready(h.cached(r))
 	}
 	h.res = core.NewResource(
 		cx, key,
@@ -108,12 +98,12 @@ func (a *App) trackMediaFor(cx *core.Scope, svc func() backend.Service, ref, fal
 			progress(0, 0)
 			mi, err := r.mgr.FetchWithProgress(ctx, r.ref, progress)
 			if err == nil && mi != nil && mi.SVG != nil {
-				a.vectors.parse(mi)
+				src.State.vectors.parse(mi)
 			}
 			return fetchedMedia{request: r, media: mi}, err
 		},
 	)
-	h.retry = retryFailedResource(cx, h.res, key, a.mediaRetryGen, maxMediaAutoRetries, func(r mediaRequest) (time.Duration, bool) {
+	h.retry = retryFailedResource(cx, h.res, key, src.RetryGen, maxMediaAutoRetries, func(r mediaRequest) (time.Duration, bool) {
 		return r.mgr.RetryAfter(r.ref)
 	})
 	return h
@@ -135,7 +125,7 @@ func (h *mediaHandle) cached(r mediaRequest) *mxmedia.Image {
 // Current returns the picture to show, or nil while there is none.
 func (h *mediaHandle) Current() *mxmedia.Image {
 	r := h.request()
-	if mi := h.cached(r); h.a.vectors.ready(mi) {
+	if mi := h.cached(r); h.src.State.vectors.ready(mi) {
 		return mi
 	}
 	if got, ok := h.res.Get(); ok && got.media != nil && got.request == r {
@@ -148,26 +138,26 @@ func (h *mediaHandle) Current() *mxmedia.Image {
 func (h *mediaHandle) Loading() bool { return h.res.Loading() }
 
 // mediaFailedIcon marks a picture whose fetch failed.
-func (a *App) mediaFailedIcon(size core.Points) func(*core.Scope) core.Node {
-	return a.mediaFailedIconFunc(func() core.Points { return size })
+func mediaFailedIcon(size core.Points) func(*core.Scope) core.Node {
+	return mediaFailedIconFunc(func() core.Points { return size })
 }
 
-func (a *App) mediaFailedIconFunc(size func() core.Points) func(*core.Scope) core.Node {
+func mediaFailedIconFunc(size func() core.Points) func(*core.Scope) core.Node {
 	return func(cx *core.Scope) core.Node {
 		return core.Icon{
 			SVG:       lucide.ImageOff(),
 			LabelFunc: func() string { return locales.ModalImageFailed(cx) },
-			StyleFunc: func() core.Style { return core.Style{FontSize: size(), Color: a.roles().TextFaint} },
+			StyleFunc: func() core.Style { return core.Style{FontSize: size(), Color: kit.Roles(cx).TextFaint} },
 		}
 	}
 }
 
 // LoadingRing shows the fetch's progress, spinning until its size is known.
 func (h *mediaHandle) LoadingRing(size, lineWidth core.Points, tint func() core.Color) core.Node {
-	return h.a.mediaProgressRing(h.progress.Get, size, lineWidth, tint)
+	return mediaProgressRing(h.progress.Get, size, lineWidth, tint)
 }
 
-func (a *App) mediaProgressRing(progress func() mediaProgress, size, lineWidth core.Points, tint func() core.Color) core.Node {
+func mediaProgressRing(progress func() mediaProgress, size, lineWidth core.Points, tint func() core.Color) core.Node {
 	return nsui.ProgressRing{
 		Value: func() float32 {
 			p := progress()
@@ -223,7 +213,7 @@ func (h *mediaHandle) Retry() {
 // Shown reports whether View draws a picture, for a placeholder kept
 // mounted beside it to hide.
 func (h *mediaHandle) Shown() bool {
-	raster, vector := h.a.pictureParts(h.Current)
+	raster, vector := h.src.pictureParts(h.Current)
 	return raster() != nil || vector() != nil
 }
 
@@ -242,7 +232,7 @@ func (h *mediaHandle) View(spec mediaViewSpec) core.Node {
 			return core.Show{When: kit.DelayedIndicator(cx, h.Loading), Then: spec.Loading, Else: placeholder}
 		}
 	}
-	return h.a.pictureView(h.Current, spec, empty)
+	return h.src.pictureView(h.Current, spec, empty)
 }
 
 // pictureView draws the picture current returns, or empty while there is
@@ -252,8 +242,8 @@ func (h *mediaHandle) View(spec mediaViewSpec) core.Node {
 // The image stays mounted, hidden while there is no bitmap to show, so a
 // list cell reused for another picture updates it in place instead of
 // building it again.
-func (a *App) pictureView(current func() *mxmedia.Image, spec mediaViewSpec, empty func(*core.Scope) core.Node) core.Node {
-	raster, vector := a.pictureParts(current)
+func (src mediaSource) pictureView(current func() *mxmedia.Image, spec mediaViewSpec, empty func(*core.Scope) core.Node) core.Node {
+	raster, vector := src.pictureParts(current)
 	image := core.Func(func(cx *core.Scope) core.Node {
 		// Until the picture decodes, its box shows a faint fill in place,
 		// as GTK's pictures do while loading.
@@ -305,7 +295,7 @@ func (a *App) pictureView(current func() *mxmedia.Image, spec mediaViewSpec, emp
 					st.Display = core.DisplayNone
 				} else {
 					if showFill() && st.Background == 0 {
-						st.Background = a.roles().Hover
+						st.Background = kit.Roles(cx).Hover
 					}
 					if st.Animated == nil {
 						st.Animated = animStyle
@@ -321,7 +311,7 @@ func (a *App) pictureView(current func() *mxmedia.Image, spec mediaViewSpec, emp
 		image,
 		core.Show{
 			When: func() bool { return vector() != nil },
-			Then: func(cx *core.Scope) core.Node { return a.vectorPixelsView(cx, current, vector, spec) },
+			Then: func(cx *core.Scope) core.Node { return src.vectorPixelsView(cx, current, vector, spec) },
 		},
 	}
 	if empty != nil {
@@ -332,7 +322,7 @@ func (a *App) pictureView(current func() *mxmedia.Image, spec mediaViewSpec, emp
 
 // pictureParts splits the picture current returns into the bitmap an image
 // shows and the parsed SVG drawn to pixels; neither while an SVG is unparsed.
-func (a *App) pictureParts(current func() *mxmedia.Image) (raster func() *mxmedia.Image, vector func() *core.SVG) {
+func (src mediaSource) pictureParts(current func() *mxmedia.Image) (raster func() *mxmedia.Image, vector func() *core.SVG) {
 	raster = func() *mxmedia.Image {
 		if mi := current(); mi != nil && mi.SVG == nil {
 			return mi
@@ -344,7 +334,7 @@ func (a *App) pictureParts(current func() *mxmedia.Image) (raster func() *mxmedi
 		if mi == nil || mi.SVG == nil {
 			return nil
 		}
-		doc, _ := a.vectors.peek(mi)
+		doc, _ := src.State.vectors.peek(mi)
 		return doc
 	}
 	return raster, vector
@@ -359,13 +349,13 @@ var (
 
 // vectorView draws doc fitted to spec.Style's box: within it for Contain,
 // covering it for Cover.
-func (a *App) vectorView(doc func() *core.SVG, spec mediaViewSpec) core.Node {
+func vectorView(cx *core.Scope, doc func() *core.SVG, spec mediaViewSpec) core.Node {
 	backdrop := func() bool { return spec.Backdrop != nil && spec.Backdrop() }
 	ink := func() core.Color {
 		if backdrop() {
 			return vectorInk
 		}
-		return a.roles().Text
+		return kit.Roles(cx).Text
 	}
 	style := func() core.Style {
 		st := spec.Style
@@ -510,111 +500,4 @@ func parseVector(src []byte) (doc *core.SVG) {
 		return nil
 	}
 	return doc
-}
-
-// copyImageFromMessage copies a timeline image or sticker message to the
-// system clipboard, fetching the original bytes from cache or homeserver
-// without saving to the user's Downloads folder.
-func (a *App) copyImageFromMessage(cx *core.Scope, m *state.Message) {
-	if m == nil || m.MediaMXC == "" {
-		return
-	}
-	a.copyImageToClipboard(cx, "", m.MediaMXC, m.MediaFile, m.MediaMime, nil, nil)
-}
-
-// copyImageToClipboard puts either a local file or a Matrix MXC image onto
-// the system clipboard. PNG/JPEG bytes are copied directly; other raster
-// formats (e.g. WebP, GIF) are encoded to PNG for universal clipboard support.
-func (a *App) copyImageToClipboard(
-	cx *core.Scope,
-	localPath string,
-	mxc id.ContentURIString,
-	encFile *event.EncryptedFileInfo,
-	mimeHint string,
-	onStart func(),
-	acceptResult func() bool,
-) {
-	if localPath == "" && (mxc == "" || a.matrix == nil) {
-		return
-	}
-	if onStart != nil {
-		onStart()
-	}
-	svc := a.matrix
-	go func() {
-		var (
-			raw  []byte
-			mime string
-			err  error
-		)
-		if localPath != "" {
-			raw, err = os.ReadFile(localPath)
-			mime = mimeHint
-		} else {
-			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-			defer cancel()
-			if mgr := svc.Media(); mgr != nil {
-				raw, mime, err = mgr.FetchOriginalBytes(ctx, mxc, encFile)
-			} else {
-				err = mxerr.ErrClientUnavailable
-			}
-			if mime == "" {
-				mime = mimeHint
-			}
-		}
-
-		var (
-			imgBytes []byte
-			isSVG    bool
-		)
-		if err == nil {
-			imgBytes, isSVG, err = normalizeClipboardImageBytes(raw, mime)
-		}
-
-		cx.Post(func() {
-			if acceptResult != nil && !acceptResult() {
-				return
-			}
-			if err != nil {
-				a.showErrorToast(err, locales.AttachCopyImageFailed(cx, format.MatrixError(locales.For(cx), err)))
-				return
-			}
-			if isSVG {
-				cx.WriteClipboardItems([]core.ClipboardItem{{
-					Representations: []core.ClipboardRepresentation{
-						{Type: "image/svg+xml", Data: imgBytes},
-						{Type: "text/plain", Data: imgBytes},
-					},
-				}})
-			} else {
-				cx.SetClipboardImage(imgBytes)
-			}
-			a.showToast(locales.AttachCopiedImage(cx))
-		})
-	}()
-}
-
-func normalizeClipboardImageBytes(raw []byte, mime string) (data []byte, isSVG bool, err error) {
-	if len(raw) == 0 {
-		return nil, false, os.ErrInvalid
-	}
-	// PNG and JPEG are supported natively by all desktop clipboards.
-	switch mediacodec.SniffMIME(raw[:min(len(raw), mediacodec.SniffBytes)]) {
-	case "image/png", "image/jpeg":
-		return raw, false, nil
-	case mediacodec.SVGMIME:
-		return raw, true, nil
-	}
-	if strings.Contains(strings.ToLower(mime), "svg") {
-		return raw, true, nil
-	}
-	rgba, decErr := mediacodec.Decode(context.Background(), raw, 0)
-	if decErr != nil {
-		return nil, false, decErr
-	}
-	data, _, encErr := mediacodec.Encode(rgba, mediacodec.PurposeClipboard)
-	if encErr != nil {
-		return nil, false, encErr
-	}
-	return data, false, nil
 }

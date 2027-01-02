@@ -78,7 +78,7 @@ func (a *App) richEditorHost() richedit.Host {
 		PillAvatar:       a.adwPillAvatar,
 		UnknownRoomBadge: a.adwUnknownRoomPillBadge,
 		Picture: func(cx *core.Scope, ref func() mxmedia.Ref, fallback func(*core.Scope) core.Node) core.Node {
-			return a.trackMedia(cx, ref, nil).View(mediaViewSpec{Fit: core.Contain, Style: kit.FillBox, Failed: fallback, Placeholder: fallback})
+			return a.mediaSource().trackMedia(cx, ref, nil).View(mediaViewSpec{Fit: core.Contain, Style: kit.FillBox, Failed: fallback, Placeholder: fallback})
 		},
 		CodeStyle:    a.messageCodeStyle,
 		DiagramTheme: a.diagramTheme,

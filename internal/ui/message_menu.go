@@ -50,7 +50,7 @@ func (a *App) messageReactionMenuBar(
 			return ""
 		}
 		isCustom := func() bool { return isMXCReactionKey(keyAt()) }
-		customImg := a.trackMedia(cx, func() mxmedia.Ref {
+		customImg := a.mediaSource().trackMedia(cx, func() mxmedia.Ref {
 			k := keyAt()
 			if !isMXCReactionKey(k) {
 				return mxmedia.Ref{}
@@ -100,7 +100,7 @@ func (a *App) messageReactionMenuBar(
 								customImg.View(mediaViewSpec{
 									Fit:    core.Contain,
 									Style:  kit.FillBox,
-									Failed: a.mediaFailedIcon(kit.Pt(cx, 13)),
+									Failed: mediaFailedIcon(kit.Pt(cx, 13)),
 									Placeholder: func(*core.Scope) core.Node {
 										return core.Icon{
 											SVG:   lucide.Image(),

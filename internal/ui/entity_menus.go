@@ -426,7 +426,7 @@ func (a *App) adwPillAvatar(
 	roundedRect func() bool,
 ) core.Node {
 	ref := core.NewMemo(cx, func() mxmedia.Ref { return avatarMediaRef(mxc()) })
-	avatar := a.trackMediaFor(cx, nil, ref.Get, nil)
+	avatar := a.mediaSource().trackMediaFor(cx, nil, ref.Get, nil)
 	return core.View{
 		StyleFunc: func() core.Style {
 			h := kit.EntityPillHeight(cx, textScale)
@@ -1162,7 +1162,7 @@ func (a *App) inlineImageSpan(cx *core.Scope, c textview.Custom, msgAt func() *s
 	if !emoticon {
 		width, height = inlineHTMLImageBox(c.Attributes["width"], c.Attributes["height"])
 	}
-	picture := a.trackMedia(cx, func() mxmedia.Ref {
+	picture := a.mediaSource().trackMedia(cx, func() mxmedia.Ref {
 		if !shown() {
 			return mxmedia.Ref{}
 		}
@@ -1211,7 +1211,7 @@ func (a *App) inlineImageSpan(cx *core.Scope, c textview.Custom, msgAt func() *s
 				return picture.View(mediaViewSpec{
 					Fit:         core.Contain,
 					Style:       kit.FillBox,
-					Failed:      a.mediaFailedIconFunc(iconSize),
+					Failed:      mediaFailedIconFunc(iconSize),
 					Placeholder: func(*core.Scope) core.Node { return icon(lucide.Image()) },
 				})
 			},

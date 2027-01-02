@@ -271,7 +271,7 @@ func (a *App) linkPreviewSummary(previewAt func() *state.LinkPreview, showImage 
 		core.Show{
 			When: func() bool { return imageRef().MXC != "" },
 			Then: func(cx *core.Scope) core.Node {
-				picture := a.trackMedia(cx, imageRef, nil)
+				picture := a.mediaSource().trackMedia(cx, imageRef, nil)
 				return core.View{
 					StyleFunc: func() core.Style {
 						return core.Style{
@@ -289,7 +289,7 @@ func (a *App) linkPreviewSummary(previewAt func() *state.LinkPreview, showImage 
 						picture.View(mediaViewSpec{
 							Fit:    core.Cover,
 							Style:  kit.FillBox,
-							Failed: a.mediaFailedIcon(kit.Pt(cx, 18)),
+							Failed: mediaFailedIcon(kit.Pt(cx, 18)),
 							Placeholder: func(*core.Scope) core.Node {
 								return core.Icon{
 									SVG:   lucide.Link(),

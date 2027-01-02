@@ -405,7 +405,7 @@ func (a *App) attachmentPictureTile(cx *core.Scope, itemAt func() attachment, ti
 				return mxmedia.MessageMediaRef(msgAt(), size)
 			}
 			// Reuse cached timeline pixels instead of requesting the tile size again.
-			picture := a.trackMedia(cx, func() mxmedia.Ref { return ref(attachmentTileMaxEdge) }, func() mxmedia.Ref { return ref(inlineImageMaxEdge) })
+			picture := a.mediaSource().trackMedia(cx, func() mxmedia.Ref { return ref(attachmentTileMaxEdge) }, func() mxmedia.Ref { return ref(inlineImageMaxEdge) })
 			var tileRef core.Ref
 			openLightbox := func() {
 				if !a.pictureShown(itemAt()) {
@@ -461,9 +461,9 @@ func (a *App) attachmentPicture(cx *core.Scope, msgAt func() *state.Message, pic
 		fit, spinner, badge = core.Cover, kit.Pt(cx, 18), kit.Pt(cx, 32)
 	}
 	placeholder := a.mediaPlaceholder(msgAt)
-	failed := a.mediaFailedIcon(kit.Pt(cx, 16))
+	failed := mediaFailedIcon(kit.Pt(cx, 16))
 	if mapLabel != nil {
-		failed = a.mediaFailedIcon(kit.Pt(cx, 22))
+		failed = mediaFailedIcon(kit.Pt(cx, 22))
 		placeholder = func(*core.Scope) core.Node {
 			return core.Icon{SVG: lucide.MapPin(), Style: core.Style{FontSize: kit.Pt(cx, 22), Color: theme.ColorTextFaint}}
 		}
@@ -557,7 +557,7 @@ const inlineMediaRadius core.Points = 10
 
 func (a *App) timelinePicture(cx *core.Scope, msgAt func() *state.Message, mediaWidth func() core.Points) core.Node {
 	shown := func() bool { return a.pictureShown(attachment{parent: msgAt()}) }
-	picture := a.trackMedia(cx, func() mxmedia.Ref {
+	picture := a.mediaSource().trackMedia(cx, func() mxmedia.Ref {
 		m := msgAt()
 		if m == nil || !a.mediaShown(m) && !shown() {
 			return mxmedia.Ref{}
@@ -1019,11 +1019,11 @@ func (a *App) attachmentLinkRow(cx *core.Scope, itemAt func() linkAttachment) co
 					core.Show{
 						When: func() bool { return imageRef().MXC != "" },
 						Then: func(cx *core.Scope) core.Node {
-							picture := a.trackMedia(cx, imageRef, nil)
+							picture := a.mediaSource().trackMedia(cx, imageRef, nil)
 							return picture.View(mediaViewSpec{
 								Fit:         core.Cover,
 								Style:       kit.FillBox,
-								Failed:      a.mediaFailedIcon(kit.Pt(cx, 18)),
+								Failed:      mediaFailedIcon(kit.Pt(cx, 18)),
 								Placeholder: fallbackIcon,
 							})
 						},

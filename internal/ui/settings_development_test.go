@@ -407,17 +407,17 @@ func TestMemoryPressureClearsRebuildableCaches(t *testing.T) {
 	dir := t.TempDir()
 	a := NewApp(config.Dirs{Config: dir}, configtest.PrefsStore(t, dir, developerPrefs()), loggedInStoreForI18nTest())
 	svgDoc := &mxmedia.Image{SVG: []byte(testVectorSVG)}
-	if a.vectors.parse(svgDoc) == nil {
+	if a.pictures.vectors.parse(svgDoc) == nil {
 		t.Fatal("expected SVG doc to parse")
 	}
-	if !a.vectors.ready(svgDoc) {
+	if !a.pictures.vectors.ready(svgDoc) {
 		t.Fatal("expected parsed SVG doc in vector cache")
 	}
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 900))
 	app.SimulateMemoryPressure(core.MemoryPressureWarning)
 	app.Settle()
-	if a.vectors.ready(svgDoc) {
+	if a.pictures.vectors.ready(svgDoc) {
 		t.Fatal("vector cache was not cleared on memory pressure")
 	}
 }
