@@ -179,7 +179,7 @@ func (a *App) ignoredUsersGroup(cx *core.Scope) core.Node {
 				},
 			},
 		}
-		rows := []core.Node{a.lockable(cx, "privacy.ignored_messages", func() string { return locales.SettingsPrivacyIgnoredMessages(cx) }, activeToggleLabel(ignoredOptions), kit.TitledToggleRow(cx, func() string { return locales.SettingsPrivacyIgnoredMessages(cx) }, ignoredOptions))}
+		rows := []core.Node{a.lockable(cx, "privacy.ignored_messages", func() string { return locales.SettingsPrivacyIgnoredMessages(cx) }, kit.ActiveToggleLabel(ignoredOptions), kit.TitledToggleRow(cx, func() string { return locales.SettingsPrivacyIgnoredMessages(cx) }, ignoredOptions))}
 		if len(users) == 0 {
 			rows = append(rows, kit.ActionRow(cx, func() string { return locales.SettingsPrivacyNoIgnored(cx) }, nil, nil, nil))
 		}

@@ -23,7 +23,7 @@ func (a *App) mobilePlatform() bool {
 	return kit.IsMobilePlatform(a.chatRootScope())
 }
 
-// savedToastName names a saved file in a toast. Platforms whose save
+// format.SavedName names a saved file in a toast. Platforms whose save
 // dialog returns no local path, such as Android, use the suggested name.
 func savedToastName(path, fallback string) string {
 	usable := func(name string) bool {

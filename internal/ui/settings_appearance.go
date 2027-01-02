@@ -44,7 +44,7 @@ func (s *settingsState) interfacePage(cx *core.Scope) core.Node {
 		Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 20), Top: kit.Pt(cx, 4), Right: kit.Pt(cx, 20), Bottom: kit.Pt(cx, 20)}, Gap: kit.Pt(cx, 18)},
 		Children: []core.Node{
 			kit.PreferencesGroup(cx, func() string { return locales.AppearanceMode(cx) }, nil,
-				s.app.lockable(cx, "appearance.style", nil, activeToggleLabel(styleOptions),
+				s.app.lockable(cx, "appearance.style", nil, kit.ActiveToggleLabel(styleOptions),
 					core.View{
 						Style:    core.Style{Padding: kit.EdgesXY(kit.Pt(cx, 14), kit.Pt(cx, 12))},
 						Children: []core.Node{kit.ToggleGroup(cx, styleOptions...)},
@@ -153,7 +153,7 @@ func (s *settingsState) swipeSetting(
 		option(config.SwipeReact, locales.SettingsSwipeReact),
 		option(config.SwipeDisabled, locales.SettingsSwipeOff),
 	}
-	return s.app.lockable(cx, key, title, activeToggleLabel(opts), kit.WithTestID(kit.InlineToggleRow(cx, title, opts), testID))
+	return s.app.lockable(cx, key, title, kit.ActiveToggleLabel(opts), kit.WithTestID(kit.InlineToggleRow(cx, title, opts), testID))
 }
 
 func (s *settingsState) generalPage(cx *core.Scope) core.Node {
@@ -236,7 +236,7 @@ func (s *settingsState) generalPage(cx *core.Scope) core.Node {
 		}
 		return sendKeyTouchOptions
 	}
-	sendKeyValue := func() string { return activeToggleLabel(sendKeyOptions())() }
+	sendKeyValue := func() string { return kit.ActiveToggleLabel(sendKeyOptions())() }
 	publicSearchOptions := []kit.ToggleOption{
 		{
 			LabelFunc: func() string { return locales.SettingsPublicRoomSearchServer(cx) },
@@ -301,7 +301,7 @@ func (s *settingsState) generalPage(cx *core.Scope) core.Node {
 					s.app.swipeLeft.Get, func(p *config.Preferences, v config.MessageSwipeAction) { p.SwipeLeft = v }),
 				s.swipeSetting(cx, "chat.swipe_right", "settings-swipe-right", locales.SettingsSwipeRight,
 					s.app.swipeRight.Get, func(p *config.Preferences, v config.MessageSwipeAction) { p.SwipeRight = v }),
-				s.app.lockable(cx, "chat.public_room_search", func() string { return locales.SettingsPublicRoomSearch(cx) }, activeToggleLabel(publicSearchOptions),
+				s.app.lockable(cx, "chat.public_room_search", func() string { return locales.SettingsPublicRoomSearch(cx) }, kit.ActiveToggleLabel(publicSearchOptions),
 					kit.WithTestID(kit.InlineToggleRow(cx, func() string { return locales.SettingsPublicRoomSearch(cx) }, publicSearchOptions), "settings-public-room-search"),
 				),
 				s.app.lockableSwitch(cx, "chat.name_disambiguation", kit.WithTestID(

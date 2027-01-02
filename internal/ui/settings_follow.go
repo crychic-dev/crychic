@@ -322,18 +322,6 @@ func (a *App) lockableSwitch(cx *core.Scope, key string, row core.Node, title fu
 	return a.lockable(cx, key, title, func() string { return a.settingText(cx, key) }, row)
 }
 
-// activeToggleLabel is the label of the active option, for a locked row.
-func activeToggleLabel(opts []kit.ToggleOption) func() string {
-	return func() string {
-		for _, o := range opts {
-			if o.Active != nil && o.Active() && o.LabelFunc != nil {
-				return o.LabelFunc()
-			}
-		}
-		return ""
-	}
-}
-
 // adwSettingComboRow is kit.ComboRow for the setting key, locked while
 // settings.json sets it.
 func (a *App) adwSettingComboRow(cx *core.Scope, key string, title, value func() string, disabled func() bool, testID string, items ...core.Node) core.Node {

@@ -116,7 +116,7 @@ func (s *settingsState) privacyPage(pageCx *core.Scope) core.Node {
 				func() string { return locales.SettingsPrivacyDirectCallsDesc(pageCx) },
 				core.View{
 					Children: []core.Node{
-						s.app.lockable(pageCx, "direct_calls.policy", nil, activeToggleLabel(directCallOptions),
+						s.app.lockable(pageCx, "direct_calls.policy", nil, kit.ActiveToggleLabel(directCallOptions),
 							core.View{
 								Style:    core.Style{Padding: kit.EdgesXY(kit.Pt(pageCx, 14), kit.Pt(pageCx, 12))},
 								Children: []core.Node{kit.ToggleGroup(pageCx, directCallOptions...)},

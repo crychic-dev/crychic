@@ -622,7 +622,7 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 				),
 				core.View{
 					Children: []core.Node{
-						s.app.lockable(cx, "presence.mode", func() string { return locales.SettingsPresenceMode(cx) }, activeToggleLabel(presenceOptions), kit.TitledToggleRow(cx, func() string { return locales.SettingsPresenceMode(cx) }, presenceOptions)),
+						s.app.lockable(cx, "presence.mode", func() string { return locales.SettingsPresenceMode(cx) }, kit.ActiveToggleLabel(presenceOptions), kit.TitledToggleRow(cx, func() string { return locales.SettingsPresenceMode(cx) }, presenceOptions)),
 						core.Show{
 							When: func() bool { return s.app.presenceMode.Get() == config.PresenceAutomatic },
 							Then: func(cx *core.Scope) core.Node {

@@ -111,7 +111,7 @@ func (s *settingsState) voicePage(cx *core.Scope) core.Node {
 					return kit.PreferencesGroup(cx, func() string { return locales.SettingsVoiceInputMode(cx) }, nil,
 						core.View{
 							Children: []core.Node{
-								a.lockable(cx, "calls.push_to_talk", nil, activeToggleLabel(inputModes),
+								a.lockable(cx, "calls.push_to_talk", nil, kit.ActiveToggleLabel(inputModes),
 									core.View{
 										Style:    core.Style{Padding: kit.EdgesXY(kit.Pt(cx, 14), kit.Pt(cx, 12))},
 										Children: []core.Node{kit.ToggleGroup(cx, inputModes...)},

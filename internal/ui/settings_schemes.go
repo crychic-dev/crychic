@@ -105,7 +105,7 @@ func (s *settingsState) schemeSection(cx *core.Scope) core.Node {
 				Else: func(cx *core.Scope) core.Node { return schemeCards },
 			},
 			s.schemeExampleHint(cx),
-			kit.BoxedList(cx, a.lockable(cx, "appearance.contrast", func() string { return locales.AppearanceContrast(cx) }, activeToggleLabel(levels),
+			kit.BoxedList(cx, a.lockable(cx, "appearance.contrast", func() string { return locales.AppearanceContrast(cx) }, kit.ActiveToggleLabel(levels),
 				kit.WithTestID(kit.InlineToggleRow(cx, func() string { return locales.AppearanceContrast(cx) }, levels), "settings-contrast"))),
 		},
 	}, false)
