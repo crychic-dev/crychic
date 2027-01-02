@@ -367,7 +367,7 @@ func (a *App) callStageHeader(cx *core.Scope, roomID func() id.RoomID, tiles fun
 			core.View{
 				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8), FlexGrow: 1, MinWidth: core.Pt(0)},
 				Children: []core.Node{
-					a.callStatsButton(cx, core.PlaceBottom, core.AlignStart, "call-stage-stats"),
+					a.callStatsHost().Button(cx, core.PlaceBottom, core.AlignStart, "call-stage-stats"),
 					core.Text{
 						TestID:      "call-stage-status",
 						ContentFunc: func() string { return a.callStatusText(locales.For(cx)) },

@@ -18,6 +18,7 @@ import (
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/callstats"
 	"crychic/internal/ui/kit"
 )
 
@@ -136,25 +137,9 @@ func (a *App) callPeerMutedIcon(cx *core.Scope, user func() id.UserID, size core
 	}
 }
 
-// callReceiveHealthText says why a member's audio does not reach this device,
-// or "" when it does.
-func callReceiveHealthText(cx *core.Scope, h state.CallReceiveHealth) string {
-	switch h {
-	case state.CallReceiveNoTrack:
-		return locales.CallReceiveNoTrack(cx)
-	case state.CallReceiveNoPackets:
-		return locales.CallReceiveNoPackets(cx)
-	case state.CallReceiveNoKey:
-		return locales.CallReceiveNoKey(cx)
-	case state.CallReceiveDecryptFailing:
-		return locales.CallReceiveDecryptFailing(cx)
-	}
-	return ""
-}
-
 // callReceiveHealthIcon marks a member whose audio does not reach this device.
 func (a *App) callReceiveHealthIcon(cx *core.Scope, memberID func() string, size core.Points) core.Node {
-	text := func() string { return callReceiveHealthText(cx, a.activeCall.Get().ReceiveHealth[memberID()]) }
+	text := func() string { return callstats.HealthText(cx, a.activeCall.Get().ReceiveHealth[memberID()]) }
 	return core.Show{
 		When: func() bool { return a.activeCall.Get().ReceiveHealth[memberID()] != state.CallReceiveOK },
 		Then: func(*core.Scope) core.Node {

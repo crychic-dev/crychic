@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package callstats
 
 import (
 	"fmt"
@@ -18,6 +18,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/rtc"
 	"crychic/internal/state"
+	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
 )
@@ -111,27 +112,9 @@ func callAudioDevicesDetail(cx *core.Scope, audio rtc.CallAudioStats) string {
 	return in + " -> " + out
 }
 
-func (a *App) openCallStats() {
-	presentPopup(a, "call-stats", struct{}{}, func(cx *core.Scope, _ func() struct{}, _ func()) kit.PopupSpec {
-		return kit.PopupSpec{
-			TitleFunc: func() string { return locales.CallStatsDialogTitle(cx) },
-			Width:     a.uiPt(560),
-			Height:    a.uiPt(600),
-			Body: []core.Node{
-				core.Show{
-					When: func() bool { return a.hasModal("call-stats") },
-					Then: func(cx *core.Scope) core.Node {
-						return a.callStatsDialogBody(cx)
-					},
-				},
-			},
-		}
-	})
-}
-
-func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
-	stats := a.useLiveCallStats(cx)
-	p := a.roles
+func (host Host) DialogBody(cx *core.Scope) core.Node {
+	stats := host.useLiveCallStats(cx)
+	p := func() theme.Roles { return kit.Roles(cx) }
 
 	summaryHeader := core.View{
 		TestID: "call-stats-dialog",
@@ -148,12 +131,12 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 			}
 		},
 		Children: []core.Node{
-			a.callStatsStateIcon(cx, func() bool { return true }),
+			host.callStatsStateIcon(cx, func() bool { return true }),
 			core.View{
 				Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Gap: kit.Pt(cx, 2)},
 				Children: []core.Node{
 					core.Text{
-						ContentFunc: func() string { return callPhaseTitle(cx, a.activeCall.Get()) },
+						ContentFunc: func() string { return callPhaseTitle(cx, host.Call()) },
 						MaxLines:    1,
 						StyleFunc: func() core.Style {
 							return core.Style{FontSize: kit.Pt(cx, 14), FontWeight: core.FontWeightSemibold, Color: p().Text}
@@ -161,12 +144,12 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 					},
 					core.Text{
 						ContentFunc: func() string {
-							st := a.activeCall.Get()
+							st := host.Call()
 							var parts []string
 							if st.RoomName != "" {
 								parts = append(parts, st.RoomName)
 							}
-							if status := a.callStatusText(locales.For(cx)); status != "" {
+							if status := host.StatusText(cx); status != "" {
 								parts = append(parts, status)
 							}
 							return callStatsLines(format.CompactList(cx, parts), callHeaderSubtitle(cx, stats()))
@@ -184,7 +167,7 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 	networkGroup := kit.PreferencesGroup(cx,
 		func() string { return locales.CallStatsGroupNetwork(cx) },
 		nil,
-		a.callStatsMetric(cx,
+		host.callStatsMetric(cx,
 			func() string { return locales.ConnLatency(cx) },
 			func() string {
 				n := stats().Network
@@ -210,7 +193,7 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 		),
 		core.View{
 			Children: []core.Node{
-				a.callStatsMetric(cx,
+				host.callStatsMetric(cx,
 					func() string { return locales.CallStatsBitrate(cx) },
 					func() string {
 						n := stats().Network
@@ -247,7 +230,7 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 				},
 			},
 		},
-		a.callStatsMetric(cx,
+		host.callStatsMetric(cx,
 			func() string { return locales.CallStatsPacketLoss(cx) },
 			func() string {
 				n := stats().Network
@@ -289,14 +272,14 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 	connGroup := kit.PreferencesGroup(cx,
 		func() string { return locales.CallStatsGroupConnection(cx) },
 		nil,
-		a.callStatsInfoRow(cx, func() string { return locales.CallStatsTopology(cx) }, func() string {
+		host.callStatsInfoRow(cx, func() string { return locales.CallStatsTopology(cx) }, func() string {
 			c := stats().Connection
 			if t := callTopologyText(cx, c.Topology, c.RelayOnly); t != "" {
 				return t
 			}
 			return "-"
 		}),
-		a.callStatsInfoRow(cx, func() string { return locales.CallStatsEncryption(cx) }, func() string {
+		host.callStatsInfoRow(cx, func() string { return locales.CallStatsEncryption(cx) }, func() string {
 			c := stats().Connection
 			enc := callEncryptionText(cx, c.Encryption)
 			if enc == "" {
@@ -307,13 +290,13 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 			}
 			return enc
 		}),
-		a.callStatsInfoRow(cx, func() string { return locales.CallStatsTransport(cx) }, func() string {
+		host.callStatsInfoRow(cx, func() string { return locales.CallStatsTransport(cx) }, func() string {
 			if t := callTransportSummary(cx, stats().Connection); t != "" {
 				return t
 			}
 			return "-"
 		}),
-		a.callStatsInfoRow(cx, func() string { return locales.CallStatsProxy(cx) }, func() string {
+		host.callStatsInfoRow(cx, func() string { return locales.CallStatsProxy(cx) }, func() string {
 			if stats().Connection.ProxyActive {
 				return locales.CallStatsProxyActive(cx)
 			}
@@ -334,7 +317,7 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 						},
 						Selectable: core.SelectableOn,
 						StyleFunc: func() core.Style {
-							return core.Style{FontFamily: a.effectiveMonoFontFamily(), FontSize: kit.Pt(cx, 12), Color: p().TextMuted}
+							return core.Style{FontFamily: kit.MonoFontFamily(cx), FontSize: kit.Pt(cx, 12), Color: p().TextMuted}
 						},
 					},
 				}, nil)
@@ -416,19 +399,19 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 	audioGroup := kit.PreferencesGroup(cx,
 		func() string { return locales.CallStatsGroupAudio(cx) },
 		nil,
-		a.callStatsInfoRow(cx, func() string { return locales.CallStatsAudioFormat(cx) }, func() string {
+		host.callStatsInfoRow(cx, func() string { return locales.CallStatsAudioFormat(cx) }, func() string {
 			return callAudioFormatDetail(cx, stats().Audio)
 		}),
-		a.callStatsInfoRow(cx, func() string { return locales.CallStatsAudioDevices(cx) }, func() string {
+		host.callStatsInfoRow(cx, func() string { return locales.CallStatsAudioDevices(cx) }, func() string {
 			return callAudioDevicesDetail(cx, stats().Audio)
 		}),
-		a.callStatsInfoRow(cx, func() string { return locales.CallStatsAudioProcessing(cx) }, func() string {
+		host.callStatsInfoRow(cx, func() string { return locales.CallStatsAudioProcessing(cx) }, func() string {
 			return callAudioProcessingDetail(cx, stats().Audio)
 		}),
 		core.Show{
 			When: func() bool { return stats().Audio.LatencyMs > 0 },
 			Then: func(cx *core.Scope) core.Node {
-				return a.callStatsInfoRow(cx, func() string { return locales.CallStatsAudioLatency(cx) }, func() string {
+				return host.callStatsInfoRow(cx, func() string { return locales.CallStatsAudioLatency(cx) }, func() string {
 					return format.Latency(stats().Audio.LatencyMs)
 				})
 			},
@@ -468,7 +451,7 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 							func() []rtc.CallPeerStreamStats { return stats().Peers },
 							func(ps rtc.CallPeerStreamStats) string { return ps.Identity },
 							func(cx *core.Scope, item func() rtc.CallPeerStreamStats, idx func() int) core.Node {
-								return a.callStatsPeerRow(cx, item, idx)
+								return host.callStatsPeerRow(cx, item, idx)
 							},
 						),
 					},
@@ -495,8 +478,8 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 	}
 }
 
-func (a *App) callStatsInfoRow(cx *core.Scope, title, value func() string) core.Node {
-	p := a.roles
+func (host Host) callStatsInfoRow(cx *core.Scope, title, value func() string) core.Node {
+	p := func() theme.Roles { return kit.Roles(cx) }
 	return core.View{
 		Style: core.Style{
 			Direction:      core.Row,
@@ -531,32 +514,18 @@ func (a *App) callStatsInfoRow(cx *core.Scope, title, value func() string) core.
 	}
 }
 
-func (a *App) resolveCallPeerInfo(ps rtc.CallPeerStreamStats) (name string, avatar id.ContentURIString, colorIdx int) {
-	rid := a.activeCall.Get().RoomID
-	rc := a.roomCall(rid)
-	for _, m := range rc.Participants {
-		if (ps.MemberID != "" && m.MemberID == ps.MemberID) || (ps.UserID != "" && m.UserID == ps.UserID) {
-			return m.Name, m.AvatarMXC, m.ColorIdx
-		}
-	}
-	if ps.UserID != "" {
-		return a.memberName(rid, ps.UserID), "", state.ColorIndexFor(string(ps.UserID))
-	}
-	return ps.Identity, "", state.ColorIndexFor(ps.Identity)
-}
-
-func (a *App) callStatsPeerRow(cx *core.Scope, item func() rtc.CallPeerStreamStats, idx func() int) core.Node {
-	p := a.roles
+func (host Host) callStatsPeerRow(cx *core.Scope, item func() rtc.CallPeerStreamStats, idx func() int) core.Node {
+	p := func() theme.Roles { return kit.Roles(cx) }
 	peerName := func() string {
-		name, _, _ := a.resolveCallPeerInfo(item())
+		name, _, _ := host.Peer(item())
 		return name
 	}
 	peerAvatar := func() id.ContentURIString {
-		_, av, _ := a.resolveCallPeerInfo(item())
+		_, av, _ := host.Peer(item())
 		return av
 	}
 	peerColor := func() int {
-		_, _, c := a.resolveCallPeerInfo(item())
+		_, _, c := host.Peer(item())
 		return c
 	}
 
@@ -596,8 +565,8 @@ func (a *App) callStatsPeerRow(cx *core.Scope, item func() rtc.CallPeerStreamSta
 
 	securityStatus := func() (text string, warn bool) {
 		ps := item()
-		if h := a.activeCall.Get().ReceiveHealth[ps.MemberID]; h == state.CallReceiveNoPackets {
-			return callReceiveHealthText(cx, h), true
+		if h := host.Call().ReceiveHealth[ps.MemberID]; h == state.CallReceiveNoPackets {
+			return HealthText(cx, h), true
 		}
 		switch {
 		case ps.DecryptErrors > 0:
@@ -629,7 +598,7 @@ func (a *App) callStatsPeerRow(cx *core.Scope, item func() rtc.CallPeerStreamSta
 					Padding:    kit.EdgesXY(kit.Pt(cx, 14), kit.Pt(cx, 10)),
 				},
 				Children: []core.Node{
-					a.adwAvatar(cx,
+					host.Avatar(cx,
 						peerAvatar,
 						func() string { return state.AbbrFor(peerName()) },
 						peerColor,

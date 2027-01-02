@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package callstats
 
 import (
 	"fmt"
@@ -15,22 +15,31 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	nsui "github.com/nsgo-dev/nsgo/ui"
+	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
 	"crychic/internal/rtc"
 	"crychic/internal/state"
+	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
 )
 
-func (a *App) callStatsSnapshot() rtc.CallStats {
-	if a.callStatsOverride != nil {
-		return a.callStatsOverride()
-	}
-	if a.calls == nil {
-		return rtc.CallStats{}
-	}
-	return a.calls.Stats()
+// Host is what the statistics need from the window.
+type Host struct {
+	// Call and Tick subscribe the caller, to the call and to its clock.
+	Call  func() state.ActiveCall
+	Tick  func()
+	Stats func() rtc.CallStats
+	// Peer names who a stream comes from.
+	Peer        func(ps rtc.CallPeerStreamStats) (name string, avatar id.ContentURIString, colorIdx int)
+	FailureText func(cx *core.Scope, call state.ActiveCall) string
+	StatusText  func(cx *core.Scope) string
+	QualityIcon func() *core.SVG
+	// WhileInCall returns fn, doing nothing once this call is over.
+	WhileInCall func(cx *core.Scope, fn func()) func()
+	OpenDialog  func()
+	Avatar      func(cx *core.Scope, mxc func() id.ContentURIString, abbr func() string, colorIdx func() int, size, radius, fontSize core.Points) core.Node
 }
 
 func formatBitrate(bps float64) string {
@@ -238,30 +247,30 @@ func callAudioSummarySubtitle(cx *core.Scope, audio rtc.CallAudioStats) string {
 }
 
 // callStatsStateIcon renders the call signal symbol or a spinner while connecting.
-func (a *App) callStatsStateIcon(cx *core.Scope, bright func() bool) core.Node {
+func (host Host) callStatsStateIcon(cx *core.Scope, bright func() bool) core.Node {
 	return core.Show{
 		When: func() bool {
-			ph := a.activeCall.Get().Phase
+			ph := host.Call().Phase
 			return ph == state.CallConnecting || ph == state.CallReconnecting
 		},
 		Then: func(cx *core.Scope) core.Node {
 			return nsui.Spinner{
 				Size:      kit.Pt(cx, 14),
 				LineWidth: kit.Pt(cx, 1.8),
-				Tint:      func() core.Color { return a.roles().TextSecondary },
+				Tint:      func() core.Color { return kit.Roles(cx).TextSecondary },
 			}
 		},
 		Else: func(cx *core.Scope) core.Node {
 			return core.Icon{
 				SVGFunc: func() *core.SVG {
-					if a.activeCall.Get().Phase == state.CallFailed {
+					if host.Call().Phase == state.CallFailed {
 						return lucide.TriangleAlert()
 					}
-					return a.callQualityIcon()
+					return host.QualityIcon()
 				},
 				StyleFunc: func() core.Style {
-					p := a.roles()
-					st := a.activeCall.Get()
+					p := kit.Roles(cx)
+					st := host.Call()
 					c := p.TextSecondary
 					switch {
 					case st.Phase == state.CallFailed:
@@ -282,15 +291,15 @@ func (a *App) callStatsStateIcon(cx *core.Scope, bright func() bool) core.Node {
 
 // callStatsButton renders the permanent .flat signal trigger that opens the
 // live call status popover without introducing horizontal layout shift.
-func (a *App) callStatsButton(cx *core.Scope, placement core.Placement, align core.Align, testID string) core.Node {
+func (host Host) Button(cx *core.Scope, placement core.Placement, align core.Align, testID string) core.Node {
 	open := core.NewSignal(cx, false)
-	label := func() string { return callPhaseTitle(cx, a.activeCall.Get()) }
+	label := func() string { return callPhaseTitle(cx, host.Call()) }
 	tooltip := func() string {
-		st := a.activeCall.Get()
+		st := host.Call()
 		base := callPhaseTitle(cx, st)
 		if st.Phase == state.CallConnected {
-			_ = a.callTick.Get()
-			if s := a.callStatsSnapshot(); s.Active && s.Network.HasRTT {
+			host.Tick()
+			if s := host.Stats(); s.Active && s.Network.HasRTT {
 				return base + " (" + format.Latency(s.Network.RTTMs) + ")"
 			}
 		}
@@ -302,7 +311,7 @@ func (a *App) callStatsButton(cx *core.Scope, placement core.Placement, align co
 		LabelFunc: label,
 		Tooltip:   kit.Tooltip(tooltip),
 		StyleFunc: func() core.Style {
-			p := a.roles()
+			p := kit.Roles(cx)
 			bg := core.Transparent
 			if open.Get() {
 				bg = p.Active
@@ -320,7 +329,7 @@ func (a *App) callStatsButton(cx *core.Scope, placement core.Placement, align co
 			}
 		},
 		Children: []core.Node{
-			a.callStatsStateIcon(cx, open.Get),
+			host.callStatsStateIcon(cx, open.Get),
 		},
 	}
 
@@ -335,7 +344,7 @@ func (a *App) callStatsButton(cx *core.Scope, placement core.Placement, align co
 		StartingStyle: kit.PopoverEnterStyle(cx, kit.MotionFromBelow),
 		EndingStyle:   kit.PopoverExitStyle(),
 		PopupStyleFunc: func() core.Style {
-			p := a.roles()
+			p := kit.Roles(cx)
 			return core.Style{
 				Width:        core.Pt(kit.Pt(cx, 308)),
 				MaxWidth:     core.Pct(92),
@@ -354,32 +363,32 @@ func (a *App) callStatsButton(cx *core.Scope, placement core.Placement, align co
 		Children: []core.Node{
 			core.Show{
 				When: open.Get,
-				Then: func(cx *core.Scope) core.Node { return a.callStatsPopoverContent(cx, open) },
+				Then: func(cx *core.Scope) core.Node { return host.callStatsPopoverContent(cx, open) },
 			},
 		},
 	}
 }
 
 // useLiveCallStats polls Controller.Stats() at 1 Hz only while cx is alive.
-func (a *App) useLiveCallStats(cx *core.Scope) func() rtc.CallStats {
-	snap := core.NewSignalFunc(cx, a.callStatsSnapshot(), func(rtc.CallStats, rtc.CallStats) bool { return false })
+func (host Host) useLiveCallStats(cx *core.Scope) func() rtc.CallStats {
+	snap := core.NewSignalFunc(cx, host.Stats(), func(rtc.CallStats, rtc.CallStats) bool { return false })
 	timer := kit.NewScopeTimer(cx)
 	var tick func()
 	tick = func() {
-		snap.Set(a.callStatsSnapshot())
+		snap.Set(host.Stats())
 		timer.After(time.Second, tick)
 	}
 	timer.After(time.Second, tick)
 	cx.Effect(func() {
-		_ = a.activeCall.Get().Phase
-		cx.Untrack(func() { snap.Set(a.callStatsSnapshot()) })
+		_ = host.Call().Phase
+		cx.Untrack(func() { snap.Set(host.Stats()) })
 	})
 	return snap.Get
 }
 
-func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) core.Node {
-	stats := a.useLiveCallStats(cx)
-	p := a.roles
+func (host Host) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) core.Node {
+	stats := host.useLiveCallStats(cx)
+	p := func() theme.Roles { return kit.Roles(cx) }
 
 	header := core.View{
 		TestID: "call-stats-popover",
@@ -391,9 +400,9 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 					core.View{
 						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8)},
 						Children: []core.Node{
-							a.callStatsStateIcon(cx, func() bool { return true }),
+							host.callStatsStateIcon(cx, func() bool { return true }),
 							core.Text{
-								ContentFunc: func() string { return callPhaseTitle(cx, a.activeCall.Get()) },
+								ContentFunc: func() string { return callPhaseTitle(cx, host.Call()) },
 								MaxLines:    1,
 								StyleFunc: func() core.Style {
 									return core.Style{FontSize: kit.Pt(cx, 14.5), FontWeight: core.FontWeightBold, Color: p().Text}
@@ -403,7 +412,7 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 					},
 					core.Show{
 						When: func() bool {
-							st := a.activeCall.Get()
+							st := host.Call()
 							if st.Phase == state.CallFailed {
 								return true
 							}
@@ -412,16 +421,16 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 						Then: func(cx *core.Scope) core.Node {
 							return core.Text{
 								ContentFunc: func() string {
-									st := a.activeCall.Get()
+									st := host.Call()
 									if st.Phase == state.CallFailed {
-										return a.callFailureText(locales.For(cx), st)
+										return host.FailureText(cx, st)
 									}
 									return callHeaderSubtitle(cx, stats())
 								},
 								MaxLines: 2,
 								StyleFunc: func() core.Style {
 									c := p().TextMuted
-									if a.activeCall.Get().Phase == state.CallFailed {
+									if host.Call().Phase == state.CallFailed {
 										c = p().Danger
 									}
 									return core.Style{FontSize: kit.Pt(cx, 12), Color: c}
@@ -434,7 +443,7 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 		},
 	}
 
-	latency := a.callStatsMetric(cx,
+	latency := host.callStatsMetric(cx,
 		func() string { return locales.ConnLatency(cx) },
 		func() string {
 			n := stats().Network
@@ -455,7 +464,7 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 		kit.Pt(cx, 32),
 	)
 
-	bitrate := a.callStatsMetric(cx,
+	bitrate := host.callStatsMetric(cx,
 		func() string { return locales.CallStatsBitrate(cx) },
 		func() string {
 			n := stats().Network
@@ -529,7 +538,7 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 		},
 	}
 
-	connRow := a.callStatsSummaryRow(cx,
+	connRow := host.callStatsSummaryRow(cx,
 		core.Icon{
 			SVGFunc: func() *core.SVG {
 				switch stats().Connection.Topology {
@@ -558,7 +567,7 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 		func() string { return callTransportSummary(cx, stats().Connection) },
 	)
 
-	audioRow := a.callStatsSummaryRow(cx,
+	audioRow := host.callStatsSummaryRow(cx,
 		core.Icon{
 			SVG: lucide.AudioLines(),
 			StyleFunc: func() core.Style {
@@ -577,9 +586,9 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 				SVG:       lucide.ChevronRight(),
 				StyleFunc: func() core.Style { return core.Style{FontSize: kit.Pt(cx, 15), Color: p().TextSecondary} },
 			}),
-			a.callAction(cx, func() {
+			host.WhileInCall(cx, func() {
 				open.Set(false)
-				a.openCallStats()
+				host.OpenDialog()
 			}),
 		),
 		"call-stats-open-details",
@@ -589,7 +598,7 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 		Children: []core.Node{
 			header,
 			core.Show{
-				When: func() bool { return a.activeCall.Get().Phase == state.CallConnected },
+				When: func() bool { return host.Call().Phase == state.CallConnected },
 				Then: func(cx *core.Scope) core.Node {
 					return core.View{
 						Children: []core.Node{
@@ -605,7 +614,7 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 				},
 			},
 			core.Show{
-				When: func() bool { return a.activeCall.Get().Active() },
+				When: func() bool { return host.Call().Active() },
 				Then: func(cx *core.Scope) core.Node {
 					return core.View{
 						Children: []core.Node{
@@ -619,8 +628,8 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 	}
 }
 
-func (a *App) callStatsSummaryRow(cx *core.Scope, icon core.Node, title, subtitle func() string) core.Node {
-	p := a.roles
+func (host Host) callStatsSummaryRow(cx *core.Scope, icon core.Node, title, subtitle func() string) core.Node {
+	p := func() theme.Roles { return kit.Roles(cx) }
 	return core.View{
 		Style: core.Style{
 			Direction:  core.Row,
@@ -659,14 +668,14 @@ func (a *App) callStatsSummaryRow(cx *core.Scope, icon core.Node, title, subtitl
 }
 
 // callStatsMetric renders a label, live value, optional secondary caption, and sparkline.
-func (a *App) callStatsMetric(
+func (host Host) callStatsMetric(
 	cx *core.Scope,
 	label, value, sub func() string,
 	history func() []float64,
 	tone func() core.Color,
 	height core.Points,
 ) core.Node {
-	p := a.roles
+	p := func() theme.Roles { return kit.Roles(cx) }
 	ys := func() []float64 {
 		h := history()
 		if len(h) < 2 {

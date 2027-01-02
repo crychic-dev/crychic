@@ -86,7 +86,7 @@ func (a *App) sidebarCallDock(cx *core.Scope, failed func() bool) core.Node {
 			core.View{
 				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 4)},
 				Children: []core.Node{
-					a.callStatsButton(cx, core.PlaceTop, core.AlignStart, "call-dock-stats"),
+					a.callStatsHost().Button(cx, core.PlaceTop, core.AlignStart, "call-dock-stats"),
 					core.View{
 						LabelFunc: func() string { return locales.CallReturn(cx) },
 						Tooltip:   kit.Tooltip(func() string { return locales.CallReturn(cx) }),
@@ -181,7 +181,7 @@ func (a *App) compactCallStrip(cx *core.Scope, failed func() bool) core.Node {
 			Background:  theme.ColorSidebar,
 		},
 		Children: []core.Node{
-			a.callStatsButton(cx, core.PlaceBottom, core.AlignStart, "call-compact-stats"),
+			a.callStatsHost().Button(cx, core.PlaceBottom, core.AlignStart, "call-compact-stats"),
 			core.View{
 				LabelFunc: func() string { return locales.CallReturn(cx) },
 				OnPress:   a.callReturnPress(cx),
