@@ -16,6 +16,7 @@ import (
 
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 func newPendingInvitesTestApp(t *testing.T, caps mxmodel.RoomModerationCaps, revokeErr error) (*App, *nsgotest.App, func() []string) {
@@ -133,7 +134,7 @@ func TestInviteDialogMatrixIDAndEmailRouting(t *testing.T) {
 
 	// 1. Matrix ID submission works unchanged.
 	a.openInviteDialog("!r1:example.org")
-	app.Settle()
+	app.Advance(kit.MotionNormal)
 	requireTexts(t, app, "Invite to Room", "Matrix ID or Email Address")
 	app.Type("id:invite-target-entry >> role:textbox >> nth=0", "@bob:example.org")
 	app.Settle()
@@ -143,7 +144,7 @@ func TestInviteDialogMatrixIDAndEmailRouting(t *testing.T) {
 	})
 	app.Settle()
 
-	// 2. Failed email submission preserves input and shows error.
+	// 2. Reopen during exit with a fresh target. A failed invite keeps the email for retry.
 	mu.Lock()
 	nextErr = errors.New("not allowed")
 	mu.Unlock()
@@ -180,14 +181,10 @@ func TestInviteDialogMatrixIDAndEmailRouting(t *testing.T) {
 	mu.Lock()
 	gotCalls := slices.Clone(calls)
 	mu.Unlock()
-	if len(gotCalls) != 4 {
-		t.Fatalf("calls = %v, want 4", gotCalls)
-	}
-	if gotCalls[0] != "!r1:example.org|@bob:example.org|en" {
-		t.Fatalf("call[0] = %q", gotCalls[0])
-	}
-	if gotCalls[3] != "!r1:example.org|bob@example.org|en" {
-		t.Fatalf("call[3] = %q", gotCalls[3])
+	const emailInvite = "!r1:example.org|bob@example.org|en"
+	want := []string{"!r1:example.org|@bob:example.org|en", emailInvite, emailInvite, emailInvite}
+	if !slices.Equal(gotCalls, want) {
+		t.Fatalf("calls = %q, want %q", gotCalls, want)
 	}
 }
 

@@ -239,6 +239,7 @@ func (a *App) buildInviteUserPopup(cx *core.Scope, currentRoom func() id.RoomID,
 					errMsg.Set(a.inlineMatrixError(locales.For(cx), err))
 					return
 				}
+				userInput.Set("")
 				closePopup()
 				a.showToast(format.InviteFeedback(locales.For(cx), target, notice, locales.CmdFeedbackInvited(cx, target)))
 			},
