@@ -281,7 +281,7 @@ func (s *Service) adoptReadMarkers(markers map[id.RoomID]id.EventID) {
 // history is loaded, before the window is replaced or evicted.
 func (s *Service) hydrateReadMarkerLocked(st *state.Store, roomID id.RoomID, messages []*state.Message) {
 	pos := st.ReadPositions[roomID]
-	if pos.EventID == "" || !pos.Timestamp.IsZero() {
+	if len(messages) == 0 || pos.EventID == "" || !pos.Timestamp.IsZero() {
 		return
 	}
 	idx := state.MessageIndexInSlice(messages, pos.EventID)
