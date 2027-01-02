@@ -30,7 +30,7 @@ Always reuse these tokens and the `kit.Transition*` presets beside them instead 
 | `kit.MotionLoopFPS` | `30` | Frame-rate cap for endless spinning/breathing indicators |
 | `kit.MotionPulseFPS` | `20` | Frame-rate cap for slow ambient pulses (status, recording dot, typing) |
 
-Popover and menu enter/exit poses use `menuEnterStyle(cx, dir)` / `menuExitStyle()` and `popoverEnterStyle(cx, dir)` / `popoverExitStyle()` with `motionFromAbove` / `motionFromBelow` so offsets scale through `kit.Pt`.
+Popover and menu enter/exit poses use `kit.MenuEnterStyle(cx, dir)` / `kit.MenuExitStyle()` and `kit.PopoverEnterStyle(cx, dir)` / `kit.PopoverExitStyle()` with `kit.MotionFromAbove` / `kit.MotionFromBelow` so offsets scale through `kit.Pt`.
 
 ## Choosing the Right Primitive
 - **Drawn property changes** (background, opacity, transform, border): use `core.Style.Transition` with an explicit `Properties` bitmask.
@@ -44,7 +44,7 @@ Popover and menu enter/exit poses use `menuEnterStyle(cx, dir)` / `menuExitStyle
   - For single-slot overlays, floating pills, or strips that may re-show mid-exit (and must never render duplicate siblings side by side), use `animatedPresence` in `internal/ui/motion.go`. It combines reversible `core.Presence` with `core.Motion` so the same surface can return mid-exit.
   - For multi-key or parallel enter/exit branches, use `core.Presence` + `Scope.OnExit`, or `base.Dialog`/`base.Popover` `StartingStyle`/`EndingStyle`.
   - Never guard exiting content with a bare `core.Show` that unmounts it on frame 0 of the close transition.
-- **Shared-element selection indicators** (rail active pill, segmented control thumb): use `core.MatchID` (with `nextMotionMatchID` for per-instance widgets) + `ref.AnimateLayout(motionIndicatorLayoutAnim())` within the same layout root.
+- **Shared-element selection indicators** (rail active pill, segmented control thumb): use `core.MatchID` (with `kit.NextMotionMatchID` for per-instance widgets) + `ref.AnimateLayout(kit.MotionIndicatorLayoutAnim())` within the same layout root.
 - **Endless animations** (`Loop` / `LoopOn` / infinite `KeyframeAnimation`): cap the outermost animation with `core.AtFrameRate` or set `KeyframeAnimation.FrameRate`. Use `kit.MotionLoopFPS` for active indicators and `kit.MotionPulseFPS` for slow pulses. A cap inside a sequence or parallel group has no effect.
 
 ## Mobile Haptics Hierarchy
