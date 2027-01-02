@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package memoryview
 
 import (
 	"context"
@@ -23,10 +23,10 @@ import (
 )
 
 const (
-	memorySampleInterval       = time.Second
-	memoryPostFlushSampleDelay = 150 * time.Millisecond
-	memoryHistoryCap           = 60
-	mibBytes                   = 1024 * 1024
+	SampleInterval       = time.Second
+	PostFlushSampleDelay = 150 * time.Millisecond
+	memoryHistoryCap     = 60
+	mibBytes             = 1024 * 1024
 )
 
 type memoryHistory struct {
@@ -83,8 +83,18 @@ var memorySegments = []memorySegment{
 	{locales.SettingsDevMemorySegNative, func(b memstat.Breakdown) uint64 { return b.Native }, func(p theme.Roles) core.Color { return p.TextSubtle }},
 }
 
-type memoryMonitor struct {
-	app         *App
+// Host is what the memory rows need from the window.
+type Host struct {
+	AppMemory func() memstat.AppMemory
+	// ClearCaches drops what can be loaded again.
+	ClearCaches func(cx *core.Scope)
+	// LimitMB is the memory limit the user set, 0 without one.
+	LimitMB func() float64
+	Toast   func(text string)
+}
+
+type Monitor struct {
+	host        Host
 	cx          *core.Scope
 	sampler     *memstat.Sampler
 	snap        *core.Signal[memstat.Snapshot]
@@ -96,11 +106,11 @@ type memoryMonitor struct {
 	flushTimer  *kit.ScopeTimer
 }
 
-func newMemoryMonitor(cx *core.Scope, a *App) *memoryMonitor {
+func NewMonitor(cx *core.Scope, host Host) *Monitor {
 	sampler := memstat.NewSampler()
-	initial := sampler.Sample(a.collectAppMemory())
-	m := &memoryMonitor{
-		app:         a,
+	initial := sampler.Sample(host.AppMemory())
+	m := &Monitor{
+		host:        host,
 		cx:          cx,
 		sampler:     sampler,
 		snap:        core.NewSignal(cx, initial),
@@ -115,23 +125,23 @@ func newMemoryMonitor(cx *core.Scope, a *App) *memoryMonitor {
 	return m
 }
 
-func (m *memoryMonitor) scheduleNext() {
-	m.sampleTimer.After(memorySampleInterval, func() {
+func (m *Monitor) scheduleNext() {
+	m.sampleTimer.After(SampleInterval, func() {
 		m.sampleAsync()
 		m.scheduleNext()
 	})
 }
 
-func (m *memoryMonitor) recordSample(next memstat.Snapshot) {
+func (m *Monitor) recordSample(next memstat.Snapshot) {
 	m.snap.Set(next)
 	m.history.Update(func(h memoryHistory) memoryHistory { return h.withSample(next) })
 }
 
-func (m *memoryMonitor) sampleAsync() {
+func (m *Monitor) sampleAsync() {
 	if m.cx.Disposed() || m.sampleOp.Active() || m.freeing.GetUntracked() {
 		return
 	}
-	appMem := m.app.collectAppMemory()
+	appMem := m.host.AppMemory()
 	kit.StartScopedOp(m.sampleOp, 0, func(context.Context) (memstat.Snapshot, error) {
 		return m.sampler.Sample(appMem), nil
 	}, func(next memstat.Snapshot, _ error) {
@@ -139,12 +149,12 @@ func (m *memoryMonitor) sampleAsync() {
 	})
 }
 
-func (m *memoryMonitor) freeMemory() {
+func (m *Monitor) freeMemory() {
 	if m.cx.Disposed() || m.freeing.GetUntracked() {
 		return
 	}
 	m.sampleOp.Cancel()
-	appMem := m.app.collectAppMemory()
+	appMem := m.host.AppMemory()
 	kit.RunScopedOpResult(m.cx, kit.ScopedOpResultOptions[memstat.Snapshot]{
 		Busy: m.freeing,
 		Work: func(context.Context) (memstat.Snapshot, error) {
@@ -153,91 +163,22 @@ func (m *memoryMonitor) freeMemory() {
 		},
 		OnDone: func(next memstat.Snapshot, _ error) {
 			m.recordSample(next)
-			m.app.showToast(locales.SettingsDevMemoryFreed(m.cx))
+			m.host.Toast(locales.SettingsDevMemoryFreed(m.cx))
 		},
 	})
 }
 
-func (m *memoryMonitor) clearMediaCache() {
+func (m *Monitor) clearMediaCache() {
 	if m.cx.Disposed() || m.freeing.GetUntracked() {
 		return
 	}
-	m.app.clearRebuildableCaches()
-	m.app.flushPlatformImageCache(m.cx)
-	m.app.showToast(locales.SettingsDevMemoryCacheCleared(m.cx))
+	m.host.ClearCaches(m.cx)
+	m.host.Toast(locales.SettingsDevMemoryCacheCleared(m.cx))
 	m.sampleOp.Cancel()
 	m.sampleAsync()
 	// Platform image cache eviction runs on the main thread when this frame
 	// commits; re-sample shortly after so the native drop shows up promptly.
-	m.flushTimer.After(memoryPostFlushSampleDelay, m.sampleAsync)
-}
-
-func (a *App) collectAppMemory() memstat.AppMemory {
-	var app memstat.AppMemory
-	switch {
-	case a.accounts != nil:
-		st := a.accounts.MediaMemoryStats()
-		app.MediaBytes = uint64(max(st.Bytes, 0))
-		app.MediaMaxBytes = uint64(max(st.MaxBytes, 0))
-		app.MediaItems = st.Items
-		app.MediaMaxItems = st.MaxItems
-		app.Accounts = a.accounts.AccountCount()
-	case a.matrix != nil:
-		st := a.matrix.MediaMemoryStats()
-		app.MediaBytes = uint64(max(st.Bytes, 0))
-		app.MediaMaxBytes = uint64(max(st.MaxBytes, 0))
-		app.MediaItems = st.Items
-		app.MediaMaxItems = st.MaxItems
-		app.Accounts = 1
-	}
-	if a.store != nil {
-		sum := a.store.MemorySummary()
-		app.LoadedRooms = sum.Rooms
-		app.TimelineMsgs = sum.Messages
-	}
-	if a.offlineRuntime != nil {
-		app.HasOffline = true
-		app.OfflineLoaded = a.offlineRuntime.Loaded()
-	}
-	return app
-}
-
-func (a *App) clearMediaMemoryCaches() {
-	if a.accounts != nil {
-		a.accounts.ClearMediaMemoryCaches()
-		return
-	}
-	if a.matrix != nil {
-		a.matrix.ClearMediaMemoryCache()
-	}
-}
-
-func (a *App) clearRebuildableCaches() {
-	a.clearMediaMemoryCaches()
-	a.mediaState.clear()
-}
-
-// flushPlatformImageCache evicts unkept entries from nsgo's platform image
-// caches (macOS imageload/decodedCache/canvasImages, Linux/Windows picture and
-// canvas caches), then restores the budget the user set.
-func (a *App) flushPlatformImageCache(cx *core.Scope) {
-	if cx == nil {
-		return
-	}
-	cx.SetImageCacheLimit(0)
-	cx.SetImageCacheLimit(imageCacheBytes(a.memoryCacheMB.GetUntracked()))
-}
-
-func imageCacheBytes(mb int) int64 { return int64(mb) << 20 }
-
-func (a *App) handleMemoryPressure(level core.MemoryPressure) {
-	a.clearRebuildableCaches()
-	if rt := a.offlineRuntime; level == core.MemoryPressureCritical && rt != nil {
-		a.runRootOp(kit.ScopedOpOptions{Work: func(context.Context) error {
-			rt.Reset()
-			return nil
-		}})
-	}
+	m.flushTimer.After(PostFlushSampleDelay, m.sampleAsync)
 }
 
 func formatMemoryBytes(n uint64) string {
@@ -247,11 +188,10 @@ func formatMemoryBytes(n uint64) string {
 	return format.StorageSize(int64(n))
 }
 
-// memoryOverviewRow renders the live memory total, segmented allocation bar,
+// OverviewRow renders the live memory total, segmented allocation bar,
 // compact legend, and 60-second trend plot inside the Development Memory card.
-func (s *settingsState) memoryOverviewRow(cx *core.Scope, mon *memoryMonitor) core.Node {
-	a := s.app
-	p := a.roles
+func OverviewRow(cx *core.Scope, mon *Monitor) core.Node {
+	p := func() theme.Roles { return kit.Roles(cx) }
 	title := func() string { return locales.SettingsDevMemoryUsage(cx) }
 
 	clearBtn := kit.WithTestID(kit.CompactButtonBusy(
@@ -327,14 +267,14 @@ func (s *settingsState) memoryOverviewRow(cx *core.Scope, mon *memoryMonitor) co
 		Style:     core.Style{Padding: core.Edges{Left: kit.Pt(cx, 14), Top: kit.Pt(cx, 12), Right: kit.Pt(cx, 14), Bottom: kit.Pt(cx, 14)}, Gap: kit.Pt(cx, 12)},
 		Children: []core.Node{
 			header,
-			s.memoryBreakdownBar(mon),
-			s.memoryBreakdownLegend(cx, mon),
-			s.memoryTrendPlot(cx, mon),
+			memoryBreakdownBar(cx, mon),
+			memoryBreakdownLegend(cx, mon),
+			memoryTrendPlot(cx, mon),
 		},
 	}, true)
 }
 
-func (s *settingsState) memoryBreakdownBar(mon *memoryMonitor) core.Node {
+func memoryBreakdownBar(cx *core.Scope, mon *Monitor) core.Node {
 	grow := func(bytes, total uint64) float32 {
 		if total == 0 || bytes == 0 {
 			return 0
@@ -352,8 +292,8 @@ func (s *settingsState) memoryBreakdownBar(mon *memoryMonitor) core.Node {
 				st := core.Style{
 					FlexGrow:   grow(bytes, b.Total),
 					FlexBasis:  core.Pt(0),
-					MinWidth:   core.Pt(kit.Pt(s.cx, 3)),
-					Background: seg.color(s.app.roles()),
+					MinWidth:   core.Pt(kit.Pt(cx, 3)),
+					Background: seg.color(kit.Roles(cx)),
 					Transition: transition,
 				}
 				if bytes == 0 {
@@ -367,9 +307,9 @@ func (s *settingsState) memoryBreakdownBar(mon *memoryMonitor) core.Node {
 		TestID: "dev-memory-bar",
 		Style: core.Style{
 			Direction:    core.Row,
-			Height:       core.Pt(kit.Pt(s.cx, 6)),
-			Gap:          kit.Pt(s.cx, 2),
-			CornerRadius: kit.Pt(s.cx, 3),
+			Height:       core.Pt(kit.Pt(cx, 6)),
+			Gap:          kit.Pt(cx, 2),
+			CornerRadius: kit.Pt(cx, 3),
 			Overflow:     core.Hidden,
 			Background:   theme.ColorFill,
 		},
@@ -377,8 +317,8 @@ func (s *settingsState) memoryBreakdownBar(mon *memoryMonitor) core.Node {
 	}
 }
 
-func (s *settingsState) memoryBreakdownLegend(cx *core.Scope, mon *memoryMonitor) core.Node {
-	p := s.app.roles
+func memoryBreakdownLegend(cx *core.Scope, mon *Monitor) core.Node {
+	p := func() theme.Roles { return kit.Roles(cx) }
 	items := make([]core.Node, 0, len(memorySegments))
 	for _, seg := range memorySegments {
 		seg := seg
@@ -445,15 +385,14 @@ func memoryCeilingMB(peak, limit float64) float64 {
 	return math.Ceil(need/512) * 512
 }
 
-func (s *settingsState) memoryTrendPlot(cx *core.Scope, mon *memoryMonitor) core.Node {
-	a := s.app
-	p := a.roles
+func memoryTrendPlot(cx *core.Scope, mon *Monitor) core.Node {
+	p := func() theme.Roles { return kit.Roles(cx) }
 
 	totalYs := func() []float64 { return mon.history.Get().totalMB }
 	heapYs := func() []float64 { return mon.history.Get().heapMB }
 	limitMB := func() float64 {
-		if a.memoryLimitEnabled != nil && a.memoryLimitEnabled.Get() && a.memoryLimitMB != nil {
-			return float64(a.memoryLimitMB.Get())
+		if limit := mon.host.LimitMB(); limit > 0 {
+			return limit
 		}
 		if lim := mon.snap.Get().Runtime.Limit; lim > 0 {
 			return float64(lim) / mibBytes
@@ -601,11 +540,10 @@ func (s *settingsState) memoryTrendPlot(cx *core.Scope, mon *memoryMonitor) core
 	}
 }
 
-// memoryDetailsRow renders a single collapsible row that expands into the
+// DetailsRow renders a single collapsible row that expands into the
 // process, Go runtime, and application cache breakdown.
-func (s *settingsState) memoryDetailsRow(cx *core.Scope, mon *memoryMonitor) core.Node {
-	a := s.app
-	p := a.roles
+func DetailsRow(cx *core.Scope, mon *Monitor) core.Node {
+	p := func() theme.Roles { return kit.Roles(cx) }
 
 	kvRow := func(label, value func() string, show func() bool) core.Node {
 		return core.View{

@@ -19,6 +19,7 @@ import (
 
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/memoryview"
 )
 
 var logLevelChoices = []zerolog.Level{zerolog.TraceLevel, zerolog.DebugLevel, zerolog.InfoLevel, zerolog.WarnLevel, zerolog.ErrorLevel}
@@ -515,10 +516,10 @@ func (s *settingsState) mediaMemoryGroup(cx *core.Scope) core.Node {
 		}
 		return memoryLimitForcesMediaCache(s.app.memoryLimitEnabled.Get(), s.app.memoryLimitMB.Get())
 	}
-	mon := newMemoryMonitor(cx, s.app)
+	mon := memoryview.NewMonitor(cx, s.app.memoryHost())
 	return kit.PreferencesGroup(cx, func() string { return locales.SettingsDevGroupMediaMemory(cx) }, nil,
-		s.memoryOverviewRow(cx, mon),
-		s.memoryDetailsRow(cx, mon),
+		memoryview.OverviewRow(cx, mon),
+		memoryview.DetailsRow(cx, mon),
 		s.app.lockableSwitch(cx, "developer.memory.idle_reclaim", kit.SwitchRow(
 			cx,
 			func() string { return locales.SettingsDevIdleReclaim(cx) },
