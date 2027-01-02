@@ -794,7 +794,8 @@ func (v *chatView) topLoadLocked(onlyIfShort bool) func() {
 	}
 	key := chatEmptyTopLoadKey
 	if v.model.Len() > 0 {
-		if !v.restored || (onlyIfShort && (v.viewportH <= 0 || v.contentHeightLocked(kit.Pt(v.bindCx, chatEstimatedRowHeight)) >= v.viewportH)) {
+		// ListAlignEnd pads short content up to viewportH, so == viewportH is still not scrollable.
+		if !v.restored || (onlyIfShort && (v.viewportH <= 0 || v.contentHeightLocked(kit.Pt(v.bindCx, chatEstimatedRowHeight)) > v.viewportH)) {
 			return nil
 		}
 		key = v.model.Rows[0].Key
@@ -967,9 +968,13 @@ func (v *chatView) OnScroll(cx *core.Scope, ev core.ScrollEvent) {
 			if showDay {
 				pillDay = chatRowTimestamp(model.Rows[first])
 			}
-			if top := model.Rows[first].AnchorEventID; focused && atBottom && top != v.lastLiveCheck {
-				v.lastLiveCheck = top
-				anchor = chatLiveAnchor{eventID: top, offset: off, estimated: model.Rows[v.estimatedFirstLocked()].AnchorEventID}
+			if focused && atBottom {
+				top, topOff := model.anchorEventAt(first, off)
+				if top != "" && top != v.lastLiveCheck {
+					v.lastLiveCheck = top
+					est, _ := model.anchorEventAt(v.estimatedFirstLocked(), 0)
+					anchor = chatLiveAnchor{eventID: top, offset: topOff, estimated: est}
+				}
 			}
 		}
 	}
@@ -1189,6 +1194,21 @@ func (v *chatView) viewableRowRangeWithOffsetLocked() (first, last int, topOffse
 func (v *chatView) viewableRowRangeLocked() (first, last int, ok bool) {
 	first, last, _, ok = v.viewableRowRangeWithOffsetLocked()
 	return first, last, ok
+}
+
+func (m *chatTimelineModel) anchorEventAt(idx int, off core.Points) (id.EventID, core.Points) {
+	if m == nil || idx < 0 || idx >= m.Len() {
+		return "", 0
+	}
+	if evID := m.Rows[idx].AnchorEventID; evID != "" {
+		return evID, off
+	}
+	for i := idx + 1; i < m.Len() && i < idx+8; i++ {
+		if evID := m.Rows[i].AnchorEventID; evID != "" {
+			return evID, 0
+		}
+	}
+	return "", 0
 }
 
 func (v *chatView) topPositionLocked() (index int, eventID id.EventID, offset core.Points, ok bool) {

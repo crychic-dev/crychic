@@ -244,13 +244,7 @@ func (v *chatView) captureJumpOrigin(roomID id.RoomID, targetEventID, fromEventI
 		return chatJumpBackEntry{}, false
 	}
 	if evID == "" {
-		for i := idx + 1; i < v.model.Len() && i < idx+8; i++ {
-			if anchorID := v.model.Rows[i].AnchorEventID; anchorID != "" {
-				evID = anchorID
-				off = 0
-				break
-			}
-		}
+		evID, off = v.model.anchorEventAt(idx, off)
 	}
 	if evID == "" || evID == targetEventID {
 		return chatJumpBackEntry{}, false
