@@ -588,14 +588,14 @@ func (v *chatView) snapshotRoomAnchor(roomID id.RoomID, queueOnly bool) {
 		v.mu.Unlock()
 		return
 	}
-	if v.isFollowBottomLocked() || (v.hasPlatformScroll && !v.computeAwayFromBottomLocked()) {
+	if v.isFollowBottomLocked() {
 		v.mu.Unlock()
 		v.setScrollAnchor(roomID, "", 0, !queueOnly)
 		return
 	}
-	_, evID, off, ok := v.topPositionLocked()
+	evID, off := v.topAnchorLocked()
 	v.mu.Unlock()
-	if !ok || evID == "" {
+	if evID == "" {
 		return
 	}
 	v.prof.Record(uiprof.ActorUI, "anchor.snapshot", string(roomID), map[string]any{
@@ -1101,10 +1101,10 @@ func (v *chatView) OnScroll(cx *core.Scope, ev core.ScrollEvent) {
 				pillDay = chatRowTimestamp(model.Rows[first])
 			}
 			if focused && atBottom {
-				top, topOff := model.anchorEventAt(first, off)
+				top, topOff := v.anchorEventAtLocked(first, off)
 				if top != "" && top != v.lastLiveCheck {
 					v.lastLiveCheck = top
-					est, _ := model.anchorEventAt(v.estimatedFirstLocked(), 0)
+					est, _ := v.anchorEventAtLocked(v.estimatedFirstLocked(), 0)
 					anchor = chatLiveAnchor{eventID: top, offset: topOff, estimated: est}
 				}
 			}
@@ -1328,7 +1328,16 @@ func (v *chatView) viewableRowRangeLocked() (first, last int, ok bool) {
 	return first, last, ok
 }
 
-func (m *chatTimelineModel) anchorEventAt(idx int, off core.Points) (id.EventID, core.Points) {
+func (v *chatView) topAnchorLocked() (id.EventID, core.Points) {
+	first, _, off, ok := v.viewableRowRangeWithOffsetLocked()
+	if !ok {
+		return "", 0
+	}
+	return v.anchorEventAtLocked(first, off)
+}
+
+func (v *chatView) anchorEventAtLocked(idx int, off core.Points) (id.EventID, core.Points) {
+	m := v.model
 	if m == nil || idx < 0 || idx >= m.Len() {
 		return "", 0
 	}
@@ -1337,24 +1346,27 @@ func (m *chatTimelineModel) anchorEventAt(idx int, off core.Points) (id.EventID,
 	}
 	for i := idx + 1; i < m.Len() && i < idx+8; i++ {
 		if evID := m.Rows[i].AnchorEventID; evID != "" {
+			// A divider has no event. Keep the next message below the viewport
+			// edge by the visible height of all intervening rows.
+			first, _, haveFirst := v.ref.ListItemRange(idx)
+			next, _, haveNext := v.ref.ListItemRange(i)
+			if haveFirst && haveNext {
+				return evID, off - (next - first)
+			}
 			return evID, 0
 		}
 	}
 	return "", 0
 }
 
-func (v *chatView) topPositionLocked() (index int, eventID id.EventID, offset core.Points, ok bool) {
+func (v *chatView) TopPosition() (index int, eventID id.EventID, offset core.Points, ok bool) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
 	first, _, off, has := v.viewableRowRangeWithOffsetLocked()
 	if !has || first < 0 || first >= v.model.Len() {
 		return -1, "", 0, false
 	}
 	return first, v.model.Rows[first].AnchorEventID, off, true
-}
-
-func (v *chatView) TopPosition() (index int, eventID id.EventID, offset core.Points, ok bool) {
-	v.mu.Lock()
-	defer v.mu.Unlock()
-	return v.topPositionLocked()
 }
 
 func (v *chatView) Metrics() (offsetY, contentH, viewportH core.Points) {

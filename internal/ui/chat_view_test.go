@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"strings"
 	"testing"
 	"time"
 
@@ -981,85 +982,109 @@ func TestChatViewOutOfWindowAnchorUsesContextFocusAndHidesScrollbar(t *testing.T
 	}
 }
 
-func TestSnapshotRoomAnchorClearsWithinAwayFromBottomThreshold(t *testing.T) {
+func TestRoomSwitchRestoresMessagePosition(t *testing.T) {
 	t.Parallel()
-	roomA := id.RoomID("!deadzoneA:example.org")
-	roomB := id.RoomID("!deadzoneB:example.org")
-	st := state.NewStore()
-	t0 := time.Date(2026, 12, 27, 10, 0, 0, 0, time.UTC)
-	st.WithLock(func(s *state.Store) {
-		s.Account.LoggedIn = true
-		s.Account.Verified = true
-		s.Account.UserID = "@me:example.org"
-		s.Rooms[roomA] = &state.Room{ID: roomA, Name: "Room A"}
-		s.Rooms[roomB] = &state.Room{ID: roomB, Name: "Room B"}
-		for i := range 60 {
-			s.Timelines[roomA] = append(s.Timelines[roomA], &state.Message{
-				EventID:    id.EventID(fmt.Sprintf("$dz%d", i)),
-				RoomID:     roomA,
-				Sender:     "@alice:example.org",
-				SenderName: "Alice",
-				Timestamp:  t0.Add(time.Duration(i) * time.Minute),
-				Body:       fmt.Sprintf("msg %d", i),
+	for _, tc := range []struct {
+		name        string
+		day, unread bool
+		crop        core.Points
+		bottomGap   core.Points
+	}{
+		{name: "tall message", crop: 125},
+		{name: "day", day: true, crop: 9},
+		{name: "unread", unread: true, crop: 17},
+		{name: "consecutive dividers", day: true, unread: true, crop: 11},
+		{name: "near bottom", bottomGap: (chatAtBottomThreshold + chatAwayFromBottomThreshold) / 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			st := state.NewStore()
+			st.WithLock(func(s *state.Store) {
+				s.Account.LoggedIn, s.Account.Verified, s.Account.UserID = true, true, "@alice:example.org"
+				fsmSeed(s, fsmRoom, "a", 60, true)
+				fsmSeed(s, fsmOther, "b", 1, true)
+				msgs := s.Timelines[fsmRoom]
+				if tc.day {
+					for _, m := range msgs[:25] {
+						m.Timestamp = m.Timestamp.AddDate(0, 0, -1)
+					}
+				}
+				if tc.unread {
+					s.ReadPositions[fsmRoom] = state.ReadPosition{EventID: msgs[24].EventID, Timestamp: msgs[24].Timestamp}
+				}
+				if !tc.unread && !tc.day && tc.bottomGap == 0 {
+					msgs[25].Body += strings.Repeat("\nline", 12)
+				}
+				fsmSetAnchor(s, fsmRoom, "$a10", 0)
 			})
-		}
-		s.ReadPositions[roomA] = state.ReadPosition{
-			EventID:   "$dz59",
-			Timestamp: t0.Add(59 * time.Minute),
-		}
-		s.Timelines[roomB] = []*state.Message{{
-			EventID:    "$b0",
-			RoomID:     roomB,
-			Sender:     "@bob:example.org",
-			SenderName: "Bob",
-			Timestamp:  t0,
-			Body:       "hello B",
-		}}
-		s.ReadPositions[roomB] = state.ReadPosition{EventID: "$b0", Timestamp: t0}
-		s.TimelineRev[roomA] = 1
-		s.TimelineRev[roomB] = 1
-	})
-
-	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.SetInitialRoom(roomA)
-	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
-	waitRestored(t, app, a.chatView)
-
-	// Scroll into the dead zone between chatAtBottomThreshold (8pt) and
-	// chatAwayFromBottomThreshold (24pt): mode flips to free-scroll, yet the
-	// "Go to bottom" pill stays hidden.
-	_, contentH, vpH := a.chatView.Metrics()
-	maxY := contentH - vpH
-	if maxY <= chatAwayFromBottomThreshold*2 {
-		t.Fatalf("expected scrollable timeline, got maxY=%v", maxY)
-	}
-	deadZoneY := maxY - (chatAtBottomThreshold+chatAwayFromBottomThreshold)/2
-	app.ScrollTo("id:chat-timeline-scroll", core.Point{Y: deadZoneY})
-	app.Settle()
-
-	if a.chatView.IsFollowingBottom() {
-		t.Fatal("expected dead-zone scroll to leave follow-bottom mode")
-	}
-	if a.chatView.IsAwayFromBottom() {
-		t.Fatal("expected dead-zone scroll not to show Go to bottom pill")
-	}
-
-	// Leaving and re-entering roomA must clear the anchor (not persist the
-	// dead-zone crop) and reopen at the bottom.
-	a.selectRoom(roomB)
-	app.Settle()
-	var savedAnchor id.EventID
-	st.WithRLock(func(s *state.Store) {
-		savedAnchor = s.ReadPositions[roomA].ScrollAnchorID
-	})
-	if savedAnchor != "" {
-		t.Fatalf("dead-zone leave persisted ScrollAnchorID = %q, want empty", savedAnchor)
-	}
-
-	a.selectRoom(roomA)
-	waitRestored(t, app, a.chatView)
-	if !a.chatView.IsFollowingBottom() {
-		t.Fatal("expected roomA to reopen at bottom after leaving from within away-from-bottom threshold")
+			a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
+			a.SetInitialRoom(fsmRoom)
+			app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600), nsgotest.ViewPacing())
+			v := a.chatView
+			waitRestored(t, app, v)
+			app.Settle()
+			const scroll = "id:chat-timeline-scroll"
+			event := id.EventID("$a25")
+			if tc.bottomGap > 0 {
+				v.ScrollToEnd(false, true)
+				app.Settle()
+				_, h, vp := v.Metrics()
+				app.ScrollTo(scroll, core.Point{Y: h - vp - tc.bottomGap})
+				app.Settle()
+				if v.IsFollowingBottom() || v.IsAwayFromBottom() {
+					t.Fatal("want free scrolling with the bottom button hidden")
+				}
+				_, event, _, _ = v.TopPosition()
+			} else {
+				first := v.model.IndexByEventID(event)
+				if first < 2 {
+					t.Fatalf("expected history before %s, got row %d", event, first)
+				}
+				if tc.unread {
+					first--
+					if v.model.UnreadDividerRow != first {
+						t.Fatal("missing unread divider")
+					}
+				}
+				if tc.day {
+					first--
+					if v.model.Rows[first].Kind != chatRowDayDivider {
+						t.Fatal("missing day divider")
+					}
+				}
+				v.ScrollToIndexAt(first, 0, 0, false, false)
+				app.Settle()
+				start, _, _ := v.ref.ListItemRange(first)
+				app.ScrollTo(scroll, core.Point{Y: start + tc.crop})
+				app.Settle()
+				if i, _, off, ok := v.TopPosition(); !ok || i != first || math.Abs(float64(off-tc.crop)) > 1 {
+					t.Fatalf("scrolled to %d +%v, want %d +%v", i, off, first, tc.crop)
+				}
+			}
+			messageY := func() core.Points {
+				t.Helper()
+				if tc.day || tc.unread {
+					return app.Find("text:a 25").WindowFrame().Origin.Y
+				}
+				start, _, ok := v.ref.ListItemRange(v.model.IndexByEventID(event))
+				_, y, positioned := v.committedListPosition()
+				if !ok || !positioned {
+					t.Fatalf("missing geometry for %s", event)
+				}
+				return start - y
+			}
+			before := messageY()
+			a.selectRoom(fsmOther)
+			app.Settle()
+			if v.roomID != fsmOther {
+				t.Fatal("did not enter second room")
+			}
+			a.selectRoom(fsmRoom)
+			app.Settle()
+			app.Advance(roomEnterDuration)
+			if after := messageY(); math.Abs(float64(after-before)) > 1 {
+				t.Fatalf("%s moved from %v to %v", event, before, after)
+			}
+		})
 	}
 }
 

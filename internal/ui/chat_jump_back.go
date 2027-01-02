@@ -239,13 +239,7 @@ func (v *chatView) captureJumpOrigin(roomID id.RoomID, targetEventID, fromEventI
 		}, true
 	}
 
-	idx, evID, off, ok := v.topPositionLocked()
-	if !ok {
-		return chatJumpBackEntry{}, false
-	}
-	if evID == "" {
-		evID, off = v.model.anchorEventAt(idx, off)
-	}
+	evID, off := v.topAnchorLocked()
 	if evID == "" || evID == targetEventID {
 		return chatJumpBackEntry{}, false
 	}
