@@ -423,13 +423,15 @@ func (a *App) chatTimeline(
 								MaxCells:                 chatSpareCells,
 								LoadMoreAtStartThreshold: float32(chatLoadMoreScreens),
 								LoadMoreThreshold:        float32(chatLoadMoreScreens),
-								Style: core.Style{
-									FlexGrow:   1,
-									FlexShrink: core.Shrink(1),
-									FlexBasis:  core.Pt(0),
-									MinHeight:  core.Pt(0),
-									Padding:    core.Edges{Bottom: kit.Pt(cx, chatPadBottom)},
-									Animated:   a.chatView.rowsAnimatedStyle(),
+								StyleFunc: func() core.Style {
+									return core.Style{
+										FlexGrow:   1,
+										FlexShrink: core.Shrink(1),
+										FlexBasis:  core.Pt(0),
+										MinHeight:  core.Pt(0),
+										Padding:    core.Edges{Bottom: kit.Pt(cx, chatPadBottom)},
+										Animated:   a.chatView.rowsAnimatedStyle(),
+									}
 								},
 								Count: func() int {
 									if a.chatView.modelSig == nil {

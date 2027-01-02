@@ -220,7 +220,7 @@ func (v *chatView) cancelJumpSlide() {
 // rowsAnimatedStyle translates the incoming rows during a far jump slide
 // while keeping core.Scroll itself fixed in the viewport for input events.
 func (v *chatView) rowsAnimatedStyle() *core.AnimatedStyle {
-	if v == nil || v.jumpSlide == nil {
+	if v == nil || v.jumpSlide == nil || !v.jumpSlide.ghostSig.Get().Active {
 		return nil
 	}
 	return &core.AnimatedStyle{TranslateY: v.jumpSlide.incomingY}
