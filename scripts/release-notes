@@ -100,13 +100,29 @@ fi
 changelog=$(run_tool git-cliff "${cliff_args[@]}")
 
 emit() {
+  local has_body=0
   if [[ -n $custom_notes && -n $changelog ]]; then
     printf '%s\n\n<details>\n<summary>Full Changelog</summary>\n\n%s\n\n</details>\n' "$custom_notes" "$changelog"
+    has_body=1
   elif [[ -n $custom_notes ]]; then
     printf '%s\n' "$custom_notes"
+    has_body=1
   elif [[ -n $changelog ]]; then
     printf '%s\n' "$changelog"
+    has_body=1
   fi
+  if ((has_body)); then
+    printf '\n'
+  fi
+  cat <<'EOF'
+### Verification
+
+```sh
+gh attestation verify <file> --repo crychic-dev/crychic
+```
+
+Signing keys and reproduction steps: [SECURITY.md](https://github.com/crychic-dev/crychic/blob/main/SECURITY.md) · [crychic.moe/verify](https://crychic.moe/verify/)
+EOF
 }
 
 if [[ -n $output ]]; then
