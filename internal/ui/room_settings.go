@@ -6,7 +6,6 @@ package ui
 import (
 	"cmp"
 	"context"
-	"crychic/internal/backend"
 	"strings"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -15,6 +14,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/backend"
 	"crychic/internal/locales"
 	"crychic/internal/mxrich"
 

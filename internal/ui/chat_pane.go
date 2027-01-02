@@ -4,12 +4,12 @@
 package ui
 
 import (
-	"crychic/internal/backend"
 	"slices"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/backend"
 	"crychic/internal/config"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"

@@ -5,6 +5,12 @@ package ui
 
 import (
 	"context"
+	"os"
+	"time"
+
+	"maunium.net/go/mautrix/event"
+	"maunium.net/go/mautrix/id"
+
 	"crychic/internal/backend"
 	"crychic/internal/connstate"
 	"crychic/internal/localsecurity"
@@ -16,11 +22,6 @@ import (
 	"crychic/internal/netproxy"
 	"crychic/internal/state"
 	"crychic/internal/voicemsg"
-	"os"
-	"time"
-
-	"maunium.net/go/mautrix/event"
-	"maunium.net/go/mautrix/id"
 )
 
 // offlineService is the service under a serviceFake when the test has no other.

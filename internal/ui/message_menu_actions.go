@@ -6,13 +6,13 @@ package ui
 import (
 	"cmp"
 	"context"
-	"crychic/internal/backend"
 	"strings"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/backend"
 	"crychic/internal/locales"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"

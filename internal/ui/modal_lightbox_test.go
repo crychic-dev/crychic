@@ -5,7 +5,6 @@ package ui
 
 import (
 	"bytes"
-	"crychic/internal/backend"
 	"fmt"
 	"image"
 	"image/color"
@@ -21,6 +20,7 @@ import (
 	"github.com/rs/zerolog"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/backend"
 	"crychic/internal/config"
 	"crychic/internal/matrix"
 	"crychic/internal/state"

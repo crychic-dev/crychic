@@ -6,13 +6,14 @@
 package login
 
 import (
+	"time"
+
+	"github.com/nsgo-dev/nsgo/core"
+
 	"crychic/internal/backend"
 	"crychic/internal/config"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
-	"time"
-
-	"github.com/nsgo-dev/nsgo/core"
 )
 
 // Host is what the page needs from the window that shows it.

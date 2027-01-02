@@ -5,7 +5,6 @@ package ui
 
 import (
 	"context"
-	"crychic/internal/backend"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/base"
@@ -13,6 +12,7 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/backend"
 	"crychic/internal/locales"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"

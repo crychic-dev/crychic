@@ -5,16 +5,17 @@ package ui
 
 import (
 	"context"
-	"crychic/internal/matrix/mxmedia"
-	"crychic/internal/matrix/mxmodel"
-	"crychic/internal/mxrich"
-	"crychic/internal/state"
 	"strings"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
+
+	"crychic/internal/matrix/mxmedia"
+	"crychic/internal/matrix/mxmodel"
+	"crychic/internal/mxrich"
+	"crychic/internal/state"
 )
 
 // withoutContext adapts an answer that does not need the context.

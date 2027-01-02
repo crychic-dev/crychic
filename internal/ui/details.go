@@ -5,7 +5,6 @@ package ui
 
 import (
 	"context"
-	"crychic/internal/backend"
 	"slices"
 	"strings"
 	"time"
@@ -18,6 +17,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/backend"
 	"crychic/internal/locales"
 	"crychic/internal/state"
 

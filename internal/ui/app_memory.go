@@ -5,11 +5,12 @@ package ui
 
 import (
 	"context"
+
+	"github.com/nsgo-dev/nsgo/core"
+
 	"crychic/internal/memstat"
 	"crychic/internal/ui/kit"
 	"crychic/internal/ui/memoryview"
-
-	"github.com/nsgo-dev/nsgo/core"
 )
 
 func (a *App) collectAppMemory() memstat.AppMemory {

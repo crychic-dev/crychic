@@ -5,14 +5,14 @@ package ui
 
 import (
 	"context"
-	"crychic/internal/backend"
-	"crychic/internal/state"
-	"crychic/internal/ui/login"
 	"errors"
 
 	"github.com/nsgo-dev/nsgo/core"
 
+	"crychic/internal/backend"
 	"crychic/internal/locales"
+	"crychic/internal/state"
+	"crychic/internal/ui/login"
 
 	"crychic/internal/localsecurity"
 	"crychic/internal/theme"

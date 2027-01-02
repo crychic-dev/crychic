@@ -4,11 +4,12 @@
 package ui
 
 import (
-	"crychic/internal/ui/kit"
 	"testing"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
+
+	"crychic/internal/ui/kit"
 )
 
 func TestKeyedValuesFollowTheirOwnKey(t *testing.T) {

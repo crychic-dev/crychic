@@ -5,7 +5,6 @@ package ui
 
 import (
 	"context"
-	"crychic/internal/backend"
 	"os"
 	"path/filepath"
 	"slices"
@@ -21,6 +20,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/accountreg"
+	"crychic/internal/backend"
 	"crychic/internal/cache"
 	"crychic/internal/config"
 	"crychic/internal/config/configtest"

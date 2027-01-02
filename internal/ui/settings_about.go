@@ -5,7 +5,6 @@ package ui
 
 import (
 	"context"
-	"crychic/internal/matrix/mxerr"
 	"net/url"
 	"strings"
 	"time"
@@ -18,6 +17,7 @@ import (
 	"crychic"
 	"crychic/assets"
 	"crychic/internal/locales"
+	"crychic/internal/matrix/mxerr"
 	"crychic/internal/state"
 
 	"crychic/internal/matrix/mxmedia"

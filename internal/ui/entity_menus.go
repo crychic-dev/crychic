@@ -6,7 +6,6 @@ package ui
 import (
 	"cmp"
 	"context"
-	"crychic/internal/backend"
 	"strconv"
 	"strings"
 
@@ -16,6 +15,7 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/backend"
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/matrix/mxlink"

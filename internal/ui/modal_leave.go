@@ -5,13 +5,13 @@ package ui
 
 import (
 	"context"
-	"crychic/internal/locales"
-	"crychic/internal/state"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/locales"
+	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"

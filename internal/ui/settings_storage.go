@@ -5,7 +5,6 @@ package ui
 
 import (
 	"context"
-	"crychic/internal/backend"
 	"slices"
 	"time"
 
@@ -14,6 +13,7 @@ import (
 	nsui "github.com/nsgo-dev/nsgo/ui"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/backend"
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/matrix/mxmodel"

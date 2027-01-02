@@ -5,7 +5,6 @@ package ui
 
 import (
 	"context"
-	"crychic/internal/backend"
 	"errors"
 	"fmt"
 	"io"
@@ -16,6 +15,7 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	nsui "github.com/nsgo-dev/nsgo/ui"
 
+	"crychic/internal/backend"
 	"crychic/internal/locales"
 	"crychic/internal/matrix/mxerr"
 

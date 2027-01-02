@@ -5,6 +5,12 @@ package ui
 
 import (
 	"context"
+	"os"
+	"time"
+
+	"maunium.net/go/mautrix/event"
+	"maunium.net/go/mautrix/id"
+
 	"crychic/internal/backend"
 	"crychic/internal/connstate"
 	"crychic/internal/matrix"
@@ -16,11 +22,6 @@ import (
 	"crychic/internal/state"
 	"crychic/internal/ui/login"
 	"crychic/internal/voicemsg"
-	"os"
-	"time"
-
-	"maunium.net/go/mautrix/event"
-	"maunium.net/go/mautrix/id"
 )
 
 // serviceFake is a backend.Service whose answers a test chooses: one method

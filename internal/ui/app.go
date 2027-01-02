@@ -5,8 +5,6 @@ package ui
 
 import (
 	"context"
-	"crychic/internal/backend"
-	"crychic/internal/ui/kit"
 	"strings"
 	"time"
 
@@ -15,6 +13,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/assets"
+	"crychic/internal/backend"
 	"crychic/internal/config"
 	"crychic/internal/localsecurity"
 	"crychic/internal/matrix/mxerr"
@@ -23,6 +22,7 @@ import (
 	"crychic/internal/secretstore"
 	"crychic/internal/state"
 	"crychic/internal/theme"
+	"crychic/internal/ui/kit"
 	"crychic/internal/uiprof"
 )
 

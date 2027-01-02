@@ -4,7 +4,6 @@
 package ui
 
 import (
-	"crychic/internal/ui/login"
 	"regexp"
 	"slices"
 	"strings"
@@ -24,6 +23,7 @@ import (
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/login"
 )
 
 func loggedInStoreForI18nTest() *state.Store {

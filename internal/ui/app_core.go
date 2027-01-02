@@ -5,13 +5,14 @@ package ui
 
 import (
 	"context"
-	"crychic/internal/backend"
-	"crychic/internal/ui/kit"
 	"sync"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/desktop"
 	"maunium.net/go/mautrix/id"
+
+	"crychic/internal/backend"
+	"crychic/internal/ui/kit"
 )
 
 // AppCore lives for one nsgo.Run, across main-view replacements.

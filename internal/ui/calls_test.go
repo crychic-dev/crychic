@@ -4,7 +4,6 @@
 package ui
 
 import (
-	"crychic/internal/backend"
 	"slices"
 	"testing"
 	"testing/synctest"
@@ -15,6 +14,7 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/backend"
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/matrix"

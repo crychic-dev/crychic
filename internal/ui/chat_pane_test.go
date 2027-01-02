@@ -5,8 +5,6 @@ package ui
 
 import (
 	"context"
-	"crychic/internal/backend"
-	"crychic/internal/matrix/media"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -19,7 +17,9 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/backend"
 	"crychic/internal/config"
+	"crychic/internal/matrix/media"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/secretstore/secretstoretest"
 	"crychic/internal/state"

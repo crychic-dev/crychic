@@ -5,7 +5,6 @@ package ui
 
 import (
 	"bytes"
-	"crychic/internal/backend"
 	"image"
 	"image/color"
 	"image/gif"
@@ -19,6 +18,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/backend"
 	"crychic/internal/matrix/media"
 	"crychic/internal/state"
 )

@@ -5,8 +5,6 @@ package ui
 
 import (
 	"context"
-	"crychic/internal/backend"
-	"crychic/internal/matrix/mxerr"
 	"errors"
 	"strings"
 
@@ -14,7 +12,9 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/backend"
 	"crychic/internal/locales"
+	"crychic/internal/matrix/mxerr"
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"

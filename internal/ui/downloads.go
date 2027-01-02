@@ -6,7 +6,6 @@ package ui
 import (
 	"cmp"
 	"context"
-	"crychic/internal/matrix/mxerr"
 	"errors"
 	"fmt"
 	"os"
@@ -23,6 +22,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
+	"crychic/internal/matrix/mxerr"
 	"crychic/internal/state"
 
 	"crychic/internal/matrix/mxmedia"

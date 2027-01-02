@@ -6,7 +6,6 @@ package ui
 import (
 	"cmp"
 	"context"
-	"crychic/internal/backend"
 	"errors"
 	"io"
 	"os"
@@ -20,6 +19,7 @@ import (
 	nsui "github.com/nsgo-dev/nsgo/ui"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/backend"
 	"crychic/internal/locales"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/state"

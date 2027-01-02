@@ -5,7 +5,6 @@ package ui
 
 import (
 	"context"
-	"crychic/internal/matrix/mxerr"
 	"fmt"
 	"math"
 	"slices"
@@ -20,6 +19,7 @@ import (
 	"maunium.net/go/mautrix/event"
 
 	"crychic/internal/locales"
+	"crychic/internal/matrix/mxerr"
 	"crychic/internal/state"
 	"crychic/internal/voicemsg"
 

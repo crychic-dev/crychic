@@ -4,7 +4,6 @@
 package ui
 
 import (
-	"crychic/internal/backend"
 	"fmt"
 	"math"
 	"slices"
@@ -16,6 +15,7 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	nsui "github.com/nsgo-dev/nsgo/ui"
 
+	"crychic/internal/backend"
 	"crychic/internal/connstate"
 	"crychic/internal/locales"
 

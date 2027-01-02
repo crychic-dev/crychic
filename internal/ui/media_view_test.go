@@ -6,7 +6,6 @@ package ui
 import (
 	"bytes"
 	"context"
-	"crychic/internal/backend"
 	"image"
 	"image/color"
 	"image/png"
@@ -19,6 +18,7 @@ import (
 	"testing"
 	"time"
 
+	"crychic/internal/backend"
 	"crychic/internal/cache"
 	"crychic/internal/config"
 	"crychic/internal/matrix/media"

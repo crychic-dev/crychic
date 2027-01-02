@@ -5,7 +5,6 @@ package ui
 
 import (
 	"context"
-	"crychic/internal/matrix/mxerr"
 	"errors"
 	"strings"
 
@@ -16,6 +15,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
+	"crychic/internal/matrix/mxerr"
 	"crychic/internal/state"
 	"crychic/internal/transcription"
 

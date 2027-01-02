@@ -6,8 +6,6 @@ package ui
 import (
 	"container/list"
 	"context"
-	"crychic/internal/backend"
-	"crychic/internal/matrix/mxerr"
 	"os"
 	"strings"
 	"sync"
@@ -19,7 +17,9 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/backend"
 	"crychic/internal/locales"
+	"crychic/internal/matrix/mxerr"
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/mediacodec"
 	"crychic/internal/state"

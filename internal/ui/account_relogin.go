@@ -5,7 +5,6 @@ package ui
 
 import (
 	"context"
-	"crychic/internal/ui/login"
 	"errors"
 
 	"github.com/nsgo-dev/nsgo/base"
@@ -15,6 +14,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/login"
 )
 
 // reloginService is what the sign-in-again dialog needs from the account.

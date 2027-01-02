@@ -5,12 +5,11 @@ package ui
 
 import (
 	"context"
-	"crychic/internal/backend"
-	"crychic/internal/ui/timezone"
 	"strings"
 
 	"github.com/nsgo-dev/nsgo/core"
 
+	"crychic/internal/backend"
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/matrix/mxerr"
@@ -19,6 +18,7 @@ import (
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/timezone"
 )
 
 // Profile drafts and pending requests belong to the dialog, so switching

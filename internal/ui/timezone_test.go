@@ -5,7 +5,6 @@ package ui
 
 import (
 	"context"
-	"crychic/internal/ui/timezone"
 	"slices"
 	"strings"
 	"sync"
@@ -20,6 +19,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
+	"crychic/internal/ui/timezone"
 )
 
 func TestUserDetailsDialogTimeZoneDisplay(t *testing.T) {

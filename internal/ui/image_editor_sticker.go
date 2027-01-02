@@ -5,7 +5,6 @@ package ui
 
 import (
 	"context"
-	"crychic/internal/matrix/mxerr"
 	"errors"
 	"image"
 	"time"
@@ -15,6 +14,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
+	"crychic/internal/matrix/mxerr"
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"

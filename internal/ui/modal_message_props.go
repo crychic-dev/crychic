@@ -5,10 +5,6 @@ package ui
 
 import (
 	"context"
-	"crychic/internal/backend"
-	"crychic/internal/locales"
-	"crychic/internal/msc"
-	"crychic/internal/state"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 
@@ -17,7 +13,11 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/backend"
+	"crychic/internal/locales"
 	"crychic/internal/matrix/mxmodel"
+	"crychic/internal/msc"
+	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"

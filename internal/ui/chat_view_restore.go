@@ -5,7 +5,6 @@ package ui
 
 import (
 	"context"
-	"crychic/internal/ui/kit"
 	"errors"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -14,6 +13,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 	"crychic/internal/uiprof"
 )
 

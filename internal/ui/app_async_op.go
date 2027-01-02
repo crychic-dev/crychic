@@ -5,11 +5,11 @@ package ui
 
 import (
 	"context"
-	"crychic/internal/backend"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
 
+	"crychic/internal/backend"
 	"crychic/internal/locales"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"

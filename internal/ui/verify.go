@@ -5,8 +5,6 @@ package ui
 
 import (
 	"context"
-	"crychic/internal/backend"
-	"crychic/internal/ui/login"
 	"slices"
 	"strconv"
 
@@ -16,8 +14,10 @@ import (
 	nsui "github.com/nsgo-dev/nsgo/ui"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/backend"
 	"crychic/internal/locales"
 	"crychic/internal/state"
+	"crychic/internal/ui/login"
 
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"

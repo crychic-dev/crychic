@@ -5,9 +5,9 @@ package ui
 
 import (
 	"context"
-	"crychic/internal/backend"
 	"errors"
 
+	"crychic/internal/backend"
 	"crychic/internal/matrix/uia"
 
 	"github.com/nsgo-dev/nsgo/core"
