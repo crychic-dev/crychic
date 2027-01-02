@@ -20,6 +20,7 @@ import (
 	"maunium.net/go/mautrix/crypto"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/accountreg"
 	"crychic/internal/cache"
 	"crychic/internal/config"
 	"crychic/internal/config/configtest"
@@ -939,7 +940,7 @@ func startLockedAccount(t *testing.T) (backend.Accounts, *lockedTestSecrets, *ns
 	if err = db.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if err = config.SaveAccountRegistry(t.Context(), prefs.DB(), config.AccountRegistry{Accounts: []config.AccountEntry{{ID: "a", UserID: "@a:example.org"}}}); err != nil {
+	if err = config.SaveAccountRegistry(t.Context(), prefs.DB(), accountreg.Registry{Accounts: []accountreg.Entry{{ID: "a", UserID: "@a:example.org"}}}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -1064,7 +1065,7 @@ func startPassphraseLockedAccount(t *testing.T, passphrase string) (backend.Acco
 	if err = db.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if err = config.SaveAccountRegistry(t.Context(), prefs.DB(), config.AccountRegistry{Accounts: []config.AccountEntry{{ID: "a", UserID: "@a:example.org"}}}); err != nil {
+	if err = config.SaveAccountRegistry(t.Context(), prefs.DB(), accountreg.Registry{Accounts: []accountreg.Entry{{ID: "a", UserID: "@a:example.org"}}}); err != nil {
 		t.Fatal(err)
 	}
 

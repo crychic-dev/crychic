@@ -8,13 +8,14 @@ import (
 	"errors"
 	"slices"
 
+	"crychic/internal/accountreg"
 	"crychic/internal/config"
 	"crychic/internal/custody"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/schemaver"
 )
 
-func selectAvailableAccount(reg *config.AccountRegistry, sessions []*AccountSession) {
+func selectAvailableAccount(reg *accountreg.Registry, sessions []*AccountSession) {
 	if len(sessions) == 0 {
 		reg.ActiveAccountID = ""
 		return
@@ -39,7 +40,7 @@ func (m *AccountManager) RetryUnlock(ctx context.Context, accountID string) erro
 		m.mu.Unlock()
 		return nil
 	}
-	if !slices.ContainsFunc(m.registry.Accounts, func(e config.AccountEntry) bool { return e.ID == accountID }) {
+	if !slices.ContainsFunc(m.registry.Accounts, func(e accountreg.Entry) bool { return e.ID == accountID }) {
 		m.mu.Unlock()
 		return mxmodel.ErrAccountNotFound
 	}
@@ -156,7 +157,7 @@ func (m *AccountManager) unregisterUnopened(ctx context.Context, accountID strin
 		return errors.New("account is not locked")
 	}
 	reg := m.registry.Clone()
-	reg.Accounts = slices.DeleteFunc(reg.Accounts, func(e config.AccountEntry) bool { return e.ID == accountID })
+	reg.Accounts = slices.DeleteFunc(reg.Accounts, func(e accountreg.Entry) bool { return e.ID == accountID })
 	if len(reg.Accounts) == len(m.registry.Accounts) {
 		return mxmodel.ErrAccountNotFound
 	}

@@ -8,10 +8,9 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"regexp"
-	"strings"
 	"testing"
 
+	"crychic/internal/accountreg"
 	"crychic/internal/schemaver"
 )
 
@@ -42,28 +41,6 @@ func exists(path string) bool {
 	return err == nil
 }
 
-func TestAccountID(t *testing.T) {
-	format := regexp.MustCompile("^[0-9a-f]{32}$")
-	seen := map[string]bool{}
-	for range 100 {
-		id, err := NewAccountID()
-		if err != nil || !format.MatchString(id) || seen[id] {
-			t.Fatalf("generated ID %q, error %v", id, err)
-		}
-		seen[id] = true
-	}
-	for _, id := range []string{"a", "z0_9-", strings.Repeat("a", 64)} {
-		if !ValidAccountID(id) {
-			t.Errorf("rejected %q", id)
-		}
-	}
-	for _, id := range []string{"", "..", "a/b", "A", "ä", strings.Repeat("a", 65)} {
-		if ValidAccountID(id) {
-			t.Errorf("accepted %q", id)
-		}
-	}
-}
-
 func accountFixture(t *testing.T) Dirs {
 	return Dirs{Config: t.TempDir(), Data: t.TempDir(), Cache: t.TempDir(), Logs: t.TempDir()}
 }
@@ -90,13 +67,13 @@ func TestAccountDirs(t *testing.T) {
 func TestAccountRegistry(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "config")
 	db := openTestDB(t, t.TempDir())
-	a := AccountEntry{IsGuest: true, ID: "a", UserID: "@a:test", DisplayName: "Alice", HomeserverURL: "https://test", AvatarMXC: "mxc://test/a"}
-	reg := AccountRegistry{Version: 9, ActiveAccountID: "gone", Accounts: []AccountEntry{{ID: ".."}, a, {ID: "a"}, {ID: "b"}}}
+	a := accountreg.Entry{IsGuest: true, ID: "a", UserID: "@a:test", DisplayName: "Alice", HomeserverURL: "https://test", AvatarMXC: "mxc://test/a"}
+	reg := accountreg.Registry{Version: 9, ActiveAccountID: "gone", Accounts: []accountreg.Entry{{ID: ".."}, a, {ID: "a"}, {ID: "b"}}}
 	if err := SaveAccountRegistry(t.Context(), db, reg); err != nil {
 		t.Fatal(err)
 	}
 	got, found, err := LoadAccountRegistry(t.Context(), db, dir, nil)
-	want := AccountRegistry{Version: 1, ActiveAccountID: "a", Accounts: []AccountEntry{a, {ID: "b"}}}
+	want := accountreg.Registry{Version: 1, ActiveAccountID: "a", Accounts: []accountreg.Entry{a, {ID: "b"}}}
 	if err != nil || !found || !reflect.DeepEqual(got, want) {
 		t.Fatalf("loaded %+v, %v, %v", got, found, err)
 	}
@@ -275,7 +252,7 @@ func TestCleanupAccountDirs(t *testing.T) {
 			t.Fatalf("wrong account removed under %s", root)
 		}
 	}
-	CleanupOrphanAccountDirs(d, AccountRegistry{Accounts: []AccountEntry{{ID: "b"}}}, func(err error) { t.Error(err) })
+	CleanupOrphanAccountDirs(d, accountreg.Registry{Accounts: []accountreg.Entry{{ID: "b"}}}, func(err error) { t.Error(err) })
 	for _, root := range roots {
 		if exists(filepath.Join(root, "accounts/c")) || !exists(filepath.Join(root, "accounts/b/file")) || !exists(filepath.Join(root, "outside")) {
 			t.Errorf("wrong orphan cleanup under %s", root)

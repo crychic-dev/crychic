@@ -16,6 +16,7 @@ import (
 
 	"github.com/liustack/sqlite"
 
+	"crychic/internal/accountreg"
 	"crychic/internal/config"
 	"crychic/internal/config/configtest"
 	"crychic/internal/custody"
@@ -392,9 +393,9 @@ func TestPassphraseVaultEnableFromLegacyPickleFile(t *testing.T) {
 	p.MemoryCacheMB = 64
 	p.MemoryCacheItems = 1024
 	prefs := configtest.PrefsStore(t, d.Data, p)
-	if err := config.SaveAccountRegistry(ctx, prefs.DB(), config.AccountRegistry{
+	if err := config.SaveAccountRegistry(ctx, prefs.DB(), accountreg.Registry{
 		ActiveAccountID: "a",
-		Accounts:        []config.AccountEntry{{ID: "a"}},
+		Accounts:        []accountreg.Entry{{ID: "a"}},
 	}); err != nil {
 		t.Fatal(err)
 	}

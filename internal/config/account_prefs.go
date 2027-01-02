@@ -13,6 +13,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"crychic/internal/accountreg"
 )
 
 const (
@@ -279,7 +281,7 @@ func NewAccountPrefsStore(db Storage, scope string, initial AccountPreferences) 
 // preferences file, or a single-account install's device preferences.
 // warn receives saved values that no longer fit their setting.
 func OpenAccountPrefsStore(ctx context.Context, db Storage, accountID string, legacy func() (AccountPreferences, error), warn func(error)) (*AccountPrefsStore, error) {
-	if accountID == GlobalScope {
+	if accountID == accountreg.GlobalScope {
 		return nil, errors.New("an account needs an ID")
 	}
 	s := NewAccountPrefsStore(db, accountID, DefaultAccountPreferences())
@@ -327,7 +329,7 @@ func (s *AccountPrefsStore) DatabaseMode(ctx context.Context) (string, error) {
 }
 
 func (s *AccountPrefsStore) SetDatabaseMode(ctx context.Context, mode string) error {
-	if s.scope == GlobalScope {
+	if s.scope == accountreg.GlobalScope {
 		return errors.New("missing account database")
 	}
 	if s.db == nil {

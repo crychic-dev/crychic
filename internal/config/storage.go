@@ -6,6 +6,8 @@ package config
 import (
 	"context"
 	"encoding/json/jsontext"
+
+	"crychic/internal/accountreg"
 )
 
 // Storage keeps settings and the account registry between runs. A scope is
@@ -25,6 +27,6 @@ type Storage interface {
 	DatabaseMode(ctx context.Context, scope string) (string, error)
 	SetDatabaseMode(ctx context.Context, scope, mode string) error
 
-	AccountRegistry(ctx context.Context) (reg AccountRegistry, found bool, err error)
-	SaveAccountRegistry(ctx context.Context, reg AccountRegistry) error
+	AccountRegistry(ctx context.Context) (reg accountreg.Registry, found bool, err error)
+	SaveAccountRegistry(ctx context.Context, reg accountreg.Registry) error
 }

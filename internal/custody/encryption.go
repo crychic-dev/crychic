@@ -6,7 +6,7 @@ package custody
 import (
 	"context"
 
-	"crychic/internal/config"
+	"crychic/internal/accountreg"
 	"crychic/internal/localsecurity"
 )
 
@@ -34,12 +34,12 @@ func (c *Custodian) PrepareEncryption(ctx context.Context, accounts []Account, e
 	if enabled {
 		pending = localsecurity.DatabaseEnablePending
 	}
-	fallback, err := c.db.DatabaseMode(ctx, config.GlobalScope)
+	fallback, err := c.db.DatabaseMode(ctx, accountreg.GlobalScope)
 	if err != nil {
 		return nil, err
 	}
-	e.previous[config.GlobalScope] = fallback
-	next := map[string]string{config.GlobalScope: string(e.target())}
+	e.previous[accountreg.GlobalScope] = fallback
+	next := map[string]string{accountreg.GlobalScope: string(e.target())}
 	for _, a := range accounts {
 		raw, err := c.db.DatabaseMode(ctx, a.ID)
 		if err != nil {

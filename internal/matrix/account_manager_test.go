@@ -19,6 +19,7 @@ import (
 
 	"github.com/liustack/sqlite"
 
+	"crychic/internal/accountreg"
 	"crychic/internal/config"
 	"crychic/internal/config/configtest"
 	"crychic/internal/connstate"
@@ -64,14 +65,14 @@ func loadedAccounts(t *testing.T) (*AccountManager, *secretstoretest.Faulty) {
 	t.Helper()
 	d := accountTestDirs(t)
 	keys := &secretstoretest.Faulty{}
-	reg := config.AccountRegistry{ActiveAccountID: "a"}
+	reg := accountreg.Registry{ActiveAccountID: "a"}
 	for _, key := range []string{"a", "b"} {
 		dirs, err := config.AccountDirs(d, key)
 		if err != nil {
 			t.Fatal(err)
 		}
 		seedStoredAccount(t, dirs, id.UserID("@"+key+":example.org"), keys)
-		reg.Accounts = append(reg.Accounts, config.AccountEntry{ID: key})
+		reg.Accounts = append(reg.Accounts, accountreg.Entry{ID: key})
 	}
 	p := config.DefaultPreferences()
 	p.MemoryCacheMB = 64
@@ -89,7 +90,7 @@ func loadedAccounts(t *testing.T) (*AccountManager, *secretstoretest.Faulty) {
 	return m, keys
 }
 
-func savedAccounts(t *testing.T, m *AccountManager) config.AccountRegistry {
+func savedAccounts(t *testing.T, m *AccountManager) accountreg.Registry {
 	t.Helper()
 	reg, found, err := config.LoadAccountRegistry(t.Context(), m.globalPrefs.DB(), m.baseDirs.Config, nil)
 	if err != nil || !found {
@@ -154,9 +155,9 @@ func TestAccountManagerResumesPendingPrefsMigration(t *testing.T) {
 	p.PrivateReadReceipts = true
 	configtest.WriteLegacyPreferences(t, d.Config, p)
 	prefs := configtest.OpenPrefsStore(t, d)
-	if err := config.SaveAccountRegistry(t.Context(), prefs.DB(), config.AccountRegistry{
+	if err := config.SaveAccountRegistry(t.Context(), prefs.DB(), accountreg.Registry{
 		ActiveAccountID: accID,
-		Accounts:        []config.AccountEntry{{ID: accID, MigratePrefs: true}},
+		Accounts:        []accountreg.Entry{{ID: accID, MigratePrefs: true}},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -218,9 +219,9 @@ func TestAccountManagerPreflightBlocksBeforeUpgradingAnyAccount(t *testing.T) {
 		t.Fatal(err)
 	}
 	prefs := configtest.PrefsStore(t, d.Data, config.DefaultPreferences())
-	if err := config.SaveAccountRegistry(t.Context(), prefs.DB(), config.AccountRegistry{
+	if err := config.SaveAccountRegistry(t.Context(), prefs.DB(), accountreg.Registry{
 		ActiveAccountID: "a",
-		Accounts:        []config.AccountEntry{{ID: "a"}, {ID: "b"}},
+		Accounts:        []accountreg.Entry{{ID: "a"}, {ID: "b"}},
 	}); err != nil {
 		t.Fatal(err)
 	}

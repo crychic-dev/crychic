@@ -13,6 +13,7 @@ import (
 	"github.com/liustack/sqlite"
 	"go.mau.fi/util/dbutil"
 
+	"crychic/internal/accountreg"
 	"crychic/internal/dbguard"
 	"crychic/internal/keywrap"
 	"crychic/internal/schemaver"
@@ -36,7 +37,7 @@ func TestReleaseSettingsUpgrade(t *testing.T) {
 		t.Fatal(err)
 	}
 	old := &SettingsDB{db: wrapped}
-	reg := AccountRegistry{ActiveAccountID: "bob", Accounts: []AccountEntry{
+	reg := accountreg.Registry{ActiveAccountID: "bob", Accounts: []accountreg.Entry{
 		{ID: "alice", UserID: "@alice:example.org"}, {ID: "bob", UserID: "@bob:example.org"},
 	}}
 	if err := old.SaveAccountRegistry(ctx, reg); err != nil {
@@ -89,7 +90,7 @@ func TestReleaseSettingsUpgrade(t *testing.T) {
 			t.Errorf("%s: unexpected notification preferences", account.ID)
 		}
 	}
-	for scope, want := range map[string]string{GlobalScope: "encrypted", "alice": "encrypted", "bob": "enable"} {
+	for scope, want := range map[string]string{accountreg.GlobalScope: "encrypted", "alice": "encrypted", "bob": "enable"} {
 		if mode, err := db.DatabaseMode(ctx, scope); err != nil || mode != want {
 			t.Errorf("%s: mode=%q, err=%v", scope, mode, err)
 		}

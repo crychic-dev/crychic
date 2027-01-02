@@ -12,6 +12,7 @@ import (
 	"github.com/rs/zerolog"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/accountreg"
 	"crychic/internal/config"
 	"crychic/internal/hicli/database"
 	"crychic/internal/localsecurity"
@@ -59,9 +60,9 @@ func TestLocalSecurityDetailsPlainAndEncrypted(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = settingsDB.Close() })
 	globalPrefs := config.NewPrefsStore(settingsDB, config.DefaultPreferences())
-	if err := config.SaveAccountRegistry(ctx, globalPrefs.DB(), config.AccountRegistry{
+	if err := config.SaveAccountRegistry(ctx, globalPrefs.DB(), accountreg.Registry{
 		ActiveAccountID: "a",
-		Accounts: []config.AccountEntry{{
+		Accounts: []accountreg.Entry{{
 			ID:            "a",
 			UserID:        "@alice:example.org",
 			DisplayName:   "Alice",

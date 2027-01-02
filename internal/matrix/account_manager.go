@@ -18,6 +18,7 @@ import (
 	"github.com/rs/zerolog"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/accountreg"
 	"crychic/internal/backend"
 	"crychic/internal/cache"
 	"crychic/internal/config"
@@ -62,9 +63,9 @@ func (s *AccountSession) account() (a state.AccountState) {
 	return
 }
 
-func (s *AccountSession) entry() config.AccountEntry {
+func (s *AccountSession) entry() accountreg.Entry {
 	a := s.account()
-	return config.AccountEntry{
+	return accountreg.Entry{
 		ID:            s.ID,
 		IsGuest:       a.IsGuest,
 		UserID:        string(a.UserID),
@@ -88,7 +89,7 @@ type AccountManager struct {
 	// under migrating.
 	pendingMu            sync.Mutex
 	sessions             []*AccountSession
-	registry             config.AccountRegistry
+	registry             accountreg.Registry
 	unlocking            map[string]bool
 	pending              *AccountSession
 	stopped              bool
@@ -220,7 +221,7 @@ func (m *AccountManager) LoadLocal(ctx context.Context) (err error) {
 			}
 		}
 	}()
-	next := config.AccountRegistry{ActiveAccountID: reg.ActiveAccountID}
+	next := accountreg.Registry{ActiveAccountID: reg.ActiveAccountID}
 	for _, e := range reg.Accounts {
 		if locked[e.ID] {
 			next.Accounts = append(next.Accounts, e)
@@ -583,7 +584,7 @@ func (m *AccountManager) HasUserID(userID id.UserID) bool {
 }
 
 func (m *AccountManager) hasUserLocked(userID id.UserID) bool {
-	return slices.ContainsFunc(m.registry.Accounts, func(e config.AccountEntry) bool { return e.UserID == string(userID) })
+	return slices.ContainsFunc(m.registry.Accounts, func(e accountreg.Entry) bool { return e.UserID == string(userID) })
 }
 
 func (m *AccountManager) Summaries() []mxmodel.AccountSummary {
@@ -665,7 +666,7 @@ func (m *AccountManager) budgetsLocked() {
 	}
 }
 
-func (m *AccountManager) saveLocked(reg config.AccountRegistry) error {
+func (m *AccountManager) saveLocked(reg accountreg.Registry) error {
 	if err := config.SaveAccountRegistry(context.Background(), m.globalPrefs.DB(), reg); err != nil {
 		return err
 	}
@@ -675,7 +676,7 @@ func (m *AccountManager) saveLocked(reg config.AccountRegistry) error {
 
 // saveRemovalLocked saves reg after an account left it. The vault goes with the
 // last account.
-func (m *AccountManager) saveRemovalLocked(reg config.AccountRegistry) error {
+func (m *AccountManager) saveRemovalLocked(reg accountreg.Registry) error {
 	if len(reg.Accounts) > 0 || !m.custody.VaultActive() {
 		return m.saveLocked(reg)
 	}
@@ -763,7 +764,7 @@ func (m *AccountManager) beginAddAccount(ctx context.Context) (*AccountSession, 
 	if err := m.cancelPending(ctx); err != nil {
 		return nil, err
 	}
-	accountID, err := config.NewAccountID()
+	accountID, err := accountreg.NewID()
 	if err != nil {
 		return nil, err
 	}
@@ -875,7 +876,7 @@ func (m *AccountManager) unregister(ctx context.Context, accountID string) (s *A
 	}
 	reg := m.registry.Clone()
 	i := slices.Index(m.sessions, s)
-	reg.Accounts = slices.DeleteFunc(reg.Accounts, func(e config.AccountEntry) bool { return e.ID == accountID })
+	reg.Accounts = slices.DeleteFunc(reg.Accounts, func(e accountreg.Entry) bool { return e.ID == accountID })
 	reg.Normalize()
 	remaining := slices.Delete(slices.Clone(m.sessions), i, i+1)
 	selectAvailableAccount(&reg, remaining)

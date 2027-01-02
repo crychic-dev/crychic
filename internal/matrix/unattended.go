@@ -15,6 +15,7 @@ import (
 
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/accountreg"
 	"crychic/internal/config"
 	"crychic/internal/custody"
 	"crychic/internal/schemaver"
@@ -102,7 +103,7 @@ func (m *AccountManager) LoadUnattended(ctx context.Context, only ...string) err
 
 // wantsUnattended reports whether the account e shows notifications, and
 // fails when opening it would do more than read and sync it.
-func (m *AccountManager) wantsUnattended(ctx context.Context, db config.Storage, e config.AccountEntry) (bool, error) {
+func (m *AccountManager) wantsUnattended(ctx context.Context, db config.Storage, e accountreg.Entry) (bool, error) {
 	imported, err := db.Imported(ctx, e.ID)
 	if err != nil {
 		return false, err

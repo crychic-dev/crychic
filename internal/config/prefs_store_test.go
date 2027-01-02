@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"crychic/internal/accountreg"
 )
 
 func TestAcceptsNotification(t *testing.T) {
@@ -60,7 +62,7 @@ func TestPrefsStorePersistenceAndSubscriptions(t *testing.T) {
 	if loaded.Appearance != AppearanceLight || loaded.DarkScheme != "nord" || loaded.Accent != AccentMauve || loaded.Language != "zh-Hans" || loaded.WindowWidth != 1400 {
 		t.Fatalf("reloaded prefs mismatch: %+v", loaded)
 	}
-	rows, err := db.Rows(context.Background(), GlobalScope)
+	rows, err := db.Rows(context.Background(), accountreg.GlobalScope)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +71,7 @@ func TestPrefsStorePersistenceAndSubscriptions(t *testing.T) {
 	}
 	ps.Save(func(p *Preferences) { p.Appearance = AppearanceSystem })
 	ps.Flush()
-	if rows, _ := db.Rows(context.Background(), GlobalScope); rows["appearance.style"] != nil {
+	if rows, _ := db.Rows(context.Background(), accountreg.GlobalScope); rows["appearance.style"] != nil {
 		t.Fatalf("a setting back at its default stays stored: %v", rows)
 	}
 }

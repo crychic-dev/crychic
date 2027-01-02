@@ -9,6 +9,8 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+
+	"crychic/internal/accountreg"
 )
 
 const SettingCallPeers = "state.call_peers"
@@ -43,7 +45,7 @@ func (s *PrefsStore) syncEntryCaches() {
 // NewPrefsStore holds initial, writing changes to db; with a nil db,
 // changes stay in memory.
 func NewPrefsStore(db Storage, initial Preferences) *PrefsStore {
-	s := &PrefsStore{layeredStore: newLayeredStore(db, GlobalScope, deviceSettings, DefaultPreferences, Preferences.Clone, initial)}
+	s := &PrefsStore{layeredStore: newLayeredStore(db, accountreg.GlobalScope, deviceSettings, DefaultPreferences, Preferences.Clone, initial)}
 	s.syncEntryCaches()
 	return s
 }
@@ -56,7 +58,7 @@ func OpenPrefsStore(ctx context.Context, db Storage, configDir string, warn func
 		return nil, errors.New("no settings database")
 	}
 	s := NewPrefsStore(db, DefaultPreferences())
-	imported, err := db.Imported(ctx, GlobalScope)
+	imported, err := db.Imported(ctx, accountreg.GlobalScope)
 	if err != nil {
 		return nil, err
 	}
@@ -67,7 +69,7 @@ func OpenPrefsStore(ctx context.Context, db Storage, configDir string, warn func
 		}
 		def := DefaultPreferences()
 		rows, entries := splitSettings(deviceSettings, &def, &p, warn)
-		if err := db.Import(ctx, GlobalScope, rows, entries); err != nil {
+		if err := db.Import(ctx, accountreg.GlobalScope, rows, entries); err != nil {
 			return nil, fmt.Errorf("move preferences: %w", err)
 		}
 	}

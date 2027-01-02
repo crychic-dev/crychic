@@ -9,6 +9,7 @@ import (
 	"errors"
 	"testing"
 
+	"crychic/internal/accountreg"
 	"crychic/internal/keywrap"
 )
 
@@ -155,7 +156,7 @@ func TestPassphraseVaultValidation(t *testing.T) {
 		t.Fatalf("empty vault = %v, want ErrInvalidParams", err)
 	}
 	vault, _ := testVault(t, "pw")
-	if err := db.EnablePassphraseVault(ctx, vault, map[string][]byte{GlobalScope: {1}}); err == nil {
+	if err := db.EnablePassphraseVault(ctx, vault, map[string][]byte{accountreg.GlobalScope: {1}}); err == nil {
 		t.Fatal("expected error for global scope wrap")
 	}
 	if err := db.SetAccountKeyWrap(ctx, "a", nil); err == nil {

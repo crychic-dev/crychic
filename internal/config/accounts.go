@@ -5,8 +5,6 @@ package config
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
@@ -14,58 +12,20 @@ import (
 	"path/filepath"
 	"slices"
 
+	"crychic/internal/accountreg"
 	"crychic/internal/schemaver"
 )
 
 const (
-	accountsFile           = "accounts.json"
-	accountsDirName        = "accounts"
-	accountRegistryVersion = 1
+	accountsFile    = "accounts.json"
+	accountsDirName = "accounts"
 )
 
 // errBothCopies is a name both the old and the new directory have: two copies, which are never merged.
 var errBothCopies = errors.New("both directories have files")
 
-type AccountEntry struct {
-	IsGuest       bool   `json:"is_guest,omitempty"`
-	ID            string `json:"id"`
-	UserID        string `json:"user_id,omitempty"`
-	HomeserverURL string `json:"homeserver_url,omitempty"`
-	DisplayName   string `json:"display_name,omitempty"`
-	AvatarMXC     string `json:"avatar_mxc,omitempty"`
-	// MigratePrefs marks an account moved from a single-account install whose
-	// preferences still need importing from the legacy device file.
-	MigratePrefs bool `json:"migrate_prefs,omitempty"`
-}
-
-type AccountRegistry struct {
-	Version         int            `json:"version"`
-	ActiveAccountID string         `json:"active_account_id,omitempty"`
-	Accounts        []AccountEntry `json:"accounts,omitempty"`
-}
-
-func NewAccountID() (string, error) {
-	var id [16]byte
-	if _, err := rand.Read(id[:]); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(id[:]), nil
-}
-
-func ValidAccountID(id string) bool {
-	if len(id) == 0 || len(id) > 64 {
-		return false
-	}
-	for _, c := range id {
-		if !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '_' || c == '-') {
-			return false
-		}
-	}
-	return true
-}
-
 func AccountDirs(base Dirs, accountID string) (Dirs, error) {
-	if !ValidAccountID(accountID) {
+	if !accountreg.ValidID(accountID) {
 		return Dirs{}, fmt.Errorf("invalid account ID %q", accountID)
 	}
 	subdir := func(root string) string {
@@ -77,70 +37,28 @@ func AccountDirs(base Dirs, accountID string) (Dirs, error) {
 	return Dirs{Config: subdir(base.Config), Data: subdir(base.Data), Cache: subdir(base.Cache), Logs: base.Logs}, nil
 }
 
-func (r AccountRegistry) Clone() AccountRegistry {
-	r.Accounts = slices.Clone(r.Accounts)
-	return r
-}
-
-func (r AccountRegistry) Find(id string) (AccountEntry, bool) {
-	for _, e := range r.Accounts {
-		if e.ID == id {
-			return e, true
-		}
-	}
-	return AccountEntry{}, false
-}
-
-func (r AccountRegistry) FindByUserID(userID string) (AccountEntry, bool) {
-	for _, e := range r.Accounts {
-		if userID != "" && e.UserID == userID {
-			return e, true
-		}
-	}
-	return AccountEntry{}, false
-}
-
-func (r *AccountRegistry) Normalize() {
-	r.Version = accountRegistryVersion
-	seen := make(map[string]bool)
-	var accounts []AccountEntry
-	for _, e := range r.Accounts {
-		if ValidAccountID(e.ID) && !seen[e.ID] {
-			accounts = append(accounts, e)
-			seen[e.ID] = true
-		}
-	}
-	r.Accounts = accounts
-	if !seen[r.ActiveAccountID] {
-		r.ActiveAccountID = ""
-		if len(accounts) > 0 {
-			r.ActiveAccountID = accounts[0].ID
-		}
-	}
-}
-
-func readLegacyAccountRegistry(configDir string) (AccountRegistry, bool, error) {
+func readLegacyAccountRegistry(configDir string) (accountreg.Registry, bool, error) {
 	if configDir == "" {
-		return AccountRegistry{Version: accountRegistryVersion}, false, nil
+		return accountreg.Registry{Version: accountreg.Version}, false, nil
 	}
 	path := filepath.Join(configDir, accountsFile)
 	raw, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
-		return AccountRegistry{Version: accountRegistryVersion}, false, nil
+		return accountreg.Registry{Version: accountreg.Version}, false, nil
 	}
 	if err != nil {
-		return AccountRegistry{}, false, err
+		return accountreg.Registry{}, false, err
 	}
-	var reg AccountRegistry
+	var reg accountreg.Registry
 	if err := json.Unmarshal(raw, &reg); err != nil {
-		return AccountRegistry{}, false, err
+		return accountreg.Registry{}, false, err
 	}
-	if reg.Version > accountRegistryVersion {
-		return AccountRegistry{}, false, &schemaver.DowngradeError{
+	if reg.Version > accountreg.Version {
+		return accountreg.Registry{}, false, &schemaver.DowngradeError{
 			Path:         path,
 			Table:        "accounts.json",
 			Stored:       reg.Version,
-			MaxSupported: accountRegistryVersion,
+			MaxSupported: accountreg.Version,
 		}
 	}
 	reg.Normalize()
@@ -167,13 +85,13 @@ func RemoveLegacyPreferences(configDir string, warn func(error)) {
 
 // LoadAccountRegistry reads the account registry from db, importing a legacy
 // accounts.json from configDir once and removing it after the import commits.
-func LoadAccountRegistry(ctx context.Context, db Storage, configDir string, warn func(error)) (AccountRegistry, bool, error) {
+func LoadAccountRegistry(ctx context.Context, db Storage, configDir string, warn func(error)) (accountreg.Registry, bool, error) {
 	if db == nil {
-		return AccountRegistry{}, false, errors.New("no settings database")
+		return accountreg.Registry{}, false, errors.New("no settings database")
 	}
 	reg, found, err := db.AccountRegistry(ctx)
 	if err != nil {
-		return AccountRegistry{}, false, err
+		return accountreg.Registry{}, false, err
 	}
 	if found {
 		if configDir != "" {
@@ -183,20 +101,20 @@ func LoadAccountRegistry(ctx context.Context, db Storage, configDir string, warn
 	}
 	legacy, legacyFound, err := readLegacyAccountRegistry(configDir)
 	if err != nil {
-		return AccountRegistry{}, false, err
+		return accountreg.Registry{}, false, err
 	}
 	if !legacyFound {
-		return AccountRegistry{Version: accountRegistryVersion}, false, nil
+		return accountreg.Registry{Version: accountreg.Version}, false, nil
 	}
 	if err := db.SaveAccountRegistry(ctx, legacy); err != nil {
-		return AccountRegistry{}, false, err
+		return accountreg.Registry{}, false, err
 	}
 	removeLegacyFile(filepath.Join(configDir, accountsFile), warn)
 	return legacy, true, nil
 }
 
 // SaveAccountRegistry persists reg to db.
-func SaveAccountRegistry(ctx context.Context, db Storage, reg AccountRegistry) error {
+func SaveAccountRegistry(ctx context.Context, db Storage, reg accountreg.Registry) error {
 	if db == nil {
 		return errors.New("no settings database")
 	}
@@ -210,7 +128,7 @@ func interruptedAccount(data string) (string, error) {
 	}
 	var id string
 	for _, e := range entries {
-		if !e.IsDir() || !ValidAccountID(e.Name()) {
+		if !e.IsDir() || !accountreg.ValidID(e.Name()) {
 			continue
 		}
 		if id != "" {
@@ -280,50 +198,50 @@ func moveAccountFiles(src, dst string, names []string) error {
 	return nil
 }
 
-func MigrateSingleAccount(ctx context.Context, db Storage, dirs Dirs, warn func(error)) (AccountRegistry, bool, error) {
+func MigrateSingleAccount(ctx context.Context, db Storage, dirs Dirs, warn func(error)) (accountreg.Registry, bool, error) {
 	reg, found, err := LoadAccountRegistry(ctx, db, dirs.Config, warn)
 	if err != nil || found || dirs.Data == "" {
 		return reg, false, err
 	}
 	id, err := interruptedAccount(dirs.Data)
 	if err != nil {
-		return AccountRegistry{}, false, err
+		return accountreg.Registry{}, false, err
 	}
 	files, err := legacyAccountFiles(dirs.Data, "matrix.db", "matrix.db-wal", "matrix.db-shm", "sliding_sync.json", "secrets.id", "pickle.key")
 	if err != nil {
-		return AccountRegistry{}, false, err
+		return accountreg.Registry{}, false, err
 	}
 	if id == "" {
 		if len(files) == 0 {
 			return reg, false, nil
 		}
-		id, err = NewAccountID()
+		id, err = accountreg.NewID()
 		if err != nil {
-			return AccountRegistry{}, false, err
+			return accountreg.Registry{}, false, err
 		}
 	}
 	acc, err := AccountDirs(dirs, id)
 	if err != nil {
-		return AccountRegistry{}, false, err
+		return accountreg.Registry{}, false, err
 	}
 	for _, dir := range []string{acc.Data, acc.Config} {
 		if dir == "" {
 			continue
 		}
 		if err := os.MkdirAll(dir, 0o700); err != nil {
-			return AccountRegistry{}, false, err
+			return accountreg.Registry{}, false, err
 		}
 	}
 	if err := moveAccountFiles(dirs.Data, acc.Data, files); err != nil {
-		return AccountRegistry{}, false, err
+		return accountreg.Registry{}, false, err
 	}
 	if dirs.Cache != "" {
 		migrateAccountCache(dirs.Cache, acc.Cache, warn)
 	}
 	reg.ActiveAccountID = id
-	reg.Accounts = []AccountEntry{{ID: id, MigratePrefs: true}}
+	reg.Accounts = []accountreg.Entry{{ID: id, MigratePrefs: true}}
 	if err := SaveAccountRegistry(ctx, db, reg); err != nil {
-		return AccountRegistry{}, false, err
+		return accountreg.Registry{}, false, err
 	}
 	return reg, true, nil
 }
@@ -370,10 +288,10 @@ func CleanupAccountDirs(base Dirs, accountID string) error {
 	return errors.Join(errs...)
 }
 
-func CleanupOrphanAccountDirs(base Dirs, reg AccountRegistry, warn func(error)) {
+func CleanupOrphanAccountDirs(base Dirs, reg accountreg.Registry, warn func(error)) {
 	known := make(map[string]bool)
 	for _, e := range reg.Accounts {
-		if ValidAccountID(e.ID) {
+		if accountreg.ValidID(e.ID) {
 			known[e.ID] = true
 		}
 	}

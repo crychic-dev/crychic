@@ -13,6 +13,7 @@ import (
 
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/accountreg"
 	"crychic/internal/config"
 	"crychic/internal/custody"
 	"crychic/internal/localsecurity"
@@ -58,7 +59,7 @@ func (m *AccountManager) LocalSecurityDetails(ctx context.Context) mxmodel.Local
 	details.DatabaseEncryptionEnabled = m.DatabaseEncryptionEnabled()
 
 	m.mu.RLock()
-	entries := make([]config.AccountEntry, len(m.registry.Accounts))
+	entries := make([]accountreg.Entry, len(m.registry.Accounts))
 	copy(entries, m.registry.Accounts)
 	sessionByID := make(map[string]*AccountSession, len(m.sessions))
 	for _, s := range m.sessions {

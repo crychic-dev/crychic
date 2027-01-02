@@ -16,6 +16,7 @@ import (
 	"github.com/liustack/sqlite"
 	"go.mau.fi/util/dbutil"
 
+	"crychic/internal/accountreg"
 	"crychic/internal/dbguard"
 	"crychic/internal/schemaver"
 )
@@ -76,7 +77,7 @@ func TestOpenPrefsStoreMovesPreferencesJSONOnce(t *testing.T) {
 	if len(warnings) != 0 {
 		t.Fatalf("warnings: %v", warnings)
 	}
-	rows, _ := db.Rows(ctx, GlobalScope)
+	rows, _ := db.Rows(ctx, accountreg.GlobalScope)
 	if len(rows) != 3 {
 		t.Fatalf("rows = %v, want language, text scale and accent", rows)
 	}
@@ -93,7 +94,7 @@ func TestOpenPrefsStoreMovesPreferencesJSONOnce(t *testing.T) {
 func TestOpenPrefsStoreSkipsRowsThatNoLongerFit(t *testing.T) {
 	ctx := context.Background()
 	db := openTestDB(t, t.TempDir())
-	if err := db.Import(ctx, GlobalScope, map[string]jsontext.Value{
+	if err := db.Import(ctx, accountreg.GlobalScope, map[string]jsontext.Value{
 		"chat.text_scale":     jsontext.Value(`101`),
 		"appearance.language": jsontext.Value(`"ja"`),
 		"some.future.setting": jsontext.Value(`true`),
@@ -114,7 +115,7 @@ func TestOpenPrefsStoreSkipsRowsThatNoLongerFit(t *testing.T) {
 	}
 	s.Save(func(p *Preferences) { p.Language = "ko" })
 	s.Flush()
-	rows, _ := db.Rows(ctx, GlobalScope)
+	rows, _ := db.Rows(ctx, accountreg.GlobalScope)
 	if string(rows["some.future.setting"]) != `true` {
 		t.Fatal("a setting this version does not know is kept for the version that wrote it")
 	}
@@ -186,7 +187,7 @@ func TestPrefsStoreOverrides(t *testing.T) {
 	if got := s.Get(); got.Accent != AccentMauve || got.Language != "ko" {
 		t.Fatalf("an override must win over a change: %+v", got)
 	}
-	rows, _ := db.Rows(context.Background(), GlobalScope)
+	rows, _ := db.Rows(context.Background(), accountreg.GlobalScope)
 	if string(rows["appearance.accent"]) != `"red"` {
 		t.Fatalf("the saved value under an override must stay: %s", rows["appearance.accent"])
 	}
@@ -299,8 +300,8 @@ func TestSettingsDBUpgradeV1ToV2(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, r := range []struct{ scope, key, val string }{
-		{GlobalScope, "appearance.language", `"de"`},
-		{GlobalScope, "state.call_peers", `{"@alice:example.org":{"volume":0.5,"muted":true}}`},
+		{accountreg.GlobalScope, "appearance.language", `"de"`},
+		{accountreg.GlobalScope, "state.call_peers", `{"@alice:example.org":{"volume":0.5,"muted":true}}`},
 		{"acc1", "notifications.rooms", `{"!r1:example.org":"off","!r2:example.org":"mentions"}`},
 		{"acc1", "translation.rooms", `{"!r1:example.org":{"auto_translate":true}}`},
 		{"acc1", "state.sidebar.sections", `{"!s1:example.org":{"rooms_collapsed":true}}`},
@@ -316,11 +317,11 @@ func TestSettingsDBUpgradeV1ToV2(t *testing.T) {
 	}
 
 	db := openTestDB(t, dir)
-	globalRows, err := db.Rows(ctx, GlobalScope)
+	globalRows, err := db.Rows(ctx, accountreg.GlobalScope)
 	if err != nil || string(globalRows["appearance.language"]) != `"de"` || globalRows["state.call_peers"] != nil {
 		t.Fatalf("globalRows = %v, err = %v", globalRows, err)
 	}
-	globalEntries, err := db.Entries(ctx, GlobalScope)
+	globalEntries, err := db.Entries(ctx, accountreg.GlobalScope)
 	if err != nil || string(globalEntries["state.call_peers"]["@alice:example.org"]) != `{"volume":0.5,"muted":true}` {
 		t.Fatalf("globalEntries = %v, err = %v", globalEntries, err)
 	}
@@ -376,7 +377,7 @@ func TestEntrySettingsPersistenceAndSubscriptions(t *testing.T) {
 		t.Fatal("expected delete")
 	}
 	reloaded.Flush()
-	if entries, _ := db.Entries(ctx, GlobalScope); len(entries[SettingCallPeers]) != 0 {
+	if entries, _ := db.Entries(ctx, accountreg.GlobalScope); len(entries[SettingCallPeers]) != 0 {
 		t.Fatalf("default peer stayed stored: %v", entries)
 	}
 }

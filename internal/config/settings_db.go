@@ -17,16 +17,13 @@ import (
 	"github.com/liustack/sqlite"
 	"go.mau.fi/util/dbutil"
 
+	"crychic/internal/accountreg"
 	"crychic/internal/dbguard"
 	"crychic/internal/schemaver"
 )
 
 // settingsDBFile is the settings database in the data directory.
 const settingsDBFile = "settings.db"
-
-// GlobalScope is the scope of the device's own settings; an account's
-// settings are in the scope named by its account ID.
-const GlobalScope = ""
 
 var settingsUpgradeV1 = dbutil.WrapUpgrade(0, 1, 1, "Create settings tables", dbutil.TxnModeOn, func(ctx context.Context, db *dbutil.Database) error {
 	_, err := db.Exec(ctx, `
@@ -77,7 +74,7 @@ func (d *SettingsDB) DatabaseMode(ctx context.Context, scope string) (string, er
 }
 
 func (d *SettingsDB) DatabaseEncryptionEnabled(ctx context.Context) (bool, error) {
-	mode, err := d.DatabaseMode(ctx, GlobalScope)
+	mode, err := d.DatabaseMode(ctx, accountreg.GlobalScope)
 	return mode == "encrypted", err
 }
 
@@ -86,7 +83,7 @@ func (d *SettingsDB) SetDatabaseEncryptionEnabled(ctx context.Context, enabled b
 	if enabled {
 		mode = "encrypted"
 	}
-	return d.SetDatabaseMode(ctx, GlobalScope, mode)
+	return d.SetDatabaseMode(ctx, accountreg.GlobalScope, mode)
 }
 
 func (d *SettingsDB) PendingDatabaseMigration(ctx context.Context) (string, error) {
@@ -428,7 +425,7 @@ func (d *SettingsDB) DeleteOtherAccounts(ctx context.Context, keep []string) err
 	if d == nil {
 		return nil
 	}
-	scopes := map[string]bool{GlobalScope: true}
+	scopes := map[string]bool{accountreg.GlobalScope: true}
 	for _, id := range keep {
 		scopes[id] = true
 	}
@@ -460,50 +457,50 @@ func (d *SettingsDB) DeleteOtherAccounts(ctx context.Context, keep []string) err
 
 // AccountRegistry reads the stored account registry from settings.db.
 // found is false until a registry has been saved or imported.
-func (d *SettingsDB) AccountRegistry(ctx context.Context) (reg AccountRegistry, found bool, err error) {
+func (d *SettingsDB) AccountRegistry(ctx context.Context) (reg accountreg.Registry, found bool, err error) {
 	if d == nil {
-		return AccountRegistry{Version: accountRegistryVersion}, false, nil
+		return accountreg.Registry{Version: accountreg.Version}, false, nil
 	}
 	var active string
 	var initialized int
 	err = d.db.QueryRow(ctx, `SELECT active_account_id, initialized FROM account_registry_meta WHERE id = 1`).Scan(&active, &initialized)
 	if errors.Is(err, sql.ErrNoRows) {
-		return AccountRegistry{Version: accountRegistryVersion}, false, nil
+		return accountreg.Registry{Version: accountreg.Version}, false, nil
 	}
 	if err != nil {
-		return AccountRegistry{}, false, err
+		return accountreg.Registry{}, false, err
 	}
 	if initialized == 0 {
-		return AccountRegistry{Version: accountRegistryVersion}, false, nil
+		return accountreg.Registry{Version: accountreg.Version}, false, nil
 	}
 	rows, err := d.db.Query(ctx, `
 		SELECT id, is_guest, user_id, homeserver_url, display_name, avatar_mxc, migrate_prefs
 		FROM account_registry ORDER BY position ASC
 	`)
 	if err != nil {
-		return AccountRegistry{}, false, err
+		return accountreg.Registry{}, false, err
 	}
 	defer rows.Close()
-	reg = AccountRegistry{Version: accountRegistryVersion, ActiveAccountID: active}
+	reg = accountreg.Registry{Version: accountreg.Version, ActiveAccountID: active}
 	for rows.Next() {
-		var e AccountEntry
+		var e accountreg.Entry
 		var isGuest, migratePrefs int
 		if err := rows.Scan(&e.ID, &isGuest, &e.UserID, &e.HomeserverURL, &e.DisplayName, &e.AvatarMXC, &migratePrefs); err != nil {
-			return AccountRegistry{}, false, err
+			return accountreg.Registry{}, false, err
 		}
 		e.IsGuest = isGuest != 0
 		e.MigratePrefs = migratePrefs != 0
 		reg.Accounts = append(reg.Accounts, e)
 	}
 	if err := rows.Err(); err != nil {
-		return AccountRegistry{}, false, err
+		return accountreg.Registry{}, false, err
 	}
 	reg.Normalize()
 	return reg, true, nil
 }
 
 // SaveAccountRegistry replaces the stored account registry in settings.db.
-func (d *SettingsDB) SaveAccountRegistry(ctx context.Context, reg AccountRegistry) error {
+func (d *SettingsDB) SaveAccountRegistry(ctx context.Context, reg accountreg.Registry) error {
 	if d == nil {
 		return nil
 	}

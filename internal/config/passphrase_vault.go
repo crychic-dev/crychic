@@ -11,6 +11,7 @@ import (
 
 	"go.mau.fi/util/dbutil"
 
+	"crychic/internal/accountreg"
 	"crychic/internal/keywrap"
 )
 
@@ -124,7 +125,7 @@ func (d *SettingsDB) EnablePassphraseVault(ctx context.Context, v keywrap.Vault,
 		return err
 	}
 	for scope, wrapped := range wraps {
-		if scope == GlobalScope {
+		if scope == accountreg.GlobalScope {
 			return errors.New("missing account scope for wrapped key")
 		}
 		if len(wrapped) == 0 {
@@ -221,7 +222,7 @@ func (d *SettingsDB) SetAccountKeyWrap(ctx context.Context, scope string, wrappe
 	if d == nil {
 		return errors.New("missing settings db")
 	}
-	if scope == GlobalScope {
+	if scope == accountreg.GlobalScope {
 		return errors.New("missing account scope for wrapped key")
 	}
 	if len(wrapped) == 0 {
