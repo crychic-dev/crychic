@@ -44,7 +44,6 @@ func (s *Service) GetRoomDetails(ctx context.Context, roomID id.RoomID) *mxmodel
 	d := s.roomDetails(ctx, roomID)
 	d.SettingsCaps = s.GetRoomSettingsCaps(ctx, roomID)
 	d.EditedJoinRule = s.GetRoomJoinRuleRaw(ctx, roomID)
-	d.GuestAccess = s.GetRoomGuestAccess(ctx, roomID)
 	return d
 }
 
@@ -560,12 +559,7 @@ const newRoomSyncTimeout = 30 * time.Second
 
 func (s *Service) findDM(userID id.UserID) (roomID id.RoomID) {
 	s.store.WithRLock(func(st *state.Store) {
-		for _, r := range st.Rooms {
-			if !r.IsSpace && r.IsDirect() && r.DMUserID == userID && !st.HiddenByUpgradeLocked(r) {
-				roomID = r.ID
-				break
-			}
-		}
+		roomID = st.DirectChatLocked(userID)
 	})
 	return roomID
 }

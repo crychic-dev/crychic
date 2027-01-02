@@ -11,6 +11,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix/mxmodel"
+	"crychic/internal/state"
 )
 
 type menuAction struct {
@@ -108,7 +109,10 @@ func (a *App) userActions(uid id.UserID, self bool, chat func() directChatAction
 
 func (a *App) userMenuSections(cx *core.Scope, uid id.UserID, rid id.RoomID, self bool) []menuSection {
 	actions := a.userActions(uid, self, func() directChatAction {
-		return directChatAction{lookUp: true, onStart: func() { a.showToast(locales.DetailsStartingDM(cx)) }}
+		return directChatAction{
+			existing: readRoomList(a, func(st *state.Store) id.RoomID { return st.DirectChatLocked(uid) }),
+			onStart:  func() { a.showToast(locales.DetailsStartingDM(cx)) },
+		}
 	}, nil)
 	return []menuSection{
 		actionSection("user", menuAction{

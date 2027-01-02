@@ -61,24 +61,12 @@ func (a *App) mentionUser(uid id.UserID) {
 
 type directChatAction struct {
 	existing id.RoomID
-	// lookUp finds existing first, for a caller that does not know it.
-	lookUp   bool
 	onStart  func()
 	onFinish func(opened bool)
 }
 
 func (a *App) startDirectChat(uid id.UserID, action directChatAction) {
 	if uid == "" || a.matrix == nil || a.isSelfUser(uid) {
-		return
-	}
-	if action.lookUp {
-		action.lookUp = false
-		readThen(a, newScopedOp(a.chatRootScope()), func(ctx context.Context, svc backend.Service) id.RoomID {
-			return svc.GetUserDetails(ctx, uid, "").ExistingDM
-		}, func(existing id.RoomID) {
-			action.existing = existing
-			a.startDirectChat(uid, action)
-		})
 		return
 	}
 	if action.existing != "" {

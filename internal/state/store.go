@@ -1986,3 +1986,14 @@ func NameBesideUserID(name string, uid id.UserID) string {
 	}
 	return name
 }
+
+// DirectChatLocked returns the direct chat with userID, "" without one. The
+// caller holds the lock.
+func (s *Store) DirectChatLocked(userID id.UserID) id.RoomID {
+	for _, r := range s.Rooms {
+		if !r.IsSpace && r.IsDirect() && r.DMUserID == userID && !s.HiddenByUpgradeLocked(r) {
+			return r.ID
+		}
+	}
+	return ""
+}
