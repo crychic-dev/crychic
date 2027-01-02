@@ -743,6 +743,9 @@ func untracked(cx *core.Scope, fn func()) {
 }
 
 func previewSource(h *previewHistory, rid id.RoomID) chatTimelineSource {
+	if h == nil {
+		return chatTimelineSource{RoomID: rid}
+	}
 	return chatTimelineSource{RoomID: rid, Rev: h.rev, Raw: h.messages, HasMoreOlder: h.older != "" && h.err == nil}
 }
 
