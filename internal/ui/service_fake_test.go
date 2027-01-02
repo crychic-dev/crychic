@@ -13,6 +13,7 @@ import (
 	"crychic/internal/matrix/uia"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
+	"crychic/internal/ui/login"
 	"crychic/internal/voicemsg"
 	"os"
 	"time"
@@ -131,7 +132,7 @@ type serviceFake struct {
 	MediaFileFn                    func(ctx context.Context, ref mxmedia.FileRef, onProgress func(downloaded int64, total int64)) (string, error)
 	FetchBoundedBytesFn            func(ctx context.Context, mxc id.ContentURIString, encFile *event.EncryptedFileInfo, maxBytes int64) ([]byte, error)
 
-	LoginAPI        loginAuthService
+	LoginAPI        login.AuthService
 	ReloginAPI      reloginService
 	ComposerAPI     composerSender
 	VoiceAPI        voiceSender

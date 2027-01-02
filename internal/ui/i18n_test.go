@@ -4,6 +4,7 @@
 package ui
 
 import (
+	"crychic/internal/ui/login"
 	"regexp"
 	"slices"
 	"strings"
@@ -757,11 +758,11 @@ func TestPseudoLocaleCoversInvitesAndNotificationSettings(t *testing.T) {
 
 func TestAuthCallbackCopyLocalized(t *testing.T) {
 	t.Parallel()
-	zh := authCallbackCopyFor("zh-Hans", "")
+	zh := login.CallbackCopy("zh-Hans", "")
 	if zh.Lang != "zh-Hans" || zh.SignedInTitle != "已登录" || zh.Success == "" {
 		t.Fatalf("explicit zh-Hans copy mismatch: %+v", zh)
 	}
-	fallback := authCallbackCopyFor("", "zh-CN")
+	fallback := login.CallbackCopy("", "zh-CN")
 	if fallback.Lang != "zh-Hans" || fallback.FailedTitle != "登录失败" || fallback.StateMismatch == "" {
 		t.Fatalf("Accept-Language fallback copy mismatch: %+v", fallback)
 	}

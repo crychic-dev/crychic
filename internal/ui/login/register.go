@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package login
 
 import (
 	"context"
@@ -27,8 +27,9 @@ import (
 
 const defaultRegisterAvailDebounce = 350 * time.Millisecond
 
-// loginAuthService is what the login and registration wizard needs from the backend.
-type loginAuthService interface {
+// AuthService is what the login and registration wizard needs from the backend.
+// AuthService is how the page signs in and registers.
+type AuthService interface {
 	DiscoverAndGetFlows(ctx context.Context, raw string) (*mxmodel.LoginInfo, error)
 	Login(ctx context.Context, homeserver, username, password string) error
 	LoginBrowser(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser mxmodel.AuthBrowser) error
@@ -41,16 +42,16 @@ type loginAuthService interface {
 	Verify(ctx context.Context, recoveryKey string) error
 }
 
-func (a *App) loginAuthService() loginAuthService {
-	if svc := a.authService(); svc != nil {
+func (host Host) authService() AuthService {
+	if svc := host.Service(); svc != nil {
 		return svc
 	}
 	return nil
 }
 
-func (a *App) usernameCheckDebounce() time.Duration {
-	if a.registerAvailDebounce > 0 {
-		return a.registerAvailDebounce
+func (host Host) usernameCheckDebounce() time.Duration {
+	if host.UsernameCheckDelay > 0 {
+		return host.UsernameCheckDelay
 	}
 	return defaultRegisterAvailDebounce
 }
@@ -66,7 +67,7 @@ const (
 
 type registerController struct {
 	cx           *core.Scope
-	app          *App
+	host         Host
 	loginInfo    *core.Signal[*mxmodel.LoginInfo]
 	registerMode *core.Signal[bool]
 	busy         *core.Signal[bool]
@@ -96,7 +97,7 @@ type usernameQuery struct{ homeserverURL, user string }
 
 func newRegisterController(
 	cx *core.Scope,
-	app *App,
+	host Host,
 	loginInfo *core.Signal[*mxmodel.LoginInfo],
 	registerMode *core.Signal[bool],
 	busy *core.Signal[bool],
@@ -104,7 +105,7 @@ func newRegisterController(
 ) *registerController {
 	rc := &registerController{
 		cx:              cx,
-		app:             app,
+		host:            host,
 		loginInfo:       loginInfo,
 		registerMode:    registerMode,
 		busy:            busy,
@@ -153,13 +154,13 @@ func (rc *registerController) scheduleAvailCheck(q usernameQuery) {
 	rc.clearAvailErrorIfShown()
 	rc.availStatus.Set(usernameAvailIdle)
 	rc.availErr.Set("")
-	svc := rc.app.loginAuthService()
+	svc := rc.host.authService()
 	if q == (usernameQuery{}) || svc == nil {
 		return
 	}
 	check := rc.cx.Child()
 	rc.availCheck = check
-	kit.NewScopeTimer(check).After(rc.app.usernameCheckDebounce(), func() {
+	kit.NewScopeTimer(check).After(rc.host.usernameCheckDebounce(), func() {
 		rc.availStatus.Set(usernameAvailChecking)
 		ctx, cancel := context.WithTimeout(check.Context(), 10*time.Second)
 		go func() {
@@ -177,7 +178,7 @@ func (rc *registerController) finishAvailCheck(err error) {
 		rc.availStatus.Set(usernameAvailOK)
 		rc.availErr.Set("")
 	case errors.Is(err, mxmodel.ErrUsernameInUse), errors.Is(err, mxmodel.ErrUsernameInvalid), errors.Is(err, mxmodel.ErrUsernameExclusive):
-		msg := rc.app.inlineMatrixError(locales.For(rc.cx), err)
+		msg := rc.host.ErrorText(rc.cx, err)
 		rc.availStatus.Set(usernameAvailBad)
 		rc.availErr.Set(msg)
 		rc.errMsg.Set(msg)
@@ -229,7 +230,7 @@ func (rc *registerController) reset() {
 
 func (rc *registerController) submit(isWaiting func() bool) {
 	info := rc.loginInfo.Get()
-	svc := rc.app.loginAuthService()
+	svc := rc.host.authService()
 	if info == nil || !info.SupportsRegister || rc.busy.Get() || isWaiting() || svc == nil {
 		return
 	}
@@ -316,22 +317,22 @@ func (rc *registerController) submit(isWaiting func() bool) {
 					rc.uia.Set(nil)
 					rc.token.Set("")
 				}
-				rc.errMsg.Set(rc.app.inlineMatrixError(locales.For(rc.cx), err))
+				rc.errMsg.Set(rc.host.ErrorText(rc.cx, err))
 				return
 			}
 
 			rc.reset()
-			if rc.app.prefsStore != nil {
-				rc.app.prefsStore.Update(func(p *config.Preferences) {
+			if rc.host.Prefs != nil {
+				rc.host.Prefs.Update(func(p *config.Preferences) {
 					p.LastHomeserver = info.HomeserverURL
 				})
 			}
-			rc.app.showToast(locales.RegisterAccountCreated(rc.cx))
+			rc.host.Toast(locales.RegisterAccountCreated(rc.cx))
 		})
 	}()
 }
 
-func (a *App) registerStepView(
+func (host Host) registerStepView(
 	cx *core.Scope,
 	info *mxmodel.LoginInfo,
 	rc *registerController,
@@ -343,7 +344,7 @@ func (a *App) registerStepView(
 ) core.Node {
 	return core.Dynamic(func(cx *core.Scope) core.Node {
 		if stage := rc.uia.Get(); stage != nil {
-			return a.registerUIAView(cx, info, rc, stage, isWaiting)
+			return host.registerUIAView(cx, info, rc, stage, isWaiting)
 		}
 
 		submit := func() { rc.submit(isWaiting) }
@@ -374,7 +375,7 @@ func (a *App) registerStepView(
 		if info.SupportsOAuthRegister {
 			methods := []core.Node{
 				kit.WithTestID(
-					a.loginMethodButton(
+					host.loginMethodButton(cx,
 						func() string { return locales.RegisterContinueInBrowser(cx) },
 						func() string { return locales.LoginWaitingForBrowser(cx) },
 						waitingBrowser.Get,
@@ -439,7 +440,7 @@ func (a *App) registerStepView(
 							rc.username,
 							false,
 							submit,
-							a.registerUsernameSuffix(cx, rc),
+							host.registerUsernameSuffix(cx, rc),
 						),
 						"register-username",
 					),
@@ -481,7 +482,7 @@ func (a *App) registerStepView(
 	})
 }
 
-func (a *App) registerUsernameSuffix(cx *core.Scope, rc *registerController) core.Node {
+func (host Host) registerUsernameSuffix(cx *core.Scope, rc *registerController) core.Node {
 	// Fixed 24x24 container keeps the entry width stable across status transitions.
 	return core.View{
 		Style: core.Style{
@@ -500,7 +501,7 @@ func (a *App) registerUsernameSuffix(cx *core.Scope, rc *registerController) cor
 							nsui.Spinner{
 								Size:      kit.Pt(cx, 16),
 								LineWidth: kit.Pt(cx, 2),
-								Tint:      func() core.Color { return a.roles().Accent },
+								Tint:      func() core.Color { return kit.Roles(cx).Accent },
 							},
 						},
 					}
@@ -534,7 +535,7 @@ func (a *App) registerUsernameSuffix(cx *core.Scope, rc *registerController) cor
 	}
 }
 
-func (a *App) registerUIAView(
+func (host Host) registerUIAView(
 	cx *core.Scope,
 	info *mxmodel.LoginInfo,
 	rc *registerController,

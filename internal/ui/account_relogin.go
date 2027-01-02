@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/ui/login"
 	"errors"
 
 	"github.com/nsgo-dev/nsgo/base"
@@ -125,7 +126,7 @@ func (a *App) openReloginDialog() {
 			errText.Set("")
 			op.Start(0, func(ctx context.Context) error {
 				return svc.ReloginBrowser(ctx, got, func(acceptLang string) mxmodel.AuthCallbackCopy {
-					return authCallbackCopyFor(lang, acceptLang)
+					return login.CallbackCopy(lang, acceptLang)
 				}, browser)
 			}, func(err error) {
 				waitingBrowser.Set(false)

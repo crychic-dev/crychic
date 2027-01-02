@@ -28,7 +28,7 @@ func TestDeviceCodeStep(t *testing.T) {
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		a.initPrefs(cx)
 		a.initThemeSignals(cx)
-		return a.deviceCodeStep(cx, code, func() { cancelled = true })
+		return a.loginHost().DeviceCodeStep(cx, code, func() { cancelled = true })
 	}, nsgotest.Size(width, 720))
 
 	for _, sel := range []string{

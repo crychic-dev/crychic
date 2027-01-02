@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package login
 
 import (
 	"context"
@@ -102,7 +102,7 @@ func (entry *homeserverEntry) heading(cx *core.Scope) core.Node {
 	}
 }
 
-func (a *App) httpLoginWarning(cx *core.Scope, target string, cancel, connect func()) core.Node {
+func (host Host) httpLoginWarning(cx *core.Scope, target string, cancel, connect func()) core.Node {
 	return core.View{
 		Style: core.Style{Gap: kit.Pt(cx, 12)},
 		Children: []core.Node{
@@ -115,7 +115,8 @@ func (a *App) httpLoginWarning(cx *core.Scope, target string, cancel, connect fu
 	}
 }
 
-func (a *App) loginView(cx *core.Scope) core.Node {
+// View is the whole page.
+func View(cx *core.Scope, host Host) core.Node {
 	customServer := &homeserverEntry{
 		Signal: core.NewSignal(cx, ""),
 		seen:   make(map[string]bool),
@@ -126,9 +127,9 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 	username := core.NewSignal(cx, "")
 	password := core.NewSignal(cx, "")
 	recoveryKey := core.NewSignal(cx, "")
-	verifyBy := core.NewSignal(cx, verifyChoose)
+	verifyBy := core.NewSignal(cx, VerifyChoose)
 	resetBusy := core.NewSignal(cx, false)
-	verification := a.verificationMemoFor(cx, a.authStore)
+	verification := host.Verification(cx)
 
 	checkingTarget := core.NewSignal(cx, "")
 	busy := core.NewSignal(cx, false)
@@ -139,12 +140,12 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 	tokenMode := core.NewSignal(cx, false)
 	loginCode := core.NewSignal(cx, "")
 	errMsg := core.NewSignal(cx, "")
-	reg := newRegisterController(cx, a, loginInfo, registerMode, busy, errMsg)
+	reg := newRegisterController(cx, host, loginInfo, registerMode, busy, errMsg)
 
 	// An added account authenticates through its own pending session.
-	loginService := func() (loginAuthService, func() bool) {
-		svc := a.loginAuthService()
-		return svc, func() bool { return a.authService() == svc }
+	loginService := func() (AuthService, func() bool) {
+		svc := host.authService()
+		return svc, func() bool { return host.Service() == svc }
 	}
 
 	pendingHTTP := core.NewSignal(cx, "")
@@ -170,7 +171,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 			},
 			OnDone: func(info *mxmodel.LoginInfo, err error) {
 				if err != nil {
-					errMsg.Set(a.inlineMatrixError(locales.For(cx), err))
+					errMsg.Set(host.ErrorText(cx, err))
 					return
 				}
 				if info == nil {
@@ -206,14 +207,14 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 		}
 	}
 
-	showError := func(err error) { errMsg.Set(a.inlineMatrixError(locales.For(cx), err)) }
+	showError := func(err error) { errMsg.Set(host.ErrorText(cx, err)) }
 	signedIn := func(info *mxmodel.LoginInfo, message string) {
-		if info != nil && a.prefsStore != nil {
-			a.prefsStore.Update(func(p *config.Preferences) {
+		if info != nil && host.Prefs != nil {
+			host.Prefs.Update(func(p *config.Preferences) {
 				p.LastHomeserver = info.HomeserverURL
 			})
 		}
-		a.showToast(message)
+		host.Toast(message)
 	}
 	loginWait := kit.NewScopedOp(cx)
 	isWaiting := func() bool { return waitingBrowser.Get() || waitingDevice.Get() }
@@ -249,10 +250,10 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 		if info == nil || busy.Get() || isWaiting() || svc == nil {
 			return
 		}
-		lang, browser := i18n.Language(cx), a.authBrowser(cx)
+		lang, browser := i18n.Language(cx), host.Browser(cx)
 		startLoginWait(waitingBrowser, current, func(ctx context.Context) error {
 			return svc.LoginBrowser(ctx, info, func(acceptLang string) mxmodel.AuthCallbackCopy {
-				return authCallbackCopyFor(lang, acceptLang)
+				return CallbackCopy(lang, acceptLang)
 			}, browser)
 		}, locales.LoginSignedIn, showError)
 	}
@@ -263,10 +264,10 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 		if info == nil || !info.SupportsOAuthRegister || busy.Get() || isWaiting() || svc == nil {
 			return
 		}
-		lang, browser := i18n.Language(cx), a.authBrowser(cx)
+		lang, browser := i18n.Language(cx), host.Browser(cx)
 		startLoginWait(waitingBrowser, current, func(ctx context.Context) error {
 			return svc.RegisterBrowser(ctx, info, func(acceptLang string) mxmodel.AuthCallbackCopy {
-				return authCallbackCopyFor(lang, acceptLang)
+				return CallbackCopy(lang, acceptLang)
 			}, browser)
 		}, locales.RegisterAccountCreated, showError)
 	}
@@ -368,19 +369,19 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 		}
 		runAuth(current, func(ctx context.Context) error {
 			return svc.Verify(ctx, key)
-		}, func() { a.showToast(locales.LoginDeviceVerified(cx)) })
+		}, func() { host.Toast(locales.LoginDeviceVerified(cx)) })
 	}
 
-	openedForAdd := a.addingAccount != nil && a.addingAccount.GetUntracked()
+	openedForAdd := host.Adding != nil && host.Adding.GetUntracked()
 	isAdding := func() bool {
-		return openedForAdd || (a.addingAccount != nil && a.addingAccount.Get())
+		return openedForAdd || (host.Adding != nil && host.Adding.Get())
 	}
 
 	// Back handling reads this on every commit, so it must not see a sign-in
 	// the store has not announced yet.
 	loggedIn := core.NewMemo(cx, func() bool {
-		a.observeAccountState()
-		st := a.authStore()
+		host.ObserveAccount()
+		st := host.Store()
 		if st == nil {
 			return false
 		}
@@ -388,7 +389,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 		st.WithRLock(func(s *state.Store) { loggedIn = s.Account.LoggedIn })
 		return loggedIn
 	})
-	isVerifying := func() bool { return a.loginSessionErr.Get() == nil && loggedIn.Get() }
+	isVerifying := func() bool { return host.SessionErr.Get() == nil && loggedIn.Get() }
 
 	leaveRegistration := func() {
 		stopLoginWait()
@@ -399,15 +400,15 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 	cancelHTTP := func() { pendingHTTP.Set("") }
 	chooseVerification := func() {
 		errMsg.Set("")
-		verifyBy.Set(verifyChoose)
+		verifyBy.Set(VerifyChoose)
 	}
 	// The outer pane owns the last step of adding an account, including its slide.
 	stepBack := func() func() {
-		if a.loginSessionErr.Get() != nil {
+		if host.SessionErr.Get() != nil {
 			return nil
 		}
 		if isVerifying() {
-			if verification.Get().Phase == state.VerificationIdle && verifyBy.Get() != verifyChoose {
+			if verification.Get().Phase == state.VerificationIdle && verifyBy.Get() != VerifyChoose {
 				return chooseVerification
 			}
 			return nil
@@ -438,13 +439,13 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 			loginCode.Set("")
 		}
 	}
-	active := func() bool { return !openedForAdd || a.addingAccount.Get() }
+	active := func() bool { return !openedForAdd || host.Adding.Get() }
 	canGoBack := func() bool { return !resetBusy.Get() && (isAdding() || stepBack() != nil) }
 	goBack := func() {
 		if next := stepBack(); next != nil {
 			next()
 		} else if isAdding() {
-			a.cancelAddAccount(nil)
+			host.CancelAdding()
 		}
 	}
 	cx.OnBackPressWith(func() bool {
@@ -476,7 +477,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 				Direction:  core.Column,
 				Overflow:   core.Hidden,
 				PaddingEnv: core.EnvAll(core.EnvSafeArea),
-				Background: a.roles().View,
+				Background: kit.Roles(cx).View,
 			}
 			if kit.IsMobilePlatform(cx) {
 				style.PaddingEnv.Bottom = core.EnvNone
@@ -485,8 +486,8 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 			return style
 		},
 		Children: []core.Node{
-			setupBackdrop(cx, a.roles),
-			a.barBack(
+			host.Backdrop(cx),
+			host.BarBack(
 				func() bool { return active() && canGoBack() },
 				func() string { return locales.CommonBack(cx) },
 				goBack),
@@ -495,7 +496,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 			core.View{
 				StyleFunc: func() core.Style {
 					pad := kit.EdgesXY(kit.Pt(cx, kit.HeaderBackInset), 0)
-					if a.verticalBar.holdsBack() {
+					if host.BarHoldsBack() {
 						pad.Left = kit.Pt(cx, 16)
 					}
 					return core.Style{
@@ -511,7 +512,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: kit.Pt(cx, 8)},
 						Children: []core.Node{
 							core.Show{
-								When: func() bool { return canGoBack() && !a.verticalBar.holdsBack() },
+								When: func() bool { return canGoBack() && !host.BarHoldsBack() },
 								Then: func(cx *core.Scope) core.Node {
 									return kit.WithTestID(
 										kit.BackButton(cx, func() string { return locales.CommonBack(cx) }, goBack),
@@ -539,12 +540,12 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 									if info := loginInfo.GetUntracked(); info != nil && info.HomeserverURL != "" {
 										target = info.HomeserverURL
 									}
-									a.openLoginProxy(target)
+									host.OpenProxy(target)
 								}),
 								"login-proxy-button",
 							),
 							kit.IconButton(cx, lucide.SunMoon, func() string { return locales.ThemeSwitchAction(cx) }, nil, func() {
-								a.toggleTheme(cx)
+								host.ToggleTheme(cx)
 							}),
 						},
 					},
@@ -574,19 +575,20 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 								core.Show{
 									When: isVerifying,
 									Then: func(cx *core.Scope) core.Node {
-										return a.verifyDeviceStep(cx, verification, verifyBy, recoveryKey, busy, resetBusy, errMsg, doVerify, chooseVerification)
+										return host.VerifyDevice(cx, verification, verifyBy, recoveryKey, busy, resetBusy, errMsg, doVerify, chooseVerification)
 									},
 									Else: func(cx *core.Scope) core.Node {
 										return core.Show{
-											When: func() bool { return loginInfo.Get() == nil || a.loginSessionErr.Get() != nil },
+											When: func() bool { return loginInfo.Get() == nil || host.SessionErr.Get() != nil },
 											// Step 1: Homeserver introduction page
 											Then: func(cx *core.Scope) core.Node {
 												rows := make([]core.Node, 0, len(commonHomeservers)+1)
 												for _, hs := range commonHomeservers {
 													preset := hs
-													rows = append(rows, a.adwActionRow(
+													rows = append(rows, kit.PrefixedActionRow(
 														cx,
-														preset.Domain,
+														nil,
+														func() string { return preset.Domain },
 														func() string { return preset.Description(cx) },
 														core.View{
 															Style: core.Style{
@@ -602,7 +604,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 																		return nsui.Spinner{
 																			Size:      kit.Pt(cx, 16),
 																			LineWidth: kit.Pt(cx, 2),
-																			Tint:      func() core.Color { return a.roles().Accent },
+																			Tint:      func() core.Color { return kit.Roles(cx).Accent },
 																		}
 																	},
 																	Else: func(cx *core.Scope) core.Node {
@@ -639,7 +641,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 																	return nsui.Spinner{
 																		Size:      kit.Pt(cx, 16),
 																		LineWidth: kit.Pt(cx, 2),
-																		Tint:      func() core.Color { return a.roles().Accent },
+																		Tint:      func() core.Color { return kit.Roles(cx).Accent },
 																	}
 																}
 																if customServer.hasEasterEgg() {
@@ -675,9 +677,9 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 																			Content: "@user",
 																			StyleFunc: func() core.Style {
 																				return core.Style{
-																					FontFamily: a.effectiveMonoFontFamily(),
+																					FontFamily: kit.EnvFor(cx).MonoFontFamily(),
 																					FontSize:   kit.Pt(cx, 13),
-																					Color:      a.roles().TextSubtle,
+																					Color:      kit.Roles(cx).TextSubtle,
 																				}
 																			},
 																		},
@@ -685,9 +687,9 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 																			Content: ":",
 																			StyleFunc: func() core.Style {
 																				return core.Style{
-																					FontFamily: a.effectiveMonoFontFamily(),
+																					FontFamily: kit.EnvFor(cx).MonoFontFamily(),
 																					FontSize:   kit.Pt(cx, 13),
-																					Color:      a.roles().TextFaint,
+																					Color:      kit.Roles(cx).TextFaint,
 																					Margin:     kit.EdgesXY(kit.Pt(cx, 2), 0),
 																				}
 																			},
@@ -708,10 +710,10 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 																					},
 																					StyleFunc: func() core.Style {
 																						return core.Style{
-																							FontFamily: a.effectiveMonoFontFamily(),
+																							FontFamily: kit.EnvFor(cx).MonoFontFamily(),
 																							FontSize:   kit.Pt(cx, 13),
 																							FontWeight: core.FontWeightSemibold,
-																							Color:      a.roles().Text,
+																							Color:      kit.Roles(cx).Text,
 																						}
 																					},
 																				},
@@ -725,9 +727,9 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 													},
 												}
 												return core.Show{
-													When: func() bool { return pendingHTTP.Get() != "" && a.loginSessionErr.Get() == nil },
+													When: func() bool { return pendingHTTP.Get() != "" && host.SessionErr.Get() == nil },
 													Then: func(cx *core.Scope) core.Node {
-														return a.httpLoginWarning(cx, pendingHTTP.Get(), cancelHTTP, func() {
+														return host.httpLoginWarning(cx, pendingHTTP.Get(), cancelHTTP, func() {
 															target := pendingHTTP.Get()
 															pendingHTTP.Set("")
 															discover("__custom__", target)
@@ -735,8 +737,8 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 													},
 													Else: func(*core.Scope) core.Node {
 														return core.Show{
-															When: func() bool { return a.loginSessionErr.Get() != nil },
-															Then: a.loginUnavailableView,
+															When: func() bool { return host.SessionErr.Get() != nil },
+															Then: host.Unavailable,
 															Else: func(*core.Scope) core.Node { return picker },
 														}
 													},
@@ -750,10 +752,10 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 														return core.View{}
 													}
 													if code := deviceCode.Get(); code != nil {
-														return a.deviceCodeStep(cx, *code, stopLoginWait)
+														return host.DeviceCodeStep(cx, *code, stopLoginWait)
 													}
 													if registerMode.Get() {
-														return a.registerStepView(cx, info, reg, waitingBrowser, isWaiting, stopLoginWait, doBrowserRegister, leaveRegistration)
+														return host.registerStepView(cx, info, reg, waitingBrowser, isWaiting, stopLoginWait, doBrowserRegister, leaveRegistration)
 													}
 
 													var children []core.Node
@@ -779,7 +781,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 													})
 
 													if tokenMode.Get() || info.LoginTokenOnly() {
-														children = append(children, a.loginTokenEntry(cx, loginCode, busy.Get, doTokenLogin))
+														children = append(children, host.loginTokenEntry(cx, loginCode, busy.Get, doTokenLogin))
 														return core.View{
 															Style:    core.Style{Gap: kit.Pt(cx, 18)},
 															Children: children,
@@ -788,10 +790,10 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 
 													if info.SupportsBrowser() {
 														methods := []core.Node{
-															a.loginMethodButton(func() string { return locales.LoginContinueInBrowser(cx) }, func() string { return locales.LoginWaitingForBrowser(cx) }, waitingBrowser.Get, kit.ButtonSuggested, doBrowserLogin),
+															host.loginMethodButton(cx, func() string { return locales.LoginContinueInBrowser(cx) }, func() string { return locales.LoginWaitingForBrowser(cx) }, waitingBrowser.Get, kit.ButtonSuggested, doBrowserLogin),
 														}
 														if info.SupportsDeviceCode {
-															methods = append(methods, a.loginMethodButton(func() string { return locales.LoginWithAnotherDevice(cx) }, func() string { return locales.LoginRequestingCode(cx) }, waitingDevice.Get, kit.ButtonRegular, doDeviceLogin))
+															methods = append(methods, host.loginMethodButton(cx, func() string { return locales.LoginWithAnotherDevice(cx) }, func() string { return locales.LoginRequestingCode(cx) }, waitingDevice.Get, kit.ButtonRegular, doDeviceLogin))
 														}
 														// Fixed-height slot for Cancel so the buttons never shift layout
 														methods = append(methods, core.View{
@@ -917,26 +919,26 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 
 // loginMethodButton is a pill button that shows an in-place spinner and a
 // waiting label while its login method runs.
-func (a *App) loginMethodButton(label, waitingLabel func() string, waiting func() bool, kind kit.ButtonKind, onPress func()) core.Node {
+func (host Host) loginMethodButton(cx *core.Scope, label, waitingLabel func() string, waiting func() bool, kind kit.ButtonKind, onPress func()) core.Node {
 	foreground := func() core.Color {
 		if kind == kit.ButtonSuggested {
-			return a.roles().OnAccent
+			return kit.Roles(cx).OnAccent
 		}
-		return a.roles().Text
+		return kit.Roles(cx).Text
 	}
 	return core.View{
 		OnPress: func(core.PressEvent) { onPress() },
 		StyleFunc: func() core.Style {
-			p := a.roles()
+			p := kit.Roles(cx)
 			st := core.Style{
-				Height:         core.Pt(a.uiPt(38)),
-				MinWidth:       core.Pt(a.uiPt(240)),
-				Padding:        kit.EdgesXY(a.uiPt(22), 0),
-				CornerRadius:   a.uiPt(999),
+				Height:         core.Pt(kit.Pt(cx, 38)),
+				MinWidth:       core.Pt(kit.Pt(cx, 240)),
+				Padding:        kit.EdgesXY(kit.Pt(cx, 22), 0),
+				CornerRadius:   kit.Pt(cx, 999),
 				Direction:      core.Row,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
-				Gap:            a.uiPt(8),
+				Gap:            kit.Pt(cx, 8),
 			}
 			if kind == kit.ButtonSuggested {
 				st.Background = p.Accent
@@ -962,14 +964,15 @@ func (a *App) loginMethodButton(label, waitingLabel func() string, waiting func(
 					return label()
 				},
 				StyleFunc: func() core.Style {
-					return core.Style{Color: foreground(), FontSize: a.uiPt(14), FontWeight: core.FontWeightBold}
+					return core.Style{Color: foreground(), FontSize: kit.Pt(cx, 14), FontWeight: core.FontWeightBold}
 				},
 			},
 		},
 	}
 }
 
-func authCallbackCopyFor(lang, acceptLang string) mxmodel.AuthCallbackCopy {
+// CallbackCopy is what the browser shows once it returns from signing in.
+func CallbackCopy(lang, acceptLang string) mxmodel.AuthCallbackCopy {
 	candidate := strings.TrimSpace(lang)
 	if candidate == "" {
 		candidate = strings.TrimSpace(acceptLang)

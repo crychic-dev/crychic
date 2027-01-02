@@ -6,6 +6,8 @@ package ui
 import (
 	"context"
 	"crychic/internal/backend"
+	"crychic/internal/state"
+	"crychic/internal/ui/login"
 	"errors"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -97,5 +99,37 @@ func (a *App) loginUnavailableView(cx *core.Scope) core.Node {
 				},
 			},
 		},
+	}
+}
+
+func (a *App) loginView(cx *core.Scope) core.Node {
+	return login.View(cx, a.loginHost())
+}
+
+func (a *App) loginHost() login.Host {
+	return login.Host{
+		Service:        a.authService,
+		Store:          a.authStore,
+		ObserveAccount: a.observeAccountState,
+		Prefs:          a.prefsStore,
+		Adding:         a.addingAccount,
+		CancelAdding:   func() { a.cancelAddAccount(nil) },
+		SessionErr:     a.loginSessionErr,
+		Unavailable:    a.loginUnavailableView,
+		Verification:   func(cx *core.Scope) *core.Memo[state.Verification] { return a.verificationMemoFor(cx, a.authStore) },
+		VerifyDevice:   a.verifyDeviceStep,
+		Step:           a.verificationStep,
+		Backdrop:       func(cx *core.Scope) core.Node { return setupBackdrop(cx, a.roles) },
+		BarBack:        a.barBack,
+		BarHoldsBack:   func() bool { return a.verticalBar.holdsBack() },
+		ToggleTheme:    a.toggleTheme,
+		OpenProxy:      a.openLoginProxy,
+		Browser:        a.authBrowser,
+		QRCode: func(cx *core.Scope, data []byte, label func() string, maxSide core.Points) core.Node {
+			return a.qrCodeView(cx, data, label, maxSide, nil)
+		},
+		ErrorText:          func(cx *core.Scope, err error) string { return a.inlineMatrixError(locales.For(cx), err) },
+		Toast:              func(text string) { a.showToast(text) },
+		UsernameCheckDelay: a.registerAvailDebounce,
 	}
 }

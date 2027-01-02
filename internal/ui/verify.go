@@ -6,6 +6,7 @@ package ui
 import (
 	"context"
 	"crychic/internal/backend"
+	"crychic/internal/ui/login"
 	"slices"
 	"strconv"
 
@@ -359,20 +360,11 @@ func (a *App) sasView(cx *core.Scope, verification *core.Memo[state.Verification
 	}
 }
 
-// verifyMode is the way the user chose to verify an unverified device.
-type verifyMode int
-
-const (
-	verifyChoose verifyMode = iota
-	verifyRecoveryKey
-	verifyReset
-)
-
 // verifyDeviceStep is the login step for a signed-in but unverified device.
 func (a *App) verifyDeviceStep(
 	cx *core.Scope,
 	verification *core.Memo[state.Verification],
-	mode *core.Signal[verifyMode],
+	mode *core.Signal[login.VerifyMode],
 	recoveryKey *core.Signal[string],
 	busy, resetBusy *core.Signal[bool],
 	errMsg *core.Signal[string],
@@ -489,7 +481,7 @@ func (a *App) verifyDeviceStep(
 							func() string { return locales.VerifyUseRecoveryKeyDesc(cx) },
 							chevron(func() bool { return false }), func() {
 								errMsg.Set("")
-								mode.Set(verifyRecoveryKey)
+								mode.Set(login.VerifyRecoveryKey)
 							}),
 					}
 				},
@@ -499,7 +491,7 @@ func (a *App) verifyDeviceStep(
 			func() string { return locales.VerifyResetEncryptionDesc(cx) },
 			chevron(func() bool { return false }), func() {
 				errMsg.Set("")
-				mode.Set(verifyReset)
+				mode.Set(login.VerifyReset)
 			})
 		return a.verificationStep(cx, func() string { return locales.VerifyThisDeviceTitle(cx) }, kit.Pt(cx, 24),
 			func() string { return locales.VerifyThisDeviceDesc(cx) },
@@ -509,9 +501,9 @@ func (a *App) verifyDeviceStep(
 	}
 	selectMode := func(cx *core.Scope) core.Node {
 		return core.Group{
-			core.Show{When: func() bool { return mode.Get() == verifyChoose }, Then: choose},
-			core.Show{When: func() bool { return mode.Get() == verifyRecoveryKey }, Then: enterRecoveryKey},
-			core.Show{When: func() bool { return mode.Get() == verifyReset }, Then: reset},
+			core.Show{When: func() bool { return mode.Get() == login.VerifyChoose }, Then: choose},
+			core.Show{When: func() bool { return mode.Get() == login.VerifyRecoveryKey }, Then: enterRecoveryKey},
+			core.Show{When: func() bool { return mode.Get() == login.VerifyReset }, Then: reset},
 		}
 	}
 
