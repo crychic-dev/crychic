@@ -90,7 +90,7 @@ func TestServerSettingsShowsDetails(t *testing.T) {
 		"Administrator", "@admin:example.org", "org.example.abuse", "abuse@example.org", "https://example.org/help",
 	)
 	app.Press("id:server-contact-pill")
-	app.Settle()
+	waitUntil(t, app, "contact details", func() bool { return a.userDetailsID.Get() != "" })
 	if got := a.userDetailsID.Get(); got != "@admin:example.org" {
 		t.Fatalf("contact pill opened details for %q", got)
 	}
