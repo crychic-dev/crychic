@@ -11,6 +11,7 @@ import (
 
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 func TestSplitChatExplicitOpenAndFocus(t *testing.T) {
@@ -93,7 +94,7 @@ func TestSplitChatCollapseAndRestore(t *testing.T) {
 	if p == nil {
 		t.Fatal("missing split")
 	}
-	left := spaceRailWidth + minLeftRoomWidth + 2*minChatPaneWidth + 1
+	left := kit.SpaceRailWidth + minLeftRoomWidth + 2*minChatPaneWidth + 1
 	for _, w := range []core.Points{left + minRightSidebarW + 1, left} {
 		app.Resize(w, 740)
 		if got := app.Find("id:chat-secondary").WindowFrame().Size.Width; got < 320 {

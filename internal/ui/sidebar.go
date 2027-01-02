@@ -801,9 +801,9 @@ func (a *App) sidebarFilterPillRow(cx *core.Scope) core.Node {
 							core.Each(pills, func(p sidebarFilterPill) string { return p.key }, func(cx *core.Scope, item func() sidebarFilterPill, _ func() int) core.Node {
 								pill := item()
 								key := pill.key
-								activation := dragActivation(cx)
+								activation := kit.DragActivation(cx)
 								srcView := core.View{
-									DelayLongPress: touchDragHoldDelay,
+									DelayLongPress: kit.TouchDragHoldDelay,
 									StyleFunc: func() core.Style {
 										if dragging.Get() == key {
 											return core.Style{Opacity: core.Alpha(0.35), FlexShrink: core.NoShrink}
@@ -823,7 +823,7 @@ func (a *App) sidebarFilterPillRow(cx *core.Scope) core.Node {
 									},
 								}
 								if activation == dragdrop.AfterLongPress {
-									attachTouchDragArmHaptic(cx, &srcView, touchDragHoldDelay)
+									attachTouchDragArmHaptic(cx, &srcView, kit.TouchDragHoldDelay)
 								}
 								return dragdrop.Target{
 									View: core.View{

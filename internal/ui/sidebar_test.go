@@ -925,8 +925,8 @@ func TestSidebarCollapseSpaceRailPersists(t *testing.T) {
 	if toggle.WindowFrame().Origin.X >= homeTitle.WindowFrame().Origin.X {
 		t.Fatalf("expected toggle button (x=%.1f) to the left of Home (x=%.1f)", toggle.WindowFrame().Origin.X, homeTitle.WindowFrame().Origin.X)
 	}
-	if w := app.Find("id:space-rail-container").Frame.Size.Width; w != spaceRailWidth {
-		t.Fatalf("initial space rail width = %.1f, want %.1f", w, spaceRailWidth)
+	if w := app.Find("id:space-rail-container").Frame.Size.Width; w != kit.SpaceRailWidth {
+		t.Fatalf("initial space rail width = %.1f, want %.1f", w, kit.SpaceRailWidth)
 	}
 	initialRoomW := app.Find("id:room-sidebar-list").Frame.Size.Width
 	initialChatX := app.Find("id:chat-timeline-scroll").WindowFrame().Origin.X
@@ -957,7 +957,7 @@ func TestSidebarCollapseSpaceRailPersists(t *testing.T) {
 	if x := collapsedList.WindowFrame().Origin.X; x != 0 {
 		t.Fatalf("collapsed room sidebar X = %.1f, want 0", x)
 	}
-	if gotW, wantW := collapsedList.Frame.Size.Width, initialRoomW+spaceRailWidth; gotW != wantW {
+	if gotW, wantW := collapsedList.Frame.Size.Width, initialRoomW+kit.SpaceRailWidth; gotW != wantW {
 		t.Fatalf("collapsed room sidebar width = %.1f, want %.1f", gotW, wantW)
 	}
 	if chatX := app.Find("id:chat-timeline-scroll").WindowFrame().Origin.X; chatX != initialChatX {

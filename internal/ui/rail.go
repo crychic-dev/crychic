@@ -79,7 +79,7 @@ func (a *App) spaceRail(cx *core.Scope) core.Node {
 		Children: []core.Node{core.View{
 			StyleFunc: func() core.Style {
 				return core.Style{
-					Width:       core.Pt(core.Insets(cx).Left + kit.Pt(cx, spaceRailWidth)),
+					Width:       core.Pt(core.Insets(cx).Left + kit.Pt(cx, kit.SpaceRailWidth)),
 					Height:      core.Pct(100),
 					Padding:     core.Edges{Top: cx.Env().TitleBar().Top},
 					PaddingEnv:  core.EnvEdges{Top: core.EnvSafeArea, Left: core.EnvSafeArea},
@@ -182,7 +182,7 @@ func (a *App) spaceRailActionButtons(cx *core.Scope) core.Node {
 
 func spaceRailItemStyle(cx *core.Scope) core.Style {
 	return core.Style{
-		Width:          core.Pt(kit.Pt(cx, spaceRailWidth)),
+		Width:          core.Pt(kit.Pt(cx, kit.SpaceRailWidth)),
 		AlignItems:     core.AlignCenter,
 		JustifyContent: core.JustifyCenter,
 		Position:       core.Relative,
@@ -556,9 +556,9 @@ func (r *spaceRailDrag) button(cx *core.Scope, item func() state.Space, index fu
 	return dragdrop.Target{
 		View: core.View{Children: []core.Node{
 			dragdrop.Source{
-				Activation: dragActivation(cx),
+				Activation: kit.DragActivation(cx),
 				View: core.View{
-					DelayLongPress: touchDragHoldDelay,
+					DelayLongPress: kit.TouchDragHoldDelay,
 					StyleFunc: func() core.Style {
 						if r.dragging.Get() == sid {
 							return core.Style{Opacity: core.Alpha(0.35)}

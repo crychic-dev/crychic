@@ -22,7 +22,7 @@ func (a *App) bindTitleBar(cx *core.Scope) {
 	})
 	cx.Effect(func() {
 		if factor := scale.Get(); factor > 0 {
-			desktop.SetWindowControls(cx, railWindowControls(spaceRailWidth*factor))
+			desktop.SetWindowControls(cx, railWindowControls(kit.SpaceRailWidth*factor))
 			desktop.SetTitleBar(cx, desktop.TitleBarHidden, kit.HeaderBarHeight*factor)
 		} else {
 			desktop.SetTitleBar(cx, desktop.TitleBarDefault, 0)
@@ -56,7 +56,7 @@ func (a *App) sidebarTitleInset(cx *core.Scope) core.Edges {
 	if bar.Left == 0 || !a.isSpaceRailCollapsed() {
 		return core.Edges{}
 	}
-	if a.clampedLeftRoomWidth()+kit.Pt(cx, spaceRailWidth)-bar.Left < kit.Pt(cx, minLeftRoomWidth+kit.IconButtonSize) {
+	if a.clampedLeftRoomWidth()+kit.Pt(cx, kit.SpaceRailWidth)-bar.Left < kit.Pt(cx, minLeftRoomWidth+kit.IconButtonSize) {
 		return core.Edges{Top: bar.Top}
 	}
 	return core.Edges{Left: bar.Left}

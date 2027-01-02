@@ -176,7 +176,7 @@ func TestCollapsedRailKeepsCutoutClear(t *testing.T) {
 	env := core.Environment{OS: core.OSIOS, Idiom: core.IdiomPhone, Locale: "en-US", SafeArea: core.Edges{Left: cutout, Bottom: 20}}
 	a, app := newMobileFullScreenTestApp(t, env, 874, 402, nil)
 	list := app.Find("id:room-sidebar-list").WindowFrame()
-	if want := core.Points(cutout) + a.uiPt(spaceRailWidth); !near(list.Origin.X, want) {
+	if want := core.Points(cutout) + a.uiPt(kit.SpaceRailWidth); !near(list.Origin.X, want) {
 		t.Fatalf("room list starts at %v beside the space rail, want %v", list.Origin.X, want)
 	}
 

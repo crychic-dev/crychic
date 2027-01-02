@@ -4,7 +4,10 @@
 package kit
 
 import (
+	"time"
+
 	"github.com/nsgo-dev/nsgo/base"
+	"github.com/nsgo-dev/nsgo/base/dragdrop"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/mobile"
@@ -1155,4 +1158,15 @@ func SearchField(barCx *core.Scope, query *core.Signal[string], label, placehold
 			clearBtn,
 		},
 	})
+}
+
+const TouchDragHoldDelay = 400 * time.Millisecond
+
+// DragActivation requires a long press before dragging on mobile/touch so
+// direct finger movement scrolls or swipes instead of starting a reorder drag.
+func DragActivation(cx *core.Scope) dragdrop.Activation {
+	if IsMobilePlatform(cx) {
+		return dragdrop.AfterLongPress
+	}
+	return dragdrop.AfterMove
 }

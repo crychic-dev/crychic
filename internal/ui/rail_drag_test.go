@@ -18,6 +18,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 type railMove struct {
@@ -399,9 +400,9 @@ func TestSpaceRailMobileRequiresLongPressToDrag(t *testing.T) {
 	f.Lift()
 	app.Settle()
 
-	// Holding for touchDragHoldDelay arms the drag, and moving starts it.
+	// Holding for kit.TouchDragHoldDelay arms the drag, and moving starts it.
 	f = app.Touch("label:Alpha", at)
-	app.Advance(touchDragHoldDelay)
+	app.Advance(kit.TouchDragHoldDelay)
 	f.Move(end)
 	app.Settle()
 	if !app.Exists("space-rail-drag-preview") {

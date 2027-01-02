@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/nsgo-dev/nsgo/base/dragdrop"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/mobile"
@@ -24,23 +23,12 @@ func (a *App) adwActionRow(cx *core.Scope, title string, subtitle func() string,
 	return kit.PrefixedActionRow(cx, nil, func() string { return title }, subtitle, suffix, onPress)
 }
 
-const touchDragHoldDelay = 400 * time.Millisecond
-
-// dragActivation requires a long press before dragging on mobile/touch so
-// direct finger movement scrolls or swipes instead of starting a reorder drag.
-func dragActivation(cx *core.Scope) dragdrop.Activation {
-	if kit.IsMobilePlatform(cx) {
-		return dragdrop.AfterLongPress
-	}
-	return dragdrop.AfterMove
-}
-
 // attachTouchDragArmHaptic plays a long-press haptic when a touch-held
 // dragdrop.Source arms for dragging (for sources without a context menu that
 // already plays the long-press haptic).
 func attachTouchDragArmHaptic(cx *core.Scope, view *core.View, delay time.Duration) {
 	if delay <= 0 {
-		delay = touchDragHoldDelay
+		delay = kit.TouchDragHoldDelay
 	}
 	const slop = core.Points(4)
 	var origin core.Point

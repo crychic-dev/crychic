@@ -34,7 +34,7 @@ func TestMacWorkspaceTitleBar(t *testing.T) {
 	}
 	checkBar(core.TitleBarHidden, kit.HeaderBarHeight)
 	checkRail := func(left core.Points) {
-		const want = spaceRailWidth
+		const want = kit.SpaceRailWidth
 		t.Helper()
 		env.TitleBar = core.Edges{}
 		if left > 0 {

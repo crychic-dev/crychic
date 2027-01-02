@@ -415,7 +415,6 @@ func (a *App) rootContent(cx *core.Scope) core.Node {
 }
 
 const (
-	spaceRailWidth       core.Points = 60
 	defaultLeftRoomWidth core.Points = 256
 	minLeftRoomWidth     core.Points = 180
 	maxLeftRoomWidth     core.Points = 420
@@ -466,7 +465,7 @@ func (a *App) clampedLeftRoomWidth() core.Points {
 		w = a.uiPt(a.leftRoomWidth.Get())
 	}
 	if avail := a.sidebarBudget(); avail > 0 {
-		reserve := a.uiPt(spaceRailWidth) + a.uiPt(minChatPaneWidth)
+		reserve := a.uiPt(kit.SpaceRailWidth) + a.uiPt(minChatPaneWidth)
 		if a.rightSidebarOpen() {
 			reserve += a.preferredRightSidebarWidth()
 		}
@@ -488,7 +487,7 @@ func (a *App) clampedRightSidebarWidth() core.Points {
 	if avail := a.sidebarBudget(); avail > 0 {
 		// Once the room list reaches its minimum, the right sidebar takes
 		// the remaining reduction so the conversation still fits.
-		reserve := a.uiPt(spaceRailWidth) + a.clampedLeftRoomWidth() + a.uiPt(minChatPaneWidth)
+		reserve := a.uiPt(kit.SpaceRailWidth) + a.clampedLeftRoomWidth() + a.uiPt(minChatPaneWidth)
 		w = min(w, avail-reserve)
 	}
 	return max(a.uiPt(minRightSidebarW), w)
@@ -660,7 +659,7 @@ func (a *App) workspaceView(cx *core.Scope) core.Node {
 					st.FlexGrow = 1
 					st.Width = core.Pct(100)
 				} else {
-					st.Width = core.Pt(core.Insets(cx).Left + kit.Pt(cx, spaceRailWidth) + a.clampedLeftRoomWidth())
+					st.Width = core.Pt(core.Insets(cx).Left + kit.Pt(cx, kit.SpaceRailWidth) + a.clampedLeftRoomWidth())
 					st.FlexShrink = core.NoShrink
 				}
 				return st
@@ -680,7 +679,7 @@ func (a *App) workspaceView(cx *core.Scope) core.Node {
 							InertFunc: a.isSpaceRailCollapsed,
 							StyleFunc: func() core.Style {
 								collapsed := a.isSpaceRailCollapsed()
-								w := kit.Pt(cx, spaceRailWidth)
+								w := kit.Pt(cx, kit.SpaceRailWidth)
 								op := core.Alpha(1)
 								if collapsed {
 									w = 0

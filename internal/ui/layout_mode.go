@@ -128,7 +128,7 @@ func (a *App) layoutMode() layoutMode {
 		return layoutHalf
 	}
 	if a.dualChat() {
-		left := a.uiPt(spaceRailWidth+minLeftRoomWidth+2*minChatPaneWidth) + 1
+		left := a.uiPt(kit.SpaceRailWidth+minLeftRoomWidth+2*minChatPaneWidth) + 1
 		switch {
 		case l.first.Size.Width < left:
 			return layoutNarrow

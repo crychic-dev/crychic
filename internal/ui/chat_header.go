@@ -673,9 +673,9 @@ func (t *headerToolbar) slot(cx *core.Scope, act headerAction, inMenu bool) core
 	itemMenu.Open = itemMenuOpen.Get
 	return t.target(act, core.View{Children: []core.Node{
 		dragdrop.Source{
-			Activation: dragActivation(cx),
+			Activation: kit.DragActivation(cx),
 			View: core.View{
-				DelayLongPress: touchDragHoldDelay,
+				DelayLongPress: kit.TouchDragHoldDelay,
 				StyleFunc: func() core.Style {
 					if t.dragging.Get() == act {
 						return core.Style{Opacity: core.Alpha(0.35)}
