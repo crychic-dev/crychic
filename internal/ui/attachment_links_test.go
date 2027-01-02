@@ -18,6 +18,7 @@ import (
 )
 
 func TestMessageLinks(t *testing.T) {
+	t.Parallel()
 	text := string(event.MsgText)
 	cases := []struct {
 		name string
@@ -64,6 +65,7 @@ func TestMessageLinks(t *testing.T) {
 }
 
 func TestAttachmentLinksSocialPreview(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!links:example.org")
 	now := time.Date(2026, 12, 16, 12, 0, 0, 0, time.UTC)
 

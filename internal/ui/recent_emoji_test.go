@@ -14,6 +14,7 @@ import (
 )
 
 func TestEmojisInText(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		text string
 		want []string
@@ -34,6 +35,7 @@ func TestEmojisInText(t *testing.T) {
 }
 
 func TestQuickReactionKeysMergesSyncedRecentEmoji(t *testing.T) {
+	t.Parallel()
 	a := &App{
 		ChatPane:   ChatPane{store: state.NewStore()},
 		prefsStore: configtest.PrefsStore(t, t.TempDir(), config.Preferences{RecentReactions: []string{"mxc://example.org/cat", "🚀"}}),
@@ -49,6 +51,7 @@ func TestQuickReactionKeysMergesSyncedRecentEmoji(t *testing.T) {
 }
 
 func TestUpsertRecentReactionIgnoresInvalidKeys(t *testing.T) {
+	t.Parallel()
 	base := []string{"👍"}
 	for _, key := range []string{"测", "LGTM", "! ...", "hello\nworld", "1", "©", "#", "", "mxc://"} {
 		if got := upsertRecentReaction(base, key, 9); !slices.Equal(got, base) {
@@ -63,6 +66,7 @@ func TestUpsertRecentReactionIgnoresInvalidKeys(t *testing.T) {
 }
 
 func TestSentDraftEmojisExpandsDefaultShortcodes(t *testing.T) {
+	t.Parallel()
 	packs := []state.CustomEmojiPack{{
 		ID:   "room:test",
 		Name: "Cats",

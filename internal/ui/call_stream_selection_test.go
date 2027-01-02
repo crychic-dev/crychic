@@ -11,6 +11,7 @@ import (
 )
 
 func TestCallStreamPriority(t *testing.T) {
+	t.Parallel()
 	alice := state.CallStream{ID: "cam-a", MemberID: "alice"}
 	bob := state.CallStream{ID: "cam-b", MemberID: "bob"}
 	aShare := state.CallStream{ID: "share-a", MemberID: "alice", Kind: state.CallStreamScreen}

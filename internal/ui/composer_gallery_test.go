@@ -86,6 +86,7 @@ func newGalleryComposer(t *testing.T) (*App, *nsgotest.App, *composerRecorder, c
 }
 
 func TestComposerGalleryRetry(t *testing.T) {
+	t.Parallel()
 	a, app, rec, target := newGalleryComposer(t)
 	first := addReadyFile(a, target, "one")
 	first.Path, first.Temporary = filepath.Join(t.TempDir(), "one"), true
@@ -134,6 +135,7 @@ func TestComposerGalleryRetry(t *testing.T) {
 }
 
 func TestComposerGalleryOptInAndReset(t *testing.T) {
+	t.Parallel()
 	a, app, rec, target := newGalleryComposer(t)
 	one := addReadyFile(a, target, "one")
 	app.Settle()
@@ -168,6 +170,7 @@ func TestComposerGalleryOptInAndReset(t *testing.T) {
 }
 
 func TestComposerGalleryTargetAndNewDraft(t *testing.T) {
+	t.Parallel()
 	a, app, rec, target := newGalleryComposer(t)
 	addReadyFile(a, target, "one")
 	addReadyFile(a, target, "two")
@@ -213,6 +216,7 @@ func TestComposerGalleryTargetAndNewDraft(t *testing.T) {
 }
 
 func TestComposerGalleryCompletionUpdatesSavedReply(t *testing.T) {
+	t.Parallel()
 	newGallery := func(t *testing.T, reply *state.ReplyRef) (*App, *nsgotest.App, *composerRecorder, composerTarget) {
 		t.Helper()
 		a, app, rec, target := newGalleryComposer(t)

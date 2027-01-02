@@ -74,6 +74,7 @@ func newRichEditorTestApp(t *testing.T, profile mxrich.Profile, initial string, 
 }
 
 func TestRichEditorTypingFormattingAndNewlines(t *testing.T) {
+	t.Parallel()
 	_, app, val, handle := newRichEditorTestApp(t, mxrich.ProfileCompact, "", nil)
 
 	app.Type("id:test-rich-editor", "Line 1")
@@ -115,6 +116,7 @@ func TestRichEditorTypingFormattingAndNewlines(t *testing.T) {
 }
 
 func TestRichEditorLiveFormulasAndMermaidDiagram(t *testing.T) {
+	t.Parallel()
 	_, app, val, _ := newRichEditorTestApp(t, mxrich.ProfileMessage, "", nil)
 
 	// Load inline formula + display formula + Mermaid block.
@@ -149,6 +151,7 @@ func TestRichEditorLiveFormulasAndMermaidDiagram(t *testing.T) {
 }
 
 func TestRichEditorBubbleMenuLinkValidationAndContextMenu(t *testing.T) {
+	t.Parallel()
 	_, app, val, handle := newRichEditorTestApp(t, mxrich.ProfileMessage, "hello world", nil)
 
 	// Select "world" programmatically via Session and verify BubbleMenu appears.
@@ -200,6 +203,7 @@ func TestRichEditorBubbleMenuLinkValidationAndContextMenu(t *testing.T) {
 	}
 }
 func TestRichEditorInputRulesSlashGuardAndRichEditRoundTrip(t *testing.T) {
+	t.Parallel()
 	_, app, val, handle := newRichEditorTestApp(t, mxrich.ProfileMessage, "", nil)
 
 	// Live input rules convert $E=mc^2$ into a live formula.View and ||secret|| into a spoiler mark.
@@ -248,6 +252,7 @@ func TestRichEditorInputRulesSlashGuardAndRichEditRoundTrip(t *testing.T) {
 }
 
 func TestComposerBubbleMenuTapToggleStoredMarksAndModeSwitch(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!composer:example.org")
 	st.WithLock(func(s *state.Store) {
@@ -412,6 +417,7 @@ func TestComposerBubbleMenuTapToggleStoredMarksAndModeSwitch(t *testing.T) {
 }
 
 func TestComposerBubbleMenuStaysWhileComposing(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!composer:example.org")
 	st.WithLock(func(s *state.Store) {
@@ -449,6 +455,7 @@ func TestComposerBubbleMenuStaysWhileComposing(t *testing.T) {
 }
 
 func TestComposerEscapeClosesSuggestionsBeforeReply(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!escape:example.org")
 	st.WithLock(func(s *state.Store) {
@@ -491,6 +498,7 @@ func TestComposerEscapeClosesSuggestionsBeforeReply(t *testing.T) {
 }
 
 func TestComposerPlaceholderFitsOneLine(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name  string
 		os    core.OS
@@ -527,6 +535,7 @@ func TestComposerPlaceholderFitsOneLine(t *testing.T) {
 }
 
 func TestComposerBubbleMenuWrapsOnNarrowScreen(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!narrow:example.org")
 	st.WithLock(func(s *state.Store) {
@@ -590,6 +599,7 @@ func TestComposerBubbleMenuWrapsOnNarrowScreen(t *testing.T) {
 }
 
 func TestComposerFormatsTheWholeDraftAfterSelectAll(t *testing.T) {
+	t.Parallel()
 	for name, os := range map[string]core.OS{"Android": core.OSAndroid, "iOS": core.OSIOS} {
 		t.Run(name, func(t *testing.T) {
 			st := state.NewStore()
@@ -632,6 +642,7 @@ func TestComposerFormatsTheWholeDraftAfterSelectAll(t *testing.T) {
 }
 
 func TestCompactRichEditorBubbleMenuEmojiHelperExcludedFromComposer(t *testing.T) {
+	t.Parallel()
 	// 1. Composer (ProfileMessage without BubbleMenuEmoji) excludes the emoji button.
 	_, compApp, _, compHandle := newRichEditorTestApp(t, mxrich.ProfileMessage, "hello", nil)
 	compHandle.Focus()
@@ -731,6 +742,7 @@ func TestCompactRichEditorBubbleMenuEmojiHelperExcludedFromComposer(t *testing.T
 }
 
 func TestComposerRichTextSendsASTWithoutBackslashEscapes(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!ast:example.org")
 	st.WithLock(func(s *state.Store) {

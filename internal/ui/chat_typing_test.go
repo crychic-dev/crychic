@@ -29,6 +29,7 @@ func (p *typingSyncProbe) chatRevSignal() *core.Signal[uint64] {
 }
 
 func TestTypingUpdatesOnlySelectedRoomStrip(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!typing:example.org")
 	a, st, app := newMobileBackTestApp(t, mobileTestEnv(), func(s *state.Store) {
 		s.Rooms[rid] = &state.Room{ID: rid, Name: "Lobby"}
@@ -61,6 +62,7 @@ func TestTypingUpdatesOnlySelectedRoomStrip(t *testing.T) {
 }
 
 func TestComposerTypingRelease(t *testing.T) {
+	t.Parallel()
 	a, app, sent, target := newGalleryComposer(t)
 	a.matrix = matrix.NewLocalService(a.store)
 	t.Cleanup(func() { a.matrix = nil })
@@ -102,6 +104,7 @@ func TestComposerTypingRelease(t *testing.T) {
 }
 
 func TestMobileReopenWhileTypingKeepsBottom(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!reopen:example.org")
 	env := mobileTestEnv()
 	a, st, app := newMobileBackTestApp(t, env, func(s *state.Store) {

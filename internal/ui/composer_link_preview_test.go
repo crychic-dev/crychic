@@ -17,6 +17,7 @@ import (
 )
 
 func TestTakeLinkPreviewsMatchesDraftLink(t *testing.T) {
+	t.Parallel()
 	var cs *composerState
 	nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		cs = newComposerState(cx)
@@ -45,6 +46,7 @@ func TestTakeLinkPreviewsMatchesDraftLink(t *testing.T) {
 }
 
 func TestStablePreviewKeyKeepsLoadAcrossEqualKeys(t *testing.T) {
+	t.Parallel()
 	var text *core.Signal[string]
 	var loads atomic.Int32
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {

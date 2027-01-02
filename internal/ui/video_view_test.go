@@ -118,6 +118,7 @@ func waitForVideoCond(t *testing.T, app *nsgotest.App, desc string, cond func() 
 }
 
 func TestVideoStagePlaybackControlsAndCleanup(t *testing.T) {
+	t.Parallel()
 	videoPath := writeTestWebM(t, true)
 
 	runtime.GC()
@@ -185,6 +186,7 @@ func TestVideoStagePlaybackControlsAndCleanup(t *testing.T) {
 }
 
 func TestVideoStageNoAudioTrackDisablesMute(t *testing.T) {
+	t.Parallel()
 	videoPath := writeTestWebM(t, false)
 	_, app, _ := startVideoTestApp(t, videoPath)
 
@@ -201,6 +203,7 @@ func TestVideoStageNoAudioTrackDisablesMute(t *testing.T) {
 }
 
 func TestVideoAudioTrackOptions(t *testing.T) {
+	t.Parallel()
 	if nsgotest.Target() != "" {
 		t.Skip("checks headless platform menus")
 	}
@@ -232,6 +235,7 @@ func TestVideoAudioTrackOptions(t *testing.T) {
 }
 
 func TestVideoStageShortcutsAndOptions(t *testing.T) {
+	t.Parallel()
 	videoPath := writeTestWebM(t, true)
 	a, app, _ := startVideoTestApp(t, videoPath)
 
@@ -274,6 +278,7 @@ func TestVideoStageShortcutsAndOptions(t *testing.T) {
 }
 
 func TestVideoStageTouchNavigationBeforePlayback(t *testing.T) {
+	t.Parallel()
 	a, app := openLightboxGallery(t, core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone})
 	gallery := a.lightbox.Get().Gallery
 	video := &lightboxTarget{IsVideo: true, MXC: "mxc://example.org/vid1", Gallery: gallery, GalleryIndex: 2}
@@ -290,6 +295,7 @@ func TestVideoStageTouchNavigationBeforePlayback(t *testing.T) {
 }
 
 func TestVideoStageTouchGallery(t *testing.T) {
+	t.Parallel()
 	path := writeTestWebM(t, false)
 	a, app := openLightboxGallery(t, core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone})
 	a.videoFileFn = func(context.Context, media.FileRef) (string, error) { return path, nil }
@@ -324,6 +330,7 @@ func TestVideoStageTouchGallery(t *testing.T) {
 }
 
 func TestVideoStageDoubleClickFullscreenAndAutoHideChrome(t *testing.T) {
+	t.Parallel()
 	videoPath := writeTestWebM(t, true)
 	_, app, _ := startVideoTestApp(t, videoPath)
 
@@ -366,6 +373,7 @@ func TestVideoStageDoubleClickFullscreenAndAutoHideChrome(t *testing.T) {
 }
 
 func TestVideoStageErrorFallback(t *testing.T) {
+	t.Parallel()
 	badFile := filepath.Join(t.TempDir(), "corrupt.webm")
 	if err := os.WriteFile(badFile, []byte("not a valid video"), 0o600); err != nil {
 		t.Fatal(err)

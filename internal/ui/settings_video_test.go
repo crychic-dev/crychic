@@ -13,6 +13,7 @@ import (
 )
 
 func TestVideoSettingsPreview(t *testing.T) {
+	t.Parallel()
 	a, app := newSettingsSearchTestApp(t)
 	app.SetCameraDevices(camera.Device{ID: "front", Name: "Front", Default: true}, camera.Device{ID: "usb", Name: "USB"})
 	a.openSettingsTab("voice")
@@ -90,6 +91,7 @@ func TestVideoSettingsPreview(t *testing.T) {
 }
 
 func TestScreenSharingSettingsHiddenWithoutScreenCapture(t *testing.T) {
+	t.Parallel()
 	a, app := newSettingsSearchTestApp(t)
 	app.SetScreenCaptureSupported(false)
 	a.openSettingsTab("voice")
@@ -101,6 +103,7 @@ func TestScreenSharingSettingsHiddenWithoutScreenCapture(t *testing.T) {
 }
 
 func TestScreenAudioSettingVisibilityAndToggle(t *testing.T) {
+	t.Parallel()
 	a, app := newSettingsSearchTestApp(t)
 	a.openSettingsTab("voice")
 	app.Settle()

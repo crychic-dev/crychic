@@ -9,6 +9,7 @@ import (
 	"image"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 
@@ -39,6 +40,7 @@ func uploadRow(a *App, uploadID int) (downloadItem, bool) {
 // Composer uploads show in the transfers list next to downloads, toward the
 // room they go to, and count toward the sidebar's progress ring.
 func TestUploadsListedAsTransfers(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	dl := a.makeDownloadItem("!r2:example.org", "notes.pdf", "application/pdf")
 	dl.MXC = "mxc://example.org/notes"
@@ -71,6 +73,7 @@ func TestUploadsListedAsTransfers(t *testing.T) {
 }
 
 func TestTransfersInSharedRoomFollowAccount(t *testing.T) {
+	t.Parallel()
 	const room = "!shared:example.org"
 	dirs := config.Dirs{Config: t.TempDir(), Data: t.TempDir(), Cache: t.TempDir(), Logs: t.TempDir()}
 	db, err := config.OpenSettingsDB(dirs.Data)
@@ -181,6 +184,7 @@ func TestTransfersInSharedRoomFollowAccount(t *testing.T) {
 }
 
 func TestUploadTransferFollowsUpload(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	u := addTransferUpload(a, "!r1:example.org", "big.bin", 0, 1000)
 
@@ -221,6 +225,7 @@ func TestUploadTransferFollowsUpload(t *testing.T) {
 }
 
 func TestDiscardedUploadLeavesTransfers(t *testing.T) {
+	t.Parallel()
 	a, _ := newMutualRoomsUITestApp(t, "en-US")
 	kept := addTransferUpload(a, "!r1:example.org", "kept.txt", 0, 10)
 	gone := addTransferUpload(a, "!r1:example.org", "gone.txt", 0, 10)
@@ -250,6 +255,7 @@ func TestDiscardedUploadLeavesTransfers(t *testing.T) {
 
 // A progress tick runs the readers of that transfer, not of every one.
 func TestTransferProgressRunsItsOwnReaders(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	one := addTransferUpload(a, "!r1:example.org", "one.txt", 0, 10)
 	two := addTransferUpload(a, "!r1:example.org", "two.txt", 0, 10)
@@ -275,6 +281,7 @@ func TestTransferProgressRunsItsOwnReaders(t *testing.T) {
 }
 
 func TestUploadPhasesVisibleInComposerAndTransfers(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	a.openRoom("!r1:example.org")
 	app.Advance(0)
@@ -364,7 +371,7 @@ func TestUploadPhasesVisibleInComposerAndTransfers(t *testing.T) {
 // blockingDownload is a resumable download that runs until its context
 // ends, counting the times it was told to drop what it kept.
 type blockingDownload struct {
-	discarded int
+	discarded atomic.Int32
 }
 
 func (d *blockingDownload) job(item downloadItem) *downloadJob {
@@ -375,7 +382,7 @@ func (d *blockingDownload) job(item downloadItem) *downloadJob {
 			<-ctx.Done()
 			return "", context.Cause(ctx)
 		},
-		discard: func() { d.discarded++ },
+		discard: func() { d.discarded.Add(1) },
 	}
 }
 
@@ -387,6 +394,7 @@ func transferRow(a *App, key string) downloadItem {
 // The transfers list pauses, resumes, cancels and retries a download from
 // its row, and moves a saved one to the Trash.
 func TestTransferRowPausesResumesCancelsAndRetries(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	d := &blockingDownload{}
 	item := a.makeDownloadItem("!r1:example.org", "film.mkv", "video/x-matroska")
@@ -407,7 +415,7 @@ func TestTransferRowPausesResumesCancelsAndRetries(t *testing.T) {
 		t.Fatalf("paused row = %+v, want paused at 40 bytes", row)
 	}
 	app.Find(`role:dialog Transfers >> text:"Paused: 40 B / 100 B (40%)"`)
-	if d.discarded != 0 {
+	if d.discarded.Load() != 0 {
 		t.Fatal("pausing dropped what had arrived")
 	}
 	if active, _, _ := a.activeDownloadSummary(); active != 0 {
@@ -445,9 +453,10 @@ func TestTransferRowPausesResumesCancelsAndRetries(t *testing.T) {
 	app.Press(`role:dialog Transfers >> label:"Pause"`)
 	app.Settle()
 	app.Press(`role:dialog Transfers >> label:"Cancel"`)
+	waitUntil(t, app, "paused download discarded", func() bool { return d.discarded.Load() == 1 })
 	app.Settle()
-	if d.discarded != 1 {
-		t.Fatalf("discarded %d times after cancelling a paused download, want 1", d.discarded)
+	if got := d.discarded.Load(); got != 1 {
+		t.Fatalf("discarded %d times after cancelling a paused download, want 1", got)
 	}
 	a.clearFinishedDownloads()
 	if _, ok := a.downloads.Get(key); ok {
@@ -459,6 +468,7 @@ func TestTransferRowPausesResumesCancelsAndRetries(t *testing.T) {
 }
 
 func TestSavedAttachmentDoesNotMatchDifferentEncryption(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	a.bindSession(&matrix.AccountSession{ID: "alice", Store: a.store, Service: matrix.NewLocalService(a.store)}, false)
 	const mxc = "mxc://example.org/shared"
@@ -507,6 +517,7 @@ func TestSavedAttachmentDoesNotMatchDifferentEncryption(t *testing.T) {
 }
 
 func TestPauseWaitsForPartialBeforeResumeOrDiscard(t *testing.T) {
+	t.Parallel()
 	for _, action := range []string{"Resume", "Cancel"} {
 		t.Run(action, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
@@ -536,8 +547,8 @@ func TestPauseWaitsForPartialBeforeResumeOrDiscard(t *testing.T) {
 				app.Press(`role:dialog Transfers >> label:"` + action + `"`)
 				app.Settle()
 				synctest.Wait()
-				if attempts != 1 || d.discarded != 0 {
-					t.Errorf("before partial registration: attempts=%d, discards=%d", attempts, d.discarded)
+				if attempts != 1 || d.discarded.Load() != 0 {
+					t.Errorf("before partial registration: attempts=%d, discards=%d", attempts, d.discarded.Load())
 				}
 				close(register)
 				synctest.Wait()
@@ -547,11 +558,11 @@ func TestPauseWaitsForPartialBeforeResumeOrDiscard(t *testing.T) {
 				row := transferRow(a, item.key())
 				if action == "Resume" {
 					a.cancelTransfer(item.key())
-					if attempts != 2 || d.discarded != 0 || row.Status != downloadActive || row.Downloaded != 40 {
-						t.Errorf("resumed: attempts=%d, discards=%d, row=%+v", attempts, d.discarded, row)
+					if attempts != 2 || d.discarded.Load() != 0 || row.Status != downloadActive || row.Downloaded != 40 {
+						t.Errorf("resumed: attempts=%d, discards=%d, row=%+v", attempts, d.discarded.Load(), row)
 					}
-				} else if attempts != 1 || d.discarded != 1 || row.Status != downloadCancelled || row.Downloaded != 0 {
-					t.Errorf("cancelled: attempts=%d, discards=%d, row=%+v", attempts, d.discarded, row)
+				} else if attempts != 1 || d.discarded.Load() != 1 || row.Status != downloadCancelled || row.Downloaded != 0 {
+					t.Errorf("cancelled: attempts=%d, discards=%d, row=%+v", attempts, d.discarded.Load(), row)
 				}
 			})
 		})
@@ -559,6 +570,7 @@ func TestPauseWaitsForPartialBeforeResumeOrDiscard(t *testing.T) {
 }
 
 func TestOpeningDownloadSurvivesPopupClose(t *testing.T) {
+	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		a, app := newMutualRoomsUITestApp(t, "en-US")
 		item := a.makeDownloadItem("!r1:example.org", "notes.txt", "text/plain")
@@ -584,6 +596,7 @@ func TestOpeningDownloadSurvivesPopupClose(t *testing.T) {
 }
 
 func TestSavedDownloadMovesToTrash(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	path := filepath.Join(t.TempDir(), "notes.pdf")
 	if err := os.WriteFile(path, []byte("pdf"), 0o600); err != nil {

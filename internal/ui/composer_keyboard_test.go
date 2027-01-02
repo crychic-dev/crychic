@@ -13,6 +13,7 @@ import (
 )
 
 func TestAndroidComposerSuggestionsFollowKeyboard(t *testing.T) {
+	t.Parallel()
 	const height = 720
 	const room id.RoomID = "!lobby:example.org"
 	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US", SafeArea: core.Edges{Top: 32, Bottom: 24}}

@@ -48,6 +48,7 @@ func trayNotificationsItem(t *testing.T, app *nsgotest.App) nsgotest.MenuItem {
 }
 
 func TestTrayTogglesNotifications(t *testing.T) {
+	t.Parallel()
 	a, app := startTrayApp(t, core.NotificationsGranted)
 
 	if item := trayNotificationsItem(t, app); !item.Checkable || !item.Checked || item.Disabled {
@@ -70,6 +71,7 @@ func TestTrayTogglesNotifications(t *testing.T) {
 }
 
 func TestTrayNotificationsDisabledWhenUnavailable(t *testing.T) {
+	t.Parallel()
 	_, app := startTrayApp(t, core.NotificationsUnavailable)
 
 	if item := trayNotificationsItem(t, app); !item.Disabled || item.Checked {
@@ -78,6 +80,7 @@ func TestTrayNotificationsDisabledWhenUnavailable(t *testing.T) {
 }
 
 func TestTrayIconByOS(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name         string
 		os           core.OS
@@ -129,6 +132,7 @@ func trayIconSignature(t *testing.T, app *nsgotest.App, os core.OS) string {
 }
 
 func TestTrayIconTracksUnreadState(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!room:example.org")
 	for _, tc := range []struct {
 		name string
@@ -263,6 +267,7 @@ func TestTrayIconTracksUnreadState(t *testing.T) {
 }
 
 func TestTraySymbolRasterizesCurrentColor(t *testing.T) {
+	t.Parallel()
 	for _, state := range []assets.TrayState{assets.TrayStateRead, assets.TrayStateUnread, assets.TrayStateImportant} {
 		svg := assets.TraySymbol(state)
 		for _, tc := range []struct {

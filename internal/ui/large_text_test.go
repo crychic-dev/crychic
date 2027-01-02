@@ -43,6 +43,7 @@ func requireSeparateChildren(t *testing.T, parent *nsgotest.View, children ...*n
 }
 
 func TestLargeTextSidebar(t *testing.T) {
+	t.Parallel()
 	const space = id.RoomID("!team:example.org")
 	const name = "Team discussion and announcements"
 	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US", FontScale: 2}
@@ -85,6 +86,7 @@ func TestLargeTextSidebar(t *testing.T) {
 }
 
 func TestLargeTextMemberFooter(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!room:example.org")
 	env := core.Environment{OS: core.OSIOS, Idiom: core.IdiomPhone, Locale: "en-US", FontScale: 2}
 	a, app := newMobileFullScreenTestApp(t, env, 320, 740, func(s *state.Store) {
@@ -112,6 +114,7 @@ func TestLargeTextMemberFooter(t *testing.T) {
 }
 
 func TestLargeTextSelection(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!room:example.org")
 	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US", FontScale: 2}
 	a, app := newMobileFullScreenTestApp(t, env, 320, 740, func(s *state.Store) {

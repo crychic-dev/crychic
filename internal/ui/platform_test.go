@@ -14,6 +14,7 @@ import (
 )
 
 func TestMacWorkspaceTitleBar(t *testing.T) {
+	t.Parallel()
 	if nsgotest.Target() != "" {
 		t.Skip("simulates the window manager's title bar insets")
 	}
@@ -80,6 +81,7 @@ func TestMacWorkspaceTitleBar(t *testing.T) {
 }
 
 func TestMacTrafficLightsFollowRailScale(t *testing.T) {
+	t.Parallel()
 	if nsgotest.Target() != "" {
 		t.Skip("simulates macOS window commands")
 	}
@@ -117,6 +119,7 @@ func TestMacTrafficLightsFollowRailScale(t *testing.T) {
 }
 
 func TestMacSpaceRailReservesChatWidth(t *testing.T) {
+	t.Parallel()
 	if nsgotest.Target() != "" {
 		t.Skip("simulates the window manager's title bar insets")
 	}
@@ -146,6 +149,7 @@ func TestMacSpaceRailReservesChatWidth(t *testing.T) {
 }
 
 func TestIsMobilePlatform(t *testing.T) {
+	t.Parallel()
 	if isMobilePlatform(nil) {
 		t.Error("no scope counts as mobile")
 	}
@@ -168,6 +172,7 @@ func TestIsMobilePlatform(t *testing.T) {
 }
 
 func TestTimelineScrollBehaviorByOS(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		os   core.OS
 		want core.KeyboardDismissMode
@@ -189,6 +194,7 @@ func TestTimelineScrollBehaviorByOS(t *testing.T) {
 }
 
 func TestTouchHitSlop(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		os                   core.OS
 		idiom                core.Idiom

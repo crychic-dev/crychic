@@ -34,6 +34,7 @@ func unreadTestMessages(rid id.RoomID, prefix string, t0 time.Time, from, to int
 }
 
 func TestUnreadDividerPlacement(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!r:example.org")
 	t0 := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
 	raw := unreadTestMessages(rid, "m", t0, 0, 6)
@@ -74,6 +75,7 @@ func TestUnreadDividerPlacement(t *testing.T) {
 }
 
 func TestUnreadDividerSplitsStatusRun(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!r:example.org")
 	t0 := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
 	raw := make([]*state.Message, 8)
@@ -95,6 +97,7 @@ func TestUnreadDividerSplitsStatusRun(t *testing.T) {
 }
 
 func TestUnreadDividerStaysWhileReadingAndClearsOnReentry(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!divider:example.org")
 	t0 := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
 	st := state.NewStore()
@@ -179,6 +182,7 @@ func waitRestored(t *testing.T, app *nsgotest.App, cv *chatView) {
 }
 
 func TestUnreadMarkerOutsideWindowLoadsItsHistory(t *testing.T) {
+	t.Parallel()
 	a, st, rid, t0 := newMarkerOutsideWindowApp(t)
 	var requested id.EventID
 	a.chatView.focusReadMarkerFn = func(_ context.Context, roomID id.RoomID, marker id.EventID) (id.EventID, bool) {
@@ -226,6 +230,7 @@ func TestUnreadMarkerOutsideWindowLoadsItsHistory(t *testing.T) {
 }
 
 func TestUnreadMarkerLoadFailureStaysNearUnread(t *testing.T) {
+	t.Parallel()
 	a, _, _, _ := newMarkerOutsideWindowApp(t)
 	a.chatView.focusReadMarkerFn = func(context.Context, id.RoomID, id.EventID) (id.EventID, bool) {
 		return "", false
@@ -298,6 +303,7 @@ func checkUnreadDividerAtTop(t *testing.T, v *chatView) {
 }
 
 func TestNewMessagesPillJumpsToFirstUnreadAndSwitchesToGoToBottom(t *testing.T) {
+	t.Parallel()
 	a, st, rid, t0 := newManyUnreadPillTestApp(t, 60, 9)
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
 	waitRestored(t, app, a.chatView)
@@ -392,6 +398,7 @@ func TestNewMessagesPillJumpsToFirstUnreadAndSwitchesToGoToBottom(t *testing.T) 
 }
 
 func TestNewMessagesPillFromStaleDividerJumpsToCurrentFirstUnread(t *testing.T) {
+	t.Parallel()
 	a, st, rid, t0 := newManyUnreadPillTestApp(t, 60, 9)
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
 	waitRestored(t, app, a.chatView)
@@ -421,6 +428,7 @@ func TestNewMessagesPillFromStaleDividerJumpsToCurrentFirstUnread(t *testing.T) 
 }
 
 func TestNewMessagesPillExitsUnrelatedFocusedTimelineToLiveFirstUnread(t *testing.T) {
+	t.Parallel()
 	a, st, rid, t0 := newManyUnreadPillTestApp(t, 60, 9)
 	st.WithLock(func(s *state.Store) {
 		s.SetFocusedTimelineLocked(rid, mxmodel.MainPaneID, &state.FocusedTimeline{
@@ -450,6 +458,7 @@ func TestNewMessagesPillExitsUnrelatedFocusedTimelineToLiveFirstUnread(t *testin
 }
 
 func TestNewMessagesPillInFocusedUnreadHistorySwitchesToJumpToLatest(t *testing.T) {
+	t.Parallel()
 	a, st, rid, t0 := newMarkerOutsideWindowApp(t)
 	a.chatView.focusReadMarkerFn = func(_ context.Context, roomID id.RoomID, marker id.EventID) (id.EventID, bool) {
 		st.WithLock(func(s *state.Store) {
@@ -503,6 +512,7 @@ func TestNewMessagesPillInFocusedUnreadHistorySwitchesToJumpToLatest(t *testing.
 }
 
 func TestNewMessagesPillLoadsOutOfWindowFirstUnreadViaContext(t *testing.T) {
+	t.Parallel()
 	a, st, rid, t0 := newMarkerOutsideWindowApp(t)
 	// Saved anchor keeps initial restore in the live window instead of auto-focusing $f9.
 	st.WithLock(func(s *state.Store) {

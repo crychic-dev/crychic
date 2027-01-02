@@ -21,6 +21,7 @@ import (
 )
 
 func TestAppCoreSurvivesDirectRootRemounts(t *testing.T) {
+	t.Parallel()
 	dirs := config.Dirs{Config: t.TempDir(), Data: t.TempDir(), Cache: t.TempDir(), Logs: t.TempDir()}
 	prefs := configtest.PrefsStore(t, dirs.Config, config.DefaultPreferences())
 	mgr := matrix.NewAccountManager(dirs, prefs, zerolog.Nop(), &secretstoretest.Memory{})
@@ -79,6 +80,7 @@ func TestAppCoreSurvivesDirectRootRemounts(t *testing.T) {
 }
 
 func TestWindowControllerSurvivesMainViewReplacement(t *testing.T) {
+	t.Parallel()
 	prefs := config.DefaultPreferences()
 	prefs.Appearance = config.AppearanceSystem
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, prefs), state.NewStore())

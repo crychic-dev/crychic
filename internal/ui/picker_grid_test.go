@@ -14,6 +14,7 @@ import (
 )
 
 func TestPickerGridForGrowsThenAddsColumns(t *testing.T) {
+	t.Parallel()
 	// The popover keeps its grid whatever its width.
 	if g := pickerGridFor(1, false, 500, 72, 4, 4, 1); g != (pickerGrid{cols: 4, tile: 72}) {
 		t.Fatalf("popover grid = %+v", g)
@@ -44,6 +45,7 @@ func buildPickerGridRows(packs []state.CustomEmojiPack, recent []config.RecentCu
 }
 
 func TestUnicodePickerGridItems(t *testing.T) {
+	t.Parallel()
 	recent := []string{"\U0001f600", "mxc://example.org/custom", "\U0001f600", "\U0001f44b"}
 	items := buildUnicodeEmojiItems(recent, "", nil)
 	if headerIndexForUnicodeCategory(items, base.EmojiRecent) != 0 || headerIndexForUnicodeCategory(items, base.EmojiSmileys) != 3 {
@@ -81,6 +83,7 @@ func TestUnicodePickerGridItems(t *testing.T) {
 }
 
 func TestPickerGridPackItems(t *testing.T) {
+	t.Parallel()
 	wave := state.CustomEmoji{Shortcode: "wave", URL: "mxc://example.org/shared"}
 	packs := []state.CustomEmojiPack{
 		{ID: "cats", Name: "Cats", Emojis: []state.CustomEmoji{{Shortcode: "nap"}, wave}},
@@ -123,6 +126,7 @@ func TestPickerGridPackItems(t *testing.T) {
 }
 
 func TestPickerGridColumnSpan(t *testing.T) {
+	t.Parallel()
 	unicodeItems := buildUnicodeEmojiItems([]string{"\U0001f600", "\U0001f44b"}, "", nil)
 	packs := []state.CustomEmojiPack{
 		{ID: "cats", Emojis: []state.CustomEmoji{{Shortcode: "nap"}, {Shortcode: "wave"}}},
@@ -166,6 +170,7 @@ func TestPickerGridColumnSpan(t *testing.T) {
 }
 
 func TestPickerDefaultColumnCounts(t *testing.T) {
+	t.Parallel()
 	// Typical docked sidebar, popover, and phone widths keep emoji & inline at
 	// 8 columns and stickers at 5 columns.
 	for _, width := range []core.Points{defaultRightSidebarW, 360, emojiPickerDefaultW, 390, 430} {

@@ -16,6 +16,7 @@ import (
 )
 
 func TestRemovalDialogReopenedDuringExit(t *testing.T) {
+	t.Parallel()
 	a, app, _ := newComposerMotionTestApp(t, core.Environment{Locale: "en-US"})
 	const room = id.RoomID("!r1:example.org")
 	type removal struct {
@@ -52,6 +53,7 @@ func TestRemovalDialogReopenedDuringExit(t *testing.T) {
 }
 
 func TestRemovalDialogHideMessagesToggle(t *testing.T) {
+	t.Parallel()
 	st := loggedInStoreForI18nTest()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 

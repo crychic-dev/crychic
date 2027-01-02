@@ -15,6 +15,7 @@ import (
 )
 
 func TestNarrowNotifyLevel(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name     string
 		shared   state.RoomNotifyLevel
@@ -36,6 +37,7 @@ func TestNarrowNotifyLevel(t *testing.T) {
 }
 
 func TestTrayRoomState(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!room:example.org")
 	tests := []struct {
 		name  string
@@ -69,6 +71,7 @@ func TestTrayRoomState(t *testing.T) {
 }
 
 func TestTrayUnreadStateSingleStore(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!room:example.org")
 	st := state.NewStore()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
@@ -152,6 +155,7 @@ func TestTrayUnreadStateSingleStore(t *testing.T) {
 }
 
 func TestTrayUnreadStateAggregatesAccounts(t *testing.T) {
+	t.Parallel()
 	a, _, alice, bob, _ := newMultiAccountTestApp(t)
 	check := func(name string, want assets.TrayState) {
 		t.Helper()
@@ -205,6 +209,7 @@ func TestTrayUnreadStateAggregatesAccounts(t *testing.T) {
 }
 
 func TestTrayStatusTracksAccountChanges(t *testing.T) {
+	t.Parallel()
 	a, _, _, bob, drv := newMultiAccountTestApp(t)
 	cx := a.chatRootScope()
 	a.trayStatus = core.NewSignal(cx, a.trayUnreadState())
@@ -232,6 +237,7 @@ func TestTrayStatusTracksAccountChanges(t *testing.T) {
 }
 
 func TestTrayUnreadStateSkipsLockedAccounts(t *testing.T) {
+	t.Parallel()
 	mgr, _, _ := startLockedAccount(t)
 	bound := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), state.NewStore())
 	bound.BindAccountManager(mgr)

@@ -15,6 +15,7 @@ import (
 )
 
 func TestModerationConfirmNamesTargetWithPillAndID(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		action, name, desc string
 	}{
@@ -35,6 +36,7 @@ func TestModerationConfirmNamesTargetWithPillAndID(t *testing.T) {
 }
 
 func TestIgnoreConfirmNamesTargetWithPill(t *testing.T) {
+	t.Parallel()
 	a, app := newReportTestApp(t)
 	a.openIgnoreUserConfirm("@alice:example.org")
 	app.Advance(0)
@@ -43,6 +45,7 @@ func TestIgnoreConfirmNamesTargetWithPill(t *testing.T) {
 }
 
 func TestDeleteDialogShowsSenderPill(t *testing.T) {
+	t.Parallel()
 	a, app := newReportTestApp(t)
 	a.openDeleteMessage(&state.Message{RoomID: "!r1:example.org", EventID: "$e1", Sender: "@alice:example.org", Body: "hello"})
 	app.Advance(0)
@@ -61,6 +64,7 @@ func TestDeleteDialogShowsSenderPill(t *testing.T) {
 // A long message scrolls inside its preview, which shrinks in a short
 // window so the dialog's actions stay on screen.
 func TestDeleteDialogPreviewScrollsAndKeepsActionsReachable(t *testing.T) {
+	t.Parallel()
 	long := strings.Repeat("A line of the message to delete, long enough to wrap in the preview.\n", 40)
 	for _, tc := range []struct {
 		name   string

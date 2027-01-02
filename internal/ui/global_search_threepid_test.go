@@ -29,6 +29,7 @@ func newThreePIDSearchTestApp(t *testing.T, mode state.IdentityServerMode) (*App
 }
 
 func TestPeopleSearchFindsPersonByEmail(t *testing.T) {
+	t.Parallel()
 	a, disc, app := newThreePIDSearchTestApp(t, state.IdentityServerConfigured)
 	disc.mappings[mxmodel.ThreePID{Medium: mxmodel.ThreePIDEmail, Address: "dana@example.org"}] = "@dana:example.org"
 	disc.mappings[mxmodel.ThreePID{Medium: mxmodel.ThreePIDPhone, Address: "819012345678"}] = "@erin:example.org"
@@ -56,6 +57,7 @@ func TestPeopleSearchFindsPersonByEmail(t *testing.T) {
 }
 
 func TestPeopleSearchThreePIDNeedsIdentityServer(t *testing.T) {
+	t.Parallel()
 	a, disc, app := newThreePIDSearchTestApp(t, state.IdentityServerUnset)
 
 	a.openStartDirectChat()
@@ -74,6 +76,7 @@ func TestPeopleSearchThreePIDNeedsIdentityServer(t *testing.T) {
 }
 
 func TestPeopleSearchThreePIDTermsReturnToSearch(t *testing.T) {
+	t.Parallel()
 	a, disc, app := newThreePIDSearchTestApp(t, state.IdentityServerConfigured)
 	disc.lookupErr = &mxmodel.IdentityTermsRequiredError{
 		ServerURL: "https://vector.im",
@@ -97,7 +100,9 @@ func TestPeopleSearchThreePIDTermsReturnToSearch(t *testing.T) {
 	disc.lookupErr = nil
 	disc.mu.Unlock()
 	app.Press("id:identity-terms-agree")
-	app.Settle()
+	waitUntil(t, app, "search reopened after terms", func() bool {
+		return a.globalSearchOpen.Get() && a.globalSearchMode.Get() == palettePeople && a.globalSearchQuery.Get() == "dana@example.org"
+	})
 	app.Advance(globalSearchDebounce)
 	waitUntil(t, app, "search reopens with the match", func() bool {
 		return a.globalSearchOpen.Get() && a.globalSearchMode.Get() == palettePeople &&

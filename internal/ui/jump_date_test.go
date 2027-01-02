@@ -30,6 +30,7 @@ func calendarDaySelector(t time.Time) string {
 }
 
 func TestJumpToDateLoadingErrorRetrySuccess(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 
 	type call struct {
@@ -99,6 +100,7 @@ func newJumpDateTestApp(t *testing.T) (*App, *nsgotest.App) {
 }
 
 func TestJumpToDateKeyboardFutureDaysAndEscapeCancels(t *testing.T) {
+	t.Parallel()
 	a, app := newJumpDateTestApp(t)
 	var calls atomic.Int32
 	var canceled atomic.Bool
@@ -133,6 +135,7 @@ func TestJumpToDateKeyboardFutureDaysAndEscapeCancels(t *testing.T) {
 }
 
 func TestIsFutureDayUsesLocalDate(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 12, 10, 23, 30, 0, 0, time.FixedZone("UTC-8", -8*3600))
 	if isFutureDay(base.NewDate(2026, 12, 10, base.TimeOfDay{}), now) {
 		t.Fatal("today must stay selectable")

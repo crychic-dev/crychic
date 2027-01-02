@@ -19,6 +19,7 @@ import (
 )
 
 func TestServerNoticeCard(t *testing.T) {
+	t.Parallel()
 	en := locales.In("en")
 	for _, tt := range []struct {
 		name           string
@@ -55,6 +56,7 @@ func TestServerNoticeCard(t *testing.T) {
 }
 
 func TestServerNoticeCardOnlyInServerNoticesRoom(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!notices:example.org")
 	notice := &state.Message{
 		EventID: "$n1", RoomID: rid, Sender: "@notices:example.org", SenderName: "Server",
@@ -96,6 +98,7 @@ func TestServerNoticeCardOnlyInServerNoticesRoom(t *testing.T) {
 }
 
 func TestServerNoticeBannerReplacesPinnedBar(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!notices:example.org")
 	notice := &state.ServerNotice{Type: state.ServerNoticeUsageLimitReached, LimitType: state.LimitTypeMonthlyActiveUser, AdminContact: "mailto:admin@example.org"}
 	st := loggedInStoreForI18nTest()

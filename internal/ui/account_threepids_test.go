@@ -108,6 +108,7 @@ func withThreePIDs(f *fakeThreePIDs) func(*App) {
 const addThreePIDConfirm = "id:account-add-threepid-confirm"
 
 func TestAccountThreePIDsListed(t *testing.T) {
+	t.Parallel()
 	f := newFakeThreePIDs(
 		mxmodel.ThreePID{Medium: mxmodel.ThreePIDEmail, Address: "alice@example.org"},
 		mxmodel.ThreePID{Medium: mxmodel.ThreePIDPhone, Address: "447700900000"},
@@ -118,6 +119,7 @@ func TestAccountThreePIDsListed(t *testing.T) {
 }
 
 func TestAccountAddEmail(t *testing.T) {
+	t.Parallel()
 	f := newFakeThreePIDs()
 	a, app := newAccountTestApp(t, withThreePIDs(f))
 	waitUntil(t, app, "addresses loaded", a.threePIDsLoaded)
@@ -153,6 +155,7 @@ func TestAccountAddEmail(t *testing.T) {
 }
 
 func TestAccountAddPhone(t *testing.T) {
+	t.Parallel()
 	f := newFakeThreePIDs()
 	a, app := newAccountTestApp(t, withThreePIDs(f))
 	waitUntil(t, app, "addresses loaded", a.threePIDsLoaded)
@@ -186,6 +189,7 @@ func TestAccountAddPhone(t *testing.T) {
 }
 
 func TestAccountRemoveThreePID(t *testing.T) {
+	t.Parallel()
 	f := newFakeThreePIDs(mxmodel.ThreePID{Medium: mxmodel.ThreePIDEmail, Address: "alice@example.org"})
 	a, app := newAccountTestApp(t, withThreePIDs(f))
 	waitUntil(t, app, "addresses loaded", a.threePIDsLoaded)
@@ -199,6 +203,7 @@ func TestAccountRemoveThreePID(t *testing.T) {
 }
 
 func TestAccountThreePIDsReadOnly(t *testing.T) {
+	t.Parallel()
 	f := newFakeThreePIDs(mxmodel.ThreePID{Medium: mxmodel.ThreePIDEmail, Address: "alice@example.org"})
 	a, app := newAccountTestApp(t, withThreePIDs(f), func(a *App) {
 		a.serverCapsFn = func() mxmodel.ServerCapabilities { return mxmodel.ServerCapabilities{Loaded: true} }

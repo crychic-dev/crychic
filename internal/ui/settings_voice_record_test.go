@@ -20,6 +20,7 @@ import (
 )
 
 func TestFinishWAVWritesPCMHeader(t *testing.T) {
+	t.Parallel()
 	f, err := os.CreateTemp(t.TempDir(), "recording-*.wav")
 	if err != nil {
 		t.Fatal(err)
@@ -68,6 +69,7 @@ func writeWAVFixture(t *testing.T, dir, name string, d time.Duration) string {
 }
 
 func TestAudioPlayerLifecycleAndNoGoroutineLeak(t *testing.T) {
+	t.Parallel()
 	wavPath := writeWAVFixture(t, t.TempDir(), "test.wav", 2*time.Second)
 	clk := core.NewManualClock(time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC))
 

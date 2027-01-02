@@ -27,6 +27,7 @@ func dragSelect(a *App, rid id.RoomID, from, to id.EventID) {
 }
 
 func TestSelectionEndStopsEdgeScroll(t *testing.T) {
+	t.Parallel()
 	for name, end := range map[string]func(*App){
 		"clear":    (*App).clearMessageSelection,
 		"drag end": (*App).endSelectionDrag,
@@ -54,6 +55,7 @@ func TestSelectionEndStopsEdgeScroll(t *testing.T) {
 }
 
 func TestClearedSelectionIgnoresOldScrollTicks(t *testing.T) {
+	t.Parallel()
 	a, _, rid, start, next := newSelectionScrollApp(t)
 	dragSelect(a, rid, start, next)
 	old, started := a.selection.scrollAt(-10)

@@ -21,6 +21,7 @@ import (
 )
 
 func TestImageEditorLayerGestureCropAndExport(t *testing.T) {
+	t.Parallel()
 	original := image.NewRGBA(image.Rect(0, 0, 200, 100))
 	e := newImageEditor(original)
 	ink := image.NewRGBA(image.Rect(0, 0, 20, 10))
@@ -84,6 +85,7 @@ func TestImageEditorLayerGestureCropAndExport(t *testing.T) {
 }
 
 func TestImageEditorLayerCancelAndUndoBudget(t *testing.T) {
+	t.Parallel()
 	e := newImageEditor(image.NewRGBA(image.Rect(0, 0, 80, 80)))
 	l := editorLayer{pixels: image.NewRGBA(image.Rect(0, 0, 8, 8)), scale: 1}
 	e.putLayer(-1, l)
@@ -115,6 +117,7 @@ func startLayerEditor(t *testing.T, opts ...nsgotest.Option) (*App, *nsgotest.Ap
 }
 
 func TestImageEditorAndroidTextTool(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US"}
 	_, app := startLayerEditor(t, nsgotest.Environment(env), nsgotest.Size(360, 740))
 	if app.Exists("label:Text") {
@@ -127,6 +130,7 @@ func TestImageEditorAndroidTextTool(t *testing.T) {
 }
 
 func TestImageEditorNativeTextExport(t *testing.T) {
+	t.Parallel()
 	engine := nsgotest.PlatformTextEngine()
 	if engine == nil {
 		t.Skip("nsgo platform text engine unavailable")
@@ -157,6 +161,7 @@ func TestImageEditorNativeTextExport(t *testing.T) {
 }
 
 func TestImageEditorTextLayer(t *testing.T) {
+	t.Parallel()
 	t.Run("desktop", func(t *testing.T) { testImageEditorTextLayer(t) })
 	t.Run("android", func(t *testing.T) {
 		env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US"}

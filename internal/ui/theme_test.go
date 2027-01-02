@@ -34,6 +34,7 @@ func schemeRoles(family string, dark bool, accent config.AccentChoice) theme.Rol
 }
 
 func TestAllSchemesLightDarkAndContrast(t *testing.T) {
+	t.Parallel()
 	for _, v := range theme.Builtin.Variants {
 		for _, c := range []config.Contrast{config.ContrastSoft, config.ContrastStandard, config.ContrastHard} {
 			p := kit.RolesFor(v, theme.Look{Contrast: c})
@@ -48,6 +49,7 @@ func TestAllSchemesLightDarkAndContrast(t *testing.T) {
 }
 
 func TestAccentChoicesPreserveAlphaAndContrast(t *testing.T) {
+	t.Parallel()
 	for _, sc := range theme.Builtin.Variants {
 		base := kit.RolesFor(sc, theme.Look{})
 		for _, ac := range theme.Accents {
@@ -70,6 +72,7 @@ func TestAccentChoicesPreserveAlphaAndContrast(t *testing.T) {
 }
 
 func TestBuildTheme(t *testing.T) {
+	t.Parallel()
 	th := BuildThemeFor(theme.Builtin.Lookup("nord-light", false), theme.Builtin.Lookup("nord", true), theme.Look{Accent: config.AccentMauve})
 	nordDark := schemeRoles("Nord", true, config.AccentMauve)
 	nordLight := schemeRoles("Nord", false, config.AccentMauve)
@@ -96,6 +99,7 @@ func TestBuildTheme(t *testing.T) {
 }
 
 func TestBackdropSVGsCache(t *testing.T) {
+	t.Parallel()
 	m1 := backdropSVGs(schemeRoles("Catppuccin", true, config.AccentDefault))
 	m2 := backdropSVGs(schemeRoles("Catppuccin", true, config.AccentDefault))
 	l1 := backdropSVGs(schemeRoles("Catppuccin", false, config.AccentDefault))
@@ -111,6 +115,7 @@ func TestBackdropSVGsCache(t *testing.T) {
 }
 
 func TestSetupBackdropFollowsRoles(t *testing.T) {
+	t.Parallel()
 	var dark *core.Signal[bool]
 	shown := map[bool]bool{}
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
@@ -128,6 +133,7 @@ func TestSetupBackdropFollowsRoles(t *testing.T) {
 }
 
 func TestAppAppearanceSystemAndSchemeSwitching(t *testing.T) {
+	t.Parallel()
 	prefs := config.DefaultPreferences()
 	prefs.Appearance = config.AppearanceSystem
 	prefs.LightScheme, prefs.DarkScheme = "nord-light", "nord"
@@ -184,6 +190,7 @@ func TestAppAppearanceSystemAndSchemeSwitching(t *testing.T) {
 }
 
 func TestSettingsTabSwitchResetsScroll(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 640))
 	a.openSettingsTab("interface")
@@ -203,6 +210,7 @@ func TestSettingsTabSwitchResetsScroll(t *testing.T) {
 }
 
 func TestAppearanceSettingsControls(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	ps := configtest.PrefsStore(t, dir, config.DefaultPreferences())
 	a := NewApp(config.Dirs{Config: dir}, ps, loggedInStoreForI18nTest())
@@ -265,6 +273,7 @@ func TestAppearanceSettingsControls(t *testing.T) {
 }
 
 func TestSystemHighContrastHoldsHardBackgrounds(t *testing.T) {
+	t.Parallel()
 	ps := config.NewPrefsStore(nil, config.DefaultPreferences())
 	a := NewApp(config.Dirs{}, ps, loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1180, 760), nsgotest.Environment(core.Environment{Dark: true, IncreaseContrast: true}))
@@ -283,6 +292,7 @@ func TestSystemHighContrastHoldsHardBackgrounds(t *testing.T) {
 }
 
 func TestAccentSwatchesSkipTheSchemeOwnHue(t *testing.T) {
+	t.Parallel()
 	ps := config.NewPrefsStore(nil, config.DefaultPreferences())
 	a := NewApp(config.Dirs{}, ps, loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1180, 760), nsgotest.Environment(core.Environment{Dark: true}))
@@ -302,6 +312,7 @@ func TestAccentSwatchesSkipTheSchemeOwnHue(t *testing.T) {
 }
 
 func TestSystemAccentFollowsTheSystem(t *testing.T) {
+	t.Parallel()
 	ps := config.NewPrefsStore(nil, config.DefaultPreferences())
 	a := NewApp(config.Dirs{}, ps, loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1180, 760), nsgotest.Environment(core.Environment{Dark: true}))
@@ -335,6 +346,7 @@ func TestSystemAccentFollowsTheSystem(t *testing.T) {
 }
 
 func TestCustomAccentSwatch(t *testing.T) {
+	t.Parallel()
 	ps := config.NewPrefsStore(nil, config.DefaultPreferences())
 	a := NewApp(config.Dirs{}, ps, loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1180, 760), nsgotest.Environment(core.Environment{Dark: true}))
@@ -364,6 +376,7 @@ func TestCustomAccentSwatch(t *testing.T) {
 }
 
 func TestImportAndRemoveColorScheme(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	ps := configtest.PrefsStore(t, dir, config.DefaultPreferences())
 	a := NewApp(config.Dirs{Config: dir}, ps, loggedInStoreForI18nTest())
@@ -425,6 +438,7 @@ func TestImportAndRemoveColorScheme(t *testing.T) {
 }
 
 func TestSaveExampleColorScheme(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	ps := configtest.PrefsStore(t, dir, config.DefaultPreferences())
 	a := NewApp(config.Dirs{Config: dir}, ps, loggedInStoreForI18nTest())
@@ -462,6 +476,7 @@ func TestSaveExampleColorScheme(t *testing.T) {
 }
 
 func TestSchemeContextMenuExportAndShare(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	ps := configtest.PrefsStore(t, dir, config.DefaultPreferences())
 	st := loggedInStoreForI18nTest()
@@ -552,6 +567,7 @@ func TestSchemeContextMenuExportAndShare(t *testing.T) {
 }
 
 func TestImportSchemeFromChatAttachment(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	ps := configtest.PrefsStore(t, dir, config.DefaultPreferences())
 	st := loggedInStoreForI18nTest()
@@ -638,6 +654,7 @@ func TestImportSchemeFromChatAttachment(t *testing.T) {
 }
 
 func TestImportSchemeLowContrastWarnsAndDoesNotApply(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	ps := configtest.PrefsStore(t, dir, config.DefaultPreferences())
 	st := loggedInStoreForI18nTest()
@@ -687,6 +704,7 @@ func TestImportSchemeLowContrastWarnsAndDoesNotApply(t *testing.T) {
 }
 
 func TestImportSchemeFromChatRejectsOversized(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	ps := configtest.PrefsStore(t, dir, config.DefaultPreferences())
 	st := loggedInStoreForI18nTest()
@@ -727,6 +745,7 @@ func TestImportSchemeFromChatRejectsOversized(t *testing.T) {
 }
 
 func TestRolesForDistinguishesTailAndOverrides(t *testing.T) {
+	t.Parallel()
 	base := theme.Builtin.Lookup("catppuccin-mocha", true)
 	soft := base
 	soft.Soft = []core.Color{core.RGB(0x111111), core.RGB(0x121212), core.RGB(0x131313)}
@@ -746,6 +765,7 @@ func TestRolesForDistinguishesTailAndOverrides(t *testing.T) {
 }
 
 func TestCustomBuiltinOverrideCoexistenceAndRevert(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	ps := configtest.PrefsStore(t, dir, config.DefaultPreferences())
 	a := NewApp(config.Dirs{Config: dir}, ps, loggedInStoreForI18nTest())
@@ -812,6 +832,7 @@ variants:
 }
 
 func TestImportSchemeMergesAppearancesForSameFamily(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	ps := configtest.PrefsStore(t, dir, config.DefaultPreferences())
 	a := NewApp(config.Dirs{Config: dir}, ps, loggedInStoreForI18nTest())
@@ -845,6 +866,7 @@ func TestImportSchemeMergesAppearancesForSameFamily(t *testing.T) {
 }
 
 func TestAndroidSystemDynamicSchemeDefaultAndAMOLED(t *testing.T) {
+	t.Parallel()
 	dc := core.DynamicColors{
 		Light: core.ColorScheme{
 			Primary:                 core.RGB(0x3a6a4c),
@@ -986,6 +1008,7 @@ func assertPaletteMatchesRoles(t *testing.T, label string, got core.Palette, wan
 }
 
 func TestPaletteForMatchesBridgedSlotsAcrossSwitches(t *testing.T) {
+	t.Parallel()
 	if got, want := paletteFor(nil), core.DefaultTheme().Dark; got.Background != want.Background || got.Accent != want.Accent {
 		t.Fatalf("paletteFor(nil) = (%#08x, %#08x), want DefaultTheme().Dark (%#08x, %#08x)",
 			uint32(got.Background), uint32(got.Accent), uint32(want.Background), uint32(want.Accent))
@@ -1046,6 +1069,7 @@ func TestPaletteForMatchesBridgedSlotsAcrossSwitches(t *testing.T) {
 }
 
 func TestPaletteForReactsToScopeThemeAndAppearance(t *testing.T) {
+	t.Parallel()
 	lightA := theme.Builtin.Lookup("catppuccin-latte", false)
 	darkA := theme.Builtin.Lookup("catppuccin-mocha", true)
 	darkA.Overrides.Set(theme.RoleCard, core.RGB(0x191c2b))

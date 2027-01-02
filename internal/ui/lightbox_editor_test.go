@@ -14,6 +14,7 @@ import (
 )
 
 func TestLightboxEditedTargetDetails(t *testing.T) {
+	t.Parallel()
 	original := &lightboxTarget{
 		MXC: "mxc://example.org/photo", EventID: "$original", Filename: "photo.jpg", MIME: "image/jpeg",
 		Width: 40, Height: 20, Size: 12345,
@@ -45,6 +46,7 @@ func TestLightboxEditedTargetDetails(t *testing.T) {
 }
 
 func TestLightboxPreviewCannotStartEdit(t *testing.T) {
+	t.Parallel()
 	for _, target := range []*lightboxTarget{{MXC: "mxc://example.org/photo"}, {LocalPath: "pending.png", UploadID: 7}} {
 		m := resolveLightboxMedia(target)
 		m.preview = image.NewRGBA(image.Rect(0, 0, 8, 8))
@@ -64,6 +66,7 @@ func TestLightboxPreviewCannotStartEdit(t *testing.T) {
 }
 
 func TestLightboxScaledEditorCoordinates(t *testing.T) {
+	t.Parallel()
 	stage := core.Size{Width: 436, Height: 336}
 	d := lightboxDisplay(1.5, stage, image.Pt(200, 100), true)
 	want := core.Bounds{Origin: core.Point{X: 18, Y: 68}, Size: core.Size{Width: 400, Height: 200}}
@@ -90,6 +93,7 @@ func TestLightboxScaledEditorCoordinates(t *testing.T) {
 }
 
 func TestLightboxIncrementalUndo(t *testing.T) {
+	t.Parallel()
 	original := image.NewRGBA(image.Rect(0, 0, 270, 143))
 	for y := range original.Rect.Dy() {
 		for x := range original.Rect.Dx() {
@@ -125,6 +129,7 @@ func TestLightboxIncrementalUndo(t *testing.T) {
 }
 
 func TestLightboxUndoBudget(t *testing.T) {
+	t.Parallel()
 	const tileBytes = 4 * editorTileSize * editorTileSize
 	e := newImageEditor(image.NewRGBA(image.Rect(0, 0, 512, 512)))
 	if e.undoBudget > 64<<20 {
@@ -156,6 +161,7 @@ func TestLightboxUndoBudget(t *testing.T) {
 }
 
 func TestLightboxCropSubmodeHeaderAndBack(t *testing.T) {
+	t.Parallel()
 	a, app := startLayerEditor(t)
 
 	// Main edit mode shows Cancel + Done and the Crop tool button.

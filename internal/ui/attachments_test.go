@@ -20,6 +20,7 @@ import (
 )
 
 func TestAttachmentIndex(t *testing.T) {
+	t.Parallel()
 	const room id.RoomID = "!room:example.org"
 	st := state.NewStore()
 	msg := &state.Message{
@@ -79,6 +80,7 @@ func (p *pendingAttachmentPreviews) URLPreview(ctx context.Context, _ id.RoomID,
 }
 
 func TestAttachmentPaneLargeRoom(t *testing.T) {
+	t.Parallel()
 	const rid id.RoomID = "!links:example.org"
 	const next id.RoomID = "!next:example.org"
 	const count = 5000

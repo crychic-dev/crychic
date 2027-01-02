@@ -17,6 +17,7 @@ import (
 )
 
 func TestUnjoinedDetailsOffersRequestToJoin(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name       string
 		rule       event.JoinRule
@@ -132,6 +133,7 @@ func newKnockModeratorTestApp(t *testing.T, caps mxmodel.RoomModerationCaps) (*A
 }
 
 func TestKnockRequestsBannerOpensRequests(t *testing.T) {
+	t.Parallel()
 	a, app, calls := newKnockModeratorTestApp(t, mxmodel.RoomModerationCaps{OwnPowerLevel: 100, CanInvite: true, CanKick: true})
 	requireTexts(t, app, "2 people are asking to join")
 	a.openRightPane("members")
@@ -166,6 +168,7 @@ func TestKnockRequestsBannerOpensRequests(t *testing.T) {
 }
 
 func TestKnockRequestsFollowPowerLevel(t *testing.T) {
+	t.Parallel()
 	t.Run("no moderation rights", func(t *testing.T) {
 		_, app, _ := newKnockModeratorTestApp(t, mxmodel.RoomModerationCaps{})
 		if n := len(app.Query("id:knock-requests-banner")); n != 0 {

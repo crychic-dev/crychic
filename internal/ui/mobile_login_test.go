@@ -17,6 +17,7 @@ import (
 )
 
 func TestMobileLoginAfterSwitchingAppsForCode(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!lobby:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) { s.Account.Initialized = true })

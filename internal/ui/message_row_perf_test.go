@@ -19,6 +19,7 @@ import (
 )
 
 func TestMessageRowMemberPowerCache(t *testing.T) {
+	t.Parallel()
 	const room, other = id.RoomID("!one:example.org"), id.RoomID("!two:example.org")
 	const alice = id.UserID("@alice:example.org")
 	store := state.NewStore()
@@ -58,6 +59,7 @@ func TestMessageRowMemberPowerCache(t *testing.T) {
 }
 
 func TestMessageRowSenderFollowsRoomRevisions(t *testing.T) {
+	t.Parallel()
 	message := &state.Message{RoomID: "!room:example.org", Sender: "@alice:example.org"}
 	app := newUnmountedTestApp()
 	app.store = state.NewStore()
@@ -108,6 +110,7 @@ func TestMessageRowSenderFollowsRoomRevisions(t *testing.T) {
 }
 
 func TestMessageRowSharesPendingReactionProjection(t *testing.T) {
+	t.Parallel()
 	app := newUnmountedTestApp()
 	var slot *core.Signal[*state.Message]
 	var reactions *core.Memo[[]state.Reaction]

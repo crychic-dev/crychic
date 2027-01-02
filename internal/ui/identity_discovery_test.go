@@ -117,6 +117,7 @@ func (f *fakeIdentityDiscoveryAPI) UnbindThreePID(_ context.Context, p mxmodel.T
 }
 
 func TestAccountThreePIDDiscoveryBindUnbindAndRollback(t *testing.T) {
+	t.Parallel()
 	email := mxmodel.ThreePID{Medium: mxmodel.ThreePIDEmail, Address: "alice@example.org"}
 	phone := mxmodel.ThreePID{Medium: mxmodel.ThreePIDPhone, Address: "447700900000"}
 	threePIDs := newFakeThreePIDs(email, phone)
@@ -202,6 +203,7 @@ func TestAccountThreePIDDiscoveryBindUnbindAndRollback(t *testing.T) {
 }
 
 func TestAccountThreePIDDiscoveryUnknownStatusDisablesSwitch(t *testing.T) {
+	t.Parallel()
 	email := mxmodel.ThreePID{Medium: mxmodel.ThreePIDEmail, Address: "alice@example.org"}
 	threePIDs := newFakeThreePIDs(email)
 	idAPI := &fakeIdentityServerAPI{
@@ -228,6 +230,7 @@ func TestAccountThreePIDDiscoveryUnknownStatusDisablesSwitch(t *testing.T) {
 }
 
 func TestInviteDialogEmailLookupPreviewAndStaleSuppression(t *testing.T) {
+	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		idAPI := &fakeIdentityServerAPI{
 			cfg: state.IdentityServerState{Mode: state.IdentityServerConfigured, BaseURL: "https://vector.im"},

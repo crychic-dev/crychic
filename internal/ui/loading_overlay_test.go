@@ -30,6 +30,7 @@ func startPendingJump(t *testing.T, a *App) {
 }
 
 func TestFloatingJumpLoadingOverlayCancelAndBackdrop(t *testing.T) {
+	t.Parallel()
 	a, app, _, rid, _ := newJumpBackTestApp(t, 80, 600, 600, nil)
 
 	cancelled := make(chan struct{}, 2)
@@ -110,6 +111,7 @@ func TestFloatingJumpLoadingOverlayCancelAndBackdrop(t *testing.T) {
 }
 
 func TestRoomEnterLoadingOverlayWaitsForRoomDelayWhenBlank(t *testing.T) {
+	t.Parallel()
 	a, app, st, rid, _ := newJumpBackTestApp(t, 20, 600, 600, nil)
 
 	// Already-restored room with messages must not show the restore spinner.
@@ -163,6 +165,7 @@ func TestRoomEnterLoadingOverlayWaitsForRoomDelayWhenBlank(t *testing.T) {
 }
 
 func TestRoomEnterLoadingOverlaySkipsFastRestore(t *testing.T) {
+	t.Parallel()
 	a, app, _, rid, _ := newJumpBackTestApp(t, 20, 600, 600, nil)
 
 	// A room that restores within a few frames never shows the card.
@@ -180,6 +183,7 @@ func TestRoomEnterLoadingOverlaySkipsFastRestore(t *testing.T) {
 }
 
 func TestLoadingDelayDurations(t *testing.T) {
+	t.Parallel()
 	if got := loadingDelayAction.duration(); got != 300*time.Millisecond {
 		t.Fatalf("action loading delay = %v, want 300ms", got)
 	}

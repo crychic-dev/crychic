@@ -17,6 +17,7 @@ import (
 )
 
 func TestCustomFontsInheritanceAndOverrides(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	const roomID = id.RoomID("!fonts:example.org")
 	st := loggedInStoreForI18nTest()
@@ -105,6 +106,7 @@ func TestCustomFontsInheritanceAndOverrides(t *testing.T) {
 }
 
 func TestTopicInheritsUIFontNotChatFont(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), state.NewStore())
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		a.initPrefs(cx)

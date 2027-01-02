@@ -17,6 +17,7 @@ import (
 )
 
 func TestMediaFormatsPage(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	a := NewApp(config.Dirs{Config: dir}, configtest.PrefsStore(t, dir, developerPrefs()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 900), nsgotest.Environment(core.Environment{

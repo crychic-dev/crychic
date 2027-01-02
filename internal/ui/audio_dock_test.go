@@ -183,6 +183,7 @@ func TestAudioDockCompactOnPhones(t *testing.T) {
 }
 
 func TestAudioDockTitle(t *testing.T) {
+	t.Parallel()
 	msgs := locales.In("en")
 	voice := &state.Message{IsVoice: true, Sender: "@bob:example.org"}
 	if got := audioDockTitle(msgs, voice); got != "@bob:example.org" {
@@ -202,6 +203,7 @@ func TestAudioDockTitle(t *testing.T) {
 }
 
 func TestVoicePlayerCardCounting(t *testing.T) {
+	t.Parallel()
 	cx := core.NewRoot(core.RootOptions{})
 	t.Cleanup(cx.Dispose)
 	a := &App{AppCore: &AppCore{}, rootCx: cx}

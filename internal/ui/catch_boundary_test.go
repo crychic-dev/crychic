@@ -51,6 +51,7 @@ func TestCatchBoundaryRetry(t *testing.T) {
 }
 
 func TestCatchBoundaryRecycledRow(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), state.NewStore())
 	var row *core.Signal[string]
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {

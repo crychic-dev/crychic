@@ -21,6 +21,7 @@ type pollCall struct {
 }
 
 func TestCreatePollSendsDraft(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	allowed := false
 	a.canCreatePollFn = func(id.RoomID) bool { return allowed }

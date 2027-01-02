@@ -18,6 +18,7 @@ import (
 )
 
 func TestStoreReaderDomains(t *testing.T) {
+	t.Parallel()
 	a := &App{}
 	domains := []struct {
 		name string
@@ -87,6 +88,7 @@ func TestStoreReaderDomains(t *testing.T) {
 }
 
 func TestStoreRoomReaders(t *testing.T) {
+	t.Parallel()
 	const roomID = id.RoomID("!lobby:example.org")
 	a := &App{}
 	name := func(room *state.Room) string { return room.Name }
@@ -126,6 +128,7 @@ func TestStoreRoomReaders(t *testing.T) {
 }
 
 func TestLazyRootModal(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), state.NewStore())
 	var open *core.Signal[bool]
 	var mounts, disposals int
@@ -176,6 +179,7 @@ func TestLazyRootModal(t *testing.T) {
 }
 
 func TestRootDialogsMountOnDemand(t *testing.T) {
+	t.Parallel()
 	st := loggedInStoreForI18nTest()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	ui := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 900), nsgotest.ManualFrames())
@@ -216,6 +220,7 @@ func TestRootDialogsMountOnDemand(t *testing.T) {
 }
 
 func TestRootModalHostAccountReset(t *testing.T) {
+	t.Parallel()
 	a, _, ui := newMobileBackTestApp(t, mobileTestEnv(), nil)
 	root, account := a.rootModalHost, a.modalHost
 	build := func(cx *core.Scope, open func() bool, value func() string, dismiss func(), onClosed func()) core.Node {

@@ -20,6 +20,7 @@ import (
 )
 
 func TestUnrenderableMessageShowsPlaceholder(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!unrender:example.org")
 	me := id.UserID("@me:example.org")
 	alice := id.UserID("@alice:example.org")

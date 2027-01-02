@@ -22,6 +22,7 @@ import (
 // The Storage page lists every kind of cached media, even with none, and
 // opens the chats page from its Chats row.
 func TestStoragePageListsKindsAndChats(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
 		s.Account = state.AccountState{Initialized: true, LoggedIn: true, Verified: true, UserID: "@me:example.org"}
@@ -110,6 +111,7 @@ func TestStoragePageListsKindsAndChats(t *testing.T) {
 }
 
 func TestStorageHistoryClearConfirmAndPerChat(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
 		s.Account = state.AccountState{Initialized: true, LoggedIn: true, Verified: true, UserID: "@me:example.org"}

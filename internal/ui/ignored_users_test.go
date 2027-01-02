@@ -24,6 +24,7 @@ func setTestIgnored(a *App, users ...id.UserID) {
 }
 
 func TestUserDetailsIgnoreConfirmsBeforeIgnoring(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "")
 	release := make(chan error)
 	var calls []id.UserID
@@ -71,6 +72,7 @@ func TestUserDetailsIgnoreConfirmsBeforeIgnoring(t *testing.T) {
 }
 
 func TestPrivacySettingsIgnoredUsersUnignore(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "")
 	release := make(chan error)
 	var calls []id.UserID
@@ -120,6 +122,7 @@ func TestPrivacySettingsIgnoredUsersUnignore(t *testing.T) {
 }
 
 func TestIgnoredMessageVisibility(t *testing.T) {
+	t.Parallel()
 	a, app, _, _, rows := newJumpBackTestApp(t, 3, 900, 600, func(_ *state.Store, _ id.RoomID, rows []*state.Message) {
 		rows[1].Sender = "@spam:example.org"
 		rows[1].SenderName = "Spammer"

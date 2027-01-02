@@ -14,6 +14,7 @@ import (
 )
 
 func TestWindowRouterNotification(t *testing.T) {
+	t.Parallel()
 	a, app, alice, bob := desktopChats(t, core.OSLinux)
 	p := openTestChat(t, a, app, alphaRoom)
 	bob.Store.WithTrackedLock(func(st *state.Store) {
@@ -50,6 +51,7 @@ func TestWindowRouterNotification(t *testing.T) {
 }
 
 func TestWindowRouterExistingPane(t *testing.T) {
+	t.Parallel()
 	a, app, _, room, msgs := newPaneApp(t)
 	if a.destinationPane(roomDestination{roomID: room}) != a {
 		t.Fatal("visible main pane was not matched")

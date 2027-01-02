@@ -54,6 +54,7 @@ func barTestPicture() *lightboxTarget {
 }
 
 func TestVerticalBarLeavesTheLayoutWhatItDoesNotTake(t *testing.T) {
+	t.Parallel()
 	sideways := core.Environment{OS: core.OSIOS, Idiom: core.IdiomPhone, Locale: "en-US", SafeArea: core.Edges{Left: 62, Right: 62, Bottom: 20}}
 	for _, tc := range []struct {
 		name  string
@@ -81,6 +82,7 @@ func TestVerticalBarLeavesTheLayoutWhatItDoesNotTake(t *testing.T) {
 }
 
 func TestDialogsStayClearOfTheVerticalBar(t *testing.T) {
+	t.Parallel()
 	const dialog = "role:dialog >> role:dialog"
 	for _, tc := range []struct {
 		name   string
@@ -363,6 +365,7 @@ func TestVerticalBarBackButtonBesideTheRoomList(t *testing.T) {
 
 // The viewer in full screen reaches under the strip, but its buttons do not.
 func TestFullScreenViewerButtonsStayClearOfTheVerticalBar(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name  string
 		size  core.Size
@@ -504,6 +507,7 @@ func TestVerticalBarBackButtonFollowsTheSystem(t *testing.T) {
 // Until the system says where the button goes, pages keep the arrows in their
 // headers.
 func TestArrowsStayWithoutAPlaceInTheVerticalBar(t *testing.T) {
+	t.Parallel()
 	a, app := newMobileFullScreenTestApp(t, duoEnv(core.VerticalBarTrailing), duoFolded.Width, duoFolded.Height, seedBarTest)
 	var firstArrow core.Bounds
 	want := func(name, arrow string) {

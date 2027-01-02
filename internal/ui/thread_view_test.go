@@ -18,6 +18,7 @@ import (
 )
 
 func TestThreadDeletedRepliesFoldAndReveal(t *testing.T) {
+	t.Parallel()
 	a, app, store, rid, msgs := newJumpBackTestApp(t, 1, 1300, 760, nil)
 	root := msgs[0]
 	store.WithLock(func(s *state.Store) {
@@ -42,6 +43,7 @@ func TestThreadDeletedRepliesFoldAndReveal(t *testing.T) {
 }
 
 func TestThreadFollowsRepliesOnlyAtEnd(t *testing.T) {
+	t.Parallel()
 	a, app, store, room, messages := newJumpBackTestApp(t, 1, 1300, 760, nil)
 	root := messages[0]
 	appendReplies := func(start, count int) {
@@ -82,6 +84,7 @@ func TestThreadFollowsRepliesOnlyAtEnd(t *testing.T) {
 }
 
 func TestThreadUploadsStayInTheirThread(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), state.NewStore())
 	rid := id.RoomID("!r:example.org")
 	nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
@@ -98,6 +101,7 @@ func TestThreadUploadsStayInTheirThread(t *testing.T) {
 }
 
 func TestLastEditableMessageInThread(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!r:example.org")
 	me := id.UserID("@me:example.org")

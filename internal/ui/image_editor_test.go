@@ -23,6 +23,7 @@ import (
 )
 
 func TestImageEditorRotateCropDraw(t *testing.T) {
+	t.Parallel()
 	// 4x2 image with distinct corner pixels.
 	src := image.NewRGBA(image.Rect(0, 0, 4, 2))
 	red := color.RGBA{R: 255, A: 255}
@@ -76,6 +77,7 @@ func TestImageEditorRotateCropDraw(t *testing.T) {
 }
 
 func TestLocalUploadPreviewAndEditor(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!imgedit:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -142,6 +144,7 @@ func TestLocalUploadPreviewAndEditor(t *testing.T) {
 }
 
 func TestLightboxEditDoneRefreshesAndSendStagesToComposer(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!imgsend:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -233,6 +236,7 @@ func TestLightboxEditDoneRefreshesAndSendStagesToComposer(t *testing.T) {
 }
 
 func TestImageEditorBlurAndMosaic(t *testing.T) {
+	t.Parallel()
 	// 32x32 image: left half black, right half white.
 	makeSplit := func() *image.RGBA {
 		img := image.NewRGBA(image.Rect(0, 0, 32, 32))

@@ -14,6 +14,7 @@ import (
 )
 
 func TestCallPanelMinimizeCycle(t *testing.T) {
+	t.Parallel()
 	h := desktopCall(t)
 	p := h.a.presentation
 	h.minimize(true)
@@ -79,6 +80,7 @@ func TestCallPanelMinimizeCycle(t *testing.T) {
 }
 
 func TestCallPanelRequiresRemote(t *testing.T) {
+	t.Parallel()
 	h := desktopCall(t)
 	h.change(func(st *state.ActiveCall) {
 		st.Streams = []state.CallStream{{ID: "self", MemberID: st.LocalMemberID, Kind: state.CallStreamCamera}}

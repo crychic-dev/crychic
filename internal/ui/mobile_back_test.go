@@ -41,6 +41,7 @@ func mobileTestEnv() core.Environment {
 }
 
 func TestMobileBackLeavesRoomForList(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!lobby:example.org")
 	a, _, app := newMobileBackTestApp(t, mobileTestEnv(), func(s *state.Store) {
 		s.Rooms[rid] = &state.Room{ID: rid, Name: "Lobby"}
@@ -67,6 +68,7 @@ func TestMobileBackLeavesRoomForList(t *testing.T) {
 }
 
 func TestMobileBackLeavesInviteForList(t *testing.T) {
+	t.Parallel()
 	const invID = id.RoomID("!invited:example.org")
 	a, _, app := newMobileBackTestApp(t, mobileTestEnv(), func(s *state.Store) {
 		s.Invites[invID] = state.Invite{RoomID: invID, Name: "Book Club", Abbr: "B"}
@@ -92,6 +94,7 @@ func TestMobileBackLeavesInviteForList(t *testing.T) {
 }
 
 func TestMobileBackHidesKeyboardBeforeLeavingRoom(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!lobby:example.org")
 	env := mobileTestEnv()
 	env.KeyboardHeight = 300
@@ -130,6 +133,7 @@ func TestMobileBackHidesKeyboardBeforeLeavingRoom(t *testing.T) {
 }
 
 func TestPredictiveBackSettingsTargets(t *testing.T) {
+	t.Parallel()
 	a, app := newMobileFullScreenTestApp(t, mobileTestEnv(), 390, 844, nil)
 	a.openSettingsTab("translation-service")
 	app.Settle()
@@ -171,6 +175,7 @@ func TestPredictiveBackSettingsTargets(t *testing.T) {
 }
 
 func TestPredictiveThreadBack(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!lobby:example.org")
 	messages := openTestMessages(rid, 2)
 	a, _, app := newMobileBackTestApp(t, mobileTestEnv(), func(s *state.Store) {
@@ -199,6 +204,7 @@ func TestPredictiveThreadBack(t *testing.T) {
 }
 
 func TestPredictiveSearchBack(t *testing.T) {
+	t.Parallel()
 	a, _, app := newMobileBackTestApp(t, mobileTestEnv(), nil)
 	app.Resize(390, 844)
 	a.openGlobalSearch()
@@ -223,6 +229,7 @@ func TestPredictiveSearchBack(t *testing.T) {
 }
 
 func TestMobileBackStepsThroughSettings(t *testing.T) {
+	t.Parallel()
 	a, st, app := newMobileBackTestApp(t, mobileTestEnv(), nil)
 	a.matrix = matrix.NewLocalService(st)
 	t.Cleanup(func() { a.matrix = nil })
@@ -278,6 +285,7 @@ func TestMobileBackStepsThroughSettings(t *testing.T) {
 }
 
 func TestMobileBackClosesDialog(t *testing.T) {
+	t.Parallel()
 	a, _, app := newMobileBackTestApp(t, mobileTestEnv(), nil)
 	a.openPinnedMessages()
 	app.Settle()
@@ -295,6 +303,7 @@ func TestMobileBackClosesDialog(t *testing.T) {
 }
 
 func TestMobileBackDismissesKeyboardBeforeClosingDialog(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!lobby:example.org")
 	env := mobileTestEnv()
 	env.KeyboardHeight = 300
@@ -334,6 +343,7 @@ func TestMobileBackDismissesKeyboardBeforeClosingDialog(t *testing.T) {
 }
 
 func TestMobileBackStepsOutOfDetailsSubpage(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!lobby:example.org")
 	a, _, app := newMobileBackTestApp(t, mobileTestEnv(), func(s *state.Store) {
 		s.Rooms[rid] = &state.Room{ID: rid, Name: "Lobby"}
@@ -364,6 +374,7 @@ func TestMobileBackStepsOutOfDetailsSubpage(t *testing.T) {
 }
 
 func TestMobileBackExitsLightboxFullscreenThenClosesIt(t *testing.T) {
+	t.Parallel()
 	a, app, msg := newLightboxFullscreenApp(t, mobileTestEnv())
 	app.Resize(390, 844)
 	a.lightbox.Set(lightboxTargetFromMessage(msg))
@@ -396,6 +407,7 @@ func TestMobileBackExitsLightboxFullscreenThenClosesIt(t *testing.T) {
 }
 
 func TestMobileBackCancelsAddAccount(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!lobby:example.org")
 	a, _, app := newMobileBackTestApp(t, mobileTestEnv(), func(s *state.Store) {
 		s.Rooms[rid] = &state.Room{ID: rid, Name: "Lobby"}
@@ -420,6 +432,7 @@ func TestMobileBackCancelsAddAccount(t *testing.T) {
 }
 
 func TestMobileBackExitsMessageSelectionBeforeLeavingRoom(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!lobby:example.org")
 	a, _, app := newMobileBackTestApp(t, mobileTestEnv(), func(s *state.Store) {
 		s.Rooms[rid] = &state.Room{ID: rid, Name: "Lobby"}
@@ -467,6 +480,7 @@ func TestMobileBackExitsMessageSelectionBeforeLeavingRoom(t *testing.T) {
 }
 
 func TestMobileBackClosesComposerSuggestPopup(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!lobby:example.org")
 	a, _, app := newMobileBackTestApp(t, mobileTestEnv(), func(s *state.Store) {
 		s.Rooms[rid] = &state.Room{ID: rid, Name: "Lobby"}
@@ -496,6 +510,7 @@ func TestMobileBackClosesComposerSuggestPopup(t *testing.T) {
 }
 
 func TestMobilePopupHandoffClosesWithoutAnimation(t *testing.T) {
+	t.Parallel()
 	const (
 		rid = id.RoomID("!lobby:example.org")
 		uid = id.UserID("@alice:example.org")
@@ -542,6 +557,7 @@ func TestMobilePopupHandoffClosesWithoutAnimation(t *testing.T) {
 }
 
 func TestMobileKeyboardDismissesOnDialogAndNavigation(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!lobby:example.org")
 	env := mobileTestEnv()
 	env.KeyboardHeight = 300
@@ -580,6 +596,7 @@ func TestMobileKeyboardDismissesOnDialogAndNavigation(t *testing.T) {
 }
 
 func TestMobilePopupPredictiveBackContinuesDownwardOnClose(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	var open *core.Signal[bool]

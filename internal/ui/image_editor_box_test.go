@@ -16,6 +16,7 @@ import (
 )
 
 func TestTransformBoxCropHandlesAndMove(t *testing.T) {
+	t.Parallel()
 
 	e := newImageEditor(image.NewRGBA(image.Rect(0, 0, 200, 100)))
 	d := imageDisplay{
@@ -96,6 +97,7 @@ func TestTransformBoxCropHandlesAndMove(t *testing.T) {
 }
 
 func TestTransformBoxLayerResizeRotateAndBounds(t *testing.T) {
+	t.Parallel()
 
 	canvas := image.NewRGBA(image.Rect(0, 0, 200, 200))
 	e := newImageEditor(canvas)
@@ -168,6 +170,7 @@ func TestTransformBoxLayerResizeRotateAndBounds(t *testing.T) {
 }
 
 func TestTransformHandleCursorsFollowRotation(t *testing.T) {
+	t.Parallel()
 	if got := handleRotate.cursor(0, false); got != core.CursorGrab {
 		t.Fatalf("idle rotate cursor = %v, want CursorGrab", got)
 	}
@@ -189,6 +192,7 @@ func TestTransformHandleCursorsFollowRotation(t *testing.T) {
 }
 
 func TestTransformBoxRotateHandleRecoversPressOriginAfterMouseDragThreshold(t *testing.T) {
+	t.Parallel()
 
 	var v *lightboxViewport
 	var disp *core.Memo[imageDisplay]
@@ -244,6 +248,7 @@ func TestTransformBoxRotateHandleRecoversPressOriginAfterMouseDragThreshold(t *t
 }
 
 func TestImageEditorContextMenu(t *testing.T) {
+	t.Parallel()
 	renderer := nsgotest.DrawingRenderer(func(d *core.Drawing, size core.Size, scale float64) (*image.RGBA, error) {
 		ink := image.NewRGBA(image.Rect(0, 0, 80, 20))
 		draw.Draw(ink, ink.Rect, image.NewUniform(color.RGBA{G: 255, A: 255}), image.Point{}, draw.Src)

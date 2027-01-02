@@ -42,6 +42,7 @@ func newUserPillTimelineApp(t *testing.T, msgs ...*state.Message) (*App, *nsgote
 }
 
 func TestTimelineSelfDeletedMessageHasNoPill(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	_, app := newUserPillTimelineApp(t,
 		&state.Message{
@@ -60,6 +61,7 @@ func TestTimelineSelfDeletedMessageHasNoPill(t *testing.T) {
 }
 
 func TestStatusGroupIgnoredRedactor(t *testing.T) {
+	t.Parallel()
 	var msgs []*state.Message
 	for _, eventID := range []id.EventID{"$a", "$b", "$c", "$d"} {
 		m := &state.Message{EventID: eventID, Sender: "@alice:example.org", SenderName: "Alice"}
@@ -87,6 +89,7 @@ func TestStatusGroupIgnoredRedactor(t *testing.T) {
 }
 
 func TestTimelineNamesUsersWithPills(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	a, app := newUserPillTimelineApp(t,
 		&state.Message{
@@ -113,6 +116,7 @@ func TestTimelineNamesUsersWithPills(t *testing.T) {
 }
 
 func TestUnconfirmedMessageBadgeOpensSender(t *testing.T) {
+	t.Parallel()
 	msg := &state.Message{EventID: "$restored", Sender: "@alice:example.org", SenderName: "Alice", SenderTrustWarning: state.UnconfirmedAuthenticity, MsgType: "m.text", Body: "History"}
 	a, app := newUserPillTimelineApp(t, msg)
 	app.Press("label:This device can’t confirm the authenticity of this message.")
@@ -123,6 +127,7 @@ func TestUnconfirmedMessageBadgeOpensSender(t *testing.T) {
 }
 
 func TestSharedKeySenderOpensDetails(t *testing.T) {
+	t.Parallel()
 	msg := &state.Message{EventID: "$shared", Sender: "@alice:example.org", SenderName: "Alice", KeySharedBy: "@bob:example.org", MsgType: "m.text", Body: "History"}
 	a, app := newUserPillTimelineApp(t, msg)
 	app.Press("label:Keys shared by Bob (@bob:example.org)")
@@ -142,6 +147,7 @@ func TestSharedKeySenderOpensDetails(t *testing.T) {
 }
 
 func TestLightboxSenderPillOpensDetailsAboveViewer(t *testing.T) {
+	t.Parallel()
 	img := &state.Message{EventID: "$img", Sender: "@bob:example.org", SenderName: "Bob", MsgType: "m.image", MediaMXC: "mxc://ex/1", Body: "a.png"}
 	a, app := newUserPillTimelineApp(t, img)
 	a.lightbox.Set(lightboxTargetFromMessage(img))

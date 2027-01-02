@@ -22,6 +22,7 @@ import (
 )
 
 func TestPowerLevelDialogReopenedDuringExit(t *testing.T) {
+	t.Parallel()
 	a, app, _ := newComposerMotionTestApp(t, core.Environment{Locale: "en-US"})
 	const room = id.RoomID("!r1:example.org")
 	a.openPowerLevelDialog(room, "@alice:example.org", "Alice", 0, 50, false)
@@ -42,6 +43,7 @@ func TestPowerLevelDialogReopenedDuringExit(t *testing.T) {
 }
 
 func TestPowerLevelDialogShowsPillAndSelfWarning(t *testing.T) {
+	t.Parallel()
 	a, app := newReportTestApp(t)
 	a.openPowerLevelDialog("!r1:example.org", "@alice:example.org", "Alice", 100, 50, true)
 	app.Advance(0)
@@ -57,6 +59,7 @@ func TestPowerLevelDialogShowsPillAndSelfWarning(t *testing.T) {
 }
 
 func TestMemberListShowsMutedBadgeForNonDM(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!muted:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -106,6 +109,7 @@ func TestMemberListShowsMutedBadgeForNonDM(t *testing.T) {
 	}
 }
 func TestRoomPermissionsSubpageReadOnly(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!perm-ro:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -156,6 +160,7 @@ func TestRoomPermissionsSubpageReadOnly(t *testing.T) {
 }
 
 func TestRoomPermissionsSubpageDraftDiscardAndAtomicSave(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!perm-edit:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -277,6 +282,7 @@ func TestRoomPermissionsSubpageDraftDiscardAndAtomicSave(t *testing.T) {
 }
 
 func TestRoomPermissionsMemberUpdatesKeepEditors(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!perms:example.org")
 	const bob = id.UserID("@bob:example.org")
 	a, app := newDetailsNavTestApp(t, &state.Room{ID: room, Name: "Room"})
@@ -323,6 +329,7 @@ func TestRoomPermissionsMemberUpdatesKeepEditors(t *testing.T) {
 }
 
 func TestRoomPermissionsSubpageEventAndUserOverridesAndLocale(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!perm-overrides:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -421,6 +428,7 @@ func TestRoomPermissionsSubpageEventAndUserOverridesAndLocale(t *testing.T) {
 }
 
 func TestUserContextMenuFoldsModerationIntoManage(t *testing.T) {
+	t.Parallel()
 	const (
 		room  = id.RoomID("!mod:example.org")
 		alice = id.UserID("@alice:example.org")

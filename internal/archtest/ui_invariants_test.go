@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"unicode"
+	"unicode/utf8"
 )
 
 type parsedUIFile struct {
@@ -601,4 +603,153 @@ func TestUINoPureThemeRoleStyleFunc(t *testing.T) {
 	if len(hits) > 0 {
 		t.Errorf("found %d pure theme-role StyleFunc closure(s); replace with static Style + theme.Color*:\n  %s", len(hits), strings.Join(hits, "\n  "))
 	}
+}
+
+func parseUITestFiles(t *testing.T) (*token.FileSet, []parsedUIFile) {
+	t.Helper()
+	uiDir := filepath.Join("..", "ui")
+	fset := token.NewFileSet()
+	entries, err := filepath.Glob(filepath.Join(uiDir, "*_test.go"))
+	if err != nil {
+		t.Fatalf("glob %s: %v", uiDir, err)
+	}
+	sort.Strings(entries)
+	files := make([]parsedUIFile, 0, len(entries))
+	for _, path := range entries {
+		f, err := parser.ParseFile(fset, path, nil, 0)
+		if err != nil {
+			t.Fatalf("parse %s: %v", path, err)
+		}
+		files = append(files, parsedUIFile{name: filepath.Base(path), file: f})
+	}
+	if len(files) == 0 {
+		t.Fatal("no test files found in internal/ui")
+	}
+	return fset, files
+}
+
+func isTopLevelTestFunc(fd *ast.FuncDecl) (paramName string, ok bool) {
+	if fd.Recv != nil || fd.Body == nil || fd.Name == nil {
+		return "", false
+	}
+	name := fd.Name.Name
+	if !strings.HasPrefix(name, "Test") || name == "TestMain" {
+		return "", false
+	}
+	if len(name) > len("Test") {
+		r, _ := utf8.DecodeRuneInString(name[len("Test"):])
+		if unicode.IsLower(r) {
+			return "", false
+		}
+	}
+	if fd.Type == nil || fd.Type.Params == nil || len(fd.Type.Params.List) != 1 {
+		return "", false
+	}
+	param := fd.Type.Params.List[0]
+	if len(param.Names) != 1 {
+		return "", false
+	}
+	star, ok := param.Type.(*ast.StarExpr)
+	if !ok {
+		return "", false
+	}
+	sel, ok := star.X.(*ast.SelectorExpr)
+	if !ok {
+		return "", false
+	}
+	pkg, ok := sel.X.(*ast.Ident)
+	if !ok || pkg.Name != "testing" || sel.Sel.Name != "T" {
+		return "", false
+	}
+	return param.Names[0].Name, true
+}
+
+func callsTopLevelParallel(body *ast.BlockStmt, paramName string) bool {
+	found := false
+	ast.Inspect(body, func(n ast.Node) bool {
+		if found || n == nil {
+			return false
+		}
+		if _, isLit := n.(*ast.FuncLit); isLit {
+			return false
+		}
+		call, ok := n.(*ast.CallExpr)
+		if !ok || len(call.Args) != 0 {
+			return true
+		}
+		sel, ok := isSelectorCall(call, "Parallel")
+		if !ok {
+			return true
+		}
+		if recv, ok := sel.X.(*ast.Ident); ok && recv.Name == paramName {
+			found = true
+			return false
+		}
+		return true
+	})
+	return found
+}
+
+// TestUITestsRunInParallel requires every top-level Test* function in
+// internal/ui to call t.Parallel() unless its file is in the serial allowlist
+// for process-global state mutations (package hooks, nsgotest singletons,
+// default loggers, runtime/network globals, or env vars).
+func TestUITestsRunInParallel(t *testing.T) {
+	fset, files := parseUITestFiles(t)
+	counts := make(map[string]int)
+	sites := make(map[string][]string)
+
+	for _, pf := range files {
+		for _, decl := range pf.file.Decls {
+			fd, ok := decl.(*ast.FuncDecl)
+			if !ok {
+				continue
+			}
+			paramName, ok := isTopLevelTestFunc(fd)
+			if !ok {
+				continue
+			}
+			if !callsTopLevelParallel(fd.Body, paramName) {
+				counts[pf.name]++
+				pos := fset.Position(fd.Pos())
+				sites[pf.name] = append(sites[pf.name], fmt.Sprintf("%s:%d (%s)", pf.name, pos.Line, fd.Name.Name))
+			}
+		}
+	}
+
+	checkExactAllowlist(t, "serial internal/ui test (add t.Parallel() or justify global state)", counts, sites, map[string]int{
+		"account_relogin_test.go":              1,  // appStarted
+		"app_update_test.go":                   1,  // crychic.Channel
+		"audio_dock_test.go":                   3,  // canDecodeImage, canPlay
+		"back_stack_test.go":                   1,  // nsgotest.MicrophoneInput
+		"background_notifications_test.go":     2,  // nsgotest.BackgroundRefresh, nsgotest.Push
+		"call_stage_overlay_test.go":           10, // nsgotest.MicrophoneInput
+		"call_stats_test.go":                   3,  // nsgotest.MicrophoneInput
+		"call_stream_selection_test.go":        1,  // nsgotest.MicrophoneInput
+		"calls_test.go":                        20, // nsgotest.MicrophoneInput
+		"catch_boundary_test.go":               1,  // log.SetOutput, slog.SetDefault
+		"chat_reply_test.go":                   1,  // testing.AllocsPerRun
+		"composer_touch_test.go":               1,  // nsgotest.MicrophoneInput
+		"diagnostics_test.go":                  2,  // profiling.Start
+		"floating_material_test.go":            1,  // followBarBack
+		"list_recycle_test.go":                 4,  // log.SetOutput
+		"media_material_test.go":               2,  // nsgotest.MicrophoneInput
+		"media_support_test.go":                1,  // canDecodeImage, canPlay
+		"message_export_test.go":               1,  // t.Setenv
+		"message_row_perf_test.go":             1,  // canDecodeImage, canPlay
+		"message_row_recycle_test.go":          2,  // canDecodeImage, canPlay
+		"push_test.go":                         4,  // nsgotest.Push, nsgotest.AndroidBackgroundControl
+		"read_receipts_test.go":                1,  // canPlay
+		"settings_about_test.go":               3,  // crychic.Channel
+		"settings_development_native_test.go":  3,  // nativeComponentsProbe, voiceSupported
+		"settings_development_test.go":         4,  // debug.SetMemoryLimit, netfault.Set
+		"settings_network_test.go":             5,  // netproxy.InstallDefault, systemProxyDetectable
+		"settings_transcription_test.go":       2,  // transcription.*Asset
+		"settings_translation_models_test.go":  2,  // appleTranslateAvailable, newZeroConfigTranslationProvider
+		"settings_translation_offline_test.go": 1,  // newOfflineTestProvider
+		"settings_voice_test.go":               1,  // nsgotest.MicrophoneInput
+		"status_pane_test.go":                  3,  // netproxy.InstallDefault, appStarted
+		"vertical_bar_test.go":                 7,  // followBarBack
+		"voice_record_test.go":                 18, // nsgotest.MicrophoneInput, canDecodeImage, canPlay
+	})
 }

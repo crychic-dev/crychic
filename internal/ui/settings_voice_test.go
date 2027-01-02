@@ -48,6 +48,7 @@ func TestVoiceSettingsDisconnectedDevices(t *testing.T) {
 }
 
 func TestDeviceRowsNeedAChoice(t *testing.T) {
+	t.Parallel()
 	prefs := config.DefaultPreferences()
 	prefs.Calls.InputDevice = "usb"
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, prefs), loggedInStoreForI18nTest())
@@ -72,6 +73,7 @@ func TestDeviceRowsNeedAChoice(t *testing.T) {
 }
 
 func TestPushToTalkNeedsHardwareKeyboard(t *testing.T) {
+	t.Parallel()
 	prefs := config.DefaultPreferences()
 	prefs.Calls.PushToTalk = true
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, prefs), loggedInStoreForI18nTest())

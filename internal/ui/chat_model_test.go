@@ -15,6 +15,7 @@ import (
 )
 
 func TestStatusGroupRevealAndPrepend(t *testing.T) {
+	t.Parallel()
 	raw := make([]*state.Message, 0, 6)
 	for _, eid := range []id.EventID{"$a", "$b", "$c", "$d", "$e", "$f"} {
 		raw = append(raw, &state.Message{EventID: eid, IsStatus: true, StatusKind: state.StatusMemberJoined})
@@ -40,6 +41,7 @@ func TestStatusGroupRevealAndPrepend(t *testing.T) {
 }
 
 func TestStatusGroupMixedReceiptsAndActors(t *testing.T) {
+	t.Parallel()
 	raw := []*state.Message{
 		{EventID: "$before"},
 		{EventID: "$join", IsStatus: true, StatusKind: state.StatusMemberJoined, Sender: "@alice:example.org", SenderName: "Alice"},
@@ -78,6 +80,7 @@ func TestStatusGroupMixedReceiptsAndActors(t *testing.T) {
 }
 
 func TestStatusGroupBoundaries(t *testing.T) {
+	t.Parallel()
 	for _, test := range []string{"three", "thread", "root", "ignored", "day", "unread", "message", "call"} {
 		t.Run(test, func(t *testing.T) {
 			raw := []*state.Message{{EventID: "$a", IsRedacted: true}, {EventID: "$b", IsRedacted: true}, {EventID: "$c", IsRedacted: true}, {EventID: "$d", IsRedacted: true}}
@@ -122,6 +125,7 @@ func TestStatusGroupBoundaries(t *testing.T) {
 }
 
 func TestBuildChatTimelineModelHidesDeletedMessages(t *testing.T) {
+	t.Parallel()
 	raw := []*state.Message{
 		{EventID: "$root", IsRedacted: true},
 		{EventID: "$deleted", IsRedacted: true},
@@ -154,6 +158,7 @@ func receiptUsersOnRow(row chatRow) []id.UserID {
 }
 
 func TestProjectChatReceiptsFoldsHiddenStatusAndFilteredEvents(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 27, 12, 0, 0, 0, time.UTC)
 	raw := []*state.Message{
 		{EventID: "$m1", TimelinePos: state.TimelinePos{Rank: 0, Seq: 10}, Sender: "@alice:example.org", Body: "one", Timestamp: t0},

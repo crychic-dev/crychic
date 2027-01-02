@@ -52,6 +52,7 @@ func clickMouseBack(app *nsgotest.App, selector string) {
 }
 
 func TestMouseBackButtonLeavesRoom(t *testing.T) {
+	t.Parallel()
 	a, app, _, rid, _ := newJumpBackTestApp(t, 20, 900, 600, nil)
 
 	// Other buttons stay where they were.
@@ -78,6 +79,7 @@ func TestMouseBackButtonLeavesRoom(t *testing.T) {
 }
 
 func TestMouseBackButtonClosesThreadPage(t *testing.T) {
+	t.Parallel()
 	a, app, _, rid, msgs := newJumpBackTestApp(t, 20, 500, 600, nil)
 	a.activePane.Set(paneChat)
 	app.Advance(0)
@@ -97,6 +99,7 @@ func TestMouseBackButtonClosesThreadPage(t *testing.T) {
 }
 
 func TestMouseBackButtonClosesDialogBeforeRoom(t *testing.T) {
+	t.Parallel()
 	a, app, _, rid, _ := newJumpBackTestApp(t, 20, 900, 600, nil)
 
 	a.openSettingsTab("development")
@@ -127,6 +130,7 @@ func TestMouseBackButtonClosesDialogBeforeRoom(t *testing.T) {
 }
 
 func TestMouseBackButtonClosesMenuBeforeRoom(t *testing.T) {
+	t.Parallel()
 	a, app, _, rid, _ := newJumpBackTestApp(t, 20, 900, 600, nil)
 
 	app.RightClick("text:Message number 19")

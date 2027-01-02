@@ -18,6 +18,7 @@ import (
 )
 
 func TestLoginContinueAsGuestFlow(t *testing.T) {
+	t.Parallel()
 	var mu sync.Mutex
 	var calledHS []string
 	var retErr error = mxmodel.ErrGuestRegistrationUnsupported
@@ -68,6 +69,7 @@ func TestLoginContinueAsGuestFlow(t *testing.T) {
 }
 
 func TestGuestUpgradeSurvivesAccountSwitch(t *testing.T) {
+	t.Parallel()
 	a, _, alice, bob, app := newMultiAccountTestApp(t)
 	alice.Store.WithLock(func(st *state.Store) { st.Account.IsGuest = true })
 	a.NotifyStateChanged()
@@ -100,6 +102,7 @@ func TestGuestUpgradeSurvivesAccountSwitch(t *testing.T) {
 }
 
 func TestGuestWorkspaceRestrictionsAndUpgradeFlow(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
 		s.Account.Initialized = true

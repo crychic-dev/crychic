@@ -11,6 +11,7 @@ import (
 )
 
 func TestStickerVisibilityAlsoFiltersSearchAndRecent(t *testing.T) {
+	t.Parallel()
 	a, _, driver := newInviteTestApp(t, 1024, 740, nil)
 	wave := state.CustomEmoji{Shortcode: "wave", URL: "mxc://example.org/shared"}
 	personal := state.CustomEmojiPack{ID: "user", Emojis: []state.CustomEmoji{wave}}

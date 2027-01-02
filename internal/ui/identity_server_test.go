@@ -107,6 +107,7 @@ func newIdentitySettingsTestApp(t *testing.T, api *fakeIdentityServerAPI) (*App,
 }
 
 func TestIdentityServerSettingsConnectTermsAndDisconnect(t *testing.T) {
+	t.Parallel()
 	api := &fakeIdentityServerAPI{
 		cfg: state.IdentityServerState{
 			Mode:         state.IdentityServerUnset,
@@ -170,6 +171,7 @@ func TestIdentityServerSettingsConnectTermsAndDisconnect(t *testing.T) {
 }
 
 func TestIdentityServerSettingsPreservesInputOnLocaleSwitchAndError(t *testing.T) {
+	t.Parallel()
 	api := &fakeIdentityServerAPI{
 		connectErr: mxmodel.ErrIdentityServerUnavailable,
 	}

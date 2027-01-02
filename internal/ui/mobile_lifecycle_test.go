@@ -14,6 +14,7 @@ import (
 )
 
 func TestMobileBackgroundMemoryPressureKeepsRoomLive(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!lobby:example.org")
 	env := mobileTestEnv()
 	env.Lifecycle = core.LifecycleActive

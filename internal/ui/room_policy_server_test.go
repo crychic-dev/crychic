@@ -44,6 +44,7 @@ func policyServerTestApp(t *testing.T, details *mxmodel.RoomDetails, hooks *room
 }
 
 func TestPolicyServerRowSetsAndTurnsOff(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!room:example.org")
 	var mu sync.Mutex
 	var set []string
@@ -101,6 +102,7 @@ func TestPolicyServerRowSetsAndTurnsOff(t *testing.T) {
 }
 
 func TestPolicyServerRowReadOnly(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!room:example.org")
 	hooks := &roomSettingsTestHooks{
 		caps: func(id.RoomID) mxmodel.RoomSettingsCaps {
@@ -116,6 +118,7 @@ func TestPolicyServerRowReadOnly(t *testing.T) {
 }
 
 func TestPolicyServerRowHiddenWithoutServer(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!room:example.org")
 	hooks := &roomSettingsTestHooks{
 		caps: func(id.RoomID) mxmodel.RoomSettingsCaps {
@@ -129,6 +132,7 @@ func TestPolicyServerRowHiddenWithoutServer(t *testing.T) {
 }
 
 func TestFormatPolicyServerError(t *testing.T) {
+	t.Parallel()
 	en := locales.In("en")
 	if got := formatPolicyServerError(en, "x", mxmodel.ErrPolicyServerName); got != "Enter a server name, such as example.org" {
 		t.Errorf("bad name = %q", got)

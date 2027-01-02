@@ -14,6 +14,7 @@ import (
 )
 
 func TestBackStackVisibleRoomListDoesNotPopRetainedRoom(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!lobby:example.org")
 	const invite = id.RoomID("!invite:example.org")
 	a, _, app := newMobileBackTestApp(t, mobileTestEnv(), func(s *state.Store) {
@@ -32,6 +33,7 @@ func TestBackStackVisibleRoomListDoesNotPopRetainedRoom(t *testing.T) {
 }
 
 func TestBackStackPeelsOneLayerAtATime(t *testing.T) {
+	t.Parallel()
 	a, app, _, room, msgs := newJumpBackTestApp(t, 80, 500, 600, nil)
 	a.jumpToMessageFrom(room, msgs[5].EventID, msgs[75].EventID)
 	app.Settle()
@@ -60,6 +62,7 @@ func TestBackStackPeelsOneLayerAtATime(t *testing.T) {
 }
 
 func TestBackStackBeforeWorkspaceMount(t *testing.T) {
+	t.Parallel()
 	a := App{AppCore: &AppCore{}, ChatPane: ChatPane{WindowController: &WindowController{}}}
 	var root *core.Scope
 	nsgotest.Start(t, func(cx *core.Scope) core.Node {

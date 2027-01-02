@@ -33,6 +33,7 @@ import (
 const testVectorSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20"/><text x="2" y="15">Hi</text></svg>`
 
 func TestPictureViewDrawsSVGAsPixels(t *testing.T) {
+	t.Parallel()
 	a := newUnmountedTestApp()
 	doc := &media.Image{SVG: []byte(testVectorSVG)}
 	if a.vectors.parse(doc) == nil {
@@ -99,6 +100,7 @@ func TestPictureViewDrawsSVGAsPixels(t *testing.T) {
 }
 
 func TestPictureViewKeepsItsImageAcrossPictures(t *testing.T) {
+	t.Parallel()
 	a := newUnmountedTestApp()
 	first := &media.Image{RGBA: image.NewRGBA(image.Rect(0, 0, 4, 4))}
 	second := &media.Image{Still: []byte("still")}
@@ -139,6 +141,7 @@ func TestPictureViewKeepsItsImageAcrossPictures(t *testing.T) {
 }
 
 func TestVectorDocsParseOnceAndStayBounded(t *testing.T) {
+	t.Parallel()
 	var v vectorDocs
 	broken := &media.Image{SVG: []byte("not svg")}
 	if v.ready(broken) {
@@ -161,6 +164,7 @@ func TestVectorDocsParseOnceAndStayBounded(t *testing.T) {
 }
 
 func TestVectorRasterSizes(t *testing.T) {
+	t.Parallel()
 	if got := vectorRasterTarget(54, 54, 1.5); got != 128 {
 		t.Errorf("54pt box at 1.5x = %d px, want 128 (81 rounded up to 64s)", got)
 	}
@@ -190,6 +194,7 @@ func TestVectorRasterSizes(t *testing.T) {
 }
 
 func TestDelayedIndicatorRestartsOnRoomSwitch(t *testing.T) {
+	t.Parallel()
 	var room *core.Signal[string]
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		room = core.NewSignal(cx, "first")
@@ -250,6 +255,7 @@ func waitUntilUI(t *testing.T, app *nsgotest.App, step time.Duration, timeout ti
 }
 
 func TestFailedInlineMediaPressRetriesInPlaceInsteadOfLightbox(t *testing.T) {
+	t.Parallel()
 	pngBytes := encodeUITestPNG(t, 8, 8)
 	var status atomic.Int32
 	status.Store(http.StatusNotFound)
@@ -319,6 +325,7 @@ func TestFailedInlineMediaPressRetriesInPlaceInsteadOfLightbox(t *testing.T) {
 }
 
 func TestMediaHandleSwitchAccountDuringDownload(t *testing.T) {
+	t.Parallel()
 	data := encodeUITestPNG(t, 8, 8)
 	aliceDone, finishAlice := context.WithCancel(t.Context())
 	aliceServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -386,6 +393,7 @@ func TestMediaHandleSwitchAccountDuringDownload(t *testing.T) {
 }
 
 func TestMediaHandleAutoRetriesTransientFailure(t *testing.T) {
+	t.Parallel()
 	pngBytes := encodeUITestPNG(t, 8, 8)
 	var hits atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -430,6 +438,7 @@ func TestMediaHandleAutoRetriesTransientFailure(t *testing.T) {
 }
 
 func TestMediaHandleHealsWhenOriginalCachesLocally(t *testing.T) {
+	t.Parallel()
 	store, err := cache.Open(filepath.Join(t.TempDir(), "cache.db"), 8<<20)
 	if err != nil {
 		t.Fatal(err)

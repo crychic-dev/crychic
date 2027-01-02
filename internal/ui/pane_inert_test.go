@@ -22,6 +22,7 @@ func assertPaneInert(t *testing.T, app *nsgotest.App, selector string) {
 }
 
 func TestNavigationPaneInert(t *testing.T) {
+	t.Parallel()
 	for _, mode := range []string{"stack", "overlay"} {
 		t.Run(mode, func(t *testing.T) {
 			a := newUnmountedTestApp()
@@ -85,6 +86,7 @@ func TestNavigationPaneInert(t *testing.T) {
 }
 
 func TestInviteMakesRoomPaneInert(t *testing.T) {
+	t.Parallel()
 	const inviteID = "!invited:example.org"
 	a, _, app := newInviteTestApp(t, 1100, 700, func(s *state.Store) {
 		s.Rooms["!joined:example.org"] = &state.Room{ID: "!joined:example.org", Name: "General"}

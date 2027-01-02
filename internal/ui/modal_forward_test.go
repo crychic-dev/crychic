@@ -19,6 +19,7 @@ import (
 )
 
 func TestCanForwardMessage(t *testing.T) {
+	t.Parallel()
 	ok := state.Message{EventID: "$e", RoomID: "!r:x.org", MsgType: string(event.MsgText), Body: "hi"}
 	if !canForwardMessage(&ok) {
 		t.Fatal("a sent text message must be forwardable")
@@ -45,6 +46,7 @@ func TestCanForwardMessage(t *testing.T) {
 }
 
 func TestNewForwardRequest(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!r:x.org")
 	text := &state.Message{EventID: "$1", RoomID: rid, Sender: "@a:x.org", SenderName: "Alice", MsgType: "m.text", Body: "hello\nworld"}
 	sticker := &state.Message{EventID: "$2", RoomID: rid, IsSticker: true, Body: "cat"}
@@ -90,6 +92,7 @@ func TestNewForwardRequest(t *testing.T) {
 }
 
 func TestForwardTargetRooms(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 11, 9, 0, 0, 0, time.UTC)
 	rooms := []state.Room{
 		{ID: "!old:x.org", Name: "Old Chat", SortingTimestamp: t0},
@@ -163,6 +166,7 @@ func newForwardTestApp(t *testing.T) (*App, *nsgotest.App) {
 }
 
 func TestForwardMenuInEveryMessageKind(t *testing.T) {
+	t.Parallel()
 	_, app := newForwardTestApp(t)
 	for _, target := range []string{"text:Hello there", "text:report.pdf", "text:Office", "label:View image"} {
 		app.RightClick(target)
@@ -174,6 +178,7 @@ func TestForwardMenuInEveryMessageKind(t *testing.T) {
 }
 
 func TestForwardDialog(t *testing.T) {
+	t.Parallel()
 	a, app := newForwardTestApp(t)
 	type call struct {
 		to, from id.RoomID
@@ -242,6 +247,7 @@ func TestForwardDialog(t *testing.T) {
 }
 
 func TestForwardDialogKeyboardAndSearch(t *testing.T) {
+	t.Parallel()
 	a, app := newForwardTestApp(t)
 	calls := make(chan id.RoomID, 1)
 	a.forwardMessagesFn = func(_ context.Context, to, _ id.RoomID, _ []id.EventID) error {
@@ -277,6 +283,7 @@ func TestForwardDialogKeyboardAndSearch(t *testing.T) {
 }
 
 func TestForwardSelectedMessages(t *testing.T) {
+	t.Parallel()
 	a, app := newForwardTestApp(t)
 	calls := make(chan []id.EventID, 1)
 	a.forwardMessagesFn = func(_ context.Context, _, _ id.RoomID, events []id.EventID) error {

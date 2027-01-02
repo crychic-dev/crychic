@@ -21,6 +21,7 @@ import (
 )
 
 func TestStartupMigrationCopy(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), state.NewStore())
 	a.SetStartupMigration(custody.DatabaseEnablePending)
 	a.SetStartupLoading()
@@ -32,6 +33,7 @@ func TestStartupMigrationCopy(t *testing.T) {
 }
 
 func TestStartupProgressDelay(t *testing.T) {
+	t.Parallel()
 	const (
 		unlocking = "text:Unlocking local data…"
 		login     = "text:Choose a Homeserver"
@@ -74,6 +76,7 @@ func TestStartupProgressDelay(t *testing.T) {
 }
 
 func TestStartupRetryAndReady(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), state.NewStore())
 	a.SetStartupLoading()
 	attempts := 0
@@ -117,6 +120,7 @@ func TestDowngradeInfoFromError(t *testing.T) {
 }
 
 func TestDowngradeBlockedView(t *testing.T) {
+	t.Parallel()
 	quitCalls := 0
 	view := DowngradeBlockedView(DowngradeInfo{
 		CurrentVersion: "0.2.0",
@@ -144,6 +148,7 @@ func TestDowngradeBlockedView(t *testing.T) {
 }
 
 func TestDowngradeBlockedViewOffersNoQuitOnIOS(t *testing.T) {
+	t.Parallel()
 	view := DowngradeBlockedView(DowngradeInfo{CurrentVersion: "0.2.0"}, func() {})
 	app := nsgotest.Start(t, view, nsgotest.Size(402, 874), nsgotest.Environment(core.Environment{OS: core.OSIOS, Idiom: core.IdiomPhone, Locale: "en-US"}))
 	app.Find("id:startup-downgrade-view")
@@ -154,6 +159,7 @@ func TestDowngradeBlockedViewOffersNoQuitOnIOS(t *testing.T) {
 }
 
 func TestPassphraseLockedAccountsOfferNoQuitOnIOS(t *testing.T) {
+	t.Parallel()
 	_, app := startPassphraseLockedAccount(t, "secret-pass")
 	app.Find(`text:"Quit"`)
 	app.SetEnvironment(core.Environment{OS: core.OSIOS, Idiom: core.IdiomPhone, Locale: "en-US"})
@@ -165,6 +171,7 @@ func TestPassphraseLockedAccountsOfferNoQuitOnIOS(t *testing.T) {
 }
 
 func TestStartupDowngradeCannotBeBypassed(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), state.NewStore())
 	a.SetStartupPending()
 	retried := 0

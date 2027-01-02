@@ -10,6 +10,7 @@ import (
 )
 
 func TestSafeToOpen(t *testing.T) {
+	t.Parallel()
 	png := []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
 	tests := []struct {
 		name string

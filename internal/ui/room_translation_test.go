@@ -17,6 +17,7 @@ import (
 )
 
 func TestRoomTranslationPopoverTranslatesRoomAndSkipsOwnMessages(t *testing.T) {
+	t.Parallel()
 	room := id.RoomID("!room-trans:example.org")
 	now := time.Now()
 	otherMsg := &state.Message{RoomID: room, EventID: "$other1", Sender: "@alice:example.org", SenderName: "Alice", Body: "おはようございます", Timestamp: now}
@@ -128,6 +129,7 @@ func TestRoomTranslationPopoverTranslatesRoomAndSkipsOwnMessages(t *testing.T) {
 }
 
 func TestRoomTranslationAutoPersistsAndRestores(t *testing.T) {
+	t.Parallel()
 	room := id.RoomID("!auto-room:example.org")
 	dir := t.TempDir()
 	now := time.Now()
@@ -195,6 +197,7 @@ func TestRoomTranslationAutoPersistsAndRestores(t *testing.T) {
 }
 
 func TestRoomTranslationPopoverOpensSettingsWhenDisabled(t *testing.T) {
+	t.Parallel()
 	room := id.RoomID("!disabled-room:example.org")
 	store := state.NewStore()
 	store.WithLock(func(st *state.Store) {
@@ -221,6 +224,7 @@ func TestRoomTranslationPopoverOpensSettingsWhenDisabled(t *testing.T) {
 }
 
 func TestRoomTranslationTranslatesOnlyVisibleViewport(t *testing.T) {
+	t.Parallel()
 	room := id.RoomID("!viewport-room:example.org")
 	now := time.Now()
 	store := state.NewStore()

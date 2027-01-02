@@ -26,6 +26,7 @@ func newReportTestApp(t *testing.T) (*App, *nsgotest.App) {
 }
 
 func TestReportDialogNamesTargetWithPill(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name   string
 		open   func(a *App)
@@ -66,6 +67,7 @@ func TestReportDialogNamesTargetWithPill(t *testing.T) {
 // The pill opens User Details above the report dialog, and closing the
 // details returns to the dialog.
 func TestReportDialogUserPillOpensDetailsAboveDialog(t *testing.T) {
+	t.Parallel()
 	a, app := newReportTestApp(t)
 	a.openReportUser("@alice:example.org")
 	app.Advance(0)

@@ -18,6 +18,7 @@ func foldRect(x, y, w, h core.Points) core.Bounds {
 }
 
 func TestFoldLayoutCapacity(t *testing.T) {
+	t.Parallel()
 	size := core.Size{Width: 680, Height: 800}
 	for _, tc := range []struct {
 		safe core.Edges
@@ -40,6 +41,7 @@ func TestFoldLayoutCapacity(t *testing.T) {
 }
 
 func TestFoldLayoutBook(t *testing.T) {
+	t.Parallel()
 	root := core.NewRoot(core.RootOptions{CheckCommits: true, Post: func(func()) {}, Report: func(err error) { t.Error(err) }})
 	t.Cleanup(root.Dispose)
 	tree := core.NewTree(root, core.ApproxTextEngine{})
@@ -85,6 +87,7 @@ func TestFoldLayoutBook(t *testing.T) {
 }
 
 func TestFoldLayoutTabletop(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	st.Account = state.AccountState{LoggedIn: true, Verified: true, UserID: "@alice:example.org"}
 	st.Rooms[alphaRoom] = &state.Room{ID: alphaRoom, Name: "Alpha"}

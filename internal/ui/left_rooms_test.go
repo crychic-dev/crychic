@@ -44,6 +44,7 @@ func newLeftRoomsTestApp(t *testing.T, seed func(*state.Store)) (*App, *state.St
 }
 
 func TestLeaveRoomDialogRespectsForgetCapability(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!general:example.org")
 	var forced atomic.Bool
 	var leftCalls, leaveForgetCalls atomic.Int32
@@ -106,6 +107,7 @@ func TestLeaveRoomDialogRespectsForgetCapability(t *testing.T) {
 }
 
 func TestLeftRoomsSidebarReadOnlyBannerAndForgetFlow(t *testing.T) {
+	t.Parallel()
 	const (
 		activeID = id.RoomID("!active:example.org")
 		leftID   = id.RoomID("!left:example.org")
@@ -224,6 +226,7 @@ func TestLeftRoomsSidebarReadOnlyBannerAndForgetFlow(t *testing.T) {
 }
 
 func TestLeavingSelectedSpaceReturnsHome(t *testing.T) {
+	t.Parallel()
 	const space = id.RoomID("!space:example.org")
 	a, st, app := newLeftRoomsTestApp(t, func(s *state.Store) {
 		s.Rooms[space] = &state.Room{ID: space, Name: "Guild", IsSpace: true}

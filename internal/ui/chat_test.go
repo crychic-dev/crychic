@@ -25,6 +25,7 @@ import (
 )
 
 func TestComposerLayout(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!test:example.org")
 	st.WithLock(func(s *state.Store) {
@@ -95,6 +96,7 @@ func TestComposerLayout(t *testing.T) {
 }
 
 func TestLightboxSizeResponsive(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name  string
 		win   core.Size
@@ -118,6 +120,7 @@ func TestLightboxSizeResponsive(t *testing.T) {
 }
 
 func TestLightboxPrevNextButtons(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!test:example.org")
 	m1 := &state.Message{EventID: "$1", RoomID: rid, MsgType: "m.image", MediaMXC: "mxc://ex/1", Body: "first.png", SenderName: "Alice"}
@@ -154,6 +157,7 @@ func TestLightboxPrevNextButtons(t *testing.T) {
 }
 
 func TestLightboxRefreshAndRetryLocalImage(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
 		s.Account.LoggedIn = true
@@ -199,6 +203,7 @@ func TestLightboxRefreshAndRetryLocalImage(t *testing.T) {
 }
 
 func TestLightboxVideoFailureShowsRetryButton(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!test:example.org")
 	vid := &state.Message{
@@ -234,6 +239,7 @@ func TestLightboxVideoFailureShowsRetryButton(t *testing.T) {
 }
 
 func TestSidebarResizeHandles(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!test:example.org")
 	st.WithLock(func(s *state.Store) {
@@ -262,6 +268,7 @@ func TestSidebarResizeHandles(t *testing.T) {
 }
 
 func TestFormatRoomSubtitle(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		in   string
@@ -285,6 +292,7 @@ func TestFormatRoomSubtitle(t *testing.T) {
 }
 
 func TestReplyClickableJumpsToMessage(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!test:example.org")
 	base := time.Now().Add(-time.Minute)
@@ -328,6 +336,7 @@ func TestReplyClickableJumpsToMessage(t *testing.T) {
 }
 
 func TestLightboxMessageClickableJumpsToMessage(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!test:example.org")
 	imgMsg := &state.Message{
@@ -367,6 +376,7 @@ func TestLightboxMessageClickableJumpsToMessage(t *testing.T) {
 }
 
 func TestNewMessagesPillButton(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!test:example.org")
 	base := time.Now().Add(-time.Hour)
@@ -422,6 +432,7 @@ func TestNewMessagesPillButton(t *testing.T) {
 }
 
 func TestNewMessagesPillHighlightFollowsNotifyPolicy(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!pill-notify:example.org")
 	base := messageTestTime
@@ -493,6 +504,7 @@ func TestNewMessagesPillHighlightFollowsNotifyPolicy(t *testing.T) {
 }
 
 func TestAutoFollowWhenFewNewMessages(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!test:example.org")
 	base := time.Now().Add(-time.Hour)
@@ -536,6 +548,7 @@ func TestAutoFollowWhenFewNewMessages(t *testing.T) {
 }
 
 func TestRoomSwitchAutoReadNotifiesInSameCommit(t *testing.T) {
+	t.Parallel()
 	roomA := id.RoomID("!a:example.org")
 	roomB := id.RoomID("!b:example.org")
 	base := time.Now().Add(-time.Hour)
@@ -594,6 +607,7 @@ func TestRoomSwitchAutoReadNotifiesInSameCommit(t *testing.T) {
 }
 
 func TestScrolledUpDoesNotAutoFollow(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!test:example.org")
 	base := time.Now().Add(-time.Hour)
@@ -666,6 +680,7 @@ func TestScrolledUpDoesNotAutoFollow(t *testing.T) {
 }
 
 func TestRecentUnreadSenders(t *testing.T) {
+	t.Parallel()
 	msgs := make([]*state.Message, 0, 12)
 	// Index 0..1 are read; index 2..11 are unread from 8 distinct users (with duplicates).
 	senders := []id.UserID{
@@ -692,6 +707,7 @@ func TestRecentUnreadSenders(t *testing.T) {
 }
 
 func TestUserScrollYieldsAutoTransitions(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!test:example.org")
 	base := time.Now().Add(-time.Hour)
@@ -735,6 +751,7 @@ func TestUserScrollYieldsAutoTransitions(t *testing.T) {
 }
 
 func TestUpwardWheelScrollCancelsAutoFollow(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!test:example.org")
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
@@ -768,6 +785,7 @@ func TestUpwardWheelScrollCancelsAutoFollow(t *testing.T) {
 }
 
 func TestMeasurementShrinkDoesNotTriggerScrolledUp(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!measure:example.org")
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
@@ -801,6 +819,7 @@ func TestMeasurementShrinkDoesNotTriggerScrolledUp(t *testing.T) {
 }
 
 func TestScrollAnchorRestoredAcrossRoomSwitch(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	roomA := id.RoomID("!a:example.org")
 	roomB := id.RoomID("!b:example.org")
@@ -866,6 +885,7 @@ func TestScrollAnchorRestoredAcrossRoomSwitch(t *testing.T) {
 }
 
 func TestChatMentionsPillLayoutAvatarsAndIteration(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!mentions-ui:example.org")
 	base := time.Date(2026, 12, 18, 10, 0, 0, 0, time.UTC)
@@ -996,6 +1016,7 @@ func TestChatMentionsPillLayoutAvatarsAndIteration(t *testing.T) {
 }
 
 func TestHydrationWaitsForSavedAnchor(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!hyd:example.org")
 	base := time.Now().Add(-time.Hour)
@@ -1059,6 +1080,7 @@ func TestHydrationWaitsForSavedAnchor(t *testing.T) {
 }
 
 func TestDragHoldsOlderHistoryUntilRelease(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!draghold:example.org")
 	base := messageTestTime
@@ -1133,6 +1155,7 @@ func TestDragHoldsOlderHistoryUntilRelease(t *testing.T) {
 }
 
 func TestPaginateOlderKeepsVisibleMessageAnchored(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!pag:example.org")
 	base := time.Now().Add(-2 * time.Hour)
@@ -1249,6 +1272,7 @@ func TestPaginateOlderKeepsVisibleMessageAnchored(t *testing.T) {
 }
 
 func TestFlushSyncPreservesAnchorAfterRefTeardown(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!exit:example.org")
 	base := messageTestTime
@@ -1295,6 +1319,7 @@ func TestFlushSyncPreservesAnchorAfterRefTeardown(t *testing.T) {
 }
 
 func TestPositionPreservedAcrossAppRestart(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!restart:example.org")
 	base := messageTestTime
 	makeMsgs := func() []*state.Message {
@@ -1420,6 +1445,7 @@ func TestPositionPreservedAcrossAppRestart(t *testing.T) {
 }
 
 func TestStartupShowsMessagesAtBottomNotBlankTopSpacer(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!startup:example.org")
 	base := time.Now().Add(-time.Hour)
@@ -1470,6 +1496,7 @@ func TestStartupShowsMessagesAtBottomNotBlankTopSpacer(t *testing.T) {
 }
 
 func TestTopHistoryStatusHeader(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!historyhdr:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -1521,6 +1548,7 @@ func TestTopHistoryStatusHeader(t *testing.T) {
 }
 
 func TestTypingStripOverlayAndZeroLayoutShift(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!typingoverlay:example.org")
 	st := state.NewStore()
 	base := time.Now().Add(-time.Hour)
@@ -1615,6 +1643,7 @@ func TestTypingStripOverlayAndZeroLayoutShift(t *testing.T) {
 }
 
 func TestMiddleClickMessageReplies(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!midreply:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -1700,6 +1729,7 @@ func TestMiddleClickMessageReplies(t *testing.T) {
 }
 
 func TestTouchpadSwipeRightToLeftReplies(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!swipereply:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -1761,6 +1791,7 @@ func TestTouchpadSwipeRightToLeftReplies(t *testing.T) {
 }
 
 func TestTouchscreenSwipeRightToLeftReplies(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!touchswipereply:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -1913,6 +1944,7 @@ func TestTouchscreenSwipeRightToLeftReplies(t *testing.T) {
 }
 
 func TestTouchscreenMessageInteractions(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!touchmsg:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {

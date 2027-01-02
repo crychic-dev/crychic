@@ -21,6 +21,7 @@ import (
 )
 
 func TestChatViewSyncSkipsUnchangedThreadsRev(t *testing.T) {
+	t.Parallel()
 	for _, focused := range []bool{false, true} {
 		t.Run(fmt.Sprintf("focused=%t", focused), func(t *testing.T) {
 			rid := id.RoomID("!threads:example.org")
@@ -57,6 +58,7 @@ func TestChatViewSyncSkipsUnchangedThreadsRev(t *testing.T) {
 }
 
 func TestChatViewTimelineSnapshotSurvivesConcurrentBackfillAndResend(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!chat:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -124,6 +126,7 @@ func TestChatViewTimelineSnapshotSurvivesConcurrentBackfillAndResend(t *testing.
 }
 
 func TestMessageSnapshotsEqualOptionalFields(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name   string
 		change func(*state.Message)
@@ -157,6 +160,7 @@ func TestMessageSnapshotsEqualOptionalFields(t *testing.T) {
 }
 
 func TestChatViewHeaderHairlineTracksScrollAndReset(t *testing.T) {
+	t.Parallel()
 	a, app, _, rid, _ := newJumpBackTestApp(t, 60, 900, 600, nil)
 	cv := a.chatView
 	waitRestored(t, app, cv)
@@ -199,6 +203,7 @@ func TestChatViewHeaderHairlineTracksScrollAndReset(t *testing.T) {
 }
 
 func TestChatViewFocusedReadOnlyAdvancesToReportedRows(t *testing.T) {
+	t.Parallel()
 	a, st, rid, t0 := newMarkerOutsideWindowApp(t)
 	st.WithLock(func(s *state.Store) {
 		s.SetFocusedTimelineLocked(rid, mxmodel.MainPaneID, &state.FocusedTimeline{
@@ -241,6 +246,7 @@ func TestChatViewFocusedReadOnlyAdvancesToReportedRows(t *testing.T) {
 }
 
 func TestChatViewAsyncAnchorRestoreWithCollapsedStatusGroupStaysAligned(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 9, 11, 50, 0, 0, time.UTC)
 	rid := id.RoomID("!collapsed-anchor:example.org")
 	st := state.NewStore()
@@ -350,6 +356,7 @@ func TestChatViewAsyncAnchorRestoreWithCollapsedStatusGroupStaysAligned(t *testi
 }
 
 func TestChatViewUnreadAutoFollowMapsLastReadThroughCollapsedStatusGroup(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 9, 10, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!unread-collapsed:example.org")
 	st := state.NewStore()
@@ -414,6 +421,7 @@ func TestChatViewUnreadAutoFollowMapsLastReadThroughCollapsedStatusGroup(t *test
 }
 
 func TestChatViewLegacySyntheticAnchorNormalizesAndReadWatermarkUsesRealEventID(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 9, 10, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!legacy-anchor:example.org")
 	st := state.NewStore()
@@ -512,6 +520,7 @@ func TestChatViewLegacySyntheticAnchorNormalizesAndReadWatermarkUsesRealEventID(
 }
 
 func TestChatViewEndToEndAsyncAnchorWithCollapsedStatusGroupAvatarAlignment(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 9, 11, 50, 0, 0, time.UTC)
 	rid := id.RoomID("!e2e-collapsed-avatar:example.org")
 	st := state.NewStore()
@@ -625,6 +634,7 @@ func TestChatViewEndToEndAsyncAnchorWithCollapsedStatusGroupAvatarAlignment(t *t
 }
 
 func TestChatViewEndToEndInPlaceEditAndReactionUpdateRenderedRow(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 9, 10, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!e2e-inplace:example.org")
 	st := state.NewStore()
@@ -693,6 +703,7 @@ func TestChatViewEndToEndInPlaceEditAndReactionUpdateRenderedRow(t *testing.T) {
 }
 
 func TestChatViewEndToEndStatusGroupAnchorPersistsRealEventIDAcrossRoomSwitch(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 9, 10, 0, 0, 0, time.UTC)
 	roomA := id.RoomID("!e2e-sg-a:example.org")
 	roomB := id.RoomID("!e2e-sg-b:example.org")
@@ -771,6 +782,7 @@ func TestChatViewEndToEndStatusGroupAnchorPersistsRealEventIDAcrossRoomSwitch(t 
 }
 
 func TestChatUnreadDividerStaysPutWhenPreviewArrives(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!unread:example.org")
 	a, st, app := newMobileBackTestApp(t, mobileTestEnv(), func(s *state.Store) {
 		s.Account.UserID = "@alice:example.org"
@@ -822,6 +834,7 @@ func TestChatUnreadDividerStaysPutWhenPreviewArrives(t *testing.T) {
 }
 
 func TestChatViewDragEndIntoMomentumStaysHeld(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 18, 10, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!fling:example.org")
 	st := state.NewStore()
@@ -883,6 +896,7 @@ func TestChatViewDragEndIntoMomentumStaysHeld(t *testing.T) {
 }
 
 func TestChatViewOutOfWindowAnchorUsesContextFocusAndHidesScrollbar(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 18, 10, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!anchorctx:example.org")
 	st := state.NewStore()
@@ -966,6 +980,7 @@ func TestChatViewOutOfWindowAnchorUsesContextFocusAndHidesScrollbar(t *testing.T
 }
 
 func TestSnapshotRoomAnchorClearsWithinAwayFromBottomThreshold(t *testing.T) {
+	t.Parallel()
 	roomA := id.RoomID("!deadzoneA:example.org")
 	roomB := id.RoomID("!deadzoneB:example.org")
 	st := state.NewStore()
@@ -1047,6 +1062,7 @@ func TestSnapshotRoomAnchorClearsWithinAwayFromBottomThreshold(t *testing.T) {
 }
 
 func TestStatusRowUpdatesWhenRecycledAcrossRooms(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	roomA := id.RoomID("!status-a:example.org")
 	roomB := id.RoomID("!status-b:example.org")
@@ -1102,6 +1118,7 @@ func TestStatusRowUpdatesWhenRecycledAcrossRooms(t *testing.T) {
 }
 
 func TestRecycledReplyRowKeepsAvatarBelowReplyPreview(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	roomA := id.RoomID("!reply-a:example.org")
 	roomB := id.RoomID("!reply-b:example.org")
@@ -1156,6 +1173,7 @@ func TestRecycledReplyRowKeepsAvatarBelowReplyPreview(t *testing.T) {
 }
 
 func TestRecycledStickyAvatarUpdatesProfileBadge(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	roomA := id.RoomID("!pmp-a:example.org")
 	roomB := id.RoomID("!pmp-b:example.org")

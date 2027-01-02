@@ -71,6 +71,7 @@ func requireMenuAction(t *testing.T, sections []messageMenuSection, id string) m
 }
 
 func TestMessageMenuVisibilityAndSeparators(t *testing.T) {
+	t.Parallel()
 	var left, right bool
 	first := messageMenuAction{ID: "a", When: func() bool { return left }}
 	second := messageMenuAction{ID: "b", When: func() bool { return right }}
@@ -102,6 +103,7 @@ func TestMessageMenuVisibilityAndSeparators(t *testing.T) {
 }
 
 func TestMessageMenuEventBranches(t *testing.T) {
+	t.Parallel()
 	a := newMenuTestApp(t, loggedInStoreForI18nTest())
 	msg := &state.Message{RoomID: "!room:example.org", EventID: "$event", Sender: "@alice:example.org", Body: "hello"}
 	link := ""
@@ -148,6 +150,7 @@ func TestMessageMenuEventBranches(t *testing.T) {
 }
 
 func TestMessageMenuContentAndAutoKind(t *testing.T) {
+	t.Parallel()
 	a := newMenuTestApp(t, nil)
 	msg := &state.Message{RoomID: "!room:example.org", EventID: "$event", Sender: "@bob:example.org", Body: "photo.png", MsgType: string(event.MsgImage), MediaMXC: "mxc://example.org/media"}
 	target := messageMenuTarget{Message: func() *state.Message { return msg }, Kind: messageMenuAuto}
@@ -194,6 +197,7 @@ func TestMessageMenuContentAndAutoKind(t *testing.T) {
 }
 
 func TestMessageMenuStickerPackAndGalleryProjection(t *testing.T) {
+	t.Parallel()
 	a := newMenuTestApp(t, loggedInStoreForI18nTest())
 	msg := &state.Message{IsSticker: true, MediaMXC: "mxc://example.org/sticker", Body: "sticker"}
 	details := mxmodel.ReactionDetails{InPersonal: true}

@@ -10,6 +10,7 @@ import (
 )
 
 func TestAccountLogoutAll(t *testing.T) {
+	t.Parallel()
 	calls := 0
 	a, app := newAccountTestApp(t, func(a *App) {
 		a.logoutAllFn = func(context.Context) error {

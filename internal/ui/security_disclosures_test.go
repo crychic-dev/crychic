@@ -23,6 +23,7 @@ import (
 )
 
 func TestLogoutDialogsDiscloseEncryptionRecoveryRisk(t *testing.T) {
+	t.Parallel()
 	st := loggedInStoreForI18nTest()
 	st.WithLock(func(s *state.Store) {
 		s.Account.HasSSSS = false
@@ -86,6 +87,7 @@ func TestLogoutDialogsDiscloseEncryptionRecoveryRisk(t *testing.T) {
 }
 
 func TestRoomUpgradeRequiresConfirmationDialog(t *testing.T) {
+	t.Parallel()
 	const oldRoom = id.RoomID("!old:example.org")
 	const newRoom = id.RoomID("!new:example.org")
 
@@ -157,6 +159,7 @@ func TestRoomUpgradeRequiresConfirmationDialog(t *testing.T) {
 }
 
 func TestUserDetailsKeyChangedBannerAndTrustConfirmation(t *testing.T) {
+	t.Parallel()
 	const uid = id.UserID("@bob:example.org")
 	const newMK = "NEWMASTERKEY1234567890"
 
@@ -222,6 +225,7 @@ func TestUserDetailsKeyChangedBannerAndTrustConfirmation(t *testing.T) {
 }
 
 func TestChatHeaderEncryptionBadgeStates(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!enc:example.org")
 	st := loggedInStoreForI18nTest()
 	st.WithLock(func(s *state.Store) {
@@ -269,6 +273,7 @@ func TestChatHeaderEncryptionBadgeStates(t *testing.T) {
 }
 
 func TestCreateRoomEncryptionSubtitle(t *testing.T) {
+	t.Parallel()
 	st := loggedInStoreForI18nTest()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 700), nsgotest.Environment(core.Environment{Locale: "en-US"}))
@@ -283,6 +288,7 @@ func TestCreateRoomEncryptionSubtitle(t *testing.T) {
 }
 
 func TestLeaveInviteOnlyRoomNotice(t *testing.T) {
+	t.Parallel()
 	const inviteRoom = id.RoomID("!priv:example.org")
 	const publicRoom = id.RoomID("!pub:example.org")
 	st := loggedInStoreForI18nTest()
@@ -315,6 +321,7 @@ func TestLeaveInviteOnlyRoomNotice(t *testing.T) {
 }
 
 func TestDecryptionErrorReasonsAndRecoveryGuidance(t *testing.T) {
+	t.Parallel()
 	en := locales.In("en")
 	zh := locales.In("zh-Hans")
 

@@ -23,6 +23,7 @@ func withScope(t *testing.T, fn func(cx *core.Scope)) {
 }
 
 func TestRouteOptionsFollowThePhonesOutputs(t *testing.T) {
+	t.Parallel()
 	earpiece := audio.OutputDevice{ID: "1", Kind: audio.DeviceEarpiece}
 	speaker := audio.OutputDevice{ID: "2", Kind: audio.DeviceBuiltIn, Default: true}
 	buds := audio.OutputDevice{ID: "7:AA", Name: "Pixel Buds", Kind: audio.DeviceBluetooth}
@@ -48,6 +49,7 @@ func TestRouteOptionsFollowThePhonesOutputs(t *testing.T) {
 }
 
 func TestInputOptionsPutVirtualDevicesLast(t *testing.T) {
+	t.Parallel()
 	withScope(t, func(cx *core.Scope) {
 		got := inputOptions(cx, []microphone.Device{
 			{ID: "zoom", Name: "ZoomAudioDevice", Kind: audio.DeviceVirtual},
@@ -65,6 +67,7 @@ func TestInputOptionsPutVirtualDevicesLast(t *testing.T) {
 }
 
 func TestCameraOptionsNameUnnamedCameras(t *testing.T) {
+	t.Parallel()
 	withScope(t, func(cx *core.Scope) {
 		got := cameraOptions(cx, []camera.Device{
 			{ID: "0", Facing: camera.FacingBack, Default: true},

@@ -20,6 +20,7 @@ import (
 )
 
 func TestSendLaterDefault(t *testing.T) {
+	t.Parallel()
 	loc := time.FixedZone("UTC+9", 9*3600)
 	at := func(h, m int) time.Time { return time.Date(2026, 3, 14, h, m, 0, 0, loc) }
 	tests := []struct {
@@ -42,6 +43,7 @@ func TestSendLaterDefault(t *testing.T) {
 }
 
 func TestSendLaterAtAndCheck(t *testing.T) {
+	t.Parallel()
 	loc := time.FixedZone("UTC+9", 9*3600)
 	now := time.Date(2026, 3, 14, 12, 0, 0, 0, loc)
 	day := base.DateValue{Start: base.NewDate(2026, 3, 15, base.TimeOfDay{})}
@@ -73,6 +75,7 @@ func TestSendLaterAtAndCheck(t *testing.T) {
 }
 
 func TestSendLaterDayDisabled(t *testing.T) {
+	t.Parallel()
 	loc := time.FixedZone("UTC+9", 9*3600)
 	now := time.Date(2026, 3, 14, 23, 0, 0, 0, loc)
 	day := func(d int) time.Time { return base.NewDate(2026, 3, d, base.TimeOfDay{}) }
@@ -103,6 +106,7 @@ type scheduleCall struct {
 }
 
 func TestSendLaterSchedulesDraft(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	support := mxmodel.DelayedSupport{}
 	a.serverCapsFn = func() mxmodel.ServerCapabilities {
@@ -165,6 +169,7 @@ func TestSendLaterSchedulesDraft(t *testing.T) {
 }
 
 func TestSendLaterCentersCalendar(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	a.serverCapsFn = func() mxmodel.ServerCapabilities {
 		return mxmodel.ServerCapabilities{Loaded: true, DelayedEvents: mxmodel.DelayedSupport{API: mxmodel.DelayedStable}}
@@ -184,6 +189,7 @@ func TestSendLaterCentersCalendar(t *testing.T) {
 }
 
 func TestCanSendLater(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	a.serverCapsFn = func() mxmodel.ServerCapabilities {
 		return mxmodel.ServerCapabilities{Loaded: true, DelayedEvents: mxmodel.DelayedSupport{API: mxmodel.DelayedStable, MaxScheduled: 1}}

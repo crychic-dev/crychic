@@ -14,6 +14,7 @@ import (
 )
 
 func TestSpoilerGalleryRoomSession(t *testing.T) {
+	t.Parallel()
 	a, app, msg := galleryTestApp(t, true, 0, 3, 4)
 	if len(app.QueryMounted("label:Reveal spoiler")) != 3 || app.Exists("text:audio.ogg") {
 		t.Fatal("expected two masked images and masked audio")
@@ -44,6 +45,7 @@ func TestSpoilerGalleryRoomSession(t *testing.T) {
 }
 
 func TestSpoilerAttachmentPane(t *testing.T) {
+	t.Parallel()
 	a, app, _ := galleryTestApp(t, false, 0, 1)
 	a.toggleRightPane("attachments")
 	waitUntil(t, app, "both surfaces masked", func() bool { return len(app.QueryMounted("label:Reveal spoiler")) == 4 })
@@ -55,6 +57,7 @@ func TestSpoilerAttachmentPane(t *testing.T) {
 }
 
 func TestSpoilerComposer(t *testing.T) {
+	t.Parallel()
 	a, app, rec, target := newGalleryComposer(t)
 	for _, name := range []string{"first.png", "second.png"} {
 		u := addReadyFile(a, target, name)
@@ -81,6 +84,7 @@ func TestSpoilerComposer(t *testing.T) {
 }
 
 func TestSpoilerThumbnail(t *testing.T) {
+	t.Parallel()
 	fallback := core.RGB(0x123456)
 	if spoilerTint("000000", fallback) != core.RGB(0) || spoilerTint("short", fallback) != fallback || spoilerTint("00~~~~", fallback) != fallback {
 		t.Fatal("invalid BlurHash fallback")

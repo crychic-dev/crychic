@@ -52,6 +52,7 @@ func newDayPillTestApp(t *testing.T) (*App, *nsgotest.App) {
 }
 
 func TestChatDayPillShowsDayWhileScrollingAndFades(t *testing.T) {
+	t.Parallel()
 	a, app := newDayPillTestApp(t)
 	shown := func() bool { return a.chatView.dayPill.shown.GetUntracked() }
 	if shown() {
@@ -95,6 +96,7 @@ func TestChatDayPillShowsDayWhileScrollingAndFades(t *testing.T) {
 }
 
 func TestChatDayPillOpensCalendarOnItsDay(t *testing.T) {
+	t.Parallel()
 	a, app := newDayPillTestApp(t)
 	shown := func() bool { return a.chatView.dayPill.shown.GetUntracked() }
 	calls := make(chan time.Time, 2)
@@ -146,6 +148,7 @@ func TestChatDayPillOpensCalendarOnItsDay(t *testing.T) {
 }
 
 func TestFloatingTimelinePillsAbsorbLongPress(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!days:example.org")
 	t0 := dayPillFirstDay.Add(9 * time.Hour)
 	st := state.NewStore()
@@ -206,6 +209,7 @@ func TestFloatingTimelinePillsAbsorbLongPress(t *testing.T) {
 }
 
 func TestFormatDayPill(t *testing.T) {
+	t.Parallel()
 	loc := jumpDateWallTime.Location()
 	now := jumpDateWallTime
 	day := func(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 0, 0, 0, 0, loc) }

@@ -17,6 +17,7 @@ import (
 )
 
 func TestDetailsAvatarFollowsRoomList(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!avatar:example.org")
 	a, app := newDetailsNavTestApp(t, &state.Room{ID: room, Name: "Lounge"})
 	a.showRoomDetails(a.rootCx, room, detailsPageMain, &mxmodel.RoomDetails{ID: room, Name: "Lounge"})
@@ -53,6 +54,7 @@ func TestDetailsAvatarFollowsRoomList(t *testing.T) {
 }
 
 func TestDetailsAvatarOpensReadOnlyLightbox(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name    string
 		isSpace bool
@@ -117,6 +119,7 @@ func TestDetailsAvatarOpensReadOnlyLightbox(t *testing.T) {
 }
 
 func TestRoomDetailsSubpages(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!pages:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -194,6 +197,7 @@ func TestRoomDetailsSubpages(t *testing.T) {
 }
 
 func TestRoomDetailsTagsPage(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!tags:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -220,6 +224,7 @@ func TestRoomDetailsTagsPage(t *testing.T) {
 }
 
 func TestRoomDetailsDeduplicatesYourRole(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!role:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -273,6 +278,7 @@ func TestRoomDetailsDeduplicatesYourRole(t *testing.T) {
 }
 
 func TestRoomDetailsDeduplicatesSingleReadOnlyPrimaryAlias(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!single-alias:example.org")
 	const alias = id.RoomAlias("#only:example.org")
 	st := state.NewStore()

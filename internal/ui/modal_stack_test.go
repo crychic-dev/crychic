@@ -18,6 +18,7 @@ import (
 )
 
 func TestModalStackBlocksComposerPaste(t *testing.T) {
+	t.Parallel()
 	a, app, _, room, _ := newJumpBackTestApp(t, 1, 900, 600, nil)
 	path := filepath.Join(t.TempDir(), "note.txt")
 	if err := os.WriteFile(path, []byte("note"), 0o600); err != nil {
@@ -68,6 +69,7 @@ func TestModalStackBlocksComposerPaste(t *testing.T) {
 }
 
 func TestModalStackBackTakesOneDialog(t *testing.T) {
+	t.Parallel()
 	a, _, app := newMobileBackTestApp(t, mobileTestEnv(), nil)
 	a.openPinnedMessages()
 	app.Settle()
@@ -90,6 +92,7 @@ func TestModalStackBackTakesOneDialog(t *testing.T) {
 }
 
 func TestModalBackLeavesCoveredLoadAlone(t *testing.T) {
+	t.Parallel()
 	a, app, _, _, _ := newJumpBackTestApp(t, 20, 500, 600, nil)
 	startPendingJump(t, a)
 	a.showScannedText("first")
@@ -106,6 +109,7 @@ func TestModalBackLeavesCoveredLoadAlone(t *testing.T) {
 }
 
 func TestModalStackPopupBackPriority(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!lobby:example.org")
 	env := mobileTestEnv()
 	a, app := newMobileFullScreenTestApp(t, env, 390, 844, func(s *state.Store) {
@@ -170,6 +174,7 @@ func TestModalStackPopupBackPriority(t *testing.T) {
 }
 
 func TestModalStackReopenDuringExit(t *testing.T) {
+	t.Parallel()
 	a, app, _ := newComposerMotionTestApp(t, core.Environment{Locale: "en-US"})
 	a.showScannedText("first")
 	app.Advance(time.Second)
@@ -195,6 +200,7 @@ func TestModalStackReopenDuringExit(t *testing.T) {
 }
 
 func TestModalStackAccountResetKeepsRootDialog(t *testing.T) {
+	t.Parallel()
 	a, _, app := newMobileBackTestApp(t, mobileTestEnv(), nil)
 	a.openPinnedMessages()
 	app.Settle()

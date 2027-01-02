@@ -45,6 +45,7 @@ func (f *fakeAccountModeration) SetAccountSuspended(_ context.Context, userID id
 }
 
 func TestUserDetailsAccountModeration(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	fake := &fakeAccountModeration{allowed: true, status: mxmodel.AccountModeration{Suspended: true}}
 	a.accountModerationAPI = fake
@@ -68,6 +69,7 @@ func TestUserDetailsAccountModeration(t *testing.T) {
 }
 
 func TestUserDetailsAccountModerationHidden(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		user    id.UserID
 		self    bool
@@ -84,6 +86,13 @@ func TestUserDetailsAccountModerationHidden(t *testing.T) {
 			a.accountModerationAPI = fake
 			openTestUserDetails(a, app, &mxmodel.UserDetails{UserID: tc.user, DisplayName: "Bob", IsSelf: tc.self})
 			requireTexts(t, app, "Bob")
+			if tc.probe {
+				waitUntil(t, app, "moderation probed", func() bool {
+					fake.mu.Lock()
+					defer fake.mu.Unlock()
+					return len(fake.gets) > 0
+				})
+			}
 			app.Settle()
 			if app.Exists("id:user-details-lock-account") {
 				t.Fatal("the server administration group should be hidden")

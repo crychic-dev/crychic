@@ -69,6 +69,7 @@ func waitUntil(t *testing.T, app *nsgotest.App, desc string, cond func() bool) {
 }
 
 func TestInviteSidebarSectionsAndCollapse(t *testing.T) {
+	t.Parallel()
 	now := time.Now()
 	a, _, app := newInviteTestApp(t, 1100, 700, func(s *state.Store) {
 		s.Rooms["!joined:example.org"] = &state.Room{ID: "!joined:example.org", Name: "General", SortingTimestamp: now}
@@ -148,6 +149,7 @@ func TestInviteSidebarSectionsAndCollapse(t *testing.T) {
 }
 
 func TestInviteSummaryAndDialog(t *testing.T) {
+	t.Parallel()
 	now := time.Now()
 	ids := []id.RoomID{
 		"!a:example.org", "!b:example.org", "!c:example.org", "!d:example.org", "!e:example.org",
@@ -234,6 +236,7 @@ func TestInviteSummaryAndDialog(t *testing.T) {
 }
 
 func TestInvitePageOverlaysRoomWithoutLosingIt(t *testing.T) {
+	t.Parallel()
 	now := time.Now()
 	const (
 		roomID = id.RoomID("!joined:example.org")
@@ -275,6 +278,7 @@ func TestInvitePageOverlaysRoomWithoutLosingIt(t *testing.T) {
 }
 
 func TestInviteOpenPillMatchesUnreadBadge(t *testing.T) {
+	t.Parallel()
 	now := time.Now()
 	longName := strings.Repeat("Long Book Club Name ", 8)
 	longInviter := strings.Repeat("Very Long Inviter Name ", 8)
@@ -315,6 +319,7 @@ func TestInviteOpenPillMatchesUnreadBadge(t *testing.T) {
 }
 
 func TestInviteTitleBoundedAndWrapped(t *testing.T) {
+	t.Parallel()
 	now := time.Now()
 	longName := "!q8Q3gAfBI_x6SbjLpOMwWbt_jL_9l0zTc6Tnt6LKuAQ"
 	_, _, app := newInviteTestApp(t, 1100, 700, func(s *state.Store) {
@@ -356,6 +361,7 @@ func TestInviteTitleBoundedAndWrapped(t *testing.T) {
 }
 
 func TestInviteContextMenuActions(t *testing.T) {
+	t.Parallel()
 	now := time.Now()
 	const invID = id.RoomID("!book:example.org")
 	a, _, app := newInviteTestApp(t, 1100, 700, func(s *state.Store) {
@@ -415,6 +421,7 @@ func TestInviteContextMenuActions(t *testing.T) {
 }
 
 func TestInvitePreviewAndAcceptFlow(t *testing.T) {
+	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		now := time.Now()
 		const invID = id.RoomID("!book:example.org")
@@ -486,6 +493,7 @@ func TestInvitePreviewAndAcceptFlow(t *testing.T) {
 }
 
 func TestInviteDeclineAndIgnoreConfirmationFlow(t *testing.T) {
+	t.Parallel()
 	now := time.Now()
 	const invID = id.RoomID("!spam:example.org")
 	a, st, app := newInviteTestApp(t, 1100, 700, func(s *state.Store) {
@@ -566,6 +574,7 @@ func TestInviteDeclineAndIgnoreConfirmationFlow(t *testing.T) {
 }
 
 func TestInviteWithoutInviterHidesBlockButton(t *testing.T) {
+	t.Parallel()
 	now := time.Now()
 	const invID = id.RoomID("!anon:example.org")
 	a, _, app := newInviteTestApp(t, 1100, 700, func(s *state.Store) {
@@ -588,6 +597,7 @@ func TestInviteWithoutInviterHidesBlockButton(t *testing.T) {
 }
 
 func TestInviteReopensDuringPaneExit(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!invite:example.org")
 	st := loggedInStoreForI18nTest()
 	st.WithLock(func(s *state.Store) {
@@ -630,6 +640,7 @@ func TestInviteReopensDuringPaneExit(t *testing.T) {
 }
 
 func TestInviteCompactNavigation(t *testing.T) {
+	t.Parallel()
 	now := time.Now()
 	const invID = id.RoomID("!mobile:example.org")
 	a, _, app := newInviteTestApp(t, 480, 700, func(s *state.Store) {

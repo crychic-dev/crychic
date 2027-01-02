@@ -28,6 +28,7 @@ var (
 )
 
 func TestSearchPlanCommandsSkipLocalCollection(t *testing.T) {
+	t.Parallel()
 	for _, blocks := range [][]paletteBlock{nil, {{kind: paletteBlockSpace, roomID: "!space:example.org"}}} {
 		plan := paletteInput{mode: paletteCommands, blocks: blocks, text: "!room:example.org"}.plan()
 		if !plan.commands || plan.settings != (len(blocks) == 0) || plan.rooms || plan.members || plan.messages || plan.public || plan.people || plan.target != nil {
@@ -41,6 +42,7 @@ func TestSearchPlanCommandsSkipLocalCollection(t *testing.T) {
 }
 
 func TestSearchPlanScopes(t *testing.T) {
+	t.Parallel()
 	space := paletteBlock{kind: paletteBlockSpace, roomID: "!space:example.org"}
 	room := paletteBlock{kind: paletteBlockRoom, roomID: "!room:example.org", isPublic: true}
 	user := paletteBlock{kind: paletteBlockUser, userID: "@alice:example.org"}
@@ -79,6 +81,7 @@ func TestSearchPlanScopes(t *testing.T) {
 }
 
 func TestSearchPlanCommitTargets(t *testing.T) {
+	t.Parallel()
 	space := paletteBlock{kind: paletteBlockSpace, roomID: "!space:example.org"}
 	plan := paletteInput{mode: paletteRooms, blocks: []paletteBlock{space}}.plan()
 	row := &paletteRow{kind: paletteRoomRow, room: state.Room{ID: "!room:example.org"}}
@@ -92,6 +95,7 @@ func TestSearchPlanCommitTargets(t *testing.T) {
 }
 
 func TestDirectoryMergePriorityAndPagination(t *testing.T) {
+	t.Parallel()
 	bridge := mxmodel.DirectoryRoom{RoomID: "!bridge:example.org", Alias: "#irc:example.org"}
 	home := []mxmodel.DirectoryRoom{
 		{RoomID: bridge.RoomID, Name: "Listed", Members: 99, Joined: true},

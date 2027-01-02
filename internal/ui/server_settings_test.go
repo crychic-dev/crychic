@@ -43,6 +43,7 @@ func newServerSettingsTestApp(t *testing.T, fetch func(ctx context.Context, serv
 }
 
 func TestServerSettingsShowsDetails(t *testing.T) {
+	t.Parallel()
 	var fetches atomic.Int32
 	a, app := newServerSettingsTestApp(t, func(context.Context, string) (matrix.ServerInfo, error) {
 		fetches.Add(1)
@@ -138,6 +139,7 @@ func TestServerSettingsShowsDetails(t *testing.T) {
 }
 
 func TestServerSettingsVisibleWithoutDeveloperMode(t *testing.T) {
+	t.Parallel()
 	a, app := newServerSettingsTestApp(t, func(context.Context, string) (matrix.ServerInfo, error) {
 		return matrix.ServerInfo{ServerName: "example.org", HomeserverURL: "https://matrix.example.org"}, nil
 	})
@@ -153,6 +155,7 @@ func TestServerSettingsVisibleWithoutDeveloperMode(t *testing.T) {
 }
 
 func TestServerSettingsLocalizedAndProfileMovesHomeserver(t *testing.T) {
+	t.Parallel()
 	a, app := newServerSettingsTestApp(t, func(context.Context, string) (matrix.ServerInfo, error) {
 		return matrix.ServerInfo{ServerName: "example.org", HomeserverURL: "https://matrix.example.org"}, nil
 	})
@@ -165,11 +168,12 @@ func TestServerSettingsLocalizedAndProfileMovesHomeserver(t *testing.T) {
 
 	app.SetEnvironment(core.Environment{Locale: "zh-Hans"})
 	a.openSettingsTab("server")
-	waitUntil(t, app, "server details loaded", func() bool { return slices.Contains(app.Texts(), "example.org") })
+	waitUntil(t, app, "server details loaded", func() bool { return slices.Contains(app.Texts(), "概览") })
 	requireTexts(t, app, "服务器", "概览", "主服务器", "连接安全", "HTTPS（证书待验证）", "未知")
 }
 
 func TestUserDetailsOpensServerDetails(t *testing.T) {
+	t.Parallel()
 	var remoteFetches atomic.Int32
 	a, app := newServerSettingsTestApp(t, func(_ context.Context, serverName string) (matrix.ServerInfo, error) {
 		if serverName == "" {
@@ -229,6 +233,7 @@ func TestUserDetailsOpensServerDetails(t *testing.T) {
 }
 
 func TestServerDetailsOpensImmediatelyWhileLoading(t *testing.T) {
+	t.Parallel()
 	gate := make(chan struct{})
 	a, app := newServerSettingsTestApp(t, func(ctx context.Context, serverName string) (matrix.ServerInfo, error) {
 		<-gate

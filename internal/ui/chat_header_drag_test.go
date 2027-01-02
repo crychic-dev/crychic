@@ -66,6 +66,7 @@ func headerDrag(app *nsgotest.App, from string, via ...string) {
 }
 
 func TestHeaderDragAcrossOverflow(t *testing.T) {
+	t.Parallel()
 	// Use a single pane so the available width is independent of sidebar preferences.
 	a, app := newHeaderTestApp(t, 420)
 	checkHeaderTargets(t, app, 32, "id:chat-jump-date", "label:Search this room", "id:chat-header-more")
@@ -109,6 +110,7 @@ func withoutThreads(order []headerAction) []headerAction {
 }
 
 func TestHeaderDragPreviewIsButtonSized(t *testing.T) {
+	t.Parallel()
 	_, app := newHeaderTestAppIn(t, 420, core.Environment{Locale: "en-US", OS: core.OSLinux, Idiom: core.IdiomDesktop, Pointer: core.PointerCoarse})
 	checkHeaderTargets(t, app, 32, "id:chat-jump-date", "label:Search this room", "id:chat-header-more")
 	button := app.Find("label:Search this room").WindowFrame().Size

@@ -38,6 +38,7 @@ func newDetailsNavTestApp(t *testing.T, rooms ...*state.Room) (*App, *nsgotest.A
 }
 
 func TestDetailsNavHeaderSelection(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name  string
 		env   core.Environment
@@ -70,6 +71,7 @@ func TestDetailsNavHeaderSelection(t *testing.T) {
 }
 
 func TestDetailsNavNativeHeader(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!lobby:example.org")
 	env := core.Environment{OS: core.OSIOS, Idiom: core.IdiomPhone, Locale: "en-US", HeaderHeight: 44, SafeArea: core.Edges{Top: 47, Bottom: 34}}
 	a, app := newMobileFullScreenTestApp(t, env, 390, 844, func(s *state.Store) {
@@ -114,6 +116,7 @@ func TestDetailsNavNativeHeader(t *testing.T) {
 }
 
 func TestDetailsNavPushAndBackPopToMain(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!nav-push:example.org")
 	a, app := newDetailsNavTestApp(t, &state.Room{ID: room, Name: "Lobby", Abbr: "L"})
 
@@ -195,6 +198,7 @@ func TestDetailsNavPushAndBackPopToMain(t *testing.T) {
 }
 
 func TestDetailsNavRoomSwitchResetsToMain(t *testing.T) {
+	t.Parallel()
 	const roomA = id.RoomID("!nav-room-a:example.org")
 	const roomB = id.RoomID("!nav-room-b:example.org")
 	a, app := newDetailsNavTestApp(
@@ -248,6 +252,7 @@ func TestDetailsNavRoomSwitchResetsToMain(t *testing.T) {
 }
 
 func TestDetailsNavDisappearingPermissionSubpageRecoversToMain(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!nav-perms:example.org")
 	a, app := newDetailsNavTestApp(t, &state.Room{ID: room, Name: "PermRoom", Abbr: "P"})
 	a.roomSettingsHooks = &roomSettingsTestHooks{
@@ -305,6 +310,7 @@ func TestDetailsNavDisappearingPermissionSubpageRecoversToMain(t *testing.T) {
 }
 
 func TestDetailsNavDisappearingAdvancedSubpageRecoversToMain(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!nav-adv:example.org")
 	a, app := newDetailsNavTestApp(t, &state.Room{ID: room, Name: "DevRoom", Abbr: "D"})
 	a.setDeveloperMode(true)

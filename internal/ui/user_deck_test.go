@@ -34,6 +34,7 @@ func newUserDeckTestApp(t *testing.T, w, h core.Points) (*App, *nsgotest.App) {
 }
 
 func TestUserDeckMobileModePushesUserBarAndSwitchesModes(t *testing.T) {
+	t.Parallel()
 	a, app := newUserDeckTestApp(t, 380, 800)
 	if !a.isMobileLayout() {
 		t.Fatalf("expected mobile layout at 380x800, got mode=%v", a.layoutMode())
@@ -97,6 +98,7 @@ func TestUserDeckMobileModePushesUserBarAndSwitchesModes(t *testing.T) {
 }
 
 func TestUserHubCompactViewUsesPopoverNotDeck(t *testing.T) {
+	t.Parallel()
 	// 600pt is single-pane compact (layoutNarrow), not mobile (layoutMobile).
 	a, app := newUserDeckTestApp(t, 600, 800)
 	if !a.isSinglePane() || a.isMobileLayout() {
@@ -113,6 +115,7 @@ func TestUserHubCompactViewUsesPopoverNotDeck(t *testing.T) {
 }
 
 func TestUserHubDesktopModeUsesPopoverNotDeck(t *testing.T) {
+	t.Parallel()
 	a, app := newUserDeckTestApp(t, 1024, 720)
 	if a.isSinglePane() {
 		t.Fatal("expected multi-pane desktop mode at 1024x720")
@@ -133,6 +136,7 @@ func TestUserHubDesktopModeUsesPopoverNotDeck(t *testing.T) {
 }
 
 func TestUserDeckPreservesBottomSafeAreaEdgeToEdge(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
 		s.Account = state.AccountState{
@@ -175,6 +179,7 @@ func TestUserDeckPreservesBottomSafeAreaEdgeToEdge(t *testing.T) {
 }
 
 func TestUserDeckAndroidBackGestureClosesExpandedPanel(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
 		s.Account = state.AccountState{
@@ -234,6 +239,7 @@ func TestUserDeckAndroidBackGestureClosesExpandedPanel(t *testing.T) {
 }
 
 func TestUserDeckSwipeDownDismisses(t *testing.T) {
+	t.Parallel()
 	a, app := newUserDeckTestApp(t, 380, 800)
 	before := app.Find("id:user-bar").Bounds()
 	app.Press("id:account-switcher-trigger")
@@ -253,6 +259,7 @@ func TestUserDeckSwipeDownDismisses(t *testing.T) {
 }
 
 func TestKeyboardCoversUserBar(t *testing.T) {
+	t.Parallel()
 	_, app := newUserDeckTestApp(t, 380, 800)
 	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US"}
 	app.SetEnvironment(env)

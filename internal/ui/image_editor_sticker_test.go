@@ -23,6 +23,7 @@ import (
 )
 
 func TestImageEditorStickerPackExport(t *testing.T) {
+	t.Parallel()
 	palette := color.Palette{color.RGBA{R: 255, A: 255}, color.RGBA{B: 255, A: 255}}
 	first := image.NewPaletted(image.Rect(0, 0, 16, 8), palette)
 	second := image.NewPaletted(first.Rect, palette)
@@ -88,6 +89,7 @@ func TestImageEditorStickerPackExport(t *testing.T) {
 }
 
 func TestImageEditorStickerSVG(t *testing.T) {
+	t.Parallel()
 	pixels, err := decodeEditorSticker([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16"><rect width="32" height="16" fill="currentColor"/></svg>`), core.RGB(0x00ff00))
 	if err != nil {
 		t.Fatal(err)

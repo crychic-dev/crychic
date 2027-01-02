@@ -15,6 +15,7 @@ import (
 )
 
 func TestSpoilerCaption(t *testing.T) {
+	t.Parallel()
 	t.Run("normal", func(t *testing.T) { testSpoilerCaption(t, false) })
 	t.Run("reduced", func(t *testing.T) { testSpoilerCaption(t, true) })
 }

@@ -48,6 +48,7 @@ func desktopEnv(os core.OS) nsgotest.Option {
 }
 
 func TestMacOSApplicationMenuSettings(t *testing.T) {
+	t.Parallel()
 	if nsgotest.Target() != "" {
 		t.Skip("checks the headless application menu")
 	}
@@ -107,6 +108,7 @@ func TestMacOSApplicationMenuSettings(t *testing.T) {
 }
 
 func TestApplicationMenuOnWindowsAndLinux(t *testing.T) {
+	t.Parallel()
 	if nsgotest.Target() != "" {
 		t.Skip("checks the headless application menu")
 	}
@@ -138,6 +140,7 @@ func TestApplicationMenuOnWindowsAndLinux(t *testing.T) {
 }
 
 func TestApplicationMenuRoomActions(t *testing.T) {
+	t.Parallel()
 	if nsgotest.Target() != "" {
 		t.Skip("checks the headless application menu")
 	}
@@ -196,6 +199,7 @@ func TestApplicationMenuRoomActions(t *testing.T) {
 }
 
 func TestApplicationMenuSwitchesAccounts(t *testing.T) {
+	t.Parallel()
 	if nsgotest.Target() != "" {
 		t.Skip("checks the headless application menu")
 	}
@@ -231,6 +235,7 @@ func TestApplicationMenuSwitchesAccounts(t *testing.T) {
 }
 
 func TestDockMenuOpensSettings(t *testing.T) {
+	t.Parallel()
 	if nsgotest.Target() != "" {
 		t.Skip("checks the headless application menu")
 	}

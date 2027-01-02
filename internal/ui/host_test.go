@@ -13,11 +13,13 @@ import (
 )
 
 func TestPostToRootBeforeStartDoesNothing(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	a.postToRoot(func(*core.Scope) { t.Error("ran without a root scope") })
 }
 
 func TestPostToRootRunsQueuedOutsideScopeLock(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(800, 600))
 	ran := false

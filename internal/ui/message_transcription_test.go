@@ -85,6 +85,7 @@ func newTranscriptionTestApp(t *testing.T, enabled bool) (*App, *nsgotest.App, *
 }
 
 func TestVoiceMessageTranscriptionButtonAndToggle(t *testing.T) {
+	t.Parallel()
 	_, ui, tr := newTranscriptionTestApp(t, true)
 	ui.Find("id:voice-message")
 	ui.Find("id:voice-message-transcribe")
@@ -119,6 +120,7 @@ func TestVoiceMessageTranscriptionButtonAndToggle(t *testing.T) {
 }
 
 func TestVoiceMessageTranscriptionModelRequiredOpensSettings(t *testing.T) {
+	t.Parallel()
 	app, ui, tr := newTranscriptionTestApp(t, true)
 	ui.Press("id:voice-message-transcribe")
 	ui.Settle()
@@ -144,6 +146,7 @@ func TestVoiceMessageTranscriptionModelRequiredOpensSettings(t *testing.T) {
 }
 
 func TestVoiceMessageTranscribeButtonHiddenWhenDisabled(t *testing.T) {
+	t.Parallel()
 	_, ui, _ := newTranscriptionTestApp(t, false)
 	ui.Find("id:voice-message")
 	if ui.Exists("id:voice-message-transcribe") {
@@ -152,6 +155,7 @@ func TestVoiceMessageTranscribeButtonHiddenWhenDisabled(t *testing.T) {
 }
 
 func TestTranscriptionCommonPacksExistInCatalog(t *testing.T) {
+	t.Parallel()
 	cat := transcription.NewCatalog(transcription.CatalogConfig{Root: t.TempDir()})
 	for _, id := range transcriptionCommonPacks {
 		if _, ok := cat.Pack(id); !ok {
@@ -161,6 +165,7 @@ func TestTranscriptionCommonPacksExistInCatalog(t *testing.T) {
 }
 
 func TestCaptionedVoiceMessageHidesInlineTranscribeButton(t *testing.T) {
+	t.Parallel()
 	room := id.RoomID("!voice:example.org")
 	msg := &state.Message{
 		RoomID:        room,

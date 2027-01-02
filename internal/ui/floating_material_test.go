@@ -36,6 +36,7 @@ func TestFloatingVerticalBarBack(t *testing.T) {
 }
 
 func TestFloatingJumpPills(t *testing.T) {
+	t.Parallel()
 	a, app, _, rid, msgs := newJumpBackTestApp(t, 80, 900, 600, nil)
 	app.SetEnvironment(core.Environment{OS: core.OSMacOS, OSVersion: core.OSVersion{Major: 26}})
 	app.Settle()
@@ -46,6 +47,7 @@ func TestFloatingJumpPills(t *testing.T) {
 }
 
 func TestFloatingUnreadPillKeepsAccentUntilJump(t *testing.T) {
+	t.Parallel()
 	a, _, _, _ := newManyUnreadPillTestApp(t, 60, 9)
 	env := core.Environment{OS: core.OSIOS, OSVersion: core.OSVersion{Major: 26}}
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600), nsgotest.Environment(env))
@@ -60,6 +62,7 @@ func TestFloatingUnreadPillKeepsAccentUntilJump(t *testing.T) {
 }
 
 func TestFloatingLightboxNavigation(t *testing.T) {
+	t.Parallel()
 	_, app := openLightboxGallery(t, core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop, OSVersion: core.OSVersion{Major: 26}})
 	app.Key("f")
 	app.Advance(kit.MotionNav)

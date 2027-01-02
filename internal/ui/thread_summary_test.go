@@ -13,6 +13,7 @@ import (
 )
 
 func TestThreadSummaryRow(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!r:example.org")
 	base := time.Unix(1_700_000_000, 0)
 	raw := []*state.Message{

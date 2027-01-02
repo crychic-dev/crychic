@@ -16,6 +16,7 @@ import (
 )
 
 func TestMessageContextMenuSplitRowsAndAdaptiveSubmenu(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!menutest:example.org")
 	st := state.NewStore()
@@ -106,6 +107,7 @@ func TestMessageContextMenuSplitRowsAndAdaptiveSubmenu(t *testing.T) {
 }
 
 func TestGalleryAndAttachmentPaneUnifiedContextMenus(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!galmenu:example.org")
 	st := state.NewStore()

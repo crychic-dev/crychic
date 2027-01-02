@@ -32,6 +32,7 @@ func testScopedOp(t *testing.T, check func(t *testing.T, cx *core.Scope, app *ns
 }
 
 func TestScopedOpSupersede(t *testing.T) {
+	t.Parallel()
 	testScopedOp(t, func(t *testing.T, cx *core.Scope, app *nsgotest.App) {
 		op := newScopedOp(cx)
 		var oldErr error
@@ -71,6 +72,7 @@ func TestScopedOpSupersede(t *testing.T) {
 }
 
 func TestScopedOpCancel(t *testing.T) {
+	t.Parallel()
 	testScopedOp(t, func(t *testing.T, cx *core.Scope, app *nsgotest.App) {
 		op := newScopedOp(cx)
 		unexpected := func(error) { t.Error("cancelled callback ran") }
@@ -99,6 +101,7 @@ func TestScopedOpCancel(t *testing.T) {
 }
 
 func TestScopedOpOwnerDisposed(t *testing.T) {
+	t.Parallel()
 	testScopedOp(t, func(t *testing.T, cx *core.Scope, app *nsgotest.App) {
 		caller := cx.Child()
 		var op *scopedOp
@@ -126,6 +129,7 @@ func TestScopedOpOwnerDisposed(t *testing.T) {
 }
 
 func TestScopedOpInvalidInputs(t *testing.T) {
+	t.Parallel()
 	testScopedOp(t, func(t *testing.T, cx *core.Scope, app *nsgotest.App) {
 		work := func(context.Context) error { t.Error("unexpected work"); return nil }
 		op := newScopedOp(cx)
@@ -151,6 +155,7 @@ func TestScopedOpInvalidInputs(t *testing.T) {
 }
 
 func TestRunScopedOpBusyAndGuard(t *testing.T) {
+	t.Parallel()
 	testScopedOp(t, func(t *testing.T, cx *core.Scope, app *nsgotest.App) {
 		busy := core.NewSignal(cx, false)
 		var calls string
@@ -192,6 +197,7 @@ func TestRunScopedOpBusyAndGuard(t *testing.T) {
 }
 
 func TestRunScopedOpFinallyDisposesOwner(t *testing.T) {
+	t.Parallel()
 	testScopedOp(t, func(t *testing.T, cx *core.Scope, app *nsgotest.App) {
 		runScopedOp(cx, scopedOpOptions{
 			Work:    func(context.Context) error { return nil },
@@ -207,6 +213,7 @@ func TestRunScopedOpFinallyDisposesOwner(t *testing.T) {
 }
 
 func TestRunScopedOpDispose(t *testing.T) {
+	t.Parallel()
 	testScopedOp(t, func(t *testing.T, cx *core.Scope, app *nsgotest.App) {
 		for _, cancel := range []bool{false, true} {
 			owner := cx.Child()
@@ -244,6 +251,7 @@ func TestRunScopedOpDispose(t *testing.T) {
 }
 
 func TestRunScopedOpTimeout(t *testing.T) {
+	t.Parallel()
 	testScopedOp(t, func(t *testing.T, cx *core.Scope, app *nsgotest.App) {
 		var got error
 		runScopedOp(cx, scopedOpOptions{
@@ -264,6 +272,7 @@ func TestRunScopedOpTimeout(t *testing.T) {
 }
 
 func TestRunScopedOpRootAndMatrix(t *testing.T) {
+	t.Parallel()
 	testScopedOp(t, func(t *testing.T, cx *core.Scope, app *nsgotest.App) {
 		a := &App{}
 		var calls string
@@ -321,6 +330,7 @@ func TestRunScopedOpRootAndMatrix(t *testing.T) {
 }
 
 func TestRunScopedOpMatrixResultError(t *testing.T) {
+	t.Parallel()
 	testScopedOp(t, func(t *testing.T, cx *core.Scope, app *nsgotest.App) {
 		a := &App{ChatPane: ChatPane{WindowController: &WindowController{}, matrix: &matrix.Service{}}, rootCx: cx}
 		a.toastText = core.NewSignal(cx, "")

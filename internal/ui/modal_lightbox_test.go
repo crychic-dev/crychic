@@ -67,6 +67,7 @@ func fullScreenRequests(reqs []nsgotest.WindowRequest) []bool {
 }
 
 func TestLightboxFullscreenResizeMotion(t *testing.T) {
+	t.Parallel()
 	a, app, msg := newLightboxFullscreenApp(t, core.Environment{OS: core.OSLinux, CanFullScreen: true}, nsgotest.ManualFrames())
 	a.lightbox.Set(lightboxTargetFromMessage(msg))
 	app.Advance(time.Second)
@@ -96,6 +97,7 @@ func TestLightboxFullscreenResizeMotion(t *testing.T) {
 }
 
 func TestLightboxPhonePreviewFillsWindowWithoutEnteringFullscreen(t *testing.T) {
+	t.Parallel()
 	for _, kind := range []string{"m.image", "m.video"} {
 		t.Run(kind, func(t *testing.T) {
 			env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US"}
@@ -145,6 +147,7 @@ func openLightboxGallery(t *testing.T, env core.Environment) (*App, *nsgotest.Ap
 }
 
 func TestLightboxEdgeNavigation(t *testing.T) {
+	t.Parallel()
 	a, app := openLightboxGallery(t, core.Environment{OS: core.OSLinux, Idiom: core.IdiomDesktop})
 	const stage = "id:lightbox-stage"
 	size := app.Find(stage).Frame.Size
@@ -193,6 +196,7 @@ func TestLightboxEdgeNavigation(t *testing.T) {
 }
 
 func TestLightboxTouchNavigation(t *testing.T) {
+	t.Parallel()
 	a, app := openLightboxGallery(t, core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone})
 	const stage = "id:lightbox-stage"
 	h := app.Find(stage).Frame.Size.Height / 2
@@ -221,11 +225,13 @@ func TestLightboxTouchNavigation(t *testing.T) {
 	swipe(-80, 100, 1)
 	swipe(-100, 0, 2)
 	swipe(100, 0, 1)
+	stepUntil(t, app, "gallery picture", func() bool { return app.Exists("id:lightbox-picture") })
 	app.DoublePress("id:lightbox-picture")
 	swipe(100, 0, 1)
 }
 
 func TestLightboxFullscreenToolbarMaterial(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{OS: core.OSMacOS, OSVersion: core.OSVersion{Major: 26}, Idiom: core.IdiomDesktop, Locale: "en-US", ReduceMotion: true}
 	a, app := openLightboxGallery(t, env)
 	app.Key("f")
@@ -267,6 +273,7 @@ func TestLightboxFullscreenToolbarMaterial(t *testing.T) {
 }
 
 func TestLightboxFullscreenTouchTargets(t *testing.T) {
+	t.Parallel()
 	for _, os := range []core.OS{core.OSIOS, core.OSAndroid} {
 		t.Run(string(os), func(t *testing.T) {
 			a, app := openLightboxGallery(t, core.Environment{OS: os, Idiom: core.IdiomPhone, ReduceMotion: true})
@@ -285,6 +292,7 @@ func TestLightboxFullscreenTouchTargets(t *testing.T) {
 }
 
 func TestLightboxFullscreenToolbarFade(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{OS: core.OSIOS, OSVersion: core.OSVersion{Major: 26}, Idiom: core.IdiomPhone, Locale: "en-US"}
 	a, app := openLightboxGallery(t, env)
 	app.Key("f")
@@ -316,6 +324,7 @@ func TestLightboxFullscreenToolbarFade(t *testing.T) {
 }
 
 func TestLightboxFullscreenButtonAndLayout(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{OS: core.OSLinux, Idiom: core.IdiomDesktop, CanFullScreen: true}
 	a, app, imgMsg := newLightboxFullscreenApp(t, env)
 
@@ -372,6 +381,7 @@ func TestLightboxFullscreenButtonAndLayout(t *testing.T) {
 }
 
 func TestLightboxFullscreenShortcutsAndEscapeOrder(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{OS: core.OSLinux, Idiom: core.IdiomDesktop, CanFullScreen: true}
 	a, app, imgMsg := newLightboxFullscreenApp(t, env)
 
@@ -426,6 +436,7 @@ func TestLightboxFullscreenShortcutsAndEscapeOrder(t *testing.T) {
 }
 
 func TestLightboxFullscreenPreservesPreexistingOSFullScreen(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{OS: core.OSLinux, Idiom: core.IdiomDesktop, CanFullScreen: true, FullScreen: true}
 	a, app, imgMsg := newLightboxFullscreenApp(t, env)
 
@@ -448,6 +459,7 @@ func TestLightboxFullscreenPreservesPreexistingOSFullScreen(t *testing.T) {
 }
 
 func TestLightboxFullscreenSyncsExternalOSExit(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{OS: core.OSLinux, Idiom: core.IdiomDesktop, CanFullScreen: true}
 	a, app, imgMsg := newLightboxFullscreenApp(t, env)
 
@@ -480,6 +492,7 @@ func TestLightboxFullscreenSyncsExternalOSExit(t *testing.T) {
 }
 
 func TestLightboxFullscreenCloseRestoresOSFullScreen(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{OS: core.OSLinux, Idiom: core.IdiomDesktop, CanFullScreen: true}
 	a, app, imgMsg := newLightboxFullscreenApp(t, env)
 
@@ -500,6 +513,7 @@ func TestLightboxFullscreenCloseRestoresOSFullScreen(t *testing.T) {
 }
 
 func TestLightboxFullscreenFallbackWithoutOSFullScreen(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{OS: core.OSWeb, CanFullScreen: false}
 	a, app, imgMsg := newLightboxFullscreenApp(t, env)
 
@@ -524,6 +538,7 @@ func TestLightboxFullscreenFallbackWithoutOSFullScreen(t *testing.T) {
 }
 
 func TestLightboxFullscreenDisabledWhileEditing(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{OS: core.OSLinux, Idiom: core.IdiomDesktop, CanFullScreen: true}
 	a, app, _ := newLightboxFullscreenApp(t, env)
 
@@ -569,6 +584,7 @@ func TestLightboxFullscreenDisabledWhileEditing(t *testing.T) {
 }
 
 func TestLightboxStageCursorShowsHandWhileImageCanPan(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name    string
 		editing bool
@@ -592,6 +608,7 @@ func TestLightboxStageCursorShowsHandWhileImageCanPan(t *testing.T) {
 // file name, else the body standing for it, and nothing for a sticker, whose
 // body describes it.
 func TestLightboxCopyFileName(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{OS: core.OSLinux, Idiom: core.IdiomDesktop}
 	a, app, imgMsg := newLightboxFullscreenApp(t, env)
 
@@ -652,6 +669,7 @@ func lightboxTestGIF(t *testing.T, frames int) []byte {
 }
 
 func TestLightboxAccountSwitchWhileLoading(t *testing.T) {
+	t.Parallel()
 	for _, kind := range []string{"m.image", "m.video"} {
 		t.Run(kind, func(t *testing.T) {
 			a, app, msg := newLightboxFullscreenApp(t, core.Environment{OS: core.OSLinux})
@@ -689,6 +707,7 @@ func TestLightboxAccountSwitchWhileLoading(t *testing.T) {
 }
 
 func TestLightboxSendingPreviousImageKeepsNewPreview(t *testing.T) {
+	t.Parallel()
 	if _, err := os.Stat("/dev/fd"); err != nil {
 		t.Skip("need /dev/fd to delay reading a local image")
 	}
@@ -741,6 +760,7 @@ func TestLightboxSendingPreviousImageKeepsNewPreview(t *testing.T) {
 }
 
 func TestLightboxPlaysAnimatedPicture(t *testing.T) {
+	t.Parallel()
 	a, app, _ := newLightboxFullscreenApp(t, core.Environment{OS: core.OSLinux})
 	anim := lightboxTestGIF(t, 3)
 	a.lightbox.Set(&lightboxTarget{Data: anim, DataKey: "anim-test", MIME: "image/gif", Filename: "anim.gif"})
@@ -764,6 +784,7 @@ func TestLightboxPlaysAnimatedPicture(t *testing.T) {
 }
 
 func TestLightboxShowsStillPictureAsPixels(t *testing.T) {
+	t.Parallel()
 	a, app, _ := newLightboxFullscreenApp(t, core.Environment{OS: core.OSLinux})
 	a.lightbox.Set(&lightboxTarget{Data: lightboxTestGIF(t, 1), DataKey: "still-test", MIME: "image/gif"})
 	waitUntil(t, app, "the picture to show", func() bool {

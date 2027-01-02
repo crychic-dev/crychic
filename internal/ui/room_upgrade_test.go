@@ -32,6 +32,7 @@ func openUpgradedRoomDetails(a *App, app *nsgotest.App, rep id.RoomID) {
 }
 
 func TestRoomUpgradePreviewsUnjoinedReplacementThroughVia(t *testing.T) {
+	t.Parallel()
 	const rep = id.RoomID("!AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdefg")
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	openUpgradedRoomDetails(a, app, rep)
@@ -49,6 +50,7 @@ func TestRoomUpgradePreviewsUnjoinedReplacementThroughVia(t *testing.T) {
 }
 
 func TestRoomUpgradePreviewLoadsReplacementSummary(t *testing.T) {
+	t.Parallel()
 	const rep = id.RoomID("!AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdefg")
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	var gotVia []string
@@ -67,6 +69,7 @@ func TestRoomUpgradePreviewLoadsReplacementSummary(t *testing.T) {
 }
 
 func TestRoomUpgradeOpensJoinedReplacement(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	openUpgradedRoomDetails(a, app, "!r2:example.org")
 
@@ -79,6 +82,7 @@ func TestRoomUpgradeOpensJoinedReplacement(t *testing.T) {
 }
 
 func TestRoomUpgradeOpensInvitedReplacement(t *testing.T) {
+	t.Parallel()
 	const rep = id.RoomID("!invited:example.org")
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	a.store.WithLock(func(st *state.Store) {
@@ -97,6 +101,7 @@ func TestRoomUpgradeOpensInvitedReplacement(t *testing.T) {
 }
 
 func TestRoomUpgradePreviewsUnjoinedPredecessorThroughVia(t *testing.T) {
+	t.Parallel()
 	const pred = id.RoomID("!old:example.org")
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	a.detailsData.Set(&mxmodel.RoomDetails{

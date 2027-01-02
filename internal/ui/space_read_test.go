@@ -6,6 +6,7 @@ package ui
 import (
 	"context"
 	"testing"
+	"time"
 
 	"maunium.net/go/mautrix/id"
 
@@ -28,6 +29,7 @@ func setSpaceRoomUnread(rt *railTest, spaceID id.RoomID, unread bool) {
 }
 
 func TestSpaceRailMarkAsRead(t *testing.T) {
+	t.Parallel()
 	rt := newRailTest(t, 2)
 	alpha := id.RoomID("!alpha:example.org")
 	setSpaceRoomUnread(rt, alpha, true)
@@ -63,7 +65,7 @@ func TestSpaceRailMarkAsRead(t *testing.T) {
 		if got != alpha {
 			t.Fatalf("marked space = %s, want %s", got, alpha)
 		}
-	default:
+	case <-time.After(uiWaitLimit):
 		t.Fatal("Mark as Read did not start")
 	}
 	waitUntil(t, rt.app, "space read progress", func() bool {
@@ -97,6 +99,7 @@ func TestSpaceRailMarkAsRead(t *testing.T) {
 }
 
 func TestSpaceRailMarkAsReadHomeAndDMs(t *testing.T) {
+	t.Parallel()
 	rt := newRailTest(t, 1)
 	rt.app.RightClick("label:Home")
 	rt.app.Settle()
@@ -144,6 +147,7 @@ func TestSpaceRailMarkAsReadHomeAndDMs(t *testing.T) {
 }
 
 func TestSpaceRailMarkAsReadPartialFailure(t *testing.T) {
+	t.Parallel()
 	rt := newRailTest(t, 1)
 	alpha := id.RoomID("!alpha:example.org")
 	setSpaceRoomUnread(rt, alpha, true)

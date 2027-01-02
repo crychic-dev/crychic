@@ -14,6 +14,7 @@ import (
 )
 
 func TestCallWindowIndependentStage(t *testing.T) {
+	t.Parallel()
 	h := desktopCall(t)
 	a := h.a
 	h.main.Press("id:call-stage-detach")
@@ -69,6 +70,7 @@ func TestCallWindowIndependentStage(t *testing.T) {
 }
 
 func TestCallWindowMinimizedReturn(t *testing.T) {
+	t.Parallel()
 	h := desktopCall(t)
 	h.main.Press("id:call-stage-detach")
 	stage := h.surface(t, "call-window")
@@ -86,6 +88,7 @@ func TestCallWindowMinimizedReturn(t *testing.T) {
 }
 
 func TestCallWindowLastClosePreservesCall(t *testing.T) {
+	t.Parallel()
 	h := desktopCall(t)
 	h.app.SetTrayVisible("index:0", false)
 	h.main.Press("id:call-stage-detach")

@@ -16,6 +16,7 @@ import (
 )
 
 func TestDeviceCodeStep(t *testing.T) {
+	t.Parallel()
 	const width = 360
 	code := mxmodel.DeviceCode{
 		UserCode:        "WDJB-MJHT",

@@ -22,6 +22,7 @@ import (
 )
 
 func TestLinkPreviewCardRendersAndReservesHeight(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!links:example.org")
 	preview := &state.LinkPreview{URL: "https://example.org/post", Title: "A post", Description: "About things"}
 	msg := &state.Message{
@@ -109,6 +110,7 @@ func (s *stubURLPreviewService) URLPreviewRetryAfter(string) (time.Duration, boo
 func (s *stubURLPreviewService) URLPreviewRetryGeneration() uint64 { return s.retryGen.Load() }
 
 func TestChatPreviewWaitsForScrollToSettle(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!motion:example.org")
 	const url = "https://example.org/post"
 	a, _, app := newMobileBackTestApp(t, mobileTestEnv(), func(s *state.Store) {
@@ -151,6 +153,7 @@ func TestChatPreviewWaitsForScrollToSettle(t *testing.T) {
 }
 
 func TestLinkPreviewCardAutoRetriesAndRecovers(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!links-retry:example.org")
 	const rawURL = "https://example.org/retried"
 	stub := &stubURLPreviewService{
@@ -196,6 +199,7 @@ func TestLinkPreviewCardAutoRetriesAndRecovers(t *testing.T) {
 }
 
 func TestLinkPreviewCardRetriesOnConnectionRecovery(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!links-recover:example.org")
 	const rawURL = "https://example.org/recovered"
 	stub := &stubURLPreviewService{
@@ -236,6 +240,7 @@ func TestLinkPreviewCardRetriesOnConnectionRecovery(t *testing.T) {
 }
 
 func TestURLPreviewRetryBudgetAndRecycling(t *testing.T) {
+	t.Parallel()
 	stub := &stubURLPreviewService{failFirst: 100, retryDelay: time.Second}
 	a := newUnmountedTestApp()
 	a.urlPreviewHook = stub

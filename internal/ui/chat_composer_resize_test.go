@@ -27,6 +27,7 @@ func chatBottomGap(a *App) core.Points {
 }
 
 func TestComposerCompactWidthSurvivesReflow(t *testing.T) {
+	t.Parallel()
 	a, app, _, _, _ := newJumpBackTestApp(t, 8, 900, 600, nil)
 	field := app.Find(composerEditorSel)
 	compact := field.Bounds().Size
@@ -85,6 +86,7 @@ func TestComposerCompactWidthSurvivesReflow(t *testing.T) {
 }
 
 func TestComposerNewlineAndReset(t *testing.T) {
+	t.Parallel()
 	a, app, _, _, _ := newJumpBackTestApp(t, 8, 900, 600, nil)
 	spy := &sendKeySpy{calls: make(chan sendKeyCall, 1)}
 	a.composerSendHook = spy
@@ -121,6 +123,7 @@ func TestComposerNewlineAndReset(t *testing.T) {
 }
 
 func TestComposerRichDraftAndCompositionStacking(t *testing.T) {
+	t.Parallel()
 	a, app, _, _, _ := newJumpBackTestApp(t, 8, 900, 600, nil)
 	isStacked := func() bool {
 		box := app.Find(composerEditorSel).Bounds()
@@ -206,6 +209,7 @@ func shownWindowY(v *nsgotest.View) core.Points {
 }
 
 func TestComposerStackTransitionAnimatesExpandAndCollapse(t *testing.T) {
+	t.Parallel()
 	a, app, _ := newComposerMotionTestApp(t, core.Environment{Locale: "en-US"})
 	card := func() *nsgotest.View { return app.Find("id:chat-composer").Children[0] }
 	input := func() *nsgotest.View { return app.Find(composerEditorSel) }
@@ -330,6 +334,7 @@ func TestComposerStackTransitionAnimatesExpandAndCollapse(t *testing.T) {
 }
 
 func TestComposerMotionYieldsToScrolling(t *testing.T) {
+	t.Parallel()
 	a, app, room := newComposerMotionTestApp(t, core.Environment{Locale: "en-US"})
 	a.chatView.OnDragStart(room)
 	a.chatView.OnMomentumStart()
@@ -355,6 +360,7 @@ func TestComposerMotionYieldsToScrolling(t *testing.T) {
 }
 
 func TestComposerStackTransitionSkipsRoomSwitchAndReduceMotion(t *testing.T) {
+	t.Parallel()
 	t.Run("room switch", func(t *testing.T) {
 		r2 := id.RoomID("!composer-motion-2:example.org")
 		a, app, _ := newComposerMotionTestApp(t, core.Environment{Locale: "en-US"}, r2)
@@ -400,6 +406,7 @@ func TestComposerStackTransitionSkipsRoomSwitchAndReduceMotion(t *testing.T) {
 }
 
 func TestChatTimelineResizePolicyIsIdempotentUntilLayout(t *testing.T) {
+	t.Parallel()
 	a := &App{}
 	a.chatView = newChatView(a)
 	a.chatView.model = &chatTimelineModel{EventToRow: map[id.EventID]int{"$reply": 3}}
@@ -431,6 +438,7 @@ func TestChatTimelineResizePolicyIsIdempotentUntilLayout(t *testing.T) {
 }
 
 func TestComposerResizePushesScrolledTimeline(t *testing.T) {
+	t.Parallel()
 	a, app, _, _, _ := newJumpBackTestApp(t, 80, 900, 600, nil)
 	_, contentH, vpH := a.chatView.Metrics()
 	app.ScrollTo("id:chat-timeline-scroll", core.Point{Y: contentH - vpH - vpH/2})
@@ -470,6 +478,7 @@ func TestComposerResizePushesScrolledTimeline(t *testing.T) {
 }
 
 func TestComposerResizeKeepsBottomWhileFollowing(t *testing.T) {
+	t.Parallel()
 	a, app, _, _, _ := newJumpBackTestApp(t, 80, 900, 600, nil)
 	if !a.chatView.IsFollowingBottom() || chatBottomGap(a) != 0 {
 		t.Fatalf("expected to rest at the bottom, gap %v", chatBottomGap(a))
@@ -488,6 +497,7 @@ func TestComposerResizeKeepsBottomWhileFollowing(t *testing.T) {
 }
 
 func TestWindowResizeKeepsTopOfScrolledTimeline(t *testing.T) {
+	t.Parallel()
 	a, app, _, _, _ := newJumpBackTestApp(t, 80, 900, 600, nil)
 	_, contentH, vpH := a.chatView.Metrics()
 	app.ScrollTo("id:chat-timeline-scroll", core.Point{Y: contentH - vpH - vpH/2})
@@ -564,6 +574,7 @@ func rowScreenSpan(a *App, evID id.EventID) (top, bottom core.Points, ok bool) {
 }
 
 func TestReplyKeyboardDoesNotPushUnoccludedMessage(t *testing.T) {
+	t.Parallel()
 	a, app, msgs, env := newMobileReplyResizeApp(t)
 	y0, _, vpH0 := a.chatView.Metrics()
 
@@ -610,6 +621,7 @@ func TestReplyKeyboardDoesNotPushUnoccludedMessage(t *testing.T) {
 }
 
 func TestReplyKeyboardKeepsOccludedMessageVisible(t *testing.T) {
+	t.Parallel()
 	a, app, msgs, env := newMobileReplyResizeApp(t)
 	y0, _, vpH0 := a.chatView.Metrics()
 
@@ -654,6 +666,7 @@ func TestReplyKeyboardKeepsOccludedMessageVisible(t *testing.T) {
 }
 
 func TestEditKeyboardRestoresHistory(t *testing.T) {
+	t.Parallel()
 	a, app, msgs, env := newMobileReplyResizeApp(t)
 	target := msgs[len(msgs)/2]
 	index := a.chatView.modelSig.GetUntracked().IndexByEventID(target.EventID)
@@ -678,6 +691,7 @@ func TestEditKeyboardRestoresHistory(t *testing.T) {
 }
 
 func TestReplyKeyboardRaisesLastMessageAtBottom(t *testing.T) {
+	t.Parallel()
 	a, app, msgs, env := newMobileReplyResizeApp(t)
 	// Opening the keyboard here shrinks the viewport past the list's overscan.
 	app.Resize(390, 740)
@@ -715,6 +729,7 @@ func TestReplyKeyboardRaisesLastMessageAtBottom(t *testing.T) {
 // A room reopened at its saved reading position is still held there when the
 // user starts writing, yet the keyboard pushes it up like any timeline.
 func TestKeyboardPushesRestoredReadingPosition(t *testing.T) {
+	t.Parallel()
 	last := state.ReadPosition{EventID: "$rk79", Timestamp: time.Date(2026, 12, 10, 13, 19, 0, 0, time.UTC)}
 	nearEnd, inHistory := last, last
 	nearEnd.ScrollAnchorID, nearEnd.ScrollAnchorOffset = "$rk69", 14
@@ -771,6 +786,7 @@ func TestKeyboardPushesRestoredReadingPosition(t *testing.T) {
 // Closing the emoji panel can bring the end of the timeline into view without
 // any scrolling. The timeline follows new messages from there again.
 func TestClosedEmojiPanelFollowsNewMessages(t *testing.T) {
+	t.Parallel()
 	a, app, msgs, _ := newMobileReplyResizeApp(t)
 	// Narrow enough for the emoji panel.
 	app.Resize(390, 820)
@@ -815,6 +831,7 @@ func TestClosedEmojiPanelFollowsNewMessages(t *testing.T) {
 }
 
 func TestSelectionToolbarDoesNotPushScrolledTimeline(t *testing.T) {
+	t.Parallel()
 	a, app, _, _, msgs := newJumpBackTestApp(t, 80, 900, 600, nil)
 	_, contentH, vpH := a.chatView.Metrics()
 	app.ScrollTo("id:chat-timeline-scroll", core.Point{Y: contentH - vpH - vpH/2})

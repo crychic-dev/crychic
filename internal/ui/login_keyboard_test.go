@@ -13,6 +13,7 @@ import (
 )
 
 func TestAddAccountKeyboardDoesNotRecenterForm(t *testing.T) {
+	t.Parallel()
 	for _, os := range []core.OS{core.OSAndroid, core.OSIOS} {
 		t.Run(string(os), func(t *testing.T) {
 			env := core.Environment{OS: os, Idiom: core.IdiomPhone, Locale: "en-US", SafeArea: core.Edges{Top: 32, Bottom: 24}}

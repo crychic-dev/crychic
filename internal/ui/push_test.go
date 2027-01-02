@@ -116,6 +116,7 @@ func TestPushNeedsTheChosenAppInstalled(t *testing.T) {
 }
 
 func TestPushHiddenWithoutSupport(t *testing.T) {
+	t.Parallel()
 	a, _, _, _, app := newMultiAccountTestApp(t)
 	openNotificationSettings(a)
 	app.Settle()

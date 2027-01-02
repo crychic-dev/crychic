@@ -18,6 +18,7 @@ import (
 )
 
 func TestSidebarAvatarAcrossRoomSwitch(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!lobby:example.org")
 	const sidebar = "id:room-sidebar-list >> "
 	const avatar = sidebar + "role:image"

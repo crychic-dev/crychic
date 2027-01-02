@@ -17,6 +17,7 @@ import (
 )
 
 func TestComposerCommandWarningKeepsDraft(t *testing.T) {
+	t.Parallel()
 	a, app, rec, _ := newGalleryComposer(t)
 	a.matrix = matrix.NewLocalService(a.store)
 	// The local service has no read-position debouncer to flush on teardown.
@@ -71,6 +72,7 @@ func TestComposerCommandWarningKeepsDraft(t *testing.T) {
 }
 
 func TestCommandResultToastAndUpgradeRoom(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!upgrade:example.org")
 	st := loggedInStoreForI18nTest()
 	st.WithLock(func(s *state.Store) {

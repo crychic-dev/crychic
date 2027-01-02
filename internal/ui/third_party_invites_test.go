@@ -59,6 +59,7 @@ func newPendingInvitesTestApp(t *testing.T, caps mxmodel.RoomModerationCaps, rev
 }
 
 func TestPendingThirdPartyInvitesDialogAndRevoke(t *testing.T) {
+	t.Parallel()
 	a, app, calls := newPendingInvitesTestApp(t, mxmodel.RoomModerationCaps{CanInvite: true}, nil)
 
 	requireTexts(t, app, "2 pending invitations")
@@ -82,6 +83,7 @@ func TestPendingThirdPartyInvitesDialogAndRevoke(t *testing.T) {
 }
 
 func TestPendingThirdPartyInvitesHidesRevokeWithoutPermission(t *testing.T) {
+	t.Parallel()
 	_, app, _ := newPendingInvitesTestApp(t, mxmodel.RoomModerationCaps{CanInvite: false}, nil)
 
 	app.Press("id:members-pending-invites")
@@ -93,6 +95,7 @@ func TestPendingThirdPartyInvitesHidesRevokeWithoutPermission(t *testing.T) {
 }
 
 func TestPendingThirdPartyInvitesRevokeFailureKeepsRow(t *testing.T) {
+	t.Parallel()
 	_, app, calls := newPendingInvitesTestApp(t, mxmodel.RoomModerationCaps{CanInvite: true}, errors.New("forbidden"))
 
 	app.Press("id:members-pending-invites")
@@ -105,6 +108,7 @@ func TestPendingThirdPartyInvitesRevokeFailureKeepsRow(t *testing.T) {
 }
 
 func TestInviteDialogMatrixIDAndEmailRouting(t *testing.T) {
+	t.Parallel()
 	api := &fakeIdentityServerAPI{
 		cfg: state.IdentityServerState{
 			Mode:    state.IdentityServerConfigured,
@@ -137,9 +141,12 @@ func TestInviteDialogMatrixIDAndEmailRouting(t *testing.T) {
 	waitUntil(t, app, "matrix id invited", func() bool {
 		return !a.hasModal("invite-user") && a.toastText.Get() == "Invited @bob:example.org"
 	})
+	app.Settle()
 
 	// 2. Failed email submission preserves input and shows error.
+	mu.Lock()
 	nextErr = errors.New("not allowed")
+	mu.Unlock()
 	a.openInviteDialog("!r1:example.org")
 	app.Settle()
 	app.Type("id:invite-target-entry >> role:textbox >> nth=0", "bob@example.org")
@@ -153,10 +160,12 @@ func TestInviteDialogMatrixIDAndEmailRouting(t *testing.T) {
 	}
 
 	// 3. Terms error opens terms dialog and retries invite upon agreement.
+	mu.Lock()
 	nextErr = &mxmodel.IdentityTermsRequiredError{
 		ServerURL: "https://vector.im",
 		Policies:  []mxmodel.IdentityPolicy{{ID: "privacy", Version: "1", Name: "Privacy Policy", URL: "https://vector.im/privacy"}},
 	}
+	mu.Unlock()
 	app.Press("id:invite-submit")
 	waitUntil(t, app, "terms prompt opens", func() bool {
 		return slices.Contains(app.Texts(), "Identity Server Terms")
@@ -181,6 +190,7 @@ func TestInviteDialogMatrixIDAndEmailRouting(t *testing.T) {
 }
 
 func TestInviteDialogEmailMissingIdentityServerGuidance(t *testing.T) {
+	t.Parallel()
 	api := &fakeIdentityServerAPI{
 		cfg: state.IdentityServerState{Mode: state.IdentityServerUnset},
 	}

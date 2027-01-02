@@ -12,6 +12,7 @@ import (
 )
 
 func TestTrayRestoresMainWindow(t *testing.T) {
+	t.Parallel()
 	_, app := startTrayApp(t, core.NotificationsGranted)
 	main := app.Surface("index:0")
 	seen := len(app.Window)
@@ -43,6 +44,7 @@ func TestTrayRestoresMainWindow(t *testing.T) {
 }
 
 func TestTrayUnavailableAllowsMainWindowClose(t *testing.T) {
+	t.Parallel()
 	a, app := startTrayApp(t, core.NotificationsGranted)
 	var requests int
 	app.Post(func() { desktop.OnQuitRequest(a.appScope(), func(*desktop.QuitRequest) { requests++ }) })

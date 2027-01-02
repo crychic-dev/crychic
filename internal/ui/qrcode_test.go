@@ -18,6 +18,7 @@ import (
 )
 
 func TestEncodeQRRoundTripsBinary(t *testing.T) {
+	t.Parallel()
 	// Matrix verification payloads are binary: header, mode, keys and secret.
 	data := append([]byte("MATRIX\x02\x02\x00\x24"), make([]byte, 64+16)...)
 	for i := range data[10:] {
@@ -33,6 +34,7 @@ func TestEncodeQRRoundTripsBinary(t *testing.T) {
 }
 
 func TestQRWithAvatarDecodes(t *testing.T) {
+	t.Parallel()
 	links := map[string]string{
 		"user": "https://matrix.to/#/@alice:example.org",
 		"room": "https://matrix.to/#/!" + strings.Repeat("a", 43) + "?via=example.org&via=matrix.org&via=example.com",
@@ -56,6 +58,7 @@ func TestQRWithAvatarDecodes(t *testing.T) {
 }
 
 func TestQRAvatarKeepsCorners(t *testing.T) {
+	t.Parallel()
 	code, err := gozxing.NewBitMatrix(41, 41)
 	if err != nil {
 		t.Fatal(err)
@@ -74,6 +77,7 @@ func TestQRAvatarKeepsCorners(t *testing.T) {
 }
 
 func TestRoundedShareQRDecodes(t *testing.T) {
+	t.Parallel()
 	if nsgotest.PlatformTextEngine() == nil {
 		t.Skip("no windowless canvas renderer")
 	}

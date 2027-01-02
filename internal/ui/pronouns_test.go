@@ -21,6 +21,7 @@ import (
 )
 
 func TestUserDetailsPronounsDisplayAndLongName(t *testing.T) {
+	t.Parallel()
 	st := loggedInStoreForI18nTest()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.getUserProfileFn = func(_ context.Context, userID id.UserID, roomID id.RoomID) (mxmodel.UserProfile, error) {
@@ -80,7 +81,7 @@ func TestUserDetailsPronounsDisplayAndLongName(t *testing.T) {
 	a.userDetailsID.Set("@room:example.org")
 	app.Advance(0)
 	waitUntil(t, app, "room pronouns shown", func() bool {
-		return app.Find("id:profile-pronouns").Text == "he/him"
+		return app.Exists("id:profile-pronouns") && app.Find("id:profile-pronouns").Text == "he/him"
 	})
 
 	// No name and no pronouns hides the pronoun row.
@@ -99,6 +100,7 @@ func boundsOverlap(a, b core.Bounds) bool {
 }
 
 func TestAccountSettingsPronounsCapabilitiesAndEditFlow(t *testing.T) {
+	t.Parallel()
 	t.Run("hidden when capability disabled", func(t *testing.T) {
 		st := loggedInStoreForI18nTest()
 		a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)

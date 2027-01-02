@@ -132,6 +132,7 @@ func makeOfflineTestServer(t *testing.T) *httptest.Server {
 }
 
 func TestTranslationSettingsOfflineModelsInstallSearchRepairAndRemove(t *testing.T) {
+	t.Parallel()
 	srv := makeOfflineTestServer(t)
 	modelsDir := t.TempDir()
 	rt := offline.NewRuntime(offline.RuntimeConfig{ModelsDir: modelsDir})
@@ -233,6 +234,7 @@ func TestTranslationSettingsOfflineModelsInstallSearchRepairAndRemove(t *testing
 }
 
 func TestMessageTranslationMissingModelOpensSettingsServiceSubpage(t *testing.T) {
+	t.Parallel()
 	app, ui, translator, _ := newTranslationTestApp(t)
 	srv := makeOfflineTestServer(t)
 	modelsDir := t.TempDir()
@@ -274,6 +276,7 @@ func TestMessageTranslationMissingModelOpensSettingsServiceSubpage(t *testing.T)
 }
 
 func TestMessageTranslationNonModelErrorHidesOpenSettingsButton(t *testing.T) {
+	t.Parallel()
 	_, ui, translator, _ := newTranslationTestApp(t)
 	ui.RightClick("text:Hello world")
 	ui.Settle()
@@ -292,6 +295,7 @@ func TestMessageTranslationNonModelErrorHidesOpenSettingsButton(t *testing.T) {
 }
 
 func TestTranslationSettingsOfflineModelSourceExpander(t *testing.T) {
+	t.Parallel()
 	srv := makeOfflineTestServer(t)
 	modelsDir := t.TempDir()
 	rt := offline.NewRuntime(offline.RuntimeConfig{ModelsDir: modelsDir})

@@ -22,6 +22,7 @@ import (
 )
 
 func TestRoomDetailsBannerKeepsDrafts(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!banner:example.org")
 	const banner = id.ContentURIString("mxc://example.org/banner")
 	a, app := newDetailsNavTestApp(t, &state.Room{ID: room, Name: "Room"})
@@ -84,6 +85,7 @@ func TestRoomDetailsBannerKeepsDrafts(t *testing.T) {
 }
 
 func TestRoomDetailsJoinRuleUpdatesSummary(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!access:example.org")
 	a, app := newDetailsNavTestApp(t, &state.Room{ID: room, Name: "Room"})
 	a.matrix = matrix.NewLocalService(a.store)
@@ -110,6 +112,7 @@ func TestRoomDetailsJoinRuleUpdatesSummary(t *testing.T) {
 }
 
 func TestRoomDetailsNameAndTopicSaveInPlaceWithoutFooterButton(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!room:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -236,6 +239,7 @@ func TestRoomDetailsNameAndTopicSaveInPlaceWithoutFooterButton(t *testing.T) {
 }
 
 func TestOneToOneDMHidesRoomEditWhileGroupDMAllowsIt(t *testing.T) {
+	t.Parallel()
 	const dmRoom = id.RoomID("!dm:example.org")
 	const groupDMRoom = id.RoomID("!groupdm:example.org")
 	st := state.NewStore()
@@ -317,6 +321,7 @@ func TestOneToOneDMHidesRoomEditWhileGroupDMAllowsIt(t *testing.T) {
 }
 
 func TestRoomDetailsGuestAccessToggle(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!guest-toggle:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -380,6 +385,7 @@ func TestRoomDetailsGuestAccessToggle(t *testing.T) {
 }
 
 func TestRoomDetailsRichTopicMSC3765(t *testing.T) {
+	t.Parallel()
 	// Verify MSC3765 heading and list flattening produces plain paragraphs.
 	doc := normalizeTopicDocument(textview.ParseHTML(`<h1>Big</h1><ul><li>One</li><li>Two</li></ul><p>All about <b>pizza</b> | <a href="https://recipes.pizza.net">Recipes</a></p>`))
 	for _, blk := range doc.Blocks {
@@ -431,6 +437,7 @@ func TestRoomDetailsRichTopicMSC3765(t *testing.T) {
 }
 
 func TestRoomSettingsMultilineTopicEditAndClear(t *testing.T) {
+	t.Parallel()
 	room := id.RoomID("!multiline:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -497,6 +504,7 @@ func TestRoomSettingsMultilineTopicEditAndClear(t *testing.T) {
 }
 
 func TestPrivateMessageHeaderOpensUserCardWithManageRoomEntry(t *testing.T) {
+	t.Parallel()
 	dm := id.RoomID("!dm:example.org")
 	groupDM := id.RoomID("!groupdm:example.org")
 	bob := id.UserID("@bob:example.org")
@@ -575,6 +583,7 @@ func TestPrivateMessageHeaderOpensUserCardWithManageRoomEntry(t *testing.T) {
 // Who Can Join shares a phone-width row between four segments; with large
 // text each label must stay inside its own segment instead of overlapping.
 func TestRoomDetailsJoinRuleLabelsStayInSegmentsOnNarrowLargeText(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!narrow:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {

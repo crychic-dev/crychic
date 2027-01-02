@@ -35,6 +35,7 @@ func testBanCommand(bot id.UserID) roomstate.BotCommand {
 }
 
 func TestBotCommandUsage(t *testing.T) {
+	t.Parallel()
 	got := format.BotCommandUsage(testBanCommand("@bot:example.org"))
 	const want = "[--apply_to_policy] [--reason={reason}] {target_room} <{target_users…}>"
 	if got != want {
@@ -43,6 +44,7 @@ func TestBotCommandUsage(t *testing.T) {
 }
 
 func TestBotCommandErrors(t *testing.T) {
+	t.Parallel()
 	ban := testBanCommand("@bot:example.org")
 	en, zh := locales.In("en"), locales.In("zh-Hans")
 	argsErr := &matrix.BotCommandError{Kind: mxmodel.BotCmdErrArgs, Command: ban, Err: errors.New("failed to parse target_room")}
@@ -59,6 +61,7 @@ func TestBotCommandErrors(t *testing.T) {
 }
 
 func TestBotCommandSuggestions(t *testing.T) {
+	t.Parallel()
 	const alpha, beta = id.UserID("@alpha:example.org"), id.UserID("@beta:example.org")
 	rid := id.RoomID("!bots:example.org")
 	st := state.NewStore()
@@ -155,6 +158,7 @@ func TestBotCommandSuggestions(t *testing.T) {
 }
 
 func TestLocalGomuksCommandsInAutocompleteAndErrors(t *testing.T) {
+	t.Parallel()
 	en := locales.In("en")
 	for _, cmd := range matrix.GomuksCommands() {
 		msg := format.MatrixError(en, &matrix.BotCommandError{Kind: mxmodel.BotCmdErrArgs, Command: cmd, Err: errors.New("bad args")})

@@ -19,6 +19,7 @@ import (
 )
 
 func TestSwitchingSettingsTabsSkipsProfileRefetch(t *testing.T) {
+	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		st := state.NewStore()
 		st.WithLock(func(s *state.Store) {
@@ -49,6 +50,7 @@ func TestSwitchingSettingsTabsSkipsProfileRefetch(t *testing.T) {
 }
 
 func TestProfileOpensFromIdentityHeaderOnly(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
 		s.Account.LoggedIn = true
@@ -72,6 +74,7 @@ func TestProfileOpensFromIdentityHeaderOnly(t *testing.T) {
 }
 
 func TestVersionTapsToggleDeveloperMode(t *testing.T) {
+	t.Parallel()
 	prefs := config.DefaultPreferences()
 	prefs.DeveloperMode = false
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, prefs), loggedInStoreForI18nTest())
@@ -122,6 +125,7 @@ func TestVersionTapsToggleDeveloperMode(t *testing.T) {
 }
 
 func TestSettingsConsolidatedSubpageNavigation(t *testing.T) {
+	t.Parallel()
 	prefs := config.DefaultPreferences()
 	prefs.DeveloperMode = true
 	prefs.Translation.Enabled = true
@@ -154,16 +158,14 @@ func TestSettingsConsolidatedSubpageNavigation(t *testing.T) {
 	a.openSettingsTab("account")
 	app.Settle()
 	app.Press("id:settings-devices-row")
-	app.Settle()
-	app.Find("text:Laptop")
+	waitUntil(t, app, "devices subpage loaded", func() bool { return app.Exists("text:Laptop") })
 	app.Press("label:Back")
 	app.Settle()
 	app.Find("id:settings-devices-row")
 
 	// Account -> Server -> Back.
 	app.Press("id:settings-server-row")
-	app.Settle()
-	app.Find("text:https://matrix.example.org")
+	waitUntil(t, app, "server subpage loaded", func() bool { return app.Exists("text:https://matrix.example.org") })
 	app.Press("label:Back")
 	app.Settle()
 	app.Find("id:settings-server-row")

@@ -35,6 +35,7 @@ func (store testCredentialStore) Delete(account string) error {
 }
 
 func TestPrivacySecurityLocalCredentials(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name     string
 		store    secretstore.Store
@@ -66,6 +67,7 @@ func TestPrivacySecurityLocalCredentials(t *testing.T) {
 }
 
 func TestPrivacySecurityKeepsCrossSigningSummary(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "")
 	a.store.WithLock(func(st *state.Store) {
 		st.Account.HomeserverURL = "https://matrix.example.org"
@@ -92,6 +94,7 @@ func TestPrivacySecurityKeepsCrossSigningSummary(t *testing.T) {
 }
 
 func TestMatrixEncryptionDetailsShowsTrustChain(t *testing.T) {
+	t.Parallel()
 	const master id.Ed25519 = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 	const selfSigning id.Ed25519 = "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA"
 	const device id.Ed25519 = "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCA"
@@ -137,6 +140,7 @@ func TestMatrixEncryptionDetailsShowsTrustChain(t *testing.T) {
 }
 
 func TestPrivacySecurityCompactNavigationAndScrolling(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(390, 700))
 	a.openSettings()
@@ -158,6 +162,7 @@ func TestPrivacySecurityCompactNavigationAndScrolling(t *testing.T) {
 }
 
 func TestSecurityTabExportRejectsMismatchedPassphrase(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "")
 	a.openSettingsTab("privacy")
 	app.Advance(0)
@@ -178,6 +183,7 @@ func TestSecurityTabExportRejectsMismatchedPassphrase(t *testing.T) {
 }
 
 func TestPrivacyLocalEncryption(t *testing.T) {
+	t.Parallel()
 	const toggle = "label:Data Encryption"
 	t.Run("unavailable", func(t *testing.T) {
 		a, app := newMutualRoomsUITestApp(t, "")
@@ -233,6 +239,7 @@ func TestPrivacyLocalEncryption(t *testing.T) {
 }
 
 func TestPrivacySecurityCredentialStorageDetails(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "")
 	secrets := &secretstoretest.Memory{
 		Backend: secretstore.BackendInfo{
@@ -265,6 +272,7 @@ func TestPrivacySecurityCredentialStorageDetails(t *testing.T) {
 }
 
 func TestPrivacySecurityDataEncryptionDetails(t *testing.T) {
+	t.Parallel()
 	a, _, _, _, app := newMultiAccountTestApp(t)
 	a.openSettingsTab("privacy")
 	app.Settle()
@@ -290,6 +298,7 @@ func TestPrivacySecurityDataEncryptionDetails(t *testing.T) {
 }
 
 func TestPrivacyPassphraseVaultFlow(t *testing.T) {
+	t.Parallel()
 	a, mgr, _, _, app := newMultiAccountTestApp(t)
 	a.openSettingsTab("privacy")
 	app.Settle()

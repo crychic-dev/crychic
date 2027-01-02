@@ -16,6 +16,7 @@ import (
 )
 
 func TestPerMessageProfileRowsGroupByProfileID(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 15, 10, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!pmp-ui:example.org")
 	sender := id.UserID("@alice:example.org")
@@ -40,6 +41,7 @@ func TestPerMessageProfileRowsGroupByProfileID(t *testing.T) {
 }
 
 func TestPerMessageProfileRowShowsOriginalAccountName(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 15, 10, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!pmp-row:example.org")
 	msg := &state.Message{

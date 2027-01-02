@@ -84,6 +84,7 @@ func TestDeveloperResetRestoresDefaults(t *testing.T) {
 }
 
 func TestDeveloperCopiesAccessToken(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, developerPrefs()), loggedInStoreForI18nTest())
 	a.accessTokenFn = func() string { return "syt_current_access_token" }
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 900), nsgotest.Environment(core.Environment{Locale: "en-US", OS: core.OSLinux, Idiom: core.IdiomDesktop}))
@@ -169,6 +170,7 @@ func TestSimulationBannerClearsSafeArea(t *testing.T) {
 }
 
 func TestDeveloperMouseAsTouch(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 900), nsgotest.Environment(core.Environment{Locale: "en-US", OS: core.OSLinux, Idiom: core.IdiomDesktop, CanUseMouseAsTouch: true}))
 
@@ -205,6 +207,7 @@ func TestDeveloperMouseAsTouch(t *testing.T) {
 }
 
 func TestDeveloperMouseAsTouchHiddenWhereUnsupported(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 900), nsgotest.Environment(core.Environment{Locale: "en-US", OS: core.OSMacOS, Idiom: core.IdiomDesktop}))
 
@@ -327,6 +330,7 @@ func TestDeveloperMemoryLimitControls(t *testing.T) {
 }
 
 func TestDeveloperMemoryVisualization(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	a := NewApp(config.Dirs{Config: dir}, configtest.PrefsStore(t, dir, developerPrefs()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 900), nsgotest.Environment(core.Environment{Locale: "en-US", OS: core.OSLinux, Idiom: core.IdiomDesktop}))
@@ -383,6 +387,7 @@ func TestDeveloperMemoryVisualization(t *testing.T) {
 }
 
 func TestMemoryHistoryFixedLengthAndSteppedCeiling(t *testing.T) {
+	t.Parallel()
 	const mb = 1 << 20
 	h := newMemoryHistory(memstat.Snapshot{
 		Breakdown: memstat.Breakdown{Total: 100 * mb},
@@ -410,6 +415,7 @@ func TestMemoryHistoryFixedLengthAndSteppedCeiling(t *testing.T) {
 }
 
 func TestClearingCacheKeepsImageCacheBudget(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	prefs := developerPrefs()
 	prefs.MemoryCacheMB = 256
@@ -426,6 +432,7 @@ func TestClearingCacheKeepsImageCacheBudget(t *testing.T) {
 }
 
 func TestMemoryPressureClearsRebuildableCaches(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	a := NewApp(config.Dirs{Config: dir}, configtest.PrefsStore(t, dir, developerPrefs()), loggedInStoreForI18nTest())
 	svgDoc := &media.Image{SVG: []byte(testVectorSVG)}

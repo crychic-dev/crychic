@@ -12,6 +12,7 @@ import (
 )
 
 func TestSearchServerFromInputAcceptsAddresses(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		in   string
 		want string
@@ -49,6 +50,7 @@ func TestSearchServerFromInputAcceptsAddresses(t *testing.T) {
 // Without a hardware keyboard the send options name what sends instead of
 // key chords the on-screen keyboard cannot type.
 func TestSendKeyOptionsWithoutHardwareKeyboard(t *testing.T) {
+	t.Parallel()
 	prefsStore := config.NewPrefsStore(nil, config.DefaultPreferences())
 	a := NewApp(config.Dirs{}, prefsStore, loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(480, 900), nsgotest.Environment(mobileTestEnv()))

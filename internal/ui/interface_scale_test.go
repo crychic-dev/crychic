@@ -17,6 +17,7 @@ import (
 func near(got, want core.Points) bool { return got > want-0.5 && got < want+0.5 }
 
 func TestInterfaceScaleControl(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	a := NewApp(config.Dirs{Config: dir}, configtest.PrefsStore(t, dir, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1024, 720), nsgotest.Environment(core.Environment{Locale: "en-US", OS: core.OSLinux, Idiom: core.IdiomDesktop}))
@@ -56,6 +57,7 @@ func TestInterfaceScaleControl(t *testing.T) {
 }
 
 func TestInterfaceScaleStartsAtSavedScale(t *testing.T) {
+	t.Parallel()
 	prefs := config.DefaultPreferences()
 	prefs.InterfaceScale = 120
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, prefs), loggedInStoreForI18nTest())
@@ -72,6 +74,7 @@ func TestInterfaceScaleStartsAtSavedScale(t *testing.T) {
 }
 
 func TestInterfaceScaleKeepsDraftAndNarrowsLayout(t *testing.T) {
+	t.Parallel()
 	a, app, _, _, _ := newJumpBackTestApp(t, 2, 1200, 720, nil)
 	app.Type(composerEditorSel, "draft")
 	app.Advance(0)
@@ -100,6 +103,7 @@ func TestInterfaceScaleKeepsDraftAndNarrowsLayout(t *testing.T) {
 }
 
 func TestMobileBaseInterfaceScale(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name   string
 		os     core.OS
@@ -137,6 +141,7 @@ func TestMobileBaseInterfaceScale(t *testing.T) {
 }
 
 func TestMobileAdaptiveScaleInRoot(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	env := core.Environment{OS: core.OSIOS, Idiom: core.IdiomPhone, Locale: "en-US"}
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(393, 852), nsgotest.Environment(env))

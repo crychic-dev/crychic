@@ -112,6 +112,7 @@ func settleTranslation(t *testing.T, ui *nsgotest.App, selector string) {
 }
 
 func TestMessageTranslationSingleMenuToggleAndDraft(t *testing.T) {
+	t.Parallel()
 	app, ui, translator, message := newTranslationTestApp(t)
 	app.composer.setText("unsent draft")
 	ui.RightClick("text:Hello world")
@@ -218,6 +219,7 @@ func TestMessageTranslationSingleMenuToggleAndDraft(t *testing.T) {
 }
 
 func TestRoomTranslationStaysClearedAfterProfileChange(t *testing.T) {
+	t.Parallel()
 	app, ui, translator, message := newTranslationTestApp(t)
 	app.startRoomTranslation(message.RoomID)
 	ui.Settle()
@@ -247,6 +249,7 @@ func TestRoomTranslationStaysClearedAfterProfileChange(t *testing.T) {
 }
 
 func TestMessageTranslationEditInvalidatesLateResult(t *testing.T) {
+	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		app, ui, translator, message := newTranslationTestApp(t)
 		translator.ignoreCancel = true
@@ -274,6 +277,7 @@ func TestMessageTranslationEditInvalidatesLateResult(t *testing.T) {
 }
 
 func TestMessageTranslationFailureRetryAndLanguageSwitch(t *testing.T) {
+	t.Parallel()
 	app, ui, translator, message := newTranslationTestApp(t)
 	app.translateMessage(app.rootCx, message, false)
 	translator.nextCall(t)
@@ -296,6 +300,7 @@ func TestMessageTranslationFailureRetryAndLanguageSwitch(t *testing.T) {
 }
 
 func TestMessageTranslationWaitsForDragRelease(t *testing.T) {
+	t.Parallel()
 	app, ui, translator, message := newTranslationTestApp(t)
 	app.translateMessage(app.rootCx, message, false)
 	translator.nextCall(t)
@@ -312,6 +317,7 @@ func TestMessageTranslationWaitsForDragRelease(t *testing.T) {
 }
 
 func TestMessageTranslationFollowsInterfaceLanguage(t *testing.T) {
+	t.Parallel()
 	app, ui, translator, message := newTranslationTestApp(t)
 	prefs := app.translationPrefs.Get()
 	prefs.TargetLanguage = ""
@@ -333,6 +339,7 @@ func TestMessageTranslationFollowsInterfaceLanguage(t *testing.T) {
 }
 
 func TestTranslationSettingsPersistsDefaults(t *testing.T) {
+	t.Parallel()
 	app, ui, _, _ := newTranslationTestApp(t)
 	app.openSettingsTab("translation")
 	ui.Settle()
@@ -349,6 +356,7 @@ func TestTranslationSettingsPersistsDefaults(t *testing.T) {
 }
 
 func TestMessageTranslationCompactLayout(t *testing.T) {
+	t.Parallel()
 	app, ui, translator, message := newTranslationTestApp(t)
 	ui.Resize(390, 700)
 	app.activePane.Set(paneChat)
@@ -364,6 +372,7 @@ func TestMessageTranslationCompactLayout(t *testing.T) {
 }
 
 func TestMessageTranslationKeepsReadingAnchor(t *testing.T) {
+	t.Parallel()
 	app, ui, translator, message := newTranslationTestApp(t)
 	now := message.Timestamp
 	app.store.WithLock(func(st *state.Store) {
@@ -404,6 +413,7 @@ func TestMessageTranslationKeepsReadingAnchor(t *testing.T) {
 }
 
 func TestMessageTranslationUsesConfiguredService(t *testing.T) {
+	t.Parallel()
 	app, ui, _, message := newTranslationTestApp(t)
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		var body struct {
@@ -431,6 +441,7 @@ func TestMessageTranslationUsesConfiguredService(t *testing.T) {
 }
 
 func TestMessageTranslationClearsOnLogout(t *testing.T) {
+	t.Parallel()
 	app, ui, translator, message := newTranslationTestApp(t)
 	app.translateMessage(app.rootCx, message, false)
 	translator.nextCall(t)
@@ -445,6 +456,7 @@ func TestMessageTranslationClearsOnLogout(t *testing.T) {
 }
 
 func TestMessageTranslationPersistentSQLiteCacheAndClearButton(t *testing.T) {
+	t.Parallel()
 	var hits atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		hits.Add(1)
@@ -521,6 +533,7 @@ func TestMessageTranslationPersistentSQLiteCacheAndClearButton(t *testing.T) {
 }
 
 func TestMessageTranslationRichTextInPlaceReplacementAndCopy(t *testing.T) {
+	t.Parallel()
 	room := id.RoomID("!rich-trans:example.org")
 	message := &state.Message{
 		RoomID:        room,
@@ -593,6 +606,7 @@ func TestMessageTranslationRichTextInPlaceReplacementAndCopy(t *testing.T) {
 }
 
 func TestMessageTranslationEmoteInPlaceReplacement(t *testing.T) {
+	t.Parallel()
 	room := id.RoomID("!emote-trans:example.org")
 	message := &state.Message{
 		RoomID:        room,
@@ -635,6 +649,7 @@ func TestMessageTranslationEmoteInPlaceReplacement(t *testing.T) {
 }
 
 func TestMessageTranslationBilingualModeAndSettingsSwitch(t *testing.T) {
+	t.Parallel()
 	app, ui, translator, message := newTranslationTestApp(t)
 	app.openSettingsTab("translation")
 	ui.Settle()
@@ -662,6 +677,7 @@ func TestMessageTranslationBilingualModeAndSettingsSwitch(t *testing.T) {
 }
 
 func TestMessageTranslationBilingualRawMarkdownAndSharedCache(t *testing.T) {
+	t.Parallel()
 	room := id.RoomID("!bilingual-rich:example.org")
 	message := &state.Message{
 		RoomID:        room,
@@ -730,6 +746,7 @@ func TestMessageTranslationBilingualRawMarkdownAndSharedCache(t *testing.T) {
 }
 
 func TestTranslatableMessageSkipsStickerAndFilenameOnlyMedia(t *testing.T) {
+	t.Parallel()
 	base := state.Message{RoomID: "!room:example.org", EventID: "$message", Body: "hello"}
 	if !translatableMessage(&state.Message{RoomID: base.RoomID, EventID: base.EventID, Body: "hello"}) {
 		t.Fatal("rejected ordinary text message")
@@ -749,6 +766,7 @@ func TestTranslatableMessageSkipsStickerAndFilenameOnlyMedia(t *testing.T) {
 }
 
 func TestTranslatedMarkdownShortForms(t *testing.T) {
+	t.Parallel()
 	htmlSrc := `<p>Hi <a href="https://matrix.to/#/@bob:example.org"></a> in <a href="https://matrix.to/#/#room:example.org">#room</a> <img data-mx-emoticon src="mxc://example.org/e1" title=":wave:"> <img src="https://example.org/pic.png" alt="pic"></p>`
 	got := translatedMarkdown(htmlSrc, translation.TextHTML)
 	want := "Hi @bob:example.org in #room :wave: ![pic](https://example.org/pic.png)"

@@ -142,6 +142,7 @@ func advanceToLoginStep2(t *testing.T, app *nsgotest.App, preset string, waitTex
 }
 
 func TestLoginHomeserverEasterEggs(t *testing.T) {
+	t.Parallel()
 	steps := []struct{ input, title string }{
 		{" WeChat.COM ", "你拍了拍 Crychic。"},
 		{"qq.com", "对方正在输入…"},
@@ -174,6 +175,7 @@ func TestLoginHomeserverEasterEggs(t *testing.T) {
 }
 
 func TestLoginEasterEggSkipsDiscoveryOnlyForBareDomain(t *testing.T) {
+	t.Parallel()
 	called := make(chan string, 2)
 	fake := &fakeLoginAuth{discoverFn: func(_ context.Context, raw string) (*mxmodel.LoginInfo, error) {
 		called <- raw
@@ -203,6 +205,7 @@ func TestLoginEasterEggSkipsDiscoveryOnlyForBareDomain(t *testing.T) {
 }
 
 func TestLoginBackStopsDeviceWaitBeforeLeavingServer(t *testing.T) {
+	t.Parallel()
 	stopped := make(chan struct{})
 	fake := &fakeLoginAuth{
 		discoverFn: func(context.Context, string) (*mxmodel.LoginInfo, error) {
@@ -234,6 +237,7 @@ func TestLoginBackStopsDeviceWaitBeforeLeavingServer(t *testing.T) {
 }
 
 func TestHTTPLoginRequiresConfirmation(t *testing.T) {
+	t.Parallel()
 	const target = "http://hs:8008"
 	called := make(chan string, 1)
 	fake := &fakeLoginAuth{discoverFn: func(_ context.Context, raw string) (*mxmodel.LoginInfo, error) {
@@ -265,6 +269,7 @@ func TestHTTPLoginRequiresConfirmation(t *testing.T) {
 }
 
 func TestLoginStep2ShowsCreateAccountOnlyWhenSupported(t *testing.T) {
+	t.Parallel()
 	t.Run("closed server hides Create Account", func(t *testing.T) {
 		fake := &fakeLoginAuth{
 			discoverFn: func(context.Context, string) (*mxmodel.LoginInfo, error) {
@@ -317,6 +322,7 @@ func TestLoginStep2ShowsCreateAccountOnlyWhenSupported(t *testing.T) {
 }
 
 func TestRegisterUsernameAvailabilityAndValidation(t *testing.T) {
+	t.Parallel()
 	fake := &fakeLoginAuth{
 		discoverFn: func(context.Context, string) (*mxmodel.LoginInfo, error) {
 			return &mxmodel.LoginInfo{
@@ -396,6 +402,7 @@ func TestRegisterUsernameAvailabilityAndValidation(t *testing.T) {
 }
 
 func TestRegisterMultiStageUIAAFlow(t *testing.T) {
+	t.Parallel()
 	const (
 		sessionID   = "sess-42"
 		policyURL   = "https://example.org/terms-en"
@@ -540,6 +547,7 @@ func TestRegisterMultiStageUIAAFlow(t *testing.T) {
 }
 
 func TestRegisterWeakPasswordReturnsToCredentials(t *testing.T) {
+	t.Parallel()
 	fake := &fakeLoginAuth{
 		discoverFn: func(context.Context, string) (*mxmodel.LoginInfo, error) {
 			return &mxmodel.LoginInfo{
@@ -582,6 +590,7 @@ func TestRegisterWeakPasswordReturnsToCredentials(t *testing.T) {
 }
 
 func TestRegisterOAuthBrowserAndNarrowDualMode(t *testing.T) {
+	t.Parallel()
 	t.Run("oauth-only server hides credential form and launches browser", func(t *testing.T) {
 		const authURL = "https://auth.example.org/authorize?prompt=create"
 		doneCh := make(chan error, 1)

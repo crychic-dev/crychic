@@ -15,6 +15,7 @@ import (
 )
 
 func TestComposerInputContextMenu(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!inputmenu:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -100,6 +101,7 @@ func startPlainInputMenu(t *testing.T, env core.Environment, testID string) *nsg
 }
 
 func TestPlainTextInputContextMenuOmitsFormatting(t *testing.T) {
+	t.Parallel()
 	for _, env := range []core.Environment{{OS: core.OSLinux}, {OS: core.OSMacOS}, {OS: core.OSWindows}} {
 		t.Run(string(env.OS), func(t *testing.T) {
 			app := startPlainInputMenu(t, env, "plain-input")
@@ -116,6 +118,7 @@ func TestPlainTextInputContextMenuOmitsFormatting(t *testing.T) {
 }
 
 func TestMobileInputContextMenuStaysNative(t *testing.T) {
+	t.Parallel()
 	if nsgotest.Target() != "" {
 		t.Skip("checks headless platform input handlers")
 	}

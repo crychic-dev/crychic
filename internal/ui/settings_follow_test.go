@@ -36,6 +36,7 @@ func startWithSettingsFile(t *testing.T, w *config.OverridesWatcher) (*App, *nsg
 }
 
 func TestSettingsFileLocksSettings(t *testing.T) {
+	t.Parallel()
 	cfg := t.TempDir()
 	write := func(s string) {
 		t.Helper()
@@ -76,6 +77,7 @@ func TestSettingsFileLocksSettings(t *testing.T) {
 }
 
 func TestApplyPrefsFollowsStoreChanges(t *testing.T) {
+	t.Parallel()
 	a, app, _ := startWithSettingsFile(t, nil)
 	a.prefsStore.Update(func(p *config.Preferences) { p.Accent = config.AccentMauve; p.SendKey = config.SendKeyShiftEnter })
 	app.Settle()
@@ -94,6 +96,7 @@ func TestApplyPrefsFollowsStoreChanges(t *testing.T) {
 // What a setting changes outside the interface follows it from the settings
 // pages and from settings.json alike.
 func TestSettingEffectsFollowEverySource(t *testing.T) {
+	t.Parallel()
 	level := zerolog.GlobalLevel()
 	t.Cleanup(func() { zerolog.SetGlobalLevel(level) })
 	a, app, _ := startWithSettingsFile(t, nil)
@@ -118,6 +121,7 @@ func TestSettingEffectsFollowEverySource(t *testing.T) {
 }
 
 func TestTranslationCacheFollowsSettings(t *testing.T) {
+	t.Parallel()
 	a, app, dir := startWithSettingsFile(t, nil)
 	db, err := cache.Open(filepath.Join(dir, "cache.db"), 8<<20)
 	if err != nil {
@@ -146,6 +150,7 @@ func TestTranslationCacheFollowsSettings(t *testing.T) {
 }
 
 func TestAccountOverridesRefreshLinkPreviews(t *testing.T) {
+	t.Parallel()
 	a, app, _ := startWithSettingsFile(t, nil)
 	app.Settle()
 	before := a.rev.GetUntracked()
@@ -157,6 +162,7 @@ func TestAccountOverridesRefreshLinkPreviews(t *testing.T) {
 }
 
 func TestMemoryOverrideLeavesSavedCacheSizeAlone(t *testing.T) {
+	t.Parallel()
 	t.Cleanup(func() { applyGoMemoryLimit(false, 0) })
 	a, app, _ := startWithSettingsFile(t, nil)
 	a.setMediaMemory(256, 1024)

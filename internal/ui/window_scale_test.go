@@ -17,6 +17,7 @@ import (
 )
 
 func TestWindowScaleAndTheme(t *testing.T) {
+	t.Parallel()
 	prefs := config.DefaultPreferences()
 	prefs.Appearance = config.AppearanceSystem
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, prefs), nil)
@@ -91,6 +92,7 @@ func TestWindowScaleAndTheme(t *testing.T) {
 }
 
 func TestWindowScaleLayoutBoundaries(t *testing.T) {
+	t.Parallel()
 	for _, pct := range []int{80, 100, 150} {
 		factor := float32(pct) / 100
 		for _, tc := range []struct {

@@ -12,6 +12,7 @@ import (
 )
 
 func TestGridMetricsFit(t *testing.T) {
+	t.Parallel()
 	metrics := gridMetrics{
 		Padding: 20, Gap: 8, Pitch: 96 + 8,
 		MinCols: 3, MaxCols: 6, Fallback: pickerGrid{cols: 4, tile: 92},
@@ -37,6 +38,7 @@ func TestGridMetricsFit(t *testing.T) {
 }
 
 func TestGridFitScalesOnce(t *testing.T) {
+	t.Parallel()
 	const factor = 1.5
 	for _, test := range []struct {
 		name string

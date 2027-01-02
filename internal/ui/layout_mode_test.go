@@ -17,6 +17,7 @@ import (
 )
 
 func TestLayoutModeMatchesHeaderThresholdAcrossScales(t *testing.T) {
+	t.Parallel()
 	for _, scale := range []int{80, 100, 125, 150} {
 		factor := float32(scale) / 100
 		thresh := mobileLayoutThreshold(factor)
@@ -58,6 +59,7 @@ func TestLayoutModeMatchesHeaderThresholdAcrossScales(t *testing.T) {
 }
 
 func TestLayoutModeTransitionsOnResize(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!lobby:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -99,6 +101,7 @@ func TestLayoutModeTransitionsOnResize(t *testing.T) {
 // the status bar, a display cutout and the home indicator, while their
 // controls and the conversation stay clear of them.
 func TestPanesReachScreenEdges(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!lobby:example.org")
 	cases := []struct {
 		name          string
@@ -168,6 +171,7 @@ func TestPanesReachScreenEdges(t *testing.T) {
 // collapsed space rail's place without moving under a display cutout or
 // moving the conversation.
 func TestCollapsedRailKeepsCutoutClear(t *testing.T) {
+	t.Parallel()
 	const cutout = 62
 	env := core.Environment{OS: core.OSIOS, Idiom: core.IdiomPhone, Locale: "en-US", SafeArea: core.Edges{Left: cutout, Bottom: 20}}
 	a, app := newMobileFullScreenTestApp(t, env, 874, 402, nil)
@@ -190,6 +194,7 @@ func TestCollapsedRailKeepsCutoutClear(t *testing.T) {
 // TestLoginPageClearsSafeArea checks that the sign-in page keeps its own
 // buttons off the status bar and the home indicator.
 func TestLoginPageClearsSafeArea(t *testing.T) {
+	t.Parallel()
 	const height, statusBar, indicator = 874, 62, 34
 	env := core.Environment{OS: core.OSIOS, Idiom: core.IdiomPhone, Locale: "en-US", SafeArea: core.Edges{Top: statusBar, Bottom: indicator}}
 	_, app := newMobileFullScreenTestApp(t, env, 402, height, func(s *state.Store) { s.Account.LoggedIn = false })

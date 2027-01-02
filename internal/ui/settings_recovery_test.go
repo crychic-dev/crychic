@@ -5,8 +5,8 @@ package ui
 
 import (
 	"context"
-	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"crychic/internal/matrix/trust"
@@ -55,11 +55,17 @@ func shownRecoveryKey(t *testing.T, app *nsgotest.App) string {
 }
 
 func TestSecurityRecoveryChangesKey(t *testing.T) {
-	var stored []string
+	t.Parallel()
+	var (
+		mu     sync.Mutex
+		stored []string
+	)
 	a, app := startSecurityTab(t, true, func(a *App) {
 		a.canChangeRecoveryKeyFn = func() bool { return true }
 		a.changeRecoveryKeyFn = func(_ context.Context, key *trust.RecoveryKey) error {
+			mu.Lock()
 			stored = append(stored, key.String())
+			mu.Unlock()
 			return nil
 		}
 		a.resetEncryptionFn = func(context.Context, *trust.EncryptionReset, *uia.Auth) error {
@@ -75,9 +81,17 @@ func TestSecurityRecoveryChangesKey(t *testing.T) {
 	key := shownRecoveryKey(t, app)
 
 	app.Press("id:recovery-continue")
-	waitUntil(t, app, "dialog closed", func() bool { return !slices.Contains(app.Texts(), "Save Your Recovery Key") })
-	if len(stored) != 1 || stored[0] != key {
-		t.Fatalf("stored keys = %q, want [%q]", stored, key)
+	waitUntil(t, app, "key stored", func() bool {
+		mu.Lock()
+		defer mu.Unlock()
+		return len(stored) == 1
+	})
+	app.Settle()
+	mu.Lock()
+	gotStored := append([]string(nil), stored...)
+	mu.Unlock()
+	if len(gotStored) != 1 || gotStored[0] != key {
+		t.Fatalf("stored keys = %q, want [%q]", gotStored, key)
 	}
 	if got := a.toastText.Get(); got != "Recovery key changed" {
 		t.Fatalf("toast = %q", got)
@@ -85,6 +99,7 @@ func TestSecurityRecoveryChangesKey(t *testing.T) {
 }
 
 func TestSecurityRecoverySetsUpMissingKey(t *testing.T) {
+	t.Parallel()
 	calls := 0
 	a, app := startSecurityTab(t, false, func(a *App) {
 		a.canChangeRecoveryKeyFn = func() bool { return true }
@@ -110,6 +125,7 @@ func TestSecurityRecoverySetsUpMissingKey(t *testing.T) {
 }
 
 func TestSecurityRecoveryResetsWhenKeysMissing(t *testing.T) {
+	t.Parallel()
 	var resets []*trust.EncryptionReset
 	a, app := startSecurityTab(t, true, func(a *App) {
 		a.canChangeRecoveryKeyFn = func() bool { return false }
@@ -141,6 +157,7 @@ func TestSecurityRecoveryResetsWhenKeysMissing(t *testing.T) {
 }
 
 func TestSecurityRecoveryResetCancel(t *testing.T) {
+	t.Parallel()
 	_, app := startSecurityTab(t, true, func(a *App) {
 		a.resetEncryptionFn = func(context.Context, *trust.EncryptionReset, *uia.Auth) error {
 			t.Fatal("cancelled reset ran")

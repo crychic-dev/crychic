@@ -25,6 +25,7 @@ func loginTokenTestFake(info mxmodel.LoginInfo, tokenFn func(context.Context, *m
 
 // The sign-in goroutine writes the store before it notifies the UI.
 func TestLoginBackIgnoresUnpublishedSignIn(t *testing.T) {
+	t.Parallel()
 	fake := loginTokenTestFake(mxmodel.LoginInfo{
 		HomeserverURL: "https://hs.example.org", ServerName: "hs.example.org", SupportsPassword: true,
 	}, nil)
@@ -38,6 +39,7 @@ func TestLoginBackIgnoresUnpublishedSignIn(t *testing.T) {
 }
 
 func TestLoginPageHidesLoginCodeWithoutSupport(t *testing.T) {
+	t.Parallel()
 	fake := loginTokenTestFake(mxmodel.LoginInfo{
 		HomeserverURL: "https://hs.example.org", ServerName: "hs.example.org", SupportsPassword: true,
 	}, nil)
@@ -49,6 +51,7 @@ func TestLoginPageHidesLoginCodeWithoutSupport(t *testing.T) {
 }
 
 func TestLoginPageLogsInWithCode(t *testing.T) {
+	t.Parallel()
 	var mu sync.Mutex
 	var got []string
 	fake := loginTokenTestFake(mxmodel.LoginInfo{
@@ -97,6 +100,7 @@ func TestLoginPageLogsInWithCode(t *testing.T) {
 }
 
 func TestLoginPageBackFromCodeEntry(t *testing.T) {
+	t.Parallel()
 	fake := loginTokenTestFake(mxmodel.LoginInfo{
 		HomeserverURL: "https://hs.example.org", ServerName: "hs.example.org", SupportsPassword: true, SupportsLoginToken: true,
 	}, nil)
@@ -113,6 +117,7 @@ func TestLoginPageBackFromCodeEntry(t *testing.T) {
 }
 
 func TestLoginPageCodeOnlyServer(t *testing.T) {
+	t.Parallel()
 	fake := loginTokenTestFake(mxmodel.LoginInfo{
 		HomeserverURL: "https://hs.example.org", ServerName: "hs.example.org", SupportsLoginToken: true,
 	}, nil)

@@ -13,6 +13,7 @@ import (
 )
 
 func TestDisguisedLinkHidesPreviewAndTakesALine(t *testing.T) {
+	t.Parallel()
 	preview := &state.LinkPreview{URL: "https://bank.com"}
 	honest := &state.Message{Body: "see", FormattedBody: `<a href="https://bank.com/login">bank.com/login</a>`, LinkPreview: preview}
 	disguised := &state.Message{Body: "see", FormattedBody: `<a href="https://evil.example">bank.com</a>`, LinkPreview: preview}
@@ -33,6 +34,7 @@ func TestDisguisedLinkHidesPreviewAndTakesALine(t *testing.T) {
 }
 
 func TestCautionYellowReadsInEitherTheme(t *testing.T) {
+	t.Parallel()
 	// Catppuccin's yellow and base, which is the view's background.
 	mochaYellow, mochaBase := core.RGB(0xf9e2af), core.RGB(0x1e1e2e)
 	latteYellow, latteBase := core.RGB(0xdf8e1d), core.RGB(0xeff1f5)

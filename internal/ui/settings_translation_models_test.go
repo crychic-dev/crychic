@@ -22,6 +22,7 @@ import (
 )
 
 func TestTranslationSettingsSingleBackendAndTargetLanguage(t *testing.T) {
+	t.Parallel()
 	secrets := &secretstoretest.Memory{}
 	prefs := config.DefaultPreferences()
 	app := NewApp(config.Dirs{}, config.NewPrefsStore(nil, prefs), loggedInStoreForI18nTest())
@@ -101,6 +102,7 @@ func TestTranslationSettingsSingleBackendAndTargetLanguage(t *testing.T) {
 }
 
 func TestTranslationModelSettingsSelectSaveAndProbe(t *testing.T) {
+	t.Parallel()
 	var seenAuth string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		seenAuth = r.Header.Get("Authorization")
@@ -162,6 +164,7 @@ func TestTranslationModelSettingsSelectSaveAndProbe(t *testing.T) {
 }
 
 func TestTranslationModelSettingsSearch(t *testing.T) {
+	t.Parallel()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/v1/models" {
 			t.Errorf("unexpected path %s", r.URL.Path)

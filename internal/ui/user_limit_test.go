@@ -10,6 +10,7 @@ import (
 )
 
 func TestUserLimitAction(t *testing.T) {
+	t.Parallel()
 	a, app := exitReportApp(t)
 	err := matrix.UserLimitError{InfoURI: "https://example.org/quota"}
 	for _, label := range []string{"Learn more", "Upgrade"} {

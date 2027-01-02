@@ -37,6 +37,7 @@ func checkHeaderTargets(t *testing.T, app *nsgotest.App, size core.Points, actio
 }
 
 func TestChatHeaderTouchFolding(t *testing.T) {
+	t.Parallel()
 	for _, os := range []core.OS{core.OSIOS, core.OSAndroid} {
 		t.Run(string(os), func(t *testing.T) {
 			env := core.Environment{OS: os, Idiom: core.IdiomPhone, Locale: "en-US", ReduceMotion: true}
@@ -68,6 +69,7 @@ func TestChatHeaderTouchFolding(t *testing.T) {
 }
 
 func TestChatHeaderLargeText(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US", ReduceMotion: true}
 	a, app := newHeaderTestAppIn(t, 320, env)
 	const name = "id:chat-header >> text:A room with a rather long name"

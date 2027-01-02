@@ -19,6 +19,7 @@ import (
 )
 
 func TestChatJumpSlideFarScrollToEnd(t *testing.T) {
+	t.Parallel()
 	roomID := id.RoomID("!slide:example.org")
 	msgs := make([]*state.Message, 80)
 	base := time.Date(2026, 5, 1, 12, 0, 0, 0, time.UTC)
@@ -167,6 +168,7 @@ func TestChatJumpSlideFarScrollToEnd(t *testing.T) {
 // hides) still runs the cross-slide animation to completion and unmounts the
 // ghost overlay without freezing the timeline.
 func TestChatJumpSlideGoToBottomPillDisposingScope(t *testing.T) {
+	t.Parallel()
 	a, app, _, _, _ := newJumpBackTestApp(t, 80, 600, 600, nil)
 	a.activePane.Set(paneChat)
 	app.Advance(0)
@@ -200,6 +202,7 @@ func TestChatJumpSlideGoToBottomPillDisposingScope(t *testing.T) {
 // /context) triggers an upward ghost cross-slide even when SyncFromStore
 // installs the focused timeline before focusFn's callback runs.
 func TestChatJumpSlideFocusedContextLoad(t *testing.T) {
+	t.Parallel()
 	olderTS := time.Date(2026, 4, 1, 9, 0, 0, 0, time.UTC)
 	var a *App
 	var st *state.Store

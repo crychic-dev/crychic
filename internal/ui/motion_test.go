@@ -20,6 +20,7 @@ import (
 )
 
 func TestMotionPresetsDirectionAndRestraint(t *testing.T) {
+	t.Parallel()
 	menuAbove := menuEnterStyle(nil, motionFromAbove)
 	menuBelow := menuEnterStyle(nil, motionFromBelow)
 	menuExit := menuExitStyle()
@@ -51,6 +52,7 @@ func TestMotionPresetsDirectionAndRestraint(t *testing.T) {
 }
 
 func TestFloatingExitsTravelLess(t *testing.T) {
+	t.Parallel()
 	for _, spec := range []presenceMotionSpec{toastMotion(), floatingPillMotion()} {
 		for _, track := range spec.exitSpec(1).Tracks {
 			end := track.Stops[len(track.Stops)-1].Value
@@ -69,6 +71,7 @@ func TestFloatingExitsTravelLess(t *testing.T) {
 }
 
 func TestMotionTransitionsExplicitProperties(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name string
 		tr   core.Transition
@@ -94,6 +97,7 @@ func TestMotionTransitionsExplicitProperties(t *testing.T) {
 }
 
 func TestAnimatedPresenceReversesInPlace(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		spec presenceMotionSpec
@@ -173,6 +177,7 @@ func TestAnimatedPresenceReversesInPlace(t *testing.T) {
 }
 
 func TestAnimatedPresenceInstant(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name   string
 		spec   presenceMotionSpec
@@ -204,6 +209,7 @@ func TestAnimatedPresenceInstant(t *testing.T) {
 }
 
 func TestToastRetainsInertActionUntilReturn(t *testing.T) {
+	t.Parallel()
 	a, app := startFeedbackApp(t)
 	limit := mxmodel.UserLimit{InfoURI: "https://example.org/quota", CanUpgrade: true}
 	a.toastWithLimit("Limit reached", limit)
@@ -229,6 +235,7 @@ func TestToastRetainsInertActionUntilReturn(t *testing.T) {
 }
 
 func TestMobileSelectionHapticsForSwitchAndReaction(t *testing.T) {
+	t.Parallel()
 	st := loggedInStoreForI18nTest()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	var toggled bool
@@ -260,6 +267,7 @@ func TestMobileSelectionHapticsForSwitchAndReaction(t *testing.T) {
 }
 
 func TestMotionLayoutAndSpringPresets(t *testing.T) {
+	t.Parallel()
 	swipe := motionSwipeSpring()
 	if ratio := swipe.Damping / (2 * math.Sqrt(swipe.Stiffness*swipe.Mass)); ratio < 0.92 || ratio > 1 {
 		t.Fatalf("swipe damping ratio = %v", ratio)
@@ -306,6 +314,7 @@ func TestMotionLayoutAndSpringPresets(t *testing.T) {
 }
 
 func TestRetainedPresenceCancelsPendingExit(t *testing.T) {
+	t.Parallel()
 	var open *core.Signal[bool]
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		open = core.NewSignal(cx, true)
@@ -343,6 +352,7 @@ func TestRetainedPresenceCancelsPendingExit(t *testing.T) {
 }
 
 func TestRightSidebarRetainsContentAndAnimatesConversationOnClose(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!sidebar-motion:example.org")
 	st := loggedInStoreForI18nTest()
 	st.WithLock(func(s *state.Store) {
@@ -375,6 +385,7 @@ func TestRightSidebarRetainsContentAndAnimatesConversationOnClose(t *testing.T) 
 }
 
 func TestUserDeckRetainsContentAndAnimatesUserBar(t *testing.T) {
+	t.Parallel()
 	st := loggedInStoreForI18nTest()
 	st.WithLock(func(s *state.Store) {
 		s.Rooms["!r1:example.org"] = &state.Room{ID: "!r1:example.org", Name: "General"}
@@ -408,6 +419,7 @@ func TestUserDeckRetainsContentAndAnimatesUserBar(t *testing.T) {
 }
 
 func TestSpaceRailCollapseAnimatesRoomSidebarAndIndicatorGlides(t *testing.T) {
+	t.Parallel()
 	st := loggedInStoreForI18nTest()
 	st.WithLock(func(s *state.Store) {
 		s.Spaces = []state.Space{
@@ -455,6 +467,7 @@ func TestSpaceRailCollapseAnimatesRoomSidebarAndIndicatorGlides(t *testing.T) {
 }
 
 func TestPaneToggleAnimationsStayInTheirPane(t *testing.T) {
+	t.Parallel()
 	const timeline, roomList = "id:chat-timeline-scroll", "id:room-sidebar-list"
 	for _, tc := range []struct {
 		name     string
@@ -506,6 +519,7 @@ func TestPaneToggleAnimationsStayInTheirPane(t *testing.T) {
 }
 
 func TestToggleGroupThumbMatchIDAndMobileHaptic(t *testing.T) {
+	t.Parallel()
 	st := loggedInStoreForI18nTest()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
@@ -542,6 +556,7 @@ func TestToggleGroupThumbMatchIDAndMobileHaptic(t *testing.T) {
 }
 
 func TestComposerReplyBannerAnimatesLayout(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!composer-motion:example.org")
 	st := loggedInStoreForI18nTest()
 	st.WithLock(func(s *state.Store) {

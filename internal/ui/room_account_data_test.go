@@ -16,6 +16,7 @@ import (
 )
 
 func TestRoomDetailsShowsRoomAccountData(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!room:example.org")
 	a, app := newServerSettingsTestApp(t, func(context.Context, string) (matrix.ServerInfo, error) {
 		return matrix.ServerInfo{}, nil

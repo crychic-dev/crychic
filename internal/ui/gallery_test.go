@@ -54,6 +54,7 @@ func galleryTestApp(t *testing.T, hidden bool, spoilers ...int) (*App, *nsgotest
 }
 
 func TestGalleryMixedLayoutAndReveal(t *testing.T) {
+	t.Parallel()
 	a, app, _ := galleryTestApp(t, true)
 	app.Resize(380, 800)
 	a.activePane.Set(paneChat)
@@ -84,6 +85,7 @@ func TestGalleryMixedLayoutAndReveal(t *testing.T) {
 }
 
 func TestGalleryViewerKeepsOrderAndRepeatedMedia(t *testing.T) {
+	t.Parallel()
 	a, app, msg := galleryTestApp(t, false)
 	app.Press("label:Play video")
 	cur := a.lightbox.Get()
@@ -102,6 +104,7 @@ func TestGalleryViewerKeepsOrderAndRepeatedMedia(t *testing.T) {
 }
 
 func TestGalleryViewerKeepsEditsByPosition(t *testing.T) {
+	t.Parallel()
 	a, app, msg := galleryTestApp(t, false)
 	first := a.galleryTarget(attachment{msg, 0})
 	last := first.Gallery[2]
@@ -141,6 +144,7 @@ func TestGalleryViewerKeepsEditsByPosition(t *testing.T) {
 }
 
 func TestGalleryAttachmentPaneAndReplacement(t *testing.T) {
+	t.Parallel()
 	a, app, msg := galleryTestApp(t, false)
 	a.toggleRightPane("attachments")
 	app.Settle()
@@ -163,6 +167,7 @@ func TestGalleryAttachmentPaneAndReplacement(t *testing.T) {
 }
 
 func TestGalleryRepeatedTilesInAttachmentPane(t *testing.T) {
+	t.Parallel()
 	a, app, msg := galleryTestApp(t, false)
 	a.store.WithLock(func(s *state.Store) {
 		msg.Gallery = []state.MediaItem{msg.Gallery[0], msg.Gallery[0], msg.Gallery[0], msg.Gallery[3]}
@@ -183,6 +188,7 @@ func TestGalleryRepeatedTilesInAttachmentPane(t *testing.T) {
 }
 
 func TestGalleryRemountAfterScrolling(t *testing.T) {
+	t.Parallel()
 	a, app, msg := galleryTestApp(t, false)
 	a.store.WithLock(func(store *state.Store) {
 		for i := range 120 {
@@ -208,6 +214,7 @@ func TestGalleryRemountAfterScrolling(t *testing.T) {
 }
 
 func TestGalleryCaptionAndEmptyPreview(t *testing.T) {
+	t.Parallel()
 	for _, kind := range []string{"m.gallery", "dm.filament.gallery"} {
 		msg := &state.Message{MsgType: kind, Sender: "@me:ex", EventID: "$g"}
 		if messageEditableBy(msg, msg.Sender) {

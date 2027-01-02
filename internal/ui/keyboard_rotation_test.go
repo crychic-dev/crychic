@@ -14,6 +14,7 @@ import (
 )
 
 func TestComposerSelectionSurvivesRotationWhileKeyboardReturns(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{
 		OS: core.OSIOS, Idiom: core.IdiomPhone, Locale: "en-US",
 		SafeArea:         core.Edges{Top: 47, Bottom: 34},
@@ -51,6 +52,7 @@ func TestComposerSelectionSurvivesRotationWhileKeyboardReturns(t *testing.T) {
 }
 
 func TestRotationClosingEmojiPanelRestoresHistoryAnchor(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!history:example.org")
 	env := mobileTestEnv()
 	env.SafeArea = core.Edges{Top: 32, Bottom: 24}

@@ -13,6 +13,7 @@ import (
 )
 
 func TestInviteDialogHistorySharingHint(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	rooms := map[id.RoomID]mxmodel.HistorySharing{
 		"!r1:example.org": {Shared: true, EventID: "$v1"},
@@ -35,6 +36,7 @@ func TestInviteDialogHistorySharingHint(t *testing.T) {
 }
 
 func TestKnockRequestsHistorySharingHint(t *testing.T) {
+	t.Parallel()
 	const hint = "People you approve may be able to read earlier messages in this room"
 	shared := func(id.RoomID) mxmodel.HistorySharing { return mxmodel.HistorySharing{Shared: true} }
 

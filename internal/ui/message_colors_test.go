@@ -13,6 +13,7 @@ import (
 )
 
 func TestReadableDocumentColors(t *testing.T) {
+	t.Parallel()
 	// Catppuccin Mocha's base and text.
 	bg, text := core.RGB(0x1e1e2e), core.RGB(0xcdd6f4)
 	spans := func(html string) []textview.Span {

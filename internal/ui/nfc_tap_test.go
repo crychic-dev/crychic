@@ -16,6 +16,7 @@ import (
 )
 
 func TestNFCTapHiddenWithoutHardware(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680))
 	app.RightClick("id:account-switcher-trigger")
@@ -27,6 +28,7 @@ func TestNFCTapHiddenWithoutHardware(t *testing.T) {
 }
 
 func TestNFCTapOpensDialogAndUserCard(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	a.nfcSupportedOverride = func(*core.Scope) bool { return true }
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(420, 760), nsgotest.Environment(core.Environment{
@@ -64,6 +66,7 @@ func TestNFCTapOpensDialogAndUserCard(t *testing.T) {
 }
 
 func TestNFCTapSameAccountShowsToastWithoutOpeningCard(t *testing.T) {
+	t.Parallel()
 	st := loggedInStoreForI18nTest()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.nfcSupportedOverride = func(*core.Scope) bool { return true }

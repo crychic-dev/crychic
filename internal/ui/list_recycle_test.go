@@ -21,6 +21,7 @@ import (
 )
 
 func TestChatRowPoolTypeDistinctness(t *testing.T) {
+	t.Parallel()
 	samples := []struct {
 		name string
 		row  chatRow

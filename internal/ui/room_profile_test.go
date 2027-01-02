@@ -18,6 +18,7 @@ import (
 )
 
 func TestRoomProfileSubpageEditAvatarAndReset(t *testing.T) {
+	t.Parallel()
 	const (
 		self = id.UserID("@alice:example.org")
 		room = id.RoomID("!profile:example.org")

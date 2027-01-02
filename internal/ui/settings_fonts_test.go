@@ -30,6 +30,7 @@ func waitFontPicker(t *testing.T, app *nsgotest.App, desc string, cond func() bo
 }
 
 func TestSettingsFontPickerFlow(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	prefsStore := configtest.PrefsStore(t, dir, config.DefaultPreferences())
 	a := NewApp(config.Dirs{Config: dir}, prefsStore, loggedInStoreForI18nTest())
@@ -172,6 +173,7 @@ func TestSettingsFontPickerFlow(t *testing.T) {
 }
 
 func TestSettingsFontPickerEmptySystemFonts(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	a := NewApp(config.Dirs{Config: dir}, configtest.PrefsStore(t, dir, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	a.systemFontsLoader = func() []core.SystemFontFamily { return nil }
@@ -191,6 +193,7 @@ func TestSettingsFontPickerEmptySystemFonts(t *testing.T) {
 }
 
 func TestSettingsFontsHiddenOnAndroid(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	a := NewApp(config.Dirs{Config: dir}, configtest.PrefsStore(t, dir, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(480, 900), nsgotest.Environment(mobileTestEnv()))

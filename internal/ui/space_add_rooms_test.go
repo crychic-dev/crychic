@@ -17,6 +17,7 @@ import (
 )
 
 func TestAddExistingRoomsToSpace(t *testing.T) {
+	t.Parallel()
 	now := time.Now()
 	app, store, driver := newInviteTestApp(t, 1100, 740, func(store *state.Store) {
 		store.Rooms[testSpaceID] = &state.Room{ID: testSpaceID, Name: "Team", IsSpace: true}
@@ -110,6 +111,7 @@ func TestAddExistingRoomsToSpace(t *testing.T) {
 }
 
 func TestAddRoomToSpaces(t *testing.T) {
+	t.Parallel()
 	const (
 		room   = id.RoomID("!room:example.org")
 		listed = id.RoomID("!listed:example.org")

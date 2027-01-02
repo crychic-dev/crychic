@@ -17,6 +17,7 @@ import (
 )
 
 func TestUserDetailsAdminSessions(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	a.adminWhoisFn = func(_ context.Context, userID id.UserID) ([]mxmodel.WhoisSession, bool, error) {
 		if userID != "@bob:example.org" {
@@ -32,6 +33,7 @@ func TestUserDetailsAdminSessions(t *testing.T) {
 }
 
 func TestUserDetailsAdminSessionsHidden(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		user  id.UserID
 		self  bool
@@ -50,6 +52,9 @@ func TestUserDetailsAdminSessionsHidden(t *testing.T) {
 			}
 			openTestUserDetails(a, app, &mxmodel.UserDetails{UserID: tc.user, DisplayName: "Bob", IsSelf: tc.self})
 			requireTexts(t, app, "Bob")
+			if tc.probe {
+				waitUntil(t, app, "whois probed", func() bool { return probes.Load() > 0 })
+			}
 			app.Settle()
 			if app.Exists("id:user-details-admin-sessions") {
 				t.Fatal("the sessions group should be hidden")
@@ -62,6 +67,7 @@ func TestUserDetailsAdminSessionsHidden(t *testing.T) {
 }
 
 func TestUserDetailsCloseCancelsWhois(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	started := make(chan context.Context, 1)
 	release := make(chan struct{})
@@ -91,6 +97,7 @@ func TestUserDetailsCloseCancelsWhois(t *testing.T) {
 }
 
 func TestUserDetailsWhoisAfterAccountSwitch(t *testing.T) {
+	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		a, _, _, bob, app := newMultiAccountTestApp(t)
 		a.accountModerationAPI = &fakeAccountModeration{}

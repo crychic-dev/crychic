@@ -14,6 +14,7 @@ import (
 )
 
 func TestMobileMessageSwipeToReply(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!lobby:example.org")
 	messages := openTestMessages(rid, 1)
 	a, app := newMobileFullScreenTestApp(t, mobileTestEnv(), 320, 568, func(s *state.Store) {

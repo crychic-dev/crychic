@@ -20,6 +20,7 @@ import (
 )
 
 func TestReplyPreviewFollowsLoadedTarget(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!r:example.org")
 	base := time.Unix(1_700_000_000, 0)
 	target := &state.Message{EventID: "$a", RoomID: rid, Sender: "@a:example.org", Timestamp: base, Body: "before"}
@@ -60,6 +61,7 @@ func TestReplyPreviewFollowsLoadedTarget(t *testing.T) {
 }
 
 func TestComposerReplyPreviewFollowsActiveTimeline(t *testing.T) {
+	t.Parallel()
 	const roomID = id.RoomID("!room:example.org")
 	a := &App{ChatPane: ChatPane{paneID: mxmodel.MainPaneID, store: state.NewStore()}}
 	ref := &state.ReplyRef{EventID: "$target", Snippet: "stored"}
@@ -110,6 +112,7 @@ func TestComposerReplyPreviewSkipsReactionAndReceiptCopies(t *testing.T) {
 }
 
 func TestReplyAndEditIndicatorsRenderRichText(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!richreply:example.org")
 	now := time.Now()
 	orig := &state.Message{
@@ -175,6 +178,7 @@ func TestReplyAndEditIndicatorsRenderRichText(t *testing.T) {
 }
 
 func TestNavigationPillsHideWhileReplyingOrEditingWithKeyboard(t *testing.T) {
+	t.Parallel()
 	a, app, msgs, env := newMobileReplyResizeApp(t)
 	app.ScrollTo("id:chat-timeline-scroll", core.Point{Y: 0})
 	app.Advance(0)
@@ -224,6 +228,7 @@ func TestNavigationPillsHideWhileReplyingOrEditingWithKeyboard(t *testing.T) {
 }
 
 func TestReplySurvivesRoomSwitch(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	replyA := &state.ReplyRef{EventID: "$a", Sender: "@alice:example.org", SenderName: "Alice", Snippet: "from Alpha", Resolved: true}
 	doc, err := mxrich.DecodeMatrix(mxrich.MessageSchema(), "draft A", "<strong>draft A</strong>")
@@ -256,6 +261,7 @@ func TestReplySurvivesRoomSwitch(t *testing.T) {
 }
 
 func TestReplyOnlyDraftSurvivesRoomSwitch(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	reply := &state.ReplyRef{EventID: "$only", Sender: "@alice:example.org", Snippet: "no text yet", Resolved: true}
 	if !a.composer.claim() {
@@ -276,6 +282,7 @@ func TestReplyOnlyDraftSurvivesRoomSwitch(t *testing.T) {
 }
 
 func TestReplyDraftClearsAfterCancelOrSend(t *testing.T) {
+	t.Parallel()
 	t.Run("cancel", func(t *testing.T) {
 		a, app := newMutualRoomsUITestApp(t, "en-US")
 		reply := &state.ReplyRef{EventID: "$cancel", Sender: "@alice:example.org", Resolved: true}
@@ -316,6 +323,7 @@ func TestReplyDraftClearsAfterCancelOrSend(t *testing.T) {
 }
 
 func TestThreadReplySurvivesThreadAndRoomSwitches(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	mainReply := &state.ReplyRef{EventID: "$main", Sender: "@alice:example.org", Resolved: true}
 	a.composer.setText("main draft")

@@ -17,6 +17,7 @@ import (
 )
 
 func TestExpandedComposerKeepsSelectionAndReadingPosition(t *testing.T) {
+	t.Parallel()
 	a, app, _, rid, _ := newJumpBackTestApp(t, 80, 900, 600, nil)
 	a.chatView.PageScroll(a.rootCx, -1)
 	app.Settle()
@@ -62,6 +63,7 @@ func TestExpandedComposerKeepsSelectionAndReadingPosition(t *testing.T) {
 }
 
 func TestExpandedComposerSendsRichAndPlain(t *testing.T) {
+	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		a, app, _, rid, msgs := newJumpBackTestApp(t, 5, 1300, 700, nil)
 		spy := &sendKeySpy{calls: make(chan sendKeyCall, 4)}
@@ -109,6 +111,7 @@ func TestExpandedComposerSendsRichAndPlain(t *testing.T) {
 }
 
 func TestExpandedComposerKeysAndRoomSwitch(t *testing.T) {
+	t.Parallel()
 	const other id.RoomID = "!other:example.org"
 	a, app, _, rid, msgs := newJumpBackTestApp(t, 5, 900, 600, func(s *state.Store, _ id.RoomID, _ []*state.Message) {
 		s.Rooms[other] = &state.Room{ID: other, Name: "Other"}
@@ -145,6 +148,7 @@ func TestExpandedComposerKeysAndRoomSwitch(t *testing.T) {
 }
 
 func TestExpandedComposerMobileBack(t *testing.T) {
+	t.Parallel()
 	const rid id.RoomID = "!lobby:example.org"
 	env := mobileTestEnv()
 	a, app := newMobileFullScreenTestApp(t, env, 360, 720, func(s *state.Store) {
@@ -198,6 +202,7 @@ func TestExpandedComposerMobileBack(t *testing.T) {
 }
 
 func TestExpandedComposerMobileSendMenu(t *testing.T) {
+	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		env := mobileTestEnv()
 		env.OS = core.OSIOS
@@ -232,6 +237,7 @@ func TestExpandedComposerMobileSendMenu(t *testing.T) {
 }
 
 func TestExpandedComposerSwitchThreads(t *testing.T) {
+	t.Parallel()
 	a, app, _, rid, msgs := newJumpBackTestApp(t, 5, 1300, 700, nil)
 	a.openThread(rid, msgs[2].EventID)
 	app.Settle()
@@ -254,6 +260,7 @@ func TestExpandedComposerSwitchThreads(t *testing.T) {
 }
 
 func TestExpandedComposerJumpToReply(t *testing.T) {
+	t.Parallel()
 	a, app, _, _, msgs := newJumpBackTestApp(t, 80, 900, 600, nil)
 	a.startReplyToMessage(a.composer, msgs[10])
 	app.Settle()

@@ -19,6 +19,7 @@ import (
 )
 
 func TestNewIncomingShareRequest(t *testing.T) {
+	t.Parallel()
 	if newIncomingShareRequest(nil) != nil {
 		t.Fatal("nil items must produce nil request")
 	}
@@ -64,6 +65,7 @@ func TestNewIncomingShareRequest(t *testing.T) {
 }
 
 func TestIncomingShareTextAndFilePopulatesComposer(t *testing.T) {
+	t.Parallel()
 	a, app := newForwardTestApp(t)
 	existingReply := &state.ReplyRef{EventID: "$existing", Sender: "@alice:example.org"}
 	a.saveComposerDraft(composerTarget{Room: "!there:example.org"}, composerDraft{content: mxrich.MarkdownDraft("Existing draft"), replyTo: existingReply})
@@ -137,6 +139,7 @@ func TestIncomingShareTextAndFilePopulatesComposer(t *testing.T) {
 }
 
 func TestIncomingShareCancelCleansUpTempFiles(t *testing.T) {
+	t.Parallel()
 	a, app := newForwardTestApp(t)
 
 	tmpPath := filepath.Join(t.TempDir(), "cancel.txt")
@@ -163,6 +166,7 @@ func TestIncomingShareCancelCleansUpTempFiles(t *testing.T) {
 }
 
 func TestIncomingShareDeferredDuringStartup(t *testing.T) {
+	t.Parallel()
 	store := state.NewStore()
 	store.WithLock(func(s *state.Store) {
 		s.Account.LoggedIn = true
@@ -192,6 +196,7 @@ func TestIncomingShareDeferredDuringStartup(t *testing.T) {
 }
 
 func TestIncomingShareSignedOutCleansUpAndToasts(t *testing.T) {
+	t.Parallel()
 	store := state.NewStore()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), store)
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1024, 720))

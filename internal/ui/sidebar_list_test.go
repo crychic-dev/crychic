@@ -16,6 +16,7 @@ import (
 )
 
 func TestSidebarListMountsOnlyWindow(t *testing.T) {
+	t.Parallel()
 	const count = 200
 	const list = "id:room-sidebar-list"
 	a, _, app := newInviteTestApp(t, 1200, 600, func(s *state.Store) {
@@ -45,6 +46,7 @@ func TestSidebarListMountsOnlyWindow(t *testing.T) {
 }
 
 func TestSidebarListCollapseKeepsFollowingRows(t *testing.T) {
+	t.Parallel()
 	a, st, app := newInviteTestApp(t, 1200, 720, func(s *state.Store) {
 		s.Rooms["!desk:example.org"] = &state.Room{ID: "!desk:example.org", Name: "Desk", Tags: event.Tags{"u.work": {}}}
 		s.Rooms["!lobby:example.org"] = &state.Room{ID: "!lobby:example.org", Name: "Lobby"}
@@ -73,6 +75,7 @@ func TestSidebarListCollapseKeepsFollowingRows(t *testing.T) {
 }
 
 func TestSidebarListDuplicateRoomKeysAndSelection(t *testing.T) {
+	t.Parallel()
 	const shared = id.RoomID("!shared:example.org")
 	a, st, app := newInviteTestApp(t, 1200, 720, func(s *state.Store) {
 		s.Rooms[shared] = &state.Room{ID: shared, Name: "Shared", Tags: event.Tags{"u.alpha": {}, "u.beta": {}}}

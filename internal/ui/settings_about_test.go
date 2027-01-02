@@ -18,6 +18,7 @@ import (
 )
 
 func TestParseAboutEntity(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		url         string
 		roundedRect bool
@@ -87,6 +88,7 @@ func TestParseAboutEntity(t *testing.T) {
 }
 
 func TestParseThirdPartyNotices(t *testing.T) {
+	t.Parallel()
 	sample := strings.Join([]string{
 		"Third-party license notices",
 		"",
@@ -182,6 +184,7 @@ func TestParseThirdPartyNotices(t *testing.T) {
 }
 
 func TestSplitLicenseBlocksBounds(t *testing.T) {
+	t.Parallel()
 	blocks := splitLicenseBlocks(crychic.License)
 	if len(blocks) < 20 {
 		t.Fatalf("AGPL split into only %d blocks, want many small blocks", len(blocks))
@@ -212,6 +215,7 @@ func TestSplitLicenseBlocksBounds(t *testing.T) {
 }
 
 func TestAboutPageRendersLogoVersionAndAcknowledgmentPills(t *testing.T) {
+	t.Parallel()
 	prevNotices := core.ThirdPartyNotices()
 	t.Cleanup(func() { core.SetBundledThirdPartyNotices(prevNotices) })
 	core.SetBundledThirdPartyNotices(strings.Join([]string{
@@ -335,6 +339,7 @@ func containsAllParts(haystack string, parts []string) bool {
 }
 
 func TestAboutPageThanksInternalTestersInGroup(t *testing.T) {
+	t.Parallel()
 	zh := locales.In("zh-Hans")
 	const tok = "\x00"
 	userParts := strings.Split(zh.SettingsAboutAckUser(tok), tok)
@@ -387,6 +392,7 @@ func TestAboutPageThanksInternalTestersInGroup(t *testing.T) {
 // Settings covers the whole window on a phone, so opening the community space
 // must close it or the switch happens out of sight.
 func TestAboutDiscussionsClosesSettings(t *testing.T) {
+	t.Parallel()
 	const space = id.RoomID("!band:example.org")
 	a, _, app := newMobileBackTestApp(t, mobileTestEnv(), func(s *state.Store) {
 		s.Rooms[space] = &state.Room{ID: space, Name: "The Band", IsSpace: true, CanonicalAlias: aboutDiscussionsAlias}

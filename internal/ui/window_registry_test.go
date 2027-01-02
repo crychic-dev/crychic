@@ -11,6 +11,7 @@ import (
 )
 
 func TestWindowRegistryLastClose(t *testing.T) {
+	t.Parallel()
 	for _, tray := range []bool{false, true} {
 		a, app, _, _ := desktopChats(t, core.OSMacOS)
 		app.SetTrayVisible("index:0", tray)
@@ -51,6 +52,7 @@ func TestWindowRegistryLastClose(t *testing.T) {
 }
 
 func TestWindowRegistryQuit(t *testing.T) {
+	t.Parallel()
 	a, app, _, bob := desktopChats(t, core.OSLinux)
 	p := openTestChat(t, a, app, alphaRoom)
 	app.Post(func() { a.switchAccount(bob.ID) })

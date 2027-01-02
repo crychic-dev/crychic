@@ -20,6 +20,7 @@ import (
 )
 
 func TestUserDetailsNativeDevicesHeader(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{OS: core.OSIOS, Idiom: core.IdiomPhone, Locale: "en-US", HeaderHeight: 44}
 	a, app := newMobileFullScreenTestApp(t, env, 390, 844, nil)
 	a.getUserEncryptionInfoFn = func(context.Context, id.UserID) (*mxmodel.UserEncryptionInfo, error) {
@@ -50,6 +51,7 @@ func TestUserDetailsNativeDevicesHeader(t *testing.T) {
 }
 
 func TestUserDetailsFullScreenOnPhone(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US"}
 	a, app := newMobileFullScreenTestApp(t, env, 390, 844, nil)
 	openTestUserDetails(a, app, &mxmodel.UserDetails{UserID: "@bob:example.org", DisplayName: "Bob", InRoom: true})
@@ -74,6 +76,7 @@ func TestUserDetailsFullScreenOnPhone(t *testing.T) {
 }
 
 func TestUserDetailsProfileName(t *testing.T) {
+	t.Parallel()
 	const uid = "@bob:example.org"
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680))
@@ -92,6 +95,7 @@ func TestUserDetailsProfileName(t *testing.T) {
 }
 
 func TestUserDetailsAvatarOpensReadOnlyLightbox(t *testing.T) {
+	t.Parallel()
 	const uid = "@bob:example.org"
 	const avatarMXC = "mxc://example.org/avatar"
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
@@ -137,6 +141,7 @@ func TestUserDetailsAvatarOpensReadOnlyLightbox(t *testing.T) {
 }
 
 func TestLightboxSenderProfileMediaReturnsToOriginal(t *testing.T) {
+	t.Parallel()
 	img := &state.Message{EventID: "$img", Sender: "@bob:example.org", SenderName: "Bob", MsgType: "m.image", MediaMXC: "mxc://example.org/image", Body: "a.png"}
 	a, app := newUserPillTimelineApp(t, img)
 	a.getUserProfileFn = func(context.Context, id.UserID, id.RoomID) (mxmodel.UserProfile, error) {
@@ -196,6 +201,7 @@ func TestLightboxSenderProfileMediaReturnsToOriginal(t *testing.T) {
 }
 
 func TestUserDetailsAvatarPlaceholderInert(t *testing.T) {
+	t.Parallel()
 	const uid = "@carol:example.org"
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680))
@@ -218,6 +224,7 @@ func TestUserDetailsAvatarPlaceholderInert(t *testing.T) {
 }
 
 func TestDetailsCardsKeepScrollPositionWhileClosing(t *testing.T) {
+	t.Parallel()
 	t.Run("room", func(t *testing.T) {
 		const rid = id.RoomID("!scrollroom:example.org")
 		a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
@@ -316,6 +323,7 @@ func TestDetailsCardsKeepScrollPositionWhileClosing(t *testing.T) {
 }
 
 func TestUserDetailsOpensImmediatelyWhileAsyncFetchesPending(t *testing.T) {
+	t.Parallel()
 	const uid = id.UserID("@alice:example.org")
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 
@@ -365,6 +373,7 @@ func TestUserDetailsOpensImmediatelyWhileAsyncFetchesPending(t *testing.T) {
 }
 
 func TestUserDetailsCancelsProfileOnRoomChangeAndClose(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	loads := make(chan context.Context, 2)
 	a.getUserProfileFn = func(ctx context.Context, _ id.UserID, _ id.RoomID) (mxmodel.UserProfile, error) {
@@ -392,6 +401,7 @@ func TestUserDetailsCancelsProfileOnRoomChangeAndClose(t *testing.T) {
 }
 
 func TestUserDetailsOmitsDuplicateUserIDAndEmptyProfileGroup(t *testing.T) {
+	t.Parallel()
 	const uid = id.UserID("@bob:example.org")
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680), nsgotest.Environment(core.Environment{Locale: "en-US"}))

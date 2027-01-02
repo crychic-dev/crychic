@@ -37,6 +37,7 @@ func mobileCall(t *testing.T) *desktopCallTest {
 }
 
 func TestCallPiPHandoff(t *testing.T) {
+	t.Parallel()
 	h := mobileCall(t)
 	s := h.main
 	h.checkVideo(t, s, embeddedStage, rtc.VideoPresentationStage)
@@ -64,6 +65,7 @@ func TestCallPiPHandoff(t *testing.T) {
 }
 
 func TestCallPiPSinglePaneRestore(t *testing.T) {
+	t.Parallel()
 	h := desktopCall(t)
 	h.post(func() { h.a.selectRoom(betaRoom) })
 	h.main.Resize(580, 820)
@@ -84,6 +86,7 @@ func TestCallPiPSinglePaneRestore(t *testing.T) {
 }
 
 func TestCallPiPDrag(t *testing.T) {
+	t.Parallel()
 	h := mobileCall(t)
 	h.post(func() { h.a.selectRoom(betaRoom) })
 	s := h.main
@@ -112,6 +115,7 @@ func TestCallPiPDrag(t *testing.T) {
 }
 
 func TestCallPiPFit(t *testing.T) {
+	t.Parallel()
 	h := mobileCall(t)
 	s := h.main
 	h.post(func() { h.a.selectRoom(betaRoom) })
@@ -155,6 +159,7 @@ func TestCallPiPFit(t *testing.T) {
 }
 
 func TestCallPiPFold(t *testing.T) {
+	t.Parallel()
 	view := foldRect(0, 0, 680, 840)
 	safe := core.Edges{Left: 13, Right: 9, Top: 18, Bottom: 16}
 	crease := []core.Obstruction{{Frame: foldRect(0, 220, 680, 0), Horizontal: true}}
@@ -176,6 +181,7 @@ func TestCallPiPFold(t *testing.T) {
 }
 
 func TestCallPiPDismiss(t *testing.T) {
+	t.Parallel()
 	h := mobileCall(t)
 	s := h.main
 	h.post(func() { h.a.selectRoom(betaRoom) })

@@ -36,6 +36,7 @@ func lunchPoll() *state.Poll {
 }
 
 func TestPollCardShowsResultsOnlyWhenAllowed(t *testing.T) {
+	t.Parallel()
 	hidden := lunchPoll()
 	disclosed := lunchPoll()
 	disclosed.Disclosed = true
@@ -82,6 +83,7 @@ func TestPollCardShowsResultsOnlyWhenAllowed(t *testing.T) {
 }
 
 func TestPollCardFollowsPollEnd(t *testing.T) {
+	t.Parallel()
 	a, app := newUserPillTimelineApp(t, pollMessage("poll", lunchPoll()))
 	if !slices.Contains(app.Texts(), "3 people voted. Results show when the poll ends") {
 		t.Fatalf("open poll footer missing from %q", app.Texts())
@@ -112,6 +114,7 @@ func countOf(texts []string, want string) int {
 }
 
 func TestPollCardReservesItsHeight(t *testing.T) {
+	t.Parallel()
 	poll := lunchPoll()
 	poll.MaxSelections = 2
 	poll.Answers = append(poll.Answers, state.PollAnswer{ID: "l", Text: "A long answer that should wrap onto a second line in the card for sure"})
@@ -131,6 +134,7 @@ func TestPollCardReservesItsHeight(t *testing.T) {
 }
 
 func TestNextPollSelection(t *testing.T) {
+	t.Parallel()
 	single := &state.Poll{MaxSelections: 1}
 	multi := &state.Poll{MaxSelections: 2}
 	for _, tc := range []struct {
@@ -161,6 +165,7 @@ func TestNextPollSelection(t *testing.T) {
 }
 
 func TestPollResultsShown(t *testing.T) {
+	t.Parallel()
 	if pollResultsShown(&state.Poll{}, []string{"a"}) {
 		t.Fatal("undisclosed open poll shows results")
 	}

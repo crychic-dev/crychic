@@ -62,6 +62,7 @@ func requireReceiptsAtContentBottom(t *testing.T, contentName string, content, r
 }
 
 func TestReadReceiptsStackOpensList(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	msg := &state.Message{
 		EventID: "$m", Sender: "@alice:example.org", SenderName: "Alice", Body: "hi", MsgType: "m.text", Timestamp: t0,
@@ -84,6 +85,7 @@ func TestReadReceiptsStackOpensList(t *testing.T) {
 }
 
 func TestReadReceiptsListClosesOnlyOnceStackScrollsAway(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	var msgs []*state.Message
 	for i := range 60 {
@@ -119,6 +121,7 @@ func TestReadReceiptsListClosesOnlyOnceStackScrollsAway(t *testing.T) {
 }
 
 func TestReadReceiptsAlignWithLinkPreview(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	msg := &state.Message{
 		EventID: "$preview", Sender: "@alice:example.org", SenderName: "Alice", MsgType: "m.text",
@@ -138,6 +141,7 @@ func TestReadReceiptsAlignWithLinkPreview(t *testing.T) {
 }
 
 func TestReadReceiptsAlignWithImageOnlyMessage(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	msg := &state.Message{
 		EventID: "$image", Sender: "@alice:example.org", SenderName: "Alice", Timestamp: t0,
@@ -156,6 +160,7 @@ func TestReadReceiptsAlignWithImageOnlyMessage(t *testing.T) {
 }
 
 func TestReadReceiptsShrinkImageAndStayBesideIt(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	msg := &state.Message{
 		EventID: "$narrow-image", Sender: "@alice:example.org", SenderName: "Alice", Timestamp: t0,
@@ -177,6 +182,7 @@ func TestReadReceiptsShrinkImageAndStayBesideIt(t *testing.T) {
 }
 
 func TestReadReceiptsStayWithCompactBadges(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	first := &state.Message{
 		EventID: "$first", Sender: "@alice:example.org", SenderName: "Alice", Body: "first", MsgType: "m.text", Timestamp: t0,
@@ -199,6 +205,7 @@ func TestReadReceiptsStayWithCompactBadges(t *testing.T) {
 }
 
 func TestReadReceiptsStayVisibleOnSelection(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	msg := &state.Message{
 		EventID: "$select", Sender: "@alice:example.org", SenderName: "Alice", Body: "hi", MsgType: "m.text", Timestamp: t0,
@@ -230,6 +237,7 @@ func testReceipts(evID id.EventID, t0 time.Time, n int) []state.Receipt {
 }
 
 func TestTrailingMetaFitsBeside(t *testing.T) {
+	t.Parallel()
 	if !trailingMetaFitsBeside(540, 360, 100) {
 		t.Fatal("expected 0% shrink (360+100 <= 540) to fit beside")
 	}
@@ -242,6 +250,7 @@ func TestTrailingMetaFitsBeside(t *testing.T) {
 }
 
 func TestReadReceiptsDoNotNarrowMultiLineText(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	bodyText := "This is a longer multi-line message that wraps across multiple lines on a narrow screen and ends short."
 	without := &state.Message{
@@ -267,6 +276,7 @@ func TestReadReceiptsDoNotNarrowMultiLineText(t *testing.T) {
 }
 
 func TestReadReceiptsDropBelowImageWhenShrinkExceedsRatio(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	msg := &state.Message{
 		EventID: "$narrow-many", Sender: "@alice:example.org", SenderName: "Alice", Timestamp: t0,
@@ -283,6 +293,7 @@ func TestReadReceiptsDropBelowImageWhenShrinkExceedsRatio(t *testing.T) {
 }
 
 func TestReadReceiptsWrapToNextLineWhenLastLineIsFull(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	bodyText := "Send /help <command> for detailed usage of a command"
 	plain := &state.Message{
@@ -405,6 +416,7 @@ func TestReadReceiptsDoNotOverlapCards(t *testing.T) {
 }
 
 func TestReadReceiptsShareLineWithReactionsAndWrapWhenFull(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 
 	// Case 1: Few reactions + read receipts fit on the same line with breathing
@@ -490,6 +502,7 @@ func TestReadReceiptsShareLineWithReactionsAndWrapWhenFull(t *testing.T) {
 }
 
 func TestReadReceiptsBesideLinkPreviewDoNotNarrowMessageText(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	bodyText := "Check out this longer message describing https://example.org/post across multiple words so it fills the row."
 	lp := &state.LinkPreview{URL: "https://example.org/post", Title: "A post", Description: "About things"}
@@ -520,6 +533,7 @@ func TestReadReceiptsBesideLinkPreviewDoNotNarrowMessageText(t *testing.T) {
 }
 
 func TestReadReceiptsWithImageDescriptionDoNotNarrowImage(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	// Plain-text caption: receipts sit inline on the caption, image stays full width.
 	imgNoRcpt := &state.Message{
@@ -568,6 +582,7 @@ func TestReadReceiptsWithImageDescriptionDoNotNarrowImage(t *testing.T) {
 }
 
 func TestFirstReceiptFadesInOnAMessageOnScreen(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	const roomA, roomB = id.RoomID("!receipts-a:example.org"), id.RoomID("!receipts-b:example.org")
 	start := func(t *testing.T, env core.Environment) (*App, *nsgotest.App, func(n int)) {

@@ -70,6 +70,7 @@ func newJumpBackTestApp(t *testing.T, count int, width, height core.Points, cust
 }
 
 func TestStatusGroupLiveRedactions(t *testing.T) {
+	t.Parallel()
 	a, app, store, rid, msgs := newJumpBackTestApp(t, 6, 380, 720, func(s *state.Store, rid id.RoomID, msgs []*state.Message) {
 		msgs[1].IsStatus = true
 		msgs[1].StatusKind = state.StatusMemberInvited
@@ -116,6 +117,7 @@ func TestStatusGroupLiveRedactions(t *testing.T) {
 }
 
 func TestStatusGroupLongDeletionRun(t *testing.T) {
+	t.Parallel()
 	a, app, _, rid, msgs := newJumpBackTestApp(t, 202, 900, 600, func(_ *state.Store, _ id.RoomID, msgs []*state.Message) {
 		for i, m := range msgs[1:201] {
 			m.Timestamp = msgs[0].Timestamp.Add(time.Duration(i+1) * time.Second)
@@ -142,6 +144,7 @@ func TestStatusGroupLongDeletionRun(t *testing.T) {
 }
 
 func TestJumpBackSingleReplyAndHighlight(t *testing.T) {
+	t.Parallel()
 	a, app, _, rid, msgs := newJumpBackTestApp(t, 80, 900, 600, func(s *state.Store, rid id.RoomID, msgs []*state.Message) {
 		b := msgs[78]
 		b.Sender = "@bob:example.org"
@@ -204,6 +207,7 @@ func TestJumpBackSingleReplyAndHighlight(t *testing.T) {
 }
 
 func TestJumpBackMultiHopChainAndCyclePrevention(t *testing.T) {
+	t.Parallel()
 	a, app, _, rid, msgs := newJumpBackTestApp(t, 100, 900, 600, nil)
 
 	// Chain: C ($jb95) -> B ($jb50) -> A ($jb5).
@@ -259,6 +263,7 @@ func TestJumpBackMultiHopChainAndCyclePrevention(t *testing.T) {
 }
 
 func TestJumpBackAcrossFocusedTimelinesAndFailureDoesNotPush(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
 	a, app, st, rid, liveMsgs := newJumpBackTestApp(t, 40, 900, 600, nil)
 
@@ -371,6 +376,7 @@ func TestJumpBackAcrossFocusedTimelinesAndFailureDoesNotPush(t *testing.T) {
 }
 
 func TestJumpBackSameScreenSuppressesPill(t *testing.T) {
+	t.Parallel()
 	a, app, _, rid, msgs := newJumpBackTestApp(t, 80, 900, 600, func(s *state.Store, rid id.RoomID, msgs []*state.Message) {
 		msgs[5].IsRedacted = true
 		msgs[77].IsRedacted = true
@@ -401,6 +407,7 @@ func TestJumpBackSameScreenSuppressesPill(t *testing.T) {
 }
 
 func TestJumpBackPrunesOnManualScrollAndClearsOnBottomOrRoomSwitch(t *testing.T) {
+	t.Parallel()
 	a, app, st, rid, msgs := newJumpBackTestApp(t, 80, 900, 600, func(s *state.Store, rid id.RoomID, _ []*state.Message) {
 		other := id.RoomID("!other:example.org")
 		s.Rooms[other] = &state.Room{ID: other, Name: "Other", HistoryStart: state.HistoryReached}
@@ -458,6 +465,7 @@ func TestJumpBackPrunesOnManualScrollAndClearsOnBottomOrRoomSwitch(t *testing.T)
 }
 
 func TestJumpBackViewportAnchorAndBottomPreservation(t *testing.T) {
+	t.Parallel()
 	a, app, st, rid, msgs := newJumpBackTestApp(t, 80, 900, 600, nil)
 
 	// Scroll to middle ($jb45 + 10pt) and jump without explicit fromEventID (pinned/date/search path).
@@ -538,6 +546,7 @@ func TestJumpBackViewportAnchorAndBottomPreservation(t *testing.T) {
 }
 
 func TestJumpBackKeyboardMouseAndEscapePriority(t *testing.T) {
+	t.Parallel()
 	// Compact width so threadPageOpen() and header back button are both exercised.
 	a, app, _, rid, msgs := newJumpBackTestApp(t, 80, 500, 600, nil)
 
@@ -610,6 +619,7 @@ func TestJumpBackKeyboardMouseAndEscapePriority(t *testing.T) {
 }
 
 func TestJumpBackFromOlderToBottomShowsBackPillAlone(t *testing.T) {
+	t.Parallel()
 	a, app, _, rid, msgs := newJumpBackTestApp(t, 80, 900, 600, nil)
 
 	// Scroll up to $jb10 first.

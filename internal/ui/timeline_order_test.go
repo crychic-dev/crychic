@@ -18,6 +18,7 @@ import (
 )
 
 func TestTimelineOrderBannerVisibilityDismissAndReload(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!scrambled:example.org")
 	base := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
 	mk := func(eid id.EventID, seq int64, offset time.Duration) *state.Message {

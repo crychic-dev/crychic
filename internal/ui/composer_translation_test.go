@@ -75,6 +75,7 @@ func settleDraftTranslation(t *testing.T, ui *nsgotest.App, app *App) {
 }
 
 func TestComposerDraftTranslationMenuProtectRestoreAndSend(t *testing.T) {
+	t.Parallel()
 	room := id.RoomID("!draft-trans:example.org")
 	app, ui, translator, rec := newDraftTranslationTestApp(t, room, config.TranslationPrefs{Enabled: true})
 
@@ -164,6 +165,7 @@ func TestComposerDraftTranslationMenuProtectRestoreAndSend(t *testing.T) {
 }
 
 func TestComposerDraftTranslationFallbackCancelAndTypingGuard(t *testing.T) {
+	t.Parallel()
 	room := id.RoomID("!fallback-trans:example.org")
 	prefs := config.TranslationPrefs{
 		Enabled: true,
@@ -261,6 +263,7 @@ func TestComposerDraftTranslationFallbackCancelAndTypingGuard(t *testing.T) {
 }
 
 func TestComposerDraftTranslationPreservesRichASTAtomsAndLiteralPunctuation(t *testing.T) {
+	t.Parallel()
 	room := id.RoomID("!rich-trans:example.org")
 	prefs := config.TranslationPrefs{
 		Enabled: true,

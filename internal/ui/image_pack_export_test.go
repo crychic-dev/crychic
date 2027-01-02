@@ -12,6 +12,7 @@ import (
 )
 
 func TestImagePackDownloadRunsAfterDialogCloses(t *testing.T) {
+	t.Parallel()
 	a, _, driver := newInviteTestApp(t, 1024, 740, nil)
 	destination := filepath.Join(t.TempDir(), "cats.zip")
 	release := make(chan struct{})
@@ -42,6 +43,7 @@ func TestImagePackDownloadRunsAfterDialogCloses(t *testing.T) {
 }
 
 func TestSanitizeExportFilename(t *testing.T) {
+	t.Parallel()
 	for _, test := range []struct{ name, want string }{
 		{"MyGO!!!!! 表情包", "MyGO!!!!! 表情包"},
 		{"../../a\\b:c*?", "_.._a_b_c__"},

@@ -29,6 +29,7 @@ import (
 )
 
 func TestThreadComposerEscapeClosesThreadPage(t *testing.T) {
+	t.Parallel()
 	a, app, _, rid, msgs := newJumpBackTestApp(t, 20, 500, 600, nil)
 	a.activePane.Set(paneChat)
 	a.openThread(rid, msgs[5].EventID)
@@ -42,6 +43,7 @@ func TestThreadComposerEscapeClosesThreadPage(t *testing.T) {
 }
 
 func TestComposerStickerTabRendersPacks(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!stickers:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -86,6 +88,7 @@ func TestComposerStickerTabRendersPacks(t *testing.T) {
 }
 
 func TestComposerStickerSendScrollsToBottom(t *testing.T) {
+	t.Parallel()
 	a, app, _, rid, _ := newJumpBackTestApp(t, 80, 900, 600, nil)
 	a.stickerPacksFn = func(id.RoomID) []state.CustomEmojiPack {
 		return []state.CustomEmojiPack{{
@@ -121,6 +124,7 @@ func TestComposerStickerSendScrollsToBottom(t *testing.T) {
 }
 
 func TestStickerTimelineRightClickPackActions(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!stickermenu:example.org")
 	packRoom := id.RoomID("!packroom:example.org")
@@ -185,6 +189,7 @@ func TestStickerTimelineRightClickPackActions(t *testing.T) {
 }
 
 func TestPinnedMessageBarCycleAndHide(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!pins:example.org")
 	st := state.NewStore()
@@ -276,6 +281,7 @@ func TestPinnedMessageBarCycleAndHide(t *testing.T) {
 }
 
 func TestPinFromContextMenuClearsUpdatingOpAfterMenuCloses(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!pin-op:example.org")
 	evtID := id.EventID("$sent1")
@@ -343,6 +349,7 @@ func TestPinFromContextMenuClearsUpdatingOpAfterMenuCloses(t *testing.T) {
 }
 
 func TestInlineStatusMessageRendersPillsAndWraps(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!status-ui:example.org")
 	now := time.Now()
 	st := state.NewStore()
@@ -421,6 +428,7 @@ func TestInlineStatusMessageRendersPillsAndWraps(t *testing.T) {
 }
 
 func TestStatusPillContextMenuTextStartAligned(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!status-menu-align:example.org")
 	now := time.Now()
 	st := state.NewStore()
@@ -466,6 +474,7 @@ func TestStatusPillContextMenuTextStartAligned(t *testing.T) {
 }
 
 func TestStatusGroupCollapsesMoreThanThreeAndToggles(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!status-group:example.org")
 	now := messageTestTime
 	st := state.NewStore()
@@ -520,6 +529,7 @@ func TestStatusGroupCollapsesMoreThanThreeAndToggles(t *testing.T) {
 }
 
 func TestStickerPickerVirtualizesLargePacks(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!stickers:example.org")
 	emojis := make([]state.CustomEmoji, 2000)
 	for i := range emojis {
@@ -564,6 +574,7 @@ func TestStickerPickerVirtualizesLargePacks(t *testing.T) {
 }
 
 func TestStickerPickerScrollRecyclingShowsCorrectPacks(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!stickers-recycle:example.org")
 	makePack := func(name, sk string, count int) state.CustomEmojiPack {
 		items := make([]state.CustomEmoji, count)
@@ -626,6 +637,7 @@ func TestStickerPickerScrollRecyclingShowsCorrectPacks(t *testing.T) {
 }
 
 func TestRoomDetailsMembersRowShowsAvatarStackAndOpensMembers(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!members-row:example.org")
 	members := make([]state.Member, 15)
 	for i := range members {
@@ -676,6 +688,7 @@ func TestRoomDetailsMembersRowShowsAvatarStackAndOpensMembers(t *testing.T) {
 }
 
 func TestUpArrowEditsLastOwnMessage(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!uparrow:example.org")
 	st := state.NewStore()
@@ -744,6 +757,7 @@ func TestUpArrowEditsLastOwnMessage(t *testing.T) {
 }
 
 func TestUpArrowEditsLastOwnMediaCaption(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!upcaption:example.org")
 	st := state.NewStore()
@@ -790,6 +804,7 @@ func TestUpArrowEditsLastOwnMediaCaption(t *testing.T) {
 }
 
 func TestPickerPackTabsRecentCapsAndFilter(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!picker-tabs:example.org")
 	makePack := func(name, sk string, count int) state.CustomEmojiPack {
 		items := make([]state.CustomEmoji, count)
@@ -960,6 +975,7 @@ func TestPickerPackTabsRecentCapsAndFilter(t *testing.T) {
 }
 
 func TestReplyFocusesComposerInput(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 8, 22, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!reply-focus:example.org")
 	st := state.NewStore()
@@ -993,6 +1009,7 @@ func TestReplyFocusesComposerInput(t *testing.T) {
 }
 
 func TestPageKeysScrollTimeline(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!page:example.org")
 	st := state.NewStore()
@@ -1067,6 +1084,7 @@ func TestPageKeysScrollTimeline(t *testing.T) {
 }
 
 func TestFocusedTimelinePillFooterAndReadIsolation(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!focused:example.org")
 	base := time.Now().Add(-2 * time.Hour)
 	st := state.NewStore()
@@ -1159,6 +1177,7 @@ func TestFocusedTimelinePillFooterAndReadIsolation(t *testing.T) {
 }
 
 func TestFocusedTimelineSeamlessReturnToLivePreservesUnread(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!seamless:example.org")
 	base := time.Now().Add(-time.Hour)
 	st := state.NewStore()
@@ -1226,6 +1245,7 @@ func TestFocusedTimelineSeamlessReturnToLivePreservesUnread(t *testing.T) {
 	})
 }
 func TestVideoMessageOpensInMediaViewer(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!test:example.org")
 	img := &state.Message{EventID: "$1", RoomID: rid, MsgType: "m.image", MediaMXC: "mxc://ex/1", Body: "first.png", SenderName: "Alice"}
@@ -1269,6 +1289,7 @@ func TestVideoMessageOpensInMediaViewer(t *testing.T) {
 
 // Switching between equal drafts reports no new editor layout to wait for.
 func TestComposerAnimatesFirstEditAfterEmptyDraftSwitch(t *testing.T) {
+	t.Parallel()
 	other := id.RoomID("!composer-motion-2:example.org")
 	a, app, _ := newComposerMotionTestApp(t, core.Environment{Locale: "en-US"}, other)
 	a.selectRoom(other)
@@ -1284,6 +1305,7 @@ func TestComposerAnimatesFirstEditAfterEmptyDraftSwitch(t *testing.T) {
 }
 
 func TestFormatVideoDuration(t *testing.T) {
+	t.Parallel()
 	for d, want := range map[time.Duration]string{
 		0:                                    "0:00",
 		9*time.Second + 400*time.Millisecond: "0:09",
@@ -1353,6 +1375,7 @@ func (s *sendKeySpy) assertNone(t *testing.T, app *nsgotest.App) {
 }
 
 func TestComposerSendKeySetting(t *testing.T) {
+	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		rid := id.RoomID("!sendkey:example.org")
 		st := state.NewStore()

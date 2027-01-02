@@ -49,6 +49,7 @@ func checkMediaToolbar(t *testing.T, app *nsgotest.App, env core.Environment, ba
 }
 
 func TestVideoHUDMaterial(t *testing.T) {
+	t.Parallel()
 	path := writeTestWebM(t, false)
 	for _, os := range []core.OS{core.OSMacOS, core.OSIOS} {
 		t.Run(string(os), func(t *testing.T) {

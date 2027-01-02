@@ -31,6 +31,7 @@ func notificationTextMessages(sender, body string) []matrix.NotificationMessage 
 }
 
 func TestNotificationForRemovedAccountIsDropped(t *testing.T) {
+	t.Parallel()
 	a, _, _, _, app := newMultiAccountTestApp(t)
 	a.OnAccountNotification(matrix.Notification{
 		AccountID: "removed", RoomID: "!private:example.org", Messages: notificationTextMessages("Bob", "private"),
@@ -42,6 +43,7 @@ func TestNotificationForRemovedAccountIsDropped(t *testing.T) {
 }
 
 func TestNotificationShowsSenderAvatarAndPicture(t *testing.T) {
+	t.Parallel()
 	cached := id.ContentURIString("mxc://example.org/saki")
 	photo := media.Ref{MXC: "mxc://example.org/cat", Use: media.Inline, Size: media.InlineImageMaxEdge}
 	a, _, app := newInviteTestApp(t, 900, 600, nil)
@@ -108,6 +110,7 @@ func TestNotificationShowsSenderAvatarAndPicture(t *testing.T) {
 }
 
 func TestRoomOfNotification(t *testing.T) {
+	t.Parallel()
 	if rid, root, ok := roomOfNotification(roomNotificationID("!a:example.org")); !ok || rid != "!a:example.org" || root != "" {
 		t.Fatalf("roomOfNotification = %q, %q, %v", rid, root, ok)
 	}
@@ -122,6 +125,7 @@ func TestRoomOfNotification(t *testing.T) {
 }
 
 func TestNotificationPrefsMirrorExternalStoreUpdates(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(800, 600))
@@ -137,6 +141,7 @@ func TestNotificationPrefsMirrorExternalStoreUpdates(t *testing.T) {
 }
 
 func TestNotificationsSettingsSurviveSync(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
 		s.Account.LoggedIn = true
@@ -178,6 +183,7 @@ func TestNotificationsSettingsSurviveSync(t *testing.T) {
 }
 
 func TestNotificationConversation(t *testing.T) {
+	t.Parallel()
 	msgs := locales.In("en")
 	n := matrix.Notification{AccountID: "alice", AccountDisplayName: "Alice", RoomName: "Band", RoomAvatarMXC: "mxc://example.org/band",
 		Messages: []matrix.NotificationMessage{
@@ -212,6 +218,7 @@ func TestNotificationConversation(t *testing.T) {
 }
 
 func TestNotificationChannel(t *testing.T) {
+	t.Parallel()
 	en := locales.In("en")
 	zh := locales.In("zh-Hans")
 	dm := matrix.Notification{IsDM: true, Messages: notificationTextMessages("Bob", "hi")}
@@ -263,6 +270,7 @@ func TestNotificationChannel(t *testing.T) {
 }
 
 func TestNotificationText(t *testing.T) {
+	t.Parallel()
 	group := matrix.Notification{RoomID: "!g:example.org", RoomName: "Band", Messages: notificationTextMessages("Saki", "hello")}
 	dm := matrix.Notification{RoomID: "!d:example.org", RoomName: "Tomori", IsDM: true, Messages: notificationTextMessages("", "hi")}
 	groupInvite := matrix.Notification{RoomID: "!ig:example.org", RoomName: "Book Club", IsInvite: true, Sender: "Alice"}
@@ -344,6 +352,7 @@ func TestNotificationText(t *testing.T) {
 }
 
 func TestInviteSystemNotifications(t *testing.T) {
+	t.Parallel()
 	now := time.Now()
 	const (
 		joinedRoom = id.RoomID("!joined:example.org")
@@ -475,6 +484,7 @@ func TestInviteSystemNotifications(t *testing.T) {
 }
 
 func TestRoomDetailsNotifyTogglesUpdateImmediately(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!room:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -577,6 +587,7 @@ func TestRoomDetailsNotifyTogglesUpdateImmediately(t *testing.T) {
 }
 
 func TestMentionedRoomBadgeShowsAtIcon(t *testing.T) {
+	t.Parallel()
 	now := time.Now()
 	a, st, app := newInviteTestApp(t, 1100, 700, func(s *state.Store) {
 		s.Rooms["!joined:example.org"] = &state.Room{
@@ -609,6 +620,7 @@ func TestMentionedRoomBadgeShowsAtIcon(t *testing.T) {
 }
 
 func TestUnreadBadgeFollowsPushRuleCounts(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!room:example.org")
 	tests := []struct {
 		name     string

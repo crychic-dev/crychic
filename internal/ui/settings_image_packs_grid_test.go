@@ -14,6 +14,7 @@ import (
 )
 
 func TestImagePackGridResize(t *testing.T) {
+	t.Parallel()
 	app := newUnmountedTestApp()
 	items := make([]state.CustomEmoji, 13)
 	for index := range items {
@@ -50,6 +51,7 @@ func TestImagePackGridResize(t *testing.T) {
 }
 
 func TestImagePackGridActionsAfterResize(t *testing.T) {
+	t.Parallel()
 	app := newUnmountedTestApp()
 	items := []state.CustomEmoji{
 		{Shortcode: "dog", URL: "mxc://example.org/dog"},

@@ -45,6 +45,7 @@ func requireLoginAfterTurningEncryptionOff(t *testing.T, a *App, mgr *matrix.Acc
 }
 
 func TestLoginAfterLastLogoutWithoutSecureStorage(t *testing.T) {
+	t.Parallel()
 	a, mgr, _, _, app := newMultiAccountTestAppWith(t, nil)
 	if err := mgr.EnablePassphrase(t.Context(), "pass"); err != nil {
 		t.Fatal(err)
@@ -89,11 +90,13 @@ func newBlockedLoginTestApp(t *testing.T) (*App, *matrix.AccountManager, *nsgote
 }
 
 func TestStartupLoginWithoutSecureStorage(t *testing.T) {
+	t.Parallel()
 	a, mgr, app := newBlockedLoginTestApp(t)
 	requireLoginAfterTurningEncryptionOff(t, a, mgr, app)
 }
 
 func TestLoginRetryKeepsEncryption(t *testing.T) {
+	t.Parallel()
 	a, mgr, app := newBlockedLoginTestApp(t)
 	stale := fmt.Errorf("before the retry: %w", custody.ErrDatabaseEncryptionUnavailable)
 	a.SetLoginSessionError(stale)
@@ -107,6 +110,7 @@ func TestLoginRetryKeepsEncryption(t *testing.T) {
 }
 
 func TestLoginUnavailableForOtherReasonKeepsEncryption(t *testing.T) {
+	t.Parallel()
 	a, _, _, _, app := newMultiAccountTestApp(t)
 	a.addingAccount.Set(true)
 	a.SetLoginSessionError(errors.New("disk is full"))

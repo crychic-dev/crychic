@@ -14,6 +14,7 @@ import (
 )
 
 func TestComposerOwnershipHandoffSend(t *testing.T) {
+	t.Parallel()
 	a, app, _, room, msgs := newPaneApp(t)
 	b := mountSibling(t, a, app, nil, room)
 	rec := &composerRecorder{calls: make(chan composerSendCall, 4)}
@@ -38,6 +39,7 @@ func TestComposerOwnershipHandoffSend(t *testing.T) {
 }
 
 func TestComposerOwnershipIdleSibling(t *testing.T) {
+	t.Parallel()
 	a, app, _, room, _ := newPaneApp(t)
 	b := mountSibling(t, a, app, nil, room)
 	a.composer.setText("one")
@@ -55,6 +57,7 @@ func TestComposerOwnershipIdleSibling(t *testing.T) {
 }
 
 func TestComposerOwnershipDeferred(t *testing.T) {
+	t.Parallel()
 	a, app, _, room, _ := newPaneApp(t)
 	b := mountSibling(t, a, app, nil, room)
 	for _, kind := range []string{"composition", "voice", "submission"} {
@@ -97,6 +100,7 @@ func TestComposerOwnershipDeferred(t *testing.T) {
 }
 
 func TestComposerOwnershipDetachedDraft(t *testing.T) {
+	t.Parallel()
 	a, app, _, room, _ := newPaneApp(t)
 	b := mountSibling(t, a, app, nil, room)
 	b.composer.setText("scheduled")
@@ -119,6 +123,7 @@ func TestComposerOwnershipDetachedDraft(t *testing.T) {
 }
 
 func TestComposerOwnershipCloseWithPendingSend(t *testing.T) {
+	t.Parallel()
 	a, app, _, room, msgs := newPaneApp(t)
 	b := mountSibling(t, a, app, nil, room)
 	root := msgs[0].EventID

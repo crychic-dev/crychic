@@ -14,6 +14,7 @@ import (
 )
 
 func TestProfileBannerUsesMountScope(t *testing.T) {
+	t.Parallel()
 	a := newUnmountedTestApp()
 	banner := a.profileBannerImage(nil, nil, "alice", false)
 	var used bool

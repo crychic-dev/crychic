@@ -18,6 +18,7 @@ import (
 )
 
 func TestPrivacySettingsBlockInvitesToggleAndSync(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
 		s.Account = state.AccountState{
@@ -118,6 +119,7 @@ func TestPrivacySettingsBlockInvitesToggleAndSync(t *testing.T) {
 }
 
 func TestLinkPreviewSettingsFollowServerAndMasterSwitch(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
 		s.Account = state.AccountState{Initialized: true, LoggedIn: true, Verified: true, UserID: "@me:example.org", SyncStatus: "ok"}
@@ -163,6 +165,7 @@ func TestLinkPreviewSettingsFollowServerAndMasterSwitch(t *testing.T) {
 }
 
 func TestDirectCallPrivacySettings(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
 		s.Account = state.AccountState{Initialized: true, LoggedIn: true, Verified: true, UserID: "@me:example.org", SyncStatus: "ok"}
@@ -219,6 +222,7 @@ func TestDirectCallPrivacySettings(t *testing.T) {
 }
 
 func TestPrivacySecurityGroupOrder(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 1200))
 	a.openSettingsTab("privacy")

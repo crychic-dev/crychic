@@ -17,6 +17,7 @@ import (
 )
 
 func TestRoomDetailsListsServersAndState(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!room:example.org")
 	a, app := newServerSettingsTestApp(t, func(_ context.Context, serverName string) (matrix.ServerInfo, error) {
 		return matrix.ServerInfo{ServerName: serverName, Remote: serverName != ""}, nil
@@ -119,6 +120,7 @@ func TestRoomDetailsListsServersAndState(t *testing.T) {
 }
 
 func TestRoomDetailsListsStickyEvents(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!room:example.org")
 	now := time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC)
 	a, app := newServerSettingsTestApp(t, func(_ context.Context, serverName string) (matrix.ServerInfo, error) {
@@ -162,6 +164,7 @@ func TestRoomDetailsListsStickyEvents(t *testing.T) {
 }
 
 func TestStickyMinutesLeft(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC)
 	for left, want := range map[time.Duration]int{
 		time.Second:                  1,

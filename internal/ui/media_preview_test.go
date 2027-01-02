@@ -80,6 +80,7 @@ func (f *fakeMediaPreview) SetRoomMediaPreviews(_ context.Context, roomID id.Roo
 }
 
 func TestHiddenImageRevealsInPlaceWithoutLayoutShift(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!test:example.org")
 	img := &state.Message{EventID: "$img", RoomID: rid, Sender: "@bob:example.org", SenderName: "Bob", MsgType: "m.image", MediaMXC: "mxc://ex/1", MediaWidth: 800, MediaHeight: 600, Body: "photo.png"}
@@ -125,6 +126,7 @@ func TestHiddenImageRevealsInPlaceWithoutLayoutShift(t *testing.T) {
 }
 
 func TestHiddenInlineImagesRevealWithTheirMessage(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	rid := id.RoomID("!test:example.org")
 	msg := &state.Message{EventID: "$emote", RoomID: rid, Sender: "@bob:example.org", SenderName: "Bob", MsgType: "m.text", Body: ":cat: hi",
@@ -154,6 +156,7 @@ func TestHiddenInlineImagesRevealWithTheirMessage(t *testing.T) {
 }
 
 func TestPrivacyMediaPreviewControls(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
 		s.Account = state.AccountState{Initialized: true, LoggedIn: true, Verified: true, UserID: "@alice:example.org", SyncStatus: "ok"}
@@ -191,6 +194,7 @@ func TestPrivacyMediaPreviewControls(t *testing.T) {
 }
 
 func TestInviteAvatarHiddenByPolicy(t *testing.T) {
+	t.Parallel()
 	a, _, _ := newInviteTestApp(t, 1000, 700, nil)
 	fake := &fakeMediaPreview{inviteAvatars: true}
 	a.mediaPreviewHook = fake

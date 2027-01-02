@@ -25,6 +25,7 @@ import (
 )
 
 func TestClickingSameRoomTwiceKeepsChatVisible(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!same:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -57,6 +58,7 @@ func TestClickingSameRoomTwiceKeepsChatVisible(t *testing.T) {
 }
 
 func TestLoadMoreAtTopWhenWindowIsEmpty(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!emptyload:example.org")
 	v := newChatView(nil)
 	var loads []id.RoomID
@@ -79,6 +81,7 @@ func TestLoadMoreAtTopWhenWindowIsEmpty(t *testing.T) {
 }
 
 func TestChatPageFailureCooldown(t *testing.T) {
+	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		for _, delay := range []time.Duration{0, 250 * time.Millisecond, 2 * time.Second} {
 			start := time.Now()
@@ -100,6 +103,7 @@ func TestChatPageFailureCooldown(t *testing.T) {
 }
 
 func TestStickyAvatarSkipsStatusRows(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 8, 11, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!stickystatus:example.org")
 	alice, bob := id.UserID("@alice:example.org"), id.UserID("@bob:example.org")
@@ -119,6 +123,7 @@ func TestStickyAvatarSkipsStatusRows(t *testing.T) {
 }
 
 func TestStickyAvatarFollowsGroupThenLeavesWithIt(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!sticky:example.org")
 	const groupLen = 30
@@ -201,6 +206,7 @@ func TestStickyAvatarFollowsGroupThenLeavesWithIt(t *testing.T) {
 // avatar still sits beside its group's sender name, and the list still places
 // rows where they are laid out.
 func TestTimelineStaysAlignedWhenMembersPaneNarrowsIt(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 8, 21, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!stickynarrow:example.org")
 	st := state.NewStore()
@@ -255,6 +261,7 @@ func TestTimelineStaysAlignedWhenMembersPaneNarrowsIt(t *testing.T) {
 }
 
 func TestCompactMessageRenderingAndNoInlineActionButtons(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!compactui:example.org")
 	st := state.NewStore()
@@ -319,6 +326,7 @@ func TestCompactMessageRenderingAndNoInlineActionButtons(t *testing.T) {
 }
 
 func TestCompactMessageHoverTimestamp(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	t1 := t0.Add(80 * time.Second)
 	rid := id.RoomID("!compacthover:example.org")
@@ -388,6 +396,7 @@ func TestCompactMessageHoverTimestamp(t *testing.T) {
 }
 
 func TestFormattedMessageAndPlainLinksRender(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!markdown:example.org")
 	st := state.NewStore()
@@ -520,6 +529,7 @@ const (
 )
 
 func TestDetailsAboutRendersMarkdownAndLinks(t *testing.T) {
+	t.Parallel()
 	const longURL = "https://github.com/NixOS/.github/blob/master/CODE_OF_CONDUCT.md"
 	for _, isSpace := range []bool{false, true} {
 		name := "room"
@@ -587,6 +597,7 @@ func TestDetailsAboutRendersMarkdownAndLinks(t *testing.T) {
 }
 
 func TestLongSenderNameEllipsizesWithoutPushingTimestamp(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!longname:example.org")
 	longName := "A Very Long Matrix Display Name That Should Truncate Cleanly With Ellipsis Instead Of Pushing Timestamp Off Screen 1234567890"
@@ -628,6 +639,7 @@ func TestLongSenderNameEllipsizesWithoutPushingTimestamp(t *testing.T) {
 }
 
 func TestCustomMXCReactionPillDoesNotRenderRawURI(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!customreact:example.org")
 	mxc := "mxc://mozilla.org/ea2a87a56756fd6f056f99552be8c2b8ada8ac771990715536090071040"
@@ -671,6 +683,7 @@ func TestCustomMXCReactionPillDoesNotRenderRawURI(t *testing.T) {
 }
 
 func TestReactionPillsUniformHeightAndBoundedWidth(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!reactbounds:example.org")
 	mxc := "mxc://mozilla.org/ea2a87a56756fd6f056f99552be8c2b8ada8ac771990715536090071040"
@@ -760,6 +773,7 @@ func TestReactionPillsUniformHeightAndBoundedWidth(t *testing.T) {
 }
 
 func TestGoToBottomPillTransitionsToNewMessages(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!gotobottom:example.org")
 	st := state.NewStore()
@@ -836,6 +850,7 @@ func TestGoToBottomPillTransitionsToNewMessages(t *testing.T) {
 }
 
 func TestComposerHeightQuantizesSingleLineAndMultiline(t *testing.T) {
+	t.Parallel()
 	// Any single-line font metric (Latin ~19-20pt, CJK/Japanese/emoji ~22-28pt)
 	// must stay locked at composerMinH (32pt) with zero jitter.
 	for _, h := range []core.Points{0, 18, 20, 22, 24, 26, 28} {
@@ -859,6 +874,7 @@ func TestComposerHeightQuantizesSingleLineAndMultiline(t *testing.T) {
 }
 
 func TestMobilePlatformsDisableScrollbars(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name     string
 		os       core.OS

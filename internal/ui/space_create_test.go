@@ -17,6 +17,7 @@ import (
 )
 
 func TestCreateSpaceFromRail(t *testing.T) {
+	t.Parallel()
 	for _, width := range []int{390, 1100} {
 		t.Run(map[int]string{390: "compact", 1100: "desktop"}[width], func(t *testing.T) {
 			app, store, driver := newInviteTestApp(t, width, 740, func(store *state.Store) {
@@ -116,6 +117,7 @@ func syncCreatedChild(app *App, store *state.Store, child *state.Room) {
 }
 
 func TestCreateRoomInSpace(t *testing.T) {
+	t.Parallel()
 	app, store, driver := newSpaceCreateTestApp(t, true)
 	requests := make(chan mxmodel.CreateRoomOptions, 1)
 	app.createRoomHook = func(_ context.Context, options mxmodel.CreateRoomOptions) (id.RoomID, error) {
@@ -147,6 +149,7 @@ func TestCreateRoomInSpace(t *testing.T) {
 }
 
 func TestCreateSubspace(t *testing.T) {
+	t.Parallel()
 	app, store, driver := newSpaceCreateTestApp(t, true)
 	requests := make(chan mxmodel.CreateRoomOptions, 1)
 	app.createRoomHook = func(_ context.Context, options mxmodel.CreateRoomOptions) (id.RoomID, error) {
@@ -174,6 +177,7 @@ func TestCreateSubspace(t *testing.T) {
 }
 
 func TestCreateRoomNotAddedToSpace(t *testing.T) {
+	t.Parallel()
 	app, store, driver := newSpaceCreateTestApp(t, true)
 	app.createRoomHook = func(context.Context, mxmodel.CreateRoomOptions) (id.RoomID, error) {
 		return testRoomID, errors.Join(mxmodel.ErrAddToSpaceFailed, errors.New("refused"))
@@ -201,6 +205,7 @@ func TestCreateRoomNotAddedToSpace(t *testing.T) {
 }
 
 func TestCreateRoomInSpaceWithoutPermission(t *testing.T) {
+	t.Parallel()
 	app, _, driver := newSpaceCreateTestApp(t, false)
 	if len(driver.Query("id:sidebar-add")) != 0 {
 		t.Fatal("space menu shown without permission")

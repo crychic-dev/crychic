@@ -141,6 +141,7 @@ func TestComposerButtonFrames(t *testing.T) {
 }
 
 func TestComposerTouchStackKeepsSelection(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US"}
 	a, app := newEmojiPanelTestApp(t, env, 320, 720)
 	a.setChatTextScale(150)

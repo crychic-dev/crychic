@@ -12,6 +12,7 @@ import (
 )
 
 func TestHorizontalSwipeBidirectional(t *testing.T) {
+	t.Parallel()
 	var leftCommits, rightCommits, begins int
 	var swipe *horizontalSwipe
 

@@ -19,6 +19,7 @@ import (
 )
 
 func TestEmoteDocumentPrefixesSenderPill(t *testing.T) {
+	t.Parallel()
 	m := &state.Message{
 		Sender:     "@alice:example.org",
 		SenderName: "Alice",
@@ -60,6 +61,7 @@ func TestEmoteDocumentPrefixesSenderPill(t *testing.T) {
 }
 
 func TestNoticeFontStyle(t *testing.T) {
+	t.Parallel()
 	if got := noticeFontStyle(&state.Message{MsgType: string(event.MsgNotice)}); got != core.FontStyleItalic {
 		t.Fatalf("m.notice style = %v, want italic", got)
 	}
@@ -69,6 +71,7 @@ func TestNoticeFontStyle(t *testing.T) {
 }
 
 func TestEmoteRowsStartTheirOwnGroup(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 9, 10, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!emote:example.org")
 	alice := id.UserID("@alice:example.org")

@@ -186,6 +186,7 @@ func TestCallScope(t *testing.T) {
 }
 
 func TestFormatCallDuration(t *testing.T) {
+	t.Parallel()
 	for d, want := range map[time.Duration]string{-time.Second: "0:00", 5 * time.Second: "0:05", 75 * time.Second: "1:15", time.Hour + 2*time.Second: "1:00:02"} {
 		if got := formatCallDuration(d); got != want {
 			t.Errorf("%v: %s", d, got)
@@ -238,6 +239,7 @@ func TestHeaderCallButtonTogglesStageAndBanner(t *testing.T) {
 }
 
 func TestHeaderCallButtonHiddenWithoutServerSupport(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!call:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -285,6 +287,7 @@ func TestHeaderCallButtonHiddenWithoutServerSupport(t *testing.T) {
 }
 
 func TestCompactCallHidesDuplicateRoomBannerAndBar(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!call:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -384,6 +387,7 @@ func TestCallDevicesMenuListsCameras(t *testing.T) {
 }
 
 func TestConnectingCallTileFollowsAccountProfile(t *testing.T) {
+	t.Parallel()
 	const roomID = id.RoomID("!call:example.org")
 	a := newUnmountedTestApp()
 	a.store = state.NewStore()
@@ -687,6 +691,7 @@ func TestScreenAudioStatusAndFailureToast(t *testing.T) {
 }
 
 func TestActiveCallEqualAndVideoStreams(t *testing.T) {
+	t.Parallel()
 	base := state.ActiveCall{
 		RoomID:       "!call:example.org",
 		Phase:        state.CallConnected,
@@ -808,6 +813,7 @@ func TestSwitchCallDoesNotFollowAccountChange(t *testing.T) {
 }
 
 func TestComputeCallGridBounds(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		count       int
 		w, h        core.Points
@@ -894,6 +900,7 @@ func TestDirectCallNoticesAndFailures(t *testing.T) {
 }
 
 func TestCallClockRunsWhileSpeakersChange(t *testing.T) {
+	t.Parallel()
 	a, app := startFeedbackApp(t)
 	speak := func(member string) {
 		app.Post(func() {

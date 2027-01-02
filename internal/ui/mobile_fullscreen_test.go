@@ -41,6 +41,7 @@ func newMobileFullScreenTestApp(t *testing.T, env core.Environment, width, heigh
 }
 
 func TestMobileFullScreenDialogLayout(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name     string
 		env      core.Environment
@@ -137,6 +138,7 @@ func TestMobileFullScreenDialogLayout(t *testing.T) {
 }
 
 func TestMobileFullScreenDialogRespectsSafeAreaKeyboardAndRotation(t *testing.T) {
+	t.Parallel()
 	for _, os := range []core.OS{core.OSIOS, core.OSAndroid} {
 		t.Run(string(os), func(t *testing.T) {
 			env := core.Environment{
@@ -197,6 +199,7 @@ func TestMobileFullScreenDialogRespectsSafeAreaKeyboardAndRotation(t *testing.T)
 }
 
 func TestMobileFullScreenFirstBatchDialogs(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!lobby:example.org")
 	cases := []struct {
 		name string
@@ -277,6 +280,7 @@ func TestMobileFullScreenFirstBatchDialogs(t *testing.T) {
 }
 
 func TestMobileFullScreenBackDismissesKeyboardThenSubpageThenCloses(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!lobby:example.org")
 	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US"}
 	a, app := newMobileFullScreenTestApp(t, env, 390, 844, func(s *state.Store) {
@@ -320,6 +324,7 @@ func TestMobileFullScreenBackDismissesKeyboardThenSubpageThenCloses(t *testing.T
 }
 
 func TestMobileFullScreenIsOptInPerDialog(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{OS: core.OSIOS, Idiom: core.IdiomPhone, Locale: "en-US"}
 	a, app := newMobileFullScreenTestApp(t, env, 390, 844, nil)
 	a.openLogoutDialog()
@@ -331,6 +336,7 @@ func TestMobileFullScreenIsOptInPerDialog(t *testing.T) {
 }
 
 func TestMobileSearchHasBackOnLeftAndSearchOnRight(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!lobby:example.org")
 	env := core.Environment{OS: core.OSLinux, Idiom: core.IdiomDesktop, Locale: "en-US"}
 	a, app := newMobileFullScreenTestApp(t, env, 390, 844, func(s *state.Store) {
@@ -372,6 +378,7 @@ func TestMobileSearchHasBackOnLeftAndSearchOnRight(t *testing.T) {
 }
 
 func TestMobileDialogCloseAnimationSlidesRight(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
 		s.Account.LoggedIn = true
@@ -400,6 +407,7 @@ func TestMobileDialogCloseAnimationSlidesRight(t *testing.T) {
 }
 
 func TestBackButtonPositionsAlignedAcrossViews(t *testing.T) {
+	t.Parallel()
 	const (
 		rid   = id.RoomID("!lobby:example.org")
 		invID = id.RoomID("!invite:example.org")
@@ -470,6 +478,7 @@ func TestBackButtonPositionsAlignedAcrossViews(t *testing.T) {
 }
 
 func TestSecondarySettingsAndAddAccountAnimate(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
 		s.Account.LoggedIn = true
@@ -531,6 +540,7 @@ func TestSecondarySettingsAndAddAccountAnimate(t *testing.T) {
 
 // The scrim fades out with the page so the room list never sits dimmed after the page has gone.
 func TestMobileFullScreenScrimFadesWithThePage(t *testing.T) {
+	t.Parallel()
 	a, app := newMobileFullScreenTestApp(t, mobileTestEnv(), 390, 844, nil)
 	a.openSettings()
 	settleMobileFullScreenDialog(t, app)

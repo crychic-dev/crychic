@@ -67,6 +67,7 @@ func waitingForBrowser(app *nsgotest.App) bool {
 }
 
 func TestIOSSignInSession(t *testing.T) {
+	t.Parallel()
 	a, app, got := newIOSSignInApp(t, func(s nsgotest.AuthSession) (string, error) {
 		return s.Redirect + "?code=abc", nil
 	})
@@ -83,6 +84,7 @@ func TestIOSSignInSession(t *testing.T) {
 }
 
 func TestIOSSignInSessionClosedByUser(t *testing.T) {
+	t.Parallel()
 	a, app, _ := newIOSSignInApp(t, func(nsgotest.AuthSession) (string, error) {
 		return "", core.AuthCancelled
 	})
@@ -98,6 +100,7 @@ func TestIOSSignInSessionClosedByUser(t *testing.T) {
 }
 
 func TestIOSSignInSessionClosesWithItsView(t *testing.T) {
+	t.Parallel()
 	_, app, _ := newIOSSignInApp(t, nil)
 	if !waitingForBrowser(app) {
 		t.Fatal("the button does not show that the session is open")

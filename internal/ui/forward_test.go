@@ -20,6 +20,7 @@ import (
 )
 
 func TestForwardsAreNotEditable(t *testing.T) {
+	t.Parallel()
 	self := id.UserID("@me:x.org")
 	m := &state.Message{EventID: "$m", Sender: self, MsgType: string(event.MsgText), Body: "hi"}
 	if !messageEditableBy(m, self) {
@@ -32,6 +33,7 @@ func TestForwardsAreNotEditable(t *testing.T) {
 }
 
 func TestForwardedEmoteActor(t *testing.T) {
+	t.Parallel()
 	en := locales.In("en")
 	m := &state.Message{RoomID: "!here:x.org", Sender: "@bob:x.org", SenderName: "Bob", MsgType: string(event.MsgEmote), Body: "waves"}
 	if got := messageEmoteActor(en, m); got != (emoteActor{UserID: "@bob:x.org", Name: "Bob"}) {
@@ -70,6 +72,7 @@ func TestForwardedEmoteActor(t *testing.T) {
 }
 
 func TestForwardedEmoteKeepsHeader(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 9, 10, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!emote:x.org")
 	bob := id.UserID("@bob:x.org")
@@ -88,6 +91,7 @@ func TestForwardedEmoteKeepsHeader(t *testing.T) {
 }
 
 func TestMessageSnapshotsCompareForward(t *testing.T) {
+	t.Parallel()
 	a := &state.Message{EventID: "$a", Forward: &state.Forward{Sender: "@alice:x.org"}}
 	b := &state.Message{EventID: "$a", Forward: &state.Forward{Sender: "@alice:x.org", SenderName: "Alice"}}
 	if messageSnapshotsEqual(a, b) {
@@ -100,6 +104,7 @@ func TestMessageSnapshotsCompareForward(t *testing.T) {
 }
 
 func TestTimelineShowsForwardAttribution(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	a, app := newUserPillTimelineApp(t,
 		&state.Message{
@@ -134,6 +139,7 @@ func TestTimelineShowsForwardAttribution(t *testing.T) {
 }
 
 func TestTimelineSameRoomForwardHidesRoomPill(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	_, app := newUserPillTimelineApp(t,
 		&state.Message{
@@ -182,6 +188,7 @@ func TestTimelineSameRoomForwardHidesRoomPill(t *testing.T) {
 }
 
 func TestTimelineDMForwardOmitsSourceRoom(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	a, app := newUserPillTimelineApp(t)
 	dm := id.RoomID("!dm:example.org")
@@ -207,6 +214,7 @@ func TestTimelineDMForwardOmitsSourceRoom(t *testing.T) {
 }
 
 func TestForwardJumpUnjoinedPrivateStaysAndShowsToast(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	a, app := newUserPillTimelineApp(t)
 	curRoom := id.RoomID("!pills:example.org")
@@ -238,6 +246,7 @@ func TestForwardJumpUnjoinedPrivateStaysAndShowsToast(t *testing.T) {
 }
 
 func TestForwardJumpUnjoinedWorldReadableOpensPreviewAtEvent(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	a, app := newUserPillTimelineApp(t)
 	curRoom := id.RoomID("!pills:example.org")

@@ -32,6 +32,7 @@ func newSettingsNavTestState(t *testing.T, tab string) (*settingsState, *nsgotes
 }
 
 func TestSettingsNavPushAndPop(t *testing.T) {
+	t.Parallel()
 	s, app := newSettingsNavTestState(t, "about")
 	s.pushSubpage("licenses")
 	s.pushSubpage("licenses")
@@ -57,6 +58,7 @@ func TestSettingsNavPushAndPop(t *testing.T) {
 }
 
 func TestSettingsNavClearAndSwitchSections(t *testing.T) {
+	t.Parallel()
 	s, app := newSettingsNavTestState(t, "privacy")
 	checkRoot := func(section string) {
 		t.Helper()
@@ -95,6 +97,7 @@ func TestSettingsNavClearAndSwitchSections(t *testing.T) {
 }
 
 func TestSettingsNavReselectAndChangeTab(t *testing.T) {
+	t.Parallel()
 	s, app := newSettingsNavTestState(t, "storage")
 	s.pushSubpage("storage-chats")
 	if !s.showStorageChats() {
@@ -118,6 +121,7 @@ func TestSettingsNavReselectAndChangeTab(t *testing.T) {
 }
 
 func TestSettingsNavNarrowAfterDefaultGeneralPush(t *testing.T) {
+	t.Parallel()
 	a, app := newSettingsSearchTestApp(t)
 	a.openSettings()
 	app.Settle()
@@ -138,6 +142,7 @@ func TestSettingsNavNarrowAfterDefaultGeneralPush(t *testing.T) {
 }
 
 func TestSettingsNavPackPreviewRetainsScroll(t *testing.T) {
+	t.Parallel()
 	var s *settingsState
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		a := &App{modalState: newModalState(cx)}
@@ -165,6 +170,7 @@ func TestSettingsNavPackPreviewRetainsScroll(t *testing.T) {
 }
 
 func TestSettingsNavNativeHeader(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{OS: core.OSIOS, Idiom: core.IdiomPhone, Locale: "en-US", HeaderHeight: 44, SafeArea: core.Edges{Top: 47, Bottom: 34}}
 	a, app := newMobileFullScreenTestApp(t, env, 390, 844, nil)
 	a.openSettingsTab("privacy")
@@ -208,6 +214,7 @@ func TestSettingsNavNativeHeader(t *testing.T) {
 }
 
 func TestSettingsNavStorageBack(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{OS: core.OSIOS, Idiom: core.IdiomPhone, Locale: "en-US", HeaderHeight: 44, SafeArea: core.Edges{Top: 47, Bottom: 34}}
 	a, app := newMobileFullScreenTestApp(t, env, 390, 844, nil)
 	a.openSettingsTab("storage")
@@ -229,6 +236,7 @@ func TestSettingsNavStorageBack(t *testing.T) {
 }
 
 func TestSettingsNavDesktopSidebarAndBack(t *testing.T) {
+	t.Parallel()
 	a, app := newSettingsSearchTestApp(t)
 	a.openSettingsTab("translation-service")
 	app.Settle()
@@ -249,6 +257,7 @@ func TestSettingsNavDesktopSidebarAndBack(t *testing.T) {
 }
 
 func TestSettingsBackCancelsLoadBeforeLeavingSection(t *testing.T) {
+	t.Parallel()
 	a, _, app := newMobileBackTestApp(t, mobileTestEnv(), nil)
 	a.openSettingsTab("general")
 	app.Settle()
@@ -281,6 +290,7 @@ func TestSettingsBackCancelsLoadBeforeLeavingSection(t *testing.T) {
 }
 
 func TestPredictiveBackLoadSupersedesPopupClose(t *testing.T) {
+	t.Parallel()
 	a, app := newMobileFullScreenTestApp(t, mobileTestEnv(), 390, 844, nil)
 	a.openSettings()
 	app.Settle()
@@ -302,6 +312,7 @@ func TestPredictiveBackLoadSupersedesPopupClose(t *testing.T) {
 }
 
 func TestSettingsNavMobileDeepLinkBack(t *testing.T) {
+	t.Parallel()
 	a, _, app := newMobileBackTestApp(t, mobileTestEnv(), nil)
 	a.openSettingsTab("translation-service")
 	app.Settle()

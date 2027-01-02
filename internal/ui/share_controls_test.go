@@ -13,6 +13,7 @@ import (
 )
 
 func TestShareControlsProtection(t *testing.T) {
+	t.Parallel()
 	h := desktopCall(t)
 	p := h.a.presentation
 	h.minimize(true)
@@ -52,6 +53,7 @@ func TestShareControlsProtection(t *testing.T) {
 }
 
 func TestShareControlsFallback(t *testing.T) {
+	t.Parallel()
 	for _, dock := range []bool{true, false} {
 		t.Run(map[bool]string{true: "placement-error", false: "unsupported"}[dock], func(t *testing.T) {
 			h := desktopCall(t)
@@ -93,6 +95,7 @@ func TestShareControlsFallback(t *testing.T) {
 }
 
 func TestShareControlsHiddenStopFromTray(t *testing.T) {
+	t.Parallel()
 	h := desktopCall(t)
 	h.app.SetTrayVisible("index:0", true)
 	h.change(func(st *state.ActiveCall) { st.ScreenSharing = true })

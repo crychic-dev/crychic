@@ -24,6 +24,7 @@ func startFeedbackApp(t *testing.T) (*App, *nsgotest.App) {
 }
 
 func TestToastTimerRestartsWithEachToast(t *testing.T) {
+	t.Parallel()
 	a, app := startFeedbackApp(t)
 	a.showToast("first")
 	app.Advance(2 * time.Second)
@@ -39,6 +40,7 @@ func TestToastTimerRestartsWithEachToast(t *testing.T) {
 }
 
 func TestToastClearsSafeAreaAndKeyboard(t *testing.T) {
+	t.Parallel()
 	a, app := startFeedbackApp(t)
 	a.showToast("Copied")
 	bottom := func(env core.Environment) core.Points {
@@ -60,6 +62,7 @@ func TestToastClearsSafeAreaAndKeyboard(t *testing.T) {
 }
 
 func TestToastFitsPhoneWidth(t *testing.T) {
+	t.Parallel()
 	a, app := exitReportApp(t)
 	app.Resize(390, 844)
 	app.Settle()
@@ -80,6 +83,7 @@ func TestToastFitsPhoneWidth(t *testing.T) {
 }
 
 func TestHighlightTimerRestartsWithEachMessage(t *testing.T) {
+	t.Parallel()
 	a, app := startFeedbackApp(t)
 	app.Post(func() { a.highlightMessage("$one") })
 	app.Advance(time.Second)
@@ -95,6 +99,7 @@ func TestHighlightTimerRestartsWithEachMessage(t *testing.T) {
 }
 
 func TestToastExitAnimationAndReduceMotion(t *testing.T) {
+	t.Parallel()
 	a, app := startFeedbackApp(t)
 	a.showToast("Saved")
 	app.Advance(kit.MotionNormal)

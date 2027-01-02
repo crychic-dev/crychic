@@ -15,6 +15,7 @@ import (
 )
 
 func TestParsePaletteTargetReadsMatrixText(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		text string
 		want paletteTarget
@@ -54,6 +55,7 @@ func startScanQRTest(t *testing.T, scan func(nsgotest.CodeScan) (*core.ScannedCo
 }
 
 func TestScanQROpensScannedUser(t *testing.T) {
+	t.Parallel()
 	a, app := startScanQRTest(t, func(nsgotest.CodeScan) (*core.ScannedCode, error) {
 		return &core.ScannedCode{Kind: core.CodeQR, Text: "https://matrix.to/#/@bob:example.org"}, nil
 	})
@@ -66,6 +68,7 @@ func TestScanQROpensScannedUser(t *testing.T) {
 }
 
 func TestScanQRShowsOtherText(t *testing.T) {
+	t.Parallel()
 	const text = "WIFI:S:example;T:WPA;P:secret;;"
 	a, app := startScanQRTest(t, func(nsgotest.CodeScan) (*core.ScannedCode, error) {
 		return &core.ScannedCode{Kind: core.CodeQR, Text: text}, nil
@@ -84,6 +87,7 @@ func TestScanQRShowsOtherText(t *testing.T) {
 }
 
 func TestScanQRFailureShowsToast(t *testing.T) {
+	t.Parallel()
 	a, app := startScanQRTest(t, func(nsgotest.CodeScan) (*core.ScannedCode, error) {
 		return nil, errors.New("camera: camera access denied")
 	})
@@ -94,6 +98,7 @@ func TestScanQRFailureShowsToast(t *testing.T) {
 }
 
 func TestScanQRHiddenWithoutScanner(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680))
 	app.RightClick("id:account-switcher-trigger")

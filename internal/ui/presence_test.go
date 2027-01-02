@@ -11,6 +11,7 @@ import (
 )
 
 func TestTrackIdleIgnoresAccountRevChurnAndRespondsToPrefChange(t *testing.T) {
+	t.Parallel()
 	a, _, alice, _, drv := newMultiAccountTestApp(t)
 
 	sentinel := time.Now().Add(-time.Hour).UnixNano()

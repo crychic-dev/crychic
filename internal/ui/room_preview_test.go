@@ -33,6 +33,7 @@ func previewMessage(eid id.EventID, body string) *state.Message {
 }
 
 func TestRoomPreviewTimeline(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	first, last := previewMessage("$1", "older page"), previewMessage("$2", "newest page")
 	var calls atomic.Int32
@@ -82,6 +83,7 @@ func TestRoomPreviewTimeline(t *testing.T) {
 }
 
 func TestRoomPreviewDenied(t *testing.T) {
+	t.Parallel()
 	for _, known := range []bool{false, true} {
 		a, app := newMutualRoomsUITestApp(t, "en-US")
 		var calls atomic.Int32
@@ -105,6 +107,7 @@ func TestRoomPreviewDenied(t *testing.T) {
 }
 
 func TestRoomPreviewRetryAndJoin(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	var calls atomic.Int32
 	a.roomSummaryFn = func(context.Context, string, []string) (*state.SpaceChildRoom, error) {
@@ -137,6 +140,7 @@ func TestRoomPreviewRetryAndJoin(t *testing.T) {
 }
 
 func TestRoomPreviewOlderRetryKeepsMessages(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	var calls atomic.Int32
 	a.historyPreviewFn = func(_ context.Context, _ id.RoomID, from string) (*mxmodel.HistoryPreview, error) {
@@ -161,6 +165,7 @@ func TestRoomPreviewOlderRetryKeepsMessages(t *testing.T) {
 }
 
 func TestSpaceMembershipFollowsDetailsTarget(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	started := make(chan context.Context, 1)
 	a.roomSummaryFn = func(ctx context.Context, _ string, _ []string) (*state.SpaceChildRoom, error) {
@@ -193,6 +198,7 @@ func TestSpaceMembershipFollowsDetailsTarget(t *testing.T) {
 // A link to an unjoined space opens its details over the room list. A single
 // pane must not stay on the chat page that showed the preview.
 func TestUnjoinedSpaceTargetKeepsRoomList(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	app.Resize(390, 844)
 	app.Advance(0)
@@ -212,6 +218,7 @@ func TestUnjoinedSpaceTargetKeepsRoomList(t *testing.T) {
 }
 
 func TestRoomPreviewCancelsLookupOnNavigation(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	canceled := make(chan struct{})
 	a.roomSummaryFn = func(ctx context.Context, _ string, _ []string) (*state.SpaceChildRoom, error) {

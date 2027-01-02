@@ -14,6 +14,7 @@ import (
 )
 
 func TestSplitChatExplicitOpenAndFocus(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{Locale: "en-US", OS: core.OSLinux, Idiom: core.IdiomDesktop, ReduceMotion: true}
 	a, _, app, _ := newRoomOpenTestAppWith(t, nsgotest.Environment(env))
 	app.Resize(390, 760)
@@ -83,6 +84,7 @@ func TestSplitChatExplicitOpenAndFocus(t *testing.T) {
 }
 
 func TestSplitChatCollapseAndRestore(t *testing.T) {
+	t.Parallel()
 	a, app, _, room, msgs := newPaneApp(t)
 	a.rightPane.Set("members")
 	a.openSplitChat(room)
@@ -152,6 +154,7 @@ func TestSplitChatCollapseAndRestore(t *testing.T) {
 }
 
 func TestSplitChatAccountAndRoomCleanup(t *testing.T) {
+	t.Parallel()
 	t.Run("switch", func(t *testing.T) {
 		a, _, _, bob, app := newMultiAccountTestApp(t)
 		a.selectRoom(alphaRoom)

@@ -13,6 +13,7 @@ import (
 )
 
 func TestSendBlockedRoomReplacesComposerWithBanner(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	const rid = id.RoomID("!r1:example.org")
 	allowed := false

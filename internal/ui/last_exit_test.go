@@ -35,6 +35,7 @@ func exitReportApp(t *testing.T) (*App, *nsgotest.App) {
 }
 
 func TestExitReportToastStaysUnderTransientToasts(t *testing.T) {
+	t.Parallel()
 	a, app := exitReportApp(t)
 	app.Find(lastExitText)
 
@@ -57,6 +58,7 @@ func TestExitReportToastStaysUnderTransientToasts(t *testing.T) {
 }
 
 func TestExitReportToastSavesZip(t *testing.T) {
+	t.Parallel()
 	_, app := exitReportApp(t)
 	out := filepath.Join(t.TempDir(), "report.zip")
 	var suggested string

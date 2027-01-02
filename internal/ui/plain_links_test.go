@@ -16,6 +16,7 @@ import (
 )
 
 func TestAutoSpacingToggle(t *testing.T) {
+	t.Parallel()
 	a, app := newUserPillTimelineApp(t,
 		&state.Message{EventID: "$plain", Sender: "@alice:example.org", MsgType: "m.text", Body: "用Go写"},
 		&state.Message{EventID: "$html", Sender: "@alice:example.org", MsgType: "m.text", Body: "版本2", FormattedBody: "<strong>版本2</strong>"},
@@ -60,6 +61,7 @@ func TestAutoSpacingToggle(t *testing.T) {
 }
 
 func TestMessageSpacingRuns(t *testing.T) {
+	t.Parallel()
 	for src, want := range map[string]string{
 		"用Go写版本2":                 "用 Go 写版本 2",
 		"かなAカナ2ㄅ":                 "かな A カナ 2 ㄅ",
@@ -78,6 +80,7 @@ func TestMessageSpacingRuns(t *testing.T) {
 }
 
 func TestMessageBodyDocumentSpacing(t *testing.T) {
+	t.Parallel()
 	const url = "https://example.org/中文Go"
 	for _, tc := range []struct {
 		src       string
@@ -115,6 +118,7 @@ func plainTextLinkURLs(body string) []string {
 }
 
 func TestPlainTextLinksDocumentURLBoundaries(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		body string
 		want []string
@@ -139,6 +143,7 @@ func TestPlainTextLinksDocumentURLBoundaries(t *testing.T) {
 }
 
 func TestHTMLBareURLsBecomeLinks(t *testing.T) {
+	t.Parallel()
 	doc := rewriteDocumentLinks(textview.ParseHTML(
 		`<a href="https://matrix.to/#/@bob:example.org">Bob</a> see https://example.org/x, and <code>https://example.org/code</code>`))
 	p, ok := doc.Blocks[0].(textview.Paragraph)
@@ -163,6 +168,7 @@ func TestHTMLBareURLsBecomeLinks(t *testing.T) {
 }
 
 func TestSafeExternalURLSchemes(t *testing.T) {
+	t.Parallel()
 	for _, u := range []string{
 		"https://example.org", "http://example.org", "ftp://example.org/f",
 		"mailto:a@example.org", "magnet:?xt=urn:btih:abc", " HTTPS://example.org ",
@@ -179,6 +185,7 @@ func TestSafeExternalURLSchemes(t *testing.T) {
 }
 
 func TestHTMLImagesOnlyLoadFromMXC(t *testing.T) {
+	t.Parallel()
 	doc := rewriteDocumentLinks(textview.ParseHTML(
 		`<img data-mx-emoticon src="mxc://example.org/a" alt=":a:"> <img src="https://example.org/b.png" alt="B"> ` +
 			`<img src="https://example.org/c.png" title="C"> <img src="https://example.org/d.png">`))
@@ -204,6 +211,7 @@ func TestHTMLImagesOnlyLoadFromMXC(t *testing.T) {
 }
 
 func TestHTMLImagesAreEmoticonsOnlyWithTheAttribute(t *testing.T) {
+	t.Parallel()
 	doc := rewriteDocumentLinks(textview.ParseHTML(
 		`<img data-mx-emoticon="" src="mxc://example.org/a" alt=":a:" height="32"><img src="mxc://example.org/b" alt="chart" width="600" height="300">`))
 	p, ok := doc.Blocks[0].(textview.Paragraph)
@@ -229,6 +237,7 @@ func TestHTMLImagesAreEmoticonsOnlyWithTheAttribute(t *testing.T) {
 }
 
 func TestHTMLMatrixColorsAndSpoilers(t *testing.T) {
+	t.Parallel()
 	doc := rewriteDocumentLinks(textview.ParseHTML(
 		`<font data-mx-color="#336699" data-mx-bg-color="#FFFFFF">a</font>` +
 			`<span data-mx-color="currentColor">b</span>` +
@@ -252,6 +261,7 @@ func TestHTMLMatrixColorsAndSpoilers(t *testing.T) {
 }
 
 func TestMarkdownDisplayFlattensColoredSpans(t *testing.T) {
+	t.Parallel()
 	doc := markdownDisplayDocument(textview.ParseHTML(`<font data-mx-color="#336699">blue <b>bold</b></font>`))
 	if got, want := doc.Markdown(), "blue **bold**"; strings.TrimSpace(got) != want {
 		t.Fatalf("Markdown() = %q, want %q", got, want)
@@ -259,6 +269,7 @@ func TestMarkdownDisplayFlattensColoredSpans(t *testing.T) {
 }
 
 func TestHTMLLinksWithoutSchemeOpenOverHTTPS(t *testing.T) {
+	t.Parallel()
 	doc := rewriteDocumentLinks(textview.ParseHTML(
 		`<a href="example.org/docs">docs</a> <a href="matrix.to/#/@bob:example.org">Bob</a> <a href="not a link">x</a>`))
 	p, ok := doc.Blocks[0].(textview.Paragraph)
@@ -278,6 +289,7 @@ func TestHTMLLinksWithoutSchemeOpenOverHTTPS(t *testing.T) {
 }
 
 func TestInvalidLinkTooltip(t *testing.T) {
+	t.Parallel()
 	en := locales.In("en")
 	for in, want := range map[string]string{
 		"not a link":           "Invalid link\nnot a link",

@@ -18,6 +18,7 @@ func popupCard(app *nsgotest.App) (top, bottom core.Points) {
 }
 
 func TestPopupCardClearsKeyboard(t *testing.T) {
+	t.Parallel()
 	const height, statusBar, keyboard = 874, 62, 336
 	for _, os := range []core.OS{core.OSIOS, core.OSAndroid} {
 		t.Run(string(os), func(t *testing.T) {
@@ -56,6 +57,7 @@ func TestPopupCardClearsKeyboard(t *testing.T) {
 }
 
 func TestPopupCardScrollsWhenKeyboardLeavesTooLittleRoom(t *testing.T) {
+	t.Parallel()
 	const height, statusBar, keyboard = 667, 20, 304
 	env := core.Environment{OS: core.OSIOS, Idiom: core.IdiomPhone, Locale: "en-US", SafeArea: core.Edges{Top: statusBar}, KeyboardHeight: keyboard}
 	a, app := newMobileFullScreenTestApp(t, env, 375, height, nil)
@@ -81,6 +83,7 @@ func TestPopupCardScrollsWhenKeyboardLeavesTooLittleRoom(t *testing.T) {
 }
 
 func TestPopupCardOnTabletClearsKeyboard(t *testing.T) {
+	t.Parallel()
 	const height, statusBar, keyboard = 820, 24, 420
 	env := core.Environment{OS: core.OSIOS, Idiom: core.IdiomTablet, Locale: "en-US", SafeArea: core.Edges{Top: statusBar, Bottom: 20}}
 	a, app := newMobileFullScreenTestApp(t, env, 1180, height, nil)

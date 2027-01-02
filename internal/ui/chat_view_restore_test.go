@@ -17,6 +17,7 @@ import (
 )
 
 func TestChatRestoreAfterHistoryLoad(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name    string
 		focused bool
@@ -147,6 +148,7 @@ func startPendingRestore(t *testing.T, a *App, rid id.RoomID) *nsgotest.App {
 }
 
 func TestChatRestoreInterruptedBeforeNotification(t *testing.T) {
+	t.Parallel()
 	for _, action := range []string{"drag", "page", "switch"} {
 		t.Run(action, func(t *testing.T) {
 			a, st, rid, t0 := newMarkerOutsideWindowApp(t)

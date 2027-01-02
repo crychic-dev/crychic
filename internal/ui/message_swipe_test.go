@@ -36,6 +36,7 @@ func newMessageSwipeApp(t *testing.T, rtl bool) (*App, *nsgotest.App) {
 }
 
 func TestMessageSwipeSystemEdges(t *testing.T) {
+	t.Parallel()
 	a, app := newMessageSwipeApp(t, true)
 	a.savePrefs(func(p *config.Preferences) { p.SwipeRight = config.SwipeReact })
 	size := app.Find(swipeRow).Frame.Size
@@ -51,6 +52,7 @@ func TestMessageSwipeSystemEdges(t *testing.T) {
 }
 
 func TestMessageSwipeSettings(t *testing.T) {
+	t.Parallel()
 	a, app := newMessageSwipeApp(t, false)
 	a.openSettingsTab("general")
 	app.Settle()
@@ -68,6 +70,7 @@ func TestMessageSwipeSettings(t *testing.T) {
 }
 
 func TestMessageSwipePhysicalDirections(t *testing.T) {
+	t.Parallel()
 	a, app := newMessageSwipeApp(t, true)
 	if !a.chatRootScope().Env().RTL() {
 		t.Fatal("expected RTL layout")
@@ -102,6 +105,7 @@ func TestMessageSwipePhysicalDirections(t *testing.T) {
 }
 
 func TestMessageSwipeGuards(t *testing.T) {
+	t.Parallel()
 	a, app := newMessageSwipeApp(t, false)
 	swipe := func(dx core.Points) {
 		app.TouchpadScroll(swipeRow, core.Point{}, core.Point{X: dx}, core.Point{X: dx})
@@ -158,6 +162,7 @@ func TestMessageSwipeGuards(t *testing.T) {
 }
 
 func TestMessageSwipeThreadRoot(t *testing.T) {
+	t.Parallel()
 	a, app := newMessageSwipeApp(t, false)
 	rid := a.selectedRoom.Get()
 	var root id.EventID

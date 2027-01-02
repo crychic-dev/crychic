@@ -55,6 +55,7 @@ func openTestUserDetails(a *App, app *nsgotest.App, d *mxmodel.UserDetails) {
 }
 
 func TestUserDetailsMutualRoomsLoadAndNavigate(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 
 	gate := make(chan struct{})
@@ -102,6 +103,7 @@ func TestUserDetailsMutualRoomsLoadAndNavigate(t *testing.T) {
 }
 
 func TestUserDetailsMutualRoomsCollapseExpand(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 
 	rooms := make([]mxmodel.MutualRoom, 7)
@@ -150,6 +152,7 @@ func TestUserDetailsMutualRoomsCollapseExpand(t *testing.T) {
 }
 
 func TestUserDetailsMutualRoomsEmptyErrorAndSelf(t *testing.T) {
+	t.Parallel()
 	t.Run("empty state", func(t *testing.T) {
 		a, app := newMutualRoomsUITestApp(t, "en-US")
 		a.mutualRoomsFn = func(ctx context.Context, uid id.UserID) (*mxmodel.MutualRoomsResult, error) {
@@ -209,6 +212,7 @@ func TestUserDetailsMutualRoomsEmptyErrorAndSelf(t *testing.T) {
 }
 
 func TestUserDetailsMutualRoomsLocalizedAndPseudoLocale(t *testing.T) {
+	t.Parallel()
 	t.Run("zh-Hans", func(t *testing.T) {
 		a, app := newMutualRoomsUITestApp(t, "zh-Hans")
 		rooms := make([]mxmodel.MutualRoom, 6)

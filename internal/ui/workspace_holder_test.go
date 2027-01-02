@@ -13,6 +13,7 @@ import (
 )
 
 func TestWorkspaceKeepsConversationAcrossPaneChanges(t *testing.T) {
+	t.Parallel()
 	a, app, _, rid, _ := newJumpBackTestApp(t, 24, 600, 720, nil)
 	a.selectRoom(rid)
 	app.Advance(kit.MotionNav)
@@ -48,6 +49,7 @@ func TestWorkspaceKeepsConversationAcrossPaneChanges(t *testing.T) {
 }
 
 func TestWorkspaceTabletPanes(t *testing.T) {
+	t.Parallel()
 	for _, os := range []core.OS{core.OSAndroid, core.OSIOS} {
 		t.Run(string(os), func(t *testing.T) {
 
@@ -107,6 +109,7 @@ func TestWorkspaceTabletPanes(t *testing.T) {
 }
 
 func TestWorkspaceFoldIntoConversation(t *testing.T) {
+	t.Parallel()
 	const room, invite = "!lobby:example.org", "!invite:example.org"
 	a, app := newMobileFullScreenTestApp(t, mobileTestEnv(), 884, 720, func(s *state.Store) {
 		s.Account.UserID = "@alice:example.org"
@@ -139,6 +142,7 @@ func TestWorkspaceFoldIntoConversation(t *testing.T) {
 }
 
 func TestWorkspaceDisposesConversationOnAccountSwitch(t *testing.T) {
+	t.Parallel()
 	a, _, _, bob, app := newMultiAccountTestApp(t)
 	before := a.chatView.bindCx
 	if before == nil || before.Disposed() {

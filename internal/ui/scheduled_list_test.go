@@ -15,6 +15,7 @@ import (
 )
 
 func TestFormatScheduledWhen(t *testing.T) {
+	t.Parallel()
 	msgs := locales.In("en")
 	now := jumpDateWallTime // Saturday 14 March 2026, 12:00 UTC+9
 	loc := now.Location()
@@ -42,6 +43,7 @@ type scheduledActionCall struct {
 }
 
 func TestScheduledListManagesMessages(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	app.Clock.SetWallTime(jumpDateWallTime)
 	const room = id.RoomID("!r1:example.org")
@@ -124,6 +126,7 @@ func TestScheduledListManagesMessages(t *testing.T) {
 }
 
 func TestScheduledEditKeepsMessageWhenCancelFails(t *testing.T) {
+	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	app.Clock.SetWallTime(jumpDateWallTime)
 	const room = id.RoomID("!r1:example.org")
@@ -150,6 +153,7 @@ func TestScheduledEditKeepsMessageWhenCancelFails(t *testing.T) {
 }
 
 func TestScheduledMessagePreviewUnescapesFormattedMarkdown(t *testing.T) {
+	t.Parallel()
 	formatted := state.ScheduledMessage{
 		Text:      `\*literal\* for [Alice](https://matrix.to/#/@alice:example.org)`,
 		Formatted: true,

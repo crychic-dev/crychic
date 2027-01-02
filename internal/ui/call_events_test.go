@@ -18,6 +18,7 @@ import (
 )
 
 func TestCallEventsStayUngroupedAndRenderInTimeline(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!call:example.org")
 	now := time.Now()
 	raw := []*state.Message{

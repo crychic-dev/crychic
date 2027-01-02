@@ -23,6 +23,7 @@ import (
 )
 
 func TestParseMatrixHTMLMath(t *testing.T) {
+	t.Parallel()
 	// Inline Matrix math (<span data-mx-maths="...">) becomes textview.Math.
 	doc := rewriteDocumentLinks(mxhtml.Parse(`<p>Area is <span data-mx-maths="A = \pi r^2"><code>A = \pi r^2</code></span>.</p>`))
 	if len(doc.Blocks) != 1 {
@@ -69,6 +70,7 @@ func TestParseMatrixHTMLMath(t *testing.T) {
 }
 
 func TestFlattenDocumentForPreview(t *testing.T) {
+	t.Parallel()
 	html := `<p><b>Bold</b> <del>strike</del> <span data-mx-maths="e^{i\pi}+1=0">e^{i\pi}+1=0</span></p><p><img data-mx-emoticon src="mxc://example.org/cat" alt=":cat:"/> <span data-mx-spoiler>secret</span></p>`
 	doc := flattenDocument(rewriteDocumentLinks(mxhtml.Parse(html)))
 	if len(doc.Blocks) != 1 {
@@ -104,6 +106,7 @@ func TestFlattenDocumentForPreview(t *testing.T) {
 }
 
 func TestPlainMarkdownTopicFlatten(t *testing.T) {
+	t.Parallel()
 	doc := flattenDocument(topicDocument(mxmodel.RoomTopic{Plain: "~~strike~~ and `/issue` and $E=mc^2$"}, 0, 0))
 	if len(doc.Blocks) != 1 {
 		t.Fatalf("flattened topic blocks = %d, want 1", len(doc.Blocks))
@@ -130,6 +133,7 @@ func TestPlainMarkdownTopicFlatten(t *testing.T) {
 }
 
 func TestRichMathAndMermaidRenderAcrossSurfaces(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 26, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!rich:example.org")
 	mathHTML := `<p>Formula: <span data-mx-maths="E = mc^2">E = mc^2</span></p><div data-mx-maths="a^2 + b^2 = c^2">a^2 + b^2 = c^2</div><pre><code class="language-mermaid">graph LR
@@ -177,6 +181,7 @@ func TestRichMathAndMermaidRenderAcrossSurfaces(t *testing.T) {
 }
 
 func TestSidebarPreviewKeepsMathCutAfterRoomUpdate(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
 		s.Account.LoggedIn = true
@@ -235,6 +240,7 @@ func TestSidebarPreviewKeepsMathCutAfterRoomUpdate(t *testing.T) {
 }
 
 func TestUndrawableFormulasAndDiagramsFallBackToCode(t *testing.T) {
+	t.Parallel()
 	// Broken inline math falls back to inline code.
 	doc := displayDocument(mxhtml.Parse(`<p>Bad <span data-mx-maths="\frac{1">bad</span></p>`))
 	p := doc.Blocks[0].(textview.Paragraph)
@@ -266,6 +272,7 @@ func TestUndrawableFormulasAndDiagramsFallBackToCode(t *testing.T) {
 }
 
 func TestPreviewThumbBudgetAndRichMediaPreviews(t *testing.T) {
+	t.Parallel()
 	enc := &event.EncryptedFileInfo{}
 
 	// 1. Budget checks.
@@ -417,6 +424,7 @@ func TestPreviewThumbBudgetAndRichMediaPreviews(t *testing.T) {
 // with identical snippet text) mounts a fresh inlinePreviewThumb instead of
 // reusing the previous image's kept attachment.
 func TestPreviewThumbReplacesAttachmentWhenRecycledToDifferentImage(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	rid := id.RoomID("!recycle:example.org")
@@ -465,6 +473,7 @@ func TestPreviewThumbReplacesAttachmentWhenRecycledToDifferentImage(t *testing.T
 }
 
 func TestInlineURLThumbFollowsCacheWhileMounted(t *testing.T) {
+	t.Parallel()
 	const first, second = "https://example.org/first", "https://example.org/second"
 	stub := &stubURLPreviewService{cached: make(map[string]*state.LinkPreview)}
 	policy := &fakeMediaPreview{show: true}

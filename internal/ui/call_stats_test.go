@@ -185,6 +185,7 @@ func TestCallStatsPopoverStageAndDock(t *testing.T) {
 }
 
 func TestCallStatsPopoverCompactAndRelayedMesh(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!call:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {

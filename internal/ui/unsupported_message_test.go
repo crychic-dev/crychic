@@ -21,6 +21,7 @@ import (
 )
 
 func TestUnsupportedMessageRenderingAndActions(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!unsup:example.org")
 	me := id.UserID("@me:example.org")
 	alice := id.UserID("@alice:example.org")

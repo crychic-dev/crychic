@@ -166,6 +166,7 @@ func TestAboutExportDiagnosticsIncludesInfoLogsTracesAndStartupCrashes(t *testin
 }
 
 func TestAboutCopyEnvironmentInfo(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, developerPrefs()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680), nsgotest.Environment(core.Environment{Locale: "en-US"}))
 
@@ -187,6 +188,7 @@ func TestAboutCopyEnvironmentInfo(t *testing.T) {
 }
 
 func TestAboutOpenLogsFolder(t *testing.T) {
+	t.Parallel()
 	logsDir := t.TempDir()
 	a := NewApp(config.Dirs{Logs: logsDir}, config.NewPrefsStore(nil, developerPrefs()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680), nsgotest.Environment(core.Environment{OS: core.OSLinux}))
@@ -208,6 +210,7 @@ func TestAboutOpenLogsFolder(t *testing.T) {
 var linuxDesktop = nsgotest.Environment(core.Environment{OS: core.OSLinux, Locale: "en-US"})
 
 func TestDiagnosticModeRestarts(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{Data: t.TempDir()}, config.NewPrefsStore(nil, developerPrefs()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680), linuxDesktop)
 
@@ -222,6 +225,7 @@ func TestDiagnosticModeRestarts(t *testing.T) {
 
 // Off the desktops the app cannot restart itself or show a folder.
 func TestDiagnosticRestartAndLogsFolderDesktopOnly(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{Logs: t.TempDir()}, config.NewPrefsStore(nil, developerPrefs()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(480, 900), nsgotest.Environment(mobileTestEnv()))
 
@@ -277,6 +281,7 @@ func TestDiagnosticModeLeaveExportsThenRestarts(t *testing.T) {
 }
 
 func TestAboutOpenLogsFolderUnavailable(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, developerPrefs()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680), linuxDesktop)
 
@@ -293,6 +298,7 @@ func TestAboutOpenLogsFolderUnavailable(t *testing.T) {
 // Diagnostic mode's flags go ahead of a "--" ending the flags, replace any the
 // launch had, and leaving the mode removes them, keeping every other argument.
 func TestWithDiagnosticFlags(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		args []string
 		on   bool

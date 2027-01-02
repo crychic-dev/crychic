@@ -14,6 +14,7 @@ import (
 )
 
 func TestClipUTF8KeepsWholeCharacters(t *testing.T) {
+	t.Parallel()
 	if got := clipUTF8("short", 8); got != "short" {
 		t.Fatalf("clipUTF8 changed a short string: %q", got)
 	}
@@ -25,6 +26,7 @@ func TestClipUTF8KeepsWholeCharacters(t *testing.T) {
 }
 
 func TestDraftPreviewDocumentUsesMatrixPipeline(t *testing.T) {
+	t.Parallel()
 	bg, fg := core.RGB(0xFFFFFF), core.RGB(0x000000)
 
 	// Literal punctuation in a Rich Text AST must not leak Markdown escapes.

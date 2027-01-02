@@ -16,6 +16,7 @@ import (
 )
 
 func TestCreateRoomWaitsForSyncAndExplicitNavigation(t *testing.T) {
+	t.Parallel()
 	for _, width := range []int{390, 1100} {
 		t.Run(map[int]string{390: "compact", 1100: "desktop"}[width], func(t *testing.T) {
 			app, store, driver := newInviteTestApp(t, width, 740, func(store *state.Store) {
@@ -110,6 +111,7 @@ func TestCreateRoomWaitsForSyncAndExplicitNavigation(t *testing.T) {
 }
 
 func TestCreateRoomUncertainResultKeepsDraft(t *testing.T) {
+	t.Parallel()
 	app, _, driver := newInviteTestApp(t, 1100, 740, nil)
 	app.createRoomHook = func(context.Context, mxmodel.CreateRoomOptions) (id.RoomID, error) {
 		return "", mxmodel.ErrRoomCreationUncertain

@@ -16,6 +16,7 @@ import (
 )
 
 func TestEntityModerationActions(t *testing.T) {
+	t.Parallel()
 	a := &App{}
 	caps := mxmodel.RoomModerationCaps{OwnPowerLevel: 50, CanChangePowerLevels: true, CanKick: true, CanBan: true}
 	for _, tc := range []struct {
@@ -43,6 +44,7 @@ func TestEntityModerationActions(t *testing.T) {
 }
 
 func TestEntityUserActions(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!room:example.org")
 	a := &App{ChatPane: ChatPane{store: state.NewStore()}}
 	a.store.WithLock(func(st *state.Store) {
@@ -78,6 +80,7 @@ func TestEntityUserActions(t *testing.T) {
 }
 
 func TestEntityRoomActions(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!room:example.org")
 	a := &App{ChatPane: ChatPane{store: state.NewStore()}}
 	a.store.WithLock(func(st *state.Store) {
@@ -108,6 +111,7 @@ func TestEntityRoomActions(t *testing.T) {
 }
 
 func TestEntityPillDisplayMemo(t *testing.T) {
+	t.Parallel()
 	const (
 		room  = id.RoomID("!room:example.org")
 		alice = id.UserID("@alice:example.org")

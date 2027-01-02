@@ -11,6 +11,7 @@ import (
 )
 
 func TestMergeDirectoryRooms(t *testing.T) {
+	t.Parallel()
 	bridged := []mxmodel.DirectoryRoom{{RoomID: "!m", Alias: "#irc_#m"}}
 	listed := []mxmodel.DirectoryRoom{{RoomID: "!a", Name: "Alpha"}, {RoomID: "!m", Name: "Matrix"}}
 	got := mergeDirectoryRooms(bridged, listed)
@@ -31,6 +32,7 @@ func TestMergeDirectoryRooms(t *testing.T) {
 }
 
 func TestMergeDirectoryUsers(t *testing.T) {
+	t.Parallel()
 	listed := []mxmodel.DirectoryUser{{UserID: "@alice:x", DisplayName: "Alice"}}
 	bridged := []mxmodel.DirectoryUser{{UserID: "@alice:x", DisplayName: "alice"}, {UserID: "@irc_bob:x", DisplayName: "bob"}}
 	got := mergeDirectoryUsers(listed, bridged)

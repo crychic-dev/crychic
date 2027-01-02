@@ -22,6 +22,7 @@ import (
 )
 
 func TestUserDetailsDialogTimeZoneDisplay(t *testing.T) {
+	t.Parallel()
 	fixedNow := time.Date(2026, time.June, 15, 10, 30, 0, 0, time.UTC)
 	st := loggedInStoreForI18nTest()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
@@ -80,6 +81,7 @@ func TestUserDetailsDialogTimeZoneDisplay(t *testing.T) {
 }
 
 func TestAccountSettingsTimeZoneCapabilitiesAndEditFlow(t *testing.T) {
+	t.Parallel()
 	fixedNow := time.Date(2026, time.June, 15, 10, 30, 0, 0, time.UTC)
 
 	// 1. Server does not support setting m.tz -> no input shown.
@@ -236,6 +238,7 @@ func assertTimeZoneStatusInline(t *testing.T, app *nsgotest.App, selector string
 }
 
 func TestSettingsProfileInputKeepsFocusAcrossStateUpdates(t *testing.T) {
+	t.Parallel()
 	st := loggedInStoreForI18nTest()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.serverCapsFn = func() mxmodel.ServerCapabilities {
@@ -268,6 +271,7 @@ func TestSettingsProfileInputKeepsFocusAcrossStateUpdates(t *testing.T) {
 }
 
 func TestSettingsTimeZoneAutocomplete(t *testing.T) {
+	t.Parallel()
 	st := loggedInStoreForI18nTest()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.nowFn = func() time.Time { return time.Date(2026, 1, 15, 12, 0, 0, 0, time.UTC) }
@@ -336,6 +340,7 @@ func TestSettingsTimeZoneAutocomplete(t *testing.T) {
 }
 
 func TestSettingsTimeZoneComboboxBrowseAndFoolproofing(t *testing.T) {
+	t.Parallel()
 	st := loggedInStoreForI18nTest()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.nowFn = func() time.Time { return time.Date(2026, 1, 15, 12, 0, 0, 0, time.UTC) }
@@ -468,6 +473,7 @@ func TestSettingsTimeZoneComboboxBrowseAndFoolproofing(t *testing.T) {
 }
 
 func TestSettingsTimeZoneComboboxNarrowViewport(t *testing.T) {
+	t.Parallel()
 	st := loggedInStoreForI18nTest()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.nowFn = func() time.Time { return time.Date(2026, 1, 15, 12, 0, 0, 0, time.UTC) }

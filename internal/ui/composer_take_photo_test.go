@@ -39,6 +39,7 @@ func newTakePhotoTestApp(t *testing.T, env core.Environment) (*App, *nsgotest.Ap
 }
 
 func TestComposerTakePhotoUploadsPhoto(t *testing.T) {
+	t.Parallel()
 	a, app := newTakePhotoTestApp(t, core.Environment{OS: core.OSAndroid, Camera: true})
 	jpeg := []byte{0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 'J', 'F', 'I', 'F', 0, 0xff, 0xd9}
 	app.TakePhoto = func(nsgotest.ImagePick) (*core.PickedFile, error) {
@@ -60,6 +61,7 @@ func TestComposerTakePhotoUploadsPhoto(t *testing.T) {
 }
 
 func TestComposerTakePhotoCancelAndFailure(t *testing.T) {
+	t.Parallel()
 	a, app := newTakePhotoTestApp(t, core.Environment{OS: core.OSIOS, Camera: true})
 
 	// Cancelling the camera uploads nothing.
@@ -88,6 +90,7 @@ func TestComposerTakePhotoCancelAndFailure(t *testing.T) {
 }
 
 func TestComposerTakePhotoOnlyOnMobileWithCamera(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		env  core.Environment

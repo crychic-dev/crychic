@@ -50,6 +50,7 @@ func (f *fakeRelogin) tried() []string {
 const reloginDialogSel = "role:dialog Sign In Again"
 
 func TestReloginWithPassword(t *testing.T) {
+	t.Parallel()
 	fake := &fakeRelogin{
 		info: &mxmodel.LoginInfo{SupportsPassword: true, SupportsSSO: true},
 		err:  matrix.ErrReloginOtherDevice,
@@ -82,6 +83,7 @@ func TestReloginWithPassword(t *testing.T) {
 }
 
 func TestReloginBrowserOnly(t *testing.T) {
+	t.Parallel()
 	fake := &fakeRelogin{info: &mxmodel.LoginInfo{SupportsOAuth: true}}
 	a, app := newAccountTestApp(t, func(a *App) { a.reloginOverride = fake })
 	a.openReloginDialog()

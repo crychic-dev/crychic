@@ -22,6 +22,7 @@ import (
 )
 
 func TestMessageContextMenuHighlightsRowWhileOpen(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!menuhl:example.org")
 	st := state.NewStore()
@@ -139,6 +140,7 @@ func TestMessageContextMenuHighlightsRowWhileOpen(t *testing.T) {
 }
 
 func TestMessageContextMenuReactionGridAndPicker(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!reactmenu:example.org")
 	st := state.NewStore()
@@ -200,6 +202,7 @@ func TestMessageContextMenuReactionGridAndPicker(t *testing.T) {
 }
 
 func TestMessageReactionPickerShrinksWithoutOuterScroll(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!reactshort:example.org")
 	st := state.NewStore()
@@ -263,6 +266,7 @@ func TestMessageReactionPickerShrinksWithoutOuterScroll(t *testing.T) {
 }
 
 func TestCustomReactionsFreeformAndCustomPacks(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!customreact:example.org")
 	st := state.NewStore()
@@ -330,6 +334,7 @@ func TestCustomReactionsFreeformAndCustomPacks(t *testing.T) {
 }
 
 func TestComposerEmojiButtonInsertsEmoji(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!composeremoji:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -367,6 +372,7 @@ func TestComposerEmojiButtonInsertsEmoji(t *testing.T) {
 }
 
 func TestComposerEmojiCardHoverVsPress(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!composerhover:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -408,6 +414,7 @@ func TestComposerEmojiCardHoverVsPress(t *testing.T) {
 }
 
 func TestComposerEmojiButtonDocksOnWideWindow(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!composerdock:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -459,6 +466,7 @@ func TestComposerEmojiButtonDocksOnWideWindow(t *testing.T) {
 }
 
 func TestComposerCustomEmojiAndInlineEmoticonRender(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!inlineemote:example.org")
 	st := state.NewStore()
@@ -525,6 +533,7 @@ func TestComposerCustomEmojiAndInlineEmoticonRender(t *testing.T) {
 }
 
 func TestDeleteAndEditMessageUI(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!editdel:example.org")
 	st := state.NewStore()
@@ -640,6 +649,7 @@ func TestDeleteAndEditMessageUI(t *testing.T) {
 }
 
 func TestHeaderTimestampStaysBesideStatusBadges(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!headerbadges:example.org")
 	st := state.NewStore()
@@ -698,6 +708,7 @@ func TestHeaderTimestampStaysBesideStatusBadges(t *testing.T) {
 }
 
 func TestSendingAndFailedMessageStates(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!sendstate:example.org")
 	st := state.NewStore()
@@ -782,6 +793,7 @@ func TestSendingAndFailedMessageStates(t *testing.T) {
 }
 
 func TestCopyMessageLinkAndPropertiesDialog(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!props:example.org")
 	st := state.NewStore()
@@ -868,6 +880,7 @@ func TestCopyMessageLinkAndPropertiesDialog(t *testing.T) {
 }
 
 func TestSlashCommandAutocompleteTabAndEnter(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!slash:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -909,6 +922,7 @@ func TestSlashCommandAutocompleteTabAndEnter(t *testing.T) {
 }
 
 func TestMentionAutocompleteWithAvatars(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!mention:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -947,6 +961,7 @@ func TestMentionAutocompleteWithAvatars(t *testing.T) {
 }
 
 func TestUserMentionPillRendersAndInteractive(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!mentionpill:example.org")
 	st := state.NewStore()
@@ -995,6 +1010,7 @@ func TestUserMentionPillRendersAndInteractive(t *testing.T) {
 }
 
 func TestReplyPreviewUnifiedUserPill(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!replypill:example.org")
 	st := state.NewStore()
@@ -1084,6 +1100,7 @@ func TestReplyPreviewUnifiedUserPill(t *testing.T) {
 }
 
 func TestDetailsCreatorUnifiedUserPill(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!creatorpill:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -1137,6 +1154,7 @@ func TestDetailsCreatorUnifiedUserPill(t *testing.T) {
 }
 
 func TestReplySnippetContextMenuTargetsRepliedMessage(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!replyctx:example.org")
 	st := state.NewStore()
@@ -1212,6 +1230,7 @@ func TestReplySnippetContextMenuTargetsRepliedMessage(t *testing.T) {
 }
 
 func TestRoomAndSpacePillsRenderAndInteractive(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	curRoom := id.RoomID("!current:foo.bar")
 	genRoom := id.RoomID("!general:foo.bar")
@@ -1305,6 +1324,7 @@ func TestRoomAndSpacePillsRenderAndInteractive(t *testing.T) {
 }
 
 func TestRoomAutocompleteInComposer(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!acroom:foo.bar")
 	genRoom := id.RoomID("!general:foo.bar")
 	spRoom := id.RoomID("!space:foo.bar")
@@ -1340,6 +1360,7 @@ func TestRoomAutocompleteInComposer(t *testing.T) {
 }
 
 func TestBareMatrixURIsRenderAsPills(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	curRoom := id.RoomID("!current:foo.bar")
 	genRoom := id.RoomID("!general:foo.bar")
@@ -1392,6 +1413,7 @@ func TestBareMatrixURIsRenderAsPills(t *testing.T) {
 }
 
 func TestMatrixEventLinksRenderAsPills(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	curRoom := id.RoomID("!current:foo.bar")
 	genRoom := id.RoomID("!general:foo.bar")
@@ -1467,6 +1489,7 @@ func TestMatrixEventLinksRenderAsPills(t *testing.T) {
 }
 
 func TestReactionPillRightClickMenuAndUserProfile(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!reactmenu:example.org")
 	packRoom := id.RoomID("!packroom:example.org")
@@ -1546,6 +1569,7 @@ func TestReactionPillRightClickMenuAndUserProfile(t *testing.T) {
 }
 
 func TestReactionPillMenuFollowsScrollAndClosesOutOfSight(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	var msgs []*state.Message
 	for i := range 60 {
@@ -1621,6 +1645,7 @@ func TestReactionPillMenuFollowsScrollAndClosesOutOfSight(t *testing.T) {
 }
 
 func TestOwnReactionUsesSelectionBackground(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 18, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!reactbg:example.org")
 	st := state.NewStore()
@@ -1667,6 +1692,7 @@ func TestOwnReactionUsesSelectionBackground(t *testing.T) {
 }
 
 func TestSidebarRoomRowShowsPreviewSenderAndText(t *testing.T) {
+	t.Parallel()
 	rid1 := id.RoomID("!r1:example.org")
 	rid2 := id.RoomID("!r2:example.org")
 	st := state.NewStore()
@@ -1722,6 +1748,7 @@ func TestSidebarRoomRowShowsPreviewSenderAndText(t *testing.T) {
 }
 
 func TestSidebarRoomRowShowsDraftInPlaceOfPreview(t *testing.T) {
+	t.Parallel()
 	rid1 := id.RoomID("!r1:example.org")
 	rid2 := id.RoomID("!r2:example.org")
 	st := state.NewStore()
@@ -1786,6 +1813,7 @@ func TestSidebarRoomRowShowsDraftInPlaceOfPreview(t *testing.T) {
 }
 
 func TestRoomContextMenuLeaveRoom(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!favtest:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -1815,6 +1843,7 @@ func TestRoomContextMenuLeaveRoom(t *testing.T) {
 }
 
 func TestComposerPasteAndFileDropEnqueueUploads(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!drop:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -1862,6 +1891,7 @@ func TestComposerPasteAndFileDropEnqueueUploads(t *testing.T) {
 // A bare user ID in a plain body, as in a caption from a client that sends
 // no HTML, shows as a mention pill.
 func TestBareUserIDsRenderAsPills(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!current:foo.bar")
 	st := state.NewStore()
@@ -1886,6 +1916,7 @@ func TestBareUserIDsRenderAsPills(t *testing.T) {
 // A message being sent dims by its body's opacity, not by a text color its
 // paragraphs inherit, so every part of it brightens together once sent.
 func TestPendingMessageDimsByOpacity(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!current:foo.bar")
 	me := id.UserID("@me:foo.bar")

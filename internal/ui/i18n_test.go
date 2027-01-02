@@ -40,6 +40,7 @@ func loggedInStoreForI18nTest() *state.Store {
 }
 
 func TestLanguageSettingLiveSwitchAndPersist(t *testing.T) {
+	t.Parallel()
 	cfgDir := t.TempDir()
 	st := loggedInStoreForI18nTest()
 	a := NewApp(config.Dirs{Config: cfgDir}, configtest.PrefsStore(t, cfgDir, config.DefaultPreferences()), st)
@@ -81,6 +82,7 @@ func TestLanguageSettingLiveSwitchAndPersist(t *testing.T) {
 }
 
 func TestLanguageFollowsSystemEnvironment(t *testing.T) {
+	t.Parallel()
 	st := loggedInStoreForI18nTest()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 
@@ -92,6 +94,7 @@ func TestLanguageFollowsSystemEnvironment(t *testing.T) {
 }
 
 func TestLanguageRestoredFromPreferences(t *testing.T) {
+	t.Parallel()
 	st := loggedInStoreForI18nTest()
 	prefs := config.DefaultPreferences()
 	prefs.Language = "zh-Hans"
@@ -105,6 +108,7 @@ func TestLanguageRestoredFromPreferences(t *testing.T) {
 }
 
 func TestLoginAndVerificationLocalized(t *testing.T) {
+	t.Parallel()
 	t.Run("login homeserver step in zh-Hans", func(t *testing.T) {
 		st := state.NewStore()
 		st.WithLock(func(s *state.Store) {
@@ -138,6 +142,7 @@ func TestLoginAndVerificationLocalized(t *testing.T) {
 }
 
 func TestLocalizedSidebarTimestampAndPlurals(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, time.May, 15, 14, 30, 0, 0, time.Local)
 	en := locales.In("en")
 	zh := locales.In("zh-Hans")
@@ -168,6 +173,7 @@ func TestLocalizedSidebarTimestampAndPlurals(t *testing.T) {
 }
 
 func TestStage3LiveSwitchStatusRedactedPreviewAndMembers(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!stage3:example.org")
 	now := time.Now()
 	st := loggedInStoreForI18nTest()
@@ -238,6 +244,7 @@ func TestStage3LiveSwitchStatusRedactedPreviewAndMembers(t *testing.T) {
 }
 
 func TestVerificationSASAndCancelLocalized(t *testing.T) {
+	t.Parallel()
 	t.Run("SAS emojis localized in zh-Hans", func(t *testing.T) {
 		st := state.NewStore()
 		st.WithLock(func(s *state.Store) {
@@ -285,6 +292,7 @@ func TestVerificationSASAndCancelLocalized(t *testing.T) {
 }
 
 func TestStage4ChatTimelineAndMenusLocalized(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!stage4-chat:example.org")
 	ts := time.Date(2026, time.May, 15, 14, 30, 0, 0, time.Local)
 	st := loggedInStoreForI18nTest()
@@ -369,6 +377,7 @@ func TestStage4ChatTimelineAndMenusLocalized(t *testing.T) {
 }
 
 func TestStage4ModalsAndPanesLocalized(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!stage4-modals:example.org")
 	ts := time.Date(2026, time.May, 15, 14, 30, 45, 0, time.Local)
 	st := loggedInStoreForI18nTest()
@@ -406,7 +415,7 @@ func TestStage4ModalsAndPanesLocalized(t *testing.T) {
 
 	// Attachments pane.
 	a.toggleRightPane("attachments")
-	app.Advance(0)
+	waitUntil(t, app, "empty attachments pane", func() bool { return slices.Contains(app.Texts(), "暂无媒体") })
 	requireText("附件")
 	requireText("媒体")
 	requireText("文件")
@@ -462,6 +471,7 @@ func TestStage4ModalsAndPanesLocalized(t *testing.T) {
 }
 
 func TestStage4FormatHelpersLocalized(t *testing.T) {
+	t.Parallel()
 	en := locales.In("en")
 	zh := locales.In("zh-Hans")
 
@@ -513,6 +523,7 @@ func TestStage4FormatHelpersLocalized(t *testing.T) {
 }
 
 func TestStage5PickerRecentAndFilterLocalized(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!stage5-picker:example.org")
 	st := loggedInStoreForI18nTest()
 	st.WithLock(func(s *state.Store) {
@@ -558,6 +569,7 @@ func TestStage5PickerRecentAndFilterLocalized(t *testing.T) {
 }
 
 func TestStage5PseudoLocaleAndNarrowLayout(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!stage5-pseudo:example.org")
 	ts := time.Date(2026, time.May, 15, 14, 30, 0, 0, time.Local)
 	st := loggedInStoreForI18nTest()
@@ -658,6 +670,7 @@ func TestStage5PseudoLocaleAndNarrowLayout(t *testing.T) {
 // and notification screens in en-XA and fails on any visible text that did
 // not come from the catalog or the fixture data.
 func TestPseudoLocaleCoversInvitesAndNotificationSettings(t *testing.T) {
+	t.Parallel()
 	now := time.Now()
 	const (
 		joined   = id.RoomID("!joined:example.org")
@@ -743,6 +756,7 @@ func TestPseudoLocaleCoversInvitesAndNotificationSettings(t *testing.T) {
 }
 
 func TestAuthCallbackCopyLocalized(t *testing.T) {
+	t.Parallel()
 	zh := authCallbackCopyFor("zh-Hans", "")
 	if zh.Lang != "zh-Hans" || zh.SignedInTitle != "已登录" || zh.Success == "" {
 		t.Fatalf("explicit zh-Hans copy mismatch: %+v", zh)

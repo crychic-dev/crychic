@@ -14,6 +14,7 @@ import (
 )
 
 func TestComposerPhotoLibraryUploadsPicked(t *testing.T) {
+	t.Parallel()
 	a, app := newTakePhotoTestApp(t, core.Environment{OS: core.OSIOS})
 	dir := t.TempDir()
 	picked := func(name, mimeType string) core.File {
@@ -48,6 +49,7 @@ func TestComposerPhotoLibraryUploadsPicked(t *testing.T) {
 }
 
 func TestComposerPhotoLibraryCancelled(t *testing.T) {
+	t.Parallel()
 	a, app := newTakePhotoTestApp(t, core.Environment{OS: core.OSAndroid})
 	app.Press("id:composer-add")
 	app.Advance(0)
@@ -62,6 +64,7 @@ func TestComposerPhotoLibraryCancelled(t *testing.T) {
 }
 
 func TestComposerAddMenuItems(t *testing.T) {
+	t.Parallel()
 	all := []string{"Take Photo", "Photo & Video Library", "Upload", "Create Poll"}
 	for _, tc := range []struct {
 		name string

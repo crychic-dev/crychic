@@ -17,6 +17,7 @@ import (
 )
 
 func TestRoomDomainRevisions(t *testing.T) {
+	t.Parallel()
 	const (
 		active = id.RoomID("!active:example.org")
 		other  = id.RoomID("!other:example.org")
@@ -163,6 +164,7 @@ func (c domainCounts) since(before domainCounts) domainCounts {
 }
 
 func TestDomainRevisionIsolation(t *testing.T) {
+	t.Parallel()
 	const (
 		active = id.RoomID("!active:example.org")
 		other  = id.RoomID("!other:example.org")
@@ -251,6 +253,7 @@ func TestDomainRevisionIsolation(t *testing.T) {
 }
 
 func TestRoomTypingAcrossAccounts(t *testing.T) {
+	t.Parallel()
 	a, _, alice, bob, app := newMultiAccountTestApp(t)
 	const shared, other = id.RoomID("!alpha:example.org"), id.RoomID("!other:example.org")
 	a.selectRoom(shared)
@@ -301,6 +304,7 @@ func TestRoomTypingAcrossAccounts(t *testing.T) {
 }
 
 func TestAccountRevisionFollowsPendingAccount(t *testing.T) {
+	t.Parallel()
 	a, mgr, _, _, drv := newMultiAccountTestApp(t)
 	a.startAddAccount(a.rootCx)
 	waitUntil(t, drv, "pending session ready", func() bool {
@@ -322,6 +326,7 @@ func TestAccountRevisionFollowsPendingAccount(t *testing.T) {
 }
 
 func TestDomainObservers(t *testing.T) {
+	t.Parallel()
 	for _, test := range []struct {
 		name    string
 		observe func(*App)

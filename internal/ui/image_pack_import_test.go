@@ -15,6 +15,7 @@ import (
 )
 
 func TestImagePackPreviewOpensLightboxGallery(t *testing.T) {
+	t.Parallel()
 	a := newUnmountedTestApp()
 	data, err := base64.StdEncoding.DecodeString("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7")
 	if err != nil {
@@ -53,6 +54,7 @@ func TestImagePackPreviewOpensLightboxGallery(t *testing.T) {
 }
 
 func TestImagePackImportPreviewGroups(t *testing.T) {
+	t.Parallel()
 	for _, test := range []struct {
 		name  string
 		width core.Points

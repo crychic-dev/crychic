@@ -10,6 +10,7 @@ import (
 )
 
 func TestImagePackDeleteConfirmKeepsPackOnCancel(t *testing.T) {
+	t.Parallel()
 	a, _, driver := newInviteTestApp(t, 390, 740, nil)
 	a.openImagePackActionDialog(imagePackAction{room: "!cats:example.org", pack: mxmodel.RoomEmotePackStatus{Name: "Cats"}})
 	driver.Settle()

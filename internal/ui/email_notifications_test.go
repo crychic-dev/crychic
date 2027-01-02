@@ -38,6 +38,7 @@ func (f *fakeEmailNotify) SetEmailNotifications(_ context.Context, address strin
 }
 
 func TestEmailNotifications(t *testing.T) {
+	t.Parallel()
 	fake := &fakeEmailNotify{enabled: []string{"work@example.org"}}
 	a, app := newAccountTestApp(t, withThreePIDs(newFakeThreePIDs(
 		mxmodel.ThreePID{Medium: mxmodel.ThreePIDEmail, Address: "home@example.org"},
@@ -73,6 +74,7 @@ func TestEmailNotifications(t *testing.T) {
 }
 
 func TestEmailNotificationsHiddenWithoutEmail(t *testing.T) {
+	t.Parallel()
 	a, app := newAccountTestApp(t, withThreePIDs(newFakeThreePIDs(
 		mxmodel.ThreePID{Medium: mxmodel.ThreePIDPhone, Address: "15550100"},
 	)), func(a *App) { a.emailNotifyAPI = &fakeEmailNotify{} })

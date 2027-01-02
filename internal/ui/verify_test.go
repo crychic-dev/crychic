@@ -52,6 +52,7 @@ func startUnverifiedApp(t *testing.T, size nsgotest.Option, edit func(s *state.S
 }
 
 func TestVerifyDeviceChooser(t *testing.T) {
+	t.Parallel()
 	app := startUnverified(t, nsgotest.Size(900, 640), nil)
 	if app.Exists("text:Skip for Now") {
 		t.Fatal("skip button must be gone: skipping leaves the device without rooms")
@@ -67,6 +68,7 @@ func TestVerifyDeviceChooser(t *testing.T) {
 }
 
 func TestVerifyDeviceHidesRecoveryKeyWithoutSecretStorage(t *testing.T) {
+	t.Parallel()
 	app := startUnverified(t, nsgotest.Size(900, 640), func(s *state.Store) { s.Account.HasSSSS = false })
 	app.Find("text:Use Another Device")
 	if app.Exists("text:Use Recovery Key") {
@@ -79,6 +81,7 @@ func TestVerifyDeviceHidesRecoveryKeyWithoutSecretStorage(t *testing.T) {
 var recoveryKeyPattern = regexp.MustCompile(`^(([1-9A-HJ-NP-Za-km-z]{4} ){5}[1-9A-HJ-NP-Za-km-z]{4}\n)([1-9A-HJ-NP-Za-km-z]{4} ){5}[1-9A-HJ-NP-Za-km-z]{4}$`)
 
 func TestVerifyDeviceSetsUpEncryption(t *testing.T) {
+	t.Parallel()
 	var calls []*uia.Auth
 	var resets []*trust.EncryptionReset
 	_, app := startUnverifiedApp(t, nsgotest.Size(900, 640), func(s *state.Store) { s.Account.HasCrossSigning = false }, func(a *App) {
@@ -122,6 +125,7 @@ func TestVerifyDeviceSetsUpEncryption(t *testing.T) {
 }
 
 func TestVerifyDeviceResetAsksInBrowser(t *testing.T) {
+	t.Parallel()
 	_, app := startUnverifiedApp(t, nsgotest.Size(900, 640), nil, func(a *App) {
 		a.resetEncryptionFn = func(context.Context, *trust.EncryptionReset, *uia.Auth) error {
 			return &uia.RequiredError{Session: "S", NextStage: uia.AuthTypeOAuth, ApprovalURL: "https://auth.example.org/account"}
@@ -137,6 +141,7 @@ func TestVerifyDeviceResetAsksInBrowser(t *testing.T) {
 }
 
 func TestVerifyDeviceBackReturnsToChooser(t *testing.T) {
+	t.Parallel()
 	app := startUnverified(t, nsgotest.Size(480, 720), nil)
 	for _, option := range []string{"Use Recovery Key", "Reset Encryption"} {
 		app.Press("text:" + option)
@@ -151,6 +156,7 @@ func TestVerifyDeviceBackReturnsToChooser(t *testing.T) {
 }
 
 func TestVerifyDeviceResetCancel(t *testing.T) {
+	t.Parallel()
 	app := startUnverified(t, nsgotest.Size(900, 640), nil)
 	app.Press("text:Reset Encryption")
 	app.Settle()
@@ -161,6 +167,7 @@ func TestVerifyDeviceResetCancel(t *testing.T) {
 }
 
 func TestVerifyDeviceResetShowsErrors(t *testing.T) {
+	t.Parallel()
 	_, app := startUnverifiedApp(t, nsgotest.Size(900, 640), nil, func(a *App) {
 		a.resetEncryptionFn = func(context.Context, *trust.EncryptionReset, *uia.Auth) error {
 			return mxerr.ErrClientUnavailable
@@ -176,6 +183,7 @@ func TestVerifyDeviceResetShowsErrors(t *testing.T) {
 }
 
 func TestVerifyDeviceCompareEmojiFitsNarrowWindow(t *testing.T) {
+	t.Parallel()
 	const width = 360
 	app := startUnverified(t, nsgotest.Size(width, 720), func(s *state.Store) {
 		s.Verification = state.Verification{
@@ -203,6 +211,7 @@ func sasEmojis(pairs ...string) []state.SASEmoji {
 }
 
 func TestVerificationDialogInWorkspace(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
 		s.Account.Initialized = true
@@ -227,6 +236,7 @@ func TestVerificationDialogInWorkspace(t *testing.T) {
 }
 
 func TestVerifyDeviceShowsQRCode(t *testing.T) {
+	t.Parallel()
 	app := startUnverified(t, nsgotest.Size(360, 720), func(s *state.Store) {
 		s.Verification = state.Verification{
 			TxnID:          "txn",
@@ -245,6 +255,7 @@ func TestVerifyDeviceShowsQRCode(t *testing.T) {
 }
 
 func TestVerifyUserDialogNamesTheUser(t *testing.T) {
+	t.Parallel()
 	const bob = "@bob:example.org"
 	for name, tc := range map[string]struct {
 		v    state.Verification
@@ -275,6 +286,7 @@ func TestVerifyUserDialogNamesTheUser(t *testing.T) {
 }
 
 func TestVerificationRequestStaysOutOfStatusGroups(t *testing.T) {
+	t.Parallel()
 	now := time.Now()
 	raw := make([]*state.Message, 0, 2*chatStatusGroupThreshold+3)
 	for i := range 2*chatStatusGroupThreshold + 3 {
@@ -291,6 +303,7 @@ func TestVerificationRequestStaysOutOfStatusGroups(t *testing.T) {
 }
 
 func TestVerifyDeviceScansTheirCode(t *testing.T) {
+	t.Parallel()
 	a, app := startUnverifiedApp(t, nsgotest.Size(360, 720), func(s *state.Store) {
 		s.Verification = state.Verification{
 			TxnID:          "txn",
@@ -317,6 +330,7 @@ func TestVerifyDeviceScansTheirCode(t *testing.T) {
 }
 
 func TestVerifyDeviceOffersScanningOnlyWithAScanner(t *testing.T) {
+	t.Parallel()
 	v := state.Verification{TxnID: "txn", Phase: state.VerificationShowQR, DeviceName: "Phone", QRCode: []byte("MATRIX\x02\x02\x00\x03txn0123456789abcdef"), ScanAvailable: true}
 	app := startUnverified(t, nsgotest.Size(360, 720), func(s *state.Store) { s.Verification = v })
 	app.Find("text:Scan this code with Phone.")
@@ -329,6 +343,7 @@ func TestVerifyDeviceOffersScanningOnlyWithAScanner(t *testing.T) {
 }
 
 func TestVerifyDeviceWaitsForTheScanToBeConfirmed(t *testing.T) {
+	t.Parallel()
 	app := startUnverified(t, nsgotest.Size(360, 720), func(s *state.Store) {
 		s.Verification = state.Verification{TxnID: "txn", Phase: state.VerificationScanned, DeviceName: "Phone"}
 	})

@@ -17,6 +17,7 @@ import (
 )
 
 func TestMediaFormatName(t *testing.T) {
+	t.Parallel()
 	cases := []struct{ mime, name, want string }{
 		{"image/jpeg", "", "JPEG"},
 		{"image/png; charset=binary", "", "PNG"},
@@ -39,6 +40,7 @@ func TestMediaFormatName(t *testing.T) {
 }
 
 func TestLightboxMediaDetails(t *testing.T) {
+	t.Parallel()
 	if !lightboxMediaDetails(nil).empty() {
 		t.Fatal("nil target has details")
 	}
@@ -71,6 +73,7 @@ func mediaSizeTestMessage(eventID id.EventID, mutate func(*state.Message)) *stat
 }
 
 func TestInlineImageShowsSizeUntilLoaded(t *testing.T) {
+	t.Parallel()
 	_, app := newReadReceiptsLayoutApp(t, 900, mediaSizeTestMessage("$img", nil))
 	if !app.Exists(`id:message-media >> id:message-media-size >> text:"3.0 MB"`) {
 		t.Fatalf("size badge missing on a picture still loading; texts = %v", app.Texts())
@@ -78,6 +81,7 @@ func TestInlineImageShowsSizeUntilLoaded(t *testing.T) {
 }
 
 func TestInlineMediaSizeBadgeSkipped(t *testing.T) {
+	t.Parallel()
 	cases := map[string]func(*state.Message){
 		"sticker":      func(m *state.Message) { m.IsSticker = true; m.MsgType = string(event.MsgImage) },
 		"unknown size": func(m *state.Message) { m.MediaSize = 0 },
@@ -94,6 +98,7 @@ func TestInlineMediaSizeBadgeSkipped(t *testing.T) {
 }
 
 func TestLightboxDetailsPopover(t *testing.T) {
+	t.Parallel()
 	a, app, msg := newLightboxFullscreenApp(t, core.Environment{OS: core.OSLinux})
 	msg.MediaFilename = "sunset.jpg"
 	msg.MediaMime = "image/jpeg"
@@ -112,6 +117,7 @@ func TestLightboxDetailsPopover(t *testing.T) {
 }
 
 func TestLightboxDetailsHiddenWithoutMetadata(t *testing.T) {
+	t.Parallel()
 	a, app, msg := newLightboxFullscreenApp(t, core.Environment{OS: core.OSLinux})
 	a.lightbox.Set(lightboxTargetFromMessage(msg))
 	app.Advance(time.Second)
@@ -121,6 +127,7 @@ func TestLightboxDetailsHiddenWithoutMetadata(t *testing.T) {
 }
 
 func TestNarrowLightboxMovesActionsIntoOverflowMenu(t *testing.T) {
+	t.Parallel()
 	a, app, msg := newLightboxFullscreenApp(t, core.Environment{OS: core.OSLinux})
 	app.Resize(600, 760) // layoutNarrow
 	msg.MediaFilename = "sunset.jpg"
@@ -161,6 +168,7 @@ func TestNarrowLightboxMovesActionsIntoOverflowMenu(t *testing.T) {
 }
 
 func TestHiddenImageShowsSize(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!hidden-size:example.org")
 	st := state.NewStore()
 	img := mediaSizeTestMessage("$img", func(m *state.Message) { m.RoomID = rid; m.MediaSize = 512 * 1024 })

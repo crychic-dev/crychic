@@ -26,6 +26,7 @@ func offerUpdate(a *App) {
 
 // A found update marks the downloads button without stretching its icon and heads the downloads list.
 func TestFoundUpdateIsListedWithDownloads(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 900), nsgotest.Idiom(core.IdiomDesktop))
 	app.Settle()
@@ -72,6 +73,7 @@ func TestFoundUpdateIsListedWithDownloads(t *testing.T) {
 }
 
 func TestTruncateNotesDocument(t *testing.T) {
+	t.Parallel()
 	doc := textview.ParseWith("### Features\n\n- One\n- Two\n- Three\n\n### Fixes\n\n- Four\n", textview.Options{NoHTML: true})
 	short, truncated := truncateNotesDocument(doc, 5)
 	if !truncated {
@@ -85,6 +87,7 @@ func TestTruncateNotesDocument(t *testing.T) {
 
 // The details close Downloads (no stacked modals), render Markdown notes, and fold long notes until asked.
 func TestUpdateDetailsFoldLongNotes(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 900), nsgotest.Idiom(core.IdiomDesktop))
 	offerUpdate(a)
@@ -138,6 +141,7 @@ func startUpdateDownload(t *testing.T) (*App, *nsgotest.App, chan struct{}) {
 }
 
 func TestUpdateDetailsStayOpenThroughInstall(t *testing.T) {
+	t.Parallel()
 	a, app, finish := startUpdateDownload(t)
 	a.activeCall.Set(state.ActiveCall{Phase: state.CallConnected})
 	close(finish)
@@ -186,6 +190,7 @@ func TestCloseUpdateDetailsDuringDownload(t *testing.T) {
 }
 
 func TestBackgroundUpdateReturnsThroughTransfers(t *testing.T) {
+	t.Parallel()
 	a, app, finish := startUpdateDownload(t)
 	app.Press(`text:"Download in Background"`)
 	app.Settle()

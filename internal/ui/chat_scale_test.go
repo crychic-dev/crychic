@@ -19,6 +19,7 @@ import (
 )
 
 func TestChatScaleMedia(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		scale       float32
 		sticker     bool
@@ -49,6 +50,7 @@ func TestChatScaleMedia(t *testing.T) {
 }
 
 func TestChatScaleComposer(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		scale                       float32
 		line, single, double, limit core.Points
@@ -62,6 +64,7 @@ func TestChatScaleComposer(t *testing.T) {
 }
 
 func TestChatScaleKeepsDraft(t *testing.T) {
+	t.Parallel()
 	a, app, _, _, _ := newJumpBackTestApp(t, 2, 1000, 680, nil)
 	app.Type(composerEditorSel, "draft")
 	app.Advance(0)
@@ -76,6 +79,7 @@ func TestChatScaleKeepsDraft(t *testing.T) {
 }
 
 func TestChatScaleTopic(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), state.NewStore())
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		a.initPrefs(cx)
@@ -90,6 +94,7 @@ func TestChatScaleTopic(t *testing.T) {
 }
 
 func TestChatScaleControls(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	a := NewApp(config.Dirs{Config: dir}, configtest.PrefsStore(t, dir, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1024, 720), nsgotest.Environment(core.Environment{Locale: "en-US", OS: core.OSLinux, Idiom: core.IdiomDesktop}))
@@ -141,6 +146,7 @@ func TestChatScaleControls(t *testing.T) {
 }
 
 func TestChatScaleThread(t *testing.T) {
+	t.Parallel()
 	a, app, _, rid, msgs := newJumpBackTestApp(t, 1, 1300, 760, func(s *state.Store, rid id.RoomID, msgs []*state.Message) {
 		replies := []*state.Message{msgs[0]}
 		for i := range 40 {
@@ -177,6 +183,7 @@ func TestChatScaleThread(t *testing.T) {
 }
 
 func TestChatMessageGroupGapControlAndLayout(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	t0 := time.Date(2026, 12, 18, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!groupgap:example.org")

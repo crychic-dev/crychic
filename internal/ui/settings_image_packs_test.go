@@ -23,6 +23,7 @@ import (
 )
 
 func TestStickersAndPersonalCollectionSettings(t *testing.T) {
+	t.Parallel()
 	for _, width := range []int{390, 1100} {
 		t.Run(fmt.Sprint(width), func(t *testing.T) {
 			app, _, driver := newInviteTestApp(t, width, 740, nil)
@@ -49,6 +50,7 @@ func TestStickersAndPersonalCollectionSettings(t *testing.T) {
 }
 
 func TestPersonalStickerCollectionSearchAndRemove(t *testing.T) {
+	t.Parallel()
 	app := newUnmountedTestApp()
 	var items *core.Signal[[]state.CustomEmoji]
 	var initial []state.CustomEmoji
@@ -84,6 +86,7 @@ func TestPersonalStickerCollectionSearchAndRemove(t *testing.T) {
 }
 
 func TestSubscribedPackRowClickAndHideIsolation(t *testing.T) {
+	t.Parallel()
 	a, _, _ := newInviteTestApp(t, 600, 300, nil)
 	opened := 0
 	pack := mxmodel.ImagePackSubscription{
@@ -115,6 +118,7 @@ func TestSubscribedPackRowClickAndHideIsolation(t *testing.T) {
 }
 
 func TestPersonalCollectionAddImageFromFileAndErrorFormatting(t *testing.T) {
+	t.Parallel()
 	gifData, err := base64.StdEncoding.DecodeString("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7")
 	if err != nil {
 		t.Fatal(err)
@@ -181,6 +185,7 @@ func TestPersonalCollectionAddImageFromFileAndErrorFormatting(t *testing.T) {
 }
 
 func TestFilterDiscoveredPacks(t *testing.T) {
+	t.Parallel()
 	packs := []mxmodel.DiscoverableImagePack{
 		{ImagePackSubscription: mxmodel.ImagePackSubscription{Name: "Cats", RoomName: "Art"}},
 		{ImagePackSubscription: mxmodel.ImagePackSubscription{Name: "Dogs", RoomName: "Cat Lovers"}, Watched: true},
@@ -199,6 +204,7 @@ func TestFilterDiscoveredPacks(t *testing.T) {
 }
 
 func TestDiscoveredPackPendingShared(t *testing.T) {
+	t.Parallel()
 	a, _, _ := newInviteTestApp(t, 600, 300, nil)
 	first, second := &settingsState{app: a}, &settingsState{app: a}
 	pack := mxmodel.ImagePackSubscription{RoomID: "!cats:example.org", StateKey: "cats"}

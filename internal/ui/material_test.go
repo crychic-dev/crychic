@@ -14,6 +14,7 @@ import (
 )
 
 func TestWorkspaceMaterial(t *testing.T) {
+	t.Parallel()
 	if nsgotest.Target() != "" {
 		t.Skip("simulates compositor responses")
 	}
@@ -67,6 +68,7 @@ func TestWorkspaceMaterial(t *testing.T) {
 }
 
 func TestNavigationGlassPolicy(t *testing.T) {
+	t.Parallel()
 	if nsgotest.Target() != "" {
 		t.Skip("simulates Apple versions and accessibility preferences")
 	}

@@ -10,6 +10,7 @@ import (
 )
 
 func TestMobileLightboxRefitsPictureOnRotation(t *testing.T) {
+	t.Parallel()
 	env := mobileTestEnv()
 	env.SafeArea = core.Edges{Top: 24, Bottom: 16}
 	a, app := newMobileFullScreenTestApp(t, env, 320, 568, nil)

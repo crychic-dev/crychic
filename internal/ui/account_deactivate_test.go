@@ -33,6 +33,7 @@ func deactivateServer(calls *[]deactivateCall) func(*App) {
 }
 
 func TestAccountDeactivate(t *testing.T) {
+	t.Parallel()
 	var calls []deactivateCall
 	a, app := newAccountTestApp(t, deactivateServer(&calls))
 	waitUntil(t, app, "account checked", func() bool { return a.accountVia() != nil })
@@ -62,6 +63,7 @@ func TestAccountDeactivate(t *testing.T) {
 }
 
 func TestAccountDeactivateEraseRestartsAuth(t *testing.T) {
+	t.Parallel()
 	var calls []deactivateCall
 	a, app := newAccountTestApp(t, deactivateServer(&calls))
 	waitUntil(t, app, "account checked", func() bool { return a.accountVia() != nil })

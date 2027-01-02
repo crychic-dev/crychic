@@ -42,6 +42,7 @@ func visibleEmojiPanelHeight(t *testing.T, app *nsgotest.App, safeBottomY core.P
 }
 
 func TestMobileEmojiPanelTradesPlacesWithKeyboard(t *testing.T) {
+	t.Parallel()
 	for _, os := range []core.OS{core.OSIOS, core.OSAndroid} {
 		t.Run(string(os), func(t *testing.T) {
 			env := core.Environment{OS: os, Idiom: core.IdiomPhone, Locale: "en-US", SafeArea: core.Edges{Top: 47, Bottom: 34}}
@@ -133,6 +134,7 @@ func TestMobileEmojiPanelTradesPlacesWithKeyboard(t *testing.T) {
 }
 
 func TestEmojiPredictiveBack(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		safe core.Points
@@ -196,6 +198,7 @@ func TestEmojiPredictiveBack(t *testing.T) {
 }
 
 func TestEmojiPredictiveBackKeyboardHandoff(t *testing.T) {
+	t.Parallel()
 	for _, end := range []string{"cancel", "finish"} {
 		t.Run(end, func(t *testing.T) {
 			env := mobileTestEnv()
@@ -244,6 +247,7 @@ func TestEmojiPredictiveBackKeyboardHandoff(t *testing.T) {
 }
 
 func TestMobileEmojiPanelClosesOnInputTapAndBack(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US"}
 	a, app := newEmojiPanelTestApp(t, env, 390, 844)
 	input := "id:chat-composer >> role:textbox >> nth=0"
@@ -294,6 +298,7 @@ func TestMobileEmojiPanelClosesOnInputTapAndBack(t *testing.T) {
 }
 
 func TestNarrowDesktopEmojiPanelKeepsInputFocus(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{OS: core.OSLinux, Locale: "en-US"}
 	_, app := newEmojiPanelTestApp(t, env, 360, 720)
 	input := "id:chat-composer >> role:textbox >> nth=0"
@@ -331,6 +336,7 @@ func TestNarrowDesktopEmojiPanelKeepsInputFocus(t *testing.T) {
 }
 
 func TestMobileEmojiPanelIgnoresClosingKeyboardAnimationAndPersistsHeight(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US", SafeArea: core.Edges{Top: 47, Bottom: 34}}
 	a, app := newEmojiPanelTestApp(t, env, 390, 844)
 	input := "id:chat-composer >> role:textbox >> nth=0"
@@ -378,6 +384,7 @@ func TestMobileEmojiPanelIgnoresClosingKeyboardAnimationAndPersistsHeight(t *tes
 }
 
 func TestMobileEmojiPanelGrabberDragBackspaceAndSkinTone(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US", SafeArea: core.Edges{Top: 47, Bottom: 34}}
 	a, app := newEmojiPanelTestApp(t, env, 390, 844)
 	a.keyboardHeightPortrait = 336
@@ -536,6 +543,7 @@ func TestMobileEmojiPanelGrabberDragBackspaceAndSkinTone(t *testing.T) {
 
 // Closing the panel gives up only its own keyboard floor.
 func TestMobileEmojiPanelKeepsOtherKeyboardFloors(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US", SafeArea: core.Edges{Top: 47, Bottom: 34}}
 	a, app := newEmojiPanelTestApp(t, env, 390, 844)
 	a.keyboardHeightPortrait = 336
@@ -555,6 +563,7 @@ func TestMobileEmojiPanelKeepsOtherKeyboardFloors(t *testing.T) {
 }
 
 func TestDeleteLastDraftToken(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		in, want string
 	}{
@@ -575,6 +584,7 @@ func TestDeleteLastDraftToken(t *testing.T) {
 }
 
 func TestFilterRecentUnicodeEmojisDropsMXCAndUnknownStrings(t *testing.T) {
+	t.Parallel()
 	got := filterRecentUnicodeEmojis([]string{
 		"mxc://example.org/custom1",
 		"😀",
@@ -594,6 +604,7 @@ func TestFilterRecentUnicodeEmojisDropsMXCAndUnknownStrings(t *testing.T) {
 }
 
 func TestMobileStickerPickerReopenPreservesLastPack(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US", SafeArea: core.Edges{Top: 47, Bottom: 34}}
 	const rid = id.RoomID("!sticker-reopen:example.org")
 	makePack := func(name, sk string) state.CustomEmojiPack {

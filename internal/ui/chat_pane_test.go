@@ -91,6 +91,7 @@ func jumpPane(t *testing.T, app *nsgotest.App, p *ChatPane, session uint64, from
 }
 
 func TestChatPaneHistoryAndLiveProgress(t *testing.T) {
+	t.Parallel()
 	a, app, st, room, msgs := newPaneApp(t)
 	b := mountSibling(t, a, app, nil, room)
 	jumpPane(t, app, &a.ChatPane, 1, msgs[29].EventID)
@@ -147,6 +148,7 @@ func TestChatPaneHistoryAndLiveProgress(t *testing.T) {
 }
 
 func TestChatPaneThreadViewsAndClose(t *testing.T) {
+	t.Parallel()
 	a, app, st, room, msgs := newPaneApp(t)
 	b := mountSibling(t, a, app, nil, room)
 	x, y := msgs[0].EventID, msgs[1].EventID
@@ -205,6 +207,7 @@ func TestChatPaneThreadViewsAndClose(t *testing.T) {
 }
 
 func TestChatPaneRoomViewAndUploadLifetime(t *testing.T) {
+	t.Parallel()
 	a, _, alice, _ := newMultiAccountClient(t, &secretstoretest.Memory{})
 	const room id.RoomID = "!alpha:example.org"
 	a.SetInitialRoom(room)
@@ -238,6 +241,7 @@ func TestChatPaneRoomViewAndUploadLifetime(t *testing.T) {
 }
 
 func TestChatPaneSameRoomAcrossAccounts(t *testing.T) {
+	t.Parallel()
 	a, _, alice, bob := newMultiAccountClient(t, &secretstoretest.Memory{})
 	const room id.RoomID = "!shared:example.org"
 	for _, sess := range []*matrix.AccountSession{alice, bob} {
@@ -288,6 +292,7 @@ func TestChatPaneSameRoomAcrossAccounts(t *testing.T) {
 }
 
 func TestChatPaneRetrySignalsFollowAccountNotifications(t *testing.T) {
+	t.Parallel()
 	a, _, alice, bob := newMultiAccountClient(t, &secretstoretest.Memory{})
 	a.SetInitialRoom("!alpha:example.org")
 	app := nsgotest.StartApp(t, func(cx *core.Scope) { a.BindAppScope(cx); nsgo.SetMainView(cx, a.Root) }, nsgotest.Size(1250, 740), nsgotest.Environment(core.Environment{OS: core.OSLinux, Idiom: core.IdiomDesktop, ReduceMotion: true}))

@@ -79,6 +79,7 @@ func requireComposerFocused(t *testing.T, app *nsgotest.App, room string) {
 }
 
 func TestOpenRoomOnMobileDoesNotAutoFocusComposer(t *testing.T) {
+	t.Parallel()
 	for _, os := range []core.OS{core.OSAndroid, core.OSIOS} {
 		t.Run(string(os), func(t *testing.T) {
 			a, _, app, loads := newRoomOpenTestAppWith(t, nsgotest.Environment(core.Environment{OS: os}))
@@ -106,6 +107,7 @@ func TestOpenRoomOnMobileDoesNotAutoFocusComposer(t *testing.T) {
 }
 
 func TestComposerBottomPaddingMatchesKeyboardGapOnMobile(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		os  core.OS
 		gap core.Points
@@ -127,6 +129,7 @@ func TestComposerBottomPaddingMatchesKeyboardGapOnMobile(t *testing.T) {
 }
 
 func TestMobileComposerLeavesEightPointGapAboveKeyboard(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{OS: core.OSAndroid, SafeArea: core.Edges{Bottom: 24}}
 	_, _, app, _ := newRoomOpenTestAppWith(t, nsgotest.Environment(env))
 	app.Advance(0)
@@ -142,6 +145,7 @@ func TestMobileComposerLeavesEightPointGapAboveKeyboard(t *testing.T) {
 }
 
 func TestOpenLoadedRoomSwitchesAtOnce(t *testing.T) {
+	t.Parallel()
 	a, _, app, loads := newRoomOpenTestApp(t)
 	pressSidebarRoom(app, "Ready")
 	if got := a.selectedRoom.Get(); got != openTestReady {
@@ -159,6 +163,7 @@ func TestOpenLoadedRoomSwitchesAtOnce(t *testing.T) {
 }
 
 func TestOpenColdRoomHoldsUntilLoaded(t *testing.T) {
+	t.Parallel()
 	a, st, app, loads := newRoomOpenTestApp(t)
 	pressSidebarRoom(app, "Cold")
 	if got := a.selectedRoom.Get(); got != openTestOpen {
@@ -185,6 +190,7 @@ func TestOpenColdRoomHoldsUntilLoaded(t *testing.T) {
 }
 
 func TestOpenColdRoomSwitchesAfterHoldLimit(t *testing.T) {
+	t.Parallel()
 	a, _, app, _ := newRoomOpenTestApp(t)
 	pressSidebarRoom(app, "Cold")
 	app.Advance(roomOpenHoldMax - time.Millisecond)
@@ -199,6 +205,7 @@ func TestOpenColdRoomSwitchesAfterHoldLimit(t *testing.T) {
 }
 
 func TestOpenRoomLaterPickWins(t *testing.T) {
+	t.Parallel()
 	a, st, app, _ := newRoomOpenTestApp(t)
 	pressSidebarRoom(app, "Cold")
 	pressSidebarRoom(app, "Ready")
@@ -216,6 +223,7 @@ func TestOpenRoomLaterPickWins(t *testing.T) {
 }
 
 func TestOpenColdRoomOfLeftAccountNeverOpens(t *testing.T) {
+	t.Parallel()
 	const alpha, beta = id.RoomID("!alpha:example.org"), id.RoomID("!beta:example.org")
 	a, _, alice, bob, drv := newMultiAccountTestApp(t)
 	a.roomOpen.loadFn = func(context.Context, id.RoomID) {}

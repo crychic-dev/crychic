@@ -15,6 +15,7 @@ import (
 )
 
 func TestDayDividersOnlyBeforeDaysWithUserMessages(t *testing.T) {
+	t.Parallel()
 	at := func(d, h int) time.Time { return time.Date(2026, 12, d, h, 0, 0, 0, time.UTC) }
 	n := 0
 	msg := func(ts time.Time, status bool) *state.Message {

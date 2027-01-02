@@ -18,6 +18,7 @@ import (
 )
 
 func TestMultiMessageSelectionToolbarAndCopy(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 9, 14, 30, 0, 0, time.UTC)
 	rid := id.RoomID("!sel:example.org")
 	st := state.NewStore()
@@ -156,6 +157,7 @@ func TestMultiMessageSelectionToolbarAndCopy(t *testing.T) {
 }
 
 func TestMessageDragSelectionRequiresClickDownOnMessage(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 9, 14, 30, 0, 0, time.UTC)
 	rid := id.RoomID("!seldrag:example.org")
 	st := state.NewStore()
@@ -238,6 +240,7 @@ func TestMessageDragSelectionRequiresClickDownOnMessage(t *testing.T) {
 }
 
 func TestBuildExportMessageGroups(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 9, 14, 30, 0, 0, time.Local)
 	rid := id.RoomID("!exp:example.org")
 	tl := []*state.Message{
@@ -283,6 +286,7 @@ func TestBuildExportMessageGroups(t *testing.T) {
 }
 
 func TestProgrammaticScrollSuppressesLongClickSelection(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 9, 14, 30, 0, 0, time.UTC)
 	rid := id.RoomID("!progscrollsel:example.org")
 	st := state.NewStore()
@@ -382,6 +386,7 @@ func TestProgrammaticScrollSuppressesLongClickSelection(t *testing.T) {
 // timeline scrolls itself (a jump or page key still moving it), while dragging
 // is suppressed until the programmatic scroll ends.
 func TestMessageSelectionPressTogglesWhileTimelineScrollsItself(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 9, 14, 30, 0, 0, time.UTC)
 	rid := id.RoomID("!selscroll:example.org")
 	st := state.NewStore()
@@ -484,6 +489,7 @@ func newMediaSelectionTestApp(t *testing.T, width core.Points, msgType string, s
 }
 
 func TestMessageSelectionDragBackToMedia(t *testing.T) {
+	t.Parallel()
 	for _, msgType := range []string{"m.image", "m.video"} {
 		for _, width := range []core.Points{320, 1080} {
 			t.Run(fmt.Sprintf("%s/%v", msgType, width), func(t *testing.T) {
@@ -533,6 +539,7 @@ func TestMessageSelectionDragBackToMedia(t *testing.T) {
 }
 
 func TestSelectionActionsFitChatPane(t *testing.T) {
+	t.Parallel()
 	a, app := newSelectionBarTestApp(t, 100, 1)
 	app.Find("label:Back to rooms")
 	a.startMessageSelection(nil, "$img")
@@ -581,6 +588,7 @@ func TestSelectionActionsFitChatPane(t *testing.T) {
 }
 
 func TestSelectionOverflowAtLargeScale(t *testing.T) {
+	t.Parallel()
 	a, app := newSelectionBarTestApp(t, 150, 1)
 	a.startMessageSelection(nil, "$img")
 	app.Settle()
@@ -613,6 +621,7 @@ func TestSelectionOverflowAtLargeScale(t *testing.T) {
 }
 
 func TestSelectionDeleteProgressSurvivesOverflow(t *testing.T) {
+	t.Parallel()
 	a, app := newSelectionBarTestApp(t, 150, 2)
 	a.startMessageSelection(nil, "$img")
 	a.toggleMessageSelection("$text")
@@ -633,6 +642,7 @@ func TestSelectionDeleteProgressSurvivesOverflow(t *testing.T) {
 }
 
 func TestSelectionEscapeCancelsPendingLoadFirst(t *testing.T) {
+	t.Parallel()
 	a, app, _, _, msgs := newJumpBackTestApp(t, 20, 500, 600, nil)
 	a.activePane.Set(paneChat)
 	a.toggleMessageSelection(msgs[5].EventID)
@@ -649,6 +659,7 @@ func TestSelectionEscapeCancelsPendingLoadFirst(t *testing.T) {
 }
 
 func TestMessageSelectionIndicatorDoesNotShiftLayout(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 9, 14, 30, 0, 0, time.UTC)
 	rid := id.RoomID("!selbar:example.org")
 	st := state.NewStore()
@@ -733,6 +744,7 @@ func TestMessageSelectionIndicatorDoesNotShiftLayout(t *testing.T) {
 // The composer has no frame while the selection bar replaces it, so leaving
 // selection fades it in where it lands instead of growing it from the corner.
 func TestLeavingSelectionFadesComposerInPlace(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!lobby:example.org")
 	a, _, app := newMobileBackTestApp(t, mobileTestEnv(), func(s *state.Store) {
 		s.Rooms[rid] = &state.Room{ID: rid, Name: "Lobby"}
@@ -762,6 +774,7 @@ func TestLeavingSelectionFadesComposerInPlace(t *testing.T) {
 }
 
 func TestMobileSelectionBarKeepsBottomTimelineInPlace(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!lobby:example.org")
 	var lastID id.EventID
 	a, _, app := newMobileBackTestApp(t, mobileTestEnv(), func(s *state.Store) {
@@ -791,6 +804,7 @@ func TestMobileSelectionBarKeepsBottomTimelineInPlace(t *testing.T) {
 }
 
 func TestSelectionToolbarStylingAndAdaptiveLabels(t *testing.T) {
+	t.Parallel()
 	a, app := newSelectionBarTestApp(t, 100, 1)
 	roles := a.roles()
 	a.startMessageSelection(nil, "$img")
@@ -836,6 +850,7 @@ func TestSelectionToolbarStylingAndAdaptiveLabels(t *testing.T) {
 }
 
 func TestSelectionHitUsesNearestVisibleMessage(t *testing.T) {
+	t.Parallel()
 	view := new(chatView)
 	rows := []chatRow{
 		{Kind: chatRowMessage, Msg: &state.Message{EventID: "$a"}, AnchorEventID: "$anchor", ReadEventID: "$read"},
@@ -909,6 +924,7 @@ func TestSelectionHitUsesNearestVisibleMessage(t *testing.T) {
 }
 
 func TestOutsideSelectionDragRechecksRecycledRows(t *testing.T) {
+	t.Parallel()
 	view := new(chatView)
 	rows := make([]chatRow, 100)
 	for i := range rows {
@@ -955,6 +971,7 @@ func TestOutsideSelectionDragRechecksRecycledRows(t *testing.T) {
 }
 
 func TestTouchHoldDragSelectsAndEdgeScrolls(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!touchdrag:example.org")
 	t0 := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	msgs := make([]*state.Message, 40)
@@ -1082,6 +1099,7 @@ func TestTouchHoldDragSelectsAndEdgeScrolls(t *testing.T) {
 // iOS selects the word under a finger by itself, after a longer hold than the
 // one that selects the message.
 func TestTouchHoldLeavesTextUnselected(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!holdtext:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -1126,6 +1144,7 @@ func TestTouchHoldLeavesTextUnselected(t *testing.T) {
 }
 
 func TestLongTouchOnReplySnippetOpensOnlyReplyMenu(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!replyhold:example.org")
 	t0 := time.Date(2026, 12, 9, 14, 30, 0, 0, time.UTC)
 	st := state.NewStore()
@@ -1173,6 +1192,7 @@ func TestLongTouchOnReplySnippetOpensOnlyReplyMenu(t *testing.T) {
 }
 
 func TestClickAndTapOnLargeSelectedTextDeselects(t *testing.T) {
+	t.Parallel()
 	const rid = id.RoomID("!largetextsel:example.org")
 	t0 := time.Date(2026, 12, 9, 14, 30, 0, 0, time.UTC)
 	longPlain := strings.Repeat("Plain paragraph sentence with many words. ", 12)
@@ -1255,6 +1275,7 @@ func TestClickAndTapOnLargeSelectedTextDeselects(t *testing.T) {
 }
 
 func TestTouchHoldDragBackOntoPictureKeepsSelected(t *testing.T) {
+	t.Parallel()
 	a, app := newMediaSelectionTestApp(t, 390, "m.image", 100, 1)
 	scrollBox := app.Find("id:chat-timeline-scroll").Bounds()
 	inScroll := func(b core.Bounds) core.Point {
@@ -1292,6 +1313,7 @@ func TestTouchHoldDragBackOntoPictureKeepsSelected(t *testing.T) {
 }
 
 func TestSelectionWithRedactedMessagesAndHiddenDragRange(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 9, 14, 30, 0, 0, time.UTC)
 	rid := id.RoomID("!redacted-sel:example.org")
 	st := state.NewStore()

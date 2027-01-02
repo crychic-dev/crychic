@@ -155,6 +155,7 @@ func TestTranscriptionSettingsModelsInstallSearchRepairAndRemove(t *testing.T) {
 }
 
 func TestTranscriptionLanguageChoicesCoverEveryPack(t *testing.T) {
+	t.Parallel()
 	cat := transcription.NewCatalog(transcription.CatalogConfig{Root: t.TempDir()})
 	downloaded, other := transcriptionLanguageChoices(cat)
 	if len(downloaded) != 0 {

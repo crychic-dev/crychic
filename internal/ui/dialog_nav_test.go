@@ -13,6 +13,7 @@ import (
 )
 
 func TestDialogNavStack(t *testing.T) {
+	t.Parallel()
 	var nav *dialogNav[string]
 	var changes int
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
@@ -60,6 +61,7 @@ func TestDialogNavStack(t *testing.T) {
 }
 
 func TestDialogNavView(t *testing.T) {
+	t.Parallel()
 	var nav *dialogNav[string]
 	mounts := make(map[string]int)
 	var dismissed string
@@ -97,6 +99,7 @@ func TestDialogNavView(t *testing.T) {
 }
 
 func TestDialogNavOnOpenChange(t *testing.T) {
+	t.Parallel()
 	var nav *dialogNav[string]
 	nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		nav = newDialogNav(cx, "root")
@@ -125,6 +128,7 @@ func TestDialogNavOnOpenChange(t *testing.T) {
 }
 
 func TestDialogNavPopupBack(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name  string
 		env   core.Environment

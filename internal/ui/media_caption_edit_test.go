@@ -16,6 +16,7 @@ import (
 )
 
 func TestEditMediaCaptionContextMenu(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
 	rid := id.RoomID("!editcaption:example.org")
 	st := state.NewStore()
@@ -65,6 +66,7 @@ func TestEditMediaCaptionContextMenu(t *testing.T) {
 }
 
 func TestMediaCaptionEditableBy(t *testing.T) {
+	t.Parallel()
 	me := id.UserID("@me:example.org")
 	other := id.UserID("@other:example.org")
 	base := state.Message{

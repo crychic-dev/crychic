@@ -15,6 +15,7 @@ import (
 )
 
 func TestComposerAsksWhichImageAnAmbiguousShortcodeMeans(t *testing.T) {
+	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		packs := sameNamedWavePacks()
 		a, app, spy := emoteChoiceTestApp(t, packs)
@@ -65,6 +66,7 @@ func TestComposerAsksWhichImageAnAmbiguousShortcodeMeans(t *testing.T) {
 }
 
 func TestComposerEmoteChoiceGoesAwayWhenDraftChangesOrIsDismissed(t *testing.T) {
+	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		a, app, spy := emoteChoiceTestApp(t, sameNamedWavePacks())
 
@@ -102,6 +104,7 @@ func TestComposerEmoteChoiceGoesAwayWhenDraftChangesOrIsDismissed(t *testing.T) 
 }
 
 func TestComposerEmoteChoiceSendAsPlainTextAction(t *testing.T) {
+	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		a, app, spy := emoteChoiceTestApp(t, sameNamedWavePacks())
 
@@ -144,6 +147,7 @@ func TestComposerEmoteChoiceSendAsPlainTextAction(t *testing.T) {
 }
 
 func TestComposerEmoteChoiceUnicodeEmojiCollision(t *testing.T) {
+	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		packs := []state.CustomEmojiPack{
 			{ID: "a", Name: "Cats", RoomID: "!cats:example.org", RoomName: "Cat Club", Emojis: []state.CustomEmoji{{Shortcode: "wave", URL: "mxc://example.org/cat"}}},
@@ -186,6 +190,7 @@ func TestComposerEmoteChoiceUnicodeEmojiCollision(t *testing.T) {
 }
 
 func TestComposerEmojiAutocomplete(t *testing.T) {
+	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		packs := []state.CustomEmojiPack{
 			{ID: "a", Name: "Cats", RoomID: "!cats:example.org", RoomName: "Cat Club", Emojis: []state.CustomEmoji{
@@ -239,6 +244,7 @@ func TestComposerEmojiAutocomplete(t *testing.T) {
 }
 
 func TestDraftRendersEmotes(t *testing.T) {
+	t.Parallel()
 	for text, want := range map[string]bool{
 		"hello :wave:":         true,
 		"//topic :wave:":       true,
@@ -255,6 +261,7 @@ func TestDraftRendersEmotes(t *testing.T) {
 }
 
 func TestEmoteCandidateLabels(t *testing.T) {
+	t.Parallel()
 	got := emoteCandidateLabels(locales.In("en"), []mxmodel.EmoteCandidate{
 		{PackName: "Cats", RoomName: "Cat Club"},
 		{PackName: "Cats", RoomName: "Cat Corner"},
@@ -270,6 +277,7 @@ func TestEmoteCandidateLabels(t *testing.T) {
 }
 
 func TestResolvedCustomEmoteAtomDoesNotTriggerAmbiguousChoice(t *testing.T) {
+	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		packs := sameNamedWavePacks()
 		a, app, spy := emoteChoiceTestApp(t, packs)

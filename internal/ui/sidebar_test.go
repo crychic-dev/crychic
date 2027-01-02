@@ -35,6 +35,7 @@ func (e tallerBoldFont) Prepare(text *core.AttributedText) core.PreparedText {
 }
 
 func TestSidebarSelectionKeepsRoomPositions(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
 		s.Account.LoggedIn = true
@@ -71,6 +72,7 @@ func TestSidebarSelectionKeepsRoomPositions(t *testing.T) {
 }
 
 func TestSidebarGroupsRoomsBySubSpace(t *testing.T) {
+	t.Parallel()
 	const (
 		parent = id.RoomID("!parent:example.org")
 		guild  = id.RoomID("!guild:example.org")
@@ -131,6 +133,7 @@ func TestSidebarGroupsRoomsBySubSpace(t *testing.T) {
 }
 
 func TestSidebarRemoveRoomFromSpace(t *testing.T) {
+	t.Parallel()
 	const (
 		parent = id.RoomID("!parent:example.org")
 		guild  = id.RoomID("!guild:example.org")
@@ -213,6 +216,7 @@ func TestSidebarRemoveRoomFromSpace(t *testing.T) {
 // A joined room below a sub-space the user has not joined is listed under that
 // sub-space, whose header offers to join it.
 func TestSidebarUnjoinedSubSpaceGroup(t *testing.T) {
+	t.Parallel()
 	const (
 		spaceID = id.RoomID("!community:example.org")
 		guild   = id.RoomID("!guild:example.org")
@@ -276,6 +280,7 @@ func TestSidebarUnjoinedSubSpaceGroup(t *testing.T) {
 }
 
 func TestSidebarUnjoinedSpaceRooms(t *testing.T) {
+	t.Parallel()
 	const (
 		spaceID    = id.RoomID("!community:example.org")
 		joinedID   = id.RoomID("!general:example.org")
@@ -373,6 +378,7 @@ func TestSidebarUnjoinedSpaceRooms(t *testing.T) {
 }
 
 func TestSelectSpaceKeepsOpenRoom(t *testing.T) {
+	t.Parallel()
 	const (
 		space = id.RoomID("!space:example.org")
 		lobby = id.RoomID("!lobby:example.org")
@@ -394,6 +400,7 @@ func TestSelectSpaceKeepsOpenRoom(t *testing.T) {
 }
 
 func TestStartupOpensNoRoom(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
 		s.Account.LoggedIn = true
@@ -412,6 +419,7 @@ func TestStartupOpensNoRoom(t *testing.T) {
 }
 
 func TestHomeListOptions(t *testing.T) {
+	t.Parallel()
 	const space = id.RoomID("!space:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -471,6 +479,7 @@ func TestHomeListOptions(t *testing.T) {
 }
 
 func TestHomeTimelineDividerAfterFavourites(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
 		s.Account.LoggedIn = true
@@ -500,6 +509,7 @@ func TestHomeTimelineDividerAfterFavourites(t *testing.T) {
 }
 
 func TestSidebarUserTagSection(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
 		s.Account.LoggedIn = true
@@ -527,6 +537,7 @@ func TestSidebarUserTagSection(t *testing.T) {
 }
 
 func TestSidebarSectionCollapseScopedPerSpace(t *testing.T) {
+	t.Parallel()
 	const (
 		spaceA   = id.RoomID("!spaceA:example.org")
 		spaceB   = id.RoomID("!spaceB:example.org")
@@ -603,6 +614,7 @@ func TestSidebarSectionCollapseScopedPerSpace(t *testing.T) {
 }
 
 func TestLeaveOpenRoom(t *testing.T) {
+	t.Parallel()
 	const lobby = id.RoomID("!lobby:example.org")
 	newApp := func(w core.Points) (*App, *nsgotest.App) {
 		st := state.NewStore()
@@ -711,6 +723,7 @@ func TestLeaveOpenRoom(t *testing.T) {
 }
 
 func TestSidebarSortMenu(t *testing.T) {
+	t.Parallel()
 	for _, os := range []core.OS{core.OSMacOS, core.OSWindows, core.OSAndroid, core.OSIOS} {
 		t.Run(string(os), func(t *testing.T) {
 			env := core.Environment{OS: os, Locale: "en-US"}
@@ -738,6 +751,7 @@ func TestSidebarSortMenu(t *testing.T) {
 }
 
 func TestAndroidRoomFilterBackground(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US"}
 	a, app := newMobileFullScreenTestApp(t, env, 360, 740, nil)
 	const chip = "id:sidebar-filter-unread"
@@ -754,6 +768,7 @@ func TestAndroidRoomFilterBackground(t *testing.T) {
 }
 
 func TestViewChipsShowAndClearFilters(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
 		s.Account.LoggedIn = true
@@ -831,6 +846,7 @@ func TestViewChipsShowAndClearFilters(t *testing.T) {
 }
 
 func TestSidebarMoveRoomInSpace(t *testing.T) {
+	t.Parallel()
 	const (
 		parent = id.RoomID("!parent:example.org")
 		first  = id.RoomID("!first:example.org")
@@ -885,6 +901,7 @@ func TestSidebarMoveRoomInSpace(t *testing.T) {
 }
 
 func TestSidebarCollapseSpaceRailPersists(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
 		s.Account.LoggedIn = true
@@ -971,6 +988,7 @@ func TestSidebarCollapseSpaceRailPersists(t *testing.T) {
 }
 
 func TestSidebarRoomContextMenuSubmenus(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!lobby:example.org")
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -1040,6 +1058,7 @@ func TestSidebarRoomContextMenuSubmenus(t *testing.T) {
 }
 
 func TestAndroidDirectMessagesHeaderActionsStayHorizontal(t *testing.T) {
+	t.Parallel()
 	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "zh-Hans", FontScale: 1}
 	a, app := newMobileFullScreenTestApp(t, env, 360, 740, func(s *state.Store) {
 		s.Rooms["!dm:example.org"] = &state.Room{ID: "!dm:example.org", Name: "Alice", DMUserID: "@alice:example.org"}

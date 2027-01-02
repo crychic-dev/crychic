@@ -14,6 +14,7 @@ import (
 )
 
 func TestShareQRLinks(t *testing.T) {
+	t.Parallel()
 	if got := userShareQR("@bob:example.org", "", shareQRAvatar{}); got == nil || got.Link != "https://matrix.to/#/@bob:example.org" || got.Name != "@bob:example.org" {
 		t.Fatalf("userShareQR = %+v", got)
 	}
@@ -29,6 +30,7 @@ func TestShareQRLinks(t *testing.T) {
 }
 
 func TestUserDetailsOpensShareQR(t *testing.T) {
+	t.Parallel()
 	const uid = "@bob:example.org"
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680))
@@ -66,6 +68,7 @@ func TestUserDetailsOpensShareQR(t *testing.T) {
 }
 
 func TestShareQRRoomLink(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(320, 640))
 	const link = "https://matrix.to/#/%21room?via=example.org&via=matrix.org"

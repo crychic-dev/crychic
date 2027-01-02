@@ -11,6 +11,7 @@ import (
 )
 
 func TestKeyedValuesFollowTheirOwnKey(t *testing.T) {
+	t.Parallel()
 	var m *keyedValues[string, int]
 	runs := map[string]int{}
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {

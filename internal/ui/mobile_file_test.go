@@ -38,6 +38,7 @@ func newMobileFileTestApp(t *testing.T) (*App, *nsgotest.App, config.Dirs) {
 }
 
 func TestMobileDownloadsStayInAppCacheAndShare(t *testing.T) {
+	t.Parallel()
 	a, app, dirs := newMobileFileTestApp(t)
 	wantDir := filepath.Join(dirs.Cache, "downloads")
 	if got := a.downloadsDir(); got != wantDir {
@@ -105,6 +106,7 @@ func TestMobileDownloadsStayInAppCacheAndShare(t *testing.T) {
 }
 
 func TestMobileLightboxSavesImageToPhotoLibrary(t *testing.T) {
+	t.Parallel()
 	a, app, _ := newMobileFileTestApp(t)
 	app.SaveFile = func(r nsgotest.FileSave) string {
 		if !r.Photo || r.Name != "photo.png" || r.MIME != "image/png" || string(r.Data) != "png" {
@@ -154,6 +156,7 @@ func TestMobileLightboxSavesImageToPhotoLibrary(t *testing.T) {
 }
 
 func TestMobileImagePickerUsesPhotoPickerAndStagesFile(t *testing.T) {
+	t.Parallel()
 	a, app, _ := newMobileFileTestApp(t)
 	app.PickImages = func(r nsgotest.ImagePick) []core.PickedFile {
 		if r.Limit != 1 {
@@ -225,6 +228,7 @@ func TestMobileImagePickerUsesPhotoPickerAndStagesFile(t *testing.T) {
 }
 
 func TestMobileAttachmentMenuOffersShareAndOpen(t *testing.T) {
+	t.Parallel()
 	a, app, _ := newMobileFileTestApp(t)
 	path := filepath.Join(t.TempDir(), "note.txt")
 	if err := os.WriteFile(path, []byte("hello"), 0o600); err != nil {

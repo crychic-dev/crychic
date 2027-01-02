@@ -14,6 +14,7 @@ func phoneBottomMetrics() chatBottomMetrics {
 }
 
 func TestEmojiPanelPeekHeight(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name                        string
 		window, last, current, want core.Points
@@ -38,6 +39,7 @@ func TestEmojiPanelPeekHeight(t *testing.T) {
 }
 
 func TestEmojiPanelFullHeight(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name                 string
 		window, column, want core.Points
@@ -57,6 +59,7 @@ func TestEmojiPanelFullHeight(t *testing.T) {
 }
 
 func TestEmojiPanelSearchHeight(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name         string
 		expanded     bool

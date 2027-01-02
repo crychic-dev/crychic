@@ -67,6 +67,7 @@ func newRedesignedSearchTestApp(t *testing.T) (*App, *nsgotest.App, *state.Store
 }
 
 func TestGlobalSearchPrefixBlocksAndDynamicFooterHints(t *testing.T) {
+	t.Parallel()
 	a, app, _ := newRedesignedSearchTestApp(t)
 
 	a.openGlobalSearch()
@@ -119,6 +120,7 @@ func TestGlobalSearchPrefixBlocksAndDynamicFooterHints(t *testing.T) {
 }
 
 func TestGlobalSearchRoomAndUserComposableBlocksAndNearestCommands(t *testing.T) {
+	t.Parallel()
 	a, app, _ := newRedesignedSearchTestApp(t)
 
 	a.openGlobalSearch()
@@ -189,6 +191,7 @@ func TestGlobalSearchRoomAndUserComposableBlocksAndNearestCommands(t *testing.T)
 }
 
 func TestGlobalSearchSpaceAllowsSecondRoomFilter(t *testing.T) {
+	t.Parallel()
 	a, app, _ := newRedesignedSearchTestApp(t)
 
 	a.openGlobalSearch()
@@ -217,6 +220,7 @@ func TestGlobalSearchSpaceAllowsSecondRoomFilter(t *testing.T) {
 }
 
 func TestGlobalSearchUserFirstShowsSharedRooms(t *testing.T) {
+	t.Parallel()
 	a, app, _ := newRedesignedSearchTestApp(t)
 
 	a.openGlobalSearch()
@@ -237,6 +241,7 @@ func TestGlobalSearchUserFirstShowsSharedRooms(t *testing.T) {
 }
 
 func TestGlobalSearchAutoServerVsLocalMessageSearch(t *testing.T) {
+	t.Parallel()
 	pubRoom := paletteBlock{kind: paletteBlockRoom, roomID: "!pub:ex", isPublic: true}
 	privRoom := paletteBlock{kind: paletteBlockRoom, roomID: "!priv:ex", isPublic: false}
 	space := paletteBlock{kind: paletteBlockSpace, roomID: "!sp:ex"}
@@ -263,6 +268,7 @@ func TestGlobalSearchAutoServerVsLocalMessageSearch(t *testing.T) {
 }
 
 func TestGlobalSearchPublicRoomsTipAndSettingsServers(t *testing.T) {
+	t.Parallel()
 	a, app, _ := newRedesignedSearchTestApp(t)
 
 	a.openGlobalSearchIn(paletteRooms)
@@ -303,6 +309,7 @@ func TestGlobalSearchPublicRoomsTipAndSettingsServers(t *testing.T) {
 }
 
 func TestGlobalSearchModFPreFillsCurrentRoomBlock(t *testing.T) {
+	t.Parallel()
 	a, app, _ := newRedesignedSearchTestApp(t)
 
 	app.Key("mod+f")
@@ -319,6 +326,7 @@ func TestGlobalSearchModFPreFillsCurrentRoomBlock(t *testing.T) {
 }
 
 func TestGlobalSearchDirectRoomShowsRoomWithName(t *testing.T) {
+	t.Parallel()
 	a, app, _ := newRedesignedSearchTestApp(t)
 
 	// Open-ended search matches the DM room "Bob" and local user Bob; the room
@@ -344,6 +352,7 @@ func TestGlobalSearchDirectRoomShowsRoomWithName(t *testing.T) {
 }
 
 func TestPaletteDirectoryFailureDropsOnlyPreviousQuery(t *testing.T) {
+	t.Parallel()
 	a, app, store := newRedesignedSearchTestApp(t)
 	query := core.NewSignal(a.rootCx, "alice")
 	plan := func() searchPlan { return paletteInput{mode: palettePublicRooms, text: query.Get()}.plan() }
@@ -389,6 +398,7 @@ func TestPaletteDirectoryFailureDropsOnlyPreviousQuery(t *testing.T) {
 }
 
 func TestPaletteMessageMoreRowLoadingAndEmptyStates(t *testing.T) {
+	t.Parallel()
 	roomBlock := []paletteBlock{{kind: paletteBlockRoom, roomID: "!r:ex"}}
 	// While loading next page, keep Show more row (with loading status) and do
 	// not append a duplicate loading status row.
@@ -435,6 +445,7 @@ func TestPaletteMessageMoreRowLoadingAndEmptyStates(t *testing.T) {
 }
 
 func TestPaletteMessagePartialMatchesSection(t *testing.T) {
+	t.Parallel()
 	rows := paletteRows(paletteInput{
 		mode:   paletteAll,
 		blocks: []paletteBlock{{kind: paletteBlockRoom, roomID: "!r:ex"}},
@@ -473,6 +484,7 @@ func TestPaletteMessagePartialMatchesSection(t *testing.T) {
 }
 
 func TestGlobalSearchFindsSelfInUsers(t *testing.T) {
+	t.Parallel()
 	a, app, _ := newRedesignedSearchTestApp(t)
 
 	a.openGlobalSearch()
@@ -485,6 +497,7 @@ func TestGlobalSearchFindsSelfInUsers(t *testing.T) {
 }
 
 func TestGlobalSearchBlankOpenEndedDoesNotSearchMessages(t *testing.T) {
+	t.Parallel()
 	rows := paletteRows(paletteInput{
 		mode:  paletteAll,
 		text:  "hello",
@@ -500,6 +513,7 @@ func TestGlobalSearchBlankOpenEndedDoesNotSearchMessages(t *testing.T) {
 }
 
 func TestGlobalSearchPublicRoomSourceSettingAndOverride(t *testing.T) {
+	t.Parallel()
 	a, app, st := newRedesignedSearchTestApp(t)
 	st.WithLock(func(s *state.Store) {
 		s.Rooms["!pub2:example.org"] = &state.Room{
@@ -589,6 +603,7 @@ func TestGlobalSearchPublicRoomSourceSettingAndOverride(t *testing.T) {
 }
 
 func TestGlobalSearchMessageSortOrder(t *testing.T) {
+	t.Parallel()
 	a, app, _ := newRedesignedSearchTestApp(t)
 
 	// A room's messages without words have no order to choose.
@@ -646,6 +661,7 @@ func TestGlobalSearchMessageSortOrder(t *testing.T) {
 }
 
 func TestPalettePeopleListsThreePIDMatchFirst(t *testing.T) {
+	t.Parallel()
 	act := paletteAction{id: "threepid-terms", label: "Accept"}
 	rows := paletteRows(paletteInput{
 		mode:  palettePeople,
@@ -675,6 +691,7 @@ func TestPalettePeopleListsThreePIDMatchFirst(t *testing.T) {
 }
 
 func TestPalettePeopleThreePIDStatusJoinsPeopleStatus(t *testing.T) {
+	t.Parallel()
 	statusOf := func(in paletteInput) *paletteRow {
 		for _, r := range paletteRows(in) {
 			if r.kind == paletteStatusRow {

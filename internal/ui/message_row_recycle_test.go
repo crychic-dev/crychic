@@ -67,6 +67,7 @@ func TestChatRowStructuralPools(t *testing.T) {
 }
 
 func TestMessageRowRecyclePlainText(t *testing.T) {
+	t.Parallel()
 	for _, compact := range []bool{false, true} {
 		t.Run(fmt.Sprintf("compact=%t", compact), func(t *testing.T) {
 			a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), state.NewStore())

@@ -13,6 +13,7 @@ import (
 )
 
 func TestDeveloperShowsAccountData(t *testing.T) {
+	t.Parallel()
 	a, app := newServerSettingsTestApp(t, func(context.Context, string) (matrix.ServerInfo, error) {
 		return matrix.ServerInfo{}, nil
 	})

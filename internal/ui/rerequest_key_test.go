@@ -19,6 +19,7 @@ import (
 )
 
 func TestUndecryptableMessageRerequestKeyUIAndMenu(t *testing.T) {
+	t.Parallel()
 	rid := id.RoomID("!enc:example.org")
 	const sessID = id.SessionID("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
 	now := time.Now()

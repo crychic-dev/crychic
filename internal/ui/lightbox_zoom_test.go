@@ -42,6 +42,7 @@ func stepUntil(t *testing.T, app *nsgotest.App, desc string, cond func() bool) {
 }
 
 func TestLightboxZoomsOutOfAndBackIntoThumbnail(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1100, 760), nsgotest.ManualFrames())
 	app.Advance(16 * time.Millisecond)
@@ -110,6 +111,7 @@ func TestLightboxZoomsOutOfAndBackIntoThumbnail(t *testing.T) {
 }
 
 func TestLightboxReversesFromContainedPicture(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1100, 760), nsgotest.ManualFrames())
 	app.Advance(16 * time.Millisecond)
@@ -143,6 +145,7 @@ func TestLightboxReversesFromContainedPicture(t *testing.T) {
 }
 
 func TestLightboxOriginalArrivingInFlight(t *testing.T) {
+	t.Parallel()
 	preview := image.NewRGBA(image.Rect(0, 0, 40, 20))
 	original := image.NewRGBA(image.Rect(0, 0, 400, 200))
 	var pixels *core.Signal[*image.RGBA]
@@ -192,6 +195,7 @@ func TestLightboxOriginalArrivingInFlight(t *testing.T) {
 }
 
 func TestLightboxOpensWithoutZoomUnderReducedMotion(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1100, 760),
 		nsgotest.Environment(core.Environment{Locale: "en-US", ReduceMotion: true}))
@@ -208,6 +212,7 @@ func TestLightboxOpensWithoutZoomUnderReducedMotion(t *testing.T) {
 }
 
 func TestContainBoundsCentersPicture(t *testing.T) {
+	t.Parallel()
 	box := core.Bounds{Origin: core.Point{X: 10, Y: 20}, Size: core.Size{Width: 200, Height: 100}}
 	got := containBounds(40, 40, box)
 	want := core.Bounds{Origin: core.Point{X: 60, Y: 20}, Size: core.Size{Width: 100, Height: 100}}
@@ -223,6 +228,7 @@ func nearBounds(a, b core.Bounds, d core.Points) bool {
 }
 
 func TestLightboxPredictiveBackResetsZoomForNextPicture(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	thumb := new(core.Ref)
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
@@ -303,6 +309,7 @@ func TestLightboxPredictiveBackResetsZoomForNextPicture(t *testing.T) {
 }
 
 func TestLightboxReopenDuringShrinkOutClearsPreviousFlight(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1100, 760), nsgotest.ManualFrames())
 	app.Advance(16 * time.Millisecond)

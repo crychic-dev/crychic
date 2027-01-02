@@ -36,6 +36,7 @@ func newAccountTestApp(t *testing.T, setup ...func(*App)) (*App, *nsgotest.App) 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 700))
 	app.Advance(0)
 	a.openSettingsTab("account")
+	waitUntil(t, app, "account tab loaded", func() bool { return !a.account.loading.GetUntracked() })
 	app.Settle()
 	return a, app
 }
@@ -54,6 +55,7 @@ type changePasswordCall struct {
 }
 
 func TestAccountChangePassword(t *testing.T) {
+	t.Parallel()
 	var calls []changePasswordCall
 	a, app := newAccountTestApp(t, func(a *App) {
 		a.changePasswordFn = func(_ context.Context, next string, logout bool, auth *uia.Auth) error {
@@ -95,6 +97,7 @@ func TestAccountChangePassword(t *testing.T) {
 }
 
 func TestAccountChangePasswordKeepsOtherDevices(t *testing.T) {
+	t.Parallel()
 	var gotLogout *bool
 	_, app := newAccountTestApp(t, func(a *App) {
 		a.changePasswordFn = func(_ context.Context, _ string, logout bool, _ *uia.Auth) error {
@@ -114,6 +117,7 @@ func TestAccountChangePasswordKeepsOtherDevices(t *testing.T) {
 }
 
 func TestAccountChangePasswordMismatch(t *testing.T) {
+	t.Parallel()
 	_, app := newAccountTestApp(t, func(a *App) {
 		a.changePasswordFn = func(context.Context, string, bool, *uia.Auth) error {
 			t.Fatal("mismatched passwords must not be sent")
@@ -129,6 +133,7 @@ func TestAccountChangePasswordMismatch(t *testing.T) {
 }
 
 func TestAccountChangePasswordWeak(t *testing.T) {
+	t.Parallel()
 	_, app := newAccountTestApp(t, func(a *App) {
 		a.changePasswordFn = func(context.Context, string, bool, *uia.Auth) error {
 			return &uia.WeakPasswordError{Reason: "Use 10 characters or more"}
@@ -146,6 +151,7 @@ func TestAccountChangePasswordWeak(t *testing.T) {
 // A new password restarts authentication, since servers may keep the
 // request from the first attempt for the whole session.
 func TestAccountChangePasswordEditRestartsAuth(t *testing.T) {
+	t.Parallel()
 	var auths []*uia.Auth
 	_, app := newAccountTestApp(t, func(a *App) {
 		a.changePasswordFn = func(_ context.Context, _ string, _ bool, auth *uia.Auth) error {
@@ -172,6 +178,7 @@ func TestAccountChangePasswordEditRestartsAuth(t *testing.T) {
 }
 
 func TestAccountChangePasswordDisabledByServer(t *testing.T) {
+	t.Parallel()
 	_, app := newAccountTestApp(t, func(a *App) {
 		a.serverCapsFn = func() mxmodel.ServerCapabilities { return mxmodel.ServerCapabilities{Loaded: true} }
 	})

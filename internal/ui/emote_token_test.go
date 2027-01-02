@@ -45,6 +45,7 @@ func sameNamedWavePacks() []state.CustomEmojiPack {
 }
 
 func TestComposerPickerInsertsUniqueEmoteToken(t *testing.T) {
+	t.Parallel()
 	packs := sameNamedWavePacks()
 	a, app, _ := emoteChoiceTestApp(t, packs)
 	opts := a.composerPickerOptions(nil, a.composer, nil, false)

@@ -50,6 +50,7 @@ func newUserPropertiesTestApp(t *testing.T) (*App, *nsgotest.App) {
 }
 
 func TestUserPropertiesMenuAndDialog(t *testing.T) {
+	t.Parallel()
 	a, app := newUserPropertiesTestApp(t)
 	const source = "{\n  \"displayname\": \"Alice\"\n}"
 	var requested id.UserID
@@ -118,6 +119,7 @@ func TestUserPropertiesMenuAndDialog(t *testing.T) {
 }
 
 func TestUserDetailsPropertiesRow(t *testing.T) {
+	t.Parallel()
 	a, app := newUserPropertiesTestApp(t)
 	const source = "{\n  \"displayname\": \"Alice\"\n}"
 	a.getUserPropertiesFn = func(_ context.Context, uid id.UserID) (string, error) {
@@ -179,6 +181,7 @@ func TestUserDetailsPropertiesRow(t *testing.T) {
 }
 
 func TestUserPropertiesDialogHeightCaps(t *testing.T) {
+	t.Parallel()
 	a, app := newUserPropertiesTestApp(t)
 	app.Resize(900, 900)
 	source := "{\n" + strings.Repeat("  \"key\": \"value\",\n", 100) + "  \"last\": true\n}"
@@ -198,6 +201,7 @@ func TestUserPropertiesDialogHeightCaps(t *testing.T) {
 }
 
 func TestUserPropertiesDialogError(t *testing.T) {
+	t.Parallel()
 	a, app := newUserPropertiesTestApp(t)
 	a.setDeveloperMode(true)
 	a.setShowProperties(true)

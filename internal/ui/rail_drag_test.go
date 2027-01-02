@@ -160,6 +160,7 @@ func (rt *railTest) moveTo(f *nsgotest.Finger, at *core.Point, end core.Point) {
 }
 
 func TestSpaceRailDragReorders(t *testing.T) {
+	t.Parallel()
 	rt := newRailTest(t, 4)
 	rt.wantOrder("Alpha", "Beta", "Gamma", "Delta")
 	homeBefore := rt.app.Find("label:Home").WindowFrame()
@@ -191,6 +192,7 @@ func TestSpaceRailDragReorders(t *testing.T) {
 }
 
 func TestSpaceRailDropInGap(t *testing.T) {
+	t.Parallel()
 	rt := newRailTest(t, 4)
 	app := rt.app
 	src := app.Find("label:Alpha").WindowFrame()
@@ -211,6 +213,7 @@ func TestSpaceRailDropInGap(t *testing.T) {
 }
 
 func TestSpaceRailClickSelects(t *testing.T) {
+	t.Parallel()
 	rt := newRailTest(t, 4)
 	rt.app.Press("label:Beta")
 	rt.app.Settle()
@@ -230,6 +233,7 @@ func TestSpaceRailClickSelects(t *testing.T) {
 }
 
 func TestSpaceRailCancelRestores(t *testing.T) {
+	t.Parallel()
 	rt := newRailTest(t, 4)
 
 	f := rt.drag("label:Alpha", "label:Beta", "label:Gamma")
@@ -266,6 +270,7 @@ func TestSpaceRailCancelRestores(t *testing.T) {
 }
 
 func TestSpaceRailFixedItemsDoNotDrag(t *testing.T) {
+	t.Parallel()
 	rt := newRailTest(t, 4)
 	for _, from := range []string{"label:Home", "label:Direct Messages", "label:Space invite: Invited"} {
 		f := rt.drag(from, "label:Beta", "label:Gamma")
@@ -280,6 +285,7 @@ func TestSpaceRailFixedItemsDoNotDrag(t *testing.T) {
 }
 
 func TestSpaceRailDragPreviewIsAvatarSized(t *testing.T) {
+	t.Parallel()
 	rt := newRailTest(t, 4)
 	f := rt.drag("label:Gamma", "label:Beta")
 	if got := rt.app.Find("space-rail-drag-preview").WindowFrame().Size; got.Width != 40 || got.Height != 40 {
@@ -290,6 +296,7 @@ func TestSpaceRailDragPreviewIsAvatarSized(t *testing.T) {
 }
 
 func TestSpaceRailMenuMoves(t *testing.T) {
+	t.Parallel()
 	rt := newRailTest(t, 3)
 	menu := func(name string, want ...string) {
 		t.Helper()
@@ -326,6 +333,7 @@ func TestSpaceRailMenuMoves(t *testing.T) {
 }
 
 func TestSpaceRailMenuHidesMovesForOneSpace(t *testing.T) {
+	t.Parallel()
 	rt := newRailTest(t, 1)
 	rt.app.RightClick("label:Alpha")
 	rt.app.Settle()
@@ -338,6 +346,7 @@ func TestSpaceRailMenuHidesMovesForOneSpace(t *testing.T) {
 }
 
 func TestSpaceRailReorderFailureRestores(t *testing.T) {
+	t.Parallel()
 	rt := newRailTest(t, 3)
 	rt.err = errors.New("boom")
 	f := rt.drag("label:Alpha", "label:Beta")
@@ -351,6 +360,7 @@ func TestSpaceRailReorderFailureRestores(t *testing.T) {
 }
 
 func TestSpaceRailMobileRequiresLongPressToDrag(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
 		s.Account.LoggedIn = true

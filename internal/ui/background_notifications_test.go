@@ -95,6 +95,7 @@ func TestBackgroundRefreshRelaxesWhenUnifiedPushActive(t *testing.T) {
 }
 
 func TestBackgroundNotifier(t *testing.T) {
+	t.Parallel()
 	_, mgr, alice, bob, _ := newMultiAccountTestApp(t)
 	prefs := config.DefaultPreferences()
 	prefs.ShownLanguage = "zh-Hans"

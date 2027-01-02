@@ -16,6 +16,7 @@ import (
 )
 
 func TestBackgroundLifecycleFlushesPendingPrefs(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	db, err := config.OpenSettingsDB(dir)
 	if err != nil {

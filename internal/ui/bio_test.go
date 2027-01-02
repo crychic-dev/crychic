@@ -22,6 +22,7 @@ import (
 )
 
 func TestUserDetailsDialogBioDisplay(t *testing.T) {
+	t.Parallel()
 	st := loggedInStoreForI18nTest()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 
@@ -67,6 +68,7 @@ func TestUserDetailsDialogBioDisplay(t *testing.T) {
 }
 
 func TestUserDetailsProfileUnavailableNotice(t *testing.T) {
+	t.Parallel()
 	st := loggedInStoreForI18nTest()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.getUserProfileFn = func(context.Context, id.UserID, id.RoomID) (mxmodel.UserProfile, error) {
@@ -102,6 +104,7 @@ func TestUserDetailsProfileUnavailableNotice(t *testing.T) {
 }
 
 func TestAccountSettingsBioCapabilitiesAndEditFlow(t *testing.T) {
+	t.Parallel()
 	t.Run("hidden when capability disabled", func(t *testing.T) {
 		st := loggedInStoreForI18nTest()
 		a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)

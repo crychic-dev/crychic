@@ -26,6 +26,7 @@ func setMobileLifecycle(h *desktopCallTest, lc core.Lifecycle) {
 }
 
 func TestCallSystemPiPHandoffAndBackgroundRelaxation(t *testing.T) {
+	t.Parallel()
 	h := mobileCall(t)
 	s := h.main
 	h.checkVideo(t, s, embeddedStage, rtc.VideoPresentationStage)
@@ -96,6 +97,7 @@ func TestCallSystemPiPHandoffAndBackgroundRelaxation(t *testing.T) {
 }
 
 func TestCallSystemPiPDismissHidesVideoOnlyUntilReturnToStage(t *testing.T) {
+	t.Parallel()
 	h := mobileCall(t)
 	s := h.main
 	// Move to another room so returning to foreground does not immediately show the call stage.
@@ -159,6 +161,7 @@ func TestCallSystemPiPDismissHidesVideoOnlyUntilReturnToStage(t *testing.T) {
 }
 
 func TestCallSystemPiPRemoteActionsAndSilentExit(t *testing.T) {
+	t.Parallel()
 	h := mobileCall(t)
 	s := h.main
 	s.ReportPictureInPicture(sysPiPSelector, mobile.PictureInPictureState{
@@ -235,6 +238,7 @@ func TestCallSystemPiPRemoteActionsAndSilentExit(t *testing.T) {
 }
 
 func TestCallForegroundNotificationAndDesktopIsolation(t *testing.T) {
+	t.Parallel()
 	// Mobile: ongoing call notification tracks room name, mute state, and actions.
 	h := mobileCall(t)
 	if h.media.lastNotif == nil || h.media.notifInstance != 41 {
@@ -294,6 +298,7 @@ func (s *stubSystemPiPHost) Stop()    { s.stops++ }
 func (s *stubSystemPiPHost) Dismiss() { s.dismisses++ }
 
 func TestCallSystemPiPHostAdapterPortraitAndScreenShareGuard(t *testing.T) {
+	t.Parallel()
 	h := mobileCall(t)
 	// Portrait remote stream switches PiP aspect size to 270x480.
 	h.change(func(st *state.ActiveCall) {
@@ -366,6 +371,7 @@ func setIOSLifecycle(h *desktopCallTest, lc core.Lifecycle) {
 }
 
 func TestCallSystemPiPIOSVideoCallAndForegroundReturn(t *testing.T) {
+	t.Parallel()
 	h := iosCall(t)
 	s := h.main
 	h.checkVideo(t, s, embeddedStage, rtc.VideoPresentationStage)

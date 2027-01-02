@@ -12,6 +12,7 @@ import (
 )
 
 func TestDragSelectPaintSweeps(t *testing.T) {
+	t.Parallel()
 	rows := []int{0, 1, 2, 3, 4, 5}
 	for _, test := range []struct {
 		name string
@@ -68,6 +69,7 @@ func TestDragSelectPaintSweeps(t *testing.T) {
 }
 
 func TestDragSelectEdgeSpeed(t *testing.T) {
+	t.Parallel()
 	for _, test := range []struct {
 		y, height, scale, want core.Points
 	}{
@@ -121,6 +123,7 @@ func (clock *dragTestClock) advance() {
 }
 
 func TestDragSelectTouchSweep(t *testing.T) {
+	t.Parallel()
 	var drag DragSelectController[int]
 	clock := dragTestClock{t: t}
 	rows := []int{0, 1, 2, 3, 4, 5}
@@ -166,6 +169,7 @@ func TestDragSelectTouchSweep(t *testing.T) {
 }
 
 func TestDragSelectEndCancelsEdgeScroll(t *testing.T) {
+	t.Parallel()
 	var drag DragSelectController[string]
 	clock := dragTestClock{t: t}
 	var moved core.Points

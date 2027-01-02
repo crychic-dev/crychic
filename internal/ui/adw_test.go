@@ -20,6 +20,7 @@ import (
 )
 
 func TestRoomPillLeftRoomAndRemoval(t *testing.T) {
+	t.Parallel()
 	const rid = "!old:example.org"
 	st := state.NewStore()
 	st.LeftRooms[rid] = &state.LeftRoom{Room: state.Room{ID: rid, Name: "Archive"}}
@@ -41,6 +42,7 @@ func TestRoomPillLeftRoomAndRemoval(t *testing.T) {
 }
 
 func TestEntityPillsAlignLeadingAvatarFlushWithPillRadius(t *testing.T) {
+	t.Parallel()
 	const (
 		userID  = id.UserID("@alice:example.org")
 		roomID  = id.RoomID("!room:example.org")
@@ -83,6 +85,7 @@ func TestEntityPillsAlignLeadingAvatarFlushWithPillRadius(t *testing.T) {
 }
 
 func TestAdwStandaloneColors(t *testing.T) {
+	t.Parallel()
 	nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		a := &App{rootCx: cx}
 		roles := kit.Roles(cx)
@@ -105,6 +108,7 @@ func TestAdwStandaloneColors(t *testing.T) {
 }
 
 func TestAdwToolbarKeyboardFocus(t *testing.T) {
+	t.Parallel()
 	for _, os := range []core.OS{core.OSLinux, core.OSWindows} {
 		t.Run(string(os), func(t *testing.T) {
 			app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
@@ -143,6 +147,7 @@ func TestAdwToolbarKeyboardFocus(t *testing.T) {
 }
 
 func TestAdwCloseButtonNeutral(t *testing.T) {
+	t.Parallel()
 	var roles theme.Roles
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		roles = kit.Roles(cx)
@@ -166,6 +171,7 @@ func TestAdwCloseButtonNeutral(t *testing.T) {
 }
 
 func TestAdwColorsFollowInstalledTheme(t *testing.T) {
+	t.Parallel()
 	cx := core.NewRoot(core.RootOptions{})
 	defer cx.Dispose()
 	a := &App{rootCx: cx}
@@ -185,6 +191,7 @@ func TestAdwColorsFollowInstalledTheme(t *testing.T) {
 }
 
 func TestThreadFilterToggleGroupFitsDefaultSidebar(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), state.NewStore())
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		a.selectedRoom = core.NewSignal(cx, id.RoomID("!room:example.org"))
@@ -210,6 +217,7 @@ func TestThreadFilterToggleGroupFitsDefaultSidebar(t *testing.T) {
 }
 
 func TestAdwButtonsFaceFillsBounds(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), state.NewStore())
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		return core.View{
@@ -245,6 +253,7 @@ func TestAdwButtonsFaceFillsBounds(t *testing.T) {
 }
 
 func TestPasswordRevealKeepsTheField(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), state.NewStore())
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		a.env.Roles = func() theme.Roles { return theme.Roles{} }

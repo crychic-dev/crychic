@@ -16,6 +16,7 @@ import (
 )
 
 func TestNotificationImagesFinishingOutOfOrderShowNewest(t *testing.T) {
+	t.Parallel()
 	tr := newNotificationTracker()
 	first := &core.Notification{ID: "room:!a:example.org"}
 	tr.awaitImages(first)
@@ -30,6 +31,7 @@ func TestNotificationImagesFinishingOutOfOrderShowNewest(t *testing.T) {
 }
 
 func TestNotificationImagesAfterDismissalStayDropped(t *testing.T) {
+	t.Parallel()
 	tr := newNotificationTracker()
 	dismissed := &core.Notification{ID: "room:!a:example.org"}
 	tr.awaitImages(dismissed)
@@ -51,6 +53,7 @@ func TestNotificationImagesAfterDismissalStayDropped(t *testing.T) {
 }
 
 func TestPendingConversationBatchesRespectDismissalAndPrivacy(t *testing.T) {
+	t.Parallel()
 	tr := newNotificationTracker()
 	batch := func(id string) *core.Notification {
 		return &core.Notification{ID: "room", Conversation: &core.NotificationConversation{Messages: []core.NotificationMessage{{ID: id}}}}
@@ -88,6 +91,7 @@ func TestPendingConversationBatchesRespectDismissalAndPrivacy(t *testing.T) {
 }
 
 func TestNotificationsOfOneRoomStayPerAccount(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!shared:example.org")
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
@@ -120,6 +124,7 @@ func TestNotificationsOfOneRoomStayPerAccount(t *testing.T) {
 }
 
 func TestClosingThreadKeepsOtherNotifications(t *testing.T) {
+	t.Parallel()
 	const room = id.RoomID("!a:example.org")
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))

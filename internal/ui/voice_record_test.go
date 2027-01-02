@@ -459,6 +459,7 @@ func TestVoiceMessageScrubDrag(t *testing.T) {
 }
 
 func TestVoiceBarLevels(t *testing.T) {
+	t.Parallel()
 	if got := voiceBarLevels(nil, 40); got != nil {
 		t.Fatalf("empty waveform gave %d bars, want nil for rail fallback", len(got))
 	}

@@ -164,6 +164,7 @@ func (h *desktopCallTest) checkMic(t *testing.T, s *nsgotest.Surface) {
 }
 
 func TestCallPresentationSingleWatch(t *testing.T) {
+	t.Parallel()
 	h := desktopCall(t)
 	h.checkVideo(t, h.main, embeddedStage, rtc.VideoPresentationStage)
 	h.main.BlurWindow()
@@ -192,6 +193,7 @@ func TestCallPresentationSingleWatch(t *testing.T) {
 }
 
 func TestCallPresentationStaleControls(t *testing.T) {
+	t.Parallel()
 	h := desktopCall(t)
 	a := h.a
 	var stale func()

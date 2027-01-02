@@ -150,7 +150,8 @@
             {
               name = "crychic-go-test-ui-check";
               checkCommand = ''
-                go test -mod=vendor -tags "$GO_TAGS" -ldflags="-w" ./internal/ui
+                # go-lint already runs golangci-lint across the module.
+                go test -mod=vendor -tags "$GO_TAGS" -ldflags="-w" -vet=off ./internal/ui
               '';
             };
         go-test-core =

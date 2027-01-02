@@ -33,6 +33,7 @@ func newSettingsSearchTestApp(t *testing.T) (*App, *nsgotest.App) {
 
 // Every settings entry opens its tab and finds the row it reveals there.
 func TestSettingsEntriesReveal(t *testing.T) {
+	t.Parallel()
 	a, app := newSettingsSearchTestApp(t)
 	en := locales.In("en")
 	root := a.chatRootScope()
@@ -72,6 +73,7 @@ func requireSettingsUnlisted(t *testing.T, a *App, labels ...func(locales.Messag
 }
 
 func TestPaletteOpensSetting(t *testing.T) {
+	t.Parallel()
 	a, app := newSettingsSearchTestApp(t)
 	app.Key("mod+k")
 	app.Advance(0)
@@ -89,6 +91,7 @@ func TestPaletteOpensSetting(t *testing.T) {
 }
 
 func TestPaletteOpensServerSettingWithoutDeveloperMode(t *testing.T) {
+	t.Parallel()
 	a, app := newSettingsSearchTestApp(t)
 	a.setDeveloperMode(false)
 	app.Key("mod+k")

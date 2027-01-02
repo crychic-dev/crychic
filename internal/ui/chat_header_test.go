@@ -15,6 +15,7 @@ import (
 )
 
 func TestNormalizeHeaderActions(t *testing.T) {
+	t.Parallel()
 	got := normalizeHeaderActions([]string{"members", "bogus", "search", "members"})
 	want := []headerAction{headerMembers, headerSearch, headerCall, headerTranslate, headerThreads, headerAttachments, headerJumpDate}
 	if !slices.Equal(got, want) {
@@ -23,6 +24,7 @@ func TestNormalizeHeaderActions(t *testing.T) {
 }
 
 func TestChatHeaderDefaultOverflow(t *testing.T) {
+	t.Parallel()
 	a, app := newJumpDateTestApp(t)
 	app.Resize(460, 720)
 	a.activePane.Set(paneChat)
@@ -36,6 +38,7 @@ func TestChatHeaderDefaultOverflow(t *testing.T) {
 }
 
 func TestMoveHeaderAction(t *testing.T) {
+	t.Parallel()
 	order := []headerAction{headerJumpDate, headerSearch, headerThreads}
 	if got := moveHeaderAction(order, headerJumpDate, headerThreads); !slices.Equal(got, []headerAction{headerSearch, headerThreads, headerJumpDate}) {
 		t.Fatalf("forward: %v", got)
@@ -49,6 +52,7 @@ func TestMoveHeaderAction(t *testing.T) {
 }
 
 func TestHeaderShownActions(t *testing.T) {
+	t.Parallel()
 	const chrome = 100
 	for _, tc := range []struct {
 		bar  core.Points
@@ -67,6 +71,7 @@ func TestHeaderShownActions(t *testing.T) {
 }
 
 func TestChatHeaderActionsInFirstBatch(t *testing.T) {
+	t.Parallel()
 	// Inspect each batch before any posted work or subsequent commit can fix it.
 	root := core.NewRoot(core.RootOptions{
 		CheckCommits: true,
@@ -125,6 +130,7 @@ func TestChatHeaderActionsInFirstBatch(t *testing.T) {
 }
 
 func TestMoveHeaderActionBefore(t *testing.T) {
+	t.Parallel()
 	order := []headerAction{headerJumpDate, headerSearch, headerThreads}
 	if got := moveHeaderActionBefore(order, headerJumpDate, headerThreads); !slices.Equal(got, []headerAction{headerSearch, headerJumpDate, headerThreads}) {
 		t.Fatalf("forward: %v", got)

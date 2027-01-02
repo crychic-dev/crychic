@@ -121,6 +121,7 @@ func newMultiAccountClient(t *testing.T, secrets secretstore.Store) (*App, *matr
 }
 
 func TestMultiAccountSwitchDiscardsLinkConfirmation(t *testing.T) {
+	t.Parallel()
 	a, _, alice, bob, drv := newMultiAccountTestApp(t)
 	link := linkConfirm{Shown: "https://example.org", URL: "https://other.example.org"}
 	a.openLinkConfirm(link)
@@ -141,6 +142,7 @@ func TestMultiAccountSwitchDiscardsLinkConfirmation(t *testing.T) {
 }
 
 func TestMultiAccountPreferencesFollowActiveStore(t *testing.T) {
+	t.Parallel()
 	a, _, alice, bob, drv := newMultiAccountTestApp(t)
 	alice.Prefs.Update(func(p *config.AccountPreferences) {
 		p.Notifications.Sound = false
@@ -170,6 +172,7 @@ func TestMultiAccountPreferencesFollowActiveStore(t *testing.T) {
 }
 
 func TestMultiAccountScheduledEditDoesNotRestoreIntoNewAccount(t *testing.T) {
+	t.Parallel()
 	a, _, _, bob, drv := newMultiAccountTestApp(t)
 	release := make(chan struct{})
 	a.scheduledActionFn = func(context.Context, scheduledAction, id.RoomID, id.DelayID) error {
@@ -191,6 +194,7 @@ func TestMultiAccountScheduledEditDoesNotRestoreIntoNewAccount(t *testing.T) {
 }
 
 func TestMultiAccountGalleryCompletesInOriginalWorkspace(t *testing.T) {
+	t.Parallel()
 	a, _, alice, bob, drv := newMultiAccountTestApp(t)
 	drv.Press("text:Alpha Room")
 	drv.Advance(roomOpenHoldMax)
@@ -220,6 +224,7 @@ func TestMultiAccountGalleryCompletesInOriginalWorkspace(t *testing.T) {
 }
 
 func TestMultiAccountManagerSwitchPreservesDraft(t *testing.T) {
+	t.Parallel()
 	a, mgr, alice, bob, drv := newMultiAccountTestApp(t)
 	drv.Press("text:Alpha Room")
 	drv.Advance(roomOpenHoldMax)
@@ -246,6 +251,7 @@ func TestMultiAccountManagerSwitchPreservesDraft(t *testing.T) {
 }
 
 func TestMultiAccountSwitcherSwitchesAndIsolatesState(t *testing.T) {
+	t.Parallel()
 	a, _, sessA, sessB, drv := newMultiAccountTestApp(t)
 
 	// Mark Bob's room with an unread highlight so the switcher shows an unread badge.
@@ -331,6 +337,7 @@ func TestMultiAccountSwitcherSwitchesAndIsolatesState(t *testing.T) {
 }
 
 func TestMultiAccountThreadDraftStaysWithWorkspace(t *testing.T) {
+	t.Parallel()
 	a, _, alice, bob, drv := newMultiAccountTestApp(t)
 	drv.Press("text:Alpha Room")
 	drv.Advance(roomOpenHoldMax)
@@ -360,6 +367,7 @@ func TestMultiAccountThreadDraftStaysWithWorkspace(t *testing.T) {
 }
 
 func TestMultiAccountAddAccountAndCancelDiscardsPending(t *testing.T) {
+	t.Parallel()
 	a, mgr, sessA, _, drv := newMultiAccountTestApp(t)
 
 	drv.Press("id:account-switcher-trigger")
@@ -399,6 +407,7 @@ func (s *slowDeleteSecrets) Delete(key string) error {
 }
 
 func TestMultiAccountRestartAddWhileCanceling(t *testing.T) {
+	t.Parallel()
 	ctx, release := context.WithCancel(t.Context())
 	defer release()
 	keys := &slowDeleteSecrets{deleting: make(chan struct{}), release: ctx.Done()}
@@ -434,6 +443,7 @@ func TestMultiAccountRestartAddWhileCanceling(t *testing.T) {
 }
 
 func TestMultiAccountDuplicateLoginRejected(t *testing.T) {
+	t.Parallel()
 	a, mgr, sessA, _, drv := newMultiAccountTestApp(t)
 
 	drv.Press("id:account-switcher-trigger")
@@ -475,6 +485,7 @@ func confirmMultiAccountLogout(t *testing.T, a *App, drv *nsgotest.App) {
 }
 
 func TestMultiAccountLogoutRegistryFailureKeepsWorkspace(t *testing.T) {
+	t.Parallel()
 	a, mgr, alice, _, drv := newMultiAccountTestApp(t)
 	drv.Press("text:Alpha Room")
 	drv.Advance(roomOpenHoldMax)
@@ -502,6 +513,7 @@ func TestMultiAccountLogoutRegistryFailureKeepsWorkspace(t *testing.T) {
 }
 
 func TestMultiAccountLogoutReportsCleanupFailure(t *testing.T) {
+	t.Parallel()
 	a, mgr, alice, bob, drv := newMultiAccountTestApp(t)
 	// Keep settings.db writable but prevent removal of the account directory.
 	parent := filepath.Dir(alice.Dirs.Config)
@@ -531,6 +543,7 @@ func TestMultiAccountLogoutReportsCleanupFailure(t *testing.T) {
 }
 
 func TestMultiAccountLogoutSwitchesToRemainingAndThenLogin(t *testing.T) {
+	t.Parallel()
 	a, mgr, _, sessB, drv := newMultiAccountTestApp(t)
 
 	// Open switcher and confirm logging Alice out of this device.
@@ -574,6 +587,7 @@ func TestMultiAccountLogoutSwitchesToRemainingAndThenLogin(t *testing.T) {
 }
 
 func TestSettingsLogoutConfirmsAccountFromThisDevice(t *testing.T) {
+	t.Parallel()
 	a, mgr, _, sessB, drv := newMultiAccountTestApp(t)
 
 	a.openSettingsTab("general")
@@ -625,6 +639,7 @@ func TestSettingsLogoutConfirmsAccountFromThisDevice(t *testing.T) {
 }
 
 func TestNotificationSummaryOpensAccountRoomList(t *testing.T) {
+	t.Parallel()
 	a, _, _, bob, drv := newMultiAccountTestApp(t)
 	id := inboxNotificationPrefix + bob.ID
 	if err := a.rootCx.ShowNotification(core.Notification{ID: id, Title: "Bob"}, nil); err != nil {
@@ -639,6 +654,7 @@ func TestNotificationSummaryOpensAccountRoomList(t *testing.T) {
 }
 
 func TestMultiAccountNotificationRoutingAndBadgeAggregation(t *testing.T) {
+	t.Parallel()
 	a, mgr, sessA, sessB, drv := newMultiAccountTestApp(t)
 
 	// Unread highlights across both accounts aggregate into the dock badge.
@@ -710,6 +726,7 @@ func TestMultiAccountNotificationRoutingAndBadgeAggregation(t *testing.T) {
 }
 
 func TestMultiAccountMergedUnreadBadgeAndSettingsToggle(t *testing.T) {
+	t.Parallel()
 	a, mgr, sessA, sessB, drv := newMultiAccountTestApp(t)
 
 	// Add a third account (Charlie) so Alice has two background accounts.
@@ -806,6 +823,7 @@ func TestMultiAccountMergedUnreadBadgeAndSettingsToggle(t *testing.T) {
 }
 
 func TestLongAccountNamesEllipsizeInSidebarChipAndSwitcher(t *testing.T) {
+	t.Parallel()
 	longName := strings.Repeat("Long Account Display Name ", 8)
 	longID := id.UserID("@" + strings.Repeat("long-account-localpart-", 8) + ":example.org")
 	st := state.NewStore()
@@ -942,6 +960,7 @@ func startLockedAccount(t *testing.T) (*matrix.AccountManager, *lockedTestSecret
 }
 
 func TestLockedAccountsStartup(t *testing.T) {
+	t.Parallel()
 	mgr, keys, drv := startLockedAccount(t)
 	requireTexts(t, drv, "Local data locked", "Allow access to your system’s secure storage, then try again.", "Unlock Again", "Quit", "@a:example.org")
 	drv.Press("text:Unlock Again")
@@ -959,6 +978,7 @@ func TestLockedAccountsStartup(t *testing.T) {
 }
 
 func TestAccountSwitcherLockedRow(t *testing.T) {
+	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), state.NewStore())
 	closed := false
 	item := func() mxmodel.AccountSummary {
@@ -981,6 +1001,7 @@ func TestAccountSwitcherLockedRow(t *testing.T) {
 }
 
 func TestLockedAccountRemoveFlow(t *testing.T) {
+	t.Parallel()
 	mgr, _, drv := startLockedAccount(t)
 	const remove = "id:account-remove-locked-a"
 	drv.Press(remove)
@@ -1064,6 +1085,7 @@ func startPassphraseLockedAccount(t *testing.T, passphrase string) (*matrix.Acco
 }
 
 func TestPassphraseLockedAccountsStartup(t *testing.T) {
+	t.Parallel()
 	mgr, drv := startPassphraseLockedAccount(t, "secret-pass")
 	requireTexts(t, drv, "Local data locked", "Enter your passphrase to unlock your accounts on this device.", "Unlock", "Quit", "@a:example.org")
 
@@ -1086,6 +1108,7 @@ func TestPassphraseLockedAccountsStartup(t *testing.T) {
 }
 
 func TestPassphraseLockedAccountsOnPhone(t *testing.T) {
+	t.Parallel()
 	const height, statusBar, keyboard = 874, 62, 336
 	mgr, drv := startPassphraseLockedAccount(t, "secret-pass")
 	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US", SafeArea: core.Edges{Top: statusBar, Bottom: 34}}
@@ -1111,6 +1134,7 @@ func TestPassphraseLockedAccountsOnPhone(t *testing.T) {
 }
 
 func TestPassphraseLockedAccountRemoveLastRecoversFreshLogin(t *testing.T) {
+	t.Parallel()
 	mgr, drv := startPassphraseLockedAccount(t, "forgotten-pass")
 	drv.Press("id:account-remove-locked-a")
 	drv.Settle()

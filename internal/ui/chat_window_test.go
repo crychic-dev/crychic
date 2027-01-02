@@ -53,6 +53,7 @@ func openTestChat(t *testing.T, a *App, app *nsgotest.App, room id.RoomID) *Chat
 }
 
 func TestChatWindowIndependentSurface(t *testing.T) {
+	t.Parallel()
 	a, app, st, room, msgs := newPaneApp(t)
 	main := app.Surface("index:0")
 	main.Press(composerEditorSel)
@@ -117,6 +118,7 @@ func TestChatWindowIndependentSurface(t *testing.T) {
 }
 
 func TestChatWindowEntryPoints(t *testing.T) {
+	t.Parallel()
 	for _, os := range []core.OS{core.OSLinux, core.OSMacOS} {
 		t.Run(string(os), func(t *testing.T) {
 			a, app, _, _ := desktopChats(t, os)
@@ -154,6 +156,7 @@ func TestChatWindowEntryPoints(t *testing.T) {
 }
 
 func TestChatWindowAccountLifecycle(t *testing.T) {
+	t.Parallel()
 	a, app, alice, bob := desktopChats(t, core.OSLinux)
 	p := openTestChat(t, a, app, alphaRoom)
 	app.Post(func() { a.switchAccount(bob.ID); a.selectRoom(betaRoom) })
@@ -179,6 +182,7 @@ func TestChatWindowAccountLifecycle(t *testing.T) {
 }
 
 func TestChatWindowLevel(t *testing.T) {
+	t.Parallel()
 	a, app, _, room, _ := newPaneApp(t)
 	p := openTestChat(t, a, app, room)
 	s := app.Surface("title:General")
@@ -203,6 +207,7 @@ func TestChatWindowLevel(t *testing.T) {
 }
 
 func TestChatWindowLogoutAndUploads(t *testing.T) {
+	t.Parallel()
 	a, app, alice, bob := desktopChats(t, core.OSLinux)
 	p := openTestChat(t, a, app, alphaRoom)
 	app.Post(func() { a.switchAccount(bob.ID); a.selectRoom(betaRoom) })

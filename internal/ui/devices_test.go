@@ -34,6 +34,7 @@ func devicesTestList() []mxmodel.OwnDeviceInfo {
 }
 
 func TestGroupOwnDevices(t *testing.T) {
+	t.Parallel()
 	g := groupOwnDevices(devicesTestList(), devicesTestNow)
 	if g.current == nil || g.current.DeviceID != "CUR" {
 		t.Fatalf("current = %+v", g.current)
@@ -70,11 +71,13 @@ func newDevicesTestApp(t *testing.T, setup ...func(*App)) (*App, *nsgotest.App) 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 700))
 	app.Advance(0)
 	a.openSettingsTab("devices")
+	waitUntil(t, app, "devices loaded", func() bool { return !a.ownDevices.loading.GetUntracked() })
 	app.Settle()
 	return a, app
 }
 
 func TestDevicesPageGroupsAndInactiveCollapse(t *testing.T) {
+	t.Parallel()
 	_, app := newDevicesTestApp(t)
 	requireTexts(t, app, "This Device", "Laptop", "Other Devices", "Phone", "Unknown", "Inactive Devices", "Not used for more than 90 days", "1 device")
 	if slices.Contains(app.Texts(), "Old Tablet") {
@@ -86,6 +89,7 @@ func TestDevicesPageGroupsAndInactiveCollapse(t *testing.T) {
 }
 
 func TestDeviceDetailsDialogOpensFromRow(t *testing.T) {
+	t.Parallel()
 	_, app := newDevicesTestApp(t)
 	app.Press("label:Phone")
 	app.Settle()
@@ -93,6 +97,7 @@ func TestDeviceDetailsDialogOpensFromRow(t *testing.T) {
 }
 
 func TestCurrentDeviceDetailsFollowTrustChain(t *testing.T) {
+	t.Parallel()
 	a, app := newDevicesTestApp(t, func(a *App) {
 		a.matrix = matrix.NewLocalService(a.store)
 		a.store.WithLock(func(st *state.Store) {
@@ -118,6 +123,7 @@ func TestCurrentDeviceDetailsFollowTrustChain(t *testing.T) {
 }
 
 func TestDeviceDetailsRename(t *testing.T) {
+	t.Parallel()
 	a, app := newDevicesTestApp(t)
 	var gotID id.DeviceID
 	var gotName string
@@ -140,6 +146,7 @@ func TestDeviceDetailsRename(t *testing.T) {
 }
 
 func TestDeviceDetailsVerify(t *testing.T) {
+	t.Parallel()
 	a, app := newDevicesTestApp(t)
 	started := make(chan struct{}, 1)
 	a.startDeviceVerificationFn = func(context.Context) error {
@@ -173,6 +180,7 @@ func TestDeviceDetailsVerify(t *testing.T) {
 }
 
 func TestDeviceSignOutWithPassword(t *testing.T) {
+	t.Parallel()
 	var calls []*uia.Auth
 	var gotIDs []id.DeviceID
 	a, app := newDevicesTestApp(t, func(a *App) {
@@ -217,6 +225,7 @@ func TestDeviceSignOutWithPassword(t *testing.T) {
 }
 
 func TestDeviceSignOutOthers(t *testing.T) {
+	t.Parallel()
 	var gotIDs []id.DeviceID
 	_, app := newDevicesTestApp(t, func(a *App) {
 		a.deleteOwnDevicesFn = func(_ context.Context, deviceIDs []id.DeviceID, _ *uia.Auth) error {
@@ -235,6 +244,7 @@ func TestDeviceSignOutOthers(t *testing.T) {
 }
 
 func TestDeviceSignOutOpensAccountManagement(t *testing.T) {
+	t.Parallel()
 	_, app := newDevicesTestApp(t, func(a *App) {
 		a.accountManagementFn = func(context.Context) (*mxmodel.AccountManagement, error) {
 			return &mxmodel.AccountManagement{
@@ -263,6 +273,7 @@ func TestDeviceSignOutOpensAccountManagement(t *testing.T) {
 }
 
 func TestDeviceDetailsActionsFitOnNarrowAndroidPhone(t *testing.T) {
+	t.Parallel()
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
 		s.Account = state.AccountState{Initialized: true, LoggedIn: true, Verified: true, UserID: "@alice:example.org", SyncStatus: "ok"}
@@ -275,6 +286,7 @@ func TestDeviceDetailsActionsFitOnNarrowAndroidPhone(t *testing.T) {
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(360, 800), nsgotest.Environment(env))
 	app.Advance(0)
 	a.openSettingsTab("devices")
+	waitUntil(t, app, "devices loaded", func() bool { return !a.ownDevices.loading.GetUntracked() })
 	app.Settle()
 
 	app.Press("label:Phone")
@@ -303,6 +315,7 @@ func TestDeviceDetailsActionsFitOnNarrowAndroidPhone(t *testing.T) {
 }
 
 func TestDeviceDetailsActionsStaySideBySideOnDesktop(t *testing.T) {
+	t.Parallel()
 	_, app := newDevicesTestApp(t)
 	app.Press("label:Phone")
 	app.Settle()
@@ -334,6 +347,7 @@ func enclosingDialogBounds(t *testing.T, v *nsgotest.View) core.Bounds {
 }
 
 func TestDeviceSignOutHiddenWhenUnknown(t *testing.T) {
+	t.Parallel()
 	_, app := newDevicesTestApp(t, func(a *App) {
 		a.accountManagementFn = func(context.Context) (*mxmodel.AccountManagement, error) {
 			return nil, errors.New("network down")

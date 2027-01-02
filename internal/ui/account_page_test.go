@@ -18,6 +18,7 @@ func managedAt(mgmt *mxmodel.AccountManagement) func(*App) {
 }
 
 func TestAccountPageOpensManagement(t *testing.T) {
+	t.Parallel()
 	a, app := newAccountTestApp(t, managedAt(&mxmodel.AccountManagement{
 		URI:     "https://auth.example.org/account",
 		Actions: []mxmodel.AccountManagementAction{mxmodel.AccountManagementActionProfile, mxmodel.AccountManagementActionAccountDeactivate},
@@ -38,6 +39,7 @@ func TestAccountPageOpensManagement(t *testing.T) {
 }
 
 func TestAccountControlsHiddenForAccountPage(t *testing.T) {
+	t.Parallel()
 	f := newFakeThreePIDs(mxmodel.ThreePID{Medium: mxmodel.ThreePIDEmail, Address: "alice@example.org"})
 	a, app := newAccountTestApp(t, withThreePIDs(f), managedAt(&mxmodel.AccountManagement{URI: "https://auth.example.org/account"}))
 	waitUntil(t, app, "account checked", func() bool { return a.accountVia() != nil })
@@ -68,6 +70,7 @@ func TestAccountControlsHiddenForAccountPage(t *testing.T) {
 }
 
 func TestAccountPageWithoutURI(t *testing.T) {
+	t.Parallel()
 	a, app := newAccountTestApp(t, managedAt(&mxmodel.AccountManagement{}))
 	waitUntil(t, app, "account checked", func() bool { return a.accountVia() != nil })
 	requireTexts(t, app, "Account Managed by Your Server")
@@ -77,6 +80,7 @@ func TestAccountPageWithoutURI(t *testing.T) {
 }
 
 func TestAccountPageHiddenForClientServer(t *testing.T) {
+	t.Parallel()
 	a, app := newAccountTestApp(t)
 	waitUntil(t, app, "account checked", func() bool { return a.accountVia() != nil })
 	if app.Exists("id:account-manage") || slices.Contains(app.Texts(), "Account Managed by Your Server") {

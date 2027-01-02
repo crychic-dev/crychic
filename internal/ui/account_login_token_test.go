@@ -25,6 +25,7 @@ func withLoginTokenCaps(enabled bool) func(*App) {
 }
 
 func TestLoginTokenRowHiddenWithoutCapability(t *testing.T) {
+	t.Parallel()
 	_, app := newDevicesTestApp(t, withLoginTokenCaps(false))
 	requireTexts(t, app, "This Device")
 	if slices.Contains(app.Texts(), "Log In on Another Device") {
@@ -33,6 +34,7 @@ func TestLoginTokenRowHiddenWithoutCapability(t *testing.T) {
 }
 
 func TestLoginTokenDialogShowsCodeAndExpiry(t *testing.T) {
+	t.Parallel()
 	now := devicesTestNow
 	var calls []*uia.Auth
 	a, app := newDevicesTestApp(t, withLoginTokenCaps(true), func(a *App) {
@@ -111,6 +113,7 @@ func TestLoginTokenDialogShowsCodeAndExpiry(t *testing.T) {
 }
 
 func TestLoginTokenDialogErrors(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		err  error
 		want string
@@ -131,6 +134,7 @@ func TestLoginTokenDialogErrors(t *testing.T) {
 }
 
 func TestLoginTokenCountdown(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		left time.Duration
 		want string

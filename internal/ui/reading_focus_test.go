@@ -15,6 +15,7 @@ import (
 )
 
 func TestReadingFocusSecondary(t *testing.T) {
+	t.Parallel()
 	a, app, st, room, msgs := newPaneApp(t)
 	a.deselectRoom()
 	b := mountSibling(t, a, app, nil, room)

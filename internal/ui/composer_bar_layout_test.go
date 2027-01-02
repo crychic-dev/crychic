@@ -79,6 +79,7 @@ func (f *composerBarFixture) checkInput(t *testing.T, step string, wantStacked b
 }
 
 func TestComposerBarAdaptsInOneLayout(t *testing.T) {
+	t.Parallel()
 	const narrow = core.Points(300)
 	f := newComposerBarFixture(t, narrow)
 	stackedWidth := func(window core.Points) core.Points { return window - 2*f.a.uiPt(8) }
@@ -93,6 +94,7 @@ func TestComposerBarAdaptsInOneLayout(t *testing.T) {
 }
 
 func TestComposerBarTranslateButtonNarrowsCompactRow(t *testing.T) {
+	t.Parallel()
 	f := newComposerBarFixture(t, 300)
 	window := f.compactFit()
 	f.app.Resize(window, 200)
@@ -108,6 +110,7 @@ func TestComposerBarTranslateButtonNarrowsCompactRow(t *testing.T) {
 }
 
 func TestComposerActionsWidthMatchesButtons(t *testing.T) {
+	t.Parallel()
 	a, app, _, _ := newDraftTranslationTestApp(t, "!bar-actions:example.org", config.TranslationPrefs{Enabled: true})
 	a.composer.setText("hi")
 	app.Settle()
@@ -146,6 +149,7 @@ func newComposerScopeTestApp(t *testing.T) (a *App, app *nsgotest.App, other id.
 }
 
 func TestComposerAnimationScopedToChatColumn(t *testing.T) {
+	t.Parallel()
 	a, app, _ := newComposerScopeTestApp(t)
 	spaceID := id.RoomID("!space:example.org")
 	a.store.WithLock(func(s *state.Store) {
@@ -185,6 +189,7 @@ func TestComposerAnimationScopedToChatColumn(t *testing.T) {
 }
 
 func TestComposerRoomSwitchResetsLayoutMotion(t *testing.T) {
+	t.Parallel()
 	a, app, other := newComposerScopeTestApp(t)
 	before := app.Find("id:chat-composer")
 	beforeID, beforeH := before.ID, before.Frame.Size.Height
