@@ -107,8 +107,15 @@ type AccountManager struct {
 
 func NewAccountManager(baseDirs config.Dirs, globalPrefs *config.PrefsStore, log zerolog.Logger, secrets secretstore.Store) *AccountManager {
 	m := &AccountManager{baseDirs: baseDirs, globalPrefs: globalPrefs, log: log, secrets: secrets}
-	m.custody = custody.New(globalPrefs.DB(), secrets, m.warn)
+	m.custody = custody.New(m.settingsDB(), secrets, m.warn)
 	return m
+}
+
+// settingsDB is the database behind the device's settings, or nil when they are
+// kept in memory.
+func (m *AccountManager) settingsDB() *config.SettingsDB {
+	db, _ := m.globalPrefs.DB().(*config.SettingsDB)
+	return db
 }
 
 // SetScansQRCodes says whether this device has a camera that reads QR codes, so
@@ -203,7 +210,7 @@ func (m *AccountManager) LoadLocal(ctx context.Context) (err error) {
 		for _, a := range reg.Accounts {
 			keep = append(keep, a.ID)
 		}
-		m.warn(db.DeleteOtherAccounts(ctx, keep))
+		m.warn(m.settingsDB().DeleteOtherAccounts(ctx, keep))
 	}
 	var sessions []*AccountSession
 	defer func() {
@@ -891,7 +898,7 @@ func (m *AccountManager) destroy(ctx context.Context, s *AccountSession) error {
 
 // cleanupAccount removes the files and settings of the account accountID.
 func (m *AccountManager) cleanupAccount(accountID string) error {
-	return errors.Join(config.CleanupAccountDirs(m.baseDirs, accountID), m.globalPrefs.DB().DeleteScope(context.Background(), accountID))
+	return errors.Join(config.CleanupAccountDirs(m.baseDirs, accountID), m.settingsDB().DeleteScope(context.Background(), accountID))
 }
 
 func (m *AccountManager) ApplyNetworkProxy() {
@@ -1092,7 +1099,7 @@ func (m *AccountManager) FlushAndStop() {
 }
 
 func (m *AccountManager) DatabaseEncryptionEnabled() bool {
-	enabled, err := m.globalPrefs.DB().DatabaseEncryptionEnabled(context.Background())
+	enabled, err := m.settingsDB().DatabaseEncryptionEnabled(context.Background())
 	m.warn(err)
 	return enabled
 }

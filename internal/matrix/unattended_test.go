@@ -234,7 +234,7 @@ func TestLoadUnattendedLeavesChangesToTheWindow(t *testing.T) {
 	t.Run("settings import", func(t *testing.T) {
 		t.Parallel()
 		m := reopenableAccounts(t, func(m *AccountManager) {
-			if err := m.globalPrefs.DB().DeleteScope(ctx, "a"); err != nil {
+			if err := m.settingsDB().DeleteScope(ctx, "a"); err != nil {
 				t.Fatal(err)
 			}
 		})()

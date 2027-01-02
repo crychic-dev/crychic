@@ -250,7 +250,7 @@ func TestDatabaseEncryptionWALRecovery(t *testing.T) {
 
 func TestDatabaseModeRecovery(t *testing.T) {
 	dirs, vault := encryptionFixture(t)
-	db := configtest.PrefsStore(t, t.TempDir(), config.DefaultPreferences()).DB()
+	db := configtest.PrefsStore(t, t.TempDir(), config.DefaultPreferences()).DB().(*config.SettingsDB)
 	c := New(db, vault, func(err error) { t.Error(err) })
 	a := Account{ID: "a", Dirs: dirs}
 	checkMode := func(want localsecurity.DatabaseMode) {

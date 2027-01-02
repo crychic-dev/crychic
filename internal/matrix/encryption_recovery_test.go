@@ -151,7 +151,7 @@ func TestEnablePassphraseKeepsSystemKeysWhenVerificationFails(t *testing.T) {
 	if a.Service.stopped.Load() || b.Service.stopped.Load() {
 		t.Fatal("failed verification stopped sessions")
 	}
-	if wraps, err := m.globalPrefs.DB().AccountKeyWraps(ctx); m.PassphraseEnabled() || err != nil || len(wraps) != 0 {
+	if wraps, err := m.settingsDB().AccountKeyWraps(ctx); m.PassphraseEnabled() || err != nil || len(wraps) != 0 {
 		t.Fatalf("failed verification kept the vault: enabled=%v wraps=%d err=%v", m.PassphraseEnabled(), len(wraps), err)
 	}
 	m = reloadAccountsWithKDF(t, m, keys)
@@ -503,7 +503,7 @@ func vaultAccounts(t *testing.T) (*AccountManager, *secretstoretest.Faulty) {
 
 func checkNoVault(t *testing.T, m *AccountManager) {
 	t.Helper()
-	wraps, err := m.globalPrefs.DB().AccountKeyWraps(t.Context())
+	wraps, err := m.settingsDB().AccountKeyWraps(t.Context())
 	if err != nil || len(wraps) != 0 || m.PassphraseEnabled() || m.PassphraseUnlocked() || m.custody.VaultActive() {
 		t.Fatalf("vault left: wraps=%d enabled=%v unlocked=%v active=%v err=%v", len(wraps), m.PassphraseEnabled(), m.PassphraseUnlocked(), m.custody.VaultActive(), err)
 	}
@@ -898,7 +898,7 @@ func TestChangePassphraseDoesNotRestoreRemovedVault(t *testing.T) {
 			_ = m.ChangePassphrase(ctx, "vault-pass", "next-pass")
 			<-ended
 			m.custody.KDFParams = fastKDFParams
-			wraps, err := m.globalPrefs.DB().AccountKeyWraps(ctx)
+			wraps, err := m.settingsDB().AccountKeyWraps(ctx)
 			if err != nil {
 				t.Fatal(err)
 			}

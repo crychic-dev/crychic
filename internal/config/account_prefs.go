@@ -268,7 +268,7 @@ func (s *AccountPrefsStore) syncEntryCaches() {
 
 // NewAccountPrefsStore holds initial for the account scope in db, writing
 // changes there; with a nil db, changes stay in memory.
-func NewAccountPrefsStore(db *SettingsDB, scope string, initial AccountPreferences) *AccountPrefsStore {
+func NewAccountPrefsStore(db Storage, scope string, initial AccountPreferences) *AccountPrefsStore {
 	s := &AccountPrefsStore{layeredStore: newLayeredStore(db, scope, accountSetting, DefaultAccountPreferences, AccountPreferences.Clone, initial)}
 	s.syncEntryCaches()
 	return s
@@ -278,7 +278,7 @@ func NewAccountPrefsStore(db *SettingsDB, scope string, initial AccountPreferenc
 // The first time, it moves them there from legacy: the account's older
 // preferences file, or a single-account install's device preferences.
 // warn receives saved values that no longer fit their setting.
-func OpenAccountPrefsStore(ctx context.Context, db *SettingsDB, accountID string, legacy func() (AccountPreferences, error), warn func(error)) (*AccountPrefsStore, error) {
+func OpenAccountPrefsStore(ctx context.Context, db Storage, accountID string, legacy func() (AccountPreferences, error), warn func(error)) (*AccountPrefsStore, error) {
 	if accountID == GlobalScope {
 		return nil, errors.New("an account needs an ID")
 	}
@@ -315,6 +315,25 @@ func OpenAccountPrefsStore(ctx context.Context, db *SettingsDB, accountID string
 		s.syncEntryCaches()
 	}
 	return s, err
+}
+
+// DatabaseMode says how the account's databases are stored, "plain" when s
+// keeps changes in memory.
+func (s *AccountPrefsStore) DatabaseMode(ctx context.Context) (string, error) {
+	if s.db == nil {
+		return "plain", nil
+	}
+	return s.db.DatabaseMode(ctx, s.scope)
+}
+
+func (s *AccountPrefsStore) SetDatabaseMode(ctx context.Context, mode string) error {
+	if s.scope == GlobalScope {
+		return errors.New("missing account database")
+	}
+	if s.db == nil {
+		return errors.New("missing settings db")
+	}
+	return s.db.SetDatabaseMode(ctx, s.scope, mode)
 }
 
 // SetErrorHandler registers a callback invoked when saving fails.

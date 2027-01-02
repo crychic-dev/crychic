@@ -70,7 +70,7 @@ func newBlockedLoginTestApp(t *testing.T) (*App, backend.Accounts, *nsgotest.App
 	t.Helper()
 	dirs := config.Dirs{Config: t.TempDir(), Data: t.TempDir(), Cache: t.TempDir(), Logs: t.TempDir()}
 	prefs := configtest.PrefsStore(t, dirs.Config, config.DefaultPreferences())
-	if err := prefs.DB().SetDatabaseEncryptionEnabled(t.Context(), true); err != nil {
+	if err := prefs.DB().(*config.SettingsDB).SetDatabaseEncryptionEnabled(t.Context(), true); err != nil {
 		t.Fatal(err)
 	}
 	mgr := matrix.NewAccountManager(dirs, prefs, zerolog.Nop(), nil)

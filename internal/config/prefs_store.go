@@ -42,7 +42,7 @@ func (s *PrefsStore) syncEntryCaches() {
 
 // NewPrefsStore holds initial, writing changes to db; with a nil db,
 // changes stay in memory.
-func NewPrefsStore(db *SettingsDB, initial Preferences) *PrefsStore {
+func NewPrefsStore(db Storage, initial Preferences) *PrefsStore {
 	s := &PrefsStore{layeredStore: newLayeredStore(db, GlobalScope, deviceSettings, DefaultPreferences, Preferences.Clone, initial)}
 	s.syncEntryCaches()
 	return s
@@ -51,7 +51,7 @@ func NewPrefsStore(db *SettingsDB, initial Preferences) *PrefsStore {
 // OpenPrefsStore loads the device's settings from db. The first time, it
 // moves them there from the preferences.json older versions kept in
 // configDir. warn receives saved values that no longer fit their setting.
-func OpenPrefsStore(ctx context.Context, db *SettingsDB, configDir string, warn func(error)) (*PrefsStore, error) {
+func OpenPrefsStore(ctx context.Context, db Storage, configDir string, warn func(error)) (*PrefsStore, error) {
 	if db == nil {
 		return nil, errors.New("no settings database")
 	}
@@ -198,9 +198,8 @@ func (s *PrefsStore) SetOverrides(values map[string]jsontext.Value) bool {
 	return s.setOverrides(values)
 }
 
-// DB is the settings database s saves to, nil when it keeps changes in
-// memory.
-func (s *PrefsStore) DB() *SettingsDB {
+// DB is the storage s saves to, nil when it keeps changes in memory.
+func (s *PrefsStore) DB() Storage {
 	if s == nil {
 		return nil
 	}

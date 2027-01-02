@@ -188,7 +188,7 @@ func TestPassphraseVaultEnableReloadUnlockChangeDisable(t *testing.T) {
 	if len(keys.Values) != 2 {
 		t.Fatalf("expected 2 keychain keys restored, got %d", len(keys.Values))
 	}
-	wraps, err := m.globalPrefs.DB().AccountKeyWraps(ctx)
+	wraps, err := m.settingsDB().AccountKeyWraps(ctx)
 	if err != nil || len(wraps) != 0 {
 		t.Fatalf("expected wraps cleared, got (%d, %v)", len(wraps), err)
 	}
@@ -283,7 +283,7 @@ func TestPassphraseVaultNewAccountAndCleanup(t *testing.T) {
 	if got := pending.Service.LocalCredentialProtection(); got != localsecurity.LocalCredentialProtectionPassphrase {
 		t.Fatalf("pending account protection = %v, want Passphrase", got)
 	}
-	if _, ok, err := m.globalPrefs.DB().AccountKeyWrap(ctx, pending.ID); err != nil || !ok {
+	if _, ok, err := m.settingsDB().AccountKeyWrap(ctx, pending.ID); err != nil || !ok {
 		t.Fatalf("expected wrap for pending account %s: (%v, %v)", pending.ID, ok, err)
 	}
 	if len(keys.Values) != 0 {
@@ -292,14 +292,14 @@ func TestPassphraseVaultNewAccountAndCleanup(t *testing.T) {
 	if err := m.CancelPendingAccount(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok, err := m.globalPrefs.DB().AccountKeyWrap(ctx, pending.ID); err != nil || ok {
+	if _, ok, err := m.settingsDB().AccountKeyWrap(ctx, pending.ID); err != nil || ok {
 		t.Fatalf("expected pending wrap deleted: (%v, %v)", ok, err)
 	}
 
 	if _, err := m.LogoutAccount(ctx, "b"); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok, err := m.globalPrefs.DB().AccountKeyWrap(ctx, "b"); err != nil || ok {
+	if _, ok, err := m.settingsDB().AccountKeyWrap(ctx, "b"); err != nil || ok {
 		t.Fatalf("expected logged-out account wrap deleted: (%v, %v)", ok, err)
 	}
 	m = reloadAccountsWithKDF(t, m, keys)
@@ -324,7 +324,7 @@ func TestPassphraseVaultRemoveLockedAccountDeletesWrap(t *testing.T) {
 	if err := m.RemoveLockedAccount(ctx, "b"); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok, err := m.globalPrefs.DB().AccountKeyWrap(ctx, "b"); err != nil || ok {
+	if _, ok, err := m.settingsDB().AccountKeyWrap(ctx, "b"); err != nil || ok {
 		t.Fatalf("expected removed locked account wrap deleted: (%v, %v)", ok, err)
 	}
 	if err := m.UnlockPassphrase(ctx, "vault-pass"); err != nil {

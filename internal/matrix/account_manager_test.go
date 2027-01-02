@@ -371,7 +371,7 @@ func TestAccountManagerLogoutRegistryFailureKeepsSession(t *testing.T) {
 	m, keys := loadedAccounts(t)
 	active := m.ActiveSession()
 	keyCount := len(keys.Values)
-	if err := m.globalPrefs.DB().Close(); err != nil {
+	if err := m.settingsDB().Close(); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := m.LogoutAccount(t.Context(), "a"); err == nil {

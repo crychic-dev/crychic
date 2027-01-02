@@ -75,17 +75,6 @@ func (d *SettingsDB) DatabaseMode(ctx context.Context, scope string) (string, er
 	return mode, err
 }
 
-func (s *AccountPrefsStore) DatabaseMode(ctx context.Context) (string, error) {
-	return s.db.DatabaseMode(ctx, s.scope)
-}
-
-func (s *AccountPrefsStore) SetDatabaseMode(ctx context.Context, mode string) error {
-	if s.scope == GlobalScope {
-		return errors.New("missing account database")
-	}
-	return s.db.SetDatabaseMode(ctx, s.scope, mode)
-}
-
 func (d *SettingsDB) DatabaseEncryptionEnabled(ctx context.Context) (bool, error) {
 	mode, err := d.DatabaseMode(ctx, GlobalScope)
 	return mode == "encrypted", err
@@ -223,6 +212,8 @@ func upgradeSettingsV2(ctx context.Context, db *dbutil.Database) error {
 type SettingsDB struct {
 	db *dbutil.Database
 }
+
+var _ Storage = (*SettingsDB)(nil)
 
 // CheckSettingsDBFile verifies that settings.db in dir is not newer than this build supports.
 func CheckSettingsDBFile(ctx context.Context, dir string) error {

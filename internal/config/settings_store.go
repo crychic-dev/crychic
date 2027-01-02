@@ -31,7 +31,7 @@ const (
 // settings.json overrides. Changes go to the database layer only, so an
 // override never ends up saved.
 type layeredStore[T any] struct {
-	db       *SettingsDB
+	db       Storage
 	scope    string
 	settings []Setting
 	defaults func() T
@@ -52,7 +52,7 @@ type layeredStore[T any] struct {
 	writeMu sync.Mutex
 }
 
-func newLayeredStore[T any](db *SettingsDB, scope string, settings []Setting, defaults func() T, clone func(T) T, initial T) *layeredStore[T] {
+func newLayeredStore[T any](db Storage, scope string, settings []Setting, defaults func() T, clone func(T) T, initial T) *layeredStore[T] {
 	s := &layeredStore[T]{
 		db: db, scope: scope, settings: settings, defaults: defaults, clone: clone,
 		prefs:     clone(initial),

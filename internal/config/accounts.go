@@ -167,7 +167,7 @@ func RemoveLegacyPreferences(configDir string, warn func(error)) {
 
 // LoadAccountRegistry reads the account registry from db, importing a legacy
 // accounts.json from configDir once and removing it after the import commits.
-func LoadAccountRegistry(ctx context.Context, db *SettingsDB, configDir string, warn func(error)) (AccountRegistry, bool, error) {
+func LoadAccountRegistry(ctx context.Context, db Storage, configDir string, warn func(error)) (AccountRegistry, bool, error) {
 	if db == nil {
 		return AccountRegistry{}, false, errors.New("no settings database")
 	}
@@ -196,7 +196,7 @@ func LoadAccountRegistry(ctx context.Context, db *SettingsDB, configDir string, 
 }
 
 // SaveAccountRegistry persists reg to db.
-func SaveAccountRegistry(ctx context.Context, db *SettingsDB, reg AccountRegistry) error {
+func SaveAccountRegistry(ctx context.Context, db Storage, reg AccountRegistry) error {
 	if db == nil {
 		return errors.New("no settings database")
 	}
@@ -280,7 +280,7 @@ func moveAccountFiles(src, dst string, names []string) error {
 	return nil
 }
 
-func MigrateSingleAccount(ctx context.Context, db *SettingsDB, dirs Dirs, warn func(error)) (AccountRegistry, bool, error) {
+func MigrateSingleAccount(ctx context.Context, db Storage, dirs Dirs, warn func(error)) (AccountRegistry, bool, error) {
 	reg, found, err := LoadAccountRegistry(ctx, db, dirs.Config, warn)
 	if err != nil || found || dirs.Data == "" {
 		return reg, false, err

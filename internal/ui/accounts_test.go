@@ -494,7 +494,7 @@ func TestMultiAccountLogoutRegistryFailureKeepsWorkspace(t *testing.T) {
 	a.composer.setText("unfinished message")
 	thread := composerTarget{Room: "!alpha:example.org", Thread: "$m-Alpha Room"}
 	a.saveComposerDraft(thread, composerDraft{content: mxrich.MarkdownDraft("unfinished reply")})
-	if err := a.prefsStore.DB().Close(); err != nil {
+	if err := a.prefsStore.DB().(*config.SettingsDB).Close(); err != nil {
 		t.Fatal(err)
 	}
 
