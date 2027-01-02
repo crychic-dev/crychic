@@ -232,9 +232,14 @@ func TestReplyAndFocusUnsupportedEvent(t *testing.T) {
 		},
 	}
 	svc := newFocusedTestService(t, hs)
-	resolved, focusErr := svc.FocusMessage(context.Background(), rid, mxmodel.MainPaneID, "$poll_ctx")
-	if focusErr != nil || resolved != "$poll_ctx" {
-		t.Fatalf("FocusMessage = (%q, %v), want ($poll_ctx, nil)", resolved, focusErr)
+	res := svc.OpenTimeline(context.Background(), mxmodel.TimelineOpenRequest{
+		RoomID:        rid,
+		PaneID:        mxmodel.MainPaneID,
+		Kind:          mxmodel.TimelineEntryEvent,
+		TargetEventID: "$poll_ctx",
+	})
+	if res.Err != nil || res.ResolvedEventID != "$poll_ctx" {
+		t.Fatalf("OpenTimeline = (%q, %v), want ($poll_ctx, nil)", res.ResolvedEventID, res.Err)
 	}
 	svc.store.WithRLock(func(st *state.Store) {
 		ft := st.FocusedTimelines[rid][mxmodel.MainPaneID]

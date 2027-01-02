@@ -70,7 +70,13 @@ func TestLeaveAndForgetRoomFailureKeepsHistory(t *testing.T) {
 	if rooms := svc.store.LeftRoomList(); len(rooms) != 1 || rooms[0].ID != rid {
 		t.Fatalf("archive: %+v", rooms)
 	}
-	svc.EnsureRoomLoaded(ctx, rid)
+	if res := svc.OpenTimeline(ctx, mxmodel.TimelineOpenRequest{
+		RoomID: rid,
+		PaneID: mxmodel.MainPaneID,
+		Kind:   mxmodel.TimelineEntryDefault,
+	}); res.Err != nil {
+		t.Fatalf("OpenTimeline: %v", res.Err)
+	}
 	svc.store.WithRLock(func(st *state.Store) {
 		if len(st.Timelines[rid]) != 1 || st.Rooms[rid] != nil {
 			t.Errorf("history not isolated: timeline=%d joined=%v", len(st.Timelines[rid]), st.Rooms[rid] != nil)

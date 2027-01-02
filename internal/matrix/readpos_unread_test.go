@@ -6,6 +6,7 @@ package matrix
 import (
 	"context"
 	"encoding/json/jsontext"
+	"net/http"
 	"testing"
 	"time"
 
@@ -37,20 +38,44 @@ func TestAdvanceReadPositionAtBottomClearsHighlights(t *testing.T) {
 	}
 }
 
-func TestMarkRoomEnteredReadKeepsThreadUnread(t *testing.T) {
+func TestRoomEntryReadKeepsThreadUnread(t *testing.T) {
 	t.Parallel()
+	ctx := context.Background()
 	rid := id.RoomID("!r:example.org")
-	st := state.NewStore()
-	st.WithLock(func(s *state.Store) {
-		s.Rooms[rid] = &state.Room{ID: rid, UnreadMessages: 5, UnreadNotifs: 1, UnreadMainMessages: 2, MarkedUnread: true}
+	svc := newHicliTestService(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("{}"))
+	}))
+	svc.store.WithLock(func(s *state.Store) {
+		s.Rooms[rid] = &state.Room{
+			ID:                 rid,
+			UnreadMessages:     5,
+			UnreadNotifs:       1,
+			UnreadMainMessages: 2,
+			MarkedUnread:       true,
+			TimelineHydrated:   true,
+		}
 		s.Timelines[rid] = []*state.Message{{EventID: "$e", RoomID: rid}}
 		s.ReadPositions[rid] = state.ReadPosition{EventID: "$e"}
 		s.SetThreadUnreadLocked(rid, map[id.EventID]state.UnreadCounts{"$root": {Messages: 3}}, map[id.EventID]bool{"$root": true})
 	})
-	svc := &Service{store: st}
-	svc.MarkRoomEnteredRead(context.Background(), rid, mxmodel.MainPaneID)
+	got := svc.OpenTimeline(ctx, mxmodel.TimelineOpenRequest{
+		RoomID:      rid,
+		PaneID:      mxmodel.MainPaneID,
+		Kind:        mxmodel.TimelineEntryDefault,
+		FocusedPane: true,
+	})
+	if got.Err != nil || !got.MarkReadOnLand || got.MarkReadEventID != "$e" {
+		t.Fatalf("OpenTimeline = %+v, want MarkReadOnLand at $e", got)
+	}
+	var latest *state.Message
+	svc.store.WithRLock(func(s *state.Store) {
+		if idx := s.MessageIndexLocked(rid, got.MarkReadEventID); idx >= 0 {
+			latest = s.Timelines[rid][idx]
+		}
+	})
+	svc.AdvanceReadPosition(ctx, rid, mxmodel.MainPaneID, latest, true)
 	var r state.Room
-	st.WithRLock(func(s *state.Store) { r = *s.Rooms[rid] })
+	svc.store.WithRLock(func(s *state.Store) { r = *s.Rooms[rid] })
 	if r.UnreadMessages != 3 || r.UnreadNotifs != 0 || r.UnreadMainMessages != 0 || r.MarkedUnread {
 		t.Fatalf("entering the room left %+v, want only the thread's 3 unread", r)
 	}

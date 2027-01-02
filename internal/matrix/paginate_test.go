@@ -105,7 +105,7 @@ func (f *unrenderedTailHomeserver) seenFroms() []string {
 
 // newUnrenderedTailService opens a room whose local timeline holds one message
 // and whose server history continues at paginateFirstPage, and loads that
-// message the way EnsureRoomLoaded does.
+// message the way OpenTimeline does.
 func newUnrenderedTailService(t *testing.T, hs *unrenderedTailHomeserver) *Service {
 	t.Helper()
 	svc := newCachedRoomService(t, hs)
@@ -451,7 +451,13 @@ func TestRoomEntryPublishesPinsAndCachedTimelineTogether(t *testing.T) {
 			}
 		})
 	}
-	svc.EnsureRoomLoaded(ctx, paginateRoom)
+	if res := svc.OpenTimeline(ctx, mxmodel.TimelineOpenRequest{
+		RoomID: paginateRoom,
+		PaneID: mxmodel.MainPaneID,
+		Kind:   mxmodel.TimelineEntryDefault,
+	}); res.Err != nil {
+		t.Fatalf("OpenTimeline: %v", res.Err)
+	}
 	if updates != 1 {
 		t.Fatalf("got %d updates, want one", updates)
 	}

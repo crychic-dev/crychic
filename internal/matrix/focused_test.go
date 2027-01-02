@@ -136,15 +136,20 @@ func focusedEventIDs(svc *Service) []id.EventID {
 	return out
 }
 
-func TestFocusMessageLoadsContextAndPaginatesBothDirections(t *testing.T) {
+func TestOpenTimelineEventLoadsContextAndPaginatesBothDirections(t *testing.T) {
 	t.Parallel()
 	hs := &focusedContextHomeserver{}
 	svc := newFocusedTestService(t, hs)
 	ctx := context.Background()
 
-	resolved, focusErr := svc.FocusMessage(ctx, paginateRoom, mxmodel.MainPaneID, "$m5")
-	if focusErr != nil || resolved != "$m5" {
-		t.Fatalf("FocusMessage = (%q, %v), want ($m5, nil)", resolved, focusErr)
+	res := svc.OpenTimeline(ctx, mxmodel.TimelineOpenRequest{
+		RoomID:        paginateRoom,
+		PaneID:        mxmodel.MainPaneID,
+		Kind:          mxmodel.TimelineEntryEvent,
+		TargetEventID: "$m5",
+	})
+	if res.Err != nil || res.ResolvedEventID != "$m5" {
+		t.Fatalf("OpenTimeline = (%q, %v), want ($m5, nil)", res.ResolvedEventID, res.Err)
 	}
 
 	wantInitial := []id.EventID{"$m3", "$m4", "$m5", "$m6", "$m7"}
@@ -195,18 +200,28 @@ func TestFocusMessageLoadsContextAndPaginatesBothDirections(t *testing.T) {
 	})
 }
 
-func TestFocusMessageInLiveClearsFocusedAndSkipsContext(t *testing.T) {
+func TestOpenTimelineEventInLiveClearsFocusedAndSkipsContext(t *testing.T) {
 	t.Parallel()
 	hs := &focusedContextHomeserver{}
 	svc := newFocusedTestService(t, hs)
 	ctx := context.Background()
 
-	if _, focusErr := svc.FocusMessage(ctx, paginateRoom, mxmodel.MainPaneID, "$m5"); focusErr != nil {
-		t.Fatal("initial FocusMessage failed")
+	if res := svc.OpenTimeline(ctx, mxmodel.TimelineOpenRequest{
+		RoomID:        paginateRoom,
+		PaneID:        mxmodel.MainPaneID,
+		Kind:          mxmodel.TimelineEntryEvent,
+		TargetEventID: "$m5",
+	}); res.Err != nil {
+		t.Fatalf("initial OpenTimeline failed: %v", res.Err)
 	}
-	resolved, focusErr := svc.FocusMessage(ctx, paginateRoom, mxmodel.MainPaneID, "$m10")
-	if focusErr != nil || resolved != "$m10" {
-		t.Fatalf("FocusMessage on live event = (%q, %v), want ($m10, nil)", resolved, focusErr)
+	res := svc.OpenTimeline(ctx, mxmodel.TimelineOpenRequest{
+		RoomID:        paginateRoom,
+		PaneID:        mxmodel.MainPaneID,
+		Kind:          mxmodel.TimelineEntryEvent,
+		TargetEventID: "$m10",
+	})
+	if res.Err != nil || res.ResolvedEventID != "$m10" {
+		t.Fatalf("OpenTimeline on live event = (%q, %v), want ($m10, nil)", res.ResolvedEventID, res.Err)
 	}
 	hs.mu.Lock()
 	calls := hs.contextCalls
@@ -240,9 +255,17 @@ func TestFocusHiddenDeletedMessageKeepsHistory(t *testing.T) {
 	svc.SetPreviewFilters(false, true)
 	previous := &state.FocusedTimeline{TargetEventID: "$old"}
 	svc.store.WithLock(func(st *state.Store) { st.SetFocusedTimelineLocked(rid, mxmodel.MainPaneID, previous) })
+	var hideDeleted bool
+	svc.store.WithRLock(func(st *state.Store) { hideDeleted = st.HideDeletedMessages })
 	for _, target := range []id.EventID{"$remote", "$cached"} {
-		if _, err := svc.FocusMessage(ctx, rid, mxmodel.MainPaneID, target); err != mxerr.ErrHiddenDeletedMessage {
-			t.Fatalf("FocusMessage(%s) = %v, want hidden deleted message", target, err)
+		if res := svc.OpenTimeline(ctx, mxmodel.TimelineOpenRequest{
+			RoomID:        rid,
+			PaneID:        mxmodel.MainPaneID,
+			Kind:          mxmodel.TimelineEntryEvent,
+			TargetEventID: target,
+			Filter:        mxmodel.TimelineFilter{HideDeleted: hideDeleted},
+		}); res.Err != mxerr.ErrHiddenDeletedMessage {
+			t.Fatalf("OpenTimeline(%s) = %v, want hidden deleted message", target, res.Err)
 		}
 		svc.store.WithRLock(func(st *state.Store) {
 			if st.FocusedTimelines[rid][mxmodel.MainPaneID] != previous {
@@ -252,19 +275,24 @@ func TestFocusHiddenDeletedMessageKeepsHistory(t *testing.T) {
 	}
 }
 
-func TestFocusMessageCancelledDoesNotInstallFocusedTimeline(t *testing.T) {
+func TestOpenTimelineEventCancelledDoesNotInstallFocusedTimeline(t *testing.T) {
 	t.Parallel()
 	hs := &focusedContextHomeserver{}
 	svc := newFocusedTestService(t, hs)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	if _, focusErr := svc.FocusMessage(ctx, paginateRoom, mxmodel.MainPaneID, "$m5"); focusErr == nil {
-		t.Fatal("expected cancelled FocusMessage to return an error")
+	if res := svc.OpenTimeline(ctx, mxmodel.TimelineOpenRequest{
+		RoomID:        paginateRoom,
+		PaneID:        mxmodel.MainPaneID,
+		Kind:          mxmodel.TimelineEntryEvent,
+		TargetEventID: "$m5",
+	}); res.Err == nil {
+		t.Fatal("expected cancelled OpenTimeline to return an error")
 	}
 	svc.store.WithRLock(func(st *state.Store) {
 		if st.FocusedTimelines[paginateRoom][mxmodel.MainPaneID] != nil {
-			t.Fatal("cancelled FocusMessage must not install a FocusedTimeline")
+			t.Fatal("cancelled OpenTimeline must not install a FocusedTimeline")
 		}
 	})
 }
@@ -451,10 +479,16 @@ func TestFocusedPaginationFollowsTokensAcrossPages(t *testing.T) {
 		},
 	}
 	svc := newFocusedTestService(t, hs)
+	seedOpenTimeline(t, svc, "", openTimelineEvent("$m9", 9), openTimelineEvent("$m10", 10))
 	ctx := context.Background()
 
-	if resolved, focusErr := svc.FocusMessage(ctx, paginateRoom, mxmodel.MainPaneID, "$c5"); focusErr != nil || resolved != "$c5" {
-		t.Fatalf("FocusMessage = (%q, %v), want ($c5, nil)", resolved, focusErr)
+	if res := svc.OpenTimeline(ctx, mxmodel.TimelineOpenRequest{
+		RoomID:        paginateRoom,
+		PaneID:        mxmodel.MainPaneID,
+		Kind:          mxmodel.TimelineEntryEvent,
+		TargetEventID: "$c5",
+	}); res.Err != nil || res.ResolvedEventID != "$c5" {
+		t.Fatalf("OpenTimeline = (%q, %v), want ($c5, nil)", res.ResolvedEventID, res.Err)
 	}
 
 	// Each call loads one page and saves the next token for the following call.
@@ -528,10 +562,16 @@ func TestFocusedPaginationSkipsPagesWithNothingRendered(t *testing.T) {
 		},
 	}
 	svc := newFocusedTestService(t, hs)
+	seedOpenTimeline(t, svc, "", openTimelineEvent("$m9", 9), openTimelineEvent("$m10", 10))
 	ctx := context.Background()
 
-	if _, focusErr := svc.FocusMessage(ctx, paginateRoom, mxmodel.MainPaneID, "$c5"); focusErr != nil {
-		t.Fatal("FocusMessage failed")
+	if res := svc.OpenTimeline(ctx, mxmodel.TimelineOpenRequest{
+		RoomID:        paginateRoom,
+		PaneID:        mxmodel.MainPaneID,
+		Kind:          mxmodel.TimelineEntryEvent,
+		TargetEventID: "$c5",
+	}); res.Err != nil {
+		t.Fatalf("OpenTimeline failed: %v", res.Err)
 	}
 	// One call keeps following tokens past a page that renders nothing.
 	if err := svc.PaginateFocusedOlder(ctx, paginateRoom, mxmodel.MainPaneID); err != nil {
@@ -558,8 +598,13 @@ func TestPromoteFocusedToLiveAfterForwardPaginationReachesLive(t *testing.T) {
 	svc := newFocusedTestService(t, hs)
 	ctx := context.Background()
 
-	if _, focusErr := svc.FocusMessage(ctx, paginateRoom, mxmodel.MainPaneID, "$m5"); focusErr != nil {
-		t.Fatal("FocusMessage failed")
+	if res := svc.OpenTimeline(ctx, mxmodel.TimelineOpenRequest{
+		RoomID:        paginateRoom,
+		PaneID:        mxmodel.MainPaneID,
+		Kind:          mxmodel.TimelineEntryEvent,
+		TargetEventID: "$m5",
+	}); res.Err != nil {
+		t.Fatalf("OpenTimeline failed: %v", res.Err)
 	}
 	// Live end not reached yet: stay in the focused timeline.
 	if switched, _ := svc.PromoteFocusedToLive(paginateRoom, mxmodel.MainPaneID, "$m5"); switched {
@@ -629,9 +674,14 @@ func TestPaginateCachedToEventHydratesAnchorFromSQLite(t *testing.T) {
 		t.Fatalf("range = [%s .. %s], want [$c89 .. $c10]", resp.Events[0].ID, resp.Events[len(resp.Events)-1].ID)
 	}
 
-	// FocusMessage resolves $c20 from SQLite with zero network /context calls.
-	if resolved, err := svc.FocusMessage(ctx, paginateRoom, mxmodel.MainPaneID, "$c20"); err != nil || resolved != "$c20" {
-		t.Fatalf("FocusMessage($c20) = (%q, %v), want ($c20, nil)", resolved, err)
+	// OpenTimeline resolves $c20 from SQLite with zero network /context calls.
+	if res := svc.OpenTimeline(ctx, mxmodel.TimelineOpenRequest{
+		RoomID:        paginateRoom,
+		PaneID:        mxmodel.MainPaneID,
+		Kind:          mxmodel.TimelineEntryEvent,
+		TargetEventID: "$c20",
+	}); res.Err != nil || res.ResolvedEventID != "$c20" {
+		t.Fatalf("OpenTimeline($c20) = (%q, %v), want ($c20, nil)", res.ResolvedEventID, res.Err)
 	}
 	hs.mu.Lock()
 	contextCalls := hs.contextCalls
@@ -650,7 +700,7 @@ func TestPaginateCachedToEventHydratesAnchorFromSQLite(t *testing.T) {
 	}
 }
 
-func TestFocusMessageUsesLocalChunksWithoutNetworkAndStitchesForwardToLive(t *testing.T) {
+func TestOpenTimelineEventUsesLocalChunksWithoutNetworkAndStitchesForwardToLive(t *testing.T) {
 	t.Parallel()
 	base := time.UnixMilli(1700000000000)
 	var mu sync.Mutex
@@ -737,15 +787,20 @@ func TestFocusMessageUsesLocalChunksWithoutNetworkAndStitchesForwardToLive(t *te
 	})
 
 	// Focus $old1 from persisted older chunk: zero network calls.
-	resolved, err := svc.FocusMessage(ctx, paginateRoom, mxmodel.MainPaneID, "$old1")
-	if err != nil || resolved != "$old1" {
-		t.Fatalf("FocusMessage($old1) = (%q, %v)", resolved, err)
+	res := svc.OpenTimeline(ctx, mxmodel.TimelineOpenRequest{
+		RoomID:        paginateRoom,
+		PaneID:        mxmodel.MainPaneID,
+		Kind:          mxmodel.TimelineEntryEvent,
+		TargetEventID: "$old1",
+	})
+	if res.Err != nil || res.ResolvedEventID != "$old1" {
+		t.Fatalf("OpenTimeline($old1) = (%q, %v)", res.ResolvedEventID, res.Err)
 	}
 	mu.Lock()
 	initCalls := len(calls)
 	mu.Unlock()
 	if initCalls != 0 {
-		t.Fatalf("expected 0 server calls for local FocusMessage, got %v", calls)
+		t.Fatalf("expected 0 server calls for local OpenTimeline, got %v", calls)
 	}
 	if got, want := strings.Join(eventIDStrings(focusedEventIDs(svc)), ","), "$old1,$old2"; got != want {
 		t.Fatalf("local focused messages = %s, want %s", got, want)
@@ -790,7 +845,7 @@ func TestFocusMessageUsesLocalChunksWithoutNetworkAndStitchesForwardToLive(t *te
 	}
 }
 
-func TestFocusMessageLocalChunkPaginatesBackwardAcrossGapAndStitches(t *testing.T) {
+func TestOpenTimelineEventLocalChunkPaginatesBackwardAcrossGapAndStitches(t *testing.T) {
 	t.Parallel()
 	base := time.UnixMilli(1700000000000)
 	var mu sync.Mutex
@@ -863,8 +918,13 @@ func TestFocusMessageLocalChunkPaginatesBackwardAcrossGapAndStitches(t *testing.
 		}
 	})
 
-	if _, err := svc.FocusMessage(ctx, paginateRoom, mxmodel.MainPaneID, "$mid5"); err != nil {
-		t.Fatalf("FocusMessage($mid5): %v", err)
+	if res := svc.OpenTimeline(ctx, mxmodel.TimelineOpenRequest{
+		RoomID:        paginateRoom,
+		PaneID:        mxmodel.MainPaneID,
+		Kind:          mxmodel.TimelineEntryEvent,
+		TargetEventID: "$mid5",
+	}); res.Err != nil {
+		t.Fatalf("OpenTimeline($mid5): %v", res.Err)
 	}
 	if got, want := strings.Join(eventIDStrings(focusedEventIDs(svc)), ","), "$mid5,$mid6"; got != want {
 		t.Fatalf("focused = %s, want %s", got, want)
@@ -955,16 +1015,30 @@ func TestFocusedConcurrentJumpsIgnoreReplacedOrClosedPane(t *testing.T) {
 	}))
 	svc.SetActiveRoom(paginateRoom)
 	svc.SetRoomView(mxmodel.RoomView{PaneID: "second", RoomID: paginateRoom})
+	seedOpenTimeline(t, svc, "", openTimelineEvent("$m9", 9), openTimelineEvent("$m10", 10))
 	done := make(chan error, 1)
-	go func() { _, err := svc.FocusMessage(ctx, paginateRoom, mxmodel.MainPaneID, "$slow"); done <- err }()
+	go func() {
+		res := svc.OpenTimeline(ctx, mxmodel.TimelineOpenRequest{
+			RoomID:        paginateRoom,
+			PaneID:        mxmodel.MainPaneID,
+			Kind:          mxmodel.TimelineEntryEvent,
+			TargetEventID: "$slow",
+		})
+		done <- res.Err
+	}()
 	select {
 	case <-started:
 	case <-ctx.Done():
 		t.Fatal(ctx.Err())
 	}
 	for pane, target := range map[string]id.EventID{mxmodel.MainPaneID: "$a", "second": "$b"} {
-		if got, err := svc.FocusMessage(ctx, paginateRoom, pane, target); err != nil || got != target {
-			t.Fatalf("%s jump = %s, %v", pane, got, err)
+		if res := svc.OpenTimeline(ctx, mxmodel.TimelineOpenRequest{
+			RoomID:        paginateRoom,
+			PaneID:        pane,
+			Kind:          mxmodel.TimelineEntryEvent,
+			TargetEventID: target,
+		}); res.Err != nil || res.ResolvedEventID != target {
+			t.Fatalf("%s jump = %s, %v", pane, res.ResolvedEventID, res.Err)
 		}
 	}
 	close(release)

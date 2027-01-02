@@ -354,7 +354,14 @@ func (s *Service) restoreOpenRooms(rooms []id.RoomID) {
 	go func() {
 		for _, rid := range rooms {
 			if s.roomViews().openRooms[rid] {
-				s.EnsureRoomLoaded(context.Background(), rid)
+				res := s.OpenTimeline(context.Background(), mxmodel.TimelineOpenRequest{
+					RoomID: rid,
+					PaneID: mxmodel.MainPaneID,
+					Kind:   mxmodel.TimelineEntryDefault,
+				})
+				if res.Err == nil {
+					s.WarmRoomBackground(context.Background(), rid)
+				}
 			}
 		}
 	}()

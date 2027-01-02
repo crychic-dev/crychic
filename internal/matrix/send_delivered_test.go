@@ -14,6 +14,7 @@ import (
 
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 
 	"go.mau.fi/util/jsontime"
@@ -114,7 +115,13 @@ func TestSendConfirmedBySyncFirst(t *testing.T) {
 			}
 			svc.store.WithLock(func(st *state.Store) { st.Timelines[roomID] = nil })
 			svc.loadInitialFromDB(ctx)
-			svc.EnsureRoomLoaded(ctx, roomID)
+			if res := svc.OpenTimeline(ctx, mxmodel.TimelineOpenRequest{
+				RoomID: roomID,
+				PaneID: mxmodel.MainPaneID,
+				Kind:   mxmodel.TimelineEntryDefault,
+			}); res.Err != nil {
+				t.Fatalf("OpenTimeline: %v", res.Err)
+			}
 			check("after restart")
 		})
 	}

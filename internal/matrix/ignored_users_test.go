@@ -325,9 +325,15 @@ func TestIgnoredEventFetch(t *testing.T) {
 				st.PinnedMessages[ignoreRoom] = []state.PinnedMessage{{EventID: target, Preview: state.MessagePreview{Kind: state.PreviewLoadingPinned}}}
 				st.Timelines[ignoreRoom][0].ReplyTo = &state.ReplyRef{EventID: target, Snippet: "fallback"}
 			})
-			_, err := svc.FocusMessage(context.Background(), ignoreRoom, mxmodel.MainPaneID, target)
-			if _, ok := mxerr.IgnoredSender(err); !ok {
-				t.Fatalf("focus error: %v", err)
+			res := svc.OpenTimeline(context.Background(), mxmodel.TimelineOpenRequest{
+				RoomID:        ignoreRoom,
+				PaneID:        mxmodel.MainPaneID,
+				Kind:          mxmodel.TimelineEntryEvent,
+				TargetEventID: target,
+				Filter:        mxmodel.TimelineFilter{HideIgnored: true},
+			})
+			if _, ok := mxerr.IgnoredSender(res.Err); !ok {
+				t.Fatalf("open timeline error: %v", res.Err)
 			}
 			svc.resolveMissingPinnedEvents(ignoreRoom, []id.EventID{target})
 			svc.store.WithRLock(func(st *state.Store) {

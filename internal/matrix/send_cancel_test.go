@@ -179,7 +179,13 @@ func TestUnsentMessagesRecoveredOnRoomLoad(t *testing.T) {
 
 	// Simulate startup DB load + opening the room.
 	svc.loadInitialFromDB(ctx)
-	svc.EnsureRoomLoaded(ctx, roomID)
+	if res := svc.OpenTimeline(ctx, mxmodel.TimelineOpenRequest{
+		RoomID: roomID,
+		PaneID: mxmodel.MainPaneID,
+		Kind:   mxmodel.TimelineEntryDefault,
+	}); res.Err != nil {
+		t.Fatalf("OpenTimeline: %v", res.Err)
+	}
 
 	byBody := func() map[string]state.Message {
 		out := make(map[string]state.Message)
@@ -285,7 +291,14 @@ func TestOldUnsentMessageWaitsForItsHistory(t *testing.T) {
 			}
 		})
 	}
-	svc.EnsureRoomLoaded(ctx, roomID)
+	svc.store.WithLock(func(st *state.Store) { st.Rooms[roomID] = &state.Room{ID: roomID} })
+	if res := svc.OpenTimeline(ctx, mxmodel.TimelineOpenRequest{
+		RoomID: roomID,
+		PaneID: mxmodel.MainPaneID,
+		Kind:   mxmodel.TimelineEntryDefault,
+	}); res.Err != nil {
+		t.Fatalf("OpenTimeline: %v", res.Err)
+	}
 	check("$e150", -1)
 	for _, want := range []struct {
 		first    id.EventID
