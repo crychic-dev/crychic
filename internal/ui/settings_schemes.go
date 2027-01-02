@@ -19,17 +19,16 @@ import (
 // schemeSection picks the color scheme of each appearance: a grid of
 // preview cards for the appearance being edited, which follows the one
 // shown until the user picks the other.
-func (s *settingsState) schemeSection(cx *core.Scope) core.Node {
-	a := s.app
-	editDark := core.NewSignal(cx, a.isDark(cx))
+func (host schemeHost) schemeSection(cx *core.Scope) core.Node {
+	editDark := core.NewSignal(cx, host.IsDark(cx))
 	cx.Effect(func() {
-		dark := a.isDark(cx)
+		dark := host.IsDark(cx)
 		cx.Untrack(func() { editDark.Set(dark) })
 	})
 	title := func() string { return locales.AppearanceColorScheme(cx) }
 
 	// The system's request for more contrast holds the backgrounds hard.
-	forced := func() bool { return a.look(cx).HighContrast }
+	forced := func() bool { return host.Look(cx).HighContrast }
 	level := func(c config.Contrast, label func(*core.Scope) string) kit.ToggleOption {
 		return kit.ToggleOption{
 			LabelFunc: func() string { return label(cx) },
@@ -37,20 +36,20 @@ func (s *settingsState) schemeSection(cx *core.Scope) core.Node {
 				if forced() {
 					return c == config.ContrastHard
 				}
-				return a.contrast.Get() == c
+				return host.Contrast() == c
 			},
 			Disabled: forced,
-			OnPress:  func() { a.setContrast(c) },
+			OnPress:  func() { host.SetContrast(c) },
 		}
 	}
 
 	// The cards are the edited appearance's, and change with it.
 	schemeCards := core.Dynamic(func(cx *core.Scope) core.Node {
 		dark := editDark.Get()
-		families := a.activeSchemes(cx).Families(dark)
+		families := host.Active(cx).Families(dark)
 		cards := make([]core.Node, 0, len(families)+1)
 		for _, family := range families {
-			cards = append(cards, s.schemeCard(cx, family, dark))
+			cards = append(cards, host.schemeCard(cx, family, dark))
 		}
 		return core.View{
 			Style: core.Style{
@@ -59,7 +58,7 @@ func (s *settingsState) schemeSection(cx *core.Scope) core.Node {
 				AlignItems:          core.AlignStart,
 				Gap:                 kit.Pt(cx, 14),
 			},
-			Children: append(cards, s.importSchemeCard(cx, dark)),
+			Children: append(cards, host.importSchemeCard(cx, dark)),
 		}
 	})
 	levels := []kit.ToggleOption{
@@ -95,17 +94,17 @@ func (s *settingsState) schemeSection(cx *core.Scope) core.Node {
 			core.Show{
 				When: func() bool {
 					if editDark.Get() {
-						return a.settingLocked("appearance.dark_scheme")
+						return host.Locked("appearance.dark_scheme")
 					}
-					return a.settingLocked("appearance.light_scheme")
+					return host.Locked("appearance.light_scheme")
 				},
 				Then: func(cx *core.Scope) core.Node {
-					return kit.BoxedList(cx, a.lockedSettingRow(cx, nil, func() string { return a.variant(cx, editDark.Get()).Name }))
+					return kit.BoxedList(cx, host.LockedRow(cx, nil, func() string { return host.Variant(cx, editDark.Get()).Name }))
 				},
 				Else: func(cx *core.Scope) core.Node { return schemeCards },
 			},
-			s.schemeExampleHint(cx),
-			kit.BoxedList(cx, a.lockable(cx, "appearance.contrast", func() string { return locales.AppearanceContrast(cx) }, kit.ActiveToggleLabel(levels),
+			host.schemeExampleHint(cx),
+			kit.BoxedList(cx, host.Lockable(cx, "appearance.contrast", func() string { return locales.AppearanceContrast(cx) }, kit.ActiveToggleLabel(levels),
 				kit.WithTestID(kit.InlineToggleRow(cx, func() string { return locales.AppearanceContrast(cx) }, levels), "settings-contrast"))),
 		},
 	}, false)
@@ -114,18 +113,17 @@ func (s *settingsState) schemeSection(cx *core.Scope) core.Node {
 // schemeCard is one family's card: a miniature of the app in the family's
 // variant for the edited appearance, its name, and a menu of its variants
 // when it has several there.
-func (s *settingsState) schemeCard(cx *core.Scope, family string, dark bool) core.Node {
-	a := s.app
-	members := a.activeSchemes(cx).Members(family, dark)
+func (host schemeHost) schemeCard(cx *core.Scope, family string, dark bool) core.Node {
+	members := host.Active(cx).Members(family, dark)
 	// variant is the variant the card stands for: the chosen one when it is
 	// in this family, else the family's default.
 	variant := func() theme.Variant {
-		if v := a.variant(cx, dark); v.Family == family {
+		if v := host.Variant(cx, dark); v.Family == family {
 			return v
 		}
 		return members[0]
 	}
-	selected := func() bool { return a.variant(cx, dark).Family == family }
+	selected := func() bool { return host.Variant(cx, dark).Family == family }
 	name := func() string {
 		if family == theme.SystemFamily {
 			return locales.AppearanceSystem(cx)
@@ -135,7 +133,7 @@ func (s *settingsState) schemeCard(cx *core.Scope, family string, dark bool) cor
 		}
 		return variant().Name
 	}
-	roles := func() theme.Roles { return kit.RolesFor(variant(), a.look(cx)) }
+	roles := func() theme.Roles { return kit.RolesFor(variant(), host.Look(cx)) }
 	id := "scheme-card-" + theme.Slug(family)
 
 	hovered := core.NewSignal(cx, false)
@@ -149,9 +147,9 @@ func (s *settingsState) schemeCard(cx *core.Scope, family string, dark bool) cor
 				Role:      core.RoleRadio,
 				Checked:   selected,
 				LabelFunc: name,
-				OnPress:   func(core.PressEvent) { v := variant(); a.setScheme(v.Dark, v.ID) },
+				OnPress:   func(core.PressEvent) { v := variant(); host.SetScheme(v.Dark, v.ID) },
 				StyleFunc: func() core.Style {
-					p := a.roles()
+					p := kit.Roles(cx)
 					st := core.Style{
 						Height:       core.Pt(kit.Pt(cx, 84)),
 						CornerRadius: kit.Pt(cx, 10),
@@ -170,7 +168,7 @@ func (s *settingsState) schemeCard(cx *core.Scope, family string, dark bool) cor
 				},
 				Children: []core.Node{schemePreview(cx, roles)},
 			},
-			s.schemeCardLabel(cx, family, members, name, variant, hovered.Get),
+			host.schemeCardLabel(cx, family, members, name, variant, hovered.Get),
 		},
 	}
 	return kit.ContextMenu(cx,
@@ -178,10 +176,10 @@ func (s *settingsState) schemeCard(cx *core.Scope, family string, dark bool) cor
 		nil,
 		card,
 		kit.MenuItem(cx, lucide.Download, func() string { return locales.AppearanceExportScheme(cx) }, func() {
-			a.exportScheme(cx, family, variant())
+			host.exportScheme(cx, family, variant())
 		}),
 		kit.MenuItem(cx, lucide.Send, func() string { return locales.AppearanceShareScheme(cx) }, func() {
-			a.openShareScheme(cx, family, variant())
+			host.openShareScheme(cx, family, variant())
 		}),
 	)
 }
@@ -189,8 +187,7 @@ func (s *settingsState) schemeCard(cx *core.Scope, family string, dark bool) cor
 // schemeCardLabel names a card's family, shows for a family with several
 // variants in the edited appearance the current one as a menu of them, and
 // for an imported family offers to remove it.
-func (s *settingsState) schemeCardLabel(cx *core.Scope, family string, members []theme.Variant, name func() string, variant func() theme.Variant, hovered func() bool) core.Node {
-	a := s.app
+func (host schemeHost) schemeCardLabel(cx *core.Scope, family string, members []theme.Variant, name func() string, variant func() theme.Variant, hovered func() bool) core.Node {
 	nameText := core.Text{
 		ContentFunc:   name,
 		MaxLines:      1,
@@ -206,7 +203,7 @@ func (s *settingsState) schemeCardLabel(cx *core.Scope, family string, members [
 			Children: children,
 		}
 	}
-	hasCustom := slices.ContainsFunc(a.schemes.Get().Variants, func(v theme.Variant) bool {
+	hasCustom := slices.ContainsFunc(host.Schemes.Get().Variants, func(v theme.Variant) bool {
 		return v.Family == family && v.Custom
 	})
 	row := titleRow()
@@ -217,9 +214,9 @@ func (s *settingsState) schemeCardLabel(cx *core.Scope, family string, members [
 			Role:      core.RoleButton,
 			LabelFunc: label,
 			Tooltip:   kit.Tooltip(label),
-			OnPress:   func(core.PressEvent) { a.removeScheme(cx, family) },
+			OnPress:   func(core.PressEvent) { host.removeScheme(cx, family) },
 			StyleFunc: func() core.Style {
-				p := a.roles()
+				p := kit.Roles(cx)
 				op := core.Alpha(1)
 				if !kit.TouchInput(cx) && !hovered() {
 					op = core.Alpha(0)
@@ -267,8 +264,8 @@ func (s *settingsState) schemeCardLabel(cx *core.Scope, family string, members [
 		items = append(items, kit.MenuRadioItem(cx,
 			nil,
 			func() string { return flavorLabel(m) },
-			func() bool { return a.variant(cx, m.Dark).ID == m.ID },
-			func() { a.setScheme(m.Dark, m.ID) },
+			func() bool { return host.Variant(cx, m.Dark).ID == m.ID },
+			func() { host.SetScheme(m.Dark, m.ID) },
 		))
 	}
 	trigger := core.View{
@@ -308,15 +305,14 @@ func (s *settingsState) schemeCardLabel(cx *core.Scope, family string, members [
 
 // schemeExampleHint tells the user where to get a color scheme template
 // and saves a copy when its inline link is pressed.
-func (s *settingsState) schemeExampleHint(cx *core.Scope) core.Node {
-	a := s.app
+func (host schemeHost) schemeExampleHint(cx *core.Scope) core.Node {
 	const exampleToken = "\x00example\x00"
 	linkLabel := func() string { return locales.AppearanceSchemeExampleLink(cx) }
 	link := &core.View{
 		TestID:    "scheme-import-example",
 		Role:      core.RoleLink,
 		LabelFunc: linkLabel,
-		OnPress:   func(core.PressEvent) { a.saveExampleScheme(cx) },
+		OnPress:   func(core.PressEvent) { host.saveExampleScheme(cx) },
 		Style: core.Style{
 			Cursor:       core.CursorPointer,
 			Hover:        &core.Style{Opacity: core.Alpha(0.82)},
@@ -367,8 +363,7 @@ func (s *settingsState) schemeExampleHint(cx *core.Scope) core.Node {
 
 // importSchemeCard imports a scheme file: a card the size of the others,
 // in a neutral fill, with a plus over its label.
-func (s *settingsState) importSchemeCard(cx *core.Scope, dark bool) core.Node {
-	a := s.app
+func (host schemeHost) importSchemeCard(cx *core.Scope, dark bool) core.Node {
 	label := func() string { return locales.AppearanceImportScheme(cx) }
 	return core.View{
 		Style: core.Style{Gap: kit.Pt(cx, 6), MinWidth: core.Pt(0)},
@@ -377,7 +372,7 @@ func (s *settingsState) importSchemeCard(cx *core.Scope, dark bool) core.Node {
 				TestID:    "scheme-import",
 				Role:      core.RoleButton,
 				LabelFunc: label,
-				OnPress:   func(core.PressEvent) { a.pickSchemeFile(cx, dark) },
+				OnPress:   func(core.PressEvent) { host.pickSchemeFile(cx, dark) },
 				Style: core.Style{
 					Height:         core.Pt(kit.Pt(cx, 84)),
 					CornerRadius:   kit.Pt(cx, 10),

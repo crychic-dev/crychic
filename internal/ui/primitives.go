@@ -28,7 +28,7 @@ func coreAppearance(mode config.AppearanceMode) core.Appearance {
 }
 
 func (a *App) initThemeSignals(cx *core.Scope) {
-	a.schemes = core.NewSignalFunc(cx, a.loadSchemes(), nil)
+	a.schemes = core.NewSignalFunc(cx, loadSchemes(a.dirs.Config), nil)
 	a.env = a.bindUIEnv(cx, &a.verticalBar)
 }
 

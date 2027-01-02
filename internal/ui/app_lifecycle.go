@@ -165,7 +165,7 @@ func (a *App) initApp(cx *core.Scope) {
 		})
 	}
 	a.initPrefs(cx)
-	a.schemes = core.NewSignalFunc(cx, a.loadSchemes(), nil)
+	a.schemes = core.NewSignalFunc(cx, loadSchemes(a.dirs.Config), nil)
 	cx.SetAppearance(coreAppearance(prefs.Appearance))
 	if prefs.Language != "" {
 		cx.SetLocale(prefs.Language)

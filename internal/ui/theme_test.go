@@ -396,7 +396,7 @@ func TestImportAndRemoveColorScheme(t *testing.T) {
 	if err := os.WriteFile(path, []byte(b.String()), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	vs, err := a.importSchemeFile(core.File{Path: path})
+	vs, err := a.schemeHost().importSchemeFile(core.File{Path: path})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -412,7 +412,7 @@ func TestImportAndRemoveColorScheme(t *testing.T) {
 		t.Fatalf("imported scheme not stored with %s: %v", theme.SchemeFileExt, err)
 	}
 	// A fresh start finds it again.
-	if got := NewApp(config.Dirs{Config: dir}, ps, loggedInStoreForI18nTest()).loadSchemes().Lookup("custom-harbor-dark", true); got.Family != "Harbor" {
+	if got := loadSchemes(dir).Lookup("custom-harbor-dark", true); got.Family != "Harbor" {
 		t.Fatalf("reloaded registry has no Harbor: %+v", got.ID)
 	}
 
@@ -548,7 +548,7 @@ func TestSchemeContextMenuExportAndShare(t *testing.T) {
 	if err := os.WriteFile(hPath, data, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := a.importSchemeFile(core.File{Path: hPath}); err != nil {
+	if _, err := a.schemeHost().importSchemeFile(core.File{Path: hPath}); err != nil {
 		t.Fatal(err)
 	}
 	app.Advance(0)
@@ -795,11 +795,11 @@ variants:
     colors:
       base: "#12131c"
 `
-	vs, err := a.importSchemeBytes([]byte(patch))
+	vs, err := a.schemeHost().importSchemeBytes([]byte(patch))
 	if err != nil {
 		t.Fatal(err)
 	}
-	a.applyImportedScheme(a.chatRootScope(), vs, true)
+	a.schemeHost().applyImportedScheme(a.chatRootScope(), vs, true)
 	app.Advance(0)
 
 	if a.variant(a.rootCx, true).ID != "catppuccin-mocha" || !a.variant(a.rootCx, true).Custom {
@@ -854,14 +854,14 @@ func TestImportSchemeMergesAppearancesForSameFamily(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := a.importSchemeBytes(darkYAML); err != nil {
+	if _, err := a.schemeHost().importSchemeBytes(darkYAML); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := a.importSchemeBytes(lightYAML); err != nil {
+	if _, err := a.schemeHost().importSchemeBytes(lightYAML); err != nil {
 		t.Fatal(err)
 	}
 
-	reloaded := a.loadSchemes()
+	reloaded := loadSchemes(a.dirs.Config)
 	if got := reloaded.Lookup("custom-harbor-dark", true); got.Family != "Harbor" {
 		t.Fatalf("dark Harbor lost after importing light Harbor: %+v", got.ID)
 	}
