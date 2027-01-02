@@ -32,6 +32,7 @@ func trimTimelineHeadLocked(st *state.Store, roomID id.RoomID, limit int) {
 	st.TimelineRev[roomID]++
 	if r := st.TimelineRoomLocked(roomID); r != nil {
 		r.HistoryStart = state.HistoryMore
+		r.TimelineHydrated = false
 	}
 }
 

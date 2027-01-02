@@ -466,6 +466,9 @@ func (s *Service) dropLeftRoomsLocked(st *state.Store, syncEvt *jsoncmd.SyncComp
 		delete(st.SpaceChildOrders, rid)
 		delete(st.SpaceHierarchy, rid)
 		delete(st.Timelines, rid)
+		if left := st.LeftRooms[rid]; left != nil {
+			left.TimelineHydrated = false
+		}
 		delete(st.TimelineRev, rid)
 		st.DropRoomContextsLocked(rid)
 		delete(st.Members, rid)

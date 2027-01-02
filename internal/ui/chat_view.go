@@ -31,13 +31,14 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
 	"crychic/internal/uiprof"
 )
 
 const (
-	chatAutoFollowMaxUnread     = 8
+	chatAutoFollowMaxUnread     = mxmodel.UnreadAutoFollowMax
 	chatEstimatedRowHeight      = core.Points(56)
 	chatAtBottomThreshold       = core.Points(8)
 	chatAwayFromBottomThreshold = core.Points(24)

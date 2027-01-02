@@ -5,11 +5,11 @@ package matrix
 
 import (
 	"context"
-	"errors"
 
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmodel"
 
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/event"
@@ -141,7 +141,7 @@ func (s *Service) FocusReadMarker(ctx context.Context, roomID id.RoomID, paneID 
 
 // errFocusTargetNotRendered reports a /context target that produces no
 // rendered message when the caller did not ask for the nearest one.
-var errFocusTargetNotRendered = errors.New("focus target is not rendered")
+var errFocusTargetNotRendered = mxmodel.ErrTimelineTargetNotRendered
 
 func (s *Service) eventTimelinePos(ctx context.Context, roomID id.RoomID, ev *database.Event) (database.TimelinePos, bool) {
 	if ev == nil {
@@ -160,9 +160,8 @@ func (s *Service) eventTimelinePos(ctx context.Context, roomID id.RoomID, ev *da
 	return pos, true
 }
 
-func (s *Service) convertFocusedContext(ctx context.Context, roomID id.RoomID, targetEventID id.EventID, resp *jsoncmd.EventContextResponse) (msgs []*state.Message, resolvedTarget id.EventID, targetPos int) {
+func (s *Service) convertFocusedContext(targetEventID id.EventID, resp *jsoncmd.EventContextResponse) (msgs []*state.Message, resolvedTarget id.EventID, targetPos int) {
 	s.timeline.putEvents(resp.RelatedEvents, resp.Before, []*database.Event{resp.Event}, resp.After)
-	s.refreshThreadSummariesFor(ctx, roomID, resp.Before, []*database.Event{resp.Event}, resp.After)
 
 	resolvedTarget = targetEventID
 	if resp.Event.RelationType == event.RelReplace && resp.Event.RelatesTo != "" {
@@ -246,155 +245,167 @@ func (s *Service) focusEvent(ctx context.Context, roomID id.RoomID, paneID strin
 		return targetEventID, nil
 	}
 
-	var resp *jsoncmd.EventContextResponse
-	var msgs []*state.Message
-	var resolvedTarget id.EventID
-	var targetIdx int
-	var olderCursor, newerCursor database.TimelinePos
-	var startToken, endToken string
-	var historyStart, historyEnd state.HistoryStart
-	localHit := false
-
-	if s.client.DB != nil {
-		localResp, hasOlder, hasNewer, found, err := s.client.GetLocalEventContext(ctx, roomID, targetEventID, focusedContextLimit)
-		if err != nil {
-			s.log.Debug().Err(err).Stringer("room_id", roomID).Stringer("event_id", targetEventID).Msg("GetLocalEventContext failed")
-		} else if found && localResp != nil && localResp.Event != nil {
-			localMsgs, localResolved, localTargetPos := s.convertFocusedContext(ctx, roomID, targetEventID, localResp)
-			localIdx := state.MessageIndexInSlice(localMsgs, localResolved)
-			if localIdx < 0 && localResolved != targetEventID {
-				// An m.replace event pointed at an older target outside the
-				// local window; retry centered on the original message if stored.
-				if origResp, origOlder, origNewer, origFound, origErr := s.client.GetLocalEventContext(ctx, roomID, localResolved, focusedContextLimit); origErr == nil && origFound && origResp != nil && origResp.Event != nil {
-					localResp, hasOlder, hasNewer = origResp, origOlder, origNewer
-					localMsgs, localResolved, localTargetPos = s.convertFocusedContext(ctx, roomID, localResolved, origResp)
-					localIdx = state.MessageIndexInSlice(localMsgs, localResolved)
-				}
-			}
-			usable := localIdx >= 0
-			if !usable && nearest && len(localMsgs) > 0 {
-				localIdx = min(localTargetPos, len(localMsgs)-1)
-				localResolved = localMsgs[localIdx].EventID
-				usable = true
-			}
-			if usable {
-				localHit = true
-				resp = localResp
-				msgs = localMsgs
-				resolvedTarget = localResolved
-				targetIdx = localIdx
-				olderCursor = nextPaginationCursor(localResp.Event.TimelinePos, localResp.Before)
-				newerCursor = nextForwardPaginationCursor(localResp.Event.TimelinePos, localResp.After)
-				historyStart = state.HistoryReached
-				if hasOlder {
-					historyStart = state.HistoryMore
-				}
-				historyEnd = state.HistoryReached
-				if hasNewer {
-					historyEnd = state.HistoryMore
-				}
-			} else if !hasOlder && !hasNewer && localResolved == targetEventID {
-				return "", errFocusTargetNotRendered
-			}
-		}
+	req := mxmodel.TimelineOpenRequest{RoomID: roomID, PaneID: paneID}
+	if !nearest {
+		req.Kind = mxmodel.TimelineEntryEvent
 	}
-
-	if !localHit {
-		resp, err = s.client.GetEventContext(ctx, roomID, targetEventID, focusedContextLimit)
-		if err != nil {
-			s.log.Debug().Err(err).Stringer("room_id", roomID).Stringer("event_id", targetEventID).Msg("GetEventContext failed")
-			return "", err
-		}
-		if resp == nil || resp.Event == nil {
-			return "", errFocusTargetNotRendered
-		}
-		var targetPos int
-		msgs, resolvedTarget, targetPos = s.convertFocusedContext(ctx, roomID, targetEventID, resp)
-		if err := ctx.Err(); err != nil {
-			return "", err
-		}
-		targetIdx = state.MessageIndexInSlice(msgs, resolvedTarget)
-		if targetIdx < 0 {
-			if !nearest || len(msgs) == 0 {
-				return "", errFocusTargetNotRendered
-			}
-			targetIdx = min(targetPos, len(msgs)-1)
-			resolvedTarget = msgs[targetIdx].EventID
-		}
-
-		startToken = resp.Start
-		endToken = resp.End
-		historyStart = state.HistoryMore
-		if startToken == "" {
-			historyStart = state.HistoryReached
-		}
-		historyEnd = state.HistoryMore
-		if endToken == "" {
-			historyEnd = state.HistoryReached
-		}
-		oldestEv := resp.Event
-		if len(resp.Before) > 0 {
-			oldestEv = resp.Before[len(resp.Before)-1]
-		}
-		if pos, ok := s.eventTimelinePos(ctx, roomID, oldestEv); ok {
-			olderCursor = pos
-			startToken = ""
-			historyStart = state.HistoryMore
-		}
-		newestEv := resp.Event
-		if len(resp.After) > 0 {
-			newestEv = resp.After[len(resp.After)-1]
-		}
-		if pos, ok := s.eventTimelinePos(ctx, roomID, newestEv); ok {
-			newerCursor = pos
-			endToken = ""
-			historyEnd = state.HistoryMore
-		}
-	}
-
-	if err = ctx.Err(); err != nil {
-		return "", err
-	}
-
+	var result mxmodel.TimelineOpenResult
 	var missingReplies []id.EventID
-	s.store.WithTrackedLock(func(st *state.Store) {
-		if !current(st) {
-			return
+	for _, local := range []bool{true, false} {
+		window, loadErr := s.loadFocusWindow(ctx, roomID, targetEventID, local)
+		if loadErr != nil {
+			return "", loadErr
 		}
-		if hidden(st, msgs[targetIdx]) {
-			err = mxerr.ErrHiddenDeletedMessage
-			return
+		if window == nil {
+			continue
 		}
-		if st.MessageIndexLocked(roomID, resolvedTarget) >= 0 {
-			st.ClearFocusedTimelineLocked(roomID, paneID)
-			return
+		var done bool
+		s.store.WithTrackedLock(func(st *state.Store) {
+			if !current(st) {
+				return
+			}
+			req.Filter.HideDeleted = !nearest && st.HideDeletedMessages
+			done, missingReplies = s.installFocusLocked(st, req, window, &result, targetEventID, 0)
+		})
+		if err != nil {
+			return "", err
 		}
-		bridged, hitLive := spliceLiveOverlapLocked(msgs, st.Timelines[roomID], targetIdx+1)
-		if hitLive {
-			endToken = ""
-			newerCursor = database.TimelinePos{}
-			historyEnd = state.HistoryReached
+		if done {
+			if result.Err == nil {
+				s.notify()
+				s.resolvePendingRepliesAsync(roomID, missingReplies)
+			}
+			return result.ResolvedEventID, result.Err
 		}
-		ft := &state.FocusedTimeline{
-			TargetEventID: resolvedTarget,
-			Messages:      bridged,
-			StartToken:    startToken,
-			EndToken:      endToken,
-			OlderCursor:   state.TimelinePos{Rank: olderCursor.Rank, Seq: olderCursor.Seq},
-			NewerCursor:   state.TimelinePos{Rank: newerCursor.Rank, Seq: newerCursor.Seq},
-			HistoryStart:  historyStart,
-			HistoryEnd:    historyEnd,
-		}
-		st.SetFocusedTimelineLocked(roomID, paneID, ft)
-		missingReplies = s.resolveSliceRepliesLocked(ft.Messages, nil)
-	})
-	if err != nil {
-		return "", err
 	}
+	return "", errFocusTargetNotRendered
+}
 
-	s.notify()
-	s.resolvePendingRepliesAsync(roomID, missingReplies)
-	return resolvedTarget, nil
+type focusWindow struct {
+	timeline  state.FocusedTimeline
+	insertion int
+	summaries pageThreadSummaries
+	receipts  map[id.EventID][]*database.Receipt
+	canExpand bool
+}
+
+func (s *Service) loadFocusWindow(ctx context.Context, roomID id.RoomID, target id.EventID, local bool) (*focusWindow, error) {
+	var resp *jsoncmd.EventContextResponse
+	var older, newer bool
+	if local {
+		if s.client.DB == nil {
+			return nil, nil
+		}
+		var found bool
+		var err error
+		resp, older, newer, found, err = s.client.GetLocalEventContext(ctx, roomID, target, focusedContextLimit)
+		if err != nil {
+			s.log.Debug().Err(err).Stringer("room_id", roomID).Msg("GetLocalEventContext failed")
+		}
+		if !found || err != nil {
+			return nil, ctx.Err()
+		}
+	} else {
+		var err error
+		resp, err = s.client.GetEventContext(ctx, roomID, target, focusedContextLimit)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if resp == nil || resp.Event == nil {
+		return nil, errFocusTargetNotRendered
+	}
+	msgs, resolved, insertion := s.convertFocusedContext(target, resp)
+	if local && resolved != target && state.MessageIndexInSlice(msgs, resolved) < 0 {
+		// An edit may reference a message outside this chunk.
+		if orig, before, after, found, err := s.client.GetLocalEventContext(ctx, roomID, resolved, focusedContextLimit); err == nil && found && orig != nil && orig.Event != nil {
+			resp, older, newer = orig, before, after
+			msgs, resolved, insertion = s.convertFocusedContext(resolved, resp)
+		}
+	}
+	window := &focusWindow{insertion: insertion, canExpand: local && (older || newer || resolved != target)}
+	ft := &window.timeline
+	ft.Messages, ft.TargetEventID = msgs, resolved
+	ft.HistoryStart, ft.HistoryEnd = state.HistoryReached, state.HistoryReached
+	var olderCursor, newerCursor database.TimelinePos
+	if local {
+		olderCursor = nextPaginationCursor(resp.Event.TimelinePos, resp.Before)
+		newerCursor = nextForwardPaginationCursor(resp.Event.TimelinePos, resp.After)
+		ids := make([]id.EventID, 0, len(msgs))
+		for i := len(msgs) - 1; i >= 0; i-- {
+			ids = append(ids, msgs[i].EventID)
+		}
+		if len(ids) > 0 {
+			receipts, err := s.client.GetReceipts(ctx, roomID, ids)
+			if err != nil {
+				s.log.Debug().Err(err).Stringer("room_id", roomID).Msg("Failed to load context receipts")
+			}
+			window.receipts = receipts
+		}
+	} else {
+		ft.StartToken, ft.EndToken = resp.Start, resp.End
+		oldest, newest := resp.Event, resp.Event
+		if len(resp.Before) > 0 {
+			oldest = resp.Before[len(resp.Before)-1]
+		}
+		if len(resp.After) > 0 {
+			newest = resp.After[len(resp.After)-1]
+		}
+		if pos, ok := s.eventTimelinePos(ctx, roomID, oldest); ok {
+			olderCursor = pos
+			ft.StartToken = ""
+		}
+		if pos, ok := s.eventTimelinePos(ctx, roomID, newest); ok {
+			newerCursor = pos
+			ft.EndToken = ""
+		}
+		older = ft.StartToken != "" || !olderCursor.IsZero()
+		newer = ft.EndToken != "" || !newerCursor.IsZero()
+	}
+	ft.OlderCursor = state.TimelinePos{Rank: olderCursor.Rank, Seq: olderCursor.Seq}
+	ft.NewerCursor = state.TimelinePos{Rank: newerCursor.Rank, Seq: newerCursor.Seq}
+	if older {
+		ft.HistoryStart = state.HistoryMore
+	}
+	if newer {
+		ft.HistoryEnd = state.HistoryMore
+	}
+	window.summaries = s.prepareThreadSummaries(ctx, roomID, resp.Before, []*database.Event{resp.Event}, resp.After)
+	return window, ctx.Err()
+}
+
+func (s *Service) installFocusLocked(st *state.Store, req mxmodel.TimelineOpenRequest, window *focusWindow, result *mxmodel.TimelineOpenResult, target id.EventID, offset float32) (bool, []id.EventID) {
+	roomID := req.RoomID
+	ft := &window.timeline
+	window.summaries.applyLocked(st, roomID)
+	idx, err := mxmodel.TimelineTargetIndexLocked(st, req, ft.Messages, ft.TargetEventID, window.insertion)
+	if err != nil {
+		result.Err = err
+		return true, nil
+	}
+	if idx < 0 {
+		if window.canExpand {
+			return false, nil
+		}
+		result.Err = errFocusTargetNotRendered
+		return true, nil
+	}
+	ft.TargetEventID = ft.Messages[idx].EventID
+	result.ResolveTarget(ft.TargetEventID, target, offset)
+	s.applyReceiptsLocked(st, roomID, window.receipts)
+	if st.MessageIndexLocked(roomID, ft.TargetEventID) >= 0 {
+		st.ClearFocusedTimelineLocked(roomID, req.PaneID)
+		return true, nil
+	}
+	var hitLive bool
+	ft.Messages, hitLive = spliceLiveOverlapLocked(ft.Messages, st.Timelines[roomID], idx+1)
+	if hitLive {
+		ft.EndToken = ""
+		ft.NewerCursor = state.TimelinePos{}
+		ft.HistoryEnd = state.HistoryReached
+	}
+	result.Session = st.SetFocusedTimelineLocked(roomID, req.PaneID, ft)
+	return true, s.resolveSliceRepliesLocked(ft.Messages, nil)
 }
 
 // Read the cursor only after the room turn starts; an earlier request may

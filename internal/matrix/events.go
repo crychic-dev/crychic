@@ -212,6 +212,7 @@ func (s *Service) applySyncTimelineLocked(st *state.Store, roomID id.RoomID, sr 
 		st.TimelineRev[roomID]++
 		if r := st.Rooms[roomID]; r != nil {
 			r.HistoryStart = state.HistoryUnknown
+			r.TimelineHydrated = false
 		}
 		st.MarkRoomDirtyLocked(roomID, state.DomainTimeline)
 	}
@@ -759,12 +760,29 @@ func (s *Service) ingestPagination(roomID id.RoomID, resp *jsoncmd.PaginationRes
 }
 
 func (s *Service) ingestRoomPage(roomID id.RoomID, resp *jsoncmd.PaginationResponse, applyState func(*state.Store) bool) bool {
-	if resp == nil {
-		var changed bool
+	page := s.prepareRoomPage(context.Background(), roomID, resp)
+	var changed bool
+	var missingReplies []id.EventID
+	s.store.WithTrackedLock(func(st *state.Store) {
 		if applyState != nil {
-			s.store.WithTrackedLock(func(st *state.Store) { changed = applyState(st) })
+			if !applyState(st) {
+				return
+			}
+			changed = true
 		}
-		return changed
+		if page != nil {
+			changed, missingReplies = page(st)
+		}
+	})
+	s.resolvePendingRepliesAsync(roomID, missingReplies)
+	return changed
+}
+
+// Prepare all local lookups before taking the store lock. A room entry can
+// then publish state, receipts, thread summaries and the landing together.
+func (s *Service) prepareRoomPage(ctx context.Context, roomID id.RoomID, resp *jsoncmd.PaginationResponse) func(*state.Store) (bool, []id.EventID) {
+	if resp == nil {
+		return nil
 	}
 	s.timeline.putEvents(resp.RelatedEvents, resp.Events)
 
@@ -775,13 +793,8 @@ func (s *Service) ingestRoomPage(roomID id.RoomID, resp *jsoncmd.PaginationRespo
 		}
 	}
 	unsent := s.unsentMessages(roomID)
-	var changed, stale bool
-	var missingReplies []id.EventID
-	s.store.WithTrackedLock(func(st *state.Store) {
-		if applyState != nil && !applyState(st) {
-			stale = true
-			return
-		}
+	summaries := s.prepareThreadSummaries(ctx, roomID, resp.Events)
+	return func(st *state.Store) (bool, []id.EventID) {
 		beforeRev := st.TimelineRev[roomID]
 		beforeReceiptsRev := st.ReceiptsRev[roomID]
 		for _, msg := range messages {
@@ -791,30 +804,23 @@ func (s *Service) ingestRoomPage(roomID id.RoomID, resp *jsoncmd.PaginationRespo
 		if len(resp.Receipts) > 0 {
 			s.applyReceiptsLocked(st, roomID, resp.Receipts)
 		}
-		missingReplies = s.resolveTimelineRepliesLocked(st, roomID)
+		missingReplies := s.resolveTimelineRepliesLocked(st, roomID)
 		historyChanged := false
 		if r := st.TimelineRoomLocked(roomID); r != nil {
 			next := state.HistoryReached
 			if resp.HasMore {
 				next = state.HistoryMore
 			}
-			if r.HistoryStart != next {
+			if !r.TimelineHydrated || r.HistoryStart != next {
+				r.TimelineHydrated = true
 				r.HistoryStart = next
 				historyChanged = true
 				st.MarkRoomDirtyLocked(roomID, state.DomainTimeline)
 			}
 		}
-		changed = historyChanged || st.TimelineRev[roomID] != beforeRev || st.ReceiptsRev[roomID] != beforeReceiptsRev
-	})
-	if stale {
-		return false
+		changed := summaries.applyLocked(st, roomID) || historyChanged || st.TimelineRev[roomID] != beforeRev || st.ReceiptsRev[roomID] != beforeReceiptsRev
+		return changed, missingReplies
 	}
-	if s.refreshThreadSummariesFor(context.Background(), roomID, resp.Events) {
-		changed = true
-	}
-
-	s.resolvePendingRepliesAsync(roomID, missingReplies)
-	return changed
 }
 
 func (s *Service) ingestRoomState(roomID id.RoomID, evts []*database.Event) {

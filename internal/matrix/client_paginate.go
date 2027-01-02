@@ -51,6 +51,9 @@ func (s *Service) evictInactiveRoomsLocked(roomIDs []id.RoomID) {
 				st.MarkRoomDirtyLocked(rid, state.DomainMembers)
 			}
 			trimTimelineHeadLocked(st, rid, maxInactiveTimelineMsgs)
+			if room := st.TimelineRoomLocked(rid); room != nil {
+				room.TimelineHydrated = false
+			}
 			st.DropRoomContextsLocked(rid)
 			st.DropThreadsLocked(rid)
 		}
@@ -61,7 +64,6 @@ const (
 	cachedRestoreTailLimit   = 50
 	cachedRestoreExtraBefore = 25
 	cachedRestoreMaxEvents   = 400
-	cachedRestoreUnreadMin   = 8
 )
 
 func (s *Service) storeHasTimelineEvent(roomID id.RoomID, eventID id.EventID) bool {
@@ -88,7 +90,7 @@ func (s *Service) restoreAnchorTarget(roomID id.RoomID) id.EventID {
 			target = pos.ScrollAnchorID
 			return
 		}
-		if unread, lastRead := st.UnreadSummaryLocked(roomID); unread >= cachedRestoreUnreadMin {
+		if unread, lastRead := st.UnreadSummaryLocked(roomID); unread >= mxmodel.UnreadAutoFollowMax {
 			if lastRead != "" {
 				target = lastRead
 			} else {

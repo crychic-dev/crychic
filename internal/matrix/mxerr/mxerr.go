@@ -12,6 +12,7 @@ import (
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/msc"
 )
 
@@ -19,11 +20,15 @@ var (
 	ErrClientUnavailable    = errors.New("client unavailable")
 	ErrNotLoggedIn          = errors.New("not logged in")
 	ErrNoRoomSelected       = errors.New("no room selected")
-	ErrHiddenDeletedMessage = errors.New("deleted message is hidden")
+	ErrHiddenDeletedMessage = mxmodel.ErrHiddenDeletedMessage
 )
 
 // IgnoredSender recognizes MSC4406 even if the server omits the sender.
 func IgnoredSender(err error) (id.UserID, bool) {
+	var ignored mxmodel.IgnoredTimelineSender
+	if errors.As(err, &ignored) {
+		return id.UserID(ignored), true
+	}
 	var httpErr mautrix.HTTPError
 	if !errors.As(err, &httpErr) || httpErr.RespError == nil {
 		return "", false

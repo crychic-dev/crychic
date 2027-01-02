@@ -200,6 +200,7 @@ func (s *Service) convertRoom(r *database.Room, prev *state.Room) *state.Room {
 	if prev != nil {
 		out.HistoryStart = prev.HistoryStart
 		out.LoadingOlder = prev.LoadingOlder
+		out.TimelineHydrated = prev.TimelineHydrated
 		out.Tags = prev.Tags
 		out.NotifyLevel = prev.NotifyLevel
 		out.Preview = prev.Preview

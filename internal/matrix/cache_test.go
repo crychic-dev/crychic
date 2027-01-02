@@ -6,6 +6,7 @@ package matrix
 import (
 	"fmt"
 	"testing"
+	"time"
 
 	"maunium.net/go/mautrix/id"
 
@@ -127,8 +128,19 @@ func TestOpenRoomsOverCacheLimit(t *testing.T) {
 	}
 	s.ClearRoomView("duplicate")
 	s.ClearRoomView(string(rooms[1]))
-	if len(s.store.Members) != maxLoadedRoomsInMemory || timelineLoaded(s, rooms[0]) || timelineLoaded(s, rooms[1]) {
-		t.Fatal("closing panes did not trim the cache immediately")
+	deadline := time.Now().Add(3 * time.Second)
+	for {
+		var trimmed bool
+		s.store.WithRLock(func(st *state.Store) {
+			trimmed = len(st.Members) == maxLoadedRoomsInMemory && len(st.Members[rooms[0]]) == 0 && len(st.Members[rooms[1]]) == 0
+		})
+		if trimmed && !timelineLoaded(s, rooms[0]) && !timelineLoaded(s, rooms[1]) {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("closing panes did not trim the cache")
+		}
+		time.Sleep(time.Millisecond)
 	}
 }
 

@@ -165,6 +165,12 @@ func (c *Cache[K, V]) Clear() {
 // evicts least-recently-used keys while over the item bound, never
 // evicting key or a pinned entry. It returns the evicted keys.
 func (c *Cache[K, V]) Touch(key K, pinned map[K]bool) []K {
+	c.TouchDeferred(key)
+	return c.trim(pinned, c.order.Front())
+}
+
+// TouchDeferred records a use without evicting. Call Trim after releasing pins.
+func (c *Cache[K, V]) TouchDeferred(key K) {
 	if el, ok := c.items[key]; ok {
 		c.order.MoveToFront(el)
 	} else {
@@ -172,7 +178,6 @@ func (c *Cache[K, V]) Touch(key K, pinned map[K]bool) []K {
 		entry := &node[K, V]{key: key, value: zero}
 		c.items[key] = c.order.PushFront(entry)
 	}
-	return c.trim(pinned, c.order.Front())
 }
 
 // Trim enforces the item limit again after pins are released.

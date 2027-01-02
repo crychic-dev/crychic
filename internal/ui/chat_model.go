@@ -16,6 +16,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -344,14 +345,16 @@ func buildChatTimelineModel(src chatTimelineSource) *chatTimelineModel {
 		Source:           src,
 		UnreadDividerRow: -1,
 	}
-	hideIgnored := !src.IgnoredMode.ShowsPlaceholder()
+	filter := mxmodel.TimelineFilter{HideIgnored: !src.IgnoredMode.ShowsPlaceholder(), HideJoinLeaves: src.HideJoinLeaves, HideDeleted: src.HideDeletedMessages}
 	hidden := func(m *state.Message) bool {
 		if m == nil {
 			return false
 		}
-		return hideIgnored && m.IsIgnored ||
-			src.HideJoinLeaves && m.StatusKind.IsJoinLeave() ||
-			src.HideDeletedMessages && m.IsRedacted && !src.threadRoot(m.EventID)
+		replies := 0
+		if m.IsRedacted && src.threadRoot(m.EventID) {
+			replies = 1
+		}
+		return !mxmodel.TimelineMessageRenderable(m, filter, replies)
 	}
 	rawUnfiltered := src.Raw
 	if slices.ContainsFunc(src.Raw, hidden) {
@@ -775,17 +778,8 @@ func (m *chatTimelineModel) lastReadMessage(first, last int) *state.Message {
 	return nil
 }
 
-// normalizeAnchorEventID strips any legacy persisted "status-group:" prefix so
-// saved read positions from older builds still resolve to real Matrix events.
 func normalizeAnchorEventID(evID id.EventID) id.EventID {
-	s := string(evID)
-	if strings.HasPrefix(s, chatStatusGroupKeyPrefix) {
-		return id.EventID(strings.TrimPrefix(s, chatStatusGroupKeyPrefix))
-	}
-	if strings.HasPrefix(s, chatStatusKeyPrefix) {
-		return id.EventID(strings.TrimPrefix(s, chatStatusKeyPrefix))
-	}
-	return evID
+	return mxmodel.NormalizeAnchorEventID(evID)
 }
 
 // IndexByEventID returns the display row index containing eventID (including

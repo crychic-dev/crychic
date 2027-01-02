@@ -178,14 +178,36 @@ func (s *Service) refreshThreadSummaries(ctx context.Context, roomID id.RoomID, 
 	return changed
 }
 
-// refreshThreadSummariesFor reloads the summaries of every possible root in
-// groups.
-func (s *Service) refreshThreadSummariesFor(ctx context.Context, roomID id.RoomID, groups ...[]*database.Event) bool {
+type pageThreadSummaries struct {
+	roots []id.EventID
+	sums  map[id.EventID]state.ThreadSummary
+}
+
+func (p pageThreadSummaries) applyLocked(st *state.Store, roomID id.RoomID) bool {
+	return st.SetThreadSummariesLocked(roomID, p.roots, p.sums)
+}
+
+func (s *Service) prepareThreadSummaries(ctx context.Context, roomID id.RoomID, groups ...[]*database.Event) pageThreadSummaries {
 	var roots []id.EventID
 	for _, g := range groups {
 		roots = append(roots, threadRootCandidates(g)...)
 	}
-	return s.refreshThreadSummaries(ctx, roomID, roots)
+	if len(roots) == 0 {
+		return pageThreadSummaries{}
+	}
+	sums, err := s.loadThreadSummaries(ctx, roomID, roots)
+	if err != nil {
+		s.log.Warn().Err(err).Stringer("room_id", roomID).Msg("Failed to load thread summaries")
+		return pageThreadSummaries{}
+	}
+	return pageThreadSummaries{roots: roots, sums: sums}
+}
+
+func (s *Service) refreshThreadSummariesFor(ctx context.Context, roomID id.RoomID, groups ...[]*database.Event) bool {
+	summaries := s.prepareThreadSummaries(ctx, roomID, groups...)
+	var changed bool
+	s.store.WithTrackedLock(func(st *state.Store) { changed = summaries.applyLocked(st, roomID) })
+	return changed
 }
 
 // threadRootOfEventID returns the thread root of the event evtID in roomID.

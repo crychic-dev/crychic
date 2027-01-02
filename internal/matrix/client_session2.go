@@ -120,6 +120,16 @@ func (s *Service) shutdownAndRevoke(ctx context.Context) {
 
 func (s *Service) clearMemoryCaches() {
 	s.timeline.clear()
+	if s.store != nil {
+		s.store.WithTrackedLock(func(st *state.Store) {
+			for _, r := range st.Rooms {
+				r.TimelineHydrated = false
+			}
+			for _, r := range st.LeftRooms {
+				r.TimelineHydrated = false
+			}
+		})
+	}
 	s.roomState.Clear()
 	s.trust.ClearSenders()
 	s.presence.Clear()

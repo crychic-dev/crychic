@@ -263,6 +263,7 @@ func (s *Service) ClearRoomHistory(ctx context.Context, roomID id.RoomID) (int64
 			st.DropRoomContextsLocked(roomID)
 			if r := st.TimelineRoomLocked(roomID); r != nil {
 				r.HistoryStart = state.HistoryMore
+				r.TimelineHydrated = false
 				r.Preview = state.MessagePreview{}
 			}
 		})
@@ -331,10 +332,12 @@ func (s *Service) ClearAllHistory(ctx context.Context) (int64, error) {
 			st.DropAllContextsLocked()
 			for _, r := range st.Rooms {
 				r.HistoryStart = state.HistoryMore
+				r.TimelineHydrated = false
 				r.Preview = state.MessagePreview{}
 			}
 			for _, r := range st.LeftRooms {
 				r.HistoryStart = state.HistoryMore
+				r.TimelineHydrated = false
 				r.Preview = state.MessagePreview{}
 			}
 		})
@@ -502,6 +505,7 @@ func (s *Service) PruneHistoryOlderThan(ctx context.Context, maxAge time.Duratio
 			for rid := range affectedTimelineRooms {
 				if r := st.TimelineRoomLocked(rid); r != nil {
 					r.HistoryStart = state.HistoryMore
+					r.TimelineHydrated = false
 				}
 			}
 		})

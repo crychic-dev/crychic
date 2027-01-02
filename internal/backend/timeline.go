@@ -49,6 +49,7 @@ type Timeline interface {
 	MarkThreadRead(ctx context.Context, roomID id.RoomID, root id.EventID, eventID id.EventID)
 	MarkThreadsRead(ctx context.Context, roomID id.RoomID)
 	MessageLink(roomID id.RoomID, eventID id.EventID, sender id.UserID) string
+	OpenTimeline(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult
 	OpenThread(ctx context.Context, roomID id.RoomID, paneID string, rootID id.EventID) error
 	PaginateFocusedNewer(ctx context.Context, roomID id.RoomID, paneID string) error
 	PaginateFocusedOlder(ctx context.Context, roomID id.RoomID, paneID string) error
@@ -92,5 +93,6 @@ type Timeline interface {
 	UnpinMessage(ctx context.Context, roomID id.RoomID, paneID string, eventID id.EventID) error
 	UploadMedia(ctx context.Context, roomID id.RoomID, filePath string, filename string, mimeHint string, onProgress func(mxmedia.UploadProgress)) (*mxmedia.UploadedMedia, error)
 	UploadVoice(ctx context.Context, roomID id.RoomID, filePath string, rec voicemsg.Result, onProgress func(mxmedia.UploadProgress)) (*mxmedia.UploadedMedia, error)
+	WarmRoomBackground(ctx context.Context, roomID id.RoomID)
 	VotePoll(ctx context.Context, roomID id.RoomID, pollID id.EventID, answers []string) error
 }

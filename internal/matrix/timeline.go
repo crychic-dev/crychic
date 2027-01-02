@@ -150,6 +150,15 @@ func (t *timeline) open(roomID id.RoomID, pinned map[id.RoomID]bool) (evicted []
 	return evicted, already
 }
 
+func (t *timeline) remember(roomID id.RoomID, hydrated bool) {
+	t.lock()
+	defer t.mu.Unlock()
+	t.recent.cache.TouchDeferred(roomID)
+	if hydrated {
+		t.loaded[roomID] = true
+	}
+}
+
 func (t *timeline) trim(pinned map[id.RoomID]bool) []id.RoomID {
 	t.mu.Lock()
 	defer t.mu.Unlock()

@@ -153,6 +153,7 @@ type Room struct {
 	ColorIndex       int
 	HistoryStart     HistoryStart
 	LoadingOlder     bool
+	TimelineHydrated bool // The live window has been loaded beyond the sync stub or inactive tail.
 	// SpaceOrder is the space's valid MSC3230 order when HasSpaceOrder is set.
 	SpaceOrder    string
 	HasSpaceOrder bool

@@ -87,8 +87,15 @@ func (s *Service) SetRoomView(pane mxmodel.RoomView) {
 	v.rooms = roomsForPanes(v.panes)
 	s.updateSubscriptionsLocked()
 	if previous != "" && !v.rooms.openRooms[previous] {
-		s.evictInactiveRoomsLocked(s.timeline.trim(v.rooms.openRooms))
+		go s.evictInactiveRoomsAsync()
 	}
+}
+
+// Select victims only after taking the view lock so a reopened pane stays pinned.
+func (s *Service) evictInactiveRoomsAsync() {
+	s.view.mu.Lock()
+	defer s.view.mu.Unlock()
+	s.evictInactiveRoomsLocked(s.timeline.trim(s.view.rooms.openRooms))
 }
 
 func (s *Service) ClearRoomView(paneID string) {
