@@ -1559,7 +1559,7 @@ func TestReactionPillRightClickMenuAndUserProfile(t *testing.T) {
 
 	// Clicking Save to Personal Pack opens the save dialog pre-filled with the MSC4459 shortcode.
 	app.RightClick("label:Custom reaction 2")
-	app.Advance(0)
+	waitUntil(t, app, "reaction menu again", func() bool { return app.Exists("label:Save to Personal Pack") })
 	app.Press("label:Save to Personal Pack")
 	app.Advance(0)
 	target, _ := modalPayload[*saveEmojiTarget](a, "save-emoji")

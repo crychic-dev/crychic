@@ -90,7 +90,7 @@ func (host Host) richMathInlineNodeView(
 						return formula.View{
 							SourceFunc: texFn,
 							Display:    false,
-							ErrorStyle: core.Style{FontFamily: kit.EnvFor(cx).MonoFontFamily()},
+							ErrorStyle: core.Style{FontFamily: kit.MonoFontFamily(cx)},
 							TestID:     "formula",
 						}
 					},
@@ -110,7 +110,7 @@ func (host Host) richMathInlineNodeView(
 									color = p.TextMuted
 								}
 								return core.Style{
-									FontFamily: kit.EnvFor(cx).MonoFontFamily(),
+									FontFamily: kit.MonoFontFamily(cx),
 									FontSize:   kit.ScalePt(kit.Pt(cx, 12.5), textScale()),
 									Color:      color,
 								}
@@ -174,7 +174,7 @@ func (host Host) richMathBlockNodeView(
 						return formula.View{
 							SourceFunc: texFn,
 							Display:    true,
-							ErrorStyle: core.Style{FontFamily: kit.EnvFor(cx).MonoFontFamily()},
+							ErrorStyle: core.Style{FontFamily: kit.MonoFontFamily(cx)},
 							TestID:     "formula",
 						}
 					},
@@ -193,7 +193,7 @@ func (host Host) richMathBlockNodeView(
 									color = p.TextMuted
 								}
 								return core.Style{
-									FontFamily: kit.EnvFor(cx).MonoFontFamily(),
+									FontFamily: kit.MonoFontFamily(cx),
 									FontSize:   kit.ScalePt(kit.Pt(cx, 12.5), textScale()),
 									Color:      color,
 								}
@@ -249,7 +249,7 @@ func (host Host) richCodeBlockNodeView(textScale func() float32) richeditor.Node
 							MaxLines:    1,
 							StyleFunc: func() core.Style {
 								return core.Style{
-									FontFamily: kit.EnvFor(cx).MonoFontFamily(),
+									FontFamily: kit.MonoFontFamily(cx),
 									FontSize:   kit.ScalePt(kit.Pt(cx, 11), textScale()),
 									Color:      kit.Roles(cx).TextMuted,
 								}
@@ -279,7 +279,7 @@ func (host Host) richCodeBlockNodeView(textScale func() float32) richeditor.Node
 									ThemeFunc:  host.DiagramTheme,
 									NoLinks:    true,
 									NoImages:   true,
-									ErrorStyle: core.Style{FontFamily: kit.EnvFor(cx).MonoFontFamily()},
+									ErrorStyle: core.Style{FontFamily: kit.MonoFontFamily(cx)},
 									TestID:     "diagram",
 								},
 							},

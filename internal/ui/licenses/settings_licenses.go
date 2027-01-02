@@ -419,7 +419,7 @@ func DetailPage(cx *core.Scope, selected *core.Signal[*Entry]) core.Node {
 				StyleFunc: func() core.Style {
 					p := kit.Roles(cx)
 					return core.Style{
-						FontFamily:     kit.EnvFor(cx).MonoFontFamily(),
+						FontFamily:     kit.MonoFontFamily(cx),
 						FontSize:       kit.Pt(cx, 12),
 						LineHeight:     kit.Pt(cx, 18),
 						Color:          p.TextMuted,
@@ -474,7 +474,7 @@ func DetailPage(cx *core.Scope, selected *core.Signal[*Entry]) core.Node {
 								StyleFunc: func() core.Style {
 									p := kit.Roles(cx)
 									return core.Style{
-										FontFamily:     kit.EnvFor(cx).MonoFontFamily(),
+										FontFamily:     kit.MonoFontFamily(cx),
 										FontSize:       kit.Pt(cx, 12),
 										LineHeight:     kit.Pt(cx, 18),
 										Color:          p.Text,

@@ -677,7 +677,7 @@ func View(cx *core.Scope, host Host) core.Node {
 																			Content: "@user",
 																			StyleFunc: func() core.Style {
 																				return core.Style{
-																					FontFamily: kit.EnvFor(cx).MonoFontFamily(),
+																					FontFamily: kit.MonoFontFamily(cx),
 																					FontSize:   kit.Pt(cx, 13),
 																					Color:      kit.Roles(cx).TextSubtle,
 																				}
@@ -687,7 +687,7 @@ func View(cx *core.Scope, host Host) core.Node {
 																			Content: ":",
 																			StyleFunc: func() core.Style {
 																				return core.Style{
-																					FontFamily: kit.EnvFor(cx).MonoFontFamily(),
+																					FontFamily: kit.MonoFontFamily(cx),
 																					FontSize:   kit.Pt(cx, 13),
 																					Color:      kit.Roles(cx).TextFaint,
 																					Margin:     kit.EdgesXY(kit.Pt(cx, 2), 0),
@@ -710,7 +710,7 @@ func View(cx *core.Scope, host Host) core.Node {
 																					},
 																					StyleFunc: func() core.Style {
 																						return core.Style{
-																							FontFamily: kit.EnvFor(cx).MonoFontFamily(),
+																							FontFamily: kit.MonoFontFamily(cx),
 																							FontSize:   kit.Pt(cx, 13),
 																							FontWeight: core.FontWeightSemibold,
 																							Color:      kit.Roles(cx).Text,

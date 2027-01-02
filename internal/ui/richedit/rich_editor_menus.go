@@ -562,7 +562,7 @@ func (host Host) richEditorMathPopover(
 								Background:   p.Field,
 								BorderWidth:  1,
 								BorderColor:  p.Border,
-								FontFamily:   kit.EnvFor(cx).MonoFontFamily(),
+								FontFamily:   kit.MonoFontFamily(cx),
 								FontSize:     kit.Pt(popCx, 13),
 								Color:        p.Text,
 							}
@@ -588,7 +588,7 @@ func (host Host) richEditorMathPopover(
 												SourceFunc: func() string { return strings.TrimSpace(src.Get()) },
 												Display:    init.Display,
 												Streaming:  true,
-												ErrorStyle: core.Style{FontFamily: kit.EnvFor(cx).MonoFontFamily()},
+												ErrorStyle: core.Style{FontFamily: kit.MonoFontFamily(cx)},
 											}
 										},
 										Else: func(*core.Scope) core.Node {

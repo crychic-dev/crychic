@@ -30,7 +30,7 @@ func (host Host) DeviceCodeStep(cx *core.Scope, code mxmodel.DeviceCode, onCance
 							Content:    code.UserCode,
 							Selectable: core.SelectableOn,
 							StyleFunc: func() core.Style {
-								return core.Style{FontFamily: kit.EnvFor(cx).MonoFontFamily(), FontSize: kit.Pt(cx, 22), FontWeight: core.FontWeightBold, Color: kit.Roles(cx).Text}
+								return core.Style{FontFamily: kit.MonoFontFamily(cx), FontSize: kit.Pt(cx, 22), FontWeight: core.FontWeightBold, Color: kit.Roles(cx).Text}
 							},
 						},
 						kit.CopyButton(cx, func() string { return locales.LoginCopyCode(cx) }, func() {
