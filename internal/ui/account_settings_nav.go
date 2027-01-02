@@ -17,6 +17,7 @@ import (
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/licenses"
 )
 
 const (
@@ -61,7 +62,7 @@ type subpageNav struct {
 	target               *core.Memo[settingsSubpageRoute]
 	matrixEncryptionOpen *core.Signal[bool]
 	previewPack          *core.Signal[*mxmodel.ImagePackSubscription]
-	selectedLicense      *core.Signal[*licenseEntry]
+	selectedLicense      *core.Signal[*licenses.Entry]
 }
 
 func newSettingsSubpageNav(cx *core.Scope, a *App) subpageNav {
@@ -71,7 +72,7 @@ func newSettingsSubpageNav(cx *core.Scope, a *App) subpageNav {
 		compactShowPage:      a.settingsShowPage,
 		matrixEncryptionOpen: core.NewSignal(cx, false),
 		previewPack:          core.NewSignal[*mxmodel.ImagePackSubscription](cx, nil),
-		selectedLicense:      core.NewSignal[*licenseEntry](cx, nil),
+		selectedLicense:      core.NewSignal[*licenses.Entry](cx, nil),
 	}
 }
 
@@ -223,7 +224,7 @@ func (s *settingsState) subpageTitle(cx *core.Scope, key string) string {
 	case "licenses":
 		return locales.SettingsAboutLicense(cx)
 	case "license-detail":
-		return s.licenseEntryTitle(cx, s.selectedLicense.Get())
+		return licenses.Title(cx, s.selectedLicense.Get())
 	case subpageFontInterface:
 		return locales.SettingsFontInterface(cx)
 	case subpageFontChat:
@@ -762,8 +763,8 @@ func (s *settingsState) contentHeader(cx *core.Scope, compact bool) core.Node {
 				When: s.showLicenseDetail,
 				Then: func(cx *core.Scope) core.Node {
 					return kit.CopyButton(cx, func() string { return locales.SettingsAboutCopyLicense(cx) }, func() {
-						if doc := s.selectedLicense.GetUntracked(); doc != nil && doc.text != "" {
-							cx.SetClipboard(doc.text)
+						if doc := s.selectedLicense.GetUntracked(); doc != nil && doc.Text != "" {
+							cx.SetClipboard(doc.Text)
 							s.app.showToast(locales.SettingsAboutCopiedLicense(cx))
 						}
 					})
@@ -788,4 +789,12 @@ func (s *settingsState) refreshControl(when func() bool, loading func() bool, la
 			}
 		},
 	}
+}
+
+func (s *settingsState) openLicenseDetail(entry *licenses.Entry) {
+	if entry == nil {
+		return
+	}
+	s.selectedLicense.Set(entry)
+	s.pushSubpage("license-detail")
 }

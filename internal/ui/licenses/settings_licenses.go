@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package licenses
 
 import (
 	"fmt"
@@ -38,21 +38,21 @@ type licenseBlockKey struct {
 	idx int
 }
 
-type licenseEntry struct {
+type Entry struct {
 	id       string
-	title    string
+	Title    string
 	subtitle string
-	text     string
+	Text     string
 	blocks   []licenseBlock
 }
 
-var crychicLicenseOnce = sync.OnceValue(func() *licenseEntry {
+var crychicLicenseOnce = sync.OnceValue(func() *Entry {
 	text := strings.TrimSpace(crychic.License)
-	return &licenseEntry{
+	return &Entry{
 		id:       "crychic",
-		title:    "Crychic",
+		Title:    "Crychic",
 		subtitle: crychic.LicenseSPDX,
-		text:     text,
+		Text:     text,
 		blocks:   splitLicenseBlocks(text),
 	}
 })
@@ -61,10 +61,10 @@ var thirdPartyNoticesCache struct {
 	mu      sync.Mutex
 	raw     string
 	parsed  bool
-	entries []*licenseEntry
+	entries []*Entry
 }
 
-func thirdPartyLicenseEntries() []*licenseEntry {
+func thirdPartyLicenseEntries() []*Entry {
 	raw := core.ThirdPartyNotices()
 	thirdPartyNoticesCache.mu.Lock()
 	defer thirdPartyNoticesCache.mu.Unlock()
@@ -81,7 +81,7 @@ func thirdPartyLicenseEntries() []*licenseEntry {
 // parseThirdPartyNotices splits the plain-text document produced by "nsgo licenses"
 // into per-component entries, omitting Crychic's own top-level AGPL entry because
 // the Licenses page displays Crychic separately at the top.
-func parseThirdPartyNotices(raw string) []*licenseEntry {
+func parseThirdPartyNotices(raw string) []*Entry {
 	normalized := strings.ReplaceAll(raw, "\r\n", "\n")
 	if strings.TrimSpace(normalized) == "" {
 		return nil
@@ -111,14 +111,14 @@ func parseThirdPartyNotices(raw string) []*licenseEntry {
 
 	if len(spans) == 0 {
 		body := strings.TrimSpace(normalized)
-		return []*licenseEntry{{
+		return []*Entry{{
 			id:     "third-party-raw",
-			text:   body,
+			Text:   body,
 			blocks: splitLicenseBlocks(body),
 		}}
 	}
 
-	entries := make([]*licenseEntry, 0, len(spans))
+	entries := make([]*Entry, 0, len(spans))
 	for i, sp := range spans {
 		if strings.EqualFold(strings.TrimSpace(sp.heading), "crychic") {
 			continue
@@ -128,11 +128,11 @@ func parseThirdPartyNotices(raw string) []*licenseEntry {
 			continue
 		}
 		title, subtitle := splitNoticeHeading(sp.heading, body)
-		entries = append(entries, &licenseEntry{
+		entries = append(entries, &Entry{
 			id:       fmt.Sprintf("third-party-%d", i),
-			title:    title,
+			Title:    title,
 			subtitle: subtitle,
-			text:     body,
+			Text:     body,
 			blocks:   splitLicenseBlocks(body),
 		})
 	}
@@ -322,28 +322,21 @@ func splitLongLine(line string, maxBytes int) []string {
 	return pieces
 }
 
-func (s *settingsState) openLicenseDetail(entry *licenseEntry) {
-	if entry == nil {
-		return
-	}
-	s.selectedLicense.Set(entry)
-	s.pushSubpage("license-detail")
-}
-
-func (s *settingsState) licenseEntryTitle(cx *core.Scope, entry *licenseEntry) string {
+func Title(cx *core.Scope, entry *Entry) string {
 	if entry == nil {
 		return locales.SettingsAboutLicense(cx)
 	}
 	if entry.id == "crychic" {
 		return locales.AppName(cx)
 	}
-	if entry.title != "" {
-		return entry.title
+	if entry.Title != "" {
+		return entry.Title
 	}
 	return locales.SettingsAboutThirdPartyLicenses(cx)
 }
 
-func (s *settingsState) licensesPage(cx *core.Scope) core.Node {
+// Page lists the licenses; open shows one.
+func Page(cx *core.Scope, open func(*Entry)) core.Node {
 	chevron := func() core.Node {
 		return kit.RowTrailingIcon(cx, core.Icon{
 			SVG:   lucide.ChevronRight(),
@@ -357,7 +350,7 @@ func (s *settingsState) licensesPage(cx *core.Scope) core.Node {
 		func() string { return locales.AppName(cx) },
 		func() string { return crychicEntry.subtitle },
 		chevron(),
-		func() { s.openLicenseDetail(crychicEntry) },
+		func() { open(crychicEntry) },
 	)
 
 	children := []core.Node{
@@ -374,10 +367,10 @@ func (s *settingsState) licensesPage(cx *core.Scope) core.Node {
 			}
 			rows = append(rows, kit.ActionRow(
 				cx,
-				func() string { return s.licenseEntryTitle(cx, entry) },
+				func() string { return Title(cx, entry) },
 				sub,
 				chevron(),
-				func() { s.openLicenseDetail(entry) },
+				func() { open(entry) },
 			))
 		}
 		children = append(children, kit.PreferencesGroup(
@@ -398,9 +391,10 @@ func (s *settingsState) licensesPage(cx *core.Scope) core.Node {
 	}
 }
 
-func (s *settingsState) licenseDetailPage(cx *core.Scope) core.Node {
+// DetailPage is the text of the selected license.
+func DetailPage(cx *core.Scope, selected *core.Signal[*Entry]) core.Node {
 	blockAt := func(i int) (licenseBlock, bool) {
-		doc := s.selectedLicense.Get()
+		doc := selected.Get()
 		if doc == nil || i < 0 || i >= len(doc.blocks) {
 			return licenseBlock{}, false
 		}
@@ -409,23 +403,23 @@ func (s *settingsState) licenseDetailPage(cx *core.Scope) core.Node {
 
 	header := core.Show{
 		When: func() bool {
-			doc := s.selectedLicense.Get()
+			doc := selected.Get()
 			return doc != nil && doc.subtitle != ""
 		},
 		Then: func(cx *core.Scope) core.Node {
 			return core.Text{
 				TestID: "about-license-subtitle",
 				ContentFunc: func() string {
-					if doc := s.selectedLicense.Get(); doc != nil {
+					if doc := selected.Get(); doc != nil {
 						return doc.subtitle
 					}
 					return ""
 				},
 				Selectable: core.SelectableOn,
 				StyleFunc: func() core.Style {
-					p := s.app.roles()
+					p := kit.Roles(cx)
 					return core.Style{
-						FontFamily:     s.app.effectiveMonoFontFamily(),
+						FontFamily:     kit.EnvFor(cx).MonoFontFamily(),
 						FontSize:       kit.Pt(cx, 12),
 						LineHeight:     kit.Pt(cx, 18),
 						Color:          p.TextMuted,
@@ -448,13 +442,13 @@ func (s *settingsState) licenseDetailPage(cx *core.Scope) core.Node {
 				EstimatedSize: kit.Pt(cx, 120),
 				Header:        header,
 				Count: func() int {
-					if doc := s.selectedLicense.Get(); doc != nil {
+					if doc := selected.Get(); doc != nil {
 						return len(doc.blocks)
 					}
 					return 0
 				},
 				Key: func(i int) any {
-					if doc := s.selectedLicense.GetUntracked(); doc != nil {
+					if doc := selected.GetUntracked(); doc != nil {
 						return licenseBlockKey{id: doc.id, idx: i}
 					}
 					return i
@@ -478,9 +472,9 @@ func (s *settingsState) licenseDetailPage(cx *core.Scope) core.Node {
 								},
 								Selectable: core.SelectableOn,
 								StyleFunc: func() core.Style {
-									p := s.app.roles()
+									p := kit.Roles(cx)
 									return core.Style{
-										FontFamily:     s.app.effectiveMonoFontFamily(),
+										FontFamily:     kit.EnvFor(cx).MonoFontFamily(),
 										FontSize:       kit.Pt(cx, 12),
 										LineHeight:     kit.Pt(cx, 18),
 										Color:          p.Text,

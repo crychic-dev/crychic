@@ -12,6 +12,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/licenses"
 	"crychic/internal/ui/serverinfo"
 )
 
@@ -232,11 +233,11 @@ func (s *settingsState) subpageContent(cx *core.Scope, key string) core.Node {
 	case subpagePackPreview:
 		return s.packPreviewPage(cx)
 	case "licenses":
-		return scroll(s.licensesPage(cx))
+		return scroll(licenses.Page(cx, s.openLicenseDetail))
 	case subpageFontInterface, subpageFontChat, subpageFontMonospace:
 		return s.fontPickerPage(cx)
 	case "license-detail":
-		return s.licenseDetailPage(cx)
+		return licenses.DetailPage(cx, s.selectedLicense)
 	case "storage-chats":
 		return s.storageChatsPage(cx)
 	case "storage-history-chats":

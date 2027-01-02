@@ -27,7 +27,6 @@ import (
 
 const defaultRegisterAvailDebounce = 350 * time.Millisecond
 
-// AuthService is what the login and registration wizard needs from the backend.
 // AuthService is how the page signs in and registers.
 type AuthService interface {
 	DiscoverAndGetFlows(ctx context.Context, raw string) (*mxmodel.LoginInfo, error)

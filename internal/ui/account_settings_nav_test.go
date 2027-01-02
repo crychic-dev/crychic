@@ -14,6 +14,7 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
 	"crychic/internal/matrix/mxmodel"
+	"crychic/internal/ui/licenses"
 )
 
 func newSettingsNavTestState(t *testing.T, tab string) (*settingsState, *nsgotest.App) {
@@ -37,7 +38,7 @@ func TestSettingsNavPushAndPop(t *testing.T) {
 	s.pushSubpage("licenses")
 	s.pushSubpage("licenses")
 	s.pushSubpage("devices")
-	s.openLicenseDetail(&licenseEntry{title: "Example"})
+	s.openLicenseDetail(&licenses.Entry{Title: "Example"})
 	app.Settle()
 	want := []settingsSubpageRoute{{}, {section: "about", key: "licenses"}, {section: "about", key: "license-detail"}}
 	if got := s.subpageNav.Routes(); !slices.Equal(got, want) {
@@ -91,7 +92,7 @@ func TestSettingsNavClearAndSwitchSections(t *testing.T) {
 	checkRoot("about")
 
 	s.pushSubpage("licenses")
-	s.openLicenseDetail(&licenseEntry{title: "Example"})
+	s.openLicenseDetail(&licenses.Entry{Title: "Example"})
 	s.clearSubpages()
 	checkRoot("about")
 }
