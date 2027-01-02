@@ -14,6 +14,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 	"crychic/internal/ui/lightbox"
 )
 
@@ -151,7 +152,7 @@ func TestMobileLightboxSavesImageToPhotoLibrary(t *testing.T) {
 	if len(app.Saves) != 2 || app.Saves[1].Photo {
 		t.Fatalf("saves after Save As = %+v, want a non-photo file save", app.Saves)
 	}
-	if got := savedToastName("", "photo.png"); got != "photo.png" {
+	if got := format.SavedName("", "photo.png"); got != "photo.png" {
 		t.Fatalf("savedToastName(empty) = %q, want photo.png", got)
 	}
 }

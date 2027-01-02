@@ -52,7 +52,7 @@ func (s *settingsState) interfacePage(cx *core.Scope) core.Node {
 				),
 			),
 			s.interfaceScaleSection(cx),
-			s.app.schemeHost().schemeSection(cx),
+			s.app.schemeHost().Section(cx),
 			s.accentSection(cx),
 			s.fontsSection(cx),
 			kit.PreferencesGroup(cx, func() string { return locales.SettingsChat(cx) }, nil,

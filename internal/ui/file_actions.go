@@ -23,31 +23,12 @@ func (a *App) mobilePlatform() bool {
 	return kit.IsMobilePlatform(a.chatRootScope())
 }
 
-// format.SavedName names a saved file in a toast. Platforms whose save
-// dialog returns no local path, such as Android, use the suggested name.
-func savedToastName(path, fallback string) string {
-	usable := func(name string) bool {
-		return name != "" && name != "." && name != string(filepath.Separator)
-	}
-	if filepath.IsAbs(path) {
-		if base := filepath.Base(path); usable(base) {
-			return base
-		}
-	}
-	if fallback != "" {
-		if base := filepath.Base(fallback); usable(base) {
-			return base
-		}
-	}
-	return fallback
-}
-
 func (a *App) showSaveResult(cx *core.Scope, saved bool, path, name string, err error) {
 	switch {
 	case err != nil:
 		a.showErrorToast(err, locales.DlSaveFailed(cx, format.MatrixError(locales.For(cx), err)))
 	case saved:
-		a.showToast(locales.DlSavedToast(cx, savedToastName(path, name)))
+		a.showToast(locales.DlSavedToast(cx, format.SavedName(path, name)))
 	}
 }
 

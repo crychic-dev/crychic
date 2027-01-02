@@ -14,6 +14,7 @@ import (
 	"crychic/internal/locales"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
 )
 
@@ -51,7 +52,7 @@ func (a *App) saveExitReport(cx *core.Scope) {
 					a.showToast(locales.LastExitSaveFailed(cx, err.Error()))
 				case saved:
 					a.exitReport.Set(nil)
-					a.showToast(locales.DlSavedToast(cx, savedToastName(path, name)))
+					a.showToast(locales.DlSavedToast(cx, format.SavedName(path, name)))
 				}
 			})
 		})

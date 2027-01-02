@@ -27,6 +27,7 @@ import (
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/schemes"
 )
 
 // schemePal is the palette of family's default variant in an appearance.
@@ -396,7 +397,7 @@ func TestImportAndRemoveColorScheme(t *testing.T) {
 	if err := os.WriteFile(path, []byte(b.String()), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	vs, err := a.schemeHost().importSchemeFile(core.File{Path: path})
+	vs, err := a.schemeHost().ImportFile(core.File{Path: path})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -412,7 +413,7 @@ func TestImportAndRemoveColorScheme(t *testing.T) {
 		t.Fatalf("imported scheme not stored with %s: %v", theme.SchemeFileExt, err)
 	}
 	// A fresh start finds it again.
-	if got := loadSchemes(dir).Lookup("custom-harbor-dark", true); got.Family != "Harbor" {
+	if got := schemes.Load(dir).Lookup("custom-harbor-dark", true); got.Family != "Harbor" {
 		t.Fatalf("reloaded registry has no Harbor: %+v", got.ID)
 	}
 
@@ -548,7 +549,7 @@ func TestSchemeContextMenuExportAndShare(t *testing.T) {
 	if err := os.WriteFile(hPath, data, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := a.schemeHost().importSchemeFile(core.File{Path: hPath}); err != nil {
+	if _, err := a.schemeHost().ImportFile(core.File{Path: hPath}); err != nil {
 		t.Fatal(err)
 	}
 	app.Advance(0)
@@ -643,8 +644,8 @@ func TestImportSchemeFromChatAttachment(t *testing.T) {
 	app.Press(`label:"Import Scheme"`)
 	app.WaitFor("text:Imported Harbor", 2*time.Second)
 
-	if gotMaxBytes != maxSchemeFileBytes {
-		t.Fatalf("fetch maxBytes = %d, want %d", gotMaxBytes, maxSchemeFileBytes)
+	if gotMaxBytes != schemes.MaxFileBytes {
+		t.Fatalf("fetch maxBytes = %d, want %d", gotMaxBytes, schemes.MaxFileBytes)
 	}
 	if ps.Get().DarkScheme != "custom-harbor-dark" {
 		t.Fatalf("DarkScheme = %q, want custom-harbor-dark", ps.Get().DarkScheme)
@@ -726,7 +727,7 @@ func TestImportSchemeFromChatRejectsOversized(t *testing.T) {
 			Body:          "big.crychic_theme.yaml",
 			MediaFilename: "big.crychic_theme.yaml",
 			MediaMXC:      "mxc://example.org/big",
-			MediaSize:     maxSchemeFileBytes + 1,
+			MediaSize:     schemes.MaxFileBytes + 1,
 			Timestamp:     t0,
 		})
 	})
@@ -795,11 +796,11 @@ variants:
     colors:
       base: "#12131c"
 `
-	vs, err := a.schemeHost().importSchemeBytes([]byte(patch))
+	vs, err := a.schemeHost().ImportBytes([]byte(patch))
 	if err != nil {
 		t.Fatal(err)
 	}
-	a.schemeHost().applyImportedScheme(a.chatRootScope(), vs, true)
+	a.schemeHost().ApplyImported(a.chatRootScope(), vs, true)
 	app.Advance(0)
 
 	if a.variant(a.rootCx, true).ID != "catppuccin-mocha" || !a.variant(a.rootCx, true).Custom {
@@ -854,14 +855,14 @@ func TestImportSchemeMergesAppearancesForSameFamily(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := a.schemeHost().importSchemeBytes(darkYAML); err != nil {
+	if _, err := a.schemeHost().ImportBytes(darkYAML); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := a.schemeHost().importSchemeBytes(lightYAML); err != nil {
+	if _, err := a.schemeHost().ImportBytes(lightYAML); err != nil {
 		t.Fatal(err)
 	}
 
-	reloaded := loadSchemes(a.dirs.Config)
+	reloaded := schemes.Load(a.dirs.Config)
 	if got := reloaded.Lookup("custom-harbor-dark", true); got.Family != "Harbor" {
 		t.Fatalf("dark Harbor lost after importing light Harbor: %+v", got.ID)
 	}

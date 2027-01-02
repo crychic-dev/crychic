@@ -16,6 +16,7 @@ import (
 	"crychic/internal/matrix/mxerr"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
 )
 
@@ -203,7 +204,7 @@ func (a *App) recoverySetupPanel(cx *core.Scope, spec recoverySetupSpec) core.No
 			case err != nil:
 				showErr(err)
 			case saved:
-				a.showToast(locales.DlSavedToast(cx, savedToastName(path, recoveryKeyFileName)))
+				a.showToast(locales.DlSavedToast(cx, format.SavedName(path, recoveryKeyFileName)))
 			}
 		})
 	}

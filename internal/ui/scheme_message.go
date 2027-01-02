@@ -11,6 +11,7 @@ import (
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/schemes"
 	"strings"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -63,7 +64,7 @@ func (a *App) importSchemeFromMessage(cx *core.Scope, m *state.Message) {
 	if a.isSchemeImporting(mxc) {
 		return
 	}
-	if m.MediaSize > maxSchemeFileBytes {
+	if m.MediaSize > schemes.MaxFileBytes {
 		a.showToast(locales.AppearanceSchemeInvalid(cx))
 		return
 	}
@@ -71,29 +72,29 @@ func (a *App) importSchemeFromMessage(cx *core.Scope, m *state.Message) {
 	if mgr == nil {
 		return
 	}
-	encFile, schemes := m.MediaFile, a.schemeHost()
+	encFile, host := m.MediaFile, a.schemeHost()
 	a.setSchemeImporting(mxc, true)
 	kit.RunScopedOpResult(a.chatRootScope(), kit.ScopedOpResultOptions[[]byte]{
 		CancelOnDispose: true,
 		Finally:         func() { a.setSchemeImporting(mxc, false) },
 		Guard:           a.sameMatrix(a.matrix),
 		Work: func(ctx context.Context) ([]byte, error) {
-			return mgr.FetchBoundedBytes(ctx, mxc, encFile, maxSchemeFileBytes)
+			return mgr.FetchBoundedBytes(ctx, mxc, encFile, schemes.MaxFileBytes)
 		},
 		OnDone: func(data []byte, err error) {
 			if cx.Disposed() {
 				return
 			}
 			if err != nil {
-				schemes.showSchemeImportError(cx, err)
+				host.ShowImportError(cx, err)
 				return
 			}
-			vs, err := schemes.importSchemeBytes(data)
+			vs, err := host.ImportBytes(data)
 			if err != nil {
-				schemes.showSchemeImportError(cx, err)
+				host.ShowImportError(cx, err)
 				return
 			}
-			schemes.applyImportedScheme(cx, vs, a.isDark(cx))
+			host.ApplyImported(cx, vs, a.isDark(cx))
 		},
 	})
 }
@@ -162,8 +163,8 @@ func (a *App) schemeImportRow(cx *core.Scope, msgAt func() *state.Message, textS
 	}
 }
 
-func (a *App) schemeHost() schemeHost {
-	return schemeHost{
+func (a *App) schemeHost() schemes.Host {
+	return schemes.Host{
 		ConfigDir: a.dirs.Config,
 		Schemes:   a.schemes,
 		Active:    a.activeSchemes,

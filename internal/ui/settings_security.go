@@ -22,6 +22,7 @@ import (
 	"crychic/internal/localsecurity"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
 )
 
@@ -499,7 +500,7 @@ func (a *App) openRoomKeysDialog(initial roomKeysAction) {
 					errMsg.Set(a.inlineMatrixError(locales.For(cx), err))
 				case saved:
 					closeDialog()
-					a.showToast(locales.DlSavedToast(cx, savedToastName(path, roomKeysFileName)))
+					a.showToast(locales.DlSavedToast(cx, format.SavedName(path, roomKeysFileName)))
 				}
 			})
 		}

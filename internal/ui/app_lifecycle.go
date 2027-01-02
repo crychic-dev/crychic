@@ -15,6 +15,7 @@ import (
 	"crychic/internal/netfault"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/schemes"
 	"crychic/internal/uiprof"
 )
 
@@ -165,7 +166,7 @@ func (a *App) initApp(cx *core.Scope) {
 		})
 	}
 	a.initPrefs(cx)
-	a.schemes = core.NewSignalFunc(cx, loadSchemes(a.dirs.Config), nil)
+	a.schemes = core.NewSignalFunc(cx, schemes.Load(a.dirs.Config), nil)
 	cx.SetAppearance(coreAppearance(prefs.Appearance))
 	if prefs.Language != "" {
 		cx.SetLocale(prefs.Language)

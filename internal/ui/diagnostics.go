@@ -24,6 +24,7 @@ import (
 	"crychic/internal/uiprof"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
 )
 
@@ -103,7 +104,7 @@ func (a *App) exportDiagnostics(cx *core.Scope, done func(ok bool)) {
 				case err != nil:
 					a.showToast(locales.SettingsAboutExportFailed(cx, err.Error()))
 				case saved:
-					a.showToast(locales.DlSavedToast(cx, savedToastName(path, name)))
+					a.showToast(locales.DlSavedToast(cx, format.SavedName(path, name)))
 				}
 				finish(true)
 			})

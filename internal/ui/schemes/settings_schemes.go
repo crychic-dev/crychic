@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package schemes
 
 import (
 	"slices"
@@ -19,7 +19,7 @@ import (
 // schemeSection picks the color scheme of each appearance: a grid of
 // preview cards for the appearance being edited, which follows the one
 // shown until the user picks the other.
-func (host schemeHost) schemeSection(cx *core.Scope) core.Node {
+func (host Host) Section(cx *core.Scope) core.Node {
 	editDark := core.NewSignal(cx, host.IsDark(cx))
 	cx.Effect(func() {
 		dark := host.IsDark(cx)
@@ -113,7 +113,7 @@ func (host schemeHost) schemeSection(cx *core.Scope) core.Node {
 // schemeCard is one family's card: a miniature of the app in the family's
 // variant for the edited appearance, its name, and a menu of its variants
 // when it has several there.
-func (host schemeHost) schemeCard(cx *core.Scope, family string, dark bool) core.Node {
+func (host Host) schemeCard(cx *core.Scope, family string, dark bool) core.Node {
 	members := host.Active(cx).Members(family, dark)
 	// variant is the variant the card stands for: the chosen one when it is
 	// in this family, else the family's default.
@@ -187,7 +187,7 @@ func (host schemeHost) schemeCard(cx *core.Scope, family string, dark bool) core
 // schemeCardLabel names a card's family, shows for a family with several
 // variants in the edited appearance the current one as a menu of them, and
 // for an imported family offers to remove it.
-func (host schemeHost) schemeCardLabel(cx *core.Scope, family string, members []theme.Variant, name func() string, variant func() theme.Variant, hovered func() bool) core.Node {
+func (host Host) schemeCardLabel(cx *core.Scope, family string, members []theme.Variant, name func() string, variant func() theme.Variant, hovered func() bool) core.Node {
 	nameText := core.Text{
 		ContentFunc:   name,
 		MaxLines:      1,
@@ -305,7 +305,7 @@ func (host schemeHost) schemeCardLabel(cx *core.Scope, family string, members []
 
 // schemeExampleHint tells the user where to get a color scheme template
 // and saves a copy when its inline link is pressed.
-func (host schemeHost) schemeExampleHint(cx *core.Scope) core.Node {
+func (host Host) schemeExampleHint(cx *core.Scope) core.Node {
 	const exampleToken = "\x00example\x00"
 	linkLabel := func() string { return locales.AppearanceSchemeExampleLink(cx) }
 	link := &core.View{
@@ -363,7 +363,7 @@ func (host schemeHost) schemeExampleHint(cx *core.Scope) core.Node {
 
 // importSchemeCard imports a scheme file: a card the size of the others,
 // in a neutral fill, with a plus over its label.
-func (host schemeHost) importSchemeCard(cx *core.Scope, dark bool) core.Node {
+func (host Host) importSchemeCard(cx *core.Scope, dark bool) core.Node {
 	label := func() string { return locales.AppearanceImportScheme(cx) }
 	return core.View{
 		Style: core.Style{Gap: kit.Pt(cx, 6), MinWidth: core.Pt(0)},
