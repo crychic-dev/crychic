@@ -284,7 +284,7 @@ func (s *settingsState) pickPersonalImage() {
 
 func (a *App) imagePackRowThumb(cx *core.Scope, pack mxmodel.ImagePackSubscription) core.Node {
 	preview := a.mediaSource().Track(cx, func() mxmedia.Ref {
-		return mxmedia.Ref{MXC: pack.AvatarMXC, Use: mxmedia.Inline, Size: stickerThumbMaxEdge}
+		return mxmedia.Ref{MXC: pack.AvatarMXC, Use: mxmedia.Inline, Size: kit.StickerThumbEdge}
 	}, nil)
 	return core.View{
 		StyleFunc: func() core.Style {
@@ -752,7 +752,7 @@ func (a *App) imagePackItemsView(
 				IsSticker:    true,
 				ReadOnly:     true,
 				GalleryIndex: len(gallery),
-				Thumb:        mxmedia.Ref{MXC: em.URL, Use: mxmedia.Inline, Size: stickerThumbMaxEdge},
+				Thumb:        mxmedia.Ref{MXC: em.URL, Use: mxmedia.Inline, Size: kit.StickerThumbEdge},
 			})
 		}
 		if selectedIdx < 0 {
@@ -859,7 +859,7 @@ func (a *App) imagePackGridTile(
 		if !ok {
 			return mxmedia.Ref{}
 		}
-		return mxmedia.Ref{MXC: em.URL, MIME: em.MIME, Use: mxmedia.Inline, Size: stickerThumbMaxEdge}
+		return mxmedia.Ref{MXC: em.URL, MIME: em.MIME, Use: mxmedia.Inline, Size: kit.StickerThumbEdge}
 	}, nil)
 	tipText := func() string {
 		em, _, ok := itemAt()

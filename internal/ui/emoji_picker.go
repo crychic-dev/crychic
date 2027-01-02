@@ -960,7 +960,7 @@ func (p *emojiPickerState) stickerTile(tileCx *core.Scope, edge func() core.Poin
 		if !ok {
 			return mxmedia.Ref{}
 		}
-		return mxmedia.Ref{MXC: em.URL, MIME: em.MIME, Use: mxmedia.Emoji, Size: stickerThumbMaxEdge}
+		return mxmedia.Ref{MXC: em.URL, MIME: em.MIME, Use: mxmedia.Emoji, Size: kit.StickerThumbEdge}
 	}, nil)
 	tipFn := func() string {
 		_, em, ok := itemAt()

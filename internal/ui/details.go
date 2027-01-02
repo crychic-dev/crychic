@@ -1297,7 +1297,7 @@ func (a *App) detailsPackRow(cx *core.Scope, d *mxmodel.RoomDetails, pack func()
 	cx.Effect(func() { watched.Set(remoteWatched.Get()) })
 	toggling := core.NewSignal(cx, false)
 	preview := a.mediaSource().Track(cx, func() mxmedia.Ref {
-		return mxmedia.Ref{MXC: pack().AvatarMXC, Use: mxmedia.Inline, Size: stickerThumbMaxEdge}
+		return mxmedia.Ref{MXC: pack().AvatarMXC, Use: mxmedia.Inline, Size: kit.StickerThumbEdge}
 	}, nil)
 	packPreview := core.View{
 		Style: core.Style{

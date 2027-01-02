@@ -6,3 +6,7 @@ package kit
 const (
 	EmoteThumbEdge = 64
 )
+
+const (
+	StickerThumbEdge = 160
+)

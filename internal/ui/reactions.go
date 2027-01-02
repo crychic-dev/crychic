@@ -22,7 +22,6 @@ import (
 )
 
 const (
-	stickerThumbMaxEdge  = 160
 	pickerRecentPackKey  = "__recent__"
 	maxRecentStickers    = 8
 	maxRecentInlineEmoji = 7

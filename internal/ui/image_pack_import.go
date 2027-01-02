@@ -214,7 +214,7 @@ func (a *App) imagePackImportPreview(cx *core.Scope, roomName, oldName string, p
 			IsSticker:    true,
 			ReadOnly:     true,
 			GalleryIndex: idx,
-			Thumb:        mxmedia.Ref{MXC: pic.MXC, Use: mxmedia.Inline, Size: stickerThumbMaxEdge},
+			Thumb:        mxmedia.Ref{MXC: pic.MXC, Use: mxmedia.Inline, Size: kit.StickerThumbEdge},
 		})
 		return idx
 	}
@@ -411,7 +411,7 @@ func (a *App) imagePackPreviewListRow(cx *core.Scope, kind packPreviewRowKind, g
 
 func (a *App) imagePackPreviewThumb(cx *core.Scope, label func() string, getPic func() mxmodel.ImagePackPreviewImage, onPress func()) core.Node {
 	handle := a.mediaSource().Track(cx, func() mxmedia.Ref {
-		return mxmedia.Ref{MXC: getPic().MXC, Use: mxmedia.Inline, Size: stickerThumbMaxEdge}
+		return mxmedia.Ref{MXC: getPic().MXC, Use: mxmedia.Inline, Size: kit.StickerThumbEdge}
 	}, nil)
 	svgRes := core.NewResource(cx, func() (*mxmedia.Image, bool) {
 		pic := getPic()
