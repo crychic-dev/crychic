@@ -9,6 +9,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/lightbox"
 
 	"github.com/nsgo-dev/nsgo/base"
 	"github.com/nsgo-dev/nsgo/core"
@@ -54,8 +55,8 @@ type modalState struct {
 	// settingsReveal is the title of the settings row to reveal once its
 	// page shows.
 	settingsReveal  *core.Signal[string]
-	lightbox        *lightboxSession
-	profileLightbox *lightboxSession
+	lightbox        *lightbox.Session
+	profileLightbox *lightbox.Session
 	detailsRoom     *core.Signal[id.RoomID]
 	detailsData     *core.Signal[*mxmodel.RoomDetails]
 	roomDetailsNav  *dialogNav[detailsPage]
@@ -88,8 +89,8 @@ func newModalState(cx *core.Scope) modalState {
 	a.settingsTab = core.NewSignal(cx, "profile")
 	a.settingsShowPage = core.NewSignal(cx, false)
 	a.settingsReveal = core.NewSignal(cx, "")
-	a.lightbox = newLightboxSession(cx)
-	a.profileLightbox = newLightboxSession(cx)
+	a.lightbox = lightbox.NewSession(cx)
+	a.profileLightbox = lightbox.NewSession(cx)
 	a.detailsRoom = core.NewSignal[id.RoomID](cx, "")
 	a.detailsData = core.NewSignal[*mxmodel.RoomDetails](cx, nil)
 	// The caller can select a subpage before the lazy dialog mounts.

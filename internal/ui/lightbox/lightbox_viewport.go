@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package lightbox
 
 import (
 	"fmt"
@@ -17,57 +17,57 @@ import (
 
 const (
 	lightboxEditorPad = core.Points(12)
-	lightboxZoomStep  = 1.35
+	ZoomStep          = 1.35
 )
 
-type lightboxZone uint8
+type Zone uint8
 
 const (
-	lightboxHidden lightboxZone = iota
+	lightboxHidden Zone = iota
 	lightboxAll
-	lightboxLeft
-	lightboxRight
-	lightboxTop
+	Left
+	Right
+	Top
 )
 
 const (
-	lightboxHintDuration = 1500 * time.Millisecond
-	lightboxLeaveDelay   = 250 * time.Millisecond
+	HintDuration = 1500 * time.Millisecond
+	LeaveDelay   = 250 * time.Millisecond
 )
 
-type lightboxChrome struct {
+type Chrome struct {
 	cx       *core.Scope
-	zone     *core.Signal[lightboxZone]
+	zone     *core.Signal[Zone]
 	hide     *kit.ScopeTimer
 	navigate func(forward bool)
 }
 
-func newLightboxChrome(cx *core.Scope, navigate func(bool)) *lightboxChrome {
-	return &lightboxChrome{cx: cx, zone: core.NewSignal(cx, lightboxAll), hide: kit.NewScopeTimer(cx), navigate: navigate}
+func NewChrome(cx *core.Scope, navigate func(bool)) *Chrome {
+	return &Chrome{cx: cx, zone: core.NewSignal(cx, lightboxAll), hide: kit.NewScopeTimer(cx), navigate: navigate}
 }
 
-func (c *lightboxChrome) visible(zone lightboxZone) bool {
+func (c *Chrome) Visible(zone Zone) bool {
 	shown := c.zone.Get()
 	return shown == lightboxAll || shown == zone
 }
 
-func (c *lightboxChrome) show(zone lightboxZone) {
+func (c *Chrome) show(zone Zone) {
 	c.hide.Cancel()
 	c.zone.Set(zone)
 }
 
-func (c *lightboxChrome) clear() { c.show(lightboxHidden) }
+func (c *Chrome) clear() { c.show(lightboxHidden) }
 
-func (c *lightboxChrome) leave() {
+func (c *Chrome) leave() {
 	if c.zone.GetUntracked() != lightboxHidden && !c.hide.Active() {
-		c.hide.After(lightboxLeaveDelay, c.clear)
+		c.hide.After(LeaveDelay, c.clear)
 	}
 }
 
-func (c *lightboxChrome) stage(cx *core.Scope, box core.LayoutBox, fullscreen func() bool, children ...core.Node) core.Node {
+func (c *Chrome) Stage(cx *core.Scope, box core.LayoutBox, fullscreen func() bool, children ...core.Node) core.Node {
 	core.Watch(cx, fullscreen, func(bool) {
 		c.show(lightboxAll)
-		c.hide.After(lightboxHintDuration, c.clear)
+		c.hide.After(HintDuration, c.clear)
 	})
 	return core.View{
 		TestID: "lightbox-stage",
@@ -80,11 +80,11 @@ func (c *lightboxChrome) stage(cx *core.Scope, box core.LayoutBox, fullscreen fu
 			edge := min(kit.Pt(cx, 72), width/4)
 			switch {
 			case fullscreen() && ev.Position.Y < kit.Pt(cx, 56):
-				c.show(lightboxTop)
+				c.show(Top)
 			case ev.Position.X < edge:
-				c.show(lightboxLeft)
+				c.show(Left)
 			case ev.Position.X > width-edge:
-				c.show(lightboxRight)
+				c.show(Right)
 			default:
 				c.leave()
 			}
@@ -94,7 +94,7 @@ func (c *lightboxChrome) stage(cx *core.Scope, box core.LayoutBox, fullscreen fu
 	}
 }
 
-func (c *lightboxChrome) onTap(cx *core.Scope, ev core.PressEvent) {
+func (c *Chrome) OnTap(cx *core.Scope, ev core.PressEvent) {
 	if ev.Clicks != 1 || ev.Carried || (ev.Pointer != core.PointerTouch && !kit.TouchInput(cx)) {
 		return
 	}
@@ -105,7 +105,7 @@ func (c *lightboxChrome) onTap(cx *core.Scope, ev core.PressEvent) {
 	}
 }
 
-func (c *lightboxChrome) onPan(ev core.PanEvent) {
+func (c *Chrome) OnPan(ev core.PanEvent) {
 	if ev.Phase != core.GestureEnded || ev.Pointer != core.PointerTouch {
 		return
 	}
@@ -116,18 +116,18 @@ func (c *lightboxChrome) onPan(ev core.PanEvent) {
 }
 
 // The editor, its selection and the picture share one stage transform.
-type lightboxViewport struct {
+type Viewport struct {
 	cx         *core.Scope
-	stage      core.Ref
+	Stage      core.Ref
 	fullscreen *core.Signal[bool]
-	editor     *core.Signal[imageEditor]
-	editing    *core.Memo[bool]
+	Editor     *core.Signal[Editor]
+	Editing    *core.Memo[bool]
 	cursor     *core.Memo[core.Cursor]
 
 	stageSize, displaySize        core.Size
 	lastDisplay                   imageDisplay
 	lastTouchPoint                core.Point
-	scale                         *core.Signal[float32]
+	Scale                         *core.Signal[float32]
 	pan                           core.Point
 	panning                       *core.Signal[bool]
 	hoverHandle                   *core.Signal[transformHandle]
@@ -138,12 +138,12 @@ type lightboxViewport struct {
 	animScale, animPanX, animPanY *core.AnimatedValue
 }
 
-func newLightboxViewport(cx *core.Scope, fullscreen *core.Signal[bool]) *lightboxViewport {
-	v := &lightboxViewport{
+func NewViewport(cx *core.Scope, fullscreen *core.Signal[bool]) *Viewport {
+	v := &Viewport{
 		cx:             cx,
 		fullscreen:     fullscreen,
-		editor:         core.NewSignalFunc(cx, imageEditor{brush: 1, version: 100}, nil),
-		scale:          core.NewSignal[float32](cx, 1),
+		Editor:         core.NewSignalFunc(cx, Editor{brush: 1, Version: 100}, nil),
+		Scale:          core.NewSignal[float32](cx, 1),
 		panning:        core.NewSignal(cx, false),
 		hoverHandle:    core.NewSignal(cx, handleNone),
 		hoverAngle:     core.NewSignal[float64](cx, 0),
@@ -153,10 +153,10 @@ func newLightboxViewport(cx *core.Scope, fullscreen *core.Signal[bool]) *lightbo
 		animPanX:       core.NewAnimatedValue(cx, 0),
 		animPanY:       core.NewAnimatedValue(cx, 0),
 	}
-	v.editing = core.NewMemo(cx, func() bool { return v.editor.Get().pixels != nil })
+	v.Editing = core.NewMemo(cx, func() bool { return v.Editor.Get().Pixels != nil })
 	v.cursor = core.NewMemo(cx, func() core.Cursor {
-		if v.editing.Get() {
-			e := v.editor.Get()
+		if v.Editing.Get() {
+			e := v.Editor.Get()
 			if e.cropDrag != nil {
 				if e.cropDrag.handle == handleNone {
 					return core.CursorCrosshair
@@ -165,63 +165,63 @@ func newLightboxViewport(cx *core.Scope, fullscreen *core.Signal[bool]) *lightbo
 			}
 			if e.drag != nil {
 				var angle float64
-				if e.selected >= 0 && e.selected < len(e.layers) {
-					angle = e.layers[e.selected].angle
+				if e.selected >= 0 && e.selected < len(e.Layers) {
+					angle = e.Layers[e.selected].angle
 				}
 				return e.drag.handle.cursor(angle, true)
 			}
 			if h := v.hoverHandle.Get(); h != handleNone {
 				return h.cursor(v.hoverAngle.Get(), false)
 			}
-			if e.cropping() {
+			if e.Cropping() {
 				return core.CursorCrosshair
 			}
 			return core.CursorAuto
 		}
-		return lightboxStageCursor(false, v.scale.Get(), v.panning.Get())
+		return lightboxStageCursor(false, v.Scale.Get(), v.panning.Get())
 	})
 	return v
 }
 
-func (v *lightboxViewport) startEdit(original *image.RGBA) {
-	v.resetZoom(false)
+func (v *Viewport) StartEdit(original *image.RGBA) {
+	v.ResetZoom(false)
 	v.hoverHandle.Set(handleNone)
 	v.contextOnLayer.Set(false)
-	previous := v.editor.GetUntracked()
-	e := newImageEditor(original)
-	e.color, e.brush, e.version = previous.color, previous.brush, previous.version+1
-	v.editor.Set(e)
+	previous := v.Editor.GetUntracked()
+	e := NewEditor(original)
+	e.color, e.brush, e.Version = previous.color, previous.brush, previous.Version+1
+	v.Editor.Set(e)
 }
 
-func (v *lightboxViewport) resetEditor() {
+func (v *Viewport) ResetEditor() {
 	v.hoverHandle.Set(handleNone)
 	v.contextOnLayer.Set(false)
-	e := v.editor.GetUntracked()
-	v.editor.Set(imageEditor{color: e.color, brush: e.brush, version: e.version})
+	e := v.Editor.GetUntracked()
+	v.Editor.Set(Editor{color: e.color, brush: e.brush, Version: e.Version})
 }
 
-func (v *lightboxViewport) applyEdit(change func(*imageEditor)) {
-	e := v.editor.GetUntracked()
-	if e.pixels == nil {
+func (v *Viewport) applyEdit(change func(*Editor)) {
+	e := v.Editor.GetUntracked()
+	if e.Pixels == nil {
 		return
 	}
 	change(&e)
-	v.editor.Set(e)
+	v.Editor.Set(e)
 }
 
-func (v *lightboxViewport) prepareContextMenu(pos core.Point, disp imageDisplay, keyboard bool) {
-	e := v.editor.GetUntracked()
-	if e.pixels == nil || e.cropping() {
+func (v *Viewport) prepareContextMenu(pos core.Point, disp imageDisplay, keyboard bool) {
+	e := v.Editor.GetUntracked()
+	if e.Pixels == nil || e.Cropping() {
 		v.contextOnLayer.Set(false)
 		return
 	}
 	if keyboard {
-		v.contextOnLayer.Set(e.selected >= 0 && e.selected < len(e.layers))
+		v.contextOnLayer.Set(e.selected >= 0 && e.selected < len(e.Layers))
 		return
 	}
 	unzoomed := v.unzoom(pos)
 	hit := -1
-	if e.selected >= 0 && e.selected < len(e.layers) {
+	if e.selected >= 0 && e.selected < len(e.Layers) {
 		if box, ok := e.activeTransformBox(disp); ok && box.hitTest(unzoomed, v.transformScaleFactor(), kit.TouchInput(v.cx)) != handleNone {
 			hit = e.selected
 		}
@@ -234,58 +234,58 @@ func (v *lightboxViewport) prepareContextMenu(pos core.Point, disp imageDisplay,
 		if e.tool != editorToolLayer || e.selected != hit {
 			e.selectTool(editorToolLayer)
 			e.selected = hit
-			v.editor.Set(e)
+			v.Editor.Set(e)
 		}
 		v.contextOnLayer.Set(true)
 		return
 	}
 	if e.selected >= 0 {
 		e.selected = -1
-		v.editor.Set(e)
+		v.Editor.Set(e)
 	}
 	v.contextOnLayer.Set(false)
 }
 
-func (v *lightboxViewport) prepareTouchContextMenu() {
+func (v *Viewport) PrepareTouchContextMenu() {
 	v.prepareContextMenu(v.lastTouchPoint, v.lastDisplay, false)
 }
 
-func (v *lightboxViewport) cancelCrop() {
-	e := v.editor.GetUntracked()
-	if !e.cropping() {
+func (v *Viewport) CancelCrop() {
+	e := v.Editor.GetUntracked()
+	if !e.Cropping() {
 		return
 	}
 	e.cancelCrop()
-	v.editor.Set(e)
+	v.Editor.Set(e)
 }
 
-func (v *lightboxViewport) confirmCrop() {
-	e := v.editor.GetUntracked()
-	if !e.cropping() {
+func (v *Viewport) ConfirmCrop() {
+	e := v.Editor.GetUntracked()
+	if !e.Cropping() {
 		return
 	}
 	e.confirmCrop()
-	v.editor.Set(e)
+	v.Editor.Set(e)
 }
 
-func (v *lightboxViewport) canShrink() bool {
-	return !v.editing.GetUntracked() && !v.fullscreen.GetUntracked() && v.scale.GetUntracked() <= 1.001 && v.pan == (core.Point{})
+func (v *Viewport) CanShrink() bool {
+	return !v.Editing.GetUntracked() && !v.fullscreen.GetUntracked() && v.Scale.GetUntracked() <= 1.001 && v.pan == (core.Point{})
 }
 
-func (v *lightboxViewport) zoomed() bool {
-	return v.scale.Get() > 1.05
+func (v *Viewport) Zoomed() bool {
+	return v.Scale.Get() > 1.05
 }
 
-func (v *lightboxViewport) zoomLabel() string {
-	pct := int(math.Round(float64(v.scale.Get()) * 100))
+func (v *Viewport) ZoomLabel() string {
+	pct := int(math.Round(float64(v.Scale.Get()) * 100))
 	return fmt.Sprintf("%d%%", max(100, pct))
 }
 
-func (v *lightboxViewport) resetZoom(animated bool) {
+func (v *Viewport) ResetZoom(animated bool) {
 	v.applyTransform(1, core.Point{}, animated)
 }
 
-func (v *lightboxViewport) clampPan(scale float32, pan core.Point) core.Point {
+func (v *Viewport) clampPan(scale float32, pan core.Point) core.Point {
 	if scale <= 1 {
 		return core.Point{}
 	}
@@ -294,10 +294,10 @@ func (v *lightboxViewport) clampPan(scale float32, pan core.Point) core.Point {
 	return core.Point{X: min(max(pan.X, -maxX), maxX), Y: min(max(pan.Y, -maxY), maxY)}
 }
 
-func (v *lightboxViewport) applyTransform(scale float32, pan core.Point, animated bool) {
-	v.scale.Set(scale)
+func (v *Viewport) applyTransform(scale float32, pan core.Point, animated bool) {
+	v.Scale.Set(scale)
 	v.pan = pan
-	if animated && !v.editing.GetUntracked() && !core.Untracked(v.cx, v.cx.Env().ReduceMotion) {
+	if animated && !v.Editing.GetUntracked() && !core.Untracked(v.cx, v.cx.Env().ReduceMotion) {
 		cfg := kit.MotionZoomSpring()
 		v.cx.StartAnimation(core.Parallel(
 			core.Spring(v.animScale, float64(scale), cfg),
@@ -311,7 +311,7 @@ func (v *lightboxViewport) applyTransform(scale float32, pan core.Point, animate
 	}
 }
 
-func (v *lightboxViewport) zoomAround(fromScale float32, from core.Point, scale float32, anchor core.Point, animated bool) {
+func (v *Viewport) zoomAround(fromScale float32, from core.Point, scale float32, anchor core.Point, animated bool) {
 	scale = min(max(scale, 1), 8)
 	if fromScale <= 0 {
 		fromScale = 1
@@ -323,14 +323,14 @@ func (v *lightboxViewport) zoomAround(fromScale float32, from core.Point, scale 
 	v.applyTransform(scale, v.clampPan(scale, pan), animated)
 }
 
-func (v *lightboxViewport) zoomCentered(scale float32) {
+func (v *Viewport) ZoomCentered(scale float32) {
 	center := core.Point{X: v.stageSize.Width / 2, Y: v.stageSize.Height / 2}
-	v.zoomAround(v.scale.Get(), v.pan, scale, center, true)
+	v.zoomAround(v.Scale.Get(), v.pan, scale, center, true)
 }
 
-func (v *lightboxViewport) onPress(ev core.PressEvent, chrome *lightboxChrome, display *core.Memo[imageDisplay], editText func(int)) {
-	if e := v.editor.GetUntracked(); e.pixels != nil {
-		if ev.Carried || ev.Clicks > 1 || len(e.layers) == 0 || e.tool == editorToolCrop {
+func (v *Viewport) onPress(ev core.PressEvent, chrome *Chrome, display *core.Memo[imageDisplay], editText func(int)) {
+	if e := v.Editor.GetUntracked(); e.Pixels != nil {
+		if ev.Carried || ev.Clicks > 1 || len(e.Layers) == 0 || e.tool == editorToolCrop {
 			return
 		}
 		d := display.Get()
@@ -347,40 +347,40 @@ func (v *lightboxViewport) onPress(ev core.PressEvent, chrome *lightboxChrome, d
 		if index >= 0 || e.tool == editorToolLayer {
 			e.selectTool(editorToolLayer)
 			e.selected = index
-			v.editor.Set(e)
+			v.Editor.Set(e)
 		}
-		if index >= 0 && e.layers[index].text != "" {
+		if index >= 0 && e.Layers[index].text != "" {
 			editText(index)
 		}
 		return
 	}
 	if ev.Clicks != 2 {
-		chrome.onTap(v.cx, ev)
+		chrome.OnTap(v.cx, ev)
 		return
 	}
 	chrome.clear()
-	if v.zoomed() {
-		v.resetZoom(true)
+	if v.Zoomed() {
+		v.ResetZoom(true)
 	} else {
-		v.zoomAround(v.scale.Get(), v.pan, 2.5, ev.Position, true)
+		v.zoomAround(v.Scale.Get(), v.pan, 2.5, ev.Position, true)
 	}
 }
 
-func (v *lightboxViewport) panTo(x, y core.Points) {
-	if scale := v.scale.Get(); scale > 1 {
+func (v *Viewport) panTo(x, y core.Points) {
+	if scale := v.Scale.Get(); scale > 1 {
 		v.applyTransform(scale, v.clampPan(scale, core.Point{X: x, Y: y}), false)
 	}
 }
 
-func (v *lightboxViewport) unzoom(point core.Point) core.Point {
-	x, y := unzoomStagePoint(float32(point.X), float32(point.Y), float32(v.stageSize.Width), float32(v.stageSize.Height), v.scale.GetUntracked(), float32(v.pan.X), float32(v.pan.Y))
+func (v *Viewport) unzoom(point core.Point) core.Point {
+	x, y := unzoomStagePoint(float32(point.X), float32(point.Y), float32(v.stageSize.Width), float32(v.stageSize.Height), v.Scale.GetUntracked(), float32(v.pan.X), float32(v.pan.Y))
 	return core.Point{X: core.Points(x), Y: core.Points(y)}
 }
 
-func (v *lightboxViewport) onPan(ev core.PanEvent, display *core.Memo[imageDisplay]) {
-	if e := v.editor.GetUntracked(); e.pixels != nil {
+func (v *Viewport) onPan(ev core.PanEvent, display *core.Memo[imageDisplay]) {
+	if e := v.Editor.GetUntracked(); e.Pixels != nil {
 		point := ev.Position
-		if frame, ok := v.stage.Bounds(); ok && frame.Size.Width > 0 && frame.Size.Height > 0 {
+		if frame, ok := v.Stage.Bounds(); ok && frame.Size.Width > 0 && frame.Size.Height > 0 {
 			point.X = ev.PagePosition.X - frame.Origin.X
 			point.Y = ev.PagePosition.Y - frame.Origin.Y
 		}
@@ -397,13 +397,13 @@ func (v *lightboxViewport) onPan(ev core.PanEvent, display *core.Memo[imageDispl
 		} else {
 			e.panWith(ev.Phase, v.unzoom(point), disp, handleScale, touch)
 		}
-		v.editor.Set(e)
+		v.Editor.Set(e)
 		return
 	}
 	switch ev.Phase {
 	case core.GestureBegan:
 		v.panStart = v.pan
-		v.panning.Set(v.scale.Get() > 1)
+		v.panning.Set(v.Scale.Get() > 1)
 	case core.GestureChanged, core.GestureEnded:
 		v.panTo(v.panStart.X+ev.Translation.X, v.panStart.Y+ev.Translation.Y)
 		if ev.Phase == core.GestureEnded {
@@ -414,10 +414,10 @@ func (v *lightboxViewport) onPan(ev core.PanEvent, display *core.Memo[imageDispl
 	}
 }
 
-func (v *lightboxViewport) onPinch(ev core.GestureEvent) {
+func (v *Viewport) onPinch(ev core.GestureEvent) {
 	switch ev.Phase {
 	case core.GestureBegan:
-		v.pinchScale, v.pinchStart = v.scale.Get(), v.pan
+		v.pinchScale, v.pinchStart = v.Scale.Get(), v.pan
 	case core.GestureChanged, core.GestureEnded:
 		if ev.Value > 0 {
 			v.zoomAround(v.pinchScale, v.pinchStart, v.pinchScale*ev.Value, ev.Position, false)
@@ -425,10 +425,10 @@ func (v *lightboxViewport) onPinch(ev core.GestureEvent) {
 	}
 }
 
-func (v *lightboxViewport) onWheel(ev core.WheelEvent) bool {
+func (v *Viewport) onWheel(ev core.WheelEvent) bool {
 	if ev.Modifiers.Control || !ev.Touchpad {
 		factor := float32(math.Exp(float64(ev.Delta.Y) * 0.004))
-		scale := v.scale.Get()
+		scale := v.Scale.Get()
 		v.zoomAround(scale, v.pan, scale*factor, ev.Position, false)
 	} else {
 		v.panTo(v.pan.X+ev.Delta.X, v.pan.Y+ev.Delta.Y)
@@ -436,13 +436,13 @@ func (v *lightboxViewport) onWheel(ev core.WheelEvent) bool {
 	return true
 }
 
-func (v *lightboxViewport) layout(cx *core.Scope, size func() core.Size, source func() core.ImageSource) *core.Memo[imageDisplay] {
+func (v *Viewport) Layout(cx *core.Scope, size func() core.Size, source func() core.ImageSource) *core.Memo[imageDisplay] {
 	display := core.NewMemo(cx, func() imageDisplay {
 		pixels := source().Pixels
 		if pixels == nil {
 			return imageDisplay{}
 		}
-		return lightboxDisplay(kit.Scale(cx), size(), pixels.Bounds().Size(), v.editing.Get())
+		return lightboxDisplay(kit.Scale(cx), size(), pixels.Bounds().Size(), v.Editing.Get())
 	})
 	// Re-clamp when a crop or rotation changes the fitted frame, too.
 	cx.Effect(func() {
@@ -457,7 +457,7 @@ func (v *lightboxViewport) layout(cx *core.Scope, size func() core.Size, source 
 		if v.displaySize.Width <= 0 || v.displaySize.Height <= 0 {
 			v.displaySize = sz
 		}
-		if scale := v.scale.GetUntracked(); scale > 1 {
+		if scale := v.Scale.GetUntracked(); scale > 1 {
 			if pan := v.clampPan(scale, v.pan); pan != v.pan {
 				v.applyTransform(scale, pan, false)
 			}
@@ -466,17 +466,17 @@ func (v *lightboxViewport) layout(cx *core.Scope, size func() core.Size, source 
 	return display
 }
 
-func (v *lightboxViewport) view(chrome *lightboxChrome, editText func(int), display *core.Memo[imageDisplay], stageOpacity func() (core.Opacity, core.AnimatedNode), children ...core.Node) core.Node {
+func (v *Viewport) View(chrome *Chrome, editText func(int), display *core.Memo[imageDisplay], stageOpacity func() (core.Opacity, core.AnimatedNode), children ...core.Node) core.Node {
 	return core.View{
-		Ref:     &v.stage,
+		Ref:     &v.Stage,
 		TestID:  "image-editor-viewport",
 		OnPress: func(ev core.PressEvent) { v.onPress(ev, chrome, display, editText) },
 		OnPan: func(ev core.PanEvent) {
 			if ev.Phase == core.GestureBegan {
 				chrome.clear()
 			}
-			if !v.editing.GetUntracked() && v.scale.GetUntracked() == 1 {
-				chrome.onPan(ev)
+			if !v.Editing.GetUntracked() && v.Scale.GetUntracked() == 1 {
+				chrome.OnPan(ev)
 				return
 			}
 			v.onPan(ev, display)
@@ -492,7 +492,7 @@ func (v *lightboxViewport) view(chrome *lightboxChrome, editText func(int), disp
 		OnTouch: func(ev core.TouchEvent) {
 			if ev.Phase == core.TouchStart && len(ev.Touches) == 1 {
 				pt := ev.Touches[0].Position
-				if frame, ok := v.stage.Bounds(); ok && frame.Size.Width > 0 && frame.Size.Height > 0 {
+				if frame, ok := v.Stage.Bounds(); ok && frame.Size.Width > 0 && frame.Size.Height > 0 {
 					pt.X = ev.Touches[0].PagePosition.X - frame.Origin.X
 					pt.Y = ev.Touches[0].PagePosition.Y - frame.Origin.Y
 				}
@@ -500,10 +500,10 @@ func (v *lightboxViewport) view(chrome *lightboxChrome, editText func(int), disp
 			}
 		},
 		OnContextMenu: func(ev core.ContextMenuEvent) {
-			if v.editing.GetUntracked() {
+			if v.Editing.GetUntracked() {
 				pt := ev.Position
 				if !ev.Keyboard {
-					if frame, ok := v.stage.Bounds(); ok && frame.Size.Width > 0 && frame.Size.Height > 0 {
+					if frame, ok := v.Stage.Bounds(); ok && frame.Size.Width > 0 && frame.Size.Height > 0 {
 						pt.X = ev.PagePosition.X - frame.Origin.X
 						pt.Y = ev.PagePosition.Y - frame.Origin.Y
 					}
@@ -513,13 +513,13 @@ func (v *lightboxViewport) view(chrome *lightboxChrome, editText func(int), disp
 			ev.Decline()
 		},
 		OnMouseMove: func(ev core.MouseEvent) {
-			if ev.PressedButton != core.MouseButtonNone || !v.editing.GetUntracked() {
+			if ev.PressedButton != core.MouseButtonNone || !v.Editing.GetUntracked() {
 				return
 			}
-			e := v.editor.GetUntracked()
+			e := v.Editor.GetUntracked()
 			if box, ok := e.activeTransformBox(display.Get()); ok {
 				h := box.hitTest(v.unzoom(ev.Position), v.transformScaleFactor(), false)
-				if h == handleMove && e.cropping() && e.crop == e.pixels.Bounds() {
+				if h == handleMove && e.Cropping() && e.Crop == e.Pixels.Bounds() {
 					h = handleNone
 				}
 				v.hoverHandle.Set(h)
@@ -564,7 +564,7 @@ func (v *lightboxViewport) view(chrome *lightboxChrome, editText func(int), disp
 	}
 }
 
-func (d imageDisplay) pictureStyle() core.Style {
+func (d imageDisplay) PictureStyle() core.Style {
 	if d.frame.Size.Width > 0 && d.frame.Size.Height > 0 {
 		return lightboxFrameStyle(d.frame)
 	}
@@ -596,8 +596,8 @@ func lightboxStageCursor(editing bool, scale float32, panning bool) core.Cursor 
 	}
 }
 
-// containBounds fits a w by h picture inside box, centered.
-func containBounds(w, h int, box core.Bounds) core.Bounds {
+// ContainBounds fits a w by h picture inside box, centered.
+func ContainBounds(w, h int, box core.Bounds) core.Bounds {
 	if w <= 0 || h <= 0 || box.Size.Width <= 0 || box.Size.Height <= 0 {
 		return core.Bounds{}
 	}
@@ -612,7 +612,7 @@ func containBounds(w, h int, box core.Bounds) core.Bounds {
 	}
 }
 
-func insetBounds(b core.Bounds, d core.Points) core.Bounds {
+func InsetBounds(b core.Bounds, d core.Points) core.Bounds {
 	b.Origin.X += d
 	b.Origin.Y += d
 	b.Size.Width -= 2 * d

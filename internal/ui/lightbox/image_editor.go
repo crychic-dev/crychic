@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package lightbox
 
 import (
 	"fmt"
@@ -53,19 +53,19 @@ const (
 	editorUndoBytes = 64 << 20
 )
 
-type imageEditor struct {
-	original, pixels *image.RGBA
+type Editor struct {
+	Original, Pixels *image.RGBA
 	tool, prevTool   editorTool
 	color, brush     int
-	version          uint64
+	Version          uint64
 	cropAnchor       image.Point
-	crop             image.Rectangle
+	Crop             image.Rectangle
 	cropDrag         *editorCropDrag
 	stroke           *editorStroke
 	history          []editorUndo
 	undoBytes        int
 	undoBudget       int
-	layers           []editorLayer
+	Layers           []Layer
 	selected         int
 	drag             *editorLayerDrag
 }
@@ -78,7 +78,7 @@ type editorStroke struct {
 // A stroke saves each touched tile once. A crop saves just the discarded
 // strips. Rotations are reversible without storing any pixels.
 type editorUndo struct {
-	layers   []editorLayer
+	layers   []Layer
 	selected int
 	reset    bool
 	inverse  func(*image.RGBA) *image.RGBA
@@ -88,13 +88,13 @@ type editorUndo struct {
 	bytes    int
 }
 
-func newImageEditor(original *image.RGBA) imageEditor {
+func NewEditor(original *image.RGBA) Editor {
 	if original.Bounds().Min != (image.Point{}) {
-		original = cloneRGBA(original)
+		original = CloneRGBA(original)
 	}
-	return imageEditor{
-		original:   original,
-		pixels:     original,
+	return Editor{
+		Original:   original,
+		Pixels:     original,
 		tool:       editorToolDraw,
 		selected:   -1,
 		brush:      1,
@@ -102,27 +102,27 @@ func newImageEditor(original *image.RGBA) imageEditor {
 	}
 }
 
-func (e imageEditor) cropping() bool {
-	return e.pixels != nil && e.tool == editorToolCrop
+func (e Editor) Cropping() bool {
+	return e.Pixels != nil && e.tool == editorToolCrop
 }
 
-func (e imageEditor) canApplyCrop() bool {
-	if !e.cropping() {
+func (e Editor) CanApplyCrop() bool {
+	if !e.Cropping() {
 		return false
 	}
-	bounds := e.pixels.Bounds()
-	crop := e.crop.Intersect(bounds)
+	bounds := e.Pixels.Bounds()
+	crop := e.Crop.Intersect(bounds)
 	return crop.Dx() >= 4 && crop.Dy() >= 4 && crop != bounds
 }
 
-func (e imageEditor) returnTool() editorTool {
+func (e Editor) returnTool() editorTool {
 	if e.prevTool == editorToolCrop || e.prevTool == editorToolLayer {
 		return editorToolDraw
 	}
 	return e.prevTool
 }
 
-func (e *imageEditor) selectTool(tool editorTool) {
+func (e *Editor) selectTool(tool editorTool) {
 	if tool == editorToolCrop && e.tool != editorToolCrop {
 		e.prevTool = e.tool
 	}
@@ -132,54 +132,54 @@ func (e *imageEditor) selectTool(tool editorTool) {
 	e.selected = -1
 	e.stroke = nil
 	if tool == editorToolCrop {
-		if e.pixels != nil && e.crop.Empty() {
-			e.crop = e.pixels.Bounds()
+		if e.Pixels != nil && e.Crop.Empty() {
+			e.Crop = e.Pixels.Bounds()
 		}
 		return
 	}
-	e.crop = image.Rectangle{}
+	e.Crop = image.Rectangle{}
 }
 
-func (e *imageEditor) resetCrop() {
-	if e.pixels != nil {
-		e.crop = e.pixels.Bounds()
+func (e *Editor) resetCrop() {
+	if e.Pixels != nil {
+		e.Crop = e.Pixels.Bounds()
 	}
 }
 
-func (e *imageEditor) cancelCrop() {
-	if !e.cropping() {
+func (e *Editor) cancelCrop() {
+	if !e.Cropping() {
 		return
 	}
 	e.selectTool(e.returnTool())
 }
 
-func (e *imageEditor) confirmCrop() {
-	if !e.cropping() {
+func (e *Editor) confirmCrop() {
+	if !e.Cropping() {
 		return
 	}
-	e.applyCrop()
+	e.ApplyCrop()
 	e.selectTool(e.returnTool())
 }
 
-func (e *imageEditor) beginChange(step editorUndo) {
-	e.crop = image.Rectangle{}
+func (e *Editor) beginChange(step editorUndo) {
+	e.Crop = image.Rectangle{}
 	e.stroke = nil
 	if len(e.history) == editorUndoLimit {
 		e.dropOldest()
 	}
-	e.version++
+	e.Version++
 	// The viewer already owns the immutable first frame.
-	step.reset = e.pixels == e.original
-	step.layers, step.selected = slices.Clone(e.layers), e.selected
+	step.reset = e.Pixels == e.Original
+	step.layers, step.selected = slices.Clone(e.Layers), e.selected
 	e.history = append(e.history, step)
 }
 
-func (e *imageEditor) dropOldest() {
+func (e *Editor) dropOldest() {
 	e.undoBytes -= e.history[0].bytes
 	e.history = slices.Delete(e.history, 0, 1)
 }
 
-func (e *imageEditor) capture(rect image.Rectangle) {
+func (e *Editor) capture(rect image.Rectangle) {
 	if rect.Empty() || len(e.history) == 0 {
 		return
 	}
@@ -201,13 +201,13 @@ func (e *imageEditor) capture(rect image.Rectangle) {
 		step.patches = make(map[image.Point]*image.RGBA)
 	}
 	patch := image.NewRGBA(rect)
-	draw.Draw(patch, rect, e.pixels, rect.Min, draw.Src)
+	draw.Draw(patch, rect, e.Pixels, rect.Min, draw.Src)
 	step.patches[rect.Min] = patch
 	step.bytes += cost
 	e.undoBytes += cost
 }
 
-func (e *imageEditor) undo() {
+func (e *Editor) undo() {
 	if len(e.history) == 0 {
 		return
 	}
@@ -215,34 +215,34 @@ func (e *imageEditor) undo() {
 	step := e.history[last]
 	e.history = slices.Delete(e.history, last, last+1)
 	e.undoBytes -= step.bytes
-	e.layers, e.selected, e.drag = step.layers, step.selected, nil
+	e.Layers, e.selected, e.drag = step.layers, step.selected, nil
 	if e.selected >= 0 {
 		e.tool = editorToolLayer
 	}
-	e.version++
+	e.Version++
 	e.stroke = nil
-	e.crop = image.Rectangle{}
+	e.Crop = image.Rectangle{}
 	switch {
 	case step.reset:
-		e.pixels = e.original
+		e.Pixels = e.Original
 	case step.inverse != nil:
-		e.pixels = step.inverse(e.pixels)
+		e.Pixels = step.inverse(e.Pixels)
 	case !step.crop.Empty():
 		canvas := image.NewRGBA(step.canvas)
-		draw.Draw(canvas, step.crop, e.pixels, e.pixels.Bounds().Min, draw.Src)
-		e.pixels = canvas
+		draw.Draw(canvas, step.crop, e.Pixels, e.Pixels.Bounds().Min, draw.Src)
+		e.Pixels = canvas
 	}
 	for _, patch := range step.patches {
-		draw.Draw(e.pixels, patch.Rect, patch, patch.Rect.Min, draw.Src)
+		draw.Draw(e.Pixels, patch.Rect, patch, patch.Rect.Min, draw.Src)
 	}
-	if e.tool == editorToolCrop && e.pixels != nil {
-		e.crop = e.pixels.Bounds()
+	if e.tool == editorToolCrop && e.Pixels != nil {
+		e.Crop = e.Pixels.Bounds()
 	}
 }
 
-func (e *imageEditor) rotateSelection(clockwise bool) {
+func (e *Editor) rotateSelection(clockwise bool) {
 	if e.selected < 0 {
-		e.rotate(clockwise)
+		e.Rotate(clockwise)
 		return
 	}
 	angle := math.Pi / 12
@@ -252,33 +252,33 @@ func (e *imageEditor) rotateSelection(clockwise bool) {
 	e.transformLayer(1, angle)
 }
 
-func (e *imageEditor) rotate(clockwise bool) {
+func (e *Editor) Rotate(clockwise bool) {
 	rotate, inverse := rotateRGBA90CW, rotateRGBA90CCW
 	if !clockwise {
 		rotate, inverse = inverse, rotate
 	}
 	e.beginChange(editorUndo{inverse: inverse})
-	for i := range e.layers {
-		l := &e.layers[i]
+	for i := range e.Layers {
+		l := &e.Layers[i]
 		if clockwise {
-			l.x, l.y = float64(e.pixels.Rect.Dy())-l.y, l.x
+			l.x, l.y = float64(e.Pixels.Rect.Dy())-l.y, l.x
 			l.angle += math.Pi / 2
 		} else {
-			l.x, l.y = l.y, float64(e.pixels.Rect.Dx())-l.x
+			l.x, l.y = l.y, float64(e.Pixels.Rect.Dx())-l.x
 			l.angle -= math.Pi / 2
 		}
 	}
-	e.pixels = rotate(e.pixels)
-	if e.tool == editorToolCrop && e.pixels != nil {
-		e.crop = e.pixels.Bounds()
+	e.Pixels = rotate(e.Pixels)
+	if e.tool == editorToolCrop && e.Pixels != nil {
+		e.Crop = e.Pixels.Bounds()
 	}
 }
 
-func (e *imageEditor) applyCrop() {
-	bounds := e.pixels.Bounds()
-	crop := e.crop.Intersect(bounds)
+func (e *Editor) ApplyCrop() {
+	bounds := e.Pixels.Bounds()
+	crop := e.Crop.Intersect(bounds)
 	if crop.Dx() < 4 || crop.Dy() < 4 || crop == bounds {
-		e.crop = image.Rectangle{}
+		e.Crop = image.Rectangle{}
 		return
 	}
 	e.beginChange(editorUndo{canvas: bounds, crop: crop})
@@ -287,13 +287,13 @@ func (e *imageEditor) applyCrop() {
 	e.capture(image.Rect(bounds.Min.X, crop.Min.Y, crop.Min.X, crop.Max.Y))
 	e.capture(image.Rect(crop.Max.X, crop.Min.Y, bounds.Max.X, crop.Max.Y))
 	e.cropLayers(crop)
-	e.pixels = cropRGBA(e.pixels, crop)
+	e.Pixels = cropRGBA(e.Pixels, crop)
 }
 
-func (e *imageEditor) beginStroke(at image.Point) {
+func (e *Editor) beginStroke(at image.Point) {
 	e.beginChange(editorUndo{})
-	if e.pixels == e.original {
-		e.pixels = cloneRGBA(e.original)
+	if e.Pixels == e.Original {
+		e.Pixels = CloneRGBA(e.Original)
 	}
 	e.stroke = &editorStroke{last: at}
 	if e.tool == editorToolMosaic {
@@ -302,14 +302,14 @@ func (e *imageEditor) beginStroke(at image.Point) {
 	e.extendStroke(at)
 }
 
-func (e *imageEditor) extendStroke(to image.Point) {
+func (e *Editor) extendStroke(to image.Point) {
 	if e.stroke == nil {
 		return
 	}
-	e.version++
+	e.Version++
 	from := e.stroke.last
 	e.stroke.last = to
-	size := e.pixels.Bounds().Size()
+	size := e.Pixels.Bounds().Size()
 	scale := max(0.6, float64(max(size.X, size.Y))/800)
 	radius := max(2, int(math.Round(editorBrushSizes[e.brush].radius*scale)))
 	if e.tool != editorToolDraw {
@@ -317,42 +317,42 @@ func (e *imageEditor) extendStroke(to image.Point) {
 	}
 	area := image.Rect(from.X, from.Y, to.X, to.Y).Inset(-radius)
 	area.Max = area.Max.Add(image.Pt(1, 1))
-	area = area.Intersect(e.pixels.Bounds())
+	area = area.Intersect(e.Pixels.Bounds())
 	// Skip the empty corners of a long diagonal gesture.
 	reach := float64(radius+1) + math.Sqrt2*editorTileSize/2
 	for y := area.Min.Y / editorTileSize * editorTileSize; y < area.Max.Y; y += editorTileSize {
 		for x := area.Min.X / editorTileSize * editorTileSize; x < area.Max.X; x += editorTileSize {
 			if distSqToSegment(x+editorTileSize/2, y+editorTileSize/2, from.X, from.Y, to.X, to.Y) <= reach*reach {
-				e.capture(image.Rect(x, y, x+editorTileSize, y+editorTileSize).Intersect(e.pixels.Bounds()))
+				e.capture(image.Rect(x, y, x+editorTileSize, y+editorTileSize).Intersect(e.Pixels.Bounds()))
 			}
 		}
 	}
 	switch e.tool {
 	case editorToolDraw:
-		drawBrushSegment(e.pixels, from.X, from.Y, to.X, to.Y, editorColorSwatches[e.color].RGBA, radius)
+		drawBrushSegment(e.Pixels, from.X, from.Y, to.X, to.Y, editorColorSwatches[e.color].RGBA, radius)
 	case editorToolBlur:
 		kernel := min(28, max(3, radius/2))
 		src := e.blurSource(area.Inset(-2 * kernel))
-		drawBlurSegment(e.pixels, src, from.X, from.Y, to.X, to.Y, radius, kernel)
+		DrawBlurSegment(e.Pixels, src, from.X, from.Y, to.X, to.Y, radius, kernel)
 	case editorToolMosaic:
 		// A cell's average is cached before the first write to that cell.
-		drawMosaicSegment(e.pixels, e.pixels, from.X, from.Y, to.X, to.Y, radius, max(4, radius/2), e.stroke.mosaic)
+		DrawMosaicSegment(e.Pixels, e.Pixels, from.X, from.Y, to.X, to.Y, radius, max(4, radius/2), e.stroke.mosaic)
 	}
 }
 
 // Restore the pre-stroke pixels under the kernel so overlapping segments
 // don't repeatedly blur the same pixels.
-func (e *imageEditor) blurSource(area image.Rectangle) *image.RGBA {
+func (e *Editor) blurSource(area image.Rectangle) *image.RGBA {
 	if len(e.history) == 0 {
-		return e.pixels
+		return e.Pixels
 	}
 	step := &e.history[len(e.history)-1]
 	if step.reset {
-		return e.original
+		return e.Original
 	}
-	area = area.Intersect(e.pixels.Bounds())
+	area = area.Intersect(e.Pixels.Bounds())
 	src := image.NewRGBA(area)
-	draw.Draw(src, area, e.pixels, area.Min, draw.Src)
+	draw.Draw(src, area, e.Pixels, area.Min, draw.Src)
 	for _, patch := range step.patches {
 		if patch.Rect.Overlaps(area) {
 			draw.Draw(src, patch.Rect, patch, patch.Rect.Min, draw.Src)
@@ -361,7 +361,7 @@ func (e *imageEditor) blurSource(area image.Rectangle) *image.RGBA {
 	return src
 }
 
-func (e imageEditor) editedTarget(t *lightboxTarget, mime string, size int64) *lightboxTarget {
+func (e Editor) EditedTarget(t *Target, mime string, size int64) *Target {
 	ext := mediacodec.ExtFor(mime)
 	name := t.Filename
 	if name == "" {
@@ -369,22 +369,22 @@ func (e imageEditor) editedTarget(t *lightboxTarget, mime string, size int64) *l
 	} else if old := filepath.Ext(name); strings.ToLower(old) != ext {
 		name = strings.TrimSuffix(name, old) + ext
 	}
-	bounds := e.pixels.Bounds()
-	return &lightboxTarget{
+	bounds := e.Pixels.Bounds()
+	return &Target{
 		RoomID: t.RoomID, UploadID: t.UploadID, ReadOnly: t.ReadOnly,
 		Gallery: t.Gallery, GalleryIndex: t.GalleryIndex, IsSticker: t.IsSticker,
 		Filename: name, MIME: mime, Size: size, Width: bounds.Dx(), Height: bounds.Dy(),
 	}
 }
 
-func (e imageEditor) export(t *lightboxTarget) (*lightboxTarget, error) {
-	data, mime, err := mediacodec.Encode(e.flatten(), mediacodec.PurposeEdited)
+func (e Editor) Export(t *Target) (*Target, error) {
+	data, mime, err := mediacodec.Encode(e.Flatten(), mediacodec.PurposeEdited)
 	if err != nil {
 		return nil, err
 	}
-	next := e.editedTarget(t, mime, int64(len(data)))
+	next := e.EditedTarget(t, mime, int64(len(data)))
 	next.Data = data
-	next.DataKey = fmt.Sprintf("edited-%d", e.version)
+	next.DataKey = fmt.Sprintf("edited-%d", e.Version)
 	return next, nil
 }
 
@@ -432,17 +432,17 @@ func editorSwatches(cx *core.Scope, selected func() int, choose func(int)) core.
 	return swatches
 }
 
-func imageEditorToolbar(cx *core.Scope, editor *core.Signal[imageEditor], present editorTextPopup, pickSticker func()) core.Node {
-	apply := func(change func(*imageEditor)) func() {
+func Toolbar(cx *core.Scope, editor *core.Signal[Editor], present TextPopup, pickSticker func()) core.Node {
+	apply := func(change func(*Editor)) func() {
 		return func() {
 			e := editor.GetUntracked()
-			if e.pixels != nil {
+			if e.Pixels != nil {
 				change(&e)
 				editor.Set(e)
 			}
 		}
 	}
-	press := func(change func(*imageEditor)) func(core.PressEvent) {
+	press := func(change func(*Editor)) func(core.PressEvent) {
 		onPress := apply(change)
 		return func(core.PressEvent) { onPress() }
 	}
@@ -453,7 +453,7 @@ func imageEditorToolbar(cx *core.Scope, editor *core.Signal[imageEditor], presen
 			LabelFunc: label,
 			Tooltip:   kit.Tooltip(label),
 			Selected:  func() bool { return editor.Get().tool == spec.tool },
-			OnPress:   press(func(e *imageEditor) { e.selectTool(spec.tool) }),
+			OnPress:   press(func(e *Editor) { e.selectTool(spec.tool) }),
 			Style: core.Style{
 				Height:       core.Pt(kit.Pt(cx, 30)),
 				Padding:      kit.EdgesXY(kit.Pt(cx, 10), 0),
@@ -475,11 +475,11 @@ func imageEditorToolbar(cx *core.Scope, editor *core.Signal[imageEditor], presen
 	buttons = append(buttons, core.Show{
 		When: cx.Env().CanRenderDrawings,
 		Then: func(cx *core.Scope) core.Node {
-			return kit.IconButton(cx, lucide.Type, func() string { return locales.EditorToolText(cx) }, nil, func() { editImageText(present, editor, -1) })
+			return kit.IconButton(cx, lucide.Type, func() string { return locales.EditorToolText(cx) }, nil, func() { EditText(present, editor, -1) })
 		},
 	})
 	buttons = append(buttons, kit.IconButton(cx, lucide.Sticker, func() string { return locales.PickerTabSticker(cx) }, nil, pickSticker))
-	swatches = editorSwatches(cx, func() int { return editor.Get().color }, func(index int) { apply(func(e *imageEditor) { e.color = index })() })
+	swatches = editorSwatches(cx, func() int { return editor.Get().color }, func(index int) { apply(func(e *Editor) { e.color = index })() })
 	for index, brush := range editorBrushSizes {
 		label := func() string { return brush.label(cx) }
 		dot := core.Pt(kit.Pt(cx, brush.dot))
@@ -487,7 +487,7 @@ func imageEditorToolbar(cx *core.Scope, editor *core.Signal[imageEditor], presen
 			LabelFunc: label,
 			Tooltip:   kit.Tooltip(label),
 			Selected:  func() bool { return editor.Get().brush == index },
-			OnPress:   press(func(e *imageEditor) { e.brush = index }),
+			OnPress:   press(func(e *Editor) { e.brush = index }),
 			Style: core.Style{
 				Width:          core.Pt(kit.Pt(cx, 24)),
 				Height:         core.Pt(kit.Pt(cx, 24)),
@@ -528,38 +528,38 @@ func imageEditorToolbar(cx *core.Scope, editor *core.Signal[imageEditor], presen
 		},
 		Children: []core.Node{
 			core.Show{
-				When: func() bool { return !editor.Get().cropping() },
+				When: func() bool { return !editor.Get().Cropping() },
 				Then: func(*core.Scope) core.Node { return buttons },
 			},
-			kit.IconButton(cx, lucide.RotateCcw, func() string { return locales.EditorRotateLeft(cx) }, nil, apply(func(e *imageEditor) { e.rotateSelection(false) })),
-			kit.IconButton(cx, lucide.RotateCw, func() string { return locales.EditorRotateRight(cx) }, nil, apply(func(e *imageEditor) { e.rotateSelection(true) })),
+			kit.IconButton(cx, lucide.RotateCcw, func() string { return locales.EditorRotateLeft(cx) }, nil, apply(func(e *Editor) { e.rotateSelection(false) })),
+			kit.IconButton(cx, lucide.RotateCw, func() string { return locales.EditorRotateRight(cx) }, nil, apply(func(e *Editor) { e.rotateSelection(true) })),
 			core.Show{
 				When: func() bool { return len(editor.Get().history) > 0 },
 				Then: func(cx *core.Scope) core.Node {
-					return kit.IconButton(cx, lucide.Undo2, func() string { return locales.EditorUndo(cx) }, nil, apply((*imageEditor).undo))
+					return kit.IconButton(cx, lucide.Undo2, func() string { return locales.EditorUndo(cx) }, nil, apply((*Editor).undo))
 				},
 			},
 			group(func() bool { return editor.Get().tool == editorToolDraw }, swatches),
 			group(func() bool { tool := editor.Get().tool; return tool != editorToolCrop && tool != editorToolLayer }, brushes),
 			group(func() bool { return editor.Get().selected >= 0 }, core.Group{
-				kit.IconButton(cx, lucide.Minus, func() string { return locales.EditorShrink(cx) }, nil, apply(func(e *imageEditor) { e.transformLayer(1/1.2, 0) })),
-				kit.IconButton(cx, lucide.Plus, func() string { return locales.EditorEnlarge(cx) }, nil, apply(func(e *imageEditor) { e.transformLayer(1.2, 0) })),
-				kit.IconButton(cx, lucide.Trash, func() string { return locales.InputMenuDelete(cx) }, nil, apply((*imageEditor).removeLayer)),
+				kit.IconButton(cx, lucide.Minus, func() string { return locales.EditorShrink(cx) }, nil, apply(func(e *Editor) { e.transformLayer(1/1.2, 0) })),
+				kit.IconButton(cx, lucide.Plus, func() string { return locales.EditorEnlarge(cx) }, nil, apply(func(e *Editor) { e.transformLayer(1.2, 0) })),
+				kit.IconButton(cx, lucide.Trash, func() string { return locales.InputMenuDelete(cx) }, nil, apply((*Editor).removeLayer)),
 			}),
-			group(func() bool { return editor.Get().cropping() }, core.Group{
-				kit.CompactButtonDisabled(cx, func() string { return locales.CommonClear(cx) }, kit.ButtonRegular, func() bool { return !editor.Get().canApplyCrop() }, apply((*imageEditor).resetCrop)),
+			group(func() bool { return editor.Get().Cropping() }, core.Group{
+				kit.CompactButtonDisabled(cx, func() string { return locales.CommonClear(cx) }, kit.ButtonRegular, func() bool { return !editor.Get().CanApplyCrop() }, apply((*Editor).resetCrop)),
 			}),
 		},
 	}
 }
 
-func editorContextMenuItems(cx *core.Scope, viewport *lightboxViewport, present editorTextPopup, pickSticker func()) core.Node {
-	selectedLayer := func() (int, editorLayer, bool) {
-		e := viewport.editor.Get()
-		if !viewport.contextOnLayer.Get() || e.selected < 0 || e.selected >= len(e.layers) {
-			return -1, editorLayer{}, false
+func EditMenuItems(cx *core.Scope, viewport *Viewport, present TextPopup, pickSticker func()) core.Node {
+	selectedLayer := func() (int, Layer, bool) {
+		e := viewport.Editor.Get()
+		if !viewport.contextOnLayer.Get() || e.selected < 0 || e.selected >= len(e.Layers) {
+			return -1, Layer{}, false
 		}
-		return e.selected, e.layers[e.selected], true
+		return e.selected, e.Layers[e.selected], true
 	}
 	onLayer := func() bool {
 		_, _, ok := selectedLayer()
@@ -578,9 +578,9 @@ func editorContextMenuItems(cx *core.Scope, viewport *lightboxViewport, present 
 					Then: func(cx *core.Scope) core.Node {
 						return core.Group{
 							kit.MenuItem(cx, lucide.Pencil, func() string { return locales.MsgEdit(cx) }, func() {
-								e := viewport.editor.GetUntracked()
-								if e.selected >= 0 && e.selected < len(e.layers) && e.layers[e.selected].text != "" {
-									editImageText(present, viewport.editor, e.selected)
+								e := viewport.Editor.GetUntracked()
+								if e.selected >= 0 && e.selected < len(e.Layers) && e.Layers[e.selected].text != "" {
+									EditText(present, viewport.Editor, e.selected)
 								}
 							}),
 							kit.MenuSeparator(cx),
@@ -588,37 +588,37 @@ func editorContextMenuItems(cx *core.Scope, viewport *lightboxViewport, present 
 					},
 				},
 				kit.MenuItem(cx, lucide.Plus, func() string { return locales.EditorEnlarge(cx) }, func() {
-					viewport.applyEdit(func(e *imageEditor) {
-						if e.selected >= 0 && e.selected < len(e.layers) {
+					viewport.applyEdit(func(e *Editor) {
+						if e.selected >= 0 && e.selected < len(e.Layers) {
 							e.transformLayer(1.2, 0)
 						}
 					})
 				}),
 				kit.MenuItem(cx, lucide.Minus, func() string { return locales.EditorShrink(cx) }, func() {
-					viewport.applyEdit(func(e *imageEditor) {
-						if e.selected >= 0 && e.selected < len(e.layers) {
+					viewport.applyEdit(func(e *Editor) {
+						if e.selected >= 0 && e.selected < len(e.Layers) {
 							e.transformLayer(1/1.2, 0)
 						}
 					})
 				}),
 				kit.MenuItem(cx, lucide.RotateCcw, func() string { return locales.EditorRotateLeft(cx) }, func() {
-					viewport.applyEdit(func(e *imageEditor) {
-						if e.selected >= 0 && e.selected < len(e.layers) {
+					viewport.applyEdit(func(e *Editor) {
+						if e.selected >= 0 && e.selected < len(e.Layers) {
 							e.rotateSelection(false)
 						}
 					})
 				}),
 				kit.MenuItem(cx, lucide.RotateCw, func() string { return locales.EditorRotateRight(cx) }, func() {
-					viewport.applyEdit(func(e *imageEditor) {
-						if e.selected >= 0 && e.selected < len(e.layers) {
+					viewport.applyEdit(func(e *Editor) {
+						if e.selected >= 0 && e.selected < len(e.Layers) {
 							e.rotateSelection(true)
 						}
 					})
 				}),
 				kit.MenuSeparator(cx),
 				kit.MenuDestructiveItem(cx, lucide.Trash, func() string { return locales.InputMenuDelete(cx) }, func() {
-					viewport.applyEdit(func(e *imageEditor) {
-						if e.selected >= 0 && e.selected < len(e.layers) {
+					viewport.applyEdit(func(e *Editor) {
+						if e.selected >= 0 && e.selected < len(e.Layers) {
 							e.removeLayer()
 						}
 					})
@@ -628,43 +628,43 @@ func editorContextMenuItems(cx *core.Scope, viewport *lightboxViewport, present 
 		},
 		Else: func(cx *core.Scope) core.Node {
 			return core.Show{
-				When: func() bool { return viewport.editor.Get().cropping() },
+				When: func() bool { return viewport.Editor.Get().Cropping() },
 				Then: func(cx *core.Scope) core.Node {
-					canApply := func() bool { return viewport.editor.Get().canApplyCrop() }
+					canApply := func() bool { return viewport.Editor.Get().CanApplyCrop() }
 					return core.Group{
 						core.Show{
 							When: canApply,
 							Then: func(cx *core.Scope) core.Node {
 								return core.Group{
-									kit.MenuItem(cx, lucide.Check, func() string { return locales.EditorApplyCrop(cx) }, viewport.confirmCrop),
+									kit.MenuItem(cx, lucide.Check, func() string { return locales.EditorApplyCrop(cx) }, viewport.ConfirmCrop),
 									kit.MenuItem(cx, lucide.X, func() string { return locales.CommonClear(cx) }, func() {
-										viewport.applyEdit((*imageEditor).resetCrop)
+										viewport.applyEdit((*Editor).resetCrop)
 									}),
 									kit.MenuSeparator(cx),
 								}
 							},
 						},
 						kit.MenuItem(cx, lucide.RotateCcw, func() string { return locales.EditorRotateLeft(cx) }, func() {
-							viewport.applyEdit(func(e *imageEditor) { e.rotateSelection(false) })
+							viewport.applyEdit(func(e *Editor) { e.rotateSelection(false) })
 						}),
 						kit.MenuItem(cx, lucide.RotateCw, func() string { return locales.EditorRotateRight(cx) }, func() {
-							viewport.applyEdit(func(e *imageEditor) { e.rotateSelection(true) })
+							viewport.applyEdit(func(e *Editor) { e.rotateSelection(true) })
 						}),
 						core.Show{
-							When: func() bool { return len(viewport.editor.Get().history) > 0 },
+							When: func() bool { return len(viewport.Editor.Get().history) > 0 },
 							Then: func(cx *core.Scope) core.Node {
 								return kit.MenuItem(cx, lucide.Undo2, func() string { return locales.EditorUndo(cx) }, func() {
-									viewport.applyEdit((*imageEditor).undo)
+									viewport.applyEdit((*Editor).undo)
 								})
 							},
 						},
 						core.Show{
-							When: viewport.zoomed,
+							When: viewport.Zoomed,
 							Then: func(cx *core.Scope) core.Node {
 								return core.Group{
 									kit.MenuSeparator(cx),
 									kit.MenuItem(cx, lucide.RotateCcw, func() string { return locales.ModalResetZoomTitle(cx) }, func() {
-										viewport.resetZoom(true)
+										viewport.ResetZoom(true)
 									}),
 								}
 							},
@@ -672,14 +672,14 @@ func editorContextMenuItems(cx *core.Scope, viewport *lightboxViewport, present 
 					}
 				},
 				Else: func(cx *core.Scope) core.Node {
-					hasHistory := func() bool { return len(viewport.editor.Get().history) > 0 }
+					hasHistory := func() bool { return len(viewport.Editor.Get().history) > 0 }
 					return core.Group{
 						core.Show{
 							When: hasHistory,
 							Then: func(cx *core.Scope) core.Node {
 								return core.Group{
 									kit.MenuItem(cx, lucide.Undo2, func() string { return locales.EditorUndo(cx) }, func() {
-										viewport.applyEdit((*imageEditor).undo)
+										viewport.applyEdit((*Editor).undo)
 									}),
 									kit.MenuSeparator(cx),
 								}
@@ -689,28 +689,28 @@ func editorContextMenuItems(cx *core.Scope, viewport *lightboxViewport, present 
 							When: cx.Env().CanRenderDrawings,
 							Then: func(cx *core.Scope) core.Node {
 								return kit.MenuItem(cx, lucide.Type, func() string { return locales.EditorToolText(cx) }, func() {
-									editImageText(present, viewport.editor, -1)
+									EditText(present, viewport.Editor, -1)
 								})
 							},
 						},
 						kit.MenuItem(cx, lucide.Sticker, func() string { return locales.PickerTabSticker(cx) }, pickSticker),
 						kit.MenuItem(cx, lucide.Crop, func() string { return locales.EditorToolCrop(cx) }, func() {
-							viewport.applyEdit(func(e *imageEditor) { e.selectTool(editorToolCrop) })
+							viewport.applyEdit(func(e *Editor) { e.selectTool(editorToolCrop) })
 						}),
 						kit.MenuSeparator(cx),
 						kit.MenuItem(cx, lucide.RotateCcw, func() string { return locales.EditorRotateLeft(cx) }, func() {
-							viewport.applyEdit(func(e *imageEditor) { e.rotateSelection(false) })
+							viewport.applyEdit(func(e *Editor) { e.rotateSelection(false) })
 						}),
 						kit.MenuItem(cx, lucide.RotateCw, func() string { return locales.EditorRotateRight(cx) }, func() {
-							viewport.applyEdit(func(e *imageEditor) { e.rotateSelection(true) })
+							viewport.applyEdit(func(e *Editor) { e.rotateSelection(true) })
 						}),
 						core.Show{
-							When: viewport.zoomed,
+							When: viewport.Zoomed,
 							Then: func(cx *core.Scope) core.Node {
 								return core.Group{
 									kit.MenuSeparator(cx),
 									kit.MenuItem(cx, lucide.RotateCcw, func() string { return locales.ModalResetZoomTitle(cx) }, func() {
-										viewport.resetZoom(true)
+										viewport.ResetZoom(true)
 									}),
 								}
 							},
@@ -722,7 +722,7 @@ func editorContextMenuItems(cx *core.Scope, viewport *lightboxViewport, present 
 	}
 }
 
-func cloneRGBA(src *image.RGBA) *image.RGBA {
+func CloneRGBA(src *image.RGBA) *image.RGBA {
 	if src == nil {
 		return nil
 	}
@@ -776,7 +776,7 @@ func cropRGBA(src *image.RGBA, r image.Rectangle) *image.RGBA {
 	}
 	clamped := r.Canon().Intersect(src.Bounds())
 	if clamped.Dx() < 2 || clamped.Dy() < 2 {
-		return cloneRGBA(src)
+		return CloneRGBA(src)
 	}
 	dst := image.NewRGBA(image.Rect(0, 0, clamped.Dx(), clamped.Dy()))
 	draw.Draw(dst, dst.Bounds(), src, clamped.Min, draw.Src)
@@ -930,9 +930,9 @@ func boxBlurRGBA(src *image.RGBA, k int) *image.RGBA {
 	return dst
 }
 
-// drawBlurSegment blurs pixels from src along the capsule (x0,y0)-(x1,y1) of
+// DrawBlurSegment blurs pixels from src along the capsule (x0,y0)-(x1,y1) of
 // the given brush radius and writes them into dst.
-func drawBlurSegment(dst, src *image.RGBA, x0, y0, x1, y1, radius, blurRadius int) {
+func DrawBlurSegment(dst, src *image.RGBA, x0, y0, x1, y1, radius, blurRadius int) {
 	if dst == nil {
 		return
 	}
@@ -976,9 +976,9 @@ func drawBlurSegment(dst, src *image.RGBA, x0, y0, x1, y1, radius, blurRadius in
 	}
 }
 
-// drawMosaicSegment pixelates pixels from src along the capsule (x0,y0)-(x1,y1)
+// DrawMosaicSegment pixelates pixels from src along the capsule (x0,y0)-(x1,y1)
 // onto a fixed blockSize grid and writes them into dst.
-func drawMosaicSegment(dst, src *image.RGBA, x0, y0, x1, y1, radius, blockSize int, cache map[image.Point]color.RGBA) {
+func DrawMosaicSegment(dst, src *image.RGBA, x0, y0, x1, y1, radius, blockSize int, cache map[image.Point]color.RGBA) {
 	if dst == nil {
 		return
 	}
@@ -1057,8 +1057,8 @@ type imageDisplay struct {
 }
 
 func lightboxDisplay(factor float32, stage core.Size, size image.Point, editing bool) imageDisplay {
-	box := insetBounds(core.Bounds{Size: stage}, lightboxPadding(factor, editing))
-	return imageDisplay{frame: containBounds(size.X, size.Y, box), size: size}
+	box := InsetBounds(core.Bounds{Size: stage}, lightboxPadding(factor, editing))
+	return imageDisplay{frame: ContainBounds(size.X, size.Y, box), size: size}
 }
 
 // Crop edges may reach the exclusive maximum; brushes address actual pixels.
@@ -1100,11 +1100,11 @@ func (d imageDisplay) imageToStage(x, y float64) core.Point {
 	}
 }
 
-func (e *imageEditor) pan(phase core.GesturePhase, point core.Point, display imageDisplay) {
+func (e *Editor) pan(phase core.GesturePhase, point core.Point, display imageDisplay) {
 	e.panWith(phase, point, display, 1, false)
 }
 
-func (e *imageEditor) panWith(phase core.GesturePhase, point core.Point, display imageDisplay, handleScale float32, touch bool) {
+func (e *Editor) panWith(phase core.GesturePhase, point core.Point, display imageDisplay, handleScale float32, touch bool) {
 	if display.frame.Size.Width <= 0 || display.frame.Size.Height <= 0 {
 		return
 	}

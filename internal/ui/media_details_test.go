@@ -14,6 +14,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/state"
+	"crychic/internal/ui/lightbox"
 )
 
 func TestMediaFormatName(t *testing.T) {
@@ -44,14 +45,14 @@ func TestLightboxMediaDetails(t *testing.T) {
 	if !lightboxMediaDetails(nil).empty() {
 		t.Fatal("nil target has details")
 	}
-	if !lightboxMediaDetails(&lightboxTarget{Filename: "a"}).empty() {
+	if !lightboxMediaDetails(&lightbox.Target{Filename: "a"}).empty() {
 		t.Fatal("a bare file name counts as details")
 	}
-	d := lightboxMediaDetails(&lightboxTarget{Filename: " cat.png ", MIME: "image/png", Size: 2048, Width: 640, Height: 480})
+	d := lightboxMediaDetails(&lightbox.Target{Filename: " cat.png ", MIME: "image/png", Size: 2048, Width: 640, Height: 480})
 	if d.Name != "cat.png" || d.Size != 2048 || d.Format != "PNG" || formatPixelDimensions(d.Width, d.Height) != "640 × 480" {
 		t.Fatalf("details = %+v", d)
 	}
-	if d := lightboxMediaDetails(&lightboxTarget{Data: make([]byte, 1500)}); d.Size != 1500 {
+	if d := lightboxMediaDetails(&lightbox.Target{Data: make([]byte, 1500)}); d.Size != 1500 {
 		t.Fatalf("in-memory size = %d, want 1500", d.Size)
 	}
 	if got := formatPixelDimensions(0, 10); got != "" {

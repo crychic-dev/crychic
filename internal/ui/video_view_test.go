@@ -22,6 +22,7 @@ import (
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/lightbox"
 )
 
 // writeTestWebM writes a short synthetic VP9 WebM video with FFmpeg, optionally
@@ -281,9 +282,9 @@ func TestVideoStageTouchNavigationBeforePlayback(t *testing.T) {
 	t.Parallel()
 	a, app := openLightboxGallery(t, core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone})
 	gallery := a.lightbox.Get().Gallery
-	video := &lightboxTarget{IsVideo: true, MXC: "mxc://example.org/vid1", Gallery: gallery, GalleryIndex: 2}
+	video := &lightbox.Target{IsVideo: true, MXC: "mxc://example.org/vid1", Gallery: gallery, GalleryIndex: 2}
 	a.lightbox.Set(video)
-	app.Advance(lightboxHintDuration + kit.MotionNormal)
+	app.Advance(lightbox.HintDuration + kit.MotionNormal)
 	if app.Find("label:Previous").Style.Opacity != 0 {
 		t.Fatal("navigation stayed visible before playback")
 	}
@@ -300,7 +301,7 @@ func TestVideoStageTouchGallery(t *testing.T) {
 	a, app := openLightboxGallery(t, core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone})
 	serviceFor(a).MediaFileFn = mediaFileAt(func(context.Context, mxmedia.FileRef) (string, error) { return path, nil })
 	gallery := a.lightbox.Get().Gallery
-	gallery[2] = &lightboxTarget{IsVideo: true, MXC: "mxc://example.org/vid1", MIME: "video/webm", Gallery: gallery, GalleryIndex: 2}
+	gallery[2] = &lightbox.Target{IsVideo: true, MXC: "mxc://example.org/vid1", MIME: "video/webm", Gallery: gallery, GalleryIndex: 2}
 	a.lightbox.Set(gallery[2])
 	waitForVideoCond(t, app, "video playback", func() bool { return app.Exists("label:Pause video") })
 	app.Press("id:video-play-toggle")

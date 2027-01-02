@@ -18,9 +18,10 @@ import (
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/lightbox"
 )
 
-func (a *App) pickImageSticker(editor *core.Signal[imageEditor], room id.RoomID) {
+func (a *App) pickImageSticker(editor *core.Signal[lightbox.Editor], room id.RoomID) {
 	initial := editor.GetUntracked()
 	presentPopup(a, "image-editor-sticker", room, func(cx *core.Scope, roomID func() id.RoomID, dismiss func()) kit.PopupSpec {
 		op := kit.NewScopedOp(cx)
@@ -46,10 +47,10 @@ func (a *App) pickImageSticker(editor *core.Signal[imageEditor], room id.RoomID)
 					return
 				}
 				current := editor.GetUntracked()
-				if current.original == initial.original && current.version == initial.version && mgr == a.mediaManager() {
-					size := current.pixels.Rect.Size()
+				if current.Original == initial.Original && current.Version == initial.Version && mgr == a.mediaManager() {
+					size := current.Pixels.Rect.Size()
 					scale := float64(min(size.X, size.Y)) / 3 / float64(max(pixels.Rect.Dx(), pixels.Rect.Dy()))
-					current.putLayer(-1, editorLayer{pixels: pixels, scale: scale})
+					current.PutLayer(-1, lightbox.Layer{Pixels: pixels, Scale: scale})
 					editor.Set(current)
 				}
 				dismiss()
@@ -93,6 +94,6 @@ func decodeEditorSticker(raw []byte, ink core.Color) (*image.RGBA, error) {
 	return core.RasterizeSVG(doc, w, h, ink)
 }
 
-func (a *App) presentEditorText(initial editorLayer, build func(cx *core.Scope, value func() editorLayer, dismiss func()) kit.PopupSpec) {
+func (a *App) presentEditorText(initial lightbox.Layer, build func(cx *core.Scope, value func() lightbox.Layer, dismiss func()) kit.PopupSpec) {
 	presentPopup(a, "image-editor-text", initial, build)
 }

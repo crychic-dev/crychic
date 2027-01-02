@@ -29,6 +29,7 @@ import (
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/lightbox"
 )
 
 type uploadStatus int
@@ -1102,11 +1103,11 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 	}
 }
 
-func lightboxTargetFromUpload(u pendingUpload) *lightboxTarget {
+func lightboxTargetFromUpload(u pendingUpload) *lightbox.Target {
 	if u.Path == "" {
 		return nil
 	}
-	return &lightboxTarget{
+	return &lightbox.Target{
 		RoomID:    u.RoomID,
 		UploadID:  u.ID,
 		LocalPath: u.Path,

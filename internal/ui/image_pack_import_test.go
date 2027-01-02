@@ -12,6 +12,7 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
 	"crychic/internal/matrix/mxmodel"
+	"crychic/internal/ui/lightbox"
 )
 
 func TestImagePackPreviewOpensLightboxGallery(t *testing.T) {
@@ -23,7 +24,7 @@ func TestImagePackPreviewOpensLightboxGallery(t *testing.T) {
 	}
 	pic := mxmodel.ImagePackPreviewImage{Data: data, MIME: "image/gif"}
 	d := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-		a.lightbox = newLightboxSession(cx)
+		a.lightbox = lightbox.NewSession(cx)
 		a.rev = core.NewSignal[uint64](cx, 0)
 		return core.View{
 			Style: core.Style{FlexGrow: 1, Height: core.Pt(740)},

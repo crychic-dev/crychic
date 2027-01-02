@@ -26,6 +26,7 @@ import (
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/lightbox"
 )
 
 type messageExportGroup struct {
@@ -353,7 +354,7 @@ func (a *App) messageExportOverlay(cx *core.Scope) core.Node {
 							return
 						}
 						a.exportJob.Set(nil)
-						a.lightbox.Set(&lightboxTarget{
+						a.lightbox.Set(&lightbox.Target{
 							RoomID:    job.RoomID,
 							LocalPath: path,
 							Filename:  filepath.Base(job.Filename),

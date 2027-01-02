@@ -166,7 +166,7 @@ func TestLightboxSenderProfileMediaReturnsToOriginal(t *testing.T) {
 		if got := a.profileLightbox.Get(); got == nil || got.MXC != id.ContentURIString("mxc://example.org/"+media) || !got.ReadOnly {
 			t.Fatalf("%s: preview = %+v", selector, got)
 		}
-		if media == "banner" && a.profileLightbox.origin.Get() != nil {
+		if media == "banner" && a.profileLightbox.Origin.Get() != nil {
 			t.Fatal("banner reused the zoom origin of the closing avatar")
 		}
 		if got := len(app.Query("role:dialog Image Preview")); got != 2 {

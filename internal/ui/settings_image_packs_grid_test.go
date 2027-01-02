@@ -11,6 +11,7 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
 	"crychic/internal/state"
+	"crychic/internal/ui/lightbox"
 )
 
 func TestImagePackGridResize(t *testing.T) {
@@ -62,7 +63,7 @@ func TestImagePackGridActionsAfterResize(t *testing.T) {
 	}
 	var removed state.CustomEmoji
 	driver := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-		app.lightbox = newLightboxSession(cx)
+		app.lightbox = lightbox.NewSession(cx)
 		return app.imagePackItemsView(cx, "personal-sticker-list", func() string { return "Empty" }, func() []state.CustomEmoji { return items }, func(item state.CustomEmoji, done func(error)) {
 			removed = item
 			done(nil)

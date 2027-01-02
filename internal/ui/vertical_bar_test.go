@@ -11,6 +11,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/state"
+	"crychic/internal/ui/lightbox"
 )
 
 const (
@@ -46,7 +47,7 @@ func seedBarTest(s *state.Store) {
 	s.Timelines[barTestRoom] = openTestMessages(barTestRoom, 2)
 }
 
-func barTestPicture() *lightboxTarget {
+func barTestPicture() *lightbox.Target {
 	return lightboxTargetFromMessage(&state.Message{
 		EventID: "$picture", RoomID: barTestRoom, MsgType: "m.image", MediaMXC: "mxc://example.org/1",
 		Body: "Sunset", Sender: "@bob:example.org", SenderName: "Bob",

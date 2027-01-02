@@ -18,6 +18,7 @@ import (
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/lightbox"
 )
 
 func galleryTestApp(t *testing.T, hidden bool, spoilers ...int) (*App, *nsgotest.App, *state.Message) {
@@ -112,7 +113,7 @@ func TestGalleryViewerKeepsEditsByPosition(t *testing.T) {
 	last.Data = first.Data
 	a.lightbox.Set(first)
 
-	rotate := func() *lightboxTarget {
+	rotate := func() *lightbox.Target {
 		t.Helper()
 		waitUntil(t, app, "edit button visible", func() bool { return app.Exists("label:Edit image") })
 		app.Press("label:Edit image")

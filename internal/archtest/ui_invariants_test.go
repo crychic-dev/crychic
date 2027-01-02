@@ -323,7 +323,6 @@ func TestUIPrimitivesStayDomainFree(t *testing.T) {
 		"chat_composer_attachments.go",
 		"dialog_nav.go",
 		"drag_select.go",
-		"lightbox_viewport.go",
 		"media_scrubber.go",
 		"motion.go",
 		"popup_shell.go",

@@ -24,6 +24,7 @@ import (
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/lightbox"
 )
 
 func TestComposerLayout(t *testing.T) {
@@ -171,7 +172,7 @@ func TestLightboxRefreshAndRetryLocalImage(t *testing.T) {
 	app.Advance(0)
 
 	imgPath := filepath.Join(t.TempDir(), "pic.png")
-	a.lightbox.Set(&lightboxTarget{
+	a.lightbox.Set(&lightbox.Target{
 		LocalPath: imgPath,
 		Caption:   "pic.png",
 	})

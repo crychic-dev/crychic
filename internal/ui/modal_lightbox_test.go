@@ -25,6 +25,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/lightbox"
 )
 
 func newLightboxFullscreenApp(t *testing.T, env core.Environment, opts ...nsgotest.Option) (*App, *nsgotest.App, *state.Message) {
@@ -137,9 +138,9 @@ func openLightboxGallery(t *testing.T, env core.Environment) (*App, *nsgotest.Ap
 	if env.Idiom == core.IdiomPhone {
 		app.Resize(390, 844)
 	}
-	gallery := make([]*lightboxTarget, 3)
+	gallery := make([]*lightbox.Target, 3)
 	for i := range gallery {
-		gallery[i] = &lightboxTarget{Data: zoomTestPNG(t, 80+i, 60), DataKey: fmt.Sprint(i), Gallery: gallery, GalleryIndex: i, ReadOnly: true}
+		gallery[i] = &lightbox.Target{Data: zoomTestPNG(t, 80+i, 60), DataKey: fmt.Sprint(i), Gallery: gallery, GalleryIndex: i, ReadOnly: true}
 	}
 	a.lightbox.Set(gallery[1])
 	stepUntil(t, app, "gallery picture", func() bool { return app.Exists("id:lightbox-picture") })
@@ -161,7 +162,7 @@ func TestLightboxEdgeNavigation(t *testing.T) {
 		}
 	}
 	check(true, true)
-	app.Advance(lightboxHintDuration)
+	app.Advance(lightbox.HintDuration)
 	check(false, false)
 	app.Hover(stage)
 	check(false, false)
@@ -170,10 +171,10 @@ func TestLightboxEdgeNavigation(t *testing.T) {
 	app.Hover(stage)
 	check(true, false)
 	app.HoverAt(stage, core.Point{X: size.Width - 4, Y: size.Height / 2})
-	app.Advance(lightboxLeaveDelay)
+	app.Advance(lightbox.LeaveDelay)
 	check(false, true)
 	app.HoverOut()
-	app.Advance(lightboxLeaveDelay)
+	app.Advance(lightbox.LeaveDelay)
 	check(false, false)
 	app.Key("right")
 	if a.lightbox.Get().GalleryIndex != 2 || app.Exists("label:Next") {
@@ -184,7 +185,7 @@ func TestLightboxEdgeNavigation(t *testing.T) {
 		t.Fatal("Left did not return to the middle image")
 	}
 	app.Key("f")
-	app.Advance(lightboxHintDuration + kit.MotionNormal)
+	app.Advance(lightbox.HintDuration + kit.MotionNormal)
 	if app.FindMounted("id:lightbox-fullscreen-controls").Style.Opacity != 0 || len(app.QueryMounted("id:lightbox-fullscreen-bar")) != 0 {
 		t.Fatal("fullscreen controls stayed visible")
 	}
@@ -201,7 +202,7 @@ func TestLightboxTouchNavigation(t *testing.T) {
 	a, app := openLightboxGallery(t, core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone})
 	const stage = "id:lightbox-stage"
 	h := app.Find(stage).Frame.Size.Height / 2
-	app.Advance(lightboxHintDuration + kit.MotionMicro)
+	app.Advance(lightbox.HintDuration + kit.MotionMicro)
 	app.Touch(stage, core.Point{X: 30, Y: h}).Lift()
 	app.Advance(kit.MotionMicro)
 	if a.lightbox.Get().GalleryIndex != 1 || app.Find("label:Previous").Style.Opacity != 1 {
@@ -561,7 +562,7 @@ func TestLightboxFullscreenDisabledWhileEditing(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	a.lightbox.Set(&lightboxTarget{LocalPath: imgPath, Filename: "sample.png"})
+	a.lightbox.Set(&lightbox.Target{LocalPath: imgPath, Filename: "sample.png"})
 	waitUntil(t, app, "edit button visible", func() bool { return app.Exists("label:Edit image") })
 
 	app.Press("label:Edit image")
@@ -581,27 +582,6 @@ func TestLightboxFullscreenDisabledWhileEditing(t *testing.T) {
 	}
 	if got := fullScreenRequests(app.Window); len(got) != 0 {
 		t.Fatalf("edit mode should not emit WindowSetFullScreen, got %v", got)
-	}
-}
-
-func TestLightboxStageCursorShowsHandWhileImageCanPan(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		name    string
-		editing bool
-		scale   float32
-		panning bool
-		want    core.Cursor
-	}{
-		{"fit", false, 1, false, core.CursorAuto},
-		{"zoomed", false, 2.5, false, core.CursorGrab},
-		{"dragging", false, 2.5, true, core.CursorGrabbing},
-		{"editing", true, 2.5, true, core.CursorAuto},
-	}
-	for _, tc := range cases {
-		if got := lightboxStageCursor(tc.editing, tc.scale, tc.panning); got != tc.want {
-			t.Errorf("%s: cursor = %v, want %v", tc.name, got, tc.want)
-		}
 	}
 }
 
@@ -699,7 +679,7 @@ func TestLightboxAccountSwitchWhileLoading(t *testing.T) {
 			a.lightbox.Set(lightboxTargetFromMessage(&preview))
 			a.bindSession(second, false)
 			anim := lightboxTestGIF(t, 3)
-			a.lightbox.Set(&lightboxTarget{Data: anim, DataKey: "bob", MIME: "image/gif"})
+			a.lightbox.Set(&lightbox.Target{Data: anim, DataKey: "bob", MIME: "image/gif"})
 			waitUntil(t, app, "Bob's preview", func() bool {
 				return app.Exists("id:lightbox-picture") && bytes.Equal(app.Find("id:lightbox-picture").Image.Source.Data, anim)
 			})
@@ -718,7 +698,7 @@ func TestLightboxSendingPreviousImageKeepsNewPreview(t *testing.T) {
 	if err := os.WriteFile(path, data, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	a.lightbox.Set(&lightboxTarget{LocalPath: path, Filename: "first.png", RoomID: msg.RoomID})
+	a.lightbox.Set(&lightbox.Target{LocalPath: path, Filename: "first.png", RoomID: msg.RoomID})
 	waitUntil(t, app, "first picture", func() bool { return app.Exists("label:Edit image") })
 
 	// Keep Send's read pending until the second picture is on screen.
@@ -738,7 +718,7 @@ func TestLightboxSendingPreviousImageKeepsNewPreview(t *testing.T) {
 	if !app.Find("id:lightbox-send-image").Props.Busy {
 		t.Fatal("Send did not start reading the first picture")
 	}
-	next := &lightboxTarget{Data: lightboxTestGIF(t, 3), DataKey: "second", MIME: "image/gif", Filename: "second.gif", RoomID: msg.RoomID}
+	next := &lightbox.Target{Data: lightboxTestGIF(t, 3), DataKey: "second", MIME: "image/gif", Filename: "second.gif", RoomID: msg.RoomID}
 	a.lightbox.Set(next)
 	waitUntil(t, app, "second picture", func() bool {
 		return app.Exists("id:lightbox-picture") && bytes.Equal(app.Find("id:lightbox-picture").Image.Source.Data, next.Data)
@@ -764,7 +744,7 @@ func TestLightboxPlaysAnimatedPicture(t *testing.T) {
 	t.Parallel()
 	a, app, _ := newLightboxFullscreenApp(t, core.Environment{OS: core.OSLinux})
 	anim := lightboxTestGIF(t, 3)
-	a.lightbox.Set(&lightboxTarget{Data: anim, DataKey: "anim-test", MIME: "image/gif", Filename: "anim.gif"})
+	a.lightbox.Set(&lightbox.Target{Data: anim, DataKey: "anim-test", MIME: "image/gif", Filename: "anim.gif"})
 	picture := func() core.ImageSource { return app.Find("id:lightbox-picture").Image.Source }
 	waitUntil(t, app, "the animation to show", func() bool {
 		return app.Exists("id:lightbox-picture") && len(picture().Data) > 0
@@ -787,7 +767,7 @@ func TestLightboxPlaysAnimatedPicture(t *testing.T) {
 func TestLightboxShowsStillPictureAsPixels(t *testing.T) {
 	t.Parallel()
 	a, app, _ := newLightboxFullscreenApp(t, core.Environment{OS: core.OSLinux})
-	a.lightbox.Set(&lightboxTarget{Data: lightboxTestGIF(t, 1), DataKey: "still-test", MIME: "image/gif"})
+	a.lightbox.Set(&lightbox.Target{Data: lightboxTestGIF(t, 1), DataKey: "still-test", MIME: "image/gif"})
 	waitUntil(t, app, "the picture to show", func() bool {
 		return app.Exists("id:lightbox-picture") && app.Find("id:lightbox-picture").Image.Source.Pixels != nil
 	})

@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/nsgo-dev/nsgo/core"
+
+	"crychic/internal/ui/lightbox"
 )
 
 func TestMobileLightboxRefitsPictureOnRotation(t *testing.T) {
@@ -14,7 +16,7 @@ func TestMobileLightboxRefitsPictureOnRotation(t *testing.T) {
 	env := mobileTestEnv()
 	env.SafeArea = core.Edges{Top: 24, Bottom: 16}
 	a, app := newMobileFullScreenTestApp(t, env, 320, 568, nil)
-	a.lightbox.Set(&lightboxTarget{Data: zoomTestPNG(t, 800, 600), DataKey: "rotation", ReadOnly: true})
+	a.lightbox.Set(&lightbox.Target{Data: zoomTestPNG(t, 800, 600), DataKey: "rotation", ReadOnly: true})
 	stepUntil(t, app, "picture", func() bool { return app.Exists("id:lightbox-picture") })
 	check := func(width, height core.Points) {
 		t.Helper()

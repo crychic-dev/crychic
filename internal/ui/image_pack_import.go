@@ -24,6 +24,7 @@ import (
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/lightbox"
 )
 
 const imagePackImportTimeout = 3 * time.Minute
@@ -197,13 +198,13 @@ func (a *App) imagePackImportPreview(cx *core.Scope, roomName, oldName string, p
 		oldName = preview.PreviousName
 	}
 
-	var gallery []*lightboxTarget
+	var gallery []*lightbox.Target
 	addGalleryItem := func(key, caption string, pic mxmodel.ImagePackPreviewImage) int {
 		if len(pic.Data) == 0 && pic.MXC == "" {
 			return -1
 		}
 		idx := len(gallery)
-		gallery = append(gallery, &lightboxTarget{
+		gallery = append(gallery, &lightbox.Target{
 			Data:         pic.Data,
 			DataKey:      key,
 			MXC:          pic.MXC,

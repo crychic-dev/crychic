@@ -16,6 +16,7 @@ import (
 	"crychic/internal/mediacodec"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/lightbox"
 )
 
 func (a *App) mobilePlatform() bool {
@@ -117,7 +118,7 @@ func removePickedFile(f core.File) {
 // saveLightboxMobile saves the lightbox target through the system photo
 // library for images and through the system save dialog for videos and
 // other files. Matrix media downloads into the app's storage first.
-func (a *App) saveLightboxMobile(cx *core.Scope, t *lightboxTarget, name string) {
+func (a *App) saveLightboxMobile(cx *core.Scope, t *lightbox.Target, name string) {
 	if t == nil {
 		return
 	}

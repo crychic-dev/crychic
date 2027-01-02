@@ -13,6 +13,7 @@ import (
 
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/lightbox"
 )
 
 // The position, not the MXC, identifies an occurrence within an event.
@@ -59,15 +60,15 @@ func galleryVisual(media state.MediaItem) bool {
 	return false
 }
 
-func (a *App) galleryTarget(item attachment) *lightboxTarget {
+func (a *App) galleryTarget(item attachment) *lightbox.Target {
 	if a.spoilerHidden(item) {
 		return nil
 	}
 	if item.parent == nil || len(item.parent.Gallery) == 0 {
 		return lightboxTargetFromMessage(item.parent)
 	}
-	var selected *lightboxTarget
-	var targets []*lightboxTarget
+	var selected *lightbox.Target
+	var targets []*lightbox.Target
 	for index, media := range item.parent.Gallery {
 		if !galleryVisual(media) || a.spoilerHidden(attachment{item.parent, index}) {
 			continue

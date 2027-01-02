@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package lightbox
 
 import (
 	"image"
@@ -55,8 +55,8 @@ const (
 	transformSnapRadians                  = 3 * math.Pi / 180
 )
 
-func (v *lightboxViewport) transformScaleFactor() float32 {
-	return kit.Scale(v.cx) / max(v.scale.Get(), 1)
+func (v *Viewport) transformScaleFactor() float32 {
+	return kit.Scale(v.cx) / max(v.Scale.Get(), 1)
 }
 
 func transformHitRadius(handleScale float32, touch bool) core.Points {
@@ -71,12 +71,12 @@ func transformRotateStem(handleScale float32) core.Points {
 	return kit.ScalePt(transformRotateStemPt, handleScale)
 }
 
-func (e imageEditor) activeTransformBox(display imageDisplay) (transformBox, bool) {
-	if display.frame.Size.Width <= 0 || display.frame.Size.Height <= 0 || e.pixels == nil {
+func (e Editor) activeTransformBox(display imageDisplay) (transformBox, bool) {
+	if display.frame.Size.Width <= 0 || display.frame.Size.Height <= 0 || e.Pixels == nil {
 		return transformBox{}, false
 	}
-	if e.cropping() && !e.crop.Empty() {
-		frame := display.cropFrame(e.crop)
+	if e.Cropping() && !e.Crop.Empty() {
+		frame := display.cropFrame(e.Crop)
 		if frame.Size.Width <= 0 || frame.Size.Height <= 0 {
 			return transformBox{}, false
 		}
@@ -94,16 +94,16 @@ func (e imageEditor) activeTransformBox(display imageDisplay) (transformBox, boo
 			},
 		}, true
 	}
-	if e.selected >= 0 && e.selected < len(e.layers) {
-		l := e.layers[e.selected]
-		if l.pixels == nil || l.pixels.Rect.Empty() {
+	if e.selected >= 0 && e.selected < len(e.Layers) {
+		l := e.Layers[e.selected]
+		if l.Pixels == nil || l.Pixels.Rect.Empty() {
 			return transformBox{}, false
 		}
 		fit := display.frame.Size.Width / core.Points(display.size.X)
 		return transformBox{
 			center: display.imageToStage(l.x, l.y),
-			width:  core.Points(float64(l.pixels.Rect.Dx())*l.scale) * fit,
-			height: core.Points(float64(l.pixels.Rect.Dy())*l.scale) * fit,
+			width:  core.Points(float64(l.Pixels.Rect.Dx())*l.Scale) * fit,
+			height: core.Points(float64(l.Pixels.Rect.Dy())*l.Scale) * fit,
 			angle:  l.angle,
 			caps: transformCaps{
 				resizeCorners: true,
@@ -247,11 +247,11 @@ type editorCropDrag struct {
 	origin image.Rectangle
 }
 
-func (e *imageEditor) panCrop(phase core.GesturePhase, point core.Point, display imageDisplay, handleScale float32, touch bool) {
-	if e.pixels == nil {
+func (e *Editor) panCrop(phase core.GesturePhase, point core.Point, display imageDisplay, handleScale float32, touch bool) {
+	if e.Pixels == nil {
 		return
 	}
-	bounds := e.pixels.Bounds()
+	bounds := e.Pixels.Bounds()
 	at := display.imagePoint(point, true)
 	switch phase {
 	case core.GestureBegan:
@@ -262,34 +262,34 @@ func (e *imageEditor) panCrop(phase core.GesturePhase, point core.Point, display
 		}
 		// Dragging the interior of a full-image crop box draws a new selection
 		// since a full-image box cannot move inside the image bounds.
-		if h == handleMove && e.crop == bounds {
+		if h == handleMove && e.Crop == bounds {
 			h = handleNone
 		}
 		if h == handleNone {
 			e.cropAnchor = at
-			e.cropDrag = &editorCropDrag{handle: handleNone, start: at, origin: e.crop}
+			e.cropDrag = &editorCropDrag{handle: handleNone, start: at, origin: e.Crop}
 			return
 		}
-		e.cropDrag = &editorCropDrag{handle: h, start: at, origin: e.crop}
+		e.cropDrag = &editorCropDrag{handle: h, start: at, origin: e.Crop}
 	case core.GestureChanged, core.GestureEnded:
 		if e.cropDrag == nil {
-			e.crop = image.Rectangle{Min: e.cropAnchor, Max: at}.Canon()
+			e.Crop = image.Rectangle{Min: e.cropAnchor, Max: at}.Canon()
 			return
 		}
 		d := e.cropDrag
 		if d.handle == handleNone {
 			next := image.Rectangle{Min: e.cropAnchor, Max: at}.Canon()
 			if next.Dx() >= transformCropMinPx && next.Dy() >= transformCropMinPx {
-				e.crop = next
+				e.Crop = next
 			} else if phase == core.GestureEnded {
-				e.crop = d.origin
+				e.Crop = d.origin
 			}
 		} else if d.handle == handleMove {
 			dx := at.X - d.start.X
 			dy := at.Y - d.start.Y
 			dx = min(max(dx, bounds.Min.X-d.origin.Min.X), bounds.Max.X-d.origin.Max.X)
 			dy = min(max(dy, bounds.Min.Y-d.origin.Min.Y), bounds.Max.Y-d.origin.Max.Y)
-			e.crop = d.origin.Add(image.Pt(dx, dy))
+			e.Crop = d.origin.Add(image.Pt(dx, dy))
 		} else {
 			r := d.origin
 			if d.handle == handleNW || d.handle == handleW || d.handle == handleSW {
@@ -304,14 +304,14 @@ func (e *imageEditor) panCrop(phase core.GesturePhase, point core.Point, display
 			if d.handle == handleSW || d.handle == handleS || d.handle == handleSE {
 				r.Max.Y = max(min(at.Y, bounds.Max.Y), r.Min.Y+transformCropMinPx)
 			}
-			e.crop = r
+			e.Crop = r
 		}
 		if phase == core.GestureEnded {
 			e.cropDrag = nil
 		}
 	case core.GestureCancelled:
 		if e.cropDrag != nil {
-			e.crop = e.cropDrag.origin
+			e.Crop = e.cropDrag.origin
 		} else {
 			e.resetCrop()
 		}
@@ -319,11 +319,11 @@ func (e *imageEditor) panCrop(phase core.GesturePhase, point core.Point, display
 	}
 }
 
-func (v *lightboxViewport) transformOverlay(display *core.Memo[imageDisplay]) core.Node {
+func (v *Viewport) transformOverlay(display *core.Memo[imageDisplay]) core.Node {
 	return core.Show{
 		When: func() bool {
-			e := v.editor.Get()
-			return e.cropping() || e.selected >= 0
+			e := v.Editor.Get()
+			return e.Cropping() || e.selected >= 0
 		},
 		Then: func(cx *core.Scope) core.Node {
 			return core.View{
@@ -340,7 +340,7 @@ func (v *lightboxViewport) transformOverlay(display *core.Memo[imageDisplay]) co
 					ElementsHidden: true,
 					Style:          kit.FillBox,
 					Draw: func(d *core.Drawing, size core.Size) {
-						e := v.editor.Get()
+						e := v.Editor.Get()
 						disp := display.Get()
 						box, ok := e.activeTransformBox(disp)
 						if !ok || size.Width <= 0 || size.Height <= 0 {

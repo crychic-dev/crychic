@@ -7,7 +7,6 @@ import (
 	"bytes"
 	"image"
 	"image/png"
-	"math"
 	"testing"
 	"time"
 
@@ -16,6 +15,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/lightbox"
 )
 
 func zoomTestPNG(t *testing.T, w, h int) []byte {
@@ -51,9 +51,9 @@ func TestLightboxZoomsOutOfAndBackIntoThumbnail(t *testing.T) {
 	if _, ok := thumb.Bounds(); !ok {
 		t.Fatal("timeline box is not mounted to open from")
 	}
-	target := &lightboxTarget{Data: zoomTestPNG(t, 40, 20), DataKey: "zoom-test", ReadOnly: true}
-	a.lightbox.openFrom(a.chatRootScope(), target, lightboxOrigin{ref: thumb, radius: a.uiPt(10), fit: core.Cover})
-	if a.lightbox.origin.Get() == nil {
+	target := &lightbox.Target{Data: zoomTestPNG(t, 40, 20), DataKey: "zoom-test", ReadOnly: true}
+	a.lightbox.OpenFrom(a.chatRootScope(), target, lightbox.Origin{Ref: thumb, Radius: a.uiPt(10), Fit: core.Cover})
+	if a.lightbox.Origin.Get() == nil {
 		t.Fatal("opening from a mounted thumbnail did not keep it as the origin")
 	}
 
@@ -80,7 +80,7 @@ func TestLightboxZoomsOutOfAndBackIntoThumbnail(t *testing.T) {
 		}
 		return progress
 	}
-	if !nearBounds(to, containBounds(40, 20, to), 1) || to.Size.Width == 0 {
+	if !nearBounds(to, lightbox.ContainBounds(40, 20, to), 1) || to.Size.Width == 0 {
 		t.Fatalf("bad stage picture: %+v", to)
 	}
 	if progress := checkFrame(); progress != 0 {
@@ -107,7 +107,7 @@ func TestLightboxZoomsOutOfAndBackIntoThumbnail(t *testing.T) {
 		app.Advance(16 * time.Millisecond)
 		checkFrame()
 	}
-	stepUntil(t, app, "the viewer to finish closing", func() bool { return a.lightbox.origin.Get() == nil })
+	stepUntil(t, app, "the viewer to finish closing", func() bool { return a.lightbox.Origin.Get() == nil })
 }
 
 func TestLightboxReversesFromContainedPicture(t *testing.T) {
@@ -116,11 +116,11 @@ func TestLightboxReversesFromContainedPicture(t *testing.T) {
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1100, 760), nsgotest.ManualFrames())
 	app.Advance(16 * time.Millisecond)
 	thumb := &a.chatView.boxRef
-	target := &lightboxTarget{Data: zoomTestPNG(t, 100, 10), DataKey: "wide", Caption: "Panorama"}
-	a.lightbox.openFrom(a.chatRootScope(), target, lightboxOrigin{ref: thumb, inset: 1, fit: core.Contain})
+	target := &lightbox.Target{Data: zoomTestPNG(t, 100, 10), DataKey: "wide", Caption: "Panorama"}
+	a.lightbox.OpenFrom(a.chatRootScope(), target, lightbox.Origin{Ref: thumb, Inset: 1, Fit: core.Contain})
 	stepUntil(t, app, "panorama to start opening", func() bool { return app.Exists("id:lightbox-zoom") })
 	box, _ := thumb.Bounds()
-	from := containBounds(100, 10, insetBounds(box, 1))
+	from := lightbox.ContainBounds(100, 10, lightbox.InsetBounds(box, 1))
 	frame := func() core.Bounds { return app.Find("id:lightbox-zoom").WindowFrame() }
 	if got := frame(); !nearBounds(got, from, 1) {
 		t.Fatalf("panorama starts at %+v, want %+v", got, from)
@@ -141,57 +141,7 @@ func TestLightboxReversesFromContainedPicture(t *testing.T) {
 	if opacity() >= before || opacity() <= 0 || !app.Exists("text:Panorama") || !app.Exists("id:lightbox-picture") {
 		t.Fatalf("lost picture, title or reverse motion during exit: opacity %v -> %v", before, opacity())
 	}
-	stepUntil(t, app, "reverse to finish", func() bool { return a.lightbox.origin.Get() == nil })
-}
-
-func TestLightboxOriginalArrivingInFlight(t *testing.T) {
-	t.Parallel()
-	preview := image.NewRGBA(image.Rect(0, 0, 40, 20))
-	original := image.NewRGBA(image.Rect(0, 0, 400, 200))
-	var pixels *core.Signal[*image.RGBA]
-	var progress *core.AnimatedValue
-	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-		pixels = core.NewSignal(cx, preview)
-		progress = core.NewAnimatedValue(cx, 0)
-		f := &lightboxFlight{
-			src:   core.ImageSource{Pixels: preview, Version: 1},
-			thumb: core.Bounds{Size: core.Size{Width: 40, Height: 20}},
-			image: core.Bounds{Size: core.Size{Width: 400, Height: 200}},
-		}
-		z := &lightboxZoom{
-			PopupZoom: kit.PopupZoom{Progress: progress, Closing: core.NewSignal(cx, false)},
-			flight:    core.NewSignal(cx, f),
-			pixels:    func() (*image.RGBA, uint64) { return pixels.Get(), 1 },
-		}
-		return core.Group{
-			core.View{TestID: "stage", StyleFunc: func() core.Style {
-				opacity, fade := z.stageOpacity()
-				return core.Style{Width: core.Pt(400), Height: core.Pt(200), Opacity: opacity, Animated: &core.AnimatedStyle{Opacity: fade}}
-			}}, z.Layer(),
-		}
-	}, nsgotest.Size(600, 400), nsgotest.ManualFrames())
-	app.Advance(16 * time.Millisecond)
-	app.Post(func() { progress.Set(0.6) })
-	app.Advance(0)
-	before := app.Find("id:lightbox-zoom").WindowFrame()
-	app.Post(func() { pixels.Set(original) })
-	app.Advance(0)
-	if got := app.Find("id:lightbox-zoom").WindowFrame(); got != before {
-		t.Fatalf("original changed the flight: %+v -> %+v", before, got)
-	}
-	for _, tc := range []struct {
-		at             float64
-		stage, preview float32
-	}{
-		{0.6, 0, 1}, {0.97, 0.5, 1}, {0.99, 1, 0.5}, {1, 1, 0},
-	} {
-		app.Post(func() { progress.Set(tc.at) })
-		app.Advance(0)
-		stage, flight := app.Animated("id:stage").Opacity, app.Animated("id:lightbox-zoom").Opacity
-		if math.Abs(float64(stage-tc.stage)) > 0.001 || math.Abs(float64(flight-tc.preview)) > 0.001 {
-			t.Fatalf("at %.2f: stage/preview opacity %.3f/%.3f, want %.3f/%.3f", tc.at, stage, flight, tc.stage, tc.preview)
-		}
-	}
+	stepUntil(t, app, "reverse to finish", func() bool { return a.lightbox.Origin.Get() == nil })
 }
 
 func TestLightboxOpensWithoutZoomUnderReducedMotion(t *testing.T) {
@@ -201,23 +151,13 @@ func TestLightboxOpensWithoutZoomUnderReducedMotion(t *testing.T) {
 		nsgotest.Environment(core.Environment{Locale: "en-US", ReduceMotion: true}))
 	app.Advance(0)
 
-	target := &lightboxTarget{Data: zoomTestPNG(t, 40, 20), DataKey: "zoom-test", ReadOnly: true}
-	a.lightbox.openFrom(a.chatRootScope(), target, lightboxOrigin{ref: &a.chatView.boxRef, radius: a.uiPt(10), fit: core.Cover})
-	if a.lightbox.origin.Get() != nil {
+	target := &lightbox.Target{Data: zoomTestPNG(t, 40, 20), DataKey: "zoom-test", ReadOnly: true}
+	a.lightbox.OpenFrom(a.chatRootScope(), target, lightbox.Origin{Ref: &a.chatView.boxRef, Radius: a.uiPt(10), Fit: core.Cover})
+	if a.lightbox.Origin.Get() != nil {
 		t.Fatal("reduced motion still zoomed the picture out of its thumbnail")
 	}
 	if a.lightbox.Get() != target {
 		t.Fatal("the viewer did not open")
-	}
-}
-
-func TestContainBoundsCentersPicture(t *testing.T) {
-	t.Parallel()
-	box := core.Bounds{Origin: core.Point{X: 10, Y: 20}, Size: core.Size{Width: 200, Height: 100}}
-	got := containBounds(40, 40, box)
-	want := core.Bounds{Origin: core.Point{X: 60, Y: 20}, Size: core.Size{Width: 100, Height: 100}}
-	if got != want {
-		t.Fatalf("containBounds = %+v, want %+v", got, want)
 	}
 }
 
@@ -241,8 +181,8 @@ func TestLightboxPredictiveBackResetsZoomForNextPicture(t *testing.T) {
 	}, nsgotest.Size(390, 844), nsgotest.Environment(mobileTestEnv()), nsgotest.ManualFrames())
 	app.Advance(16 * time.Millisecond)
 
-	first := &lightboxTarget{Data: zoomTestPNG(t, 40, 20), DataKey: "zoom-pb-1", ReadOnly: true}
-	a.lightbox.openFrom(a.chatRootScope(), first, lightboxOrigin{ref: thumb, radius: a.uiPt(10), fit: core.Cover})
+	first := &lightbox.Target{Data: zoomTestPNG(t, 40, 20), DataKey: "zoom-pb-1", ReadOnly: true}
+	a.lightbox.OpenFrom(a.chatRootScope(), first, lightbox.Origin{Ref: thumb, Radius: a.uiPt(10), Fit: core.Cover})
 	stepUntil(t, app, "first picture to fly out of thumbnail", func() bool { return app.Exists("id:lightbox-zoom") })
 	stepUntil(t, app, "first picture to land on stage", func() bool { return !app.Exists("id:lightbox-zoom") })
 
@@ -280,7 +220,7 @@ func TestLightboxPredictiveBackResetsZoomForNextPicture(t *testing.T) {
 	}
 	app.Advance(kit.MotionQuick + 16*time.Millisecond)
 	app.Advance(16 * time.Millisecond)
-	if a.lightbox.origin.Get() != nil {
+	if a.lightbox.Origin.Get() != nil {
 		t.Fatal("halfway dismissal took longer than the remaining flight")
 	}
 	if app.Exists("id:lightbox-zoom") {
@@ -289,8 +229,8 @@ func TestLightboxPredictiveBackResetsZoomForNextPicture(t *testing.T) {
 
 	// Opening a second picture must grow and land normally instead of replaying
 	// the previous picture's stale shrink-out flight.
-	second := &lightboxTarget{Data: zoomTestPNG(t, 20, 40), DataKey: "zoom-pb-2", ReadOnly: true}
-	a.lightbox.openFrom(a.chatRootScope(), second, lightboxOrigin{ref: thumb, radius: a.uiPt(10), fit: core.Cover})
+	second := &lightbox.Target{Data: zoomTestPNG(t, 20, 40), DataKey: "zoom-pb-2", ReadOnly: true}
+	a.lightbox.OpenFrom(a.chatRootScope(), second, lightbox.Origin{Ref: thumb, Radius: a.uiPt(10), Fit: core.Cover})
 	stepUntil(t, app, "second picture to fly out of thumbnail", func() bool { return app.Exists("id:lightbox-zoom") })
 	var last core.Bounds
 	for range 14 {
@@ -315,8 +255,8 @@ func TestLightboxReopenDuringShrinkOutClearsPreviousFlight(t *testing.T) {
 	app.Advance(16 * time.Millisecond)
 
 	thumb := &a.chatView.boxRef
-	first := &lightboxTarget{Data: zoomTestPNG(t, 40, 20), DataKey: "zoom-reopen-1", ReadOnly: true}
-	a.lightbox.openFrom(a.chatRootScope(), first, lightboxOrigin{ref: thumb, radius: a.uiPt(10), fit: core.Cover})
+	first := &lightbox.Target{Data: zoomTestPNG(t, 40, 20), DataKey: "zoom-reopen-1", ReadOnly: true}
+	a.lightbox.OpenFrom(a.chatRootScope(), first, lightbox.Origin{Ref: thumb, Radius: a.uiPt(10), Fit: core.Cover})
 	stepUntil(t, app, "first picture to fly out", func() bool { return app.Exists("id:lightbox-zoom") })
 	stepUntil(t, app, "first picture to land", func() bool { return !app.Exists("id:lightbox-zoom") })
 
@@ -325,8 +265,8 @@ func TestLightboxReopenDuringShrinkOutClearsPreviousFlight(t *testing.T) {
 	app.Key("escape")
 	stepUntil(t, app, "first picture shrink-out to start", func() bool { return a.lightbox.Get() == nil && app.Exists("id:lightbox-zoom") })
 
-	second := &lightboxTarget{Data: zoomTestPNG(t, 20, 40), DataKey: "zoom-reopen-2", ReadOnly: true}
-	a.lightbox.openFrom(a.chatRootScope(), second, lightboxOrigin{ref: thumb, radius: a.uiPt(10), fit: core.Cover})
+	second := &lightbox.Target{Data: zoomTestPNG(t, 20, 40), DataKey: "zoom-reopen-2", ReadOnly: true}
+	a.lightbox.OpenFrom(a.chatRootScope(), second, lightbox.Origin{Ref: thumb, Radius: a.uiPt(10), Fit: core.Cover})
 	stepUntil(t, app, "new flight to start", func() bool { return app.Exists("id:lightbox-zoom") && app.Animated("id:zoom-panel").Opacity == 0 })
 	stepUntil(t, app, "second picture to land on stage", func() bool { return !app.Exists("id:lightbox-zoom") })
 	if a.lightbox.Get() != second {

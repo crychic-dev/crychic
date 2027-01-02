@@ -17,6 +17,7 @@ import (
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/lightbox"
 )
 
 // mediaSizeBadgeMinHeight is the shortest inline media box that still has
@@ -37,7 +38,7 @@ func (d mediaDetails) empty() bool {
 	return d.Size <= 0 && (d.Width <= 0 || d.Height <= 0) && d.Format == ""
 }
 
-func lightboxMediaDetails(t *lightboxTarget) mediaDetails {
+func lightboxMediaDetails(t *lightbox.Target) mediaDetails {
 	return resolveLightboxMedia(t).details()
 }
 

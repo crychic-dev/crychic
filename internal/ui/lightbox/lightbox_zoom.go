@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package lightbox
 
 import (
 	"image"
@@ -25,28 +25,28 @@ const (
 	lightboxZoomWaitFrames = 8
 )
 
-// lightboxOrigin is the thumbnail a picture opened in the viewer from.
-type lightboxOrigin struct {
-	ref *core.Ref
+// Origin is the thumbnail a picture opened in the viewer from.
+type Origin struct {
+	Ref *core.Ref
 	// inset is how far the picture sits inside ref's frame, as a ring
 	// around an avatar does, and radius its corner radius there.
-	inset, radius core.Points
-	fit           core.ResizeMode
+	Inset, Radius core.Points
+	Fit           core.ResizeMode
 	// target is what the viewer opened, so a picture the viewer moved on
 	// to does not fly back into this thumbnail.
-	target *lightboxTarget
+	target *Target
 }
 
 // frame is where the thumbnail's picture shows in the surface now.
-func (o *lightboxOrigin) frame() (core.Bounds, bool) {
-	if o == nil || o.ref == nil {
+func (o *Origin) frame() (core.Bounds, bool) {
+	if o == nil || o.Ref == nil {
 		return core.Bounds{}, false
 	}
-	b, ok := o.ref.Bounds()
+	b, ok := o.Ref.Bounds()
 	if !ok {
 		return core.Bounds{}, false
 	}
-	b = insetBounds(b, o.inset)
+	b = InsetBounds(b, o.Inset)
 	if b.Size.Width <= 0 || b.Size.Height <= 0 {
 		return core.Bounds{}, false
 	}
@@ -54,19 +54,19 @@ func (o *lightboxOrigin) frame() (core.Bounds, bool) {
 }
 
 // openFrom samples the source frame again at dismissal in case it moved.
-func (viewer *lightboxSession) openFrom(cx *core.Scope, t *lightboxTarget, origin lightboxOrigin) {
+func (viewer *Session) OpenFrom(cx *core.Scope, t *Target, origin Origin) {
 	if t == nil || viewer == nil {
 		return
 	}
 	if viewer.GetUntracked() == nil {
-		var next *lightboxOrigin
-		if origin.ref != nil && !t.IsVideo && !core.Untracked(cx, cx.Env().ReduceMotion) {
+		var next *Origin
+		if origin.Ref != nil && !t.IsVideo && !core.Untracked(cx, cx.Env().ReduceMotion) {
 			if _, ok := origin.frame(); ok {
 				origin.target = t
 				next = &origin
 			}
 		}
-		viewer.origin.Set(next)
+		viewer.Origin.Set(next)
 	}
 	viewer.Set(t)
 }
@@ -84,7 +84,7 @@ type lightboxFlight struct {
 // lightboxZoom runs the viewer's zoom from and back into its thumbnail.
 type lightboxZoom struct {
 	kit.PopupZoom
-	viewer    *lightboxSession
+	viewer    *Session
 	stage     *core.Ref
 	pixels    func() (*image.RGBA, uint64)
 	canShrink func() bool
@@ -92,14 +92,14 @@ type lightboxZoom struct {
 	layer   core.Ref
 	flight  *core.Signal[*lightboxFlight]
 	waiting bool
-	started *lightboxOrigin
+	started *Origin
 	back    core.BackProgress
 }
 
 // newLightboxZoom follows the viewer as it opens: stage is the stage's
 // view, pixels the picture it shows, and canShrink whether the picture
 // still fits the stage as it opened, so it can fly back on close.
-func (viewer *lightboxSession) newLightboxZoom(cx *core.Scope, stage *core.Ref, pixels func() (*image.RGBA, uint64), canShrink func() bool) *lightboxZoom {
+func (viewer *Session) NewZoom(cx *core.Scope, stage *core.Ref, pixels func() (*image.RGBA, uint64), canShrink func() bool) *lightboxZoom {
 	z := &lightboxZoom{
 		PopupZoom: kit.PopupZoom{Progress: core.NewAnimatedValue(cx, 0), Closing: core.NewSignal(cx, false)},
 		viewer:    viewer,
@@ -110,7 +110,7 @@ func (viewer *lightboxSession) newLightboxZoom(cx *core.Scope, stage *core.Ref, 
 	}
 	z.OnBackProgress = func(event core.BackProgress) { z.previewBack(cx, event) }
 	cx.Effect(func() {
-		o := viewer.origin.Get()
+		o := viewer.Origin.Get()
 		t := viewer.Get()
 		cx.Untrack(func() {
 			if t == nil {
@@ -137,7 +137,7 @@ func (viewer *lightboxSession) newLightboxZoom(cx *core.Scope, stage *core.Ref, 
 			try = func(left int) {
 				cx.RequestAnimationFrame(func(time.Time) {
 					z.stage.Measure(func(_, stage core.Bounds, ok bool) {
-						if viewer.GetUntracked() != t || viewer.origin.GetUntracked() != o {
+						if viewer.GetUntracked() != t || viewer.Origin.GetUntracked() != o {
 							return
 						}
 						if ok {
@@ -166,8 +166,8 @@ func (viewer *lightboxSession) newLightboxZoom(cx *core.Scope, stage *core.Ref, 
 	return z
 }
 
-func (z *lightboxZoom) shell() *kit.PopupZoom {
-	if z.viewer.origin.Get() == nil {
+func (z *lightboxZoom) Shell() *kit.PopupZoom {
+	if z.viewer.Origin.Get() == nil {
 		return nil
 	}
 	return &z.PopupZoom
@@ -209,7 +209,7 @@ func (z *lightboxZoom) enter(cx *core.Scope, f *lightboxFlight) {
 
 // plan works out a flight between o's thumbnail and the stage's picture,
 // with the stage framed by stage in the surface.
-func (z *lightboxZoom) plan(o *lightboxOrigin, stage core.Bounds, out bool) (*lightboxFlight, bool) {
+func (z *lightboxZoom) plan(o *Origin, stage core.Bounds, out bool) (*lightboxFlight, bool) {
 	thumb, ok := o.frame()
 	if !ok {
 		return nil, false
@@ -223,17 +223,17 @@ func (z *lightboxZoom) plan(o *lightboxOrigin, stage core.Bounds, out bool) (*li
 		return nil, false
 	}
 	size := px.Bounds().Size()
-	if o.fit == core.Contain {
-		thumb = containBounds(size.X, size.Y, thumb)
+	if o.Fit == core.Contain {
+		thumb = ContainBounds(size.X, size.Y, thumb)
 	}
-	img := containBounds(size.X, size.Y, stage)
+	img := ContainBounds(size.X, size.Y, stage)
 	if img.Size.Width <= 0 || img.Size.Height <= 0 {
 		return nil, false
 	}
 	return &lightboxFlight{
 		thumb:  offsetBounds(thumb, layer.Origin),
 		image:  offsetBounds(img, layer.Origin),
-		radius: o.radius,
+		radius: o.Radius,
 		src:    core.ImageSource{Pixels: px, Version: ver},
 		out:    out,
 	}, true
@@ -256,7 +256,7 @@ func (z *lightboxZoom) replacingPreview(f *lightboxFlight) bool {
 	return pixels != nil && pixels != f.src.Pixels
 }
 
-func (z *lightboxZoom) stageOpacity() (core.Opacity, core.AnimatedNode) {
+func (z *lightboxZoom) StageOpacity() (core.Opacity, core.AnimatedNode) {
 	f := z.flight.Get()
 	if f == nil {
 		return core.Alpha(1), nil
@@ -278,7 +278,7 @@ func (z *lightboxZoom) land() {
 
 // Sample both frames once. Progress, the picture and the dimming layer all
 // use the same animated value, including when a release reverses the flight.
-func (z *lightboxZoom) prepareReturn(o *lightboxOrigin) {
+func (z *lightboxZoom) prepareReturn(o *Origin) {
 	if z.flight.GetUntracked() != nil || !z.canShrink() || o.target != z.viewer.GetUntracked() {
 		return
 	}
@@ -302,7 +302,7 @@ func (z *lightboxZoom) previewBack(cx *core.Scope, event core.BackProgress) {
 	}
 	switch event.Phase {
 	case core.BackGestureStart:
-		o := z.viewer.origin.GetUntracked()
+		o := z.viewer.Origin.GetUntracked()
 		if o == nil {
 			return
 		}
@@ -334,8 +334,8 @@ func (z *lightboxZoom) previewBack(cx *core.Scope, event core.BackProgress) {
 }
 
 // The modal owns the exit, even if the thumbnail is no longer available.
-func (z *lightboxZoom) shrink(cx *core.Scope) {
-	o := z.viewer.origin.GetUntracked()
+func (z *lightboxZoom) Shrink(cx *core.Scope) {
+	o := z.viewer.Origin.GetUntracked()
 	if o == nil || z.waiting || z.Closing.GetUntracked() || core.Untracked(cx, cx.Env().ReduceMotion) {
 		return
 	}
@@ -344,10 +344,10 @@ func (z *lightboxZoom) shrink(cx *core.Scope) {
 }
 
 // closed forgets the zoom once the viewer has finished closing.
-func (z *lightboxZoom) closed() {
+func (z *lightboxZoom) Closed() {
 	z.started = nil
 	z.land()
-	z.viewer.origin.Set(nil)
+	z.viewer.Origin.Set(nil)
 }
 
 // Layer is the stand-in picture, which lies over the dialog.

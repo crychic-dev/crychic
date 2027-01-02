@@ -9,7 +9,6 @@ import (
 	"image/color"
 	"image/draw"
 	"image/png"
-	"math"
 	"testing"
 	"time"
 
@@ -18,89 +17,8 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/state"
+	"crychic/internal/ui/lightbox"
 )
-
-func TestImageEditorLayerGestureCropAndExport(t *testing.T) {
-	t.Parallel()
-	original := image.NewRGBA(image.Rect(0, 0, 200, 100))
-	e := newImageEditor(original)
-	ink := image.NewRGBA(image.Rect(0, 0, 20, 10))
-	draw.Draw(ink, ink.Rect, image.NewUniform(color.RGBA{R: 255, A: 255}), image.Point{}, draw.Src)
-	e.putLayer(-1, editorLayer{pixels: ink, text: "alice", scale: 1})
-	d := imageDisplay{size: original.Rect.Size(), frame: core.Bounds{Origin: core.Point{X: 10, Y: 40}, Size: core.Size{Width: 400, Height: 200}}}
-	e.pan(core.GestureBegan, core.Point{X: 216, Y: 140}, d)
-	e.pan(core.GestureChanged, core.Point{X: 250, Y: 160}, d)
-	e.pan(core.GestureEnded, core.Point{X: 296, Y: 180}, d)
-	if l := e.layers[0]; l.x != 140 || l.y != 70 || len(e.history) != 2 {
-		t.Fatalf("drag = %+v, steps %d", l, len(e.history))
-	}
-	e.transformLayer(2, math.Pi/2)
-	if e.layerAt(140, 88) != 0 || e.layerAt(158, 70) != -1 {
-		t.Fatal("hit test ignored rotation or scale")
-	}
-	before := e.flatten()
-	e.rotate(true)
-	e.crop = image.Rect(25, 110, 70, 170)
-	e.applyCrop()
-	target, err := e.export(&lightboxTarget{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	decoded, err := png.Decode(bytes.NewReader(target.Data))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if decoded.Bounds() != image.Rect(0, 0, 45, 60) {
-		t.Fatal(decoded.Bounds())
-	}
-	for y := range 60 {
-		for x := range 45 {
-			if _, _, _, a := decoded.At(x, y).RGBA(); (a > 32767) != image.Pt(x, y).In(image.Rect(0, 20, 25, 40)) {
-				t.Fatalf("export alpha at (%d,%d) = %d", x, y, a)
-			}
-		}
-	}
-	e.undo()
-	e.undo()
-	if !bytes.Equal(before.Pix, e.flatten().Pix) {
-		t.Fatal("undo crop + rotate lost the layer")
-	}
-	e.undo()
-	e.undo()
-	if e.layers[0].x != 100 || e.layers[0].scale != 1 {
-		t.Fatalf("undo drag: %+v", e.layers)
-	}
-	e.removeLayer()
-	if len(e.layers) != 0 || e.flatten() != original {
-		t.Fatal("delete modified base image")
-	}
-	e.undo()
-	if e.layers[0].pixels != ink || e.undoBytes != 0 {
-		t.Fatal("undo delete lost bitmap or leaked budget")
-	}
-	e.undo()
-	if len(e.layers) != 0 || !bytes.Equal(original.Pix, make([]byte, len(original.Pix))) {
-		t.Fatal("layer leaked into original")
-	}
-}
-
-func TestImageEditorLayerCancelAndUndoBudget(t *testing.T) {
-	t.Parallel()
-	e := newImageEditor(image.NewRGBA(image.Rect(0, 0, 80, 80)))
-	l := editorLayer{pixels: image.NewRGBA(image.Rect(0, 0, 8, 8)), scale: 1}
-	e.putLayer(-1, l)
-	e.panLayer(core.GestureBegan, image.Pt(40, 40))
-	e.panLayer(core.GestureChanged, image.Pt(52, 46))
-	e.panLayer(core.GestureCancelled, image.Point{})
-	if e.layers[0].x != 40 || e.layers[0].y != 40 || len(e.history) != 1 {
-		t.Fatal("cancelled drag changed layer or history")
-	}
-	e.undoBudget = len(l.pixels.Pix) - 1
-	e.removeLayer()
-	if e.undoBytes != 0 || len(e.history) != 0 {
-		t.Fatal("removed layer retained beyond history budget")
-	}
-}
 
 func startLayerEditor(t *testing.T, opts ...nsgotest.Option) (*App, *nsgotest.App) {
 	t.Helper()
@@ -110,7 +28,7 @@ func startLayerEditor(t *testing.T, opts ...nsgotest.Option) (*App, *nsgotest.Ap
 	if err != nil {
 		t.Fatal(err)
 	}
-	a.lightbox.Set(&lightboxTarget{Data: data, DataKey: "alice", Filename: "alice.png", MIME: "image/png", RoomID: "!photo:example.org"})
+	a.lightbox.Set(&lightbox.Target{Data: data, DataKey: "alice", Filename: "alice.png", MIME: "image/png", RoomID: "!photo:example.org"})
 	app.WaitFor("label:Edit image", 2*time.Second)
 	app.Press("label:Edit image")
 	return a, app

@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package lightbox
 
 import (
 	"image"
@@ -16,18 +16,18 @@ import (
 	"crychic/internal/ui/kit"
 )
 
-// editorTextPopup shows the dialog build describes for a layer of text.
-type editorTextPopup func(initial editorLayer, build func(cx *core.Scope, value func() editorLayer, dismiss func()) kit.PopupSpec)
+// TextPopup shows the dialog build describes for a layer of text.
+type TextPopup func(initial Layer, build func(cx *core.Scope, value func() Layer, dismiss func()) kit.PopupSpec)
 
-// editImageText asks for the text of the layer at index, or of a new one when
+// EditText asks for the text of the layer at index, or of a new one when
 // index is negative.
-func editImageText(present editorTextPopup, editor *core.Signal[imageEditor], index int) {
+func EditText(present TextPopup, editor *core.Signal[Editor], index int) {
 	e := editor.GetUntracked()
-	initial := editorLayer{color: e.color}
+	initial := Layer{color: e.color}
 	if index >= 0 {
-		initial = e.layers[index]
+		initial = e.Layers[index]
 	}
-	present(initial, func(cx *core.Scope, value func() editorLayer, dismiss func()) kit.PopupSpec {
+	present(initial, func(cx *core.Scope, value func() Layer, dismiss func()) kit.PopupSpec {
 		text := core.NewSignal(cx, value().text)
 		ink := core.NewSignal(cx, value().color)
 		busy := core.NewSignal(cx, false)
@@ -50,16 +50,16 @@ func editImageText(present editorTextPopup, editor *core.Signal[imageEditor], in
 					return
 				}
 				current := editor.GetUntracked()
-				if current.original == e.original && current.version == e.version {
-					size := current.pixels.Rect.Size()
+				if current.Original == e.Original && current.Version == e.Version {
+					size := current.Pixels.Rect.Size()
 					if index < 0 {
-						layer.scale = min(0.15*float64(min(size.X, size.Y))/float64(pixels.Rect.Dy()), 0.9*float64(size.X)/float64(pixels.Rect.Dx()))
+						layer.Scale = min(0.15*float64(min(size.X, size.Y))/float64(pixels.Rect.Dy()), 0.9*float64(size.X)/float64(pixels.Rect.Dx()))
 					} else {
 						// Long strings may have been rasterized at a lower resolution.
-						layer.scale *= float64(layer.pixels.Rect.Dy()) / float64(pixels.Rect.Dy())
+						layer.Scale *= float64(layer.Pixels.Rect.Dy()) / float64(pixels.Rect.Dy())
 					}
-					layer.pixels = pixels
-					current.putLayer(index, layer)
+					layer.Pixels = pixels
+					current.PutLayer(index, layer)
 					editor.Set(current)
 				}
 				dismiss()
@@ -102,7 +102,7 @@ func editImageText(present editorTextPopup, editor *core.Signal[imageEditor], in
 
 // Shape and rasterize once with the platform's fallback fonts. Preview and
 // export then use the very same glyphs, including color emoji.
-func renderEditorText(cx *core.Scope, l editorLayer, done func(*image.RGBA)) {
+func renderEditorText(cx *core.Scope, l Layer, done func(*image.RGBA)) {
 	d := cx.NewDrawing()
 	font := core.Font{Size: 96, Weight: core.FontWeightSemibold, Language: cx.Env().Locale()}
 	metrics := d.TextMetrics(l.text, font)

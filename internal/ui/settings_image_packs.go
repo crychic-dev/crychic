@@ -29,6 +29,7 @@ import (
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/lightbox"
 )
 
 const imagePackActionTimeout = 30 * time.Second
@@ -730,7 +731,7 @@ func (a *App) imagePackItemsView(
 		if index < 0 || index >= len(items) || a.lightbox == nil {
 			return
 		}
-		gallery := make([]*lightboxTarget, 0, len(items))
+		gallery := make([]*lightbox.Target, 0, len(items))
 		selectedIdx := -1
 		for i, em := range items {
 			if em.URL == "" {
@@ -743,7 +744,7 @@ func (a *App) imagePackItemsView(
 			if i == index {
 				selectedIdx = len(gallery)
 			}
-			gallery = append(gallery, &lightboxTarget{
+			gallery = append(gallery, &lightbox.Target{
 				MXC:          em.URL,
 				Caption:      caption,
 				MIME:         em.MIME,

@@ -14,6 +14,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/state"
+	"crychic/internal/ui/lightbox"
 )
 
 func newMobileFileTestApp(t *testing.T) (*App, *nsgotest.App, config.Dirs) {
@@ -115,7 +116,7 @@ func TestMobileLightboxSavesImageToPhotoLibrary(t *testing.T) {
 		return "content://media/external/images/media/42"
 	}
 	app.Post(func() {
-		a.lightbox.Set(&lightboxTarget{
+		a.lightbox.Set(&lightbox.Target{
 			Data:     []byte("png"),
 			MIME:     "image/png",
 			Filename: "photo.png",

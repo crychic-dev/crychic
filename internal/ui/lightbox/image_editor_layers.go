@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package lightbox
 
 import (
 	"image"
@@ -17,11 +17,11 @@ import (
 
 // The bitmap is immutable. Only its pose in full-resolution image coordinates
 // changes during a gesture, so history and preview can share the same ink.
-type editorLayer struct {
-	pixels             *image.RGBA
+type Layer struct {
+	Pixels             *image.RGBA
 	text               string
 	color              int
-	x, y, scale, angle float64
+	x, y, Scale, angle float64
 }
 
 type editorLayerDrag struct {
@@ -34,50 +34,50 @@ type editorLayerDrag struct {
 	moved          bool
 }
 
-func (l editorLayer) matrix() f64.Aff3 {
+func (l Layer) matrix() f64.Aff3 {
 	s, c := math.Sincos(l.angle)
-	s, c = s*l.scale, c*l.scale
-	w, h := float64(l.pixels.Rect.Dx())/2, float64(l.pixels.Rect.Dy())/2
+	s, c = s*l.Scale, c*l.Scale
+	w, h := float64(l.Pixels.Rect.Dx())/2, float64(l.Pixels.Rect.Dy())/2
 	return f64.Aff3{c, -s, l.x - c*w + s*h, s, c, l.y - s*w - c*h}
 }
 
-func (e imageEditor) layerAt(x, y float64) int {
-	for i := len(e.layers) - 1; i >= 0; i-- {
-		l := e.layers[i]
+func (e Editor) layerAt(x, y float64) int {
+	for i := len(e.Layers) - 1; i >= 0; i-- {
+		l := e.Layers[i]
 		s, c := math.Sincos(l.angle)
 		dx, dy := x-l.x, y-l.y
-		if math.Abs(c*dx+s*dy)*2 <= float64(l.pixels.Rect.Dx())*l.scale && math.Abs(c*dy-s*dx)*2 <= float64(l.pixels.Rect.Dy())*l.scale {
+		if math.Abs(c*dx+s*dy)*2 <= float64(l.Pixels.Rect.Dx())*l.Scale && math.Abs(c*dy-s*dx)*2 <= float64(l.Pixels.Rect.Dy())*l.Scale {
 			return i
 		}
 	}
 	return -1
 }
 
-func (e *imageEditor) putLayer(index int, l editorLayer) {
+func (e *Editor) PutLayer(index int, l Layer) {
 	e.beginChange(editorUndo{})
 	if index < 0 {
-		size := e.pixels.Rect.Size()
+		size := e.Pixels.Rect.Size()
 		l.x, l.y = float64(size.X)/2, float64(size.Y)/2
-		index = len(e.layers)
-		e.layers = append(e.layers, l)
+		index = len(e.Layers)
+		e.Layers = append(e.Layers, l)
 	} else {
-		e.retainBitmap(e.layers[index].pixels)
-		e.layers[index] = l
+		e.retainBitmap(e.Layers[index].Pixels)
+		e.Layers[index] = l
 	}
 	e.selectTool(editorToolLayer)
 	e.selected = index
 }
 
-func (e *imageEditor) removeLayer() {
+func (e *Editor) removeLayer() {
 	e.beginChange(editorUndo{})
-	e.retainBitmap(e.layers[e.selected].pixels)
-	e.layers = slices.Delete(e.layers, e.selected, e.selected+1)
+	e.retainBitmap(e.Layers[e.selected].Pixels)
+	e.Layers = slices.Delete(e.Layers, e.selected, e.selected+1)
 	e.selected = -1
 }
 
 // Charge the step that removes the last live reference. Once it leaves the
 // history, all older snapshots that shared this bitmap have also left.
-func (e *imageEditor) retainBitmap(img *image.RGBA) {
+func (e *Editor) retainBitmap(img *image.RGBA) {
 	if len(e.history) == 0 {
 		return
 	}
@@ -88,9 +88,9 @@ func (e *imageEditor) retainBitmap(img *image.RGBA) {
 	}
 }
 
-func (e imageEditor) clampLayerScale(l editorLayer, scale float64) float64 {
-	size := e.pixels.Rect.Size()
-	extent := float64(max(l.pixels.Rect.Dx(), l.pixels.Rect.Dy()))
+func (e Editor) clampLayerScale(l Layer, scale float64) float64 {
+	size := e.Pixels.Rect.Size()
+	extent := float64(max(l.Pixels.Rect.Dx(), l.Pixels.Rect.Dy()))
 	if extent <= 0 {
 		return scale
 	}
@@ -108,39 +108,39 @@ func (e imageEditor) clampLayerScale(l editorLayer, scale float64) float64 {
 	return min(max(scale, minScale), maxScale)
 }
 
-func (e *imageEditor) transformLayer(factor, radians float64) {
-	l := e.layers[e.selected]
-	l.scale = e.clampLayerScale(l, l.scale*factor)
+func (e *Editor) transformLayer(factor, radians float64) {
+	l := e.Layers[e.selected]
+	l.Scale = e.clampLayerScale(l, l.Scale*factor)
 	l.angle += radians
-	if l != e.layers[e.selected] {
+	if l != e.Layers[e.selected] {
 		e.beginChange(editorUndo{})
-		e.layers[e.selected] = l
+		e.Layers[e.selected] = l
 	}
 }
 
-func (e *imageEditor) cropLayers(crop image.Rectangle) {
+func (e *Editor) cropLayers(crop image.Rectangle) {
 	e.selected = -1
-	e.layers = slices.DeleteFunc(e.layers, func(l editorLayer) bool {
+	e.Layers = slices.DeleteFunc(e.Layers, func(l Layer) bool {
 		s, c := math.Sincos(l.angle)
-		w, h := float64(l.pixels.Rect.Dx())*l.scale/2, float64(l.pixels.Rect.Dy())*l.scale/2
+		w, h := float64(l.Pixels.Rect.Dx())*l.Scale/2, float64(l.Pixels.Rect.Dy())*l.Scale/2
 		dx, dy := math.Abs(c)*w+math.Abs(s)*h, math.Abs(s)*w+math.Abs(c)*h
 		if l.x+dx <= float64(crop.Min.X) || l.x-dx >= float64(crop.Max.X) || l.y+dy <= float64(crop.Min.Y) || l.y-dy >= float64(crop.Max.Y) {
-			e.retainBitmap(l.pixels)
+			e.retainBitmap(l.Pixels)
 			return true
 		}
 		return false
 	})
-	for i := range e.layers {
-		e.layers[i].x -= float64(crop.Min.X)
-		e.layers[i].y -= float64(crop.Min.Y)
+	for i := range e.Layers {
+		e.Layers[i].x -= float64(crop.Min.X)
+		e.Layers[i].y -= float64(crop.Min.Y)
 	}
 }
 
-func (e *imageEditor) panLayer(phase core.GesturePhase, at image.Point) {
+func (e *Editor) panLayer(phase core.GesturePhase, at image.Point) {
 	e.panLayerAt(phase, handleNone, float64(at.X), float64(at.Y))
 }
 
-func (e *imageEditor) panLayerTransform(phase core.GesturePhase, point core.Point, display imageDisplay, handleScale float32, touch bool) {
+func (e *Editor) panLayerTransform(phase core.GesturePhase, point core.Point, display imageDisplay, handleScale float32, touch bool) {
 	imgX, imgY := display.stageToImage(point)
 	handle := handleNone
 	if phase == core.GestureBegan && e.selected >= 0 {
@@ -151,19 +151,19 @@ func (e *imageEditor) panLayerTransform(phase core.GesturePhase, point core.Poin
 	e.panLayerAt(phase, handle, imgX, imgY)
 }
 
-func (e *imageEditor) panLayerAt(phase core.GesturePhase, hitHandle transformHandle, imgX, imgY float64) {
+func (e *Editor) panLayerAt(phase core.GesturePhase, hitHandle transformHandle, imgX, imgY float64) {
 	switch phase {
 	case core.GestureBegan:
 		e.drag = nil
 		if e.selected >= 0 && (hitHandle == handleRotate || hitHandle.isCorner()) {
-			l := e.layers[e.selected]
+			l := e.Layers[e.selected]
 			e.drag = &editorLayerDrag{
 				handle:     hitHandle,
 				startX:     imgX,
 				startY:     imgY,
 				x:          l.x,
 				y:          l.y,
-				scale:      l.scale,
+				scale:      l.Scale,
 				angle:      l.angle,
 				startDist:  math.Hypot(imgX-l.x, imgY-l.y),
 				startAngle: math.Atan2(imgY-l.y, imgX-l.x),
@@ -172,22 +172,22 @@ func (e *imageEditor) panLayerAt(phase core.GesturePhase, hitHandle transformHan
 		}
 		e.selected = e.layerAt(imgX, imgY)
 		if e.selected >= 0 {
-			l := e.layers[e.selected]
+			l := e.Layers[e.selected]
 			e.drag = &editorLayerDrag{
 				handle: handleMove,
 				startX: imgX,
 				startY: imgY,
 				x:      l.x,
 				y:      l.y,
-				scale:  l.scale,
+				scale:  l.Scale,
 				angle:  l.angle,
 			}
 		}
 	case core.GestureChanged, core.GestureEnded:
-		if e.drag == nil || e.selected < 0 || e.selected >= len(e.layers) {
+		if e.drag == nil || e.selected < 0 || e.selected >= len(e.Layers) {
 			return
 		}
-		l := e.layers[e.selected]
+		l := e.Layers[e.selected]
 		switch e.drag.handle {
 		case handleMove:
 			l.x = e.drag.x + (imgX - e.drag.startX)
@@ -199,15 +199,15 @@ func (e *imageEditor) panLayerAt(phase core.GesturePhase, hitHandle transformHan
 			if e.drag.handle.isCorner() {
 				curDist := math.Hypot(imgX-e.drag.x, imgY-e.drag.y)
 				factor := curDist / max(e.drag.startDist, 1e-3)
-				l.scale = e.clampLayerScale(l, e.drag.scale*factor)
+				l.Scale = e.clampLayerScale(l, e.drag.scale*factor)
 			}
 		}
-		if l != e.layers[e.selected] {
+		if l != e.Layers[e.selected] {
 			if !e.drag.moved {
 				e.beginChange(editorUndo{})
 				e.drag.moved = true
 			}
-			e.layers[e.selected] = l
+			e.Layers[e.selected] = l
 		}
 		if phase == core.GestureEnded {
 			e.drag = nil
@@ -220,42 +220,42 @@ func (e *imageEditor) panLayerAt(phase core.GesturePhase, hitHandle transformHan
 	}
 }
 
-func (e imageEditor) flatten() *image.RGBA {
-	if len(e.layers) == 0 {
-		return e.pixels
+func (e Editor) Flatten() *image.RGBA {
+	if len(e.Layers) == 0 {
+		return e.Pixels
 	}
-	out := cloneRGBA(e.pixels)
-	for _, l := range e.layers {
-		pixel.DrawOver(out, l.pixels, l.matrix())
+	out := CloneRGBA(e.Pixels)
+	for _, l := range e.Layers {
+		pixel.DrawOver(out, l.Pixels, l.matrix())
 	}
 	return out
 }
 
-func (v *lightboxViewport) layerOverlay(display *core.Memo[imageDisplay]) core.Node {
+func (v *Viewport) layerOverlay(display *core.Memo[imageDisplay]) core.Node {
 	return core.Show{
-		When: func() bool { return len(v.editor.Get().layers) > 0 },
+		When: func() bool { return len(v.Editor.Get().Layers) > 0 },
 		Then: func(cx *core.Scope) core.Node {
 			return core.View{
 				PointerEvents: core.PointerEventsNone,
 				StyleFunc: func() core.Style {
-					style := display.Get().pictureStyle()
+					style := display.Get().PictureStyle()
 					style.Overflow = core.Hidden
 					return style
 				},
 				Children: []core.Node{core.Canvas{
 					TestID: "image-editor-layers", ElementsHidden: true, Style: kit.FillBox,
 					Draw: func(d *core.Drawing, size core.Size) {
-						e := v.editor.Get()
-						if len(e.layers) == 0 || size.Width <= 0 {
+						e := v.Editor.Get()
+						if len(e.Layers) == 0 || size.Width <= 0 {
 							return
 						}
-						fit := float32(size.Width) / float32(e.pixels.Rect.Dx())
+						fit := float32(size.Width) / float32(e.Pixels.Rect.Dx())
 						d.Scale(fit, fit)
-						for _, l := range e.layers {
+						for _, l := range e.Layers {
 							m := l.matrix()
-							w, h := float32(l.pixels.Rect.Dx()), float32(l.pixels.Rect.Dy())
+							w, h := float32(l.Pixels.Rect.Dx()), float32(l.Pixels.Rect.Dy())
 							d.Save().Transform(float32(m[0]), float32(m[3]), float32(m[1]), float32(m[4]), float32(m[2]), float32(m[5]))
-							d.DrawImageIn(core.ImageSource{Pixels: l.pixels, Version: 1, Frozen: true}, 0, 0, w, h)
+							d.DrawImageIn(core.ImageSource{Pixels: l.Pixels, Version: 1, Frozen: true}, 0, 0, w, h)
 							d.Restore()
 						}
 					},

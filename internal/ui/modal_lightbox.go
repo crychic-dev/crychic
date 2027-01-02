@@ -27,23 +27,10 @@ import (
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/lightbox"
 )
 
-// Profile media can open above a message viewer. Each dialog owns its
-// target and zoom origin until its closing transition finishes.
-type lightboxSession struct {
-	*core.Signal[*lightboxTarget]
-	origin *core.Signal[*lightboxOrigin]
-}
-
-func newLightboxSession(cx *core.Scope) *lightboxSession {
-	return &lightboxSession{
-		Signal: core.NewSignal[*lightboxTarget](cx, nil),
-		origin: core.NewSignal[*lightboxOrigin](cx, nil),
-	}
-}
-
-func (a *App) bindLightbox(cx *core.Scope, key string, viewer *lightboxSession) {
+func (a *App) bindLightbox(cx *core.Scope, key string, viewer *lightbox.Session) {
 	bindLazyModal(a, cx, key, func() bool { return viewer.Get() != nil }, func(cx *core.Scope, onClosed func()) core.Node {
 		return a.imageLightboxDialog(cx, viewer, onClosed)
 	})
@@ -60,11 +47,11 @@ const (
 
 type lightboxRequest struct {
 	account string
-	target  *lightboxTarget
+	target  *lightbox.Target
 	mgr     backend.Media
 }
 
-func (viewer *lightboxSession) request(a *App) lightboxRequest {
+func newLightboxRequest(a *App, viewer *lightbox.Session) lightboxRequest {
 	return lightboxRequest{account: a.trackedAccountKey(), target: viewer.Get(), mgr: a.mediaManager()}
 }
 
@@ -81,7 +68,7 @@ type lightboxMedia struct {
 	err      error
 }
 
-func resolveLightboxMedia(t *lightboxTarget) lightboxMedia {
+func resolveLightboxMedia(t *lightbox.Target) lightboxMedia {
 	return lightboxRequest{target: t}.resolve()
 }
 
@@ -115,9 +102,9 @@ func (m lightboxMedia) editable() bool {
 		m.original != nil && !m.original.Bounds().Empty()
 }
 
-func (a *App) lightboxPicture(cx *core.Scope, viewer *lightboxSession, progress *core.Signal[mediaProgress]) *core.Resource[lightboxMedia] {
+func (a *App) lightboxPicture(cx *core.Scope, viewer *lightbox.Session, progress *core.Signal[mediaProgress]) *core.Resource[lightboxMedia] {
 	return core.NewResource(cx, func() (lightboxMedia, bool) {
-		m := viewer.request(a).resolve()
+		m := newLightboxRequest(a, viewer).resolve()
 		return m, m.source != lightboxEmpty && !m.target.IsVideo && (m.source != lightboxMXC || m.mgr != nil)
 	}, func(ctx context.Context, m lightboxMedia, info core.ResourceInfo) (lightboxMedia, error) {
 		t := m.target
@@ -138,7 +125,7 @@ func (a *App) lightboxPicture(cx *core.Scope, viewer *lightboxSession, progress 
 					total = t.Size
 				}
 				cx.Post(func() {
-					if ctx.Err() == nil && viewer.request(a) == m.lightboxRequest {
+					if ctx.Err() == nil && newLightboxRequest(a, viewer) == m.lightboxRequest {
 						progress.Set(mediaProgress{done, total})
 					}
 				})
@@ -156,8 +143,8 @@ func (a *App) lightboxPicture(cx *core.Scope, viewer *lightboxSession, progress 
 	})
 }
 
-func (a *App) displayedMedia(viewer *lightboxSession, res *core.Resource[lightboxMedia]) lightboxMedia {
-	req := viewer.request(a)
+func (a *App) displayedMedia(viewer *lightbox.Session, res *core.Resource[lightboxMedia]) lightboxMedia {
+	req := newLightboxRequest(a, viewer)
 	t := req.target
 	m, ok := res.Get()
 	// Resources keep their previous result across source changes and errors.
@@ -235,12 +222,12 @@ func (a *App) lightboxActions(m lightboxMedia, editing bool) lightboxActions {
 }
 
 type lightboxNeighbors struct {
-	prev, next *lightboxTarget
+	prev, next *lightbox.Target
 }
 
-func (a *App) lightboxNavigation(cx *core.Scope, target func() *lightboxTarget) *core.Memo[lightboxNeighbors] {
+func (a *App) lightboxNavigation(cx *core.Scope, target func() *lightbox.Target) *core.Memo[lightboxNeighbors] {
 	type galleryKey struct {
-		target                 *lightboxTarget
+		target                 *lightbox.Target
 		timelineRev, focusedID uint64
 	}
 	key := core.NewMemo(cx, func() galleryKey {
@@ -289,7 +276,7 @@ func (a *App) lightboxNavigation(cx *core.Scope, target func() *lightboxTarget) 
 	})
 }
 
-func (a *App) timelineNeighbors(st *state.Store, t *lightboxTarget) lightboxNeighbors {
+func (a *App) timelineNeighbors(st *state.Store, t *lightbox.Target) lightboxNeighbors {
 	timeline := st.ActiveTimelineLocked(t.RoomID, a.paneID)
 	index := -1
 	for i, msg := range timeline {
@@ -310,7 +297,7 @@ func (a *App) timelineNeighbors(st *state.Store, t *lightboxTarget) lightboxNeig
 	if index < 0 {
 		return lightboxNeighbors{}
 	}
-	neighbor := func(step int) *lightboxTarget {
+	neighbor := func(step int) *lightbox.Target {
 		for i := index + step; i >= 0 && i < len(timeline); i += step {
 			if msg := timeline[i]; msg != nil && isViewerMessage(msg) && !a.spoilerHidden(attachment{parent: msg}) {
 				return lightboxTargetFromMessage(msg)
@@ -321,14 +308,14 @@ func (a *App) timelineNeighbors(st *state.Store, t *lightboxTarget) lightboxNeig
 	return lightboxNeighbors{prev: neighbor(-1), next: neighbor(1)}
 }
 
-func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClosed func()) core.Node {
+func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightbox.Session, onClosed func()) core.Node {
 	isVideo := func() bool {
 		t := viewer.Get()
 		return t != nil && t.IsVideo
 	}
 	dialogRef := new(core.Ref)
 	fullscreen := core.NewSignal(cx, false)
-	viewport := newLightboxViewport(cx, fullscreen)
+	viewport := lightbox.NewViewport(cx, fullscreen)
 	var (
 		enteredOSFullScreen bool
 		sawOSFullScreen     bool
@@ -362,15 +349,15 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 		}
 		return displayed
 	}, nil)
-	shownTarget := core.NewMemo(cx, func() *lightboxTarget { return current.Get().target })
+	shownTarget := core.NewMemo(cx, func() *lightbox.Target { return current.Get().target })
 	cx.Effect(func() {
-		t := viewer.request(a).target
+		t := newLightboxRequest(a, viewer).target
 		if t == nil {
 			picture.Mutate(lightboxMedia{})
 			return
 		}
-		viewport.resetEditor()
-		viewport.resetZoom(false)
+		viewport.ResetEditor()
+		viewport.ResetZoom(false)
 		if t.IsVideo {
 			picture.Mutate(lightboxMedia{})
 		}
@@ -384,7 +371,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 	}
 	refreshMedia := func() {
 		m := current.Get()
-		if m.target == nil || viewport.editing.Get() {
+		if m.target == nil || viewport.Editing.Get() {
 			return
 		}
 		if m.target.IsVideo {
@@ -400,8 +387,8 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 		}
 	}
 	stageSource := func() core.ImageSource {
-		if e := viewport.editor.Get(); e.pixels != nil {
-			return core.ImageSource{Pixels: e.pixels, Version: e.version}
+		if e := viewport.Editor.Get(); e.Pixels != nil {
+			return core.ImageSource{Pixels: e.Pixels, Version: e.Version}
 		}
 		m := current.Get()
 		if m.vector != nil {
@@ -416,29 +403,29 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 		return core.ImageSource{}
 	}
 	currentVector := func() *core.SVG { return current.Get().vector }
-	zoom := viewer.newLightboxZoom(cx, &viewport.stage,
+	zoom := viewer.NewZoom(cx, &viewport.Stage,
 		func() (*image.RGBA, uint64) { return current.Get().pixels() },
-		viewport.canShrink,
+		viewport.CanShrink,
 	)
 
 	closeLightbox := func() {
-		zoom.shrink(cx)
+		zoom.Shrink(cx)
 		viewer.Set(nil)
 	}
 
 	saveEditedImage := func() {
-		e := viewport.editor.GetUntracked()
+		e := viewport.Editor.GetUntracked()
 		t := viewer.GetUntracked()
-		if e.pixels == nil || t == nil {
+		if e.Pixels == nil || t == nil {
 			return
 		}
-		if e.canApplyCrop() {
-			e.applyCrop()
+		if e.CanApplyCrop() {
+			e.ApplyCrop()
 		}
-		e.pixels, e.layers = e.flatten(), nil
-		var next *lightboxTarget
+		e.Pixels, e.Layers = e.Flatten(), nil
+		var next *lightbox.Target
 		if t.UploadID > 0 {
-			path, err := a.replaceUploadWithEditedImage(t.UploadID, e.pixels)
+			path, err := a.replaceUploadWithEditedImage(t.UploadID, e.Pixels)
 			if err != nil {
 				a.showErrorToast(err, locales.ModalEditSaveFailed(cx, format.MatrixError(locales.For(cx), err)))
 				return
@@ -447,12 +434,12 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 			if !ok {
 				return
 			}
-			next = e.editedTarget(t, upload.MIME, upload.Size)
+			next = e.EditedTarget(t, upload.MIME, upload.Size)
 			next.LocalPath, next.Caption = path, upload.Filename
 			a.showToast(locales.ModalUpdatedImage(cx))
 		} else {
 			var err error
-			next, err = e.export(t)
+			next, err = e.Export(t)
 			if err != nil {
 				a.showToast(locales.ModalEncodeImageFailed(cx))
 				return
@@ -463,12 +450,12 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 				next.Gallery[index] = next
 			}
 			viewer.Set(next)
-			loaded := viewer.request(a).resolve()
-			loaded.original = e.pixels
+			loaded := newLightboxRequest(a, viewer).resolve()
+			loaded.original = e.Pixels
 			picture.Mutate(loaded)
 		})
 	}
-	actions := core.NewMemo(cx, func() lightboxActions { return a.lightboxActions(current.Get(), viewport.editing.Get()) })
+	actions := core.NewMemo(cx, func() lightboxActions { return a.lightboxActions(current.Get(), viewport.Editing.Get()) })
 
 	dlState := func() (downloadItem, bool) {
 		m := current.Get()
@@ -533,7 +520,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 			func() { copyingImage.Set(true) },
 			func() bool {
 				copyingImage.Set(false)
-				return viewer.request(a) == m.lightboxRequest
+				return newLightboxRequest(a, viewer) == m.lightboxRequest
 			},
 		)
 	}
@@ -551,7 +538,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 		mime := cmp.Or(t.MIME, "image/png")
 		stageBytes := func(data []byte, fileMIME string, err error) {
 			sendingImage.Set(false)
-			if viewer.request(a) != m.lightboxRequest {
+			if newLightboxRequest(a, viewer) != m.lightboxRequest {
 				return
 			}
 			if err != nil {
@@ -594,7 +581,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 		}
 	}
 
-	lightboxTargetName := func(t *lightboxTarget) string {
+	lightboxTargetName := func(t *lightbox.Target) string {
 		if t == nil {
 			return ""
 		}
@@ -720,7 +707,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 	}
 
 	enterFullscreen := func() {
-		if viewer.GetUntracked() == nil || viewport.editing.GetUntracked() || fullscreen.GetUntracked() {
+		if viewer.GetUntracked() == nil || viewport.Editing.GetUntracked() || fullscreen.GetUntracked() {
 			return
 		}
 		animateFullscreenToggle()
@@ -812,8 +799,8 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 	})
 
 	neighbors := a.lightboxNavigation(cx, shownTarget.Get)
-	target := func(forward bool) *lightboxTarget {
-		if viewport.editing.Get() {
+	target := func(forward bool) *lightbox.Target {
+		if viewport.Editing.Get() {
 			return nil
 		}
 		if forward {
@@ -822,23 +809,23 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 		return neighbors.Get().prev
 	}
 	navigate := func(forward bool) {
-		if next := target(forward); next != nil && viewport.scale.Get() == 1 {
+		if next := target(forward); next != nil && viewport.Scale.Get() == 1 {
 			viewer.Set(next)
 		}
 	}
-	chrome := newLightboxChrome(cx, navigate)
-	visible := func(zone lightboxZone) bool {
+	chrome := lightbox.NewChrome(cx, navigate)
+	visible := func(zone lightbox.Zone) bool {
 		if shown := videoCtrl.controlsVisible.Get(); shown != nil && kit.TouchInput(cx) {
 			return shown.Get()
 		}
-		return chrome.visible(zone)
+		return chrome.Visible(zone)
 	}
 	navigationButton := func(forward bool) core.Node {
-		label, icon, zone, symbol := locales.ModalPrevMedia, lucide.ChevronLeft, lightboxLeft, "chevron.left"
+		label, icon, zone, symbol := locales.ModalPrevMedia, lucide.ChevronLeft, lightbox.Left, "chevron.left"
 		if forward {
-			label, icon, zone, symbol = locales.ModalNextMedia, lucide.ChevronRight, lightboxRight, "chevron.right"
+			label, icon, zone, symbol = locales.ModalNextMedia, lucide.ChevronRight, lightbox.Right, "chevron.right"
 		}
-		hidden := func() bool { return viewport.scale.Get() > 1 || !visible(zone) }
+		hidden := func() bool { return viewport.Scale.Get() > 1 || !visible(zone) }
 		return core.Show{
 			When: func() bool { return target(forward) != nil },
 			Then: func(cx *core.Scope) core.Node {
@@ -891,7 +878,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 		if !actions.GetUntracked().edit || m.target != viewer.GetUntracked() {
 			return
 		}
-		viewport.startEdit(m.original)
+		viewport.StartEdit(m.original)
 	}
 
 	actionStyle := mediaIconButtonStyle(cx, 32, 7)
@@ -936,11 +923,11 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 			if fullscreen.GetUntracked() {
 				return exitFullscreen
 			}
-			if viewport.editor.GetUntracked().cropping() {
-				return viewport.cancelCrop
+			if viewport.Editor.GetUntracked().Cropping() {
+				return viewport.CancelCrop
 			}
-			if viewport.editing.GetUntracked() {
-				return viewport.resetEditor
+			if viewport.Editing.GetUntracked() {
+				return viewport.ResetEditor
 			}
 			return nil
 		},
@@ -962,10 +949,10 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 		SizeFunc:         func(win core.Size) (core.Points, core.Points) { return lightboxSize(kit.Scale(cx), win) },
 		FullScreen:       fullscreen.Get,
 		MobileFullScreen: true,
-		Zoom:             zoom.shell,
+		Zoom:             zoom.Shell,
 		Layer:            []core.Node{zoom.Layer()},
 		OnClosed: func() {
-			zoom.closed()
+			zoom.Closed()
 			if onClosed != nil {
 				onClosed()
 			}
@@ -983,13 +970,13 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 				Then: func(cx *core.Scope) core.Node {
 					return core.Group{
 						kit.IconButton(cx, lucide.ZoomOut, func() string { return locales.ModalZoomOut(cx) }, nil, func() {
-							viewport.zoomCentered(viewport.scale.Get() / lightboxZoomStep)
+							viewport.ZoomCentered(viewport.Scale.Get() / lightbox.ZoomStep)
 						}),
 						// Live zoom readout (click to reset to 100%)
 						core.View{
 							LabelFunc: func() string { return locales.ModalResetZoom(cx) },
 							Tooltip:   kit.Tooltip(func() string { return locales.ModalResetZoom(cx) }),
-							OnPress:   func(core.PressEvent) { viewport.resetZoom(true) },
+							OnPress:   func(core.PressEvent) { viewport.ResetZoom(true) },
 							Style: core.Style{
 								Height:         core.Pt(kit.Pt(cx, 28)),
 								Padding:        kit.EdgesXY(kit.Pt(cx, 8), 0),
@@ -1000,7 +987,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 							},
 							Children: []core.Node{
 								core.Text{
-									ContentFunc: viewport.zoomLabel,
+									ContentFunc: viewport.ZoomLabel,
 									Style: core.Style{
 										FontSize:   kit.Pt(cx, 12),
 										FontWeight: core.FontWeightMedium,
@@ -1011,7 +998,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 						},
 						// Zoom in
 						kit.IconButton(cx, lucide.ZoomIn, func() string { return locales.ModalZoomIn(cx) }, nil, func() {
-							viewport.zoomCentered(viewport.scale.Get() * lightboxZoomStep)
+							viewport.ZoomCentered(viewport.Scale.Get() * lightbox.ZoomStep)
 						}),
 					}
 				},
@@ -1198,10 +1185,10 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 				},
 			},
 			core.Show{
-				When: viewport.editing.Get,
+				When: viewport.Editing.Get,
 				Then: func(cx *core.Scope) core.Node {
 					return core.Show{
-						When: func() bool { return viewport.editor.Get().cropping() },
+						When: func() bool { return viewport.Editor.Get().Cropping() },
 						Then: func(cx *core.Scope) core.Node {
 							return core.View{
 								Style: core.Style{
@@ -1211,8 +1198,8 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 									Margin:     core.Edges{Left: kit.Pt(cx, 6)},
 								},
 								Children: []core.Node{
-									kit.CompactButton(cx, func() string { return locales.CommonCancel(cx) }, kit.ButtonRegular, viewport.cancelCrop),
-									kit.CompactButtonDisabled(cx, func() string { return locales.EditorApplyCrop(cx) }, kit.ButtonSuggested, func() bool { return !viewport.editor.Get().canApplyCrop() }, viewport.confirmCrop),
+									kit.CompactButton(cx, func() string { return locales.CommonCancel(cx) }, kit.ButtonRegular, viewport.CancelCrop),
+									kit.CompactButtonDisabled(cx, func() string { return locales.EditorApplyCrop(cx) }, kit.ButtonSuggested, func() bool { return !viewport.Editor.Get().CanApplyCrop() }, viewport.ConfirmCrop),
 								},
 							}
 						},
@@ -1225,7 +1212,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 									Margin:     core.Edges{Left: kit.Pt(cx, 6)},
 								},
 								Children: []core.Node{
-									kit.CompactButton(cx, func() string { return locales.CommonCancel(cx) }, kit.ButtonRegular, viewport.resetEditor),
+									kit.CompactButton(cx, func() string { return locales.CommonCancel(cx) }, kit.ButtonRegular, viewport.ResetEditor),
 									kit.CompactButton(cx, func() string { return locales.EditorDone(cx) }, kit.ButtonSuggested, saveEditedImage),
 								},
 							}
@@ -1247,11 +1234,11 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 				}
 			}),
 			core.Show{
-				When: viewport.editing.Get,
+				When: viewport.Editing.Get,
 				Then: func(cx *core.Scope) core.Node {
-					return imageEditorToolbar(cx, viewport.editor, a.presentEditorText, func() {
+					return lightbox.Toolbar(cx, viewport.Editor, a.presentEditorText, func() {
 						if t := viewer.GetUntracked(); t != nil {
-							a.pickImageSticker(viewport.editor, t.RoomID)
+							a.pickImageSticker(viewport.Editor, t.RoomID)
 						}
 					})
 				},
@@ -1262,8 +1249,8 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 					MinHeight: core.Pt(0),
 				},
 				func(open bool, reason base.Reason) {
-					if open && reason == base.ReasonLongPress && viewport.editing.GetUntracked() {
-						viewport.prepareTouchContextMenu()
+					if open && reason == base.ReasonLongPress && viewport.Editing.GetUntracked() {
+						viewport.PrepareTouchContextMenu()
 					}
 				},
 				core.LayoutBuilder{
@@ -1276,26 +1263,26 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 						stageBox := func() core.Size {
 							return core.Size{Width: box.Width(), Height: box.Height()}
 						}
-						display := viewport.layout(cx, stageBox, stageSource)
+						display := viewport.Layout(cx, stageBox, stageSource)
 
-						return chrome.stage(cx, box, fullscreen.Get,
+						return chrome.Stage(cx, box, fullscreen.Get,
 							core.Show{
 								When: isVideo,
 								Then: func(cx *core.Scope) core.Node {
 									stage := a.videoStage(cx, viewer, stageBox, openExternally, videoCtrl)
 									stage.OnPress = func(ev core.PressEvent) {
 										if videoCtrl.controlsVisible.GetUntracked() == nil {
-											chrome.onTap(cx, ev)
+											chrome.OnTap(cx, ev)
 										}
 									}
-									stage.OnPan = chrome.onPan
+									stage.OnPan = chrome.OnPan
 									stage.PanActivation = core.PanActivation{ActiveOffsetX: kit.Pt(cx, kit.DefaultSwipePanActiveX), FailOffsetY: kit.Pt(cx, kit.DefaultSwipePanFailY)}
 									return stage
 								},
 								Else: func(cx *core.Scope) core.Node {
 									cx.OnKey("left", func() { navigate(false) })
 									cx.OnKey("right", func() { navigate(true) })
-									return viewport.view(chrome, func(index int) { editImageText(a.presentEditorText, viewport.editor, index) }, display, zoom.stageOpacity,
+									return viewport.View(chrome, func(index int) { lightbox.EditText(a.presentEditorText, viewport.Editor, index) }, display, zoom.StageOpacity,
 										core.Show{
 											When: func() bool { return currentVector() != nil },
 											Then: func(cx *core.Scope) core.Node {
@@ -1316,7 +1303,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 															TestID:     "lightbox-picture",
 															SourceFunc: stageSource,
 															ResizeMode: core.Contain,
-															StyleFunc:  func() core.Style { return display.Get().pictureStyle() },
+															StyleFunc:  func() core.Style { return display.Get().PictureStyle() },
 														}
 													},
 													Else: func(cx *core.Scope) core.Node {
@@ -1377,18 +1364,18 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 							core.Show{
 								When: fullscreen.Get,
 								Then: func(*core.Scope) core.Node {
-									return a.lightboxFullscreenControls(func() bool { return visible(lightboxTop) }, exitFullscreen, closeLightbox)
+									return a.lightboxFullscreenControls(func() bool { return visible(lightbox.Top) }, exitFullscreen, closeLightbox)
 								},
 							},
 						)
 					},
 				},
 				core.Show{
-					When: viewport.editing.Get,
+					When: viewport.Editing.Get,
 					Then: func(cx *core.Scope) core.Node {
-						return editorContextMenuItems(cx, viewport, a.presentEditorText, func() {
+						return lightbox.EditMenuItems(cx, viewport, a.presentEditorText, func() {
 							if t := viewer.GetUntracked(); t != nil {
-								a.pickImageSticker(viewport.editor, t.RoomID)
+								a.pickImageSticker(viewport.Editor, t.RoomID)
 							}
 						})
 					},
@@ -1427,10 +1414,10 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 								},
 							},
 							core.Show{
-								When: func() bool { return actions.Get().zoom && viewport.zoomed() },
+								When: func() bool { return actions.Get().zoom && viewport.Zoomed() },
 								Then: func(cx *core.Scope) core.Node {
 									return kit.MenuItem(cx, lucide.RotateCcw, func() string { return locales.ModalResetZoomTitle(cx) }, func() {
-										viewport.resetZoom(true)
+										viewport.ResetZoom(true)
 									})
 								},
 							},
@@ -1780,7 +1767,7 @@ func lightboxSize(factor float32, win core.Size) (core.Points, core.Points) {
 // the body that stands for one when the sender gave none, as in the message
 // menu. A sticker's body describes the sticker rather than naming a file, so
 // a sticker has nothing to copy and the item stays hidden, as it does there.
-func lightboxCopyName(t *lightboxTarget) string {
+func lightboxCopyName(t *lightbox.Target) string {
 	if t == nil || t.IsSticker {
 		return ""
 	}
@@ -1788,7 +1775,7 @@ func lightboxCopyName(t *lightboxTarget) string {
 }
 
 // lightboxMessage is the attachment t shows, saved under name.
-func lightboxMessage(t *lightboxTarget, name string) *state.Message {
+func lightboxMessage(t *lightbox.Target, name string) *state.Message {
 	return &state.Message{
 		RoomID:        t.RoomID,
 		MediaMXC:      t.MXC,

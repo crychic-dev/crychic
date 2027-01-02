@@ -24,6 +24,7 @@ import (
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/lightbox"
 )
 
 // adwMatrixIDHandle renders a Matrix ID or alias under a profile name as one
@@ -627,7 +628,7 @@ func (a *App) openBannerViewer(cx *core.Scope, mxc id.ContentURIString, caption 
 	if mxc == "" {
 		return
 	}
-	a.profileLightbox.openFrom(cx, &lightboxTarget{MXC: mxc, Caption: caption, ReadOnly: true}, lightboxOrigin{})
+	a.profileLightbox.OpenFrom(cx, &lightbox.Target{MXC: mxc, Caption: caption, ReadOnly: true}, lightbox.Origin{})
 }
 
 // openAvatarViewer shows an avatar full size in the image viewer, growing
@@ -636,7 +637,7 @@ func (a *App) openAvatarViewer(cx *core.Scope, mxc id.ContentURIString, caption 
 	if mxc == "" {
 		return
 	}
-	a.profileLightbox.openFrom(cx, &lightboxTarget{MXC: mxc, Caption: caption, ReadOnly: true, Thumb: avatarMediaRef(mxc)}, lightboxOrigin{ref: ref, inset: inset, radius: radius, fit: core.Cover})
+	a.profileLightbox.OpenFrom(cx, &lightbox.Target{MXC: mxc, Caption: caption, ReadOnly: true, Thumb: avatarMediaRef(mxc)}, lightbox.Origin{Ref: ref, Inset: inset, Radius: radius, Fit: core.Cover})
 }
 
 // profileScroll is the scroll state a profile card follows.

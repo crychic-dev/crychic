@@ -27,6 +27,7 @@ import (
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/lightbox"
 )
 
 const mediaGridColumns = 3
@@ -415,7 +416,7 @@ func (a *App) attachmentPictureTile(cx *core.Scope, itemAt func() attachment, ti
 				if a.rightPopup != nil && a.rightPopup.GetUntracked() != "" {
 					a.closeMobilePopupInstant(func() { a.rightPopup.Set("") })
 				}
-				a.lightbox.openFrom(cx, target, lightboxOrigin{ref: &tileRef, radius: kit.Pt(cx, attachmentTileRadius), fit: core.Cover})
+				a.lightbox.OpenFrom(cx, target, lightbox.Origin{Ref: &tileRef, Radius: kit.Pt(cx, attachmentTileRadius), Fit: core.Cover})
 			}
 			tile := a.attachmentPicture(cx, msgAt, picture, openLightbox, nil, itemAt)
 			tile.Ref = &tileRef
@@ -592,8 +593,8 @@ func (a *App) timelinePicture(cx *core.Scope, msgAt func() *state.Message, media
 	view := a.attachmentPicture(cx, msgAt, picture, func() {
 		if m := msgAt(); m != nil {
 			inset := borderWidth()
-			a.lightbox.openFrom(cx, lightboxTargetFromMessage(m), lightboxOrigin{
-				ref: &mediaRef, inset: inset, radius: kit.Pt(cx, inlineMediaRadius) - inset, fit: core.Contain,
+			a.lightbox.OpenFrom(cx, lightboxTargetFromMessage(m), lightbox.Origin{
+				Ref: &mediaRef, Inset: inset, Radius: kit.Pt(cx, inlineMediaRadius) - inset, Fit: core.Contain,
 			})
 		}
 	}, nil, nil)
