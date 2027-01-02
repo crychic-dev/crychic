@@ -4,6 +4,7 @@
 package ui
 
 import (
+	"cmp"
 	"context"
 	"crychic/internal/backend"
 	"strings"
@@ -114,11 +115,9 @@ func (a *App) buildRoomSettingsSections(
 		return roomSettingsSections{}
 	}
 	rid := d.ID
-	var caps mxmodel.RoomSettingsCaps
+	caps := d.SettingsCaps
 	if a.roomSettingsHooks != nil && a.roomSettingsHooks.caps != nil {
 		caps = a.roomSettingsHooks.caps(rid)
-	} else if a.matrix != nil {
-		caps = a.matrix.GetRoomSettingsCaps(context.Background(), rid)
 	}
 	if privateChat {
 		// One-to-one DMs derive their identity from the peer's profile;
@@ -153,22 +152,13 @@ func (a *App) buildRoomSettingsSections(
 	hasBanner := func() bool { return banner.Get() != "" }
 	uploadingBanner := core.NewSignal(cx, false)
 
-	initialJoinRule := event.JoinRuleInvite
-	if a.matrix != nil {
-		initialJoinRule = a.matrix.GetRoomJoinRuleRaw(context.Background(), rid)
-	} else if d.JoinRule != "" {
-		initialJoinRule = d.JoinRule
-	}
+	initialJoinRule := cmp.Or(d.EditedJoinRule, d.JoinRule, event.JoinRuleInvite)
 	joinRule := core.NewSignal(cx, initialJoinRule)
 	savingRule := core.NewSignal(cx, false)
 
 	initialGuestAccess := event.GuestAccessForbidden
 	if a.roomSettingsHooks != nil && a.roomSettingsHooks.getGuestAccess != nil {
 		if ga := a.roomSettingsHooks.getGuestAccess(rid); ga != "" {
-			initialGuestAccess = ga
-		}
-	} else if a.matrix != nil {
-		if ga := a.matrix.GetRoomGuestAccess(context.Background(), rid); ga != "" {
 			initialGuestAccess = ga
 		}
 	} else if d.GuestAccess != "" {

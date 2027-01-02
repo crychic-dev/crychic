@@ -21,6 +21,8 @@ type AppCore struct {
 	windowRegistry
 
 	accounts backend.Accounts
+	// One read each of what a details dialog or the source viewer opens with.
+	roomDetailsRead, userDetailsRead, sourceRead *scopedOp
 	// stopAccountEvents ends the subscription to accounts.
 	stopAccountEvents func()
 	// dismissedPins holds the newest pin of each room whose pin bar is hidden.

@@ -4,8 +4,6 @@
 package ui
 
 import (
-	"context"
-
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"maunium.net/go/mautrix/event"
@@ -110,11 +108,7 @@ func (a *App) userActions(uid id.UserID, self bool, chat func() directChatAction
 
 func (a *App) userMenuSections(cx *core.Scope, uid id.UserID, rid id.RoomID, self bool) []menuSection {
 	actions := a.userActions(uid, self, func() directChatAction {
-		chat := directChatAction{onStart: func() { a.showToast(locales.DetailsStartingDM(cx)) }}
-		if a.matrix != nil {
-			chat.existing = a.matrix.GetUserDetails(context.Background(), uid, "").ExistingDM
-		}
-		return chat
+		return directChatAction{lookUp: true, onStart: func() { a.showToast(locales.DetailsStartingDM(cx)) }}
 	}, nil)
 	return []menuSection{
 		actionSection("user", menuAction{

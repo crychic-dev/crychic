@@ -39,11 +39,8 @@ type Rooms interface {
 	GetOwnRoomProfile(ctx context.Context, roomID id.RoomID) mxmodel.OwnRoomProfile
 	GetRoomDetails(ctx context.Context, roomID id.RoomID) *mxmodel.RoomDetails
 	GetRoomDirectoryVisibility(ctx context.Context, roomID id.RoomID) (bool, error)
-	GetRoomGuestAccess(ctx context.Context, roomID id.RoomID) event.GuestAccess
-	GetRoomJoinRuleRaw(ctx context.Context, roomID id.RoomID) event.JoinRule
 	GetRoomModerationCaps(ctx context.Context, roomID id.RoomID) mxmodel.RoomModerationCaps
 	GetRoomPowerLevels(ctx context.Context, roomID id.RoomID) mxmodel.RoomPowerLevelsSnapshot
-	GetRoomSettingsCaps(ctx context.Context, roomID id.RoomID) mxmodel.RoomSettingsCaps
 	GetRoomSource(ctx context.Context, roomID id.RoomID) (*mxmodel.RoomSource, error)
 	GetRoomSummary(ctx context.Context, roomIDOrAlias string, via []string) (*state.SpaceChildRoom, error)
 	InviteTarget(ctx context.Context, roomID id.RoomID, target string, locale string) (mxmodel.InviteHistoryNotice, error)

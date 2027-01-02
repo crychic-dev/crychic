@@ -41,6 +41,14 @@ func (s *Service) GetRoomDetails(ctx context.Context, roomID id.RoomID) *mxmodel
 	if roomID == "" {
 		return nil
 	}
+	d := s.roomDetails(ctx, roomID)
+	d.SettingsCaps = s.GetRoomSettingsCaps(ctx, roomID)
+	d.EditedJoinRule = s.GetRoomJoinRuleRaw(ctx, roomID)
+	d.GuestAccess = s.GetRoomGuestAccess(ctx, roomID)
+	return d
+}
+
+func (s *Service) roomDetails(ctx context.Context, roomID id.RoomID) *mxmodel.RoomDetails {
 	d := &mxmodel.RoomDetails{
 		ID:         roomID,
 		ColorIndex: state.ColorIndexFor(string(roomID)),

@@ -37,7 +37,11 @@ type RoomDetails struct {
 	IsEncrypted   bool
 	EncryptionAlg id.Algorithm
 
-	JoinRule          event.JoinRule
+	JoinRule event.JoinRule
+	// EditedJoinRule is the rule the settings start from: a change that was just
+	// sent, or else the room's state.
+	EditedJoinRule    event.JoinRule
+	SettingsCaps      RoomSettingsCaps
 	HistoryVisibility event.HistoryVisibility
 	GuestAccess       event.GuestAccess
 	RoomVersion       string

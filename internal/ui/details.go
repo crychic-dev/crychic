@@ -37,13 +37,22 @@ func (a *App) openDetailsPage(cx *core.Scope, roomID id.RoomID, page detailsPage
 	if roomID == "" || a.detailsRoom == nil {
 		return
 	}
-	var details *mxmodel.RoomDetails
+	a.roomDetailsRead.Cancel()
 	if p := a.previewFor(roomID); p != nil {
-		details = p.details.GetUntracked()
-	} else if a.matrix != nil {
-		details = a.matrix.GetRoomDetails(context.Background(), roomID)
+		a.showRoomDetails(cx, roomID, page, p.details.GetUntracked())
+		return
 	}
-	a.showRoomDetails(cx, roomID, page, details)
+	if a.matrix == nil {
+		a.showRoomDetails(cx, roomID, page, nil)
+		return
+	}
+	a.readRoomDetails(roomID, func(d *mxmodel.RoomDetails) { a.showRoomDetails(a.chatRootScope(), roomID, page, d) })
+}
+
+func (a *App) readRoomDetails(roomID id.RoomID, then func(*mxmodel.RoomDetails)) {
+	readThen(a, a.rootRead(&a.roomDetailsRead), func(ctx context.Context, svc backend.Service) *mxmodel.RoomDetails {
+		return svc.GetRoomDetails(ctx, roomID)
+	}, then)
 }
 
 func (a *App) showRoomDetails(cx *core.Scope, key id.RoomID, page detailsPage, details *mxmodel.RoomDetails) {
@@ -434,7 +443,11 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			return
 		}
 		if rid := a.detailsRoom.Get(); rid != "" {
-			a.detailsData.Set(a.matrix.GetRoomDetails(context.Background(), rid))
+			a.readRoomDetails(rid, func(d *mxmodel.RoomDetails) {
+				if a.detailsRoom.GetUntracked() == rid {
+					a.detailsData.Set(d)
+				}
+			})
 		}
 	}
 

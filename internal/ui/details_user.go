@@ -61,12 +61,24 @@ func (a *App) mentionUser(uid id.UserID) {
 
 type directChatAction struct {
 	existing id.RoomID
+	// lookUp finds existing first, for a caller that does not know it.
+	lookUp   bool
 	onStart  func()
 	onFinish func(opened bool)
 }
 
 func (a *App) startDirectChat(uid id.UserID, action directChatAction) {
 	if uid == "" || a.matrix == nil || a.isSelfUser(uid) {
+		return
+	}
+	if action.lookUp {
+		action.lookUp = false
+		readThen(a, newScopedOp(a.chatRootScope()), func(ctx context.Context, svc backend.Service) id.RoomID {
+			return svc.GetUserDetails(ctx, uid, "").ExistingDM
+		}, func(existing id.RoomID) {
+			action.existing = existing
+			a.startDirectChat(uid, action)
+		})
 		return
 	}
 	if action.existing != "" {
@@ -108,13 +120,22 @@ func (a *App) openUserDetails(cx *core.Scope, userID id.UserID, roomID id.RoomID
 	if a.rightPopup != nil && a.rightPopup.GetUntracked() != "" {
 		a.closeMobilePopupInstant(func() { a.rightPopup.Set("") })
 	}
-	a.userDetailsID.Set(userID)
+	a.userDetailsRead.Cancel()
+	show := func(d *mxmodel.UserDetails) {
+		a.userDetailsID.Set(userID)
+		a.userDetailsData.Set(d)
+	}
 	if a.matrix == nil {
-		a.userDetailsData.Set(nil)
+		show(nil)
 		return
 	}
-	d := a.matrix.GetUserDetails(context.Background(), userID, roomID)
-	a.userDetailsData.Set(d)
+	a.readUserDetails(userID, roomID, show)
+}
+
+func (a *App) readUserDetails(uid id.UserID, rid id.RoomID, then func(*mxmodel.UserDetails)) {
+	readThen(a, a.rootRead(&a.userDetailsRead), func(ctx context.Context, svc backend.Service) *mxmodel.UserDetails {
+		return svc.GetUserDetails(ctx, uid, rid)
+	}, then)
 }
 
 func (a *App) refreshUserDetails(uid id.UserID, rid id.RoomID) {
@@ -122,7 +143,11 @@ func (a *App) refreshUserDetails(uid id.UserID, rid id.RoomID) {
 		return
 	}
 	if d := a.userDetailsData.GetUntracked(); d != nil && d.UserID == uid && d.RoomID == rid {
-		a.userDetailsData.Set(a.matrix.GetUserDetails(context.Background(), uid, rid))
+		a.readUserDetails(uid, rid, func(d *mxmodel.UserDetails) {
+			if a.userDetailsID.GetUntracked() == uid {
+				a.userDetailsData.Set(d)
+			}
+		})
 	}
 }
 

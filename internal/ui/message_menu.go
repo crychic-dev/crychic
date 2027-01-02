@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"time"
 
+	"crychic/internal/backend"
 	"crychic/internal/locales"
 	"crychic/internal/state"
 
@@ -672,14 +673,17 @@ type saveEmojiTarget struct {
 	Size               int64
 }
 
-func (a *App) getReactionDetails(roomID id.RoomID, eventID id.EventID, key string) mxmodel.ReactionDetails {
-	if a.reactionDetailsFn != nil {
-		return a.reactionDetailsFn(roomID, eventID, key)
+func (a *App) readReactionDetails(op *scopedOp, roomID id.RoomID, eventID id.EventID, key string, then func(mxmodel.ReactionDetails)) {
+	switch {
+	case a.reactionDetailsFn != nil:
+		then(a.reactionDetailsFn(roomID, eventID, key))
+	case a.matrix != nil:
+		readThen(a, op, func(ctx context.Context, svc backend.Service) mxmodel.ReactionDetails {
+			return svc.GetReactionDetails(ctx, roomID, eventID, key)
+		}, then)
+	default:
+		then(mxmodel.ReactionDetails{Key: key})
 	}
-	if a.matrix != nil {
-		return a.matrix.GetReactionDetails(context.Background(), roomID, eventID, key)
-	}
-	return mxmodel.ReactionDetails{Key: key}
 }
 
 // adwReactionPillContextMenu wraps a single reaction pill with a right-click
@@ -707,20 +711,19 @@ func (a *App) adwReactionPillContextMenu(
 		return mxmodel.ReactionDetails{}
 	}
 
-	refreshDetails := func() {
+	detailsRead := newScopedOp(cx)
+	openMenu := func() {
 		m := msgAt()
 		r := reactionAt()
 		if m == nil || r.Key == "" {
 			detailsSig.Set(nil)
+			open.Set(true)
 			return
 		}
-		d := a.getReactionDetails(m.RoomID, m.EventID, r.Key)
-		detailsSig.Set(&d)
-	}
-
-	openMenu := func() {
-		refreshDetails()
-		open.Set(true)
+		a.readReactionDetails(detailsRead, m.RoomID, m.EventID, r.Key, func(d mxmodel.ReactionDetails) {
+			detailsSig.Set(&d)
+			open.Set(true)
+		})
 	}
 
 	hold := kit.NewScopeTimer(cx)

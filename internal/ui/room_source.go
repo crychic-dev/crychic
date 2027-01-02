@@ -186,7 +186,7 @@ func (a *App) openStateSource(roomID id.RoomID, eventID id.EventID) {
 	if a.matrix == nil {
 		return
 	}
-	if src := a.matrix.GetMessageSource(context.Background(), roomID, eventID); src != nil {
-		a.openMessageSource(src)
-	}
+	readThen(a, a.rootRead(&a.sourceRead), func(ctx context.Context, svc backend.Service) *mxmodel.MessageSource {
+		return svc.GetMessageSource(ctx, roomID, eventID)
+	}, a.openMessageSource)
 }

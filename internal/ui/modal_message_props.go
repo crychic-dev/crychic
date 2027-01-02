@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"crychic/internal/locales"
 	"crychic/internal/msc"
 	"crychic/internal/state"
@@ -49,10 +50,17 @@ func (a *App) openMessageProperties(m *state.Message) {
 	if m == nil || m.IsIgnored {
 		return
 	}
-	var src *mxmodel.MessageSource
-	if a.matrix != nil && m.EventID != "" && m.RoomID != "" {
-		src = a.matrix.GetMessageSource(context.Background(), m.RoomID, m.EventID)
+	if a.matrix == nil || m.EventID == "" || m.RoomID == "" {
+		a.showMessageProperties(m, nil)
+		return
 	}
+	readThen(a, a.rootRead(&a.sourceRead), func(ctx context.Context, svc backend.Service) *mxmodel.MessageSource {
+		return svc.GetMessageSource(ctx, m.RoomID, m.EventID)
+	}, func(src *mxmodel.MessageSource) { a.showMessageProperties(m, src) })
+}
+
+// showMessageProperties shows src, or without one what the timeline knows of m.
+func (a *App) showMessageProperties(m *state.Message, src *mxmodel.MessageSource) {
 	if src == nil {
 		evtType := "m.room.message"
 		var content map[string]any

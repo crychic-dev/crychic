@@ -13,6 +13,7 @@ import (
 	nsui "github.com/nsgo-dev/nsgo/ui"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/backend"
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/matrix/mxmodel"
@@ -34,7 +35,9 @@ func (a *App) messageRowContextMenu(
 		}
 		return mxmodel.ReactionDetails{}
 	}
+	stickerRead := newScopedOp(cx)
 	refreshStickerDetails := func() {
+		stickerRead.Cancel()
 		m := msgAt()
 		if m == nil || !m.IsSticker || m.MediaMXC == "" {
 			stickerDetailsSig.Set(nil)
@@ -46,8 +49,10 @@ func (a *App) messageRowContextMenu(
 			return
 		}
 		if a.matrix != nil {
-			d := a.matrix.GetStickerEventDetails(context.Background(), m.RoomID, m.EventID, m.MediaMXC)
-			stickerDetailsSig.Set(&d)
+			stickerDetailsSig.Set(nil)
+			readThen(a, stickerRead, func(ctx context.Context, svc backend.Service) mxmodel.ReactionDetails {
+				return svc.GetStickerEventDetails(ctx, m.RoomID, m.EventID, m.MediaMXC)
+			}, func(d mxmodel.ReactionDetails) { stickerDetailsSig.Set(&d) })
 		}
 	}
 
