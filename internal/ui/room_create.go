@@ -21,6 +21,7 @@ import (
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/richedit"
 )
 
 // createRoomTarget says what the create dialog makes, and the space it goes in.
@@ -273,7 +274,7 @@ func (a *App) presentCreateRoom(s *createRoomSession) {
 											},
 											kit.EntryRow(cx, func() string { return locales.RoomSettingsNameLabel(cx) }, nil, s.name, false, submit),
 											func() core.Node {
-												topicHandle := newRichEditorHandle()
+												topicHandle := richedit.NewHandle()
 												return core.View{
 													NoFocus: true,
 													OnPress: func(core.PressEvent) { topicHandle.Focus() },
@@ -292,7 +293,7 @@ func (a *App) presentCreateRoom(s *createRoomSession) {
 																Color:      theme.ColorTextMuted,
 															},
 														},
-														a.richEditorHost().compactRichEditor(cx, compactRichEditorOptions{
+														a.richEditorHost().Compact(cx, richedit.CompactOptions{
 															TestID:        "room-create-topic-input",
 															Handle:        topicHandle,
 															Draft:         s.topic.Get,

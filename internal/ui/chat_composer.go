@@ -26,6 +26,7 @@ import (
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/richedit"
 )
 
 func composerEditorTestID(cs *composerState) string {
@@ -181,7 +182,7 @@ func (a *App) composerActionsWidth() core.Points {
 
 // Keep the input in flow at both widths. Only the controls move into the
 // extra bottom padding, so the native field keeps its selection and IME.
-func (a *App) composerBar(cs *composerState, handle *richEditorHandle, composing *core.Signal[bool], contentAtBase *core.Signal[core.Points], stackedOut *core.Signal[bool], attach, input, translate, emoji, send core.Node) core.Node {
+func (a *App) composerBar(cs *composerState, handle *richedit.Handle, composing *core.Signal[bool], contentAtBase *core.Signal[core.Points], stackedOut *core.Signal[bool], attach, input, translate, emoji, send core.Node) core.Node {
 	side, vertical, gap := a.uiPt(8), a.uiPt(6), a.uiPt(composerButtonGap)
 	buttonSize := a.uiPt(composerButtonSize)
 	build := func(cx *core.Scope, box core.LayoutBox) core.Node {
@@ -198,16 +199,16 @@ func (a *App) composerBar(cs *composerState, handle *richEditorHandle, composing
 			}
 			draft := cs.draft.Get()
 			isComposing := composing != nil && composing.Get()
-			if handle != nil && handle.editorRef != nil {
-				_ = handle.editorRef.Revision()
+			if handle != nil && handle.EditorRef != nil {
+				_ = handle.EditorRef.Revision()
 			}
 			// Use the view's mounted session (handle.editorRef.Session()) so
 			// document positions always match the session PageBounds resolves
 			// against during Rich Text <-> Markdown swaps.
 			var singlePara *richeditor.Node
 			var docSize int
-			if handle != nil && handle.editorRef != nil {
-				if sess := handle.editorRef.Session(); sess != nil {
+			if handle != nil && handle.EditorRef != nil {
+				if sess := handle.EditorRef.Session(); sess != nil {
 					if doc := sess.State().Doc; doc != nil {
 						docSize = doc.Content.Size
 						if doc.ChildCount() > 1 {
@@ -335,7 +336,7 @@ type composerLayout struct {
 
 func (a *App) chatComposer(cx *core.Scope, cs *composerState, layout composerLayout, currentRoom func() state.Room, canSend func() bool, sendCurrent func(formatted bool), onSent func(id.RoomID)) core.Node {
 	cs.onSent = onSent
-	composerHandle := newRichEditorHandle()
+	composerHandle := richedit.NewHandle()
 	cs.editor = composerHandle
 	composerRootRef, composerCardRef := new(core.Ref), new(core.Ref)
 	area := new(core.Ref)
@@ -629,7 +630,7 @@ func (a *App) chatComposer(cx *core.Scope, cs *composerState, layout composerLay
 						Else: func(*core.Scope) core.Node {
 							return a.composerBar(cs, composerHandle, composing, contentAtBase, barStacked,
 								a.composerAttachButton(cx, cs),
-								a.richEditorHost().richEditor(cx, richEditorOptions{
+								a.richEditorHost().Editor(cx, richedit.Options{
 									Profile:              mxrich.ProfileMessage,
 									TestID:               composerEditorTestID(cs),
 									Handle:               composerHandle,

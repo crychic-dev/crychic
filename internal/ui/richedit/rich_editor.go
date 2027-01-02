@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package richedit
 
 import (
 	"cmp"
@@ -24,8 +24,8 @@ import (
 	"crychic/internal/ui/kit"
 )
 
-// richPill is how a mention of a user or room looks.
-type richPill struct {
+// Pill is how a mention of a user or room looks.
+type Pill struct {
 	// Known says that the room is one the account knows.
 	Known      bool
 	IsSpace    bool
@@ -34,8 +34,8 @@ type richPill struct {
 	ColorIndex int
 }
 
-// richEmojiPicker asks for a picker of emoji and custom emotes.
-type richEmojiPicker struct {
+// EmojiPicker asks for a picker of emoji and custom emotes.
+type EmojiPicker struct {
 	RoomID         func() id.RoomID
 	Width, Height  core.Points
 	OnCancel       func()
@@ -44,16 +44,16 @@ type richEmojiPicker struct {
 	OnSelectCustom func(pack state.CustomEmojiPack, em state.CustomEmoji)
 }
 
-// richEditorHost is what the editor needs from the window.
-type richEditorHost struct {
+// Host is what the editor needs from the window.
+type Host struct {
 	// UserName and User subscribe the caller to the members of the room. User
 	// falls back to label for the name.
 	UserName func(uid id.UserID, roomID id.RoomID) string
-	User     func(uid id.UserID, roomID id.RoomID, label string) richPill
-	Room     func(target, label string) richPill
+	User     func(uid id.UserID, roomID id.RoomID, label string) Pill
+	Room     func(target, label string) Pill
 	// EmojiPacks are the custom emotes the user can send in the room.
 	EmojiPacks  func(roomID id.RoomID) []state.CustomEmojiPack
-	EmojiPicker func(cx *core.Scope, opts richEmojiPicker) core.Node
+	EmojiPicker func(cx *core.Scope, opts EmojiPicker) core.Node
 
 	// MarkdownMode is the mode every editor shares. When nil, each has its own.
 	MarkdownMode    func() bool
@@ -75,50 +75,50 @@ type richEditorHost struct {
 	WindowWidth  func() float32
 }
 
-// richEditorHandle exposes imperative controls over a mounted Crychic rich
+// Handle exposes imperative controls over a mounted Crychic rich
 // editor without leaking ProseMirror transaction plumbing to callers.
-type richEditorHandle struct {
+type Handle struct {
 	session   *richeditor.Session
 	profile   mxrich.Profile
-	editorRef *richeditor.Ref
-	boxRef    *core.Ref
-	suggest   *richeditor.SuggestBinding
+	EditorRef *richeditor.Ref
+	BoxRef    *core.Ref
+	Suggest   *richeditor.SuggestBinding
 }
 
-func newRichEditorHandle() *richEditorHandle {
-	return &richEditorHandle{
-		editorRef: new(richeditor.Ref),
-		boxRef:    new(core.Ref),
+func NewHandle() *Handle {
+	return &Handle{
+		EditorRef: new(richeditor.Ref),
+		BoxRef:    new(core.Ref),
 	}
 }
 
-func (h *richEditorHandle) Focus() {
-	if h != nil && h.editorRef != nil {
-		h.editorRef.Focus()
+func (h *Handle) Focus() {
+	if h != nil && h.EditorRef != nil {
+		h.EditorRef.Focus()
 	}
 }
 
-func (h *richEditorHandle) Blur() {
-	if h != nil && h.editorRef != nil {
-		h.editorRef.Blur()
+func (h *Handle) Blur() {
+	if h != nil && h.EditorRef != nil {
+		h.EditorRef.Blur()
 	}
 }
 
-func (h *richEditorHandle) Session() *richeditor.Session {
+func (h *Handle) Session() *richeditor.Session {
 	if h == nil {
 		return nil
 	}
 	return h.session
 }
 
-func (h *richEditorHandle) PageBounds(pos int) core.Bounds {
-	if h == nil || h.editorRef == nil {
+func (h *Handle) PageBounds(pos int) core.Bounds {
+	if h == nil || h.EditorRef == nil {
 		return core.Bounds{}
 	}
-	return h.editorRef.PageBounds(pos)
+	return h.EditorRef.PageBounds(pos)
 }
 
-func (h *richEditorHandle) Markdown() string {
+func (h *Handle) Markdown() string {
 	if h == nil || h.session == nil {
 		return ""
 	}
@@ -128,14 +128,14 @@ func (h *richEditorHandle) Markdown() string {
 	return mxrich.EncodeMarkdown(h.session.State().Doc)
 }
 
-func (h *richEditorHandle) InsertText(s string) {
+func (h *Handle) InsertText(s string) {
 	if h == nil || h.session == nil || s == "" {
 		return
 	}
 	h.session.TypeText(s, nil)
 }
 
-func (h *richEditorHandle) InsertCustomEmote(src id.ContentURIString, shortcode, alt string) bool {
+func (h *Handle) InsertCustomEmote(src id.ContentURIString, shortcode, alt string) bool {
 	if h == nil || h.session == nil {
 		return false
 	}
@@ -166,9 +166,9 @@ func (h *richEditorHandle) InsertCustomEmote(src id.ContentURIString, shortcode,
 	return ok
 }
 
-func (h *richEditorHandle) DeleteBackward() {
+func (h *Handle) DeleteBackward() {
 	if h != nil {
-		h.editorRef.Backspace()
+		h.EditorRef.Backspace()
 	}
 }
 
@@ -183,11 +183,11 @@ func moveSelectionToEnd(s *richeditor.Session) {
 	s.Dispatch(tr)
 }
 
-// richEditorOptions configures Crychic's unified Libadwaita rich-text editor.
-type richEditorOptions struct {
+// Options configures Crychic's unified Libadwaita rich-text editor.
+type Options struct {
 	Profile              mxrich.Profile
 	TestID               string
-	Handle               *richEditorHandle
+	Handle               *Handle
 	Draft                func() mxrich.Draft
 	OnDraftChange        func(mxrich.Draft)
 	RoomID               func() id.RoomID
@@ -223,7 +223,7 @@ type richEditorOptions struct {
 }
 
 // richEditorDecodeOptions resolves Matrix mentions and custom emotes for roomID.
-func (host richEditorHost) richEditorDecodeOptions(roomIDFn func() id.RoomID) mxrich.DecodeOptions {
+func (host Host) richEditorDecodeOptions(roomIDFn func() id.RoomID) mxrich.DecodeOptions {
 	return mxrich.DecodeOptions{
 		PreserveSlashCommand: true,
 		ResolveUserDisplayName: func(uid id.UserID) string {
@@ -265,16 +265,16 @@ func (host richEditorHost) richEditorDecodeOptions(roomIDFn func() id.RoomID) mx
 // Mermaid diagram NodeViews, Matrix pills, floating caret/selection BubbleMenu
 // with [Rich text | Markdown] mode toggle, link/formula popovers, and desktop
 // right-click edit menu.
-func (host richEditorHost) richEditor(cx *core.Scope, opts richEditorOptions) core.Node {
+func (host Host) Editor(cx *core.Scope, opts Options) core.Node {
 	handle := opts.Handle
 	if handle == nil {
-		handle = newRichEditorHandle()
+		handle = NewHandle()
 	}
-	if handle.editorRef == nil {
-		handle.editorRef = new(richeditor.Ref)
+	if handle.EditorRef == nil {
+		handle.EditorRef = new(richeditor.Ref)
 	}
-	if handle.boxRef == nil {
-		handle.boxRef = new(core.Ref)
+	if handle.BoxRef == nil {
+		handle.BoxRef = new(core.Ref)
 	}
 
 	bubbleOpen := core.NewSignal(cx, false)
@@ -323,7 +323,7 @@ func (host richEditorHost) richEditor(cx *core.Scope, opts richEditorOptions) co
 			pos := sess.State().Selection.From()
 			bounds := handle.PageBounds(pos)
 			if bounds.Size.Height == 0 {
-				if b, ok := handle.boxRef.Bounds(); ok {
+				if b, ok := handle.BoxRef.Bounds(); ok {
 					bounds = b
 				}
 			}
@@ -342,7 +342,7 @@ func (host richEditorHost) richEditor(cx *core.Scope, opts richEditorOptions) co
 		pos := sess.State().Selection.From()
 		bounds := handle.PageBounds(pos)
 		if bounds.Size.Height == 0 {
-			if b, ok := handle.boxRef.Bounds(); ok {
+			if b, ok := handle.BoxRef.Bounds(); ok {
 				bounds = b
 			}
 		}
@@ -363,7 +363,7 @@ func (host richEditorHost) richEditor(cx *core.Scope, opts richEditorOptions) co
 		}
 		bounds := handle.PageBounds(anchorPos)
 		if bounds.Size.Height == 0 {
-			if b, ok := handle.boxRef.Bounds(); ok {
+			if b, ok := handle.BoxRef.Bounds(); ok {
 				bounds = b
 			}
 		}
@@ -511,8 +511,8 @@ func (host richEditorHost) richEditor(cx *core.Scope, opts richEditorOptions) co
 
 	view := richeditor.View{
 		EditorFunc:        activeSess.Get,
-		Ref:               handle.editorRef,
-		Suggest:           handle.suggest,
+		Ref:               handle.EditorRef,
+		Suggest:           handle.Suggest,
 		TestID:            opts.TestID,
 		PlaceholderFunc:   opts.PlaceholderFunc,
 		ReturnKeyTypeFunc: opts.ReturnKeyTypeFunc,
@@ -593,7 +593,7 @@ func (host richEditorHost) richEditor(cx *core.Scope, opts richEditorOptions) co
 
 	clampRef := opts.BubbleMenuClampRef
 	if clampRef == nil {
-		clampRef = handle.boxRef
+		clampRef = handle.BoxRef
 	}
 	bubbleTwoRows := func() bool {
 		minWidth := kit.Pt(cx, 376)
@@ -623,7 +623,7 @@ func (host richEditorHost) richEditor(cx *core.Scope, opts richEditorOptions) co
 		if opts.BubbleMenuSuppressed != nil && opts.BubbleMenuSuppressed() {
 			return nil
 		}
-		_ = handle.editorRef.Revision()
+		_ = handle.EditorRef.Revision()
 		sess := activeSess.Get()
 		if sess == nil || !sess.Editable() {
 			return nil
@@ -659,7 +659,7 @@ func (host richEditorHost) richEditor(cx *core.Scope, opts richEditorOptions) co
 		tapDownPos     core.Point
 	)
 	return core.View{
-		Ref:          handle.boxRef,
+		Ref:          handle.BoxRef,
 		TouchPassive: true,
 		OnTouchCapture: func(e core.TouchEvent) {
 			if opts.DisableBubbleMenu {
@@ -710,7 +710,7 @@ func (host richEditorHost) richEditor(cx *core.Scope, opts richEditorOptions) co
 	}
 }
 
-func crychicRichKeyExtension(opts richEditorOptions, composing *core.Signal[bool], openLink func()) richeditor.Extension {
+func crychicRichKeyExtension(opts Options, composing *core.Signal[bool], openLink func()) richeditor.Extension {
 	return richeditor.Extension{
 		Name:     "crychicRichKeys",
 		Priority: 1000,
@@ -789,7 +789,7 @@ func crychicRichKeyExtension(opts richEditorOptions, composing *core.Signal[bool
 	}
 }
 
-func handleRichEnter(st *richeditor.State, d func(*richeditor.Transaction), opts richEditorOptions) bool {
+func handleRichEnter(st *richeditor.State, d func(*richeditor.Transaction), opts Options) bool {
 	if inStructuredEnterContext(st) {
 		return false
 	}
@@ -808,7 +808,7 @@ func handleRichEnter(st *richeditor.State, d func(*richeditor.Transaction), opts
 	return insertChatNewline(st, d)
 }
 
-func handleRichShiftEnter(st *richeditor.State, d func(*richeditor.Transaction), opts richEditorOptions) bool {
+func handleRichShiftEnter(st *richeditor.State, d func(*richeditor.Transaction), opts Options) bool {
 	if opts.ShiftEnterSends != nil && opts.ShiftEnterSends() {
 		if opts.OnSubmit != nil {
 			if d != nil {
@@ -929,7 +929,7 @@ func openMathFromSelection(sess *richeditor.Session, open func(pos int, display 
 	open(-1, false, selected)
 }
 
-func (host richEditorHost) richEditorStyles(cx *core.Scope, opts richEditorOptions, scale float32, fontSize, lineHeight core.Points) richeditor.Styles {
+func (host Host) richEditorStyles(cx *core.Scope, opts Options, scale float32, fontSize, lineHeight core.Points) richeditor.Styles {
 	p := kit.Roles(cx)
 	fontFamily := ""
 	if opts.FontFamily != nil {
@@ -1057,7 +1057,7 @@ func (host richEditorHost) richEditorStyles(cx *core.Scope, opts richEditorOptio
 	}
 }
 
-func (host richEditorHost) richEditorDetailsMarker(cx *core.Scope, open func() bool) core.Node {
+func (host Host) richEditorDetailsMarker(cx *core.Scope, open func() bool) core.Node {
 	env := cx.Env()
 	return core.View{
 		StyleFunc: func() core.Style {
@@ -1088,7 +1088,7 @@ func (host richEditorHost) richEditorDetailsMarker(cx *core.Scope, open func() b
 	}
 }
 
-func (host richEditorHost) richEditorTaskCheckbox(cx *core.Scope, checked func() bool) core.Node {
+func (host Host) richEditorTaskCheckbox(cx *core.Scope, checked func() bool) core.Node {
 	return core.Show{
 		When: checked,
 		Then: func(*core.Scope) core.Node {
@@ -1100,7 +1100,7 @@ func (host richEditorHost) richEditorTaskCheckbox(cx *core.Scope, checked func()
 	}
 }
 
-func (host richEditorHost) richEditorLinkHint(cx *core.Scope, h base.LinkHint) core.Node {
+func (host Host) richEditorLinkHint(cx *core.Scope, h base.LinkHint) core.Node {
 	label := h.Head + h.Rest
 	if label == "" {
 		return nil
@@ -1125,11 +1125,11 @@ func (host richEditorHost) richEditorLinkHint(cx *core.Scope, h base.LinkHint) c
 	}
 }
 
-// compactRichEditorOptions configures the lighter ProfileCompact rich editor
+// CompactOptions configures the lighter ProfileCompact rich editor
 // used for room topics and user bios.
-type compactRichEditorOptions struct {
+type CompactOptions struct {
 	TestID          string
-	Handle          *richEditorHandle
+	Handle          *Handle
 	RoomID          func() id.RoomID
 	Draft           func() mxrich.Draft
 	OnDraftChange   func(mxrich.Draft)
@@ -1138,7 +1138,7 @@ type compactRichEditorOptions struct {
 	MaxHeight       core.Points
 }
 
-func (host richEditorHost) compactRichEditor(cx *core.Scope, opts compactRichEditorOptions) core.Node {
+func (host Host) Compact(cx *core.Scope, opts CompactOptions) core.Node {
 	minH := opts.MinHeight
 	if minH == 0 {
 		minH = kit.Pt(cx, 42)
@@ -1147,7 +1147,7 @@ func (host richEditorHost) compactRichEditor(cx *core.Scope, opts compactRichEdi
 	if maxH == 0 {
 		maxH = kit.Pt(cx, 112)
 	}
-	return host.richEditor(cx, richEditorOptions{
+	return host.Editor(cx, Options{
 		Profile:         mxrich.ProfileCompact,
 		TestID:          opts.TestID,
 		Handle:          opts.Handle,

@@ -15,6 +15,7 @@ import (
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/richedit"
 )
 
 // composerState is the draft of one message composer: its immutable document
@@ -60,7 +61,7 @@ type composerState struct {
 	// emojiPanel is the emoji panel a mobile layout opens below the input.
 	emojiPanel *emojiPanel
 	// editor is the mounted rich editor handle for imperative focus and edits.
-	editor     *richEditorHandle
+	editor     *richedit.Handle
 	typing     composerTyping
 	typingIdle *kit.ScopeTimer
 }

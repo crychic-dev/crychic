@@ -20,6 +20,7 @@ import (
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
+	"crychic/internal/ui/richedit"
 )
 
 const (
@@ -32,7 +33,7 @@ func composerInputFocused(app *nsgotest.App) bool {
 	return app.Find(composerEditorTextbox).Focused
 }
 
-func newRichEditorTestApp(t *testing.T, profile mxrich.Profile, initial string, onSubmit func()) (*App, *nsgotest.App, *core.Signal[mxrich.Draft], *richEditorHandle) {
+func newRichEditorTestApp(t *testing.T, profile mxrich.Profile, initial string, onSubmit func()) (*App, *nsgotest.App, *core.Signal[mxrich.Draft], *richedit.Handle) {
 	t.Helper()
 	st := state.NewStore()
 	rid := id.RoomID("!rich:example.org")
@@ -48,14 +49,14 @@ func newRichEditorTestApp(t *testing.T, profile mxrich.Profile, initial string, 
 	a.SetInitialRoom(rid)
 
 	var val *core.Signal[mxrich.Draft]
-	handle := newRichEditorHandle()
+	handle := richedit.NewHandle()
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		textview.Provide(cx, a.richTextPlugins()...)
 		val = core.NewSignal(cx, mxrich.MarkdownDraft(initial))
 		return core.View{
 			Style: core.Style{Width: core.Pt(600), Height: core.Pt(400), Padding: core.All(16)},
 			Children: []core.Node{
-				a.richEditorHost().richEditor(cx, richEditorOptions{
+				a.richEditorHost().Editor(cx, richedit.Options{
 					Profile:         profile,
 					TestID:          "test-rich-editor",
 					Handle:          handle,
@@ -673,7 +674,7 @@ func TestCompactRichEditorBubbleMenuEmojiHelperExcludedFromComposer(t *testing.T
 		}}
 	})
 	var val *core.Signal[mxrich.Draft]
-	handle := newRichEditorHandle()
+	handle := richedit.NewHandle()
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		a.rev = core.NewSignal[uint64](cx, 0)
 		a.language = core.NewMemo(cx, func() string { return "en-US" })
@@ -681,7 +682,7 @@ func TestCompactRichEditorBubbleMenuEmojiHelperExcludedFromComposer(t *testing.T
 		return core.View{
 			Style: core.Style{Width: core.Pt(560), Height: core.Pt(540), Padding: core.All(16)},
 			Children: []core.Node{
-				a.richEditorHost().compactRichEditor(cx, compactRichEditorOptions{
+				a.richEditorHost().Compact(cx, richedit.CompactOptions{
 					TestID:        "test-compact-editor",
 					Handle:        handle,
 					Draft:         val.Get,

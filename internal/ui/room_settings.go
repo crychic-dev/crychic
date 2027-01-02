@@ -22,6 +22,7 @@ import (
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/richedit"
 )
 
 // ownHomeserver returns the signed-in account's homeserver name, or "".
@@ -389,7 +390,7 @@ func (a *App) buildRoomSettingsSections(
 		))
 	}
 	if caps.CanEditTopic {
-		topicHandle := newRichEditorHandle()
+		topicHandle := richedit.NewHandle()
 		res.editRows = append(res.editRows, core.View{
 			NoFocus: true,
 			OnPress: func(core.PressEvent) { topicHandle.Focus() },
@@ -415,7 +416,7 @@ func (a *App) buildRoomSettingsSections(
 						Gap:        kit.Pt(cx, 8),
 					},
 					Children: []core.Node{
-						a.richEditorHost().compactRichEditor(cx, compactRichEditorOptions{
+						a.richEditorHost().Compact(cx, richedit.CompactOptions{
 							TestID:        "room-settings-topic-input",
 							Handle:        topicHandle,
 							RoomID:        func() id.RoomID { return d.ID },

@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package richedit
 
 import (
 	"strings"
@@ -30,9 +30,9 @@ type mathPopoverState struct {
 	Anchor  core.Bounds
 }
 
-func (host richEditorHost) richEditorBubbleMenu(
+func (host Host) richEditorBubbleMenu(
 	cx *core.Scope,
-	handle *richEditorHandle,
+	handle *Handle,
 	leading core.Node,
 	twoRows bool,
 	openLink func(),
@@ -91,7 +91,7 @@ func (host richEditorHost) richEditorBubbleMenu(
 	}
 	markActive := func(name string) func() bool {
 		return func() bool {
-			_ = handle.editorRef.Revision()
+			_ = handle.EditorRef.Revision()
 			sess := handle.Session()
 			if sess == nil {
 				return false
@@ -184,7 +184,7 @@ func (host richEditorHost) richEditorBubbleMenu(
 	}
 }
 
-func (host richEditorHost) composerModeToggle(
+func (host Host) composerModeToggle(
 	cx *core.Scope,
 	markdownMode func() bool,
 	setMarkdownMode func(bool),
@@ -261,21 +261,21 @@ func (host richEditorHost) composerModeToggle(
 	}
 }
 
-func (host richEditorHost) adwRichEditorContextMenu(
+func (host Host) adwRichEditorContextMenu(
 	cx *core.Scope,
 	style core.Style,
 	openSig *core.Signal[bool],
-	handle *richEditorHandle,
+	handle *Handle,
 	trigger core.Node,
 ) core.Node {
 	hasSelection := func() bool {
-		_ = handle.editorRef.Revision()
+		_ = handle.EditorRef.Revision()
 		sess := handle.Session()
 		return sess != nil && !sess.State().Selection.Empty()
 	}
 	canNamed := func(cmd string) func() bool {
 		return func() bool {
-			_ = handle.editorRef.Revision()
+			_ = handle.EditorRef.Revision()
 			sess := handle.Session()
 			return sess == nil || !sess.CanNamed(cmd, nil)
 		}
@@ -335,9 +335,9 @@ func (host richEditorHost) adwRichEditorContextMenu(
 	return menu
 }
 
-func (host richEditorHost) richEditorLinkPopover(
+func (host Host) richEditorLinkPopover(
 	cx *core.Scope,
-	handle *richEditorHandle,
+	handle *Handle,
 	open *core.Signal[bool],
 	anchor *core.Signal[core.Bounds],
 	href *core.Signal[string],
@@ -466,9 +466,9 @@ func (host richEditorHost) richEditorLinkPopover(
 	}
 }
 
-func (host richEditorHost) richEditorMathPopover(
+func (host Host) richEditorMathPopover(
 	cx *core.Scope,
-	handle *richEditorHandle,
+	handle *Handle,
 	stateSig *core.Signal[*mathPopoverState],
 ) core.Node {
 	return core.Show{
@@ -519,7 +519,7 @@ func (host richEditorHost) richEditorMathPopover(
 			}
 			valid := func() bool {
 				t := strings.TrimSpace(src.Get())
-				return t == "" || drawableFormula(t, mode)
+				return t == "" || DrawableFormula(t, mode)
 			}
 			return core.Overlay{
 				AnchorBounds: func() core.Bounds { return init.Anchor },
@@ -615,9 +615,9 @@ func (host richEditorHost) richEditorMathPopover(
 	}
 }
 
-func (host richEditorHost) richEditorEmojiPopover(
+func (host Host) richEditorEmojiPopover(
 	cx *core.Scope,
-	handle *richEditorHandle,
+	handle *Handle,
 	roomIDFn func() id.RoomID,
 	open *core.Signal[bool],
 	anchor *core.Signal[core.Bounds],
@@ -659,7 +659,7 @@ func (host richEditorHost) richEditorEmojiPopover(
 					Shadows:      []core.BoxShadow{{Offset: core.Point{Y: kit.Pt(popCx, 6)}, Blur: kit.Pt(popCx, 18), Color: theme.ColorShadow}},
 				},
 				Children: []core.Node{
-					host.EmojiPicker(popCx, richEmojiPicker{
+					host.EmojiPicker(popCx, EmojiPicker{
 						RoomID:   roomID,
 						Width:    w,
 						Height:   h,

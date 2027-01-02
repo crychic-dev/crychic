@@ -7,6 +7,7 @@ import (
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/richedit"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"maunium.net/go/mautrix/id"
@@ -34,8 +35,8 @@ func (a *App) resolveRichUserName(uid id.UserID, rid id.RoomID) string {
 
 // resolveRichUser describes uid as a member of rid, with label for a name when
 // it is not one.
-func (a *App) resolveRichUser(uid id.UserID, rid id.RoomID, label string) richPill {
-	pill := richPill{Name: label}
+func (a *App) resolveRichUser(uid id.UserID, rid id.RoomID, label string) richedit.Pill {
+	pill := richedit.Pill{Name: label}
 	a.observeAccountState()
 	withMembersStore(a, func(st *state.Store) {
 		if rid != "" {
@@ -59,16 +60,16 @@ func (a *App) resolveRichUser(uid id.UserID, rid id.RoomID, label string) richPi
 	return pill
 }
 
-func (a *App) richEditorHost() richEditorHost {
-	host := richEditorHost{
+func (a *App) richEditorHost() richedit.Host {
+	host := richedit.Host{
 		UserName: a.resolveRichUserName,
 		User:     a.resolveRichUser,
-		Room: func(target, label string) richPill {
+		Room: func(target, label string) richedit.Pill {
 			r := a.resolveRoomTarget(target, label)
-			return richPill{Known: r.known, IsSpace: r.isSpace, Name: r.name, Abbr: r.abbr, MXC: r.mxc, ColorIndex: r.colorIdx}
+			return richedit.Pill{Known: r.known, IsSpace: r.isSpace, Name: r.name, Abbr: r.abbr, MXC: r.mxc, ColorIndex: r.colorIdx}
 		},
 		EmojiPacks: a.customEmojiPacks,
-		EmojiPicker: func(cx *core.Scope, opts richEmojiPicker) core.Node {
+		EmojiPicker: func(cx *core.Scope, opts richedit.EmojiPicker) core.Node {
 			return a.emojiPickerPanel(cx, emojiPickerOptions{
 				RoomID: opts.RoomID, AllowCustomPacks: true, Width: opts.Width, Height: opts.Height,
 				OnCancel: opts.OnCancel, OnBackspace: opts.OnBackspace, OnSelect: opts.OnSelect, OnSelectCustom: opts.OnSelectCustom,

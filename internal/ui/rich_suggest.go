@@ -14,6 +14,7 @@ import (
 
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/richedit"
 )
 
 type richSuggestSpec struct {
@@ -35,7 +36,7 @@ var composerRichSuggestSpecs = []richSuggestSpec{
 // richEditor renders with that handle.
 func (a *App) composerRichSuggest(
 	cx *core.Scope,
-	handle *richEditorHandle,
+	handle *richedit.Handle,
 	itemsFn func(trigger, query string) []composerSuggestItem,
 ) ([]*richeditor.Plugin, core.Node, func() bool) {
 	plugins := make([]*richeditor.Plugin, len(composerRichSuggestSpecs))
@@ -52,9 +53,9 @@ func (a *App) composerRichSuggest(
 			return
 		}
 		hasAccepted = false
-		applyRichSuggestItem(handle.editorRef.Session(), suggest.Trigger(), from, to, accepted)
+		applyRichSuggestItem(handle.EditorRef.Session(), suggest.Trigger(), from, to, accepted)
 	}})
-	handle.suggest = &richeditor.SuggestBinding{Suggest: suggest, Keys: keys}
+	handle.Suggest = &richeditor.SuggestBinding{Suggest: suggest, Keys: keys}
 
 	items := core.NewMemoFunc(cx, func() []composerSuggestItem {
 		if !suggest.Open() {
@@ -72,7 +73,7 @@ func (a *App) composerRichSuggest(
 		}
 		_ = cx.Env().KeyboardHeight()
 		_ = cx.Env().Window()
-		handle.boxRef.Measure(func(_, _ core.Bounds, ok bool) {
+		handle.BoxRef.Measure(func(_, _ core.Bounds, ok bool) {
 			if ok && shown() {
 				reanchorSuggestions(handle)
 			}
@@ -143,20 +144,20 @@ func (a *App) composerRichSuggest(
 	escape := core.Show{
 		When: func() bool { return shown() && !suggest.Composing() },
 		Then: func(keyCx *core.Scope) core.Node {
-			keyCx.OnKeyWith("escape", core.KeyOptions{When: core.KeyAlways, FocusWithin: handle.boxRef}, suggest.Close)
+			keyCx.OnKeyWith("escape", core.KeyOptions{When: core.KeyAlways, FocusWithin: handle.BoxRef}, suggest.Close)
 			return nil
 		},
 	}
 	return plugins, core.Group{list, escape}, shown
 }
 
-func reanchorSuggestions(h *richEditorHandle) {
-	suggest := h.suggest.Suggest
+func reanchorSuggestions(h *richedit.Handle) {
+	suggest := h.Suggest.Suggest
 	for _, spec := range composerRichSuggestSpecs {
 		if spec.trigger != suggest.Trigger() {
 			continue
 		}
-		match := richeditor.SuggestionStateOf(h.editorRef.Session().State(), spec.key)
+		match := richeditor.SuggestionStateOf(h.EditorRef.Session().State(), spec.key)
 		if match != nil && match.Active {
 			suggest.SetAnchor(h.PageBounds(match.From))
 		}

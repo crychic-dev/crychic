@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package richedit
 
 import (
 	"strings"
@@ -22,9 +22,9 @@ import (
 	"crychic/internal/ui/kit"
 )
 
-func (host richEditorHost) richEditorNodeViews(
+func (host Host) richEditorNodeViews(
 	cx *core.Scope,
-	opts richEditorOptions,
+	opts Options,
 	textScale func() float32,
 	fontSize func() core.Points,
 	lineHeight func() core.Points,
@@ -40,7 +40,7 @@ func (host richEditorHost) richEditorNodeViews(
 	}
 }
 
-func (host richEditorHost) richMathInlineNodeView(
+func (host Host) richMathInlineNodeView(
 	textScale func() float32,
 	fontSize func() core.Points,
 	openMath func(pos int, display bool, initial string),
@@ -54,7 +54,7 @@ func (host richEditorHost) richMathInlineNodeView(
 		}
 		drawable := func() bool {
 			tex := texFn()
-			return tex != "" && drawableFormula(tex, untie.Inline)
+			return tex != "" && DrawableFormula(tex, untie.Inline)
 		}
 		return core.View{
 			TestID:  "rich-editor-math-inline",
@@ -123,7 +123,7 @@ func (host richEditorHost) richMathInlineNodeView(
 	}
 }
 
-func (host richEditorHost) richMathBlockNodeView(
+func (host Host) richMathBlockNodeView(
 	textScale func() float32,
 	fontSize func() core.Points,
 	openMath func(pos int, display bool, initial string),
@@ -137,7 +137,7 @@ func (host richEditorHost) richMathBlockNodeView(
 		}
 		drawable := func() bool {
 			tex := texFn()
-			return tex != "" && drawableFormula(tex, untie.Display)
+			return tex != "" && DrawableFormula(tex, untie.Display)
 		}
 		return core.View{
 			TestID:  "rich-editor-math-block",
@@ -206,7 +206,7 @@ func (host richEditorHost) richMathBlockNodeView(
 	}
 }
 
-func (host richEditorHost) richCodeBlockNodeView(textScale func() float32) richeditor.NodeView {
+func (host Host) richCodeBlockNodeView(textScale func() float32) richeditor.NodeView {
 	return func(cx *core.Scope, props richeditor.NodeProps) core.Node {
 		langFn := func() string {
 			if n := props.Node(); n != nil {
@@ -221,14 +221,14 @@ func (host richEditorHost) richCodeBlockNodeView(textScale func() float32) riche
 			return ""
 		}
 		isMermaid := func() bool {
-			return strings.EqualFold(langFn(), mermaidLanguage)
+			return strings.EqualFold(langFn(), MermaidLanguage)
 		}
 		validDiagram := core.NewMemo(cx, func() bool {
 			if !isMermaid() {
 				return false
 			}
 			src := strings.TrimSpace(codeFn())
-			return src != "" && drawableDiagram(src)
+			return src != "" && DrawableDiagram(src)
 		})
 		return core.View{
 			Style: core.Style{
@@ -291,7 +291,7 @@ func (host richEditorHost) richCodeBlockNodeView(textScale func() float32) riche
 	}
 }
 
-func (host richEditorHost) richMentionNodeView(roomIDFn func() id.RoomID, textScale func() float32) richeditor.NodeView {
+func (host Host) richMentionNodeView(roomIDFn func() id.RoomID, textScale func() float32) richeditor.NodeView {
 	return func(cx *core.Scope, props richeditor.NodeProps) core.Node {
 		resolve := func() (uid id.UserID, name, abbr string, mxc id.ContentURIString, colorIdx int) {
 			n := props.Node()
@@ -393,12 +393,12 @@ func (host richEditorHost) richMentionNodeView(roomIDFn func() id.RoomID, textSc
 	}
 }
 
-func (host richEditorHost) richRoomMentionNodeView(textScale func() float32) richeditor.NodeView {
+func (host Host) richRoomMentionNodeView(textScale func() float32) richeditor.NodeView {
 	return func(cx *core.Scope, props richeditor.NodeProps) core.Node {
-		resolve := func() richPill {
+		resolve := func() Pill {
 			n := props.Node()
 			if n == nil {
-				return richPill{}
+				return Pill{}
 			}
 			return host.Room(n.AttrStr("target"), n.AttrStr("label"))
 		}
@@ -462,7 +462,7 @@ func (host richEditorHost) richRoomMentionNodeView(textScale func() float32) ric
 	}
 }
 
-func (host richEditorHost) richCustomEmoteNodeView(textScale func() float32, lineHeight func() core.Points) richeditor.NodeView {
+func (host Host) richCustomEmoteNodeView(textScale func() float32, lineHeight func() core.Points) richeditor.NodeView {
 	return func(cx *core.Scope, props richeditor.NodeProps) core.Node {
 		srcFn := func() id.ContentURIString {
 			n := props.Node()

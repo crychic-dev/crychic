@@ -19,6 +19,7 @@ import (
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/richedit"
 )
 
 func (s *settingsState) profilePage(cx *core.Scope) core.Node {
@@ -306,7 +307,7 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 				canSetTZ := core.NewMemo(cx, func() bool { return s.serverCaps().CanSetTimeZone })
 				hasReadOnlyTZ := core.NewMemo(cx, func() bool { return !canSetTZ.Get() && s.ownTimeZone() != "" })
 				bioRow := func(cx *core.Scope) core.Node {
-					bioHandle := newRichEditorHandle()
+					bioHandle := richedit.NewHandle()
 					return core.View{
 						NoFocus: true,
 						OnPress: func(core.PressEvent) { bioHandle.Focus() },
@@ -364,7 +365,7 @@ func (s *settingsState) profilePage(cx *core.Scope) core.Node {
 									Gap:        kit.Pt(cx, 8),
 								},
 								Children: []core.Node{
-									s.app.richEditorHost().compactRichEditor(cx, compactRichEditorOptions{
+									s.app.richEditorHost().Compact(cx, richedit.CompactOptions{
 										TestID:          "settings-bio-input",
 										Handle:          bioHandle,
 										Draft:           s.bioInput.Get,

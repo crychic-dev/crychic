@@ -11,9 +11,6 @@ import (
 	"strings"
 
 	"github.com/caelyreth/untie"
-	"github.com/firede/limu"
-	limudiagram "github.com/firede/limu/diagram"
-	"github.com/firede/limu/layout"
 	"github.com/nsgo-dev/nsgo-rich/diagram"
 	"github.com/nsgo-dev/nsgo-rich/formula"
 	"github.com/nsgo-dev/nsgo/base/textview"
@@ -32,26 +29,18 @@ import (
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/richedit"
 )
 
 const (
-	mermaidLanguage = "mermaid"
 	// diagramCollapsedHeight is how much of a taller diagram shows at first.
 	diagramCollapsedHeight core.Points = 360
-	// diagramMaxSide keeps a canvas within what every platform can back.
-	diagramMaxSide = 6000
 )
 
 // Anyone in a room can send a formula or a diagram, and the UI thread lays
 // them out, so these bound its work. A few hundred bytes of nested macros or
 // of nodes joined with & otherwise expand to thousands of parts.
 var (
-	formulaLimits = untie.Limits{
-		MaxSourceBytes:     8 << 10,
-		MaxMacroExpansions: 1_000,
-		MaxExpandedTokens:  20_000,
-	}
-	diagramLimits = limudiagram.Options{Limit: 8_000, MaxEdges: 300}
 	// diagramSeries orders identity colors for charts, whose neighbouring parts
 	// need hues further apart than neighbouring identities have.
 	diagramSeries = [8]int{0, 4, 3, 7, 9, 2, 6, 5}
@@ -63,7 +52,7 @@ var (
 func (a *App) richTextPlugins() []textview.Plugin {
 	return []textview.Plugin{
 		{RenderMath: a.renderFormula},
-		{CodeLanguage: mermaidLanguage, RenderCode: a.renderDiagram},
+		{CodeLanguage: richedit.MermaidLanguage, RenderCode: a.renderDiagram},
 	}
 }
 
@@ -265,11 +254,11 @@ func undrawableAsCode(doc textview.Document) textview.Document {
 	return mapDocument(doc, undrawableInlinesAsCode, func(b textview.Block) textview.Block {
 		switch v := b.(type) {
 		case textview.Math:
-			if !drawableFormula(v.TeX, untie.Display) {
+			if !richedit.DrawableFormula(v.TeX, untie.Display) {
 				return textview.CodeBlock{Language: "latex", Code: v.TeX}
 			}
 		case textview.CodeBlock:
-			if strings.EqualFold(v.Language, mermaidLanguage) && !drawableDiagram(v.Code) {
+			if strings.EqualFold(v.Language, richedit.MermaidLanguage) && !richedit.DrawableDiagram(v.Code) {
 				// The language is what has the diagram plugin draw it.
 				v.Language = ""
 				return v
@@ -283,7 +272,7 @@ func undrawableInlinesAsCode(inlines []textview.Inline) []textview.Inline {
 	return mapInlineTree(inlines, func(in textview.Inline, recurse func([]textview.Inline) []textview.Inline) []textview.Inline {
 		switch v := in.(type) {
 		case textview.Math:
-			if !drawableFormula(v.TeX, untie.Inline) {
+			if !richedit.DrawableFormula(v.TeX, untie.Inline) {
 				return []textview.Inline{textview.Code{Code: v.TeX}}
 			}
 		case textview.Span:
@@ -295,22 +284,6 @@ func undrawableInlinesAsCode(inlines []textview.Inline) []textview.Inline {
 		}
 		return []textview.Inline{in}
 	})
-}
-
-func drawableFormula(tex string, mode untie.Mode) bool {
-	return !untie.ParseTeX(tex, mode, untie.ParseOptions{Limits: formulaLimits}).HasErrors()
-}
-
-func drawableDiagram(source string) bool {
-	d, err := limu.Parse(source, diagramLimits)
-	if err != nil {
-		return false
-	}
-	scene, err := d.Layout(&layout.Options{NoLinks: true, NoImages: true})
-	if err != nil {
-		return false
-	}
-	return max(scene.Width, scene.Height) <= diagramMaxSide
 }
 
 // topicDocument parses a RoomTopic into a textview.Document using the same
