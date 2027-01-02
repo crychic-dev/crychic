@@ -110,8 +110,10 @@ func TimelineTargetLocked(st *state.Store, req TimelineOpenRequest) (TimelineOpe
 	}
 	if unread > 0 {
 		result.UnreadDivider = TimelineUnreadDivider{AfterID: pos.EventID, AfterTS: pos.Timestamp}
-		if last >= 0 && live[last] != nil {
-			result.UnreadDivider = TimelineUnreadDivider{AfterID: live[last].EventID, AfterTS: live[last].Timestamp}
+		if live != nil && last >= 0 && last < len(live) {
+			if msg := live[last]; msg != nil {
+				result.UnreadDivider = TimelineUnreadDivider{AfterID: msg.EventID, AfterTS: msg.Timestamp}
+			}
 		}
 	}
 	switch {
@@ -132,12 +134,14 @@ func TimelineTargetLocked(st *state.Store, req TimelineOpenRequest) (TimelineOpe
 	if req.FocusedPane && st.LeftRooms[rid] == nil && (unread > 0 || !hasPos || room != nil && (room.UnreadMainMessages > 0 || room.MarkedUnread)) {
 		// An empty window has no event to receipt, but landing still clears it.
 		result.MarkReadOnLand = len(live) == 0 && room != nil && (room.UnreadMainMessages > 0 || room.MarkedUnread)
-		for i := len(live) - 1; i >= 0; i-- {
-			msg := live[i]
-			if msg != nil && msg.EventID != "" && !msg.IsPending && msg.ThreadRoot == "" && !strings.HasPrefix(string(msg.EventID), "~") {
-				result.MarkReadOnLand = true
-				result.MarkReadEventID, result.MarkReadTimestamp = msg.EventID, msg.Timestamp
-				break
+		if live != nil {
+			for i := len(live) - 1; i >= 0; i-- {
+				msg := live[i]
+				if msg != nil && msg.EventID != "" && !msg.IsPending && msg.ThreadRoot == "" && !strings.HasPrefix(string(msg.EventID), "~") {
+					result.MarkReadOnLand = true
+					result.MarkReadEventID, result.MarkReadTimestamp = msg.EventID, msg.Timestamp
+					break
+				}
 			}
 		}
 	}
@@ -194,9 +198,16 @@ func (result *TimelineOpenResult) ResolveTarget(resolved, target id.EventID, off
 // ResolveLiveTimelineEntryLocked is read-only. A false result needs more
 // history; a hidden explicit target is a definitive result with an error.
 func ResolveLiveTimelineEntryLocked(st *state.Store, req TimelineOpenRequest) (TimelineOpenResult, bool) {
-	result, target, offset := TimelineTargetLocked(st, req)
 	room := st.TimelineRoomLocked(req.RoomID)
-	if req.Kind != TimelineEntryEvent && (room == nil || !room.TimelineHydrated && (room.HistoryStart != state.HistoryReached || room.LoadingOlder)) {
+	hydrated := room != nil && (room.TimelineHydrated || (room.HistoryStart == state.HistoryReached && !room.LoadingOlder))
+	return ResolveTimelineEntryLocked(st, req, hydrated)
+}
+
+// ResolveTimelineEntryLocked resolves req against the store when the caller
+// already knows whether the live window has been hydrated.
+func ResolveTimelineEntryLocked(st *state.Store, req TimelineOpenRequest, hydrated bool) (TimelineOpenResult, bool) {
+	result, target, offset := TimelineTargetLocked(st, req)
+	if req.Kind != TimelineEntryEvent && !hydrated {
 		return result, false
 	}
 	if target == "" {

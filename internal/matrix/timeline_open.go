@@ -38,7 +38,7 @@ func (s *Service) OpenTimeline(ctx context.Context, req mxmodel.TimelineOpenRequ
 		}
 		return result.Err == nil
 	}
-	var done, changed bool
+	var done, changed, hydrated, alreadyHydrated bool
 	var target id.EventID
 	var offset float32
 	landLive := func(st *state.Store) {
@@ -46,10 +46,14 @@ func (s *Service) OpenTimeline(ctx context.Context, req mxmodel.TimelineOpenRequ
 			changed = true
 		}
 		room := st.TimelineRoomLocked(rid)
-		s.timeline.remember(rid, room != nil && room.TimelineHydrated)
+		s.timeline.remember(rid, hydrated || (room != nil && room.TimelineHydrated))
 	}
 	resolve := func(st *state.Store) {
-		result, done = mxmodel.ResolveLiveTimelineEntryLocked(st, req)
+		if hydrated {
+			result, done = mxmodel.ResolveTimelineEntryLocked(st, req, true)
+		} else {
+			result, done = mxmodel.ResolveLiveTimelineEntryLocked(st, req)
+		}
 		if !done {
 			result, target, offset = mxmodel.TimelineTargetLocked(st, req)
 		} else if result.Err == nil {
@@ -68,6 +72,9 @@ func (s *Service) OpenTimeline(ctx context.Context, req mxmodel.TimelineOpenRequ
 	}
 	s.store.WithTrackedLock(func(st *state.Store) {
 		if current(st) {
+			if room := st.TimelineRoomLocked(rid); room != nil {
+				alreadyHydrated = room.TimelineHydrated
+			}
 			resolve(st)
 		}
 	})
@@ -98,6 +105,7 @@ func (s *Service) OpenTimeline(ctx context.Context, req mxmodel.TimelineOpenRequ
 			if applyPage != nil {
 				applyPage(st)
 				changed = true
+				hydrated = true
 				s.timeline.remember(rid, true)
 			}
 			resolve(st)
@@ -150,12 +158,20 @@ func (s *Service) OpenTimeline(ctx context.Context, req mxmodel.TimelineOpenRequ
 	var page *jsoncmd.PaginationResponse
 	readLocal(func() {
 		var members func(*state.Store)
-		if evts, err := s.client.GetRoomState(ctx, rid, true, false, false); err == nil && len(evts) > 0 {
-			members = s.prepareRoomState(rid, evts)
+		var pins roomPins
+		var havePins bool
+		if !alreadyHydrated {
+			if evts, err := s.client.GetRoomState(ctx, rid, true, false, false); err == nil && len(evts) > 0 {
+				members = s.prepareRoomState(rid, evts)
+			}
+			pins, havePins = s.readRoomPins(ctx, rid, req.PaneID)
 		}
-		pins, havePins := s.readRoomPins(ctx, rid, req.PaneID)
 		initial := target
-		if page, _ = cached(); result.Err != nil {
+		var found bool
+		if page, found = cached(); result.Err != nil {
+			return
+		}
+		if alreadyHydrated && !found {
 			return
 		}
 		land(page, func(st *state.Store) {
@@ -169,6 +185,7 @@ func (s *Service) OpenTimeline(ctx context.Context, req mxmodel.TimelineOpenRequ
 			}
 			if lr := st.LeftRooms[rid]; page == nil && lr != nil && len(st.Timelines[rid]) > 0 {
 				lr.TimelineHydrated = true
+				hydrated = true
 			}
 		})
 		// The unread watermark can only be placed once the window is loaded.
@@ -179,7 +196,7 @@ func (s *Service) OpenTimeline(ctx context.Context, req mxmodel.TimelineOpenRequ
 		}
 	})
 
-	if !done && result.Err == nil && page == nil {
+	if !done && result.Err == nil && page == nil && req.Kind != mxmodel.TimelineEntryEvent {
 		var err error
 		if left {
 			err = s.PaginateOlder(ctx, rid)
@@ -188,8 +205,21 @@ func (s *Service) OpenTimeline(ctx context.Context, req mxmodel.TimelineOpenRequ
 		}
 		if err == nil {
 			land(page, func(st *state.Store) {
-				if lr := st.LeftRooms[rid]; page == nil && lr != nil && lr.HistoryStart == state.HistoryReached {
-					lr.TimelineHydrated = true
+				if page == nil {
+					if r := st.TimelineRoomLocked(rid); r != nil {
+						if !left {
+							r.HistoryStart = state.HistoryReached
+							r.TimelineHydrated = true
+							hydrated = true
+							changed = true
+							st.MarkRoomDirtyLocked(rid, state.DomainTimeline)
+						} else if r.HistoryStart == state.HistoryReached {
+							r.TimelineHydrated = true
+							hydrated = true
+						}
+					} else {
+						hydrated = true
+					}
 				}
 			})
 		} else if target == "" {
