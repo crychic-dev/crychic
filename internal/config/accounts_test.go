@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"crychic/internal/dbguard"
+	"crychic/internal/schemaver"
 )
 
 func writeTree(t *testing.T, root string, files map[string]string) {
@@ -147,7 +147,7 @@ func TestLoadAccountRegistryRejectsNewerLegacyVersion(t *testing.T) {
 	db := openTestDB(t, t.TempDir())
 	writeTree(t, dir, map[string]string{"accounts.json": `{"version":2,"accounts":[{"id":"a"}]}`})
 	_, _, err := LoadAccountRegistry(t.Context(), db, dir, nil)
-	if !errors.Is(err, dbguard.ErrDatabaseDowngrade) {
+	if !errors.Is(err, schemaver.ErrDatabaseDowngrade) {
 		t.Fatalf("err = %v, want ErrDatabaseDowngrade", err)
 	}
 	if !exists(filepath.Join(dir, "accounts.json")) {

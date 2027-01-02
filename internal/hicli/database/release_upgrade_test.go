@@ -18,6 +18,7 @@ import (
 
 	"crychic/internal/dbguard"
 	"crychic/internal/hicli/database/upgrades"
+	"crychic/internal/schemaver"
 )
 
 //go:embed testdata/legacy_search.sql
@@ -112,7 +113,7 @@ func TestReleaseMatrixUpgrade(t *testing.T) {
 			ctx, path := t.Context(), filepath.Join(t.TempDir(), "matrix.db")
 			seedReleaseMatrix(t, path, tc.key, tc.version)
 			check := dbguard.TableCheck{Table: "version", MaxSupported: len(upgrades.Table)}
-			if err := dbguard.CheckFileCurrent(ctx, path, tc.key, check); !errors.Is(err, dbguard.ErrUpgradePending) {
+			if err := dbguard.CheckFileCurrent(ctx, path, tc.key, check); !errors.Is(err, schemaver.ErrUpgradePending) {
 				t.Fatalf("preflight: %v", err)
 			}
 			db := openReleaseMatrix(t, path, tc.key)
@@ -122,7 +123,7 @@ func TestReleaseMatrixUpgrade(t *testing.T) {
 			if err := dbguard.CheckFileCurrent(ctx, path, tc.key, check); err != nil {
 				t.Fatal(err)
 			}
-			if err := dbguard.CheckFileWithKey(ctx, path, tc.key, dbguard.TableCheck{Table: "version", MaxSupported: tc.version}); !errors.Is(err, dbguard.ErrDatabaseDowngrade) {
+			if err := dbguard.CheckFileWithKey(ctx, path, tc.key, dbguard.TableCheck{Table: "version", MaxSupported: tc.version}); !errors.Is(err, schemaver.ErrDatabaseDowngrade) {
 				t.Fatalf("old preflight: %v", err)
 			}
 			for _, query := range []string{

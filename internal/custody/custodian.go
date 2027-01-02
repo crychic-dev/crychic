@@ -18,6 +18,7 @@ import (
 	"crychic/internal/hicli"
 	"crychic/internal/keywrap"
 	"crychic/internal/localsecurity"
+	"crychic/internal/schemaver"
 	"crychic/internal/secretstore"
 )
 
@@ -219,7 +220,7 @@ func (c *Custodian) checkDatabases(ctx context.Context, a Account, load func(loc
 
 // CheckDatabasesCurrent is CheckDatabases for a caller that must not change
 // the databases: it also refuses those that wait for an upgrade or a change
-// of their encryption, with dbguard.ErrUpgradePending.
+// of their encryption, with schemaver.ErrUpgradePending.
 func (c *Custodian) CheckDatabasesCurrent(ctx context.Context, a Account) error {
 	raw, err := c.db.DatabaseMode(ctx, a.ID)
 	if err != nil {
@@ -227,7 +228,7 @@ func (c *Custodian) CheckDatabasesCurrent(ctx context.Context, a Account) error 
 	}
 	mode := localsecurity.DatabaseMode(raw)
 	if mode.Pending() {
-		return dbguard.ErrUpgradePending
+		return schemaver.ErrUpgradePending
 	}
 	keys, err := c.keysForMode(ctx, a, mode)
 	if err != nil {

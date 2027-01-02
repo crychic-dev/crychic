@@ -17,7 +17,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/custody"
-	"crychic/internal/dbguard"
+	"crychic/internal/schemaver"
 	"crychic/internal/state"
 )
 
@@ -56,10 +56,10 @@ func (m *AccountManager) LoadUnattended(ctx context.Context, only ...string) err
 			continue
 		}
 		wanted, err := m.wantsUnattended(ctx, db, e)
-		if errors.Is(err, dbguard.ErrUpgradePending) {
+		if errors.Is(err, schemaver.ErrUpgradePending) {
 			return fmt.Errorf("%w: %w", ErrNeedsWindow, err)
 		}
-		if errors.Is(err, ErrNeedsWindow) || errors.Is(err, dbguard.ErrDatabaseDowngrade) || ctx.Err() != nil {
+		if errors.Is(err, ErrNeedsWindow) || errors.Is(err, schemaver.ErrDatabaseDowngrade) || ctx.Err() != nil {
 			return err
 		}
 		if err != nil {

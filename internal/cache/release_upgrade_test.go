@@ -15,6 +15,7 @@ import (
 	"go.mau.fi/util/dbutil"
 
 	"crychic/internal/dbguard"
+	"crychic/internal/schemaver"
 )
 
 func TestReleaseCacheUpgrade(t *testing.T) {
@@ -64,7 +65,7 @@ func TestReleaseCacheUpgrade(t *testing.T) {
 					t.Fatal("wrong key accepted")
 				}
 			}
-			if err := CheckFileCurrent(ctx, path, tc.key); !errors.Is(err, dbguard.ErrUpgradePending) {
+			if err := CheckFileCurrent(ctx, path, tc.key); !errors.Is(err, schemaver.ErrUpgradePending) {
 				t.Fatalf("preflight: %v", err)
 			}
 			s, err := OpenWithKey(path, 0, tc.key)
@@ -75,7 +76,7 @@ func TestReleaseCacheUpgrade(t *testing.T) {
 			if err := CheckFileCurrent(ctx, path, tc.key); err != nil {
 				t.Fatal(err)
 			}
-			if err := dbguard.CheckFileWithKey(ctx, path, tc.key, dbguard.TableCheck{Table: "version", MaxSupported: 1}); !errors.Is(err, dbguard.ErrDatabaseDowngrade) {
+			if err := dbguard.CheckFileWithKey(ctx, path, tc.key, dbguard.TableCheck{Table: "version", MaxSupported: 1}); !errors.Is(err, schemaver.ErrDatabaseDowngrade) {
 				t.Fatalf("old preflight: %v", err)
 			}
 			var version, compat int

@@ -14,9 +14,9 @@ import (
 	nsui "github.com/nsgo-dev/nsgo/ui"
 
 	"crychic/internal/config"
-	"crychic/internal/dbguard"
 	"crychic/internal/locales"
 	"crychic/internal/localsecurity"
+	"crychic/internal/schemaver"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
@@ -39,7 +39,7 @@ func DowngradeInfoFromError(err error, currentVersion string) (DowngradeInfo, bo
 	if err == nil {
 		return DowngradeInfo{}, false
 	}
-	if errors.Is(err, dbguard.ErrDatabaseDowngrade) {
+	if errors.Is(err, schemaver.ErrDatabaseDowngrade) {
 		return DowngradeInfo{
 			CurrentVersion: strings.TrimSpace(currentVersion),
 		}, true

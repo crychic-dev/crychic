@@ -15,6 +15,7 @@ import (
 
 	"crychic/internal/dbguard"
 	"crychic/internal/keywrap"
+	"crychic/internal/schemaver"
 )
 
 func TestReleaseSettingsUpgrade(t *testing.T) {
@@ -60,14 +61,14 @@ func TestReleaseSettingsUpgrade(t *testing.T) {
 	if err := old.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if err := CheckSettingsDBCurrent(ctx, dir); !errors.Is(err, dbguard.ErrUpgradePending) {
+	if err := CheckSettingsDBCurrent(ctx, dir); !errors.Is(err, schemaver.ErrUpgradePending) {
 		t.Fatalf("preflight: %v", err)
 	}
 	db := openTestDB(t, dir)
 	if err := CheckSettingsDBCurrent(ctx, dir); err != nil {
 		t.Fatal(err)
 	}
-	if err := dbguard.CheckFile(ctx, path, dbguard.TableCheck{Table: "version", MaxSupported: 8}); !errors.Is(err, dbguard.ErrDatabaseDowngrade) {
+	if err := dbguard.CheckFile(ctx, path, dbguard.TableCheck{Table: "version", MaxSupported: 8}); !errors.Is(err, schemaver.ErrDatabaseDowngrade) {
 		t.Fatalf("old preflight: %v", err)
 	}
 	var version, compat int

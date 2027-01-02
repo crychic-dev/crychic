@@ -23,6 +23,7 @@ import (
 	"crychic/internal/hicli/database"
 	"crychic/internal/keywrap"
 	"crychic/internal/localsecurity"
+	"crychic/internal/schemaver"
 	"crychic/internal/secretstore"
 	"crychic/internal/state"
 )
@@ -455,7 +456,7 @@ func TestPassphraseVaultUnlockRejectsDowngradeBeforeOpeningAnyAccount(t *testing
 	if err := reloaded.LoadLocal(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if err := reloaded.UnlockPassphrase(ctx, "vault-pass"); !errors.Is(err, dbguard.ErrDatabaseDowngrade) {
+	if err := reloaded.UnlockPassphrase(ctx, "vault-pass"); !errors.Is(err, schemaver.ErrDatabaseDowngrade) {
 		t.Fatalf("UnlockPassphrase with downgraded account b = %v, want ErrDatabaseDowngrade", err)
 	}
 	if reloaded.PassphraseUnlocked() || len(reloaded.Sessions()) != 0 || !reloaded.HasLockedAccounts() {

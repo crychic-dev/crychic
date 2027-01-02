@@ -15,8 +15,8 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
 	"crychic/internal/config"
-	"crychic/internal/dbguard"
 	"crychic/internal/localsecurity"
+	"crychic/internal/schemaver"
 	"crychic/internal/state"
 )
 
@@ -107,7 +107,7 @@ func TestDowngradeInfoFromError(t *testing.T) {
 	if _, ok := DowngradeInfoFromError(errors.New("keychain locked"), "0.2.0"); ok {
 		t.Fatal("unrelated error matched downgrade")
 	}
-	dbErr := fmt.Errorf("open: %w", &dbguard.DowngradeError{
+	dbErr := fmt.Errorf("open: %w", &schemaver.DowngradeError{
 		Path:         "/tmp/matrix.db",
 		Table:        "version",
 		Stored:       44,

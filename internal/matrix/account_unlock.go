@@ -10,8 +10,8 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/custody"
-	"crychic/internal/dbguard"
 	"crychic/internal/matrix/mxmodel"
+	"crychic/internal/schemaver"
 )
 
 func selectAvailableAccount(reg *config.AccountRegistry, sessions []*AccountSession) {
@@ -118,7 +118,7 @@ func (m *AccountManager) RetryUnlockAll(ctx context.Context) error {
 	var errs []error
 	for _, id := range ids {
 		if err := m.RetryUnlock(ctx, id); err != nil {
-			if errors.Is(err, dbguard.ErrDatabaseDowngrade) {
+			if errors.Is(err, schemaver.ErrDatabaseDowngrade) {
 				return err
 			}
 			errs = append(errs, err)

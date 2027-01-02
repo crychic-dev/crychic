@@ -16,9 +16,9 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 
 	"crychic/internal/config"
-	"crychic/internal/dbguard"
 	"crychic/internal/keywrap"
 	"crychic/internal/localsecurity"
+	"crychic/internal/schemaver"
 )
 
 var (
@@ -367,7 +367,7 @@ func (c *Custodian) PrepareUnlock(ctx context.Context, passphrase string, locked
 		err := c.checkDatabases(ctx, a, func(mode localsecurity.DatabaseMode) (Keys, error) {
 			return c.vaultKeys(ctx, a.ID, mode, vaultKey)
 		})
-		if err != nil && (errors.Is(err, dbguard.ErrDatabaseDowngrade) || ctx.Err() != nil) {
+		if err != nil && (errors.Is(err, schemaver.ErrDatabaseDowngrade) || ctx.Err() != nil) {
 			clear(vaultKey)
 			return nil, err
 		}

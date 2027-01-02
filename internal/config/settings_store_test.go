@@ -17,6 +17,7 @@ import (
 	"go.mau.fi/util/dbutil"
 
 	"crychic/internal/dbguard"
+	"crychic/internal/schemaver"
 )
 
 func openTestDB(t *testing.T, dir string) *SettingsDB {
@@ -416,7 +417,7 @@ func TestOpenSettingsDBRejectsNewerVersion(t *testing.T) {
 	if err := raw.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := OpenSettingsDB(dir); !errors.Is(err, dbguard.ErrDatabaseDowngrade) {
+	if _, err := OpenSettingsDB(dir); !errors.Is(err, schemaver.ErrDatabaseDowngrade) {
 		t.Fatalf("OpenSettingsDB future = %v, want ErrDatabaseDowngrade", err)
 	}
 }

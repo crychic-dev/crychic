@@ -18,6 +18,7 @@ import (
 	"go.mau.fi/util/dbutil"
 
 	"crychic/internal/dbguard"
+	"crychic/internal/schemaver"
 )
 
 // settingsDBFile is the settings database in the data directory.
@@ -225,11 +226,11 @@ func CheckSettingsDBFile(ctx context.Context, dir string) error {
 
 // CheckSettingsDBCurrent is CheckSettingsDBFile for a caller that must not
 // change settings.db: it also refuses one that is missing, or that waits for
-// an upgrade, with dbguard.ErrUpgradePending.
+// an upgrade, with schemaver.ErrUpgradePending.
 func CheckSettingsDBCurrent(ctx context.Context, dir string) error {
 	path := filepath.Join(dir, settingsDBFile)
 	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("%w: no %s yet", dbguard.ErrUpgradePending, path)
+		return fmt.Errorf("%w: no %s yet", schemaver.ErrUpgradePending, path)
 	}
 	return dbguard.CheckFileCurrent(ctx, path, nil, dbguard.TableCheck{Table: "version", MaxSupported: len(settingsUpgrades)})
 }

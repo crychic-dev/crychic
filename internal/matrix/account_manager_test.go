@@ -23,10 +23,10 @@ import (
 	"crychic/internal/config/configtest"
 	"crychic/internal/connstate"
 	"crychic/internal/custody"
-	"crychic/internal/dbguard"
 	"crychic/internal/hicli/database"
 	"crychic/internal/localsecurity"
 	"crychic/internal/matrix/mxmodel"
+	"crychic/internal/schemaver"
 	"crychic/internal/secretstore/secretstoretest"
 	"crychic/internal/state"
 )
@@ -227,7 +227,7 @@ func TestAccountManagerPreflightBlocksBeforeUpgradingAnyAccount(t *testing.T) {
 	m := NewAccountManager(d, prefs, zerolog.Nop(), keys)
 	defer m.FlushAndStop()
 	err = m.LoadLocal(t.Context())
-	if !errors.Is(err, dbguard.ErrDatabaseDowngrade) {
+	if !errors.Is(err, schemaver.ErrDatabaseDowngrade) {
 		t.Fatalf("LoadLocal = %v, want ErrDatabaseDowngrade", err)
 	}
 	// Verify account A was not upgraded while account B was rejected.

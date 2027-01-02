@@ -4,6 +4,7 @@
 package dbguard_test
 
 import (
+	"crychic/internal/schemaver"
 	"errors"
 	"os"
 	"path/filepath"
@@ -58,8 +59,8 @@ func TestCheckFileRejectsNewerVersionEvenWithLowCompat(t *testing.T) {
 		dbguard.TableCheck{Table: "version", MaxSupported: 4},
 		dbguard.TableCheck{Table: "crypto_version", MaxSupported: 30},
 	)
-	var dg *dbguard.DowngradeError
-	if !errors.Is(err, dbguard.ErrDatabaseDowngrade) || !errors.As(err, &dg) {
+	var dg *schemaver.DowngradeError
+	if !errors.Is(err, schemaver.ErrDatabaseDowngrade) || !errors.As(err, &dg) {
 		t.Fatalf("err = %v, want DowngradeError", err)
 	}
 	if dg.Path != path || dg.Table != "version" || dg.Stored != 5 || dg.MaxSupported != 4 {
@@ -105,7 +106,7 @@ func TestCheckFileDoesNotModifyDatabase(t *testing.T) {
 		t.Fatal(err)
 	}
 	err = dbguard.CheckFile(t.Context(), path, dbguard.TableCheck{Table: "version", MaxSupported: 3})
-	if !errors.Is(err, dbguard.ErrDatabaseDowngrade) {
+	if !errors.Is(err, schemaver.ErrDatabaseDowngrade) {
 		t.Fatalf("err = %v, want ErrDatabaseDowngrade", err)
 	}
 	after, err := os.ReadFile(path)
@@ -133,7 +134,7 @@ func TestCheckFileCurrentRefusesPendingUpgrade(t *testing.T) {
 	for _, tt := range []struct {
 		supported int
 		want      error
-	}{{1, dbguard.ErrDatabaseDowngrade}, {2, nil}, {3, dbguard.ErrUpgradePending}} {
+	}{{1, schemaver.ErrDatabaseDowngrade}, {2, nil}, {3, schemaver.ErrUpgradePending}} {
 		check := dbguard.TableCheck{Table: "version", MaxSupported: tt.supported}
 		if err := dbguard.CheckFileCurrent(ctx, path, nil, check); !errors.Is(err, tt.want) {
 			t.Errorf("CheckFileCurrent with v%d supported = %v, want %v", tt.supported, err, tt.want)

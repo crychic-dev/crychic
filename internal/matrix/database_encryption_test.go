@@ -15,6 +15,7 @@ import (
 	"crychic/internal/custody"
 	"crychic/internal/dbguard"
 	"crychic/internal/localsecurity"
+	"crychic/internal/schemaver"
 )
 
 func TestAccountDatabaseEncryptionRestart(t *testing.T) {
@@ -105,7 +106,7 @@ func TestPendingEncryptionPreflightBlocksDowngrade(t *testing.T) {
 	}
 	next := NewAccountManager(m.baseDirs, m.globalPrefs, zerolog.Nop(), vault)
 	defer next.FlushAndStop()
-	if err = next.LoadLocal(ctx); !errors.Is(err, dbguard.ErrDatabaseDowngrade) {
+	if err = next.LoadLocal(ctx); !errors.Is(err, schemaver.ErrDatabaseDowngrade) {
 		t.Fatalf("expected downgrade refusal, got %v", err)
 	}
 	if encrypted, err := custody.EncryptedHeader(filepath.Join(a.Dirs.Data, "matrix.db")); err != nil || encrypted {

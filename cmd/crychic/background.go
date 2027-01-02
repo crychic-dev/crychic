@@ -15,8 +15,8 @@ import (
 	"github.com/rs/zerolog"
 
 	"crychic/internal/config"
-	"crychic/internal/dbguard"
 	"crychic/internal/matrix"
+	"crychic/internal/schemaver"
 	"crychic/internal/ui"
 )
 
@@ -87,7 +87,7 @@ func (b *background) push(r *mobile.PushRun) error {
 		return b.handlePush(ctx, accounts, r.Events, since)
 	})
 	b.logRun(since, err)
-	if errors.Is(err, matrix.ErrNeedsWindow) || errors.Is(err, dbguard.ErrUpgradePending) {
+	if errors.Is(err, matrix.ErrNeedsWindow) || errors.Is(err, schemaver.ErrUpgradePending) {
 		// The window catches up and registers for push messages anew.
 		return nil
 	}
@@ -170,7 +170,7 @@ func (b *background) logRun(since time.Time, err error) {
 	switch {
 	case err == nil:
 		b.log.Debug().Dur("took", time.Since(since)).Msg("Caught up in the background")
-	case errors.Is(err, matrix.ErrNeedsWindow), errors.Is(err, dbguard.ErrUpgradePending):
+	case errors.Is(err, matrix.ErrNeedsWindow), errors.Is(err, schemaver.ErrUpgradePending):
 		b.log.Info().Err(err).Msg("Not syncing in the background until the app is opened")
 	case errors.Is(err, context.Canceled), errors.Is(err, errWindowOpening):
 		b.log.Debug().Msg("Background run ended early")

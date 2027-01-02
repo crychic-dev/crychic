@@ -14,7 +14,7 @@ import (
 	"path/filepath"
 	"slices"
 
-	"crychic/internal/dbguard"
+	"crychic/internal/schemaver"
 )
 
 const (
@@ -136,7 +136,7 @@ func readLegacyAccountRegistry(configDir string) (AccountRegistry, bool, error) 
 		return AccountRegistry{}, false, err
 	}
 	if reg.Version > accountRegistryVersion {
-		return AccountRegistry{}, false, &dbguard.DowngradeError{
+		return AccountRegistry{}, false, &schemaver.DowngradeError{
 			Path:         path,
 			Table:        "accounts.json",
 			Stored:       reg.Version,

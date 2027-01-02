@@ -78,7 +78,7 @@ func CheckFileWithKey(ctx context.Context, path string, key []byte) error {
 }
 
 // CheckFileCurrent is CheckFileWithKey that also refuses a cache opening it
-// would upgrade, with dbguard.ErrUpgradePending.
+// would upgrade, with schemaver.ErrUpgradePending.
 func CheckFileCurrent(ctx context.Context, path string, key []byte) error {
 	return dbguard.CheckFileCurrent(ctx, path, key, dbguard.TableCheck{Table: "version", MaxSupported: len(cacheUpgrades)})
 }

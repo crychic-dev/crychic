@@ -11,6 +11,7 @@ import (
 	"github.com/liustack/sqlite"
 
 	"crychic/internal/dbguard"
+	"crychic/internal/schemaver"
 )
 
 func TestCacheUpgradesStrictCompat(t *testing.T) {
@@ -74,7 +75,7 @@ func TestOpenRejectsNewerCacheDB(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := Open(path, 0); !errors.Is(err, dbguard.ErrDatabaseDowngrade) {
+	if _, err := Open(path, 0); !errors.Is(err, schemaver.ErrDatabaseDowngrade) {
 		t.Fatalf("Open future cache.db = %v, want ErrDatabaseDowngrade", err)
 	}
 }

@@ -22,12 +22,12 @@ import (
 	"crychic/internal/cache"
 	"crychic/internal/config"
 	"crychic/internal/custody"
-	"crychic/internal/dbguard"
 	"crychic/internal/hicli"
 	"crychic/internal/localsecurity"
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/netproxy"
+	"crychic/internal/schemaver"
 	"crychic/internal/secretstore"
 	"crychic/internal/state"
 )
@@ -197,7 +197,7 @@ func (m *AccountManager) LoadLocal(ctx context.Context) (err error) {
 			continue
 		}
 		if err := m.checkAccountDatabases(ctx, e.ID); err != nil {
-			if errors.Is(err, dbguard.ErrDatabaseDowngrade) || ctx.Err() != nil {
+			if errors.Is(err, schemaver.ErrDatabaseDowngrade) || ctx.Err() != nil {
 				return err
 			}
 			m.warn(err)
@@ -228,7 +228,7 @@ func (m *AccountManager) LoadLocal(ctx context.Context) (err error) {
 		}
 		s, openErr := m.openSession(ctx, e.ID, migrated || e.MigratePrefs, false)
 		if openErr != nil {
-			if errors.Is(openErr, dbguard.ErrDatabaseDowngrade) {
+			if errors.Is(openErr, schemaver.ErrDatabaseDowngrade) {
 				return openErr
 			}
 			if ctx.Err() != nil {
