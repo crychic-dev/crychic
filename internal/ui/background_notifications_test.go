@@ -110,7 +110,7 @@ func TestBackgroundNotifier(t *testing.T) {
 	}, zerolog.Nop())
 	bob.Prefs.SetNotificationsEnabled(false)
 	for _, account := range []string{bob.ID, "removed", alice.ID} {
-		b.OnAccountNotification(mxmodel.Notification{
+		b.notify(mxmodel.Notification{
 			AccountID: account, AccountDisplayName: "Alice", RoomID: "!band:example.org", RoomName: "Band", Messages: []mxmodel.NotificationMessage{{SenderName: "Bob", Encrypted: true}},
 		})
 	}
@@ -122,7 +122,7 @@ func TestBackgroundNotifier(t *testing.T) {
 		t.Fatalf("shown %q, %q, %q", got.ID, got.Title, got.Body)
 	}
 	// Read elsewhere, also one an earlier run showed.
-	b.OnAccountNotificationsDismissed(alice.ID, "!band:example.org")
+	b.dismiss(alice.ID, "!band:example.org")
 	if want := []string{roomNotificationIDFor(alice.ID, "!band:example.org")}; !slices.Equal(closed, want) {
 		t.Fatalf("closed %v, want %v", closed, want)
 	}

@@ -698,7 +698,7 @@ func TestMultiAccountNotificationRoutingAndBadgeAggregation(t *testing.T) {
 	}
 
 	// Pressing Bob's notification switches to Bob and opens Beta Room.
-	a.OnAccountNotification(mxmodel.Notification{
+	a.OnNotification(mxmodel.Notification{
 		AccountID:          sessB.ID,
 		AccountUserID:      "@bob:example.org",
 		AccountDisplayName: "Bob",

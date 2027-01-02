@@ -108,13 +108,8 @@ const (
 // sender's avatar and its picture before it shows without them.
 const notificationImageWait = 2 * time.Second
 
-// OnAccountNotification implements mxmodel.AccountNotificationHandler.
-func (a *App) OnAccountNotification(n mxmodel.Notification) {
-	a.OnNotification(n)
-}
-
-// OnAccountNotificationsDismissed implements mxmodel.AccountNotificationHandler.
-func (a *App) OnAccountNotificationsDismissed(accountID string, roomID id.RoomID) {
+func (a *App) onNotificationsDismissed(e backend.NotificationsDismissed) {
+	accountID, roomID := e.AccountID, e.RoomID
 	a.postToApp(func(cx *core.Scope) {
 		a.closeNotification(cx, roomNotificationIDFor(accountID, roomID))
 		key := accountRoomKey{accountID: accountID, roomID: roomID}
@@ -310,7 +305,7 @@ func (a *App) accountService(accountID string) backend.Service {
 
 // OnNotificationsDismissed implements mxmodel.NotificationHandler.
 func (a *App) OnNotificationsDismissed(roomID id.RoomID) {
-	a.OnAccountNotificationsDismissed("", roomID)
+	a.onNotificationsDismissed(backend.NotificationsDismissed{AccountID: "", RoomID: roomID})
 }
 
 // closeThreadNotification closes the notification of roomID's thread at

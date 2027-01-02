@@ -106,8 +106,6 @@ type BackgroundNotifier struct {
 	tracker notificationTracker
 }
 
-var _ mxmodel.AccountNotificationHandler = (*BackgroundNotifier)(nil)
-
 // NewBackgroundNotifier returns a notifier for accounts that shows
 // notifications with show and closes them by their ID with closeShown, such as
 // core.BackgroundRefresh's Notify and CloseNotification.
@@ -122,8 +120,17 @@ func NewBackgroundNotifier(accounts backend.Accounts, prefs config.Preferences, 
 	}
 }
 
-// OnAccountNotification implements mxmodel.AccountNotificationHandler.
-func (b *BackgroundNotifier) OnAccountNotification(n mxmodel.Notification) {
+// HandleEvent shows and closes notifications. Subscribe it to the accounts.
+func (b *BackgroundNotifier) HandleEvent(e backend.Event) {
+	switch e := e.(type) {
+	case backend.Notified:
+		b.notify(e.Notification)
+	case backend.NotificationsDismissed:
+		b.dismiss(e.AccountID, e.RoomID)
+	}
+}
+
+func (b *BackgroundNotifier) notify(n mxmodel.Notification) {
 	s := b.accounts.Session(n.AccountID)
 	if s == nil {
 		return
@@ -160,10 +167,9 @@ func (b *BackgroundNotifier) OnAccountNotification(n mxmodel.Notification) {
 	})
 }
 
-// OnAccountNotificationsDismissed implements
-// mxmodel.AccountNotificationHandler. Of the room's threads it closes those this
-// run notified of.
-func (b *BackgroundNotifier) OnAccountNotificationsDismissed(accountID string, roomID id.RoomID) {
+// dismiss closes the room's notification and, of its threads, those this run
+// notified of.
+func (b *BackgroundNotifier) dismiss(accountID string, roomID id.RoomID) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.closeLocked(roomNotificationIDFor(accountID, roomID))

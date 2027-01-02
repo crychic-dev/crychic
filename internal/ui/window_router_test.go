@@ -26,7 +26,7 @@ func TestWindowRouterNotification(t *testing.T) {
 	app.Post(func() { p.window.Hide(); other.window.Hide(); a.window.Hide() })
 	app.Settle()
 	n := mxmodel.Notification{AccountID: alice.ID, RoomID: alphaRoom, RoomName: "Alpha Room", Messages: notificationTextMessages("Other", "Ping")}
-	a.OnAccountNotification(n)
+	a.OnNotification(n)
 	app.Settle()
 	chat := app.Surface("title:Alpha Room (@alice:example.org)")
 	before := len(chat.Window())
@@ -40,7 +40,7 @@ func TestWindowRouterNotification(t *testing.T) {
 	}
 	app.Post(func() { p.window.Close() })
 	app.Settle()
-	a.OnAccountNotification(n)
+	a.OnNotification(n)
 	app.Settle()
 	app.PressNotification(notificationIDOf(n))
 	app.Advance(roomOpenHoldMax)

@@ -4,6 +4,7 @@
 package ui
 
 import (
+	"crychic/internal/backend"
 	"slices"
 	"testing"
 
@@ -106,18 +107,18 @@ func TestNotificationsOfOneRoomStayPerAccount(t *testing.T) {
 		return ids
 	}
 	for _, account := range []string{"alice", "bob"} {
-		a.OnAccountNotification(mxmodel.Notification{AccountID: account, RoomID: room, Messages: notificationTextMessages("", "hi")})
-		a.OnAccountNotification(mxmodel.Notification{AccountID: account, RoomID: room, ThreadRoot: "$root", Messages: notificationTextMessages("", "hi")})
+		a.OnNotification(mxmodel.Notification{AccountID: account, RoomID: room, Messages: notificationTextMessages("", "hi")})
+		a.OnNotification(mxmodel.Notification{AccountID: account, RoomID: room, ThreadRoot: "$root", Messages: notificationTextMessages("", "hi")})
 	}
 	bob := []string{roomNotificationIDFor("bob", room), threadNotificationIDFor("bob", room, "$root")}
 	if got := shown(); len(got) != 4 {
 		t.Fatalf("shown = %q, want a room and a thread notification per account", got)
 	}
-	a.OnAccountNotificationsDismissed("alice", room)
+	a.onNotificationsDismissed(backend.NotificationsDismissed{AccountID: "alice", RoomID: room})
 	if got := shown(); !slices.Equal(got, bob) {
 		t.Fatalf("shown after alice's dismissal = %q, want %q", got, bob)
 	}
-	a.OnAccountNotificationsDismissed("bob", room)
+	a.onNotificationsDismissed(backend.NotificationsDismissed{AccountID: "bob", RoomID: room})
 	if got := shown(); len(got) != 0 {
 		t.Fatalf("shown after both dismissals = %q", got)
 	}

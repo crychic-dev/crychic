@@ -21,6 +21,8 @@ type AppCore struct {
 	windowRegistry
 
 	accounts backend.Accounts
+	// stopAccountEvents ends the subscription to accounts.
+	stopAccountEvents func()
 	// dismissedPins holds the newest pin of each room whose pin bar is hidden.
 	dismissedPins *keyedValues[accountRoomKey, id.EventID]
 	// dismissedTimelineOrder hides the out-of-order timeline banner per room.

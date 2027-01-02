@@ -136,53 +136,7 @@ func (a *App) BindAccountManager(mgr backend.Accounts) {
 	if mgr == nil {
 		return
 	}
-	mgr.SetNotificationHandler(a)
-	mgr.SetOnSessionsReloaded(func() {
-		a.postToApp(func(*core.Scope) {
-			a.refreshPanes("")
-			if sess := mgr.ActiveSession(); sess != nil {
-				a.rebindSessionInPlace(sess)
-			}
-			if a.accountRev != nil {
-				a.accountRev.Update(func(n uint64) uint64 { return n + 1 })
-			}
-			a.notifyStoreChange()
-		})
-	})
-	mgr.SetOnChange(a.onAccountChanged)
-	mgr.SetOnActiveChanged(func(_, next string) {
-		if next == "" {
-			a.postToApp(func(*core.Scope) {
-				if mgr.ActiveSession() == nil && mgr.AccountCount() > 0 {
-					a.resetAccountView()
-					a.activeAccountID.Set("")
-					a.notifyStoreChange()
-				}
-			})
-			return
-		}
-		a.postToApp(func(*core.Scope) {
-			if mgr.ActiveAccountID() == next && a.activeAccountKey() != next {
-				a.reconcileActiveSession()
-			}
-		})
-	})
-	mgr.SetOnSessionExpired(func(accountID string, userID id.UserID) {
-		// The account stays with its data; the status pane offers to sign in again.
-		a.postToApp(func(cx *core.Scope) {
-			for _, p := range a.panes {
-				if p.role == chatWindow && p.ui.activeAccountKey() == accountID {
-					p.window.Close()
-				}
-			}
-			a.notifyStoreChange()
-			label := string(userID)
-			if label == "" {
-				label = locales.CommonUser(cx)
-			}
-			a.showToast(locales.AccountSessionExpiredToast(cx, label))
-		})
-	})
+	a.stopAccountEvents = mgr.Subscribe(func(e backend.Event) { a.onAccountEvent(mgr, e) })
 
 	if sess := mgr.ActiveSession(); sess != nil {
 		a.bindSession(sess, false)
@@ -192,13 +146,68 @@ func (a *App) BindAccountManager(mgr backend.Accounts) {
 }
 
 func (a *App) detachAccountManager() {
-	if mgr := a.accounts; mgr != nil {
-		mgr.SetOnChange(nil)
-		mgr.SetOnActiveChanged(nil)
-		mgr.SetOnSessionsReloaded(nil)
-		mgr.SetOnSessionExpired(nil)
-		mgr.SetNotificationHandler(nil)
+	if a.stopAccountEvents != nil {
+		a.stopAccountEvents()
+		a.stopAccountEvents = nil
 	}
+}
+
+// onAccountEvent runs on the goroutine where e happened.
+func (a *App) onAccountEvent(mgr backend.Accounts, e backend.Event) {
+	switch e := e.(type) {
+	case backend.AccountChanged:
+		a.onAccountChanged(e.AccountID)
+	case backend.ActiveAccountChanged:
+		a.postToApp(func(*core.Scope) { a.onActiveAccountChanged(mgr, e.AccountID) })
+	case backend.SessionsReloaded:
+		a.postToApp(func(*core.Scope) { a.onSessionsReloaded(mgr) })
+	case backend.SessionExpired:
+		a.postToApp(func(cx *core.Scope) { a.onSessionExpired(cx, e) })
+	case backend.Notified:
+		a.OnNotification(e.Notification)
+	case backend.NotificationsDismissed:
+		a.onNotificationsDismissed(e)
+	}
+}
+
+func (a *App) onActiveAccountChanged(mgr backend.Accounts, next string) {
+	switch {
+	case next != "":
+		if mgr.ActiveAccountID() == next && a.activeAccountKey() != next {
+			a.reconcileActiveSession()
+		}
+	case mgr.ActiveSession() == nil && mgr.AccountCount() > 0:
+		a.resetAccountView()
+		a.activeAccountID.Set("")
+		a.notifyStoreChange()
+	}
+}
+
+func (a *App) onSessionsReloaded(mgr backend.Accounts) {
+	a.refreshPanes("")
+	if sess := mgr.ActiveSession(); sess != nil {
+		a.rebindSessionInPlace(sess)
+	}
+	if a.accountRev != nil {
+		a.accountRev.Update(func(n uint64) uint64 { return n + 1 })
+	}
+	a.notifyStoreChange()
+}
+
+// onSessionExpired tells the user. The account stays with its data, and the
+// status pane offers to sign in again.
+func (a *App) onSessionExpired(cx *core.Scope, e backend.SessionExpired) {
+	for _, p := range a.panes {
+		if p.role == chatWindow && p.ui.activeAccountKey() == e.AccountID {
+			p.window.Close()
+		}
+	}
+	a.notifyStoreChange()
+	label := string(e.UserID)
+	if label == "" {
+		label = locales.CommonUser(cx)
+	}
+	a.showToast(locales.AccountSessionExpiredToast(cx, label))
 }
 
 func (a *App) bindSession(sess *backend.Session, restoreWorkspace bool) {

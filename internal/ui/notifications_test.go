@@ -32,7 +32,7 @@ func notificationTextMessages(sender, body string) []mxmodel.NotificationMessage
 func TestNotificationForRemovedAccountIsDropped(t *testing.T) {
 	t.Parallel()
 	a, _, _, _, app := newMultiAccountTestApp(t)
-	a.OnAccountNotification(mxmodel.Notification{
+	a.OnNotification(mxmodel.Notification{
 		AccountID: "removed", RoomID: "!private:example.org", Messages: notificationTextMessages("Bob", "private"),
 	})
 	app.Settle()

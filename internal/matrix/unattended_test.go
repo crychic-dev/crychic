@@ -5,6 +5,7 @@ package matrix
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"errors"
 	"fmt"
 	"net/http"
@@ -19,7 +20,6 @@ import (
 
 	"github.com/liustack/sqlite"
 	"github.com/rs/zerolog"
-	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/hicli"
 	"crychic/internal/hicli/database"
@@ -92,13 +92,13 @@ type notificationList struct {
 	got []mxmodel.Notification
 }
 
-func (l *notificationList) OnAccountNotification(n mxmodel.Notification) {
-	l.mu.Lock()
-	l.got = append(l.got, n)
-	l.mu.Unlock()
+func (l *notificationList) handle(e backend.Event) {
+	if e, ok := e.(backend.Notified); ok {
+		l.mu.Lock()
+		l.got = append(l.got, e.Notification)
+		l.mu.Unlock()
+	}
 }
-
-func (l *notificationList) OnAccountNotificationsDismissed(string, id.RoomID) {}
 
 // reopenableAccounts leaves the accounts a and b as a window that closed does,
 // and returns what opens them again.
@@ -148,7 +148,7 @@ func TestUnattendedAccountNotifiesOfMissedMessages(t *testing.T) {
 		if got := openAccountIDs(m); !slices.Equal(got, []string{"a"}) || m.AccountCount() != 2 {
 			t.Fatalf("opened %v of %d accounts, want only the one that notifies", got, m.AccountCount())
 		}
-		m.SetNotificationHandler(shown)
+		m.Subscribe(shown.handle)
 		m.Start(ctx)
 		if err := m.CatchUp(ctx, since); err != nil {
 			t.Fatal(err)
@@ -315,7 +315,7 @@ func TestUnattendedHydratesRoomMetadataOnDemand(t *testing.T) {
 	if preloadedRooms != 0 {
 		t.Fatalf("unattended LoadUnattended preloaded %d rooms into UI state.Store, want 0", preloadedRooms)
 	}
-	m2.SetNotificationHandler(shown)
+	m2.Subscribe(shown.handle)
 	m2.Start(ctx)
 	if err := m2.CatchUpForPush(ctx, since, map[string][]PushTarget{
 		"a": {{RoomID: "!band:example.org", EventID: "$second"}},

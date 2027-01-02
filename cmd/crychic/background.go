@@ -243,7 +243,7 @@ func (b *background) withAccounts(ctx context.Context, r *core.BackgroundRefresh
 		return err
 	}
 	notifier := ui.NewBackgroundNotifier(accounts.Backend(), dev.prefs.Get(), r.Notify, r.CloseNotification, b.log)
-	accounts.SetNotificationHandler(notifier)
+	accounts.Subscribe(notifier.HandleEvent)
 	if startSync {
 		accounts.Start(ctx)
 	}

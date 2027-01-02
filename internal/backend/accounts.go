@@ -50,12 +50,10 @@ type Accounts interface {
 	Sessions() []*Session
 	SetDatabaseEncryption(ctx context.Context, enabled bool) (err error)
 	SetNetworkOnline(online bool)
-	SetNotificationHandler(v mxmodel.AccountNotificationHandler)
-	SetOnActiveChanged(v func(string, string))
-	SetOnChange(v func(string))
-	SetOnSessionExpired(v func(string, id.UserID))
-	SetOnSessionsReloaded(v func())
 	Summaries() []mxmodel.AccountSummary
+	// Subscribe has handle receive every Event until stop is called, on any
+	// goroutine.
+	Subscribe(handle func(Event)) (stop func())
 	SwitchAccount(accountID string) (*Session, error)
 	TotalBadgeCount() int
 	TotalHistoryStats(ctx context.Context) (mxmodel.HistoryUsage, error)

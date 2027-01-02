@@ -5,6 +5,7 @@ package matrix
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"errors"
 	"fmt"
 	"maps"
@@ -525,7 +526,11 @@ func TestLogoutOfLastAccountEndsPassphrase(t *testing.T) {
 	pending.Service.client.MarkPresenceUnsupported()
 	// The registry is saved here, and the account's files are still there.
 	var crashed crashImage
-	m.SetOnActiveChanged(func(string, string) { crashed = takeCrashImage(t, m, keys) })
+	m.Subscribe(func(e backend.Event) {
+		if _, ok := e.(backend.ActiveAccountChanged); ok {
+			crashed = takeCrashImage(t, m, keys)
+		}
+	})
 	if _, err := m.LogoutAccount(ctx, "a"); err != nil {
 		t.Fatal(err)
 	}

@@ -93,16 +93,12 @@ type AccountManager struct {
 	pending              *AccountSession
 	stopped              bool
 	migrating            bool
-	onSessionsReloaded   func()
 	run                  context.Context
 	cancel               context.CancelFunc
 	unsub                func()
 	unsubscribeOverrides func()
 	wg                   sync.WaitGroup
-	notifications        mxmodel.AccountNotificationHandler
-	onChange             func(string)
-	onActiveChanged      func(string, string)
-	onSessionExpired     func(string, id.UserID)
+	subscribers          []*eventSubscription
 	overrides            atomic.Pointer[config.OverridesWatcher]
 	scansQRCodes         atomic.Bool
 	// unattended is set by LoadUnattended for the accounts it opens.
@@ -121,33 +117,8 @@ func (m *AccountManager) SetScansQRCodes(on bool) {
 	m.scansQRCodes.Store(on)
 }
 
-func (m *AccountManager) SetOnChange(v func(string)) {
-	m.mu.Lock()
-	m.onChange = v
-	m.mu.Unlock()
-}
-
-func (m *AccountManager) SetOnActiveChanged(v func(string, string)) {
-	m.mu.Lock()
-	m.onActiveChanged = v
-	m.mu.Unlock()
-}
-
-func (m *AccountManager) SetOnSessionExpired(v func(string, id.UserID)) {
-	m.mu.Lock()
-	m.onSessionExpired = v
-	m.mu.Unlock()
-}
-
-func (m *AccountManager) SetNotificationHandler(v mxmodel.AccountNotificationHandler) {
-	m.mu.Lock()
-	m.notifications = v
-	m.mu.Unlock()
-}
-
 func (m *AccountManager) changed(accountID string) {
 	m.mu.RLock()
-	fn := m.onChange
 	registered := m.sessionLocked(accountID) != nil
 	pending := m.pending
 	m.mu.RUnlock()
@@ -157,17 +128,12 @@ func (m *AccountManager) changed(accountID string) {
 	if registered {
 		m.SyncRegistryMetadata()
 	}
-	if fn != nil {
-		fn(accountID)
-	}
+	m.emit(backend.AccountChanged{AccountID: accountID})
 }
 
 func (m *AccountManager) activeChanged(prev, next string) {
-	m.mu.RLock()
-	fn := m.onActiveChanged
-	m.mu.RUnlock()
-	if prev != next && fn != nil {
-		fn(prev, next)
+	if prev != next {
+		m.emit(backend.ActiveAccountChanged{Previous: prev, AccountID: next})
 	}
 	m.changed(next)
 }
@@ -477,11 +443,11 @@ func (m *AccountManager) attach(s *AccountSession) {
 		// hicli may be calling from sync itself, so notify on another goroutine.
 		m.mu.Lock()
 		defer m.mu.Unlock()
-		if m.stopped || m.onSessionExpired == nil {
+		if m.stopped {
 			return nil
 		}
-		fn := m.onSessionExpired
-		m.wg.Go(func() { fn(s.ID, user) })
+		subscribers := m.subscribers
+		m.wg.Go(func() { emitTo(subscribers, backend.SessionExpired{AccountID: s.ID, UserID: user}) })
 		return nil
 	})
 }
@@ -491,28 +457,26 @@ type accountNotifications struct {
 	s *AccountSession
 }
 
-func (n accountNotifications) handler() mxmodel.AccountNotificationHandler {
+// loaded reports whether the account is still one of this device's.
+func (n accountNotifications) loaded() bool {
 	n.m.mu.RLock()
 	defer n.m.mu.RUnlock()
-	if n.m.stopped || !slices.Contains(n.m.sessions, n.s) {
-		return nil
-	}
-	return n.m.notifications
+	return !n.m.stopped && slices.Contains(n.m.sessions, n.s)
 }
 
 func (n accountNotifications) OnNotification(v mxmodel.Notification) {
-	if h := n.handler(); h != nil {
+	if n.loaded() {
 		a := n.s.account()
 		v.AccountID = n.s.ID
 		v.AccountUserID = a.UserID
 		v.AccountDisplayName = a.DisplayName
-		h.OnAccountNotification(v)
+		n.m.emit(backend.Notified{Notification: v})
 	}
 }
 
 func (n accountNotifications) OnNotificationsDismissed(room id.RoomID) {
-	if h := n.handler(); h != nil {
-		h.OnAccountNotificationsDismissed(n.s.ID, room)
+	if n.loaded() {
+		n.m.emit(backend.NotificationsDismissed{AccountID: n.s.ID, RoomID: room})
 	}
 }
 
@@ -1127,12 +1091,6 @@ func (m *AccountManager) FlushAndStop() {
 	m.wg.Wait()
 }
 
-func (m *AccountManager) SetOnSessionsReloaded(v func()) {
-	m.mu.Lock()
-	m.onSessionsReloaded = v
-	m.mu.Unlock()
-}
-
 func (m *AccountManager) DatabaseEncryptionEnabled() bool {
 	enabled, err := m.globalPrefs.DB().DatabaseEncryptionEnabled(context.Background())
 	m.warn(err)
@@ -1306,15 +1264,14 @@ func (m *AccountManager) reopenSessions(sessions []*AccountSession) error {
 			m.startLocked(s)
 		}
 	}
-	reloaded := m.onSessionsReloaded
 	m.mu.Unlock()
 	for _, s := range reopened {
 		m.applyOverrides(s)
 	}
 	if reg.ActiveAccountID != prev {
 		m.activeChanged(prev, reg.ActiveAccountID)
-	} else if reloaded != nil {
-		reloaded()
+	} else {
+		m.emit(backend.SessionsReloaded{})
 	}
 	m.changed("")
 	return err

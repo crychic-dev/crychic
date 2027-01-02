@@ -5,6 +5,7 @@ package matrix
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"errors"
 	"os"
 	"path/filepath"
@@ -387,9 +388,9 @@ func TestAccountManagerLogoutFallbackAndCleanup(t *testing.T) {
 	m, keys := loadedAccounts(t)
 	a, b := m.Session("a"), m.Session("b")
 	var switched bool
-	m.SetOnActiveChanged(func(prev, next string) {
-		if prev == "a" {
-			switched = next == "b" && m.ActiveSession() == b && a.account().LoggedIn
+	m.Subscribe(func(e backend.Event) {
+		if e, ok := e.(backend.ActiveAccountChanged); ok && e.Previous == "a" {
+			switched = e.AccountID == "b" && m.ActiveSession() == b && a.account().LoggedIn
 		}
 	})
 	if next, err := m.LogoutAccount(t.Context(), "a"); err != nil || next != "b" || !switched || len(keys.Values) != 1 || !b.account().LoggedIn {
@@ -408,17 +409,20 @@ type accountNotificationRecorder struct {
 	room      id.RoomID
 }
 
-func (r *accountNotificationRecorder) OnAccountNotification(n mxmodel.Notification) { r.got = n }
-func (r *accountNotificationRecorder) OnAccountNotificationsDismissed(key string, room id.RoomID) {
-	r.dismissed = key
-	r.room = room
+func (r *accountNotificationRecorder) handle(e backend.Event) {
+	switch e := e.(type) {
+	case backend.Notified:
+		r.got = e.Notification
+	case backend.NotificationsDismissed:
+		r.dismissed, r.room = e.AccountID, e.RoomID
+	}
 }
 
 func TestAccountManagerNotificationRoutingAndTotalBadge(t *testing.T) {
 	t.Parallel()
 	m, _ := loadedAccounts(t)
 	r := &accountNotificationRecorder{}
-	m.SetNotificationHandler(r)
+	m.Subscribe(r.handle)
 	for _, s := range m.Sessions() {
 		s.Store.WithLock(func(st *state.Store) {
 			st.Account.DisplayName = s.ID
@@ -463,7 +467,11 @@ func TestAccountManagerSessionExpiredKeepsAccount(t *testing.T) {
 	m, _ := loadedAccounts(t)
 	b := m.Session("b")
 	done := make(chan bool, 1)
-	m.SetOnSessionExpired(func(key string, user id.UserID) { done <- key == "b" && user == "@b:example.org" })
+	m.Subscribe(func(e backend.Event) {
+		if e, ok := e.(backend.SessionExpired); ok {
+			done <- e == backend.SessionExpired{AccountID: "b", UserID: "@b:example.org"}
+		}
+	})
 	// Simulate a sync caller that cannot finish until LogoutFunc returns.
 	returned := make(chan error, 1)
 	b.started.Go(func() { returned <- b.Service.client.LogoutFunc(t.Context()) })
@@ -691,8 +699,15 @@ func TestAccountManagerSetDatabaseEncryptionRoundTrip(t *testing.T) {
 			}
 		}
 		reloads := 0
-		m.SetOnSessionsReloaded(func() { reloads++; quietAccountPresence(m) })
-		if err := m.SetDatabaseEncryption(t.Context(), enabled); err != nil {
+		stop := m.Subscribe(func(e backend.Event) {
+			if e == (backend.SessionsReloaded{}) {
+				reloads++
+				quietAccountPresence(m)
+			}
+		})
+		err := m.SetDatabaseEncryption(t.Context(), enabled)
+		stop()
+		if err != nil {
 			t.Fatal(err)
 		}
 		if reloads != 1 {
