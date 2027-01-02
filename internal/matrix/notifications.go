@@ -78,6 +78,7 @@ func (s *Service) dispatchNotifications(evt *jsoncmd.SyncComplete, addedInvites 
 		seen := make(map[id.EventID]bool)
 		var order []id.EventID
 		batches := make(map[id.EventID][]*jsoncmd.SyncNotification)
+		latest := make(map[id.EventID]database.EventRowID)
 		for _, sn := range sr.Notifications {
 			if sn == nil || sn.Event == nil || s.ignored.has(sn.Event.Sender) || !s.prefs.AcceptsNotification(string(roomID), sn.Highlight) {
 				continue
@@ -100,13 +101,13 @@ func (s *Service) dispatchNotifications(evt *jsoncmd.SyncComplete, addedInvites 
 				order = append(order, root)
 			}
 			batches[root] = append(batches[root], sn)
+			latest[root] = sn.RowID
 		}
 		for _, root := range order {
 			n := s.buildNotification(roomID, batches[root]...)
 			n.ThreadRoot = root
 			if n.Latest().Encrypted {
-				batch := batches[root]
-				s.notifications.hold(batch[len(batch)-1].RowID, n)
+				s.notifications.hold(latest[root], n)
 			} else {
 				s.notifications.show(n)
 			}
