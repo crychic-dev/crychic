@@ -423,7 +423,7 @@ func (s *Service) prepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 	default:
 		// Built-in commands come first: a bot command with a built-in name
 		// only runs when the user names the bot.
-		if content, err := matchBotCommand(gomuksCommands, text); err != nil {
+		if content, err := matchBotCommand(GomuksCommands(), text); err != nil {
 			return nil, err
 		} else if content != nil {
 			if roomID == "" {
