@@ -162,8 +162,21 @@ type serviceFake struct {
 }
 
 // serviceFor returns the fake behind a, putting one in front of its service, or
-// of an offlineService when it has none.
+// of an offlineService when it has none. The store then holds all there is, so
+// the rooms in it open without loading.
 func serviceFor(a *App) *serviceFake {
+	if a.matrix == nil && a.store != nil {
+		a.store.WithLock(func(st *state.Store) {
+			for _, room := range st.Rooms {
+				room.TimelineHydrated = true
+			}
+		})
+	}
+	return loadingServiceFor(a)
+}
+
+// loadingServiceFor is serviceFor for a test about loading a room's timeline.
+func loadingServiceFor(a *App) *serviceFake {
 	if f, ok := a.matrix.(*serviceFake); ok {
 		return f
 	}

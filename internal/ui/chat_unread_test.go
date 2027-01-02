@@ -234,7 +234,7 @@ func TestUnreadMarkerOutsideWindowLoadsItsHistory(t *testing.T) {
 	t.Parallel()
 	a, st, rid, t0 := newMarkerOutsideWindowApp(t)
 	var requested id.EventID
-	serviceFor(a).OpenTimelineFn = openMarkerFn(st, func(_ context.Context, roomID id.RoomID, marker id.EventID) (id.EventID, bool) {
+	loadingServiceFor(a).OpenTimelineFn = openMarkerFn(st, func(_ context.Context, roomID id.RoomID, marker id.EventID) (id.EventID, bool) {
 		requested = marker
 		st.WithLock(func(s *state.Store) {
 			s.SetFocusedTimelineLocked(roomID, mxmodel.MainPaneID, &state.FocusedTimeline{
@@ -283,7 +283,7 @@ func TestUnreadMarkerOutsideWindowLoadsItsHistory(t *testing.T) {
 func TestUnreadMarkerLoadFailureLandsAtLiveBottom(t *testing.T) {
 	t.Parallel()
 	a, st, _, _ := newMarkerOutsideWindowApp(t)
-	serviceFor(a).OpenTimelineFn = openMarkerFn(st, func(context.Context, id.RoomID, id.EventID) (id.EventID, bool) {
+	loadingServiceFor(a).OpenTimelineFn = openMarkerFn(st, func(context.Context, id.RoomID, id.EventID) (id.EventID, bool) {
 		return "", false
 	})
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
@@ -513,7 +513,7 @@ func TestNewMessagesPillExitsUnrelatedFocusedTimelineToLiveFirstUnread(t *testin
 func TestNewMessagesPillInFocusedUnreadHistorySwitchesToJumpToLatest(t *testing.T) {
 	t.Parallel()
 	a, st, rid, t0 := newMarkerOutsideWindowApp(t)
-	serviceFor(a).OpenTimelineFn = openMarkerFn(st, func(_ context.Context, roomID id.RoomID, marker id.EventID) (id.EventID, bool) {
+	loadingServiceFor(a).OpenTimelineFn = openMarkerFn(st, func(_ context.Context, roomID id.RoomID, marker id.EventID) (id.EventID, bool) {
 		st.WithLock(func(s *state.Store) {
 			s.SetFocusedTimelineLocked(roomID, mxmodel.MainPaneID, &state.FocusedTimeline{
 				TargetEventID: marker,
@@ -574,7 +574,7 @@ func TestNewMessagesPillLoadsOutOfWindowFirstUnreadViaContext(t *testing.T) {
 		s.ReadPositions[rid] = pos
 	})
 	var requested id.EventID
-	serviceFor(a).OpenTimelineFn = openMarkerFn(st, func(_ context.Context, roomID id.RoomID, marker id.EventID) (id.EventID, bool) {
+	loadingServiceFor(a).OpenTimelineFn = openMarkerFn(st, func(_ context.Context, roomID id.RoomID, marker id.EventID) (id.EventID, bool) {
 		requested = marker
 		st.WithLock(func(s *state.Store) {
 			s.SetFocusedTimelineLocked(roomID, mxmodel.MainPaneID, &state.FocusedTimeline{

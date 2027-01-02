@@ -58,7 +58,7 @@ func testChatRestoreHistory(t *testing.T, focused, anchor bool, order string) {
 	}
 	release := make(chan struct{})
 	open := openMarkerFn(st, func(context.Context, id.RoomID, id.EventID) (id.EventID, bool) { return target, true })
-	serviceFor(a).OpenTimelineFn = func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
+	loadingServiceFor(a).OpenTimelineFn = func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
 		select {
 		case <-release:
 		case <-ctx.Done():
@@ -149,7 +149,7 @@ func TestChatEntrySwitchCancelsItsLoad(t *testing.T) {
 	a, st, rid, t0 := newMarkerOutsideWindowApp(t)
 	v := a.chatView
 	cancelled := make(chan struct{})
-	serviceFor(a).OpenTimelineFn = func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
+	loadingServiceFor(a).OpenTimelineFn = func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
 		<-ctx.Done()
 		if req.RoomID != rid {
 			return mxmodel.TimelineOpenResult{RoomID: req.RoomID, Err: ctx.Err()}

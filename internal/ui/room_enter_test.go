@@ -31,7 +31,7 @@ func TestTimelineFadesInWhenRoomLands(t *testing.T) {
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetInitialRoom(first)
-	serviceFor(a)
+	loadingServiceFor(a)
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1100, 720))
 
 	requireVisible := func(rid id.RoomID) {

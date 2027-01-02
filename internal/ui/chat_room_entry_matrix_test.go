@@ -56,7 +56,7 @@ func newFSMRig(t *testing.T, seed func(s *state.Store), open fsmOpenFunc, config
 		configure(a)
 	}
 	r := &fsmRig{a: a, st: st, v: a.chatView, reqs: make(chan mxmodel.TimelineOpenRequest, 16), warms: &warmLog{}}
-	serviceFor(a).OpenTimelineFn = func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
+	loadingServiceFor(a).OpenTimelineFn = func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
 		r.opens.Add(1)
 		select {
 		case r.reqs <- req:
@@ -64,7 +64,7 @@ func newFSMRig(t *testing.T, seed func(s *state.Store), open fsmOpenFunc, config
 		}
 		return open(ctx, st, req)
 	}
-	serviceFor(a).WarmRoomBackgroundFn = r.warms.record
+	loadingServiceFor(a).WarmRoomBackgroundFn = r.warms.record
 	r.app = nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		a.selectedRoom = core.NewSignal(cx, fsmRoom)
 		a.highlightedEvent = core.NewSignal[id.EventID](cx, "")
@@ -260,7 +260,7 @@ func newFSMApp(t *testing.T, n int, open fsmOpenFunc, opts ...nsgotest.Option) (
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetInitialRoom(fsmRoom)
 	if open != nil {
-		serviceFor(a).OpenTimelineFn = func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
+		loadingServiceFor(a).OpenTimelineFn = func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
 			return open(ctx, st, req)
 		}
 	}
@@ -796,7 +796,7 @@ func startPushGateApp(t *testing.T, reduceMotion bool) (*App, *state.Store, *nsg
 	env.ReduceMotion = reduceMotion
 	a, st, app, _ := newRoomOpenTestAppWith(t, nsgotest.Size(390, 844), nsgotest.Environment(env))
 	warms := &warmLog{}
-	serviceFor(a).WarmRoomBackgroundFn = warms.record
+	loadingServiceFor(a).WarmRoomBackgroundFn = warms.record
 	pages := &atomic.Int32{}
 	a.chatView.SetOnLoadMoreAtStart(func(rid id.RoomID) {
 		if rid == openTestReady {

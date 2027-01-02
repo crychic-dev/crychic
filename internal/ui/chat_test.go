@@ -1046,7 +1046,7 @@ func TestHydrationWaitsForSavedAnchor(t *testing.T) {
 	prefs := config.DefaultPreferences()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, prefs), st)
 	a.SetInitialRoom(rid)
-	serviceFor(a).OpenTimelineFn = func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
+	loadingServiceFor(a).OpenTimelineFn = func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
 		return awaitHydrated(ctx, st, req)
 	}
 
@@ -1419,7 +1419,7 @@ func TestPositionPreservedAcrossAppRestart(t *testing.T) {
 		})
 		aN := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), stN)
 		aN.SetInitialRoom(rid)
-		serviceFor(aN).OpenTimelineFn = func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
+		loadingServiceFor(aN).OpenTimelineFn = func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
 			return awaitHydrated(ctx, stN, req)
 		}
 		appN := nsgotest.Start(t, aN.Root, nsgotest.Size(1000, 640))

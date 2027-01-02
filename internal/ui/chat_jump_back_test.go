@@ -310,7 +310,7 @@ func TestJumpBackAcrossFocusedTimelinesAndFailureDoesNotPush(t *testing.T) {
 	}
 
 	var sessionSeq atomic.Uint64
-	serviceFor(a).OpenTimelineFn = openFocusedFn(st, func(_ context.Context, roomID id.RoomID, target id.EventID) (id.EventID, error) {
+	loadingServiceFor(a).OpenTimelineFn = openFocusedFn(st, func(_ context.Context, roomID id.RoomID, target id.EventID) (id.EventID, error) {
 		switch target {
 		case "$deleted":
 			return "", mxerr.ErrHiddenDeletedMessage

@@ -61,7 +61,7 @@ func newRoomOpenTestAppWith(t *testing.T, opts ...nsgotest.Option) (*App, *state
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetInitialRoom(openTestOpen)
 	loads := make(chan id.RoomID, 8)
-	serviceFor(a).OpenTimelineFn = func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
+	loadingServiceFor(a).OpenTimelineFn = func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
 		loads <- req.RoomID
 		return awaitHydrated(ctx, st, req)
 	}
@@ -276,7 +276,7 @@ func TestOpenColdRoomOfLeftAccountNeverOpens(t *testing.T) {
 		<-ctx.Done()
 		return mxmodel.TimelineOpenResult{RoomID: req.RoomID, Err: ctx.Err()}
 	}
-	serviceFor(a).OpenTimelineFn = hang
+	loadingServiceFor(a).OpenTimelineFn = hang
 	sessionServiceFor(bob).OpenTimelineFn = hang
 	// Opened from the root, as a notification does, so the timeout outlives
 	// Alice's room list.

@@ -172,7 +172,9 @@ func TestInviteDialogMatrixIDAndEmailRouting(t *testing.T) {
 	})
 	app.Press("id:identity-terms-agree")
 	waitUntil(t, app, "invite retried after terms", func() bool {
-		return !a.hasModal("invite-user") && a.toastText.Get() == "Invited bob@example.org"
+		mu.Lock()
+		defer mu.Unlock()
+		return len(calls) == 4 && !a.hasModal("invite-user")
 	})
 
 	mu.Lock()
