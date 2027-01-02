@@ -354,10 +354,10 @@ func (a *App) richMentionNodeView(roomIDFn func() id.RoomID, textScale func() fl
 					Direction:    core.Row,
 					AlignItems:   core.AlignCenter,
 					Gap:          kit.Pt(cx, 5),
-					Height:       core.Pt(entityPillHeight(cx, textScale)),
-					MaxWidth:     core.Pt(kit.Pt(cx, entityPillMaxWidth)),
+					Height:       core.Pt(kit.EntityPillHeight(cx, textScale)),
+					MaxWidth:     core.Pt(kit.Pt(cx, kit.EntityPillMaxWidth)),
 					Padding:      core.Edges{Right: kit.Pt(cx, 7)},
-					CornerRadius: kit.Pt(cx, entityPillCapsuleRadius),
+					CornerRadius: kit.Pt(cx, kit.EntityPillCapsuleRadius),
 					Overflow:     core.Hidden,
 					Background:   p.Fill,
 				}
@@ -400,9 +400,9 @@ func (a *App) richMentionNodeView(roomIDFn func() id.RoomID, textScale func() fl
 						return core.Style{
 							FlexShrink: core.Shrink(1),
 							MinWidth:   core.Pt(0),
-							MaxWidth:   core.Pt(kit.Pt(cx, entityPillTextMaxWidth)),
+							MaxWidth:   core.Pt(kit.Pt(cx, kit.EntityPillTextMaxWidth)),
 							FontSize:   kit.ScalePt(kit.Pt(cx, 13), textScale()),
-							LineHeight: entityPillHeight(cx, textScale),
+							LineHeight: kit.EntityPillHeight(cx, textScale),
 							FontWeight: core.FontWeightSemibold,
 							Color:      color,
 						}
@@ -431,10 +431,10 @@ func (a *App) richRoomMentionNodeView(textScale func() float32) richeditor.NodeV
 					Direction:    core.Row,
 					AlignItems:   core.AlignCenter,
 					Gap:          kit.Pt(cx, 5),
-					Height:       core.Pt(entityPillHeight(cx, textScale)),
-					MaxWidth:     core.Pt(kit.Pt(cx, entityPillMaxWidth)),
+					Height:       core.Pt(kit.EntityPillHeight(cx, textScale)),
+					MaxWidth:     core.Pt(kit.Pt(cx, kit.EntityPillMaxWidth)),
 					Padding:      core.Edges{Right: kit.Pt(cx, 7)},
-					CornerRadius: entityPillCornerRadius(cx, textScale, r.known && r.isSpace),
+					CornerRadius: kit.EntityPillCornerRadius(cx, textScale, r.known && r.isSpace),
 					Overflow:     core.Hidden,
 					Background:   p.Fill,
 				}
@@ -469,9 +469,9 @@ func (a *App) richRoomMentionNodeView(textScale func() float32) richeditor.NodeV
 						return core.Style{
 							FlexShrink: core.Shrink(1),
 							MinWidth:   core.Pt(0),
-							MaxWidth:   core.Pt(kit.Pt(cx, entityPillTextMaxWidth)),
+							MaxWidth:   core.Pt(kit.Pt(cx, kit.EntityPillTextMaxWidth)),
 							FontSize:   kit.ScalePt(kit.Pt(cx, 13), textScale()),
-							LineHeight: entityPillHeight(cx, textScale),
+							LineHeight: kit.EntityPillHeight(cx, textScale),
 							FontWeight: core.FontWeightSemibold,
 							Color:      a.roles().Text,
 						}
@@ -514,7 +514,7 @@ func (a *App) richCustomEmoteNodeView(textScale func() float32, lineHeight func(
 			if mxc == "" {
 				return mxmedia.Ref{}
 			}
-			return mxmedia.Ref{MXC: mxc, Use: mxmedia.Emoji, Size: customEmojiThumbMaxEdge}
+			return mxmedia.Ref{MXC: mxc, Use: mxmedia.Emoji, Size: kit.EmoteThumbEdge}
 		}, nil)
 		fallback := func(*core.Scope) core.Node {
 			return core.Text{

@@ -62,7 +62,7 @@ func cautionsHeight(windowScale float32, m *state.Message, textScale float32) co
 	if n == 0 {
 		return 0
 	}
-	return core.Points(n)*messagePt(windowScale, cautionLineHeight, textScale) + kit.ScalePt(cautionGap, windowScale)
+	return core.Points(n)*kit.TextPt(windowScale, cautionLineHeight, textScale) + kit.ScalePt(cautionGap, windowScale)
 }
 
 // cautionContrast is the least contrast of caution lines with the view:

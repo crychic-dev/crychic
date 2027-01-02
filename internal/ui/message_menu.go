@@ -55,7 +55,7 @@ func (a *App) messageReactionMenuBar(
 			if !isMXCReactionKey(k) {
 				return mxmedia.Ref{}
 			}
-			return mxmedia.Ref{MXC: id.ContentURIString(k), Use: mxmedia.Emoji, Size: customEmojiThumbMaxEdge}
+			return mxmedia.Ref{MXC: id.ContentURIString(k), Use: mxmedia.Emoji, Size: kit.EmoteThumbEdge}
 		}, nil)
 		return base.MenuItem{
 			LabelFunc: func() string { return locales.ReactionReactEmoji(cx, keyAt()) },

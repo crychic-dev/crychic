@@ -57,8 +57,8 @@ func composerHeightForContent(contentH core.Points) core.Points {
 }
 
 func composerMetrics(windowScale, textScale float32) (fontSize, lineH, minH, maxH core.Points) {
-	lineH = messagePt(windowScale, composerLineH, textScale)
-	return messagePt(windowScale, messageBodySize, textScale), lineH, lineH + kit.ScalePt(composerPadV, windowScale), messagePt(windowScale, composerMaxH, textScale)
+	lineH = kit.TextPt(windowScale, composerLineH, textScale)
+	return kit.TextPt(windowScale, messageBodySize, textScale), lineH, lineH + kit.ScalePt(composerPadV, windowScale), kit.TextPt(windowScale, composerMaxH, textScale)
 }
 
 func composerHeightForContentScaled(windowScale float32, contentH core.Points, textScale float32) core.Points {

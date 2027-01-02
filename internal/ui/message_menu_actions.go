@@ -123,9 +123,9 @@ func (a *App) linkMenuEntry(link func() string) messageMenuEntry {
 	return menuSplitEntry(messageMenuAction{
 		ID: "open-link", Icon: lucide.ExternalLink,
 		Label: func(cx *core.Scope) string { return formatLinkMenuOpenLabel(locales.For(cx), link()) },
-		When:  func() bool { return isSafeExternalURL(link()) },
+		When:  func() bool { return kit.SafeExternalURL(link()) },
 		OnSelect: func(cx *core.Scope) {
-			if url := link(); isSafeExternalURL(url) {
+			if url := link(); kit.SafeExternalURL(url) {
 				cx.OpenURL(url, nil)
 			}
 		},

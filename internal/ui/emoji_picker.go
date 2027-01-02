@@ -23,9 +23,7 @@ import (
 )
 
 const (
-	emojiPickerDefaultW core.Points = 368
-	emojiPickerDefaultH core.Points = 460
-	emojiPickerBarH     core.Points = 40
+	emojiPickerBarH core.Points = 40
 
 	emojiPickerTileBase     core.Points = 44
 	emojiPickerTileGap      core.Points = 4
@@ -168,10 +166,10 @@ func (a *App) emojiPickerPanel(cx *core.Scope, opts emojiPickerOptions) core.Nod
 		StyleFunc: func() core.Style {
 			w, h := opts.Width, opts.Height
 			if w <= 0 {
-				w = emojiPickerDefaultW
+				w = kit.EmojiPickerWidth
 			}
 			if h <= 0 {
-				h = emojiPickerDefaultH
+				h = kit.EmojiPickerHeight
 			}
 			return dockedPickerStyle(opts.Docked, core.Style{
 				Direction:  core.Column,
@@ -844,7 +842,7 @@ func (p *emojiPickerState) packTabBar(
 						core.Each(packs, pickerPackKey, func(cx *core.Scope, pack func() state.CustomEmojiPack, _ func() int) core.Node {
 							pk := pickerPackKey(pack())
 							icon := a.trackMedia(cx, func() mxmedia.Ref {
-								return mxmedia.Ref{MXC: pickerPackIconURL(pack()), Use: mxmedia.Inline, Size: customEmojiThumbMaxEdge}
+								return mxmedia.Ref{MXC: pickerPackIconURL(pack()), Use: mxmedia.Inline, Size: kit.EmoteThumbEdge}
 							}, nil)
 							return makeTab(
 								func() string { return pickerPackKey(pack()) },
@@ -900,7 +898,7 @@ func (p *emojiPickerState) customEmojiTile(tileCx *core.Scope, edge func() core.
 		if !ok {
 			return mxmedia.Ref{}
 		}
-		return mxmedia.Ref{MXC: em.URL, MIME: em.MIME, Use: mxmedia.Emoji, Size: customEmojiThumbMaxEdge}
+		return mxmedia.Ref{MXC: em.URL, MIME: em.MIME, Use: mxmedia.Emoji, Size: kit.EmoteThumbEdge}
 	}, nil)
 	tileLabel := func() string {
 		pack, em, ok := itemAt()

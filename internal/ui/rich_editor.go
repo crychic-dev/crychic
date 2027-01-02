@@ -360,7 +360,7 @@ func (a *App) richEditor(cx *core.Scope, opts richEditorOptions) core.Node {
 		s, err := mxrich.NewSession(mxrich.Options{
 			Profile: profile,
 			OpenLink: func(href string) {
-				if isSafeExternalURL(href) && core.CheckLinkURL(href) == nil {
+				if kit.SafeExternalURL(href) && core.CheckLinkURL(href) == nil {
 					cx.OpenURL(href, nil)
 				}
 			},
@@ -473,8 +473,8 @@ func (a *App) richEditor(cx *core.Scope, opts richEditorOptions) core.Node {
 	if textScale == nil {
 		textScale = func() float32 { return 1 }
 	}
-	fontSizeFn := func() core.Points { return messagePt(kit.Scale(cx), cmp.Or(opts.BaseFontSize, 13.5), textScale()) }
-	lineHeightFn := func() core.Points { return messagePt(kit.Scale(cx), cmp.Or(opts.BaseLineHeight, 19), textScale()) }
+	fontSizeFn := func() core.Points { return kit.TextPt(kit.Scale(cx), cmp.Or(opts.BaseFontSize, 13.5), textScale()) }
+	lineHeightFn := func() core.Points { return kit.TextPt(kit.Scale(cx), cmp.Or(opts.BaseLineHeight, 19), textScale()) }
 
 	view := richeditor.View{
 		EditorFunc:        activeSess.Get,
@@ -911,7 +911,7 @@ func (a *App) richEditorStyles(opts richEditorOptions, scale float32, fontSize, 
 		gap = opts.ContentGap()
 	}
 	heading := func(level int, top core.Points) core.Style {
-		style := messageHeadingStyle(a.uiScale(), level, scale, p.TextMuted)
+		style := kit.HeadingStyle(a.uiScale(), level, scale, p.TextMuted)
 		style.Margin.Top = a.uiPt(top)
 		return style
 	}
@@ -970,8 +970,8 @@ func (a *App) richEditorStyles(opts richEditorOptions, scale float32, fontSize, 
 			"underline":   {TextDecoration: core.TextDecorationUnderline},
 			"code":        inlineCode,
 			"link":        {Color: p.Accent, TextDecoration: core.TextDecorationUnderline},
-			"subscript":   {FontSize: messagePt(a.uiScale(), 11, scale)},
-			"superscript": {FontSize: messagePt(a.uiScale(), 11, scale)},
+			"subscript":   {FontSize: kit.TextPt(a.uiScale(), 11, scale)},
+			"superscript": {FontSize: kit.TextPt(a.uiScale(), 11, scale)},
 			mxrich.MarkSpoiler: {
 				Background:          p.FillStrong,
 				CornerRadius:        a.uiPt(4),

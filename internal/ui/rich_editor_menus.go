@@ -635,11 +635,11 @@ func (a *App) richEditorEmojiPopover(
 	return core.Show{
 		When: open.Get,
 		Then: func(popCx *core.Scope) core.Node {
-			w := emojiPickerDefaultW
+			w := kit.EmojiPickerWidth
 			if vw := core.Points(a.logicalWidth()); vw > 0 {
 				w = min(w, max(vw-kit.Pt(popCx, 16), kit.Pt(popCx, 240)))
 			}
-			h := emojiPickerDefaultH
+			h := kit.EmojiPickerHeight
 			return core.Overlay{
 				AnchorBounds:   anchor.Get,
 				Placement:      core.PlaceTop,

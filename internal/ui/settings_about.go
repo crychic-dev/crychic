@@ -201,9 +201,9 @@ func (a *App) trackExternalMedia(cx *core.Scope, rawURL string) func() *mxmedia.
 // for people, rounded rectangle for organizations and projects) with an
 // asynchronously fetched and cached avatar.
 func (a *App) aboutEntityPill(cx *core.Scope, ent aboutEntity) core.Node {
-	avatarRadius := kit.Pt(cx, entityPillCapsuleRadius)
+	avatarRadius := kit.Pt(cx, kit.EntityPillCapsuleRadius)
 	if ent.roundedRect {
-		avatarRadius = kit.Pt(cx, entityPillSpaceRadius)
+		avatarRadius = kit.Pt(cx, kit.EntityPillSpaceRadius)
 	}
 	abbr := state.AbbrFor(ent.label)
 	colorIdx := state.ColorIndexFor(ent.label)
@@ -213,8 +213,8 @@ func (a *App) aboutEntityPill(cx *core.Scope, ent aboutEntity) core.Node {
 		return core.View{
 			StyleFunc: func() core.Style {
 				return core.Style{
-					Width:          core.Pt(kit.Pt(cx, entityPillAvatarSize)),
-					Height:         core.Pt(kit.Pt(cx, entityPillAvatarSize)),
+					Width:          core.Pt(kit.Pt(cx, kit.EntityPillAvatarSize)),
+					Height:         core.Pt(kit.Pt(cx, kit.EntityPillAvatarSize)),
 					Background:     a.roles().IdentityColor(colorIdx),
 					AlignItems:     core.AlignCenter,
 					JustifyContent: core.JustifyCenter,
@@ -236,8 +236,8 @@ func (a *App) aboutEntityPill(cx *core.Scope, ent aboutEntity) core.Node {
 
 	leading := core.View{
 		Style: core.Style{
-			Width:          core.Pt(kit.Pt(cx, entityPillAvatarSize)),
-			Height:         core.Pt(kit.Pt(cx, entityPillAvatarSize)),
+			Width:          core.Pt(kit.Pt(cx, kit.EntityPillAvatarSize)),
+			Height:         core.Pt(kit.Pt(cx, kit.EntityPillAvatarSize)),
 			CornerRadius:   avatarRadius,
 			Overflow:       core.Hidden,
 			AlignItems:     core.AlignCenter,
@@ -246,7 +246,7 @@ func (a *App) aboutEntityPill(cx *core.Scope, ent aboutEntity) core.Node {
 		Children: []core.Node{
 			a.pictureView(current, mediaViewSpec{
 				Fit:   core.Contain,
-				Style: core.Style{Width: core.Pt(kit.Pt(cx, entityPillAvatarSize)), Height: core.Pt(kit.Pt(cx, entityPillAvatarSize))},
+				Style: core.Style{Width: core.Pt(kit.Pt(cx, kit.EntityPillAvatarSize)), Height: core.Pt(kit.Pt(cx, kit.EntityPillAvatarSize))},
 			}, placeholder),
 		},
 	}

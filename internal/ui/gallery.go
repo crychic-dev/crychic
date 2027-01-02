@@ -136,7 +136,7 @@ func galleryLayoutMetrics(windowScale, imageScale, textScale float32, maxAvailW 
 }
 
 func galleryFileRowHeight(windowScale, textScale float32) core.Points {
-	return max(kit.ScalePt(galleryFileHeight, windowScale), messagePt(windowScale, galleryFileHeight, textScale))
+	return max(kit.ScalePt(galleryFileHeight, windowScale), kit.TextPt(windowScale, galleryFileHeight, textScale))
 }
 
 func galleryHeight(factor float32, items []state.MediaItem, metrics galleryMetrics) core.Points {

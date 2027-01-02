@@ -467,7 +467,7 @@ func (a *App) composerSuggestLeading(itemFn func() composerSuggestItem) core.Nod
 			Then: func(emCx *core.Scope) core.Node {
 				image := a.trackMedia(emCx, func() mxmedia.Ref {
 					it := itemFn()
-					return mxmedia.Ref{MXC: it.EmoteMXC, MIME: it.EmoteMIME, Use: mxmedia.Emoji, Size: customEmojiThumbMaxEdge}
+					return mxmedia.Ref{MXC: it.EmoteMXC, MIME: it.EmoteMIME, Use: mxmedia.Emoji, Size: kit.EmoteThumbEdge}
 				}, nil)
 				return image.View(mediaViewSpec{
 					Fit:    core.Contain,

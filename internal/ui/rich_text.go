@@ -117,7 +117,7 @@ func (a *App) richTextView(cx *core.Scope, opts richTextViewOptions) core.Node {
 	onLinkPress := opts.OnLinkPress
 	if onLinkPress == nil {
 		onLinkPress = func(ev textview.LinkPressEvent) {
-			if isSafeExternalURL(ev.URL) && core.CheckLinkURL(ev.URL) == nil {
+			if kit.SafeExternalURL(ev.URL) && core.CheckLinkURL(ev.URL) == nil {
 				cx.OpenURL(ev.URL, nil)
 			}
 		}
@@ -557,7 +557,7 @@ type inlinePreviewEmoji struct {
 
 func (e inlinePreviewEmoji) Render(cx *core.Scope) core.Node {
 	picture := e.app.trackMedia(cx, func() mxmedia.Ref {
-		return mxmedia.Ref{MXC: e.mxc, Use: mxmedia.Emoji, Size: customEmojiThumbMaxEdge}
+		return mxmedia.Ref{MXC: e.mxc, Use: mxmedia.Emoji, Size: kit.EmoteThumbEdge}
 	}, nil)
 	iconSize := func() core.Points { return e.edge * 0.75 }
 	placeholder := func(*core.Scope) core.Node {

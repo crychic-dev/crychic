@@ -78,9 +78,9 @@ func TestEntityPillsAlignLeadingAvatarFlushWithPillRadius(t *testing.T) {
 			t.Fatalf("%s: radii pill=%v avatar=%v, want %v", id, pill.Style.CornerRadius, avatar.Style.CornerRadius, wantRadius)
 		}
 	}
-	checkPill("user-pill", entityPillCapsuleRadius)
-	checkPill("room-pill", entityPillCapsuleRadius)
-	checkPill("space-pill", entityPillSpaceRadius)
+	checkPill("user-pill", kit.EntityPillCapsuleRadius)
+	checkPill("room-pill", kit.EntityPillCapsuleRadius)
+	checkPill("space-pill", kit.EntityPillSpaceRadius)
 }
 
 func TestAdwToolbarKeyboardFocus(t *testing.T) {

@@ -22,12 +22,11 @@ import (
 )
 
 const (
-	customEmojiThumbMaxEdge = 64
-	stickerThumbMaxEdge     = 160
-	pickerRecentPackKey     = "__recent__"
-	maxRecentStickers       = 8
-	maxRecentInlineEmoji    = 7
-	maxRecentReactions      = 9
+	stickerThumbMaxEdge  = 160
+	pickerRecentPackKey  = "__recent__"
+	maxRecentStickers    = 8
+	maxRecentInlineEmoji = 7
+	maxRecentReactions   = 9
 )
 
 var defaultQuickReactions = []string{"👍", "👎", "😄", "🎉", "😕", "❤️", "🚀", "👀", "🔥"}

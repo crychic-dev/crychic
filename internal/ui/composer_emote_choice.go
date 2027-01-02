@@ -179,7 +179,7 @@ func (a *App) emoteChoiceButton(cx *core.Scope, cs *composerState, itemAt func()
 			return mxmedia.Ref{}
 		}
 		em := c.Emoji
-		return mxmedia.Ref{MXC: em.URL, MIME: em.MIME, Use: mxmedia.Emoji, Size: customEmojiThumbMaxEdge}
+		return mxmedia.Ref{MXC: em.URL, MIME: em.MIME, Use: mxmedia.Emoji, Size: kit.EmoteThumbEdge}
 	}, nil)
 	tooltip := func() string {
 		c := itemAt().cand

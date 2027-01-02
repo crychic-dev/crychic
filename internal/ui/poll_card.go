@@ -78,16 +78,16 @@ func pollCardHeight(windowScale float32, p *state.Poll, width core.Points, textS
 		}
 		return n
 	}
-	h := kit.ScalePt(4+2+2*pollCardPadY, windowScale) + messagePt(windowScale, pollCaptionHeight, textScale) + kit.ScalePt(4, windowScale)
-	h += core.Points(lines(p.Question, 8, 0, 0)) * messagePt(windowScale, pollQuestionLine, textScale)
+	h := kit.ScalePt(4+2+2*pollCardPadY, windowScale) + kit.TextPt(windowScale, pollCaptionHeight, textScale) + kit.ScalePt(4, windowScale)
+	h += core.Points(lines(p.Question, 8, 0, 0)) * kit.TextPt(windowScale, pollQuestionLine, textScale)
 	if p.MaxSelections > 1 {
-		h += messagePt(windowScale, pollHintHeight, textScale)
+		h += kit.TextPt(windowScale, pollHintHeight, textScale)
 	}
 	h += kit.ScalePt(6, windowScale)
 	for _, answer := range p.Answers {
-		h += core.Points(lines(answer.Text, 7.5, kit.ScalePt(18+10+16+40, windowScale), pollAnswerMaxLine))*messagePt(windowScale, pollAnswerLine, textScale) + kit.ScalePt(pollAnswerChrome, windowScale) + kit.ScalePt(pollAnswerGap, windowScale)
+		h += core.Points(lines(answer.Text, 7.5, kit.ScalePt(18+10+16+40, windowScale), pollAnswerMaxLine))*kit.TextPt(windowScale, pollAnswerLine, textScale) + kit.ScalePt(pollAnswerChrome, windowScale) + kit.ScalePt(pollAnswerGap, windowScale)
 	}
-	return h + messagePt(windowScale, pollFooterHeight, textScale)
+	return h + kit.TextPt(windowScale, pollFooterHeight, textScale)
 }
 
 // pollCard shows the poll of the message at msgAt: its question, answers to

@@ -126,5 +126,5 @@ func messageContentWidth(factor float32, viewport core.Points) core.Points {
 }
 
 func reactionHeight(windowScale, textScale float32) core.Points {
-	return max(kit.ScalePt(24, windowScale), messagePt(windowScale, 18, textScale)+kit.ScalePt(6, windowScale))
+	return max(kit.ScalePt(24, windowScale), kit.TextPt(windowScale, 18, textScale)+kit.ScalePt(6, windowScale))
 }

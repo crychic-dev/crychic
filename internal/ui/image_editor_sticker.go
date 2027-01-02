@@ -59,7 +59,7 @@ func (a *App) pickImageSticker(editor *core.Signal[lightbox.Editor], room id.Roo
 		picker := a.newEmojiPickerState(cx, emojiPickerOptions{RoomID: roomID, AllowStickers: true, OnSelectSticker: pick})
 		return kit.PopupSpec{
 			TitleFunc: func() string { return locales.PickerTabSticker(cx) },
-			Width:     kit.Pt(cx, emojiPickerDefaultW), Height: kit.Pt(cx, emojiPickerDefaultH),
+			Width:     kit.Pt(cx, kit.EmojiPickerWidth), Height: kit.Pt(cx, kit.EmojiPickerHeight),
 			OnOpenChange: func(open bool, _ base.Reason) {
 				if !open {
 					op.Cancel()

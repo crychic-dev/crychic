@@ -50,7 +50,7 @@ func (a *App) openSaveCustomEmojiDialog(initial *saveEmojiTarget) {
 			if t.LocalPath != "" {
 				return mxmedia.Ref{}
 			}
-			return mxmedia.Ref{MXC: t.MXC, Use: mxmedia.Inline, Size: customEmojiThumbMaxEdge}
+			return mxmedia.Ref{MXC: t.MXC, Use: mxmedia.Inline, Size: kit.EmoteThumbEdge}
 		}, nil)
 
 		localPreview := core.NewResource(
@@ -63,7 +63,7 @@ func (a *App) openSaveCustomEmojiDialog(initial *saveEmojiTarget) {
 				return t.LocalPath, true
 			},
 			func(_ context.Context, path string, _ core.ResourceInfo) (*mxmedia.Image, error) {
-				mi, err := mxmedia.DecodeLocalMedia(path, customEmojiThumbMaxEdge)
+				mi, err := mxmedia.DecodeLocalMedia(path, kit.EmoteThumbEdge)
 				if err == nil && mi != nil && mi.SVG != nil {
 					a.vectors.parse(mi)
 				}

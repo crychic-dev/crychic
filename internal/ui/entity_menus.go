@@ -412,32 +412,8 @@ type adwUserPillOptions struct {
 }
 
 const (
-	entityPillMaxWidth      = core.Points(160)
-	entityPillTextMaxWidth  = core.Points(130)
-	entityPillAvatarSize    = core.Points(18)
-	entityPillCapsuleRadius = core.Points(999)
-	entityPillSpaceRadius   = core.Points(5) // shared by flush space avatar and pill ends
-	replyUserPillOpacity    = float32(0.85)
+	replyUserPillOpacity = float32(0.85)
 )
-
-func entityPillHeight(cx *core.Scope, textScale func() float32) core.Points {
-	base := kit.Pt(cx, entityPillAvatarSize)
-	if textScale == nil {
-		return base
-	}
-	return max(base, kit.ScalePt(base, textScale()))
-}
-
-func entityPillCornerRadius(cx *core.Scope, textScale func() float32, roundedRect bool) core.Points {
-	if !roundedRect {
-		return kit.Pt(cx, entityPillCapsuleRadius)
-	}
-	base := kit.Pt(cx, entityPillSpaceRadius)
-	if textScale == nil {
-		return base
-	}
-	return max(base, kit.ScalePt(base, textScale()))
-}
 
 // adwPillAvatar renders a leading entity-pill avatar sized to match the pill's
 // height and corner radius so it sits flush with the pill's left edge.
@@ -453,12 +429,12 @@ func (a *App) adwPillAvatar(
 	avatar := a.trackMediaFor(cx, nil, ref.Get, nil)
 	return core.View{
 		StyleFunc: func() core.Style {
-			h := entityPillHeight(cx, textScale)
+			h := kit.EntityPillHeight(cx, textScale)
 			rounded := roundedRect != nil && roundedRect()
 			return core.Style{
 				Width:          core.Pt(h),
 				Height:         core.Pt(h),
-				CornerRadius:   entityPillCornerRadius(cx, textScale, rounded),
+				CornerRadius:   kit.EntityPillCornerRadius(cx, textScale, rounded),
 				Overflow:       core.Hidden,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
@@ -506,11 +482,11 @@ func (a *App) adwPillAvatar(
 func (a *App) adwUnknownRoomPillBadge(cx *core.Scope, textScale func() float32) core.Node {
 	return core.View{
 		StyleFunc: func() core.Style {
-			h := entityPillHeight(cx, textScale)
+			h := kit.EntityPillHeight(cx, textScale)
 			return core.Style{
 				Width:          core.Pt(h),
 				Height:         core.Pt(h),
-				CornerRadius:   kit.Pt(cx, entityPillCapsuleRadius),
+				CornerRadius:   kit.Pt(cx, kit.EntityPillCapsuleRadius),
 				Background:     theme.ColorFillStrong,
 				AlignItems:     core.AlignCenter,
 				JustifyContent: core.JustifyCenter,
@@ -560,8 +536,8 @@ func (a *App) adwEntityPill(cx *core.Scope, opts adwEntityPillOptions) core.Node
 		},
 		StyleFunc: func() core.Style {
 			rounded := opts.RoundedRect != nil && opts.RoundedRect()
-			radius := entityPillCornerRadius(cx, opts.TextScale, rounded)
-			h := entityPillHeight(cx, opts.TextScale)
+			radius := kit.EntityPillCornerRadius(cx, opts.TextScale, rounded)
+			h := kit.EntityPillHeight(cx, opts.TextScale)
 			rightPad := kit.Pt(cx, 7)
 			if opts.Trailing != nil {
 				rightPad = kit.Pt(cx, 1)
@@ -577,7 +553,7 @@ func (a *App) adwEntityPill(cx *core.Scope, opts adwEntityPillOptions) core.Node
 				AlignItems:   core.AlignCenter,
 				Gap:          kit.Pt(cx, 5),
 				Height:       core.Pt(h),
-				MaxWidth:     core.Pt(kit.Pt(cx, entityPillMaxWidth)),
+				MaxWidth:     core.Pt(kit.Pt(cx, kit.EntityPillMaxWidth)),
 				Padding:      core.Edges{Right: rightPad},
 				CornerRadius: radius,
 				Overflow:     core.Hidden,
@@ -611,9 +587,9 @@ func (a *App) adwEntityPill(cx *core.Scope, opts adwEntityPillOptions) core.Node
 					return core.Style{
 						FlexShrink: core.Shrink(1),
 						MinWidth:   core.Pt(0),
-						MaxWidth:   core.Pt(kit.Pt(cx, entityPillTextMaxWidth)),
+						MaxWidth:   core.Pt(kit.Pt(cx, kit.EntityPillTextMaxWidth)),
 						FontSize:   kit.ScalePt(kit.Pt(cx, 13), scale),
-						LineHeight: entityPillHeight(cx, opts.TextScale),
+						LineHeight: kit.EntityPillHeight(cx, opts.TextScale),
 						FontWeight: core.FontWeightSemibold,
 						Color:      theme.ColorText,
 					}
@@ -761,7 +737,7 @@ func (a *App) adwUserPill(cx *core.Scope, opts adwUserPillOptions) core.Node {
 	})
 	return a.adwUserContextMenuWithOpen(
 		cx,
-		core.Style{MaxWidth: core.Pt(kit.Pt(cx, entityPillMaxWidth)), FlexShrink: core.NoShrink},
+		core.Style{MaxWidth: core.Pt(kit.Pt(cx, kit.EntityPillMaxWidth)), FlexShrink: core.NoShrink},
 		func(open bool, _ base.Reason) { menuOpen.Set(open) },
 		func() id.UserID { return display.Get().userID },
 		func() id.RoomID { return display.Get().roomID },
@@ -933,9 +909,9 @@ func (a *App) adwRoomPill(cx *core.Scope, opts adwRoomPillOptions) core.Node {
 			OnPress:   func(core.PressEvent) { opts.OnRemove() },
 			StyleFunc: func() core.Style {
 				r := display.Get()
-				radius := kit.Pt(cx, entityPillCapsuleRadius)
+				radius := kit.Pt(cx, kit.EntityPillCapsuleRadius)
 				if r.known && r.isSpace {
-					radius = max(0, entityPillCornerRadius(cx, opts.TextScale, true)-kit.Pt(cx, 1))
+					radius = max(0, kit.EntityPillCornerRadius(cx, opts.TextScale, true)-kit.Pt(cx, 1))
 				}
 				return core.Style{
 					Width: core.Pt(kit.Pt(cx, 16)), Height: core.Pt(kit.Pt(cx, 16)), FlexShrink: core.NoShrink,
@@ -1013,7 +989,7 @@ func (a *App) adwRoomPill(cx *core.Scope, opts adwRoomPillOptions) core.Node {
 
 	return a.isolateContextMenuTouchHold(
 		cx,
-		core.Style{MaxWidth: core.Pt(kit.Pt(cx, entityPillMaxWidth)), FlexShrink: core.NoShrink},
+		core.Style{MaxWidth: core.Pt(kit.Pt(cx, kit.EntityPillMaxWidth)), FlexShrink: core.NoShrink},
 		kit.ContextMenu(cx,
 			core.Style{MaxWidth: core.Pct(100)},
 			nil,
@@ -1125,7 +1101,7 @@ func (a *App) linkCustomSpan(cx *core.Scope, c textview.Custom, msgAt func() *st
 	if label == "" {
 		label = rawURL
 	}
-	opens := isSafeExternalURL(rawURL)
+	opens := kit.SafeExternalURL(rawURL)
 	span := core.Span{
 		Content: label,
 		Tooltip: kit.Tooltip(func() string { return formatLinkHoverTooltip(locales.For(cx), rawURL) }),
@@ -1191,7 +1167,7 @@ func (a *App) inlineImageSpan(cx *core.Scope, c textview.Custom, msgAt func() *s
 			return mxmedia.Ref{}
 		}
 		if emoticon {
-			return mxmedia.Ref{MXC: mxc, Use: mxmedia.Emoji, Size: customEmojiThumbMaxEdge}
+			return mxmedia.Ref{MXC: mxc, Use: mxmedia.Emoji, Size: kit.EmoteThumbEdge}
 		}
 		return mxmedia.Ref{MXC: mxc, Use: mxmedia.Inline, Size: inlineImageMaxEdge}
 	}, nil)
@@ -1275,7 +1251,7 @@ func inlineHTMLImageBox(width, height string) (core.Points, core.Points) {
 func (a *App) linkMenuItems(url func() string) []core.Node {
 	return []core.Node{
 		core.Show{
-			When: func() bool { return isSafeExternalURL(url()) },
+			When: func() bool { return kit.SafeExternalURL(url()) },
 			Then: func(menuCx *core.Scope) core.Node {
 				return kit.MenuItem(menuCx, lucide.ExternalLink, func() string { return formatLinkMenuOpenLabel(locales.For(menuCx), url()) }, func() {
 					menuCx.OpenURL(url(), nil)

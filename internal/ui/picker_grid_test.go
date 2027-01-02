@@ -148,7 +148,7 @@ func TestPickerDefaultColumnCounts(t *testing.T) {
 	t.Parallel()
 	// Typical docked sidebar, popover, and phone widths keep emoji & inline at
 	// 8 columns and stickers at 5 columns.
-	for _, width := range []core.Points{defaultRightSidebarW, 360, emojiPickerDefaultW, 390, 430} {
+	for _, width := range []core.Points{defaultRightSidebarW, 360, kit.EmojiPickerWidth, 390, 430} {
 		if g := kit.PickerGridFor(1, true, width, emojiPickerTileBase, emojiPickerTileGap, emojiPickerCols, emojiPickerExtraCols); g.Cols != 8 {
 			t.Errorf("emoji/inline grid at %v = %d cols, want 8", width, g.Cols)
 		}

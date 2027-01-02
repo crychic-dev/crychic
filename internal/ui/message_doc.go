@@ -201,7 +201,7 @@ func serverNoticeCard(msgs locales.Messages, n *state.ServerNotice) (limit, cont
 			limit = msgs.MsgServerNoticeUsageLimit()
 		}
 	}
-	if isSafeExternalURL(n.AdminContact) {
+	if kit.SafeExternalURL(n.AdminContact) {
 		contact = strings.TrimSpace(n.AdminContact)
 	}
 	return limit, contact
@@ -552,21 +552,6 @@ func appendURLLinks(out []textview.Inline, s string) []textview.Inline {
 	return out
 }
 
-// isSafeExternalURL reports whether rawURL may be opened outside the app:
-// its scheme is one the Matrix spec allows in message links.
-func isSafeExternalURL(rawURL string) bool {
-	u, err := url.Parse(strings.TrimSpace(rawURL))
-	if err != nil {
-		return false
-	}
-	switch strings.ToLower(u.Scheme) {
-	case "http", "https", "ftp", "mailto", "magnet":
-		return true
-	default:
-		return false
-	}
-}
-
 func truncateRunes(s string, maxLen int) string {
 	r := []rune(s)
 	if len(r) <= maxLen {
@@ -583,7 +568,7 @@ func truncateRunes(s string, maxLen int) string {
 // link opens nothing.
 func formatLinkHoverTooltip(msgs locales.Messages, rawURL string) string {
 	trimmed := strings.TrimSpace(rawURL)
-	if !isSafeExternalURL(trimmed) {
+	if !kit.SafeExternalURL(trimmed) {
 		if trimmed == "" {
 			return msgs.MsgInvalidLink()
 		}
@@ -969,15 +954,11 @@ const messageCodeBlockMaxLines = 16
 
 const messageBodySize core.Points = 14
 
-func messagePt(windowScale float32, base core.Points, textScale float32) core.Points {
-	return kit.ScalePt(kit.ScalePt(base, windowScale), textScale)
-}
-
 func messageBodyStyle(windowScale float32, m *state.Message, textScale float32, color, selection core.Color) core.Style {
 	return core.Style{
 		FlexGrow:       1,
-		FontSize:       messagePt(windowScale, messageBodySize, textScale),
-		LineHeight:     messagePt(windowScale, 21, textScale),
+		FontSize:       kit.TextPt(windowScale, messageBodySize, textScale),
+		LineHeight:     kit.TextPt(windowScale, 21, textScale),
 		FontStyle:      noticeFontStyle(m),
 		Color:          color,
 		SelectionColor: selection,
@@ -985,33 +966,14 @@ func messageBodyStyle(windowScale float32, m *state.Message, textScale float32, 
 	}
 }
 
-func messageHeadingStyle(windowScale float32, level int, textScale float32, muted core.Color) core.Style {
-	style := core.Style{FontWeight: core.FontWeightSemibold}
-	size, height := core.Points(14), core.Points(21)
-	switch level {
-	case 1:
-		size, height, style.FontWeight = 19, 25, core.FontWeightBold
-	case 2:
-		size, height, style.FontWeight = 17, 23, core.FontWeightBold
-	case 3:
-		size, height = 15.5, 22
-	case 4:
-		size = 14.5
-	case 6:
-		style.Color = muted
-	}
-	style.FontSize, style.LineHeight = messagePt(windowScale, size, textScale), messagePt(windowScale, height, textScale)
-	return style
-}
-
 func (a *App) messageCodeStyle(scale float32, color core.Color) core.Style {
-	return core.Style{FontFamily: a.effectiveMonoFontFamily(), FontSize: messagePt(a.uiScale(), 13, scale), LineHeight: messagePt(a.uiScale(), 19, scale), Color: color}
+	return core.Style{FontFamily: a.effectiveMonoFontFamily(), FontSize: kit.TextPt(a.uiScale(), 13, scale), LineHeight: kit.TextPt(a.uiScale(), 19, scale), Color: color}
 }
 
 func (a *App) messageTextViewStyle(part textview.Part, m *state.Message, scale float32) core.Style {
 	p := a.roles()
 	if part >= textview.PartHeading1 && part <= textview.PartHeading6 {
-		return messageHeadingStyle(a.uiScale(), int(part-textview.PartHeading1)+1, scale, p.TextMuted)
+		return kit.HeadingStyle(a.uiScale(), int(part-textview.PartHeading1)+1, scale, p.TextMuted)
 	}
 	textColor := p.Text
 	if m != nil && (m.IsRedacted || m.DecryptionError != "" || m.UnsupportedType != "") {
@@ -1049,7 +1011,7 @@ func (a *App) messageTextViewStyle(part textview.Part, m *state.Message, scale f
 		return core.Style{Direction: core.Row, Gap: a.uiPt(4), Padding: core.All(a.uiPt(4)), Top: core.Pt(0), Right: core.Pt(0)}
 	case textview.PartCodeBlockAction:
 		return core.Style{
-			FontSize:     messagePt(a.uiScale(), 11.5, scale),
+			FontSize:     kit.TextPt(a.uiScale(), 11.5, scale),
 			Padding:      kit.EdgesXY(a.uiPt(8), a.uiPt(2)),
 			CornerRadius: a.uiPt(5),
 			Background:   p.Hover,
