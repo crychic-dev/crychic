@@ -29,6 +29,7 @@ import (
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/mediaview"
 	"crychic/internal/ui/richedit"
 )
 
@@ -449,11 +450,11 @@ func (e inlinePreviewThumb) Render(cx *core.Scope) core.Node {
 		}
 	} else {
 		ref, _ := previewThumbMediaRef(e.thumb)
-		picture := e.app.mediaSource().trackMedia(cx, func() mxmedia.Ref { return ref }, nil)
-		content = picture.View(mediaViewSpec{
+		picture := e.app.mediaSource().Track(cx, func() mxmedia.Ref { return ref }, nil)
+		content = picture.View(mediaview.Spec{
 			Fit:         fit,
 			Style:       kit.FillBox,
-			Failed:      mediaFailedIconFunc(iconSize),
+			Failed:      mediaview.FailedIconFunc(iconSize),
 			Placeholder: placeholder,
 		})
 	}
@@ -529,7 +530,7 @@ type inlinePreviewEmoji struct {
 }
 
 func (e inlinePreviewEmoji) Render(cx *core.Scope) core.Node {
-	picture := e.app.mediaSource().trackMedia(cx, func() mxmedia.Ref {
+	picture := e.app.mediaSource().Track(cx, func() mxmedia.Ref {
 		return mxmedia.Ref{MXC: e.mxc, Use: mxmedia.Emoji, Size: kit.EmoteThumbEdge}
 	}, nil)
 	iconSize := func() core.Points { return e.edge * 0.75 }
@@ -550,10 +551,10 @@ func (e inlinePreviewEmoji) Render(cx *core.Scope) core.Node {
 			JustifyContent: core.JustifyCenter,
 		},
 		Children: []core.Node{
-			picture.View(mediaViewSpec{
+			picture.View(mediaview.Spec{
 				Fit:         core.Contain,
 				Style:       kit.FillBox,
-				Failed:      mediaFailedIconFunc(iconSize),
+				Failed:      mediaview.FailedIconFunc(iconSize),
 				Placeholder: placeholder,
 			}),
 		},

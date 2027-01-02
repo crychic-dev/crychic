@@ -28,6 +28,7 @@ import (
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
 	"crychic/internal/ui/lightbox"
+	"crychic/internal/ui/mediaview"
 )
 
 func (a *App) bindLightbox(cx *core.Scope, key string, viewer *lightbox.Session) {
@@ -102,7 +103,7 @@ func (m lightboxMedia) editable() bool {
 		m.original != nil && !m.original.Bounds().Empty()
 }
 
-func (a *App) lightboxPicture(cx *core.Scope, viewer *lightbox.Session, progress *core.Signal[mediaProgress]) *core.Resource[lightboxMedia] {
+func (a *App) lightboxPicture(cx *core.Scope, viewer *lightbox.Session, progress *core.Signal[mediaview.Progress]) *core.Resource[lightboxMedia] {
 	return core.NewResource(cx, func() (lightboxMedia, bool) {
 		m := newLightboxRequest(a, viewer).resolve()
 		return m, m.source != lightboxEmpty && !m.target.IsVideo && (m.source != lightboxMXC || m.mgr != nil)
@@ -126,7 +127,7 @@ func (a *App) lightboxPicture(cx *core.Scope, viewer *lightbox.Session, progress
 				}
 				cx.Post(func() {
 					if ctx.Err() == nil && newLightboxRequest(a, viewer) == m.lightboxRequest {
-						progress.Set(mediaProgress{done, total})
+						progress.Set(mediaview.Progress{Done: done, Total: total})
 					}
 				})
 			})
@@ -135,7 +136,7 @@ func (a *App) lightboxPicture(cx *core.Scope, viewer *lightbox.Session, progress
 			return m, err
 		}
 		if picture.SVG != nil {
-			m.vector = a.pictures.vectors.parse(picture)
+			m.vector = a.pictures.Vectors.Parse(picture)
 		} else {
 			m.original, m.animated = picture.RGBA, picture.Animated
 		}
@@ -178,7 +179,7 @@ func (a *App) displayedMedia(viewer *lightbox.Session, res *core.Resource[lightb
 			if m.original == nil && m.vector == nil {
 				m.preview = thumb.RGBA
 				if thumb.SVG != nil {
-					m.vector, _ = a.pictures.vectors.peek(thumb)
+					m.vector, _ = a.pictures.Vectors.Peek(thumb)
 				}
 			}
 		}
@@ -338,7 +339,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightbox.Session, onCl
 		loading:         core.NewSignal(cx, false),
 		controlsVisible: core.NewSignal[*core.Memo[bool]](cx, nil),
 	}
-	origProgress := core.NewSignal(cx, mediaProgress{})
+	origProgress := core.NewSignal(cx, mediaview.Progress{})
 	picture := a.lightboxPicture(cx, viewer, origProgress)
 	// A close cancels the request immediately. Keep its last rendered image
 	// and caption until the modal leaves, including exits without a flight.
@@ -361,7 +362,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightbox.Session, onCl
 		if t.IsVideo {
 			picture.Mutate(lightboxMedia{})
 		}
-		origProgress.Set(mediaProgress{total: t.Size})
+		origProgress.Set(mediaview.Progress{Total: t.Size})
 	})
 	isMediaLoading := func() bool {
 		if isVideo() {
@@ -380,7 +381,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightbox.Session, onCl
 			}
 		} else if !m.loading {
 			cx.Batch(func() {
-				origProgress.Set(mediaProgress{total: m.target.Size})
+				origProgress.Set(mediaview.Progress{Total: m.target.Size})
 				picture.Mutate(lightboxMedia{})
 				picture.Refetch()
 			})
@@ -1286,7 +1287,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightbox.Session, onCl
 										core.Show{
 											When: func() bool { return currentVector() != nil },
 											Then: func(cx *core.Scope) core.Node {
-												return vectorView(cx, currentVector, mediaViewSpec{
+												return mediaview.VectorView(cx, currentVector, mediaview.Spec{
 													Fit:   core.Contain,
 													Style: kit.FillBox,
 													Backdrop: func() bool {
@@ -1321,7 +1322,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightbox.Session, onCl
 																}
 															},
 															Else: func(*core.Scope) core.Node {
-																return mediaProgressRing(origProgress.Get, kit.Pt(cx, 28), kit.Pt(cx, 2.5), func() core.Color { return a.roles().Accent })
+																return mediaview.ProgressRing(origProgress.Get, kit.Pt(cx, 28), kit.Pt(cx, 2.5), func() core.Color { return a.roles().Accent })
 															},
 														}
 													},
@@ -1351,7 +1352,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightbox.Session, onCl
 														PointerEvents:  core.PointerEventsNone,
 													},
 													Children: []core.Node{
-														mediaProgressRing(origProgress.Get, kit.Pt(cx, 24), kit.Pt(cx, 2.5), func() core.Color { return a.roles().Accent }),
+														mediaview.ProgressRing(origProgress.Get, kit.Pt(cx, 24), kit.Pt(cx, 2.5), func() core.Color { return a.roles().Accent }),
 													},
 												}
 											},

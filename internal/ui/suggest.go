@@ -22,6 +22,7 @@ import (
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/mediaview"
 )
 
 // composerSuggestItem represents a single entry in the reusable composer
@@ -465,14 +466,14 @@ func (a *App) composerSuggestLeading(itemFn func() composerSuggestItem) core.Nod
 		core.Show{
 			When: func() bool { return !itemFn().HasAvatar && itemFn().EmojiGlyph == "" && itemFn().EmoteMXC != "" },
 			Then: func(emCx *core.Scope) core.Node {
-				image := a.mediaSource().trackMedia(emCx, func() mxmedia.Ref {
+				image := a.mediaSource().Track(emCx, func() mxmedia.Ref {
 					it := itemFn()
 					return mxmedia.Ref{MXC: it.EmoteMXC, MIME: it.EmoteMIME, Use: mxmedia.Emoji, Size: kit.EmoteThumbEdge}
 				}, nil)
-				return image.View(mediaViewSpec{
+				return image.View(mediaview.Spec{
 					Fit:    core.Contain,
 					Style:  core.Style{Width: core.Pt(kit.Pt(emCx, 24)), Height: core.Pt(kit.Pt(emCx, 24)), FlexShrink: core.NoShrink},
-					Failed: mediaFailedIcon(kit.Pt(emCx, 14)),
+					Failed: mediaview.FailedIcon(kit.Pt(emCx, 14)),
 					Placeholder: func(*core.Scope) core.Node {
 						return core.Icon{
 							SVG:   lucide.Image(),

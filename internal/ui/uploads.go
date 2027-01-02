@@ -30,6 +30,7 @@ import (
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
 	"crychic/internal/ui/lightbox"
+	"crychic/internal/ui/mediaview"
 )
 
 type uploadStatus int
@@ -151,7 +152,7 @@ func uploadTransferSubtitle(cx *core.Scope, it downloadItem) string {
 // run it off the UI thread.
 func (a *App) localThumbnail(path string) *mxmedia.Image {
 	mi, err := mxmedia.DecodeLocalMedia(path, 88)
-	if err != nil || mi.SVG != nil && a.pictures.vectors.parse(mi) == nil {
+	if err != nil || mi.SVG != nil && a.pictures.Vectors.Parse(mi) == nil {
 		return nil
 	}
 	return mi
@@ -816,7 +817,7 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 							JustifyContent: core.JustifyCenter,
 						},
 						Children: []core.Node{
-							a.mediaSource().pictureView(func() *mxmedia.Image { return snap().Thumb }, mediaViewSpec{
+							a.mediaSource().View(func() *mxmedia.Image { return snap().Thumb }, mediaview.Spec{
 								Fit: core.Cover,
 								Style: core.Style{
 									Position: core.Absolute,

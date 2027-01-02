@@ -17,6 +17,7 @@ import (
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/mediaview"
 )
 
 func TestFloatingExitsTravelLess(t *testing.T) {
@@ -286,7 +287,7 @@ func TestRetainedPresenceCancelsPendingExit(t *testing.T) {
 	var open *core.Signal[bool]
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		open = core.NewSignal(cx, true)
-		return retainedPresence(open.Get, pictureFadeDuration, func(*core.Scope) core.Node {
+		return retainedPresence(open.Get, mediaview.FadeDuration, func(*core.Scope) core.Node {
 			return core.View{TestID: "retained", Style: core.Style{Width: core.Pt(40), Height: core.Pt(40)}}
 		})
 	}, nsgotest.Size(200, 200), nsgotest.ManualFrames())
@@ -296,17 +297,17 @@ func TestRetainedPresenceCancelsPendingExit(t *testing.T) {
 	}
 	initialID := app.FindMounted("id:retained").ID
 	setOpen(false)
-	app.Advance(pictureFadeDuration / 2)
+	app.Advance(mediaview.FadeDuration / 2)
 	if app.FindMounted("id:retained").ID != initialID {
 		t.Fatal("closing replaced the retained view")
 	}
 	setOpen(true)
-	app.Advance(pictureFadeDuration)
+	app.Advance(mediaview.FadeDuration)
 	if app.FindMounted("id:retained").ID != initialID {
 		t.Fatal("reopening lost the retained view")
 	}
 	setOpen(false)
-	app.Advance(pictureFadeDuration)
+	app.Advance(mediaview.FadeDuration)
 	if len(app.QueryMounted("id:retained")) != 0 {
 		t.Fatal("retained view remained mounted after the hold")
 	}

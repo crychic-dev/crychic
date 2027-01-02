@@ -24,6 +24,7 @@ import (
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/mediaview"
 )
 
 // devModeTaps is how many taps in a row on Version toggle developer mode.
@@ -152,7 +153,7 @@ func (a *App) trackExternalMedia(cx *core.Scope, rawURL string) func() *mxmedia.
 			if rawURL == "" || mgr == nil {
 				return externalMediaKey{}, false
 			}
-			if mi := mgr.PeekExternal(rawURL); a.pictures.vectors.ready(mi) {
+			if mi := mgr.PeekExternal(rawURL); a.pictures.Vectors.Ready(mi) {
 				return externalMediaKey{}, false
 			}
 			return externalMediaKey{url: rawURL, tick: tick}, true
@@ -165,7 +166,7 @@ func (a *App) trackExternalMedia(cx *core.Scope, rawURL string) func() *mxmedia.
 			mi, err := mgr.FetchExternal(ctx, k.url)
 			if err == nil && mi != nil {
 				if mi.SVG != nil {
-					a.pictures.vectors.parse(mi)
+					a.pictures.Vectors.Parse(mi)
 				}
 				return mi, nil
 			}
@@ -186,11 +187,11 @@ func (a *App) trackExternalMedia(cx *core.Scope, rawURL string) func() *mxmedia.
 
 	return func() *mxmedia.Image {
 		if mgr := a.mediaManager(); mgr != nil {
-			if mi := mgr.PeekExternal(rawURL); a.pictures.vectors.ready(mi) {
+			if mi := mgr.PeekExternal(rawURL); a.pictures.Vectors.Ready(mi) {
 				return mi
 			}
 		}
-		if mi, ok := res.Get(); ok && mi != nil && a.pictures.vectors.ready(mi) {
+		if mi, ok := res.Get(); ok && mi != nil && a.pictures.Vectors.Ready(mi) {
 			return mi
 		}
 		return nil
@@ -244,7 +245,7 @@ func (a *App) aboutEntityPill(cx *core.Scope, ent aboutEntity) core.Node {
 			JustifyContent: core.JustifyCenter,
 		},
 		Children: []core.Node{
-			a.mediaSource().pictureView(current, mediaViewSpec{
+			a.mediaSource().View(current, mediaview.Spec{
 				Fit:   core.Contain,
 				Style: core.Style{Width: core.Pt(kit.Pt(cx, kit.EntityPillAvatarSize)), Height: core.Pt(kit.Pt(cx, kit.EntityPillAvatarSize))},
 			}, placeholder),

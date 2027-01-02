@@ -25,6 +25,7 @@ import (
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
 	"crychic/internal/ui/lightbox"
+	"crychic/internal/ui/mediaview"
 )
 
 const (
@@ -252,14 +253,14 @@ func (a *App) videoStage(cx *core.Scope, viewer *lightbox.Session, stageBox func
 		}
 		return lightboxRequest{}
 	}
-	download := core.NewSignal(cx, mediaProgress{})
+	download := core.NewSignal(cx, mediaview.Progress{})
 	// streamFailed names the video the player could not stream, and
 	// playFailed the one it refused to play from its local copy.
 	streamFailed := core.NewSignal(cx, lightboxRequest{})
 	playFailed := core.NewSignal(cx, lightboxRequest{})
 	cx.Effect(func() {
 		_ = request()
-		download.Set(mediaProgress{})
+		download.Set(mediaview.Progress{})
 		streamFailed.Set(lightboxRequest{})
 		playFailed.Set(lightboxRequest{})
 	})
@@ -305,7 +306,7 @@ func (a *App) videoStage(cx *core.Scope, viewer *lightbox.Session, stageBox func
 			path, err := mgr.MediaFile(ctx, load.ref, func(downloaded, total int64) {
 				cx.Post(func() {
 					if ctx.Err() == nil && request() == load.request {
-						download.Set(mediaProgress{downloaded, total})
+						download.Set(mediaview.Progress{Done: downloaded, Total: total})
 					}
 				})
 			})
@@ -339,10 +340,10 @@ func (a *App) videoStage(cx *core.Scope, viewer *lightbox.Session, stageBox func
 	}
 	progress := func() (float32, bool) {
 		d := download.Get()
-		if d.total <= 0 {
+		if d.Total <= 0 {
 			return 0, false
 		}
-		return min(float32(d.done)*100/float32(d.total), 100), true
+		return min(float32(d.Done)*100/float32(d.Total), 100), true
 	}
 	refreshVideo := func() {
 		if request().target == nil || fileRes.Loading() {
@@ -351,7 +352,7 @@ func (a *App) videoStage(cx *core.Scope, viewer *lightbox.Session, stageBox func
 		cx.Batch(func() {
 			streamFailed.Set(lightboxRequest{})
 			playFailed.Set(lightboxRequest{})
-			download.Set(mediaProgress{})
+			download.Set(mediaview.Progress{})
 			fileRes.Mutate(videoSource{})
 			fileRes.Refetch()
 		})
@@ -369,7 +370,7 @@ func (a *App) videoStage(cx *core.Scope, viewer *lightbox.Session, stageBox func
 		})
 	}
 
-	thumb := a.mediaSource().trackMedia(cx, func() mxmedia.Ref {
+	thumb := a.mediaSource().Track(cx, func() mxmedia.Ref {
 		if t := request().target; t != nil {
 			return t.Thumb
 		}
@@ -419,7 +420,7 @@ func (a *App) videoStage(cx *core.Scope, viewer *lightbox.Session, stageBox func
 						},
 						Else: func(*core.Scope) core.Node {
 							return core.Group{
-								thumb.View(mediaViewSpec{
+								thumb.View(mediaview.Spec{
 									Fit:   core.Contain,
 									Style: core.Style{Width: core.Pct(100), Height: core.Pct(100), Opacity: core.Alpha(0.5)},
 								}),

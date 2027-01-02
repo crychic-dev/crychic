@@ -19,6 +19,7 @@ import (
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
 	"crychic/internal/ui/lightbox"
+	"crychic/internal/ui/mediaview"
 )
 
 func (a *App) pickImageSticker(editor *core.Signal[lightbox.Editor], room id.RoomID) {
@@ -86,11 +87,11 @@ func decodeEditorSticker(raw []byte, ink core.Color) (*image.RGBA, error) {
 	if mi.RGBA != nil {
 		return mi.RGBA, nil
 	}
-	doc := parseVector(mi.SVG)
+	doc := mediaview.ParseVector(mi.SVG)
 	if doc == nil {
 		return nil, errors.New("invalid sticker image")
 	}
-	w, h := vectorRasterSize(doc, vectorRasterKey{target: maxEdge})
+	w, h := mediaview.VectorRasterSize(doc, mediaview.VectorRasterKey{Target: maxEdge})
 	return core.RasterizeSVG(doc, w, h, ink)
 }
 

@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package mediaview
 
 import (
 	"time"
@@ -11,10 +11,10 @@ import (
 	"crychic/internal/ui/kit"
 )
 
-// retryFailedResource keeps one timer per mounted, failed request. The
+// RetryFailed keeps one timer per mounted, failed request. The
 // backend owns the backoff; a recovery can wake only an unblocked request.
 // The returned function starts a fresh budget for an explicit retry.
-func retryFailedResource[K comparable, V any](cx *core.Scope, res *core.Resource[V], key func() (K, bool), generation *core.Signal[uint64], limit int, retryAfter func(K) (time.Duration, bool)) func() {
+func RetryFailed[K comparable, V any](cx *core.Scope, res *core.Resource[V], key func() (K, bool), generation *core.Signal[uint64], limit int, retryAfter func(K) (time.Duration, bool)) func() {
 	var last K
 	var lastGen uint64
 	var timer *kit.ScopeTimer

@@ -14,6 +14,7 @@ import (
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/mediaview"
 
 	"github.com/nsgo-dev/nsgo/base"
 	baselocales "github.com/nsgo-dev/nsgo/base/locales"
@@ -841,7 +842,7 @@ func (p *emojiPickerState) packTabBar(
 						},
 						core.Each(packs, pickerPackKey, func(cx *core.Scope, pack func() state.CustomEmojiPack, _ func() int) core.Node {
 							pk := pickerPackKey(pack())
-							icon := a.mediaSource().trackMedia(cx, func() mxmedia.Ref {
+							icon := a.mediaSource().Track(cx, func() mxmedia.Ref {
 								return mxmedia.Ref{MXC: pickerPackIconURL(pack()), Use: mxmedia.Inline, Size: kit.EmoteThumbEdge}
 							}, nil)
 							return makeTab(
@@ -853,10 +854,10 @@ func (p *emojiPickerState) packTabBar(
 									return locales.PickerPackFallback(cx)
 								},
 								prefix+"-pack-tab-"+pk,
-								icon.View(mediaViewSpec{
+								icon.View(mediaview.Spec{
 									Fit:    core.Contain,
 									Style:  core.Style{Width: core.Pt(kit.Pt(cx, 24)), Height: core.Pt(kit.Pt(cx, 24))},
-									Failed: mediaFailedIcon(kit.Pt(cx, 16)),
+									Failed: mediaview.FailedIcon(kit.Pt(cx, 16)),
 									Placeholder: func(*core.Scope) core.Node {
 										return core.Icon{SVG: lucide.Image(), Style: core.Style{FontSize: kit.Pt(cx, 16), Color: theme.ColorTextMuted}}
 									},
@@ -893,7 +894,7 @@ func (p *emojiPickerState) packTabBar(
 
 func (p *emojiPickerState) customEmojiTile(tileCx *core.Scope, edge func() core.Points, itemAt func() (state.CustomEmojiPack, state.CustomEmoji, bool)) core.Node {
 	a := p.a
-	emoji := a.mediaSource().trackMedia(tileCx, func() mxmedia.Ref {
+	emoji := a.mediaSource().Track(tileCx, func() mxmedia.Ref {
 		_, em, ok := itemAt()
 		if !ok {
 			return mxmedia.Ref{}
@@ -940,10 +941,10 @@ func (p *emojiPickerState) customEmojiTile(tileCx *core.Scope, edge func() core.
 			return st
 		},
 		Children: []core.Node{
-			emoji.View(mediaViewSpec{
+			emoji.View(mediaview.Spec{
 				Fit:    core.Contain,
 				Style:  core.Style{Width: core.Pct(emojiPickerCustomImgPct), Height: core.Pct(emojiPickerCustomImgPct)},
-				Failed: mediaFailedIcon(kit.Pt(tileCx, 16)),
+				Failed: mediaview.FailedIcon(kit.Pt(tileCx, 16)),
 				Placeholder: func(*core.Scope) core.Node {
 					return core.Icon{SVG: lucide.Image(), Style: core.Style{FontSize: kit.Pt(tileCx, 16), Color: theme.ColorTextMuted}}
 				},
@@ -954,7 +955,7 @@ func (p *emojiPickerState) customEmojiTile(tileCx *core.Scope, edge func() core.
 
 func (p *emojiPickerState) stickerTile(tileCx *core.Scope, edge func() core.Points, itemAt func() (state.CustomEmojiPack, state.CustomEmoji, bool)) core.Node {
 	a := p.a
-	sticker := a.mediaSource().trackMedia(tileCx, func() mxmedia.Ref {
+	sticker := a.mediaSource().Track(tileCx, func() mxmedia.Ref {
 		_, em, ok := itemAt()
 		if !ok {
 			return mxmedia.Ref{}
@@ -1006,7 +1007,7 @@ func (p *emojiPickerState) stickerTile(tileCx *core.Scope, edge func() core.Poin
 		// The placeholder stays mounted beside the picture, so a cell the
 		// list reuses for another sticker builds nothing while it loads.
 		Children: []core.Node{
-			sticker.View(mediaViewSpec{
+			sticker.View(mediaview.Spec{
 				Fit:   core.Contain,
 				Style: core.Style{Width: core.Pct(stickerImagePct), Height: core.Pct(stickerImagePct)},
 			}),

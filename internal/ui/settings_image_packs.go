@@ -30,6 +30,7 @@ import (
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
 	"crychic/internal/ui/lightbox"
+	"crychic/internal/ui/mediaview"
 )
 
 const imagePackActionTimeout = 30 * time.Second
@@ -282,7 +283,7 @@ func (s *settingsState) pickPersonalImage() {
 }
 
 func (a *App) imagePackRowThumb(cx *core.Scope, pack mxmodel.ImagePackSubscription) core.Node {
-	preview := a.mediaSource().trackMedia(cx, func() mxmedia.Ref {
+	preview := a.mediaSource().Track(cx, func() mxmedia.Ref {
 		return mxmedia.Ref{MXC: pack.AvatarMXC, Use: mxmedia.Inline, Size: stickerThumbMaxEdge}
 	}, nil)
 	return core.View{
@@ -302,10 +303,10 @@ func (a *App) imagePackRowThumb(cx *core.Scope, pack mxmodel.ImagePackSubscripti
 			}
 		},
 		Children: []core.Node{
-			preview.View(mediaViewSpec{
+			preview.View(mediaview.Spec{
 				Fit:    core.Contain,
 				Style:  core.Style{Width: core.Pt(kit.Pt(cx, 36)), Height: core.Pt(kit.Pt(cx, 36))},
-				Failed: mediaFailedIcon(kit.Pt(cx, 18)),
+				Failed: mediaview.FailedIcon(kit.Pt(cx, 18)),
 				Placeholder: func(*core.Scope) core.Node {
 					return core.Icon{
 						SVG:   lucide.Sticker(),
@@ -853,7 +854,7 @@ func (a *App) imagePackGridTile(
 	remove func(state.CustomEmoji),
 	deleting func(string) bool,
 ) core.Node {
-	picture := a.mediaSource().trackMedia(cx, func() mxmedia.Ref {
+	picture := a.mediaSource().Track(cx, func() mxmedia.Ref {
 		em, _, ok := itemAt()
 		if !ok {
 			return mxmedia.Ref{}
@@ -920,10 +921,10 @@ func (a *App) imagePackGridTile(
 							}
 						},
 						Children: []core.Node{
-							picture.View(mediaViewSpec{
+							picture.View(mediaview.Spec{
 								Fit:    core.Contain,
 								Style:  core.Style{Width: core.Pct(100), Height: core.Pct(100)},
-								Failed: mediaFailedIcon(kit.Pt(cx, 22)),
+								Failed: mediaview.FailedIcon(kit.Pt(cx, 22)),
 								Placeholder: func(*core.Scope) core.Node {
 									return core.Icon{
 										SVG:   lucide.Sticker(),

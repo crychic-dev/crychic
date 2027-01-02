@@ -19,6 +19,7 @@ import (
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/mediaview"
 )
 
 const (
@@ -141,7 +142,7 @@ func (a *App) trackURLPreview(cx *core.Scope, key func() (urlPreviewKey, bool)) 
 			return k.service.URLPreview(ctx, k.room, k.url)
 		},
 	)
-	retryFailedResource(cx, fetched, stable, a.linkPreviewRetryGen, maxLinkPreviewRetries, func(k urlPreviewKey) (time.Duration, bool) {
+	mediaview.RetryFailed(cx, fetched, stable, a.linkPreviewRetryGen, maxLinkPreviewRetries, func(k urlPreviewKey) (time.Duration, bool) {
 		return k.service.URLPreviewRetryAfter(k.url)
 	})
 	return fetched
@@ -271,7 +272,7 @@ func (a *App) linkPreviewSummary(previewAt func() *state.LinkPreview, showImage 
 		core.Show{
 			When: func() bool { return imageRef().MXC != "" },
 			Then: func(cx *core.Scope) core.Node {
-				picture := a.mediaSource().trackMedia(cx, imageRef, nil)
+				picture := a.mediaSource().Track(cx, imageRef, nil)
 				return core.View{
 					StyleFunc: func() core.Style {
 						return core.Style{
@@ -286,10 +287,10 @@ func (a *App) linkPreviewSummary(previewAt func() *state.LinkPreview, showImage 
 						}
 					},
 					Children: []core.Node{
-						picture.View(mediaViewSpec{
+						picture.View(mediaview.Spec{
 							Fit:    core.Cover,
 							Style:  kit.FillBox,
-							Failed: mediaFailedIcon(kit.Pt(cx, 18)),
+							Failed: mediaview.FailedIcon(kit.Pt(cx, 18)),
 							Placeholder: func(*core.Scope) core.Node {
 								return core.Icon{
 									SVG:   lucide.Link(),

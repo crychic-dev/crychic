@@ -26,6 +26,7 @@ import (
 	"crychic/internal/secretstore/secretstoretest"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/mediaview"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
@@ -38,25 +39,25 @@ func TestPictureViewDrawsSVGAsPixels(t *testing.T) {
 	t.Parallel()
 	a := newUnmountedTestApp()
 	doc := &mxmedia.Image{SVG: []byte(testVectorSVG)}
-	if a.pictures.vectors.parse(doc) == nil {
+	if a.pictures.Vectors.Parse(doc) == nil {
 		t.Fatal("parse of a valid SVG failed")
 	}
 	bitmap := &mxmedia.Image{RGBA: image.NewRGBA(image.Rect(0, 0, 4, 4))}
 	broken := &mxmedia.Image{SVG: []byte("<svg><path d=")}
-	a.pictures.vectors.parse(broken)
+	a.pictures.Vectors.Parse(broken)
 
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		a.initPrefs(cx)
 		a.initThemeSignals(cx)
 		slot := func(label string, mi *mxmedia.Image, fit core.ResizeMode, backdrop bool) core.Node {
-			spec := mediaViewSpec{
+			spec := mediaview.Spec{
 				Fit:      fit,
 				Style:    core.Style{Width: core.Pt(80), Height: core.Pt(40)},
 				Backdrop: func() bool { return backdrop },
 			}
 			placeholder := func(*core.Scope) core.Node { return core.Text{Content: "missing " + label} }
 			return core.View{Label: label, Children: []core.Node{
-				a.mediaSource().pictureView(func() *mxmedia.Image { return mi }, spec, placeholder),
+				a.mediaSource().View(func() *mxmedia.Image { return mi }, spec, placeholder),
 			}}
 		}
 		return core.View{Children: []core.Node{
@@ -84,7 +85,7 @@ func TestPictureViewDrawsSVGAsPixels(t *testing.T) {
 	svgImage := func(label string, board bool) {
 		t.Helper()
 		v := only(label)
-		if v.Kind == nsgotest.KindCanvas || (v.Style.Background == vectorBoard) != board {
+		if v.Kind == nsgotest.KindCanvas || (v.Style.Background == mediaview.VectorBoard) != board {
 			t.Fatalf("%s SVG = kind %v background %v, want a box (board %v)", label, v.Kind, v.Style.Background, board)
 		}
 		if len(v.Children) != 1 || v.Children[0].Kind != nsgotest.KindImage {
@@ -111,9 +112,9 @@ func TestPictureViewKeepsItsImageAcrossPictures(t *testing.T) {
 		a.initPrefs(cx)
 		a.initThemeSignals(cx)
 		current = core.NewSignal(cx, first)
-		spec := mediaViewSpec{Style: core.Style{Width: core.Pt(40), Height: core.Pt(40)}}
+		spec := mediaview.Spec{Style: core.Style{Width: core.Pt(40), Height: core.Pt(40)}}
 		placeholder := func(*core.Scope) core.Node { return core.Text{Content: "placeholder"} }
-		return core.View{Label: "cell", Children: []core.Node{a.mediaSource().pictureView(current.Get, spec, placeholder)}}
+		return core.View{Label: "cell", Children: []core.Node{a.mediaSource().View(current.Get, spec, placeholder)}}
 	}, nsgotest.Size(200, 200))
 
 	imageView := func() *nsgotest.View {
@@ -144,53 +145,53 @@ func TestPictureViewKeepsItsImageAcrossPictures(t *testing.T) {
 
 func TestVectorDocsParseOnceAndStayBounded(t *testing.T) {
 	t.Parallel()
-	var v vectorDocs
+	var v mediaview.VectorDocs
 	broken := &mxmedia.Image{SVG: []byte("not svg")}
-	if v.ready(broken) {
+	if v.Ready(broken) {
 		t.Fatal("unparsed SVG reported ready")
 	}
-	if v.parse(broken) != nil || !v.ready(broken) {
+	if v.Parse(broken) != nil || !v.Ready(broken) {
 		t.Fatal("a document that does not parse should be remembered as missing")
 	}
 	first := &mxmedia.Image{SVG: []byte(testVectorSVG)}
-	v.parse(first)
-	for range maxVectorDocs {
-		v.parse(&mxmedia.Image{SVG: []byte(testVectorSVG)})
+	v.Parse(first)
+	for range mediaview.MaxVectorDocs {
+		v.Parse(&mxmedia.Image{SVG: []byte(testVectorSVG)})
 	}
-	if _, ok := v.peek(first); ok {
+	if _, ok := v.Peek(first); ok {
 		t.Fatal("the least recently used document was not evicted")
 	}
-	if !v.ready(&mxmedia.Image{RGBA: image.NewRGBA(image.Rect(0, 0, 1, 1))}) {
+	if !v.Ready(&mxmedia.Image{RGBA: image.NewRGBA(image.Rect(0, 0, 1, 1))}) {
 		t.Fatal("a bitmap is always ready")
 	}
 }
 
 func TestVectorRasterSizes(t *testing.T) {
 	t.Parallel()
-	if got := vectorRasterTarget(54, 54, 1.5); got != 128 {
+	if got := mediaview.VectorRasterTarget(54, 54, 1.5); got != 128 {
 		t.Errorf("54pt box at 1.5x = %d px, want 128 (81 rounded up to 64s)", got)
 	}
-	if got := vectorRasterTarget(5000, 10, 2); got != vectorRasterMaxSide {
-		t.Errorf("huge box = %d px, want the %d cap", got, vectorRasterMaxSide)
+	if got := mediaview.VectorRasterTarget(5000, 10, 2); got != mediaview.VectorRasterMaxSide {
+		t.Errorf("huge box = %d px, want the %d cap", got, mediaview.VectorRasterMaxSide)
 	}
-	if got := vectorRasterTarget(0, 0, 2); got != 0 {
+	if got := mediaview.VectorRasterTarget(0, 0, 2); got != 0 {
 		t.Errorf("empty box = %d px, want 0", got)
 	}
 	doc := core.MustParseSVG([]byte(testVectorSVG)) // 40 × 20
-	if w, h := vectorRasterSize(doc, vectorRasterKey{target: 128}); w != 128 || h != 64 {
+	if w, h := mediaview.VectorRasterSize(doc, mediaview.VectorRasterKey{Target: 128}); w != 128 || h != 64 {
 		t.Errorf("contain = %d×%d, want 128×64", w, h)
 	}
-	if w, h := vectorRasterSize(doc, vectorRasterKey{target: 128, cover: true}); w != 256 || h != 128 {
+	if w, h := mediaview.VectorRasterSize(doc, mediaview.VectorRasterKey{Target: 128, Cover: true}); w != 256 || h != 128 {
 		t.Errorf("cover = %d×%d, want 256×128", w, h)
 	}
 
-	var r vectorRasters
-	k := vectorRasterKey{media: &mxmedia.Image{}, target: 64}
-	img, err := r.rasterize(doc, k)
+	var r mediaview.VectorRasters
+	k := mediaview.VectorRasterKey{Media: &mxmedia.Image{}, Target: 64}
+	img, err := r.Rasterize(doc, k)
 	if err != nil || img.Rect.Dx() != 64 || img.Rect.Dy() != 32 {
 		t.Fatalf("rasterize = %v, %v; want a 64×32 bitmap", img, err)
 	}
-	if again, _ := r.rasterize(doc, k); again != img {
+	if again, _ := r.Rasterize(doc, k); again != img {
 		t.Fatal("the same picture and size should reuse its bitmap")
 	}
 }
@@ -355,15 +356,15 @@ func TestMediaHandleSwitchAccountDuringDownload(t *testing.T) {
 	alice := media.New(testMediaSession(aliceServer.URL), nil)
 	bob := media.New(testMediaSession(bobServer.URL), nil)
 	var active *core.Signal[backend.Media]
-	var handle *mediaHandle
+	var handle *mediaview.Handle
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		active = core.NewSignal[backend.Media](cx, alice)
 		a := newUnmountedTestApp()
 		a.initPrefs(cx)
 		a.initThemeSignals(cx)
 		serviceFor(a).MediaFn = active.Get
-		handle = a.mediaSource().trackMedia(cx, func() mxmedia.Ref { return ref }, nil)
-		return handle.View(mediaViewSpec{
+		handle = a.mediaSource().Track(cx, func() mxmedia.Ref { return ref }, nil)
+		return handle.View(mediaview.Spec{
 			Style:   core.Style{Width: core.Pt(40), Height: core.Pt(40)},
 			Loading: func(*core.Scope) core.Node { return handle.LoadingRing(24, 2, nil) },
 		})
@@ -413,12 +414,12 @@ func TestMediaHandleAutoRetriesTransientFailure(t *testing.T) {
 
 	a := newUnmountedTestApp()
 	serviceFor(a).MediaFn = func() backend.Media { return mm }
-	var handle *mediaHandle
+	var handle *mediaview.Handle
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		a.initPrefs(cx)
 		a.initThemeSignals(cx)
-		handle = a.mediaSource().trackMedia(cx, func() mxmedia.Ref { return ref }, nil)
-		return handle.View(mediaViewSpec{
+		handle = a.mediaSource().Track(cx, func() mxmedia.Ref { return ref }, nil)
+		return handle.View(mediaview.Spec{
 			Style:  core.Style{Width: core.Pt(40), Height: core.Pt(40)},
 			Failed: func(*core.Scope) core.Node { return core.Text{Content: "failed"} },
 		})
@@ -468,9 +469,9 @@ func TestMediaHandleHealsWhenOriginalCachesLocally(t *testing.T) {
 	serviceFor(a).MediaFn = func() backend.Media { return mm }
 	mm.SetOnRetryAvailable(func() { a.onAccountChanged(alice.ID) })
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
-	var handle *mediaHandle
+	var handle *mediaview.Handle
 	a.postToRoot(func(cx *core.Scope) {
-		handle = a.mediaSource().trackMedia(cx, func() mxmedia.Ref { return inlineRef }, nil)
+		handle = a.mediaSource().Track(cx, func() mxmedia.Ref { return inlineRef }, nil)
 	})
 	app.Settle()
 	waitUntilUI(t, app, 20*time.Millisecond, 3*time.Second, func() bool {

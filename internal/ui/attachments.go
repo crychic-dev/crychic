@@ -28,6 +28,7 @@ import (
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
 	"crychic/internal/ui/lightbox"
+	"crychic/internal/ui/mediaview"
 )
 
 const mediaGridColumns = 3
@@ -405,7 +406,7 @@ func (a *App) attachmentPictureTile(cx *core.Scope, itemAt func() attachment, ti
 				return mxmedia.MessageMediaRef(msgAt(), size)
 			}
 			// Reuse cached timeline pixels instead of requesting the tile size again.
-			picture := a.mediaSource().trackMedia(cx, func() mxmedia.Ref { return ref(attachmentTileMaxEdge) }, func() mxmedia.Ref { return ref(inlineImageMaxEdge) })
+			picture := a.mediaSource().Track(cx, func() mxmedia.Ref { return ref(attachmentTileMaxEdge) }, func() mxmedia.Ref { return ref(inlineImageMaxEdge) })
 			var tileRef core.Ref
 			openLightbox := func() {
 				if !a.pictureShown(itemAt()) {
@@ -448,7 +449,7 @@ func (a *App) attachmentPictureTile(cx *core.Scope, itemAt func() attachment, ti
 
 // attachmentPicture keeps reveal, retry and open in the same order on tiles,
 // inline pictures and map thumbnails. The caller owns the box and media ref.
-func (a *App) attachmentPicture(cx *core.Scope, msgAt func() *state.Message, picture *mediaHandle, open func(), mapLabel func() string, tileAt func() attachment) core.View {
+func (a *App) attachmentPicture(cx *core.Scope, msgAt func() *state.Message, picture *mediaview.Handle, open func(), mapLabel func() string, tileAt func() attachment) core.View {
 	itemAt := tileAt
 	if itemAt == nil {
 		itemAt = func() attachment { return attachment{parent: msgAt()} }
@@ -461,9 +462,9 @@ func (a *App) attachmentPicture(cx *core.Scope, msgAt func() *state.Message, pic
 		fit, spinner, badge = core.Cover, kit.Pt(cx, 18), kit.Pt(cx, 32)
 	}
 	placeholder := a.mediaPlaceholder(msgAt)
-	failed := mediaFailedIcon(kit.Pt(cx, 16))
+	failed := mediaview.FailedIcon(kit.Pt(cx, 16))
 	if mapLabel != nil {
-		failed = mediaFailedIcon(kit.Pt(cx, 22))
+		failed = mediaview.FailedIcon(kit.Pt(cx, 22))
 		placeholder = func(*core.Scope) core.Node {
 			return core.Icon{SVG: lucide.MapPin(), Style: core.Style{FontSize: kit.Pt(cx, 22), Color: theme.ColorTextFaint}}
 		}
@@ -515,7 +516,7 @@ func (a *App) attachmentPicture(cx *core.Scope, msgAt func() *state.Message, pic
 			core.Show{
 				When: shown,
 				Then: func(*core.Scope) core.Node {
-					return picture.View(mediaViewSpec{
+					return picture.View(mediaview.Spec{
 						Fit: fit, Style: kit.FillBox,
 						Backdrop: func() bool { m := msgAt(); return mapLabel == nil && m != nil && !m.IsSticker },
 						Loading: func(*core.Scope) core.Node {
@@ -557,7 +558,7 @@ const inlineMediaRadius core.Points = 10
 
 func (a *App) timelinePicture(cx *core.Scope, msgAt func() *state.Message, mediaWidth func() core.Points) core.Node {
 	shown := func() bool { return a.pictureShown(attachment{parent: msgAt()}) }
-	picture := a.mediaSource().trackMedia(cx, func() mxmedia.Ref {
+	picture := a.mediaSource().Track(cx, func() mxmedia.Ref {
 		m := msgAt()
 		if m == nil || !a.mediaShown(m) && !shown() {
 			return mxmedia.Ref{}
@@ -1019,11 +1020,11 @@ func (a *App) attachmentLinkRow(cx *core.Scope, itemAt func() linkAttachment) co
 					core.Show{
 						When: func() bool { return imageRef().MXC != "" },
 						Then: func(cx *core.Scope) core.Node {
-							picture := a.mediaSource().trackMedia(cx, imageRef, nil)
-							return picture.View(mediaViewSpec{
+							picture := a.mediaSource().Track(cx, imageRef, nil)
+							return picture.View(mediaview.Spec{
 								Fit:         core.Cover,
 								Style:       kit.FillBox,
-								Failed:      mediaFailedIcon(kit.Pt(cx, 18)),
+								Failed:      mediaview.FailedIcon(kit.Pt(cx, 18)),
 								Placeholder: fallbackIcon,
 							})
 						},

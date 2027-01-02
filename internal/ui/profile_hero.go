@@ -25,6 +25,7 @@ import (
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 	"crychic/internal/ui/lightbox"
+	"crychic/internal/ui/mediaview"
 )
 
 // adwMatrixIDHandle renders a Matrix ID or alias under a profile name as one
@@ -396,7 +397,7 @@ func (a *App) profileBannerImage(cx *core.Scope, banner func() id.ContentURIStri
 	if bottom {
 		pos.ObjectPosition = core.ObjectPosition{Y: core.PositionAxis{Offset: core.Pct(100)}}
 	}
-	img := a.mediaSource().trackMediaFor(cx, nil, func() mxmedia.Ref {
+	img := a.mediaSource().TrackFor(cx, nil, func() mxmedia.Ref {
 		return mxmedia.Ref{MXC: banner(), Use: mxmedia.Inline, Size: 1024}
 	}, nil)
 	// Keep the logo wall mounted underneath while an async banner fades in so
@@ -404,8 +405,8 @@ func (a *App) profileBannerImage(cx *core.Scope, banner func() id.ContentURIStri
 	return core.View{
 		Style: fill,
 		Children: []core.Node{
-			retainedPresence(func() bool { return !img.Shown() }, pictureFadeDuration, wall),
-			img.View(mediaViewSpec{
+			retainedPresence(func() bool { return !img.Shown() }, mediaview.FadeDuration, wall),
+			img.View(mediaview.Spec{
 				Fit:   core.Cover,
 				Style: pos,
 			}),

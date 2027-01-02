@@ -24,6 +24,7 @@ import (
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/mediaview"
 )
 
 func (a *App) roomSplitMenuItem(cx *core.Scope, room func() id.RoomID) core.Node {
@@ -426,7 +427,7 @@ func (a *App) adwPillAvatar(
 	roundedRect func() bool,
 ) core.Node {
 	ref := core.NewMemo(cx, func() mxmedia.Ref { return avatarMediaRef(mxc()) })
-	avatar := a.mediaSource().trackMediaFor(cx, nil, ref.Get, nil)
+	avatar := a.mediaSource().TrackFor(cx, nil, ref.Get, nil)
 	return core.View{
 		StyleFunc: func() core.Style {
 			h := kit.EntityPillHeight(cx, textScale)
@@ -441,8 +442,8 @@ func (a *App) adwPillAvatar(
 			}
 		},
 		Children: []core.Node{
-			avatar.View(mediaViewSpec{
-				FadeKey: avatar.request,
+			avatar.View(mediaview.Spec{
+				FadeKey: avatar.Request,
 				Fit:     core.Cover,
 				Style:   core.Style{Width: core.Pct(100), Height: core.Pct(100)},
 				Placeholder: func(*core.Scope) core.Node {
@@ -1162,7 +1163,7 @@ func (a *App) inlineImageSpan(cx *core.Scope, c textview.Custom, msgAt func() *s
 	if !emoticon {
 		width, height = inlineHTMLImageBox(c.Attributes["width"], c.Attributes["height"])
 	}
-	picture := a.mediaSource().trackMedia(cx, func() mxmedia.Ref {
+	picture := a.mediaSource().Track(cx, func() mxmedia.Ref {
 		if !shown() {
 			return mxmedia.Ref{}
 		}
@@ -1208,10 +1209,10 @@ func (a *App) inlineImageSpan(cx *core.Scope, c textview.Custom, msgAt func() *s
 		Children: []core.Node{core.Show{
 			When: shown,
 			Then: func(*core.Scope) core.Node {
-				return picture.View(mediaViewSpec{
+				return picture.View(mediaview.Spec{
 					Fit:         core.Contain,
 					Style:       kit.FillBox,
-					Failed:      mediaFailedIconFunc(iconSize),
+					Failed:      mediaview.FailedIconFunc(iconSize),
 					Placeholder: func(*core.Scope) core.Node { return icon(lucide.Image()) },
 				})
 			},

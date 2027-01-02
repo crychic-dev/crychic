@@ -12,6 +12,7 @@ import (
 	"crychic/internal/mediacodec"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/mediaview"
 	"os"
 	"strings"
 	"time"
@@ -25,8 +26,8 @@ import (
 // lightbox reuse these pixels while their own size loads.
 const inlineImageMaxEdge = mxmedia.InlineImageMaxEdge
 
-func (a *App) mediaSource() mediaSource {
-	return mediaSource{
+func (a *App) mediaSource() mediaview.Source {
+	return mediaview.Source{
 		State: &a.pictures,
 		Media: func() backend.Media {
 			_ = a.trackedAccountKey()

@@ -33,11 +33,11 @@ func TestMobileBackgroundMemoryPressureKeepsRoomLive(t *testing.T) {
 	app.SetEnvironment(env)
 	for _, level := range []core.MemoryPressure{core.MemoryPressureWarning, core.MemoryPressureCritical} {
 		picture := &mxmedia.Image{SVG: []byte(testVectorSVG)}
-		if a.pictures.vectors.parse(picture) == nil {
+		if a.pictures.Vectors.Parse(picture) == nil {
 			t.Fatal("failed to cache the test picture")
 		}
 		app.SimulateMemoryPressure(level)
-		if a.pictures.vectors.ready(picture) {
+		if a.pictures.Vectors.Ready(picture) {
 			t.Fatalf("memory pressure %v kept the cached picture", level)
 		}
 	}

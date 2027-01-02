@@ -14,6 +14,7 @@ import (
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/mediaview"
 )
 
 // avatarMediaRef names mxc at one size for every avatar, so each is fetched,
@@ -48,7 +49,7 @@ func (a *App) adwAvatarForService(
 ) core.Node {
 	// Room read markers and previews change independently of the avatar.
 	ref := core.NewMemo(cx, func() mxmedia.Ref { return avatarMediaRef(mxc()) })
-	avatar := a.mediaSource().trackMediaFor(cx, svc, ref.Get, nil)
+	avatar := a.mediaSource().TrackFor(cx, svc, ref.Get, nil)
 
 	return core.View{
 		Style: core.Style{
@@ -60,8 +61,8 @@ func (a *App) adwAvatarForService(
 			JustifyContent: core.JustifyCenter,
 		},
 		Children: []core.Node{
-			avatar.View(mediaViewSpec{
-				FadeKey: avatar.request,
+			avatar.View(mediaview.Spec{
+				FadeKey: avatar.Request,
 				Fit:     core.Cover,
 				Style:   core.Style{Width: core.Pt(size), Height: core.Pt(size)},
 				Placeholder: func(*core.Scope) core.Node {

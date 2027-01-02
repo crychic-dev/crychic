@@ -23,6 +23,7 @@ import (
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/mediaview"
 )
 
 // messageReactionMenuBar renders the 2x5 quick-reaction grid at the top of a
@@ -50,7 +51,7 @@ func (a *App) messageReactionMenuBar(
 			return ""
 		}
 		isCustom := func() bool { return isMXCReactionKey(keyAt()) }
-		customImg := a.mediaSource().trackMedia(cx, func() mxmedia.Ref {
+		customImg := a.mediaSource().Track(cx, func() mxmedia.Ref {
 			k := keyAt()
 			if !isMXCReactionKey(k) {
 				return mxmedia.Ref{}
@@ -97,10 +98,10 @@ func (a *App) messageReactionMenuBar(
 								JustifyContent: core.JustifyCenter,
 							},
 							Children: []core.Node{
-								customImg.View(mediaViewSpec{
+								customImg.View(mediaview.Spec{
 									Fit:    core.Contain,
 									Style:  kit.FillBox,
-									Failed: mediaFailedIcon(kit.Pt(cx, 13)),
+									Failed: mediaview.FailedIcon(kit.Pt(cx, 13)),
 									Placeholder: func(*core.Scope) core.Node {
 										return core.Icon{
 											SVG:   lucide.Image(),

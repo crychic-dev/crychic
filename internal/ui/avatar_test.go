@@ -17,6 +17,7 @@ import (
 	"crychic/internal/matrix/media"
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
+	"crychic/internal/ui/mediaview"
 )
 
 func TestSidebarAvatarAcrossRoomSwitch(t *testing.T) {
@@ -113,10 +114,10 @@ func TestSidebarAvatarAcrossRoomSwitch(t *testing.T) {
 	}
 	release()
 	waitUntil(t, app, "avatar download", func() bool { return app.Exists(avatar) })
-	app.Advance(pictureFadeDuration / 2)
+	app.Advance(mediaview.FadeDuration / 2)
 	if opacity := app.Animated(avatar).Opacity; opacity <= 0 || opacity >= 1 {
 		t.Fatalf("halfway through the first load, opacity = %v", opacity)
 	}
-	app.Advance(pictureFadeDuration)
+	app.Advance(mediaview.FadeDuration)
 	check(app.Find(avatar), 16)
 }

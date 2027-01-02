@@ -23,6 +23,7 @@ import (
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/mediaview"
 	"crychic/internal/uiprof"
 )
 
@@ -107,7 +108,7 @@ type App struct {
 	diagState
 	translationState
 	transcriptionState
-	pictures mediaState
+	pictures mediaview.State
 
 	platformOverrides
 }

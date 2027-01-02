@@ -7,6 +7,7 @@ import (
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/mediaview"
 	"crychic/internal/ui/richedit"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -78,7 +79,7 @@ func (a *App) richEditorHost() richedit.Host {
 		PillAvatar:       a.adwPillAvatar,
 		UnknownRoomBadge: a.adwUnknownRoomPillBadge,
 		Picture: func(cx *core.Scope, ref func() mxmedia.Ref, fallback func(*core.Scope) core.Node) core.Node {
-			return a.mediaSource().trackMedia(cx, ref, nil).View(mediaViewSpec{Fit: core.Contain, Style: kit.FillBox, Failed: fallback, Placeholder: fallback})
+			return a.mediaSource().Track(cx, ref, nil).View(mediaview.Spec{Fit: core.Contain, Style: kit.FillBox, Failed: fallback, Placeholder: fallback})
 		},
 		CodeStyle:    a.messageCodeStyle,
 		DiagramTheme: a.diagramTheme,

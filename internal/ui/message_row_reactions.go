@@ -16,6 +16,7 @@ import (
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/mediaview"
 )
 
 func (a *App) messageRowReactions(cx *core.Scope, row *messageRowContent) func() []state.Reaction {
@@ -82,7 +83,7 @@ func (a *App) messageReactionPill(cx *core.Scope, msgAt func() *state.Message, i
 		reactionPillMaxWidth  = core.Points(180)
 	)
 	isCustom := func() bool { return isMXCReactionKey(item().Key) }
-	emoji := a.mediaSource().trackMedia(cx, func() mxmedia.Ref {
+	emoji := a.mediaSource().Track(cx, func() mxmedia.Ref {
 		r := item()
 		if !isMXCReactionKey(r.Key) {
 			return mxmedia.Ref{}
@@ -160,7 +161,7 @@ func (a *App) messageReactionPill(cx *core.Scope, msgAt func() *state.Message, i
 							}
 						},
 						Children: []core.Node{
-							emoji.View(mediaViewSpec{
+							emoji.View(mediaview.Spec{
 								Fit:   core.Contain,
 								Style: kit.FillBox,
 								Loading: func(*core.Scope) core.Node {
@@ -170,7 +171,7 @@ func (a *App) messageReactionPill(cx *core.Scope, msgAt func() *state.Message, i
 										Tint:      func() core.Color { return a.roles().TextSubtle },
 									}
 								},
-								Failed: mediaFailedIcon(kit.Pt(cx, 13)),
+								Failed: mediaview.FailedIcon(kit.Pt(cx, 13)),
 								Placeholder: func(*core.Scope) core.Node {
 									return core.Icon{
 										SVG: lucide.Image(),

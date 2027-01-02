@@ -17,6 +17,7 @@ import (
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/mediaview"
 )
 
 type personalUsageMode uint8
@@ -45,7 +46,7 @@ func (a *App) openSaveCustomEmojiDialog(initial *saveEmojiTarget) {
 			cx.Cleanup(initial.LocalCleanup)
 		}
 
-		preview := a.mediaSource().trackMedia(cx, func() mxmedia.Ref {
+		preview := a.mediaSource().Track(cx, func() mxmedia.Ref {
 			t := ctl.Target()
 			if t.LocalPath != "" {
 				return mxmedia.Ref{}
@@ -65,7 +66,7 @@ func (a *App) openSaveCustomEmojiDialog(initial *saveEmojiTarget) {
 			func(_ context.Context, path string, _ core.ResourceInfo) (*mxmedia.Image, error) {
 				mi, err := mxmedia.DecodeLocalMedia(path, kit.EmoteThumbEdge)
 				if err == nil && mi != nil && mi.SVG != nil {
-					a.pictures.vectors.parse(mi)
+					a.pictures.Vectors.Parse(mi)
 				}
 				return mi, err
 			},
@@ -91,26 +92,26 @@ func (a *App) openSaveCustomEmojiDialog(initial *saveEmojiTarget) {
 		placeholder := func(*core.Scope) core.Node {
 			return core.Icon{SVG: lucide.Image(), Style: core.Style{FontSize: kit.Pt(cx, 18), Color: theme.ColorTextSecondary}}
 		}
-		localPic := a.mediaSource().pictureView(
+		localPic := a.mediaSource().View(
 			func() *mxmedia.Image {
 				if mi, ok := localPreview.Get(); ok {
 					return mi
 				}
 				return nil
 			},
-			mediaViewSpec{Fit: core.Contain, Style: core.Style{Width: core.Pt(kit.Pt(cx, 30)), Height: core.Pt(kit.Pt(cx, 30))}},
+			mediaview.Spec{Fit: core.Contain, Style: core.Style{Width: core.Pt(kit.Pt(cx, 30)), Height: core.Pt(kit.Pt(cx, 30))}},
 			func(cx *core.Scope) core.Node {
 				return core.Show{
 					When: func() bool { return localPreview.Err() != nil && !localPreview.Loading() },
-					Then: mediaFailedIcon(kit.Pt(cx, 18)),
+					Then: mediaview.FailedIcon(kit.Pt(cx, 18)),
 					Else: placeholder,
 				}
 			},
 		)
-		remotePic := preview.View(mediaViewSpec{
+		remotePic := preview.View(mediaview.Spec{
 			Fit:         core.Contain,
 			Style:       core.Style{Width: core.Pt(kit.Pt(cx, 30)), Height: core.Pt(kit.Pt(cx, 30))},
-			Failed:      mediaFailedIcon(kit.Pt(cx, 18)),
+			Failed:      mediaview.FailedIcon(kit.Pt(cx, 18)),
 			Placeholder: placeholder,
 		})
 

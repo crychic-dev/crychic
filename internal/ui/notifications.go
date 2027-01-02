@@ -22,6 +22,7 @@ import (
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/mediaview"
 )
 
 type accountRoomKey struct {
@@ -275,7 +276,7 @@ func addNotificationImages(notif *core.Notification, svc backend.Service, icon, 
 		if mgr != nil && ref.MXC != "" {
 			wg.Go(func() {
 				mi, _ := mgr.Fetch(ctx, ref)
-				*dst = mediaImageSource(mi)
+				*dst = mediaview.ImageSource(mi)
 			})
 		}
 	}
