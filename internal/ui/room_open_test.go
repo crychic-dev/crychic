@@ -14,6 +14,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -36,7 +37,8 @@ func openTestMessages(rid id.RoomID, n int) []*state.Message {
 }
 
 // newRoomOpenTestApp opens openTestOpen with openTestReady in memory and
-// openTestCold not loaded, reporting each load the app starts.
+// openTestCold not loaded, reporting each load the app starts. A load lands
+// once the store holds a hydrated window for its room.
 func newRoomOpenTestApp(t *testing.T) (*App, *state.Store, *nsgotest.App, chan id.RoomID) {
 	t.Helper()
 	return newRoomOpenTestAppWith(t)
@@ -50,18 +52,54 @@ func newRoomOpenTestAppWith(t *testing.T, opts ...nsgotest.Option) (*App, *state
 		s.Account.Verified = true
 		s.Account.UserID = "@me:example.org"
 		for rid, name := range map[id.RoomID]string{openTestOpen: "Open", openTestReady: "Ready", openTestCold: "Cold"} {
-			s.Rooms[rid] = &state.Room{ID: rid, Name: name}
+			s.Rooms[rid] = &state.Room{ID: rid, Name: name, TimelineHydrated: rid != openTestCold}
 		}
-		s.Timelines[openTestOpen] = openTestMessages(openTestOpen, chatMinHydrationMsgCount)
-		s.Timelines[openTestReady] = openTestMessages(openTestReady, chatMinHydrationMsgCount)
+		s.Timelines[openTestOpen] = openTestMessages(openTestOpen, 5)
+		s.Timelines[openTestReady] = openTestMessages(openTestReady, 5)
 		s.RebuildSpacesLocked()
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetInitialRoom(openTestOpen)
 	loads := make(chan id.RoomID, 8)
-	a.roomOpen.loadFn = func(_ context.Context, rid id.RoomID) { loads <- rid }
+	a.chatView.openTimelineFn = func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
+		loads <- req.RoomID
+		return awaitHydrated(ctx, st, req)
+	}
 	app := nsgotest.Start(t, a.Root, append([]nsgotest.Option{nsgotest.Size(1200, 720)}, opts...)...)
 	return a, st, app, loads
+}
+
+// awaitHydrated stands in for OpenTimeline: it lands req once memory can.
+func awaitHydrated(ctx context.Context, st *state.Store, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
+	for {
+		var res mxmodel.TimelineOpenResult
+		var ok bool
+		st.WithRLock(func(s *state.Store) { res, ok = mxmodel.ResolveLiveTimelineEntryLocked(s, req) })
+		if ok {
+			return res
+		}
+		select {
+		case <-ctx.Done():
+			return mxmodel.TimelineOpenResult{RoomID: req.RoomID, Err: ctx.Err()}
+		case <-time.After(time.Millisecond):
+		}
+	}
+}
+
+func hydrateOpenTestRoom(st *state.Store, rid id.RoomID) {
+	st.WithLock(func(s *state.Store) {
+		s.Timelines[rid] = openTestMessages(rid, 5)
+		s.Rooms[rid].TimelineHydrated = true
+	})
+}
+
+func requireNoLoad(t *testing.T, loads chan id.RoomID) {
+	t.Helper()
+	select {
+	case rid := <-loads:
+		t.Fatalf("loaded %q again", rid)
+	default:
+	}
 }
 
 func pressSidebarRoom(app *nsgotest.App, name string) {
@@ -175,23 +213,21 @@ func TestOpenColdRoomHoldsUntilLoaded(t *testing.T) {
 	if got := <-loads; got != openTestCold {
 		t.Fatalf("loaded %q, want %q", got, openTestCold)
 	}
-	st.WithLock(func(s *state.Store) {
-		s.Timelines[openTestCold] = openTestMessages(openTestCold, chatMinHydrationMsgCount)
-	})
-	a.NotifyStateChanged()
-	app.Advance(0)
-	if got := a.selectedRoom.Get(); got != openTestCold {
-		t.Fatalf("selectedRoom = %q after load, want %q", got, openTestCold)
-	}
+	hydrateOpenTestRoom(st, openTestCold)
+	waitUntil(t, app, "cold room opened", func() bool { return a.selectedRoom.Get() == openTestCold })
 	if got := a.roomOpen.target(); got != "" {
 		t.Fatalf("room being opened = %q after load, want none", got)
 	}
+	if a.chatView.IsLoadingRoom() || a.chatView.IsEmpty() {
+		t.Fatal("the loaded room opened without its rows")
+	}
+	requireNoLoad(t, loads)
 	requireComposerFocused(t, app, "Cold")
 }
 
 func TestOpenColdRoomSwitchesAfterHoldLimit(t *testing.T) {
 	t.Parallel()
-	a, _, app, _ := newRoomOpenTestApp(t)
+	a, st, app, loads := newRoomOpenTestApp(t)
 	pressSidebarRoom(app, "Cold")
 	app.Advance(roomOpenHoldMax - time.Millisecond)
 	if got := a.selectedRoom.Get(); got != openTestOpen {
@@ -201,7 +237,19 @@ func TestOpenColdRoomSwitchesAfterHoldLimit(t *testing.T) {
 	if got := a.selectedRoom.Get(); got != openTestCold {
 		t.Fatalf("selectedRoom = %q at the limit, want %q", got, openTestCold)
 	}
+	if !a.chatView.IsLoadingRoom() || !a.chatView.IsEmpty() {
+		t.Fatal("a room released before its load must show no rows")
+	}
 	requireComposerFocused(t, app, "Cold")
+
+	// The load the hold started lands the room; nothing loads it again.
+	<-loads
+	hydrateOpenTestRoom(st, openTestCold)
+	waitUntil(t, app, "cold room landed", func() bool { return !a.chatView.IsLoadingRoom() })
+	if a.chatView.IsEmpty() {
+		t.Fatal("landed without rows")
+	}
+	requireNoLoad(t, loads)
 }
 
 func TestOpenRoomLaterPickWins(t *testing.T) {
@@ -212,9 +260,7 @@ func TestOpenRoomLaterPickWins(t *testing.T) {
 	if got := a.selectedRoom.Get(); got != openTestReady {
 		t.Fatalf("selectedRoom = %q, want %q", got, openTestReady)
 	}
-	st.WithLock(func(s *state.Store) {
-		s.Timelines[openTestCold] = openTestMessages(openTestCold, chatMinHydrationMsgCount)
-	})
+	hydrateOpenTestRoom(st, openTestCold)
 	a.NotifyStateChanged()
 	app.Advance(roomOpenHoldMax)
 	if got := a.selectedRoom.Get(); got != openTestReady {
@@ -226,7 +272,10 @@ func TestOpenColdRoomOfLeftAccountNeverOpens(t *testing.T) {
 	t.Parallel()
 	const alpha, beta = id.RoomID("!alpha:example.org"), id.RoomID("!beta:example.org")
 	a, _, alice, bob, drv := newMultiAccountTestApp(t)
-	a.roomOpen.loadFn = func(context.Context, id.RoomID) {}
+	a.chatView.openTimelineFn = func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
+		<-ctx.Done()
+		return mxmodel.TimelineOpenResult{RoomID: req.RoomID, Err: ctx.Err()}
+	}
 	// Opened from the root, as a notification does, so the timeout outlives
 	// Alice's room list.
 	drv.Post(func() { a.openRoom(alpha) })
@@ -237,14 +286,17 @@ func TestOpenColdRoomOfLeftAccountNeverOpens(t *testing.T) {
 
 	// Bob is in the room too, with its timeline in memory.
 	bob.Store.WithLock(func(s *state.Store) {
-		s.Rooms[alpha] = &state.Room{ID: alpha, Name: "Alpha Room"}
-		s.Timelines[alpha] = openTestMessages(alpha, chatMinHydrationMsgCount)
+		s.Rooms[alpha] = &state.Room{ID: alpha, Name: "Alpha Room", TimelineHydrated: true}
+		s.Timelines[alpha] = openTestMessages(alpha, 5)
 	})
 	if !a.switchAccount(bob.ID) {
 		t.Fatal("switch to Bob failed")
 	}
 	alice.Store.WithLock(func(s *state.Store) {
-		s.Timelines[alpha] = openTestMessages(alpha, chatMinHydrationMsgCount)
+		s.Timelines[alpha] = openTestMessages(alpha, 5)
+		if r := s.Rooms[alpha]; r != nil {
+			r.TimelineHydrated = true
+		}
 	})
 	a.NotifyStateChanged()
 	drv.Advance(0)

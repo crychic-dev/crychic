@@ -301,7 +301,6 @@ func (a *App) Root(cx *core.Scope) core.Node {
 	})
 	a.trackKeyboardHeight(cx)
 	a.dismissKeyboardOnNav(cx)
-	a.bindRoomOpen(cx)
 
 	initialSpace, initialRoom := a.selectedSpace.GetUntracked(), a.selectedRoom.GetUntracked()
 	a.prof.Record(uiprof.ActorUI, "startup.root_mounted", string(initialRoom), map[string]any{

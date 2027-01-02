@@ -166,6 +166,55 @@ func newMarkerOutsideWindowApp(t *testing.T) (*App, *state.Store, id.RoomID, tim
 	return a, st, rid, t0
 }
 
+// openMarkerFn stands in for OpenTimeline on entries: a landing target in
+// the live rows resolves at once, others go through focus, which loads the
+// history around the target and reports whether it found it. An entry
+// whose target cannot load lands at the live bottom, as the backend's does.
+func openMarkerFn(st *state.Store, focus func(ctx context.Context, roomID id.RoomID, target id.EventID) (id.EventID, bool)) func(context.Context, mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
+	return func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
+		var res mxmodel.TimelineOpenResult
+		var target id.EventID
+		var offset float32
+		resolve := func(s *state.Store) bool {
+			if ft := s.FocusedTimelines[req.RoomID][req.PaneID]; ft != nil {
+				if idx, err := mxmodel.TimelineTargetIndexLocked(s, req, ft.Messages, target, -1); err == nil && idx >= 0 {
+					res.Session = ft.Session
+					res.ResolveTarget(ft.Messages[idx].EventID, target, offset)
+					return true
+				}
+			}
+			live := s.Timelines[req.RoomID]
+			if idx, err := mxmodel.TimelineTargetIndexLocked(s, req, live, target, -1); err == nil && idx >= 0 {
+				res.ResolveTarget(live[idx].EventID, target, offset)
+				return true
+			}
+			return false
+		}
+		var done bool
+		st.WithRLock(func(s *state.Store) {
+			res, target, offset = mxmodel.TimelineTargetLocked(s, req)
+			done = target == "" || resolve(s)
+		})
+		if done {
+			return res
+		}
+		resolved, found := focus(ctx, req.RoomID, target)
+		if found {
+			st.WithRLock(func(s *state.Store) { done = resolve(s) })
+			if !done {
+				res.ResolveTarget(resolved, target, offset)
+			}
+			return res
+		}
+		if req.Kind == mxmodel.TimelineEntryUnread {
+			res.Err = mxmodel.ErrTimelineTargetNotRendered
+			return res
+		}
+		res.Branch, res.ResolvedEventID, res.ExactMatch, res.AnchorOffset = mxmodel.TimelineLandBottom, "", false, 0
+		return res
+	}
+}
+
 func waitRestored(t *testing.T, app *nsgotest.App, cv *chatView) {
 	t.Helper()
 	deadline := time.Now().Add(uiWaitLimit)
@@ -185,7 +234,7 @@ func TestUnreadMarkerOutsideWindowLoadsItsHistory(t *testing.T) {
 	t.Parallel()
 	a, st, rid, t0 := newMarkerOutsideWindowApp(t)
 	var requested id.EventID
-	a.chatView.focusReadMarkerFn = func(_ context.Context, roomID id.RoomID, marker id.EventID) (id.EventID, bool) {
+	a.chatView.openTimelineFn = openMarkerFn(st, func(_ context.Context, roomID id.RoomID, marker id.EventID) (id.EventID, bool) {
 		requested = marker
 		st.WithLock(func(s *state.Store) {
 			s.SetFocusedTimelineLocked(roomID, mxmodel.MainPaneID, &state.FocusedTimeline{
@@ -197,7 +246,7 @@ func TestUnreadMarkerOutsideWindowLoadsItsHistory(t *testing.T) {
 		})
 		a.NotifyStateChanged()
 		return marker, true
-	}
+	})
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
 	waitRestored(t, app, a.chatView)
 
@@ -229,23 +278,22 @@ func TestUnreadMarkerOutsideWindowLoadsItsHistory(t *testing.T) {
 	}
 }
 
-func TestUnreadMarkerLoadFailureStaysNearUnread(t *testing.T) {
+// An unfetchable unread divider lands at the live bottom, as the backend's
+// OpenTimeline does, instead of at an arbitrary row of a partial window.
+func TestUnreadMarkerLoadFailureLandsAtLiveBottom(t *testing.T) {
 	t.Parallel()
-	a, _, _, _ := newMarkerOutsideWindowApp(t)
-	a.chatView.focusReadMarkerFn = func(context.Context, id.RoomID, id.EventID) (id.EventID, bool) {
+	a, st, _, _ := newMarkerOutsideWindowApp(t)
+	a.chatView.openTimelineFn = openMarkerFn(st, func(context.Context, id.RoomID, id.EventID) (id.EventID, bool) {
 		return "", false
-	}
+	})
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
 	waitRestored(t, app, a.chatView)
 
 	if a.chatView.IsFocused() {
 		t.Fatal("failed load left a focused timeline")
 	}
-	if _, evID, _, ok := a.chatView.TopPosition(); !ok || evID != "$l0" {
-		t.Fatalf("top message %q, want the oldest loaded message $l0", evID)
-	}
-	if len(app.Query("text:Couldn't load the first unread message")) != 1 {
-		t.Fatal("load failure was not reported")
+	if !a.chatView.IsFollowingBottom() {
+		t.Fatal("failed load did not land at the live bottom")
 	}
 }
 
@@ -430,7 +478,10 @@ func TestNewMessagesPillFromStaleDividerJumpsToCurrentFirstUnread(t *testing.T) 
 func TestNewMessagesPillExitsUnrelatedFocusedTimelineToLiveFirstUnread(t *testing.T) {
 	t.Parallel()
 	a, st, rid, t0 := newManyUnreadPillTestApp(t, 60, 9)
-	st.WithLock(func(s *state.Store) {
+	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
+	waitRestored(t, app, a.chatView)
+	// Entering lands in the live window; an unrelated window replaces it later.
+	st.WithTrackedLock(func(s *state.Store) {
 		s.SetFocusedTimelineLocked(rid, mxmodel.MainPaneID, &state.FocusedTimeline{
 			TargetEventID: "$old5",
 			Messages:      unreadTestMessages(rid, "old", t0.Add(-24*time.Hour), 0, 20),
@@ -438,8 +489,10 @@ func TestNewMessagesPillExitsUnrelatedFocusedTimelineToLiveFirstUnread(t *testin
 			HistoryEnd:    state.HistoryMore,
 		})
 	})
-	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
-	waitRestored(t, app, a.chatView)
+	a.NotifyStateChanged()
+	for range 4 {
+		app.Advance(0)
+	}
 	if !a.chatView.IsFocused() {
 		t.Fatal("expected initial focused timeline active")
 	}
@@ -460,7 +513,7 @@ func TestNewMessagesPillExitsUnrelatedFocusedTimelineToLiveFirstUnread(t *testin
 func TestNewMessagesPillInFocusedUnreadHistorySwitchesToJumpToLatest(t *testing.T) {
 	t.Parallel()
 	a, st, rid, t0 := newMarkerOutsideWindowApp(t)
-	a.chatView.focusReadMarkerFn = func(_ context.Context, roomID id.RoomID, marker id.EventID) (id.EventID, bool) {
+	a.chatView.openTimelineFn = openMarkerFn(st, func(_ context.Context, roomID id.RoomID, marker id.EventID) (id.EventID, bool) {
 		st.WithLock(func(s *state.Store) {
 			s.SetFocusedTimelineLocked(roomID, mxmodel.MainPaneID, &state.FocusedTimeline{
 				TargetEventID: marker,
@@ -471,7 +524,7 @@ func TestNewMessagesPillInFocusedUnreadHistorySwitchesToJumpToLatest(t *testing.
 		})
 		a.NotifyStateChanged()
 		return marker, true
-	}
+	})
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
 	waitRestored(t, app, a.chatView)
 
@@ -521,7 +574,7 @@ func TestNewMessagesPillLoadsOutOfWindowFirstUnreadViaContext(t *testing.T) {
 		s.ReadPositions[rid] = pos
 	})
 	var requested id.EventID
-	a.chatView.focusReadMarkerFn = func(_ context.Context, roomID id.RoomID, marker id.EventID) (id.EventID, bool) {
+	a.chatView.openTimelineFn = openMarkerFn(st, func(_ context.Context, roomID id.RoomID, marker id.EventID) (id.EventID, bool) {
 		requested = marker
 		st.WithLock(func(s *state.Store) {
 			s.SetFocusedTimelineLocked(roomID, mxmodel.MainPaneID, &state.FocusedTimeline{
@@ -533,7 +586,7 @@ func TestNewMessagesPillLoadsOutOfWindowFirstUnreadViaContext(t *testing.T) {
 		})
 		a.NotifyStateChanged()
 		return marker, true
-	}
+	})
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
 	waitRestored(t, app, a.chatView)
 

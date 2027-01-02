@@ -26,6 +26,12 @@ import (
 type chatHost interface {
 	chatPaneID() string
 	chatReading() bool
+	// chatReadingRoom reports whether room would be read once open here.
+	chatReadingRoom(room id.RoomID) bool
+	// chatTransitioning reports, untracked, whether the single-pane push
+	// into the conversation still runs.
+	chatTransitioning() bool
+	chatEndTransition()
 	chatAnchor(id.RoomID) paneAnchor
 	chatSetAnchor(id.RoomID, paneAnchor, bool) bool
 	chatIgnoredMessagesMode() config.IgnoredMessageMode

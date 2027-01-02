@@ -12,12 +12,16 @@ import (
 	"crychic/internal/state"
 )
 
-func (p *ChatPane) onScreen() bool {
+func (p *ChatPane) onScreen() bool { return p.onScreenAs(false) }
+
+// onScreenAs with opening set judges a single-pane layout as it will be
+// once opening a room pushes the conversation.
+func (p *ChatPane) onScreenAs(opening bool) bool {
 	a := p.ui
 	if a.cx == nil || a.cx.Disposed() || !a.visible() || a.minimized() || a.cx.Env().Lifecycle() != core.LifecycleActive {
 		return false
 	}
-	if !a.paneShown() || a.isSinglePane() && p.activePane.Get() != paneChat {
+	if !a.paneShown() || a.isSinglePane() && !opening && p.activePane.Get() != paneChat {
 		return false
 	}
 	if a.startupState.Get() != "ready" || a.addingAccount.Get() || a.loggingOut.Get() {
@@ -44,6 +48,13 @@ func (p *ChatPane) chatReading() bool {
 		return true
 	}
 	return p.onScreen() && p.readingWindow() && !p.ui.threadPageOpen() && !p.ui.callStageExpandedInRoom(p.selectedRoom.Get()) && p.previewRoom.Get() == nil
+}
+
+func (p *ChatPane) chatReadingRoom(room id.RoomID) bool {
+	if p.ui == nil || p.ui.activeChat == nil {
+		return true
+	}
+	return p.onScreenAs(true) && p.readingWindow() && !p.ui.threadPageOpen() && !p.ui.callStageExpandedInRoom(room)
 }
 
 func (p *ChatPane) readingThread(room id.RoomID, root id.EventID) bool {

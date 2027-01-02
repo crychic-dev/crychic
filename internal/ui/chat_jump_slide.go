@@ -126,7 +126,7 @@ func (s *chatJumpSlide) active() bool {
 // slide out as a ghost overlay after an instant jump in direction dir
 // (+1 down toward newer messages, -1 up toward older messages).
 func (v *chatView) captureJumpGhostLocked(dir int) chatGhostSnapshot {
-	if v.jumpSlide == nil || v.bindCx == nil || !v.restored || v.model.Len() == 0 || v.viewportH <= 0 || !v.hasPlatformScroll {
+	if v.jumpSlide == nil || v.bindCx == nil || v.phase != phaseLive || v.model.Len() == 0 || v.viewportH <= 0 || !v.hasPlatformScroll {
 		return chatGhostSnapshot{}
 	}
 	if dir >= 0 {

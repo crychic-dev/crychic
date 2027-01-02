@@ -47,7 +47,7 @@ func TestChatJumpSlideFarScrollToEnd(t *testing.T) {
 
 	cv.installModel(m, false)
 	cv.mu.Lock()
-	cv.restored = true
+	cv.phase = phaseLive
 	cv.mu.Unlock()
 
 	_, contentH, vpH := cv.Metrics()
@@ -242,7 +242,7 @@ func TestChatJumpSlideFocusedContextLoad(t *testing.T) {
 
 	var app *nsgotest.App
 	a, app, st, rid, _ = newJumpBackTestApp(t, 80, 600, 600, nil)
-	a.chatView.focusMessageFn = focusFn
+	a.chatView.openTimelineFn = openFocusedFn(st, focusFn)
 	beforeSeq := a.chatView.jumpSlide.seq
 
 	a.chatView.JumpToMessage(rid, "$pinned-old")

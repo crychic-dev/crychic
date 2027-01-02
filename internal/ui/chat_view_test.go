@@ -213,6 +213,8 @@ func TestChatViewFocusedReadOnlyAdvancesToReportedRows(t *testing.T) {
 			HistoryEnd:    state.HistoryMore,
 		})
 	})
+	// OpenTimeline lands the entry in the window around the read marker.
+	a.chatView.openTimelineFn = openMarkerFn(st, func(context.Context, id.RoomID, id.EventID) (id.EventID, bool) { return "$f9", true })
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
 	cv := a.chatView
 	waitRestored(t, app, cv)
@@ -271,7 +273,7 @@ func TestChatViewAsyncAnchorRestoreWithCollapsedStatusGroupStaysAligned(t *testi
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
 	cv := newChatView(a)
-	cv.focusReadMarkerFn = func(_ context.Context, roomID id.RoomID, target id.EventID) (id.EventID, bool) {
+	cv.openTimelineFn = openMarkerFn(st, func(_ context.Context, roomID id.RoomID, target id.EventID) (id.EventID, bool) {
 		if target != "$target" {
 			return "", false
 		}
@@ -303,7 +305,7 @@ func TestChatViewAsyncAnchorRestoreWithCollapsedStatusGroupStaysAligned(t *testi
 			s.TimelineRev[roomID]++
 		})
 		return target, true
-	}
+	})
 
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		a.scopeMu.Lock()
@@ -446,7 +448,7 @@ func TestChatViewLegacySyntheticAnchorNormalizesAndReadWatermarkUsesRealEventID(
 	a.SetInitialRoom(rid)
 	cv := newChatView(a)
 	var requestedTarget id.EventID
-	cv.focusReadMarkerFn = func(_ context.Context, roomID id.RoomID, target id.EventID) (id.EventID, bool) {
+	cv.openTimelineFn = openMarkerFn(st, func(_ context.Context, roomID id.RoomID, target id.EventID) (id.EventID, bool) {
 		requestedTarget = target
 		st.WithLock(func(s *state.Store) {
 			older := []*state.Message{
@@ -459,7 +461,7 @@ func TestChatViewLegacySyntheticAnchorNormalizesAndReadWatermarkUsesRealEventID(
 			s.TimelineRev[roomID]++
 		})
 		return target, true
-	}
+	})
 
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		a.scopeMu.Lock()
@@ -482,7 +484,7 @@ func TestChatViewLegacySyntheticAnchorNormalizesAndReadWatermarkUsesRealEventID(
 		t.Fatal("expected chatView to finish async anchor restore")
 	}
 	if requestedTarget != "$s1" {
-		t.Fatalf("FocusReadMarker target = %q, want normalized real EventID $s1", requestedTarget)
+		t.Fatalf("OpenTimeline target = %q, want normalized real EventID $s1", requestedTarget)
 	}
 
 	// Scrolling over a collapsed status group must advance ReadPosition to the real last status event ($s4), never "status-group:$s1".
@@ -552,7 +554,7 @@ func TestChatViewEndToEndAsyncAnchorWithCollapsedStatusGroupAvatarAlignment(t *t
 
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
-	a.chatView.focusReadMarkerFn = func(_ context.Context, roomID id.RoomID, target id.EventID) (id.EventID, bool) {
+	a.chatView.openTimelineFn = openMarkerFn(st, func(_ context.Context, roomID id.RoomID, target id.EventID) (id.EventID, bool) {
 		if target != "$aleksana0" {
 			return "", false
 		}
@@ -583,7 +585,7 @@ func TestChatViewEndToEndAsyncAnchorWithCollapsedStatusGroupAvatarAlignment(t *t
 			s.TimelineRev[roomID]++
 		})
 		return target, true
-	}
+	})
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1100, 700))
 	deadline := time.Now().Add(uiWaitLimit)
@@ -928,7 +930,7 @@ func TestChatViewOutOfWindowAnchorUsesContextFocusAndHidesScrollbar(t *testing.T
 	a.SetInitialRoom(rid)
 	release := make(chan struct{})
 	var requested id.EventID
-	a.chatView.focusReadMarkerFn = func(_ context.Context, roomID id.RoomID, target id.EventID) (id.EventID, bool) {
+	a.chatView.openTimelineFn = openMarkerFn(st, func(_ context.Context, roomID id.RoomID, target id.EventID) (id.EventID, bool) {
 		requested = target
 		<-release
 		var msgs []*state.Message
@@ -952,7 +954,7 @@ func TestChatViewOutOfWindowAnchorUsesContextFocusAndHidesScrollbar(t *testing.T
 		})
 		a.NotifyStateChanged()
 		return target, true
-	}
+	})
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
 	app.Advance(0)

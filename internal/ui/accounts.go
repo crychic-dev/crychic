@@ -424,7 +424,7 @@ func (a *App) leaveWorkspace(accountID string) {
 	w.translatedRooms = a.roomTranslateSession.GetUntracked()
 	if w.room != "" {
 		a.composer.release()
-		a.chatView.SnapshotAndLeaveRoom(w.room, "")
+		a.chatView.LeaveRoom(w.room)
 		if a.previewFor(w.room) != nil {
 			w.room = ""
 			a.setPreview(nil)
@@ -457,10 +457,6 @@ func (a *App) enterWorkspace(sess *backend.Session) {
 	a.composer.restoreDraft(draft)
 	a.threadComposer.restoreDraft(composerDraft{})
 	sess.Service.SetActiveSpace(w.space)
-
-	if w.room != "" {
-		go sess.Service.EnsureRoomLoaded(context.Background(), w.room)
-	}
 }
 
 func (a *App) resetAccountView() {
@@ -530,7 +526,7 @@ func (a *App) startAddAccount(cx *core.Scope) {
 			}
 			a.closeThread()
 			if room := a.selectedRoom.GetUntracked(); room != "" {
-				a.chatView.SnapshotAndLeaveRoom(room, "")
+				a.chatView.LeaveRoom(room)
 			}
 			a.resetAccountView()
 			a.SetLoginSessionError(nil)

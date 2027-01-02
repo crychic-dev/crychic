@@ -206,7 +206,7 @@ func (v *chatView) captureJumpOrigin(roomID id.RoomID, targetEventID, fromEventI
 
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	if v.roomID != roomID || !v.restored || v.model.Len() == 0 {
+	if v.roomID != roomID || v.phase != phaseLive || v.model.Len() == 0 {
 		return chatJumpBackEntry{}, false
 	}
 
@@ -379,6 +379,9 @@ func (v *chatView) JumpBack() bool {
 	return true
 }
 
+// executeJump keeps the rows on screen while the target's window loads.
+// Memory answers at once when it holds the target. A jump into a room that
+// is still entering becomes that room's landing.
 func (v *chatView) executeJump(roomID id.RoomID, req chatJumpRequest) {
 	if req.targetID == "" || v.host == nil || roomID == "" {
 		return
@@ -395,194 +398,168 @@ func (v *chatView) executeJump(roomID id.RoomID, req chatJumpRequest) {
 	}
 
 	v.mu.Lock()
-	v.restored = true
 	v.cancelJumpLocked()
-	seq, prev := v.jumpSeq, v.model
+	seq := v.jumpSeq
 	v.mu.Unlock()
 	v.syncJumpLoading()
 
 	postCx := v.rootScope(nil)
-	scrollIfPresent := func(target id.EventID, animateSameContext bool) bool {
-		var src chatTimelineSource
-		var needClearFocused, ignored, redacted bool
-		if preview != nil {
-			h := preview.history.GetUntracked()
-			idx := state.MessageIndexInSlice(h.messages, target)
-			if idx < 0 {
-				return false
-			}
-			ignored = h.messages[idx].IsIgnored
-			redacted = h.messages[idx].IsRedacted
-			src = chatTimelineSource{
-				RoomID:       roomID,
-				Rev:          h.rev,
-				Raw:          h.messages,
-				HasMoreOlder: h.older != "" && h.err == nil,
-			}
-		} else {
-			var found bool
-			v.host.chatStore().WithRLock(func(st *state.Store) {
-				ft := st.FocusedTimelines[roomID][v.host.chatPaneID()]
-				var messages []*state.Message
-				if ft != nil {
-					messages = ft.Messages
-				}
-				idx := state.MessageIndexInSlice(messages, target)
-				if idx < 0 {
-					needClearFocused = ft != nil
-					messages = st.Timelines[roomID]
-					idx = state.MessageIndexInSlice(messages, target)
-				}
-				if idx < 0 {
-					return
-				}
-				found = true
-				ignored = messages[idx].IsIgnored
-				redacted = messages[idx].IsRedacted && st.Threads[roomID][target].Count == 0
-				if !needClearFocused {
-					src, _ = readRoomSourceLocked(st, roomID, v.host.chatPaneID())
-					src.snapshotLocked(st, messages, prev)
-				}
-			})
-			if !found {
-				return false
-			}
+	if preview != nil {
+		v.jumpInPreview(postCx, roomID, preview, req)
+		return
+	}
+	if v.host.chatStore() == nil {
+		return
+	}
+	open := v.entryRequest(roomID)
+	open.Kind, open.TargetEventID = mxmodel.TimelineEntryEvent, req.targetID
+	if res, ok := v.resolveRequest(open); ok {
+		v.landJump(postCx, roomID, res, req, true, nil)
+		return
+	}
+	if !v.canOpenTimeline() {
+		v.host.showToast(v.messages(postCx).ChatOrigMsgNotLoaded())
+		return
+	}
+	src := req.source
+	if src == jumpSourceNone {
+		src = jumpSourceMessage
+	}
+	v.loadJump(postCx, seq, src, func(ctx context.Context) func() {
+		res := v.openTimeline(ctx, open)
+		if postCx == nil {
+			return nil
 		}
-		if ignored && !v.host.chatIgnoredMessagesMode().ShowsPlaceholder() {
-			v.host.showToast(locales.MsgIgnored(postCx))
-			return true
-		}
-		if redacted && v.host.chatHidesDeletedMessages() {
-			v.host.showToast(locales.MsgDeletedGeneric(postCx))
-			return true
-		}
-		var switchedFromFocused bool
-		if needClearFocused {
-			switchedFromFocused = v.clearFocusedTimeline(roomID)
-			src = v.liveSource(roomID)
-		}
-		session := src.FocusedSession
-		v.mu.Lock()
-		sameRoom := v.roomID == roomID
-		sameContext := sameRoom && v.focusedSession == session
-		currentModel := v.model
+		return func() { v.landJump(postCx, roomID, res, req, false, nil) }
+	})
+}
+
+func (v *chatView) jumpInPreview(cx *core.Scope, roomID id.RoomID, preview *roomPreview, req chatJumpRequest) {
+	h := preview.history.GetUntracked()
+	idx := state.MessageIndexInSlice(h.messages, req.targetID)
+	if idx < 0 {
+		v.host.showToast(v.messages(cx).ChatOrigMsgNotLoaded())
+		return
+	}
+	res := mxmodel.TimelineOpenResult{RoomID: roomID, Branch: mxmodel.TimelineLandEvent, ResolvedEventID: req.targetID, ExactMatch: true}
+	switch msg := h.messages[idx]; {
+	case msg.IsIgnored && !v.host.chatIgnoredMessagesMode().ShowsPlaceholder():
+		res.Err = mxmodel.IgnoredTimelineSender(msg.Sender)
+	case msg.IsRedacted && v.host.chatHidesDeletedMessages():
+		res.Err = mxerr.ErrHiddenDeletedMessage
+	}
+	src := previewSource(h, roomID)
+	v.landJump(cx, roomID, res, req, true, &src)
+}
+
+// landJump shows res.ResolvedEventID, the event the backend landed on, which
+// is a thread root for a thread event. previewSrc replaces the store.
+func (v *chatView) landJump(cx *core.Scope, rid id.RoomID, res mxmodel.TimelineOpenResult, req chatJumpRequest, animateSameContext bool, previewSrc *chatTimelineSource) {
+	if sel := v.host.chatSelectedRoomSignal(); sel != nil && sel.GetUntracked() != rid {
+		return
+	}
+	msgs := v.messages(cx)
+	if _, ignored := mxerr.IgnoredSender(res.Err); ignored {
+		v.host.showToast(msgs.MsgIgnored())
+		v.landStranded(cx, rid)
+		return
+	}
+	switch {
+	case errors.Is(res.Err, context.Canceled):
+		return
+	case errors.Is(res.Err, mxerr.ErrHiddenDeletedMessage):
+		v.host.showToast(msgs.MsgDeletedGeneric())
+		v.landStranded(cx, rid)
+		return
+	case res.Err != nil || res.ResolvedEventID == "":
+		v.host.showToast(msgs.ChatOrigMsgNotFound())
+		v.landStranded(cx, rid)
+		return
+	}
+	target := res.ResolvedEventID
+
+	v.mu.Lock()
+	if v.roomID != rid {
 		v.mu.Unlock()
+		return
+	}
+	entering := v.phase != phaseLive
+	current, gen := v.model, v.roomGen
+	sameContext := !entering && v.focusedSession == res.Session
+	v.mu.Unlock()
 
-		var model *chatTimelineModel
-		if sameContext && currentModel != nil && currentModel.IndexByEventID(target) >= 0 {
-			model = currentModel
+	var model *chatTimelineModel
+	var cleared bool
+	switch {
+	case previewSrc != nil:
+		if sameContext && current.IndexByEventID(target) >= 0 {
+			model = current
 		} else {
-			model = v.buildModel(src)
+			model = v.buildModel(*previewSrc)
 		}
-		if req.highlight {
-			model = model.revealEvent(target)
-		}
-		idx := model.IndexByEventID(target)
-		if idx < 0 {
-			return false
-		}
-		followOnSettle := req.followIfLatest && session == 0 && idx >= model.Len()-1
+	case sameContext && current.IndexByEventID(target) >= 0:
+		model = current
+	default:
+		model, cleared = v.resultModel(rid, res, entering)
+	}
+	if req.highlight {
+		model = model.revealEvent(target)
+	}
+	idx := model.IndexByEventID(target)
+	if idx < 0 {
+		v.host.showToast(msgs.ChatOrigMsgNotFound())
+		v.landStranded(cx, rid)
+		return
+	}
+	session := model.Source.FocusedSession
+	followOnSettle := req.followIfLatest && session == 0 && idx >= model.Len()-1
+	pin := chatPinTarget{rowIndex: idx, viewPos: req.viewPos, viewOffset: req.viewOffset, followOnSettle: followOnSettle}
 
-		reduceMotion := postCx != nil && postCx.Env().ReduceMotion()
-		var ghostSnap chatGhostSnapshot
-
+	if entering {
+		v.cancelEntry()
+		v.beginLanding(cx, gen, model, &pin, mxmodel.TimelineOpenResult{RoomID: rid, Session: session, Branch: mxmodel.TimelineLandEvent, ResolvedEventID: target, ExactMatch: true})
+	} else {
+		reduceMotion := cx != nil && cx.Env().ReduceMotion()
+		var ghost chatGhostSnapshot
 		v.mu.Lock()
-		if model != currentModel && sameRoom && !reduceMotion && model.Len() > 0 {
-			dir := v.jumpDirectionToRowLocked(model.Rows[idx])
-			ghostSnap = v.captureJumpGhostLocked(dir)
+		if model != current && !reduceMotion && model.Len() > 0 {
+			ghost = v.captureJumpGhostLocked(v.jumpDirectionToRowLocked(model.Rows[idx]))
 		}
-		v.roomID = roomID
 		v.focusedSession = session
-		v.restored = true
 		if session == 0 && model.LatestReal != nil {
 			v.lastSeenTailID = model.LatestReal.EventID
 		}
 		v.mu.Unlock()
-
-		pin := chatPinTarget{rowIndex: idx, viewPos: req.viewPos, viewOffset: req.viewOffset, followOnSettle: followOnSettle}
 		animated := animateSameContext && sameContext && !reduceMotion
-		if model != currentModel {
-			v.installJump(model, &pin, ghostSnap, animated)
+		if model != current {
+			v.installJump(model, &pin, ghost, animated)
 		} else {
 			v.scrollPin(pin, animated)
 		}
-
 		if req.hasOrigin {
 			v.mu.Lock()
 			v.commitJumpOriginLocked(req.origin, target, sameContext)
 			v.mu.Unlock()
 			v.syncJumpBackTop()
 		}
+	}
+	if req.highlight {
+		v.host.highlightMessage(target)
+	}
+	if cleared {
+		v.host.chatStateChanged()
+	}
+}
 
-		if req.highlight {
-			v.host.highlightMessage(target)
-		}
-		if switchedFromFocused {
-			v.host.chatStateChanged()
-		}
-		return true
+// landStranded lands rid at the live bottom when a failed jump took over its
+// entry: the entry's own load was cancelled for the jump's.
+func (v *chatView) landStranded(cx *core.Scope, rid id.RoomID) {
+	v.mu.Lock()
+	stranded, gen := v.roomID == rid && v.phase == phaseLoading && v.entry == nil, v.roomGen
+	v.mu.Unlock()
+	if stranded {
+		v.landResult(cx, gen, rid, mxmodel.TimelineOpenResult{RoomID: rid, Branch: mxmodel.TimelineLandBottom})
 	}
-
-	if scrollIfPresent(req.targetID, true) {
-		return
-	}
-	if preview != nil {
-		v.host.showToast(locales.ChatOrigMsgNotLoaded(postCx))
-		return
-	}
-	focusFn := v.focusMessageFn
-	if focusFn == nil {
-		if svc := v.host.chatMatrix(); svc != nil {
-			focusFn = func(ctx context.Context, rid id.RoomID, target id.EventID) (id.EventID, error) {
-				return svc.FocusMessage(ctx, rid, v.host.chatPaneID(), target)
-			}
-		}
-	}
-	if focusFn == nil {
-		msgs := locales.In("")
-		if postCx != nil {
-			msgs = locales.For(postCx)
-		}
-		v.host.showToast(msgs.ChatOrigMsgNotLoaded())
-		return
-	}
-
-	src := req.source
-	if src == jumpSourceNone {
-		src = jumpSourceMessage
-	}
-	v.loadJump(postCx, seq, src, func(ctx context.Context) func() {
-		resolvedID, err := focusFn(ctx, roomID, req.targetID)
-		if postCx == nil {
-			return nil
-		}
-		return func() {
-			if v.host.chatSelectedRoomSignal() == nil || v.host.chatSelectedRoomSignal().Get() != roomID {
-				return
-			}
-			if _, ignored := mxerr.IgnoredSender(err); ignored {
-				v.host.showToast(locales.MsgIgnored(postCx))
-				return
-			}
-			if errors.Is(err, mxerr.ErrHiddenDeletedMessage) {
-				v.host.showToast(locales.MsgDeletedGeneric(postCx))
-				return
-			}
-			if err == nil {
-				v.mu.Lock()
-				alreadyFocused := v.focusedSession != 0 && v.model != nil && v.model.Source.FocusTargetID == resolvedID
-				v.mu.Unlock()
-				if alreadyFocused {
-					v.host.highlightMessage(resolvedID)
-					return
-				}
-				if scrollIfPresent(resolvedID, false) {
-					return
-				}
-			}
-			v.host.showToast(locales.ChatOrigMsgNotFound(postCx))
-		}
-	})
 }
 
 func formatJumpBackTooltip(msgs locales.Messages, top chatJumpBackTop) string {

@@ -171,7 +171,10 @@ func (p *ChatPane) chatPane(cx *core.Scope, chatPaneRef *core.Ref) core.Node {
 func (a *App) chatBottomChrome(cx *core.Scope, currentRoom func() state.Room) core.Node {
 	sendBlocked := core.NewMemo(cx, a.isSelectedRoomSendBlocked)
 	canSend := func() bool { return a.composerCanSend(a.composer) }
-	onSent := func(rid id.RoomID) { a.chatView.ScrollToBottomAndMarkRead(cx, rid, true) }
+	onSent := func(rid id.RoomID) {
+		a.chatEndTransition()
+		a.chatView.ScrollToBottomAndMarkRead(cx, rid, true)
+	}
 	sendCurrent := func(formatted bool) { a.sendComposer(cx, a.composer, formatted, onSent) }
 
 	return a.chatComposer(cx, a.composer, composerLayout{
@@ -195,6 +198,14 @@ func (a *App) chatBottomChrome(cx *core.Scope, currentRoom func() state.Room) co
 func (a *App) bindChatAutoFollowEffects(cx *core.Scope) {
 	cx.Effect(func() {
 		a.chatView.SyncFromStore(cx)
+	})
+	transitioning := false
+	core.Watch(cx, func() bool { return a.roomTransitioning != nil && a.roomTransitioning.Get() }, func(on bool) {
+		ended := transitioning && !on
+		transitioning = on
+		if ended {
+			a.chatView.onTransitionEnded()
+		}
 	})
 
 	prevFocused := true
@@ -333,10 +344,10 @@ func (a *App) chatTimeline(
 	roomDelay := func(owner *core.Scope, condition func() bool) func() bool {
 		return kit.DelayedIndicator(owner, func() bool { a.selectedRoom.Get(); return condition() })
 	}
-	showEmpty := roomDelay(cx, a.chatView.IsEmpty)
+	showEmpty := roomDelay(cx, func() bool { return a.chatView.IsEmpty() && !a.chatView.IsLoadingRoom() })
 	restoring := func() bool {
 		a.selectedRoom.Get()
-		if !a.chatView.IsRestoredSig() && !a.chatView.IsEmpty() {
+		if a.chatView.IsLoadingRoom() {
 			return true
 		}
 		// While an empty room is still hydrating before the delayed empty
@@ -391,7 +402,7 @@ func (a *App) chatTimeline(
 								MinHeight:  core.Pt(0),
 								Direction:  core.Column,
 							}
-							if !a.chatView.IsRestoredSig() {
+							if a.chatView.IsUnpositioned() {
 								st.Opacity = core.Alpha(0)
 							}
 							return st

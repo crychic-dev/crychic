@@ -19,61 +19,86 @@ const roomEnterDuration = 180 * time.Millisecond
 const roomEnterRise core.Points = 8
 
 // roomEnterMotion fades in the room the chat pane switches to: the header
-// title fades in, and the timeline fades in as it rises roomEnterRise into
-// place. The composer stays put, so typing can start at once. Single-pane
-// layouts slide the whole chat in instead, so they skip it, as does reduced
-// motion.
+// title fades in as the room opens, and the timeline fades in as it rises
+// roomEnterRise into place once the room lands, never over the empty
+// timeline of a room still loading. The composer stays put, so typing can
+// start at once. Single-pane layouts slide the whole chat in instead, so they
+// skip it, as does reduced motion.
 type roomEnterMotion struct {
-	motion *core.Motion
+	title    *core.Motion
+	timeline *core.Motion
 }
 
 func (a *App) newRoomEnterMotion(cx *core.Scope) roomEnterMotion {
-	m := core.NewMotion(cx, nil)
+	m := roomEnterMotion{title: core.NewMotion(cx, nil), timeline: core.NewMotion(cx, nil)}
+	timing := core.KeyframeTiming{Duration: roomEnterDuration, Easing: core.BezierEasing(kit.SnappyCurve)}
+	rise := func() float64 { return float64(kit.Pt(cx, roomEnterRise)) }
 	prev := core.Untracked(cx, a.selectedRoom.Get)
-	var run *core.AnimationRun
+	var titleRun, timelineRun *core.AnimationRun
+	stop := func(run **core.AnimationRun) {
+		if *run != nil {
+			(*run).Stop()
+			*run = nil
+		}
+	}
+	// held: the timeline waits hidden for the loading room to land.
+	held := false
 	cx.Effect(func() {
 		rid := a.selectedRoom.Get()
+		loading := a.chatView.IsLoadingRoom()
 		cx.Untrack(func() {
-			if rid == prev {
-				return
-			}
+			changed := rid != prev
 			prev = rid
-			if run != nil {
-				run.Stop()
-				run = nil
-			}
 			if rid == "" || a.isSinglePane() {
-				m.Value(core.MotionOpacity).Set(1)
-				m.Value(core.MotionTranslateY).Set(0)
+				stop(&titleRun)
+				stop(&timelineRun)
+				held = false
+				m.title.Value(core.MotionOpacity).Set(1)
+				m.timeline.Value(core.MotionOpacity).Set(1)
+				m.timeline.Value(core.MotionTranslateY).Set(0)
 				return
 			}
-			run = m.Play(core.MotionSpec{
-				Tracks: []core.MotionTrack{
-					{Channel: core.MotionOpacity, Stops: core.Stops(0, 1)},
-					{Channel: core.MotionTranslateY, Stops: core.Stops(float64(kit.Pt(cx, roomEnterRise)), 0)},
-				},
-				Timing: core.KeyframeTiming{
-					Duration: roomEnterDuration,
-					Easing:   core.BezierEasing(kit.SnappyCurve),
-				},
-			}, nil)
+			if changed {
+				stop(&titleRun)
+				titleRun = m.title.Play(core.MotionSpec{
+					Tracks: []core.MotionTrack{{Channel: core.MotionOpacity, Stops: core.Stops(0, 1)}},
+					Timing: timing,
+				}, nil)
+			}
+			switch {
+			case loading && (changed || !held):
+				stop(&timelineRun)
+				held = true
+				m.timeline.Value(core.MotionOpacity).Set(0)
+				m.timeline.Value(core.MotionTranslateY).Set(rise())
+			case !loading && (changed || held):
+				stop(&timelineRun)
+				held = false
+				timelineRun = m.timeline.Play(core.MotionSpec{
+					Tracks: []core.MotionTrack{
+						{Channel: core.MotionOpacity, Stops: core.Stops(0, 1)},
+						{Channel: core.MotionTranslateY, Stops: core.Stops(rise(), 0)},
+					},
+					Timing: timing,
+				}, nil)
+			}
 		})
 	})
-	return roomEnterMotion{motion: m}
+	return m
 }
 
 // titleStyle is the animated style of the header's title.
 func (m roomEnterMotion) titleStyle() *core.AnimatedStyle {
-	if m.motion == nil {
+	if m.title == nil {
 		return nil
 	}
-	return &core.AnimatedStyle{Opacity: m.motion.Value(core.MotionOpacity)}
+	return &core.AnimatedStyle{Opacity: m.title.Value(core.MotionOpacity)}
 }
 
 // timelineStyle is the animated style of the timeline's scroll view.
 func (m roomEnterMotion) timelineStyle() *core.AnimatedStyle {
-	if m.motion == nil {
+	if m.timeline == nil {
 		return nil
 	}
-	return m.motion.Style()
+	return m.timeline.Style()
 }

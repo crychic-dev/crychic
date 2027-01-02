@@ -14,11 +14,17 @@ package ui
 //     stable, or uncovers just the reply/edit target.
 //  3. User motion wins: while dragging or coasting in momentum (motion != 0),
 //     defer store splices until motion settles, then flush in one batch.
-//  4. Persistence across room switches, focus changes, and restarts: anchored
-//     rooms restore their exact saved (ScrollAnchorID, ScrollAnchorOffset) via
+//  4. Persistence across room switches, focus changes, and restarts: the
+//     backend's TimelineOpenResult decides the landing. Anchored rooms restore
+//     their exact saved (ScrollAnchorID, ScrollAnchorOffset) via
 //     Ref.ScrollToIndexAt; managed rooms advance to the bottom when
 //     < chatAutoFollowMaxUnread new messages arrived, and otherwise hold at
-//     the unread divider / last-read message (viewPos 1.0).
+//     the unread divider (viewPos 1.0).
+//  5. Room entry is phaseEmpty -> phaseLoading -> phaseLanding -> phaseLive.
+//     A loading room mounts no rows, so a partial or evicted tail never shows
+//     at a wrong position; a landing room installs its rows and pin in one
+//     batch and holds reads, pagination and background work until the list
+//     settles.
 
 import (
 	"context"
@@ -42,7 +48,6 @@ const (
 	chatEstimatedRowHeight      = core.Points(56)
 	chatAtBottomThreshold       = core.Points(8)
 	chatAwayFromBottomThreshold = core.Points(24)
-	chatMinHydrationMsgCount    = 5
 	chatEmptyTopLoadKey         = "empty-top-load"
 	chatFarJumpGroupThreshold   = 12
 )
@@ -56,6 +61,29 @@ const (
 	chatModeFollowBottom
 	chatModeUnreadDivider
 )
+
+// chatViewPhase is where the open room is in its entry.
+type chatViewPhase uint8
+
+const (
+	// phaseEmpty: no room is open, or a reset room waits for SyncFromStore.
+	phaseEmpty chatViewPhase = iota
+	// phaseLoading: OpenTimeline runs; the list shows no rows.
+	phaseLoading
+	// phaseLanding: the landing rows and pin are installed; reads,
+	// pagination and background work wait for the list to settle.
+	phaseLanding
+	// phaseLive: the room is settled and interactive.
+	phaseLive
+)
+
+// chatLanding is the pin of a landing room and the result it came from.
+type chatLanding struct {
+	result mxmodel.TimelineOpenResult
+	pin    *chatPinTarget
+	// pinned: the pin went to the list, which needs a measured viewport.
+	pinned bool
+}
 
 // chatMotionMask tracks active user scroll motion (drag and/or momentum).
 type chatMotionMask uint8
@@ -112,7 +140,7 @@ func (s *chatRowSlot) get() chatRowSnapshot          { return s.memo.Get() }
 func (s *chatRowSlot) getUntracked() chatRowSnapshot { return s.memo.GetUntracked() }
 
 // chatView is the controller for the core.List-backed chat timeline: it owns
-// the compiled display projection, room restore/pagination coordination,
+// the compiled display projection, room entry/pagination coordination,
 // jump-back navigation, far-jump cross-slide, and read-position saving.
 type chatView struct {
 	host      chatHost
@@ -137,9 +165,14 @@ type chatView struct {
 	onLoadMoreAtStart func(id.RoomID)
 	onLoadMoreAtEnd   func(id.RoomID)
 
-	// Test hooks for focused timeline / anchor context loading.
-	focusMessageFn    func(ctx context.Context, roomID id.RoomID, target id.EventID) (id.EventID, error)
-	focusReadMarkerFn func(ctx context.Context, roomID id.RoomID, target id.EventID) (id.EventID, bool)
+	// entry is the room entry's OpenTimeline, started by the room-open hold
+	// before the room switch or by the switch itself. UI thread only.
+	entry   *chatEntryOpen
+	entryOp *scopedOp
+
+	// openTimelineFn and warmRoomFn replace the service in tests.
+	openTimelineFn func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult
+	warmRoomFn     func(ctx context.Context, roomID id.RoomID)
 }
 
 type chatRoomSession struct {
@@ -149,12 +182,16 @@ type chatRoomSession struct {
 	lastStamp      chatSourceStamp
 	focusedSession uint64
 	lastSeenTailID id.EventID
-	restored       bool
-	pendingRestore bool
+	phase          chatViewPhase
+	landing        *chatLanding
 	lastLoadTopKey string
 	lastLoadEndKey string
 	dividerRoom    id.RoomID
 	divider        chatUnreadDivider
+	// deferTop and deferEnd hold the list's edge requests made while the
+	// room lands or the push transition runs; the list asks only once.
+	deferTop, deferEnd bool
+	warmCancel         context.CancelFunc
 
 	chatScrollState
 	chatNavigation
@@ -195,7 +232,8 @@ type chatBindings struct {
 	awayFromBottomSig *core.Signal[bool]
 	pastTopSig        *core.Signal[bool]
 	unreadJumpedSig   *core.Signal[bool]
-	restoredSig       *core.Signal[bool]
+	phaseSig          *core.Signal[chatViewPhase]
+	unpositionedSig   *core.Signal[bool]
 	jumpBackTopSig    *core.Signal[chatJumpBackTop]
 	jumpLoadingSig    *core.Signal[chatJumpSource]
 	motionHeldSig     *core.Signal[bool]
@@ -220,26 +258,47 @@ func newChatView(host chatHost) *chatView {
 	return &chatView{host: host, chatRoomSession: newChatRoomSession("", 0)}
 }
 
+// The viewable range survives a room switch: core.List reports viewability
+// by index, so switching between rooms with the same visible index range
+// reports nothing new, and the previous range is still the right one.
 func (v *chatView) resetRoomStateLocked(nextRoomID id.RoomID) {
 	v.cancelJumpLocked()
+	if v.warmCancel != nil {
+		v.warmCancel()
+	}
 	v.motionSeq++
+	first, last := v.viewableFirst, v.viewableLast
 	v.chatRoomSession = newChatRoomSession(nextRoomID, v.roomGen+1)
+	v.viewableFirst, v.viewableLast = first, last
 }
 
 func (v *chatView) ResetForAccountSwitch() {
 	v.ResetForRoom("")
 }
 
+// ResetForRoom drops the open room. A non-empty nextRoomID is entered by the
+// next SyncFromStore.
 func (v *chatView) ResetForRoom(nextRoomID id.RoomID) {
+	v.resetRoom(nextRoomID)
+	v.publishSignals()
+}
+
+// resetRoom publishes nothing, so the list keeps the previous rows until
+// the next room's rows or its loading state replace them in one commit.
+func (v *chatView) resetRoom(nextRoomID id.RoomID) uint64 {
+	if e := v.entry; e != nil && e.room != nextRoomID {
+		v.cancelEntry()
+	}
 	v.mu.Lock()
 	v.resetRoomStateLocked(nextRoomID)
+	gen := v.roomGen
 	v.mu.Unlock()
 	v.clearHeadBodyY()
 	v.cancelJumpSlide()
 	v.syncJumpLoading()
 	v.syncMotionHeld(false)
-	v.publishSignals()
 	v.syncJumpBackTop()
+	return gen
 }
 
 // BindSignals initializes the fine-grained reactive signals owned by cx.
@@ -256,7 +315,8 @@ func (v *chatView) BindSignals(cx *core.Scope) {
 	v.awayFromBottomSig = core.NewSignal(cx, false)
 	v.pastTopSig = core.NewSignal(cx, v.pastTopLocked())
 	v.unreadJumpedSig = core.NewSignal(cx, false)
-	v.restoredSig = core.NewSignal(cx, true)
+	v.phaseSig = core.NewSignal(cx, v.phase)
+	v.unpositionedSig = core.NewSignal(cx, false)
 	v.jumpBackTopSig = core.NewSignal(cx, chatJumpBackTop{})
 	v.jumpLoadingSig = core.NewSignal(cx, jumpSourceNone)
 	v.motionHeldSig = core.NewSignal(cx, false)
@@ -332,8 +392,25 @@ func (v *chatView) IsPastTop() bool {
 	return v.pastTopSig != nil && v.pastTopSig.Get() && v.IsRestoredSig()
 }
 
+// IsRestoredSig reports, tracked, whether no room entry is in progress.
 func (v *chatView) IsRestoredSig() bool {
-	return v.restoredSig == nil || v.restoredSig.Get()
+	if v.phaseSig == nil {
+		return true
+	}
+	phase := v.phaseSig.Get()
+	return phase == phaseEmpty || phase == phaseLive
+}
+
+// IsLoadingRoom reports, tracked, whether the open room waits for its
+// timeline and so shows no rows.
+func (v *chatView) IsLoadingRoom() bool {
+	return v.phaseSig != nil && v.phaseSig.Get() == phaseLoading
+}
+
+// IsUnpositioned reports, tracked, whether the landing rows wait for the
+// first measured layout to be pinned.
+func (v *chatView) IsUnpositioned() bool {
+	return v.unpositionedSig != nil && v.unpositionedSig.Get()
 }
 
 func (v *chatView) SetOnLoadMoreAtStart(fn func(id.RoomID)) {
@@ -411,7 +488,7 @@ func (v *chatView) isFollowBottomLocked() bool {
 }
 
 func (v *chatView) computeAwayFromBottomLocked() bool {
-	return v.focusedSession != 0 || (v.restored && v.mode != chatModeFollowBottom && v.model.Len() > 0 &&
+	return v.focusedSession != 0 || (v.phase == phaseLive && v.mode != chatModeFollowBottom && v.model.Len() > 0 &&
 		v.contentH > v.viewportH && v.contentH-v.viewportH-v.scrollY > chatAwayFromBottomThreshold)
 }
 
@@ -444,7 +521,8 @@ func (b *chatBindings) publishPastTop(pastTop bool) {
 func (v *chatView) publishSignals() {
 	v.mu.Lock()
 	bindings, model := v.chatBindings, v.model
-	focused, restored := v.focusedSession != 0, v.restored
+	focused, phase := v.focusedSession != 0, v.phase
+	unpositioned := phase == phaseLanding && v.landing != nil && !v.landing.pinned && model.Len() > 0
 	away, follow := v.computeAwayFromBottomLocked(), v.isFollowBottomLocked()
 	resetPosition := !v.hasPlatformScroll || model.Len() == 0
 	v.mu.Unlock()
@@ -464,7 +542,8 @@ func (v *chatView) publishSignals() {
 		if resetPosition {
 			bindings.publishPastTop(false)
 		}
-		bindings.restoredSig.Set(model.Len() == 0 || restored)
+		bindings.phaseSig.Set(phase)
+		bindings.unpositionedSig.Set(unpositioned)
 	})
 }
 
@@ -486,11 +565,17 @@ func (v *chatView) IsProgrammaticScrolling() bool {
 	return s != nil && s.active()
 }
 
-func (v *chatView) SnapshotAndLeaveRoom(prevRoomID, nextRoomID id.RoomID) {
-	if prevRoomID != "" && prevRoomID != nextRoomID {
-		v.snapshotRoomAnchor(prevRoomID, false)
+// SnapshotAnchor saves the viewport anchor of roomID, the room being left.
+func (v *chatView) SnapshotAnchor(roomID id.RoomID) {
+	if roomID != "" {
+		v.snapshotRoomAnchor(roomID, false)
 	}
-	v.ResetForRoom(nextRoomID)
+}
+
+// LeaveRoom saves roomID's anchor and leaves it for no room.
+func (v *chatView) LeaveRoom(roomID id.RoomID) {
+	v.SnapshotAnchor(roomID)
+	v.ResetForRoom("")
 }
 
 func (v *chatView) snapshotRoomAnchor(roomID id.RoomID, queueOnly bool) {
@@ -498,7 +583,7 @@ func (v *chatView) snapshotRoomAnchor(roomID id.RoomID, queueOnly bool) {
 		return
 	}
 	v.mu.Lock()
-	if v.roomID != roomID || !v.restored || v.model.Len() == 0 {
+	if v.roomID != roomID || v.phase != phaseLive || v.model.Len() == 0 {
 		v.mu.Unlock()
 		return
 	}
@@ -555,7 +640,8 @@ func (src *chatTimelineSource) snapshotLocked(st *state.Store, messages []*state
 }
 
 // SyncFromStore is the single reactive entry point driven by App.selectedRoom
-// and App.activeRoomTimelineRev.
+// and App.activeRoomTimelineRev. A room switch goes through enterRoom; a
+// loading or landing room ignores the store until it is live.
 func (v *chatView) SyncFromStore(cx *core.Scope) {
 	if v.host == nil {
 		return
@@ -576,12 +662,21 @@ func (v *chatView) SyncFromStore(cx *core.Scope) {
 	held := v.IsMotionHeld()
 
 	v.mu.Lock()
-	prevStamp, prev := v.lastStamp, v.model
-	deferred := held && rid == v.roomID && v.model.Len() > 0
-	needDivider := rid != "" && v.dividerRoom != rid
-	switchedRoom := rid != v.roomID
+	switched := rid != v.roomID || (rid != "" && v.phase == phaseEmpty)
+	phase, prevStamp, prev, session := v.phase, v.lastStamp, v.model, v.focusedSession
+	jumping, settling := v.jumpCancel != nil, v.settlesLocked()
 	v.mu.Unlock()
-	if deferred {
+	if switched {
+		untracked(cx, func() { v.enterRoom(cx, rid) })
+		return
+	}
+	// A landing whose pin the list has settles within a tick and then
+	// flushes; one still waiting for the first layout takes updates.
+	if rid == "" || phase == phaseLoading || settling {
+		return
+	}
+	// The push transition keeps the landed rows still, as user motion does.
+	if (held || v.host.chatTransitioning()) && prev.Len() > 0 {
 		return
 	}
 
@@ -589,32 +684,29 @@ func (v *chatView) SyncFromStore(cx *core.Scope) {
 	hideJoinLeaves := v.host.chatHidesJoinLeaves()
 	hideDeletedMessages := v.host.chatHidesDeletedMessages()
 	if p := v.host.previewFor(rid); p != nil {
-		h := p.history.Get()
-		src := chatTimelineSource{RoomID: rid, Rev: h.rev, IgnoredMode: ignoredMode, HideJoinLeaves: hideJoinLeaves, HideDeletedMessages: hideDeletedMessages, Raw: h.messages, HasMoreOlder: h.older != "" && h.err == nil}
+		src := previewSource(p.history.Get(), rid)
+		src.IgnoredMode, src.HideJoinLeaves, src.HideDeletedMessages = ignoredMode, hideJoinLeaves, hideDeletedMessages
 		if stampFromSource(src) != prevStamp {
-			cx.Untrack(func() { v.ApplyModel(cx, v.buildModel(src)) })
+			untracked(cx, func() { v.ApplyModel(cx, v.buildModel(src)) })
 		}
 		return
 	}
 	var src chatTimelineSource
 	var stamp chatSourceStamp
-	var divider chatUnreadDivider
-	froze := false
 	unchanged := false
 	jumped := v.unreadJumpedSig != nil && v.unreadJumpedSig.GetUntracked()
 	var unread int
 	store.WithRLock(func(st *state.Store) {
-		if jumped && !switchedRoom {
+		if jumped {
 			unread, _ = st.UnreadCountAfterReadLocked(rid)
 		}
 		src, stamp = readRoomSourceLocked(st, rid, v.host.chatPaneID())
 		stamp.ignoredMode = ignoredMode
 		stamp.hideJoinLeaves = hideJoinLeaves
 		stamp.hideDeletedMessages = hideDeletedMessages
-		if needDivider && len(st.Timelines[rid]) > 0 {
-			divider, froze = unreadDividerLocked(st, rid, v.host.chatPaneID()), true
-		}
-		if prevStamp.valid && prevStamp == stamp && !froze {
+		// A jump in flight lands its own window; until then the rows on
+		// screen stay.
+		if (prevStamp.valid && prevStamp == stamp) || (jumping && src.FocusedSession != session) {
 			unchanged = true
 			return
 		}
@@ -626,19 +718,20 @@ func (v *chatView) SyncFromStore(cx *core.Scope) {
 	if unchanged {
 		return
 	}
-	if froze {
-		v.mu.Lock()
-		if v.dividerRoom != rid {
-			v.dividerRoom, v.divider = rid, divider
-		}
-		v.mu.Unlock()
-	}
 	model := v.buildModel(src)
+	untracked(cx, func() { v.ApplyModel(cx, model) })
+}
+
+func untracked(cx *core.Scope, fn func()) {
 	if cx != nil {
-		cx.Untrack(func() { v.ApplyModel(cx, model) })
+		cx.Untrack(fn)
 	} else {
-		v.ApplyModel(cx, model)
+		fn()
 	}
+}
+
+func previewSource(h *previewHistory, rid id.RoomID) chatTimelineSource {
+	return chatTimelineSource{RoomID: rid, Rev: h.rev, Raw: h.messages, HasMoreOlder: h.older != "" && h.err == nil}
 }
 
 func (v *chatView) buildModel(src chatTimelineSource) *chatTimelineModel {
@@ -663,8 +756,8 @@ func (v *chatView) toggleGroup(first id.EventID) {
 	v.installModel(v.modelSig.GetUntracked().toggleGroup(first), false)
 }
 
-// ApplyModel applies a newly compiled chatTimelineModel and runs one-shot
-// room restoration or live incoming-message auto-follow.
+// ApplyModel applies a newly compiled model of the live room: incoming
+// messages, edits and auto-follow. A model of another room lands it.
 func (v *chatView) ApplyModel(cx *core.Scope, model *chatTimelineModel) {
 	if model == nil || model.Source.RoomID == "" {
 		v.ResetForRoom("")
@@ -672,73 +765,34 @@ func (v *chatView) ApplyModel(cx *core.Scope, model *chatTimelineModel) {
 	}
 	rid, session := model.Source.RoomID, model.Source.FocusedSession
 	v.mu.Lock()
-	sameRoom := v.roomID == rid
-	resetRoom := !sameRoom || (model.Len() == 0 && v.focusedSession != session)
-	if resetRoom {
-		// SyncFromStore freezes the new divider before compiling the first model.
-		frozen := v.dividerRoom == rid
-		firstMotion := v.motion
-		initial := v.roomID == "" && session == 0 && model.Len() > 0
-		v.resetRoomStateLocked(rid)
-		if frozen {
-			v.dividerRoom, v.divider = rid, model.Source.UnreadDivider
-		}
-		if initial {
-			v.motion = firstMotion
-		}
-	}
-	if model.Len() == 0 {
-		v.focusedSession = session
+	switch {
+	case v.roomID != rid || v.phase == phaseEmpty || v.phase == phaseLoading:
 		v.mu.Unlock()
-		if resetRoom {
-			v.clearHeadBodyY()
+		v.landModel(cx, model)
+		return
+	case v.phase == phaseLanding:
+		if l := v.landing; l != nil && !l.pinned {
+			l.pin = landingPin(model, l.result)
 		}
+		v.mu.Unlock()
 		v.installModel(model, false)
 		return
 	}
-	focus := v.pendingFocus
-	if session != 0 || focus.kind != focusNone {
-		target := model.Source.FocusTargetID
-		if session == 0 {
-			// Backfill can reach the requested event before /context returns.
-			// Keep partial pages hidden until the target is available.
-			target = focus.target
-			if model.IndexByEventID(target) < 0 {
-				v.mu.Unlock()
-				v.installModel(model, false)
-				return
-			}
-			if model.LatestReal != nil {
-				v.lastSeenTailID = model.LatestReal.EventID
-			}
-		} else if v.focusedSession == session {
-			v.mu.Unlock()
-			v.installModel(model, false)
-			return
-		}
-		if focus.kind != focusNone {
-			v.cancelJumpLocked()
-		}
-		v.focusedSession = session
-		v.restored, v.pendingRestore = true, false
-		v.mode = chatModeFreeScroll
-		v.mu.Unlock()
-		if resetRoom {
-			v.clearHeadBodyY()
-		}
-		v.applyFocusTarget(model, focus, target, sameRoom)
-		return
-	}
-	if v.focusedSession != 0 {
-		v.focusedSession, v.restored = 0, true
-	}
-	gen, restored, vpReady := v.roomGen, v.restored, v.viewportReady
+	prevSession := v.focusedSession
+	v.focusedSession = session
+	gen := v.roomGen
 	follow, inMotion := v.isFollowBottomLocked(), v.motion != 0
 	prevTailID := v.lastSeenTailID
-	v.pendingRestore = !restored && !vpReady
 	v.mu.Unlock()
-	if resetRoom {
-		v.clearHeadBodyY()
+
+	if session != 0 && session != prevSession {
+		// A context window replaced the rows outside a jump of this view.
+		var pin *chatPinTarget
+		if idx := model.IndexByEventID(model.Source.FocusTargetID); idx >= 0 {
+			pin = &chatPinTarget{rowIndex: idx, viewPos: 0.4}
+		}
+		v.installModelWith(model, chatInstallOpts{initialPin: pin})
+		return
 	}
 
 	var tailID id.EventID
@@ -749,21 +803,11 @@ func (v *chatView) ApplyModel(cx *core.Scope, model *chatTimelineModel) {
 			v.host.chatStore().WithRLock(func(st *state.Store) { ownTail = tail.Sender == st.Account.UserID })
 		}
 	}
-	keepBottom := restored && follow && !inMotion && (prevTailID == "" || tailID == prevTailID || ownTail)
+	keepBottom := follow && !inMotion && (prevTailID == "" || tailID == prevTailID || ownTail)
 
 	v.prof.Record(uiprof.ActorUI, "scroll.timeline_changed", string(rid), map[string]any{
-		"msg_count": model.Len(), "restored": restored, "follow_bottom": follow,
-		"viewport_ready": vpReady, "keep_bottom": keepBottom, "tail_id": string(tailID),
+		"msg_count": model.Len(), "follow_bottom": follow, "keep_bottom": keepBottom, "tail_id": string(tailID),
 	})
-
-	if !restored {
-		if !vpReady {
-			v.installModelWith(model, chatInstallOpts{deferPublish: true})
-			return
-		}
-		v.installAndRestore(cx, gen, rid, model)
-		return
-	}
 
 	v.installModel(model, keepBottom)
 
@@ -786,7 +830,7 @@ func (v *chatView) ApplyModel(cx *core.Scope, model *chatTimelineModel) {
 
 // A short timeline needs a first page even if no scroll event fires.
 func (v *chatView) topLoadLocked(onlyIfShort bool) func() {
-	if v.onLoadMoreAtStart == nil || v.model == nil || !v.model.Source.HasMoreOlder {
+	if v.phase != phaseLive || v.onLoadMoreAtStart == nil || v.model == nil || !v.model.Source.HasMoreOlder {
 		return nil
 	}
 	rid := v.roomID
@@ -796,7 +840,7 @@ func (v *chatView) topLoadLocked(onlyIfShort bool) func() {
 	key := chatEmptyTopLoadKey
 	if v.model.Len() > 0 {
 		// ListAlignEnd pads short content up to viewportH, so == viewportH is still not scrollable.
-		if !v.restored || (onlyIfShort && (v.viewportH <= 0 || v.contentHeightLocked(kit.Pt(v.bindCx, chatEstimatedRowHeight)) > v.viewportH)) {
+		if onlyIfShort && (v.viewportH <= 0 || v.contentHeightLocked(kit.Pt(v.bindCx, chatEstimatedRowHeight)) > v.viewportH) {
 			return nil
 		}
 		key = v.model.Rows[0].Key
@@ -809,8 +853,34 @@ func (v *chatView) topLoadLocked(onlyIfShort bool) func() {
 	return func() { fn(rid) }
 }
 
+func (v *chatView) endLoadLocked() func() {
+	if v.phase != phaseLive || v.onLoadMoreAtEnd == nil || v.roomID == "" || v.focusedSession == 0 || v.model == nil || !v.model.Source.HasEndFooter || v.model.Len() == 0 {
+		return nil
+	}
+	key := v.model.Rows[v.model.Len()-1].Key
+	if key == "" || v.lastLoadEndKey == key {
+		return nil
+	}
+	v.lastLoadEndKey = key
+	rid, fn := v.roomID, v.onLoadMoreAtEnd
+	return func() { fn(rid) }
+}
+
+// loadsHeld reports whether the list's edge requests wait: core.List asks
+// once per row count, so a request made while the room lands or the push
+// transition runs is kept for resumeLoads.
+func (v *chatView) loadsHeldLocked(transitioning bool) bool {
+	return v.phase != phaseLive || transitioning
+}
+
 func (v *chatView) OnLoadMoreAtStart() {
+	transitioning := v.host != nil && v.host.chatTransitioning()
 	v.mu.Lock()
+	if v.loadsHeldLocked(transitioning) {
+		v.deferTop = v.roomID != ""
+		v.mu.Unlock()
+		return
+	}
 	load := v.topLoadLocked(false)
 	v.mu.Unlock()
 	if load != nil {
@@ -819,20 +889,53 @@ func (v *chatView) OnLoadMoreAtStart() {
 }
 
 func (v *chatView) OnLoadMoreAtEnd() {
+	transitioning := v.host != nil && v.host.chatTransitioning()
 	v.mu.Lock()
-	if v.onLoadMoreAtEnd == nil || v.roomID == "" || v.focusedSession == 0 || v.model == nil || !v.model.Source.HasEndFooter || v.model.Len() == 0 {
+	if v.loadsHeldLocked(transitioning) {
+		v.deferEnd = v.roomID != ""
 		v.mu.Unlock()
 		return
 	}
-	key := v.model.Rows[v.model.Len()-1].Key
-	if key == "" || v.lastLoadEndKey == key {
-		v.mu.Unlock()
-		return
-	}
-	v.lastLoadEndKey = key
-	rid, fn := v.roomID, v.onLoadMoreAtEnd
+	load := v.endLoadLocked()
 	v.mu.Unlock()
-	fn(rid)
+	if load != nil {
+		load()
+	}
+}
+
+// resumeLoads runs the edge requests held while the room landed or the push
+// transition ran, and the ones the list would make at the rows now shown.
+func (v *chatView) resumeLoads() {
+	v.mu.Lock()
+	top, end := v.deferTop, v.deferEnd
+	v.deferTop, v.deferEnd = false, false
+	nearTop, nearEnd := v.nearEdgesLocked()
+	load := v.topLoadLocked(!top && !nearTop)
+	var endLoad func()
+	if end || nearEnd {
+		endLoad = v.endLoadLocked()
+	}
+	v.mu.Unlock()
+	if load != nil {
+		load()
+	}
+	if endLoad != nil {
+		endLoad()
+	}
+}
+
+func (v *chatView) nearEdgesLocked() (top, end bool) {
+	_, y, ok := v.committedListPosition()
+	n := v.model.Len()
+	if !ok || n == 0 || v.viewportH <= 0 {
+		return false, false
+	}
+	threshold := v.viewportH * chatLoadMoreScreens
+	top = y <= threshold
+	if start, size, ok := v.ref.ListItemRange(n - 1); ok {
+		end = start+size-(y+v.viewportH) <= threshold
+	}
+	return top, end
 }
 
 func (v *chatView) OnLayout(cx *core.Scope, b core.Bounds) {
@@ -849,12 +952,12 @@ func (v *chatView) OnLayout(cx *core.Scope, b core.Bounds) {
 	v.viewportW, v.viewportH = b.Size.Width, b.Size.Height
 	v.viewportReady = true
 	vwSig, resizeAnchor := v.viewportWidth, v.resizeAnchor
-	pendingRestore := v.pendingRestore && !v.restored && v.model.Len() > 0
-	gen, rid, model := v.roomGen, v.roomID, v.model
+	pendingPin := v.phase == phaseLanding && v.landing != nil && !v.landing.pinned && v.model.Len() > 0
+	gen, rid := v.roomGen, v.roomID
 	wasFollowing := v.isFollowBottomLocked()
-	if v.restored && v.motion == 0 && v.focusedSession == 0 && prevHeight > 0 {
+	if v.phase == phaseLive && v.motion == 0 && v.focusedSession == 0 && prevHeight > 0 {
 		switch {
-		case wasFollowing && v.viewportH < prevHeight && target != "" && model.IndexByEventID(target) >= 0:
+		case wasFollowing && v.viewportH < prevHeight && target != "" && v.model.IndexByEventID(target) >= 0:
 			v.mode = chatModeFreeScroll
 		case !wasFollowing && v.viewportH > prevHeight && v.hasPlatformScroll && v.contentH > 0:
 			// Layout already includes the list's resize anchor. The platform's
@@ -876,8 +979,8 @@ func (v *chatView) OnLayout(cx *core.Scope, b core.Bounds) {
 	if vwSig != nil && vwSig.GetUntracked() != b.Size.Width {
 		vwSig.Set(b.Size.Width)
 	}
-	if pendingRestore {
-		v.installAndRestore(cx, gen, rid, model)
+	if pendingPin {
+		v.pinLanding(cx, gen, nil)
 		return
 	}
 	if following != wasFollowing {
@@ -918,10 +1021,20 @@ func (v *chatView) OnViewableItemsChange(vi core.ViewableItems) {
 	v.viewableFirst = first
 	v.viewableLast = last
 	landing := v.unreadLanding != nil
+	settle, gen := v.settlesLocked(), v.roomGen
 	v.mu.Unlock()
+	if settle {
+		v.finishLanding(nil, gen)
+	}
 	if landing {
 		v.finishUnreadLanding()
 	}
+}
+
+// settlesLocked reports whether a list report can end the landing: its pin
+// went to the list, so the report describes the landing rows.
+func (v *chatView) settlesLocked() bool {
+	return v.phase == phaseLanding && v.landing != nil && v.landing.pinned
 }
 
 // Take one viewport snapshot. Estimates are for navigation only; receipts
@@ -929,6 +1042,12 @@ func (v *chatView) OnViewableItemsChange(vi core.ViewableItems) {
 func (v *chatView) OnScroll(cx *core.Scope, ev core.ScrollEvent) {
 	if ev.Stale {
 		return
+	}
+	v.mu.Lock()
+	settle, gen := v.settlesLocked(), v.roomGen
+	v.mu.Unlock()
+	if settle {
+		v.finishLanding(cx, gen)
 	}
 	v.mu.Lock()
 	v.scrollY, v.contentH = ev.Offset.Y, ev.ContentSize.Height
@@ -939,7 +1058,8 @@ func (v *chatView) OnScroll(cx *core.Scope, ev core.ScrollEvent) {
 	rid, model := v.roomID, v.model
 	focused := v.focusedSession != 0
 	atBottom := v.contentH <= v.viewportH || v.contentH-v.viewportH-v.scrollY <= chatAtBottomThreshold
-	userScroll := v.restored && !ev.Programmatic
+	live := v.phase == phaseLive
+	userScroll := live && !ev.Programmatic
 	stackLen := len(v.jumpBack)
 	loading := v.jumpLoading
 	if userScroll {
@@ -961,7 +1081,7 @@ func (v *chatView) OnScroll(cx *core.Scope, ev core.ScrollEvent) {
 		v.lastLiveCheck = ""
 	}
 	showDay := userScroll && v.contentH > v.viewportH+chatAtBottomThreshold
-	if v.restored && model.Len() > 0 && (showDay || len(v.jumpBack) > 0 || (focused && atBottom)) {
+	if live && model.Len() > 0 && (showDay || len(v.jumpBack) > 0 || (focused && atBottom)) {
 		if first, last, off, ok := v.viewableRowRangeWithOffsetLocked(); ok {
 			if len(v.jumpBack) > 0 {
 				v.pruneJumpBackForViewportLocked(first, last)
@@ -1044,12 +1164,9 @@ func (v *chatView) setMotion(kind chatMotionMask, active bool) {
 		v.mu.Unlock()
 		return
 	}
-	interrupted := active && v.pendingFocus.kind != focusNone && v.focusedSession == 0
-	if interrupted {
-		v.cancelJumpLocked()
-		v.restored, v.pendingRestore = true, false
-		v.mode = chatModeFreeScroll
-	}
+	// A drag ends a landing whose pin the list already has: the user took over.
+	settle := active && kind == motionDragging && v.settlesLocked()
+	gen := v.roomGen
 	switch {
 	case active:
 		if v.mode == chatModeUnreadDivider {
@@ -1064,11 +1181,14 @@ func (v *chatView) setMotion(kind chatMotionMask, active bool) {
 	v.motionSeq++
 	seq, held, cx, rid := v.motionSeq, v.motion != 0, v.bindCx, v.roomID
 	v.mu.Unlock()
-	if interrupted {
-		v.cancelStoreFocus(rid)
-	}
 	if active && kind == motionDragging {
+		if v.host != nil {
+			v.host.chatEndTransition()
+		}
 		v.cancelJumpSlide()
+	}
+	if settle {
+		v.finishLanding(cx, gen)
 	}
 	if held {
 		v.syncMotionHeld(true)
@@ -1329,10 +1449,11 @@ func (v *chatView) IsFollowingBottom() bool {
 	return v.isFollowBottomLocked()
 }
 
+// IsRestored reports whether the open room is live.
 func (v *chatView) IsRestored() bool {
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	return v.restored
+	return v.phase == phaseLive
 }
 
 func (v *chatView) Mode() chatScrollMode {

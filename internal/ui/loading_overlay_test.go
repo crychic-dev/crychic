@@ -10,19 +10,20 @@ import (
 
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
 )
 
 func startPendingJump(t *testing.T, a *App) {
 	t.Helper()
-	a.chatView.focusMessageFn = func(ctx context.Context, _ id.RoomID, _ id.EventID) (id.EventID, error) {
+	a.chatView.openTimelineFn = openFocusedFn(a.store, func(ctx context.Context, _ id.RoomID, _ id.EventID) (id.EventID, error) {
 		select {
 		case <-ctx.Done():
 		case <-t.Context().Done():
 		}
 		return "", ctx.Err()
-	}
+	})
 	a.chatView.JumpToMessageWithSource(a.selectedRoom.Get(), "$slow", "", jumpSourcePinned)
 	if !a.chatView.IsJumpLoading() {
 		t.Fatal("expected an in-flight jump")
@@ -34,11 +35,11 @@ func TestFloatingJumpLoadingOverlayCancelAndBackdrop(t *testing.T) {
 	a, app, _, rid, _ := newJumpBackTestApp(t, 80, 600, 600, nil)
 
 	cancelled := make(chan struct{}, 2)
-	a.chatView.focusMessageFn = func(ctx context.Context, _ id.RoomID, target id.EventID) (id.EventID, error) {
+	a.chatView.openTimelineFn = openFocusedFn(a.store, func(ctx context.Context, _ id.RoomID, target id.EventID) (id.EventID, error) {
 		<-ctx.Done()
 		cancelled <- struct{}{}
 		return "", ctx.Err()
-	}
+	})
 
 	// 1. Pinned message jump stays hidden before loadingOverlayDelay, then
 	// shows "Loading pinned message…" and Cancel stops & fades it out.
@@ -142,40 +143,57 @@ func TestRoomEnterLoadingOverlayWaitsForRoomDelayWhenBlank(t *testing.T) {
 		t.Fatal("expected restore loading overlay to dismiss once empty state appears")
 	}
 
-	// Returning to the populated room while restoring (Opacity: 0 blank timeline)
-	// shows the spinner after the room delay, and hides once restored.
-	a.chatView.mu.Lock()
-	a.chatView.restored = false
-	a.chatView.mu.Unlock()
-	a.chatView.restoredSig.Set(false)
+	// Returning to the populated room while its timeline loads shows the
+	// spinner after the room delay, and hides once the room lands.
+	release := blockTimelineOpen(t, a, st, rid)
 	a.selectRoom(rid)
 	app.Advance(0)
 	if len(app.Query("id:chat-restore-loading")) != 0 {
 		t.Fatal("restore loading overlay should not flash before loadingOverlayRoomDelay")
 	}
 	app.Advance(loadingOverlayRoomDelay + 10*time.Millisecond)
-	if !a.chatView.IsRestoredSig() && len(app.Query("id:chat-restore-loading")) == 0 {
-		t.Fatal("expected restore loading overlay while timeline is hidden (not restored)")
+	if !a.chatView.IsLoadingRoom() || len(app.Query("id:chat-restore-loading")) == 0 {
+		t.Fatal("expected restore loading overlay while the room loads")
 	}
-	a.chatView.restoredSig.Set(true)
+	close(release)
+	waitUntil(t, app, "room landed", func() bool { return !a.chatView.IsLoadingRoom() })
 	app.Advance(floatingPillMotion().exitDur + 20*time.Millisecond)
 	if len(app.Query("id:chat-restore-loading")) != 0 {
-		t.Fatal("expected restore loading overlay to dismiss once restored")
+		t.Fatal("expected restore loading overlay to dismiss once the room landed")
 	}
+}
+
+// blockTimelineOpen makes rid need OpenTimeline, which lands it from the
+// store once release closes.
+func blockTimelineOpen(t *testing.T, a *App, st *state.Store, rid id.RoomID) chan struct{} {
+	t.Helper()
+	release := make(chan struct{})
+	st.WithLock(func(s *state.Store) { s.Rooms[rid].LoadingOlder = true })
+	a.chatView.openTimelineFn = func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
+		select {
+		case <-release:
+		case <-ctx.Done():
+			return mxmodel.TimelineOpenResult{RoomID: req.RoomID, Err: ctx.Err()}
+		}
+		var res mxmodel.TimelineOpenResult
+		st.WithRLock(func(s *state.Store) { res = localLandingLocked(s, req, s.Timelines[req.RoomID]) })
+		return res
+	}
+	return release
 }
 
 func TestRoomEnterLoadingOverlaySkipsFastRestore(t *testing.T) {
 	t.Parallel()
-	a, app, _, rid, _ := newJumpBackTestApp(t, 20, 600, 600, nil)
+	a, app, st, rid, _ := newJumpBackTestApp(t, 20, 600, 600, nil)
 
-	// A room that restores within a few frames never shows the card.
-	a.chatView.mu.Lock()
-	a.chatView.restored = false
-	a.chatView.mu.Unlock()
-	a.chatView.restoredSig.Set(false)
+	// A room that lands within a few frames never shows the card.
+	a.deselectRoom()
+	app.Advance(0)
+	release := blockTimelineOpen(t, a, st, rid)
 	a.selectRoom(rid)
 	app.Advance(loadingOverlayRoomDelay / 2)
-	a.chatView.restoredSig.Set(true)
+	close(release)
+	waitUntil(t, app, "room landed", func() bool { return !a.chatView.IsLoadingRoom() })
 	app.Advance(loadingOverlayRoomDelay + floatingPillMotion().enterDur)
 	if len(app.Query("id:chat-restore-loading")) != 0 {
 		t.Fatal("restore loading overlay should not show for a restore faster than loadingOverlayRoomDelay")

@@ -5,6 +5,7 @@ package ui
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"image"
 	"image/color"
@@ -20,6 +21,7 @@ import (
 
 	"crychic/internal/cache"
 	"crychic/internal/config"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
 )
@@ -759,7 +761,7 @@ func TestUpwardWheelScrollCancelsAutoFollow(t *testing.T) {
 	a.chatView.mu.Lock()
 	a.chatView.roomID = rid
 	a.chatView.roomGen = 1
-	a.chatView.restored = true
+	a.chatView.phase = phaseLive
 	a.chatView.mode = chatModeFollowBottom
 	a.chatView.mu.Unlock()
 
@@ -793,7 +795,7 @@ func TestMeasurementShrinkDoesNotTriggerScrolledUp(t *testing.T) {
 	a.chatView.mu.Lock()
 	a.chatView.roomID = rid
 	a.chatView.roomGen = 1
-	a.chatView.restored = true
+	a.chatView.phase = phaseLive
 	a.chatView.mode = chatModeFollowBottom
 	a.chatView.mu.Unlock()
 
@@ -1043,6 +1045,9 @@ func TestHydrationWaitsForSavedAnchor(t *testing.T) {
 	prefs := config.DefaultPreferences()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, prefs), st)
 	a.SetInitialRoom(rid)
+	a.chatView.openTimelineFn = func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
+		return awaitHydrated(ctx, st, req)
+	}
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 640))
 	app.Advance(0)
@@ -1053,8 +1058,9 @@ func TestHydrationWaitsForSavedAnchor(t *testing.T) {
 		t.Fatal("expected controller to stay unrestored during hydration")
 	}
 
-	// Simulate EnsureRoomLoaded hydrating the 29 earlier messages.
+	// OpenTimeline hydrates the 29 earlier messages.
 	st.WithLock(func(s *state.Store) {
+		s.Rooms[rid].TimelineHydrated = true
 		for i := 0; i < 29; i++ {
 			s.UpsertMessageLocked(rid, &state.Message{
 				EventID:    id.EventID(fmt.Sprintf("$m%d", i)),
@@ -1067,7 +1073,7 @@ func TestHydrationWaitsForSavedAnchor(t *testing.T) {
 		}
 	})
 	a.NotifyStateChanged()
-	app.Advance(0)
+	waitUntil(t, app, "hydrated room landed", a.chatView.IsRestored)
 
 	restoredAfter := a.chatView.IsRestored()
 	followAfter := a.chatView.IsFollowingBottom()
@@ -1303,7 +1309,7 @@ func TestFlushSyncPreservesAnchorAfterRefTeardown(t *testing.T) {
 	a.chatView.mu.Lock()
 	a.chatView.roomID = rid
 	a.chatView.roomGen = 1
-	a.chatView.restored = true
+	a.chatView.phase = phaseLive
 	a.chatView.mode = chatModeFreeScroll
 	a.chatView.mu.Unlock()
 
@@ -1405,24 +1411,28 @@ func TestPositionPreservedAcrossAppRestart(t *testing.T) {
 			s.Account.Verified = true
 			s.Account.UserID = "@me:example.org"
 			s.Rooms[rid] = &state.Room{ID: rid, Name: "Restart Room"}
-			// Initial sync stub (1 message), followed by EnsureRoomLoaded hydrating all 40.
+			// Initial sync stub (1 message), followed by OpenTimeline hydrating all 40.
 			all := makeMsgs()
 			s.Timelines[rid] = []*state.Message{all[len(all)-1]}
 			s.ReadPositions[rid] = curPersisted
 		})
 		aN := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), stN)
 		aN.SetInitialRoom(rid)
+		aN.chatView.openTimelineFn = func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
+			return awaitHydrated(ctx, stN, req)
+		}
 		appN := nsgotest.Start(t, aN.Root, nsgotest.Size(1000, 640))
 		appN.Advance(0)
 
-		// Simulate EnsureRoomLoaded hydrating the local DB messages.
+		// OpenTimeline hydrates the local DB messages.
 		stN.WithLock(func(s *state.Store) {
+			s.Rooms[rid].TimelineHydrated = true
 			for _, m := range makeMsgs() {
 				s.UpsertMessageLocked(rid, m)
 			}
 		})
 		aN.NotifyStateChanged()
-		appN.Advance(0)
+		waitUntil(t, appN, "hydrated room landed", aN.chatView.IsRestored)
 		appN.Advance(50 * time.Millisecond)
 
 		idxN, evN, offN, ok := aN.chatView.TopPosition()
@@ -1473,7 +1483,7 @@ func TestStartupShowsMessagesAtBottomNotBlankTopSpacer(t *testing.T) {
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 640))
 	app.Advance(0)
 
-	// Simulate EnsureRoomLoaded hydrating 49 older messages.
+	// Backfill brings 49 older messages.
 	st.WithLock(func(s *state.Store) {
 		for i := 0; i < 49; i++ {
 			s.UpsertMessageLocked(rid, &state.Message{

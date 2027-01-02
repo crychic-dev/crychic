@@ -217,7 +217,7 @@ func (a *App) deselectRoom() {
 	a.prof.Record(uiprof.ActorUser, "user.deselect_room", string(prev), nil)
 	a.closeThread()
 	a.composer.release()
-	a.chatView.SnapshotAndLeaveRoom(prev, "")
+	a.chatView.LeaveRoom(prev)
 	a.selectedRoom.Set("")
 	if a.isSinglePane() {
 		a.activePane.Set(paneRooms)
@@ -241,7 +241,9 @@ func (a *App) showRoom(roomID id.RoomID, preview *roomPreview) {
 	if roomID == "" {
 		return
 	}
-	a.cancelOpenRoom()
+	// The chat view adopts the entry this hold started, if it is roomID's.
+	a.roomOpen.cancel()
+	a.chatEndTransition()
 	if a.splitPane() != nil {
 		a.activate()
 	}
@@ -262,7 +264,9 @@ func (a *App) showRoom(roomID id.RoomID, preview *roomPreview) {
 	}
 	a.closeThread()
 	a.composer.release()
-	a.chatView.SnapshotAndLeaveRoom(prev, roomID)
+	if prev != roomID {
+		a.chatView.SnapshotAnchor(prev)
+	}
 
 	left := a.isLeftRoom(roomID)
 	var nextDraft composerDraft
@@ -274,6 +278,7 @@ func (a *App) showRoom(roomID id.RoomID, preview *roomPreview) {
 		}
 	}
 
+	cx := a.chatRootScope()
 	applySignals := func() {
 		a.setPreview(preview)
 		a.selectedRoom.Set(roomID)
@@ -284,20 +289,14 @@ func (a *App) showRoom(roomID id.RoomID, preview *roomPreview) {
 		if a.isSinglePane() {
 			a.activePane.Set(paneChat)
 		}
-		if preview == nil && !left && a.chatView.isChatFocused(nil, roomID) {
-			if svc := a.localMatrix(); svc != nil {
-				svc.MarkRoomEnteredRead(context.Background(), roomID, a.paneID)
-			}
-		}
+		// The list goes from the previous room's rows to this room's in the
+		// same commit as the header.
+		a.chatView.EnterRoom(cx, roomID)
 	}
-	if cx := a.chatRootScope(); cx != nil {
+	if cx != nil {
 		cx.Batch(applySignals)
 	} else {
 		applySignals()
-	}
-
-	if a.matrix != nil && preview == nil {
-		go a.matrix.EnsureRoomLoaded(context.Background(), roomID)
 	}
 }
 
@@ -813,6 +812,7 @@ func (a *App) workspaceView(cx *core.Scope) core.Node {
 		When: func() bool { return !a.detachedChat() && a.isSinglePane() },
 		// Single-pane (mobile / narrow): animated push/pop navigation (no resize handles)
 		Then: func(cx *core.Scope) core.Node {
+			a.gateRoomPush(cx)
 			return a.pushPopStack(
 				cx,
 				func() bool { return a.activePane.Get() == paneChat },

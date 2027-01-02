@@ -4,13 +4,11 @@
 package ui
 
 import (
-	"context"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/state"
 	"crychic/internal/ui/kit"
 	"crychic/internal/uiprof"
 )
@@ -18,15 +16,14 @@ import (
 // roomOpenHoldMax bounds how long the open room stays on screen while the
 // room picked from the list loads. It stays below human reaction time, so
 // input after a pick never lands on the room being left.
-const roomOpenHoldMax = 100 * time.Millisecond
+const roomOpenHoldMax = 80 * time.Millisecond
 
 // roomOpenRequest is the room picked from the list while its timeline loads.
-// UI thread only.
+// The chat view owns the load itself, so a room released by the timeout
+// lands from the same call. UI thread only.
 type roomOpenRequest struct {
 	room *core.Signal[id.RoomID]
 	hold *kit.ScopeTimer
-	// loadFn replaces Service.EnsureRoomLoaded in tests.
-	loadFn func(context.Context, id.RoomID)
 }
 
 func (r *roomOpenRequest) init(cx *core.Scope) {
@@ -82,11 +79,10 @@ func (a *App) openRoom(roomID id.RoomID) {
 	a.routeRoom(roomDestination{roomID: roomID})
 }
 
-// openRoomHere opens roomID picked from the room list. While its timeline is
-// not in memory, the list highlights roomID at once and the chat pane keeps
-// the open room until the timeline loads or roomOpenHoldMax passes, so the
-// pane never shows an empty timeline that the loaded one replaces a frame
-// later.
+// openRoomHere opens roomID picked from the room list. When memory cannot
+// land it, the list highlights roomID at once and the chat pane keeps the
+// open room until OpenTimeline returns or roomOpenHoldMax passes, so the pane
+// never shows an empty timeline that the loaded one replaces a frame later.
 func (a *App) openRoomHere(roomID id.RoomID) {
 	if p := a.splitPane(); p != nil && a == a.mainUI && p.selectedRoom.GetUntracked() == roomID && a.selectedRoom.GetUntracked() != roomID {
 		a.cancelOpenRoom()
@@ -96,17 +92,20 @@ func (a *App) openRoomHere(roomID id.RoomID) {
 	if a.roomOpen.targetUntracked() == roomID {
 		return
 	}
-	load := a.roomLoader()
-	if load == nil || a.chatRootScope() == nil ||
-		a.selectedInvite.GetUntracked() != "" || a.selectedRoom.GetUntracked() == roomID ||
-		a.roomTimelineReady(roomID) {
+	if a.chatRootScope() == nil || a.selectedInvite.GetUntracked() != "" || a.selectedRoom.GetUntracked() == roomID ||
+		!a.chatView.NeedsTimelineOpen(roomID) {
+		a.cancelOpenRoom()
 		a.navigateRoom(roomID)
 		a.requestComposerFocus()
 		return
 	}
 	a.prof.Record(uiprof.ActorUI, "room.open_hold", string(roomID), nil)
 	a.roomOpen.begin(roomID, func() { a.finishOpenRoom("timeout") })
-	go load(context.Background(), roomID)
+	a.chatView.PrefetchRoom(roomID, func() {
+		if a.roomOpen.targetUntracked() == roomID {
+			a.finishOpenRoom("loaded")
+		}
+	})
 }
 
 // openUpgradeRoom follows a room upgrade, either way, to rep: the
@@ -119,19 +118,6 @@ func (a *App) openUpgradeRoom(cx *core.Scope, rep id.RoomID, via []string) {
 		return
 	}
 	a.openUnjoinedTarget(cx, string(rep), via)
-}
-
-// bindRoomOpen opens the room being opened once its timeline is in memory.
-func (a *App) bindRoomOpen(cx *core.Scope) {
-	cx.Effect(func() {
-		rid := a.roomOpen.target()
-		if rid == "" {
-			return
-		}
-		if a.roomTimelineReady(rid) {
-			cx.Untrack(func() { a.finishOpenRoom("loaded") })
-		}
-	})
 }
 
 func (a *App) finishOpenRoom(reason string) {
@@ -160,31 +146,7 @@ func (a *App) requestComposerFocus() {
 
 // cancelOpenRoom drops the room being opened, as another navigation
 // replaces it.
-func (a *App) cancelOpenRoom() { a.roomOpen.cancel() }
-
-func (a *App) roomLoader() func(context.Context, id.RoomID) {
-	if a.roomOpen.loadFn != nil {
-		return a.roomOpen.loadFn
-	}
-	if a.matrix != nil {
-		return a.matrix.EnsureRoomLoaded
-	}
-	return nil
-}
-
-// roomTimelineReady reports whether rid's timeline holds enough to restore
-// its reading position: chatMinHydrationMsgCount messages, or all it has.
-func (a *App) roomTimelineReady(rid id.RoomID) bool {
-	// The pending room is not the active timeline yet. Follow its loader's service notification.
-	ready := a.store == nil
-	withStore(a, a.observeService, func(st *state.Store) {
-		if len(st.Timelines[rid]) >= chatMinHydrationMsgCount {
-			ready = true
-			return
-		}
-		if r := st.TimelineRoomLocked(rid); r != nil {
-			ready = r.HistoryStart == state.HistoryReached && !r.LoadingOlder
-		}
-	})
-	return ready
+func (a *App) cancelOpenRoom() {
+	a.roomOpen.cancel()
+	a.chatView.cancelPrefetch()
 }

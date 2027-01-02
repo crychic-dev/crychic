@@ -4,7 +4,6 @@
 package ui
 
 import (
-	"context"
 	"crychic/internal/backend"
 	"slices"
 
@@ -37,6 +36,9 @@ type ChatPane struct {
 	initialRoom      id.RoomID
 
 	roomOpen roomOpenRequest
+	// roomTransitioning holds non-urgent work while the single-pane push
+	// into the conversation runs.
+	roomTransitioning *core.Signal[bool]
 
 	typingNames *core.Signal[[]string]
 
@@ -139,6 +141,7 @@ func (a *App) initChatPane(cx *core.Scope, accountID string, initialSpace, initi
 	})
 	a.previewRoom = core.NewSignal[*roomPreview](cx, nil)
 	a.roomOpen.init(cx)
+	a.roomTransitioning = core.NewSignal(cx, false)
 	a.selectedInvite = core.NewSignal[id.RoomID](cx, "")
 	a.rightPane = core.NewSignal(cx, initialRightPane)
 	a.rightPopup = core.NewSignal(cx, "")
@@ -193,12 +196,8 @@ func (a *App) mountChatPane(cx *core.Scope, w *WindowController, paneID string, 
 	if w == a.WindowController {
 		b.activePane, b.addingAccount, b.loggingOut = a.activePane, a.addingAccount, a.loggingOut
 	}
-	b.bindRoomOpen(cx)
 	b.activePane.Set(paneChat)
 	b.mountPane(cx)
-	if room != "" && b.matrix != nil {
-		go b.matrix.EnsureRoomLoaded(context.Background(), room)
-	}
 	return &b.ChatPane
 }
 
@@ -335,6 +334,46 @@ func (p *ChatPane) activate() {
 }
 
 func (p *ChatPane) chatPaneID() string { return p.paneID }
+
+func (p *ChatPane) chatTransitioning() bool {
+	return p.roomTransitioning != nil && p.roomTransitioning.GetUntracked()
+}
+
+// chatEndTransition ends the push gate at once: another room, a send or a
+// drag needs the pane live now.
+func (p *ChatPane) chatEndTransition() {
+	if p.chatTransitioning() {
+		p.roomTransitioning.Set(false)
+	}
+}
+
+// gateRoomPush holds non-urgent timeline work for the navSlideDuration push
+// from the room list into the conversation. Popping back and reduced motion
+// slide nothing in, so they set no gate.
+func (p *ChatPane) gateRoomPush(cx *core.Scope) {
+	timer := kit.NewScopeTimer(cx)
+	pushed := func() bool { return p.activePane.Get() == paneChat }
+	prev := core.Untracked(cx, pushed)
+	cx.Effect(func() {
+		now := pushed()
+		was := prev
+		prev = now
+		cx.Untrack(func() {
+			switch {
+			case now && !was && !cx.Env().ReduceMotion():
+				p.roomTransitioning.Set(true)
+				timer.After(navSlideDuration, p.chatEndTransition)
+			case !now:
+				timer.Cancel()
+				p.chatEndTransition()
+			}
+		})
+	})
+	cx.Cleanup(func() {
+		timer.Cancel()
+		p.chatEndTransition()
+	})
+}
 func (p *ChatPane) chatIgnoredMessagesMode() config.IgnoredMessageMode {
 	return p.ui.chatIgnoredMessagesMode()
 }

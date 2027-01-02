@@ -24,6 +24,32 @@ import (
 	"crychic/internal/ui/kit"
 )
 
+// openFocusedFn stands in for OpenTimeline: focus installs an event's
+// window and returns the event it landed on; other entries resolve from
+// the rows in st.
+func openFocusedFn(st *state.Store, focus func(ctx context.Context, roomID id.RoomID, target id.EventID) (id.EventID, error)) func(context.Context, mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
+	return func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult {
+		if req.Kind != mxmodel.TimelineEntryEvent {
+			var res mxmodel.TimelineOpenResult
+			st.WithRLock(func(s *state.Store) { res = localLandingLocked(s, req, s.Timelines[req.RoomID]) })
+			return res
+		}
+		res := mxmodel.TimelineOpenResult{RoomID: req.RoomID, Branch: mxmodel.TimelineLandEvent}
+		resolved, err := focus(ctx, req.RoomID, req.TargetEventID)
+		if err != nil {
+			res.Err = err
+			return res
+		}
+		st.WithRLock(func(s *state.Store) {
+			if ft := s.FocusedTimelines[req.RoomID][req.PaneID]; ft != nil && state.MessageIndexInSlice(ft.Messages, resolved) >= 0 {
+				res.Session = ft.Session
+			}
+		})
+		res.ResolvedEventID, res.ExactMatch = resolved, resolved == req.TargetEventID
+		return res
+	}
+}
+
 func newJumpBackTestApp(t *testing.T, count int, width, height core.Points, customize func(s *state.Store, rid id.RoomID, msgs []*state.Message)) (*App, *nsgotest.App, *state.Store, id.RoomID, []*state.Message) {
 	t.Helper()
 	t0 := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
@@ -284,7 +310,7 @@ func TestJumpBackAcrossFocusedTimelinesAndFailureDoesNotPush(t *testing.T) {
 	}
 
 	var sessionSeq atomic.Uint64
-	a.chatView.focusMessageFn = func(_ context.Context, roomID id.RoomID, target id.EventID) (id.EventID, error) {
+	a.chatView.openTimelineFn = openFocusedFn(st, func(_ context.Context, roomID id.RoomID, target id.EventID) (id.EventID, error) {
 		switch target {
 		case "$deleted":
 			return "", mxerr.ErrHiddenDeletedMessage
@@ -311,7 +337,7 @@ func TestJumpBackAcrossFocusedTimelinesAndFailureDoesNotPush(t *testing.T) {
 		default:
 			return "", fmt.Errorf("unknown target %s", target)
 		}
-	}
+	})
 
 	// Failed async jump (404) must not push onto jump-back stack.
 	a.jumpToMessageFrom(rid, "$missing", liveMsgs[35].EventID)

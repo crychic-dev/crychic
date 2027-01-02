@@ -81,12 +81,12 @@ func jumpPane(t *testing.T, app *nsgotest.App, p *ChatPane, session uint64, from
 	for i := range events {
 		events[i] = &state.Message{RoomID: rid, EventID: id.EventID(fmt.Sprintf("$old-%d-%d", session, i)), Sender: "@alice:example.org", Body: fmt.Sprintf("history %d/%d", session, i), Timestamp: time.Unix(int64(i+1), 0)}
 	}
-	p.chatView.focusMessageFn = func(_ context.Context, room id.RoomID, target id.EventID) (id.EventID, error) {
+	p.chatView.openTimelineFn = openFocusedFn(p.chatStore(), func(_ context.Context, room id.RoomID, target id.EventID) (id.EventID, error) {
 		p.chatStore().WithTrackedLock(func(s *state.Store) {
 			s.SetFocusedTimelineLocked(room, p.paneID, &state.FocusedTimeline{Session: session, TargetEventID: target, Messages: events, Rev: 1})
 		})
 		return target, nil
-	}
+	})
 	p.ui.jumpToMessageFrom(rid, events[18].EventID, from)
 	waitUntil(t, app, "history landed", func() bool { return p.chatView.IsFocused() && p.chatView.CanJumpBack() })
 	app.Settle()

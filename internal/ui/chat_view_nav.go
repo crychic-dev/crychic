@@ -10,33 +10,16 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/locales"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
-	"crychic/internal/uiprof"
 )
 
 type chatNavigation struct {
 	jumpCancel    context.CancelFunc
 	jumpLoading   chatJumpSource
-	pendingFocus  chatFocusTarget
 	unreadLanding *chatPinTarget
 	jumpBack      []chatJumpBackEntry
-}
-
-type chatFocusKind uint8
-
-const (
-	focusNone chatFocusKind = iota
-	focusSavedAnchor
-	focusReadMarker
-	focusFirstUnread
-)
-
-type chatFocusTarget struct {
-	kind   chatFocusKind
-	target id.EventID
-	offset core.Points
 }
 
 func (v *chatView) cancelJumpLocked() {
@@ -46,7 +29,6 @@ func (v *chatView) cancelJumpLocked() {
 	}
 	v.jumpSeq++
 	v.jumpLoading = jumpSourceNone
-	v.pendingFocus = chatFocusTarget{}
 	v.unreadLanding = nil
 }
 
@@ -84,119 +66,6 @@ func (v *chatView) loadJump(cx *core.Scope, seq uint64, source chatJumpSource, f
 			cx.Post(finish)
 		}
 	}()
-}
-
-func (v *chatView) readMarkerLoader() func(context.Context, id.RoomID, id.EventID) (id.EventID, bool) {
-	if v.focusReadMarkerFn != nil || v.host == nil {
-		return v.focusReadMarkerFn
-	}
-	if svc := v.host.chatMatrix(); svc != nil {
-		return func(ctx context.Context, rid id.RoomID, target id.EventID) (id.EventID, bool) {
-			return svc.FocusReadMarker(ctx, rid, v.host.chatPaneID(), target)
-		}
-	}
-	return nil
-}
-
-func (v *chatView) focusAsync(cx *core.Scope, gen uint64, rid id.RoomID, focus chatFocusTarget) bool {
-	loader, postCx := v.readMarkerLoader(), v.rootScope(cx)
-	if loader == nil || postCx == nil {
-		return false
-	}
-	v.mu.Lock()
-	if v.roomGen != gen || (focus.kind != focusFirstUnread && (v.restored || v.motion != 0)) {
-		v.mu.Unlock()
-		return false
-	}
-	if focus.kind != focusFirstUnread && v.pendingFocus == focus {
-		v.mu.Unlock()
-		return true
-	}
-	v.cancelJumpLocked()
-	v.pendingFocus = focus
-	v.pendingRestore = false
-	seq := v.jumpSeq
-	v.mu.Unlock()
-	if focus.kind != focusSavedAnchor {
-		v.prof.Record(uiprof.ActorUI, "scroll.restore_marker_focus", string(rid), map[string]any{"marker": string(focus.target)})
-	}
-	v.loadJump(postCx, seq, jumpSourceNone, func(ctx context.Context) func() {
-		resolved, found := loader(ctx, rid, focus.target)
-		return func() {
-			// Whichever arrives first, the notification or this callback, consumes
-			// the target through ApplyModel using the pane's current Store snapshot.
-			v.SyncFromStore(postCx)
-			v.mu.Lock()
-			if v.roomGen != gen || v.pendingFocus != focus {
-				v.mu.Unlock()
-				return
-			}
-			v.pendingFocus = chatFocusTarget{}
-			model := v.model
-			if focus.kind != focusSavedAnchor {
-				v.restored, v.pendingRestore = true, false
-			}
-			v.mu.Unlock()
-			switch {
-			case model == nil:
-				return
-			case focus.kind == focusSavedAnchor:
-				var read chatReadState
-				v.host.chatStore().WithRLock(func(st *state.Store) { read = v.readStateLocked(st, rid) })
-				read.pos.ScrollAnchorID = resolved
-				v.restoreTimeline(postCx, gen, rid, model, read, true)
-			case found:
-				v.landAtMarker(model, focus, resolved)
-			default:
-				if focus.kind == focusFirstUnread {
-					v.landAtUnread(model, 0, false)
-				} else {
-					v.installModelWith(model, chatInstallOpts{initialPin: &chatPinTarget{rowIndex: 0}})
-				}
-				if v.host != nil {
-					v.host.showToast(locales.ChatUnreadLoadFailed(postCx))
-				}
-			}
-		}
-	})
-	return true
-}
-
-func (v *chatView) landAtMarker(model *chatTimelineModel, focus chatFocusTarget, resolved id.EventID) {
-	model = v.withMarkerDivider(model, resolved)
-	if focus.kind == focusFirstUnread {
-		v.landAtUnread(model, unreadRowAfter(model, focus.target, resolved), false)
-		return
-	}
-	v.installModelWith(model, chatInstallOpts{initialPin: dividerPinTarget(model, resolved)})
-}
-
-func (v *chatView) applyFocusTarget(model *chatTimelineModel, focus chatFocusTarget, target id.EventID, sameRoom bool) {
-	if focus.kind == focusReadMarker || focus.kind == focusFirstUnread {
-		v.cancelJumpSlide()
-		v.landAtMarker(model, focus, target)
-		return
-	}
-	if focus.kind == focusNone {
-		model = model.revealEvent(target)
-	}
-	var pin *chatPinTarget
-	var ghost chatGhostSnapshot
-	if idx := model.IndexByEventID(target); idx >= 0 {
-		pin = &chatPinTarget{rowIndex: idx, viewOffset: -focus.offset}
-		if focus.kind == focusNone {
-			pin.viewPos = 0.4
-			if sameRoom {
-				v.mu.Lock()
-				ghost = v.captureJumpGhostLocked(v.jumpDirectionToRowLocked(model.Rows[idx]))
-				v.mu.Unlock()
-			}
-		}
-	}
-	v.installJump(model, pin, ghost, false)
-	if pin != nil && focus.kind == focusNone && v.host != nil {
-		v.host.highlightMessage(target)
-	}
 }
 
 func (v *chatView) installJump(model *chatTimelineModel, pin *chatPinTarget, ghost chatGhostSnapshot, animated bool) {
@@ -278,9 +147,6 @@ func (v *chatView) executeScroll(cmd chatScrollCommand) bool {
 		v.mu.Unlock()
 		return false
 	}
-	interrupted := cmd.pin == nil && v.pendingFocus.kind != focusNone && v.focusedSession == 0
-	rid := v.roomID
-	v.restored = true
 	var ghost chatGhostSnapshot
 	var target core.Points
 	vpH := v.viewportH
@@ -312,9 +178,6 @@ func (v *chatView) executeScroll(cmd chatScrollCommand) bool {
 	}
 	v.mu.Unlock()
 
-	if interrupted {
-		v.cancelStoreFocus(rid)
-	}
 	if cmd.pin == nil {
 		v.syncJumpLoading()
 	}
@@ -394,6 +257,15 @@ func (v *chatView) ScrollToBottomAndMarkRead(cx *core.Scope, roomID id.RoomID, a
 // A seamless promotion keeps the visible anchor unless history has caught up.
 // An explicit jump to latest always advances the live read position.
 func (v *chatView) returnToLive(cx *core.Scope, rid id.RoomID, anchor *chatLiveAnchor, animated bool) bool {
+	v.mu.Lock()
+	loading, gen := v.roomID == rid && v.phase == phaseLoading, v.roomGen
+	v.mu.Unlock()
+	if loading {
+		// The live bottom needs no history the entry still loads.
+		v.cancelEntry()
+		v.landResult(v.rootScope(cx), gen, rid, mxmodel.TimelineOpenResult{RoomID: rid, Branch: mxmodel.TimelineLandBottom})
+		return true
+	}
 	var switched bool
 	caughtUp := true
 	if anchor == nil {
@@ -439,7 +311,7 @@ func (v *chatView) returnToLive(cx *core.Scope, rid id.RoomID, anchor *chatLiveA
 		animated = false
 	}
 	v.mu.Lock()
-	v.focusedSession, v.restored = 0, true
+	v.focusedSession = 0
 	if anchor == nil {
 		v.cancelJumpLocked()
 	}
@@ -476,13 +348,6 @@ func (v *chatView) returnToLive(cx *core.Scope, rid id.RoomID, anchor *chatLiveA
 		v.markRoomReadUpTo(rid, latest, true)
 	}
 	return true
-}
-
-// The worker can already have installed a context whose notification is
-// still queued. Discard it before exposing the live rows the user scrolled.
-func (v *chatView) cancelStoreFocus(rid id.RoomID) {
-	v.clearFocusedTimeline(rid)
-	v.publishSignals()
 }
 
 func (v *chatView) clearFocusedTimeline(roomID id.RoomID) bool {
