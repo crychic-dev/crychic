@@ -5,14 +5,12 @@ package matrix
 
 import (
 	"context"
-	"crychic/internal/hicli/jsoncmd"
-	"crychic/internal/state"
 	"slices"
-	"sync"
 	"time"
 
 	"crychic/internal/hicli/database"
-	"crychic/internal/matrix/mxmodel"
+	"crychic/internal/hicli/jsoncmd"
+	"crychic/internal/state"
 
 	"maunium.net/go/mautrix/id"
 )
@@ -65,141 +63,6 @@ const (
 	cachedRestoreExtraBefore = 25
 	cachedRestoreMaxEvents   = 400
 )
-
-func (s *Service) storeHasTimelineEvent(roomID id.RoomID, eventID id.EventID) bool {
-	if eventID == "" {
-		return false
-	}
-	found := false
-	s.store.WithRLock(func(st *state.Store) {
-		found = st.MessageIndexLocked(roomID, eventID) >= 0
-	})
-	return found
-}
-
-// restoreAnchorTarget returns the saved scroll anchor or unread watermark that
-// roomID will restore to on entry, or "" when opening at the live bottom.
-func (s *Service) restoreAnchorTarget(roomID id.RoomID) id.EventID {
-	var target id.EventID
-	s.store.WithRLock(func(st *state.Store) {
-		pos, ok := st.ReadPositions[roomID]
-		if !ok {
-			return
-		}
-		if pos.ScrollAnchorID != "" {
-			target = pos.ScrollAnchorID
-			return
-		}
-		if unread, lastRead := st.UnreadSummaryLocked(roomID); unread >= mxmodel.UnreadAutoFollowMax {
-			if lastRead != "" {
-				target = lastRead
-			} else {
-				target = pos.EventID
-			}
-		}
-	})
-	return target
-}
-
-// EnsureRoomLoaded hydrates room member state and timeline messages from hicli's
-// local matrix.db first (instant, zero network wait), and only fetches the full
-// member list from the server if hicli hasn't cached it yet (HasMemberList == false).
-func (s *Service) EnsureRoomLoaded(ctx context.Context, roomID id.RoomID) {
-	if roomID == "" || !s.client.IsLoggedIn() {
-		return
-	}
-	already := s.openRoom(roomID)
-	left := s.store.IsLeftRoom(roomID)
-	targetID := s.restoreAnchorTarget(roomID)
-	if already {
-		if !left && targetID != "" && !s.storeHasTimelineEvent(roomID, targetID) {
-			if release, err := s.timeline.acquireTurn(ctx, roomID, true); err == nil {
-				if page, found, err := s.client.PaginateCachedToEvent(ctx, roomID, targetID, cachedRestoreTailLimit, cachedRestoreExtraBefore, cachedRestoreMaxEvents); err == nil && found && page != nil {
-					s.ingestRoomPage(roomID, page, nil)
-					s.notify()
-				}
-				release()
-			}
-		}
-		if !left && slices.Contains(s.roomViews().visibleRooms, roomID) {
-			go s.presence.FetchRoom(context.Background(), roomID)
-		}
-		return
-	}
-
-	var members func(*state.Store)
-	if evts, err := s.client.GetRoomState(ctx, roomID, true, false, false); err == nil && len(evts) > 0 {
-		members = s.prepareRoomState(roomID, evts)
-	}
-	if left {
-		if members != nil {
-			s.store.WithTrackedLock(members)
-			s.notify()
-		}
-		if err := s.PaginateOlder(ctx, roomID); err != nil {
-			s.timeline.unload(roomID)
-		}
-		return
-	}
-	// Publish the local snapshot before starting any network fallback.
-	release, err := s.timeline.acquireTurn(ctx, roomID, true)
-	if err != nil {
-		s.timeline.unload(roomID)
-		return
-	}
-	pins, havePins := s.readRoomPins(ctx, roomID, mxmodel.MainPaneID)
-	page, _, err := s.client.PaginateCachedToEvent(ctx, roomID, targetID, cachedRestoreTailLimit, cachedRestoreExtraBefore, cachedRestoreMaxEvents)
-	s.ingestRoomPage(roomID, page, func(st *state.Store) bool {
-		if members != nil {
-			members(st)
-		}
-		if havePins {
-			pins.apply(st, roomID)
-		}
-		return true
-	})
-	release()
-	s.notify()
-	if len(pins.missing) > 0 {
-		go s.resolveMissingPinnedEvents(roomID, pins.missing)
-	}
-	var wg sync.WaitGroup
-	if err != nil {
-		s.log.Warn().Err(err).Stringer("room_id", roomID).Msg("Failed to load cached timeline")
-	} else if page == nil {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			resp, err := s.paginatePage(ctx, roomID, database.TimelinePos{}, 50)
-			if err != nil {
-				s.log.Warn().Err(err).Stringer("room_id", roomID).Msg("Failed to paginate room")
-				return
-			}
-			if s.ingestPagination(roomID, resp) {
-				s.notify()
-			}
-		}()
-	}
-
-	if dbRoom, err := s.client.DB.Room.Get(ctx, roomID); err != nil || dbRoom == nil || !dbRoom.HasMemberList {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			evts, err := s.client.GetRoomState(ctx, roomID, true, true, false)
-			if err != nil {
-				s.log.Warn().Err(err).Stringer("room_id", roomID).Msg("Failed to fetch room members")
-				return
-			}
-			s.ingestRoomState(roomID, evts)
-			s.notify()
-		}()
-	}
-
-	wg.Wait()
-	if slices.Contains(s.roomViews().visibleRooms, roomID) {
-		go s.presence.FetchRoom(context.Background(), roomID)
-	}
-}
 
 // unsentMessages returns the local echoes of roomID that were never sent,
 // oldest first. Rooms the user left show none.

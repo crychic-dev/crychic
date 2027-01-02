@@ -350,33 +350,6 @@ func (s *Service) readEmptyMainTimeline(roomID id.RoomID) bool {
 	return cleared
 }
 
-// MarkRoomEnteredRead clears the main timeline's unread counts when entering a room that is
-// already caught up without a saved scroll anchor and dispatches a read receipt.
-func (s *Service) MarkRoomEnteredRead(ctx context.Context, roomID id.RoomID, paneID string) {
-	if s == nil || s.store == nil || roomID == "" {
-		return
-	}
-	var latestEvtID id.EventID
-	var cleared bool
-	s.store.WithTrackedLock(func(st *state.Store) {
-		hasScrollAnchor := paneID == mxmodel.MainPaneID && st.ReadPositions[roomID].ScrollAnchorID != ""
-		unreadAfterRead, _ := st.UnreadCountAfterReadLocked(roomID)
-		if unreadAfterRead == 0 && !hasScrollAnchor {
-			cleared = st.ReadMainTimelineLocked(roomID)
-			if tl := st.Timelines[roomID]; len(tl) > 0 {
-				latestEvtID = tl[len(tl)-1].EventID
-			}
-			st.RebuildSpacesLocked()
-		}
-	})
-	if cleared {
-		s.notify()
-	}
-	if latestEvtID != "" {
-		s.MarkRead(ctx, roomID, latestEvtID)
-	}
-}
-
 func (s *Service) readReceiptType() event.ReceiptType {
 	if s.prefs.Get().PrivateReadReceipts {
 		return event.ReceiptTypeReadPrivate

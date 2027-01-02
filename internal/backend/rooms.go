@@ -30,7 +30,6 @@ type Rooms interface {
 	ClearRoomBanner(ctx context.Context, roomID id.RoomID) error
 	CreateRoom(ctx context.Context, options mxmodel.CreateRoomOptions) (id.RoomID, error)
 	DenyKnock(ctx context.Context, roomID id.RoomID, userID id.UserID) error
-	EnsureRoomLoaded(ctx context.Context, roomID id.RoomID)
 	EnsureSpaceHierarchy(spaceID id.RoomID)
 	ForgetRoom(ctx context.Context, rid id.RoomID) error
 	GetBannedMembers(ctx context.Context, roomID id.RoomID) []mxmodel.BannedMember

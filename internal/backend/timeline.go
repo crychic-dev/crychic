@@ -35,8 +35,6 @@ type Timeline interface {
 	EndPoll(ctx context.Context, roomID id.RoomID, pollID id.EventID) error
 	ExecuteSlashCommand(ctx context.Context, roomID id.RoomID, paneID string, text string, rel mxmodel.Relation) (mxmodel.CommandResult, error)
 	FlushReadPositions()
-	FocusMessage(ctx context.Context, roomID id.RoomID, paneID string, targetEventID id.EventID) (id.EventID, error)
-	FocusReadMarker(ctx context.Context, roomID id.RoomID, paneID string, markerID id.EventID) (id.EventID, bool)
 	ForwardMessages(ctx context.Context, to id.RoomID, from id.RoomID, events []id.EventID) error
 	GetMessageSource(ctx context.Context, roomID id.RoomID, eventID id.EventID) *mxmodel.MessageSource
 	GetReactionDetails(ctx context.Context, roomID id.RoomID, eventID id.EventID, key string) mxmodel.ReactionDetails
@@ -44,7 +42,6 @@ type Timeline interface {
 	JumpToDate(ctx context.Context, roomID id.RoomID, paneID string, day time.Time) (id.EventID, error)
 	LinkPreviewForSend(ctx context.Context, roomID id.RoomID, rawURL string) (*event.BeeperLinkPreview, error)
 	ListThreads(ctx context.Context, roomID id.RoomID, participated bool, from string) (*mxmodel.ThreadListPage, error)
-	MarkRoomEnteredRead(ctx context.Context, roomID id.RoomID, paneID string)
 	MarkThreadFullyRead(ctx context.Context, roomID id.RoomID, root id.EventID)
 	MarkThreadRead(ctx context.Context, roomID id.RoomID, root id.EventID, eventID id.EventID)
 	MarkThreadsRead(ctx context.Context, roomID id.RoomID)

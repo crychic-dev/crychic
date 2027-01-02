@@ -112,33 +112,6 @@ func (s *Service) beginFocus(roomID id.RoomID, paneID string) (uint64, func()) {
 	}
 }
 
-// FocusMessage loads an event and its surrounding context via /context and
-// installs a detached FocusedTimeline for roomID when the event is not already
-// in the room's live timeline.
-func (s *Service) FocusMessage(ctx context.Context, roomID id.RoomID, paneID string, targetEventID id.EventID) (id.EventID, error) {
-	if s == nil || s.client == nil || !s.client.IsLoggedIn() || roomID == "" || targetEventID == "" {
-		return "", mxerr.ErrClientUnavailable
-	}
-	generation, end := s.beginFocus(roomID, paneID)
-	defer end()
-	if root := s.threadRootOfEventID(ctx, roomID, targetEventID); root != "" {
-		targetEventID = root
-	}
-	return s.focusEvent(ctx, roomID, paneID, generation, targetEventID, false)
-}
-
-// FocusReadMarker is FocusMessage for a read marker, which may point at an
-// event Crychic does not render; that resolves to the nearest rendered message.
-func (s *Service) FocusReadMarker(ctx context.Context, roomID id.RoomID, paneID string, markerID id.EventID) (id.EventID, bool) {
-	if s == nil || s.client == nil || !s.client.IsLoggedIn() || roomID == "" || markerID == "" {
-		return "", false
-	}
-	generation, end := s.beginFocus(roomID, paneID)
-	defer end()
-	resolved, err := s.focusEvent(ctx, roomID, paneID, generation, markerID, true)
-	return resolved, err == nil
-}
-
 // errFocusTargetNotRendered reports a /context target that produces no
 // rendered message when the caller did not ask for the nearest one.
 var errFocusTargetNotRendered = mxmodel.ErrTimelineTargetNotRendered
@@ -198,7 +171,7 @@ func (s *Service) convertFocusedContext(targetEventID id.EventID, resp *jsoncmd.
 	return msgs, resolvedTarget, targetPos
 }
 
-// focusEvent is FocusMessage's implementation. With nearest set, a target
+// focusEvent loads context for a target event (used by JumpToDate). With nearest set, a target
 // Crychic does not render (state, redacted, hidden) resolves to the first
 // rendered message after it, else the last one before it.
 func (s *Service) focusEvent(ctx context.Context, roomID id.RoomID, paneID string, generation uint64, targetEventID id.EventID, nearest bool) (id.EventID, error) {
