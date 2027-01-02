@@ -23,6 +23,7 @@ import (
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/proxyform"
 )
 
 // connService is what the connection indicator needs from the active
@@ -441,7 +442,7 @@ func (a *App) connPanel(cx *core.Scope, open *core.Signal[bool], shownState func
 				if route.Direct && !route.PAC && !route.Bypassed {
 					return ""
 				}
-				return formatProxyRouteSummary(cx, route)
+				return proxyform.RouteSummary(cx, route)
 			},
 			kit.RowTrailingIcon(cx, core.Icon{
 				SVG:       lucide.ChevronRight(),

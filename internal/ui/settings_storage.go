@@ -21,6 +21,7 @@ import (
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/proxyform"
 )
 
 // storageUsageStatus is how far the media cache breakdown got.
@@ -366,7 +367,7 @@ func (s *settingsState) storagePage(cx *core.Scope) core.Node {
 			s.historyStorageGroup(cx),
 			s.translationCacheGroup(cx),
 			s.transcriptionCacheGroup(cx),
-			s.app.proxySettingsForm(cx, nil, true),
+			proxyform.Form(cx, s.app.proxyHost(), nil, true),
 		},
 	}
 }

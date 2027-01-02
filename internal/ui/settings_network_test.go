@@ -19,6 +19,7 @@ import (
 	"crychic/internal/netproxy"
 	"crychic/internal/secretstore/secretstoretest"
 	"crychic/internal/state"
+	"crychic/internal/ui/proxyform"
 )
 
 func settleNetworkUI(t *testing.T, ui *nsgotest.App, selector string) {
@@ -175,9 +176,9 @@ func TestNetworkSettingsTabAndManualProxyFlow(t *testing.T) {
 // Where the system's proxy cannot be read, following it connects directly,
 // so the form offers and shows only manual and off.
 func TestNetworkSettingsWithoutSystemProxy(t *testing.T) {
-	prev := systemProxyDetectable
-	systemProxyDetectable = false
-	t.Cleanup(func() { systemProxyDetectable = prev })
+	prev := proxyform.SystemDetectable
+	proxyform.SystemDetectable = false
+	t.Cleanup(func() { proxyform.SystemDetectable = prev })
 	installTestProxyRouter(t, netproxy.NewRouter(netproxy.WithGetenv(func(string) string { return "" })))
 
 	cfgDir := t.TempDir()
