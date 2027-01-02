@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/ui/kit"
 	"errors"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -185,10 +186,10 @@ func (v *chatView) startEntry(rid id.RoomID, then func(mxmodel.TimelineOpenResul
 		deliver(v.openTimeline(context.Background(), req))
 		return
 	}
-	if v.entryOp == nil || v.entryOp.cx != root {
-		v.entryOp = newScopedOp(root)
+	if v.entryOp == nil || v.entryOp.Scope != root {
+		v.entryOp = kit.NewScopedOp(root)
 	}
-	startScopedOp(v.entryOp, 0, func(ctx context.Context) (mxmodel.TimelineOpenResult, error) {
+	kit.StartScopedOp(v.entryOp, 0, func(ctx context.Context) (mxmodel.TimelineOpenResult, error) {
 		return v.openTimeline(ctx, req), nil
 	}, func(res mxmodel.TimelineOpenResult, _ error) { deliver(res) })
 }

@@ -168,7 +168,7 @@ type chatView struct {
 	// entry is the room entry's OpenTimeline, started by the room-open hold
 	// before the room switch or by the switch itself. UI thread only.
 	entry   *chatEntryOpen
-	entryOp *scopedOp
+	entryOp *kit.ScopedOp
 
 	// openTimelineFn and warmRoomFn replace the service in tests.
 	openTimelineFn func(ctx context.Context, req mxmodel.TimelineOpenRequest) mxmodel.TimelineOpenResult
