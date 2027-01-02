@@ -756,7 +756,7 @@ func TestUITestsRunInParallel(t *testing.T) {
 
 // maxAppMethods only goes down. A new feature belongs in a package under
 // internal/ui that takes a Host, as serverinfo does.
-const maxAppMethods = 1707
+const maxAppMethods = 1704
 
 func TestUIAppStopsGrowing(t *testing.T) {
 	t.Parallel()
@@ -783,5 +783,224 @@ func TestUIAppStopsGrowing(t *testing.T) {
 	}
 	if methods < maxAppMethods {
 		t.Errorf("ui.App has %d methods; lower maxAppMethods from %d to keep it there", methods, maxAppMethods)
+	}
+}
+
+// TestUITimelineEntryAllowlist locks down timeline entry, background room
+// warm-up, and read-position call sites in production internal/ui files so
+// competing room loaders or premature read marking cannot creep back in.
+func TestUITimelineEntryAllowlist(t *testing.T) {
+	t.Parallel()
+	fset, files := parseProductionUIFiles(t)
+
+	type hits struct {
+		counts map[string]int
+		sites  map[string][]string
+	}
+	rules := []struct {
+		method string
+		allow  map[string]int
+	}{
+		{
+			method: "OpenTimeline",
+			allow: map[string]int{
+				"chat_view_restore.go": 1, // chatView.openTimeline single backend entry point
+			},
+		},
+		{
+			method: "WarmRoomBackground",
+			allow: map[string]int{
+				"chat_view_restore.go": 1, // chatView.warmRoom post-landing background warm-up
+			},
+		},
+		{
+			method: "AdvanceReadPosition",
+			allow: map[string]int{
+				"chat_view.go":         1, // chatView.markRoomReadUpTo settled scroll/tail read advance
+				"chat_view_restore.go": 1, // chatView.markLandingRead post-landing read advance
+			},
+		},
+		{method: "EnsureRoomLoaded"},
+		{method: "FocusMessage"},
+		{method: "FocusReadMarker"},
+		{method: "MarkRoomEnteredRead"},
+	}
+
+	byMethod := make(map[string]*hits, len(rules))
+	for _, r := range rules {
+		byMethod[r.method] = &hits{
+			counts: make(map[string]int),
+			sites:  make(map[string][]string),
+		}
+	}
+
+	for _, pf := range files {
+		ast.Inspect(pf.file, func(n ast.Node) bool {
+			sel, ok := n.(*ast.SelectorExpr)
+			if !ok {
+				return true
+			}
+			h, tracked := byMethod[sel.Sel.Name]
+			if !tracked {
+				return true
+			}
+			h.counts[pf.name]++
+			pos := fset.Position(sel.Pos())
+			h.sites[pf.name] = append(h.sites[pf.name], fmt.Sprintf("%s:%d", pf.name, pos.Line))
+			return true
+		})
+	}
+
+	for _, r := range rules {
+		h := byMethod[r.method]
+		checkExactAllowlist(t, r.method, h.counts, h.sites, r.allow)
+	}
+}
+
+func exprMentionsIdent(expr ast.Expr, name string) bool {
+	found := false
+	ast.Inspect(expr, func(n ast.Node) bool {
+		if found || n == nil {
+			return false
+		}
+		if id, ok := n.(*ast.Ident); ok && id.Name == name {
+			found = true
+			return false
+		}
+		return true
+	})
+	return found
+}
+
+// TestUIMessageRowNoStaticSwipeAnimated ensures message_row*.go never attaches
+// swipeStyle inside a static core.Style{..., Animated: ...} composite literal.
+// Swipe AnimatedStyle must stay conditional inside StyleFunc so idle
+// virtualized rows keep nsgo view pacing.
+func TestUIMessageRowNoStaticSwipeAnimated(t *testing.T) {
+	t.Parallel()
+	fset, files := parseProductionUIFiles(t)
+
+	matched := 0
+	for _, pf := range files {
+		if strings.Contains(pf.name, "/") || !strings.HasPrefix(pf.name, "message_row") {
+			continue
+		}
+		matched++
+		ast.Inspect(pf.file, func(n ast.Node) bool {
+			cl, ok := n.(*ast.CompositeLit)
+			if !ok || !isCoreStyleType(cl.Type) {
+				return true
+			}
+			for _, elt := range cl.Elts {
+				kv, ok := elt.(*ast.KeyValueExpr)
+				if !ok {
+					continue
+				}
+				key, ok := kv.Key.(*ast.Ident)
+				if !ok || key.Name != "Animated" {
+					continue
+				}
+				if exprMentionsIdent(kv.Value, "swipeStyle") {
+					pos := fset.Position(kv.Pos())
+					t.Errorf("%s:%d sets Animated with swipeStyle in a core.Style literal; attach swipeStyle conditionally inside StyleFunc instead", pf.name, pos.Line)
+				}
+			}
+			return true
+		})
+	}
+	if matched == 0 {
+		t.Fatal("no message_row*.go production files found in internal/ui")
+	}
+}
+
+func isUncancellableContextCall(expr ast.Expr) bool {
+	for {
+		paren, ok := expr.(*ast.ParenExpr)
+		if !ok {
+			break
+		}
+		expr = paren.X
+	}
+	call, ok := expr.(*ast.CallExpr)
+	if !ok {
+		return false
+	}
+	sel, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	pkg, ok := sel.X.(*ast.Ident)
+	return ok && pkg.Name == "context" && (sel.Sel.Name == "Background" || sel.Sel.Name == "TODO")
+}
+
+// TestUITimelineBackendCallsUseContext ensures production internal/ui calls to
+// OpenTimeline and WarmRoomBackground never pass context.Background() or
+// context.TODO() directly, keeping backend work bound to cancellable contexts.
+func TestUITimelineBackendCallsUseContext(t *testing.T) {
+	t.Parallel()
+	fset, files := parseProductionUIFiles(t)
+
+	isTimelineBackendMethod := func(name string) bool {
+		return name == "OpenTimeline" || name == "WarmRoomBackground"
+	}
+
+	checkArgs := func(fileName, callee string, call *ast.CallExpr) {
+		for _, arg := range call.Args {
+			if isUncancellableContextCall(arg) {
+				pos := fset.Position(call.Pos())
+				t.Errorf("%s:%d passes an uncancellable context directly to %s; derive a cancellable operation context instead", fileName, pos.Line, callee)
+			}
+		}
+	}
+
+	for _, pf := range files {
+		var checkBody func(*ast.BlockStmt, map[string]string)
+		checkBody = func(body *ast.BlockStmt, outer map[string]string) {
+			if body == nil {
+				return
+			}
+			aliases := make(map[string]string, len(outer))
+			for k, v := range outer {
+				aliases[k] = v
+			}
+			ast.Inspect(body, func(n ast.Node) bool {
+				switch node := n.(type) {
+				case *ast.FuncLit:
+					checkBody(node.Body, aliases)
+					return false
+				case *ast.AssignStmt:
+					for i := 0; i < len(node.Lhs) && i < len(node.Rhs); i++ {
+						lhs, okL := node.Lhs[i].(*ast.Ident)
+						rhs, okR := node.Rhs[i].(*ast.SelectorExpr)
+						if okL && okR && isTimelineBackendMethod(rhs.Sel.Name) {
+							aliases[lhs.Name] = rhs.Sel.Name
+						}
+					}
+				case *ast.ValueSpec:
+					for i := 0; i < len(node.Names) && i < len(node.Values); i++ {
+						rhs, okR := node.Values[i].(*ast.SelectorExpr)
+						if okR && isTimelineBackendMethod(rhs.Sel.Name) {
+							aliases[node.Names[i].Name] = rhs.Sel.Name
+						}
+					}
+				case *ast.CallExpr:
+					if sel, ok := isSelectorCall(node, "OpenTimeline"); ok {
+						checkArgs(pf.name, sel.Sel.Name, node)
+					} else if sel, ok := isSelectorCall(node, "WarmRoomBackground"); ok {
+						checkArgs(pf.name, sel.Sel.Name, node)
+					} else if id, ok := node.Fun.(*ast.Ident); ok {
+						if method, aliased := aliases[id.Name]; aliased {
+							checkArgs(pf.name, method, node)
+						}
+					}
+				}
+				return true
+			})
+		}
+		for _, decl := range pf.file.Decls {
+			if fd, ok := decl.(*ast.FuncDecl); ok {
+				checkBody(fd.Body, nil)
+			}
+		}
 	}
 }
