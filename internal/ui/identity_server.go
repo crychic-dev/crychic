@@ -129,7 +129,8 @@ func (a *App) connectIdentityServer(cx *core.Scope, rawURL string) {
 	st.err.Set("")
 	go func() {
 		connectedURL, err := backend.ConnectIdentityServer(context.Background(), rawURL, locale)
-		cx.Post(func() {
+		// The store already changed, which replaced the row that called this.
+		a.postToRoot(func(cx *core.Scope) {
 			st.busy.Set(false)
 			if err != nil {
 				var termsErr *mxmodel.IdentityTermsRequiredError
@@ -160,7 +161,8 @@ func (a *App) disconnectIdentityServer(cx *core.Scope) {
 	st.err.Set("")
 	go func() {
 		err := backend.DisconnectIdentityServer(context.Background())
-		cx.Post(func() {
+		// The store already changed, which replaced the row that called this.
+		a.postToRoot(func(cx *core.Scope) {
 			st.busy.Set(false)
 			if err != nil {
 				st.err.Set(a.inlineMatrixError(locales.For(cx), err))
