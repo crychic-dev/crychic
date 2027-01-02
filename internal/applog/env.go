@@ -4,7 +4,6 @@
 package applog
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"runtime"
@@ -12,9 +11,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
-
-	"github.com/liustack/sqlite"
 
 	"crychic"
 )
@@ -199,8 +195,10 @@ func CollectEnvironment(in EnvironmentInput) EnvironmentReport {
 	}
 
 	var libs []RuntimeLib
-	if sv := sqliteVersion(); sv != "" {
-		libs = append(libs, RuntimeLib{Name: "SQLite", Version: sv})
+	if d := storageDriver.Load(); d != nil {
+		if v := d.Version(); v != "" {
+			libs = append(libs, RuntimeLib{Name: d.Name, Version: v})
+		}
 	}
 	libs = append(libs, collectPlatformRuntimeLibs()...)
 	for _, lib := range in.FontLibs {
@@ -630,23 +628,6 @@ func sanitizeDeviceModel(model string) string {
 		}
 	}
 	return cleaned
-}
-
-func sqliteVersion() string {
-	db, err := sqlite.Open(":memory:")
-	if err != nil {
-		return ""
-	}
-	defer db.Close()
-
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-	defer cancel()
-
-	var ver string
-	if err := db.QueryRowContext(ctx, "SELECT sqlite_version()").Scan(&ver); err != nil {
-		return ""
-	}
-	return strings.TrimSpace(ver)
 }
 
 func readTrimmedFile(path string) string {

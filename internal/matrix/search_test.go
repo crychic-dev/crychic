@@ -19,7 +19,6 @@ import (
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 
-	"github.com/liustack/sqlite/search"
 	"go.mau.fi/util/jsontime"
 	"maunium.net/go/mautrix/id"
 )
@@ -127,7 +126,7 @@ func TestSearchLocalMarksSnippet(t *testing.T) {
 	if err != nil || len(page.Hits) != 1 {
 		t.Fatalf("hits = %+v, err = %v", page, err)
 	}
-	want := []search.Part{{Text: "明天去"}, {Text: "臺灣", Hit: true}, {Text: "開會"}}
+	want := []state.SearchPart{{Text: "明天去"}, {Text: "臺灣", Hit: true}, {Text: "開會"}}
 	if got := page.Hits[0].Snippet; !slices.Equal(got, want) {
 		t.Fatalf("snippet = %+v, want %+v", got, want)
 	}

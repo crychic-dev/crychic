@@ -10,7 +10,6 @@ import (
 	"slices"
 	"time"
 
-	"github.com/liustack/sqlite/search"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
@@ -1187,6 +1186,13 @@ func (v Verification) Active() bool {
 	return v.Phase != VerificationIdle && v.Phase != VerificationCancelled && v.Phase != VerificationVerified
 }
 
+// SearchPart is a stretch of a search hit's snippet.
+type SearchPart struct {
+	Text string
+	// Hit says the text was looked for.
+	Hit bool
+}
+
 // SearchHit represents a local FTS or room message search result.
 type SearchHit struct {
 	RoomID          id.RoomID
@@ -1200,7 +1206,7 @@ type SearchHit struct {
 	Body            string
 	// Snippet is the stretch of Body around the words searched for, with
 	// those words marked. It is nil for a hit found without a query.
-	Snippet   []search.Part
+	Snippet   []SearchPart
 	Timestamp time.Time
 	// Partial says the message has only some of the words searched for, or
 	// the characters of each inside other words.

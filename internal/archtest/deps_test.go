@@ -159,6 +159,18 @@ func TestDependenciesPointDown(t *testing.T) {
 	}
 }
 
+func TestInterfaceLinksNoDatabase(t *testing.T) {
+	goBin, err := exec.LookPath("go")
+	if err != nil {
+		t.Skip("go tool not found")
+	}
+	for _, d := range listDeps(t, goBin, buildTags(), "ui") {
+		if strings.HasPrefix(d, "github.com/liustack/sqlite") || d == "go.mau.fi/util/dbutil" {
+			t.Errorf("ui links %s; a platform may run the databases in another thread", d)
+		}
+	}
+}
+
 func TestMatrixFeaturesStayBelowMatrix(t *testing.T) {
 	goBin, err := exec.LookPath("go")
 	if err != nil {

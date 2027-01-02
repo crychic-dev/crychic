@@ -19,7 +19,6 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/liustack/sqlite"
 	"maunium.net/go/mautrix"
 
 	"crychic/internal/connstate"
@@ -39,6 +38,14 @@ func certificateAlert(op *net.OpError) bool {
 	}
 	msg := op.Err.Error()
 	return strings.HasPrefix(msg, "tls: ") && strings.Contains(msg, "certificate")
+}
+
+// databaseError is the shape of *sqlite.Error. Naming that type would link the
+// database into everything that classifies a network error.
+type databaseError interface {
+	error
+	Code() int
+	ExtendedCode() int
 }
 
 func sqlError(err error) bool {
@@ -67,7 +74,7 @@ func Classify(err error) connstate.Failure {
 	var dns *net.DNSError
 	var network net.Error
 	var apply *ApplyError
-	var db *sqlite.Error
+	var db databaseError
 	var syntax *jsontext.SyntacticError
 	var semantic *json.SemanticError
 	var legacySyntax *legacyjson.SyntaxError

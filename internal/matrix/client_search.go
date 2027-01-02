@@ -206,11 +206,19 @@ func (s *Service) ServerMentions(ctx context.Context, roomIDs []id.RoomID, from 
 
 // searchSnippet marks the words of query in the stretch of body that holds
 // them best, or is nil without a query.
-func searchSnippet(body, query string) ([]search.Part, error) {
+func searchSnippet(body, query string) ([]state.SearchPart, error) {
 	if strings.TrimSpace(query) == "" {
 		return nil, nil
 	}
-	return search.Snippet(database.EventSearchTokenize, body, query, searchSnippetChars)
+	found, err := search.Snippet(database.EventSearchTokenize, body, query, searchSnippetChars)
+	if err != nil || found == nil {
+		return nil, err
+	}
+	parts := make([]state.SearchPart, len(found))
+	for i, p := range found {
+		parts[i] = state.SearchPart(p)
+	}
+	return parts, nil
 }
 
 func (s *Service) eventsToSearchHits(ctx context.Context, evts []*database.Event, query string) ([]state.SearchHit, error) {
@@ -233,7 +241,7 @@ func (s *Service) eventsToSearchHits(ctx context.Context, evts []*database.Event
 					rname = left.Name
 				}
 			}
-			var snippet []search.Part
+			var snippet []state.SearchPart
 			if snippet, err = searchSnippet(msg.Body, query); err != nil {
 				return
 			}

@@ -8,7 +8,6 @@ package applog
 import (
 	"archive/zip"
 	"bufio"
-	"database/sql"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
@@ -22,7 +21,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/liustack/sqlite"
 	"github.com/rs/zerolog"
 )
 
@@ -252,40 +250,10 @@ type Diagnostics struct {
 	Profiles []string
 	Traces   []string
 	// Storage is written as storage.json when not nil.
-	Storage *StorageReport
+	Storage any
 	// Redact replaces identifiers in the logs, crash traces and UI traces;
 	// profiles hold no text from the session.
 	Redact bool
-}
-
-// StorageReport holds the database driver's statistics and the
-// database/sql connection pool of each open database.
-type StorageReport struct {
-	Driver sqlite.Report
-	Pools  map[string]sql.DBStats
-}
-
-// StorageStats returns the driver's statistics and pools, the latter keyed
-// by database file path. Each path is cut to its directory and base name,
-// such as <account>/matrix.db, so the export tells accounts apart without
-// naming local directories.
-func StorageStats(pools map[string]sql.DBStats) StorageReport {
-	r := sqlite.Stats()
-	for i := range r.Files {
-		r.Files[i].Path = storagePath(r.Files[i].Path)
-	}
-	for i := range r.Consumes {
-		r.Consumes[i].Path = storagePath(r.Consumes[i].Path)
-	}
-	cut := make(map[string]sql.DBStats, len(pools))
-	for path, st := range pools {
-		cut[storagePath(path)] = st
-	}
-	return StorageReport{Driver: r, Pools: cut}
-}
-
-func storagePath(path string) string {
-	return filepath.Join(filepath.Base(filepath.Dir(path)), filepath.Base(path))
 }
 
 // WriteZip writes the diagnostics snapshot as a zip archive: info.json,

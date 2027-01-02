@@ -126,6 +126,8 @@ func TestSanitizeDeviceModel(t *testing.T) {
 }
 
 func TestCollectEnvironmentAndFormatText(t *testing.T) {
+	SetStorageDriver(StorageDriver{Name: "SQLite", Version: func() string { return "3.0.0" }})
+	t.Cleanup(func() { storageDriver.Store(nil) })
 	gpu := true
 	dark := true
 	report := CollectEnvironment(EnvironmentInput{

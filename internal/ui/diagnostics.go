@@ -84,7 +84,7 @@ func (a *App) exportDiagnostics(cx *core.Scope, done func(ok bool)) {
 				Logs:     logs,
 				Profiles: profiles,
 				Traces:   traces,
-				Storage:  new(applog.StorageStats(pools)),
+				Storage:  applog.StorageStats(pools),
 				Redact:   redact,
 			}
 			err = diag.WriteZip(&buf)

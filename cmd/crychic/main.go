@@ -35,6 +35,7 @@ import (
 	"crychic/internal/profiling"
 	"crychic/internal/rtc"
 	"crychic/internal/state"
+	"crychic/internal/storagestats"
 	"crychic/internal/transcription"
 	"crychic/internal/translation/offline"
 	"crychic/internal/ui"
@@ -73,6 +74,7 @@ func main() {
 	zerolog.DefaultContextLogger = &log
 	zlog.Logger = log
 	applog.RouteStdlib(log)
+	applog.SetStorageDriver(storagestats.Driver)
 	rtc.SetLogger(log)
 	if levelErr != nil {
 		log.Warn().Err(levelErr).Msg("Ignoring invalid log level")
