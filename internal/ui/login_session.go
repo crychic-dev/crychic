@@ -9,10 +9,10 @@ import (
 
 	"github.com/nsgo-dev/nsgo/core"
 
-	"crychic/internal/custody"
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 
+	"crychic/internal/localsecurity"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
@@ -36,7 +36,7 @@ func (a *App) loginUnavailableView(cx *core.Scope) core.Node {
 	turningOff := core.NewSignal(cx, false)
 	errMsg := core.NewSignal(cx, "")
 	needsStorage := func() bool {
-		return errors.Is(a.loginSessionErr.Get(), custody.ErrDatabaseEncryptionUnavailable)
+		return errors.Is(a.loginSessionErr.Get(), localsecurity.ErrDatabaseEncryptionUnavailable)
 	}
 	prepare := func(busy *core.Signal[bool], before func() error) {
 		if retrying.GetUntracked() || turningOff.GetUntracked() {

@@ -7,6 +7,7 @@ package secretstoretest
 import (
 	"sync"
 
+	"crychic/internal/localsecurity"
 	"crychic/internal/secretstore"
 )
 
@@ -14,7 +15,7 @@ import (
 type Memory struct {
 	mutex   sync.RWMutex
 	values  map[string]string
-	Backend secretstore.BackendInfo
+	Backend localsecurity.BackendInfo
 }
 
 var (
@@ -46,9 +47,9 @@ func (store *Memory) Delete(account string) error {
 	return nil
 }
 
-func (store *Memory) DescribeBackend() secretstore.BackendInfo {
+func (store *Memory) DescribeBackend() localsecurity.BackendInfo {
 	if store == nil {
-		return secretstore.BackendInfo{}
+		return localsecurity.BackendInfo{}
 	}
 	store.mutex.RLock()
 	b := store.Backend
@@ -56,7 +57,7 @@ func (store *Memory) DescribeBackend() secretstore.BackendInfo {
 	if b.Kind != "" || b.Name != "" || b.Detail != "" || b.Service != "" {
 		return b
 	}
-	return secretstore.BackendInfo{
+	return localsecurity.BackendInfo{
 		Kind:      "memory",
 		Name:      "Memory",
 		Available: true,

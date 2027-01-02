@@ -15,6 +15,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/custody"
+	"crychic/internal/localsecurity"
 	"crychic/internal/secretstore"
 	"crychic/internal/state"
 )
@@ -47,18 +48,18 @@ type AccountLocalSecurity struct {
 	UserID               id.UserID
 	DisplayName          string
 	Locked               bool
-	CredentialProtection custody.LocalCredentialProtection
+	CredentialProtection localsecurity.LocalCredentialProtection
 	HasLegacyKeyFile     bool
 	SecretProfileID      string
-	DatabaseMode         custody.DatabaseMode
+	DatabaseMode         localsecurity.DatabaseMode
 	Databases            []DatabaseFileStatus
 }
 
 // LocalSecurityDetails is the read-only snapshot rendered by the Device Storage
 // detail pages.
 type LocalSecurityDetails struct {
-	Backend                   secretstore.BackendInfo
-	CredentialProtection      custody.LocalCredentialProtection
+	Backend                   localsecurity.BackendInfo
+	CredentialProtection      localsecurity.LocalCredentialProtection
 	PassphraseEnabled         bool
 	PassphraseUnlocked        bool
 	DatabaseEncryptionEnabled bool
@@ -69,17 +70,17 @@ type LocalSecurityDetails struct {
 }
 
 // SecretBackend reports metadata for the manager's configured secret store.
-func (m *AccountManager) SecretBackend() secretstore.BackendInfo {
+func (m *AccountManager) SecretBackend() localsecurity.BackendInfo {
 	if m == nil {
-		return secretstore.BackendInfo{}
+		return localsecurity.BackendInfo{}
 	}
 	return secretstore.Describe(m.secrets)
 }
 
 // SecretBackend reports metadata for the service's configured secret store.
-func (s *Service) SecretBackend() secretstore.BackendInfo {
+func (s *Service) SecretBackend() localsecurity.BackendInfo {
 	if s == nil {
-		return secretstore.BackendInfo{}
+		return localsecurity.BackendInfo{}
 	}
 	return secretstore.Describe(s.secrets)
 }
@@ -139,19 +140,19 @@ func (m *AccountManager) LocalSecurityDetails(ctx context.Context) LocalSecurity
 			}
 			if sess.Prefs != nil {
 				if mode, err := sess.Prefs.DatabaseMode(ctx); err == nil {
-					acc.DatabaseMode = custody.DatabaseMode(mode)
+					acc.DatabaseMode = localsecurity.DatabaseMode(mode)
 				}
 			}
 		} else {
 			if details.PassphraseEnabled {
-				acc.CredentialProtection = custody.LocalCredentialProtectionPassphrase
+				acc.CredentialProtection = localsecurity.LocalCredentialProtectionPassphrase
 			}
 			if d, err := config.AccountDirs(m.baseDirs, entry.ID); err == nil {
 				dirs = d
 			}
 			if m.globalPrefs != nil && m.globalPrefs.DB() != nil {
 				if mode, err := m.globalPrefs.DB().DatabaseMode(ctx, entry.ID); err == nil {
-					acc.DatabaseMode = custody.DatabaseMode(mode)
+					acc.DatabaseMode = localsecurity.DatabaseMode(mode)
 				}
 			}
 		}
@@ -181,7 +182,7 @@ func (s *Service) LocalSecurityDetails(ctx context.Context) LocalSecurityDetails
 	details := LocalSecurityDetails{
 		Backend:                   secretstore.Describe(s.secrets),
 		CredentialProtection:      acc.CredentialProtection,
-		DatabaseEncryptionEnabled: mode == custody.DatabaseEncrypted,
+		DatabaseEncryptionEnabled: mode == localsecurity.DatabaseEncrypted,
 	}
 	populateAccountDiskSecurity(ctx, s.dirs, s.sqlDB, &acc, &details.Cipher)
 	details.Accounts = []AccountLocalSecurity{acc}

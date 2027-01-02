@@ -24,6 +24,7 @@ import (
 	"crychic/internal/custody"
 	"crychic/internal/dbguard"
 	"crychic/internal/hicli/database"
+	"crychic/internal/localsecurity"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/secretstore/secretstoretest"
 	"crychic/internal/state"
@@ -554,11 +555,11 @@ func TestLockedAccountIsolation(t *testing.T) {
 			ctx := t.Context()
 			old, keys := loadedAccounts(t)
 			a := old.Session("a")
-			if err := a.Prefs.SetDatabaseMode(ctx, string(custody.DatabaseEnablePending)); err != nil {
+			if err := a.Prefs.SetDatabaseMode(ctx, string(localsecurity.DatabaseEnablePending)); err != nil {
 				t.Fatal(err)
 			}
 			if all {
-				if err := old.Session("b").Prefs.SetDatabaseMode(ctx, string(custody.DatabaseEnablePending)); err != nil {
+				if err := old.Session("b").Prefs.SetDatabaseMode(ctx, string(localsecurity.DatabaseEnablePending)); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -569,7 +570,7 @@ func TestLockedAccountIsolation(t *testing.T) {
 				t.Fatal(err)
 			}
 			databaseKeys.Clear()
-			if err := old.globalPrefs.DB().SetDatabaseMode(ctx, a.ID, string(custody.DatabaseEnablePending)); err != nil {
+			if err := old.globalPrefs.DB().SetDatabaseMode(ctx, a.ID, string(localsecurity.DatabaseEnablePending)); err != nil {
 				t.Fatal(err)
 			}
 			key := accountPickleSecret(t, keys, a)
@@ -649,9 +650,9 @@ func reloadAccounts(t *testing.T, old *AccountManager, keys *secretstoretest.Fau
 
 func checkAccountEncryption(t *testing.T, s *AccountSession, enabled bool) {
 	t.Helper()
-	want := custody.DatabasePlain
+	want := localsecurity.DatabasePlain
 	if enabled {
-		want = custody.DatabaseEncrypted
+		want = localsecurity.DatabaseEncrypted
 	}
 	if mode, err := s.Service.DatabaseMode(); err != nil || mode != want {
 		t.Fatalf("%s mode = %q, %v; want %q", s.ID, mode, err, want)
@@ -708,7 +709,7 @@ func TestAccountManagerSetDatabaseEncryptionPreflightFailure(t *testing.T) {
 	m, keys := loadedAccounts(t)
 	a, b := m.ActiveSession(), m.Session("b")
 	keys.ReadErr = core.ErrSecretsUnavailable
-	if err := m.SetDatabaseEncryption(t.Context(), true); !errors.Is(err, custody.ErrDatabaseEncryptionUnavailable) {
+	if err := m.SetDatabaseEncryption(t.Context(), true); !errors.Is(err, localsecurity.ErrDatabaseEncryptionUnavailable) {
 		t.Fatalf("preflight: %v", err)
 	}
 	if m.ActiveSession() != a || m.Session("b") != b || m.DatabaseEncryptionEnabled() || m.IsMigrating() {
@@ -773,7 +774,7 @@ func TestAccountManagerNewAccountInheritsEncryption(t *testing.T) {
 		t.Fatal(err)
 	}
 	keys.WriteErr = core.ErrSecretsUnavailable
-	if s, err := m.BeginAddAccount(ctx); !errors.Is(err, custody.ErrDatabaseEncryptionUnavailable) || s != nil || m.PendingSession() != nil {
+	if s, err := m.BeginAddAccount(ctx); !errors.Is(err, localsecurity.ErrDatabaseEncryptionUnavailable) || s != nil || m.PendingSession() != nil {
 		t.Fatalf("add without secure storage: %v", err)
 	}
 	if files, err := filepath.Glob(filepath.Join(m.baseDirs.Data, "accounts", "*", "pickle.key")); err != nil || len(files) != 0 {

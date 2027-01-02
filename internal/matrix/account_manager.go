@@ -23,6 +23,7 @@ import (
 	"crychic/internal/custody"
 	"crychic/internal/dbguard"
 	"crychic/internal/hicli"
+	"crychic/internal/localsecurity"
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/netproxy"
@@ -1151,25 +1152,25 @@ func (m *AccountManager) HasLockedAccounts() bool {
 	return !m.migrating && len(m.sessions) < len(m.registry.Accounts)
 }
 
-func (m *AccountManager) LocalCredentialProtection() custody.LocalCredentialProtection {
+func (m *AccountManager) LocalCredentialProtection() localsecurity.LocalCredentialProtection {
 	if m.custody.VaultActive() {
-		return custody.LocalCredentialProtectionPassphrase
+		return localsecurity.LocalCredentialProtectionPassphrase
 	}
 	if m.secrets == nil {
-		return custody.LocalCredentialProtectionDisabled
+		return localsecurity.LocalCredentialProtectionDisabled
 	}
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	if len(m.sessions) == 0 {
-		return custody.LocalCredentialProtectionSystemStorage
+		return localsecurity.LocalCredentialProtectionSystemStorage
 	}
-	result := custody.LocalCredentialProtectionDisabled
+	result := localsecurity.LocalCredentialProtectionDisabled
 	for _, s := range m.sessions {
 		switch s.Service.LocalCredentialProtection() {
-		case custody.LocalCredentialProtectionSystemStorage:
-			return custody.LocalCredentialProtectionSystemStorage
-		case custody.LocalCredentialProtectionUnknown:
-			result = custody.LocalCredentialProtectionUnknown
+		case localsecurity.LocalCredentialProtectionSystemStorage:
+			return localsecurity.LocalCredentialProtectionSystemStorage
+		case localsecurity.LocalCredentialProtectionUnknown:
+			result = localsecurity.LocalCredentialProtectionUnknown
 		}
 	}
 	return result
@@ -1249,7 +1250,7 @@ func (m *AccountManager) SetDatabaseEncryption(ctx context.Context, enabled bool
 	}
 	defer m.endEncryptionChange()
 	if enabled && !m.custody.CanEncrypt() {
-		return custody.ErrDatabaseEncryptionUnavailable
+		return localsecurity.ErrDatabaseEncryptionUnavailable
 	}
 	if len(sessions) == 0 {
 		err = m.custody.SetEncryptionDefault(ctx, enabled)

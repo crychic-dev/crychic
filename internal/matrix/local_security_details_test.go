@@ -14,7 +14,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/hicli/database"
-	"crychic/internal/secretstore"
+	"crychic/internal/localsecurity"
 	"crychic/internal/secretstore/secretstoretest"
 	"crychic/internal/state"
 )
@@ -23,7 +23,7 @@ func TestLocalSecurityDetailsPlainAndEncrypted(t *testing.T) {
 	ctx := context.Background()
 	dirs := accountTestDirs(t)
 	store := &secretstoretest.Memory{
-		Backend: secretstore.BackendInfo{
+		Backend: localsecurity.BackendInfo{
 			Kind:      "freedesktop_secret_service",
 			Name:      "GNOME Keyring",
 			Detail:    "Login",

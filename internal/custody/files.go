@@ -21,11 +21,7 @@ import (
 	"crychic/internal/dbguard"
 	"crychic/internal/hicli"
 	"crychic/internal/instance"
-)
-
-var (
-	ErrDatabaseEncryptionUnavailable = errors.New("db encryption requires secure storage")
-	ErrDatabaseEncryptionSpace       = errors.New("insufficient space for db copy")
+	"crychic/internal/localsecurity"
 )
 
 // migrateDatabaseEncryption runs offline, with both pools closed. The caller
@@ -175,7 +171,7 @@ func prepareDatabase(ctx context.Context, path, tmp string, key []byte, enabled 
 		return false, err
 	}
 	if free < uint64(info.Size()) {
-		return false, fmt.Errorf("%w: %d bytes available, need at least %d", ErrDatabaseEncryptionSpace, free, info.Size())
+		return false, fmt.Errorf("%w: %d bytes available, need at least %d", localsecurity.ErrDatabaseEncryptionSpace, free, info.Size())
 	}
 	out, err := os.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_RDWR, 0600)
 	if err != nil {

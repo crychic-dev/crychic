@@ -11,7 +11,7 @@ import (
 	"github.com/rs/zerolog"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/custody"
+	"crychic/internal/localsecurity"
 	"crychic/internal/netfault"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
@@ -39,7 +39,7 @@ func (a *App) SetStartupRetry(fn func()) {
 	a.startupRetry = fn
 }
 
-func (a *App) SetStartupMigration(mode custody.DatabaseMode) {
+func (a *App) SetStartupMigration(mode localsecurity.DatabaseMode) {
 	a.startupMigration = mode
 	if a.startupMigrationSig != nil {
 		a.startupMigrationSig.Set(mode)

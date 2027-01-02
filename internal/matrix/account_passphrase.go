@@ -9,6 +9,7 @@ import (
 
 	"crychic/internal/custody"
 	"crychic/internal/keywrap"
+	"crychic/internal/localsecurity"
 )
 
 // PassphraseEnabled reports whether a device passphrase vault is configured in settings.db.
@@ -145,7 +146,7 @@ func (m *AccountManager) DisablePassphrase(ctx context.Context, passphrase strin
 		return keywrap.ErrEmptyPassphrase
 	}
 	if m.secrets == nil {
-		return custody.ErrDatabaseEncryptionUnavailable
+		return localsecurity.ErrDatabaseEncryptionUnavailable
 	}
 	sessions, err := m.beginEncryptionChange(ctx)
 	if err != nil {

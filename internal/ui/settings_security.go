@@ -15,11 +15,11 @@ import (
 	nsui "github.com/nsgo-dev/nsgo/ui"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/custody"
 	"crychic/internal/keywrap"
 	"crychic/internal/locales"
 	"crychic/internal/state"
 
+	"crychic/internal/localsecurity"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
@@ -83,18 +83,18 @@ func (s *settingsState) securityStatusGroup(cx *core.Scope) core.Node {
 	)
 }
 
-func (a *App) localCredentialProtection() custody.LocalCredentialProtection {
+func (a *App) localCredentialProtection() localsecurity.LocalCredentialProtection {
 	if a.accounts != nil {
 		return a.accounts.LocalCredentialProtection()
 	}
 	if a.matrix != nil {
 		return a.matrix.LocalCredentialProtection()
 	}
-	return custody.LocalCredentialProtectionUnknown
+	return localsecurity.LocalCredentialProtectionUnknown
 }
 
-func supportsLocalEncryption(p custody.LocalCredentialProtection) bool {
-	return p == custody.LocalCredentialProtectionSystemStorage || p == custody.LocalCredentialProtectionPassphrase
+func supportsLocalEncryption(p localsecurity.LocalCredentialProtection) bool {
+	return p == localsecurity.LocalCredentialProtectionSystemStorage || p == localsecurity.LocalCredentialProtectionPassphrase
 }
 
 func (a *App) localEncryptionEnabled() bool {
@@ -112,16 +112,16 @@ func (s *settingsState) localProtectionGroup(cx *core.Scope) core.Node {
 			a.observeService()
 			_ = a.accountRev.Get()
 			switch a.localCredentialProtection() {
-			case custody.LocalCredentialProtectionPassphrase:
+			case localsecurity.LocalCredentialProtectionPassphrase:
 				return locales.SettingsSecurityLocalCredentialsPassphrase(cx)
-			case custody.LocalCredentialProtectionSystemStorage:
+			case localsecurity.LocalCredentialProtectionSystemStorage:
 				if s.localSecurity != nil {
 					if d := s.localSecurity.details.Get(); d != nil && d.Backend.Name != "" {
 						return locales.SettingsSecurityLocalCredentialsProtectedBy(cx, d.Backend.Name)
 					}
 				}
 				return locales.SettingsSecurityLocalCredentialsProtected(cx)
-			case custody.LocalCredentialProtectionDisabled:
+			case localsecurity.LocalCredentialProtectionDisabled:
 				return locales.SettingsSecurityLocalCredentialsDisabled(cx)
 			default:
 				return locales.SettingsSecurityPending(cx)
@@ -147,7 +147,7 @@ func (s *settingsState) localEncryptionRow(cx *core.Scope) core.Node {
 		enabled := checked()
 		protection := a.localCredentialProtection()
 		switch {
-		case protection == custody.LocalCredentialProtectionUnknown && a.accounts == nil && a.matrix == nil:
+		case protection == localsecurity.LocalCredentialProtectionUnknown && a.accounts == nil && a.matrix == nil:
 			return locales.SettingsSecurityPending(cx)
 		case !enabled && !supportsLocalEncryption(protection):
 			return locales.SettingsSecurityLocalEncryptionUnavailable(cx)
@@ -155,7 +155,7 @@ func (s *settingsState) localEncryptionRow(cx *core.Scope) core.Node {
 			return locales.SettingsSecurityLocalEncryptionLocked(cx)
 		case enabled:
 			return locales.SettingsSecurityLocalEncryptionOn(cx)
-		case protection == custody.LocalCredentialProtectionPassphrase:
+		case protection == localsecurity.LocalCredentialProtectionPassphrase:
 			return locales.SettingsSecurityLocalEncryptionOffPassphrase(cx)
 		default:
 			return locales.SettingsSecurityLocalEncryptionOff(cx)
@@ -205,7 +205,7 @@ func (a *App) openLocalEncryptionDialog(initial localEncryptionAction) {
 			Body: []core.Node{
 				core.Text{ContentFunc: func() string {
 					if enabling() {
-						if a.localCredentialProtection() == custody.LocalCredentialProtectionPassphrase {
+						if a.localCredentialProtection() == localsecurity.LocalCredentialProtectionPassphrase {
 							return locales.SettingsSecurityLocalEncryptionEnableDescPassphrase(cx)
 						}
 						return locales.SettingsSecurityLocalEncryptionEnableDesc(cx)
@@ -238,9 +238,9 @@ func (a *App) openLocalEncryptionDialog(initial localEncryptionAction) {
 			},
 			OnError: func(err error) bool {
 				switch {
-				case errors.Is(err, custody.ErrDatabaseEncryptionSpace):
+				case errors.Is(err, localsecurity.ErrDatabaseEncryptionSpace):
 					ctl.ErrText.Set(locales.SettingsSecurityLocalEncryptionErrSpace(cx))
-				case errors.Is(err, custody.ErrDatabaseEncryptionUnavailable):
+				case errors.Is(err, localsecurity.ErrDatabaseEncryptionUnavailable):
 					ctl.ErrText.Set(locales.SettingsSecurityLocalEncryptionErrStorage(cx))
 				case errors.Is(err, mxmodel.ErrLockedAccountsPresent):
 					ctl.ErrText.Set(locales.SettingsSecurityLocalEncryptionLocked(cx))
@@ -419,7 +419,7 @@ func (a *App) openPassphraseVaultDialog(initial passphraseVaultActionKind) {
 				switch {
 				case errors.Is(err, keywrap.ErrWrongPassphrase):
 					ctl.ErrText.Set(locales.SettingsSecurityPassphraseWrong(cx))
-				case errors.Is(err, custody.ErrDatabaseEncryptionUnavailable):
+				case errors.Is(err, localsecurity.ErrDatabaseEncryptionUnavailable):
 					ctl.ErrText.Set(locales.SettingsSecurityLocalEncryptionErrStorage(cx))
 				case errors.Is(err, mxmodel.ErrLockedAccountsPresent):
 					ctl.ErrText.Set(locales.SettingsSecurityLocalEncryptionLocked(cx))

@@ -21,6 +21,7 @@ import (
 	"maunium.net/go/mautrix/id"
 	"maunium.net/go/mautrix/oauth"
 
+	"crychic/internal/clienterr"
 	"crychic/internal/hicli"
 	"crychic/internal/hicli/jsoncmd"
 	"crychic/internal/matrix/mxmodel"
@@ -111,7 +112,7 @@ func (s *Service) finishLogin() {
 	}
 }
 
-var ErrInsecureHomeserver = hicli.ErrInsecureHomeserver
+var ErrInsecureHomeserver = clienterr.ErrInsecureHomeserver
 
 func resolveHomeserver(ctx context.Context, server string) (string, error) {
 	if mxmodel.IsWebURL(server) {

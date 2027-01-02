@@ -29,6 +29,7 @@ import (
 	"crychic/internal/applog"
 	"crychic/internal/config"
 	"crychic/internal/custody"
+	"crychic/internal/localsecurity"
 	"crychic/internal/matrix"
 	"crychic/internal/profiling"
 	"crychic/internal/rtc"
@@ -241,7 +242,7 @@ func main() {
 				var loginErr error
 				if err == nil && mgr.AccountCount() == 0 {
 					_, err = mgr.EnsureLoginSession(startupCtx)
-					if errors.Is(err, custody.ErrDatabaseEncryptionUnavailable) {
+					if errors.Is(err, localsecurity.ErrDatabaseEncryptionUnavailable) {
 						// The login page can resolve this one.
 						err, loginErr = nil, err
 					}

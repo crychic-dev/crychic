@@ -11,7 +11,7 @@ import (
 	"errors"
 	"fmt"
 
-	"crychic/internal/hicli"
+	"crychic/internal/clienterr"
 	"crychic/internal/hicli/jsoncmd"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/matrix/mxmodel"
@@ -57,7 +57,7 @@ const maxKeyFileRounds = 10_000_000
 // encrypted key file.
 func (s *Trust) ExportRoomKeys(ctx context.Context, passphrase string) ([]byte, error) {
 	if s.client() == nil || s.client().CryptoStore == nil {
-		return nil, hicli.ErrCryptoStoreUnavailable
+		return nil, clienterr.ErrCryptoStoreUnavailable
 	}
 	return exportRoomKeys(ctx, s.client().CryptoStore, passphrase)
 }
@@ -76,7 +76,7 @@ func exportRoomKeys(ctx context.Context, store crypto.Store, passphrase string) 
 // better than the stored session; total counts all entries in the file.
 func (s *Trust) ImportRoomKeys(ctx context.Context, passphrase string, data []byte) (imported, total int, err error) {
 	if s.client() == nil || s.client().Crypto == nil {
-		return 0, 0, hicli.ErrCryptoStoreUnavailable
+		return 0, 0, clienterr.ErrCryptoStoreUnavailable
 	}
 	return importRoomKeys(ctx, s.client().Crypto, passphrase, data)
 }

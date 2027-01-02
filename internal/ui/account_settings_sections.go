@@ -14,8 +14,8 @@ import (
 	"github.com/rs/zerolog"
 
 	"crychic/internal/config"
-	"crychic/internal/custody"
 	"crychic/internal/locales"
+	"crychic/internal/localsecurity"
 	"crychic/internal/matrix"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
@@ -68,7 +68,7 @@ func (s *settingsState) installSectionEffects() {
 		active     bool
 		hasManager bool
 		hasService bool
-		protection custody.LocalCredentialProtection
+		protection localsecurity.LocalCredentialProtection
 		accountRev uint64
 		migrating  bool
 	}

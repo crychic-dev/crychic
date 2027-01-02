@@ -20,13 +20,12 @@ import (
 	"maunium.net/go/mautrix/id"
 	"maunium.net/go/mautrix/oauth"
 
+	"crychic/internal/clienterr"
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
 )
 
 var DefaultInitialDeviceDisplayName = "mautrix hiclient"
-
-var ErrInsecureHomeserver = errors.New("server-provided homeserver URL must use HTTPS")
 
 func checkHomeserverRedirect(req *http.Request, via []*http.Request) error {
 	if len(via) >= 10 {
@@ -34,7 +33,7 @@ func checkHomeserverRedirect(req *http.Request, via []*http.Request) error {
 	}
 	prev := via[len(via)-1].URL
 	if req.URL.Scheme != "https" && (prev.Scheme != "http" || req.URL.Scheme != "http" || req.URL.Host != prev.Host) {
-		return ErrInsecureHomeserver
+		return clienterr.ErrInsecureHomeserver
 	}
 	return nil
 }
@@ -42,7 +41,7 @@ func checkHomeserverRedirect(req *http.Request, via []*http.Request) error {
 func secureHomeserverURL(raw string) (*url.URL, error) {
 	u, err := url.Parse(raw)
 	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil {
-		return nil, ErrInsecureHomeserver
+		return nil, clienterr.ErrInsecureHomeserver
 	}
 	return u, nil
 }

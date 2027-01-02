@@ -13,6 +13,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/config/configtest"
 	"crychic/internal/keywrap"
+	"crychic/internal/localsecurity"
 	"crychic/internal/secretstore/secretstoretest"
 )
 
@@ -109,15 +110,15 @@ func TestVaultChangeRollback(t *testing.T) {
 func TestEncryptionChangeRollback(t *testing.T) {
 	t.Parallel()
 	c, _, accounts := custodianFixture(t)
-	setMode := func(id string, mode DatabaseMode) {
+	setMode := func(id string, mode localsecurity.DatabaseMode) {
 		t.Helper()
 		if err := c.db.SetDatabaseMode(t.Context(), id, string(mode)); err != nil {
 			t.Fatal(err)
 		}
 	}
-	checkModes := func(wantA, wantB DatabaseMode) {
+	checkModes := func(wantA, wantB localsecurity.DatabaseMode) {
 		t.Helper()
-		for id, want := range map[string]DatabaseMode{"a": wantA, "b": wantB} {
+		for id, want := range map[string]localsecurity.DatabaseMode{"a": wantA, "b": wantB} {
 			if mode, err := c.db.DatabaseMode(t.Context(), id); err != nil || mode != string(want) {
 				t.Fatalf("%s mode = %q, %v; want %q", id, mode, err, want)
 			}
@@ -125,20 +126,20 @@ func TestEncryptionChangeRollback(t *testing.T) {
 	}
 	for _, tc := range []struct {
 		enabled      bool
-		pendA, pendB DatabaseMode
+		pendA, pendB localsecurity.DatabaseMode
 	}{
-		{true, DatabaseEncrypted, DatabaseEnablePending},
-		{false, DatabaseDisablePending, DatabasePlain},
+		{true, localsecurity.DatabaseEncrypted, localsecurity.DatabaseEnablePending},
+		{false, localsecurity.DatabaseDisablePending, localsecurity.DatabasePlain},
 	} {
-		setMode("a", DatabaseEncrypted)
-		setMode("b", DatabasePlain)
+		setMode("a", localsecurity.DatabaseEncrypted)
+		setMode("b", localsecurity.DatabasePlain)
 		change, err := c.PrepareEncryption(t.Context(), accounts, tc.enabled)
 		if err != nil {
 			t.Fatal(err)
 		}
 		checkModes(tc.pendA, tc.pendB)
 		change.Rollback()
-		checkModes(DatabaseEncrypted, DatabasePlain)
+		checkModes(localsecurity.DatabaseEncrypted, localsecurity.DatabasePlain)
 		if enabled, err := c.db.DatabaseEncryptionEnabled(t.Context()); err != nil || enabled {
 			t.Fatalf("rollback changed the default: %v, %v", enabled, err)
 		}

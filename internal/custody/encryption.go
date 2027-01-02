@@ -7,6 +7,7 @@ import (
 	"context"
 
 	"crychic/internal/config"
+	"crychic/internal/localsecurity"
 )
 
 // EncryptionChange is a recorded intent to convert the databases of accounts.
@@ -29,9 +30,9 @@ func (c *Custodian) SetEncryptionDefault(ctx context.Context, enabled bool) erro
 // commits, so the default has to match by then.
 func (c *Custodian) PrepareEncryption(ctx context.Context, accounts []Account, enabled bool) (*EncryptionChange, error) {
 	e := &EncryptionChange{c: c, accounts: accounts, previous: make(map[string]string, len(accounts)+1), enabled: enabled}
-	pending := DatabaseDisablePending
+	pending := localsecurity.DatabaseDisablePending
 	if enabled {
-		pending = DatabaseEnablePending
+		pending = localsecurity.DatabaseEnablePending
 	}
 	fallback, err := c.db.DatabaseMode(ctx, config.GlobalScope)
 	if err != nil {
@@ -44,8 +45,8 @@ func (c *Custodian) PrepareEncryption(ctx context.Context, accounts []Account, e
 		if err != nil {
 			return nil, err
 		}
-		mode := DatabaseMode(raw)
-		if enabled || mode == DatabaseEncrypted || mode == DatabaseDisablePending {
+		mode := localsecurity.DatabaseMode(raw)
+		if enabled || mode == localsecurity.DatabaseEncrypted || mode == localsecurity.DatabaseDisablePending {
 			keys, err := c.derivedKeys(ctx, a)
 			if err != nil {
 				return nil, err
@@ -63,11 +64,11 @@ func (c *Custodian) PrepareEncryption(ctx context.Context, accounts []Account, e
 	return e, nil
 }
 
-func (e *EncryptionChange) target() DatabaseMode {
+func (e *EncryptionChange) target() localsecurity.DatabaseMode {
 	if e.enabled {
-		return DatabaseEncrypted
+		return localsecurity.DatabaseEncrypted
 	}
-	return DatabasePlain
+	return localsecurity.DatabasePlain
 }
 
 // Rollback gives every account and the default their previous mode back.

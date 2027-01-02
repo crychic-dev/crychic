@@ -15,13 +15,11 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/clienterr"
 	"crychic/internal/dbguard"
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/database/upgrades"
 )
-
-// ErrCryptoStoreUnavailable means the crypto store is not initialized.
-var ErrCryptoStoreUnavailable = errors.New("encryption store unavailable")
 
 // DatabaseVersionChecks returns the schema version checks for matrix.db.
 func DatabaseVersionChecks() []dbguard.TableCheck {
@@ -111,7 +109,7 @@ func (h *HiClient) ClearUnverifiedNextBatch(ctx context.Context) (bool, error) {
 // encryptLock so the next send creates a fresh session.
 func (h *HiClient) DiscardOutboundGroupSession(ctx context.Context, roomID id.RoomID) error {
 	if h.CryptoStore == nil {
-		return ErrCryptoStoreUnavailable
+		return clienterr.ErrCryptoStoreUnavailable
 	}
 	h.encryptLock.Lock()
 	defer h.encryptLock.Unlock()

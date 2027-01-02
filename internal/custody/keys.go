@@ -6,16 +6,18 @@ package custody
 import (
 	"crypto/hkdf"
 	"crypto/sha256"
+
+	"crychic/internal/localsecurity"
 )
 
 type Keys struct {
 	Root, Matrix, Cache []byte
-	Protection          LocalCredentialProtection
+	Protection          localsecurity.LocalCredentialProtection
 }
 
 func (k Keys) Clear() { clear(k.Root); clear(k.Matrix); clear(k.Cache) }
 
-func deriveDatabaseKeys(root []byte, protection LocalCredentialProtection) (Keys, error) {
+func deriveDatabaseKeys(root []byte, protection localsecurity.LocalCredentialProtection) (Keys, error) {
 	matrix, err := hkdf.Key(sha256.New, root, nil, "crychic/v1/matrix.db", 32)
 	if err != nil {
 		clear(root)

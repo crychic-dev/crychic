@@ -13,16 +13,13 @@ import (
 	"go.mau.fi/util/jsontime"
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/oauth"
+
+	"crychic/internal/clienterr"
 )
 
 var (
 	// ErrReloginNoAccount means there is no stored session to sign back in to.
 	ErrReloginNoAccount = errors.New("no stored session to sign in to again")
-	// ErrReloginOtherUser means the new token belongs to another account.
-	ErrReloginOtherUser = errors.New("signed in as a different account")
-	// ErrReloginOtherDevice means the server gave the new token to another
-	// device, so the local keys and history would not match it.
-	ErrReloginOtherDevice = errors.New("server did not sign in to the existing device")
 )
 
 // ReloginToken is a fresh credential for the session this client already
@@ -137,9 +134,9 @@ func (h *HiClient) installReloginToken(ctx context.Context, tok ReloginToken) er
 	var mismatch error
 	switch {
 	case who.UserID != cur.UserID:
-		mismatch = ErrReloginOtherUser
+		mismatch = clienterr.ErrReloginOtherUser
 	case who.DeviceID != cur.DeviceID:
-		mismatch = ErrReloginOtherDevice
+		mismatch = clienterr.ErrReloginOtherDevice
 	}
 	if mismatch != nil {
 		// The session is useless here, so do not leave it on the account.

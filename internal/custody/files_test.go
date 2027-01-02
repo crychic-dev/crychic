@@ -20,6 +20,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/config/configtest"
 	"crychic/internal/hicli"
+	"crychic/internal/localsecurity"
 	"crychic/internal/secretstore"
 	"crychic/internal/secretstore/secretstoretest"
 )
@@ -252,13 +253,13 @@ func TestDatabaseModeRecovery(t *testing.T) {
 	db := configtest.PrefsStore(t, t.TempDir(), config.DefaultPreferences()).DB()
 	c := New(db, vault, func(err error) { t.Error(err) })
 	a := Account{ID: "a", Dirs: dirs}
-	checkMode := func(want DatabaseMode) {
+	checkMode := func(want localsecurity.DatabaseMode) {
 		t.Helper()
 		if mode, err := db.DatabaseMode(t.Context(), a.ID); err != nil || mode != string(want) {
 			t.Fatalf("mode %q, want %q: %v", mode, want, err)
 		}
 	}
-	if err := db.SetDatabaseMode(t.Context(), a.ID, string(DatabaseEnablePending)); err != nil {
+	if err := db.SetDatabaseMode(t.Context(), a.ID, string(localsecurity.DatabaseEnablePending)); err != nil {
 		t.Fatal(err)
 	}
 	// A crash after both swaps leaves the intent but not the final mode.
@@ -269,14 +270,14 @@ func TestDatabaseModeRecovery(t *testing.T) {
 	if _, err := c.PrepareDatabases(t.Context(), a); !errors.Is(err, core.ErrSecretsUnavailable) {
 		t.Fatal(err)
 	}
-	checkMode(DatabaseEnablePending)
+	checkMode(localsecurity.DatabaseEnablePending)
 	vault.ReadErr = nil
 	keys, err := c.PrepareDatabases(t.Context(), a)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer keys.Clear()
-	checkMode(DatabaseEncrypted)
+	checkMode(localsecurity.DatabaseEncrypted)
 	vault.ReadErr = core.ErrSecretsUnavailable
 	if _, err = c.PrepareDatabases(t.Context(), a); !errors.Is(err, core.ErrSecretsUnavailable) {
 		t.Fatal(err)

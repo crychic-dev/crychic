@@ -17,6 +17,7 @@ import (
 	"crychic/internal/dbguard"
 	"crychic/internal/hicli"
 	"crychic/internal/keywrap"
+	"crychic/internal/localsecurity"
 	"crychic/internal/secretstore"
 )
 
@@ -138,7 +139,7 @@ func (c *Custodian) copyVaultKey() ([]byte, error) {
 
 // vaultKeys unwraps the root key of an account with vaultKey and derives its
 // database keys unless mode is plain.
-func (c *Custodian) vaultKeys(ctx context.Context, accountID string, mode DatabaseMode, vaultKey []byte) (Keys, error) {
+func (c *Custodian) vaultKeys(ctx context.Context, accountID string, mode localsecurity.DatabaseMode, vaultKey []byte) (Keys, error) {
 	wrapped, found, err := c.db.AccountKeyWrap(ctx, accountID)
 	if err != nil {
 		return Keys{}, err
@@ -150,13 +151,13 @@ func (c *Custodian) vaultKeys(ctx context.Context, accountID string, mode Databa
 	if err != nil {
 		return Keys{}, err
 	}
-	if mode == DatabasePlain {
-		return Keys{Root: root, Protection: LocalCredentialProtectionPassphrase}, nil
+	if mode == localsecurity.DatabasePlain {
+		return Keys{Root: root, Protection: localsecurity.LocalCredentialProtectionPassphrase}, nil
 	}
-	return deriveDatabaseKeys(root, LocalCredentialProtectionPassphrase)
+	return deriveDatabaseKeys(root, localsecurity.LocalCredentialProtectionPassphrase)
 }
 
-func (c *Custodian) keysForMode(ctx context.Context, a Account, mode DatabaseMode) (Keys, error) {
+func (c *Custodian) keysForMode(ctx context.Context, a Account, mode localsecurity.DatabaseMode) (Keys, error) {
 	if !c.VaultActive() {
 		return SystemKeys(a.Dirs.Data, c.secrets, mode)
 	}
@@ -175,39 +176,39 @@ func (c *Custodian) DatabaseKeys(ctx context.Context, a Account) (Keys, error) {
 	if err != nil {
 		return Keys{}, err
 	}
-	return c.keysForMode(ctx, a, DatabaseMode(mode))
+	return c.keysForMode(ctx, a, localsecurity.DatabaseMode(mode))
 }
 
 // derivedKeys loads the database keys whatever the mode is. SystemKeys returns
 // none for a pending enable, and a nil key would pass a plaintext file off as
 // converted.
 func (c *Custodian) derivedKeys(ctx context.Context, a Account) (Keys, error) {
-	return c.keysForMode(ctx, a, DatabaseEncrypted)
+	return c.keysForMode(ctx, a, localsecurity.DatabaseEncrypted)
 }
 
 // CheckDatabases refuses databases newer than this build supports. It opens
 // them read-only.
 func (c *Custodian) CheckDatabases(ctx context.Context, a Account) error {
-	return c.checkDatabases(ctx, a, func(mode DatabaseMode) (Keys, error) {
-		if mode.pending() {
+	return c.checkDatabases(ctx, a, func(mode localsecurity.DatabaseMode) (Keys, error) {
+		if mode.Pending() {
 			return c.derivedKeys(ctx, a)
 		}
 		return c.keysForMode(ctx, a, mode)
 	})
 }
 
-func (c *Custodian) checkDatabases(ctx context.Context, a Account, load func(DatabaseMode) (Keys, error)) error {
+func (c *Custodian) checkDatabases(ctx context.Context, a Account, load func(localsecurity.DatabaseMode) (Keys, error)) error {
 	raw, err := c.db.DatabaseMode(ctx, a.ID)
 	if err != nil {
 		return err
 	}
-	mode := DatabaseMode(raw)
+	mode := localsecurity.DatabaseMode(raw)
 	keys, err := load(mode)
 	if err != nil {
 		return err
 	}
 	defer keys.Clear()
-	if mode.pending() {
+	if mode.Pending() {
 		return checkMigrationFiles(ctx, a.Dirs, keys)
 	}
 	if err = dbguard.CheckFileWithKey(ctx, filepath.Join(a.Dirs.Data, "matrix.db"), keys.Matrix, hicli.DatabaseVersionChecks()...); err != nil {
@@ -224,8 +225,8 @@ func (c *Custodian) CheckDatabasesCurrent(ctx context.Context, a Account) error 
 	if err != nil {
 		return err
 	}
-	mode := DatabaseMode(raw)
-	if mode.pending() {
+	mode := localsecurity.DatabaseMode(raw)
+	if mode.Pending() {
 		return dbguard.ErrUpgradePending
 	}
 	keys, err := c.keysForMode(ctx, a, mode)
@@ -246,17 +247,17 @@ func (c *Custodian) PrepareDatabases(ctx context.Context, a Account) (Keys, erro
 	if err != nil {
 		return Keys{}, err
 	}
-	mode := DatabaseMode(raw)
+	mode := localsecurity.DatabaseMode(raw)
 	path := filepath.Join(a.Dirs.Data, "matrix.db")
 	info, err := os.Stat(path)
-	if errors.Is(err, os.ErrNotExist) && mode == DatabasePlain {
+	if errors.Is(err, os.ErrNotExist) && mode == localsecurity.DatabasePlain {
 		return c.keysForMode(ctx, a, mode)
 	}
 	if err != nil {
 		return Keys{}, err
 	}
 	// A lost journal must not create a plaintext cache or fallback pickle key.
-	if mode == DatabasePlain && info.Size() > 0 {
+	if mode == localsecurity.DatabasePlain && info.Size() > 0 {
 		encrypted, err := EncryptedHeader(path)
 		if err != nil {
 			return Keys{}, err
@@ -265,14 +266,14 @@ func (c *Custodian) PrepareDatabases(ctx context.Context, a Account) (Keys, erro
 			return Keys{}, errors.New("expected a plaintext Matrix database")
 		}
 	}
-	if mode.pending() {
-		enabled := mode == DatabaseEnablePending
+	if mode.Pending() {
+		enabled := mode == localsecurity.DatabaseEnablePending
 		if err := c.migrateDatabases(ctx, a, enabled); err != nil {
 			return Keys{}, err
 		}
-		mode = DatabasePlain
+		mode = localsecurity.DatabasePlain
 		if enabled {
-			mode = DatabaseEncrypted
+			mode = localsecurity.DatabaseEncrypted
 		}
 		if err := c.db.SetDatabaseMode(ctx, a.ID, string(mode)); err != nil {
 			return Keys{}, err
@@ -308,7 +309,7 @@ func (c *Custodian) CreateKeys(ctx context.Context, a Account) (Keys, error) {
 	if err != nil || !enabled {
 		return keys, err
 	}
-	if err := c.db.SetDatabaseMode(ctx, a.ID, string(DatabaseEncrypted)); err != nil {
+	if err := c.db.SetDatabaseMode(ctx, a.ID, string(localsecurity.DatabaseEncrypted)); err != nil {
 		keys.Clear()
 		return Keys{}, err
 	}

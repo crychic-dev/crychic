@@ -21,6 +21,7 @@ import (
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/event"
 
+	"crychic/internal/clienterr"
 	"crychic/internal/hicli/database"
 )
 
@@ -60,7 +61,7 @@ func TestHomeserverRedirectRejectsDowngrade(t *testing.T) {
 	if resp != nil {
 		resp.Body.Close()
 	}
-	if !errors.Is(err, ErrInsecureHomeserver) {
+	if !errors.Is(err, clienterr.ErrInsecureHomeserver) {
 		t.Fatalf("expected downgrade rejection, got %v", err)
 	}
 }

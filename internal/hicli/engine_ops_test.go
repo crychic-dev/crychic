@@ -9,6 +9,7 @@ import (
 
 	"maunium.net/go/mautrix/event"
 
+	"crychic/internal/clienterr"
 	"crychic/internal/hicli/jsoncmd"
 )
 
@@ -86,7 +87,7 @@ func TestOutboundGroupSessionOperations(t *testing.T) {
 	}
 
 	var noStore HiClient
-	if err := noStore.DiscardOutboundGroupSession(ctx, sendTestRoom); !errors.Is(err, ErrCryptoStoreUnavailable) {
+	if err := noStore.DiscardOutboundGroupSession(ctx, sendTestRoom); !errors.Is(err, clienterr.ErrCryptoStoreUnavailable) {
 		t.Fatalf("nil store err = %v, want ErrCryptoStoreUnavailable", err)
 	}
 }

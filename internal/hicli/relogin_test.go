@@ -15,6 +15,7 @@ import (
 
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/clienterr"
 	"crychic/internal/hicli/database"
 )
 
@@ -102,7 +103,7 @@ func TestReloginRefusesOtherDevice(t *testing.T) {
 	client, srv := newReloginTestClient(t)
 	srv.device.Store(id.DeviceID("NEWDEVICE"))
 	err := client.ReloginPassword(t.Context(), "hunter2")
-	if !errors.Is(err, ErrReloginOtherDevice) {
+	if !errors.Is(err, clienterr.ErrReloginOtherDevice) {
 		t.Fatalf("ReloginPassword() error = %v, want ErrReloginOtherDevice", err)
 	}
 	body, _ := srv.loginBody.Load().(map[string]any)

@@ -29,6 +29,7 @@ import (
 	"crychic/internal/hicli/database"
 	"crychic/internal/instance"
 	"crychic/internal/keywrap"
+	"crychic/internal/localsecurity"
 	"crychic/internal/matrix/uia"
 	"crychic/internal/secretstore/secretstoretest"
 	"crychic/internal/state"
@@ -107,9 +108,9 @@ func TestPassphraseVaultFinishesInterruptedMigration(t *testing.T) {
 		if err := os.WriteFile(cachePath, unconverted, 0o600); err != nil {
 			t.Fatal(err)
 		}
-		pending := custody.DatabaseDisablePending
+		pending := localsecurity.DatabaseDisablePending
 		if enabled {
-			pending = custody.DatabaseEnablePending
+			pending = localsecurity.DatabaseEnablePending
 		}
 		if err := m.globalPrefs.DB().SetDatabaseMode(ctx, "a", string(pending)); err != nil {
 			t.Fatal(err)
@@ -646,7 +647,7 @@ func TestLogoutKeepsKeyInVault(t *testing.T) {
 				if _, err := os.Stat(filepath.Join(s.Dirs.Data, "pickle.key")); !errors.Is(err, os.ErrNotExist) {
 					t.Fatalf("logout wrote a key file: %v", err)
 				}
-				if got := s.Service.LocalCredentialProtection(); got != custody.LocalCredentialProtectionPassphrase {
+				if got := s.Service.LocalCredentialProtection(); got != localsecurity.LocalCredentialProtectionPassphrase {
 					t.Fatalf("protection after logout = %v, want passphrase", got)
 				}
 				checkAccountEncryption(t, s, encrypted)

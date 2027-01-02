@@ -12,11 +12,10 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	nsui "github.com/nsgo-dev/nsgo/ui"
 
-	"crychic/internal/custody"
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
-	"crychic/internal/secretstore"
 
+	"crychic/internal/localsecurity"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
@@ -242,7 +241,7 @@ func (a *App) credentialPassphraseGroup(cx *core.Scope, d *matrix.LocalSecurityD
 	)
 }
 
-func (a *App) credentialBackendGroup(cx *core.Scope, b secretstore.BackendInfo) core.Node {
+func (a *App) credentialBackendGroup(cx *core.Scope, b localsecurity.BackendInfo) core.Node {
 	provider := b.Name
 	if provider == "" {
 		provider = locales.CommonUnavailable(cx)
@@ -377,7 +376,7 @@ func (a *App) keyCustodyGroup(cx *core.Scope, d *matrix.LocalSecurityDetails) co
 			}
 		}
 		switch {
-		case d.PassphraseEnabled || acc.CredentialProtection == custody.LocalCredentialProtectionPassphrase:
+		case d.PassphraseEnabled || acc.CredentialProtection == localsecurity.LocalCredentialProtectionPassphrase:
 			rows = append(rows, kit.ActionRow(cx, rowTitle,
 				func() string { return locales.SettingsSecurityKeyPassphrase(cx) },
 				nil, nil))
@@ -440,7 +439,7 @@ func (a *App) accountDatabasesGroups(cx *core.Scope, accounts []matrix.AccountLo
 	return groups
 }
 
-func formatBackendSummary(b secretstore.BackendInfo) string {
+func formatBackendSummary(b localsecurity.BackendInfo) string {
 	switch {
 	case b.Name != "" && b.Detail != "":
 		return b.Name + " (" + b.Detail + ")"

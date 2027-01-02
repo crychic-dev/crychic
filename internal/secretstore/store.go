@@ -3,7 +3,11 @@
 
 package secretstore
 
-import "github.com/nsgo-dev/nsgo/core"
+import (
+	"github.com/nsgo-dev/nsgo/core"
+
+	"crychic/internal/localsecurity"
+)
 
 // Store keeps small application secrets in the platform's protected store.
 type Store interface {
@@ -12,26 +16,17 @@ type Store interface {
 	Delete(account string) error
 }
 
-// BackendInfo describes the platform secret store backing a Store.
-type BackendInfo struct {
-	Kind      string
-	Name      string
-	Detail    string
-	Service   string
-	Available bool
-}
-
 // Describer is optionally implemented by a Store to report backend metadata
 // without prompting the user or reading secrets.
 type Describer interface {
-	DescribeBackend() BackendInfo
+	DescribeBackend() localsecurity.BackendInfo
 }
 
 // Describe returns backend metadata for store. It returns a zero BackendInfo
 // when store is nil or does not expose backend details.
-func Describe(store Store) BackendInfo {
+func Describe(store Store) localsecurity.BackendInfo {
 	if store == nil {
-		return BackendInfo{}
+		return localsecurity.BackendInfo{}
 	}
 	if d, ok := store.(Describer); ok {
 		return d.DescribeBackend()
@@ -41,17 +36,17 @@ func Describe(store Store) BackendInfo {
 		return fromCoreSecrets(s)
 	case *core.Secrets:
 		if s == nil {
-			return BackendInfo{}
+			return localsecurity.BackendInfo{}
 		}
 		return fromCoreSecrets(*s)
 	default:
-		return BackendInfo{}
+		return localsecurity.BackendInfo{}
 	}
 }
 
-func fromCoreSecrets(s core.Secrets) BackendInfo {
+func fromCoreSecrets(s core.Secrets) localsecurity.BackendInfo {
 	b := s.Backend()
-	return BackendInfo{
+	return localsecurity.BackendInfo{
 		Kind:      string(b.Kind),
 		Name:      b.Name,
 		Detail:    b.Detail,

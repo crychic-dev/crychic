@@ -20,6 +20,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/backoff"
+	"crychic/internal/clienterr"
 	"crychic/internal/connfail"
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
@@ -167,7 +168,7 @@ func busyRetryDelay(attempt int) time.Duration { return busyRetry.Delay(attempt)
 func (h *hiSyncer) OnFailedSync(_ *mautrix.RespSync, err error) (time.Duration, error) {
 	h.updatePresence()
 	c := h.HiClient
-	if c.IsGuest() && errors.Is(err, MGuestAccessForbidden) {
+	if c.IsGuest() && errors.Is(err, clienterr.MGuestAccessForbidden) {
 		return 0, err
 	}
 	if errors.Is(err, mautrix.MUnknownToken) || errors.Is(err, mautrix.ErrOAuthInvalidGrant) {

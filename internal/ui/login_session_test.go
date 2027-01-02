@@ -15,7 +15,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/config/configtest"
-	"crychic/internal/custody"
+	"crychic/internal/localsecurity"
 	"crychic/internal/matrix"
 	"crychic/internal/state"
 )
@@ -78,7 +78,7 @@ func newBlockedLoginTestApp(t *testing.T) (*App, *matrix.AccountManager, *nsgote
 		t.Fatal(err)
 	}
 	_, err := mgr.EnsureLoginSession(t.Context())
-	if !errors.Is(err, custody.ErrDatabaseEncryptionUnavailable) {
+	if !errors.Is(err, localsecurity.ErrDatabaseEncryptionUnavailable) {
 		t.Fatalf("login session error = %v", err)
 	}
 	a := NewApp(dirs, prefs, state.NewStore())
@@ -98,7 +98,7 @@ func TestStartupLoginWithoutSecureStorage(t *testing.T) {
 func TestLoginRetryKeepsEncryption(t *testing.T) {
 	t.Parallel()
 	a, mgr, app := newBlockedLoginTestApp(t)
-	stale := fmt.Errorf("before the retry: %w", custody.ErrDatabaseEncryptionUnavailable)
+	stale := fmt.Errorf("before the retry: %w", localsecurity.ErrDatabaseEncryptionUnavailable)
 	a.SetLoginSessionError(stale)
 	app.WaitFor(loginStorageTitle, uiWaitLimit)
 	app.Press(`text:"Retry"`)

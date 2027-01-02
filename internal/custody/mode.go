@@ -10,29 +10,15 @@ import (
 	"path/filepath"
 
 	"crychic/internal/config"
+	"crychic/internal/localsecurity"
 )
 
-// The migration journal belongs with matrix.db, not preferences: resetting
-// preferences must never switch a database back to plaintext.
-type DatabaseMode string
-
-const (
-	DatabasePlain          DatabaseMode = "plain"
-	DatabaseEncrypted      DatabaseMode = "encrypted"
-	DatabaseEnablePending  DatabaseMode = "enable"
-	DatabaseDisablePending DatabaseMode = "disable"
-)
-
-func (mode DatabaseMode) pending() bool {
-	return mode == DatabaseEnablePending || mode == DatabaseDisablePending
-}
-
-func PendingStartupMigration(ctx context.Context, db *config.SettingsDB) DatabaseMode {
+func PendingStartupMigration(ctx context.Context, db *config.SettingsDB) localsecurity.DatabaseMode {
 	mode, _ := db.PendingDatabaseMigration(ctx)
-	return DatabaseMode(mode)
+	return localsecurity.DatabaseMode(mode)
 }
 
-func detectDiskDatabaseMode(dirs config.Dirs) (DatabaseMode, bool, error) {
+func detectDiskDatabaseMode(dirs config.Dirs) (localsecurity.DatabaseMode, bool, error) {
 	matrix, err := EncryptedHeader(filepath.Join(dirs.Data, "matrix.db"))
 	if err != nil {
 		return "", false, err
@@ -44,7 +30,7 @@ func detectDiskDatabaseMode(dirs config.Dirs) (DatabaseMode, bool, error) {
 		return "", false, err
 	}
 	if matrix {
-		return DatabaseEncrypted, true, nil
+		return localsecurity.DatabaseEncrypted, true, nil
 	}
-	return DatabasePlain, true, nil
+	return localsecurity.DatabasePlain, true, nil
 }

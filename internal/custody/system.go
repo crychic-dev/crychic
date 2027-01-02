@@ -17,6 +17,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/rs/zerolog"
 
+	"crychic/internal/localsecurity"
 	"crychic/internal/secretstore"
 )
 
@@ -32,7 +33,7 @@ func (s profileSecrets) Set(account, value string) error {
 	return s.Store.Set(s.prefix+account, value)
 }
 func (s profileSecrets) Delete(account string) error { return s.Store.Delete(s.prefix + account) }
-func (s profileSecrets) DescribeBackend() secretstore.BackendInfo {
+func (s profileSecrets) DescribeBackend() localsecurity.BackendInfo {
 	return secretstore.Describe(s.Store)
 }
 
@@ -265,8 +266,8 @@ func readExistingPickleKey(dataDir string, store secretstore.Store) ([]byte, err
 
 // SystemKeys loads the keys an account in mode opens its databases with. It
 // returns none unless the databases are encrypted.
-func SystemKeys(dir string, store secretstore.Store, mode DatabaseMode) (Keys, error) {
-	if mode == DatabaseEncrypted || mode == DatabaseDisablePending {
+func SystemKeys(dir string, store secretstore.Store, mode localsecurity.DatabaseMode) (Keys, error) {
+	if mode == localsecurity.DatabaseEncrypted || mode == localsecurity.DatabaseDisablePending {
 		return loadDatabaseKeys(dir, store)
 	}
 	return Keys{}, nil
@@ -275,7 +276,7 @@ func SystemKeys(dir string, store secretstore.Store, mode DatabaseMode) (Keys, e
 // Migration must never create a replacement key or use a key stored beside the database.
 func loadDatabaseKeys(dir string, store secretstore.Store) (Keys, error) {
 	if store == nil {
-		return Keys{}, ErrDatabaseEncryptionUnavailable
+		return Keys{}, localsecurity.ErrDatabaseEncryptionUnavailable
 	}
 	if _, err := os.Stat(filepath.Join(dir, "secrets.id")); err != nil {
 		return Keys{}, err
@@ -286,7 +287,7 @@ func loadDatabaseKeys(dir string, store secretstore.Store) (Keys, error) {
 	}
 	value, ok, err := profile.Get(pickleKeySecret)
 	if errors.Is(err, core.ErrSecretsUnavailable) {
-		return Keys{}, fmt.Errorf("%w: %w", ErrDatabaseEncryptionUnavailable, err)
+		return Keys{}, fmt.Errorf("%w: %w", localsecurity.ErrDatabaseEncryptionUnavailable, err)
 	}
 	if err != nil {
 		return Keys{}, err
@@ -308,12 +309,12 @@ func loadDatabaseKeys(dir string, store secretstore.Store) (Keys, error) {
 			return Keys{}, errors.Join(errors.New("another local key exists on disk"), err)
 		}
 	}
-	return deriveDatabaseKeys(root, LocalCredentialProtectionSystemStorage)
+	return deriveDatabaseKeys(root, localsecurity.LocalCredentialProtectionSystemStorage)
 }
 
 func createSecureDatabaseKeys(dir string, store secretstore.Store) (Keys, error) {
 	if store == nil {
-		return Keys{}, ErrDatabaseEncryptionUnavailable
+		return Keys{}, localsecurity.ErrDatabaseEncryptionUnavailable
 	}
 	profile, err := secretsForProfile(dir, store)
 	if err != nil {
@@ -326,11 +327,11 @@ func createSecureDatabaseKeys(dir string, store secretstore.Store) (Keys, error)
 	if err = profile.Set(pickleKeySecret, hex.EncodeToString(root)); err != nil {
 		clear(root)
 		if errors.Is(err, core.ErrSecretsUnavailable) {
-			err = fmt.Errorf("%w: %w", ErrDatabaseEncryptionUnavailable, err)
+			err = fmt.Errorf("%w: %w", localsecurity.ErrDatabaseEncryptionUnavailable, err)
 		}
 		return Keys{}, err
 	}
-	return deriveDatabaseKeys(root, LocalCredentialProtectionSystemStorage)
+	return deriveDatabaseKeys(root, localsecurity.LocalCredentialProtectionSystemStorage)
 }
 
 // HasLegacyKeyFile reports whether the root key is stored beside the database.

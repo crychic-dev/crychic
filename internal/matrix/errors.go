@@ -9,7 +9,7 @@ import (
 
 	"maunium.net/go/mautrix"
 
-	"crychic/internal/hicli"
+	"crychic/internal/clienterr"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/msc"
 )
@@ -20,7 +20,7 @@ var ErrUserLimitExceeded = mautrix.RespError{ErrCode: msc.UserLimitExceeded.Read
 var (
 	ErrGuestAccessForbidden   = errors.New("guest accounts cannot perform this action")
 	ErrServiceStopped         = errors.New("account service stopped")
-	ErrCryptoStoreUnavailable = hicli.ErrCryptoStoreUnavailable
+	ErrCryptoStoreUnavailable = clienterr.ErrCryptoStoreUnavailable
 )
 
 // IsForbidden reports whether err is a Matrix M_FORBIDDEN error.
@@ -60,7 +60,7 @@ func UserLimitDetails(err error) mxmodel.UserLimit {
 
 func IsGuestAccessForbidden(err error) bool {
 	var he mautrix.HTTPError
-	return errors.Is(err, ErrGuestAccessForbidden) || errors.Is(err, hicli.MGuestAccessForbidden) || errors.As(err, &he) && he.RespError != nil && he.RespError.ErrCode == hicli.MGuestAccessForbidden.ErrCode
+	return errors.Is(err, ErrGuestAccessForbidden) || errors.Is(err, clienterr.MGuestAccessForbidden) || errors.As(err, &he) && he.RespError != nil && he.RespError.ErrCode == clienterr.MGuestAccessForbidden.ErrCode
 }
 
 func classifyGuestError(err error) error {

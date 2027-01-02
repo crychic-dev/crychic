@@ -21,9 +21,9 @@ import (
 	"github.com/rs/zerolog"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/custody"
 	"crychic/internal/hicli"
 	"crychic/internal/hicli/database"
+	"crychic/internal/localsecurity"
 	"crychic/internal/secretstore/secretstoretest"
 	"crychic/internal/state"
 )
@@ -219,14 +219,14 @@ func TestLoadUnattendedLeavesChangesToTheWindow(t *testing.T) {
 	t.Run("encryption change", func(t *testing.T) {
 		t.Parallel()
 		m := reopenableAccounts(t, func(m *AccountManager) {
-			if err := m.globalPrefs.DB().SetDatabaseMode(ctx, "b", string(custody.DatabaseEnablePending)); err != nil {
+			if err := m.globalPrefs.DB().SetDatabaseMode(ctx, "b", string(localsecurity.DatabaseEnablePending)); err != nil {
 				t.Fatal(err)
 			}
 		})()
 		if err := m.LoadUnattended(ctx); !errors.Is(err, ErrNeedsWindow) {
 			t.Fatalf("LoadUnattended() = %v, want ErrNeedsWindow", err)
 		}
-		if mode, err := m.globalPrefs.DB().DatabaseMode(ctx, "b"); err != nil || mode != string(custody.DatabaseEnablePending) {
+		if mode, err := m.globalPrefs.DB().DatabaseMode(ctx, "b"); err != nil || mode != string(localsecurity.DatabaseEnablePending) {
 			t.Fatalf("database mode = %q, %v, want the change still pending", mode, err)
 		}
 	})

@@ -14,9 +14,9 @@ import (
 	nsui "github.com/nsgo-dev/nsgo/ui"
 
 	"crychic/internal/config"
-	"crychic/internal/custody"
 	"crychic/internal/dbguard"
 	"crychic/internal/locales"
+	"crychic/internal/localsecurity"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
@@ -218,9 +218,9 @@ func (a *App) startupView(cx *core.Scope) core.Node {
 						ContentFunc: func() string {
 							if a.startupState.Get() == "loading" {
 								switch a.startupMigrationSig.Get() {
-								case custody.DatabaseEnablePending:
+								case localsecurity.DatabaseEnablePending:
 									return locales.SettingsSecurityLocalEncryptionEnabling(cx)
-								case custody.DatabaseDisablePending:
+								case localsecurity.DatabaseDisablePending:
 									return locales.SettingsSecurityLocalEncryptionDisabling(cx)
 								}
 								return locales.StartupUnlocking(cx)

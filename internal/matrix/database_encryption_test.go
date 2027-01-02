@@ -14,19 +14,20 @@ import (
 
 	"crychic/internal/custody"
 	"crychic/internal/dbguard"
+	"crychic/internal/localsecurity"
 )
 
 func TestAccountDatabaseEncryptionRestart(t *testing.T) {
 	m, vault := loadedAccounts(t)
 	ctx := t.Context()
 	a := m.ActiveSession()
-	checkMode := func(want custody.DatabaseMode) {
+	checkMode := func(want localsecurity.DatabaseMode) {
 		t.Helper()
 		if got, err := a.Service.DatabaseMode(); err != nil || got != want {
 			t.Fatalf("mode %q, want %q: %v", got, want, err)
 		}
 	}
-	setMode := func(mode custody.DatabaseMode) {
+	setMode := func(mode localsecurity.DatabaseMode) {
 		t.Helper()
 		if err := a.Prefs.SetDatabaseMode(ctx, string(mode)); err != nil {
 			t.Fatal(err)
@@ -49,13 +50,13 @@ func TestAccountDatabaseEncryptionRestart(t *testing.T) {
 			t.Fatal("lost cached media", err)
 		}
 	}
-	checkMode(custody.DatabasePlain)
+	checkMode(localsecurity.DatabasePlain)
 	if err := a.Cache.PutMedia(ctx, "marker", "image/png", []byte("preserved")); err != nil {
 		t.Fatal(err)
 	}
-	setMode(custody.DatabaseEnablePending)
+	setMode(localsecurity.DatabaseEnablePending)
 	restart()
-	checkMode(custody.DatabaseEncrypted)
+	checkMode(localsecurity.DatabaseEncrypted)
 	for _, session := range m.Sessions() {
 		for _, path := range []string{filepath.Join(session.Dirs.Data, "matrix.db"), filepath.Join(session.Dirs.Cache, "cache.db")} {
 			raw, err := os.ReadFile(path)
@@ -68,10 +69,10 @@ func TestAccountDatabaseEncryptionRestart(t *testing.T) {
 		}
 	}
 	restart()
-	checkMode(custody.DatabaseEncrypted)
-	setMode(custody.DatabaseDisablePending)
+	checkMode(localsecurity.DatabaseEncrypted)
+	setMode(localsecurity.DatabaseDisablePending)
 	restart()
-	checkMode(custody.DatabasePlain)
+	checkMode(localsecurity.DatabasePlain)
 	restart()
 }
 
@@ -79,7 +80,7 @@ func TestPendingEncryptionPreflightBlocksDowngrade(t *testing.T) {
 	m, vault := loadedAccounts(t)
 	a, b := m.Session("a"), m.Session("b")
 	for _, s := range []*AccountSession{a, b} {
-		if err := s.Prefs.SetDatabaseMode(t.Context(), string(custody.DatabaseEnablePending)); err != nil {
+		if err := s.Prefs.SetDatabaseMode(t.Context(), string(localsecurity.DatabaseEnablePending)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -91,7 +92,7 @@ func TestPendingEncryptionPreflightBlocksDowngrade(t *testing.T) {
 	}
 	defer keys.Clear()
 	// A crash after both swaps leaves the intent but not the final mode.
-	if err := m.globalPrefs.DB().SetDatabaseMode(ctx, b.ID, string(custody.DatabaseEnablePending)); err != nil {
+	if err := m.globalPrefs.DB().SetDatabaseMode(ctx, b.ID, string(localsecurity.DatabaseEnablePending)); err != nil {
 		t.Fatal(err)
 	}
 	db, err := custody.OpenMatrixDB(dbguard.FileURI(filepath.Join(b.Dirs.Cache, "cache.db"), ""), keys.Cache)

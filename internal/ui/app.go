@@ -13,7 +13,7 @@ import (
 
 	"crychic/assets"
 	"crychic/internal/config"
-	"crychic/internal/custody"
+	"crychic/internal/localsecurity"
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/matrix/mxmodel"
@@ -45,8 +45,8 @@ type App struct {
 
 	startupState        *core.Signal[string]
 	startupMode         string
-	startupMigration    custody.DatabaseMode
-	startupMigrationSig *core.Signal[custody.DatabaseMode]
+	startupMigration    localsecurity.DatabaseMode
+	startupMigrationSig *core.Signal[localsecurity.DatabaseMode]
 	startupRetry        func()
 	startupDowngrade    DowngradeInfo
 	// loggingOut is true while a logout runs.

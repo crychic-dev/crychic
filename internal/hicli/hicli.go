@@ -37,6 +37,7 @@ import (
 	"crychic/internal/netfault"
 	"crychic/internal/supervise"
 
+	"crychic/internal/clienterr"
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
 	"crychic/internal/hicli/slidingsync"
@@ -429,7 +430,6 @@ func (h *HiClient) Start(ctx context.Context) error {
 }
 
 var ErrFailedToCheckServerVersions = errors.New("failed to check server versions")
-var MGuestAccessForbidden = mautrix.RespError{ErrCode: "M_GUEST_ACCESS_FORBIDDEN"}
 var ErrOutdatedServer = errors.New("homeserver is outdated")
 var MinimumSpecVersion = spec.Floor
 
@@ -548,7 +548,7 @@ func (h *HiClient) Sync() {
 	log.Info().Msg("Starting syncing")
 	err := h.runSync(ctx)
 	if err != nil && ctx.Err() == nil {
-		if h.IsGuest() && errors.Is(err, MGuestAccessForbidden) {
+		if h.IsGuest() && errors.Is(err, clienterr.MGuestAccessForbidden) {
 			h.SyncStatus.Store(syncWaiting)
 			return
 		}

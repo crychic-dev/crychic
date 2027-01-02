@@ -18,6 +18,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/dbguard"
 	"crychic/internal/keywrap"
+	"crychic/internal/localsecurity"
 )
 
 var (
@@ -76,9 +77,9 @@ func (c *Custodian) createVaultKeys(ctx context.Context, accountID string, deriv
 		return Keys{}, err
 	}
 	if deriveDB {
-		return deriveDatabaseKeys(root, LocalCredentialProtectionPassphrase)
+		return deriveDatabaseKeys(root, localsecurity.LocalCredentialProtectionPassphrase)
 	}
-	return Keys{Root: root, Protection: LocalCredentialProtectionPassphrase}, nil
+	return Keys{Root: root, Protection: localsecurity.LocalCredentialProtectionPassphrase}, nil
 }
 
 func verifyPersistedPassphraseVault(ctx context.Context, db *config.SettingsDB, passphrase string, roots map[string][]byte) error {
@@ -173,7 +174,7 @@ func (c *Custodian) systemRoot(ctx context.Context, a Account) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if DatabaseMode(mode) == DatabasePlain {
+	if localsecurity.DatabaseMode(mode) == localsecurity.DatabasePlain {
 		return readExistingPickleKey(a.Dirs.Data, c.secrets)
 	}
 	keys, err := loadDatabaseKeys(a.Dirs.Data, c.secrets)
@@ -237,7 +238,7 @@ func deleteSpareKeyFile(dataDir string, root []byte) error {
 }
 
 func (c *Custodian) deleteSpareSystemKey(a Account, keys Keys) error {
-	if keys.Protection != LocalCredentialProtectionPassphrase || c.secrets == nil {
+	if keys.Protection != localsecurity.LocalCredentialProtectionPassphrase || c.secrets == nil {
 		return nil
 	}
 	if _, err := os.Stat(filepath.Join(a.Dirs.Data, "secrets.id")); errors.Is(err, os.ErrNotExist) {
@@ -284,7 +285,7 @@ func (c *Custodian) PrepareDisable(ctx context.Context, passphrase string, accou
 	roots := make(map[string][]byte, len(accounts))
 	defer clearRoots(roots)
 	for _, a := range accounts {
-		keys, err := c.vaultKeys(ctx, a.ID, DatabasePlain, vaultKey)
+		keys, err := c.vaultKeys(ctx, a.ID, localsecurity.DatabasePlain, vaultKey)
 		if err != nil {
 			return nil, err
 		}
@@ -307,7 +308,7 @@ func (d *VaultDisable) writeRoot(a Account, root []byte) error {
 	}
 	if err := ps.Set(pickleKeySecret, hex.EncodeToString(root)); err != nil {
 		if errors.Is(err, core.ErrSecretsUnavailable) {
-			return fmt.Errorf("%w: %w", ErrDatabaseEncryptionUnavailable, err)
+			return fmt.Errorf("%w: %w", localsecurity.ErrDatabaseEncryptionUnavailable, err)
 		}
 		return err
 	}
@@ -363,7 +364,7 @@ func (c *Custodian) PrepareUnlock(ctx context.Context, passphrase string, locked
 		return nil, err
 	}
 	for _, a := range locked {
-		err := c.checkDatabases(ctx, a, func(mode DatabaseMode) (Keys, error) {
+		err := c.checkDatabases(ctx, a, func(mode localsecurity.DatabaseMode) (Keys, error) {
 			return c.vaultKeys(ctx, a.ID, mode, vaultKey)
 		})
 		if err != nil && (errors.Is(err, dbguard.ErrDatabaseDowngrade) || ctx.Err() != nil) {

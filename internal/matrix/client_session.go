@@ -20,23 +20,23 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/custody"
 	"crychic/internal/hicli"
 	"crychic/internal/hicli/slidingsync"
+	"crychic/internal/localsecurity"
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
 )
 
-func (s *Service) DatabaseMode() (custody.DatabaseMode, error) {
+func (s *Service) DatabaseMode() (localsecurity.DatabaseMode, error) {
 	if s.prefs == nil {
-		return custody.DatabasePlain, nil
+		return localsecurity.DatabasePlain, nil
 	}
 	mode, err := s.prefs.DatabaseMode(context.Background())
-	return custody.DatabaseMode(mode), err
+	return localsecurity.DatabaseMode(mode), err
 }
 
-func (s *Service) LocalCredentialProtection() custody.LocalCredentialProtection {
-	return custody.LocalCredentialProtection(s.localCredentialProtection.Load())
+func (s *Service) LocalCredentialProtection() localsecurity.LocalCredentialProtection {
+	return localsecurity.LocalCredentialProtection(s.localCredentialProtection.Load())
 }
 
 // Media returns the async MXC media & avatar manager.

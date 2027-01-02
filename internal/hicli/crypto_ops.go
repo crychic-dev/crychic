@@ -19,6 +19,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/clienterr"
 	"crychic/internal/hicli/jsoncmd"
 )
 
@@ -231,7 +232,7 @@ func (h *HiClient) IsAwaitingVerificationSecrets(ctx context.Context) bool {
 // cross-signing public keys.
 func (h *HiClient) OwnCrossSigningPublicKeys(ctx context.Context) (*crypto.CrossSigningPublicKeysCache, error) {
 	if h.Crypto == nil {
-		return nil, ErrCryptoStoreUnavailable
+		return nil, clienterr.ErrCryptoStoreUnavailable
 	}
 	return h.Crypto.GetOwnCrossSigningPublicKeys(ctx)
 }
@@ -240,7 +241,7 @@ func (h *HiClient) OwnCrossSigningPublicKeys(ctx context.Context) (*crypto.Cross
 // master private key) and the Megolm backup key into hicli's crypto state.
 func (h *HiClient) ImportVerificationSecrets(pubkeys *crypto.CrossSigningPublicKeysCache, seeds crypto.CrossSigningSeeds, backupKeyBytes []byte) error {
 	if h.Crypto == nil {
-		return ErrCryptoStoreUnavailable
+		return clienterr.ErrCryptoStoreUnavailable
 	}
 	if len(seeds.MasterKey) > 0 {
 		if err := h.Crypto.ImportCrossSigningKeys(seeds); err != nil {
@@ -327,7 +328,7 @@ func (h *HiClient) PreloadStoredCrossSigningSecrets(ctx context.Context) {
 // SignOwnDevice signs this device's identity with its loaded self-signing key.
 func (h *HiClient) SignOwnDevice(ctx context.Context) error {
 	if h.Crypto == nil {
-		return ErrCryptoStoreUnavailable
+		return clienterr.ErrCryptoStoreUnavailable
 	}
 	return h.Crypto.SignOwnDevice(ctx, h.Crypto.OwnIdentity())
 }
@@ -335,7 +336,7 @@ func (h *HiClient) SignOwnDevice(ctx context.Context) error {
 // AcceptUserIdentity stops reporting the identity of userID as changed.
 func (h *HiClient) AcceptUserIdentity(ctx context.Context, userID id.UserID) error {
 	if h.CryptoStore == nil {
-		return ErrCryptoStoreUnavailable
+		return clienterr.ErrCryptoStoreUnavailable
 	}
 	keys, err := h.CryptoStore.GetCrossSigningKeys(ctx, userID)
 	if err != nil {
@@ -362,7 +363,7 @@ func (h *HiClient) cryptoStore() crypto.Store {
 func (h *HiClient) GetStoredSecret(ctx context.Context, name id.Secret) (string, error) {
 	store := h.cryptoStore()
 	if store == nil {
-		return "", ErrCryptoStoreUnavailable
+		return "", clienterr.ErrCryptoStoreUnavailable
 	}
 	return store.GetSecret(ctx, name)
 }
@@ -371,7 +372,7 @@ func (h *HiClient) GetStoredSecret(ctx context.Context, name id.Secret) (string,
 func (h *HiClient) PutStoredSecret(ctx context.Context, name id.Secret, value string) error {
 	store := h.cryptoStore()
 	if store == nil {
-		return ErrCryptoStoreUnavailable
+		return clienterr.ErrCryptoStoreUnavailable
 	}
 	return store.PutSecret(ctx, name, value)
 }
@@ -380,7 +381,7 @@ func (h *HiClient) PutStoredSecret(ctx context.Context, name id.Secret, value st
 // m.secret.request, waiting up to timeout for a validated response.
 func (h *HiClient) RequestSecret(ctx context.Context, name id.Secret, validate func(string) (bool, error), timeout time.Duration) error {
 	if h.Crypto == nil {
-		return ErrCryptoStoreUnavailable
+		return clienterr.ErrCryptoStoreUnavailable
 	}
 	return h.Crypto.GetOrRequestSecret(ctx, name, validate, timeout)
 }

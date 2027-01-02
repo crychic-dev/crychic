@@ -31,6 +31,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/custody"
 	"crychic/internal/dbguard"
+	"crychic/internal/localsecurity"
 	"crychic/internal/matrix/calls"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/sticky"
@@ -316,7 +317,7 @@ func (h callHost) IncomingCall(in state.IncomingCall) {
 func (h callHost) IncomingCallEnded(roomID id.RoomID) { h.s.notifications.dismiss(roomID) }
 
 func (s *Service) openClient(ctx context.Context, keys custody.Keys) error {
-	s.localCredentialProtection.Store(uint32(custody.LocalCredentialProtectionUnknown))
+	s.localCredentialProtection.Store(uint32(localsecurity.LocalCredentialProtectionUnknown))
 	s.conn.ResetTLS()
 	pickleKey, secure := keys.Root, keys.Root != nil
 	var err error
@@ -404,7 +405,7 @@ func (s *Service) openClient(ctx context.Context, keys custody.Keys) error {
 		s.sqlDB = nil
 		return err
 	}
-	protection := custody.LocalCredentialProtectionDisabled
+	protection := localsecurity.LocalCredentialProtectionDisabled
 	if secure {
 		if err := s.client.EncryptAccountTokens(ctx, pickleKey); err != nil {
 			_ = sqlDB.Close()
@@ -412,8 +413,8 @@ func (s *Service) openClient(ctx context.Context, keys custody.Keys) error {
 			return fmt.Errorf("protect account tokens: %w", err)
 		}
 		protection = keys.Protection
-		if protection == custody.LocalCredentialProtectionUnknown {
-			protection = custody.LocalCredentialProtectionSystemStorage
+		if protection == localsecurity.LocalCredentialProtectionUnknown {
+			protection = localsecurity.LocalCredentialProtectionSystemStorage
 		}
 	}
 	s.localCredentialProtection.Store(uint32(protection))

@@ -28,6 +28,8 @@ var forbidden = map[string][]string{
 	"state":            {"config", "netproxy", "hicli", "matrix", "ui"},
 	"hicli":            {"custody", "matrix", "ui"},
 	"custody":          {"state", "matrix", "ui"},
+	"localsecurity":    {"config", "cache", "custody", "dbguard", "secretstore", "state", "hicli", "matrix", "ui"},
+	"clienterr":        {"config", "cache", "custody", "dbguard", "state", "hicli", "matrix", "ui"},
 	"matrix":           {"translation", "transcription", "ui"},
 	"matrix/mxmodel":   {"config", "cache", "custody", "dbguard", "hicli", "rtc", "ui"},
 	"matrix/mxmedia":   {"config", "cache", "custody", "dbguard", "hicli", "rtc", "ui"},
