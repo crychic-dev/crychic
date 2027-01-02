@@ -753,3 +753,35 @@ func TestUITestsRunInParallel(t *testing.T) {
 		"voice_record_test.go":                 18, // nsgotest.MicrophoneInput, canDecodeImage, canPlay
 	})
 }
+
+// maxAppMethods only goes down. A new feature belongs in a package under
+// internal/ui that takes a Host, as serverinfo does.
+const maxAppMethods = 1707
+
+func TestUIAppStopsGrowing(t *testing.T) {
+	t.Parallel()
+	_, files := parseProductionUIFiles(t)
+	methods := 0
+	for _, f := range files {
+		if strings.Contains(f.name, "/") {
+			continue
+		}
+		for _, decl := range f.file.Decls {
+			fn, ok := decl.(*ast.FuncDecl)
+			if !ok || fn.Recv == nil {
+				continue
+			}
+			if ptr, ok := fn.Recv.List[0].Type.(*ast.StarExpr); ok {
+				if recv, ok := ptr.X.(*ast.Ident); ok && recv.Name == "App" {
+					methods++
+				}
+			}
+		}
+	}
+	if methods > maxAppMethods {
+		t.Errorf("ui.App has %d methods, more than %d; put the new ones in a package of their own", methods, maxAppMethods)
+	}
+	if methods < maxAppMethods {
+		t.Errorf("ui.App has %d methods; lower maxAppMethods from %d to keep it there", methods, maxAppMethods)
+	}
+}
