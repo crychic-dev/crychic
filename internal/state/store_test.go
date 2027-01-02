@@ -113,7 +113,7 @@ func TestReadPositionTracking(t *testing.T) {
 		s.UpsertMessageLocked(rid, m3)
 		s.UpsertMessageLocked(rid, m4)
 
-		if !s.AdvanceReadPositionLocked(rid, m2) {
+		if !s.AdvanceReadPositionLocked(rid, m2, false) {
 			t.Fatal("expected initial AdvanceReadPositionLocked to succeed")
 		}
 		if cnt, idx := s.UnreadCountAfterReadLocked(rid); cnt != 2 || idx != 1 {
@@ -124,7 +124,7 @@ func TestReadPositionTracking(t *testing.T) {
 		}
 
 		// Scrolling up to an older message must NOT move the read marker backward.
-		if s.AdvanceReadPositionLocked(rid, m1) {
+		if s.AdvanceReadPositionLocked(rid, m1, false) {
 			t.Fatal("expected AdvanceReadPositionLocked not to move backward")
 		}
 		if cnt, idx := s.UnreadCountAfterReadLocked(rid); cnt != 2 || idx != 1 {
@@ -132,7 +132,7 @@ func TestReadPositionTracking(t *testing.T) {
 		}
 
 		// Advancing to latest clears unread count.
-		if !s.AdvanceReadPositionLocked(rid, m4) {
+		if !s.AdvanceReadPositionLocked(rid, m4, false) {
 			t.Fatal("expected AdvanceReadPositionLocked to advance to m4")
 		}
 		if cnt, idx := s.UnreadCountAfterReadLocked(rid); cnt != 0 || idx != 3 {
@@ -159,7 +159,7 @@ func TestReadPositionTracking(t *testing.T) {
 			IsPending: true,
 		}
 		s.UpsertMessageLocked(rid, pendingOwn)
-		if s.AdvanceReadPositionLocked(rid, pendingOwn) {
+		if s.AdvanceReadPositionLocked(rid, pendingOwn, false) {
 			t.Fatal("expected pending message not to be stored as read position")
 		}
 		if cnt, _ := s.UnreadCountAfterReadLocked(rid); cnt != 0 {
@@ -173,7 +173,7 @@ func TestReadPositionTracking(t *testing.T) {
 		}
 		s.SetScrollAnchorLocked(rid, "$1", 12)
 		s.UpsertMessageLocked(rid, confirmedOwn)
-		if !s.AdvanceReadPositionLocked(rid, confirmedOwn) || s.AdoptReadMarkerLocked(rid, m1.EventID, m1.Timestamp) {
+		if !s.AdvanceReadPositionLocked(rid, confirmedOwn, false) || s.AdoptReadMarkerLocked(rid, m1.EventID, m1.Timestamp) {
 			t.Fatal("own message did not advance progress monotonically")
 		}
 		if !s.AdoptReadMarkerLocked(rid, "$remote", base.Add(6*time.Second)) {
@@ -703,6 +703,26 @@ func TestAdoptReadMarker(t *testing.T) {
 			})
 		})
 	}
+}
+
+func TestReadProgressFollowsLoadedHistoryDespiteClockSkew(t *testing.T) {
+	t.Parallel()
+	const room id.RoomID = "!r:example.org"
+	st := state.NewStore()
+	st.WithLock(func(s *state.Store) {
+		old := &state.Message{EventID: "$old", Timestamp: time.Unix(30, 0)}
+		next := &state.Message{EventID: "$next", Timestamp: time.Unix(20, 0), TimelinePos: state.TimelinePos{Rank: 1, Seq: 2}}
+		tail := &state.Message{EventID: "$tail", Timestamp: time.Unix(10, 0), TimelinePos: state.TimelinePos{Rank: 2, Seq: 1}}
+		s.Timelines[room] = []*state.Message{tail}
+		s.SetFocusedTimelineLocked(room, "history", &state.FocusedTimeline{Messages: []*state.Message{old, next}})
+		s.ReadPositions[room] = state.ReadPosition{EventID: old.EventID}
+		if !s.AdvanceReadPositionLocked(room, next, false) || s.AdoptReadMarkerLocked(room, old.EventID, old.Timestamp) {
+			t.Fatal("clock skew overrode focused history order")
+		}
+		if !s.AdvanceReadPositionLocked(room, tail, true) || s.AdvanceReadPositionLocked(room, next, false) {
+			t.Fatal("clock skew overrode timeline positions across panes")
+		}
+	})
 }
 
 func TestUnreadCountUsesServerCountForUntimedPositionOutsideWindow(t *testing.T) {

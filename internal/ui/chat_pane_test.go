@@ -107,7 +107,7 @@ func TestChatPaneHistoryAndLiveProgress(t *testing.T) {
 		st.WithTrackedLock(func(s *state.Store) {
 			s.UpsertMessageLocked(room, msg)
 			if sender == s.Account.UserID {
-				s.AdvanceReadPositionLocked(room, msg)
+				s.AdvanceReadPositionLocked(room, msg, false)
 			}
 		})
 		a.NotifyStateChanged()

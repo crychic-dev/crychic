@@ -286,7 +286,7 @@ func TestSetRoomMarkedUnreadMarksFixedEventAndWaits(t *testing.T) {
 	appendSpaceReadEvent(t, svc.client.DB, roomID, "$old", time.UnixMilli(1700000000000))
 	svc.store.WithLock(func(st *state.Store) {
 		st.Rooms[roomID] = &state.Room{ID: roomID, UnreadMessages: 1, UnreadMainMessages: 1, MarkedUnread: true}
-		_ = st.AdvanceReadPositionLocked(roomID, &state.Message{EventID: "$old", Timestamp: time.UnixMilli(1700000000000)})
+		_ = st.AdvanceReadPositionLocked(roomID, &state.Message{EventID: "$old", Timestamp: time.UnixMilli(1700000000000)}, false)
 	})
 
 	done := make(chan error, 1)
@@ -351,7 +351,7 @@ func TestMarkSpaceReadKeepsMessagesArrivingDuringRequestUnread(t *testing.T) {
 		st.Rooms[spaceID] = &state.Room{ID: spaceID, IsSpace: true}
 		st.Rooms[roomID] = &state.Room{ID: roomID, UnreadMessages: 1, UnreadMainMessages: 1}
 		st.SpaceEdges[spaceID] = []id.RoomID{roomID}
-		_ = st.AdvanceReadPositionLocked(roomID, &state.Message{EventID: "$old", Timestamp: time.UnixMilli(1700000000000)})
+		_ = st.AdvanceReadPositionLocked(roomID, &state.Message{EventID: "$old", Timestamp: time.UnixMilli(1700000000000)}, false)
 	})
 
 	done := make(chan struct {

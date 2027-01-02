@@ -386,6 +386,9 @@ func TestOpenTimelineFetchesContextWhenTargetIsNotLocal(t *testing.T) {
 	ctx := t.Context()
 	seedOpenTimeline(t, svc, "", openTimelineEvent("$n5", 5), openTimelineEvent("$n6", 6))
 
+	svc.store.WithLock(func(st *state.Store) {
+		st.ReadPositions[paginateRoom] = state.ReadPosition{EventID: "$remote", ScrollAnchorID: "$n5", ScrollAnchorOffset: 7}
+	})
 	got := svc.OpenTimeline(ctx, openTimelineJump("$remote"))
 	if got.Err != nil || got.ResolvedEventID != "$remote" || !got.ExactMatch || got.Session == 0 {
 		t.Fatalf("jump = %+v, want $remote in a focused window", got)
@@ -396,6 +399,12 @@ func TestOpenTimelineFetchesContextWhenTargetIsNotLocal(t *testing.T) {
 	}
 	if got, want := strings.Join(eventIDStrings(ids), ","), "$r1,$remote,$r3"; got != want {
 		t.Fatalf("focused = %s, want %s", got, want)
+	}
+
+	svc.FlushReadPositions()
+	loaded, err := loadReadPositionsDB(ctx, svc.sqlDB)
+	if pos := loaded[paginateRoom]; err != nil || pos.EventID != "$remote" || !pos.Timestamp.Equal(openTimelineTime(2)) || pos.ScrollAnchorID != "$n5" || pos.ScrollAnchorOffset != 7 {
+		t.Fatalf("read marker after context load = %+v, err=%v", pos, err)
 	}
 
 	anchor := svc.OpenTimeline(ctx, openTimelinePaneAnchor("second", "$remote", 6))

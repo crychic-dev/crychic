@@ -512,7 +512,16 @@ func TestNewMessagesPillExitsUnrelatedFocusedTimelineToLiveFirstUnread(t *testin
 
 func TestNewMessagesPillInFocusedUnreadHistorySwitchesToJumpToLatest(t *testing.T) {
 	t.Parallel()
+	t.Run("timed", func(t *testing.T) { testJumpToLatestFromUnread(t, false) })
+	t.Run("untimed", func(t *testing.T) { testJumpToLatestFromUnread(t, true) })
+}
+
+func testJumpToLatestFromUnread(t *testing.T, untimed bool) {
+	t.Helper()
 	a, st, rid, t0 := newMarkerOutsideWindowApp(t)
+	if untimed {
+		st.WithLock(func(s *state.Store) { s.ReadPositions[rid] = state.ReadPosition{EventID: "$f9"} })
+	}
 	loadingServiceFor(a).OpenTimelineFn = openMarkerFn(st, func(_ context.Context, roomID id.RoomID, marker id.EventID) (id.EventID, bool) {
 		st.WithLock(func(s *state.Store) {
 			s.SetFocusedTimelineLocked(roomID, mxmodel.MainPaneID, &state.FocusedTimeline{
@@ -558,7 +567,12 @@ func TestNewMessagesPillInFocusedUnreadHistorySwitchesToJumpToLatest(t *testing.
 	if a.chatView.IsFocused() {
 		t.Fatal("expected Jump to latest messages to exit focused timeline")
 	}
-	st.WithRLock(func(s *state.Store) { pos = s.ReadPositions[rid] })
+	st.WithRLock(func(s *state.Store) {
+		pos = s.ReadPositions[rid]
+		if count, _ := s.UnreadCountAfterReadLocked(rid); count != 0 || s.Rooms[rid].UnreadMainMessages != 0 {
+			t.Fatalf("jump to latest left %d unread, main=%d", count, s.Rooms[rid].UnreadMainMessages)
+		}
+	})
 	if pos.EventID != "$l29" {
 		t.Fatalf("read position after Jump to latest = %q, want $l29", pos.EventID)
 	}

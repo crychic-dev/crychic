@@ -6,7 +6,9 @@ package matrix
 import (
 	"context"
 	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -110,6 +112,60 @@ func TestSyncFullyReadMarkerAdvancesReadPosition(t *testing.T) {
 	if got := syncMarker("$b"); got.EventID != "$c" {
 		t.Fatalf("older marker moved the read position back to %q", got.EventID)
 	}
+}
+
+func TestUntimedSyncMarkerNeedsConfirmedLiveEnd(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+	receipts := make(chan id.EventID, 1)
+	svc := newOpenTimelineService(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/read_markers") {
+			var body map[string]id.EventID
+			if err := json.UnmarshalRead(r.Body, &body); err != nil {
+				t.Error(err)
+			}
+			select {
+			case receipts <- body["m.fully_read"]:
+			default:
+				t.Error("duplicate read receipt")
+			}
+		}
+		_, _ = w.Write([]byte("{}"))
+	}))
+	live := openTimelineLive("$older", "$latest")
+	svc.store.WithLock(func(st *state.Store) {
+		st.Timelines[paginateRoom] = live
+		st.Rooms[paginateRoom].UnreadMainMessages = 475
+		st.Rooms[paginateRoom].UnreadMessages = 475
+	})
+	svc.adoptReadMarkers(map[id.RoomID]id.EventID{paginateRoom: "$outside"})
+	svc.SetScrollAnchor(paginateRoom, mxmodel.MainPaneID, "$anchor", 11, false)
+	svc.adoptReadMarkers(map[id.RoomID]id.EventID{paginateRoom: "$older"})
+	if svc.AdvanceReadPosition(ctx, paginateRoom, "other", live[0], true) || svc.AdvanceReadPosition(ctx, paginateRoom, "other", live[1], false) {
+		t.Fatal("a stale or partial viewport advanced an unplaced marker")
+	}
+	svc.store.WithRLock(func(st *state.Store) {
+		if pos := st.ReadPositions[paginateRoom]; pos.EventID != "$outside" || !pos.Timestamp.IsZero() {
+			t.Fatalf("unplaced sync marker changed: %+v", pos)
+		}
+	})
+	if !svc.AdvanceReadPosition(ctx, paginateRoom, "other", live[1], true) {
+		t.Fatal("live bottom did not advance the unplaced marker")
+	}
+	select {
+	case got := <-receipts:
+		if got != "$latest" {
+			t.Fatalf("receipt = %q, want $latest", got)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("no read receipt at the live bottom")
+	}
+	svc.adoptReadMarkers(map[id.RoomID]id.EventID{paginateRoom: "$outside"})
+	svc.store.WithRLock(func(st *state.Store) {
+		if pos := st.ReadPositions[paginateRoom]; pos.EventID != "$latest" || pos.ScrollAnchorID != "$anchor" || st.Rooms[paginateRoom].IsUnread() {
+			t.Fatalf("late sync or second pane changed progress: %+v", pos)
+		}
+	})
 }
 
 func TestReadPositionSharedProgressPreservesMainViewport(t *testing.T) {

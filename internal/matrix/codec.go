@@ -1227,7 +1227,7 @@ func (s *Service) ingestSingleEvent(roomID id.RoomID, ev *database.Event) {
 }
 
 func (s *Service) advanceOwnMessageLocked(st *state.Store, roomID id.RoomID, msg *state.Message) {
-	if st.Account.UserID != "" && msg.Sender == st.Account.UserID && st.AdvanceReadPositionLocked(roomID, msg) {
+	if st.Account.UserID != "" && msg.Sender == st.Account.UserID && st.AdvanceReadPositionLocked(roomID, msg, false) {
 		s.QueueReadPosition(roomID, st.ReadPositions[roomID], true)
 	}
 }

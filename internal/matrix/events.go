@@ -233,6 +233,10 @@ func (s *Service) applySyncTimelineLocked(st *state.Store, roomID id.RoomID, sr 
 		}
 	}
 
+	if len(sr.Timeline) > 0 {
+		s.hydrateReadMarkerLocked(st, roomID, st.Timelines[roomID])
+	}
+
 	// Populate room sidebar preview ("who said what") from latest timeline
 	// message or hicli's PreviewEventRowID.
 	if r := st.Rooms[roomID]; r != nil && !r.IsSpace {
@@ -800,6 +804,7 @@ func (s *Service) prepareRoomPage(ctx context.Context, roomID id.RoomID, resp *j
 		for _, msg := range messages {
 			st.UpsertMessageLocked(roomID, msg)
 		}
+		s.hydrateReadMarkerLocked(st, roomID, messages)
 		showUnsentLocked(st, roomID, unsent, resp.HasMore)
 		if len(resp.Receipts) > 0 {
 			s.applyReceiptsLocked(st, roomID, resp.Receipts)

@@ -1804,45 +1804,66 @@ func (s *Store) UnreadSummaryLocked(roomID id.RoomID) (count int, lastReadEventI
 	return count, ""
 }
 
-// AdvanceReadPositionLocked monotonically moves the room's last read position forward
-// to msg. It ignores pending local echoes and never moves backward when scrolling up.
-func (s *Store) AdvanceReadPositionLocked(roomID id.RoomID, msg *Message) bool {
-	if roomID == "" || msg == nil || msg.EventID == "" || msg.ThreadRoot != "" || msg.IsPending || strings.HasPrefix(string(msg.EventID), "~") {
+// AdvanceReadPositionLocked records local reading. Only a confirmed live end
+// can supersede a marker whose event and timestamp are both unavailable.
+func (s *Store) AdvanceReadPositionLocked(roomID id.RoomID, msg *Message, atLiveEnd bool) bool {
+	if msg == nil || msg.ThreadRoot != "" || msg.IsPending || strings.HasPrefix(string(msg.EventID), "~") {
 		return false
 	}
-	return s.AdoptReadMarkerLocked(roomID, msg.EventID, msg.Timestamp)
+	return s.advanceReadMarkerLocked(roomID, msg.EventID, msg.Timestamp, atLiveEnd)
 }
 
-// AdoptReadMarkerLocked compares local and remote markers by live order,
-// falling back to timestamps only when both are known.
 func (s *Store) AdoptReadMarkerLocked(roomID id.RoomID, eventID id.EventID, ts time.Time) bool {
-	if roomID == "" || eventID == "" {
+	return s.advanceReadMarkerLocked(roomID, eventID, ts, false)
+}
+
+func (s *Store) advanceReadMarkerLocked(roomID id.RoomID, eventID id.EventID, ts time.Time, atLiveEnd bool) bool {
+	cur := s.ReadPositions[roomID]
+	if roomID == "" || eventID == "" || cur.EventID == eventID {
 		return false
 	}
-	cur := s.ReadPositions[roomID]
-	if cur.EventID != "" {
-		if cur.EventID == eventID {
-			return false
-		}
-		curIdx := s.MessageIndexLocked(roomID, cur.EventID)
-		markIdx := s.MessageIndexLocked(roomID, eventID)
-		switch {
-		case curIdx >= 0 && markIdx >= 0:
-			if markIdx <= curIdx {
-				return false
-			}
-		case !cur.Timestamp.IsZero() && !ts.IsZero():
-			if !ts.After(cur.Timestamp) {
-				return false
-			}
-		default:
-			return false
-		}
+	if cur.EventID != "" && !s.readMarkerFollowsLocked(roomID, cur, eventID, ts, atLiveEnd) {
+		return false
 	}
 	cur.EventID, cur.Timestamp = eventID, ts
 	s.ReadPositions[roomID] = cur
 	s.MarkRoomDirtyLocked(roomID, DomainTimeline)
 	return true
+}
+
+// Prefer the order in a shared window, then timeline positions across windows.
+// Server clocks can disagree even for consecutive messages.
+func (s *Store) readMarkerFollowsLocked(roomID id.RoomID, cur ReadPosition, eventID id.EventID, ts time.Time, atLiveEnd bool) bool {
+	var prev, next *Message
+	inWindow := func(messages []*Message) (after, found bool) {
+		i := MessageIndexInSlice(messages, cur.EventID)
+		j := MessageIndexInSlice(messages, eventID)
+		if i >= 0 {
+			prev = messages[i]
+		}
+		if j >= 0 {
+			next = messages[j]
+		}
+		return j > i, i >= 0 && j >= 0
+	}
+	if after, found := inWindow(s.Timelines[roomID]); found {
+		return after
+	}
+	for _, ft := range s.FocusedTimelines[roomID] {
+		if after, found := inWindow(ft.Messages); found {
+			return after
+		}
+	}
+	if prev != nil && next != nil && !prev.TimelinePos.IsZero() && !next.TimelinePos.IsZero() {
+		return next.TimelinePos.After(prev.TimelinePos)
+	}
+	if cur.Timestamp.IsZero() && prev != nil {
+		cur.Timestamp = prev.Timestamp
+	}
+	if cur.Timestamp.IsZero() {
+		return atLiveEnd
+	}
+	return !ts.IsZero() && ts.After(cur.Timestamp)
 }
 
 // SetScrollAnchorLocked updates the room's saved top-visible viewport anchor

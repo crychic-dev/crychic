@@ -277,6 +277,23 @@ func (s *Service) adoptReadMarkers(markers map[id.RoomID]id.EventID) {
 	})
 }
 
+// A synced m.fully_read can predate the local cache. Save its time while
+// history is loaded, before the window is replaced or evicted.
+func (s *Service) hydrateReadMarkerLocked(st *state.Store, roomID id.RoomID, messages []*state.Message) {
+	pos := st.ReadPositions[roomID]
+	if pos.EventID == "" || !pos.Timestamp.IsZero() {
+		return
+	}
+	idx := state.MessageIndexInSlice(messages, pos.EventID)
+	if idx < 0 || messages[idx].Timestamp.IsZero() {
+		return
+	}
+	pos.Timestamp = messages[idx].Timestamp
+	st.ReadPositions[roomID] = pos
+	st.MarkRoomDirtyLocked(roomID, state.DomainTimeline)
+	s.QueueReadPosition(roomID, pos, false)
+}
+
 // SetScrollAnchor updates roomID's viewport scroll anchor in state and queues
 // SQLite persistence when it changes.
 func (s *Service) SetScrollAnchor(roomID id.RoomID, paneID string, anchorID id.EventID, offset float32, immediate bool) bool {
@@ -309,15 +326,14 @@ func (s *Service) AdvanceReadPosition(ctx context.Context, roomID id.RoomID, pan
 	}
 	var advanced, anchorCleared, clearedUnread, caughtUp bool
 	s.store.WithTrackedLock(func(st *state.Store) {
-		advanced = st.AdvanceReadPositionLocked(roomID, msg)
+		live := st.Timelines[roomID]
+		atLiveEnd := atBottom && len(live) > 0 && live[len(live)-1].EventID == msg.EventID
+		advanced = st.AdvanceReadPositionLocked(roomID, msg, atLiveEnd)
 		if atBottom && paneID == mxmodel.MainPaneID {
 			anchorCleared = st.SetScrollAnchorLocked(roomID, "", 0)
 		}
 		pos := st.ReadPositions[roomID]
-		caughtUp = atBottom && pos.EventID == msg.EventID
-		if live := st.Timelines[roomID]; caughtUp && len(live) > 0 {
-			caughtUp = live[len(live)-1].EventID == msg.EventID
-		}
+		caughtUp = atLiveEnd && pos.EventID == msg.EventID
 		if caughtUp && st.ReadMainTimelineLocked(roomID) {
 			clearedUnread = true
 			st.RebuildSpacesLocked()

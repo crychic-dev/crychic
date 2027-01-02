@@ -351,6 +351,7 @@ func (s *Service) installFocusLocked(st *state.Store, req mxmodel.TimelineOpenRe
 	roomID := req.RoomID
 	ft := &window.timeline
 	window.summaries.applyLocked(st, roomID)
+	s.hydrateReadMarkerLocked(st, roomID, ft.Messages)
 	idx, err := mxmodel.TimelineTargetIndexLocked(st, req, ft.Messages, ft.TargetEventID, window.insertion)
 	if err != nil {
 		result.Err = err
@@ -524,6 +525,7 @@ func (s *Service) PaginateFocusedOlder(ctx context.Context, roomID id.RoomID, pa
 			added = len(prefix)
 			if added > 0 {
 				ft.Messages = append(prefix, ft.Messages...)
+				s.hydrateReadMarkerLocked(st, roomID, prefix)
 			}
 			if reachedStart {
 				ft.StartToken = ""
@@ -673,6 +675,7 @@ func (s *Service) PaginateFocusedNewer(ctx context.Context, roomID id.RoomID, pa
 				}
 				ft.Messages = append(ft.Messages, m)
 			}
+			s.hydrateReadMarkerLocked(st, roomID, converted)
 			var hitLive bool
 			ft.Messages, hitLive = spliceLiveOverlapLocked(ft.Messages, st.Timelines[roomID], prevLen)
 			added = len(ft.Messages) - prevLen
