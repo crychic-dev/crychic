@@ -4,6 +4,8 @@
 package ui
 
 import (
+	"math"
+
 	"github.com/nsgo-dev/nsgo/base/textview"
 	"github.com/nsgo-dev/nsgo/core"
 	"maunium.net/go/mautrix/id"
@@ -42,11 +44,29 @@ func (a *App) chatListCell(cx *core.Scope, r core.ListRow, highlighter textview.
 		lastBodyY    core.Points
 		lastHasReply bool
 	)
+	syncHeadBodyY := func(key string, y core.Points) {
+		if key == "" || a.chatView.headBodyYs == nil {
+			return
+		}
+		cx.Untrack(func() {
+			_, defaultPadTop := a.messageRowHeadSpacing()
+			existing, ok := a.chatView.headBodyYs.Get(key)
+			if y == defaultPadTop {
+				if ok {
+					a.chatView.headBodyYs.Delete(key)
+				}
+				return
+			}
+			if !ok || existing.y != y {
+				a.chatView.setHeadBodyY(key, y)
+			}
+		})
+	}
 	cx.Effect(func() {
 		snap := snapMemo.Get()
 		msg := snap.Msg
 		if hasBodyY && !snap.Compact && snap.Key != "" && lastHasReply == (msg != nil && msg.ReplyTo != nil) {
-			a.chatView.setHeadBodyY(snap.Key, lastBodyY)
+			syncHeadBodyY(snap.Key, lastBodyY)
 		}
 	})
 	return a.messageRowForPool(cx, slot, pool, highlighter, func(y core.Points) {
@@ -55,7 +75,7 @@ func (a *App) chatListCell(cx *core.Scope, r core.ListRow, highlighter textview.
 			hasBodyY = true
 			lastBodyY = y
 			lastHasReply = snap.Msg != nil && snap.Msg.ReplyTo != nil
-			a.chatView.setHeadBodyY(snap.Key, y)
+			syncHeadBodyY(snap.Key, y)
 		}
 	})
 }
@@ -102,6 +122,7 @@ type messageRowContent struct {
 	selected           func() bool
 	hovered            func() bool
 	swipeStyle         *core.AnimatedStyle
+	swipeActive        func() bool
 	fade               func() core.Node
 	bodyRef, senderRef *core.Ref
 	onSelection        func(*core.Ref) func(core.TextSelection)
@@ -303,6 +324,7 @@ func (a *App) interactiveMessageRow(cx *core.Scope, row *messageRowContent) core
 			opener.reactionsAt(core.Point{X: bounds.Origin.X + bounds.Size.Width/2, Y: bounds.Origin.Y + bounds.Size.Height/2})
 		}
 	})
+	row.swipeActive = func() bool { return swipe.Direction.Get() != swipeDirNone }
 
 	row.selected = isMsgSelected
 	row.bodyRef, row.senderRef = bodySelectionRef, senderSelectionRef
@@ -407,12 +429,70 @@ func (a *App) interactiveMessageRow(cx *core.Scope, row *messageRowContent) core
 	return a.messageRowContextMenu(cx, row, rowView, selectedText, contextMenuOpen, &opener)
 }
 
+type trailingMetaShape struct {
+	key          string
+	compact      bool
+	meta         messageMeta
+	receiptCount int
+}
+
+const trailingMetaSizeTolerance = 1.0
+
+func shouldUpdateTrailingMetaSize(cur, next core.Size) bool {
+	return math.Abs(float64(next.Width-cur.Width)) >= trailingMetaSizeTolerance ||
+		math.Abs(float64(next.Height-cur.Height)) >= trailingMetaSizeTolerance
+}
+
+func newTrailingMetaSize(cx *core.Scope, row *messageRowContent) *core.LinkedSignal[core.Size] {
+	shape := core.NewMemo(cx, func() trailingMetaShape {
+		snap := row.snapshot()
+		receiptCount := len(snap.GroupReceipts)
+		if snap.Msg != nil {
+			receiptCount = len(snap.Msg.Receipts)
+		}
+		return trailingMetaShape{
+			key:          snap.Key,
+			compact:      row.pool.compact,
+			meta:         row.meta(),
+			receiptCount: receiptCount,
+		}
+	})
+	return core.NewLinkedSignal(cx, func() core.Size {
+		_ = shape.Get()
+		return core.Size{}
+	})
+}
+
+func applyTrailingMetaLayout(cx *core.Scope, size *core.LinkedSignal[core.Size], b core.Bounds, estimate func() core.Size) bool {
+	if b.Size.Width <= 0 || b.Size.Height <= 0 {
+		return false
+	}
+	var cur core.Size
+	cx.Untrack(func() {
+		cur = size.Get()
+		if cur.Width <= 0 || cur.Height <= 0 {
+			est := estimate()
+			if cur.Width <= 0 {
+				cur.Width = est.Width
+			}
+			if cur.Height <= 0 {
+				cur.Height = est.Height
+			}
+		}
+	})
+	if !shouldUpdateTrailingMetaSize(cur, b.Size) {
+		return false
+	}
+	size.Set(b.Size)
+	return true
+}
+
 func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node {
 	msgAt, availableWidth := row.message, row.availableWidth
 	reactions := a.messageRowReactions(cx, row)
 	hasReactions := func() bool { return len(reactions()) > 0 }
 	showTrailingMeta := func() bool { return row.meta().trailing }
-	trailingMetaSize := core.NewSignal(cx, core.Size{})
+	trailingMetaSize := newTrailingMetaSize(cx, row)
 	richDoc := a.memoizedRichBodyDoc(cx, row)
 	trailingMetaWidth := func() core.Points {
 		if w := trailingMetaSize.Get().Width; w > 0 {
@@ -476,9 +556,12 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 		receiptsRow := a.messageReadReceipts(tcx, row, receiptArrival)
 		return core.View{
 			OnLayout: func(b core.Bounds) {
-				if b.Size.Width > 0 && b.Size.Height > 0 && trailingMetaSize.GetUntracked() != b.Size {
-					trailingMetaSize.Set(b.Size)
-				}
+				applyTrailingMetaLayout(cx, trailingMetaSize, b, func() core.Size {
+					return core.Size{
+						Width:  estimateTrailingMetaWidth(kit.Scale(cx), msgAt(), row.pool.compact),
+						Height: max(kit.Pt(cx, 21), a.chatTextPt(kit.Pt(cx, 21))),
+					}
+				})
 			},
 			StyleFunc: func() core.Style {
 				st := core.Style{
@@ -617,9 +700,13 @@ func (a *App) messageContents(cx *core.Scope, row *messageRowContent) core.Node 
 					Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0), Position: core.Relative, Overflow: core.Hidden},
 					Children: []core.Node{
 						core.View{
-							Style: core.Style{
-								Gap:      kit.Pt(cx, 2),
-								Animated: row.swipeStyle,
+							TestID: "message-row-content",
+							StyleFunc: func() core.Style {
+								st := core.Style{Gap: kit.Pt(cx, 2)}
+								if row.swipeStyle != nil && row.swipeActive != nil && row.swipeActive() {
+									st.Animated = row.swipeStyle
+								}
+								return st
 							},
 							Children: []core.Node{
 								a.messageHeader(cx, row),

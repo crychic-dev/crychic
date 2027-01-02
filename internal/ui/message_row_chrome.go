@@ -704,11 +704,16 @@ func (a *App) messageReply(row *messageRowContent) core.Node {
 						},
 						Children: []core.Node{
 							core.View{
-								Style: core.Style{
-									Direction:  core.Row,
-									AlignItems: core.AlignCenter,
-									Gap:        kit.Pt(cx, 7),
-									Animated:   row.swipeStyle,
+								StyleFunc: func() core.Style {
+									st := core.Style{
+										Direction:  core.Row,
+										AlignItems: core.AlignCenter,
+										Gap:        kit.Pt(cx, 7),
+									}
+									if row.swipeStyle != nil && row.swipeActive != nil && row.swipeActive() {
+										st.Animated = row.swipeStyle
+									}
+									return st
 								},
 								Children: []core.Node{
 									// Individual interactive pill for the replied-to user
