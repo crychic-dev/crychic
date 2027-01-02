@@ -266,10 +266,15 @@ func (v *chatView) resetRoomStateLocked(nextRoomID id.RoomID) {
 	if v.warmCancel != nil {
 		v.warmCancel()
 	}
+	preserveMotion := v.roomID == "" && v.phase == phaseEmpty && nextRoomID != ""
+	initialMotion := v.motion
 	v.motionSeq++
 	first, last := v.viewableFirst, v.viewableLast
 	v.chatRoomSession = newChatRoomSession(nextRoomID, v.roomGen+1)
 	v.viewableFirst, v.viewableLast = first, last
+	if preserveMotion {
+		v.motion = initialMotion
+	}
 }
 
 func (v *chatView) ResetForAccountSwitch() {
@@ -660,6 +665,16 @@ func (v *chatView) SyncFromStore(cx *core.Scope) {
 		rid = v.host.chatInitialRoom()
 	}
 	held := v.IsMotionHeld()
+	// Always read filter and preview signals before any early return so the
+	// reactive SyncFromStore effect stays subscribed across room switches and holds.
+	ignoredMode := v.host.chatIgnoredMessagesMode()
+	hideJoinLeaves := v.host.chatHidesJoinLeaves()
+	hideDeletedMessages := v.host.chatHidesDeletedMessages()
+	preview := v.host.previewFor(rid)
+	var previewHist *previewHistory
+	if preview != nil {
+		previewHist = preview.history.Get()
+	}
 
 	v.mu.Lock()
 	switched := rid != v.roomID || (rid != "" && v.phase == phaseEmpty)
@@ -680,11 +695,8 @@ func (v *chatView) SyncFromStore(cx *core.Scope) {
 		return
 	}
 
-	ignoredMode := v.host.chatIgnoredMessagesMode()
-	hideJoinLeaves := v.host.chatHidesJoinLeaves()
-	hideDeletedMessages := v.host.chatHidesDeletedMessages()
-	if p := v.host.previewFor(rid); p != nil {
-		src := previewSource(p.history.Get(), rid)
+	if preview != nil {
+		src := previewSource(previewHist, rid)
 		src.IgnoredMode, src.HideJoinLeaves, src.HideDeletedMessages = ignoredMode, hideJoinLeaves, hideDeletedMessages
 		if stampFromSource(src) != prevStamp {
 			untracked(cx, func() { v.ApplyModel(cx, v.buildModel(src)) })
@@ -830,7 +842,7 @@ func (v *chatView) ApplyModel(cx *core.Scope, model *chatTimelineModel) {
 
 // A short timeline needs a first page even if no scroll event fires.
 func (v *chatView) topLoadLocked(onlyIfShort bool) func() {
-	if v.phase != phaseLive || v.onLoadMoreAtStart == nil || v.model == nil || !v.model.Source.HasMoreOlder {
+	if v.phase == phaseLoading || v.phase == phaseLanding || v.onLoadMoreAtStart == nil || v.model == nil || !v.model.Source.HasMoreOlder {
 		return nil
 	}
 	rid := v.roomID
@@ -840,7 +852,7 @@ func (v *chatView) topLoadLocked(onlyIfShort bool) func() {
 	key := chatEmptyTopLoadKey
 	if v.model.Len() > 0 {
 		// ListAlignEnd pads short content up to viewportH, so == viewportH is still not scrollable.
-		if onlyIfShort && (v.viewportH <= 0 || v.contentHeightLocked(kit.Pt(v.bindCx, chatEstimatedRowHeight)) > v.viewportH) {
+		if v.phase != phaseLive || (onlyIfShort && (v.viewportH <= 0 || v.contentHeightLocked(kit.Pt(v.bindCx, chatEstimatedRowHeight)) > v.viewportH)) {
 			return nil
 		}
 		key = v.model.Rows[0].Key

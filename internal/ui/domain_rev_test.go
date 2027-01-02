@@ -117,6 +117,7 @@ func TestRoomDomainRevisions(t *testing.T) {
 				st.Timelines[active] = openTestMessages(active, 1)
 			})
 			a.selectRoom(active)
+			app.Advance(navSlideDuration)
 			app.Settle()
 			probe := &typingSyncProbe{chatHost: a.chatView.host}
 			a.chatView.host = probe

@@ -356,16 +356,17 @@ func (p *ChatPane) gateRoomPush(cx *core.Scope) {
 	prev := core.Untracked(cx, pushed)
 	cx.Effect(func() {
 		now := pushed()
+		active := cx.Env().Lifecycle() == core.LifecycleActive
 		was := prev
 		prev = now
 		cx.Untrack(func() {
 			switch {
+			case !active || !now:
+				timer.Cancel()
+				p.chatEndTransition()
 			case now && !was && !cx.Env().ReduceMotion():
 				p.roomTransitioning.Set(true)
 				timer.After(navSlideDuration, p.chatEndTransition)
-			case !now:
-				timer.Cancel()
-				p.chatEndTransition()
 			}
 		})
 	})

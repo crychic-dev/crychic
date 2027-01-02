@@ -500,7 +500,8 @@ func (v *chatView) landJump(cx *core.Scope, rid id.RoomID, res mxmodel.TimelineO
 	case sameContext && current.IndexByEventID(target) >= 0:
 		model = current
 	default:
-		model, cleared = v.resultModel(rid, res, entering)
+		compiled := v.resultModel(rid, res, entering)
+		model, cleared = compiled.model, compiled.cleared
 	}
 	if req.highlight {
 		model = model.revealEvent(target)

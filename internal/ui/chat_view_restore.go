@@ -87,6 +87,19 @@ func (v *chatView) resolveRequest(req mxmodel.TimelineOpenRequest) (mxmodel.Time
 	var ok bool
 	online := v.canOpenTimeline()
 	store.WithRLock(func(st *state.Store) {
+		if !online && req.Kind == mxmodel.TimelineEntryDefault {
+			if ft := st.FocusedTimelines[req.RoomID][req.PaneID]; ft != nil && len(ft.Messages) > 0 {
+				res = mxmodel.TimelineOpenResult{
+					RoomID:          req.RoomID,
+					Session:         ft.Session,
+					Branch:          mxmodel.TimelineLandEvent,
+					ResolvedEventID: ft.TargetEventID,
+					ExactMatch:      ft.TargetEventID != "",
+				}
+				ok = true
+				return
+			}
+		}
 		res, ok = mxmodel.ResolveLiveTimelineEntryLocked(st, req)
 		if !ok && !online && req.Kind != mxmodel.TimelineEntryEvent {
 			res, ok = localLandingLocked(st, req, st.Timelines[req.RoomID]), true
@@ -258,13 +271,18 @@ func (v *chatView) landResult(cx *core.Scope, gen uint64, rid id.RoomID, res mxm
 	if res.Err != nil {
 		v.prof.Record(uiprof.ActorUI, "room.open_failed", string(rid), map[string]any{"err": res.Err.Error()})
 	}
-	model, _ := v.resultModel(rid, res, true)
-	v.beginLanding(cx, gen, model, landingPin(model, res), res)
+	compiled := v.resultModel(rid, res, true)
+	v.beginLanding(cx, gen, compiled.model, landingPin(compiled.model, res), res)
+}
+
+type chatResultModel struct {
+	model   *chatTimelineModel
+	cleared bool
 }
 
 // resultModel compiles the window res landed in. Only a room landing
 // freezes the unread divider, and only from a result, never from a stub.
-func (v *chatView) resultModel(rid id.RoomID, res mxmodel.TimelineOpenResult, freezeDivider bool) (*chatTimelineModel, bool) {
+func (v *chatView) resultModel(rid id.RoomID, res mxmodel.TimelineOpenResult, freezeDivider bool) chatResultModel {
 	v.mu.Lock()
 	if freezeDivider {
 		v.dividerRoom, v.divider = rid, chatUnreadDivider(res.UnreadDivider)
@@ -287,7 +305,7 @@ func (v *chatView) resultModel(rid id.RoomID, res mxmodel.TimelineOpenResult, fr
 		cleared = v.clearFocusedTimeline(rid)
 		src = v.liveSource(rid)
 	}
-	return v.buildModel(src), cleared
+	return chatResultModel{model: v.buildModel(src), cleared: cleared}
 }
 
 // landModel lands a model compiled elsewhere, resolving the landing from
@@ -357,6 +375,15 @@ func (v *chatView) beginLanding(cx *core.Scope, gen uint64, model *chatTimelineM
 	if model.LatestReal != nil {
 		v.lastSeenTailID = model.LatestReal.EventID
 	}
+	if v.motion != 0 {
+		v.landing = nil
+		v.phase = phaseLive
+		v.mode = chatModeFreeScroll
+		v.mu.Unlock()
+		v.installModel(model, false)
+		v.afterLive()
+		return
+	}
 	v.landing = &chatLanding{result: res, pin: pin}
 	v.phase = phaseLanding
 	ready := v.viewportReady
@@ -388,8 +415,18 @@ func (v *chatView) pinLanding(cx *core.Scope, gen uint64, model *chatTimelineMod
 	if model == nil {
 		model = v.model
 	}
+	rid := v.roomID
+	markRead := l.result.MarkReadOnLand && v.motion == 0
+	var readRes mxmodel.TimelineOpenResult
+	if markRead {
+		readRes = l.result
+		l.result.MarkReadOnLand = false
+	}
 	v.mu.Unlock()
 	v.installModelWith(model, chatInstallOpts{initialPin: l.pin})
+	if markRead {
+		v.markLandingRead(cx, rid, model, readRes)
+	}
 	postCx := v.rootScope(cx)
 	if postCx == nil {
 		v.finishLanding(nil, gen)
@@ -409,14 +446,14 @@ func (v *chatView) finishLanding(cx *core.Scope, gen uint64) {
 		return
 	}
 	v.landing, v.phase = nil, phaseLive
-	rid, model := v.roomID, v.model
+	rid, model, inMotion := v.roomID, v.model, v.motion != 0
 	v.mu.Unlock()
 	v.prof.Record(uiprof.ActorUI, "scroll.restore", string(rid), map[string]any{
 		"branch": int(l.result.Branch), "resolved": string(l.result.ResolvedEventID),
 		"exact": l.result.ExactMatch, "msg_count": model.Len(),
 	})
 	v.publishSignals()
-	if l.result.MarkReadOnLand {
+	if l.result.MarkReadOnLand && !inMotion {
 		v.markLandingRead(cx, rid, model, l.result)
 	}
 	v.scheduleSync()
@@ -684,7 +721,8 @@ func (v *chatView) landUnread(cx *core.Scope, rid id.RoomID, res mxmodel.Timelin
 	}
 	model, cleared := cur, false
 	if res.Session != session || cur.IndexByEventID(res.ResolvedEventID) < 0 {
-		model, cleared = v.resultModel(rid, res, false)
+		compiled := v.resultModel(rid, res, false)
+		model, cleared = compiled.model, compiled.cleared
 	}
 	if model.UnreadDividerRow < 0 && res.UnreadDivider.AfterID != "" {
 		v.mu.Lock()
