@@ -7,7 +7,6 @@ import (
 	"context"
 	"strings"
 
-	"crychic/internal/matrix/trust"
 	"crychic/internal/matrix/uia"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -22,76 +21,82 @@ import (
 
 const recoveryKeyFileName = "recovery-key.txt"
 
+// recoveryBackend prepares recovery keys and applies them by the key shown to
+// the user. It keeps the secrets behind a key to itself.
+type recoveryBackend interface {
+	PrepareEncryptionReset() (recoveryKey string, err error)
+	ResetEncryption(ctx context.Context, recoveryKey string, auth *uia.Auth) error
+	PrepareRecoveryKey() (recoveryKey string, err error)
+	ChangeRecoveryKey(ctx context.Context, recoveryKey string) error
+	CanChangeRecoveryKey() bool
+	DiscardRecovery(recoveryKey string)
+}
+
 // recoveryPlan gives the account a recovery key in one way: by resetting
 // encryption, or by storing this device's keys under a new key. The setup
-// panel shows Key and runs Apply, and knows nothing else about either.
+// panel shows Key, runs Apply and ends with Discard, and knows nothing else
+// about either.
 type recoveryPlan struct {
-	Key   string
-	Apply func(ctx context.Context, auth *uia.Auth) error
+	Key     string
+	Apply   func(ctx context.Context, auth *uia.Auth) error
+	Discard func()
+}
+
+func (a *App) recoveryFor(svc *matrix.Service) recoveryBackend {
+	if a.recoveryAPI != nil {
+		return a.recoveryAPI
+	}
+	if svc == nil {
+		return nil
+	}
+	return svc.Trust()
 }
 
 func (a *App) resetEncryptionPlan() (*recoveryPlan, error) {
-	return a.resetEncryptionPlanFor(func() *matrix.Service { return a.matrix })
+	return newResetPlan(a.recoveryFor(a.matrix))
 }
 
 func (a *App) authResetEncryptionPlan() (*recoveryPlan, error) {
-	return a.resetEncryptionPlanFor(a.authService)
+	return newResetPlan(a.recoveryFor(a.authService()))
 }
 
-func (a *App) resetEncryptionPlanFor(svcFn func() *matrix.Service) (*recoveryPlan, error) {
-	r, err := trust.NewEncryptionReset()
+func newResetPlan(b recoveryBackend) (*recoveryPlan, error) {
+	if b == nil {
+		return nil, mxerr.ErrClientUnavailable
+	}
+	key, err := b.PrepareEncryptionReset()
 	if err != nil {
 		return nil, err
 	}
 	return &recoveryPlan{
-		Key: r.Key.String(),
-		Apply: func(ctx context.Context, auth *uia.Auth) error {
-			return a.resetEncryptionFor(ctx, svcFn(), r, auth)
-		},
+		Key:     key,
+		Apply:   func(ctx context.Context, auth *uia.Auth) error { return b.ResetEncryption(ctx, key, auth) },
+		Discard: func() { b.DiscardRecovery(key) },
 	}, nil
-}
-
-func (a *App) resetEncryptionFor(ctx context.Context, svc *matrix.Service, r *trust.EncryptionReset, auth *uia.Auth) error {
-	if a.resetEncryptionFn != nil {
-		return a.resetEncryptionFn(ctx, r, auth)
-	}
-	if svc == nil {
-		return mxerr.ErrClientUnavailable
-	}
-	return svc.Trust().ResetEncryption(ctx, r, auth)
 }
 
 func (a *App) changeRecoveryKeyPlan() (*recoveryPlan, error) {
-	key, err := trust.NewRecoveryKey()
+	b := a.recoveryFor(a.matrix)
+	if b == nil {
+		return nil, mxerr.ErrClientUnavailable
+	}
+	key, err := b.PrepareRecoveryKey()
 	if err != nil {
 		return nil, err
 	}
 	return &recoveryPlan{
-		Key: key.String(),
+		Key: key,
 		// Storing secrets this device already holds needs no authentication.
-		Apply: func(ctx context.Context, _ *uia.Auth) error {
-			return a.changeRecoveryKey(ctx, key)
-		},
+		Apply:   func(ctx context.Context, _ *uia.Auth) error { return b.ChangeRecoveryKey(ctx, key) },
+		Discard: func() { b.DiscardRecovery(key) },
 	}, nil
-}
-
-func (a *App) changeRecoveryKey(ctx context.Context, key *trust.RecoveryKey) error {
-	if a.changeRecoveryKeyFn != nil {
-		return a.changeRecoveryKeyFn(ctx, key)
-	}
-	if a.matrix == nil {
-		return mxerr.ErrClientUnavailable
-	}
-	return a.matrix.Trust().ChangeRecoveryKey(ctx, key)
 }
 
 // canChangeRecoveryKey reports whether this device holds every secret a new
 // recovery key protects, so it can change the key without a reset.
 func (a *App) canChangeRecoveryKey() bool {
-	if a.canChangeRecoveryKeyFn != nil {
-		return a.canChangeRecoveryKeyFn()
-	}
-	return a.matrix != nil && a.matrix.Trust().CanChangeRecoveryKey()
+	b := a.recoveryFor(a.matrix)
+	return b != nil && b.CanChangeRecoveryKey()
 }
 
 // recoveryIntro is the first step of the setup panel, which says what the
@@ -131,6 +136,12 @@ const (
 func (a *App) recoverySetupPanel(cx *core.Scope, spec recoverySetupSpec) core.Node {
 	step := core.NewSignal(cx, recoveryStepIntro)
 	plan := core.NewSignal[*recoveryPlan](cx, nil)
+	discard := func() {
+		if p := plan.GetUntracked(); p != nil {
+			p.Discard()
+		}
+	}
+	cx.Cleanup(discard)
 	busy := spec.Busy
 	if busy == nil {
 		busy = core.NewSignal(cx, false)
@@ -146,6 +157,7 @@ func (a *App) recoverySetupPanel(cx *core.Scope, spec recoverySetupSpec) core.No
 			return
 		}
 		errMsg.Set("")
+		discard()
 		plan.Set(p)
 		step.Set(recoveryStepKey)
 	}

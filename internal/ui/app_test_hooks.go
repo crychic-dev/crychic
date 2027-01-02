@@ -16,7 +16,6 @@ import (
 	"crychic/internal/matrix/media"
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
-	"crychic/internal/matrix/trust"
 	"crychic/internal/matrix/uia"
 	"crychic/internal/mxrich"
 	"crychic/internal/netproxy"
@@ -160,10 +159,6 @@ type trustTestHooks struct {
 	// startDeviceVerificationFn replaces matrix.Service.StartSelfVerification in tests.
 	startDeviceVerificationFn func(ctx context.Context) error
 	deleteOwnDevicesFn        func(ctx context.Context, deviceIDs []id.DeviceID, auth *uia.Auth) error
-	// resetEncryptionFn replaces matrix.Service.ResetEncryption in tests.
-	resetEncryptionFn func(ctx context.Context, r *trust.EncryptionReset, auth *uia.Auth) error
-	// changeRecoveryKeyFn and canChangeRecoveryKeyFn replace
-	// matrix.Service.ChangeRecoveryKey and CanChangeRecoveryKey in tests.
-	changeRecoveryKeyFn    func(ctx context.Context, key *trust.RecoveryKey) error
-	canChangeRecoveryKeyFn func() bool
+	// recoveryAPI replaces the account's key handling in tests.
+	recoveryAPI recoveryBackend
 }

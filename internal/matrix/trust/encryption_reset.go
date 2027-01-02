@@ -63,13 +63,13 @@ func (r *EncryptionReset) secrets() recoverySecrets {
 	return recoverySecrets{crossSigning: *r.identity.Seeds(), backupKey: r.backupKey}
 }
 
-// ResetEncryption replaces the account's cross-signing keys and key backup
+// resetEncryption replaces the account's cross-signing keys and key backup
 // with r's and stores them under r.Key. The user's other devices and
 // contacts then need to verify this account again, and messages only the
 // old key backup holds can no longer be decrypted. Without auth, or when
 // auth is not enough, it returns a *uia.RequiredError. An unverified device
 // is verified and starts syncing.
-func (s *Trust) ResetEncryption(ctx context.Context, r *EncryptionReset, auth *uia.Auth) error {
+func (s *Trust) resetEncryption(ctx context.Context, r *EncryptionReset, auth *uia.Auth) error {
 	cli := s.client()
 	if cli == nil || cli.Account == nil || cli.Crypto == nil || cli.CryptoStore == nil {
 		return mxerr.ErrClientUnavailable

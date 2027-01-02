@@ -4,12 +4,11 @@
 package ui
 
 import (
-	"context"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 
-	"crychic/internal/matrix/trust"
 	"crychic/internal/matrix/uia"
 
 	"github.com/nsgo-dev/nsgo/nsgotest"
@@ -61,17 +60,15 @@ func TestSecurityRecoveryChangesKey(t *testing.T) {
 		stored []string
 	)
 	a, app := startSecurityTab(t, true, func(a *App) {
-		a.canChangeRecoveryKeyFn = func() bool { return true }
-		a.changeRecoveryKeyFn = func(_ context.Context, key *trust.RecoveryKey) error {
+		a.recoveryAPI = &fakeRecovery{canChange: true, change: func(key string) error {
 			mu.Lock()
-			stored = append(stored, key.String())
+			stored = append(stored, key)
 			mu.Unlock()
 			return nil
-		}
-		a.resetEncryptionFn = func(context.Context, *trust.EncryptionReset, *uia.Auth) error {
-			t.Fatal("changing the key must not reset encryption")
+		}, reset: func(string, *uia.Auth) error {
+			t.Error("changing the key must not reset encryption")
 			return nil
-		}
+		}}
 	})
 	app.Press("text:Change Recovery Key")
 	app.Settle()
@@ -102,11 +99,10 @@ func TestSecurityRecoverySetsUpMissingKey(t *testing.T) {
 	t.Parallel()
 	calls := 0
 	a, app := startSecurityTab(t, false, func(a *App) {
-		a.canChangeRecoveryKeyFn = func() bool { return true }
-		a.changeRecoveryKeyFn = func(context.Context, *trust.RecoveryKey) error {
+		a.recoveryAPI = &fakeRecovery{canChange: true, change: func(string) error {
 			calls++
 			return nil
-		}
+		}}
 	})
 	if app.Exists("text:Change Recovery Key") {
 		t.Fatal("an account without a recovery key has nothing to change")
@@ -126,17 +122,15 @@ func TestSecurityRecoverySetsUpMissingKey(t *testing.T) {
 
 func TestSecurityRecoveryResetsWhenKeysMissing(t *testing.T) {
 	t.Parallel()
-	var resets []*trust.EncryptionReset
+	var resets []string
 	a, app := startSecurityTab(t, true, func(a *App) {
-		a.canChangeRecoveryKeyFn = func() bool { return false }
-		a.changeRecoveryKeyFn = func(context.Context, *trust.RecoveryKey) error {
-			t.Fatal("a device without every secret cannot change the key")
+		a.recoveryAPI = &fakeRecovery{change: func(string) error {
+			t.Error("a device without every secret cannot change the key")
 			return nil
-		}
-		a.resetEncryptionFn = func(_ context.Context, r *trust.EncryptionReset, _ *uia.Auth) error {
-			resets = append(resets, r)
+		}, reset: func(key string, _ *uia.Auth) error {
+			resets = append(resets, key)
 			return nil
-		}
+		}}
 	})
 	app.Press("text:Change Recovery Key")
 	app.Settle()
@@ -148,7 +142,7 @@ func TestSecurityRecoveryResetsWhenKeysMissing(t *testing.T) {
 	app.Press("id:recovery-continue")
 	waitUntil(t, app, "reset applied", func() bool { return len(resets) == 1 })
 	app.Settle()
-	if got := resets[0].Key.String(); got != key {
+	if got := resets[0]; got != key {
 		t.Fatalf("reset key = %q, shown %q", got, key)
 	}
 	if got := a.toastText.Get(); got != "Encryption reset" {
@@ -159,10 +153,10 @@ func TestSecurityRecoveryResetsWhenKeysMissing(t *testing.T) {
 func TestSecurityRecoveryResetCancel(t *testing.T) {
 	t.Parallel()
 	_, app := startSecurityTab(t, true, func(a *App) {
-		a.resetEncryptionFn = func(context.Context, *trust.EncryptionReset, *uia.Auth) error {
-			t.Fatal("cancelled reset ran")
+		a.recoveryAPI = &fakeRecovery{reset: func(string, *uia.Auth) error {
+			t.Error("cancelled reset ran")
 			return nil
-		}
+		}}
 	})
 	app.Press("text:Reset Encryption")
 	app.Settle()
@@ -171,5 +165,21 @@ func TestSecurityRecoveryResetCancel(t *testing.T) {
 	app.Settle()
 	if app.Exists("text:Reset Encryption?") {
 		t.Fatal("dialog still open after Cancel")
+	}
+}
+
+func TestRecoveryPanelDiscardsKeyOnCancel(t *testing.T) {
+	t.Parallel()
+	fake := &fakeRecovery{}
+	_, app := startSecurityTab(t, true, func(a *App) { a.recoveryAPI = fake })
+	app.Press("text:Reset Encryption")
+	app.Settle()
+	app.Press("id:recovery-begin")
+	app.Settle()
+	key := shownRecoveryKey(t, app)
+	app.Press("text:Cancel")
+	app.Settle()
+	if !slices.Contains(fake.discarded, key) {
+		t.Fatalf("discarded = %q, want the abandoned key %q", fake.discarded, key)
 	}
 }

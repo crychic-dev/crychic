@@ -52,6 +52,8 @@ type Trust struct {
 	// guarded by the store lock.
 	keyBackupPrefMu sync.Mutex
 	keyBackupPrefs  keyBackupPrefs
+
+	prepared preparedKeys
 }
 
 // New returns the trust state of one account. client is looked up on

@@ -4,7 +4,6 @@
 package ui
 
 import (
-	"context"
 	"fmt"
 	"regexp"
 	"slices"
@@ -12,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"crychic/internal/matrix/trust"
 	"crychic/internal/matrix/uia"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -83,16 +81,16 @@ var recoveryKeyPattern = regexp.MustCompile(`^(([1-9A-HJ-NP-Za-km-z]{4} ){5}[1-9
 func TestVerifyDeviceSetsUpEncryption(t *testing.T) {
 	t.Parallel()
 	var calls []*uia.Auth
-	var resets []*trust.EncryptionReset
+	var resets []string
 	_, app := startUnverifiedApp(t, nsgotest.Size(900, 640), func(s *state.Store) { s.Account.HasCrossSigning = false }, func(a *App) {
-		a.resetEncryptionFn = func(_ context.Context, r *trust.EncryptionReset, auth *uia.Auth) error {
+		a.recoveryAPI = &fakeRecovery{reset: func(key string, auth *uia.Auth) error {
 			calls = append(calls, auth)
-			resets = append(resets, r)
+			resets = append(resets, key)
 			if auth == nil || auth.Password != "pw" {
 				return &uia.RequiredError{Session: "S", PasswordFlow: true, Rejected: auth != nil}
 			}
 			return nil
-		}
+		}}
 	})
 	app.Find("text:Set Up Encryption")
 	app.Find("text:Log Out")
@@ -119,7 +117,7 @@ func TestVerifyDeviceSetsUpEncryption(t *testing.T) {
 	if calls[0] != nil || calls[1].Session != "S" || calls[1].Password != "pw" {
 		t.Fatalf("auth = %+v", calls)
 	}
-	if resets[0] != resets[1] || resets[1].Key.String() != key {
+	if resets[0] != key || resets[1] != key {
 		t.Fatal("retry must apply the reset whose key the user saved")
 	}
 }
@@ -127,9 +125,9 @@ func TestVerifyDeviceSetsUpEncryption(t *testing.T) {
 func TestVerifyDeviceResetAsksInBrowser(t *testing.T) {
 	t.Parallel()
 	_, app := startUnverifiedApp(t, nsgotest.Size(900, 640), nil, func(a *App) {
-		a.resetEncryptionFn = func(context.Context, *trust.EncryptionReset, *uia.Auth) error {
+		a.recoveryAPI = &fakeRecovery{reset: func(string, *uia.Auth) error {
 			return &uia.RequiredError{Session: "S", NextStage: uia.AuthTypeOAuth, ApprovalURL: "https://auth.example.org/account"}
-		}
+		}}
 	})
 	app.Press("text:Reset Encryption")
 	app.Settle()
@@ -169,9 +167,7 @@ func TestVerifyDeviceResetCancel(t *testing.T) {
 func TestVerifyDeviceResetShowsErrors(t *testing.T) {
 	t.Parallel()
 	_, app := startUnverifiedApp(t, nsgotest.Size(900, 640), nil, func(a *App) {
-		a.resetEncryptionFn = func(context.Context, *trust.EncryptionReset, *uia.Auth) error {
-			return mxerr.ErrClientUnavailable
-		}
+		a.recoveryAPI = &fakeRecovery{reset: func(string, *uia.Auth) error { return mxerr.ErrClientUnavailable }}
 	})
 	app.Press("text:Reset Encryption")
 	app.Settle()

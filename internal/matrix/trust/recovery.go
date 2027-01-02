@@ -81,11 +81,11 @@ func storeRecoverySecrets(ctx context.Context, mach *ssss.Machine, key *Recovery
 	return nil
 }
 
-// ChangeRecoveryKey stores this device's secrets under key, which replaces
+// changeRecoveryKey stores this device's secrets under key, which replaces
 // the account's recovery key. The device must hold all the secrets, which a
 // device verified by a client that keeps the master key to itself does not;
 // it gets ErrRecoverySecretsMissing and can reset encryption instead.
-func (s *Trust) ChangeRecoveryKey(ctx context.Context, key *RecoveryKey) error {
+func (s *Trust) changeRecoveryKey(ctx context.Context, key *RecoveryKey) error {
 	if s.client() == nil || s.client().SSSSMachine() == nil {
 		return mxerr.ErrClientUnavailable
 	}
