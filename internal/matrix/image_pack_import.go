@@ -37,13 +37,14 @@ const (
 	maxImagePackContentBytes = 60 << 10
 )
 
+// ImagePackImport is a pack read from a file, ready to upload and publish.
 type ImagePackImport struct {
 	roomID   id.RoomID
 	stateKey string
 	manifest jsontext.Value
 	media    map[string]packImportMedia
 	fields   []packMediaField
-	preview  mxmodel.ImagePackImportPreview
+	Preview  mxmodel.ImagePackImportPreview
 }
 
 type ImagePackImportResult struct {
@@ -51,8 +52,6 @@ type ImagePackImportResult struct {
 	StateKey string
 	EventID  id.EventID
 }
-
-func (p *ImagePackImport) Preview() mxmodel.ImagePackImportPreview { return p.preview }
 
 func (s *Service) CanImportImagePack(ctx context.Context, roomID id.RoomID) bool {
 	if s == nil || s.client == nil || s.client.Client == nil || s.store == nil || roomID == "" {
@@ -111,12 +110,12 @@ func (s *Service) PrepareImagePackImport(ctx context.Context, filename string, t
 	} else {
 		staged.stateKey = rand.Text()
 	}
-	staged.preview = diffImagePack(preview, doc, oldImages)
-	staged.preview.After = make(map[string]mxmodel.ImagePackPreviewImage)
+	staged.Preview = diffImagePack(preview, doc, oldImages)
+	staged.Preview.After = make(map[string]mxmodel.ImagePackPreviewImage)
 	for _, field := range staged.fields {
 		if field.key == "url" {
 			media := staged.media[field.name]
-			staged.preview.After[field.shortcode] = mxmodel.ImagePackPreviewImage{Data: media.data, MIME: media.mime}
+			staged.Preview.After[field.shortcode] = mxmodel.ImagePackPreviewImage{Data: media.data, MIME: media.mime}
 		}
 	}
 	return staged, nil
@@ -238,7 +237,7 @@ func (s *Service) uploadImagePack(ctx context.Context, staged *ImagePackImport, 
 	if err := group.Wait(); err != nil {
 		return nil, err
 	}
-	return staged.publishContent(uploaded)
+	return publishedImagePack(staged, uploaded)
 }
 
 func imagePackDisplayName(doc map[string]any) string {
@@ -411,7 +410,7 @@ func decodeImagePackDocument(raw []byte) (map[string]any, error) {
 	return doc, nil
 }
 
-func (p *ImagePackImport) publishContent(media map[string]string) (jsontext.Value, error) {
+func publishedImagePack(p *ImagePackImport, media map[string]string) (jsontext.Value, error) {
 	doc, err := decodeImagePackDocument(p.manifest)
 	if err != nil {
 		return nil, err

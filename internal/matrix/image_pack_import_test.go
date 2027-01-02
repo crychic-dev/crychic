@@ -154,7 +154,7 @@ func TestImagePackImportPublishesAfterUpload(t *testing.T) {
 			if sent, published := counts(); sent != 0 || published != 0 {
 				t.Fatal("preview made a write")
 			}
-			preview := plan.Preview()
+			preview := plan.Preview
 			if preview.Name != "New Cats" || preview.Replace != test.replace {
 				t.Fatalf("preview %+v", preview)
 			}
@@ -223,7 +223,7 @@ func TestImagePackExportCanBeImported(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	published, err := staged.publishContent(map[string]string{"media/0001.gif": "mxc://example.org/uploaded"})
+	published, err := publishedImagePack(staged, map[string]string{"media/0001.gif": "mxc://example.org/uploaded"})
 	if err == nil {
 		err = published.Canonicalize()
 	}

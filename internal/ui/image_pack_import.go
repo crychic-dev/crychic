@@ -140,7 +140,7 @@ func (a *App) openImagePackImportDialog(initial *imagePackImportRequest) {
 						core.Dynamic(func(cx *core.Scope) core.Node {
 							current, plan := currentReq(), staged.Get()
 							if plan != nil {
-								return a.imagePackImportPreview(cx, current.roomName, current.packName, plan.Preview())
+								return a.imagePackImportPreview(cx, current.roomName, current.packName, plan.Preview)
 							}
 							if busy.Get() {
 								return core.View{
