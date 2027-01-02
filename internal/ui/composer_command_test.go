@@ -13,6 +13,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -91,7 +92,7 @@ func TestCommandResultToastAndUpgradeRoom(t *testing.T) {
 	// LocalNotice shows a toast and does not insert a message into the timeline.
 	var beforeCount int
 	a.store.WithRLock(func(st *state.Store) { beforeCount = len(st.Timelines[rid]) })
-	a.applyCommandResult(rootCx, rid, matrix.CommandResult{Handled: true, LocalNotice: "Marked room as a DM"})
+	a.applyCommandResult(rootCx, rid, mxmodel.CommandResult{Handled: true, LocalNotice: "Marked room as a DM"})
 	app.Advance(0)
 	if got := a.toastText.Get(); got != "Marked room as a DM" {
 		t.Fatalf("local notice toast = %q, want %q", got, "Marked room as a DM")
@@ -103,7 +104,7 @@ func TestCommandResultToastAndUpgradeRoom(t *testing.T) {
 	}
 
 	// OpenUpgradeRoom opens room details on the main page where Room Version lives.
-	a.applyCommandResult(rootCx, rid, matrix.CommandResult{Handled: true, OpenUpgradeRoom: true})
+	a.applyCommandResult(rootCx, rid, mxmodel.CommandResult{Handled: true, OpenUpgradeRoom: true})
 	app.Advance(0)
 	if got := a.detailsRoom.Get(); got != rid {
 		t.Fatalf("detailsRoom = %q, want %q", got, rid)
@@ -123,7 +124,7 @@ func TestCommandResultToastAndUpgradeRoom(t *testing.T) {
 			return "mxc://example.org/picked", nil
 		},
 	}
-	a.applyCommandResult(rootCx, rid, matrix.CommandResult{Handled: true, PickRoomAvatar: true})
+	a.applyCommandResult(rootCx, rid, mxmodel.CommandResult{Handled: true, PickRoomAvatar: true})
 	waitUntil(t, app, "myroomavatar picker uploaded", func() bool {
 		return a.toastText.Get() == "Your avatar in this room updated" && uploadedPath == "/tmp/room-avatar.png"
 	})

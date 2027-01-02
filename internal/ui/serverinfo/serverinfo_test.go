@@ -14,7 +14,6 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 )
 
@@ -63,17 +62,17 @@ func requireTexts(t *testing.T, app *nsgotest.App, want ...string) {
 func TestFindingsOpenTheirSourceAndClear(t *testing.T) {
 	const versions = "{\n  \"versions\": [\"v1.12\"]\n}"
 	healthy := false
-	v, app, opened := startPage(t, func(context.Context, string) (matrix.ServerInfo, error) {
-		info := matrix.ServerInfo{
+	v, app, opened := startPage(t, func(context.Context, string) (mxmodel.ServerInfo, error) {
+		info := mxmodel.ServerInfo{
 			ServerName:    "example.org",
 			HomeserverURL: "https://matrix.example.org",
-			Versions:      &matrix.ServerVersions{},
-			RTC:           matrix.ServerRTC{Support: mxmodel.RTCSupport{Missing: []mxmodel.RTCFeature{mxmodel.RTCFeatureMatrixRTC}}},
-			Endpoints:     []matrix.ServerEndpoint{{Path: "/_matrix/client/versions", Status: 200, Body: versions}},
+			Versions:      &mxmodel.ServerVersions{},
+			RTC:           mxmodel.ServerRTC{Support: mxmodel.RTCSupport{Missing: []mxmodel.RTCFeature{mxmodel.RTCFeatureMatrixRTC}}},
+			Endpoints:     []mxmodel.ServerEndpoint{{Path: "/_matrix/client/versions", Status: 200, Body: versions}},
 		}
 		if healthy {
 			info.Versions.SlidingSync = true
-			info.RTC = matrix.ServerRTC{Support: mxmodel.RTCSupport{API: mxmodel.RTCStable}}
+			info.RTC = mxmodel.ServerRTC{Support: mxmodel.RTCSupport{API: mxmodel.RTCStable}}
 		}
 		return info, nil
 	})
@@ -94,8 +93,8 @@ func TestFindingsOpenTheirSourceAndClear(t *testing.T) {
 }
 
 func TestUnknownParts(t *testing.T) {
-	v, app, _ := startPage(t, func(context.Context, string) (matrix.ServerInfo, error) {
-		return matrix.ServerInfo{ServerName: "example.org", HomeserverURL: "https://matrix.example.org"}, nil
+	v, app, _ := startPage(t, func(context.Context, string) (mxmodel.ServerInfo, error) {
+		return mxmodel.ServerInfo{ServerName: "example.org", HomeserverURL: "https://matrix.example.org"}, nil
 	})
 	refresh(t, v, app)
 
@@ -112,12 +111,12 @@ func TestUnknownParts(t *testing.T) {
 
 func TestResetDropsTheRunningFetch(t *testing.T) {
 	gate := make(chan struct{})
-	v, app, _ := startPage(t, func(_ context.Context, serverName string) (matrix.ServerInfo, error) {
+	v, app, _ := startPage(t, func(_ context.Context, serverName string) (mxmodel.ServerInfo, error) {
 		if serverName == "slow.example" {
 			<-gate
-			return matrix.ServerInfo{ServerName: serverName, Remote: true}, nil
+			return mxmodel.ServerInfo{ServerName: serverName, Remote: true}, nil
 		}
-		return matrix.ServerInfo{}, errors.New("unreachable")
+		return mxmodel.ServerInfo{}, errors.New("unreachable")
 	})
 	v.Reset("slow.example")
 	v.Refresh()

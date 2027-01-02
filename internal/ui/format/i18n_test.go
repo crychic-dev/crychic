@@ -260,7 +260,7 @@ func TestLocalizedSlashCommandsAndErrors(t *testing.T) {
 	}
 
 	// Command feedback and structured errors
-	if got := CommandFeedback(zh, matrix.CommandResult{FeedbackKind: mxmodel.CmdFeedbackKicked, FeedbackTarget: "@bob:ex"}); got != "已移出 @bob:ex" {
+	if got := CommandFeedback(zh, mxmodel.CommandResult{FeedbackKind: mxmodel.CmdFeedbackKicked, FeedbackTarget: "@bob:ex"}); got != "已移出 @bob:ex" {
 		t.Fatalf("zh kick feedback = %q", got)
 	}
 	if got := MatrixError(zh, &mxmodel.CommandError{Kind: mxmodel.CmdErrUsage, Cmd: "kick"}); got != "用法：/kick <@用户:服务器> [原因]" {
@@ -288,7 +288,7 @@ func TestMatrixErrorsLocalized(t *testing.T) {
 		want func(locales.Messages) string
 	}{
 		{mxmodel.ErrInviteBlocked, locales.Messages.ErrInviteBlocked},
-		{matrix.ErrGuestAccessForbidden, locales.Messages.ErrGuestAccessForbidden},
+		{mxmodel.ErrGuestAccessForbidden, locales.Messages.ErrGuestAccessForbidden},
 		{mxmodel.ErrGuestRegistrationUnsupported, locales.Messages.ErrGuestRegistrationUnsupported},
 		{mxmodel.ErrNotGuestAccount, locales.Messages.ErrNotGuestAccount},
 		{mxmodel.ErrRegisterUnsupported, locales.Messages.ErrRegisterUnsupported},

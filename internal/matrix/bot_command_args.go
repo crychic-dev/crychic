@@ -4,7 +4,7 @@
 package matrix
 
 import (
-	"crychic/internal/matrix/roomstate"
+	"crychic/internal/matrix/mxmodel"
 	"fmt"
 	"slices"
 	"strings"
@@ -14,7 +14,7 @@ import (
 
 // normalizeBotArguments moves named options before positional arguments so the
 // schema parser can consume them before a trailing string or array.
-func normalizeBotArguments(cmd roomstate.BotCommand, input string) (string, error) {
+func normalizeBotArguments(cmd mxmodel.BotCommand, input string) (string, error) {
 	original := input
 	var options, positional []string
 	named := make(map[string]bool)

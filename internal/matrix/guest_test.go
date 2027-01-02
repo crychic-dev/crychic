@@ -79,10 +79,10 @@ func TestGuestJoinAndLogout(t *testing.T) {
 	if rid, err := s.JoinRoom(ctx, "!open:test", nil); err != nil || rid != "!open:test" {
 		t.Fatal(rid, err)
 	}
-	if _, err := s.JoinRoom(ctx, "!closed:test", nil); !errors.Is(err, ErrGuestAccessForbidden) {
+	if _, err := s.JoinRoom(ctx, "!closed:test", nil); !errors.Is(err, mxmodel.ErrGuestAccessForbidden) {
 		t.Fatal(err)
 	}
-	if _, err := s.CreateRoom(ctx, mxmodel.CreateRoomOptions{Name: "test"}); !errors.Is(err, ErrGuestAccessForbidden) {
+	if _, err := s.CreateRoom(ctx, mxmodel.CreateRoomOptions{Name: "test"}); !errors.Is(err, mxmodel.ErrGuestAccessForbidden) {
 		t.Fatal(err)
 	}
 	if err := s.Logout(ctx); err != nil || !revoked.Load() || s.IsGuest() {
@@ -177,10 +177,10 @@ func TestGuestUpgrade(t *testing.T) {
 			if uploaded.Load() {
 				t.Fatal("guest uploaded keys")
 			}
-			req := RegisterRequest{Username: "full", Password: "test"}
+			req := mxmodel.RegisterRequest{Username: "full", Password: "test"}
 			err = s.UpgradeGuest(ctx, req)
 			if stage != "m.login.dummy" {
-				var need *RegisterUIARequiredError
+				var need *mxmodel.RegisterUIARequiredError
 				if !errors.As(err, &need) {
 					t.Fatal(err)
 				}

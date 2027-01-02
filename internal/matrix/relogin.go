@@ -11,18 +11,9 @@ import (
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/oauth"
 
-	"crychic/internal/clienterr"
 	"crychic/internal/hicli"
 	"crychic/internal/hicli/jsoncmd"
 	"crychic/internal/matrix/mxmodel"
-)
-
-// Relogin errors exposed to the UI.
-var (
-	// ErrReloginOtherUser means the new token belongs to another account.
-	ErrReloginOtherUser = clienterr.ErrReloginOtherUser
-	// ErrReloginOtherDevice means the server opened a different device.
-	ErrReloginOtherDevice = clienterr.ErrReloginOtherDevice
 )
 
 // signInTarget is where a browser sign-in's result goes: a new session, or a

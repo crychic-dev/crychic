@@ -12,7 +12,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 )
 
 func TestNotificationImagesFinishingOutOfOrderShowNewest(t *testing.T) {
@@ -106,8 +106,8 @@ func TestNotificationsOfOneRoomStayPerAccount(t *testing.T) {
 		return ids
 	}
 	for _, account := range []string{"alice", "bob"} {
-		a.OnAccountNotification(matrix.Notification{AccountID: account, RoomID: room, Messages: notificationTextMessages("", "hi")})
-		a.OnAccountNotification(matrix.Notification{AccountID: account, RoomID: room, ThreadRoot: "$root", Messages: notificationTextMessages("", "hi")})
+		a.OnAccountNotification(mxmodel.Notification{AccountID: account, RoomID: room, Messages: notificationTextMessages("", "hi")})
+		a.OnAccountNotification(mxmodel.Notification{AccountID: account, RoomID: room, ThreadRoot: "$root", Messages: notificationTextMessages("", "hi")})
 	}
 	bob := []string{roomNotificationIDFor("bob", room), threadNotificationIDFor("bob", room, "$root")}
 	if got := shown(); len(got) != 4 {
@@ -130,7 +130,7 @@ func TestClosingThreadKeepsOtherNotifications(t *testing.T) {
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
 	app.NotificationPermission = core.NotificationsGranted
 	for _, root := range []id.EventID{"$one", "$two"} {
-		a.OnNotification(matrix.Notification{RoomID: room, ThreadRoot: root, Messages: notificationTextMessages("", "hi")})
+		a.OnNotification(mxmodel.Notification{RoomID: room, ThreadRoot: root, Messages: notificationTextMessages("", "hi")})
 	}
 	app.Settle()
 	app.Post(func() { a.closeThreadNotification(room, "$one") })

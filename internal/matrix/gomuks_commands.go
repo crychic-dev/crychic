@@ -14,7 +14,6 @@ import (
 	"crychic/internal/hicli/cmdspec"
 	"crychic/internal/hicli/database"
 	"crychic/internal/matrix/mxmodel"
-	"crychic/internal/matrix/roomstate"
 
 	"github.com/tidwall/gjson"
 	"maunium.net/go/mautrix/event"
@@ -22,25 +21,25 @@ import (
 	"maunium.net/go/mautrix/id"
 )
 
-var gomuksCommands = func() []roomstate.BotCommand {
-	var commands []roomstate.BotCommand
+var gomuksCommands = func() []mxmodel.BotCommand {
+	var commands []mxmodel.BotCommand
 	for _, def := range cmdspec.CommandDefinitions {
 		switch def.Command {
 		case cmdspec.Redact, cmdspec.Raw, cmdspec.UnencryptedRaw, cmdspec.RawState,
 			cmdspec.AddAlias, cmdspec.DelAlias, cmdspec.ConvertToDM, cmdspec.ConvertToRoom,
 			cmdspec.PowerLevel, cmdspec.Poll:
-			commands = append(commands, roomstate.BotCommand{Bot: cmdspec.FakeGomuksSender, Builtin: true, EventContent: def})
+			commands = append(commands, mxmodel.BotCommand{Bot: cmdspec.FakeGomuksSender, Builtin: true, EventContent: def})
 		}
 	}
-	slices.SortFunc(commands, func(a, b roomstate.BotCommand) int { return cmp.Compare(a.Command, b.Command) })
+	slices.SortFunc(commands, func(a, b mxmodel.BotCommand) int { return cmp.Compare(a.Command, b.Command) })
 	return commands
 }()
 
 // GomuksCommands lists the additional local commands. The schemas are shared
 // and read-only; insert their names without a bot suffix.
-func GomuksCommands() []roomstate.BotCommand { return slices.Clone(gomuksCommands) }
+func GomuksCommands() []mxmodel.BotCommand { return slices.Clone(gomuksCommands) }
 
-func parseGomuksArguments(cmd roomstate.BotCommand, input string) ([]byte, error) {
+func parseGomuksArguments(cmd mxmodel.BotCommand, input string) ([]byte, error) {
 	def := *cmd.EventContent
 	switch cmd.Command {
 	case cmdspec.ConvertToRoom:

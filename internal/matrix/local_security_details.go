@@ -16,58 +16,10 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/custody"
 	"crychic/internal/localsecurity"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/secretstore"
 	"crychic/internal/state"
 )
-
-// CipherParams holds live SQLCipher settings observed from an open encrypted
-// database alongside Crychic's key-derivation scheme.
-type CipherParams struct {
-	Active        bool
-	Version       string
-	Algorithm     string
-	PageSize      int
-	HMACAlgorithm string
-	KDFAlgorithm  string
-	KDFIter       int
-	KeyDerivation string
-}
-
-// DatabaseFileStatus summarizes the on-disk state of one account SQLite file.
-type DatabaseFileStatus struct {
-	Name      string
-	Exists    bool
-	Encrypted bool
-	SizeBytes int64
-}
-
-// AccountLocalSecurity summarizes credential storage and local database
-// encryption state for a single account.
-type AccountLocalSecurity struct {
-	ID                   string
-	UserID               id.UserID
-	DisplayName          string
-	Locked               bool
-	CredentialProtection localsecurity.LocalCredentialProtection
-	HasLegacyKeyFile     bool
-	SecretProfileID      string
-	DatabaseMode         localsecurity.DatabaseMode
-	Databases            []DatabaseFileStatus
-}
-
-// LocalSecurityDetails is the read-only snapshot rendered by the Device Storage
-// detail pages.
-type LocalSecurityDetails struct {
-	Backend                   localsecurity.BackendInfo
-	CredentialProtection      localsecurity.LocalCredentialProtection
-	PassphraseEnabled         bool
-	PassphraseUnlocked        bool
-	DatabaseEncryptionEnabled bool
-	Migrating                 bool
-	HasLockedAccounts         bool
-	Cipher                    CipherParams
-	Accounts                  []AccountLocalSecurity
-}
 
 // SecretBackend reports metadata for the manager's configured secret store.
 func (m *AccountManager) SecretBackend() localsecurity.BackendInfo {
@@ -87,12 +39,12 @@ func (s *Service) SecretBackend() localsecurity.BackendInfo {
 
 // LocalSecurityDetails collects read-only metadata about the active secret
 // store backend and each account's local databases.
-func (m *AccountManager) LocalSecurityDetails(ctx context.Context) LocalSecurityDetails {
+func (m *AccountManager) LocalSecurityDetails(ctx context.Context) mxmodel.LocalSecurityDetails {
 	if m == nil {
-		return LocalSecurityDetails{}
+		return mxmodel.LocalSecurityDetails{}
 	}
 	migrating := m.IsMigrating()
-	details := LocalSecurityDetails{
+	details := mxmodel.LocalSecurityDetails{
 		Backend:              secretstore.Describe(m.secrets),
 		CredentialProtection: m.LocalCredentialProtection(),
 		PassphraseEnabled:    m.PassphraseEnabled(),
@@ -114,10 +66,10 @@ func (m *AccountManager) LocalSecurityDetails(ctx context.Context) LocalSecurity
 	}
 	m.mu.RUnlock()
 
-	accounts := make([]AccountLocalSecurity, 0, len(entries))
+	accounts := make([]mxmodel.AccountLocalSecurity, 0, len(entries))
 	for _, entry := range entries {
 		sess := sessionByID[entry.ID]
-		acc := AccountLocalSecurity{
+		acc := mxmodel.AccountLocalSecurity{
 			ID:          entry.ID,
 			UserID:      id.UserID(entry.UserID),
 			DisplayName: entry.DisplayName,
@@ -164,12 +116,12 @@ func (m *AccountManager) LocalSecurityDetails(ctx context.Context) LocalSecurity
 }
 
 // LocalSecurityDetails collects read-only metadata for a standalone Service.
-func (s *Service) LocalSecurityDetails(ctx context.Context) LocalSecurityDetails {
+func (s *Service) LocalSecurityDetails(ctx context.Context) mxmodel.LocalSecurityDetails {
 	if s == nil {
-		return LocalSecurityDetails{}
+		return mxmodel.LocalSecurityDetails{}
 	}
 	mode, _ := s.DatabaseMode()
-	acc := AccountLocalSecurity{
+	acc := mxmodel.AccountLocalSecurity{
 		CredentialProtection: s.LocalCredentialProtection(),
 		DatabaseMode:         mode,
 	}
@@ -179,17 +131,17 @@ func (s *Service) LocalSecurityDetails(ctx context.Context) LocalSecurityDetails
 			acc.DisplayName = st.Account.DisplayName
 		})
 	}
-	details := LocalSecurityDetails{
+	details := mxmodel.LocalSecurityDetails{
 		Backend:                   secretstore.Describe(s.secrets),
 		CredentialProtection:      acc.CredentialProtection,
 		DatabaseEncryptionEnabled: mode == localsecurity.DatabaseEncrypted,
 	}
 	populateAccountDiskSecurity(ctx, s.dirs, s.sqlDB, &acc, &details.Cipher)
-	details.Accounts = []AccountLocalSecurity{acc}
+	details.Accounts = []mxmodel.AccountLocalSecurity{acc}
 	return details
 }
 
-func populateAccountDiskSecurity(ctx context.Context, dirs config.Dirs, db *sql.DB, acc *AccountLocalSecurity, cipher *CipherParams) {
+func populateAccountDiskSecurity(ctx context.Context, dirs config.Dirs, db *sql.DB, acc *mxmodel.AccountLocalSecurity, cipher *mxmodel.CipherParams) {
 	if dirs.Data != "" {
 		acc.SecretProfileID = custody.SecretProfileID(dirs.Data)
 		acc.HasLegacyKeyFile = custody.HasLegacyKeyFile(dirs.Data)
@@ -206,8 +158,8 @@ func populateAccountDiskSecurity(ctx context.Context, dirs config.Dirs, db *sql.
 	}
 }
 
-func inspectDatabaseFile(path string) DatabaseFileStatus {
-	status := DatabaseFileStatus{Name: filepath.Base(path)}
+func inspectDatabaseFile(path string) mxmodel.DatabaseFileStatus {
+	status := mxmodel.DatabaseFileStatus{Name: filepath.Base(path)}
 	info, err := os.Stat(path)
 	if err != nil {
 		return status
@@ -227,20 +179,20 @@ func inspectDatabaseFile(path string) DatabaseFileStatus {
 	return status
 }
 
-func inspectCipherParams(ctx context.Context, db *sql.DB) (CipherParams, bool) {
-	params := CipherParams{
+func inspectCipherParams(ctx context.Context, db *sql.DB) (mxmodel.CipherParams, bool) {
+	params := mxmodel.CipherParams{
 		Algorithm:     "AES-256-CBC",
 		KeyDerivation: "HKDF-SHA256",
 	}
 	if err := db.QueryRowContext(ctx, "PRAGMA cipher_version").Scan(&params.Version); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return CipherParams{}, false
+			return mxmodel.CipherParams{}, false
 		}
-		return CipherParams{}, false
+		return mxmodel.CipherParams{}, false
 	}
 	params.Version = strings.TrimSpace(params.Version)
 	if params.Version == "" {
-		return CipherParams{}, false
+		return mxmodel.CipherParams{}, false
 	}
 	_ = db.QueryRowContext(ctx, "PRAGMA cipher_page_size").Scan(&params.PageSize)
 	_ = db.QueryRowContext(ctx, "PRAGMA kdf_iter").Scan(&params.KDFIter)

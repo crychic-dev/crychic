@@ -24,62 +24,14 @@ import (
 // still encrypted waits for its keys before it shows without its text.
 const notificationDecryptWait = 5 * time.Second
 
-// Notification groups the accepted messages from one sync by room and thread.
-// Calls and invitations have no messages.
-type Notification struct {
-	AccountID          string
-	AccountUserID      id.UserID
-	AccountDisplayName string
-	RoomID             id.RoomID
-	// ThreadRoot is the thread the message is in, "" for the main timeline.
-	ThreadRoot    id.EventID
-	RoomName      string
-	RoomAvatarMXC id.ContentURIString
-	IsDM          bool
-	IsSpace       bool
-	IsInvite      bool
-	// IsCall announces an invite to the room's call.
-	IsCall    bool
-	Sender    string // caller or inviter
-	AvatarMXC id.ContentURIString
-	Sound     bool
-	Messages  []NotificationMessage // timeline order, oldest first
-}
-
-type NotificationMessage struct {
-	EventID    id.EventID
-	SenderID   id.UserID
-	SenderName string
-	Timestamp  time.Time
-	AvatarMXC  id.ContentURIString
-	Picture    mxmedia.Ref
-	Preview    state.MessagePreview
-	Encrypted  bool
-	Highlight  bool
-}
-
-func (n Notification) Latest() NotificationMessage {
-	if len(n.Messages) == 0 {
-		return NotificationMessage{}
-	}
-	return n.Messages[len(n.Messages)-1]
-}
-
-// NotificationHandler receives one-way notification events from sync on
-// background goroutines.
-type NotificationHandler interface {
-	OnNotification(Notification)
-	OnNotificationsDismissed(roomID id.RoomID)
-}
-
 // SetNotificationHandler sets where notifications go. Call it before Start.
-func (s *Service) SetNotificationHandler(h NotificationHandler) {
+func (s *Service) SetNotificationHandler(h mxmodel.NotificationHandler) {
 	s.notifications.mu.Lock()
 	s.notifications.handler = h
 	s.notifications.mu.Unlock()
 }
 
-func (q *notificationQueue) recipient() NotificationHandler {
+func (q *notificationQueue) recipient() mxmodel.NotificationHandler {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	return q.handler
@@ -102,7 +54,7 @@ func (s *Service) dispatchNotifications(evt *jsoncmd.SyncComplete, addedInvites 
 		}
 		if notify, sound := inviteNotifyAction(rs); notify {
 			for _, inv := range addedInvites {
-				s.notifications.show(Notification{
+				s.notifications.show(mxmodel.Notification{
 					RoomID:    inv.RoomID,
 					RoomName:  inv.Name,
 					IsDM:      inv.IsDirect,
@@ -183,7 +135,7 @@ func (s *Service) releaseDecryptedNotifications(roomID id.RoomID, evts []*databa
 		}
 	}
 	for _, ev := range decrypted {
-		s.notifications.release(roomID, ev.RowID, func(n *Notification) bool {
+		s.notifications.release(roomID, ev.RowID, func(n *mxmodel.Notification) bool {
 			messages := n.Messages[:0]
 			for _, m := range n.Messages {
 				if event := decrypted[m.EventID]; m.Encrypted && event != nil {
@@ -262,11 +214,11 @@ func (s *Service) ensureRoomForNotification(roomID id.RoomID, sender id.UserID) 
 	}
 }
 
-func (s *Service) buildNotification(roomID id.RoomID, batch ...*jsoncmd.SyncNotification) Notification {
+func (s *Service) buildNotification(roomID id.RoomID, batch ...*jsoncmd.SyncNotification) mxmodel.Notification {
 	for _, sn := range batch {
 		s.ensureRoomForNotification(roomID, sn.Event.Sender)
 	}
-	n := Notification{RoomID: roomID, Messages: make([]NotificationMessage, 0, len(batch))}
+	n := mxmodel.Notification{RoomID: roomID, Messages: make([]mxmodel.NotificationMessage, 0, len(batch))}
 	var self id.UserID
 	var encrypted bool
 	s.store.WithRLock(func(st *state.Store) {
@@ -280,7 +232,7 @@ func (s *Service) buildNotification(roomID id.RoomID, batch ...*jsoncmd.SyncNoti
 	})
 	for _, sn := range batch {
 		ev := sn.Event
-		m := NotificationMessage{
+		m := mxmodel.NotificationMessage{
 			EventID:   ev.ID,
 			SenderID:  ev.Sender,
 			Timestamp: ev.Timestamp.Time,
@@ -324,7 +276,7 @@ func (s *Service) notificationPicture(roomID id.RoomID, msg *state.Message) mxme
 
 type pendingNotification struct {
 	rowID     database.EventRowID
-	n         Notification
+	n         mxmodel.Notification
 	timer     *time.Timer
 	releasing bool
 	// settled closes once the notification was shown or dropped.
@@ -338,7 +290,7 @@ type notificationTarget struct {
 	thread id.EventID
 }
 
-func targetOf(n Notification) notificationTarget {
+func targetOf(n mxmodel.Notification) notificationTarget {
 	return notificationTarget{n.RoomID, n.ThreadRoot}
 }
 
@@ -347,7 +299,7 @@ func targetOf(n Notification) notificationTarget {
 // notification there or a dismissal of the room drops it, so a late
 // decryption never brings back an older message.
 type notificationQueue struct {
-	handler NotificationHandler
+	handler mxmodel.NotificationHandler
 	wait    time.Duration
 
 	// Serialize delivery with dismissals without holding mu across handler calls.
@@ -360,7 +312,7 @@ func newNotificationQueue() *notificationQueue {
 	return &notificationQueue{wait: notificationDecryptWait, pending: make(map[notificationTarget]*pendingNotification)}
 }
 
-func (q *notificationQueue) show(n Notification) {
+func (q *notificationQueue) show(n mxmodel.Notification) {
 	q.delivery.Lock()
 	defer q.delivery.Unlock()
 	q.mu.Lock()
@@ -371,7 +323,7 @@ func (q *notificationQueue) show(n Notification) {
 	}
 }
 
-func (q *notificationQueue) hold(rowID database.EventRowID, n Notification) {
+func (q *notificationQueue) hold(rowID database.EventRowID, n mxmodel.Notification) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	q.dropLocked(targetOf(n))
@@ -382,7 +334,7 @@ func (q *notificationQueue) hold(rowID database.EventRowID, n Notification) {
 
 // release shows the notification held for rowID in roomID, if it is still
 // held, after update edits it; update returning false drops it instead.
-func (q *notificationQueue) release(roomID id.RoomID, rowID database.EventRowID, update func(*Notification) bool) {
+func (q *notificationQueue) release(roomID id.RoomID, rowID database.EventRowID, update func(*mxmodel.Notification) bool) {
 	q.mu.Lock()
 	var p *pendingNotification
 	for t, held := range q.pending {

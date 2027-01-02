@@ -18,38 +18,10 @@ import (
 	"maunium.net/go/mautrix/id"
 )
 
-// RoomSource is what developer mode shows about a room: the servers in it
-// and its current state, as stored on this device.
-type RoomSource struct {
-	// Servers lists the servers of joined members and of published aliases,
-	// most joined members first.
-	Servers []RoomServer
-	// State lists current state events except memberships, by type and state key.
-	State []RoomStateEntry
-	// Members counts the room's m.room.member events.
-	Members int
-	// Sticky lists the room's MSC4354 sticky events that have not expired,
-	// oldest first.
-	Sticky []mxmodel.StickyEvent
-}
-
-type RoomServer struct {
-	Name   string
-	Joined int
-	// Alias reports that a published alias of the room lives on this server.
-	Alias bool
-}
-
-type RoomStateEntry struct {
-	Type     string
-	StateKey string
-	EventID  id.EventID
-}
-
 // GetRoomSource reads the room's current state and sticky events. It loads
 // the full member list first when this device has not, so no server is left
 // out.
-func (s *Service) GetRoomSource(ctx context.Context, roomID id.RoomID) (*RoomSource, error) {
+func (s *Service) GetRoomSource(ctx context.Context, roomID id.RoomID) (*mxmodel.RoomSource, error) {
 	if s.client == nil || s.client.DB == nil {
 		return nil, mxerr.ErrClientUnavailable
 	}
@@ -68,13 +40,13 @@ func (s *Service) GetRoomSource(ctx context.Context, roomID id.RoomID) (*RoomSou
 	return src, nil
 }
 
-func roomSourceFrom(evts []*database.Event) *RoomSource {
-	src := &RoomSource{}
-	servers := make(map[string]*RoomServer)
-	server := func(name string) *RoomServer {
+func roomSourceFrom(evts []*database.Event) *mxmodel.RoomSource {
+	src := &mxmodel.RoomSource{}
+	servers := make(map[string]*mxmodel.RoomServer)
+	server := func(name string) *mxmodel.RoomServer {
 		srv, ok := servers[name]
 		if !ok {
-			srv = &RoomServer{Name: name}
+			srv = &mxmodel.RoomServer{Name: name}
 			servers[name] = srv
 		}
 		return srv
@@ -105,15 +77,15 @@ func roomSourceFrom(evts []*database.Event) *RoomSource {
 				}
 			}
 		}
-		src.State = append(src.State, RoomStateEntry{Type: evt.Type, StateKey: *evt.StateKey, EventID: evt.ID})
+		src.State = append(src.State, mxmodel.RoomStateEntry{Type: evt.Type, StateKey: *evt.StateKey, EventID: evt.ID})
 	}
 	for _, srv := range servers {
 		src.Servers = append(src.Servers, *srv)
 	}
-	slices.SortFunc(src.Servers, func(a, b RoomServer) int {
+	slices.SortFunc(src.Servers, func(a, b mxmodel.RoomServer) int {
 		return cmp.Or(cmp.Compare(b.Joined, a.Joined), strings.Compare(a.Name, b.Name))
 	})
-	slices.SortFunc(src.State, func(a, b RoomStateEntry) int {
+	slices.SortFunc(src.State, func(a, b mxmodel.RoomStateEntry) int {
 		return cmp.Or(strings.Compare(a.Type, b.Type), strings.Compare(a.StateKey, b.StateKey))
 	})
 	return src

@@ -13,7 +13,6 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
@@ -133,8 +132,8 @@ func TestSettingsConsolidatedSubpageNavigation(t *testing.T) {
 	a.getOwnDevicesFn = func(context.Context) ([]mxmodel.OwnDeviceInfo, error) {
 		return []mxmodel.OwnDeviceInfo{{DeviceID: "DEV1", DisplayName: "Laptop", IsCurrent: true}}, nil
 	}
-	a.fetchServerInfoFn = func(context.Context, string) (matrix.ServerInfo, error) {
-		return matrix.ServerInfo{ServerName: "example.org", HomeserverURL: "https://matrix.example.org"}, nil
+	a.fetchServerInfoFn = func(context.Context, string) (mxmodel.ServerInfo, error) {
+		return mxmodel.ServerInfo{ServerName: "example.org", HomeserverURL: "https://matrix.example.org"}, nil
 	}
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 700))
 

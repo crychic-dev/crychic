@@ -38,7 +38,7 @@ type roomSourceTarget struct {
 }
 
 func (a *App) openRoomSource(roomID id.RoomID, kind roomSourceKind) {
-	presentSourceList(a, "room-source", &roomSourceTarget{RoomID: roomID, Kind: kind}, sourceListSpec[roomSourceTarget, matrix.RoomSource]{
+	presentSourceList(a, "room-source", &roomSourceTarget{RoomID: roomID, Kind: kind}, sourceListSpec[roomSourceTarget, mxmodel.RoomSource]{
 		TestID: "room-source-list",
 		Title: func(cx *core.Scope, target *roomSourceTarget) string {
 			switch target.Kind {
@@ -50,13 +50,13 @@ func (a *App) openRoomSource(roomID id.RoomID, kind roomSourceKind) {
 				return locales.DetailsServers(cx)
 			}
 		},
-		Loader: func(target *roomSourceTarget) func(context.Context) (*matrix.RoomSource, error) {
+		Loader: func(target *roomSourceTarget) func(context.Context) (*mxmodel.RoomSource, error) {
 			svc := a.matrix
-			return func(ctx context.Context) (*matrix.RoomSource, error) {
+			return func(ctx context.Context) (*mxmodel.RoomSource, error) {
 				return a.getRoomSource(ctx, svc, target.RoomID)
 			}
 		},
-		Items: func(cx *core.Scope, target *roomSourceTarget, src *matrix.RoomSource) []sourceListItem {
+		Items: func(cx *core.Scope, target *roomSourceTarget, src *mxmodel.RoomSource) []sourceListItem {
 			return a.roomSourceItems(cx, target, src)
 		},
 		Empty: func(cx *core.Scope, target *roomSourceTarget) string {
@@ -68,7 +68,7 @@ func (a *App) openRoomSource(roomID id.RoomID, kind roomSourceKind) {
 	})
 }
 
-func (a *App) getRoomSource(ctx context.Context, svc *matrix.Service, roomID id.RoomID) (*matrix.RoomSource, error) {
+func (a *App) getRoomSource(ctx context.Context, svc *matrix.Service, roomID id.RoomID) (*mxmodel.RoomSource, error) {
 	if a.getRoomSourceFn != nil {
 		return a.getRoomSourceFn(ctx, roomID)
 	}
@@ -97,7 +97,7 @@ func (a *App) roomSourceRows(cx *core.Scope, roomID id.RoomID) core.Node {
 	)
 }
 
-func (a *App) roomSourceItems(cx *core.Scope, target *roomSourceTarget, src *matrix.RoomSource) []sourceListItem {
+func (a *App) roomSourceItems(cx *core.Scope, target *roomSourceTarget, src *mxmodel.RoomSource) []sourceListItem {
 	if target == nil || src == nil {
 		return nil
 	}

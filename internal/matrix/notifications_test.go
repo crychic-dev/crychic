@@ -21,29 +21,30 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/matrix/mxmedia"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
 type recordedNotifications struct {
-	shown     chan Notification
+	shown     chan mxmodel.Notification
 	dismissed chan id.RoomID
 }
 
 func newRecordedNotifications() *recordedNotifications {
-	return &recordedNotifications{shown: make(chan Notification, 8), dismissed: make(chan id.RoomID, 8)}
+	return &recordedNotifications{shown: make(chan mxmodel.Notification, 8), dismissed: make(chan id.RoomID, 8)}
 }
 
-func (r *recordedNotifications) OnNotification(n Notification)          { r.shown <- n }
+func (r *recordedNotifications) OnNotification(n mxmodel.Notification)  { r.shown <- n }
 func (r *recordedNotifications) OnNotificationsDismissed(rid id.RoomID) { r.dismissed <- rid }
 
-func (r *recordedNotifications) next(t *testing.T) Notification {
+func (r *recordedNotifications) next(t *testing.T) mxmodel.Notification {
 	t.Helper()
 	select {
 	case n := <-r.shown:
 		return n
 	case <-time.After(10 * time.Second):
 		t.Fatal("no notification shown")
-		return Notification{}
+		return mxmodel.Notification{}
 	}
 }
 
@@ -69,9 +70,9 @@ const testRoom = id.RoomID("!a:example.org")
 func TestNotificationQueueShowsHeldNotificationOnDecryption(t *testing.T) {
 	t.Parallel()
 	q, rec := testQueue(time.Hour)
-	q.hold(7, Notification{RoomID: testRoom, Messages: []NotificationMessage{{Encrypted: true}}, Sound: true})
-	q.release(testRoom, 7, func(n *Notification) bool {
-		n.Messages[0] = NotificationMessage{Preview: state.MessagePreview{Kind: state.PreviewText, Text: "hello"}}
+	q.hold(7, mxmodel.Notification{RoomID: testRoom, Messages: []mxmodel.NotificationMessage{{Encrypted: true}}, Sound: true})
+	q.release(testRoom, 7, func(n *mxmodel.Notification) bool {
+		n.Messages[0] = mxmodel.NotificationMessage{Preview: state.MessagePreview{Kind: state.PreviewText, Text: "hello"}}
 		return true
 	})
 	if n := rec.next(t); n.Latest().Preview.Text != "hello" || n.Latest().Encrypted || !n.Sound {
@@ -83,11 +84,11 @@ func TestNotificationQueueShowsHeldNotificationAfterWait(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		q, rec := testQueue(10 * time.Millisecond)
-		q.hold(7, Notification{RoomID: testRoom, Messages: []NotificationMessage{{Encrypted: true}}})
+		q.hold(7, mxmodel.Notification{RoomID: testRoom, Messages: []mxmodel.NotificationMessage{{Encrypted: true}}})
 		if n := rec.next(t); !n.Latest().Encrypted {
 			t.Fatalf("shown %+v, want the encrypted placeholder", n)
 		}
-		q.release(testRoom, 7, func(*Notification) bool { return true })
+		q.release(testRoom, 7, func(*mxmodel.Notification) bool { return true })
 		rec.none(t, 20*time.Millisecond)
 	})
 }
@@ -96,12 +97,12 @@ func TestNotificationQueueDropsHeldNotificationForNewerOne(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		q, rec := testQueue(10 * time.Millisecond)
-		q.hold(7, Notification{RoomID: testRoom, Messages: []NotificationMessage{{Encrypted: true}}})
-		q.show(Notification{RoomID: testRoom, Messages: []NotificationMessage{{EventID: "$newer"}}})
+		q.hold(7, mxmodel.Notification{RoomID: testRoom, Messages: []mxmodel.NotificationMessage{{Encrypted: true}}})
+		q.show(mxmodel.Notification{RoomID: testRoom, Messages: []mxmodel.NotificationMessage{{EventID: "$newer"}}})
 		if n := rec.next(t); n.Latest().EventID != "$newer" {
 			t.Fatalf("shown %+v, want the newer notification", n)
 		}
-		q.release(testRoom, 7, func(*Notification) bool { return true })
+		q.release(testRoom, 7, func(*mxmodel.Notification) bool { return true })
 		rec.none(t, 30*time.Millisecond)
 	})
 }
@@ -110,7 +111,7 @@ func TestNotificationQueueDismissDropsHeldNotification(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		q, rec := testQueue(10 * time.Millisecond)
-		q.hold(7, Notification{RoomID: testRoom, Messages: []NotificationMessage{{Encrypted: true}}})
+		q.hold(7, mxmodel.Notification{RoomID: testRoom, Messages: []mxmodel.NotificationMessage{{Encrypted: true}}})
 		q.dismiss(testRoom)
 		if rid := <-rec.dismissed; rid != testRoom {
 			t.Fatalf("dismissed %s, want %s", rid, testRoom)
@@ -123,9 +124,9 @@ func TestNotificationQueueDismissDuringDecryption(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		q, rec := testQueue(time.Hour)
-		q.hold(7, Notification{RoomID: testRoom, ThreadRoot: "$thread"})
+		q.hold(7, mxmodel.Notification{RoomID: testRoom, ThreadRoot: "$thread"})
 		resume := make(chan struct{})
-		go q.release(testRoom, 7, func(n *Notification) bool {
+		go q.release(testRoom, 7, func(n *mxmodel.Notification) bool {
 			<-resume
 			return true
 		})
@@ -143,10 +144,10 @@ func TestNotificationQueueSettleDuringDecryption(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		q, rec := testQueue(time.Second)
-		q.hold(7, Notification{RoomID: testRoom})
-		go q.release(testRoom, 7, func(n *Notification) bool {
+		q.hold(7, mxmodel.Notification{RoomID: testRoom})
+		go q.release(testRoom, 7, func(n *mxmodel.Notification) bool {
 			time.Sleep(2 * time.Second)
-			n.Messages = []NotificationMessage{{EventID: "$decrypted"}}
+			n.Messages = []mxmodel.NotificationMessage{{EventID: "$decrypted"}}
 			return true
 		})
 		synctest.Wait()
@@ -160,8 +161,8 @@ func TestNotificationQueueSettleDuringDecryption(t *testing.T) {
 func TestNotificationQueueDropsHeldNotificationWithoutPreview(t *testing.T) {
 	t.Parallel()
 	q, rec := testQueue(time.Hour)
-	q.hold(7, Notification{RoomID: testRoom, Messages: []NotificationMessage{{Encrypted: true}}})
-	q.release(testRoom, 7, func(*Notification) bool { return false })
+	q.hold(7, mxmodel.Notification{RoomID: testRoom, Messages: []mxmodel.NotificationMessage{{Encrypted: true}}})
+	q.release(testRoom, 7, func(*mxmodel.Notification) bool { return false })
 	rec.none(t, 20*time.Millisecond)
 }
 
@@ -394,7 +395,7 @@ func TestReleaseDecryptedNotificationBatch(t *testing.T) {
 	t.Parallel()
 	q, rec := testQueue(time.Hour)
 	svc := &Service{roomState: testRoomState(nil), store: state.NewStore(), notifications: q}
-	q.hold(3, Notification{RoomID: testRoom, Sound: true, Messages: []NotificationMessage{
+	q.hold(3, mxmodel.Notification{RoomID: testRoom, Sound: true, Messages: []mxmodel.NotificationMessage{
 		{EventID: "$first", Encrypted: true, Highlight: true}, {EventID: "$second", Encrypted: true}, {EventID: "$edit", Encrypted: true},
 	}})
 	decrypted := func(row database.EventRowID, eventID id.EventID) *database.Event {

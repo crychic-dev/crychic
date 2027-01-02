@@ -13,7 +13,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -49,7 +48,7 @@ func (a *App) setImagePackUpload(key imagePackUploadKey, upload *imagePackUpload
 	a.imagePackUploads.Set(current)
 }
 
-func (a *App) startImagePackUpload(request *imagePackImportRequest, plan *matrix.ImagePackImport) bool {
+func (a *App) startImagePackUpload(request *imagePackImportRequest, plan *mxmodel.ImagePackImport) bool {
 	service := a.matrix
 	if service == nil {
 		return false

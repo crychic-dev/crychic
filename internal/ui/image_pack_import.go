@@ -55,7 +55,7 @@ func (a *App) pickImagePackImport(cx *core.Scope, request imagePackImportRequest
 	})
 }
 
-func prepareImagePackFile(ctx context.Context, service *matrix.Service, request *imagePackImportRequest) (*matrix.ImagePackImport, error) {
+func prepareImagePackFile(ctx context.Context, service *matrix.Service, request *imagePackImportRequest) (*mxmodel.ImagePackImport, error) {
 	file := request.file
 	if file.Path != "" {
 		if file.Temporary {
@@ -88,7 +88,7 @@ func (a *App) openImagePackImportDialog(initial *imagePackImportRequest) {
 		return
 	}
 	presentPopup(a, "image-pack-import", initial, func(cx *core.Scope, currentReq func() *imagePackImportRequest, dismiss func()) adwPopupSpec {
-		staged := core.NewSignal[*matrix.ImagePackImport](cx, nil)
+		staged := core.NewSignal[*mxmodel.ImagePackImport](cx, nil)
 		busy := core.NewSignal(cx, false)
 		problem := core.NewSignal(cx, "")
 		if service := a.matrix; service == nil {

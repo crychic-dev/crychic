@@ -403,12 +403,12 @@ func TestAccountManagerLogoutFallbackAndCleanup(t *testing.T) {
 }
 
 type accountNotificationRecorder struct {
-	got       Notification
+	got       mxmodel.Notification
 	dismissed string
 	room      id.RoomID
 }
 
-func (r *accountNotificationRecorder) OnAccountNotification(n Notification) { r.got = n }
+func (r *accountNotificationRecorder) OnAccountNotification(n mxmodel.Notification) { r.got = n }
 func (r *accountNotificationRecorder) OnAccountNotificationsDismissed(key string, room id.RoomID) {
 	r.dismissed = key
 	r.room = room
@@ -427,7 +427,7 @@ func TestAccountManagerNotificationRoutingAndTotalBadge(t *testing.T) {
 		})
 	}
 	q := m.Session("b").Service.notifications
-	q.show(Notification{RoomID: "!room"})
+	q.show(mxmodel.Notification{RoomID: "!room"})
 	q.dismiss("!room")
 	if r.got.AccountID != "b" || r.got.AccountUserID != "@b:example.org" || r.got.AccountDisplayName != "b" || r.dismissed != "b" || r.room != "!room" {
 		t.Fatalf("wrong routing: %+v", r)

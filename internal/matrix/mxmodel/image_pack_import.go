@@ -4,6 +4,8 @@
 package mxmodel
 
 import (
+	"encoding/json/jsontext"
+
 	"maunium.net/go/mautrix/id"
 )
 
@@ -36,3 +38,20 @@ const (
 	// MaxImagePackArchiveBytes includes the ZIP directory and manifest.
 	MaxImagePackArchiveBytes = ImagePackMediaLimit + (2 << 20)
 )
+
+// ImagePackImport is a pack read from a file, ready to upload and publish.
+type ImagePackImport struct {
+	RoomID   id.RoomID
+	StateKey string
+	Manifest jsontext.Value
+	Media    map[string]ImagePackMedia
+	Fields   []ImagePackMediaField
+	Preview  ImagePackImportPreview
+}
+
+type ImagePackMedia struct {
+	Data []byte
+	MIME string
+}
+
+type ImagePackMediaField struct{ Shortcode, Key, Name string }

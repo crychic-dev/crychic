@@ -12,26 +12,25 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 )
 
 func TestRoomDetailsListsServersAndState(t *testing.T) {
 	t.Parallel()
 	const room = id.RoomID("!room:example.org")
-	a, app := newServerSettingsTestApp(t, func(_ context.Context, serverName string) (matrix.ServerInfo, error) {
-		return matrix.ServerInfo{ServerName: serverName, Remote: serverName != ""}, nil
+	a, app := newServerSettingsTestApp(t, func(_ context.Context, serverName string) (mxmodel.ServerInfo, error) {
+		return mxmodel.ServerInfo{ServerName: serverName, Remote: serverName != ""}, nil
 	})
-	a.getRoomSourceFn = func(_ context.Context, roomID id.RoomID) (*matrix.RoomSource, error) {
+	a.getRoomSourceFn = func(_ context.Context, roomID id.RoomID) (*mxmodel.RoomSource, error) {
 		if roomID != room {
 			t.Errorf("room source requested for %s", roomID)
 		}
-		return &matrix.RoomSource{
-			Servers: []matrix.RoomServer{
+		return &mxmodel.RoomSource{
+			Servers: []mxmodel.RoomServer{
 				{Name: "example.org", Joined: 2},
 				{Name: "alias.org", Alias: true},
 			},
-			State: []matrix.RoomStateEntry{
+			State: []mxmodel.RoomStateEntry{
 				{Type: "m.room.create", EventID: "$create"},
 				{Type: "m.room.name", EventID: "$name"},
 				{Type: "m.space.child", StateKey: "!child:example.org", EventID: "$child"},
@@ -123,8 +122,8 @@ func TestRoomDetailsListsStickyEvents(t *testing.T) {
 	t.Parallel()
 	const room = id.RoomID("!room:example.org")
 	now := time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC)
-	a, app := newServerSettingsTestApp(t, func(_ context.Context, serverName string) (matrix.ServerInfo, error) {
-		return matrix.ServerInfo{ServerName: serverName}, nil
+	a, app := newServerSettingsTestApp(t, func(_ context.Context, serverName string) (mxmodel.ServerInfo, error) {
+		return mxmodel.ServerInfo{ServerName: serverName}, nil
 	})
 	a.nowFn = func() time.Time { return now }
 	sticky := []mxmodel.StickyEvent{
@@ -132,8 +131,8 @@ func TestRoomDetailsListsStickyEvents(t *testing.T) {
 		{EventID: "$new", Sender: "@bob:example.org", Type: "m.rtc.member", StickyKey: "LAPTOP", Timestamp: now.Add(-time.Minute), Duration: time.Hour, ExpiresAt: now.Add(59*time.Minute + time.Second)},
 		{EventID: "$plain", Sender: "@carol:example.org", Type: "org.example.ping", Timestamp: now.Add(-time.Minute), Duration: 90 * time.Second, ExpiresAt: now.Add(20 * time.Second)},
 	}
-	a.getRoomSourceFn = func(context.Context, id.RoomID) (*matrix.RoomSource, error) {
-		return &matrix.RoomSource{Sticky: sticky}, nil
+	a.getRoomSourceFn = func(context.Context, id.RoomID) (*mxmodel.RoomSource, error) {
+		return &mxmodel.RoomSource{Sticky: sticky}, nil
 	}
 	openSticky := func() {
 		a.postToRoot(func(*core.Scope) {

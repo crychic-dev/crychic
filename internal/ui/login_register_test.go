@@ -17,7 +17,6 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/config/configtest"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
@@ -27,14 +26,14 @@ type fakeLoginAuth struct {
 
 	discoverFn      func(ctx context.Context, raw string) (*mxmodel.LoginInfo, error)
 	availFn         func(ctx context.Context, homeserverURL, username string) error
-	registerFn      func(ctx context.Context, req matrix.RegisterRequest) error
+	registerFn      func(ctx context.Context, req mxmodel.RegisterRequest) error
 	registerGuestFn func(ctx context.Context, homeserverURL string) error
 	regBrowser      func(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(string) mxmodel.AuthCallbackCopy, browser mxmodel.AuthBrowser) error
 	deviceFn        func(context.Context, func(mxmodel.DeviceCode)) error
 	tokenFn         func(ctx context.Context, info *mxmodel.LoginInfo, token string) error
 
 	availCalls    []string
-	registerCalls []matrix.RegisterRequest
+	registerCalls []mxmodel.RegisterRequest
 }
 
 func (f *fakeLoginAuth) DiscoverAndGetFlows(ctx context.Context, raw string) (*mxmodel.LoginInfo, error) {
@@ -84,7 +83,7 @@ func (f *fakeLoginAuth) CheckUsernameAvailable(ctx context.Context, homeserverUR
 	return nil
 }
 
-func (f *fakeLoginAuth) Register(ctx context.Context, req matrix.RegisterRequest) error {
+func (f *fakeLoginAuth) Register(ctx context.Context, req mxmodel.RegisterRequest) error {
 	f.mu.Lock()
 	f.registerCalls = append(f.registerCalls, req)
 	fn := f.registerFn
@@ -106,7 +105,7 @@ func (f *fakeLoginAuth) Verify(context.Context, string) error {
 	return nil
 }
 
-func (f *fakeLoginAuth) registered() []matrix.RegisterRequest {
+func (f *fakeLoginAuth) registered() []mxmodel.RegisterRequest {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return slices.Clone(f.registerCalls)
@@ -418,42 +417,42 @@ func TestRegisterMultiStageUIAAFlow(t *testing.T) {
 				SupportsRegister: true,
 			}, nil
 		},
-		registerFn: func(_ context.Context, req matrix.RegisterRequest) error {
+		registerFn: func(_ context.Context, req mxmodel.RegisterRequest) error {
 			if req.Auth == nil {
-				return &matrix.RegisterUIARequiredError{
+				return &mxmodel.RegisterUIARequiredError{
 					Session:    sessionID,
-					NextStage:  matrix.AuthTypeRegistrationToken,
+					NextStage:  mxmodel.AuthTypeRegistrationToken,
 					StageIndex: 1,
 					StageCount: 3,
 				}
 			}
 			switch req.Auth.Stage {
-			case matrix.AuthTypeRegistrationToken:
+			case mxmodel.AuthTypeRegistrationToken:
 				if req.Auth.Token != "GOOD-TOKEN" {
-					return &matrix.RegisterUIARequiredError{
+					return &mxmodel.RegisterUIARequiredError{
 						Session:    sessionID,
-						NextStage:  matrix.AuthTypeRegistrationToken,
+						NextStage:  mxmodel.AuthTypeRegistrationToken,
 						StageIndex: 1,
 						StageCount: 3,
 						Rejected:   true,
 						ErrorMsg:   "Invalid registration token",
 					}
 				}
-				return &matrix.RegisterUIARequiredError{
+				return &mxmodel.RegisterUIARequiredError{
 					Session:    sessionID,
-					NextStage:  matrix.AuthTypeTerms,
+					NextStage:  mxmodel.AuthTypeTerms,
 					StageIndex: 2,
 					StageCount: 3,
-					Policies: []matrix.RegisterPolicy{{
+					Policies: []mxmodel.RegisterPolicy{{
 						ID:      "privacy",
 						Version: "1.0",
-						Docs: map[string]matrix.RegisterPolicyDoc{
+						Docs: map[string]mxmodel.RegisterPolicyDoc{
 							"en": {Name: "Privacy Policy", URL: policyURL},
 						},
 					}},
 				}
-			case matrix.AuthTypeTerms:
-				return &matrix.RegisterUIARequiredError{
+			case mxmodel.AuthTypeTerms:
+				return &mxmodel.RegisterUIARequiredError{
 					Session:     sessionID,
 					NextStage:   uia.AuthType("m.login.recaptcha"),
 					StageIndex:  3,
@@ -538,7 +537,7 @@ func TestRegisterMultiStageUIAAFlow(t *testing.T) {
 	if calls[2].Auth == nil || calls[2].Auth.Token != "GOOD-TOKEN" {
 		t.Fatalf("call[2].Auth = %+v", calls[2].Auth)
 	}
-	if calls[3].Auth == nil || calls[3].Auth.Stage != matrix.AuthTypeTerms {
+	if calls[3].Auth == nil || calls[3].Auth.Stage != mxmodel.AuthTypeTerms {
 		t.Fatalf("call[3].Auth = %+v", calls[3].Auth)
 	}
 	if calls[4].Auth == nil || calls[4].Auth.Stage != uia.AuthType("m.login.recaptcha") {
@@ -557,11 +556,11 @@ func TestRegisterWeakPasswordReturnsToCredentials(t *testing.T) {
 				SupportsRegister: true,
 			}, nil
 		},
-		registerFn: func(_ context.Context, req matrix.RegisterRequest) error {
+		registerFn: func(_ context.Context, req mxmodel.RegisterRequest) error {
 			if req.Auth == nil {
-				return &matrix.RegisterUIARequiredError{
+				return &mxmodel.RegisterUIARequiredError{
 					Session:   "s1",
-					NextStage: matrix.AuthTypeTerms,
+					NextStage: mxmodel.AuthTypeTerms,
 				}
 			}
 			return &uia.WeakPasswordError{Reason: "must be at least 12 characters"}

@@ -17,7 +17,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
@@ -25,7 +24,7 @@ import (
 )
 
 // FetchFunc reads what serverName offers, or the account's own server for "".
-type FetchFunc func(ctx context.Context, serverName string) (matrix.ServerInfo, error)
+type FetchFunc func(ctx context.Context, serverName string) (mxmodel.ServerInfo, error)
 
 // Host is what the page needs from the window that shows it.
 type Host struct {
@@ -48,7 +47,7 @@ type View struct {
 	host Host
 	// serverName is the server shown, or "" for the account's own.
 	serverName        string
-	info              *core.Signal[*matrix.ServerInfo]
+	info              *core.Signal[*mxmodel.ServerInfo]
 	loading           *core.Signal[bool]
 	err               *core.Signal[string]
 	specExpanded      *core.Signal[bool]
@@ -60,7 +59,7 @@ func New(cx *core.Scope, host Host) *View {
 	return &View{
 		cx:                cx,
 		host:              host,
-		info:              core.NewSignal[*matrix.ServerInfo](cx, nil),
+		info:              core.NewSignal[*mxmodel.ServerInfo](cx, nil),
 		loading:           core.NewSignal(cx, false),
 		err:               core.NewSignal(cx, ""),
 		specExpanded:      core.NewSignal(cx, false),
@@ -109,11 +108,11 @@ func (v *View) Refresh() {
 }
 
 // Bindings may run once more while reset removes the details from the page.
-func (v *View) current() *matrix.ServerInfo {
+func (v *View) current() *mxmodel.ServerInfo {
 	if info := v.info.Get(); info != nil {
 		return info
 	}
-	return &matrix.ServerInfo{}
+	return &mxmodel.ServerInfo{}
 }
 
 func (v *View) local() bool {
@@ -192,11 +191,11 @@ func (v *View) findingsGroup(cx *core.Scope) core.Node {
 	type issue struct {
 		first    mxmodel.ServerFinding
 		detail   string
-		endpoint matrix.ServerEndpoint
+		endpoint mxmodel.ServerEndpoint
 	}
 	issues := core.NewMemoFunc(cx, func() []issue {
 		info := v.current()
-		findings := matrix.DiagnoseServer(info)
+		findings := mxmodel.DiagnoseServer(info)
 		var rows []issue
 		for len(findings) > 0 {
 			first := findings[0]
@@ -218,7 +217,7 @@ func (v *View) findingsGroup(cx *core.Scope) core.Node {
 		var suffix core.Node
 		var onPress func()
 		if first.Endpoint >= 0 {
-			suffix, onPress = v.sourceAction(cx, func() matrix.ServerEndpoint { return item().endpoint })
+			suffix, onPress = v.sourceAction(cx, func() mxmodel.ServerEndpoint { return item().endpoint })
 		}
 		icon, color := lucide.TriangleAlert(), theme.ColorWarning
 		if first.Severity == mxmodel.ServerFindingUnavailable {
@@ -665,7 +664,7 @@ func (v *View) supportGroup(cx *core.Scope) core.Node {
 	)
 }
 
-func (v *View) sourceAction(cx *core.Scope, endpoint func() matrix.ServerEndpoint) (core.Node, func()) {
+func (v *View) sourceAction(cx *core.Scope, endpoint func() mxmodel.ServerEndpoint) (core.Node, func()) {
 	suffix := kit.RowTrailingIcon(cx, core.Icon{
 		SVG:   lucide.ChevronRight(),
 		Style: core.Style{FontSize: kit.Pt(cx, 15), Color: theme.ColorTextSecondary},
@@ -681,16 +680,16 @@ func (v *View) endpointsGroup(cx *core.Scope) core.Node {
 		path    string
 		canOpen bool
 	}
-	key := func(e matrix.ServerEndpoint) endpointKey {
+	key := func(e mxmodel.ServerEndpoint) endpointKey {
 		return endpointKey{path: e.Path, canOpen: e.Body != "" || e.Err != ""}
 	}
-	endpoints := func() []matrix.ServerEndpoint {
+	endpoints := func() []mxmodel.ServerEndpoint {
 		if !v.endpointsExpanded.Get() {
 			return nil
 		}
 		return v.current().Endpoints
 	}
-	row := func(cx *core.Scope, item func() matrix.ServerEndpoint, _ func() int) core.Node {
+	row := func(cx *core.Scope, item func() mxmodel.ServerEndpoint, _ func() int) core.Node {
 		var suffix core.Node
 		var onPress func()
 		if key(item()).canOpen {
@@ -716,7 +715,7 @@ func (v *View) endpointsGroup(cx *core.Scope) core.Node {
 	}
 }
 
-func endpointStatus(e matrix.ServerEndpoint) string {
+func endpointStatus(e mxmodel.ServerEndpoint) string {
 	switch {
 	case e.Status == 0:
 		return e.Err

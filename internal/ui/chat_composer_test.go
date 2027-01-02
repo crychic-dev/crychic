@@ -20,7 +20,6 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/config/configtest"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
@@ -1340,7 +1339,7 @@ func (s *sendKeySpy) SendMedia(context.Context, id.RoomID, *mxmedia.UploadedMedi
 	return nil
 }
 
-func (s *sendKeySpy) SendGallery(context.Context, id.RoomID, matrix.Gallery) error {
+func (s *sendKeySpy) SendGallery(context.Context, id.RoomID, mxmodel.Gallery) error {
 	return nil
 }
 

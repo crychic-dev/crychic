@@ -6,43 +6,14 @@ package roomstate
 import (
 	"cmp"
 	"crychic/internal/hicli/database"
+	"crychic/internal/matrix/mxmodel"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"slices"
 
 	"maunium.net/go/mautrix/event/cmdschema"
-	"maunium.net/go/mautrix/event/extev"
 	"maunium.net/go/mautrix/id"
 )
-
-// BotCommand describes a local command or a room bot command using MSC4391.
-type BotCommand struct {
-	Bot id.UserID
-	// Builtin marks a command of the client itself, which no bot answers.
-	Builtin bool
-	*cmdschema.EventContent
-}
-
-// Description is the command's plain text description, or "" when it has
-// none.
-func (c BotCommand) Description() string {
-	if c.EventContent == nil {
-		return ""
-	}
-	return extensibleText(c.EventContent.Description)
-}
-
-func extensibleText(c *extev.TextContainer) string {
-	if c == nil {
-		return ""
-	}
-	for _, t := range c.Text {
-		if t.MimeType == "" || t.MimeType == "text/plain" {
-			return t.Body
-		}
-	}
-	return ""
-}
 
 // parseBotCommandDescription validates the schema and binds the command to its sender.
 func parseBotCommandDescription(sender id.UserID, stateKey string, content jsontext.Value) (*cmdschema.EventContent, bool) {
@@ -66,7 +37,7 @@ type botCommandCache map[id.RoomID]map[string]cachedBotCommand
 // cachedBotCommand keeps the event a command came from, whose redaction
 // removes it.
 type cachedBotCommand struct {
-	BotCommand
+	mxmodel.BotCommand
 	eventID id.EventID
 }
 
@@ -88,7 +59,7 @@ func (c botCommandCache) apply(roomID id.RoomID, ev *database.Event) {
 	if c[roomID] == nil {
 		c[roomID] = make(map[string]cachedBotCommand)
 	}
-	c[roomID][stateKey] = cachedBotCommand{BotCommand{Bot: ev.Sender, EventContent: ec}, ev.ID}
+	c[roomID][stateKey] = cachedBotCommand{mxmodel.BotCommand{Bot: ev.Sender, EventContent: ec}, ev.ID}
 }
 
 func (c botCommandCache) redact(roomID id.RoomID, eventID id.EventID) {
@@ -101,18 +72,18 @@ func (c botCommandCache) redact(roomID id.RoomID, eventID id.EventID) {
 
 // forRoom lists the room's commands whose bot is joined, sorted by
 // command then bot. Commands of a bot that left are hidden.
-func (c botCommandCache) forRoom(roomID id.RoomID, joined func(id.UserID) bool) []BotCommand {
+func (c botCommandCache) forRoom(roomID id.RoomID, joined func(id.UserID) bool) []mxmodel.BotCommand {
 	room := c[roomID]
 	if len(room) == 0 {
 		return nil
 	}
-	out := make([]BotCommand, 0, len(room))
+	out := make([]mxmodel.BotCommand, 0, len(room))
 	for _, cmd := range room {
 		if joined(cmd.Bot) {
 			out = append(out, cmd.BotCommand)
 		}
 	}
-	slices.SortFunc(out, func(a, b BotCommand) int {
+	slices.SortFunc(out, func(a, b mxmodel.BotCommand) int {
 		return cmp.Or(cmp.Compare(a.Command, b.Command), cmp.Compare(a.Bot, b.Bot))
 	})
 	return out

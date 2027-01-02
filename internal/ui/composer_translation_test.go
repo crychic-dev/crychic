@@ -13,7 +13,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
@@ -38,7 +37,7 @@ func (*draftComposerRecorder) SendSticker(context.Context, id.RoomID, state.Cust
 	return nil
 }
 
-func (r *draftComposerRecorder) SendGallery(context.Context, id.RoomID, matrix.Gallery) error {
+func (r *draftComposerRecorder) SendGallery(context.Context, id.RoomID, mxmodel.Gallery) error {
 	return nil
 }
 

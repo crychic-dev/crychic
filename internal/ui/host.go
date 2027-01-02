@@ -611,7 +611,7 @@ func (a *App) isRightPaneActive(pane string) bool {
 }
 
 func limitAction(err error) mxmodel.UserLimit {
-	limit := matrix.UserLimitDetails(err)
+	limit := mxmodel.UserLimitDetails(err)
 	u, e := url.Parse(limit.InfoURI)
 	if e != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.User != nil {
 		return mxmodel.UserLimit{}

@@ -76,15 +76,8 @@ func (s *Service) GetMemberPowerLevel(ctx context.Context, roomID id.RoomID, use
 	return pl.GetUserLevel(userID)
 }
 
-type InviteHistoryNotice string
-
-const (
-	HistoryNoEligibleDevices = InviteHistoryNotice(jsoncmd.HistoryNoEligibleDevices)
-	HistoryShareFailed       = InviteHistoryNotice(jsoncmd.HistoryShareFailed)
-)
-
 // InviteUser invites userID into roomID.
-func (s *Service) InviteUser(ctx context.Context, roomID id.RoomID, userID id.UserID) (InviteHistoryNotice, error) {
+func (s *Service) InviteUser(ctx context.Context, roomID id.RoomID, userID id.UserID) (mxmodel.InviteHistoryNotice, error) {
 	if s.client == nil || s.client.Client == nil || roomID == "" {
 		return "", mxerr.ErrClientUnavailable
 	}
@@ -95,7 +88,7 @@ func (s *Service) InviteUser(ctx context.Context, roomID id.RoomID, userID id.Us
 	return s.setMembership(ctx, jsoncmd.SetMembershipParams{Action: "invite", RoomID: roomID, UserID: uid})
 }
 
-func (s *Service) setMembership(ctx context.Context, params jsoncmd.SetMembershipParams) (InviteHistoryNotice, error) {
+func (s *Service) setMembership(ctx context.Context, params jsoncmd.SetMembershipParams) (mxmodel.InviteHistoryNotice, error) {
 	if s.client == nil || s.client.API == nil || s.client.Client == nil || params.RoomID == "" || params.UserID == "" {
 		return "", mxerr.ErrClientUnavailable
 	}
@@ -104,7 +97,7 @@ func (s *Service) setMembership(ctx context.Context, params jsoncmd.SetMembershi
 	if params.Action == "invite" {
 		err = classifyInviteError(err)
 	}
-	return InviteHistoryNotice(notice), err
+	return mxmodel.InviteHistoryNotice(notice), err
 }
 
 // KickUser removes userID from roomID with an optional reason.

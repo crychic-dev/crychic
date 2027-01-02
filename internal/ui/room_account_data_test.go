@@ -11,15 +11,14 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 )
 
 func TestRoomDetailsShowsRoomAccountData(t *testing.T) {
 	t.Parallel()
 	const room = id.RoomID("!room:example.org")
-	a, app := newServerSettingsTestApp(t, func(context.Context, string) (matrix.ServerInfo, error) {
-		return matrix.ServerInfo{}, nil
+	a, app := newServerSettingsTestApp(t, func(context.Context, string) (mxmodel.ServerInfo, error) {
+		return mxmodel.ServerInfo{}, nil
 	})
 	a.getRoomAccountDataFn = func(_ context.Context, roomID id.RoomID) (*mxmodel.AccountDataSource, error) {
 		if roomID != room {

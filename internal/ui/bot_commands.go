@@ -12,12 +12,11 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
-	"crychic/internal/matrix/roomstate"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
 )
 
-func (a *App) botCommands(roomID id.RoomID) []roomstate.BotCommand {
+func (a *App) botCommands(roomID id.RoomID) []mxmodel.BotCommand {
 	if a.botCommandsFn != nil {
 		return a.botCommandsFn(roomID)
 	}
@@ -29,7 +28,7 @@ func (a *App) botCommands(roomID id.RoomID) []roomstate.BotCommand {
 
 // conflictsWithBuiltinCommand reports whether a room bot command would be
 // shadowed by a built-in command unless it names its bot.
-func conflictsWithBuiltinCommand(cmd roomstate.BotCommand) bool {
+func conflictsWithBuiltinCommand(cmd mxmodel.BotCommand) bool {
 	first, _, _ := strings.Cut(cmd.Command, " ")
 	if slices.ContainsFunc(mxmodel.SlashCommands, func(c mxmodel.SlashCommand) bool {
 		return strings.EqualFold(c.Name, first)
@@ -49,7 +48,7 @@ func conflictsWithBuiltinCommand(cmd roomstate.BotCommand) bool {
 // botCommandInsert is the text that runs cmd from the composer. It names
 // the bot when the command shares its first word with a built-in command,
 // which would run instead, or when another bot offers the same command.
-func botCommandInsert(cmd roomstate.BotCommand, shared bool) string {
+func botCommandInsert(cmd mxmodel.BotCommand, shared bool) string {
 	if cmd.Builtin {
 		if len(cmd.Parameters) > 0 {
 			return "/" + cmd.Command + " "

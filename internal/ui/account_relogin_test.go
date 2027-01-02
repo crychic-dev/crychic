@@ -15,7 +15,6 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/connstate"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 )
 
@@ -53,7 +52,7 @@ func TestReloginWithPassword(t *testing.T) {
 	t.Parallel()
 	fake := &fakeRelogin{
 		info: &mxmodel.LoginInfo{SupportsPassword: true, SupportsSSO: true},
-		err:  matrix.ErrReloginOtherDevice,
+		err:  mxmodel.ErrReloginOtherDevice,
 	}
 	a, app := newAccountTestApp(t, func(a *App) { a.reloginOverride = fake })
 	a.openReloginDialog()

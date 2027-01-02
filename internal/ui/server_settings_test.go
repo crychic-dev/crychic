@@ -16,12 +16,11 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
-func newServerSettingsTestApp(t *testing.T, fetch func(ctx context.Context, serverName string) (matrix.ServerInfo, error)) (*App, *nsgotest.App) {
+func newServerSettingsTestApp(t *testing.T, fetch func(ctx context.Context, serverName string) (mxmodel.ServerInfo, error)) (*App, *nsgotest.App) {
 	t.Helper()
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -45,30 +44,30 @@ func newServerSettingsTestApp(t *testing.T, fetch func(ctx context.Context, serv
 func TestServerSettingsShowsDetails(t *testing.T) {
 	t.Parallel()
 	var fetches atomic.Int32
-	a, app := newServerSettingsTestApp(t, func(context.Context, string) (matrix.ServerInfo, error) {
+	a, app := newServerSettingsTestApp(t, func(context.Context, string) (mxmodel.ServerInfo, error) {
 		fetches.Add(1)
-		return matrix.ServerInfo{
+		return mxmodel.ServerInfo{
 			ServerName:    "example.org",
 			HomeserverURL: "https://matrix.example.org",
-			Discovery:     &matrix.ServerDiscovery{},
-			Software:      &matrix.ServerSoftware{Name: "Synapse", Version: "1.120.0"},
-			Versions: &matrix.ServerVersions{
+			Discovery:     &mxmodel.ServerDiscovery{},
+			Software:      &mxmodel.ServerSoftware{Name: "Synapse", Version: "1.120.0"},
+			Versions: &mxmodel.ServerVersions{
 				Spec:             []string{"v1.12", "v1.11"},
 				UnstableFeatures: []string{"org.matrix.msc3916", "org.matrix.msc4133"},
 			},
-			RTC: matrix.ServerRTC{Support: mxmodel.RTCSupport{API: mxmodel.RTCUnstable}, MediaChecked: true, Media: []string{"wss://media.example.org"}},
+			RTC: mxmodel.ServerRTC{Support: mxmodel.RTCSupport{API: mxmodel.RTCUnstable}, MediaChecked: true, Media: []string{"wss://media.example.org"}},
 			Capabilities: &mxmodel.ServerCapabilityInfo{
 				DefaultRoomVersion: "10",
 				RoomVersions:       []mxmodel.ServerRoomVersion{{Version: "9", Stable: true}, {Version: "10", Stable: true}, {Version: "org.matrix.msc4289", Stable: false}},
 				SetDisplayName:     true,
 				UploadSizeLimit:    100 * 1024 * 1024,
 			},
-			Auth: &matrix.ServerAuth{OAuth: true, Password: true, AccountManagementURL: "https://auth.example.org/account"},
-			Support: &matrix.ServerSupport{
-				Contacts:    []matrix.ServerContact{{MatrixID: "@admin:example.org", Role: mxmodel.ServerContactRoleAdmin}, {Email: "abuse@example.org", Role: "org.example.abuse"}},
+			Auth: &mxmodel.ServerAuth{OAuth: true, Password: true, AccountManagementURL: "https://auth.example.org/account"},
+			Support: &mxmodel.ServerSupport{
+				Contacts:    []mxmodel.ServerContact{{MatrixID: "@admin:example.org", Role: mxmodel.ServerContactRoleAdmin}, {Email: "abuse@example.org", Role: "org.example.abuse"}},
 				SupportPage: "https://example.org/help",
 			},
-			Endpoints: []matrix.ServerEndpoint{
+			Endpoints: []mxmodel.ServerEndpoint{
 				{Path: "/_matrix/client/versions", Status: 200, Body: "{\n  \"versions\": [\"v1.12\"]\n}"},
 				{Path: "/_matrix/client/v3/capabilities", Status: 500, Body: "{\n  \"errcode\": \"M_UNKNOWN\"\n}", Err: "M_UNKNOWN (HTTP 500)"},
 				{Path: "/_matrix/federation/v1/version", Err: "connection refused"},
@@ -140,8 +139,8 @@ func TestServerSettingsShowsDetails(t *testing.T) {
 
 func TestServerSettingsVisibleWithoutDeveloperMode(t *testing.T) {
 	t.Parallel()
-	a, app := newServerSettingsTestApp(t, func(context.Context, string) (matrix.ServerInfo, error) {
-		return matrix.ServerInfo{ServerName: "example.org", HomeserverURL: "https://matrix.example.org"}, nil
+	a, app := newServerSettingsTestApp(t, func(context.Context, string) (mxmodel.ServerInfo, error) {
+		return mxmodel.ServerInfo{ServerName: "example.org", HomeserverURL: "https://matrix.example.org"}, nil
 	})
 	a.setDeveloperMode(false)
 
@@ -156,8 +155,8 @@ func TestServerSettingsVisibleWithoutDeveloperMode(t *testing.T) {
 
 func TestServerSettingsLocalizedAndProfileMovesHomeserver(t *testing.T) {
 	t.Parallel()
-	a, app := newServerSettingsTestApp(t, func(context.Context, string) (matrix.ServerInfo, error) {
-		return matrix.ServerInfo{ServerName: "example.org", HomeserverURL: "https://matrix.example.org"}, nil
+	a, app := newServerSettingsTestApp(t, func(context.Context, string) (mxmodel.ServerInfo, error) {
+		return mxmodel.ServerInfo{ServerName: "example.org", HomeserverURL: "https://matrix.example.org"}, nil
 	})
 
 	a.openSettingsTab("profile")
@@ -175,17 +174,17 @@ func TestServerSettingsLocalizedAndProfileMovesHomeserver(t *testing.T) {
 func TestUserDetailsOpensServerDetails(t *testing.T) {
 	t.Parallel()
 	var remoteFetches atomic.Int32
-	a, app := newServerSettingsTestApp(t, func(_ context.Context, serverName string) (matrix.ServerInfo, error) {
+	a, app := newServerSettingsTestApp(t, func(_ context.Context, serverName string) (mxmodel.ServerInfo, error) {
 		if serverName == "" {
-			return matrix.ServerInfo{ServerName: "example.org", HomeserverURL: "https://matrix.example.org"}, nil
+			return mxmodel.ServerInfo{ServerName: "example.org", HomeserverURL: "https://matrix.example.org"}, nil
 		}
 		remoteFetches.Add(1)
-		return matrix.ServerInfo{
+		return mxmodel.ServerInfo{
 			ServerName:     serverName,
 			HomeserverURL:  "https://matrix." + serverName,
 			Remote:         true,
 			FederationHost: "matrix." + serverName + ":443",
-			Software:       &matrix.ServerSoftware{Name: "Conduit", Version: "0.9"},
+			Software:       &mxmodel.ServerSoftware{Name: "Conduit", Version: "0.9"},
 		}, nil
 	})
 	openUser := func(uid id.UserID) {
@@ -235,14 +234,14 @@ func TestUserDetailsOpensServerDetails(t *testing.T) {
 func TestServerDetailsOpensImmediatelyWhileLoading(t *testing.T) {
 	t.Parallel()
 	gate := make(chan struct{})
-	a, app := newServerSettingsTestApp(t, func(ctx context.Context, serverName string) (matrix.ServerInfo, error) {
+	a, app := newServerSettingsTestApp(t, func(ctx context.Context, serverName string) (mxmodel.ServerInfo, error) {
 		<-gate
-		return matrix.ServerInfo{
+		return mxmodel.ServerInfo{
 			ServerName:     serverName,
 			HomeserverURL:  "https://matrix." + serverName,
 			Remote:         true,
 			FederationHost: "matrix." + serverName + ":443",
-			Software:       &matrix.ServerSoftware{Name: "Synapse", Version: "1.120"},
+			Software:       &mxmodel.ServerSoftware{Name: "Synapse", Version: "1.120"},
 		}, nil
 	})
 

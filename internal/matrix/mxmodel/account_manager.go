@@ -35,3 +35,8 @@ type AccountSummary struct {
 	InviteCount       int
 	Active            bool
 }
+
+type AccountNotificationHandler interface {
+	OnAccountNotification(Notification)
+	OnAccountNotificationsDismissed(accountID string, roomID id.RoomID)
+}

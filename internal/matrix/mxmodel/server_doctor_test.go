@@ -1,13 +1,11 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package matrix
+package mxmodel
 
 import (
 	"slices"
 	"testing"
-
-	"crychic/internal/matrix/mxmodel"
 )
 
 func TestDiagnoseServer(t *testing.T) {
@@ -18,12 +16,12 @@ func TestDiagnoseServer(t *testing.T) {
 		{Path: "/_matrix/client/unstable/org.matrix.msc4143/rtc/transports"},
 	}
 	healthyRTC := ServerRTC{
-		Support:      mxmodel.RTCSupport{API: mxmodel.RTCStable, Delayed: mxmodel.DelayedSupport{API: mxmodel.DelayedStable}},
+		Support:      RTCSupport{API: RTCStable, Delayed: DelayedSupport{API: DelayedStable}},
 		Media:        []string{"wss://sfu"},
 		MediaChecked: true,
 	}
 	type got struct {
-		Cause    mxmodel.ServerFindingCause
+		Cause    ServerFindingCause
 		Endpoint int
 	}
 	tests := []struct {
@@ -33,7 +31,7 @@ func TestDiagnoseServer(t *testing.T) {
 	}{
 		{
 			name: "healthy",
-			info: ServerInfo{Versions: &ServerVersions{SlidingSync: true}, Capabilities: &mxmodel.ServerCapabilityInfo{}, RTC: healthyRTC, Endpoints: endpoints},
+			info: ServerInfo{Versions: &ServerVersions{SlidingSync: true}, Capabilities: &ServerCapabilityInfo{}, RTC: healthyRTC, Endpoints: endpoints},
 		},
 		{
 			name: "unanswered parts prove nothing",
@@ -43,30 +41,30 @@ func TestDiagnoseServer(t *testing.T) {
 			name: "no calls and no sliding sync",
 			info: ServerInfo{
 				Versions:  &ServerVersions{},
-				RTC:       ServerRTC{Support: mxmodel.RTCSupport{Missing: []mxmodel.RTCFeature{mxmodel.RTCFeatureMatrixRTC, mxmodel.RTCFeatureStickyEvents}}},
+				RTC:       ServerRTC{Support: RTCSupport{Missing: []RTCFeature{RTCFeatureMatrixRTC, RTCFeatureStickyEvents}}},
 				Endpoints: endpoints,
 			},
-			want: []got{{mxmodel.CauseNoCallSignaling, 0}, {mxmodel.CauseNoSlidingSync, 0}},
+			want: []got{{CauseNoCallSignaling, 0}, {CauseNoSlidingSync, 0}},
 		},
 		{
 			name: "missing call features, and delayed events degrade calls",
 			info: ServerInfo{
 				Versions:     &ServerVersions{SlidingSync: true},
-				Capabilities: &mxmodel.ServerCapabilityInfo{},
+				Capabilities: &ServerCapabilityInfo{},
 				RTC: ServerRTC{
-					Support:      mxmodel.RTCSupport{API: mxmodel.RTCUnstable, Missing: []mxmodel.RTCFeature{mxmodel.RTCFeatureStickyEvents}},
+					Support:      RTCSupport{API: RTCUnstable, Missing: []RTCFeature{RTCFeatureStickyEvents}},
 					MediaChecked: true,
 				},
 				Endpoints: endpoints,
 			},
-			want: []got{{mxmodel.CauseNoCallMedia, 2}, {mxmodel.CauseNoStickyEvents, 0}, {mxmodel.CauseNoDelayedEvents, 1}},
+			want: []got{{CauseNoCallMedia, 2}, {CauseNoStickyEvents, 0}, {CauseNoDelayedEvents, 1}},
 		},
 		{
 			name: "remote skips account-only checks",
 			info: ServerInfo{
 				Remote:   true,
 				Versions: &ServerVersions{SlidingSync: true},
-				RTC:      ServerRTC{Support: mxmodel.RTCSupport{API: mxmodel.RTCStable}},
+				RTC:      ServerRTC{Support: RTCSupport{API: RTCStable}},
 			},
 		},
 	}

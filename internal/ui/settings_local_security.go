@@ -13,9 +13,9 @@ import (
 	nsui "github.com/nsgo-dev/nsgo/ui"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 
 	"crychic/internal/localsecurity"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
@@ -26,14 +26,14 @@ const (
 )
 
 type localSecurityView struct {
-	details *core.Signal[*matrix.LocalSecurityDetails]
+	details *core.Signal[*mxmodel.LocalSecurityDetails]
 	loading *core.Signal[bool]
 	seq     uint64
 }
 
 func newLocalSecurityView(cx *core.Scope) *localSecurityView {
 	return &localSecurityView{
-		details: core.NewSignalFunc[*matrix.LocalSecurityDetails](cx, nil, nil),
+		details: core.NewSignalFunc[*mxmodel.LocalSecurityDetails](cx, nil, nil),
 		loading: core.NewSignal(cx, false),
 	}
 }
@@ -66,7 +66,7 @@ func (s *settingsState) refreshLocalSecurity() {
 	seq := s.localSecurity.seq
 	s.localSecurity.loading.Set(true)
 	go func() {
-		var details matrix.LocalSecurityDetails
+		var details mxmodel.LocalSecurityDetails
 		if mgr != nil {
 			details = mgr.LocalSecurityDetails(context.Background())
 		} else {
@@ -191,7 +191,7 @@ func (s *settingsState) credentialStoragePage(cx *core.Scope) core.Node {
 	}
 }
 
-func (a *App) credentialPassphraseGroup(cx *core.Scope, d *matrix.LocalSecurityDetails) core.Node {
+func (a *App) credentialPassphraseGroup(cx *core.Scope, d *mxmodel.LocalSecurityDetails) core.Node {
 	chevron := func() core.Node {
 		return kit.RowTrailingIcon(cx, core.Icon{
 			SVG:   lucide.ChevronRight(),
@@ -311,7 +311,7 @@ func (s *settingsState) dataEncryptionPage(cx *core.Scope) core.Node {
 	}
 }
 
-func (a *App) cipherParamsGroup(cx *core.Scope, d *matrix.LocalSecurityDetails) core.Node {
+func (a *App) cipherParamsGroup(cx *core.Scope, d *mxmodel.LocalSecurityDetails) core.Node {
 	if !d.Cipher.Active {
 		return kit.PreferencesGroup(cx, func() string { return locales.SettingsSecurityGroupCipher(cx) }, nil,
 			kit.ActionRow(cx,
@@ -354,7 +354,7 @@ func (a *App) cipherParamsGroup(cx *core.Scope, d *matrix.LocalSecurityDetails) 
 	return kit.PreferencesGroup(cx, func() string { return locales.SettingsSecurityGroupCipher(cx) }, nil, rows...)
 }
 
-func (a *App) keyCustodyGroup(cx *core.Scope, d *matrix.LocalSecurityDetails) core.Node {
+func (a *App) keyCustodyGroup(cx *core.Scope, d *mxmodel.LocalSecurityDetails) core.Node {
 	storeLabel := formatBackendSummary(d.Backend)
 	if d.PassphraseEnabled {
 		storeLabel = locales.SettingsSecurityKeyStorePassphrase(cx)
@@ -398,7 +398,7 @@ func (a *App) keyCustodyGroup(cx *core.Scope, d *matrix.LocalSecurityDetails) co
 	return kit.PreferencesGroup(cx, func() string { return locales.SettingsSecurityGroupKeyCustody(cx) }, nil, rows...)
 }
 
-func (a *App) accountDatabasesGroups(cx *core.Scope, accounts []matrix.AccountLocalSecurity) []core.Node {
+func (a *App) accountDatabasesGroups(cx *core.Scope, accounts []mxmodel.AccountLocalSecurity) []core.Node {
 	if len(accounts) == 0 {
 		return nil
 	}
@@ -450,7 +450,7 @@ func formatBackendSummary(b localsecurity.BackendInfo) string {
 	}
 }
 
-func localSecurityAccountTitle(acc matrix.AccountLocalSecurity) string {
+func localSecurityAccountTitle(acc mxmodel.AccountLocalSecurity) string {
 	switch {
 	case acc.DisplayName != "" && acc.UserID != "":
 		return acc.DisplayName + " (" + string(acc.UserID) + ")"

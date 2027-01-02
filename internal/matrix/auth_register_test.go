@@ -436,7 +436,7 @@ func TestRegisterDummyEndToEnd(t *testing.T) {
 	t.Cleanup(srv.Close)
 
 	svc, store := newRegisterTestService(t)
-	err := svc.Register(t.Context(), RegisterRequest{
+	err := svc.Register(t.Context(), mxmodel.RegisterRequest{
 		HomeserverURL: srv.URL,
 		Username:      "alice",
 		Password:      "strong-pass-123",
@@ -535,17 +535,17 @@ func TestRegisterMultiStageTokenTermsAndDummy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	baseReq := RegisterRequest{Username: "bob", Password: "secret-password"}
+	baseReq := mxmodel.RegisterRequest{Username: "bob", Password: "secret-password"}
 
 	// Step 1: initial attempt asks for registration token.
 	_, err = registerAccount(t.Context(), cli, "Crychic", baseReq)
-	var need *RegisterUIARequiredError
-	if !errors.As(err, &need) || need.NextStage != AuthTypeRegistrationToken || need.StageIndex != 1 || need.StageCount != 3 || need.Rejected {
+	var need *mxmodel.RegisterUIARequiredError
+	if !errors.As(err, &need) || need.NextStage != mxmodel.AuthTypeRegistrationToken || need.StageIndex != 1 || need.StageCount != 3 || need.Rejected {
 		t.Fatalf("step 1 err = %#v", err)
 	}
 
 	// Empty token fails locally before hitting the server.
-	if _, err := registerAccount(t.Context(), cli, "Crychic", RegisterRequest{
+	if _, err := registerAccount(t.Context(), cli, "Crychic", mxmodel.RegisterRequest{
 		Username: baseReq.Username,
 		Password: baseReq.Password,
 		Auth:     need.Answer("  "),
@@ -554,22 +554,22 @@ func TestRegisterMultiStageTokenTermsAndDummy(t *testing.T) {
 	}
 
 	// Step 2: wrong token keeps session and marks Rejected with server message.
-	_, err = registerAccount(t.Context(), cli, "Crychic", RegisterRequest{
+	_, err = registerAccount(t.Context(), cli, "Crychic", mxmodel.RegisterRequest{
 		Username: baseReq.Username,
 		Password: baseReq.Password,
 		Auth:     need.Answer("WRONG"),
 	})
-	if !errors.As(err, &need) || !need.Rejected || need.Session != "S-multi" || need.NextStage != AuthTypeRegistrationToken || need.ErrorMsg != "Invalid registration token" {
+	if !errors.As(err, &need) || !need.Rejected || need.Session != "S-multi" || need.NextStage != mxmodel.AuthTypeRegistrationToken || need.ErrorMsg != "Invalid registration token" {
 		t.Fatalf("wrong token err = %#v", err)
 	}
 
 	// Step 3: right token advances to m.login.terms with sanitized policies.
-	_, err = registerAccount(t.Context(), cli, "Crychic", RegisterRequest{
+	_, err = registerAccount(t.Context(), cli, "Crychic", mxmodel.RegisterRequest{
 		Username: baseReq.Username,
 		Password: baseReq.Password,
 		Auth:     need.Answer("INVITE-OK"),
 	})
-	if !errors.As(err, &need) || need.Rejected || need.NextStage != AuthTypeTerms || need.StageIndex != 2 {
+	if !errors.As(err, &need) || need.Rejected || need.NextStage != mxmodel.AuthTypeTerms || need.StageIndex != 2 {
 		t.Fatalf("terms step err = %#v", err)
 	}
 	if len(need.Policies) != 1 {
@@ -586,7 +586,7 @@ func TestRegisterMultiStageTokenTermsAndDummy(t *testing.T) {
 	}
 
 	// Step 4: accepting terms triggers automatic m.login.dummy and finishes registration.
-	resp, err := registerAccount(t.Context(), cli, "Crychic", RegisterRequest{
+	resp, err := registerAccount(t.Context(), cli, "Crychic", mxmodel.RegisterRequest{
 		Username: baseReq.Username,
 		Password: baseReq.Password,
 		Auth:     need.Answer(""),
@@ -629,8 +629,8 @@ func TestRegisterBrowserFallbackStage(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err = registerAccount(t.Context(), cli, "Crychic", RegisterRequest{Username: "carol", Password: "secret"})
-	var need *RegisterUIARequiredError
+	_, err = registerAccount(t.Context(), cli, "Crychic", mxmodel.RegisterRequest{Username: "carol", Password: "secret"})
+	var need *mxmodel.RegisterUIARequiredError
 	if !errors.As(err, &need) || !need.NeedsBrowser() || need.NextStage != mautrix.AuthTypeReCAPTCHA {
 		t.Fatalf("step 1 err = %#v", err)
 	}
@@ -640,7 +640,7 @@ func TestRegisterBrowserFallbackStage(t *testing.T) {
 	}
 
 	// Continuing before completing the browser page sends only session and marks Rejected.
-	_, err = registerAccount(t.Context(), cli, "Crychic", RegisterRequest{
+	_, err = registerAccount(t.Context(), cli, "Crychic", mxmodel.RegisterRequest{
 		Username: "carol",
 		Password: "secret",
 		Auth:     need.Answer(""),
@@ -654,12 +654,12 @@ func TestRegisterBrowserFallbackStage(t *testing.T) {
 
 	// Once browser fallback finishes, continuing advances to m.login.terms.
 	browserDone.Store(true)
-	_, err = registerAccount(t.Context(), cli, "Crychic", RegisterRequest{
+	_, err = registerAccount(t.Context(), cli, "Crychic", mxmodel.RegisterRequest{
 		Username: "carol",
 		Password: "secret",
 		Auth:     need.Answer(""),
 	})
-	if !errors.As(err, &need) || need.Rejected || need.NextStage != AuthTypeTerms {
+	if !errors.As(err, &need) || need.Rejected || need.NextStage != mxmodel.AuthTypeTerms {
 		t.Fatalf("post-browser continue err = %#v", err)
 	}
 }
@@ -668,7 +668,7 @@ func TestSelectRegisterFlowAndErrors(t *testing.T) {
 	t.Parallel()
 	t.Run("prefers dummy over recaptcha", func(t *testing.T) {
 		_, stage, _, ok := selectRegisterFlow([]mautrix.UIAFlow{
-			{Stages: []mautrix.AuthType{mautrix.AuthTypeReCAPTCHA, AuthTypeTerms}},
+			{Stages: []mautrix.AuthType{mautrix.AuthTypeReCAPTCHA, mxmodel.AuthTypeTerms}},
 			{Stages: []mautrix.AuthType{mautrix.AuthTypeDummy}},
 		}, nil)
 		if !ok || stage != mautrix.AuthTypeDummy {
@@ -678,10 +678,10 @@ func TestSelectRegisterFlowAndErrors(t *testing.T) {
 
 	t.Run("prefers open terms flow over recaptcha", func(t *testing.T) {
 		_, stage, _, ok := selectRegisterFlow([]mautrix.UIAFlow{
-			{Stages: []mautrix.AuthType{mautrix.AuthTypeReCAPTCHA, AuthTypeTerms}},
-			{Stages: []mautrix.AuthType{AuthTypeTerms}},
+			{Stages: []mautrix.AuthType{mautrix.AuthTypeReCAPTCHA, mxmodel.AuthTypeTerms}},
+			{Stages: []mautrix.AuthType{mxmodel.AuthTypeTerms}},
 		}, nil)
-		if !ok || stage != AuthTypeTerms {
+		if !ok || stage != mxmodel.AuthTypeTerms {
 			t.Fatalf("stage = %q, ok = %v, want m.login.terms", stage, ok)
 		}
 	})
@@ -689,7 +689,7 @@ func TestSelectRegisterFlowAndErrors(t *testing.T) {
 	t.Run("keeps server order between recaptcha and registration_token", func(t *testing.T) {
 		_, stage, _, ok := selectRegisterFlow([]mautrix.UIAFlow{
 			{Stages: []mautrix.AuthType{mautrix.AuthTypeReCAPTCHA}},
-			{Stages: []mautrix.AuthType{AuthTypeRegistrationToken}},
+			{Stages: []mautrix.AuthType{mxmodel.AuthTypeRegistrationToken}},
 		}, nil)
 		if !ok || stage != mautrix.AuthTypeReCAPTCHA {
 			t.Fatalf("stage = %q, ok = %v, want m.login.recaptcha", stage, ok)
@@ -707,7 +707,7 @@ func TestSelectRegisterFlowAndErrors(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		_, err = registerAccount(context.Background(), cli, "Crychic", RegisterRequest{Username: "alice", Password: "123"})
+		_, err = registerAccount(context.Background(), cli, "Crychic", mxmodel.RegisterRequest{Username: "alice", Password: "123"})
 		var weak *uia.WeakPasswordError
 		if !errors.As(err, &weak) || weak.Reason != "Password too short" {
 			t.Fatalf("err = %#v, want uia.WeakPasswordError", err)

@@ -4,6 +4,7 @@
 package mxmodel
 
 import (
+	"crychic/internal/clienterr"
 	"net"
 	"net/url"
 	"strings"
@@ -75,3 +76,5 @@ type AuthCallbackCopy struct {
 	MissingCode   string
 	MissingToken  string
 }
+
+var ErrInsecureHomeserver = clienterr.ErrInsecureHomeserver

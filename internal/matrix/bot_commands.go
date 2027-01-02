@@ -5,8 +5,6 @@ package matrix
 
 import (
 	"crychic/internal/matrix/mxmodel"
-	"crychic/internal/matrix/roomstate"
-	"fmt"
 	"slices"
 	"strings"
 
@@ -14,31 +12,8 @@ import (
 	"maunium.net/go/mautrix/id"
 )
 
-// BotCommandError reports a slash command that matched a bot command but
-// could not be sent. Command is the matched command, or the first of the
-// ambiguous ones.
-type BotCommandError struct {
-	Kind    mxmodel.BotCommandErrorKind
-	Command roomstate.BotCommand
-	Bots    []id.UserID
-	Err     error
-}
-
-func (e *BotCommandError) Error() string {
-	switch e.Kind {
-	case mxmodel.BotCmdErrAmbiguous:
-		return fmt.Sprintf("several bots offer /%s: %v", e.Command.Command, e.Bots)
-	case mxmodel.BotCmdErrAmbiguousAliases:
-		return fmt.Sprintf("several commands of %s share an alias for /%s", e.Command.Bot, e.Command.Command)
-	default:
-		return fmt.Sprintf("invalid arguments for /%s: %v", e.Command.Command, e.Err)
-	}
-}
-
-func (e *BotCommandError) Unwrap() error { return e.Err }
-
 // matchedName chooses a whole command name before parsing its arguments.
-func matchedName(cmd roomstate.BotCommand, input string) (name string, named bool, args string) {
+func matchedName(cmd mxmodel.BotCommand, input string) (name string, named bool, args string) {
 	input = strings.TrimPrefix(input, "/")
 	for _, candidate := range append([]string{cmd.Command}, cmd.Aliases...) {
 		if candidate == "" || len(candidate) <= len(name) || !strings.HasPrefix(input, candidate) {
@@ -57,9 +32,9 @@ func matchedName(cmd roomstate.BotCommand, input string) (name string, named boo
 }
 
 // resolveBotCommand resolves the longest matching name and its owner.
-func resolveBotCommand(cmds []roomstate.BotCommand, input string, explicitOnly bool) (*event.MessageEventContent, error) {
+func resolveBotCommand(cmds []mxmodel.BotCommand, input string, explicitOnly bool) (*event.MessageEventContent, error) {
 	input = strings.TrimSpace(input)
-	var matches []roomstate.BotCommand
+	var matches []mxmodel.BotCommand
 	var bestName, arguments string
 	for _, cmd := range cmds {
 		name, named, args := matchedName(cmd, input)
@@ -82,7 +57,7 @@ func resolveBotCommand(cmds []roomstate.BotCommand, input string, explicitOnly b
 			canonicalBots[cmd.Bot] = true
 		}
 	}
-	matches = slices.DeleteFunc(matches, func(cmd roomstate.BotCommand) bool { return cmd.Command != bestName && canonicalBots[cmd.Bot] })
+	matches = slices.DeleteFunc(matches, func(cmd mxmodel.BotCommand) bool { return cmd.Command != bestName && canonicalBots[cmd.Bot] })
 	if len(matches) > 1 {
 		bots := make([]id.UserID, 0, len(matches))
 		for _, cmd := range matches {
@@ -94,12 +69,12 @@ func resolveBotCommand(cmds []roomstate.BotCommand, input string, explicitOnly b
 		if len(bots) == 1 {
 			kind = mxmodel.BotCmdErrAmbiguousAliases
 		}
-		return nil, &BotCommandError{Kind: kind, Command: matches[0], Bots: bots}
+		return nil, &mxmodel.BotCommandError{Kind: kind, Command: matches[0], Bots: bots}
 	}
 	cmd := matches[0]
 	normalized, err := normalizeBotArguments(cmd, arguments)
 	if err != nil {
-		return nil, &BotCommandError{Kind: mxmodel.BotCmdErrArgs, Command: cmd, Err: err}
+		return nil, &mxmodel.BotCommandError{Kind: mxmodel.BotCmdErrArgs, Command: cmd, Err: err}
 	}
 	var args []byte
 	if cmd.Builtin {
@@ -108,7 +83,7 @@ func resolveBotCommand(cmds []roomstate.BotCommand, input string, explicitOnly b
 		args, err = cmd.ParseArguments(normalized)
 	}
 	if err != nil {
-		return nil, &BotCommandError{Kind: mxmodel.BotCmdErrArgs, Command: cmd, Err: err}
+		return nil, &mxmodel.BotCommandError{Kind: mxmodel.BotCmdErrArgs, Command: cmd, Err: err}
 	}
 	return &event.MessageEventContent{
 		MsgType: event.MsgText, Body: input, Mentions: &event.Mentions{UserIDs: []id.UserID{cmd.Bot}},
@@ -116,6 +91,6 @@ func resolveBotCommand(cmds []roomstate.BotCommand, input string, explicitOnly b
 	}, nil
 }
 
-func matchBotCommand(cmds []roomstate.BotCommand, input string) (*event.MessageEventContent, error) {
+func matchBotCommand(cmds []mxmodel.BotCommand, input string) (*event.MessageEventContent, error) {
 	return resolveBotCommand(cmds, input, false)
 }

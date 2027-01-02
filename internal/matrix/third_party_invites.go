@@ -42,7 +42,7 @@ func (s *Service) InviteByEmail(ctx context.Context, roomID id.RoomID, email, lo
 	return nil
 }
 
-func (s *Service) InviteTarget(ctx context.Context, roomID id.RoomID, target, locale string) (InviteHistoryNotice, error) {
+func (s *Service) InviteTarget(ctx context.Context, roomID id.RoomID, target, locale string) (mxmodel.InviteHistoryNotice, error) {
 	target = strings.TrimSpace(target)
 	if mxmodel.LooksLikeEmail(target) {
 		return "", s.InviteByEmail(ctx, roomID, target, locale)

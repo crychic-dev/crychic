@@ -19,6 +19,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/secretstore/secretstoretest"
 	"crychic/internal/state"
 )
@@ -281,7 +282,7 @@ func TestChatPaneSameRoomAcrossAccounts(t *testing.T) {
 			t.Error("missing sibling read position")
 		}
 	})
-	if a.readingNotification(matrix.Notification{RoomID: room, AccountID: alice.ID}) || !a.readingNotification(matrix.Notification{RoomID: room, AccountID: bob.ID}) {
+	if a.readingNotification(mxmodel.Notification{RoomID: room, AccountID: alice.ID}) || !a.readingNotification(mxmodel.Notification{RoomID: room, AccountID: bob.ID}) {
 		t.Fatal("suppressed notification for wrong account")
 	}
 	b.ui.navigateRoom("!beta:example.org")

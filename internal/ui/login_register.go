@@ -19,7 +19,6 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
@@ -37,7 +36,7 @@ type loginAuthService interface {
 	LoginWithToken(ctx context.Context, info *mxmodel.LoginInfo, token string) error
 	RegisterBrowser(ctx context.Context, info *mxmodel.LoginInfo, copyFn func(acceptLang string) mxmodel.AuthCallbackCopy, browser mxmodel.AuthBrowser) error
 	CheckUsernameAvailable(ctx context.Context, homeserverURL, username string) error
-	Register(ctx context.Context, req matrix.RegisterRequest) error
+	Register(ctx context.Context, req mxmodel.RegisterRequest) error
 	RegisterGuest(ctx context.Context, homeserverURL string) error
 	Verify(ctx context.Context, recoveryKey string) error
 }
@@ -80,7 +79,7 @@ type registerController struct {
 	password        *core.Signal[string]
 	confirmPassword *core.Signal[string]
 	token           *core.Signal[string]
-	uia             *core.Signal[*matrix.RegisterUIARequiredError]
+	uia             *core.Signal[*mxmodel.RegisterUIARequiredError]
 
 	availStatus *core.Signal[usernameAvailStatus]
 	availErr    *core.Signal[string]
@@ -117,7 +116,7 @@ func newRegisterController(
 		password:        core.NewSignal(cx, ""),
 		confirmPassword: core.NewSignal(cx, ""),
 		token:           core.NewSignal(cx, ""),
-		uia:             core.NewSignal[*matrix.RegisterUIARequiredError](cx, nil),
+		uia:             core.NewSignal[*mxmodel.RegisterUIARequiredError](cx, nil),
 		availStatus:     core.NewSignal(cx, usernameAvailIdle),
 		availErr:        core.NewSignal(cx, ""),
 	}
@@ -243,7 +242,7 @@ func (rc *registerController) submit(isWaiting func() bool) {
 	confirm := rc.confirmPassword.Get()
 	stage := rc.uia.Get()
 
-	var auth *matrix.RegisterUIAuth
+	var auth *mxmodel.RegisterUIAuth
 	if stage == nil {
 		if user == "" || pass == "" {
 			rc.errMsg.Set(locales.RegisterErrEnterCredentials(rc.cx))
@@ -261,7 +260,7 @@ func (rc *registerController) submit(isWaiting func() bool) {
 			}
 		}
 	} else {
-		if stage.NextStage == matrix.AuthTypeRegistrationToken && strings.TrimSpace(rc.token.Get()) == "" {
+		if stage.NextStage == mxmodel.AuthTypeRegistrationToken && strings.TrimSpace(rc.token.Get()) == "" {
 			rc.errMsg.Set(locales.ErrRegisterTokenRequired(rc.cx))
 			return
 		}
@@ -278,7 +277,7 @@ func (rc *registerController) submit(isWaiting func() bool) {
 	rc.availShown = false
 	rc.errMsg.Set("")
 
-	req := matrix.RegisterRequest{
+	req := mxmodel.RegisterRequest{
 		HomeserverURL: info.HomeserverURL,
 		Username:      user,
 		Password:      pass,
@@ -294,10 +293,10 @@ func (rc *registerController) submit(isWaiting func() bool) {
 			rc.regCancel = nil
 			rc.busy.Set(false)
 
-			var need *matrix.RegisterUIARequiredError
+			var need *mxmodel.RegisterUIARequiredError
 			if errors.As(err, &need) && need != nil {
 				rc.uia.Set(need)
-				if need.NextStage != matrix.AuthTypeRegistrationToken {
+				if need.NextStage != mxmodel.AuthTypeRegistrationToken {
 					rc.token.Set("")
 				}
 				if need.Rejected {
@@ -542,7 +541,7 @@ func (a *App) registerUIAView(
 	cx *core.Scope,
 	info *mxmodel.LoginInfo,
 	rc *registerController,
-	stage *matrix.RegisterUIARequiredError,
+	stage *mxmodel.RegisterUIARequiredError,
 	isWaiting func() bool,
 ) core.Node {
 	submit := func() { rc.submit(isWaiting) }
@@ -550,7 +549,7 @@ func (a *App) registerUIAView(
 	var titleFn, descFn, actionFn func() string
 	var body core.Node
 	switch stage.NextStage {
-	case matrix.AuthTypeRegistrationToken:
+	case mxmodel.AuthTypeRegistrationToken:
 		titleFn = func() string { return locales.RegisterTokenTitle(cx) }
 		descFn = func() string { return locales.RegisterTokenDesc(cx, info.ServerName) }
 		actionFn = func() string { return locales.CommonContinue(cx) }
@@ -560,7 +559,7 @@ func (a *App) registerUIAView(
 				"register-token-entry",
 			),
 		)
-	case matrix.AuthTypeTerms:
+	case mxmodel.AuthTypeTerms:
 		titleFn = func() string { return locales.RegisterTermsTitle(cx) }
 		descFn = func() string { return locales.RegisterTermsDesc(cx, info.ServerName) }
 		actionFn = func() string { return locales.RegisterTermsAgree(cx) }

@@ -13,11 +13,9 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/media"
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
-	"crychic/internal/matrix/roomstate"
 	"crychic/internal/matrix/trust"
 	"crychic/internal/matrix/uia"
 	"crychic/internal/mxrich"
@@ -45,7 +43,7 @@ type roomTestHooks struct {
 	leaveAndForgetRoomFn   func(ctx context.Context, roomID id.RoomID) error
 	forgetRoomFn           func(ctx context.Context, roomID id.RoomID) error
 	joinRoomFn             func(ctx context.Context, target string, via []string) (id.RoomID, error)
-	getRoomSourceFn        func(ctx context.Context, roomID id.RoomID) (*matrix.RoomSource, error)
+	getRoomSourceFn        func(ctx context.Context, roomID id.RoomID) (*mxmodel.RoomSource, error)
 	getRoomAccountDataFn   func(ctx context.Context, roomID id.RoomID) (*mxmodel.AccountDataSource, error)
 	reorderTopLevelSpaceFn func(ctx context.Context, spaceID id.RoomID, toIndex int) error
 }
@@ -95,7 +93,7 @@ type messageTestHooks struct {
 	forwardMessagesFn func(ctx context.Context, to, from id.RoomID, events []id.EventID) error
 	sendSharedFileFn  func(ctx context.Context, to id.RoomID, file *shareFileRequest) error
 	// botCommandsFn replaces the room state's BotCommands in tests.
-	botCommandsFn func(id.RoomID) []roomstate.BotCommand
+	botCommandsFn func(id.RoomID) []mxmodel.BotCommand
 }
 
 type runtimeTestHooks struct {
@@ -116,7 +114,7 @@ type runtimeTestHooks struct {
 	audioOutputFn          func(cx *core.Scope, cfg audio.OutputConfig) (audioOutput, error)
 	serverCapsFn           func() mxmodel.ServerCapabilities
 	rtcSupportFn           func() mxmodel.RTCSupport
-	fetchServerInfoFn      func(ctx context.Context, serverName string) (matrix.ServerInfo, error)
+	fetchServerInfoFn      func(ctx context.Context, serverName string) (mxmodel.ServerInfo, error)
 	detectSystemTimeZoneFn func() string
 	nowFn                  func() time.Time
 	fetchSchemeBytesFn     func(ctx context.Context, mxc id.ContentURIString, encFile *event.EncryptedFileInfo, maxBytes int64) ([]byte, error)
@@ -135,7 +133,7 @@ type accountTestHooks struct {
 	setOwnPronounsFn       func(ctx context.Context, summary string) error
 	accessTokenFn          func() string
 	accountManagementFn    func(ctx context.Context) (*mxmodel.AccountManagement, error)
-	upgradeGuestFn         func(ctx context.Context, req matrix.RegisterRequest) error
+	upgradeGuestFn         func(ctx context.Context, req mxmodel.RegisterRequest) error
 	changePasswordFn       func(ctx context.Context, newPassword string, logoutDevices bool, auth *uia.Auth) error
 	generateLoginTokenFn   func(ctx context.Context, auth *uia.Auth) (mxmodel.LoginToken, error)
 	reloginOverride        reloginService

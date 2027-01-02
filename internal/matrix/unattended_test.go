@@ -24,6 +24,7 @@ import (
 	"crychic/internal/hicli"
 	"crychic/internal/hicli/database"
 	"crychic/internal/localsecurity"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/secretstore/secretstoretest"
 	"crychic/internal/state"
 )
@@ -88,10 +89,10 @@ func newBacklogServer(t *testing.T) *backlogServer {
 
 type notificationList struct {
 	mu  sync.Mutex
-	got []Notification
+	got []mxmodel.Notification
 }
 
-func (l *notificationList) OnAccountNotification(n Notification) {
+func (l *notificationList) OnAccountNotification(n mxmodel.Notification) {
 	l.mu.Lock()
 	l.got = append(l.got, n)
 	l.mu.Unlock()
@@ -138,7 +139,7 @@ func TestUnattendedAccountNotifiesOfMissedMessages(t *testing.T) {
 	})
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
-	run := func() []Notification {
+	run := func() []mxmodel.Notification {
 		t.Helper()
 		m, shown, since := reopen(), &notificationList{}, time.Now()
 		if err := m.LoadUnattended(ctx); err != nil {

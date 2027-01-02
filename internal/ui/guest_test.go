@@ -12,7 +12,6 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
@@ -77,7 +76,7 @@ func TestGuestUpgradeSurvivesAccountSwitch(t *testing.T) {
 	started := make(chan context.Context, 1)
 	release := make(chan struct{})
 	defer close(release)
-	a.upgradeGuestFn = func(ctx context.Context, _ matrix.RegisterRequest) error {
+	a.upgradeGuestFn = func(ctx context.Context, _ mxmodel.RegisterRequest) error {
 		started <- ctx
 		<-release
 		return ctx.Err()
@@ -116,16 +115,16 @@ func TestGuestWorkspaceRestrictionsAndUpgradeFlow(t *testing.T) {
 	})
 
 	var mu sync.Mutex
-	var reqs []matrix.RegisterRequest
+	var reqs []mxmodel.RegisterRequest
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.upgradeGuestFn = func(_ context.Context, req matrix.RegisterRequest) error {
+	a.upgradeGuestFn = func(_ context.Context, req mxmodel.RegisterRequest) error {
 		mu.Lock()
 		reqs = append(reqs, req)
 		mu.Unlock()
 		if req.Auth == nil {
-			return &matrix.RegisterUIARequiredError{
+			return &mxmodel.RegisterUIARequiredError{
 				Session:    "sess-1",
-				NextStage:  matrix.AuthTypeRegistrationToken,
+				NextStage:  mxmodel.AuthTypeRegistrationToken,
 				StageIndex: 1,
 				StageCount: 1,
 			}
@@ -202,7 +201,7 @@ func TestGuestWorkspaceRestrictionsAndUpgradeFlow(t *testing.T) {
 	if len(reqs) != 2 {
 		t.Fatalf("upgrade calls = %d, want 2", len(reqs))
 	}
-	if reqs[1].Auth == nil || reqs[1].Auth.Token != "tok-abc" || reqs[1].Auth.Stage != matrix.AuthTypeRegistrationToken {
+	if reqs[1].Auth == nil || reqs[1].Auth.Token != "tok-abc" || reqs[1].Auth.Stage != mxmodel.AuthTypeRegistrationToken {
 		t.Fatal("incorrect upgrade UIAA response")
 	}
 }

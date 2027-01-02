@@ -38,47 +38,15 @@ import (
 
 const serverInfoPartTimeout = 10 * time.Second
 
-// ServerInfo describes a homeserver. A nil part means the server did not
-// answer that query, which the UI shows as unknown rather than absent.
-type ServerInfo struct {
-	ServerName    string
-	HomeserverURL string
-	// Remote marks a server the account is not on. It answers only requests
-	// that need no account, so Capabilities stays nil.
-	Remote bool
-	// FederationHost is where other servers reach this one after delegation,
-	// or "" when it could not be resolved.
-	FederationHost string
-	Discovery      *ServerDiscovery
-	Software       *ServerSoftware
-	Versions       *ServerVersions
-	Capabilities   *mxmodel.ServerCapabilityInfo
-	RTC            ServerRTC
-	Auth           *ServerAuth
-	Support        *ServerSupport
-	// Endpoints lists every response the parts above came from, in a fixed order.
-	Endpoints []ServerEndpoint
-}
-
-// ServerEndpoint is one response behind ServerInfo, kept as the server sent it.
-type ServerEndpoint struct {
-	Path string
-	// Status is the HTTP status, or 0 when the request got no response.
-	Status int
-	// Body is the response body, indented when it is JSON.
-	Body string
-	Err  string
-}
-
-func newServerEndpoint(rawURL string) *ServerEndpoint {
-	e := &ServerEndpoint{Path: rawURL}
+func newServerEndpoint(rawURL string) *mxmodel.ServerEndpoint {
+	e := &mxmodel.ServerEndpoint{Path: rawURL}
 	if u, err := url.Parse(rawURL); err == nil {
 		e.Path = u.Path
 	}
 	return e
 }
 
-func recordResponse(e *ServerEndpoint, resp *http.Response, body []byte, err error) {
+func recordResponse(e *mxmodel.ServerEndpoint, resp *http.Response, body []byte, err error) {
 	if resp != nil {
 		e.Status = resp.StatusCode
 	}
@@ -96,53 +64,6 @@ func recordResponse(e *ServerEndpoint, resp *http.Response, body []byte, err err
 	if err != nil {
 		e.Err = err.Error()
 	}
-}
-
-type ServerRTC struct {
-	Support      mxmodel.RTCSupport
-	Media        []string
-	MediaChecked bool
-}
-
-// ServerDiscovery is the server name's .well-known/matrix/client document.
-type ServerDiscovery struct {
-	IdentityServer string
-}
-
-// ServerSoftware is the implementation reported by the federation API.
-type ServerSoftware struct {
-	Name    string
-	Version string
-}
-
-// ServerVersions lists the spec versions, newest first, and the enabled
-// unstable features, sorted by name.
-type ServerVersions struct {
-	Spec             []string
-	UnstableFeatures []string
-	// SlidingSync says whether hicli syncs with MSC4186 on this server.
-	SlidingSync bool
-}
-
-type ServerAuth struct {
-	OAuth    bool
-	SSO      bool
-	Password bool
-	// AccountManagementURL is the OAuth 2.0 server's account page, if any.
-	AccountManagementURL string
-}
-
-// ServerSupport is the server name's .well-known/matrix/support document.
-type ServerSupport struct {
-	Contacts    []ServerContact
-	SupportPage string
-}
-
-type ServerContact struct {
-	MatrixID id.UserID
-	Email    string
-	// Role is m.role.admin, m.role.security, or a custom namespaced role.
-	Role string
 }
 
 // serverInfoEndpoints reaches the endpoints addressed by server name rather
@@ -386,7 +307,7 @@ func federationServerInfoEndpoints(r *netproxy.Router, httpClient *http.Client, 
 
 // pendingEndpoint is a reserved ServerEndpoint slot and the URL that fills it.
 type pendingEndpoint struct {
-	*ServerEndpoint
+	*mxmodel.ServerEndpoint
 	url string
 }
 
@@ -398,15 +319,15 @@ func getClientJSON(ctx context.Context, cli *mautrix.Client, p pendingEndpoint, 
 
 // FetchServerInfo queries the account's homeserver. Each part is fetched
 // independently, so a failing endpoint only leaves its own part unknown.
-func (s *Service) FetchServerInfo(ctx context.Context) (ServerInfo, error) {
+func (s *Service) FetchServerInfo(ctx context.Context) (mxmodel.ServerInfo, error) {
 	ep := ownServerInfoEndpoints(netproxy.Default())
 	defer ep.httpClient.CloseIdleConnections()
 	return s.fetchServerInfo(ctx, ep)
 }
 
-func (s *Service) fetchServerInfo(ctx context.Context, ep serverInfoEndpoints) (ServerInfo, error) {
+func (s *Service) fetchServerInfo(ctx context.Context, ep serverInfoEndpoints) (mxmodel.ServerInfo, error) {
 	if s.client == nil || s.client.Client == nil || s.client.Client.HomeserverURL == nil {
-		return ServerInfo{}, mxerr.ErrClientUnavailable
+		return mxmodel.ServerInfo{}, mxerr.ErrClientUnavailable
 	}
 	cli := s.client.Client
 	return s.collectServerInfo(ctx, ep, cli.UserID.Homeserver(), cli), nil
@@ -414,15 +335,15 @@ func (s *Service) fetchServerInfo(ctx context.Context, ep serverInfoEndpoints) (
 
 // FetchRemoteServerInfo queries another homeserver, directly from this
 // device, through the requests that need no account there.
-func (s *Service) FetchRemoteServerInfo(ctx context.Context, serverName string) (ServerInfo, error) {
+func (s *Service) FetchRemoteServerInfo(ctx context.Context, serverName string) (mxmodel.ServerInfo, error) {
 	ep := remoteServerInfoEndpoints(netproxy.Default())
 	defer ep.httpClient.CloseIdleConnections()
 	return s.fetchRemoteServerInfo(ctx, ep, serverName)
 }
 
-func (s *Service) fetchRemoteServerInfo(ctx context.Context, ep serverInfoEndpoints, serverName string) (ServerInfo, error) {
+func (s *Service) fetchRemoteServerInfo(ctx context.Context, ep serverInfoEndpoints, serverName string) (mxmodel.ServerInfo, error) {
 	if !id.ValidateServerName(serverName) {
-		return ServerInfo{}, federation.ErrInvalidServerName
+		return mxmodel.ServerInfo{}, federation.ErrInvalidServerName
 	}
 	return s.collectServerInfo(ctx, ep, serverName, nil), nil
 }
@@ -430,13 +351,13 @@ func (s *Service) fetchRemoteServerInfo(ctx context.Context, ep serverInfoEndpoi
 // collectServerInfo queries serverName through cli, its account's client.
 // Without one the server is remote: its client API is found through its
 // discovery document and only answers requests that need no account.
-func (s *Service) collectServerInfo(ctx context.Context, ep serverInfoEndpoints, serverName string, cli *mautrix.Client) ServerInfo {
-	info := ServerInfo{ServerName: serverName, Remote: cli == nil}
+func (s *Service) collectServerInfo(ctx context.Context, ep serverInfoEndpoints, serverName string, cli *mautrix.Client) mxmodel.ServerInfo {
+	info := mxmodel.ServerInfo{ServerName: serverName, Remote: cli == nil}
 	var (
 		wg sync.WaitGroup
 		// Each group keeps its slots in call order, so the list stays stable
 		// although the requests finish in any order.
-		clientEPs, rtcEPs, wellKnownEPs, federationEPs []*ServerEndpoint
+		clientEPs, rtcEPs, wellKnownEPs, federationEPs []*mxmodel.ServerEndpoint
 
 		versions   *mautrix.RespVersions
 		caps       *mautrix.RespCapabilities
@@ -445,7 +366,7 @@ func (s *Service) collectServerInfo(ctx context.Context, ep serverInfoEndpoints,
 		wkClient   mautrix.ClientWellKnown
 		wkSupport  wellKnownSupport
 	)
-	reserve := func(group *[]*ServerEndpoint, rawURL string) pendingEndpoint {
+	reserve := func(group *[]*mxmodel.ServerEndpoint, rawURL string) pendingEndpoint {
 		p := pendingEndpoint{ServerEndpoint: newServerEndpoint(rawURL), url: rawURL}
 		*group = append(*group, p.ServerEndpoint)
 		return p
@@ -471,7 +392,7 @@ func (s *Service) collectServerInfo(ctx context.Context, ep serverInfoEndpoints,
 	}
 	if serverName != "" {
 		clientDiscovery := wellKnown("client", &wkClient, func() {
-			info.Discovery = &ServerDiscovery{IdentityServer: strings.TrimRight(wkClient.IdentityServer.BaseURL, "/")}
+			info.Discovery = &mxmodel.ServerDiscovery{IdentityServer: strings.TrimRight(wkClient.IdentityServer.BaseURL, "/")}
 		})
 		if cli == nil {
 			partCtx, cancel := context.WithTimeout(ctx, serverInfoPartTimeout)
@@ -561,9 +482,9 @@ func (s *Service) collectServerInfo(ctx context.Context, ep serverInfoEndpoints,
 		info.Capabilities = serverCapabilityInfoFrom(caps, parsed)
 	}
 	if fedVersion != nil && fedVersion.Server.Name != "" {
-		info.Software = &ServerSoftware{Name: fedVersion.Server.Name, Version: fedVersion.Server.Version}
+		info.Software = &mxmodel.ServerSoftware{Name: fedVersion.Server.Name, Version: fedVersion.Server.Version}
 	}
-	for _, group := range [][]*ServerEndpoint{clientEPs, rtcEPs, wellKnownEPs, federationEPs} {
+	for _, group := range [][]*mxmodel.ServerEndpoint{clientEPs, rtcEPs, wellKnownEPs, federationEPs} {
 		for _, e := range group {
 			info.Endpoints = append(info.Endpoints, *e)
 		}
@@ -585,7 +506,7 @@ func anonymousClient(ep serverInfoEndpoints, serverName, baseURL string) *mautri
 	return cli
 }
 
-func serverVersionsFrom(resp *mautrix.RespVersions) *ServerVersions {
+func serverVersionsFrom(resp *mautrix.RespVersions) *mxmodel.ServerVersions {
 	spec := slices.Clone(resp.Versions)
 	slices.SortFunc(spec, func(a, b mautrix.SpecVersion) int {
 		switch {
@@ -596,7 +517,7 @@ func serverVersionsFrom(resp *mautrix.RespVersions) *ServerVersions {
 		}
 		return 0
 	})
-	out := &ServerVersions{Spec: make([]string, 0, len(spec)), SlidingSync: resp.Supports(msc.SlidingSyncFeature)}
+	out := &mxmodel.ServerVersions{Spec: make([]string, 0, len(spec)), SlidingSync: resp.Supports(msc.SlidingSyncFeature)}
 	for _, v := range spec {
 		out.Spec = append(out.Spec, v.String())
 	}
@@ -660,7 +581,7 @@ func roomVersionNumber(v string) (int, bool) {
 
 // fetchServerAuth reports the login methods. The OAuth 2.0 metadata endpoint
 // answering at all means the server delegates authentication to it.
-func fetchServerAuth(ctx context.Context, cli *mautrix.Client, login, oauth pendingEndpoint) (*ServerAuth, error) {
+func fetchServerAuth(ctx context.Context, cli *mautrix.Client, login, oauth pendingEndpoint) (*mxmodel.ServerAuth, error) {
 	var (
 		wg       sync.WaitGroup
 		flows    *mautrix.RespLoginFlows
@@ -677,7 +598,7 @@ func fetchServerAuth(ctx context.Context, cli *mautrix.Client, login, oauth pend
 	if flowsErr != nil && !oauthOK {
 		return nil, flowsErr
 	}
-	out := &ServerAuth{OAuth: oauthOK}
+	out := &mxmodel.ServerAuth{OAuth: oauthOK}
 	if oauthOK {
 		out.AccountManagementURL = webURLOrEmpty(meta.AccountManagementURI)
 	}
@@ -741,14 +662,14 @@ type wellKnownSupport struct {
 	SupportPage string `json:"support_page"`
 }
 
-func serverSupportFrom(wk *wellKnownSupport) *ServerSupport {
-	out := &ServerSupport{SupportPage: webURLOrEmpty(strings.TrimSpace(wk.SupportPage))}
+func serverSupportFrom(wk *wellKnownSupport) *mxmodel.ServerSupport {
+	out := &mxmodel.ServerSupport{SupportPage: webURLOrEmpty(strings.TrimSpace(wk.SupportPage))}
 	for _, c := range wk.Contacts {
 		// The spec requires at least one way to reach each contact.
 		if c.MatrixID == "" && c.Email == "" {
 			continue
 		}
-		out.Contacts = append(out.Contacts, ServerContact{MatrixID: c.MatrixID, Email: c.Email, Role: c.Role})
+		out.Contacts = append(out.Contacts, mxmodel.ServerContact{MatrixID: c.MatrixID, Email: c.Email, Role: c.Role})
 	}
 	return out
 }

@@ -9,7 +9,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -25,7 +25,7 @@ func TestWindowRouterNotification(t *testing.T) {
 	other := openTestChat(t, a, app, alphaRoom)
 	app.Post(func() { p.window.Hide(); other.window.Hide(); a.window.Hide() })
 	app.Settle()
-	n := matrix.Notification{AccountID: alice.ID, RoomID: alphaRoom, RoomName: "Alpha Room", Messages: notificationTextMessages("Other", "Ping")}
+	n := mxmodel.Notification{AccountID: alice.ID, RoomID: alphaRoom, RoomName: "Alpha Room", Messages: notificationTextMessages("Other", "Ping")}
 	a.OnAccountNotification(n)
 	app.Settle()
 	chat := app.Surface("title:Alpha Room (@alice:example.org)")

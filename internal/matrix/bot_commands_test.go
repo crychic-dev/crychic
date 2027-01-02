@@ -9,7 +9,6 @@ import (
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
 	"crychic/internal/matrix/mxmodel"
-	"crychic/internal/matrix/roomstate"
 	"crychic/internal/state"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
@@ -140,21 +139,21 @@ func TestBotCommandsIgnoreHistoricalState(t *testing.T) {
 func TestBotCommandAliases(t *testing.T) {
 	t.Parallel()
 	const bot = id.UserID("@bot:example.org")
-	cmd := roomstate.BotCommand{Bot: bot, EventContent: &cmdschema.EventContent{Command: "room", Aliases: []string{"rooms", "room list"}}}
+	cmd := mxmodel.BotCommand{Bot: bot, EventContent: &cmdschema.EventContent{Command: "room", Aliases: []string{"rooms", "room list"}}}
 	for _, input := range []string{"/rooms", "/room list", "/rooms@bot:example.org"} {
-		content, err := matchBotCommand([]roomstate.BotCommand{cmd}, input)
+		content, err := matchBotCommand([]mxmodel.BotCommand{cmd}, input)
 		if err != nil || content == nil || content.MSC4391BotCommand.Command != "room" {
 			t.Fatalf("%q = %v, %v", input, content, err)
 		}
 	}
-	canonical := roomstate.BotCommand{Bot: bot, EventContent: &cmdschema.EventContent{Command: "rooms"}}
-	content, err := matchBotCommand([]roomstate.BotCommand{cmd, canonical}, "/rooms@bot:example.org")
+	canonical := mxmodel.BotCommand{Bot: bot, EventContent: &cmdschema.EventContent{Command: "rooms"}}
+	content, err := matchBotCommand([]mxmodel.BotCommand{cmd, canonical}, "/rooms@bot:example.org")
 	if err != nil || content.MSC4391BotCommand.Command != "rooms" {
 		t.Fatalf("canonical match = %v, %v", content, err)
 	}
-	other := roomstate.BotCommand{Bot: bot, EventContent: &cmdschema.EventContent{Command: "other", Aliases: []string{"room list"}}}
-	_, err = matchBotCommand([]roomstate.BotCommand{cmd, other}, "/room list@bot:example.org")
-	var botErr *BotCommandError
+	other := mxmodel.BotCommand{Bot: bot, EventContent: &cmdschema.EventContent{Command: "other", Aliases: []string{"room list"}}}
+	_, err = matchBotCommand([]mxmodel.BotCommand{cmd, other}, "/room list@bot:example.org")
+	var botErr *mxmodel.BotCommandError
 	if !errors.As(err, &botErr) || botErr.Kind != mxmodel.BotCmdErrAmbiguousAliases || len(botErr.Bots) != 1 {
 		t.Fatalf("alias collision = %v", err)
 	}
@@ -163,12 +162,12 @@ func TestBotCommandAliases(t *testing.T) {
 func TestBotCommandNamedOptions(t *testing.T) {
 	t.Parallel()
 	const bot = id.UserID("@bot:example.org")
-	cmd := roomstate.BotCommand{Bot: bot, EventContent: &cmdschema.EventContent{Command: "search", Parameters: []*cmdschema.Parameter{
+	cmd := mxmodel.BotCommand{Bot: bot, EventContent: &cmdschema.EventContent{Command: "search", Parameters: []*cmdschema.Parameter{
 		{Key: "query", Schema: cmdschema.PrimitiveTypeString.Schema()},
 		{Key: "reason", Optional: true, Schema: cmdschema.PrimitiveTypeString.Schema()},
 	}}}
 	for _, input := range []string{"/search cats --reason value", "/search cats --reason=value", "/search --reason=value cats"} {
-		content, err := matchBotCommand([]roomstate.BotCommand{cmd}, input)
+		content, err := matchBotCommand([]mxmodel.BotCommand{cmd}, input)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -180,8 +179,8 @@ func TestBotCommandNamedOptions(t *testing.T) {
 			t.Fatalf("%q arguments = %v", input, args)
 		}
 	}
-	ban := roomstate.BotCommand{Bot: bot, EventContent: banCommand()}
-	content, err := matchBotCommand([]roomstate.BotCommand{ban}, "/ban !target:example.org 42 @a:example.org --apply_to_policy")
+	ban := mxmodel.BotCommand{Bot: bot, EventContent: banCommand()}
+	content, err := matchBotCommand([]mxmodel.BotCommand{ban}, "/ban !target:example.org 42 @a:example.org --apply_to_policy")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -191,7 +190,7 @@ func TestBotCommandNamedOptions(t *testing.T) {
 		t.Fatalf("arguments = %v", args)
 	}
 	cmd.TailParam = "query"
-	content, err = matchBotCommand([]roomstate.BotCommand{cmd}, "/search --reason=value cats --literal text")
+	content, err = matchBotCommand([]mxmodel.BotCommand{cmd}, "/search --reason=value cats --literal text")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -204,7 +203,7 @@ func TestBotCommandNamedOptions(t *testing.T) {
 	}
 	cmd.TailParam = ""
 	for _, input := range []string{"/search cats --reason", "/search cats --unknown=value", "/search cats --reason=<value"} {
-		if _, err := matchBotCommand([]roomstate.BotCommand{cmd}, input); err == nil {
+		if _, err := matchBotCommand([]mxmodel.BotCommand{cmd}, input); err == nil {
 			t.Fatalf("accepted %q", input)
 		}
 	}
@@ -220,7 +219,7 @@ func TestExplicitMultiwordBotCommandPrecedesBuiltin(t *testing.T) {
 	cmd := &cmdschema.EventContent{Command: "ban users", Parameters: []*cmdschema.Parameter{{Key: "count", Schema: cmdschema.PrimitiveTypeInteger.Schema()}}}
 	applyTestState(s, event.StateMSC4391BotCommand, bot, cmd.StateKey(bot), botCommandContent(t, cmd))
 	_, err := s.ExecuteSlashCommand(context.Background(), testBotRoom, mxmodel.MainPaneID, "/ban users@bot:example.org invalid", mxmodel.Relation{})
-	var botErr *BotCommandError
+	var botErr *mxmodel.BotCommandError
 	if !errors.As(err, &botErr) || botErr.Kind != mxmodel.BotCmdErrArgs {
 		t.Fatalf("explicit command dispatched incorrectly: %v", err)
 	}
@@ -325,16 +324,16 @@ func TestBotCommandSyncUsesStateIndex(t *testing.T) {
 func TestMatchBotCommand(t *testing.T) {
 	t.Parallel()
 	const alpha, beta = id.UserID("@alpha:example.org"), id.UserID("@beta:example.org")
-	ban := roomstate.BotCommand{Bot: alpha, EventContent: banCommand()}
-	rooms := roomstate.BotCommand{Bot: alpha, EventContent: &cmdschema.EventContent{Command: "rooms", Parameters: []*cmdschema.Parameter{
+	ban := mxmodel.BotCommand{Bot: alpha, EventContent: banCommand()}
+	rooms := mxmodel.BotCommand{Bot: alpha, EventContent: &cmdschema.EventContent{Command: "rooms", Parameters: []*cmdschema.Parameter{
 		{Key: "rest", Schema: cmdschema.PrimitiveTypeString.Schema(), Optional: true},
 	}}}
-	roomsAdd := roomstate.BotCommand{Bot: alpha, EventContent: &cmdschema.EventContent{Command: "rooms add", Parameters: []*cmdschema.Parameter{
+	roomsAdd := mxmodel.BotCommand{Bot: alpha, EventContent: &cmdschema.EventContent{Command: "rooms add", Parameters: []*cmdschema.Parameter{
 		{Key: "room", Schema: cmdschema.PrimitiveTypeRoomAlias.Schema()},
 	}}}
-	gifAlpha := roomstate.BotCommand{Bot: alpha, EventContent: &cmdschema.EventContent{Command: "gif"}}
-	gifBeta := roomstate.BotCommand{Bot: beta, EventContent: &cmdschema.EventContent{Command: "gif"}}
-	cmds := []roomstate.BotCommand{ban, gifAlpha, gifBeta, rooms, roomsAdd}
+	gifAlpha := mxmodel.BotCommand{Bot: alpha, EventContent: &cmdschema.EventContent{Command: "gif"}}
+	gifBeta := mxmodel.BotCommand{Bot: beta, EventContent: &cmdschema.EventContent{Command: "gif"}}
+	cmds := []mxmodel.BotCommand{ban, gifAlpha, gifBeta, rooms, roomsAdd}
 
 	t.Run("arguments", func(t *testing.T) {
 		input := "/ban https://matrix.to/#/!target:example.org?via=second.example.org 42 --apply_to_policy @a:example.org @b:example.org"
@@ -373,14 +372,14 @@ func TestMatchBotCommand(t *testing.T) {
 	})
 	t.Run("bad arguments", func(t *testing.T) {
 		_, err := matchBotCommand(cmds, "/ban not-a-room 42 @a:example.org")
-		var botErr *BotCommandError
+		var botErr *mxmodel.BotCommandError
 		if !errors.As(err, &botErr) || botErr.Kind != mxmodel.BotCmdErrArgs || botErr.Command.Command != "ban" {
 			t.Fatalf("err = %v", err)
 		}
 	})
 	t.Run("ambiguous", func(t *testing.T) {
 		_, err := matchBotCommand(cmds, "/gif")
-		var botErr *BotCommandError
+		var botErr *mxmodel.BotCommandError
 		if !errors.As(err, &botErr) || botErr.Kind != mxmodel.BotCmdErrAmbiguous || len(botErr.Bots) != 2 {
 			t.Fatalf("err = %v", err)
 		}

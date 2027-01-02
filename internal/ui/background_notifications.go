@@ -18,6 +18,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 )
 
 // pushFallbackRefreshInterval is the low-frequency periodic catch-up interval
@@ -105,7 +106,7 @@ type BackgroundNotifier struct {
 	tracker notificationTracker
 }
 
-var _ matrix.AccountNotificationHandler = (*BackgroundNotifier)(nil)
+var _ mxmodel.AccountNotificationHandler = (*BackgroundNotifier)(nil)
 
 // NewBackgroundNotifier returns a notifier for accounts that shows
 // notifications with show and closes them by their ID with closeShown, such as
@@ -121,8 +122,8 @@ func NewBackgroundNotifier(accounts *matrix.AccountManager, prefs config.Prefere
 	}
 }
 
-// OnAccountNotification implements matrix.AccountNotificationHandler.
-func (b *BackgroundNotifier) OnAccountNotification(n matrix.Notification) {
+// OnAccountNotification implements mxmodel.AccountNotificationHandler.
+func (b *BackgroundNotifier) OnAccountNotification(n mxmodel.Notification) {
 	s := b.accounts.Session(n.AccountID)
 	if s == nil {
 		return
@@ -160,7 +161,7 @@ func (b *BackgroundNotifier) OnAccountNotification(n matrix.Notification) {
 }
 
 // OnAccountNotificationsDismissed implements
-// matrix.AccountNotificationHandler. Of the room's threads it closes those this
+// mxmodel.AccountNotificationHandler. Of the room's threads it closes those this
 // run notified of.
 func (b *BackgroundNotifier) OnAccountNotificationsDismissed(accountID string, roomID id.RoomID) {
 	b.mu.Lock()

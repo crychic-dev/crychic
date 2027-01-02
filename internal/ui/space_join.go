@@ -11,7 +11,7 @@ import (
 	"maunium.net/go/mautrix/event"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
 )
@@ -44,7 +44,7 @@ func (a *App) joinSpaceChild(cx *core.Scope, ch state.SpaceChildRoom, busy *core
 			switch {
 			case err == nil:
 				a.showToast(locales.ModalJoinedTarget(root, ch.Name))
-			case ch.JoinRule == event.JoinRuleKnockRestricted && matrix.IsForbidden(err):
+			case ch.JoinRule == event.JoinRuleKnockRestricted && mxmodel.IsForbidden(err):
 				a.showToast(locales.DetailsKnockNeeded(root, ch.Name))
 				a.openUnjoinedRoom(root, ch)
 			default:

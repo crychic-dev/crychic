@@ -173,10 +173,10 @@ func TestFetchServerInfoComplete(t *testing.T) {
 	if info.Remote || info.FederationHost != "matrix.example.org:443" {
 		t.Fatalf("remote = %v, federation host = %q", info.Remote, info.FederationHost)
 	}
-	if info.Software == nil || *info.Software != (ServerSoftware{Name: "Synapse", Version: "1.120.0"}) {
+	if info.Software == nil || *info.Software != (mxmodel.ServerSoftware{Name: "Synapse", Version: "1.120.0"}) {
 		t.Fatalf("software = %+v", info.Software)
 	}
-	wantVersions := &ServerVersions{
+	wantVersions := &mxmodel.ServerVersions{
 		Spec:             []string{"v1.12", "v1.1", "r0.6.1"},
 		UnstableFeatures: []string{"fi.mau.msc2815", "org.matrix.msc3916"},
 	}
@@ -197,12 +197,12 @@ func TestFetchServerInfoComplete(t *testing.T) {
 	if !reflect.DeepEqual(info.Capabilities, wantCaps) {
 		t.Fatalf("capabilities = %+v, want %+v", info.Capabilities, wantCaps)
 	}
-	wantAuth := &ServerAuth{OAuth: true, SSO: true, Password: true, AccountManagementURL: "https://auth.example.org/account"}
+	wantAuth := &mxmodel.ServerAuth{OAuth: true, SSO: true, Password: true, AccountManagementURL: "https://auth.example.org/account"}
 	if !reflect.DeepEqual(info.Auth, wantAuth) {
 		t.Fatalf("auth = %+v, want %+v", info.Auth, wantAuth)
 	}
-	wantSupport := &ServerSupport{
-		Contacts: []ServerContact{
+	wantSupport := &mxmodel.ServerSupport{
+		Contacts: []mxmodel.ServerContact{
 			{MatrixID: "@admin:example.org", Role: mxmodel.ServerContactRoleAdmin},
 			{Email: "security@example.org", Role: mxmodel.ServerContactRoleSecurity},
 		},
@@ -256,16 +256,16 @@ func TestFetchServerInfoPartialFailure(t *testing.T) {
 	if info.Versions == nil || !slices.Equal(info.Versions.Spec, []string{"v1.11"}) || len(info.Versions.UnstableFeatures) != 0 {
 		t.Errorf("versions = %+v", info.Versions)
 	}
-	if !reflect.DeepEqual(info.Auth, &ServerAuth{Password: true}) {
+	if !reflect.DeepEqual(info.Auth, &mxmodel.ServerAuth{Password: true}) {
 		t.Errorf("auth = %+v, want password only", info.Auth)
 	}
-	if !reflect.DeepEqual(info.Discovery, &ServerDiscovery{}) {
+	if !reflect.DeepEqual(info.Discovery, &mxmodel.ServerDiscovery{}) {
 		t.Errorf("discovery = %+v, want empty", info.Discovery)
 	}
-	if !reflect.DeepEqual(info.Support, &ServerSupport{}) {
+	if !reflect.DeepEqual(info.Support, &mxmodel.ServerSupport{}) {
 		t.Errorf("support = %+v, want empty", info.Support)
 	}
-	byPath := make(map[string]ServerEndpoint, len(info.Endpoints))
+	byPath := make(map[string]mxmodel.ServerEndpoint, len(info.Endpoints))
 	for _, e := range info.Endpoints {
 		byPath[e.Path] = e
 	}
@@ -303,7 +303,7 @@ func TestFetchRemoteServerInfo(t *testing.T) {
 	if info.Versions == nil || !slices.Equal(info.Versions.Spec, []string{"v1.12"}) {
 		t.Fatalf("versions = %+v", info.Versions)
 	}
-	if !reflect.DeepEqual(info.Auth, &ServerAuth{SSO: true}) {
+	if !reflect.DeepEqual(info.Auth, &mxmodel.ServerAuth{SSO: true}) {
 		t.Fatalf("auth = %+v, want SSO only", info.Auth)
 	}
 	if info.Software == nil || info.Software.Name != "Conduit" {
@@ -468,7 +468,7 @@ func TestServerCallDiscovery(t *testing.T) {
 	if err != nil || !local.RTC.Support.Available() || !local.RTC.MediaChecked || !slices.Equal(local.RTC.Media, []string{"wss://voice.example.org"}) {
 		t.Fatalf("account discovery: %+v %v", local.RTC, err)
 	}
-	if !slices.ContainsFunc(local.Endpoints, func(e ServerEndpoint) bool { return e.Path == path && e.Status == 200 }) {
+	if !slices.ContainsFunc(local.Endpoints, func(e mxmodel.ServerEndpoint) bool { return e.Path == path && e.Status == 200 }) {
 		t.Fatal("missing transports response")
 	}
 }

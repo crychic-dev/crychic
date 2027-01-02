@@ -65,7 +65,7 @@ func openCallSlot(t *testing.T, db *database.Database, room id.RoomID, encrypted
 }
 
 func (r *syncTrace) add(step string)                           { *r = append(*r, step) }
-func (r *syncTrace) OnNotification(n Notification)             { r.add("notify " + n.RoomName) }
+func (r *syncTrace) OnNotification(n mxmodel.Notification)     { r.add("notify " + n.RoomName) }
 func (r *syncTrace) OnNotificationsDismissed(roomID id.RoomID) { r.add("dismiss") }
 
 // A sync applies its sticky events, its rooms, then the calls, then shows the

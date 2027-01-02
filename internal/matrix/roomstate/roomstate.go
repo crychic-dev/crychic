@@ -573,7 +573,7 @@ func (c *Cache) HistoryVisibility(roomID id.RoomID) (HistoryVisibility, bool) {
 
 // BotCommands lists the commands that joined bots describe in roomID. Only
 // rooms that are loaded have their commands known.
-func (c *Cache) BotCommands(roomID id.RoomID) []BotCommand {
+func (c *Cache) BotCommands(roomID id.RoomID) []mxmodel.BotCommand {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	members := c.memberNames[roomID]

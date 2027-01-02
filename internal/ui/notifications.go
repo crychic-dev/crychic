@@ -19,6 +19,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmedia"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
 )
@@ -62,7 +63,7 @@ func threadNotificationIDFor(accountID string, roomID id.RoomID, root id.EventID
 	return threadNotificationPrefix + string(roomID) + " " + string(root)
 }
 
-func notificationIDOf(n matrix.Notification) string {
+func notificationIDOf(n mxmodel.Notification) string {
 	if n.ThreadRoot != "" {
 		return threadNotificationIDFor(n.AccountID, n.RoomID, n.ThreadRoot)
 	}
@@ -107,12 +108,12 @@ const (
 // sender's avatar and its picture before it shows without them.
 const notificationImageWait = 2 * time.Second
 
-// OnAccountNotification implements matrix.AccountNotificationHandler.
-func (a *App) OnAccountNotification(n matrix.Notification) {
+// OnAccountNotification implements mxmodel.AccountNotificationHandler.
+func (a *App) OnAccountNotification(n mxmodel.Notification) {
 	a.OnNotification(n)
 }
 
-// OnAccountNotificationsDismissed implements matrix.AccountNotificationHandler.
+// OnAccountNotificationsDismissed implements mxmodel.AccountNotificationHandler.
 func (a *App) OnAccountNotificationsDismissed(accountID string, roomID id.RoomID) {
 	a.postToApp(func(cx *core.Scope) {
 		a.closeNotification(cx, roomNotificationIDFor(accountID, roomID))
@@ -133,8 +134,8 @@ func (a *App) notificationPrefsFor(accountID string) config.NotificationPrefs {
 	return a.accountPrefs().Get().Notifications
 }
 
-// OnNotification implements matrix.NotificationHandler.
-func (a *App) OnNotification(n matrix.Notification) {
+// OnNotification implements mxmodel.NotificationHandler.
+func (a *App) OnNotification(n mxmodel.Notification) {
 	a.postToApp(func(cx *core.Scope) {
 		prefs := a.notificationPrefsFor(n.AccountID)
 		if !prefs.Enabled {
@@ -182,7 +183,7 @@ func (a *App) OnNotification(n matrix.Notification) {
 
 // systemNotification is n as the system shows it under prefs, without its
 // pictures. With several accounts signed in its title names n's.
-func systemNotification(msgs locales.Messages, n matrix.Notification, prefs config.NotificationPrefs, severalAccounts bool) core.Notification {
+func systemNotification(msgs locales.Messages, n mxmodel.Notification, prefs config.NotificationPrefs, severalAccounts bool) core.Notification {
 	title, body := notificationText(msgs, n, prefs.ShowContent)
 	if label := cmp.Or(n.AccountDisplayName, string(n.AccountUserID)); severalAccounts && n.AccountID != "" && label != "" {
 		title += " (" + label + ")"
@@ -207,7 +208,7 @@ func systemNotification(msgs locales.Messages, n matrix.Notification, prefs conf
 	}
 }
 
-func notificationChannel(msgs locales.Messages, n matrix.Notification, silent bool) core.NotificationChannel {
+func notificationChannel(msgs locales.Messages, n mxmodel.Notification, silent bool) core.NotificationChannel {
 	if silent || len(n.Messages) == 0 {
 		return core.NotificationChannel{}
 	}
@@ -218,7 +219,7 @@ func notificationChannel(msgs locales.Messages, n matrix.Notification, silent bo
 			High: true,
 		}
 	}
-	if slices.ContainsFunc(n.Messages, func(m matrix.NotificationMessage) bool { return m.Highlight }) {
+	if slices.ContainsFunc(n.Messages, func(m mxmodel.NotificationMessage) bool { return m.Highlight }) {
 		return core.NotificationChannel{
 			ID:   notificationChannelMention,
 			Name: msgs.SettingsNotifMentions(),
@@ -228,7 +229,7 @@ func notificationChannel(msgs locales.Messages, n matrix.Notification, silent bo
 	return core.NotificationChannel{}
 }
 
-func notificationConversation(msgs locales.Messages, n matrix.Notification, showContent bool, title string) *core.NotificationConversation {
+func notificationConversation(msgs locales.Messages, n mxmodel.Notification, showContent bool, title string) *core.NotificationConversation {
 	account := cmp.Or(n.AccountDisplayName, string(n.AccountUserID), "Crychic")
 	chat := &core.NotificationConversation{GroupID: inboxNotificationPrefix + n.AccountID, GroupTitle: account}
 	if !showContent {
@@ -250,7 +251,7 @@ func notificationConversation(msgs locales.Messages, n matrix.Notification, show
 	return chat
 }
 
-func notificationImages(n matrix.Notification, prefs config.NotificationPrefs, conversation bool) (icon, picture mxmedia.Ref) {
+func notificationImages(n mxmodel.Notification, prefs config.NotificationPrefs, conversation bool) (icon, picture mxmedia.Ref) {
 	if !prefs.ShowContent {
 		return mxmedia.Ref{}, mxmedia.Ref{}
 	}
@@ -306,7 +307,7 @@ func (a *App) accountService(accountID string) *matrix.Service {
 	return nil
 }
 
-// OnNotificationsDismissed implements matrix.NotificationHandler.
+// OnNotificationsDismissed implements mxmodel.NotificationHandler.
 func (a *App) OnNotificationsDismissed(roomID id.RoomID) {
 	a.OnAccountNotificationsDismissed("", roomID)
 }
@@ -525,7 +526,7 @@ func (a *App) handleNotificationPresses(cx *core.Scope) {
 
 // notificationText is a notification's title and body: the room, then the
 // message with its sender outside DMs, unless content is hidden.
-func notificationText(msgs locales.Messages, n matrix.Notification, showContent bool) (title, body string) {
+func notificationText(msgs locales.Messages, n mxmodel.Notification, showContent bool) (title, body string) {
 	title = n.RoomName
 	if title == "" {
 		title = string(n.RoomID)
@@ -563,7 +564,7 @@ func notificationText(msgs locales.Messages, n matrix.Notification, showContent 
 	return title, body
 }
 
-func notificationMessageText(msgs locales.Messages, msg matrix.NotificationMessage, dm bool) (sender, body string) {
+func notificationMessageText(msgs locales.Messages, msg mxmodel.NotificationMessage, dm bool) (sender, body string) {
 	sender, text := format.MessagePreview(msgs, msg.Preview)
 	switch {
 	case msg.Encrypted:

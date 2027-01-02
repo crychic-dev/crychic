@@ -17,13 +17,12 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
-	"crychic/internal/matrix/roomstate"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
 )
 
-func testBanCommand(bot id.UserID) roomstate.BotCommand {
-	return roomstate.BotCommand{Bot: bot, EventContent: &cmdschema.EventContent{
+func testBanCommand(bot id.UserID) mxmodel.BotCommand {
+	return mxmodel.BotCommand{Bot: bot, EventContent: &cmdschema.EventContent{
 		Command: "ban",
 		Parameters: []*cmdschema.Parameter{
 			{Key: "target_room", Schema: cmdschema.PrimitiveTypeRoomID.Schema()},
@@ -47,11 +46,11 @@ func TestBotCommandErrors(t *testing.T) {
 	t.Parallel()
 	ban := testBanCommand("@bot:example.org")
 	en, zh := locales.In("en"), locales.In("zh-Hans")
-	argsErr := &matrix.BotCommandError{Kind: mxmodel.BotCmdErrArgs, Command: ban, Err: errors.New("failed to parse target_room")}
+	argsErr := &mxmodel.BotCommandError{Kind: mxmodel.BotCmdErrArgs, Command: ban, Err: errors.New("failed to parse target_room")}
 	if got := format.MatrixError(en, argsErr); got != "Usage: /ban@bot:example.org [--apply_to_policy] [--reason={reason}] {target_room} <{target_users…}>" {
 		t.Fatalf("en args err = %q", got)
 	}
-	ambiguous := &matrix.BotCommandError{Kind: mxmodel.BotCmdErrAmbiguous, Command: ban, Bots: []id.UserID{"@bot:example.org", "@other:example.org"}}
+	ambiguous := &mxmodel.BotCommandError{Kind: mxmodel.BotCmdErrAmbiguous, Command: ban, Bots: []id.UserID{"@bot:example.org", "@other:example.org"}}
 	if got := format.MatrixError(en, ambiguous); got != "Several bots offer /ban. Name one, as in /ban@bot:example.org" {
 		t.Fatalf("en ambiguous err = %q", got)
 	}
@@ -77,14 +76,14 @@ func TestBotCommandSuggestions(t *testing.T) {
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
-	cmds := []roomstate.BotCommand{
+	cmds := []mxmodel.BotCommand{
 		testBanCommand(alpha),
 		{Bot: alpha, EventContent: &cmdschema.EventContent{Command: "gif", Description: extev.MakeText("Find a GIF"),
 			Parameters: []*cmdschema.Parameter{{Key: "search", Schema: cmdschema.PrimitiveTypeString.Schema()}}}},
 		{Bot: beta, EventContent: &cmdschema.EventContent{Command: "gif"}},
 		{Bot: alpha, EventContent: &cmdschema.EventContent{Command: "rooms add"}},
 	}
-	a.botCommandsFn = func(room id.RoomID) []roomstate.BotCommand {
+	a.botCommandsFn = func(room id.RoomID) []mxmodel.BotCommand {
 		if room != rid {
 			t.Fatalf("bot commands asked for %s", room)
 		}
@@ -137,7 +136,7 @@ func TestBotCommandSuggestions(t *testing.T) {
 	app.Advance(0)
 	app.Key("tab")
 	app.Advance(0)
-	cmds = append([]roomstate.BotCommand{{Bot: alpha, EventContent: &cmdschema.EventContent{Command: "giant"}}}, cmds...)
+	cmds = append([]mxmodel.BotCommand{{Bot: alpha, EventContent: &cmdschema.EventContent{Command: "giant"}}}, cmds...)
 	a.NotifyStateChanged()
 	app.Advance(0)
 	app.Key("enter")
@@ -161,7 +160,7 @@ func TestLocalGomuksCommandsInAutocompleteAndErrors(t *testing.T) {
 	t.Parallel()
 	en := locales.In("en")
 	for _, cmd := range matrix.GomuksCommands() {
-		msg := format.MatrixError(en, &matrix.BotCommandError{Kind: mxmodel.BotCmdErrArgs, Command: cmd, Err: errors.New("bad args")})
+		msg := format.MatrixError(en, &mxmodel.BotCommandError{Kind: mxmodel.BotCmdErrArgs, Command: cmd, Err: errors.New("bad args")})
 		for _, text := range []string{botCommandInsert(cmd, false), msg} {
 			if strings.Contains(text, string(cmd.Bot)) {
 				t.Fatalf("local command %q exposes its internal sender: %q", cmd.Command, text)
@@ -173,11 +172,11 @@ func TestLocalGomuksCommandsInAutocompleteAndErrors(t *testing.T) {
 	}
 
 	// A room bot offering a command that collides with a local command must qualify its bot ID.
-	botPoll := roomstate.BotCommand{Bot: "@pollbot:example.org", EventContent: &cmdschema.EventContent{Command: "poll"}}
+	botPoll := mxmodel.BotCommand{Bot: "@pollbot:example.org", EventContent: &cmdschema.EventContent{Command: "poll"}}
 	if got := botCommandInsert(botPoll, false); got != "/poll@pollbot:example.org " {
 		t.Fatalf("colliding bot /poll insert = %q, want qualified bot ID", got)
 	}
-	botAliasAdd := roomstate.BotCommand{Bot: "@helper:example.org", EventContent: &cmdschema.EventContent{Command: "alias add"}}
+	botAliasAdd := mxmodel.BotCommand{Bot: "@helper:example.org", EventContent: &cmdschema.EventContent{Command: "alias add"}}
 	if got := botCommandInsert(botAliasAdd, false); got != "/alias add@helper:example.org " {
 		t.Fatalf("colliding bot /alias add insert = %q, want qualified bot ID", got)
 	}

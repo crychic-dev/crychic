@@ -21,7 +21,6 @@ import (
 	"maunium.net/go/mautrix/id"
 	"maunium.net/go/mautrix/oauth"
 
-	"crychic/internal/clienterr"
 	"crychic/internal/hicli"
 	"crychic/internal/hicli/jsoncmd"
 	"crychic/internal/matrix/mxmodel"
@@ -112,15 +111,13 @@ func (s *Service) finishLogin() {
 	}
 }
 
-var ErrInsecureHomeserver = clienterr.ErrInsecureHomeserver
-
 func resolveHomeserver(ctx context.Context, server string) (string, error) {
 	if mxmodel.IsWebURL(server) {
 		return strings.TrimRight(server, "/"), nil
 	}
 	wk, err := hicli.DiscoverClientAPI(ctx, server)
-	if errors.Is(err, ErrInsecureHomeserver) {
-		return "", ErrInsecureHomeserver
+	if errors.Is(err, mxmodel.ErrInsecureHomeserver) {
+		return "", mxmodel.ErrInsecureHomeserver
 	}
 	if err == nil && wk != nil && wk.Homeserver.BaseURL != "" {
 		return strings.TrimRight(wk.Homeserver.BaseURL, "/"), nil
@@ -159,7 +156,7 @@ func (s *Service) DiscoverAndGetFlows(ctx context.Context, raw string) (*mxmodel
 	}
 
 	if serverName != input && mxmodel.IsWebURL(serverName) {
-		return nil, ErrInsecureHomeserver
+		return nil, mxmodel.ErrInsecureHomeserver
 	}
 	baseURL, err := resolveHomeserver(ctx, serverName)
 	if err != nil {

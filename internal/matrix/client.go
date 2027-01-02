@@ -303,7 +303,7 @@ func (h callHost) DelayedEvents() mxmodel.DelayedSupport {
 func (h callHost) Notify() { h.s.notify() }
 
 func (h callHost) IncomingCall(in state.IncomingCall) {
-	h.s.notifications.show(Notification{
+	h.s.notifications.show(mxmodel.Notification{
 		RoomID:    in.RoomID,
 		RoomName:  in.RoomName,
 		IsDM:      in.IsDM,

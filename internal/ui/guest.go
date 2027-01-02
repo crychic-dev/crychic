@@ -17,7 +17,6 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/state"
 
 	"crychic/internal/matrix/mxmodel"
@@ -104,7 +103,7 @@ func (a *App) openGuestUpgradeDialog() {
 		password := core.NewSignal(cx, "")
 		confirmPassword := core.NewSignal(cx, "")
 		token := core.NewSignal(cx, "")
-		prompt := core.NewSignal[*matrix.RegisterUIARequiredError](cx, nil)
+		prompt := core.NewSignal[*mxmodel.RegisterUIARequiredError](cx, nil)
 		busy := core.NewSignal(cx, false)
 		errText := core.NewSignal(cx, "")
 
@@ -127,10 +126,10 @@ func (a *App) openGuestUpgradeDialog() {
 		}
 
 		finish := func(err error) {
-			var need *matrix.RegisterUIARequiredError
+			var need *mxmodel.RegisterUIARequiredError
 			if errors.As(err, &need) && need != nil {
 				prompt.Set(need)
-				if need.NextStage != matrix.AuthTypeRegistrationToken {
+				if need.NextStage != mxmodel.AuthTypeRegistrationToken {
 					token.Set("")
 				}
 				if need.Rejected {
@@ -177,7 +176,7 @@ func (a *App) openGuestUpgradeDialog() {
 
 			pass := password.Get()
 			stage := prompt.Get()
-			var auth *matrix.RegisterUIAuth
+			var auth *mxmodel.RegisterUIAuth
 			if stage == nil {
 				if pass == "" {
 					errText.Set(locales.RegisterErrEnterCredentials(cx))
@@ -188,7 +187,7 @@ func (a *App) openGuestUpgradeDialog() {
 					return
 				}
 			} else {
-				if stage.NextStage == matrix.AuthTypeRegistrationToken && strings.TrimSpace(token.Get()) == "" {
+				if stage.NextStage == mxmodel.AuthTypeRegistrationToken && strings.TrimSpace(token.Get()) == "" {
 					errText.Set(locales.ErrRegisterTokenRequired(cx))
 					return
 				}
@@ -196,7 +195,7 @@ func (a *App) openGuestUpgradeDialog() {
 			}
 
 			errText.Set("")
-			req := matrix.RegisterRequest{Password: pass, Auth: auth}
+			req := mxmodel.RegisterRequest{Password: pass, Auth: auth}
 			// Registration and the local login write must survive an account switch.
 			runScopedOp(cx, scopedOpOptions{
 				Busy:   busy,
@@ -274,7 +273,7 @@ func (a *App) openGuestUpgradeDialog() {
 							var descFn, actionFn func() string
 							var stageBody core.Node
 							switch stage.NextStage {
-							case matrix.AuthTypeRegistrationToken:
+							case mxmodel.AuthTypeRegistrationToken:
 								descFn = func() string { return locales.RegisterTokenDesc(cx, serverName()) }
 								actionFn = func() string { return locales.CommonContinue(cx) }
 								stageBody = kit.BoxedList(cx,
@@ -283,7 +282,7 @@ func (a *App) openGuestUpgradeDialog() {
 										"guest-upgrade-token",
 									),
 								)
-							case matrix.AuthTypeTerms:
+							case mxmodel.AuthTypeTerms:
 								descFn = func() string { return locales.RegisterTermsDesc(cx, serverName()) }
 								actionFn = func() string { return locales.RegisterTermsAgree(cx) }
 								if len(stage.Policies) > 0 {

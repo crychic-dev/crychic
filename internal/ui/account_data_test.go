@@ -8,14 +8,13 @@ import (
 	"slices"
 	"testing"
 
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 )
 
 func TestDeveloperShowsAccountData(t *testing.T) {
 	t.Parallel()
-	a, app := newServerSettingsTestApp(t, func(context.Context, string) (matrix.ServerInfo, error) {
-		return matrix.ServerInfo{}, nil
+	a, app := newServerSettingsTestApp(t, func(context.Context, string) (mxmodel.ServerInfo, error) {
+		return mxmodel.ServerInfo{}, nil
 	})
 	a.getAccountDataSourceFn = func(context.Context) (*mxmodel.AccountDataSource, error) {
 		return &mxmodel.AccountDataSource{Entries: []mxmodel.AccountDataEntry{

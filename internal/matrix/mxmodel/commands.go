@@ -5,6 +5,8 @@ package mxmodel
 
 import (
 	"strings"
+
+	"maunium.net/go/mautrix/id"
 )
 
 // SlashCommand describes a supported composer slash command for autocomplete
@@ -85,3 +87,17 @@ const (
 	CmdFeedbackRoomAvatarUpdated
 	CmdFeedbackOutboundSessionReset
 )
+
+// CommandResult describes the outcome of executing a slash command.
+type CommandResult struct {
+	InviteHistory   InviteHistoryNotice
+	Handled         bool
+	FeedbackKind    CommandFeedbackKind
+	FeedbackTarget  string
+	FeedbackValue   string
+	JoinedRoom      id.RoomID
+	LeftRoom        bool
+	OpenUpgradeRoom bool
+	PickRoomAvatar  bool
+	LocalNotice     string
+}

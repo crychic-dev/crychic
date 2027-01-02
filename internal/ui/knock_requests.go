@@ -86,7 +86,7 @@ func (a *App) roomKnockRequestCount(roomID id.RoomID) int {
 	return a.matrix.RoomState().KnockCount(roomID)
 }
 
-func (a *App) answerKnock(ctx context.Context, svc *matrix.Service, roomID id.RoomID, userID id.UserID, approve bool) (matrix.InviteHistoryNotice, error) {
+func (a *App) answerKnock(ctx context.Context, svc *matrix.Service, roomID id.RoomID, userID id.UserID, approve bool) (mxmodel.InviteHistoryNotice, error) {
 	if h := a.knockHooks; h != nil {
 		if approve && h.approve != nil {
 			return "", h.approve(ctx, roomID, userID)

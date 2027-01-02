@@ -38,7 +38,7 @@ func TestGallerySendRoundTrip(t *testing.T) {
 	t.Parallel()
 	const roomID id.RoomID = "!r:example.org"
 	svc := &Service{roomState: testRoomState(nil), store: state.NewStore()}
-	gallery := Gallery{Items: galleryUploads(), Caption: mxrich.MarkdownDraft("**trip**"), Formatted: true,
+	gallery := mxmodel.Gallery{Items: galleryUploads(), Caption: mxrich.MarkdownDraft("**trip**"), Formatted: true,
 		Relation: mxmodel.Relation{Thread: "$root", ReplyTo: &state.ReplyRef{EventID: "$reply", Sender: "@alice:x"}},
 		Previews: []*event.BeeperLinkPreview{{MatchedURL: "https://example.org"}},
 	}
@@ -122,7 +122,7 @@ func TestSendGalleryRetryKeepsOneEvent(t *testing.T) {
 			complete <- sent.Error
 		}
 	}
-	gallery := Gallery{Items: galleryUploads(), Caption: mxrich.MarkdownDraft(strings.Repeat("x", maxPDUSize))}
+	gallery := mxmodel.Gallery{Items: galleryUploads(), Caption: mxrich.MarkdownDraft(strings.Repeat("x", maxPDUSize))}
 	if err := svc.SendGallery(t.Context(), roomID, gallery); !errors.Is(err, mxmodel.ErrGalleryTooLarge) {
 		t.Fatalf("oversize send: %v", err)
 	}
@@ -195,7 +195,7 @@ func TestGallerySendEmptyCaptionAndLimits(t *testing.T) {
 	const roomID id.RoomID = "!r:example.org"
 	store := state.NewStore()
 	svc := NewLocalService(store)
-	gallery := Gallery{Items: galleryUploads(), Relation: mxmodel.Relation{Thread: "$root"}}
+	gallery := mxmodel.Gallery{Items: galleryUploads(), Relation: mxmodel.Relation{Thread: "$root"}}
 	raw, err := svc.galleryContent(t.Context(), roomID, gallery, "@me:x")
 	if err != nil {
 		t.Fatal(err)

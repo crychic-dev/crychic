@@ -220,10 +220,10 @@ func (a *App) buildInviteUserPopup(cx *core.Scope, currentRoom func() id.RoomID,
 		}
 		locale := i18n.Language(cx)
 		errMsg.Set("")
-		runScopedOpResult(cx, scopedOpResultOptions[matrix.InviteHistoryNotice]{
+		runScopedOpResult(cx, scopedOpResultOptions[mxmodel.InviteHistoryNotice]{
 			Busy:  busy,
 			Guard: a.sameMatrix(svc),
-			Work: func(ctx context.Context) (matrix.InviteHistoryNotice, error) {
+			Work: func(ctx context.Context) (mxmodel.InviteHistoryNotice, error) {
 				if invite != nil {
 					return "", invite(ctx, rid, target, locale)
 				}
@@ -232,7 +232,7 @@ func (a *App) buildInviteUserPopup(cx *core.Scope, currentRoom func() id.RoomID,
 				}
 				return svc.InviteTarget(ctx, rid, target, locale)
 			},
-			OnDone: func(notice matrix.InviteHistoryNotice, err error) {
+			OnDone: func(notice mxmodel.InviteHistoryNotice, err error) {
 				if err != nil {
 					var termsErr *mxmodel.IdentityTermsRequiredError
 					if errors.As(err, &termsErr) {

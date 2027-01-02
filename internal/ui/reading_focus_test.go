@@ -10,7 +10,7 @@ import (
 	"github.com/nsgo-dev/nsgo/desktop"
 
 	"crychic/internal/connstate"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -19,7 +19,7 @@ func TestReadingFocusSecondary(t *testing.T) {
 	a, app, st, room, msgs := newPaneApp(t)
 	a.deselectRoom()
 	b := mountSibling(t, a, app, nil, room)
-	n := matrix.Notification{RoomID: room, RoomName: "General", Sender: "Bob"}
+	n := mxmodel.Notification{RoomID: room, RoomName: "General", Sender: "Bob"}
 	check := func(want bool) {
 		t.Helper()
 		app.Settle()

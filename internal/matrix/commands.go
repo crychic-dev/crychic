@@ -24,20 +24,6 @@ import (
 	"crychic/internal/state"
 )
 
-// CommandResult describes the outcome of executing a slash command.
-type CommandResult struct {
-	InviteHistory   InviteHistoryNotice
-	Handled         bool
-	FeedbackKind    mxmodel.CommandFeedbackKind
-	FeedbackTarget  string
-	FeedbackValue   string
-	JoinedRoom      id.RoomID
-	LeftRoom        bool
-	OpenUpgradeRoom bool
-	PickRoomAvatar  bool
-	LocalNotice     string
-}
-
 // BuildHTMLContent builds a text message whose formatted body is html as
 // written, with the plain-text body and mentions derived from it.
 func BuildHTMLContent(html string) *event.MessageEventContent {
@@ -83,18 +69,18 @@ func splitFirstArg(args string) (first, rest string) {
 
 // preparedCommand is a slash command whose input passed local validation.
 type preparedCommand struct {
-	run func(context.Context) (CommandResult, error)
+	run func(context.Context) (mxmodel.CommandResult, error)
 }
 
 // ExecuteSlashCommand runs a Matrix slash command if text starts with a single "/".
 // Returns Handled=false when text is a regular message (or escaped with "//").
-func (s *Service) ExecuteSlashCommand(ctx context.Context, roomID id.RoomID, paneID, text string, rel mxmodel.Relation) (CommandResult, error) {
+func (s *Service) ExecuteSlashCommand(ctx context.Context, roomID id.RoomID, paneID, text string, rel mxmodel.Relation) (mxmodel.CommandResult, error) {
 	cmd, err := s.prepareSlashCommand(roomID, paneID, text, rel)
 	if err != nil {
-		return CommandResult{Handled: true}, err
+		return mxmodel.CommandResult{Handled: true}, err
 	}
 	if cmd == nil {
-		return CommandResult{Handled: false}, nil
+		return mxmodel.CommandResult{Handled: false}, nil
 	}
 	return cmd.run(ctx)
 }
@@ -119,10 +105,10 @@ func (s *Service) prepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 	if s == nil {
 		return nil, mxerr.ErrClientUnavailable
 	}
-	prepared := func(run func(context.Context) (CommandResult, error)) (*preparedCommand, error) {
-		return &preparedCommand{run: func(ctx context.Context) (CommandResult, error) {
+	prepared := func(run func(context.Context) (mxmodel.CommandResult, error)) (*preparedCommand, error) {
+		return &preparedCommand{run: func(ctx context.Context) (mxmodel.CommandResult, error) {
 			if s.client == nil || s.client.Client == nil {
-				return CommandResult{Handled: true}, mxerr.ErrClientUnavailable
+				return mxmodel.CommandResult{Handled: true}, mxerr.ErrClientUnavailable
 			}
 			res, err := run(ctx)
 			res.Handled = true
@@ -134,22 +120,22 @@ func (s *Service) prepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 	}
 
 	relatesTo, mentions := s.relatesTo(roomID, rel)
-	finishSend := func(evt *database.Event, err error) (CommandResult, error) {
+	finishSend := func(evt *database.Event, err error) (mxmodel.CommandResult, error) {
 		if err != nil || evt == nil {
-			return CommandResult{}, err
+			return mxmodel.CommandResult{}, err
 		}
 		if evt.RowID < 0 && (evt.Sender == cmdspec.FakeGomuksSender || strings.HasPrefix(string(evt.ID), "$gomuks-internal-")) {
-			return CommandResult{LocalNotice: commandNotice(evt)}, nil
+			return mxmodel.CommandResult{LocalNotice: commandNotice(evt)}, nil
 		}
 		s.ingestSingleEvent(roomID, evt)
 		s.notify()
-		return CommandResult{}, nil
+		return mxmodel.CommandResult{}, nil
 	}
-	sendContent := func(ctx context.Context, content *event.MessageEventContent) (CommandResult, error) {
+	sendContent := func(ctx context.Context, content *event.MessageEventContent) (mxmodel.CommandResult, error) {
 		return finishSend(s.client.SendMessage(ctx, roomID, content, nil, "", relatesTo, mentions, nil))
 	}
 	sendPrepared := func(content *event.MessageEventContent) (*preparedCommand, error) {
-		return prepared(func(ctx context.Context) (CommandResult, error) { return sendContent(ctx, content) })
+		return prepared(func(ctx context.Context) (mxmodel.CommandResult, error) { return sendContent(ctx, content) })
 	}
 	bots := s.roomState.BotCommands(roomID)
 	if content, err := resolveBotCommand(bots, text, true); err != nil {
@@ -162,7 +148,7 @@ func (s *Service) prepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 		if body == "" {
 			return usage()
 		}
-		return prepared(func(ctx context.Context) (CommandResult, error) {
+		return prepared(func(ctx context.Context) (mxmodel.CommandResult, error) {
 			var packs []state.CustomEmojiPack
 			if formatted && strings.Contains(body, ":") {
 				packs = s.GetCustomEmojiPacks(ctx, roomID)
@@ -200,7 +186,7 @@ func (s *Service) prepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 		if err != nil {
 			return nil, err
 		}
-		return prepared(func(ctx context.Context) (CommandResult, error) {
+		return prepared(func(ctx context.Context) (mxmodel.CommandResult, error) {
 			return finishSend(s.client.Send(ctx, roomID, event.EventMessage, content, false, false))
 		})
 	case "shrug":
@@ -220,10 +206,10 @@ func (s *Service) prepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 		if !ok {
 			return nil, mxmodel.ErrNothingToRepeat
 		}
-		return prepared(func(ctx context.Context) (CommandResult, error) {
+		return prepared(func(ctx context.Context) (mxmodel.CommandResult, error) {
 			evtType, content, ok := s.fuduContent(ctx, roomID, eventID, relatesTo, mentions)
 			if !ok {
-				return CommandResult{}, mxmodel.ErrNothingToRepeat
+				return mxmodel.CommandResult{}, mxmodel.ErrNothingToRepeat
 			}
 			return finishSend(s.client.Send(ctx, roomID, evtType, content, false, false))
 		})
@@ -232,12 +218,12 @@ func (s *Service) prepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 		if target == "" {
 			return usage()
 		}
-		return prepared(func(ctx context.Context) (CommandResult, error) {
+		return prepared(func(ctx context.Context) (mxmodel.CommandResult, error) {
 			rid, err := s.JoinRoom(ctx, target, nil)
 			if err != nil {
-				return CommandResult{}, err
+				return mxmodel.CommandResult{}, err
 			}
-			return CommandResult{FeedbackKind: mxmodel.CmdFeedbackJoined, FeedbackTarget: target, JoinedRoom: rid}, nil
+			return mxmodel.CommandResult{FeedbackKind: mxmodel.CmdFeedbackJoined, FeedbackTarget: target, JoinedRoom: rid}, nil
 		})
 	case "forget":
 		target := roomID
@@ -250,11 +236,11 @@ func (s *Service) prepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 		if target == "" {
 			return nil, mxerr.ErrNoRoomSelected
 		}
-		return prepared(func(ctx context.Context) (CommandResult, error) {
+		return prepared(func(ctx context.Context) (mxmodel.CommandResult, error) {
 			if err := s.ForgetRoom(ctx, target); err != nil {
-				return CommandResult{}, err
+				return mxmodel.CommandResult{}, err
 			}
-			return CommandResult{FeedbackKind: mxmodel.CmdFeedbackForgotten, FeedbackTarget: string(target), LeftRoom: target == roomID}, nil
+			return mxmodel.CommandResult{FeedbackKind: mxmodel.CmdFeedbackForgotten, FeedbackTarget: string(target), LeftRoom: target == roomID}, nil
 		})
 	case "upgraderoom":
 		if roomID == "" {
@@ -263,30 +249,30 @@ func (s *Service) prepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 		if args != "" {
 			return usage()
 		}
-		return prepared(func(context.Context) (CommandResult, error) {
-			return CommandResult{OpenUpgradeRoom: true}, nil
+		return prepared(func(context.Context) (mxmodel.CommandResult, error) {
+			return mxmodel.CommandResult{OpenUpgradeRoom: true}, nil
 		})
 	case "leave":
 		if roomID == "" {
 			return nil, mxerr.ErrNoRoomSelected
 		}
-		return prepared(func(ctx context.Context) (CommandResult, error) {
+		return prepared(func(ctx context.Context) (mxmodel.CommandResult, error) {
 			if err := s.LeaveRoom(ctx, roomID); err != nil {
-				return CommandResult{}, err
+				return mxmodel.CommandResult{}, err
 			}
-			return CommandResult{FeedbackKind: mxmodel.CmdFeedbackLeft, LeftRoom: true}, nil
+			return mxmodel.CommandResult{FeedbackKind: mxmodel.CmdFeedbackLeft, LeftRoom: true}, nil
 		})
 	case "invite":
 		target, _ := splitFirstArg(args)
 		if target == "" {
 			return usage()
 		}
-		return prepared(func(ctx context.Context) (CommandResult, error) {
+		return prepared(func(ctx context.Context) (mxmodel.CommandResult, error) {
 			notice, err := s.InviteTarget(ctx, roomID, target, "")
 			if err != nil {
-				return CommandResult{}, err
+				return mxmodel.CommandResult{}, err
 			}
-			return CommandResult{FeedbackKind: mxmodel.CmdFeedbackInvited, InviteHistory: notice, FeedbackTarget: target}, nil
+			return mxmodel.CommandResult{FeedbackKind: mxmodel.CmdFeedbackInvited, InviteHistory: notice, FeedbackTarget: target}, nil
 		})
 	case "kick", "ban", "unban":
 		target, reason := splitFirstArg(args)
@@ -302,36 +288,36 @@ func (s *Service) prepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 		case "unban":
 			feedback, reason = mxmodel.CmdFeedbackUnbanned, ""
 		}
-		return prepared(func(ctx context.Context) (CommandResult, error) {
+		return prepared(func(ctx context.Context) (mxmodel.CommandResult, error) {
 			_, err := s.setMembership(ctx, jsoncmd.SetMembershipParams{
 				Action: name, RoomID: roomID, UserID: id.UserID(target), Reason: reason,
 			})
 			if err != nil {
-				return CommandResult{}, err
+				return mxmodel.CommandResult{}, err
 			}
-			return CommandResult{FeedbackKind: feedback, FeedbackTarget: target}, nil
+			return mxmodel.CommandResult{FeedbackKind: feedback, FeedbackTarget: target}, nil
 		})
 	case "mute":
 		target, _ := splitFirstArg(args)
 		if target == "" {
 			return usage()
 		}
-		return prepared(func(ctx context.Context) (CommandResult, error) {
+		return prepared(func(ctx context.Context) (mxmodel.CommandResult, error) {
 			if err := s.MuteMember(ctx, roomID, id.UserID(target)); err != nil {
-				return CommandResult{}, err
+				return mxmodel.CommandResult{}, err
 			}
-			return CommandResult{FeedbackKind: mxmodel.CmdFeedbackMuted, FeedbackTarget: target}, nil
+			return mxmodel.CommandResult{FeedbackKind: mxmodel.CmdFeedbackMuted, FeedbackTarget: target}, nil
 		})
 	case "unmute":
 		target, _ := splitFirstArg(args)
 		if target == "" {
 			return usage()
 		}
-		return prepared(func(ctx context.Context) (CommandResult, error) {
+		return prepared(func(ctx context.Context) (mxmodel.CommandResult, error) {
 			if err := s.UnmuteMember(ctx, roomID, id.UserID(target)); err != nil {
-				return CommandResult{}, err
+				return mxmodel.CommandResult{}, err
 			}
-			return CommandResult{FeedbackKind: mxmodel.CmdFeedbackUnmuted, FeedbackTarget: target}, nil
+			return mxmodel.CommandResult{FeedbackKind: mxmodel.CmdFeedbackUnmuted, FeedbackTarget: target}, nil
 		})
 	case "op":
 		target, levelStr := splitFirstArg(args)
@@ -346,11 +332,11 @@ func (s *Service) prepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 			}
 			level = v
 		}
-		return prepared(func(ctx context.Context) (CommandResult, error) {
+		return prepared(func(ctx context.Context) (mxmodel.CommandResult, error) {
 			if err := s.SetMemberPowerLevel(ctx, roomID, id.UserID(target), level); err != nil {
-				return CommandResult{}, err
+				return mxmodel.CommandResult{}, err
 			}
-			return CommandResult{
+			return mxmodel.CommandResult{
 				FeedbackKind:   mxmodel.CmdFeedbackPowerLevelSet,
 				FeedbackTarget: target,
 				FeedbackValue:  strconv.Itoa(level),
@@ -361,39 +347,39 @@ func (s *Service) prepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 		if target == "" {
 			return usage()
 		}
-		return prepared(func(ctx context.Context) (CommandResult, error) {
+		return prepared(func(ctx context.Context) (mxmodel.CommandResult, error) {
 			if err := s.ResetMemberPowerLevel(ctx, roomID, id.UserID(target)); err != nil {
-				return CommandResult{}, err
+				return mxmodel.CommandResult{}, err
 			}
-			return CommandResult{FeedbackKind: mxmodel.CmdFeedbackPowerLevelReset, FeedbackTarget: target}, nil
+			return mxmodel.CommandResult{FeedbackKind: mxmodel.CmdFeedbackPowerLevelReset, FeedbackTarget: target}, nil
 		})
 	case "topic":
-		return prepared(func(ctx context.Context) (CommandResult, error) {
+		return prepared(func(ctx context.Context) (mxmodel.CommandResult, error) {
 			packs := s.GetCustomEmojiPacks(ctx, roomID)
 			if _, err := s.client.SetState(ctx, roomID, event.StateTopic, "", mxmodel.BuildTopicEventContent(mxrich.MarkdownDraft(args), packs...)); err != nil {
-				return CommandResult{}, err
+				return mxmodel.CommandResult{}, err
 			}
-			return CommandResult{FeedbackKind: mxmodel.CmdFeedbackTopicUpdated}, nil
+			return mxmodel.CommandResult{FeedbackKind: mxmodel.CmdFeedbackTopicUpdated}, nil
 		})
 	case "roomname":
 		if args == "" {
 			return usage()
 		}
-		return prepared(func(ctx context.Context) (CommandResult, error) {
+		return prepared(func(ctx context.Context) (mxmodel.CommandResult, error) {
 			if _, err := s.client.SetState(ctx, roomID, event.StateRoomName, "", &event.RoomNameEventContent{Name: args}); err != nil {
-				return CommandResult{}, err
+				return mxmodel.CommandResult{}, err
 			}
-			return CommandResult{FeedbackKind: mxmodel.CmdFeedbackRoomNameUpdated}, nil
+			return mxmodel.CommandResult{FeedbackKind: mxmodel.CmdFeedbackRoomNameUpdated}, nil
 		})
 	case "nick":
 		if args == "" {
 			return usage()
 		}
-		return prepared(func(ctx context.Context) (CommandResult, error) {
+		return prepared(func(ctx context.Context) (mxmodel.CommandResult, error) {
 			if err := s.SetOwnDisplayName(ctx, args); err != nil {
-				return CommandResult{}, err
+				return mxmodel.CommandResult{}, err
 			}
-			return CommandResult{FeedbackKind: mxmodel.CmdFeedbackDisplayNameUpdated}, nil
+			return mxmodel.CommandResult{FeedbackKind: mxmodel.CmdFeedbackDisplayNameUpdated}, nil
 		})
 	case "myroomnick":
 		if roomID == "" {
@@ -402,37 +388,37 @@ func (s *Service) prepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 		if args == "" {
 			return usage()
 		}
-		return prepared(func(ctx context.Context) (CommandResult, error) {
+		return prepared(func(ctx context.Context) (mxmodel.CommandResult, error) {
 			if err := s.SetOwnRoomDisplayName(ctx, roomID, args); err != nil {
-				return CommandResult{}, err
+				return mxmodel.CommandResult{}, err
 			}
-			return CommandResult{FeedbackKind: mxmodel.CmdFeedbackRoomDisplayNameUpdated}, nil
+			return mxmodel.CommandResult{FeedbackKind: mxmodel.CmdFeedbackRoomDisplayNameUpdated}, nil
 		})
 	case "myroomavatar":
 		if roomID == "" {
 			return nil, mxerr.ErrNoRoomSelected
 		}
 		if args == "" {
-			return prepared(func(context.Context) (CommandResult, error) {
-				return CommandResult{PickRoomAvatar: true}, nil
+			return prepared(func(context.Context) (mxmodel.CommandResult, error) {
+				return mxmodel.CommandResult{PickRoomAvatar: true}, nil
 			})
 		}
 		mxc, ok := parseRoomAvatarURI(args)
 		if !ok {
 			return usage()
 		}
-		return prepared(func(ctx context.Context) (CommandResult, error) {
+		return prepared(func(ctx context.Context) (mxmodel.CommandResult, error) {
 			if err := s.SetOwnRoomAvatarURL(ctx, roomID, mxc); err != nil {
-				return CommandResult{}, err
+				return mxmodel.CommandResult{}, err
 			}
-			return CommandResult{FeedbackKind: mxmodel.CmdFeedbackRoomAvatarUpdated}, nil
+			return mxmodel.CommandResult{FeedbackKind: mxmodel.CmdFeedbackRoomAvatarUpdated}, nil
 		})
 	case "discardsession":
-		return prepared(func(ctx context.Context) (CommandResult, error) {
+		return prepared(func(ctx context.Context) (mxmodel.CommandResult, error) {
 			if err := s.client.DiscardOutboundGroupSession(ctx, roomID); err != nil {
-				return CommandResult{}, err
+				return mxmodel.CommandResult{}, err
 			}
-			return CommandResult{FeedbackKind: mxmodel.CmdFeedbackOutboundSessionReset}, nil
+			return mxmodel.CommandResult{FeedbackKind: mxmodel.CmdFeedbackOutboundSessionReset}, nil
 		})
 	default:
 		// Built-in commands come first: a bot command with a built-in name
@@ -443,7 +429,7 @@ func (s *Service) prepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 			if roomID == "" {
 				return nil, mxerr.ErrNoRoomSelected
 			}
-			return prepared(func(ctx context.Context) (CommandResult, error) {
+			return prepared(func(ctx context.Context) (mxmodel.CommandResult, error) {
 				return finishSend(s.sendGomuksCommand(ctx, roomID, content, relatesTo))
 			})
 		}

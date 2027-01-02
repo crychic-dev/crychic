@@ -49,3 +49,10 @@ type BannedMember struct {
 	ColorIndex  int
 	Reason      string
 }
+
+type InviteHistoryNotice string
+
+const (
+	HistoryNoEligibleDevices = InviteHistoryNotice("no_eligible_devices")
+	HistoryShareFailed       = InviteHistoryNotice("sharing_failed")
+)

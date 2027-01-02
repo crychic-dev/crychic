@@ -10,7 +10,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/ui/format"
 )
 
@@ -41,7 +41,7 @@ func (a *App) setGalleryMode(target composerTarget, mode galleryMode) {
 	a.galleryModes.Set(a.accountTargetOf(target), mode)
 }
 
-func (a *App) sendComposerGallery(cx *core.Scope, cs *composerState, target composerTarget, sender composerSender, gallery matrix.Gallery, onSent func(id.RoomID)) {
+func (a *App) sendComposerGallery(cx *core.Scope, cs *composerState, target composerTarget, sender composerSender, gallery mxmodel.Gallery, onSent func(id.RoomID)) {
 	finish, lease := cs.startSend(), cs.lease
 	svc := a.matrix
 	draft := cs.draft.Get()

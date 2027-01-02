@@ -9,13 +9,10 @@ import (
 
 	"context"
 	"encoding/json/v2"
-	"errors"
-	"net/http"
 
 	"crychic/internal/hicli/database"
 	"crychic/internal/matrix/mxerr"
 
-	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/event"
 
 	"crychic/internal/matrix/mxmodel"
@@ -30,12 +27,6 @@ var (
 	accountDataInvitePermissionConfig = event.Type{
 		Type:  msc.InvitePermissionConfig.ReadForm(),
 		Class: event.AccountDataEventType,
-	}
-	// mInviteBlocked matches the Matrix v1.18 (MSC4380) error returned when
-	// inviting a user who blocks room invites.
-	mInviteBlocked = mautrix.RespError{
-		ErrCode:    msc.InviteBlocked.ReadForm(),
-		StatusCode: http.StatusForbidden,
 	}
 )
 
@@ -135,35 +126,11 @@ func (s *Service) SetBlockInvites(ctx context.Context, block bool) error {
 	return nil
 }
 
-// IsInviteBlockedError reports whether err is a Matrix M_INVITE_BLOCKED error
-// (or the mapped ErrInviteBlocked sentinel).
-func IsInviteBlockedError(err error) bool {
-	if err == nil {
-		return false
-	}
-	if errors.Is(err, mxmodel.ErrInviteBlocked) || errors.Is(err, mInviteBlocked) {
-		return true
-	}
-	var respErr mautrix.RespError
-	if errors.As(err, &respErr) && respErr.ErrCode == mInviteBlocked.ErrCode {
-		return true
-	}
-	var respErrPtr *mautrix.RespError
-	if errors.As(err, &respErrPtr) && respErrPtr != nil && respErrPtr.ErrCode == mInviteBlocked.ErrCode {
-		return true
-	}
-	var httpErr mautrix.HTTPError
-	if errors.As(err, &httpErr) && httpErr.RespError != nil && httpErr.RespError.ErrCode == mInviteBlocked.ErrCode {
-		return true
-	}
-	return false
-}
-
 func classifyInviteError(err error) error {
 	if err == nil {
 		return nil
 	}
-	if IsInviteBlockedError(err) {
+	if mxmodel.IsInviteBlockedError(err) {
 		return mxmodel.ErrInviteBlocked
 	}
 	return err

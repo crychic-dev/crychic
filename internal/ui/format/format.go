@@ -12,8 +12,6 @@ import (
 	"strings"
 	"time"
 
-	"crychic/internal/matrix/roomstate"
-
 	"crychic/internal/matrix/uia"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -22,7 +20,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
@@ -994,7 +991,7 @@ func SlashCommandMeta(msgs locales.Messages, name string) (usage, desc string) {
 	}
 }
 
-func GomuksCommandDesc(msgs locales.Messages, cmd roomstate.BotCommand) string {
+func GomuksCommandDesc(msgs locales.Messages, cmd mxmodel.BotCommand) string {
 	switch cmd.Command {
 	case "alias add":
 		return msgs.CmdDescAliasAdd()
@@ -1021,18 +1018,18 @@ func GomuksCommandDesc(msgs locales.Messages, cmd roomstate.BotCommand) string {
 	}
 }
 
-func InviteFeedback(msgs locales.Messages, target string, notice matrix.InviteHistoryNotice, success string) string {
+func InviteFeedback(msgs locales.Messages, target string, notice mxmodel.InviteHistoryNotice, success string) string {
 	switch notice {
-	case matrix.HistoryNoEligibleDevices:
+	case mxmodel.HistoryNoEligibleDevices:
 		return msgs.InviteHistoryNoDevices(target)
-	case matrix.HistoryShareFailed:
+	case mxmodel.HistoryShareFailed:
 		return msgs.InviteHistoryFailed(target)
 	default:
 		return success
 	}
 }
 
-func CommandFeedback(msgs locales.Messages, res matrix.CommandResult) string {
+func CommandFeedback(msgs locales.Messages, res mxmodel.CommandResult) string {
 	switch res.FeedbackKind {
 	case mxmodel.CmdFeedbackJoined:
 		return msgs.CmdFeedbackJoined(res.FeedbackTarget)
@@ -1079,7 +1076,7 @@ func MatrixError(msgs locales.Messages, err error) string {
 	if err == nil {
 		return ""
 	}
-	if errors.Is(err, matrix.ErrUserLimitExceeded) {
+	if errors.Is(err, mxmodel.ErrUserLimitExceeded) {
 		return msgs.ErrUserLimitExceeded()
 	}
 	var badShortcode *mxmodel.InvalidShortcodeError
@@ -1104,7 +1101,7 @@ func MatrixError(msgs locales.Messages, err error) string {
 			return msgs.ErrCmdRawMsgJSON()
 		}
 	}
-	var botErr *matrix.BotCommandError
+	var botErr *mxmodel.BotCommandError
 	if errors.As(err, &botErr) {
 		cmd := botErr.Command.Command
 		switch botErr.Kind {
@@ -1147,7 +1144,7 @@ func MatrixError(msgs locales.Messages, err error) string {
 		return msgs.LoginDeviceCodeExpired()
 	case errors.Is(err, mxmodel.ErrDeviceCodeDenied):
 		return msgs.LoginDeviceCodeDenied()
-	case errors.Is(err, matrix.ErrInsecureHomeserver):
+	case errors.Is(err, mxmodel.ErrInsecureHomeserver):
 		return msgs.LoginErrInsecureHomeserver()
 	case errors.Is(err, mxmodel.ErrAuthEnterHomeserver):
 		return msgs.LoginErrEnterHomeserver()
@@ -1179,7 +1176,7 @@ func MatrixError(msgs locales.Messages, err error) string {
 		return msgs.ErrRegisterTokenRequired()
 	case errors.Is(err, mxmodel.ErrRegisterNoSupportedFlow):
 		return msgs.ErrRegisterNoSupportedFlow()
-	case matrix.IsGuestAccessForbidden(err):
+	case mxmodel.IsGuestAccessForbidden(err):
 		return msgs.ErrGuestAccessForbidden()
 	case errors.Is(err, mxmodel.ErrGuestRegistrationUnsupported):
 		return msgs.ErrGuestRegistrationUnsupported()
@@ -1215,7 +1212,7 @@ func MatrixError(msgs locales.Messages, err error) string {
 		return msgs.ErrDirectoryTimeout()
 	case errors.Is(err, mxerr.ErrNoRoomSelected):
 		return msgs.ErrNoRoomSelected()
-	case errors.Is(err, matrix.ErrCryptoStoreUnavailable):
+	case errors.Is(err, mxmodel.ErrCryptoStoreUnavailable):
 		return msgs.ErrCryptoStoreUnavailable()
 	case errors.Is(err, mxerr.ErrNotLoggedIn):
 		return msgs.ErrNotLoggedIn()
@@ -1251,7 +1248,7 @@ func MatrixError(msgs locales.Messages, err error) string {
 		return msgs.SettingsNotifKeywordSlash()
 	case errors.Is(err, mxmodel.ErrReportUnsupported):
 		return msgs.ErrReportUnsupported()
-	case errors.Is(err, mxmodel.ErrInviteBlocked), matrix.IsInviteBlockedError(err):
+	case errors.Is(err, mxmodel.ErrInviteBlocked), mxmodel.IsInviteBlockedError(err):
 		return msgs.ErrInviteBlocked()
 	case errors.Is(err, mxmodel.ErrInvalidTimeZone):
 		return msgs.ErrInvalidTimeZone()

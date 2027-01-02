@@ -8,7 +8,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/connstate"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -56,7 +56,7 @@ func (p *ChatPane) readingThread(room id.RoomID, root id.EventID) bool {
 		!p.threadComposer.expanded.Get() && p.threadNearBottom.Get()
 }
 
-func (a *App) readingNotification(n matrix.Notification) bool {
+func (a *App) readingNotification(n mxmodel.Notification) bool {
 	account := n.AccountID
 	if account == "" {
 		account = a.activeAccountKey()

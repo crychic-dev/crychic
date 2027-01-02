@@ -4,8 +4,12 @@
 package mxmodel
 
 import (
+	"crychic/internal/clienterr"
+	"crychic/internal/msc"
 	"errors"
 	"fmt"
+
+	"maunium.net/go/mautrix"
 )
 
 var (
@@ -158,3 +162,50 @@ var (
 	// recovery key must store, such as the master cross-signing key.
 	ErrRecoverySecretsMissing = errors.New("this device does not have all encryption keys")
 )
+
+var ErrUserLimitExceeded = mautrix.RespError{ErrCode: msc.UserLimitExceeded.ReadForm()}
+
+var (
+	ErrGuestAccessForbidden   = errors.New("guest accounts cannot perform this action")
+	ErrCryptoStoreUnavailable = clienterr.ErrCryptoStoreUnavailable
+)
+
+// IsForbidden reports whether err is a Matrix M_FORBIDDEN error.
+func IsForbidden(err error) bool {
+	return errors.Is(err, mautrix.MForbidden)
+}
+
+// UserLimitError represents an M_USER_LIMIT_EXCEEDED error with structured details.
+type UserLimitError struct {
+	InfoURI    string
+	CanUpgrade bool
+}
+
+func (e UserLimitError) Error() string { return ErrUserLimitExceeded.Error() }
+
+func (e UserLimitError) Unwrap() error { return ErrUserLimitExceeded }
+
+func UserLimitDetails(err error) UserLimit {
+	var limitErr UserLimitError
+	if errors.As(err, &limitErr) {
+		return UserLimit{InfoURI: limitErr.InfoURI, CanUpgrade: limitErr.CanUpgrade}
+	}
+	var resp mautrix.RespError
+	var ptr *mautrix.RespError
+	if errors.As(err, &ptr) && ptr != nil {
+		resp = *ptr
+	} else if !errors.As(err, &resp) {
+		return UserLimit{}
+	}
+	if resp.ErrCode != ErrUserLimitExceeded.ErrCode {
+		return UserLimit{}
+	}
+	uri, _ := resp.ExtraData["info_uri"].(string)
+	upgrade, _ := resp.ExtraData["can_upgrade"].(bool)
+	return UserLimit{InfoURI: uri, CanUpgrade: upgrade}
+}
+
+func IsGuestAccessForbidden(err error) bool {
+	var he mautrix.HTTPError
+	return errors.Is(err, ErrGuestAccessForbidden) || errors.Is(err, clienterr.MGuestAccessForbidden) || errors.As(err, &he) && he.RespError != nil && he.RespError.ErrCode == clienterr.MGuestAccessForbidden.ErrCode
+}

@@ -40,11 +40,6 @@ var (
 	ErrEncryptionBusy = errors.New("local encryption change already in progress")
 )
 
-type AccountNotificationHandler interface {
-	OnAccountNotification(Notification)
-	OnAccountNotificationsDismissed(accountID string, roomID id.RoomID)
-}
-
 type AccountSession struct {
 	ID      string
 	Dirs    config.Dirs
@@ -100,7 +95,7 @@ type AccountManager struct {
 	unsub                func()
 	unsubscribeOverrides func()
 	wg                   sync.WaitGroup
-	notifications        AccountNotificationHandler
+	notifications        mxmodel.AccountNotificationHandler
 	onChange             func(string)
 	onActiveChanged      func(string, string)
 	onSessionExpired     func(string, id.UserID)
@@ -140,7 +135,7 @@ func (m *AccountManager) SetOnSessionExpired(v func(string, id.UserID)) {
 	m.mu.Unlock()
 }
 
-func (m *AccountManager) SetNotificationHandler(v AccountNotificationHandler) {
+func (m *AccountManager) SetNotificationHandler(v mxmodel.AccountNotificationHandler) {
 	m.mu.Lock()
 	m.notifications = v
 	m.mu.Unlock()
@@ -492,7 +487,7 @@ type accountNotifications struct {
 	s *AccountSession
 }
 
-func (n accountNotifications) handler() AccountNotificationHandler {
+func (n accountNotifications) handler() mxmodel.AccountNotificationHandler {
 	n.m.mu.RLock()
 	defer n.m.mu.RUnlock()
 	if n.m.stopped || !slices.Contains(n.m.sessions, n.s) {
@@ -501,7 +496,7 @@ func (n accountNotifications) handler() AccountNotificationHandler {
 	return n.m.notifications
 }
 
-func (n accountNotifications) OnNotification(v Notification) {
+func (n accountNotifications) OnNotification(v mxmodel.Notification) {
 	if h := n.handler(); h != nil {
 		a := n.s.account()
 		v.AccountID = n.s.ID

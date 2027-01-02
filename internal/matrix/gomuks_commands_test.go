@@ -75,7 +75,7 @@ func TestGomuksArguments(t *testing.T) {
 		"/poll question 1", "/poll question many red blue", "/powerlevel kick high",
 		"/raw", "/rawstate m.room.name", "/redact not-an-id", "/unencryptedraw",
 	} {
-		var argErr *BotCommandError
+		var argErr *mxmodel.BotCommandError
 		if _, err := svc.prepareSlashCommand(testBotRoom, mxmodel.MainPaneID, input, mxmodel.Relation{}); !errors.As(err, &argErr) || argErr.Kind != mxmodel.BotCmdErrArgs || !argErr.Command.Builtin {
 			t.Errorf("%q: expected local argument error, got %v", input, err)
 		}

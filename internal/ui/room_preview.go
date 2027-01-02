@@ -15,7 +15,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/state"
 
@@ -226,7 +225,7 @@ func (a *App) resolvePreview(p *roomPreview, prev id.RoomID) {
 		}
 		if err != nil || ch == nil || ch.ID == "" {
 			if d.ID == "" && !hasMessages {
-				if matrix.IsForbidden(err) {
+				if mxmodel.IsForbidden(err) {
 					err = mxmodel.ErrHistoryPreviewDenied
 				} else if err == nil {
 					err = mxerr.ErrNotLoggedIn

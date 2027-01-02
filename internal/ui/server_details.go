@@ -12,7 +12,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
@@ -45,9 +44,9 @@ func (a *App) serverInfoFetcher() serverinfo.FetchFunc {
 		return a.fetchServerInfoFn
 	}
 	svc := a.matrix
-	return func(ctx context.Context, serverName string) (matrix.ServerInfo, error) {
+	return func(ctx context.Context, serverName string) (mxmodel.ServerInfo, error) {
 		if svc == nil {
-			return matrix.ServerInfo{}, mxerr.ErrClientUnavailable
+			return mxmodel.ServerInfo{}, mxerr.ErrClientUnavailable
 		}
 		if serverName == "" {
 			return svc.FetchServerInfo(ctx)

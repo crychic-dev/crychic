@@ -9,7 +9,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
 
@@ -34,7 +34,7 @@ func TestSplitChatExplicitOpenAndFocus(t *testing.T) {
 		t.Helper()
 		app.Settle()
 		reading := func(p *ChatPane) bool {
-			return a.readingNotification(matrix.Notification{RoomID: p.selectedRoom.Get()})
+			return a.readingNotification(mxmodel.Notification{RoomID: p.selectedRoom.Get()})
 		}
 		if a.activeChat.Get() != active || !active.chatReading() || other.chatReading() || !reading(active) || reading(other) {
 			t.Fatalf("want only %s reading; active=%s, reading=%v/%v, suppression=%v/%v", active.paneID, a.activeChat.Get().paneID, active.chatReading(), other.chatReading(), reading(active), reading(other))

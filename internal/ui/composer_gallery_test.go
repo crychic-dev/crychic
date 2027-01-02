@@ -14,7 +14,6 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
@@ -23,7 +22,7 @@ import (
 
 type composerSendCall struct {
 	room    id.RoomID
-	gallery matrix.Gallery
+	gallery mxmodel.Gallery
 	media   *mxmedia.UploadedMedia
 	text    string
 	rel     mxmodel.Relation
@@ -38,7 +37,7 @@ func (*composerRecorder) SendSticker(context.Context, id.RoomID, state.CustomEmo
 	return nil
 }
 
-func (r *composerRecorder) SendGallery(_ context.Context, room id.RoomID, gallery matrix.Gallery) error {
+func (r *composerRecorder) SendGallery(_ context.Context, room id.RoomID, gallery mxmodel.Gallery) error {
 	r.calls <- composerSendCall{room: room, gallery: gallery}
 	select {
 	case err := <-r.results:

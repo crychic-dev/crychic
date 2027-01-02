@@ -25,7 +25,7 @@ import (
 type composerSender interface {
 	SendText(context.Context, id.RoomID, mxrich.Draft, mxmodel.Relation, bool, []*event.BeeperLinkPreview) error
 	SendMedia(context.Context, id.RoomID, *mxmedia.UploadedMedia, mxrich.Draft, bool, mxmodel.Relation) error
-	SendGallery(context.Context, id.RoomID, matrix.Gallery) error
+	SendGallery(context.Context, id.RoomID, mxmodel.Gallery) error
 	SendSticker(context.Context, id.RoomID, state.CustomEmoji, *mxmodel.ImageSourcePackRef, mxmodel.Relation) error
 }
 
@@ -141,7 +141,7 @@ func (a *App) sendComposer(cx *core.Scope, cs *composerState, formatted bool, on
 		return
 	}
 	if mode == gallerySelected && total >= 2 {
-		gallery := matrix.Gallery{
+		gallery := mxmodel.Gallery{
 			Items: uploads, Caption: draft, Formatted: formatted,
 			Relation: rel, Previews: cs.linkPreviews(draft),
 		}
@@ -243,7 +243,7 @@ func (a *App) runSlashCommand(cx *core.Scope, svc *matrix.Service, rid id.RoomID
 	cx.Post(func() { a.applyCommandResult(cx, rid, resCopy) })
 }
 
-func (a *App) applyCommandResult(cx *core.Scope, rid id.RoomID, res matrix.CommandResult) {
+func (a *App) applyCommandResult(cx *core.Scope, rid id.RoomID, res mxmodel.CommandResult) {
 	if res.FeedbackKind == mxmodel.CmdFeedbackForgotten && res.FeedbackTarget != "" {
 		a.cleanupForgottenRoomUI(id.RoomID(res.FeedbackTarget))
 	}

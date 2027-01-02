@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"crychic/internal/hicli/database"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 
 	"go.mau.fi/util/jsontime"
@@ -34,13 +35,13 @@ func TestRoomSourceFrom(t *testing.T) {
 		state("m.room.create", "", `{}`),
 		{ID: "$message", Type: "m.room.message", Content: jsontext.Value(`{}`)},
 	})
-	want := &RoomSource{
-		Servers: []RoomServer{
+	want := &mxmodel.RoomSource{
+		Servers: []mxmodel.RoomServer{
 			{Name: "big.org", Joined: 2},
 			{Name: "small.org", Joined: 1, Alias: true},
 			{Name: "alias.org", Alias: true},
 		},
-		State: []RoomStateEntry{
+		State: []mxmodel.RoomStateEntry{
 			{Type: "m.room.canonical_alias", EventID: "$m.room.canonical_alias"},
 			{Type: "m.room.create", EventID: "$m.room.create"},
 			{Type: "m.room.name", EventID: "$m.room.name"},

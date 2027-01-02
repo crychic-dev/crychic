@@ -48,7 +48,7 @@ func (s *Service) WithdrawKnock(ctx context.Context, roomID id.RoomID) error {
 }
 
 // AcceptKnock lets userID in by inviting them, as the spec answers a knock.
-func (s *Service) AcceptKnock(ctx context.Context, roomID id.RoomID, userID id.UserID) (InviteHistoryNotice, error) {
+func (s *Service) AcceptKnock(ctx context.Context, roomID id.RoomID, userID id.UserID) (mxmodel.InviteHistoryNotice, error) {
 	return s.InviteUser(ctx, roomID, userID)
 }
 

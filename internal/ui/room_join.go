@@ -11,7 +11,6 @@ import (
 	"maunium.net/go/mautrix/event"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/state"
 
 	"crychic/internal/matrix/mxmodel"
@@ -132,7 +131,7 @@ func (a *App) submitRoomJoin(j *roomJoin, d *mxmodel.RoomDetails) {
 				return
 			}
 			if err != nil {
-				if !withdraw && !knock && d.JoinRule == event.JoinRuleKnockRestricted && matrix.IsForbidden(err) {
+				if !withdraw && !knock && d.JoinRule == event.JoinRuleKnockRestricted && mxmodel.IsForbidden(err) {
 					j.knockOnly.Set(true)
 					a.showToast(locales.DetailsKnockNeeded(cx, name))
 					return

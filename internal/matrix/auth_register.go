@@ -24,137 +24,28 @@ import (
 )
 
 const (
-	// AuthTypeRegistrationToken is the Matrix v1.2 registration token UIAA stage.
-	AuthTypeRegistrationToken mautrix.AuthType = "m.login.registration_token"
-	// AuthTypeTerms is the Matrix terms-of-service UIAA stage.
-	AuthTypeTerms mautrix.AuthType = "m.login.terms"
-
 	registerProbeTimeout = 5 * time.Second
 )
-
-// RegisterPolicyDoc is one localized title and URL for a homeserver policy.
-type RegisterPolicyDoc struct {
-	Name string
-	URL  string
-}
-
-// RegisterPolicy is one policy entry advertised by the m.login.terms stage.
-type RegisterPolicy struct {
-	ID      string
-	Version string
-	// Docs maps lowercased BCP 47 language tags to localized policy documents.
-	Docs map[string]RegisterPolicyDoc
-}
-
-// DocFor selects the best localized document for lang, falling back to its
-// base language subtag, English ("en"), and then the first available entry.
-func (p RegisterPolicy) DocFor(lang string) RegisterPolicyDoc {
-	if len(p.Docs) == 0 {
-		return RegisterPolicyDoc{}
-	}
-	norm := strings.ToLower(strings.TrimSpace(strings.ReplaceAll(lang, "_", "-")))
-	if norm != "" {
-		if doc, ok := p.Docs[norm]; ok {
-			return doc
-		}
-		if base, _, ok := strings.Cut(norm, "-"); ok {
-			if doc, ok := p.Docs[base]; ok {
-				return doc
-			}
-		}
-	}
-	if doc, ok := p.Docs["en"]; ok {
-		return doc
-	}
-	keys := make([]string, 0, len(p.Docs))
-	for k := range p.Docs {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	return p.Docs[keys[0]]
-}
-
-// RegisterRequest holds the credentials and optional UIAA answer for a
-// /_matrix/client/v3/register attempt.
-type RegisterRequest struct {
-	HomeserverURL string
-	Username      string
-	Password      string
-	Auth          *RegisterUIAuth
-}
-
-// RegisterUIAuth answers one UIAA stage during account registration.
-type RegisterUIAuth struct {
-	Session string
-	Stage   mautrix.AuthType
-	// Token is required when Stage is AuthTypeRegistrationToken.
-	Token string
-}
-
-// RegisterUIARequiredError means the homeserver requires another UIAA stage
-// before creating the account.
-type RegisterUIARequiredError struct {
-	Session     string
-	NextStage   mautrix.AuthType
-	Completed   []mautrix.AuthType
-	StageIndex  int
-	StageCount  int
-	Policies    []RegisterPolicy
-	FallbackURL string
-	Rejected    bool
-	ErrorCode   string
-	ErrorMsg    string
-}
-
-func (e *RegisterUIARequiredError) Error() string {
-	if e != nil && e.ErrorMsg != "" {
-		return e.ErrorMsg
-	}
-	return "registration authentication required"
-}
-
-// NeedsBrowser reports whether NextStage is completed via the homeserver's
-// web fallback page rather than a native UI step.
-func (e *RegisterUIARequiredError) NeedsBrowser() bool {
-	if e == nil {
-		return false
-	}
-	return e.NextStage != mautrix.AuthTypeDummy &&
-		e.NextStage != AuthTypeRegistrationToken &&
-		e.NextStage != AuthTypeTerms
-}
-
-// Answer returns the UIAA payload that completes NextStage.
-func (e *RegisterUIARequiredError) Answer(token string) *RegisterUIAuth {
-	if e == nil {
-		return nil
-	}
-	return &RegisterUIAuth{
-		Session: e.Session,
-		Stage:   e.NextStage,
-		Token:   token,
-	}
-}
 
 type uiaRegistrationTokenAuth struct {
 	mautrix.BaseAuthData
 	Token string `json:"token"`
 }
 
-func registerAuthData(a *RegisterUIAuth) any {
+func registerAuthData(a *mxmodel.RegisterUIAuth) any {
 	if a == nil {
 		return nil
 	}
 	switch a.Stage {
 	case mautrix.AuthTypeDummy:
 		return mautrix.BaseAuthData{Type: mautrix.AuthTypeDummy, Session: a.Session}
-	case AuthTypeRegistrationToken:
+	case mxmodel.AuthTypeRegistrationToken:
 		return &uiaRegistrationTokenAuth{
-			BaseAuthData: mautrix.BaseAuthData{Type: AuthTypeRegistrationToken, Session: a.Session},
+			BaseAuthData: mautrix.BaseAuthData{Type: mxmodel.AuthTypeRegistrationToken, Session: a.Session},
 			Token:        strings.TrimSpace(a.Token),
 		}
-	case AuthTypeTerms:
-		return mautrix.BaseAuthData{Type: AuthTypeTerms, Session: a.Session}
+	case mxmodel.AuthTypeTerms:
+		return mautrix.BaseAuthData{Type: mxmodel.AuthTypeTerms, Session: a.Session}
 	default:
 		// Browser fallback stages are recorded on the server session; omit type
 		// so servers like Synapse do not reject an empty or unknown auth type.
@@ -234,7 +125,7 @@ func checkUsernameAvailable(ctx context.Context, cli *mautrix.Client, username s
 // Register creates a new Matrix account via /_matrix/client/v3/register.
 // When the homeserver requires user-interactive authentication beyond an
 // automatic m.login.dummy stage, Register returns a *RegisterUIARequiredError.
-func (s *Service) Register(ctx context.Context, req RegisterRequest) error {
+func (s *Service) Register(ctx context.Context, req mxmodel.RegisterRequest) error {
 	if s.client == nil {
 		return mxerr.ErrClientUnavailable
 	}
@@ -258,16 +149,16 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest) error {
 	return nil
 }
 
-func registerAccount(ctx context.Context, cli *mautrix.Client, deviceDisplayName string, req RegisterRequest) (*mautrix.RespRegister, error) {
+func registerAccount(ctx context.Context, cli *mautrix.Client, deviceDisplayName string, req mxmodel.RegisterRequest) (*mautrix.RespRegister, error) {
 	return registerWithGuestToken(ctx, cli, deviceDisplayName, req, "")
 }
 
-func registerWithGuestToken(ctx context.Context, cli *mautrix.Client, deviceDisplayName string, req RegisterRequest, guestToken string) (*mautrix.RespRegister, error) {
+func registerWithGuestToken(ctx context.Context, cli *mautrix.Client, deviceDisplayName string, req mxmodel.RegisterRequest, guestToken string) (*mautrix.RespRegister, error) {
 	username := strings.TrimSpace(req.Username)
 	if username == "" {
 		return nil, mxmodel.ErrUsernameInvalid
 	}
-	if req.Auth != nil && req.Auth.Stage == AuthTypeRegistrationToken && strings.TrimSpace(req.Auth.Token) == "" {
+	if req.Auth != nil && req.Auth.Stage == mxmodel.AuthTypeRegistrationToken && strings.TrimSpace(req.Auth.Token) == "" {
 		return nil, mxmodel.ErrRegisterTokenRequired
 	}
 
@@ -379,7 +270,7 @@ func hasNonEmptyFlow(flows []mautrix.UIAFlow) bool {
 	return false
 }
 
-func newRegisterUIARequiredError(cli *mautrix.Client, uia *mautrix.RespUserInteractive, prevAuth *RegisterUIAuth) (*RegisterUIARequiredError, error) {
+func newRegisterUIARequiredError(cli *mautrix.Client, uia *mautrix.RespUserInteractive, prevAuth *mxmodel.RegisterUIAuth) (*mxmodel.RegisterUIARequiredError, error) {
 	flow, nextStage, stageIndex, ok := selectRegisterFlow(uia.Flows, uia.Completed)
 	if !ok {
 		return nil, mxmodel.ErrRegisterNoSupportedFlow
@@ -389,7 +280,7 @@ func newRegisterUIARequiredError(cli *mautrix.Client, uia *mautrix.RespUserInter
 		completed[i] = mautrix.AuthType(s)
 	}
 	rejected := prevAuth != nil && (uia.ErrCode != "" || (prevAuth.Stage == nextStage && !slices.Contains(completed, prevAuth.Stage)))
-	out := &RegisterUIARequiredError{
+	out := &mxmodel.RegisterUIARequiredError{
 		Session:    uia.Session,
 		NextStage:  nextStage,
 		Completed:  completed,
@@ -400,9 +291,9 @@ func newRegisterUIARequiredError(cli *mautrix.Client, uia *mautrix.RespUserInter
 		ErrorMsg:   uia.Error,
 	}
 	switch nextStage {
-	case AuthTypeTerms:
+	case mxmodel.AuthTypeTerms:
 		out.Policies = parseTermsPolicies(uia.Params)
-	case mautrix.AuthTypeDummy, AuthTypeRegistrationToken:
+	case mautrix.AuthTypeDummy, mxmodel.AuthTypeRegistrationToken:
 	default:
 		out.FallbackURL = registerFallbackURL(cli, uia, nextStage)
 	}
@@ -454,7 +345,7 @@ func selectRegisterFlow(flows []mautrix.UIAFlow, completed []string) (mautrix.UI
 		tier := 2
 		if allStagesIn(remaining, mautrix.AuthTypeDummy) {
 			tier = 0
-		} else if allStagesIn(remaining, mautrix.AuthTypeDummy, AuthTypeTerms) {
+		} else if allStagesIn(remaining, mautrix.AuthTypeDummy, mxmodel.AuthTypeTerms) {
 			tier = 1
 		}
 		c := registerFlowCandidate{
@@ -499,8 +390,8 @@ func allStagesIn(stages []mautrix.AuthType, allowed ...mautrix.AuthType) bool {
 	return true
 }
 
-func parseTermsPolicies(params map[mautrix.AuthType]any) []RegisterPolicy {
-	termsRaw, ok := params[AuthTypeTerms].(map[string]any)
+func parseTermsPolicies(params map[mautrix.AuthType]any) []mxmodel.RegisterPolicy {
+	termsRaw, ok := params[mxmodel.AuthTypeTerms].(map[string]any)
 	if !ok {
 		return nil
 	}
@@ -514,15 +405,15 @@ func parseTermsPolicies(params map[mautrix.AuthType]any) []RegisterPolicy {
 	}
 	sort.Strings(ids)
 
-	var out []RegisterPolicy
+	var out []mxmodel.RegisterPolicy
 	for _, id := range ids {
 		entry, ok := policiesRaw[id].(map[string]any)
 		if !ok {
 			continue
 		}
-		policy := RegisterPolicy{
+		policy := mxmodel.RegisterPolicy{
 			ID:   id,
-			Docs: make(map[string]RegisterPolicyDoc),
+			Docs: make(map[string]mxmodel.RegisterPolicyDoc),
 		}
 		if v, ok := entry["version"].(string); ok {
 			policy.Version = v
@@ -547,7 +438,7 @@ func parseTermsPolicies(params map[mautrix.AuthType]any) []RegisterPolicy {
 			if langKey == "" {
 				continue
 			}
-			policy.Docs[langKey] = RegisterPolicyDoc{Name: name, URL: rawURL}
+			policy.Docs[langKey] = mxmodel.RegisterPolicyDoc{Name: name, URL: rawURL}
 		}
 		if len(policy.Docs) > 0 {
 			out = append(out, policy)
@@ -585,7 +476,7 @@ func (s *Service) RegisterGuest(ctx context.Context, homeserverURL string) error
 	switch {
 	case errors.Is(err, mautrix.MLimitExceeded):
 		return mxmodel.ErrRegisterRateLimited
-	case uia != nil || IsGuestAccessForbidden(err) || errors.Is(err, mautrix.MForbidden) || errors.Is(err, mautrix.MUnrecognized) || errors.As(err, &he) && (he.IsStatus(http.StatusForbidden) || he.IsStatus(http.StatusNotFound)):
+	case uia != nil || mxmodel.IsGuestAccessForbidden(err) || errors.Is(err, mautrix.MForbidden) || errors.Is(err, mautrix.MUnrecognized) || errors.As(err, &he) && (he.IsStatus(http.StatusForbidden) || he.IsStatus(http.StatusNotFound)):
 		return mxmodel.ErrGuestRegistrationUnsupported
 	case err != nil:
 		return err
@@ -598,7 +489,7 @@ func (s *Service) RegisterGuest(ctx context.Context, homeserverURL string) error
 	return nil
 }
 
-func (s *Service) UpgradeGuest(ctx context.Context, req RegisterRequest) error {
+func (s *Service) UpgradeGuest(ctx context.Context, req mxmodel.RegisterRequest) error {
 	if !s.IsGuest() {
 		return mxmodel.ErrNotGuestAccount
 	}

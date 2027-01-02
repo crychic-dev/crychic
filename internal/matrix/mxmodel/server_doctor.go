@@ -3,6 +3,11 @@
 
 package mxmodel
 
+import (
+	"slices"
+	"strings"
+)
+
 // ServerFeature is a Crychic feature a server problem affects.
 type ServerFeature uint8
 
@@ -46,3 +51,42 @@ const (
 	ServerFindingUnavailable ServerFindingSeverity = iota + 1
 	ServerFindingDegraded
 )
+
+// DiagnoseServer lists what info shows will be missing or unreliable,
+// unavailable features first. A part the server did not answer yields no
+// finding, since its absence proves nothing.
+func DiagnoseServer(info *ServerInfo) []ServerFinding {
+	if info == nil {
+		return nil
+	}
+	versionsEP := info.EndpointIndex("/versions")
+	var out []ServerFinding
+	add := func(f ServerFeature, s ServerFindingSeverity, c ServerFindingCause, ep int) {
+		out = append(out, ServerFinding{Feature: f, Severity: s, Cause: c, Endpoint: ep})
+	}
+	if info.Versions != nil {
+		rtc := info.RTC.Support
+		if rtc.API == RTCUnsupported {
+			add(ServerFeatureCalls, ServerFindingUnavailable, CauseNoCallSignaling, versionsEP)
+		} else {
+			if !info.Remote && info.RTC.MediaChecked && len(info.RTC.Media) == 0 {
+				add(ServerFeatureCalls, ServerFindingUnavailable, CauseNoCallMedia, info.EndpointIndex("/transports"))
+			}
+			if slices.Contains(rtc.Missing, RTCFeatureStickyEvents) {
+				add(ServerFeatureCalls, ServerFindingUnavailable, CauseNoStickyEvents, versionsEP)
+			}
+			if !info.Remote && info.Capabilities != nil && !rtc.Delayed.Available() {
+				add(ServerFeatureCalls, ServerFindingDegraded, CauseNoDelayedEvents, info.EndpointIndex("/capabilities"))
+			}
+		}
+		if !info.Versions.SlidingSync {
+			add(ServerFeatureSync, ServerFindingDegraded, CauseNoSlidingSync, versionsEP)
+		}
+	}
+	slices.SortStableFunc(out, func(a, b ServerFinding) int { return int(a.Severity) - int(b.Severity) })
+	return out
+}
+
+func (info *ServerInfo) EndpointIndex(suffix string) int {
+	return slices.IndexFunc(info.Endpoints, func(e ServerEndpoint) bool { return strings.HasSuffix(e.Path, suffix) })
+}

@@ -12,22 +12,10 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/mxerr"
-	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
-	"crychic/internal/mxrich"
 )
 
-// Gallery is a single message. Item order is the order of selection, not
-// the order in which the uploads finished.
-type Gallery struct {
-	Items     []*mxmedia.UploadedMedia
-	Caption   mxrich.Draft
-	Formatted bool
-	Relation  mxmodel.Relation
-	Previews  []*event.BeeperLinkPreview
-}
-
-func (s *Service) SendGallery(ctx context.Context, roomID id.RoomID, gallery Gallery) error {
+func (s *Service) SendGallery(ctx context.Context, roomID id.RoomID, gallery mxmodel.Gallery) error {
 	if s.client == nil || s.client.Account == nil {
 		return mxerr.ErrClientUnavailable
 	}
@@ -41,7 +29,7 @@ func (s *Service) SendGallery(ctx context.Context, roomID id.RoomID, gallery Gal
 	return s.sendEventWithEcho(ctx, roomID, event.EventMessage, content)
 }
 
-func (s *Service) galleryContent(ctx context.Context, roomID id.RoomID, gallery Gallery, self id.UserID) (jsontext.Value, error) {
+func (s *Service) galleryContent(ctx context.Context, roomID id.RoomID, gallery mxmodel.Gallery, self id.UserID) (jsontext.Value, error) {
 	if len(gallery.Items) < 2 {
 		return nil, mxmodel.ErrInvalidGallery
 	}

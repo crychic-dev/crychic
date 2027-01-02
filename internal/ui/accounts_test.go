@@ -672,7 +672,7 @@ func TestMultiAccountNotificationRoutingAndBadgeAggregation(t *testing.T) {
 	}
 
 	// Notification IDs encode accountID cleanly and round-trip.
-	nid := notificationIDOf(matrix.Notification{
+	nid := notificationIDOf(mxmodel.Notification{
 		AccountID: sessB.ID,
 		RoomID:    "!beta:example.org",
 	})
@@ -682,7 +682,7 @@ func TestMultiAccountNotificationRoutingAndBadgeAggregation(t *testing.T) {
 	}
 
 	// Thread notification ID also preserves accountID and thread root.
-	tnid := notificationIDOf(matrix.Notification{
+	tnid := notificationIDOf(mxmodel.Notification{
 		AccountID:  sessB.ID,
 		RoomID:     "!beta:example.org",
 		ThreadRoot: "$root1",
@@ -693,7 +693,7 @@ func TestMultiAccountNotificationRoutingAndBadgeAggregation(t *testing.T) {
 	}
 
 	// Pressing Bob's notification switches to Bob and opens Beta Room.
-	a.OnAccountNotification(matrix.Notification{
+	a.OnAccountNotification(mxmodel.Notification{
 		AccountID:          sessB.ID,
 		AccountUserID:      "@bob:example.org",
 		AccountDisplayName: "Bob",

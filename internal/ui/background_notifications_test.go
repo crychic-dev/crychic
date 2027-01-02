@@ -14,7 +14,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/secretstore/secretstoretest"
 )
 
@@ -110,8 +110,8 @@ func TestBackgroundNotifier(t *testing.T) {
 	}, zerolog.Nop())
 	bob.Prefs.SetNotificationsEnabled(false)
 	for _, account := range []string{bob.ID, "removed", alice.ID} {
-		b.OnAccountNotification(matrix.Notification{
-			AccountID: account, AccountDisplayName: "Alice", RoomID: "!band:example.org", RoomName: "Band", Messages: []matrix.NotificationMessage{{SenderName: "Bob", Encrypted: true}},
+		b.OnAccountNotification(mxmodel.Notification{
+			AccountID: account, AccountDisplayName: "Alice", RoomID: "!band:example.org", RoomName: "Band", Messages: []mxmodel.NotificationMessage{{SenderName: "Bob", Encrypted: true}},
 		})
 	}
 	b.Wait()
