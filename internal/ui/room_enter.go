@@ -43,9 +43,12 @@ func (a *App) newRoomEnterMotion(cx *core.Scope) roomEnterMotion {
 	}
 	// held: the timeline waits hidden for the loading room to land.
 	held := false
+	// A run of the effect stops the animations the last one started, so follow
+	// only whether the room loads, not every phase of its entry.
+	loadingRoom := core.NewMemo(cx, a.chatView.IsLoadingRoom)
 	cx.Effect(func() {
 		rid := a.selectedRoom.Get()
-		loading := a.chatView.IsLoadingRoom()
+		loading := loadingRoom.Get()
 		cx.Untrack(func() {
 			changed := rid != prev
 			prev = rid
