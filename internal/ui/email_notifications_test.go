@@ -44,7 +44,7 @@ func TestEmailNotifications(t *testing.T) {
 		mxmodel.ThreePID{Medium: mxmodel.ThreePIDEmail, Address: "home@example.org"},
 		mxmodel.ThreePID{Medium: mxmodel.ThreePIDEmail, Address: "work@example.org"},
 		mxmodel.ThreePID{Medium: mxmodel.ThreePIDPhone, Address: "15550100"},
-	)), func(a *App) { a.emailNotifyAPI = fake })
+	)), func(a *App) { serviceFor(a).EmailAPI = fake })
 	a.openSettingsTab("notifications")
 	waitUntil(t, app, "email group shown", func() bool { return app.Exists("id:settings-email-notifications") })
 	requireTexts(t, app, "Email", "home@example.org", "work@example.org")
@@ -77,7 +77,7 @@ func TestEmailNotificationsHiddenWithoutEmail(t *testing.T) {
 	t.Parallel()
 	a, app := newAccountTestApp(t, withThreePIDs(newFakeThreePIDs(
 		mxmodel.ThreePID{Medium: mxmodel.ThreePIDPhone, Address: "15550100"},
-	)), func(a *App) { a.emailNotifyAPI = &fakeEmailNotify{} })
+	)), func(a *App) { serviceFor(a).EmailAPI = &fakeEmailNotify{} })
 	a.openSettingsTab("notifications")
 	app.Settle()
 	if app.Exists("id:settings-email-notifications") {

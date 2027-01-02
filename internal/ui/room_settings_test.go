@@ -28,17 +28,14 @@ func TestRoomDetailsBannerKeepsDrafts(t *testing.T) {
 	a, app := newDetailsNavTestApp(t, &state.Room{ID: room, Name: "Room"})
 	a.matrix = matrix.NewLocalService(a.store).Backend()
 	t.Cleanup(func() { a.matrix = nil })
-	a.roomSettingsHooks = &roomSettingsTestHooks{
-		caps: func(id.RoomID) mxmodel.RoomSettingsCaps {
-			return mxmodel.RoomSettingsCaps{CanEditBanner: true, CanEditName: true, CanEditTopic: true}
-		},
+	(&roomSettingsFake{
 		setRoomBanner:   func(id.RoomID, core.File) (id.ContentURIString, error) { return banner, nil },
 		clearRoomBanner: func(id.RoomID) error { return nil },
-	}
+	}).install(a)
 	app.PickFiles = func(nsgotest.FilePick) []core.File {
 		return []core.File{{Path: "banner.png", Name: "banner.png", MIME: "image/png"}}
 	}
-	a.showRoomDetails(a.rootCx, room, detailsPageEdit, &mxmodel.RoomDetails{ID: room, Name: "Room", Topic: "Topic"})
+	a.showRoomDetails(a.rootCx, room, detailsPageEdit, &mxmodel.RoomDetails{SettingsCaps: mxmodel.RoomSettingsCaps{CanEditBanner: true, CanEditName: true, CanEditTopic: true}, ID: room, Name: "Room", Topic: "Topic"})
 	app.Settle()
 	const name = "role:dialog Details >> role:textbox >> nth=0"
 	const topic = "role:dialog Details >> role:textbox >> nth=1"
@@ -90,11 +87,10 @@ func TestRoomDetailsJoinRuleUpdatesSummary(t *testing.T) {
 	a, app := newDetailsNavTestApp(t, &state.Room{ID: room, Name: "Room"})
 	a.matrix = matrix.NewLocalService(a.store).Backend()
 	t.Cleanup(func() { a.matrix = nil })
-	a.roomSettingsHooks = &roomSettingsTestHooks{
-		caps:        func(id.RoomID) mxmodel.RoomSettingsCaps { return mxmodel.RoomSettingsCaps{CanEditJoinRule: true} },
+	(&roomSettingsFake{
 		setJoinRule: func(id.RoomID, event.JoinRule) error { return nil },
-	}
-	details := &mxmodel.RoomDetails{ID: room, Name: "Room", JoinRule: event.JoinRuleInvite}
+	}).install(a)
+	details := &mxmodel.RoomDetails{SettingsCaps: mxmodel.RoomSettingsCaps{CanEditJoinRule: true}, ID: room, Name: "Room", JoinRule: event.JoinRuleInvite}
 	a.showRoomDetails(a.rootCx, room, detailsPageMain, details)
 	app.Settle()
 	app.Find("id:details-page-main >> text:Invite only")
@@ -133,10 +129,7 @@ func TestRoomDetailsNameAndTopicSaveInPlaceWithoutFooterButton(t *testing.T) {
 	var mu sync.Mutex
 	var savedNames []string
 	var savedTopics []string
-	a.roomSettingsHooks = &roomSettingsTestHooks{
-		caps: func(id.RoomID) mxmodel.RoomSettingsCaps {
-			return mxmodel.RoomSettingsCaps{CanEditName: true, CanEditTopic: true}
-		},
+	(&roomSettingsFake{
 		setRoomName: func(_ context.Context, roomID id.RoomID, name string) error {
 			mu.Lock()
 			savedNames = append(savedNames, name)
@@ -159,17 +152,18 @@ func TestRoomDetailsNameAndTopicSaveInPlaceWithoutFooterButton(t *testing.T) {
 			a.NotifyStateChanged()
 			return nil
 		},
-	}
+	}).install(a)
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 700))
 	app.Advance(0)
 
 	a.postToRoot(func(*core.Scope) {
 		a.detailsData.Set(&mxmodel.RoomDetails{
-			ID:    room,
-			Name:  "Old Name",
-			Abbr:  "ON",
-			Topic: "Old Topic",
+			SettingsCaps: mxmodel.RoomSettingsCaps{CanEditName: true, CanEditTopic: true},
+			ID:           room,
+			Name:         "Old Name",
+			Abbr:         "ON",
+			Topic:        "Old Topic",
 		})
 		a.detailsRoom.Set(room)
 	})
@@ -266,16 +260,7 @@ func TestOneToOneDMHidesRoomEditWhileGroupDMAllowsIt(t *testing.T) {
 	})
 
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.roomSettingsHooks = &roomSettingsTestHooks{
-		caps: func(id.RoomID) mxmodel.RoomSettingsCaps {
-			return mxmodel.RoomSettingsCaps{
-				CanEditAvatar:   true,
-				CanEditName:     true,
-				CanEditTopic:    true,
-				CanEditJoinRule: true,
-			}
-		},
-	}
+	(&roomSettingsFake{}).install(a)
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 700))
 	app.Advance(0)
@@ -283,6 +268,12 @@ func TestOneToOneDMHidesRoomEditWhileGroupDMAllowsIt(t *testing.T) {
 	// 1-to-1 DM hides the Edit Room entry even when power levels allow editing.
 	a.postToRoot(func(*core.Scope) {
 		a.detailsData.Set(&mxmodel.RoomDetails{
+			SettingsCaps: mxmodel.RoomSettingsCaps{
+				CanEditAvatar:   true,
+				CanEditName:     true,
+				CanEditTopic:    true,
+				CanEditJoinRule: true,
+			},
 			ID:            dmRoom,
 			Name:          "Bob",
 			Abbr:          "B",
@@ -302,6 +293,12 @@ func TestOneToOneDMHidesRoomEditWhileGroupDMAllowsIt(t *testing.T) {
 	// Group DM (> 2 members) keeps the Edit Room entry.
 	a.postToRoot(func(*core.Scope) {
 		a.detailsData.Set(&mxmodel.RoomDetails{
+			SettingsCaps: mxmodel.RoomSettingsCaps{
+				CanEditAvatar:   true,
+				CanEditName:     true,
+				CanEditTopic:    true,
+				CanEditJoinRule: true,
+			},
 			ID:            groupDMRoom,
 			Name:          "Bob, Carol",
 			Abbr:          "BC",
@@ -336,30 +333,25 @@ func TestRoomDetailsGuestAccessToggle(t *testing.T) {
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	var mu sync.Mutex
 	var saved []event.GuestAccess
-	a.roomSettingsHooks = &roomSettingsTestHooks{
-		caps: func(id.RoomID) mxmodel.RoomSettingsCaps {
-			return mxmodel.RoomSettingsCaps{CanEditGuestAccess: true}
-		},
-		getGuestAccess: func(id.RoomID) event.GuestAccess {
-			return event.GuestAccessForbidden
-		},
+	(&roomSettingsFake{
 		setGuestAccess: func(_ context.Context, _ id.RoomID, access event.GuestAccess) error {
 			mu.Lock()
 			saved = append(saved, access)
 			mu.Unlock()
 			return nil
 		},
-	}
+	}).install(a)
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 700))
 	app.Advance(0)
 
 	a.postToRoot(func(*core.Scope) {
 		a.detailsData.Set(&mxmodel.RoomDetails{
-			ID:          room,
-			Name:        "Lobby",
-			Abbr:        "L",
-			GuestAccess: event.GuestAccessForbidden,
+			SettingsCaps: mxmodel.RoomSettingsCaps{CanEditGuestAccess: true},
+			ID:           room,
+			Name:         "Lobby",
+			Abbr:         "L",
+			GuestAccess:  event.GuestAccessForbidden,
 		})
 		a.detailsRoom.Set(room)
 	})
@@ -452,10 +444,7 @@ func TestRoomSettingsMultilineTopicEditAndClear(t *testing.T) {
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	var mu sync.Mutex
 	var savedTopics []string
-	a.roomSettingsHooks = &roomSettingsTestHooks{
-		caps: func(id.RoomID) mxmodel.RoomSettingsCaps {
-			return mxmodel.RoomSettingsCaps{CanEditTopic: true}
-		},
+	(&roomSettingsFake{
 		setRoomTopic: func(_ context.Context, _ id.RoomID, topic mxrich.Draft) error {
 			mu.Lock()
 			savedTopics = append(savedTopics, topic.MarkdownText())
@@ -469,13 +458,13 @@ func TestRoomSettingsMultilineTopicEditAndClear(t *testing.T) {
 			})
 			return nil
 		},
-	}
+	}).install(a)
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 700))
 	app.Advance(0)
 
 	a.postToRoot(func(*core.Scope) {
-		a.detailsData.Set(&mxmodel.RoomDetails{ID: room, Name: "Lounge", Abbr: "L", Topic: "Line 1"})
+		a.detailsData.Set(&mxmodel.RoomDetails{SettingsCaps: mxmodel.RoomSettingsCaps{CanEditTopic: true}, ID: room, Name: "Lounge", Abbr: "L", Topic: "Line 1"})
 		a.detailsRoom.Set(room)
 	})
 	app.Settle()
@@ -595,11 +584,10 @@ func TestRoomDetailsJoinRuleLabelsStayInSegmentsOnNarrowLargeText(t *testing.T) 
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(360, 760), nsgotest.Environment(core.Environment{Locale: "en-US", FontScale: 1.6}))
 	app.Advance(0)
-	a.roomSettingsHooks = &roomSettingsTestHooks{
-		caps:        func(id.RoomID) mxmodel.RoomSettingsCaps { return mxmodel.RoomSettingsCaps{CanEditJoinRule: true} },
+	(&roomSettingsFake{
 		setJoinRule: func(id.RoomID, event.JoinRule) error { return nil },
-	}
-	a.showRoomDetails(a.rootCx, room, detailsPageAccess, &mxmodel.RoomDetails{ID: room, Name: "Room", JoinRule: event.JoinRuleInvite})
+	}).install(a)
+	a.showRoomDetails(a.rootCx, room, detailsPageAccess, &mxmodel.RoomDetails{SettingsCaps: mxmodel.RoomSettingsCaps{CanEditJoinRule: true}, ID: room, Name: "Room", JoinRule: event.JoinRuleInvite})
 	app.Settle()
 
 	labels := []string{"Invite only", "Knock", "Public", "Restricted"}

@@ -37,7 +37,7 @@ func TestRoomPreviewTimeline(t *testing.T) {
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	first, last := previewMessage("$1", "older page"), previewMessage("$2", "newest page")
 	var calls atomic.Int32
-	a.historyPreviewFn = func(_ context.Context, rid id.RoomID, from string) (*mxmodel.HistoryPreview, error) {
+	serviceFor(a).PreviewRoomHistoryFn = func(_ context.Context, rid id.RoomID, from string) (*mxmodel.HistoryPreview, error) {
 		calls.Add(1)
 		if rid != previewID {
 			return nil, errors.New("wrong room")
@@ -87,7 +87,7 @@ func TestRoomPreviewDenied(t *testing.T) {
 	for _, known := range []bool{false, true} {
 		a, app := newMutualRoomsUITestApp(t, "en-US")
 		var calls atomic.Int32
-		a.historyPreviewFn = func(context.Context, id.RoomID, string) (*mxmodel.HistoryPreview, error) {
+		serviceFor(a).PreviewRoomHistoryFn = func(context.Context, id.RoomID, string) (*mxmodel.HistoryPreview, error) {
 			calls.Add(1)
 			return nil, mxmodel.ErrHistoryPreviewDenied
 		}
@@ -110,10 +110,10 @@ func TestRoomPreviewRetryAndJoin(t *testing.T) {
 	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	var calls atomic.Int32
-	a.roomSummaryFn = func(context.Context, string, []string) (*state.SpaceChildRoom, error) {
+	serviceFor(a).GetRoomSummaryFn = func(context.Context, string, []string) (*state.SpaceChildRoom, error) {
 		return &state.SpaceChildRoom{ID: previewID, Name: "Resolved"}, nil
 	}
-	a.historyPreviewFn = func(_ context.Context, rid id.RoomID, from string) (*mxmodel.HistoryPreview, error) {
+	serviceFor(a).PreviewRoomHistoryFn = func(_ context.Context, rid id.RoomID, from string) (*mxmodel.HistoryPreview, error) {
 		if calls.Add(1) == 1 || rid != previewID {
 			return nil, errors.New("unavailable")
 		}
@@ -143,7 +143,7 @@ func TestRoomPreviewOlderRetryKeepsMessages(t *testing.T) {
 	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	var calls atomic.Int32
-	a.historyPreviewFn = func(_ context.Context, _ id.RoomID, from string) (*mxmodel.HistoryPreview, error) {
+	serviceFor(a).PreviewRoomHistoryFn = func(_ context.Context, _ id.RoomID, from string) (*mxmodel.HistoryPreview, error) {
 		switch calls.Add(1) {
 		case 1:
 			return &mxmodel.HistoryPreview{Messages: []*state.Message{previewMessage("$recent", "Recent message")}, Older: "older"}, nil
@@ -168,7 +168,7 @@ func TestSpaceMembershipFollowsDetailsTarget(t *testing.T) {
 	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	started := make(chan context.Context, 1)
-	a.roomSummaryFn = func(ctx context.Context, _ string, _ []string) (*state.SpaceChildRoom, error) {
+	serviceFor(a).GetRoomSummaryFn = func(ctx context.Context, _ string, _ []string) (*state.SpaceChildRoom, error) {
 		started <- ctx
 		<-ctx.Done()
 		return nil, ctx.Err()
@@ -207,7 +207,7 @@ func TestUnjoinedSpaceTargetKeepsRoomList(t *testing.T) {
 	}
 	a.leaveChat()
 	app.Advance(0)
-	a.roomSummaryFn = func(context.Context, string, []string) (*state.SpaceChildRoom, error) {
+	serviceFor(a).GetRoomSummaryFn = func(context.Context, string, []string) (*state.SpaceChildRoom, error) {
 		return &state.SpaceChildRoom{ID: previewID, Name: "Band", IsSpace: true}, nil
 	}
 	a.openUnjoinedTarget(a.rootCx, "#band:example.org", nil)
@@ -221,7 +221,7 @@ func TestRoomPreviewCancelsLookupOnNavigation(t *testing.T) {
 	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	canceled := make(chan struct{})
-	a.roomSummaryFn = func(ctx context.Context, _ string, _ []string) (*state.SpaceChildRoom, error) {
+	serviceFor(a).GetRoomSummaryFn = func(ctx context.Context, _ string, _ []string) (*state.SpaceChildRoom, error) {
 		<-ctx.Done()
 		close(canceled)
 		return &state.SpaceChildRoom{ID: previewID, IsSpace: true}, nil

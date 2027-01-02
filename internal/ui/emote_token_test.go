@@ -27,9 +27,9 @@ func emoteChoiceTestApp(t *testing.T, packs []state.CustomEmojiPack) (*App, *nsg
 	})
 	a := NewApp(config.Dirs{}, configtest.PrefsStore(t, t.TempDir(), config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
-	a.customEmojiPacksFn = func(id.RoomID) []state.CustomEmojiPack { return packs }
+	serviceFor(a).GetCustomEmojiPacksFn = withoutContext(func(id.RoomID) []state.CustomEmojiPack { return packs })
 	spy := &sendKeySpy{calls: make(chan sendKeyCall, 8)}
-	a.composerSendHook = spy
+	serviceFor(a).ComposerAPI = spy
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1100, 720))
 	app.Advance(0)
 	return a, app, spy

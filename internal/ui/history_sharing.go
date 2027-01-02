@@ -21,9 +21,6 @@ func (a *App) roomHistorySharing(roomID id.RoomID) mxmodel.HistorySharing {
 	if roomID == "" {
 		return mxmodel.HistorySharing{}
 	}
-	if a.historySharingFn != nil {
-		return a.historySharingFn(roomID)
-	}
 	if a.matrix == nil {
 		return mxmodel.HistorySharing{}
 	}

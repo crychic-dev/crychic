@@ -223,7 +223,7 @@ func TestMessageReactionPickerShrinksWithoutOuterScroll(t *testing.T) {
 
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
-	a.customEmojiPacksFn = func(id.RoomID) []state.CustomEmojiPack {
+	serviceFor(a).GetCustomEmojiPacksFn = withoutContext(func(id.RoomID) []state.CustomEmojiPack {
 		return []state.CustomEmojiPack{
 			{
 				ID:   "room:short",
@@ -233,7 +233,7 @@ func TestMessageReactionPickerShrinksWithoutOuterScroll(t *testing.T) {
 				},
 			},
 		}
-	}
+	})
 	// Short window so HoldToRoom must clamp the ~403pt picker; its inner list
 	// should shrink rather than overflowing an outer ContextMenu scroll view.
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 380))
@@ -287,7 +287,7 @@ func TestCustomReactionsFreeformAndCustomPacks(t *testing.T) {
 
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
-	a.customEmojiPacksFn = func(id.RoomID) []state.CustomEmojiPack {
+	serviceFor(a).GetCustomEmojiPacksFn = withoutContext(func(id.RoomID) []state.CustomEmojiPack {
 		return []state.CustomEmojiPack{
 			{
 				ID:   "room:test",
@@ -298,7 +298,7 @@ func TestCustomReactionsFreeformAndCustomPacks(t *testing.T) {
 				},
 			},
 		}
-	}
+	})
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
 	app.Advance(0)
 
@@ -488,7 +488,7 @@ func TestComposerCustomEmojiAndInlineEmoticonRender(t *testing.T) {
 
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
-	a.customEmojiPacksFn = func(id.RoomID) []state.CustomEmojiPack {
+	serviceFor(a).GetCustomEmojiPacksFn = withoutContext(func(id.RoomID) []state.CustomEmojiPack {
 		return []state.CustomEmojiPack{
 			{
 				ID:   "room:test",
@@ -498,7 +498,7 @@ func TestComposerCustomEmojiAndInlineEmoticonRender(t *testing.T) {
 				},
 			},
 		}
-	}
+	})
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
 	app.Advance(0)
 
@@ -1516,7 +1516,7 @@ func TestReactionPillRightClickMenuAndUserProfile(t *testing.T) {
 
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
-	a.reactionDetailsFn = func(roomID id.RoomID, eventID id.EventID, key string) mxmodel.ReactionDetails {
+	fakeReactionDetails(a, func(roomID id.RoomID, eventID id.EventID, key string) mxmodel.ReactionDetails {
 		return mxmodel.ReactionDetails{
 			Key: key,
 			Senders: []mxmodel.ReactionSender{
@@ -1530,14 +1530,14 @@ func TestReactionPillRightClickMenuAndUserProfile(t *testing.T) {
 				Shortcode: "blobcat",
 			},
 		}
-	}
+	})
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
 	app.Advance(0)
 
 	// Right-clicking the custom reaction pill shows who reacted + pack actions immediately.
 	app.RightClick("label:Custom reaction 2")
-	app.Advance(0)
+	waitUntil(t, app, "reaction menu", func() bool { return app.Exists("text:Reacted by (2)") })
 	if len(app.Query("text:Reacted by (2)")) != 1 {
 		t.Fatalf("expected 'Reacted by (2)' header in reaction context menu")
 	}
@@ -1550,7 +1550,7 @@ func TestReactionPillRightClickMenuAndUserProfile(t *testing.T) {
 
 	// Clicking a user in the Reacted by list opens User Details for that user.
 	app.Press("label:Alice")
-	app.Advance(0)
+	waitUntil(t, app, "user details", func() bool { return a.userDetailsID.Get() != "" })
 	if got := a.userDetailsID.Get(); got != "@alice:example.org" {
 		t.Fatalf("expected clicking Alice in reaction menu to open User Details, got %q", got)
 	}
@@ -1581,17 +1581,17 @@ func TestReactionPillMenuFollowsScrollAndClosesOutOfSight(t *testing.T) {
 	last := msgs[len(msgs)-1]
 	last.Reactions = []state.Reaction{{Key: "👍", Count: 1, Reacted: false}}
 	a, app := newUserPillTimelineApp(t, msgs...)
-	a.reactionDetailsFn = func(roomID id.RoomID, eventID id.EventID, key string) mxmodel.ReactionDetails {
+	fakeReactionDetails(a, func(roomID id.RoomID, eventID id.EventID, key string) mxmodel.ReactionDetails {
 		return mxmodel.ReactionDetails{
 			Key: key,
 			Senders: []mxmodel.ReactionSender{
 				{UserID: "@alice:example.org", DisplayName: "Alice", Abbr: "A", ColorIndex: 1},
 			},
 		}
-	}
+	})
 
 	app.RightClick("label:Reaction 👍 1")
-	app.Advance(0)
+	waitUntil(t, app, "reaction menu", func() bool { return app.Exists("text:Reacted by (1)") })
 	headers := app.Query("text:Reacted by (1)")
 	if len(headers) != 1 {
 		t.Fatalf("expected reaction menu header, got %d", len(headers))

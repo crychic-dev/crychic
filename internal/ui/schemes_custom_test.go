@@ -46,7 +46,7 @@ func TestSchemeImportAfterAttachmentUnmount(t *testing.T) {
 					t.Fatal(err)
 				}
 				release := make(chan struct{})
-				a.fetchSchemeBytesFn = func(context.Context, id.ContentURIString, *event.EncryptedFileInfo, int64) ([]byte, error) {
+				serviceFor(a).FetchBoundedBytesFn = func(context.Context, id.ContentURIString, *event.EncryptedFileInfo, int64) ([]byte, error) {
 					select {
 					case <-release:
 					case <-t.Context().Done():

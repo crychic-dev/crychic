@@ -236,9 +236,6 @@ func (a *App) inCallHere(roomID id.RoomID) bool {
 // callsSupported reports whether the homeserver advertises what calls need.
 func (a *App) callsSupported() bool {
 	a.observeService()
-	if a.rtcSupportFn != nil {
-		return a.rtcSupportFn().Available()
-	}
 	return a.matrix != nil && a.matrix.Calls().RTCSupport().Available()
 }
 

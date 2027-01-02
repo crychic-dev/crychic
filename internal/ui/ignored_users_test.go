@@ -28,7 +28,7 @@ func TestUserDetailsIgnoreConfirmsBeforeIgnoring(t *testing.T) {
 	a, app := newMutualRoomsUITestApp(t, "")
 	release := make(chan error)
 	var calls []id.UserID
-	a.ignoreUserFn = func(_ context.Context, uid id.UserID) error {
+	serviceFor(a).IgnoreUserFn = func(_ context.Context, uid id.UserID) error {
 		calls = append(calls, uid)
 		err := <-release
 		if err == nil {
@@ -76,7 +76,7 @@ func TestPrivacySettingsIgnoredUsersUnignore(t *testing.T) {
 	a, app := newMutualRoomsUITestApp(t, "")
 	release := make(chan error)
 	var calls []id.UserID
-	a.unignoreUserFn = func(_ context.Context, uid id.UserID) error {
+	serviceFor(a).UnignoreUserFn = func(_ context.Context, uid id.UserID) error {
 		calls = append(calls, uid)
 		err := <-release
 		if err == nil {

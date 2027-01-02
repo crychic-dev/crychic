@@ -148,14 +148,14 @@ func TestSidebarRemoveRoomFromSpace(t *testing.T) {
 		s.SpaceEdges[parent] = []id.RoomID{lobby, guild}
 		s.SpaceEdges[guild] = []id.RoomID{quest}
 	})
-	a.canEditSpaceChildrenHook = func(spaceID id.RoomID) bool { return spaceID == parent }
-	a.canRevokeSpaceMembersHook = func(roomID, spaceID id.RoomID) bool { return roomID == lobby && spaceID == parent }
+	serviceFor(a).CanEditSpaceChildrenFn = withoutContext(func(spaceID id.RoomID) bool { return spaceID == parent })
+	serviceFor(a).CanRevokeSpaceMembersFn = func(_ context.Context, roomID, spaceID id.RoomID) bool { return roomID == lobby && spaceID == parent }
 	type removal struct {
 		space, child id.RoomID
 		revoke       bool
 	}
 	removed := make(chan removal, 1)
-	a.removeSpaceChildHook = func(_ context.Context, spaceID, childID id.RoomID, revokeMembers bool) error {
+	serviceFor(a).RemoveSpaceChildFn = func(_ context.Context, spaceID, childID id.RoomID, revokeMembers bool) error {
 		removed <- removal{spaceID, childID, revokeMembers}
 		if revokeMembers {
 			return errors.Join(mxmodel.ErrSpaceMembersStillAdmitted, errors.New("refused"))
@@ -859,9 +859,9 @@ func TestSidebarMoveRoomInSpace(t *testing.T) {
 		s.SpaceEdges[parent] = []id.RoomID{first, second}
 		s.SpaceChildOrders[parent] = map[id.RoomID]string{first: "a", second: "b"}
 	})
-	a.canEditSpaceChildrenHook = func(spaceID id.RoomID) bool { return spaceID == parent }
+	serviceFor(a).CanEditSpaceChildrenFn = withoutContext(func(spaceID id.RoomID) bool { return spaceID == parent })
 	moved := make(chan int, 1)
-	a.moveSpaceChildHook = func(_ context.Context, spaceID, childID id.RoomID, delta int) error {
+	serviceFor(a).MoveSpaceChildFn = func(_ context.Context, spaceID, childID id.RoomID, delta int) error {
 		if spaceID != parent || childID != first {
 			t.Errorf("moved %s in %s", childID, spaceID)
 		}
@@ -1004,7 +1004,7 @@ func TestSidebarRoomContextMenuSubmenus(t *testing.T) {
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	setLevel := make(chan state.RoomNotifyLevel, 1)
-	a.setRoomNotifyLevelFn = func(_ context.Context, roomID id.RoomID, level state.RoomNotifyLevel) error {
+	serviceFor(a).SetRoomNotifyLevelFn = func(_ context.Context, roomID id.RoomID, level state.RoomNotifyLevel) error {
 		if roomID != room {
 			t.Errorf("roomID = %s, want %s", roomID, room)
 		}

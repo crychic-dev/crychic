@@ -19,9 +19,6 @@ import (
 )
 
 func (a *App) jumpToDate(ctx context.Context, svc backend.Service, roomID id.RoomID, day time.Time) (id.EventID, error) {
-	if a.jumpToDateFn != nil {
-		return a.jumpToDateFn(ctx, roomID, day)
-	}
 	if svc == nil {
 		return "", nil
 	}

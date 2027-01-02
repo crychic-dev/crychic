@@ -93,7 +93,7 @@ func TestHiddenImageRevealsInPlaceWithoutLayoutShift(t *testing.T) {
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	fake := &fakeMediaPreview{notify: a.NotifyStateChanged}
-	a.mediaPreviewHook = fake
+	serviceFor(a).MediaPreviewAPI = fake
 	a.SetInitialRoom(rid)
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1100, 760))
 	app.Settle()
@@ -140,7 +140,7 @@ func TestHiddenInlineImagesRevealWithTheirMessage(t *testing.T) {
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	fake := &fakeMediaPreview{notify: a.NotifyStateChanged}
-	a.mediaPreviewHook = fake
+	serviceFor(a).MediaPreviewAPI = fake
 	a.SetInitialRoom(rid)
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1100, 760))
 	app.Settle()
@@ -163,7 +163,7 @@ func TestPrivacyMediaPreviewControls(t *testing.T) {
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	fake := &fakeMediaPreview{show: true, inviteAvatars: true}
-	a.mediaPreviewHook = fake
+	serviceFor(a).MediaPreviewAPI = fake
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 700))
 	app.Advance(0)
 	a.openSettingsTab("privacy")
@@ -197,7 +197,7 @@ func TestInviteAvatarHiddenByPolicy(t *testing.T) {
 	t.Parallel()
 	a, _, _ := newInviteTestApp(t, 1000, 700, nil)
 	fake := &fakeMediaPreview{inviteAvatars: true}
-	a.mediaPreviewHook = fake
+	serviceFor(a).MediaPreviewAPI = fake
 	dm := state.Invite{IsDirect: true, InviterAvatarMXC: "mxc://ex/inviter"}
 	room := state.Invite{AvatarMXC: "mxc://ex/room"}
 	if a.inviteAvatarMXC(dm) != "mxc://ex/inviter" || a.inviteAvatarMXC(room) != "mxc://ex/room" {

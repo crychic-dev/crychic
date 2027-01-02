@@ -103,7 +103,7 @@ func TestAttachmentPaneLargeRoom(t *testing.T) {
 	st.Timelines[next] = []*state.Message{{RoomID: next, EventID: "$next", Sender: "@bob:example.org", MsgType: string(event.MsgText), Body: "https://example.org/next"}}
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	previews := &pendingAttachmentPreviews{}
-	a.urlPreviewHook = previews
+	serviceFor(a).URLPreviewAPI = previews
 	a.SetInitialRoom(rid)
 	var open *core.Signal[bool]
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {

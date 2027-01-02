@@ -56,9 +56,6 @@ func newOwnDevicesState(cx *core.Scope) ownDevicesState {
 }
 
 func (a *App) getOwnDevices(ctx context.Context, svc backend.Service) ([]mxmodel.OwnDeviceInfo, error) {
-	if a.getOwnDevicesFn != nil {
-		return a.getOwnDevicesFn(ctx)
-	}
 	if svc == nil {
 		return nil, mxerr.ErrClientUnavailable
 	}
@@ -113,9 +110,6 @@ func (a *App) refreshOwnDevices(cx *core.Scope) {
 }
 
 func (a *App) accountManagement(ctx context.Context, svc backend.Service) (*mxmodel.AccountManagement, error) {
-	if a.accountManagementFn != nil {
-		return a.accountManagementFn(ctx)
-	}
 	if svc == nil {
 		return nil, mxerr.ErrClientUnavailable
 	}
@@ -123,9 +117,6 @@ func (a *App) accountManagement(ctx context.Context, svc backend.Service) (*mxmo
 }
 
 func (a *App) deleteOwnDevices(ctx context.Context, svc backend.Service, deviceIDs []id.DeviceID, auth *uia.Auth) error {
-	if a.deleteOwnDevicesFn != nil {
-		return a.deleteOwnDevicesFn(ctx, deviceIDs, auth)
-	}
 	if svc == nil {
 		return mxerr.ErrClientUnavailable
 	}
@@ -163,9 +154,6 @@ func (a *App) beginDeviceSignOut(cx *core.Scope, deviceIDs []id.DeviceID) {
 }
 
 func (a *App) renameOwnDevice(ctx context.Context, svc backend.Service, deviceID id.DeviceID, name string) error {
-	if a.renameOwnDeviceFn != nil {
-		return a.renameOwnDeviceFn(ctx, deviceID, name)
-	}
 	if svc == nil {
 		return mxerr.ErrClientUnavailable
 	}
@@ -173,9 +161,6 @@ func (a *App) renameOwnDevice(ctx context.Context, svc backend.Service, deviceID
 }
 
 func (a *App) startDeviceVerification(ctx context.Context, svc backend.Service) error {
-	if a.startDeviceVerificationFn != nil {
-		return a.startDeviceVerificationFn(ctx)
-	}
 	if svc == nil {
 		return mxerr.ErrClientUnavailable
 	}

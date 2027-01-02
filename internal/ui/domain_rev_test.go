@@ -223,7 +223,7 @@ func TestDomainRevisionIsolation(t *testing.T) {
 			writeDomain(state.DomainPresence, presence)(a, store)
 		}, domainCounts{presence: 1, service: 1}},
 		{"capabilities loaded with store change", func(a *App, store *state.Store) {
-			a.serverCapsFn = func() mxmodel.ServerCapabilities { return mxmodel.ServerCapabilities{Loaded: true} }
+			serviceFor(a).ServerCapabilitiesFn = func() mxmodel.ServerCapabilities { return mxmodel.ServerCapabilities{Loaded: true} }
 			writeDomain(state.DomainPresence, presence)(a, store)
 		}, domainCounts{presence: 1, service: 1}},
 		{"service notice batched with a sync", func(a *App, store *state.Store) {

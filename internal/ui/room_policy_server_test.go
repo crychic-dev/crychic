@@ -19,7 +19,7 @@ import (
 	"crychic/internal/state"
 )
 
-func policyServerTestApp(t *testing.T, details *mxmodel.RoomDetails, hooks *roomSettingsTestHooks) *nsgotest.App {
+func policyServerTestApp(t *testing.T, details *mxmodel.RoomDetails, hooks *roomSettingsFake) *nsgotest.App {
 	t.Helper()
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) {
@@ -30,7 +30,7 @@ func policyServerTestApp(t *testing.T, details *mxmodel.RoomDetails, hooks *room
 		s.Rooms[details.ID] = &state.Room{ID: details.ID, Name: details.Name}
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.roomSettingsHooks = hooks
+	(hooks).install(a)
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 700))
 	app.Advance(0)
 	a.postToRoot(func(*core.Scope) {
@@ -49,10 +49,7 @@ func TestPolicyServerRowSetsAndTurnsOff(t *testing.T) {
 	var mu sync.Mutex
 	var set []string
 	unset := 0
-	hooks := &roomSettingsTestHooks{
-		caps: func(id.RoomID) mxmodel.RoomSettingsCaps {
-			return mxmodel.RoomSettingsCaps{CanSetPolicyServer: true}
-		},
+	hooks := &roomSettingsFake{
 		setPolicyServer: func(_ context.Context, rid id.RoomID, server string) (mxmodel.RoomPolicyServer, error) {
 			mu.Lock()
 			defer mu.Unlock()
@@ -69,7 +66,7 @@ func TestPolicyServerRowSetsAndTurnsOff(t *testing.T) {
 			return nil
 		},
 	}
-	app := policyServerTestApp(t, &mxmodel.RoomDetails{ID: room, Name: "Room", JoinRule: "invite"}, hooks)
+	app := policyServerTestApp(t, &mxmodel.RoomDetails{SettingsCaps: mxmodel.RoomSettingsCaps{CanSetPolicyServer: true}, ID: room, Name: "Room", JoinRule: "invite"}, hooks)
 
 	app.Find("role:dialog Details >> text:Policy Server")
 	if app.Exists("id:policy-server-save") || app.Exists("id:policy-server-remove") {
@@ -104,12 +101,8 @@ func TestPolicyServerRowSetsAndTurnsOff(t *testing.T) {
 func TestPolicyServerRowReadOnly(t *testing.T) {
 	t.Parallel()
 	const room = id.RoomID("!room:example.org")
-	hooks := &roomSettingsTestHooks{
-		caps: func(id.RoomID) mxmodel.RoomSettingsCaps {
-			return mxmodel.RoomSettingsCaps{CanEditName: true}
-		},
-	}
-	app := policyServerTestApp(t, &mxmodel.RoomDetails{ID: room, Name: "Room", JoinRule: "invite", PolicyServer: "policy.example.org"}, hooks)
+	hooks := &roomSettingsFake{}
+	app := policyServerTestApp(t, &mxmodel.RoomDetails{SettingsCaps: mxmodel.RoomSettingsCaps{CanEditName: true}, ID: room, Name: "Room", JoinRule: "invite", PolicyServer: "policy.example.org"}, hooks)
 	app.Find("role:dialog Details >> text:Policy Server")
 	app.Find("role:dialog Details >> text:policy.example.org")
 	if app.Exists("role:dialog Details >> role:textbox") {
@@ -120,12 +113,8 @@ func TestPolicyServerRowReadOnly(t *testing.T) {
 func TestPolicyServerRowHiddenWithoutServer(t *testing.T) {
 	t.Parallel()
 	const room = id.RoomID("!room:example.org")
-	hooks := &roomSettingsTestHooks{
-		caps: func(id.RoomID) mxmodel.RoomSettingsCaps {
-			return mxmodel.RoomSettingsCaps{CanEditName: true}
-		},
-	}
-	app := policyServerTestApp(t, &mxmodel.RoomDetails{ID: room, Name: "Room", JoinRule: "invite"}, hooks)
+	hooks := &roomSettingsFake{}
+	app := policyServerTestApp(t, &mxmodel.RoomDetails{SettingsCaps: mxmodel.RoomSettingsCaps{CanEditName: true}, ID: room, Name: "Room", JoinRule: "invite"}, hooks)
 	if app.Exists("role:dialog Details >> text:Policy Server") {
 		t.Fatal("policy server row shown for a room without one")
 	}

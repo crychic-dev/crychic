@@ -108,12 +108,7 @@ type App struct {
 	transcriptionState
 	mediaState
 
-	roomTestHooks
-	peopleTestHooks
-	messageTestHooks
-	runtimeTestHooks
-	accountTestHooks
-	trustTestHooks
+	platformOverrides
 }
 
 func (a *App) now() time.Time {
@@ -131,9 +126,6 @@ func (a *App) detectSystemTimeZone() string {
 }
 
 func (a *App) serverCapabilities() mxmodel.ServerCapabilities {
-	if a.serverCapsFn != nil {
-		return a.serverCapsFn()
-	}
 	if a.matrix == nil {
 		return mxmodel.ServerCapabilities{}
 	}
@@ -141,9 +133,6 @@ func (a *App) serverCapabilities() mxmodel.ServerCapabilities {
 }
 
 func (a *App) getUserProperties(ctx context.Context, svc backend.Service, userID id.UserID) (string, error) {
-	if a.getUserPropertiesFn != nil {
-		return a.getUserPropertiesFn(ctx, userID)
-	}
 	if svc == nil {
 		return "", mxerr.ErrClientUnavailable
 	}

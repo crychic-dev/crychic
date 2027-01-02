@@ -78,8 +78,7 @@ func TestDetailsAvatarOpensReadOnlyLightbox(t *testing.T) {
 			app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 700))
 			app.Advance(0)
 			a.postToRoot(func(cx *core.Scope) {
-				a.openDetailsPage(cx, roomID, detailsPageMain)
-				a.detailsData.Set(&mxmodel.RoomDetails{ID: roomID, Name: tc.label, Abbr: tc.label[:1], IsSpace: tc.isSpace, AvatarMXC: avatarMXC})
+				a.showRoomDetails(cx, roomID, detailsPageMain, &mxmodel.RoomDetails{ID: roomID, Name: tc.label, Abbr: tc.label[:1], IsSpace: tc.isSpace, AvatarMXC: avatarMXC})
 			})
 			app.Settle()
 
@@ -145,8 +144,7 @@ func TestRoomDetailsSubpages(t *testing.T) {
 	// Without a Matrix service openDetailsPage loads no details, so the test
 	// supplies them.
 	a.postToRoot(func(cx *core.Scope) {
-		a.openDetailsPage(cx, room, detailsPageMain)
-		a.detailsData.Set(details)
+		a.showRoomDetails(cx, room, detailsPageMain, details)
 	})
 	app.Settle()
 
@@ -189,8 +187,7 @@ func TestRoomDetailsSubpages(t *testing.T) {
 	a.detailsRoom.Set("")
 	app.Settle()
 	a.postToRoot(func(cx *core.Scope) {
-		a.openDetailsPage(cx, room, detailsPageAdvanced)
-		a.detailsData.Set(details)
+		a.showRoomDetails(cx, room, detailsPageAdvanced, details)
 	})
 	app.Settle()
 	app.Find("role:dialog >> text:Room State")
@@ -211,8 +208,7 @@ func TestRoomDetailsTagsPage(t *testing.T) {
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 700))
 	app.Advance(0)
 	a.postToRoot(func(cx *core.Scope) {
-		a.openDetailsPage(cx, room, detailsPageMain)
-		a.detailsData.Set(&mxmodel.RoomDetails{ID: room, Name: "Desk", Abbr: "D"})
+		a.showRoomDetails(cx, room, detailsPageMain, &mxmodel.RoomDetails{ID: room, Name: "Desk", Abbr: "D"})
 	})
 	app.Settle()
 
@@ -247,19 +243,18 @@ func TestRoomDetailsDeduplicatesYourRole(t *testing.T) {
 
 	// Without a Permissions subpage, Your Role still appears in the details metadata.
 	a.postToRoot(func(cx *core.Scope) {
-		a.openDetailsPage(cx, room, detailsPageMain)
-		a.detailsData.Set(details)
+		a.showRoomDetails(cx, room, detailsPageMain, details)
 	})
 	app.Settle()
 	app.Find("role:dialog >> text:Your Role")
 	app.Find("role:dialog >> text:Moderator")
 
 	// With a Permissions subpage, Permissions shows the role and Your Role is not repeated.
-	a.roomSettingsHooks = &roomSettingsTestHooks{
+	(&roomSettingsFake{
 		getPowerLevels: func(id.RoomID) mxmodel.RoomPowerLevelsSnapshot {
 			return mxmodel.RoomPowerLevelsSnapshot{}
 		},
-	}
+	}).install(a)
 	a.postToRoot(func(cx *core.Scope) {
 		a.detailsData.Set(&mxmodel.RoomDetails{
 			ID:             room,
@@ -293,8 +288,7 @@ func TestRoomDetailsDeduplicatesSingleReadOnlyPrimaryAlias(t *testing.T) {
 	app.Advance(0)
 
 	a.postToRoot(func(cx *core.Scope) {
-		a.openDetailsPage(cx, room, detailsPageMain)
-		a.detailsData.Set(&mxmodel.RoomDetails{
+		a.showRoomDetails(cx, room, detailsPageMain, &mxmodel.RoomDetails{
 			ID:             room,
 			Name:           "Only",
 			Abbr:           "O",

@@ -498,7 +498,7 @@ func TestRoomDetailsNotifyTogglesUpdateImmediately(t *testing.T) {
 
 	release := make(chan error)
 	var calledLevel state.RoomNotifyLevel
-	a.setRoomNotifyLevelFn = func(_ context.Context, roomID id.RoomID, level state.RoomNotifyLevel) error {
+	serviceFor(a).SetRoomNotifyLevelFn = func(_ context.Context, roomID id.RoomID, level state.RoomNotifyLevel) error {
 		calledLevel = level
 		err := <-release
 		if err == nil {

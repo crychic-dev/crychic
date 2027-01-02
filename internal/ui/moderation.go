@@ -19,7 +19,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix/mxerr"
 	"crychic/internal/state"
 
 	"crychic/internal/matrix/mxmodel"
@@ -210,8 +209,8 @@ func (a *App) buildInviteUserPopup(cx *core.Scope, currentRoom func() id.RoomID,
 	submit = func() {
 		rid := currentRoom()
 		target := strings.TrimSpace(userInput.Get())
-		svc, invite := a.matrix, a.inviteTargetFn
-		if rid == "" || busy.GetUntracked() || (svc == nil && invite == nil) {
+		svc := a.matrix
+		if rid == "" || busy.GetUntracked() || svc == nil {
 			return
 		}
 		if target == "" {
@@ -224,12 +223,6 @@ func (a *App) buildInviteUserPopup(cx *core.Scope, currentRoom func() id.RoomID,
 			Busy:  busy,
 			Guard: a.sameMatrix(svc),
 			Work: func(ctx context.Context) (mxmodel.InviteHistoryNotice, error) {
-				if invite != nil {
-					return "", invite(ctx, rid, target, locale)
-				}
-				if svc == nil {
-					return "", mxerr.ErrClientUnavailable
-				}
 				return svc.InviteTarget(ctx, rid, target, locale)
 			},
 			OnDone: func(notice mxmodel.InviteHistoryNotice, err error) {
@@ -419,7 +412,7 @@ func (a *App) buildModerationConfirmPopup(ctl *actionPopupCtl[*moderationTarget]
 	reason := core.NewLinkedSignal(cx, func() string { _ = ctl.Target(); return "" })
 	redactEvents := core.NewLinkedSignal(cx, func() bool { _ = ctl.Target(); return false })
 	canRedact := func(t *moderationTarget) bool {
-		return a.matrix == nil || a.roomModerationCaps(t.RoomID).CanRedactMembers
+		return a.roomModerationCaps(t.RoomID).CanRedactMembers
 	}
 	targetPill := a.adwUserPill(cx, adwUserPillOptions{
 		UserID:       func() id.UserID { return ctl.Target().UserID },
@@ -478,18 +471,12 @@ func (a *App) buildModerationConfirmPopup(ctl *actionPopupCtl[*moderationTarget]
 		ConfirmStyle: kit.ButtonDestructive,
 		Prepare: func() (func(context.Context) error, func()) {
 			target := ctl.Target()
-			remove := a.kickUserFn
-			if target.Action == "ban" {
-				remove = a.banUserFn
+			if a.matrix == nil {
+				return nil, nil
 			}
-			if remove == nil {
-				if a.matrix == nil {
-					return nil, nil
-				}
-				remove = a.matrix.KickUserWithOptions
-				if target.Action == "ban" {
-					remove = a.matrix.BanUserWithOptions
-				}
+			remove := a.matrix.KickUserWithOptions
+			if target.Action == "ban" {
+				remove = a.matrix.BanUserWithOptions
 			}
 			r, hideMessages := reason.Get(), redactEvents.Get() && canRedact(target)
 			return func(ctx context.Context) error {

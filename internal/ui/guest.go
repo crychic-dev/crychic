@@ -166,13 +166,10 @@ func (a *App) openGuestUpgradeDialog() {
 			if busy.Get() || !current() {
 				return
 			}
-			upgradeFn := a.upgradeGuestFn
-			if upgradeFn == nil {
-				if a.matrix == nil {
-					return
-				}
-				upgradeFn = a.matrix.UpgradeGuest
+			if a.matrix == nil {
+				return
 			}
+			upgradeFn := a.matrix.UpgradeGuest
 
 			pass := password.Get()
 			stage := prompt.Get()

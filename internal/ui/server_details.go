@@ -43,9 +43,6 @@ func (a *App) newServerInfoView(cx *core.Scope) *serverinfo.View {
 }
 
 func (a *App) serverInfoFetcher() serverinfo.FetchFunc {
-	if a.fetchServerInfoFn != nil {
-		return a.fetchServerInfoFn
-	}
 	svc := a.matrix
 	return func(ctx context.Context, serverName string) (mxmodel.ServerInfo, error) {
 		if svc == nil {

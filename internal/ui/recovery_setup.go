@@ -43,9 +43,6 @@ type recoveryPlan struct {
 }
 
 func (a *App) recoveryFor(svc backend.Service) recoveryBackend {
-	if a.recoveryAPI != nil {
-		return a.recoveryAPI
-	}
 	if svc == nil {
 		return nil
 	}

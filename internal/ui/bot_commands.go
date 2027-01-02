@@ -17,9 +17,6 @@ import (
 )
 
 func (a *App) botCommands(roomID id.RoomID) []mxmodel.BotCommand {
-	if a.botCommandsFn != nil {
-		return a.botCommandsFn(roomID)
-	}
 	if a.matrix == nil || roomID == "" {
 		return nil
 	}

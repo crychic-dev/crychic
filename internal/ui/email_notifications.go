@@ -23,9 +23,6 @@ type emailNotifyBackend interface {
 }
 
 func (a *App) emailNotifyBackend() emailNotifyBackend {
-	if a.emailNotifyAPI != nil {
-		return a.emailNotifyAPI
-	}
 	if a.matrix == nil {
 		return nil
 	}

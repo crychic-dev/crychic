@@ -50,10 +50,10 @@ func TestScheduledListManagesMessages(t *testing.T) {
 	loc := jumpDateWallTime.Location()
 	calls := make(chan scheduledActionCall, 4)
 	results := make(chan error, 4)
-	a.scheduledActionFn = func(_ context.Context, action scheduledAction, roomID id.RoomID, delayID id.DelayID) error {
+	fakeScheduledAction(a, func(_ context.Context, action scheduledAction, roomID id.RoomID, delayID id.DelayID) error {
 		calls <- scheduledActionCall{action, roomID, delayID}
 		return <-results
-	}
+	})
 	// forget stands in for the service dropping a record and notifying.
 	forget := func(delayID id.DelayID) {
 		a.store.WithLock(func(st *state.Store) { st.RemoveScheduledLocked(room, delayID) })
@@ -130,9 +130,9 @@ func TestScheduledEditKeepsMessageWhenCancelFails(t *testing.T) {
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	app.Clock.SetWallTime(jumpDateWallTime)
 	const room = id.RoomID("!r1:example.org")
-	a.scheduledActionFn = func(context.Context, scheduledAction, id.RoomID, id.DelayID) error {
+	fakeScheduledAction(a, func(context.Context, scheduledAction, id.RoomID, id.DelayID) error {
 		return context.DeadlineExceeded
-	}
+	})
 	a.store.WithLock(func(st *state.Store) {
 		st.PutScheduledLocked(state.ScheduledMessage{DelayID: "d1", RoomID: room, Text: "later", SendAt: jumpDateWallTime.Add(time.Hour)})
 	})

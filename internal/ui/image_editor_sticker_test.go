@@ -46,8 +46,8 @@ func TestImageEditorStickerPackExport(t *testing.T) {
 	defer srv.Close()
 	a, app := startLayerEditor(t)
 	mgr := media.New(testMediaSession(srv.URL), nil)
-	a.mediaMgrFn = func() backend.Media { return mgr }
-	a.stickerPacksFn = func(room id.RoomID) []state.CustomEmojiPack {
+	serviceFor(a).MediaFn = func() backend.Media { return mgr }
+	serviceFor(a).GetStickerPacksFn = withoutContext(func(room id.RoomID) []state.CustomEmojiPack {
 		if room != "!photo:example.org" {
 			return nil
 		}
@@ -58,7 +58,7 @@ func TestImageEditorStickerPackExport(t *testing.T) {
 				{Shortcode: "missing", Body: "Missing", URL: "mxc://example.org/missing", MIME: "image/gif"},
 			},
 		}}
-	}
+	})
 	app.Press("label:Sticker")
 	app.Find("text:Cats")
 	app.Press("label:Sticker Missing")

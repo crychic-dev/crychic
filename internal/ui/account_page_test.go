@@ -13,7 +13,7 @@ import (
 
 func managedAt(mgmt *mxmodel.AccountManagement) func(*App) {
 	return func(a *App) {
-		a.accountManagementFn = func(context.Context) (*mxmodel.AccountManagement, error) { return mgmt, nil }
+		serviceFor(a).AccountManagementFn = func(context.Context) (*mxmodel.AccountManagement, error) { return mgmt, nil }
 	}
 }
 

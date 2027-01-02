@@ -296,7 +296,7 @@ func TestFailedInlineMediaPressRetriesInPlaceInsteadOfLightbox(t *testing.T) {
 		s.Timelines[rid] = []*state.Message{msg}
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.mediaMgrFn = func() backend.Media { return mm }
+	serviceFor(a).MediaFn = func() backend.Media { return mm }
 	a.SetInitialRoom(rid)
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
 
@@ -361,7 +361,7 @@ func TestMediaHandleSwitchAccountDuringDownload(t *testing.T) {
 		a := newUnmountedTestApp()
 		a.initPrefs(cx)
 		a.initThemeSignals(cx)
-		a.mediaMgrFn = active.Get
+		serviceFor(a).MediaFn = active.Get
 		handle = a.trackMedia(cx, func() mxmedia.Ref { return ref }, nil)
 		return handle.View(mediaViewSpec{
 			Style:   core.Style{Width: core.Pt(40), Height: core.Pt(40)},
@@ -412,7 +412,7 @@ func TestMediaHandleAutoRetriesTransientFailure(t *testing.T) {
 	ref := mxmedia.Ref{MXC: "mxc://example.org/auto-retry", MIME: "image/png", Use: mxmedia.Inline, Size: inlineImageMaxEdge}
 
 	a := newUnmountedTestApp()
-	a.mediaMgrFn = func() backend.Media { return mm }
+	serviceFor(a).MediaFn = func() backend.Media { return mm }
 	var handle *mediaHandle
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		a.initPrefs(cx)
@@ -465,7 +465,7 @@ func TestMediaHandleHealsWhenOriginalCachesLocally(t *testing.T) {
 	inlineRef := mxmedia.Ref{MXC: mxc, MIME: "image/png", Use: mxmedia.Inline, Size: inlineImageMaxEdge}
 
 	a, _, alice, _ := newMultiAccountClient(t, &secretstoretest.Memory{})
-	a.mediaMgrFn = func() backend.Media { return mm }
+	serviceFor(a).MediaFn = func() backend.Media { return mm }
 	mm.SetOnRetryAvailable(func() { a.onAccountChanged(alice.ID) })
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
 	var handle *mediaHandle

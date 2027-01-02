@@ -38,9 +38,6 @@ type pollAnswerField struct {
 }
 
 func (a *App) sendPoll(ctx context.Context, svc backend.Service, roomID id.RoomID, draft mxmodel.PollDraft, rel mxmodel.Relation) error {
-	if a.sendPollFn != nil {
-		return a.sendPollFn(ctx, roomID, draft, rel)
-	}
 	if svc == nil {
 		return mxerr.ErrClientUnavailable
 	}
@@ -54,9 +51,6 @@ func (a *App) canCreatePoll(cs *composerState) bool {
 	rid := a.selectedRoom.Get()
 	if rid == "" || cs.editing.Get() != nil {
 		return false
-	}
-	if a.canCreatePollFn != nil {
-		return a.canCreatePollFn(rid)
 	}
 	return a.matrix != nil && a.matrix.CanSendEvent(context.Background(), rid, event.EventUnstablePollStart.Type)
 }

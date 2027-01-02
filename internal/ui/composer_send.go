@@ -32,9 +32,6 @@ type composerSender interface {
 
 // composerSender returns what composers send through; nil while signed out.
 func (a *App) composerSender() composerSender {
-	if a.composerSendHook != nil {
-		return a.composerSendHook
-	}
 	if a.matrix == nil {
 		return nil
 	}

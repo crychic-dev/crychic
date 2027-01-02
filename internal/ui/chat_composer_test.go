@@ -53,7 +53,7 @@ func TestComposerStickerTabRendersPacks(t *testing.T) {
 
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
-	a.stickerPacksFn = func(id.RoomID) []state.CustomEmojiPack {
+	serviceFor(a).GetStickerPacksFn = withoutContext(func(id.RoomID) []state.CustomEmojiPack {
 		return []state.CustomEmojiPack{
 			{
 				ID:       "room:pack1",
@@ -65,7 +65,7 @@ func TestComposerStickerTabRendersPacks(t *testing.T) {
 				},
 			},
 		}
-	}
+	})
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
 	app.Advance(0)
 
@@ -88,7 +88,7 @@ func TestComposerStickerTabRendersPacks(t *testing.T) {
 func TestComposerStickerSendScrollsToBottom(t *testing.T) {
 	t.Parallel()
 	a, app, _, rid, _ := newJumpBackTestApp(t, 80, 900, 600, nil)
-	a.stickerPacksFn = func(id.RoomID) []state.CustomEmojiPack {
+	serviceFor(a).GetStickerPacksFn = withoutContext(func(id.RoomID) []state.CustomEmojiPack {
 		return []state.CustomEmojiPack{{
 			ID:   "room:pack1",
 			Name: "Cat Stickers",
@@ -96,9 +96,9 @@ func TestComposerStickerSendScrollsToBottom(t *testing.T) {
 				{Shortcode: "wave", Body: "Waving Cat", URL: "mxc://example.org/wave", MIME: "image/webp", Width: 512, Height: 512},
 			},
 		}}
-	}
+	})
 	spy := &sendKeySpy{calls: make(chan sendKeyCall, 8)}
-	a.composerSendHook = spy
+	serviceFor(a).ComposerAPI = spy
 
 	_, contentH, vpH := a.chatView.Metrics()
 	app.ScrollTo("id:chat-timeline-scroll", core.Point{Y: contentH - vpH - vpH/2})
@@ -151,7 +151,7 @@ func TestStickerTimelineRightClickPackActions(t *testing.T) {
 
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
-	a.reactionDetailsFn = func(roomID id.RoomID, eventID id.EventID, key string) mxmodel.ReactionDetails {
+	fakeReactionDetails(a, func(roomID id.RoomID, eventID id.EventID, key string) mxmodel.ReactionDetails {
 		return mxmodel.ReactionDetails{
 			Key: key,
 			SourcePack: &mxmodel.ImageSourcePackRef{
@@ -160,7 +160,7 @@ func TestStickerTimelineRightClickPackActions(t *testing.T) {
 				Shortcode: "wave",
 			},
 		}
-	}
+	})
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
 	app.Advance(0)
@@ -304,14 +304,14 @@ func TestPinFromContextMenuClearsUpdatingOpAfterMenuCloses(t *testing.T) {
 
 	started := make(chan bool, 1)
 	release := make(chan struct{})
-	a.pinMessageFn = func(_ context.Context, roomID id.RoomID, eventID id.EventID, pin bool) error {
+	fakePins(a, func(_ context.Context, roomID id.RoomID, eventID id.EventID, pin bool) error {
 		if roomID != rid || eventID != evtID {
-			t.Errorf("pinMessageFn(%q, %q, %v), want (%q, %q, true)", roomID, eventID, pin, rid, evtID)
+			t.Errorf("PinMessage(%q, %q, %v), want (%q, %q, true)", roomID, eventID, pin, rid, evtID)
 		}
 		started <- pin
 		<-release
 		return nil
-	}
+	})
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 640), nsgotest.Environment(core.Environment{Locale: "en-US"}))
 	app.Advance(0)
@@ -329,7 +329,7 @@ func TestPinFromContextMenuClearsUpdatingOpAfterMenuCloses(t *testing.T) {
 			t.Fatal("expected pin=true")
 		}
 	case <-time.After(uiWaitLimit):
-		t.Fatal("timed out waiting for pinMessageFn")
+		t.Fatal("timed out waiting for PinMessage")
 	}
 
 	if !a.messageOpRunning(pinOp(evtID)) {
@@ -547,11 +547,11 @@ func TestStickerPickerVirtualizesLargePacks(t *testing.T) {
 
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
-	a.stickerPacksFn = func(id.RoomID) []state.CustomEmojiPack {
+	serviceFor(a).GetStickerPacksFn = withoutContext(func(id.RoomID) []state.CustomEmojiPack {
 		return []state.CustomEmojiPack{
 			{Name: "Mega Pack", RoomID: rid, StateKey: "mega", Emojis: emojis},
 		}
-	}
+	})
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 650))
 	app.Advance(0)
 
@@ -596,14 +596,14 @@ func TestStickerPickerScrollRecyclingShowsCorrectPacks(t *testing.T) {
 
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
-	a.stickerPacksFn = func(id.RoomID) []state.CustomEmojiPack {
+	serviceFor(a).GetStickerPacksFn = withoutContext(func(id.RoomID) []state.CustomEmojiPack {
 		return []state.CustomEmojiPack{
 			makePack("Personal", "user", 30),
 			makePack("Cats", "cats", 30),
 			makePack("Dogs", "dogs", 30),
 			makePack("Birds", "birds", 30),
 		}
-	}
+	})
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 650))
 	app.Advance(0)
@@ -826,19 +826,19 @@ func TestPickerPackTabsRecentCapsAndFilter(t *testing.T) {
 
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
-	a.stickerPacksFn = func(id.RoomID) []state.CustomEmojiPack {
+	serviceFor(a).GetStickerPacksFn = withoutContext(func(id.RoomID) []state.CustomEmojiPack {
 		return []state.CustomEmojiPack{
 			makePack("Cats", "cats", 12),
 			makePack("Dogs", "dogs", 12),
 			makePack("Birds", "birds", 12),
 		}
-	}
-	a.customEmojiPacksFn = func(id.RoomID) []state.CustomEmojiPack {
+	})
+	serviceFor(a).GetCustomEmojiPacksFn = withoutContext(func(id.RoomID) []state.CustomEmojiPack {
 		return []state.CustomEmojiPack{
 			makePack("Blobs", "blobs", 14),
 			makePack("Foxes", "foxes", 14),
 		}
-	}
+	})
 
 	// Recent caps: up to 8 stickers and 7 inline emojis, most recent first & deduped.
 	for i := 0; i < 10; i++ {
@@ -1399,7 +1399,7 @@ func TestComposerSendKeySetting(t *testing.T) {
 		a := NewApp(config.Dirs{}, prefsStore, st)
 		a.SetInitialRoom(rid)
 		spy := &sendKeySpy{calls: make(chan sendKeyCall, 8)}
-		a.composerSendHook = spy
+		serviceFor(a).ComposerAPI = spy
 
 		app := nsgotest.Start(t, a.Root, nsgotest.Size(1100, 720), nsgotest.Environment(core.Environment{HardwareKeyboard: true}))
 		app.Advance(0)

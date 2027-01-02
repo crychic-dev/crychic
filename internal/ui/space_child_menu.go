@@ -31,9 +31,6 @@ const spaceChildTimeout = 30 * time.Second
 // removeSpaceChild unlists childID from spaceID. With revokeMembers, members
 // of the space then need an invite to join the room.
 func (a *App) removeSpaceChild(ctx context.Context, svc backend.Service, spaceID, childID id.RoomID, revokeMembers bool) error {
-	if a.removeSpaceChildHook != nil {
-		return a.removeSpaceChildHook(ctx, spaceID, childID, revokeMembers)
-	}
 	if svc == nil {
 		return mxerr.ErrClientUnavailable
 	}
@@ -43,9 +40,6 @@ func (a *App) removeSpaceChild(ctx context.Context, svc backend.Service, spaceID
 // canRevokeSpaceMembers reports whether roomID lets members of spaceID join
 // without an invite and the user may change that.
 func (a *App) canRevokeSpaceMembers(roomID, spaceID id.RoomID) bool {
-	if a.canRevokeSpaceMembersHook != nil {
-		return a.canRevokeSpaceMembersHook(roomID, spaceID)
-	}
 	return a.matrix != nil && a.matrix.CanRevokeSpaceMembers(context.Background(), roomID, spaceID)
 }
 
@@ -117,9 +111,6 @@ func (a *App) openRemoveSpaceChild(initial spaceChildRemoval) {
 
 // moveSpaceChild moves childID by delta places in spaceID's order.
 func (a *App) moveSpaceChild(ctx context.Context, svc backend.Service, spaceID, childID id.RoomID, delta int) error {
-	if a.moveSpaceChildHook != nil {
-		return a.moveSpaceChildHook(ctx, spaceID, childID, delta)
-	}
 	if svc == nil {
 		return mxerr.ErrClientUnavailable
 	}

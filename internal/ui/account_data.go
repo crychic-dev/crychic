@@ -35,9 +35,6 @@ func (a *App) openAccountDataSource() {
 }
 
 func (a *App) getAccountDataSource(ctx context.Context, svc backend.Service) (*mxmodel.AccountDataSource, error) {
-	if a.getAccountDataSourceFn != nil {
-		return a.getAccountDataSourceFn(ctx)
-	}
 	if svc == nil {
 		return nil, mxerr.ErrClientUnavailable
 	}

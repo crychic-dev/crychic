@@ -54,7 +54,7 @@ func TestRoomUpgradePreviewLoadsReplacementSummary(t *testing.T) {
 	const rep = id.RoomID("!AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdefg")
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	var gotVia []string
-	a.roomSummaryFn = func(_ context.Context, target string, via []string) (*state.SpaceChildRoom, error) {
+	serviceFor(a).GetRoomSummaryFn = func(_ context.Context, target string, via []string) (*state.SpaceChildRoom, error) {
 		gotVia = slices.Clone(via)
 		return &state.SpaceChildRoom{ID: id.RoomID(target), Name: "Alpha 2", Abbr: "A"}, nil
 	}

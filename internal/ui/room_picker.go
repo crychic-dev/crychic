@@ -117,14 +117,10 @@ func forwardRoomSubtitle(r state.Room) string {
 // were not replaced by an upgrade.
 func (a *App) forwardSendable(ctx context.Context, svc backend.Service, rooms []id.RoomID, evtTypes []string) map[id.RoomID]bool {
 	ok := make(map[id.RoomID]bool, len(rooms))
-	if a.forwardSendableFn == nil && svc == nil {
+	if svc == nil {
 		return ok
 	}
 	for _, rid := range rooms {
-		if a.forwardSendableFn != nil {
-			ok[rid] = a.forwardSendableFn(ctx, rid, evtTypes)
-			continue
-		}
 		if svc.IsRoomReplaced(ctx, rid) {
 			continue
 		}

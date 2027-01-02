@@ -75,9 +75,9 @@ func newTranscriptionTestApp(t *testing.T, enabled bool) (*App, *nsgotest.App, *
 	tr := newTestVoiceTranscriber()
 	cat := transcription.NewCatalog(transcription.CatalogConfig{Root: t.TempDir()})
 	app.SetTranscription(cat, tr)
-	app.voiceFileFn = func(context.Context, mxmedia.FileRef) (string, error) {
+	serviceFor(app).MediaFileFn = mediaFileAt(func(context.Context, mxmedia.FileRef) (string, error) {
 		return "/tmp/fake-voice.ogg", nil
-	}
+	})
 	app.SetInitialRoom(room)
 	ui := nsgotest.Start(t, app.Root, nsgotest.Size(1000, 700))
 	ui.Settle()

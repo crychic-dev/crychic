@@ -27,7 +27,7 @@ func newPendingInvitesTestApp(t *testing.T, caps mxmodel.RoomModerationCaps, rev
 		{Token: "tok2", DisplayName: "c...@example.org", Sender: "@alice:example.org", SenderName: "Alice"},
 	}
 	var calls []string
-	a.thirdPartyInviteHooks = &thirdPartyInviteTestHooks{
+	(&thirdPartyInviteFake{
 		invites: func(roomID id.RoomID) []mxmodel.ThirdPartyInvite {
 			if roomID != "!r1:example.org" {
 				return nil
@@ -47,7 +47,7 @@ func newPendingInvitesTestApp(t *testing.T, caps mxmodel.RoomModerationCaps, rev
 			pending = slices.DeleteFunc(pending, func(inv mxmodel.ThirdPartyInvite) bool { return inv.Token == token })
 			return nil
 		},
-	}
+	}).install(a)
 	a.NotifyStateChanged()
 	a.openRightPane("members")
 	app.Advance(0)
@@ -117,19 +117,19 @@ func TestInviteDialogMatrixIDAndEmailRouting(t *testing.T) {
 		requireTerms: false,
 	}
 	a, app := newMutualRoomsUITestApp(t, "en-US")
-	a.identityServerAPI = api
+	fakeIdentityServer(a, api)
 
 	var mu sync.Mutex
 	var calls []string
 	var nextErr error
-	a.inviteTargetFn = func(_ context.Context, roomID id.RoomID, target, locale string) error {
+	fakeInvite(a, func(_ context.Context, roomID id.RoomID, target, locale string) error {
 		mu.Lock()
 		defer mu.Unlock()
 		calls = append(calls, string(roomID)+"|"+target+"|"+locale)
 		err := nextErr
 		nextErr = nil
 		return err
-	}
+	})
 
 	// 1. Matrix ID submission works unchanged.
 	a.openInviteDialog("!r1:example.org")
@@ -195,7 +195,7 @@ func TestInviteDialogEmailMissingIdentityServerGuidance(t *testing.T) {
 		cfg: state.IdentityServerState{Mode: state.IdentityServerUnset},
 	}
 	a, app := newMutualRoomsUITestApp(t, "en-US")
-	a.identityServerAPI = api
+	fakeIdentityServer(a, api)
 
 	a.openInviteDialog("!r1:example.org")
 	app.Settle()

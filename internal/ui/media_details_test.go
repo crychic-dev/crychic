@@ -180,7 +180,7 @@ func TestHiddenImageShowsSize(t *testing.T) {
 		s.Timelines[rid] = []*state.Message{img}
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.mediaPreviewHook = &fakeMediaPreview{notify: a.NotifyStateChanged}
+	serviceFor(a).MediaPreviewAPI = &fakeMediaPreview{notify: a.NotifyStateChanged}
 	a.SetInitialRoom(rid)
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1100, 760))
 	app.Settle()

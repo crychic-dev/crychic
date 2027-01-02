@@ -224,9 +224,7 @@ func (s *settingsState) developmentPage(pageCx *core.Scope) core.Node {
 // clipboard.
 func (a *App) copyAccessToken(cx *core.Scope) {
 	var value string
-	if a.accessTokenFn != nil {
-		value = a.accessTokenFn()
-	} else if svc := a.authService(); svc != nil {
+	if svc := a.authService(); svc != nil {
 		value = svc.AccessToken()
 	}
 	if value == "" {

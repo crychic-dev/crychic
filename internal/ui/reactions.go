@@ -69,9 +69,6 @@ func messageHasOwnReaction(m *state.Message, key string) bool {
 }
 
 func (a *App) customEmojiPacks(roomID id.RoomID) []state.CustomEmojiPack {
-	if a.customEmojiPacksFn != nil {
-		return a.customEmojiPacksFn(roomID)
-	}
 	if a.matrix == nil {
 		return nil
 	}
@@ -79,9 +76,6 @@ func (a *App) customEmojiPacks(roomID id.RoomID) []state.CustomEmojiPack {
 }
 
 func (a *App) stickerPacks(roomID id.RoomID) []state.CustomEmojiPack {
-	if a.stickerPacksFn != nil {
-		return a.stickerPacksFn(roomID)
-	}
 	if a.matrix == nil {
 		return nil
 	}

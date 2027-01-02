@@ -65,22 +65,6 @@ type roomSettingsSections struct {
 	upgradeButton   core.Node
 }
 
-type roomSettingsTestHooks struct {
-	caps               func(id.RoomID) mxmodel.RoomSettingsCaps
-	setRoomName        func(ctx context.Context, roomID id.RoomID, name string) error
-	setRoomTopic       func(ctx context.Context, roomID id.RoomID, topic mxrich.Draft) error
-	setRoomBanner      func(id.RoomID, core.File) (id.ContentURIString, error)
-	clearRoomBanner    func(id.RoomID) error
-	setJoinRule        func(id.RoomID, event.JoinRule) error
-	getPowerLevels     func(id.RoomID) mxmodel.RoomPowerLevelsSnapshot
-	updatePowerLevels  func(ctx context.Context, roomID id.RoomID, patch mxmodel.RoomPowerLevelsPatch) error
-	setPolicyServer    func(ctx context.Context, roomID id.RoomID, server string) (mxmodel.RoomPolicyServer, error)
-	unsetPolicyServer  func(ctx context.Context, roomID id.RoomID) error
-	getGuestAccess     func(id.RoomID) event.GuestAccess
-	setGuestAccess     func(ctx context.Context, roomID id.RoomID, access event.GuestAccess) error
-	upgradeRoomVersion func(ctx context.Context, roomID id.RoomID, target id.RoomVersion) (id.RoomID, error)
-}
-
 type roomUpgradeRequest struct {
 	roomID        id.RoomID
 	isSpace       bool
@@ -111,14 +95,11 @@ func (a *App) buildRoomSettingsSections(
 	banner *core.LinkedSignal[id.ContentURIString],
 	refreshDetails func(),
 ) roomSettingsSections {
-	if d == nil || (a.matrix == nil && a.roomSettingsHooks == nil) {
+	if d == nil || a.matrix == nil {
 		return roomSettingsSections{}
 	}
 	rid := d.ID
 	caps := d.SettingsCaps
-	if a.roomSettingsHooks != nil && a.roomSettingsHooks.caps != nil {
-		caps = a.roomSettingsHooks.caps(rid)
-	}
 	if privateChat {
 		// One-to-one DMs derive their identity from the peer's profile;
 		// editing shared room identity would override it for both sides.
@@ -156,14 +137,7 @@ func (a *App) buildRoomSettingsSections(
 	joinRule := core.NewSignal(cx, initialJoinRule)
 	savingRule := core.NewSignal(cx, false)
 
-	initialGuestAccess := event.GuestAccessForbidden
-	if a.roomSettingsHooks != nil && a.roomSettingsHooks.getGuestAccess != nil {
-		if ga := a.roomSettingsHooks.getGuestAccess(rid); ga != "" {
-			initialGuestAccess = ga
-		}
-	} else if d.GuestAccess != "" {
-		initialGuestAccess = d.GuestAccess
-	}
+	initialGuestAccess := cmp.Or(d.GuestAccess, event.GuestAccessForbidden)
 	guestAccess := core.NewSignal(cx, initialGuestAccess)
 	savingGuestAccess := core.NewSignal(cx, false)
 
@@ -206,9 +180,7 @@ func (a *App) buildRoomSettingsSections(
 			return
 		}
 		var setNameFn func(context.Context, id.RoomID, string) error
-		if a.roomSettingsHooks != nil && a.roomSettingsHooks.setRoomName != nil {
-			setNameFn = a.roomSettingsHooks.setRoomName
-		} else if a.matrix != nil {
+		if a.matrix != nil {
 			setNameFn = a.matrix.SetRoomName
 		}
 		if setNameFn == nil {
@@ -246,9 +218,7 @@ func (a *App) buildRoomSettingsSections(
 			return
 		}
 		var setTopicFn func(context.Context, id.RoomID, mxrich.Draft) error
-		if a.roomSettingsHooks != nil && a.roomSettingsHooks.setRoomTopic != nil {
-			setTopicFn = a.roomSettingsHooks.setRoomTopic
-		} else if a.matrix != nil {
+		if a.matrix != nil {
 			setTopicFn = a.matrix.SetRoomTopic
 		}
 		if setTopicFn == nil {
@@ -314,7 +284,6 @@ func (a *App) buildRoomSettingsSections(
 		})
 	}
 
-	hooks := a.roomSettingsHooks
 	bannerSaved := func(mxc id.ContentURIString, message string) {
 		d.BannerMXC = mxc
 		banner.Set(mxc)
@@ -333,9 +302,6 @@ func (a *App) buildRoomSettingsSections(
 				Busy: uploadingBanner,
 				Work: func(ctx context.Context, svc backend.Service) (id.ContentURIString, error) {
 					defer removePickedFile(f)
-					if hooks != nil && hooks.setRoomBanner != nil {
-						return hooks.setRoomBanner(rid, f)
-					}
 					return svc.SetRoomBanner(ctx, rid, f.Path, f.Name, f.MIME)
 				},
 				ErrToast: locales.RoomSettingsBannerUpdateFailed,
@@ -351,9 +317,6 @@ func (a *App) buildRoomSettingsSections(
 		a.runMatrixOp(cx, matrixOp{
 			Busy: uploadingBanner,
 			Work: func(ctx context.Context, svc backend.Service) error {
-				if hooks != nil && hooks.clearRoomBanner != nil {
-					return hooks.clearRoomBanner(rid)
-				}
 				return svc.ClearRoomBanner(ctx, rid)
 			},
 			ErrToast: locales.RoomSettingsBannerRemoveFailed,
@@ -538,9 +501,6 @@ func (a *App) buildRoomSettingsSections(
 					a.runMatrixOp(cx, matrixOp{
 						Busy: savingRule,
 						Work: func(ctx context.Context, svc backend.Service) error {
-							if hooks != nil && hooks.setJoinRule != nil {
-								return hooks.setJoinRule(rid, choice.rule)
-							}
 							return svc.SetRoomJoinRule(ctx, rid, choice.rule)
 						},
 						ErrToast: locales.RoomSettingsJoinRuleFailed,
@@ -597,9 +557,7 @@ func (a *App) buildRoomSettingsSections(
 						return
 					}
 					var setFn func(context.Context, id.RoomID, event.GuestAccess) error
-					if a.roomSettingsHooks != nil && a.roomSettingsHooks.setGuestAccess != nil {
-						setFn = a.roomSettingsHooks.setGuestAccess
-					} else if a.matrix != nil {
+					if a.matrix != nil {
 						setFn = a.matrix.SetRoomGuestAccess
 					}
 					if setFn == nil {
@@ -841,7 +799,7 @@ func (a *App) buildRoomSettingsSections(
 	}
 
 	// 5. Room Version upgrade trailing button (merged into Details -> Room Version row)
-	if caps.CanUpgrade && (a.matrix != nil || (a.roomSettingsHooks != nil && a.roomSettingsHooks.upgradeRoomVersion != nil)) {
+	if caps.CanUpgrade {
 		if targetVersion, ok := a.serverCapabilities().RoomUpgradeTarget(d.RoomVersion); ok {
 			req := &roomUpgradeRequest{
 				roomID:        rid,
@@ -897,8 +855,6 @@ func (a *App) openRoomUpgrade(initial *roomUpgradeRequest) {
 				req := ctl.Target()
 				var run func(context.Context, id.RoomID, id.RoomVersion) (id.RoomID, error)
 				switch {
-				case a.roomSettingsHooks != nil && a.roomSettingsHooks.upgradeRoomVersion != nil:
-					run = a.roomSettingsHooks.upgradeRoomVersion
 				case a.matrix != nil:
 					run = a.matrix.UpgradeRoomVersion
 				default:

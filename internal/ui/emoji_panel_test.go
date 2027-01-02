@@ -627,7 +627,7 @@ func TestMobileStickerPickerReopenPreservesLastPack(t *testing.T) {
 		s.Rooms[rid] = &state.Room{ID: rid, Name: "Lobby"}
 		s.Timelines[rid] = openTestMessages(rid, 3)
 	})
-	a.stickerPacksFn = func(id.RoomID) []state.CustomEmojiPack { return packs }
+	serviceFor(a).GetStickerPacksFn = withoutContext(func(id.RoomID) []state.CustomEmojiPack { return packs })
 	a.selectRoom(rid)
 	wantKey := pickerPackKey(packs[3])
 	a.prefsStore.Save(func(p *config.Preferences) { p.LastPickerTab = "sticker" })

@@ -30,7 +30,7 @@ func TestUserDetailsDialogTimeZoneDisplay(t *testing.T) {
 	a.nowFn = func() time.Time { return fixedNow }
 
 	ready := make(chan struct{})
-	a.getUserProfileFn = func(_ context.Context, userID id.UserID, _ id.RoomID) (mxmodel.UserProfile, error) {
+	serviceFor(a).GetUserProfileFn = func(_ context.Context, userID id.UserID, _ id.RoomID) (mxmodel.UserProfile, error) {
 		switch userID {
 		case "@bob:example.org":
 			defer close(ready)
@@ -90,7 +90,7 @@ func TestAccountSettingsTimeZoneCapabilitiesAndEditFlow(t *testing.T) {
 		st := loggedInStoreForI18nTest()
 		a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 		a.nowFn = func() time.Time { return fixedNow }
-		a.serverCapsFn = func() mxmodel.ServerCapabilities {
+		serviceFor(a).ServerCapabilitiesFn = func() mxmodel.ServerCapabilities {
 			return mxmodel.ServerCapabilities{Loaded: true, CanSetDisplayName: true, CanSetAvatar: true, CanSetTimeZone: false}
 		}
 		app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680), nsgotest.Environment(core.Environment{Locale: "en-US"}))
@@ -107,7 +107,7 @@ func TestAccountSettingsTimeZoneCapabilitiesAndEditFlow(t *testing.T) {
 		st.WithLock(func(s *state.Store) { s.Account.TimeZone = "Asia/Tokyo" })
 		a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 		a.nowFn = func() time.Time { return fixedNow }
-		a.serverCapsFn = func() mxmodel.ServerCapabilities {
+		serviceFor(a).ServerCapabilitiesFn = func() mxmodel.ServerCapabilities {
 			return mxmodel.ServerCapabilities{Loaded: true, CanSetDisplayName: true, CanSetAvatar: true, CanSetTimeZone: false}
 		}
 		app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680), nsgotest.Environment(core.Environment{Locale: "en-US"}))
@@ -125,7 +125,7 @@ func TestAccountSettingsTimeZoneCapabilitiesAndEditFlow(t *testing.T) {
 		a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 		a.nowFn = func() time.Time { return fixedNow }
 		a.detectSystemTimeZoneFn = func() string { return "Europe/Berlin" }
-		a.serverCapsFn = func() mxmodel.ServerCapabilities {
+		serviceFor(a).ServerCapabilitiesFn = func() mxmodel.ServerCapabilities {
 			return mxmodel.ServerCapabilities{Loaded: true, CanSetDisplayName: true, CanSetAvatar: true, CanSetTimeZone: true}
 		}
 
@@ -133,7 +133,7 @@ func TestAccountSettingsTimeZoneCapabilitiesAndEditFlow(t *testing.T) {
 		var saved []string
 		var nextErr error
 		doneCh := make(chan string, 4)
-		a.setOwnTimeZoneFn = func(_ context.Context, tz string) error {
+		serviceFor(a).SetOwnTimeZoneFn = func(_ context.Context, tz string) error {
 			mu.Lock()
 			err := nextErr
 			if err == nil {
@@ -242,7 +242,7 @@ func TestSettingsProfileInputKeepsFocusAcrossStateUpdates(t *testing.T) {
 	t.Parallel()
 	st := loggedInStoreForI18nTest()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.serverCapsFn = func() mxmodel.ServerCapabilities {
+	serviceFor(a).ServerCapabilitiesFn = func() mxmodel.ServerCapabilities {
 		return mxmodel.ServerCapabilities{Loaded: true, CanSetDisplayName: true, CanSetAvatar: true, CanSetTimeZone: true}
 	}
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680))
@@ -276,11 +276,11 @@ func TestSettingsTimeZoneAutocomplete(t *testing.T) {
 	st := loggedInStoreForI18nTest()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.nowFn = func() time.Time { return time.Date(2026, 1, 15, 12, 0, 0, 0, time.UTC) }
-	a.serverCapsFn = func() mxmodel.ServerCapabilities {
+	serviceFor(a).ServerCapabilitiesFn = func() mxmodel.ServerCapabilities {
 		return mxmodel.ServerCapabilities{Loaded: true, CanSetDisplayName: true, CanSetAvatar: true, CanSetTimeZone: true}
 	}
 	var saved []string
-	a.setOwnTimeZoneFn = func(_ context.Context, tz string) error {
+	serviceFor(a).SetOwnTimeZoneFn = func(_ context.Context, tz string) error {
 		saved = append(saved, tz)
 		return nil
 	}
@@ -346,11 +346,11 @@ func TestSettingsTimeZoneComboboxBrowseAndFoolproofing(t *testing.T) {
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.nowFn = func() time.Time { return time.Date(2026, 1, 15, 12, 0, 0, 0, time.UTC) }
 	a.detectSystemTimeZoneFn = func() string { return "Europe/Berlin" }
-	a.serverCapsFn = func() mxmodel.ServerCapabilities {
+	serviceFor(a).ServerCapabilitiesFn = func() mxmodel.ServerCapabilities {
 		return mxmodel.ServerCapabilities{Loaded: true, CanSetDisplayName: true, CanSetAvatar: true, CanSetTimeZone: true}
 	}
 	var saved []string
-	a.setOwnTimeZoneFn = func(_ context.Context, tz string) error {
+	serviceFor(a).SetOwnTimeZoneFn = func(_ context.Context, tz string) error {
 		saved = append(saved, tz)
 		st.WithLock(func(s *state.Store) { s.Account.TimeZone = tz })
 		a.NotifyStateChanged()
@@ -479,7 +479,7 @@ func TestSettingsTimeZoneComboboxNarrowViewport(t *testing.T) {
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.nowFn = func() time.Time { return time.Date(2026, 1, 15, 12, 0, 0, 0, time.UTC) }
 	a.detectSystemTimeZoneFn = func() string { return "Europe/Berlin" }
-	a.serverCapsFn = func() mxmodel.ServerCapabilities {
+	serviceFor(a).ServerCapabilitiesFn = func() mxmodel.ServerCapabilities {
 		return mxmodel.ServerCapabilities{Loaded: true, CanSetDisplayName: true, CanSetAvatar: true, CanSetTimeZone: true}
 	}
 

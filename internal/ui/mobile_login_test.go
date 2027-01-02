@@ -23,7 +23,7 @@ func TestMobileLoginAfterSwitchingAppsForCode(t *testing.T) {
 	st.WithLock(func(s *state.Store) { s.Account.Initialized = true })
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetStartupPending()
-	a.loginAuthOverride = loginTokenTestFake(mxmodel.LoginInfo{
+	serviceFor(a).LoginAPI = loginTokenTestFake(mxmodel.LoginInfo{
 		HomeserverURL: "https://hs.example.org", ServerName: "hs.example.org", SupportsLoginToken: true,
 	}, func(_ context.Context, _ *mxmodel.LoginInfo, code string) error {
 		if code != "GOOD" {
@@ -33,7 +33,7 @@ func TestMobileLoginAfterSwitchingAppsForCode(t *testing.T) {
 			s.Account.LoggedIn = true
 			s.Account.Verified = true
 			s.Account.UserID = "@alice:example.org"
-			s.Rooms[rid] = &state.Room{ID: rid, Name: "Lobby"}
+			s.Rooms[rid] = &state.Room{ID: rid, Name: "Lobby", HistoryStart: state.HistoryReached}
 			s.Timelines[rid] = openTestMessages(rid, 1)
 			s.RebuildSpacesLocked()
 		})

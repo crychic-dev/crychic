@@ -54,7 +54,7 @@ func TestUserPropertiesMenuAndDialog(t *testing.T) {
 	a, app := newUserPropertiesTestApp(t)
 	const source = "{\n  \"displayname\": \"Alice\"\n}"
 	var requested id.UserID
-	a.getUserPropertiesFn = func(_ context.Context, uid id.UserID) (string, error) {
+	serviceFor(a).GetUserPropertiesFn = func(_ context.Context, uid id.UserID) (string, error) {
 		requested = uid
 		return source, nil
 	}
@@ -122,7 +122,7 @@ func TestUserDetailsPropertiesRow(t *testing.T) {
 	t.Parallel()
 	a, app := newUserPropertiesTestApp(t)
 	const source = "{\n  \"displayname\": \"Alice\"\n}"
-	a.getUserPropertiesFn = func(_ context.Context, uid id.UserID) (string, error) {
+	serviceFor(a).GetUserPropertiesFn = func(_ context.Context, uid id.UserID) (string, error) {
 		if uid != "@alice:example.org" {
 			t.Errorf("properties requested for %q, want @alice:example.org", uid)
 		}
@@ -185,7 +185,7 @@ func TestUserPropertiesDialogHeightCaps(t *testing.T) {
 	a, app := newUserPropertiesTestApp(t)
 	app.Resize(900, 900)
 	source := "{\n" + strings.Repeat("  \"key\": \"value\",\n", 100) + "  \"last\": true\n}"
-	a.getUserPropertiesFn = func(context.Context, id.UserID) (string, error) { return source, nil }
+	serviceFor(a).GetUserPropertiesFn = func(context.Context, id.UserID) (string, error) { return source, nil }
 	a.openUserProperties("@alice:example.org")
 	app.Advance(0)
 	waitUntil(t, app, "user properties shown", func() bool {
@@ -205,7 +205,7 @@ func TestUserPropertiesDialogError(t *testing.T) {
 	a, app := newUserPropertiesTestApp(t)
 	a.setDeveloperMode(true)
 	a.setShowProperties(true)
-	a.getUserPropertiesFn = func(context.Context, id.UserID) (string, error) {
+	serviceFor(a).GetUserPropertiesFn = func(context.Context, id.UserID) (string, error) {
 		return "", mxerr.ErrClientUnavailable
 	}
 	app.RightClick("label:View user details >> nth=0")

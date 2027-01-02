@@ -6,8 +6,10 @@ package ui
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -31,6 +33,7 @@ type railTest struct {
 	a     *App
 	st    *state.Store
 	app   *nsgotest.App
+	mu    sync.Mutex
 	moves []railMove
 	err   error
 }
@@ -61,8 +64,10 @@ func newRailTest(t *testing.T, spaces int) *railTest {
 	rt := &railTest{t: t, st: st}
 	rt.a = NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	rt.a.SetInitialRoom("!lobby:example.org")
-	rt.a.reorderTopLevelSpaceFn = func(_ context.Context, spaceID id.RoomID, toIndex int) error {
+	serviceFor(rt.a).ReorderTopLevelSpaceFn = func(_ context.Context, spaceID id.RoomID, toIndex int) error {
+		rt.mu.Lock()
 		rt.moves = append(rt.moves, railMove{spaceID, toIndex})
+		rt.mu.Unlock()
 		if rt.err != nil {
 			return rt.err
 		}
@@ -130,8 +135,15 @@ func (rt *railTest) wantOrder(want ...string) {
 
 func (rt *railTest) wantMoves(want ...railMove) {
 	rt.t.Helper()
-	if !slices.Equal(rt.moves, want) {
-		rt.t.Fatalf("moves %v, want %v", rt.moves, want)
+	got := func() []railMove {
+		rt.mu.Lock()
+		defer rt.mu.Unlock()
+		return slices.Clone(rt.moves)
+	}
+	waitUntil(rt.t, rt.app, fmt.Sprintf("moves %v", want), func() bool { return len(got()) >= len(want) })
+	rt.app.Settle()
+	if moves := got(); !slices.Equal(moves, want) {
+		rt.t.Fatalf("moves %v, want %v", moves, want)
 	}
 }
 
@@ -354,9 +366,7 @@ func TestSpaceRailReorderFailureRestores(t *testing.T) {
 	rt.app.Settle()
 	rt.wantMoves(railMove{"!alpha:example.org", 1})
 	rt.wantOrder("Alpha", "Beta", "Gamma")
-	if got := rt.a.toastText.GetUntracked(); !strings.HasPrefix(got, "Could not move space: ") {
-		t.Fatalf("toast %q", got)
-	}
+	waitUntil(t, rt.app, "failure toast", func() bool { return strings.HasPrefix(rt.a.toastText.GetUntracked(), "Could not move space: ") })
 }
 
 func TestSpaceRailMobileRequiresLongPressToDrag(t *testing.T) {

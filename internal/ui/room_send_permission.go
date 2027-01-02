@@ -24,9 +24,6 @@ func (a *App) isRoomSendBlocked(rid id.RoomID) bool {
 		return false
 	}
 	a.observeService()
-	if a.canSendInRoomFn != nil {
-		return !a.canSendInRoomFn(rid)
-	}
 	return a.matrix != nil && !a.matrix.CanSendMessages(context.Background(), rid)
 }
 

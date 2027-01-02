@@ -22,9 +22,6 @@ import (
 )
 
 func (a *App) generateLoginToken(ctx context.Context, svc backend.Service, auth *uia.Auth) (mxmodel.LoginToken, error) {
-	if a.generateLoginTokenFn != nil {
-		return a.generateLoginTokenFn(ctx, auth)
-	}
 	if svc == nil {
 		return mxmodel.LoginToken{}, mxerr.ErrClientUnavailable
 	}

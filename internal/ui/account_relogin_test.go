@@ -54,7 +54,7 @@ func TestReloginWithPassword(t *testing.T) {
 		info: &mxmodel.LoginInfo{SupportsPassword: true, SupportsSSO: true},
 		err:  mxmodel.ErrReloginOtherDevice,
 	}
-	a, app := newAccountTestApp(t, func(a *App) { a.reloginOverride = fake })
+	a, app := newAccountTestApp(t, func(a *App) { serviceFor(a).ReloginAPI = fake })
 	a.openReloginDialog()
 	app.Settle()
 	waitUntil(t, app, "methods shown", func() bool { return slices.Contains(app.Texts(), "Continue in Browser") })
@@ -84,7 +84,7 @@ func TestReloginWithPassword(t *testing.T) {
 func TestReloginBrowserOnly(t *testing.T) {
 	t.Parallel()
 	fake := &fakeRelogin{info: &mxmodel.LoginInfo{SupportsOAuth: true}}
-	a, app := newAccountTestApp(t, func(a *App) { a.reloginOverride = fake })
+	a, app := newAccountTestApp(t, func(a *App) { serviceFor(a).ReloginAPI = fake })
 	a.openReloginDialog()
 	app.Settle()
 	waitUntil(t, app, "browser offered", func() bool { return slices.Contains(app.Texts(), "Continue in Browser") })
@@ -118,8 +118,8 @@ func TestConnPaneOffersSignInAgain(t *testing.T) {
 
 	fake := &fakeRelogin{info: &mxmodel.LoginInfo{SupportsPassword: true}}
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
-	a.connOverride = endedConn{}
-	a.reloginOverride = fake
+	serviceFor(a).ConnAPI = endedConn{}
+	serviceFor(a).ReloginAPI = fake
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 720), nsgotest.Environment(core.Environment{Locale: "en-US"}))
 	app.Settle()
 

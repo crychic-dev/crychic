@@ -178,7 +178,7 @@ func TestIncomingShareDeferredDuringStartup(t *testing.T) {
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), store)
 	a.SetStartupPending()
-	a.forwardSendableFn = func(_ context.Context, _ id.RoomID, _ []string) bool { return true }
+	fakeSendable(a, func(_ context.Context, _ id.RoomID, _ []string) bool { return true })
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1024, 720))
 	app.Advance(0)
 

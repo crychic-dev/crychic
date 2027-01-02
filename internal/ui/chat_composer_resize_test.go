@@ -89,7 +89,7 @@ func TestComposerNewlineAndReset(t *testing.T) {
 	t.Parallel()
 	a, app, _, _, _ := newJumpBackTestApp(t, 8, 900, 600, nil)
 	spy := &sendKeySpy{calls: make(chan sendKeyCall, 1)}
-	a.composerSendHook = spy
+	serviceFor(a).ComposerAPI = spy
 	const draft = "one\ntwo"
 	compact := app.Find(composerEditorSel).Bounds().Size
 	for _, action := range []string{"clear", "send", "cancel"} {

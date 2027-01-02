@@ -64,9 +64,6 @@ type urlPreviewService interface {
 }
 
 func (a *App) urlPreviewService() urlPreviewService {
-	if a.urlPreviewHook != nil {
-		return a.urlPreviewHook
-	}
 	if a.matrix != nil {
 		return a.matrix
 	}

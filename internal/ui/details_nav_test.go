@@ -131,8 +131,7 @@ func TestDetailsNavPushAndBackPopToMain(t *testing.T) {
 		RoomVersion:       "11",
 	}
 	a.postToRoot(func(cx *core.Scope) {
-		a.openDetailsPage(cx, room, detailsPageMain)
-		a.detailsData.Set(details)
+		a.showRoomDetails(cx, room, detailsPageMain, details)
 	})
 	app.Settle()
 	app.Advance(250 * time.Millisecond)
@@ -223,8 +222,7 @@ func TestDetailsNavRoomSwitchResetsToMain(t *testing.T) {
 	}
 
 	a.postToRoot(func(cx *core.Scope) {
-		a.openDetailsPage(cx, roomA, detailsPageMain)
-		a.detailsData.Set(detailsA)
+		a.showRoomDetails(cx, roomA, detailsPageMain, detailsA)
 	})
 	app.Settle()
 	app.Press("role:dialog >> text:Access & Privacy")
@@ -255,15 +253,14 @@ func TestDetailsNavDisappearingPermissionSubpageRecoversToMain(t *testing.T) {
 	t.Parallel()
 	const room = id.RoomID("!nav-perms:example.org")
 	a, app := newDetailsNavTestApp(t, &state.Room{ID: room, Name: "PermRoom", Abbr: "P"})
-	a.roomSettingsHooks = &roomSettingsTestHooks{
+	(&roomSettingsFake{
 		getPowerLevels: func(id.RoomID) mxmodel.RoomPowerLevelsSnapshot {
 			return mxmodel.RoomPowerLevelsSnapshot{}
 		},
-	}
+	}).install(a)
 
 	a.postToRoot(func(cx *core.Scope) {
-		a.openDetailsPage(cx, room, detailsPageMain)
-		a.detailsData.Set(&mxmodel.RoomDetails{
+		a.showRoomDetails(cx, room, detailsPageMain, &mxmodel.RoomDetails{
 			ID:             room,
 			Name:           "PermRoom",
 			Abbr:           "P",
@@ -284,7 +281,7 @@ func TestDetailsNavDisappearingPermissionSubpageRecoversToMain(t *testing.T) {
 	app.Find("id:details-page-permissions")
 
 	// Removing the permissions capability prunes the invalid route and returns to main.
-	a.roomSettingsHooks = nil
+	a.matrix = nil
 	a.postToRoot(func(*core.Scope) {
 		a.detailsData.Set(&mxmodel.RoomDetails{
 			ID:             room,
@@ -315,8 +312,7 @@ func TestDetailsNavDisappearingAdvancedSubpageRecoversToMain(t *testing.T) {
 	a, app := newDetailsNavTestApp(t, &state.Room{ID: room, Name: "DevRoom", Abbr: "D"})
 	a.setDeveloperMode(true)
 	a.postToRoot(func(cx *core.Scope) {
-		a.openDetailsPage(cx, room, detailsPageMain)
-		a.detailsData.Set(&mxmodel.RoomDetails{
+		a.showRoomDetails(cx, room, detailsPageMain, &mxmodel.RoomDetails{
 			ID:          room,
 			Name:        "DevRoom",
 			Abbr:        "D",

@@ -28,11 +28,11 @@ func TestAddExistingRoomsToSpace(t *testing.T) {
 		store.Rooms["!other:example.org"] = &state.Room{ID: "!other:example.org", Name: "Other Space", IsSpace: true}
 		store.SpaceEdges[testSpaceID] = []id.RoomID{"!in:example.org"}
 	})
-	app.canEditSpaceChildrenHook = func(spaceID id.RoomID) bool { return spaceID == testSpaceID }
+	serviceFor(app).CanEditSpaceChildrenFn = withoutContext(func(spaceID id.RoomID) bool { return spaceID == testSpaceID })
 	var mu sync.Mutex
 	var calls []id.RoomID
 	release := make(chan struct{})
-	app.addSpaceChildHook = func(_ context.Context, spaceID, childID id.RoomID, _ bool) error {
+	serviceFor(app).AddSpaceChildFn = func(_ context.Context, spaceID, childID id.RoomID, _ bool) error {
 		mu.Lock()
 		calls = append(calls, childID)
 		mu.Unlock()
@@ -125,9 +125,9 @@ func TestAddRoomToSpaces(t *testing.T) {
 		store.Rooms["!dm:example.org"] = &state.Room{ID: "!dm:example.org", Name: "Friend", DMUserID: "@friend:example.org"}
 		store.SpaceEdges[listed] = []id.RoomID{room}
 	})
-	app.canEditSpaceChildrenHook = func(spaceID id.RoomID) bool { return spaceID != locked }
+	serviceFor(app).CanEditSpaceChildrenFn = withoutContext(func(spaceID id.RoomID) bool { return spaceID != locked })
 	added := make(chan [2]id.RoomID, 1)
-	app.addSpaceChildHook = func(_ context.Context, spaceID, childID id.RoomID, admitMembers bool) error {
+	serviceFor(app).AddSpaceChildFn = func(_ context.Context, spaceID, childID id.RoomID, admitMembers bool) error {
 		added <- [2]id.RoomID{spaceID, childID}
 		if !admitMembers {
 			t.Error("space members not admitted after turning it on")

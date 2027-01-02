@@ -28,7 +28,7 @@ func newIOSSignInApp(t *testing.T, answer func(nsgotest.AuthSession) (string, er
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) { s.Account.Initialized = true })
 	a = NewApp(config.Dirs{}, configtest.PrefsStore(t, t.TempDir(), config.DefaultPreferences()), st)
-	a.loginAuthOverride = &fakeLoginAuth{
+	serviceFor(a).LoginAPI = &fakeLoginAuth{
 		discoverFn: func(context.Context, string) (*mxmodel.LoginInfo, error) {
 			return &mxmodel.LoginInfo{
 				HomeserverURL:         "https://example.org",

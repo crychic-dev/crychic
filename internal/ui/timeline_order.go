@@ -56,13 +56,9 @@ func (a *App) timelineOrderBanner(cx *core.Scope) core.Node {
 		if rid == "" {
 			return
 		}
-		reload := a.reloadTimelineFn
-		if reload == nil {
-			if a.matrix == nil {
-				return
-			}
-			svc := a.matrix
-			reload = func(ctx context.Context, rid id.RoomID) error { return svc.ReloadTimeline(ctx, rid, a.paneID) }
+		svc := a.matrix
+		if svc == nil {
+			return
 		}
 		key := a.roomOpKey(rid)
 		if reloading.Get(key) {
@@ -70,7 +66,7 @@ func (a *App) timelineOrderBanner(cx *core.Scope) core.Node {
 		}
 		reloading.Set(key, true)
 		go func() {
-			err := reload(context.Background(), rid)
+			err := svc.ReloadTimeline(context.Background(), rid, a.paneID)
 			cx.Post(func() {
 				reloading.Set(key, false)
 				if err != nil {

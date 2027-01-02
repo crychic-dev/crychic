@@ -252,8 +252,8 @@ func audioPlayFailedText(cx *core.Scope, isVoice bool) string {
 }
 
 func (a *App) controlVoice(m *state.Message, at time.Duration, play bool) {
-	fetch := a.voiceFileFn
-	if fetch == nil && a.matrix != nil {
+	var fetch func(ctx context.Context, ref mxmedia.FileRef) (string, error)
+	if a.matrix != nil {
 		manager := a.matrix.Media()
 		fetch = func(ctx context.Context, ref mxmedia.FileRef) (string, error) {
 			if manager == nil {

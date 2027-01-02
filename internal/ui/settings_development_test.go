@@ -85,7 +85,7 @@ func TestDeveloperResetRestoresDefaults(t *testing.T) {
 func TestDeveloperCopiesAccessToken(t *testing.T) {
 	t.Parallel()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, developerPrefs()), loggedInStoreForI18nTest())
-	a.accessTokenFn = func() string { return "syt_current_access_token" }
+	serviceFor(a).AccessTokenFn = func() string { return "syt_current_access_token" }
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 900), nsgotest.Environment(core.Environment{Locale: "en-US", OS: core.OSLinux, Idiom: core.IdiomDesktop}))
 
 	a.openSettingsTab("development")

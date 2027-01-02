@@ -52,14 +52,14 @@ func TestLeaveRoomDialogRespectsForgetCapability(t *testing.T) {
 	a, _, app := newLeftRoomsTestApp(t, func(s *state.Store) {
 		s.Rooms[rid] = &state.Room{ID: rid, Name: "General"}
 	})
-	a.serverCapsFn = func() mxmodel.ServerCapabilities {
+	serviceFor(a).ServerCapabilitiesFn = func() mxmodel.ServerCapabilities {
 		return mxmodel.ServerCapabilities{Loaded: true, ForgetForcedUponLeave: forced.Load()}
 	}
-	a.leaveRoomFn = func(context.Context, id.RoomID) error {
+	serviceFor(a).LeaveRoomFn = func(context.Context, id.RoomID) error {
 		leftCalls.Add(1)
 		return nil
 	}
-	a.leaveAndForgetRoomFn = func(context.Context, id.RoomID) error {
+	serviceFor(a).LeaveAndForgetRoomFn = func(context.Context, id.RoomID) error {
 		leaveForgetCalls.Add(1)
 		return nil
 	}
@@ -151,7 +151,7 @@ func TestLeftRoomsSidebarReadOnlyBannerAndForgetFlow(t *testing.T) {
 		}}
 		s.TimelineRev[leftID] = 1
 	})
-	a.forgetRoomFn = func(_ context.Context, rid id.RoomID) error {
+	serviceFor(a).ForgetRoomFn = func(_ context.Context, rid id.RoomID) error {
 		forgotID.Store(rid)
 		st.WithLock(func(s *state.Store) {
 			delete(s.LeftRooms, rid)
@@ -160,7 +160,7 @@ func TestLeftRoomsSidebarReadOnlyBannerAndForgetFlow(t *testing.T) {
 		a.NotifyStateChanged()
 		return nil
 	}
-	a.joinRoomFn = func(_ context.Context, target string, _ []string) (id.RoomID, error) {
+	serviceFor(a).JoinRoomFn = func(_ context.Context, target string, _ []string) (id.RoomID, error) {
 		rejoinedID.Store(id.RoomID(target))
 		return id.RoomID(target), nil
 	}

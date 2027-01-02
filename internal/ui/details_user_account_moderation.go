@@ -24,9 +24,6 @@ type accountModerationBackend interface {
 }
 
 func (a *App) accountModerationBackend() accountModerationBackend {
-	if a.accountModerationAPI != nil {
-		return a.accountModerationAPI
-	}
 	if a.matrix == nil {
 		return nil
 	}

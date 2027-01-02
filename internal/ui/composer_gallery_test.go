@@ -79,7 +79,7 @@ func newGalleryComposer(t *testing.T) (*App, *nsgotest.App, *composerRecorder, c
 	t.Helper()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	r := &composerRecorder{calls: make(chan composerSendCall, 10), results: make(chan error, 3)}
-	a.composerSendHook = r
+	serviceFor(a).ComposerAPI = r
 	return a, app, r, a.composerTargetOf(a.composer)
 }
 

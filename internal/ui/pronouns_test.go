@@ -24,7 +24,7 @@ func TestUserDetailsPronounsDisplayAndLongName(t *testing.T) {
 	t.Parallel()
 	st := loggedInStoreForI18nTest()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.getUserProfileFn = func(_ context.Context, userID id.UserID, roomID id.RoomID) (mxmodel.UserProfile, error) {
+	serviceFor(a).GetUserProfileFn = func(_ context.Context, userID id.UserID, roomID id.RoomID) (mxmodel.UserProfile, error) {
 		switch userID {
 		case "@long:example.org":
 			return mxmodel.UserProfile{Pronouns: "she/her"}, nil
@@ -104,7 +104,7 @@ func TestAccountSettingsPronounsCapabilitiesAndEditFlow(t *testing.T) {
 	t.Run("hidden when capability disabled", func(t *testing.T) {
 		st := loggedInStoreForI18nTest()
 		a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-		a.serverCapsFn = func() mxmodel.ServerCapabilities {
+		serviceFor(a).ServerCapabilitiesFn = func() mxmodel.ServerCapabilities {
 			return mxmodel.ServerCapabilities{Loaded: true, CanSetDisplayName: true, CanSetAvatar: true, CanSetPronouns: false}
 		}
 		app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680), nsgotest.Environment(core.Environment{Locale: "en-US"}))
@@ -119,7 +119,7 @@ func TestAccountSettingsPronounsCapabilitiesAndEditFlow(t *testing.T) {
 		st := loggedInStoreForI18nTest()
 		st.WithLock(func(s *state.Store) { s.Account.Pronouns = "they/them" })
 		a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-		a.serverCapsFn = func() mxmodel.ServerCapabilities {
+		serviceFor(a).ServerCapabilitiesFn = func() mxmodel.ServerCapabilities {
 			return mxmodel.ServerCapabilities{Loaded: true, CanSetDisplayName: true, CanSetAvatar: true, CanSetPronouns: false}
 		}
 		app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680), nsgotest.Environment(core.Environment{Locale: "en-US"}))
@@ -135,14 +135,14 @@ func TestAccountSettingsPronounsCapabilitiesAndEditFlow(t *testing.T) {
 	t.Run("editable flow", func(t *testing.T) {
 		st := loggedInStoreForI18nTest()
 		a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-		a.serverCapsFn = func() mxmodel.ServerCapabilities {
+		serviceFor(a).ServerCapabilitiesFn = func() mxmodel.ServerCapabilities {
 			return mxmodel.ServerCapabilities{Loaded: true, CanSetDisplayName: true, CanSetAvatar: true, CanSetPronouns: true}
 		}
 
 		var mu sync.Mutex
 		var nextErr error
 		doneCh := make(chan string, 8)
-		a.setOwnPronounsFn = func(_ context.Context, summary string) error {
+		serviceFor(a).SetOwnPronounsFn = func(_ context.Context, summary string) error {
 			mu.Lock()
 			err := nextErr
 			mu.Unlock()
@@ -232,11 +232,11 @@ func TestAccountSettingsPronounsCapabilitiesAndEditFlow(t *testing.T) {
 		st := loggedInStoreForI18nTest()
 		st.WithLock(func(s *state.Store) { s.Account.Pronouns = "he/him" })
 		a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-		a.serverCapsFn = func() mxmodel.ServerCapabilities {
+		serviceFor(a).ServerCapabilitiesFn = func() mxmodel.ServerCapabilities {
 			return mxmodel.ServerCapabilities{Loaded: true, CanSetDisplayName: true, CanSetAvatar: true, CanSetPronouns: true}
 		}
 		doneCh := make(chan string, 1)
-		a.setOwnPronounsFn = func(_ context.Context, summary string) error {
+		serviceFor(a).SetOwnPronounsFn = func(_ context.Context, summary string) error {
 			st.WithLock(func(s *state.Store) { s.Account.Pronouns = summary })
 			a.NotifyStateChanged()
 			doneCh <- summary

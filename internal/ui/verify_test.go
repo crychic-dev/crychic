@@ -83,7 +83,7 @@ func TestVerifyDeviceSetsUpEncryption(t *testing.T) {
 	var calls []*uia.Auth
 	var resets []string
 	_, app := startUnverifiedApp(t, nsgotest.Size(900, 640), func(s *state.Store) { s.Account.HasCrossSigning = false }, func(a *App) {
-		a.recoveryAPI = &fakeRecovery{reset: func(key string, auth *uia.Auth) error {
+		serviceFor(a).RecoveryAPI = &fakeRecovery{reset: func(key string, auth *uia.Auth) error {
 			calls = append(calls, auth)
 			resets = append(resets, key)
 			if auth == nil || auth.Password != "pw" {
@@ -125,7 +125,7 @@ func TestVerifyDeviceSetsUpEncryption(t *testing.T) {
 func TestVerifyDeviceResetAsksInBrowser(t *testing.T) {
 	t.Parallel()
 	_, app := startUnverifiedApp(t, nsgotest.Size(900, 640), nil, func(a *App) {
-		a.recoveryAPI = &fakeRecovery{reset: func(string, *uia.Auth) error {
+		serviceFor(a).RecoveryAPI = &fakeRecovery{reset: func(string, *uia.Auth) error {
 			return &uia.RequiredError{Session: "S", NextStage: uia.AuthTypeOAuth, ApprovalURL: "https://auth.example.org/account"}
 		}}
 	})
@@ -167,7 +167,7 @@ func TestVerifyDeviceResetCancel(t *testing.T) {
 func TestVerifyDeviceResetShowsErrors(t *testing.T) {
 	t.Parallel()
 	_, app := startUnverifiedApp(t, nsgotest.Size(900, 640), nil, func(a *App) {
-		a.recoveryAPI = &fakeRecovery{reset: func(string, *uia.Auth) error { return mxerr.ErrClientUnavailable }}
+		serviceFor(a).RecoveryAPI = &fakeRecovery{reset: func(string, *uia.Auth) error { return mxerr.ErrClientUnavailable }}
 	})
 	app.Press("text:Reset Encryption")
 	app.Settle()

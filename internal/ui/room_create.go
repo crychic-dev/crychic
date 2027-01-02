@@ -93,9 +93,6 @@ func (a *App) openCreateRoom(target createRoomTarget) {
 
 // canEditSpaceChildren reports whether rooms can be added to the joined space spaceID.
 func (a *App) canEditSpaceChildren(spaceID id.RoomID) bool {
-	if a.canEditSpaceChildrenHook != nil {
-		return a.canEditSpaceChildrenHook(spaceID)
-	}
 	return a.matrix != nil && a.matrix.CanEditSpaceChildren(context.Background(), spaceID)
 }
 
@@ -208,14 +205,11 @@ func (a *App) presentCreateRoom(s *createRoomSession) {
 				s.errText.Set(text(locales.CreateRoomNameRequired, locales.CreateSpaceNameRequired)())
 				return
 			}
-			create := a.createRoomHook
-			if create == nil && a.matrix != nil {
-				create = a.matrix.CreateRoom
-			}
-			if create == nil {
+			if a.matrix == nil {
 				s.errText.Set(locales.ErrClientUnavailable(cx))
 				return
 			}
+			create := a.matrix.CreateRoom
 			options := mxmodel.CreateRoomOptions{Name: s.name.Get(), Topic: strings.TrimSpace(s.topic.Get().PlainText()), Public: s.public.Get(), Encrypted: s.encrypted.Get(), Parent: parent()}
 			if isSpace() {
 				options.Encrypted = false

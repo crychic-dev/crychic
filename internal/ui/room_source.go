@@ -69,9 +69,6 @@ func (a *App) openRoomSource(roomID id.RoomID, kind roomSourceKind) {
 }
 
 func (a *App) getRoomSource(ctx context.Context, svc backend.Service, roomID id.RoomID) (*mxmodel.RoomSource, error) {
-	if a.getRoomSourceFn != nil {
-		return a.getRoomSourceFn(ctx, roomID)
-	}
 	if svc == nil {
 		return nil, mxerr.ErrClientUnavailable
 	}

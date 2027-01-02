@@ -63,8 +63,8 @@ func newDevicesTestApp(t *testing.T, setup ...func(*App)) (*App, *nsgotest.App) 
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.nowFn = func() time.Time { return devicesTestNow }
-	a.getOwnDevicesFn = func(context.Context) ([]mxmodel.OwnDeviceInfo, error) { return devicesTestList(), nil }
-	a.accountManagementFn = func(context.Context) (*mxmodel.AccountManagement, error) { return nil, nil }
+	serviceFor(a).GetOwnDevicesFn = func(context.Context) ([]mxmodel.OwnDeviceInfo, error) { return devicesTestList(), nil }
+	serviceFor(a).AccountManagementFn = func(context.Context) (*mxmodel.AccountManagement, error) { return nil, nil }
 	for _, fn := range setup {
 		fn(a)
 	}
@@ -99,7 +99,6 @@ func TestDeviceDetailsDialogOpensFromRow(t *testing.T) {
 func TestCurrentDeviceDetailsFollowTrustChain(t *testing.T) {
 	t.Parallel()
 	a, app := newDevicesTestApp(t, func(a *App) {
-		a.matrix = matrix.NewLocalService(a.store).Backend()
 		a.store.WithLock(func(st *state.Store) {
 			st.Account.DeviceID = "CUR"
 			st.Account.TrustChain = state.MatrixTrustChain{
@@ -127,7 +126,7 @@ func TestDeviceDetailsRename(t *testing.T) {
 	a, app := newDevicesTestApp(t)
 	var gotID id.DeviceID
 	var gotName string
-	a.renameOwnDeviceFn = func(_ context.Context, deviceID id.DeviceID, name string) error {
+	serviceFor(a).RenameOwnDeviceFn = func(_ context.Context, deviceID id.DeviceID, name string) error {
 		gotID, gotName = deviceID, name
 		return nil
 	}
@@ -149,7 +148,7 @@ func TestDeviceDetailsVerify(t *testing.T) {
 	t.Parallel()
 	a, app := newDevicesTestApp(t)
 	started := make(chan struct{}, 1)
-	a.startDeviceVerificationFn = func(context.Context) error {
+	serviceFor(a).StartSelfVerificationFn = func(context.Context) error {
 		started <- struct{}{}
 		return nil
 	}
@@ -184,7 +183,7 @@ func TestDeviceSignOutWithPassword(t *testing.T) {
 	var calls []*uia.Auth
 	var gotIDs []id.DeviceID
 	a, app := newDevicesTestApp(t, func(a *App) {
-		a.deleteOwnDevicesFn = func(_ context.Context, deviceIDs []id.DeviceID, auth *uia.Auth) error {
+		serviceFor(a).DeleteOwnDevicesFn = func(_ context.Context, deviceIDs []id.DeviceID, auth *uia.Auth) error {
 			calls = append(calls, auth)
 			gotIDs = deviceIDs
 			switch {
@@ -228,7 +227,7 @@ func TestDeviceSignOutOthers(t *testing.T) {
 	t.Parallel()
 	var gotIDs []id.DeviceID
 	_, app := newDevicesTestApp(t, func(a *App) {
-		a.deleteOwnDevicesFn = func(_ context.Context, deviceIDs []id.DeviceID, _ *uia.Auth) error {
+		serviceFor(a).DeleteOwnDevicesFn = func(_ context.Context, deviceIDs []id.DeviceID, _ *uia.Auth) error {
 			gotIDs = deviceIDs
 			return nil
 		}
@@ -246,13 +245,13 @@ func TestDeviceSignOutOthers(t *testing.T) {
 func TestDeviceSignOutOpensAccountManagement(t *testing.T) {
 	t.Parallel()
 	_, app := newDevicesTestApp(t, func(a *App) {
-		a.accountManagementFn = func(context.Context) (*mxmodel.AccountManagement, error) {
+		serviceFor(a).AccountManagementFn = func(context.Context) (*mxmodel.AccountManagement, error) {
 			return &mxmodel.AccountManagement{
 				URI:     "https://auth.example.org/account",
 				Actions: []mxmodel.AccountManagementAction{matrix.AccountManagementActionDeviceDelete, matrix.AccountManagementActionDeviceList},
 			}, nil
 		}
-		a.deleteOwnDevicesFn = func(context.Context, []id.DeviceID, *uia.Auth) error {
+		serviceFor(a).DeleteOwnDevicesFn = func(context.Context, []id.DeviceID, *uia.Auth) error {
 			t.Fatal("OAuth 2.0 servers must not get delete requests")
 			return nil
 		}
@@ -280,8 +279,8 @@ func TestDeviceDetailsActionsFitOnNarrowAndroidPhone(t *testing.T) {
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.nowFn = func() time.Time { return devicesTestNow }
-	a.getOwnDevicesFn = func(context.Context) ([]mxmodel.OwnDeviceInfo, error) { return devicesTestList(), nil }
-	a.accountManagementFn = func(context.Context) (*mxmodel.AccountManagement, error) { return nil, nil }
+	serviceFor(a).GetOwnDevicesFn = func(context.Context) ([]mxmodel.OwnDeviceInfo, error) { return devicesTestList(), nil }
+	serviceFor(a).AccountManagementFn = func(context.Context) (*mxmodel.AccountManagement, error) { return nil, nil }
 	env := core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Locale: "en-US"}
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(360, 800), nsgotest.Environment(env))
 	app.Advance(0)
@@ -349,7 +348,7 @@ func enclosingDialogBounds(t *testing.T, v *nsgotest.View) core.Bounds {
 func TestDeviceSignOutHiddenWhenUnknown(t *testing.T) {
 	t.Parallel()
 	_, app := newDevicesTestApp(t, func(a *App) {
-		a.accountManagementFn = func(context.Context) (*mxmodel.AccountManagement, error) {
+		serviceFor(a).AccountManagementFn = func(context.Context) (*mxmodel.AccountManagement, error) {
 			return nil, errors.New("network down")
 		}
 	})

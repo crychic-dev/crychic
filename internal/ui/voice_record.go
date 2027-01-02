@@ -882,9 +882,6 @@ func (a *App) sendVoice(cx *core.Scope, cs *composerState, onSent func(id.RoomID
 }
 
 func (a *App) voiceSender() voiceSender {
-	if a.voiceSendHook != nil {
-		return a.voiceSendHook
-	}
 	if a.matrix == nil {
 		return nil
 	}

@@ -31,9 +31,6 @@ type mediaPreviewPolicy interface {
 }
 
 func (a *App) mediaPreviewPolicy() mediaPreviewPolicy {
-	if a.mediaPreviewHook != nil {
-		return a.mediaPreviewHook
-	}
 	if a.matrix != nil {
 		return a.matrix
 	}

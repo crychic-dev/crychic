@@ -157,9 +157,9 @@ func newForwardTestApp(t *testing.T) (*App, *nsgotest.App) {
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
-	a.forwardSendableFn = func(_ context.Context, roomID id.RoomID, _ []string) bool {
+	fakeSendable(a, func(_ context.Context, roomID id.RoomID, _ []string) bool {
 		return roomID != "!locked:example.org"
-	}
+	})
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1024, 720))
 	app.Advance(0)
 	return a, app
@@ -186,7 +186,7 @@ func TestForwardDialog(t *testing.T) {
 	}
 	calls := make(chan call, 2)
 	results := make(chan error, 2)
-	a.forwardMessagesFn = func(_ context.Context, to, from id.RoomID, events []id.EventID) error {
+	serviceFor(a).ForwardMessagesFn = func(_ context.Context, to, from id.RoomID, events []id.EventID) error {
 		calls <- call{to, from, events}
 		return <-results
 	}
@@ -250,7 +250,7 @@ func TestForwardDialogKeyboardAndSearch(t *testing.T) {
 	t.Parallel()
 	a, app := newForwardTestApp(t)
 	calls := make(chan id.RoomID, 1)
-	a.forwardMessagesFn = func(_ context.Context, to, _ id.RoomID, _ []id.EventID) error {
+	serviceFor(a).ForwardMessagesFn = func(_ context.Context, to, _ id.RoomID, _ []id.EventID) error {
 		calls <- to
 		return nil
 	}
@@ -286,7 +286,7 @@ func TestForwardSelectedMessages(t *testing.T) {
 	t.Parallel()
 	a, app := newForwardTestApp(t)
 	calls := make(chan []id.EventID, 1)
-	a.forwardMessagesFn = func(_ context.Context, _, _ id.RoomID, events []id.EventID) error {
+	serviceFor(a).ForwardMessagesFn = func(_ context.Context, _, _ id.RoomID, events []id.EventID) error {
 		calls <- events
 		return nil
 	}

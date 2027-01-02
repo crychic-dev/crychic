@@ -35,9 +35,6 @@ type sendLaterRequest struct {
 }
 
 func (a *App) scheduleText(ctx context.Context, svc backend.Service, roomID id.RoomID, draft mxrich.Draft, rel mxmodel.Relation, previews []*event.BeeperLinkPreview, at time.Time) error {
-	if a.scheduleTextFn != nil {
-		return a.scheduleTextFn(ctx, roomID, strings.TrimSpace(draft.MarkdownText()), rel, previews, at)
-	}
 	if svc == nil {
 		return mxerr.ErrClientUnavailable
 	}

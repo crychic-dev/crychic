@@ -18,9 +18,6 @@ import (
 )
 
 func (a *App) changePassword(ctx context.Context, svc backend.Service, newPassword string, logoutDevices bool, auth *uia.Auth) error {
-	if a.changePasswordFn != nil {
-		return a.changePasswordFn(ctx, newPassword, logoutDevices, auth)
-	}
 	if svc == nil {
 		return mxerr.ErrClientUnavailable
 	}

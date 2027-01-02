@@ -144,9 +144,6 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 	// An added account authenticates through its own pending session.
 	loginService := func() (loginAuthService, func() bool) {
 		svc := a.loginAuthService()
-		if a.loginAuthOverride != nil {
-			return svc, a.sameMatrix(a.matrix)
-		}
 		return svc, func() bool { return a.authService() == svc }
 	}
 

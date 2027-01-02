@@ -228,8 +228,8 @@ func (s *settingsState) blockInvitesValue() bool {
 
 func (s *settingsState) setBlockInvites(on bool) {
 	svc := s.app.matrix
-	set := s.app.setBlockInvitesFn
-	if set == nil && svc != nil {
+	var set func(ctx context.Context, block bool) error
+	if svc != nil {
 		set = svc.SetBlockInvites
 	}
 	if set == nil {

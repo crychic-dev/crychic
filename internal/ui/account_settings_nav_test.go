@@ -262,7 +262,7 @@ func TestSettingsBackCancelsLoadBeforeLeavingSection(t *testing.T) {
 	a.openSettingsTab("general")
 	app.Settle()
 	cancelled := make(chan struct{})
-	a.getAccountDataSourceFn = func(ctx context.Context) (*mxmodel.AccountDataSource, error) {
+	serviceFor(a).GetAccountDataSourceFn = func(ctx context.Context) (*mxmodel.AccountDataSource, error) {
 		select {
 		case <-ctx.Done():
 			close(cancelled)
@@ -298,7 +298,7 @@ func TestPredictiveBackLoadSupersedesPopupClose(t *testing.T) {
 	if app.BackPreview().Moving == 0 {
 		t.Fatal("expected a dialog preview")
 	}
-	a.getAccountDataSourceFn = func(ctx context.Context) (*mxmodel.AccountDataSource, error) {
+	serviceFor(a).GetAccountDataSourceFn = func(ctx context.Context) (*mxmodel.AccountDataSource, error) {
 		<-ctx.Done()
 		return nil, ctx.Err()
 	}

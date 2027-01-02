@@ -13,6 +13,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
+	"crychic/internal/matrix/mxmodel"
 )
 
 func TestRemovalDialogReopenedDuringExit(t *testing.T) {
@@ -25,7 +26,10 @@ func TestRemovalDialogReopenedDuringExit(t *testing.T) {
 		redact bool
 	}
 	calls := make(chan removal, 1)
-	a.banUserFn = func(_ context.Context, _ id.RoomID, uid id.UserID, reason string, redact bool) error {
+	serviceFor(a).GetRoomModerationCapsFn = withoutContext(func(id.RoomID) mxmodel.RoomModerationCaps {
+		return mxmodel.RoomModerationCaps{CanRedactMembers: true}
+	})
+	serviceFor(a).BanUserWithOptionsFn = func(_ context.Context, _ id.RoomID, uid id.UserID, reason string, redact bool) error {
 		calls <- removal{uid, reason, redact}
 		return nil
 	}
@@ -71,8 +75,11 @@ func TestRemovalDialogHideMessagesToggle(t *testing.T) {
 			return nil
 		}
 	}
-	a.kickUserFn = record("kick")
-	a.banUserFn = record("ban")
+	serviceFor(a).GetRoomModerationCapsFn = withoutContext(func(id.RoomID) mxmodel.RoomModerationCaps {
+		return mxmodel.RoomModerationCaps{CanRedactMembers: true}
+	})
+	serviceFor(a).KickUserWithOptionsFn = record("kick")
+	serviceFor(a).BanUserWithOptionsFn = record("ban")
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680), nsgotest.Environment(core.Environment{Locale: "en-US"}))
 	app.Advance(0)

@@ -110,14 +110,10 @@ func (a *App) toggleRoom(roomID id.RoomID, t roomToggle) {
 	}
 	next := !a.roomFlag(roomID, t.get)
 	svc := a.matrix
-	var work func(context.Context) error
-	if remote := a.roomToggleRemoteFn; remote != nil {
-		work = func(ctx context.Context) error { return remote(ctx, roomID, t, next) }
-	} else if svc != nil && t.remote != nil {
-		work = func(ctx context.Context) error { return t.remote(svc, ctx, roomID, next) }
-	} else {
+	if svc == nil || t.remote == nil {
 		return
 	}
+	work := func(ctx context.Context) error { return t.remote(svc, ctx, roomID, next) }
 	rootCx := a.chatRootScope()
 	key := a.roomOpKey(roomID)
 	a.beginRoomOp(key)
@@ -231,13 +227,10 @@ func (a *App) setRoomNotifyLevel(cx *core.Scope, roomID id.RoomID, choice roomNo
 		return
 	}
 	svc := a.matrix
-	applyFn := a.setRoomNotifyLevelFn
-	if applyFn == nil && svc != nil {
-		applyFn = svc.SetRoomNotifyLevel
-	}
-	if applyFn == nil {
+	if svc == nil {
 		return
 	}
+	applyFn := svc.SetRoomNotifyLevel
 	key := a.roomOpKey(roomID)
 	a.roomNotifyPending.Update(key, func(p pendingRoomNotify) pendingRoomNotify {
 		return pendingRoomNotify{level: choice.level, inflight: p.inflight + 1}
@@ -1376,18 +1369,14 @@ func (a *App) togglePinMessage(roomID id.RoomID, eventID id.EventID) {
 	}
 	pinned := a.isMessagePinned(roomID, eventID)
 	svc := a.matrix
-	var work func(context.Context) error
-	if remote := a.pinMessageFn; remote != nil {
-		work = func(ctx context.Context) error { return remote(ctx, roomID, eventID, !pinned) }
-	} else if svc != nil {
-		apply := svc.PinMessage
-		if pinned {
-			apply = svc.UnpinMessage
-		}
-		work = func(ctx context.Context) error { return apply(ctx, roomID, a.paneID, eventID) }
-	} else {
+	if svc == nil {
 		return
 	}
+	apply := svc.PinMessage
+	if pinned {
+		apply = svc.UnpinMessage
+	}
+	work := func(ctx context.Context) error { return apply(ctx, roomID, a.paneID, eventID) }
 	op := pinOp(eventID)
 	if a.messageOpRunning(op) {
 		return

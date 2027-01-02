@@ -22,9 +22,6 @@ import (
 // setPolicyServerFn and unsetPolicyServerFn reach the room's MSC4284
 // policy server through the test hooks when set, else through matrix.
 func (a *App) setPolicyServerFn() func(context.Context, id.RoomID, string) (mxmodel.RoomPolicyServer, error) {
-	if a.roomSettingsHooks != nil && a.roomSettingsHooks.setPolicyServer != nil {
-		return a.roomSettingsHooks.setPolicyServer
-	}
 	if a.matrix != nil {
 		return a.matrix.SetRoomPolicyServer
 	}
@@ -32,9 +29,6 @@ func (a *App) setPolicyServerFn() func(context.Context, id.RoomID, string) (mxmo
 }
 
 func (a *App) unsetPolicyServerFn() func(context.Context, id.RoomID) error {
-	if a.roomSettingsHooks != nil && a.roomSettingsHooks.unsetPolicyServer != nil {
-		return a.roomSettingsHooks.unsetPolicyServer
-	}
 	if a.matrix != nil {
 		return a.matrix.RemoveRoomPolicyServer
 	}

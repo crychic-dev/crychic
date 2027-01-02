@@ -25,7 +25,7 @@ func TestCreateRoomWaitsForSyncAndExplicitNavigation(t *testing.T) {
 			requests := make(chan mxmodel.CreateRoomOptions, 2)
 			release := make(chan struct{})
 			var count atomic.Int32
-			app.createRoomHook = func(_ context.Context, options mxmodel.CreateRoomOptions) (id.RoomID, error) {
+			serviceFor(app).CreateRoomFn = func(_ context.Context, options mxmodel.CreateRoomOptions) (id.RoomID, error) {
 				count.Add(1)
 				requests <- options
 				<-release
@@ -113,7 +113,7 @@ func TestCreateRoomWaitsForSyncAndExplicitNavigation(t *testing.T) {
 func TestCreateRoomUncertainResultKeepsDraft(t *testing.T) {
 	t.Parallel()
 	app, _, driver := newInviteTestApp(t, 1100, 740, nil)
-	app.createRoomHook = func(context.Context, mxmodel.CreateRoomOptions) (id.RoomID, error) {
+	serviceFor(app).CreateRoomFn = func(context.Context, mxmodel.CreateRoomOptions) (id.RoomID, error) {
 		return "", mxmodel.ErrRoomCreationUncertain
 	}
 	driver.Settle()
@@ -128,7 +128,7 @@ func TestCreateRoomUncertainResultKeepsDraft(t *testing.T) {
 	driver.Press("role:dialog New Room >> text:Close")
 	driver.Press("label:New Room")
 	requests := make(chan mxmodel.CreateRoomOptions, 1)
-	app.createRoomHook = func(_ context.Context, options mxmodel.CreateRoomOptions) (id.RoomID, error) {
+	serviceFor(app).CreateRoomFn = func(_ context.Context, options mxmodel.CreateRoomOptions) (id.RoomID, error) {
 		requests <- options
 		return "!created:example.org", nil
 	}

@@ -24,9 +24,6 @@ type reloginService interface {
 }
 
 func (a *App) reloginService() reloginService {
-	if a.reloginOverride != nil {
-		return a.reloginOverride
-	}
 	if a.matrix == nil {
 		return nil
 	}

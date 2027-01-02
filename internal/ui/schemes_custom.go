@@ -232,13 +232,9 @@ func (a *App) importSchemeFromMessage(cx *core.Scope, m *state.Message) {
 		a.showToast(locales.AppearanceSchemeInvalid(cx))
 		return
 	}
-	fetch := a.fetchSchemeBytesFn
-	if fetch == nil {
-		mgr := a.mediaManager()
-		if mgr == nil {
-			return
-		}
-		fetch = mgr.FetchBoundedBytes
+	mgr := a.mediaManager()
+	if mgr == nil {
+		return
 	}
 	encFile := m.MediaFile
 	a.setSchemeImporting(mxc, true)
@@ -247,7 +243,7 @@ func (a *App) importSchemeFromMessage(cx *core.Scope, m *state.Message) {
 		Finally:         func() { a.setSchemeImporting(mxc, false) },
 		Guard:           a.sameMatrix(a.matrix),
 		Work: func(ctx context.Context) ([]byte, error) {
-			return fetch(ctx, mxc, encFile, maxSchemeFileBytes)
+			return mgr.FetchBoundedBytes(ctx, mxc, encFile, maxSchemeFileBytes)
 		},
 		OnDone: func(data []byte, err error) {
 			if cx.Disposed() {

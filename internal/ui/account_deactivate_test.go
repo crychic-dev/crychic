@@ -19,7 +19,7 @@ const deactivateDialogSel = "role:dialog Deactivate Account"
 
 func deactivateServer(calls *[]deactivateCall) func(*App) {
 	return func(a *App) {
-		a.deactivateAccountFn = func(_ context.Context, erase bool, auth *uia.Auth) error {
+		serviceFor(a).DeactivateAccountFn = func(_ context.Context, erase bool, auth *uia.Auth) error {
 			*calls = append(*calls, deactivateCall{erase, auth})
 			switch {
 			case auth == nil:

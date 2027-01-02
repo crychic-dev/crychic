@@ -60,7 +60,7 @@ func TestSecurityRecoveryChangesKey(t *testing.T) {
 		stored []string
 	)
 	a, app := startSecurityTab(t, true, func(a *App) {
-		a.recoveryAPI = &fakeRecovery{canChange: true, change: func(key string) error {
+		serviceFor(a).RecoveryAPI = &fakeRecovery{canChange: true, change: func(key string) error {
 			mu.Lock()
 			stored = append(stored, key)
 			mu.Unlock()
@@ -99,7 +99,7 @@ func TestSecurityRecoverySetsUpMissingKey(t *testing.T) {
 	t.Parallel()
 	calls := 0
 	a, app := startSecurityTab(t, false, func(a *App) {
-		a.recoveryAPI = &fakeRecovery{canChange: true, change: func(string) error {
+		serviceFor(a).RecoveryAPI = &fakeRecovery{canChange: true, change: func(string) error {
 			calls++
 			return nil
 		}}
@@ -124,7 +124,7 @@ func TestSecurityRecoveryResetsWhenKeysMissing(t *testing.T) {
 	t.Parallel()
 	var resets []string
 	a, app := startSecurityTab(t, true, func(a *App) {
-		a.recoveryAPI = &fakeRecovery{change: func(string) error {
+		serviceFor(a).RecoveryAPI = &fakeRecovery{change: func(string) error {
 			t.Error("a device without every secret cannot change the key")
 			return nil
 		}, reset: func(key string, _ *uia.Auth) error {
@@ -153,7 +153,7 @@ func TestSecurityRecoveryResetsWhenKeysMissing(t *testing.T) {
 func TestSecurityRecoveryResetCancel(t *testing.T) {
 	t.Parallel()
 	_, app := startSecurityTab(t, true, func(a *App) {
-		a.recoveryAPI = &fakeRecovery{reset: func(string, *uia.Auth) error {
+		serviceFor(a).RecoveryAPI = &fakeRecovery{reset: func(string, *uia.Auth) error {
 			t.Error("cancelled reset ran")
 			return nil
 		}}
@@ -171,7 +171,7 @@ func TestSecurityRecoveryResetCancel(t *testing.T) {
 func TestRecoveryPanelDiscardsKeyOnCancel(t *testing.T) {
 	t.Parallel()
 	fake := &fakeRecovery{}
-	_, app := startSecurityTab(t, true, func(a *App) { a.recoveryAPI = fake })
+	_, app := startSecurityTab(t, true, func(a *App) { serviceFor(a).RecoveryAPI = fake })
 	app.Press("text:Reset Encryption")
 	app.Settle()
 	app.Press("id:recovery-begin")

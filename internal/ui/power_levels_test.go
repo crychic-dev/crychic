@@ -120,7 +120,7 @@ func TestRoomPermissionsSubpageReadOnly(t *testing.T) {
 		s.Rooms[room] = &state.Room{ID: room, Name: "ReadOnly"}
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.roomSettingsHooks = &roomSettingsTestHooks{
+	(&roomSettingsFake{
 		getPowerLevels: func(id.RoomID) mxmodel.RoomPowerLevelsSnapshot {
 			return mxmodel.RoomPowerLevelsSnapshot{
 				UsersDefault:  0,
@@ -138,13 +138,12 @@ func TestRoomPermissionsSubpageReadOnly(t *testing.T) {
 				CanEdit:       false,
 			}
 		},
-	}
+	}).install(a)
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 700))
 	app.Advance(0)
 	a.postToRoot(func(cx *core.Scope) {
-		a.openDetailsPage(cx, room, detailsPageMain)
-		a.detailsData.Set(&mxmodel.RoomDetails{ID: room, Name: "ReadOnly", Abbr: "R", HasYourRole: true, YourPowerLevel: 0})
+		a.showRoomDetails(cx, room, detailsPageMain, &mxmodel.RoomDetails{ID: room, Name: "ReadOnly", Abbr: "R", HasYourRole: true, YourPowerLevel: 0})
 	})
 	app.Settle()
 
@@ -195,7 +194,7 @@ func TestRoomPermissionsSubpageDraftDiscardAndAtomicSave(t *testing.T) {
 	var savedPatches []mxmodel.RoomPowerLevelsPatch
 
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.roomSettingsHooks = &roomSettingsTestHooks{
+	(&roomSettingsFake{
 		getPowerLevels: func(id.RoomID) mxmodel.RoomPowerLevelsSnapshot {
 			mu.Lock()
 			defer mu.Unlock()
@@ -211,13 +210,12 @@ func TestRoomPermissionsSubpageDraftDiscardAndAtomicSave(t *testing.T) {
 			snap.Users = patch.Users
 			return nil
 		},
-	}
+	}).install(a)
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 760))
 	app.Advance(0)
 	a.postToRoot(func(cx *core.Scope) {
-		a.openDetailsPage(cx, room, detailsPagePermissions)
-		a.detailsData.Set(&mxmodel.RoomDetails{ID: room, Name: "AdminRoom", Abbr: "A", HasYourRole: true, YourPowerLevel: 100})
+		a.showRoomDetails(cx, room, detailsPagePermissions, &mxmodel.RoomDetails{ID: room, Name: "AdminRoom", Abbr: "A", HasYourRole: true, YourPowerLevel: 100})
 	})
 	app.Settle()
 
@@ -287,13 +285,13 @@ func TestRoomPermissionsMemberUpdatesKeepEditors(t *testing.T) {
 	const room = id.RoomID("!perms:example.org")
 	const bob = id.UserID("@bob:example.org")
 	a, app := newDetailsNavTestApp(t, &state.Room{ID: room, Name: "Room"})
-	a.roomSettingsHooks = &roomSettingsTestHooks{
+	(&roomSettingsFake{
 		getPowerLevels: func(id.RoomID) mxmodel.RoomPowerLevelsSnapshot {
 			return mxmodel.RoomPowerLevelsSnapshot{
 				Users: map[id.UserID]int{bob: 5}, OwnPowerLevel: 100, CanEdit: true,
 			}
 		},
-	}
+	}).install(a)
 	a.showRoomDetails(a.rootCx, room, detailsPagePermissions, &mxmodel.RoomDetails{ID: room, Name: "Room"})
 	app.Settle()
 	const field = "id:perm-user-@bob:example.org"
@@ -365,7 +363,7 @@ func TestRoomPermissionsSubpageEventAndUserOverridesAndLocale(t *testing.T) {
 	savedCount := 0
 
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.roomSettingsHooks = &roomSettingsTestHooks{
+	(&roomSettingsFake{
 		getPowerLevels: func(id.RoomID) mxmodel.RoomPowerLevelsSnapshot {
 			mu.Lock()
 			defer mu.Unlock()
@@ -380,13 +378,12 @@ func TestRoomPermissionsSubpageEventAndUserOverridesAndLocale(t *testing.T) {
 			snap.Users = patch.Users
 			return nil
 		},
-	}
+	}).install(a)
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 760))
 	app.Advance(0)
 	a.postToRoot(func(cx *core.Scope) {
-		a.openDetailsPage(cx, room, detailsPagePermissions)
-		a.detailsData.Set(&mxmodel.RoomDetails{ID: room, Name: "Overrides", Abbr: "O", HasYourRole: true, YourPowerLevel: 100})
+		a.showRoomDetails(cx, room, detailsPagePermissions, &mxmodel.RoomDetails{ID: room, Name: "Overrides", Abbr: "O", HasYourRole: true, YourPowerLevel: 100})
 	})
 	app.Settle()
 

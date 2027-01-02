@@ -662,7 +662,7 @@ func TestCompactRichEditorBubbleMenuEmojiHelperExcludedFromComposer(t *testing.T
 		s.Account.UserID = "@me:example.org"
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.customEmojiPacksFn = func(id.RoomID) []state.CustomEmojiPack {
+	serviceFor(a).GetCustomEmojiPacksFn = withoutContext(func(id.RoomID) []state.CustomEmojiPack {
 		return []state.CustomEmojiPack{{
 			Name: "Personal",
 			Emojis: []state.CustomEmoji{{
@@ -671,7 +671,7 @@ func TestCompactRichEditorBubbleMenuEmojiHelperExcludedFromComposer(t *testing.T
 				Body:      "Spin",
 			}},
 		}}
-	}
+	})
 	var val *core.Signal[mxrich.Draft]
 	handle := newRichEditorHandle()
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
@@ -754,7 +754,7 @@ func TestComposerRichTextSendsASTWithoutBackslashEscapes(t *testing.T) {
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
 	spy := &sendKeySpy{calls: make(chan sendKeyCall, 8)}
-	a.composerSendHook = spy
+	serviceFor(a).ComposerAPI = spy
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1100, 760), nsgotest.Environment(core.Environment{Locale: "en-US", HardwareKeyboard: true}))
 	app.Settle()

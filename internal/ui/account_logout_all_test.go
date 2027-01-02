@@ -13,7 +13,7 @@ func TestAccountLogoutAll(t *testing.T) {
 	t.Parallel()
 	calls := 0
 	a, app := newAccountTestApp(t, func(a *App) {
-		a.logoutAllFn = func(context.Context) error {
+		serviceFor(a).LogoutAllFn = func(context.Context) error {
 			calls++
 			if calls == 1 {
 				return errors.New("forbidden")

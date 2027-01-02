@@ -67,9 +67,9 @@ func TestEntityUserActions(t *testing.T) {
 	}
 	check(false, "user:direct-chat mention copy-id report")
 	check(true, "user:mention copy-id")
-	a.canSendInRoomFn = func(id.RoomID) bool { return false }
+	serviceFor(a).CanSendMessagesFn = withoutContext(func(id.RoomID) bool { return false })
 	check(false, "user:direct-chat copy-id report")
-	a.canSendInRoomFn = nil
+	serviceFor(a).CanSendMessagesFn = nil
 	a.selectedRoom.Set("!unknown:example.org")
 	check(false, "user:direct-chat copy-id report")
 	a.store.WithLock(func(st *state.Store) { st.Account.IsGuest = true })

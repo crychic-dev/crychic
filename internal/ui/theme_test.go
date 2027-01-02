@@ -22,6 +22,8 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/config/configtest"
 	"crychic/internal/matrix/mxmedia"
+	"crychic/internal/matrix/mxmodel"
+	"crychic/internal/mxrich"
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
@@ -484,14 +486,18 @@ func TestSchemeContextMenuExportAndShare(t *testing.T) {
 		s.Rooms[rid] = &state.Room{ID: rid, Name: "Design"}
 	})
 	a := NewApp(config.Dirs{Config: dir}, ps, st)
-	a.forwardSendableFn = func(_ context.Context, roomID id.RoomID, _ []string) bool {
+	fakeSendable(a, func(_ context.Context, roomID id.RoomID, _ []string) bool {
 		return roomID == rid
-	}
+	})
 	var sentTo id.RoomID
 	var sentFile *shareFileRequest
-	a.sendSharedFileFn = func(_ context.Context, to id.RoomID, file *shareFileRequest) error {
+	serviceFor(a).UploadMediaFn = func(ctx context.Context, roomID id.RoomID, filePath string, filename string, mimeHint string, onProgress func(mxmedia.UploadProgress)) (*mxmedia.UploadedMedia, error) {
+		data, err := os.ReadFile(filePath)
+		sentFile = &shareFileRequest{Name: filename, MIME: mimeHint, Data: data}
+		return &mxmedia.UploadedMedia{}, err
+	}
+	serviceFor(a).SendMediaFn = func(_ context.Context, to id.RoomID, _ *mxmedia.UploadedMedia, _ mxrich.Draft, _ bool, _ mxmodel.Relation) error {
 		sentTo = to
-		sentFile = file
 		return nil
 	}
 
@@ -609,7 +615,7 @@ func TestImportSchemeFromChatAttachment(t *testing.T) {
 	a := NewApp(config.Dirs{Config: dir}, ps, st)
 	a.SetInitialRoom(rid)
 	var gotMaxBytes int64
-	a.fetchSchemeBytesFn = func(_ context.Context, mxc id.ContentURIString, _ *event.EncryptedFileInfo, maxBytes int64) ([]byte, error) {
+	serviceFor(a).FetchBoundedBytesFn = func(_ context.Context, mxc id.ContentURIString, _ *event.EncryptedFileInfo, maxBytes int64) ([]byte, error) {
 		gotMaxBytes = maxBytes
 		if mxc == "mxc://example.org/harbor" {
 			return rawWithComment, nil
@@ -684,7 +690,7 @@ func TestImportSchemeLowContrastWarnsAndDoesNotApply(t *testing.T) {
 
 	a := NewApp(config.Dirs{Config: dir}, ps, st)
 	a.SetInitialRoom(rid)
-	a.fetchSchemeBytesFn = func(_ context.Context, _ id.ContentURIString, _ *event.EncryptedFileInfo, _ int64) ([]byte, error) {
+	serviceFor(a).FetchBoundedBytesFn = func(_ context.Context, _ id.ContentURIString, _ *event.EncryptedFileInfo, _ int64) ([]byte, error) {
 		return lowYAML, nil
 	}
 
@@ -728,7 +734,7 @@ func TestImportSchemeFromChatRejectsOversized(t *testing.T) {
 	a := NewApp(config.Dirs{Config: dir}, ps, st)
 	a.SetInitialRoom(rid)
 	fetches := 0
-	a.fetchSchemeBytesFn = func(_ context.Context, _ id.ContentURIString, _ *event.EncryptedFileInfo, _ int64) ([]byte, error) {
+	serviceFor(a).FetchBoundedBytesFn = func(_ context.Context, _ id.ContentURIString, _ *event.EncryptedFileInfo, _ int64) ([]byte, error) {
 		fetches++
 		return nil, mxmedia.ErrMediaTooLarge
 	}

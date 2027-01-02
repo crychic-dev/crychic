@@ -59,7 +59,7 @@ func TestUserDetailsMutualRoomsLoadAndNavigate(t *testing.T) {
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 
 	gate := make(chan struct{})
-	a.mutualRoomsFn = func(ctx context.Context, uid id.UserID) (*mxmodel.MutualRoomsResult, error) {
+	serviceFor(a).GetMutualRoomsFn = func(ctx context.Context, uid id.UserID) (*mxmodel.MutualRoomsResult, error) {
 		if uid != "@alice:example.org" {
 			t.Errorf("unexpected userID %q", uid)
 		}
@@ -115,7 +115,7 @@ func TestUserDetailsMutualRoomsCollapseExpand(t *testing.T) {
 			ColorIndex: i,
 		}
 	}
-	a.mutualRoomsFn = func(ctx context.Context, uid id.UserID) (*mxmodel.MutualRoomsResult, error) {
+	serviceFor(a).GetMutualRoomsFn = func(ctx context.Context, uid id.UserID) (*mxmodel.MutualRoomsResult, error) {
 		return &mxmodel.MutualRoomsResult{Rooms: rooms, TotalCount: len(rooms)}, nil
 	}
 
@@ -155,7 +155,7 @@ func TestUserDetailsMutualRoomsEmptyErrorAndSelf(t *testing.T) {
 	t.Parallel()
 	t.Run("empty state", func(t *testing.T) {
 		a, app := newMutualRoomsUITestApp(t, "en-US")
-		a.mutualRoomsFn = func(ctx context.Context, uid id.UserID) (*mxmodel.MutualRoomsResult, error) {
+		serviceFor(a).GetMutualRoomsFn = func(ctx context.Context, uid id.UserID) (*mxmodel.MutualRoomsResult, error) {
 			return &mxmodel.MutualRoomsResult{}, nil
 		}
 		openTestUserDetails(a, app, &mxmodel.UserDetails{
@@ -174,7 +174,7 @@ func TestUserDetailsMutualRoomsEmptyErrorAndSelf(t *testing.T) {
 
 	t.Run("error state", func(t *testing.T) {
 		a, app := newMutualRoomsUITestApp(t, "en-US")
-		a.mutualRoomsFn = func(ctx context.Context, uid id.UserID) (*mxmodel.MutualRoomsResult, error) {
+		serviceFor(a).GetMutualRoomsFn = func(ctx context.Context, uid id.UserID) (*mxmodel.MutualRoomsResult, error) {
 			return nil, errors.New("boom")
 		}
 		openTestUserDetails(a, app, &mxmodel.UserDetails{
@@ -191,7 +191,7 @@ func TestUserDetailsMutualRoomsEmptyErrorAndSelf(t *testing.T) {
 	t.Run("self user hides section and skips fetch", func(t *testing.T) {
 		a, app := newMutualRoomsUITestApp(t, "en-US")
 		var calls atomic.Int32
-		a.mutualRoomsFn = func(ctx context.Context, uid id.UserID) (*mxmodel.MutualRoomsResult, error) {
+		serviceFor(a).GetMutualRoomsFn = func(ctx context.Context, uid id.UserID) (*mxmodel.MutualRoomsResult, error) {
 			calls.Add(1)
 			return &mxmodel.MutualRoomsResult{}, nil
 		}
@@ -223,7 +223,7 @@ func TestUserDetailsMutualRoomsLocalizedAndPseudoLocale(t *testing.T) {
 				Abbr:   "R",
 			}
 		}
-		a.mutualRoomsFn = func(ctx context.Context, uid id.UserID) (*mxmodel.MutualRoomsResult, error) {
+		serviceFor(a).GetMutualRoomsFn = func(ctx context.Context, uid id.UserID) (*mxmodel.MutualRoomsResult, error) {
 			return &mxmodel.MutualRoomsResult{Rooms: rooms, TotalCount: len(rooms)}, nil
 		}
 		openTestUserDetails(a, app, &mxmodel.UserDetails{
@@ -242,7 +242,7 @@ func TestUserDetailsMutualRoomsLocalizedAndPseudoLocale(t *testing.T) {
 
 	t.Run("en-XA pseudolocale", func(t *testing.T) {
 		a, app := newMutualRoomsUITestApp(t, "en-XA")
-		a.mutualRoomsFn = func(ctx context.Context, uid id.UserID) (*mxmodel.MutualRoomsResult, error) {
+		serviceFor(a).GetMutualRoomsFn = func(ctx context.Context, uid id.UserID) (*mxmodel.MutualRoomsResult, error) {
 			return &mxmodel.MutualRoomsResult{}, nil
 		}
 		openTestUserDetails(a, app, &mxmodel.UserDetails{

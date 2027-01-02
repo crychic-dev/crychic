@@ -42,9 +42,6 @@ func (a *App) openRoomAccountDataSource(roomID id.RoomID) {
 }
 
 func (a *App) getRoomAccountDataSource(ctx context.Context, svc backend.Service, roomID id.RoomID) (*mxmodel.AccountDataSource, error) {
-	if a.getRoomAccountDataFn != nil {
-		return a.getRoomAccountDataFn(ctx, roomID)
-	}
 	if svc == nil {
 		return nil, mxerr.ErrClientUnavailable
 	}

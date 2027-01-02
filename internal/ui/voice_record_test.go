@@ -93,7 +93,7 @@ func startVoiceApp(t *testing.T) (*App, *nsgotest.App, *nsgotest.Microphone, *vo
 	a := NewApp(config.Dirs{}, configtest.PrefsStore(t, t.TempDir(), config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
 	spy := &voiceSpy{dir: t.TempDir()}
-	a.voiceSendHook = spy
+	serviceFor(a).VoiceAPI = spy
 	mic := &nsgotest.Microphone{}
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1100, 720), nsgotest.MicrophoneInput(mic))
 	app.Settle()
@@ -316,10 +316,10 @@ func TestVoiceMessagePlays(t *testing.T) {
 	var fetched []mxmedia.FileRef
 	a := NewApp(config.Dirs{}, configtest.PrefsStore(t, t.TempDir(), config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
-	a.voiceFileFn = func(_ context.Context, ref mxmedia.FileRef) (string, error) {
+	serviceFor(a).MediaFileFn = mediaFileAt(func(_ context.Context, ref mxmedia.FileRef) (string, error) {
 		fetched = append(fetched, ref)
 		return oggPath, nil
-	}
+	})
 	clk := core.NewManualClock(time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC))
 	attachTestAudio(a, clk)
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1100, 720), nsgotest.Clock(clk), nsgotest.Environment(core.Environment{Audio: true}))
@@ -390,9 +390,9 @@ func TestVoiceMessageScrubDrag(t *testing.T) {
 	oggPath := writeOggOpusFixture(t, t.TempDir(), "scrub.ogg", 10*time.Second)
 	a := NewApp(config.Dirs{}, configtest.PrefsStore(t, t.TempDir(), config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
-	a.voiceFileFn = func(_ context.Context, _ mxmedia.FileRef) (string, error) {
+	serviceFor(a).MediaFileFn = mediaFileAt(func(_ context.Context, _ mxmedia.FileRef) (string, error) {
 		return oggPath, nil
-	}
+	})
 	clk := core.NewManualClock(time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC))
 	attachTestAudio(a, clk)
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1100, 720), nsgotest.Clock(clk), nsgotest.Environment(core.Environment{Audio: true}))
@@ -533,9 +533,9 @@ func TestVoiceMessageSpeedCycle(t *testing.T) {
 	oggPath := writeOggOpusFixture(t, t.TempDir(), "speed.ogg", 4*time.Second)
 	a := NewApp(config.Dirs{}, configtest.PrefsStore(t, t.TempDir(), config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
-	a.voiceFileFn = func(_ context.Context, _ mxmedia.FileRef) (string, error) {
+	serviceFor(a).MediaFileFn = mediaFileAt(func(_ context.Context, _ mxmedia.FileRef) (string, error) {
 		return oggPath, nil
-	}
+	})
 	clk := core.NewManualClock(time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC))
 	attachTestAudio(a, clk)
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1100, 720), nsgotest.Clock(clk), nsgotest.Environment(core.Environment{Audio: true}))
@@ -577,9 +577,9 @@ func TestAudioFileInlinePlayback(t *testing.T) {
 	oggPath := writeOggOpusFixture(t, t.TempDir(), "track.ogg", 3*time.Second)
 	a := NewApp(config.Dirs{}, configtest.PrefsStore(t, t.TempDir(), config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
-	a.voiceFileFn = func(_ context.Context, _ mxmedia.FileRef) (string, error) {
+	serviceFor(a).MediaFileFn = mediaFileAt(func(_ context.Context, _ mxmedia.FileRef) (string, error) {
 		return oggPath, nil
-	}
+	})
 	clk := core.NewManualClock(time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC))
 	attachTestAudio(a, clk)
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1100, 720), nsgotest.Clock(clk), nsgotest.Environment(core.Environment{Audio: true}))
@@ -715,7 +715,7 @@ func startVoiceLiveApp(t *testing.T, tr *testLiveTranscriber, attachOnSend bool)
 	a.SetTranscription(transcription.NewCatalog(transcription.CatalogConfig{Root: t.TempDir()}), tr)
 	a.SetInitialRoom(rid)
 	spy := &voiceSpy{dir: t.TempDir()}
-	a.voiceSendHook = spy
+	serviceFor(a).VoiceAPI = spy
 	mic := &nsgotest.Microphone{}
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1100, 720), nsgotest.MicrophoneInput(mic))
 	app.Settle()

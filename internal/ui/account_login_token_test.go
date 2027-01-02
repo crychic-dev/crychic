@@ -18,7 +18,7 @@ const loginTokenDialogSel = "role:dialog Log In on Another Device"
 
 func withLoginTokenCaps(enabled bool) func(*App) {
 	return func(a *App) {
-		a.serverCapsFn = func() mxmodel.ServerCapabilities {
+		serviceFor(a).ServerCapabilitiesFn = func() mxmodel.ServerCapabilities {
 			return mxmodel.ServerCapabilities{Loaded: true, CanGetLoginToken: enabled}
 		}
 	}
@@ -39,7 +39,7 @@ func TestLoginTokenDialogShowsCodeAndExpiry(t *testing.T) {
 	var calls []*uia.Auth
 	a, app := newDevicesTestApp(t, withLoginTokenCaps(true), func(a *App) {
 		a.nowFn = func() time.Time { return now }
-		a.generateLoginTokenFn = func(_ context.Context, auth *uia.Auth) (mxmodel.LoginToken, error) {
+		serviceFor(a).GenerateLoginTokenFn = func(_ context.Context, auth *uia.Auth) (mxmodel.LoginToken, error) {
 			calls = append(calls, auth)
 			switch {
 			case auth == nil:
@@ -122,7 +122,7 @@ func TestLoginTokenDialogErrors(t *testing.T) {
 		{mxmodel.ErrLoginTokenUnavailable, "This account cannot create login codes."},
 	} {
 		_, app := newDevicesTestApp(t, withLoginTokenCaps(true), func(a *App) {
-			a.generateLoginTokenFn = func(context.Context, *uia.Auth) (mxmodel.LoginToken, error) {
+			serviceFor(a).GenerateLoginTokenFn = func(context.Context, *uia.Auth) (mxmodel.LoginToken, error) {
 				return mxmodel.LoginToken{}, tc.err
 			}
 		})

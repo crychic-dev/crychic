@@ -268,9 +268,6 @@ func (a *App) resolvePreview(p *roomPreview, prev id.RoomID) {
 }
 
 func (a *App) eventContextPreviewFunc() func(context.Context, id.RoomID, id.EventID) (*mxmodel.HistoryPreview, error) {
-	if a.eventContextPreviewFn != nil {
-		return a.eventContextPreviewFn
-	}
 	if a.matrix != nil {
 		return a.matrix.PreviewRoomEventContext
 	}
@@ -393,9 +390,6 @@ func prependHistoryOldestFirst(existing, page []*state.Message) []*state.Message
 }
 
 func (a *App) historyPreviewFunc() func(context.Context, id.RoomID, string) (*mxmodel.HistoryPreview, error) {
-	if a.historyPreviewFn != nil {
-		return a.historyPreviewFn
-	}
 	if a.matrix != nil {
 		return a.matrix.PreviewRoomHistory
 	}

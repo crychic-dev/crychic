@@ -24,7 +24,7 @@ func TestCreateSpaceFromRail(t *testing.T) {
 				store.Rooms["!old:example.org"] = &state.Room{ID: "!old:example.org", Name: "Existing"}
 			})
 			requests := make(chan mxmodel.CreateRoomOptions, 1)
-			app.createRoomHook = func(_ context.Context, options mxmodel.CreateRoomOptions) (id.RoomID, error) {
+			serviceFor(app).CreateRoomFn = func(_ context.Context, options mxmodel.CreateRoomOptions) (id.RoomID, error) {
 				requests <- options
 				return "!space:example.org", nil
 			}
@@ -101,7 +101,7 @@ func newSpaceCreateTestApp(t *testing.T, canAdd bool) (*App, *state.Store, *nsgo
 		store.Rooms["!old:example.org"] = &state.Room{ID: "!old:example.org", Name: "Existing"}
 		store.Rooms[testSpaceID] = &state.Room{ID: testSpaceID, Name: "Team", IsSpace: true}
 	})
-	app.canEditSpaceChildrenHook = func(spaceID id.RoomID) bool { return canAdd && spaceID == testSpaceID }
+	serviceFor(app).CanEditSpaceChildrenFn = withoutContext(func(spaceID id.RoomID) bool { return canAdd && spaceID == testSpaceID })
 	app.postToRoot(func(*core.Scope) { app.selectSpace(testSpaceID) })
 	driver.Settle()
 	return app, store, driver
@@ -120,7 +120,7 @@ func TestCreateRoomInSpace(t *testing.T) {
 	t.Parallel()
 	app, store, driver := newSpaceCreateTestApp(t, true)
 	requests := make(chan mxmodel.CreateRoomOptions, 1)
-	app.createRoomHook = func(_ context.Context, options mxmodel.CreateRoomOptions) (id.RoomID, error) {
+	serviceFor(app).CreateRoomFn = func(_ context.Context, options mxmodel.CreateRoomOptions) (id.RoomID, error) {
 		requests <- options
 		return testRoomID, nil
 	}
@@ -152,7 +152,7 @@ func TestCreateSubspace(t *testing.T) {
 	t.Parallel()
 	app, store, driver := newSpaceCreateTestApp(t, true)
 	requests := make(chan mxmodel.CreateRoomOptions, 1)
-	app.createRoomHook = func(_ context.Context, options mxmodel.CreateRoomOptions) (id.RoomID, error) {
+	serviceFor(app).CreateRoomFn = func(_ context.Context, options mxmodel.CreateRoomOptions) (id.RoomID, error) {
 		requests <- options
 		return "!sub:example.org", nil
 	}
@@ -179,7 +179,7 @@ func TestCreateSubspace(t *testing.T) {
 func TestCreateRoomNotAddedToSpace(t *testing.T) {
 	t.Parallel()
 	app, store, driver := newSpaceCreateTestApp(t, true)
-	app.createRoomHook = func(context.Context, mxmodel.CreateRoomOptions) (id.RoomID, error) {
+	serviceFor(app).CreateRoomFn = func(context.Context, mxmodel.CreateRoomOptions) (id.RoomID, error) {
 		return testRoomID, errors.Join(mxmodel.ErrAddToSpaceFailed, errors.New("refused"))
 	}
 	driver.Press("id:sidebar-add")

@@ -49,7 +49,7 @@ func TestTimelineOrderBannerVisibilityDismissAndReload(t *testing.T) {
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 	var reloadCalls atomic.Int32
 	reloaded := make(chan struct{}, 1)
-	a.reloadTimelineFn = func(_ context.Context, roomID id.RoomID) error {
+	fakeReloadTimeline(a, func(_ context.Context, roomID id.RoomID) error {
 		if roomID != rid {
 			return nil
 		}
@@ -67,7 +67,7 @@ func TestTimelineOrderBannerVisibilityDismissAndReload(t *testing.T) {
 		default:
 		}
 		return nil
-	}
+	})
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680), nsgotest.Environment(core.Environment{Locale: "en-US"}))
 	a.selectRoom(rid)
@@ -123,7 +123,7 @@ func TestTimelineOrderBannerVisibilityDismissAndReload(t *testing.T) {
 	select {
 	case <-reloaded:
 	case <-time.After(time.Second):
-		t.Fatal("timed out waiting for reloadTimelineFn")
+		t.Fatal("timed out waiting for ReloadTimeline")
 	}
 	a.rev.Update(func(n uint64) uint64 { return n + 1 })
 	app.Advance(0)

@@ -22,13 +22,10 @@ func (a *App) adminSessionsGroup(cx *core.Scope, userID id.UserID) core.Node {
 	if userID.Homeserver() != a.ownUserID().Homeserver() {
 		return nil
 	}
-	whois := a.adminWhoisFn
-	if whois == nil {
-		if a.matrix == nil {
-			return nil
-		}
-		whois = a.matrix.AdminWhois
+	if a.matrix == nil {
+		return nil
 	}
+	whois := a.matrix.AdminWhois
 	sessions := core.NewSignal[*[]mxmodel.WhoisSession](cx, nil)
 	runScopedOpResult(cx, scopedOpResultOptions[*[]mxmodel.WhoisSession]{
 		CancelOnDispose: true,

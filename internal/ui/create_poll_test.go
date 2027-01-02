@@ -24,10 +24,10 @@ func TestCreatePollSendsDraft(t *testing.T) {
 	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	allowed := false
-	a.canCreatePollFn = func(id.RoomID) bool { return allowed }
+	fakeCanPoll(a, func(id.RoomID) bool { return allowed })
 	calls := make(chan pollCall, 2)
 	results := make(chan error, 2)
-	a.sendPollFn = func(_ context.Context, roomID id.RoomID, draft mxmodel.PollDraft, rel mxmodel.Relation) error {
+	serviceFor(a).SendPollFn = func(_ context.Context, roomID id.RoomID, draft mxmodel.PollDraft, rel mxmodel.Relation) error {
 		calls <- pollCall{roomID, draft, rel}
 		return <-results
 	}

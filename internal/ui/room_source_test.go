@@ -21,7 +21,7 @@ func TestRoomDetailsListsServersAndState(t *testing.T) {
 	a, app := newServerSettingsTestApp(t, func(_ context.Context, serverName string) (mxmodel.ServerInfo, error) {
 		return mxmodel.ServerInfo{ServerName: serverName, Remote: serverName != ""}, nil
 	})
-	a.getRoomSourceFn = func(_ context.Context, roomID id.RoomID) (*mxmodel.RoomSource, error) {
+	serviceFor(a).GetRoomSourceFn = func(_ context.Context, roomID id.RoomID) (*mxmodel.RoomSource, error) {
 		if roomID != room {
 			t.Errorf("room source requested for %s", roomID)
 		}
@@ -112,7 +112,7 @@ func TestRoomDetailsListsServersAndState(t *testing.T) {
 	a.detailsRoom.Set("")
 	app.Settle()
 	a.postToRoot(func(cx *core.Scope) { a.openDetails(cx, room) })
-	app.Settle()
+	waitUntil(t, app, "details reopened", func() bool { return a.detailsRoom.Get() == room })
 	if page := a.currentDetailsPage(); page != detailsPageMain {
 		t.Fatalf("reopened details on page %q, want main", page)
 	}
@@ -131,7 +131,7 @@ func TestRoomDetailsListsStickyEvents(t *testing.T) {
 		{EventID: "$new", Sender: "@bob:example.org", Type: "m.rtc.member", StickyKey: "LAPTOP", Timestamp: now.Add(-time.Minute), Duration: time.Hour, ExpiresAt: now.Add(59*time.Minute + time.Second)},
 		{EventID: "$plain", Sender: "@carol:example.org", Type: "org.example.ping", Timestamp: now.Add(-time.Minute), Duration: 90 * time.Second, ExpiresAt: now.Add(20 * time.Second)},
 	}
-	a.getRoomSourceFn = func(context.Context, id.RoomID) (*mxmodel.RoomSource, error) {
+	serviceFor(a).GetRoomSourceFn = func(context.Context, id.RoomID) (*mxmodel.RoomSource, error) {
 		return &mxmodel.RoomSource{Sticky: sticky}, nil
 	}
 	openSticky := func() {

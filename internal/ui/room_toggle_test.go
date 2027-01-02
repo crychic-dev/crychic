@@ -38,7 +38,7 @@ func TestRoomMenuToggleClearsPending(t *testing.T) {
 			a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 			called := make(chan struct{}, 1)
 			release := make(chan struct{})
-			a.roomToggleRemoteFn = func(_ context.Context, roomID id.RoomID, _ roomToggle, on bool) error {
+			serviceFor(a).SetRoomMarkedUnreadFn = func(_ context.Context, roomID id.RoomID, on bool) error {
 				if roomID != room || on {
 					t.Fatalf("toggle = %s on=%v, want %s off", roomID, on, room)
 				}

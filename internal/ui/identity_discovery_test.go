@@ -129,9 +129,9 @@ func TestAccountThreePIDDiscoveryBindUnbindAndRollback(t *testing.T) {
 
 	a, app := newAccountTestApp(t, withThreePIDs(threePIDs), func(a *App) {
 		// Even if CanChangeThreePIDs is false, discovery controls remain independent.
-		a.serverCapsFn = func() mxmodel.ServerCapabilities { return mxmodel.ServerCapabilities{CanChangeThreePIDs: false} }
-		a.identityServerAPI = idAPI
-		a.identityDiscoveryAPI = disc
+		serviceFor(a).ServerCapabilitiesFn = func() mxmodel.ServerCapabilities { return mxmodel.ServerCapabilities{CanChangeThreePIDs: false} }
+		fakeIdentityServer(a, idAPI)
+		serviceFor(a).DiscoveryAPI = disc
 	})
 	waitUntil(t, app, "discovery loaded", func() bool {
 		return a.threePIDDiscovery() != nil
@@ -194,7 +194,7 @@ func TestAccountThreePIDDiscoveryBindUnbindAndRollback(t *testing.T) {
 	idAPI.mu.Lock()
 	idAPI.cfg = state.IdentityServerState{Mode: state.IdentityServerDisabled}
 	idAPI.mu.Unlock()
-	a.NotifyStateChanged()
+	storedIdentityServer{idAPI, a}.publish()
 	app.Settle()
 	requireTexts(t, app, "alice@example.org", "+447700900000")
 	if app.Exists(emailSwitch) || app.Exists(phoneSwitch) {
@@ -213,8 +213,8 @@ func TestAccountThreePIDDiscoveryUnknownStatusDisablesSwitch(t *testing.T) {
 	disc.lookupErr = errors.New("network error")
 
 	_, app := newAccountTestApp(t, withThreePIDs(threePIDs), func(a *App) {
-		a.identityServerAPI = idAPI
-		a.identityDiscoveryAPI = disc
+		fakeIdentityServer(a, idAPI)
+		serviceFor(a).DiscoveryAPI = disc
 	})
 	waitUntil(t, app, "unknown discovery status", func() bool {
 		return slices.Contains(app.Texts(), "Discovery status unknown")
@@ -239,8 +239,8 @@ func TestInviteDialogEmailLookupPreviewAndStaleSuppression(t *testing.T) {
 		disc.mappings[mxmodel.ThreePID{Medium: mxmodel.ThreePIDEmail, Address: "alice@example.org"}] = "@alice:example.org"
 
 		a, app := newMutualRoomsUITestApp(t, "en-US")
-		a.identityServerAPI = idAPI
-		a.identityDiscoveryAPI = disc
+		fakeIdentityServer(a, idAPI)
+		serviceFor(a).DiscoveryAPI = disc
 
 		a.openInviteDialog("!r1:example.org")
 		app.Settle()

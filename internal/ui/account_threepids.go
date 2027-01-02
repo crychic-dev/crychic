@@ -35,9 +35,6 @@ type threePIDBackend interface {
 }
 
 func (a *App) threePIDBackend() threePIDBackend {
-	if a.threePIDAPI != nil {
-		return a.threePIDAPI
-	}
 	if a.matrix == nil {
 		return nil
 	}

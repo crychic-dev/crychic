@@ -38,9 +38,6 @@ func (a *App) userDisplayName(uid id.UserID) string {
 }
 
 func (a *App) ignoreUserFunc() func(context.Context, id.UserID) error {
-	if a.ignoreUserFn != nil {
-		return a.ignoreUserFn
-	}
 	if a.matrix == nil {
 		return nil
 	}
@@ -90,8 +87,8 @@ func (a *App) openIgnoreUserConfirm(uid id.UserID) {
 // unignoreUser runs one unignore at a time; a.unignoringUser marks the user
 // in flight so every entry point shows the same loading state.
 func (a *App) unignoreUser(cx *core.Scope, uid id.UserID) {
-	do := a.unignoreUserFn
-	if do == nil && a.matrix != nil {
+	var do func(ctx context.Context, userID id.UserID) error
+	if a.matrix != nil {
 		do = a.matrix.UnignoreUser
 	}
 	if uid == "" || do == nil || a.unignoringUser.Get() != "" {

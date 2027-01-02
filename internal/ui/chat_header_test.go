@@ -88,7 +88,7 @@ func TestChatHeaderActionsInFirstBatch(t *testing.T) {
 	prefs.WindowWidth = 616
 	prefs.RoomHeaderActions = []string{"call"}
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, prefs), state.NewStore())
-	a.rtcSupportFn = func() mxmodel.RTCSupport { return mxmodel.RTCSupport{API: mxmodel.RTCStable} }
+	serviceFor(a).RTCSupportFn = func() mxmodel.RTCSupport { return mxmodel.RTCSupport{API: mxmodel.RTCStable} }
 	resize(616)
 	tree.Mount(func(cx *core.Scope) core.Node {
 		view := a.Root(cx).(core.View)

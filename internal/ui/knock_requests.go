@@ -21,14 +21,6 @@ import (
 	"crychic/internal/ui/kit"
 )
 
-// knockTestHooks stands in for the Matrix service in tests.
-type knockTestHooks struct {
-	requests func(roomID id.RoomID) []mxmodel.KnockRequest
-	caps     func(roomID id.RoomID) mxmodel.RoomModerationCaps
-	approve  func(ctx context.Context, roomID id.RoomID, userID id.UserID) error
-	deny     func(ctx context.Context, roomID id.RoomID, userID id.UserID) error
-}
-
 func (a *App) openKnockRequestsDialog(roomID id.RoomID) {
 	if roomID == "" {
 		return
@@ -39,9 +31,6 @@ func (a *App) openKnockRequestsDialog(roomID id.RoomID) {
 }
 
 func (a *App) knockModerationCaps(roomID id.RoomID) mxmodel.RoomModerationCaps {
-	if h := a.knockHooks; h != nil && h.caps != nil {
-		return h.caps(roomID)
-	}
 	return a.roomModerationCaps(roomID)
 }
 
@@ -55,9 +44,6 @@ func (a *App) roomKnockRequests(roomID id.RoomID) []mxmodel.KnockRequest {
 	caps := a.knockModerationCaps(roomID)
 	if !caps.CanInvite && !caps.CanKick {
 		return nil
-	}
-	if h := a.knockHooks; h != nil && h.requests != nil {
-		return h.requests(roomID)
 	}
 	if a.matrix == nil {
 		return nil
@@ -77,9 +63,6 @@ func (a *App) roomKnockRequestCount(roomID id.RoomID) int {
 	if !caps.CanInvite && !caps.CanKick {
 		return 0
 	}
-	if h := a.knockHooks; h != nil && h.requests != nil {
-		return len(h.requests(roomID))
-	}
 	if a.matrix == nil {
 		return 0
 	}
@@ -87,14 +70,6 @@ func (a *App) roomKnockRequestCount(roomID id.RoomID) int {
 }
 
 func (a *App) answerKnock(ctx context.Context, svc backend.Service, roomID id.RoomID, userID id.UserID, approve bool) (mxmodel.InviteHistoryNotice, error) {
-	if h := a.knockHooks; h != nil {
-		if approve && h.approve != nil {
-			return "", h.approve(ctx, roomID, userID)
-		}
-		if !approve && h.deny != nil {
-			return "", h.deny(ctx, roomID, userID)
-		}
-	}
 	if svc == nil {
 		return "", mxerr.ErrClientUnavailable
 	}

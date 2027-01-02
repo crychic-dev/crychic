@@ -177,9 +177,6 @@ func (a *App) setUnjoinedMembership(key, roomID id.RoomID, membership event.Memb
 }
 
 func (a *App) roomSummaryFunc() func(context.Context, string, []string) (*state.SpaceChildRoom, error) {
-	if a.roomSummaryFn != nil {
-		return a.roomSummaryFn
-	}
 	if a.matrix != nil {
 		return a.matrix.GetRoomSummary
 	}
@@ -1017,7 +1014,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			}
 			staticNavRows = append(staticNavRows, a.detailsNavRow(cx, detailsPageAccess, subtitle))
 		}
-		hasPermissionsPage := d.ID != "" && !d.Unjoined && (a.matrix != nil || (a.roomSettingsHooks != nil && a.roomSettingsHooks.getPowerLevels != nil))
+		hasPermissionsPage := d.ID != "" && !d.Unjoined && a.matrix != nil
 		if hasPermissionsPage {
 			var subtitle func() string
 			if d.HasYourRole {

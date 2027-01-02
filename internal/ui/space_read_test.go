@@ -46,7 +46,7 @@ func TestSpaceRailMarkAsRead(t *testing.T) {
 
 	calls := make(chan id.RoomID, 2)
 	release := make(chan struct{})
-	rt.a.markSpaceReadFn = func(_ context.Context, spaceID id.RoomID) (mxmodel.SpaceReadResult, error) {
+	serviceFor(rt.a).MarkSpaceReadFn = func(_ context.Context, spaceID id.RoomID) (mxmodel.SpaceReadResult, error) {
 		calls <- spaceID
 		<-release
 		setSpaceRoomUnread(rt, alpha, false)
@@ -118,7 +118,7 @@ func TestSpaceRailMarkAsReadHomeAndDMs(t *testing.T) {
 	rt.app.Settle()
 
 	calls := make(chan id.RoomID, 2)
-	rt.a.markSpaceReadFn = func(_ context.Context, spaceID id.RoomID) (mxmodel.SpaceReadResult, error) {
+	serviceFor(rt.a).MarkSpaceReadFn = func(_ context.Context, spaceID id.RoomID) (mxmodel.SpaceReadResult, error) {
 		calls <- spaceID
 		return mxmodel.SpaceReadResult{MarkedRooms: 1}, nil
 	}
@@ -152,7 +152,7 @@ func TestSpaceRailMarkAsReadPartialFailure(t *testing.T) {
 	alpha := id.RoomID("!alpha:example.org")
 	setSpaceRoomUnread(rt, alpha, true)
 	rt.app.Settle()
-	rt.a.markSpaceReadFn = func(context.Context, id.RoomID) (mxmodel.SpaceReadResult, error) {
+	serviceFor(rt.a).MarkSpaceReadFn = func(context.Context, id.RoomID) (mxmodel.SpaceReadResult, error) {
 		return mxmodel.SpaceReadResult{MarkedRooms: 2, FailedRooms: 1}, nil
 	}
 	rt.app.RightClick("label:Alpha")

@@ -124,7 +124,7 @@ func TestModalStackPopupBackPriority(t *testing.T) {
 	app.Settle()
 
 	cancelled := make(chan struct{})
-	a.getUserPropertiesFn = func(ctx context.Context, _ id.UserID) (string, error) {
+	serviceFor(a).GetUserPropertiesFn = func(ctx context.Context, _ id.UserID) (string, error) {
 		select {
 		case <-ctx.Done():
 			close(cancelled)

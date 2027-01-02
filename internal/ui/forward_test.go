@@ -219,7 +219,7 @@ func TestForwardJumpUnjoinedPrivateStaysAndShowsToast(t *testing.T) {
 	a, app := newUserPillTimelineApp(t)
 	curRoom := id.RoomID("!pills:example.org")
 	unjoined := id.RoomID("!private:example.org")
-	a.eventContextPreviewFn = func(context.Context, id.RoomID, id.EventID) (*mxmodel.HistoryPreview, error) {
+	serviceFor(a).PreviewRoomEventContextFn = func(context.Context, id.RoomID, id.EventID) (*mxmodel.HistoryPreview, error) {
 		return nil, mxmodel.ErrHistoryPreviewDenied
 	}
 	a.store.WithLock(func(s *state.Store) {
@@ -251,9 +251,9 @@ func TestForwardJumpUnjoinedWorldReadableOpensPreviewAtEvent(t *testing.T) {
 	a, app := newUserPillTimelineApp(t)
 	curRoom := id.RoomID("!pills:example.org")
 	pubRoom := id.RoomID("!public:example.org")
-	a.eventContextPreviewFn = func(_ context.Context, rid id.RoomID, eid id.EventID) (*mxmodel.HistoryPreview, error) {
+	serviceFor(a).PreviewRoomEventContextFn = func(_ context.Context, rid id.RoomID, eid id.EventID) (*mxmodel.HistoryPreview, error) {
 		if rid != pubRoom || eid != "$orig" {
-			t.Errorf("eventContextPreviewFn(%s, %s)", rid, eid)
+			t.Errorf("PreviewRoomEventContext(%s, %s)", rid, eid)
 		}
 		return &mxmodel.HistoryPreview{
 			Messages: []*state.Message{

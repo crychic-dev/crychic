@@ -20,7 +20,9 @@ import (
 func TestComposerCommandWarningKeepsDraft(t *testing.T) {
 	t.Parallel()
 	a, app, rec, _ := newGalleryComposer(t)
-	a.matrix = matrix.NewLocalService(a.store).Backend()
+	svc := newServiceFake(matrix.NewLocalService(a.store).Backend())
+	svc.ComposerAPI = rec
+	a.matrix = svc
 	// The local service has no read-position debouncer to flush on teardown.
 	t.Cleanup(func() { a.matrix = nil })
 	warning := func() bool { return len(app.QueryMounted("id:composer-command-warning")) != 0 }
@@ -115,7 +117,7 @@ func TestCommandResultToastAndUpgradeRoom(t *testing.T) {
 
 	// PickRoomAvatar opens the file picker and uploads the chosen room avatar.
 	var uploadedPath string
-	a.roomProfileHooks = &roomProfileTestHooks{
+	(&roomProfileFake{
 		pickFile: func(cb func([]core.File, error)) {
 			cb([]core.File{{Path: "/tmp/room-avatar.png", Name: "room-avatar.png", MIME: "image/png"}}, nil)
 		},
@@ -123,7 +125,7 @@ func TestCommandResultToastAndUpgradeRoom(t *testing.T) {
 			uploadedPath = filePath
 			return "mxc://example.org/picked", nil
 		},
-	}
+	}).install(a)
 	a.applyCommandResult(rootCx, rid, mxmodel.CommandResult{Handled: true, PickRoomAvatar: true})
 	waitUntil(t, app, "myroomavatar picker uploaded", func() bool {
 		return a.toastText.Get() == "Your avatar in this room updated" && uploadedPath == "/tmp/room-avatar.png"

@@ -48,7 +48,7 @@ func startAudioDockApp(t *testing.T, width, height core.Points) (*App, *nsgotest
 	oggPath := writeOggOpusFixture(t, t.TempDir(), "dock.ogg", 3*time.Second)
 	a := NewApp(config.Dirs{}, configtest.PrefsStore(t, t.TempDir(), config.DefaultPreferences()), st)
 	a.SetInitialRoom(dockVoiceRoom)
-	a.voiceFileFn = func(context.Context, mxmedia.FileRef) (string, error) { return oggPath, nil }
+	serviceFor(a).MediaFileFn = mediaFileAt(func(context.Context, mxmedia.FileRef) (string, error) { return oggPath, nil })
 	clk := core.NewManualClock(time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC))
 	attachTestAudio(a, clk)
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(width, height), nsgotest.Clock(clk), nsgotest.Environment(core.Environment{Audio: true}))

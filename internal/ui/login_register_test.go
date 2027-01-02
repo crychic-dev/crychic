@@ -119,7 +119,7 @@ func newLoginRegisterTestApp(t *testing.T, fake *fakeLoginAuth, locale string, w
 	})
 	prefs := configtest.PrefsStore(t, t.TempDir(), config.DefaultPreferences())
 	a := NewApp(config.Dirs{}, prefs, st)
-	a.loginAuthOverride = fake
+	serviceFor(a).LoginAPI = fake
 	a.registerAvailDebounce = 15 * time.Millisecond
 
 	if locale == "" {

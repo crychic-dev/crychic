@@ -60,9 +60,6 @@ type mediaHandle struct {
 type mediaProgress struct{ done, total int64 }
 
 func (a *App) mediaManager() backend.Media {
-	if a.mediaMgrFn != nil {
-		return a.mediaMgrFn()
-	}
 	if a.matrix != nil {
 		return a.matrix.Media()
 	}

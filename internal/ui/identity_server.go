@@ -31,9 +31,6 @@ type identityServerBackend interface {
 }
 
 func (a *App) identityServerBackend() identityServerBackend {
-	if a.identityServerAPI != nil {
-		return a.identityServerAPI
-	}
 	if a.matrix == nil {
 		return nil
 	}
@@ -53,9 +50,6 @@ type identityDiscoveryBackend interface {
 }
 
 func (a *App) identityDiscoveryBackend() identityDiscoveryBackend {
-	if a.identityDiscoveryAPI != nil {
-		return a.identityDiscoveryAPI
-	}
 	if a.matrix == nil {
 		return nil
 	}
@@ -95,10 +89,6 @@ func (a *App) openIdentityServerSettings(cx *core.Scope) {
 }
 
 func (a *App) identityServerConfig() state.IdentityServerState {
-	if a.identityServerAPI != nil {
-		a.observeAccountState()
-		return a.identityServerAPI.IdentityServerState()
-	}
 	return readAccount(a, func(st *state.Store) state.IdentityServerState { return st.IdentityServer })
 }
 

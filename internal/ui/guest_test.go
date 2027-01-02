@@ -41,7 +41,7 @@ func TestLoginContinueAsGuestFlow(t *testing.T) {
 	st := state.NewStore()
 	st.WithLock(func(s *state.Store) { s.Account.Initialized = true })
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.loginAuthOverride = fake
+	serviceFor(a).LoginAPI = fake
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 700))
 	app.Advance(0)
@@ -76,7 +76,7 @@ func TestGuestUpgradeSurvivesAccountSwitch(t *testing.T) {
 	started := make(chan context.Context, 1)
 	release := make(chan struct{})
 	defer close(release)
-	a.upgradeGuestFn = func(ctx context.Context, _ mxmodel.RegisterRequest) error {
+	serviceFor(a).UpgradeGuestFn = func(ctx context.Context, _ mxmodel.RegisterRequest) error {
 		started <- ctx
 		<-release
 		return ctx.Err()
@@ -117,7 +117,7 @@ func TestGuestWorkspaceRestrictionsAndUpgradeFlow(t *testing.T) {
 	var mu sync.Mutex
 	var reqs []mxmodel.RegisterRequest
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.upgradeGuestFn = func(_ context.Context, req mxmodel.RegisterRequest) error {
+	serviceFor(a).UpgradeGuestFn = func(_ context.Context, req mxmodel.RegisterRequest) error {
 		mu.Lock()
 		reqs = append(reqs, req)
 		mu.Unlock()

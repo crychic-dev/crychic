@@ -54,9 +54,9 @@ func TestSidebarAvatarAcrossRoomSwitch(t *testing.T) {
 	}
 	fetch(first)
 	a, st, app := newMobileBackTestApp(t, mobileTestEnv(), func(s *state.Store) {
-		s.Rooms[room] = &state.Room{ID: room, Name: "Lobby", Abbr: "L"}
+		s.Rooms[room] = &state.Room{ID: room, Name: "Lobby", Abbr: "L", HistoryStart: state.HistoryReached}
 	})
-	a.mediaMgrFn = func() backend.Media { return mgr }
+	serviceFor(a).MediaFn = func() backend.Media { return mgr }
 	update := func(mxc id.ContentURIString) {
 		st.WithLock(func(s *state.Store) { s.Rooms[room].AvatarMXC = mxc })
 		a.NotifyStateChanged()

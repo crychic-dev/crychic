@@ -121,7 +121,7 @@ func TestChatPreviewWaitsForScrollToSettle(t *testing.T) {
 		s.Timelines[rid] = msgs
 	})
 	stub := &stubURLPreviewService{failFirst: 1}
-	a.urlPreviewHook = stub
+	serviceFor(a).URLPreviewAPI = stub
 	a.selectRoom(rid)
 	app.Advance(kit.MotionNav)
 	waitUntilUI(t, app, 20*time.Millisecond, 2*time.Second, func() bool { return stub.calls.Load() == 1 })
@@ -179,7 +179,7 @@ func TestLinkPreviewCardAutoRetriesAndRecovers(t *testing.T) {
 		s.UpsertMessageLocked(rid, msg)
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.urlPreviewHook = stub
+	serviceFor(a).URLPreviewAPI = stub
 	a.SetInitialRoom(rid)
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
 
@@ -221,7 +221,7 @@ func TestLinkPreviewCardRetriesOnConnectionRecovery(t *testing.T) {
 		s.Rooms[rid] = &state.Room{ID: rid, Name: "Links"}
 		s.UpsertMessageLocked(rid, msg)
 	})
-	a.urlPreviewHook = stub
+	serviceFor(a).URLPreviewAPI = stub
 	a.SetInitialRoom(rid)
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
 
@@ -243,7 +243,7 @@ func TestURLPreviewRetryBudgetAndRecycling(t *testing.T) {
 	t.Parallel()
 	stub := &stubURLPreviewService{failFirst: 100, retryDelay: time.Second}
 	a := newUnmountedTestApp()
-	a.urlPreviewHook = stub
+	serviceFor(a).URLPreviewAPI = stub
 	var url *core.Signal[string]
 	var res *core.Resource[*state.LinkPreview]
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {

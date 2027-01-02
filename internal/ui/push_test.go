@@ -25,7 +25,7 @@ func androidWith(lifecycle core.Lifecycle) core.Environment {
 // homeserver to ask about email.
 func openNotificationSettings(a *App) {
 	withThreePIDs(newFakeThreePIDs())(a)
-	a.emailNotifyAPI = &fakeEmailNotify{}
+	serviceFor(a).EmailAPI = &fakeEmailNotify{}
 	a.openSettingsTab("notifications")
 }
 

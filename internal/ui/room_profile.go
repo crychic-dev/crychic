@@ -19,23 +19,11 @@ import (
 	"crychic/internal/ui/kit"
 )
 
-type roomProfileTestHooks struct {
-	getProfile     func(id.RoomID) mxmodel.OwnRoomProfile
-	setDisplayName func(ctx context.Context, roomID id.RoomID, name string) error
-	setAvatar      func(ctx context.Context, roomID id.RoomID, filePath, filename, mimeHint string) (id.ContentURIString, error)
-	clearAvatar    func(ctx context.Context, roomID id.RoomID) error
-	resetProfile   func(ctx context.Context, roomID id.RoomID) (mxmodel.OwnRoomProfile, error)
-	pickFile       func(cb func([]core.File, error))
-}
-
 func (a *App) hasRoomProfile(roomID id.RoomID) bool {
-	return roomID != "" && (a.matrix != nil || a.roomProfileHooks != nil)
+	return roomID != "" && a.matrix != nil
 }
 
 func (a *App) ownRoomProfile(roomID id.RoomID) mxmodel.OwnRoomProfile {
-	if a.roomProfileHooks != nil && a.roomProfileHooks.getProfile != nil {
-		return a.roomProfileHooks.getProfile(roomID)
-	}
 	if a.matrix != nil {
 		return a.matrix.GetOwnRoomProfile(context.Background(), roomID)
 	}
@@ -68,9 +56,7 @@ func (a *App) pickOwnRoomAvatar(cx *core.Scope, roomID id.RoomID, busy *core.Sig
 		return
 	}
 	var setAvatarFn func(context.Context, id.RoomID, string, string, string) (id.ContentURIString, error)
-	if a.roomProfileHooks != nil && a.roomProfileHooks.setAvatar != nil {
-		setAvatarFn = a.roomProfileHooks.setAvatar
-	} else if a.matrix != nil {
+	if a.matrix != nil {
 		setAvatarFn = a.matrix.SetOwnRoomAvatar
 	}
 	if setAvatarFn == nil {
@@ -96,8 +82,8 @@ func (a *App) pickOwnRoomAvatar(cx *core.Scope, roomID id.RoomID, busy *core.Sig
 			},
 		})
 	})
-	if a.roomProfileHooks != nil && a.roomProfileHooks.pickFile != nil {
-		a.roomProfileHooks.pickFile(handleFiles)
+	if a.pickFileFn != nil {
+		a.pickFileFn(handleFiles)
 		return
 	}
 	pickImageFiles(cx, locales.RoomProfileChooseAvatar(cx), locales.RoomSettingsSelect(cx), handleFiles)
@@ -115,7 +101,7 @@ func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool)
 		return a.ownRoomProfile(roomID)
 	})
 	initial := profile.Get()
-	if svc := a.matrix; svc != nil && a.roomProfileHooks == nil {
+	if svc := a.matrix; svc != nil {
 		runScopedOp(cx, scopedOpOptions{
 			CancelOnDispose: true,
 			Guard:           a.sameMatrix(svc),
@@ -146,9 +132,7 @@ func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool)
 			return
 		}
 		var setNameFn func(context.Context, id.RoomID, string) error
-		if a.roomProfileHooks != nil && a.roomProfileHooks.setDisplayName != nil {
-			setNameFn = a.roomProfileHooks.setDisplayName
-		} else if a.matrix != nil {
+		if a.matrix != nil {
 			setNameFn = a.matrix.SetOwnRoomDisplayName
 		}
 		if setNameFn == nil {
@@ -180,9 +164,7 @@ func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool)
 
 	clearAvatar := func() {
 		var clearAvatarFn func(context.Context, id.RoomID) error
-		if a.roomProfileHooks != nil && a.roomProfileHooks.clearAvatar != nil {
-			clearAvatarFn = a.roomProfileHooks.clearAvatar
-		} else if a.matrix != nil {
+		if a.matrix != nil {
 			clearAvatarFn = a.matrix.ClearOwnRoomAvatar
 		}
 		if clearAvatarFn == nil {
@@ -205,9 +187,7 @@ func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool)
 
 	resetToAccount := func() {
 		var resetFn func(context.Context, id.RoomID) (mxmodel.OwnRoomProfile, error)
-		if a.roomProfileHooks != nil && a.roomProfileHooks.resetProfile != nil {
-			resetFn = a.roomProfileHooks.resetProfile
-		} else if a.matrix != nil {
+		if a.matrix != nil {
 			resetFn = a.matrix.ResetOwnRoomProfile
 		}
 		if resetFn == nil {

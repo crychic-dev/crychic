@@ -186,11 +186,11 @@ func TestInviteSummaryAndDialog(t *testing.T) {
 
 	accepted := make(chan id.RoomID, 1)
 	declined := make(chan id.RoomID, 1)
-	a.acceptInviteFn = func(_ context.Context, rid id.RoomID) error {
+	serviceFor(a).AcceptInviteFn = func(_ context.Context, rid id.RoomID) error {
 		accepted <- rid
 		return nil
 	}
-	a.rejectInviteFn = func(_ context.Context, rid id.RoomID) error {
+	serviceFor(a).RejectInviteFn = func(_ context.Context, rid id.RoomID) error {
 		declined <- rid
 		return nil
 	}
@@ -377,11 +377,11 @@ func TestInviteContextMenuActions(t *testing.T) {
 	})
 	accepted := make(chan id.RoomID, 1)
 	declined := make(chan id.RoomID, 1)
-	a.acceptInviteFn = func(_ context.Context, rid id.RoomID) error {
+	serviceFor(a).AcceptInviteFn = func(_ context.Context, rid id.RoomID) error {
 		accepted <- rid
 		return nil
 	}
-	a.rejectInviteFn = func(_ context.Context, rid id.RoomID) error {
+	serviceFor(a).RejectInviteFn = func(_ context.Context, rid id.RoomID) error {
 		declined <- rid
 		return nil
 	}
@@ -451,7 +451,7 @@ func TestInvitePreviewAndAcceptFlow(t *testing.T) {
 		requireTexts(t, app, "#books:example.org", "Weekly reading notes", "@bob:example.org", "“Come discuss chapter 3”")
 
 		// First accept fails: inline error is displayed and button returns to Accept.
-		a.acceptInviteFn = func(_ context.Context, rid id.RoomID) error {
+		serviceFor(a).AcceptInviteFn = func(_ context.Context, rid id.RoomID) error {
 			if rid != invID {
 				t.Errorf("accept rid = %q, want %q", rid, invID)
 			}
@@ -465,7 +465,7 @@ func TestInvitePreviewAndAcceptFlow(t *testing.T) {
 
 		// Second accept stays busy until sync delivers the joined room.
 		unblock := make(chan struct{})
-		a.acceptInviteFn = func(_ context.Context, rid id.RoomID) error {
+		serviceFor(a).AcceptInviteFn = func(_ context.Context, rid id.RoomID) error {
 			<-unblock
 			return nil
 		}
@@ -512,7 +512,7 @@ func TestInviteDeclineAndIgnoreConfirmationFlow(t *testing.T) {
 	app.Advance(0)
 
 	// Decline failure shows inline error without leaving the invite page.
-	a.rejectInviteFn = func(_ context.Context, _ id.RoomID) error {
+	serviceFor(a).RejectInviteFn = func(_ context.Context, _ id.RoomID) error {
 		return errors.New("network error")
 	}
 	app.Press("text:Decline >> nth=0")
@@ -522,7 +522,7 @@ func TestInviteDeclineAndIgnoreConfirmationFlow(t *testing.T) {
 
 	// Clicking Decline and Ignore opens the confirmation dialog first.
 	blockCalls := 0
-	a.rejectInviteAndBlockFn = func(_ context.Context, rid id.RoomID) error {
+	serviceFor(a).RejectInviteAndIgnoreInviterFn = func(_ context.Context, rid id.RoomID) error {
 		blockCalls++
 		if blockCalls == 1 {
 			return errors.New("ignore failed")

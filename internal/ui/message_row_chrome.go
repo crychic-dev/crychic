@@ -43,11 +43,6 @@ func (a *App) messageRowContextMenu(
 			stickerDetailsSig.Set(nil)
 			return
 		}
-		if a.reactionDetailsFn != nil {
-			d := a.reactionDetailsFn(m.RoomID, m.EventID, string(m.MediaMXC))
-			stickerDetailsSig.Set(&d)
-			return
-		}
 		if a.matrix != nil {
 			stickerDetailsSig.Set(nil)
 			readThen(a, stickerRead, func(ctx context.Context, svc backend.Service) mxmodel.ReactionDetails {

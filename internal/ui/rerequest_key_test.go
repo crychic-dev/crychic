@@ -63,7 +63,7 @@ func TestUndecryptableMessageRerequestKeyUIAndMenu(t *testing.T) {
 	}
 	calls := make(chan call, 2)
 	var nextErr error
-	a.rerequestSessionFn = func(_ context.Context, roomID id.RoomID, sessionID id.SessionID, sender id.UserID) error {
+	serviceFor(a).RerequestSessionFn = func(_ context.Context, roomID id.RoomID, sessionID id.SessionID, sender id.UserID) error {
 		calls <- call{room: roomID, session: sessionID, sender: sender}
 		return nextErr
 	}

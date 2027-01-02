@@ -45,7 +45,7 @@ func galleryTestApp(t *testing.T, hidden bool, spoilers ...int) (*App, *nsgotest
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), store)
 	if hidden {
-		a.mediaPreviewHook = &fakeMediaPreview{notify: a.NotifyStateChanged}
+		serviceFor(a).MediaPreviewAPI = &fakeMediaPreview{notify: a.NotifyStateChanged}
 	}
 	a.SetInitialRoom(msg.RoomID)
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1100, 800))

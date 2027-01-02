@@ -20,13 +20,6 @@ import (
 	"crychic/internal/ui/kit"
 )
 
-// thirdPartyInviteTestHooks stands in for the Matrix service in tests.
-type thirdPartyInviteTestHooks struct {
-	invites func(roomID id.RoomID) []mxmodel.ThirdPartyInvite
-	caps    func(roomID id.RoomID) mxmodel.RoomModerationCaps
-	revoke  func(ctx context.Context, roomID id.RoomID, token string) error
-}
-
 func (a *App) openPendingInvitesDialog(roomID id.RoomID) {
 	if roomID == "" {
 		return
@@ -37,9 +30,6 @@ func (a *App) openPendingInvitesDialog(roomID id.RoomID) {
 }
 
 func (a *App) thirdPartyInviteCaps(roomID id.RoomID) mxmodel.RoomModerationCaps {
-	if h := a.thirdPartyInviteHooks; h != nil && h.caps != nil {
-		return h.caps(roomID)
-	}
 	return a.roomModerationCaps(roomID)
 }
 
@@ -48,9 +38,6 @@ func (a *App) roomPendingThirdPartyInvites(roomID id.RoomID) []mxmodel.ThirdPart
 	a.observeService()
 	if roomID == "" || a.isReadOnlyRoom(roomID) {
 		return nil
-	}
-	if h := a.thirdPartyInviteHooks; h != nil && h.invites != nil {
-		return h.invites(roomID)
 	}
 	if a.matrix == nil {
 		return nil
@@ -64,9 +51,6 @@ func (a *App) roomPendingThirdPartyInviteCount(roomID id.RoomID) int {
 	if roomID == "" || a.isReadOnlyRoom(roomID) {
 		return 0
 	}
-	if h := a.thirdPartyInviteHooks; h != nil && h.invites != nil {
-		return len(h.invites(roomID))
-	}
 	if a.matrix == nil {
 		return 0
 	}
@@ -74,9 +58,6 @@ func (a *App) roomPendingThirdPartyInviteCount(roomID id.RoomID) int {
 }
 
 func (a *App) revokeThirdPartyInvite(ctx context.Context, svc backend.Service, roomID id.RoomID, token string) error {
-	if h := a.thirdPartyInviteHooks; h != nil && h.revoke != nil {
-		return h.revoke(ctx, roomID, token)
-	}
 	if svc == nil {
 		return mxerr.ErrClientUnavailable
 	}

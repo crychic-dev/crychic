@@ -176,8 +176,8 @@ func (s *settingsProfile) syncProfileInputs() {
 
 func (s *settingsProfile) refreshOwnTimeZone() {
 	svc := s.app.matrix
-	get := s.app.getOwnTimeZoneFn
-	if get == nil && svc != nil {
+	var get func(ctx context.Context) (string, error)
+	if svc != nil {
 		get = svc.GetOwnTimeZone
 	}
 	current := s.app.sameMatrix(svc)
@@ -303,8 +303,8 @@ func (s *settingsProfile) saveStatus(next string) {
 
 func (s *settingsProfile) saveTimeZone(raw string) {
 	svc := s.app.matrix
-	set := s.app.setOwnTimeZoneFn
-	if set == nil && svc != nil {
+	var set func(ctx context.Context, tz string) error
+	if svc != nil {
 		set = svc.SetOwnTimeZone
 	}
 	if set == nil || s.timeZone.Saving.GetUntracked() {
@@ -351,8 +351,8 @@ func (s *settingsProfile) saveTimeZone(raw string) {
 
 func (s *settingsProfile) saveBio(raw mxrich.Draft) {
 	svc := s.app.matrix
-	set := s.app.setOwnBioFn
-	if set == nil && svc != nil {
+	var set func(ctx context.Context, bio mxrich.Draft) error
+	if svc != nil {
 		set = svc.SetOwnBio
 	}
 	if set == nil || s.savingBio.GetUntracked() {
@@ -389,8 +389,8 @@ func (s *settingsProfile) saveBio(raw mxrich.Draft) {
 
 func (s *settingsProfile) savePronouns(raw string) {
 	svc := s.app.matrix
-	set := s.app.setOwnPronounsFn
-	if set == nil && svc != nil {
+	var set func(ctx context.Context, summary string) error
+	if svc != nil {
 		set = svc.SetOwnPronouns
 	}
 	if set == nil || s.savingPronouns.GetUntracked() {

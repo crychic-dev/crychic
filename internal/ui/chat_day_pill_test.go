@@ -100,10 +100,10 @@ func TestChatDayPillOpensCalendarOnItsDay(t *testing.T) {
 	a, app := newDayPillTestApp(t)
 	shown := func() bool { return a.chatView.dayPill.shown.GetUntracked() }
 	calls := make(chan time.Time, 2)
-	a.jumpToDateFn = func(_ context.Context, _ id.RoomID, day time.Time) (id.EventID, error) {
+	fakeJumpToDate(a, func(_ context.Context, _ id.RoomID, day time.Time) (id.EventID, error) {
 		calls <- day
 		return "$day0", nil
-	}
+	})
 
 	app.ScrollTo("id:chat-timeline-scroll", core.Point{Y: 0})
 	app.Advance(0)

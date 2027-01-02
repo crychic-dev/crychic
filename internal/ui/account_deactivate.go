@@ -19,9 +19,6 @@ import (
 )
 
 func (a *App) deactivateAccount(ctx context.Context, svc backend.Service, erase bool, auth *uia.Auth) error {
-	if a.deactivateAccountFn != nil {
-		return a.deactivateAccountFn(ctx, erase, auth)
-	}
 	if svc == nil {
 		return mxerr.ErrClientUnavailable
 	}

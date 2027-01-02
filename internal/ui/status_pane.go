@@ -43,9 +43,6 @@ type activeConnection struct {
 }
 
 func (a *App) conn() connService {
-	if a.connOverride != nil {
-		return a.connOverride
-	}
 	if a.matrix == nil {
 		// A nil backend.Service in the interface would compare non-nil.
 		return nil

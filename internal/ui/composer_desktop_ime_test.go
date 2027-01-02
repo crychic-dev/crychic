@@ -30,7 +30,7 @@ func TestDesktopComposerSendAfterIMECommit(t *testing.T) {
 				env := core.Environment{OS: tc.os, Idiom: core.IdiomDesktop, HardwareKeyboard: true}
 				a, app, _ := newComposerMotionTestApp(t, env)
 				spy := &sendKeySpy{calls: make(chan sendKeyCall, 2)}
-				a.composerSendHook = spy
+				serviceFor(a).ComposerAPI = spy
 				a.setSendKey(config.SendKeyCtrlEnter)
 				app.Advance(0)
 

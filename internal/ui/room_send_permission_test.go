@@ -17,7 +17,7 @@ func TestSendBlockedRoomReplacesComposerWithBanner(t *testing.T) {
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	const rid = id.RoomID("!r1:example.org")
 	allowed := false
-	a.canSendInRoomFn = func(id.RoomID) bool { return allowed }
+	serviceFor(a).CanSendMessagesFn = withoutContext(func(id.RoomID) bool { return allowed })
 	a.composer.setText("draft kept")
 	a.rev.Update(func(n uint64) uint64 { return n + 1 })
 	app.Settle()

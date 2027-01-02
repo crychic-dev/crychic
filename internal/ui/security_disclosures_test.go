@@ -97,7 +97,7 @@ func TestRoomUpgradeRequiresConfirmationDialog(t *testing.T) {
 		s.Rooms[newRoom] = &state.Room{ID: newRoom, Name: "Old Room", Abbr: "OR"}
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.serverCapsFn = func() mxmodel.ServerCapabilities {
+	serviceFor(a).ServerCapabilitiesFn = func() mxmodel.ServerCapabilities {
 		return mxmodel.ServerCapabilities{
 			Loaded:             true,
 			DefaultRoomVersion: "11",
@@ -106,10 +106,7 @@ func TestRoomUpgradeRequiresConfirmationDialog(t *testing.T) {
 	}
 	var calls atomic.Int32
 	var gotTarget id.RoomVersion
-	a.roomSettingsHooks = &roomSettingsTestHooks{
-		caps: func(id.RoomID) mxmodel.RoomSettingsCaps {
-			return mxmodel.RoomSettingsCaps{CanUpgrade: true}
-		},
+	(&roomSettingsFake{
 		upgradeRoomVersion: func(_ context.Context, roomID id.RoomID, target id.RoomVersion) (id.RoomID, error) {
 			if roomID != oldRoom {
 				t.Errorf("upgrade roomID = %q, want %q", roomID, oldRoom)
@@ -118,18 +115,18 @@ func TestRoomUpgradeRequiresConfirmationDialog(t *testing.T) {
 			calls.Add(1)
 			return newRoom, nil
 		},
-	}
+	}).install(a)
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 720), nsgotest.Environment(core.Environment{Locale: "en-US"}))
 	app.Advance(0)
 
 	a.postToRoot(func(cx *core.Scope) {
-		a.openDetailsPage(cx, oldRoom, detailsPageMain)
-		a.detailsData.Set(&mxmodel.RoomDetails{
-			ID:          oldRoom,
-			Name:        "Old Room",
-			Abbr:        "OR",
-			RoomVersion: "10",
+		a.showRoomDetails(cx, oldRoom, detailsPageMain, &mxmodel.RoomDetails{
+			SettingsCaps: mxmodel.RoomSettingsCaps{CanUpgrade: true},
+			ID:           oldRoom,
+			Name:         "Old Room",
+			Abbr:         "OR",
+			RoomVersion:  "10",
 		})
 	})
 	app.Settle()
@@ -165,14 +162,14 @@ func TestUserDetailsKeyChangedBannerAndTrustConfirmation(t *testing.T) {
 
 	st := loggedInStoreForI18nTest()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.getUserEncryptionInfoFn = func(context.Context, id.UserID) (*mxmodel.UserEncryptionInfo, error) {
+	serviceFor(a).GetUserEncryptionInfoFn = func(context.Context, id.UserID) (*mxmodel.UserEncryptionInfo, error) {
 		return &mxmodel.UserEncryptionInfo{
 			MasterKey:  newMK,
 			KeyChanged: true,
 		}, nil
 	}
 	var resetCalls atomic.Int32
-	a.resetUserMasterKeyTOFUFn = func(_ context.Context, userID id.UserID, masterKey string) (*mxmodel.UserEncryptionInfo, error) {
+	serviceFor(a).ResetUserMasterKeyTOFUFn = func(_ context.Context, userID id.UserID, masterKey string) (*mxmodel.UserEncryptionInfo, error) {
 		if userID != uid || masterKey != newMK {
 			t.Errorf("reset args = (%q, %q), want (%q, %q)", userID, masterKey, uid, newMK)
 		}
@@ -297,7 +294,7 @@ func TestLeaveInviteOnlyRoomNotice(t *testing.T) {
 		s.Rooms[publicRoom] = &state.Room{ID: publicRoom, Name: "Public", Abbr: "U"}
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.roomJoinRuleFn = func(rid id.RoomID) event.JoinRule {
+	serviceFor(a).RoomJoinRuleFn = func(rid id.RoomID) event.JoinRule {
 		if rid == inviteRoom {
 			return event.JoinRuleInvite
 		}
@@ -309,15 +306,12 @@ func TestLeaveInviteOnlyRoomNotice(t *testing.T) {
 	// Leave invite-only room warns a new invite is needed to rejoin.
 	a.openLeaveRoom(inviteRoom)
 	app.Settle()
-	app.Find("id:leave-invite-only-note")
+	waitUntil(t, app, "invite-only warning", func() bool { return app.Exists("id:leave-invite-only-note") })
 	requireTexts(t, app, "This room is invite-only. You will need a new invite to rejoin.")
 
 	// Leave public room omits the invite-only warning.
 	a.openLeaveRoom(publicRoom)
-	app.Settle()
-	if app.Exists("id:leave-invite-only-note") {
-		t.Fatal("public room should not show invite-only rejoin warning")
-	}
+	waitUntil(t, app, "no invite-only warning for a public room", func() bool { return !app.Exists("id:leave-invite-only-note") })
 }
 
 func TestDecryptionErrorReasonsAndRecoveryGuidance(t *testing.T) {

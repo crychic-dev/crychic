@@ -178,10 +178,10 @@ func TestMultiAccountScheduledEditDoesNotRestoreIntoNewAccount(t *testing.T) {
 	t.Parallel()
 	a, _, _, bob, drv := newMultiAccountTestApp(t)
 	release := make(chan struct{})
-	a.scheduledActionFn = func(context.Context, scheduledAction, id.RoomID, id.DelayID) error {
+	fakeScheduledAction(a, func(context.Context, scheduledAction, id.RoomID, id.DelayID) error {
 		<-release
 		return nil
-	}
+	})
 	busy := core.NewSignal[id.DelayID](a.rootCx, "")
 	a.runScheduledAction(a.rootCx, scheduledCancel, "!room:example.org", "delay", busy, func() { a.composer.setText("Alice's scheduled message") })
 	switched := a.switchAccount(bob.ID)
@@ -206,7 +206,7 @@ func TestMultiAccountGalleryCompletesInOriginalWorkspace(t *testing.T) {
 	addReadyFile(a, target, "first")
 	addReadyFile(a, target, "second")
 	rec := &composerRecorder{calls: make(chan composerSendCall, 1), results: make(chan error, 1)}
-	a.composerSendHook = rec
+	serviceFor(a).ComposerAPI = rec
 	a.composer.setText("caption")
 	a.setGalleryMode(target, gallerySelected)
 	a.sendComposer(a.rootCx, a.composer, true, func(id.RoomID) { t.Error("inactive account took focus") })

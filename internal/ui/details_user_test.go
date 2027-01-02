@@ -23,7 +23,7 @@ func TestUserDetailsNativeDevicesHeader(t *testing.T) {
 	t.Parallel()
 	env := core.Environment{OS: core.OSIOS, Idiom: core.IdiomPhone, Locale: "en-US", HeaderHeight: 44}
 	a, app := newMobileFullScreenTestApp(t, env, 390, 844, nil)
-	a.getUserEncryptionInfoFn = func(context.Context, id.UserID) (*mxmodel.UserEncryptionInfo, error) {
+	serviceFor(a).GetUserEncryptionInfoFn = func(context.Context, id.UserID) (*mxmodel.UserEncryptionInfo, error) {
 		return &mxmodel.UserEncryptionInfo{Devices: []mxmodel.UserDeviceInfo{{DeviceID: "BOB", Name: "Bob's phone"}}}, nil
 	}
 	openTestUserDetails(a, app, &mxmodel.UserDetails{UserID: "@bob:example.org", DisplayName: "Bob", InRoom: true})
@@ -144,7 +144,7 @@ func TestLightboxSenderProfileMediaReturnsToOriginal(t *testing.T) {
 	t.Parallel()
 	img := &state.Message{EventID: "$img", Sender: "@bob:example.org", SenderName: "Bob", MsgType: "m.image", MediaMXC: "mxc://example.org/image", Body: "a.png"}
 	a, app := newUserPillTimelineApp(t, img)
-	a.getUserProfileFn = func(context.Context, id.UserID, id.RoomID) (mxmodel.UserProfile, error) {
+	serviceFor(a).GetUserProfileFn = func(context.Context, id.UserID, id.RoomID) (mxmodel.UserProfile, error) {
 		return mxmodel.UserProfile{AvatarMXC: "mxc://example.org/avatar", BannerMXC: "mxc://example.org/banner"}, nil
 	}
 	original := lightboxTargetFromMessage(img)
@@ -273,7 +273,7 @@ func TestDetailsCardsKeepScrollPositionWhileClosing(t *testing.T) {
 		const uid = id.UserID("@scrolluser:example.org")
 		a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 		longBio := strings.Repeat("Long user bio line for scrolling.\n", 25)
-		a.getUserProfileFn = func(context.Context, id.UserID, id.RoomID) (mxmodel.UserProfile, error) {
+		serviceFor(a).GetUserProfileFn = func(context.Context, id.UserID, id.RoomID) (mxmodel.UserProfile, error) {
 			return mxmodel.UserProfile{Bio: mxmodel.UserBio{PlainText: longBio}, TimeZone: "UTC"}, nil
 		}
 		app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 680))
@@ -328,11 +328,11 @@ func TestUserDetailsOpensImmediatelyWhileAsyncFetchesPending(t *testing.T) {
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), loggedInStoreForI18nTest())
 
 	gate := make(chan struct{})
-	a.getUserProfileFn = func(context.Context, id.UserID, id.RoomID) (mxmodel.UserProfile, error) {
+	serviceFor(a).GetUserProfileFn = func(context.Context, id.UserID, id.RoomID) (mxmodel.UserProfile, error) {
 		<-gate
 		return mxmodel.UserProfile{Bio: mxmodel.UserBio{PlainText: "Async bio"}, TimeZone: "Asia/Tokyo"}, nil
 	}
-	a.mutualRoomsFn = func(context.Context, id.UserID) (*mxmodel.MutualRoomsResult, error) {
+	serviceFor(a).GetMutualRoomsFn = func(context.Context, id.UserID) (*mxmodel.MutualRoomsResult, error) {
 		<-gate
 		return &mxmodel.MutualRoomsResult{
 			TotalCount: 1,
@@ -376,7 +376,7 @@ func TestUserDetailsCancelsProfileOnRoomChangeAndClose(t *testing.T) {
 	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	loads := make(chan context.Context, 2)
-	a.getUserProfileFn = func(ctx context.Context, _ id.UserID, _ id.RoomID) (mxmodel.UserProfile, error) {
+	serviceFor(a).GetUserProfileFn = func(ctx context.Context, _ id.UserID, _ id.RoomID) (mxmodel.UserProfile, error) {
 		loads <- ctx
 		<-ctx.Done()
 		return mxmodel.UserProfile{}, ctx.Err()

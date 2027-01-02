@@ -18,9 +18,6 @@ import (
 )
 
 func (a *App) logoutAll(ctx context.Context, svc backend.Service) error {
-	if a.logoutAllFn != nil {
-		return a.logoutAllFn(ctx)
-	}
 	if svc == nil {
 		return mxerr.ErrClientUnavailable
 	}

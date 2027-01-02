@@ -478,7 +478,7 @@ func TestInlineURLThumbFollowsCacheWhileMounted(t *testing.T) {
 	stub := &stubURLPreviewService{cached: make(map[string]*state.LinkPreview)}
 	policy := &fakeMediaPreview{show: true}
 	a := newUnmountedTestApp()
-	a.urlPreviewHook, a.mediaPreviewHook = stub, policy
+	serviceFor(a).URLPreviewAPI, serviceFor(a).MediaPreviewAPI = stub, policy
 	var url *core.Signal[string]
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		a.rev = core.NewSignal(cx, uint64(0))

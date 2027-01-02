@@ -16,7 +16,7 @@ func TestDeveloperShowsAccountData(t *testing.T) {
 	a, app := newServerSettingsTestApp(t, func(context.Context, string) (mxmodel.ServerInfo, error) {
 		return mxmodel.ServerInfo{}, nil
 	})
-	a.getAccountDataSourceFn = func(context.Context) (*mxmodel.AccountDataSource, error) {
+	serviceFor(a).GetAccountDataSourceFn = func(context.Context) (*mxmodel.AccountDataSource, error) {
 		return &mxmodel.AccountDataSource{Entries: []mxmodel.AccountDataEntry{
 			{Type: "im.ponies.emote_rooms", Content: "{\n  \"rooms\": {}\n}"},
 			{Type: "m.direct", Content: "{\n  \"@bob:example.org\": []\n}"},
@@ -40,7 +40,7 @@ func TestDeveloperShowsAccountData(t *testing.T) {
 	a.dismissModal("account-data-source")
 	app.Settle()
 
-	a.getAccountDataSourceFn = func(context.Context) (*mxmodel.AccountDataSource, error) {
+	serviceFor(a).GetAccountDataSourceFn = func(context.Context) (*mxmodel.AccountDataSource, error) {
 		return &mxmodel.AccountDataSource{}, nil
 	}
 	app.Press("id:settings-dev-account-data")

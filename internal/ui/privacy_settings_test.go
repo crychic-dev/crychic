@@ -34,7 +34,7 @@ func TestPrivacySettingsBlockInvitesToggleAndSync(t *testing.T) {
 
 	release := make(chan error)
 	var called []bool
-	a.setBlockInvitesFn = func(_ context.Context, block bool) error {
+	serviceFor(a).SetBlockInvitesFn = func(_ context.Context, block bool) error {
 		called = append(called, block)
 		err := <-release
 		if err == nil {
@@ -127,7 +127,7 @@ func TestLinkPreviewSettingsFollowServerAndMasterSwitch(t *testing.T) {
 	prefs := config.NewPrefsStore(nil, config.DefaultPreferences())
 	a := NewApp(config.Dirs{}, prefs, st)
 	caps := mxmodel.ServerCapabilities{Loaded: true, PreviewURLEnabled: true}
-	a.serverCapsFn = func() mxmodel.ServerCapabilities { return caps }
+	serviceFor(a).ServerCapabilitiesFn = func() mxmodel.ServerCapabilities { return caps }
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 700))
 	app.Advance(0)
 	a.openSettingsTab("privacy")

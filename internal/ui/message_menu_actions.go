@@ -68,15 +68,14 @@ func (a *App) rerequestMessageKey(m *state.Message) {
 		return
 	}
 	svc := a.matrix
-	request := a.rerequestSessionFn
-	if request == nil && svc != nil {
-		if trust := svc.Trust(); trust != nil {
-			request = trust.RerequestSession
-		}
-	}
-	if request == nil {
+	if svc == nil {
 		return
 	}
+	trust := svc.Trust()
+	if trust == nil {
+		return
+	}
+	request := trust.RerequestSession
 	roomID, sessionID, sender := m.RoomID, m.MegolmSessionID, m.Sender
 	op := rerequestKeyOp(m.EventID)
 	if a.messageOpRunning(op) {

@@ -18,9 +18,6 @@ import (
 )
 
 func (a *App) roomPowerLevelsSnapshot(roomID id.RoomID) mxmodel.RoomPowerLevelsSnapshot {
-	if a.roomSettingsHooks != nil && a.roomSettingsHooks.getPowerLevels != nil {
-		return a.roomSettingsHooks.getPowerLevels(roomID)
-	}
 	if a.matrix == nil || roomID == "" {
 		return mxmodel.RoomPowerLevelsSnapshot{}
 	}
@@ -28,9 +25,6 @@ func (a *App) roomPowerLevelsSnapshot(roomID id.RoomID) mxmodel.RoomPowerLevelsS
 }
 
 func (a *App) updateRoomPowerLevels(ctx context.Context, svc backend.Service, roomID id.RoomID, patch mxmodel.RoomPowerLevelsPatch) error {
-	if a.roomSettingsHooks != nil && a.roomSettingsHooks.updatePowerLevels != nil {
-		return a.roomSettingsHooks.updatePowerLevels(ctx, roomID, patch)
-	}
 	if svc == nil {
 		return mxerr.ErrClientUnavailable
 	}

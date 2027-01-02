@@ -48,7 +48,7 @@ func TestUserDetailsAccountModeration(t *testing.T) {
 	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	fake := &fakeAccountModeration{allowed: true, status: mxmodel.AccountModeration{Suspended: true}}
-	a.accountModerationAPI = fake
+	serviceFor(a).ModerationAPI = fake
 	openTestUserDetails(a, app, &mxmodel.UserDetails{UserID: "@bob:example.org", DisplayName: "Bob"})
 	waitUntil(t, app, "admin group shown", func() bool { return app.Exists("id:user-details-lock-account") })
 	requireTexts(t, app, "Server Administration")
@@ -83,7 +83,7 @@ func TestUserDetailsAccountModerationHidden(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			a, app := newMutualRoomsUITestApp(t, "en-US")
 			fake := &fakeAccountModeration{allowed: tc.allowed}
-			a.accountModerationAPI = fake
+			serviceFor(a).ModerationAPI = fake
 			openTestUserDetails(a, app, &mxmodel.UserDetails{UserID: tc.user, DisplayName: "Bob", IsSelf: tc.self})
 			requireTexts(t, app, "Bob")
 			if tc.probe {

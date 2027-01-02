@@ -110,16 +110,6 @@ func (a *App) reorderTopLevelSpaceThen(spaceID id.RoomID, toIndex int, done func
 			a.showErrorToast(err, locales.SpaceReorderFailed(rootCx, format.MatrixError(locales.For(rootCx), err)))
 		})
 	}
-	if fn := a.reorderTopLevelSpaceFn; fn != nil {
-		err := fn(context.Background(), spaceID, toIndex)
-		if done != nil {
-			done()
-		}
-		if err != nil {
-			failed(err)
-		}
-		return
-	}
 	if a.matrix == nil {
 		if done != nil {
 			done()

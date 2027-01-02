@@ -18,7 +18,7 @@ func TestComposerOwnershipHandoffSend(t *testing.T) {
 	a, app, _, room, msgs := newPaneApp(t)
 	b := mountSibling(t, a, app, nil, room)
 	rec := &composerRecorder{calls: make(chan composerSendCall, 4)}
-	b.ui.composerSendHook = rec
+	serviceFor(b.ui).ComposerAPI = rec
 	a.composer.setText("caption")
 	a.startReplyToMessage(a.composer, msgs[1])
 	target := a.composerTargetOf(a.composer)

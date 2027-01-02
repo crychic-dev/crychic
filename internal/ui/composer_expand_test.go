@@ -67,7 +67,7 @@ func TestExpandedComposerSendsRichAndPlain(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		a, app, _, rid, msgs := newJumpBackTestApp(t, 5, 1300, 700, nil)
 		spy := &sendKeySpy{calls: make(chan sendKeyCall, 4)}
-		a.composerSendHook = spy
+		serviceFor(a).ComposerAPI = spy
 		for _, thread := range []bool{false, true} {
 			field := composerEditorSel
 			send := "id:chat-composer >> nth=0 >> label:Send message"
@@ -208,7 +208,7 @@ func TestExpandedComposerMobileSendMenu(t *testing.T) {
 		env.OS = core.OSIOS
 		a, app := newEmojiPanelTestApp(t, env, 390, 844)
 		spy := &sendKeySpy{calls: make(chan sendKeyCall, 1)}
-		a.composerSendHook = spy
+		serviceFor(a).ComposerAPI = spy
 		app.Press("id:composer-add")
 		app.Settle()
 		app.Press("text:Expand editor")

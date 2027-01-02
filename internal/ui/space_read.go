@@ -11,7 +11,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -56,22 +55,13 @@ func (a *App) markSpaceRead(spaceID id.RoomID) {
 		return
 	}
 	svc := a.matrix
-	hook := a.markSpaceReadFn
-	if svc == nil && hook == nil {
+	if svc == nil {
 		return
 	}
 	key := a.roomOpKey(spaceID)
 	a.beginRoomOp(key)
 	go func() {
-		var (
-			res mxmodel.SpaceReadResult
-			err error
-		)
-		if hook != nil {
-			res, err = hook(context.Background(), spaceID)
-		} else {
-			res, err = svc.MarkSpaceRead(context.Background(), spaceID)
-		}
+		res, err := svc.MarkSpaceRead(context.Background(), spaceID)
 		a.finishRoomOp(key, func(rootCx *core.Scope) {
 			switch {
 			case err != nil:

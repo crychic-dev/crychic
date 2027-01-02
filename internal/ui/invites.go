@@ -78,9 +78,6 @@ func (a *App) inviteAvatarMXC(inv state.Invite) id.ContentURIString {
 }
 
 func (a *App) acceptInviteFunc() func(context.Context, id.RoomID) error {
-	if a.acceptInviteFn != nil {
-		return a.acceptInviteFn
-	}
 	if a.matrix != nil {
 		return a.matrix.AcceptInvite
 	}
@@ -88,9 +85,6 @@ func (a *App) acceptInviteFunc() func(context.Context, id.RoomID) error {
 }
 
 func (a *App) rejectInviteFunc() func(context.Context, id.RoomID) error {
-	if a.rejectInviteFn != nil {
-		return a.rejectInviteFn
-	}
 	if a.matrix != nil {
 		return a.matrix.RejectInvite
 	}
@@ -98,9 +92,6 @@ func (a *App) rejectInviteFunc() func(context.Context, id.RoomID) error {
 }
 
 func (a *App) rejectInviteAndBlockFunc() func(context.Context, id.RoomID) error {
-	if a.rejectInviteAndBlockFn != nil {
-		return a.rejectInviteAndBlockFn
-	}
 	if a.matrix != nil {
 		return a.matrix.RejectInviteAndIgnoreInviter
 	}

@@ -93,9 +93,9 @@ func TestLargeTextMemberFooter(t *testing.T) {
 		s.Rooms[room] = &state.Room{ID: room, Name: "General"}
 		s.Members[room] = []state.Member{{UserID: "@alice:example.org", DisplayName: "Alice"}, {UserID: "@bob:example.org", DisplayName: "Bob"}}
 	})
-	a.thirdPartyInviteHooks = &thirdPartyInviteTestHooks{invites: func(id.RoomID) []mxmodel.ThirdPartyInvite {
+	(&thirdPartyInviteFake{invites: func(id.RoomID) []mxmodel.ThirdPartyInvite {
 		return []mxmodel.ThirdPartyInvite{{Token: "invite"}}
-	}}
+	}}).install(a)
 	a.selectRoom(room)
 	settleMobileFullScreenDialog(t, app)
 	a.openRightPane("members")

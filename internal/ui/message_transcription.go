@@ -316,8 +316,8 @@ func (a *App) transcribeMessage(cx *core.Scope, m *state.Message, refresh bool) 
 		return
 	}
 
-	fetch := a.voiceFileFn
-	if fetch == nil && a.matrix != nil {
+	var fetch func(ctx context.Context, ref mxmedia.FileRef) (string, error)
+	if a.matrix != nil {
 		mediaMgr := a.matrix.Media()
 		fetch = func(ctx context.Context, r mxmedia.FileRef) (string, error) {
 			if mediaMgr == nil {

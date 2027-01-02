@@ -109,15 +109,15 @@ func TestSendLaterSchedulesDraft(t *testing.T) {
 	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	support := mxmodel.DelayedSupport{}
-	a.serverCapsFn = func() mxmodel.ServerCapabilities {
+	serviceFor(a).ServerCapabilitiesFn = func() mxmodel.ServerCapabilities {
 		return mxmodel.ServerCapabilities{Loaded: true, DelayedEvents: support}
 	}
 	calls := make(chan scheduleCall, 2)
 	results := make(chan error, 2)
-	a.scheduleTextFn = func(_ context.Context, roomID id.RoomID, text string, rel mxmodel.Relation, _ []*event.BeeperLinkPreview, at time.Time) error {
+	fakeScheduleText(a, func(_ context.Context, roomID id.RoomID, text string, rel mxmodel.Relation, _ []*event.BeeperLinkPreview, at time.Time) error {
 		calls <- scheduleCall{roomID, text, rel, at}
 		return <-results
-	}
+	})
 	app.Clock.SetWallTime(jumpDateWallTime)
 	reply := &state.ReplyRef{EventID: "$m", Sender: "@alice:example.org"}
 	a.composer.setText("see you")
@@ -171,7 +171,7 @@ func TestSendLaterSchedulesDraft(t *testing.T) {
 func TestSendLaterCentersCalendar(t *testing.T) {
 	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
-	a.serverCapsFn = func() mxmodel.ServerCapabilities {
+	serviceFor(a).ServerCapabilitiesFn = func() mxmodel.ServerCapabilities {
 		return mxmodel.ServerCapabilities{Loaded: true, DelayedEvents: mxmodel.DelayedSupport{API: mxmodel.DelayedStable}}
 	}
 	app.Clock.SetWallTime(jumpDateWallTime)
@@ -191,7 +191,7 @@ func TestSendLaterCentersCalendar(t *testing.T) {
 func TestCanSendLater(t *testing.T) {
 	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
-	a.serverCapsFn = func() mxmodel.ServerCapabilities {
+	serviceFor(a).ServerCapabilitiesFn = func() mxmodel.ServerCapabilities {
 		return mxmodel.ServerCapabilities{Loaded: true, DelayedEvents: mxmodel.DelayedSupport{API: mxmodel.DelayedStable, MaxScheduled: 1}}
 	}
 	tests := []struct {

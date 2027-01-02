@@ -102,7 +102,7 @@ func (f *fakeThreePIDs) DeleteThreePID(_ context.Context, p mxmodel.ThreePID) er
 }
 
 func withThreePIDs(f *fakeThreePIDs) func(*App) {
-	return func(a *App) { a.threePIDAPI = f }
+	return func(a *App) { serviceFor(a).ThreePIDAPI = f }
 }
 
 const addThreePIDConfirm = "id:account-add-threepid-confirm"
@@ -206,7 +206,7 @@ func TestAccountThreePIDsReadOnly(t *testing.T) {
 	t.Parallel()
 	f := newFakeThreePIDs(mxmodel.ThreePID{Medium: mxmodel.ThreePIDEmail, Address: "alice@example.org"})
 	a, app := newAccountTestApp(t, withThreePIDs(f), func(a *App) {
-		a.serverCapsFn = func() mxmodel.ServerCapabilities { return mxmodel.ServerCapabilities{Loaded: true} }
+		serviceFor(a).ServerCapabilitiesFn = func() mxmodel.ServerCapabilities { return mxmodel.ServerCapabilities{Loaded: true} }
 	})
 	waitUntil(t, app, "addresses loaded", a.threePIDsLoaded)
 	requireTexts(t, app, "alice@example.org")

@@ -28,9 +28,9 @@ func TestReadingFocusSecondary(t *testing.T) {
 		}
 	}
 	check(true)
-	b.ui.connOverride = endedConn{}
+	serviceFor(b.ui).ConnAPI = endedConn{}
 	check(false)
-	b.ui.connOverride = nil
+	serviceFor(b.ui).ConnAPI = nil
 	st.WithTrackedLock(func(s *state.Store) {
 		s.Account.SyncStatus = state.SyncFailed
 		s.Account.SyncFailure = connstate.Failure{State: connstate.AccountError, Problem: connstate.ProblemAccountLocked}

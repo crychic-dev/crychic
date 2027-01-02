@@ -535,7 +535,7 @@ func TestStage5PickerRecentAndFilterLocalized(t *testing.T) {
 	}
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, prefs), st)
 	a.SetInitialRoom(rid)
-	a.stickerPacksFn = func(id.RoomID) []state.CustomEmojiPack {
+	serviceFor(a).GetStickerPacksFn = withoutContext(func(id.RoomID) []state.CustomEmojiPack {
 		return []state.CustomEmojiPack{
 			{
 				ID:   "cats",
@@ -545,7 +545,7 @@ func TestStage5PickerRecentAndFilterLocalized(t *testing.T) {
 				},
 			},
 		}
-	}
+	})
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1100, 680), nsgotest.Environment(core.Environment{Locale: "zh-Hans"}))
 	app.Advance(0)
 

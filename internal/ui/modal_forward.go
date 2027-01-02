@@ -129,9 +129,6 @@ func (a *App) forwardSelectedMessages() {
 
 func (a *App) sendForward(ctx context.Context, svc backend.Service, to id.RoomID, req *forwardRequest) error {
 	if req.File != nil {
-		if a.sendSharedFileFn != nil {
-			return a.sendSharedFileFn(ctx, to, req.File)
-		}
 		if svc == nil {
 			return nil
 		}
@@ -153,9 +150,6 @@ func (a *App) sendForward(ctx context.Context, svc backend.Service, to id.RoomID
 			return err
 		}
 		return svc.SendMedia(ctx, to, uploaded, mxrich.Draft{}, false, mxmodel.Relation{})
-	}
-	if a.forwardMessagesFn != nil {
-		return a.forwardMessagesFn(ctx, to, req.From, req.Events)
 	}
 	if svc == nil {
 		return nil

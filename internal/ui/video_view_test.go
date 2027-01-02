@@ -94,9 +94,9 @@ func startVideoTestApp(t *testing.T, videoPath string) (*App, *nsgotest.App, *st
 	prefs := config.DefaultPreferences()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, prefs), st)
 	a.SetInitialRoom(rid)
-	a.videoFileFn = func(_ context.Context, _ mxmedia.FileRef) (string, error) {
+	serviceFor(a).MediaFileFn = mediaFileAt(func(_ context.Context, _ mxmedia.FileRef) (string, error) {
 		return videoPath, nil
-	}
+	})
 	clk := core.NewManualClock(time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC))
 	attachTestAudio(a, clk)
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1024, 720), nsgotest.Clock(clk), nsgotest.Idiom(core.IdiomDesktop))
@@ -298,7 +298,7 @@ func TestVideoStageTouchGallery(t *testing.T) {
 	t.Parallel()
 	path := writeTestWebM(t, false)
 	a, app := openLightboxGallery(t, core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone})
-	a.videoFileFn = func(context.Context, mxmedia.FileRef) (string, error) { return path, nil }
+	serviceFor(a).MediaFileFn = mediaFileAt(func(context.Context, mxmedia.FileRef) (string, error) { return path, nil })
 	gallery := a.lightbox.Get().Gallery
 	gallery[2] = &lightboxTarget{IsVideo: true, MXC: "mxc://example.org/vid1", MIME: "video/webm", Gallery: gallery, GalleryIndex: 2}
 	a.lightbox.Set(gallery[2])
@@ -403,9 +403,9 @@ func TestVideoStageErrorFallback(t *testing.T) {
 	prefs := config.DefaultPreferences()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, prefs), st)
 	a.SetInitialRoom(rid)
-	a.videoFileFn = func(_ context.Context, _ mxmedia.FileRef) (string, error) {
+	serviceFor(a).MediaFileFn = mediaFileAt(func(_ context.Context, _ mxmedia.FileRef) (string, error) {
 		return badFile, nil
-	}
+	})
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1024, 720))
 	a.lightbox.Set(lightboxTargetFromMessage(vidMsg))

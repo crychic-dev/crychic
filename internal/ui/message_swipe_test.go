@@ -128,7 +128,7 @@ func TestMessageSwipeGuards(t *testing.T) {
 	f.Move(core.Point{X: start.X - 90, Y: start.Y})
 	app.Advance(0)
 	app.Find("id:message-swipe-reply-indicator")
-	a.canSendInRoomFn = func(id.RoomID) bool { return false }
+	serviceFor(a).CanSendMessagesFn = withoutContext(func(id.RoomID) bool { return false })
 	f.Lift()
 	app.Settle()
 	checkIdle()
@@ -146,7 +146,7 @@ func TestMessageSwipeGuards(t *testing.T) {
 	if recent := a.accountPrefs().Get().RecentReactions; app.Exists("id:message-reaction-picker") || len(recent) == 0 || recent[0] != reaction {
 		t.Fatal("selecting a reaction did not apply it and close the picker")
 	}
-	a.canSendInRoomFn = nil
+	serviceFor(a).CanSendMessagesFn = nil
 	rid := a.selectedRoom.Get()
 	var eventID id.EventID
 	a.store.WithRLock(func(s *state.Store) { eventID = s.Timelines[rid][0].EventID })

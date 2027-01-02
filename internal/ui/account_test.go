@@ -26,8 +26,8 @@ func newAccountTestApp(t *testing.T, setup ...func(*App)) (*App, *nsgotest.App) 
 		s.Account = state.AccountState{Initialized: true, LoggedIn: true, Verified: true, UserID: "@alice:example.org", SyncStatus: "ok"}
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.accountManagementFn = func(context.Context) (*mxmodel.AccountManagement, error) { return nil, nil }
-	a.serverCapsFn = func() mxmodel.ServerCapabilities {
+	serviceFor(a).AccountManagementFn = func(context.Context) (*mxmodel.AccountManagement, error) { return nil, nil }
+	serviceFor(a).ServerCapabilitiesFn = func() mxmodel.ServerCapabilities {
 		return mxmodel.ServerCapabilities{Loaded: true, CanChangePassword: true, CanChangeThreePIDs: true}
 	}
 	for _, fn := range setup {
@@ -58,7 +58,7 @@ func TestAccountChangePassword(t *testing.T) {
 	t.Parallel()
 	var calls []changePasswordCall
 	a, app := newAccountTestApp(t, func(a *App) {
-		a.changePasswordFn = func(_ context.Context, next string, logout bool, auth *uia.Auth) error {
+		serviceFor(a).ChangePasswordFn = func(_ context.Context, next string, logout bool, auth *uia.Auth) error {
 			calls = append(calls, changePasswordCall{next, logout, auth})
 			switch {
 			case auth == nil:
@@ -100,7 +100,7 @@ func TestAccountChangePasswordKeepsOtherDevices(t *testing.T) {
 	t.Parallel()
 	var gotLogout *bool
 	_, app := newAccountTestApp(t, func(a *App) {
-		a.changePasswordFn = func(_ context.Context, _ string, logout bool, _ *uia.Auth) error {
+		serviceFor(a).ChangePasswordFn = func(_ context.Context, _ string, logout bool, _ *uia.Auth) error {
 			gotLogout = &logout
 			return nil
 		}
@@ -119,7 +119,7 @@ func TestAccountChangePasswordKeepsOtherDevices(t *testing.T) {
 func TestAccountChangePasswordMismatch(t *testing.T) {
 	t.Parallel()
 	_, app := newAccountTestApp(t, func(a *App) {
-		a.changePasswordFn = func(context.Context, string, bool, *uia.Auth) error {
+		serviceFor(a).ChangePasswordFn = func(context.Context, string, bool, *uia.Auth) error {
 			t.Fatal("mismatched passwords must not be sent")
 			return nil
 		}
@@ -135,7 +135,7 @@ func TestAccountChangePasswordMismatch(t *testing.T) {
 func TestAccountChangePasswordWeak(t *testing.T) {
 	t.Parallel()
 	_, app := newAccountTestApp(t, func(a *App) {
-		a.changePasswordFn = func(context.Context, string, bool, *uia.Auth) error {
+		serviceFor(a).ChangePasswordFn = func(context.Context, string, bool, *uia.Auth) error {
 			return &uia.WeakPasswordError{Reason: "Use 10 characters or more"}
 		}
 	})
@@ -154,7 +154,7 @@ func TestAccountChangePasswordEditRestartsAuth(t *testing.T) {
 	t.Parallel()
 	var auths []*uia.Auth
 	_, app := newAccountTestApp(t, func(a *App) {
-		a.changePasswordFn = func(_ context.Context, _ string, _ bool, auth *uia.Auth) error {
+		serviceFor(a).ChangePasswordFn = func(_ context.Context, _ string, _ bool, auth *uia.Auth) error {
 			auths = append(auths, auth)
 			return &uia.RequiredError{Session: "S", PasswordFlow: true}
 		}
@@ -180,7 +180,7 @@ func TestAccountChangePasswordEditRestartsAuth(t *testing.T) {
 func TestAccountChangePasswordDisabledByServer(t *testing.T) {
 	t.Parallel()
 	_, app := newAccountTestApp(t, func(a *App) {
-		a.serverCapsFn = func() mxmodel.ServerCapabilities { return mxmodel.ServerCapabilities{Loaded: true} }
+		serviceFor(a).ServerCapabilitiesFn = func() mxmodel.ServerCapabilities { return mxmodel.ServerCapabilities{Loaded: true} }
 	})
 	if app.Exists("id:account-change-password") {
 		t.Fatal("password changes should be hidden when the server disables them")

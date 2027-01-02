@@ -53,9 +53,6 @@ type scheduledListRequest struct {
 }
 
 func (a *App) actOnScheduled(ctx context.Context, svc backend.Service, action scheduledAction, roomID id.RoomID, delayID id.DelayID) error {
-	if a.scheduledActionFn != nil {
-		return a.scheduledActionFn(ctx, action, roomID, delayID)
-	}
 	if svc == nil {
 		return mxerr.ErrClientUnavailable
 	}

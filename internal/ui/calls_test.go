@@ -34,7 +34,7 @@ func newCallTestApp(t *testing.T, setup func(st *state.Store)) (*App, *nsgotest.
 		}
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.rtcSupportFn = func() mxmodel.RTCSupport { return mxmodel.RTCSupport{API: mxmodel.RTCStable} }
+	serviceFor(a).RTCSupportFn = func() mxmodel.RTCSupport { return mxmodel.RTCSupport{API: mxmodel.RTCStable} }
 	a.SetInitialRoom(rid)
 	app := nsgotest.Start(t, a.Root,
 		nsgotest.Size(1200, 700),
@@ -254,7 +254,7 @@ func TestHeaderCallButtonHiddenWithoutServerSupport(t *testing.T) {
 		mxmodel.RTCFeatureStickyEvents,
 	}}
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, prefs), st)
-	a.rtcSupportFn = func() mxmodel.RTCSupport { return support }
+	serviceFor(a).RTCSupportFn = func() mxmodel.RTCSupport { return support }
 	a.SetInitialRoom(rid)
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(500, 700), nsgotest.Environment(core.Environment{Locale: "en-US", OS: core.OSLinux}))
 	a.activePane.Set(paneChat)

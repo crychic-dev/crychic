@@ -98,7 +98,7 @@ func newIdentitySettingsTestApp(t *testing.T, api *fakeIdentityServerAPI) (*App,
 		}
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.identityServerAPI = api
+	fakeIdentityServer(a, api)
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 760))
 	app.Advance(0)
 	a.openSettingsTab("account")

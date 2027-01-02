@@ -274,26 +274,21 @@ func (a *App) videoStage(cx *core.Scope, viewer *lightboxSession, stageBox func(
 		closeLastStream(nil)
 	})
 
-	videoFile := a.videoFileFn
 	fileRes := core.NewResource(
 		cx,
 		func() (videoLoad, bool) {
 			r := request()
 			t := r.target
-			if t == nil || (r.mgr == nil && videoFile == nil) {
+			if t == nil || r.mgr == nil {
 				return videoLoad{}, false
 			}
 			return videoLoad{
 				request: r,
 				ref:     mxmedia.FileRef{MXC: t.MXC, File: t.EncFile, Name: t.Filename, MIME: t.MIME, Size: t.Size},
-				stream:  videoFile == nil && streamFailed.Get() != r,
+				stream:  streamFailed.Get() != r,
 			}, true
 		},
 		func(ctx context.Context, load videoLoad, info core.ResourceInfo) (videoSource, error) {
-			if videoFile != nil {
-				path, err := videoFile(ctx, load.ref)
-				return videoSource{request: load.request, path: path}, err
-			}
 			mgr := load.request.mgr
 			if info.Refetching {
 				mgr.InvalidateMediaFile(ctx, load.ref.MXC, load.ref.File)

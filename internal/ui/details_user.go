@@ -163,16 +163,13 @@ func (a *App) watchUserEncryption(cx *core.Scope, animateCardUpdate func(id.User
 		if uid == "" || a.userDetailsID.GetUntracked() != uid {
 			return
 		}
-		svc, fetch := a.matrix, a.getUserEncryptionInfoFn
-		if fetch == nil && svc != nil {
-			fetch = svc.GetUserEncryptionInfo
-		}
-		if fetch == nil {
+		svc := a.matrix
+		if svc == nil {
 			return
 		}
 		loading.Set(info.GetUntracked() == nil)
 		startScopedOp(op, 0, func(ctx context.Context) (*mxmodel.UserEncryptionInfo, error) {
-			return fetch(ctx, uid)
+			return svc.GetUserEncryptionInfo(ctx, uid)
 		}, func(next *mxmodel.UserEncryptionInfo, err error) {
 			if a.userDetailsID.GetUntracked() != uid {
 				return
@@ -309,15 +306,11 @@ func (a *App) watchUserProfile(cx *core.Scope, animateCardUpdate func(id.UserID)
 		profile.Set(userProfileSnapshot{UserProfile: cached, userID: uid})
 		mergeRemoteIdentity(uid, cached.DisplayName, cached.AvatarMXC)
 
-		fetch := a.getUserProfileFn
-		if fetch == nil && svc != nil {
-			fetch = svc.GetUserProfile
-		}
-		if fresh || fetch == nil {
+		if fresh || svc == nil {
 			return
 		}
 		startScopedOp(op, 3*time.Second, func(ctx context.Context) (mxmodel.UserProfile, error) {
-			return fetch(ctx, uid, t.roomID)
+			return svc.GetUserProfile(ctx, uid, t.roomID)
 		}, func(next mxmodel.UserProfile, err error) {
 			if a.matrix != svc || a.userDetailsID.GetUntracked() != uid {
 				return
@@ -1210,9 +1203,7 @@ func (a *App) userDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 		})
 	})
 
-	hasMutualRoomsSource := func() bool {
-		return a.mutualRoomsFn != nil || a.matrix != nil
-	}
+	hasMutualRoomsSource := func() bool { return a.matrix != nil }
 
 	mutualRowsShown := func(res *mxmodel.MutualRoomsResult) int {
 		if res == nil {
@@ -1258,21 +1249,15 @@ func (a *App) userDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			mutualLoading.Set(false)
 			return
 		}
-		fetch := a.mutualRoomsFn
-		var cached *mxmodel.MutualRoomsResult
-		var fresh bool
-		if fetch == nil && svc != nil {
-			cached, fresh = svc.CachedMutualRooms(uid)
-			fetch = svc.GetMutualRooms
-		}
+		cached, fresh := svc.CachedMutualRooms(uid)
 		mutualRooms.Set(cached)
-		if fresh || fetch == nil {
+		if fresh {
 			mutualLoading.Set(false)
 			return
 		}
 		mutualLoading.Set(cached == nil)
 		startScopedOp(mutualFetch, 15*time.Second, func(ctx context.Context) (*mxmodel.MutualRoomsResult, error) {
-			return fetch(ctx, uid)
+			return svc.GetMutualRooms(ctx, uid)
 		}, func(res *mxmodel.MutualRoomsResult, err error) {
 			if a.userDetailsID.GetUntracked() != uid {
 				return
@@ -1552,16 +1537,11 @@ func (a *App) openTrustNewKey(initial *trustNewKeyRequest) {
 			ConfirmTestID: "trust-new-key-confirm",
 			Prepare: func() (func(context.Context) error, func()) {
 				req := ctl.Target()
-				var run func(context.Context, id.UserID, string) (*mxmodel.UserEncryptionInfo, error)
-				switch {
-				case a.resetUserMasterKeyTOFUFn != nil:
-					run = a.resetUserMasterKeyTOFUFn
-				case a.matrix != nil:
-					run = a.matrix.ResetUserMasterKeyTOFU
-				default:
+				if a.matrix == nil {
 					ctl.Dismiss()
 					return nil, nil
 				}
+				run := a.matrix.ResetUserMasterKeyTOFU
 				var updated *mxmodel.UserEncryptionInfo
 				return func(ctx context.Context) error {
 						var err error

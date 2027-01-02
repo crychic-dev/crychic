@@ -18,7 +18,7 @@ func TestInviteDialogHistorySharingHint(t *testing.T) {
 	rooms := map[id.RoomID]mxmodel.HistorySharing{
 		"!r1:example.org": {Shared: true, EventID: "$v1"},
 	}
-	a.historySharingFn = func(roomID id.RoomID) mxmodel.HistorySharing { return rooms[roomID] }
+	serviceFor(a).RoomHistorySharingFn = func(roomID id.RoomID) mxmodel.HistorySharing { return rooms[roomID] }
 	const hint = "They may be able to read earlier messages in this room"
 
 	a.openInviteDialog("!r1:example.org")
@@ -41,14 +41,14 @@ func TestKnockRequestsHistorySharingHint(t *testing.T) {
 	shared := func(id.RoomID) mxmodel.HistorySharing { return mxmodel.HistorySharing{Shared: true} }
 
 	a, app, _ := newKnockModeratorTestApp(t, mxmodel.RoomModerationCaps{OwnPowerLevel: 100, CanInvite: true, CanKick: true})
-	a.historySharingFn = shared
+	serviceFor(a).RoomHistorySharingFn = shared
 	a.openKnockRequestsDialog("!r1:example.org")
 	app.Advance(0)
 	requireTexts(t, app, "Requests to Join", hint)
 
 	// Someone who can only deny invites nobody.
 	a, app, _ = newKnockModeratorTestApp(t, mxmodel.RoomModerationCaps{OwnPowerLevel: 100, CanKick: true})
-	a.historySharingFn = shared
+	serviceFor(a).RoomHistorySharingFn = shared
 	a.openKnockRequestsDialog("!r1:example.org")
 	app.Advance(0)
 	requireTexts(t, app, "Requests to Join")

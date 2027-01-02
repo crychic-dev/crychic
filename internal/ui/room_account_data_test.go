@@ -20,7 +20,7 @@ func TestRoomDetailsShowsRoomAccountData(t *testing.T) {
 	a, app := newServerSettingsTestApp(t, func(context.Context, string) (mxmodel.ServerInfo, error) {
 		return mxmodel.ServerInfo{}, nil
 	})
-	a.getRoomAccountDataFn = func(_ context.Context, roomID id.RoomID) (*mxmodel.AccountDataSource, error) {
+	serviceFor(a).GetRoomAccountDataSourceFn = func(_ context.Context, roomID id.RoomID) (*mxmodel.AccountDataSource, error) {
 		if roomID != room {
 			t.Errorf("room account data requested for %s", roomID)
 		}

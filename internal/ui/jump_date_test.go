@@ -39,13 +39,13 @@ func TestJumpToDateLoadingErrorRetrySuccess(t *testing.T) {
 	}
 	calls := make(chan call, 4)
 	results := make(chan error, 4)
-	a.jumpToDateFn = func(ctx context.Context, roomID id.RoomID, day time.Time) (id.EventID, error) {
+	fakeJumpToDate(a, func(ctx context.Context, roomID id.RoomID, day time.Time) (id.EventID, error) {
 		calls <- call{roomID, day}
 		if err := <-results; err != nil {
 			return "", err
 		}
 		return "$landed", nil
-	}
+	})
 
 	app.Clock.SetWallTime(jumpDateWallTime)
 	app.Press("id:chat-jump-date")
@@ -104,12 +104,12 @@ func TestJumpToDateKeyboardFutureDaysAndEscapeCancels(t *testing.T) {
 	a, app := newJumpDateTestApp(t)
 	var calls atomic.Int32
 	var canceled atomic.Bool
-	a.jumpToDateFn = func(ctx context.Context, roomID id.RoomID, day time.Time) (id.EventID, error) {
+	fakeJumpToDate(a, func(ctx context.Context, roomID id.RoomID, day time.Time) (id.EventID, error) {
 		calls.Add(1)
 		<-ctx.Done()
 		canceled.Store(true)
 		return "", ctx.Err()
-	}
+	})
 
 	app.Clock.SetWallTime(jumpDateWallTime)
 	app.Focus("id:chat-jump-date")

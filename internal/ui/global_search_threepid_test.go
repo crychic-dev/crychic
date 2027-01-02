@@ -20,9 +20,9 @@ func newThreePIDSearchTestApp(t *testing.T, mode state.IdentityServerMode) (*App
 	if mode == state.IdentityServerConfigured {
 		cfg.BaseURL = "https://vector.im"
 	}
-	a.identityServerAPI = &fakeIdentityServerAPI{cfg: cfg}
+	fakeIdentityServer(a, &fakeIdentityServerAPI{cfg: cfg})
 	disc := newFakeIdentityDiscoveryAPI()
-	a.identityDiscoveryAPI = disc
+	serviceFor(a).DiscoveryAPI = disc
 	a.NotifyStateChanged()
 	app.Settle()
 	return a, disc, app

@@ -19,7 +19,7 @@ import (
 func TestUserDetailsAdminSessions(t *testing.T) {
 	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
-	a.adminWhoisFn = func(_ context.Context, userID id.UserID) ([]mxmodel.WhoisSession, bool, error) {
+	serviceFor(a).AdminWhoisFn = func(_ context.Context, userID id.UserID) ([]mxmodel.WhoisSession, bool, error) {
 		if userID != "@bob:example.org" {
 			t.Errorf("userID = %s", userID)
 		}
@@ -46,7 +46,7 @@ func TestUserDetailsAdminSessionsHidden(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			a, app := newMutualRoomsUITestApp(t, "en-US")
 			var probes atomic.Int32
-			a.adminWhoisFn = func(context.Context, id.UserID) ([]mxmodel.WhoisSession, bool, error) {
+			serviceFor(a).AdminWhoisFn = func(context.Context, id.UserID) ([]mxmodel.WhoisSession, bool, error) {
 				probes.Add(1)
 				return nil, false, nil
 			}
@@ -72,7 +72,7 @@ func TestUserDetailsCloseCancelsWhois(t *testing.T) {
 	started := make(chan context.Context, 1)
 	release := make(chan struct{})
 	defer close(release)
-	a.adminWhoisFn = func(ctx context.Context, _ id.UserID) ([]mxmodel.WhoisSession, bool, error) {
+	serviceFor(a).AdminWhoisFn = func(ctx context.Context, _ id.UserID) ([]mxmodel.WhoisSession, bool, error) {
 		started <- ctx
 		select {
 		case <-ctx.Done():
@@ -100,29 +100,34 @@ func TestUserDetailsWhoisAfterAccountSwitch(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		a, _, _, bob, app := newMultiAccountTestApp(t)
-		a.accountModerationAPI = &fakeAccountModeration{}
-		a.mutualRoomsFn = func(context.Context, id.UserID) (*mxmodel.MutualRoomsResult, error) {
-			return &mxmodel.MutualRoomsResult{}, nil
-		}
-		a.getUserProfileFn = func(context.Context, id.UserID, id.RoomID) (mxmodel.UserProfile, error) {
-			return mxmodel.UserProfile{}, nil
-		}
-		a.getUserEncryptionInfoFn = func(context.Context, id.UserID) (*mxmodel.UserEncryptionInfo, error) {
-			return &mxmodel.UserEncryptionInfo{}, nil
-		}
 		release := make(chan struct{})
 		var started bool
-		a.adminWhoisFn = func(_ context.Context, user id.UserID) ([]mxmodel.WhoisSession, bool, error) {
-			if user == "@bob:example.org" {
-				started = true
-				select {
-				case <-release:
-				case <-t.Context().Done():
-				}
-				return []mxmodel.WhoisSession{{DeviceID: "BOBPHONE"}}, true, nil
+		// Each account has its own service.
+		fakeAccount := func() {
+			f := serviceFor(a)
+			f.ModerationAPI = &fakeAccountModeration{}
+			f.GetMutualRoomsFn = func(context.Context, id.UserID) (*mxmodel.MutualRoomsResult, error) {
+				return &mxmodel.MutualRoomsResult{}, nil
 			}
-			return []mxmodel.WhoisSession{{DeviceID: "ALICEPHONE"}}, true, nil
+			f.GetUserProfileFn = func(context.Context, id.UserID, id.RoomID) (mxmodel.UserProfile, error) {
+				return mxmodel.UserProfile{}, nil
+			}
+			f.GetUserEncryptionInfoFn = func(context.Context, id.UserID) (*mxmodel.UserEncryptionInfo, error) {
+				return &mxmodel.UserEncryptionInfo{}, nil
+			}
+			f.AdminWhoisFn = func(_ context.Context, user id.UserID) ([]mxmodel.WhoisSession, bool, error) {
+				if user == "@bob:example.org" {
+					started = true
+					select {
+					case <-release:
+					case <-t.Context().Done():
+					}
+					return []mxmodel.WhoisSession{{DeviceID: "BOBPHONE"}}, true, nil
+				}
+				return []mxmodel.WhoisSession{{DeviceID: "ALICEPHONE"}}, true, nil
+			}
 		}
+		fakeAccount()
 		openTestUserDetails(a, app, &mxmodel.UserDetails{UserID: "@bob:example.org", DisplayName: "Bob"})
 		synctest.Wait()
 		if !started {
@@ -131,6 +136,7 @@ func TestUserDetailsWhoisAfterAccountSwitch(t *testing.T) {
 		if !a.switchAccount(bob.ID) {
 			t.Fatal("switch to Bob failed")
 		}
+		fakeAccount()
 		app.Settle()
 		openTestUserDetails(a, app, &mxmodel.UserDetails{UserID: "@alice:example.org", DisplayName: "Alice"})
 		waitUntil(t, app, "Bob's WHOIS result", func() bool { return app.Exists("text:ALICEPHONE") })

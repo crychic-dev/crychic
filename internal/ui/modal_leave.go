@@ -26,7 +26,7 @@ func (a *App) openLeaveRoom(initial id.RoomID) {
 		alsoForget := core.NewSignal(cx, false)
 		joinRuleRes := core.NewResource(cx,
 			func() (id.RoomID, bool) {
-				if a.roomJoinRuleFn != nil || a.matrix == nil {
+				if a.matrix == nil {
 					return "", false
 				}
 				rid := ctl.Target()
@@ -40,9 +40,7 @@ func (a *App) openLeaveRoom(initial id.RoomID) {
 		isInviteOnly := func() bool {
 			rid := ctl.Target()
 			var rule event.JoinRule
-			if a.roomJoinRuleFn != nil {
-				rule = a.roomJoinRuleFn(rid)
-			} else if r, ok := joinRuleRes.Get(); ok {
+			if r, ok := joinRuleRes.Get(); ok {
 				rule = r
 			}
 			if rule == event.JoinRuleInvite || rule == event.JoinRulePrivate {
@@ -133,10 +131,6 @@ func (a *App) openLeaveRoom(initial id.RoomID) {
 				forget := !forced && alsoForget.Get()
 				var run func(context.Context, id.RoomID) error
 				switch {
-				case forget && a.leaveAndForgetRoomFn != nil:
-					run = a.leaveAndForgetRoomFn
-				case !forget && a.leaveRoomFn != nil:
-					run = a.leaveRoomFn
 				case a.matrix != nil && forget:
 					run = a.matrix.LeaveAndForgetRoom
 				case a.matrix != nil:
@@ -198,16 +192,11 @@ func (a *App) openForgetRoom(initial id.RoomID) {
 			ConfirmStyle: kit.ButtonDestructive,
 			Prepare: func() (func(context.Context) error, func()) {
 				rid, name := ctl.Target(), roomName()
-				var run func(context.Context, id.RoomID) error
-				switch {
-				case a.forgetRoomFn != nil:
-					run = a.forgetRoomFn
-				case a.matrix != nil:
-					run = a.matrix.ForgetRoom
-				default:
+				if a.matrix == nil {
 					ctl.Dismiss()
 					return nil, nil
 				}
+				run := a.matrix.ForgetRoom
 				return func(ctx context.Context) error { return run(ctx, rid) }, func() {
 					a.cleanupForgottenRoomUI(rid)
 					a.showToast(locales.ModalForgotTarget(cx, name))
@@ -222,15 +211,10 @@ func (a *App) rejoinLeftRoom(cx *core.Scope, rid id.RoomID, name string, isSpace
 	if rid == "" || (busy != nil && busy.Get()) {
 		return
 	}
-	var run func(context.Context, string, []string) (id.RoomID, error)
-	switch {
-	case a.joinRoomFn != nil:
-		run = a.joinRoomFn
-	case a.matrix != nil:
-		run = a.matrix.JoinRoom
-	default:
+	if a.matrix == nil {
 		return
 	}
+	run := a.matrix.JoinRoom
 	if name == "" {
 		name = string(rid)
 	}

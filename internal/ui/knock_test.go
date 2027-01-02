@@ -98,7 +98,7 @@ func newKnockModeratorTestApp(t *testing.T, caps mxmodel.RoomModerationCaps) (*A
 	remove := func(uid id.UserID) {
 		pending = slices.DeleteFunc(pending, func(r mxmodel.KnockRequest) bool { return r.UserID == uid })
 	}
-	a.knockHooks = &knockTestHooks{
+	(&knockFake{
 		requests: func(roomID id.RoomID) []mxmodel.KnockRequest {
 			if roomID != "!r1:example.org" {
 				return nil
@@ -122,7 +122,7 @@ func newKnockModeratorTestApp(t *testing.T, caps mxmodel.RoomModerationCaps) (*A
 			remove(userID)
 			return nil
 		},
-	}
+	}).install(a)
 	a.NotifyStateChanged()
 	app.Advance(0)
 	return a, app, func() []string {

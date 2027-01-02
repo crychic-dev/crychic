@@ -56,7 +56,7 @@ func newDraftTranslationTestApp(t *testing.T, roomID id.RoomID, prefs config.Tra
 	translator := newTestMessageTranslator()
 	rec := &draftComposerRecorder{sent: make(chan string, 8)}
 	app.translator = translator
-	app.composerSendHook = rec
+	serviceFor(app).ComposerAPI = rec
 	app.SetInitialRoom(roomID)
 	ui := nsgotest.Start(t, app.Root, nsgotest.Size(1000, 700))
 	ui.Settle()

@@ -675,16 +675,13 @@ type saveEmojiTarget struct {
 }
 
 func (a *App) readReactionDetails(op *scopedOp, roomID id.RoomID, eventID id.EventID, key string, then func(mxmodel.ReactionDetails)) {
-	switch {
-	case a.reactionDetailsFn != nil:
-		then(a.reactionDetailsFn(roomID, eventID, key))
-	case a.matrix != nil:
-		readThen(a, op, func(ctx context.Context, svc backend.Service) mxmodel.ReactionDetails {
-			return svc.GetReactionDetails(ctx, roomID, eventID, key)
-		}, then)
-	default:
+	if a.matrix == nil {
 		then(mxmodel.ReactionDetails{Key: key})
+		return
 	}
+	readThen(a, op, func(ctx context.Context, svc backend.Service) mxmodel.ReactionDetails {
+		return svc.GetReactionDetails(ctx, roomID, eventID, key)
+	}, then)
 }
 
 // adwReactionPillContextMenu wraps a single reaction pill with a right-click

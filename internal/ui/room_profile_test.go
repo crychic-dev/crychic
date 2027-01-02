@@ -47,7 +47,7 @@ func TestRoomProfileSubpageEditAvatarAndReset(t *testing.T) {
 	var resets int
 
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.roomProfileHooks = &roomProfileTestHooks{
+	(&roomProfileFake{
 		getProfile: func(id.RoomID) mxmodel.OwnRoomProfile {
 			mu.Lock()
 			defer mu.Unlock()
@@ -90,14 +90,13 @@ func TestRoomProfileSubpageEditAvatarAndReset(t *testing.T) {
 		pickFile: func(cb func([]core.File, error)) {
 			cb([]core.File{{Path: "/tmp/avatar.png", Name: "avatar.png", MIME: "image/png"}}, nil)
 		},
-	}
+	}).install(a)
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 700), nsgotest.Environment(core.Environment{Locale: "en-US"}))
 	app.Advance(0)
 
 	a.postToRoot(func(cx *core.Scope) {
-		a.openDetailsPage(cx, room, detailsPageMain)
-		a.detailsData.Set(&mxmodel.RoomDetails{ID: room, Name: "Lounge", Abbr: "L"})
+		a.showRoomDetails(cx, room, detailsPageMain, &mxmodel.RoomDetails{ID: room, Name: "Lounge", Abbr: "L"})
 	})
 	app.Settle()
 

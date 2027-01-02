@@ -27,7 +27,7 @@ func TestSwitchingSettingsTabsSkipsProfileRefetch(t *testing.T) {
 		})
 		a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
 		var fetches atomic.Int32
-		a.getOwnTimeZoneFn = func(context.Context) (string, error) {
+		serviceFor(a).GetOwnTimeZoneFn = func(context.Context) (string, error) {
 			fetches.Add(1)
 			return "", nil
 		}
@@ -129,12 +129,12 @@ func TestSettingsConsolidatedSubpageNavigation(t *testing.T) {
 	prefs.DeveloperMode = true
 	prefs.Translation.Enabled = true
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, prefs), loggedInStoreForI18nTest())
-	a.getOwnDevicesFn = func(context.Context) ([]mxmodel.OwnDeviceInfo, error) {
+	serviceFor(a).GetOwnDevicesFn = func(context.Context) ([]mxmodel.OwnDeviceInfo, error) {
 		return []mxmodel.OwnDeviceInfo{{DeviceID: "DEV1", DisplayName: "Laptop", IsCurrent: true}}, nil
 	}
-	a.fetchServerInfoFn = func(context.Context, string) (mxmodel.ServerInfo, error) {
+	fakeServerInfo(a, func(context.Context, string) (mxmodel.ServerInfo, error) {
 		return mxmodel.ServerInfo{ServerName: "example.org", HomeserverURL: "https://matrix.example.org"}, nil
-	}
+	})
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 700))
 
 	// General -> Translation -> Service -> Back -> Back.

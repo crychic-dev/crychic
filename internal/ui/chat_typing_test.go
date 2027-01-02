@@ -11,7 +11,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
@@ -64,7 +63,6 @@ func TestTypingUpdatesOnlySelectedRoomStrip(t *testing.T) {
 func TestComposerTypingRelease(t *testing.T) {
 	t.Parallel()
 	a, app, sent, target := newGalleryComposer(t)
-	a.matrix = matrix.NewLocalService(a.store).Backend()
 	t.Cleanup(func() { a.matrix = nil })
 	cs, thread := a.composer, a.threadComposer
 	a.threadRoot.Set("$thread")

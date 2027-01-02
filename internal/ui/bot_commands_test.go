@@ -83,7 +83,7 @@ func TestBotCommandSuggestions(t *testing.T) {
 		{Bot: beta, EventContent: &cmdschema.EventContent{Command: "gif"}},
 		{Bot: alpha, EventContent: &cmdschema.EventContent{Command: "rooms add"}},
 	}
-	a.botCommandsFn = func(room id.RoomID) []mxmodel.BotCommand {
+	serviceFor(a).BotCommandsFn = func(room id.RoomID) []mxmodel.BotCommand {
 		if room != rid {
 			t.Fatalf("bot commands asked for %s", room)
 		}

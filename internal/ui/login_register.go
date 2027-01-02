@@ -42,9 +42,6 @@ type loginAuthService interface {
 }
 
 func (a *App) loginAuthService() loginAuthService {
-	if a.loginAuthOverride != nil {
-		return a.loginAuthOverride
-	}
 	if svc := a.authService(); svc != nil {
 		return svc
 	}
