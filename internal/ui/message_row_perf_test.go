@@ -315,15 +315,15 @@ func TestMessageRowIdleHasNoAnimatedStyle(t *testing.T) {
 		t.Fatalf("mounted message-row-content count = %d, want 2", len(contents))
 	}
 	for i, c := range contents {
-		if c.Animated.Has(nsgotest.PropTranslateX) || c.Style.Animated != nil {
-			t.Fatalf("idle message-row-content[%d] has animated style attached", i)
+		if c.Animated.Has(nsgotest.PropTranslateX) || c.Animated.Set != 0 {
+			t.Fatalf("idle message-row-content[%d] has animated style attached (set=%b)", i, c.Animated.Set)
 		}
 	}
 
 	var checkTree func(*nsgotest.View)
 	checkTree = func(v *nsgotest.View) {
-		if v.Animated.Has(nsgotest.PropTranslateX) || v.Style.Animated != nil {
-			t.Fatalf("idle view %q (id=%v) unexpectedly has animated style attached", v.TestID, v.ID)
+		if v.Animated.Has(nsgotest.PropTranslateX) || v.Animated.Set != 0 {
+			t.Fatalf("idle view %q (id=%v) unexpectedly has animated style attached (set=%b)", v.Props.TestID, v.ID, v.Animated.Set)
 		}
 		for _, child := range v.Children {
 			checkTree(child)
@@ -394,11 +394,11 @@ func TestMessageRowTrailingMetaSizeToleranceAndReset(t *testing.T) {
 	)
 	ui := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		rootCx = cx
-		snapSig = core.NewSignal(cx, chatRowSnapshot{Key: "$t1", Kind: chatRowMessage, Msg: msgA})
+		snapSig = core.NewSignalFunc(cx, chatRowSnapshot{Key: "$t1", Kind: chatRowMessage, Msg: msgA}, chatRowSnapshotEqual)
 		metaSig = core.NewSignal(cx, messageMeta{trailing: true})
 		row := &messageRowContent{
 			cx:       cx,
-			pool:     chatRowPool{kind: chatRowPoolPlain},
+			pool:     chatRowPool{kind: chatRowPoolPlainText},
 			snapshot: snapSig.Get,
 			meta:     metaSig.Get,
 		}
