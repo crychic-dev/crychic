@@ -79,11 +79,11 @@ func TestLocalSVGPreviewAndUploadMIME(t *testing.T) {
 func TestSVGMediaRefsFetchTheUpload(t *testing.T) {
 	t.Parallel()
 	const mxc = id.ContentURIString("mxc://example.org/v")
-	inline := Ref{MXC: mxc, MIME: "image/svg+xml", Use: Inline, Size: 720}.request()
+	inline := requestFor(Ref{MXC: mxc, MIME: "image/svg+xml", Use: Inline, Size: 720})
 	if inline.source != sourceOriginal || !inline.keep {
 		t.Fatalf("inline SVG request = %+v, want the kept upload", inline)
 	}
-	preview := Ref{MXC: mxc, MIME: "image/svg+xml", Use: Preview, Size: 1600}.request()
+	preview := requestFor(Ref{MXC: mxc, MIME: "image/svg+xml", Use: Preview, Size: 1600})
 	if preview.source != sourceOriginal || preview.keep {
 		t.Fatalf("preview SVG request = %+v, want the upload, not kept", preview)
 	}

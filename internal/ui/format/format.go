@@ -1110,7 +1110,7 @@ func MatrixError(msgs locales.Messages, err error) string {
 		switch botErr.Kind {
 		case mxmodel.BotCmdErrArgs, mxmodel.BotCmdErrAmbiguousAliases:
 			target := cmd + string(botErr.Command.Bot)
-			if botErr.Command.IsBuiltin() {
+			if botErr.Command.Builtin {
 				target = cmd
 			}
 			return strings.TrimSpace(msgs.ErrCmdUsage(target, BotCommandUsage(botErr.Command)))

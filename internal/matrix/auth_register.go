@@ -141,7 +141,7 @@ type uiaRegistrationTokenAuth struct {
 	Token string `json:"token"`
 }
 
-func (a *RegisterUIAuth) authData() any {
+func registerAuthData(a *RegisterUIAuth) any {
 	if a == nil {
 		return nil
 	}
@@ -278,7 +278,7 @@ func registerWithGuestToken(ctx context.Context, cli *mautrix.Client, deviceDisp
 			Username:                 username,
 			Password:                 req.Password,
 			InitialDeviceDisplayName: deviceDisplayName,
-			Auth:                     curAuth.authData(),
+			Auth:                     registerAuthData(curAuth),
 		}
 		kind := ""
 		var payload any = body

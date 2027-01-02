@@ -222,21 +222,51 @@ func MessageMediaRef(m *state.Message, size int) Ref {
 	}
 }
 
-// DecodedMIME returns the media type of the picture ref's request decodes,
+// NeedsUpload reports whether showing ref takes the uploaded file itself,
+// since the homeserver's thumbnails drop animation and vector shapes.
+func (ref Ref) NeedsUpload() bool {
+	switch ref.Use {
+	case Avatar:
+		return false
+	case Emoji, Original:
+		return true
+	case Preview:
+		return mediacodec.IsVectorMIME(ref.MIME)
+	}
+	animated := mediacodec.IsAnimatableMIME(ref.MIME)
+	if ref.Animated != nil {
+		// is_animated beats the MIME guess: a static GIF or WebP gets a
+		// thumbnail, an APNG sent as image/png still plays. The decoder
+		// re-checks the bytes, so a wrong true only costs the full download.
+		animated = *ref.Animated
+	}
+	return animated || mediacodec.IsVectorMIME(ref.MIME)
+}
+
+// ShowsThumbnail reports whether ref is shown from the thumbnail its
+// encrypted event carries.
+func (ref Ref) ShowsThumbnail() bool {
+	return ref.Use == Inline && ref.File != nil && ref.ThumbMXC != "" && !ref.NeedsUpload()
+}
+
+// DecodedMIME returns the media type of the picture ref is decoded from,
 // or "" when the homeserver makes it as a thumbnail, whose type only its
 // response tells.
 func (ref Ref) DecodedMIME() string {
-	req := ref.request()
+	mxc, file := ref.MXC, ref.File
+	if ref.ShowsThumbnail() {
+		mxc, file = ref.ThumbMXC, ref.ThumbFile
+	}
 	switch {
-	case req.source != sourceOriginal:
+	case ref.Use == Avatar, !ref.NeedsUpload() && file == nil:
 		return ""
-	case ref.ThumbMXC != "" && req.mxc == ref.ThumbMXC:
+	case ref.ThumbMXC != "" && mxc == ref.ThumbMXC:
 		return ref.ThumbMIME
 	}
 	return ref.MIME
 }
 
-func (ref Ref) withPixels(req mediaRequest) mediaRequest {
+func withPixels(ref Ref, req mediaRequest) mediaRequest {
 	if ref.Pixels && !req.pixels {
 		req.pixels = true
 		req.memKey += "/rgba"
@@ -244,39 +274,27 @@ func (ref Ref) withPixels(req mediaRequest) mediaRequest {
 	return req
 }
 
-func (ref Ref) request() mediaRequest {
-	return ref.withPixels(ref.sourceRequest())
+func requestFor(ref Ref) mediaRequest {
+	return withPixels(ref, sourceRequest(ref))
 }
 
-func (ref Ref) sourceRequest() mediaRequest {
-	switch ref.Use {
-	case Avatar:
+func sourceRequest(ref Ref) mediaRequest {
+	switch {
+	case ref.Use == Avatar:
 		return avatarRequest(ref.MXC, ref.Size)
-	case Emoji:
-		return uploadRequest(ref.MXC, ref.File, ref.Size)
-	case Preview:
-		if mediacodec.IsVectorMIME(ref.MIME) {
-			return originalRequest(ref.MXC, ref.File)
-		}
+	case ref.Use == Preview && ref.NeedsUpload():
+		return originalRequest(ref.MXC, ref.File)
+	case ref.Use == Preview:
 		req := imageRequest(ref.MXC, ref.File, ref.Size, false)
 		req.pixels = true
 		return req
-	case Original:
+	case ref.Use == Original:
 		req := originalRequest(ref.MXC, ref.File)
 		req.pixels = true
 		return req
-	}
-	animated := mediacodec.IsAnimatableMIME(ref.MIME)
-	if ref.Animated != nil {
-		// is_animated beats the MIME guess: a static GIF or WebP gets a
-		// thumbnail, an APNG sent as image/png still plays. decodeMedia
-		// re-checks the bytes, so a wrong true only costs the full download.
-		animated = *ref.Animated
-	}
-	if animated || mediacodec.IsVectorMIME(ref.MIME) {
+	case ref.NeedsUpload():
 		return uploadRequest(ref.MXC, ref.File, ref.Size)
-	}
-	if ref.File != nil && ref.ThumbMXC != "" {
+	case ref.ShowsThumbnail():
 		return imageRequest(ref.ThumbMXC, ref.ThumbFile, ref.Size, true)
 	}
 	return imageRequest(ref.MXC, ref.File, ref.Size, true)
@@ -284,9 +302,9 @@ func (ref Ref) sourceRequest() mediaRequest {
 
 // fallbackRequest returns the full encrypted image request when an inline
 // encrypted image tried its thumbnail first and the thumbnail failed.
-func (ref Ref) fallbackRequest() (mediaRequest, bool) {
+func fallbackRequest(ref Ref) (mediaRequest, bool) {
 	if ref.Use == Inline && ref.File != nil && ref.ThumbMXC != "" && ref.MXC != "" && ref.MXC != ref.ThumbMXC {
-		return ref.withPixels(imageRequest(ref.MXC, ref.File, ref.Size, true)), true
+		return withPixels(ref, imageRequest(ref.MXC, ref.File, ref.Size, true)), true
 	}
 	return mediaRequest{}, false
 }

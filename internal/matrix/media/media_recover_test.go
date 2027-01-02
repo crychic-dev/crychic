@@ -222,7 +222,7 @@ func TestEscalatingTransientBackoffAndClearFailure(t *testing.T) {
 	sess.token.Store("token")
 	mm := New(sess, nil)
 	ref := Ref{MXC: "mxc://example.org/flaky", MIME: "image/png", Use: Inline, Size: InlineImageMaxEdge}
-	key := ref.request().memKey
+	key := requestFor(ref).memKey
 
 	if _, err := mm.Fetch(context.Background(), ref); err == nil {
 		t.Fatal("expected 502 fetch to fail")
@@ -358,7 +358,7 @@ func TestMediaSlotTimeoutRetriesButCallerCancellationDoesNot(t *testing.T) {
 			}
 			*sem = make(chan struct{}, 1)
 			*sem <- struct{}{}
-			req := ref.request()
+			req := requestFor(ref)
 			req.timeout = 250 * time.Millisecond
 			before := hits.Load()
 			if _, err := mgr.fetch(t.Context(), req); !errors.Is(err, context.DeadlineExceeded) {

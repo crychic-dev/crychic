@@ -48,7 +48,6 @@ type Notification struct {
 }
 
 type NotificationMessage struct {
-	rowID      database.EventRowID
 	EventID    id.EventID
 	SenderID   id.UserID
 	SenderName string
@@ -154,8 +153,9 @@ func (s *Service) dispatchNotifications(evt *jsoncmd.SyncComplete, addedInvites 
 		for _, root := range order {
 			n := s.buildNotification(roomID, batches[root]...)
 			n.ThreadRoot = root
-			if latest := n.Latest(); latest.Encrypted {
-				s.notifications.hold(latest.rowID, n)
+			if n.Latest().Encrypted {
+				batch := batches[root]
+				s.notifications.hold(batch[len(batch)-1].RowID, n)
 			} else {
 				s.notifications.show(n)
 			}
@@ -282,7 +282,6 @@ func (s *Service) buildNotification(roomID id.RoomID, batch ...*jsoncmd.SyncNoti
 	for _, sn := range batch {
 		ev := sn.Event
 		m := NotificationMessage{
-			rowID:     sn.RowID,
 			EventID:   ev.ID,
 			SenderID:  ev.Sender,
 			Timestamp: ev.Timestamp.Time,
@@ -340,7 +339,7 @@ type notificationTarget struct {
 	thread id.EventID
 }
 
-func (n Notification) target() notificationTarget {
+func targetOf(n Notification) notificationTarget {
 	return notificationTarget{n.RoomID, n.ThreadRoot}
 }
 
@@ -366,7 +365,7 @@ func (q *notificationQueue) show(n Notification) {
 	q.delivery.Lock()
 	defer q.delivery.Unlock()
 	q.mu.Lock()
-	q.dropLocked(n.target())
+	q.dropLocked(targetOf(n))
 	q.mu.Unlock()
 	if h := q.recipient(); h != nil {
 		h.OnNotification(n)
@@ -376,10 +375,10 @@ func (q *notificationQueue) show(n Notification) {
 func (q *notificationQueue) hold(rowID database.EventRowID, n Notification) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
-	q.dropLocked(n.target())
+	q.dropLocked(targetOf(n))
 	p := &pendingNotification{rowID: rowID, n: n, settled: make(chan struct{})}
 	p.timer = time.AfterFunc(q.wait, func() { q.release(n.RoomID, rowID, nil) })
-	q.pending[n.target()] = p
+	q.pending[targetOf(n)] = p
 }
 
 // release shows the notification held for rowID in roomID, if it is still
@@ -405,7 +404,7 @@ func (q *notificationQueue) release(roomID id.RoomID, rowID database.EventRowID,
 	q.delivery.Lock()
 	defer q.delivery.Unlock()
 	q.mu.Lock()
-	target := p.n.target()
+	target := targetOf(p.n)
 	if q.pending[target] != p {
 		q.mu.Unlock()
 		return

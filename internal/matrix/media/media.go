@@ -67,7 +67,7 @@ type Image struct {
 }
 
 // memBytes is what mi holds in memory, counted against the L1 byte budget.
-func (mi *Image) memBytes() int64 {
+func memBytes(mi *Image) int64 {
 	if mi == nil {
 		return 0
 	}

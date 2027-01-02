@@ -28,10 +28,10 @@ func (m *Manager) Peek(ref Ref) *Image {
 	if ref.MXC == "" {
 		return nil
 	}
-	if mi := m.peek(ref.request().memKey); mi != nil {
+	if mi := m.peek(requestFor(ref).memKey); mi != nil {
 		return mi
 	}
-	if fb, ok := ref.fallbackRequest(); ok {
+	if fb, ok := fallbackRequest(ref); ok {
 		return m.peek(fb.memKey)
 	}
 	return nil
@@ -47,9 +47,9 @@ func (m *Manager) Fetch(ctx context.Context, ref Ref) (*Image, error) {
 // onProgress, also when it joins another caller's fetch. total is 0 when
 // the server does not say.
 func (m *Manager) FetchWithProgress(ctx context.Context, ref Ref, onProgress func(done, total int64)) (*Image, error) {
-	mi, err := m.fetchWithWatcher(ctx, ref.request(), onProgress)
+	mi, err := m.fetchWithWatcher(ctx, requestFor(ref), onProgress)
 	if err != nil && ctx.Err() == nil && !errors.Is(err, mxerr.ErrNotLoggedIn) {
-		if fb, ok := ref.fallbackRequest(); ok {
+		if fb, ok := fallbackRequest(ref); ok {
 			if fbImg, fbErr := m.fetchWithWatcher(ctx, fb, onProgress); fbErr == nil {
 				return fbImg, nil
 			}
@@ -83,8 +83,8 @@ func (m *Manager) RetryAfter(ref Ref) (time.Duration, bool) {
 	if m == nil || ref.MXC == "" {
 		return 0, false
 	}
-	req := ref.request()
-	fb, hasFB := ref.fallbackRequest()
+	req := requestFor(ref)
+	fb, hasFB := fallbackRequest(ref)
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	fail, ok := m.failed[req.memKey]
@@ -111,8 +111,8 @@ func (m *Manager) ClearFailure(ref Ref) {
 	if m == nil || ref.MXC == "" {
 		return
 	}
-	req := ref.request()
-	fb, hasFB := ref.fallbackRequest()
+	req := requestFor(ref)
+	fb, hasFB := fallbackRequest(ref)
 	m.mu.Lock()
 	delete(m.failed, req.memKey)
 	delete(m.failAttempts, req.memKey)

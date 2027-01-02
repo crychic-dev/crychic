@@ -35,7 +35,7 @@ func (m *Manager) memGetLocked(key string) *Image {
 }
 
 func (m *Manager) storeMem(key string, mi *Image) {
-	size := mi.memBytes()
+	size := memBytes(mi)
 	if size <= 0 {
 		return
 	}

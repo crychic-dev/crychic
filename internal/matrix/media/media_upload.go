@@ -749,7 +749,7 @@ func (m *Manager) UploadMedia(
 			ref.ThumbMXC, ref.ThumbFile = info.ThumbnailFile.URL, info.ThumbnailFile
 			shown = uploadedImageThumb.Data
 		}
-		req := ref.request()
+		req := requestFor(ref)
 		if mi, err := decodeMedia(context.Background(), shown, req.maxEdge, req.maxAnimated, req.pixels); err == nil {
 			m.storeMem(req.memKey, mi)
 		}

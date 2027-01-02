@@ -5,7 +5,6 @@ package roomstate
 
 import (
 	"cmp"
-	"crychic/internal/hicli/cmdspec"
 	"crychic/internal/hicli/database"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
@@ -18,8 +17,9 @@ import (
 
 // BotCommand describes a local command or a room bot command using MSC4391.
 type BotCommand struct {
-	Bot     id.UserID
-	eventID id.EventID
+	Bot id.UserID
+	// Builtin marks a command of the client itself, which no bot answers.
+	Builtin bool
 	*cmdschema.EventContent
 }
 
@@ -31,8 +31,6 @@ func (c BotCommand) Description() string {
 	}
 	return extensibleText(c.EventContent.Description)
 }
-
-func (c BotCommand) IsBuiltin() bool { return c.Bot == cmdspec.FakeGomuksSender }
 
 func extensibleText(c *extev.TextContainer) string {
 	if c == nil {
@@ -63,7 +61,14 @@ func parseBotCommandDescription(sender id.UserID, stateKey string, content jsont
 
 // botCommandCache holds the valid command descriptions of each loaded room,
 // keyed by state key.
-type botCommandCache map[id.RoomID]map[string]BotCommand
+type botCommandCache map[id.RoomID]map[string]cachedBotCommand
+
+// cachedBotCommand keeps the event a command came from, whose redaction
+// removes it.
+type cachedBotCommand struct {
+	BotCommand
+	eventID id.EventID
+}
 
 // apply records the current command description event under stateKey,
 // dropping the previous one when the new one is invalid or redacted.
@@ -81,9 +86,9 @@ func (c botCommandCache) apply(roomID id.RoomID, ev *database.Event) {
 		return
 	}
 	if c[roomID] == nil {
-		c[roomID] = make(map[string]BotCommand)
+		c[roomID] = make(map[string]cachedBotCommand)
 	}
-	c[roomID][stateKey] = BotCommand{Bot: ev.Sender, eventID: ev.ID, EventContent: ec}
+	c[roomID][stateKey] = cachedBotCommand{BotCommand{Bot: ev.Sender, EventContent: ec}, ev.ID}
 }
 
 func (c botCommandCache) redact(roomID id.RoomID, eventID id.EventID) {
@@ -104,7 +109,7 @@ func (c botCommandCache) forRoom(roomID id.RoomID, joined func(id.UserID) bool) 
 	out := make([]BotCommand, 0, len(room))
 	for _, cmd := range room {
 		if joined(cmd.Bot) {
-			out = append(out, cmd)
+			out = append(out, cmd.BotCommand)
 		}
 	}
 	slices.SortFunc(out, func(a, b BotCommand) int {

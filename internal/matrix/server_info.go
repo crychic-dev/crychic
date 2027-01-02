@@ -78,7 +78,7 @@ func newServerEndpoint(rawURL string) *ServerEndpoint {
 	return e
 }
 
-func (e *ServerEndpoint) record(resp *http.Response, body []byte, err error) {
+func recordResponse(e *ServerEndpoint, resp *http.Response, body []byte, err error) {
 	if resp != nil {
 		e.Status = resp.StatusCode
 	}
@@ -392,7 +392,7 @@ type pendingEndpoint struct {
 
 func getClientJSON(ctx context.Context, cli *mautrix.Client, p pendingEndpoint, dst any) error {
 	body, resp, err := cli.MakeFullRequestWithResp(ctx, mautrix.FullRequest{Method: http.MethodGet, URL: p.url, ResponseJSON: dst})
-	p.record(resp, body, err)
+	recordResponse(p.ServerEndpoint, resp, body, err)
 	return err
 }
 
@@ -498,7 +498,7 @@ func (s *Service) collectServerInfo(ctx context.Context, ep serverInfoEndpoints,
 			p := reserve(&federationEPs, mautrix.BuildURL(&url.URL{}, path.FullPath()...).String())
 			run(part, func(ctx context.Context) error {
 				body, resp, err := ep.federationGet(ctx, serverName, path, dst)
-				p.record(resp, body, err)
+				recordResponse(p.ServerEndpoint, resp, body, err)
 				return err
 			})
 		}
@@ -702,7 +702,7 @@ func fetchServerAuth(ctx context.Context, cli *mautrix.Client, login, oauth pend
 func getWellKnown(ctx context.Context, ep serverInfoEndpoints, p pendingEndpoint, dst any) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, p.url, nil)
 	if err != nil {
-		p.record(nil, nil, err)
+		recordResponse(p.ServerEndpoint, nil, nil, err)
 		return err
 	}
 	req.Header.Set("Accept", "application/json")
@@ -710,12 +710,12 @@ func getWellKnown(ctx context.Context, ep serverInfoEndpoints, p pendingEndpoint
 	// compat(msc4402)
 	resp, err := ep.httpClient.Do(req)
 	if err != nil {
-		p.record(nil, nil, err)
+		recordResponse(p.ServerEndpoint, nil, nil, err)
 		return err
 	}
 	if resp == nil {
 		err = errors.New("empty response")
-		p.record(nil, nil, err)
+		recordResponse(p.ServerEndpoint, nil, nil, err)
 		return err
 	}
 	defer resp.Body.Close()
@@ -728,7 +728,7 @@ func getWellKnown(ctx context.Context, ep serverInfoEndpoints, p pendingEndpoint
 	case dst != nil:
 		err = json.Unmarshal(body, dst)
 	}
-	p.record(resp, body, err)
+	recordResponse(p.ServerEndpoint, resp, body, err)
 	return err
 }
 

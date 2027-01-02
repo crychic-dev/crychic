@@ -490,7 +490,7 @@ func TestFetchWithProgressReportsToEverySharedCaller(t *testing.T) {
 	}
 	for deadline := time.Now().Add(5 * time.Second); ; {
 		mm.mu.Lock()
-		n := len(mm.watchers[ref.request().memKey])
+		n := len(mm.watchers[requestFor(ref).memKey])
 		mm.mu.Unlock()
 		if n == callers {
 			break
@@ -537,7 +537,7 @@ func TestMediaRefChoosesSourceAndRetention(t *testing.T) {
 		{"original", Ref{MXC: mxc, Use: Original}, sourceOriginal, maxViewerAnimatedBytes, false},
 	}
 	for _, tc := range tests {
-		req := tc.ref.request()
+		req := requestFor(tc.ref)
 		if req.source != tc.source || req.maxAnimated != tc.animated || req.keep != tc.keep {
 			t.Errorf("%s: source=%d maxAnimated=%d keep=%v, want %d %d %v", tc.name, req.source, req.maxAnimated, req.keep, tc.source, tc.animated, tc.keep)
 		}
@@ -546,17 +546,17 @@ func TestMediaRefChoosesSourceAndRetention(t *testing.T) {
 	const thumb = id.ContentURIString("mxc://example.org/t")
 	enc := &event.EncryptedFileInfo{}
 	withThumb := Ref{MXC: mxc, File: enc, MIME: "image/jpeg", Use: Inline, Size: 720, ThumbMXC: thumb, ThumbFile: enc}
-	if req := withThumb.request(); req.mxc != thumb {
+	if req := requestFor(withThumb); req.mxc != thumb {
 		t.Errorf("encrypted inline with a thumbnail fetches %q, want the thumbnail", req.mxc)
 	}
 	animated := withThumb
 	animated.MIME = "image/gif"
-	if req := animated.request(); req.mxc != mxc {
+	if req := requestFor(animated); req.mxc != mxc {
 		t.Errorf("animated encrypted inline fetches %q, want the upload, as thumbnails drop animation", req.mxc)
 	}
 	preview := withThumb
 	preview.Use = Preview
-	if req := preview.request(); req.mxc != mxc {
+	if req := requestFor(preview); req.mxc != mxc {
 		t.Errorf("encrypted preview fetches %q, want the upload", req.mxc)
 	}
 }
@@ -880,7 +880,7 @@ func TestSentPictureServesEveryUseLocally(t *testing.T) {
 			if err != nil {
 				t.Fatalf("encrypt=%v use=%d: %v", encrypt, tc.ref.Use, err)
 			}
-			w, h := mi.size(t)
+			w, h := imageSize(t, mi)
 			if w > tc.maxW || h > tc.maxH || (tc.ref.Use == Avatar && w != h) {
 				t.Fatalf("encrypt=%v use=%d: %dx%d, want within %dx%d", encrypt, tc.ref.Use, w, h, tc.maxW, tc.maxH)
 			}
@@ -888,7 +888,7 @@ func TestSentPictureServesEveryUseLocally(t *testing.T) {
 	}
 }
 
-func (mi *Image) size(t *testing.T) (int, int) {
+func imageSize(t *testing.T, mi *Image) (int, int) {
 	t.Helper()
 	if mi.RGBA != nil {
 		return mi.RGBA.Bounds().Dx(), mi.RGBA.Bounds().Dy()
@@ -1225,7 +1225,7 @@ func TestDecodeMediaKeepsViewerAnimationWithFirstFrame(t *testing.T) {
 	if !bytes.Equal(mi.Animated, anim) || mi.RGBA == nil || mi.RGBA.Bounds().Dx() != 2 {
 		t.Fatalf("viewer decode = animated %d bytes, rgba %v; want the bytes and the first frame", len(mi.Animated), mi.RGBA)
 	}
-	if got, want := mi.memBytes(), int64(len(anim)+len(mi.RGBA.Pix)); got != want {
+	if got, want := memBytes(mi), int64(len(anim)+len(mi.RGBA.Pix)); got != want {
 		t.Fatalf("memBytes = %d, want %d for the bytes and the frame", got, want)
 	}
 	still, err := decodeMedia(ctx, anim, 0, int64(len(anim)-1), true)

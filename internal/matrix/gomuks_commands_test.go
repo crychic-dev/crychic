@@ -32,7 +32,7 @@ func TestGomuksCommandCatalog(t *testing.T) {
 		t.Fatal("no local commands")
 	}
 	for _, cmd := range GomuksCommands() {
-		if !cmd.IsBuiltin() || cmd.Bot != cmdspec.FakeGomuksSender {
+		if !cmd.Builtin || cmd.Bot != cmdspec.FakeGomuksSender {
 			t.Fatalf("%s not marked local", cmd.Command)
 		}
 	}
@@ -76,7 +76,7 @@ func TestGomuksArguments(t *testing.T) {
 		"/raw", "/rawstate m.room.name", "/redact not-an-id", "/unencryptedraw",
 	} {
 		var argErr *BotCommandError
-		if _, err := svc.prepareSlashCommand(testBotRoom, mxmodel.MainPaneID, input, mxmodel.Relation{}); !errors.As(err, &argErr) || argErr.Kind != mxmodel.BotCmdErrArgs || !argErr.Command.IsBuiltin() {
+		if _, err := svc.prepareSlashCommand(testBotRoom, mxmodel.MainPaneID, input, mxmodel.Relation{}); !errors.As(err, &argErr) || argErr.Kind != mxmodel.BotCmdErrArgs || !argErr.Command.Builtin {
 			t.Errorf("%q: expected local argument error, got %v", input, err)
 		}
 	}

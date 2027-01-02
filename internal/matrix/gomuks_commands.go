@@ -29,7 +29,7 @@ var gomuksCommands = func() []roomstate.BotCommand {
 		case cmdspec.Redact, cmdspec.Raw, cmdspec.UnencryptedRaw, cmdspec.RawState,
 			cmdspec.AddAlias, cmdspec.DelAlias, cmdspec.ConvertToDM, cmdspec.ConvertToRoom,
 			cmdspec.PowerLevel, cmdspec.Poll:
-			commands = append(commands, roomstate.BotCommand{Bot: cmdspec.FakeGomuksSender, EventContent: def})
+			commands = append(commands, roomstate.BotCommand{Bot: cmdspec.FakeGomuksSender, Builtin: true, EventContent: def})
 		}
 	}
 	slices.SortFunc(commands, func(a, b roomstate.BotCommand) int { return cmp.Compare(a.Command, b.Command) })

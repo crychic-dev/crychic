@@ -76,11 +76,11 @@ func (s *Service) GetMemberPowerLevel(ctx context.Context, roomID id.RoomID, use
 	return pl.GetUserLevel(userID)
 }
 
-type InviteHistoryNotice = jsoncmd.InviteHistoryNotice
+type InviteHistoryNotice string
 
 const (
-	HistoryNoEligibleDevices = jsoncmd.HistoryNoEligibleDevices
-	HistoryShareFailed       = jsoncmd.HistoryShareFailed
+	HistoryNoEligibleDevices = InviteHistoryNotice(jsoncmd.HistoryNoEligibleDevices)
+	HistoryShareFailed       = InviteHistoryNotice(jsoncmd.HistoryShareFailed)
 )
 
 // InviteUser invites userID into roomID.
@@ -104,7 +104,7 @@ func (s *Service) setMembership(ctx context.Context, params jsoncmd.SetMembershi
 	if params.Action == "invite" {
 		err = classifyInviteError(err)
 	}
-	return notice, err
+	return InviteHistoryNotice(notice), err
 }
 
 // KickUser removes userID from roomID with an optional reason.

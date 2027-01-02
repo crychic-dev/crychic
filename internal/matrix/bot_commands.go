@@ -102,7 +102,7 @@ func resolveBotCommand(cmds []roomstate.BotCommand, input string, explicitOnly b
 		return nil, &BotCommandError{Kind: mxmodel.BotCmdErrArgs, Command: cmd, Err: err}
 	}
 	var args []byte
-	if cmd.IsBuiltin() {
+	if cmd.Builtin {
 		args, err = parseGomuksArguments(cmd, normalized)
 	} else {
 		args, err = cmd.ParseArguments(normalized)

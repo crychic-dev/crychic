@@ -50,7 +50,7 @@ func conflictsWithBuiltinCommand(cmd roomstate.BotCommand) bool {
 // the bot when the command shares its first word with a built-in command,
 // which would run instead, or when another bot offers the same command.
 func botCommandInsert(cmd roomstate.BotCommand, shared bool) string {
-	if cmd.IsBuiltin() {
+	if cmd.Builtin {
 		if len(cmd.Parameters) > 0 {
 			return "/" + cmd.Command + " "
 		}
