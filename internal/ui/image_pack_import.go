@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"errors"
 	"fmt"
 	"io"
@@ -16,7 +17,6 @@ import (
 	nsui "github.com/nsgo-dev/nsgo/ui"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 
 	"crychic/internal/matrix/mxmedia"
@@ -55,7 +55,7 @@ func (a *App) pickImagePackImport(cx *core.Scope, request imagePackImportRequest
 	})
 }
 
-func prepareImagePackFile(ctx context.Context, service *matrix.Service, request *imagePackImportRequest) (*mxmodel.ImagePackImport, error) {
+func prepareImagePackFile(ctx context.Context, service backend.Service, request *imagePackImportRequest) (*mxmodel.ImagePackImport, error) {
 	file := request.file
 	if file.Path != "" {
 		if file.Temporary {

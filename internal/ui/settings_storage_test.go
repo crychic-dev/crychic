@@ -29,7 +29,7 @@ func TestStoragePageListsKindsAndChats(t *testing.T) {
 		s.Rooms["!here:example.org"] = &state.Room{ID: "!here:example.org", Name: "Here"}
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.matrix = matrix.NewLocalService(st)
+	a.matrix = matrix.NewLocalService(st).Backend()
 	t.Cleanup(func() { a.matrix = nil })
 	a.SetInitialRoom("!here:example.org")
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1000, 720), nsgotest.Environment(core.Environment{Locale: "en-US", OS: core.OSLinux, Idiom: core.IdiomDesktop}))
@@ -125,7 +125,7 @@ func TestStorageHistoryClearConfirmAndPerChat(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(svc.Stop)
-	a.matrix = svc
+	a.matrix = svc.Backend()
 
 	db, err := custody.OpenMatrixDB("file:"+filepath.Join(dataDir, "matrix.db"), nil)
 	if err != nil {

@@ -39,7 +39,7 @@ func TestAppCoreSurvivesDirectRootRemounts(t *testing.T) {
 		mounted = core.NewSignal(cx, true)
 		return core.Show{When: mounted.Get, Then: a.Root}
 	}, nsgotest.Size(960, 720))
-	app.Post(func() { a.BindAccountManager(mgr) })
+	app.Post(func() { a.BindAccountManager(mgr.Backend()) })
 	app.Settle()
 	owner, calls, active, uploads, updates := a.appScope(), a.calls, a.activeCall, a.uploads, a.update.offer
 	for range 2 {

@@ -5,8 +5,8 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/mxhtml"
 	"crychic/internal/state"
@@ -78,7 +78,7 @@ func (a *App) startDirectChat(uid id.UserID, action directChatAction) {
 	}
 	cx := a.chatRootScope()
 	started := runMatrixOpResult(a, cx, matrixOpResult[id.RoomID]{
-		Work: func(ctx context.Context, svc *matrix.Service) (id.RoomID, error) {
+		Work: func(ctx context.Context, svc backend.Service) (id.RoomID, error) {
 			return svc.OpenOrCreateDM(ctx, uid)
 		},
 		OnDone: func(rid id.RoomID, err error) {
@@ -199,7 +199,7 @@ func (a *App) watchUserEncryption(cx *core.Scope, animateCardUpdate func(id.User
 	verifyUser := func(uid id.UserID) {
 		a.runMatrixOp(cx, matrixOp{
 			Busy: verifyingUser,
-			Work: func(ctx context.Context, svc *matrix.Service) error {
+			Work: func(ctx context.Context, svc backend.Service) error {
 				return svc.VerifyUser(ctx, uid)
 			},
 			ErrToast: locales.DeviceVerifyFailed,
@@ -429,7 +429,7 @@ func (a *App) userRoleRow(cx *core.Scope, user func() mxmodel.UserDetails, permi
 		rid, uid, name := d.RoomID, d.UserID, d.DisplayName
 		a.runMatrixOp(cx, matrixOp{
 			Busy: roleBusy,
-			Work: func(ctx context.Context, svc *matrix.Service) error {
+			Work: func(ctx context.Context, svc backend.Service) error {
 				return svc.SetMemberPowerLevel(ctx, rid, uid, newLevel)
 			},
 			ErrToast: locales.DetailsRoleUpdateFailed,

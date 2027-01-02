@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"errors"
 	"time"
 
@@ -13,7 +14,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
@@ -52,7 +52,7 @@ type scheduledListRequest struct {
 	room id.RoomID
 }
 
-func (a *App) actOnScheduled(ctx context.Context, svc *matrix.Service, action scheduledAction, roomID id.RoomID, delayID id.DelayID) error {
+func (a *App) actOnScheduled(ctx context.Context, svc backend.Service, action scheduledAction, roomID id.RoomID, delayID id.DelayID) error {
 	if a.scheduledActionFn != nil {
 		return a.scheduledActionFn(ctx, action, roomID, delayID)
 	}

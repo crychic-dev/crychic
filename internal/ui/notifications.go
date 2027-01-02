@@ -6,6 +6,7 @@ package ui
 import (
 	"cmp"
 	"context"
+	"crychic/internal/backend"
 	"runtime"
 	"slices"
 	"strings"
@@ -17,7 +18,6 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
@@ -271,14 +271,15 @@ func notificationImages(n mxmodel.Notification, prefs config.NotificationPrefs, 
 // addNotificationImages fetches the sender's avatar and the shared picture
 // into notif, each unless its ref is zero. One that does not arrive within
 // notificationImageWait is left out.
-func addNotificationImages(notif *core.Notification, svc *matrix.Service, icon, picture mxmedia.Ref) {
+func addNotificationImages(notif *core.Notification, svc backend.Service, icon, picture mxmedia.Ref) {
 	ctx, cancel := context.WithTimeout(context.Background(), notificationImageWait)
 	defer cancel()
 	var wg sync.WaitGroup
+	mgr := svc.Media()
 	fetch := func(ref mxmedia.Ref, dst *core.ImageSource) {
-		if ref.MXC != "" {
+		if mgr != nil && ref.MXC != "" {
 			wg.Go(func() {
-				mi, _ := svc.Media().Fetch(ctx, ref)
+				mi, _ := mgr.Fetch(ctx, ref)
 				*dst = mediaImageSource(mi)
 			})
 		}
@@ -297,7 +298,7 @@ func (a *App) closeNotification(cx *core.Scope, notificationID string) {
 
 // accountService is the service of accountID's session, the bound one for
 // "", and nil for an account that is gone.
-func (a *App) accountService(accountID string) *matrix.Service {
+func (a *App) accountService(accountID string) backend.Service {
 	if accountID == "" || a.accounts == nil {
 		return a.matrix
 	}
@@ -414,7 +415,7 @@ func (a *App) askNotificationPermission(cx *core.Scope) {
 // not, which tells other clients that they can switch it.
 func (a *App) syncDeviceNotifications(cx *core.Scope) {
 	synced := make(map[string]id.DeviceID)
-	syncOne := func(key string, st *state.Store, svc *matrix.Service, ps *config.AccountPrefsStore) {
+	syncOne := func(key string, st *state.Store, svc backend.Service, ps *config.AccountPrefsStore) {
 		if st == nil || svc == nil || ps == nil {
 			return
 		}

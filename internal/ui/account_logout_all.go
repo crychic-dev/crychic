@@ -5,19 +5,19 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
 
-func (a *App) logoutAll(ctx context.Context, svc *matrix.Service) error {
+func (a *App) logoutAll(ctx context.Context, svc backend.Service) error {
 	if a.logoutAllFn != nil {
 		return a.logoutAllFn(ctx)
 	}

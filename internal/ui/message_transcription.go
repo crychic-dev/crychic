@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/matrix/mxerr"
 	"errors"
 	"strings"
 
@@ -319,6 +320,9 @@ func (a *App) transcribeMessage(cx *core.Scope, m *state.Message, refresh bool) 
 	if fetch == nil && a.matrix != nil {
 		mediaMgr := a.matrix.Media()
 		fetch = func(ctx context.Context, r mxmedia.FileRef) (string, error) {
+			if mediaMgr == nil {
+				return "", mxerr.ErrClientUnavailable
+			}
 			return mediaMgr.MediaFile(ctx, r, nil)
 		}
 	}

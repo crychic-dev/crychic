@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/base"
@@ -13,12 +14,11 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
 )
 
-func (a *App) jumpToDate(ctx context.Context, svc *matrix.Service, roomID id.RoomID, day time.Time) (id.EventID, error) {
+func (a *App) jumpToDate(ctx context.Context, svc backend.Service, roomID id.RoomID, day time.Time) (id.EventID, error) {
 	if a.jumpToDateFn != nil {
 		return a.jumpToDateFn(ctx, roomID, day)
 	}

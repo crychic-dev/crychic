@@ -6,6 +6,7 @@ package main
 import (
 	"cmp"
 	"context"
+	"crychic/internal/backend"
 	"errors"
 	"flag"
 	"fmt"
@@ -193,6 +194,7 @@ func main() {
 		dev.useProxy(secrets, log)
 
 		store := state.NewStore()
+		ui.UseLocalBackend(func(s *state.Store) backend.Service { return matrix.NewLocalService(s).Backend() })
 		app = ui.NewApp(dirs, dev.prefs, store)
 		app.SetOverrides(dev.overrides)
 		app.SetProfiler(prof)
@@ -274,7 +276,7 @@ func main() {
 						app.SetStartupError()
 						return
 					}
-					app.BindAccountManager(mgr)
+					app.BindAccountManager(mgr.Backend())
 					app.SetLoginSessionError(loginErr)
 					app.SetStartupMigration("")
 					app.SetStartupReady()

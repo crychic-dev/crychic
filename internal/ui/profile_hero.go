@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"math"
 	"slices"
 	"strings"
@@ -17,7 +18,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
@@ -615,7 +615,7 @@ func (a *App) adwProfileBar(cx *core.Scope, c profileCard, avatar core.Node, nam
 }
 
 // getUserBanner returns userID's MSC4427 profile banner, or "".
-func getUserBanner(ctx context.Context, svc *matrix.Service, userID id.UserID) (id.ContentURIString, error) {
+func getUserBanner(ctx context.Context, svc backend.Service, userID id.UserID) (id.ContentURIString, error) {
 	if svc == nil {
 		return "", mxerr.ErrClientUnavailable
 	}

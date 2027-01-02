@@ -264,7 +264,7 @@ func (a *App) roomMenuSections(room resolvedRoomPill, eventID id.EventID, open f
 		actionSection("share", copyAddress, menuAction{
 			ID: "copy-link", Icon: lucide.Link, Label: locales.MsgCopyLink,
 			OnSelect: func(cx *core.Scope) {
-				cx.SetClipboard(a.matrix.RoomLink(room.roomID))
+				cx.SetClipboard(a.roomLink(room.roomID))
 				a.showToast(locales.MsgCopiedLink(cx))
 			},
 		}, copyID, menuAction{

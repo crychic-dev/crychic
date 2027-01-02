@@ -5,13 +5,12 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"sync"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/desktop"
 	"maunium.net/go/mautrix/id"
-
-	"crychic/internal/matrix"
 )
 
 // AppCore lives for one nsgo.Run, across main-view replacements.
@@ -21,7 +20,7 @@ type AppCore struct {
 	appContext context.Context
 	windowRegistry
 
-	accounts *matrix.AccountManager
+	accounts backend.Accounts
 	// dismissedPins holds the newest pin of each room whose pin bar is hidden.
 	dismissedPins *keyedValues[accountRoomKey, id.EventID]
 	// dismissedTimelineOrder hides the out-of-order timeline banner per room.

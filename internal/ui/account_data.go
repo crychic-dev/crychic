@@ -5,11 +5,11 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 
 	"github.com/nsgo-dev/nsgo/core"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/matrix/mxmodel"
 )
@@ -34,7 +34,7 @@ func (a *App) openAccountDataSource() {
 	})
 }
 
-func (a *App) getAccountDataSource(ctx context.Context, svc *matrix.Service) (*mxmodel.AccountDataSource, error) {
+func (a *App) getAccountDataSource(ctx context.Context, svc backend.Service) (*mxmodel.AccountDataSource, error) {
 	if a.getAccountDataSourceFn != nil {
 		return a.getAccountDataSourceFn(ctx)
 	}

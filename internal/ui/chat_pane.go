@@ -5,13 +5,13 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"slices"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
@@ -23,10 +23,10 @@ import (
 type ChatPane struct {
 	*WindowController
 	store            *state.Store
-	matrix           *matrix.Service
+	matrix           backend.Service
 	ui               *App
 	paneID           string
-	session          *matrix.AccountSession
+	session          *backend.Session
 	activeAccountID  *core.Signal[string]
 	highlightedEvent *core.Signal[id.EventID]
 	highlightTimer   *kit.ScopeTimer
@@ -161,7 +161,7 @@ func (a *App) initChatPane(cx *core.Scope, accountID string, initialSpace, initi
 
 // mountChatPane binds a sibling to a session, even when its account isn't
 // selected in the main window. The caller owns cx and the enclosing layout.
-func (a *App) mountChatPane(cx *core.Scope, w *WindowController, paneID string, sess *matrix.AccountSession, room id.RoomID) *ChatPane {
+func (a *App) mountChatPane(cx *core.Scope, w *WindowController, paneID string, sess *backend.Session, room id.RoomID) *ChatPane {
 	if paneID == "" || paneID == mxmodel.MainPaneID || a.panes[paneID] != nil || sess == nil || sess.Store == nil {
 		panic("invalid chat pane binding")
 	}
@@ -209,7 +209,7 @@ func (p *ChatPane) mountPane(cx *core.Scope) {
 		p.activate()
 	}
 	p.composer.restoreDraft(a.composerDraft(composerTarget{Room: p.selectedRoom.GetUntracked()}))
-	var svc *matrix.Service
+	var svc backend.Service
 	cx.Effect(func() {
 		a.observeService()
 		room := p.selectedRoom.Get()
@@ -217,7 +217,9 @@ func (p *ChatPane) mountPane(cx *core.Scope) {
 			room = ""
 		}
 		if svc != p.matrix {
-			svc.ClearRoomView(p.paneID)
+			if svc != nil {
+				svc.ClearRoomView(p.paneID)
+			}
 			svc = p.matrix
 		}
 		if svc == nil {
@@ -235,8 +237,9 @@ func (p *ChatPane) mountPane(cx *core.Scope) {
 		p.composer.release()
 		p.threadComposer.release()
 		p.chatView.CancelJump()
-		svc.ClearRoomView(p.paneID)
-		if svc == nil && p.store != nil {
+		if svc != nil {
+			svc.ClearRoomView(p.paneID)
+		} else if p.store != nil {
 			room := p.selectedRoom.GetUntracked()
 			p.store.WithTrackedLock(func(st *state.Store) { st.ClosePaneLocked(room, p.paneID) })
 		}

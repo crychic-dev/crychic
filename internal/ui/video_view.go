@@ -20,7 +20,6 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix/media"
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
@@ -136,7 +135,7 @@ func (a *App) videoBadges(duration func() time.Duration, playSize core.Points) c
 type videoSource struct {
 	request lightboxRequest
 	path    string
-	stream  *media.StreamReader
+	stream  mxmedia.Stream
 }
 
 // videoLoad is a video to open and whether it may stream.
@@ -264,8 +263,8 @@ func (a *App) videoStage(cx *core.Scope, viewer *lightboxSession, stageBox func(
 		playFailed.Set(lightboxRequest{})
 	})
 
-	var lastStream *media.StreamReader
-	closeLastStream := func(keep *media.StreamReader) {
+	var lastStream mxmedia.Stream
+	closeLastStream := func(keep mxmedia.Stream) {
 		if lastStream != nil && lastStream != keep {
 			_ = lastStream.Close()
 		}

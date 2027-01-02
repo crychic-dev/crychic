@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"fmt"
 	"slices"
 	"strings"
@@ -14,7 +15,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
@@ -421,7 +421,7 @@ func sentDraftEmojis(draft mxrich.Draft, formatted bool, packs []state.CustomEmo
 	return emojisInText(body)
 }
 
-func recordSentDraftEmoji(svc *matrix.Service, roomID id.RoomID, draft mxrich.Draft, formatted bool) {
+func recordSentDraftEmoji(svc backend.Service, roomID id.RoomID, draft mxrich.Draft, formatted bool) {
 	if svc == nil || draft.IsBlank() {
 		return
 	}

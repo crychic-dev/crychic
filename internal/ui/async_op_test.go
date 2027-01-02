@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"errors"
 	"testing"
 	"testing/synctest"
@@ -294,9 +295,9 @@ func TestRunScopedOpRootAndMatrix(t *testing.T) {
 			t.Fatal("nil-service hook dropped")
 		}
 
-		svc := &matrix.Service{}
+		svc := new(matrix.Service).Backend()
 		opts := matrixOp{
-			Work: func(_ context.Context, captured *matrix.Service) error {
+			Work: func(_ context.Context, captured backend.Service) error {
 				if captured != svc {
 					t.Error("wrong service captured")
 				}
@@ -313,7 +314,7 @@ func TestRunScopedOpRootAndMatrix(t *testing.T) {
 		if a.runMatrixOp(cx, matrixOp{}) || !a.runMatrixOp(cx, opts) {
 			t.Fatal("expected only the valid operation to start")
 		}
-		a.matrix = &matrix.Service{}
+		a.matrix = new(matrix.Service).Backend()
 		synctest.Wait()
 		app.Settle()
 		if calls != "hook finally" {
@@ -332,13 +333,13 @@ func TestRunScopedOpRootAndMatrix(t *testing.T) {
 func TestRunScopedOpMatrixResultError(t *testing.T) {
 	t.Parallel()
 	testScopedOp(t, func(t *testing.T, cx *core.Scope, app *nsgotest.App) {
-		a := &App{ChatPane: ChatPane{WindowController: &WindowController{}, matrix: &matrix.Service{}}, rootCx: cx}
+		a := &App{ChatPane: ChatPane{WindowController: &WindowController{}, matrix: new(matrix.Service).Backend()}, rootCx: cx}
 		a.toastText = core.NewSignal(cx, "")
 		a.toastLimit = core.NewSignal(cx, mxmodel.UserLimit{})
 		failure := errors.New("operation failed")
 		var calls string
 		runMatrixOpResult(a, cx, matrixOpResult[int]{
-			Work: func(context.Context, *matrix.Service) (int, error) { return 42, failure },
+			Work: func(context.Context, backend.Service) (int, error) { return 42, failure },
 			ErrToast: func(owner *core.Scope, reason string) string {
 				if owner != cx || reason == "" {
 					t.Error("missing scope or formatted reason")

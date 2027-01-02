@@ -47,7 +47,7 @@ func aliasShareQR(alias id.RoomAlias, name string, avatar shareQRAvatar) *shareQ
 }
 
 func (a *App) roomShareQR(roomID id.RoomID, name string, avatar shareQRAvatar) *shareQR {
-	return newShareQR(string(roomID), name, a.matrix.RoomLink(roomID), avatar)
+	return newShareQR(string(roomID), name, a.roomLink(roomID), avatar)
 }
 
 // ownShareQR is the share QR code for the signed-in account.

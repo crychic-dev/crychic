@@ -4,6 +4,7 @@
 package ui
 
 import (
+	"crychic/internal/backend"
 	"slices"
 	"sync/atomic"
 	"time"
@@ -12,7 +13,6 @@ import (
 	"github.com/nsgo-dev/nsgo/desktop"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
 	"crychic/internal/ui/kit"
 )
 
@@ -45,7 +45,7 @@ func (a *App) setPresencePrefs(mode config.PresenceMode, autoAwayMinutes int) {
 }
 
 type idleTarget struct {
-	svc       *matrix.Service
+	svc       backend.Service
 	threshold time.Duration
 }
 

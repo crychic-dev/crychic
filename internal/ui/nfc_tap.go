@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"errors"
 	"math/rand/v2"
 	"sync"
@@ -19,7 +20,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/nfcverify"
 	"crychic/internal/state"
 
@@ -79,13 +79,13 @@ func (a *App) handleNFCTapResult(cx *core.Scope, res nfcverify.ExchangeResult) {
 	}
 	initiateDM := res.Role == nfcverify.RoleReader
 	a.runMatrixOp(root, matrixOp{
-		Work: func(ctx context.Context, svc *matrix.Service) error {
+		Work: func(ctx context.Context, svc backend.Service) error {
 			return svc.EnsureNFCDM(ctx, peerUID, initiateDM)
 		},
 		ErrToast: locales.DetailsStartDMFailed,
 	})
 	a.runMatrixOp(root, matrixOp{
-		Work: func(ctx context.Context, svc *matrix.Service) error {
+		Work: func(ctx context.Context, svc backend.Service) error {
 			return svc.VerifyUserByNFC(ctx, peerUID, peerDevID, res.Peer.DeviceKey, res.Peer.MasterKey)
 		},
 		OnDone: func(err error) {

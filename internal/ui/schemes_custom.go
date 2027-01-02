@@ -234,10 +234,11 @@ func (a *App) importSchemeFromMessage(cx *core.Scope, m *state.Message) {
 	}
 	fetch := a.fetchSchemeBytesFn
 	if fetch == nil {
-		if a.matrix == nil {
+		mgr := a.mediaManager()
+		if mgr == nil {
 			return
 		}
-		fetch = a.matrix.Media().FetchBoundedBytes
+		fetch = mgr.FetchBoundedBytes
 	}
 	encFile := m.MediaFile
 	a.setSchemeImporting(mxc, true)

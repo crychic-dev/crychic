@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"math"
 	"strings"
 	"time"
@@ -20,7 +21,6 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/matrix/mxmodel"
-	"crychic/internal/matrix/presence"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 	"crychic/internal/theme"
@@ -95,7 +95,7 @@ func (cs *composerState) cancelEdit() {
 }
 
 type composerTyping struct {
-	publisher *presence.Presence
+	publisher backend.Presence
 	room      id.RoomID
 	source    mxmodel.TypingSource
 }
@@ -123,8 +123,11 @@ func (a *App) composerDraftChanged(cs *composerState, draft mxrich.Draft) {
 	}
 	cs.setDraft(draft)
 	next := composerTyping{
-		publisher: a.matrix.Presence(), room: a.selectedRoom.GetUntracked(),
+		room:   a.selectedRoom.GetUntracked(),
 		source: mxmodel.TypingSource{PaneID: a.paneID, Thread: cs.threadRoot()},
+	}
+	if a.matrix != nil {
+		next.publisher = a.matrix.Presence()
 	}
 	if empty || next != cs.typing {
 		cs.stopTyping()

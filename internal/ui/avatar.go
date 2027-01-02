@@ -4,10 +4,11 @@
 package ui
 
 import (
+	"crychic/internal/backend"
+
 	"github.com/nsgo-dev/nsgo/core"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix"
 	"crychic/internal/state"
 
 	"crychic/internal/matrix/mxmedia"
@@ -37,7 +38,7 @@ func (a *App) adwAvatar(
 
 func (a *App) adwAvatarForService(
 	cx *core.Scope,
-	svc func() *matrix.Service,
+	svc func() backend.Service,
 	mxc func() id.ContentURIString,
 	abbr func() string,
 	colorIdx func() int,

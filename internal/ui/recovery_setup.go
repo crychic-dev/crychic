@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"strings"
 
 	"crychic/internal/matrix/uia"
@@ -12,7 +13,6 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 
 	"crychic/internal/theme"
@@ -42,7 +42,7 @@ type recoveryPlan struct {
 	Discard func()
 }
 
-func (a *App) recoveryFor(svc *matrix.Service) recoveryBackend {
+func (a *App) recoveryFor(svc backend.Service) recoveryBackend {
 	if a.recoveryAPI != nil {
 		return a.recoveryAPI
 	}

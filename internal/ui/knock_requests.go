@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"fmt"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -12,7 +13,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 
 	"crychic/internal/matrix/mxmodel"
@@ -86,7 +86,7 @@ func (a *App) roomKnockRequestCount(roomID id.RoomID) int {
 	return a.matrix.RoomState().KnockCount(roomID)
 }
 
-func (a *App) answerKnock(ctx context.Context, svc *matrix.Service, roomID id.RoomID, userID id.UserID, approve bool) (mxmodel.InviteHistoryNotice, error) {
+func (a *App) answerKnock(ctx context.Context, svc backend.Service, roomID id.RoomID, userID id.UserID, approve bool) (mxmodel.InviteHistoryNotice, error) {
 	if h := a.knockHooks; h != nil {
 		if approve && h.approve != nil {
 			return "", h.approve(ctx, roomID, userID)

@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"fmt"
 	"math"
 	"time"
@@ -16,7 +17,6 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/localsecurity"
-	"crychic/internal/matrix"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -373,7 +373,7 @@ func (a *App) logOutSingle(cx *core.Scope, done func()) {
 	}
 	a.runMatrixOp(a.chatRootScope(), matrixOp{
 		Busy: a.loggingOut,
-		Work: func(ctx context.Context, svc *matrix.Service) error { return svc.Logout(ctx) },
+		Work: func(ctx context.Context, svc backend.Service) error { return svc.Logout(ctx) },
 		OnDone: func(error) {
 			if cx.Disposed() {
 				return

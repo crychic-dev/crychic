@@ -4,6 +4,7 @@
 package ui
 
 import (
+	"crychic/internal/backend"
 	"errors"
 	"fmt"
 	"slices"
@@ -25,7 +26,7 @@ const (
 	loginTurnOff      = `text:"Turn Off Encryption"`
 )
 
-func requireLoginAfterTurningEncryptionOff(t *testing.T, a *App, mgr *matrix.AccountManager, app *nsgotest.App) {
+func requireLoginAfterTurningEncryptionOff(t *testing.T, a *App, mgr backend.Accounts, app *nsgotest.App) {
 	t.Helper()
 	app.WaitFor(loginStorageTitle, uiWaitLimit)
 	if !mgr.DatabaseEncryptionEnabled() || mgr.PendingSession() != nil {
@@ -65,7 +66,7 @@ func TestLoginAfterLastLogoutWithoutSecureStorage(t *testing.T) {
 
 // newBlockedLoginTestApp starts without accounts, with encryption on and no
 // place to keep its key.
-func newBlockedLoginTestApp(t *testing.T) (*App, *matrix.AccountManager, *nsgotest.App) {
+func newBlockedLoginTestApp(t *testing.T) (*App, backend.Accounts, *nsgotest.App) {
 	t.Helper()
 	dirs := config.Dirs{Config: t.TempDir(), Data: t.TempDir(), Cache: t.TempDir(), Logs: t.TempDir()}
 	prefs := configtest.PrefsStore(t, dirs.Config, config.DefaultPreferences())
@@ -83,10 +84,10 @@ func newBlockedLoginTestApp(t *testing.T) (*App, *matrix.AccountManager, *nsgote
 	}
 	a := NewApp(dirs, prefs, state.NewStore())
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(1100, 720))
-	a.BindAccountManager(mgr)
+	a.BindAccountManager(mgr.Backend())
 	a.SetLoginSessionError(err)
 	a.NotifyStateChanged()
-	return a, mgr, app
+	return a, mgr.Backend(), app
 }
 
 func TestStartupLoginWithoutSecureStorage(t *testing.T) {

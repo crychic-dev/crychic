@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"crychic/internal/hicli/database"
+
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 )

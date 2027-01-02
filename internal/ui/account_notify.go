@@ -5,13 +5,13 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"strings"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/ui/kit"
 )
@@ -40,7 +40,7 @@ func (a *App) accountNotifyGroups(cx *core.Scope) []core.Node {
 		next := current()
 		edit(&next)
 		if a.runMatrixOp(cx, matrixOp{
-			Work: func(ctx context.Context, svc *matrix.Service) error {
+			Work: func(ctx context.Context, svc backend.Service) error {
 				return svc.SetAccountNotifySettings(ctx, next)
 			},
 			Finally: func() {
@@ -125,7 +125,7 @@ func (a *App) accountNotifyGroups(cx *core.Scope) []core.Node {
 			return
 		}
 		a.runMatrixOp(cx, matrixOp{
-			Work: func(ctx context.Context, svc *matrix.Service) error {
+			Work: func(ctx context.Context, svc backend.Service) error {
 				return svc.AddNotifyKeyword(ctx, kw)
 			},
 			ErrToast: locales.SettingsNotifKeywordAddFailed,
@@ -138,7 +138,7 @@ func (a *App) accountNotifyGroups(cx *core.Scope) []core.Node {
 	}
 	removeKeyword := func(kw string) {
 		a.runMatrixOp(cx, matrixOp{
-			Work: func(ctx context.Context, svc *matrix.Service) error {
+			Work: func(ctx context.Context, svc backend.Service) error {
 				return svc.RemoveNotifyKeyword(ctx, kw)
 			},
 			ErrToast: locales.SettingsNotifKeywordRemoveFailed,

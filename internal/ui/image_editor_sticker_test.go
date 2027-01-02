@@ -5,6 +5,7 @@ package ui
 
 import (
 	"bytes"
+	"crychic/internal/backend"
 	"image"
 	"image/color"
 	"image/gif"
@@ -45,7 +46,7 @@ func TestImageEditorStickerPackExport(t *testing.T) {
 	defer srv.Close()
 	a, app := startLayerEditor(t)
 	mgr := media.New(testMediaSession(srv.URL), nil)
-	a.mediaMgrFn = func() *media.Manager { return mgr }
+	a.mediaMgrFn = func() backend.Media { return mgr }
 	a.stickerPacksFn = func(room id.RoomID) []state.CustomEmojiPack {
 		if room != "!photo:example.org" {
 			return nil

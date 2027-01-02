@@ -5,6 +5,8 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
+	"strings"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -14,7 +16,6 @@ import (
 	"crychic/assets"
 	"crychic/internal/config"
 	"crychic/internal/localsecurity"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/netfault"
@@ -139,7 +140,7 @@ func (a *App) serverCapabilities() mxmodel.ServerCapabilities {
 	return a.matrix.ServerCapabilities()
 }
 
-func (a *App) getUserProperties(ctx context.Context, svc *matrix.Service, userID id.UserID) (string, error) {
+func (a *App) getUserProperties(ctx context.Context, svc backend.Service, userID id.UserID) (string, error) {
 	if a.getUserPropertiesFn != nil {
 		return a.getUserPropertiesFn(ctx, userID)
 	}
@@ -176,15 +177,44 @@ func NewApp(dirs config.Dirs, prefsStore *config.PrefsStore, store *state.Store)
 	return a
 }
 
+// localBackend returns a service that only writes to its store.
+var localBackend func(*state.Store) backend.Service
+
+// UseLocalBackend sets how the interface gets a service for a store that has no
+// account bound yet. Call it once, before NewApp.
+func UseLocalBackend(f func(*state.Store) backend.Service) { localBackend = f }
+
+// messageLink returns a matrix.to link to a message, or "" when it has none.
+// Without a service it names no servers to join through.
+func (a *ChatPane) messageLink(roomID id.RoomID, eventID id.EventID, sender id.UserID) string {
+	if svc := a.localMatrix(); svc != nil {
+		return svc.MessageLink(roomID, eventID, sender)
+	}
+	if roomID == "" || eventID == "" || strings.HasPrefix(string(eventID), "~") {
+		return ""
+	}
+	return roomID.EventURI(eventID).MatrixToURL()
+}
+
+// roomLink returns a matrix.to link to a room, or "" when it has none.
+func (a *ChatPane) roomLink(roomID id.RoomID) string {
+	if svc := a.localMatrix(); svc != nil {
+		return svc.RoomLink(roomID)
+	}
+	if roomID == "" {
+		return ""
+	}
+	return roomID.URI().MatrixToURL()
+}
+
 // localMatrix returns the bound Matrix service, or a service sharing this
-// App's store for local-only writes when none is bound. The returned service
-// has no hicli client, so its mutating methods apply to the local store only.
-func (a *ChatPane) localMatrix() *matrix.Service {
+// App's store for local-only writes when none is bound.
+func (a *ChatPane) localMatrix() backend.Service {
 	if a.matrix != nil {
 		return a.matrix
 	}
-	if a.store == nil {
+	if a.store == nil || localBackend == nil {
 		return nil
 	}
-	return matrix.NewLocalService(a.store)
+	return localBackend(a.store)
 }

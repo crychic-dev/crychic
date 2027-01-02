@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/matrix/mxerr"
 	"errors"
 	"image"
 	"time"
@@ -30,6 +31,9 @@ func (a *App) pickImageSticker(editor *core.Signal[imageEditor], room id.RoomID)
 			busy.Set(true)
 			errText.Set("")
 			startScopedOp(op, 30*time.Second, func(ctx context.Context) (*image.RGBA, error) {
+				if mgr == nil {
+					return nil, mxerr.ErrClientUnavailable
+				}
 				raw, err := mgr.FetchBoundedBytes(ctx, sticker.URL, nil, mxmedia.MaxImageDownloadBytes)
 				if err != nil {
 					return nil, err

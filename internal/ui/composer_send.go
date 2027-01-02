@@ -5,6 +5,8 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
+	"crychic/internal/matrix/mxerr"
 	"errors"
 	"strings"
 
@@ -13,7 +15,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
@@ -152,7 +153,14 @@ func (a *App) sendComposer(cx *core.Scope, cs *composerState, formatted bool, on
 	isCommand := false
 	if total == 0 && !strings.HasPrefix(rawText, "//") && !cs.commandWarning.Get().sendsAsText(rawText) {
 		var err error
-		if isCommand, err = a.matrix.CheckSlashCommand(rid, a.paneID, rawText, rel); err != nil {
+		if a.matrix == nil {
+			if _, _, isCommand = mxmodel.ParseSlashCommand(rawText); isCommand {
+				err = mxerr.ErrClientUnavailable
+			}
+		} else {
+			isCommand, err = a.matrix.CheckSlashCommand(rid, a.paneID, rawText, rel)
+		}
+		if err != nil {
 			cs.commandWarning.Set(&commandWarning{text: rawText, err: err})
 			return
 		}
@@ -223,7 +231,7 @@ func (a *App) sendComposer(cx *core.Scope, cs *composerState, formatted bool, on
 	}()
 }
 
-func (a *App) runSlashCommand(cx *core.Scope, svc *matrix.Service, rid id.RoomID, text string, rel mxmodel.Relation) {
+func (a *App) runSlashCommand(cx *core.Scope, svc backend.Service, rid id.RoomID, text string, rel mxmodel.Relation) {
 	res, err := svc.ExecuteSlashCommand(context.Background(), rid, a.paneID, text, rel)
 	if err != nil {
 		errCopy := err

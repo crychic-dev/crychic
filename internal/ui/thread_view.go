@@ -78,7 +78,9 @@ func (a *App) closeThread() {
 	if a.rightPane.GetUntracked() == "thread" {
 		a.rightPane.Set("")
 	}
-	a.localMatrix().CloseThread(rid, a.paneID, root)
+	if svc := a.localMatrix(); svc != nil {
+		svc.CloseThread(rid, a.paneID, root)
+	}
 }
 
 // threadPageOpen reports whether the open thread replaces the chat, as it

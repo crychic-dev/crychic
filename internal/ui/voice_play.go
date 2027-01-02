@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/matrix/mxerr"
 	"fmt"
 	"math"
 	"slices"
@@ -255,6 +256,9 @@ func (a *App) controlVoice(m *state.Message, at time.Duration, play bool) {
 	if fetch == nil && a.matrix != nil {
 		manager := a.matrix.Media()
 		fetch = func(ctx context.Context, ref mxmedia.FileRef) (string, error) {
+			if manager == nil {
+				return "", mxerr.ErrClientUnavailable
+			}
 			return manager.MediaFile(ctx, ref, nil)
 		}
 	}

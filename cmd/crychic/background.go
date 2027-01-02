@@ -242,7 +242,7 @@ func (b *background) withAccounts(ctx context.Context, r *core.BackgroundRefresh
 	if err := accounts.LoadUnattended(ctx, only...); err != nil {
 		return err
 	}
-	notifier := ui.NewBackgroundNotifier(accounts, dev.prefs.Get(), r.Notify, r.CloseNotification, b.log)
+	notifier := ui.NewBackgroundNotifier(accounts.Backend(), dev.prefs.Get(), r.Notify, r.CloseNotification, b.log)
 	accounts.SetNotificationHandler(notifier)
 	if startSync {
 		accounts.Start(ctx)

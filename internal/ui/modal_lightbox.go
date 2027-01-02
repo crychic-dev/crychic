@@ -6,6 +6,7 @@ package ui
 import (
 	"cmp"
 	"context"
+	"crychic/internal/backend"
 	"image"
 	"os"
 	"strings"
@@ -21,7 +22,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix/media"
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
 	"crychic/internal/theme"
@@ -61,7 +61,7 @@ const (
 type lightboxRequest struct {
 	account string
 	target  *lightboxTarget
-	mgr     *media.Manager
+	mgr     backend.Media
 }
 
 func (viewer *lightboxSession) request(a *App) lightboxRequest {

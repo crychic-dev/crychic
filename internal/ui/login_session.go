@@ -5,12 +5,12 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"errors"
 
 	"github.com/nsgo-dev/nsgo/core"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 
 	"crychic/internal/localsecurity"
 	"crychic/internal/theme"
@@ -19,7 +19,7 @@ import (
 
 // ensureLoginSession returns the session to sign in with, or nil after telling
 // the login page why there is none. It blocks, so call it off the UI thread.
-func (a *App) ensureLoginSession() *matrix.AccountSession {
+func (a *App) ensureLoginSession() *backend.Session {
 	pending, err := a.accounts.EnsureLoginSession(context.Background())
 	a.postToRoot(func(*core.Scope) { a.SetLoginSessionError(err) })
 	return pending
@@ -46,7 +46,7 @@ func (a *App) loginUnavailableView(cx *core.Scope) core.Node {
 		errMsg.Set("")
 		go func() {
 			err := before()
-			var pending *matrix.AccountSession
+			var pending *backend.Session
 			if err == nil {
 				pending = a.ensureLoginSession()
 			}

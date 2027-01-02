@@ -28,13 +28,6 @@ const (
 	searchSnippetChars = 280
 )
 
-// SearchPage is one page of message search results. NextBatch is empty on the
-// last page.
-type SearchPage struct {
-	Hits      []state.SearchHit
-	NextBatch string
-}
-
 // partialBatch begins the NextBatch of a local search page that continues among
 // the messages with only some of the words searched for.
 const partialBatch = "p"
@@ -42,12 +35,12 @@ const partialBatch = "p"
 // SearchLocal searches synced messages in order. The messages with only some of
 // the words, or with the characters of each inside other words, come after
 // those with every word, the best fits first, marked Partial.
-func (s *Service) SearchLocal(ctx context.Context, query string, roomIDs []id.RoomID, sender id.UserID, order mxmodel.SearchOrder, nextBatch string) (*SearchPage, error) {
+func (s *Service) SearchLocal(ctx context.Context, query string, roomIDs []id.RoomID, sender id.UserID, order mxmodel.SearchOrder, nextBatch string) (*mxmodel.SearchPage, error) {
 	return s.searchLocalPage(ctx, query, roomIDs, sender, order, nextBatch, localSearchPageSize)
 }
 
-func (s *Service) searchLocalPage(ctx context.Context, query string, roomIDs []id.RoomID, sender id.UserID, order mxmodel.SearchOrder, nextBatch string, pageSize int) (*SearchPage, error) {
-	page := &SearchPage{}
+func (s *Service) searchLocalPage(ctx context.Context, query string, roomIDs []id.RoomID, sender id.UserID, order mxmodel.SearchOrder, nextBatch string, pageSize int) (*mxmodel.SearchPage, error) {
+	page := &mxmodel.SearchPage{}
 	if s.client == nil || s.sqlDB == nil {
 		return page, nil
 	}
@@ -120,10 +113,10 @@ func (s *Service) searchLocalPage(ctx context.Context, query string, roomIDs []i
 
 // SearchServer searches unencrypted room messages on the homeserver in order,
 // optionally restricted to roomIDs and/or sender.
-func (s *Service) SearchServer(ctx context.Context, query string, roomIDs []id.RoomID, sender id.UserID, order mxmodel.SearchOrder, nextBatch string) (*SearchPage, error) {
+func (s *Service) SearchServer(ctx context.Context, query string, roomIDs []id.RoomID, sender id.UserID, order mxmodel.SearchOrder, nextBatch string) (*mxmodel.SearchPage, error) {
 	query = strings.TrimSpace(query)
 	if query == "" || s.client == nil || s.client.API == nil {
-		return &SearchPage{}, nil
+		return &mxmodel.SearchPage{}, nil
 	}
 	var senders []id.UserID
 	if sender != "" {
@@ -151,7 +144,7 @@ func (s *Service) SearchServer(ctx context.Context, query string, roomIDs []id.R
 	if err != nil {
 		return nil, err
 	}
-	page := &SearchPage{Hits: hits}
+	page := &mxmodel.SearchPage{Hits: hits}
 	// A server that repeats the token it was given would page forever.
 	if resp.NextBatch != nextBatch {
 		page.NextBatch = resp.NextBatch
@@ -180,8 +173,8 @@ const serverMentionPages = 5
 // homeserver recorded them, newest first, continuing from from. It also
 // covers history this device never synced. With roomIDs only mentions in
 // those rooms are kept.
-func (s *Service) ServerMentions(ctx context.Context, roomIDs []id.RoomID, from string) (*SearchPage, error) {
-	page := &SearchPage{}
+func (s *Service) ServerMentions(ctx context.Context, roomIDs []id.RoomID, from string) (*mxmodel.SearchPage, error) {
+	page := &mxmodel.SearchPage{}
 	if s.client == nil {
 		return page, nil
 	}

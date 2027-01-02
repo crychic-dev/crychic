@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"slices"
 	"strings"
 	"time"
@@ -18,7 +19,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/state"
 
 	"crychic/internal/matrix/mxmedia"
@@ -398,7 +398,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 	})
 	// Keep the banner when the room's details refresh for the same DM partner.
 	type bannerKey struct {
-		svc *matrix.Service
+		svc backend.Service
 		uid id.UserID
 	}
 	type userBanner struct {
@@ -1328,7 +1328,7 @@ func (a *App) detailsPackRow(cx *core.Scope, d *mxmodel.RoomDetails, pack func()
 		next := !watched.GetUntracked()
 		a.runMatrixOp(cx, matrixOp{
 			Busy: toggling,
-			Work: func(ctx context.Context, svc *matrix.Service) error {
+			Work: func(ctx context.Context, svc backend.Service) error {
 				return svc.SetRoomPackWatched(ctx, roomID, stateKey, next)
 			},
 			ErrToast: locales.DetailsPackUpdateFailed,

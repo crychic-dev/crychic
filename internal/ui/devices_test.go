@@ -99,7 +99,7 @@ func TestDeviceDetailsDialogOpensFromRow(t *testing.T) {
 func TestCurrentDeviceDetailsFollowTrustChain(t *testing.T) {
 	t.Parallel()
 	a, app := newDevicesTestApp(t, func(a *App) {
-		a.matrix = matrix.NewLocalService(a.store)
+		a.matrix = matrix.NewLocalService(a.store).Backend()
 		a.store.WithLock(func(st *state.Store) {
 			st.Account.DeviceID = "CUR"
 			st.Account.TrustChain = state.MatrixTrustChain{

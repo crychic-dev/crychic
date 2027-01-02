@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"strings"
 	"time"
 
@@ -16,7 +17,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
@@ -34,7 +34,7 @@ type sendLaterRequest struct {
 	room id.RoomID
 }
 
-func (a *App) scheduleText(ctx context.Context, svc *matrix.Service, roomID id.RoomID, draft mxrich.Draft, rel mxmodel.Relation, previews []*event.BeeperLinkPreview, at time.Time) error {
+func (a *App) scheduleText(ctx context.Context, svc backend.Service, roomID id.RoomID, draft mxrich.Draft, rel mxmodel.Relation, previews []*event.BeeperLinkPreview, at time.Time) error {
 	if a.scheduleTextFn != nil {
 		return a.scheduleTextFn(ctx, roomID, strings.TrimSpace(draft.MarkdownText()), rel, previews, at)
 	}

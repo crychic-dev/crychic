@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"slices"
 	"strconv"
 
@@ -15,7 +16,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
@@ -48,12 +48,12 @@ func (a *App) verificationMemoFor(cx *core.Scope, storeFn func() *state.Store) *
 // the step title scale (24pt on the full-window login page, 18pt inside the
 // workspace dialog); errMsg receives action errors.
 func (a *App) verificationPanel(cx *core.Scope, verification *core.Memo[state.Verification], dismissLabel func() string, headingSize core.Points, errMsg *core.Signal[string]) core.Node {
-	return a.verificationPanelFor(cx, func() *matrix.Service { return a.matrix }, verification, dismissLabel, headingSize, errMsg)
+	return a.verificationPanelFor(cx, func() backend.Service { return a.matrix }, verification, dismissLabel, headingSize, errMsg)
 }
 
-func (a *App) verificationPanelFor(cx *core.Scope, svcFn func() *matrix.Service, verification *core.Memo[state.Verification], dismissLabel func() string, headingSize core.Points, errMsg *core.Signal[string]) core.Node {
+func (a *App) verificationPanelFor(cx *core.Scope, svcFn func() backend.Service, verification *core.Memo[state.Verification], dismissLabel func() string, headingSize core.Points, errMsg *core.Signal[string]) core.Node {
 	busy := core.NewSignal(cx, false)
-	run := func(fn func(ctx context.Context, svc *matrix.Service) error) {
+	run := func(fn func(ctx context.Context, svc backend.Service) error) {
 		svc := svcFn()
 		if busy.Get() || svc == nil {
 			return
@@ -72,7 +72,7 @@ func (a *App) verificationPanelFor(cx *core.Scope, svcFn func() *matrix.Service,
 	}
 	cancel := func(mismatch bool) func() {
 		return func() {
-			run(func(ctx context.Context, svc *matrix.Service) error {
+			run(func(ctx context.Context, svc backend.Service) error {
 				return svc.Trust().CancelVerification(ctx, mismatch)
 			})
 		}
@@ -120,13 +120,13 @@ func (a *App) verificationPanelFor(cx *core.Scope, svcFn func() *matrix.Service,
 	canScan := func() bool { return verification.Get().ScanAvailable && cx.Env().CanScanCode() }
 	scan := func() {
 		a.scanVerificationCode(cx, func(data []byte) {
-			run(func(ctx context.Context, svc *matrix.Service) error { return svc.Trust().ScanQRCode(ctx, data) })
+			run(func(ctx context.Context, svc backend.Service) error { return svc.Trust().ScanQRCode(ctx, data) })
 		})
 	}
 	emojiInstead := func(cx *core.Scope) core.Node {
 		return core.Show{When: func() bool { return verification.Get().EmojiAvailable }, Then: func(cx *core.Scope) core.Node {
 			return a.adwCompactButton(cx, func() string { return locales.VerifyCompareEmojiInstead(cx) }, adwButtonRegular, func() {
-				run(func(ctx context.Context, svc *matrix.Service) error { return svc.Trust().StartEmojiVerification(ctx) })
+				run(func(ctx context.Context, svc backend.Service) error { return svc.Trust().StartEmojiVerification(ctx) })
 			})
 		}}
 	}
@@ -140,7 +140,7 @@ func (a *App) verificationPanelFor(cx *core.Scope, svcFn func() *matrix.Service,
 				perPeer(cx, locales.VerifyUserRequestDesc, locales.VerifyRequestDesc),
 				nil,
 				a.adwPillButton(cx, func() string { return locales.VerifyAccept(cx) }, adwButtonSuggested, func() {
-					run(func(ctx context.Context, svc *matrix.Service) error { return svc.Trust().AcceptVerification(ctx) })
+					run(func(ctx context.Context, svc backend.Service) error { return svc.Trust().AcceptVerification(ctx) })
 				}),
 				a.adwCompactButton(cx, func() string { return locales.VerifyDecline(cx) }, adwButtonFlat, cancel(false)),
 			)
@@ -204,7 +204,7 @@ func (a *App) verificationPanelFor(cx *core.Scope, svcFn func() *matrix.Service,
 				perPeer(cx, locales.VerifyUserConfirmScanDesc, locales.VerifyConfirmScanDesc),
 				nil,
 				a.adwPillButton(cx, func() string { return locales.CommonYes(cx) }, adwButtonSuggested, func() {
-					run(func(ctx context.Context, svc *matrix.Service) error { return svc.Trust().ConfirmQRScan(ctx) })
+					run(func(ctx context.Context, svc backend.Service) error { return svc.Trust().ConfirmQRScan(ctx) })
 				}),
 				a.adwCompactButton(cx, func() string { return locales.CommonNo(cx) }, adwButtonFlat, cancel(true)),
 			)
@@ -219,7 +219,7 @@ func (a *App) verificationPanelFor(cx *core.Scope, svcFn func() *matrix.Service,
 				},
 				a.sasView(cx, verification),
 				a.adwPillButton(cx, func() string { return locales.VerifyTheyMatch(cx) }, adwButtonSuggested, func() {
-					run(func(ctx context.Context, svc *matrix.Service) error { return svc.Trust().ConfirmVerification(ctx) })
+					run(func(ctx context.Context, svc backend.Service) error { return svc.Trust().ConfirmVerification(ctx) })
 				}),
 				a.adwCompactButton(cx, func() string { return locales.VerifyTheyDontMatch(cx) }, adwButtonFlat, cancel(true)),
 			)

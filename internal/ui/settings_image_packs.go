@@ -6,6 +6,7 @@ package ui
 import (
 	"cmp"
 	"context"
+	"crychic/internal/backend"
 	"errors"
 	"io"
 	"os"
@@ -20,7 +21,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/state"
 
@@ -34,7 +34,7 @@ import (
 const imagePackActionTimeout = 30 * time.Second
 
 type imagePackPendingKey struct {
-	service  *matrix.Service
+	service  backend.Service
 	roomID   id.RoomID
 	stateKey string
 }
@@ -59,7 +59,7 @@ func (s *settingsState) showPackPreview() bool {
 }
 
 type imagePackSource struct {
-	service  *matrix.Service
+	service  backend.Service
 	revision uint64
 }
 
@@ -71,10 +71,10 @@ func (a *App) imagePackSource() imagePackSource {
 	return imagePackSource{a.matrix, a.matrix.ImagePackDiscoveryRevision()}
 }
 
-func imagePackList[T comparable](cx *core.Scope, source func() imagePackSource, load func(*matrix.Service, context.Context) []T) func() []T {
+func imagePackList[T comparable](cx *core.Scope, source func() imagePackSource, load func(backend.Service, context.Context) []T) func() []T {
 	key := core.NewMemo(cx, source)
 	type result struct {
-		service *matrix.Service
+		service backend.Service
 		items   []T
 	}
 	list := core.NewResource(cx, func() (imagePackSource, bool) {
@@ -133,7 +133,7 @@ func (s *settingsState) stickersPage(cx *core.Scope) core.Node {
 			core.Show{
 				When: func() bool { return tab.Get() == "subscribed" },
 				Then: func(cx *core.Scope) core.Node {
-					subs := imagePackList(cx, s.app.imagePackSource, (*matrix.Service).ImagePackSubscriptions)
+					subs := imagePackList(cx, s.app.imagePackSource, backend.Service.ImagePackSubscriptions)
 					return core.Scroll{
 						TestID: "settings-scroll-stickers-subscribed",
 						Style:  core.Style{FlexGrow: 1, MinHeight: core.Pt(0)},
@@ -183,7 +183,7 @@ func (s *settingsState) stickersPage(cx *core.Scope) core.Node {
 								cx,
 								"personal-sticker-list",
 								func() string { return locales.ImagePackPersonalEmpty(cx) },
-								imagePackList(cx, s.app.personalImageSource, (*matrix.Service).PersonalImages),
+								imagePackList(cx, s.app.personalImageSource, backend.Service.PersonalImages),
 								func(item state.CustomEmoji, done func(error)) {
 									s.app.removePersonalImage(cx, item.Shortcode, done)
 								},
@@ -207,7 +207,7 @@ func (a *App) removePersonalImage(cx *core.Scope, code string, done func(error))
 	}
 	a.runMatrixOp(cx, matrixOp{
 		Timeout: imagePackActionTimeout,
-		Work: func(ctx context.Context, svc *matrix.Service) error {
+		Work: func(ctx context.Context, svc backend.Service) error {
 			return svc.RemovePersonalImage(ctx, code)
 		},
 		Finally: func() {
@@ -333,7 +333,7 @@ func filterDiscoveredPacks(packs []mxmodel.DiscoverableImagePack, query string) 
 func (s *settingsState) discoverPacksPage(cx *core.Scope) core.Node {
 	a := s.app
 	query := s.stickersQuery
-	packs := imagePackList(cx, a.imagePackSource, (*matrix.Service).DiscoverImagePacks)
+	packs := imagePackList(cx, a.imagePackSource, backend.Service.DiscoverImagePacks)
 	return core.View{
 		Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Gap: kit.Pt(cx, 10)},
 		Children: []core.Node{
@@ -390,7 +390,7 @@ func (a *App) setImagePackSubscription(pack mxmodel.ImagePackSubscription, watch
 	root := a.chatRootScope()
 	if runMatrixOpResult(a, root, matrixOpResult[bool]{
 		Timeout: imagePackActionTimeout,
-		Work: func(ctx context.Context, svc *matrix.Service) (bool, error) {
+		Work: func(ctx context.Context, svc backend.Service) (bool, error) {
 			if !watched {
 				return true, svc.SetRoomPackWatched(ctx, pack.RoomID, pack.StateKey, false)
 			}

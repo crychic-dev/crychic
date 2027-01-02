@@ -6,6 +6,7 @@ package ui
 import (
 	"cmp"
 	"context"
+	"crychic/internal/backend"
 	"strings"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -13,7 +14,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
@@ -46,7 +46,7 @@ func (a *App) retryFailedMessage(m *state.Message) {
 	end := a.beginMessageOp(op)
 	if !a.runMatrixOp(a.appScope(), matrixOp{
 		Finally: end,
-		Work: func(ctx context.Context, svc *matrix.Service) error {
+		Work: func(ctx context.Context, svc backend.Service) error {
 			return svc.ResendMessage(ctx, roomID, txnID)
 		},
 		ErrToast: locales.MsgRetryFailed,
@@ -112,7 +112,7 @@ func (a *App) cancelSending(m *state.Message) {
 	}
 	txnID := m.TransactionID
 	a.runMatrixOp(a.chatRootScope(), matrixOp{
-		Work: func(ctx context.Context, svc *matrix.Service) error {
+		Work: func(ctx context.Context, svc backend.Service) error {
 			return svc.CancelSending(ctx, txnID)
 		},
 		ErrToast: locales.MsgCancelFailed,
@@ -231,11 +231,11 @@ func (a *App) moreMenuEntry(target messageMenuTarget) messageMenuEntry {
 			ID: "copy-message-link", Icon: lucide.Link, Label: locales.MsgCopyMessageLink,
 			When: func() bool {
 				m := msgAt()
-				return m != nil && a.matrix.MessageLink(m.RoomID, m.EventID, m.Sender) != ""
+				return m != nil && a.messageLink(m.RoomID, m.EventID, m.Sender) != ""
 			},
 			OnSelect: func(cx *core.Scope) {
 				if m := msgAt(); m != nil {
-					if link := a.matrix.MessageLink(m.RoomID, m.EventID, m.Sender); link != "" {
+					if link := a.messageLink(m.RoomID, m.EventID, m.Sender); link != "" {
 						cx.SetClipboard(link)
 						a.showToast(locales.MsgCopiedMessageLink(cx))
 					}
@@ -498,7 +498,7 @@ func (a *App) stickerPackMenuEntry(msgAt func() *state.Message, details func() m
 				ref := *d.SourcePack
 				rootCx := a.chatRootScope()
 				if a.runMatrixOp(rootCx, matrixOp{
-					Work: func(ctx context.Context, svc *matrix.Service) error {
+					Work: func(ctx context.Context, svc backend.Service) error {
 						return svc.SubscribeToRoomPack(ctx, ref)
 					},
 					ErrToast: locales.ReactionAddPackFailed,

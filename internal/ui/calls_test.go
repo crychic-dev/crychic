@@ -4,6 +4,7 @@
 package ui
 
 import (
+	"crychic/internal/backend"
 	"slices"
 	"testing"
 	"testing/synctest"
@@ -780,8 +781,8 @@ func TestSwitchCallDoesNotFollowAccountChange(t *testing.T) {
 			s.Account.UserID = "@alice:example.org"
 			s.Rooms[target] = &state.Room{ID: target, Name: "Design"}
 		})
-		a.bindSession(&matrix.AccountSession{
-			ID: "alice", Store: a.store, Service: matrix.NewLocalService(a.store), Prefs: a.accountPrefs(),
+		a.bindSession(&backend.Session{
+			ID: "alice", Store: a.store, Service: matrix.NewLocalService(a.store).Backend(), Prefs: a.accountPrefs(),
 		}, false)
 		a.activeCall.Set(state.ActiveCall{AccountKey: "alice", RoomID: "!call:example.org", Phase: state.CallConnected})
 		app.Settle()
@@ -791,8 +792,8 @@ func TestSwitchCallDoesNotFollowAccountChange(t *testing.T) {
 		bob.Rooms[target] = &state.Room{ID: target, Name: "Design"}
 
 		a.switchCallNow(a.rootCx, target)
-		a.bindSession(&matrix.AccountSession{
-			ID: "bob", Store: bob, Service: matrix.NewLocalService(bob),
+		a.bindSession(&backend.Session{
+			ID: "bob", Store: bob, Service: matrix.NewLocalService(bob).Backend(),
 		}, false)
 		synctest.Wait()
 		app.Settle()

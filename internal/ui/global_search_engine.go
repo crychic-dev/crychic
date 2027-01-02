@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"slices"
 	"strings"
 	"time"
@@ -14,7 +15,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
@@ -296,7 +296,7 @@ func (a *App) newDirectorySearch(cx *core.Scope, plan func() searchPlan) directo
 	loading := core.NewSignal(cx, false)
 	errText := core.NewSignal(cx, "")
 	fetch := newPaletteFetch(cx)
-	load := func(svc *matrix.Service, text string, servers []string, previous mxmodel.DirectoryPage) {
+	load := func(svc backend.Service, text string, servers []string, previous mxmodel.DirectoryPage) {
 		loading.Set(true)
 		errText.Set("")
 		delay := globalSearchDebounce

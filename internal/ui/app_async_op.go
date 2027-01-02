@@ -5,16 +5,16 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/ui/format"
 )
 
-func (a *App) sameMatrix(svc *matrix.Service) func() bool {
+func (a *App) sameMatrix(svc backend.Service) func() bool {
 	return func() bool { return a != nil && a.matrix == svc }
 }
 
@@ -28,7 +28,7 @@ type matrixOp struct {
 	Timeout         time.Duration
 	CancelOnDispose bool
 	Finally         func()
-	Work            func(ctx context.Context, svc *matrix.Service) error
+	Work            func(ctx context.Context, svc backend.Service) error
 	ErrToast        func(cx *core.Scope, reason string) string
 	OnOK            func()
 	OnDone          func(err error)
@@ -39,7 +39,7 @@ type matrixOpResult[T any] struct {
 	Timeout         time.Duration
 	CancelOnDispose bool
 	Finally         func()
-	Work            func(ctx context.Context, svc *matrix.Service) (T, error)
+	Work            func(ctx context.Context, svc backend.Service) (T, error)
 	ErrToast        func(cx *core.Scope, reason string) string
 	OnOK            func(val T)
 	OnDone          func(val T, err error)
@@ -52,7 +52,7 @@ func (a *App) runMatrixOp(cx *core.Scope, opts matrixOp) bool {
 	return runMatrixOpResult(a, cx, matrixOpResult[struct{}]{
 		Busy: opts.Busy, Timeout: opts.Timeout,
 		CancelOnDispose: opts.CancelOnDispose, Finally: opts.Finally,
-		Work: func(ctx context.Context, svc *matrix.Service) (struct{}, error) {
+		Work: func(ctx context.Context, svc backend.Service) (struct{}, error) {
 			return struct{}{}, opts.Work(ctx, svc)
 		},
 		ErrToast: opts.ErrToast,

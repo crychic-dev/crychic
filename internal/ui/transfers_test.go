@@ -5,6 +5,8 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
+	"crychic/internal/matrix/media"
 	"errors"
 	"image"
 	"os"
@@ -86,7 +88,7 @@ func TestTransfersInSharedRoomFollowAccount(t *testing.T) {
 	if err := mgr.LoadLocal(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	join := func(user id.UserID) *matrix.AccountSession {
+	join := func(user id.UserID) *backend.Session {
 		t.Helper()
 		sess, err := mgr.BeginAddAccount(t.Context())
 		if err != nil {
@@ -100,12 +102,12 @@ func TestTransfersInSharedRoomFollowAccount(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return joined
+		return joined.Backend()
 	}
 	bob := join("@bob:example.org")
 	alice := join("@alice:example.org")
 	a, app := newMutualRoomsUITestApp(t, "en-US")
-	a.BindAccountManager(mgr)
+	a.BindAccountManager(mgr.Backend())
 	a.openRoom(room)
 	app.Settle()
 
@@ -157,7 +159,7 @@ func TestTransfersInSharedRoomFollowAccount(t *testing.T) {
 
 	// Only Bob's homeserver rejects this file for size. A retry offered
 	// while Bob is active must still use Alice's upload limit.
-	bob.Service.Media().SetUploadSizeLimit(1)
+	bob.Service.Media().(*media.Manager).SetUploadSizeLimit(1)
 	a.downloadsOpen.Set(true)
 	app.Settle()
 	const retry = `role:dialog Transfers >> label:"Retry"`
@@ -470,7 +472,7 @@ func TestTransferRowPausesResumesCancelsAndRetries(t *testing.T) {
 func TestSavedAttachmentDoesNotMatchDifferentEncryption(t *testing.T) {
 	t.Parallel()
 	a, app := newMutualRoomsUITestApp(t, "en-US")
-	a.bindSession(&matrix.AccountSession{ID: "alice", Store: a.store, Service: matrix.NewLocalService(a.store)}, false)
+	a.bindSession(&backend.Session{ID: "alice", Store: a.store, Service: matrix.NewLocalService(a.store).Backend()}, false)
 	const mxc = "mxc://example.org/shared"
 	msg := &state.Message{RoomID: "!r1:example.org", MediaMXC: mxc, MediaFilename: "notes.txt", MediaMime: "text/plain"}
 	encrypted := func() event.EncryptedFileInfo {

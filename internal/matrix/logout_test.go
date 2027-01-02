@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"crychic/internal/hicli/database"
+
 	"github.com/rs/zerolog"
 	"maunium.net/go/mautrix/id"
 

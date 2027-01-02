@@ -4,6 +4,7 @@
 package ui
 
 import (
+	"crychic/internal/backend"
 	"os"
 	"path/filepath"
 	"testing"
@@ -15,7 +16,6 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix"
 	"crychic/internal/secretstore/secretstoretest"
 	"crychic/internal/state"
 )
@@ -25,7 +25,7 @@ const (
 	betaRoom  id.RoomID = "!beta:example.org"
 )
 
-func desktopChats(t *testing.T, os core.OS) (*App, *nsgotest.App, *matrix.AccountSession, *matrix.AccountSession) {
+func desktopChats(t *testing.T, os core.OS) (*App, *nsgotest.App, *backend.Session, *backend.Session) {
 	t.Helper()
 	a, _, alice, bob := newMultiAccountClient(t, &secretstoretest.Memory{})
 	a.SetInitialRoom(alphaRoom)

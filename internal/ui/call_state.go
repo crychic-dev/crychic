@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"errors"
 	"fmt"
 	"maps"
@@ -20,7 +21,6 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/rtc"
 	"crychic/internal/state"
@@ -66,7 +66,7 @@ type callUIState struct {
 	callPeers  *core.Signal[map[string]config.PeerAudio]
 	// callSwitch is the room the user wants to join while a call runs elsewhere.
 	callSwitch        *core.Signal[id.RoomID]
-	callSwitchService *matrix.Service
+	callSwitchService backend.Service
 	callSwitchRoute   mxmodel.CallRoute
 	// callStage controls collapsed, docked split, or expanded full-pane stage.
 	callStage             *core.Signal[callStageMode]
@@ -432,7 +432,7 @@ func (a *App) switchCallNow(cx *core.Scope, target id.RoomID) {
 	a.switchCallWithRouteNow(cx, a.matrix, target, mxmodel.CallRouteDefault)
 }
 
-func (a *App) switchCallWithRouteNow(cx *core.Scope, svc *matrix.Service, target id.RoomID, route mxmodel.CallRoute) {
+func (a *App) switchCallWithRouteNow(cx *core.Scope, svc backend.Service, target id.RoomID, route mxmodel.CallRoute) {
 	same := a.sameMatrix(svc)
 	if target == "" || svc == nil || !same() {
 		return

@@ -5,6 +5,7 @@ package ui
 
 import (
 	"cmp"
+	"crychic/internal/backend"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -17,7 +18,6 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 )
 
@@ -94,7 +94,7 @@ func setBackgroundRefreshInterval(interval time.Duration) error {
 // BackgroundNotifier shows what the accounts notify of while there is no
 // window, in the language the last one showed.
 type BackgroundNotifier struct {
-	accounts *matrix.AccountManager
+	accounts backend.Accounts
 	msgs     locales.Messages
 	show     func(core.Notification) (bool, error)
 	close    func(notificationID string) error
@@ -111,7 +111,7 @@ var _ mxmodel.AccountNotificationHandler = (*BackgroundNotifier)(nil)
 // NewBackgroundNotifier returns a notifier for accounts that shows
 // notifications with show and closes them by their ID with closeShown, such as
 // core.BackgroundRefresh's Notify and CloseNotification.
-func NewBackgroundNotifier(accounts *matrix.AccountManager, prefs config.Preferences, show func(core.Notification) (bool, error), closeShown func(string) error, log zerolog.Logger) *BackgroundNotifier {
+func NewBackgroundNotifier(accounts backend.Accounts, prefs config.Preferences, show func(core.Notification) (bool, error), closeShown func(string) error, log zerolog.Logger) *BackgroundNotifier {
 	return &BackgroundNotifier{
 		accounts: accounts,
 		msgs:     locales.In(cmp.Or(prefs.Language, prefs.ShownLanguage)),

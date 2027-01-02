@@ -5,12 +5,12 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/matrix/mxmodel"
 )
@@ -41,7 +41,7 @@ func (a *App) openRoomAccountDataSource(roomID id.RoomID) {
 	})
 }
 
-func (a *App) getRoomAccountDataSource(ctx context.Context, svc *matrix.Service, roomID id.RoomID) (*mxmodel.AccountDataSource, error) {
+func (a *App) getRoomAccountDataSource(ctx context.Context, svc backend.Service, roomID id.RoomID) (*mxmodel.AccountDataSource, error) {
 	if a.getRoomAccountDataFn != nil {
 		return a.getRoomAccountDataFn(ctx, roomID)
 	}

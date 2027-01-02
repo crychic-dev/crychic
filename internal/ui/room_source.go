@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"math"
 	"time"
 
@@ -14,7 +15,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 
 	"crychic/internal/matrix/mxmodel"
@@ -68,7 +68,7 @@ func (a *App) openRoomSource(roomID id.RoomID, kind roomSourceKind) {
 	})
 }
 
-func (a *App) getRoomSource(ctx context.Context, svc *matrix.Service, roomID id.RoomID) (*mxmodel.RoomSource, error) {
+func (a *App) getRoomSource(ctx context.Context, svc backend.Service, roomID id.RoomID) (*mxmodel.RoomSource, error) {
 	if a.getRoomSourceFn != nil {
 		return a.getRoomSourceFn(ctx, roomID)
 	}

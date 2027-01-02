@@ -6,6 +6,7 @@ package ui
 import (
 	"cmp"
 	"context"
+	"crychic/internal/backend"
 	"slices"
 	"strconv"
 	"strings"
@@ -16,7 +17,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/state"
 
@@ -54,7 +54,7 @@ func (a *App) roomPowerLevelsSnapshot(roomID id.RoomID) mxmodel.RoomPowerLevelsS
 	return a.matrix.GetRoomPowerLevels(context.Background(), roomID)
 }
 
-func (a *App) updateRoomPowerLevels(ctx context.Context, svc *matrix.Service, roomID id.RoomID, patch mxmodel.RoomPowerLevelsPatch) error {
+func (a *App) updateRoomPowerLevels(ctx context.Context, svc backend.Service, roomID id.RoomID, patch mxmodel.RoomPowerLevelsPatch) error {
 	if a.roomSettingsHooks != nil && a.roomSettingsHooks.updatePowerLevels != nil {
 		return a.roomSettingsHooks.updatePowerLevels(ctx, roomID, patch)
 	}

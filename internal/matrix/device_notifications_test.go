@@ -10,6 +10,7 @@ import (
 
 	"crychic/internal/hicli"
 	"crychic/internal/hicli/database"
+
 	"maunium.net/go/mautrix/event"
 
 	"crychic/internal/config"

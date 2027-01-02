@@ -5,6 +5,8 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
+	"crychic/internal/matrix/media"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -18,7 +20,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/secretstore/secretstoretest"
 	"crychic/internal/state"
@@ -49,10 +50,10 @@ func newPaneApp(t *testing.T) (*App, *nsgotest.App, *state.Store, id.RoomID, []*
 	return a, app, st, room, msgs
 }
 
-func mountSibling(t *testing.T, a *App, app *nsgotest.App, sess *matrix.AccountSession, room id.RoomID) *ChatPane {
+func mountSibling(t *testing.T, a *App, app *nsgotest.App, sess *backend.Session, room id.RoomID) *ChatPane {
 	t.Helper()
 	if sess == nil {
-		sess = &matrix.AccountSession{ID: a.activeAccountKey(), Store: a.store, Service: a.matrix, Prefs: a.accountPrefsStore}
+		sess = &backend.Session{ID: a.activeAccountKey(), Store: a.store, Service: a.matrix, Prefs: a.accountPrefsStore}
 	}
 	var pane *ChatPane
 	a.postToApp(func(*core.Scope) {
@@ -216,7 +217,7 @@ func TestChatPaneRoomViewAndUploadLifetime(t *testing.T) {
 	a.selectRoom(room)
 	app.Settle()
 	b := mountSibling(t, a, app, alice, room)
-	if got := alice.Service.ActiveRoom(); got != room {
+	if got := alice.Service.(interface{ ActiveRoom() id.RoomID }).ActiveRoom(); got != room {
 		t.Fatalf("before close: reading %s", got)
 	}
 	path := filepath.Join(t.TempDir(), "sample.txt")
@@ -231,12 +232,12 @@ func TestChatPaneRoomViewAndUploadLifetime(t *testing.T) {
 		nsgo.SetMainView(cx, nil)
 	})
 	waitUntil(t, app, "offline upload result in surviving pane", func() bool { _, _, failed := b.ui.roomUploadReadiness(target); return failed == 1 })
-	if got := alice.Service.ActiveRoom(); got != room || a.panes[a.paneID] != nil {
+	if got := alice.Service.(interface{ ActiveRoom() id.RoomID }).ActiveRoom(); got != room || a.panes[a.paneID] != nil {
 		t.Fatalf("after main close: reading %s", got)
 	}
 	app.Surface("title:Sibling").Close()
 	app.Settle()
-	if got := alice.Service.ActiveRoom(); got != "" {
+	if got := alice.Service.(interface{ ActiveRoom() id.RoomID }).ActiveRoom(); got != "" {
 		t.Fatalf("after last close: still reading %s", got)
 	}
 }
@@ -245,7 +246,7 @@ func TestChatPaneSameRoomAcrossAccounts(t *testing.T) {
 	t.Parallel()
 	a, _, alice, bob := newMultiAccountClient(t, &secretstoretest.Memory{})
 	const room id.RoomID = "!shared:example.org"
-	for _, sess := range []*matrix.AccountSession{alice, bob} {
+	for _, sess := range []*backend.Session{alice, bob} {
 		sess.Store.WithTrackedLock(func(s *state.Store) {
 			s.Rooms[room] = &state.Room{ID: room, Name: "Shared", HistoryStart: state.HistoryReached}
 			s.UpsertMessageLocked(room, &state.Message{RoomID: room, EventID: "$same", Body: "hello", Sender: "@carol:example.org", Timestamp: time.Unix(10, 0)})
@@ -303,7 +304,7 @@ func TestChatPaneRetrySignalsFollowAccountNotifications(t *testing.T) {
 	b.ui.urlPreviewHook = stub
 	stub.retryGen.Add(1)
 	before := b.mediaRetryGen.Get()
-	bob.Service.Media().ClearTransientFailures()
+	bob.Service.Media().(*media.Manager).ClearTransientFailures()
 	a.onAccountChanged(bob.ID)
 	app.Settle()
 	if b.mediaRetryGen.Get() != before+1 || b.linkPreviewRetryGen.Get() != 1 {

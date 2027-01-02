@@ -6,6 +6,7 @@ package ui
 import (
 	"cmp"
 	"context"
+	"crychic/internal/backend"
 	"slices"
 	"strings"
 
@@ -16,7 +17,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/state"
 
 	"crychic/internal/theme"
@@ -115,7 +115,7 @@ func forwardRoomSubtitle(r state.Room) string {
 
 // forwardSendable reports which of rooms accept every type in evtTypes and
 // were not replaced by an upgrade.
-func (a *App) forwardSendable(ctx context.Context, svc *matrix.Service, rooms []id.RoomID, evtTypes []string) map[id.RoomID]bool {
+func (a *App) forwardSendable(ctx context.Context, svc backend.Service, rooms []id.RoomID, evtTypes []string) map[id.RoomID]bool {
 	ok := make(map[id.RoomID]bool, len(rooms))
 	if a.forwardSendableFn == nil && svc == nil {
 		return ok

@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/matrix/mxerr"
 	"net/url"
 	"strings"
 	"time"
@@ -147,16 +148,21 @@ func (a *App) trackExternalMedia(cx *core.Scope, rawURL string) func() *mxmedia.
 		cx,
 		func() (externalMediaKey, bool) {
 			tick := retryTick.Get()
-			if rawURL == "" || a.matrix == nil {
+			mgr := a.mediaManager()
+			if rawURL == "" || mgr == nil {
 				return externalMediaKey{}, false
 			}
-			if mi := a.matrix.Media().PeekExternal(rawURL); a.vectors.ready(mi) {
+			if mi := mgr.PeekExternal(rawURL); a.vectors.ready(mi) {
 				return externalMediaKey{}, false
 			}
 			return externalMediaKey{url: rawURL, tick: tick}, true
 		},
 		func(ctx context.Context, k externalMediaKey, _ core.ResourceInfo) (*mxmedia.Image, error) {
-			mi, err := a.matrix.Media().FetchExternal(ctx, k.url)
+			mgr := a.mediaManager()
+			if mgr == nil {
+				return nil, mxerr.ErrClientUnavailable
+			}
+			mi, err := mgr.FetchExternal(ctx, k.url)
 			if err == nil && mi != nil {
 				if mi.SVG != nil {
 					a.vectors.parse(mi)
@@ -164,7 +170,7 @@ func (a *App) trackExternalMedia(cx *core.Scope, rawURL string) func() *mxmedia.
 				return mi, nil
 			}
 			if ctx.Err() == nil {
-				delay := a.matrix.Media().ExternalRetryAfter(k.url)
+				delay := mgr.ExternalRetryAfter(k.url)
 				if delay < aboutMinRetryDelay {
 					delay = aboutMinRetryDelay
 				}
@@ -179,8 +185,8 @@ func (a *App) trackExternalMedia(cx *core.Scope, rawURL string) func() *mxmedia.
 	)
 
 	return func() *mxmedia.Image {
-		if a.matrix != nil {
-			if mi := a.matrix.Media().PeekExternal(rawURL); a.vectors.ready(mi) {
+		if mgr := a.mediaManager(); mgr != nil {
+			if mi := mgr.PeekExternal(rawURL); a.vectors.ready(mi) {
 				return mi
 			}
 		}

@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"strings"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -14,7 +15,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/mxrich"
 
 	"crychic/internal/matrix/mxmodel"
@@ -187,7 +187,7 @@ func (a *App) buildRoomSettingsSections(
 	if caps.CanEditVisibility {
 		runMatrixOpResult(a, cx, matrixOpResult[bool]{
 			CancelOnDispose: true,
-			Work: func(ctx context.Context, svc *matrix.Service) (bool, error) {
+			Work: func(ctx context.Context, svc backend.Service) (bool, error) {
 				return svc.GetRoomDirectoryVisibility(ctx, rid)
 			},
 			OnDone: func(pub bool, err error) {
@@ -297,7 +297,7 @@ func (a *App) buildRoomSettingsSections(
 		handleFiles := a.roomImagePickHandler(cx, locales.RoomSettingsAvatarUpdateFailed, func(f core.File) bool {
 			return a.runMatrixOp(cx, matrixOp{
 				Busy: uploadingAvatar,
-				Work: func(ctx context.Context, svc *matrix.Service) error {
+				Work: func(ctx context.Context, svc backend.Service) error {
 					defer removePickedFile(f)
 					return svc.SetRoomAvatar(ctx, rid, f.Path, f.Name, f.MIME)
 				},
@@ -314,7 +314,7 @@ func (a *App) buildRoomSettingsSections(
 	clearAvatar := func() {
 		a.runMatrixOp(cx, matrixOp{
 			Busy:     uploadingAvatar,
-			Work:     func(ctx context.Context, svc *matrix.Service) error { return svc.ClearRoomAvatar(ctx, rid) },
+			Work:     func(ctx context.Context, svc backend.Service) error { return svc.ClearRoomAvatar(ctx, rid) },
 			ErrToast: locales.RoomSettingsAvatarRemoveFailed,
 			OnOK: func() {
 				hasAvatar.Set(false)
@@ -341,7 +341,7 @@ func (a *App) buildRoomSettingsSections(
 		handleFiles := a.roomImagePickHandler(cx, locales.RoomSettingsBannerUpdateFailed, func(f core.File) bool {
 			return runMatrixOpResult(a, cx, matrixOpResult[id.ContentURIString]{
 				Busy: uploadingBanner,
-				Work: func(ctx context.Context, svc *matrix.Service) (id.ContentURIString, error) {
+				Work: func(ctx context.Context, svc backend.Service) (id.ContentURIString, error) {
 					defer removePickedFile(f)
 					if hooks != nil && hooks.setRoomBanner != nil {
 						return hooks.setRoomBanner(rid, f)
@@ -360,7 +360,7 @@ func (a *App) buildRoomSettingsSections(
 	clearBanner := func() {
 		a.runMatrixOp(cx, matrixOp{
 			Busy: uploadingBanner,
-			Work: func(ctx context.Context, svc *matrix.Service) error {
+			Work: func(ctx context.Context, svc backend.Service) error {
 				if hooks != nil && hooks.clearRoomBanner != nil {
 					return hooks.clearRoomBanner(rid)
 				}
@@ -547,7 +547,7 @@ func (a *App) buildRoomSettingsSections(
 					}
 					a.runMatrixOp(cx, matrixOp{
 						Busy: savingRule,
-						Work: func(ctx context.Context, svc *matrix.Service) error {
+						Work: func(ctx context.Context, svc backend.Service) error {
 							if hooks != nil && hooks.setJoinRule != nil {
 								return hooks.setJoinRule(rid, choice.rule)
 							}
@@ -682,7 +682,7 @@ func (a *App) buildRoomSettingsSections(
 				next := !dirPublic.Get()
 				a.runMatrixOp(cx, matrixOp{
 					Busy: savingDir,
-					Work: func(ctx context.Context, svc *matrix.Service) error {
+					Work: func(ctx context.Context, svc backend.Service) error {
 						return svc.SetRoomDirectoryVisibility(ctx, rid, next)
 					},
 					ErrToast: locales.RoomSettingsDirFailed,
@@ -705,7 +705,7 @@ func (a *App) buildRoomSettingsSections(
 		res.setPrimaryAlias = func(al id.RoomAlias) {
 			a.runMatrixOp(cx, matrixOp{
 				Busy:     aliasBusy,
-				Work:     func(ctx context.Context, svc *matrix.Service) error { return svc.SetRoomCanonicalAlias(ctx, rid, al) },
+				Work:     func(ctx context.Context, svc backend.Service) error { return svc.SetRoomCanonicalAlias(ctx, rid, al) },
 				ErrToast: locales.RoomSettingsPrimaryAliasFailed,
 				OnOK:     func() { notifyAndRefresh(locales.RoomSettingsPrimaryAliasSet(cx, string(al))) },
 			})
@@ -713,7 +713,7 @@ func (a *App) buildRoomSettingsSections(
 		res.removeAlias = func(al id.RoomAlias) {
 			a.runMatrixOp(cx, matrixOp{
 				Busy:     aliasBusy,
-				Work:     func(ctx context.Context, svc *matrix.Service) error { return svc.RemoveRoomAlias(ctx, rid, al) },
+				Work:     func(ctx context.Context, svc backend.Service) error { return svc.RemoveRoomAlias(ctx, rid, al) },
 				ErrToast: locales.RoomSettingsRemoveAliasFailed,
 				OnOK:     func() { notifyAndRefresh(locales.RoomSettingsRemovedAlias(cx, string(al))) },
 			})
@@ -728,7 +728,7 @@ func (a *App) buildRoomSettingsSections(
 			setCanonical := d.CanonicalAlias == ""
 			a.runMatrixOp(cx, matrixOp{
 				Busy: aliasBusy,
-				Work: func(ctx context.Context, svc *matrix.Service) error {
+				Work: func(ctx context.Context, svc backend.Service) error {
 					return svc.AddRoomAlias(ctx, rid, alias, setCanonical)
 				},
 				ErrToast: locales.RoomSettingsAddAliasFailed,

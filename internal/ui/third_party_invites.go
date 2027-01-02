@@ -5,13 +5,13 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 
 	"crychic/internal/matrix/mxmodel"
@@ -73,7 +73,7 @@ func (a *App) roomPendingThirdPartyInviteCount(roomID id.RoomID) int {
 	return a.matrix.RoomState().ThirdPartyInviteCount(roomID)
 }
 
-func (a *App) revokeThirdPartyInvite(ctx context.Context, svc *matrix.Service, roomID id.RoomID, token string) error {
+func (a *App) revokeThirdPartyInvite(ctx context.Context, svc backend.Service, roomID id.RoomID, token string) error {
 	if h := a.thirdPartyInviteHooks; h != nil && h.revoke != nil {
 		return h.revoke(ctx, roomID, token)
 	}

@@ -4,6 +4,7 @@
 package ui
 
 import (
+	"crychic/internal/backend"
 	"fmt"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -12,7 +13,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/state"
 )
 
@@ -20,7 +20,7 @@ func (a *App) detachedChat() bool {
 	return a.WindowController != nil && a.role == chatWindow
 }
 
-func (a *App) chatSession(room id.RoomID) *matrix.AccountSession {
+func (a *App) chatSession(room id.RoomID) *backend.Session {
 	if a.quitting || !a.isKnownRoom(room) || !readAccount(a, loggedInAndVerified) || a.sessionEnded() {
 		return nil
 	}
@@ -30,7 +30,7 @@ func (a *App) chatSession(room id.RoomID) *matrix.AccountSession {
 			return nil
 		}
 	} else if sess == nil {
-		sess = &matrix.AccountSession{ID: a.activeAccountKey(), Store: a.store, Service: a.matrix, Prefs: a.accountPrefsStore}
+		sess = &backend.Session{ID: a.activeAccountKey(), Store: a.store, Service: a.matrix, Prefs: a.accountPrefsStore}
 	}
 	return sess
 }

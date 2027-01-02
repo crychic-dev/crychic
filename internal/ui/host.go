@@ -4,6 +4,7 @@
 package ui
 
 import (
+	"crychic/internal/backend"
 	"net/url"
 	"reflect"
 	"runtime/debug"
@@ -15,7 +16,6 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
@@ -34,10 +34,10 @@ type chatHost interface {
 	chatStore() *state.Store
 	// chatMatrix returns the bound Matrix service for homeserver-backed
 	// operations, or nil in local-only mode.
-	chatMatrix() *matrix.Service
+	chatMatrix() backend.Service
 	// chatLocalMatrix returns a service for local store writes even when no
 	// service is bound; it is never nil when chatStore is non-nil.
-	chatLocalMatrix() *matrix.Service
+	chatLocalMatrix() backend.Service
 	chatRevSignal() *core.Signal[uint64]
 	chatStateChanged()
 	chatSelectedRoomSignal() *core.Signal[id.RoomID]
@@ -69,7 +69,7 @@ func (a *App) chatHidesDeletedMessages() bool {
 	return a.showDeletedMessages != nil && !a.showDeletedMessages.Get()
 }
 func (a *ChatPane) chatStore() *state.Store     { return a.store }
-func (a *ChatPane) chatMatrix() *matrix.Service { return a.matrix }
+func (a *ChatPane) chatMatrix() backend.Service { return a.matrix }
 
 func (a *ChatPane) chatRevSignal() *core.Signal[uint64] {
 	if a.activeRoomTimelineRev == nil {
@@ -96,7 +96,7 @@ func (a *App) notifyServiceChanged() {
 	a.notifyStoreChange()
 }
 
-func (a *ChatPane) chatLocalMatrix() *matrix.Service                { return a.localMatrix() }
+func (a *ChatPane) chatLocalMatrix() backend.Service                { return a.localMatrix() }
 func (a *ChatPane) chatSelectedRoomSignal() *core.Signal[id.RoomID] { return a.selectedRoom }
 func (a *ChatPane) chatInitialRoom() id.RoomID                      { return a.initialRoom }
 func (a *ChatPane) chatActivePaneSignal() *core.Signal[singlePane]  { return a.activePane }
@@ -185,7 +185,7 @@ func followRoomTyping(cx *core.Scope, store *state.Store, rid id.RoomID, names *
 // serviceRevision holds the service state that is cheap to compare, for
 // changes that share a batch with a store change.
 type serviceRevision struct {
-	service                              *matrix.Service
+	service                              backend.Service
 	caps                                 mxmodel.ServerCapabilities
 	mediaRetry, previewRetry, imagePacks uint64
 }
@@ -197,10 +197,14 @@ func (r serviceRevision) same(o serviceRevision) bool {
 
 func (a *App) currentService() serviceRevision {
 	rev := serviceRevision{
-		service:    a.matrix,
-		caps:       a.serverCapabilities(),
-		mediaRetry: a.mediaManager().RetryGeneration(),
-		imagePacks: a.matrix.ImagePackDiscoveryRevision(),
+		service: a.matrix,
+		caps:    a.serverCapabilities(),
+	}
+	if a.matrix != nil {
+		rev.imagePacks = a.matrix.ImagePackDiscoveryRevision()
+	}
+	if mgr := a.mediaManager(); mgr != nil {
+		rev.mediaRetry = mgr.RetryGeneration()
 	}
 	if p := a.urlPreviewService(); p != nil {
 		rev.previewRetry = p.URLPreviewRetryGeneration()

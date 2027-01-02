@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/audio"
@@ -13,7 +14,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix/media"
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/uia"
@@ -103,7 +103,7 @@ type runtimeTestHooks struct {
 	mediaPreviewHook     mediaPreviewPolicy
 	urlPreviewHook       urlPreviewService
 	// mediaMgrFn overrides a.matrix.Media() in tests.
-	mediaMgrFn func() *media.Manager
+	mediaMgrFn func() backend.Media
 	// voiceFileFn replaces MediaManager.MediaFile in tests.
 	voiceFileFn func(ctx context.Context, ref mxmedia.FileRef) (string, error)
 	// videoFileFn replaces MediaManager.MediaFile for videoStage in tests.

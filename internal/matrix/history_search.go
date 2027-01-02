@@ -13,6 +13,7 @@ import (
 	"crychic/internal/hicli"
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
+
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/state"

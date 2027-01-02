@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"errors"
 	"maps"
 	"slices"
@@ -14,7 +15,6 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
@@ -78,7 +78,7 @@ func (a *App) accountSummaries() []mxmodel.AccountSummary {
 	return a.accounts.Summaries()
 }
 
-func (a *App) authSession() *matrix.AccountSession {
+func (a *App) authSession() *backend.Session {
 	if a.accounts == nil {
 		return nil
 	}
@@ -91,7 +91,7 @@ func (a *App) authSession() *matrix.AccountSession {
 	return a.accounts.PendingSession()
 }
 
-func (a *App) authService() *matrix.Service {
+func (a *App) authService() backend.Service {
 	if s := a.authSession(); s != nil {
 		return s.Service
 	}
@@ -127,7 +127,7 @@ func (a *App) onAccountChanged(accountID string) {
 }
 
 // BindAccountManager attaches the multi-account backend once startup finishes.
-func (a *App) BindAccountManager(mgr *matrix.AccountManager) {
+func (a *App) BindAccountManager(mgr backend.Accounts) {
 	if mgr == a.accounts {
 		return
 	}
@@ -201,7 +201,7 @@ func (a *App) detachAccountManager() {
 	}
 }
 
-func (a *App) bindSession(sess *matrix.AccountSession, restoreWorkspace bool) {
+func (a *App) bindSession(sess *backend.Session, restoreWorkspace bool) {
 	if sess == nil {
 		return
 	}
@@ -219,7 +219,7 @@ func (a *App) bindSession(sess *matrix.AccountSession, restoreWorkspace bool) {
 	}
 }
 
-func (a *App) rebindSessionInPlace(sess *matrix.AccountSession) {
+func (a *App) rebindSessionInPlace(sess *backend.Session) {
 	a.session = sess
 	if a.matrix != sess.Service {
 		a.composer.stopTyping()
@@ -424,7 +424,7 @@ func (a *App) leaveWorkspace(accountID string) {
 	a.workspaces[accountID] = w
 }
 
-func (a *App) enterWorkspace(sess *matrix.AccountSession) {
+func (a *App) enterWorkspace(sess *backend.Session) {
 	w := a.workspaces[sess.ID]
 	delete(a.workspaces, sess.ID)
 	if w == nil {
@@ -566,7 +566,7 @@ func (a *App) cancelAddAccount(done func()) {
 // handlePendingStateChange reacts to login and verification progress on a
 // pending session (both initial sign-in and add-account). It rejects duplicate
 // accounts immediately on sign-in and commits verified accounts automatically.
-func (a *App) handlePendingStateChange(cx *core.Scope, pending *matrix.AccountSession) {
+func (a *App) handlePendingStateChange(cx *core.Scope, pending *backend.Session) {
 	if a.accounts == nil || pending == nil || a.pendingCommitBusy || a.authSession() != pending {
 		return
 	}
@@ -615,7 +615,7 @@ func (a *App) handlePendingStateChange(cx *core.Scope, pending *matrix.AccountSe
 	a.activateSession(sess)
 }
 
-func (a *App) activateSession(sess *matrix.AccountSession) {
+func (a *App) activateSession(sess *backend.Session) {
 	if prev := a.activeAccountKey(); prev != sess.ID {
 		if a.cancelLoginStart != nil {
 			a.cancelAddAccount(nil)
@@ -659,7 +659,7 @@ func (a *App) reconcileActiveSession() {
 
 // activateLoginSession shows pending unless it was replaced or an account
 // signed in meanwhile.
-func (a *App) activateLoginSession(pending *matrix.AccountSession) {
+func (a *App) activateLoginSession(pending *backend.Session) {
 	if pending != nil && a.accounts.ActiveSession() == nil && a.accounts.PendingSession() == pending {
 		a.activateSession(pending)
 	}
@@ -715,7 +715,7 @@ func (a *App) logOutAccount(cx *core.Scope, accountID string, done func()) {
 	go func() {
 		_, err := a.accounts.LogoutAccount(context.Background(), accountID)
 		removed := err == nil || !a.accounts.HasAccount(accountID)
-		var pending *matrix.AccountSession
+		var pending *backend.Session
 		if a.accounts.AccountCount() == 0 {
 			pending = a.ensureLoginSession()
 		}

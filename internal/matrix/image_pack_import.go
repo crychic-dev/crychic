@@ -37,12 +37,6 @@ const (
 	maxImagePackContentBytes = 60 << 10
 )
 
-type ImagePackImportResult struct {
-	RoomID   id.RoomID
-	StateKey string
-	EventID  id.EventID
-}
-
 func (s *Service) CanImportImagePack(ctx context.Context, roomID id.RoomID) bool {
 	if s == nil || s.client == nil || s.client.Client == nil || s.store == nil || roomID == "" {
 		return false
@@ -139,29 +133,29 @@ func diffImagePack(preview mxmodel.ImagePackImportPreview, doc, oldImages map[st
 }
 
 // ImportImagePack publishes a single state event after all uploads complete.
-func (s *Service) ImportImagePack(ctx context.Context, staged *mxmodel.ImagePackImport) (ImagePackImportResult, error) {
+func (s *Service) ImportImagePack(ctx context.Context, staged *mxmodel.ImagePackImport) (mxmodel.ImagePackImportResult, error) {
 	return s.ImportImagePackWithProgress(ctx, staged, nil)
 }
 
-func (s *Service) ImportImagePackWithProgress(ctx context.Context, staged *mxmodel.ImagePackImport, report func(mxmodel.ImagePackUploadProgress)) (ImagePackImportResult, error) {
+func (s *Service) ImportImagePackWithProgress(ctx context.Context, staged *mxmodel.ImagePackImport, report func(mxmodel.ImagePackUploadProgress)) (mxmodel.ImagePackImportResult, error) {
 	if staged == nil {
-		return ImagePackImportResult{}, mxmodel.ErrImagePackInvalid
+		return mxmodel.ImagePackImportResult{}, mxmodel.ErrImagePackInvalid
 	}
 	if !s.CanImportImagePack(ctx, staged.RoomID) {
-		return ImagePackImportResult{}, mautrix.MForbidden
+		return mxmodel.ImagePackImportResult{}, mautrix.MForbidden
 	}
 	content, err := s.uploadImagePack(ctx, staged, report)
 	if err != nil {
-		return ImagePackImportResult{}, err
+		return mxmodel.ImagePackImportResult{}, err
 	}
 	if report != nil {
 		report(mxmodel.ImagePackUploadProgress{Publishing: true})
 	}
 	resp, err := s.client.Client.SendStateEvent(ctx, staged.RoomID, stateImagePack, staged.StateKey, content)
 	if err != nil {
-		return ImagePackImportResult{}, err
+		return mxmodel.ImagePackImportResult{}, err
 	}
-	return ImagePackImportResult{RoomID: staged.RoomID, StateKey: staged.StateKey, EventID: resp.EventID}, nil
+	return mxmodel.ImagePackImportResult{RoomID: staged.RoomID, StateKey: staged.StateKey, EventID: resp.EventID}, nil
 }
 
 func (s *Service) uploadImagePack(ctx context.Context, staged *mxmodel.ImagePackImport, report func(mxmodel.ImagePackUploadProgress)) (jsontext.Value, error) {

@@ -14,6 +14,7 @@ import (
 
 	"crychic/internal/hicli/database"
 	"crychic/internal/matrix/mxerr"
+
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 

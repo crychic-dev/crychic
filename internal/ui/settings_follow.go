@@ -4,6 +4,7 @@
 package ui
 
 import (
+	"crychic/internal/backend"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"reflect"
@@ -15,7 +16,6 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
@@ -161,35 +161,35 @@ func (a *App) followPrefs(cx *core.Scope) {
 // followServicePrefs passes storage and sync settings to the Matrix service
 // where there is no account manager, which follows them itself.
 func (a *App) followServicePrefs(cx *core.Scope) {
-	service := func(apply func(*matrix.Service)) {
+	service := func(apply func(backend.Service)) {
 		if a.accounts == nil && a.matrix != nil {
 			apply(a.matrix)
 		}
 	}
 	type mediaMemory struct{ mb, items int }
 	onPrefChange(cx, func() mediaMemory { return mediaMemory{a.memoryCacheMB.Get(), a.memoryCacheItems.Get()} }, func(m mediaMemory) {
-		service(func(svc *matrix.Service) { svc.SetMediaMemoryLimits(m.items, int64(m.mb)<<20) })
+		service(func(svc backend.Service) { svc.SetMediaMemoryLimits(m.items, int64(m.mb)<<20) })
 	})
 	onPrefChange(cx, a.mediaCacheMB.Get, func(mb int) {
-		service(func(svc *matrix.Service) { svc.SetMediaCacheMaxBytes(config.MediaCacheBytes(mb)) })
+		service(func(svc backend.Service) { svc.SetMediaCacheMaxBytes(config.MediaCacheBytes(mb)) })
 	})
 	onPrefChange(cx, a.mediaCacheMaxAgeDays.Get, func(days int) {
-		service(func(svc *matrix.Service) { svc.SetMediaCacheMaxAge(config.MediaCacheMaxAge(days)) })
+		service(func(svc backend.Service) { svc.SetMediaCacheMaxAge(config.MediaCacheMaxAge(days)) })
 	})
 	onPrefChange(cx, a.historyMaxAgeDays.Get, func(days int) {
-		service(func(svc *matrix.Service) { svc.SetHistoryMaxAge(config.HistoryMaxAge(days)) })
+		service(func(svc backend.Service) { svc.SetHistoryMaxAge(config.HistoryMaxAge(days)) })
 	})
 	onPrefChange(cx, a.keepSentMedia.Get, func(keep bool) {
-		service(func(svc *matrix.Service) { svc.SetKeepSentMedia(keep) })
+		service(func(svc backend.Service) { svc.SetKeepSentMedia(keep) })
 	})
 	onPrefChange(cx, a.nameDisambiguation.Get, func(on bool) {
-		service(func(svc *matrix.Service) { go svc.SetNameDisambiguation(on) })
+		service(func(svc backend.Service) { go svc.SetNameDisambiguation(on) })
 	})
 	type previewFilters struct{ hideJoinLeaves, hideDeleted bool }
 	onPrefChange(cx, func() previewFilters {
 		return previewFilters{!a.showJoinLeaves.Get(), !a.showDeletedMessages.Get()}
 	}, func(f previewFilters) {
-		service(func(svc *matrix.Service) { svc.SetPreviewFilters(f.hideJoinLeaves, f.hideDeleted) })
+		service(func(svc backend.Service) { svc.SetPreviewFilters(f.hideJoinLeaves, f.hideDeleted) })
 	})
 }
 

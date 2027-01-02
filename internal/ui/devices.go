@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"slices"
 	"time"
 
@@ -14,7 +15,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
@@ -55,7 +55,7 @@ func newOwnDevicesState(cx *core.Scope) ownDevicesState {
 	}
 }
 
-func (a *App) getOwnDevices(ctx context.Context, svc *matrix.Service) ([]mxmodel.OwnDeviceInfo, error) {
+func (a *App) getOwnDevices(ctx context.Context, svc backend.Service) ([]mxmodel.OwnDeviceInfo, error) {
 	if a.getOwnDevicesFn != nil {
 		return a.getOwnDevicesFn(ctx)
 	}
@@ -112,7 +112,7 @@ func (a *App) refreshOwnDevices(cx *core.Scope) {
 	}()
 }
 
-func (a *App) accountManagement(ctx context.Context, svc *matrix.Service) (*mxmodel.AccountManagement, error) {
+func (a *App) accountManagement(ctx context.Context, svc backend.Service) (*mxmodel.AccountManagement, error) {
 	if a.accountManagementFn != nil {
 		return a.accountManagementFn(ctx)
 	}
@@ -122,7 +122,7 @@ func (a *App) accountManagement(ctx context.Context, svc *matrix.Service) (*mxmo
 	return svc.AccountManagement(ctx)
 }
 
-func (a *App) deleteOwnDevices(ctx context.Context, svc *matrix.Service, deviceIDs []id.DeviceID, auth *uia.Auth) error {
+func (a *App) deleteOwnDevices(ctx context.Context, svc backend.Service, deviceIDs []id.DeviceID, auth *uia.Auth) error {
 	if a.deleteOwnDevicesFn != nil {
 		return a.deleteOwnDevicesFn(ctx, deviceIDs, auth)
 	}
@@ -162,7 +162,7 @@ func (a *App) beginDeviceSignOut(cx *core.Scope, deviceIDs []id.DeviceID) {
 	}
 }
 
-func (a *App) renameOwnDevice(ctx context.Context, svc *matrix.Service, deviceID id.DeviceID, name string) error {
+func (a *App) renameOwnDevice(ctx context.Context, svc backend.Service, deviceID id.DeviceID, name string) error {
 	if a.renameOwnDeviceFn != nil {
 		return a.renameOwnDeviceFn(ctx, deviceID, name)
 	}
@@ -172,7 +172,7 @@ func (a *App) renameOwnDevice(ctx context.Context, svc *matrix.Service, deviceID
 	return svc.RenameOwnDevice(ctx, deviceID, name)
 }
 
-func (a *App) startDeviceVerification(ctx context.Context, svc *matrix.Service) error {
+func (a *App) startDeviceVerification(ctx context.Context, svc backend.Service) error {
 	if a.startDeviceVerificationFn != nil {
 		return a.startDeviceVerificationFn(ctx)
 	}

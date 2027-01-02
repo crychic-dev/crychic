@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"crychic/internal/hicli/database"
+
 	"maunium.net/go/mautrix/event"
 )
 

@@ -24,6 +24,9 @@ func (a *App) newServerInfoView(cx *core.Scope) *serverinfo.View {
 		Fetcher: a.serverInfoFetcher,
 		ConnectionStatus: func(homeserverURL string) mxmodel.HomeserverTLSStatus {
 			a.observeService()
+			if a.matrix == nil {
+				return mxmodel.HomeserverTLSUnconfirmed
+			}
 			return a.matrix.Conn().HomeserverConnectionStatus(homeserverURL)
 		},
 		ErrorText:  func(err error) string { return a.inlineMatrixError(locales.For(cx), err) },

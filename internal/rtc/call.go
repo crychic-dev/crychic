@@ -6,6 +6,7 @@ package rtc
 import (
 	"context"
 	"errors"
+	"fmt"
 	"runtime"
 	"slices"
 	"sync"
@@ -25,6 +26,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/backend"
 	"crychic/internal/matrix/calls"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mediacodec/opus"
@@ -221,7 +223,7 @@ func (c *Controller) unlockAndNotify() {
 }
 
 // Availability says why a call cannot start here, or CallFailureNone.
-func Availability(cx *core.Scope, svc *calls.Calls) (state.CallFailure, []mxmodel.RTCFeature) {
+func Availability(cx *core.Scope, svc backend.Calls) (state.CallFailure, []mxmodel.RTCFeature) {
 	if sup := svc.RTCSupport(); !sup.Available() {
 		return state.CallFailureServer, sup.Missing
 	}
@@ -232,7 +234,11 @@ func Availability(cx *core.Scope, svc *calls.Calls) (state.CallFailure, []mxmode
 }
 
 // Join starts this device's call in roomID; it blocks, so run it off the UI thread.
-func (c *Controller) Join(cx *core.Scope, svc *calls.Calls, accountKey string, roomID id.RoomID, roomName string, prefs AudioPrefs) error {
+func (c *Controller) Join(cx *core.Scope, account backend.Calls, accountKey string, roomID id.RoomID, roomName string, prefs AudioPrefs) error {
+	svc, ok := account.(*calls.Calls)
+	if !ok {
+		return fmt.Errorf("calls of %T cannot carry media", account)
+	}
 	c.mu.Lock()
 	if c.call != nil {
 		c.mu.Unlock()

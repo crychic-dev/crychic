@@ -6,6 +6,7 @@ package ui
 import (
 	"bytes"
 	"context"
+	"crychic/internal/backend"
 	"image"
 	"image/color"
 	"image/png"
@@ -295,7 +296,7 @@ func TestFailedInlineMediaPressRetriesInPlaceInsteadOfLightbox(t *testing.T) {
 		s.Timelines[rid] = []*state.Message{msg}
 	})
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, config.DefaultPreferences()), st)
-	a.mediaMgrFn = func() *media.Manager { return mm }
+	a.mediaMgrFn = func() backend.Media { return mm }
 	a.SetInitialRoom(rid)
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
 
@@ -353,10 +354,10 @@ func TestMediaHandleSwitchAccountDuringDownload(t *testing.T) {
 	ref := mxmedia.Ref{MXC: "mxc://example.org/photo", MIME: "image/png", Use: mxmedia.Inline, Size: inlineImageMaxEdge}
 	alice := media.New(testMediaSession(aliceServer.URL), nil)
 	bob := media.New(testMediaSession(bobServer.URL), nil)
-	var active *core.Signal[*media.Manager]
+	var active *core.Signal[backend.Media]
 	var handle *mediaHandle
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-		active = core.NewSignal(cx, alice)
+		active = core.NewSignal[backend.Media](cx, alice)
 		a := newUnmountedTestApp()
 		a.initPrefs(cx)
 		a.initThemeSignals(cx)
@@ -411,7 +412,7 @@ func TestMediaHandleAutoRetriesTransientFailure(t *testing.T) {
 	ref := mxmedia.Ref{MXC: "mxc://example.org/auto-retry", MIME: "image/png", Use: mxmedia.Inline, Size: inlineImageMaxEdge}
 
 	a := newUnmountedTestApp()
-	a.mediaMgrFn = func() *media.Manager { return mm }
+	a.mediaMgrFn = func() backend.Media { return mm }
 	var handle *mediaHandle
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		a.initPrefs(cx)
@@ -464,7 +465,7 @@ func TestMediaHandleHealsWhenOriginalCachesLocally(t *testing.T) {
 	inlineRef := mxmedia.Ref{MXC: mxc, MIME: "image/png", Use: mxmedia.Inline, Size: inlineImageMaxEdge}
 
 	a, _, alice, _ := newMultiAccountClient(t, &secretstoretest.Memory{})
-	a.mediaMgrFn = func() *media.Manager { return mm }
+	a.mediaMgrFn = func() backend.Media { return mm }
 	mm.SetOnRetryAvailable(func() { a.onAccountChanged(alice.ID) })
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(900, 600))
 	var handle *mediaHandle

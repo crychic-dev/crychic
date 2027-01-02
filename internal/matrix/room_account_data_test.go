@@ -13,6 +13,7 @@ import (
 	"crychic/internal/hicli"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/state"
+
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 )

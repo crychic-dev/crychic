@@ -5,6 +5,7 @@ package ui
 
 import (
 	"bytes"
+	"crychic/internal/backend"
 	"fmt"
 	"image"
 	"image/color"
@@ -678,14 +679,14 @@ func TestLightboxAccountSwitchWhileLoading(t *testing.T) {
 				t.Fatal(err)
 			}
 			t.Cleanup(alice.Stop)
-			a.bindSession(&matrix.AccountSession{ID: "alice", Store: a.store, Service: alice}, false)
+			a.bindSession(&backend.Session{ID: "alice", Store: a.store, Service: alice.Backend()}, false)
 			bob := state.NewStore()
 			bob.WithLock(func(s *state.Store) {
 				s.Account.LoggedIn = true
 				s.Account.Verified = true
 				s.Account.UserID = "@bob:example.org"
 			})
-			second := &matrix.AccountSession{ID: "bob", Store: bob, Service: matrix.NewLocalService(bob)}
+			second := &backend.Session{ID: "bob", Store: bob, Service: matrix.NewLocalService(bob).Backend()}
 			preview := *msg
 			preview.MsgType = kind
 			preview.MediaMXC = "mxc://example.org/first"

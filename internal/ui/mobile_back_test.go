@@ -231,7 +231,7 @@ func TestPredictiveSearchBack(t *testing.T) {
 func TestMobileBackStepsThroughSettings(t *testing.T) {
 	t.Parallel()
 	a, st, app := newMobileBackTestApp(t, mobileTestEnv(), nil)
-	a.matrix = matrix.NewLocalService(st)
+	a.matrix = matrix.NewLocalService(st).Backend()
 	t.Cleanup(func() { a.matrix = nil })
 
 	app.Resize(390, 844)

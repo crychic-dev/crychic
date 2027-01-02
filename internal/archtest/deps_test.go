@@ -31,6 +31,7 @@ var forbidden = map[string][]string{
 	"localsecurity":    {"config", "cache", "custody", "dbguard", "secretstore", "state", "hicli", "matrix", "ui"},
 	"clienterr":        {"config", "cache", "custody", "dbguard", "state", "hicli", "matrix", "ui"},
 	"matrix":           {"translation", "transcription", "ui"},
+	"backend":          {"cache", "custody", "hicli", "matrix/media", "matrix/trust", "matrix/calls", "matrix/conn", "matrix/identity", "matrix/presence", "matrix/roomstate", "rtc", "ui"},
 	"matrix/mxmodel":   {"config", "cache", "custody", "dbguard", "hicli", "rtc", "ui"},
 	"matrix/mxmedia":   {"config", "cache", "custody", "dbguard", "hicli", "rtc", "ui"},
 	"matrix/gomukscmd": {"config", "cache", "custody", "dbguard", "hicli/database", "hicli/jsoncmd", "rtc", "ui"},
@@ -42,8 +43,13 @@ var forbidden = map[string][]string{
 	"mxrich":           {"config", "cache", "state", "hicli", "ui"},
 }
 
+// uiBackends are the packages that hold live state of the Matrix side. The
+// interface reaches them through package backend, so that a platform may run
+// them in another thread. Its tests may build them directly.
+var uiBackends = []string{"matrix", "matrix/media", "matrix/trust", "matrix/calls", "matrix/conn", "matrix/identity", "matrix/presence", "matrix/roomstate", "cache", "custody"}
+
 // matrixFeatures is ordered from dependencies to their consumers.
-var matrixFeatures = []string{"matrix/mxmodel", "matrix/mxerr", "matrix/lru", "matrix/delayed", "matrix/uia", "matrix/media", "matrix/conn", "matrix/identity", "matrix/trust", "matrix/presence", "matrix/sticky", "matrix/roomstate", "matrix/calls"}
+var matrixFeatures = []string{"matrix/mxmedia", "matrix/mxmodel", "matrix/gomukscmd", "matrix/mxerr", "matrix/lru", "matrix/delayed", "matrix/uia", "matrix/media", "matrix/conn", "matrix/identity", "matrix/trust", "matrix/presence", "matrix/sticky", "matrix/roomstate", "matrix/calls"}
 
 // mediaCodecOwner is the one package, with its subpackages, whose
 // production code may import the codecs in mediaCodecImports; every other package goes through it, so
@@ -187,6 +193,24 @@ func TestDirectImportBoundaries(t *testing.T) {
 					t.Errorf("%s directly imports forbidden package %s", importer, imp)
 				}
 			}
+		}
+	}
+}
+
+func TestInterfaceUsesBackendPackage(t *testing.T) {
+	goBin, err := exec.LookPath("go")
+	if err != nil {
+		t.Skip("go tool not found")
+	}
+	const tmpl = "{{$p := .ImportPath}}{{range .Imports}}{{$p}} {{.}}\n{{end}}"
+	out, err := exec.Command(goBin, "list", "-tags", buildTags(), "-f", tmpl, mod+"ui/...").Output()
+	if err != nil {
+		t.Fatalf("go list: %v", err)
+	}
+	for _, line := range strings.Split(string(out), "\n") {
+		importer, imp, _ := strings.Cut(line, " ")
+		if slices.Contains(uiBackends, strings.TrimPrefix(imp, mod)) {
+			t.Errorf("%s imports %s; reach it through %sbackend", importer, imp, mod)
 		}
 	}
 }

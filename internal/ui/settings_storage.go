@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"slices"
 	"time"
 
@@ -15,7 +16,6 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/theme"
@@ -149,7 +149,7 @@ func (s *settingsState) refreshHistoryStats() {
 
 // clearHistory runs one history clear in the background, then reloads the
 // history breakdown and announces what was freed.
-func (s *settingsState) clearHistory(key string, clear func(context.Context, *matrix.Service) (int64, error)) {
+func (s *settingsState) clearHistory(key string, clear func(context.Context, backend.Service) (int64, error)) {
 	st := s.storage
 	if st.clearingHistory.GetUntracked() != "" {
 		return
@@ -209,7 +209,7 @@ func (s *settingsState) refreshStats() {
 
 // clearStorage runs one clear in the background, then reloads the
 // breakdown and says how much it freed.
-func (s *settingsState) clearStorage(key string, clear func(context.Context, *matrix.Service) (int64, error)) {
+func (s *settingsState) clearStorage(key string, clear func(context.Context, backend.Service) (int64, error)) {
 	st := s.storage
 	if st.clearing.GetUntracked() != "" {
 		return
@@ -414,7 +414,7 @@ func (s *settingsState) storageOverviewRow(cx *core.Scope) core.Node {
 		},
 		func() bool { return st.clearing.Get() == storageClearAll },
 		func() {
-			s.clearStorage(storageClearAll, func(ctx context.Context, svc *matrix.Service) (int64, error) {
+			s.clearStorage(storageClearAll, func(ctx context.Context, svc backend.Service) (int64, error) {
 				return 0, svc.ClearMediaCache(ctx)
 			})
 		},
@@ -537,7 +537,7 @@ func (s *settingsState) storageKindRow(cx *core.Scope, k storageKind) core.Node 
 		func() string { return k.key },
 		func() bool { return used().Count == 0 },
 		func() {
-			s.clearStorage(k.key, func(ctx context.Context, svc *matrix.Service) (int64, error) {
+			s.clearStorage(k.key, func(ctx context.Context, svc backend.Service) (int64, error) {
 				return svc.ClearCachedMediaKind(ctx, k.kind)
 			})
 		},
@@ -675,7 +675,7 @@ func (s *settingsState) storageChatsPage(cx *core.Scope) core.Node {
 					if roomID == "" {
 						return
 					}
-					s.clearStorage(string(roomID), func(ctx context.Context, svc *matrix.Service) (int64, error) {
+					s.clearStorage(string(roomID), func(ctx context.Context, svc backend.Service) (int64, error) {
 						return svc.ClearRoomCachedMedia(ctx, roomID)
 					})
 				},
@@ -911,7 +911,7 @@ func (s *settingsState) storageHistoryChatsPage(cx *core.Scope) core.Node {
 					if roomID == "" {
 						return
 					}
-					s.clearHistory(string(roomID), func(ctx context.Context, svc *matrix.Service) (int64, error) {
+					s.clearHistory(string(roomID), func(ctx context.Context, svc backend.Service) (int64, error) {
 						return svc.ClearRoomHistory(ctx, roomID)
 					})
 				},

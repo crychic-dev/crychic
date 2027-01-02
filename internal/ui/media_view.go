@@ -6,12 +6,12 @@ package ui
 import (
 	"container/list"
 	"context"
+	"crychic/internal/backend"
+	"crychic/internal/matrix/mxerr"
 	"os"
 	"strings"
 	"sync"
 	"time"
-
-	"crychic/internal/matrix/media"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
@@ -20,7 +20,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/mediacodec"
 	"crychic/internal/state"
@@ -33,7 +32,7 @@ import (
 const inlineImageMaxEdge = mxmedia.InlineImageMaxEdge
 
 type mediaRequest struct {
-	mgr *media.Manager
+	mgr backend.Media
 	ref mxmedia.Ref
 }
 
@@ -49,7 +48,7 @@ const maxMediaAutoRetries = 3
 // picture at once on the first frame, else a fetch.
 type mediaHandle struct {
 	a        *App
-	svc      func() *matrix.Service
+	svc      func() backend.Service
 	ref      func() mxmedia.Ref
 	fallback func() mxmedia.Ref
 	res      *core.Resource[fetchedMedia]
@@ -60,7 +59,7 @@ type mediaHandle struct {
 
 type mediaProgress struct{ done, total int64 }
 
-func (a *App) mediaManager() *media.Manager {
+func (a *App) mediaManager() backend.Media {
 	if a.mediaMgrFn != nil {
 		return a.mediaMgrFn()
 	}
@@ -70,7 +69,7 @@ func (a *App) mediaManager() *media.Manager {
 	return nil
 }
 
-func (h *mediaHandle) mediaManager() *media.Manager {
+func (h *mediaHandle) mediaManager() backend.Media {
 	if h.svc != nil {
 		if s := h.svc(); s != nil {
 			return s.Media()
@@ -92,7 +91,7 @@ func (a *App) trackMedia(cx *core.Scope, ref, fallback func() mxmedia.Ref) *medi
 	return a.trackMediaFor(cx, nil, ref, fallback)
 }
 
-func (a *App) trackMediaFor(cx *core.Scope, svc func() *matrix.Service, ref, fallback func() mxmedia.Ref) *mediaHandle {
+func (a *App) trackMediaFor(cx *core.Scope, svc func() backend.Service, ref, fallback func() mxmedia.Ref) *mediaHandle {
 	h := &mediaHandle{a: a, svc: svc, ref: ref, fallback: fallback, progress: core.NewSignal(cx, mediaProgress{})}
 	request := core.NewMemo(cx, h.request)
 	key := func() (mediaRequest, bool) {
@@ -560,7 +559,11 @@ func (a *App) copyImageToClipboard(
 		} else {
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
-			raw, mime, err = svc.Media().FetchOriginalBytes(ctx, mxc, encFile)
+			if mgr := svc.Media(); mgr != nil {
+				raw, mime, err = mgr.FetchOriginalBytes(ctx, mxc, encFile)
+			} else {
+				err = mxerr.ErrClientUnavailable
+			}
 			if mime == "" {
 				mime = mimeHint
 			}

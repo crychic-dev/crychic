@@ -5,20 +5,20 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 
 	"crychic/internal/matrix/uia"
 
 	"github.com/nsgo-dev/nsgo/core"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
 
-func (a *App) deactivateAccount(ctx context.Context, svc *matrix.Service, erase bool, auth *uia.Auth) error {
+func (a *App) deactivateAccount(ctx context.Context, svc backend.Service, erase bool, auth *uia.Auth) error {
 	if a.deactivateAccountFn != nil {
 		return a.deactivateAccountFn(ctx, erase, auth)
 	}

@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"errors"
 	"slices"
 	"time"
@@ -14,7 +15,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/state"
 
@@ -26,7 +26,7 @@ import (
 
 // addSpaceChild lists the joined room childID in spaceID. With admitMembers,
 // members of the space may then join the room without an invite.
-func (a *App) addSpaceChild(ctx context.Context, svc *matrix.Service, spaceID, childID id.RoomID, admitMembers bool) error {
+func (a *App) addSpaceChild(ctx context.Context, svc backend.Service, spaceID, childID id.RoomID, admitMembers bool) error {
 	if a.addSpaceChildHook != nil {
 		return a.addSpaceChildHook(ctx, spaceID, childID, admitMembers)
 	}

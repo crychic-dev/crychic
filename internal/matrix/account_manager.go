@@ -18,6 +18,7 @@ import (
 	"github.com/rs/zerolog"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/backend"
 	"crychic/internal/cache"
 	"crychic/internal/config"
 	"crychic/internal/custody"
@@ -51,6 +52,9 @@ type AccountSession struct {
 	restored    bool
 	cancelStart context.CancelFunc
 	started     sync.WaitGroup
+
+	backendOnce sync.Once
+	backend     *backend.Session
 }
 
 func (s *AccountSession) account() (a state.AccountState) {

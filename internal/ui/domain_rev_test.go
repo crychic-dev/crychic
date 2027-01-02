@@ -218,7 +218,7 @@ func TestDomainRevisionIsolation(t *testing.T) {
 		{"explicit refresh without store change", func(a *App, _ *state.Store) { a.NotifyStateChanged() },
 			domainCounts{1, 1, 1, 1, 1, 1, 1, 1, 1, 1}},
 		{"service bound with store change", func(a *App, store *state.Store) {
-			a.matrix = matrix.NewLocalService(store)
+			a.matrix = matrix.NewLocalService(store).Backend()
 			writeDomain(state.DomainPresence, presence)(a, store)
 		}, domainCounts{presence: 1, service: 1}},
 		{"capabilities loaded with store change", func(a *App, store *state.Store) {

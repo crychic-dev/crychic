@@ -6,6 +6,7 @@ package ui
 import (
 	"cmp"
 	"context"
+	"crychic/internal/matrix/mxerr"
 	"errors"
 	"fmt"
 	"os"
@@ -380,6 +381,9 @@ func (a *App) saveAttachmentAs(cx *core.Scope, m *state.Message) {
 		a.runDownloadJob(&downloadJob{
 			item: item,
 			save: func(ctx context.Context, _ string, progress func(int64, int64)) (string, error) {
+				if manager == nil {
+					return "", mxerr.ErrClientUnavailable
+				}
 				return manager.SaveAttachmentAs(ctx, mxc, encFile, path, expected, progress)
 			},
 			discard: func() { manager.DiscardPartialDownload(mxc, encFile) },
@@ -420,6 +424,9 @@ func (a *App) downloadAttachment(cx *core.Scope, m *state.Message, onExisting, o
 	a.runDownloadJob(&downloadJob{
 		item: item,
 		save: func(ctx context.Context, dir string, progress func(int64, int64)) (string, error) {
+			if media == nil {
+				return "", mxerr.ErrClientUnavailable
+			}
 			return media.DownloadAttachment(ctx, mxc, encFile, name, dir, expected, progress)
 		},
 		onDone:  onDownloaded,

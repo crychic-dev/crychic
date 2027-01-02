@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"net/http"
 	"net/http/httptest"
 	"sync/atomic"
@@ -55,7 +56,7 @@ func TestSidebarAvatarAcrossRoomSwitch(t *testing.T) {
 	a, st, app := newMobileBackTestApp(t, mobileTestEnv(), func(s *state.Store) {
 		s.Rooms[room] = &state.Room{ID: room, Name: "Lobby", Abbr: "L"}
 	})
-	a.mediaMgrFn = func() *media.Manager { return mgr }
+	a.mediaMgrFn = func() backend.Media { return mgr }
 	update := func(mxc id.ContentURIString) {
 		st.WithLock(func(s *state.Store) { s.Rooms[room].AvatarMXC = mxc })
 		a.NotifyStateChanged()

@@ -129,7 +129,7 @@ func TestPersonalCollectionAddImageFromFileAndErrorFormatting(t *testing.T) {
 	}
 
 	a, st, driver := newInviteTestApp(t, 1100, 740, nil)
-	a.matrix = matrix.NewLocalService(st)
+	a.matrix = matrix.NewLocalService(st).Backend()
 	t.Cleanup(func() { a.matrix = nil })
 
 	driver.PickFiles = func(nsgotest.FilePick) []core.File {

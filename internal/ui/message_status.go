@@ -245,7 +245,7 @@ func (a *App) statusLineNode(cx *core.Scope, kind chatRowPoolKind, msgFn func() 
 						if rid == "" {
 							rid = roomIDFn()
 						}
-						return a.matrix.MessageLink(rid, cur.EventID, cur.Sender) != ""
+						return a.messageLink(rid, cur.EventID, cur.Sender) != ""
 					},
 					Then: func(menuCx *core.Scope) core.Node {
 						return a.adwContextMenuItemFunc(lucide.Link, func() string { return locales.MsgCopyMessageLink(menuCx) }, func() {
@@ -257,7 +257,7 @@ func (a *App) statusLineNode(cx *core.Scope, kind chatRowPoolKind, msgFn func() 
 							if rid == "" {
 								rid = roomIDFn()
 							}
-							if link := a.matrix.MessageLink(rid, cur.EventID, cur.Sender); link != "" {
+							if link := a.messageLink(rid, cur.EventID, cur.Sender); link != "" {
 								menuCx.SetClipboard(link)
 								a.showToast(locales.MsgCopiedMessageLink(menuCx))
 							}

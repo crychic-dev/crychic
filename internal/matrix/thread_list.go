@@ -18,13 +18,6 @@ import (
 
 const threadListPageLimit = 20
 
-// ThreadListPage is a page of a room's threads, newest activity first.
-type ThreadListPage struct {
-	Items []mxmodel.ThreadListItem
-	// NextBatch fetches the next older page; "" on the last page.
-	NextBatch string
-}
-
 // SupportsThreadList reports whether the server lists threads (Matrix v1.4).
 func (s *Service) SupportsThreadList() bool {
 	return s.threadedReceipts()
@@ -33,7 +26,7 @@ func (s *Service) SupportsThreadList() bool {
 // ListThreads fetches a page of roomID's threads from the server, only those
 // the user took part in when participated is set. Their reply counts update
 // the room's thread summaries where the server knows more replies.
-func (s *Service) ListThreads(ctx context.Context, roomID id.RoomID, participated bool, from string) (*ThreadListPage, error) {
+func (s *Service) ListThreads(ctx context.Context, roomID id.RoomID, participated bool, from string) (*mxmodel.ThreadListPage, error) {
 	if s == nil || s.client == nil || !s.client.IsLoggedIn() || roomID == "" {
 		return nil, mxerr.ErrClientUnavailable
 	}
@@ -46,7 +39,7 @@ func (s *Service) ListThreads(ctx context.Context, roomID id.RoomID, participate
 		return nil, err
 	}
 	var events []*database.Event
-	page := &ThreadListPage{NextBatch: resp.NextBatch}
+	page := &mxmodel.ThreadListPage{NextBatch: resp.NextBatch}
 	for _, entry := range resp.Threads {
 		if entry == nil || entry.Root == nil {
 			continue

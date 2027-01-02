@@ -5,13 +5,13 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"strings"
 
 	"github.com/nsgo-dev/nsgo/core"
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
@@ -269,7 +269,7 @@ func (s *settingsProfile) saveDisplayName() {
 	}
 	s.app.runMatrixOp(s.cx, matrixOp{
 		Busy: s.savingName,
-		Work: func(ctx context.Context, svc *matrix.Service) error {
+		Work: func(ctx context.Context, svc backend.Service) error {
 			return svc.SetOwnDisplayName(ctx, next)
 		},
 		ErrToast: locales.SettingsUpdateNameFailed,
@@ -291,7 +291,7 @@ func (s *settingsProfile) saveStatus(next string) {
 	}
 	s.app.runMatrixOp(s.cx, matrixOp{
 		Busy: s.savingStatus,
-		Work: func(ctx context.Context, svc *matrix.Service) error {
+		Work: func(ctx context.Context, svc backend.Service) error {
 			presence := svc.Presence()
 			if presence == nil {
 				return mxerr.ErrClientUnavailable
@@ -462,13 +462,13 @@ func (s *settingsProfile) presenceModeOption(label func() string, mode config.Pr
 func (s *settingsProfile) pickAvatar() {
 	if s.serverCaps().CanSetAvatar {
 		s.pickProfileImage(s.uploadingAvatar, locales.SettingsChooseAvatarTitle(s.cx),
-			(*matrix.Service).SetOwnAvatar, locales.SettingsUpdateAvatarFailed, locales.SettingsAvatarUpdated)
+			backend.Service.SetOwnAvatar, locales.SettingsUpdateAvatarFailed, locales.SettingsAvatarUpdated)
 	}
 }
 
 func (s *settingsProfile) pickProfileImage(
 	busy *core.Signal[bool], title string,
-	upload func(*matrix.Service, context.Context, string, string, string) error,
+	upload func(backend.Service, context.Context, string, string, string) error,
 	failed func(*core.Scope, string) string, updated func(*core.Scope) string,
 ) {
 	if s.app.matrix == nil || busy.GetUntracked() || s.cx.Disposed() {
@@ -486,7 +486,7 @@ func (s *settingsProfile) pickProfileImage(
 		file := files[0]
 		if err != nil || !active || !s.app.runMatrixOp(s.cx, matrixOp{
 			Busy: busy,
-			Work: func(ctx context.Context, svc *matrix.Service) error {
+			Work: func(ctx context.Context, svc backend.Service) error {
 				defer removePickedFile(file)
 				return upload(svc, ctx, file.Path, file.Name, file.MIME)
 			},
@@ -501,7 +501,7 @@ func (s *settingsProfile) pickProfileImage(
 func (s *settingsProfile) clearAvatar() {
 	s.app.runMatrixOp(s.cx, matrixOp{
 		Busy:     s.uploadingAvatar,
-		Work:     func(ctx context.Context, svc *matrix.Service) error { return svc.ClearOwnAvatar(ctx) },
+		Work:     func(ctx context.Context, svc backend.Service) error { return svc.ClearOwnAvatar(ctx) },
 		ErrToast: locales.SettingsRemoveAvatarFailed,
 		OnOK:     func() { s.app.showToast(locales.SettingsAvatarRemoved(s.cx)) },
 	})
@@ -515,7 +515,7 @@ func (s *settingsProfile) refreshOwnBanner() {
 	uid := s.accountSnapshot().UserID
 	s.app.runMatrixOp(s.cx, matrixOp{
 		CancelOnDispose: true,
-		Work: func(ctx context.Context, svc *matrix.Service) error {
+		Work: func(ctx context.Context, svc backend.Service) error {
 			_, err := svc.GetUserBanner(ctx, uid)
 			return err
 		},
@@ -525,14 +525,14 @@ func (s *settingsProfile) refreshOwnBanner() {
 func (s *settingsProfile) pickBanner() {
 	if s.serverCaps().CanSetBanner {
 		s.pickProfileImage(s.uploadingBanner, locales.SettingsChooseBannerTitle(s.cx),
-			(*matrix.Service).SetOwnBanner, locales.SettingsUpdateBannerFailed, locales.SettingsBannerUpdated)
+			backend.Service.SetOwnBanner, locales.SettingsUpdateBannerFailed, locales.SettingsBannerUpdated)
 	}
 }
 
 func (s *settingsProfile) clearBanner() {
 	s.app.runMatrixOp(s.cx, matrixOp{
 		Busy:     s.uploadingBanner,
-		Work:     func(ctx context.Context, svc *matrix.Service) error { return svc.ClearOwnBanner(ctx) },
+		Work:     func(ctx context.Context, svc backend.Service) error { return svc.ClearOwnBanner(ctx) },
 		ErrToast: locales.SettingsRemoveBannerFailed,
 		OnOK:     func() { s.app.showToast(locales.SettingsBannerRemoved(s.cx)) },
 	})

@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"errors"
 	"time"
 
@@ -14,7 +15,6 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/state"
 
@@ -30,7 +30,7 @@ const spaceChildTimeout = 30 * time.Second
 
 // removeSpaceChild unlists childID from spaceID. With revokeMembers, members
 // of the space then need an invite to join the room.
-func (a *App) removeSpaceChild(ctx context.Context, svc *matrix.Service, spaceID, childID id.RoomID, revokeMembers bool) error {
+func (a *App) removeSpaceChild(ctx context.Context, svc backend.Service, spaceID, childID id.RoomID, revokeMembers bool) error {
 	if a.removeSpaceChildHook != nil {
 		return a.removeSpaceChildHook(ctx, spaceID, childID, revokeMembers)
 	}
@@ -116,7 +116,7 @@ func (a *App) openRemoveSpaceChild(initial spaceChildRemoval) {
 }
 
 // moveSpaceChild moves childID by delta places in spaceID's order.
-func (a *App) moveSpaceChild(ctx context.Context, svc *matrix.Service, spaceID, childID id.RoomID, delta int) error {
+func (a *App) moveSpaceChild(ctx context.Context, svc backend.Service, spaceID, childID id.RoomID, delta int) error {
 	if a.moveSpaceChildHook != nil {
 		return a.moveSpaceChildHook(ctx, spaceID, childID, delta)
 	}

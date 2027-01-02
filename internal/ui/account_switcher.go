@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"errors"
 	"strconv"
 
@@ -16,7 +17,6 @@ import (
 
 	"crychic/internal/keywrap"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/state"
 
 	"crychic/internal/matrix/mxmodel"
@@ -321,7 +321,7 @@ func (a *App) accountSwitcherRow(cx *core.Scope, item func() mxmodel.AccountSumm
 	}
 	idKey := core.Untracked(cx, func() string { return item().ID })
 	mgr := a.accounts
-	svc := func() *matrix.Service {
+	svc := func() backend.Service {
 		if mgr == nil {
 			return a.matrix
 		}

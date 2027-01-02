@@ -4,6 +4,9 @@
 package ui
 
 import (
+	"crychic/internal/backend"
+	"crychic/internal/matrix"
+	"crychic/internal/state"
 	"os"
 	"testing"
 	"time"
@@ -13,6 +16,7 @@ import (
 )
 
 func TestMain(m *testing.M) {
+	UseLocalBackend(func(s *state.Store) backend.Service { return matrix.NewLocalService(s).Backend() })
 	// The timeline splits days in the local zone. Fixtures give times in UTC,
 	// and a day divider falling between them moves rows.
 	time.Local = time.UTC

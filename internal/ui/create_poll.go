@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"slices"
 	"strconv"
 
@@ -15,7 +16,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 
 	"crychic/internal/matrix/mxmodel"
@@ -37,7 +37,7 @@ type pollAnswerField struct {
 	text *core.Signal[string]
 }
 
-func (a *App) sendPoll(ctx context.Context, svc *matrix.Service, roomID id.RoomID, draft mxmodel.PollDraft, rel mxmodel.Relation) error {
+func (a *App) sendPoll(ctx context.Context, svc backend.Service, roomID id.RoomID, draft mxmodel.PollDraft, rel mxmodel.Relation) error {
 	if a.sendPollFn != nil {
 		return a.sendPollFn(ctx, roomID, draft, rel)
 	}

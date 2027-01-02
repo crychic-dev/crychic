@@ -378,7 +378,7 @@ func TestPaletteDirectoryFailureDropsOnlyPreviousQuery(t *testing.T) {
 	if got := selectable(); !slices.Equal(got, []string{"public:!alice:example.org", "more:public"}) {
 		t.Fatalf("first page selections = %v", got)
 	}
-	a.matrix = matrix.NewLocalService(store)
+	a.matrix = matrix.NewLocalService(store).Backend()
 	directory.more()
 	stepUntil(t, app, "directory pagination error", func() bool { return directory.errText.Get() != "" })
 	if got := selectable(); !slices.Equal(got, []string{"public:!alice:example.org"}) || directory.page.Get().NextBatch != "more" {

@@ -3,6 +3,8 @@
 
 package mxmodel
 
+import "crychic/internal/state"
+
 // SearchOrder is the order of the messages a search finds.
 type SearchOrder int
 
@@ -12,3 +14,10 @@ const (
 	// SearchRelevance lists first the messages that fit the query best.
 	SearchRelevance
 )
+
+// SearchPage is one page of message search results. NextBatch is empty on the
+// last page.
+type SearchPage struct {
+	Hits      []state.SearchHit
+	NextBatch string
+}

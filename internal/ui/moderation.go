@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"errors"
 	"fmt"
 	"slices"
@@ -18,7 +19,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/state"
 
@@ -121,7 +121,7 @@ func (a *App) muteOrUnmuteMember(cx *core.Scope, roomID id.RoomID, userID id.Use
 	}
 	started := a.runMatrixOp(cx, matrixOp{
 		Finally: onDone,
-		Work: func(ctx context.Context, svc *matrix.Service) error {
+		Work: func(ctx context.Context, svc backend.Service) error {
 			if mute {
 				return svc.MuteMember(ctx, roomID, userID)
 			}
@@ -654,7 +654,7 @@ func (a *App) buildBannedMembersPopup(cx *core.Scope, currentRoom func() id.Room
 		}
 		started := a.runMatrixOp(cx, matrixOp{
 			Finally: func() { unbanning.Set("") },
-			Work: func(ctx context.Context, svc *matrix.Service) error {
+			Work: func(ctx context.Context, svc backend.Service) error {
 				return svc.UnbanUser(ctx, rid, member.UserID)
 			},
 			ErrToast: locales.ModUnbanFailed,

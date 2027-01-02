@@ -12,3 +12,10 @@ type ThreadListItem struct {
 	Root    *state.Message
 	Summary state.ThreadSummary
 }
+
+// ThreadListPage is a page of a room's threads, newest activity first.
+type ThreadListPage struct {
+	Items []ThreadListItem
+	// NextBatch fetches the next older page; "" on the last page.
+	NextBatch string
+}

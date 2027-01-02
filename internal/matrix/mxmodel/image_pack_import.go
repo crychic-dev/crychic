@@ -55,3 +55,10 @@ type ImagePackMedia struct {
 }
 
 type ImagePackMediaField struct{ Shortcode, Key, Name string }
+
+// ImagePackImportResult names the pack an import published.
+type ImagePackImportResult struct {
+	RoomID   id.RoomID
+	StateKey string
+	EventID  id.EventID
+}

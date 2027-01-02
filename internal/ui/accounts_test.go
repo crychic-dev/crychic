@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"os"
 	"path/filepath"
 	"slices"
@@ -32,7 +33,7 @@ import (
 	"crychic/internal/theme"
 )
 
-func newSingleAccountTestSession(t *testing.T, a *App, store *cache.Store, secrets secretstore.Store) *matrix.AccountSession {
+func newSingleAccountTestSession(t *testing.T, a *App, store *cache.Store, secrets secretstore.Store) *backend.Session {
 	t.Helper()
 	dirs := config.Dirs{Data: t.TempDir()}
 	svc, err := matrix.NewService(dirs, zerolog.Nop(), a.store, store, a.NotifyStateChanged, secrets)
@@ -43,15 +44,15 @@ func newSingleAccountTestSession(t *testing.T, a *App, store *cache.Store, secre
 	prefs := a.accountPrefs()
 	svc.SetAccountPrefsStore(prefs)
 	svc.SetNotificationHandler(a)
-	return &matrix.AccountSession{Dirs: dirs, Store: a.store, Prefs: prefs, Cache: store, Service: svc}
+	return &backend.Session{Store: a.store, Prefs: prefs, Cache: store, Service: svc.Backend()}
 }
 
-func newMultiAccountTestApp(t *testing.T) (*App, *matrix.AccountManager, *matrix.AccountSession, *matrix.AccountSession, *nsgotest.App) {
+func newMultiAccountTestApp(t *testing.T) (*App, backend.Accounts, *backend.Session, *backend.Session, *nsgotest.App) {
 	t.Helper()
 	return newMultiAccountTestAppWith(t, &secretstoretest.Memory{})
 }
 
-func newMultiAccountTestAppWith(t *testing.T, secrets secretstore.Store, opts ...nsgotest.Option) (*App, *matrix.AccountManager, *matrix.AccountSession, *matrix.AccountSession, *nsgotest.App) {
+func newMultiAccountTestAppWith(t *testing.T, secrets secretstore.Store, opts ...nsgotest.Option) (*App, backend.Accounts, *backend.Session, *backend.Session, *nsgotest.App) {
 	t.Helper()
 	a, mgr, sessA, sessB := newMultiAccountClient(t, secrets)
 	drv := nsgotest.Start(t, a.Root, append([]nsgotest.Option{nsgotest.Size(1100, 720)}, opts...)...)
@@ -59,7 +60,7 @@ func newMultiAccountTestAppWith(t *testing.T, secrets secretstore.Store, opts ..
 	return a, mgr, sessA, sessB, drv
 }
 
-func newMultiAccountClient(t *testing.T, secrets secretstore.Store) (*App, *matrix.AccountManager, *matrix.AccountSession, *matrix.AccountSession) {
+func newMultiAccountClient(t *testing.T, secrets secretstore.Store) (*App, backend.Accounts, *backend.Session, *backend.Session) {
 	t.Helper()
 	dirs := config.Dirs{Config: t.TempDir(), Data: t.TempDir(), Cache: t.TempDir(), Logs: t.TempDir()}
 	if err := config.EnsureDirs(dirs); err != nil {
@@ -74,7 +75,7 @@ func newMultiAccountClient(t *testing.T, secrets secretstore.Store) (*App, *matr
 		t.Fatal(err)
 	}
 
-	addAccount := func(user id.UserID, display string, roomID id.RoomID, roomName string) *matrix.AccountSession {
+	addAccount := func(user id.UserID, display string, roomID id.RoomID, roomName string) *backend.Session {
 		sess, err := mgr.BeginAddAccount(t.Context())
 		if err != nil {
 			t.Fatal(err)
@@ -105,7 +106,7 @@ func newMultiAccountClient(t *testing.T, secrets secretstore.Store) (*App, *matr
 		if err != nil {
 			t.Fatal(err)
 		}
-		return committed
+		return committed.Backend()
 	}
 
 	sessA := addAccount("@alice:example.org", "Alice", "!alpha:example.org", "Alpha Room")
@@ -116,8 +117,8 @@ func newMultiAccountClient(t *testing.T, secrets secretstore.Store) (*App, *matr
 	}
 
 	a := NewApp(dirs, prefsStore, sessA.Store)
-	a.BindAccountManager(mgr)
-	return a, mgr, sessA, sessB
+	a.BindAccountManager(mgr.Backend())
+	return a, mgr.Backend(), sessA, sessB
 }
 
 func TestMultiAccountSwitchDiscardsLinkConfirmation(t *testing.T) {
@@ -127,7 +128,7 @@ func TestMultiAccountSwitchDiscardsLinkConfirmation(t *testing.T) {
 	a.openLinkConfirm(link)
 	drv.Settle()
 	drv.Find("text:" + link.URL)
-	for _, session := range []*matrix.AccountSession{bob, alice} {
+	for _, session := range []*backend.Session{bob, alice} {
 		if !a.switchAccount(session.ID) {
 			t.Fatal("switch failed")
 		}
@@ -516,7 +517,11 @@ func TestMultiAccountLogoutReportsCleanupFailure(t *testing.T) {
 	t.Parallel()
 	a, mgr, alice, bob, drv := newMultiAccountTestApp(t)
 	// Keep settings.db writable but prevent removal of the account directory.
-	parent := filepath.Dir(alice.Dirs.Config)
+	dirs, err := config.AccountDirs(a.dirs, alice.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parent := filepath.Dir(dirs.Config)
 	if err := os.Chmod(parent, 0o500); err != nil {
 		t.Fatal(err)
 	}
@@ -534,7 +539,7 @@ func TestMultiAccountLogoutReportsCleanupFailure(t *testing.T) {
 		t.Fatal("cleanup failure must not undo account removal")
 	}
 	drv.Find("text:Beta Room")
-	if _, err := os.Stat(alice.Dirs.Config); err != nil {
+	if _, err := os.Stat(dirs.Config); err != nil {
 		t.Fatalf("expected Alice's directory to remain after failed cleanup: %v", err)
 	}
 	if got := a.toastText.Get(); got == "" || got == "Logged out" {
@@ -749,7 +754,7 @@ func TestMultiAccountMergedUnreadBadgeAndSettingsToggle(t *testing.T) {
 			UnreadNotifs: 4,
 		}
 	})
-	sessC, err = mgr.CommitPendingAccount()
+	sessC, err = mgr.CommitPendingSession(mgr.PendingSession())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -894,7 +899,7 @@ func (s *lockedTestSecrets) Get(key string) (string, bool, error) {
 	return s.Memory.Get(key)
 }
 
-func startLockedAccount(t *testing.T) (*matrix.AccountManager, *lockedTestSecrets, *nsgotest.App) {
+func startLockedAccount(t *testing.T) (backend.Accounts, *lockedTestSecrets, *nsgotest.App) {
 	t.Helper()
 	dirs := config.Dirs{Config: t.TempDir(), Data: t.TempDir(), Cache: t.TempDir(), Logs: t.TempDir()}
 	prefs := configtest.PrefsStore(t, dirs.Data, config.DefaultPreferences())
@@ -953,10 +958,10 @@ func startLockedAccount(t *testing.T) (*matrix.AccountManager, *lockedTestSecret
 		t.Fatal(err)
 	}
 	a := NewApp(dirs, prefs, state.NewStore())
-	a.BindAccountManager(mgr)
+	a.BindAccountManager(mgr.Backend())
 	drv := nsgotest.Start(t, a.Root, nsgotest.Size(360, 720))
 	drv.Settle()
-	return mgr, keys, drv
+	return mgr.Backend(), keys, drv
 }
 
 func TestLockedAccountsStartup(t *testing.T) {
@@ -1020,7 +1025,7 @@ func TestLockedAccountRemoveFlow(t *testing.T) {
 	})
 }
 
-func startPassphraseLockedAccount(t *testing.T, passphrase string) (*matrix.AccountManager, *nsgotest.App) {
+func startPassphraseLockedAccount(t *testing.T, passphrase string) (backend.Accounts, *nsgotest.App) {
 	t.Helper()
 	dirs := config.Dirs{Config: t.TempDir(), Data: t.TempDir(), Cache: t.TempDir(), Logs: t.TempDir()}
 	prefs := configtest.PrefsStore(t, dirs.Data, config.DefaultPreferences())
@@ -1078,10 +1083,10 @@ func startPassphraseLockedAccount(t *testing.T, passphrase string) (*matrix.Acco
 		t.Fatal(err)
 	}
 	a := NewApp(dirs, prefs, state.NewStore())
-	a.BindAccountManager(mgr)
+	a.BindAccountManager(mgr.Backend())
 	drv := nsgotest.Start(t, a.Root, nsgotest.Size(420, 720))
 	drv.Settle()
-	return mgr, drv
+	return mgr.Backend(), drv
 }
 
 func TestPassphraseLockedAccountsStartup(t *testing.T) {

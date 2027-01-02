@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"errors"
 
 	"crychic/internal/matrix/uia"
@@ -12,12 +13,11 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/ui/kit"
 )
 
-func (a *App) changePassword(ctx context.Context, svc *matrix.Service, newPassword string, logoutDevices bool, auth *uia.Auth) error {
+func (a *App) changePassword(ctx context.Context, svc backend.Service, newPassword string, logoutDevices bool, auth *uia.Auth) error {
 	if a.changePasswordFn != nil {
 		return a.changePasswordFn(ctx, newPassword, logoutDevices, auth)
 	}

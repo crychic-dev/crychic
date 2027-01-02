@@ -6,6 +6,7 @@ package ui
 import (
 	"cmp"
 	"context"
+	"crychic/internal/backend"
 	"strconv"
 	"strings"
 
@@ -17,7 +18,6 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxlink"
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
@@ -36,7 +36,7 @@ func (a *App) roomSplitMenuItem(cx *core.Scope, room func() id.RoomID) core.Node
 // flips it, such as favourite or marked unread.
 type roomToggle struct {
 	get    func(*state.Room) bool
-	remote func(s *matrix.Service, ctx context.Context, roomID id.RoomID, on bool) error
+	remote func(s backend.Service, ctx context.Context, roomID id.RoomID, on bool) error
 
 	onIcon, offIcon   func() *core.SVG
 	onLabel, offLabel func(*core.Scope) string
@@ -46,7 +46,7 @@ type roomToggle struct {
 
 var roomFavouriteToggle = roomToggle{
 	get:    func(r *state.Room) bool { return r.IsFavourite() },
-	remote: (*matrix.Service).SetRoomFavourite,
+	remote: backend.Service.SetRoomFavourite,
 	onIcon: lucide.Heart, offIcon: lucide.HeartOff,
 	onLabel: locales.RoomFavSet, offLabel: locales.RoomFavUnset,
 	onToast: locales.RoomFavAdded, offToast: locales.RoomFavRemoved,
@@ -55,7 +55,7 @@ var roomFavouriteToggle = roomToggle{
 
 var roomLowPriorityToggle = roomToggle{
 	get:    func(r *state.Room) bool { return r.IsLowPriority() },
-	remote: (*matrix.Service).SetRoomLowPriority,
+	remote: backend.Service.SetRoomLowPriority,
 	onIcon: lucide.ArrowDown, offIcon: lucide.ArrowUp,
 	onLabel: locales.RoomLowPrioSet, offLabel: locales.RoomLowPrioUnset,
 	onToast: locales.RoomLowPrioMoved, offToast: locales.RoomLowPrioRemoved,
@@ -64,7 +64,7 @@ var roomLowPriorityToggle = roomToggle{
 
 var roomUnreadToggle = roomToggle{
 	get:    (*state.Room).IsUnread,
-	remote: (*matrix.Service).SetRoomMarkedUnread,
+	remote: backend.Service.SetRoomMarkedUnread,
 	onIcon: lucide.Mail, offIcon: lucide.MailOpen,
 	onLabel: locales.RoomMarkUnread, offLabel: locales.RoomMarkRead,
 	onToast: locales.RoomMarkedUnread, offToast: locales.RoomMarkedRead,
@@ -88,7 +88,7 @@ func (a *App) releaseRoomOp(key accountRoomKey) {
 	a.pendingOps.Update(key, func(n int) int { return n - 1 })
 }
 
-func (a *App) roomOpGuard(key accountRoomKey, svc *matrix.Service) func() bool {
+func (a *App) roomOpGuard(key accountRoomKey, svc backend.Service) func() bool {
 	sameMatrix := a.sameMatrix(svc)
 	return func() bool { return sameMatrix() && a.activeAccountKey() == key.accountID }
 }

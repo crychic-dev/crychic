@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"os"
 	"slices"
 
@@ -15,7 +16,6 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
@@ -127,7 +127,7 @@ func (a *App) forwardSelectedMessages() {
 	a.openForwardDialog(req)
 }
 
-func (a *App) sendForward(ctx context.Context, svc *matrix.Service, to id.RoomID, req *forwardRequest) error {
+func (a *App) sendForward(ctx context.Context, svc backend.Service, to id.RoomID, req *forwardRequest) error {
 	if req.File != nil {
 		if a.sendSharedFileFn != nil {
 			return a.sendSharedFileFn(ctx, to, req.File)

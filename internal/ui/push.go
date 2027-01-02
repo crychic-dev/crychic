@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crychic/internal/backend"
 	"errors"
 	"maps"
 	"slices"
@@ -18,7 +19,6 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
 	"crychic/internal/ui/kit"
 )
 
@@ -199,7 +199,7 @@ func (a *App) retryPush() {
 
 // register makes the registrations wanted, again those made before if again is
 // set.
-func (r *pushRegistrations) register(accounts *matrix.AccountManager, again bool) {
+func (r *pushRegistrations) register(accounts backend.Accounts, again bool) {
 	r.asking.Lock()
 	defer r.asking.Unlock()
 	r.mu.Lock()
@@ -244,7 +244,7 @@ func (r *pushRegistrations) register(accounts *matrix.AccountManager, again bool
 }
 
 // registerPush has app receive account's push messages, or none for "".
-func registerPush(accounts *matrix.AccountManager, account, app string) error {
+func registerPush(accounts backend.Accounts, account, app string) error {
 	if app != "" {
 		log.Info().Str("account", account).Str("distributor", app).Msg("Registering push notifications with distributor")
 		// Without a description, app learns no more than that Crychic asks.

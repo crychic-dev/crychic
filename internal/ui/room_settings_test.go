@@ -26,7 +26,7 @@ func TestRoomDetailsBannerKeepsDrafts(t *testing.T) {
 	const room = id.RoomID("!banner:example.org")
 	const banner = id.ContentURIString("mxc://example.org/banner")
 	a, app := newDetailsNavTestApp(t, &state.Room{ID: room, Name: "Room"})
-	a.matrix = matrix.NewLocalService(a.store)
+	a.matrix = matrix.NewLocalService(a.store).Backend()
 	t.Cleanup(func() { a.matrix = nil })
 	a.roomSettingsHooks = &roomSettingsTestHooks{
 		caps: func(id.RoomID) mxmodel.RoomSettingsCaps {
@@ -88,7 +88,7 @@ func TestRoomDetailsJoinRuleUpdatesSummary(t *testing.T) {
 	t.Parallel()
 	const room = id.RoomID("!access:example.org")
 	a, app := newDetailsNavTestApp(t, &state.Room{ID: room, Name: "Room"})
-	a.matrix = matrix.NewLocalService(a.store)
+	a.matrix = matrix.NewLocalService(a.store).Backend()
 	t.Cleanup(func() { a.matrix = nil })
 	a.roomSettingsHooks = &roomSettingsTestHooks{
 		caps:        func(id.RoomID) mxmodel.RoomSettingsCaps { return mxmodel.RoomSettingsCaps{CanEditJoinRule: true} },

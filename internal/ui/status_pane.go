@@ -4,6 +4,7 @@
 package ui
 
 import (
+	"crychic/internal/backend"
 	"fmt"
 	"math"
 	"slices"
@@ -17,8 +18,6 @@ import (
 
 	"crychic/internal/connstate"
 	"crychic/internal/locales"
-	"crychic/internal/matrix"
-	"crychic/internal/matrix/conn"
 
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
@@ -39,8 +38,8 @@ type connService interface {
 }
 
 type activeConnection struct {
-	*matrix.Service
-	*conn.Connection
+	backend.Service
+	backend.Connection
 }
 
 func (a *App) conn() connService {
@@ -48,7 +47,7 @@ func (a *App) conn() connService {
 		return a.connOverride
 	}
 	if a.matrix == nil {
-		// A nil *matrix.Service in the interface would compare non-nil.
+		// A nil backend.Service in the interface would compare non-nil.
 		return nil
 	}
 	return activeConnection{a.matrix, a.matrix.Conn()}

@@ -20,7 +20,7 @@ import (
 func TestComposerCommandWarningKeepsDraft(t *testing.T) {
 	t.Parallel()
 	a, app, rec, _ := newGalleryComposer(t)
-	a.matrix = matrix.NewLocalService(a.store)
+	a.matrix = matrix.NewLocalService(a.store).Backend()
 	// The local service has no read-position debouncer to flush on teardown.
 	t.Cleanup(func() { a.matrix = nil })
 	warning := func() bool { return len(app.QueryMounted("id:composer-command-warning")) != 0 }
