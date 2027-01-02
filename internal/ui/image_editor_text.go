@@ -16,13 +16,18 @@ import (
 	"crychic/internal/ui/kit"
 )
 
-func (a *App) editImageText(editor *core.Signal[imageEditor], index int) {
+// editorTextPopup shows the dialog build describes for a layer of text.
+type editorTextPopup func(initial editorLayer, build func(cx *core.Scope, value func() editorLayer, dismiss func()) kit.PopupSpec)
+
+// editImageText asks for the text of the layer at index, or of a new one when
+// index is negative.
+func editImageText(present editorTextPopup, editor *core.Signal[imageEditor], index int) {
 	e := editor.GetUntracked()
 	initial := editorLayer{color: e.color}
 	if index >= 0 {
 		initial = e.layers[index]
 	}
-	presentPopup(a, "image-editor-text", initial, func(cx *core.Scope, value func() editorLayer, dismiss func()) kit.PopupSpec {
+	present(initial, func(cx *core.Scope, value func() editorLayer, dismiss func()) kit.PopupSpec {
 		text := core.NewSignal(cx, value().text)
 		ink := core.NewSignal(cx, value().color)
 		busy := core.NewSignal(cx, false)
@@ -83,7 +88,7 @@ func (a *App) editImageText(editor *core.Signal[imageEditor], index int) {
 				Style: core.Style{Padding: core.All(kit.Pt(cx, 16)), Gap: kit.Pt(cx, 12)},
 				Children: []core.Node{
 					kit.TextInputMenu(cx, kit.TextInputMenuOptions{Ref: ref}, input),
-					core.View{Style: core.Style{Direction: core.Row, Gap: kit.Pt(cx, 8)}, Children: a.editorSwatches(cx, ink.Get, ink.Set)},
+					core.View{Style: core.Style{Direction: core.Row, Gap: kit.Pt(cx, 8)}, Children: editorSwatches(cx, ink.Get, ink.Set)},
 					kit.InlineError(cx, errText),
 				},
 			}},

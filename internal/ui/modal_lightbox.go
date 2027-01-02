@@ -1249,7 +1249,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 			core.Show{
 				When: viewport.editing.Get,
 				Then: func(cx *core.Scope) core.Node {
-					return a.imageEditorToolbar(cx, viewport.editor, func() {
+					return imageEditorToolbar(cx, viewport.editor, a.presentEditorText, func() {
 						if t := viewer.GetUntracked(); t != nil {
 							a.pickImageSticker(viewport.editor, t.RoomID)
 						}
@@ -1295,7 +1295,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 								Else: func(cx *core.Scope) core.Node {
 									cx.OnKey("left", func() { navigate(false) })
 									cx.OnKey("right", func() { navigate(true) })
-									return viewport.view(chrome, func(index int) { a.editImageText(viewport.editor, index) }, display, zoom.stageOpacity,
+									return viewport.view(chrome, func(index int) { editImageText(a.presentEditorText, viewport.editor, index) }, display, zoom.stageOpacity,
 										core.Show{
 											When: func() bool { return currentVector() != nil },
 											Then: func(cx *core.Scope) core.Node {
@@ -1386,7 +1386,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 				core.Show{
 					When: viewport.editing.Get,
 					Then: func(cx *core.Scope) core.Node {
-						return a.editorContextMenuItems(cx, viewport, func() {
+						return editorContextMenuItems(cx, viewport, a.presentEditorText, func() {
 							if t := viewer.GetUntracked(); t != nil {
 								a.pickImageSticker(viewport.editor, t.RoomID)
 							}

@@ -409,7 +409,7 @@ var editorBrushSizes = []struct {
 	{locales.EditorBrushLarge, 12, 14},
 }
 
-func (a *App) editorSwatches(cx *core.Scope, selected func() int, choose func(int)) core.Group {
+func editorSwatches(cx *core.Scope, selected func() int, choose func(int)) core.Group {
 	var swatches core.Group
 	for index, swatch := range editorColorSwatches {
 		swatches = append(swatches, core.View{
@@ -432,7 +432,7 @@ func (a *App) editorSwatches(cx *core.Scope, selected func() int, choose func(in
 	return swatches
 }
 
-func (a *App) imageEditorToolbar(cx *core.Scope, editor *core.Signal[imageEditor], pickSticker func()) core.Node {
+func imageEditorToolbar(cx *core.Scope, editor *core.Signal[imageEditor], present editorTextPopup, pickSticker func()) core.Node {
 	apply := func(change func(*imageEditor)) func() {
 		return func() {
 			e := editor.GetUntracked()
@@ -475,11 +475,11 @@ func (a *App) imageEditorToolbar(cx *core.Scope, editor *core.Signal[imageEditor
 	buttons = append(buttons, core.Show{
 		When: cx.Env().CanRenderDrawings,
 		Then: func(cx *core.Scope) core.Node {
-			return kit.IconButton(cx, lucide.Type, func() string { return locales.EditorToolText(cx) }, nil, func() { a.editImageText(editor, -1) })
+			return kit.IconButton(cx, lucide.Type, func() string { return locales.EditorToolText(cx) }, nil, func() { editImageText(present, editor, -1) })
 		},
 	})
 	buttons = append(buttons, kit.IconButton(cx, lucide.Sticker, func() string { return locales.PickerTabSticker(cx) }, nil, pickSticker))
-	swatches = a.editorSwatches(cx, func() int { return editor.Get().color }, func(index int) { apply(func(e *imageEditor) { e.color = index })() })
+	swatches = editorSwatches(cx, func() int { return editor.Get().color }, func(index int) { apply(func(e *imageEditor) { e.color = index })() })
 	for index, brush := range editorBrushSizes {
 		label := func() string { return brush.label(cx) }
 		dot := core.Pt(kit.Pt(cx, brush.dot))
@@ -553,7 +553,7 @@ func (a *App) imageEditorToolbar(cx *core.Scope, editor *core.Signal[imageEditor
 	}
 }
 
-func (a *App) editorContextMenuItems(cx *core.Scope, viewport *lightboxViewport, pickSticker func()) core.Node {
+func editorContextMenuItems(cx *core.Scope, viewport *lightboxViewport, present editorTextPopup, pickSticker func()) core.Node {
 	selectedLayer := func() (int, editorLayer, bool) {
 		e := viewport.editor.Get()
 		if !viewport.contextOnLayer.Get() || e.selected < 0 || e.selected >= len(e.layers) {
@@ -580,7 +580,7 @@ func (a *App) editorContextMenuItems(cx *core.Scope, viewport *lightboxViewport,
 							kit.MenuItem(cx, lucide.Pencil, func() string { return locales.MsgEdit(cx) }, func() {
 								e := viewport.editor.GetUntracked()
 								if e.selected >= 0 && e.selected < len(e.layers) && e.layers[e.selected].text != "" {
-									a.editImageText(viewport.editor, e.selected)
+									editImageText(present, viewport.editor, e.selected)
 								}
 							}),
 							kit.MenuSeparator(cx),
@@ -689,7 +689,7 @@ func (a *App) editorContextMenuItems(cx *core.Scope, viewport *lightboxViewport,
 							When: cx.Env().CanRenderDrawings,
 							Then: func(cx *core.Scope) core.Node {
 								return kit.MenuItem(cx, lucide.Type, func() string { return locales.EditorToolText(cx) }, func() {
-									a.editImageText(viewport.editor, -1)
+									editImageText(present, viewport.editor, -1)
 								})
 							},
 						},

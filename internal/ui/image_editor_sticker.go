@@ -92,3 +92,7 @@ func decodeEditorSticker(raw []byte, ink core.Color) (*image.RGBA, error) {
 	w, h := vectorRasterSize(doc, vectorRasterKey{target: maxEdge})
 	return core.RasterizeSVG(doc, w, h, ink)
 }
+
+func (a *App) presentEditorText(initial editorLayer, build func(cx *core.Scope, value func() editorLayer, dismiss func()) kit.PopupSpec) {
+	presentPopup(a, "image-editor-text", initial, build)
+}
