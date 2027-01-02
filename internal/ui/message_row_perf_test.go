@@ -13,7 +13,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix/media"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
 	"crychic/internal/translation"
 )
@@ -183,7 +183,7 @@ func TestMessageRowLazyLanguageBindings(t *testing.T) {
 		t.Fatal("voice row should only bind transcription")
 	}
 	signal.Set(messageTranscription{
-		FileKey: media.FileKey(voice.MediaMXC, voice.MediaFile), Language: app.transcriptionPrefs.Get().Language, Text: "Meet at three",
+		FileKey: mxmedia.FileKey(voice.MediaMXC, voice.MediaFile), Language: app.transcriptionPrefs.Get().Language, Text: "Meet at three",
 	})
 	ui.Settle()
 	if transcript.Text != "Meet at three" {

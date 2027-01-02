@@ -11,8 +11,6 @@ import (
 	"os"
 	"time"
 
-	"crychic/internal/matrix/media"
-
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	nsui "github.com/nsgo-dev/nsgo/ui"
@@ -21,6 +19,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
 
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
@@ -213,7 +212,7 @@ func (a *App) imagePackImportPreview(cx *core.Scope, roomName, oldName string, p
 			IsSticker:    true,
 			ReadOnly:     true,
 			GalleryIndex: idx,
-			Thumb:        media.Ref{MXC: pic.MXC, Use: media.Inline, Size: stickerThumbMaxEdge},
+			Thumb:        mxmedia.Ref{MXC: pic.MXC, Use: mxmedia.Inline, Size: stickerThumbMaxEdge},
 		})
 		return idx
 	}
@@ -409,16 +408,16 @@ func (a *App) imagePackPreviewListRow(cx *core.Scope, kind packPreviewRowKind, g
 }
 
 func (a *App) imagePackPreviewThumb(cx *core.Scope, label func() string, getPic func() mxmodel.ImagePackPreviewImage, onPress func()) core.Node {
-	handle := a.trackMedia(cx, func() media.Ref {
-		return media.Ref{MXC: getPic().MXC, Use: media.Inline, Size: stickerThumbMaxEdge}
+	handle := a.trackMedia(cx, func() mxmedia.Ref {
+		return mxmedia.Ref{MXC: getPic().MXC, Use: mxmedia.Inline, Size: stickerThumbMaxEdge}
 	}, nil)
-	svgRes := core.NewResource(cx, func() (*media.Image, bool) {
+	svgRes := core.NewResource(cx, func() (*mxmedia.Image, bool) {
 		pic := getPic()
 		if len(pic.Data) == 0 || pic.MIME != "image/svg+xml" {
 			return nil, false
 		}
-		return &media.Image{SVG: pic.Data}, true
-	}, func(_ context.Context, m *media.Image, _ core.ResourceInfo) (*media.Image, error) {
+		return &mxmedia.Image{SVG: pic.Data}, true
+	}, func(_ context.Context, m *mxmedia.Image, _ core.ResourceInfo) (*mxmedia.Image, error) {
 		a.vectors.parse(m)
 		return m, nil
 	})
@@ -462,7 +461,7 @@ func (a *App) imagePackPreviewThumb(cx *core.Scope, label func() string, getPic 
 							return len(pic.Data) > 0 && pic.MIME == "image/svg+xml"
 						},
 						Then: func(*core.Scope) core.Node {
-							return a.pictureView(func() *media.Image { m, _ := svgRes.Get(); return m }, mediaViewSpec{Fit: core.Contain, Style: core.Style{Width: core.Pt(kit.Pt(cx, 40)), Height: core.Pt(kit.Pt(cx, 40))}, Placeholder: placeholder}, nil)
+							return a.pictureView(func() *mxmedia.Image { m, _ := svgRes.Get(); return m }, mediaViewSpec{Fit: core.Contain, Style: core.Style{Width: core.Pt(kit.Pt(cx, 40)), Height: core.Pt(kit.Pt(cx, 40))}, Placeholder: placeholder}, nil)
 						},
 						Else: func(*core.Scope) core.Node {
 							return handle.View(mediaViewSpec{

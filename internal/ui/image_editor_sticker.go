@@ -14,7 +14,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix/media"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
 )
@@ -30,7 +30,7 @@ func (a *App) pickImageSticker(editor *core.Signal[imageEditor], room id.RoomID)
 			busy.Set(true)
 			errText.Set("")
 			startScopedOp(op, 30*time.Second, func(ctx context.Context) (*image.RGBA, error) {
-				raw, err := mgr.FetchBoundedBytes(ctx, sticker.URL, nil, media.MaxImageDownloadBytes)
+				raw, err := mgr.FetchBoundedBytes(ctx, sticker.URL, nil, mxmedia.MaxImageDownloadBytes)
 				if err != nil {
 					return nil, err
 				}
@@ -74,7 +74,7 @@ func (a *App) pickImageSticker(editor *core.Signal[imageEditor], room id.RoomID)
 // their first frame and vectors keep their aspect ratio and currentColor.
 func decodeEditorSticker(raw []byte, ink core.Color) (*image.RGBA, error) {
 	const maxEdge = 1024
-	mi, err := media.DecodeMediaBytes(raw, maxEdge)
+	mi, err := mxmedia.DecodeMediaBytes(raw, maxEdge)
 	if err != nil {
 		return nil, err
 	}

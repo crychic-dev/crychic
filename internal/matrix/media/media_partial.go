@@ -15,12 +15,9 @@ import (
 
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
-)
 
-// ErrDownloadPaused is the cause to cancel an attachment download's context
-// with to keep the bytes it has received, so the next download of the same
-// attachment resumes from there. Any other cancellation drops them.
-var ErrDownloadPaused = errors.New("download paused")
+	"crychic/internal/matrix/mxmedia"
+)
 
 // partialDownload is an attachment download that stopped partway: the
 // bytes the homeserver sent, still encrypted for an encrypted upload, in a
@@ -62,7 +59,7 @@ func (m *Manager) DiscardPartialDownload(mxc id.ContentURIString, encFile *event
 	if m == nil || mxc == "" {
 		return
 	}
-	if path, ok := m.claimPartial(FileKey(mxc, encFile)); ok {
+	if path, ok := m.claimPartial(mxmedia.FileKey(mxc, encFile)); ok {
 		_ = os.Remove(path)
 	}
 }
@@ -202,7 +199,7 @@ func (m *Manager) fetchResumable(
 		res, err := m.copyResumable(f, resp, offset, limit, expectedSize, onProgress)
 		_ = resp.Body.Close()
 		if err != nil {
-			keep = !errors.Is(err, ErrMediaTooLarge)
+			keep = !errors.Is(err, mxmedia.ErrMediaTooLarge)
 			return resumableFetch{}, err
 		}
 		if err := f.Sync(); err != nil {
@@ -224,7 +221,7 @@ func (m *Manager) copyResumable(f *os.File, resp *http.Response, offset, limit, 
 		total = offset + resp.ContentLength
 	}
 	if limit > 0 && total > limit {
-		return resumableFetch{}, ErrMediaTooLarge
+		return resumableFetch{}, mxmedia.ErrMediaTooLarge
 	}
 	var body io.Reader = resp.Body
 	if limit > 0 {
@@ -235,7 +232,7 @@ func (m *Manager) copyResumable(f *os.File, resp *http.Response, offset, limit, 
 		return resumableFetch{}, fmt.Errorf("download failed: %w", err)
 	}
 	if limit > 0 && counter.written > limit {
-		return resumableFetch{}, ErrMediaTooLarge
+		return resumableFetch{}, mxmedia.ErrMediaTooLarge
 	}
 	if counter.written == 0 {
 		return resumableFetch{}, errors.New("download failed")
@@ -248,7 +245,7 @@ func (m *Manager) copyResumable(f *os.File, resp *http.Response, offset, limit, 
 // resumable reports whether a download that stopped under ctx keeps its
 // bytes: one that failed on its own or was paused does.
 func resumable(ctx context.Context) bool {
-	return ctx.Err() == nil || errors.Is(context.Cause(ctx), ErrDownloadPaused)
+	return ctx.Err() == nil || errors.Is(context.Cause(ctx), mxmedia.ErrDownloadPaused)
 }
 
 // contentRangeStart is the first byte a Content-Range header such as

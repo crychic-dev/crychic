@@ -23,6 +23,7 @@ import (
 	"crychic/internal/custody"
 	"crychic/internal/hicli"
 	"crychic/internal/hicli/slidingsync"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
 )
 
@@ -285,9 +286,9 @@ func (s *Service) MediaCacheStats(ctx context.Context) (MediaCacheStats, error) 
 }
 
 // MediaMemoryStats returns current L1 in-memory media cache usage and limits.
-func (s *Service) MediaMemoryStats() media.MemoryStats {
+func (s *Service) MediaMemoryStats() mxmedia.MemoryStats {
 	if s == nil {
-		return media.MemoryStats{}
+		return mxmedia.MemoryStats{}
 	}
 	return s.Media().MemoryStats()
 }

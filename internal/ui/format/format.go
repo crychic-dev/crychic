@@ -12,7 +12,6 @@ import (
 	"strings"
 	"time"
 
-	"crychic/internal/matrix/media"
 	"crychic/internal/matrix/roomstate"
 
 	"crychic/internal/matrix/uia"
@@ -25,6 +24,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
@@ -1118,7 +1118,7 @@ func MatrixError(msgs locales.Messages, err error) string {
 			return msgs.ErrBotCmdAmbiguous(cmd, string(botErr.Command.Bot))
 		}
 	}
-	var tooLarge *media.UploadTooLargeError
+	var tooLarge *mxmedia.UploadTooLargeError
 	if errors.As(err, &tooLarge) {
 		return msgs.ErrUploadTooLarge(ByteSize(tooLarge.Size), ByteSize(tooLarge.Limit))
 	}
@@ -1239,11 +1239,11 @@ func MatrixError(msgs locales.Messages, err error) string {
 		return msgs.ErrRecoverySecretsMissing()
 	case errors.Is(err, mxmodel.ErrNotifyRulesNotLoaded):
 		return msgs.ErrNotifyRulesNotLoaded()
-	case errors.Is(err, media.ErrMediaTooLarge):
+	case errors.Is(err, mxmedia.ErrMediaTooLarge):
 		return msgs.ErrMediaTooLarge()
-	case errors.Is(err, media.ErrImageTooLarge):
+	case errors.Is(err, mxmedia.ErrImageTooLarge):
 		return msgs.ErrImageTooLarge()
-	case errors.Is(err, media.ErrMediaBackoff):
+	case errors.Is(err, mxmedia.ErrMediaBackoff):
 		return msgs.ErrMediaBackoff()
 	case errors.Is(err, image.ErrFormat):
 		return msgs.ErrImageFormat()

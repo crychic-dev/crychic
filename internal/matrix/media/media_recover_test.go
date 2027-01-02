@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"crychic/internal/cache"
+	"crychic/internal/matrix/mxmedia"
 
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/crypto/attachment"
@@ -87,7 +88,7 @@ func TestFetchRetriesAfterTokenRefreshOn401(t *testing.T) {
 	sess.token.Store("expired-token")
 	mm := New(sess, nil)
 
-	mi, err := mm.Fetch(context.Background(), Ref{MXC: "mxc://example.org/pic", Use: Inline, Size: InlineImageMaxEdge})
+	mi, err := mm.Fetch(context.Background(), mxmedia.Ref{MXC: "mxc://example.org/pic", Use: mxmedia.Inline, Size: mxmedia.InlineImageMaxEdge})
 	if err != nil {
 		t.Fatalf("Fetch after 401 refresh failed: %v", err)
 	}
@@ -166,12 +167,12 @@ func TestFetchEncryptedInlineRetriesFullImageWhenThumbFails(t *testing.T) {
 	sess.token.Store("fresh-token")
 	mm := New(sess, nil)
 
-	ref := Ref{
+	ref := mxmedia.Ref{
 		MXC:       fullMXC,
 		File:      fullFile,
 		MIME:      "image/png",
-		Use:       Inline,
-		Size:      InlineImageMaxEdge,
+		Use:       mxmedia.Inline,
+		Size:      mxmedia.InlineImageMaxEdge,
 		ThumbMXC:  thumbMXC,
 		ThumbFile: thumbFile,
 		ThumbMIME: "image/jpeg",
@@ -221,7 +222,7 @@ func TestEscalatingTransientBackoffAndClearFailure(t *testing.T) {
 	sess := &refreshingMediaSession{baseURL: srv.URL}
 	sess.token.Store("token")
 	mm := New(sess, nil)
-	ref := Ref{MXC: "mxc://example.org/flaky", MIME: "image/png", Use: Inline, Size: InlineImageMaxEdge}
+	ref := mxmedia.Ref{MXC: "mxc://example.org/flaky", MIME: "image/png", Use: mxmedia.Inline, Size: mxmedia.InlineImageMaxEdge}
 	key := requestFor(ref).memKey
 
 	if _, err := mm.Fetch(context.Background(), ref); err == nil {
@@ -296,8 +297,8 @@ func TestOriginalDownloadHealsFailedThumbnailFromLocalCache(t *testing.T) {
 	mm.SetOnRetryAvailable(func() { notified.Add(1) })
 
 	mxc := id.ContentURIString("mxc://example.org/heal-thumb")
-	inlineRef := Ref{MXC: mxc, MIME: "image/png", Use: Inline, Size: InlineImageMaxEdge, Pixels: true}
-	origRef := Ref{MXC: mxc, MIME: "image/png", Use: Original}
+	inlineRef := mxmedia.Ref{MXC: mxc, MIME: "image/png", Use: mxmedia.Inline, Size: mxmedia.InlineImageMaxEdge, Pixels: true}
+	origRef := mxmedia.Ref{MXC: mxc, MIME: "image/png", Use: mxmedia.Original}
 
 	if _, err := mm.Fetch(context.Background(), inlineRef); err == nil {
 		t.Fatal("expected thumbnail 502 to fail")
@@ -343,7 +344,7 @@ func TestMediaSlotTimeoutRetriesButCallerCancellationDoesNot(t *testing.T) {
 	for _, slot := range []string{"download", "decode"} {
 		t.Run(slot, func(t *testing.T) {
 			mgr := New(ReadOnlySession(hs.URL, "token"), nil)
-			ref := Ref{MXC: "mxc://example.org/thumb", Use: Inline, Pixels: true, Size: 64}
+			ref := mxmedia.Ref{MXC: "mxc://example.org/thumb", Use: mxmedia.Inline, Pixels: true, Size: 64}
 			ctx, cancel := context.WithCancel(t.Context())
 			cancel()
 			if _, err := mgr.Fetch(ctx, ref); !errors.Is(err, context.Canceled) {

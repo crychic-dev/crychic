@@ -12,14 +12,13 @@ import (
 	"sync"
 	"time"
 
-	"crychic/internal/matrix/media"
-
 	"github.com/nsgo-dev/nsgo/core"
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
 )
@@ -151,10 +150,10 @@ func (a *App) OnNotification(n matrix.Notification) {
 		svc := a.accountService(n.AccountID)
 		icon, picture := notificationImages(n, prefs, notif.Conversation != nil)
 		if svc == nil || !cx.Env().CanNotificationIcon() {
-			icon = media.Ref{}
+			icon = mxmedia.Ref{}
 		}
 		if svc == nil || !cx.Env().CanNotificationImage() {
-			picture = media.Ref{}
+			picture = mxmedia.Ref{}
 		}
 		a.notifications.awaitImages(&notif)
 		if icon.MXC == "" && picture.MXC == "" {
@@ -251,16 +250,16 @@ func notificationConversation(msgs locales.Messages, n matrix.Notification, show
 	return chat
 }
 
-func notificationImages(n matrix.Notification, prefs config.NotificationPrefs, conversation bool) (icon, picture media.Ref) {
+func notificationImages(n matrix.Notification, prefs config.NotificationPrefs, conversation bool) (icon, picture mxmedia.Ref) {
 	if !prefs.ShowContent {
-		return media.Ref{}, media.Ref{}
+		return mxmedia.Ref{}, mxmedia.Ref{}
 	}
 	msg := n.Latest()
 	if conversation {
 		if avatar := cmp.Or(n.RoomAvatarMXC, msg.AvatarMXC); avatar != "" {
 			icon = avatarMediaRef(avatar)
 		}
-		return icon, media.Ref{}
+		return icon, mxmedia.Ref{}
 	}
 	if avatar := cmp.Or(msg.AvatarMXC, n.AvatarMXC); avatar != "" {
 		icon = avatarMediaRef(avatar)
@@ -271,11 +270,11 @@ func notificationImages(n matrix.Notification, prefs config.NotificationPrefs, c
 // addNotificationImages fetches the sender's avatar and the shared picture
 // into notif, each unless its ref is zero. One that does not arrive within
 // notificationImageWait is left out.
-func addNotificationImages(notif *core.Notification, svc *matrix.Service, icon, picture media.Ref) {
+func addNotificationImages(notif *core.Notification, svc *matrix.Service, icon, picture mxmedia.Ref) {
 	ctx, cancel := context.WithTimeout(context.Background(), notificationImageWait)
 	defer cancel()
 	var wg sync.WaitGroup
-	fetch := func(ref media.Ref, dst *core.ImageSource) {
+	fetch := func(ref mxmedia.Ref, dst *core.ImageSource) {
 		if ref.MXC != "" {
 			wg.Go(func() {
 				mi, _ := svc.Media().Fetch(ctx, ref)

@@ -12,8 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"crychic/internal/matrix/media"
-
 	"github.com/nsgo-dev/nsgo/audio"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
@@ -22,6 +20,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/config/configtest"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
@@ -51,7 +50,7 @@ func (s *voiceSpy) CreateVoiceFile() (*os.File, error) {
 	return f, err
 }
 
-func (s *voiceSpy) UploadVoice(_ context.Context, _ id.RoomID, path string, res voicemsg.Result, _ func(media.UploadProgress)) (*media.UploadedMedia, error) {
+func (s *voiceSpy) UploadVoice(_ context.Context, _ id.RoomID, path string, res voicemsg.Result, _ func(mxmedia.UploadProgress)) (*mxmedia.UploadedMedia, error) {
 	head := make([]byte, 4)
 	if f, err := os.Open(path); err == nil {
 		_, _ = f.Read(head)
@@ -60,10 +59,10 @@ func (s *voiceSpy) UploadVoice(_ context.Context, _ id.RoomID, path string, res 
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.header, s.result, s.path = string(head), res, path
-	return &media.UploadedMedia{Content: &event.MessageEventContent{MsgType: event.MsgAudio}}, nil
+	return &mxmedia.UploadedMedia{Content: &event.MessageEventContent{MsgType: event.MsgAudio}}, nil
 }
 
-func (s *voiceSpy) SendMedia(_ context.Context, rid id.RoomID, _ *media.UploadedMedia, caption mxrich.Draft, _ bool, rel mxmodel.Relation) error {
+func (s *voiceSpy) SendMedia(_ context.Context, rid id.RoomID, _ *mxmedia.UploadedMedia, caption mxrich.Draft, _ bool, rel mxmodel.Relation) error {
 	s.mu.Lock()
 	s.sent = append(s.sent, rid)
 	s.caption = caption.PlainText()
@@ -314,10 +313,10 @@ func TestVoiceMessagePlays(t *testing.T) {
 		})
 	})
 	oggPath := writeOggOpusFixture(t, t.TempDir(), "voice.ogg", 2*time.Second)
-	var fetched []media.FileRef
+	var fetched []mxmedia.FileRef
 	a := NewApp(config.Dirs{}, configtest.PrefsStore(t, t.TempDir(), config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
-	a.voiceFileFn = func(_ context.Context, ref media.FileRef) (string, error) {
+	a.voiceFileFn = func(_ context.Context, ref mxmedia.FileRef) (string, error) {
 		fetched = append(fetched, ref)
 		return oggPath, nil
 	}
@@ -391,7 +390,7 @@ func TestVoiceMessageScrubDrag(t *testing.T) {
 	oggPath := writeOggOpusFixture(t, t.TempDir(), "scrub.ogg", 10*time.Second)
 	a := NewApp(config.Dirs{}, configtest.PrefsStore(t, t.TempDir(), config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
-	a.voiceFileFn = func(_ context.Context, _ media.FileRef) (string, error) {
+	a.voiceFileFn = func(_ context.Context, _ mxmedia.FileRef) (string, error) {
 		return oggPath, nil
 	}
 	clk := core.NewManualClock(time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC))
@@ -534,7 +533,7 @@ func TestVoiceMessageSpeedCycle(t *testing.T) {
 	oggPath := writeOggOpusFixture(t, t.TempDir(), "speed.ogg", 4*time.Second)
 	a := NewApp(config.Dirs{}, configtest.PrefsStore(t, t.TempDir(), config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
-	a.voiceFileFn = func(_ context.Context, _ media.FileRef) (string, error) {
+	a.voiceFileFn = func(_ context.Context, _ mxmedia.FileRef) (string, error) {
 		return oggPath, nil
 	}
 	clk := core.NewManualClock(time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC))
@@ -578,7 +577,7 @@ func TestAudioFileInlinePlayback(t *testing.T) {
 	oggPath := writeOggOpusFixture(t, t.TempDir(), "track.ogg", 3*time.Second)
 	a := NewApp(config.Dirs{}, configtest.PrefsStore(t, t.TempDir(), config.DefaultPreferences()), st)
 	a.SetInitialRoom(rid)
-	a.voiceFileFn = func(_ context.Context, _ media.FileRef) (string, error) {
+	a.voiceFileFn = func(_ context.Context, _ mxmedia.FileRef) (string, error) {
 		return oggPath, nil
 	}
 	clk := core.NewManualClock(time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC))

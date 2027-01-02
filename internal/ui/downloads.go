@@ -13,8 +13,6 @@ import (
 	"slices"
 	"strconv"
 
-	"crychic/internal/matrix/media"
-
 	"github.com/nsgo-dev/nsgo/base"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/desktop"
@@ -26,6 +24,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -62,7 +61,7 @@ type downloadJob struct {
 	// discard drops what a stopped attempt kept for the next to resume
 	// from. A job without one cannot pause, since nothing would resume.
 	discard func()
-	// cancel stops the running attempt, with media.ErrDownloadPaused as
+	// cancel stops the running attempt, with mxmedia.ErrDownloadPaused as
 	// the cause to keep what arrived; nil when none runs.
 	cancel  context.CancelCauseFunc
 	attempt int
@@ -104,7 +103,7 @@ type downloadItem struct {
 	Downloaded  int64
 	Total       int64
 	Status      downloadStatus
-	UploadPhase media.UploadPhase
+	UploadPhase mxmedia.UploadPhase
 	Error       string
 	// UploadErr is why an upload failed.
 	UploadErr error
@@ -121,7 +120,7 @@ func (d downloadItem) key() string {
 	}
 	key := d.FileKey
 	if key == "" {
-		key = media.FileKey(d.MXC, nil)
+		key = mxmedia.FileKey(d.MXC, nil)
 	}
 	return d.AccountID + "\x00" + key
 }
@@ -142,7 +141,7 @@ func (d downloadItem) progressPct() float32 {
 
 func (d downloadItem) ringIndeterminate() bool {
 	if d.UploadID != 0 {
-		return d.UploadPhase != media.UploadUploading || d.Total <= 0 || d.Downloaded <= 0
+		return d.UploadPhase != mxmedia.UploadUploading || d.Total <= 0 || d.Downloaded <= 0
 	}
 	return d.Total <= 0
 }
@@ -159,7 +158,7 @@ func (a *App) downloadForFile(mxc id.ContentURIString, file *event.EncryptedFile
 	if mxc == "" {
 		return downloadItem{}, false
 	}
-	item := downloadItem{AccountID: a.trackedAccountKey(), MXC: mxc, FileKey: media.FileKey(mxc, file)}
+	item := downloadItem{AccountID: a.trackedAccountKey(), MXC: mxc, FileKey: mxmedia.FileKey(mxc, file)}
 	return a.downloads.Get(item.key())
 }
 
@@ -169,7 +168,7 @@ func (a *App) activeDownloadSummary() (active int, pct float32, indeterminate bo
 	for _, it := range a.downloads.Items() {
 		if it.Status == downloadActive {
 			active++
-			if it.UploadID != 0 && (it.UploadPhase != media.UploadUploading || it.Downloaded <= 0) {
+			if it.UploadID != 0 && (it.UploadPhase != mxmedia.UploadUploading || it.Downloaded <= 0) {
 				allKnown = false
 				continue
 			}
@@ -359,7 +358,7 @@ func (a *App) saveAttachmentAs(cx *core.Scope, m *state.Message) {
 	if dl, ok := a.downloadForFile(m.MediaMXC, m.MediaFile); ok && dl.Status == downloadActive {
 		return
 	}
-	name := media.SanitizeFilename(attachmentTitle(locales.For(cx), m))
+	name := mxmedia.SanitizeFilename(attachmentTitle(locales.For(cx), m))
 	if isMobilePlatform(cx) {
 		a.downloadAttachmentForSave(cx, m, func(cx *core.Scope, dl downloadItem) {
 			a.saveDownload(cx, dl, name, false)
@@ -540,7 +539,7 @@ func (a *App) attachmentMenuItems(cx *core.Scope, msgAt func() *state.Message) c
 func (a *App) makeAttachmentDownload(m *state.Message, name string) downloadItem {
 	item := a.makeDownloadItem(m.RoomID, name, m.MediaMime)
 	item.MXC = m.MediaMXC
-	item.FileKey = media.FileKey(m.MediaMXC, m.MediaFile)
+	item.FileKey = mxmedia.FileKey(m.MediaMXC, m.MediaFile)
 	item.Total = m.MediaSize
 	return item
 }
@@ -670,7 +669,7 @@ func (a *App) pauseDownload(key string) {
 	if !ok || !hasJob || job == nil || job.cancel == nil || !a.canPauseDownload(it) {
 		return
 	}
-	job.cancel(media.ErrDownloadPaused)
+	job.cancel(mxmedia.ErrDownloadPaused)
 	job.cancel = nil
 	it.Status = downloadPaused
 	a.downloads.Set(it)
@@ -694,7 +693,7 @@ func (a *App) resumeDownload(key string) {
 // size.
 func (a *App) canRetryTransfer(it downloadItem) bool {
 	if it.UploadID != 0 {
-		var tooLarge *media.UploadTooLargeError
+		var tooLarge *mxmedia.UploadTooLargeError
 		return it.Status == downloadFailed && !errors.As(it.UploadErr, &tooLarge)
 	}
 	return (it.Status == downloadFailed || it.Status == downloadCancelled) && a.downloadJobs[it.key()] != nil

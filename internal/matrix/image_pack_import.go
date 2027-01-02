@@ -20,13 +20,12 @@ import (
 	"strings"
 	"sync"
 
-	"crychic/internal/matrix/media"
-
 	"golang.org/x/sync/errgroup"
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mediacodec"
 	"crychic/internal/state"
@@ -184,7 +183,7 @@ func (s *Service) uploadImagePack(ctx context.Context, staged *ImagePackImport, 
 	var sent, total int64
 	for _, asset := range staged.media {
 		if size := int64(len(asset.data)); size > limit {
-			return nil, &media.UploadTooLargeError{Size: size, Limit: limit}
+			return nil, &mxmedia.UploadTooLargeError{Size: size, Limit: limit}
 		}
 		total += int64(len(asset.data))
 	}
@@ -228,7 +227,7 @@ func (s *Service) uploadImagePack(ctx context.Context, staged *ImagePackImport, 
 			}
 			// Keep the image as the local copy of its MXC, so the picker
 			// shows the pack without downloading it back.
-			s.media.KeepSentFile(groupCtx, media.FileKey(uri, nil), media.FileRef{MIME: asset.mime}.FileExt(), int64(len(asset.data)), bytes.NewReader(asset.data))
+			s.media.KeepSentFile(groupCtx, mxmedia.FileKey(uri, nil), mxmedia.FileRef{MIME: asset.mime}.FileExt(), int64(len(asset.data)), bytes.NewReader(asset.data))
 			setSent(idx, int64(len(asset.data)))
 			mu.Lock()
 			uploaded[name] = string(uri)
@@ -377,7 +376,7 @@ func readImagePackZIP(ctx context.Context, filename string) (*ImagePackImport, m
 		if len(staged.media) == imagePackFileLimit {
 			return nil, nil, mxmodel.ErrImagePackTooLarge
 		}
-		blob, err := readEntry(field.name, media.MaxImageDownloadBytes)
+		blob, err := readEntry(field.name, mxmedia.MaxImageDownloadBytes)
 		if err != nil {
 			return nil, nil, err
 		}

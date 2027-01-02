@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/mediacodec"
 )
 
@@ -139,7 +140,7 @@ func (f failedFetch) error() error {
 	if f.err != nil {
 		return f.err
 	}
-	return ErrMediaBackoff
+	return mxmedia.ErrMediaBackoff
 }
 
 func transientRetryDelay(attempts int) time.Duration {

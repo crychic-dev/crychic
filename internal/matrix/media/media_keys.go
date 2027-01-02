@@ -11,8 +11,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/mediacodec"
-	"crychic/internal/state"
+	"crychic/internal/matrix/mxmedia"
 )
 
 func avatarCacheKey(mxc id.ContentURIString, size int) string {
@@ -111,9 +110,6 @@ func avatarRequest(mxc id.ContentURIString, size int) mediaRequest {
 	}
 }
 
-// InlineImageMaxEdge bounds timeline pictures, which uploads prefill.
-const InlineImageMaxEdge = 720
-
 func imageRequest(mxc id.ContentURIString, encFile *event.EncryptedFileInfo, maxEdge int, keep bool) mediaRequest {
 	if maxEdge <= 0 {
 		maxEdge = 720
@@ -125,7 +121,7 @@ func imageRequest(mxc id.ContentURIString, encFile *event.EncryptedFileInfo, max
 	}
 	return mediaRequest{
 		mxc: mxc, encFile: encFile, memKey: imageMemKey(mxc, maxEdge), diskKey: imageDiskKey(mxc, encFile != nil, maxEdge),
-		source: source, maxEdge: maxEdge, keep: keep, maxBytes: MaxImageDownloadBytes, timeout: 30 * time.Second,
+		source: source, maxEdge: maxEdge, keep: keep, maxBytes: mxmedia.MaxImageDownloadBytes, timeout: 30 * time.Second,
 	}
 }
 
@@ -137,7 +133,7 @@ func uploadRequest(mxc id.ContentURIString, encFile *event.EncryptedFileInfo, ma
 	}
 	return mediaRequest{
 		mxc: mxc, encFile: encFile, memKey: mediaMemKey(mxc, maxEdge), diskKey: mediaOrigDiskKey(mxc, encFile != nil),
-		source: sourceOriginal, maxEdge: maxEdge, maxAnimated: maxAnimatedImageBytes, keep: true, maxBytes: MaxImageDownloadBytes, timeout: 30 * time.Second,
+		source: sourceOriginal, maxEdge: maxEdge, maxAnimated: maxAnimatedImageBytes, keep: true, maxBytes: mxmedia.MaxImageDownloadBytes, timeout: 30 * time.Second,
 	}
 }
 
@@ -149,12 +145,12 @@ const maxOriginalEdge = 4096
 func originalRequest(mxc id.ContentURIString, encFile *event.EncryptedFileInfo) mediaRequest {
 	return mediaRequest{
 		mxc: mxc, encFile: encFile, memKey: "img:orig:" + string(mxc), diskKey: mediaOrigDiskKey(mxc, encFile != nil),
-		source: sourceOriginal, maxEdge: maxOriginalEdge, maxAnimated: maxViewerAnimatedBytes, maxBytes: maxAttachmentDownloadBytes, maxDiskBytes: maxAttachmentCacheBytes, timeout: 45 * time.Second,
+		source: sourceOriginal, maxEdge: maxOriginalEdge, maxAnimated: mxmedia.MaxViewerAnimatedBytes, maxBytes: maxAttachmentDownloadBytes, maxDiskBytes: maxAttachmentCacheBytes, timeout: 45 * time.Second,
 	}
 }
 
 // peek returns the L1 entry under key without I/O and promotes it.
-func (m *Manager) peek(key string) *Image {
+func (m *Manager) peek(key string) *mxmedia.Image {
 	if m == nil {
 		return nil
 	}
@@ -163,110 +159,7 @@ func (m *Manager) peek(key string) *Image {
 	return m.memGetLocked(key)
 }
 
-// Use is what a picture is shown as. It decides where the picture is
-// fetched from and whether it stays in memory.
-type Use uint8
-
-const (
-	// Inline is a picture in the timeline, a tile or a pack icon,
-	// bounded by Size and kept in memory. Animated formats play.
-	Inline Use = iota
-	// Avatar is a square avatar cropped to Size pixels.
-	Avatar
-	// Emoji is a custom emoji or sticker: the original upload, which
-	// plays when animated whatever its MIME type says.
-	Emoji
-	// Preview is a large picture shown one at a time, bounded by Size
-	// and not kept in memory, so it does not evict the timeline's pictures.
-	Preview
-	// Original is the upload itself, at most 4096 pixels a side, not
-	// kept in memory. An animation also keeps its bytes, to play.
-	Original
-)
-
-// Ref names a picture and how it is shown.
-type Ref struct {
-	MXC  id.ContentURIString
-	File *event.EncryptedFileInfo
-	// MIME is the event's info.mimetype, when known.
-	MIME string
-	// Animated is the event's info.is_animated, when set.
-	Animated *bool
-	// Pixels requests a decoded first frame, for example for spoiler colours.
-	Pixels bool
-	Use    Use
-	// Size bounds the picture's longer side in pixels.
-	Size int
-	// ThumbMXC and ThumbFile name the thumbnail an encrypted picture's
-	// event carries, which Inline shows instead of downloading and
-	// decrypting the whole upload: the homeserver cannot thumbnail
-	// ciphertext.
-	ThumbMXC  id.ContentURIString
-	ThumbFile *event.EncryptedFileInfo
-	ThumbMIME string
-}
-
-// MessageMediaRef names the picture an image, sticker or video message
-// shows: a video shows its thumbnail, and its MXC is empty when it has none.
-func MessageMediaRef(m *state.Message, size int) Ref {
-	if m.IsVideo() {
-		return Ref{Pixels: m.MediaSpoiler.Marked, MXC: m.MediaThumbMXC, File: m.MediaThumbFile, MIME: m.MediaThumbMime, Use: Inline, Size: size}
-	}
-	use := Inline
-	if m.IsSticker {
-		use = Emoji
-	}
-	return Ref{
-		Pixels: m.MediaSpoiler.Marked, MXC: m.MediaMXC, File: m.MediaFile, MIME: m.MediaMime, Animated: m.MediaAnimated, Use: use, Size: size,
-		ThumbMXC: m.MediaThumbMXC, ThumbFile: m.MediaThumbFile, ThumbMIME: m.MediaThumbMime,
-	}
-}
-
-// NeedsUpload reports whether showing ref takes the uploaded file itself,
-// since the homeserver's thumbnails drop animation and vector shapes.
-func (ref Ref) NeedsUpload() bool {
-	switch ref.Use {
-	case Avatar:
-		return false
-	case Emoji, Original:
-		return true
-	case Preview:
-		return mediacodec.IsVectorMIME(ref.MIME)
-	}
-	animated := mediacodec.IsAnimatableMIME(ref.MIME)
-	if ref.Animated != nil {
-		// is_animated beats the MIME guess: a static GIF or WebP gets a
-		// thumbnail, an APNG sent as image/png still plays. The decoder
-		// re-checks the bytes, so a wrong true only costs the full download.
-		animated = *ref.Animated
-	}
-	return animated || mediacodec.IsVectorMIME(ref.MIME)
-}
-
-// ShowsThumbnail reports whether ref is shown from the thumbnail its
-// encrypted event carries.
-func (ref Ref) ShowsThumbnail() bool {
-	return ref.Use == Inline && ref.File != nil && ref.ThumbMXC != "" && !ref.NeedsUpload()
-}
-
-// DecodedMIME returns the media type of the picture ref is decoded from,
-// or "" when the homeserver makes it as a thumbnail, whose type only its
-// response tells.
-func (ref Ref) DecodedMIME() string {
-	mxc, file := ref.MXC, ref.File
-	if ref.ShowsThumbnail() {
-		mxc, file = ref.ThumbMXC, ref.ThumbFile
-	}
-	switch {
-	case ref.Use == Avatar, !ref.NeedsUpload() && file == nil:
-		return ""
-	case ref.ThumbMXC != "" && mxc == ref.ThumbMXC:
-		return ref.ThumbMIME
-	}
-	return ref.MIME
-}
-
-func withPixels(ref Ref, req mediaRequest) mediaRequest {
+func withPixels(ref mxmedia.Ref, req mediaRequest) mediaRequest {
 	if ref.Pixels && !req.pixels {
 		req.pixels = true
 		req.memKey += "/rgba"
@@ -274,21 +167,21 @@ func withPixels(ref Ref, req mediaRequest) mediaRequest {
 	return req
 }
 
-func requestFor(ref Ref) mediaRequest {
+func requestFor(ref mxmedia.Ref) mediaRequest {
 	return withPixels(ref, sourceRequest(ref))
 }
 
-func sourceRequest(ref Ref) mediaRequest {
+func sourceRequest(ref mxmedia.Ref) mediaRequest {
 	switch {
-	case ref.Use == Avatar:
+	case ref.Use == mxmedia.Avatar:
 		return avatarRequest(ref.MXC, ref.Size)
-	case ref.Use == Preview && ref.NeedsUpload():
+	case ref.Use == mxmedia.Preview && ref.NeedsUpload():
 		return originalRequest(ref.MXC, ref.File)
-	case ref.Use == Preview:
+	case ref.Use == mxmedia.Preview:
 		req := imageRequest(ref.MXC, ref.File, ref.Size, false)
 		req.pixels = true
 		return req
-	case ref.Use == Original:
+	case ref.Use == mxmedia.Original:
 		req := originalRequest(ref.MXC, ref.File)
 		req.pixels = true
 		return req
@@ -302,8 +195,8 @@ func sourceRequest(ref Ref) mediaRequest {
 
 // fallbackRequest returns the full encrypted image request when an inline
 // encrypted image tried its thumbnail first and the thumbnail failed.
-func fallbackRequest(ref Ref) (mediaRequest, bool) {
-	if ref.Use == Inline && ref.File != nil && ref.ThumbMXC != "" && ref.MXC != "" && ref.MXC != ref.ThumbMXC {
+func fallbackRequest(ref mxmedia.Ref) (mediaRequest, bool) {
+	if ref.Use == mxmedia.Inline && ref.File != nil && ref.ThumbMXC != "" && ref.MXC != "" && ref.MXC != ref.ThumbMXC {
 		return withPixels(ref, imageRequest(ref.MXC, ref.File, ref.Size, true)), true
 	}
 	return mediaRequest{}, false

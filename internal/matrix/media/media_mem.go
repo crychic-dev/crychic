@@ -3,25 +3,28 @@
 
 package media
 
-import "crychic/internal/matrix/lru"
+import (
+	"crychic/internal/matrix/lru"
+	"crychic/internal/matrix/mxmedia"
+)
 
 // memPool is one strictly bounded LRU of media in memory. Callers hold
 // Manager.mu.
 type memPool struct {
-	cache *lru.Cache[string, *Image]
+	cache *lru.Cache[string, *mxmedia.Image]
 }
 
 func newMemPool(maxItems int, maxBytes int64) memPool {
-	return memPool{cache: lru.NewBytes[string, *Image](maxItems, maxBytes)}
+	return memPool{cache: lru.NewBytes[string, *mxmedia.Image](maxItems, maxBytes)}
 }
 
 // get returns the entry under key and promotes it.
-func (p *memPool) get(key string) *Image {
+func (p *memPool) get(key string) *mxmedia.Image {
 	mi, _ := p.cache.Get(key)
 	return mi
 }
 
-func (p *memPool) put(key string, mi *Image, size int64) {
+func (p *memPool) put(key string, mi *mxmedia.Image, size int64) {
 	p.cache.Put(key, mi, size)
 }
 
@@ -30,11 +33,11 @@ func (p *memPool) reset() {
 }
 
 // memGetLocked looks key up in L1.
-func (m *Manager) memGetLocked(key string) *Image {
+func (m *Manager) memGetLocked(key string) *mxmedia.Image {
 	return m.mem.get(key)
 }
 
-func (m *Manager) storeMem(key string, mi *Image) {
+func (m *Manager) storeMem(key string, mi *mxmedia.Image) {
 	size := memBytes(mi)
 	if size <= 0 {
 		return
@@ -46,24 +49,15 @@ func (m *Manager) storeMem(key string, mi *Image) {
 	m.mem.put(key, mi, size)
 }
 
-// MemoryStats reports current usage and limits of the in-memory L1
-// media cache.
-type MemoryStats struct {
-	Bytes    int64
-	MaxBytes int64
-	Items    int
-	MaxItems int
-}
-
 // MemoryStats returns a snapshot of L1 media cache usage and limits.
-func (m *Manager) MemoryStats() MemoryStats {
+func (m *Manager) MemoryStats() mxmedia.MemoryStats {
 	if m == nil || m.mem.cache == nil {
-		return MemoryStats{}
+		return mxmedia.MemoryStats{}
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	items, maxItems, bytes, maxBytes := m.mem.cache.Stats()
-	return MemoryStats{
+	return mxmedia.MemoryStats{
 		Bytes:    bytes,
 		MaxBytes: maxBytes,
 		Items:    items,

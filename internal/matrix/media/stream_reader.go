@@ -14,6 +14,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"crychic/internal/matrix/mxmedia"
 )
 
 const (
@@ -76,7 +78,7 @@ func newStreamReader(m *Manager, url, token string, size int64) *StreamReader {
 // OpenStream opens a chunk-cached HTTP Range reader for the upload ref names.
 // Encrypted uploads are refused because their hash covers the whole file;
 // homeservers that do not answer 206 Partial Content are also refused.
-func (m *Manager) OpenStream(ctx context.Context, ref FileRef) (*StreamReader, bool) {
+func (m *Manager) OpenStream(ctx context.Context, ref mxmedia.FileRef) (*StreamReader, bool) {
 	if m == nil || ref.MXC == "" || ref.File != nil {
 		return nil, false
 	}

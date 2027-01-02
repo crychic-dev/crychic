@@ -14,10 +14,10 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix/media"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
@@ -509,12 +509,12 @@ func (a *App) richCustomEmoteNodeView(textScale func() float32, lineHeight func(
 			}
 			return ":" + sc + ":"
 		}
-		picture := a.trackMedia(cx, func() media.Ref {
+		picture := a.trackMedia(cx, func() mxmedia.Ref {
 			mxc := srcFn()
 			if mxc == "" {
-				return media.Ref{}
+				return mxmedia.Ref{}
 			}
-			return media.Ref{MXC: mxc, Use: media.Emoji, Size: customEmojiThumbMaxEdge}
+			return mxmedia.Ref{MXC: mxc, Use: mxmedia.Emoji, Size: customEmojiThumbMaxEdge}
 		}, nil)
 		fallback := func(*core.Scope) core.Node {
 			return core.Text{

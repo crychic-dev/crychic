@@ -8,7 +8,7 @@ import (
 
 	"github.com/nsgo-dev/nsgo/core"
 
-	"crychic/internal/matrix/media"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/msc"
 	"crychic/internal/state"
 )
@@ -90,7 +90,7 @@ func TestSpoilerThumbnail(t *testing.T) {
 		t.Fatal("invalid BlurHash fallback")
 	}
 	m := &state.Message{MsgType: "m.image", MediaMXC: "mxc://ex/file", MediaSpoiler: state.MediaSpoiler{Marked: true}}
-	if !media.MessageMediaRef(m, 512).Pixels {
+	if !mxmedia.MessageMediaRef(m, 512).Pixels {
 		t.Fatal("expected a decoded thumbnail for the veil")
 	}
 }

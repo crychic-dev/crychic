@@ -13,7 +13,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix/media"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/translation"
@@ -552,13 +552,13 @@ func (a *App) messageLocation(cx *core.Scope, row *messageRowContent, mediaWidth
 			return isLocationMessage(m) && m.Location.ThumbMXC != ""
 		},
 		Then: func(cx *core.Scope) core.Node {
-			picture := a.trackMedia(cx, func() media.Ref {
+			picture := a.trackMedia(cx, func() mxmedia.Ref {
 				m := msgAt()
 				if !isLocationMessage(m) || m.Location.ThumbMXC == "" || !a.mediaShown(m) {
-					return media.Ref{}
+					return mxmedia.Ref{}
 				}
 				loc := m.Location
-				return media.Ref{MXC: loc.ThumbMXC, File: loc.ThumbFile, MIME: loc.ThumbMime, Use: media.Inline, Size: inlineImageMaxEdge}
+				return mxmedia.Ref{MXC: loc.ThumbMXC, File: loc.ThumbFile, MIME: loc.ThumbMime, Use: mxmedia.Inline, Size: inlineImageMaxEdge}
 			}, nil)
 			view := a.attachmentPicture(cx, msgAt, picture, openMap, func() string {
 				return locales.MsgLocationOpenMapLabel(cx, title())

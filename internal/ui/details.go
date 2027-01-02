@@ -9,8 +9,6 @@ import (
 	"strings"
 	"time"
 
-	"crychic/internal/matrix/media"
-
 	"github.com/nsgo-dev/nsgo/base"
 	"github.com/nsgo-dev/nsgo/base/textview"
 	"github.com/nsgo-dev/nsgo/core"
@@ -23,6 +21,7 @@ import (
 	"crychic/internal/matrix"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
@@ -1286,8 +1285,8 @@ func (a *App) detailsPackRow(cx *core.Scope, d *mxmodel.RoomDetails, pack func()
 	watched := core.NewSignal(cx, core.Untracked(cx, remoteWatched.Get))
 	cx.Effect(func() { watched.Set(remoteWatched.Get()) })
 	toggling := core.NewSignal(cx, false)
-	preview := a.trackMedia(cx, func() media.Ref {
-		return media.Ref{MXC: pack().AvatarMXC, Use: media.Inline, Size: stickerThumbMaxEdge}
+	preview := a.trackMedia(cx, func() mxmedia.Ref {
+		return mxmedia.Ref{MXC: pack().AvatarMXC, Use: mxmedia.Inline, Size: stickerThumbMaxEdge}
 	}, nil)
 	packPreview := core.View{
 		Style: core.Style{

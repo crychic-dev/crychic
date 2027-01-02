@@ -14,6 +14,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/media"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
 )
 
@@ -44,7 +45,7 @@ func TestSidebarAvatarAcrossRoomSwitch(t *testing.T) {
 	defer release()
 	mgr := media.New(testMediaSession(srv.URL), nil)
 	mgr.SetMemoryLimits(1, 1<<20)
-	fetch := func(ref media.Ref) {
+	fetch := func(ref mxmedia.Ref) {
 		t.Helper()
 		if _, err := mgr.Fetch(t.Context(), ref); err != nil {
 			t.Fatal(err)

@@ -12,8 +12,6 @@ import (
 	"strings"
 	"time"
 
-	"crychic/internal/matrix/media"
-
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	nsui "github.com/nsgo-dev/nsgo/ui"
@@ -24,6 +22,7 @@ import (
 	"crychic/internal/state"
 	"crychic/internal/voicemsg"
 
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -255,7 +254,7 @@ func (a *App) controlVoice(m *state.Message, at time.Duration, play bool) {
 	fetch := a.voiceFileFn
 	if fetch == nil && a.matrix != nil {
 		manager := a.matrix.Media()
-		fetch = func(ctx context.Context, ref media.FileRef) (string, error) {
+		fetch = func(ctx context.Context, ref mxmedia.FileRef) (string, error) {
 			return manager.MediaFile(ctx, ref, nil)
 		}
 	}
@@ -315,7 +314,7 @@ func (a *App) controlVoice(m *state.Message, at time.Duration, play bool) {
 	})
 	ctx, cancel := context.WithCancel(context.Background())
 	p.cancel = cancel
-	ref := media.FileRef{MXC: m.MediaMXC, File: m.MediaFile, Name: m.MediaFilename, MIME: m.MediaMime, Size: m.MediaSize}
+	ref := mxmedia.FileRef{MXC: m.MediaMXC, File: m.MediaFile, Name: m.MediaFilename, MIME: m.MediaMime, Size: m.MediaSize}
 	needWaveform := isVoice && len(m.MediaWaveform) == 0
 	cx := a.appScope()
 	go func() {

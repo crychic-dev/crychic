@@ -6,7 +6,6 @@ package media
 import (
 	"context"
 	"errors"
-	"image"
 	"net/http"
 	"sync"
 	"sync/atomic"
@@ -14,20 +13,17 @@ import (
 
 	"maunium.net/go/mautrix"
 
-	"crychic/internal/mediacodec"
-
 	"golang.org/x/sync/singleflight"
 
 	"crychic/internal/cache"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/netfault"
 	"crychic/internal/netproxy"
 )
 
 const (
 	maxAvatarDownloadBytes     = 4 * 1024 * 1024   // 4 MiB safety cap per avatar download
-	MaxImageDownloadBytes      = 16 * 1024 * 1024  // 16 MiB safety cap per inline image download
 	maxAnimatedImageBytes      = 4 * 1024 * 1024   // 4 MiB cap for in-memory animated GIF/WebP playback
-	maxViewerAnimatedBytes     = 16 * 1024 * 1024  // 16 MiB cap for the one animation the image viewer plays
 	maxAttachmentDownloadBytes = 64 * 1024 * 1024  // 64 MiB safety cap per file attachment download
 	maxAttachmentCacheBytes    = 16 * 1024 * 1024  // Only cache attachments <= 16 MiB in cache.db
 	maxMemoryItems             = 2048              // L1 media entry cap, until preferences set it
@@ -53,21 +49,8 @@ var transientRetryBackoffs = []time.Duration{
 	transientBackoff,
 }
 
-// Image is media ready to show: the bytes of an animated GIF, WebP or
-// APNG for native playback, the source of an SVG document for the UI to
-// draw as vectors, the bytes of a still picture, which the UI decodes at
-// the size it shows it, or, for a use that needs them, its RGBA pixels.
-// An animation decoded for a use that needs pixels holds both its bytes,
-// to play, and its first frame.
-type Image struct {
-	Animated []byte
-	SVG      []byte
-	Still    []byte
-	RGBA     *image.RGBA
-}
-
 // memBytes is what mi holds in memory, counted against the L1 byte budget.
-func memBytes(mi *Image) int64 {
+func memBytes(mi *mxmedia.Image) int64 {
 	if mi == nil {
 		return 0
 	}
@@ -254,9 +237,3 @@ func (m *Manager) bumpRetryGen() {
 		fn()
 	}
 }
-
-var (
-	ErrMediaTooLarge = errors.New("file is larger than the media cache allows")
-	ErrImageTooLarge = mediacodec.ErrImageTooLarge
-	ErrMediaBackoff  = errors.New("media fetch in backoff")
-)

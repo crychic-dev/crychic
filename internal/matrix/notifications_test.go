@@ -9,7 +9,6 @@ import (
 	"testing/synctest"
 	"time"
 
-	"crychic/internal/matrix/media"
 	"crychic/internal/matrix/roomstate"
 
 	"go.mau.fi/util/ptr"
@@ -21,6 +20,7 @@ import (
 	"crychic/internal/hicli/jsoncmd"
 
 	"crychic/internal/config"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
 )
 
@@ -365,7 +365,7 @@ func TestNotificationPictureFollowsEncryptionAndMediaPreviews(t *testing.T) {
 		}
 	}
 
-	if got := svc.buildNotification(plain, photo(plain).ToSyncNotification(nil)).Latest().Picture; got.MXC != "mxc://example.org/cat" || got.Size != media.InlineImageMaxEdge {
+	if got := svc.buildNotification(plain, photo(plain).ToSyncNotification(nil)).Latest().Picture; got.MXC != "mxc://example.org/cat" || got.Size != mxmedia.InlineImageMaxEdge {
 		t.Fatalf("plain room picture = %+v, want the image at the timeline's size", got)
 	}
 	if got := svc.buildNotification(secret, photo(secret).ToSyncNotification(nil)).Latest().Picture; got.MXC != "" {

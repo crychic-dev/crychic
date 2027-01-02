@@ -3,14 +3,18 @@
 
 package media
 
-import "testing"
+import (
+	"testing"
+
+	"crychic/internal/matrix/mxmedia"
+)
 
 func TestMediaManagerMemoryStatsAndClear(t *testing.T) {
 	t.Parallel()
 	mm := New(nil, nil)
 	mm.SetMemoryLimits(10, 4096)
-	mm.storeMem("a", &Image{Still: make([]byte, 512)})
-	mm.storeMem("b", &Image{Still: make([]byte, 1024)})
+	mm.storeMem("a", &mxmedia.Image{Still: make([]byte, 512)})
+	mm.storeMem("b", &mxmedia.Image{Still: make([]byte, 1024)})
 
 	st := mm.MemoryStats()
 	if st.Bytes != 1536 || st.MaxBytes != 4096 || st.Items != 2 || st.MaxItems != 10 {

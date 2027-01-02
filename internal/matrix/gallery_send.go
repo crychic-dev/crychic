@@ -8,12 +8,11 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 
-	"crychic/internal/matrix/media"
-
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 )
@@ -21,7 +20,7 @@ import (
 // Gallery is a single message. Item order is the order of selection, not
 // the order in which the uploads finished.
 type Gallery struct {
-	Items     []*media.UploadedMedia
+	Items     []*mxmedia.UploadedMedia
 	Caption   mxrich.Draft
 	Formatted bool
 	Relation  mxmodel.Relation

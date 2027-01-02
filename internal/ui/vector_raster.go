@@ -10,7 +10,7 @@ import (
 	"math"
 	"sync"
 
-	"crychic/internal/matrix/media"
+	"crychic/internal/matrix/mxmedia"
 
 	"github.com/nsgo-dev/nsgo/core"
 )
@@ -29,7 +29,7 @@ const (
 // target size in pixels (the box's longest side, rounded up), how it fits
 // the box, and the color currentColor paints.
 type vectorRasterKey struct {
-	media  *media.Image
+	media  *mxmedia.Image
 	target int
 	cover  bool
 	ink    core.Color
@@ -142,7 +142,7 @@ func (v *vectorRasters) rasterize(doc *core.SVG, k vectorRasterKey) (*image.RGBA
 // and an image shows it as spec.Fit says. Until the first bitmap is ready
 // the box shows empty; when the box grows the last bitmap stays until the
 // sharper one replaces it, so nothing flickers or moves.
-func (a *App) vectorPixelsView(_ *core.Scope, current func() *media.Image, doc func() *core.SVG, spec mediaViewSpec) core.Node {
+func (a *App) vectorPixelsView(_ *core.Scope, current func() *mxmedia.Image, doc func() *core.SVG, spec mediaViewSpec) core.Node {
 	backdrop := func() bool { return spec.Backdrop != nil && spec.Backdrop() }
 	return core.LayoutBuilder{
 		StyleFunc: func() core.Style {

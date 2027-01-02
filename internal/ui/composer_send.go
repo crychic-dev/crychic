@@ -8,14 +8,13 @@ import (
 	"errors"
 	"strings"
 
-	"crychic/internal/matrix/media"
-
 	"github.com/nsgo-dev/nsgo/core"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
@@ -25,7 +24,7 @@ import (
 
 type composerSender interface {
 	SendText(context.Context, id.RoomID, mxrich.Draft, mxmodel.Relation, bool, []*event.BeeperLinkPreview) error
-	SendMedia(context.Context, id.RoomID, *media.UploadedMedia, mxrich.Draft, bool, mxmodel.Relation) error
+	SendMedia(context.Context, id.RoomID, *mxmedia.UploadedMedia, mxrich.Draft, bool, mxmodel.Relation) error
 	SendGallery(context.Context, id.RoomID, matrix.Gallery) error
 	SendSticker(context.Context, id.RoomID, state.CustomEmoji, *mxmodel.ImageSourcePackRef, mxmodel.Relation) error
 }

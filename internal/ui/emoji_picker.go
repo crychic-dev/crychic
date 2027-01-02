@@ -9,7 +9,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix/media"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/theme"
@@ -843,8 +843,8 @@ func (p *emojiPickerState) packTabBar(
 						},
 						core.Each(packs, pickerPackKey, func(cx *core.Scope, pack func() state.CustomEmojiPack, _ func() int) core.Node {
 							pk := pickerPackKey(pack())
-							icon := a.trackMedia(cx, func() media.Ref {
-								return media.Ref{MXC: pickerPackIconURL(pack()), Use: media.Inline, Size: customEmojiThumbMaxEdge}
+							icon := a.trackMedia(cx, func() mxmedia.Ref {
+								return mxmedia.Ref{MXC: pickerPackIconURL(pack()), Use: mxmedia.Inline, Size: customEmojiThumbMaxEdge}
 							}, nil)
 							return makeTab(
 								func() string { return pickerPackKey(pack()) },
@@ -895,12 +895,12 @@ func (p *emojiPickerState) packTabBar(
 
 func (p *emojiPickerState) customEmojiTile(tileCx *core.Scope, edge func() core.Points, itemAt func() (state.CustomEmojiPack, state.CustomEmoji, bool)) core.Node {
 	a := p.a
-	emoji := a.trackMedia(tileCx, func() media.Ref {
+	emoji := a.trackMedia(tileCx, func() mxmedia.Ref {
 		_, em, ok := itemAt()
 		if !ok {
-			return media.Ref{}
+			return mxmedia.Ref{}
 		}
-		return media.Ref{MXC: em.URL, MIME: em.MIME, Use: media.Emoji, Size: customEmojiThumbMaxEdge}
+		return mxmedia.Ref{MXC: em.URL, MIME: em.MIME, Use: mxmedia.Emoji, Size: customEmojiThumbMaxEdge}
 	}, nil)
 	tileLabel := func() string {
 		pack, em, ok := itemAt()
@@ -956,12 +956,12 @@ func (p *emojiPickerState) customEmojiTile(tileCx *core.Scope, edge func() core.
 
 func (p *emojiPickerState) stickerTile(tileCx *core.Scope, edge func() core.Points, itemAt func() (state.CustomEmojiPack, state.CustomEmoji, bool)) core.Node {
 	a := p.a
-	sticker := a.trackMedia(tileCx, func() media.Ref {
+	sticker := a.trackMedia(tileCx, func() mxmedia.Ref {
 		_, em, ok := itemAt()
 		if !ok {
-			return media.Ref{}
+			return mxmedia.Ref{}
 		}
-		return media.Ref{MXC: em.URL, MIME: em.MIME, Use: media.Emoji, Size: stickerThumbMaxEdge}
+		return mxmedia.Ref{MXC: em.URL, MIME: em.MIME, Use: mxmedia.Emoji, Size: stickerThumbMaxEdge}
 	}, nil)
 	tipFn := func() string {
 		_, em, ok := itemAt()

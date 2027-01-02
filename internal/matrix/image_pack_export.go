@@ -25,6 +25,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mediacodec"
 )
@@ -260,7 +261,7 @@ func fetchImagePackMedia(ctx context.Context, sources []imagePackMediaSource, fe
 			if err != nil {
 				return fmt.Errorf("%s: %w", source.uri, err)
 			}
-			if len(image) > media.MaxImageDownloadBytes {
+			if len(image) > mxmedia.MaxImageDownloadBytes {
 				return mxmodel.ErrImagePackTooLarge
 			}
 			if len(image) == 0 {

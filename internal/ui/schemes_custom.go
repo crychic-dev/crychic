@@ -13,8 +13,6 @@ import (
 	"slices"
 	"strings"
 
-	"crychic/internal/matrix/media"
-
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	nsui "github.com/nsgo-dev/nsgo/ui"
@@ -24,6 +22,7 @@ import (
 
 	"crychic/assets"
 	"crychic/internal/locales"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
@@ -212,7 +211,7 @@ func (a *App) applyImportedScheme(cx *core.Scope, vs []theme.Variant, targetDark
 
 func (a *App) showSchemeImportError(cx *core.Scope, err error) {
 	log.Warn().Err(err).Msg("Could not import color scheme")
-	if errors.Is(err, theme.ErrNotSchemeFile) || errors.Is(err, media.ErrMediaTooLarge) {
+	if errors.Is(err, theme.ErrNotSchemeFile) || errors.Is(err, mxmedia.ErrMediaTooLarge) {
 		a.showToast(locales.AppearanceSchemeInvalid(cx))
 	} else {
 		a.showToast(locales.AppearanceSchemeImportFailed(cx))

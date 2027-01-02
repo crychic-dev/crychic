@@ -19,12 +19,13 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/mediacodec"
 )
 
 // Peek returns the picture ref names when it is already in memory, without
 // I/O.
-func (m *Manager) Peek(ref Ref) *Image {
+func (m *Manager) Peek(ref mxmedia.Ref) *mxmedia.Image {
 	if ref.MXC == "" {
 		return nil
 	}
@@ -39,14 +40,14 @@ func (m *Manager) Peek(ref Ref) *Image {
 
 // Fetch resolves the picture ref names from memory, the disk cache or the
 // homeserver. Concurrent callers for the same picture share one fetch.
-func (m *Manager) Fetch(ctx context.Context, ref Ref) (*Image, error) {
+func (m *Manager) Fetch(ctx context.Context, ref mxmedia.Ref) (*mxmedia.Image, error) {
 	return m.FetchWithProgress(ctx, ref, nil)
 }
 
 // FetchWithProgress is Fetch reporting the bytes downloaded so far to
 // onProgress, also when it joins another caller's fetch. total is 0 when
 // the server does not say.
-func (m *Manager) FetchWithProgress(ctx context.Context, ref Ref, onProgress func(done, total int64)) (*Image, error) {
+func (m *Manager) FetchWithProgress(ctx context.Context, ref mxmedia.Ref, onProgress func(done, total int64)) (*mxmedia.Image, error) {
 	mi, err := m.fetchWithWatcher(ctx, requestFor(ref), onProgress)
 	if err != nil && ctx.Err() == nil && !errors.Is(err, mxerr.ErrNotLoggedIn) {
 		if fb, ok := fallbackRequest(ref); ok {
@@ -58,7 +59,7 @@ func (m *Manager) FetchWithProgress(ctx context.Context, ref Ref, onProgress fun
 	return mi, err
 }
 
-func (m *Manager) fetchWithWatcher(ctx context.Context, req mediaRequest, onProgress func(done, total int64)) (*Image, error) {
+func (m *Manager) fetchWithWatcher(ctx context.Context, req mediaRequest, onProgress func(done, total int64)) (*mxmedia.Image, error) {
 	if m != nil && onProgress != nil && req.mxc != "" {
 		w := &progressWatcher{fn: onProgress}
 		m.mu.Lock()
@@ -79,7 +80,7 @@ func (m *Manager) fetchWithWatcher(ctx context.Context, req mediaRequest, onProg
 
 // RetryAfter reports the remaining backoff and whether to schedule an
 // automatic retry. Permanent failures stay blocked even on recovery.
-func (m *Manager) RetryAfter(ref Ref) (time.Duration, bool) {
+func (m *Manager) RetryAfter(ref mxmedia.Ref) (time.Duration, bool) {
 	if m == nil || ref.MXC == "" {
 		return 0, false
 	}
@@ -107,7 +108,7 @@ func (m *Manager) RetryAfter(ref Ref) (time.Duration, bool) {
 
 // ClearFailure drops any negative-cache backoff and attempt history for ref
 // so an explicit retry fetches from the cache or homeserver at once.
-func (m *Manager) ClearFailure(ref Ref) {
+func (m *Manager) ClearFailure(ref mxmedia.Ref) {
 	if m == nil || ref.MXC == "" {
 		return
 	}
@@ -183,7 +184,7 @@ func (m *Manager) reportProgress(key string, done, total int64) {
 
 // fetch resolves req, sharing one in-flight fetch among concurrent callers
 // and refusing keys in negative-cache backoff.
-func (m *Manager) fetch(ctx context.Context, req mediaRequest) (*Image, error) {
+func (m *Manager) fetch(ctx context.Context, req mediaRequest) (*mxmedia.Image, error) {
 	if m == nil || req.mxc == "" {
 		return nil, errNoMedia
 	}
@@ -242,7 +243,7 @@ func (m *Manager) fetch(ctx context.Context, req mediaRequest) (*Image, error) {
 	})
 	select {
 	case res := <-ch:
-		mi, _ := res.Val.(*Image)
+		mi, _ := res.Val.(*mxmedia.Image)
 		return mi, res.Err
 	case <-ctx.Done():
 		return nil, ctx.Err()
@@ -251,7 +252,7 @@ func (m *Manager) fetch(ctx context.Context, req mediaRequest) (*Image, error) {
 
 // load resolves req from the disk cache, else from the homeserver, and
 // caches downloaded bytes on disk.
-func (m *Manager) load(ctx context.Context, req mediaRequest) (*Image, error) {
+func (m *Manager) load(ctx context.Context, req mediaRequest) (*mxmedia.Image, error) {
 	if m.cache != nil {
 		if data, _, ok, err := m.cache.GetMedia(ctx, req.diskKey); err == nil && ok && len(data) > 0 {
 			mi, err := m.decodeBounded(ctx, data, req)
@@ -261,7 +262,7 @@ func (m *Manager) load(ctx context.Context, req mediaRequest) (*Image, error) {
 				}
 				return mi, nil
 			}
-			if ctx.Err() != nil || errors.Is(err, ErrImageTooLarge) || errors.Is(err, image.ErrFormat) {
+			if ctx.Err() != nil || errors.Is(err, mxmedia.ErrImageTooLarge) || errors.Is(err, image.ErrFormat) {
 				return nil, err
 			}
 		}
@@ -319,20 +320,20 @@ func (m *Manager) load(ctx context.Context, req mediaRequest) (*Image, error) {
 // disk (either a media file or the cached original blob from lightbox/copy),
 // scaling it as the homeserver's thumbnail would be. A scaled picture is
 // cached under req.diskKey; the local copy already holds the original.
-func (m *Manager) loadLocalCopy(ctx context.Context, req mediaRequest) (*Image, bool) {
+func (m *Manager) loadLocalCopy(ctx context.Context, req mediaRequest) (*mxmedia.Image, bool) {
 	if m.cache == nil {
 		return nil, false
 	}
 	var data []byte
-	if path, ok, err := m.cache.MediaFile(ctx, FileKey(req.mxc, req.encFile)); err == nil && ok {
+	if path, ok, err := m.cache.MediaFile(ctx, mxmedia.FileKey(req.mxc, req.encFile)); err == nil && ok {
 		// The download cap guards the network; a local copy only has to fit
 		// what a picture may decode from.
-		if st, err := os.Stat(path); err == nil && st.Size() <= MaxImageDownloadBytes {
+		if st, err := os.Stat(path); err == nil && st.Size() <= mxmedia.MaxImageDownloadBytes {
 			data, _ = os.ReadFile(path)
 		}
 	}
 	if len(data) == 0 && req.source != sourceOriginal {
-		if orig, _, ok, err := m.cache.GetMedia(ctx, mediaOrigDiskKey(req.mxc, req.encFile != nil)); err == nil && ok && len(orig) > 0 && int64(len(orig)) <= MaxImageDownloadBytes {
+		if orig, _, ok, err := m.cache.GetMedia(ctx, mediaOrigDiskKey(req.mxc, req.encFile != nil)); err == nil && ok && len(orig) > 0 && int64(len(orig)) <= mxmedia.MaxImageDownloadBytes {
 			data = orig
 		}
 	}
@@ -360,9 +361,9 @@ func (m *Manager) loadLocalCopy(ctx context.Context, req mediaRequest) (*Image, 
 // picture also waits for largeDecodeSem's. A still picture whose pixels
 // the request does not need stays bytes, for the UI to decode at the size
 // it shows it.
-func (m *Manager) decodeBounded(ctx context.Context, data []byte, req mediaRequest) (*Image, error) {
+func (m *Manager) decodeBounded(ctx context.Context, data []byte, req mediaRequest) (*mxmedia.Image, error) {
 	if !req.pixels {
-		return decodeMedia(ctx, data, req.maxEdge, req.maxAnimated, false)
+		return mxmedia.Decode(ctx, data, req.maxEdge, req.maxAnimated, false)
 	}
 	if w, h, err := mediacodec.Probe(ctx, data); err == nil && int64(w)*int64(h) >= largeDecodePixels {
 		select {
@@ -378,37 +379,7 @@ func (m *Manager) decodeBounded(ctx context.Context, data []byte, req mediaReque
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
-	return decodeMedia(ctx, data, req.maxEdge, req.maxAnimated, true)
-}
-
-// decodeMedia turns fetched bytes into a Image. An SVG stays a
-// document. An animated image of at most maxAnimated bytes stays as bytes
-// for native playback (0 plays none). A still picture stays bytes too,
-// unless pixels is set: then it decodes to a bitmap within maxEdge (0 keeps
-// the full size), and an animation kept as bytes adds its first frame.
-func decodeMedia(ctx context.Context, data []byte, maxEdge int, maxAnimated int64, pixels bool) (*Image, error) {
-	if mediacodec.IsSVG(data) {
-		doc, err := mediacodec.SVGSource(data)
-		if err != nil {
-			return nil, err
-		}
-		return &Image{SVG: doc}, nil
-	}
-	var animated []byte
-	if int64(len(data)) <= maxAnimated && mediacodec.IsAnimated(data) {
-		if !pixels {
-			return &Image{Animated: data}, nil
-		}
-		animated = data
-	}
-	if !pixels {
-		return &Image{Still: data}, nil
-	}
-	rgba, err := mediacodec.Decode(ctx, data, maxEdge)
-	if err != nil {
-		return nil, err
-	}
-	return &Image{Animated: animated, RGBA: rgba}, nil
+	return mxmedia.Decode(ctx, data, req.maxEdge, req.maxAnimated, true)
 }
 
 // session returns the homeserver base URL and access token media requests

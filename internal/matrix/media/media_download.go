@@ -6,27 +6,22 @@ package media
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
-	"mime"
 	"net/http"
 	"os"
-	"path"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
 	"time"
-	"unicode"
 
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/netproxy"
 )
 
@@ -38,7 +33,7 @@ func (m *Manager) FetchOriginalBytes(
 	mxc id.ContentURIString,
 	encFile *event.EncryptedFileInfo,
 ) ([]byte, string, error) {
-	return m.fetchMediaBytes(ctx, mxc, encFile, MaxImageDownloadBytes, false)
+	return m.fetchMediaBytes(ctx, mxc, encFile, mxmedia.MaxImageDownloadBytes, false)
 }
 
 // FetchBoundedBytes fetches (and decrypts if E2EE) a Matrix media item up to
@@ -50,7 +45,7 @@ func (m *Manager) FetchBoundedBytes(
 	maxBytes int64,
 ) ([]byte, error) {
 	if maxBytes <= 0 {
-		return nil, ErrMediaTooLarge
+		return nil, mxmedia.ErrMediaTooLarge
 	}
 	data, _, err := m.fetchMediaBytes(ctx, mxc, encFile, maxBytes, true)
 	return data, err
@@ -70,17 +65,17 @@ func (m *Manager) fetchMediaBytes(
 	if m.cache != nil {
 		if data, mime, ok, err := m.cache.GetMedia(ctx, diskKey); err == nil && ok && len(data) > 0 {
 			if strict && int64(len(data)) > maxBytes {
-				return nil, "", ErrMediaTooLarge
+				return nil, "", mxmedia.ErrMediaTooLarge
 			}
 			return data, mime, nil
 		}
-		if path, ok := m.CachedMediaFile(ctx, FileRef{MXC: mxc, File: encFile}); ok {
+		if path, ok := m.CachedMediaFile(ctx, mxmedia.FileRef{MXC: mxc, File: encFile}); ok {
 			if st, err := os.Stat(path); err == nil && strict && st.Size() > maxBytes {
-				return nil, "", ErrMediaTooLarge
+				return nil, "", mxmedia.ErrMediaTooLarge
 			}
 			if data, err := os.ReadFile(path); err == nil && len(data) > 0 {
 				if strict && int64(len(data)) > maxBytes {
-					return nil, "", ErrMediaTooLarge
+					return nil, "", mxmedia.ErrMediaTooLarge
 				}
 				return data, "", nil
 			}
@@ -106,7 +101,7 @@ func (m *Manager) fetchMediaBytes(
 		return nil, "", errors.New("download failed")
 	}
 	if strict && int64(len(res.data)) > maxBytes {
-		return nil, "", ErrMediaTooLarge
+		return nil, "", mxmedia.ErrMediaTooLarge
 	}
 	if encFile != nil {
 		if err := encFile.DecryptInPlace(res.data); err != nil {
@@ -166,7 +161,7 @@ func (m *Manager) saveAttachment(
 	}
 	if m.cache != nil {
 		// A video played earlier is already a file.
-		if src, ok, err := m.cache.MediaFile(ctx, FileKey(mxc, encFile)); err == nil && ok {
+		if src, ok, err := m.cache.MediaFile(ctx, mxmedia.FileKey(mxc, encFile)); err == nil && ok {
 			target, err := attachmentPath()
 			if err != nil {
 				return "", err
@@ -195,7 +190,7 @@ func (m *Manager) saveAttachment(
 	if err != nil || parsed.IsEmpty() {
 		return "", fmt.Errorf("invalid media URI %q", mxc)
 	}
-	key := FileKey(mxc, encFile)
+	key := mxmedia.FileKey(mxc, encFile)
 	res, err := m.fetchResumable(ctx, key, mediaEndpoint(baseURL, "download", parsed), token, maxAttachmentDownloadBytes, expectedSize, onProgress)
 	if err != nil {
 		return "", err
@@ -239,7 +234,7 @@ func AttachmentTarget(destDir, filename string) (string, error) {
 	if err := os.MkdirAll(destDir, 0o755); err != nil {
 		return "", fmt.Errorf("create downloads directory: %w", err)
 	}
-	return uniqueFilePath(destDir, SanitizeFilename(filename)), nil
+	return uniqueFilePath(destDir, mxmedia.SanitizeFilename(filename)), nil
 }
 
 // writeAttachment writes r to a new file at dst and returns the bytes
@@ -279,63 +274,13 @@ func newFileClient() *http.Client {
 	return &http.Client{Transport: transport}
 }
 
-// FileKey names the plaintext of an upload kept as a file in the media
-// cache. An encrypted upload's key also covers the event's key, IV and
-// ciphertext hash, so a copy only serves events that decrypt to it: a
-// homeserver that hands out one mxc twice cannot swap one event's media
-// for another's.
-func FileKey(mxc id.ContentURIString, enc *event.EncryptedFileInfo) string {
-	if enc == nil {
-		return "file:" + string(mxc)
-	}
-	sum := sha256.Sum256([]byte(enc.Key.Key + "\x00" + enc.InitVector + "\x00" + enc.Hashes.SHA256))
-	return "file:" + string(mxc) + "#" + hex.EncodeToString(sum[:])
-}
-
-// FileRef names an upload to keep as a file.
-type FileRef struct {
-	MXC  id.ContentURIString
-	File *event.EncryptedFileInfo
-	// Name and MIME are the event's file name and info.mimetype, which
-	// give the file its extension.
-	Name string
-	MIME string
-	// Size is the event's info.size, or 0 when unknown.
-	Size int64
-}
-
-// fileExt is the extension ref's file goes by: players tell formats apart
-// by it.
-func (ref FileRef) FileExt() string {
-	if ext := filepath.Ext(ref.Name); ext != "" {
-		return ext
-	}
-	mediaType, _, _ := mime.ParseMediaType(ref.MIME)
-	switch mediaType {
-	case "video/mp4":
-		return ".mp4"
-	case "video/quicktime":
-		return ".mov"
-	case "video/webm":
-		return ".webm"
-	case "video/x-matroska":
-		return ".mkv"
-	case "video/ogg":
-		return ".ogv"
-	}
-	if exts, _ := mime.ExtensionsByType(mediaType); len(exts) > 0 {
-		return exts[0]
-	}
-	return ""
-}
-
 // CachedMediaFile returns the path of the local copy of the upload ref
 // names, when the media cache holds one.
-func (m *Manager) CachedMediaFile(ctx context.Context, ref FileRef) (string, bool) {
+func (m *Manager) CachedMediaFile(ctx context.Context, ref mxmedia.FileRef) (string, bool) {
 	if m == nil || m.cache == nil || ref.MXC == "" {
 		return "", false
 	}
-	path, ok, err := m.cache.MediaFile(ctx, FileKey(ref.MXC, ref.File))
+	path, ok, err := m.cache.MediaFile(ctx, mxmedia.FileKey(ref.MXC, ref.File))
 	return path, ok && err == nil
 }
 
@@ -345,14 +290,14 @@ func (m *Manager) InvalidateMediaFile(ctx context.Context, mxc id.ContentURIStri
 	if m == nil || m.cache == nil || mxc == "" {
 		return
 	}
-	_, _ = m.cache.DeleteMedia(ctx, []string{FileKey(mxc, encFile)})
+	_, _ = m.cache.DeleteMedia(ctx, []string{mxmedia.FileKey(mxc, encFile)})
 }
 
 // StreamSource returns the URL and request headers a player streams the
 // upload ref names from. An encrypted upload has none: its hash covers the
 // whole file, so nothing may play before all of it is checked. Neither has
 // a homeserver that does not serve byte ranges.
-func (m *Manager) StreamSource(ctx context.Context, ref FileRef) (string, map[string]string, bool) {
+func (m *Manager) StreamSource(ctx context.Context, ref mxmedia.FileRef) (string, map[string]string, bool) {
 	if m == nil || ref.MXC == "" || ref.File != nil {
 		return "", nil, false
 	}
@@ -428,14 +373,14 @@ func (m *Manager) servesRanges(ctx context.Context, baseURL, download, token str
 // decrypted, and refused unless the whole file matches its hash.
 // onProgress, when set, receives the bytes received so far and the total,
 // or 0 when unknown.
-func (m *Manager) MediaFile(ctx context.Context, ref FileRef, onProgress func(downloaded, total int64)) (string, error) {
+func (m *Manager) MediaFile(ctx context.Context, ref mxmedia.FileRef, onProgress func(downloaded, total int64)) (string, error) {
 	if m == nil || ref.MXC == "" {
 		return "", errNoMedia
 	}
 	if m.cache == nil {
 		return "", ErrNoMediaCache
 	}
-	key := FileKey(ref.MXC, ref.File)
+	key := mxmedia.FileKey(ref.MXC, ref.File)
 	if path, ok, err := m.cache.MediaFile(ctx, key); err == nil && ok {
 		return path, nil
 	}
@@ -448,7 +393,7 @@ func (m *Manager) MediaFile(ctx context.Context, ref FileRef, onProgress func(do
 		return "", fmt.Errorf("invalid media URI %q", ref.MXC)
 	}
 	if !m.cache.Fits(ref.Size) {
-		return "", ErrMediaTooLarge
+		return "", mxmedia.ErrMediaTooLarge
 	}
 	f, err := m.cache.CreateMediaFile()
 	if err != nil {
@@ -524,7 +469,7 @@ func (m *Manager) downloadToFile(
 		total = expectedSize
 	}
 	if limit > 0 && total > limit {
-		return ErrMediaTooLarge
+		return mxmedia.ErrMediaTooLarge
 	}
 
 	var body io.Reader = resp.Body
@@ -545,7 +490,7 @@ func (m *Manager) downloadToFile(
 		return err
 	}
 	if limit > 0 && n > limit {
-		return ErrMediaTooLarge
+		return mxmedia.ErrMediaTooLarge
 	}
 	if decrypted != nil {
 		// Close checks the hash of everything read.
@@ -583,34 +528,6 @@ func (p *progressWriter) finish() {
 	if p.onProgress != nil {
 		p.onProgress(p.written, max(p.total, p.written))
 	}
-}
-
-// SanitizeFilename makes a sender-chosen name safe to save under.
-func SanitizeFilename(name string) string {
-	// Format characters such as U+202E reorder the displayed name, so
-	// "invoice\u202efdp.exe" would show as a PDF.
-	name = strings.Map(func(r rune) rune {
-		if unicode.Is(unicode.Cf, r) || unicode.IsControl(r) {
-			return -1
-		}
-		if runtime.GOOS == "windows" && strings.ContainsRune(`<>:"|?*`, r) {
-			return '_'
-		}
-		return r
-	}, name)
-	name = strings.TrimSpace(name)
-	// Strip any path separators or traversal components.
-	name = strings.ReplaceAll(name, "\\", "/")
-	name = path.Base(name)
-	name = strings.Trim(name, ". ")
-	if name == "" || name == "." || name == "/" {
-		return "attachment"
-	}
-	if !filepath.IsLocal(name) {
-		// Windows also rejects reserved device names, even with extensions.
-		return "_" + name
-	}
-	return name
 }
 
 func uniqueFilePath(dir, name string) string {
@@ -660,7 +577,7 @@ func (m *Manager) PrewarmFromDisk(ctx context.Context, mxcs []id.ContentURIStrin
 		if _, dup := seen[u]; dup {
 			continue
 		}
-		if m.Peek(Ref{MXC: u, Use: Avatar, Size: size}) != nil {
+		if m.Peek(mxmedia.Ref{MXC: u, Use: mxmedia.Avatar, Size: size}) != nil {
 			continue
 		}
 		seen[u] = struct{}{}

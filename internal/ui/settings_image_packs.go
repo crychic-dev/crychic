@@ -14,8 +14,6 @@ import (
 	"strings"
 	"time"
 
-	"crychic/internal/matrix/media"
-
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	nsui "github.com/nsgo-dev/nsgo/ui"
@@ -26,6 +24,7 @@ import (
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
@@ -282,8 +281,8 @@ func (s *settingsState) pickPersonalImage() {
 }
 
 func (a *App) imagePackRowThumb(cx *core.Scope, pack mxmodel.ImagePackSubscription) core.Node {
-	preview := a.trackMedia(cx, func() media.Ref {
-		return media.Ref{MXC: pack.AvatarMXC, Use: media.Inline, Size: stickerThumbMaxEdge}
+	preview := a.trackMedia(cx, func() mxmedia.Ref {
+		return mxmedia.Ref{MXC: pack.AvatarMXC, Use: mxmedia.Inline, Size: stickerThumbMaxEdge}
 	}, nil)
 	return core.View{
 		StyleFunc: func() core.Style {
@@ -751,7 +750,7 @@ func (a *App) imagePackItemsView(
 				IsSticker:    true,
 				ReadOnly:     true,
 				GalleryIndex: len(gallery),
-				Thumb:        media.Ref{MXC: em.URL, Use: media.Inline, Size: stickerThumbMaxEdge},
+				Thumb:        mxmedia.Ref{MXC: em.URL, Use: mxmedia.Inline, Size: stickerThumbMaxEdge},
 			})
 		}
 		if selectedIdx < 0 {
@@ -853,12 +852,12 @@ func (a *App) imagePackGridTile(
 	remove func(state.CustomEmoji),
 	deleting func(string) bool,
 ) core.Node {
-	picture := a.trackMedia(cx, func() media.Ref {
+	picture := a.trackMedia(cx, func() mxmedia.Ref {
 		em, _, ok := itemAt()
 		if !ok {
-			return media.Ref{}
+			return mxmedia.Ref{}
 		}
-		return media.Ref{MXC: em.URL, MIME: em.MIME, Use: media.Inline, Size: stickerThumbMaxEdge}
+		return mxmedia.Ref{MXC: em.URL, MIME: em.MIME, Use: mxmedia.Inline, Size: stickerThumbMaxEdge}
 	}, nil)
 	tipText := func() string {
 		em, _, ok := itemAt()

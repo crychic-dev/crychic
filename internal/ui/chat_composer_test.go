@@ -13,8 +13,6 @@ import (
 	"testing/synctest"
 	"time"
 
-	"crychic/internal/matrix/media"
-
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"maunium.net/go/mautrix/event"
@@ -23,6 +21,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/config/configtest"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
@@ -1337,7 +1336,7 @@ func (s *sendKeySpy) SendText(_ context.Context, room id.RoomID, draft mxrich.Dr
 	return nil
 }
 
-func (s *sendKeySpy) SendMedia(context.Context, id.RoomID, *media.UploadedMedia, mxrich.Draft, bool, mxmodel.Relation) error {
+func (s *sendKeySpy) SendMedia(context.Context, id.RoomID, *mxmedia.UploadedMedia, mxrich.Draft, bool, mxmodel.Relation) error {
 	return nil
 }
 

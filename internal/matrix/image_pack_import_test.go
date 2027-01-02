@@ -18,8 +18,6 @@ import (
 	"sync"
 	"testing"
 
-	"crychic/internal/matrix/media"
-
 	"go.mau.fi/util/jsontime"
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/event"
@@ -27,6 +25,7 @@ import (
 
 	"crychic/internal/hicli/database"
 
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
@@ -260,7 +259,7 @@ func TestImagePackImportRejectsInvalidZIP(t *testing.T) {
 		{"missing image", importManifest, map[string]string{"media/a.gif": "GIF89aA"}, mxmodel.ErrImagePackInvalid},
 		{"traversal", importManifest, map[string]string{"../outside": "file"}, mxmodel.ErrImagePackInvalid},
 		{"not an image", importManifest, map[string]string{"media/a.gif": "text", "media/b.gif": "GIF89aB"}, mxmodel.ErrImagePackInvalid},
-		{"too large", importManifest, map[string]string{"media/a.gif": strings.Repeat("x", media.MaxImageDownloadBytes+1)}, mxmodel.ErrImagePackTooLarge},
+		{"too large", importManifest, map[string]string{"media/a.gif": strings.Repeat("x", mxmedia.MaxImageDownloadBytes+1)}, mxmodel.ErrImagePackTooLarge},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -345,7 +344,7 @@ func TestImagePackImportUploadsConcurrently(t *testing.T) {
 			t.Fatalf("s%02d published as %v, want %s", i, got, uri)
 		}
 		// The picker reads the uploaded image from the local copy.
-		local, ok := svc.Media().CachedMediaFile(t.Context(), media.FileRef{MXC: id.ContentURIString(uri)})
+		local, ok := svc.Media().CachedMediaFile(t.Context(), mxmedia.FileRef{MXC: id.ContentURIString(uri)})
 		if !ok {
 			t.Fatalf("no local copy of %s", uri)
 		}

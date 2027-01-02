@@ -21,6 +21,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix/media"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -141,7 +142,7 @@ type videoSource struct {
 // videoLoad is a video to open and whether it may stream.
 type videoLoad struct {
 	request lightboxRequest
-	ref     media.FileRef
+	ref     mxmedia.FileRef
 	stream  bool
 }
 
@@ -285,7 +286,7 @@ func (a *App) videoStage(cx *core.Scope, viewer *lightboxSession, stageBox func(
 			}
 			return videoLoad{
 				request: r,
-				ref:     media.FileRef{MXC: t.MXC, File: t.EncFile, Name: t.Filename, MIME: t.MIME, Size: t.Size},
+				ref:     mxmedia.FileRef{MXC: t.MXC, File: t.EncFile, Name: t.Filename, MIME: t.MIME, Size: t.Size},
 				stream:  videoFile == nil && streamFailed.Get() != r,
 			}, true
 		},
@@ -373,11 +374,11 @@ func (a *App) videoStage(cx *core.Scope, viewer *lightboxSession, stageBox func(
 		})
 	}
 
-	thumb := a.trackMedia(cx, func() media.Ref {
+	thumb := a.trackMedia(cx, func() mxmedia.Ref {
 		if t := request().target; t != nil {
 			return t.Thumb
 		}
-		return media.Ref{}
+		return mxmedia.Ref{}
 	}, nil)
 
 	return core.View{

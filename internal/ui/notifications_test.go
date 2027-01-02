@@ -17,7 +17,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
-	"crychic/internal/matrix/media"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 
@@ -45,7 +45,7 @@ func TestNotificationForRemovedAccountIsDropped(t *testing.T) {
 func TestNotificationShowsSenderAvatarAndPicture(t *testing.T) {
 	t.Parallel()
 	cached := id.ContentURIString("mxc://example.org/saki")
-	photo := media.Ref{MXC: "mxc://example.org/cat", Use: media.Inline, Size: media.InlineImageMaxEdge}
+	photo := mxmedia.Ref{MXC: "mxc://example.org/cat", Use: mxmedia.Inline, Size: mxmedia.InlineImageMaxEdge}
 	a, _, app := newInviteTestApp(t, 900, 600, nil)
 	app.NotificationPermission = core.NotificationsGranted
 	app.SetEnvironment(core.Environment{NotificationIcon: true, NotificationImage: true})
@@ -188,7 +188,7 @@ func TestNotificationConversation(t *testing.T) {
 	n := matrix.Notification{AccountID: "alice", AccountDisplayName: "Alice", RoomName: "Band", RoomAvatarMXC: "mxc://example.org/band",
 		Messages: []matrix.NotificationMessage{
 			{EventID: "$one", SenderID: "@bob:example.org", SenderName: "Bob", Timestamp: time.UnixMilli(100), Preview: state.MessagePreview{Kind: state.PreviewText, Text: "hi", SenderName: "Bob"}},
-			{EventID: "$two", SenderName: "Carol", Preview: state.MessagePreview{Kind: state.PreviewImage}, Picture: media.Ref{MXC: "mxc://example.org/photo"}},
+			{EventID: "$two", SenderName: "Carol", Preview: state.MessagePreview{Kind: state.PreviewImage}, Picture: mxmedia.Ref{MXC: "mxc://example.org/photo"}},
 		},
 	}
 	chat := notificationConversation(msgs, n, true, n.RoomName)

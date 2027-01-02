@@ -11,14 +11,13 @@ import (
 	"strings"
 	"time"
 
-	"crychic/internal/matrix/media"
-
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/hicli/database"
 
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/msc"
 	"crychic/internal/mxrich"
@@ -178,8 +177,8 @@ func (s *Service) UploadMedia(
 	filePath string,
 	filename string,
 	mimeHint string,
-	onProgress func(media.UploadProgress),
-) (*media.UploadedMedia, error) {
+	onProgress func(mxmedia.UploadProgress),
+) (*mxmedia.UploadedMedia, error) {
 	if s.media == nil {
 		return nil, errors.New("media manager unavailable")
 	}
@@ -198,8 +197,8 @@ func (s *Service) UploadVoice(
 	roomID id.RoomID,
 	filePath string,
 	rec voicemsg.Result,
-	onProgress func(media.UploadProgress),
-) (*media.UploadedMedia, error) {
+	onProgress func(mxmedia.UploadProgress),
+) (*mxmedia.UploadedMedia, error) {
 	media, err := s.UploadMedia(ctx, roomID, filePath, voiceFilename, "audio/ogg", onProgress)
 	if err != nil {
 		return nil, err
@@ -226,7 +225,7 @@ func markVoice(content *event.MessageEventContent, rec voicemsg.Result) {
 func (s *Service) SendMedia(
 	ctx context.Context,
 	roomID id.RoomID,
-	media *media.UploadedMedia,
+	media *mxmedia.UploadedMedia,
 	caption mxrich.Draft,
 	formatted bool,
 	rel mxmodel.Relation,

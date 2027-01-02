@@ -12,7 +12,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix/media"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
@@ -82,12 +82,12 @@ func (a *App) messageReactionPill(cx *core.Scope, msgAt func() *state.Message, i
 		reactionPillMaxWidth  = core.Points(180)
 	)
 	isCustom := func() bool { return isMXCReactionKey(item().Key) }
-	emoji := a.trackMedia(cx, func() media.Ref {
+	emoji := a.trackMedia(cx, func() mxmedia.Ref {
 		r := item()
 		if !isMXCReactionKey(r.Key) {
-			return media.Ref{}
+			return mxmedia.Ref{}
 		}
-		return media.Ref{MXC: id.ContentURIString(r.Key), Use: media.Emoji, Size: customReactionMaxEdge}
+		return mxmedia.Ref{MXC: id.ContentURIString(r.Key), Use: mxmedia.Emoji, Size: customReactionMaxEdge}
 	}, nil)
 
 	reactionCount := core.Text{

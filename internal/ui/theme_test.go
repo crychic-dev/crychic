@@ -13,8 +13,6 @@ import (
 	"testing"
 	"time"
 
-	"crychic/internal/matrix/media"
-
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"maunium.net/go/mautrix/event"
@@ -23,6 +21,7 @@ import (
 	"crychic/assets"
 	"crychic/internal/config"
 	"crychic/internal/config/configtest"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
@@ -615,7 +614,7 @@ func TestImportSchemeFromChatAttachment(t *testing.T) {
 		if mxc == "mxc://example.org/harbor" {
 			return rawWithComment, nil
 		}
-		return nil, media.ErrMediaTooLarge
+		return nil, mxmedia.ErrMediaTooLarge
 	}
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 640), nsgotest.Environment(core.Environment{Dark: true}))
@@ -731,7 +730,7 @@ func TestImportSchemeFromChatRejectsOversized(t *testing.T) {
 	fetches := 0
 	a.fetchSchemeBytesFn = func(_ context.Context, _ id.ContentURIString, _ *event.EncryptedFileInfo, _ int64) ([]byte, error) {
 		fetches++
-		return nil, media.ErrMediaTooLarge
+		return nil, mxmedia.ErrMediaTooLarge
 	}
 
 	app := nsgotest.Start(t, a.Root, nsgotest.Size(960, 640), nsgotest.Environment(core.Environment{Dark: true}))

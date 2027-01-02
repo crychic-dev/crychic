@@ -15,9 +15,9 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
-	"crychic/internal/matrix/media"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
@@ -465,9 +465,9 @@ func (a *App) composerSuggestLeading(itemFn func() composerSuggestItem) core.Nod
 		core.Show{
 			When: func() bool { return !itemFn().HasAvatar && itemFn().EmojiGlyph == "" && itemFn().EmoteMXC != "" },
 			Then: func(emCx *core.Scope) core.Node {
-				image := a.trackMedia(emCx, func() media.Ref {
+				image := a.trackMedia(emCx, func() mxmedia.Ref {
 					it := itemFn()
-					return media.Ref{MXC: it.EmoteMXC, MIME: it.EmoteMIME, Use: media.Emoji, Size: customEmojiThumbMaxEdge}
+					return mxmedia.Ref{MXC: it.EmoteMXC, MIME: it.EmoteMIME, Use: mxmedia.Emoji, Size: customEmojiThumbMaxEdge}
 				}, nil)
 				return image.View(mediaViewSpec{
 					Fit:    core.Contain,

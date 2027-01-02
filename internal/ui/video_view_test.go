@@ -19,7 +19,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix/media"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
 	"crychic/internal/ui/kit"
 )
@@ -94,7 +94,7 @@ func startVideoTestApp(t *testing.T, videoPath string) (*App, *nsgotest.App, *st
 	prefs := config.DefaultPreferences()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, prefs), st)
 	a.SetInitialRoom(rid)
-	a.videoFileFn = func(_ context.Context, _ media.FileRef) (string, error) {
+	a.videoFileFn = func(_ context.Context, _ mxmedia.FileRef) (string, error) {
 		return videoPath, nil
 	}
 	clk := core.NewManualClock(time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC))
@@ -298,7 +298,7 @@ func TestVideoStageTouchGallery(t *testing.T) {
 	t.Parallel()
 	path := writeTestWebM(t, false)
 	a, app := openLightboxGallery(t, core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone})
-	a.videoFileFn = func(context.Context, media.FileRef) (string, error) { return path, nil }
+	a.videoFileFn = func(context.Context, mxmedia.FileRef) (string, error) { return path, nil }
 	gallery := a.lightbox.Get().Gallery
 	gallery[2] = &lightboxTarget{IsVideo: true, MXC: "mxc://example.org/vid1", MIME: "video/webm", Gallery: gallery, GalleryIndex: 2}
 	a.lightbox.Set(gallery[2])
@@ -403,7 +403,7 @@ func TestVideoStageErrorFallback(t *testing.T) {
 	prefs := config.DefaultPreferences()
 	a := NewApp(config.Dirs{}, config.NewPrefsStore(nil, prefs), st)
 	a.SetInitialRoom(rid)
-	a.videoFileFn = func(_ context.Context, _ media.FileRef) (string, error) {
+	a.videoFileFn = func(_ context.Context, _ mxmedia.FileRef) (string, error) {
 		return badFile, nil
 	}
 

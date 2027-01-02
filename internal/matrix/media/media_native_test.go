@@ -20,6 +20,7 @@ import (
 	_ "github.com/nsgo-dev/nsgo"
 	"github.com/nsgo-dev/nsgo/core"
 
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/mediacodec"
 )
 
@@ -97,10 +98,10 @@ func TestNativeFirstDecodesFormatGoCannot(t *testing.T) {
 		rw.Header().Set("Content-Type", "image/tiff")
 		_, _ = rw.Write(raw)
 	})
-	mi, err := mm.Fetch(ctx, Ref{
+	mi, err := mm.Fetch(ctx, mxmedia.Ref{
 		MXC:  "mxc://example.org/photo.tiff",
 		MIME: "image/tiff",
-		Use:  Preview,
+		Use:  mxmedia.Preview,
 		Size: 16,
 	})
 	if err != nil || mi == nil || mi.RGBA == nil {
@@ -121,7 +122,7 @@ func TestNativeFirstDecodesFormatGoCannot(t *testing.T) {
 	if err != nil || pw != 32 || ph != 16 {
 		t.Fatalf("probeImageFile(tiff) = (%d, %d, %v), want (32, 16, nil)", pw, ph, err)
 	}
-	local, err := DecodeLocalMedia(tiffPath, 16)
+	local, err := mxmedia.DecodeLocalMedia(tiffPath, 16)
 	if err != nil || local == nil || local.RGBA == nil || local.RGBA.Rect.Dx() != 16 || local.RGBA.Rect.Dy() != 8 {
 		t.Fatalf("DecodeLocalMedia(tiff) = %+v, %v", local, err)
 	}

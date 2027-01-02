@@ -9,7 +9,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"maunium.net/go/mautrix/id"
 
-	"crychic/internal/matrix/media"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
 )
 
@@ -32,7 +32,7 @@ func TestMobileBackgroundMemoryPressureKeepsRoomLive(t *testing.T) {
 	env.Lifecycle = core.LifecycleBackground
 	app.SetEnvironment(env)
 	for _, level := range []core.MemoryPressure{core.MemoryPressureWarning, core.MemoryPressureCritical} {
-		picture := &media.Image{SVG: []byte(testVectorSVG)}
+		picture := &mxmedia.Image{SVG: []byte(testVectorSVG)}
 		if a.mediaState.vectors.parse(picture) == nil {
 			t.Fatal("failed to cache the test picture")
 		}

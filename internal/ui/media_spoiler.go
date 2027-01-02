@@ -12,7 +12,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix/media"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
@@ -83,7 +83,7 @@ func spoilerTint(hash string, fallback core.Color) core.Color {
 	return core.RGB(rgb)
 }
 
-func spoilerColors(p theme.Roles, warning state.MediaSpoiler, picture *media.Image) [4]core.Color {
+func spoilerColors(p theme.Roles, warning state.MediaSpoiler, picture *mxmedia.Image) [4]core.Color {
 	base := nsui.Mix(p.Card, p.Text, 0.10)
 	tint := spoilerTint(warning.BlurHash, base)
 	colors := [4]core.Color{tint, tint, tint, tint}
@@ -134,7 +134,7 @@ func Fragment(dst vec4, pos vec2) vec4 {
 }
 `)
 
-func (a *App) spoilerVeil(cx *core.Scope, itemAt func() attachment, current func() *media.Image, origin *core.Signal[core.Point]) core.Node {
+func (a *App) spoilerVeil(cx *core.Scope, itemAt func() attachment, current func() *mxmedia.Image, origin *core.Signal[core.Point]) core.Node {
 	progress := core.NewAnimatedValue(cx, 0)
 	cx.OnExit(func(done func()) {
 		if origin.GetUntracked().Y < 0 || cx.Env().ReduceMotion() || a.chatView != nil && a.chatView.IsMotionHeld() {
@@ -176,7 +176,7 @@ func (a *App) spoilerGuard(itemAt func() attachment, content func(*core.Scope) c
 	return core.Show{When: func() bool { return a.spoilerHidden(itemAt()) }, Else: content, Then: func(cx *core.Scope) core.Node {
 		return core.View{LabelFunc: func() string { return spoilerLabel(cx, itemAt().message()) }, OnPress: func(core.PressEvent) { a.revealAttachment(itemAt()) },
 			Style:    core.Style{Height: core.Pt(kit.Pt(cx, galleryFileHeight)), MinWidth: core.Pt(kit.Pt(cx, 160)), Position: core.Relative, Overflow: core.Hidden, CornerRadius: kit.Pt(cx, 10), Background: theme.ColorCard},
-			Children: []core.Node{a.spoilerVeil(cx, itemAt, func() *media.Image { return nil }, core.NewSignal(cx, core.Point{X: -1}))},
+			Children: []core.Node{a.spoilerVeil(cx, itemAt, func() *mxmedia.Image { return nil }, core.NewSignal(cx, core.Point{X: -1}))},
 		}
 	}}
 }

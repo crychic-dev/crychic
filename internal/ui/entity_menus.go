@@ -18,8 +18,8 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
-	"crychic/internal/matrix/media"
 	"crychic/internal/matrix/mxlink"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
@@ -456,7 +456,7 @@ func (a *App) adwPillAvatar(
 	textScale func() float32,
 	roundedRect func() bool,
 ) core.Node {
-	ref := core.NewMemo(cx, func() media.Ref { return avatarMediaRef(mxc()) })
+	ref := core.NewMemo(cx, func() mxmedia.Ref { return avatarMediaRef(mxc()) })
 	avatar := a.trackMediaFor(cx, nil, ref.Get, nil)
 	return core.View{
 		StyleFunc: func() core.Style {
@@ -1193,14 +1193,14 @@ func (a *App) inlineImageSpan(cx *core.Scope, c textview.Custom, msgAt func() *s
 	if !emoticon {
 		width, height = inlineHTMLImageBox(c.Attributes["width"], c.Attributes["height"])
 	}
-	picture := a.trackMedia(cx, func() media.Ref {
+	picture := a.trackMedia(cx, func() mxmedia.Ref {
 		if !shown() {
-			return media.Ref{}
+			return mxmedia.Ref{}
 		}
 		if emoticon {
-			return media.Ref{MXC: mxc, Use: media.Emoji, Size: customEmojiThumbMaxEdge}
+			return mxmedia.Ref{MXC: mxc, Use: mxmedia.Emoji, Size: customEmojiThumbMaxEdge}
 		}
-		return media.Ref{MXC: mxc, Use: media.Inline, Size: inlineImageMaxEdge}
+		return mxmedia.Ref{MXC: mxc, Use: mxmedia.Inline, Size: inlineImageMaxEdge}
 	}, nil)
 	iconSize := func() core.Points { return kit.ScalePt(kit.Pt(cx, 15), textScale()) }
 	icon := func(svg *core.SVG) core.Node {

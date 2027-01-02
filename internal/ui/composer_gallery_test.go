@@ -10,13 +10,12 @@ import (
 	"testing"
 	"time"
 
-	"crychic/internal/matrix/media"
-
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
@@ -25,7 +24,7 @@ import (
 type composerSendCall struct {
 	room    id.RoomID
 	gallery matrix.Gallery
-	media   *media.UploadedMedia
+	media   *mxmedia.UploadedMedia
 	text    string
 	rel     mxmodel.Relation
 }
@@ -49,7 +48,7 @@ func (r *composerRecorder) SendGallery(_ context.Context, room id.RoomID, galler
 	}
 }
 
-func (r *composerRecorder) SendMedia(_ context.Context, room id.RoomID, media *media.UploadedMedia, caption mxrich.Draft, _ bool, rel mxmodel.Relation) error {
+func (r *composerRecorder) SendMedia(_ context.Context, room id.RoomID, media *mxmedia.UploadedMedia, caption mxrich.Draft, _ bool, rel mxmodel.Relation) error {
 	r.calls <- composerSendCall{room: room, media: media, text: caption.MarkdownText(), rel: rel}
 	return nil
 }
@@ -71,7 +70,7 @@ func (r *composerRecorder) next(t *testing.T) composerSendCall {
 
 func addReadyFile(a *App, target composerTarget, name string) pendingUpload {
 	a.ulNextID++
-	media := &media.UploadedMedia{Content: &event.MessageEventContent{MsgType: event.MsgFile, Body: name, URL: id.ContentURIString("mxc://ex/" + name)}}
+	media := &mxmedia.UploadedMedia{Content: &event.MessageEventContent{MsgType: event.MsgFile, Body: name, URL: id.ContentURIString("mxc://ex/" + name)}}
 	upload := pendingUpload{ID: a.ulNextID, AccountID: a.activeAccountKey(), RoomID: target.Room, Thread: target.Thread, Filename: name, Status: uploadDone, Uploaded: media}
 	a.uploads.Set(upload)
 	return upload

@@ -4,6 +4,7 @@
 package media
 
 import (
+	"crychic/internal/matrix/mxmedia"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,7 +13,7 @@ import (
 
 func TestWindowsAttachmentNames(t *testing.T) {
 	for _, name := range []string{"CON", "NUL.txt", "com1.pdf", "LPT9", "foo:bar", `a<>"|?*.txt`} {
-		got := SanitizeFilename(name)
+		got := mxmedia.SanitizeFilename(name)
 		if !filepath.IsLocal(got) || strings.ContainsAny(got, `<>:"|?*`) {
 			t.Errorf("unsafe filename %q from %q", got, name)
 		}

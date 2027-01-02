@@ -18,8 +18,8 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix"
-	"crychic/internal/matrix/media"
 	"crychic/internal/matrix/mxerr"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/theme"
@@ -395,8 +395,8 @@ func (a *App) profileBannerImage(cx *core.Scope, banner func() id.ContentURIStri
 	if bottom {
 		pos.ObjectPosition = core.ObjectPosition{Y: core.PositionAxis{Offset: core.Pct(100)}}
 	}
-	img := a.trackMediaFor(cx, nil, func() media.Ref {
-		return media.Ref{MXC: banner(), Use: media.Inline, Size: 1024}
+	img := a.trackMediaFor(cx, nil, func() mxmedia.Ref {
+		return mxmedia.Ref{MXC: banner(), Use: mxmedia.Inline, Size: 1024}
 	}, nil)
 	// Keep the logo wall mounted underneath while an async banner fades in so
 	// switching from placeholder to photo never flashes the bare Card fill.

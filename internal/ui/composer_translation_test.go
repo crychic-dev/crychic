@@ -8,14 +8,13 @@ import (
 	"strings"
 	"testing"
 
-	"crychic/internal/matrix/media"
-
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
 	"crychic/internal/matrix"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
@@ -31,7 +30,7 @@ func (r *draftComposerRecorder) SendText(_ context.Context, _ id.RoomID, draft m
 	return nil
 }
 
-func (r *draftComposerRecorder) SendMedia(context.Context, id.RoomID, *media.UploadedMedia, mxrich.Draft, bool, mxmodel.Relation) error {
+func (r *draftComposerRecorder) SendMedia(context.Context, id.RoomID, *mxmedia.UploadedMedia, mxrich.Draft, bool, mxmodel.Relation) error {
 	return nil
 }
 

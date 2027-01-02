@@ -11,8 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"crychic/internal/matrix/media"
-
 	"github.com/tidwall/gjson"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
@@ -20,13 +18,14 @@ import (
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
 
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxrich"
 	"crychic/internal/state"
 )
 
-func galleryUploads() []*media.UploadedMedia {
-	return []*media.UploadedMedia{
+func galleryUploads() []*mxmedia.UploadedMedia {
+	return []*mxmedia.UploadedMedia{
 		{Content: &event.MessageEventContent{MsgType: event.MsgImage, Body: "one.gif", URL: "mxc://example.org/one", Info: &event.FileInfo{MimeType: "image/gif", Width: 80, Height: 50}},
 			Extra: map[string]any{"info": map[string]any{"is_animated": false}}},
 		{Content: &event.MessageEventContent{MsgType: event.MsgVideo, Body: "two.mp4", File: &event.EncryptedFileInfo{URL: "mxc://example.org/two"}, Info: &event.FileInfo{Duration: 2345, ThumbnailFile: &event.EncryptedFileInfo{URL: "mxc://example.org/thumb"}}}},

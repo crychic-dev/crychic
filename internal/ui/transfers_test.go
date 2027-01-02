@@ -15,7 +15,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/matrix"
-	"crychic/internal/matrix/media"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -126,7 +126,7 @@ func TestTransfersInSharedRoomFollowAccount(t *testing.T) {
 	if len(ids) != 2 {
 		t.Fatalf("Alice's attachments = %v", ids)
 	}
-	ready := &media.UploadedMedia{Content: &event.MessageEventContent{MsgType: event.MsgFile, Body: "notes.txt"}}
+	ready := &mxmedia.UploadedMedia{Content: &event.MessageEventContent{MsgType: event.MsgFile, Body: "notes.txt"}}
 	a.changeUpload(ids[0], func(u *pendingUpload) { u.Status, u.Err, u.Uploaded = uploadDone, nil, ready })
 	item := a.makeDownloadItem(room, "notes.txt", "text/plain")
 	item.MXC, item.Status, item.Path = "mxc://example.org/notes", downloadDone, path
@@ -168,7 +168,7 @@ func TestTransfersInSharedRoomFollowAccount(t *testing.T) {
 			return ok && row.Status == downloadFailed
 		})
 		row, _ := uploadRow(a, ids[1])
-		var tooLarge *media.UploadTooLargeError
+		var tooLarge *mxmedia.UploadTooLargeError
 		if errors.As(row.UploadErr, &tooLarge) {
 			t.Errorf("Alice's retry hit Bob's upload limit: %v", tooLarge)
 		}
@@ -188,7 +188,7 @@ func TestUploadTransferFollowsUpload(t *testing.T) {
 	a, app := newMutualRoomsUITestApp(t, "en-US")
 	u := addTransferUpload(a, "!r1:example.org", "big.bin", 0, 1000)
 
-	a.changeUpload(u.ID, func(u *pendingUpload) { u.Status, u.Err = uploadFailed, &media.UploadTooLargeError{Limit: 500} })
+	a.changeUpload(u.ID, func(u *pendingUpload) { u.Status, u.Err = uploadFailed, &mxmedia.UploadTooLargeError{Limit: 500} })
 	if row, _ := uploadRow(a, u.ID); row.Status != downloadFailed || row.UploadErr == nil {
 		t.Fatalf("failed upload row = %+v", row)
 	}
@@ -198,7 +198,7 @@ func TestUploadTransferFollowsUpload(t *testing.T) {
 
 	// Retrying keeps the same row.
 	a.changeUpload(u.ID, func(u *pendingUpload) { u.Status, u.Err, u.Sent = uploadActive, nil, 10 })
-	uploaded := &media.UploadedMedia{Content: &event.MessageEventContent{MsgType: event.MsgFile, Body: "big.bin"}}
+	uploaded := &mxmedia.UploadedMedia{Content: &event.MessageEventContent{MsgType: event.MsgFile, Body: "big.bin"}}
 	a.changeUpload(u.ID, func(u *pendingUpload) { u.Status, u.Sent, u.Uploaded = uploadDone, 1000, uploaded })
 	if got := a.downloads.Len(); got != 1 {
 		t.Fatalf("transfers = %d after retry, want 1", got)
@@ -211,7 +211,7 @@ func TestUploadTransferFollowsUpload(t *testing.T) {
 	app.Find(`role:dialog Transfers >> text:"Uploaded (1000 B)"`)
 
 	// Sending takes the upload out of the composer but keeps its row.
-	a.consumeUploads(u.target(), []*media.UploadedMedia{uploaded})
+	a.consumeUploads(u.target(), []*mxmedia.UploadedMedia{uploaded})
 	if ids := a.roomUploadIDs(u.target()); len(ids) != 0 {
 		t.Fatalf("composer still holds %v after sending", ids)
 	}
@@ -295,7 +295,7 @@ func TestUploadPhasesVisibleInComposerAndTransfers(t *testing.T) {
 		Size:     200,
 		Total:    200,
 		Status:   uploadActive,
-		Phase:    media.UploadPreparing,
+		Phase:    mxmedia.UploadPreparing,
 	}
 	a.uploads.Set(u)
 	a.changeUpload(u.ID, func(*pendingUpload) {})
@@ -326,7 +326,7 @@ func TestUploadPhasesVisibleInComposerAndTransfers(t *testing.T) {
 
 	// Entering UploadUploading before any byte moves stays indeterminate.
 	a.changeUpload(u.ID, func(u *pendingUpload) {
-		u.Phase = media.UploadUploading
+		u.Phase = mxmedia.UploadUploading
 		u.Sent = 0
 	})
 	app.Advance(0)
@@ -334,7 +334,7 @@ func TestUploadPhasesVisibleInComposerAndTransfers(t *testing.T) {
 
 	// Moving bytes switches both chip and Transfers to determinate progress.
 	a.changeUpload(u.ID, func(u *pendingUpload) {
-		u.Phase = media.UploadUploading
+		u.Phase = mxmedia.UploadUploading
 		u.Sent = 50
 	})
 	app.Advance(0)
@@ -342,7 +342,7 @@ func TestUploadPhasesVisibleInComposerAndTransfers(t *testing.T) {
 
 	// Waiting on video thumbnail switches back to indeterminate with explicit copy.
 	a.changeUpload(u.ID, func(u *pendingUpload) {
-		u.Phase = media.UploadThumbnailing
+		u.Phase = mxmedia.UploadThumbnailing
 		u.Sent = 200
 	})
 	app.Advance(0)
@@ -350,8 +350,8 @@ func TestUploadPhasesVisibleInComposerAndTransfers(t *testing.T) {
 
 	// Receiving the video preview sets Thumb without marking the video as an image.
 	a.changeUpload(u.ID, func(u *pendingUpload) {
-		u.Thumb = &media.Image{RGBA: image.NewRGBA(image.Rect(0, 0, 16, 9))}
-		u.Phase = media.UploadFinishing
+		u.Thumb = &mxmedia.Image{RGBA: image.NewRGBA(image.Rect(0, 0, 16, 9))}
+		u.Phase = mxmedia.UploadFinishing
 	})
 	app.Advance(0)
 	checkPhase(true, "Finishing…", "Finishing…")

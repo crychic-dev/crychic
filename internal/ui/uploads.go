@@ -16,8 +16,6 @@ import (
 	"strings"
 	"time"
 
-	"crychic/internal/matrix/media"
-
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	nsui "github.com/nsgo-dev/nsgo/ui"
@@ -27,6 +25,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/mediacodec"
 
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -52,12 +51,12 @@ type pendingUpload struct {
 	Temporary bool
 	IsImage   bool
 	Spoiler   bool
-	Thumb     *media.Image
+	Thumb     *mxmedia.Image
 	Status    uploadStatus
-	Phase     media.UploadPhase
+	Phase     mxmedia.UploadPhase
 	Sent      int64
 	Total     int64
-	Uploaded  *media.UploadedMedia
+	Uploaded  *mxmedia.UploadedMedia
 	Err       error
 	cancel    context.CancelFunc
 }
@@ -108,20 +107,20 @@ func (a *App) uploadTransfer(u pendingUpload) downloadItem {
 }
 
 func uploadFailureText(cx *core.Scope, err error) string {
-	var tooLarge *media.UploadTooLargeError
+	var tooLarge *mxmedia.UploadTooLargeError
 	if errors.As(err, &tooLarge) {
 		return locales.UploadTooLarge(cx, format.ByteSize(tooLarge.Limit))
 	}
 	return locales.UploadFailed(cx)
 }
 
-func uploadPhaseText(cx *core.Scope, phase media.UploadPhase) string {
+func uploadPhaseText(cx *core.Scope, phase mxmedia.UploadPhase) string {
 	switch phase {
-	case media.UploadPreparing:
+	case mxmedia.UploadPreparing:
 		return locales.UploadPreparing(cx)
-	case media.UploadThumbnailing:
+	case mxmedia.UploadThumbnailing:
 		return locales.UploadCreatingThumbnail(cx)
-	case media.UploadFinishing:
+	case mxmedia.UploadFinishing:
 		return locales.UploadFinishing(cx)
 	default:
 		return locales.UploadUploading(cx)
@@ -132,7 +131,7 @@ func uploadPhaseText(cx *core.Scope, phase media.UploadPhase) string {
 func uploadTransferSubtitle(cx *core.Scope, it downloadItem) string {
 	switch it.Status {
 	case downloadActive:
-		if it.UploadPhase == media.UploadUploading && it.Total > 0 && it.Downloaded > 0 {
+		if it.UploadPhase == mxmedia.UploadUploading && it.Total > 0 && it.Downloaded > 0 {
 			return locales.DlProgress(cx, format.ByteSize(it.Downloaded), format.ByteSize(it.Total), fmt.Sprintf("%.0f", it.progressPct()))
 		}
 		return uploadPhaseText(cx, it.UploadPhase)
@@ -149,8 +148,8 @@ func uploadTransferSubtitle(cx *core.Scope, it downloadItem) string {
 // localThumbnail decodes the composer preview of a local picture, or
 // returns nil when the file is not one it can draw. It blocks, so callers
 // run it off the UI thread.
-func (a *App) localThumbnail(path string) *media.Image {
-	mi, err := media.DecodeLocalMedia(path, 88)
+func (a *App) localThumbnail(path string) *mxmedia.Image {
+	mi, err := mxmedia.DecodeLocalMedia(path, 88)
 	if err != nil || mi.SVG != nil && a.vectors.parse(mi) == nil {
 		return nil
 	}
@@ -437,7 +436,7 @@ func (a *App) enqueueAccountUploads(target accountTarget, files []core.File) {
 			Temporary: f.Temporary,
 			IsImage:   strings.HasPrefix(strings.ToLower(f.MIME), "image/") && canDecodeImage(f.MIME) != core.MediaUnsupported,
 			Status:    uploadActive,
-			Phase:     media.UploadPreparing,
+			Phase:     mxmedia.UploadPreparing,
 			Total:     size,
 		}
 		a.uploads.Set(upload)
@@ -463,7 +462,7 @@ func (a *App) startUpload(uploadID int) {
 		}
 		u.cancel = cancel
 		u.Status = uploadActive
-		u.Phase = media.UploadPreparing
+		u.Phase = mxmedia.UploadPreparing
 		u.Sent = 0
 		u.Err = nil
 		u.Uploaded = nil
@@ -493,7 +492,7 @@ func (a *App) startUpload(uploadID int) {
 			}
 		}
 
-		uploaded, err := svc.UploadMedia(ctx, started.RoomID, started.Path, started.Filename, started.MIME, func(p media.UploadProgress) {
+		uploaded, err := svc.UploadMedia(ctx, started.RoomID, started.Path, started.Filename, started.MIME, func(p mxmedia.UploadProgress) {
 			update(func(u *pendingUpload) {
 				u.Phase = p.Phase
 				u.Sent = p.Sent
@@ -590,7 +589,7 @@ func (a *App) replaceUploadWithEditedImage(uploadID int, edited *image.RGBA) (st
 		u.Uploaded = nil
 		u.Err = nil
 		u.Status = uploadActive
-		u.Phase = media.UploadPreparing
+		u.Phase = mxmedia.UploadPreparing
 		if thumb != nil {
 			u.Thumb = thumb
 		}
@@ -646,8 +645,8 @@ func (a *App) roomUploadReadiness(target composerTarget) (total, active, failed 
 	return total, active, failed
 }
 
-func (a *App) readyUploads(target composerTarget) []*media.UploadedMedia {
-	var ready []*media.UploadedMedia
+func (a *App) readyUploads(target composerTarget) []*mxmedia.UploadedMedia {
+	var ready []*mxmedia.UploadedMedia
 	for _, u := range a.targetUploads(target) {
 		if u.Status == uploadDone && u.Uploaded != nil {
 			ready = append(ready, u.Uploaded)
@@ -658,11 +657,11 @@ func (a *App) readyUploads(target composerTarget) []*media.UploadedMedia {
 
 // Only consume the exact uploads sent. A user can add a file or edit an
 // image while a gallery is being prepared, even reusing the same upload ID.
-func (a *App) consumeUploads(target composerTarget, uploads []*media.UploadedMedia) {
+func (a *App) consumeUploads(target composerTarget, uploads []*mxmedia.UploadedMedia) {
 	a.consumeAccountUploads(a.accountTargetOf(target), uploads)
 }
 
-func (a *App) consumeAccountUploads(target accountTarget, uploads []*media.UploadedMedia) {
+func (a *App) consumeAccountUploads(target accountTarget, uploads []*mxmedia.UploadedMedia) {
 	for _, u := range a.accountUploads(target) {
 		if u.Uploaded == nil || !slices.Contains(uploads, u.Uploaded) {
 			continue
@@ -816,7 +815,7 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 							JustifyContent: core.JustifyCenter,
 						},
 						Children: []core.Node{
-							a.pictureView(func() *media.Image { return snap().Thumb }, mediaViewSpec{
+							a.pictureView(func() *mxmedia.Image { return snap().Thumb }, mediaViewSpec{
 								Fit: core.Cover,
 								Style: core.Style{
 									Position: core.Absolute,
@@ -851,7 +850,7 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 											nsui.ProgressRing{
 												Value: func() float32 {
 													u := snap()
-													if u.Phase != media.UploadUploading || u.Total <= 0 {
+													if u.Phase != mxmedia.UploadUploading || u.Total <= 0 {
 														return 0
 													}
 													pct := float32(u.Sent) * 100 / float32(u.Total)
@@ -862,7 +861,7 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 												},
 												Indeterminate: func() bool {
 													u := snap()
-													return u.Phase != media.UploadUploading || u.Total <= 0 || u.Sent <= 0
+													return u.Phase != mxmedia.UploadUploading || u.Total <= 0 || u.Sent <= 0
 												},
 												Size:      kit.Pt(cx, 20),
 												LineWidth: kit.Pt(cx, 2.3),
@@ -964,7 +963,7 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 									u := snap()
 									switch u.Status {
 									case uploadActive:
-										if u.Phase == media.UploadUploading && u.Total > 0 && u.Sent > 0 {
+										if u.Phase == mxmedia.UploadUploading && u.Total > 0 && u.Sent > 0 {
 											pct := int(float64(u.Sent) * 100 / float64(u.Total))
 											if pct > 100 {
 												pct = 100
@@ -1052,7 +1051,7 @@ func (a *App) uploadChip(cx *core.Scope, idAt func() int) core.Node {
 			core.Show{
 				When: func() bool {
 					u := snap()
-					var tooLarge *media.UploadTooLargeError
+					var tooLarge *mxmedia.UploadTooLargeError
 					return u.Status == uploadFailed && !errors.As(u.Err, &tooLarge)
 				},
 				Then: func(cx *core.Scope) core.Node {

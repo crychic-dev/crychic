@@ -19,6 +19,8 @@ import (
 	"maunium.net/go/mautrix/crypto/attachment"
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
+
+	"crychic/internal/matrix/mxmedia"
 )
 
 // stallingServer serves body. A request without a Range header gets its
@@ -110,7 +112,7 @@ func TestPausedAttachmentDownloadResumes(t *testing.T) {
 	mm := newServedMediaManager(t, srv.handle)
 	const mxc = "mxc://example.org/resume"
 
-	stopPartway(t, mm, srv, mxc, nil, ErrDownloadPaused)
+	stopPartway(t, mm, srv, mxc, nil, mxmedia.ErrDownloadPaused)
 	var first int64 = -1
 	saved, err := mm.DownloadAttachment(context.Background(), mxc, nil, "file.bin", t.TempDir(), 0, func(done, _ int64) {
 		if first < 0 {
@@ -150,7 +152,7 @@ func TestCancelledAttachmentDownloadStartsOver(t *testing.T) {
 	}
 
 	srv.set(false, false)
-	stopPartway(t, mm, srv, mxc+"2", nil, ErrDownloadPaused)
+	stopPartway(t, mm, srv, mxc+"2", nil, mxmedia.ErrDownloadPaused)
 	mm.DiscardPartialDownload(mxc+"2", nil)
 	srv.set(true, false)
 	if _, err := mm.DownloadAttachment(context.Background(), mxc+"2", nil, "file.bin", t.TempDir(), 0, nil); err != nil {
@@ -168,7 +170,7 @@ func TestResumedDownloadStartsOverWhenRangesAreIgnored(t *testing.T) {
 	mm := newServedMediaManager(t, srv.handle)
 	const mxc = "mxc://example.org/norange"
 
-	stopPartway(t, mm, srv, mxc, nil, ErrDownloadPaused)
+	stopPartway(t, mm, srv, mxc, nil, mxmedia.ErrDownloadPaused)
 	srv.set(true, true)
 	saved, err := mm.DownloadAttachment(context.Background(), mxc, nil, "file.bin", t.TempDir(), 0, nil)
 	if err != nil {
@@ -211,7 +213,7 @@ func TestDifferentEncryptedAttachmentDoesNotConsumePausedBytes(t *testing.T) {
 			a.handle(w, r)
 		}
 	})
-	stopPartway(t, mm, a, mxc, fileA, ErrDownloadPaused)
+	stopPartway(t, mm, a, mxc, fileA, mxmedia.ErrDownloadPaused)
 	dir := t.TempDir()
 	save := func(file *event.EncryptedFileInfo, want []byte) string {
 		t.Helper()
@@ -244,7 +246,7 @@ func TestPausedEncryptedDownloadResumesAndDecrypts(t *testing.T) {
 	srv := newStallingServer(cipher)
 	mm := newServedMediaManager(t, srv.handle)
 
-	stopPartway(t, mm, srv, file.URL, file, ErrDownloadPaused)
+	stopPartway(t, mm, srv, file.URL, file, mxmedia.ErrDownloadPaused)
 	saved, err := mm.DownloadAttachment(context.Background(), file.URL, file, "file.bin", t.TempDir(), 0, nil)
 	if err != nil {
 		t.Fatal(err)

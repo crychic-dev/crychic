@@ -24,7 +24,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix/media"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mediacodec"
 	"crychic/internal/mxhtml"
@@ -334,28 +334,28 @@ const (
 	localPreviewThumbMaxBytes = 32 << 20
 )
 
-// previewThumbMediaRef converts a PreviewThumb into a budgeted media.Ref.
+// previewThumbMediaRef converts a PreviewThumb into a budgeted mxmedia.Ref.
 // Unencrypted images use the homeserver's /thumbnail endpoint; encrypted images
 // use their uploaded thumbnail_file when present, or the original upload only
 // if its byte size fits within previewThumbMaxBytes.
-func previewThumbMediaRef(t state.PreviewThumb) (media.Ref, bool) {
+func previewThumbMediaRef(t state.PreviewThumb) (mxmedia.Ref, bool) {
 	if t.IsSticker {
 		if t.MXC == "" || t.Size > previewThumbMaxBytes {
-			return media.Ref{}, false
+			return mxmedia.Ref{}, false
 		}
-		return media.Ref{MXC: t.MXC, File: t.File, MIME: t.MIME, Use: media.Emoji, Size: previewThumbMaxEdge}, true
+		return mxmedia.Ref{MXC: t.MXC, File: t.File, MIME: t.MIME, Use: mxmedia.Emoji, Size: previewThumbMaxEdge}, true
 	}
 	still := false
 	if t.File == nil && t.MXC != "" {
-		return media.Ref{MXC: t.MXC, Animated: &still, Use: media.Inline, Size: previewThumbMaxEdge}, true
+		return mxmedia.Ref{MXC: t.MXC, Animated: &still, Use: mxmedia.Inline, Size: previewThumbMaxEdge}, true
 	}
 	if t.ThumbMXC != "" {
-		return media.Ref{MXC: t.ThumbMXC, File: t.ThumbFile, MIME: t.ThumbMIME, Animated: &still, Use: media.Inline, Size: previewThumbMaxEdge}, true
+		return mxmedia.Ref{MXC: t.ThumbMXC, File: t.ThumbFile, MIME: t.ThumbMIME, Animated: &still, Use: mxmedia.Inline, Size: previewThumbMaxEdge}, true
 	}
 	if t.MXC != "" && t.Size > 0 && t.Size <= previewThumbMaxBytes {
-		return media.Ref{MXC: t.MXC, File: t.File, MIME: t.MIME, Animated: &still, Use: media.Inline, Size: previewThumbMaxEdge}, true
+		return mxmedia.Ref{MXC: t.MXC, File: t.File, MIME: t.MIME, Animated: &still, Use: mxmedia.Inline, Size: previewThumbMaxEdge}, true
 	}
-	return media.Ref{}, false
+	return mxmedia.Ref{}, false
 }
 
 // previewWithThumbs leaves homeserver previews to the mounted attachment.
@@ -476,7 +476,7 @@ func (e inlinePreviewThumb) Render(cx *core.Scope) core.Node {
 		}
 	} else {
 		ref, _ := previewThumbMediaRef(e.thumb)
-		picture := e.app.trackMedia(cx, func() media.Ref { return ref }, nil)
+		picture := e.app.trackMedia(cx, func() mxmedia.Ref { return ref }, nil)
 		content = picture.View(mediaViewSpec{
 			Fit:         fit,
 			Style:       fillBox,
@@ -556,8 +556,8 @@ type inlinePreviewEmoji struct {
 }
 
 func (e inlinePreviewEmoji) Render(cx *core.Scope) core.Node {
-	picture := e.app.trackMedia(cx, func() media.Ref {
-		return media.Ref{MXC: e.mxc, Use: media.Emoji, Size: customEmojiThumbMaxEdge}
+	picture := e.app.trackMedia(cx, func() mxmedia.Ref {
+		return mxmedia.Ref{MXC: e.mxc, Use: mxmedia.Emoji, Size: customEmojiThumbMaxEdge}
 	}, nil)
 	iconSize := func() core.Points { return e.edge * 0.75 }
 	placeholder := func(*core.Scope) core.Node {

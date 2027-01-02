@@ -22,6 +22,7 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/matrix/media"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
@@ -120,15 +121,15 @@ func (a *App) lightboxPicture(cx *core.Scope, viewer *lightboxSession, progress 
 		return m, m.source != lightboxEmpty && !m.target.IsVideo && (m.source != lightboxMXC || m.mgr != nil)
 	}, func(ctx context.Context, m lightboxMedia, info core.ResourceInfo) (lightboxMedia, error) {
 		t := m.target
-		var picture *media.Image
+		var picture *mxmedia.Image
 		var err error
 		switch m.source {
 		case lightboxFile:
-			picture, err = media.DecodeLocalViewer(t.LocalPath)
+			picture, err = mxmedia.DecodeLocalViewer(t.LocalPath)
 		case lightboxData:
-			picture, err = media.DecodeViewerBytes(t.Data)
+			picture, err = mxmedia.DecodeViewerBytes(t.Data)
 		case lightboxMXC:
-			ref := media.Ref{MXC: t.MXC, File: t.EncFile, MIME: t.MIME, Use: media.Original}
+			ref := mxmedia.Ref{MXC: t.MXC, File: t.EncFile, MIME: t.MIME, Use: mxmedia.Original}
 			if info.Refetching {
 				m.mgr.InvalidateOriginal(ctx, ref.MXC, ref.File)
 			}

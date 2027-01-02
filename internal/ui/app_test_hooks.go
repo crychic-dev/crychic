@@ -15,6 +15,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/media"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/matrix/roomstate"
 	"crychic/internal/matrix/trust"
@@ -107,9 +108,9 @@ type runtimeTestHooks struct {
 	// mediaMgrFn overrides a.matrix.Media() in tests.
 	mediaMgrFn func() *media.Manager
 	// voiceFileFn replaces MediaManager.MediaFile in tests.
-	voiceFileFn func(ctx context.Context, ref media.FileRef) (string, error)
+	voiceFileFn func(ctx context.Context, ref mxmedia.FileRef) (string, error)
 	// videoFileFn replaces MediaManager.MediaFile for videoStage in tests.
-	videoFileFn func(ctx context.Context, ref media.FileRef) (string, error)
+	videoFileFn func(ctx context.Context, ref mxmedia.FileRef) (string, error)
 	// audioOutputFn replaces audio.NewOutput in headless tests where pull
 	// PCM output is unavailable.
 	audioOutputFn          func(cx *core.Scope, cfg audio.OutputConfig) (audioOutput, error)

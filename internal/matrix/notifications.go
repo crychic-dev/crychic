@@ -8,8 +8,6 @@ import (
 	"sync"
 	"time"
 
-	"crychic/internal/matrix/media"
-
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 	"maunium.net/go/mautrix/pushrules"
@@ -17,6 +15,7 @@ import (
 	"crychic/internal/hicli/database"
 	"crychic/internal/hicli/jsoncmd"
 
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 )
@@ -53,7 +52,7 @@ type NotificationMessage struct {
 	SenderName string
 	Timestamp  time.Time
 	AvatarMXC  id.ContentURIString
-	Picture    media.Ref
+	Picture    mxmedia.Ref
 	Preview    state.MessagePreview
 	Encrypted  bool
 	Highlight  bool
@@ -308,7 +307,7 @@ func (s *Service) buildNotification(roomID id.RoomID, batch ...*jsoncmd.SyncNoti
 // a video's thumbnail or a gallery's first, unless media previews keep it
 // hidden. Callers skip encrypted rooms, as the platforms stage a
 // notification's picture in files outside the app's cache.
-func (s *Service) notificationPicture(roomID id.RoomID, msg *state.Message) media.Ref {
+func (s *Service) notificationPicture(roomID id.RoomID, msg *state.Message) mxmedia.Ref {
 	if len(msg.Gallery) > 0 {
 		first := *msg
 		first.SetMedia(msg.Gallery[0])
@@ -318,9 +317,9 @@ func (s *Service) notificationPicture(roomID id.RoomID, msg *state.Message) medi
 	if msg.IsRedacted || msg.MediaSpoiler.Marked || msg.MediaMXC == "" ||
 		msg.MsgType != string(event.MsgImage) && !msg.IsSticker && !msg.IsVideo() ||
 		!s.ShouldShowMedia(roomID, msg.EventID) {
-		return media.Ref{}
+		return mxmedia.Ref{}
 	}
-	return media.MessageMediaRef(msg, media.InlineImageMaxEdge)
+	return mxmedia.MessageMediaRef(msg, mxmedia.InlineImageMaxEdge)
 }
 
 type pendingNotification struct {

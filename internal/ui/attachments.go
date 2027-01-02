@@ -20,7 +20,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix/media"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mxhtml"
 	"crychic/internal/state"
@@ -397,14 +397,14 @@ func (a *App) attachmentPictureTile(cx *core.Scope, itemAt func() attachment, ti
 			}}}
 		},
 		Then: func(cx *core.Scope) core.Node {
-			ref := func(size int) media.Ref {
+			ref := func(size int) mxmedia.Ref {
 				if !a.mediaShown(msgAt()) && !a.pictureShown(itemAt()) {
-					return media.Ref{}
+					return mxmedia.Ref{}
 				}
-				return media.MessageMediaRef(msgAt(), size)
+				return mxmedia.MessageMediaRef(msgAt(), size)
 			}
 			// Reuse cached timeline pixels instead of requesting the tile size again.
-			picture := a.trackMedia(cx, func() media.Ref { return ref(attachmentTileMaxEdge) }, func() media.Ref { return ref(inlineImageMaxEdge) })
+			picture := a.trackMedia(cx, func() mxmedia.Ref { return ref(attachmentTileMaxEdge) }, func() mxmedia.Ref { return ref(inlineImageMaxEdge) })
 			var tileRef core.Ref
 			openLightbox := func() {
 				if !a.pictureShown(itemAt()) {
@@ -556,12 +556,12 @@ const inlineMediaRadius core.Points = 10
 
 func (a *App) timelinePicture(cx *core.Scope, msgAt func() *state.Message, mediaWidth func() core.Points) core.Node {
 	shown := func() bool { return a.pictureShown(attachment{parent: msgAt()}) }
-	picture := a.trackMedia(cx, func() media.Ref {
+	picture := a.trackMedia(cx, func() mxmedia.Ref {
 		m := msgAt()
 		if m == nil || !a.mediaShown(m) && !shown() {
-			return media.Ref{}
+			return mxmedia.Ref{}
 		}
-		return media.MessageMediaRef(m, inlineImageMaxEdge)
+		return mxmedia.MessageMediaRef(m, inlineImageMaxEdge)
 	}, nil)
 
 	boxSize := func() (core.Points, core.Points) {
@@ -972,12 +972,12 @@ func (a *App) attachmentLinkRow(cx *core.Scope, itemAt func() linkAttachment) co
 		}
 		return locales.AttachLinkMeta(cx, m.SenderName, sent)
 	}
-	imageRef := func() media.Ref {
+	imageRef := func() mxmedia.Ref {
 		p := previewAt()
 		if p == nil || p.ImageMXC == "" || !a.mediaShown(parentAt()) {
-			return media.Ref{}
+			return mxmedia.Ref{}
 		}
-		return media.Ref{MXC: p.ImageMXC, File: p.ImageFile, MIME: p.ImageMime, Use: media.Inline, Size: int(kit.Pt(cx, linkPreviewThumbSize)) * 2}
+		return mxmedia.Ref{MXC: p.ImageMXC, File: p.ImageFile, MIME: p.ImageMime, Use: mxmedia.Inline, Size: int(kit.Pt(cx, linkPreviewThumbSize)) * 2}
 	}
 	fallbackIcon := func(*core.Scope) core.Node {
 		return core.Icon{

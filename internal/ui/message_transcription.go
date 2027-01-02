@@ -15,10 +15,10 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/locales"
-	"crychic/internal/matrix/media"
 	"crychic/internal/state"
 	"crychic/internal/transcription"
 
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
 )
@@ -154,11 +154,11 @@ func transcriptionMessageRef(m *state.Message) transcription.MessageRef {
 	return transcription.MessageRef{RoomID: string(m.RoomID), EventID: string(m.EventID)}
 }
 
-func voiceMessageFileRef(m *state.Message) media.FileRef {
+func voiceMessageFileRef(m *state.Message) mxmedia.FileRef {
 	if m == nil {
-		return media.FileRef{}
+		return mxmedia.FileRef{}
 	}
-	return media.FileRef{
+	return mxmedia.FileRef{
 		MXC:  m.MediaMXC,
 		File: m.MediaFile,
 		Name: m.MediaFilename,
@@ -220,7 +220,7 @@ func transcriptionMatches(cur messageTranscription, m *state.Message, lang strin
 	if m == nil || cur.FileKey == "" {
 		return false
 	}
-	return cur.FileKey == media.FileKey(m.MediaMXC, m.MediaFile) && cur.Language == lang
+	return cur.FileKey == mxmedia.FileKey(m.MediaMXC, m.MediaFile) && cur.Language == lang
 }
 
 func preferredTranscriptionScript(cx *core.Scope) string {
@@ -264,7 +264,7 @@ func (a *App) transcribeMessage(cx *core.Scope, m *state.Message, refresh bool) 
 		return
 	}
 	fileRef := voiceMessageFileRef(m)
-	fileKey := media.FileKey(m.MediaMXC, m.MediaFile)
+	fileKey := mxmedia.FileKey(m.MediaMXC, m.MediaFile)
 	prefs := a.transcriptionPrefs.GetUntracked()
 	lang := prefs.Language
 	script := preferredTranscriptionScript(cx)
@@ -318,7 +318,7 @@ func (a *App) transcribeMessage(cx *core.Scope, m *state.Message, refresh bool) 
 	fetch := a.voiceFileFn
 	if fetch == nil && a.matrix != nil {
 		mediaMgr := a.matrix.Media()
-		fetch = func(ctx context.Context, r media.FileRef) (string, error) {
+		fetch = func(ctx context.Context, r mxmedia.FileRef) (string, error) {
 			return mediaMgr.MediaFile(ctx, r, nil)
 		}
 	}

@@ -21,6 +21,7 @@ import (
 
 	"crychic/internal/cache"
 	"crychic/internal/config"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/netproxy"
 )
 
@@ -51,7 +52,7 @@ func TestMediaFileDownloadsOnceIntoTheCache(t *testing.T) {
 		}
 		_, _ = w.Write(video)
 	})
-	ref := FileRef{MXC: "mxc://example.org/v", MIME: "video/mp4", Size: int64(len(video))}
+	ref := mxmedia.FileRef{MXC: "mxc://example.org/v", MIME: "video/mp4", Size: int64(len(video))}
 	var last [2]int64
 	path, err := mm.MediaFile(context.Background(), ref, func(d, total int64) { last = [2]int64{d, total} })
 	if err != nil {
@@ -110,7 +111,7 @@ func TestMediaFileDecryptsAndChecksTheHash(t *testing.T) {
 	})
 
 	tampered = true
-	bad := FileRef{MXC: "mxc://example.org/bad", File: file, Name: "clip.webm"}
+	bad := mxmedia.FileRef{MXC: "mxc://example.org/bad", File: file, Name: "clip.webm"}
 	if _, err := mm.MediaFile(context.Background(), bad, nil); !errors.Is(err, attachment.ErrHashMismatch) {
 		t.Fatalf("MediaFile of tampered file err = %v, want a hash mismatch", err)
 	}
@@ -120,7 +121,7 @@ func TestMediaFileDecryptsAndChecksTheHash(t *testing.T) {
 	}
 
 	tampered = false
-	path, err := mm.MediaFile(context.Background(), FileRef{MXC: file.URL, File: file, Name: "clip.webm"}, nil)
+	path, err := mm.MediaFile(context.Background(), mxmedia.FileRef{MXC: file.URL, File: file, Name: "clip.webm"}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -140,13 +141,13 @@ func TestMediaFileRefusesFilesOverTheCacheBudget(t *testing.T) {
 		w.Header().Set("Transfer-Encoding", "chunked")
 		_, _ = w.Write(bytes.Repeat([]byte("x"), 101))
 	})
-	if _, err := mm.MediaFile(context.Background(), FileRef{MXC: "mxc://example.org/big", Size: 101}, nil); !errors.Is(err, ErrMediaTooLarge) {
+	if _, err := mm.MediaFile(context.Background(), mxmedia.FileRef{MXC: "mxc://example.org/big", Size: 101}, nil); !errors.Is(err, mxmedia.ErrMediaTooLarge) {
 		t.Fatalf("declared size err = %v, want ErrMediaTooLarge", err)
 	}
 	if n := requests.Load(); n != 0 {
 		t.Fatalf("requests = %d, want none for a declared size over the budget", n)
 	}
-	if _, err := mm.MediaFile(context.Background(), FileRef{MXC: "mxc://example.org/big"}, nil); !errors.Is(err, ErrMediaTooLarge) {
+	if _, err := mm.MediaFile(context.Background(), mxmedia.FileRef{MXC: "mxc://example.org/big"}, nil); !errors.Is(err, mxmedia.ErrMediaTooLarge) {
 		t.Fatalf("undeclared size err = %v, want ErrMediaTooLarge", err)
 	}
 }
@@ -165,7 +166,7 @@ func TestStreamSourceOnlyForPlainUploads(t *testing.T) {
 	})
 	ctx := context.Background()
 	for range 2 {
-		url, headers, ok := mm.StreamSource(ctx, FileRef{MXC: "mxc://example.org/v"})
+		url, headers, ok := mm.StreamSource(ctx, mxmedia.FileRef{MXC: "mxc://example.org/v"})
 		if !ok || !strings.HasSuffix(url, "/_matrix/client/v1/media/download/example.org/v") || headers["Authorization"] != "Bearer token" {
 			t.Fatalf("StreamSource = %q, %v, %v; want the authenticated download", url, headers, ok)
 		}
@@ -173,7 +174,7 @@ func TestStreamSourceOnlyForPlainUploads(t *testing.T) {
 	if n := probes.Load(); n != 1 {
 		t.Errorf("probes = %d, want one per homeserver", n)
 	}
-	if _, _, ok := mm.StreamSource(ctx, FileRef{MXC: "mxc://example.org/e", File: &event.EncryptedFileInfo{}}); ok {
+	if _, _, ok := mm.StreamSource(ctx, mxmedia.FileRef{MXC: "mxc://example.org/e", File: &event.EncryptedFileInfo{}}); ok {
 		t.Fatal("StreamSource offered an encrypted upload")
 	}
 }
@@ -187,7 +188,7 @@ func TestStreamSourceNeedsByteRanges(t *testing.T) {
 		_, _ = w.Write(bytes.Repeat([]byte("x"), 10))
 	})
 	for range 2 {
-		if url, _, ok := mm.StreamSource(context.Background(), FileRef{MXC: "mxc://example.org/v"}); ok {
+		if url, _, ok := mm.StreamSource(context.Background(), mxmedia.FileRef{MXC: "mxc://example.org/v"}); ok {
 			t.Fatalf("StreamSource = %q on a homeserver without byte ranges", url)
 		}
 	}
@@ -230,7 +231,7 @@ func TestStreamSourceDisabledWhenProxyActiveOrConflicting(t *testing.T) {
 			)
 			router.Apply(tc.prefs, "")
 			mm.proxy = router
-			_, _, ok := mm.StreamSource(t.Context(), FileRef{MXC: "mxc://example.org/v"})
+			_, _, ok := mm.StreamSource(t.Context(), mxmedia.FileRef{MXC: "mxc://example.org/v"})
 			if ok != tc.allow {
 				t.Fatalf("StreamSource ok = %v, want %v", ok, tc.allow)
 			}
@@ -291,7 +292,7 @@ func TestFetchBoundedBytesEnforcesCap(t *testing.T) {
 	if err != nil || string(got) != "name: OK" {
 		t.Fatalf("small fetch = %q, %v", got, err)
 	}
-	if _, err := mm.FetchBoundedBytes(context.Background(), "mxc://example.org/big", nil, 64); !errors.Is(err, ErrMediaTooLarge) {
+	if _, err := mm.FetchBoundedBytes(context.Background(), "mxc://example.org/big", nil, 64); !errors.Is(err, mxmedia.ErrMediaTooLarge) {
 		t.Fatalf("oversized fetch err = %v, want ErrMediaTooLarge", err)
 	}
 }

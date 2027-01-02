@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/mediacodec"
 )
 
@@ -47,7 +48,7 @@ func externalRetryDelay(attempts int) time.Duration {
 
 // PeekExternal returns a cached external picture (such as a GitHub or Matrix
 // ecosystem avatar) from L1 memory without performing I/O.
-func (m *Manager) PeekExternal(rawURL string) *Image {
+func (m *Manager) PeekExternal(rawURL string) *mxmedia.Image {
 	if m == nil || rawURL == "" {
 		return nil
 	}
@@ -78,7 +79,7 @@ func (m *Manager) ExternalRetryAfter(rawURL string) time.Duration {
 // shared L2 media cache, or the network. Downloaded assets are written to the
 // media cache so subsequent loads never re-fetch them. Failed fetches record
 // an escalating slow backoff.
-func (m *Manager) FetchExternal(ctx context.Context, rawURL string) (*Image, error) {
+func (m *Manager) FetchExternal(ctx context.Context, rawURL string) (*mxmedia.Image, error) {
 	if m == nil || rawURL == "" {
 		return nil, errNoMedia
 	}
@@ -124,14 +125,14 @@ func (m *Manager) FetchExternal(ctx context.Context, rawURL string) (*Image, err
 	})
 	select {
 	case res := <-ch:
-		mi, _ := res.Val.(*Image)
+		mi, _ := res.Val.(*mxmedia.Image)
 		return mi, res.Err
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
 }
 
-func (m *Manager) loadExternal(ctx context.Context, key, rawURL string) (*Image, error) {
+func (m *Manager) loadExternal(ctx context.Context, key, rawURL string) (*mxmedia.Image, error) {
 	if m.cache != nil {
 		if data, _, ok, err := m.cache.GetMedia(ctx, key); err == nil && ok && len(data) > 0 {
 			if mi, err := decodeExternalMedia(ctx, data); err == nil {
@@ -206,18 +207,18 @@ func (m *Manager) loadExternal(ctx context.Context, key, rawURL string) (*Image,
 	return mi, nil
 }
 
-func decodeExternalMedia(ctx context.Context, data []byte) (*Image, error) {
+func decodeExternalMedia(ctx context.Context, data []byte) (*mxmedia.Image, error) {
 	if mediacodec.IsSVG(data) {
 		doc, err := mediacodec.SVGSource(data)
 		if err != nil {
 			return nil, err
 		}
-		return &Image{SVG: doc}, nil
+		return &mxmedia.Image{SVG: doc}, nil
 	}
 	if _, _, err := mediacodec.Probe(ctx, data); err != nil {
 		return nil, fmt.Errorf("decode external image: %w", err)
 	}
-	return &Image{Still: data}, nil
+	return &mxmedia.Image{Still: data}, nil
 }
 
 func (m *Manager) markExternalFailed(key string) {

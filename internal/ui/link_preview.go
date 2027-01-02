@@ -8,8 +8,6 @@ import (
 	"net/url"
 	"time"
 
-	"crychic/internal/matrix/media"
-
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"maunium.net/go/mautrix/id"
@@ -17,6 +15,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
@@ -261,12 +260,12 @@ func (a *App) linkPreviewSummary(previewAt func() *state.LinkPreview, showImage 
 		return p.SiteName
 	})
 	host := field(linkPreviewHost)
-	imageRef := func() media.Ref {
+	imageRef := func() mxmedia.Ref {
 		p := previewAt()
 		if p == nil || p.ImageMXC == "" || !showImage() {
-			return media.Ref{}
+			return mxmedia.Ref{}
 		}
-		return media.Ref{MXC: p.ImageMXC, File: p.ImageFile, MIME: p.ImageMime, Use: media.Inline, Size: int(a.uiPt(linkPreviewThumbSize)) * 2}
+		return mxmedia.Ref{MXC: p.ImageMXC, File: p.ImageFile, MIME: p.ImageMime, Use: mxmedia.Inline, Size: int(a.uiPt(linkPreviewThumbSize)) * 2}
 	}
 	text := func(content func() string, style func() core.Style) core.Node {
 		return core.Text{ContentFunc: content, MaxLines: 1, StyleFunc: style}

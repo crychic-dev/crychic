@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix/media"
 	"crychic/internal/state"
 
 	"github.com/nsgo-dev/nsgo/base"
@@ -18,6 +17,7 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
@@ -49,12 +49,12 @@ func (a *App) messageReactionMenuBar(
 			return ""
 		}
 		isCustom := func() bool { return isMXCReactionKey(keyAt()) }
-		customImg := a.trackMedia(cx, func() media.Ref {
+		customImg := a.trackMedia(cx, func() mxmedia.Ref {
 			k := keyAt()
 			if !isMXCReactionKey(k) {
-				return media.Ref{}
+				return mxmedia.Ref{}
 			}
-			return media.Ref{MXC: id.ContentURIString(k), Use: media.Emoji, Size: customEmojiThumbMaxEdge}
+			return mxmedia.Ref{MXC: id.ContentURIString(k), Use: mxmedia.Emoji, Size: customEmojiThumbMaxEdge}
 		}, nil)
 		return base.MenuItem{
 			LabelFunc: func() string { return locales.ReactionReactEmoji(cx, keyAt()) },

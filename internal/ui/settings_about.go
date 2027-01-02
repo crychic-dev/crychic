@@ -10,8 +10,6 @@ import (
 	"time"
 	"unicode"
 
-	"crychic/internal/matrix/media"
-
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"maunium.net/go/mautrix/id"
@@ -21,6 +19,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/state"
 
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/theme"
 	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
@@ -141,7 +140,7 @@ type externalMediaKey struct {
 
 // trackExternalMedia resolves a public avatar URL from L1 memory, L2 disk
 // cache, or the network, retrying slowly on error until it succeeds.
-func (a *App) trackExternalMedia(cx *core.Scope, rawURL string) func() *media.Image {
+func (a *App) trackExternalMedia(cx *core.Scope, rawURL string) func() *mxmedia.Image {
 	retry := kit.NewScopeTimer(cx)
 	retryTick := core.NewSignal(cx, 0)
 	res := core.NewResource(
@@ -156,7 +155,7 @@ func (a *App) trackExternalMedia(cx *core.Scope, rawURL string) func() *media.Im
 			}
 			return externalMediaKey{url: rawURL, tick: tick}, true
 		},
-		func(ctx context.Context, k externalMediaKey, _ core.ResourceInfo) (*media.Image, error) {
+		func(ctx context.Context, k externalMediaKey, _ core.ResourceInfo) (*mxmedia.Image, error) {
 			mi, err := a.matrix.Media().FetchExternal(ctx, k.url)
 			if err == nil && mi != nil {
 				if mi.SVG != nil {
@@ -179,7 +178,7 @@ func (a *App) trackExternalMedia(cx *core.Scope, rawURL string) func() *media.Im
 		},
 	)
 
-	return func() *media.Image {
+	return func() *mxmedia.Image {
 		if a.matrix != nil {
 			if mi := a.matrix.Media().PeekExternal(rawURL); a.vectors.ready(mi) {
 				return mi

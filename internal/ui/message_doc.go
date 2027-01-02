@@ -18,8 +18,8 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix/media"
 	"crychic/internal/matrix/mxlink"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/mediacodec"
 	"crychic/internal/mxhtml"
@@ -49,7 +49,7 @@ type lightboxTarget struct {
 	IsVideo          bool
 	// Thumb names the picture the timeline shows for the message, which
 	// stands in while the viewer loads its own.
-	Thumb           media.Ref
+	Thumb           mxmedia.Ref
 	Size            int64
 	Width           int
 	Height          int
@@ -76,7 +76,7 @@ func lightboxTargetFromMessage(m *state.Message) *lightboxTarget {
 		MIME:             m.MediaMime,
 		IsSticker:        m.IsSticker,
 		IsVideo:          isVideoMessage(m),
-		Thumb:            media.MessageMediaRef(m, inlineImageMaxEdge),
+		Thumb:            mxmedia.MessageMediaRef(m, inlineImageMaxEdge),
 		Size:             m.MediaSize,
 		Width:            m.MediaWidth,
 		Height:           m.MediaHeight,
@@ -115,7 +115,7 @@ var (
 // shows inline. Only a type it certainly cannot read gives a file card, so
 // a homeserver's thumbnail, whose type only its response tells, is tried.
 func showsPicture(m *state.Message) bool {
-	return canDecodeImage(media.MessageMediaRef(m, inlineImageMaxEdge).DecodedMIME()) != core.MediaUnsupported
+	return canDecodeImage(mxmedia.MessageMediaRef(m, inlineImageMaxEdge).DecodedMIME()) != core.MediaUnsupported
 }
 
 // playsMedia reports whether the platform's player may play m's video or

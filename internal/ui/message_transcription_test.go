@@ -13,7 +13,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/config"
-	"crychic/internal/matrix/media"
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
 	"crychic/internal/transcription"
 )
@@ -75,7 +75,7 @@ func newTranscriptionTestApp(t *testing.T, enabled bool) (*App, *nsgotest.App, *
 	tr := newTestVoiceTranscriber()
 	cat := transcription.NewCatalog(transcription.CatalogConfig{Root: t.TempDir()})
 	app.SetTranscription(cat, tr)
-	app.voiceFileFn = func(context.Context, media.FileRef) (string, error) {
+	app.voiceFileFn = func(context.Context, mxmedia.FileRef) (string, error) {
 		return "/tmp/fake-voice.ogg", nil
 	}
 	app.SetInitialRoom(room)

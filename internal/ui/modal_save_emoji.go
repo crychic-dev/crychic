@@ -9,11 +9,11 @@ import (
 	"time"
 
 	"crychic/internal/locales"
-	"crychic/internal/matrix/media"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
@@ -45,12 +45,12 @@ func (a *App) openSaveCustomEmojiDialog(initial *saveEmojiTarget) {
 			cx.Cleanup(initial.LocalCleanup)
 		}
 
-		preview := a.trackMedia(cx, func() media.Ref {
+		preview := a.trackMedia(cx, func() mxmedia.Ref {
 			t := ctl.Target()
 			if t.LocalPath != "" {
-				return media.Ref{}
+				return mxmedia.Ref{}
 			}
-			return media.Ref{MXC: t.MXC, Use: media.Inline, Size: customEmojiThumbMaxEdge}
+			return mxmedia.Ref{MXC: t.MXC, Use: mxmedia.Inline, Size: customEmojiThumbMaxEdge}
 		}, nil)
 
 		localPreview := core.NewResource(
@@ -62,8 +62,8 @@ func (a *App) openSaveCustomEmojiDialog(initial *saveEmojiTarget) {
 				}
 				return t.LocalPath, true
 			},
-			func(_ context.Context, path string, _ core.ResourceInfo) (*media.Image, error) {
-				mi, err := media.DecodeLocalMedia(path, customEmojiThumbMaxEdge)
+			func(_ context.Context, path string, _ core.ResourceInfo) (*mxmedia.Image, error) {
+				mi, err := mxmedia.DecodeLocalMedia(path, customEmojiThumbMaxEdge)
 				if err == nil && mi != nil && mi.SVG != nil {
 					a.vectors.parse(mi)
 				}
@@ -92,7 +92,7 @@ func (a *App) openSaveCustomEmojiDialog(initial *saveEmojiTarget) {
 			return core.Icon{SVG: lucide.Image(), Style: core.Style{FontSize: kit.Pt(cx, 18), Color: theme.ColorTextSecondary}}
 		}
 		localPic := a.pictureView(
-			func() *media.Image {
+			func() *mxmedia.Image {
 				if mi, ok := localPreview.Get(); ok {
 					return mi
 				}

@@ -17,6 +17,7 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
+	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/mediacodec"
 )
 
@@ -38,7 +39,7 @@ func gzipBytes(t *testing.T, data []byte) []byte {
 func TestDecodeMediaKeepsSVGDocuments(t *testing.T) {
 	t.Parallel()
 	for name, data := range map[string][]byte{"svg": []byte(testSVG), "svgz": gzipBytes(t, []byte(testSVG))} {
-		mi, err := decodeMedia(context.Background(), data, 64, maxAnimatedImageBytes, true)
+		mi, err := mxmedia.Decode(context.Background(), data, 64, maxAnimatedImageBytes, true)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
@@ -51,7 +52,7 @@ func TestDecodeMediaKeepsSVGDocuments(t *testing.T) {
 func TestDecodeMediaRefusesInflatedSVGBomb(t *testing.T) {
 	t.Parallel()
 	doc := append([]byte("<svg>"), bytes.Repeat([]byte(" "), mediacodec.MaxSVGBytes)...)
-	if _, err := decodeMedia(context.Background(), gzipBytes(t, doc), 0, 0, true); !errors.Is(err, mediacodec.ErrSVGTooLarge) {
+	if _, err := mxmedia.Decode(context.Background(), gzipBytes(t, doc), 0, 0, true); !errors.Is(err, mediacodec.ErrSVGTooLarge) {
 		t.Fatalf("decodeMedia(bomb) err = %v, want mediacodec.ErrSVGTooLarge", err)
 	}
 }
@@ -62,7 +63,7 @@ func TestLocalSVGPreviewAndUploadMIME(t *testing.T) {
 	if err := os.WriteFile(path, []byte(testSVG), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	mi, err := DecodeLocalMedia(path, 88)
+	mi, err := mxmedia.DecodeLocalMedia(path, 88)
 	if err != nil || string(mi.SVG) != testSVG {
 		t.Fatalf("DecodeLocalMedia = %+v, %v; want the SVG document", mi, err)
 	}
@@ -79,11 +80,11 @@ func TestLocalSVGPreviewAndUploadMIME(t *testing.T) {
 func TestSVGMediaRefsFetchTheUpload(t *testing.T) {
 	t.Parallel()
 	const mxc = id.ContentURIString("mxc://example.org/v")
-	inline := requestFor(Ref{MXC: mxc, MIME: "image/svg+xml", Use: Inline, Size: 720})
+	inline := requestFor(mxmedia.Ref{MXC: mxc, MIME: "image/svg+xml", Use: mxmedia.Inline, Size: 720})
 	if inline.source != sourceOriginal || !inline.keep {
 		t.Fatalf("inline SVG request = %+v, want the kept upload", inline)
 	}
-	preview := requestFor(Ref{MXC: mxc, MIME: "image/svg+xml", Use: Preview, Size: 1600})
+	preview := requestFor(mxmedia.Ref{MXC: mxc, MIME: "image/svg+xml", Use: mxmedia.Preview, Size: 1600})
 	if preview.source != sourceOriginal || preview.keep {
 		t.Fatalf("preview SVG request = %+v, want the upload, not kept", preview)
 	}
@@ -99,7 +100,7 @@ func TestFetchSVGWithoutMIMEFallsBackToDownload(t *testing.T) {
 		w.Header().Set("Content-Type", mediacodec.SVGMIME)
 		_, _ = w.Write([]byte(testSVG))
 	})
-	mi, err := mm.Fetch(context.Background(), Ref{MXC: "mxc://example.org/v", Use: Inline, Size: 720})
+	mi, err := mm.Fetch(context.Background(), mxmedia.Ref{MXC: "mxc://example.org/v", Use: mxmedia.Inline, Size: 720})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,7 +131,7 @@ func TestUploadSVGRecordsSizeAndPrefillsTimeline(t *testing.T) {
 	if up.Content.MsgType != event.MsgImage || info.MimeType != mediacodec.SVGMIME || info.Width != 40 || info.Height != 20 {
 		t.Fatalf("content = %s %s %dx%d, want m.image image/svg+xml 40x20", up.Content.MsgType, info.MimeType, info.Width, info.Height)
 	}
-	ref := Ref{MXC: up.MXC, MIME: info.MimeType, Use: Inline, Size: InlineImageMaxEdge}
+	ref := mxmedia.Ref{MXC: up.MXC, MIME: info.MimeType, Use: mxmedia.Inline, Size: mxmedia.InlineImageMaxEdge}
 	if mi := mm.Peek(ref); mi == nil || string(mi.SVG) != testSVG {
 		t.Fatalf("timeline cache = %+v, want the uploaded SVG", mi)
 	}
