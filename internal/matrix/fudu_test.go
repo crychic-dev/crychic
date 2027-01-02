@@ -129,10 +129,10 @@ func TestFuduCommand(t *testing.T) {
 	})
 
 	var usage *mxmodel.CommandError
-	if _, err := svc.PrepareSlashCommand(roomID, mxmodel.MainPaneID, "/fudu extra", mxmodel.Relation{}); !errors.As(err, &usage) || usage.Kind != mxmodel.CmdErrUsage {
+	if _, err := svc.prepareSlashCommand(roomID, mxmodel.MainPaneID, "/fudu extra", mxmodel.Relation{}); !errors.As(err, &usage) || usage.Kind != mxmodel.CmdErrUsage {
 		t.Fatalf("with args: %v", err)
 	}
-	if _, err := svc.PrepareSlashCommand("", mxmodel.MainPaneID, "/fudu", mxmodel.Relation{}); !errors.Is(err, mxerr.ErrNoRoomSelected) {
+	if _, err := svc.prepareSlashCommand("", mxmodel.MainPaneID, "/fudu", mxmodel.Relation{}); !errors.Is(err, mxerr.ErrNoRoomSelected) {
 		t.Fatalf("without room: %v", err)
 	}
 	res, err := svc.ExecuteSlashCommand(context.Background(), roomID, mxmodel.MainPaneID, "/fudu", mxmodel.Relation{})
@@ -161,7 +161,7 @@ func TestFuduCommand(t *testing.T) {
 			{EventID: "$pending", RoomID: roomID, Sender: self, MsgType: string(event.MsgText), Body: "sending", IsPending: true},
 		}
 	})
-	if _, err := svc.PrepareSlashCommand(roomID, mxmodel.MainPaneID, "/fudu", mxmodel.Relation{}); !errors.Is(err, mxmodel.ErrNothingToRepeat) {
+	if _, err := svc.prepareSlashCommand(roomID, mxmodel.MainPaneID, "/fudu", mxmodel.Relation{}); !errors.Is(err, mxmodel.ErrNothingToRepeat) {
 		t.Fatalf("nothing to repeat: %v", err)
 	}
 }

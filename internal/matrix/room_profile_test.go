@@ -252,16 +252,16 @@ func TestSlashMyRoomNickAndMyRoomAvatar(t *testing.T) {
 
 	// Empty roomID rejected for both commands.
 	for _, cmd := range []string{"/myroomnick Alice", "/myroomavatar", "/myroomavatar mxc://example.org/a"} {
-		if _, err := svc.PrepareSlashCommand("", mxmodel.MainPaneID, cmd, mxmodel.Relation{}); !errors.Is(err, mxerr.ErrNoRoomSelected) {
-			t.Fatalf("PrepareSlashCommand(%q) err = %v, want mxerr.ErrNoRoomSelected", cmd, err)
+		if _, err := svc.prepareSlashCommand("", mxmodel.MainPaneID, cmd, mxmodel.Relation{}); !errors.Is(err, mxerr.ErrNoRoomSelected) {
+			t.Fatalf("prepareSlashCommand(%q) err = %v, want mxerr.ErrNoRoomSelected", cmd, err)
 		}
 	}
 
 	// Invalid arguments return CmdErrUsage.
 	for _, bad := range []string{"/myroomnick", "/myroomavatar https://example.org/a.png", "/myroomavatar mxc://bad", "/myroomavatar mxc://example.org/a extra"} {
 		var cmdErr *mxmodel.CommandError
-		if _, err := svc.PrepareSlashCommand(rid, mxmodel.MainPaneID, bad, mxmodel.Relation{}); !errors.As(err, &cmdErr) || cmdErr.Kind != mxmodel.CmdErrUsage {
-			t.Fatalf("PrepareSlashCommand(%q) err = %v, want CmdErrUsage", bad, err)
+		if _, err := svc.prepareSlashCommand(rid, mxmodel.MainPaneID, bad, mxmodel.Relation{}); !errors.As(err, &cmdErr) || cmdErr.Kind != mxmodel.CmdErrUsage {
+			t.Fatalf("prepareSlashCommand(%q) err = %v, want CmdErrUsage", bad, err)
 		}
 	}
 

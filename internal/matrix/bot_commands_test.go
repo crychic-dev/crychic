@@ -424,12 +424,12 @@ func TestPrepareSlashCommandValidatesLocally(t *testing.T) {
 	cmd := &cmdschema.EventContent{Command: "deploy"}
 	applyTestState(s, event.StateMSC4391BotCommand, bot, cmd.StateKey(bot), botCommandContent(t, cmd))
 	for _, text := range []string{"hello", "//foobar"} {
-		if p, err := s.PrepareSlashCommand(testBotRoom, mxmodel.MainPaneID, text, mxmodel.Relation{}); p != nil || err != nil {
+		if p, err := s.prepareSlashCommand(testBotRoom, mxmodel.MainPaneID, text, mxmodel.Relation{}); p != nil || err != nil {
 			t.Fatalf("%q treated as a command: %v %v", text, p, err)
 		}
 	}
 	for _, text := range []string{"/me waves", "/ME waves", "/deploy", "/leave"} {
-		if p, err := s.PrepareSlashCommand(testBotRoom, mxmodel.MainPaneID, text, mxmodel.Relation{}); p == nil || err != nil {
+		if p, err := s.prepareSlashCommand(testBotRoom, mxmodel.MainPaneID, text, mxmodel.Relation{}); p == nil || err != nil {
 			t.Fatalf("%q not prepared: %v", text, err)
 		}
 	}
@@ -440,7 +440,7 @@ func TestPrepareSlashCommandValidatesLocally(t *testing.T) {
 		"/rawmsg {":   mxmodel.CmdErrRawMsgJSON,
 	} {
 		var cmdErr *mxmodel.CommandError
-		if _, err := s.PrepareSlashCommand(testBotRoom, mxmodel.MainPaneID, text, mxmodel.Relation{}); !errors.As(err, &cmdErr) || cmdErr.Kind != kind {
+		if _, err := s.prepareSlashCommand(testBotRoom, mxmodel.MainPaneID, text, mxmodel.Relation{}); !errors.As(err, &cmdErr) || cmdErr.Kind != kind {
 			t.Fatalf("%q: got %v, want kind %d", text, err, kind)
 		}
 	}

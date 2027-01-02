@@ -101,7 +101,7 @@ func TestSlashCommandsPowerLevelsAndMute(t *testing.T) {
 
 	// Missing arg returns CmdErrUsage.
 	for _, bad := range []string{"/mute", "/unmute", "/op", "/deop", "/op @bob:example.org abc"} {
-		if _, err := svc.PrepareSlashCommand(rid, mxmodel.MainPaneID, bad, mxmodel.Relation{}); err == nil {
+		if _, err := svc.prepareSlashCommand(rid, mxmodel.MainPaneID, bad, mxmodel.Relation{}); err == nil {
 			t.Fatalf("expected usage error for %q", bad)
 		}
 	}

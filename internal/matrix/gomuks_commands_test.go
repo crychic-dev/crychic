@@ -76,7 +76,7 @@ func TestGomuksArguments(t *testing.T) {
 		"/raw", "/rawstate m.room.name", "/redact not-an-id", "/unencryptedraw",
 	} {
 		var argErr *BotCommandError
-		if _, err := svc.PrepareSlashCommand(testBotRoom, mxmodel.MainPaneID, input, mxmodel.Relation{}); !errors.As(err, &argErr) || argErr.Kind != mxmodel.BotCmdErrArgs || !argErr.Command.IsBuiltin() {
+		if _, err := svc.prepareSlashCommand(testBotRoom, mxmodel.MainPaneID, input, mxmodel.Relation{}); !errors.As(err, &argErr) || argErr.Kind != mxmodel.BotCmdErrArgs || !argErr.Command.IsBuiltin() {
 			t.Errorf("%q: expected local argument error, got %v", input, err)
 		}
 	}
@@ -89,11 +89,11 @@ func TestUpgradeRoomCommand(t *testing.T) {
 	setTestMembership(svc, bot, event.MembershipJoin)
 	cmd := &cmdschema.EventContent{Command: "upgraderoom"}
 	applyTestState(svc, event.StateMSC4391BotCommand, bot, cmd.StateKey(bot), botCommandContent(t, cmd))
-	if _, err := svc.PrepareSlashCommand("", mxmodel.MainPaneID, "/upgraderoom", mxmodel.Relation{}); !errors.Is(err, mxerr.ErrNoRoomSelected) {
+	if _, err := svc.prepareSlashCommand("", mxmodel.MainPaneID, "/upgraderoom", mxmodel.Relation{}); !errors.Is(err, mxerr.ErrNoRoomSelected) {
 		t.Fatalf("without room: %v", err)
 	}
 	var usage *mxmodel.CommandError
-	if _, err := svc.PrepareSlashCommand(testBotRoom, mxmodel.MainPaneID, "/upgraderoom 12", mxmodel.Relation{}); !errors.As(err, &usage) || usage.Kind != mxmodel.CmdErrUsage {
+	if _, err := svc.prepareSlashCommand(testBotRoom, mxmodel.MainPaneID, "/upgraderoom 12", mxmodel.Relation{}); !errors.As(err, &usage) || usage.Kind != mxmodel.CmdErrUsage {
 		t.Fatalf("with args: %v", err)
 	}
 	result, err := svc.ExecuteSlashCommand(t.Context(), testBotRoom, mxmodel.MainPaneID, "/upgraderoom", mxmodel.Relation{})

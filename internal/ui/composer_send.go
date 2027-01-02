@@ -150,10 +150,10 @@ func (a *App) sendComposer(cx *core.Scope, cs *composerState, formatted bool, on
 		a.sendComposerGallery(cx, cs, target, sender, gallery, onSent)
 		return
 	}
-	var cmd *matrix.PreparedCommand
+	isCommand := false
 	if total == 0 && !strings.HasPrefix(rawText, "//") && !cs.commandWarning.Get().sendsAsText(rawText) {
 		var err error
-		if cmd, err = a.matrix.PrepareSlashCommand(rid, a.paneID, rawText, rel); err != nil {
+		if isCommand, err = a.matrix.CheckSlashCommand(rid, a.paneID, rawText, rel); err != nil {
 			cs.commandWarning.Set(&commandWarning{text: rawText, err: err})
 			return
 		}
@@ -175,8 +175,8 @@ func (a *App) sendComposer(cx *core.Scope, cs *composerState, formatted bool, on
 		case 0:
 			if strings.HasPrefix(rawText, "//") {
 				draft = draft.StripSlashEscape()
-			} else if cmd != nil {
-				a.runPreparedCommand(cx, rid, cmd)
+			} else if isCommand {
+				a.runSlashCommand(cx, svc, rid, rawText, rel)
 				return
 			}
 			if err := sender.SendText(ctx, rid, draft, rel, formatted, previews); err != nil {
@@ -224,15 +224,15 @@ func (a *App) sendComposer(cx *core.Scope, cs *composerState, formatted bool, on
 	}()
 }
 
-func (a *App) runPreparedCommand(cx *core.Scope, rid id.RoomID, cmd *matrix.PreparedCommand) {
-	res, err := cmd.Run(context.Background())
+func (a *App) runSlashCommand(cx *core.Scope, svc *matrix.Service, rid id.RoomID, text string, rel mxmodel.Relation) {
+	res, err := svc.ExecuteSlashCommand(context.Background(), rid, a.paneID, text, rel)
 	if err != nil {
 		errCopy := err
 		cx.Post(func() {
 			var termsErr *mxmodel.IdentityTermsRequiredError
 			if errors.As(errCopy, &termsErr) {
 				a.openIdentityTerms(termsErr, func() {
-					go a.runPreparedCommand(cx, rid, cmd)
+					go a.runSlashCommand(cx, svc, rid, text, rel)
 				})
 				return
 			}

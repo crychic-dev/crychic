@@ -81,34 +81,37 @@ func splitFirstArg(args string) (first, rest string) {
 	return args, ""
 }
 
-// PreparedCommand is a slash command whose input passed local validation.
-type PreparedCommand struct {
+// preparedCommand is a slash command whose input passed local validation.
+type preparedCommand struct {
 	run func(context.Context) (CommandResult, error)
-}
-
-// Run executes the command, which may contact the homeserver.
-func (p *PreparedCommand) Run(ctx context.Context) (CommandResult, error) {
-	return p.run(ctx)
 }
 
 // ExecuteSlashCommand runs a Matrix slash command if text starts with a single "/".
 // Returns Handled=false when text is a regular message (or escaped with "//").
 func (s *Service) ExecuteSlashCommand(ctx context.Context, roomID id.RoomID, paneID, text string, rel mxmodel.Relation) (CommandResult, error) {
-	cmd, err := s.PrepareSlashCommand(roomID, paneID, text, rel)
+	cmd, err := s.prepareSlashCommand(roomID, paneID, text, rel)
 	if err != nil {
 		return CommandResult{Handled: true}, err
 	}
 	if cmd == nil {
 		return CommandResult{Handled: false}, nil
 	}
-	return cmd.Run(ctx)
+	return cmd.run(ctx)
 }
 
-// PrepareSlashCommand resolves text to a slash command and validates its
+// CheckSlashCommand reports whether text is a slash command, and why it cannot
+// run as written, without contacting the homeserver. ExecuteSlashCommand runs
+// it.
+func (s *Service) CheckSlashCommand(roomID id.RoomID, paneID, text string, rel mxmodel.Relation) (bool, error) {
+	cmd, err := s.prepareSlashCommand(roomID, paneID, text, rel)
+	return cmd != nil, err
+}
+
+// prepareSlashCommand resolves text to a slash command and validates its
 // arguments without contacting the homeserver. It returns nil, nil when text
 // is a regular message (or escaped with "//"), and an error such as a
 // *CommandError or *BotCommandError when the input cannot run as written.
-func (s *Service) PrepareSlashCommand(roomID id.RoomID, paneID, text string, rel mxmodel.Relation) (*PreparedCommand, error) {
+func (s *Service) prepareSlashCommand(roomID id.RoomID, paneID, text string, rel mxmodel.Relation) (*preparedCommand, error) {
 	name, args, isCmd := mxmodel.ParseSlashCommand(text)
 	if !isCmd {
 		return nil, nil
@@ -116,8 +119,8 @@ func (s *Service) PrepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 	if s == nil {
 		return nil, mxerr.ErrClientUnavailable
 	}
-	prepared := func(run func(context.Context) (CommandResult, error)) (*PreparedCommand, error) {
-		return &PreparedCommand{run: func(ctx context.Context) (CommandResult, error) {
+	prepared := func(run func(context.Context) (CommandResult, error)) (*preparedCommand, error) {
+		return &preparedCommand{run: func(ctx context.Context) (CommandResult, error) {
 			if s.client == nil || s.client.Client == nil {
 				return CommandResult{Handled: true}, mxerr.ErrClientUnavailable
 			}
@@ -126,7 +129,7 @@ func (s *Service) PrepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 			return res, err
 		}}, nil
 	}
-	usage := func() (*PreparedCommand, error) {
+	usage := func() (*preparedCommand, error) {
 		return nil, &mxmodel.CommandError{Kind: mxmodel.CmdErrUsage, Cmd: name}
 	}
 
@@ -145,7 +148,7 @@ func (s *Service) PrepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 	sendContent := func(ctx context.Context, content *event.MessageEventContent) (CommandResult, error) {
 		return finishSend(s.client.SendMessage(ctx, roomID, content, nil, "", relatesTo, mentions, nil))
 	}
-	sendPrepared := func(content *event.MessageEventContent) (*PreparedCommand, error) {
+	sendPrepared := func(content *event.MessageEventContent) (*preparedCommand, error) {
 		return prepared(func(ctx context.Context) (CommandResult, error) { return sendContent(ctx, content) })
 	}
 	bots := s.roomState.BotCommands(roomID)
@@ -154,7 +157,7 @@ func (s *Service) PrepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 	} else if content != nil {
 		return sendPrepared(content)
 	}
-	sendCustomMsg := func(msgType event.MessageType, body string, formatted bool) (*PreparedCommand, error) {
+	sendCustomMsg := func(msgType event.MessageType, body string, formatted bool) (*preparedCommand, error) {
 		body = strings.TrimSpace(body)
 		if body == "" {
 			return usage()
@@ -173,7 +176,7 @@ func (s *Service) PrepareSlashCommand(roomID id.RoomID, paneID, text string, rel
 			return sendContent(ctx, content)
 		})
 	}
-	withSuffix := func(suffix string) (*PreparedCommand, error) {
+	withSuffix := func(suffix string) (*preparedCommand, error) {
 		if args != "" {
 			return sendCustomMsg(event.MsgText, args+" "+suffix, false)
 		}
