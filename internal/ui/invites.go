@@ -820,10 +820,10 @@ func (a *App) invitePane(cx *core.Scope, rid id.RoomID) core.Node {
 				StyleFunc: func() core.Style {
 					padLeft := kit.Pt(cx, core.Points(16))
 					if a.isSinglePane() {
-						padLeft = kit.Pt(cx, headerBackInset)
+						padLeft = kit.Pt(cx, kit.HeaderBackInset)
 					}
 					return core.Style{
-						Height:      core.Pt(kit.Pt(cx, headerBarHeight)),
+						Height:      core.Pt(kit.Pt(cx, kit.HeaderBarHeight)),
 						FlexShrink:  core.NoShrink,
 						Direction:   core.Row,
 						AlignItems:  core.AlignCenter,

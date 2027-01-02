@@ -398,12 +398,12 @@ func (s settingsSidebar) view(cx *core.Scope) core.Node {
 func (s settingsSidebar) header(cx *core.Scope) core.Node {
 	return core.View{
 		StyleFunc: func() core.Style {
-			padLeft := kit.Pt(cx, headerBackInset)
+			padLeft := kit.Pt(cx, kit.HeaderBackInset)
 			if s.app.verticalBar.holdsBack() {
 				padLeft = kit.Pt(cx, 16)
 			}
 			return core.Style{
-				Height:      core.Pt(kit.Pt(cx, headerBarHeight)),
+				Height:      core.Pt(kit.Pt(cx, kit.HeaderBarHeight)),
 				FlexShrink:  core.NoShrink,
 				Direction:   core.Row,
 				AlignItems:  core.AlignCenter,
@@ -693,14 +693,14 @@ func (s *settingsState) contentHeader(cx *core.Scope, compact bool) core.Node {
 		StyleFunc: func() core.Style {
 			padLeft := kit.Pt(cx, core.Points(20))
 			if arrow() {
-				padLeft = kit.Pt(cx, headerBackInset)
+				padLeft = kit.Pt(cx, kit.HeaderBackInset)
 			}
 			padRight := kit.Pt(cx, core.Points(52))
 			if s.app.isMobileLayout() {
 				padRight = kit.Pt(cx, 16)
 			}
 			return core.Style{
-				Height:         core.Pt(kit.Pt(cx, headerBarHeight)),
+				Height:         core.Pt(kit.Pt(cx, kit.HeaderBarHeight)),
 				FlexShrink:     core.NoShrink,
 				Direction:      core.Row,
 				AlignItems:     core.AlignCenter,

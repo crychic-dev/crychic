@@ -258,8 +258,8 @@ func (p *popupShell) immersiveStage(body core.Node) core.Node {
 			return core.View{
 				Style: core.Style{
 					Position: core.Absolute,
-					Top:      core.Pt(kit.Pt(cx, headerBackInset)),
-					Right:    core.Pt(kit.Pt(cx, headerBackInset)),
+					Top:      core.Pt(kit.Pt(cx, kit.HeaderBackInset)),
+					Right:    core.Pt(kit.Pt(cx, kit.HeaderBackInset)),
 				},
 				Children: []core.Node{kit.CloseButton(cx, p.close)},
 			}
@@ -272,8 +272,8 @@ func (p *popupShell) immersiveStage(body core.Node) core.Node {
 				return core.View{
 					Style: core.Style{
 						Position: core.Absolute,
-						Top:      core.Pt(kit.Pt(cx, headerBackInset)),
-						Left:     core.Pt(kit.Pt(cx, headerBackInset)),
+						Top:      core.Pt(kit.Pt(cx, kit.HeaderBackInset)),
+						Left:     core.Pt(kit.Pt(cx, kit.HeaderBackInset)),
 					},
 					Children: []core.Node{kit.FloatingBackButton(cx, p.back)},
 				}
@@ -306,12 +306,12 @@ func (p *popupShell) headerBar() core.Node {
 	title.Content = spec.Title
 	headerBar := core.View{
 		Style: core.Style{
-			Height:         core.Pt(kit.Pt(p.cx, headerBarHeight)),
+			Height:         core.Pt(kit.Pt(p.cx, kit.HeaderBarHeight)),
 			FlexShrink:     core.NoShrink,
 			Direction:      core.Row,
 			AlignItems:     core.AlignCenter,
 			JustifyContent: core.JustifySpaceBetween,
-			Padding:        core.Edges{Left: kit.Pt(p.cx, popupContentInset), Right: kit.Pt(p.cx, headerBackInset)},
+			Padding:        core.Edges{Left: kit.Pt(p.cx, popupContentInset), Right: kit.Pt(p.cx, kit.HeaderBackInset)},
 			Gap:            kit.Pt(p.cx, kit.ControlGap),
 			Borders:        core.Edges{Bottom: 1},
 			BorderColor:    theme.ColorHairline,
@@ -342,7 +342,7 @@ func (p *popupShell) headerBar() core.Node {
 			}
 			pad := core.Edges{Left: kit.Pt(p.cx, popupContentInset), Right: kit.Pt(p.cx, 12)}
 			if !p.app.verticalBar.holdsBack() {
-				pad.Left = kit.Pt(p.cx, headerBackInset)
+				pad.Left = kit.Pt(p.cx, kit.HeaderBackInset)
 			}
 			return core.Style{Padding: pad}
 		}

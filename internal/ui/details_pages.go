@@ -163,7 +163,7 @@ func (a *App) detailsList(cx *core.Scope, title func() string, back func(), sect
 	children := []core.Node{
 		core.View{
 			StyleFunc: func() core.Style {
-				pad := core.Edges{Left: kit.Pt(cx, headerBackInset), Right: kit.Pt(cx, 52)}
+				pad := core.Edges{Left: kit.Pt(cx, kit.HeaderBackInset), Right: kit.Pt(cx, 52)}
 				if a.isMobileLayout() {
 					pad = core.Edges{Left: kit.Pt(cx, 48), Right: kit.Pt(cx, 16)}
 					if a.verticalBar.holdsBack() {
@@ -171,7 +171,7 @@ func (a *App) detailsList(cx *core.Scope, title func() string, back func(), sect
 					}
 				}
 				return core.Style{
-					Height:      core.Pt(kit.Pt(cx, headerBarHeight)),
+					Height:      core.Pt(kit.Pt(cx, kit.HeaderBarHeight)),
 					FlexShrink:  core.NoShrink,
 					Direction:   core.Row,
 					AlignItems:  core.AlignCenter,

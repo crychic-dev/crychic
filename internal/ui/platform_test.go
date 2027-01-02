@@ -32,13 +32,13 @@ func TestMacWorkspaceTitleBar(t *testing.T) {
 		}
 		t.Fatal("missing title bar request")
 	}
-	checkBar(core.TitleBarHidden, headerBarHeight)
+	checkBar(core.TitleBarHidden, kit.HeaderBarHeight)
 	checkRail := func(left core.Points) {
 		const want = spaceRailWidth
 		t.Helper()
 		env.TitleBar = core.Edges{}
 		if left > 0 {
-			env.TitleBar = core.Edges{Top: headerBarHeight, Left: left}
+			env.TitleBar = core.Edges{Top: kit.HeaderBarHeight, Left: left}
 		}
 		app.SetEnvironment(env)
 		app.Advance(time.Second)
@@ -128,7 +128,7 @@ func TestMacSpaceRailReservesChatWidth(t *testing.T) {
 	a, app, _ := newComposerMotionTestApp(t, env)
 	a.setInterfaceScale(80)
 	app.Advance(time.Second)
-	env.TitleBar = core.Edges{Left: 84, Top: a.uiPt(headerBarHeight)}
+	env.TitleBar = core.Edges{Left: 84, Top: a.uiPt(kit.HeaderBarHeight)}
 	app.SetEnvironment(env)
 	a.leftRoomWidth.Set(maxLeftRoomWidth)
 	a.rightSidebarWidth.Set(maxRightSidebarW)

@@ -115,12 +115,12 @@ func (a *App) threadPage(cx *core.Scope, chat *core.Ref) core.Node {
 		Children: []core.Node{
 			core.View{
 				StyleFunc: func() core.Style {
-					padLeft := kit.Pt(cx, headerBackInset)
+					padLeft := kit.Pt(cx, kit.HeaderBackInset)
 					if a.verticalBar.holdsBack() {
 						padLeft = kit.Pt(cx, 16)
 					}
 					return core.Style{
-						Height:      core.Pt(kit.Pt(cx, headerBarHeight)),
+						Height:      core.Pt(kit.Pt(cx, kit.HeaderBarHeight)),
 						FlexShrink:  core.NoShrink,
 						Direction:   core.Row,
 						AlignItems:  core.AlignCenter,

@@ -45,7 +45,7 @@ func fitCallPiP(view core.Bounds, fold foldLayout, cuts []core.Obstruction, keyb
 		region = fold.second
 	}
 	x := max(view.Origin.X, region.Origin.X)
-	y := max(view.Origin.Y, region.Origin.Y+kit.ScalePt(headerBarHeight, factor))
+	y := max(view.Origin.Y, region.Origin.Y+kit.ScalePt(kit.HeaderBarHeight, factor))
 	right := min(view.Origin.X+view.Size.Width, region.Origin.X+region.Size.Width)
 	bottom := min(view.Origin.Y+view.Size.Height, region.Origin.Y+region.Size.Height, keyboardTop)
 	for _, cut := range cuts {

@@ -41,7 +41,7 @@ var defaultHeaderActions = []headerAction{headerSearch, headerCall, headerTransl
 // Room header geometry shared by its styles and the fold computation.
 const (
 	headerPadStart            core.Points = 16
-	headerBackPadStart        core.Points = headerBackInset
+	headerBackPadStart        core.Points = kit.HeaderBackInset
 	headerPadEnd              core.Points = 12
 	headerSinglePanePadEnd    core.Points = 8
 	headerGap                 core.Points = 12
@@ -168,7 +168,7 @@ func (act headerAction) labelIn(msgs locales.Messages) string {
 func (a *App) chatHeaderBar(cx *core.Scope, currentRoom func() state.Room, enter roomEnterMotion) core.Node {
 	return core.LayoutBuilder{
 		TestID: "chat-header",
-		Style:  core.Style{MinHeight: core.Pt(kit.Pt(cx, headerBarHeight)), FlexShrink: core.NoShrink},
+		Style:  core.Style{MinHeight: core.Pt(kit.Pt(cx, kit.HeaderBarHeight)), FlexShrink: core.NoShrink},
 		Build: func(_ *core.Scope, box core.LayoutBox) core.Node {
 			return core.View{
 				Desktop:   windowDragHandle(cx),
@@ -211,7 +211,7 @@ func (a *App) chatHeaderStyle() core.Style {
 		padLeft, padRight, gap = a.uiPt(headerBackPadStart), a.uiPt(headerSinglePanePadEnd), a.uiPt(headerSinglePaneGap)
 	}
 	style := core.Style{
-		MinHeight:   core.Pt(a.uiPt(headerBarHeight)),
+		MinHeight:   core.Pt(a.uiPt(kit.HeaderBarHeight)),
 		FlexShrink:  core.NoShrink,
 		Direction:   core.Row,
 		AlignItems:  core.AlignCenter,

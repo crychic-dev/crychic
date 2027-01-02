@@ -11,6 +11,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 	"crychic/internal/ui/lightbox"
 )
 
@@ -518,7 +519,7 @@ func TestArrowsStayWithoutAPlaceInTheVerticalBar(t *testing.T) {
 			t.Errorf("%s has a button in the strip", name)
 		}
 		got := app.Find(arrow).Children[0].WindowFrame()
-		center := a.uiPt(headerBarHeight) / 2
+		center := a.uiPt(kit.HeaderBarHeight) / 2
 		want := core.Bounds{Origin: core.Point{X: center - got.Size.Width/2, Y: center - got.Size.Height/2}, Size: got.Size}
 		if !nearBounds(got, want, 1) {
 			t.Errorf("%s has its arrow at %v, want near %v", name, got, want)

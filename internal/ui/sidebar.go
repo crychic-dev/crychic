@@ -99,11 +99,11 @@ func (a *App) roomSidebar(cx *core.Scope) core.Node {
 						Position:       core.Relative,
 					}
 					if kit.TouchInput(cx) {
-						style.MinHeight = core.Pt(kit.Pt(cx, headerBarHeight))
+						style.MinHeight = core.Pt(kit.Pt(cx, kit.HeaderBarHeight))
 						style.Wrap = core.Wrap
 						style.AlignContent = core.AlignCenter
 					} else {
-						style.Height = core.Pt(kit.Pt(cx, headerBarHeight))
+						style.Height = core.Pt(kit.Pt(cx, kit.HeaderBarHeight))
 					}
 					return style
 				},

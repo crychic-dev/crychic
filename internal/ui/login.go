@@ -494,12 +494,12 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 			// Flat AdwHeaderBar: Back button aligned at (8, 8), theme toggle on the right
 			core.View{
 				StyleFunc: func() core.Style {
-					pad := kit.EdgesXY(kit.Pt(cx, headerBackInset), 0)
+					pad := kit.EdgesXY(kit.Pt(cx, kit.HeaderBackInset), 0)
 					if a.verticalBar.holdsBack() {
 						pad.Left = kit.Pt(cx, 16)
 					}
 					return core.Style{
-						Height:         core.Pt(kit.Pt(cx, headerBarHeight)),
+						Height:         core.Pt(kit.Pt(cx, kit.HeaderBarHeight)),
 						Direction:      core.Row,
 						AlignItems:     core.AlignCenter,
 						JustifyContent: core.JustifySpaceBetween,

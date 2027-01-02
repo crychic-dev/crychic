@@ -14,6 +14,7 @@ import (
 	"crychic/internal/config"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
 
 func settleMobileFullScreenDialog(t *testing.T, app *nsgotest.App) {
@@ -419,8 +420,8 @@ func TestBackButtonPositionsAlignedAcrossViews(t *testing.T) {
 
 	checkPos := func(name string, b core.Bounds) {
 		t.Helper()
-		if b.Origin.X != headerBackInset || b.Origin.Y != headerBackInset {
-			t.Errorf("%s back button origin = (%v, %v), want (%v, %v)", name, b.Origin.X, b.Origin.Y, headerBackInset, headerBackInset)
+		if b.Origin.X != kit.HeaderBackInset || b.Origin.Y != kit.HeaderBackInset {
+			t.Errorf("%s back button origin = (%v, %v), want (%v, %v)", name, b.Origin.X, b.Origin.Y, kit.HeaderBackInset, kit.HeaderBackInset)
 		}
 	}
 
@@ -520,8 +521,8 @@ func TestSecondarySettingsAndAddAccountAnimate(t *testing.T) {
 		t.Fatalf("entering add-account initial body frame = %+v, want starting off right edge", got)
 	}
 	app.Advance(time.Second)
-	if got := app.Find("id:login-back-button").WindowFrame(); got.Origin.X != headerBackInset || got.Origin.Y != headerBackInset {
-		t.Fatalf("settled add-account back button = %+v, want (%v, %v)", got, headerBackInset, headerBackInset)
+	if got := app.Find("id:login-back-button").WindowFrame(); got.Origin.X != kit.HeaderBackInset || got.Origin.Y != kit.HeaderBackInset {
+		t.Fatalf("settled add-account back button = %+v, want (%v, %v)", got, kit.HeaderBackInset, kit.HeaderBackInset)
 	}
 	a.addingAccount.Set(false)
 	app.Advance(80 * time.Millisecond)

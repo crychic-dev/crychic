@@ -12,13 +12,6 @@ import (
 )
 
 const (
-	// headerBarHeight is the standard height of top bars across rooms,
-	// dialogs, settings, threads, invites, and login.
-	headerBarHeight core.Points = 48
-	// headerBackInset is the left/top inset of a 32x32 back button inside a
-	// 48pt header bar ((48-32)/2 = 8), keeping every back button aligned at
-	// the exact same (8, 8) position.
-	headerBackInset core.Points = 8
 	// navSlideDuration matches single-pane push/pop navigation transitions.
 	navSlideDuration = kit.MotionNav
 

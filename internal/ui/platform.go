@@ -23,7 +23,7 @@ func (a *App) bindTitleBar(cx *core.Scope) {
 	cx.Effect(func() {
 		if factor := scale.Get(); factor > 0 {
 			desktop.SetWindowControls(cx, railWindowControls(spaceRailWidth*factor))
-			desktop.SetTitleBar(cx, desktop.TitleBarHidden, headerBarHeight*factor)
+			desktop.SetTitleBar(cx, desktop.TitleBarHidden, kit.HeaderBarHeight*factor)
 		} else {
 			desktop.SetTitleBar(cx, desktop.TitleBarDefault, 0)
 			desktop.SetWindowControls(cx, desktop.WindowControls{})
