@@ -130,6 +130,8 @@ func TimelineTargetLocked(st *state.Store, req TimelineOpenRequest) (TimelineOpe
 		result.Branch = TimelineLandBottom
 	}
 	if req.FocusedPane && st.LeftRooms[rid] == nil && (unread > 0 || !hasPos || room != nil && (room.UnreadMainMessages > 0 || room.MarkedUnread)) {
+		// An empty window has no event to receipt, but landing still clears it.
+		result.MarkReadOnLand = len(live) == 0 && room != nil && (room.UnreadMainMessages > 0 || room.MarkedUnread)
 		for i := len(live) - 1; i >= 0; i-- {
 			msg := live[i]
 			if msg != nil && msg.EventID != "" && !msg.IsPending && msg.ThreadRoot == "" && !strings.HasPrefix(string(msg.EventID), "~") {

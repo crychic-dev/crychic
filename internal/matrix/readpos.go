@@ -295,8 +295,16 @@ func (s *Service) SetScrollAnchor(roomID id.RoomID, paneID string, anchorID id.E
 
 // AdvanceReadPosition shares progress across panes. Only the main pane owns
 // the persisted viewport; an older viewport cannot mark newer messages read.
+// A nil msg at the bottom of an empty live window clears the main timeline's
+// unread state locally, since there is no event to send a receipt for.
 func (s *Service) AdvanceReadPosition(ctx context.Context, roomID id.RoomID, paneID string, msg *state.Message, atBottom bool) bool {
-	if s == nil || s.store == nil || roomID == "" || msg == nil || msg.EventID == "" || msg.IsPending || msg.ThreadRoot != "" {
+	if s == nil || s.store == nil || roomID == "" {
+		return false
+	}
+	if msg == nil {
+		return atBottom && s.readEmptyMainTimeline(roomID)
+	}
+	if msg.EventID == "" || msg.IsPending || msg.ThreadRoot != "" {
 		return false
 	}
 	var advanced, anchorCleared, clearedUnread, caughtUp bool
@@ -326,6 +334,20 @@ func (s *Service) AdvanceReadPosition(ctx context.Context, roomID id.RoomID, pan
 		return true
 	}
 	return false
+}
+
+func (s *Service) readEmptyMainTimeline(roomID id.RoomID) bool {
+	var cleared bool
+	s.store.WithTrackedLock(func(st *state.Store) {
+		if len(st.Timelines[roomID]) == 0 && st.ReadMainTimelineLocked(roomID) {
+			cleared = true
+			st.RebuildSpacesLocked()
+		}
+	})
+	if cleared {
+		s.notify()
+	}
+	return cleared
 }
 
 // MarkRoomEnteredRead clears the main timeline's unread counts when entering a room that is

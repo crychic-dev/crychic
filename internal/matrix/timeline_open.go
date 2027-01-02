@@ -10,6 +10,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/hicli/database"
+	"crychic/internal/hicli/jsoncmd"
 	"crychic/internal/matrix/mxerr"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
@@ -40,21 +41,22 @@ func (s *Service) OpenTimeline(ctx context.Context, req mxmodel.TimelineOpenRequ
 	var done, changed bool
 	var target id.EventID
 	var offset float32
-	resolve := func(st *state.Store) {
-		result, done = mxmodel.ResolveLiveTimelineEntryLocked(st, req)
-		if !done {
-			result, target, offset = mxmodel.TimelineTargetLocked(st, req)
-			return
-		}
-		if result.Err != nil {
-			return
-		}
+	landLive := func(st *state.Store) {
 		if result.Session == 0 && st.ClearFocusedTimelineLocked(rid, req.PaneID) {
 			changed = true
 		}
 		room := st.TimelineRoomLocked(rid)
 		s.timeline.remember(rid, room != nil && room.TimelineHydrated)
 	}
+	resolve := func(st *state.Store) {
+		result, done = mxmodel.ResolveLiveTimelineEntryLocked(st, req)
+		if !done {
+			result, target, offset = mxmodel.TimelineTargetLocked(st, req)
+		} else if result.Err == nil {
+			landLive(st)
+		}
+	}
+	failed := func() bool { return !done || result.Err != nil }
 	finish := func() mxmodel.TimelineOpenResult {
 		if changed {
 			s.notify()
@@ -74,15 +76,9 @@ func (s *Service) OpenTimeline(ctx context.Context, req mxmodel.TimelineOpenRequ
 	}
 	if s.client.DB == nil {
 		result.Err = mxerr.ErrClientUnavailable
-		return result
+		return finish()
 	}
 
-	// A room turn covers the local page and its cursors, never a /context wait.
-	release, err := s.timeline.acquireTurn(ctx, rid, true)
-	if err != nil {
-		result.Err = err
-		return result
-	}
 	if req.Kind == mxmodel.TimelineEntryEvent {
 		if root := s.threadRootOfEventID(ctx, rid, original); root != "" {
 			req.TargetEventID = root
@@ -90,92 +86,147 @@ func (s *Service) OpenTimeline(ctx context.Context, req mxmodel.TimelineOpenRequ
 		}
 	}
 	left := s.store.IsLeftRoom(rid)
-	var members func(*state.Store)
-	if evts, err := s.client.GetRoomState(ctx, rid, true, false, false); err == nil && len(evts) > 0 {
-		members = s.prepareRoomState(rid, evts)
-	}
-	pins, havePins := s.readRoomPins(ctx, rid, req.PaneID)
-	page, _, err := s.client.PaginateCachedToEvent(ctx, rid, target, cachedRestoreTailLimit, cachedRestoreExtraBefore, cachedRestoreMaxEvents)
-	if err != nil {
-		release()
-		result.Err = err
-		return result
-	}
-	applyPage := s.prepareRoomPage(ctx, rid, page)
-	s.store.WithTrackedLock(func(st *state.Store) {
-		if !current(st) {
-			return
-		}
-		if members != nil {
-			members(st)
-			changed = true
-		}
-		if havePins {
-			pins.apply(st, rid)
-			changed = true
-		}
-		if applyPage != nil {
-			applyPage(st)
-			changed = true
-			s.timeline.remember(rid, true)
-		} else if left && len(st.Timelines[rid]) > 0 && st.LeftRooms[rid] != nil {
-			st.LeftRooms[rid].TimelineHydrated = true
-		}
-		resolve(st)
-	})
-	tryContext := func(local bool) {
-		window, err := s.loadFocusWindow(ctx, rid, target, local)
-		if err != nil {
-			result.Err = err
-			return
-		}
-		if window == nil {
-			return
-		}
+	land := func(page *jsoncmd.PaginationResponse, publish func(*state.Store)) {
+		applyPage := s.prepareRoomPage(ctx, rid, page)
 		s.store.WithTrackedLock(func(st *state.Store) {
 			if !current(st) {
 				return
 			}
-			done, _ = s.installFocusLocked(st, req, window, &result, target, offset)
-			if done && result.Err == nil {
-				changed = true
-				s.timeline.remember(rid, false)
+			if publish != nil {
+				publish(st)
 			}
+			if applyPage != nil {
+				applyPage(st)
+				changed = true
+				s.timeline.remember(rid, true)
+			}
+			resolve(st)
 		})
 	}
-	if !done && result.Err == nil && target != "" {
+	cached := func() (*jsoncmd.PaginationResponse, bool) {
+		page, found, err := s.client.PaginateCachedToEvent(ctx, rid, target, cachedRestoreTailLimit, cachedRestoreExtraBefore, cachedRestoreMaxEvents)
+		if err != nil {
+			result.Err = err
+		}
+		return page, found
+	}
+	tryContext := func(local bool) {
+		if !done && result.Err == nil && target != "" {
+			window, err := s.loadFocusWindow(ctx, rid, target, local)
+			if err != nil {
+				result.Err = err
+				return
+			}
+			if window == nil {
+				return
+			}
+			s.store.WithTrackedLock(func(st *state.Store) {
+				if !current(st) {
+					return
+				}
+				done, _ = s.installFocusLocked(st, req, window, &result, target, offset)
+				if done && result.Err == nil {
+					changed = true
+					s.timeline.remember(rid, false)
+				}
+			})
+		}
+	}
+	// A room turn covers the local page and its cursors, never a /context wait.
+	readLocal := func(read func()) {
+		if s.client.DB == nil || done || result.Err != nil {
+			return
+		}
+		release, err := s.timeline.acquireTurn(ctx, rid, true)
+		if err != nil {
+			result.Err = err
+			return
+		}
+		defer release()
+		read()
 		tryContext(true)
 	}
-	release()
-	if done || result.Err != nil {
-		return finish()
-	}
 
-	if page == nil {
+	var page *jsoncmd.PaginationResponse
+	readLocal(func() {
+		var members func(*state.Store)
+		if evts, err := s.client.GetRoomState(ctx, rid, true, false, false); err == nil && len(evts) > 0 {
+			members = s.prepareRoomState(rid, evts)
+		}
+		pins, havePins := s.readRoomPins(ctx, rid, req.PaneID)
+		initial := target
+		if page, _ = cached(); result.Err != nil {
+			return
+		}
+		land(page, func(st *state.Store) {
+			if members != nil {
+				members(st)
+				changed = true
+			}
+			if havePins {
+				pins.apply(st, rid)
+				changed = true
+			}
+			if lr := st.LeftRooms[rid]; page == nil && lr != nil && len(st.Timelines[rid]) > 0 {
+				lr.TimelineHydrated = true
+			}
+		})
+		// The unread watermark can only be placed once the window is loaded.
+		if initial == "" && !done && result.Err == nil && target != "" {
+			if more, found := cached(); found && result.Err == nil {
+				land(more, nil)
+			}
+		}
+	})
+
+	if !done && result.Err == nil && page == nil {
+		var err error
 		if left {
 			err = s.PaginateOlder(ctx, rid)
 		} else {
 			page, err = s.paginatePage(ctx, rid, database.TimelinePos{}, cachedRestoreTailLimit)
 		}
 		if err == nil {
-			applyPage = s.prepareRoomPage(ctx, rid, page)
-			s.store.WithTrackedLock(func(st *state.Store) {
-				if !current(st) {
-					return
+			land(page, func(st *state.Store) {
+				if lr := st.LeftRooms[rid]; page == nil && lr != nil && lr.HistoryStart == state.HistoryReached {
+					lr.TimelineHydrated = true
 				}
-				if applyPage != nil {
-					applyPage(st)
-					changed = true
-					s.timeline.remember(rid, true)
-				}
-				resolve(st)
 			})
 		} else if target == "" {
 			result.Err = err
 		}
 	}
-	if !done && result.Err == nil && target != "" {
-		tryContext(false)
+	tryContext(false)
+
+	// A dead saved anchor lands where an entry without one would. current
+	// keeps cancellation and a newer request from being masked.
+	if req.Kind == mxmodel.TimelineEntryDefault && result.Branch == mxmodel.TimelineLandSavedAnchor && failed() {
+		req.UsePaneAnchor, req.SavedAnchorID, req.SavedAnchorOffset = true, "", 0
+		s.store.WithTrackedLock(func(st *state.Store) {
+			if current(st) {
+				resolve(st)
+			}
+		})
+		if !done && result.Err == nil && result.Branch == mxmodel.TimelineLandUnreadDivider && target != "" {
+			readLocal(func() {
+				if more, found := cached(); found && result.Err == nil {
+					land(more, nil)
+				}
+			})
+			tryContext(false)
+		}
+	}
+	// Only an explicit jump reports a missing target; an unfetchable unread
+	// divider lands at the live bottom.
+	if req.Kind != mxmodel.TimelineEntryEvent && result.Branch == mxmodel.TimelineLandUnreadDivider && failed() {
+		s.store.WithTrackedLock(func(st *state.Store) {
+			if !current(st) {
+				return
+			}
+			result.Branch, result.Session, result.ResolvedEventID, result.ExactMatch, result.AnchorOffset = mxmodel.TimelineLandBottom, 0, "", false, 0
+			done = true
+			landLive(st)
+		})
 	}
 	if !done && result.Err == nil {
 		result.Err = errFocusTargetNotRendered
