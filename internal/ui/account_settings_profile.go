@@ -33,17 +33,17 @@ type settingsProfile struct {
 	statusInput      *core.Signal[string]
 	savingStatus     *core.Signal[bool]
 	timeZone         *timezone.Field
-	timeZoneRefresh  *scopedOp
+	timeZoneRefresh  *kit.ScopedOp
 	bioInput         *core.Signal[mxrich.Draft]
 	savingBio        *core.Signal[bool]
 	bioErr           *core.Signal[string]
 	bioDirty         bool
-	bioRefresh       *scopedOp
+	bioRefresh       *kit.ScopedOp
 	pronounsInput    *core.Signal[string]
 	savingPronouns   *core.Signal[bool]
 	pronounsErr      *core.Signal[string]
 	pronounsDirty    bool
-	pronounsRefresh  *scopedOp
+	pronounsRefresh  *kit.ScopedOp
 	uploadingAvatar  *core.Signal[bool]
 	uploadingBanner  *core.Signal[bool]
 }
@@ -58,15 +58,15 @@ func newSettingsProfile(cx *core.Scope, a *App) settingsProfile {
 		statusInput:      core.NewSignal(cx, ""),
 		savingStatus:     core.NewSignal(cx, false),
 		timeZone:         timezone.NewField(cx),
-		timeZoneRefresh:  newScopedOp(cx),
+		timeZoneRefresh:  kit.NewScopedOp(cx),
 		bioInput:         core.NewSignal(cx, mxrich.Draft{}),
 		savingBio:        core.NewSignal(cx, false),
 		bioErr:           core.NewSignal(cx, ""),
-		bioRefresh:       newScopedOp(cx),
+		bioRefresh:       kit.NewScopedOp(cx),
 		pronounsInput:    core.NewSignal(cx, ""),
 		savingPronouns:   core.NewSignal(cx, false),
 		pronounsErr:      core.NewSignal(cx, ""),
-		pronounsRefresh:  newScopedOp(cx),
+		pronounsRefresh:  kit.NewScopedOp(cx),
 		uploadingAvatar:  core.NewSignal(cx, false),
 		uploadingBanner:  core.NewSignal(cx, false),
 	}
@@ -181,7 +181,7 @@ func (s *settingsProfile) refreshOwnTimeZone() {
 		get = svc.GetOwnTimeZone
 	}
 	current := s.app.sameMatrix(svc)
-	startScopedOp(s.timeZoneRefresh, 0, get, func(tz string, err error) {
+	kit.StartScopedOp(s.timeZoneRefresh, 0, get, func(tz string, err error) {
 		if err != nil || !current() || !s.app.settingsOpen.GetUntracked() || s.timeZone.Dirty || s.timeZone.Saving.GetUntracked() {
 			return
 		}
@@ -198,7 +198,7 @@ func (s *settingsProfile) refreshOwnBio() {
 		return
 	}
 	current := s.app.sameMatrix(svc)
-	startScopedOp(s.bioRefresh, 0, svc.GetOwnBio, func(bio mxmodel.UserBio, err error) {
+	kit.StartScopedOp(s.bioRefresh, 0, svc.GetOwnBio, func(bio mxmodel.UserBio, err error) {
 		if err != nil || !current() || !s.app.settingsOpen.GetUntracked() || s.bioDirty || s.savingBio.GetUntracked() {
 			return
 		}
@@ -222,7 +222,7 @@ func (s *settingsProfile) refreshOwnPronouns() {
 		return
 	}
 	current := s.app.sameMatrix(svc)
-	startScopedOp(s.pronounsRefresh, 0, svc.GetOwnPronouns, func(pronouns string, err error) {
+	kit.StartScopedOp(s.pronounsRefresh, 0, svc.GetOwnPronouns, func(pronouns string, err error) {
 		if err != nil || !current() || !s.app.settingsOpen.GetUntracked() || s.pronounsDirty || s.savingPronouns.GetUntracked() {
 			return
 		}
@@ -327,7 +327,7 @@ func (s *settingsProfile) saveTimeZone(raw string) {
 		s.timeZone.Dirty = false
 		return
 	}
-	runScopedOp(s.cx, scopedOpOptions{
+	kit.RunScopedOp(s.cx, kit.ScopedOpOptions{
 		Busy:  s.timeZone.Saving,
 		Guard: s.app.sameMatrix(svc),
 		Work:  func(ctx context.Context) error { return set(ctx, next) },
@@ -365,7 +365,7 @@ func (s *settingsProfile) saveBio(raw mxrich.Draft) {
 		s.bioDirty = false
 		return
 	}
-	runScopedOp(s.cx, scopedOpOptions{
+	kit.RunScopedOp(s.cx, kit.ScopedOpOptions{
 		Busy:  s.savingBio,
 		Guard: s.app.sameMatrix(svc),
 		Work:  func(ctx context.Context) error { return set(ctx, next) },
@@ -410,7 +410,7 @@ func (s *settingsProfile) savePronouns(raw string) {
 		s.pronounsDirty = false
 		return
 	}
-	runScopedOp(s.cx, scopedOpOptions{
+	kit.RunScopedOp(s.cx, kit.ScopedOpOptions{
 		Busy:  s.savingPronouns,
 		Guard: s.app.sameMatrix(svc),
 		Work:  func(ctx context.Context) error { return set(ctx, next) },

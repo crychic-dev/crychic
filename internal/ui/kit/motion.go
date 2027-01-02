@@ -4,6 +4,7 @@
 package kit
 
 import (
+	"math"
 	"strconv"
 	"sync/atomic"
 	"time"
@@ -138,4 +139,14 @@ func PopoverExitStyle() core.Style {
 		Opacity:   core.Alpha(0),
 		Transform: core.Transform{Scale: 0.97},
 	}
+}
+
+func MotionSwipeSpring() core.SpringConfig {
+	const stiffness = 340
+	return core.SpringConfig{Stiffness: stiffness, Damping: 2 * MotionDampingRatio * math.Sqrt(stiffness), Mass: 1}
+}
+
+// zeta ≈ 0.975 avoids overshoot on image zoom.
+func MotionZoomSpring() core.SpringConfig {
+	return core.SpringConfig{Stiffness: 380, Damping: 38, Mass: 1}
 }

@@ -27,7 +27,7 @@ func (a *App) timelineOrderBanner(cx *core.Scope) core.Node {
 		cachedRev  uint64
 		cachedOut  bool
 	)
-	reloading := newKeyedValues[accountRoomKey, bool](cx)
+	reloading := kit.NewKeyedValues[accountRoomKey, bool](cx)
 
 	isOutOfOrder := func() bool {
 		rid := a.selectedRoom.Get()

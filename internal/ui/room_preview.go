@@ -34,7 +34,7 @@ type roomPreview struct {
 	join    *roomJoin
 	cx      *core.Scope
 	ctx     context.Context
-	summary *scopedOp
+	summary *kit.ScopedOp
 }
 
 type previewHistory struct {
@@ -135,14 +135,14 @@ func (a *App) openKnownRoom(rid id.RoomID) bool {
 }
 
 func (a *App) showRoomPreview(key id.RoomID, d *mxmodel.RoomDetails, history *previewHistory) (*roomPreview, id.RoomID) {
-	cx := newOpScope(a.chatRootScope())
+	cx := kit.NewOpScope(a.chatRootScope())
 	if cx == nil {
 		return nil, ""
 	}
 	p := &roomPreview{
 		key:     key,
 		cx:      cx,
-		summary: newScopedOp(cx),
+		summary: kit.NewScopedOp(cx),
 		details: core.NewSignal(cx, d),
 		history: core.NewSignal(cx, history),
 		join:    newRoomJoin(cx),
@@ -208,7 +208,7 @@ func (a *App) resolvePreview(p *roomPreview, prev id.RoomID) {
 	}
 	current := a.sameMatrix(a.matrix)
 	target, via := d.JoinTarget, d.JoinVia
-	startScopedOp(p.summary, roomPreviewTimeout, func(ctx context.Context) (*state.SpaceChildRoom, error) {
+	kit.StartScopedOp(p.summary, roomPreviewTimeout, func(ctx context.Context) (*state.SpaceChildRoom, error) {
 		return get(ctx, target, via)
 	}, func(ch *state.SpaceChildRoom, err error) {
 		if !current() {
@@ -298,7 +298,7 @@ func (a *App) jumpToForwardMessage(roomID id.RoomID, roomName string, via []stri
 		return
 	}
 	// A new jump or room reset supersedes the probe even before it opens a preview.
-	owner := newOpScope(cx)
+	owner := kit.NewOpScope(cx)
 	if owner == nil {
 		return
 	}
@@ -308,7 +308,7 @@ func (a *App) jumpToForwardMessage(roomID id.RoomID, roomName string, via []stri
 	v.jumpCancel = owner.Dispose
 	v.mu.Unlock()
 	v.syncJumpLoading()
-	startScopedOp(newScopedOp(owner), roomPreviewTimeout, func(ctx context.Context) (*mxmodel.HistoryPreview, error) {
+	kit.StartScopedOp(kit.NewScopedOp(owner), roomPreviewTimeout, func(ctx context.Context) (*mxmodel.HistoryPreview, error) {
 		return fetch(ctx, roomID, eventID)
 	}, func(page *mxmodel.HistoryPreview, err error) {
 		v.mu.Lock()
@@ -423,7 +423,7 @@ func (a *App) loadPreviewPage(p *roomPreview) {
 	next.err = nil
 	p.history.Set(&next)
 	rid, from := d.ID, h.older
-	runScopedOpResult(p.cx, scopedOpResultOptions[*mxmodel.HistoryPreview]{
+	kit.RunScopedOpResult(p.cx, kit.ScopedOpResultOptions[*mxmodel.HistoryPreview]{
 		Timeout:         roomPreviewTimeout,
 		CancelOnDispose: true,
 		Guard:           a.sameMatrix(a.matrix),

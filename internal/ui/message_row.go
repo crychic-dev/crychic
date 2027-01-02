@@ -324,7 +324,7 @@ func (a *App) interactiveMessageRow(cx *core.Scope, row *messageRowContent) core
 			opener.reactionsAt(core.Point{X: bounds.Origin.X + bounds.Size.Width/2, Y: bounds.Origin.Y + bounds.Size.Height/2})
 		}
 	})
-	row.swipeActive = func() bool { return swipe.Direction.Get() != swipeDirNone }
+	row.swipeActive = func() bool { return swipe.Direction.Get() != kit.SwipeNone }
 
 	row.selected = isMsgSelected
 	row.bodyRef, row.senderRef = bodySelectionRef, senderSelectionRef
@@ -419,8 +419,8 @@ func (a *App) interactiveMessageRow(cx *core.Scope, row *messageRowContent) core
 		Children: []core.Node{
 			a.messageContents(cx, row),
 			a.messageSelectionIndicator(row),
-			a.messageSwipeIndicator(row, swipe, swipeDirLeft, a.swipeLeft.Get),
-			a.messageSwipeIndicator(row, swipe, swipeDirRight, a.swipeRight.Get),
+			a.messageSwipeIndicator(row, swipe, kit.SwipeLeft, a.swipeLeft.Get),
+			a.messageSwipeIndicator(row, swipe, kit.SwipeRight, a.swipeRight.Get),
 			a.messageRowSelectionBar(cx, row, selectedText, selectionBounds),
 		},
 	}

@@ -17,6 +17,7 @@ import (
 	"crychic/internal/localsecurity"
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
 )
 
@@ -430,7 +431,7 @@ func (a *App) accountDatabasesGroups(cx *core.Scope, accounts []mxmodel.AccountL
 					if encrypted {
 						status = locales.SettingsSecurityDbEncrypted(cx)
 					}
-					return locales.SettingsSecurityDbStatusSize(cx, status, storageSize(sizeBytes))
+					return locales.SettingsSecurityDbStatusSize(cx, status, format.StorageSize(sizeBytes))
 				},
 				nil, nil))
 		}

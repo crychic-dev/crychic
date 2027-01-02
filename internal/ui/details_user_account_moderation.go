@@ -45,7 +45,7 @@ func (a *App) accountModerationGroup(cx *core.Scope, userID id.UserID) core.Node
 	status := core.NewSignal(cx, accountStatus{})
 	busy := core.NewSignal(cx, false)
 	sameAccount := a.sameMatrix(a.matrix)
-	runScopedOpResult(cx, scopedOpResultOptions[accountStatus]{
+	kit.RunScopedOpResult(cx, kit.ScopedOpResultOptions[accountStatus]{
 		CancelOnDispose: true,
 		Guard:           sameAccount,
 		Work: func(ctx context.Context) (accountStatus, error) {
@@ -63,7 +63,7 @@ func (a *App) accountModerationGroup(cx *core.Scope, userID id.UserID) core.Node
 		if !sameAccount() {
 			return
 		}
-		runScopedOp(cx, scopedOpOptions{
+		kit.RunScopedOp(cx, kit.ScopedOpOptions{
 			Busy:  busy,
 			Guard: sameAccount,
 			Work:  apply,

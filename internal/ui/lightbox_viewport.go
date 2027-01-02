@@ -71,7 +71,7 @@ func (c *lightboxChrome) stage(cx *core.Scope, box core.LayoutBox, fullscreen fu
 	})
 	return core.View{
 		TestID: "lightbox-stage",
-		Style:  fillBox,
+		Style:  kit.FillBox,
 		OnMouseMove: func(ev core.MouseEvent) {
 			if ev.PressedButton != core.MouseButtonNone {
 				return
@@ -110,7 +110,7 @@ func (c *lightboxChrome) onPan(ev core.PanEvent) {
 		return
 	}
 	dx, dy := float64(ev.Translation.X), float64(ev.Translation.Y)
-	if math.Abs(dx) >= float64(kit.Pt(c.cx, defaultSwipeThreshold)) && math.Abs(dx) >= math.Abs(dy)*float64(defaultSwipeMinHorizRatio) {
+	if math.Abs(dx) >= float64(kit.Pt(c.cx, kit.DefaultSwipeThreshold)) && math.Abs(dx) >= math.Abs(dy)*float64(kit.DefaultSwipeMinHorizRatio) {
 		c.navigate(dx < 0)
 	}
 }
@@ -298,7 +298,7 @@ func (v *lightboxViewport) applyTransform(scale float32, pan core.Point, animate
 	v.scale.Set(scale)
 	v.pan = pan
 	if animated && !v.editing.GetUntracked() && !core.Untracked(v.cx, v.cx.Env().ReduceMotion) {
-		cfg := motionZoomSpring()
+		cfg := kit.MotionZoomSpring()
 		v.cx.StartAnimation(core.Parallel(
 			core.Spring(v.animScale, float64(scale), cfg),
 			core.Spring(v.animPanX, float64(pan.X), cfg),

@@ -338,7 +338,7 @@ func (v *lightboxViewport) transformOverlay(display *core.Memo[imageDisplay]) co
 				Children: []core.Node{core.Canvas{
 					TestID:         "image-editor-transform-box",
 					ElementsHidden: true,
-					Style:          fillBox,
+					Style:          kit.FillBox,
 					Draw: func(d *core.Drawing, size core.Size) {
 						e := v.editor.Get()
 						disp := display.Get()

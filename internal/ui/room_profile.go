@@ -63,7 +63,7 @@ func (a *App) pickOwnRoomAvatar(cx *core.Scope, roomID id.RoomID, busy *core.Sig
 		return
 	}
 	handleFiles := a.roomImagePickHandler(cx, locales.RoomProfileAvatarUpdateFailed, func(f core.File) bool {
-		return runScopedOpResult(cx, scopedOpResultOptions[id.ContentURIString]{
+		return kit.RunScopedOpResult(cx, kit.ScopedOpResultOptions[id.ContentURIString]{
 			Busy:  busy,
 			Guard: a.sameMatrix(a.matrix),
 			Work: func(ctx context.Context) (id.ContentURIString, error) {
@@ -102,7 +102,7 @@ func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool)
 	})
 	initial := profile.Get()
 	if svc := a.matrix; svc != nil {
-		runScopedOp(cx, scopedOpOptions{
+		kit.RunScopedOp(cx, kit.ScopedOpOptions{
 			CancelOnDispose: true,
 			Guard:           a.sameMatrix(svc),
 			Work: func(ctx context.Context) error {
@@ -139,7 +139,7 @@ func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool)
 			return
 		}
 		newName := strings.TrimSpace(nameInput.Get())
-		runScopedOp(cx, scopedOpOptions{
+		kit.RunScopedOp(cx, kit.ScopedOpOptions{
 			Busy:  savingName,
 			Guard: a.sameMatrix(a.matrix),
 			Work:  func(ctx context.Context) error { return setNameFn(ctx, roomID, newName) },
@@ -170,7 +170,7 @@ func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool)
 		if clearAvatarFn == nil {
 			return
 		}
-		runScopedOp(cx, scopedOpOptions{
+		kit.RunScopedOp(cx, kit.ScopedOpOptions{
 			Busy:  uploadingAvatar,
 			Guard: a.sameMatrix(a.matrix),
 			Work:  func(ctx context.Context) error { return clearAvatarFn(ctx, roomID) },
@@ -193,7 +193,7 @@ func (a *App) roomProfileSubpage(cx *core.Scope, roomID id.RoomID, isSpace bool)
 		if resetFn == nil {
 			return
 		}
-		runScopedOpResult(cx, scopedOpResultOptions[mxmodel.OwnRoomProfile]{
+		kit.RunScopedOpResult(cx, kit.ScopedOpResultOptions[mxmodel.OwnRoomProfile]{
 			Busy:  resetting,
 			Guard: a.sameMatrix(a.matrix),
 			Work:  func(ctx context.Context) (mxmodel.OwnRoomProfile, error) { return resetFn(ctx, roomID) },

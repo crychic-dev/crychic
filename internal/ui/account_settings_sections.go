@@ -235,7 +235,7 @@ func (s *settingsState) setBlockInvites(on bool) {
 	if set == nil {
 		return
 	}
-	if runScopedOp(s.cx, scopedOpOptions{
+	if kit.RunScopedOp(s.cx, kit.ScopedOpOptions{
 		Busy:    s.savingBlockInvites,
 		Guard:   s.app.sameMatrix(svc),
 		Finally: func() { s.pendingBlockInvites.Set(nil) },

@@ -236,14 +236,14 @@ func TestMobileSelectionHapticsForSwitchAndReaction(t *testing.T) {
 
 func TestMotionLayoutAndSpringPresets(t *testing.T) {
 	t.Parallel()
-	swipe := motionSwipeSpring()
+	swipe := kit.MotionSwipeSpring()
 	if ratio := swipe.Damping / (2 * math.Sqrt(swipe.Stiffness*swipe.Mass)); ratio < 0.92 || ratio > 1 {
 		t.Fatalf("swipe damping ratio = %v", ratio)
 	}
 	if sheet := dockedSheetSpring().Update; sheet == nil || sheet.DampingRatio < 0.92 || sheet.DampingRatio > 1 {
 		t.Fatalf("docked sheet spring = %+v", sheet)
 	}
-	zoom := motionZoomSpring()
+	zoom := kit.MotionZoomSpring()
 	if zoom.Mass <= 0 || zoom.Stiffness <= 0 || zoom.Damping <= 0 {
 		t.Fatalf("invalid zoom spring: %+v", zoom)
 	}

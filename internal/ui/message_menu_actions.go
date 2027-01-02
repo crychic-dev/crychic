@@ -17,6 +17,7 @@ import (
 	"crychic/internal/matrix/mxmodel"
 	"crychic/internal/state"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 func (a *App) unsentMenuEntries(msgAt func() *state.Message) []messageMenuEntry {
@@ -83,7 +84,7 @@ func (a *App) rerequestMessageKey(m *state.Message) {
 	}
 	rootCx := a.chatRootScope()
 	end := a.beginMessageOp(op)
-	if !runScopedOp(a.appScope(), scopedOpOptions{
+	if !kit.RunScopedOp(a.appScope(), kit.ScopedOpOptions{
 		Finally: end,
 		Guard:   func() bool { return a.matrix == svc && rootCx != nil && !rootCx.Disposed() },
 		Work: func(ctx context.Context) error {

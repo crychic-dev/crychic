@@ -194,7 +194,7 @@ func (a *App) openGuestUpgradeDialog() {
 			errText.Set("")
 			req := mxmodel.RegisterRequest{Password: pass, Auth: auth}
 			// Registration and the local login write must survive an account switch.
-			runScopedOp(cx, scopedOpOptions{
+			kit.RunScopedOp(cx, kit.ScopedOpOptions{
 				Busy:   busy,
 				Guard:  current,
 				Work:   func(ctx context.Context) error { return upgradeFn(ctx, req) },

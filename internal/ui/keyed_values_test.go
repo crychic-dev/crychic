@@ -4,6 +4,7 @@
 package ui
 
 import (
+	"crychic/internal/ui/kit"
 	"testing"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -12,10 +13,10 @@ import (
 
 func TestKeyedValuesFollowTheirOwnKey(t *testing.T) {
 	t.Parallel()
-	var m *keyedValues[string, int]
+	var m *kit.KeyedValues[string, int]
 	runs := map[string]int{}
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-		m = newKeyedValues[string, int](cx)
+		m = kit.NewKeyedValues[string, int](cx)
 		m.Set("a", 1)
 		m.Set("b", 1)
 		for _, key := range []string{"a", "b"} {

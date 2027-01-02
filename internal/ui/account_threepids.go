@@ -130,7 +130,7 @@ func (a *App) refreshThreePIDs(cx *core.Scope) {
 	}
 	cx = cmp.Or(st.settingsCx, cx)
 	userID := a.ownUserID()
-	if runScopedOpResult(cx, scopedOpResultOptions[[]mxmodel.ThreePID]{
+	if kit.RunScopedOpResult(cx, kit.ScopedOpResultOptions[[]mxmodel.ThreePID]{
 		Busy:            st.loading,
 		CancelOnDispose: true,
 		Guard:           a.sameMatrix(a.matrix),
@@ -197,7 +197,7 @@ func (a *App) refreshThreePIDDiscovery(cx *core.Scope) {
 	uid := a.ownUserID()
 	serverURL := a.identityServerConfig().BaseURL
 	locale := i18n.Language(cx)
-	if runScopedOpResult(cx, scopedOpResultOptions[map[mxmodel.ThreePID]id.UserID]{
+	if kit.RunScopedOpResult(cx, kit.ScopedOpResultOptions[map[mxmodel.ThreePID]id.UserID]{
 		Busy:            st.discoveryLoading,
 		CancelOnDispose: true,
 		Guard:           a.sameMatrix(a.matrix),
@@ -233,7 +233,7 @@ func (a *App) unbindThreePID(cx *core.Scope, p mxmodel.ThreePID) {
 	}
 	uid := a.ownUserID()
 	serverURL := a.identityServerConfig().BaseURL
-	if a.runRootOp(scopedOpOptions{
+	if a.runRootOp(kit.ScopedOpOptions{
 		Guard:   a.sameMatrix(a.matrix),
 		Finally: func() { st.discoveryBusy.Set(mxmodel.ThreePID{}) },
 		Work:    func(ctx context.Context) error { return backend.UnbindThreePID(ctx, p) },

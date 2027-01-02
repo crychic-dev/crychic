@@ -162,7 +162,7 @@ func (a *App) messageReactionPill(cx *core.Scope, msgAt func() *state.Message, i
 						Children: []core.Node{
 							emoji.View(mediaViewSpec{
 								Fit:   core.Contain,
-								Style: fillBox,
+								Style: kit.FillBox,
 								Loading: func(*core.Scope) core.Node {
 									return nsui.Spinner{
 										Size:      kit.Pt(cx, 12),

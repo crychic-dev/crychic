@@ -185,7 +185,7 @@ func (a *App) buildInviteUserPopup(cx *core.Scope, currentRoom func() id.RoomID,
 	errMsg := core.NewSignal(cx, "")
 	lookupBusy := core.NewSignal(cx, false)
 	lookupPreview := core.NewSignal(cx, inviteLookupPreview{})
-	lookup := newScopedOp(cx)
+	lookup := kit.NewScopedOp(cx)
 
 	resetLookup := func() {
 		lookup.Cancel()
@@ -219,7 +219,7 @@ func (a *App) buildInviteUserPopup(cx *core.Scope, currentRoom func() id.RoomID,
 		}
 		locale := i18n.Language(cx)
 		errMsg.Set("")
-		runScopedOpResult(cx, scopedOpResultOptions[mxmodel.InviteHistoryNotice]{
+		kit.RunScopedOpResult(cx, kit.ScopedOpResultOptions[mxmodel.InviteHistoryNotice]{
 			Busy:  busy,
 			Guard: a.sameMatrix(svc),
 			Work: func(ctx context.Context) (mxmodel.InviteHistoryNotice, error) {
@@ -256,7 +256,7 @@ func (a *App) buildInviteUserPopup(cx *core.Scope, currentRoom func() id.RoomID,
 		locale := i18n.Language(cx)
 		lookupPreview.Set(inviteLookupPreview{})
 		errMsg.Set("")
-		startScopedOp(lookup, 0, func(ctx context.Context) (id.UserID, error) {
+		kit.StartScopedOp(lookup, 0, func(ctx context.Context) (id.UserID, error) {
 			return backend.LookupThreePID(ctx, mxmodel.ThreePIDEmail, addr, locale)
 		}, func(uid id.UserID, err error) {
 			lookupBusy.Set(false)

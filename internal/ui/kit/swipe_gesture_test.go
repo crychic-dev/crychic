@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package kit
 
 import (
 	"testing"
@@ -14,10 +14,10 @@ import (
 func TestHorizontalSwipeBidirectional(t *testing.T) {
 	t.Parallel()
 	var leftCommits, rightCommits, begins int
-	var swipe *horizontalSwipe
+	var swipe *HorizontalSwipe
 
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-		swipe = newHorizontalSwipe(cx, horizontalSwipeConfig{
+		swipe = NewHorizontalSwipe(cx, HorizontalSwipeConfig{
 			CanSwipeLeft:  func() bool { return true },
 			CanSwipeRight: func() bool { return true },
 			OnBegin:       func() { begins++ },
@@ -55,7 +55,7 @@ func TestHorizontalSwipeBidirectional(t *testing.T) {
 	if got := app.Find("id:swipe-content").Animated.TranslateX; got != 25 {
 		t.Fatalf("right mid-swipe TranslateX = %v, want 25", got)
 	}
-	if got := swipe.Direction.Get(); got != swipeDirRight {
+	if got := swipe.Direction.Get(); got != SwipeRight {
 		t.Fatalf("Direction = %v, want swipeDirRight", got)
 	}
 	f.Move(core.Point{X: 160, Y: 24}) // +60pt total -> +50pt visual (past 44pt threshold)
@@ -93,7 +93,7 @@ func TestHorizontalSwipeBidirectional(t *testing.T) {
 		t.Fatal("cancel left swipe active or armed")
 	}
 	app.Advance(time.Second)
-	if swipe.Direction.Get() != swipeDirNone {
+	if swipe.Direction.Get() != SwipeNone {
 		t.Fatal("swipe stayed revealed after settling")
 	}
 	if begins != 3 {

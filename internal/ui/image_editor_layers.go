@@ -12,6 +12,7 @@ import (
 	"golang.org/x/image/math/f64"
 
 	"crychic/internal/mediacodec/pixel"
+	"crychic/internal/ui/kit"
 )
 
 // The bitmap is immutable. Only its pose in full-resolution image coordinates
@@ -242,7 +243,7 @@ func (v *lightboxViewport) layerOverlay(display *core.Memo[imageDisplay]) core.N
 					return style
 				},
 				Children: []core.Node{core.Canvas{
-					TestID: "image-editor-layers", ElementsHidden: true, Style: fillBox,
+					TestID: "image-editor-layers", ElementsHidden: true, Style: kit.FillBox,
 					Draw: func(d *core.Drawing, size core.Size) {
 						e := v.editor.Get()
 						if len(e.layers) == 0 || size.Width <= 0 {

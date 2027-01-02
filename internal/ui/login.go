@@ -159,7 +159,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 		}
 		checkingTarget.Set(slotKey)
 		errMsg.Set("")
-		runScopedOpResult(cx, scopedOpResultOptions[*mxmodel.LoginInfo]{
+		kit.RunScopedOpResult(cx, kit.ScopedOpResultOptions[*mxmodel.LoginInfo]{
 			Busy:            busy,
 			Timeout:         15 * time.Second,
 			CancelOnDispose: true,
@@ -215,7 +215,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 		}
 		a.showToast(message)
 	}
-	loginWait := newScopedOp(cx)
+	loginWait := kit.NewScopedOp(cx)
 	isWaiting := func() bool { return waitingBrowser.Get() || waitingDevice.Get() }
 	stopLoginWait := func() {
 		loginWait.Cancel()
@@ -299,7 +299,7 @@ func (a *App) loginView(cx *core.Scope) core.Node {
 
 	runAuth := func(current func() bool, work func(context.Context) error, onSuccess func()) {
 		errMsg.Set("")
-		runScopedOp(cx, scopedOpOptions{
+		kit.RunScopedOp(cx, kit.ScopedOpOptions{
 			Busy:  busy,
 			Guard: current,
 			Work:  work,

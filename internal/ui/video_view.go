@@ -614,10 +614,10 @@ func (a *App) videoPlayerView(cx *core.Scope, session *videoSession, stageBox fu
 	hud.bindScrubber()
 
 	surface := core.View{
-		Style:   fillBox,
+		Style:   kit.FillBox,
 		OnPress: hud.surfacePress(ctrl),
 		Children: []core.Node{
-			player.View{Player: session.player, Fit: player.Contain, Style: fillBox, TestID: "video-surface"},
+			player.View{Player: session.player, Fit: player.Contain, Style: kit.FillBox, TestID: "video-surface"},
 			videoSubtitles(cx, session.player, stageBox, hud.shown),
 			hud.bufferingOverlay(),
 			hud.feedbackBadge(),
@@ -626,7 +626,7 @@ func (a *App) videoPlayerView(cx *core.Scope, session *videoSession, stageBox fu
 		},
 	}
 	return core.View{
-		Style:       fillBox,
+		Style:       kit.FillBox,
 		OnMouseMove: func(core.MouseEvent) { hud.show() },
 		Children:    []core.Node{surface},
 	}

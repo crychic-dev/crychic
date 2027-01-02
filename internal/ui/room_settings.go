@@ -187,7 +187,7 @@ func (a *App) buildRoomSettingsSections(
 			return
 		}
 		newName := strings.TrimSpace(nameInput.Get())
-		runScopedOp(cx, scopedOpOptions{
+		kit.RunScopedOp(cx, kit.ScopedOpOptions{
 			Busy:  savingName,
 			Guard: a.sameMatrix(a.matrix),
 			Work:  func(ctx context.Context) error { return setNameFn(ctx, rid, newName) },
@@ -224,7 +224,7 @@ func (a *App) buildRoomSettingsSections(
 		if setTopicFn == nil {
 			return
 		}
-		runScopedOp(cx, scopedOpOptions{
+		kit.RunScopedOp(cx, kit.ScopedOpOptions{
 			Busy:  savingTopic,
 			Guard: a.sameMatrix(a.matrix),
 			Work:  func(ctx context.Context) error { return setTopicFn(ctx, rid, newTopic) },
@@ -563,7 +563,7 @@ func (a *App) buildRoomSettingsSections(
 					if setFn == nil {
 						return
 					}
-					runScopedOp(cx, scopedOpOptions{
+					kit.RunScopedOp(cx, kit.ScopedOpOptions{
 						Busy:  savingGuestAccess,
 						Guard: a.sameMatrix(a.matrix),
 						Work:  func(ctx context.Context) error { return setFn(ctx, rid, choice.access) },

@@ -317,14 +317,12 @@ func TestUIPrimitivesStayDomainFree(t *testing.T) {
 	}
 
 	primitives := []string{
-		"async_op.go",
 		"back_stack.go",
 		"catch_boundary.go",
 		"chat_bottom_metrics.go",
 		"chat_composer_attachments.go",
 		"dialog_nav.go",
 		"drag_select.go",
-		"grid.go",
 		"lightbox_viewport.go",
 		"media_scrubber.go",
 		"motion.go",

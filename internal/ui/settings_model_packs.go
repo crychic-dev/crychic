@@ -19,6 +19,7 @@ import (
 	"crychic/internal/locales"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
 )
 
@@ -130,8 +131,8 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 	downloadsSig := core.NewSignalFunc(cx, map[string]modelPackDownload{}, nil)
 	rowErrorsSig := core.NewSignalFunc(cx, map[string]string{}, nil)
 
-	installs := make(map[string]*scopedOp)
-	removing := newKeyedValues[string, bool](cx)
+	installs := make(map[string]*kit.ScopedOp)
+	removing := kit.NewKeyedValues[string, bool](cx)
 
 	reload := func() {
 		packsSig.Set(cfg.Packs())
@@ -165,7 +166,7 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 		if refresh == nil {
 			return
 		}
-		if runScopedOp(cx, scopedOpOptions{
+		if kit.RunScopedOp(cx, kit.ScopedOpOptions{
 			Busy:            refreshingSig,
 			CancelOnDispose: true,
 			Work:            refresh.Run,
@@ -193,7 +194,7 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 			return
 		}
 		if op == nil {
-			op = newScopedOp(cx)
+			op = kit.NewScopedOp(cx)
 			installs[id] = op
 		}
 		setRowError(id, "")
@@ -235,7 +236,7 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 		if remove == nil || installs[id].Active() || removing.GetUntracked(id) {
 			return
 		}
-		if runScopedOp(cx, scopedOpOptions{
+		if kit.RunScopedOp(cx, kit.ScopedOpOptions{
 			Work:    func(context.Context) error { return remove(id) },
 			Finally: func() { removing.Set(id, false) },
 			OnDone: func(err error) {
@@ -288,12 +289,12 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 			}
 			switch p.Status {
 			case modelPackReady:
-				return storageSize(p.DiskBytes)
+				return format.StorageSize(p.DiskBytes)
 			case modelPackDamaged:
 				return locales.SettingsModelDamaged(rowCx)
 			}
 			if p.DownloadBytes > 0 {
-				return locales.SettingsModelDownloadSize(rowCx, storageSize(p.DownloadBytes))
+				return locales.SettingsModelDownloadSize(rowCx, format.StorageSize(p.DownloadBytes))
 			}
 			return ""
 		}
@@ -386,7 +387,7 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 					When: showAllSig.Get,
 					Then: func(searchCx *core.Scope) core.Node {
 						return core.Group{
-							hairline(a),
+							kit.Hairline(),
 							kit.WithTestID(
 								kit.SearchField(
 									searchCx,
@@ -412,13 +413,13 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 					visible := visibleModelPacks(packsSig.Get(), commonIndex, showAll, query, cfg.Matches)
 					if len(visible) == 0 {
 						return core.Group{
-							hairline(a),
+							kit.Hairline(),
 							kit.ActionRow(listCx, func() string { return cfg.NoMatches(listCx) }, nil, nil, nil),
 						}
 					}
 					nodes := make(core.Group, 0, len(visible)*2)
 					for _, p := range visible {
-						nodes = append(nodes, hairline(a), buildRow(listCx, p))
+						nodes = append(nodes, kit.Hairline(), buildRow(listCx, p))
 					}
 					return nodes
 				}),
@@ -426,7 +427,7 @@ func (a *App) modelPackListGroup(cx *core.Scope, cfg modelPackList) core.Node {
 					When: func() bool { return showAllSig.Get() || hasExtraPacks() },
 					Then: func(toggleCx *core.Scope) core.Node {
 						return core.Group{
-							hairline(a),
+							kit.Hairline(),
 							kit.WithTestID(
 								kit.ActionRow(
 									toggleCx,

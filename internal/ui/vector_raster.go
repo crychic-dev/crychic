@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"crychic/internal/matrix/mxmedia"
+	"crychic/internal/ui/kit"
 
 	"github.com/nsgo-dev/nsgo/core"
 )
@@ -190,7 +191,7 @@ func (a *App) vectorPixelsView(_ *core.Scope, current func() *mxmedia.Image, doc
 			return core.Image{
 				SourceFunc: source,
 				ResizeMode: spec.Fit,
-				Style:      fillBox,
+				Style:      kit.FillBox,
 			}
 		},
 	}

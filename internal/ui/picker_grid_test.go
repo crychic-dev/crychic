@@ -11,33 +11,8 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/state"
+	"crychic/internal/ui/kit"
 )
-
-func TestPickerGridForGrowsThenAddsColumns(t *testing.T) {
-	t.Parallel()
-	// The popover keeps its grid whatever its width.
-	if g := pickerGridFor(1, false, 500, 72, 4, 4, 1); g != (pickerGrid{cols: 4, tile: 72}) {
-		t.Fatalf("popover grid = %+v", g)
-	}
-	// Stickers: tiles grow until a fifth fits at 72, then never past five.
-	if g := pickerGridFor(1, true, 360, 72, 4, 4, 1); g.cols != 4 || g.tile <= 72 {
-		t.Fatalf("sticker grid at 360 = %+v, want 4 grown tiles", g)
-	}
-	if g := pickerGridFor(1, true, 400, 72, 4, 4, 1); g.cols != 5 {
-		t.Fatalf("sticker grid at 400 = %+v, want 5 columns", g)
-	}
-	if g := pickerGridFor(1, true, 520, 72, 4, 4, 1); g.cols != 5 || g.tile <= 72 {
-		t.Fatalf("sticker grid at 520 = %+v, want 5 grown tiles", g)
-	}
-	// Inline: at most three more columns than the popover's seven.
-	if g := pickerGridFor(1, true, 520, 40, 2, 7, 3); g.cols != 10 {
-		t.Fatalf("inline grid at 520 = %+v, want 10 columns", g)
-	}
-	// Narrower than the popover: the columns stay and the tiles shrink.
-	if g := pickerGridFor(1, true, 240, 72, 4, 4, 1); g.cols != 4 || g.tile >= 72 {
-		t.Fatalf("sticker grid at 240 = %+v, want 4 shrunk tiles", g)
-	}
-}
 
 // The subscription test still passes the old column count; filtering is now width-independent.
 func buildPickerGridRows(packs []state.CustomEmojiPack, recent []config.RecentCustomItem, query string, _ int, matchPackName bool) []pickerGridItem {
@@ -145,22 +120,22 @@ func TestPickerGridColumnSpan(t *testing.T) {
 		{"sticker", stickerPickerTileBase, stickerPickerTileGap, stickerPickerCols, stickerPickerExtraCols, isPackHeader},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			var grid pickerGrid
-			cells := pickerGridCells{
-				columns:  func() int { return grid.cols },
-				isHeader: test.isHeader,
+			var grid kit.PickerGrid
+			cells := kit.PickerGridCells{
+				Columns:  func() int { return grid.Cols },
+				IsHeader: test.isHeader,
 			}
 			for _, width := range []core.Points{300, 520, 300} {
-				grid = pickerGridFor(1, true, width, test.base, test.gap, test.cols, test.extra)
+				grid = kit.PickerGridFor(1, true, width, test.base, test.gap, test.cols, test.extra)
 				want := test.cols
 				if width == 520 {
 					want += test.extra
 				}
 				for index, span := range []int{want, 1, 1, want, 1} {
-					if got := cells.columnSpan(index); got != span {
+					if got := cells.ColumnSpan(index); got != span {
 						t.Errorf("width %v: item %d spans %d, want %d", width, index, got, span)
 					}
-					if (cells.rowType(index) == "header") != (span == want) {
+					if (cells.RowType(index) == "header") != (span == want) {
 						t.Errorf("width %v: wrong cell type for item %d", width, index)
 					}
 				}
@@ -174,11 +149,11 @@ func TestPickerDefaultColumnCounts(t *testing.T) {
 	// Typical docked sidebar, popover, and phone widths keep emoji & inline at
 	// 8 columns and stickers at 5 columns.
 	for _, width := range []core.Points{defaultRightSidebarW, 360, emojiPickerDefaultW, 390, 430} {
-		if g := pickerGridFor(1, true, width, emojiPickerTileBase, emojiPickerTileGap, emojiPickerCols, emojiPickerExtraCols); g.cols != 8 {
-			t.Errorf("emoji/inline grid at %v = %d cols, want 8", width, g.cols)
+		if g := kit.PickerGridFor(1, true, width, emojiPickerTileBase, emojiPickerTileGap, emojiPickerCols, emojiPickerExtraCols); g.Cols != 8 {
+			t.Errorf("emoji/inline grid at %v = %d cols, want 8", width, g.Cols)
 		}
-		if g := pickerGridFor(1, true, width, stickerPickerTileBase, stickerPickerTileGap, stickerPickerCols, stickerPickerExtraCols); g.cols != 5 {
-			t.Errorf("sticker grid at %v = %d cols, want 5", width, g.cols)
+		if g := kit.PickerGridFor(1, true, width, stickerPickerTileBase, stickerPickerTileGap, stickerPickerCols, stickerPickerExtraCols); g.Cols != 5 {
+			t.Errorf("sticker grid at %v = %d cols, want 5", width, g.Cols)
 		}
 	}
 }

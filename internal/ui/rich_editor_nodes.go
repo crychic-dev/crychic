@@ -553,7 +553,7 @@ func (a *App) richCustomEmoteNodeView(textScale func() float32, lineHeight func(
 			Children: []core.Node{
 				picture.View(mediaViewSpec{
 					Fit:         core.Contain,
-					Style:       fillBox,
+					Style:       kit.FillBox,
 					Failed:      fallback,
 					Placeholder: fallback,
 				}),

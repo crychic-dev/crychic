@@ -99,7 +99,7 @@ func (a *App) messageReactionMenuBar(
 							Children: []core.Node{
 								customImg.View(mediaViewSpec{
 									Fit:    core.Contain,
-									Style:  fillBox,
+									Style:  kit.FillBox,
 									Failed: a.mediaFailedIcon(kit.Pt(cx, 13)),
 									Placeholder: func(*core.Scope) core.Node {
 										return core.Icon{
@@ -674,7 +674,7 @@ type saveEmojiTarget struct {
 	Size               int64
 }
 
-func (a *App) readReactionDetails(op *scopedOp, roomID id.RoomID, eventID id.EventID, key string, then func(mxmodel.ReactionDetails)) {
+func (a *App) readReactionDetails(op *kit.ScopedOp, roomID id.RoomID, eventID id.EventID, key string, then func(mxmodel.ReactionDetails)) {
 	if a.matrix == nil {
 		then(mxmodel.ReactionDetails{Key: key})
 		return
@@ -709,7 +709,7 @@ func (a *App) adwReactionPillContextMenu(
 		return mxmodel.ReactionDetails{}
 	}
 
-	detailsRead := newScopedOp(cx)
+	detailsRead := kit.NewScopedOp(cx)
 	openMenu := func() {
 		m := msgAt()
 		r := reactionAt()

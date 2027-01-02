@@ -27,7 +27,7 @@ func (a *App) adminSessionsGroup(cx *core.Scope, userID id.UserID) core.Node {
 	}
 	whois := a.matrix.AdminWhois
 	sessions := core.NewSignal[*[]mxmodel.WhoisSession](cx, nil)
-	runScopedOpResult(cx, scopedOpResultOptions[*[]mxmodel.WhoisSession]{
+	kit.RunScopedOpResult(cx, kit.ScopedOpResultOptions[*[]mxmodel.WhoisSession]{
 		CancelOnDispose: true,
 		Guard:           a.sameMatrix(a.matrix),
 		Work: func(ctx context.Context) (*[]mxmodel.WhoisSession, error) {

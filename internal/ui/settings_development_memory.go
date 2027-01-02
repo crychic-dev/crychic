@@ -18,6 +18,7 @@ import (
 	"crychic/internal/locales"
 	"crychic/internal/memstat"
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
 )
 
@@ -90,7 +91,7 @@ type memoryMonitor struct {
 	history     *core.Signal[memoryHistory]
 	freeing     *core.Signal[bool]
 	detailsOpen *core.Signal[bool]
-	sampleOp    *scopedOp
+	sampleOp    *kit.ScopedOp
 	sampleTimer *kit.ScopeTimer
 	flushTimer  *kit.ScopeTimer
 }
@@ -106,7 +107,7 @@ func newMemoryMonitor(cx *core.Scope, a *App) *memoryMonitor {
 		history:     core.NewSignalFunc(cx, newMemoryHistory(initial), nil),
 		freeing:     core.NewSignal(cx, false),
 		detailsOpen: core.NewSignal(cx, false),
-		sampleOp:    newScopedOp(cx),
+		sampleOp:    kit.NewScopedOp(cx),
 		sampleTimer: kit.NewScopeTimer(cx),
 		flushTimer:  kit.NewScopeTimer(cx),
 	}
@@ -131,7 +132,7 @@ func (m *memoryMonitor) sampleAsync() {
 		return
 	}
 	appMem := m.app.collectAppMemory()
-	startScopedOp(m.sampleOp, 0, func(context.Context) (memstat.Snapshot, error) {
+	kit.StartScopedOp(m.sampleOp, 0, func(context.Context) (memstat.Snapshot, error) {
 		return m.sampler.Sample(appMem), nil
 	}, func(next memstat.Snapshot, _ error) {
 		m.recordSample(next)
@@ -144,7 +145,7 @@ func (m *memoryMonitor) freeMemory() {
 	}
 	m.sampleOp.Cancel()
 	appMem := m.app.collectAppMemory()
-	runScopedOpResult(m.cx, scopedOpResultOptions[memstat.Snapshot]{
+	kit.RunScopedOpResult(m.cx, kit.ScopedOpResultOptions[memstat.Snapshot]{
 		Busy: m.freeing,
 		Work: func(context.Context) (memstat.Snapshot, error) {
 			memstat.Reclaim()
@@ -232,7 +233,7 @@ func imageCacheBytes(mb int) int64 { return int64(mb) << 20 }
 func (a *App) handleMemoryPressure(level core.MemoryPressure) {
 	a.clearRebuildableCaches()
 	if rt := a.offlineRuntime; level == core.MemoryPressureCritical && rt != nil {
-		a.runRootOp(scopedOpOptions{Work: func(context.Context) error {
+		a.runRootOp(kit.ScopedOpOptions{Work: func(context.Context) error {
 			rt.Reset()
 			return nil
 		}})
@@ -241,9 +242,9 @@ func (a *App) handleMemoryPressure(level core.MemoryPressure) {
 
 func formatMemoryBytes(n uint64) string {
 	if n > math.MaxInt64 {
-		return storageSize(math.MaxInt64)
+		return format.StorageSize(math.MaxInt64)
 	}
-	return storageSize(int64(n))
+	return format.StorageSize(int64(n))
 }
 
 // memoryOverviewRow renders the live memory total, segmented allocation bar,
@@ -678,7 +679,7 @@ func (s *settingsState) memoryDetailsRow(cx *core.Scope, mon *memoryMonitor) cor
 			return core.View{
 				TestID: "dev-memory-details",
 				Children: []core.Node{
-					hairline(a),
+					kit.Hairline(),
 					core.View{
 						Style: core.Style{Padding: core.Edges{Left: kit.Pt(cx, 14), Top: kit.Pt(cx, 10), Right: kit.Pt(cx, 14), Bottom: kit.Pt(cx, 12)}, Gap: kit.Pt(cx, 12)},
 						Children: []core.Node{

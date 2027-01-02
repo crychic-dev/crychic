@@ -288,7 +288,7 @@ func (a *App) linkPreviewSummary(previewAt func() *state.LinkPreview, showImage 
 					Children: []core.Node{
 						picture.View(mediaViewSpec{
 							Fit:    core.Cover,
-							Style:  fillBox,
+							Style:  kit.FillBox,
 							Failed: a.mediaFailedIcon(kit.Pt(cx, 18)),
 							Placeholder: func(*core.Scope) core.Node {
 								return core.Icon{

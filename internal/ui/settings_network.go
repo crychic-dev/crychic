@@ -24,6 +24,7 @@ import (
 	"crychic/internal/netproxy"
 	"crychic/internal/secretstore"
 	"crychic/internal/state"
+	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
 )
 
@@ -173,7 +174,7 @@ func formatProxyRouteSummary(cx *core.Scope, route netproxy.EffectiveRoute) stri
 
 func formatProxyTestLatency(d time.Duration) string {
 	ms := math.Max(float64(d)/float64(time.Millisecond), 1)
-	return formatLatency(ms)
+	return format.Latency(ms)
 }
 
 func (a *App) loginProxyDialog(cx *core.Scope, onClosed func()) core.Node {
@@ -283,7 +284,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 	statusKind := core.NewSignal(cx, "")
 	statusLatency := core.NewSignal(cx, "")
 
-	testOp := newScopedOp(cx)
+	testOp := kit.NewScopedOp(cx)
 	saving := a.proxySaving
 	busy := func() bool { return testing.Get() || saving.Get() }
 	invalidate := func() {
@@ -314,7 +315,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 
 	refreshSystem := func() {
 		router := netproxy.Default()
-		runScopedOpResult(cx, scopedOpResultOptions[bool]{
+		kit.RunScopedOpResult(cx, kit.ScopedOpResultOptions[bool]{
 			Busy:            refreshingSystem,
 			Timeout:         3 * time.Second,
 			CancelOnDispose: true,
@@ -430,7 +431,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 			}
 		}
 		secrets := a.proxySecretStore()
-		if runScopedOpResult(a.chatRootScope(), scopedOpResultOptions[proxyRequest]{
+		if kit.RunScopedOpResult(a.chatRootScope(), kit.ScopedOpResultOptions[proxyRequest]{
 			Work: func(context.Context) (proxyRequest, error) { return req.resolvePassword(secrets, true) },
 			OnDone: func(res proxyRequest, err error) {
 				defer saving.Set(false)
@@ -492,7 +493,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 		secrets := a.proxySecretStore()
 		testFn := a.testProxyConnFn
 		sameAccount := a.sameMatrix(a.matrix)
-		startScopedOp(testOp, 12*time.Second, func(ctx context.Context) (netproxy.TestResult, error) {
+		kit.StartScopedOp(testOp, 12*time.Second, func(ctx context.Context) (netproxy.TestResult, error) {
 			resolved, err := req.resolvePassword(secrets, false)
 			if err != nil {
 				return netproxy.TestResult{}, err
@@ -762,7 +763,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 							When: func() bool { return shownMode() == config.ProxyModeSystem },
 							Then: func(sysCx *core.Scope) core.Node {
 								return core.Group{
-									hairline(a),
+									kit.Hairline(),
 									kit.WithTestID(
 										kit.ActionRow(sysCx,
 											func() string { return locales.NetworkProxyDetected(sysCx) },
@@ -779,7 +780,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 							When: func() bool { return mode.Get() == config.ProxyModeManual },
 							Then: func(manCx *core.Scope) core.Node {
 								return core.Group{
-									hairline(a),
+									kit.Hairline(),
 									kit.ComboRow(manCx,
 										func() string { return locales.NetworkProxyScheme(manCx) },
 										func() string { return proxySchemeLabel(scheme.Get()) },
@@ -787,7 +788,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 										"network-proxy-scheme",
 										schemeItems...,
 									),
-									hairline(a),
+									kit.Hairline(),
 									kit.WithTestID(
 										kit.EntryRow(manCx,
 											func() string { return locales.NetworkProxyHost(manCx) },
@@ -798,7 +799,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 										),
 										"network-proxy-host",
 									),
-									hairline(a),
+									kit.Hairline(),
 									kit.WithTestID(
 										kit.EntryRow(manCx,
 											func() string { return locales.NetworkProxyPort(manCx) },
@@ -814,7 +815,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 										),
 										"network-proxy-port",
 									),
-									hairline(a),
+									kit.Hairline(),
 									kit.WithTestID(
 										kit.EntryRow(manCx,
 											func() string { return locales.NetworkProxyUsername(manCx) },
@@ -825,7 +826,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 										),
 										"network-proxy-username",
 									),
-									hairline(a),
+									kit.Hairline(),
 									kit.WithTestID(
 										kit.EntryRowWithSuffix(manCx,
 											func() string { return locales.NetworkProxyPassword(manCx) },
@@ -842,7 +843,7 @@ func (a *App) proxySettingsForm(cx *core.Scope, targetURL func() string, showGro
 										),
 										"network-proxy-password",
 									),
-									hairline(a),
+									kit.Hairline(),
 									kit.WithTestID(
 										kit.EntryRow(manCx,
 											func() string { return locales.NetworkProxyBypass(manCx) },
@@ -873,7 +874,7 @@ func (a *App) reconnectForProxy() {
 	} else {
 		return
 	}
-	a.runRootOp(scopedOpOptions{Work: func(context.Context) error {
+	a.runRootOp(kit.ScopedOpOptions{Work: func(context.Context) error {
 		apply()
 		return nil
 	}})

@@ -10,6 +10,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/matrix/mxmodel"
+	"crychic/internal/ui/format"
 )
 
 const imagePackExportTimeout = 2 * time.Minute
@@ -19,7 +20,7 @@ func (a *App) exportRoomImagePack(roomID id.RoomID, pack mxmodel.RoomEmotePackSt
 	if service == nil {
 		return
 	}
-	name := sanitizeExportFilename(pack.Name, "sticker-pack") + ".zip"
+	name := format.ExportFilename(pack.Name, "sticker-pack") + ".zip"
 	item := a.makeDownloadItem(roomID, name, "application/zip")
 	item.ExportKey = "sticker-pack:" + string(roomID) + ":" + pack.StateKey
 	a.runDownload(item, func(ctx context.Context, dir string, progress func(int64, int64)) (string, error) {

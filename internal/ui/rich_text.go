@@ -469,7 +469,7 @@ func (e inlinePreviewThumb) Render(cx *core.Scope) core.Node {
 						return core.ImageSource{}
 					},
 					ResizeMode: fit,
-					Style:      fillBox,
+					Style:      kit.FillBox,
 				}
 			},
 			Else: placeholder,
@@ -479,7 +479,7 @@ func (e inlinePreviewThumb) Render(cx *core.Scope) core.Node {
 		picture := e.app.trackMedia(cx, func() mxmedia.Ref { return ref }, nil)
 		content = picture.View(mediaViewSpec{
 			Fit:         fit,
-			Style:       fillBox,
+			Style:       kit.FillBox,
 			Failed:      e.app.mediaFailedIconFunc(iconSize),
 			Placeholder: placeholder,
 		})
@@ -579,7 +579,7 @@ func (e inlinePreviewEmoji) Render(cx *core.Scope) core.Node {
 		Children: []core.Node{
 			picture.View(mediaViewSpec{
 				Fit:         core.Contain,
-				Style:       fillBox,
+				Style:       kit.FillBox,
 				Failed:      e.app.mediaFailedIconFunc(iconSize),
 				Placeholder: placeholder,
 			}),
@@ -785,7 +785,7 @@ func draftPreviewDocument(draft mxrich.Draft, bg, fg core.Color) textview.Docume
 		return textview.Document{}
 	}
 	if !draft.IsRich() && len(draft.Markdown) > roomListDraftMaxBytes {
-		draft = mxrich.MarkdownDraft(clipUTF8(draft.Markdown, roomListDraftMaxBytes))
+		draft = mxrich.MarkdownDraft(format.ClipUTF8(draft.Markdown, roomListDraftMaxBytes))
 	}
 	enc := draft.EncodeMatrix(mxrich.EncodeOptions{})
 	return richPreviewDocument(enc.FormattedBody, enc.Body, bg, fg)

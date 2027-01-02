@@ -691,11 +691,11 @@ const (
 	packGridGap     core.Points = 8
 )
 
-func packGridFor(factor float32, width core.Points) pickerGrid {
+func packGridFor(factor float32, width core.Points) kit.PickerGrid {
 	const base core.Points = 96
-	metrics := gridMetrics{
+	metrics := kit.GridMetrics{
 		Padding: kit.ScalePt(2*packGridPadding, factor), Gap: kit.ScalePt(packGridGap, factor), Pitch: kit.ScalePt(base+packGridGap, factor),
-		MinCols: 3, MaxCols: 6, Fallback: pickerGrid{cols: 4, tile: kit.ScalePt(92, factor)},
+		MinCols: 3, MaxCols: 6, Fallback: kit.PickerGrid{Cols: 4, Tile: kit.ScalePt(92, factor)},
 	}
 	return metrics.Fit(width)
 }
@@ -761,7 +761,7 @@ func (a *App) imagePackItemsView(
 		}
 		a.lightbox.Set(gallery[selectedIdx])
 	}
-	deleting := newKeyedValues[string, bool](cx)
+	deleting := kit.NewKeyedValues[string, bool](cx)
 	var removeItem func(state.CustomEmoji)
 	if remove != nil {
 		removeItem = func(item state.CustomEmoji) {
@@ -806,9 +806,9 @@ func (a *App) imagePackItemsView(
 					}
 				},
 				Build: func(cx *core.Scope, box core.LayoutBox) core.Node {
-					grid := core.NewMemo(cx, func() pickerGrid { return packGridFor(kit.Scale(cx), box.Width()) })
-					columns := core.NewMemo(cx, func() int { return grid.Get().cols })
-					tileEdge := func() core.Points { return grid.Get().tile }
+					grid := core.NewMemo(cx, func() kit.PickerGrid { return packGridFor(kit.Scale(cx), box.Width()) })
+					columns := core.NewMemo(cx, func() int { return grid.Get().Cols })
+					tileEdge := func() core.Points { return grid.Get().Tile }
 					return core.List{
 						Ref: &list, TestID: testID, EstimatedSize: kit.Pt(cx, 118), MaxCells: 14,
 						Count:          func() int { return len(filtered.Get()) },

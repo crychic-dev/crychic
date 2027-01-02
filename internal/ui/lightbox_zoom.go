@@ -319,7 +319,7 @@ func (z *lightboxZoom) previewBack(cx *core.Scope, event core.BackProgress) {
 	case core.BackGestureCancel:
 		if z.back.Phase != 0 {
 			z.back = core.BackProgress{}
-			cx.StartAnimation(core.Spring(z.progress, 1, motionZoomSpring()), func(finished bool) {
+			cx.StartAnimation(core.Spring(z.progress, 1, kit.MotionZoomSpring()), func(finished bool) {
 				if finished {
 					z.land()
 				}

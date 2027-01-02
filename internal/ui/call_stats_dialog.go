@@ -189,7 +189,7 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 			func() string {
 				n := stats().Network
 				if n.HasRTT {
-					return formatLatency(n.RTTMs)
+					return format.Latency(n.RTTMs)
 				}
 				return locales.ConnMeasuring(cx)
 			},
@@ -197,10 +197,10 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 				n := stats().Network
 				var parts []string
 				if n.AvgRTTMs > 0 || n.MaxRTTMs > 0 {
-					parts = append(parts, locales.CallStatsAvgPeak(cx, formatLatency(n.AvgRTTMs), formatLatency(n.MaxRTTMs)))
+					parts = append(parts, locales.CallStatsAvgPeak(cx, format.Latency(n.AvgRTTMs), format.Latency(n.MaxRTTMs)))
 				}
 				if n.HasJitter {
-					parts = append(parts, locales.CallStatsJitterShort(cx, formatLatency(n.JitterMs)))
+					parts = append(parts, locales.CallStatsJitterShort(cx, format.Latency(n.JitterMs)))
 				}
 				return format.CompactList(cx, parts)
 			},
@@ -358,7 +358,7 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 									Children: []core.Node{
 										core.Show{
 											When: func() bool { return idx() > 0 },
-											Then: func(*core.Scope) core.Node { return hairline(a) },
+											Then: func(*core.Scope) core.Node { return kit.Hairline() },
 										},
 										kit.PrefixedActionRow(cx,
 											core.Icon{
@@ -390,7 +390,7 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 												}
 												var transport []string
 												if s.HasRTT {
-													transport = append(transport, formatLatency(s.RTTMs))
+													transport = append(transport, format.Latency(s.RTTMs))
 												}
 												if proto := callProtocolText(s.Protocol); proto != "" {
 													transport = append(transport, proto)
@@ -429,7 +429,7 @@ func (a *App) callStatsDialogBody(cx *core.Scope) core.Node {
 			When: func() bool { return stats().Audio.LatencyMs > 0 },
 			Then: func(cx *core.Scope) core.Node {
 				return a.callStatsInfoRow(cx, func() string { return locales.CallStatsAudioLatency(cx) }, func() string {
-					return formatLatency(stats().Audio.LatencyMs)
+					return format.Latency(stats().Audio.LatencyMs)
 				})
 			},
 		},
@@ -582,10 +582,10 @@ func (a *App) callStatsPeerRow(cx *core.Scope, item func() rtc.CallPeerStreamSta
 			locales.CallStatsPacketLoss(cx) + " " + formatLossPct(ps.HasLoss, ps.RxLossPct),
 		}
 		if ps.HasJitter {
-			parts = append(parts, locales.CallStatsJitterShort(cx, formatLatency(ps.JitterMs)))
+			parts = append(parts, locales.CallStatsJitterShort(cx, format.Latency(ps.JitterMs)))
 		}
 		if ps.JitterBufferMs > 0 {
-			parts = append(parts, locales.CallStatsBuffer(cx, formatLatency(ps.JitterBufferMs)))
+			parts = append(parts, locales.CallStatsBuffer(cx, format.Latency(ps.JitterBufferMs)))
 		}
 		metrics := format.CompactList(cx, parts)
 		if ps.FECRecovered > 0 || ps.PLCConcealed > 0 || ps.JitterResets > 0 {
@@ -619,7 +619,7 @@ func (a *App) callStatsPeerRow(cx *core.Scope, item func() rtc.CallPeerStreamSta
 		Children: []core.Node{
 			core.Show{
 				When: func() bool { return idx() > 0 },
-				Then: func(*core.Scope) core.Node { return hairline(a) },
+				Then: func(*core.Scope) core.Node { return kit.Hairline() },
 			},
 			core.View{
 				Style: core.Style{

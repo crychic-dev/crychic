@@ -23,14 +23,14 @@ import (
 func (a *App) pickImageSticker(editor *core.Signal[imageEditor], room id.RoomID) {
 	initial := editor.GetUntracked()
 	presentPopup(a, "image-editor-sticker", room, func(cx *core.Scope, roomID func() id.RoomID, dismiss func()) adwPopupSpec {
-		op := newScopedOp(cx)
+		op := kit.NewScopedOp(cx)
 		busy := core.NewSignal(cx, false)
 		errText := core.NewSignal(cx, "")
 		pick := func(_ state.CustomEmojiPack, sticker state.CustomEmoji) {
 			mgr, ink := a.mediaManager(), a.roles().Text
 			busy.Set(true)
 			errText.Set("")
-			startScopedOp(op, 30*time.Second, func(ctx context.Context) (*image.RGBA, error) {
+			kit.StartScopedOp(op, 30*time.Second, func(ctx context.Context) (*image.RGBA, error) {
 				if mgr == nil {
 					return nil, mxerr.ErrClientUnavailable
 				}

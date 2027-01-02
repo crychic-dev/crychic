@@ -105,7 +105,7 @@ func (a *App) runInviteAction(roomID id.RoomID, do func(context.Context, id.Room
 		return
 	}
 	cx := a.chatRootScope()
-	if !runScopedOp(cx, scopedOpOptions{
+	if !kit.RunScopedOp(cx, kit.ScopedOpOptions{
 		Finally: done,
 		Guard:   a.sameMatrix(a.matrix),
 		Work: func(ctx context.Context) error {
@@ -784,7 +784,7 @@ func (a *App) invitePane(cx *core.Scope, rid id.RoomID) core.Node {
 		if busy.Get() != inviteIdle || !cx.Present() || do == nil {
 			return
 		}
-		if runScopedOp(cx, scopedOpOptions{
+		if kit.RunScopedOp(cx, kit.ScopedOpOptions{
 			Guard: a.sameMatrix(a.matrix),
 			Work: func(ctx context.Context) error {
 				return do(ctx, rid)

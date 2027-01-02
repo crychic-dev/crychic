@@ -342,7 +342,7 @@ func (p *emojiPickerState) unicodeTab(tabCx *core.Scope) core.Node {
 		return buildUnicodeEmojiItems(p.recentEmoji, p.searchQuery.Get(), langs())
 	}, nil)
 
-	selectCategory, gridBody := newSectionGrid(tabCx, sectionGridSpec[base.EmojiCategory, unicodeEmojiItem]{
+	selectCategory, gridBody := kit.NewSectionGrid(tabCx, kit.SectionGridSpec[base.EmojiCategory, unicodeEmojiItem]{
 		TestID:      "emoji-picker-list",
 		BaseTile:    kit.Pt(tabCx, emojiPickerTileBase),
 		Gap:         kit.Pt(tabCx, emojiPickerTileGap),
@@ -690,7 +690,7 @@ func (p *emojiPickerState) packTab(tabCx *core.Scope, spec packPickerTabSpec) co
 		return buildPickerGridItems(sections.Get())
 	}, nil)
 
-	selectPack, gridBody := newSectionGrid(tabCx, sectionGridSpec[string, pickerGridItem]{
+	selectPack, gridBody := kit.NewSectionGrid(tabCx, kit.SectionGridSpec[string, pickerGridItem]{
 		TestID:      spec.listTestID,
 		BaseTile:    spec.baseTile,
 		Gap:         spec.gap,

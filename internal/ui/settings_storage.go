@@ -56,12 +56,12 @@ type storageState struct {
 	// clearing names what is being cleared: storageClearAll, a kind's key
 	// or a room ID. One clear runs at a time.
 	clearing      *core.Signal[string]
-	loadMedia     *scopedOp
+	loadMedia     *kit.ScopedOp
 	afterEviction *kit.ScopeTimer
 
 	history         *core.Signal[historyStorageUsage]
 	clearingHistory *core.Signal[string]
-	loadHistory     *scopedOp
+	loadHistory     *kit.ScopedOp
 	afterPrune      *kit.ScopeTimer
 }
 
@@ -71,11 +71,11 @@ func newStorageState(cx *core.Scope) *storageState {
 	return &storageState{
 		usage:           core.NewSignalFunc(cx, storageUsage{}, nil),
 		clearing:        core.NewSignal(cx, ""),
-		loadMedia:       newScopedOp(cx),
+		loadMedia:       kit.NewScopedOp(cx),
 		afterEviction:   kit.NewScopeTimer(cx),
 		history:         core.NewSignalFunc(cx, historyStorageUsage{}, nil),
 		clearingHistory: core.NewSignal(cx, ""),
-		loadHistory:     newScopedOp(cx),
+		loadHistory:     kit.NewScopedOp(cx),
 		afterPrune:      kit.NewScopeTimer(cx),
 	}
 }
@@ -124,7 +124,7 @@ func (s *settingsState) refreshHistoryStats() {
 		return
 	}
 	mgr := s.app.accounts
-	startScopedOp(st.loadHistory, 0, func(ctx context.Context) (historyStorageUsage, error) {
+	kit.StartScopedOp(st.loadHistory, 0, func(ctx context.Context) (historyStorageUsage, error) {
 		usage, err := svc.HistoryCacheUsage(ctx)
 		if err != nil {
 			return historyStorageUsage{status: storageUnavailable}, err
@@ -165,7 +165,7 @@ func (s *settingsState) clearHistory(key string, clear func(context.Context, bac
 			case key == storageClearAll:
 				s.app.showToast(locales.SettingsStorageHistoryCleared(s.cx))
 			default:
-				s.app.showToast(locales.SettingsStorageFreed(s.cx, storageSize(freed)))
+				s.app.showToast(locales.SettingsStorageFreed(s.cx, format.StorageSize(freed)))
 			}
 		},
 	}) {
@@ -184,7 +184,7 @@ func (s *settingsState) refreshStats() {
 		return
 	}
 	mgr := s.app.accounts
-	startScopedOp(st.loadMedia, 0, func(ctx context.Context) (storageUsage, error) {
+	kit.StartScopedOp(st.loadMedia, 0, func(ctx context.Context) (storageUsage, error) {
 		usage, err := svc.MediaCacheUsage(ctx)
 		if err != nil {
 			return storageUsage{status: storageUnavailable}, err
@@ -225,20 +225,12 @@ func (s *settingsState) clearStorage(key string, clear func(context.Context, bac
 			case key == storageClearAll:
 				s.app.showToast(locales.SettingsStorageCacheCleared(s.cx))
 			default:
-				s.app.showToast(locales.SettingsStorageFreed(s.cx, storageSize(freed)))
+				s.app.showToast(locales.SettingsStorageFreed(s.cx, format.StorageSize(freed)))
 			}
 		},
 	}) {
 		st.clearing.Set(key)
 	}
-}
-
-// storageSize formats a byte count, as 0 B for nothing.
-func storageSize(n int64) string {
-	if n <= 0 {
-		return "0 B"
-	}
-	return format.ByteSize(n)
 }
 
 // storageUsageLine is a row's subtitle: its size and item count, or how
@@ -253,7 +245,7 @@ func (s *settingsState) storageUsageLine(cx *core.Scope, u mxmodel.MediaUsage) s
 	if u.Count == 0 {
 		return locales.SettingsStorageNoItems(cx)
 	}
-	return locales.SettingsStorageUsage(cx, storageSize(u.Bytes), u.Count)
+	return locales.SettingsStorageUsage(cx, format.StorageSize(u.Bytes), u.Count)
 }
 
 // mediaCacheLimits are the stops of the cache limit slider, in MB. Each
@@ -389,17 +381,17 @@ func (s *settingsState) storageOverviewRow(cx *core.Scope) core.Node {
 		if usage.status != storageReady {
 			return s.storageUsageLine(cx, mxmodel.MediaUsage{})
 		}
-		size := storageSize(usage.usage.Total.Bytes)
+		size := format.StorageSize(usage.usage.Total.Bytes)
 		mb := s.app.mediaCacheMB.Get()
 		if mb == config.MediaCacheUnlimited {
 			if usage.accountCount > 1 {
-				return locales.SettingsStorageUsedAllAccounts(cx, size, storageSize(usage.allAccountsBytes))
+				return locales.SettingsStorageUsedAllAccounts(cx, size, format.StorageSize(usage.allAccountsBytes))
 			}
 			return locales.SettingsStorageUsed(cx, size)
 		}
 		limit := s.formatCacheLimit(mb)
 		if usage.accountCount > 1 {
-			return locales.SettingsStorageOfLimitAllAccounts(cx, size, limit, storageSize(usage.allAccountsBytes))
+			return locales.SettingsStorageOfLimitAllAccounts(cx, size, limit, format.StorageSize(usage.allAccountsBytes))
 		}
 		return locales.SettingsStorageOfLimit(cx, size, limit)
 	}
@@ -682,7 +674,7 @@ func (s *settingsState) storageChatsPage(cx *core.Scope) core.Node {
 			)
 			return s.storageRoomRow(cx, item, func() string {
 				r := item()
-				return locales.SettingsStorageUsage(cx, storageSize(r.bytes), r.count)
+				return locales.SettingsStorageUsage(cx, format.StorageSize(r.bytes), r.count)
 			}, clear)
 		},
 	}
@@ -750,7 +742,7 @@ func (s *settingsState) historyUsageLine(cx *core.Scope, u mxmodel.HistoryUsage)
 	if u.Count == 0 {
 		return locales.SettingsStorageNoMessages(cx)
 	}
-	return locales.SettingsStorageHistoryUsage(cx, storageSize(u.Bytes), u.Count)
+	return locales.SettingsStorageHistoryUsage(cx, format.StorageSize(u.Bytes), u.Count)
 }
 
 func (s *settingsState) historyRetentionRow(cx *core.Scope) core.Node {
@@ -790,9 +782,9 @@ func (s *settingsState) historyOverviewRow(cx *core.Scope) core.Node {
 		if h.usage.Total.Count == 0 {
 			return locales.SettingsStorageNoMessages(cx)
 		}
-		size := storageSize(h.usage.Total.Bytes)
+		size := format.StorageSize(h.usage.Total.Bytes)
 		if h.accountCount > 1 {
-			return locales.SettingsStorageHistoryUsageAllAccounts(cx, size, h.usage.Total.Count, storageSize(h.allAccountsBytes))
+			return locales.SettingsStorageHistoryUsageAllAccounts(cx, size, h.usage.Total.Count, format.StorageSize(h.allAccountsBytes))
 		}
 		return locales.SettingsStorageHistoryUsage(cx, size, h.usage.Total.Count)
 	}
@@ -918,7 +910,7 @@ func (s *settingsState) storageHistoryChatsPage(cx *core.Scope) core.Node {
 			)
 			return s.storageRoomRow(cx, item, func() string {
 				r := item()
-				return locales.SettingsStorageHistoryUsage(cx, storageSize(r.bytes), r.count)
+				return locales.SettingsStorageHistoryUsage(cx, format.StorageSize(r.bytes), r.count)
 			}, clear)
 		},
 	}

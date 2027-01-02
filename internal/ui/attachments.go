@@ -515,7 +515,7 @@ func (a *App) attachmentPicture(cx *core.Scope, msgAt func() *state.Message, pic
 				When: shown,
 				Then: func(*core.Scope) core.Node {
 					return picture.View(mediaViewSpec{
-						Fit: fit, Style: fillBox,
+						Fit: fit, Style: kit.FillBox,
 						Backdrop: func() bool { m := msgAt(); return mapLabel == nil && m != nil && !m.IsSticker },
 						Loading: func(*core.Scope) core.Node {
 							return picture.LoadingRing(spinner, kit.Pt(cx, 2), func() core.Color { return a.roles().TextSubtle })
@@ -1021,7 +1021,7 @@ func (a *App) attachmentLinkRow(cx *core.Scope, itemAt func() linkAttachment) co
 							picture := a.trackMedia(cx, imageRef, nil)
 							return picture.View(mediaViewSpec{
 								Fit:         core.Cover,
-								Style:       fillBox,
+								Style:       kit.FillBox,
 								Failed:      a.mediaFailedIcon(kit.Pt(cx, 18)),
 								Placeholder: fallbackIcon,
 							})

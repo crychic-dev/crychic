@@ -34,7 +34,7 @@ func (a *App) openUserProperties(userID id.UserID) {
 					return
 				}
 				svc := a.matrix
-				runScopedOpResult(cx.Child(), scopedOpResultOptions[string]{
+				kit.RunScopedOpResult(cx.Child(), kit.ScopedOpResultOptions[string]{
 					CancelOnDispose: true,
 					Work:            func(ctx context.Context) (string, error) { return a.getUserProperties(ctx, svc, uid) },
 					OnDone: func(loaded string, err error) {

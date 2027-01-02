@@ -147,7 +147,7 @@ func (a *App) buildNFCTapPopup(cx *core.Scope, dismiss func()) adwPopupSpec {
 			return !cx.Disposed() && retryTick.GetUntracked() == retry && sameAccount() && a.hasModal("nfc-tap")
 		}
 		loadIdentity := func() {
-			runScopedOpResult(cx, scopedOpResultOptions[mxmodel.NFCLocalCard]{
+			kit.RunScopedOpResult(cx, kit.ScopedOpResultOptions[mxmodel.NFCLocalCard]{
 				CancelOnDispose: true,
 				Guard:           current,
 				Work:            svc.NFCLocalIdentity,

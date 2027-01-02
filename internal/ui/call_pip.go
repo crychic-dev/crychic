@@ -129,7 +129,7 @@ func (a *App) callPiPVideo(cx *core.Scope, layout func() callPiPLayout) core.Nod
 			pan.Y.Set(y)
 			return
 		}
-		cfg := motionSwipeSpring()
+		cfg := kit.MotionSwipeSpring()
 		cfg.Damping = 2 * math.Sqrt(cfg.Stiffness*cfg.Mass)
 		cx.StartAnimation(core.Parallel(core.Spring(pan.X, x, cfg), core.Spring(pan.Y, y, cfg)), nil)
 	}

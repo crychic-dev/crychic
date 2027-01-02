@@ -59,7 +59,7 @@ func presentSourceList[T any, D any](a *App, key string, initial *T, spec source
 				if target == nil {
 					return
 				}
-				runScopedOpResult(cx.Child(), scopedOpResultOptions[*D]{
+				kit.RunScopedOpResult(cx.Child(), kit.ScopedOpResultOptions[*D]{
 					CancelOnDispose: true,
 					Work:            spec.Loader(target),
 					OnDone: func(loaded *D, err error) {

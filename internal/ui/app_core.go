@@ -6,6 +6,7 @@ package ui
 import (
 	"context"
 	"crychic/internal/backend"
+	"crychic/internal/ui/kit"
 	"sync"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -22,23 +23,23 @@ type AppCore struct {
 
 	accounts backend.Accounts
 	// One read each of what a details dialog or the source viewer opens with.
-	roomDetailsRead, userDetailsRead, sourceRead *scopedOp
+	roomDetailsRead, userDetailsRead, sourceRead *kit.ScopedOp
 	// stopAccountEvents ends the subscription to accounts.
 	stopAccountEvents func()
 	// dismissedPins holds the newest pin of each room whose pin bar is hidden.
-	dismissedPins *keyedValues[accountRoomKey, id.EventID]
+	dismissedPins *kit.KeyedValues[accountRoomKey, id.EventID]
 	// dismissedTimelineOrder hides the out-of-order timeline banner per room.
-	dismissedTimelineOrder *keyedValues[accountRoomKey, bool]
-	galleryModes           *keyedValues[accountTarget, galleryMode]
+	dismissedTimelineOrder *kit.KeyedValues[accountRoomKey, bool]
+	galleryModes           *kit.KeyedValues[accountTarget, galleryMode]
 	// composerDrafts holds the unsent draft and reply target of each
 	// composer target whose composer shows something else.
-	composerDrafts *keyedValues[accountTarget, composerDraft]
+	composerDrafts *kit.KeyedValues[accountTarget, composerDraft]
 
-	roomNotifyPending *keyedValues[accountRoomKey, pendingRoomNotify]
+	roomNotifyPending *kit.KeyedValues[accountRoomKey, pendingRoomNotify]
 	// pendingOps counts in-flight room and rail actions.
-	pendingOps *keyedValues[accountRoomKey, int]
+	pendingOps *kit.KeyedValues[accountRoomKey, int]
 	// messageOps counts in-flight pins, reaction toggles and resends.
-	messageOps *keyedValues[messageOp, int]
+	messageOps *kit.KeyedValues[messageOp, int]
 	panes      map[string]*ChatPane
 	writers    composerOwnership
 	callUIState

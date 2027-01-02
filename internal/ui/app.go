@@ -6,6 +6,7 @@ package ui
 import (
 	"context"
 	"crychic/internal/backend"
+	"crychic/internal/ui/kit"
 	"strings"
 	"time"
 
@@ -99,7 +100,7 @@ type App struct {
 	downloadsOpen    *core.Signal[bool]
 	imagePackUploads *core.Signal[map[imagePackUploadKey]*imagePackUpload]
 
-	imagePackSubscriptionsPending *keyedValues[imagePackPendingKey, bool]
+	imagePackSubscriptionsPending *kit.KeyedValues[imagePackPendingKey, bool]
 
 	modalState
 	modalRev *core.Signal[uint64]

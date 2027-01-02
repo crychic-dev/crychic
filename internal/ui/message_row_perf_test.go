@@ -17,6 +17,7 @@ import (
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
 	"crychic/internal/translation"
+	"crychic/internal/ui/kit"
 )
 
 func TestMessageRowMemberPowerCache(t *testing.T) {
@@ -117,7 +118,7 @@ func TestMessageRowSharesPendingReactionProjection(t *testing.T) {
 	var reactions *core.Memo[[]state.Reaction]
 	reads := 0
 	ui := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-		app.messageOps = newKeyedValues[messageOp, int](cx)
+		app.messageOps = kit.NewKeyedValues[messageOp, int](cx)
 		slot = core.NewSignal(cx, &state.Message{EventID: "$one", Reactions: []state.Reaction{{Key: "x", Count: 2}}})
 		reactions = app.rowReactions(cx, func() *state.Message {
 			reads++

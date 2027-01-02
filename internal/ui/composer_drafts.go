@@ -4,8 +4,6 @@
 package ui
 
 import (
-	"unicode/utf8"
-
 	"maunium.net/go/mautrix/id"
 
 	"crychic/internal/mxrich"
@@ -111,16 +109,4 @@ func (a *App) roomListDraft(roomID id.RoomID) mxrich.Draft {
 		return mxrich.Draft{}
 	}
 	return saved
-}
-
-// clipUTF8 cuts s to at most maxBytes without splitting a character.
-func clipUTF8(s string, maxBytes int) string {
-	if len(s) <= maxBytes {
-		return s
-	}
-	cut := maxBytes
-	for cut > 0 && !utf8.RuneStart(s[cut]) {
-		cut--
-	}
-	return s[:cut]
 }

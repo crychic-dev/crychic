@@ -16,6 +16,7 @@ import (
 	"crychic/internal/translation"
 	"crychic/internal/translation/offline"
 	"crychic/internal/translation/providers"
+	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
 )
 
@@ -163,7 +164,7 @@ func (s *settingsState) translationOfflineModelsSection(cx *core.Scope, inventor
 			if count == 0 {
 				return locales.TranslationOfflineNoModels(cx)
 			}
-			return locales.TranslationOfflineInstalledSummary(cx, count, storageSize(disk))
+			return locales.TranslationOfflineInstalledSummary(cx, count, format.StorageSize(disk))
 		},
 		ShowAll:    locales.TranslationOfflineShowAll,
 		ShowCommon: locales.TranslationOfflineShowCommon,
@@ -324,7 +325,7 @@ func (s *settingsState) translationOfflineServiceInfoDetails(detailCx *core.Scop
 	}
 
 	return core.Group{
-		hairline(a),
+		kit.Hairline(),
 		kit.WithTestID(
 			kit.ActionRow(
 				detailCx,
@@ -335,7 +336,7 @@ func (s *settingsState) translationOfflineServiceInfoDetails(detailCx *core.Scop
 			),
 			"offline-model-source-project",
 		),
-		hairline(a),
+		kit.Hairline(),
 		kit.WithTestID(
 			kit.ActionRow(
 				detailCx,
@@ -346,7 +347,7 @@ func (s *settingsState) translationOfflineServiceInfoDetails(detailCx *core.Scop
 			),
 			"offline-model-source-license",
 		),
-		hairline(a),
+		kit.Hairline(),
 		kit.WithTestID(
 			kit.MonoActionRow(
 				detailCx,
@@ -360,7 +361,7 @@ func (s *settingsState) translationOfflineServiceInfoDetails(detailCx *core.Scop
 			),
 			"offline-model-source-model-server",
 		),
-		hairline(a),
+		kit.Hairline(),
 		kit.WithTestID(
 			kit.MonoActionRow(
 				detailCx,

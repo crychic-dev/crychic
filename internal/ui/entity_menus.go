@@ -118,7 +118,7 @@ func (a *App) toggleRoom(roomID id.RoomID, t roomToggle) {
 	key := a.roomOpKey(roomID)
 	a.beginRoomOp(key)
 	end := func() { a.releaseRoomOp(key) }
-	if !runScopedOp(rootCx, scopedOpOptions{
+	if !kit.RunScopedOp(rootCx, kit.ScopedOpOptions{
 		Finally: end,
 		Guard:   a.roomOpGuard(key, svc),
 		Work:    work,
@@ -244,7 +244,7 @@ func (a *App) setRoomNotifyLevel(cx *core.Scope, roomID id.RoomID, choice roomNo
 		})
 	}
 	rootCx := a.chatRootScope()
-	if !runScopedOp(rootCx, scopedOpOptions{
+	if !kit.RunScopedOp(rootCx, kit.ScopedOpOptions{
 		Finally: end,
 		Guard:   a.roomOpGuard(key, svc),
 		Work: func(ctx context.Context) error {
@@ -1234,7 +1234,7 @@ func (a *App) inlineImageSpan(cx *core.Scope, c textview.Custom, msgAt func() *s
 			Then: func(*core.Scope) core.Node {
 				return picture.View(mediaViewSpec{
 					Fit:         core.Contain,
-					Style:       fillBox,
+					Style:       kit.FillBox,
 					Failed:      a.mediaFailedIconFunc(iconSize),
 					Placeholder: func(*core.Scope) core.Node { return icon(lucide.Image()) },
 				})
@@ -1383,7 +1383,7 @@ func (a *App) togglePinMessage(roomID id.RoomID, eventID id.EventID) {
 	}
 	rootCx := a.chatRootScope()
 	end := a.beginMessageOp(op)
-	if !runScopedOp(a.appScope(), scopedOpOptions{
+	if !kit.RunScopedOp(a.appScope(), kit.ScopedOpOptions{
 		Finally: end,
 		Guard:   func() bool { return a.matrix == svc && rootCx != nil && !rootCx.Disposed() },
 		Work:    work,

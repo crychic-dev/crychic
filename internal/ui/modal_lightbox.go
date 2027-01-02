@@ -1289,7 +1289,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 										}
 									}
 									stage.OnPan = chrome.onPan
-									stage.PanActivation = core.PanActivation{ActiveOffsetX: kit.Pt(cx, defaultSwipePanActiveX), FailOffsetY: kit.Pt(cx, defaultSwipePanFailY)}
+									stage.PanActivation = core.PanActivation{ActiveOffsetX: kit.Pt(cx, kit.DefaultSwipePanActiveX), FailOffsetY: kit.Pt(cx, kit.DefaultSwipePanFailY)}
 									return stage
 								},
 								Else: func(cx *core.Scope) core.Node {
@@ -1301,7 +1301,7 @@ func (a *App) imageLightboxDialog(cx *core.Scope, viewer *lightboxSession, onClo
 											Then: func(cx *core.Scope) core.Node {
 												return a.vectorView(currentVector, mediaViewSpec{
 													Fit:   core.Contain,
-													Style: fillBox,
+													Style: kit.FillBox,
 													Backdrop: func() bool {
 														t := shownTarget.Get()
 														return t != nil && !t.IsSticker

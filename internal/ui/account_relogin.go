@@ -55,7 +55,7 @@ func (a *App) openReloginDialog() {
 	presentPopup(a, "relogin", struct{}{}, func(cx *core.Scope, _ func() struct{}, dismiss func()) adwPopupSpec {
 		svc := a.reloginService()
 		sameAccount := a.sameMatrix(a.matrix)
-		op := newScopedOp(cx)
+		op := kit.NewScopedOp(cx)
 		info := core.NewSignal[*mxmodel.LoginInfo](cx, nil)
 		loading := core.NewSignal(cx, svc != nil)
 		busy := core.NewSignal(cx, false)
@@ -76,7 +76,7 @@ func (a *App) openReloginDialog() {
 		if svc == nil {
 			errText.Set(a.reloginErrorText(cx, mxmodel.ErrReloginUnavailable))
 		} else {
-			startScopedOp(op, 0, svc.ReloginInfo, func(got *mxmodel.LoginInfo, err error) {
+			kit.StartScopedOp(op, 0, svc.ReloginInfo, func(got *mxmodel.LoginInfo, err error) {
 				loading.Set(false)
 				if !sameAccount() {
 					return
@@ -107,7 +107,7 @@ func (a *App) openReloginDialog() {
 				return
 			}
 			errText.Set("")
-			runScopedOp(cx, scopedOpOptions{
+			kit.RunScopedOp(cx, kit.ScopedOpOptions{
 				Busy:   busy,
 				Guard:  sameAccount,
 				Work:   func(ctx context.Context) error { return svc.ReloginPassword(ctx, pw) },

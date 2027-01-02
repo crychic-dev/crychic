@@ -4,7 +4,6 @@
 package ui
 
 import (
-	"math"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -15,16 +14,6 @@ import (
 // A reveal travels across the whole picture. kit.SnappyCurve covers most
 // of that distance in the first few frames, especially for edge taps.
 var spoilerCurve = core.Curve{X1: 0.28, Y1: 0.05, X2: 0.3, Y2: 1}
-
-func motionSwipeSpring() core.SpringConfig {
-	const stiffness = 340
-	return core.SpringConfig{Stiffness: stiffness, Damping: 2 * kit.MotionDampingRatio * math.Sqrt(stiffness), Mass: 1}
-}
-
-// zeta ≈ 0.975 avoids overshoot on image zoom.
-func motionZoomSpring() core.SpringConfig {
-	return core.SpringConfig{Stiffness: 380, Damping: 38, Mass: 1}
-}
 
 func motionPaneLayoutAnim() core.LayoutAnimation {
 	tr := core.LayoutTransition{

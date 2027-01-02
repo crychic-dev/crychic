@@ -81,7 +81,7 @@ func (a *App) policyServerRow(cx *core.Scope, d *mxmodel.RoomDetails, canSet boo
 		if saved.Get() == "" || removeFn == nil {
 			return
 		}
-		runScopedOp(cx, scopedOpOptions{
+		kit.RunScopedOp(cx, kit.ScopedOpOptions{
 			Busy:  busy,
 			Guard: a.sameMatrix(a.matrix),
 			Work: func(ctx context.Context) error {
@@ -110,7 +110,7 @@ func (a *App) policyServerRow(cx *core.Scope, d *mxmodel.RoomDetails, canSet boo
 		if setFn == nil {
 			return
 		}
-		runScopedOpResult(cx, scopedOpResultOptions[mxmodel.RoomPolicyServer]{
+		kit.RunScopedOpResult(cx, kit.ScopedOpResultOptions[mxmodel.RoomPolicyServer]{
 			Busy:  busy,
 			Guard: a.sameMatrix(a.matrix),
 			Work: func(ctx context.Context) (mxmodel.RoomPolicyServer, error) {

@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package kit
 
 import (
 	"context"
@@ -12,7 +12,7 @@ import (
 
 // Child follows the running handler by default. Requests belong to their
 // explicit parent even when the initiating button or menu disappears.
-func newOpScope(parent *core.Scope) *core.Scope {
+func NewOpScope(parent *core.Scope) *core.Scope {
 	var owner *core.Scope
 	if parent != nil && !parent.Disposed() {
 		parent.Run(func() { owner = parent.Child() })
@@ -22,21 +22,21 @@ func newOpScope(parent *core.Scope) *core.Scope {
 
 // scopedOp owns one replaceable attempt on the UI goroutine. Only Work runs
 // in the background; a cancelled attempt may already have posted its result.
-type scopedOp struct {
-	cx     *core.Scope
+type ScopedOp struct {
+	Scope  *core.Scope
 	cancel context.CancelFunc
 	gen    uint64
 }
 
-func newScopedOp(cx *core.Scope) *scopedOp {
-	op := &scopedOp{cx: cx}
+func NewScopedOp(cx *core.Scope) *ScopedOp {
+	op := &ScopedOp{Scope: cx}
 	if cx != nil && !cx.Disposed() {
 		cx.Run(func() { cx.Cleanup(op.Cancel) })
 	}
 	return op
 }
 
-func (op *scopedOp) Cancel() {
+func (op *ScopedOp) Cancel() {
 	if op == nil {
 		return
 	}
@@ -47,19 +47,19 @@ func (op *scopedOp) Cancel() {
 	}
 }
 
-func (op *scopedOp) Active() bool { return op != nil && op.cancel != nil }
+func (op *ScopedOp) Active() bool { return op != nil && op.cancel != nil }
 
-func (op *scopedOp) Start(timeout time.Duration, work func(ctx context.Context) error, onDone func(err error)) {
-	startScopedOp(op, timeout, opWork(work), opDone(onDone))
+func (op *ScopedOp) Start(timeout time.Duration, work func(ctx context.Context) error, onDone func(err error)) {
+	StartScopedOp(op, timeout, opWork(work), OpDone(onDone))
 }
 
-func startScopedOp[T any](op *scopedOp, timeout time.Duration, work func(ctx context.Context) (T, error), onDone func(val T, err error)) {
+func StartScopedOp[T any](op *ScopedOp, timeout time.Duration, work func(ctx context.Context) (T, error), onDone func(val T, err error)) {
 	if op == nil || work == nil {
 		return
 	}
 	op.Cancel()
 	gen := op.gen
-	op.cancel = beginScopedOp(op.cx, scopedOpResultOptions[T]{
+	op.cancel = beginScopedOp(op.Scope, ScopedOpResultOptions[T]{
 		Timeout:         timeout,
 		CancelOnDispose: true,
 		Work:            work,
@@ -73,7 +73,7 @@ func startScopedOp[T any](op *scopedOp, timeout time.Duration, work func(ctx con
 	})
 }
 
-type scopedOpOptions struct {
+type ScopedOpOptions struct {
 	Busy            *core.Signal[bool]
 	Timeout         time.Duration
 	CancelOnDispose bool
@@ -83,7 +83,7 @@ type scopedOpOptions struct {
 	OnDone          func(err error)
 }
 
-type scopedOpResultOptions[T any] struct {
+type ScopedOpResultOptions[T any] struct {
 	Busy            *core.Signal[bool]
 	Timeout         time.Duration
 	CancelOnDispose bool
@@ -100,32 +100,32 @@ func opWork(work func(context.Context) error) func(context.Context) (struct{}, e
 	return func(ctx context.Context) (struct{}, error) { return struct{}{}, work(ctx) }
 }
 
-func opDone(onDone func(error)) func(struct{}, error) {
+func OpDone(onDone func(error)) func(struct{}, error) {
 	if onDone == nil {
 		return nil
 	}
 	return func(_ struct{}, err error) { onDone(err) }
 }
 
-func runScopedOp(cx *core.Scope, opts scopedOpOptions) bool {
-	return runScopedOpResult(cx, scopedOpResultOptions[struct{}]{
+func RunScopedOp(cx *core.Scope, opts ScopedOpOptions) bool {
+	return RunScopedOpResult(cx, ScopedOpResultOptions[struct{}]{
 		Busy:            opts.Busy,
 		Timeout:         opts.Timeout,
 		CancelOnDispose: opts.CancelOnDispose,
 		Guard:           opts.Guard,
 		Finally:         opts.Finally,
 		Work:            opWork(opts.Work),
-		OnDone:          opDone(opts.OnDone),
+		OnDone:          OpDone(opts.OnDone),
 	})
 }
 
-func runScopedOpResult[T any](cx *core.Scope, opts scopedOpResultOptions[T]) bool {
+func RunScopedOpResult[T any](cx *core.Scope, opts ScopedOpResultOptions[T]) bool {
 	return beginScopedOp(cx, opts) != nil
 }
 
 // By default a mutation outlives its view. All UI callbacks belong to cx;
 // Finally releases pending operations even when Guard rejects a stale result.
-func beginScopedOp[T any](cx *core.Scope, opts scopedOpResultOptions[T]) context.CancelFunc {
+func beginScopedOp[T any](cx *core.Scope, opts ScopedOpResultOptions[T]) context.CancelFunc {
 	if cx == nil || cx.Disposed() || opts.Work == nil {
 		return nil
 	}

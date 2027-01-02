@@ -18,6 +18,7 @@ import (
 	"crychic/internal/transcription"
 
 	"crychic/internal/theme"
+	"crychic/internal/ui/format"
 	"crychic/internal/ui/kit"
 )
 
@@ -269,7 +270,7 @@ func transcriptionModelsSummary(cx *core.Scope, cat *transcription.Catalog, pack
 	if count == 0 {
 		return locales.TranscriptionNoModels(cx)
 	}
-	return locales.TranscriptionInstalledSummary(cx, count, storageSize(cat.TotalDiskBytes()))
+	return locales.TranscriptionInstalledSummary(cx, count, format.StorageSize(cat.TotalDiskBytes()))
 }
 
 func (s *settingsState) transcriptionPage(cx *core.Scope) core.Node {
@@ -294,7 +295,7 @@ func (s *settingsState) transcriptionPage(cx *core.Scope) core.Node {
 							When: func() bool { return a.transcriptionPrefs.Get().Enabled },
 							Then: func(optCx *core.Scope) core.Node {
 								return core.Group{
-									hairline(a),
+									kit.Hairline(),
 									a.adwSettingComboRow(optCx, "transcription.language",
 										func() string { return locales.TranscriptionLanguage(optCx) },
 										func() string {
@@ -310,7 +311,7 @@ func (s *settingsState) transcriptionPage(cx *core.Scope) core.Node {
 											return core.Group(a.transcriptionLanguageMenuItems(menuCx))
 										}),
 									),
-									hairline(a),
+									kit.Hairline(),
 									kit.WithTestID(
 										a.lockableSwitch(optCx, "transcription.attach_on_send", kit.SwitchRow(optCx,
 											func() string { return locales.TranscriptionAttachOnSend(optCx) },
@@ -321,7 +322,7 @@ func (s *settingsState) transcriptionPage(cx *core.Scope) core.Node {
 										), func() string { return locales.TranscriptionAttachOnSend(optCx) }),
 										"transcription-attach-on-send-row",
 									),
-									hairline(a),
+									kit.Hairline(),
 									kit.WithTestID(
 										kit.ActionRow(optCx,
 											func() string { return locales.TranscriptionModels(optCx) },
@@ -455,7 +456,7 @@ func (s *settingsState) transcriptionModelSourceGroup(cx *core.Scope) core.Node 
 					When: expanded.Get,
 					Then: func(detailCx *core.Scope) core.Node {
 						return core.Group{
-							hairline(a),
+							kit.Hairline(),
 							kit.WithTestID(
 								kit.ActionRow(
 									detailCx,
@@ -466,7 +467,7 @@ func (s *settingsState) transcriptionModelSourceGroup(cx *core.Scope) core.Node 
 								),
 								"transcription-model-source-project",
 							),
-							hairline(a),
+							kit.Hairline(),
 							kit.WithTestID(
 								kit.ActionRow(
 									detailCx,
@@ -477,7 +478,7 @@ func (s *settingsState) transcriptionModelSourceGroup(cx *core.Scope) core.Node 
 								),
 								"transcription-model-source-license",
 							),
-							hairline(a),
+							kit.Hairline(),
 							kit.WithTestID(
 								kit.MonoActionRow(
 									detailCx,

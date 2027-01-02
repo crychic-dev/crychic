@@ -60,8 +60,8 @@ type ChatPane struct {
 	activePane            *core.Signal[singlePane] // paneRooms or paneChat (used in layoutMobile and layoutNarrow)
 	selectedSpace         *core.Signal[id.RoomID]
 	selectedRoom          *core.Signal[id.RoomID]
-	revealedSpoilers      *keyedValues[spoilerKey, bool]
-	revealedText          *keyedValues[textSpoilerKey, bool]
+	revealedSpoilers      *kit.KeyedValues[spoilerKey, bool]
+	revealedText          *kit.KeyedValues[textSpoilerKey, bool]
 	previewRoom           *core.Signal[*roomPreview]
 	selectedInvite        *core.Signal[id.RoomID] // invite shown in place of the selected room
 	rightPane             *core.Signal[string]    // inline right sidebar: "", "members", "attachments", "thread", "threads"
@@ -123,13 +123,13 @@ func (a *App) initChatPane(cx *core.Scope, accountID string, initialSpace, initi
 	}
 	a.selectedSpace = core.NewSignal(cx, initialSpace)
 	a.selectedRoom = core.NewSignal(cx, initialRoom)
-	a.revealedSpoilers = newKeyedValues[spoilerKey, bool](cx)
-	a.revealedText = newKeyedValues[textSpoilerKey, bool](cx)
+	a.revealedSpoilers = kit.NewKeyedValues[spoilerKey, bool](cx)
+	a.revealedText = kit.NewKeyedValues[textSpoilerKey, bool](cx)
 	cx.Effect(func() {
 		_ = a.selectedRoom.Get()
 		_ = a.activeAccountID.Get()
-		a.revealedSpoilers.items.Replace(nil)
-		a.revealedText.items.Replace(nil)
+		a.revealedSpoilers.Clear()
+		a.revealedText.Clear()
 	})
 	a.followRoomRevisions(cx)
 	a.typingNames = core.NewSignalFunc(cx, []string(nil), slices.Equal)

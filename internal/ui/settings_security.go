@@ -531,14 +531,14 @@ func (a *App) openRoomKeysDialog(initial roomKeysAction) {
 				return
 			}
 			endRequest()
-			owner := newOpScope(cx)
+			owner := kit.NewOpScope(cx)
 			if owner == nil {
 				return
 			}
 			request = owner
 			sameAccount := a.sameMatrix(svc)
 			errMsg.Set("")
-			runScopedOpResult(owner, scopedOpResultOptions[keyResult]{
+			kit.RunScopedOpResult(owner, kit.ScopedOpResultOptions[keyResult]{
 				Busy:            busy,
 				CancelOnDispose: !t.Import,
 				Guard:           sameAccount,

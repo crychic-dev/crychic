@@ -1,30 +1,28 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package kit
 
 import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/mobile"
-
-	"crychic/internal/ui/kit"
 )
 
 const (
-	defaultSwipeMinHorizRatio = float32(2.5) // ~21.8° cone from horizontal
-	defaultSwipeThreshold     = core.Points(44)
-	defaultSwipeMaxPull       = core.Points(56)
-	defaultSwipePanActiveX    = core.Points(10)
-	defaultSwipePanFailY      = core.Points(12)
+	DefaultSwipeMinHorizRatio = float32(2.5) // ~21.8° cone from horizontal
+	DefaultSwipeThreshold     = core.Points(44)
+	DefaultSwipeMaxPull       = core.Points(56)
+	DefaultSwipePanActiveX    = core.Points(10)
+	DefaultSwipePanFailY      = core.Points(12)
 )
 
 // horizontalSwipeDirection identifies which way a horizontal swipe row is pulled.
-type horizontalSwipeDirection uint8
+type SwipeDirection uint8
 
 const (
-	swipeDirNone  horizontalSwipeDirection = iota
-	swipeDirLeft                           // right-to-left (negative TranslateX)
-	swipeDirRight                          // left-to-right (positive TranslateX)
+	SwipeNone  SwipeDirection = iota
+	SwipeLeft                 // right-to-left (negative TranslateX)
+	SwipeRight                // left-to-right (positive TranslateX)
 )
 
 type swipeSource uint8
@@ -37,7 +35,7 @@ const (
 
 // horizontalSwipeConfig configures a reusable horizontal swipe-to-action gesture
 // shared across touchpad two-finger swipes and touchscreen finger drags.
-type horizontalSwipeConfig struct {
+type HorizontalSwipeConfig struct {
 	// CanSwipeLeft and CanSwipeRight report whether swiping in that direction
 	// is currently enabled. Leaving either nil disables that direction.
 	CanSwipeLeft  func() bool
@@ -64,52 +62,52 @@ type horizontalSwipeConfig struct {
 
 // Direction keeps the revealed side mounted through the spring back to rest.
 // Armed clears immediately on release or cancellation.
-type horizontalSwipe struct {
+type HorizontalSwipe struct {
 	TranslateX *core.AnimatedValue
 	Armed      *core.Signal[bool]
-	Direction  *core.Signal[horizontalSwipeDirection]
+	Direction  *core.Signal[SwipeDirection]
 
 	cx           *core.Scope
-	cfg          horizontalSwipeConfig
+	Config       HorizontalSwipeConfig
 	active       swipeSource
 	rawX         float64
 	touchOriginX float64
 }
 
-func newHorizontalSwipe(cx *core.Scope, cfg horizontalSwipeConfig) *horizontalSwipe {
+func NewHorizontalSwipe(cx *core.Scope, cfg HorizontalSwipeConfig) *HorizontalSwipe {
 	if cfg.Threshold <= 0 {
-		cfg.Threshold = defaultSwipeThreshold
+		cfg.Threshold = DefaultSwipeThreshold
 	}
 	if cfg.MaxPull <= 0 {
-		cfg.MaxPull = defaultSwipeMaxPull
+		cfg.MaxPull = DefaultSwipeMaxPull
 	}
 	if cfg.MinHorizRatio <= 0 {
-		cfg.MinHorizRatio = defaultSwipeMinHorizRatio
+		cfg.MinHorizRatio = DefaultSwipeMinHorizRatio
 	}
 	if cfg.PanActiveX <= 0 {
-		cfg.PanActiveX = defaultSwipePanActiveX
+		cfg.PanActiveX = DefaultSwipePanActiveX
 	}
 	if cfg.PanFailY <= 0 {
-		cfg.PanFailY = defaultSwipePanFailY
+		cfg.PanFailY = DefaultSwipePanFailY
 	}
-	return &horizontalSwipe{
+	return &HorizontalSwipe{
 		TranslateX: core.NewAnimatedValue(cx, 0),
 		Armed:      core.NewSignal(cx, false),
-		Direction:  core.NewSignal(cx, swipeDirNone),
+		Direction:  core.NewSignal(cx, SwipeNone),
 		cx:         cx,
-		cfg:        cfg,
+		Config:     cfg,
 	}
 }
 
-func (s *horizontalSwipe) canLeft() bool {
-	return s.cfg.CanSwipeLeft != nil && s.cfg.CanSwipeLeft()
+func (s *HorizontalSwipe) canLeft() bool {
+	return s.Config.CanSwipeLeft != nil && s.Config.CanSwipeLeft()
 }
 
-func (s *horizontalSwipe) canRight() bool {
-	return s.cfg.CanSwipeRight != nil && s.cfg.CanSwipeRight()
+func (s *HorizontalSwipe) canRight() bool {
+	return s.Config.CanSwipeRight != nil && s.Config.CanSwipeRight()
 }
 
-func (s *horizontalSwipe) applyRaw(rawX float64, canLeft, canRight bool) {
+func (s *HorizontalSwipe) applyRaw(rawX float64, canLeft, canRight bool) {
 	if !canLeft && rawX < 0 {
 		rawX = 0
 	}
@@ -118,8 +116,8 @@ func (s *horizontalSwipe) applyRaw(rawX float64, canLeft, canRight bool) {
 	}
 	s.rawX = rawX
 
-	maxPull := float64(kit.Pt(s.cx, s.cfg.MaxPull))
-	threshold := float64(kit.Pt(s.cx, s.cfg.Threshold))
+	maxPull := float64(Pt(s.cx, s.Config.MaxPull))
+	threshold := float64(Pt(s.cx, s.Config.Threshold))
 	var lo, hi float64
 	if canLeft {
 		lo = -maxPull
@@ -134,13 +132,13 @@ func (s *horizontalSwipe) applyRaw(rawX float64, canLeft, canRight bool) {
 	var armed bool
 	switch {
 	case visualX < 0:
-		s.Direction.Set(swipeDirLeft)
+		s.Direction.Set(SwipeLeft)
 		armed = -visualX >= threshold
 	case visualX > 0:
-		s.Direction.Set(swipeDirRight)
+		s.Direction.Set(SwipeRight)
 		armed = visualX >= threshold
 	default:
-		s.Direction.Set(swipeDirNone)
+		s.Direction.Set(SwipeNone)
 	}
 	s.Armed.Set(armed)
 	if armed && !wasArmed {
@@ -149,38 +147,38 @@ func (s *horizontalSwipe) applyRaw(rawX float64, canLeft, canRight bool) {
 }
 
 // Reset cancels any active swipe and returns the row to rest.
-func (s *horizontalSwipe) Reset(animate bool) {
+func (s *HorizontalSwipe) Reset(animate bool) {
 	s.active = swipeNone
 	s.rawX = 0
 	s.touchOriginX = 0
 	if animate && !core.Untracked(s.cx, s.cx.Env().ReduceMotion) {
-		s.cx.StartAnimation(core.Spring(s.TranslateX, 0, motionSwipeSpring()), func(finished bool) {
+		s.cx.StartAnimation(core.Spring(s.TranslateX, 0, MotionSwipeSpring()), func(finished bool) {
 			if finished {
-				s.Direction.Set(swipeDirNone)
+				s.Direction.Set(SwipeNone)
 			}
 		})
 	} else {
 		s.TranslateX.Set(0)
-		s.Direction.Set(swipeDirNone)
+		s.Direction.Set(SwipeNone)
 	}
 	s.Armed.Set(false)
 }
 
-func (s *horizontalSwipe) commit(dir horizontalSwipeDirection, canLeft, canRight bool) {
+func (s *HorizontalSwipe) commit(dir SwipeDirection, canLeft, canRight bool) {
 	switch dir {
-	case swipeDirLeft:
-		if canLeft && s.cfg.OnCommitLeft != nil {
-			s.cfg.OnCommitLeft()
+	case SwipeLeft:
+		if canLeft && s.Config.OnCommitLeft != nil {
+			s.Config.OnCommitLeft()
 		}
-	case swipeDirRight:
-		if canRight && s.cfg.OnCommitRight != nil {
-			s.cfg.OnCommitRight()
+	case SwipeRight:
+		if canRight && s.Config.OnCommitRight != nil {
+			s.Config.OnCommitRight()
 		}
 	}
 }
 
 // OnWheel handles touchpad two-finger horizontal swipe gestures.
-func (s *horizontalSwipe) OnWheel(ev core.WheelEvent) bool {
+func (s *HorizontalSwipe) OnWheel(ev core.WheelEvent) bool {
 	if !ev.Touchpad || s.active == swipeTouchscreen {
 		return false
 	}
@@ -190,8 +188,8 @@ func (s *horizontalSwipe) OnWheel(ev core.WheelEvent) bool {
 		if !canL && !canR {
 			return false
 		}
-		if s.cfg.OnBegin != nil {
-			s.cfg.OnBegin()
+		if s.Config.OnBegin != nil {
+			s.Config.OnBegin()
 		}
 		s.TranslateX.Stop()
 		s.active = swipeTouchpad
@@ -223,7 +221,7 @@ func (s *horizontalSwipe) OnWheel(ev core.WheelEvent) bool {
 }
 
 // OnPan handles touchscreen horizontal swipe gestures.
-func (s *horizontalSwipe) OnPan(ev core.PanEvent) {
+func (s *HorizontalSwipe) OnPan(ev core.PanEvent) {
 	if ev.Pointer != core.PointerTouch || s.active == swipeTouchpad {
 		return
 	}
@@ -234,19 +232,19 @@ func (s *horizontalSwipe) OnPan(ev core.PanEvent) {
 			return
 		}
 		// Reserve both physical edges for system back, regardless of layout direction.
-		if kit.IsMobilePlatform(s.cx) {
+		if IsMobilePlatform(s.cx) {
 			const backEdge = 24
 			start := ev.PagePosition.X - ev.Translation.X
 			if start < backEdge || start > s.cx.Env().Window().Width-backEdge {
 				return
 			}
 		}
-		if s.cfg.OnBegin != nil {
-			s.cfg.OnBegin()
+		if s.Config.OnBegin != nil {
+			s.Config.OnBegin()
 		}
 		s.TranslateX.Stop()
 		s.active = swipeTouchscreen
-		slop := float64(kit.Pt(s.cx, s.cfg.PanActiveX))
+		slop := float64(Pt(s.cx, s.Config.PanActiveX))
 		tx := float64(ev.Translation.X)
 		switch {
 		case tx < 0 && canL:
@@ -283,24 +281,24 @@ func (s *horizontalSwipe) OnPan(ev core.PanEvent) {
 }
 
 // WheelActivation returns the touchpad wheel activation filter for this swipe.
-func (s *horizontalSwipe) WheelActivation() core.WheelActivation {
+func (s *HorizontalSwipe) WheelActivation() core.WheelActivation {
 	return core.WheelActivation{
 		Source:             core.WheelTouchpad,
-		MinHorizontalRatio: s.cfg.MinHorizRatio,
+		MinHorizontalRatio: s.Config.MinHorizRatio,
 	}
 }
 
 // PanActivation returns the touchscreen pan activation thresholds for this swipe.
-func (s *horizontalSwipe) PanActivation() core.PanActivation {
+func (s *HorizontalSwipe) PanActivation() core.PanActivation {
 	return core.PanActivation{
-		ActiveOffsetX: kit.Pt(s.cx, s.cfg.PanActiveX),
-		FailOffsetY:   kit.Pt(s.cx, s.cfg.PanFailY),
+		ActiveOffsetX: Pt(s.cx, s.Config.PanActiveX),
+		FailOffsetY:   Pt(s.cx, s.Config.PanFailY),
 	}
 }
 
 // Apply attaches the touchpad and touchscreen swipe handlers and activation
 // filters to v.
-func (s *horizontalSwipe) Apply(v *core.View) {
+func (s *HorizontalSwipe) Apply(v *core.View) {
 	v.OnWheel = s.OnWheel
 	v.WheelActivation = s.WheelActivation()
 	v.OnPan = s.OnPan

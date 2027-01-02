@@ -129,13 +129,6 @@ func formatRate(bps float64) string {
 	}
 }
 
-func formatLatency(ms float64) string {
-	if ms >= 1000 {
-		return fmt.Sprintf("%.1f s", ms/1000)
-	}
-	return fmt.Sprintf("%.0f ms", ms)
-}
-
 // connStatusButton is the footer's connection indicator: one symbolic icon
 // beside Downloads that opens the connection popover. Work in progress
 // spins or pulses the icon; trouble tints it.
@@ -344,7 +337,7 @@ func (a *App) connPanel(cx *core.Scope, open *core.Signal[bool], shownState func
 		func() string { return locales.ConnLatency(cx) },
 		func() string {
 			if l := st().Latency; l > 0 {
-				return formatLatency(l)
+				return format.Latency(l)
 			}
 			return locales.ConnMeasuring(cx)
 		},
@@ -465,7 +458,7 @@ func (a *App) connPanel(cx *core.Scope, open *core.Signal[bool], shownState func
 	return core.View{
 		Children: []core.Node{
 			header,
-			hairline(a),
+			kit.Hairline(),
 			// Without a working connection the figures would only be stale,
 			// so trouble shows the cause and the server alone.
 			core.Show{
@@ -474,19 +467,15 @@ func (a *App) connPanel(cx *core.Scope, open *core.Signal[bool], shownState func
 					return core.View{Children: []core.Node{
 						core.View{Style: core.Style{Padding: core.Edges{Top: kit.Pt(cx, 4)}}, Children: []core.Node{latency, traffic}},
 						totals,
-						hairline(a),
+						kit.Hairline(),
 					}}
 				},
 			},
 			server,
-			hairline(a),
+			kit.Hairline(),
 			proxyRow,
 		},
 	}
-}
-
-func hairline(a *App) core.Node {
-	return core.View{Style: core.Style{Height: core.Pt(1), Background: theme.ColorHairline}}
 }
 
 // connMetric is a label and live figure over a minute-long sparkline.

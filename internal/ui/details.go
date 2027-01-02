@@ -128,7 +128,7 @@ func (a *App) openUnjoinedRoomDetails(cx *core.Scope, ch state.SpaceChildRoom) {
 // loadUnjoinedMembership fills in the user's own membership of the unjoined
 // room shown under key, so a pending request to join shows as such. Space
 // hierarchy metadata does not carry it.
-func (a *App) loadUnjoinedMembership(op *scopedOp, key id.RoomID, d *mxmodel.RoomDetails) {
+func (a *App) loadUnjoinedMembership(op *kit.ScopedOp, key id.RoomID, d *mxmodel.RoomDetails) {
 	if d == nil || !d.Unjoined || d.Membership != "" || !mxmodel.JoinRuleAllowsKnock(d.JoinRule) {
 		return
 	}
@@ -138,7 +138,7 @@ func (a *App) loadUnjoinedMembership(op *scopedOp, key id.RoomID, d *mxmodel.Roo
 	}
 	current := a.sameMatrix(a.matrix)
 	target, via := d.JoinTarget, d.JoinVia
-	startScopedOp(op, 10*time.Second, func(ctx context.Context) (*state.SpaceChildRoom, error) {
+	kit.StartScopedOp(op, 10*time.Second, func(ctx context.Context) (*state.SpaceChildRoom, error) {
 		return get(ctx, target, via)
 	}, func(summary *state.SpaceChildRoom, err error) {
 		if !current() || err != nil || summary == nil || summary.Membership == "" {
@@ -377,7 +377,7 @@ func (a *App) detailsDialog(cx *core.Scope, onClosed func()) core.Node {
 		return d != nil && !d.Unjoined && a.isLeftRoom(d.ID)
 	})
 
-	membership := newScopedOp(cx)
+	membership := kit.NewScopedOp(cx)
 	cx.Effect(func() {
 		membership.Cancel()
 		if key := a.detailsRoom.Get(); key != "" && a.previewFor(key) == nil {

@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package kit
 
 import (
 	"strings"
@@ -9,84 +9,83 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 
 	"crychic/internal/theme"
-	"crychic/internal/ui/kit"
 )
 
-type pickerGrid struct {
-	cols int
-	tile core.Points
+type PickerGrid struct {
+	Cols int
+	Tile core.Points
 }
 
 // All lengths are already scaled. Callers supply the column pitch because
 // scaling base + gap together can round differently at a column boundary.
-type gridMetrics struct {
+type GridMetrics struct {
 	Padding, Gap, Pitch core.Points
 	MinCols, MaxCols    int
-	Fallback            pickerGrid
+	Fallback            PickerGrid
 }
 
-func (metrics gridMetrics) Fit(width core.Points) pickerGrid {
+func (metrics GridMetrics) Fit(width core.Points) PickerGrid {
 	inner := width - metrics.Padding
 	if inner <= 0 {
 		return metrics.Fallback
 	}
 	cols := max(metrics.MinCols, min(int((inner+metrics.Gap)/metrics.Pitch), metrics.MaxCols))
 	tile := (inner - metrics.Gap*core.Points(cols-1)) / core.Points(cols)
-	return pickerGrid{cols: cols, tile: tile}
+	return PickerGrid{Cols: cols, Tile: tile}
 }
 
-type pickerGridCells struct {
-	columns  func() int
-	isHeader func(index int) bool
+type PickerGridCells struct {
+	Columns  func() int
+	IsHeader func(index int) bool
 }
 
-func (cells pickerGridCells) columnSpan(index int) int {
-	if cells.isHeader(index) {
-		return cells.columns()
+func (cells PickerGridCells) ColumnSpan(index int) int {
+	if cells.IsHeader(index) {
+		return cells.Columns()
 	}
 	return 1
 }
 
-func (cells pickerGridCells) rowType(index int) any {
-	if cells.isHeader(index) {
+func (cells PickerGridCells) RowType(index int) any {
+	if cells.IsHeader(index) {
 		return "header"
 	}
 	return "tile"
 }
 
-const pickerGridPadding core.Points = 8
+const PickerGridPadding core.Points = 8
 
 // pickerGridFor lays a docked grid out across width: its tiles grow from
 // base until one more column fits at base, up to extra more columns than the
 // popover's cols, and then keep growing. The popover keeps its fixed grid.
-func pickerGridFor(factor float32, docked bool, width, base, gap core.Points, cols, extra int) pickerGrid {
-	fixed := pickerGrid{cols: cols, tile: base}
+func PickerGridFor(factor float32, docked bool, width, base, gap core.Points, cols, extra int) PickerGrid {
+	fixed := PickerGrid{Cols: cols, Tile: base}
 	if !docked {
 		return fixed
 	}
-	metrics := gridMetrics{
-		Padding: kit.ScalePt(2*pickerGridPadding, factor), Gap: gap, Pitch: base + gap,
+	metrics := GridMetrics{
+		Padding: ScalePt(2*PickerGridPadding, factor), Gap: gap, Pitch: base + gap,
 		MinCols: cols, MaxCols: cols + extra, Fallback: fixed,
 	}
 	return metrics.Fit(width)
 }
 
-func pickerSectionHeader(cx *core.Scope, r core.ListRow, gap core.Points, label func() string) core.Node {
+func PickerSectionHeader(cx *core.Scope, r core.ListRow, gap core.Points, label func() string) core.Node {
 	return core.View{
 		StyleFunc: func() core.Style {
-			topPad := kit.Pt(cx, core.Points(8))
+			topPad := Pt(cx, core.Points(8))
 			if r.Index() == 0 {
-				topPad = kit.Pt(cx, 6)
+				topPad = Pt(cx, 6)
 			}
-			bottomPad := max(core.Points(0), kit.Pt(cx, 6)-gap)
-			return core.Style{Padding: core.Edges{Left: kit.Pt(cx, 4), Right: kit.Pt(cx, 4), Top: topPad, Bottom: bottomPad}}
+			bottomPad := max(core.Points(0), Pt(cx, 6)-gap)
+			return core.Style{Padding: core.Edges{Left: Pt(cx, 4), Right: Pt(cx, 4), Top: topPad, Bottom: bottomPad}}
 		},
 		Children: []core.Node{
 			core.Text{
 				ContentFunc: label,
 				MaxLines:    1,
 				Style: core.Style{
-					FontSize:   kit.Pt(cx, 11.5),
+					FontSize:   Pt(cx, 11.5),
 					FontWeight: core.FontWeightSemibold,
 					Color:      theme.ColorTextMuted,
 				},
@@ -97,7 +96,7 @@ func pickerSectionHeader(cx *core.Scope, r core.ListRow, gap core.Points, label 
 
 // sectionGridSpec configures a responsive virtualized 2D grid with full-width
 // section headers, active-section scroll tracking, and filter-clear recovery.
-type sectionGridSpec[K comparable, Item any] struct {
+type SectionGridSpec[K comparable, Item any] struct {
 	TestID        string
 	BaseTile      core.Points
 	Gap           core.Points
@@ -118,7 +117,7 @@ type sectionGridSpec[K comparable, Item any] struct {
 
 // newSectionGrid mounts a Matrix-free virtualized section grid over core.List
 // and returns a selectSection callback for jumping to a section header.
-func newSectionGrid[K comparable, Item any](cx *core.Scope, spec sectionGridSpec[K, Item]) (func(K), core.Node) {
+func NewSectionGrid[K comparable, Item any](cx *core.Scope, spec SectionGridSpec[K, Item]) (func(K), core.Node) {
 	listRef := new(core.Ref)
 	pinned := spec.Active.GetUntracked()
 	hasPinned := true
@@ -162,18 +161,18 @@ func newSectionGrid[K comparable, Item any](cx *core.Scope, spec sectionGridSpec
 				Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0)},
 				Build: func(cx *core.Scope, box core.LayoutBox) core.Node {
 					gap := spec.Gap
-					grid := core.NewMemo(cx, func() pickerGrid {
-						return pickerGridFor(kit.Scale(cx), true, box.Width(), spec.BaseTile, gap, spec.Cols, spec.ExtraCols)
+					grid := core.NewMemo(cx, func() PickerGrid {
+						return PickerGridFor(Scale(cx), true, box.Width(), spec.BaseTile, gap, spec.Cols, spec.ExtraCols)
 					})
-					columns := core.NewMemo(cx, func() int { return grid.Get().cols })
-					cells := pickerGridCells{
-						columns: columns.Get,
-						isHeader: func(index int) bool {
+					columns := core.NewMemo(cx, func() int { return grid.Get().Cols })
+					cells := PickerGridCells{
+						Columns: columns.Get,
+						IsHeader: func(index int) bool {
 							items := core.Untracked(cx, spec.Items)
 							return index >= 0 && index < len(items) && spec.IsHeader(items[index])
 						},
 					}
-					tileEdge := func() core.Points { return grid.Get().tile }
+					tileEdge := func() core.Points { return grid.Get().Tile }
 					initial := spec.HeaderIndex(core.Untracked(cx, spec.Items), spec.Active.GetUntracked())
 					pinnedSeen = initial <= 0
 					return core.List{
@@ -193,12 +192,12 @@ func newSectionGrid[K comparable, Item any](cx *core.Scope, spec sectionGridSpec
 						NumColumnsFunc: columns.Get,
 						ColumnGap:      gap,
 						Gap:            gap,
-						ColumnSpan:     cells.columnSpan,
-						RowType:        cells.rowType,
+						ColumnSpan:     cells.ColumnSpan,
+						RowType:        cells.RowType,
 						Style: core.Style{
 							FlexGrow:  1,
 							MinHeight: core.Pt(0),
-							Padding:   core.Edges{Left: kit.Pt(cx, pickerGridPadding), Right: kit.Pt(cx, pickerGridPadding), Bottom: gap},
+							Padding:   core.Edges{Left: Pt(cx, PickerGridPadding), Right: Pt(cx, PickerGridPadding), Bottom: gap},
 						},
 						OnViewableItemsChange: func(vi core.ViewableItems) {
 							if (spec.Query != nil && strings.TrimSpace(spec.Query.GetUntracked()) != "") || len(vi.Viewable) == 0 {
@@ -245,7 +244,7 @@ func newSectionGrid[K comparable, Item any](cx *core.Scope, spec sectionGridSpec
 								return items[index], true
 							}
 							if row.Type() == "header" {
-								return pickerSectionHeader(rowCx, row, gap, func() string {
+								return PickerSectionHeader(rowCx, row, gap, func() string {
 									return spec.HeaderLabel(rowCx, func() Item {
 										it, _ := itemAt()
 										return it

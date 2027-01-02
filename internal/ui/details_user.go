@@ -158,7 +158,7 @@ func (s userDetailsSecurity) current() mxmodel.UserEncryptionInfo {
 func (a *App) watchUserEncryption(cx *core.Scope, animateCardUpdate func(id.UserID)) userDetailsSecurity {
 	info := core.NewSignal[*mxmodel.UserEncryptionInfo](cx, nil)
 	loading := core.NewSignal(cx, false)
-	op := newScopedOp(cx)
+	op := kit.NewScopedOp(cx)
 	reload := func(uid id.UserID) {
 		if uid == "" || a.userDetailsID.GetUntracked() != uid {
 			return
@@ -168,7 +168,7 @@ func (a *App) watchUserEncryption(cx *core.Scope, animateCardUpdate func(id.User
 			return
 		}
 		loading.Set(info.GetUntracked() == nil)
-		startScopedOp(op, 0, func(ctx context.Context) (*mxmodel.UserEncryptionInfo, error) {
+		kit.StartScopedOp(op, 0, func(ctx context.Context) (*mxmodel.UserEncryptionInfo, error) {
 			return svc.GetUserEncryptionInfo(ctx, uid)
 		}, func(next *mxmodel.UserEncryptionInfo, err error) {
 			if a.userDetailsID.GetUntracked() != uid {
@@ -263,7 +263,7 @@ func (a *App) watchUserProfile(cx *core.Scope, animateCardUpdate func(id.UserID)
 		userID id.UserID
 		roomID id.RoomID
 	}
-	op := newScopedOp(cx)
+	op := kit.NewScopedOp(cx)
 	core.Watch(cx, func() target {
 		uid := a.userDetailsID.Get()
 		if d := a.userDetailsData.Get(); d != nil && d.UserID == uid {
@@ -309,7 +309,7 @@ func (a *App) watchUserProfile(cx *core.Scope, animateCardUpdate func(id.UserID)
 		if fresh || svc == nil {
 			return
 		}
-		startScopedOp(op, 3*time.Second, func(ctx context.Context) (mxmodel.UserProfile, error) {
+		kit.StartScopedOp(op, 3*time.Second, func(ctx context.Context) (mxmodel.UserProfile, error) {
 			return svc.GetUserProfile(ctx, uid, t.roomID)
 		}, func(next mxmodel.UserProfile, err error) {
 			if a.matrix != svc || a.userDetailsID.GetUntracked() != uid {
@@ -1172,8 +1172,8 @@ func (a *App) userDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 	ps := newProfileScroll(cx)
 	mutualSpinnerVisible := kit.DelayedIndicator(cx, mutualLoading.Get)
 	var scrollRef core.Ref
-	mutualFetch := newScopedOp(cx)
-	presenceFetch := newScopedOp(cx)
+	mutualFetch := kit.NewScopedOp(cx)
+	presenceFetch := kit.NewScopedOp(cx)
 	animateCardUpdate := func(uid id.UserID) {
 		if a.userDetailsID.GetUntracked() != uid || ps.offset.GetUntracked() > 0 || cx.Env().ReduceMotion() {
 			return
@@ -1256,7 +1256,7 @@ func (a *App) userDetailsDialog(cx *core.Scope, onClosed func()) core.Node {
 			return
 		}
 		mutualLoading.Set(cached == nil)
-		startScopedOp(mutualFetch, 15*time.Second, func(ctx context.Context) (*mxmodel.MutualRoomsResult, error) {
+		kit.StartScopedOp(mutualFetch, 15*time.Second, func(ctx context.Context) (*mxmodel.MutualRoomsResult, error) {
 			return svc.GetMutualRooms(ctx, uid)
 		}, func(res *mxmodel.MutualRoomsResult, err error) {
 			if a.userDetailsID.GetUntracked() != uid {

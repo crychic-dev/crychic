@@ -410,9 +410,6 @@ func mediaImageSource(mi *mxmedia.Image) core.ImageSource {
 	return core.ImageSource{}
 }
 
-// fillBox is the style of a picture filling its container.
-var fillBox = core.Style{Width: core.Pct(100), Height: core.Pct(100)}
-
 // maxVectorDocs bounds the parsed SVG documents kept for display.
 const maxVectorDocs = 128
 

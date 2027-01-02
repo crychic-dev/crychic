@@ -16,6 +16,7 @@ import (
 
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
+	"crychic/internal/ui/kit"
 )
 
 // Wait for the worker with synctest.Wait, then deliver posted results separately
@@ -35,7 +36,7 @@ func testScopedOp(t *testing.T, check func(t *testing.T, cx *core.Scope, app *ns
 func TestScopedOpSupersede(t *testing.T) {
 	t.Parallel()
 	testScopedOp(t, func(t *testing.T, cx *core.Scope, app *nsgotest.App) {
-		op := newScopedOp(cx)
+		op := kit.NewScopedOp(cx)
 		var oldErr error
 		op.Start(0, func(ctx context.Context) error {
 			<-ctx.Done()
@@ -49,7 +50,7 @@ func TestScopedOpSupersede(t *testing.T) {
 
 		release := make(chan struct{})
 		var got string
-		startScopedOp(op, 0, func(ctx context.Context) (string, error) {
+		kit.StartScopedOp(op, 0, func(ctx context.Context) (string, error) {
 			<-release
 			return "new", ctx.Err()
 		}, func(val string, err error) {
@@ -75,7 +76,7 @@ func TestScopedOpSupersede(t *testing.T) {
 func TestScopedOpCancel(t *testing.T) {
 	t.Parallel()
 	testScopedOp(t, func(t *testing.T, cx *core.Scope, app *nsgotest.App) {
-		op := newScopedOp(cx)
+		op := kit.NewScopedOp(cx)
 		unexpected := func(error) { t.Error("cancelled callback ran") }
 		var cancelled bool
 		op.Start(0, func(ctx context.Context) error {
@@ -105,10 +106,10 @@ func TestScopedOpOwnerDisposed(t *testing.T) {
 	t.Parallel()
 	testScopedOp(t, func(t *testing.T, cx *core.Scope, app *nsgotest.App) {
 		caller := cx.Child()
-		var op *scopedOp
+		var op *kit.ScopedOp
 		var cancelled bool
 		caller.Run(func() {
-			op = newScopedOp(cx)
+			op = kit.NewScopedOp(cx)
 			op.Start(0, func(ctx context.Context) error {
 				<-ctx.Done()
 				cancelled = errors.Is(ctx.Err(), context.Canceled)
@@ -133,21 +134,21 @@ func TestScopedOpInvalidInputs(t *testing.T) {
 	t.Parallel()
 	testScopedOp(t, func(t *testing.T, cx *core.Scope, app *nsgotest.App) {
 		work := func(context.Context) error { t.Error("unexpected work"); return nil }
-		op := newScopedOp(cx)
+		op := kit.NewScopedOp(cx)
 		op.Start(0, nil, nil)
-		if op.Active() || runScopedOp(cx, scopedOpOptions{}) || runScopedOpResult(cx, scopedOpResultOptions[int]{}) {
+		if op.Active() || kit.RunScopedOp(cx, kit.ScopedOpOptions{}) || kit.RunScopedOpResult(cx, kit.ScopedOpResultOptions[int]{}) {
 			t.Fatal("started without work")
 		}
 		cx.Dispose()
-		for _, invalid := range []*scopedOp{nil, newScopedOp(nil), op, newScopedOp(cx)} {
+		for _, invalid := range []*kit.ScopedOp{nil, kit.NewScopedOp(nil), op, kit.NewScopedOp(cx)} {
 			invalid.Start(0, work, nil)
 			if invalid.Active() {
 				t.Error("started without live owner")
 			}
 			invalid.Cancel()
 		}
-		opts := scopedOpOptions{Work: work}
-		if runScopedOp(nil, opts) || runScopedOp(cx, opts) {
+		opts := kit.ScopedOpOptions{Work: work}
+		if kit.RunScopedOp(nil, opts) || kit.RunScopedOp(cx, opts) {
 			t.Error("one-shot started without live owner")
 		}
 		synctest.Wait()
@@ -161,7 +162,7 @@ func TestRunScopedOpBusyAndGuard(t *testing.T) {
 		busy := core.NewSignal(cx, false)
 		var calls string
 		allow := false
-		opts := scopedOpOptions{
+		opts := kit.ScopedOpOptions{
 			Busy: busy,
 			Work: func(context.Context) error { return nil },
 			Finally: func() {
@@ -173,7 +174,7 @@ func TestRunScopedOpBusyAndGuard(t *testing.T) {
 			Guard:  func() bool { calls += "guard "; return allow },
 			OnDone: func(error) { calls += "done" },
 		}
-		if !runScopedOp(cx, opts) || !busy.GetUntracked() || runScopedOp(cx, opts) {
+		if !kit.RunScopedOp(cx, opts) || !busy.GetUntracked() || kit.RunScopedOp(cx, opts) {
 			t.Fatal("expected exactly one start while busy")
 		}
 		synctest.Wait()
@@ -186,7 +187,7 @@ func TestRunScopedOpBusyAndGuard(t *testing.T) {
 		}
 		allow = true
 		calls = ""
-		if !runScopedOp(cx, opts) {
+		if !kit.RunScopedOp(cx, opts) {
 			t.Fatal("could not restart after guard rejected")
 		}
 		synctest.Wait()
@@ -200,7 +201,7 @@ func TestRunScopedOpBusyAndGuard(t *testing.T) {
 func TestRunScopedOpFinallyDisposesOwner(t *testing.T) {
 	t.Parallel()
 	testScopedOp(t, func(t *testing.T, cx *core.Scope, app *nsgotest.App) {
-		runScopedOp(cx, scopedOpOptions{
+		kit.RunScopedOp(cx, kit.ScopedOpOptions{
 			Work:    func(context.Context) error { return nil },
 			Finally: cx.Dispose,
 			OnDone:  func(error) { t.Error("OnDone after Finally disposed the owner") },
@@ -222,7 +223,7 @@ func TestRunScopedOpDispose(t *testing.T) {
 			release := make(chan struct{})
 			var workCtx context.Context
 			caller.Run(func() {
-				runScopedOp(owner, scopedOpOptions{
+				kit.RunScopedOp(owner, kit.ScopedOpOptions{
 					CancelOnDispose: cancel,
 					Work: func(ctx context.Context) error {
 						workCtx = ctx
@@ -255,7 +256,7 @@ func TestRunScopedOpTimeout(t *testing.T) {
 	t.Parallel()
 	testScopedOp(t, func(t *testing.T, cx *core.Scope, app *nsgotest.App) {
 		var got error
-		runScopedOp(cx, scopedOpOptions{
+		kit.RunScopedOp(cx, kit.ScopedOpOptions{
 			Timeout: time.Second,
 			Work: func(ctx context.Context) error {
 				<-ctx.Done()
@@ -277,7 +278,7 @@ func TestRunScopedOpRootAndMatrix(t *testing.T) {
 	testScopedOp(t, func(t *testing.T, cx *core.Scope, app *nsgotest.App) {
 		a := &App{}
 		var calls string
-		hook := scopedOpOptions{
+		hook := kit.ScopedOpOptions{
 			Work:   func(context.Context) error { return nil },
 			Guard:  a.sameMatrix(nil),
 			OnDone: func(error) { calls += "hook" },

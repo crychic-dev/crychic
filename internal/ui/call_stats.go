@@ -291,7 +291,7 @@ func (a *App) callStatsButton(cx *core.Scope, placement core.Placement, align co
 		if st.Phase == state.CallConnected {
 			_ = a.callTick.Get()
 			if s := a.callStatsSnapshot(); s.Active && s.Network.HasRTT {
-				return base + " (" + formatLatency(s.Network.RTTMs) + ")"
+				return base + " (" + format.Latency(s.Network.RTTMs) + ")"
 			}
 		}
 		return base
@@ -439,14 +439,14 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 		func() string {
 			n := stats().Network
 			if n.HasRTT {
-				return formatLatency(n.RTTMs)
+				return format.Latency(n.RTTMs)
 			}
 			return locales.ConnMeasuring(cx)
 		},
 		func() string {
 			n := stats().Network
 			if n.HasJitter {
-				return locales.CallStatsJitterShort(cx, formatLatency(n.JitterMs))
+				return locales.CallStatsJitterShort(cx, format.Latency(n.JitterMs))
 			}
 			return ""
 		},
@@ -593,12 +593,12 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 				Then: func(cx *core.Scope) core.Node {
 					return core.View{
 						Children: []core.Node{
-							hairline(a),
+							kit.Hairline(),
 							core.View{Style: core.Style{Padding: core.Edges{Top: kit.Pt(cx, 4)}}, Children: []core.Node{latency, bitrate}},
 							lossAndTotals,
-							hairline(a),
+							kit.Hairline(),
 							connRow,
-							hairline(a),
+							kit.Hairline(),
 							audioRow,
 						},
 					}
@@ -609,7 +609,7 @@ func (a *App) callStatsPopoverContent(cx *core.Scope, open *core.Signal[bool]) c
 				Then: func(cx *core.Scope) core.Node {
 					return core.View{
 						Children: []core.Node{
-							hairline(a),
+							kit.Hairline(),
 							detailsRow,
 						},
 					}

@@ -13,6 +13,8 @@ import (
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
+
+	"crychic/internal/ui/kit"
 )
 
 func TestTransformBoxCropHandlesAndMove(t *testing.T) {
@@ -209,7 +211,7 @@ func TestTransformBoxRotateHandleRecoversPressOriginAfterMouseDragThreshold(t *t
 				frame: core.Bounds{Origin: core.Point{X: 50, Y: 50}, Size: core.Size{Width: 400, Height: 400}},
 			}
 		})
-		return core.View{Style: fillBox}
+		return core.View{Style: kit.FillBox}
 	}, nsgotest.Size(500, 500))
 	app.Advance(0)
 

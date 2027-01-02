@@ -238,7 +238,7 @@ func (a *App) importSchemeFromMessage(cx *core.Scope, m *state.Message) {
 	}
 	encFile := m.MediaFile
 	a.setSchemeImporting(mxc, true)
-	runScopedOpResult(a.chatRootScope(), scopedOpResultOptions[[]byte]{
+	kit.RunScopedOpResult(a.chatRootScope(), kit.ScopedOpResultOptions[[]byte]{
 		CancelOnDispose: true,
 		Finally:         func() { a.setSchemeImporting(mxc, false) },
 		Guard:           a.sameMatrix(a.matrix),

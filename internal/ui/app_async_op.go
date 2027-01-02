@@ -12,14 +12,15 @@ import (
 
 	"crychic/internal/locales"
 	"crychic/internal/ui/format"
+	"crychic/internal/ui/kit"
 )
 
 func (a *App) sameMatrix(svc backend.Service) func() bool {
 	return func() bool { return a != nil && a.matrix == svc }
 }
 
-func (a *App) runRootOp(opts scopedOpOptions) bool {
-	return a != nil && runScopedOp(a.chatRootScope(), opts)
+func (a *App) runRootOp(opts kit.ScopedOpOptions) bool {
+	return a != nil && kit.RunScopedOp(a.chatRootScope(), opts)
 }
 
 // For both Matrix helpers, OnDone observes either outcome after ErrToast or OnOK.
@@ -61,7 +62,7 @@ func (a *App) runMatrixOp(cx *core.Scope, opts matrixOp) bool {
 				opts.OnOK()
 			}
 		},
-		OnDone: opDone(opts.OnDone),
+		OnDone: kit.OpDone(opts.OnDone),
 	})
 }
 
@@ -70,7 +71,7 @@ func runMatrixOpResult[T any](a *App, cx *core.Scope, opts matrixOpResult[T]) bo
 		return false
 	}
 	svc := a.matrix
-	return runScopedOpResult(cx, scopedOpResultOptions[T]{
+	return kit.RunScopedOpResult(cx, kit.ScopedOpResultOptions[T]{
 		Busy: opts.Busy, Timeout: opts.Timeout,
 		CancelOnDispose: opts.CancelOnDispose, Finally: opts.Finally,
 		Guard: a.sameMatrix(svc),
@@ -93,13 +94,13 @@ func runMatrixOpResult[T any](a *App, cx *core.Scope, opts matrixOpResult[T]) bo
 // readThen reads what a dialog or menu is about to show in the background and
 // passes it to then, unless op starts again or the account changes first. What
 // then opens has its content from its first frame.
-func readThen[T any](a *App, op *scopedOp, read func(ctx context.Context, svc backend.Service) T, then func(val T)) {
+func readThen[T any](a *App, op *kit.ScopedOp, read func(ctx context.Context, svc backend.Service) T, then func(val T)) {
 	svc := a.matrix
 	if svc == nil {
 		return
 	}
 	same := a.sameMatrix(svc)
-	startScopedOp(op, 0,
+	kit.StartScopedOp(op, 0,
 		func(ctx context.Context) (T, error) { return read(ctx, svc), nil },
 		func(val T, _ error) {
 			if same() {
@@ -109,9 +110,9 @@ func readThen[T any](a *App, op *scopedOp, read func(ctx context.Context, svc ba
 }
 
 // rootRead returns the operation in slot, which lives as long as the window.
-func (a *App) rootRead(slot **scopedOp) *scopedOp {
-	if cx := a.chatRootScope(); *slot == nil || (*slot).cx != cx {
-		*slot = newScopedOp(cx)
+func (a *App) rootRead(slot **kit.ScopedOp) *kit.ScopedOp {
+	if cx := a.chatRootScope(); *slot == nil || (*slot).Scope != cx {
+		*slot = kit.NewScopedOp(cx)
 	}
 	return *slot
 }
