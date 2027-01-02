@@ -19,6 +19,7 @@ import (
 	"crychic/internal/secretstore/secretstoretest"
 	"crychic/internal/translation"
 	"crychic/internal/translation/providers"
+	"crychic/internal/ui/translationform"
 )
 
 func TestTranslationSettingsSingleBackendAndTargetLanguage(t *testing.T) {
@@ -127,7 +128,7 @@ func TestTranslationModelSettingsSelectSaveAndProbe(t *testing.T) {
 		app.rootCx = cx
 		app.initTranslation(cx, prefs.Translation)
 		st := &settingsState{app: app, cx: cx}
-		return st.translationProviderConfig(cx, initial)
+		return translationform.Form(cx, st.app.translationHost(), initial)
 	}, nsgotest.Size(500, 900))
 	ui.Settle()
 
@@ -194,7 +195,7 @@ func TestTranslationModelSettingsSearch(t *testing.T) {
 	ui := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		app.rootCx = cx
 		app.initTranslation(cx, prefs.Translation)
-		return (&settingsState{app: app, cx: cx}).translationProviderConfig(cx, initial)
+		return translationform.Form(cx, app.translationHost(), initial)
 	}, nsgotest.Size(500, 900))
 	ui.Settle()
 	ui.Type("role:textbox >> nth=1", "synthetic-settings-key")
@@ -274,15 +275,15 @@ func (p *fakeAppleUIProvider) Translate(_ context.Context, req translation.Reque
 
 func TestTranslationSettingsAppleTranslate(t *testing.T) {
 	oldAvail := appleTranslateAvailable
-	oldNew := newZeroConfigTranslationProvider
+	oldNew := translationform.NewZeroConfigProvider
 	t.Cleanup(func() {
 		appleTranslateAvailable = oldAvail
-		newZeroConfigTranslationProvider = oldNew
+		translationform.NewZeroConfigProvider = oldNew
 	})
 
 	fake := &fakeAppleUIProvider{}
 	appleTranslateAvailable = func() bool { return true }
-	newZeroConfigTranslationProvider = func(prefs config.TranslationProviderPrefs) (translation.Provider, error) {
+	translationform.NewZeroConfigProvider = func(prefs config.TranslationProviderPrefs) (translation.Provider, error) {
 		if prefs.Kind == providers.AppleTranslateID {
 			return fake, nil
 		}
@@ -373,11 +374,11 @@ func (p *fakeTaggedUIProvider) TranslateTaggedHTML(_ context.Context, req transl
 }
 
 func TestTranslationSettingsFormattingCheck(t *testing.T) {
-	oldNew := newZeroConfigTranslationProvider
-	t.Cleanup(func() { newZeroConfigTranslationProvider = oldNew })
+	oldNew := translationform.NewZeroConfigProvider
+	t.Cleanup(func() { translationform.NewZeroConfigProvider = oldNew })
 
 	fake := &fakeTaggedUIProvider{corruptSecond: true}
-	newZeroConfigTranslationProvider = func(prefs config.TranslationProviderPrefs) (translation.Provider, error) {
+	translationform.NewZeroConfigProvider = func(prefs config.TranslationProviderPrefs) (translation.Provider, error) {
 		if prefs.Kind == providers.GoogleWebID {
 			return fake, nil
 		}

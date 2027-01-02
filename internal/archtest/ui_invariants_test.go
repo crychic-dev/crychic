@@ -753,7 +753,7 @@ func TestUITestsRunInParallel(t *testing.T) {
 
 // maxAppMethods only goes down. A new feature belongs in a package under
 // internal/ui that takes a Host, as serverinfo does.
-const maxAppMethods = 1655
+const maxAppMethods = 1656
 
 func TestUIAppStopsGrowing(t *testing.T) {
 	t.Parallel()

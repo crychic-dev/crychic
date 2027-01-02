@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ui
+package translationform
 
 import (
 	"context"
@@ -43,9 +43,10 @@ func (s draftSecretStore) Get(key string) (string, bool, error) {
 func (s draftSecretStore) Set(string, string) error {
 	return errors.New("read-only draft secret store")
 }
+
 func (s draftSecretStore) Delete(string) error { return errors.New("read-only draft secret store") }
 
-func isLLMTranslationKind(kind string) bool {
+func IsLLM(kind string) bool {
 	return kind == providers.OllamaID || kind == providers.LMStudioID || kind == providers.OpenAICompatibleID
 }
 
@@ -62,12 +63,21 @@ func defaultProviderEndpoint(kind string) string {
 	}
 }
 
-var newZeroConfigTranslationProvider = func(prefs config.TranslationProviderPrefs) (translation.Provider, error) {
+var NewZeroConfigProvider = func(prefs config.TranslationProviderPrefs) (translation.Provider, error) {
 	return providers.NewConfigured(prefs, nil, nil, nil)
 }
 
-func (s *settingsState) translationProviderConfig(cx *core.Scope, initial config.TranslationProviderPrefs) core.Node {
-	a := s.app
+// Host is what the form needs from the window.
+type Host struct {
+	Secrets secretstore.Store
+	// Target is the language messages are translated to.
+	Target       func(cx *core.Scope) translation.Language
+	ProviderName func(cx *core.Scope, id string) string
+	Save         func(change func(*config.TranslationPrefs))
+}
+
+// Form edits how one translation service is reached.
+func Form(cx *core.Scope, host Host, initial config.TranslationProviderPrefs) core.Node {
 	kind := initial.Kind
 	if kind == "" {
 		kind = initial.ID
@@ -177,12 +187,12 @@ func (s *settingsState) translationProviderConfig(cx *core.Scope, initial config
 	save := func() {
 		invalidate()
 		prefs := draft()
-		if _, err := providers.NewConfigured(prefs, a.translationSecrets, nil, nil); err != nil {
+		if _, err := providers.NewConfigured(prefs, host.Secrets, nil, nil); err != nil {
 			status.Set("invalid")
 			return
 		}
 		if value := key.GetUntracked(); value != "" {
-			if strings.ContainsAny(value, "\r\n") || a.translationSecrets == nil {
+			if strings.ContainsAny(value, "\r\n") || host.Secrets == nil {
 				status.Set("credential")
 				return
 			}
@@ -190,7 +200,7 @@ func (s *settingsState) translationProviderConfig(cx *core.Scope, initial config
 			if reference == "" {
 				reference = "translation/" + prefs.ID
 			}
-			if err := a.translationSecrets.Set(reference, value); err != nil {
+			if err := host.Secrets.Set(reference, value); err != nil {
 				status.Set("credential")
 				return
 			}
@@ -198,7 +208,7 @@ func (s *settingsState) translationProviderConfig(cx *core.Scope, initial config
 		}
 		if kind == providers.DeepLXID {
 			if value := queryToken.GetUntracked(); value != "" {
-				if strings.ContainsAny(value, "\r\n") || a.translationSecrets == nil {
+				if strings.ContainsAny(value, "\r\n") || host.Secrets == nil {
 					status.Set("credential")
 					return
 				}
@@ -206,7 +216,7 @@ func (s *settingsState) translationProviderConfig(cx *core.Scope, initial config
 				if reference == "" {
 					reference = "translation/" + prefs.ID + "/query"
 				}
-				if err := a.translationSecrets.Set(reference, value); err != nil {
+				if err := host.Secrets.Set(reference, value); err != nil {
 					status.Set("credential")
 					return
 				}
@@ -214,7 +224,7 @@ func (s *settingsState) translationProviderConfig(cx *core.Scope, initial config
 			}
 		}
 		saved.Set(prefs)
-		a.saveTranslationPrefs(func(settings *config.TranslationPrefs) {
+		host.Save(func(settings *config.TranslationPrefs) {
 			settings.DefaultProvider = prefs.ID
 			for i := range settings.Providers {
 				settings.Providers[i].Enabled = false
@@ -234,7 +244,7 @@ func (s *settingsState) translationProviderConfig(cx *core.Scope, initial config
 	probe := func(connection bool) {
 		invalidate()
 		prefs := draft()
-		secrets := a.translationSecrets
+		secrets := host.Secrets
 		overrides := map[string]string{}
 		if value := key.GetUntracked(); value != "" {
 			ref := prefs.CredentialID
@@ -266,7 +276,7 @@ func (s *settingsState) translationProviderConfig(cx *core.Scope, initial config
 		if seconds == 0 {
 			seconds = 120
 		}
-		if !connection || !isLLMTranslationKind(kind) {
+		if !connection || !IsLLM(kind) {
 			seconds = 15
 		}
 		ctx, stop := context.WithTimeout(context.Background(), time.Duration(seconds)*time.Second)
@@ -277,7 +287,7 @@ func (s *settingsState) translationProviderConfig(cx *core.Scope, initial config
 		} else {
 			refreshingModels.Set(true)
 		}
-		pair := a.translationTarget(cx)
+		pair := host.Target(cx)
 		go func() {
 			defer stop()
 			var list []string
@@ -487,7 +497,7 @@ func (s *settingsState) translationProviderConfig(cx *core.Scope, initial config
 						core.Show{
 							When: refreshingModels.Get,
 							Then: func(*core.Scope) core.Node {
-								return nsui.Spinner{Size: kit.Pt(cx, 14), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return a.roles().Accent }}
+								return nsui.Spinner{Size: kit.Pt(cx, 14), LineWidth: kit.Pt(cx, 2), Tint: func() core.Color { return kit.Roles(cx).Accent }}
 							},
 							Else: func(btnCx *core.Scope) core.Node {
 								return kit.WithTestID(
@@ -552,7 +562,7 @@ func (s *settingsState) translationProviderConfig(cx *core.Scope, initial config
 			core.Text{
 				ContentFunc: statusText,
 				StyleFunc: func() core.Style {
-					p := a.roles()
+					p := kit.Roles(cx)
 					c := p.TextSecondary
 					if !testingConn.Get() && !refreshingModels.Get() {
 						switch status.Get() {
@@ -596,7 +606,7 @@ func (s *settingsState) translationProviderConfig(cx *core.Scope, initial config
 	return core.View{
 		Style: core.Style{Gap: kit.Pt(cx, 8)},
 		Children: []core.Node{
-			kit.PreferencesGroup(cx, func() string { return a.translationProviderName(cx, initial.ID) }, nil, rows...),
+			kit.PreferencesGroup(cx, func() string { return host.ProviderName(cx, initial.ID) }, nil, rows...),
 			footer,
 		},
 	}

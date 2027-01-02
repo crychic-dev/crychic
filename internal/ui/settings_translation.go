@@ -25,6 +25,7 @@ import (
 
 	"crychic/internal/theme"
 	"crychic/internal/ui/kit"
+	"crychic/internal/ui/translationform"
 )
 
 var appleTranslateAvailable = providers.AppleTranslateAvailable
@@ -106,7 +107,7 @@ func (a *App) translationServiceSummary(cx *core.Scope) string {
 			if kind == "" {
 				kind = item.ID
 			}
-			if model := strings.TrimSpace(item.Model); isLLMTranslationKind(kind) && model != "" {
+			if model := strings.TrimSpace(item.Model); translationform.IsLLM(kind) && model != "" {
 				return locales.TranslationProviderModel(cx, name, model)
 			}
 			break
@@ -313,7 +314,7 @@ func (s *settingsState) translationServicePage(cx *core.Scope) core.Node {
 							return core.Group{test, s.translationOfflineModelsSection(cx, inventoryRev)}
 						}
 						if isConfigurableTranslationProvider(prefs.Kind) {
-							return core.Group{test, s.translationProviderConfig(cx, prefs)}
+							return core.Group{test, translationform.Form(cx, s.app.translationHost(), prefs)}
 						}
 						return test
 					}),
@@ -593,7 +594,7 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 				}
 				return nil, 0, locales.TranslationServiceInvalid(cx)
 			}
-			if isLLMTranslationKind(prefs.Kind) {
+			if translationform.IsLLM(prefs.Kind) {
 				seconds := prefs.TimeoutSeconds
 				if seconds == 0 {
 					seconds = 120
@@ -602,7 +603,7 @@ func (s *settingsState) translationTestSection(cx *core.Scope, providerID string
 			}
 			return provider, timeout, ""
 		}
-		provider, err := newZeroConfigTranslationProvider(config.TranslationProviderPrefs{ID: providerID, Kind: providerID})
+		provider, err := translationform.NewZeroConfigProvider(config.TranslationProviderPrefs{ID: providerID, Kind: providerID})
 		if err != nil {
 			return nil, 0, translationTestErrorMessage(cx, err)
 		}
@@ -1465,4 +1466,13 @@ func (s *settingsState) translationCacheGroup(cx *core.Scope) core.Node {
 			nil,
 		),
 	)
+}
+
+func (a *App) translationHost() translationform.Host {
+	return translationform.Host{
+		Secrets:      a.translationSecrets,
+		Target:       a.translationTarget,
+		ProviderName: a.translationProviderName,
+		Save:         a.saveTranslationPrefs,
+	}
 }
