@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package config
+package settingsdb
 
 import (
 	"context"
@@ -61,7 +61,7 @@ func upgradeSettingsV6(ctx context.Context, db *dbutil.Database) error {
 }
 
 // Keep the migration journal separate from resettable preferences.
-func (d *SettingsDB) DatabaseMode(ctx context.Context, scope string) (string, error) {
+func (d *DB) DatabaseMode(ctx context.Context, scope string) (string, error) {
 	if d == nil {
 		return "plain", nil
 	}
@@ -73,12 +73,12 @@ func (d *SettingsDB) DatabaseMode(ctx context.Context, scope string) (string, er
 	return mode, err
 }
 
-func (d *SettingsDB) DatabaseEncryptionEnabled(ctx context.Context) (bool, error) {
+func (d *DB) DatabaseEncryptionEnabled(ctx context.Context) (bool, error) {
 	mode, err := d.DatabaseMode(ctx, accountreg.GlobalScope)
 	return mode == "encrypted", err
 }
 
-func (d *SettingsDB) SetDatabaseEncryptionEnabled(ctx context.Context, enabled bool) error {
+func (d *DB) SetDatabaseEncryptionEnabled(ctx context.Context, enabled bool) error {
 	mode := "plain"
 	if enabled {
 		mode = "encrypted"
@@ -86,7 +86,7 @@ func (d *SettingsDB) SetDatabaseEncryptionEnabled(ctx context.Context, enabled b
 	return d.SetDatabaseMode(ctx, accountreg.GlobalScope, mode)
 }
 
-func (d *SettingsDB) PendingDatabaseMigration(ctx context.Context) (string, error) {
+func (d *DB) PendingDatabaseMigration(ctx context.Context) (string, error) {
 	if d == nil {
 		return "", nil
 	}
@@ -98,7 +98,7 @@ func (d *SettingsDB) PendingDatabaseMigration(ctx context.Context) (string, erro
 	return mode, err
 }
 
-func (d *SettingsDB) SetDatabaseMode(ctx context.Context, scope, mode string) error {
+func (d *DB) SetDatabaseMode(ctx context.Context, scope, mode string) error {
 	if d == nil {
 		return errors.New("missing settings db")
 	}
@@ -107,7 +107,7 @@ func (d *SettingsDB) SetDatabaseMode(ctx context.Context, scope, mode string) er
 }
 
 // SetDatabaseModes sets the mode of every given scope, or of none.
-func (d *SettingsDB) SetDatabaseModes(ctx context.Context, modes map[string]string) error {
+func (d *DB) SetDatabaseModes(ctx context.Context, modes map[string]string) error {
 	if d == nil {
 		return errors.New("missing settings db")
 	}
@@ -207,14 +207,12 @@ func upgradeSettingsV2(ctx context.Context, db *dbutil.Database) error {
 
 // SettingsDB keeps the settings that differ from their defaults, for this
 // device and for each account.
-type SettingsDB struct {
+type DB struct {
 	db *dbutil.Database
 }
 
-var _ Storage = (*SettingsDB)(nil)
-
 // CheckSettingsDBFile verifies that settings.db in dir is not newer than this build supports.
-func CheckSettingsDBFile(ctx context.Context, dir string) error {
+func CheckFile(ctx context.Context, dir string) error {
 	if dir == "" {
 		return nil
 	}
@@ -224,7 +222,7 @@ func CheckSettingsDBFile(ctx context.Context, dir string) error {
 // CheckSettingsDBCurrent is CheckSettingsDBFile for a caller that must not
 // change settings.db: it also refuses one that is missing, or that waits for
 // an upgrade, with schemaver.ErrUpgradePending.
-func CheckSettingsDBCurrent(ctx context.Context, dir string) error {
+func CheckCurrent(ctx context.Context, dir string) error {
 	path := filepath.Join(dir, settingsDBFile)
 	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
 		return fmt.Errorf("%w: no %s yet", schemaver.ErrUpgradePending, path)
@@ -233,7 +231,7 @@ func CheckSettingsDBCurrent(ctx context.Context, dir string) error {
 }
 
 // OpenSettingsDB opens or creates settings.db in dir.
-func OpenSettingsDB(dir string) (*SettingsDB, error) {
+func Open(dir string) (*DB, error) {
 	if dir == "" {
 		return nil, errors.New("the system gives the app no directory for its files")
 	}
@@ -261,11 +259,11 @@ func OpenSettingsDB(dir string) (*SettingsDB, error) {
 		_ = db.Close()
 		return nil, fmt.Errorf("upgrade settings db: %w", err)
 	}
-	return &SettingsDB{db: db}, nil
+	return &DB{db: db}, nil
 }
 
 // Close closes the database.
-func (d *SettingsDB) Close() error {
+func (d *DB) Close() error {
 	if d == nil {
 		return nil
 	}
@@ -273,7 +271,7 @@ func (d *SettingsDB) Close() error {
 }
 
 // Rows reads the stored values of scope by key.
-func (d *SettingsDB) Rows(ctx context.Context, scope string) (map[string]jsontext.Value, error) {
+func (d *DB) Rows(ctx context.Context, scope string) (map[string]jsontext.Value, error) {
 	rows, err := d.db.Query(ctx, `SELECT key, value FROM setting WHERE scope = $1`, scope)
 	if err != nil {
 		return nil, err
@@ -291,7 +289,7 @@ func (d *SettingsDB) Rows(ctx context.Context, scope string) (map[string]jsontex
 }
 
 // Entries reads the stored per-entry values of scope by setting key and entry key.
-func (d *SettingsDB) Entries(ctx context.Context, scope string) (map[string]map[string]jsontext.Value, error) {
+func (d *DB) Entries(ctx context.Context, scope string) (map[string]map[string]jsontext.Value, error) {
 	rows, err := d.db.Query(ctx, `SELECT key, entry, value FROM setting_entry WHERE scope = $1`, scope)
 	if err != nil {
 		return nil, err
@@ -313,18 +311,18 @@ func (d *SettingsDB) Entries(ctx context.Context, scope string) (map[string]map[
 
 // Write stores the values in changes for scope; a nil value deletes the key,
 // which then takes its default.
-func (d *SettingsDB) Write(ctx context.Context, scope string, changes map[string]jsontext.Value) error {
+func (d *DB) Write(ctx context.Context, scope string, changes map[string]jsontext.Value) error {
 	return d.WriteBatch(ctx, scope, changes, nil)
 }
 
 // WriteEntries stores the per-entry values in changes for scope; a nil value
 // deletes that entry.
-func (d *SettingsDB) WriteEntries(ctx context.Context, scope string, changes map[string]map[string]jsontext.Value) error {
+func (d *DB) WriteEntries(ctx context.Context, scope string, changes map[string]map[string]jsontext.Value) error {
 	return d.WriteBatch(ctx, scope, nil, changes)
 }
 
 // WriteBatch stores scalar and per-entry changes for scope in one transaction.
-func (d *SettingsDB) WriteBatch(ctx context.Context, scope string, rows map[string]jsontext.Value, entries map[string]map[string]jsontext.Value) error {
+func (d *DB) WriteBatch(ctx context.Context, scope string, rows map[string]jsontext.Value, entries map[string]map[string]jsontext.Value) error {
 	if len(rows) == 0 && len(entries) == 0 {
 		return nil
 	}
@@ -336,7 +334,7 @@ func (d *SettingsDB) WriteBatch(ctx context.Context, scope string, rows map[stri
 	})
 }
 
-func (d *SettingsDB) writeTx(ctx context.Context, scope string, changes map[string]jsontext.Value) error {
+func (d *DB) writeTx(ctx context.Context, scope string, changes map[string]jsontext.Value) error {
 	for key, value := range changes {
 		var err error
 		if value == nil {
@@ -352,7 +350,7 @@ func (d *SettingsDB) writeTx(ctx context.Context, scope string, changes map[stri
 	return nil
 }
 
-func (d *SettingsDB) writeEntriesTx(ctx context.Context, scope string, changes map[string]map[string]jsontext.Value) error {
+func (d *DB) writeEntriesTx(ctx context.Context, scope string, changes map[string]map[string]jsontext.Value) error {
 	for key, entries := range changes {
 		for entry, value := range entries {
 			var err error
@@ -372,7 +370,7 @@ func (d *SettingsDB) writeEntriesTx(ctx context.Context, scope string, changes m
 
 // Imported reports whether the older preferences file of scope was already
 // read into the database, or scope started in the database.
-func (d *SettingsDB) Imported(ctx context.Context, scope string) (bool, error) {
+func (d *DB) Imported(ctx context.Context, scope string) (bool, error) {
 	var at int64
 	err := d.db.QueryRow(ctx, `SELECT imported_at FROM setting_import WHERE scope = $1`, scope).Scan(&at)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -383,7 +381,7 @@ func (d *SettingsDB) Imported(ctx context.Context, scope string) (bool, error) {
 
 // Import stores rows and entries for scope and records that scope no longer
 // reads its older preferences file, at once.
-func (d *SettingsDB) Import(ctx context.Context, scope string, rows map[string]jsontext.Value, entries map[string]map[string]jsontext.Value) error {
+func (d *DB) Import(ctx context.Context, scope string, rows map[string]jsontext.Value, entries map[string]map[string]jsontext.Value) error {
 	return d.db.DoTxn(ctx, nil, func(ctx context.Context) error {
 		if err := d.writeTx(ctx, scope, rows); err != nil {
 			return err
@@ -398,7 +396,7 @@ func (d *SettingsDB) Import(ctx context.Context, scope string, rows map[string]j
 }
 
 // DeleteScope forgets every setting of scope, as when its account is removed.
-func (d *SettingsDB) DeleteScope(ctx context.Context, scope string) error {
+func (d *DB) DeleteScope(ctx context.Context, scope string) error {
 	if d == nil {
 		return nil
 	}
@@ -421,7 +419,7 @@ func (d *SettingsDB) DeleteScope(ctx context.Context, scope string) error {
 }
 
 // DeleteOtherAccounts forgets the settings of every account not in keep.
-func (d *SettingsDB) DeleteOtherAccounts(ctx context.Context, keep []string) error {
+func (d *DB) DeleteOtherAccounts(ctx context.Context, keep []string) error {
 	if d == nil {
 		return nil
 	}
@@ -457,7 +455,7 @@ func (d *SettingsDB) DeleteOtherAccounts(ctx context.Context, keep []string) err
 
 // AccountRegistry reads the stored account registry from settings.db.
 // found is false until a registry has been saved or imported.
-func (d *SettingsDB) AccountRegistry(ctx context.Context) (reg accountreg.Registry, found bool, err error) {
+func (d *DB) AccountRegistry(ctx context.Context) (reg accountreg.Registry, found bool, err error) {
 	if d == nil {
 		return accountreg.Registry{Version: accountreg.Version}, false, nil
 	}
@@ -500,7 +498,7 @@ func (d *SettingsDB) AccountRegistry(ctx context.Context) (reg accountreg.Regist
 }
 
 // SaveAccountRegistry replaces the stored account registry in settings.db.
-func (d *SettingsDB) SaveAccountRegistry(ctx context.Context, reg accountreg.Registry) error {
+func (d *DB) SaveAccountRegistry(ctx context.Context, reg accountreg.Registry) error {
 	if d == nil {
 		return nil
 	}

@@ -1,10 +1,11 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package config
+package settingsdb
 
 import (
 	"bytes"
+	"crychic/internal/config"
 	"errors"
 	"path/filepath"
 	"slices"
@@ -36,7 +37,7 @@ func TestReleaseSettingsUpgrade(t *testing.T) {
 	if err := wrapped.Upgrade(ctx); err != nil {
 		t.Fatal(err)
 	}
-	old := &SettingsDB{db: wrapped}
+	old := &DB{db: wrapped}
 	reg := accountreg.Registry{ActiveAccountID: "bob", Accounts: []accountreg.Entry{
 		{ID: "alice", UserID: "@alice:example.org"}, {ID: "bob", UserID: "@bob:example.org"},
 	}}
@@ -62,11 +63,11 @@ func TestReleaseSettingsUpgrade(t *testing.T) {
 	if err := old.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if err := CheckSettingsDBCurrent(ctx, dir); !errors.Is(err, schemaver.ErrUpgradePending) {
+	if err := CheckCurrent(ctx, dir); !errors.Is(err, schemaver.ErrUpgradePending) {
 		t.Fatalf("preflight: %v", err)
 	}
 	db := openTestDB(t, dir)
-	if err := CheckSettingsDBCurrent(ctx, dir); err != nil {
+	if err := CheckCurrent(ctx, dir); err != nil {
 		t.Fatal(err)
 	}
 	if err := dbguard.CheckFile(ctx, path, dbguard.TableCheck{Table: "version", MaxSupported: 8}); !errors.Is(err, schemaver.ErrDatabaseDowngrade) {
@@ -81,7 +82,7 @@ func TestReleaseSettingsUpgrade(t *testing.T) {
 		t.Fatalf("registry: %+v, found=%v, err=%v", got, found, err)
 	}
 	for _, account := range reg.Accounts {
-		prefs, err := OpenAccountPrefsStore(ctx, db, account.ID, nil, nil)
+		prefs, err := config.OpenAccountPrefsStore(ctx, db, account.ID, nil, nil)
 		if err != nil {
 			t.Fatal(err)
 		}

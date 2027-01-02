@@ -13,6 +13,7 @@ import (
 	"maunium.net/go/mautrix"
 
 	"crychic/internal/config"
+	"crychic/internal/config/settingsdb"
 	"crychic/internal/hicli"
 	"crychic/internal/matrix/mxmodel"
 )
@@ -92,7 +93,7 @@ func TestPushEndpointMovesAndStops(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	db, err := config.OpenSettingsDB(t.TempDir())
+	db, err := settingsdb.Open(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -174,7 +175,7 @@ func TestPushReceiptFollowsSubscription(t *testing.T) {
 	const receipt = "v1.12K1JctgefosNbdHWRbBGKSC1CIKnE2Pj8_5fL65BQE.aIpXvk7OjvY1sN6ehHxUT7WTv8LTe-_6uSrllS9yeWo"
 	const key = "moe.crychic.push_receipt"
 	ctx := t.Context()
-	db, err := config.OpenSettingsDB(t.TempDir())
+	db, err := settingsdb.Open(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}

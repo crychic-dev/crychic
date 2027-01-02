@@ -24,6 +24,7 @@ import (
 	"crychic/internal/cache"
 	"crychic/internal/config"
 	"crychic/internal/config/configtest"
+	"crychic/internal/config/settingsdb"
 	"crychic/internal/custody"
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmodel"
@@ -495,7 +496,7 @@ func TestMultiAccountLogoutRegistryFailureKeepsWorkspace(t *testing.T) {
 	a.composer.setText("unfinished message")
 	thread := composerTarget{Room: "!alpha:example.org", Thread: "$m-Alpha Room"}
 	a.saveComposerDraft(thread, composerDraft{content: mxrich.MarkdownDraft("unfinished reply")})
-	if err := a.prefsStore.DB().(*config.SettingsDB).Close(); err != nil {
+	if err := a.prefsStore.DB().(*settingsdb.DB).Close(); err != nil {
 		t.Fatal(err)
 	}
 

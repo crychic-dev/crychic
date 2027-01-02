@@ -21,10 +21,11 @@ import re, subprocess, sys
 ref = sys.argv[1]
 sql_count = int(sys.argv[2])
 targets = [
-    ('cacheUpgrades', 'internal/cache/cache.go'),
-    ('settingsUpgrades', 'internal/config/settings_db.go'),
-    ('AccountTokenUpgrades', 'internal/hicli/database/account_tokens.go'),
-    ('upgrades.Table', 'internal/hicli/database/upgrades/upgrades.go'),
+    ('cacheUpgrades', ['internal/cache/cache.go']),
+    # Older releases have the second path.
+    ('settingsUpgrades', ['internal/config/settingsdb/settings_db.go', 'internal/config/settings_db.go']),
+    ('AccountTokenUpgrades', ['internal/hicli/database/account_tokens.go']),
+    ('upgrades.Table', ['internal/hicli/database/upgrades/upgrades.go']),
 ]
 
 def strip_go_noise(src: str) -> str:
@@ -74,7 +75,11 @@ def strip_go_noise(src: str) -> str:
             i += 1
     return ''.join(out)
 
-for label, path in targets:
+def in_ref(path: str) -> bool:
+    return subprocess.run(['git', 'cat-file', '-e', f'{ref}:{path}'], stderr=subprocess.DEVNULL).returncode == 0
+
+for label, paths in targets:
+    path = next(filter(in_ref, paths), paths[0])
     var_name = label.split('.')[-1]
     raw = subprocess.check_output(['git', 'show', f'{ref}:{path}'], text=True)
     clean = strip_go_noise(raw)

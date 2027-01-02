@@ -12,13 +12,14 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
 	"crychic/internal/config"
+	"crychic/internal/config/settingsdb"
 	"crychic/internal/state"
 )
 
 func TestBackgroundLifecycleFlushesPendingPrefs(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
-	db, err := config.OpenSettingsDB(dir)
+	db, err := settingsdb.Open(dir)
 	if err != nil {
 		t.Fatal(err)
 	}

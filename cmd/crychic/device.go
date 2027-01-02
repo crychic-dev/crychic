@@ -16,6 +16,7 @@ import (
 	"crychic"
 	"crychic/internal/applog"
 	"crychic/internal/config"
+	"crychic/internal/config/settingsdb"
 	"crychic/internal/netfault"
 	"crychic/internal/netproxy"
 )
@@ -23,7 +24,7 @@ import (
 // device is what a run of Crychic opens before any account: this device's
 // settings.
 type device struct {
-	settings  *config.SettingsDB
+	settings  *settingsdb.DB
 	prefs     *config.PrefsStore
 	overrides *config.OverridesWatcher
 }
@@ -31,7 +32,7 @@ type device struct {
 // openDevice opens the settings in dirs, with those settings.json sets
 // applied.
 func openDevice(dirs config.Dirs, log zerolog.Logger) (*device, error) {
-	settings, err := config.OpenSettingsDB(dirs.Data)
+	settings, err := settingsdb.Open(dirs.Data)
 	if err != nil {
 		return nil, fmt.Errorf("open the settings: %w", err)
 	}

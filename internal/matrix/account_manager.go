@@ -22,6 +22,7 @@ import (
 	"crychic/internal/backend"
 	"crychic/internal/cache"
 	"crychic/internal/config"
+	"crychic/internal/config/settingsdb"
 	"crychic/internal/custody"
 	"crychic/internal/hicli"
 	"crychic/internal/localsecurity"
@@ -114,8 +115,8 @@ func NewAccountManager(baseDirs config.Dirs, globalPrefs *config.PrefsStore, log
 
 // settingsDB is the database behind the device's settings, or nil when they are
 // kept in memory.
-func (m *AccountManager) settingsDB() *config.SettingsDB {
-	db, _ := m.globalPrefs.DB().(*config.SettingsDB)
+func (m *AccountManager) settingsDB() *settingsdb.DB {
+	db, _ := m.globalPrefs.DB().(*settingsdb.DB)
 	return db
 }
 

@@ -16,6 +16,7 @@ import (
 
 	"crychic/internal/config"
 	"crychic/internal/config/configtest"
+	"crychic/internal/config/settingsdb"
 	"crychic/internal/localsecurity"
 	"crychic/internal/matrix"
 	"crychic/internal/state"
@@ -70,7 +71,7 @@ func newBlockedLoginTestApp(t *testing.T) (*App, backend.Accounts, *nsgotest.App
 	t.Helper()
 	dirs := config.Dirs{Config: t.TempDir(), Data: t.TempDir(), Cache: t.TempDir(), Logs: t.TempDir()}
 	prefs := configtest.PrefsStore(t, dirs.Config, config.DefaultPreferences())
-	if err := prefs.DB().(*config.SettingsDB).SetDatabaseEncryptionEnabled(t.Context(), true); err != nil {
+	if err := prefs.DB().(*settingsdb.DB).SetDatabaseEncryptionEnabled(t.Context(), true); err != nil {
 		t.Fatal(err)
 	}
 	mgr := matrix.NewAccountManager(dirs, prefs, zerolog.Nop(), nil)

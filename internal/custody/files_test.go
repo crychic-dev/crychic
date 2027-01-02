@@ -19,6 +19,7 @@ import (
 	"crychic/internal/cache"
 	"crychic/internal/config"
 	"crychic/internal/config/configtest"
+	"crychic/internal/config/settingsdb"
 	"crychic/internal/hicli"
 	"crychic/internal/localsecurity"
 	"crychic/internal/secretstore"
@@ -250,7 +251,7 @@ func TestDatabaseEncryptionWALRecovery(t *testing.T) {
 
 func TestDatabaseModeRecovery(t *testing.T) {
 	dirs, vault := encryptionFixture(t)
-	db := configtest.PrefsStore(t, t.TempDir(), config.DefaultPreferences()).DB().(*config.SettingsDB)
+	db := configtest.PrefsStore(t, t.TempDir(), config.DefaultPreferences()).DB().(*settingsdb.DB)
 	c := New(db, vault, func(err error) { t.Error(err) })
 	a := Account{ID: "a", Dirs: dirs}
 	checkMode := func(want localsecurity.DatabaseMode) {

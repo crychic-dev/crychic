@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Crychic Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package config
+package settingsdb
 
 import (
 	"context"
@@ -49,7 +49,7 @@ func validateVault(v keywrap.Vault) error {
 }
 
 // HasPassphraseVault reports whether a passphrase vault is configured.
-func (d *SettingsDB) HasPassphraseVault(ctx context.Context) (bool, error) {
+func (d *DB) HasPassphraseVault(ctx context.Context) (bool, error) {
 	if d == nil {
 		return false, nil
 	}
@@ -59,7 +59,7 @@ func (d *SettingsDB) HasPassphraseVault(ctx context.Context) (bool, error) {
 }
 
 // PassphraseVault reads the configured passphrase vault, if any.
-func (d *SettingsDB) PassphraseVault(ctx context.Context) (keywrap.Vault, bool, error) {
+func (d *DB) PassphraseVault(ctx context.Context) (keywrap.Vault, bool, error) {
 	if d == nil {
 		return keywrap.Vault{}, false, nil
 	}
@@ -94,7 +94,7 @@ func (d *SettingsDB) PassphraseVault(ctx context.Context) (keywrap.Vault, bool, 
 }
 
 // SetPassphraseVault replaces the stored passphrase vault entry without touching wrapped account keys.
-func (d *SettingsDB) SetPassphraseVault(ctx context.Context, v keywrap.Vault) error {
+func (d *DB) SetPassphraseVault(ctx context.Context, v keywrap.Vault) error {
 	if d == nil {
 		return errors.New("missing settings db")
 	}
@@ -117,7 +117,7 @@ func (d *SettingsDB) SetPassphraseVault(ctx context.Context, v keywrap.Vault) er
 }
 
 // EnablePassphraseVault atomically stores the vault and all wrapped account root keys.
-func (d *SettingsDB) EnablePassphraseVault(ctx context.Context, v keywrap.Vault, wraps map[string][]byte) error {
+func (d *DB) EnablePassphraseVault(ctx context.Context, v keywrap.Vault, wraps map[string][]byte) error {
 	if d == nil {
 		return errors.New("missing settings db")
 	}
@@ -149,7 +149,7 @@ func (d *SettingsDB) EnablePassphraseVault(ctx context.Context, v keywrap.Vault,
 }
 
 // ClearPassphraseVault atomically removes the passphrase vault and all wrapped account keys.
-func (d *SettingsDB) ClearPassphraseVault(ctx context.Context) error {
+func (d *DB) ClearPassphraseVault(ctx context.Context) error {
 	if d == nil {
 		return errors.New("missing settings db")
 	}
@@ -159,7 +159,7 @@ func (d *SettingsDB) ClearPassphraseVault(ctx context.Context) error {
 // ClearPassphraseVaultInTxn removes the vault and its wrapped keys as part of the
 // caller's transaction, so a vault cleanup cannot half-commit with the change that
 // made it necessary.
-func (d *SettingsDB) ClearPassphraseVaultInTxn(ctx context.Context, fn func(context.Context) error) error {
+func (d *DB) ClearPassphraseVaultInTxn(ctx context.Context, fn func(context.Context) error) error {
 	if d == nil {
 		return errors.New("missing settings db")
 	}
@@ -171,7 +171,7 @@ func (d *SettingsDB) ClearPassphraseVaultInTxn(ctx context.Context, fn func(cont
 	})
 }
 
-func (d *SettingsDB) clearPassphraseVault(ctx context.Context) error {
+func (d *DB) clearPassphraseVault(ctx context.Context) error {
 	if _, err := d.db.Exec(ctx, "DELETE FROM account_key_wrap"); err != nil {
 		return err
 	}
@@ -180,7 +180,7 @@ func (d *SettingsDB) clearPassphraseVault(ctx context.Context) error {
 }
 
 // AccountKeyWrap reads the wrapped root key for scope.
-func (d *SettingsDB) AccountKeyWrap(ctx context.Context, scope string) ([]byte, bool, error) {
+func (d *DB) AccountKeyWrap(ctx context.Context, scope string) ([]byte, bool, error) {
 	if d == nil {
 		return nil, false, nil
 	}
@@ -196,7 +196,7 @@ func (d *SettingsDB) AccountKeyWrap(ctx context.Context, scope string) ([]byte, 
 }
 
 // AccountKeyWraps returns every stored wrapped account root key keyed by scope.
-func (d *SettingsDB) AccountKeyWraps(ctx context.Context) (map[string][]byte, error) {
+func (d *DB) AccountKeyWraps(ctx context.Context) (map[string][]byte, error) {
 	if d == nil {
 		return nil, nil
 	}
@@ -218,7 +218,7 @@ func (d *SettingsDB) AccountKeyWraps(ctx context.Context) (map[string][]byte, er
 }
 
 // SetAccountKeyWrap stores or updates the wrapped root key for scope.
-func (d *SettingsDB) SetAccountKeyWrap(ctx context.Context, scope string, wrapped []byte) error {
+func (d *DB) SetAccountKeyWrap(ctx context.Context, scope string, wrapped []byte) error {
 	if d == nil {
 		return errors.New("missing settings db")
 	}
@@ -236,7 +236,7 @@ func (d *SettingsDB) SetAccountKeyWrap(ctx context.Context, scope string, wrappe
 }
 
 // DeleteAccountKeyWrap removes the wrapped root key for scope.
-func (d *SettingsDB) DeleteAccountKeyWrap(ctx context.Context, scope string) error {
+func (d *DB) DeleteAccountKeyWrap(ctx context.Context, scope string) error {
 	if d == nil {
 		return nil
 	}

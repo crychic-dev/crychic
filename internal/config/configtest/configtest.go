@@ -12,12 +12,13 @@ import (
 	"testing"
 
 	"crychic/internal/config"
+	"crychic/internal/config/settingsdb"
 )
 
 // DB opens the settings database in dir, closing it when the test ends.
-func DB(t testing.TB, dir string) *config.SettingsDB {
+func DB(t testing.TB, dir string) *settingsdb.DB {
 	t.Helper()
-	db, err := config.OpenSettingsDB(dir)
+	db, err := settingsdb.Open(dir)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -14,6 +14,7 @@ import (
 
 	"crychic/internal/accountreg"
 	"crychic/internal/config"
+	"crychic/internal/config/settingsdb"
 	"crychic/internal/hicli/database"
 	"crychic/internal/localsecurity"
 	"crychic/internal/secretstore/secretstoretest"
@@ -54,7 +55,7 @@ func TestLocalSecurityDetailsPlainAndEncrypted(t *testing.T) {
 	}
 	seedSvc.Stop()
 
-	settingsDB, err := config.OpenSettingsDB(dirs.Config)
+	settingsDB, err := settingsdb.Open(dirs.Config)
 	if err != nil {
 		t.Fatal(err)
 	}

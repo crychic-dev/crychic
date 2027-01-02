@@ -10,10 +10,11 @@ import (
 	"path/filepath"
 
 	"crychic/internal/config"
+	"crychic/internal/config/settingsdb"
 	"crychic/internal/localsecurity"
 )
 
-func PendingStartupMigration(ctx context.Context, db *config.SettingsDB) localsecurity.DatabaseMode {
+func PendingStartupMigration(ctx context.Context, db *settingsdb.DB) localsecurity.DatabaseMode {
 	mode, _ := db.PendingDatabaseMigration(ctx)
 	return localsecurity.DatabaseMode(mode)
 }

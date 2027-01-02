@@ -77,7 +77,7 @@ func TestTranslationPreferencesPersistReferencesAndIsolateSnapshots(t *testing.T
 	if current := store.Get().Translation; !reflect.DeepEqual(current, want) || !reflect.DeepEqual(loaded, want) {
 		t.Fatalf("current = %+v, loaded = %+v; want %+v", current, loaded, want)
 	}
-	raw, err := os.ReadFile(filepath.Join(dir, settingsDBFile))
+	raw, err := os.ReadFile(filepath.Join(dir, "settings.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

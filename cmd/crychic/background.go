@@ -15,6 +15,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"crychic/internal/config"
+	"crychic/internal/config/settingsdb"
 	"crychic/internal/matrix"
 	"crychic/internal/schemaver"
 	"crychic/internal/ui"
@@ -225,7 +226,7 @@ func (b *background) withAccounts(ctx context.Context, r *core.BackgroundRefresh
 	app := core.AppDirs(core.App().ID)
 	dirs := config.Dirs{Config: app.Config, Data: app.Data, Cache: app.Cache, Logs: app.Logs}
 	b.logs.open(dirs.Logs, b.log)
-	if err := config.CheckSettingsDBCurrent(ctx, dirs.Data); err != nil {
+	if err := settingsdb.CheckCurrent(ctx, dirs.Data); err != nil {
 		return err
 	}
 	dev, err := b.open(dirs)

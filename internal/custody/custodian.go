@@ -14,6 +14,7 @@ import (
 
 	"crychic/internal/cache"
 	"crychic/internal/config"
+	"crychic/internal/config/settingsdb"
 	"crychic/internal/dbguard"
 	"crychic/internal/hicli"
 	"crychic/internal/keywrap"
@@ -33,7 +34,7 @@ type Account struct {
 type Custodian struct {
 	KDFParams func() (keywrap.Params, error)
 
-	db      *config.SettingsDB
+	db      *settingsdb.DB
 	secrets secretstore.Store
 	warn    func(error)
 
@@ -44,7 +45,7 @@ type Custodian struct {
 	closed bool
 }
 
-func New(db *config.SettingsDB, secrets secretstore.Store, warn func(error)) *Custodian {
+func New(db *settingsdb.DB, secrets secretstore.Store, warn func(error)) *Custodian {
 	return &Custodian{KDFParams: keywrap.DefaultParams, db: db, secrets: secrets, warn: warn}
 }
 

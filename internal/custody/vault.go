@@ -15,7 +15,7 @@ import (
 
 	"github.com/nsgo-dev/nsgo/core"
 
-	"crychic/internal/config"
+	"crychic/internal/config/settingsdb"
 	"crychic/internal/keywrap"
 	"crychic/internal/localsecurity"
 	"crychic/internal/schemaver"
@@ -82,7 +82,7 @@ func (c *Custodian) createVaultKeys(ctx context.Context, accountID string, deriv
 	return Keys{Root: root, Protection: localsecurity.LocalCredentialProtectionPassphrase}, nil
 }
 
-func verifyPersistedPassphraseVault(ctx context.Context, db *config.SettingsDB, passphrase string, roots map[string][]byte) error {
+func verifyPersistedPassphraseVault(ctx context.Context, db *settingsdb.DB, passphrase string, roots map[string][]byte) error {
 	stored, ok, err := db.PassphraseVault(ctx)
 	if err != nil {
 		return err

@@ -16,6 +16,7 @@ import (
 	"testing/synctest"
 
 	"crychic/internal/config"
+	"crychic/internal/config/settingsdb"
 	"crychic/internal/matrix"
 	"crychic/internal/matrix/mxmedia"
 	"crychic/internal/state"
@@ -78,7 +79,7 @@ func TestTransfersInSharedRoomFollowAccount(t *testing.T) {
 	t.Parallel()
 	const room = "!shared:example.org"
 	dirs := config.Dirs{Config: t.TempDir(), Data: t.TempDir(), Cache: t.TempDir(), Logs: t.TempDir()}
-	db, err := config.OpenSettingsDB(dirs.Data)
+	db, err := settingsdb.Open(dirs.Data)
 	if err != nil {
 		t.Fatal(err)
 	}
