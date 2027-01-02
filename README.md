@@ -42,6 +42,16 @@
 
 </div>
 
+## Verification
+
+Official packages are built in Nix sandboxes and carry GitHub build provenance attestations:
+
+```sh
+gh attestation verify <file> --repo crychic-dev/crychic
+```
+
+See [SECURITY.md](SECURITY.md) or [crychic.moe/verify](https://crychic.moe/verify/) for signing keys and local reproduction instructions.
+
 ## License
 
 [GNU Affero General Public License v3.0 or later](LICENSE) (`AGPL-3.0-or-later`).

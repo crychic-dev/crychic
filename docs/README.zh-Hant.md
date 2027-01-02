@@ -42,6 +42,16 @@
 
 </div>
 
+## 驗證
+
+官方安裝套件皆於 Nix 沙箱中建置，並附帶 GitHub 建置溯源證明：
+
+```sh
+gh attestation verify <file> --repo crychic-dev/crychic
+```
+
+簽署金鑰指紋與本機重現方式請見 [SECURITY.md](../SECURITY.md) 或 [crychic.moe/zh-hant/verify](https://crychic.moe/zh-hant/verify/)。
+
 ## 授權條款
 
 [GNU Affero General Public License v3.0 or later](../LICENSE)（`AGPL-3.0-or-later`）。

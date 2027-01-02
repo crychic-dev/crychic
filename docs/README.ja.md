@@ -42,6 +42,16 @@
 
 </div>
 
+## 検証
+
+公式パッケージは Nix サンドボックス内でビルドされ、GitHub のビルド来歴証明が付与されています。
+
+```sh
+gh attestation verify <file> --repo crychic-dev/crychic
+```
+
+署名鍵のフィンガープリントとローカルでの再現手順は [SECURITY.md](../SECURITY.md) または [crychic.moe/ja/verify](https://crychic.moe/ja/verify/) を参照してください。
+
 ## ライセンス
 
 [GNU Affero General Public License v3.0 or later](../LICENSE)（`AGPL-3.0-or-later`）。
